@@ -27,3 +27,7 @@ __pycache__/
 
 # Agent worktrees (/wt skill)
 .claude/worktrees/
+
+# Game set importer: third-party downloads and catalogs are never committed
+tools/importer/sources/
+tools/importer/out/

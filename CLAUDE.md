@@ -125,6 +125,17 @@ in `app/`, then `npx wrangler deploy`); `.github/workflows/app.yml` checks pull 
   update `rules/*.md` **and** `/data` in the same change (this is part of the ripple check above).
 - Vite `base` is `/`. Still use relative or base-aware paths (`import.meta.env.BASE_URL`) for assets.
 
+## Game set importer (`/tools/importer`)
+
+An internal command-line tool (VTTER-101); nothing it makes ships to players. It catalogs the properties in JSON files.
+See [tools/importer/README.md](tools/importer/README.md). `.github/workflows/importer.yml` checks pull requests.
+
+- Commands (run in `tools/importer/`): `npm test`, `npm run typecheck`, `npm run catalog -- …`.
+  **Run test and typecheck before you commit importer changes**, and after a `/data` change.
+- Read only sources marked `approved` in `data-sources.json`. Never commit third-party data (`sources/` and `out/` are
+  ignored), and keep it out of the rules, `/data` and the app. Test fixtures are made up.
+- No code specific to any game. Imported data is parsed as JSON and never runs as code.
+
 ## API (`/api`) and infrastructure (`/infra`)
 
 An AWS Lambda function (Node.js 22) behind an API Gateway HTTP API, storing heroes in the DynamoDB table

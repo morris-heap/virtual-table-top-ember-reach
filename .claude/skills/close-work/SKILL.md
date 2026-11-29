@@ -63,6 +63,7 @@ Use parallel Bash calls, and make sure the path starts with an **uppercase** dri
 |---|---|
 | `app/` or `data/` | `npm test`, `npm run lint`, `npm run build` |
 | `api/` or `data/` | `npm test`, `npm run typecheck` |
+| `tools/importer/` or `data/` | `npm test`, `npm run typecheck` in `tools/importer/` |
 | `infra/` | `npm run typecheck`, `npm run synth`, and `npm run diff` too if a stack changed (it needs `aws login --profile ember-reach`) |
 
 If `node_modules` is missing, run `npm ci` first. A failing check blocks shipping: fix it, or report it
