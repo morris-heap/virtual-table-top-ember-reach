@@ -104,7 +104,8 @@ Side and by GM role. A hidden unit must not show through a number, a name or a g
 ## Performance
 
 - A GameSet version never changes. The app downloads it once and keeps it.
-- Our GameSets ship with the app and API, as `/data` does, so a rule needs no database read.
+- Free GameSets ship with the app and API, as `/data` does, so a rule needs no database read. One that isn't free would
+  come from the API ([ADR 0014](../adr/0014-gamesets-and-property-tables.md), point 14).
 - Read each formula once, when the GameSet loads.
 - Recalculate only what depends on a changed Property, and save only changed Properties.
 - **Sight, pathfinding and map drawing stay in code.** Tables supply their numbers.
