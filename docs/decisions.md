@@ -47,16 +47,20 @@ Entry format: `### YYYY-MM-DD — Title` · **Decision** · **Why** · **Affects
    +Dodge. Iron Oath gives +2 Will.
 8. **Name:** keep *Emberreach* as the working title. Run a formal trademark search before any public release.
 
-## Scope lock (2026-11-25, VTTER-92; amended 2026-11-26) — locked
+## Scope lock (2026-11-25, VTTER-92; amended 2026-11-26 and 2026-11-29) — locked
 
-[Full entry](decisions/2026-11-25-automate-our-own-rules.md) · [fog of war amendment](decisions/2026-11-26-fog-of-war.md).
-The app **deeply automates Emberreach's own rules**. It is **not** a general VTT.
+[Full entry](decisions/2026-11-25-automate-our-own-rules.md) · [fog of war amendment](decisions/2026-11-26-fog-of-war.md) ·
+[GameSets amendment](decisions/2026-11-29-universal-gamesets.md).
+The app runs games defined by **GameSets that we make**, and automates each one's rules. Emberreach (an RPG, played from
+an Adventure) is the first, and Fissionbreak (mech battles, played from a Scenario) is the second. The numbered
+Emberreach rules above apply to Emberreach only.
 
-- **In scope:** rules automation read from `/data`, the side-based combat tracker, a live shared table (VTTER-87), a
+- **In scope:** GameSets built from Properties and PropertyTables ([object model](object-model/README.md)), battles with
+  two or more Sides, a movement type chosen by the GameSet, rules automation read from `/data`, the side-based combat tracker, a live shared table (VTTER-87), a
   shared roll log, simple image-and-token maps, a GM-only layer, slabs, and fog of war as a GM setting (party or
   per-token vision, filtered by the API, shipped after VTTER-87).
-- **Out of scope:** dynamic lighting, 3D terrain and sculpting, a user scripting language, a system builder for other
-  RPGs, a content marketplace, built-in video or voice.
+- **Out of scope:** dynamic lighting, 3D terrain and sculpting, a user scripting language, a GameSet editor for
+  users (for now), a content marketplace, built-in video or voice.
 - **Players never buy in to join.** A GM's Game is free for every member.
 - **Party size has no hard cap.** Five heroes is advice (`party.recommendedMax`): warn, never block, and count
   **heroes**, not members.
@@ -65,6 +69,7 @@ The app **deeply automates Emberreach's own rules**. It is **not** a general VTT
 
 | Date | Decision (ticket) | Locked rule in one line | Full entry |
 |---|---|---|---|
+| 11-29 | Universal GameSets, and Fissionbreak (VTTER-130) | See the scope lock above. Adventure and Scenario are different objects. A Side is a Property of an Entity, not an object. Only we make GameSets, and they are only PropertyTables, effects included. Battles use server-rolled dice. Emberreach's rules are unchanged. Fissionbreak v0.1 is provisional. Nothing is built. | [file](decisions/2026-11-29-universal-gamesets.md) |
 | 11-27 | Traps and a starting open or closed state (VTTER-129) | Five trap Static Objects bring `hazard` + `hidden` defaults (fire with VTTER-110). Starts open goes only on things that open; it changes sight (open door stops blocking it, bars never block it) and the drawing, never movement. A player never receives a Hidden object. | [file](decisions/2026-11-27-traps-and-open-state.md) |
 | 11-27 | Maps drawn as art (VTTER-119) | Hexes are the invisible rules layer; each object is drawn as one smooth, textured shape. Textures are generated in code per type id, decoration is seeded and never stored, and the grid shows while painting or on demand. | [file](decisions/2026-11-27-maps-drawn-as-art.md) |
 | 11-27 | Find a player by display name (VTTER-108) | Opt-in, off by default. Whole-name match only, never a prefix. A result is a display name and player ID, nothing else. At most 10 matches, 12 searches a minute. | [file](decisions/2026-11-27-find-players-by-name.md) |

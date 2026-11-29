@@ -7,6 +7,9 @@ The idea comes from Heath's cartography program (C#, 2012–2015) and is used he
 The program called a map a *scene*. Here a map is a **Map**, and **scene** keeps its story meaning (a beat in an
 adventure chapter, VTTER-75).
 
+Maps are part of the [universal object model](../object-model/README.md) (VTTER-130): a map Property is a Property, and a
+GameSet chooses its movement type. The pillars and movement rules on this page are Emberreach's.
+
 | Document | Contains |
 |---|---|
 | This page | The vision (now, later, maybe) and the glossary |
@@ -71,7 +74,7 @@ the [core rules](../../rules/core-rules.md). A property never invents a new kind
 
 - Modern and space-era place types from the cartography program (freeway, orbit, nebula).
 - `gravity`, `sound`, `temperature` as acting properties.
-- Square grids alongside hex.
+- Square grids or free measurement, if a GameSet needs one.
 
 ### Never (locked)
 

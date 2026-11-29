@@ -64,6 +64,9 @@ Choosing a hero was added by VTTER-77 (below). Playing the scenes themselves com
 - Turn order and playing scenes are still not here. Maps (VTTER-74) and chapters (VTTER-75) will hang off the
   adventure, so a Game keeps pointing at an adventure by `{source, id}` and not at a copy.
 
+- *Update 2026-11-29 ([ADR 0014](0014-gamesets-and-property-tables.md)), not built:* a Game will name its GameSet and be
+  played from an Adventure or a Scenario, and owning a Game (Host) will be separate from the optional GM role.
+
 ## Alternatives considered
 
 - **A roster item per member under the Game** (`ownerId: game#<uuid>`): lets us list members with one Query, but then the

@@ -30,7 +30,7 @@ no criteria, write the ones you plan against and say you are inferring them.
 - **Decisions:** find the index row for the area, and open that file in `docs/decisions/` only if the row touches the
   work. A locked decision **outranks the ticket**: if the work would contradict one, that is a finding. Name the entry
   and what the ticket would have to change.
-- **Scope lock** (in the index): no dynamic lighting, 3D terrain, scripting language, system builder, marketplace or
+- **Scope lock** (in the index): no dynamic lighting, 3D terrain, scripting language, GameSet editor for users, marketplace or
   built-in video or voice. If the ticket asks for one, stop and raise it.
 - **Rules, ADRs, `/data`:** Grep for the section or number the change uses, then read just that part of
   `rules/core-rules.md`, `rules/gm-guide.md`, `sheets/character-sheet.md`, the ADR for the area in `docs/adr/`,
