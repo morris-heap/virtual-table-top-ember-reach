@@ -41,11 +41,19 @@ natural 1 and 20 are in `app/src/engine/dice.ts`.
    would leak hidden units.
 10. **Live state is stored with the Game**, apart from saved objects, and each change is numbered so a stale one is
     refused. Transport is VTTER-87's decision.
-11. **Performance:** GameSet versions are immutable and shipped with the app and API, formulas are read once, and only
+11. **Performance:** GameSet versions are immutable, free ones are shipped with the app and API (point 14), formulas are read once, and only
     changed Properties are recalculated and saved. Sight, pathfinding and map drawing stay in code.
 12. **The rules files stay the source of truth.** A GameSet must match its rules file, as `/data` must today.
 13. **Emberreach's rules don't change.** Its pillars (players roll all dice, side-based turns) become settings of its
    GameSet, not limits on every game.
+14. **A GameSet that isn't free can't ship inside the app** *(proposed)*. Anything in the app's public files can be read by
+    anyone, so such a GameSet would be served by the API after an access check. The loader must allow both sources, so
+    VTTER-132 shouldn't assume every GameSet is bundled. Which Players may use a GameSet would be a platform record in
+    code, never a Property.
+
+**Not decided:** whether game packages are ever sold, and if so by store, subscription or both (VTTER-101). Until then the
+scope lock's "no content marketplace" stands. Joining a Game stays free, so under any model only the Host could need
+access, and members would use the GameSet through that Game.
 
 ## Consequences
 
