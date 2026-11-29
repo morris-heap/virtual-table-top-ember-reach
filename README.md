@@ -1,5 +1,8 @@
 # Emberreach — a tabletop RPG (working title)
 
+*This repo also holds **Fissionbreak**, a mech battle game, and the app that will run both as
+[GameSets](docs/object-model/README.md). Everything below is about Emberreach unless it says otherwise.*
+
 A fantasy tabletop roleplaying game in the classic dungeon-crawl structure:
 a Game Master (the **Warden of Tales**, or just GM) runs the world, 3–5 players run heroes,
 and the group explores ruins, fights monsters, and levels up over a campaign.
@@ -33,6 +36,7 @@ who can carry light into the dark and bring treasure back.
 | [docs/decisions.md](docs/decisions.md) | Log of locked design decisions |
 | [rules/core-rules.md](rules/core-rules.md) | Core rules: the roll, characters, combat, magic, advancement |
 | [rules/gm-guide.md](rules/gm-guide.md) | Running the game: foes, encounter building, a starter adventure |
+| [rules/fissionbreak.md](rules/fissionbreak.md) | Fissionbreak: the mech battle game's rules (v0.1 draft) |
 | [sheets/character-sheet.md](sheets/character-sheet.md) | Printable/fillable character sheet template |
 | [app/](app/) | Online companion app, live at https://emberreach.morris-heap.com/ |
 | [api/](api/) | Companion API (AWS Lambda + DynamoDB, us-east-2) for saved characters |
@@ -40,6 +44,7 @@ who can carry light into the dark and bring treasure back.
 | [data/](data/) | Game numbers and built-in adventures as JSON, shared by the app and API and checked against the rules |
 | [docs/adr/](docs/adr/) | Architecture decision records |
 | [docs/mockups/](docs/mockups/) | UI mockups (character sheet, dice tray, map editor) |
+| [docs/object-model/](docs/object-model/README.md) | The universal object model: GameSets, PropertyTables and every object a game is made of |
 | [docs/map-model/](docs/map-model/README.md) | The layered map object model: what a map is made of |
 
 ## Roadmap
@@ -59,8 +64,10 @@ who can carry light into the dark and bring treasure back.
 - **Later:** the side-based combat tracker, a live shared table with a shared roll log, rolling straight from
   the sheet, hex maps built on the [layered map model](docs/map-model/README.md) with a GM layer and fog of war,
   print layout, art direction.
-- **Scope (locked 2026-11-25):** the app automates *our* rules deeply; it is not a general VTT platform.
-  No dynamic lighting, 3D terrain, user scripting, system builder for other games, marketplace or built-in
+- **GameSets (planned, VTTER-130):** make the app universal, so a game is mostly data. Express Emberreach as the first
+  GameSet, build the combat tracker and sheet rolling on it, then add Fissionbreak, which is played from Scenarios.
+- **Scope (locked 2026-11-25, amended 2026-11-29):** the app runs GameSets that *we* make and automates their rules.
+  No dynamic lighting, 3D terrain, user scripting, GameSet editor for users (for now), marketplace or built-in
   video. Fog of war is in (amended 2026-11-26), as a GM setting. Joining a GM's Game is always free.
   See [docs/decisions.md](docs/decisions.md).
 

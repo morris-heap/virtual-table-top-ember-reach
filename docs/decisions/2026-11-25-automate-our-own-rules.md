@@ -13,7 +13,9 @@ The app **deeply automates Emberreach's own rules**. It does **not** become a pl
      stays out. See the entry above.)*
    - **3D terrain and sculpting.** Those competitors are whole game engines.
    - **A user scripting language** (Let's Role's JavaScript, Tabletop Simulator's Lua). We are one game, not an engine.
-   - **A system builder for other RPGs.** Generalising costs us the rules automation, which is the only reason
+   - *(Amended 2026-11-29: the app runs other games, as GameSets that we make. See
+     [universal GameSets](2026-11-29-universal-gamesets.md). User scripting stays out.)*
+     **A system builder for other RPGs.** Generalising costs us the rules automation, which is the only reason
      to pick this app over a general VTT.
    - **A content marketplace.** Slabs cover sharing at a fraction of the cost.
    - **Built-in video or voice.** Tables already use Discord.

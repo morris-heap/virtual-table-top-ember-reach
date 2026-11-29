@@ -50,6 +50,9 @@ live state** (VTTER-87), not the map. One map can be played by many Games, and p
 | GM of the Game | The whole map and the table state |
 | Player in the Game | Only hexes the party (or, in per-token vision, their own hero) can see now or has explored; in them, only objects that are not GM-only (or have been revealed); Entities only where the party can see them now; no `note` fields |
 
+*Update 2026-11-29 ([ADR 0014](0014-gamesets-and-property-tables.md)), not built:* in a GameSet with no GM, nobody gets the
+GM row, the Game's owner included. Each player receives only what their own Side may see.
+
 This filtering happens **in the API**. The client never receives a hidden trap or an unexplored room. Hiding it in
 the client would hand the whole map to anyone who opens dev tools, which is the same reason VTTER-90 strips GM-only
 fields server-side. Like every Game read, the map read goes through the caller's member pointer.
