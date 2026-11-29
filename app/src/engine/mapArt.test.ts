@@ -3,7 +3,7 @@ import mapData from '../../../data/map.json'
 import { DIRECTIONS, edgeHexes, edgesAround, edgeSegment, hexAt, hexCenter, hexCount, indexOf, neighbour, ownedEdge, type Grid } from './hex.ts'
 import {
   artKey, artOf, BRIDGE_WIDTH, bridgeDeck, openLeaf, bridgeOf, PASSAGE_WIDTH, portalLength, portalSize, TOKEN_RADIUS, WALL_WIDTH, chainSegments, frameOf, guideOf, relax, shapeParts, snapChain, snapSegment, type Guide, drawOrder, edgeChains, hasTexture, isWide, pointInRings, routeLines, scatterDecor, shapeOf,
-  smoothLine, textureOf, traceOutline, type Pt,
+  smoothLine, runSquares, squaresFor, squareOf, textureOf, traceOutline, type Pt,
 } from './mapArt.ts'
 import { generateMap } from './mapGen.ts'
 import type { MapObject } from './mapModel.ts'
@@ -49,7 +49,7 @@ describe('outlines', () => {
     enclosesExactly(all)
     const cave = generateMap('cave', 'Cave', 'small', 'seed-7', 20, 20)
     const big: Grid = { width: 20, height: 20 }
-    for (const o of cave.objects.filter(o => o.kind === 'space')) {
+    for (const o of cave.objects.filter(o => o.type === 'cavern')) {
       const hexes = decodeRuns(o.at)
       const rings = shapeOf(big, hexes, 'x')
       for (const i of hexes) { const c = hexCenter(big, i, 1); expect(pointInRings(rings, c.x, c.y)).toBe(true) }
@@ -169,9 +169,9 @@ describe('decoration', () => {
 })
 
 describe('textures', () => {
-  it('cover every Environment space, Enclosure, fill Route and hex Portal in data/map.json', () => {
+  it('cover every Surface, Enclosure, fill Route and hex Portal in data/map.json', () => {
     const drawn = mapData.types.filter(t =>
-      t.kind === 'space' || t.kind === 'enclosure' || (t.kind === 'route' && t.line === 'fill') || (t.kind === 'portal' && t.placement === 'hex'))
+      t.kind === 'space' || t.kind === 'enclosure' || (t.kind === 'route' && t.line === 'fill') || (t.kind === 'portal' && t.placement === 'hex' && !t.marker))
     expect(drawn.length).toBeGreaterThan(40)
     for (const t of drawn) expect(hasTexture(t.id), t.id).toBe(true)
   })
@@ -204,9 +204,9 @@ describe('what each object draws', () => {
 
   it('keys a drawing on what it depends on, not on names or properties', () => {
     const a = obj({})
-    expect(artKey({ ...a, name: 'Lake', props: { hidden: 12 } }, 'm')).toBe(artKey(a, 'm'))
-    expect(artKey({ ...a, at: encodeRuns([at(1, 1)]) }, 'm')).not.toBe(artKey(a, 'm'))
-    expect(artKey({ ...a, type: 'mud' }, 'm')).not.toBe(artKey(a, 'm'))
+    expect(artKey(g, { ...a, name: 'Lake', props: { hidden: 12 } }, 'm')).toBe(artKey(g, a, 'm'))
+    expect(artKey(g, { ...a, at: encodeRuns([at(1, 1)]) }, 'm')).not.toBe(artKey(g, a, 'm'))
+    expect(artKey(g, { ...a, type: 'mud' }, 'm')).not.toBe(artKey(g, a, 'm'))
   })
 
   it('orders drawings lower layers first, like the fill', () => {
@@ -306,7 +306,55 @@ describe('bridges (VTTER-123)', () => {
     const art = artOf(g, bridge, 'm', [river, bridge])
     expect(art?.kind === 'bridge' && Math.abs(art.bridge.uy)).toBeLessThan(0.01)
     const moved = { ...river, at: encodeRuns([...riverAt, at(6, 3)]) }
-    expect(artKey(bridge, 'm', [river, bridge])).not.toBe(artKey(bridge, 'm', [moved, bridge]))
+    expect(artKey(g, bridge, 'm', [river, bridge])).not.toBe(artKey(g, bridge, 'm', [moved, bridge]))
+  })
+})
+
+describe('square rooms', () => {
+  const block = (c0: number, r0: number, w: number, h: number) =>
+    Array.from({ length: w * h }, (_, k) => at(c0 + (k % w), r0 + Math.floor(k / w)))
+  const hexes = block(2, 2, 5, 4)
+  const room: MapObject = { id: 'r', kind: 'enclosure', type: 'room', at: encodeRuns(hexes) }
+
+  it('draws a rectangle of room hexes with four straight sides that hold every hex', () => {
+    const r = squareOf(g, hexes)!
+    const art = artOf(g, room, 'm')
+    expect(art?.kind).toBe('shape')
+    if (art?.kind !== 'shape') return
+    for (const [x, y] of art.rings[0]) {
+      expect(x >= r.x0 - 0.01 && x <= r.x1 + 0.01 && y >= r.y0 - 0.01 && y <= r.y1 + 0.01).toBe(true)
+      expect(Math.min(x - r.x0, r.x1 - x, y - r.y0, r.y1 - y)).toBeLessThan(0.35) // on a side, corners barely eased
+    }
+    for (const i of hexes) { const c = hexCenter(g, i, 1); expect(pointInRings(art.rings, c.x, c.y)).toBe(true) }
+  })
+
+  it('leaves an irregular room, and anything not built square, as it was', () => {
+    expect(squareOf(g, [...hexes, at(8, 2)])).toBeNull()
+    expect(squaresFor(g, { ...room, type: 'cavern' })).toEqual([])
+    expect(squaresFor(g, room)).toHaveLength(1)
+  })
+
+  it('draws a hallway that turns once as two straight legs, with every side level or upright', () => {
+    const legs = [...[2, 3, 4, 5, 6].map(c => at(c, 3)), ...[4, 5, 6, 7].map(r => at(6, r))]
+    expect(runSquares(g, legs)).toHaveLength(2)
+    const art = artOf(g, { id: 'h', kind: 'route', type: 'hallway', line: 'fill', at: encodeRuns(legs) }, 'm',
+      [{ id: 'w', kind: 'route', type: 'wall', line: 'edge', at: [ownedEdge(g, legs[0], 0), 1] }])
+    expect(art?.kind === 'route' && art.rings?.length).toBe(1)
+    if (art?.kind !== 'route' || !art.rings) return
+    const ring = art.rings[0]
+    ring.forEach(([x, y], k) => {
+      const [nx, ny] = ring[(k + 1) % ring.length]
+      expect(Math.min(Math.abs(nx - x), Math.abs(ny - y))).toBeLessThan(1e-6)
+    })
+    for (const i of legs) { const c = hexCenter(g, i, 1); expect(pointInRings(art.rings, c.x, c.y)).toBe(true) }
+  })
+
+  it('reaches a hallway into the room it meets', () => {
+    const run = [5, 6, 7].map(r => at(3, r))
+    const [alone] = runSquares(g, run)
+    const [met] = runSquares(g, run, new Set([at(3, 4)]))
+    expect(met.y0).toBeLessThan(alone.y0)
+    expect(met.y1).toBeCloseTo(alone.y1)
   })
 })
 

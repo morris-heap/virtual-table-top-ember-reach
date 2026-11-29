@@ -15,17 +15,21 @@ Back to the [map model](README.md).
 label (Team, Hostile). Nothing comes from another game's names, monsters, spells or setting. Only the room names are
 renamed, because "family room" and "living room" are modern words that don't fit the setting.
 
+**Surface** means two things here. In the Program column, and in brackets after a program's place name, it is the
+program's own *Surface*, which did two jobs. In the Model column it is our kind, which is ground conditions only
+(called Environment space until 2026-11-29).
+
 ## Elements
 
 | Program | Model | Mark | Notes |
 |---|---|---|---|
-| Surface | Environment space / Enclosure | fix | Split: ground conditions → Environment space; regions and storeys → Enclosure |
+| Surface | Surface / Enclosure | fix | Split: ground conditions → Surface; regions and storeys → Enclosure |
 | Enclosure | Enclosure | keep | |
 | Route | Route | keep | Any line, patrol paths included (`line: fill` or `edge`) |
 | Portal | Portal | keep | |
 | Markers | Entity | fix | Renamed. Static props get their own kind, Static Object (from Heath's notes) |
 | Meta Data | object fields (`name`, `note`, `gmOnly`) | fix | |
-| Materials (Substance) | Environment space **type** + default properties | fix | See *Substances* below |
+| Materials (Substance) | Surface **type** + default properties | fix | See *Substances* below |
 | Grids: Hex | hex grid | keep | 1 hex = 1 zone |
 | Grids: Square | — | later | Maybe tier |
 | Eras: Fantasy | the setting | keep | |
@@ -39,7 +43,7 @@ renamed, because "family room" and "living room" are modern words that don't fit
 | Program (kind) | Model kind | Mark | Notes |
 |---|---|---|---|
 | Building (Enclosure) | Enclosure | keep | Substance *concrete* → `stone` |
-| Floor (Surface) | Enclosure | fix | A storey: `z` = its level. Its floor is an Environment space |
+| Floor (Surface) | Enclosure | fix | A storey: `z` = its level. Its floor is a Surface |
 | Stairs (Route) | Route `fill` | keep | Connects storeys (`ends` on two `z` levels) |
 | Elevator (Route) | Route `fill` | later | Modern. A fantasy **lift** (a rope-and-pulley platform) can reuse it |
 | Escalator (Route) | — | drop | Modern only |
@@ -83,30 +87,30 @@ renamed, because "family room" and "living room" are modern words that don't fit
 | City (Surface) | Enclosure | fix | Kind change |
 | Villiage (Surface) | Enclosure | fix | Spelling (*Village*); kind change |
 | Continent (Surface) | Enclosure | later | World maps |
-| Island (Surface) | Enclosure | keep | Its ground is an Environment space |
+| Island (Surface) | Enclosure | keep | Its ground is a Surface |
 
 ### Terrain
 
 | Program (kind) | Model kind | Mark | Notes |
 |---|---|---|---|
 | Terrain (Surface) | — | drop | A folder heading |
-| Desert | Environment space | keep | `sand` |
-| Forest | Environment space | keep | `difficult`, `cover`; dense forest also `blocks-sight` |
-| Jungle | Environment space | keep | `difficult`, `cover`, `obscured` |
-| Swamp | Environment space | keep | `difficult` |
-| Mountain | Environment space | keep | `difficult`; height on the map's height grid |
-| Valley | Environment space | keep | |
-| Lake | Environment space | keep | `deep-water` |
-| Pond (Route) | Environment space | fix | Wrong kind in the source: a pond is an area, not a line |
+| Desert | Surface | keep | `sand` |
+| Forest | Surface | keep | `difficult`, `cover`; dense forest also `blocks-sight` |
+| Jungle | Surface | keep | `difficult`, `cover`, `obscured` |
+| Swamp | Surface | keep | `difficult` |
+| Mountain | Surface | keep | `difficult`; height on the map's height grid |
+| Valley | Surface | keep | |
+| Lake | Surface | keep | `deep-water` |
+| Pond (Route) | Surface | fix | Wrong kind in the source: a pond is an area, not a line |
 | Canyon (Route) | Route `fill` | keep | Height on the height grid |
 | River (Route) | Route `fill` | keep | `deep-water`, `ends` |
 | Underground (Surface) | Enclosure | fix | Kind change; `z` below 0 |
-| Cavern (Surface) | Enclosure | fix | Kind change; its floor is an Environment space (`rock`) |
+| Cavern (Surface) | Enclosure | fix | Kind change; its floor is a Surface (`rock`) |
 | Tunnel (Route) | Route `fill` | keep | |
 | Planet Surface (Surface) | Enclosure | later | World maps |
-| Ice Cap | Environment space | keep | `ice` |
-| Ocean | Environment space | keep | `deep-water` |
-| Sea | Environment space | keep | `deep-water` |
+| Ice Cap | Surface | keep | `ice` |
+| Ocean | Surface | keep | `deep-water` |
+| Sea | Surface | keep | `deep-water` |
 
 ### Sky and space (Maybe)
 
@@ -121,7 +125,7 @@ renamed, because "family room" and "living room" are modern words that don't fit
 
 ## Substances
 
-Each becomes an **Environment space type** with default properties the author can change.
+Each becomes a **Surface type** with default properties the author can change.
 
 | Program | Type | Mark | Default properties |
 |---|---|---|---|

@@ -87,7 +87,7 @@ heroes; VTTER-36 and VTTER-89; then the rest of Fissionbreak.
 | VTTER-36, 88, 89 tracker, roll log, sheet rolls | Built on GameSets, after VTTER-134 |
 | VTTER-110 to 114, 125 map play | Same triggers, events and movement settings. Phases, zones and start spots come from the GameSet |
 | VTTER-111, 136 fog and visibility | Same filter, by Side and GM role |
-| VTTER-127 Materials | A PropertyTable for appearance, apart from rules Properties |
+| VTTER-127 Materials | Built first: a map names its GameSet, which holds its map Properties and what each Material does. Looks ship with the app. Not yet the full schema (VTTER-132) |
 
 ## Alternatives considered
 

@@ -2,8 +2,11 @@ import { describe, expect, it } from 'vitest'
 import mapData from '../../../data/map.json'
 import {
   addObject, chainOf, effectiveProps, isTrap, MAP_LIMITS, propertyAllowed, propertyDef, startsOpen, typeDef, MAP_SCHEMA_VERSION, mapWarnings, MapTooNewError, migrateMap, MIN_SIDE, newMap,
-  onEdges, paint, PROPERTIES, removeObject, SIZES, TYPES, updateObject, type MapDoc,
+  onEdges, paint, removeObject, SIZES, TYPES, updateObject, type MapDoc,
 } from './mapModel.ts'
+import { gameSetOf } from './gameSets.ts'
+
+const PROPERTIES = gameSetOf('emberreach').properties
 
 const doc = (): MapDoc => ({ ...newMap('Forge corridor', 'small'), id: 'x', updatedAt: '' })
 
@@ -20,13 +23,13 @@ describe('the catalog in data/map.json', () => {
   })
 
   it('marks only the movement properties as acting now', () => {
-    expect(PROPERTIES.filter(p => p.acts === 'now').map(p => p.name).sort()).toEqual(['blocks', 'difficult', 'impassable'])
+    expect(PROPERTIES.filter(p => p.acts === 'now').map(p => p.name).sort()).toEqual(['blocks', 'difficult', 'icy', 'impassable'])
   })
 
   it('has the three size tiers and start and exit markers', () => {
     expect(SIZES.map(s => [s.id, s.max])).toEqual([['small', 30], ['medium', 50], ['large', 100]])
-    expect(TYPES.find(t => t.id === 'start')?.kind).toBe('static')
-    expect(TYPES.find(t => t.id === 'exit')?.kind).toBe('static')
+    expect(TYPES.find(t => t.id === 'start')).toMatchObject({ kind: 'portal', placement: 'hex', marker: true })
+    expect(TYPES.find(t => t.id === 'exit')).toMatchObject({ kind: 'portal', placement: 'hex', marker: true })
   })
 })
 
@@ -40,6 +43,13 @@ describe('a new map', () => {
 describe('migrate on read', () => {
   it('reads version 1 as it is', () => {
     expect(migrateMap(doc())).toEqual(doc())
+  })
+
+  it('makes the Start and Exit of an older map Portals', () => {
+    const old = { ...doc(), schemaVersion: 1, objects: [{ id: 'o1', kind: 'static' as const, type: 'start', at: [0, 1] }] }
+    const m = migrateMap(old)
+    expect(m.objects[0].kind).toBe('portal')
+    expect(mapWarnings(m)).toEqual([])
   })
 
   it('refuses a map from a newer app rather than half-reading it', () => {

@@ -3,17 +3,22 @@
 // editor can say what's wrong before saving.
 
 import mapData from '../../../data/map.json'
+import {
+  DEFAULT_GAME_SET, findGameSet, gameSetOf, materialOf, propertyDefOf,
+  type Effect, type PropertyDef, type PropScalar, type PropValue, type Role, type ValueSpec,
+} from './gameSets.ts'
 import { edgeCount, hexCount, type Grid } from './hex.ts'
 import { addToRuns, decodeRuns, removeFromRuns } from './runs.ts'
 
 export type Kind = 'space' | 'enclosure' | 'route' | 'portal' | 'static' | 'entity'
-export type PropScalar = boolean | number | string
-export type PropValue = PropScalar | { [k: string]: PropScalar }
+export type { Effect, PropertyDef, PropScalar, PropValue, ValueSpec }
 
 export interface MapObject {
   id: string
   kind: Kind
   type: string
+  /** What it is made of (data/materials.json), on a kind in `materialKinds`. Left out, it is its type's own. */
+  material?: string
   name?: string
   at: number[]
   line?: 'fill' | 'edge'
@@ -31,6 +36,8 @@ export interface MapObject {
 export interface MapDoc {
   schemaVersion: number
   id: string
+  /** The GameSet the map is made for: its properties and what its materials do. Set once, when the map is made. */
+  gameSet: string
   name: string
   size: string
   width: number
@@ -42,33 +49,21 @@ export interface MapDoc {
 /** What a map list shows. */
 export interface MapSummary { id: string; name: string; size: string; width: number; height: number; updatedAt: string }
 
-export interface ValueSpec {
-  type: 'flag' | 'number' | 'text' | 'enum' | 'object'
-  min?: number
-  max?: number
-  options?: string[]
-  fields?: Record<string, ValueSpec>
-  grants?: string[]
-}
-
-export interface PropertyDef {
-  name: string
-  label: string
-  group: string
-  value: ValueSpec
-  acts: 'now' | 'later' | 'describes'
-  stack: 'max' | 'top' | 'each' | 'sum' | 'none'
-  help: string
-  /** Only types with this flag can carry the property (`open` needs a type that opens, VTTER-129). */
-  requires?: 'opens'
-}
-
 export interface TypeDef {
   id: string
   label: string
   kind: Kind
+  /**
+   * The material an object of this type is made of unless the author picks another. A Surface's is fixed by its type,
+   * and an Entity has none.
+   */
+  material?: string
   line?: 'fill' | 'edge'
   placement?: 'edge' | 'hex'
+  /** Built with straight sides: painted as a rectangle of columns and rows, it is drawn as one. */
+  square?: boolean
+  /** Drawn as a token with a letter (Start, Exit), not as part of the map's art. */
+  marker?: boolean
   opens?: boolean
   covers?: string[]
   props?: Record<string, PropValue>
@@ -85,13 +80,11 @@ export const SIZES = mapData.sizes as SizeDef[]
 export const ALLOWED_SIZES = mapData.allowedSizes
 export const MIN_SIDE = mapData.minSide
 export const MAP_LIMITS = mapData.limits
-export const PROPERTIES = mapData.properties as PropertyDef[]
 export const TYPES = mapData.types as TypeDef[]
 
-const PROPERTY_BY_NAME = new Map(PROPERTIES.map(p => [p.name, p]))
 const TYPE_BY_ID = new Map(TYPES.map(t => [t.id, t]))
 
-export const propertyDef = (name: string) => PROPERTY_BY_NAME.get(name)
+export const propertyDef = (name: string, gameSet?: string) => propertyDefOf(gameSetOf(gameSet), name)
 export const typeDef = (id: string) => TYPE_BY_ID.get(id)
 export const typesOfKind = (kind: Kind) => TYPES.filter(t => t.kind === kind)
 export const sizeDef = (id: string) => SIZES.find(s => s.id === id)
@@ -106,16 +99,60 @@ export function onEdges(o: Pick<MapObject, 'kind' | 'type' | 'line'>): boolean {
   return false
 }
 
+/** Whether the author picks what an object of this kind is made of. A Surface's type says it, and an Entity has none. */
+export const picksMaterial = (kind: Kind) => (mapData.materialKinds as Kind[]).includes(kind)
+
+/** What the object is made of: the material picked for it, else its type's. */
+export const materialIdOf = (o: Pick<MapObject, 'kind' | 'type' | 'material'>) =>
+  (picksMaterial(o.kind) ? o.material : undefined) ?? typeDef(o.type)?.material ?? 'none'
+
+/** How this object uses its material. An Enclosure and an Entity take only what the material gives every use. */
+export function materialRole(o: Pick<MapObject, 'kind' | 'type' | 'line'>): Role | null {
+  if (o.kind === 'static') return 'thing'
+  if (o.kind === 'enclosure' || o.kind === 'entity') return null
+  if (o.kind === 'space') return 'ground'
+  return onEdges(o) ? 'barrier' : 'ground'
+}
+
+export type PropSource = 'material' | 'type' | 'object'
+
+export interface SourcedProp { value: PropValue; from: PropSource }
+
 /**
- * The object's properties: its type's defaults, overridden by its own. A flag set to `false` turns a default off.
- * Something that starts open (`open`) also takes its type's `whenOpen` changes: an open door stops blocking sight.
+ * The object's properties and where each comes from: what its material does in this GameSet, then its type's
+ * defaults, then its own, and later wins. A flag set to `false` turns one off, and stays in the list as `false`.
  */
-export function effectiveProps(o: MapObject): Record<string, PropValue> {
+export function sourcedProps(o: MapObject, gameSet?: string): Record<string, SourcedProp> {
+  const out: Record<string, SourcedProp> = {}
+  const add = (props: Record<string, PropValue> | undefined, from: PropSource) => {
+    for (const [k, value] of Object.entries(props ?? {})) out[k] = { value, from }
+  }
+  const material = gameSetOf(gameSet).materials[materialIdOf(o)]
+  const role = materialRole(o)
+  add(material?.all, 'material')
+  if (role) add(material?.[role], 'material')
+  add(typeDef(o.type)?.props, 'type')
+  add(o.props, 'object')
+  return out
+}
+
+/**
+ * The object's properties (see `sourcedProps`), without the ones turned off. Something that starts open also takes
+ * its type's `whenOpen` changes: an open door stops blocking sight.
+ */
+export function effectiveProps(o: MapObject, gameSet?: string): Record<string, PropValue> {
   const type = typeDef(o.type)
-  const merged: Record<string, PropValue> = { ...(type?.props ?? {}), ...(o.props ?? {}) }
-  if (merged.open === true && type?.opens && type.whenOpen) Object.assign(merged, type.whenOpen)
+  const merged: Record<string, PropValue> = {}
+  for (const [k, p] of Object.entries(sourcedProps(o, gameSet))) merged[k] = p.value
+  if (type?.opens && type.whenOpen && withEffect(merged, 'starts-open', gameSet) === true) Object.assign(merged, type.whenOpen)
   for (const [k, v] of Object.entries(merged)) if (v === false) delete merged[k]
   return merged
+}
+
+/** The value of the first of these properties that has this effect in the GameSet, if any. */
+export function withEffect(props: Record<string, PropValue>, effect: Effect, gameSet?: string): PropValue | undefined {
+  const name = Object.keys(props).find(n => propertyDef(n, gameSet)?.effect === effect)
+  return name === undefined ? undefined : props[name]
 }
 
 /** Whether a type can carry a property: `open` only goes on something that opens. */
@@ -124,10 +161,14 @@ export function propertyAllowed(def: PropertyDef, type: string): boolean {
 }
 
 /** True when something that opens starts open (`open` on a type that opens). */
-export const startsOpen = (o: MapObject) => typeDef(o.type)?.opens === true && effectiveProps(o).open === true
+export const startsOpen = (o: MapObject, gameSet?: string) =>
+  typeDef(o.type)?.opens === true && withEffect(effectiveProps(o, gameSet), 'starts-open', gameSet) === true
 
 /** True when an object is a trap: it carries a Hazard, from its type or its own properties. */
-export const isTrap = (o: MapObject) => effectiveProps(o).hazard !== undefined
+export const isTrap = (o: MapObject, gameSet?: string) => withEffect(effectiveProps(o, gameSet), 'trap', gameSet) !== undefined
+
+/** True while a player doesn't see the object until it is found (a Hidden trap, a secret door). */
+export const isSecret = (o: MapObject, gameSet?: string) => withEffect(effectiveProps(o, gameSet), 'secret', gameSet) !== undefined
 
 /** What the object covers for an Entity standing on it: its own list, else its type's. */
 export const effectiveCovers = (o: MapObject): string[] => o.covers ?? typeDef(o.type)?.covers ?? []
@@ -137,21 +178,32 @@ export class MapTooNewError extends Error {
 }
 
 /**
- * Bring a stored map up to the current schema. One step per version; v1 is current, so this only
- * refuses maps from a newer app, never half-reading them (data-model.md, "Versioning").
+ * Bring a stored map up to the current schema, one step per version, and refuse maps from a newer app, never
+ * half-reading them (data-model.md, "Versioning"). v1 → v2: maps made before GameSets are Emberreach's.
  */
 export function migrateMap(raw: MapDoc): MapDoc {
   const v = raw.schemaVersion ?? 1
   if (v > MAP_SCHEMA_VERSION) throw new MapTooNewError()
-  // Future steps go here: if (v < 2) raw = v1to2(raw) …
-  return { ...raw, schemaVersion: MAP_SCHEMA_VERSION, objects: raw.objects ?? [] }
+  if (v < 2) raw = { ...raw, gameSet: DEFAULT_GAME_SET }
+  return { ...raw, schemaVersion: MAP_SCHEMA_VERSION, objects: (raw.objects ?? []).map(toCurrentKind) }
+}
+
+/**
+ * Start and Exit were Static Objects before VTTER-127. They are Portals now. A material on a kind that doesn't pick
+ * one is dropped.
+ */
+function toCurrentKind(o: MapObject): MapObject {
+  const type = typeDef(o.type)
+  const out = type?.marker && o.kind === 'static' ? { ...o, kind: type.kind } : { ...o }
+  if (!picksMaterial(out.kind)) delete out.material
+  return out
 }
 
 /** An empty map: one cavern Enclosure with a rock floor would be presumptuous, so it really is empty. */
-export function newMap(name: string, size: string, width?: number, height?: number): Omit<MapDoc, 'id' | 'updatedAt'> {
+export function newMap(name: string, size: string, width?: number, height?: number, gameSet = DEFAULT_GAME_SET): Omit<MapDoc, 'id' | 'updatedAt'> {
   const max = sizeDef(size)?.max ?? SIZES[0].max
   const side = (n: number | undefined) => Math.min(max, Math.max(MIN_SIDE, Math.round(n ?? max)))
-  return { schemaVersion: MAP_SCHEMA_VERSION, name, size, width: side(width), height: side(height), objects: [] }
+  return { schemaVersion: MAP_SCHEMA_VERSION, gameSet, name, size, width: side(width), height: side(height), objects: [] }
 }
 
 /** The next free short id ("o1", "o2" …). */
@@ -182,6 +234,7 @@ export function updateObject<M extends Pick<MapDoc, 'objects'>>(map: M, id: stri
 function clean(o: MapObject): MapObject {
   const out = { ...o }
   if (!out.name) delete out.name
+  if (out.material === undefined || out.material === typeDef(out.type)?.material || !picksMaterial(out.kind)) delete out.material
   if (!out.note) delete out.note
   if (!out.gmOnly) delete out.gmOnly
   if (!out.on) delete out.on
@@ -279,6 +332,8 @@ export function mapWarnings(map: Omit<MapDoc, 'id' | 'updatedAt'> & Partial<Pick
   if (map.objects.length > L.objects) out.push(`A map can hold at most ${L.objects} objects.`)
 
   const grid: Grid = { width: map.width, height: map.height }
+  const gameSet = findGameSet(map.gameSet)
+  if (!gameSet) out.push(`This app doesn't know the game "${map.gameSet}".`)
   const ids = new Set<string>()
   for (const o of map.objects) {
     const label = o.name ? `"${o.name}"` : `${o.id} (${typeDef(o.type)?.label ?? o.type})`
@@ -298,16 +353,17 @@ export function mapWarnings(map: Omit<MapDoc, 'id' | 'updatedAt'> & Partial<Pick
     if (o.line && o.kind !== 'route') out.push(`${label}: only a Route has a line.`)
     if (o.ends && o.kind !== 'route') out.push(`${label}: only a Route has ends.`)
     if (o.ref && o.kind !== 'entity') out.push(`${label}: only an Entity can point at a foe or NPC.`)
+    if (o.material !== undefined && !materialOf(gameSetOf(map.gameSet), o.material)) out.push(`${label} has an unknown material "${o.material}".`)
     const props = Object.entries(o.props ?? {})
     if (props.length > L.propsPerObject) out.push(`${label} has more than ${L.propsPerObject} properties.`)
     for (const [k, v] of props) {
-      const def = propertyDef(k)
+      const def = propertyDef(k, map.gameSet)
       if (!def) { out.push(`${label} has an unknown property "${k}".`); continue }
       if (!propertyAllowed(def, o.type)) { out.push(`${label}: only something that opens can have ${def.label}.`); continue }
       if (v === false && def.value.type === 'flag') continue
       checkValue(def.value, v, `${label} ${def.label}`, out)
     }
-    for (const c of o.covers ?? []) if (!propertyDef(c)) out.push(`${label} covers an unknown property "${c}".`)
+    for (const c of o.covers ?? []) if (!propertyDef(c, map.gameSet)) out.push(`${label} covers an unknown property "${c}".`)
     if ((o.links ?? []).length > L.linksPerObject) out.push(`${label} has too many links.`)
   }
   for (const o of map.objects) {

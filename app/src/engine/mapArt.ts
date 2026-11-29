@@ -3,9 +3,11 @@
 // seeded decoration. Pure, in world units where a hex's circumradius is 1 (multiply by the view's hex size).
 // Nothing here is stored: the same map always gives the same drawing.
 
-import { DIRECTIONS, distance, edgeSegment, hexCenter, hexCorners, hexCount, neighbour, type Direction, type Grid } from './hex.ts'
+import { DIRECTIONS, distance, edgeHexes, edgeSegment, hexCenter, hexCorners, hexCount, neighbour, type Direction, type Grid } from './hex.ts'
 import { seededRng } from './mapGen.ts'
-import { onEdges, type MapDoc, type MapObject } from './mapModel.ts'
+import { gameSetOf, materialOf } from './gameSets.ts'
+import { isMark } from './mapView.ts'
+import { onEdges, picksMaterial, typeDef, type MapDoc, type MapObject } from './mapModel.ts'
 import { fillOf } from './mapView.ts'
 import { decodeRuns } from './runs.ts'
 
@@ -168,6 +170,113 @@ export function smoothLine(line: Pt[], passes = 2): Pt[] {
   return pts
 }
 
+export interface Rect { x0: number; y0: number; x1: number; y1: number }
+
+/**
+ * The straight-sided room a rectangle of hexes is drawn as, or null unless the hexes fill every column and row they
+ * span. Each side runs through the middle of that side's zigzag.
+ */
+export function squareOf(g: Grid, hexes: Iterable<number>): Rect | null {
+  const set = [...new Set(hexes)].filter(i => i >= 0 && i < hexCount(g))
+  if (set.length < 2) return null
+  const cols = set.map(i => i % g.width)
+  const rows = set.map(i => Math.floor(i / g.width))
+  if (set.length !== (Math.max(...cols) - Math.min(...cols) + 1) * (Math.max(...rows) - Math.min(...rows) + 1)) return null
+  const c = set.map(i => hexCenter(g, i, 1))
+  const quarter = Math.sqrt(3) / 4
+  return {
+    x0: Math.min(...c.map(p => p.x)) - 0.75, x1: Math.max(...c.map(p => p.x)) + 0.75,
+    y0: Math.min(...c.map(p => p.y)) - quarter, y1: Math.max(...c.map(p => p.y)) + quarter,
+  }
+}
+
+/** The rectangle as a ring, clockwise from its top-left corner. */
+export const rectRing = (r: Rect): Ring => [[r.x0, r.y0], [r.x1, r.y0], [r.x1, r.y1], [r.x0, r.y1]]
+
+/**
+ * A straight-sided passage as rectangles: one for each unbroken run of its hexes along a row or down a column. A run
+ * reaches one hex into `onto` (the floors it meets) at each end, so it opens into a room with no gap.
+ */
+export function runSquares(g: Grid, hexes: Iterable<number>, onto: ReadonlySet<number> = new Set()): Rect[] {
+  const mine = new Set([...hexes].filter(i => i >= 0 && i < hexCount(g)))
+  const out: Rect[] = []
+  const alone = new Set(mine)
+  for (const step of [1, g.width]) {
+    /** The hex one along (+1) or one back (−1) in this row or column, or null past the map. */
+    const next = (i: number, dir: 1 | -1) => {
+      const n = i + dir * step
+      return n >= 0 && n < hexCount(g) && (step !== 1 || Math.floor(n / g.width) === Math.floor(i / g.width)) ? n : null
+    }
+    for (const i of mine) {
+      const back = next(i, -1)
+      if (back !== null && mine.has(back)) continue
+      const run = [i]
+      for (let n = next(i, 1); n !== null && mine.has(n); n = next(n, 1)) run.push(n)
+      if (run.length < 2) continue
+      for (const h of run) alone.delete(h)
+      const before = next(run[0], -1)
+      const after = next(run[run.length - 1], 1)
+      if (before !== null && onto.has(before)) run.unshift(before)
+      if (after !== null && onto.has(after)) run.push(after)
+      out.push(squareOf(g, run)!)
+    }
+  }
+  for (const i of alone) {
+    const { x, y } = hexCenter(g, i, 1)
+    const half = Math.sqrt(3) / 2
+    out.push({ x0: x - 0.75, x1: x + 0.75, y0: y - half, y1: y + half })
+  }
+  return out
+}
+
+/** How near a straight side a hex corner is laid onto it. The zigzag of a side stays within this. */
+const SQUARE_REACH = 1.1
+
+const within = ([x, y]: Pt, r: Rect, by: number) => x > r.x0 + by && x < r.x1 - by && y > r.y0 + by && y < r.y1 - by
+
+/** True when a point is on the outline of the rectangles taken together: on one of them, and inside none. */
+const onOutline = (p: Pt, squares: Rect[]) =>
+  squares.some(r => within(p, r, -1e-6)) && !squares.some(r => within(p, r, 1e-6))
+
+/** Where a raw hex corner goes on the outline of the straight-sided floors, or null when none is near. */
+function onSquares(p: Pt, squares: Rect[]): Pt | null {
+  const near = squares.filter(r => within(p, r, -SQUARE_REACH))
+  const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
+  // The nearest point of each side, and each place where two floors' sides cross (an inside corner).
+  const found: Pt[] = near.flatMap(r => [
+    [r.x0, clamp(p[1], r.y0, r.y1)], [r.x1, clamp(p[1], r.y0, r.y1)],
+    [clamp(p[0], r.x0, r.x1), r.y0], [clamp(p[0], r.x0, r.x1), r.y1],
+  ] as Pt[])
+  for (const r of near) for (const q of near) for (const x of [r.x0, r.x1]) for (const y of [q.y0, q.y1]) found.push([x, y])
+  let best: Pt | null = null
+  let bestD = SQUARE_REACH
+  for (const c of found) {
+    const d = Math.hypot(c[0] - p[0], c[1] - p[1])
+    if (d <= bestD && onOutline(c, squares)) { best = c; bestD = d }
+  }
+  return best
+}
+
+/**
+ * A ring with straight sides and sharp corners, with the same 4 points per raw corner as a smoothed one (see
+ * `guideOf`): the corner twice, then two along the way to the next, turning at the corner between them if there is one.
+ */
+function squareRing(corners: Pt[], squares: Rect[]): Ring {
+  const n = corners.length
+  const out: Ring = new Array(4 * n)
+  corners.forEach((p, k) => {
+    const q = corners[(k + 1) % n]
+    const third = (t: number): Pt => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]
+    const turn = Math.abs(p[0] - q[0]) > 1e-6 && Math.abs(p[1] - q[1]) > 1e-6
+      ? ([[p[0], q[1]], [q[0], p[1]]] as Pt[]).find(c => onOutline(c, squares)) : undefined
+    out[(4 * k - 2 + 4 * n) % (4 * n)] = p
+    out[(4 * k - 1 + 4 * n) % (4 * n)] = p
+    out[4 * k] = turn ?? third(1 / 3)
+    out[4 * k + 1] = turn ?? third(2 / 3)
+  })
+  return out
+}
+
 /**
  * The smooth outline of a set of hexes: traced, roughened by `seed`, relaxed (Taubin) so no hex silhouette is
  * left, then rounded. Corners on the map's border stay pinned, so a shape that fills to the edge still does.
@@ -180,12 +289,15 @@ export function shapeOf(g: Grid, hexes: Iterable<number>, seed: string): Ring[] 
 const OUTLINE_PASSES = 2
 
 /** The smooth outline and, ring for ring, the raw hex outline it came from, so walls can follow it (`guideOf`). */
-export function shapeParts(g: Grid, hexes: Iterable<number>, seed: string): { raw: Ring[]; rings: Ring[] } {
+export function shapeParts(g: Grid, hexes: Iterable<number>, seed: string, squares: Rect[] = []): { raw: Ring[]; rings: Ring[] } {
   const border = bordersOf(g)
   const raw = traceOutline(g, hexes)
   const rings = raw.map(r => {
     const pinned = r.map(p => border.has(keyOf(p)))
-    return smoothRing(relax(roughen(g, r, seed), true, k => pinned[k]), OUTLINE_PASSES)
+    const laid = squares.length ? r.map(p => onSquares(p, squares)) : []
+    if (laid.length && laid.every(p => p !== null)) return squareRing(laid as Pt[], squares)
+    const eased = relax(roughen(g, r, seed), true, k => pinned[k])
+    return smoothRing(eased.map((p, k) => laid[k] ?? p), OUTLINE_PASSES)
   })
   return { raw, rings }
 }
@@ -423,7 +535,7 @@ export type Texture =
   | 'iron' | 'glass' | 'snow' | 'ice' | 'shallows' | 'water' | 'deep' | 'fire' | 'steam' | 'chasm' | 'road' | 'dirt' | 'stairs'
 
 const TYPE_TEXTURE: Record<string, Texture> = {
-  // Environment spaces.
+  // Surfaces.
   earth: 'earth', rock: 'rock', 'rock-floor': 'cave', 'solid-rock': 'rock', chasm: 'chasm', stone: 'flagstone', iron: 'iron',
   'packed-earth': 'earth', glass: 'glass', grassland: 'grass', meadow: 'grass', valley: 'grass', sand: 'sand', desert: 'sand',
   forest: 'forest', jungle: 'forest', swamp: 'swamp', mud: 'mud', rubble: 'rubble', mountain: 'rock', ice: 'ice', 'ice-cap': 'ice',
@@ -435,7 +547,7 @@ const TYPE_TEXTURE: Record<string, Texture> = {
   floor: 'flagstone', room: 'flagstone', bedroom: 'wood', hall: 'flagstone', 'common-room': 'wood', bathhouse: 'flagstone',
   kitchen: 'flagstone', corridor: 'flagstone',
   // Fill Routes.
-  road: 'road', highroad: 'road', trail: 'dirt', path: 'dirt', stairs: 'stairs', shaft: 'chasm', tunnel: 'cave', canyon: 'rubble',
+  hallway: 'flagstone', road: 'road', highroad: 'road', trail: 'dirt', path: 'dirt', stairs: 'stairs', shaft: 'chasm', tunnel: 'cave', canyon: 'rubble',
   river: 'water', ford: 'shallows',
   // Portals on a hex.
   'trap-door': 'wood', bridge: 'wood',
@@ -446,9 +558,19 @@ const FILL_TEXTURE: Record<string, Texture> = {
   snow: 'snow', road: 'road', bridge: 'wood',
 }
 
-/** The texture for a type id; an unknown type falls back on how its properties fill it (`fillOf`). */
-export function textureOf(o: MapObject): Texture {
-  return TYPE_TEXTURE[o.type] ?? FILL_TEXTURE[fillOf(o)] ?? 'land'
+/** How a material the author picked looks, or undefined while the object is made of its type's own. */
+export function pickedLook(o: MapObject, gameSet?: string): { color: string; texture: Texture } | undefined {
+  if (!picksMaterial(o.kind) || o.material === undefined || o.material === typeDef(o.type)?.material) return undefined
+  const look = materialOf(gameSetOf(gameSet), o.material)?.look
+  return look && { color: look.color, texture: look.texture as Texture }
+}
+
+/**
+ * The texture an object is drawn with: its picked material's, else its type's, else (an unknown type) a fallback
+ * from how its properties fill it (`fillOf`).
+ */
+export function textureOf(o: MapObject, gameSet?: string): Texture {
+  return pickedLook(o, gameSet)?.texture ?? TYPE_TEXTURE[o.type] ?? FILL_TEXTURE[fillOf(o, gameSet)] ?? 'land'
 }
 
 /** Whether a type id has its own texture (rather than the fallback). */
@@ -571,7 +693,7 @@ export function bridgeOf(g: Grid, hexes: number[], under: ReadonlySet<number>): 
 /** What gets drawn for one object, in world units. */
 export type Art =
   | { kind: 'shape'; o: MapObject; texture: Texture; rings: Ring[]; raw: Ring[] }
-  | { kind: 'route'; o: MapObject; texture: Texture; lines: Pt[][]; rings: Ring[] | null }
+  | { kind: 'route'; o: MapObject; texture: Texture; lines: Pt[][]; rings: Ring[] | null; raw: Ring[] | null }
   | { kind: 'edges'; o: MapObject; lines: Pt[][] }
   | { kind: 'portal'; o: MapObject; segments: [Pt, Pt][] }
   | { kind: 'bridge'; o: MapObject; bridge: Bridge }
@@ -589,9 +711,30 @@ function routeHexesUnder(o: MapObject, hexes: number[], others: readonly MapObje
   return out
 }
 
-/** The drawing for one object, or null for Static Objects and Entities (drawn as marks, as before). */
-export function artOf(g: Grid, o: MapObject, mapId: string, others: readonly MapObject[] = []): Art | null {
-  if (o.kind === 'static' || o.kind === 'entity') return null
+/** True when a wall or fence runs along the boundary of these hexes. */
+function isWalled(g: Grid, hexes: number[], others: readonly MapObject[]): boolean {
+  const mine = new Set(hexes)
+  return others.some(w => w.kind === 'route' && w.line === 'edge' && [...decodeRuns(w.at)].some(e => {
+    if (e < 0 || e >= 3 * hexCount(g)) return false
+    const { owner, other } = edgeHexes(g, e)
+    return mine.has(owner) !== (other !== null && mine.has(other))
+  }))
+}
+
+/**
+ * The straight sides an object is drawn with, if its type is built square: a Route as its straight runs (reaching into
+ * the floors in `onto`), anything else as one rectangle when its hexes make one. Empty means it is drawn smooth.
+ */
+export function squaresFor(g: Grid, o: MapObject, onto?: ReadonlySet<number>): Rect[] {
+  if (!typeDef(o.type)?.square) return []
+  if (o.kind === 'route') return runSquares(g, decodeRuns(o.at), onto)
+  const one = squareOf(g, decodeRuns(o.at))
+  return one ? [one] : []
+}
+
+/** The drawing for one object, or null for one drawn as a mark (a Static Object, an Entity, Start, Exit). */
+export function artOf(g: Grid, o: MapObject, mapId: string, others: readonly MapObject[] = [], gameSet?: string): Art | null {
+  if (isMark(o)) return null
   const at = decodeRuns(o.at)
   const seed = `${mapId}|${o.id}`
   if (onEdges(o)) {
@@ -606,13 +749,14 @@ export function artOf(g: Grid, o: MapObject, mapId: string, others: readonly Map
     }
     return { kind: 'hatch', o, centres: at.filter(i => i >= 0 && i < hexCount(g)).map(i => { const c = hexCenter(g, i, 1); return [c.x, c.y] as Pt }) }
   }
-  const texture = textureOf(o)
+  const texture = textureOf(o, gameSet)
   if (o.kind === 'route') {
-    // A route painted as an area (two or more hexes wide) is one smooth band; a thin one is a path through hex centres.
-    const wide = isWide(g, at)
-    return { kind: 'route', o, texture, lines: wide ? [] : routeLines(g, at).map(l => smoothLine(l)), rings: wide ? shapeOf(g, at, seed) : null }
+    // A route painted as an area (two or more hexes wide), or one with walls along it, is one smooth band that the
+    // walls can follow; a thin open one is a path through hex centres.
+    if (isWide(g, at) || isWalled(g, at, others)) return { kind: 'route', o, texture, lines: [], ...shapeParts(g, at, seed, squaresFor(g, o)) }
+    return { kind: 'route', o, texture, lines: routeLines(g, at).map(l => smoothLine(l)), rings: null, raw: null }
   }
-  const { raw, rings } = shapeParts(g, at, seed)
+  const { raw, rings } = shapeParts(g, at, seed, squaresFor(g, o))
   return { kind: 'shape', o, texture, rings, raw }
 }
 
@@ -620,8 +764,10 @@ export function artOf(g: Grid, o: MapObject, mapId: string, others: readonly Map
  * What an object's drawing depends on, so the canvas rebuilds it only when this changes. A bridge also depends on
  * the routes under it, so its key carries its placement.
  */
-export function artKey(o: MapObject, mapId: string, others: readonly MapObject[] = []): string {
-  const base = `${mapId}|${o.kind}|${o.type}|${o.line ?? ''}|${o.at.join(',')}`
+export function artKey(g: Grid, o: MapObject, mapId: string, others: readonly MapObject[] = []): string {
+  const base = `${mapId}|${o.kind}|${o.type}|${o.material ?? ''}|${o.line ?? ''}|${o.at.join(',')}`
+  // A fill Route changes shape when walls are added along it.
+  if (o.kind === 'route' && o.line !== 'edge') return `${base}|${isWalled(g, [...decodeRuns(o.at)], others)}`
   if (o.kind !== 'portal' || o.type !== 'bridge') return base
   const at = decodeRuns(o.at)
   if (at.length !== 1) return base
@@ -653,6 +799,27 @@ export function boundsOf(parts: Pt[][]): { x0: number; y0: number; x1: number; y
   return { x0, y0, x1, y1 }
 }
 
+/** Floors that are drawn as one: they sit together inside walls, so they share an outline (`floorGroups`). */
+export interface FloorGroup { id: string; members: string[]; hexes: number[]; squares: Map<string, Rect[]> }
+
+/**
+ * An object that covers no hexes of its own but holds walls and floors, such as a generated cave: its floors are drawn
+ * inside one outline, which the walls follow, so a passage meets a chamber without a pinch.
+ */
+export function floorGroups(map: Pick<MapDoc, 'objects' | 'width' | 'height'>): FloorGroup[] {
+  return map.objects.filter(p => !p.at.length).flatMap(p => {
+    const children = map.objects.filter(o => o.on === p.id)
+    const floors = children.filter(o => !isMark(o) && !onEdges(o) && o.kind !== 'portal' && o.at.length)
+    if (!floors.length || !children.some(o => o.kind === 'route' && o.line === 'edge')) return []
+    const hexes = new Set(floors.flatMap(o => [...decodeRuns(o.at)]))
+    const squares = new Map(floors.flatMap(o => {
+      const r = squaresFor(map, o, hexes)
+      return r.length ? [[o.id, r] as const] : []
+    }))
+    return [{ id: p.id, members: floors.map(o => o.id), hexes: [...hexes], squares }]
+  })
+}
+
 /**
  * The objects with a drawing, in draw order: lower layers first, and on the same layer the earlier object first,
  * so the one that wins a hex in `paintOf` is also the one drawn on top.
@@ -667,7 +834,7 @@ export function drawOrder(map: Pick<MapDoc, 'objects'>): MapObject[] {
   }
   return map.objects
     .map((o, k) => ({ o, k, d: depthOf(o) }))
-    .filter(({ o }) => o.kind !== 'static' && o.kind !== 'entity')
+    .filter(({ o }) => !isMark(o))
     .sort((a, b) => a.d - b.d || a.k - b.k)
     .map(({ o }) => o)
 }

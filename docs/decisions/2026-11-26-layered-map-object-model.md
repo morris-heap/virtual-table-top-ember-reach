@@ -28,6 +28,8 @@ the rules are at **v0.4**. Details in [docs/map-model/](../map-model/README.md) 
     The map is the author's template; positions, explored hexes and revealed secrets are the Game's table state.
 13. **The API decides what a player receives.** GM-only objects and fog of war are filtered server-side.
 
+*Renamed 2026-11-29: an Environment space is now a **Surface** ([decision](2026-11-29-environment-space-is-surface.md)).*
+
 **Why:**
 - Heath's program already proved the "everything is an object, in layers" idea. Six kinds described every one of
   its place types, and all four paper tests (a nested world, stacked mud, fire and snowstorm, a river with a bridge,

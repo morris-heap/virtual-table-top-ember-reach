@@ -63,8 +63,8 @@ const TYPE_FILL: Record<string, Fill> = {
   'shallow-water': 'water', 'steam-vents': 'fire',
 }
 
-export function fillOf(o: MapObject): Fill {
-  const p = effectiveProps(o)
+export function fillOf(o: MapObject, gameSet?: string): Fill {
+  const p = effectiveProps(o, gameSet)
   if (p.impassable === true) return 'rock'
   if (TYPE_FILL[o.type]) return TYPE_FILL[o.type]
   if (p.burning === true) return 'fire'
@@ -80,7 +80,7 @@ export function fillOf(o: MapObject): Fill {
 export interface Paint {
   /** The object whose colour fills each hex (the highest layer), or -1 for an empty hex. Indexes into `objects`. */
   fill: Int32Array
-  /** Static Objects and Entities, drawn as a mark on top of the fill. */
+  /** Static Objects, Entities and the Start and Exit Portals, drawn as a mark on top of the fill. */
   marks: { hex: number; o: MapObject }[]
   /** Hexes inside a GM-only object (or something layered on one), outlined in the GM colour. */
   gm: Uint8Array
@@ -114,7 +114,7 @@ export function paintOf(map: Pick<MapDoc, 'width' | 'height' | 'objects'>): Pain
     const at = decodeRuns(o.at)
     if (onEdges(o)) { for (const e of at) edges.push({ e, o }); return }
     const isGm = gmOf(o)
-    if (o.kind === 'static' || o.kind === 'entity') {
+    if (isMark(o)) {
       for (const hex of at) if (hex < n) { marks.push({ hex, o }); if (isGm) gm[hex] = 1 }
       return
     }
@@ -128,6 +128,10 @@ export function paintOf(map: Pick<MapDoc, 'width' | 'height' | 'objects'>): Pain
   })
   return { fill, marks, gm, edges }
 }
+
+/** Whether an object is drawn as a token on its hexes rather than filling them. */
+export const isMark = (o: Pick<MapObject, 'kind' | 'type'>) =>
+  o.kind === 'static' || o.kind === 'entity' || typeDef(o.type)?.marker === true
 
 /** A one- or two-letter mark for a Static Object or Entity. */
 export function markOf(o: MapObject): string {

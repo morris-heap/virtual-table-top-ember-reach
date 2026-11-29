@@ -4,10 +4,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { mapsApi } from '../api/client.ts'
 import type { Auth } from '../auth/useAuth.ts'
-import { DIFFICULT_COST, objectsAtHex } from '../engine/mapRules.ts'
+import { difficultCost, gameSetOf, materialsOf } from '../engine/gameSets.ts'
+import { objectsAtHex } from '../engine/mapRules.ts'
 import {
   addObject, KIND_LABELS, KINDS, MAP_LIMITS, mapWarnings, migrateMap, objectLabel, onEdges, paint as paintRuns, removeObject, sizeDef, typeDef,
-  typesOfKind, updateObject, type Kind, type MapDoc, type MapObject,
+  picksMaterial, typesOfKind, updateObject, type Kind, type MapDoc, type MapObject,
 } from '../engine/mapModel.ts'
 import { paintOf } from '../engine/mapView.ts'
 import { runsContain } from '../engine/runs.ts'
@@ -45,6 +46,8 @@ export function Editor({ initial, onSave }: { initial: MapDoc; onSave(map: Omit<
   const [gridOn, setGridOn] = useState(false)
   const [kind, setKind] = useState<Kind>('space')
   const [type, setType] = useState(typesOfKind('space')[0].id)
+  // The material the next object is made of. Null follows the chosen type's own.
+  const [material, setMaterial] = useState<string | null>(null)
   const [save, setSave] = useState<SaveState>({ status: 'saved' })
   const [tab, setTab] = useState<'layers' | 'properties'>('layers')
   const narrow = useNarrow()
@@ -72,15 +75,23 @@ export function Editor({ initial, onSave }: { initial: MapDoc; onSave(map: Omit<
     if (selectedId && !prev.objects.some(o => o.id === selectedId)) setSelectedId(null)
   }
 
+  const ownMaterial = typeDef(type)?.material ?? 'none'
+
+  /** Picking another type goes back to that type's own material. */
+  function pickType(id: string) {
+    setType(id)
+    setMaterial(null)
+  }
+
   function pickKind(k: Kind) {
     setKind(k)
-    setType(typesOfKind(k)[0].id)
+    pickType(typesOfKind(k)[0].id)
   }
 
   /** New objects sit on the selected Enclosure, or on whatever the selected object sits on. */
   function add() {
     const on = selected ? (selected.kind === 'enclosure' ? selected.id : selected.on) : undefined
-    const r = addObject(doc, type, on ? { on } : {})
+    const r = addObject(doc, type, { ...(on ? { on } : {}), ...(picksMaterial(kind) && material && material !== ownMaterial ? { material } : {}) })
     change(r.map)
     setSelectedId(r.id)
     setTool('paint')
@@ -171,7 +182,8 @@ export function Editor({ initial, onSave }: { initial: MapDoc; onSave(map: Omit<
           <span>Name</span>
           <input value={doc.name} maxLength={MAP_LIMITS.nameMax} onChange={e => change({ ...doc, name: e.target.value }, false)} />
         </label>
-        <p className="muted">{sizeDef(doc.size)?.label} · {doc.width}×{doc.height} hexes. 1 hex = 1 zone. Difficult costs {DIFFICULT_COST} zones to enter.</p>
+        <p className="muted">Game: {gameSetOf(doc.gameSet).label}. A map keeps the game it was made for.</p>
+        <p className="muted">{sizeDef(doc.size)?.label} · {doc.width}×{doc.height} hexes. 1 hex = 1 zone. Difficult costs {difficultCost(gameSetOf(doc.gameSet))} zones to enter.</p>
         <p className="muted">Select an object in the layers, or tap the map with Select, to edit it.</p>
       </div>
     )
@@ -206,10 +218,20 @@ export function Editor({ initial, onSave }: { initial: MapDoc; onSave(map: Omit<
           )}
           <label className="field map-type">
             <span>Type</span>
-            <select value={type} onChange={e => setType(e.target.value)}>
+            <select value={type} onChange={e => pickType(e.target.value)}>
               {typesOfKind(kind).map(t => <option key={t.id} value={t.id}>{t.label}</option>)}
             </select>
           </label>
+          {picksMaterial(kind) && (
+            <label className="field map-type">
+              <span>Material</span>
+              <select value={material ?? ownMaterial} onChange={e => setMaterial(e.target.value)}>
+                {materialsOf(gameSetOf(doc.gameSet)).map(m => (
+                  <option key={m.id} value={m.id}>{m.label}{m.id === ownMaterial ? ` (${typeDef(type)?.label}'s own)` : ''}</option>
+                ))}
+              </select>
+            </label>
+          )}
           <button type="button" className="account-btn" onClick={add} disabled={doc.objects.length >= MAP_LIMITS.objects}>
             Add {typeDef(type)?.label ?? type}
           </button>

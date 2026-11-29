@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import emberreach from '../../data/gamesets/emberreach/map.json'
+import { registerGameSet } from '../src/gameset.ts'
 import mapData from '../../data/map.json'
 import { handle, MapLimitReached, type MapStore } from '../src/handler.ts'
 import { MAPS_PER_USER, migrateMap, parseMap, playerViewOfMap, type MapDraft, type MapRecord } from '../src/map.ts'
@@ -95,7 +97,7 @@ describe('/maps', () => {
     const saved = await call('PUT', `/maps/${MAP}`, { owner: A, body: forge() })
     expect(saved.status).toBe(200)
     const m = await saved.json()
-    expect(m).toMatchObject({ id: MAP, name: 'Forge corridor', schemaVersion: 1, width: 30 })
+    expect(m).toMatchObject({ id: MAP, name: 'Forge corridor', schemaVersion: 2, gameSet: 'emberreach', width: 30 })
     expect(m.objects).toHaveLength(7)
 
     const got = await (await call('GET', `/maps/${MAP}`, { owner: A })).json()
@@ -235,14 +237,80 @@ describe('parseMap: every kind, type and property is checked against data/map.js
 })
 
 describe('migrate on read', () => {
-  it('reads schema version 1, and a map with no version as version 1', () => {
-    expect(migrateMap({ schemaVersion: 1 }).schemaVersion).toBe(1)
+  it('brings schema version 1, and a map with no version, up to date as an Emberreach map', () => {
+    expect(migrateMap({ schemaVersion: 1 })).toMatchObject({ schemaVersion: 2, gameSet: 'emberreach' })
     const { schemaVersion: _v, ...unversioned } = forge()
-    expect(parseMap(unversioned).schemaVersion).toBe(1)
+    expect(parseMap(unversioned)).toMatchObject({ schemaVersion: 2, gameSet: 'emberreach' })
+  })
+
+  it('makes the Start and Exit of an older map Portals', () => {
+    const m = parseMap({ ...forge(), objects: [{ id: 's', kind: 'static', type: 'start', at: [0, 1] }] })
+    expect(m.objects[0].kind).toBe('portal')
   })
 
   it('refuses a map from a newer app with "update the app"', () => {
     expect(() => parseMap({ ...forge(), schemaVersion: mapData.schemaVersion + 1 })).toThrow(/Update the app/)
+  })
+})
+
+describe('materials and GameSets (VTTER-127)', () => {
+  const withMaterial = (material: unknown) => {
+    const m = forge()
+    return { ...m, objects: m.objects.map(o => (o.id === 'o4' ? { ...o, material } : o)) }
+  }
+
+  it('round-trips a picked material, and drops the type\'s own', async () => {
+    const { call } = world()
+    const saved = await (await call('PUT', `/maps/${MAP}`, { owner: A, body: withMaterial('ice') })).json()
+    expect(saved.objects[3].material).toBe('ice')
+    expect((await (await call('GET', `/maps/${MAP}`, { owner: A })).json()).objects[3].material).toBe('ice')
+    expect(parseMap(withMaterial('stone')).objects[3]).not.toHaveProperty('material')
+  })
+
+  it('drops a material from a Surface or an Entity', () => {
+    const m = forge()
+    const out = parseMap({ ...m, objects: m.objects.map(o => ({ ...o, material: 'ice' })) })
+    expect(out.objects.filter(o => o.material).map(o => o.kind)).toEqual(['enclosure', 'enclosure', 'route', 'portal'])
+  })
+
+  it('refuses a material it does not know', async () => {
+    const { call } = world()
+    for (const bad of ['cheese', '', 7, '__proto__', 'constructor']) {
+      expect((await call('PUT', `/maps/${MAP}`, { owner: A, body: withMaterial(bad) })).status, String(bad)).toBe(400)
+    }
+  })
+
+  it('refuses a GameSet it does not know, and a version 2 map that names none', () => {
+    expect(() => parseMap({ ...forge(), schemaVersion: 2, gameSet: 'nowhere' })).toThrow(/not a known game/)
+    expect(() => parseMap({ ...forge(), schemaVersion: 2 })).toThrow(/not a known game/)
+  })
+
+  it('keeps the GameSet a map was made for, and checks properties against it', async () => {
+    const remove = registerGameSet({ id: 'test-set', properties: [{ name: 'slick', value: { type: 'flag' } }], materials: {} })
+    try {
+      const { call } = world()
+      const other = { schemaVersion: 2, gameSet: 'test-set', name: 'Yard', size: 'small', width: 30, height: 30,
+        objects: [{ id: 'o1', kind: 'space', type: 'mud', at: [0, 1], props: { slick: true } }] }
+      expect((await call('PUT', `/maps/${MAP}`, { owner: A, body: forge() })).status).toBe(200)
+      const changed = await call('PUT', `/maps/${MAP}`, { owner: A, body: other })
+      expect(changed.status).toBe(400)
+      expect((await changed.json()).error).toMatch(/can't be changed/)
+      expect(parseMap(other).objects[0].props).toEqual({ slick: true })
+      expect(() => parseMap({ ...other, gameSet: 'emberreach' })).toThrow(/not a known property/)
+      expect(() => parseMap({ ...other, objects: forge().objects })).toThrow(/not a known property/)
+    } finally {
+      remove()
+    }
+  })
+
+  it('only ships GameSet materials that give properties marked for materials', () => {
+    for (const [id, rules] of Object.entries(emberreach.materials)) {
+      for (const props of Object.values(rules)) {
+        for (const name of Object.keys(props)) {
+          expect(emberreach.properties.find(p => p.name === name), `${id} ${name}`).toMatchObject({ material: true })
+        }
+      }
+    }
   })
 })
 

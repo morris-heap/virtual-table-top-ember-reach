@@ -1,7 +1,8 @@
 # Map properties (VTTER-86)
 
-A **property** is a named value on a map object, defined once in `/data` (as `data/map.json` when VTTER-74 builds it)
-and never invented per map. This is the starting catalog. Back to the [map model](README.md).
+A **property** is a named value on a map object. Each GameSet defines its own, once, in
+`data/gamesets/<id>/map.json`, and a map never invents one. This page is **Emberreach's** catalog. Back to the
+[map model](README.md).
 
 Every property says:
 
@@ -15,6 +16,32 @@ Every property says:
 - **Rule status.** "Core §x" means the rule already exists. "Needs a rule" means the effect is a proposal, and the
   story that makes it act must take it through `/change-rule` first.
 
+## Where a value comes from
+
+An object's properties are, in this order, **later winning**: what its **material** does in the map's GameSet, its
+**type**'s defaults, and its **own** values.
+
+| Role | Used by |
+|---|---|
+| `all` | Every kind |
+| `ground` | Surfaces, fill Routes, hex Portals |
+| `barrier` | Edge Routes and edge Portals |
+| `thing` | Static Objects |
+
+A Surface is made of what its type says, and the author doesn't pick it. Entities have no material. Enclosures get
+`all` only. An ice castle is cold inside, but its rooms aren't Difficult.
+
+| Emberreach material | Gives |
+|---|---|
+| Sand, Mud, Rubble | `ground`: Difficult |
+| Snow, Ice | `all`: temperature *cold*. `ground`: Difficult |
+| Shallow water | `ground`: Difficult |
+| Water / Sea water | `ground`: Deep water 12 / 16 |
+| Fire | `ground`: Burning |
+| Every other material | Nothing |
+
+A material may only give a property marked `material` in the catalog: never `hidden`, `hazard`, `use` or `open`.
+
 ## How properties combine
 
 Work out the properties at one hex, for one Entity, in this order:
@@ -26,7 +53,11 @@ Work out the properties at one hex, for one Entity, in this order:
 4. **Cover:** an object with `covers` (a bridge, an upper storey) removes the listed properties from the objects
    beneath it, **for an Entity standing on it**. A swimmer under the bridge is standing on the river, so the river
    still applies.
-5. **Stack** what is left, property by property, with that property's rule:
+5. **Ground:** only the **top ground**'s material acts. That is the highest layer made of something solid; on one layer
+   a bridge or ford, then the later object. An Entity standing on lower ground meets that ground instead. Properties
+   from a type, the object or weather aren't affected. **Fire** and **Steam** are airy: they hide nothing and are never
+   hidden. **None** hides nothing.
+6. **Stack** what is left, property by property, with that property's rule:
 
 | Stack rule | Means | Used by |
 |---|---|---|
@@ -46,6 +77,7 @@ GM-only objects still act. A hidden trap fires on a hero who hasn't spotted it. 
 
 | Property | Values | Acts | When · who | What happens | Avoid it | Stack | Rule status |
 |---|---|---|---|---|---|---|---|
+| `icy` | yes | **Now** | `enter` · any Entity | The hex is Difficult, even on a road laid over other ground | As Difficult | `max` | Core §6.3 (it grants `difficult`) |
 | `difficult` | yes | **Now** | `enter` · any Entity | Entering costs **2 zones** of Speed (`movement.difficultCost`) | Go round it; a bridge or path that `covers` it | `max` | Core §6.3 (v0.4) |
 | `impassable` | yes | **Now** | `enter` · any Entity | You can't enter the hex | A Portal through it (a door in a wall) | `max` | Core §6.3 (v0.4) |
 | `blocks` (on an `edge` Route) | `move`, `sight`, or both | **Now** (move), Later (sight) | crossing the edge · any Entity | You can't cross the edge (a wall, a fence). A Portal on the edge lets you through | A Portal; climbing (see `height`) | `max` | Core §6.3: an edge you can't cross is Impassable for that crossing |
@@ -95,7 +127,7 @@ GM-only objects still act. A hidden trap fires on a hero who hasn't spotted it. 
 
 | Kind | Typical properties |
 |---|---|
-| Environment space | `difficult`, `impassable`, `deep-water`, `hazard`, `burning`, `hidden`, `blocks-sight`, `obscured`, `cover` |
+| Surface | `difficult`, `impassable`, `deep-water`, `hazard`, `burning`, `hidden`, `blocks-sight`, `obscured`, `cover` |
 | Enclosure | `weather`, `shelter`, `blocks-sight`. Its walls are `edge` Routes with `blocks` |
 | Route | `blocks` (edge), `deep-water` (a river), `patrol`, `difficult` (a scree slope) |
 | Portal | `covers`, `hidden` (a secret door), `hazard` (a trapped door), `blocks` while shut, `open` (starts open) |

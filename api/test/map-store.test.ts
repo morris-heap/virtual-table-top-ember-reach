@@ -28,7 +28,7 @@ describe('DynamoMapStore', () => {
   it('replaces an existing map in one conditional write, without touching the counter', async () => {
     ddb.on(UpdateCommand).resolves({ Attributes: stored })
     const saved = await maps.save(A, MAP, draft)
-    expect(saved).toMatchObject({ id: MAP, name: 'Forge corridor', schemaVersion: 1 })
+    expect(saved).toMatchObject({ id: MAP, name: 'Forge corridor', schemaVersion: 2 })
     expect(saved).not.toHaveProperty('ownerId')
     expect(saved).not.toHaveProperty('kind')
     const [input] = updates()

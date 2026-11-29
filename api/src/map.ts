@@ -1,24 +1,17 @@
 // A map (VTTER-74): the layered map object model (docs/map-model/, ADR 0011) and its validation.
-// Every kind, type and property is checked against data/map.json, and every object is rebuilt field by
-// field, so nothing the client invents reaches the table. The app repeats these checks (app/src/engine/mapModel.ts).
+// Every kind and type is checked against data/map.json, every material and property against the map's GameSet, and
+// every object is rebuilt field by field, so nothing the client invents reaches the table. The app repeats these
+// checks (app/src/engine/mapModel.ts).
 import mapData from '../../data/map.json'
+import { findGameSet, gameSetOf, hasMaterial, propertyOf, type GameSet, type ValueSpec } from './gameset.ts'
 import { fail, int, list, obj, oneOf, text } from './sheet.ts'
 
 const L = mapData.limits
 const KINDS = mapData.kinds
 const SCHEMA_VERSION = mapData.schemaVersion
 
-type ValueSpec = {
-  type: string
-  min?: number
-  max?: number
-  options?: string[]
-  fields?: Record<string, ValueSpec>
-  grants?: string[]
-}
-type TypeDef = { id: string; kind: string; line?: string; placement?: string; opens?: boolean; props?: Record<string, unknown> }
+type TypeDef = { id: string; kind: string; material?: string; line?: string; placement?: string; marker?: boolean; opens?: boolean; props?: Record<string, unknown> }
 
-const PROPERTIES = new Map(mapData.properties.map(p => [p.name, p as { name: string; value: ValueSpec; requires?: string }]))
 const TYPES = new Map((mapData.types as TypeDef[]).map(t => [t.id, t]))
 const SIZES = new Map(mapData.sizes.map(s => [s.id, s]))
 
@@ -29,6 +22,7 @@ export interface MapObject {
   id: string
   kind: string
   type: string
+  material?: string
   name?: string
   at: number[]
   line?: 'fill' | 'edge'
@@ -45,6 +39,7 @@ export interface MapObject {
 
 export interface MapDraft {
   schemaVersion: number
+  gameSet: string
   name: string
   size: string
   width: number
@@ -69,8 +64,23 @@ export function migrateMap<T extends { schemaVersion?: number }>(raw: T): T & { 
   const v = raw.schemaVersion ?? 1
   if (!Number.isInteger(v) || v < 1) fail('schemaVersion must be a whole number from 1')
   if (v > SCHEMA_VERSION) fail('This map was saved by a newer version of the app. Update the app to open it.')
-  // Future steps go here: if (v < 2) raw = v1to2(raw) …
-  return { ...raw, schemaVersion: SCHEMA_VERSION }
+  // v1 → v2: maps made before GameSets are Emberreach's.
+  const out = v < 2 ? { ...raw, gameSet: mapData.defaultGameSet, schemaVersion: SCHEMA_VERSION } : { ...raw, schemaVersion: SCHEMA_VERSION }
+  const { objects } = out as { objects?: unknown }
+  return Array.isArray(objects) ? { ...out, objects: objects.map(toCurrentKind) } : out
+}
+
+/**
+ * Start and Exit were Static Objects before VTTER-127. They are Portals now. A material on a kind that doesn't pick
+ * one (a Surface, an Entity) is dropped.
+ */
+function toCurrentKind(raw: unknown): unknown {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return raw
+  const o = { ...(raw as { type?: unknown; kind?: unknown; material?: unknown }) }
+  const type = typeof o.type === 'string' ? TYPES.get(o.type) : undefined
+  if (type?.marker && o.kind === 'static') o.kind = type.kind
+  if (typeof o.kind === 'string' && !mapData.materialKinds.includes(o.kind)) delete o.material
+  return o
 }
 
 function value(spec: ValueSpec, v: unknown, where: string): PropValue {
@@ -115,7 +125,7 @@ function runs(v: unknown, where: string, limit: number): number[] {
   return r as number[]
 }
 
-function objectOf(raw: unknown, i: number, hexes: number): MapObject {
+function objectOf(raw: unknown, i: number, hexes: number, gameSet: GameSet): MapObject {
   const where = `objects[${i}]`
   const o = obj(raw, where)
   if (typeof o.id !== 'string' || !OBJECT_ID.test(o.id)) fail(`${where}.id must be a short id like "o1"`)
@@ -126,6 +136,11 @@ function objectOf(raw: unknown, i: number, hexes: number): MapObject {
   if (type.kind !== kind) fail(`${where}.type "${type.id}" is a ${type.kind} type, not ${kind}`)
 
   const out: MapObject = { id: o.id, kind, type: type.id, at: [] }
+  if (o.material !== undefined) {
+    if (typeof o.material !== 'string' || !hasMaterial(gameSet, o.material)) fail(`${where}.material is not a known material`)
+    // The type's own material is never stored, so it follows the type.
+    if (o.material !== type.material) out.material = o.material
+  }
   if (o.line !== undefined) {
     if (kind !== 'route') fail(`${where}.line is only for a Route`)
     out.line = oneOf(o.line, `${where}.line`, ['fill', 'edge'], 'fill') as 'fill' | 'edge'
@@ -153,7 +168,7 @@ function objectOf(raw: unknown, i: number, hexes: number): MapObject {
   }
   if (o.covers !== undefined) {
     out.covers = list(o.covers, `${where}.covers`, L.propsPerObject).map((c, k) => {
-      if (typeof c !== 'string' || !PROPERTIES.has(c)) fail(`${where}.covers[${k}] is not a known property`)
+      if (typeof c !== 'string' || !propertyOf(gameSet, c)) fail(`${where}.covers[${k}] is not a known property`)
       return c
     })
   }
@@ -168,7 +183,7 @@ function objectOf(raw: unknown, i: number, hexes: number): MapObject {
     if (names.length > L.propsPerObject) fail(`${where} can have at most ${L.propsPerObject} properties`)
     out.props = {}
     for (const name of names) {
-      const def = PROPERTIES.get(name)
+      const def = propertyOf(gameSet, name)
       if (!def) fail(`${where}.props.${name} is not a known property`)
       // `open` (a starting state) only goes on a type that opens, VTTER-129.
       if (def.requires === 'opens' && !type.opens) fail(`${where}.props.${name} only goes on something that opens`)
@@ -197,8 +212,9 @@ export function parseMap(body: unknown): MapDraft {
   const height = int(b.height, 'height', mapData.minSide, max)
   const name = text(b.name, 'name', { min: 1, max: L.nameMax })
   const hexes = width * height
+  const gameSet = (typeof b.gameSet === 'string' ? findGameSet(b.gameSet) : undefined) ?? fail('gameSet is not a known game')
 
-  const objects = list(b.objects, 'objects', L.objects).map((o, i) => objectOf(o, i, hexes))
+  const objects = list(b.objects, 'objects', L.objects).map((o, i) => objectOf(o, i, hexes, gameSet))
   const byId = new Map<string, MapObject>()
   for (const o of objects) {
     if (byId.has(o.id)) fail(`Object id "${o.id}" is used twice`)
@@ -218,7 +234,7 @@ export function parseMap(body: unknown): MapDraft {
     }
   }
 
-  const draft: MapDraft = { schemaVersion: SCHEMA_VERSION, name, size, width, height, objects }
+  const draft: MapDraft = { schemaVersion: SCHEMA_VERSION, gameSet: gameSet.id, name, size, width, height, objects }
   const bytes = new TextEncoder().encode(JSON.stringify(draft)).length
   if (bytes > L.itemBytesMax) {
     fail(`This map is too big to save (${Math.ceil(bytes / 1000)} KB of ${L.itemBytesMax / 1000} KB). Merge areas or remove objects.`)
@@ -226,11 +242,10 @@ export function parseMap(body: unknown): MapDraft {
   return draft
 }
 
-/** True when an object carries Hidden, set on it or given by its type. A number property, so only absence turns it off. */
-function isHiddenProp(o: MapObject): boolean {
-  const own = o.props?.hidden
-  if (own !== undefined && own !== false) return true
-  return own === undefined && TYPES.get(o.type)?.props?.hidden !== undefined
+/** True when an object carries Hidden (a `secret` property), set on it or given by its type. No material may give one. */
+function isHiddenProp(o: MapObject, gameSet: GameSet): boolean {
+  const props: Record<string, unknown> = { ...TYPES.get(o.type)?.props, ...o.props }
+  return Object.entries(props).some(([name, v]) => v !== false && propertyOf(gameSet, name)?.effect === 'secret')
 }
 
 /**
@@ -247,12 +262,13 @@ function isHiddenProp(o: MapObject): boolean {
  */
 export function playerViewOfMap<T extends MapDraft>(map: T): T {
   const byId = new Map(map.objects.map(o => [o.id, o]))
+  const gameSet = gameSetOf(map.gameSet)
   const hidden = new Set<string>()
   const isHidden = (o: MapObject): boolean => {
     const seen = new Set<string>()
     let cur: MapObject | undefined = o
     while (cur && !seen.has(cur.id)) {
-      if (cur.gmOnly || cur.kind === 'entity' || isHiddenProp(cur)) return true
+      if (cur.gmOnly || cur.kind === 'entity' || isHiddenProp(cur, gameSet)) return true
       seen.add(cur.id)
       cur = cur.on ? byId.get(cur.on) : undefined
     }

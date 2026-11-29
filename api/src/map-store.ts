@@ -181,6 +181,7 @@ function toMap(item: Record<string, unknown>): MapRecord {
   return {
     id: String(item.id).slice(MAP_PREFIX.length),
     schemaVersion: m.schemaVersion,
+    gameSet: m.gameSet,
     name: m.name,
     size: m.size,
     width: m.width,

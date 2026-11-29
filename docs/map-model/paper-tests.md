@@ -15,7 +15,7 @@ catalog's order: collect, inherit, shelter, cover, stack. Back to the [map model
 |---|---|---|---|---|
 | r | Enclosure | realm | — | *The Reach*. `weather`: *ash-fall* (describes: grants nothing yet) |
 | v | Enclosure | village | r | *Brindlecross*. No wall Route: its edge is a border, not a wall |
-| g | Environment space | grassland | v | The village ground |
+| g | Surface | grassland | v | The village ground |
 | s | Enclosure | shrine | v | Walls are an `edge` Route; `shelter: [weather]` |
 | d | Portal | door | s | Links to the shrine's wall |
 | vent | Enclosure | cavern | s | `z: -1`. *The Forge vent*, 30 m down |
@@ -40,8 +40,8 @@ only link needed.
 | id | Kind | Type | `on` | Props |
 |---|---|---|---|---|
 | k | Enclosure | valley | — | `weather`: *snowstorm* = `difficult` + `obscured` |
-| m | Environment space | mud | k | `difficult` |
-| f | Environment space | brush-fire | k | `burning` (at the same hex as the mud) |
+| m | Surface | mud | k | `difficult` |
+| f | Surface | brush-fire | k | `burning` (at the same hex as the mud) |
 
 A hero enters the hex:
 
@@ -55,7 +55,7 @@ With Speed 2, entering this hex uses the hero's whole Move, so Dash is needed to
 If the valley had a stone hut with `shelter`, a hero inside it would lose the snowstorm's `difficult` and `obscured`
 but keep the hut's own floor.
 
-**Special cases needed: none.** Three overlapping spaces and one weather bundle resolve with three stack rules.
+**Special cases needed: none.** Three overlapping Surfaces and one weather bundle resolve with three stack rules.
 
 ---
 
@@ -63,7 +63,7 @@ but keep the hut's own floor.
 
 | id | Kind | Type | `on` | Props / fields |
 |---|---|---|---|---|
-| w | Environment space | meadow | — | — |
+| w | Surface | meadow | — | — |
 | rv | Route | river | w | `line: fill`, `ends: [source, mouth]`, `deep-water: 12` |
 | b | Portal | bridge | rv | `links: [rv]`, `covers: ["deep-water"]`, at the two river hexes it spans |
 
@@ -87,7 +87,7 @@ one of those edges.
 
 | id | Kind | Type | Props |
 |---|---|---|---|
-| o6 | Environment space | steam-vents | `gmOnly`, `hidden: 12`, `hazard: { damage: 2d6, dodge: 12, on: enter, every: each }` |
+| o6 | Surface | steam-vents | `gmOnly`, `hidden: 12`, `hazard: { damage: 2d6, dodge: 12, on: enter, every: each }` |
 
 Play, with the trigger runtime (Later) and your 2026-11-26 rule: **the app prompts the player, and the GM can undo**.
 
@@ -104,7 +104,7 @@ Play, with the trigger runtime (Later) and your 2026-11-26 rule: **the app promp
    from before step 3.
 7. `every: each` means the next hero onto a vent hex rolls too. A one-shot trap would say `once`.
 
-**Special cases needed: none.** The trap is an Environment space with two catalog properties. No Entity is needed
+**Special cases needed: none.** The trap is a Surface with two catalog properties. No Entity is needed
 because it doesn't act on a turn. A blade that swings every round would be an Entity acting in the Foes' Phase,
 and the heroes would still roll the dodges.
 

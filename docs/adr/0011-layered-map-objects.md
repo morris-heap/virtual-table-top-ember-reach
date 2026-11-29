@@ -23,7 +23,7 @@ Constraints from what is already decided:
 
 ### 1. Six kinds of object
 
-Environment space, Enclosure, Route, Portal, Static Object and Entity, as defined in the
+Surface (called Environment space until 2026-11-29), Enclosure, Route, Portal, Static Object and Entity, as defined in the
 [map model](../map-model/README.md). Every object has a kind, a type from `data/map.json`, properties from
 `data/map.json`, locations (`at`, as runs of hex or edge indexes), `on` (the object beneath it) and `links`.
 Properties combine in one fixed order (collect, inherit, shelter, cover, stack) and each property names its own
@@ -33,7 +33,7 @@ stacking rule ([properties.md](../map-model/properties.md)).
 
 Key `ownerId` + `id: map#<uuid>`, `kind: "map"`. No `gsi1` entry, because maps are never listed across partitions.
 A Large map with the 500-object cap fits in about 75–200 KB, and the API refuses a save over 350 KB
-([data-model.md](../map-model/data-model.md#size-and-limits)). Environment spaces cover **areas**, not single hexes:
+([data-model.md](../map-model/data-model.md#size-and-limits)). Surfaces cover **areas**, not single hexes:
 one object per hex would need about 600 KB on a Large map, over the 400 KB limit.
 
 ### 3. The map is the author's template; play is table state
@@ -94,10 +94,14 @@ undo it, which restores the state from before the trigger. A GM-only trigger is 
 pasted slab (VTTER-91), is validated against `data/map.json` and the limits (kinds, types, property names, ids that
 exist, indexes inside the grid, `on` depth and no loops). Anything malformed is refused with a clear message.
 
+*Update 2026-11-29 ([decision](../decisions/2026-11-29-materials-and-gameset-maps.md)):* a map names its **GameSet**, and the property catalog lives
+there. Each object also has a **material**, whose properties apply under its type's and its own, and only the top
+ground's material acts. Schema version 2.
+
 ## Consequences
 
 - VTTER-74 builds on this model rather than on its own five hex states (open, blocked, difficult, hazard, door):
-  those become Environment space types, `impassable`, and Portals. Its Jira description is rewritten to match.
+  those become Surface types, `impassable`, and Portals. Its Jira description is rewritten to match.
 - `data/map.json` (added by VTTER-74) holds the kinds, the type catalog, the property catalog and the limits.
   New types and properties are data changes.
 - The player view of a map is a new, filtered response shape. It needs `/security-check` attention when it is
@@ -113,10 +117,10 @@ exist, indexes inside the grid, `on` depth and no loops). Anything malformed is 
 ## Alternatives considered
 
 - **One object per hex** (VTTER-84's "terrain object = 1 space"). Simple to edit hex by hex, but too big for one
-  DynamoDB item on a Large map and repetitive (200 identical forest hexes). Rejected; a single-hex space is still
+  DynamoDB item on a Large map and repetitive (200 identical forest hexes). Rejected; a single-hex Surface is still
   allowed.
-- **Surface as one kind** (the cartography program). It did two jobs, ground conditions and nested regions. Split
-  into Environment space and Enclosure at Heath's suggestion, so "what layer am I in" and "what is the ground like"
+- **The program's Surface as one kind** (the cartography program). It did two jobs, ground conditions and nested regions. Split
+  into Surface and Enclosure at Heath's suggestion, so "what layer am I in" and "what is the ground like"
   never mix.
 - **One item per object, or a map split across items.** Avoids the size limit entirely but turns every map load
   into a query plus a `BatchGetItem` and makes saving a map non-atomic. Not needed at these sizes. Revisit only if

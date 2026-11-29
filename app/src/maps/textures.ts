@@ -46,6 +46,14 @@ export function baseColor(el: Element, t: Texture): string {
   return getComputedStyle(el).getPropertyValue(`--map-${name}`).trim() || fallback
 }
 
+/**
+ * The colour of a picked material. One that has its texture's own colour follows the theme, so Rock looks like Solid
+ * rock in light and dark; one with a colour of its own (Rope, Space, a GameSet's) keeps it.
+ */
+export function materialColor(el: Element, look: { color: string; texture: Texture }): string {
+  return look.color.toLowerCase() === BASE[look.texture]?.[1] ? baseColor(el, look.texture) : look.color
+}
+
 type Draw = (c: CanvasRenderingContext2D, base: string, rng: Rng) => void
 
 /** Draws `fn` at (x, y) and at its wrapped copies, so features crossing the tile's edge tile seamlessly. */

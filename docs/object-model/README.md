@@ -19,7 +19,7 @@ Confluence. Change both together.
 | Layer | Objects | Stored as |
 |---|---|---|
 | **Building blocks** | Property, PropertyTable, GameSet | JSON definitions |
-| **Game objects** | Adventure, Chapter, Scene, Encounter, Scenario, Map, Environment Space, Enclosure, Route, Portal, Static Object, Entity, DiceCheck, Effect / Condition, Combat Tracker | A small fixed header (id, type, name, links, material) plus PropertyTables |
+| **Game objects** | Adventure, Chapter, Scene, Encounter, Scenario, Map, Surface, Enclosure, Route, Portal, Static Object, Entity, DiceCheck, Effect / Condition, Combat Tracker | A small fixed header (id, type, name, links, material) plus PropertyTables |
 | **Platform objects** | Player, Profile, Friendship, Chat Message, Game, GM, Roll Log | Fixed fields in code |
 
 Platform objects decide **who may see and change what**, so they are never editable Properties.
@@ -58,8 +58,8 @@ Platform objects decide **who may see and change what**, so they are never edita
 | Object | Description | Examples | Purpose | Status |
 |---|---|---|---|---|
 | **Map** | One saved grid and the objects on it. The GameSet names the movement type | A 30 × 30 hex shrine map | The place play happens | Hex live |
-| **Environment Space** | Hexes that share area Properties | Forest, swamp, ice | Terrain | Live |
-| **Enclosure** | A group of spaces with a boundary | Village, building, room | Defines areas and nests places | Live |
+| **Surface** | Hexes that share area Properties | Forest, swamp, ice | Terrain | Live |
+| **Enclosure** | A group of Surfaces with a boundary | Village, building, room | Defines areas and nests places | Live |
 | **Route** | A line through hexes or along their edges | River, road, wall | Paths and barriers | Live |
 | **Portal** | A way through or across an Enclosure edge or a Route | Door, gate, window, bridge | Connects places | Live |
 | **Static Object** | A fixed thing, which may offer actions | Chair, lever, trap, pressure plate | Plot devices, detail and things to use | Live |
@@ -87,7 +87,7 @@ The first five were on the whiteboard and are retired.
 | Public Game | Game with visibility `public`, and the separate listing opt-in |
 | Game Lookup | Storage only: [ADR 0006](../adr/0006-games.md) |
 | Player ID Lookup | Storage only: [ADR 0005](../adr/0005-profile-and-adventures.md) |
-| Material | A PropertyTable (name, color, image, mesh) that a map object's header names (VTTER-127). Appearance only, kept apart from the object's rules Properties |
+| Material | Two PropertyTables a map object's header names (VTTER-127): its look (color, texture, and later image and mesh), shipped with the cartography app, and what it does in a GameSet, by use. A material's Properties apply under the object's type and own values |
 | Side | A Property of an Entity, and a PropertyTable on a Scenario ([Sides](#sides)) |
 
 ## How they relate
@@ -111,7 +111,7 @@ flowchart TD
   Scenario --> Map
   Scenario -->|rosters| Entity
   Map --> Entity
-  Map --> Space[Environment Space]
+  Map --> Surface
   Map --> Enclosure
   Map --> Route
   Map --> Portal
@@ -245,7 +245,7 @@ A Scenario's `sides` is a PropertyTable like any other:
 
 ## Open questions
 
-1. Add `boolean`, `reference` and `mesh` (for VTTER-127's Materials) to the Property types? The draft stores a reference as a row id in a `table` Property.
+1. Add `boolean`, `reference` and `mesh` (for Materials' reserved 3D look) to the Property types? The draft stores a reference as a row id in a `table` Property.
 2. Is a saved roster a Player's own object, or part of a Game?
 3. When a Game has no GM, what may its Host see? Proposed: only what their own Side sees.
 4. Should a Scene be able to run a Scenario, such as a siege in the middle of an Adventure?

@@ -1,10 +1,12 @@
 // Map generators (VTTER-74): maze, cave, and rooms-and-corridors. Pure: the same seed always gives the
 // same map, and there is always a path from the start marker to the exit marker. Output is ordinary map
-// objects (docs/map-model/), so a generated map is edited exactly like a hand-made one.
+// objects (docs/map-model/), so a generated map is edited exactly like a hand-made one. A cave or a dungeon is
+// chambers (Enclosures) joined by passages (fill Routes that link them), inside walls (edge Routes). A maze is all
+// paths. Nothing is painted where there is only rock.
 
 import type { Rng } from './dice.ts'
-import { distance, indexOf, inGrid, neighbours, type Grid } from './hex.ts'
-import { addObject, MAP_LIMITS, newMap, type MapDoc, type MapObject } from './mapModel.ts'
+import { colOf, distance, edgeBetween, indexOf, inGrid, neighbours, rowOf, type Grid } from './hex.ts'
+import { addObject, MAP_LIMITS, newMap, updateObject, type MapDoc, type MapObject } from './mapModel.ts'
 import { encodeRuns } from './runs.ts'
 
 export const GENERATORS = [
@@ -34,24 +36,37 @@ export function seededRng(seed: string): Rng {
 
 const pick = (rng: Rng, n: number) => Math.floor(rng() * n)
 
-/** A carved layout: which hexes are open floor, the rooms (if any), and the start and exit. */
+/** A chamber or room: its hexes, and the hex passages lead to. */
+interface Chamber { hexes: number[]; centre: number }
+
+/** A passage dug between two chambers: the hexes it adds, in order, and the chambers (by number) it joins. */
+interface Passage { hexes: number[]; joins: [number, number] }
+
+/** A carved layout: which hexes are open floor, the chambers and passages (none in a maze), and the start and exit. */
 interface Layout {
   open: Uint8Array
-  rooms: number[][]
-  corridors: Set<number>
+  chambers: Chamber[]
+  passages: Passage[]
+  /** A maze's passages, as `linkKey` pairs: open neighbours without one have a wall between them. Left out, all connect. */
+  links?: Set<string>
   start: number
   exit: number
 }
 
-/** Breadth-first distances over open hexes from `from` (-1 where unreachable). */
-function reach(g: Grid, open: Uint8Array, from: number): Int32Array {
+/** Off the map's outer ring. Generators only carve here, so a wall can close on every side of the floor. */
+const inside = (g: Grid, i: number) => colOf(g, i) > 0 && rowOf(g, i) > 0 && colOf(g, i) < g.width - 1 && rowOf(g, i) < g.height - 1
+
+const linkKey = (a: number, b: number) => (a < b ? `${a}-${b}` : `${b}-${a}`)
+
+/** Breadth-first distances over open, connected hexes from `from` (-1 where unreachable). */
+function reach(g: Grid, open: Uint8Array, from: number, links?: Set<string>): Int32Array {
   const dist = new Int32Array(open.length).fill(-1)
   dist[from] = 0
   const queue = [from]
   for (let k = 0; k < queue.length; k++) {
     const cur = queue[k]
     for (const nb of neighbours(g, cur)) {
-      if (open[nb] && dist[nb] < 0) { dist[nb] = dist[cur] + 1; queue.push(nb) }
+      if (open[nb] && dist[nb] < 0 && (!links || links.has(linkKey(cur, nb)))) { dist[nb] = dist[cur] + 1; queue.push(nb) }
     }
   }
   return dist
@@ -72,6 +87,7 @@ function walk(g: Grid, a: number, b: number): number[] {
     let best = cur
     let bestD = Infinity
     for (const nb of neighbours(g, cur)) {
+      if (!inside(g, nb)) continue
       const d = distance(g, nb, b)
       if (d < bestD) { bestD = d; best = nb }
     }
@@ -81,22 +97,15 @@ function walk(g: Grid, a: number, b: number): number[] {
   return out
 }
 
-/** Belt and braces: if the exit can't be reached, carve a straight walk to it. */
-function ensurePath(g: Grid, l: Layout) {
-  if (reach(g, l.open, l.start)[l.exit] >= 0) return
-  for (const i of walk(g, l.start, l.exit)) {
-    if (!l.open[i]) { l.open[i] = 1; l.corridors.add(i) }
-  }
-}
-
 function maze(g: Grid, rng: Rng): Layout {
-  // Cells sit on even columns and even rows. On flat-topped odd-q hexes, (2c, 2r) reaches (2c+2, 2r)
-  // through (2c+1, 2r), and (2c, 2r+2) through (2c, 2r+1), so the maze is a grid maze drawn in hexes.
-  const cw = Math.ceil(g.width / 2)
-  const ch = Math.ceil(g.height / 2)
+  // Cells sit on odd columns and odd rows. On flat-topped odd-q hexes, a cell reaches the one two columns along
+  // through the hex between, and the one two rows down likewise, so the maze is a grid maze drawn in hexes.
+  const cw = Math.floor((g.width - 1) / 2)
+  const ch = Math.floor((g.height - 1) / 2)
   const open = new Uint8Array(g.width * g.height)
   const seen = new Uint8Array(cw * ch)
-  const cellHex = (c: number, r: number) => indexOf(g, 2 * c, 2 * r)
+  const cellHex = (c: number, r: number) => indexOf(g, 2 * c + 1, 2 * r + 1)
+  const links = new Set<string>()
   const stack: [number, number][] = [[0, 0]]
   seen[0] = 1
   open[cellHex(0, 0)] = 1
@@ -109,64 +118,113 @@ function maze(g: Grid, rng: Rng): Layout {
     const [nc, nr] = options[pick(rng, options.length)]
     seen[nr * cw + nc] = 1
     // The hex between the two cells.
-    const between = nc !== c ? indexOf(g, 2 * Math.min(c, nc) + 1, 2 * r) : indexOf(g, 2 * c, 2 * Math.min(r, nr) + 1)
+    const between = nc !== c ? indexOf(g, 2 * Math.min(c, nc) + 2, 2 * r + 1) : indexOf(g, 2 * c + 1, 2 * Math.min(r, nr) + 2)
     open[between] = 1
     open[cellHex(nc, nr)] = 1
+    links.add(linkKey(cellHex(c, r), between))
+    links.add(linkKey(between, cellHex(nc, nr)))
     stack.push([nc, nr])
   }
   const start = cellHex(0, 0)
-  return { open, rooms: [], corridors: new Set(), start, exit: farthest(reach(g, open, start)) }
+  return { open, chambers: [], passages: [], links, start, exit: farthest(reach(g, open, start, links)) }
 }
 
+/**
+ * Open the chambers and dig a passage for each pair, along `route`. A passage is only what it adds: where it crosses
+ * a chamber or an earlier passage, that floor is already there. The start is in the first chamber, and the exit in the
+ * one farthest from it.
+ */
+function connect(g: Grid, chambers: Chamber[], pairs: [number, number][], route: (a: number, b: number) => number[]): Layout {
+  const open = new Uint8Array(g.width * g.height)
+  for (const c of chambers) for (const i of c.hexes) open[i] = 1
+  const passages: Passage[] = []
+  for (const [a, b] of pairs) {
+    const added: number[] = []
+    for (const i of route(chambers[a].centre, chambers[b].centre)) {
+      if (!open[i]) { open[i] = 1; added.push(i) }
+    }
+    if (added.length) passages.push({ hexes: added, joins: [a, b] })
+  }
+  const start = chambers[0].centre
+  const dist = reach(g, open, start)
+  const exit = chambers.slice(1).reduce((best, c) => (dist[c.centre] > dist[best] ? c.centre : best), start)
+  // One chamber: cross it.
+  if (exit === start) {
+    const [first] = chambers[0].hexes
+    return { open, chambers, passages, start: first, exit: chambers[0].hexes[chambers[0].hexes.length - 1] }
+  }
+  return { open, chambers, passages, start, exit }
+}
+
+/** Too small for several chambers: everything inside the outer ring is one. */
+function wholeMap(g: Grid): Chamber {
+  const hexes = Array.from({ length: g.width * g.height }, (_, i) => i).filter(i => inside(g, i))
+  return { hexes, centre: hexes[Math.floor(hexes.length / 2)] }
+}
+
+/** Irregular chambers with ragged rims, apart from each other, joined to their nearest neighbour by winding passages. */
 function cave(g: Grid, rng: Rng): Layout {
   const n = g.width * g.height
-  let open = new Uint8Array(n)
-  for (let attempt = 0; attempt < 8; attempt++) {
-    for (let i = 0; i < n; i++) open[i] = rng() < 0.55 ? 1 : 0
-    // Smooth: a hex becomes rock with 4+ rock neighbours (the map's border counts as rock), floor with 2 or fewer.
-    for (let step = 0; step < 4; step++) {
-      const next = new Uint8Array(n)
-      for (let i = 0; i < n; i++) {
-        const nbs = neighbours(g, i)
-        const rock = 6 - nbs.length + nbs.filter(x => !open[x]).length
-        next[i] = rock >= 4 ? 0 : rock <= 2 ? 1 : open[i]
-      }
-      open = next
-    }
-    // Keep the biggest cave; everything else fills in.
-    const region = new Int32Array(n).fill(-1)
-    let bestStart = -1
-    let bestSize = 0
+  const taken = new Uint8Array(n)
+  const chambers: Chamber[] = []
+  const target = Math.max(2, Math.min(24, Math.round(n / 110)))
+  const largest = Math.max(1, Math.min(4, Math.floor((Math.min(g.width, g.height) - 3) / 2)))
+  for (let tries = 0; tries < target * 40 && chambers.length < target; tries++) {
+    const centre = indexOf(g, 1 + pick(rng, g.width - 2), 1 + pick(rng, g.height - 2))
+    const radius = Math.max(1, Math.min(largest, 2 + pick(rng, 3)))
+    const hexes: number[] = []
     for (let i = 0; i < n; i++) {
-      if (!open[i] || region[i] >= 0) continue
-      const d = reach(g, open, i)
-      let size = 0
-      for (let j = 0; j < n; j++) if (d[j] >= 0) { region[j] = i; size++ }
-      if (size > bestSize) { bestSize = size; bestStart = i }
+      const d = distance(g, centre, i)
+      if (inside(g, i) && (d < radius || (d === radius && rng() < 0.55))) hexes.push(i)
     }
-    if (bestSize >= Math.max(2, n * 0.15)) {
-      for (let i = 0; i < n; i++) if (region[i] !== bestStart) open[i] = 0
-      const exit = farthest(reach(g, open, bestStart))
-      const start = farthest(reach(g, open, exit))
-      return { open, rooms: [], corridors: new Set(), start, exit }
-    }
+    if (hexes.some(i => taken[i] || neighbours(g, i).some(nb => taken[nb]))) continue
+    for (const i of hexes) taken[i] = 1
+    chambers.push({ hexes, centre })
   }
-  // Very small or very unlucky: a cave that is one walk across the map.
-  open = new Uint8Array(n)
-  const start = 0
-  const exit = n - 1
-  const l: Layout = { open, rooms: [], corridors: new Set(), start, exit }
-  open[start] = 1
-  open[exit] = 1
-  ensurePath(g, l)
-  return l
+  if (chambers.length < 2) return connect(g, [wholeMap(g)], [], () => [])
+
+  // Each chamber in turn joins the nearest one already joined, so every chamber is reached.
+  const joined = [0]
+  const pairs: [number, number][] = []
+  while (joined.length < chambers.length) {
+    let best: [number, number] = [0, 0]
+    let bestD = Infinity
+    for (const a of joined) {
+      chambers.forEach((c, b) => {
+        if (joined.includes(b)) return
+        const d = distance(g, chambers[a].centre, c.centre)
+        if (d < bestD) { bestD = d; best = [a, b] }
+      })
+    }
+    pairs.push(best)
+    joined.push(best[1])
+  }
+  const clamp = (v: number, max: number) => Math.max(1, Math.min(max - 2, v))
+  // A passage bends through a point off to one side of the middle.
+  return connect(g, chambers, pairs, (a, b) => {
+    const via = indexOf(g,
+      clamp(Math.round((colOf(g, a) + colOf(g, b)) / 2) + pick(rng, 7) - 3, g.width),
+      clamp(Math.round((rowOf(g, a) + rowOf(g, b)) / 2) + pick(rng, 7) - 3, g.height))
+    return [...walk(g, a, via), ...walk(g, via, b).slice(1)]
+  })
+}
+
+/** The hexes from `a` to `b` in two straight legs, both ends included. A row of hexes is as straight as a column. */
+function elbow(g: Grid, a: number, b: number, rowFirst: boolean): number[] {
+  const corner = rowFirst ? indexOf(g, colOf(g, b), rowOf(g, a)) : indexOf(g, colOf(g, a), rowOf(g, b))
+  const leg = (from: number, to: number) => {
+    const out = [from]
+    const step = rowOf(g, from) === rowOf(g, to) ? 1 : g.width
+    for (let i = from; i !== to;) { i += to > from ? step : -step; out.push(i) }
+    return out
+  }
+  return [...leg(a, corner), ...leg(corner, b).slice(1)]
 }
 
 function rooms(g: Grid, rng: Rng): Layout {
   const n = g.width * g.height
-  const open = new Uint8Array(n)
   const taken = new Uint8Array(n)
-  const placed: number[][] = []
+  const placed: Chamber[] = []
   const target = Math.max(2, Math.min(12, Math.round(n / 120)))
   for (let tries = 0; tries < target * 30 && placed.length < target; tries++) {
     const w = Math.min(g.width - 2, 3 + pick(rng, 5))
@@ -184,28 +242,15 @@ function rooms(g: Grid, rng: Rng): Layout {
     if (clash) continue
     for (let c = c0; c < c0 + w; c++) for (let r = r0; r < r0 + h; r++) if (inGrid(g, c, r)) hexes.push(indexOf(g, c, r))
     if (!hexes.length) continue
-    for (const i of hexes) { taken[i] = 1; open[i] = 1 }
-    placed.push(hexes)
+    for (const i of hexes) taken[i] = 1
+    placed.push({ hexes, centre: hexes[Math.floor(hexes.length / 2)] })
   }
-  if (!placed.length) {
-    // Too small for a walled room: the whole map is one room.
-    const all = Array.from({ length: n }, (_, i) => i)
-    all.forEach(i => (open[i] = 1))
-    return { open, rooms: [all], corridors: new Set(), start: 0, exit: n - 1 }
-  }
+  if (!placed.length) return connect(g, [wholeMap(g)], [], () => [])
   // Join the rooms left to right, so the corridors read as a route through the dungeon.
-  const centre = (hexes: number[]) => hexes[Math.floor(hexes.length / 2)]
-  placed.sort((a, b) => (centre(a) % g.width) - (centre(b) % g.width))
-  const corridors = new Set<number>()
-  for (let k = 1; k < placed.length; k++) {
-    for (const i of walk(g, centre(placed[k - 1]), centre(placed[k]))) {
-      if (!open[i]) { open[i] = 1; corridors.add(i) }
-    }
-  }
-  const start = centre(placed[0])
-  const last = placed[placed.length - 1]
-  const exit = placed.length > 1 ? centre(last) : last[last.length - 1]
-  return { open, rooms: placed, corridors, start, exit: exit === start ? last[0] : exit }
+  placed.sort((a, b) => colOf(g, a.centre) - colOf(g, b.centre))
+  const pairs = placed.slice(1).map((_, k): [number, number] => [k, k + 1])
+  // Hallways turn once: along a row, then down a column, or the other way about.
+  return connect(g, placed, pairs, (a, b) => elbow(g, a, b, rng() < 0.5))
 }
 
 /** Split runs into pieces of at most `max` numbers, so no object breaks the runs-per-object limit. */
@@ -216,42 +261,72 @@ export function chunkRuns(runs: number[], max = MAP_LIMITS.runNumbersMax): numbe
   return out
 }
 
-const LABEL: Record<GeneratorId, { enclosure: string; name: string }> = {
-  maze: { enclosure: 'underground', name: 'The maze' },
-  cave: { enclosure: 'cavern', name: 'The cave' },
-  rooms: { enclosure: 'underground', name: 'The dungeon' },
-}
+const cutsCorner = (g: Grid, links: Set<string>, a: number, b: number) =>
+  neighbours(g, a).some(c => links.has(linkKey(a, c)) && links.has(linkKey(b, c)))
 
 /**
- * Generate a map. The same kind, size and seed always give the same map. The layers are:
- * an Enclosure over the whole map, a rock floor on it, solid rock wherever it isn't carved,
- * rooms and corridors as Enclosures (rooms-and-corridors), and Start and Exit markers.
+ * The edges to wall off: between an open hex and rock, or between two open hexes of a maze that don't connect. Two
+ * hexes of a maze that both open onto a third are left open between them: that only cuts a corner, where a wall would
+ * be a stub poking into the passage.
  */
-export function generateMap(kind: GeneratorId, name: string, size: string, seed: string, width?: number, height?: number): Omit<MapDoc, 'id' | 'updatedAt'> {
-  let map = newMap(name, size, width, height)
+function wallEdges(g: Grid, l: Layout): number[] {
+  const out = new Set<number>()
+  for (let a = 0; a < l.open.length; a++) {
+    if (!l.open[a]) continue
+    for (const b of neighbours(g, a)) {
+      if (l.open[b] && (!l.links || l.links.has(linkKey(a, b)) || cutsCorner(g, l.links, a, b))) continue
+      out.add(edgeBetween(g, a, b)!)
+    }
+  }
+  return [...out]
+}
+
+/** What a generator calls the parts of a cave and of a dungeon. */
+const PARTS = {
+  cave: { whole: 'The cave', chamber: 'cavern', label: 'Chamber', passage: 'tunnel' },
+  rooms: { whole: 'The dungeon', chamber: 'room', label: 'Room', passage: 'hallway' },
+} as const
+
+/**
+ * Generate a map. The same kind, size and seed always give the same map. A maze is its Path Routes with walls on them.
+ * A cave or a dungeon is one Enclosure holding the passages (winding Tunnel Routes, or straight Hallway
+ * Routes, each linked to the two chambers it joins), the chambers on them, and the walls around it all. Both have Start and Exit markers.
+ */
+export function generateMap(kind: GeneratorId, name: string, size: string, seed: string, width?: number, height?: number, gameSet?: string): Omit<MapDoc, 'id' | 'updatedAt'> {
+  let map = newMap(name, size, width, height, gameSet)
   const g: Grid = { width: map.width, height: map.height }
-  const n = g.width * g.height
   const rng = seededRng(`${kind}:${g.width}x${g.height}:${seed}`)
   const layout = kind === 'maze' ? maze(g, rng) : kind === 'cave' ? cave(g, rng) : rooms(g, rng)
-  ensurePath(g, layout)
 
   const add = (type: string, init: Partial<MapObject>) => {
     const r = addObject(map, type, init)
     map = r.map
     return r.id
   }
-  const all = [0, n]
-  const base = add(LABEL[kind].enclosure, { name: LABEL[kind].name, at: all })
-  add('rock-floor', { on: base, at: all })
-  const rock: number[] = []
-  for (let i = 0; i < n; i++) if (!layout.open[i]) rock.push(i)
-  chunkRuns(encodeRuns(rock)).forEach((at, k, parts) => add('solid-rock', { on: base, at, name: parts.length > 1 ? `Rock ${k + 1}` : 'Rock' }))
-  layout.rooms.forEach((hexes, k) => add('room', { on: base, at: encodeRuns(hexes), name: `Room ${k + 1}` }))
-  if (layout.corridors.size) {
-    chunkRuns(encodeRuns(layout.corridors)).forEach((at, k, parts) => add('corridor', { on: base, at, name: parts.length > 1 ? `Corridor ${k + 1}` : 'Corridors' }))
+  /** One object, or numbered pieces when its runs are too many for one. Returns the first one's id. */
+  const addAll = (type: string, label: string, indexes: Iterable<number>, on?: string) =>
+    chunkRuns(encodeRuns(indexes)).map((at, k, parts) =>
+      add(type, { at, name: parts.length > 1 ? `${label} ${k + 1}` : label, ...(on ? { on } : {}) }))[0]
+
+  let walled: string
+  if (kind === 'maze') {
+    const open: number[] = []
+    layout.open.forEach((o, i) => { if (o) open.push(i) })
+    walled = addAll('path', 'Paths', open)
+  } else {
+    const part = PARTS[kind]
+    // It holds the parts and covers no hexes of its own: they are the floor.
+    walled = add('underground', { name: part.whole, at: [] })
+    // Passages first, so the chambers are drawn over their ends.
+    const passages = layout.passages.map((p, k) => add(part.passage, {
+      on: walled, name: `Passage ${k + 1}`, at: encodeRuns(p.hexes), ends: [p.hexes[0], p.hexes[p.hexes.length - 1]],
+    }))
+    const chambers = layout.chambers.map((c, k) => add(part.chamber, { on: walled, name: `${part.label} ${k + 1}`, at: encodeRuns(c.hexes) }))
+    layout.passages.forEach((p, k) => { map = updateObject(map, passages[k], { links: p.joins.map(j => chambers[j]) }) })
   }
-  add('start', { on: base, at: [layout.start, 1], name: 'Start' })
-  add('exit', { on: base, at: [layout.exit, 1], name: 'Exit' })
+  addAll('wall', 'Walls', wallEdges(g, layout), walled)
+  add('start', { at: [layout.start, 1], name: 'Start' })
+  add('exit', { at: [layout.exit, 1], name: 'Exit' })
   return map
 }
 

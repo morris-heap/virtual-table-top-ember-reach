@@ -1,10 +1,12 @@
 // The selected object's properties (docs/mockups/map-editor.html). Every value is checked against the
 // catalog in data/map.json. Movement properties are tagged "acts now"; the rest "acts later" or "describes".
 import { useState } from 'react'
+import { gameSetOf, materialOf, materialsOf } from '../engine/gameSets.ts'
 import {
-  chainOf, effectiveCovers, KIND_LABELS, MAP_LIMITS, objectLabel, PROPERTIES, propertyAllowed, propertyDef, typeDef, typesOfKind,
-  type MapDoc, type MapObject, type PropScalar, type PropValue, type ValueSpec,
+  chainOf, effectiveCovers, KIND_LABELS, MAP_LIMITS, materialIdOf, objectLabel, picksMaterial, propertyAllowed, propertyDef, sourcedProps, typeDef,
+  typesOfKind, type MapDoc, type MapObject, type PropScalar, type PropValue, type ValueSpec,
 } from '../engine/mapModel.ts'
+import { buriedUnder } from '../engine/mapRules.ts'
 
 const ACTS_LABEL = { now: 'acts now', later: 'acts later', describes: 'describes' } as const
 
@@ -73,19 +75,26 @@ function ValueInput({ spec, value, label, onChange }: { spec: ValueSpec; value: 
 }
 
 export default function PropertyPanel({ map, object, onChange, onRemove }: {
-  map: Pick<MapDoc, 'objects'>
+  map: Pick<MapDoc, 'objects' | 'width' | 'height' | 'gameSet'>
   object: MapObject
   onChange(patch: Partial<MapObject>): void
   onRemove(): void
 }) {
   const [adding, setAdding] = useState('')
   const type = typeDef(object.type)
-  const defaults = type?.props ?? {}
+  const set = gameSetOf(map.gameSet)
   const own = object.props ?? {}
-  // What the object has: its type's defaults, overridden by its own values. `false` turns a default flag off.
-  const names = [...new Set([...Object.keys(defaults), ...Object.keys(own)])]
-  const shown = names.filter(n => own[n] !== false || n in defaults)
-  const missing = PROPERTIES.filter(p => propertyAllowed(p, object.type) && (!names.includes(p.name) || own[p.name] === false && !(p.name in defaults)))
+  // What the object would have without its own values: from its material, overridden by its type.
+  const inherited = sourcedProps({ ...object, props: undefined }, map.gameSet)
+  const merged = sourcedProps(object, map.gameSet)
+  // A `false` with nothing underneath to turn off isn't worth showing.
+  const shown = Object.keys(merged).filter(n => own[n] !== false || n in inherited)
+  const missing = set.properties.filter(p => propertyAllowed(p, object.type) && !shown.includes(p.name))
+  // Where the author picks no material, what it gives is simply the type's.
+  const picks = picksMaterial(object.kind)
+  const madeOf = picks ? materialOf(set, materialIdOf(object))?.label ?? materialIdOf(object) : type?.label ?? object.type
+  const typeMaterial = type?.material ?? 'none'
+  const buried = buriedUnder(map, object.id)
 
   const setProp = (name: string, v: PropValue | undefined) => {
     const next = { ...own }
@@ -116,6 +125,14 @@ export default function PropertyPanel({ map, object, onChange, onRemove }: {
           {typesOfKind(object.kind).map(t => <option key={t.id} value={t.id}>{t.label}</option>)}
         </select>
       </label>
+      {picks && (
+        <label className="field">
+          <span>Material</span>
+          <select value={materialIdOf(object)} onChange={e => onChange({ material: e.target.value === typeMaterial ? undefined : e.target.value })}>
+            {materialsOf(set).map(m => <option key={m.id} value={m.id}>{m.label}{m.id === typeMaterial ? ` (${type?.label}'s own)` : ''}</option>)}
+          </select>
+        </label>
+      )}
       <label className="field">
         <span>Sits on</span>
         <select value={object.on ?? ''} onChange={e => onChange({ on: e.target.value || undefined })}>
@@ -146,19 +163,28 @@ export default function PropertyPanel({ map, object, onChange, onRemove }: {
       </label>
 
       <h3>Properties</h3>
+      {buried.hexes > 0 && (
+        <p className="notice" role="note">
+          What {madeOf} does is hidden by {buried.by.map(objectLabel).join(', ')} on {buried.hexes} {buried.hexes === 1 ? 'hex' : 'hexes'}.
+        </p>
+      )}
       {shown.length === 0 && <p className="muted">None.</p>}
       {shown.map(name => {
-        const def = propertyDef(name)
+        const def = propertyDef(name, map.gameSet)
         if (!def) return <p key={name} className="notice error">Unknown property “{name}”.</p>
-        const value = name in own ? own[name] : defaults[name]
-        const fromType = !(name in own)
+        const value = merged[name].value
+        const from = merged[name].from
+        const mine = from === 'object'
+        const under = inherited[name]
+        const underLabel = under?.from === 'material' ? madeOf : type?.label
         const off = value === false
         // Starting open changes some properties (an open door stops blocking sight): say so where it applies.
-        const openChange = own.open === true && type?.opens && type.whenOpen && name in type.whenOpen ? type.whenOpen[name] : undefined
+        const opened = Object.entries(own).some(([n, v]) => v === true && propertyDef(n, map.gameSet)?.effect === 'starts-open')
+        const openChange = opened && type?.opens && type.whenOpen && name in type.whenOpen ? type.whenOpen[name] : undefined
         return (
           <div key={name} className={`map-prop${off ? ' off' : ''}`}>
             <header>
-              <span>{def.label}{fromType && <small className="muted"> · from {type?.label}</small>}</span>
+              <span>{def.label}<small className="muted"> · {mine ? 'set here' : `from ${underLabel}`}</small></span>
               <span className={`map-tag ${def.acts}`}>{ACTS_LABEL[def.acts]}</span>
             </header>
             <p className="muted">{def.help}</p>
@@ -170,8 +196,8 @@ export default function PropertyPanel({ map, object, onChange, onRemove }: {
             {def.value.type !== 'flag' && !off && <ValueInput spec={def.value} label="Value" value={value} onChange={v => setProp(name, v)} />}
             <div className="row-actions">
               {def.value.type === 'flag'
-                ? <button type="button" className="link-btn" onClick={() => setProp(name, off ? (name in defaults ? undefined : true) : (name in defaults ? false : undefined))}>{off ? 'Turn on' : 'Turn off'}</button>
-                : !fromType && <button type="button" className="link-btn" onClick={() => setProp(name, undefined)}>{name in defaults ? `Back to ${type?.label}'s value` : 'Remove'}</button>}
+                ? <button type="button" className="link-btn" onClick={() => setProp(name, off ? (under ? undefined : true) : (under ? false : undefined))}>{off ? 'Turn on' : 'Turn off'}</button>
+                : mine && <button type="button" className="link-btn" onClick={() => setProp(name, undefined)}>{under ? `Back to ${underLabel}'s value` : 'Remove'}</button>}
             </div>
           </div>
         )
@@ -184,7 +210,7 @@ export default function PropertyPanel({ map, object, onChange, onRemove }: {
             {missing.map(p => <option key={p.name} value={p.name}>{p.label} ({ACTS_LABEL[p.acts]})</option>)}
           </select>
         </label>
-        <button type="button" className="account-btn" disabled={!adding} onClick={() => { setProp(adding, blank(propertyDef(adding)!.value)); setAdding('') }}>Add</button>
+        <button type="button" className="account-btn" disabled={!adding} onClick={() => { setProp(adding, blank(propertyDef(adding, map.gameSet)!.value)); setAdding('') }}>Add</button>
       </div>
       {covers.length > 0 && <p className="muted">Covers {covers.join(', ')} for anyone standing on it.</p>}
 
