@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import core from '../../../data/core.json'
+import { difficultCost, gameSetOf } from './gameSets.ts'
 import { edgeBetween, indexOf } from './hex.ts'
 import { newMap, type MapDoc, type MapObject } from './mapModel.ts'
-import { canCross, DIFFICULT_COST, enterCost, resolveHex, shortestPath } from './mapRules.ts'
+import { canCross, enterCost, resolveHex, shortestPath } from './mapRules.ts'
 
 const grid = { width: 10, height: 10 }
 const map = (objects: MapObject[]): MapDoc => ({ ...newMap('Test', 'small', 10, 10), id: 'm', updatedAt: '', objects })
@@ -11,6 +12,7 @@ const left = indexOf(grid, 3, 4)
 const right = indexOf(grid, 5, 4)
 const Y = indexOf(grid, 4, 5)
 const all: number[] = [0, 100]
+const DIFFICULT_COST = difficultCost(gameSetOf('emberreach'))
 
 describe('Difficult costs zones (core rules §6.3)', () => {
   it('takes the cost and the cap from data/core.json', () => {
@@ -31,9 +33,9 @@ describe('Difficult costs zones (core rules §6.3)', () => {
 
   it('never stacks past the cap, however many layers are Difficult', () => {
     const m = map([
-      { id: 'o1', kind: 'space', type: 'mud', at: [X, 1] },
-      { id: 'o2', kind: 'space', type: 'snow', at: [X, 1] },
-      { id: 'o3', kind: 'space', type: 'rubble', at: [X, 1] },
+      { id: 'o1', kind: 'space', type: 'forest', at: [X, 1] },
+      { id: 'o2', kind: 'space', type: 'jungle', at: [X, 1] },
+      { id: 'o3', kind: 'space', type: 'mountain', at: [X, 1] },
       { id: 'o4', kind: 'route', type: 'shaft', line: 'fill', at: [X, 1] },
     ])
     expect(resolveHex(m, X).difficult.sources).toHaveLength(4)

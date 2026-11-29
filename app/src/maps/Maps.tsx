@@ -4,6 +4,7 @@
 import { useState, type FormEvent } from 'react'
 import { ApiError, mapsApi } from '../api/client.ts'
 import type { Auth } from '../auth/useAuth.ts'
+import { DEFAULT_GAME_SET, gameSets } from '../engine/gameSets.ts'
 import { GENERATORS, generateMap, type GeneratorId } from '../engine/mapGen.ts'
 import { ALLOWED_SIZES, MAP_LIMITS, MIN_SIDE, newMap, SIZES, sizeDef } from '../engine/mapModel.ts'
 import Link from '../Link.tsx'
@@ -23,6 +24,7 @@ const sizeLabel = (id: string) => {
 
 export function NewMapForm({ atLimit, limit }: { atLimit: boolean; limit: number }) {
   const [name, setName] = useState('')
+  const [gameSet, setGameSet] = useState(DEFAULT_GAME_SET)
   const [size, setSize] = useState(ALLOWED_SIZES[0])
   const [start, setStart] = useState<'blank' | GeneratorId>('blank')
   const [seed, setSeed] = useState(randomSeed)
@@ -45,7 +47,9 @@ export function NewMapForm({ atLimit, limit }: { atLimit: boolean; limit: number
     setBusy(true)
     setError(null)
     try {
-      const map = start === 'blank' ? newMap(title, size, width, height) : generateMap(start, title, size, seed.trim() || 'ember', width, height)
+      const map = start === 'blank'
+        ? newMap(title, size, width, height, gameSet)
+        : generateMap(start, title, size, seed.trim() || 'ember', width, height, gameSet)
       const id = crypto.randomUUID()
       await mapsApi.save(id, map)
       navigate(`/maps/${id}`)
@@ -63,6 +67,13 @@ export function NewMapForm({ atLimit, limit }: { atLimit: boolean; limit: number
       <label className="field">
         <span>Name</span>
         <input value={name} onChange={e => setName(e.target.value)} maxLength={MAP_LIMITS.nameMax} placeholder="The Forge vent" />
+      </label>
+      <label className="field">
+        <span>Game</span>
+        <select value={gameSet} onChange={e => setGameSet(e.target.value)} aria-describedby="game-help">
+          {gameSets().map(g => <option key={g.id} value={g.id}>{g.label}</option>)}
+        </select>
+        <small id="game-help" className="muted">Sets the map's properties and what materials do. It can't be changed later.</small>
       </label>
       <label className="field">
         <span>Size</span>

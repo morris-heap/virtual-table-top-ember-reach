@@ -35,6 +35,9 @@
 
 *Renamed 2026-11-29: an Environment space is now a **Surface** ([decision](2026-11-29-environment-space-is-surface.md)).*
 
+**Amended 2026-11-29 (VTTER-127):** an object made of a material other than its type's is drawn with that material's
+texture and color ([decision](2026-11-29-materials-and-gameset-maps.md)).
+
 **Why:**
 - A field of coloured hexes reads as a spreadsheet, not a place. Keeping the hexes underneath keeps every rule exact,
   while the picture can look drawn.

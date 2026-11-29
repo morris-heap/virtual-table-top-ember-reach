@@ -50,7 +50,7 @@ the [core rules](../../rules/core-rules.md). A property never invents a new kind
 
 - Hex maps, **1 hex = 1 zone** (core rules §6.3). Small 30×30, Medium 50×50, Large 100×100.
 - Surfaces, Enclosures, Routes, Portals and Static Objects, painted by hand. Start and exit markers are
-  Static Objects of type `start` and `exit`.
+  Portals of type `start` and `exit` (Static Objects before VTTER-127).
 - The **acting** properties for movement: `difficult`, `impassable`, and `edge` Routes that block crossing.
 - All other properties stored and shown as **describing** text, so an author can write them now.
 - `gmOnly` on any object, stripped from players' responses by the API.
@@ -95,6 +95,7 @@ Capitalised terms are game terms. Use them exactly. Don't add synonyms.
 | **Object** | Anything on a map. Has a kind, a type, properties, a location and links. | |
 | **Kind** | One of the six: Surface, Enclosure, Route, Portal, Static Object, Entity. Fixed by the model. | *type* |
 | **Type** | The author-facing label from the type catalog: Forest, Room, River, Door. Picks a kind and default properties. | *kind* |
+| **Material** | What an object is made of. The app ships each one's look; the map's GameSet says what it does. | *type* |
 | **Property** | A named value on an object, defined once in `/data`: `difficult`, `hazard`, `shelter`. | |
 | **Acts** | A property the app applies as a rule (movement cost, a trap's dodge). | |
 | **Describes** | A property that is only shown to the GM and players (gravity, temperature). | |
@@ -117,5 +118,5 @@ The cartography program and Heath's notes use some other words. They map like th
 | Environment space | **Surface** (renamed 2026-11-29) |
 | Marker, Token | **Entity** |
 | Prop, Static object | **Static Object** |
-| Substance, Material | the Surface's **type** and its properties |
+| Substance | **Material** |
 | DM | **GM** |

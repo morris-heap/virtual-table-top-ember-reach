@@ -2,27 +2,29 @@
 import { childrenOf, effectiveProps, KIND_LABELS, objectLabel, propertyDef, typeDef, type MapDoc, type MapObject } from '../engine/mapModel.ts'
 
 /** The tags a row shows: GM-only, and the properties that act now. */
-function tags(o: MapObject) {
-  const now = Object.keys(effectiveProps(o)).filter(p => propertyDef(p)?.acts === 'now')
+function tags(o: MapObject, gameSet?: string) {
+  const now = Object.keys(effectiveProps(o, gameSet)).filter(p => propertyDef(p, gameSet)?.acts === 'now')
   return { gm: !!o.gmOnly, now }
 }
 
 function kindLine(o: MapObject) {
   const kind = KIND_LABELS[o.kind]
   if (o.kind === 'route') return `${kind} · ${o.line ?? 'fill'}`
-  if (o.kind === 'entity' || o.kind === 'static') return `${kind} · ${typeDef(o.type)?.label ?? o.type}`
+  if (o.kind === 'entity' || o.kind === 'static' || typeDef(o.type)?.marker) return `${kind} · ${typeDef(o.type)?.label ?? o.type}`
   return o.name ? `${kind} · ${typeDef(o.type)?.label ?? o.type}` : kind
 }
 
+type Tree = Pick<MapDoc, 'objects'> & Partial<Pick<MapDoc, 'gameSet'>>
+
 function Branch({ map, parent, selectedId, onSelect, depth }: {
-  map: Pick<MapDoc, 'objects'>; parent: string | null; selectedId: string | null; onSelect(id: string): void; depth: number
+  map: Tree; parent: string | null; selectedId: string | null; onSelect(id: string): void; depth: number
 }) {
   const kids = childrenOf(map, parent)
   if (!kids.length || depth > 12) return null
   return (
     <ul role={depth ? 'group' : 'tree'} aria-label={depth ? undefined : 'Layers'}>
       {kids.map(o => {
-        const t = tags(o)
+        const t = tags(o, map.gameSet)
         const selected = o.id === selectedId
         return (
           <li key={o.id} role="treeitem" aria-selected={selected}>
@@ -40,7 +42,7 @@ function Branch({ map, parent, selectedId, onSelect, depth }: {
   )
 }
 
-export default function LayerTree({ map, selectedId, onSelect }: { map: Pick<MapDoc, 'objects'>; selectedId: string | null; onSelect(id: string): void }) {
+export default function LayerTree({ map, selectedId, onSelect }: { map: Tree; selectedId: string | null; onSelect(id: string): void }) {
   if (!map.objects.length) return <p className="muted">No objects yet. Pick a kind and a type, then press Add.</p>
   // Objects whose `on` points at nothing on the map still show, at the top level.
   const ids = new Set(map.objects.map(o => o.id))

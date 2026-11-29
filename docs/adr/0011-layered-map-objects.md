@@ -94,6 +94,10 @@ undo it, which restores the state from before the trigger. A GM-only trigger is 
 pasted slab (VTTER-91), is validated against `data/map.json` and the limits (kinds, types, property names, ids that
 exist, indexes inside the grid, `on` depth and no loops). Anything malformed is refused with a clear message.
 
+*Update 2026-11-29 ([decision](../decisions/2026-11-29-materials-and-gameset-maps.md)):* a map names its **GameSet**, and the property catalog lives
+there. Each object also has a **material**, whose properties apply under its type's and its own, and only the top
+ground's material acts. Schema version 2.
+
 ## Consequences
 
 - VTTER-74 builds on this model rather than on its own five hex states (open, blocked, difficult, hazard, door):

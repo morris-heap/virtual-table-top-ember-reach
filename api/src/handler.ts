@@ -727,7 +727,13 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
       // A chapter's map link and the Game read path (with playerViewOfMap) arrive with chapters, VTTER-75.
       return await itemRoute(req, label, cors, {
         get: () => deps.maps.get(owner, id),
-        save: body => deps.maps.save(owner, id, parseMap(body)),
+        save: async body => {
+          const draft = parseMap(body)
+          // A map keeps the GameSet it was made for: its materials and properties mean nothing in another.
+          const had = await deps.maps.get(owner, id)
+          if (had && had.gameSet !== draft.gameSet) throw new ValidationError("A map's game can't be changed")
+          return deps.maps.save(owner, id, draft)
+        },
         remove: () => deps.maps.delete(owner, id),
       }, MAX_MAP_BODY_BYTES)
     }

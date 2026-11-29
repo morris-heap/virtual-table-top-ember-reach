@@ -1,0 +1,29 @@
+{
+  "$comment": "The materials the cartography app ships (VTTER-127): how each looks in any game. What a material does belongs to a GameSet (data/gamesets/<id>/map.json). `look.texture` names a texture generated in code (app/src/engine/mapArt.ts). An `airy` material (fire, steam) isn't ground: it hides nothing under it and is never hidden. `image` and `mesh` are optional and reserved.",
+  "materials": [
+    { "id": "none", "label": "None", "look": { "color": "#e9e1d6", "texture": "land" } },
+    { "id": "earth", "label": "Earth", "look": { "color": "#c9b08c", "texture": "earth" } },
+    { "id": "stone", "label": "Stone", "look": { "color": "#cfc6b8", "texture": "flagstone" } },
+    { "id": "rock", "label": "Rock", "look": { "color": "#8f8377", "texture": "rock" } },
+    { "id": "sand", "label": "Sand", "look": { "color": "#e8d6a8", "texture": "sand" } },
+    { "id": "mud", "label": "Mud", "look": { "color": "#a99677", "texture": "mud" } },
+    { "id": "rubble", "label": "Rubble", "look": { "color": "#b9ab9b", "texture": "rubble" } },
+    { "id": "snow", "label": "Snow", "look": { "color": "#f4f6f8", "texture": "snow" } },
+    { "id": "ice", "label": "Ice", "look": { "color": "#d6eaf2", "texture": "ice" } },
+    { "id": "shallow-water", "label": "Shallow water", "look": { "color": "#b6d6e6", "texture": "shallows" } },
+    { "id": "water", "label": "Water", "look": { "color": "#9cc3dc", "texture": "water" } },
+    { "id": "sea-water", "label": "Sea water", "look": { "color": "#6f9fc0", "texture": "deep" } },
+    { "id": "fire", "label": "Fire", "look": { "color": "#f2c3ae", "texture": "fire" }, "airy": true },
+    { "id": "steam", "label": "Steam", "look": { "color": "#e4e0dc", "texture": "steam" }, "airy": true },
+    { "id": "grass", "label": "Grass", "look": { "color": "#a9c58a", "texture": "grass" } },
+    { "id": "foliage", "label": "Foliage", "look": { "color": "#9fbf8f", "texture": "forest" } },
+    { "id": "wood", "label": "Wood", "look": { "color": "#c79a64", "texture": "wood" } },
+    { "id": "iron", "label": "Iron", "look": { "color": "#8d9298", "texture": "iron" } },
+    { "id": "glass", "label": "Glass", "look": { "color": "#cfe3e8", "texture": "glass" } },
+    { "id": "rope", "label": "Rope", "look": { "color": "#b89a6a", "texture": "dirt" } },
+    { "id": "cloth", "label": "Cloth", "look": { "color": "#a8584f", "texture": "land" } },
+    { "id": "bone", "label": "Bone", "look": { "color": "#e8e0cc", "texture": "land" } },
+    { "id": "flesh", "label": "Flesh", "look": { "color": "#c98b78", "texture": "earth" } },
+    { "id": "space", "label": "Space", "look": { "color": "#14142b", "texture": "chasm" } }
+  ]
+}

@@ -87,7 +87,7 @@ The first five were on the whiteboard and are retired.
 | Public Game | Game with visibility `public`, and the separate listing opt-in |
 | Game Lookup | Storage only: [ADR 0006](../adr/0006-games.md) |
 | Player ID Lookup | Storage only: [ADR 0005](../adr/0005-profile-and-adventures.md) |
-| Material | A PropertyTable (name, color, image, mesh) that a map object's header names (VTTER-127). Appearance only, kept apart from the object's rules Properties |
+| Material | Two PropertyTables a map object's header names (VTTER-127): its look (color, texture, and later image and mesh), shipped with the cartography app, and what it does in a GameSet, by use. A material's Properties apply under the object's type and own values |
 | Side | A Property of an Entity, and a PropertyTable on a Scenario ([Sides](#sides)) |
 
 ## How they relate
@@ -245,7 +245,7 @@ A Scenario's `sides` is a PropertyTable like any other:
 
 ## Open questions
 
-1. Add `boolean`, `reference` and `mesh` (for VTTER-127's Materials) to the Property types? The draft stores a reference as a row id in a `table` Property.
+1. Add `boolean`, `reference` and `mesh` (for Materials' reserved 3D look) to the Property types? The draft stores a reference as a row id in a `table` Property.
 2. Is a saved roster a Player's own object, or part of a Game?
 3. When a Game has no GM, what may its Host see? Proposed: only what their own Side sees.
 4. Should a Scene be able to run a Scenario, such as a siege in the middle of an Adventure?

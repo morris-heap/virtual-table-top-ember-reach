@@ -26,7 +26,7 @@ relevant ones before answering design questions or making edits:
 | [rules/fissionbreak.md](rules/fissionbreak.md) | Fissionbreak rules (v0.1 draft). Separate from Emberreach's |
 | [docs/object-model/](docs/object-model/README.md) | The universal object model (VTTER-130): GameSet, Property, PropertyTable, Adventure, Scenario and the rest, rules as tables ([effects](docs/object-model/effects.md)) and paper tests. Keep in step with the *Emberreach VTT Design* whiteboard in Confluence |
 | [sheets/character-sheet.md](sheets/character-sheet.md) | Character sheet template (must match the rules) |
-| [data/](data/) | Machine-readable game numbers used by the app and API (`core.json`, `character.json`, `creation.json`, `adventure.json`, `game.json`, `friends.json`, `chat.json`, `map.json`), and the built-in adventures in `data/adventures/`. Must match the rules files |
+| [data/](data/) | Machine-readable game numbers used by the app and API (`core.json`, `character.json`, `creation.json`, `adventure.json`, `game.json`, `friends.json`, `chat.json`, `map.json`, `materials.json`), each GameSet's map rules in `data/gamesets/<id>/map.json`, and the built-in adventures in `data/adventures/`. Must match the rules files |
 | [docs/adr/](docs/adr/) | Architecture decisions: [0001](docs/adr/0001-companion-app-stack.md) app stack, [0003](docs/adr/0003-backend-dynamodb-lambda.md) backend (replaced [0002](docs/adr/0002-backend-postgres.md)), [0004](docs/adr/0004-auth-cognito.md) sign-in, [0005](docs/adr/0005-profile-and-adventures.md) profile, player ID and private adventures, [0006](docs/adr/0006-games.md) Games, [0007](docs/adr/0007-3d-dice-tray.md) 3D dice tray, [0008](docs/adr/0008-public-games-and-unique-names.md) browsing public Games and unique Game names, [0009](docs/adr/0009-friends.md) friends list, [0010](docs/adr/0010-friend-chat.md) chat between friends, [0011](docs/adr/0011-layered-map-objects.md) layered map objects, GM-only data and fog of war, [0012](docs/adr/0012-presence.md) who is online, [0014](docs/adr/0014-gamesets-and-property-tables.md) GameSets and property tables |
 | [docs/map-model/](docs/map-model/README.md) | The layered map object model (VTTER-86): vision, glossary, property catalog, data model, paper tests, inventory. Map work (VTTER-74, 84, 85, 90, 91) builds on it |
 | [docs/mockups/](docs/mockups/) | UI mockups: the character sheet (view and guided-creation edit mode) for VTTER-47, the dice tray, and the map editor for VTTER-86 |
@@ -174,7 +174,8 @@ through GitHub OIDC (role `emberreach-github-deploy`, environment `aws`).
   ([ADR 0011](docs/adr/0011-layered-map-objects.md), VTTER-74). The counter only increments while below the cap,
   is bumped **before** a create and dropped **after** a delete, and a save that hits the cap recounts the real maps, so
   it can only drift high and then repairs itself. `parseMap` rebuilds every object field by field against
-  `data/map.json`: never store a spread of the request. **A player never receives a map unfiltered:** any route that
+  `data/map.json` and the map's GameSet: never store a spread of the request. A map's `gameSet` never changes, and a
+  new GameSet is registered in `app/src/engine/gameSets.ts` **and** `api/src/gameset.ts` (VTTER-127). **A player never receives a map unfiltered:** any route that
   serves a map to someone other than its author goes through `playerViewOfMap` (no GM-only objects or what sits on
   them, no Entities, no `note`). That route arrives with chapters (VTTER-75).
   **Every item is keyed `<kind>#<id>` and carries a `kind` attribute** — heroes included since VTTER-98.

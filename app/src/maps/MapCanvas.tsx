@@ -6,12 +6,12 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { edgeAt, hexAt, hexCenter, hexCorners, indexOf, type Grid } from '../engine/hex.ts'
 import {
-  artKey, artOf, boundsOf, bridgeDeck, drawOrder, frameOf, guideOf, openLeaf, portalLength, portalSize, TOKEN_RADIUS, WALL_WIDTH, scatterDecor, snapChain, snapSegment, type Bridge, type Guide, smoothRing, traceOutline, type Art, type Decor, type Pt, type Ring, type Texture,
+  artKey, artOf, floorGroups, rectRing, shapeParts, boundsOf, bridgeDeck, drawOrder, frameOf, guideOf, openLeaf, portalLength, portalSize, TOKEN_RADIUS, WALL_WIDTH, pickedLook, scatterDecor, snapChain, snapSegment, type Bridge, type Guide, smoothRing, traceOutline, type Art, type Decor, type Pt, type Ring, type Texture,
 } from '../engine/mapArt.ts'
-import { effectiveProps, isTrap, startsOpen, type MapDoc } from '../engine/mapModel.ts'
+import { isSecret, isTrap, startsOpen, type MapDoc, type MapObject } from '../engine/mapModel.ts'
 import { fitView, markOf, panBy, pinchStep, visibleRange, zoomAt, type Paint, type View } from '../engine/mapView.ts'
 import { decodeRuns } from '../engine/runs.ts'
-import { baseColor, shade, TextureBank } from './textures.ts'
+import { baseColor, materialColor, shade, TextureBank } from './textures.ts'
 
 export type Tool = 'select' | 'paint' | 'erase'
 
@@ -339,7 +339,7 @@ function drawPortal(ctx: CanvasRenderingContext2D, [a, b]: [Pt, Pt], type: strin
 }
 
 interface Props {
-  map: Pick<MapDoc, 'width' | 'height' | 'objects'>
+  map: Pick<MapDoc, 'width' | 'height' | 'objects'> & Partial<Pick<MapDoc, 'gameSet'>>
   /** Seeds the outlines' noise and the decoration, so every map looks its own way and always the same way. */
   mapId: string
   /** Shows the hex grid. It fades in and out; hit testing works the same with or without it. */
@@ -406,8 +406,11 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, edg
   // Each object's drawing, rebuilt only when what it depends on changes (artKey).
   const art = useRef(new Map<string, Built>())
   // Walls and doors laid along the outlines they lie on, and the map they were worked out for.
-  const snapped = useRef<{ objects: unknown; mapId: string; lines: Map<string, Path2D>; segs: Map<string, [Pt, Pt][]> }>(
-    { objects: null, mapId: '', lines: new Map(), segs: new Map() })
+  // Walls and doors on their outlines, and the floors that share one (by the member's id).
+  const snapped = useRef<{
+    objects: unknown; mapId: string; lines: Map<string, Path2D>; segs: Map<string, [Pt, Pt][]>
+    floors: Map<string, { group: string; outline: Path2D; own: Path2D; square: boolean }>
+  }>({ objects: null, mapId: '', lines: new Map(), segs: new Map(), floors: new Map() })
   const textures = useRef(new TextureBank())
   const order = useMemo(() => drawOrder(map), [map])
   const gmShape = useMemo(() => {
@@ -439,6 +442,12 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, edg
     const bases = new Map<Texture, string>()
     const base = (t: Texture) => { let b = bases.get(t); if (!b) { b = baseColor(c, t); bases.set(t, b) } return b }
 
+    /** The colour of the material the author picked for an object, if they picked one. */
+    const picked = (o: MapObject) => {
+      const look = pickedLook(o, map.gameSet)
+      return look && materialColor(c, look)
+    }
+
     // Screen space for the background, grid and marks; world space (1 unit = 1 hex radius) for the art.
     const screen = () => ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
     const world = () => ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * view.x, dpr * view.y)
@@ -450,29 +459,52 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, edg
     const live = new Set<string>()
     for (const o of order) {
       live.add(o.id)
-      const key = artKey(o, mapId, map.objects)
+      const key = artKey(grid, o, mapId, map.objects)
       const had = art.current.get(o.id)
       if (had?.key === key && had.a.o === o) continue
       if (had?.key === key) { art.current.set(o.id, { ...had, a: { ...had.a, o } as Art }); continue }
-      const a = artOf(grid, o, mapId, map.objects)
+      const a = artOf(grid, o, mapId, map.objects, map.gameSet)
       if (a) art.current.set(o.id, build(a, key))
     }
     for (const id of [...art.current.keys()]) if (!live.has(id)) art.current.delete(id)
 
     // Walls and doors follow the smoothed outline of the shape they lie on (VTTER-126): the Enclosure they sit on
-    // first, then any Enclosure, then any Surface. Worked out when the map changes, not on every pan.
+    // first, then any Enclosure, then any Surface or area Route. Worked out when the map changes, not on every pan.
     if (snapped.current.objects !== map.objects || snapped.current.mapId !== mapId) {
       type ShapeArt = Extract<Art, { kind: 'shape' }>
       const shapes = order.map(o => art.current.get(o.id)?.a).filter((a): a is ShapeArt => a?.kind === 'shape')
       const enclosures = guideOf(shapes.filter(a => a.o.kind === 'enclosure'))
-      const spaces = guideOf(shapes.filter(a => a.o.kind !== 'enclosure'))
-      const byId = new Map(shapes.map(a => [a.o.id, a]))
+      const areas = order.map(o => art.current.get(o.id)?.a)
+        .flatMap(a => (a?.kind === 'route' && a.raw && a.rings ? [{ raw: a.raw, rings: a.rings }] : []))
+      const spaces = guideOf([...areas, ...shapes.filter(a => a.o.kind !== 'enclosure')])
+      const byId = new Map<string, { raw: ShapeArt['raw']; rings: ShapeArt['rings'] }>(shapes.map(a => [a.o.id, a]))
+      for (const o of order) {
+        const a = art.current.get(o.id)?.a
+        if (a?.kind === 'route' && a.raw && a.rings) byId.set(o.id, { raw: a.raw, rings: a.rings })
+      }
+      // Floors sharing an outline: the walls on their holder follow it.
+      const floors = new Map<string, { group: string; outline: Path2D; own: Path2D; square: boolean }>()
+      for (const group of floorGroups(map)) {
+        const parts = shapeParts(grid, group.hexes, `${mapId}|${group.id}`, [...group.squares.values()].flat())
+        byId.set(group.id, parts)
+        const outline = new Path2D()
+        addRings(outline, parts.rings)
+        for (const id of group.members) {
+          const a = art.current.get(id)?.a
+          const raw = a?.kind === 'shape' || a?.kind === 'route' ? a.raw : null
+          if (!raw) continue
+          const mine = new Path2D()
+          const square = group.squares.get(id)
+          addRings(mine, square ? square.map(rectRing) : raw)
+          floors.set(id, { group: group.id, outline, own: mine, square: !!square })
+        }
+      }
       const own = new Map<string, Guide>()
       const guidesFor = (o: { on?: string }) => {
         const parent = o.on ? byId.get(o.on) : undefined
         if (!parent) return [enclosures, spaces]
-        let gd = own.get(parent.o.id)
-        if (!gd) { gd = guideOf([parent]); own.set(parent.o.id, gd) }
+        let gd = own.get(o.on!)
+        if (!gd) { gd = guideOf([parent]); own.set(o.on!, gd) }
         return [gd, enclosures, spaces]
       }
       const lines = new Map<string, Path2D>()
@@ -487,7 +519,7 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, edg
           segs.set(a.o.id, a.segments.map(sg => snapSegment(sg, guidesFor(a.o))))
         }
       }
-      snapped.current = { objects: map.objects, mapId, lines, segs }
+      snapped.current = { objects: map.objects, mapId, lines, segs, floors }
     }
 
     const vx0 = -view.x / s
@@ -512,12 +544,29 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, edg
     const f = frameOf(grid)
     ctx.rect(f.x0, f.y0, f.x1 - f.x0, f.y1 - f.y0)
     ctx.clip()
+    const filled = new Set<string>()
     for (const b of drawn) {
       const a = b.a
       if (a.kind !== 'shape' && a.kind !== 'route') continue
-      const bc = base(a.texture)
+      const bc = picked(a.o) ?? base(a.texture)
       const fill = flat ? bc : textures.current.pattern(ctx, a.texture, bc)
-      if (b.shape) {
+      const shared = snapped.current.floors.get(a.o.id)
+      if (shared) {
+        // One of several floors inside one outline: its hexes, spread a little to reach the outline, clipped to it.
+        ctx.save()
+        ctx.clip(shared.outline, 'evenodd')
+        ctx.fillStyle = fill
+        // The first floor of the group also backs the whole of it, so no sliver is left along the outline.
+        if (!filled.has(shared.group)) { filled.add(shared.group); ctx.fill(shared.outline, 'evenodd') }
+        // A square floor's rectangles may overlap, so they fill as their union.
+        ctx.fill(shared.own, shared.square ? 'nonzero' : 'evenodd')
+        // A square room is exactly its rectangle; other floors spread to reach the outline.
+        if (!shared.square) {
+          ctx.strokeStyle = fill
+          ctx.lineWidth = 0.7
+          ctx.stroke(shared.own)
+        }
+      } else if (b.shape) {
         ctx.fillStyle = fill
         ctx.fill(b.shape, 'evenodd')
         if (!flat) {
@@ -544,10 +593,12 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, edg
         b.decor ??= scatterDecor(grid, decodeRuns(a.o.at), `${mapId}|${a.o.id}`, style.density, style.rim)
         drawDecor(ctx, b.decor, style.kind, bc, vx0, vy0, vx1, vy1)
       }
-      if (a.o.id === selectedId && b.shape) {
+      if (shared) ctx.restore()
+      const picture = shared?.own ?? b.shape
+      if (a.o.id === selectedId && picture) {
         ctx.strokeStyle = sel
         ctx.lineWidth = 0.1
-        ctx.stroke(b.shape)
+        ctx.stroke(picture)
       }
     }
     ctx.restore()
@@ -588,8 +639,9 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, edg
     for (const b of drawn) {
       const a = b.a
       const ink2 = a.o.id === selectedId ? sel : a.o.gmOnly ? gm : shade(base('wood'), -0.55)
-      if (a.kind === 'bridge') drawBridge(ctx, a.bridge, base('wood'), ink2)
-      else if (a.kind === 'hatch') for (const c of a.centres) drawHatch(ctx, c, base('wood'), ink2, startsOpen(a.o))
+      const deck = picked(a.o) ?? base('wood')
+      if (a.kind === 'bridge') drawBridge(ctx, a.bridge, deck, ink2)
+      else if (a.kind === 'hatch') for (const c of a.centres) drawHatch(ctx, c, deck, ink2, startsOpen(a.o, map.gameSet))
     }
 
     // Walls and fences: one continuous stroke per run of edges, along the outline they lie on.
@@ -598,7 +650,7 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, edg
       const path = a.kind === 'edges' ? snapped.current.lines.get(a.o.id) ?? b.lines : null
       if (a.kind !== 'edges' || !path) continue
       const fence = a.o.type === 'fence'
-      ctx.strokeStyle = a.o.id === selectedId ? sel : a.o.gmOnly ? gm : wall
+      ctx.strokeStyle = a.o.id === selectedId ? sel : a.o.gmOnly ? gm : picked(a.o) ?? wall
       ctx.lineWidth = fence ? 0.1 : WALL_WIDTH
       if (fence) ctx.setLineDash([0.32, 0.12])
       ctx.stroke(path)
@@ -611,8 +663,8 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, edg
       if (a.kind !== 'portal') continue
       for (const seg of snapped.current.segs.get(a.o.id) ?? a.segments) drawPortal(ctx, seg, a.o.type, {
         ink: a.o.id === selectedId ? sel : a.o.gmOnly ? gm : ink,
-        fill: base('wood'), accent: portal, gm, empty,
-      }, startsOpen(a.o))
+        fill: picked(a.o) ?? base('wood'), accent: portal, gm, empty,
+      }, startsOpen(a.o, map.gameSet))
     }
 
     // The selected object's hexes, tinted: painting is still per hex.
@@ -655,7 +707,7 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, edg
         const { x, y } = hexCenter(grid, hex, s)
         const px = x + view.x
         const py = y + view.y
-        if (o.kind === 'static' && isTrap(o)) {
+        if (o.kind === 'static' && isTrap(o, map.gameSet)) {
           // A trap (VTTER-129): a warning triangle, dashed while Hidden, because players don't see it until it's spotted.
           const r2 = s * TOKEN_RADIUS * 1.1
           ctx.beginPath()
@@ -663,11 +715,12 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, edg
           ctx.lineTo(px + r2 * 0.95, py + r2 * 0.65)
           ctx.lineTo(px - r2 * 0.95, py + r2 * 0.65)
           ctx.closePath()
-          ctx.fillStyle = o.id === selectedId ? sel : portal
+          ctx.fillStyle = o.id === selectedId ? sel : picked(o) ?? portal
           ctx.fill()
-          ctx.strokeStyle = o.gmOnly || effectiveProps(o).hidden !== undefined ? gm : ink
+          const secret = isSecret(o, map.gameSet)
+          ctx.strokeStyle = o.gmOnly || secret ? gm : ink
           ctx.lineWidth = 1.5
-          if (effectiveProps(o).hidden !== undefined) ctx.setLineDash([Math.max(2, s / 8), Math.max(2, s / 10)])
+          if (secret) ctx.setLineDash([Math.max(2, s / 8), Math.max(2, s / 10)])
           ctx.stroke()
           ctx.setLineDash([])
           ctx.fillStyle = '#fff'
@@ -676,14 +729,15 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, edg
         }
         ctx.beginPath()
         ctx.arc(px, py, s * TOKEN_RADIUS, 0, Math.PI * 2)
-        ctx.fillStyle = o.id === selectedId ? sel : o.kind === 'entity' ? color(o.type === 'foe' ? 'foe' : 'npc', '#a3322a') : color('mark', '#fff')
+        const made = picked(o)
+        ctx.fillStyle = o.id === selectedId ? sel : made ?? (o.kind === 'entity' ? color(o.type === 'foe' ? 'foe' : 'npc', '#a3322a') : color('mark', '#fff'))
         ctx.fill()
         ctx.strokeStyle = o.gmOnly ? gm : ink
         ctx.lineWidth = 1.5
         ctx.stroke()
         ctx.fillStyle = o.kind === 'entity' || o.id === selectedId ? '#fff' : ink
         ctx.fillText(markOf(o), px, py + 1)
-        if (o.kind === 'static' && startsOpen(o)) {
+        if (o.kind === 'static' && startsOpen(o, map.gameSet)) {
           // Something that opens and starts open (a chest, VTTER-129): its lid stands up behind it.
           ctx.beginPath()
           ctx.rect(px - s * 0.5, py - s * TOKEN_RADIUS - s * 0.32, s, s * 0.22)

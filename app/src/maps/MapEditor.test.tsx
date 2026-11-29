@@ -50,6 +50,56 @@ describe('the map editor', () => {
     expect(screen.getByRole('button', { name: 'Paint edges' })).toBeInTheDocument()
   })
 
+  it('picks a material next to the type, and shows where each property comes from', async () => {
+    const { onSave } = open()
+    addKind('Route', 'road')
+    expect(screen.getByText('None.')).toBeInTheDocument()
+    const material = screen.getByLabelText('Material', { selector: '.map-props select' })
+    expect(material).toHaveValue('stone')
+    fireEvent.change(material, { target: { value: 'ice' } })
+    expect(screen.getAllByText('· from Ice')).toHaveLength(2) // Difficult and Temperature
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await screen.findByText('Saved')
+    expect(onSave.mock.calls[0][0]).toMatchObject({ gameSet: 'emberreach', objects: [{ type: 'road', material: 'ice' }] })
+  })
+
+  it('offers no material for a Surface or an Entity', () => {
+    open()
+    for (const [kind, type] of [['Surface', 'mud'], ['Entity', 'foe']]) {
+      addKind(kind, type)
+      expect(screen.queryByLabelText('Material')).toBeNull()
+    }
+  })
+
+  it('picks the material before adding, and goes back to the own material when the type changes', async () => {
+    const { onSave } = open()
+    fireEvent.click(screen.getByRole('button', { name: /Route/ }))
+    const pick = () => screen.getByLabelText('Material', { selector: '.map-type select' })
+    const type = () => screen.getByLabelText('Type', { selector: '.map-type select' })
+    expect(pick()).toHaveValue('stone') // the first Route type's own
+    fireEvent.change(pick(), { target: { value: 'ice' } })
+    fireEvent.click(screen.getByRole('button', { name: /^Add / }))
+    expect(screen.getByLabelText('Material', { selector: '.map-props select' })).toHaveValue('ice')
+    fireEvent.change(type(), { target: { value: 'trail' } })
+    expect(pick()).toHaveValue('earth')
+    fireEvent.click(screen.getByRole('button', { name: /^Add / }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await screen.findByText('Saved')
+    const [first, second] = onSave.mock.calls[0][0].objects
+    expect(first).toMatchObject({ type: 'road', material: 'ice' })
+    expect(second).not.toHaveProperty('material')
+  })
+
+  it('says when the ground above hides what a material does', () => {
+    const base = blank()
+    open({ ...base, objects: [
+      { id: 'o1', kind: 'space', type: 'ice', at: [0, 2] },
+      { id: 'o2', kind: 'route', type: 'road', line: 'fill', on: 'o1', at: [0, 1] },
+    ] })
+    fireEvent.click(within(screen.getByRole('tree', { name: 'Layers' })).getByText('Ice'))
+    expect(screen.getByRole('note')).toHaveTextContent('What Ice does is hidden by Road on 1 hex.')
+  })
+
   it('turns a default property off, and marks describing properties as acting later', () => {
     open()
     addKind('Surface', 'forest')
@@ -76,19 +126,19 @@ describe('the map editor', () => {
 
   it('saves the whole map without its id or timestamp, then says Saved', async () => {
     const { onSave } = open()
-    addKind('Static Object', 'start')
+    addKind('Portal', 'start')
     expect(screen.getByRole('status', { name: '' })).toHaveTextContent('Unsaved changes')
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     await screen.findByText('Saved')
     const body = onSave.mock.calls[0][0]
     expect(body).not.toHaveProperty('id')
     expect(body).not.toHaveProperty('updatedAt')
-    expect(body.objects).toEqual([expect.objectContaining({ kind: 'static', type: 'start' })])
+    expect(body.objects).toEqual([expect.objectContaining({ kind: 'portal', type: 'start' })])
   })
 
   it('shows the API refusal, and blocks saving a map with no name', async () => {
     open(blank(), vi.fn(async () => { throw new Error('This map is too big to save.') }))
-    addKind('Static Object', 'exit')
+    addKind('Portal', 'exit')
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     expect(await screen.findByText('This map is too big to save.')).toBeInTheDocument()
     fireEvent.change(screen.getByLabelText('Map name'), { target: { value: '' } })

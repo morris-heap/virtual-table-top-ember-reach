@@ -32,7 +32,8 @@ play (VTTER-90) through the editor, not through table state.
 type Kind = 'space' /* a Surface */ | 'enclosure' | 'route' | 'portal' | 'static' | 'entity'
 
 interface MapDoc {
-  schemaVersion: 1
+  schemaVersion: 2
+  gameSet: string         // the GameSet the map is made for ("emberreach"). Never changes
   id: string              // UUID, bare (the table key adds the map# prefix)
   name: string
   size: 'small' | 'medium' | 'large'   // from data/map.json
@@ -47,6 +48,7 @@ interface MapObject {
   id: string              // short and map-local: "o1", "o2" …
   kind: Kind
   type: string            // from the type catalog in data/map.json: "forest", "room", "river", "door"
+  material?: string       // what it is made of. Not on a Surface (its type says) or an Entity. Left out: its type's
   name?: string           // the author's label: "Forge corridor"
   at: number[]            // runs of hex indexes, or of edge indexes for an edge Route and a Portal in one
   line?: 'fill' | 'edge'  // Routes only. fill = occupies hexes (river); edge = lies on edges (wall)
@@ -55,7 +57,7 @@ interface MapObject {
   links?: string[]        // objects this connects to: a Portal to the wall or river it crosses
   covers?: string[]       // property names this hides beneath it, for an Entity on it (a bridge: ["deep-water"])
   z?: number              // storey, for Enclosures above or below ground (0 = ground)
-  props?: Record<string, PropValue>   // names and values checked against data/map.json
+  props?: Record<string, PropValue>   // names and values checked against the map's GameSet
   gmOnly?: boolean
   note?: string           // GM-only text
   ref?: { foe?: string; npc?: string } // Entities only: a start position for an adventure's foe or NPC
@@ -76,7 +78,8 @@ open. The door is in the east wall. The full walk-through is paper test (d) in [
 
 ```json
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
+  "gameSet": "emberreach",
   "id": "7d1f…",
   "name": "Forge corridor",
   "size": "small",
@@ -128,15 +131,16 @@ Limits, all in `data/map.json` so they change without code (VTTER-74 adds the fi
 | Runs per object | 2,000 numbers | API |
 | Whole item | 350 KB | API refuses the save with a clear message, leaving headroom under 400 KB |
 
-The API also checks: every `kind`, `type` and property name is in `data/map.json`; every `on`, `links` id exists in
+The API also checks: every `kind` and `type` is in `data/map.json`; the `gameSet` is known and isn't changed by a
+save; every material and property name belongs to it; every `on`, `links` id exists in
 the same map; every index is inside the grid; `line` and `ends` only on Routes; `ref` only on Entities.
 
 ## Versioning
 
-- `schemaVersion` starts at **1**.
+- `schemaVersion` is **2**. Version 1 (before VTTER-127) had no `gameSet`, and reads as an Emberreach map.
 - The app and API **migrate on read** with one pure function per step (`1 → 2`), the same way the character sheet
   converts the old `testBonus` field (decisions 2026-11-24). Saves always write the latest version.
-- A new property or type is a `data/map.json` change, not a schema change. A schema change is only a change to the
+- A new type is a `data/map.json` change, and a new property or material effect a GameSet change, not a schema change. A schema change is only a change to the
   shape above.
 - A map saved by a newer app than the one reading it is refused with "update the app", never half-read.
 
@@ -172,4 +176,4 @@ vision. 10,000 bits = **1.25 KB** each on a Large map. The vision mode is a Game
 A slab is a copied region: the same `MapObject` shape, cut to the selected hexes and renumbered from 0, with
 `gmOnly` objects, notes, Entities and anything identifying the author removed. It is written as text
 (`ERSLAB1:` + base64url of the compressed JSON). Pasting validates it exactly like a save, against
-`data/map.json` and the limits above, and refuses anything malformed.
+the data and limits above, and refuses anything malformed. A slab only pastes into a map of the same GameSet.

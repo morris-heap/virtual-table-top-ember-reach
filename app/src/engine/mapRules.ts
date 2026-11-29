@@ -1,24 +1,23 @@
 // What a map means at one hex, and what it costs to move there (docs/map-model/properties.md,
-// core rules §6.3). Pure. Movement numbers come from data/core.json `movement`.
+// core rules §6.3). Pure. The map's GameSet says which properties exist, what they do and what moving costs.
 //
 // Properties at a hex are worked out in the catalog's order:
 //   1. collect  every object at the hex, and every Enclosure above them on the `on` chain
 //   2. inherit  an Enclosure's properties apply to everything inside it
 //   3. shelter  an Enclosure with `shelter` stops weather from the layers above it
 //   4. cover    the object an Entity stands on removes the properties it `covers` from what lies beneath
-//   5. stack    each property combines with its own rule (max, top, each, sum)
+//   5. ground   only the top ground's material acts: a road over ice isn't icy (VTTER-127)
+//   6. stack    each property combines with its own rule (max, top, each, sum)
 
-import core from '../../../data/core.json'
+import { difficultCost, gameSetOf, materialOf } from './gameSets.ts'
 import { edgeBetween, hexCount, neighbours, type Grid } from './hex.ts'
-import { effectiveCovers, effectiveProps, onEdges, propertyDef, typeDef, type MapDoc, type MapObject, type PropValue } from './mapModel.ts'
+import {
+  effectiveCovers, effectiveProps, materialIdOf, materialRole, onEdges, propertyDef, sourcedProps, typeDef,
+  type MapDoc, type MapObject, type PropSource, type PropValue,
+} from './mapModel.ts'
 import { decodeRuns } from './runs.ts'
 
-export const MOVEMENT = core.movement
-
-/** The zones it costs to enter a Difficult hex: one Difficult source or many, it never costs more than the cap (§6.3). */
-export const DIFFICULT_COST = Math.min(MOVEMENT.difficultCost, MOVEMENT.difficultCap)
-
-type MapLike = Pick<MapDoc, 'width' | 'height' | 'objects'>
+type MapLike = Pick<MapDoc, 'width' | 'height' | 'objects'> & Partial<Pick<MapDoc, 'gameSet'>>
 
 /** One property's result at a hex, with the objects it came from. */
 export interface Resolved {
@@ -28,18 +27,19 @@ export interface Resolved {
 
 /** Lookups built once per objects array, so resolving every hex of a 100×100 map stays cheap. */
 interface MapIndex {
+  gameSet: string | undefined
   byId: Map<string, MapObject>
   atHex: MapObject[][]
   atEdge: Map<number, MapObject[]>
   chains: Map<string, MapObject[]>
-  props: Map<string, Record<string, PropValue>>
+  props: Map<string, { value: Record<string, PropValue>; from: Record<string, PropSource> }>
 }
 
 const INDEXES = new WeakMap<readonly MapObject[], MapIndex>()
 
 function indexOf(map: MapLike): MapIndex {
   const cached = INDEXES.get(map.objects)
-  if (cached) return cached
+  if (cached && cached.gameSet === map.gameSet) return cached
   const n = hexCount({ width: map.width, height: map.height })
   const atHex: MapObject[][] = Array.from({ length: n }, () => [])
   const atEdge = new Map<number, MapObject[]>()
@@ -54,7 +54,7 @@ function indexOf(map: MapLike): MapIndex {
       } else if (i >= 0 && i < n) atHex[i].push(o)
     }
   }
-  const index: MapIndex = { byId: new Map(map.objects.map(o => [o.id, o])), atHex, atEdge, chains: new Map(), props: new Map() }
+  const index: MapIndex = { gameSet: map.gameSet, byId: new Map(map.objects.map(o => [o.id, o])), atHex, atEdge, chains: new Map(), props: new Map() }
   INDEXES.set(map.objects, index)
   return index
 }
@@ -75,10 +75,36 @@ function chain(ix: MapIndex, id: string): MapObject[] {
   return out
 }
 
-function propsOf(ix: MapIndex, o: MapObject) {
+function sourcedOf(ix: MapIndex, o: MapObject) {
   let p = ix.props.get(o.id)
-  if (!p) { p = effectiveProps(o); ix.props.set(o.id, p) }
+  if (!p) {
+    const sourced = sourcedProps(o, ix.gameSet)
+    const value = effectiveProps(o, ix.gameSet)
+    p = { value, from: Object.fromEntries(Object.keys(value).map(k => [k, sourced[k]?.from ?? 'type'])) }
+    ix.props.set(o.id, p)
+  }
   return p
+}
+
+const propsOf = (ix: MapIndex, o: MapObject) => sourcedOf(ix, o).value
+
+/** Ground that can hide the material under it: a Surface, a fill Route or a hex Portal made of something solid. */
+function solidGround(ix: MapIndex, o: MapObject): boolean {
+  if (materialRole(o) !== 'ground') return false
+  const id = materialIdOf(o)
+  return id !== 'none' && !materialOf(gameSetOf(ix.gameSet), id)?.airy
+}
+
+/**
+ * The ground whose material acts at a hex: the one an Entity was said to stand on, else the highest layer. On the same
+ * layer a bridge or ford beats the rest, then the later object.
+ */
+function topGround(ix: MapIndex, here: MapObject[], standingOn?: string | null): MapObject | undefined {
+  const ground = here.filter(o => solidGround(ix, o))
+  const stood = ground.find(o => o.id === standingOn)
+  if (stood) return stood
+  const rank = (o: MapObject) => chain(ix, o.id).length * 2 + (effectiveCovers(o).length ? 1 : 0)
+  return ground.reduce<MapObject | undefined>((best, o) => (!best || rank(o) >= rank(best) ? o : best), undefined)
 }
 
 /** The objects whose own location includes hex `i` (not edges, not Entities), in map order. */
@@ -121,11 +147,14 @@ export function resolveHex(map: MapLike, i: number, standingOn?: string | null):
   }
   const entries = [...collected.values()]
 
-  // 3. Shelter: weather from anything above a sheltering Enclosure that contains this hex is stopped.
-  const shelteredFrom = new Set<string>()
+  // 3. Shelter: what a Shelter names, from anything above an Enclosure that contains this hex, is stopped.
+  const def = (name: string) => propertyDef(name, ix.gameSet)
+  const shelteredFrom = new Map<string, Set<string>>()
   for (const { o } of entries) {
-    if (o.kind === 'enclosure' && propsOf(ix, o).shelter === 'weather') {
-      for (const up of chain(ix, o.id).slice(1)) shelteredFrom.add(up.id)
+    if (o.kind !== 'enclosure') continue
+    for (const [name, value] of Object.entries(propsOf(ix, o))) {
+      if (def(name)?.effect !== 'shelter' || typeof value !== 'string') continue
+      for (const up of chain(ix, o.id).slice(1)) shelteredFrom.set(up.id, (shelteredFrom.get(up.id) ?? new Set()).add(value))
     }
   }
 
@@ -135,7 +164,11 @@ export function resolveHex(map: MapLike, i: number, standingOn?: string | null):
   const covered = new Set(coverer ? effectiveCovers(coverer) : [])
   const onTopOfCoverer = (o: MapObject) => coverer !== undefined && chain(ix, o.id).some(x => x.id === coverer.id)
 
-  // 5. Stack.
+  // 5. Ground: the material of any solid ground other than the top one is buried.
+  const top = topGround(ix, here, standingOn)
+  const buried = (o: MapObject) => o !== top && solidGround(ix, o)
+
+  // 6. Stack.
   const values = new Map<string, { value: PropValue; depth: number; source: string; order: number }[]>()
   const push = (name: string, value: PropValue, depth: number, source: string, order: number) => {
     const list = values.get(name) ?? []
@@ -143,24 +176,23 @@ export function resolveHex(map: MapLike, i: number, standingOn?: string | null):
     values.set(name, list)
   }
   entries.forEach(({ o, depth }, order) => {
-    for (const [name, value] of Object.entries(propsOf(ix, o))) {
-      if (name === 'weather') {
-        if (shelteredFrom.has(o.id)) continue
-        push(name, value, depth, o.id, order)
-        // A weather bundle grants its ticked properties, which then stack by their own rules.
-        if (typeof value === 'object') {
-          for (const [g, on] of Object.entries(value)) if (on === true && g !== 'name') push(g, true, depth, o.id, order)
-        }
-        continue
-      }
+    const { value: props, from } = sourcedOf(ix, o)
+    for (const [name, value] of Object.entries(props)) {
+      if (from[name] === 'material' && buried(o)) continue
+      const d = def(name)
+      if (d?.shelterable && shelteredFrom.get(o.id)?.has(d.shelterable)) continue
       if (covered.has(name) && !onTopOfCoverer(o)) continue
       push(name, value, depth, o.id, order)
+      // A flag such as Icy, or a weather bundle's ticked properties, gives others, which stack by their own rules.
+      const granted = typeof value === 'object' ? Object.entries(value).filter(([g, on]) => on === true && d?.value.grants?.includes(g)).map(([g]) => g)
+        : value === true ? d?.grants ?? [] : []
+      for (const g of granted) if (!covered.has(g) || onTopOfCoverer(o)) push(g, true, depth, o.id, order)
     }
   })
 
   const out: Record<string, Resolved> = {}
   for (const [name, list] of values) {
-    const rule = propertyDef(name)?.stack ?? 'top'
+    const rule = def(name)?.stack ?? 'top'
     const sources = [...new Set(list.map(x => x.source))]
     if (rule === 'each') { out[name] = { value: list.map(x => x.value), sources }; continue }
     if (rule === 'max') {
@@ -187,7 +219,8 @@ function rank(v: PropValue): number {
   return 0
 }
 
-const blocksMove = (v: PropValue | undefined) => typeof v === 'string' && v.split('+').includes('move')
+const blocksMove = (ix: MapIndex, o: MapObject) => Object.entries(propsOf(ix, o))
+  .some(([name, v]) => propertyDef(name, ix.gameSet)?.effect === 'blocks-edge' && typeof v === 'string' && v.split('+').includes('move'))
 
 /**
  * Can an Entity cross the edge between neighbouring hexes `a` and `b`? An edge Route that blocks
@@ -202,22 +235,24 @@ export function canCross(map: MapLike, a: number, b: number): boolean {
   const onEdge = ix.atEdge.get(e)
   if (!onEdge) return true
   const portals = onEdge.filter(o => o.kind === 'portal')
-  if (portals.some(p => typeDef(p.type)?.opens || !blocksMove(propsOf(ix, p).blocks))) return true
-  return !onEdge.some(o => blocksMove(propsOf(ix, o).blocks))
+  if (portals.some(p => typeDef(p.type)?.opens || !blocksMove(ix, p))) return true
+  return !onEdge.some(o => blocksMove(ix, o))
 }
 
 export type MoveCost = { cost: number } | { impassable: true }
 
 /** The cost to enter hex `i` itself, ignoring edges: 1, the Difficult cost, or null for Impassable. */
 export function hexCost(map: MapLike, i: number, standingOn?: string | null): number | null {
-  const props = resolveHex(map, i, standingOn)
-  if (props.impassable?.value === true) return null
-  return props.difficult?.value === true ? DIFFICULT_COST : 1
+  const acting = Object.entries(resolveHex(map, i, standingOn))
+    .filter(([, r]) => r.value === true)
+    .map(([name]) => propertyDef(name, map.gameSet)?.effect)
+  if (acting.includes('blocks-entry')) return null
+  return acting.includes('enter-cost') ? difficultCost(gameSetOf(map.gameSet)) : 1
 }
 
 /**
  * The cost in zones of Speed to step from hex `from` into its neighbour `to` (core rules §6.3, 1 hex = 1 zone):
- * 1 for open ground, `movement.difficultCost` for Difficult (never more than `movement.difficultCap`, however
+ * 1 for open ground, the GameSet's `difficultCost` for Difficult (never more than its `difficultCap`, however
  * many layers make it Difficult), and impassable for an Impassable hex or an edge you can't cross.
  */
 export function enterCost(map: MapLike, from: number, to: number, standingOn?: string | null): MoveCost {
@@ -261,4 +296,22 @@ export function shortestPath(map: MapLike, start: number, goal: number): { cost:
     }
   }
   return null
+}
+
+/**
+ * Where an object's material is buried under other ground: how many of its hexes, and what lies on top there. Empty
+ * for anything whose material gives nothing that can be buried.
+ */
+export function buriedUnder(map: MapLike, id: string): { hexes: number; by: MapObject[] } {
+  const ix = indexOf(map)
+  const o = ix.byId.get(id)
+  const by = new Set<MapObject>()
+  let hexes = 0
+  if (o && solidGround(ix, o) && Object.values(sourcedOf(ix, o).from).includes('material')) {
+    for (const i of decodeRuns(o.at)) {
+      const top = topGround(ix, ix.atHex[i] ?? [])
+      if (top && top !== o) { hexes++; by.add(top) }
+    }
+  }
+  return { hexes, by: [...by] }
 }
