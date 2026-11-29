@@ -12,7 +12,7 @@ type Section = 'home' | 'heroes' | 'adventures' | 'friends'
 
 const SECTIONS: { section: Section; label: string; to: string }[] = [
   { section: 'home', label: 'Home', to: '/' },
-  { section: 'heroes', label: 'Heroes', to: '/heroes' },
+  { section: 'heroes', label: 'Characters', to: '/characters' },
   { section: 'adventures', label: 'Adventures', to: '/adventures' },
   { section: 'friends', label: 'Friends', to: '/friends' },
 ]
@@ -22,7 +22,7 @@ function sectionOf(route: Route): Section | null {
   switch (route.name) {
     case 'home': case 'game': return 'home'
     case 'heroes': case 'hero': return 'heroes'
-    case 'adventures': case 'adventure': case 'builtIn': case 'maps': case 'map': return 'adventures'
+    case 'adventures': case 'adventure': case 'builtIn': case 'maps': case 'newMap': case 'map': return 'adventures'
     case 'friends': case 'friendAdventure': case 'chat': return 'friends'
     default: return null
   }

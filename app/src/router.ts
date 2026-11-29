@@ -5,9 +5,9 @@ export type Route =
   | { name: 'home' }
   | { name: 'profile' }
   | { name: 'roller' }
-  /** All your heroes. */
+  /** All your characters. The route names still say hero. */
   | { name: 'heroes' }
-  /** One of your heroes, or `new` to make one. */
+  /** One of your characters, or `new` to make one. */
   | { name: 'hero'; id: string }
   /** Built-in adventures and the ones you wrote. */
   | { name: 'adventures' }
@@ -17,6 +17,8 @@ export type Route =
   | { name: 'builtIn'; slug: string }
   /** Your maps (VTTER-74). */
   | { name: 'maps' }
+  /** Your maps, opened to make a new one (VTTER-144). */
+  | { name: 'newMap' }
   /** One of your maps, in the editor. */
   | { name: 'map'; id: string }
   /** Public Games anyone can browse and join (VTTER-76). */
@@ -38,13 +40,16 @@ const PLAYER_ID = /^EMBER-[A-HJKMNP-Z2-9]{5,6}$/i
 
 export function parseRoute(pathname: string): Route {
   const parts = pathname.split('/').filter(Boolean)
+  // `/heroes` is the old address of `/characters` (VTTER-144), kept so saved links work.
+  if (parts[0] === 'heroes') parts[0] = 'characters'
   if (parts.length === 0) return { name: 'home' }
   const [first, second, third] = parts
   if (parts.length === 1 && first === 'profile') return { name: 'profile' }
   if (parts.length === 1 && first === 'roller') return { name: 'roller' }
-  if (parts.length === 1 && first === 'heroes') return { name: 'heroes' }
-  if (first === 'heroes' && parts.length === 2 && (second === 'new' || UUID.test(second))) return { name: 'hero', id: second.toLowerCase() }
+  if (parts.length === 1 && first === 'characters') return { name: 'heroes' }
+  if (first === 'characters' && parts.length === 2 && (second === 'new' || UUID.test(second))) return { name: 'hero', id: second.toLowerCase() }
   if (parts.length === 1 && first === 'maps') return { name: 'maps' }
+  if (first === 'maps' && parts.length === 2 && second === 'new') return { name: 'newMap' }
   if (first === 'maps' && parts.length === 2 && UUID.test(second)) return { name: 'map', id: second.toLowerCase() }
   if (parts.length === 1 && first === 'games') return { name: 'games' }
   if (first === 'games' && parts.length === 2 && UUID.test(second)) return { name: 'game', id: second.toLowerCase() }
@@ -68,12 +73,13 @@ export function pathFor(route: Exclude<Route, { name: 'notFound' }>): string {
     case 'home': return '/'
     case 'profile': return '/profile'
     case 'roller': return '/roller'
-    case 'heroes': return '/heroes'
-    case 'hero': return `/heroes/${route.id}`
+    case 'heroes': return '/characters'
+    case 'hero': return `/characters/${route.id}`
     case 'adventures': return '/adventures'
     case 'adventure': return `/adventures/${route.id}`
     case 'builtIn': return `/adventures/built-in/${route.slug}`
     case 'maps': return '/maps'
+    case 'newMap': return '/maps/new'
     case 'map': return `/maps/${route.id}`
     case 'games': return '/games'
     case 'game': return `/games/${route.id}`

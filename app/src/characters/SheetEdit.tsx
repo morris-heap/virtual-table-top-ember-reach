@@ -86,7 +86,7 @@ export default function SheetEdit({ sheet, change, error, portrait }: { sheet: C
     <div className="cs">
       {guided && <Steps sheet={sheet} />}
 
-      <section className="cs-panel cs-hero" aria-label="Hero">
+      <section className="cs-panel cs-hero" aria-label="Character">
         <div className="cs-identity">
           <div className="cs-name-row">
             <F label="Name" topic="name" sheet={sheet}>{id => <input id={id} className="cs-in" value={sheet.name} maxLength={80} onChange={e => set({ name: e.target.value })} />}</F>
@@ -122,7 +122,7 @@ export default function SheetEdit({ sheet, change, error, portrait }: { sheet: C
             )}</F>
             <F label="Oath" topic="oath" sheet={sheet} className="wide" fixedId="cs-oath">{id => (
               <input id={id} className="cs-in" value={sheet.oath} maxLength={500}
-                placeholder="Something your hero has sworn to do…" onChange={e => set({ oath: e.target.value })} />
+                placeholder="Something your character has sworn to do…" onChange={e => set({ oath: e.target.value })} />
             )}</F>
           </div>
 

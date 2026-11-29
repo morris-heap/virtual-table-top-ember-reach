@@ -1,19 +1,20 @@
 import HeroTools from './characters/HeroTools.tsx'
 import { characters as heroesApi } from './characters/current.ts'
-// Home for a signed-in player (VTTER-71): your Games, then your most recent heroes and adventures.
-// The full lists live on their own screens: /heroes (Heroes.tsx) and /adventures (Adventures.tsx).
-import core from '../../data/core.json'
-import { adventuresApi, gamesApi, profileApi } from './api/client.ts'
+// Home for a signed-in player (VTTER-71): your Games, then your most recent characters, adventures and maps, each with
+// its GameSet (VTTER-144). The full lists live on their own screens: /characters, /adventures and /maps.
+import { adventuresApi, gamesApi, mapsApi, profileApi } from './api/client.ts'
 import type { Auth } from './auth/useAuth.ts'
 import { AdventureRows, NO_ADVENTURES } from './Adventures.tsx'
 import { FriendsOnline } from './Friends.tsx'
 import { HeroRows, NO_HEROES } from './Heroes.tsx'
+import GameSetTag from './GameSetTag.tsx'
 import Link from './Link.tsx'
+import { MapRow, NO_MAPS } from './maps/Maps.tsx'
 import { recentFirst } from './recent.ts'
 import Shell, { LoadState } from './Shell.tsx'
 import { useLoad } from './useLoad.ts'
 
-/** How many heroes and adventures Home shows before "See all". */
+/** How many characters, adventures and maps Home shows before "See all". */
 const RECENT = 3
 
 function SeeAll({ to, total, what }: { to: string; total: number; what: string }) {
@@ -25,6 +26,7 @@ export default function Home({ auth, name }: { auth: Auth; name: string }) {
   const adventures = useLoad(adventuresApi.list)
   const profile = useLoad(profileApi.get)
   const games = useLoad(gamesApi.list)
+  const maps = useLoad(mapsApi.list)
 
   // A Game Master sees the GM tools. Until the profile loads, show the player view.
   const isGm = profile.state.status === 'ready' && profile.state.data.gameMaster
@@ -33,7 +35,7 @@ export default function Home({ auth, name }: { auth: Auth; name: string }) {
   return (
     <Shell auth={auth} wide>
       <header>
-        <p className="eyebrow">Emberreach · v{core.version}</p>
+        <p className="eyebrow">Your table</p>
         <h1>Welcome, {shownName}</h1>
       </header>
 
@@ -62,6 +64,7 @@ export default function Home({ auth, name }: { auth: Auth; name: string }) {
                       {g.solo ? 'Solo' : `${g.role === 'gm' ? 'You run it' : 'You play'} · ${g.memberCount} ${g.memberCount === 1 ? 'person' : 'people'}`}
                       {' · '}{g.visibility === 'public' ? 'Public' : 'Private'}
                     </span>
+                    <GameSetTag id={g.gameSet} />
                   </li>
                 ))}
               </ul>
@@ -73,17 +76,17 @@ export default function Home({ auth, name }: { auth: Auth; name: string }) {
       <div className="home-grid">
         <section className="panel" aria-labelledby="heroes-title">
           <div className="panel-head">
-            <h2 id="heroes-title"><Link to="/heroes" className="heading-link">Heroes</Link></h2>
-            <Link to={{ name: 'hero', id: 'new' }} className="account-btn primary">New hero</Link>
+            <h2 id="heroes-title"><Link to="/characters" className="heading-link">Characters</Link></h2>
+            <Link to={{ name: 'hero', id: 'new' }} className="account-btn primary">New character</Link>
           </div>
           {heroes.state.status !== 'ready'
-            ? <LoadState state={heroes.state} reload={heroes.reload} what="your heroes" />
+            ? <LoadState state={heroes.state} reload={heroes.reload} what="your characters" />
             : heroes.state.data.length === 0
               ? <p className="muted">{NO_HEROES}</p>
               : (
                 <>
                   <HeroRows heroes={recentFirst(heroes.state.data, RECENT)} />
-                  <SeeAll to="/heroes" total={heroes.state.data.length} what="heroes" />
+                  <SeeAll to="/characters" total={heroes.state.data.length} what="characters" />
                 </>
               )}
           <p className="fine">Rolling a Test? <Link to="/roller">Open the Test roller</Link>.</p>
@@ -105,6 +108,23 @@ export default function Home({ auth, name }: { auth: Auth; name: string }) {
                 </>
               )}
           <p className="fine">Want something ready to play? <Link to="/adventures">Browse the built-in adventures</Link>.</p>
+        </section>
+
+        <section className="panel" aria-labelledby="maps-title">
+          <div className="panel-head">
+            <h2 id="maps-title"><Link to="/maps" className="heading-link">Maps</Link></h2>
+            <Link to={{ name: 'newMap' }} className="account-btn primary">New map</Link>
+          </div>
+          {maps.state.status !== 'ready'
+            ? <LoadState state={maps.state} reload={maps.reload} what="your maps" />
+            : maps.state.data.maps.length === 0
+              ? <p className="muted">{NO_MAPS}</p>
+              : (
+                <>
+                  <ul className="rows">{recentFirst(maps.state.data.maps, RECENT).map(m => <MapRow key={m.id} map={m} />)}</ul>
+                  <SeeAll to="/maps" total={maps.state.data.maps.length} what="maps" />
+                </>
+              )}
         </section>
       </div>
       <HeroTools auth={auth} reload={heroes.reload} />

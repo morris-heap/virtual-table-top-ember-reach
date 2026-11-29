@@ -126,7 +126,7 @@ main.wide { max-width: 960px; }
 .rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .row { display: grid; gap: 2px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; }
 .row-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
-.chip-tag { display: inline-block; padding: 1px 8px; border-radius: 999px; background: var(--ember-soft); color: var(--ember); font-size: .72rem; font-weight: 600; letter-spacing: .02em; text-transform: none; }
+.chip-tag { display: inline-block; padding: 1px 8px; border-radius: 999px; background: var(--ember-soft); color: var(--ember); font-size: .72rem; font-weight: 600; letter-spacing: .02em; text-transform: none; justify-self: start; }
 
 .notice { margin: 0; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--panel); }
 .notice.error { background: var(--bad-soft); border-color: var(--bad); }
@@ -331,7 +331,9 @@ button.brand:hover span, a.brand:hover span { color: var(--ember); }
 .cs-portrait-inner { width: 100%; height: 100%; border-radius: 10px; background: var(--ember-soft); border: 2px dashed color-mix(in srgb, var(--ember) 50%, transparent);
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: var(--muted); text-align: center; font-size: .8rem; padding: 12px; }
 .row.has-portrait { grid-template-columns: 36px minmax(0, 1fr); column-gap: 12px; align-items: center; }
-.row-portrait { grid-row: span 2; width: 36px; height: 48px; object-fit: cover; border-radius: 6px; border: 1px solid var(--border); }
+.row-portrait { grid-row: span 3; width: 36px; height: 48px; object-fit: cover; border-radius: 6px; border: 1px solid var(--border); }
+/* Everything beside the portrait stays in the text column, the GameSet tag included (VTTER-144). */
+.row.has-portrait > :not(.row-portrait) { grid-column: 2; }
 .cs-portrait-img { width: 100%; height: 100%; object-fit: cover; border-radius: 10px; display: block; }
 .cs-portrait-wrap { display: grid; gap: 8px; align-content: start; }
 .cs-portrait-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
@@ -632,3 +634,7 @@ main.full { max-width: 1400px; }
   .map-toolbar { gap: 8px; padding: 10px; }
   .map-toolbar .map-type { min-width: 0; flex: 1 1 140px; }
 }
+
+/* The Maps screen: the New map panel moves first on /maps/new (VTTER-144). */
+.maps-panels { display: flex; flex-direction: column; gap: 16px; }
+.maps-panels.new-first { flex-direction: column-reverse; }

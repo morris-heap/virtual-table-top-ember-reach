@@ -9,8 +9,8 @@ describe('new hero', () => {
   })
 
   it('asks for a name, an Ancestry and a Calling', () => {
-    expect(heroProblems(emptyHero())).toEqual(['Give your hero a name.', 'Pick an Ancestry.', 'Pick a Calling.'])
-    expect(heroProblems({ name: '   ', ancestry: 'Human', calling: 'Blade' })).toEqual(['Give your hero a name.'])
+    expect(heroProblems(emptyHero())).toEqual(['Give your character a name.', 'Pick an Ancestry.', 'Pick a Calling.'])
+    expect(heroProblems({ name: '   ', ancestry: 'Human', calling: 'Blade' })).toEqual(['Give your character a name.'])
   })
 
   it('rejects names that are too long and unknown choices', () => {

@@ -61,10 +61,10 @@ export function helpFor(topic: string, sheet: CharacterSheet): Help {
   }
 
   switch (topic) {
-    case 'name': return { title: 'Name', paragraphs: ['What the table calls your hero.'], rule: rule('Core rules §3 Making a hero', '3-making-a-hero') }
-    case 'player': return { title: 'Player', paragraphs: ['Your name, so the table knows whose hero this is.'], rule: rule('Core rules §3 Making a hero', '3-making-a-hero') }
+    case 'name': return { title: 'Name', paragraphs: ['What the table calls your character.'], rule: rule('Core rules §3 Making a hero', '3-making-a-hero') }
+    case 'player': return { title: 'Player', paragraphs: ['Your name, so the table knows whose character this is.'], rule: rule('Core rules §3 Making a hero', '3-making-a-hero') }
     case 'level': return {
-      title: 'Level', paragraphs: [`Heroes run from level ${character.levels.min} to ${character.levels.max}. New heroes start at level ${character.levels.min}.`,
+      title: 'Level', paragraphs: [`Characters run from level ${character.levels.min} to ${character.levels.max}. New characters start at level ${character.levels.min}.`,
         'Each level adds Grit, 1 talent and, for casters, 1 spell.'],
       rule: rule('Core rules §9 Advancement', '9-advancement'),
     }
@@ -89,7 +89,7 @@ export function helpFor(topic: string, sheet: CharacterSheet): Help {
       rule: rule('Core rules §3.4 Backgrounds', '34-backgrounds-pick-one-or-write-your-own-with-the-gm'),
     }
     case 'oath': return {
-      title: 'Oath', paragraphs: ['One thing your hero has sworn to do. Living by it earns rewards at the table.'],
+      title: 'Oath', paragraphs: ['One thing your character has sworn to do. Living by it earns rewards at the table.'],
       rule: rule('Core rules §8.3 Oaths', '83-oaths'),
     }
     case 'attributes': {
@@ -193,7 +193,7 @@ export function helpFor(topic: string, sheet: CharacterSheet): Help {
     case 'damage': return { title: 'Damage', paragraphs: ['What you roll on a hit, like 1d6 + 1. Weapon dice are in the gear tables: d6 light, d8 versatile, d12 heavy.'], rule: rule('Core rules §7.1 Weapons', '71-weapons') }
     case 'properties': return { title: 'Properties', paragraphs: ['What the attack does besides damage: range, fire, throwable, two-handed.'], rule: rule('Core rules §7.1 Weapons', '71-weapons') }
     case 'attackNotes': return { title: 'Notes', paragraphs: ['Anything else you want to remember about this attack.'], rule: rule('Core rules §6.4 Attacking', '64-attacking-heroes-roll') }
-    case 'gearList': return { title: 'Gear list', ...base, paragraphs: [calling ? `Your ${sheet.calling} kit: ${calling.kit}.` : 'Everything your hero carries.'], rule: rule('Core rules §7.3 Calling kits', '73-calling-kits') }
+    case 'gearList': return { title: 'Gear list', ...base, paragraphs: [calling ? `Your ${sheet.calling} kit: ${calling.kit}.` : 'Everything your character carries.'], rule: rule('Core rules §7.3 Calling kits', '73-calling-kits') }
     case 'notes': return { title: 'Notes', paragraphs: ["Anything you want to remember: clues, debts, the GM's rulings."], rule: rule('Core rules §3.4 Backgrounds', '34-backgrounds-pick-one-or-write-your-own-with-the-gm') }
     case 'wounds': return {
       title: 'Wounds', paragraphs: [`You have ${d.woundSlots} slots. For each Wound, roll a d6 to pick the Attribute: 1 Might, 2 Grace, 3 Wits, 4 Lore, 5 Spirit, 6 Presence. Every Test with it takes a Bane, and repeats stack (d4, d6, d8).`,

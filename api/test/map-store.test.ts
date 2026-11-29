@@ -98,9 +98,11 @@ describe('DynamoMapStore', () => {
   it('lists only map# items, newest first, with bare ids and no objects', async () => {
     ddb.on(QueryCommand).resolves({ Items: [
       { id: 'map#1', name: 'Old', updatedAt: '2026-01-01T00:00:00Z' },
-      { id: 'map#2', name: 'New', updatedAt: '2026-06-01T00:00:00Z' },
+      { id: 'map#2', name: 'New', updatedAt: '2026-06-01T00:00:00Z', gameSet: 'other' },
     ] })
     expect((await maps.list(A)).map(m => [m.id, m.name])).toEqual([['2', 'New'], ['1', 'Old']])
+    // A map made before GameSets stores none, and reads as the default one's.
+    expect((await maps.list(A)).map(m => m.gameSet)).toEqual(['other', 'emberreach'])
     const input = ddb.commandCalls(QueryCommand)[0].args[0].input
     expect(input.KeyConditionExpression).toBe('ownerId = :o AND begins_with(id, :p)')
     expect(input.ProjectionExpression).not.toContain('objects')

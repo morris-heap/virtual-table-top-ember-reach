@@ -5,6 +5,7 @@ import type { AdventureSummary } from './api/types.ts'
 import type { Auth } from './auth/useAuth.ts'
 import { BUILT_IN } from './adventures/builtIn.ts'
 import { levelRange, visibilityLabel } from './engine/adventure.ts'
+import GameSetTag from './GameSetTag.tsx'
 import Link from './Link.tsx'
 import Shell, { LoadState } from './Shell.tsx'
 import StartGame from './StartGame.tsx'
@@ -18,6 +19,7 @@ export function AdventureRows({ adventures, isGm }: { adventures: AdventureSumma
           <Link to={{ name: 'adventure', id: a.id }}><b>{a.title}</b></Link>
           <span className="muted">{levelRange(a)}</span>
           <span className="chip-tag">{visibilityLabel(a.visibility)}</span>
+          <GameSetTag id={a.gameSet} />
           <StartGame adventure={{ source: 'own', id: a.id }} title={a.title} canSolo={false} isGm={isGm} />
         </li>
       ))}
@@ -53,6 +55,7 @@ export default function Adventures({ auth }: { auth: Auth }) {
             <li key={a.id} className="row">
               <Link to={{ name: 'builtIn', slug: a.id }}><b>{a.title}</b></Link>
               <span className="muted">{levelRange(a)} · {a.hours} hours{a.soloPlayable && ' · solo or with a GM'}</span>
+              <GameSetTag />
               <StartGame adventure={{ source: 'builtin', id: a.id }} title={a.title} canSolo={a.soloPlayable} isGm={isGm} />
             </li>
           ))}

@@ -47,7 +47,7 @@ export interface MapDoc {
 }
 
 /** What a map list shows. */
-export interface MapSummary { id: string; name: string; size: string; width: number; height: number; updatedAt: string }
+export interface MapSummary { id: string; name: string; size: string; width: number; height: number; updatedAt: string; gameSet?: string }
 
 export interface TypeDef {
   id: string

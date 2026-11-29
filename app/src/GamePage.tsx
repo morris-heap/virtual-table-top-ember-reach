@@ -59,7 +59,7 @@ function AdventureBlock({ game }: { game: Game }) {
 
 /** What a member brought to the table. Read-only for everyone: only the owner can change it, below. */
 function HeroLine({ member }: { member: GameMember }) {
-  if (!member.hero) return <span className="muted">No hero yet</span>
+  if (!member.hero) return <span className="muted">No character yet</span>
   const h = member.hero
   return <span className="muted">{h.name} · level {h.level} {h.ancestry} {h.calling}</span>
 }
@@ -92,7 +92,7 @@ function MyHero({ game, onChange }: { game: Game; onChange: (g: Game) => void })
       } catch (e) {
         const err = e as ApiError
         setError(err.status === 404
-          ? "That hero hasn't finished syncing yet. Wait for it to save, then try again."
+          ? "That character hasn't finished syncing yet. Wait for it to save, then try again."
           : err.message)
       } finally {
         setBusy(false)
@@ -104,23 +104,23 @@ function MyHero({ game, onChange }: { game: Game; onChange: (g: Game) => void })
 
   return (
     <section className="panel" aria-labelledby="my-hero-title">
-      <h2 id="my-hero-title">Your hero</h2>
+      <h2 id="my-hero-title">Your character</h2>
       {heroes.state.status === 'error'
-        ? <p className="notice error" role="alert">Couldn't load your heroes. {heroes.state.message}</p>
+        ? <p className="notice error" role="alert">Couldn't load your characters. {heroes.state.message}</p>
         : list.length === 0 && heroes.state.status === 'ready'
           ? (
             <p className="muted">
-              You have no heroes yet. <Link to="/heroes/new">Create one</Link> to bring it to this Game.
+              You have no characters yet. <Link to="/characters/new">Create one</Link> to bring it to this Game.
             </p>
           )
           : (
             <label className="field">
-              <span>Bring a hero to this Game</span>
+              <span>Bring a character to this Game</span>
               <select
                 value={mine.hero?.id ?? ''} disabled={busy || heroes.state.status === 'loading'}
                 onChange={e => pick(e.target.value)}
               >
-                <option value="">No hero</option>
+                <option value="">No character</option>
                 {/* A hero deleted after being chosen is gone from this list, so keep the slot selectable. */}
                 {mine.hero && !list.some(h => h.id === mine.hero!.id) && (
                   <option value={mine.hero.id}>{mine.hero.name} (deleted)</option>
@@ -226,7 +226,7 @@ function GameScreen({ game, myPlayerId, onChange, onGone }: {
       <section className="panel" aria-labelledby="adv-title">
         <h2 id="adv-title">Adventure</h2>
         <AdventureBlock game={game} />
-        <p className="muted">Playing the scenes, with Tests, turns and your hero, comes in a later release.</p>
+        <p className="muted">Playing the scenes, with Tests, turns and your character, comes in a later release.</p>
       </section>
 
       {/* Outside the roster, so a solo Game can bring a hero too. */}

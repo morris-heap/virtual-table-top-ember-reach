@@ -88,8 +88,8 @@ const PILLARS = [
     icon: <path d="M4 12h12.2l-4.6-4.6L13 6l7 6-7 6-1.4-1.4 4.6-4.6H4Z" />,
   },
   {
-    title: 'Your heroes, on every device',
-    body: 'Sign in and your saved heroes follow you from your laptop at home to your phone at the table.',
+    title: 'Your characters, on every device',
+    body: 'Sign in and your saved characters follow you from your laptop at home to your phone at the table.',
     icon: <path d="M12 2a5 5 0 0 1 5 5v2h1a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2h1V7a5 5 0 0 1 5-5Zm0 2a3 3 0 0 0-3 3v2h6V7a3 3 0 0 0-3-3Z" />,
   },
 ]
@@ -190,8 +190,8 @@ export default function Landing({ auth, onGuest }: { auth: Auth; onGuest: () => 
           <ul className="lp-list">
             <li><b>Test roller.</b> Boons and Banes, every DC, and the degree of result spelled out.</li>
             <li><b>Party Momentum.</b> Track the shared pool and spend it in a tap.</li>
-            <li><b>Saved heroes.</b> Your characters, kept safe in your account.</li>
-            <li><b>Character sheets.</b> Guided hero creation is coming soon.</li>
+            <li><b>Saved characters.</b> Your sheets, kept safe in your account.</li>
+            <li><b>Character sheets.</b> Guided character creation is coming soon.</li>
           </ul>
         </div>
         <div className="lp-cta-box">

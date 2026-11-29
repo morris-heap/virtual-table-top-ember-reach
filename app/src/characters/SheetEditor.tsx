@@ -63,7 +63,7 @@ export default function SheetEditor({ hero, auth }: { hero: Hero; auth: Auth }) 
     {mode === 'view'
       ? <SheetView sheet={valid} portrait={<Portrait heroId={hero.id} signedIn={signedIn} editable={false} />} />
       : <>
-        <header className="cs-header"><p className="eyebrow">Level {draft.level} · {draft.ancestry} {draft.calling}</p><h1>{draft.name || 'Your hero'}</h1></header>
+        <header className="cs-header"><p className="eyebrow">Level {draft.level} · {draft.ancestry} {draft.calling}</p><h1>{draft.name || 'Your character'}</h1></header>
         <SheetEdit sheet={draft} change={change} error={message} portrait={<Portrait heroId={hero.id} signedIn={signedIn} editable />} />
       </>}
   </section>

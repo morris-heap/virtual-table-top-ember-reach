@@ -46,7 +46,7 @@ class MemoryMaps implements MapStore {
   private key = (o: string, id: string) => `${o}/${id}`
   async list(ownerId: string) {
     return [...this.rows.values()].filter(r => r.ownerId === ownerId)
-      .map(({ id, name, size, width, height, updatedAt }) => ({ id, name, size, width, height, updatedAt }))
+      .map(({ id, name, size, width, height, updatedAt, gameSet }) => ({ id, name, size, width, height, updatedAt, gameSet }))
   }
   async get(ownerId: string, id: string) {
     const r = this.rows.get(this.key(ownerId, id))

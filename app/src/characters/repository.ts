@@ -32,7 +32,7 @@ export class LocalCharacterRepository implements CharacterRepository {
     const raw = this.storage.getItem(this.key)
     if (!raw) return {}
     const data = JSON.parse(raw)
-    if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('Local hero storage is damaged. Export your backup before continuing.')
+    if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('Local character storage is damaged. Export your backup before continuing.')
     return data
   }
   put(id: string, entry?: Entry) {

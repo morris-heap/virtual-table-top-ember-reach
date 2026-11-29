@@ -468,7 +468,7 @@ async function gamesRoute(req: Request, parts: string[], owner: string, deps: De
       if (typeof raw !== 'string' || !UUID.test(raw)) throw new HttpError(400, 'heroId must be a UUID')
       heroId = raw.toLowerCase()
       // The hero must be the caller's own: the owner comes from the verified token, never the request.
-      if (!(await deps.store.get(owner, heroId))) throw new HttpError(404, 'That hero was not found')
+      if (!(await deps.store.get(owner, heroId))) throw new HttpError(404, 'That character was not found')
     }
     await games.setHero(owner, id, heroId)
     return json(await gameView(game, owner, deps), 200, cors)

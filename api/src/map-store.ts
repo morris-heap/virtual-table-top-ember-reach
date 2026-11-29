@@ -9,12 +9,13 @@
 // save that hits the cap recounts the real maps and repairs it.
 import { DeleteCommand, GetCommand, QueryCommand, UpdateCommand, type DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb'
 import { DatabaseUnavailable, MapLimitReached, type MapStore } from './handler.ts'
+import mapData from '../../data/map.json'
 import { migrateMap, MAPS_PER_USER, type MapDraft, type MapRecord, type MapSummary } from './map.ts'
 import { guard, isConditionFailure, setExpression } from './store.ts'
 
 const MAP_PREFIX = 'map#'
 const COUNTER_ID = 'count#map'
-const SUMMARY_FIELDS = ['id', 'name', 'size', 'width', 'height', 'updatedAt'] as const
+const SUMMARY_FIELDS = ['id', 'name', 'size', 'width', 'height', 'updatedAt', 'gameSet'] as const
 
 export class DynamoMapStore implements MapStore {
   constructor(private db: DynamoDBDocumentClient, private table: string, private cap = MAPS_PER_USER) {}
@@ -34,7 +35,9 @@ export class DynamoMapStore implements MapStore {
       })))
       // Field by field, so widening the projection can never carry `ownerId` out.
       for (const it of (page.Items ?? []) as MapSummary[]) {
-        items.push({ id: it.id.slice(MAP_PREFIX.length), name: it.name, size: it.size, width: it.width, height: it.height, updatedAt: it.updatedAt })
+        items.push({ id: it.id.slice(MAP_PREFIX.length), name: it.name, size: it.size, width: it.width, height: it.height, updatedAt: it.updatedAt,
+          // A map made before GameSets stores none: it is the default one's.
+          gameSet: it.gameSet ?? mapData.defaultGameSet })
       }
       start = page.LastEvaluatedKey
     } while (start)

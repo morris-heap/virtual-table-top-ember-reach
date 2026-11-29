@@ -1,8 +1,9 @@
 import HeroTools from './characters/HeroTools.tsx'
-// All your heroes, and the way to make a new one. Home shows the most recent few with HeroRows.
+// All your characters, and the way to make a new one. Home shows the most recent few with HeroRows.
 import { characters as heroesApi } from './characters/current.ts'
 import type { HeroSummary } from './api/types.ts'
 import type { Auth } from './auth/useAuth.ts'
+import GameSetTag from './GameSetTag.tsx'
 import { portraitApi } from './characters/portrait.ts'
 import Link from './Link.tsx'
 import Shell, { LoadState } from './Shell.tsx'
@@ -23,13 +24,14 @@ export function HeroRows({ heroes }: { heroes: HeroSummary[] }) {
           {portraits[h.id] && <img className="row-portrait" src={portraits[h.id]} alt="" />}
           <Link to={{ name: 'hero', id: h.id }}><b>{h.name}</b></Link>
           <span className="muted">Level {h.level}{h.ancestry && ` · ${h.ancestry}`}{h.calling && ` ${h.calling}`}</span>
+          <GameSetTag id={h.gameSet} />
         </li>
       ))}
     </ul>
   )
 }
 
-export const NO_HEROES = 'No heroes yet. Choose New hero to make your first.'
+export const NO_HEROES = 'No characters yet. Choose New character to make your first.'
 
 export default function Heroes({ auth }: { auth: Auth }) {
   const heroes = useLoad(heroesApi.list)
@@ -39,14 +41,14 @@ export default function Heroes({ auth }: { auth: Auth }) {
     <Shell auth={auth}>
       <header className="panel-head">
         <div>
-          <p className="eyebrow">Your heroes</p>
-          <h1>Heroes</h1>
+          <p className="eyebrow">Your characters</p>
+          <h1>Characters</h1>
         </div>
-        <Link to={{ name: 'hero', id: 'new' }} className="account-btn primary">New hero</Link>
+        <Link to={{ name: 'hero', id: 'new' }} className="account-btn primary">New character</Link>
       </header>
-      <section className="panel" aria-label="Heroes">
+      <section className="panel" aria-label="Characters">
         {heroes.state.status !== 'ready'
-          ? <LoadState state={heroes.state} reload={heroes.reload} what="your heroes" />
+          ? <LoadState state={heroes.state} reload={heroes.reload} what="your characters" />
           : sorted.length === 0
             ? <p className="muted">{NO_HEROES}</p>
             : <HeroRows heroes={sorted} />}

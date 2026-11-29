@@ -19,7 +19,7 @@ export const emptyHero = (): NewHero => ({ name: '', ancestry: '', calling: '' }
 export function heroProblems(h: NewHero): string[] {
   const out: string[] = []
   const name = h.name.trim()
-  if (!name) out.push('Give your hero a name.')
+  if (!name) out.push('Give your character a name.')
   else if (name.length > NAME_MAX) out.push(`Keep the name to ${NAME_MAX} characters.`)
   if (!ANCESTRIES.includes(h.ancestry)) out.push('Pick an Ancestry.')
   if (!CALLINGS.includes(h.calling)) out.push('Pick a Calling.')

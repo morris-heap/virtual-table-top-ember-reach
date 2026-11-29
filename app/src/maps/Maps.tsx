@@ -1,12 +1,13 @@
 // Your maps (VTTER-74): the list, and a new map from scratch or from a generator. Up to `limits.mapsPerUser`
 // maps each (data/map.json); the API refuses one more with the message shown here. A map attaches to a chapter
 // once chapters exist (VTTER-75).
-import { useState, type FormEvent } from 'react'
+import { useState, type FormEvent, type ReactNode } from 'react'
 import { ApiError, mapsApi } from '../api/client.ts'
 import type { Auth } from '../auth/useAuth.ts'
 import { DEFAULT_GAME_SET, gameSets } from '../engine/gameSets.ts'
 import { GENERATORS, generateMap, type GeneratorId } from '../engine/mapGen.ts'
-import { ALLOWED_SIZES, MAP_LIMITS, MIN_SIDE, newMap, SIZES, sizeDef } from '../engine/mapModel.ts'
+import { ALLOWED_SIZES, MAP_LIMITS, MIN_SIDE, newMap, SIZES, sizeDef, type MapSummary } from '../engine/mapModel.ts'
+import GameSetTag from '../GameSetTag.tsx'
 import Link from '../Link.tsx'
 import { navigate } from '../nav.ts'
 import Shell, { LoadState } from '../Shell.tsx'
@@ -22,7 +23,19 @@ const sizeLabel = (id: string) => {
   return s ? `${s.label} (up to ${s.max}×${s.max})` : id
 }
 
-export function NewMapForm({ atLimit, limit }: { atLimit: boolean; limit: number }) {
+/** One of your maps, as Home and the Maps screen list it. `children` are its buttons. */
+export function MapRow({ map: m, children }: { map: MapSummary; children?: ReactNode }) {
+  return (
+    <li className="row">
+      <Link to={{ name: 'map', id: m.id }}><b>{m.name}</b></Link>
+      <span className="muted">{sizeDef(m.size)?.label ?? m.size} · {m.width}×{m.height} hexes</span>
+      <GameSetTag id={m.gameSet} />
+      {children}
+    </li>
+  )
+}
+
+export function NewMapForm({ atLimit, limit, autoFocus = false }: { atLimit: boolean; limit: number; autoFocus?: boolean }) {
   const [name, setName] = useState('')
   const [gameSet, setGameSet] = useState(DEFAULT_GAME_SET)
   const [size, setSize] = useState(ALLOWED_SIZES[0])
@@ -66,7 +79,7 @@ export function NewMapForm({ atLimit, limit }: { atLimit: boolean; limit: number
     <form className="map-new" onSubmit={onSubmit} aria-label="New map">
       <label className="field">
         <span>Name</span>
-        <input value={name} onChange={e => setName(e.target.value)} maxLength={MAP_LIMITS.nameMax} placeholder="The Forge vent" />
+        <input autoFocus={autoFocus} value={name} onChange={e => setName(e.target.value)} maxLength={MAP_LIMITS.nameMax} placeholder="The Forge vent" />
       </label>
       <label className="field">
         <span>Game</span>
@@ -114,7 +127,7 @@ export function NewMapForm({ atLimit, limit }: { atLimit: boolean; limit: number
   )
 }
 
-export default function Maps({ auth }: { auth: Auth }) {
+export default function Maps({ auth, startNew = false }: { auth: Auth; startNew?: boolean }) {
   const maps = useLoad(mapsApi.list)
   const [deleting, setDeleting] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -143,38 +156,39 @@ export default function Maps({ auth }: { auth: Auth }) {
         <Link to={{ name: 'adventures' }} className="account-btn">Adventures</Link>
       </header>
 
-      <section className="panel" aria-labelledby="maps-title">
-        <h2 id="maps-title">Yours</h2>
-        {error && <p className="notice error" role="alert">{error}</p>}
-        {maps.state.status !== 'ready'
-          ? <LoadState state={maps.state} reload={maps.reload} what="your maps" />
-          : maps.state.data.maps.length === 0
-            ? <p className="muted">{NO_MAPS}</p>
-            : (
-              <ul className="rows">
-                {maps.state.data.maps.map(m => (
-                  <li key={m.id} className="row">
-                    <Link to={{ name: 'map', id: m.id }}><b>{m.name}</b></Link>
-                    <span className="muted">{sizeDef(m.size)?.label ?? m.size} · {m.width}×{m.height} hexes</span>
-                    <div className="row-actions">
-                      <Link to={{ name: 'map', id: m.id }} className="account-btn">Edit</Link>
-                      <button type="button" className="account-btn danger" disabled={deleting === m.id} onClick={() => void remove(m.id, m.name)}>Delete</button>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-        {maps.state.status === 'ready' && (
-          <p className="muted">{maps.state.data.maps.length} of {maps.state.data.limit} maps. A map attaches to a chapter once chapters arrive.</p>
-        )}
-      </section>
+      {/* Order only: both stay mounted, so what is typed survives moving between /maps and /maps/new. */}
+      <div className={startNew ? 'maps-panels new-first' : 'maps-panels'}>
+        <section className="panel" aria-labelledby="maps-title">
+          <h2 id="maps-title">Yours</h2>
+          {error && <p className="notice error" role="alert">{error}</p>}
+          {maps.state.status !== 'ready'
+            ? <LoadState state={maps.state} reload={maps.reload} what="your maps" />
+            : maps.state.data.maps.length === 0
+              ? <p className="muted">{NO_MAPS}</p>
+              : (
+                <ul className="rows">
+                  {maps.state.data.maps.map(m => (
+                    <MapRow key={m.id} map={m}>
+                      <div className="row-actions">
+                        <Link to={{ name: 'map', id: m.id }} className="account-btn">Edit</Link>
+                        <button type="button" className="account-btn danger" disabled={deleting === m.id} onClick={() => void remove(m.id, m.name)}>Delete</button>
+                      </div>
+                    </MapRow>
+                  ))}
+                </ul>
+              )}
+          {maps.state.status === 'ready' && (
+            <p className="muted">{maps.state.data.maps.length} of {maps.state.data.limit} maps. A map attaches to a chapter once chapters arrive.</p>
+          )}
+        </section>
 
-      <section className="panel" aria-labelledby="new-map-title">
-        <h2 id="new-map-title">New map</h2>
-        {maps.state.status === 'ready'
-          ? <NewMapForm atLimit={maps.state.data.maps.length >= maps.state.data.limit} limit={maps.state.data.limit} />
-          : <p className="muted">Loading…</p>}
-      </section>
+        <section className="panel" aria-labelledby="new-map-title">
+          <h2 id="new-map-title">New map</h2>
+          {maps.state.status === 'ready'
+            ? <NewMapForm autoFocus={startNew} atLimit={maps.state.data.maps.length >= maps.state.data.limit} limit={maps.state.data.limit} />
+            : <p className="muted">Loading…</p>}
+        </section>
+      </div>
     </Shell>
   )
 }
