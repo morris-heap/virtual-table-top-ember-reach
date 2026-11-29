@@ -46,6 +46,23 @@
       "aiTraining": "not-addressed-in-reviewed-text"
     },
     {
+      "id": "dungeon-world-data",
+      "name": "Dungeon World Data (JSON conversion of Dungeon World)",
+      "status": "approved",
+      "rollStyle": "2d6 result bands",
+      "license": "Game text CC-BY-3.0, with some D&D SRD 5.1 material under CC-BY-4.0. Repository MIT",
+      "url": "https://github.com/Vindexus/DungeonWorldData",
+      "checkedOn": "2026-11-29",
+      "evidence": "LICENSE files of Vindexus/DungeonWorldData (tag 0.0.8) and Sagelt/Dungeon-World. The full Creative Commons legal code was not read. Neither file names the game's authors: the names come from the Dungeon World HTML SRD and Wikipedia",
+      "attribution": "Dungeon World by Sage LaTorra and Adam Koebel. This work is licensed under the Creative Commons Attribution 3.0 Unported License. To view a copy of this license, visit http://creativecommons.org/licenses/by/3.0/ or send a letter to Creative Commons, 444 Castro Street, Suite 900, Mountain View, California, 94041, USA. This work includes material taken from the System Reference Document 5.1 (“SRD 5.1”) by Wizards of the Coast LLC and available at https://dnd.wizards.com/resources/systems-reference-document. The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License available at https://creativecommons.org/licenses/by/4.0/legalcode. JSON conversion: Dungeon World Data, Copyright (c) 2017 Colin Kierans, MIT License.",
+      "conditions": [
+        "Credit both the CC-BY-3.0 text and the SRD 5.1 material",
+        "Keep the MIT copyright and permission notice with any copy of the data",
+        "Do not commit the data to this repository"
+      ],
+      "aiTraining": "not-addressed-in-reviewed-text"
+    },
+    {
       "id": "blades-in-the-dark-srd",
       "name": "Blades in the Dark System Reference Document",
       "status": "approved",

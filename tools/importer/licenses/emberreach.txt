@@ -1,0 +1,2 @@
+Emberreach game data is our own work. It is the data/ folder of this repository.
+No third-party license applies to it.
