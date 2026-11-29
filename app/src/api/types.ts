@@ -7,6 +7,8 @@ export interface HeroSummary {
   ancestry: string
   calling: string
   updatedAt: string
+  /** Absent means the default GameSet. The API stores none on a character yet (VTTER-143). */
+  gameSet?: string
 }
 
 /** The shared API sheet plus public record metadata. Owner identity never leaves the API. */
@@ -59,7 +61,7 @@ export interface Adventure extends AdventureDraft {
   updatedAt: string
 }
 
-export type AdventureSummary = Pick<Adventure, 'id' | 'title' | 'summary' | 'levelMin' | 'levelMax' | 'visibility' | 'updatedAt'>
+export type AdventureSummary = Pick<Adventure, 'id' | 'title' | 'summary' | 'levelMin' | 'levelMax' | 'visibility' | 'updatedAt'> & { /** Absent means the default GameSet. */ gameSet?: string }
 
 /** Where a Game's adventure comes from: one that ships with the app, or one of the GM's own. */
 export interface AdventureRef {
@@ -124,6 +126,8 @@ export interface GameSummary extends GameDraft {
   role: GameRole
   memberCount: number
   updatedAt: string
+  /** Absent means the default GameSet. */
+  gameSet?: string
 }
 
 /** The hero a member brought, as the table sees it: read-only for everyone but its owner (VTTER-77). */
@@ -157,6 +161,8 @@ export interface PublicGame {
   /** True when the signed-in player is already in: the UI offers Open instead of Join. */
   joined: boolean
   updatedAt: string
+  /** Absent means the default GameSet. */
+  gameSet?: string
 }
 
 export interface PublicGamePage {

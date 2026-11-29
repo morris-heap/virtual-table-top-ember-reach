@@ -11,7 +11,7 @@ export function characterRepository() {
     repository?.stop()
     scope = account
     const remote = account === 'guest' ? null : new ApiCharacterRepository((method, path, body) => {
-      if (currentUser()?.sub !== account) throw new ApiError('Sign in again to sync these heroes.', 401)
+      if (currentUser()?.sub !== account) throw new ApiError('Sign in again to sync these characters.', 401)
       return call(method, path, body, account)
     })
     repository = new OfflineCharacterRepository(new LocalCharacterRepository(localStorage, account), remote)
@@ -29,7 +29,7 @@ export const characters = {
 
 /** Preserve ids so retrying a partially completed upload cannot duplicate heroes. */
 export async function uploadGuestHeroes() {
-  if (!currentUser()) throw new ApiError('Sign in to upload heroes.', 401)
+  if (!currentUser()) throw new ApiError('Sign in to upload characters.', 401)
   const guest = new LocalCharacterRepository(localStorage)
   const repo = characterRepository()
   for (const hero of await guest.list()) {

@@ -10,6 +10,10 @@ describe('parseRoute', () => {
     ['/profile', { name: 'profile' }],
     ['/profile/', { name: 'profile' }],
     ['/roller', { name: 'roller' }],
+    ['/characters', { name: 'heroes' }],
+    ['/characters/new', { name: 'hero', id: 'new' }],
+    ['/maps/new', { name: 'newMap' }],
+    // The old addresses still work.
     ['/heroes', { name: 'heroes' }],
     ['/heroes/new', { name: 'hero', id: 'new' }],
     [`/heroes/${ID}`, { name: 'hero', id: ID }],
@@ -39,7 +43,7 @@ describe('parseRoute', () => {
   it.each([
     '/nope', '/profile/extra', '/heroes/123', `/heroes/${ID}/sheet`, '/adventures/123', `/adventures/${ID}/scenes`,
     '/adventures/built-in', '/adventures/built-in/Bad Slug', '/adventures/built-in/-x',
-    '/games/new', `/games/${ID}/members`, '/maps/new', '/maps/123', `/maps/${ID}/edit`,
+    '/games/new', `/games/${ID}/members`, '/maps/123', `/maps/${ID}/edit`,
     '/friends/extra', '/friends/EMBER-7K2Q9F', `/friends/EMBER-7K2Q9F/adventures`, `/friends/EMBER-7K2Q9F/heroes/${ID}`,
     `/friends/EMBER-0O1IL/adventures/${ID}`, '/friends/EMBER-7K2Q9F/adventures/123',
     '/friends/EMBER-0O1IL/chat', '/friends/EMBER-7K2Q9F/chat/extra', '/friends/EMBER-7K2Q9F/messages',
@@ -48,7 +52,7 @@ describe('parseRoute', () => {
   })
 
   it('pathFor is the inverse of parseRoute', () => {
-    for (const path of ['/', '/profile', '/roller', '/heroes', '/heroes/new', `/heroes/${ID}`, '/adventures', '/adventures/new', `/adventures/${ID}`, '/adventures/built-in/soot-kings-hearth', '/maps', `/maps/${ID}`, '/games', `/games/${ID}`, '/friends', `/friends/EMBER-7K2Q9F/adventures/${ID}`, '/friends/EMBER-7K2Q9F/chat']) {
+    for (const path of ['/', '/profile', '/roller', '/characters', '/characters/new', `/characters/${ID}`, '/adventures', '/adventures/new', `/adventures/${ID}`, '/adventures/built-in/soot-kings-hearth', '/maps', '/maps/new', `/maps/${ID}`, '/games', `/games/${ID}`, '/friends', `/friends/EMBER-7K2Q9F/adventures/${ID}`, '/friends/EMBER-7K2Q9F/chat']) {
       const route = parseRoute(path)
       if (route.name === 'notFound') throw new Error(path)
       expect(pathFor(route)).toBe(path)

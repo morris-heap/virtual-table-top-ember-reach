@@ -53,7 +53,7 @@ export interface MapRecord extends MapDraft {
   updatedAt: string
 }
 
-export type MapSummary = Pick<MapRecord, 'id' | 'name' | 'size' | 'width' | 'height' | 'updatedAt'>
+export type MapSummary = Pick<MapRecord, 'id' | 'name' | 'size' | 'width' | 'height' | 'updatedAt' | 'gameSet'>
 
 export const MAPS_PER_USER = L.mapsPerUser
 

@@ -32,7 +32,7 @@ export function joinBlocker(game: { full: boolean; joined: boolean }): string | 
 /** The same advice as partyWarning, for a browse row where only the hero count is known. */
 export function heroCountWarning(heroes: number): string | null {
   return heroes > RECOMMENDED_PARTY
-    ? `${heroes} heroes already, past the recommended ${RECOMMENDED_PARTY}.`
+    ? `${heroes} characters already, past the recommended ${RECOMMENDED_PARTY}.`
     : null
 }
 
@@ -58,7 +58,7 @@ export function heroCount(members: GameMember[]): number {
 export function partyWarning(members: GameMember[]): string | null {
   const n = heroCount(members)
   return n > RECOMMENDED_PARTY
-    ? `${n} heroes. Each one adds a turn to the Heroes' Phase, so consider splitting the table.`
+    ? `${n} characters. Each one adds a turn to the Heroes' Phase, so consider splitting the table.`
     : null
 }
 

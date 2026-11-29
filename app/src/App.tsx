@@ -62,7 +62,8 @@ function SignedIn({ auth, name }: { auth: Auth; name: string }) {
     case 'adventures': return <Adventures auth={auth} />
     case 'adventure': return <AdventureEditor auth={auth} id={route.id} />
     case 'builtIn': return <AdventureView auth={auth} slug={route.slug} />
-    case 'maps': return <Maps auth={auth} />
+    case 'maps':
+    case 'newMap': return <Maps auth={auth} startNew={route.name === 'newMap'} />
     case 'map': return <Suspense fallback={<p className="muted">Loading the map editor…</p>}><MapEditor auth={auth} id={route.id} /></Suspense>
     case 'games': return <BrowseGames auth={auth} />
     case 'game': return <GamePage auth={auth} id={route.id} />
@@ -88,7 +89,7 @@ export default function App() {
 
   switch (auth.state.status) {
     case 'disabled': // no accounts configured: straight to the roller
-      return <><Link to="/heroes">Your local heroes</Link><Roller auth={auth} /></>
+      return <><Link to="/characters">Your local characters</Link><Roller auth={auth} /></>
     case 'signedIn':
       return <SignedIn auth={auth} name={auth.state.user.name} />
     case 'loading':
@@ -102,6 +103,6 @@ export default function App() {
       // A failed sign-in returns to the landing page so its error shows next to the buttons.
       return guest && !auth.state.error
         ? <Roller auth={auth} onHome={leaveGuest} />
-        : <><Landing auth={auth} onGuest={enterGuest} /><p className="fine"><Link to="/heroes">Create or open local heroes without signing in</Link></p></>
+        : <><Landing auth={auth} onGuest={enterGuest} /><p className="fine"><Link to="/characters">Create or open local characters without signing in</Link></p></>
   }
 }

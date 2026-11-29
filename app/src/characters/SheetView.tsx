@@ -44,7 +44,7 @@ export default function SheetView({ sheet, portrait }: { sheet: CharacterSheet; 
 
   return (
     <div className="cs">
-      <section className="cs-panel cs-hero" aria-label="Hero">
+      <section className="cs-panel cs-hero" aria-label="Character">
         <div className="cs-identity">
           <div className="cs-name-row">
             <h1>{sheet.name}</h1>

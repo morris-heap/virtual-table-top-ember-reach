@@ -1,9 +1,11 @@
 import { parseSheet } from '../../api/src/sheet.ts'
-// The New hero form (/heroes/new): name, Ancestry and Calling, saved as a level 1 hero.
-// The rest of the sheet is filled in by the guided editor (VTTER-47) once the hero exists.
+// The New character form (/characters/new): game, name, Ancestry and Calling, saved as a level 1 character.
+// The rest of the sheet is filled in by the guided editor (VTTER-47) once the character exists. Emberreach is the only
+// GameSet with a sheet, so the game isn't saved yet: a character without one is Emberreach's (VTTER-143).
 import { useState, type FormEvent } from 'react'
 import { characters as heroesApi } from './characters/current.ts'
 import type { HeroSummary } from './api/types.ts'
+import { DEFAULT_GAME_SET, gameSetOf } from './engine/gameSets.ts'
 import { ANCESTRIES, CALLINGS, emptyHero, heroProblems, NAME_MAX, newHeroSheet, type NewHero as Draft } from './engine/hero.ts'
 
 export default function NewHero({ onCreated, onCancel }: { onCreated: (hero: HeroSummary) => void; onCancel: () => void }) {
@@ -28,7 +30,13 @@ export default function NewHero({ onCreated, onCancel }: { onCreated: (hero: Her
   }
 
   return (
-    <form className="form" onSubmit={e => void onSubmit(e)} aria-label="New hero">
+    <form className="form" onSubmit={e => void onSubmit(e)} aria-label="New character">
+      <label className="field">
+        <span>Game</span>
+        <select defaultValue={DEFAULT_GAME_SET}>
+          <option value={DEFAULT_GAME_SET}>{gameSetOf(DEFAULT_GAME_SET).label}</option>
+        </select>
+      </label>
       <label className="field">
         <span>Name</span>
         <input value={draft.name} maxLength={NAME_MAX} autoFocus onChange={e => set({ name: e.target.value })} />
@@ -54,7 +62,7 @@ export default function NewHero({ onCreated, onCancel }: { onCreated: (hero: Her
       )}
       {error && <p className="notice error" role="alert">{error}</p>}
       <div className="form-actions">
-        <button type="submit" className="account-btn primary" disabled={saving}>{saving ? 'Saving…' : 'Create hero'}</button>
+        <button type="submit" className="account-btn primary" disabled={saving}>{saving ? 'Saving…' : 'Create character'}</button>
         <button type="button" className="account-btn" disabled={saving} onClick={onCancel}>Cancel</button>
       </div>
     </form>

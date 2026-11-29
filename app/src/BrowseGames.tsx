@@ -7,6 +7,7 @@ import type { PublicGame } from './api/types.ts'
 import { findBuiltIn } from './adventures/builtIn.ts'
 import type { Auth } from './auth/useAuth.ts'
 import { heroCountWarning, joinBlocker } from './engine/game.ts'
+import GameSetTag from './GameSetTag.tsx'
 import Link from './Link.tsx'
 import { navigate } from './nav.ts'
 import Shell, { LoadState } from './Shell.tsx'
@@ -23,7 +24,7 @@ function adventureName(game: PublicGame): string {
 
 function tableSize(game: PublicGame): string {
   const people = `${game.memberCount} ${game.memberCount === 1 ? 'person' : 'people'}`
-  const heroes = game.heroCount === 1 ? '1 hero' : `${game.heroCount} heroes`
+  const heroes = game.heroCount === 1 ? '1 character' : `${game.heroCount} characters`
   return `${people} · ${heroes}`
 }
 
@@ -55,6 +56,7 @@ function GameRow({ game, onJoined }: { game: PublicGame; onJoined: () => void })
   return (
     <li className="row">
       <b>{game.name}</b>
+      <GameSetTag id={game.gameSet} />
       <span className="muted">
         {adventureName(game)}
         {' · '}{tableSize(game)}
