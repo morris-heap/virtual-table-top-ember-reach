@@ -29,7 +29,7 @@ play (VTTER-90) through the editor, not through table state.
 ## The shape
 
 ```ts
-type Kind = 'space' | 'enclosure' | 'route' | 'portal' | 'static' | 'entity'
+type Kind = 'space' /* a Surface */ | 'enclosure' | 'route' | 'portal' | 'static' | 'entity'
 
 interface MapDoc {
   schemaVersion: 1
@@ -115,7 +115,7 @@ DynamoDB caps one item at **400 KB**. The numbers below assume a Large 100×100 
 | `heights` | **10 KB** (10,000 hexes × 1 byte, binary) | Optional, only when the author uses height |
 | One object | about **150–400 bytes** | id, kind, type, a few props, a few runs |
 | 500 objects (the cap) | about **75–200 KB** | Room to spare under 400 KB |
-| One object **per hex** instead | about **600 KB** (10,000 × ~60 bytes) | Over the limit. Environment spaces cover areas for this reason |
+| One object **per hex** instead | about **600 KB** (10,000 × ~60 bytes) | Over the limit. Surfaces cover areas for this reason |
 
 Limits, all in `data/map.json` so they change without code (VTTER-74 adds the file):
 

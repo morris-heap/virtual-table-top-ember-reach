@@ -33,6 +33,8 @@
 - **A bridge over a route crosses it**, and is as wide as the hexes it was painted on. A one-hex-wide bridge keeps the
   plain width.
 
+*Renamed 2026-11-29: an Environment space is now a **Surface** ([decision](2026-11-29-environment-space-is-surface.md)).*
+
 **Why:**
 - A field of coloured hexes reads as a spreadsheet, not a place. Keeping the hexes underneath keeps every rule exact,
   while the picture can look drawn.

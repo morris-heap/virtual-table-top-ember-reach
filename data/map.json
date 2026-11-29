@@ -3,7 +3,7 @@
   "schemaVersion": 1,
   "kinds": ["space", "enclosure", "route", "portal", "static", "entity"],
   "kindLabels": {
-    "space": "Environment space",
+    "space": "Surface",
     "enclosure": "Enclosure",
     "route": "Route",
     "portal": "Portal",

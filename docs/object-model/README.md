@@ -19,7 +19,7 @@ Confluence. Change both together.
 | Layer | Objects | Stored as |
 |---|---|---|
 | **Building blocks** | Property, PropertyTable, GameSet | JSON definitions |
-| **Game objects** | Adventure, Chapter, Scene, Encounter, Scenario, Map, Environment Space, Enclosure, Route, Portal, Static Object, Entity, DiceCheck, Effect / Condition, Combat Tracker | A small fixed header (id, type, name, links, material) plus PropertyTables |
+| **Game objects** | Adventure, Chapter, Scene, Encounter, Scenario, Map, Surface, Enclosure, Route, Portal, Static Object, Entity, DiceCheck, Effect / Condition, Combat Tracker | A small fixed header (id, type, name, links, material) plus PropertyTables |
 | **Platform objects** | Player, Profile, Friendship, Chat Message, Game, GM, Roll Log | Fixed fields in code |
 
 Platform objects decide **who may see and change what**, so they are never editable Properties.
@@ -58,8 +58,8 @@ Platform objects decide **who may see and change what**, so they are never edita
 | Object | Description | Examples | Purpose | Status |
 |---|---|---|---|---|
 | **Map** | One saved grid and the objects on it. The GameSet names the movement type | A 30 × 30 hex shrine map | The place play happens | Hex live |
-| **Environment Space** | Hexes that share area Properties | Forest, swamp, ice | Terrain | Live |
-| **Enclosure** | A group of spaces with a boundary | Village, building, room | Defines areas and nests places | Live |
+| **Surface** | Hexes that share area Properties | Forest, swamp, ice | Terrain | Live |
+| **Enclosure** | A group of Surfaces with a boundary | Village, building, room | Defines areas and nests places | Live |
 | **Route** | A line through hexes or along their edges | River, road, wall | Paths and barriers | Live |
 | **Portal** | A way through or across an Enclosure edge or a Route | Door, gate, window, bridge | Connects places | Live |
 | **Static Object** | A fixed thing, which may offer actions | Chair, lever, trap, pressure plate | Plot devices, detail and things to use | Live |
@@ -111,7 +111,7 @@ flowchart TD
   Scenario --> Map
   Scenario -->|rosters| Entity
   Map --> Entity
-  Map --> Space[Environment Space]
+  Map --> Surface
   Map --> Enclosure
   Map --> Route
   Map --> Portal

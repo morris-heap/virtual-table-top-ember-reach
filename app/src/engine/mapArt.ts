@@ -423,7 +423,7 @@ export type Texture =
   | 'iron' | 'glass' | 'snow' | 'ice' | 'shallows' | 'water' | 'deep' | 'fire' | 'steam' | 'chasm' | 'road' | 'dirt' | 'stairs'
 
 const TYPE_TEXTURE: Record<string, Texture> = {
-  // Environment spaces.
+  // Surfaces.
   earth: 'earth', rock: 'rock', 'rock-floor': 'cave', 'solid-rock': 'rock', chasm: 'chasm', stone: 'flagstone', iron: 'iron',
   'packed-earth': 'earth', glass: 'glass', grassland: 'grass', meadow: 'grass', valley: 'grass', sand: 'sand', desert: 'sand',
   forest: 'forest', jungle: 'forest', swamp: 'swamp', mud: 'mud', rubble: 'rubble', mountain: 'rock', ice: 'ice', 'ice-cap': 'ice',

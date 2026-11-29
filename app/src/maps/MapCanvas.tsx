@@ -460,7 +460,7 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, edg
     for (const id of [...art.current.keys()]) if (!live.has(id)) art.current.delete(id)
 
     // Walls and doors follow the smoothed outline of the shape they lie on (VTTER-126): the Enclosure they sit on
-    // first, then any Enclosure, then any space. Worked out when the map changes, not on every pan.
+    // first, then any Enclosure, then any Surface. Worked out when the map changes, not on every pan.
     if (snapped.current.objects !== map.objects || snapped.current.mapId !== mapId) {
       type ShapeArt = Extract<Art, { kind: 'shape' }>
       const shapes = order.map(o => art.current.get(o.id)?.a).filter((a): a is ShapeArt => a?.kind === 'shape')

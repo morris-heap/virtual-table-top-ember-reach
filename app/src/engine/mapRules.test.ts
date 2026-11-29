@@ -51,7 +51,7 @@ describe('Difficult costs zones (core rules §6.3)', () => {
 describe('paper test (b): mud, fire and a snowstorm on one hex', () => {
   const snowstorm = { name: 'snowstorm', difficult: true, obscured: true }
   const objects: MapObject[] = [
-    // The paper test's valley is an Enclosure; the catalog's `valley` type is an Environment space, so a realm stands in.
+    // The paper test's valley is an Enclosure; the catalog's `valley` type is a Surface, so a realm stands in.
     { id: 'k', kind: 'enclosure', type: 'realm', at: all, props: { weather: snowstorm } },
     { id: 'm', kind: 'space', type: 'mud', on: 'k', at: [X, 1] },
     { id: 'f', kind: 'space', type: 'brush-fire', on: 'k', at: [X, 1] },

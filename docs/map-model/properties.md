@@ -95,7 +95,7 @@ GM-only objects still act. A hidden trap fires on a hero who hasn't spotted it. 
 
 | Kind | Typical properties |
 |---|---|
-| Environment space | `difficult`, `impassable`, `deep-water`, `hazard`, `burning`, `hidden`, `blocks-sight`, `obscured`, `cover` |
+| Surface | `difficult`, `impassable`, `deep-water`, `hazard`, `burning`, `hidden`, `blocks-sight`, `obscured`, `cover` |
 | Enclosure | `weather`, `shelter`, `blocks-sight`. Its walls are `edge` Routes with `blocks` |
 | Route | `blocks` (edge), `deep-water` (a river), `patrol`, `difficult` (a scree slope) |
 | Portal | `covers`, `hidden` (a secret door), `hazard` (a trapped door), `blocks` while shut, `open` (starts open) |

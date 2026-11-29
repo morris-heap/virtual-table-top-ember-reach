@@ -169,7 +169,7 @@ describe('decoration', () => {
 })
 
 describe('textures', () => {
-  it('cover every Environment space, Enclosure, fill Route and hex Portal in data/map.json', () => {
+  it('cover every Surface, Enclosure, fill Route and hex Portal in data/map.json', () => {
     const drawn = mapData.types.filter(t =>
       t.kind === 'space' || t.kind === 'enclosure' || (t.kind === 'route' && t.line === 'fill') || (t.kind === 'portal' && t.placement === 'hex'))
     expect(drawn.length).toBeGreaterThan(40)

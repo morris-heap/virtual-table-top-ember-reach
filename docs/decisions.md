@@ -69,6 +69,7 @@ Emberreach rules above apply to Emberreach only.
 
 | Date | Decision (ticket) | Locked rule in one line | Full entry |
 |---|---|---|---|
+| 11-29 | Environment space is now Surface (VTTER-127) | The map kind Environment space is called **Surface** everywhere people read it. The stored kind id stays `space`, so saved maps are unchanged. | [file](decisions/2026-11-29-environment-space-is-surface.md) |
 | 11-29 | Universal GameSets, and Fissionbreak (VTTER-130) | See the scope lock above. Adventure and Scenario are different objects. A Side is a Property of an Entity, not an object. Only we make GameSets, and they are only PropertyTables, effects included. Battles use server-rolled dice. Emberreach's rules are unchanged. Fissionbreak v0.1 is provisional. Nothing is built. | [file](decisions/2026-11-29-universal-gamesets.md) |
 | 11-27 | Traps and a starting open or closed state (VTTER-129) | Five trap Static Objects bring `hazard` + `hidden` defaults (fire with VTTER-110). Starts open goes only on things that open; it changes sight (open door stops blocking it, bars never block it) and the drawing, never movement. A player never receives a Hidden object. | [file](decisions/2026-11-27-traps-and-open-state.md) |
 | 11-27 | Maps drawn as art (VTTER-119) | Hexes are the invisible rules layer; each object is drawn as one smooth, textured shape. Textures are generated in code per type id, decoration is seeded and never stored, and the grid shows while painting or on demand. | [file](decisions/2026-11-27-maps-drawn-as-art.md) |

@@ -33,8 +33,8 @@ Six kinds are enough to describe any place:
 
 | Kind | Is | For example |
 |---|---|---|
-| **Environment space** | one or more hexes sharing area properties | forest, swamp, ice, ocean, rubble, a steam-filled hall |
-| **Enclosure** | a group of spaces with a boundary; it defines the playable area and can shelter what's inside | kingdom, village, building, storey, room, cavern |
+| **Surface** | one or more hexes sharing area properties | forest, swamp, ice, ocean, rubble, a steam-filled hall |
+| **Enclosure** | a group of Surfaces with a boundary; it defines the playable area and can shelter what's inside | kingdom, village, building, storey, room, cavern |
 | **Route** | a line through hexes or along hex edges, with an optional start and end | river, road, fence, wall, stairs, patrol path |
 | **Portal** | a way through or across one Enclosure edge or Route | door, secret door, gate, window, bridge |
 | **Static Object** | a fixed thing at one or more hexes, which may offer actions | tree, chair, statue, the cold ember |
@@ -49,7 +49,7 @@ the [core rules](../../rules/core-rules.md). A property never invents a new kind
 ### Now (VTTER-74 builds this)
 
 - Hex maps, **1 hex = 1 zone** (core rules §6.3). Small 30×30, Medium 50×50, Large 100×100.
-- Environment spaces, Enclosures, Routes, Portals and Static Objects, painted by hand. Start and exit markers are
+- Surfaces, Enclosures, Routes, Portals and Static Objects, painted by hand. Start and exit markers are
   Static Objects of type `start` and `exit`.
 - The **acting** properties for movement: `difficult`, `impassable`, and `edge` Routes that block crossing.
 - All other properties stored and shown as **describing** text, so an author can write them now.
@@ -93,7 +93,7 @@ Capitalised terms are game terms. Use them exactly. Don't add synonyms.
 | **Hex** | One cell of the map. **1 hex = 1 zone.** Written as axial coordinates `q,r`. | *square* (the rules' "1 zone ≈ 6 squares" is for battle mats, not maps) |
 | **Edge** | The side shared by two neighbouring hexes. An `edge` Route (a wall, a fence) lies on edges. | |
 | **Object** | Anything on a map. Has a kind, a type, properties, a location and links. | |
-| **Kind** | One of the six: Environment space, Enclosure, Route, Portal, Static Object, Entity. Fixed by the model. | *type* |
+| **Kind** | One of the six: Surface, Enclosure, Route, Portal, Static Object, Entity. Fixed by the model. | *type* |
 | **Type** | The author-facing label from the type catalog: Forest, Room, River, Door. Picks a kind and default properties. | *kind* |
 | **Property** | A named value on an object, defined once in `/data`: `difficult`, `hazard`, `shelter`. | |
 | **Acts** | A property the app applies as a rule (movement cost, a trap's dodge). | |
@@ -113,8 +113,9 @@ The cartography program and Heath's notes use some other words. They map like th
 | Old word | Use |
 |---|---|
 | Scene (the whole map) | **Map** |
-| Surface | **Environment space** (ground conditions) or **Enclosure** (regions and storeys) |
+| Surface (the program's, which did two jobs) | **Surface** (ground conditions) or **Enclosure** (regions and storeys) |
+| Environment space | **Surface** (renamed 2026-11-29) |
 | Marker, Token | **Entity** |
 | Prop, Static object | **Static Object** |
-| Substance, Material | the Environment space's **type** and its properties |
+| Substance, Material | the Surface's **type** and its properties |
 | DM | **GM** |
