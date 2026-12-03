@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { parseManifest } from '../src/manifest.ts'
 import { availableActions, buildCharacter, describeCost, type Tables } from '../src/rules/character.ts'
 import { checkEconomy, checkRule, type Economy } from '../src/rules/check.ts'
-import { checkGameSet, economyOf, type GameSetFile } from '../src/rules/records.ts'
+import { checkGameSet, economyOf, gameActions, type GameSetFile, type LabelFile } from '../src/rules/records.ts'
 
 const read = (path: string) => JSON.parse(readFileSync(fileURLToPath(new URL(path, import.meta.url)), 'utf8'))
 const problems = (rule: unknown, economy?: Economy | null) =>
@@ -153,6 +153,8 @@ describe('game set files and characters', () => {
 
 describe('the Emberreach game set file', () => {
   const ember = read('../labels/gamesets/emberreach.json') as GameSetFile
+  // A talent's action lives in the record that grants it, so the game's actions are the file's and its records'.
+  const actions = gameActions(ember, (read('../labels/records/emberreach.json') as LabelFile).records)
   const creation = read('../../../data/creation.json')
   const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-')
 
@@ -166,7 +168,7 @@ describe('the Emberreach game set file', () => {
   it('takes the Ember costs of talents from /data', () => {
     for (const calling of Object.values<{ talents: { name: string; cost?: string }[] }>(creation.callings)) {
       for (const talent of calling.talents) {
-        const action = ember.actions[slug(talent.name)] as unknown as { cost?: { pay?: { ember?: number } } } | undefined
+        const action = actions[slug(talent.name)] as unknown as { cost?: { pay?: { ember?: number } } } | undefined
         // Quick Swallow uses Crucible, which costs 1 Ember (core rules 4.7).
         const cost = talent.name === 'Quick Swallow' ? 1 : Number(/(\d+) Ember/.exec(talent.cost ?? '')?.[1] ?? 0)
         if (action) expect(action.cost?.pay?.ember ?? 0).toBe(cost)
@@ -180,7 +182,7 @@ describe('the Emberreach game set file', () => {
     for (const calling of Object.values<{ talents: { name: string; cost?: string }[] }>(creation.callings)) {
       for (const talent of calling.talents) {
         const named = /^(Action|Fast|Reaction) ·/.exec(talent.cost ?? '')?.[1]
-        const action = ember.actions[slug(talent.name)] as unknown as { cost?: { slots?: Record<string, number> } } | undefined
+        const action = actions[slug(talent.name)] as unknown as { cost?: { slots?: Record<string, number> } } | undefined
         if (named) expect(action?.cost?.slots, talent.name).toEqual({ [slotOf[named]!]: 1 })
         else if (action) expect(action.cost?.slots?.action, talent.name).toBeUndefined()
       }

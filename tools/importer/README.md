@@ -86,7 +86,7 @@ is listed key by key. Nothing is lost either way: every run fails if a value in 
 
 | Command | Does | Needs the downloads |
 |---|---|---|
-| `npm run rules -- validate` | Checks every record and roll type, and lists event loops. `npm test` does the same | No |
+| `npm run rules -- validate` | Checks every record and roll type, lists event loops, and warns about effects nothing starts and Properties no rule reads across each game. `npm test` does the same checks | No |
 | `npm run rules -- report` | Prints the counts for both rounds, and each spot-check round's disagreements by kind and by game | No |
 | `npm run rules -- sample` | Draws the sample and writes its text to `out/sample/`. Warns about an entry that seems to hold another's title | Yes |
 | `npm run rules -- verify` | Checks that each record's source text is unchanged and that no run of 8 words from it is in the record's locator, note or rule | Yes |

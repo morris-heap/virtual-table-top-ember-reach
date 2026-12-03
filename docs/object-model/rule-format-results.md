@@ -39,16 +39,16 @@ introductions) were skipped, each with its reason in `tools/importer/labels/skip
 
 `full` / `partial` / `manual`, in that order.
 
-| Game | Round 1: the draft | Round 2: changed |
-|---|---|---|
-| Emberreach | 40% / 50% / 10% | 54% / 44% / 3% |
-| Dungeon World | 12% / 47% / 42% | 35% / 52% / 13% |
-| D&D SRD | 5% / 78% / 17% | 23% / 75% / 2% |
-| Blades in the Dark | 16% / 52% / 32% | 20% / 62% / 18% |
-| **All** | **20% / 56% / 24%** | **35% / 57% / 8%** |
+| Game | Round 1: the draft | Round 2: changed | Settled (VTTER-131) |
+|---|---|---|---|
+| Emberreach | 40% / 50% / 10% | 54% / 44% / 3% | 55% / 43% / 3% |
+| Dungeon World | 12% / 47% / 42% | 35% / 52% / 13% | 37% / 50% / 13% |
+| D&D SRD | 5% / 78% / 17% | 23% / 75% / 2% | 27% / 72% / 2% |
+| Blades in the Dark | 16% / 52% / 32% | 20% / 62% / 18% | 20% / 62% / 18% |
+| **All** | **20% / 56% / 24%** | **35% / 57% / 8%** | **37% / 55% / 8%** |
 
-Counts for all: round 1 is 50 / 141 / 59, and round 2 is 88 / 142 / 20 (51 / 137 / 62 and 89 / 138 / 23 before
-the [round 2 fixes](#after-spot-check-round-2)). `npm run rules -- report` prints every
+Counts for all: round 1 is 50 / 141 / 59, round 2 is 88 / 142 / 20 (51 / 137 / 62 and 89 / 138 / 23 before
+the [round 2 fixes](#after-spot-check-round-2)), and [settled](#after-the-format-was-settled-vtter-131) is 92 / 138 / 20. `npm run rules -- report` prints every
 category.
 
 Weak spots in round 2: D&D spells (0 of 18 `full`), Dungeon World monsters (0 of 12), and Blades abilities and core
@@ -210,6 +210,43 @@ was just as wrong. The list is in [`labels/changelog.md`](../../tools/importer/l
 Left for the [design changes](design-round2.md): records that are both, or only a format change, are rewritten when the format gains
 what they need. Format concepts are VTTER-131, shared definitions and name resolution are VTTER-132, and class
 progression and the text conversion fixes have tickets of their own.
+
+## After the format was settled (VTTER-131)
+
+The [2026-12-03 decision](../decisions/2026-12-03-gameset-effect-rules.md) settled the format, and the checker now
+enforces it. Every record that broke a new rule was rewritten, and so was every record a new construct can now write.
+The list, with the reason for each, is in [`labels/changelog.md`](../../tools/importer/labels/changelog.md). These are
+format changes, not labeling errors: no person has checked them yet.
+
+- **Costs and limits by hand: none left.** Records that spent a slot, Ember, Momentum, Dread, a use or coin in a step, or
+  kept a once-per flag, are now each an action with a `cost` and a `limit`. The actions they grant moved out of the
+  Emberreach GameSet file into the records (21 of them); the file keeps the economy and the basic actions, plus the
+  talents and spells nothing sampled. Two more records refreshed a slot by hand.
+- **Changing a roll that already happened** is an action or handler on `rolled:<check>`, so Dark One's Own Luck, Boon of
+  Fate, Bardic Inspiration and landing in liquid lost `interrupt`. Preventing or replacing anything else keeps it.
+- **A filtered `ask`** wrote Crucible's mineral, Divine Intervention's spell and Dungeon World's level-up move.
+- **A condition's own values:** Contagion and Halfling Pipeleaf carry theirs, and Poisoned ends with the contagion.
+- **Item use** costs what each game says: a Bonus Action for a D&D potion, a Fast action for an Emberreach bandage or
+  Deep mineral.
+- **Blades dice pools:** every +1d adds a die to a pool. `fortune`, `engagement` and `healing` became DiceChecks, and
+  every pool rolls 2d6 keeping the lowest at zero dice.
+
+| | Round 2 | Settled |
+|---|---|---|
+| `full` / `partial` / `manual` | 88 / 142 / 20 | 92 / 138 / 20 |
+| `interrupt` | 16 | 11 |
+| `choice` | 17 | 13 |
+| `rule-change` | 26 | 24 |
+| `roll-change` | 10 | 9 |
+| `modifier` | 2 | 0 |
+| `cost` | 3 | 2 |
+
+13 ratings changed, all up, and 42 records changed only their rule.
+
+**Still warnings, not errors.** Across the four games, 41 effects have nothing that starts them and 45 Properties are
+written that no rule reads. Most are rules the sample doesn't include (a move's trigger, a stat that only an unsampled
+rule uses). They become errors when names resolve (VTTER-132). So do rolls named after a shared check that no game
+defines yet, such as `roll:weapon-damage` or `roll:attack`.
 
 ## Using the labels for a model
 

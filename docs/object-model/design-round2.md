@@ -10,7 +10,8 @@ and VTTER-148 (section 4, the page-layout fixes).
 - 2026-12-03 (VTTER-131): sections 2.1 to 2.5 and granting a feature are settled in the
   [decision](../decisions/2026-12-03-gameset-effect-rules.md) and written into [the rule format](rule-format.md). A
   change to a roll that already happened (2.4) is an off-turn action on `rolled:<check>`, so it is no longer the
-  `interrupt` gap. The checker and the relabel follow in a second PR.
+  `interrupt` gap. The checker enforces sections 2.1 to 2.5, and all 250 records were relabeled to pass it
+  ([results](rule-format-results.md#after-the-format-was-settled-vtter-131)).
 - `effects` keeps its name; rule-format.md will say plainly what an effect is (section 2.1).
 - An action lives in the record of the rule that grants it. GameSet files keep only the action economy and the basic
   actions, and the review sheet shows the actions a record grants. #11 and #23 are fixed that way (section 2.2).

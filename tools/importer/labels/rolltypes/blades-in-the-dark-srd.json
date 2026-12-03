@@ -8,7 +8,7 @@
       "gaps": [
         "roll-change"
       ],
-      "note": "With no dice, two are rolled and the lowest kept. Two or more sixes are a critical. Neither has a field.",
+      "note": "Two or more sixes are a critical, which has no field.",
       "check": {
         "type": "dice-pool",
         "dice": "rating d6",
@@ -26,7 +26,11 @@
             null,
             "full"
           ]
-        ]
+        ],
+        "zero": {
+          "dice": "2d6",
+          "keep": "lowest"
+        }
       }
     },
     "resistance": {
@@ -34,11 +38,91 @@
       "gaps": [
         "roll-change"
       ],
-      "note": "The critical and the zero-dice case have no field.",
+      "note": "The critical has no field.",
       "check": {
         "type": "dice-pool",
         "dice": "attribute d6",
-        "keep": "highest"
+        "keep": "highest",
+        "zero": {
+          "dice": "2d6",
+          "keep": "lowest"
+        }
+      }
+    },
+    "fortune": {
+      "coverage": "partial",
+      "gaps": [
+        "roll-change"
+      ],
+      "note": "The GM picks the trait whose rating is the pool. The critical has no field.",
+      "check": {
+        "type": "dice-pool",
+        "dice": "rating d6",
+        "keep": "highest",
+        "bands": [
+          [
+            3,
+            "bad"
+          ],
+          [
+            5,
+            "mixed"
+          ],
+          [
+            null,
+            "good"
+          ]
+        ],
+        "zero": {
+          "dice": "2d6",
+          "keep": "lowest"
+        }
+      }
+    },
+    "engagement": {
+      "coverage": "partial",
+      "gaps": [
+        "roll-change"
+      ],
+      "note": "A fortune roll that starts with 1d; advantages add dice. The critical has no field.",
+      "check": {
+        "type": "dice-pool",
+        "dice": "1d6",
+        "keep": "highest",
+        "bands": [
+          [
+            3,
+            "desperate"
+          ],
+          [
+            5,
+            "risky"
+          ],
+          [
+            null,
+            "controlled"
+          ]
+        ],
+        "zero": {
+          "dice": "2d6",
+          "keep": "lowest"
+        }
+      }
+    },
+    "healing": {
+      "coverage": "partial",
+      "gaps": [
+        "roll-change"
+      ],
+      "note": "The healer's rating, or an NPC's quality, is the pool. The critical has no field.",
+      "check": {
+        "type": "dice-pool",
+        "dice": "rating d6",
+        "keep": "highest",
+        "zero": {
+          "dice": "2d6",
+          "keep": "lowest"
+        }
       }
     }
   }

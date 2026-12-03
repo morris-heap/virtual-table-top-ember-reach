@@ -20,12 +20,16 @@ export const FUNCTIONS: Record<string, number[] | 'many'> = {
   min: 'many',
   max: 'many',
   floor: [1],
+  ceil: [1],
   abs: [1],
   if: [3],
   lookup: [2, 3],
   count: [1, 3],
   has: [1, 2],
 }
+
+/** Names that stand for an Entity, so `lookup` reads one of its Properties rather than a table. */
+export const ENTITIES = ['self', 'target', 'actor']
 
 export const MAX_LENGTH = 200
 const MAX_DEPTH = 20
@@ -156,7 +160,9 @@ export function lookedUp(formula: Formula): string[] {
     case 'binary':
       return [...lookedUp(formula.left), ...lookedUp(formula.right)]
     case 'call': {
-      const own = formula.fn === 'lookup' && formula.args[0]?.kind === 'name' ? [formula.args[0].name] : []
+      // An Entity is a table of its Properties: lookup(self, castingAttribute) reads the Property a value names.
+      const first = formula.args[0]
+      const own = formula.fn === 'lookup' && first?.kind === 'name' && !ENTITIES.includes(first.name) ? [first.name] : []
       return [...own, ...formula.args.flatMap(lookedUp)]
     }
     default:

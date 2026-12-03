@@ -23,8 +23,8 @@ Loosest binding first: `or`, `and`, comparisons, `+ -`, `* /`, leading `-` and `
 paper tests already write it so. A formula has at most 200 characters and 20 levels of nesting.
 
 - **Division by zero** gives 0, and the log records a warning, so one bad number can't stop a battle.
-- **Rounding** is only ever written: `floor` or `ceil`. Nothing rounds by itself. `ceil` is new, and the parser gains
-  it in VTTER-131 part 2.
+- **Rounding** is only ever written: `floor` or `ceil`. Nothing rounds by itself. `ceil` is new
+  (VTTER-131).
 - **A missing Property** is refused by the GameSet check once names resolve (VTTER-132). At runtime, a declared
   Property with no value yet reads as its `default`.
 - **A Property named by a value:** an Entity is a table of its Properties, so `lookup(self, castingAttribute)` reads

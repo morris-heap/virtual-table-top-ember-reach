@@ -167,7 +167,7 @@ describe('a rule', () => {
       handlers: [{ on: 'changed:winged', ...(when ? { when } : {}), apply: 'fold' }],
     })
     expect(problems(loop())).toMatch(/can set itself off again: give it a "when"/)
-    expect(checkRule(loop('has(winged)'))).toEqual({ problems: [], loops: ['handlers[0]: changed:winged can change winged again'] })
+    expect(checkRule(loop('has(winged)'))).toMatchObject({ problems: [], loops: ['handlers[0]: changed:winged can change winged again'] })
   })
 
   it('lets a condition count on itself with target condition', () => {
@@ -179,7 +179,11 @@ describe('a rule', () => {
   })
 
   it.each(['changed:down', 'rolled:attack'])('ends a condition at the app event %s without listing it', (until) => {
-    expect(problems({ uses: ['prone'], ...step({ do: 'apply', condition: 'prone', until }) })).toBe('')
+    expect(checkRule({ uses: ['prone'], ...step({ do: 'apply', condition: 'prone', until }) }, { checks: ['attack'] }).problems).toEqual([])
+  })
+
+  it('refuses rolled: for a roll the game has no DiceCheck for', () => {
+    expect(problems({ uses: ['prone'], ...step({ do: 'apply', condition: 'prone', until: 'rolled:attack' }) })).toMatch(/no event "rolled:attack"/)
   })
 
   it.each([
@@ -194,7 +198,7 @@ describe('a rule', () => {
       effects: { cool: [{ do: 'set', property: 'flux', value: 0 }] },
       handlers: [{ on: 'changed:flux', when: 'flux > 3', apply: 'cool' }],
     }
-    expect(checkRule(rule)).toEqual({ problems: [], loops: ['handlers[0]: changed:flux can change flux again'] })
+    expect(checkRule(rule)).toMatchObject({ problems: [], loops: ['handlers[0]: changed:flux can change flux again'] })
   })
 })
 
