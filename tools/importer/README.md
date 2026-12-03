@@ -87,14 +87,20 @@ is listed key by key. Nothing is lost either way: every run fails if a value in 
 | Command | Does | Needs the downloads |
 |---|---|---|
 | `npm run rules -- validate` | Checks every record and roll type, and lists event loops. `npm test` does the same | No |
-| `npm run rules -- report` | Prints the counts for both rounds, and the spot-check's disagreement rate | No |
+| `npm run rules -- report` | Prints the counts for both rounds, and each spot-check round's disagreements by kind and by game | No |
 | `npm run rules -- sample` | Draws the sample and writes its text to `out/sample/`. Warns about an entry that seems to hold another's title | Yes |
 | `npm run rules -- verify` | Checks that each record's source text is unchanged and that no run of 8 words from it is in the record's locator, note or rule | Yes |
-| `npm run rules -- review` | Writes 30 records and their text to `out/review.md` for a person to check | Yes |
+| `npm run rules -- convert [source]` | Rebuilds the text the labels were drawn from, out of the downloads, by the steps in `labels/conversions.json` | Yes |
+| `npm run rules -- review` | Writes 30 records no person has checked yet, with their text, to `out/review.md` (round 1) or `out/review-<round>.md` | Yes |
 | `npm run rules -- merge <folder>` | Joins new ratings to the sample and stamps them | Yes |
 | `npm run rules -- actions <game> [kind=name …]` | Builds a character from the game's `choices` (the first rows that fit, unless you name them, as in `calling=Hexer`) and lists its actions on and off its turn, with costs | No |
 
-To record a spot-check, give `merge` a folder with a JSON file such as `[{ "key": "0016e24a", "reviewed": "agree" }]`.
+To record a spot-check, give `merge` a folder with a JSON file such as
+`[{ "key": "0016e24a", "reviewed": "disagree", "review": { "round": 2, "kind": "rule", "cause": "both" } }]`. `kind`
+says whether the rating was wrong (`rating`) or the rating stood and the rule written for it was wrong (`rule`).
+`cause` says why: `labeling` (the format could express it and the record got it wrong), `format` (a later design
+changed how it is written) or `both`. Disagreements need a cause from round 2 on; round 1 wasn't split. An agreement
+has neither.
 `key` is the last part of a record's id. A judgment may also carry `coverage`, `gaps`, `note`, `rule` and `draft`.
 Files are applied in name order, so name a later one so it sorts after the earlier ones (`9b` comes after `9`, but `10`
 comes before `7`).
@@ -104,16 +110,17 @@ whose next line matches `splitNext`. The D&D glossary uses it to end each entry 
 
 ### Downloads for the labels
 
-Put these in `sources/`. They are never committed.
+Put these in `sources/`, then run `npm run rules -- convert`. Neither the downloads nor what they become is committed.
 
-| Folder in `sources/` | What | How |
+| Download into `sources/` | From | `convert` makes |
 |---|---|---|
-| `dnd-srd-5.2.1/` | `plain.txt` | [SRD_CC_v5.2.1.pdf](https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf) through `pdftotext`, with no options |
-| `dungeon-world-data/repo/` | The repository at tag 0.0.8 | [Vindexus/DungeonWorldData](https://github.com/Vindexus/DungeonWorldData) |
-| `blades-in-the-dark-srd/md/` | One Markdown file for each rules page on bladesinthedark.com, named like the page | Save the page's article as Markdown: `#` headings, `-` list items, `|` table rows |
+| `dnd-srd-5.2.1/srd.pdf` | [SRD_CC_v5.2.1.pdf](https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf) | `plain.txt`, by `pdftotext` with no options (4.00 was used) |
+| `dungeon-world-data/repo/` | [Vindexus/DungeonWorldData](https://github.com/Vindexus/DungeonWorldData) at tag 0.0.8 | Nothing: read as JSON |
+| `blades-in-the-dark-srd/pages/<page>.html` | Each page listed in `labels/conversions.json`, saved from bladesinthedark.com | `md/<page>.md`, each page's article as Markdown |
 
-Downloaded 2026-11-29. The Blades pages were converted with a one-off script that isn't kept, so another conversion may
-split a page differently, and `verify` will say which records no longer match.
+Downloaded 2026-11-29. `npm test` rebuilds every sampled section from the downloads, where they are present, and
+checks it against the hash in its record; CI has no downloads and skips it. The conversion code (`src/convert.ts`) is
+the starting point for reading these sources in later work.
 
 ## Coverage test
 

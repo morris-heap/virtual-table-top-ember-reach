@@ -12,13 +12,16 @@ Numbers, method and limits are in the [results](../object-model/rule-format-resu
 
 | | First draft | After the change |
 |---|---|---|
-| `full` | 20% | 36% |
-| `partial` | 55% | 55% |
-| `manual` | 25% | 9% |
+| `full` | 20% | 35% |
+| `partial` | 56% | 57% |
+| `manual` | 24% | 8% |
 
 35% of the rules need a person under any format. The ratings are an AI model's. A person checked a random 30 and
-disagreed with 16: 4 ratings were wrong, and 12 rules written for them were wrong or incomplete. The fixes left the
-`full` share where it was.
+disagreed with 16: 5 ratings were wrong, and 11 rules written for them were wrong or incomplete. The fixes left the
+`full` share where it was. A second check of 30 new records disagreed with 24 (80%): 20 were labeling errors the
+format could already express, and 18 are written differently under the design that check led to. The labeling-only
+fixes moved the shares by a point. The design changes it led to are in
+[design-round2.md](../object-model/design-round2.md).
 
 A [coverage test](../object-model/coverage-test.md) then wrote three areas of Emberreach whole. Every computed number
 on the character sheet has a formula except attack damage, but most creation rules are `partial`. Terrain values are
@@ -28,7 +31,7 @@ written, and movement, sight and layering stay in code. Of 16 spells, 3 are `ful
 
 **Change the format, and don't start the baseline or any model work yet.**
 
-- **For the engine (VTTER-140): continue.** Emberreach is at 55% `full` in the sample, and its gaps are known
+- **For the engine (VTTER-140): continue.** Emberreach is at 54% `full` in the sample, and its gaps are known
   constructs. Build on the tables, with a manual result wherever the format stops, and expect most spells to need one at
   first. Nothing found calls for another shape.
 - **For importing other games and training a model (VTTER-101, milestones 3 to 5): not yet.** About a third of other
@@ -38,8 +41,8 @@ Come back to the baseline when:
 
 1. VTTER-131 has settled targeting, typed damage and variable dice, events with a before, rule changes and filtered picks.
 2. An engine runs labeled rules, so `full` means they work (VTTER-133, VTTER-134).
-3. A person has labeled or checked a new sample under the settled format. The first spot-check disagreed with more than
-   half, so a model's labels can't be used unchecked.
+3. A person has labeled or checked a new sample under the settled format. The spot-checks disagreed with 53% and then
+   80%, two thirds of round 2 being labeling errors, so a model's labels can't be used unchecked.
 
 A suggested bar, which is the user's to set: at least 50% `full` on that new sample for each game to be imported.
 

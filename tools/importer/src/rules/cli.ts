@@ -1,10 +1,11 @@
 /**
- * npm run rules -- sample | merge <folder> | validate | report | verify | review | coverage | areas <game> | actions <game>
+ * npm run rules -- convert [source] | sample | merge <folder> | validate | report | verify | review | coverage | areas <game> | actions <game>
  * See README.md, "Rule labels" and "Coverage test".
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { type Conversion, converted, writeConverted } from '../convert.ts'
 import { approvedSource, parseManifest } from '../manifest.ts'
 import { applyIgnore, areaCoverage, areaReport, draft, findAreas, fold, type Game } from './areas.ts'
 import { checkRule } from './check.ts'
@@ -14,7 +15,7 @@ import { checkSet, economyOf, type GameSetFile, type LabelFile, type RollTypes, 
 import { report, reviewSheet, verify } from './report.ts'
 import { anchoredEntries, jsonEntries, markdownBlocks, pick, strayTitles, type From, type Picked, type Sampling, type Skip } from './sample.ts'
 
-type Judgment = { key: string } & Partial<Pick<RuleRecord, 'coverage' | 'gaps' | 'note' | 'rule' | 'draft' | 'reviewed'>>
+type Judgment = { key: string } & Partial<Pick<RuleRecord, 'coverage' | 'gaps' | 'note' | 'rule' | 'draft' | 'reviewed' | 'review'>>
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
 const at = (...parts: string[]) => join(root, ...parts)
@@ -91,12 +92,12 @@ switch (command) {
       const merged = picked.filter((p) => p.sourceId === sourceId).flatMap((p) => {
         const update = judged.get(p.id.split(':').pop()!)
         if (!update && !old.has(p.id)) return []
-        const { coverage, gaps = [], note, rule = null, draft, reviewed = false }: Partial<RuleRecord> =
+        const { coverage, gaps = [], note, rule = null, draft, reviewed = false, review }: Partial<RuleRecord> =
           { ...old.get(p.id), ...update }
         return [{
           id: p.id, sourceId, license: source.license, attribution: source.attribution!, category: p.category,
           locator: p.locator, sha256: p.sha256, coverage: coverage!, gaps, ...(note ? { note } : {}), rule: rule ?? null,
-          ...(draft ? { draft } : {}), labeledBy: 'agent', reviewed,
+          ...(draft ? { draft } : {}), labeledBy: 'agent', reviewed, ...(review ? { review } : {}),
         } satisfies RuleRecord]
       })
       if (merged.length) {
@@ -122,10 +123,14 @@ switch (command) {
   case 'verify':
     fail(verify(records(), sample()))
     break
-  case 'review':
-    write(at('out', 'review.md'), reviewSheet(sampling().seed, records(), sample()))
-    console.log('Wrote out/review.md')
+  case 'review': {
+    // Each round draws records no person has checked yet. The first round's sheet is out/review.md.
+    const round = Math.max(0, ...records().map((r) => r.review?.round ?? 0)) + 1
+    const name = round === 1 ? 'review.md' : `review-${round}.md`
+    write(at('out', name), reviewSheet(sampling().seed, records(), sample(), round))
+    console.log(`Wrote out/${name}, round ${round}`)
     break
+  }
   case 'coverage':
     for (const gameSet of readdirSync(at('coverage')).sort()) {
       const files = folder<CoverageFile>(at('coverage', gameSet))
@@ -133,6 +138,22 @@ switch (command) {
       fail(checkCoverage(files))
     }
     break
+  case 'convert': {
+    // npm run rules -- convert [source]: rebuilds the text the labels were drawn from, out of the downloads.
+    const steps = json<Conversion[]>(at('labels', 'conversions.json')).filter((s) => !argument || s.sourceId === argument)
+    if (!steps.length) throw new Error(`No conversion for "${argument}"`)
+    for (const step of steps) {
+      approvedSource(manifest, step.sourceId)
+      if (step.kind === 'none') {
+        console.log(`${step.sourceId}: nothing to convert. ${step.note}`)
+        continue
+      }
+      const files = converted(step, root)
+      writeConverted(files, root)
+      console.log(`${step.sourceId}: wrote ${files.size} file(s) under ${step.to}`)
+    }
+    break
+  }
   case 'actions': {
     // npm run rules -- actions <game> [kind=name ...]: builds a character and lists the actions it can take.
     if (!argument || !/^[a-z0-9][a-z0-9.-]*$/.test(argument)) throw new Error('actions needs a game, such as emberreach')
@@ -169,6 +190,6 @@ switch (command) {
     break
   }
   default:
-    console.error('Use: sample | merge <folder> | validate | report | verify | review | coverage | areas <game> | actions <game> [kind=name ...]')
+    console.error('Use: convert [source] | sample | merge <folder> | validate | report | verify | review | coverage | areas <game> | actions <game> [kind=name ...]')
     process.exitCode = 1
 }

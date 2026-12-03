@@ -16,6 +16,7 @@ Confluence. Change both together.
 | [rule-format.md](rule-format.md) | The effects draft made precise, with the rubric used to rate real rules (VTTER-103) |
 | [formulas.md](formulas.md) | The formula language, and the evaluators and designs it was compared with |
 | [rule-format-results.md](rule-format-results.md) | How much of 250 real rules from four games the format can write |
+| [design-round2.md](design-round2.md) | The format changes the second spot-check led to, split across VTTER-131, VTTER-132, VTTER-147 and VTTER-148 |
 | [coverage-test.md](coverage-test.md) | Emberreach's character sheet, terrain and spells written whole, and what is missing |
 
 ## Three layers
