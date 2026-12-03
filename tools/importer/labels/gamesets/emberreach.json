@@ -87,15 +87,6 @@
           "value": 1
         }
       ]
-    },
-    "battle-trance": {
-      "modifiers": [
-        {
-          "on": "slot:action",
-          "op": "add",
-          "value": 1
-        }
-      ]
     }
   },
   "choices": {
@@ -335,24 +326,6 @@
       ],
       "grantedBy": "basic"
     },
-    "bulwark": {
-      "coverage": "partial",
-      "gaps": [
-        "interrupt",
-        "spatial"
-      ],
-      "note": "Taking the hit in the ally's place.",
-      "builtIn": "manual",
-      "cost": {
-        "slots": {
-          "reaction": 1
-        }
-      },
-      "trigger": "ally-attacked",
-      "grantedBy": {
-        "calling": "Warden"
-      }
-    },
     "flurry": {
       "coverage": "partial",
       "gaps": [
@@ -396,88 +369,6 @@
         "calling": "Silvertongue"
       }
     },
-    "crucible": {
-      "coverage": "partial",
-      "gaps": [
-        "choice"
-      ],
-      "note": "Which mineral, from those you know.",
-      "builtIn": "manual",
-      "cost": {
-        "pay": {
-          "ember": 1
-        },
-        "overdraw": "burn-out-one"
-      },
-      "limit": {
-        "count": 1,
-        "per": "turn"
-      },
-      "grantedBy": {
-        "calling": "Kilnheart"
-      }
-    },
-    "taunt": {
-      "coverage": "partial",
-      "gaps": [
-        "rule-change"
-      ],
-      "note": "Forcing a foe to target you.",
-      "builtIn": "manual",
-      "cost": {
-        "slots": {
-          "action": 1
-        },
-        "pay": {
-          "ember": 1
-        }
-      },
-      "grantedBy": {
-        "talent": "Taunt"
-      }
-    },
-    "unbreakable": {
-      "coverage": "partial",
-      "gaps": [
-        "interrupt"
-      ],
-      "note": "Replacing the Wound with 5 Grit damage.",
-      "builtIn": "manual",
-      "trigger": "would-take-wound",
-      "timing": "off-turn",
-      "limit": {
-        "count": 1,
-        "per": "rest"
-      },
-      "grantedBy": {
-        "talent": "Unbreakable"
-      }
-    },
-    "shove": {
-      "coverage": "partial",
-      "gaps": [
-        "spatial"
-      ],
-      "note": "The push, one zone away.",
-      "builtIn": "manual",
-      "trigger": "hit",
-      "grantedBy": {
-        "talent": "Shove"
-      }
-    },
-    "sentinel": {
-      "coverage": "partial",
-      "gaps": [
-        "spatial"
-      ],
-      "note": "Leaving your reach.",
-      "builtIn": "manual",
-      "trigger": "leave",
-      "timing": "off-turn",
-      "grantedBy": {
-        "talent": "Sentinel"
-      }
-    },
     "riposte": {
       "coverage": "partial",
       "gaps": [
@@ -489,66 +380,6 @@
       "timing": "off-turn",
       "grantedBy": {
         "talent": "Riposte"
-      }
-    },
-    "blooded": {
-      "coverage": "partial",
-      "gaps": [
-        "roll-change"
-      ],
-      "note": "The weapon die is a Property.",
-      "builtIn": "manual",
-      "cost": {
-        "pay": {
-          "ember": 1
-        }
-      },
-      "trigger": "hit",
-      "grantedBy": {
-        "talent": "Blooded"
-      }
-    },
-    "battle-trance": {
-      "coverage": "full",
-      "gaps": [],
-      "cost": {
-        "slots": {
-          "fast": 1
-        },
-        "pay": {
-          "ember": 2
-        }
-      },
-      "steps": [
-        {
-          "do": "apply",
-          "condition": "battle-trance",
-          "for": {
-            "count": 1,
-            "unit": "round"
-          }
-        }
-      ],
-      "grantedBy": {
-        "talent": "Battle Trance"
-      }
-    },
-    "ember-shield": {
-      "coverage": "full",
-      "gaps": [],
-      "note": "What it does is in the sampled rules.",
-      "builtIn": "manual",
-      "cost": {
-        "slots": {
-          "reaction": 1
-        },
-        "pay": {
-          "ember": 1
-        }
-      },
-      "trigger": "attacked",
-      "grantedBy": {
-        "talent": "Ember Shield"
       }
     },
     "twinned": {
@@ -569,57 +400,6 @@
         "talent": "Twinned"
       }
     },
-    "overchannel": {
-      "coverage": "partial",
-      "gaps": [
-        "roll-change"
-      ],
-      "note": "The extra spell die.",
-      "builtIn": "manual",
-      "trigger": "casting",
-      "grantedBy": {
-        "talent": "Overchannel"
-      }
-    },
-    "sanctuary": {
-      "coverage": "partial",
-      "gaps": [
-        "spatial"
-      ],
-      "note": "Your zone.",
-      "builtIn": "manual",
-      "cost": {
-        "slots": {
-          "action": 1
-        },
-        "pay": {
-          "ember": 2
-        }
-      },
-      "grantedBy": {
-        "talent": "Sanctuary"
-      }
-    },
-    "last-rites": {
-      "coverage": "partial",
-      "gaps": [
-        "interrupt"
-      ],
-      "note": "Before the ally goes Down.",
-      "builtIn": "manual",
-      "cost": {
-        "slots": {
-          "reaction": 1
-        },
-        "pay": {
-          "ember": 2
-        }
-      },
-      "trigger": "ally-going-down",
-      "grantedBy": {
-        "talent": "Last Rites"
-      }
-    },
     "stitch-the-soul": {
       "coverage": "partial",
       "gaps": [
@@ -630,26 +410,6 @@
       "timing": "downtime",
       "grantedBy": {
         "talent": "Stitch the Soul"
-      }
-    },
-    "volley": {
-      "coverage": "partial",
-      "gaps": [
-        "spatial",
-        "repeat"
-      ],
-      "note": "Every foe in a zone.",
-      "builtIn": "manual",
-      "cost": {
-        "slots": {
-          "action": 1
-        },
-        "pay": {
-          "ember": 1
-        }
-      },
-      "grantedBy": {
-        "talent": "Volley"
       }
     },
     "trapper": {
@@ -663,72 +423,6 @@
       "timing": "downtime",
       "grantedBy": {
         "talent": "Trapper"
-      }
-    },
-    "pinning-shot": {
-      "coverage": "full",
-      "gaps": [],
-      "note": "What it does is in the sampled rules.",
-      "builtIn": "manual",
-      "trigger": "hit",
-      "grantedBy": {
-        "talent": "Pinning Shot"
-      }
-    },
-    "inspire": {
-      "coverage": "full",
-      "gaps": [],
-      "note": "What it does is in the sampled rules.",
-      "builtIn": "manual",
-      "cost": {
-        "slots": {
-          "reaction": 1
-        },
-        "pay": {
-          "ember": 1
-        }
-      },
-      "trigger": "ally-test",
-      "grantedBy": {
-        "talent": "Inspire"
-      }
-    },
-    "silver-song": {
-      "coverage": "partial",
-      "gaps": [
-        "spatial"
-      ],
-      "note": "Allies in your zone.",
-      "builtIn": "manual",
-      "cost": {
-        "slots": {
-          "fast": 1
-        },
-        "pay": {
-          "ember": 2
-        }
-      },
-      "grantedBy": {
-        "talent": "Silver Song"
-      }
-    },
-    "mockery": {
-      "coverage": "partial",
-      "gaps": [
-        "rule-change"
-      ],
-      "note": "Forcing a foe to target you.",
-      "builtIn": "manual",
-      "cost": {
-        "slots": {
-          "action": 1
-        },
-        "pay": {
-          "ember": 1
-        }
-      },
-      "grantedBy": {
-        "talent": "Mockery"
       }
     },
     "vanish": {
@@ -745,59 +439,6 @@
       },
       "grantedBy": {
         "talent": "Vanish"
-      }
-    },
-    "quick-swallow": {
-      "coverage": "partial",
-      "gaps": [
-        "choice"
-      ],
-      "note": "Which mineral.",
-      "builtIn": "manual",
-      "cost": {
-        "slots": {
-          "reaction": 1
-        },
-        "pay": {
-          "ember": 1
-        },
-        "overdraw": "burn-out-one"
-      },
-      "trigger": "other-turn",
-      "grantedBy": {
-        "talent": "Quick Swallow"
-      }
-    },
-    "shared-dose": {
-      "coverage": "partial",
-      "gaps": [
-        "spatial",
-        "choice"
-      ],
-      "note": "An ally in reach, and which mineral.",
-      "builtIn": "manual",
-      "cost": {
-        "slots": {
-          "fast": 1
-        },
-        "pay": {
-          "ember": 2
-        }
-      },
-      "grantedBy": {
-        "talent": "Shared Dose"
-      }
-    },
-    "last-spark": {
-      "coverage": "partial",
-      "gaps": [
-        "choice"
-      ],
-      "note": "Which held mineral ends.",
-      "builtIn": "manual",
-      "trigger": "hit",
-      "grantedBy": {
-        "talent": "Last Spark"
       }
     },
     "cast-ember-bolt": {

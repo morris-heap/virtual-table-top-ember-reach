@@ -2,6 +2,78 @@
 
 Newest first. The reasons are in [the results](../../../docs/object-model/rule-format-results.md#after-the-spot-check).
 
+## The format settled (VTTER-131, 2026-12-03)
+
+Format changes, not labeling errors: the [2026-12-03 decision](../../../docs/decisions/2026-12-03-gameset-effect-rules.md)
+settled the format, and the checker now refuses a cost spent by hand, a slot kept by hand and a priced row with no
+action. Every record that broke a new rule was rewritten, as were the records a new construct (`rolled:`, a filtered
+`ask`, a condition's own values, `zero` on a dice pool) can now write. The actions these records grant moved out of
+`labels/gamesets/emberreach.json` into the records (21 of them), and Blades gained `fortune`, `engagement` and `healing`
+dice pools.
+
+| Record | Before | After | Why |
+|---|---|---|---|
+| dnd-srd-5.2.1 class-features `052477ef` | `partial` (choice, rule-change) | `partial` (rule-change) | The Action and the once-per-Long-Rest flag were kept by hand; they are the action's cost and limit, and the spell is a filtered choice. |
+| dnd-srd-5.2.1 class-features `0578ba85` | `partial` (rule-change) | `full` | The free casts were a counter nothing spent; casting Hunter's Mark that way is its own action that pays a free use instead of a slot, so rule-change closes. |
+| dnd-srd-5.2.1 class-features `0912c93b` | `partial` (spatial, interrupt, roll-change) | `partial` (spatial, roll-change) | The Bonus Action and the use were spent by hand. Adding the die after a failed D20 Test is written with rolled:, so interrupt closes. Round 2, #16. |
+| dnd-srd-5.2.1 class-features `0a447571` | `partial` (interrupt) | `full` | Adding the die after seeing the roll is an action on rolled:, so interrupt closes; the uses are its cost, not a hand-spent count. |
+| dnd-srd-5.2.1 feats `10acc47c` | `partial` (spatial, modifier) | `partial` (spatial) | The Bonus Action was spent by hand; Merge with Shadows is an action. The resistance can be written as a modifier, so the modifier gap closes. |
+| dnd-srd-5.2.1 feats `6055e49f` | `partial` (interrupt, spatial) | `partial` (spatial) | Changing the roll after the result is an action on rolled:, so interrupt closes; the once-per flag is a use restored by Initiative and rests. Round 2, #14. |
+| dnd-srd-5.2.1 glossary `35f2a68f` | `partial` (interrupt) | `partial` (spatial) | Landing well in liquid is a Reaction on rolled:fall-damage, so interrupt closes; falling into liquid is position. Round 2, #15 and section 3.9. |
+| dnd-srd-5.2.1 magic-items `02804d53` | `partial` (parameter, modifier, spatial, narrative-outcome) | `partial` (parameter, spatial, narrative-outcome) | Holding the weapon starts when you draw it, and the fire resistance is a modifier, so the modifier gap closes. |
+| dungeon-world-data moves `3194f2d9` | `partial` (choice) | `full` | The XP was spent by hand; levelling is a downtime action that pays it. The new move and spell are filtered choices from the class lists, so choice closes. |
+| emberreach callings `0c3205ed` | `partial` (interrupt, rule-change, spatial, grant, cost) | `partial` (interrupt, spatial, grant) | Taunt's cost and Unbreakable's once-per-rest limit were not written; they are actions. Taunt's choice is a Bane on attacks at anyone but the taunter, carried by the condition, so rule-change and cost close. |
+| emberreach callings `6280df80` | `partial` (roll-change, rule-change, spatial, entity, repeat) | `partial` (rule-change, spatial, entity, repeat) | Ember Shield paid by hand; it is an action. Overchannel's extra spell die is one more die of the spell's own damage roll, so roll-change closes. |
+| emberreach callings `895de823` | `partial` (interrupt, choice, spatial, grant) | `partial` (spatial, grant) | Quick Swallow and Shared Dose had costs and no action, and Last Spark was an effect nothing started; they are actions, and the minerals are filtered choices, so interrupt and choice close. |
+| emberreach callings `94a2e27f` | `partial` (choice) | `full` | Crucible paid Ember and kept its once-a-turn flag by hand; it is an action with a limit, and the mineral is a filtered choice from those the Hero knows. |
+
+13 ratings changed. These records changed only their rule:
+
+| Record | Why |
+|---|---|
+| blades-in-the-dark-srd abilities `08f7cb05` | The special armor box was a flag checked by hand; it is a use the action pays, restored at downtime. |
+| blades-in-the-dark-srd abilities `1573121a` | +1d is one more die in the action roll's pool, so it modifies the action roll when you Command. |
+| blades-in-the-dark-srd abilities `20b473f8` | The special armor box was a flag checked by hand; it is a use the action pays. |
+| blades-in-the-dark-srd abilities `2d10661f` | +1d is one more die in the healing pool, written as a die like every other Blades +1d. |
+| blades-in-the-dark-srd abilities `319a5f60` | +1d is one more die in the action roll's pool, so it modifies the action roll when you Deceive. |
+| blades-in-the-dark-srd abilities `39592bfc` | +1d is one more die in the action roll's pool, so it modifies the action roll when you Command. |
+| blades-in-the-dark-srd downtime-and-crew `0252f92a` | The downtime activities and the coin were spent by hand; relocating is a downtime action that pays them, and the coin is the crew's. |
+| blades-in-the-dark-srd downtime-and-crew `0c9d65ba` | The coin was spent by hand; raising the quality is an action that pays it. |
+| dnd-srd-5.2.1 class-features `0a222271` | Focus Points were spent by hand behind a yes-or-no question; it is an action at the start of your turn that pays them. |
+| dnd-srd-5.2.1 glossary `105540ee` | The Action was spent by hand; Study is an action that costs it. |
+| dnd-srd-5.2.1 glossary `2cb305a6` | The Action was spent by hand; Utilize is an action that costs it. |
+| dnd-srd-5.2.1 magic-items `04e2f0dd` | The Action and the ounce were spent by hand; applying the glue is a Utilize action that pays an ounce. |
+| dnd-srd-5.2.1 magic-items `05be64b7` | Drinking a potion is a Bonus Action that uses the potion up (the SRD's rule for using a potion). Round 2, #30. |
+| dnd-srd-5.2.1 magic-items `0873632f` | Drinking a potion is a Bonus Action that uses the potion up (the SRD's rule for using a potion). Round 2, #30. |
+| dnd-srd-5.2.1 magic-items `0a32602b` | The Action was spent by hand; retrieving an item is a Utilize action. |
+| dnd-srd-5.2.1 magic-items `0a847500` | The Action and the charge were spent by hand; using the wand is a Magic action that pays a charge. |
+| dnd-srd-5.2.1 spells `016bb83c` | The condition carries its ability, DC and counts with `with` instead of writing them on the target, and Poisoned ends with it. Round 2, #17. |
+| dungeon-world-data equipment `00c1df98` | A use was marked off by hand; consulting is an action that pays a use of the item. |
+| dungeon-world-data equipment `0b1485ce` | Two uses were spent by hand, and who it was shared with was written on the creature; it is an action, and the condition carries its partner. |
+| dungeon-world-data moves `072b0bc8` | The ration was spent by hand; making camp is a move that pays it. |
+| dungeon-world-data moves `1b6f7475` | Balance was spent by hand; channelling is an action that pays it, once for each 1d4. |
+| dungeon-world-data moves `1dab6aa0` | Hold was spent by hand; asking a question is an action that pays it, and the answer it asked for was never read. |
+| emberreach callings `0c07e387` | Blooded and Battle Trance spent Ember by hand; they are actions with costs, and Blooded now adds its weapon die. Battle Trance adds an Action slot. Round 2, #11. |
+| emberreach callings `22bb8a1d` | Volley had a cost and no action; it is an action. |
+| emberreach callings `2423ff55` | Held minerals are `heldMinerals`, as in Crucible, apart from the table of minerals. |
+| emberreach callings `58a9df95` | Inspire, Silver Song and Mockery paid Ember and a Reaction by hand; they are actions with their v0.5 costs. |
+| emberreach callings `60046294` | Bulwark spent the Reaction by hand and asked a question the action itself answers; it is an action. |
+| emberreach callings `888aec13` | A Deep mineral is an item: swallowing one is a Fast action that uses the dose up (core rules 4.7, v0.5). |
+| emberreach callings `8d416e1e` | Sanctuary and Last Rites had costs and no action; they are actions. |
+| emberreach combat `07d9de25` | Momentum was spent by hand; spending it is an action's cost. |
+| emberreach combat `0d74759e` | Dread was spent by hand; the GM's spend is an action's cost. |
+| emberreach combat `120c5e8e` | The Action was refreshed by hand; the economy refreshes it. Anything creative is an action that costs it. |
+| emberreach combat `1b3d4ea5` | Dread and the once-per-Test flag were kept by hand; they are the action's cost and limit. |
+| emberreach combat `1f24aeda` | The Move was counted and refreshed by hand; it is the economy's Move slot. |
+| emberreach combat `2a195ddd` | Momentum was spent by hand; spending it is an action's cost. |
+| emberreach combat `33fb4670` | The Reaction was refreshed by hand; the economy refreshes it. A readied action is a Reaction on its trigger. |
+| emberreach combat `40189242` | Stunned changes the Action and Reaction slots, so it modifies them as slots. The record quotes v0.4, before the Fast action. |
+| emberreach foes `1d6ebf4e` | The breath spent Dread by hand; it is the drake's action, paid with Dread. |
+| emberreach gear-and-story `1f450c1c` | Buying Supply paid silver by hand; it is an action with a price. |
+| emberreach gear-and-story `28f1e1f1` | The weapon is a setup choice (a column of options), and a bandage is an item use: a Fast action that pays a use and runs a reusable heal. Round 2, #3. |
+| emberreach gear-and-story `40cb5baf` | The once-a-session flag was kept by hand; it is the action's limit. |
+| emberreach magic `2bad40e9` | Casting spent the Action and the Ember by hand; it is an action with that cost. |
+
 ## Spot-check round 2 (2026-12-02)
 
 Labeling errors only: records the format could already express and that were written wrong, in the 30 checked and

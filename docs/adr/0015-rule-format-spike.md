@@ -73,6 +73,9 @@ it was asked:
 - Naturals and margins are `.natural` and `.margin`, and a `dice-pool` may set `zero`. Dice sizes from Properties wait
   for the weapons table (VTTER-132).
 - Formulas use our own parser.
+- The checker enforces the settled format, and the 250 records were rewritten to pass it: 92 / 138 / 20
+  ([results](../object-model/rule-format-results.md#after-the-format-was-settled-vtter-131)). The baseline bar above
+  still needs a new, checked sample.
 - What a table hands to map code, and range and area, are VTTER-132's shared definitions (areas, section 3.3 of the
   [round 2 update](../object-model/design-round2.md)), not this decision.
 

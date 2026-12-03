@@ -3,15 +3,14 @@
 The [effects](effects.md) made precise enough to check by program, and the way rules were rated against it.
 Back to the [object model](README.md). **Nothing here is built into the app.** The checker is in
 `tools/importer/src/rules/`. It reads a rule as data and never runs it. The open points were settled on
-[2026-12-03](../decisions/2026-12-03-gameset-effect-rules.md). Parts marked *(checker: VTTER-131 part 2)* are decided
-but not yet checked.
+[2026-12-03](../decisions/2026-12-03-gameset-effect-rules.md), and the checker enforces them.
 
 ## Words
 
 | Word | Means |
 |---|---|
 | **Action** | What a creature chooses to do, and what it pays. It lives under `actions` in the record of the rule that grants it, and may run an effect |
-| **Effect** | A named list of steps. The name `effects` is kept, but an effect need not happen *to* anyone: it is just the steps that run. An action, a handler, a condition or another effect starts it. An effect that nothing starts never runs *(checker: VTTER-131 part 2, a warning)* |
+| **Effect** | A named list of steps. The name `effects` is kept, but an effect need not happen *to* anyone: it is just the steps that run. An action, a handler, a condition or another effect starts it. An effect that nothing starts never runs, so the checker warns about one |
 | **Setup choice** | Data for character creation or level-up, chosen once: a kit's weapon, a background, a subclass, a feat's ability increase. It is a table column of options or a handler on creation or level-up, never an action |
 | **Game condition** | A condition the rules name, such as Prone, Poisoned or Down. It goes in the game's conditions table |
 | **Temporary effect** | An unnamed timed bundle a talent or spell makes, such as Battle Trance or Bless. It is written as a condition in the record that makes it |
@@ -37,7 +36,7 @@ A rule is a fragment of a GameSet: any of these keys, and no others.
 | `conditions` | Name → a [condition](#modifiers-and-conditions) |
 | `actionEconomy` | What a creature gets to spend on its turn, once for each GameSet: see [actions](#action-economies-and-actions) |
 | `actions` | Name → an [action](#action-economies-and-actions): what a creature chooses to do, and what it pays |
-| `features` | Name → a [feature](#features) *(checker: VTTER-131 part 2)* |
+| `features` | Name → a [feature](#features) |
 | `uses` | Effects, tables, DiceChecks and conditions that another rule of the same game defines |
 
 The ticket's words map onto it like this:
@@ -63,7 +62,7 @@ The ticket's words map onto it like this:
 | `apply` | `effect`, `condition` or `feature`, `until`, `for`, `amount`, `with` | `amount` and the named values in `with` are handed to the effect or condition. `for` is `{ count, unit }`, in rounds, minutes, hours or days |
 | `remove` | `condition` or `feature`, or `property` and `row` | |
 | `move` | `distance`, `toward`, `away` | |
-| `ask` | `who`, `as`, `options` or `from`, `count`, `filter` | `who` is `player`, `gm` or `target`. Two or more named options, or `count` rows of the table named by `from`. `filter` offers only the rows it is true for, reading each as `row`, as in `row.class != class and row.level <= level - 1` *(checker: VTTER-131 part 2)* |
+| `ask` | `who`, `as`, `options` or `from`, `count`, `filter` | `who` is `player`, `gm` or `target`. Two or more named options, or `count` rows of the table named by `from`. `filter` offers only the rows it is true for, reading each as `row`, as in `row.class != class and row.level <= level - 1` |
 
 Every step may have `target` (`self`, `target`, `side`, `game`, `within N`, or `condition` for the condition whose handler
 started the effect) and `when`. `side` is everyone on `self`'s
@@ -78,14 +77,25 @@ meaning. A formula reads the Entity whose action started it all as `actor`, as i
 
 **Events.** `changed:x` fires when the Property `x` changes, or the condition `x` is applied or removed. It waits until
 the current effect finishes, then fires once for each Entity and Property. `rolled:x` fires after a roll of the DiceCheck
-`x` settles and before its result is used; an off-turn action with that `trigger` may add to the roll's total or roll it
-again *(checker: VTTER-131 part 2)*. A handler whose effect can set off its own event again is a loop. The checker lists
+`x` settles and before its result is used. In a handler on `rolled:x`, or an action whose `trigger` is `rolled:x`, `roll`
+names that roll: `roll.total`, `roll.natural` and `roll.margin` read it, `add` with `property: "roll"` adds to its total,
+and `set` replaces it, as in rolling again. Nothing else may change a roll, and `x` must be a DiceCheck the game has.
+A handler whose effect can set off its own event again is a loop. The checker lists
 every loop, and refuses one whose handler has no `when` to stop it. When several handlers fire at once, the GameSet's
 order decides; where it says nothing, the active Player's Entities go first, then the others' in seat order.
 
-**No costs by hand.** Every cost goes through an action's `cost`, and every once-per limit through its `limit`. An effect
-never spends an economy slot or a `pay` resource itself, and a spell, talent, feature or item with a cost has an action
-*(checker: VTTER-131 part 2)*. A Property that no rule reads is a warning, and an error once names resolve (VTTER-132).
+**No costs by hand.** Every cost goes through an action's `cost`, and every once-per limit through its `limit`. The
+checker refuses:
+
+- a step that spends a slot (`add` to `actions`, `bonusActions`, `reactions` …) or refreshes one (`set`): the economy
+  refreshes slots, and a modifier on `slot:name` changes them
+- a modifier on a slot written as a Property (`actions` rather than `slot:action`)
+- a step that takes away a resource some action of the game pays with, such as Ember, Momentum or a potion's uses
+- a table row with a price in one of those resources (a spell's Ember) and no action that pays it, in the rule itself or
+  granted for that row in the GameSet file. What an item holds (`uses`, `charges`) is stock, not a price
+
+Across a whole game, because one rule may start what another defines, it warns about an effect that nothing starts and a
+Property that is written and that no rule reads. Both become errors once names resolve (VTTER-132).
 
 The checker refuses an effect that applies or picks itself, directly or through another effect.
 
@@ -218,7 +228,6 @@ action records a `cost` gap.
 
 A **feature** is what a creature gains and keeps until something removes it: a class feature at a level, a feat, a
 talent. It is `{ actions, modifiers, handlers }`, in a game's `features`, and `apply` with `feature` grants it.
-*(checker: VTTER-131 part 2)*
 
 ```json
 { "features": { "steady-hand": {
@@ -238,7 +247,7 @@ A game's roll types are written apart from its rules, in `tools/importer/labels/
 |---|---|---|
 | `add-and-beat` | `dice`, `against` | `add`; `bands` read the total minus `against` |
 | `result-bands` | `dice`, `bands` | `add` |
-| `dice-pool` | `dice`, and `keep` (`highest`, `lowest`) or `count` | `bands`, `again`, `zero` *(checker: VTTER-131 part 2)* |
+| `dice-pool` | `dice`, and `keep` (`highest`, `lowest`) or `count` | `bands`, `again`, `zero` |
 | `roll-under` | `dice`, `against` | `bands` |
 | `custom` | `faces`, `dice` | `bands`, `count` |
 | `manual` | Nothing | A person enters the result, and the log records who |
@@ -292,7 +301,7 @@ How the line was drawn:
 - Text that changes no state, roll or permission (examples, flavor, advice) isn't a rule. It was skipped, listed with the
   reason in `labels/skips.json`, and replaced by the next in the sample order.
 
-**From the relabel in VTTER-131 part 2,** the [2026-12-03 decision](../decisions/2026-12-03-gameset-effect-rules.md)
+**From the relabel in VTTER-131 ([changelog](../../tools/importer/labels/changelog.md)),** the [2026-12-03 decision](../decisions/2026-12-03-gameset-effect-rules.md)
 closes these gaps. Rounds 1 and 2 keep the ratings they were measured with.
 
 | Was | Now written as |

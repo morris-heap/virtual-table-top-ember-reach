@@ -11,7 +11,7 @@ import { applyIgnore, areaCoverage, areaReport, draft, findAreas, fold, type Gam
 import { checkRule } from './check.ts'
 import { checkCoverage, coverageReport, type CoverageFile } from './coverage.ts'
 import { availableActions, buildCharacter, describeActions, type Tables } from './character.ts'
-import { checkSet, economyOf, type GameSetFile, type LabelFile, type RollTypes, type RuleRecord } from './records.ts'
+import { checkSet, economyOf, gameActions, gameWarnings, type GameSetFile, type LabelFile, type RollTypes, type RuleRecord } from './records.ts'
 import { report, reviewSheet, verify } from './report.ts'
 import { anchoredEntries, jsonEntries, markdownBlocks, pick, strayTitles, type From, type Picked, type Sampling, type Skip } from './sample.ts'
 
@@ -115,6 +115,8 @@ switch (command) {
     console.log(`${records().length} records, ${rollTypes().length} roll type files`)
     // Loops are allowed when a handler's "when" stops them. They are listed so a person can check each one.
     for (const r of records()) for (const loop of r.rule ? checkRule(r.rule, { checks: ['x'] }).loops : []) console.log(`loop ${r.id}: ${loop}`)
+    // Warnings look across a whole game, and become errors once names resolve (VTTER-132).
+    for (const warning of gameWarnings(labels(), rollTypes(), gameSets())) console.log(`warning ${warning}`)
     fail(checkSet(labels(), manifest, rollTypes(), gameSets()))
     break
   case 'report':
@@ -166,6 +168,8 @@ switch (command) {
       if (!kind || !name) throw new Error(`"${pair}" should look like calling=Warden`)
       ;(given[kind] ??= []).push(name)
     }
+    // An action lives in the record of the rule that grants it, so the records' actions join the game set file's.
+    file.actions = gameActions(file, records())
     const built = buildCharacter(file, tables, given)
     console.log(describeActions(built.chosen, availableActions(file, built.chosen, economyOf(file)?.offTurn ?? [])))
     fail(built.problems)

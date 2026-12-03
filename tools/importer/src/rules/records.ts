@@ -3,7 +3,7 @@
  * gap codes are in docs/object-model/rule-format.md. They were fixed before the first label.
  */
 import { approvedSource, type Manifest, Refusal } from '../manifest.ts'
-import { checkEconomy, checkRoll, checkRule, TURN_ORDERS, type Economy } from './check.ts'
+import { checkEconomy, checkRoll, checkRule, TURN_ORDERS, type Economy, type Facts } from './check.ts'
 
 export const COVERAGE = ['full', 'partial', 'manual'] as const
 export type Coverage = (typeof COVERAGE)[number]
@@ -129,7 +129,23 @@ export function gameSetRule(file: GameSetFile): Record<string, unknown> {
   return rule
 }
 
-export function checkGameSet(file: GameSetFile, manifest: Manifest, rollTypes: RollTypes[] = []): string[] {
+/** Every Property an action pays with, anywhere in these rules: a game's resources, such as Ember or a spell slot table. */
+export function paysIn(...rules: unknown[]): string[] {
+  const found = new Set<string>()
+  const walk = (value: unknown) => {
+    if (Array.isArray(value)) value.forEach(walk)
+    else if (value && typeof value === 'object') {
+      for (const [key, inner] of Object.entries(value)) {
+        if (key === 'pay' && inner && typeof inner === 'object' && !Array.isArray(inner)) Object.keys(inner).forEach((k) => found.add(k))
+        walk(inner)
+      }
+    }
+  }
+  rules.forEach(walk)
+  return [...found]
+}
+
+export function checkGameSet(file: GameSetFile, manifest: Manifest, rollTypes: RollTypes[] = [], resources: string[] = []): string[] {
   const at = `game set ${file.sourceId}`
   const problems = stamp(manifest, file, at)
   for (const key of Object.keys(file)) {
@@ -153,6 +169,7 @@ export function checkGameSet(file: GameSetFile, manifest: Manifest, rollTypes: R
   problems.push(...checkRule(rule, {
     economy: file.none !== undefined ? null : undefined,
     checks: Object.keys(rollTypes.find((r) => r.sourceId === file.sourceId)?.checks ?? {}),
+    resources,
   }).problems.map((p) => `${at}: ${p}`))
   for (const [name, choice] of Object.entries(file.choices ?? {})) {
     if (typeof choice?.table !== 'string') problems.push(`${at}: choice ${name} needs a table`)
@@ -188,7 +205,8 @@ function stamp(manifest: Manifest, holder: { sourceId: string; license: string; 
   }
 }
 
-export function checkRecord(record: RuleRecord, manifest: Manifest, rollTypes: RollTypes[], gameSets: GameSetFile[] = []): string[] {
+export function checkRecord(record: RuleRecord, manifest: Manifest, rollTypes: RollTypes[], gameSets: GameSetFile[] = [],
+  resources: string[] = []): string[] {
   const at = record.id || '(no id)'
   const problems = stamp(manifest, record, at)
   for (const key of ['id', 'category', 'locator', 'labeledBy'] as const) {
@@ -222,10 +240,49 @@ export function checkRecord(record: RuleRecord, manifest: Manifest, rollTypes: R
   else {
     const checks = Object.keys(rollTypes.find((r) => r.sourceId === record.sourceId)?.checks ?? {})
     const economy = economyOf(gameSets.find((g) => g.sourceId === record.sourceId))
-    problems.push(...checkRule(record.rule, { checks, economy }).problems.map((p) => `${at}: ${p}`))
+    problems.push(...checkRule(record.rule, { checks, economy, resources }).problems.map((p) => `${at}: ${p}`))
+    const file = gameSets.find((g) => g.sourceId === record.sourceId)
+    problems.push(...costsWithoutAction(record.rule, resources, file).map((p) => `${at}: ${p}`))
   }
   return problems
 }
+
+/**
+ * A table cell that states a price: a number or formula in one of the game's resources, such as a spell's Ember. What
+ * an item holds (`uses`, `charges`) is its stock, not a price, and a true/false cell says only that something exists.
+ */
+const STOCK = ['uses', 'charges']
+const priced = (column: string, value: unknown, resources: string[]) =>
+  (typeof value === 'number' ? value > 0 : typeof value === 'string') && !STOCK.includes(column) &&
+  resources.map((r) => r.replace(/^game\./, '')).includes(column)
+
+/**
+ * A spell, talent, feature or item row with a price needs an action that pays it, in the same rule or in the game set
+ * file (design round 2, section 2.2). Otherwise nothing ever charges the price.
+ */
+export function costsWithoutAction(rule: object, resources: string[], file?: GameSetFile): string[] {
+  const { tables = {}, actions = {}, features = {} } = rule as {
+    tables?: Record<string, { rows?: Record<string, Record<string, unknown> | unknown> }>
+    actions?: object
+    features?: Record<string, { actions?: object }>
+  }
+  const hasAction = Object.keys(actions).length > 0 || Object.values(features).some((f) => Object.keys(f?.actions ?? {}).length > 0)
+  const granted = new Set(Object.values(file?.actions ?? {}).flatMap((a) =>
+    typeof a.grantedBy === 'object' && a.grantedBy ? Object.values(a.grantedBy as Record<string, string>) : []).map(slug))
+  const problems: string[] = []
+  for (const [name, table] of Object.entries(tables)) {
+    for (const [row, cells] of Object.entries(table?.rows ?? {})) {
+      if (!cells || typeof cells !== 'object') continue
+      const price = Object.entries(cells).find(([column, value]) => priced(column, value, resources))?.[0]
+      if (price && !hasAction && !granted.has(slug(row))) {
+        problems.push(`tables.${name}.${row}: costs ${price} but no action pays it`)
+      }
+    }
+  }
+  return problems
+}
+
+const slug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-')
 
 export function checkRollTypes(file: RollTypes, manifest: Manifest): string[] {
   const at = `roll types of ${file.sourceId}`
@@ -238,12 +295,21 @@ export function checkRollTypes(file: RollTypes, manifest: Manifest): string[] {
   return problems
 }
 
+/** The Properties each game pays its actions with, from its game set file and every record. */
+export function resourcesOf(records: RuleRecord[], gameSets: GameSetFile[]): Map<string, string[]> {
+  const games = new Set([...records.map((r) => r.sourceId), ...gameSets.map((g) => g.sourceId)])
+  return new Map([...games].map((game) => [game, [...new Set(paysIn(
+    ...gameSets.filter((g) => g.sourceId === game).map(gameSetRule),
+    ...records.filter((r) => r.sourceId === game).map((r) => r.rule)).map(bare))]]))
+}
+
 export function checkSet(files: LabelFile[], manifest: Manifest, rollTypes: RollTypes[], gameSets: GameSetFile[] = []): string[] {
   const records = files.flatMap((file) => file.records)
+  const resources = resourcesOf(records, gameSets)
   const problems = [
     ...rollTypes.flatMap((file) => checkRollTypes(file, manifest)),
-    ...gameSets.flatMap((file) => checkGameSet(file, manifest, rollTypes)),
-    ...records.flatMap((record) => checkRecord(record, manifest, rollTypes, gameSets)),
+    ...gameSets.flatMap((file) => checkGameSet(file, manifest, rollTypes, resources.get(file.sourceId))),
+    ...records.flatMap((record) => checkRecord(record, manifest, rollTypes, gameSets, resources.get(record.sourceId))),
   ]
   const seen = new Set<string>()
   for (const { id } of records) {
@@ -251,4 +317,49 @@ export function checkSet(files: LabelFile[], manifest: Manifest, rollTypes: Roll
     seen.add(id)
   }
   return problems
+}
+
+/** A Property name as written to: `target.grit` and `game.momentum` are the Properties grit and momentum. */
+const bare = (name: string) => name.replace(/^(self|target|actor|game|condition)\./, '')
+
+/**
+ * Warnings across a whole game, because one rule may start an effect or read a Property that another defines: an effect
+ * that nothing starts, and a Property that is written and that no rule reads. They become errors once names resolve
+ * (VTTER-132).
+ */
+export function gameWarnings(files: LabelFile[], rollTypes: RollTypes[], gameSets: GameSetFile[] = []): string[] {
+  const records = files.flatMap((file) => file.records)
+  const warnings: string[] = []
+  const games = new Set([...records.map((r) => r.sourceId), ...gameSets.map((g) => g.sourceId)])
+  for (const game of games) {
+    const checks = Object.keys(rollTypes.find((r) => r.sourceId === game)?.checks ?? {})
+    const own: { at: string; facts: Facts }[] = [
+      ...gameSets.filter((g) => g.sourceId === game).map((g) => ({ at: `game set ${game}`, facts: checkRule(gameSetRule(g), { checks }).facts })),
+      ...records.filter((r) => r.sourceId === game && r.rule).map((r) => ({ at: r.id, facts: checkRule(r.rule, { checks }).facts })),
+    ]
+    const started = new Set(own.flatMap(({ facts }) => facts.started))
+    const read = new Set(own.flatMap(({ facts }) => [...facts.reads, ...facts.pays].map(bare)))
+    for (const { at, facts } of own) {
+      for (const effect of facts.effects) if (!started.has(effect)) warnings.push(`${at}: nothing starts the effect "${effect}"`)
+      for (const property of new Set(facts.writes.map(bare))) {
+        if (!read.has(property)) warnings.push(`${at}: no rule reads "${property}"`)
+      }
+    }
+  }
+  return warnings
+}
+
+/**
+ * Every action a game has: its game set file's, and those its records grant, since an action lives in the record of the
+ * rule that grants it. The game set file wins a name both use, as it holds the basic actions.
+ */
+export function gameActions(file: GameSetFile, records: RuleRecord[]): GameSetFile['actions'] {
+  const actions = { ...file.actions }
+  for (const record of records.filter((r) => r.sourceId === file.sourceId)) {
+    const rule = (record.rule ?? {}) as { actions?: GameSetFile['actions']; features?: Record<string, { actions?: GameSetFile['actions'] }> }
+    for (const granted of [rule.actions, ...Object.values(rule.features ?? {}).map((f) => f.actions)]) {
+      for (const [name, action] of Object.entries(granted ?? {})) actions[name] ??= action
+    }
+  }
+  return actions
 }
