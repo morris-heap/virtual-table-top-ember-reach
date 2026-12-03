@@ -42,6 +42,12 @@ Any other key is refused, and so is `uses`: a version is whole and takes nothing
 definitions.** A shared definition belongs to one GameSet, and it is copied into each version file when that version is
 published, never shared across editions or GameSets.
 
+**Publishing.** `npm run gameset -- publish <id> <edition.patch> <draft.json>` takes a draft version file (the header,
+settings, notes and the GameSet's own rules) and copies in `tools/importer/labels/shared/<id>.json`, without its
+labels ([shared definitions](rule-format.md#shared-definitions)). It refuses a name in both, a source that isn't our own
+work, a version that is already published, and a result that fails the check. It writes
+`data/gamesets/<id>/versions/<edition>.<patch>.json`; then run `lock`.
+
 ### Properties
 
 A Property declaration is `{ "type": …, … }`. Each type takes only its own keys:
@@ -67,6 +73,17 @@ column. A row must give every column that has no `default`, isn't `live` and isn
 
 A table with no `properties` is an **outcome table**, as a `pick` reads: each row names an effect.
 
+A table may declare `instance`: the Properties each **live instance** of a row holds, such as a clock's ticks or a
+potion's uses left ([live instances](rule-format.md#live-instances)). Rows are kinds, fixed in the GameSet; instances
+are campaign state, made and stored during play (VTTER-133), never in a version file. An int's `min`, `max` and
+`default` may be a formula over the row's columns (`"max": "maxUses"`), and one with no default is set when the
+instance is made. An instance Property may not share a column's name, and an Entity table has no instances. Ids:
+`<table>.instance.<name>`. A patch treats them as saved data: it may not remove, retype or narrow one, and one it adds
+needs a default, because live instances don't have it.
+
+A table named `areas` is read by every `area`, so it must have the columns `parameters` (string), `origin` (string) and
+`includesOrigin` (boolean) ([areas](rule-format.md#areas)).
+
 ### Map and Materials
 
 `map.properties` lists the map Properties, and `map.materials` says what each material does in this GameSet, by role
@@ -77,8 +94,9 @@ marked `material: true`.
 
 Every name a rule reads must resolve, or the check fails. It resolves, in this order, to:
 
-1. `roll`, or a local value bound with `as` (a roll's `.total`, `.natural` and `.margin` included);
-2. `condition.<name>`, a value handed to a condition with `with`;
+1. `roll`, or a local value bound with `as` (a roll's `.total`, `.natural` and `.margin` included); a local that holds
+   a live instance is followed by one of its table's columns or instance Properties (`clock.ticks`);
+2. `amount`, or a value `apply` hands an effect in `with`, by its name; `condition.<name>`, one handed to a condition;
 3. `game.<name>`, a game Property;
 4. `self.`, `target.` or `actor.` followed by an Entity Property;
 5. a formula, or a table and one of its columns (`sling.aim`);
@@ -99,6 +117,10 @@ Property of its group: `weapon.aim`, `crew.heat`. A formula Property also reads 
 | An unreadable formula | `max(0, wear -` |
 | An effect that applies itself | Directly, or through another effect |
 | A name that resolves to nothing | `sling.speed` when `sling` has no `speed` column |
+| An effect nothing starts | An effect no action, handler, condition or other effect starts |
+| A Property nothing reads | A rule writes `wear`, and no rule, formula or DiceCheck reads it. `readBy` is refused here: only labels may name a reader outside the sample |
+| A bad trait or area | A check with the trait `attack` and no `resolution`; `trait:frost` when no check has it; an `area` whose shape isn't a row of `areas`, or with a missing or extra parameter |
+| A bad instance | An instance Property whose formula bound reads no column, or named like a column |
 | An unknown key or setting | `"gm": "sometimes"`, `"lighting": …`, `uses` |
 | A bad material | An id not in `data/materials.json`, or one that gives a Property not marked `material` |
 | An unapproved event loop | A `changed:x` handler whose effect can change `x`, not listed in `loops.json` |

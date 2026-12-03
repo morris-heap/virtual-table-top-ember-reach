@@ -1,6 +1,7 @@
 # ADR 0015: Results of the rule format spike
 
-- **Status:** Proposed (2026-11-29). Accepting it accepts the recommendation. VTTER-131 settles the format.
+- **Status:** Proposed (2026-11-29). Accepting it accepts the recommendation. VTTER-131 settles the format. VTTER-132
+  adds [shared definitions, named checks and live instances](../decisions/2026-12-03-shared-definitions.md).
 - **Jira:** VTTER-103. Follows [ADR 0014](0014-gamesets-and-property-tables.md), whose effects draft it tests.
 
 ## Context

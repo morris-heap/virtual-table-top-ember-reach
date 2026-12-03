@@ -80,14 +80,15 @@ is listed key by key. Nothing is lost either way: every run fails if a value in 
 | `sampling.json` | Where each source keeps its rules, how many to take from each category, and the seed |
 | `skips.json` | Picks that weren't rules, with the reason |
 | `records/<source>.json` | One record a rule: rating, gaps, the rule in the format, license and attribution. No rule text |
-| `rolltypes/<source>.json` | Each game's DiceChecks |
+| `rolltypes/<source>.json` | Each game's DiceChecks, named and with `traits` and `resolution` |
 | `gamesets/<source>.json` | Each game's action economy, or why it has none; its actions, rated; and the choices that build a character |
+| `shared/<source>.json` | What each game defines once and its rules read: derived stats, Properties, groups, tables (areas, weapons, hazards, clocks, items), effects. Each entry labeled with its locator and rating; `readBy` for a reader outside the sample (third-party only); `data` pointers into `/data` for our own work ([format](../../docs/object-model/rule-format.md#shared-definitions)) |
 | `changelog.md` | Ratings that changed after the spot-check, and why |
 
 | Command | Does | Needs the downloads |
 |---|---|---|
-| `npm run rules -- validate` | Checks every record and roll type, lists event loops, and warns about effects nothing starts, Properties no rule reads, and names nothing defines across each game. `npm test` does the same checks | No |
-| `npm run rules -- report` | Prints the counts for both rounds, and each spot-check round's disagreements by kind and by game | No |
+| `npm run rules -- validate` | Checks every record, roll type, game set file and shared file, lists event loops, and fails on a name nothing defines, an effect nothing starts or a Property no rule reads, across each game. Warns about a d20 check that adds nothing. `npm test` does the same checks, and that our own shared numbers match `/data` | No |
+| `npm run rules -- report` | Prints the counts for both rounds, each spot-check round's disagreements by kind and by game, the shared definitions, and every escape: each `readBy` and each action added to start an effect | No |
 | `npm run rules -- sample` | Draws the sample and writes its text to `out/sample/`. Warns about an entry that seems to hold another's title | Yes |
 | `npm run rules -- verify` | Checks that each record's source text is unchanged and that no run of 8 words from it is in the record's locator, note or rule | Yes |
 | `npm run rules -- convert [source]` | Rebuilds the text the labels were drawn from, out of the downloads, by the steps in `labels/conversions.json` | Yes |
@@ -152,9 +153,11 @@ It takes parsed objects, so the app and API loader can import it.
 | Command | Does | When |
 |---|---|---|
 | `npm run gameset -- check` | Checks every file in `data/gamesets/<id>/versions/` against `data/gamesets/versions.lock.json`, the patch before it, `data/materials.json` and `data/gamesets/<id>/loops.json`, and the latest patch of each edition against the schema. Exits 1 on a problem. CI runs it | After any change to `data/gamesets/` or `data/materials.json` |
+| `npm run gameset -- publish <id> <edition.patch> <draft.json>` | Writes `data/gamesets/<id>/versions/<edition>.<patch>.json` from a draft and `labels/shared/<id>.json`, without the labels. Refuses a third-party source, a name in both, an existing version and a result that fails the check | When you publish a version of our own GameSet; then `lock` |
 | `npm run gameset -- lock` | Adds a lock entry for each new version file. Never rewrites one | Once, when you publish a version: commit the file and its entry together |
 
-`npm run rules -- validate` also lists, per labeled game, the names nothing defines yet. They are errors in a GameSet.
+The same name resolution and dead-end checks run on the labels (`npm run rules -- validate`), across each game with its
+shared definitions.
 
 ## Rules the importer enforces
 
