@@ -8,6 +8,10 @@
         "count": 1,
         "refresh": "start-of-turn"
       },
+      "fast": {
+        "count": 1,
+        "refresh": "start-of-turn"
+      },
       "move": {
         "count": 1,
         "refresh": "start-of-turn"
@@ -22,6 +26,10 @@
       {
         "give": "action",
         "get": "move"
+      },
+      {
+        "give": "action",
+        "get": "fast"
       }
     ],
     "turnOrder": "side-phases"
@@ -72,6 +80,15 @@
       ]
     },
     "extra-action": {
+      "modifiers": [
+        {
+          "on": "slot:action",
+          "op": "add",
+          "value": 1
+        }
+      ]
+    },
+    "battle-trance": {
       "modifiers": [
         {
           "on": "slot:action",
@@ -253,6 +270,20 @@
       ],
       "note": "Talk, drop an item, glance around (6.2).",
       "builtIn": "manual",
+      "grantedBy": "basic"
+    },
+    "use-item": {
+      "coverage": "partial",
+      "gaps": [
+        "choice"
+      ],
+      "note": "Which item, and what it does, is the item's own rule: bandages, a poison vial or a Deep mineral.",
+      "builtIn": "manual",
+      "cost": {
+        "slots": {
+          "fast": 1
+        }
+      },
       "grantedBy": "basic"
     },
     "provoked-attack": {
@@ -478,17 +509,26 @@
       }
     },
     "battle-trance": {
-      "coverage": "partial",
-      "gaps": [
-        "judgment"
-      ],
-      "note": "A second Action for one round; written in the sample.",
-      "builtIn": "manual",
+      "coverage": "full",
+      "gaps": [],
       "cost": {
+        "slots": {
+          "fast": 1
+        },
         "pay": {
           "ember": 2
         }
       },
+      "steps": [
+        {
+          "do": "apply",
+          "condition": "battle-trance",
+          "for": {
+            "count": 1,
+            "unit": "round"
+          }
+        }
+      ],
       "grantedBy": {
         "talent": "Battle Trance"
       }
@@ -662,7 +702,7 @@
       "builtIn": "manual",
       "cost": {
         "slots": {
-          "action": 1
+          "fast": 1
         },
         "pay": {
           "ember": 2
@@ -738,7 +778,7 @@
       "builtIn": "manual",
       "cost": {
         "slots": {
-          "action": 1
+          "fast": 1
         },
         "pay": {
           "ember": 2

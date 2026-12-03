@@ -1,6 +1,6 @@
 {
   "$comment": "Core resolution data. Source of truth: rules/core-rules.md §2, §6.3 and §6.7. Change both together (see CLAUDE.md).",
-  "version": "0.4",
+  "version": "0.5",
   "difficulties": [
     { "name": "Easy", "dc": 8 },
     { "name": "Standard", "dc": 12 },

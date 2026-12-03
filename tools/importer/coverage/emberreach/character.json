@@ -685,7 +685,7 @@
             "rows": {
               "Taunt": {
                 "calling": "Warden",
-                "cost": "1 Ember",
+                "cost": "Action · 1 Ember",
                 "text": "One foe must target you on its next turn or take a Bane on every attack."
               },
               "Shield Wall": {
@@ -740,8 +740,8 @@
               },
               "Battle Trance": {
                 "calling": "Blade",
-                "cost": "2 Ember",
-                "text": "For one round, take two Actions."
+                "cost": "Fast · 2 Ember",
+                "text": "You get +1 Action until the end of the round."
               },
               "Overchannel": {
                 "calling": "Hexer",
@@ -775,7 +775,7 @@
               },
               "Sanctuary": {
                 "calling": "Mender",
-                "cost": "2 Ember",
+                "cost": "Action · 2 Ember",
                 "text": "Your zone becomes holy ground. Foes there take a Bane until your next turn."
               },
               "Stitch the Soul": {
@@ -805,7 +805,7 @@
               },
               "Volley": {
                 "calling": "Pathfinder",
-                "cost": "1 Ember",
+                "cost": "Action · 1 Ember",
                 "text": "Attack every foe in one zone with a single roll."
               },
               "Trapper": {
@@ -840,7 +840,7 @@
               },
               "Silver Song": {
                 "calling": "Silvertongue",
-                "cost": "2 Ember",
+                "cost": "Fast · 2 Ember",
                 "text": "All allies in your zone recover 1d6 Grit."
               },
               "Cutpurse": {
@@ -850,7 +850,7 @@
               },
               "Mockery": {
                 "calling": "Silvertongue",
-                "cost": "1 Ember",
+                "cost": "Action · 1 Ember",
                 "text": "One foe takes a Bane on its next attack and must target you."
               },
               "A Friend Everywhere": {
@@ -880,7 +880,7 @@
               },
               "Shared Dose": {
                 "calling": "Kilnheart",
-                "cost": "2 Ember",
+                "cost": "Fast · 2 Ember",
                 "text": "An ally in reach gains one of your minerals until the scene ends."
               },
               "Last Spark": {

@@ -132,7 +132,7 @@ A condition changes the economy with a modifier on `slot:name`, such as `{ "on":
 
 | Game | Economy |
 |---|---|
-| Emberreach | An Action and a Move each turn, a Reaction each round; an Action can be traded for a Move. Side phases |
+| Emberreach | An Action, a Fast action and a Move each turn, a Reaction each round; an Action can be traded for a Move or a second Fast action (core rules §6.2, v0.5). Side phases |
 | D&D SRD 5.2.1 | An Action, a Bonus Action, a Reaction and one object interaction a turn, and movement up to Speed. Initiative |
 | Dungeon World | None: a move starts when the fiction matches its trigger, and nothing is spent |
 | Blades in the Dark | None: a player picks one of 12 rated actions to roll. They are a table |

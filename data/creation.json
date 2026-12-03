@@ -1,6 +1,6 @@
 {
   "$comment": "Hero creation data for the character sheet UI (VTTER-47). Source of truth: rules/core-rules.md §3 (making a hero, ancestries, backgrounds, derived numbers), §4 (callings, §4.7 minerals), §5.3 (starting spells), §7.3 (kits). Change both together (see CLAUDE.md).",
-  "version": "0.4",
+  "version": "0.5",
   "attributeArray": [3, 2, 1, 1, 0, -1],
   "ancestryCapAtLevel1": 4,
   "freeSkillRanks": 2,
@@ -34,7 +34,7 @@
       "signature": "Bulwark",
       "signatureText": "As a Reaction, when an ally within reach is attacked, you take the hit instead and roll your own dodge with a Boon.",
       "talents": [
-        { "name": "Taunt", "cost": "1 Ember", "text": "One foe must target you on its next turn or take a Bane on every attack." },
+        { "name": "Taunt", "cost": "Action · 1 Ember", "text": "One foe must target you on its next turn or take a Bane on every attack." },
         { "name": "Shield Wall", "text": "Allies adjacent to you get +1 Dodge." },
         { "name": "Unbreakable", "text": "Once per rest, when you'd take a Wound, take it as 5 Grit damage instead." },
         { "name": "Shove", "text": "When you hit, also push the target one zone or knock it prone." },
@@ -54,7 +54,7 @@
         { "name": "Blooded", "cost": "1 Ember", "text": "+1 weapon die of damage to a foe already below half Grit." },
         { "name": "Dancer", "text": "Moving through foes' zones never provokes." },
         { "name": "Executioner", "text": "Your critical range is 19–20." },
-        { "name": "Battle Trance", "cost": "2 Ember", "text": "For one round, take two Actions." }
+        { "name": "Battle Trance", "cost": "Fast · 2 Ember", "text": "You get +1 Action until the end of the round." }
       ],
       "kit": "Two light weapons or one versatile weapon, light armor", "shield": false
     },
@@ -81,7 +81,7 @@
       "signatureText": "Casts Divine spells with Spirit. Starts with 3 spells and learns 1 per level. Always has Mend Wounds.",
       "casting": { "attribute": "Spirit", "list": "Divine", "startingSpells": 3, "perLevel": 1, "always": ["Mend Wounds"] },
       "talents": [
-        { "name": "Sanctuary", "cost": "2 Ember", "text": "Your zone becomes holy ground. Foes there take a Bane until your next turn." },
+        { "name": "Sanctuary", "cost": "Action · 2 Ember", "text": "Your zone becomes holy ground. Foes there take a Bane until your next turn." },
         { "name": "Stitch the Soul", "text": "During a rest, remove 1 extra Wound from one ally." },
         { "name": "Searing Faith", "text": "Your melee hits deal +1d4 fire damage." },
         { "name": "Last Rites", "cost": "Reaction · 2 Ember", "text": "An ally about to be taken Down stays at 1 Grit instead." },
@@ -96,7 +96,7 @@
       "signature": "Quarry",
       "signatureText": "Mark one foe per scene. You get a Boon on all Tests against it and always know where it is.",
       "talents": [
-        { "name": "Volley", "cost": "1 Ember", "text": "Attack every foe in one zone with a single roll." },
+        { "name": "Volley", "cost": "Action · 1 Ember", "text": "Attack every foe in one zone with a single roll." },
         { "name": "Trapper", "text": "During a rest, set 2 traps. Each deals 2d6 and roots its victim in place." },
         { "name": "Ghost Step", "text": "Stealth in the wilds always gets a Boon." },
         { "name": "Animal Companion", "text": "A hawk, hound, or wolf that acts on your turn." },
@@ -112,9 +112,9 @@
       "signatureText": "Once per round, when you hit a foe that an ally is next to, or one that hasn't acted yet, add +2d6 damage.",
       "talents": [
         { "name": "Inspire", "cost": "Reaction · 1 Ember", "text": "Give an ally a Boon on any Test." },
-        { "name": "Silver Song", "cost": "2 Ember", "text": "All allies in your zone recover 1d6 Grit." },
+        { "name": "Silver Song", "cost": "Fast · 2 Ember", "text": "All allies in your zone recover 1d6 Grit." },
         { "name": "Cutpurse", "text": "Sleight Tests to steal or plant items always get a Boon." },
-        { "name": "Mockery", "cost": "1 Ember", "text": "One foe takes a Bane on its next attack and must target you." },
+        { "name": "Mockery", "cost": "Action · 1 Ember", "text": "One foe takes a Bane on its next attack and must target you." },
         { "name": "A Friend Everywhere", "text": "In any town, you know someone useful." },
         { "name": "Vanish", "text": "Once per scene, after an attack, become hidden if any cover is nearby." }
       ],
@@ -130,7 +130,7 @@
         { "name": "Twin Draught", "text": "Hold two minerals at once." },
         { "name": "Wide Palate", "text": "Learn 2 more minerals." },
         { "name": "Quick Swallow", "text": "Use Crucible as a Reaction." },
-        { "name": "Shared Dose", "cost": "2 Ember", "text": "An ally in reach gains one of your minerals until the scene ends." },
+        { "name": "Shared Dose", "cost": "Fast · 2 Ember", "text": "An ally in reach gains one of your minerals until the scene ends." },
         { "name": "Last Spark", "text": "End a held mineral to add +2d6 damage to a hit." },
         { "name": "Tempered Gut", "text": "Immune to poison. Boon on Tests against disease." }
       ],
