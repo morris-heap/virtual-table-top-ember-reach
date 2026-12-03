@@ -60,6 +60,22 @@ A suggested bar, which is the user's to set: at least 50% `full` on that new sam
 | `roll` results are read by name | How a natural die and the total are both read |
 | Formulas | Our own parser or CEL ([comparison](../object-model/formulas.md)). Proposed: our own |
 
+**Answered on 2026-12-03** ([decision](../decisions/2026-12-03-gameset-effect-rules.md)). The table above is kept as
+it was asked:
+
+- Property declarations with types, and `boolean` and `reference`, are settled. `lookup(self, name)` reads a Property
+  named by a value. Creation limits use a filtered `ask`. Rows computed from rows, and requiring every Property to be
+  declared, go to VTTER-132.
+- Modifiers stack by each Property's own rule, `set` then `add` then the limits. `roll:name` matches a DiceCheck's name,
+  and `once` ends only its own modifier.
+- Reactions order through `rolled:<check>` and the handler order. The GM, or the Host with no GM, answers for a Player
+  who is away.
+- Naturals and margins are `.natural` and `.margin`, and a `dice-pool` may set `zero`. Dice sizes from Properties wait
+  for the weapons table (VTTER-132).
+- Formulas use our own parser.
+- What a table hands to map code, and range and area, are VTTER-132's shared definitions (areas, section 3.3 of the
+  [round 2 update](../object-model/design-round2.md)), not this decision.
+
 ## Consequences
 
 - The effects draft and the [rule format](../object-model/rule-format.md) are one format. This adds `modifiers`,

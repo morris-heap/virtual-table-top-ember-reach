@@ -85,8 +85,9 @@ If each were solved, with the rules it appears in as the most it could free:
    a range, a shape and who is picked, and the app would find them. Nearly every D&D spell needs it.
 2. **Typed damage and variable dice** (`parameter`, `roll-change`). Dice whose size is a Property, a type on added dice,
    and naturals and margins on a DiceCheck.
-3. **Events with a before** (`interrupt`) and **changes to rules** (`rule-change`). These need VTTER-131's ordering,
-   pausing and undo.
+3. **Events with a before** (`interrupt`) and **changes to rules** (`rule-change`). Settled on
+   [2026-12-03](../decisions/2026-12-03-gameset-effect-rules.md): `rolled:<check>` writes a change to a roll already
+   made. Preventing or replacing other events, and `rule-change`, stay open.
 4. **Filters on `ask` and `count`** (`choice`, `repeat`).
 
 None of these touches the 87 rules that need a person. A good manual result, where the app shows the rule's text and

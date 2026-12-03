@@ -1,7 +1,8 @@
 # Formulas, and other designs (VTTER-103)
 
 How a [rule](rule-format.md) writes a value, and what was compared before choosing. Back to the
-[object model](README.md). VTTER-131 settles both.
+[object model](README.md). Settled on [2026-12-03](../decisions/2026-12-03-gameset-effect-rules.md) (VTTER-131):
+**our own parser**, with the rules below.
 
 ## The language
 
@@ -14,15 +15,20 @@ Values only: a formula reads Properties and never changes one. It has no loops, 
 | Arithmetic | `+ - * /`, a leading `-` |
 | Comparisons | `== != < <= > >=`, not chained |
 | Logic | `and`, `or`, `not` |
-| Functions | `min`, `max` (two or more), `floor(x)`, `abs(x)`, `if(test, then, else)`, `lookup(table, row)` or `lookup(table, row, column)`, `count(table)` or `count(table, column, value)`, `has(condition)` |
+| Functions | `min`, `max` (two or more), `floor(x)`, `ceil(x)`, `abs(x)`, `if(test, then, else)`, `lookup(table, row)` or `lookup(table, row, column)`, `count(table)` or `count(table, column, value)`, `has(condition)` |
 
 Loosest binding first: `or`, `and`, comparisons, `+ -`, `* /`, leading `-` and `not`.
 
 **A hyphen between two name characters is part of the name**, so subtraction needs spaces: `flux - containment`. The
 paper tests already write it so. A formula has at most 200 characters and 20 levels of nesting.
 
-Not settled: division by zero, rounding apart from `floor`, and what a missing Property reads as. They matter once an
-engine works formulas out.
+- **Division by zero** gives 0, and the log records a warning, so one bad number can't stop a battle.
+- **Rounding** is only ever written: `floor` or `ceil`. Nothing rounds by itself. `ceil` is new, and the parser gains
+  it in VTTER-131 part 2.
+- **A missing Property** is refused by the GameSet check once names resolve (VTTER-132). At runtime, a declared
+  Property with no value yet reads as its `default`.
+- **A Property named by a value:** an Entity is a table of its Properties, so `lookup(self, castingAttribute)` reads
+  the Property whose name is in `castingAttribute`. This replaces a chain of `if` ([coverage test](coverage-test.md)).
 
 ## Choosing how to read formulas
 
@@ -48,9 +54,9 @@ How CEL differs from what the draft writes, from its
 - There is no automatic conversion between whole numbers and decimals, so `budget * 0.5` needs a conversion.
 - `min`, `max`, `floor`, `abs`, `lookup` and `count` would be functions we register.
 
-**Recommendation:** keep our own parser for the draft's language. CEL's guarantees are real, but we would rename every
-table, replace `has`, and still write most functions ourselves, and these formulas are small. Take CEL instead if
-VTTER-131 wants typed formulas, string or list operations, or rules from other programs.
+**Chosen: our own parser.** CEL's guarantees are real, but we would rename every table, replace `has`, and still write
+most functions ourselves, and these formulas are small. VTTER-131 found no need for typed formulas, string or list
+operations, or rules from other programs, which were the reasons to take CEL.
 
 ## Foundry's Pathfinder 2e rule elements
 

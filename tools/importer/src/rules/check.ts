@@ -43,7 +43,8 @@ const NAME = /^[A-Za-z_][\w-]*(\.[\w-]+)*$/
 const DICE = /^(?:(?:\d+|[A-Za-z_][\w.-]* )?d(?:\d+|F))$/
 // A modifier may take dice away: "-1d4".
 const SIGNED_DICE = /^-?(?:(?:\d+|[A-Za-z_][\w.-]* )?d(?:\d+|F))$/
-const TARGET = /^(self|target|side|game|within (\d+|[A-Za-z_][\w.-]*))$/
+// `condition`: the condition whose handler started the effect, for the values it carries.
+const TARGET = /^(self|target|side|game|condition|within (\d+|[A-Za-z_][\w.-]*))$/
 
 type Obj = Record<string, unknown>
 const isObject = (value: unknown): value is Obj => typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -219,7 +220,7 @@ export function checkRule(rule: unknown, outside: Outside = {}): Checked {
       if (!action) return say(here, `unknown action "${String(step.do)}"`)
       unknown(here, step, [...COMMON, ...STEP_KEYS[action]])
       if (step.target !== undefined && !(typeof step.target === 'string' && TARGET.test(step.target))) {
-        say(here, 'target must be self, target, side, game or "within N"')
+        say(here, 'target must be self, target, side, game, condition or "within N"')
       }
       if (step.when !== undefined) formula(`${here}.when`, step.when)
 
@@ -289,8 +290,12 @@ export function checkRule(rule: unknown, outside: Outside = {}): Checked {
             condition(here, step.condition)
             changed.push(String(step.condition))
           }
-          if (step.until !== undefined && !isName(step.until)) say(here, 'until must name an event')
-          else if (step.until !== undefined && !events.includes(step.until as string)) say(here, `no event "${String(step.until)}": list it in events`)
+          if (step.until !== undefined) {
+            // `changed:x` and `rolled:x` are the app's own events, so a rule needn't list them.
+            const appEvent = typeof step.until === 'string' ? /^(changed|rolled):(.*)$/.exec(step.until) : null
+            if (appEvent ? !isName(appEvent[2]) : !isName(step.until)) say(here, 'until must name an event')
+            else if (!appEvent && !events.includes(step.until as string)) say(here, `no event "${String(step.until)}": list it in events`)
+          }
           if (step.amount !== undefined) formula(`${here}.amount`, step.amount)
           if (step.with !== undefined) row(`${here}.with`, step.with)
           if (step.for !== undefined) span(`${here}.for`, step.for)
@@ -445,7 +450,12 @@ export function checkRule(rule: unknown, outside: Outside = {}): Checked {
     if (action.trigger !== undefined) {
       if (!isName(action.trigger) || !events.includes(action.trigger)) say(here, `no event "${String(action.trigger)}": list it in events`)
     } else if (offTurn || action.timing === 'off-turn') say(here, 'an action taken off your turn needs a trigger')
-    if (action.when !== undefined) formula(`${here}.when`, action.when)
+    if (action.when !== undefined) {
+      // An action is offered only while `when` is true, so what it reads there is read before its steps run.
+      reads = []
+      formula(`${here}.when`, action.when)
+      for (const name of reads) kept.add(`${here}\n${name}`)
+    }
     if (action.limit !== undefined) {
       const limit = action.limit
       if (!isObject(limit)) say(`${here}.limit`, 'needs a count and a per')
