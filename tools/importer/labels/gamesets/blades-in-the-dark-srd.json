@@ -4,6 +4,18 @@
   "attribution": "This work is based on Blades in the Dark (found at http://www.bladesinthedark.com/), product of One Seven Design, developed and authored by John Harper, and licensed for our use under the Creative Commons Attribution 3.0 Unported license (http://creativecommons.org/licenses/by/3.0/).",
   "none": "A player picks one of 12 rated actions to roll, and the GM sets the order of play. Nothing is spent.",
   "turnOrder": "free",
+  "groups": {
+    "crew": {
+      "properties": {
+        "coin": { "type": "int", "min": 0, "default": 0, "live": true },
+        "heat": { "type": "int", "min": 0, "max": 9, "default": 0, "live": true },
+        "rep": { "type": "int", "min": 0, "default": 0, "live": true },
+        "reputation": { "type": "string", "max": 40 },
+        "tier": { "type": "int", "min": 0, "max": 4, "default": 0, "live": true },
+        "wanted": { "type": "int", "min": 0, "max": 4, "default": 0, "live": true }
+      }
+    }
+  },
   "tables": {
     "action-ratings": {
       "rows": {

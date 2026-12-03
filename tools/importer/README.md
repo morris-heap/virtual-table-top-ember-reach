@@ -86,7 +86,7 @@ is listed key by key. Nothing is lost either way: every run fails if a value in 
 
 | Command | Does | Needs the downloads |
 |---|---|---|
-| `npm run rules -- validate` | Checks every record and roll type, lists event loops, and warns about effects nothing starts and Properties no rule reads across each game. `npm test` does the same checks | No |
+| `npm run rules -- validate` | Checks every record and roll type, lists event loops, and warns about effects nothing starts, Properties no rule reads, and names nothing defines across each game. `npm test` does the same checks | No |
 | `npm run rules -- report` | Prints the counts for both rounds, and each spot-check round's disagreements by kind and by game | No |
 | `npm run rules -- sample` | Draws the sample and writes its text to `out/sample/`. Warns about an entry that seems to hold another's title | Yes |
 | `npm run rules -- verify` | Checks that each record's source text is unchanged and that no run of 8 words from it is in the record's locator, note or rule | Yes |
@@ -142,6 +142,19 @@ It prints each area with how many entries `coverage/<game>/` holds, and writes t
 `<game>.json`, a table for each area marked `drafted`, and `<game>-missing.md`. To start a game's coverage, copy the
 draft to `coverage/<game>/`, then write and rate its rules. **A third-party draft holds the source's content, so never
 commit it.**
+
+## GameSet schema
+
+`src/gameset/` checks published GameSet versions against [the schema](../../docs/object-model/schema.md): settings,
+Property declarations, PropertyTables, rules, Materials, name resolution, event loops, the hash lock and the patch rules.
+It takes parsed objects, so the app and API loader can import it.
+
+| Command | Does | When |
+|---|---|---|
+| `npm run gameset -- check` | Checks every file in `data/gamesets/<id>/versions/` against `data/gamesets/versions.lock.json`, the patch before it, `data/materials.json` and `data/gamesets/<id>/loops.json`, and the latest patch of each edition against the schema. Exits 1 on a problem. CI runs it | After any change to `data/gamesets/` or `data/materials.json` |
+| `npm run gameset -- lock` | Adds a lock entry for each new version file. Never rewrites one | Once, when you publish a version: commit the file and its entry together |
+
+`npm run rules -- validate` also lists, per labeled game, the names nothing defines yet. They are errors in a GameSet.
 
 ## Rules the importer enforces
 

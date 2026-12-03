@@ -2,6 +2,8 @@
  * The labeled set: one record for each sampled rule, and the roll types of each game. The rubric for `coverage` and the
  * gap codes are in docs/object-model/rule-format.md. They were fixed before the first label.
  */
+import { unresolvedNames } from '../gameset/resolve.ts'
+import type { GameSetDefinition } from '../gameset/schema.ts'
 import { approvedSource, type Manifest, Refusal } from '../manifest.ts'
 import { checkEconomy, checkRoll, checkRule, TURN_ORDERS, type Economy, type Facts } from './check.ts'
 
@@ -95,6 +97,8 @@ export interface GameSetFile {
   tables?: object
   effects?: object
   conditions?: object
+  /** Group types, such as a crew: a named set of Entities with its own Properties (docs/object-model/README.md#groups). */
+  groups?: Record<string, { properties: Record<string, unknown> }>
   choices?: Record<string, Choice>
   actions: Record<string, Rating & { note?: string } & Record<string, unknown>>
 }
@@ -116,6 +120,11 @@ export function economyOf(file: GameSetFile | undefined): Economy | null | undef
   if (!file) return undefined
   if (file.none !== undefined) return null
   return checkEconomy(file.actionEconomy, 'actionEconomy', file.events ?? []).economy
+}
+
+/** The group types a game declares, or undefined when there is no game set file to say. */
+export function groupsOf(file: GameSetFile | undefined): string[] | undefined {
+  return file ? Object.keys(file.groups ?? {}) : undefined
 }
 
 /** The rule a game set file amounts to, its actions without their ratings. */
@@ -150,7 +159,19 @@ export function checkGameSet(file: GameSetFile, manifest: Manifest, rollTypes: R
   const problems = stamp(manifest, file, at)
   for (const key of Object.keys(file)) {
     if (!['sourceId', 'license', 'attribution', 'actionEconomy', 'none', 'turnOrder', 'events', 'uses', 'tables', 'effects',
-      'conditions', 'choices', 'actions'].includes(key)) problems.push(`${at}: unknown field "${key}"`)
+      'conditions', 'groups', 'choices', 'actions'].includes(key)) problems.push(`${at}: unknown field "${key}"`)
+  }
+  if (file.groups !== undefined) {
+    if (typeof file.groups !== 'object' || file.groups === null || Array.isArray(file.groups)) problems.push(`${at}: groups must be an object`)
+    else {
+      for (const [name, group] of Object.entries(file.groups)) {
+        if (!/^[A-Za-z_][\w-]*$/.test(name)) problems.push(`${at}: group type "${name}" must be a name`)
+        const properties = (group as { properties?: unknown })?.properties
+        if (typeof properties !== 'object' || properties === null || Array.isArray(properties) || !Object.keys(properties).length) {
+          problems.push(`${at}: group ${name} lists its properties`)
+        }
+      }
+    }
   }
   if ((file.actionEconomy === undefined) === (file.none === undefined)) {
     problems.push(`${at}: declare an actionEconomy, or say in "none" why the game has none`)
@@ -170,6 +191,7 @@ export function checkGameSet(file: GameSetFile, manifest: Manifest, rollTypes: R
     economy: file.none !== undefined ? null : undefined,
     checks: Object.keys(rollTypes.find((r) => r.sourceId === file.sourceId)?.checks ?? {}),
     resources,
+    groups: groupsOf(file),
   }).problems.map((p) => `${at}: ${p}`))
   for (const [name, choice] of Object.entries(file.choices ?? {})) {
     if (typeof choice?.table !== 'string') problems.push(`${at}: choice ${name} needs a table`)
@@ -240,7 +262,8 @@ export function checkRecord(record: RuleRecord, manifest: Manifest, rollTypes: R
   else {
     const checks = Object.keys(rollTypes.find((r) => r.sourceId === record.sourceId)?.checks ?? {})
     const economy = economyOf(gameSets.find((g) => g.sourceId === record.sourceId))
-    problems.push(...checkRule(record.rule, { checks, economy, resources }).problems.map((p) => `${at}: ${p}`))
+    const groups = groupsOf(gameSets.find((g) => g.sourceId === record.sourceId))
+    problems.push(...checkRule(record.rule, { checks, economy, resources, groups }).problems.map((p) => `${at}: ${p}`))
     const file = gameSets.find((g) => g.sourceId === record.sourceId)
     problems.push(...costsWithoutAction(record.rule, resources, file).map((p) => `${at}: ${p}`))
   }
@@ -347,6 +370,29 @@ export function gameWarnings(files: LabelFile[], rollTypes: RollTypes[], gameSet
     }
   }
   return warnings
+}
+
+/**
+ * The names each labeled game reads that nothing it defines resolves (design round 2, section 3.1), by the same rules as
+ * a GameSet (src/gameset/resolve.ts). The labels declare no Properties yet, so most are Properties: they stay warnings
+ * until the shared definitions arrive (VTTER-132, part 2), and are errors in a published GameSet.
+ */
+export function unresolvedByGame(files: LabelFile[], rollTypes: RollTypes[], gameSets: GameSetFile[] = []): Map<string, string[]> {
+  const records = files.flatMap((file) => file.records)
+  const games = [...new Set([...records.map((r) => r.sourceId), ...gameSets.map((g) => g.sourceId)])].sort()
+  return new Map(games.map((game) => {
+    const checks = Object.keys(rollTypes.find((r) => r.sourceId === game)?.checks ?? {})
+    const file = gameSets.find((g) => g.sourceId === game)
+    const rules = [...(file ? [gameSetRule(file)] : []), ...records.filter((r) => r.sourceId === game && r.rule).map((r) => r.rule as Record<string, unknown>)]
+    const merged = (key: string) => Object.assign({}, ...rules.map((rule) => (rule[key] && typeof rule[key] === 'object' ? rule[key] : {})))
+    const facts = rules.map((rule) => checkRule(rule, { checks }).facts)
+    const definition = {
+      tables: merged('tables'), formulas: merged('formulas'), diceChecks: merged('diceChecks'), groups: file?.groups ?? {},
+    } as unknown as GameSetDefinition
+    return [game, unresolvedNames(definition, {
+      reads: facts.flatMap((f) => f.reads), locals: facts.flatMap((f) => f.locals), carried: facts.flatMap((f) => f.carried),
+    })]
+  }))
 }
 
 /**

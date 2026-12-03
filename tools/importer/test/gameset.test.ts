@@ -1,0 +1,323 @@
+/**
+ * The GameSet schema and published versions (VTTER-132): docs/object-model/schema.md and
+ * docs/decisions/2026-12-03-gameset-versions.md. One test for each refusal.
+ */
+import { describe, expect, it } from 'vitest'
+import { checkDefinition, type GameSetDefinition, type TableDef } from '../src/gameset/schema.ts'
+import { checkStore, comparePatches, hashText, lockStore, type Store, type VersionFile } from '../src/gameset/versions.ts'
+import { checkRule, TURN_ORDERS } from '../src/rules/check.ts'
+import { unresolvedByGame, type RuleRecord } from '../src/rules/records.ts'
+import { MATERIALS, nextPatch, pebblefall } from './fixtures/pebblefall.ts'
+
+const problems = (def: unknown) => checkDefinition(def, { materials: MATERIALS }).problems.join('\n')
+const edit = (change: (def: GameSetDefinition) => void) => {
+  const def = pebblefall()
+  change(def)
+  return def
+}
+const sling = (def: GameSetDefinition) => def.tables!.sling!
+const walker = (def: GameSetDefinition) => def.tables!.walker! as Required<TableDef>
+
+describe('the schema', () => {
+  it('passes a whole, well-formed GameSet', () => {
+    expect(problems(pebblefall())).toBe('')
+  })
+
+  it('refuses a missing row', () => {
+    expect(problems(edit((d) => { walker(d).properties.sling!.default = 'boulder' }))).toMatch(/sling: default names no row of sling/)
+  })
+
+  it('refuses a missing table', () => {
+    expect(problems(edit((d) => { walker(d).properties.sling!.table = 'catapult' }))).toMatch(/no table "catapult"/)
+    expect(problems(edit((d) => { d.formulas = { reach: 'lookup(catapult, 1)' } }))).toMatch(/no table "catapult"/)
+  })
+
+  it('refuses a missing effect', () => {
+    expect(problems(edit((d) => { (d.actions as any).throw.steps[1].effect = 'miss' }))).toMatch(/no effect "miss"/)
+  })
+
+  it('refuses a missing event', () => {
+    expect(problems(edit((d) => { d.handlers = [{ on: 'dusk', apply: 'hit' }] }))).toMatch(/no event "dusk"/)
+  })
+
+  it('refuses a value of the wrong type, out of range, or a wrong default', () => {
+    expect(problems(edit((d) => { (sling(d).rows!.pebble as any).reach = 'far' }))).toMatch(/rows\.pebble\.reach: must be a whole number/)
+    expect(problems(edit((d) => { (sling(d).rows!.pebble as any).harm = -1 }))).toMatch(/harm: is below the minimum, 0/)
+    expect(problems(edit((d) => { (sling(d).rows!.pebble as any).kind = 'huge' }))).toMatch(/kind: is one of light, heavy/)
+    expect(problems(edit((d) => { d.properties!.round!.default = 'one' }))).toMatch(/properties\.round: default must be a whole number/)
+    expect(problems(edit((d) => { walker(d).properties.guard = { type: 'int', min: 1, options: ['a'] } as any })))
+      .toMatch(/"options" doesn't go on a int Property/)
+    expect(problems(edit((d) => { walker(d).properties.guard = { type: 'colour' } as any }))).toMatch(/unknown type "colour"/)
+  })
+
+  it('refuses a row that leaves out a column with no default', () => {
+    expect(problems(edit((d) => { delete (sling(d).rows!.pebble as any).aim }))).toMatch(/rows\.pebble: needs "aim", which has no default/)
+  })
+
+  it('refuses a stored value for a formula Property', () => {
+    expect(problems(edit((d) => { sling(d).properties!.total = { type: 'formula', value: 'aim + harm' }; (sling(d).rows!.pebble as any).total = 3 })))
+      .toMatch(/is a formula, which is worked out and never stored/)
+  })
+
+  it('refuses an unreadable formula', () => {
+    expect(problems(edit((d) => { walker(d).properties.strain!.value = 'max(0, wear -' }))).toMatch(/properties\.strain: Unexpected end/)
+    expect(problems(edit((d) => { (d.diceChecks as any).shot.add = 'sling.aim +' }))).toMatch(/diceChecks\.shot: Unexpected end/)
+  })
+
+  it('refuses an effect that applies itself', () => {
+    expect(problems(edit((d) => { (d.effects as any).hit.push({ do: 'apply', effect: 'hit' }) }))).toMatch(/effects\.hit: applies itself/)
+  })
+
+  it('refuses a name that nothing defines', () => {
+    expect(problems(edit((d) => { (d.diceChecks as any).shot.add = 'sling.speed' }))).toMatch(/names: "sling\.speed" is read/)
+    expect(problems(edit((d) => { (d.effects as any).hit[0].value = 'heft' }))).toMatch(/names: "heft" is read/)
+    expect(problems(edit((d) => { walker(d).properties.strain!.value = 'wear - stamina' }))).toMatch(/names: "stamina" is read/)
+  })
+
+  it('resolves locals, carried values, game Properties and one step through a reference', () => {
+    const def = edit((d) => {
+      d.conditions = { dazed: { handlers: [{ on: 'start-of-turn', apply: [{ do: 'add', property: 'wear', value: 'condition.sting' }] }] } }
+      ;(d.effects as any).daze = [{ do: 'apply', condition: 'dazed', with: { sting: 1 } }]
+      ;(d.actions as any).throw.steps.push({ do: 'apply', effect: 'daze', target: 'target', when: 'shotRoll.natural == 10 and game.round > 0' })
+      ;(d.diceChecks as any).shot.add = 'self.sling.aim + strain'
+    })
+    expect(problems(def)).toBe('')
+  })
+
+  it('joins a group only through a reference named after its type', () => {
+    const band = { properties: { coin: { type: 'int' as const, min: 0, default: 0, live: true } } }
+    const joined = edit((d) => {
+      d.groups = { band }
+      walker(d).properties.band = { type: 'reference', group: 'band', live: true }
+      ;(d.effects as any).hit.push({ do: 'add', target: 'group:band', property: 'coin', value: 'band.coin + 1' })
+    })
+    expect(problems(joined)).toBe('')
+    expect(problems(edit((d) => { d.groups = { band }; walker(d).properties.band = { type: 'int' } })))
+      .toMatch(/properties\.band: is named after the group type "band"/)
+    expect(problems(edit((d) => { (d.effects as any).hit[0].target = 'group:band' }))).toMatch(/no group type "band"/)
+  })
+
+  it('allows alternate-entities in a GameSet only, not in the rule format\'s shared turn orders', () => {
+    expect(TURN_ORDERS).not.toContain('alternate-entities')
+    const economy = { slots: { die: { count: 1, refresh: 'start-of-turn' } }, turnOrder: 'alternate-entities' }
+    expect(checkRule({ actionEconomy: economy }).problems.join('\n')).toMatch(/turnOrder is one of side-phases, initiative, free$/m)
+    expect(problems(pebblefall())).toBe('')
+  })
+
+  it('refuses an unknown setting or key, and uses', () => {
+    expect(problems(edit((d) => { d.gm = 'sometimes' }))).toMatch(/gm: is one of/)
+    expect(problems(edit((d) => { d.dice = 'cards' }))).toMatch(/dice: is one of server, device/)
+    expect(problems(edit((d) => { d.turnOrder = 'whenever' }))).toMatch(/turnOrder: is one of/)
+    expect(problems(edit((d) => { d.sides = { fixed: ['red'] } }))).toMatch(/sides\.fixed: lists two or more/)
+    expect(problems(edit((d) => { d.lighting = 'dynamic' }))).toMatch(/unknown key "lighting"/)
+    expect(problems(edit((d) => { d.uses = ['hit'] }))).toMatch(/uses: a published version is whole/)
+    expect(problems(edit((d) => { d.version = '0.1' }))).toMatch(/version: must be edition\.patch/)
+  })
+
+  it('refuses a material that does not exist, or that gives a non-material property', () => {
+    expect(problems(edit((d) => { d.map!.materials!.lava = { ground: { difficult: true } } }))).toMatch(/map\.materials\.lava: no such material/)
+    expect(problems(edit((d) => { d.map!.materials!.mud = { ground: { patrol: 'loop' } } }))).toMatch(/"patrol" isn't marked material/)
+    expect(problems(edit((d) => { d.map!.materials!.mud = { ground: { burning: true } } }))).toMatch(/no map property "burning"/)
+  })
+
+  it('needs notes, each about something the version has', () => {
+    expect(problems(edit((d) => { d.notes = [] }))).toMatch(/notes: lists at least one patch note/)
+    expect(problems(edit((d) => { d.notes = [{ about: ['effect.miss'], text: 'Misses hurt now.' }] }))).toMatch(/about "effect\.miss", which this version doesn't have/)
+    expect(problems(edit((d) => { d.notes = [{ about: ['effect.hit', 'sling.pebble'], text: 'Pebbles hit harder.' }] }))).toBe('')
+  })
+
+  it('lists an event loop that stops itself, and refuses one that cannot stop', () => {
+    const loop = { on: 'changed:wear', when: 'wear < 10', apply: [{ do: 'add', property: 'wear', value: 1 }] }
+    const checked = checkDefinition(edit((d) => { d.handlers = [loop] }), { materials: MATERIALS })
+    expect(checked.problems).toEqual([])
+    expect(checked.loops).toEqual(['handlers[0]: changed:wear can change wear again'])
+    const { when: _, ...endless } = loop
+    expect(problems(edit((d) => { d.handlers = [endless] }))).toMatch(/can set itself off again/)
+  })
+})
+
+const fileOf = (def: GameSetDefinition): VersionFile =>
+  ({ gameSet: def.gameSet, file: `${def.version}.json`, text: `${JSON.stringify(def, null, 2)}\n` })
+const storeOf = (defs: GameSetDefinition[], extra: Partial<Store> = {}): Store => {
+  const files = defs.map(fileOf)
+  return { files, lock: lockStore(files, {}).lock, materials: MATERIALS, loops: {}, ...extra }
+}
+const storeProblems = (store: Store) => checkStore(store).problems.join('\n')
+
+describe('the lock', () => {
+  it('passes locked versions', () => {
+    expect(storeProblems(storeOf([pebblefall(), nextPatch(pebblefall())]))).toBe('')
+  })
+
+  it('refuses a locked file that changed', () => {
+    const store = storeOf([pebblefall()])
+    store.files[0]!.text = store.files[0]!.text.replace('Pebble sling', 'Pebble slinger')
+    expect(storeProblems(store)).toMatch(/0\.1\.0\.json: changed after it was published/)
+  })
+
+  it('refuses a lock entry whose file is gone', () => {
+    const store = storeOf([pebblefall(), nextPatch(pebblefall())])
+    store.files.pop()
+    expect(storeProblems(store)).toMatch(/pebblefall@0\.1\.1 has no file: a published version is never removed/)
+  })
+
+  it('refuses a version file with no lock entry', () => {
+    const store = storeOf([pebblefall()])
+    store.files.push(fileOf(nextPatch(pebblefall())))
+    expect(storeProblems(store)).toMatch(/0\.1\.1\.json: has no lock entry/)
+  })
+
+  it('refuses a file whose name and contents disagree', () => {
+    const file = { ...fileOf(pebblefall()), file: '0.2.0.json' }
+    expect(storeProblems({ files: [file], lock: lockStore([file], {}).lock, materials: MATERIALS, loops: {} }))
+      .toMatch(/says it is pebblefall@0\.1\.0, not pebblefall@0\.2\.0/)
+    const named = { ...fileOf(pebblefall()), file: 'latest.json' }
+    expect(storeProblems({ files: [named], lock: {}, materials: MATERIALS, loops: {} })).toMatch(/is named <edition>\.<patch>\.json/)
+  })
+
+  it('adds entries and never rewrites one', () => {
+    const [first, second] = [fileOf(pebblefall()), fileOf(nextPatch(pebblefall()))]
+    const { lock, added } = lockStore([first!, second!], { 'pebblefall@0.1.0': 'kept' })
+    expect(added).toEqual(['pebblefall@0.1.1'])
+    expect(lock['pebblefall@0.1.0']).toBe('kept')
+  })
+
+  it('hashes a Windows and a Linux checkout alike', () => {
+    expect(hashText('{\r\n  "a": 1\r\n}\r\n')).toBe(hashText('{\n  "a": 1\n}\n'))
+    expect(hashText('﻿{}\n')).toBe(hashText('{}\n'))
+  })
+
+  it('refuses removing a material id that a locked version uses', () => {
+    expect(storeProblems(storeOf([pebblefall()], { materials: ['none', 'stone'] })))
+      .toMatch(/uses material "mud", which is gone from data\/materials\.json/)
+  })
+})
+
+describe('patches', () => {
+  const compare = (change: (def: GameSetDefinition) => void, note = true) => {
+    const after = nextPatch(pebblefall())
+    change(after)
+    // Cover every change with a note, unless the test is about notes, so each test sees only its own refusal.
+    if (note) after.notes = [{ about: ['game', 'sling', 'walker', 'stone'], text: 'Changes.' }]
+    return comparePatches(pebblefall(), after).join('\n')
+  }
+
+  it('passes a patch that only adds, with a note about it', () => {
+    expect(comparePatches(pebblefall(), edit((d) => {
+      d.version = '0.1.1'
+      sling(d).rows!.flint = { name: 'Flint sling', reach: 4, aim: 2, harm: 3 }
+      walker(d).properties.heft = { type: 'int', min: 0, default: 1 }
+      d.notes = [{ about: ['sling.flint', 'walker.heft'], text: 'Flint slings reach farther. Walkers now carry heft.' }]
+    }))).toEqual([])
+  })
+
+  it('refuses removing a row, a Property or a table', () => {
+    expect(compare((d) => { delete sling(d).rows!.pebble })).toMatch(/removes "sling\.pebble"/)
+    expect(compare((d) => { delete walker(d).properties.limit })).toMatch(/removes "walker\.limit"/)
+    expect(compare((d) => { delete d.tables!.sling; delete walker(d).properties.sling })).toMatch(/removes "sling"/)
+  })
+
+  it('refuses a rename, which is a removal', () => {
+    expect(compare((d) => {
+      walker(d).properties.toughness = walker(d).properties.guard!
+      delete walker(d).properties.guard
+    })).toMatch(/removes "walker\.guard"/)
+  })
+
+  it('refuses retyping a Property', () => {
+    expect(compare((d) => { walker(d).properties.guard = { type: 'string' } })).toMatch(/changes the type of "walker\.guard" from int to string/)
+  })
+
+  it('refuses pointing a reference or table Property at another table or group', () => {
+    expect(compare((d) => {
+      d.tables!.stone = { properties: { weight: { type: 'int', default: 1 } }, rows: { grit: {} } }
+      walker(d).properties.sling = { type: 'reference', table: 'stone', default: 'grit' }
+    })).toMatch(/points "walker\.sling" at stone instead of sling, which is a change of type/)
+  })
+
+  it('refuses adding a Property with no default to something that existed', () => {
+    expect(compare((d) => { walker(d).properties.heft = { type: 'int', min: 0 } })).toMatch(/adds the Property "walker\.heft" with no default/)
+    expect(compare((d) => { d.properties!.weather = { type: 'string' } })).toMatch(/adds the Property "game\.weather" with no default/)
+  })
+
+  it('refuses narrowing a Property', () => {
+    expect(compare((d) => { walker(d).properties.name!.max = 20 })).toMatch(/lowers the max of "walker\.name"/)
+    expect(compare((d) => { sling(d).properties!.reach!.min = 2 })).toMatch(/raises the min of "sling\.reach"/)
+    expect(compare((d) => { sling(d).properties!.kind!.options = ['light'] })).toMatch(/takes options from "sling\.kind" \(heavy\)/)
+    expect(compare((d) => { walker(d).properties.name!.options = ['Ada'] })).toMatch(/takes options from "walker\.name"/)
+  })
+
+  it('refuses a change that no note is about, from .1 on', () => {
+    expect(compare((d) => { (sling(d).rows!.pebble as any).harm = 3 }, false)).toMatch(/changes "sling\.pebble", but no note is about it/)
+    expect(compare((d) => {
+      (sling(d).rows!.pebble as any).harm = 3
+      d.notes = [{ about: ['sling'], text: 'Pebble slings hit harder: 3 harm.' }]
+    }, false)).toBe('')
+  })
+
+  it('checks every patch against the one before', () => {
+    const third = edit((d) => { d.version = '0.1.2'; delete sling(d).rows!.pebble; d.notes = [{ about: ['sling'], text: 'x' }] })
+    expect(storeProblems(storeOf([pebblefall(), nextPatch(pebblefall()), third]))).toMatch(/0\.1\.2\.json: removes "sling\.pebble"/)
+  })
+})
+
+describe('old versions', () => {
+  // Patch 0 reads a name the current schema can't resolve, and patch 1 fixes it.
+  const broken = () => edit((d) => { (d.diceChecks as any).shot.add = 'sling.speed' })
+  const fixed = () => edit((d) => { d.version = '0.1.1'; d.notes = [{ about: ['check.shot'], text: 'Shots add the sling\'s aim.' }] })
+
+  it('checks the latest patch of each edition against the current schema', () => {
+    expect(storeProblems(storeOf([pebblefall(), { ...broken(), version: '0.1.1', notes: [{ about: ['check.shot'], text: 'x' }] }])))
+      .toMatch(/0\.1\.1\.json: names: "sling\.speed" is read/)
+  })
+
+  it('holds an older patch only to its hash', () => {
+    expect(storeProblems(storeOf([broken(), fixed()]))).toBe('')
+  })
+
+  it('exempts a retired edition from the latest-patch check', () => {
+    const retired = { ...broken(), version: '0.1.1', retired: true as const, notes: [{ about: ['check.shot'], text: 'This edition is retired.' }] }
+    expect(storeProblems(storeOf([pebblefall(), retired]))).toBe('')
+    expect(problems({ ...retired, retired: 'yes' })).toMatch(/retired: is true, or left out/)
+  })
+
+  it('checks each edition on its own', () => {
+    // A new edition may remove what a patch may not.
+    const next = edit((d) => { d.version = '0.2.0'; delete sling(d).rows!.pebble; delete walker(d).properties.sling!.default })
+    expect(storeProblems(storeOf([pebblefall(), next]))).toBe('')
+  })
+})
+
+describe('labeled records', () => {
+  it('lists per game the names nothing defines yet', () => {
+    const rule = {
+      tables: { sling: { rows: { pebble: { aim: 1 } } } },
+      effects: { hit: [{ do: 'roll', dice: '1d6', as: 'harm' }, { do: 'add', target: 'target', property: 'wear', value: 'harm.total + sling.aim + heft' }] },
+    }
+    const files = [{ records: [{ sourceId: 'made-up', rule } as unknown as RuleRecord] }]
+    expect(unresolvedByGame(files, [])).toEqual(new Map([['made-up', ['heft']]]))
+  })
+})
+
+describe('approved loops', () => {
+  const looping = () => edit((d) => {
+    d.handlers = [{ on: 'changed:wear', when: 'wear < 10', apply: [{ do: 'add', property: 'wear', value: 1 }] }]
+  })
+  const loop = 'handlers[0]: changed:wear can change wear again'
+
+  it('refuses a loop nobody approved', () => {
+    expect(storeProblems(storeOf([looping()]))).toMatch(/event loop needs review: handlers\[0\]/)
+  })
+
+  it('passes an approved loop and lists it', () => {
+    const checked = checkStore(storeOf([looping()], { loops: { pebblefall: [{ loop, why: 'Stops at 10 wear.' }] } }))
+    expect(checked.problems).toEqual([])
+    expect(checked.approved).toEqual([`pebblefall: ${loop} (Stops at 10 wear.)`])
+  })
+
+  it('refuses an approval for a loop that is gone, or with no reason', () => {
+    expect(storeProblems(storeOf([pebblefall()], { loops: { pebblefall: [{ loop, why: 'Stops at 10 wear.' }] } })))
+      .toMatch(/is no longer a loop: remove it/)
+    expect(storeProblems(storeOf([looping()], { loops: { pebblefall: [{ loop, why: '' }] } }))).toMatch(/"why": why it always ends/)
+  })
+})

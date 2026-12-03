@@ -32,3 +32,5 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
+      # Every published GameSet version: its lock, the patch rules and the schema (docs/object-model/schema.md).
+      - run: npm run gameset -- check

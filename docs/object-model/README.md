@@ -10,7 +10,7 @@ Confluence. Change both together.
 
 | Document | Contains |
 |---|---|
-| This page | The objects, how they relate, Sides, GameSet settings and the JSON shape |
+| This page | The objects, how they relate, Sides, Groups, GameSet settings and the JSON shape |
 | [effects.md](effects.md) | Rules as PropertyTables: basic actions, events, stacking, pausing, undo, dice, hidden information, performance. Settled by VTTER-131 |
 | [paper-tests.md](paper-tests.md) | Emberreach's Wounds, death rolls and Last Stand, and Fissionbreak's Break check, written as tables, and what they changed |
 | [rule-format.md](rule-format.md) | The effects draft made precise, with the rubric used to rate real rules (VTTER-103) |
@@ -24,7 +24,7 @@ Confluence. Change both together.
 | Layer | Objects | Stored as |
 |---|---|---|
 | **Building blocks** | Property, PropertyTable, GameSet | JSON definitions |
-| **Game objects** | Adventure, Chapter, Scene, Encounter, Scenario, Map, Surface, Enclosure, Route, Portal, Static Object, Entity, DiceCheck, Effect / Condition, Combat Tracker | A small fixed header (id, type, name, links, material) plus PropertyTables |
+| **Game objects** | Adventure, Chapter, Scene, Encounter, Scenario, Map, Surface, Enclosure, Route, Portal, Static Object, Entity, Group, DiceCheck, Effect / Condition, Combat Tracker | A small fixed header (id, type, name, links, material) plus PropertyTables |
 | **Platform objects** | Player, Profile, Friendship, Chat Message, Game, GM, Roll Log | Fixed fields in code |
 
 Platform objects decide **who may see and change what**, so they are never editable Properties.
@@ -69,6 +69,7 @@ Platform objects decide **who may see and change what**, so they are never edita
 | **Portal** | A way through or across an Enclosure edge or a Route | Door, gate, window, bridge | Connects places | Live |
 | **Static Object** | A fixed thing, which may offer actions | Chair, lever, trap, pressure plate | Plot devices, detail and things to use | Live |
 | **Entity** | Controllable object. Anything that acts on a turn. May have a `side` | PC, NPC, creature, vehicle, Frame, airplane | What players and the GM control | On maps VTTER-112 |
+| **Group** | A named set of Entities with its own Properties. Never acts ([Groups](#groups)) | A Blades crew with its coin and heat | Holds what belongs to several Entities together, once | Planned |
 
 ### Play
 
@@ -125,6 +126,8 @@ flowchart TD
   RollLog -->|records| DiceCheck
   DiceCheck -->|can cause| Effect[Effect / Condition]
   Entity -->|has| Effect
+  Entity -->|member of| Group
+  Game --> Group
 ```
 
 A Player also owns the Adventures and Maps they write. PropertyTables hold the data of every game object.
@@ -162,6 +165,32 @@ A Side with no Entities left still exists and keeps its score. During a Game **t
 `side`**, or a player could take control of a unit or see through it. Only the GM, or the GameSet's own rules (a captured
 unit), can change it.
 
+## Groups
+
+A Group is a named set of Entities with its own PropertyTable, such as a Blades crew and its coin and heat. The decision
+is [2026-12-03](../decisions/2026-12-03-groups.md).
+
+| Where | Holds |
+|---|---|
+| **GameSet** | Its group types in `groups`, each with its Properties, as an Entity type has |
+| **Entity** | One `reference` Property per group type it can join, named after the type (`crew`). Empty means no group |
+| **Game** | Each group's values. A group belongs to its Game and lasts as long as it does |
+
+- **At most one group of each type** per Entity, because membership is one Property. A formula reads the group through
+  it: `crew.coin`, `target.crew.heat`.
+- **A step writes to it with `target: "group:<type>"`**, once. `side` still reaches each member.
+- **It never acts.** No turn, position, side or material. Its members act.
+- **It isn't a Side.** Joining one gives no control and no vision. Only the GM, or the GameSet's own rules, change who is
+  in it. The GM and its members' Players may edit its Properties. A group with no members left keeps its values.
+- **`game` keeps what belongs to the whole Game:** Emberreach's Momentum and Dread, and Blades' phase and clocks.
+
+| | Group | Side | `game` |
+|---|---|---|---|
+| **Is** | Some Entities that share Properties | Entities that win or lose together | The whole table |
+| **How many** | Any number, of each type the GameSet declares | Two or more | One |
+| **Decides control and vision** | No | Yes | No |
+| **Example** | Blades crew: coin, heat | Heroes, Foes; Red crew, Blue crew | Momentum, Dread, faction clocks |
+
 ## What a GameSet chooses
 
 | Setting | Emberreach | Fissionbreak |
@@ -169,74 +198,42 @@ unit), can change it.
 | `playedFrom` | `adventure` | `scenario` |
 | `gm` | `required-unless-solo` | `none` |
 | `sides` | Fixed: Heroes, Foes | 2 or more, from the Scenario |
+| `groups` | None | None |
 | `turnOrder` | `side-phases` | `alternate-entities` |
 | `movement` | `hex` (1 hex = 1 zone) | `hex` (1 hex = 1 space) |
 | Core DiceCheck | d20 + Attribute + Skill vs DC | d10 + Aim vs Guard |
 | Who rolls | Players only | The Player controlling the Entity |
-| Dice | Trusted device | Server-rolled |
+| `dice` | `device` (trusted) | `server` |
 
 Each setting picks from options the app has built. `movement` may later be `square` or `free`; the app builds one when a
 GameSet first needs it.
 
-## JSON shape (draft)
+## JSON shape
 
-The **definition** is stored once, in the GameSet:
+The schema is settled. [The GameSet schema](schema.md) has every key, a full example, what the checker refuses, and how
+versions work ([schema](../decisions/2026-12-03-gameset-schema.md), [versions](../decisions/2026-12-03-gameset-versions.md)).
+
+A GameSet with groups declares each type, and the Entity types that join one carry a `reference` to it. Blades:
 
 ```json
-{
-  "gameSet": "fissionbreak",
-  "version": "0.1",
-  "playedFrom": ["scenario"],
-  "gm": "none",
-  "sides": { "from": "scenario", "min": 2 },
-  "turnOrder": "alternate-entities",
-  "movement": "hex",
-  "tables": {
-    "weapon": {
-      "properties": {
-        "name":   { "type": "string", "max": 40 },
-        "charge": { "type": "int", "min": 1, "max": 6 },
-        "range":  { "type": "int", "min": 1 },
-        "aim":    { "type": "int" },
-        "damage": { "type": "int", "min": 0 }
-      },
-      "rows": {
-        "rivet-gun": { "name": "Rivet gun", "charge": 2, "range": 4, "aim": 2, "damage": 4 }
-      }
-    },
-    "frame": {
-      "object": "entity",
-      "properties": {
-        "name":        { "type": "string", "max": 40 },
-        "side":        { "type": "string", "live": true },
-        "points":      { "type": "int", "min": 1 },
-        "containment": { "type": "int", "min": 1 },
-        "flux":        { "type": "int", "min": 0, "default": 0, "live": true },
-        "guard":       { "type": "int", "min": 1 },
-        "overload":    { "type": "formula", "value": "max(0, flux - containment)" },
-        "weapons":     { "type": "table", "table": "weapon", "max": 4 }
-      }
-    }
-  },
-  "diceChecks": {
-    "attack": { "dice": "1d10", "add": "weapon.aim", "against": "target.guard" },
-    "break":  { "dice": "1d6", "add": "overload", "bands": [[4, "scram"], [6, "breach"], [null, "meltdown"]] }
-  }
+"groups": {
+  "crew": { "properties": {
+    "name": { "type": "string", "max": 40 },
+    "coin": { "type": "int", "min": 0, "max": 4, "default": 0, "live": true },
+    "heat": { "type": "int", "min": 0, "max": 9, "default": 0, "live": true } } }
+},
+"tables": {
+  "scoundrel": { "object": "entity", "properties": {
+    "crew": { "type": "reference", "group": "crew", "live": true } } }
 }
-```
-
-An **instance** holds only values. Formulas are worked out, never stored:
-
-```json
-{ "type": "frame", "gameSet": "fissionbreak", "version": "0.1",
-  "values": { "name": "Old Reliable", "points": 5, "containment": 6, "guard": 7, "weapons": ["rivet-gun"] } }
 ```
 
 Rules for the shape:
 
 - Stored as native DynamoDB lists and maps, never JSON strings ([ADR 0003](../adr/0003-backend-dynamodb-lambda.md)).
 - The API rebuilds every value field by field against the GameSet's definition. An unknown Property is refused.
-- A Game and an instance name the GameSet **version** they use, so a later edit can't break a game in progress.
+- GameSet versions are immutable and numbered `edition.patch`. A Game and an instance name the GameSet **edition** they
+  use, and a campaign always runs its edition's latest patch, which never removes or renames anything.
 - `live: true` means table state that belongs to the Game, never to the saved object.
 
 A Scenario's `sides` is a PropertyTable like any other:

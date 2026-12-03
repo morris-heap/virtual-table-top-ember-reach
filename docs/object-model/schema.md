@@ -1,0 +1,217 @@
+# The GameSet schema
+
+One published version of a GameSet, as a JSON file (VTTER-132). The [object model](README.md) says what the objects
+are, [the rule format](rule-format.md) and [effects](effects.md) say how rules are written, and this page says what a
+GameSet file holds and what the checker refuses. Decisions: [the schema](../decisions/2026-12-03-gameset-schema.md) and
+[versions](../decisions/2026-12-03-gameset-versions.md).
+
+The checker is `tools/importer/src/gameset/` (`npm run gameset -- check`, run in CI). It reads data only, never runs a
+rule, and takes a parsed object rather than a path, because a GameSet that isn't free will come from the API (ADR 0014,
+point 14). The app and API loader imports the same checker.
+
+## Where versions live
+
+| File | Holds |
+|---|---|
+| `data/gamesets/<id>/versions/<edition>.<patch>.json` | One published version, whole: everything below |
+| `data/gamesets/versions.lock.json` | `"<id>@<edition>.<patch>": "<SHA-256>"` for every published version |
+| `data/gamesets/<id>/loops.json` | Event loops someone checked always end: `[{ "loop": "…", "why": "…" }]` |
+| `data/gamesets/<id>/map.json` | The app's current map rules (VTTER-127). A version file copies them into `map` |
+
+## A version file
+
+| Key | Required | What it is |
+|---|---|---|
+| `gameSet` | yes | The id, matching the folder: `fissionbreak` |
+| `version` | yes | `edition.patch`, matching the file name: `0.1.0`. The edition is `0.1`, and players see only that |
+| `notes` | yes | Patch notes (below) |
+| `retired` | no | `true` on the last patch of a retired edition (below) |
+| `playedFrom` | yes | One or more of `adventure`, `scenario` |
+| `gm` | yes | `required`, `optional`, `required-unless-solo` or `none` |
+| `sides` | yes | `{ "fixed": ["heroes", "foes"] }`, or `{ "from": "scenario", "min": 2 }` |
+| `turnOrder` | yes | `side-phases`, `initiative`, `free` or `alternate-entities`. An `actionEconomy` names the same one |
+| `movement` | yes | `hex` |
+| `dice` | yes | `server` (the server rolls) or `device` (the Player's device rolls, for a GameSet that trusts its players) |
+| `properties` | no | Game-level Properties, such as a shared pool |
+| `groups` | no | Group types and their Properties ([Groups](README.md#groups)) |
+| `tables` | no | PropertyTables (below) |
+| `map` | no | `{ properties, materials }`, the shape of `data/gamesets/<id>/map.json` |
+| `events`, `formulas`, `diceChecks`, `effects`, `handlers`, `modifiers`, `conditions`, `actionEconomy`, `actions`, `features` | no | The rules, in [the rule format](rule-format.md) |
+
+Any other key is refused, and so is `uses`: a version is whole and takes nothing from outside. **Editions share no rule
+definitions.** A shared definition belongs to one GameSet, and it is copied into each version file when that version is
+published, never shared across editions or GameSets.
+
+### Properties
+
+A Property declaration is `{ "type": …, … }`. Each type takes only its own keys:
+
+| Type | Keys besides `type` | A value is |
+|---|---|---|
+| `string` | `max` (characters), `options`, `default`, `live` | Text, one of `options` if given |
+| `int` | `min`, `max`, `default`, `live` | A whole number in range |
+| `boolean` | `default`, `live` | `true` or `false` |
+| `reference` | `table` **or** `group`, `default`, `live` | A row id of `table`. A group reference is set during play and never stored here |
+| `table` | `table`, `max` (rows), `default`, `live` | A list of row ids of `table` |
+| `formula` | `value` | Nothing: it is worked out, never stored |
+| `dice` | `default`, `live` | Dice such as `2d6` |
+| `image`, `audio`, `pdf`, `card` | `default`, `live` | A file name |
+
+`live: true` means table state that belongs to the Game, never to the saved object.
+
+### PropertyTables
+
+`{ "object"?: "entity", "properties": { … }, "rows"?: { "<id>": { "<column>": value } } }`. Every cell must fit its
+column. A row must give every column that has no `default`, isn't `live` and isn't a formula. A table with
+`"object": "entity"` describes Entities, so its columns are what `self.x`, `target.x` and `actor.x` read.
+
+A table with no `properties` is an **outcome table**, as a `pick` reads: each row names an effect.
+
+### Map and Materials
+
+`map.properties` lists the map Properties, and `map.materials` says what each material does in this GameSet, by role
+(`all`, `ground`, `barrier`, `thing`). A material must exist in `data/materials.json`, and it may give only a Property
+marked `material: true`.
+
+### Names
+
+Every name a rule reads must resolve, or the check fails. It resolves, in this order, to:
+
+1. `roll`, or a local value bound with `as` (a roll's `.total`, `.natural` and `.margin` included);
+2. `condition.<name>`, a value handed to a condition with `with`;
+3. `game.<name>`, a game Property;
+4. `self.`, `target.` or `actor.` followed by an Entity Property;
+5. a formula, or a table and one of its columns (`sling.aim`);
+6. a bare Entity Property, or a game Property.
+
+An Entity Property that is a `reference` or `table` may be followed by one more step, a column of its table or a
+Property of its group: `weapon.aim`, `crew.heat`. A formula Property also reads the other Properties of its own table.
+
+## What the checker refuses
+
+| Refusal | Example |
+|---|---|
+| A missing row | `"default": "boulder"` on a reference to a table with no such row |
+| A missing table | `"table": "catapult"`, or `lookup(catapult, 1)` |
+| A missing effect, condition or feature | An action whose `effect` is `miss`, with no `miss` defined |
+| A missing event | A handler `on` an event the GameSet doesn't list |
+| A wrong type | Text in an `int` column, a number below `min`, a word not in `options` |
+| An unreadable formula | `max(0, wear -` |
+| An effect that applies itself | Directly, or through another effect |
+| A name that resolves to nothing | `sling.speed` when `sling` has no `speed` column |
+| An unknown key or setting | `"gm": "sometimes"`, `"lighting": …`, `uses` |
+| A bad material | An id not in `data/materials.json`, or one that gives a Property not marked `material` |
+| An unapproved event loop | A `changed:x` handler whose effect can change `x`, not listed in `loops.json` |
+
+A handler that can set itself off again with no `when` to stop it is refused outright. One with a `when` is a loop:
+someone checks that it always ends, and lists it in `data/gamesets/<id>/loops.json` with why. A listed loop that no
+longer exists fails too, so the file stays true.
+
+## Versions
+
+A version is `edition.patch` (`0.6.0`, `0.6.1`). **A campaign runs the latest patch of its edition.** It moves to a new
+patch at the start of its next session, with no opt-out for the GM or players, and the client shows that patch's notes
+when the session opens. So a patch must never break a saved game.
+
+A patch may fix values and formulas, and add rows, Properties, tables and effects. It may not:
+
+- **remove or rename** anything a version names: a table, row, Property, group, effect, condition, feature, DiceCheck,
+  formula, action, event, setting, map Property or material rule. A rename is a removal and an addition;
+- **retype** a Property, or **retarget** a `reference` or `table` Property to another table or group;
+- **narrow** a Property: a lower `max`, a higher `min`, a removed `options` entry, or `options` added where there were
+  none;
+- **add a Property with no `default`** to a table, group or the game that already existed, since saved games don't have
+  it.
+
+Anything that needs one of those is a new edition. Each patch is compared with the patch before it.
+
+**Retired editions.** If a change to the checker can only be met by removing something, the edition is retired: its
+latest patch is republished as a new patch with `"retired": true`. A retired edition is exempt from the check against
+the current schema, the app starts no new campaign on it, and running campaigns keep playing it. The change goes into
+a new edition.
+
+Only the latest patch of each edition that isn't retired is checked against the current schema. Older patches need only
+keep their hash.
+
+**Locking.** A published version never changes. Whoever publishes one (we do, in the pull request that adds the file)
+runs `npm run gameset -- lock` and commits the file and its lock entry together. `lock` adds entries and never rewrites
+one. `check` refuses a locked file whose hash changed, a lock entry whose file is gone, and a version file with no lock
+entry. The hash ignores line endings, so Windows and Linux checkouts agree. A material id that a locked version uses is
+never removed from `data/materials.json`.
+
+### Patch notes
+
+`notes` is a list of `{ "about"?: [ids], "text": "…" }`.
+
+- **Write notes for players, in game terms:** what changed, and how it plays now. "Rivet guns now reach 5 hexes, up
+  from 4." Never file terms ("changed `weapon.rivet-gun.range`").
+- `about` names what the note covers. The client shows an item's latest note when you hover it, plus notes about
+  anything that item reads, so a note about a shared formula shows on every ability that uses it.
+- A `.0` patch has nothing before it, so it needs only one general note, such as "First release of this edition."
+- **From `.1` on, every item the patch adds or changes needs a note about it**, or about what holds it: a note about
+  `frame` covers `frame.flux` and the row `frame.cadmium`.
+- An `about` id the version doesn't have is refused.
+
+Ids: a table or group by its name; a Property `<table>.<property>`, `<group>.<property>` or `game.<property>`; a row
+`<table>.<row>`; a setting `settings.<name>`; `effect.<name>`, `condition.<name>`, `feature.<name>`, `check.<name>` (a
+DiceCheck), `formula.<name>`, `action.<name>`, `event.<name>`; `actionEconomy`, `handlers`, `modifiers`; a map Property
+`map.<name>` and a material's rules `material.<id>`. Two things may not share an id.
+
+## Example
+
+Fissionbreak's weapons and Frames, shortened ([rules](../../rules/fissionbreak.md)):
+
+```json
+{
+  "gameSet": "fissionbreak",
+  "version": "0.1.0",
+  "notes": [{ "text": "First release of this edition." }],
+  "playedFrom": ["scenario"],
+  "gm": "none",
+  "sides": { "from": "scenario", "min": 2 },
+  "turnOrder": "alternate-entities",
+  "movement": "hex",
+  "dice": "server",
+  "tables": {
+    "weapon": {
+      "properties": {
+        "name":   { "type": "string", "max": 40 },
+        "charge": { "type": "int", "min": 1, "max": 6 },
+        "range":  { "type": "int", "min": 1 },
+        "aim":    { "type": "int" },
+        "damage": { "type": "int", "min": 0 }
+      },
+      "rows": {
+        "rivet-gun": { "name": "Rivet gun", "charge": 2, "range": 4, "aim": 2, "damage": 4 }
+      }
+    },
+    "frame": {
+      "object": "entity",
+      "properties": {
+        "name":        { "type": "string", "max": 40 },
+        "side":        { "type": "string", "live": true },
+        "points":      { "type": "int", "min": 1 },
+        "containment": { "type": "int", "min": 1 },
+        "flux":        { "type": "int", "min": 0, "default": 0, "live": true },
+        "guard":       { "type": "int", "min": 1 },
+        "overload":    { "type": "formula", "value": "max(0, flux - containment)" },
+        "weapons":     { "type": "table", "table": "weapon", "max": 4 },
+        "weapon":      { "type": "reference", "table": "weapon", "live": true }
+      }
+    }
+  },
+  "diceChecks": {
+    "attack": { "type": "add-and-beat", "dice": "1d10", "add": "weapon.aim", "against": "target.guard" },
+    "break":  { "type": "result-bands", "dice": "1d6", "add": "overload", "bands": [[4, "scram"], [6, "breach"], [null, "meltdown"]] }
+  }
+}
+```
+
+An **instance** holds only values, and names the version it uses. Formulas are worked out, never stored:
+
+```json
+{ "type": "frame", "gameSet": "fissionbreak", "version": "0.1",
+  "values": { "name": "Old Reliable", "points": 5, "containment": 6, "guard": 7, "weapons": ["rivet-gun"] } }
+```
+
+An instance names the **edition**, because a campaign always runs that edition's latest patch.

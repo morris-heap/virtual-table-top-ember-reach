@@ -205,3 +205,26 @@ describe("a game's actions", () => {
     expect(gameActions(file, records)).toEqual({ move: { from: 'file' }, taunt: { from: 'record' }, surge: { from: 'feature' } })
   })
 })
+
+describe('groups', () => {
+  const coin = (target: string) => effect({ do: 'add', property: 'coin', value: 2, target })
+
+  it('writes once to a group of a type the game declares', () => {
+    expect(problems(coin('group:crew'), { groups: ['crew'] })).toBe('')
+    expect(problems({ formulas: { rich: 'crew.coin >= 4' } }, { groups: ['crew'] })).toBe('')
+  })
+
+  it('refuses a group type the game does not declare', () => {
+    expect(problems(coin('group:gang'), { groups: ['crew'] })).toMatch(/no group type "gang"/)
+    expect(problems(coin('group:crew'), { groups: [] })).toMatch(/no group type "crew"/)
+  })
+
+  it('accepts any group type when the game is not known here', () => {
+    expect(problems(coin('group:crew'))).toBe('')
+  })
+
+  it('refuses a group target that names no type', () => {
+    expect(problems(coin('group:'))).toMatch(/target must be/)
+    expect(problems(coin('group'))).toMatch(/target must be/)
+  })
+})
