@@ -6,7 +6,8 @@ import { parseManifest } from '../src/manifest.ts'
 import { ACTIONS, APP_EVENTS, checkEconomy, checkRoll, checkRule, FREQUENCIES, ROLL_TYPES } from '../src/rules/check.ts'
 import { lookedUp, parseFormula } from '../src/rules/formula.ts'
 import {
-  checkRecord, checkRollTypes, checkSet, GAPS, MAX_NOTE, type GameSetFile, type LabelFile, type RollTypes, type RuleRecord,
+  checkRecord, checkRollTypes, checkSet, dataProblems, GAPS, MAX_NOTE, type GameSetFile, type LabelFile, type RollTypes,
+  type RuleRecord, type SharedFile,
 } from '../src/rules/records.ts'
 import { COPIED_WORDS, copies, report, REVIEW_SIZE, reviewSheet, spotCheck, verify } from '../src/rules/report.ts'
 import {
@@ -341,11 +342,21 @@ describe('the committed labels', () => {
   const files = folder<LabelFile>('../labels/records')
   const rollTypes = folder<RollTypes>('../labels/rolltypes')
   const gameSets = folder<GameSetFile>('../labels/gamesets')
+  const shared = folder<SharedFile>('../labels/shared')
   const records = files.flatMap((file) => file.records)
   const plan = JSON.parse(read('../labels/sampling.json')) as Sampling
 
   it('are all valid, from approved and credited sources', () => {
-    expect(checkSet(files, repo, rollTypes, gameSets)).toEqual([])
+    expect(checkSet(files, repo, rollTypes, gameSets, shared)).toEqual([])
+  })
+
+  it('give every sampled game its shared definitions', () => {
+    for (const { sourceId } of plan.sources) expect(shared.map((s) => s.sourceId)).toContain(sourceId)
+  })
+
+  it("copy our own games' numbers from /data, so they can't drift", () => {
+    const data = (name: string) => JSON.parse(read(`../../../data/${name}`)) as unknown
+    expect(shared.flatMap((file) => dataProblems(file, data))).toEqual([])
   })
 
   it('give every sampled game an action economy, or say why it has none', () => {

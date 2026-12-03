@@ -5,9 +5,9 @@
  * 0014, point 14). Nothing here is specific to any game.
  */
 import { checkRule, DICE, TURN_ORDERS, type Facts } from '../rules/check.ts'
-import { FormulaError, parseFormula } from '../rules/formula.ts'
+import { FormulaError, namesIn, parseFormula } from '../rules/formula.ts'
 import { paysIn } from '../rules/records.ts'
-import { unresolvedNames } from './resolve.ts'
+import { definitionReads, unresolvedNames, unusedProblems } from './resolve.ts'
 
 export const PROPERTY_TYPES = ['string', 'int', 'boolean', 'reference', 'image', 'audio', 'pdf', 'table', 'formula', 'dice', 'card'] as const
 export type PropertyType = (typeof PROPERTY_TYPES)[number]
@@ -21,6 +21,8 @@ export const DICE_SOURCES = ['server', 'device'] as const
 /** What a PropertyTable's rows are when they are game objects rather than reference data. */
 export const TABLE_OBJECTS = ['entity'] as const
 export const MATERIAL_ROLES = ['all', 'ground', 'barrier', 'thing'] as const
+/** The columns of an `areas` table: the shape's parameters (space-separated names), its origin, and whether that counts. */
+export const AREA_COLUMNS = { parameters: 'string', origin: 'string', includesOrigin: 'boolean' } as const
 /** `edition.patch`: the edition is the first two numbers, so 0.6.1 is patch 1 of edition 0.6. */
 export const VERSION = /^(\d+)\.(\d+)\.(\d+)$/
 export const MAX_NOTE = 500
@@ -71,6 +73,12 @@ export interface TableDef {
   properties?: Record<string, PropertyDecl>
   /** Rows by id. A table with no properties is an outcome table: each row names an effect. */
   rows?: Record<string, unknown>
+  /**
+   * The Properties each live instance of a row holds, such as a clock's ticks or a potion's uses left. Rows are kinds,
+   * fixed in the GameSet; instances are campaign state, made during play. An int's `min`, `max` and `default` may be a
+   * formula over the row's columns (`"max": "maxUses"`). With no default, the Property is set when the instance is made.
+   */
+  instance?: Record<string, PropertyDecl>
 }
 
 export interface Note {
@@ -148,7 +156,43 @@ export function checkDefinition(def: unknown, context: Context): Checked {
   if (!MOVEMENTS.includes(def.movement as never)) say('movement', `is one of ${MOVEMENTS.join(', ')}`)
   if (!DICE_SOURCES.includes(def.dice as never)) say('dice', `is one of ${DICE_SOURCES.join(', ')}`)
 
-  // Declarations: tables first, since a reference names a table's rows.
+  const { tables, groups } = checkDeclarations(def, say)
+  if (def.map !== undefined) checkMap(def.map, context, say)
+
+  // Rules: the rule format's own checker, on the whole GameSet at once.
+  const rule: Obj = {}
+  for (const key of RULE_SECTIONS) if (def[key] !== undefined) rule[key] = def[key]
+  // A PropertyTable's rows are data, not formulas, so the rule check sees only that the table exists.
+  rule.tables = Object.fromEntries(Object.entries(tables).map(([name, table]) =>
+    [name, isObject(table) && table.properties === undefined ? table : { rows: {} }]))
+  const checked = checkRule(rule, {
+    economy: def.actionEconomy === undefined ? null : undefined,
+    turnOrders: GAMESET_TURN_ORDERS,
+    groups: Object.keys(groups),
+    resources: paysIn(rule),
+    traits: [],
+    areas: areaShapes(tables),
+  })
+  problems.push(...checked.problems)
+
+  const definition = def as GameSetDefinition
+  for (const name of unresolvedNames(definition, checked.facts as Facts)) {
+    say('names', `"${name}" is read, but no formula, table, Property or local value defines it`)
+  }
+  // A published GameSet has a real reader for everything it writes, and a starter for every effect.
+  problems.push(...unusedProblems([{ at: 'rules', facts: checked.facts }], definitionReads(definition).map((r) => r.name)))
+  const ids = definitionIds(definition, say)
+  checkNotes(def.notes, ids, say)
+  return { problems, loops: checked.loops }
+}
+
+/**
+ * The declarations of a GameSet, or of one labeled game's shared definitions: its PropertyTables (rows type-checked
+ * against their columns, and the live `instance` Properties), group types and game Properties.
+ */
+export function checkDeclarations(def: Obj, say: (at: string, message: string) => void,
+  options: { readBy?: boolean } = {}): { tables: Obj; groups: Obj } {
+  // Tables first, since a reference names a table's rows.
   const tables = objectAt(def, 'tables', say)
   const groups = objectAt(def, 'groups', say)
   const rowsOf = (table: string): string[] => {
@@ -165,7 +209,13 @@ export function checkDefinition(def: unknown, context: Context): Checked {
     const type = decl.type as PropertyType
     if (!PROPERTY_TYPES.includes(type)) return say(at, `unknown type "${String(decl.type)}"`)
     for (const key of Object.keys(decl)) {
-      if (key !== 'type' && !TYPE_KEYS[type].includes(key)) say(at, `"${key}" doesn't go on a ${type} Property`)
+      if (key === 'readBy') {
+        // A labeled game may name the rule outside its sample that reads this (src/rules/records.ts checks it).
+        if (!options.readBy) say(at, `readBy is only for labeled rules: a GameSet has a real rule that reads "${name}"`)
+        else if (typeof decl.readBy !== 'string' || !decl.readBy.trim() || decl.readBy.length > MAX_NOTE) {
+          say(at, 'readBy names the rule that reads it, by its locator')
+        }
+      } else if (key !== 'type' && !TYPE_KEYS[type].includes(key)) say(at, `"${key}" doesn't go on a ${type} Property`)
     }
     if (decl.live !== undefined && typeof decl.live !== 'boolean') say(at, 'live must be true or false')
     for (const key of ['min', 'max'] as const) {
@@ -204,7 +254,34 @@ export function checkDefinition(def: unknown, context: Context): Checked {
       say(at, 'must be an object')
       continue
     }
-    for (const key of Object.keys(table)) if (!['object', 'properties', 'rows'].includes(key)) say(at, `unknown key "${key}"`)
+    for (const key of Object.keys(table)) if (!['object', 'properties', 'rows', 'instance'].includes(key)) say(at, `unknown key "${key}"`)
+    if (table.instance !== undefined) {
+      if (!isObject(table.instance) || !Object.keys(table.instance).length) say(`${at}.instance`, 'must be an object of Property declarations')
+      else if (table.object !== undefined) say(`${at}.instance`, 'an Entity table\'s rows are already live, so it has no instances')
+      else {
+        const columns = isObject(table.properties) ? Object.keys(table.properties) : []
+        const own = [...columns, ...Object.keys(table.instance)]
+        for (const [name, decl] of Object.entries(table.instance)) {
+          const here = `${at}.instance.${name}`
+          if (columns.includes(name)) say(here, 'is also a column: an instance Property needs its own name')
+          // A formula bound reads the row: check it here, and the rest of the declaration as usual.
+          const fixed: Obj = isObject(decl) ? { ...decl } : {}
+          for (const key of ['min', 'max', 'default'] as const) {
+            if (!isObject(decl) || typeof decl[key] !== 'string' || decl.type !== 'int') continue
+            delete fixed[key]
+            try {
+              for (const read of namesIn(parseFormula(decl[key] as string)).names) {
+                if (!own.includes(read)) say(here, `${key} reads "${read}", which is neither a column of the row nor a Property of the instance`)
+              }
+            } catch (error) {
+              if (!(error instanceof FormulaError)) throw error
+              say(here, `${key}: ${error.message}`)
+            }
+          }
+          declaration(here, name, isObject(decl) ? fixed : decl)
+        }
+      }
+    }
     if (table.object !== undefined && !TABLE_OBJECTS.includes(table.object as never)) say(at, `object is one of ${TABLE_OBJECTS.join(', ')}`)
     if (table.rows !== undefined && !isObject(table.rows)) say(at, 'rows must be an object of rows by id')
     if (table.properties === undefined) {
@@ -238,6 +315,13 @@ export function checkDefinition(def: unknown, context: Context): Checked {
       }
     }
   }
+  // The areas table is read by every `area`, so its columns are fixed (design round 2, section 3.3).
+  if (isObject(tables.areas)) {
+    const columns = isObject(tables.areas.properties) ? tables.areas.properties : {}
+    for (const [column, type] of Object.entries(AREA_COLUMNS)) {
+      if (!isObject(columns[column]) || columns[column].type !== type) say('tables.areas', `needs the ${type} column "${column}"`)
+    }
+  }
   for (const [name, group] of Object.entries(groups)) {
     const at = `groups.${name}`
     if (!NAME.test(name)) say(at, 'must be a name')
@@ -261,29 +345,18 @@ export function checkDefinition(def: unknown, context: Context): Checked {
     }
   }
   if (def.properties !== undefined) declarations('properties', def.properties)
-  if (def.map !== undefined) checkMap(def.map, context, say)
+  return { tables, groups }
+}
 
-  // Rules: the rule format's own checker, on the whole GameSet at once.
-  const rule: Obj = {}
-  for (const key of RULE_SECTIONS) if (def[key] !== undefined) rule[key] = def[key]
-  // A PropertyTable's rows are data, not formulas, so the rule check sees only that the table exists.
-  rule.tables = Object.fromEntries(Object.entries(tables).map(([name, table]) =>
-    [name, isObject(table) && table.properties === undefined ? table : { rows: {} }]))
-  const checked = checkRule(rule, {
-    economy: def.actionEconomy === undefined ? null : undefined,
-    turnOrders: GAMESET_TURN_ORDERS,
-    groups: Object.keys(groups),
-    resources: paysIn(rule),
-  })
-  problems.push(...checked.problems)
-
-  const definition = def as GameSetDefinition
-  for (const name of unresolvedNames(definition, checked.facts as Facts)) {
-    say('names', `"${name}" is read, but no formula, table, Property or local value defines it`)
-  }
-  const ids = definitionIds(definition, say)
-  checkNotes(def.notes, ids, say)
-  return { problems, loops: checked.loops }
+/**
+ * The area shapes a game defines: the rows of its `areas` table, whose `parameters` column names the values the shape
+ * takes, separated by spaces (`"radius height"`), as design round 2, section 3.3 describes. A game with no `areas` table
+ * has no shapes, so an `area` there is refused.
+ */
+export function areaShapes(tables: unknown): Record<string, string[]> {
+  const areas = isObject(tables) && isObject(tables.areas) && isObject(tables.areas.rows) ? tables.areas.rows : {}
+  return Object.fromEntries(Object.entries(areas).map(([shape, row]) =>
+    [shape, isObject(row) && typeof row.parameters === 'string' ? row.parameters.split(/\s+/).filter(Boolean) : []]))
 }
 
 function objectAt(def: Obj, key: string, say: (at: string, message: string) => void): Obj {
@@ -404,6 +477,7 @@ export function definitionIds(def: GameSetDefinition, say?: (at: string, message
     if (!isObject(value)) continue
     add(table, { object: value.object ?? null })
     for (const [name, decl] of Object.entries(isObject(value.properties) ? value.properties : {})) add(`${table}.${name}`, decl)
+    for (const [name, decl] of Object.entries(isObject(value.instance) ? value.instance : {})) add(`${table}.instance.${name}`, decl)
     for (const [row, cells] of Object.entries(isObject(value.rows) ? value.rows : {})) add(`${table}.${row}`, cells)
   }
   for (const [section, prefix] of Object.entries(NAMED_SECTIONS)) {
@@ -431,7 +505,11 @@ export function propertyDecls(def: GameSetDefinition): Map<string, { holder: str
   }
   take('game', def.properties)
   for (const [group, value] of Object.entries(isObject(def.groups) ? def.groups : {})) take(group, isObject(value) ? value.properties : undefined)
-  for (const [table, value] of Object.entries(isObject(def.tables) ? def.tables : {})) take(table, isObject(value) ? value.properties : undefined)
+  for (const [table, value] of Object.entries(isObject(def.tables) ? def.tables : {})) {
+    take(table, isObject(value) ? value.properties : undefined)
+    // Live instances hold these, so a patch treats them as saved data too.
+    take(`${table}.instance`, isObject(value) ? value.instance : undefined)
+  }
   return found
 }
 

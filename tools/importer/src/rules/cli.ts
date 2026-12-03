@@ -11,7 +11,8 @@ import { applyIgnore, areaCoverage, areaReport, draft, findAreas, fold, type Gam
 import { checkRule } from './check.ts'
 import { checkCoverage, coverageReport, type CoverageFile } from './coverage.ts'
 import { availableActions, buildCharacter, describeActions, type Tables } from './character.ts'
-import { checkSet, economyOf, gameActions, gameWarnings, unresolvedByGame, type GameSetFile, type LabelFile, type RollTypes, type RuleRecord } from './records.ts'
+import { checkSet, dataProblems, economyOf, gameActions, rollWarnings, sharedCounts, type GameSetFile, type LabelFile, type RollTypes,
+  type RuleRecord, type SharedFile } from './records.ts'
 import { report, reviewSheet, verify } from './report.ts'
 import { anchoredEntries, jsonEntries, markdownBlocks, pick, strayTitles, type From, type Picked, type Sampling, type Skip } from './sample.ts'
 
@@ -33,6 +34,9 @@ const sampling = () => json<Sampling>(at('labels', 'sampling.json'))
 const labels = () => folder<LabelFile>(at('labels', 'records'))
 const rollTypes = () => folder<RollTypes>(at('labels', 'rolltypes'))
 const gameSets = () => folder<GameSetFile>(at('labels', 'gamesets'))
+const shared = () => folder<SharedFile>(at('labels', 'shared'))
+/** A file in the repository's /data, for the pointers in our own games' shared definitions. */
+const data = (name: string) => json<unknown>(join(root, '..', '..', 'data', name))
 const records = () => labels().flatMap((file) => file.records)
 
 function candidates(from: From) {
@@ -115,18 +119,20 @@ switch (command) {
     console.log(`${records().length} records, ${rollTypes().length} roll type files`)
     // Loops are allowed when a handler's "when" stops them. They are listed so a person can check each one.
     for (const r of records()) for (const loop of r.rule ? checkRule(r.rule, { checks: ['x'] }).loops : []) console.log(`loop ${r.id}: ${loop}`)
-    // Warnings look across a whole game, and become errors once names resolve (VTTER-132).
-    for (const warning of gameWarnings(labels(), rollTypes(), gameSets())) console.log(`warning ${warning}`)
-    // Names nothing defines yet: errors in a published GameSet (npm run gameset -- check), warnings here until the
-    // shared definitions arrive (VTTER-132, part 2).
-    for (const [game, names] of unresolvedByGame(labels(), rollTypes(), gameSets())) {
-      if (names.length) console.log(`warning ${game}: ${names.length} names resolve to nothing yet: ${names.slice(0, 8).join(', ')}${names.length > 8 ? ', …' : ''}`)
-    }
-    fail(checkSet(labels(), manifest, rollTypes(), gameSets()))
+    for (const warning of rollWarnings(labels(), rollTypes())) console.log(`warning ${warning}`)
+    // Across each whole game: names nothing defines, effects nothing starts and Properties nothing reads are errors.
+    fail([...checkSet(labels(), manifest, rollTypes(), gameSets(), shared()), ...shared().flatMap((file) => dataProblems(file, data))])
     break
-  case 'report':
+  case 'report': {
     console.log(report(records()))
+    // Shared definitions are labeled like records, but kept out of the sample's numbers above.
+    console.log('\n## Shared definitions\n\n| Game | Definitions | readBy | Has none of |\n|---|---|---|---|')
+    for (const file of shared()) {
+      const { kinds, readBy, none } = sharedCounts(file)
+      console.log(`| ${file.sourceId} | ${Object.entries(kinds).map(([k, n]) => `${k} ${n}`).join(', ')} | ${readBy} | ${none.join(', ') || '—'} |`)
+    }
     break
+  }
   case 'verify':
     fail(verify(records(), sample()))
     break

@@ -6,7 +6,8 @@ import { describe, expect, it } from 'vitest'
 import { checkDefinition, type GameSetDefinition, type TableDef } from '../src/gameset/schema.ts'
 import { checkStore, comparePatches, hashText, lockStore, type Store, type VersionFile } from '../src/gameset/versions.ts'
 import { checkRule, TURN_ORDERS } from '../src/rules/check.ts'
-import { unresolvedByGame, type RuleRecord } from '../src/rules/records.ts'
+import { publishVersion } from '../src/gameset/publish.ts'
+import { OWN_WORK, unresolvedByGame, type RuleRecord, type SharedFile } from '../src/rules/records.ts'
 import { MATERIALS, nextPatch, pebblefall } from './fixtures/pebblefall.ts'
 
 const problems = (def: unknown) => checkDefinition(def, { materials: MATERIALS }).problems.join('\n')
@@ -255,6 +256,21 @@ describe('patches', () => {
     }, false)).toBe('')
   })
 
+  it("treats a table's instance Properties as saved data, since live instances hold them", () => {
+    const before = edit((d) => { sling(d).instance = { stones: { type: 'int', min: 0, max: 'harm' as never, default: 'harm' } } })
+    const compareInstance = (change: (def: GameSetDefinition) => void) => {
+      const after = nextPatch(before)
+      change(after)
+      after.notes = [{ about: ['sling'], text: 'Changes.' }]
+      return comparePatches(before, after).join('\n')
+    }
+    expect(compareInstance((d) => { delete sling(d).instance!.stones })).toMatch(/removes "sling\.instance\.stones"/)
+    expect(compareInstance((d) => { sling(d).instance!.stones!.max = 'aim' as never })).toMatch(/changes the max of "sling\.instance\.stones" to a different formula/)
+    expect(compareInstance((d) => { sling(d).instance!.owner = { type: 'string' } }))
+      .toMatch(/adds the instance Property "sling\.instance\.owner" with no default: live instances don't have it/)
+    expect(compareInstance((d) => { sling(d).instance!.owner = { type: 'string', default: '' } })).toBe('')
+  })
+
   it('checks every patch against the one before', () => {
     const third = edit((d) => { d.version = '0.1.2'; delete sling(d).rows!.pebble; d.notes = [{ about: ['sling'], text: 'x' }] })
     expect(storeProblems(storeOf([pebblefall(), nextPatch(pebblefall()), third]))).toMatch(/0\.1\.2\.json: removes "sling\.pebble"/)
@@ -285,6 +301,42 @@ describe('old versions', () => {
     // A new edition may remove what a patch may not.
     const next = edit((d) => { d.version = '0.2.0'; delete sling(d).rows!.pebble; delete walker(d).properties.sling!.default })
     expect(storeProblems(storeOf([pebblefall(), next]))).toBe('')
+  })
+})
+
+describe('publishing', () => {
+  /** Pebblefall's sling table, as a shared definition of our own (made up for the test). */
+  const shared = (over: Partial<SharedFile> = {}): SharedFile => ({
+    sourceId: 'pebblefall', license: OWN_WORK, attribution: 'Not required',
+    tables: { sling: { ...pebblefall().tables!.sling!, locator: 'rules#slings', coverage: 'full', gaps: [] } },
+    ...over,
+  })
+  const draft = () => edit((d) => { delete d.tables!.sling })
+  const publish = (from: SharedFile, exists = false, into: unknown = draft()) =>
+    publishVersion(into, from, { materials: MATERIALS, exists })
+
+  it('copies the shared definitions into the draft, without their labels', () => {
+    const { definition, problems: found } = publish(shared())
+    expect(found).toEqual([])
+    expect(definition).toEqual(pebblefall())
+  })
+
+  it('refuses a name in both the draft and the shared definitions', () => {
+    expect(publish(shared(), false, pebblefall()).problems.join('\n')).toMatch(/tables\.sling is in the draft and in the shared definitions/)
+  })
+
+  it('refuses a third-party game, which is never published', () => {
+    expect(publish(shared({ license: 'CC-BY-4.0' })).problems.join('\n')).toMatch(/not our own work/)
+  })
+
+  it('refuses a version that is already published', () => {
+    expect(publish(shared(), true).problems.join('\n')).toMatch(/already published, and a version never changes/)
+  })
+
+  it('refuses a result that fails the check', () => {
+    const bad = shared()
+    ;(bad.tables!.sling!.rows as Record<string, object>).pebble = { name: 'Pebble sling', reach: 'far', aim: 1, harm: 2 }
+    expect(publish(bad).problems.join('\n')).toMatch(/rows\.pebble\.reach: must be a whole number/)
   })
 })
 

@@ -2,10 +2,11 @@
  * The labeled set: one record for each sampled rule, and the roll types of each game. The rubric for `coverage` and the
  * gap codes are in docs/object-model/rule-format.md. They were fixed before the first label.
  */
-import { unresolvedNames } from '../gameset/resolve.ts'
-import type { GameSetDefinition } from '../gameset/schema.ts'
+import { definitionReads, readSet, storedName, unresolvedNames, unusedProblems, type Owner } from '../gameset/resolve.ts'
+import { areaShapes, checkDeclarations, type GameSetDefinition } from '../gameset/schema.ts'
 import { approvedSource, type Manifest, Refusal } from '../manifest.ts'
-import { checkEconomy, checkRoll, checkRule, TURN_ORDERS, type Economy, type Facts } from './check.ts'
+import { checkEconomy, checkRoll, checkRule, rollWarning, TURN_ORDERS, type Economy, type Outside } from './check.ts'
+import { FormulaError, numbersIn, parseFormula } from './formula.ts'
 
 export const COVERAGE = ['full', 'partial', 'manual'] as const
 export type Coverage = (typeof COVERAGE)[number]
@@ -113,6 +114,35 @@ export interface Choice {
   count?: number | string
 }
 
+/**
+ * What a game defines once and its rules refer to by name (design round 2, section 3): derived stats as formula
+ * Properties of its creature table, game Properties, tables (weapons, areas, hazards, clocks, items and the like), and
+ * the effects and conditions many rules share. Each entry is labeled like a record, with its `locator` and rating, and
+ * stays out of the sample's numbers. It belongs to one game and is copied into a version when one is published.
+ */
+export interface SharedFile {
+  sourceId: string
+  license: string
+  attribution: string
+  properties?: Record<string, Labeled & Record<string, unknown>>
+  formulas?: Record<string, Labeled & { value: string }>
+  tables?: Record<string, Labeled & Record<string, unknown>>
+  effects?: Record<string, Labeled & { steps: unknown[] }>
+  conditions?: Record<string, Labeled & Record<string, unknown>>
+  /** A kind the game has none of, and why: `{ "clocks": "…" }`. */
+  none?: Record<string, string>
+  /** For our own games: where each number comes from in /data, by its path in this file (`tables.x.rows.y.z`). */
+  data?: Record<string, string>
+}
+export type Labeled = Rating & { locator: string; note?: string }
+/** The kinds of definition a shared file holds. */
+export const SHARED_SECTIONS = ['properties', 'formulas', 'tables', 'effects', 'conditions'] as const
+/** The kinds a game may say it has none of: the shared tables of design round 2, sections 3.3, 3.4 and 3.9 to 3.11. */
+export const SHARED_KINDS = ['areas', 'weapons', 'hazards', 'clocks', 'items'] as const
+/** The license of our own work in data-sources.json. Only it can be published, and it never takes `readBy`. */
+export const OWN_WORK = 'Our own work'
+
+const LABEL_KEYS = ['locator', 'coverage', 'gaps', 'note']
 const RATING_KEYS = ['coverage', 'gaps', 'note']
 
 /** The action economy a game's records are checked against: `null` if the game says it has none. */
@@ -154,7 +184,8 @@ export function paysIn(...rules: unknown[]): string[] {
   return [...found]
 }
 
-export function checkGameSet(file: GameSetFile, manifest: Manifest, rollTypes: RollTypes[] = [], resources: string[] = []): string[] {
+export function checkGameSet(file: GameSetFile, manifest: Manifest, rollTypes: RollTypes[] = [], resources: string[] = [],
+  shared: SharedFile[] = []): string[] {
   const at = `game set ${file.sourceId}`
   const problems = stamp(manifest, file, at)
   for (const key of Object.keys(file)) {
@@ -188,9 +219,9 @@ export function checkGameSet(file: GameSetFile, manifest: Manifest, rollTypes: R
   }
   const rule = gameSetRule(file)
   problems.push(...checkRule(rule, {
+    ...outsideOf(file.sourceId, rollTypes, [], shared, resources),
+    // The file declares its own economy, so the rule check reads it there.
     economy: file.none !== undefined ? null : undefined,
-    checks: Object.keys(rollTypes.find((r) => r.sourceId === file.sourceId)?.checks ?? {}),
-    resources,
     groups: groupsOf(file),
   }).problems.map((p) => `${at}: ${p}`))
   for (const [name, choice] of Object.entries(file.choices ?? {})) {
@@ -228,7 +259,7 @@ function stamp(manifest: Manifest, holder: { sourceId: string; license: string; 
 }
 
 export function checkRecord(record: RuleRecord, manifest: Manifest, rollTypes: RollTypes[], gameSets: GameSetFile[] = [],
-  resources: string[] = []): string[] {
+  resources: string[] = [], shared: SharedFile[] = []): string[] {
   const at = record.id || '(no id)'
   const problems = stamp(manifest, record, at)
   for (const key of ['id', 'category', 'locator', 'labeledBy'] as const) {
@@ -260,10 +291,8 @@ export function checkRecord(record: RuleRecord, manifest: Manifest, rollTypes: R
     if (record.rule !== null) problems.push(`${at}: a manual rule is null`)
   } else if (record.rule === null) problems.push(`${at}: a ${record.coverage} rule needs its rule`)
   else {
-    const checks = Object.keys(rollTypes.find((r) => r.sourceId === record.sourceId)?.checks ?? {})
-    const economy = economyOf(gameSets.find((g) => g.sourceId === record.sourceId))
-    const groups = groupsOf(gameSets.find((g) => g.sourceId === record.sourceId))
-    problems.push(...checkRule(record.rule, { checks, economy, resources, groups }).problems.map((p) => `${at}: ${p}`))
+    const outside = outsideOf(record.sourceId, rollTypes, gameSets, shared, resources)
+    problems.push(...checkRule(record.rule, outside).problems.map((p) => `${at}: ${p}`))
     const file = gameSets.find((g) => g.sourceId === record.sourceId)
     problems.push(...costsWithoutAction(record.rule, resources, file).map((p) => `${at}: ${p}`))
   }
@@ -326,13 +355,19 @@ export function resourcesOf(records: RuleRecord[], gameSets: GameSetFile[]): Map
     ...records.filter((r) => r.sourceId === game).map((r) => r.rule)).map(bare))]]))
 }
 
-export function checkSet(files: LabelFile[], manifest: Manifest, rollTypes: RollTypes[], gameSets: GameSetFile[] = []): string[] {
+export function checkSet(files: LabelFile[], manifest: Manifest, rollTypes: RollTypes[], gameSets: GameSetFile[] = [],
+  shared: SharedFile[] = []): string[] {
   const records = files.flatMap((file) => file.records)
   const resources = resourcesOf(records, gameSets)
   const problems = [
     ...rollTypes.flatMap((file) => checkRollTypes(file, manifest)),
-    ...gameSets.flatMap((file) => checkGameSet(file, manifest, rollTypes, resources.get(file.sourceId))),
-    ...records.flatMap((record) => checkRecord(record, manifest, rollTypes, gameSets, resources.get(record.sourceId))),
+    ...shared.flatMap((file) => checkShared(file, manifest)),
+    ...shared.filter((file) => Object.keys(sharedRule(file)).length).flatMap((file) =>
+      checkRule(sharedRule(file), outsideOf(file.sourceId, rollTypes, gameSets, shared, resources.get(file.sourceId)))
+        .problems.map((p) => `shared ${file.sourceId}: ${p}`)),
+    ...gameSets.flatMap((file) => checkGameSet(file, manifest, rollTypes, resources.get(file.sourceId), shared)),
+    ...records.flatMap((record) => checkRecord(record, manifest, rollTypes, gameSets, resources.get(record.sourceId), shared)),
+    ...gameProblems(files, rollTypes, gameSets, shared),
   ]
   const seen = new Set<string>()
   for (const { id } of records) {
@@ -342,57 +377,305 @@ export function checkSet(files: LabelFile[], manifest: Manifest, rollTypes: Roll
   return problems
 }
 
+type Obj = Record<string, unknown>
+const isObject = (value: unknown): value is Obj => typeof value === 'object' && value !== null && !Array.isArray(value)
 /** A Property name as written to: `target.grit` and `game.momentum` are the Properties grit and momentum. */
-const bare = (name: string) => name.replace(/^(self|target|actor|game|condition)\./, '')
+const bare = (name: string) => storedName(name)
+const strip = (entry: unknown, keys: string[]) =>
+  (isObject(entry) ? Object.fromEntries(Object.entries(entry).filter(([key]) => !keys.includes(key))) : entry)
 
 /**
- * Warnings across a whole game, because one rule may start an effect or read a Property that another defines: an effect
- * that nothing starts, and a Property that is written and that no rule reads. They become errors once names resolve
- * (VTTER-132).
+ * A shared file's definitions as a GameSet version holds them: each entry without its label (`locator`, rating), an
+ * effect as its list of steps, and, unless `readBy` is kept for the checks here, no `readBy`.
  */
-export function gameWarnings(files: LabelFile[], rollTypes: RollTypes[], gameSets: GameSetFile[] = []): string[] {
-  const records = files.flatMap((file) => file.records)
-  const warnings: string[] = []
-  const games = new Set([...records.map((r) => r.sourceId), ...gameSets.map((g) => g.sourceId)])
-  for (const game of games) {
-    const checks = Object.keys(rollTypes.find((r) => r.sourceId === game)?.checks ?? {})
-    const own: { at: string; facts: Facts }[] = [
-      ...gameSets.filter((g) => g.sourceId === game).map((g) => ({ at: `game set ${game}`, facts: checkRule(gameSetRule(g), { checks }).facts })),
-      ...records.filter((r) => r.sourceId === game && r.rule).map((r) => ({ at: r.id, facts: checkRule(r.rule, { checks }).facts })),
-    ]
-    const started = new Set(own.flatMap(({ facts }) => facts.started))
-    const read = new Set(own.flatMap(({ facts }) => [...facts.reads, ...facts.pays].map(bare)))
-    for (const { at, facts } of own) {
-      for (const effect of facts.effects) if (!started.has(effect)) warnings.push(`${at}: nothing starts the effect "${effect}"`)
-      for (const property of new Set(facts.writes.map(bare))) {
-        if (!read.has(property)) warnings.push(`${at}: no rule reads "${property}"`)
+export function sharedDefinition(file: SharedFile, keepReadBy = false): Obj {
+  const unlabeled = (section: unknown) => Object.fromEntries(Object.entries(isObject(section) ? section : {})
+    .map(([name, entry]) => [name, strip(entry, LABEL_KEYS)]))
+  const declarations = (decls: unknown) => (keepReadBy || !isObject(decls) ? decls
+    : Object.fromEntries(Object.entries(decls).map(([name, decl]) => [name, strip(decl, ['readBy'])])))
+  const def: Obj = {}
+  if (file.properties) def.properties = declarations(unlabeled(file.properties))
+  if (file.formulas) def.formulas = Object.fromEntries(Object.entries(file.formulas).map(([name, entry]) => [name, entry?.value]))
+  if (file.tables) {
+    def.tables = Object.fromEntries(Object.entries(unlabeled(file.tables)).map(([name, table]) => {
+      if (!isObject(table)) return [name, table]
+      const out: Obj = { ...table }
+      if (table.properties !== undefined) out.properties = declarations(table.properties)
+      if (table.instance !== undefined) out.instance = declarations(table.instance)
+      return [name, out]
+    }))
+  }
+  if (file.effects) def.effects = Object.fromEntries(Object.entries(file.effects).map(([name, entry]) => [name, entry?.steps]))
+  if (file.conditions) def.conditions = unlabeled(file.conditions)
+  return def
+}
+
+/**
+ * The Properties a shared file says a rule outside the sample reads, by stored name, with where `readBy` is: a game or
+ * column Property is its own name, and an instance Property `<table>.<name>`, as a rule writes it through a local.
+ */
+export function readByOf(file: SharedFile | undefined): Map<string, string> {
+  const found = new Map<string, string>()
+  if (!file) return found
+  const take = (decls: unknown, at: string, prefix = '') => {
+    for (const [name, decl] of Object.entries(isObject(decls) ? decls : {})) {
+      if (isObject(decl) && decl.readBy !== undefined) found.set(`${prefix}${name}`, `${at}.${name}`)
+    }
+  }
+  take(file.properties, 'properties')
+  for (const [table, value] of Object.entries(file.tables ?? {})) {
+    take(value?.properties, `tables.${table}.properties`)
+    take(value?.instance, `tables.${table}.instance`, `${table}.`)
+  }
+  return found
+}
+
+/** A shared file's rules (its formulas, effects and conditions) in the rule format, for checkRule. */
+function sharedRule(file: SharedFile): Obj {
+  const def = sharedDefinition(file)
+  const rule: Obj = {}
+  for (const key of ['formulas', 'effects', 'conditions'] as const) if (def[key] !== undefined) rule[key] = def[key]
+  // Outcome tables carry their rows; the rest are data, so the rule check sees only that they exist.
+  if (isObject(def.tables)) {
+    rule.tables = Object.fromEntries(Object.entries(def.tables).map(([name, table]) =>
+      [name, isObject(table) && table.properties === undefined ? table : { rows: {} }]))
+  }
+  return rule
+}
+
+/** Each kind of thing the game defines apart from a rule: its shared definitions, and its game set file. */
+function definedFor(shared: SharedFile | undefined, file: GameSetFile | undefined): NonNullable<Outside['defined']> {
+  const keys = (value: unknown) => Object.keys(isObject(value) ? value : {})
+  return {
+    tables: [...keys(shared?.tables), ...keys(file?.tables)],
+    effects: [...keys(shared?.effects), ...keys(file?.effects)],
+    conditions: [...keys(shared?.conditions), ...keys(file?.conditions)],
+  }
+}
+
+/** Every trait a game's roll types carry. */
+export function traitsOf(rollTypes: RollTypes | undefined): string[] {
+  return [...new Set(Object.values(rollTypes?.checks ?? {}).flatMap(({ check }) =>
+    (isObject(check) && Array.isArray(check.traits) ? check.traits.map(String) : [])))]
+}
+
+/** What a game knows apart from one rule, to check that rule against. */
+function outsideOf(game: string, rollTypes: RollTypes[], gameSets: GameSetFile[], shared: SharedFile[], resources: string[] = []): Outside {
+  const own = rollTypes.find((r) => r.sourceId === game)
+  const file = gameSets.find((g) => g.sourceId === game)
+  const sharedFile = shared.find((s) => s.sourceId === game)
+  return {
+    checks: Object.keys(own?.checks ?? {}),
+    economy: economyOf(file),
+    resources,
+    groups: groupsOf(file),
+    traits: traitsOf(own),
+    // Known only once the game has its shared definitions; until then, any shape passes.
+    ...(sharedFile ? { areas: areaShapes(sharedDefinition(sharedFile).tables), defined: definedFor(sharedFile, file) } : {}),
+  }
+}
+
+export function checkShared(file: SharedFile, manifest: Manifest): string[] {
+  const at = `shared ${file.sourceId}`
+  const problems = stamp(manifest, file, at)
+  const say = (where: string, message: string) => problems.push(`${at}: ${where}: ${message}`)
+  const own = file.license === OWN_WORK
+  for (const key of Object.keys(file)) {
+    if (!['sourceId', 'license', 'attribution', 'none', 'data', ...SHARED_SECTIONS].includes(key)) problems.push(`${at}: unknown field "${key}"`)
+  }
+  for (const section of SHARED_SECTIONS) {
+    const entries = file[section]
+    if (entries === undefined) continue
+    if (!isObject(entries)) {
+      say(section, 'must be an object')
+      continue
+    }
+    for (const [name, entry] of Object.entries(entries)) {
+      const here = `${section}.${name}`
+      if (!isObject(entry)) {
+        say(here, 'must be an object')
+        continue
       }
+      problems.push(...checkRating(entry as unknown as Rating, `${at}: ${here}`))
+      if (typeof entry.locator !== 'string' || !entry.locator.trim()) say(here, 'needs the locator of the rule it comes from')
+      if (entry.note !== undefined && (typeof entry.note !== 'string' || entry.note.length > MAX_NOTE)) say(here, `a note has at most ${MAX_NOTE} characters`)
+      if (section === 'effects') {
+        for (const key of Object.keys(entry)) if (![...LABEL_KEYS, 'steps'].includes(key)) say(here, `unknown key "${key}"`)
+      }
+      if (section === 'formulas') {
+        for (const key of Object.keys(entry)) if (![...LABEL_KEYS, 'value'].includes(key)) say(here, `unknown key "${key}"`)
+        if (typeof entry.value !== 'string') say(here, 'a formula needs its value')
+      }
+    }
+  }
+  for (const [kind, why] of Object.entries(isObject(file.none) ? file.none : {})) {
+    if (!SHARED_KINDS.includes(kind as never)) say(`none.${kind}`, `is one of ${SHARED_KINDS.join(', ')}`)
+    if (typeof why !== 'string' || !why.trim()) say(`none.${kind}`, 'says why the game has none')
+    if (Object.hasOwn(file.tables ?? {}, kind)) say(`none.${kind}`, 'the game says it has none, but defines the table')
+  }
+  if (file.none !== undefined && !isObject(file.none)) say('none', 'must be an object')
+  if (own) {
+    for (const where of readByOf(file).values()) say(where, `readBy is for labeled third-party games: our own games need a real rule that reads it`)
+  } else if (file.data !== undefined) say('data', 'only our own games point at /data')
+  checkDeclarations(sharedDefinition(file, true), say, { readBy: true })
+  return problems
+}
+
+/**
+ * Everything one labeled game defines, merged as a GameSet would hold it, and the facts of each of its rules: its game set
+ * file, its shared definitions and its records.
+ */
+function gameView(game: string, records: RuleRecord[], rollTypes: RollTypes[], gameSets: GameSetFile[], shared: SharedFile[]) {
+  const outside = outsideOf(game, rollTypes, gameSets, shared)
+  const file = gameSets.find((g) => g.sourceId === game)
+  const sharedFile = shared.find((s) => s.sourceId === game)
+  const rules: { at: string; rule: Obj }[] = [
+    ...(sharedFile ? [{ at: `shared ${game}`, rule: sharedRule(sharedFile) }] : []),
+    ...(file ? [{ at: `game set ${game}`, rule: gameSetRule(file) }] : []),
+    ...records.filter((r) => r.sourceId === game && r.rule).map((r) => ({ at: r.id, rule: r.rule as Obj })),
+  ]
+  const owners: Owner[] = rules.map(({ at, rule }) => ({ at, facts: checkRule(rule, outside).facts }))
+  const merged = (key: string) => Object.assign({}, ...rules.map(({ rule }) => (isObject(rule[key]) ? rule[key] : {})))
+  const sharedDef = sharedFile ? sharedDefinition(sharedFile, true) : {}
+  const checks = Object.fromEntries(Object.entries(rollTypes.find((r) => r.sourceId === game)?.checks ?? {}).map(([name, entry]) => [name, entry.check]))
+  const definition = {
+    properties: sharedDef.properties ?? {},
+    // Shared tables carry their declarations; a rule's own tables only say that they exist.
+    tables: { ...merged('tables'), ...(isObject(sharedDef.tables) ? sharedDef.tables : {}) },
+    formulas: merged('formulas'),
+    diceChecks: { ...checks, ...merged('diceChecks') },
+    groups: file?.groups ?? {},
+  } as unknown as GameSetDefinition
+  return { owners, definition, readBy: readByOf(sharedFile) }
+}
+
+const gamesOf = (records: RuleRecord[], gameSets: GameSetFile[], shared: SharedFile[]) =>
+  [...new Set([...records.map((r) => r.sourceId), ...gameSets.map((g) => g.sourceId), ...shared.map((s) => s.sourceId)])].sort()
+
+/**
+ * Problems across a whole game, because one rule may start an effect or read a Property that another defines: a name
+ * nothing resolves (design round 2, section 3.1), an effect that nothing starts, and a Property that is written and that
+ * no rule reads, unless the shared file names the rule outside the sample that does (`readBy`). A `readBy` that a rule in
+ * the sample now covers is stale, so the excuses stay true.
+ */
+export function gameProblems(files: LabelFile[], rollTypes: RollTypes[], gameSets: GameSetFile[] = [], shared: SharedFile[] = []): string[] {
+  const records = files.flatMap((file) => file.records)
+  const problems: string[] = []
+  for (const game of gamesOf(records, gameSets, shared)) {
+    const { owners, definition, readBy } = gameView(game, records, rollTypes, gameSets, shared)
+    const definitionNames = definitionReads(definition).map((r) => r.name)
+    problems.push(...unusedProblems(owners, definitionNames, new Set(readBy.keys())))
+    const read = readSet(owners, definitionNames)
+    const written = new Set(owners.flatMap(({ facts }) => facts.writes.map((name) => storedName(name, facts.instances))))
+    for (const [name, where] of readBy) {
+      if (read.has(name)) problems.push(`shared ${game}: ${where}: readBy is stale: a rule in the sample reads "${name}" now, so remove it`)
+      else if (!written.has(name)) problems.push(`shared ${game}: ${where}: readBy excuses a Property no rule writes, so remove it`)
+    }
+    for (const name of unresolved(owners, definition)) problems.push(`${game}: "${name}" is read, but no formula, table, Property or local value defines it`)
+  }
+  return problems
+}
+
+function unresolved(owners: Owner[], definition: GameSetDefinition): string[] {
+  return unresolvedNames(definition, {
+    reads: owners.flatMap(({ facts }) => facts.reads),
+    locals: owners.flatMap(({ facts }) => facts.locals),
+    carried: owners.flatMap(({ facts }) => facts.carried),
+    instances: Object.assign({}, ...owners.map(({ facts }) => facts.instances)),
+  })
+}
+
+/** The names each labeled game reads that nothing it defines resolves, by the same rules as a GameSet (src/gameset/resolve.ts). */
+export function unresolvedByGame(files: LabelFile[], rollTypes: RollTypes[], gameSets: GameSetFile[] = [],
+  shared: SharedFile[] = []): Map<string, string[]> {
+  const records = files.flatMap((file) => file.records)
+  return new Map(gamesOf(records, gameSets, shared).map((game) => {
+    const { owners, definition } = gameView(game, records, rollTypes, gameSets, shared)
+    return [game, unresolved(owners, definition)]
+  }))
+}
+
+/** Warnings only: a d20 roll type or DiceCheck that adds nothing. */
+export function rollWarnings(files: LabelFile[], rollTypes: RollTypes[]): string[] {
+  const warnings: string[] = []
+  for (const file of rollTypes) {
+    for (const [name, { check }] of Object.entries(file.checks ?? {})) {
+      const warning = rollWarning(check)
+      if (warning) warnings.push(`roll types of ${file.sourceId}.${name}: ${warning}`)
+    }
+  }
+  for (const record of files.flatMap((f) => f.records)) {
+    const checks = isObject(record.rule) && isObject((record.rule as Obj).diceChecks) ? (record.rule as Obj).diceChecks as Obj : {}
+    for (const [name, check] of Object.entries(checks)) {
+      const warning = rollWarning(check)
+      if (warning) warnings.push(`${record.id}: diceChecks.${name}: ${warning}`)
     }
   }
   return warnings
 }
 
 /**
- * The names each labeled game reads that nothing it defines resolves (design round 2, section 3.1), by the same rules as
- * a GameSet (src/gameset/resolve.ts). The labels declare no Properties yet, so most are Properties: they stay warnings
- * until the shared definitions arrive (VTTER-132, part 2), and are errors in a published GameSet.
+ * Our own games' shared definitions copy their numbers from /data, so they can't drift from it. Every number in the
+ * definitions but 0, and every text with a digit in it that isn't a formula of 0s and 1s (dice such as "d8", a formula
+ * such as "8 + level"), needs a pointer in `data` (`"tables.x.rows.y.z": "core.json#momentum.cap"`) to a /data value it
+ * equals. A pointer whose path holds no such value is stale. `read` gives a /data file's parsed JSON.
  */
-export function unresolvedByGame(files: LabelFile[], rollTypes: RollTypes[], gameSets: GameSetFile[] = []): Map<string, string[]> {
-  const records = files.flatMap((file) => file.records)
-  const games = [...new Set([...records.map((r) => r.sourceId), ...gameSets.map((g) => g.sourceId)])].sort()
-  return new Map(games.map((game) => {
-    const checks = Object.keys(rollTypes.find((r) => r.sourceId === game)?.checks ?? {})
-    const file = gameSets.find((g) => g.sourceId === game)
-    const rules = [...(file ? [gameSetRule(file)] : []), ...records.filter((r) => r.sourceId === game && r.rule).map((r) => r.rule as Record<string, unknown>)]
-    const merged = (key: string) => Object.assign({}, ...rules.map((rule) => (rule[key] && typeof rule[key] === 'object' ? rule[key] : {})))
-    const facts = rules.map((rule) => checkRule(rule, { checks }).facts)
-    const definition = {
-      tables: merged('tables'), formulas: merged('formulas'), diceChecks: merged('diceChecks'), groups: file?.groups ?? {},
-    } as unknown as GameSetDefinition
-    return [game, unresolvedNames(definition, {
-      reads: facts.flatMap((f) => f.reads), locals: facts.flatMap((f) => f.locals), carried: facts.flatMap((f) => f.carried),
-    })]
-  }))
+export function dataProblems(file: SharedFile, read: (name: string) => unknown): string[] {
+  if (file.license !== OWN_WORK) return []
+  const at = `shared ${file.sourceId}`
+  const problems: string[] = []
+  const pointers = isObject(file.data) ? file.data : {}
+  const found = new Map<string, unknown>()
+  const walk = (value: unknown, path: string[]) => {
+    if (Array.isArray(value)) value.forEach((item, index) => walk(item, [...path, String(index)]))
+    else if (isObject(value)) {
+      for (const [key, inner] of Object.entries(value)) if (!LABEL_KEYS.includes(key)) walk(inner, [...path, key])
+    } else if (typeof value === 'number') {
+      // Zero is a floor or a starting point (`"min": 0`), not a number the rules set.
+      if (value !== 0) found.set(path.join('.'), value)
+    }
+    else if (typeof value === 'string' && /\d/.test(value)) {
+      let plain = false
+      try {
+        plain = numbersIn(parseFormula(value)).every((n) => n === 0 || n === 1)
+      } catch (error) {
+        if (!(error instanceof FormulaError)) throw error
+      }
+      if (!plain) found.set(path.join('.'), value)
+    }
+  }
+  for (const section of SHARED_SECTIONS) if (file[section] !== undefined) walk(file[section], [section])
+  for (const [path, value] of found) {
+    const pointer = pointers[path]
+    if (pointer === undefined) {
+      problems.push(`${at}: ${path} is ${JSON.stringify(value)}: point it at the /data value it copies in "data"`)
+      continue
+    }
+    const [name, inner = ''] = pointer.split('#')
+    let target: unknown
+    try {
+      target = inner.split('.').filter(Boolean).reduce<unknown>((node, key) => (isObject(node) || Array.isArray(node)
+        ? (node as Record<string, unknown>)[key] : undefined), read(name!))
+    } catch {
+      target = undefined
+    }
+    if (target === undefined) problems.push(`${at}: data.${path}: no value at ${pointer}`)
+    else if (JSON.stringify(target) !== JSON.stringify(value)) {
+      problems.push(`${at}: ${path} is ${JSON.stringify(value)}, but ${pointer} is ${JSON.stringify(target)}: they must agree`)
+    }
+  }
+  for (const path of Object.keys(pointers)) if (!found.has(path)) problems.push(`${at}: data.${path} points at nothing in this file, so remove it`)
+  return problems
+}
+
+/** How many of each kind a game's shared file defines, and how many `readBy` excuses it holds, for the report. */
+export function sharedCounts(file: SharedFile): { kinds: Record<string, number>; readBy: number; none: string[] } {
+  const kinds: Record<string, number> = {}
+  for (const section of SHARED_SECTIONS) {
+    const count = Object.keys(file[section] ?? {}).length
+    if (count) kinds[section] = count
+  }
+  return { kinds, readBy: readByOf(file).size, none: Object.keys(file.none ?? {}) }
 }
 
 /**

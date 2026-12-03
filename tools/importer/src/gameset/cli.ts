@@ -1,14 +1,19 @@
 /**
- * npm run gameset -- check | lock
+ * npm run gameset -- check | lock | publish <id> <version> <draft.json>
  *
- * check: every published GameSet version in data/gamesets/<id>/versions/, against the lock, the patch rules and the
- *        schema (docs/object-model/schema.md). Exits 1 on any problem. CI runs it.
- * lock:  adds a lock entry for each new version file. Run it once, when you publish a version, and commit the file and
- *        its lock entry together. It never rewrites an entry.
+ * check:   every published GameSet version in data/gamesets/<id>/versions/, against the lock, the patch rules and the
+ *          schema (docs/object-model/schema.md). Exits 1 on any problem. CI runs it.
+ * lock:    adds a lock entry for each new version file. Run it once, when you publish a version, and commit the file and
+ *          its lock entry together. It never rewrites an entry.
+ * publish: writes data/gamesets/<id>/versions/<version>.json from a draft and the GameSet's shared definitions
+ *          (tools/importer/labels/shared/<id>.json). Then run lock.
  */
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import type { SharedFile } from '../rules/records.ts'
+import { publishVersion } from './publish.ts'
+import { VERSION } from './schema.ts'
 import { checkStore, lockStore, LOCK_FILE, type VersionFile } from './versions.ts'
 
 const repo = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..')
@@ -30,15 +35,33 @@ function versionFiles(): VersionFile[] {
 const lockPath = at(...LOCK_FILE.split('/'))
 const readLock = () => (existsSync(lockPath) ? json(lockPath) as Record<string, string> : {})
 
-const [command] = process.argv.slice(2)
-if (command === 'check') {
-  const materials = (json(at('data', 'materials.json')) as { materials: { id: string }[] }).materials.map((m) => m.id)
+const materials = () => (json(at('data', 'materials.json')) as { materials: { id: string }[] }).materials.map((m) => m.id)
+
+const [command, ...args] = process.argv.slice(2)
+if (command === 'publish') {
+  const [id, version, draftPath] = args
+  if (!id || !/^[a-z][a-z0-9-]*$/.test(id) || !version || !VERSION.test(version) || !draftPath) {
+    throw new Error('usage: npm run gameset -- publish <id> <edition.patch> <draft.json>')
+  }
+  const sharedPath = at('tools', 'importer', 'labels', 'shared', `${id}.json`)
+  if (!existsSync(sharedPath)) throw new Error(`No shared definitions for ${id} in tools/importer/labels/shared/`)
+  const target = join(gameSetsDir, id, 'versions', `${version}.json`)
+  const draft = json(resolve(draftPath)) as Record<string, unknown>
+  if (draft.gameSet !== id || draft.version !== version) throw new Error(`The draft must say "gameSet": "${id}" and "version": "${version}"`)
+  const { definition, problems } = publishVersion(draft, json(sharedPath) as SharedFile, { materials: materials(), exists: existsSync(target) })
+  for (const problem of problems) console.error(problem)
+  if (definition) {
+    mkdirSync(dirname(target), { recursive: true })
+    writeFileSync(target, `${JSON.stringify(definition, null, 2)}\n`)
+    console.log(`Wrote ${target}. Check it, then run: npm run gameset -- lock`)
+  } else process.exitCode = 1
+} else if (command === 'check') {
   const loops = Object.fromEntries(gameSets().flatMap((gameSet) => {
     const path = join(gameSetsDir, gameSet, 'loops.json')
     return existsSync(path) ? [[gameSet, json(path)]] : []
   }))
   const files = versionFiles()
-  const { problems, approved } = checkStore({ files, lock: readLock(), materials, loops })
+  const { problems, approved } = checkStore({ files, lock: readLock(), materials: materials(), loops })
   for (const loop of approved) console.log(`approved loop ${loop}`)
   for (const problem of problems) console.error(problem)
   console.log(`${files.length} version file(s), ${problems.length} problem(s)`)
@@ -48,6 +71,6 @@ if (command === 'check') {
   writeFileSync(lockPath, `${JSON.stringify(lock, null, 2)}\n`)
   console.log(added.length ? `locked ${added.join(', ')}` : 'nothing new to lock')
 } else {
-  console.error('usage: npm run gameset -- check | lock')
+  console.error('usage: npm run gameset -- check | lock | publish <id> <edition.patch> <draft.json>')
   process.exitCode = 1
 }

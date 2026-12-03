@@ -175,9 +175,13 @@ export function comparePatches(before: GameSetDefinition, after: GameSetDefiniti
   for (const [id, { holder, decl }] of propertyDecls(after)) {
     const old = oldDecls.get(id)?.decl
     if (!old) {
-      const existed = holder === 'game' || was.has(holder)
+      // An instance Property belongs to every live instance of the table's rows, which a campaign may already hold.
+      const instanceOf = /^(.+)\.instance$/.exec(holder)?.[1]
+      const existed = holder === 'game' || was.has(instanceOf ?? holder)
       if (existed && decl.type !== 'formula' && decl.default === undefined) {
-        problems.push(`adds the Property "${id}" with no default: saved games don't have it, so give it one`)
+        problems.push(instanceOf
+          ? `adds the instance Property "${id}" with no default: live instances don't have it, so give it one`
+          : `adds the Property "${id}" with no default: saved games don't have it, so give it one`)
       }
       continue
     }
@@ -199,8 +203,14 @@ function narrowed(id: string, old: PropertyDecl, decl: PropertyDecl): string[] {
   if (old.table !== decl.table || old.group !== decl.group) {
     problems.push(`points "${id}" at ${decl.table ?? decl.group} instead of ${old.table ?? old.group}, which is a change of type, ${edition}`)
   }
-  if (decl.max !== undefined && (old.max === undefined || decl.max < old.max)) problems.push(`lowers the max of "${id}", ${edition}`)
-  if (decl.min !== undefined && (old.min === undefined || decl.min > old.min)) problems.push(`raises the min of "${id}", ${edition}`)
+  // An instance Property's bound may be a formula over its row (`"max": "maxUses"`): changing one may narrow it.
+  const formulaBound = (a: unknown, b: unknown) => (typeof a === 'string' || typeof b === 'string') && a !== b
+  if (formulaBound(old.max, decl.max)) {
+    if (decl.max !== undefined) problems.push(`changes the max of "${id}" to a different formula, which may lower it, ${edition}`)
+  } else if (decl.max !== undefined && (old.max === undefined || decl.max < old.max)) problems.push(`lowers the max of "${id}", ${edition}`)
+  if (formulaBound(old.min, decl.min)) {
+    if (decl.min !== undefined) problems.push(`changes the min of "${id}" to a different formula, which may raise it, ${edition}`)
+  } else if (decl.min !== undefined && (old.min === undefined || decl.min > old.min)) problems.push(`raises the min of "${id}", ${edition}`)
   if (decl.options !== undefined) {
     const gone = old.options === undefined ? ['(any text)'] : old.options.filter((o) => !decl.options!.includes(o))
     if (gone.length) problems.push(`takes options from "${id}" (${gone.join(', ')}), ${edition}`)
