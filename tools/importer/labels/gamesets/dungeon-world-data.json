@@ -1,0 +1,354 @@
+{
+  "sourceId": "dungeon-world-data",
+  "license": "Game text CC-BY-3.0, with some D&D SRD 5.1 material under CC-BY-4.0. Repository MIT",
+  "attribution": "Dungeon World by Sage LaTorra and Adam Koebel. This work is licensed under the Creative Commons Attribution 3.0 Unported License. To view a copy of this license, visit http://creativecommons.org/licenses/by/3.0/ or send a letter to Creative Commons, 444 Castro Street, Suite 900, Mountain View, California, 94041, USA. This work includes material taken from the System Reference Document 5.1 (“SRD 5.1”) by Wizards of the Coast LLC and available at https://dnd.wizards.com/resources/systems-reference-document. The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License available at https://creativecommons.org/licenses/by/4.0/legalcode. JSON conversion: Dungeon World Data, Copyright (c) 2017 Colin Kierans, MIT License.",
+  "none": "Moves start when the fiction matches their trigger, and the GM gives each player the spotlight. Nothing is spent.",
+  "turnOrder": "free",
+  "events": [
+    "melee-attack",
+    "act-despite-danger",
+    "defend-someone",
+    "ranged-attack",
+    "study-closely",
+    "leverage-someone",
+    "consult-knowledge",
+    "help-or-hinder",
+    "carry-load",
+    "settle-to-rest",
+    "on-watch",
+    "leisure-time",
+    "buy-goods",
+    "perilous-journey",
+    "rest-in-safety",
+    "return-triumphant",
+    "seek-hirelings",
+    "session-end",
+    "downtime-with-xp",
+    "return-to-town",
+    "dying"
+  ],
+  "actions": {
+    "hack-and-slash": {
+      "coverage": "partial",
+      "gaps": [
+        "narrative-outcome"
+      ],
+      "note": "The GM says how the enemy strikes back.",
+      "steps": [
+        {
+          "do": "roll",
+          "check": "move",
+          "add": "str",
+          "as": "r"
+        }
+      ],
+      "trigger": "melee-attack",
+      "grantedBy": "basic"
+    },
+    "defy-danger": {
+      "coverage": "partial",
+      "gaps": [
+        "choice",
+        "narrative-outcome"
+      ],
+      "note": "The stat depends on how you act.",
+      "steps": [
+        {
+          "do": "roll",
+          "check": "move",
+          "add": "stat",
+          "as": "r"
+        }
+      ],
+      "trigger": "act-despite-danger",
+      "grantedBy": "basic"
+    },
+    "defend": {
+      "coverage": "partial",
+      "gaps": [
+        "narrative-outcome"
+      ],
+      "note": "Spending hold is story.",
+      "steps": [
+        {
+          "do": "roll",
+          "check": "move",
+          "add": "con",
+          "as": "r"
+        }
+      ],
+      "trigger": "defend-someone",
+      "grantedBy": "basic"
+    },
+    "volley": {
+      "coverage": "partial",
+      "gaps": [
+        "narrative-outcome"
+      ],
+      "note": "The costs on a partial hit are story.",
+      "steps": [
+        {
+          "do": "roll",
+          "check": "move",
+          "add": "dex",
+          "as": "r"
+        }
+      ],
+      "trigger": "ranged-attack",
+      "grantedBy": "basic"
+    },
+    "discern-realities": {
+      "coverage": "partial",
+      "gaps": [
+        "narrative-outcome"
+      ],
+      "note": "The answers are story.",
+      "steps": [
+        {
+          "do": "roll",
+          "check": "move",
+          "add": "wis",
+          "as": "r"
+        }
+      ],
+      "trigger": "study-closely",
+      "grantedBy": "basic"
+    },
+    "parley": {
+      "coverage": "partial",
+      "gaps": [
+        "judgment"
+      ],
+      "note": "What counts as leverage.",
+      "steps": [
+        {
+          "do": "roll",
+          "check": "move",
+          "add": "cha",
+          "as": "r"
+        }
+      ],
+      "trigger": "leverage-someone",
+      "grantedBy": "basic"
+    },
+    "spout-lore": {
+      "coverage": "partial",
+      "gaps": [
+        "narrative-outcome"
+      ],
+      "note": "The GM tells you something.",
+      "steps": [
+        {
+          "do": "roll",
+          "check": "move",
+          "add": "int",
+          "as": "r"
+        }
+      ],
+      "trigger": "consult-knowledge",
+      "grantedBy": "basic"
+    },
+    "aid-or-interfere": {
+      "coverage": "partial",
+      "gaps": [
+        "judgment"
+      ],
+      "note": "Who you have a Bond with is a list.",
+      "steps": [
+        {
+          "do": "roll",
+          "check": "move",
+          "add": "bond",
+          "as": "r"
+        }
+      ],
+      "trigger": "help-or-hinder",
+      "grantedBy": "basic"
+    },
+    "encumbrance": {
+      "coverage": "manual",
+      "gaps": [
+        "rule-change"
+      ],
+      "note": "Changes every other move.",
+      "builtIn": "manual",
+      "trigger": "carry-load",
+      "grantedBy": "basic"
+    },
+    "make-camp": {
+      "coverage": "manual",
+      "gaps": [
+        "narrative-outcome"
+      ],
+      "note": "Rations and healing; where you camp is story.",
+      "builtIn": "manual",
+      "trigger": "settle-to-rest",
+      "timing": "exploration",
+      "grantedBy": "basic"
+    },
+    "take-watch": {
+      "coverage": "partial",
+      "gaps": [
+        "narrative-outcome"
+      ],
+      "note": "What approaches is the GM's.",
+      "steps": [
+        {
+          "do": "roll",
+          "check": "move",
+          "add": "wis",
+          "as": "r"
+        }
+      ],
+      "trigger": "on-watch",
+      "timing": "exploration",
+      "grantedBy": "basic"
+    },
+    "bolster": {
+      "coverage": "manual",
+      "gaps": [
+        "narrative-outcome"
+      ],
+      "note": "Preparation spent later.",
+      "builtIn": "manual",
+      "trigger": "leisure-time",
+      "timing": "downtime",
+      "grantedBy": "basic"
+    },
+    "supply": {
+      "coverage": "manual",
+      "gaps": [
+        "judgment"
+      ],
+      "note": "Whether it is for sale.",
+      "builtIn": "manual",
+      "trigger": "buy-goods",
+      "timing": "downtime",
+      "grantedBy": "basic"
+    },
+    "undertake-a-perilous-journey": {
+      "coverage": "partial",
+      "gaps": [
+        "choice",
+        "narrative-outcome"
+      ],
+      "note": "Each role rolls.",
+      "steps": [
+        {
+          "do": "roll",
+          "check": "move",
+          "add": "wis",
+          "as": "r"
+        }
+      ],
+      "trigger": "perilous-journey",
+      "timing": "exploration",
+      "grantedBy": "basic"
+    },
+    "recover": {
+      "coverage": "manual",
+      "gaps": [
+        "narrative-outcome"
+      ],
+      "note": "Days of rest.",
+      "builtIn": "manual",
+      "trigger": "rest-in-safety",
+      "timing": "downtime",
+      "grantedBy": "basic"
+    },
+    "carouse": {
+      "coverage": "partial",
+      "gaps": [
+        "narrative-outcome"
+      ],
+      "note": "The results are story.",
+      "steps": [
+        {
+          "do": "roll",
+          "check": "move",
+          "add": "extra",
+          "as": "r"
+        }
+      ],
+      "trigger": "return-triumphant",
+      "timing": "downtime",
+      "grantedBy": "basic"
+    },
+    "recruit": {
+      "coverage": "partial",
+      "gaps": [
+        "narrative-outcome"
+      ],
+      "note": "Who answers is the GM's.",
+      "steps": [
+        {
+          "do": "roll",
+          "check": "move",
+          "add": "extra",
+          "as": "r"
+        }
+      ],
+      "trigger": "seek-hirelings",
+      "timing": "downtime",
+      "grantedBy": "basic"
+    },
+    "end-of-session": {
+      "coverage": "manual",
+      "gaps": [
+        "judgment"
+      ],
+      "note": "Bonds resolved are the table's call.",
+      "builtIn": "manual",
+      "trigger": "session-end",
+      "timing": "downtime",
+      "grantedBy": "basic"
+    },
+    "level-up": {
+      "coverage": "manual",
+      "gaps": [
+        "choice"
+      ],
+      "note": "Picking a move from your class list.",
+      "builtIn": "manual",
+      "trigger": "downtime-with-xp",
+      "timing": "downtime",
+      "grantedBy": "basic"
+    },
+    "outstanding-warrants": {
+      "coverage": "partial",
+      "gaps": [
+        "narrative-outcome"
+      ],
+      "note": "Trouble is story.",
+      "steps": [
+        {
+          "do": "roll",
+          "check": "move",
+          "add": "extra",
+          "as": "r"
+        }
+      ],
+      "trigger": "return-to-town",
+      "timing": "downtime",
+      "grantedBy": "basic"
+    },
+    "last-breath": {
+      "coverage": "partial",
+      "gaps": [
+        "narrative-outcome"
+      ],
+      "note": "A bargain with Death is story.",
+      "steps": [
+        {
+          "do": "roll",
+          "check": "move",
+          "add": "extra",
+          "as": "r"
+        }
+      ],
+      "trigger": "dying",
+      "timing": "off-turn",
+      "grantedBy": "basic"
+    }
+  }
+}

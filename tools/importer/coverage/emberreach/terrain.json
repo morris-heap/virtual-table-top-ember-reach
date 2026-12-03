@@ -1,0 +1,1055 @@
+{
+  "area": "terrain",
+  "items": [
+    {
+      "id": "movement-numbers",
+      "source": "../../rules/core-rules.md §6.3",
+      "title": "Difficult cost and cap",
+      "status": "rated",
+      "coverage": "full",
+      "gaps": [],
+      "app": "now",
+      "rule": {
+        "tables": {
+          "movement": {
+            "rows": {
+              "difficult": {
+                "cost": 2,
+                "cap": 2
+              }
+            }
+          }
+        },
+        "formulas": {
+          "difficult-cost": "min(lookup(movement, 'difficult', 'cost'), lookup(movement, 'difficult', 'cap'))"
+        }
+      }
+    },
+    {
+      "id": "difficult",
+      "source": "../../rules/core-rules.md §6.3",
+      "title": "Difficult",
+      "status": "rated",
+      "coverage": "partial",
+      "gaps": [
+        "spatial"
+      ],
+      "note": "Charging the cost on entering a zone is movement, which code does.",
+      "app": "now",
+      "rule": {
+        "uses": [
+          "movement"
+        ],
+        "formulas": {
+          "enter-cost": "if(hex.difficult, lookup(movement, 'difficult', 'cost'), 1)"
+        }
+      }
+    },
+    {
+      "id": "impassable",
+      "source": "../../rules/core-rules.md §6.3",
+      "title": "Impassable",
+      "status": "rated",
+      "coverage": "manual",
+      "gaps": [
+        "spatial"
+      ],
+      "note": "Refusing a move is movement, which code does.",
+      "app": "now",
+      "rule": null
+    },
+    {
+      "id": "icy",
+      "source": "../../docs/map-model/properties.md",
+      "title": "Icy gives Difficult",
+      "status": "rated",
+      "coverage": "manual",
+      "gaps": [
+        "spatial",
+        "grant"
+      ],
+      "note": "One property giving another is the map code.",
+      "app": "now",
+      "rule": null
+    },
+    {
+      "id": "blocks",
+      "source": "../../docs/map-model/properties.md",
+      "title": "Walls, fences and Portals",
+      "status": "rated",
+      "coverage": "manual",
+      "gaps": [
+        "spatial"
+      ],
+      "note": "Edges and what crosses them are map code.",
+      "app": "now",
+      "rule": null
+    },
+    {
+      "id": "material-sand",
+      "source": "../../data/gamesets/emberreach/map.json materials.sand",
+      "title": "Material: sand",
+      "status": "rated",
+      "coverage": "full",
+      "gaps": [],
+      "app": "now",
+      "rule": {
+        "tables": {
+          "material-sand": {
+            "rows": {
+              "sand": {
+                "difficult": true
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "material-mud",
+      "source": "../../data/gamesets/emberreach/map.json materials.mud",
+      "title": "Material: mud",
+      "status": "rated",
+      "coverage": "full",
+      "gaps": [],
+      "app": "now",
+      "rule": {
+        "tables": {
+          "material-mud": {
+            "rows": {
+              "mud": {
+                "difficult": true
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "material-rubble",
+      "source": "../../data/gamesets/emberreach/map.json materials.rubble",
+      "title": "Material: rubble",
+      "status": "rated",
+      "coverage": "full",
+      "gaps": [],
+      "app": "now",
+      "rule": {
+        "tables": {
+          "material-rubble": {
+            "rows": {
+              "rubble": {
+                "difficult": true
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "material-snow",
+      "source": "../../data/gamesets/emberreach/map.json materials.snow",
+      "title": "Material: snow",
+      "status": "rated",
+      "coverage": "full",
+      "gaps": [],
+      "app": "now",
+      "rule": {
+        "tables": {
+          "material-snow": {
+            "rows": {
+              "snow": {
+                "temperature": "cold",
+                "difficult": true
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "material-ice",
+      "source": "../../data/gamesets/emberreach/map.json materials.ice",
+      "title": "Material: ice",
+      "status": "rated",
+      "coverage": "full",
+      "gaps": [],
+      "app": "now",
+      "rule": {
+        "tables": {
+          "material-ice": {
+            "rows": {
+              "ice": {
+                "temperature": "cold",
+                "difficult": true
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "material-shallow-water",
+      "source": "../../data/gamesets/emberreach/map.json materials.shallow-water",
+      "title": "Material: shallow-water",
+      "status": "rated",
+      "coverage": "full",
+      "gaps": [],
+      "app": "now",
+      "rule": {
+        "tables": {
+          "material-shallow-water": {
+            "rows": {
+              "shallow-water": {
+                "difficult": true
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "material-water",
+      "source": "../../data/gamesets/emberreach/map.json materials.water",
+      "title": "Material: water",
+      "status": "rated",
+      "coverage": "partial",
+      "gaps": [
+        "judgment"
+      ],
+      "note": "The DC is held. Deep water has no rule yet.",
+      "app": "later",
+      "rule": {
+        "tables": {
+          "material-water": {
+            "rows": {
+              "water": {
+                "deep-water": 12
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "material-sea-water",
+      "source": "../../data/gamesets/emberreach/map.json materials.sea-water",
+      "title": "Material: sea-water",
+      "status": "rated",
+      "coverage": "partial",
+      "gaps": [
+        "judgment"
+      ],
+      "note": "The DC is held. Deep water has no rule yet.",
+      "app": "later",
+      "rule": {
+        "tables": {
+          "material-sea-water": {
+            "rows": {
+              "sea-water": {
+                "deep-water": 16
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "material-fire",
+      "source": "../../data/gamesets/emberreach/map.json materials.fire",
+      "title": "Material: fire",
+      "status": "rated",
+      "coverage": "full",
+      "gaps": [],
+      "app": "later",
+      "rule": {
+        "tables": {
+          "material-fire": {
+            "rows": {
+              "fire": {
+                "burning": true
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "type-defaults",
+      "source": "../../data/map.json types",
+      "title": "Properties a type brings",
+      "status": "rated",
+      "coverage": "full",
+      "gaps": [],
+      "app": "now",
+      "rule": {
+        "tables": {
+          "type-defaults": {
+            "rows": {
+              "solid-rock": {
+                "impassable": true,
+                "blocks-sight": true
+              },
+              "chasm": {
+                "impassable": true
+              },
+              "forest": {
+                "difficult": true,
+                "cover": true
+              },
+              "jungle": {
+                "difficult": true,
+                "cover": true,
+                "obscured": true
+              },
+              "swamp": {
+                "difficult": true
+              },
+              "mountain": {
+                "difficult": true
+              },
+              "building": {
+                "shelter": "weather"
+              },
+              "castle": {
+                "shelter": "weather"
+              },
+              "fortress": {
+                "shelter": "weather"
+              },
+              "house": {
+                "shelter": "weather"
+              },
+              "hut": {
+                "shelter": "weather"
+              },
+              "shrine": {
+                "shelter": "weather"
+              },
+              "shaft": {
+                "difficult": true
+              },
+              "wall": {
+                "blocks": "move+sight"
+              },
+              "fence": {
+                "blocks": "move"
+              },
+              "door": {
+                "blocks": "move+sight"
+              },
+              "secret-door": {
+                "blocks": "move+sight",
+                "hidden": 12
+              },
+              "trap-door": {
+                "blocks": "move+sight"
+              },
+              "gate": {
+                "blocks": "move"
+              },
+              "portcullis": {
+                "blocks": "move"
+              },
+              "arrow-slit": {
+                "blocks": "move"
+              },
+              "window": {
+                "blocks": "move"
+              },
+              "tree": {
+                "cover": true
+              },
+              "boulder": {
+                "impassable": true,
+                "cover": true
+              },
+              "pillar": {
+                "impassable": true,
+                "cover": true,
+                "blocks-sight": true
+              },
+              "statue": {
+                "impassable": true,
+                "cover": true
+              },
+              "table": {
+                "cover": true
+              },
+              "brazier": {
+                "burning": true
+              },
+              "pressure-plate": {
+                "hidden": 12,
+                "hazard": {
+                  "damage": "1d6",
+                  "dodge": 12,
+                  "on": "enter",
+                  "every": "each"
+                }
+              },
+              "spike-pit": {
+                "hidden": 12,
+                "hazard": {
+                  "damage": "2d6",
+                  "dodge": 12,
+                  "on": "enter",
+                  "every": "each"
+                }
+              },
+              "snare": {
+                "hidden": 12,
+                "hazard": {
+                  "damage": "1d4",
+                  "dodge": 12,
+                  "on": "enter",
+                  "every": "once"
+                }
+              },
+              "dart-trap": {
+                "hidden": 12,
+                "hazard": {
+                  "damage": "1d6",
+                  "dodge": 12,
+                  "on": "enter",
+                  "every": "each"
+                }
+              },
+              "falling-block": {
+                "hidden": 16,
+                "hazard": {
+                  "damage": "3d6",
+                  "dodge": 16,
+                  "on": "enter",
+                  "every": "once"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "value-order",
+      "source": "../../docs/map-model/properties.md",
+      "title": "Material, then type, then object",
+      "status": "rated",
+      "coverage": "manual",
+      "gaps": [
+        "rule-change"
+      ],
+      "note": "Which value wins is map code.",
+      "app": "now",
+      "rule": null
+    },
+    {
+      "id": "combine-inherit-shelter",
+      "source": "../../docs/map-model/properties.md",
+      "title": "Enclosures pass properties down; shelter stops weather",
+      "status": "rated",
+      "coverage": "manual",
+      "gaps": [
+        "spatial",
+        "rule-change"
+      ],
+      "note": "Map code.",
+      "app": "now",
+      "rule": null
+    },
+    {
+      "id": "combine-cover",
+      "source": "../../docs/map-model/properties.md",
+      "title": "A bridge or ford covers what is under it",
+      "status": "rated",
+      "coverage": "manual",
+      "gaps": [
+        "spatial",
+        "rule-change"
+      ],
+      "note": "Map code.",
+      "app": "now",
+      "rule": null
+    },
+    {
+      "id": "combine-top-ground",
+      "source": "../../docs/map-model/properties.md",
+      "title": "Only the top ground material acts",
+      "status": "rated",
+      "coverage": "manual",
+      "gaps": [
+        "spatial"
+      ],
+      "note": "Map code.",
+      "app": "now",
+      "rule": null
+    },
+    {
+      "id": "combine-stacking",
+      "source": "../../docs/map-model/properties.md",
+      "title": "max, top and each stacking",
+      "status": "rated",
+      "coverage": "manual",
+      "gaps": [
+        "spatial",
+        "rule-change"
+      ],
+      "note": "The format does not yet say how values stack.",
+      "app": "now",
+      "rule": null
+    },
+    {
+      "id": "burning",
+      "source": "../../rules/core-rules.md §6.9",
+      "title": "Burning",
+      "status": "rated",
+      "coverage": "partial",
+      "gaps": [
+        "spatial",
+        "cost"
+      ],
+      "note": "Entering fire is a map trigger the format names. Spending an Action to put it out is not written.",
+      "app": "later",
+      "rule": {
+        "uses": [
+          "damage"
+        ],
+        "conditions": {
+          "burning": {
+            "handlers": [
+              {
+                "on": "start-of-turn",
+                "apply": [
+                  {
+                    "do": "roll",
+                    "dice": "1d6",
+                    "as": "b"
+                  },
+                  {
+                    "do": "apply",
+                    "effect": "damage",
+                    "amount": "b",
+                    "with": {
+                      "type": "'fire'"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "handlers": [
+          {
+            "on": "enter",
+            "when": "hex.burning",
+            "apply": [
+              {
+                "do": "apply",
+                "condition": "burning",
+                "target": "target"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "trap-pressure-plate",
+      "source": "../../data/map.json types.pressure-plate",
+      "title": "Trap: Pressure plate",
+      "status": "rated",
+      "coverage": "full",
+      "gaps": [],
+      "app": "later",
+      "rule": {
+        "uses": [
+          "damage",
+          "ready-dodge",
+          "dodge-test"
+        ],
+        "handlers": [
+          {
+            "on": "enter",
+            "every": "each",
+            "apply": "spring-pressure-plate"
+          }
+        ],
+        "effects": {
+          "spring-pressure-plate": [
+            {
+              "do": "apply",
+              "effect": "ready-dodge",
+              "target": "target"
+            },
+            {
+              "do": "roll",
+              "check": "dodge-test",
+              "as": "s",
+              "target": "target",
+              "by": "player"
+            },
+            {
+              "do": "roll",
+              "dice": "1d6",
+              "as": "d",
+              "when": "s < 12"
+            },
+            {
+              "do": "apply",
+              "effect": "damage",
+              "amount": "d",
+              "target": "target",
+              "when": "s - 12 < -3"
+            },
+            {
+              "do": "apply",
+              "effect": "damage",
+              "amount": "floor(d / 2)",
+              "target": "target",
+              "when": "s < 12 and s - 12 >= -3"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "trap-spike-pit",
+      "source": "../../data/map.json types.spike-pit",
+      "title": "Trap: Spike pit",
+      "status": "rated",
+      "coverage": "full",
+      "gaps": [],
+      "app": "later",
+      "rule": {
+        "uses": [
+          "damage",
+          "ready-dodge",
+          "dodge-test"
+        ],
+        "handlers": [
+          {
+            "on": "enter",
+            "every": "each",
+            "apply": "spring-spike-pit"
+          }
+        ],
+        "effects": {
+          "spring-spike-pit": [
+            {
+              "do": "apply",
+              "effect": "ready-dodge",
+              "target": "target"
+            },
+            {
+              "do": "roll",
+              "check": "dodge-test",
+              "as": "s",
+              "target": "target",
+              "by": "player"
+            },
+            {
+              "do": "roll",
+              "dice": "2d6",
+              "as": "d",
+              "when": "s < 12"
+            },
+            {
+              "do": "apply",
+              "effect": "damage",
+              "amount": "d",
+              "target": "target",
+              "when": "s - 12 < -3"
+            },
+            {
+              "do": "apply",
+              "effect": "damage",
+              "amount": "floor(d / 2)",
+              "target": "target",
+              "when": "s < 12 and s - 12 >= -3"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "trap-snare",
+      "source": "../../data/map.json types.snare",
+      "title": "Trap: Snare",
+      "status": "rated",
+      "coverage": "full",
+      "gaps": [],
+      "app": "later",
+      "rule": {
+        "uses": [
+          "damage",
+          "ready-dodge",
+          "dodge-test"
+        ],
+        "handlers": [
+          {
+            "on": "enter",
+            "every": "once",
+            "apply": "spring-snare"
+          }
+        ],
+        "effects": {
+          "spring-snare": [
+            {
+              "do": "apply",
+              "effect": "ready-dodge",
+              "target": "target"
+            },
+            {
+              "do": "roll",
+              "check": "dodge-test",
+              "as": "s",
+              "target": "target",
+              "by": "player"
+            },
+            {
+              "do": "roll",
+              "dice": "1d4",
+              "as": "d",
+              "when": "s < 12"
+            },
+            {
+              "do": "apply",
+              "effect": "damage",
+              "amount": "d",
+              "target": "target",
+              "when": "s - 12 < -3"
+            },
+            {
+              "do": "apply",
+              "effect": "damage",
+              "amount": "floor(d / 2)",
+              "target": "target",
+              "when": "s < 12 and s - 12 >= -3"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "trap-dart-trap",
+      "source": "../../data/map.json types.dart-trap",
+      "title": "Trap: Dart trap",
+      "status": "rated",
+      "coverage": "full",
+      "gaps": [],
+      "app": "later",
+      "rule": {
+        "uses": [
+          "damage",
+          "ready-dodge",
+          "dodge-test"
+        ],
+        "handlers": [
+          {
+            "on": "enter",
+            "every": "each",
+            "apply": "spring-dart-trap"
+          }
+        ],
+        "effects": {
+          "spring-dart-trap": [
+            {
+              "do": "apply",
+              "effect": "ready-dodge",
+              "target": "target"
+            },
+            {
+              "do": "roll",
+              "check": "dodge-test",
+              "as": "s",
+              "target": "target",
+              "by": "player"
+            },
+            {
+              "do": "roll",
+              "dice": "1d6",
+              "as": "d",
+              "when": "s < 12"
+            },
+            {
+              "do": "apply",
+              "effect": "damage",
+              "amount": "d",
+              "target": "target",
+              "when": "s - 12 < -3"
+            },
+            {
+              "do": "apply",
+              "effect": "damage",
+              "amount": "floor(d / 2)",
+              "target": "target",
+              "when": "s < 12 and s - 12 >= -3"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "trap-falling-block",
+      "source": "../../data/map.json types.falling-block",
+      "title": "Trap: Falling block",
+      "status": "rated",
+      "coverage": "full",
+      "gaps": [],
+      "app": "later",
+      "rule": {
+        "uses": [
+          "damage",
+          "ready-dodge",
+          "dodge-test"
+        ],
+        "handlers": [
+          {
+            "on": "enter",
+            "every": "once",
+            "apply": "spring-falling-block"
+          }
+        ],
+        "effects": {
+          "spring-falling-block": [
+            {
+              "do": "apply",
+              "effect": "ready-dodge",
+              "target": "target"
+            },
+            {
+              "do": "roll",
+              "check": "dodge-test",
+              "as": "s",
+              "target": "target",
+              "by": "player"
+            },
+            {
+              "do": "roll",
+              "dice": "3d6",
+              "as": "d",
+              "when": "s < 16"
+            },
+            {
+              "do": "apply",
+              "effect": "damage",
+              "amount": "d",
+              "target": "target",
+              "when": "s - 16 < -3"
+            },
+            {
+              "do": "apply",
+              "effect": "damage",
+              "amount": "floor(d / 2)",
+              "target": "target",
+              "when": "s < 16 and s - 16 >= -3"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "hazard",
+      "source": "../../docs/map-model/properties.md",
+      "title": "A hazard the author writes",
+      "status": "rated",
+      "coverage": "partial",
+      "gaps": [
+        "roll-change"
+      ],
+      "note": "The damage dice are a Property of the object, so one effect cannot serve every trap.",
+      "app": "later",
+      "rule": {
+        "formulas": {
+          "avoids-hazard": "dodge-total >= hazard.dodge"
+        }
+      }
+    },
+    {
+      "id": "hidden",
+      "source": "../../docs/map-model/properties.md",
+      "title": "Hidden until spotted",
+      "status": "rated",
+      "coverage": "partial",
+      "gaps": [
+        "spatial"
+      ],
+      "note": "Asking for the Notice Test when the party is Near is not written.",
+      "app": "later",
+      "rule": {
+        "events": [
+          "spotted"
+        ],
+        "handlers": [
+          {
+            "on": "spotted",
+            "apply": [
+              {
+                "do": "set",
+                "property": "hidden",
+                "value": false
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "open",
+      "source": "../../docs/map-model/properties.md",
+      "title": "Starts open",
+      "status": "rated",
+      "coverage": "manual",
+      "gaps": [
+        "rule-change",
+        "spatial"
+      ],
+      "note": "It changes what blocks sight, which is map code.",
+      "app": "later",
+      "rule": null
+    },
+    {
+      "id": "cover",
+      "source": "../../docs/map-model/properties.md",
+      "title": "Cover",
+      "status": "rated",
+      "coverage": "partial",
+      "gaps": [
+        "grant",
+        "spatial"
+      ],
+      "note": "That you may Hide here is a permission.",
+      "app": "later",
+      "rule": {
+        "formulas": {
+          "can-hide": "hex.cover"
+        }
+      }
+    },
+    {
+      "id": "blocks-sight",
+      "source": "../../docs/map-model/properties.md",
+      "title": "Blocks sight",
+      "status": "rated",
+      "coverage": "manual",
+      "gaps": [
+        "spatial"
+      ],
+      "note": "Sight is code.",
+      "app": "later",
+      "rule": null
+    },
+    {
+      "id": "deep-water",
+      "source": "../../docs/map-model/properties.md",
+      "title": "Entering deep water",
+      "status": "needs-rule",
+      "note": "The Test on entering is a proposal.",
+      "app": "later",
+      "rule": null
+    },
+    {
+      "id": "obscured",
+      "source": "../../docs/map-model/properties.md",
+      "title": "Obscured",
+      "status": "needs-rule",
+      "note": "The automatic Bane needs a rule.",
+      "app": "later",
+      "rule": null
+    },
+    {
+      "id": "height",
+      "source": "../../docs/map-model/properties.md",
+      "title": "Height and cliffs",
+      "status": "needs-rule",
+      "note": "A proposal, and not in the GameSet.",
+      "app": "later",
+      "rule": null
+    },
+    {
+      "id": "weather",
+      "source": "../../docs/map-model/properties.md",
+      "title": "Weather",
+      "status": "rated",
+      "coverage": "manual",
+      "gaps": [
+        "grant",
+        "spatial"
+      ],
+      "note": "A named bundle giving properties to everything below it.",
+      "app": "later",
+      "rule": null
+    },
+    {
+      "id": "shelter",
+      "source": "../../docs/map-model/properties.md",
+      "title": "Shelter",
+      "status": "rated",
+      "coverage": "manual",
+      "gaps": [
+        "spatial",
+        "rule-change"
+      ],
+      "note": "Map code.",
+      "app": "later",
+      "rule": null
+    },
+    {
+      "id": "patrol",
+      "source": "../../docs/map-model/properties.md",
+      "title": "Patrol",
+      "status": "rated",
+      "coverage": "manual",
+      "gaps": [
+        "turn-order",
+        "spatial"
+      ],
+      "note": "A GM tool that moves foes along a Route.",
+      "app": "later",
+      "rule": null
+    },
+    {
+      "id": "use",
+      "source": "../../docs/map-model/properties.md",
+      "title": "Things to use",
+      "status": "rated",
+      "coverage": "partial",
+      "gaps": [
+        "narrative-outcome",
+        "roll-change"
+      ],
+      "note": "The effect is text, and the Test named by the object cannot be picked.",
+      "app": "later",
+      "rule": {
+        "formulas": {
+          "use-succeeds": "use-total >= use.dc"
+        }
+      }
+    },
+    {
+      "id": "gravity",
+      "source": "../../docs/map-model/properties.md",
+      "title": "Describing: gravity",
+      "status": "no-mechanic",
+      "note": "Shown only.",
+      "app": "later",
+      "rule": null
+    },
+    {
+      "id": "temperature",
+      "source": "../../docs/map-model/properties.md",
+      "title": "Describing: temperature",
+      "status": "no-mechanic",
+      "note": "Shown only.",
+      "app": "later",
+      "rule": null
+    },
+    {
+      "id": "sound",
+      "source": "../../docs/map-model/properties.md",
+      "title": "Describing: sound",
+      "status": "no-mechanic",
+      "note": "Shown only.",
+      "app": "later",
+      "rule": null
+    }
+  ]
+}

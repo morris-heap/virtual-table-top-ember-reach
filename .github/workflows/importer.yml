@@ -3,10 +3,10 @@ name: Importer CI
 # The game set importer is an internal tool (tools/importer/README.md). Nothing here deploys.
 on:
   pull_request:
-    paths: ['tools/**', 'data/**', '.github/workflows/importer.yml']
+    paths: ['tools/**', 'data/**', 'docs/object-model/**', 'sheets/**', '.github/workflows/importer.yml']
   push:
     branches: [main]
-    paths: ['tools/**', 'data/**', '.github/workflows/importer.yml']
+    paths: ['tools/**', 'data/**', 'docs/object-model/**', 'sheets/**', '.github/workflows/importer.yml']
   workflow_dispatch:
 
 permissions:

@@ -1,0 +1,1767 @@
+{
+  "area": "character",
+  "properties": {
+    "name": {
+      "type": "text",
+      "from": "creation"
+    },
+    "player": {
+      "type": "text",
+      "from": "creation"
+    },
+    "ancestry": {
+      "type": "text",
+      "from": "creation"
+    },
+    "calling": {
+      "type": "text",
+      "from": "creation"
+    },
+    "background": {
+      "type": "text",
+      "from": "creation"
+    },
+    "oath": {
+      "type": "text",
+      "from": "creation"
+    },
+    "bonus-attribute": {
+      "type": "text",
+      "from": "creation"
+    },
+    "armor": {
+      "type": "text",
+      "from": "creation"
+    },
+    "notes": {
+      "type": "text",
+      "from": "creation"
+    },
+    "gear": {
+      "type": "text",
+      "from": "creation"
+    },
+    "level": {
+      "type": "number",
+      "from": "creation"
+    },
+    "base-might": {
+      "type": "number",
+      "from": "creation"
+    },
+    "base-grace": {
+      "type": "number",
+      "from": "creation"
+    },
+    "base-wits": {
+      "type": "number",
+      "from": "creation"
+    },
+    "base-lore": {
+      "type": "number",
+      "from": "creation"
+    },
+    "base-spirit": {
+      "type": "number",
+      "from": "creation"
+    },
+    "base-presence": {
+      "type": "number",
+      "from": "creation"
+    },
+    "increases-might": {
+      "type": "number",
+      "from": "creation"
+    },
+    "increases-grace": {
+      "type": "number",
+      "from": "creation"
+    },
+    "increases-wits": {
+      "type": "number",
+      "from": "creation"
+    },
+    "increases-lore": {
+      "type": "number",
+      "from": "creation"
+    },
+    "increases-spirit": {
+      "type": "number",
+      "from": "creation"
+    },
+    "increases-presence": {
+      "type": "number",
+      "from": "creation"
+    },
+    "shield": {
+      "type": "flag",
+      "from": "creation"
+    },
+    "grit": {
+      "type": "number",
+      "from": "play"
+    },
+    "ember": {
+      "type": "number",
+      "from": "play"
+    },
+    "silver": {
+      "type": "number",
+      "from": "play"
+    },
+    "death-failures": {
+      "type": "number",
+      "from": "play"
+    },
+    "supply-die": {
+      "type": "text",
+      "from": "play"
+    },
+    "skill-ranks": {
+      "type": "table",
+      "from": "creation"
+    },
+    "talents": {
+      "type": "table",
+      "from": "creation"
+    },
+    "spells-known": {
+      "type": "table",
+      "from": "creation"
+    },
+    "minerals-known": {
+      "type": "table",
+      "from": "creation"
+    },
+    "weapons": {
+      "type": "table",
+      "from": "creation"
+    },
+    "wounds": {
+      "type": "table",
+      "from": "play"
+    },
+    "minerals-held": {
+      "type": "table",
+      "from": "play"
+    },
+    "deep-doses": {
+      "type": "table",
+      "from": "play"
+    }
+  },
+  "sheet": [
+    {
+      "labels": [
+        "Name",
+        "Player",
+        "Level"
+      ],
+      "how": "entered",
+      "reads": [
+        "name",
+        "player",
+        "level"
+      ]
+    },
+    {
+      "labels": [
+        "Ancestry",
+        "Calling",
+        "Background",
+        "Oath"
+      ],
+      "how": "entered",
+      "reads": [
+        "ancestry",
+        "calling",
+        "background",
+        "oath"
+      ]
+    },
+    {
+      "labels": [
+        "Might",
+        "Grace",
+        "Wits",
+        "Lore",
+        "Spirit",
+        "Presence"
+      ],
+      "how": "computed",
+      "reads": [
+        "might",
+        "grace",
+        "wits",
+        "lore",
+        "spirit",
+        "presence"
+      ]
+    },
+    {
+      "labels": [
+        "Grit",
+        "Ember"
+      ],
+      "how": "entered",
+      "reads": [
+        "grit",
+        "ember"
+      ]
+    },
+    {
+      "labels": [
+        "Max Grit",
+        "Max Ember",
+        "Dodge",
+        "Will",
+        "Speed"
+      ],
+      "how": "computed",
+      "reads": [
+        "max-grit",
+        "max-ember",
+        "dodge",
+        "will",
+        "speed"
+      ]
+    },
+    {
+      "labels": [
+        "Wounds"
+      ],
+      "how": "computed",
+      "reads": [
+        "wound-slots",
+        "wounds"
+      ]
+    },
+    {
+      "labels": [
+        "Death rolls"
+      ],
+      "how": "entered",
+      "reads": [
+        "death-failures"
+      ]
+    },
+    {
+      "labels": [
+        "Athletics",
+        "Stealth",
+        "Sleight",
+        "Survival",
+        "Notice",
+        "Arcana",
+        "History",
+        "Nature",
+        "Medicine",
+        "Craft",
+        "Insight",
+        "Persuade",
+        "Deceive",
+        "Intimidate",
+        "Perform",
+        "Melee",
+        "Ranged",
+        "Spellcraft"
+      ],
+      "how": "computed",
+      "reads": [
+        "rank-athletics",
+        "rank-stealth",
+        "rank-sleight",
+        "rank-survival",
+        "rank-notice",
+        "rank-arcana",
+        "rank-history",
+        "rank-nature",
+        "rank-medicine",
+        "rank-craft",
+        "rank-insight",
+        "rank-persuade",
+        "rank-deceive",
+        "rank-intimidate",
+        "rank-perform",
+        "rank-melee",
+        "rank-ranged",
+        "rank-spellcraft"
+      ]
+    },
+    {
+      "labels": [
+        "Weapon / Spell"
+      ],
+      "how": "entered",
+      "reads": [
+        "weapons",
+        "spells-known"
+      ]
+    },
+    {
+      "labels": [
+        "To hit"
+      ],
+      "how": "computed",
+      "reads": [
+        "melee-might",
+        "melee-grace",
+        "ranged-grace",
+        "spell-to-hit"
+      ]
+    },
+    {
+      "labels": [
+        "Damage"
+      ],
+      "how": "blocked",
+      "reads": [
+        "unarmed-damage",
+        "might",
+        "grace"
+      ],
+      "note": "The die is a Property of the weapon, and the lines cannot be built one for each weapon."
+    },
+    {
+      "labels": [
+        "Properties",
+        "Notes"
+      ],
+      "how": "looked-up",
+      "reads": [
+        "weapons",
+        "notes"
+      ],
+      "note": "From the weapons table."
+    },
+    {
+      "labels": [
+        "Signature"
+      ],
+      "how": "looked-up",
+      "reads": [
+        "calling"
+      ],
+      "note": "From the callings table."
+    },
+    {
+      "labels": [
+        "Spell",
+        "DC / Target",
+        "Effect"
+      ],
+      "how": "looked-up",
+      "reads": [
+        "spells-known"
+      ],
+      "note": "From the spells table."
+    },
+    {
+      "labels": [
+        "Mineral",
+        "Held now",
+        "Deep mineral doses"
+      ],
+      "how": "entered",
+      "reads": [
+        "minerals-known",
+        "minerals-held",
+        "deep-doses"
+      ]
+    },
+    {
+      "labels": [
+        "Vein",
+        "Hot / Cold",
+        "Power"
+      ],
+      "how": "looked-up",
+      "reads": [
+        "minerals-known"
+      ],
+      "note": "From the mineral list."
+    },
+    {
+      "labels": [
+        "Armor",
+        "Shield",
+        "Silver",
+        "Supply die"
+      ],
+      "how": "entered",
+      "reads": [
+        "armor",
+        "shield",
+        "silver",
+        "supply-die"
+      ]
+    },
+    {
+      "labels": [
+        "Contacts & notes"
+      ],
+      "how": "entered",
+      "reads": [
+        "background",
+        "notes"
+      ]
+    }
+  ],
+  "items": [
+    {
+      "id": "tables",
+      "source": "../../rules/core-rules.md §3, §4, §7",
+      "title": "Creation tables",
+      "status": "rated",
+      "coverage": "full",
+      "gaps": [],
+      "rule": {
+        "tables": {
+          "callings": {
+            "rows": {
+              "Warden": {
+                "grit-base": 12,
+                "grit-per-level": 5,
+                "ember-base": 2,
+                "ember-attribute": "Spirit",
+                "armor": "heavy",
+                "shield": true,
+                "signature": "Bulwark",
+                "signature-text": "As a Reaction, when an ally within reach is attacked, you take the hit instead and roll your own dodge with a Boon.",
+                "starting-spells": 0,
+                "spells-per-level": 0,
+                "starting-minerals": 0,
+                "spell-list": ""
+              },
+              "Blade": {
+                "grit-base": 10,
+                "grit-per-level": 4,
+                "ember-base": 2,
+                "ember-attribute": "Grace",
+                "armor": "light",
+                "shield": false,
+                "signature": "Flurry",
+                "signature-text": "When you hit with a Strong success, make one extra attack right away (no Momentum needed).",
+                "starting-spells": 0,
+                "spells-per-level": 0,
+                "starting-minerals": 0,
+                "spell-list": ""
+              },
+              "Hexer": {
+                "grit-base": 8,
+                "grit-per-level": 3,
+                "ember-base": 4,
+                "ember-attribute": "Lore",
+                "armor": "none",
+                "shield": false,
+                "signature": "Arcane Casting",
+                "signature-text": "Casts Arcane spells with Lore. Starts with 3 spells and learns 1 per level.",
+                "starting-spells": 3,
+                "spells-per-level": 1,
+                "starting-minerals": 0,
+                "spell-list": "Arcane"
+              },
+              "Mender": {
+                "grit-base": 9,
+                "grit-per-level": 4,
+                "ember-base": 4,
+                "ember-attribute": "Spirit",
+                "armor": "medium",
+                "shield": true,
+                "signature": "Divine Casting",
+                "signature-text": "Casts Divine spells with Spirit. Starts with 3 spells and learns 1 per level. Always has Mend Wounds.",
+                "starting-spells": 3,
+                "spells-per-level": 1,
+                "starting-minerals": 0,
+                "spell-list": "Divine"
+              },
+              "Pathfinder": {
+                "grit-base": 9,
+                "grit-per-level": 4,
+                "ember-base": 2,
+                "ember-attribute": "Wits",
+                "armor": "light",
+                "shield": false,
+                "signature": "Quarry",
+                "signature-text": "Mark one foe per scene. You get a Boon on all Tests against it and always know where it is.",
+                "starting-spells": 0,
+                "spells-per-level": 0,
+                "starting-minerals": 0,
+                "spell-list": ""
+              },
+              "Silvertongue": {
+                "grit-base": 8,
+                "grit-per-level": 3,
+                "ember-base": 3,
+                "ember-attribute": "Presence",
+                "armor": "light",
+                "shield": false,
+                "signature": "Opening",
+                "signature-text": "Once per round, when you hit a foe that an ally is next to, or one that hasn't acted yet, add +2d6 damage.",
+                "starting-spells": 0,
+                "spells-per-level": 0,
+                "starting-minerals": 0,
+                "spell-list": ""
+              },
+              "Kilnheart": {
+                "grit-base": 9,
+                "grit-per-level": 4,
+                "ember-base": 2,
+                "ember-attribute": "Might",
+                "armor": "light",
+                "shield": false,
+                "signature": "Crucible",
+                "signature-text": "Once on your turn, without using your Action, pay 1 Ember and swallow a mineral you know. Its power lasts until the scene ends. You hold one at a time, so a new one replaces it. You know 3 minerals at level 1.",
+                "starting-spells": 0,
+                "spells-per-level": 0,
+                "starting-minerals": 3,
+                "spell-list": ""
+              }
+            }
+          },
+          "ancestries": {
+            "rows": {
+              "Human": {
+                "Might": 1,
+                "Grace": 1,
+                "Wits": 1,
+                "Lore": 1,
+                "Spirit": 1,
+                "Presence": 1,
+                "extra-wound-slots": 0,
+                "extra-skill-ranks": 1,
+                "extra-talents": 1,
+                "trait": "Adaptable: +1 extra skill rank and 1 extra talent at level 1"
+              },
+              "Stoneborn": {
+                "Might": 1,
+                "Grace": 0,
+                "Wits": 0,
+                "Lore": 0,
+                "Spirit": 0,
+                "Presence": 0,
+                "extra-wound-slots": 1,
+                "extra-skill-ranks": 0,
+                "extra-talents": 0,
+                "trait": "Bedrock: once per scene, ignore being knocked prone, pushed, or grabbed. Can see in darkness as if in dim light"
+              },
+              "Wildkin": {
+                "Might": 0,
+                "Grace": 1,
+                "Wits": 1,
+                "Lore": 0,
+                "Spirit": 0,
+                "Presence": 0,
+                "extra-wound-slots": 0,
+                "extra-skill-ranks": 0,
+                "extra-talents": 0,
+                "trait": "Instinct: you can never be surprised. Pick one beast perk: keen nose, claws (d6 unarmed), night eyes, or a +2 bonus to jumping"
+              },
+              "Emberkin": {
+                "Might": 0,
+                "Grace": 0,
+                "Wits": 0,
+                "Lore": 0,
+                "Spirit": 1,
+                "Presence": 0,
+                "extra-wound-slots": 0,
+                "extra-skill-ranks": 0,
+                "extra-talents": 0,
+                "trait": "Inner Flame: resist fire and cold (halve that damage). Once per rest, you can shed light in a 10 m radius or ignite something you touch"
+              },
+              "Hollowborn": {
+                "Might": 1,
+                "Grace": 0,
+                "Wits": 0,
+                "Lore": 1,
+                "Spirit": 0,
+                "Presence": 0,
+                "extra-wound-slots": 0,
+                "extra-skill-ranks": 0,
+                "extra-talents": 0,
+                "trait": "Unliving: don't eat, sleep, or breathe. Immune to poison and disease. Healing magic heals you for half, but repair (a Craft Test during a rest) heals you fully"
+              }
+            }
+          },
+          "backgrounds": {
+            "rows": {
+              "Ash-farmer": {
+                "contact": "A village elder who owes you a favor"
+              },
+              "Forge-scavenger": {
+                "contact": "A fence in the Ruin Market"
+              },
+              "Temple foundling": {
+                "contact": "A priest of the Last Flame"
+              },
+              "Disgraced noble": {
+                "contact": "An estranged sibling at court"
+              },
+              "Caravan guard": {
+                "contact": "A merchant who trusts you"
+              },
+              "Street performer": {
+                "contact": "A gossip who hears everything"
+              },
+              "Hedge scholar": {
+                "contact": "A rival academic"
+              },
+              "Deserter": {
+                "contact": "An old squad-mate, still enlisted"
+              }
+            }
+          },
+          "armors": {
+            "rows": {
+              "none": {
+                "dodge": 0
+              },
+              "light": {
+                "dodge": 1
+              },
+              "medium": {
+                "dodge": 2
+              },
+              "heavy": {
+                "dodge": 3
+              }
+            }
+          },
+          "weapons": {
+            "rows": {
+              "light": {
+                "die": "d6",
+                "might": true,
+                "grace": true,
+                "skill": "Melee",
+                "notes": "Throwable (near), concealable"
+              },
+              "versatile": {
+                "die": "d8",
+                "two-handed-die": "d10",
+                "might": true,
+                "grace": true,
+                "skill": "Melee",
+                "notes": "d10 if wielded two-handed"
+              },
+              "heavy": {
+                "die": "d12",
+                "might": true,
+                "grace": false,
+                "skill": "Melee",
+                "notes": "Two-handed, Bane to Stealth"
+              },
+              "bow": {
+                "die": "d8",
+                "might": false,
+                "grace": true,
+                "skill": "Ranged",
+                "notes": "Range far"
+              },
+              "sling": {
+                "die": "d6",
+                "might": false,
+                "grace": true,
+                "skill": "Ranged",
+                "notes": "Range far"
+              },
+              "crossbow": {
+                "die": "d10",
+                "might": false,
+                "grace": true,
+                "skill": "Ranged",
+                "notes": "Range far, reloading takes your Move"
+              },
+              "unarmed": {
+                "die": "",
+                "might": true,
+                "grace": false,
+                "skill": "Melee",
+                "notes": "1 + Might"
+              }
+            }
+          },
+          "talent-list": {
+            "rows": {
+              "Taunt": {
+                "calling": "Warden",
+                "cost": "1 Ember",
+                "text": "One foe must target you on its next turn or take a Bane on every attack."
+              },
+              "Shield Wall": {
+                "calling": "Warden",
+                "cost": "",
+                "text": "Allies adjacent to you get +1 Dodge."
+              },
+              "Unbreakable": {
+                "calling": "Warden",
+                "cost": "",
+                "text": "Once per rest, when you'd take a Wound, take it as 5 Grit damage instead."
+              },
+              "Shove": {
+                "calling": "Warden",
+                "cost": "",
+                "text": "When you hit, also push the target one zone or knock it prone."
+              },
+              "Sentinel": {
+                "calling": "Warden",
+                "cost": "",
+                "text": "Foes that leave your reach provoke a free attack."
+              },
+              "Iron Oath": {
+                "calling": "Warden",
+                "cost": "",
+                "text": "+2 Will, immune to fear while your Oath is active."
+              },
+              "Riposte": {
+                "calling": "Blade",
+                "cost": "",
+                "text": "When you dodge an attack with a Strong success, deal your weapon die in damage."
+              },
+              "Twin Fang": {
+                "calling": "Blade",
+                "cost": "",
+                "text": "Fight with two light weapons and roll both damage dice, keep the higher."
+              },
+              "Blooded": {
+                "calling": "Blade",
+                "cost": "1 Ember",
+                "text": "+1 weapon die of damage to a foe already below half Grit."
+              },
+              "Dancer": {
+                "calling": "Blade",
+                "cost": "",
+                "text": "Moving through foes' zones never provokes."
+              },
+              "Executioner": {
+                "calling": "Blade",
+                "cost": "",
+                "text": "Your critical range is 19–20."
+              },
+              "Battle Trance": {
+                "calling": "Blade",
+                "cost": "2 Ember",
+                "text": "For one round, take two Actions."
+              },
+              "Overchannel": {
+                "calling": "Hexer",
+                "cost": "",
+                "text": "Add +1 spell die to a spell, but take a Bane on the cast."
+              },
+              "Ember Shield": {
+                "calling": "Hexer",
+                "cost": "Reaction · 1 Ember",
+                "text": "+3 Dodge against one attack."
+              },
+              "Twinned": {
+                "calling": "Hexer",
+                "cost": "+1 Ember",
+                "text": "Single-target spells can hit two targets."
+              },
+              "Quiet Casting": {
+                "calling": "Hexer",
+                "cost": "",
+                "text": "Cast without words or gestures."
+              },
+              "Ward-sense": {
+                "calling": "Hexer",
+                "cost": "",
+                "text": "Always sense magic within 10 m."
+              },
+              "Familiar": {
+                "calling": "Hexer",
+                "cost": "",
+                "text": "A small ember-spirit scouts, carries, and can deliver touch spells."
+              },
+              "Sanctuary": {
+                "calling": "Mender",
+                "cost": "2 Ember",
+                "text": "Your zone becomes holy ground. Foes there take a Bane until your next turn."
+              },
+              "Stitch the Soul": {
+                "calling": "Mender",
+                "cost": "",
+                "text": "During a rest, remove 1 extra Wound from one ally."
+              },
+              "Searing Faith": {
+                "calling": "Mender",
+                "cost": "",
+                "text": "Your melee hits deal +1d4 fire damage."
+              },
+              "Last Rites": {
+                "calling": "Mender",
+                "cost": "Reaction · 2 Ember",
+                "text": "An ally about to be taken Down stays at 1 Grit instead."
+              },
+              "Beacon": {
+                "calling": "Mender",
+                "cost": "",
+                "text": "Shed holy light. Undead and shadow foes take a Bane against you."
+              },
+              "Shared Burden": {
+                "calling": "Mender",
+                "cost": "",
+                "text": "When you heal someone, you also heal half that amount."
+              },
+              "Volley": {
+                "calling": "Pathfinder",
+                "cost": "1 Ember",
+                "text": "Attack every foe in one zone with a single roll."
+              },
+              "Trapper": {
+                "calling": "Pathfinder",
+                "cost": "",
+                "text": "During a rest, set 2 traps. Each deals 2d6 and roots its victim in place."
+              },
+              "Ghost Step": {
+                "calling": "Pathfinder",
+                "cost": "",
+                "text": "Stealth in the wilds always gets a Boon."
+              },
+              "Animal Companion": {
+                "calling": "Pathfinder",
+                "cost": "",
+                "text": "A hawk, hound, or wolf that acts on your turn."
+              },
+              "Pinning Shot": {
+                "calling": "Pathfinder",
+                "cost": "",
+                "text": "When you hit, the target's Speed drops to 0 until its next turn."
+              },
+              "Guide": {
+                "calling": "Pathfinder",
+                "cost": "",
+                "text": "The party never gets lost and gains +1 Supply die step when traveling."
+              },
+              "Inspire": {
+                "calling": "Silvertongue",
+                "cost": "Reaction · 1 Ember",
+                "text": "Give an ally a Boon on any Test."
+              },
+              "Silver Song": {
+                "calling": "Silvertongue",
+                "cost": "2 Ember",
+                "text": "All allies in your zone recover 1d6 Grit."
+              },
+              "Cutpurse": {
+                "calling": "Silvertongue",
+                "cost": "",
+                "text": "Sleight Tests to steal or plant items always get a Boon."
+              },
+              "Mockery": {
+                "calling": "Silvertongue",
+                "cost": "1 Ember",
+                "text": "One foe takes a Bane on its next attack and must target you."
+              },
+              "A Friend Everywhere": {
+                "calling": "Silvertongue",
+                "cost": "",
+                "text": "In any town, you know someone useful."
+              },
+              "Vanish": {
+                "calling": "Silvertongue",
+                "cost": "",
+                "text": "Once per scene, after an attack, become hidden if any cover is nearby."
+              },
+              "Twin Draught": {
+                "calling": "Kilnheart",
+                "cost": "",
+                "text": "Hold two minerals at once."
+              },
+              "Wide Palate": {
+                "calling": "Kilnheart",
+                "cost": "",
+                "text": "Learn 2 more minerals."
+              },
+              "Quick Swallow": {
+                "calling": "Kilnheart",
+                "cost": "",
+                "text": "Use Crucible as a Reaction."
+              },
+              "Shared Dose": {
+                "calling": "Kilnheart",
+                "cost": "2 Ember",
+                "text": "An ally in reach gains one of your minerals until the scene ends."
+              },
+              "Last Spark": {
+                "calling": "Kilnheart",
+                "cost": "",
+                "text": "End a held mineral to add +2d6 damage to a hit."
+              },
+              "Tempered Gut": {
+                "calling": "Kilnheart",
+                "cost": "",
+                "text": "Immune to poison. Boon on Tests against disease."
+              }
+            }
+          },
+          "mineral-list": {
+            "rows": {
+              "Sulfur": {
+                "vein": "Blood",
+                "temper": "Hot",
+                "power": "Your weapon hits deal +1d4 fire damage.",
+                "deep": false
+              },
+              "Slate": {
+                "vein": "Blood",
+                "temper": "Cold",
+                "power": "+2 Dodge.",
+                "deep": false
+              },
+              "Cinnabar": {
+                "vein": "Stride",
+                "temper": "Hot",
+                "power": "Each Move covers 1 extra zone.",
+                "deep": false
+              },
+              "Rootstone": {
+                "vein": "Stride",
+                "temper": "Cold",
+                "power": "You can't be knocked Prone, pushed or Grabbed.",
+                "deep": false
+              },
+              "Wakeglass": {
+                "vein": "Mind",
+                "temper": "Hot",
+                "power": "Boon on Notice and Wits Tests.",
+                "deep": false
+              },
+              "Hushstone": {
+                "vein": "Mind",
+                "temper": "Cold",
+                "power": "+2 Will, and you can't be Frightened.",
+                "deep": false
+              },
+              "Marrowsalt": {
+                "vein": "Marrow",
+                "temper": "Hot",
+                "power": "Instantly recover 1d8 + Might Grit.",
+                "deep": false
+              },
+              "Stillsalt": {
+                "vein": "Marrow",
+                "temper": "Cold",
+                "power": "Ignore the Banes from your Wounds.",
+                "deep": false
+              },
+              "Heartcoal": {
+                "vein": "",
+                "temper": "",
+                "power": "Take one extra Action this turn.",
+                "deep": true
+              },
+              "Gloamspar": {
+                "vein": "",
+                "temper": "",
+                "power": "Remove 1 Wound.",
+                "deep": true
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "derived",
+      "source": "../../rules/core-rules.md §3.5, §9",
+      "title": "Derived numbers",
+      "status": "rated",
+      "coverage": "full",
+      "gaps": [],
+      "rule": {
+        "uses": [
+          "callings",
+          "ancestries",
+          "armors"
+        ],
+        "formulas": {
+          "attribute-cap": "if(level == 1, 4, 5)",
+          "might": "min(attribute-cap, base-might + if(bonus-attribute == 'Might', 1, 0) + increases-might)",
+          "grace": "min(attribute-cap, base-grace + if(bonus-attribute == 'Grace', 1, 0) + increases-grace)",
+          "wits": "min(attribute-cap, base-wits + if(bonus-attribute == 'Wits', 1, 0) + increases-wits)",
+          "lore": "min(attribute-cap, base-lore + if(bonus-attribute == 'Lore', 1, 0) + increases-lore)",
+          "spirit": "min(attribute-cap, base-spirit + if(bonus-attribute == 'Spirit', 1, 0) + increases-spirit)",
+          "presence": "min(attribute-cap, base-presence + if(bonus-attribute == 'Presence', 1, 0) + increases-presence)",
+          "bonus-is-legal": "lookup(ancestries, ancestry, bonus-attribute) == 1",
+          "wound-slots": "3 + lookup(ancestries, ancestry, 'extra-wound-slots')",
+          "max-grit": "lookup(callings, calling, 'grit-base') + might + level * lookup(callings, calling, 'grit-per-level')",
+          "ember-high": "if(ember-from == 'Lore', lore, if(ember-from == 'Spirit', spirit, presence))",
+          "ember-from": "lookup(callings, calling, 'ember-attribute')",
+          "ember-bonus": "if(ember-from == 'Might', might, if(ember-from == 'Grace', grace, if(ember-from == 'Wits', wits, ember-high)))",
+          "max-ember": "lookup(callings, calling, 'ember-base') + ember-bonus",
+          "dodge": "grace + lookup(armors, armor, 'dodge') + if(shield, 1, 0)",
+          "will": "spirit",
+          "speed": "2",
+          "skill-cap": "if(level >= 7, 4, 3)",
+          "rank-athletics": "count(skill-ranks, 'skill', 'Athletics')",
+          "rank-stealth": "count(skill-ranks, 'skill', 'Stealth')",
+          "rank-sleight": "count(skill-ranks, 'skill', 'Sleight')",
+          "rank-survival": "count(skill-ranks, 'skill', 'Survival')",
+          "rank-notice": "count(skill-ranks, 'skill', 'Notice')",
+          "rank-arcana": "count(skill-ranks, 'skill', 'Arcana')",
+          "rank-history": "count(skill-ranks, 'skill', 'History')",
+          "rank-nature": "count(skill-ranks, 'skill', 'Nature')",
+          "rank-medicine": "count(skill-ranks, 'skill', 'Medicine')",
+          "rank-craft": "count(skill-ranks, 'skill', 'Craft')",
+          "rank-insight": "count(skill-ranks, 'skill', 'Insight')",
+          "rank-persuade": "count(skill-ranks, 'skill', 'Persuade')",
+          "rank-deceive": "count(skill-ranks, 'skill', 'Deceive')",
+          "rank-intimidate": "count(skill-ranks, 'skill', 'Intimidate')",
+          "rank-perform": "count(skill-ranks, 'skill', 'Perform')",
+          "rank-melee": "count(skill-ranks, 'skill', 'Melee')",
+          "rank-ranged": "count(skill-ranks, 'skill', 'Ranged')",
+          "rank-spellcraft": "count(skill-ranks, 'skill', 'Spellcraft')",
+          "proficiency": "if(level >= 5, 1, 0)",
+          "melee-might": "might + rank-melee + proficiency",
+          "melee-grace": "grace + rank-melee + proficiency",
+          "ranged-grace": "grace + rank-ranged + proficiency",
+          "spell-to-hit": "ember-bonus + rank-spellcraft + proficiency",
+          "unarmed-damage": "1 + might",
+          "skill-ranks-allowed": "2 + 2 + lookup(ancestries, ancestry, 'extra-skill-ranks') + level - 1",
+          "talents-allowed": "2 + lookup(ancestries, ancestry, 'extra-talents') + (level - 1) * 1",
+          "spells-allowed": "if(lookup(callings, calling, 'starting-spells') > 0, lookup(callings, calling, 'starting-spells') + (level - 1) * lookup(callings, calling, 'spells-per-level'), 0)",
+          "minerals-allowed": "if(calling == 'Kilnheart', lookup(callings, calling, 'starting-minerals') + count(talents, 'name', 'Wide Palate') * 2, 0)"
+        }
+      }
+    },
+    {
+      "id": "step-ancestry",
+      "source": "../../rules/core-rules.md §3 step 1, §3.2",
+      "title": "Pick an Ancestry and its bonus",
+      "status": "rated",
+      "coverage": "partial",
+      "gaps": [
+        "choice",
+        "grant"
+      ],
+      "note": "The bonus is limited by a filtered pick. Traits stay as text; several need their own rules.",
+      "rule": {
+        "uses": [
+          "ancestries"
+        ],
+        "effects": {
+          "choose-ancestry": [
+            {
+              "do": "ask",
+              "who": "player",
+              "as": "picked",
+              "from": "ancestries",
+              "count": 1
+            },
+            {
+              "do": "set",
+              "property": "ancestry",
+              "value": "picked"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "step-calling",
+      "source": "../../rules/core-rules.md §3 step 2, §4",
+      "title": "Pick a Calling and take its skills",
+      "status": "rated",
+      "coverage": "partial",
+      "gaps": [
+        "grant"
+      ],
+      "note": "Skill ranks are written. The signature feature is shown as text.",
+      "rule": {
+        "uses": [
+          "callings"
+        ],
+        "tables": {
+          "calling-setup": {
+            "rows": {
+              "Warden": "calling-warden",
+              "Blade": "calling-blade",
+              "Hexer": "calling-hexer",
+              "Mender": "calling-mender",
+              "Pathfinder": "calling-pathfinder",
+              "Silvertongue": "calling-silvertongue",
+              "Kilnheart": "calling-kilnheart"
+            }
+          }
+        },
+        "effects": {
+          "choose-calling": [
+            {
+              "do": "ask",
+              "who": "player",
+              "as": "picked",
+              "from": "callings",
+              "count": 1
+            },
+            {
+              "do": "set",
+              "property": "calling",
+              "value": "picked"
+            },
+            {
+              "do": "pick",
+              "from": "picked",
+              "table": "calling-setup"
+            }
+          ],
+          "calling-warden": [
+            {
+              "do": "add",
+              "property": "skill-ranks",
+              "row": {
+                "skill": "'Melee'"
+              }
+            },
+            {
+              "do": "add",
+              "property": "skill-ranks",
+              "row": {
+                "skill": "'Melee'"
+              }
+            },
+            {
+              "do": "add",
+              "property": "skill-ranks",
+              "row": {
+                "skill": "'Athletics'"
+              }
+            }
+          ],
+          "calling-blade": [
+            {
+              "do": "add",
+              "property": "skill-ranks",
+              "row": {
+                "skill": "'Melee'"
+              }
+            },
+            {
+              "do": "add",
+              "property": "skill-ranks",
+              "row": {
+                "skill": "'Melee'"
+              }
+            },
+            {
+              "do": "add",
+              "property": "skill-ranks",
+              "row": {
+                "skill": "'Athletics'"
+              }
+            }
+          ],
+          "calling-hexer": [
+            {
+              "do": "add",
+              "property": "skill-ranks",
+              "row": {
+                "skill": "'Spellcraft'"
+              }
+            },
+            {
+              "do": "add",
+              "property": "skill-ranks",
+              "row": {
+                "skill": "'Spellcraft'"
+              }
+            },
+            {
+              "do": "add",
+              "property": "skill-ranks",
+              "row": {
+                "skill": "'Arcana'"
+              }
+            }
+          ],
+          "calling-mender": [
+            {
+              "do": "add",
+              "property": "skill-ranks",
+              "row": {
+                "skill": "'Spellcraft'"
+              }
+            },
+            {
+              "do": "add",
+              "property": "skill-ranks",
+              "row": {
+                "skill": "'Spellcraft'"
+              }
+            },
+            {
+              "do": "add",
+              "property": "skill-ranks",
+              "row": {
+                "skill": "'Medicine'"
+              }
+            }
+          ],
+          "calling-pathfinder": [
+            {
+              "do": "add",
+              "property": "skill-ranks",
+              "row": {
+                "skill": "'Ranged'"
+              }
+            },
+            {
+              "do": "add",
+              "property": "skill-ranks",
+              "row": {
+                "skill": "'Ranged'"
+              }
+            },
+            {
+              "do": "add",
+              "property": "skill-ranks",
+              "row": {
+                "skill": "'Survival'"
+              }
+            }
+          ],
+          "calling-silvertongue": [
+            {
+              "do": "add",
+              "property": "skill-ranks",
+              "row": {
+                "skill": "'Persuade'"
+              }
+            },
+            {
+              "do": "add",
+              "property": "skill-ranks",
+              "row": {
+                "skill": "'Persuade'"
+              }
+            },
+            {
+              "do": "add",
+              "property": "skill-ranks",
+              "row": {
+                "skill": "'Deceive'"
+              }
+            },
+            {
+              "do": "add",
+              "property": "skill-ranks",
+              "row": {
+                "skill": "'Stealth'"
+              }
+            }
+          ],
+          "calling-kilnheart": [
+            {
+              "do": "add",
+              "property": "skill-ranks",
+              "row": {
+                "skill": "'Melee'"
+              }
+            },
+            {
+              "do": "add",
+              "property": "skill-ranks",
+              "row": {
+                "skill": "'Melee'"
+              }
+            },
+            {
+              "do": "add",
+              "property": "skill-ranks",
+              "row": {
+                "skill": "'Craft'"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "step-attributes",
+      "source": "../../rules/core-rules.md §3 step 3, §3.1",
+      "title": "Assign the Attribute array",
+      "status": "rated",
+      "coverage": "partial",
+      "gaps": [
+        "choice"
+      ],
+      "note": "Each number must be used once. A formula can compare the total, not that the six values are the array.",
+      "rule": {
+        "formulas": {
+          "array-total-is-legal": "base-might + base-grace + base-wits + base-lore + base-spirit + base-presence == 6"
+        }
+      }
+    },
+    {
+      "id": "step-background",
+      "source": "../../rules/core-rules.md §3 step 4, §3.4",
+      "title": "Pick a Background",
+      "status": "rated",
+      "coverage": "partial",
+      "gaps": [
+        "choice"
+      ],
+      "note": "Writing your own Background with the GM is free text.",
+      "rule": {
+        "uses": [
+          "backgrounds"
+        ],
+        "tables": {
+          "background-setup": {
+            "rows": {
+              "Ash-farmer": "background-ash-farmer",
+              "Forge-scavenger": "background-forge-scavenger",
+              "Temple foundling": "background-temple-foundling",
+              "Disgraced noble": "background-disgraced-noble",
+              "Caravan guard": "background-caravan-guard",
+              "Street performer": "background-street-performer",
+              "Hedge scholar": "background-hedge-scholar",
+              "Deserter": "background-deserter"
+            }
+          }
+        },
+        "effects": {
+          "choose-background": [
+            {
+              "do": "ask",
+              "who": "player",
+              "as": "picked",
+              "from": "backgrounds",
+              "count": 1
+            },
+            {
+              "do": "set",
+              "property": "background",
+              "value": "picked"
+            },
+            {
+              "do": "pick",
+              "from": "picked",
+              "table": "background-setup"
+            }
+          ],
+          "background-ash-farmer": [
+            {
+              "do": "add",
+              "property": "skill-ranks",
+              "row": {
+                "skill": "'Nature'"
+              }
+            },
+            {
+              "do": "add",
+              "property": "skill-ranks",
+              "row": {
+                "skill": "'Athletics'"
+              }
+            }
+          ],
+          "background-forge-scavenger": [
+            {
+              "do": "add",
+              "property": "skill-ranks",
+              "row": {
+                "skill": "'Craft'"
+              }
+            },
+            {
+              "do": "add",
+              "property": "skill-ranks",
+              "row": {
+                "skill": "'Notice'"
+              }
+            }
+          ],
+          "background-temple-foundling": [
+            {
+              "do": "add",
+              "property": "skill-ranks",
+              "row": {
+                "skill": "'Medicine'"
+              }
+            },
+            {
+              "do": "add",
+              "property": "skill-ranks",
+              "row": {
+                "skill": "'Insight'"
+              }
+            }
+          ],
+          "background-disgraced-noble": [
+            {
+              "do": "add",
+              "property": "skill-ranks",
+              "row": {
+                "skill": "'Persuade'"
+              }
+            },
+            {
+              "do": "add",
+              "property": "skill-ranks",
+              "row": {
+                "skill": "'History'"
+              }
+            }
+          ],
+          "background-caravan-guard": [
+            {
+              "do": "add",
+              "property": "skill-ranks",
+              "row": {
+                "skill": "'Survival'"
+              }
+            },
+            {
+              "do": "add",
+              "property": "skill-ranks",
+              "row": {
+                "skill": "'Intimidate'"
+              }
+            }
+          ],
+          "background-street-performer": [
+            {
+              "do": "add",
+              "property": "skill-ranks",
+              "row": {
+                "skill": "'Perform'"
+              }
+            },
+            {
+              "do": "add",
+              "property": "skill-ranks",
+              "row": {
+                "skill": "'Sleight'"
+              }
+            }
+          ],
+          "background-hedge-scholar": [
+            {
+              "do": "add",
+              "property": "skill-ranks",
+              "row": {
+                "skill": "'Arcana'"
+              }
+            },
+            {
+              "do": "add",
+              "property": "skill-ranks",
+              "row": {
+                "skill": "'History'"
+              }
+            }
+          ],
+          "background-deserter": [
+            {
+              "do": "add",
+              "property": "skill-ranks",
+              "row": {
+                "skill": "'Stealth'"
+              }
+            },
+            {
+              "do": "add",
+              "property": "skill-ranks",
+              "row": {
+                "skill": "'Melee'"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "step-free-ranks",
+      "source": "../../rules/core-rules.md §3 step 5, §3.3",
+      "title": "Spend free skill ranks",
+      "status": "rated",
+      "coverage": "partial",
+      "gaps": [
+        "choice"
+      ],
+      "note": "One rank a time, from 18 skills. The cap needs one check a skill, and nothing refuses a pick over it.",
+      "rule": {
+        "tables": {
+          "skill-list": {
+            "rows": {
+              "Athletics": {
+                "name": "Athletics"
+              },
+              "Stealth": {
+                "name": "Stealth"
+              },
+              "Sleight": {
+                "name": "Sleight"
+              },
+              "Survival": {
+                "name": "Survival"
+              },
+              "Notice": {
+                "name": "Notice"
+              },
+              "Arcana": {
+                "name": "Arcana"
+              },
+              "History": {
+                "name": "History"
+              },
+              "Nature": {
+                "name": "Nature"
+              },
+              "Medicine": {
+                "name": "Medicine"
+              },
+              "Craft": {
+                "name": "Craft"
+              },
+              "Insight": {
+                "name": "Insight"
+              },
+              "Persuade": {
+                "name": "Persuade"
+              },
+              "Deceive": {
+                "name": "Deceive"
+              },
+              "Intimidate": {
+                "name": "Intimidate"
+              },
+              "Perform": {
+                "name": "Perform"
+              },
+              "Melee": {
+                "name": "Melee"
+              },
+              "Ranged": {
+                "name": "Ranged"
+              },
+              "Spellcraft": {
+                "name": "Spellcraft"
+              }
+            }
+          }
+        },
+        "effects": {
+          "add-rank": [
+            {
+              "do": "ask",
+              "who": "player",
+              "as": "skill",
+              "from": "skill-list",
+              "count": 1
+            },
+            {
+              "do": "add",
+              "property": "skill-ranks",
+              "row": {
+                "skill": "skill"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "step-gear",
+      "source": "../../rules/core-rules.md §3 step 6, §7.3",
+      "title": "Take your Calling kit",
+      "status": "rated",
+      "coverage": "partial",
+      "gaps": [
+        "choice",
+        "entity"
+      ],
+      "note": "Armor, shield, silver and Supply are written. Kits offer choices of weapon and list items as text.",
+      "rule": {
+        "uses": [
+          "callings"
+        ],
+        "effects": {
+          "take-kit": [
+            {
+              "do": "set",
+              "property": "armor",
+              "value": "lookup(callings, calling, 'armor')"
+            },
+            {
+              "do": "set",
+              "property": "shield",
+              "value": "lookup(callings, calling, 'shield')"
+            },
+            {
+              "do": "set",
+              "property": "silver",
+              "value": 20
+            },
+            {
+              "do": "set",
+              "property": "supply-die",
+              "value": "'d8'"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "step-vitals",
+      "source": "../../rules/core-rules.md §3 step 7",
+      "title": "Start with full Grit and Ember",
+      "status": "rated",
+      "coverage": "full",
+      "gaps": [],
+      "rule": {
+        "effects": {
+          "fill-vitals": [
+            {
+              "do": "set",
+              "property": "grit",
+              "value": "max-grit"
+            },
+            {
+              "do": "set",
+              "property": "ember",
+              "value": "max-ember"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "step-oath",
+      "source": "../../rules/core-rules.md §3 step 8, §8.3",
+      "title": "Write an Oath",
+      "status": "rated",
+      "coverage": "manual",
+      "gaps": [
+        "narrative-outcome"
+      ],
+      "note": "Free text.",
+      "rule": null
+    },
+    {
+      "id": "talents",
+      "source": "../../rules/core-rules.md §4",
+      "title": "Pick talents",
+      "status": "rated",
+      "coverage": "partial",
+      "gaps": [
+        "choice",
+        "grant"
+      ],
+      "note": "The list must be filtered to your Calling, and a picked talent does nothing without its own rule.",
+      "rule": {
+        "uses": [
+          "talent-list"
+        ],
+        "effects": {
+          "add-talent": [
+            {
+              "do": "ask",
+              "who": "player",
+              "as": "talent",
+              "from": "talent-list",
+              "count": 1
+            },
+            {
+              "do": "add",
+              "property": "talents",
+              "row": {
+                "name": "talent"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "spells-known",
+      "source": "../../rules/core-rules.md §4.3, §4.4",
+      "title": "Learn spells",
+      "status": "rated",
+      "coverage": "partial",
+      "gaps": [
+        "choice"
+      ],
+      "note": "The list must be filtered to Arcane or Divine, and a Mender always has Mend Wounds.",
+      "rule": {
+        "uses": [
+          "spells"
+        ],
+        "effects": {
+          "add-spell": [
+            {
+              "do": "ask",
+              "who": "player",
+              "as": "spell",
+              "from": "spells",
+              "count": 1
+            },
+            {
+              "do": "add",
+              "property": "spells-known",
+              "row": {
+                "name": "spell"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "minerals-known",
+      "source": "../../rules/core-rules.md §4.7",
+      "title": "Learn minerals",
+      "status": "rated",
+      "coverage": "partial",
+      "gaps": [
+        "choice"
+      ],
+      "note": "Deep minerals cannot be learned, so the list must be filtered.",
+      "rule": {
+        "uses": [
+          "mineral-list"
+        ],
+        "effects": {
+          "add-mineral": [
+            {
+              "do": "ask",
+              "who": "player",
+              "as": "mineral",
+              "from": "mineral-list",
+              "count": 1
+            },
+            {
+              "do": "add",
+              "property": "minerals-known",
+              "row": {
+                "name": "mineral"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "attacks",
+      "source": "../../rules/core-rules.md §6.4, §7.1",
+      "title": "Attack lines",
+      "status": "rated",
+      "coverage": "partial",
+      "gaps": [
+        "repeat",
+        "roll-change"
+      ],
+      "note": "To hit is written for each Attribute and skill. One line for each carried weapon, and its damage die, are not.",
+      "rule": {
+        "uses": [
+          "weapons"
+        ],
+        "formulas": {
+          "damage-might": "might",
+          "damage-grace": "grace"
+        }
+      }
+    }
+  ]
+}

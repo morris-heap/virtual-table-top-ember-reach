@@ -1,0 +1,44 @@
+{
+  "seed": "VTTER-103",
+  "sources": [
+    {
+      "sourceId": "emberreach",
+      "categories": [
+        { "id": "core", "quota": 12, "from": { "kind": "markdown", "files": ["../../rules/core-rules.md"], "sections": "> [23]\\. " } },
+        { "id": "callings", "quota": 24, "from": { "kind": "markdown", "files": ["../../rules/core-rules.md"], "sections": "> 4\\. " } },
+        { "id": "magic", "quota": 14, "from": { "kind": "markdown", "files": ["../../rules/core-rules.md"], "sections": "> 5\\. " } },
+        { "id": "combat", "quota": 18, "from": { "kind": "markdown", "files": ["../../rules/core-rules.md"], "sections": "> 6\\. " } },
+        { "id": "gear-and-story", "quota": 8, "from": { "kind": "markdown", "files": ["../../rules/core-rules.md"], "sections": "> [789]\\. " } },
+        { "id": "foes", "quota": 4, "from": { "kind": "markdown", "files": ["../../rules/gm-guide.md"], "sections": "> [234]\\. " } }
+      ]
+    },
+    {
+      "sourceId": "dnd-srd-5.2.1",
+      "categories": [
+        { "id": "spells", "quota": 18, "from": { "kind": "anchored", "file": "sources/dnd-srd-5.2.1/plain.txt", "start": "^Spell Descriptions$", "end": "^Glossary Conventions$", "anchor": "^(Level [0-9] [A-Z][a-z]+|[A-Z][a-z]+ Cantrip) \\(", "back": 1 } },
+        { "id": "glossary", "quota": 10, "from": { "kind": "anchored", "file": "sources/dnd-srd-5.2.1/plain.txt", "start": "^Rules Definitions$", "end": "^Travel Pace$", "anchor": "\\[(Condition|Action|Hazard|Area of Effect|Attitude)\\]$", "back": 0, "split": "^[A-Z][A-Za-z0-9'’ ()-]{0,40}( \\[[A-Za-z ]+\\])?$", "splitNext": "^[A-Z].{59,}" } },
+        { "id": "class-features", "quota": 14, "from": { "kind": "anchored", "file": "sources/dnd-srd-5.2.1/plain.txt", "start": "^Core Barbarian Traits$", "end": "^Character Backgrounds$", "anchor": "^Level [0-9]+: ", "back": 0 } },
+        { "id": "feats", "quota": 5, "from": { "kind": "anchored", "file": "sources/dnd-srd-5.2.1/plain.txt", "start": "^Feat Descriptions$", "end": "^Equipment$", "anchor": "^(Origin|General|Fighting Style|Epic Boon) Feat($| \\()", "back": 1 } },
+        { "id": "magic-items", "quota": 7, "from": { "kind": "anchored", "file": "sources/dnd-srd-5.2.1/plain.txt", "start": "^Magic items are presented in alphabetical order", "end": "^Stat Block Overview$", "anchor": "^(Wondrous Item|Weapon|Armor|Ring|Potion|Rod|Staff|Wand|Scroll)( \\([^)]*\\))?, ", "back": 1 } },
+        { "id": "monster-traits", "quota": 6, "from": { "kind": "anchored", "file": "sources/dnd-srd-5.2.1/plain.txt", "start": "^Monsters A.{1,3}Z$", "end": "^Animals$", "anchor": "^[A-Z][A-Za-z']+( [A-Za-z']+){0,3}( \\([^)]*\\))?\\. [A-Z]", "back": 0 } }
+      ]
+    },
+    {
+      "sourceId": "dungeon-world-data",
+      "categories": [
+        { "id": "moves", "quota": 40, "from": { "kind": "json", "file": "sources/dungeon-world-data/repo/json/game_data_basic.json", "path": "moves", "fields": ["name", "requires", "replaces", "description"] } },
+        { "id": "monsters", "quota": 12, "from": { "kind": "json", "file": "sources/dungeon-world-data/repo/json/game_data_basic.json", "path": "monsters", "fields": ["name", "tags", "hp", "armor", "attacks", "instinct", "moves"] } },
+        { "id": "equipment", "quota": 5, "from": { "kind": "json", "file": "sources/dungeon-world-data/repo/json/game_data_basic.json", "path": "equipment", "fields": ["name", "tags", "description"] } },
+        { "id": "tags", "quota": 3, "from": { "kind": "json", "file": "sources/dungeon-world-data/repo/json/game_data_basic.json", "path": "tags", "fields": ["name", "description"] } }
+      ]
+    },
+    {
+      "sourceId": "blades-in-the-dark-srd",
+      "categories": [
+        { "id": "abilities", "quota": 14, "from": { "kind": "markdown", "files": ["sources/blades-in-the-dark-srd/md/character-playbook.md", "sources/blades-in-the-dark-srd/md/crew-playbook.md"], "sections": "[Ss]pecial [Aa]bilities > " } },
+        { "id": "core-procedures", "quota": 22, "from": { "kind": "markdown", "files": ["sources/blades-in-the-dark-srd/md/core-system.md", "sources/blades-in-the-dark-srd/md/action-roll.md", "sources/blades-in-the-dark-srd/md/setting-position-effect.md", "sources/blades-in-the-dark-srd/md/effect.md", "sources/blades-in-the-dark-srd/md/consequences-harm.md", "sources/blades-in-the-dark-srd/md/resistance-armor.md", "sources/blades-in-the-dark-srd/md/stress-trauma.md", "sources/blades-in-the-dark-srd/md/progress-clocks.md", "sources/blades-in-the-dark-srd/md/fortune-roll.md", "sources/blades-in-the-dark-srd/md/gathering-information.md", "sources/blades-in-the-dark-srd/md/teamwork.md"], "sections": ".*" } },
+        { "id": "downtime-and-crew", "quota": 14, "from": { "kind": "markdown", "files": ["sources/blades-in-the-dark-srd/md/crew.md", "sources/blades-in-the-dark-srd/md/downtime.md", "sources/blades-in-the-dark-srd/md/downtime-activities.md", "sources/blades-in-the-dark-srd/md/heat.md", "sources/blades-in-the-dark-srd/md/entanglements.md", "sources/blades-in-the-dark-srd/md/payoff.md", "sources/blades-in-the-dark-srd/md/faction-game.md", "sources/blades-in-the-dark-srd/md/advancement.md", "sources/blades-in-the-dark-srd/md/vice.md", "sources/blades-in-the-dark-srd/md/planning-engagement.md", "sources/blades-in-the-dark-srd/md/crafting.md", "sources/blades-in-the-dark-srd/md/rituals.md", "sources/blades-in-the-dark-srd/md/coin-stash.md", "sources/blades-in-the-dark-srd/md/magnitude.md"], "sections": ".*" } }
+      ]
+    }
+  ]
+}

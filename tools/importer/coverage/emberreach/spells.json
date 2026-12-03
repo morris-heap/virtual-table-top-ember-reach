@@ -1,0 +1,1651 @@
+{
+  "area": "spells",
+  "items": [
+    {
+      "id": "spell-list",
+      "source": "../../rules/core-rules.md §5.3",
+      "title": "Spell table",
+      "status": "rated",
+      "coverage": "full",
+      "gaps": [],
+      "rule": {
+        "tables": {
+          "spells": {
+            "rows": {
+              "Ember Bolt": {
+                "list": "Arcane",
+                "ember": 0,
+                "target": "1 foe, Defense",
+                "effect": "1d10 fire damage, range far"
+              },
+              "Shatter": {
+                "list": "Arcane",
+                "ember": 1,
+                "target": "1 zone, Defense",
+                "effect": "2d6 thunder damage to all, objects crack"
+              },
+              "Binding Glyph": {
+                "list": "Arcane",
+                "ember": 1,
+                "target": "1 foe, Resolve",
+                "effect": "Target cannot move until it passes DC 12 at the end of its turn"
+              },
+              "Blink": {
+                "list": "Arcane",
+                "ember": 1,
+                "target": "Self",
+                "effect": "Teleport 2 zones as a Reaction"
+              },
+              "Veil": {
+                "list": "Arcane",
+                "ember": 1,
+                "target": "Self/ally, DC 12",
+                "effect": "Invisible until you attack or the scene ends"
+              },
+              "Forge Lance": {
+                "list": "Arcane",
+                "ember": 3,
+                "target": "Line, Defense",
+                "effect": "3d8 fire damage"
+              },
+              "Mindspike": {
+                "list": "Arcane",
+                "ember": 1,
+                "target": "1 foe, Resolve",
+                "effect": "2d6 psychic damage, target takes a Bane on its next action"
+              },
+              "Kindle": {
+                "list": "Arcane",
+                "ember": 0,
+                "target": "Utility",
+                "effect": "Light, small flames, warm or chill an object"
+              },
+              "Mend Wounds": {
+                "list": "Divine",
+                "ember": 1,
+                "target": "Ally in reach, auto",
+                "effect": "Heal 2d6 + Spirit Grit"
+              },
+              "Radiant Lash": {
+                "list": "Divine",
+                "ember": 0,
+                "target": "1 foe, Defense",
+                "effect": "1d8 radiant damage. Undead take a Bane next turn"
+              },
+              "Bless": {
+                "list": "Divine",
+                "ember": 1,
+                "target": "Allies in zone",
+                "effect": "Boon on their next Test"
+              },
+              "Ward of Flame": {
+                "list": "Divine",
+                "ember": 1,
+                "target": "Ally",
+                "effect": "+2 Dodge until the end of the scene"
+              },
+              "Rekindle": {
+                "list": "Divine",
+                "ember": 3,
+                "target": "Downed ally, DC 14",
+                "effect": "Revive at half Grit and remove 1 Wound"
+              },
+              "Smite the Dark": {
+                "list": "Divine",
+                "ember": 2,
+                "target": "1 foe, Resolve",
+                "effect": "3d6 radiant damage, doubled against undead"
+              },
+              "Calm": {
+                "list": "Divine",
+                "ember": 1,
+                "target": "1 creature, Resolve",
+                "effect": "Ends fear or rage. Hostile NPCs stop to talk"
+              },
+              "Purify": {
+                "list": "Divine",
+                "ember": 0,
+                "target": "Utility",
+                "effect": "Cleanse food, water, poison, or disease"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "damage",
+      "source": "../../rules/core-rules.md §6.6",
+      "title": "Damage and Wounds",
+      "status": "rated",
+      "coverage": "full",
+      "gaps": [],
+      "rule": {
+        "tables": {
+          "wound-attribute": {
+            "rows": {
+              "1": "Might",
+              "2": "Grace",
+              "3": "Wits",
+              "4": "Lore",
+              "5": "Spirit",
+              "6": "Presence"
+            }
+          }
+        },
+        "effects": {
+          "damage": [
+            {
+              "do": "apply",
+              "effect": "wound",
+              "when": "amount > grit and not foe"
+            },
+            {
+              "do": "set",
+              "property": "grit",
+              "value": "max(0, grit - amount)"
+            }
+          ],
+          "wound": [
+            {
+              "do": "roll",
+              "dice": "1d6",
+              "as": "w",
+              "by": "player"
+            },
+            {
+              "do": "add",
+              "property": "wounds",
+              "row": {
+                "attribute": "lookup(wound-attribute, w)"
+              }
+            }
+          ],
+          "heal": [
+            {
+              "do": "set",
+              "property": "grit",
+              "value": "min(max-grit, grit + amount)"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "boons-and-banes",
+      "source": "../../rules/core-rules.md §2.2, §6.6",
+      "title": "Boons, Banes and Wound Banes on a roll",
+      "status": "rated",
+      "coverage": "full",
+      "gaps": [],
+      "rule": {
+        "effects": {
+          "boon-die": [
+            {
+              "do": "set",
+              "property": "test.bonus",
+              "value": 0
+            },
+            {
+              "do": "set",
+              "value": "boons - banes - count(wounds, 'attribute', test.attribute)",
+              "as": "net"
+            },
+            {
+              "do": "pick",
+              "from": "net",
+              "bands": [
+                [
+                  -3,
+                  "bane-d8"
+                ],
+                [
+                  -2,
+                  "bane-d6"
+                ],
+                [
+                  -1,
+                  "bane-d4"
+                ],
+                [
+                  0,
+                  null
+                ],
+                [
+                  1,
+                  "boon-d4"
+                ],
+                [
+                  2,
+                  "boon-d6"
+                ],
+                [
+                  null,
+                  "boon-d8"
+                ]
+              ]
+            }
+          ],
+          "boon-d4": [
+            {
+              "do": "roll",
+              "dice": "1d4",
+              "as": "b"
+            },
+            {
+              "do": "set",
+              "property": "test.bonus",
+              "value": "b"
+            }
+          ],
+          "bane-d4": [
+            {
+              "do": "roll",
+              "dice": "1d4",
+              "as": "b"
+            },
+            {
+              "do": "set",
+              "property": "test.bonus",
+              "value": "-b"
+            }
+          ],
+          "boon-d6": [
+            {
+              "do": "roll",
+              "dice": "1d6",
+              "as": "b"
+            },
+            {
+              "do": "set",
+              "property": "test.bonus",
+              "value": "b"
+            }
+          ],
+          "bane-d6": [
+            {
+              "do": "roll",
+              "dice": "1d6",
+              "as": "b"
+            },
+            {
+              "do": "set",
+              "property": "test.bonus",
+              "value": "-b"
+            }
+          ],
+          "boon-d8": [
+            {
+              "do": "roll",
+              "dice": "1d8",
+              "as": "b"
+            },
+            {
+              "do": "set",
+              "property": "test.bonus",
+              "value": "b"
+            }
+          ],
+          "bane-d8": [
+            {
+              "do": "roll",
+              "dice": "1d8",
+              "as": "b"
+            },
+            {
+              "do": "set",
+              "property": "test.bonus",
+              "value": "-b"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "dodge-roll",
+      "source": "../../rules/core-rules.md §6.5",
+      "title": "The dodge roll",
+      "status": "rated",
+      "coverage": "full",
+      "gaps": [],
+      "note": "A natural 1 only matters against a foe with a critical effect.",
+      "rule": {
+        "uses": [
+          "boon-die"
+        ],
+        "diceChecks": {
+          "dodge-test": {
+            "type": "add-and-beat",
+            "dice": "1d20",
+            "add": "dodge + test.bonus",
+            "against": "dc"
+          }
+        },
+        "effects": {
+          "ready-dodge": [
+            {
+              "do": "set",
+              "property": "test.attribute",
+              "value": "'Grace'"
+            },
+            {
+              "do": "apply",
+              "effect": "boon-die"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "casting",
+      "source": "../../rules/core-rules.md §5.1",
+      "title": "Casting, Strain and the Fumble",
+      "status": "rated",
+      "coverage": "partial",
+      "gaps": [
+        "roll-change"
+      ],
+      "note": "Natural 1 cannot be read, so nothing starts Backlash.",
+      "rule": {
+        "uses": [
+          "damage",
+          "boon-die"
+        ],
+        "diceChecks": {
+          "spell-test": {
+            "type": "add-and-beat",
+            "dice": "1d20",
+            "add": "spell-to-hit + test.bonus",
+            "against": "dc"
+          }
+        },
+        "effects": {
+          "pay-ember": [
+            {
+              "do": "add",
+              "property": "ember",
+              "value": "-amount"
+            }
+          ],
+          "ready-cast": [
+            {
+              "do": "set",
+              "property": "test.attribute",
+              "value": "ember-from"
+            },
+            {
+              "do": "apply",
+              "effect": "boon-die"
+            }
+          ],
+          "strain": [
+            {
+              "do": "apply",
+              "effect": "damage",
+              "amount": "amount",
+              "target": "self"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ember-recovery",
+      "source": "../../rules/core-rules.md §5.2",
+      "title": "Ember recovery",
+      "status": "rated",
+      "coverage": "full",
+      "gaps": [],
+      "rule": {
+        "events": [
+          "short-rest",
+          "long-rest"
+        ],
+        "handlers": [
+          {
+            "on": "short-rest",
+            "apply": [
+              {
+                "do": "set",
+                "property": "ember",
+                "value": "min(max-ember, ember + floor((max-ember + 1) / 2))"
+              }
+            ]
+          },
+          {
+            "on": "long-rest",
+            "apply": [
+              {
+                "do": "set",
+                "property": "ember",
+                "value": "max-ember"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "burning-out",
+      "source": "../../rules/core-rules.md §5.2",
+      "title": "Burning Out",
+      "status": "rated",
+      "coverage": "partial",
+      "gaps": [
+        "repeat"
+      ],
+      "note": "One Wound for each missing point needs a repeat. One missing point is written.",
+      "rule": {
+        "uses": [
+          "wound"
+        ],
+        "effects": {
+          "burn-out-one": [
+            {
+              "do": "apply",
+              "effect": "wound",
+              "when": "ember < 0"
+            },
+            {
+              "do": "set",
+              "property": "ember",
+              "value": "max(0, ember)"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ember-bolt",
+      "source": "../../rules/core-rules.md §5.3",
+      "title": "Ember Bolt",
+      "status": "rated",
+      "coverage": "partial",
+      "gaps": [
+        "spatial"
+      ],
+      "note": "Range far is not written.",
+      "rule": {
+        "uses": [
+          "spell-test",
+          "pay-ember",
+          "ready-cast",
+          "strain",
+          "damage"
+        ],
+        "effects": {
+          "ember-bolt": [
+            {
+              "do": "apply",
+              "effect": "pay-ember",
+              "amount": 0
+            },
+            {
+              "do": "apply",
+              "effect": "ready-cast"
+            },
+            {
+              "do": "roll",
+              "check": "spell-test",
+              "as": "r"
+            },
+            {
+              "do": "apply",
+              "effect": "strain",
+              "amount": 0,
+              "when": "r - target.defense < 0 and r - target.defense >= -3"
+            },
+            {
+              "do": "pick",
+              "from": "r - target.defense",
+              "bands": [
+                [
+                  -4,
+                  null
+                ],
+                [
+                  null,
+                  "ember-bolt-hit"
+                ]
+              ]
+            }
+          ],
+          "ember-bolt-hit": [
+            {
+              "do": "roll",
+              "dice": "1d10",
+              "as": "d"
+            },
+            {
+              "do": "apply",
+              "effect": "damage",
+              "amount": "d",
+              "target": "target",
+              "with": {
+                "type": "'fire'"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "shatter",
+      "source": "../../rules/core-rules.md §5.3",
+      "title": "Shatter",
+      "status": "rated",
+      "coverage": "partial",
+      "gaps": [
+        "spatial",
+        "repeat",
+        "narrative-outcome"
+      ],
+      "note": "One target is written. The zone, a roll for each foe and cracked objects are not.",
+      "rule": {
+        "uses": [
+          "spell-test",
+          "pay-ember",
+          "ready-cast",
+          "strain",
+          "damage"
+        ],
+        "effects": {
+          "shatter": [
+            {
+              "do": "apply",
+              "effect": "pay-ember",
+              "amount": 1
+            },
+            {
+              "do": "apply",
+              "effect": "ready-cast"
+            },
+            {
+              "do": "roll",
+              "check": "spell-test",
+              "as": "r"
+            },
+            {
+              "do": "apply",
+              "effect": "strain",
+              "amount": 1,
+              "when": "r - target.defense < 0 and r - target.defense >= -3"
+            },
+            {
+              "do": "pick",
+              "from": "r - target.defense",
+              "bands": [
+                [
+                  -4,
+                  null
+                ],
+                [
+                  null,
+                  "shatter-hit"
+                ]
+              ]
+            }
+          ],
+          "shatter-hit": [
+            {
+              "do": "roll",
+              "dice": "2d6",
+              "as": "d"
+            },
+            {
+              "do": "apply",
+              "effect": "damage",
+              "amount": "d",
+              "target": "target",
+              "with": {
+                "type": "'thunder'"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "binding-glyph",
+      "source": "../../rules/core-rules.md §5.3",
+      "title": "Binding Glyph",
+      "status": "rated",
+      "coverage": "partial",
+      "gaps": [
+        "judgment"
+      ],
+      "note": "The rules do not say what the foe adds to its DC 12 roll, or who rolls it.",
+      "rule": {
+        "uses": [
+          "spell-test",
+          "pay-ember",
+          "ready-cast",
+          "strain",
+          "damage"
+        ],
+        "events": [
+          "target-turn-end"
+        ],
+        "conditions": {
+          "bound": {
+            "modifiers": [
+              {
+                "on": "speed",
+                "op": "set",
+                "value": 0
+              }
+            ],
+            "handlers": [
+              {
+                "on": "target-turn-end",
+                "apply": [
+                  {
+                    "do": "roll",
+                    "dice": "1d20",
+                    "as": "e"
+                  },
+                  {
+                    "do": "remove",
+                    "condition": "bound",
+                    "when": "e >= 12"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "effects": {
+          "binding-glyph": [
+            {
+              "do": "apply",
+              "effect": "pay-ember",
+              "amount": 1
+            },
+            {
+              "do": "apply",
+              "effect": "ready-cast"
+            },
+            {
+              "do": "roll",
+              "check": "spell-test",
+              "as": "r"
+            },
+            {
+              "do": "apply",
+              "effect": "strain",
+              "amount": 1,
+              "when": "r - target.resolve < 0 and r - target.resolve >= -3"
+            },
+            {
+              "do": "pick",
+              "from": "r - target.resolve",
+              "bands": [
+                [
+                  -4,
+                  null
+                ],
+                [
+                  null,
+                  "binding-glyph-hit"
+                ]
+              ]
+            }
+          ],
+          "binding-glyph-hit": [
+            {
+              "do": "apply",
+              "condition": "bound",
+              "target": "target"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "blink",
+      "source": "../../rules/core-rules.md §5.3",
+      "title": "Blink",
+      "status": "rated",
+      "coverage": "partial",
+      "gaps": [
+        "spatial",
+        "interrupt",
+        "judgment"
+      ],
+      "note": "No destination or Reaction. No DC is listed, so it is read as needing no roll.",
+      "rule": {
+        "uses": [
+          "pay-ember"
+        ],
+        "effects": {
+          "blink": [
+            {
+              "do": "apply",
+              "effect": "pay-ember",
+              "amount": 1
+            },
+            {
+              "do": "move",
+              "distance": 2
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "veil",
+      "source": "../../rules/core-rules.md §5.3",
+      "title": "Veil",
+      "status": "rated",
+      "coverage": "partial",
+      "gaps": [
+        "judgment"
+      ],
+      "note": "No rule says what Invisible does.",
+      "rule": {
+        "uses": [
+          "spell-test",
+          "pay-ember",
+          "ready-cast",
+          "strain",
+          "damage"
+        ],
+        "events": [
+          "attack",
+          "scene-end"
+        ],
+        "conditions": {
+          "invisible": {
+            "handlers": [
+              {
+                "on": "attack",
+                "apply": [
+                  {
+                    "do": "remove",
+                    "condition": "invisible"
+                  }
+                ]
+              },
+              {
+                "on": "scene-end",
+                "apply": [
+                  {
+                    "do": "remove",
+                    "condition": "invisible"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "effects": {
+          "veil": [
+            {
+              "do": "apply",
+              "effect": "pay-ember",
+              "amount": 1
+            },
+            {
+              "do": "apply",
+              "effect": "ready-cast"
+            },
+            {
+              "do": "roll",
+              "check": "spell-test",
+              "as": "r"
+            },
+            {
+              "do": "apply",
+              "effect": "strain",
+              "amount": 1,
+              "when": "r - 12 < 0 and r - 12 >= -3"
+            },
+            {
+              "do": "apply",
+              "condition": "invisible",
+              "target": "target",
+              "when": "r - 12 >= -3"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "forge-lance",
+      "source": "../../rules/core-rules.md §5.3",
+      "title": "Forge Lance",
+      "status": "rated",
+      "coverage": "partial",
+      "gaps": [
+        "spatial",
+        "repeat"
+      ],
+      "note": "One target is written. The line and a roll for each foe are not.",
+      "rule": {
+        "uses": [
+          "spell-test",
+          "pay-ember",
+          "ready-cast",
+          "strain",
+          "damage"
+        ],
+        "effects": {
+          "forge-lance": [
+            {
+              "do": "apply",
+              "effect": "pay-ember",
+              "amount": 3
+            },
+            {
+              "do": "apply",
+              "effect": "ready-cast"
+            },
+            {
+              "do": "roll",
+              "check": "spell-test",
+              "as": "r"
+            },
+            {
+              "do": "apply",
+              "effect": "strain",
+              "amount": 3,
+              "when": "r - target.defense < 0 and r - target.defense >= -3"
+            },
+            {
+              "do": "pick",
+              "from": "r - target.defense",
+              "bands": [
+                [
+                  -4,
+                  null
+                ],
+                [
+                  null,
+                  "forge-lance-hit"
+                ]
+              ]
+            }
+          ],
+          "forge-lance-hit": [
+            {
+              "do": "roll",
+              "dice": "3d8",
+              "as": "d"
+            },
+            {
+              "do": "apply",
+              "effect": "damage",
+              "amount": "d",
+              "target": "target",
+              "with": {
+                "type": "'fire'"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "mindspike",
+      "source": "../../rules/core-rules.md §5.3",
+      "title": "Mindspike",
+      "status": "rated",
+      "coverage": "full",
+      "gaps": [],
+      "rule": {
+        "uses": [
+          "spell-test",
+          "pay-ember",
+          "ready-cast",
+          "strain",
+          "damage"
+        ],
+        "conditions": {
+          "shaken": {
+            "modifiers": [
+              {
+                "on": "banes",
+                "op": "add",
+                "value": 1,
+                "once": true
+              }
+            ]
+          }
+        },
+        "effects": {
+          "mindspike": [
+            {
+              "do": "apply",
+              "effect": "pay-ember",
+              "amount": 1
+            },
+            {
+              "do": "apply",
+              "effect": "ready-cast"
+            },
+            {
+              "do": "roll",
+              "check": "spell-test",
+              "as": "r"
+            },
+            {
+              "do": "apply",
+              "effect": "strain",
+              "amount": 1,
+              "when": "r - target.resolve < 0 and r - target.resolve >= -3"
+            },
+            {
+              "do": "pick",
+              "from": "r - target.resolve",
+              "bands": [
+                [
+                  -4,
+                  null
+                ],
+                [
+                  null,
+                  "mindspike-hit"
+                ]
+              ]
+            }
+          ],
+          "mindspike-hit": [
+            {
+              "do": "roll",
+              "dice": "2d6",
+              "as": "d"
+            },
+            {
+              "do": "apply",
+              "effect": "damage",
+              "amount": "d",
+              "target": "target",
+              "with": {
+                "type": "'psychic'"
+              }
+            },
+            {
+              "do": "apply",
+              "condition": "shaken",
+              "target": "target"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "kindle",
+      "source": "../../rules/core-rules.md §5.3",
+      "title": "Kindle",
+      "status": "rated",
+      "coverage": "manual",
+      "gaps": [
+        "narrative-outcome"
+      ],
+      "note": "Light, flames and warmth change the story only.",
+      "rule": null
+    },
+    {
+      "id": "mend-wounds",
+      "source": "../../rules/core-rules.md §5.3",
+      "title": "Mend Wounds",
+      "status": "rated",
+      "coverage": "partial",
+      "gaps": [
+        "spatial"
+      ],
+      "note": "In reach is not written.",
+      "rule": {
+        "uses": [
+          "pay-ember",
+          "heal"
+        ],
+        "effects": {
+          "mend-wounds": [
+            {
+              "do": "apply",
+              "effect": "pay-ember",
+              "amount": 1
+            },
+            {
+              "do": "roll",
+              "dice": "2d6",
+              "as": "h"
+            },
+            {
+              "do": "apply",
+              "effect": "heal",
+              "amount": "h + spirit",
+              "target": "target"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "radiant-lash",
+      "source": "../../rules/core-rules.md §5.3",
+      "title": "Radiant Lash",
+      "status": "rated",
+      "coverage": "full",
+      "gaps": [],
+      "rule": {
+        "uses": [
+          "spell-test",
+          "pay-ember",
+          "ready-cast",
+          "strain",
+          "damage"
+        ],
+        "events": [
+          "target-turn-end"
+        ],
+        "conditions": {
+          "dazzled": {
+            "modifiers": [
+              {
+                "on": "banes",
+                "op": "add",
+                "value": 1,
+                "once": true
+              }
+            ]
+          }
+        },
+        "effects": {
+          "radiant-lash": [
+            {
+              "do": "apply",
+              "effect": "pay-ember",
+              "amount": 0
+            },
+            {
+              "do": "apply",
+              "effect": "ready-cast"
+            },
+            {
+              "do": "roll",
+              "check": "spell-test",
+              "as": "r"
+            },
+            {
+              "do": "apply",
+              "effect": "strain",
+              "amount": 0,
+              "when": "r - target.defense < 0 and r - target.defense >= -3"
+            },
+            {
+              "do": "pick",
+              "from": "r - target.defense",
+              "bands": [
+                [
+                  -4,
+                  null
+                ],
+                [
+                  null,
+                  "radiant-lash-hit"
+                ]
+              ]
+            }
+          ],
+          "radiant-lash-hit": [
+            {
+              "do": "roll",
+              "dice": "1d8",
+              "as": "d"
+            },
+            {
+              "do": "apply",
+              "effect": "damage",
+              "amount": "d",
+              "target": "target",
+              "with": {
+                "type": "'radiant'"
+              }
+            },
+            {
+              "do": "apply",
+              "condition": "dazzled",
+              "target": "target",
+              "until": "target-turn-end",
+              "when": "target.undead"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "bless",
+      "source": "../../rules/core-rules.md §5.3",
+      "title": "Bless",
+      "status": "rated",
+      "coverage": "partial",
+      "gaps": [
+        "spatial",
+        "judgment"
+      ],
+      "note": "One ally is written, not a zone. No DC is listed, so it is read as needing no roll.",
+      "rule": {
+        "uses": [
+          "pay-ember"
+        ],
+        "conditions": {
+          "blessed": {
+            "modifiers": [
+              {
+                "on": "boons",
+                "op": "add",
+                "value": 1,
+                "once": true
+              }
+            ]
+          }
+        },
+        "effects": {
+          "bless": [
+            {
+              "do": "apply",
+              "effect": "pay-ember",
+              "amount": 1
+            },
+            {
+              "do": "apply",
+              "condition": "blessed",
+              "target": "target"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ward-of-flame",
+      "source": "../../rules/core-rules.md §5.3",
+      "title": "Ward of Flame",
+      "status": "rated",
+      "coverage": "partial",
+      "gaps": [
+        "judgment"
+      ],
+      "note": "No DC is listed, so it is read as needing no roll.",
+      "rule": {
+        "uses": [
+          "pay-ember"
+        ],
+        "events": [
+          "scene-end"
+        ],
+        "conditions": {
+          "warded": {
+            "modifiers": [
+              {
+                "on": "dodge",
+                "op": "add",
+                "value": 2
+              }
+            ]
+          }
+        },
+        "effects": {
+          "ward-of-flame": [
+            {
+              "do": "apply",
+              "effect": "pay-ember",
+              "amount": 1
+            },
+            {
+              "do": "apply",
+              "condition": "warded",
+              "target": "target",
+              "until": "scene-end"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "rekindle",
+      "source": "../../rules/core-rules.md §5.3",
+      "title": "Rekindle",
+      "status": "rated",
+      "coverage": "partial",
+      "gaps": [
+        "judgment"
+      ],
+      "note": "The rules do not say who picks the Wound that goes. The caster is assumed. Half Grit is read as rounding down.",
+      "rule": {
+        "uses": [
+          "spell-test",
+          "pay-ember",
+          "ready-cast",
+          "strain"
+        ],
+        "effects": {
+          "rekindle": [
+            {
+              "do": "apply",
+              "effect": "pay-ember",
+              "amount": 3
+            },
+            {
+              "do": "apply",
+              "effect": "ready-cast"
+            },
+            {
+              "do": "roll",
+              "check": "spell-test",
+              "as": "r"
+            },
+            {
+              "do": "apply",
+              "effect": "strain",
+              "amount": 3,
+              "when": "r - 14 < 0 and r - 14 >= -3"
+            },
+            {
+              "do": "pick",
+              "from": "r - 14",
+              "bands": [
+                [
+                  -4,
+                  null
+                ],
+                [
+                  null,
+                  "revive"
+                ]
+              ]
+            }
+          ],
+          "revive": [
+            {
+              "do": "remove",
+              "condition": "down",
+              "target": "target"
+            },
+            {
+              "do": "set",
+              "property": "grit",
+              "value": "floor(max-grit / 2)",
+              "target": "target"
+            },
+            {
+              "do": "ask",
+              "who": "player",
+              "as": "a",
+              "options": [
+                "might",
+                "grace",
+                "wits",
+                "lore",
+                "spirit",
+                "presence"
+              ]
+            },
+            {
+              "do": "remove",
+              "property": "wounds",
+              "row": {
+                "attribute": "a"
+              },
+              "target": "target"
+            }
+          ]
+        },
+        "conditions": {
+          "down": {}
+        }
+      }
+    },
+    {
+      "id": "smite-the-dark",
+      "source": "../../rules/core-rules.md §5.3",
+      "title": "Smite the Dark",
+      "status": "rated",
+      "coverage": "full",
+      "gaps": [],
+      "rule": {
+        "uses": [
+          "spell-test",
+          "pay-ember",
+          "ready-cast",
+          "strain",
+          "damage"
+        ],
+        "effects": {
+          "smite-the-dark": [
+            {
+              "do": "apply",
+              "effect": "pay-ember",
+              "amount": 2
+            },
+            {
+              "do": "apply",
+              "effect": "ready-cast"
+            },
+            {
+              "do": "roll",
+              "check": "spell-test",
+              "as": "r"
+            },
+            {
+              "do": "apply",
+              "effect": "strain",
+              "amount": 2,
+              "when": "r - target.resolve < 0 and r - target.resolve >= -3"
+            },
+            {
+              "do": "pick",
+              "from": "r - target.resolve",
+              "bands": [
+                [
+                  -4,
+                  null
+                ],
+                [
+                  null,
+                  "smite-the-dark-hit"
+                ]
+              ]
+            }
+          ],
+          "smite-the-dark-hit": [
+            {
+              "do": "roll",
+              "dice": "3d6",
+              "as": "d"
+            },
+            {
+              "do": "apply",
+              "effect": "damage",
+              "amount": "if(target.undead, d * 2, d)",
+              "target": "target",
+              "with": {
+                "type": "'radiant'"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "calm",
+      "source": "../../rules/core-rules.md §5.3",
+      "title": "Calm",
+      "status": "rated",
+      "coverage": "partial",
+      "gaps": [
+        "narrative-outcome",
+        "judgment"
+      ],
+      "note": "Rage is no condition, and a hostile NPC stopping to talk is story.",
+      "rule": {
+        "uses": [
+          "spell-test",
+          "pay-ember",
+          "ready-cast",
+          "strain",
+          "damage"
+        ],
+        "conditions": {
+          "frightened": {}
+        },
+        "effects": {
+          "calm": [
+            {
+              "do": "apply",
+              "effect": "pay-ember",
+              "amount": 1
+            },
+            {
+              "do": "apply",
+              "effect": "ready-cast"
+            },
+            {
+              "do": "roll",
+              "check": "spell-test",
+              "as": "r"
+            },
+            {
+              "do": "apply",
+              "effect": "strain",
+              "amount": 1,
+              "when": "r - target.resolve < 0 and r - target.resolve >= -3"
+            },
+            {
+              "do": "pick",
+              "from": "r - target.resolve",
+              "bands": [
+                [
+                  -4,
+                  null
+                ],
+                [
+                  null,
+                  "calm-hit"
+                ]
+              ]
+            }
+          ],
+          "calm-hit": [
+            {
+              "do": "remove",
+              "condition": "frightened",
+              "target": "target"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "purify",
+      "source": "../../rules/core-rules.md §5.3",
+      "title": "Purify",
+      "status": "rated",
+      "coverage": "manual",
+      "gaps": [
+        "narrative-outcome"
+      ],
+      "note": "No rule gives food, water, poison or disease a value.",
+      "rule": null
+    },
+    {
+      "id": "backlash",
+      "source": "../../rules/core-rules.md §5.4",
+      "title": "Backlash table",
+      "status": "rated",
+      "coverage": "partial",
+      "gaps": [
+        "roll-change"
+      ],
+      "note": "The table is written. Only a natural 1 starts it.",
+      "rule": {
+        "tables": {
+          "backlash-table": {
+            "rows": {
+              "1": "flare",
+              "2": "drain",
+              "3": "wild",
+              "4": "echo",
+              "5": "scar",
+              "6": "surge"
+            }
+          }
+        },
+        "uses": [
+          "flare",
+          "drain",
+          "scar",
+          "surge"
+        ],
+        "effects": {
+          "backlash": [
+            {
+              "do": "roll",
+              "dice": "1d6",
+              "as": "k"
+            },
+            {
+              "do": "pick",
+              "from": "k",
+              "table": "backlash-table"
+            }
+          ],
+          "wild": [
+            {
+              "do": "ask",
+              "who": "gm",
+              "as": "wild",
+              "options": [
+                "done",
+                "skipped"
+              ]
+            }
+          ],
+          "echo": [
+            {
+              "do": "ask",
+              "who": "gm",
+              "as": "echo",
+              "options": [
+                "done",
+                "skipped"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "backlash-flare",
+      "source": "../../rules/core-rules.md §5.4",
+      "title": "Backlash: Flare",
+      "status": "rated",
+      "coverage": "full",
+      "gaps": [],
+      "note": "Adjacent is read as within 1.",
+      "rule": {
+        "uses": [
+          "damage"
+        ],
+        "effects": {
+          "flare": [
+            {
+              "do": "roll",
+              "dice": "1d6",
+              "as": "f"
+            },
+            {
+              "do": "apply",
+              "effect": "damage",
+              "amount": "f",
+              "with": {
+                "type": "'fire'"
+              }
+            },
+            {
+              "do": "apply",
+              "effect": "damage",
+              "amount": "f",
+              "target": "within 1",
+              "with": {
+                "type": "'fire'"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "backlash-drain",
+      "source": "../../rules/core-rules.md §5.4",
+      "title": "Backlash: Drain",
+      "status": "rated",
+      "coverage": "full",
+      "gaps": [],
+      "rule": {
+        "effects": {
+          "drain": [
+            {
+              "do": "set",
+              "property": "ember",
+              "value": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "backlash-wild",
+      "source": "../../rules/core-rules.md §5.4",
+      "title": "Backlash: Wild",
+      "status": "rated",
+      "coverage": "manual",
+      "gaps": [
+        "spatial",
+        "rule-change"
+      ],
+      "note": "A random target cannot be picked.",
+      "rule": null
+    },
+    {
+      "id": "backlash-echo",
+      "source": "../../rules/core-rules.md §5.4",
+      "title": "Backlash: Echo",
+      "status": "rated",
+      "coverage": "manual",
+      "gaps": [
+        "narrative-outcome"
+      ],
+      "note": "Foes learning where you are is story.",
+      "rule": null
+    },
+    {
+      "id": "backlash-scar",
+      "source": "../../rules/core-rules.md §5.4",
+      "title": "Backlash: Scar",
+      "status": "rated",
+      "coverage": "partial",
+      "gaps": [
+        "narrative-outcome"
+      ],
+      "note": "The scar is description.",
+      "rule": {
+        "effects": {
+          "scar": [
+            {
+              "do": "add",
+              "property": "dread",
+              "value": 2,
+              "target": "game"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "backlash-surge",
+      "source": "../../rules/core-rules.md §5.4",
+      "title": "Backlash: Surge",
+      "status": "rated",
+      "coverage": "partial",
+      "gaps": [
+        "rule-change"
+      ],
+      "note": "Working anyway at double effect changes the spell.",
+      "rule": {
+        "uses": [
+          "wound"
+        ],
+        "effects": {
+          "surge": [
+            {
+              "do": "apply",
+              "effect": "wound"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,270 @@
+# The rule format (VTTER-103)
+
+The [effects](effects.md) draft made precise enough to check by program, and the way rules were rated against it.
+Back to the [object model](README.md). **Nothing here is built into the app.** The checker is in
+`tools/importer/src/rules/`. It reads a rule as data and never runs it.
+
+## A rule
+
+A rule is a fragment of a GameSet: any of these keys, and no others.
+
+| Key | Holds |
+|---|---|
+| `tables` | Name → `{ "rows": { … } }` |
+| `formulas` | Name → [formula](formulas.md) |
+| `diceChecks` | Name → a [DiceCheck](#dicechecks) |
+| `effects` | Name → a list of steps |
+| `handlers` | A list of `{ on, when, every, apply }`. `apply` is an effect name or a list of steps |
+| `events` | Names of events the GameSet fires, beyond the app's `enter`, `leave`, `start-of-turn` and `touch` |
+| `modifiers` | A list of [modifiers](#modifiers-and-conditions) that hold while the rule's subject has it |
+| `conditions` | Name → a [condition](#modifiers-and-conditions) |
+| `actionEconomy` | What a creature gets to spend on its turn, once for each GameSet: see [actions](#action-economies-and-actions) |
+| `actions` | Name → an [action](#action-economies-and-actions): what a creature chooses to do, and what it pays |
+| `uses` | Effects, tables, DiceChecks and conditions that another rule of the same game defines |
+
+The ticket's words map onto it like this:
+
+| Ticket | In the format |
+|---|---|
+| Source | The record's `sourceId`, `license`, `attribution`, `locator` |
+| Subject | The table or object that carries the rule, and `self` inside it |
+| Target | A step's `target` |
+| Condition | A step's or handler's `when` |
+| Effects (operation, stat, value) | A step's `do`, `property`, `value` |
+| Duration | `until`, naming the event that ends it, or `for` a length of time |
+| Coverage | The record's `coverage` and `gaps` |
+
+## Steps
+
+| `do` | Fields | Notes |
+|---|---|---|
+| `set` | `property` or `as`, `value` | `value` may be `[]` to empty a table. With `as`, it keeps a [local value](#local-values) instead |
+| `add` | `property`, and `value` or `row` | A negative value takes away |
+| `roll` | `dice` or `check`, `add`, `as`, `by` | `dice` is `2d6` or `rods d6`. `by` is `player` or `gm` |
+| `pick` | `from`, and `bands` or `table` | `bands` are `[upTo, effect]` pairs, rising, `upTo` included, the last `null`. A `table` row names an effect |
+| `apply` | `effect` or `condition`, `until`, `for`, `amount`, `with` | `amount` and the named values in `with` are handed to the effect. `for` is `{ count, unit }`, in rounds, minutes, hours or days |
+| `remove` | `condition`, or `property` and `row` | |
+| `move` | `distance`, `toward`, `away` | |
+| `ask` | `who`, `as`, `options` or `from`, `count` | `who` is `player`, `gm` or `target`. Two or more named options, or `count` rows of the table named by `from` |
+
+Every step may have `target` (`self`, `target`, `side`, `game`, `within N`) and `when`. `side` is everyone on `self`'s
+Side, `self` included, so one step reaches each of them once.
+
+**Who is who.** Inside an effect that `apply` started, `self` is the Entity that step targeted, and `target` keeps its
+meaning. A formula reads the Entity whose action started it all as `actor`, as in `actor.spellDc`. So a spell applies
+`save-or-burn` to its target, and the target rolls its own save inside it.
+
+**Conditions must exist.** `apply`, `remove` and `has()` may only name a condition the rule defines, or one it lists in
+`uses`, such as `prone`.
+
+**Events.** `changed:x` fires when the Property `x` changes, or the condition `x` is applied or removed. It waits until
+the current effect finishes, then fires once for each Entity. A handler whose effect can set off its own event again is a
+loop. The checker lists every loop, and refuses one whose handler has no `when` to stop it.
+
+The checker refuses an effect that applies or picks itself, directly or through another effect.
+
+## Local values
+
+A step's `as` names a value that lasts until the end of its list of steps: the answer to `ask`, a `roll`'s result, or a
+`set` with `as`. It is never stored on an Entity. To hand a value to another effect, use `with` on `apply`.
+
+The checker refuses:
+
+- a name read before the step that sets it
+- a name used both as a local value and as a Property
+- a Property that one effect overwrites with `set` and that only it, or the effects it applies, then read. That is a
+  local value saved by mistake. A Property read before it is written, or added to, keeps its old value between uses and
+  is fine.
+
+```json
+{ "effects": { "cast": [
+    { "do": "set", "as": "ok", "value": "ember >= 2" },
+    { "do": "add", "property": "ember", "value": -2, "when": "ok" },
+    { "do": "apply", "condition": "warded", "target": "target", "when": "ok" } ] } }
+```
+
+The draft didn't say what `move`, `ask` or an `apply` amount look like. The fields above are the smallest reading of it
+and of the [paper tests](paper-tests.md).
+
+## Modifiers and conditions
+
+Added in round 2. A **modifier** is a lasting statement, where a step is something that happens once.
+
+| Field | Means |
+|---|---|
+| `on` | A Property, or a roll as `roll:name` |
+| `op` | `add`, `set`, `at-least`, `at-most`, `extra-dice`, `keep` (roll twice, keep `highest` or `lowest`) or `die-floor` |
+| `value` | A formula. For `add` and `extra-dice` it may be dice, such as `1d4`, or dice taken away, such as `-1d4` |
+| `when` | It holds only while this formula is true |
+| `once` | It ends after the first roll or value it changes |
+
+A **condition** is `{ modifiers, handlers, lasts }`. Applying it gives an Entity its modifiers and handlers until it is
+removed, its `until` event happens, or its time is up.
+
+Still open, and for VTTER-131: the order modifiers apply in and how they stack, what a roll's name matches, whether
+`once` ends a modifier or its whole condition, and what happens to dice added to a typed damage roll.
+
+```json
+{ "conditions": { "blessing": {
+    "lasts": { "count": 1, "unit": "minute" },
+    "modifiers": [ { "on": "roll:attack", "op": "extra-dice", "value": "1d4" } ] } },
+  "effects": { "bless": [ { "do": "apply", "condition": "blessing", "target": "target" } ] } }
+```
+
+## Action economies and actions
+
+An **effect** is what happens. An **action** is what a creature (a player's, an NPC or a foe) chooses to do, paid for
+from the game's action economy. An action may run an effect, but it isn't one.
+
+### The action economy
+
+Each GameSet declares one, or says it has none and why (`labels/gamesets/<source>.json` for the sampled games).
+
+| Field | Means |
+|---|---|
+| `slots` | Name → `{ count, refresh, offTurn, shares }`. `refresh` is `start-of-turn`, `start-of-round` or an event the GameSet lists. `offTurn: true` can be spent outside your turn, as a reaction. `shares` names a slot that spending this one also spends, as an immediate action uses the next turn's swift action |
+| `trades` | `{ give, get }`: spend one slot as another, such as an Action for a second Move |
+| `composites` | Name → slots spent together, such as a full-round action spending a standard and a move action |
+| `movement` | `{ property, amount, refresh }`, for a game where moving spends distance rather than a slot |
+| `turnOrder` | `side-phases`, `initiative` or `free`, the turn orders the app has or will have (VTTER-131) |
+
+A condition changes the economy with a modifier on `slot:name`, such as `{ "on": "slot:action", "op": "add", "value": -1 }`.
+
+| Game | Economy |
+|---|---|
+| Emberreach | An Action and a Move each turn, a Reaction each round; an Action can be traded for a Move. Side phases |
+| D&D SRD 5.2.1 | An Action, a Bonus Action, a Reaction and one object interaction a turn, and movement up to Speed. Initiative |
+| Dungeon World | None: a move starts when the fiction matches its trigger, and nothing is spent |
+| Blades in the Dark | None: a player picks one of 12 rated actions to roll. They are a table |
+
+Tested with made-up fixtures only: three interchangeable actions and a reaction, and standard, move, swift and
+immediate actions with a trade and a full round. No source with those economies is approved.
+
+### An action
+
+| Field | Means |
+|---|---|
+| `cost` | `{ slots, pay, overdraw }`. `slots` come from the economy, and the checker refuses one it doesn't have. `pay` takes Properties away (`{ "ember": 3 }`), or removes a matching row (`{ "slots": { "row": { "level": "slot" } } }` for a spell slot). It is checked and spent once, before anything runs, and an action that can't be paid isn't offered |
+| `overdraw` | An effect run for what you can't pay, when the game lets you pay anyway, as Emberreach's Burning Out does |
+| `effect`, `steps` or `builtIn` | What it does. `builtIn` is `move` or `attack` the app's way, or `manual`: the app shows the rule and a person resolves it |
+| `traits` | Names other rules can read, such as `attack`, `move`, `spell` or `ritual` |
+| `timing` | `own-turn` (the default), `off-turn`, `downtime` or `exploration` |
+| `trigger` | The event it answers. Required for an action taken off your turn or with an `offTurn` slot |
+| `when` | It is offered only while this is true, as in `has(target, down)` |
+| `limit` | `{ count, per }`, per `turn`, `round`, `battle`, `scene`, `rest`, `day` or an event. This replaces a flag a rule sets and checks by hand |
+| `grantedBy` | `basic` for every creature, or one `{ kind: name }`, such as `{ "talent": "Taunt" }` or `{ "spell": "Bane" }` |
+| `time` | `{ count, unit }` for an activity outside a battle, such as a spell that takes a minute to cast |
+
+`has()` takes an Entity first when it asks about another: `has(target, down)`.
+
+`npm run rules -- actions <game> [kind=name …]` builds a character from the GameSet's `choices` and its tables and lists
+what it can do on its turn, off its turn and outside a battle, with costs. It works out no numbers.
+
+```json
+{ "actions": { "taunt": {
+    "cost": { "slots": { "action": 1 }, "pay": { "ember": 1 } },
+    "builtIn": "manual", "grantedBy": { "talent": "Taunt" } } } }
+```
+
+## DiceChecks
+
+A game's roll types are written apart from its rules, in `tools/importer/labels/rolltypes/`.
+
+| `type` | Needs | Other fields |
+|---|---|---|
+| `add-and-beat` | `dice`, `against` | `add`; `bands` read the total minus `against` |
+| `result-bands` | `dice`, `bands` | `add` |
+| `dice-pool` | `dice`, and `keep` (`highest`, `lowest`) or `count` | `bands`, `again` |
+| `roll-under` | `dice`, `against` | `bands` |
+| `custom` | `faces`, `dice` | `bands`, `count` |
+| `manual` | Nothing | |
+
+## Rating
+
+The rubric was written before the first label. Points the rules showed to be unclear were added while labeling, and are
+included here. Each rule is read on its own. In round 2, a gap the new constructs close no longer counts.
+
+| Coverage | Means |
+|---|---|
+| `full` | Every mechanical part is written in the format, and carrying it out needs no judgment |
+| `partial` | At least one part is written, and at least one is left to a person |
+| `manual` | No mechanical part is written. The rule is `null` |
+
+How the line was drawn:
+
+- **Starting a rule is allowed.** A Player choosing to cast, use or invoke it is not judgment. It is declared as an
+  [action](#action-economies-and-actions).
+- **Judging the result is a gap.** So is an open answer such as "ask a question and the GM answers".
+- **Data is a rule.** A table row whose values all fit columns is `full`. A cell that states a mechanic is rated as one.
+  An entry with a stats header (a spell's level, range and duration, an item's rarity, a monster's tags) gets a row of
+  those values in our own columns, as well as steps for what it does. A list, such as a monster's tags, becomes a
+  column for each value.
+- **No invented flags.** Setting a Property counts only when the rule, or a named rule of the game in `uses`, reads it.
+  Storing `hasAdvantage` for nothing to read writes nothing.
+- **`uses` can't stand in** for any part of the rule being rated.
+- A Property name is trusted: nothing here has a whole GameSet to check it against (VTTER-132).
+- An entry holding several rules is rated for the one it is named after. An entry that is a list of rules, such as a
+  list of talents, is rated for all of them.
+- **A bonus or penalty to a roll is a modifier.** A lasting or conditional one, such as "+1d when you Command a frightened
+  target", is a modifier with a `when`. One for the next roll only, such as a Boon given to someone, is a condition
+  whose modifier has `once`. Disadvantage is `keep` `lowest`. These were `roll-change` in round 1.
+- Extra damage added to another damage roll is an `extra-dice` modifier on that roll, never a second damage step: a
+  second step would be a second hit, which in Emberreach can cause a second Wound. If the extra dice have their own
+  damage type, that type is `parameter`.
+- **Still `roll-change`:** a die whose size is a Property, such as a weapon's damage die; reading a natural roll; a
+  reroll; and a change to someone else's roll, because a modifier changes only its holder's rolls.
+- A limit on use, such as "once per battle", is an action's `limit`. Where none can be written, it is `cost`. A flag that
+  only guards the step that sets it limits nothing.
+- **Starting a rule is part of it.** A spell's casting time is its action's cost, and a reaction's trigger is the
+  action's `trigger`. A reaction that changes something already happening keeps the `interrupt` gap until VTTER-131
+  settles the order of events.
+- A permanent gain made once, such as +1 to an Attribute, is a plain `add`. A bonus that can end, or that holds only
+  while something is true, is a `modifier`.
+- The format has no range and no way to choose a target by place, so a rule limited by distance, sight or area shape
+  is `spatial`. `within N` covers only a circle around `self`.
+- Text that changes no state, roll or permission (examples, flavor, advice) isn't a rule. It was skipped, listed with the
+  reason in `labels/skips.json`, and replaced by the next in the sample order.
+
+## Gaps
+
+Every `partial` or `manual` rule names why.
+
+| Code | The format can't |
+|---|---|
+| `judgment` | Decide it: a person must |
+| `narrative-outcome` | Hold the result: it is information or a story change |
+| `modifier` | Keep a lasting or conditional change to a number. Round 2 closes most of this |
+| `roll-change` | Change a roll: reroll, extra or removed dice, automatic result, naturals or margins |
+| `interrupt` | Act before another event finishes: reaction, prevention, replacement |
+| `duration` | Last a span of time or a count of rounds that no event ends |
+| `trigger` | Name or filter the moment it starts |
+| `spatial` | Express areas, range, sight, position or terrain |
+| `entity` | Create, replace or control an Entity or item |
+| `choice` | Pick several things, or from a list built during play |
+| `grant` | Give an Entity a rule, ability, tag or permission |
+| `repeat` | Repeat for each of several targets or dice |
+| `rule-change` | Change how another rule works |
+| `cost` | Express a price or limit on use |
+| `parameter` | Hand an effect a value other than `amount`, such as a damage type |
+| `turn-order` | Say who acts when. The GameSet picks from turn orders the app has built |
+
+## A record
+
+One for each rule, in `tools/importer/labels/records/<source>.json`: `id`, `sourceId`, `license`, `attribution`,
+`category`, `locator`, `sha256` of the source text, `coverage`, `gaps`, `note`, `rule`, `draft`, `labeledBy`, `reviewed`.
+
+**Third-party records hold no rule text.** The text stays in the git-ignored `sources/` folder. Notes are in our own
+words, and `npm run rules -- verify` refuses a record that repeats eight words in a row from its source.
+
+## Example
+
+An invented rule, "a healing draught restores 1d6 Grit, never above your maximum":
+
+```json
+{ "effects": { "drink": [
+    { "do": "roll", "as": "r", "dice": "1d6" },
+    { "do": "set", "property": "grit", "value": "min(maxGrit, grit + r)" } ] } }
+```
+
+Rating: `full`. If the draught also let its drinker "shrug off one fear of the GM's choosing", it would be `partial`
+with `judgment`.

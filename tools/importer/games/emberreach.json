@@ -1,0 +1,19 @@
+{
+  "sourceId": "emberreach",
+  "files": [
+    "../../data/core.json",
+    "../../data/character.json",
+    "../../data/creation.json",
+    "../../data/gamesets/emberreach/map.json"
+  ],
+  "ignore": [
+    {
+      "area": "character.portrait",
+      "why": "Image upload settings of the app, not rules."
+    },
+    {
+      "area": "map.properties.*.value",
+      "why": "The shape of a property value. The properties themselves are covered."
+    }
+  ]
+}

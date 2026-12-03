@@ -1,0 +1,59 @@
+{
+  "sourceId": "emberreach",
+  "license": "Our own work",
+  "attribution": "Not required",
+  "checks": {
+    "test": {
+      "coverage": "partial",
+      "gaps": [
+        "roll-change"
+      ],
+      "note": "Natural 20, natural 1 and the Boon or Bane die have no field.",
+      "check": {
+        "type": "add-and-beat",
+        "dice": "1d20",
+        "add": "attribute + skill",
+        "against": "dc",
+        "bands": [
+          [
+            -4,
+            "failure"
+          ],
+          [
+            -1,
+            "success-at-a-cost"
+          ],
+          [
+            4,
+            "success"
+          ],
+          [
+            null,
+            "strong-success"
+          ]
+        ]
+      }
+    },
+    "supply": {
+      "coverage": "partial",
+      "gaps": [
+        "roll-change"
+      ],
+      "note": "The die shrinks from d8 to d6 to d4. A DiceCheck has one fixed die.",
+      "check": {
+        "type": "result-bands",
+        "dice": "1d8",
+        "bands": [
+          [
+            2,
+            "step-down"
+          ],
+          [
+            null,
+            "hold"
+          ]
+        ]
+      }
+    }
+  }
+}

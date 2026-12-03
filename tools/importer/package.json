@@ -6,7 +6,8 @@
   "scripts": {
     "catalog": "tsx src/cli.ts",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "rules": "tsx src/rules/cli.ts"
   },
   "devDependencies": {
     "@types/node": "^22.20.5",
