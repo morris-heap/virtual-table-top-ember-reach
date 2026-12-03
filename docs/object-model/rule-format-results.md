@@ -304,7 +304,15 @@ shapes VTTER-132 replaced were rewritten first, but only off the sheet: the samp
 | 2 | 24 of 30 (80%) | 6 | 18 | 20 (67%) | 18 (60%), 14 both |
 | 3 | 14 of 30 (47%) | 1 | 13 | 9 (30%) | 5 (17%), none both |
 
-By game, round 3 disagreed with Blades 2 of 3, D&D 8 of 11, Dungeon World 1 of 4 and Emberreach 3 of 12.
+Round 3: **16 agreed, 14 disagreed**. By game:
+
+| Game | Checked | Agreed | Disagreed | Wrong rating / wrong rule | Labeling / format |
+|---|---|---|---|---|---|
+| Blades in the Dark | 3 | 1 | 2 | 0 / 2 | 1 / 1 |
+| D&D SRD 5.2.1 | 11 | 3 | 8 | 1 / 7 | 5 / 3 |
+| Dungeon World | 4 | 3 | 1 | 0 / 1 | 1 / 0 |
+| Emberreach | 12 | 9 | 3 | 0 / 3 | 2 / 1 |
+| **All** | **30** | **16** | **14** | **1 / 13** | **9 / 5** |
 
 - **The labeling-error rate fell from 67% to 30%.** Three of the nine came from the VTTER-132 relabel: the pipeleaf's
   uses never reach its item instance (`0b1485ce`) and heavy armor adds its Dodge again on top of `armorDodge` and never
@@ -317,12 +325,12 @@ By game, round 3 disagreed with Blades 2 of 3, D&D 8 of 11, Dungeon World 1 of 4
   (`36706f28`, `04e2f0dd`, `04134d10`, `1d6ebf4e`), and one `roll-change` the format now writes with `.natural`
   (`6ae1e848`).
 - **Agreed but noted:** Simulacrum (`03d80ff1`) keeps an honest `entity` gap; making a copy with a snapshot of stats
-  needs an entity-creation step, a ticket of its own.
+  needs an entity-creation step (VTTER-151).
 
-**Fixed after marking:** 12 of the 14, listed in [`labels/changelog.md`](../../tools/importer/labels/changelog.md).
-D&D gained a basic Attune action, so an item's attunement has a rule that sets it. Strain on the Ember actually spent
-(`1ab899b6`) and Blades' +1d and -1d together (`064e69ef`) wait for a decision. One `readBy` (`subclass`) now has a
-sampled reader, so 15 remain.
+**Fixed after marking:** all 14, listed in [`labels/changelog.md`](../../tools/importer/labels/changelog.md). D&D gained
+a basic Attune action, so an item's attunement has a rule that sets it. Strain is rated `partial` (`parameter`) until an
+action's effect can read what it paid (VTTER-152). Rules that need class levels and progression (the Fiend spells, the
+Bardic die) are rated `grant` until VTTER-147. One `readBy` (`subclass`) now has a sampled reader, so 15 remain.
 
 ## Using the labels for a model
 

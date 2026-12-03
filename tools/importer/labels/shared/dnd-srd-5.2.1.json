@@ -131,7 +131,8 @@
       },
       "instance": {
         "attuned": { "type": "boolean", "default": false },
-        "charges": { "type": "int", "min": 0, "max": "maxCharges", "default": "maxCharges" }
+        "charges": { "type": "int", "min": 0, "max": "maxCharges", "default": "maxCharges" },
+        "usesLeft": { "type": "int", "min": 0 }
       }
     }
   },

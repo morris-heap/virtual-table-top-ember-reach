@@ -4,22 +4,26 @@ Newest first. The reasons are in [the results](../../../docs/object-model/rule-f
 
 ## Spot-check round 3 (VTTER-150, 2026-12-03)
 
-The fixes for round 3's disagreements. 12 of the 14 are fixed; Strain's Ember (`1ab899b6`) and the plan's two Blades
-options (`064e69ef`) wait for a decision. Each keeps its round 3 mark, which measured it as delivered. D&D gained
+The fixes for all 14 of round 3's disagreements. Each keeps its round 3 mark, which measured it as delivered. A rule
+that needs class levels and progression (VTTER-147) is rated `grant`, as design round 2, section 3.5 rates progression
+rules until features can be granted from it. D&D gained
 basic `attune` and `end-attunement` actions in `labels/gamesets/dnd-srd-5.2.1.json` (a Short Rest with the item, at
 most three), so an item's `attuned` has a rule that sets it. `subclass` is now read by a sampled rule, so its
 `readBy` is gone: 15 remain.
 
 | Record | Before | After | Why |
 |---|---|---|---|
-| dnd-srd-5.2.1 class-features `0e616cd1` | `full` | `partial` (parameter) | Labeling. The Fiend subclass is now checked; the spells come at Warlock levels, and only total level is a Property until class levels arrive (VTTER-147). |
+| dnd-srd-5.2.1 class-features `0e616cd1` | `full` | `partial` (grant) | Labeling. The Fiend subclass is now checked; the spells come at Warlock levels, which need class levels and progression (VTTER-147). |
+| dnd-srd-5.2.1 class-features `0912c93b` | `partial` (spatial, roll-change) | `partial` (spatial, grant) | Format, off the sheet. The die growing with Bard level needs class levels and progression (VTTER-147), the same gap as the Fiend spells; its size is no longer the reason. |
+| emberreach magic `1ab899b6` | `full` | `partial` (parameter) | Labeling. Strain costs 1 Grit per Ember spent, but nothing hands the handler what the cast paid (Twinned's extra included), so it reads the spell's base Ember. |
 | dnd-srd-5.2.1 feats `6ae1e848` | `partial` (rule-change, parameter, roll-change) | `partial` (rule-change, parameter) | Format. Overwhelming Strike reads `.natural` on an attack roll, and deals the increased score as damage through a condition that carries which ability it was. |
 | emberreach foes `1d6ebf4e` | `partial` (parameter, spatial, grant) | `partial` (spatial, grant) | Format. The breath's fire type goes in `with`. |
 
 | Record | Cause | Why |
 |---|---|---|
 | dnd-srd-5.2.1 glossary `36706f28` | Format | The Line is a row of the `areas` table, as the other shapes are. |
-| dnd-srd-5.2.1 magic-items `04e2f0dd` | Format | Sovereign Glue's ounces are its jar's uses, a live instance; finding it sets them, and spreading pays one. |
+| dnd-srd-5.2.1 magic-items `04e2f0dd` | Format | Sovereign Glue's ounces are its jar's `usesLeft`, a live instance with no default and no cap, since the source gives none; finding it sets them, and spreading pays one. |
+| blades-in-the-dark-srd downtime-and-crew `064e69ef` | Labeling | The GM answers two questions, weakness and defenses, so a plan can take +1d and -1d together. |
 | dnd-srd-5.2.1 magic-items `02804d53` | Labeling | Frost Brand's own instance takes the action when it is drawn, and only if attuned, which the new `attune` action sets. Any other drawn item no longer counts. |
 | dnd-srd-5.2.1 spells `06191d0e` | Labeling | The Sphere grows 20 feet for each slot level above 1; the note is current. |
 | dnd-srd-5.2.1 spells `08b7d9a4` | Labeling | Casting makes the first attack, so it no longer takes a second Action. |
@@ -45,7 +49,7 @@ gained `creatorMayInclude` and `movesWithOrigin`, and Dungeon World gained a `da
 |---|---|
 | dnd-srd-5.2.1 glossary `09e11797`, `133d551b`, `19123f1b` | Cone, Emanation and Cylinder are rows of the `areas` table in its shared columns, not an `areas-of-effect` table of their own. Section 3.3. |
 | dnd-srd-5.2.1 magic-items `0a32602b` | Placing the Bag of Holding in another extradimensional space is a Utilize action whose 10-foot-radius Sphere is an `area`. |
-| dnd-srd-5.2.1 class-features `0912c93b` | Wording only: the die growing with Bard level reads the class progression (VTTER-147); the die's size is no longer the reason. The rating is unchanged. |
+| dnd-srd-5.2.1 class-features `0912c93b` | Wording: the die growing with Bard level reads the class progression (VTTER-147); the die's size is no longer the reason. Its gap moved from `roll-change` to `grant` after round 3 (above). |
 | dungeon-world-data equipment `00c1df98` | The bag's uses belong to the item you carry, a live instance with its 5 uses as `maxUses`; +1 is to any move's roll (`trait:move`). Section 3.11. |
 | dungeon-world-data moves `072b0bc8` | Make Camp pays a use of the ration you carry, a live instance, not a `rations` Property. Section 3.11. |
 
