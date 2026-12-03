@@ -2,6 +2,27 @@
 
 Newest first. The reasons are in [the results](../../../docs/object-model/rule-format-results.md#after-the-spot-check).
 
+## Before spot-check round 3 (VTTER-150, 2026-12-03)
+
+Format changes, not labeling errors: these records were still written in shapes VTTER-132 replaced, or rated
+`roll-change` for what the format now writes. None is on the round 3 sheet; the sampled records in the same shapes
+(`36706f28`, `04e2f0dd`, `04134d10`, `1d6ebf4e`) are left as delivered until they are marked. The D&D `areas` table
+gained `creatorMayInclude` and `movesWithOrigin`, and Dungeon World gained a `damage` roll type and each character's
+`damageDie`, so nothing the old shapes held is lost.
+
+| Record | Before | After | Why |
+|---|---|---|---|
+| dungeon-world-data moves `306de0c7` | `partial` (roll-change, interrupt) | `partial` (parameter) | Rerolling a damage roll already made is an off-turn action on `rolled:damage` that sets the roll (VTTER-131). Rerolling someone else's needs their damage die, which the roll doesn't hand over. |
+| emberreach callings `0c07e387` | `partial` (roll-change, rule-change) | `partial` (rule-change) | Riposte rolls the weapon's die from the weapons table (`weapon.damageDie`) on a dodge's Strong success; it was left unwritten because the die was a Property. |
+
+| Record | Why |
+|---|---|
+| dnd-srd-5.2.1 glossary `09e11797`, `133d551b`, `19123f1b` | Cone, Emanation and Cylinder are rows of the `areas` table in its shared columns, not an `areas-of-effect` table of their own. Section 3.3. |
+| dnd-srd-5.2.1 magic-items `0a32602b` | Placing the Bag of Holding in another extradimensional space is a Utilize action whose 10-foot-radius Sphere is an `area`. |
+| dnd-srd-5.2.1 class-features `0912c93b` | Wording only: the die growing with Bard level reads the class progression (VTTER-147); the die's size is no longer the reason. The rating is unchanged. |
+| dungeon-world-data equipment `00c1df98` | The bag's uses belong to the item you carry, a live instance with its 5 uses as `maxUses`; +1 is to any move's roll (`trait:move`). Section 3.11. |
+| dungeon-world-data moves `072b0bc8` | Make Camp pays a use of the ration you carry, a live instance, not a `rations` Property. Section 3.11. |
+
 ## Shared definitions (VTTER-132, 2026-12-03)
 
 Format changes, not labeling errors: each game now defines once what its rules read

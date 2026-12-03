@@ -21,6 +21,12 @@
       "note": "Attacking at range, roll+Dex.",
       "check": { "type": "result-bands", "dice": "2d6", "add": "dexMod", "bands": [[6, "miss"], [9, "partial-hit"], [null, "full-hit"]], "traits": ["move", "attack", "ranged"], "resolution": "attack-roll" }
     },
+    "damage": {
+      "coverage": "partial",
+      "gaps": ["parameter"],
+      "note": "Each class has its own damage die (the character's damageDie); the roll is entered, since a check has one fixed die.",
+      "check": { "type": "manual", "traits": ["damage"] }
+    },
     "best-of-two": {
       "coverage": "full",
       "gaps": [],
