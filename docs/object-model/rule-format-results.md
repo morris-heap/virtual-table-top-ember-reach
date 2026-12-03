@@ -260,9 +260,14 @@ person has checked them yet.
 - **Names: 143 unresolved → 0.** Derived stats are formula Properties of each game's creature table (`actor.spellDc`,
   `<ability>Save`, Emberreach's `dodge`), and a Test's own fields (`test.kind`, `test.skill`) became Properties of the
   creature or local values the rule binds.
-- **Dead ends: 41 unstarted effects and 45 unread Properties → 0.** Most effects gained the action or handler the
-  source names. Some Properties gained a real reader (Emberreach's attributes are read by the Test, its level-5 bonuses
-  by the attack and spell Tests); some were story and stopped being stored.
+- **Dead ends: 88 → 0.** Before this change `npm run rules -- validate` printed 92 warnings: 4 per-game lines
+  counting the 143 unresolved names above, 41 effects nothing started, and 47 Properties written that nothing read.
+  The 47 are one warning per writing record, 39 distinct Properties: `subclass` and `preparedSpells` were each
+  written by three records, and `feats`, `stress`, `phase` and `healingClock` by two. (The section above says 45; it
+  was counted before the last relabel of VTTER-131. The VTTER-132 plan said 91, a miscount of the same 92.) Most
+  effects gained the action or handler the source names. Some Properties gained a real reader (Emberreach's
+  attributes are read by the Test, its level-5 bonuses by the attack and spell Tests); some were story and stopped
+  being stored.
 - **Named checks:** D&D's generic `d20-test` became twelve checks with traits, so Bane hits `trait:attack` and
   `trait:save`; Dungeon World's Hack and Slash and Volley, and Emberreach's attack, spell and dodge Tests, are named
   checks. Blades has none.

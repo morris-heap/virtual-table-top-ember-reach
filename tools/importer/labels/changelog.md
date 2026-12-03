@@ -11,6 +11,37 @@ clocks and items as live instances. An action added only so an effect has someth
 source rule it comes from and its rating. Properties read only by a rule outside the sample are listed with `readBy` in
 the shared file (`npm run rules -- report` lists both).
 
+**The 23 actions added to start an effect.** Each is an action the source rule itself names; its locator is under
+`added` in the record. Locators are shortened: Blades `md/` is `sources/blades-in-the-dark-srd/md/`, D&D `plain.txt`
+is `sources/dnd-srd-5.2.1/plain.txt`, Dungeon World `#moves.` is `sources/dungeon-world-data/repo/json/game_data_basic.json#moves.`,
+and Emberreach is `../../rules/core-rules.md#Emberreach — Core Rules (v0.4) > 4. Callings > `.
+
+| Record | Action | Source locator | Why |
+|---|---|---|---|
+| blades core-procedures `0110039b` | `serious-complication` | `md/consequences-harm.md#Complication/3` | The GM fills a clock for a serious complication; nothing started the fill |
+| blades core-procedures `03de03d9` | `set-up` | `md/teamwork.md#Teamwork > Set up/1` | Performing a setup action starts the setup benefit |
+| blades core-procedures `09648171` | `plan-score` | `md/core-system.md#The Game Structure/2` | Choosing target and plan starts the engagement and the score |
+| blades core-procedures `0dea84a3` | `take-bonus-die` | `md/action-roll.md#5. Add Bonus Dice/3` | Pushing yourself or taking a Devil's Bargain is the player's choice |
+| blades core-procedures `161801bb` | `fortune-roll` | `md/fortune-roll.md#/11` | The GM makes the fortune roll |
+| blades core-procedures `1762a2c5` | `action-roll` | `md/core-system.md#Rolling the Dice/9` | Attempting a dangerous action is the action roll |
+| blades core-procedures `1909ab4f` | `choose-action` | `md/action-roll.md#/5` | The player chooses the action rating |
+| blades core-procedures `1f633902` | `resist` | `md/resistance-armor.md#Resistance Roll/2` | Resisting a consequence is the player's choice |
+| blades downtime-and-crew `064e69ef` | `judge-plan` | `md/planning-engagement.md#Engagement Roll > Major Advantages / Disadvantages/2` | The GM weighs the plan before the engagement roll |
+| blades downtime-and-crew `0c320d47` | `indulge-vice` | `md/downtime-activities.md#Indulge vice/1` | Indulging your vice is a downtime activity |
+| dnd spells `00709338` | `leave-stone` | `plain.txt#Meld into Stone` | You use 5 feet of movement to leave the stone |
+| dnd class-features `0897a452` | `spot-message` | `plain.txt#Level 1: Druidic` | Another creature's DC 15 Investigation check spots the message |
+| dnd monster-traits `009f24fe` | `repulsion-breath` | `plain.txt#Repulsion Breath` | The dragon's action, with its Cone |
+| dnd monster-traits `00acb317` | `arcane-prowl` | `plain.txt#Arcane Prowl` | A Legendary Action, right after another creature's turn |
+| dnd monster-traits `01598f3b` | `multiattack` | `plain.txt#Multiattack` | The golem's Multiattack is its action |
+| dnd monster-traits `016e4ed6` | `illusory-appearance` | `plain.txt#Illusory Appearance` | The hag casts the spell as its action |
+| dungeon-world moves `13fc3061` | `unleash-performance` | `#moves.it_goes_to_eleven` | The crazed performance is the move's trigger |
+| dungeon-world moves `17c14774` | `dedicate-victory` | `#moves.reaper` | Dedicating your victory is the move's trigger |
+| dungeon-world moves `1b0c43b3` | `cast-a-spell` | `#moves.cast_a_spell_cleric` | Unleashing a granted spell is the move's trigger |
+| dungeon-world moves `23f70b9e` | `hunt-and-track` | `#moves.hunt_and_track` | Following a trail is the move's trigger |
+| dungeon-world moves `29f220eb` | `speak-the-promise` | `#moves.exterminatus` | Speaking your promise is the move's trigger |
+| dungeon-world moves `2eb07c31` | `counterspell` | `#moves.counterspell` | Countering a spell that comes at you, off your turn |
+| emberreach callings `6a010857` | `mark-quarry` | `4.5 Pathfinder: the hunter-scout/3` | Marking one foe per scene; its cost is not written |
+
 ### Blades in the Dark
 
 The crew group moved to the shared file, where `rep` names its reader. Clocks are live instances of a clock kind, and a
