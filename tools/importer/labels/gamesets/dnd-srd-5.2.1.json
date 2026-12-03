@@ -45,6 +45,34 @@
     }
   },
   "actions": {
+    "attune": {
+      "coverage": "partial",
+      "gaps": ["spatial"],
+      "note": "A Short Rest with one item, at most three. Attunement ending when the item is far away for a day, or another attunes, is not written.",
+      "instance": { "table": "items", "as": "item" },
+      "timing": "downtime",
+      "time": { "count": 1, "unit": "hour" },
+      "when": "not item.attuned and attunedCount < 3",
+      "steps": [
+        { "do": "set", "property": "item.attuned", "value": true },
+        { "do": "add", "property": "attunedCount", "value": 1 }
+      ],
+      "grantedBy": "basic"
+    },
+    "end-attunement": {
+      "coverage": "full",
+      "gaps": [],
+      "note": "Another Short Rest with the item.",
+      "instance": { "table": "items", "as": "item" },
+      "timing": "downtime",
+      "time": { "count": 1, "unit": "hour" },
+      "when": "item.attuned",
+      "steps": [
+        { "do": "set", "property": "item.attuned", "value": false },
+        { "do": "add", "property": "attunedCount", "value": -1 }
+      ],
+      "grantedBy": "basic"
+    },
     "move": {
       "coverage": "full",
       "gaps": [],

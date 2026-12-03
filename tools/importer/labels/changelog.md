@@ -2,6 +2,32 @@
 
 Newest first. The reasons are in [the results](../../../docs/object-model/rule-format-results.md#after-the-spot-check).
 
+## Spot-check round 3 (VTTER-150, 2026-12-03)
+
+The fixes for round 3's disagreements. 12 of the 14 are fixed; Strain's Ember (`1ab899b6`) and the plan's two Blades
+options (`064e69ef`) wait for a decision. Each keeps its round 3 mark, which measured it as delivered. D&D gained
+basic `attune` and `end-attunement` actions in `labels/gamesets/dnd-srd-5.2.1.json` (a Short Rest with the item, at
+most three), so an item's `attuned` has a rule that sets it. `subclass` is now read by a sampled rule, so its
+`readBy` is gone: 15 remain.
+
+| Record | Before | After | Why |
+|---|---|---|---|
+| dnd-srd-5.2.1 class-features `0e616cd1` | `full` | `partial` (parameter) | Labeling. The Fiend subclass is now checked; the spells come at Warlock levels, and only total level is a Property until class levels arrive (VTTER-147). |
+| dnd-srd-5.2.1 feats `6ae1e848` | `partial` (rule-change, parameter, roll-change) | `partial` (rule-change, parameter) | Format. Overwhelming Strike reads `.natural` on an attack roll, and deals the increased score as damage through a condition that carries which ability it was. |
+| emberreach foes `1d6ebf4e` | `partial` (parameter, spatial, grant) | `partial` (spatial, grant) | Format. The breath's fire type goes in `with`. |
+
+| Record | Cause | Why |
+|---|---|---|
+| dnd-srd-5.2.1 glossary `36706f28` | Format | The Line is a row of the `areas` table, as the other shapes are. |
+| dnd-srd-5.2.1 magic-items `04e2f0dd` | Format | Sovereign Glue's ounces are its jar's uses, a live instance; finding it sets them, and spreading pays one. |
+| dnd-srd-5.2.1 magic-items `02804d53` | Labeling | Frost Brand's own instance takes the action when it is drawn, and only if attuned, which the new `attune` action sets. Any other drawn item no longer counts. |
+| dnd-srd-5.2.1 spells `06191d0e` | Labeling | The Sphere grows 20 feet for each slot level above 1; the note is current. |
+| dnd-srd-5.2.1 spells `08b7d9a4` | Labeling | Casting makes the first attack, so it no longer takes a second Action. |
+| dnd-srd-5.2.1 glossary `105540ee` | Labeling | The knowledge table gains Arcana and History. |
+| blades-in-the-dark-srd downtime-and-crew `04134d10` | Format | An empty pool is the pool's `zero`, not a second check. |
+| dungeon-world-data equipment `0b1485ce` | Labeling | The pipeleaf's 6 uses are its `items` row's `maxUses`, so the instance starts with them. |
+| emberreach gear-and-story `24c0d7ad` | Labeling | Heavy armor sets `armorDodge`, which `dodge` already adds, instead of adding +3 again; taking it off ends the Bane and clears it. |
+
 ## Before spot-check round 3 (VTTER-150, 2026-12-03)
 
 Format changes, not labeling errors: these records were still written in shapes VTTER-132 replaced, or rated

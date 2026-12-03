@@ -319,6 +319,11 @@ By game, round 3 disagreed with Blades 2 of 3, D&D 8 of 11, Dungeon World 1 of 4
 - **Agreed but noted:** Simulacrum (`03d80ff1`) keeps an honest `entity` gap; making a copy with a snapshot of stats
   needs an entity-creation step, a ticket of its own.
 
+**Fixed after marking:** 12 of the 14, listed in [`labels/changelog.md`](../../tools/importer/labels/changelog.md).
+D&D gained a basic Attune action, so an item's attunement has a rule that sets it. Strain on the Ember actually spent
+(`1ab899b6`) and Blades' +1d and -1d together (`064e69ef`) wait for a decision. One `readBy` (`subclass`) now has a
+sampled reader, so 15 remain.
+
 ## Using the labels for a model
 
 The labels are model output. Before training anything on them, check the terms on training with an AI model's output,
