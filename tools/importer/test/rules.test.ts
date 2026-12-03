@@ -468,11 +468,25 @@ describe('the report', () => {
     expect(report([record()])).toContain('No record has been checked by a person.')
   })
 
+  it('splits disagreements into labeling errors and format changes, counting both in each, from round 2', () => {
+    const disagree = (id: string, cause: 'labeling' | 'format' | 'both', sourceId = 'made-up') =>
+      record({ id, sourceId, reviewed: 'disagree', review: { round: 2, kind: 'rule', cause } })
+    const later = [...records, disagree('5', 'labeling'), disagree('6', 'both'), disagree('7', 'format', 'other'),
+      record({ id: '8', reviewed: 'agree', review: { round: 2 } })]
+    const text = spotCheck(later)
+    expect(text).toContain('| Round 2 | 2 of 4 (50%) | 2 of 4 (50%) | 1 | 2 / 1 | 0 / 1 |')
+    expect(text).toContain('Round 1 was not split by cause.')
+    expect(spotCheck(records)).not.toContain('### Labeling errors')
+  })
+
   it.each([
     [{ reviewed: 'agree' }, /names its review round/],
     [{ reviewed: 'disagree', review: { round: 1 } }, /whether the rating or the rule/],
     [{ reviewed: 'agree', review: { round: 1, kind: 'rule' } }, /an agreement has no kind/],
     [{ review: { round: 1 } }, /an unchecked record has no review/],
+    [{ reviewed: 'disagree', review: { round: 2, kind: 'rule' } }, /labeling, format or both/],
+    [{ reviewed: 'disagree', review: { round: 2, kind: 'rule', cause: 'typo' } }, /a cause is labeling, format or both/],
+    [{ reviewed: 'agree', review: { round: 2, cause: 'format' } }, /an agreement has no cause/],
   ])('refuses a review that doesn\'t add up: %o', (over, message) => {
     expect(checkRecord(record(over as Partial<RuleRecord>), manifest, []).join()).toMatch(message)
   })

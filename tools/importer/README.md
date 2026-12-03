@@ -96,8 +96,11 @@ is listed key by key. Nothing is lost either way: every run fails if a value in 
 | `npm run rules -- actions <game> [kind=name …]` | Builds a character from the game's `choices` (the first rows that fit, unless you name them, as in `calling=Hexer`) and lists its actions on and off its turn, with costs | No |
 
 To record a spot-check, give `merge` a folder with a JSON file such as
-`[{ "key": "0016e24a", "reviewed": "disagree", "review": { "round": 2, "kind": "rule" } }]`. `kind` says whether the
-rating was wrong (`rating`) or the rating stood and the rule written for it was wrong (`rule`); an agreement has none.
+`[{ "key": "0016e24a", "reviewed": "disagree", "review": { "round": 2, "kind": "rule", "cause": "both" } }]`. `kind`
+says whether the rating was wrong (`rating`) or the rating stood and the rule written for it was wrong (`rule`).
+`cause` says why: `labeling` (the format could express it and the record got it wrong), `format` (a later design
+changed how it is written) or `both`. Disagreements need a cause from round 2 on; round 1 wasn't split. An agreement
+has neither.
 `key` is the last part of a record's id. A judgment may also carry `coverage`, `gaps`, `note`, `rule` and `draft`.
 Files are applied in name order, so name a later one so it sorts after the earlier ones (`9b` comes after `9`, but `10`
 comes before `7`).
