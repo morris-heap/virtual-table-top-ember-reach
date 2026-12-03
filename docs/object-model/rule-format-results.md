@@ -3,7 +3,7 @@
 250 rules from four games, each rated by the [rubric](rule-format.md#rating). Back to the [object model](README.md).
 
 **The ratings were made by an AI model (Claude).** A person checked a random 30 of them and disagreed with **16
-(53%)**. In 4 the rating itself was wrong; in the other 12 the rating stood but the rule written for it was wrong or
+(53%)**. In 5 the rating itself was wrong; in the other 11 the rating stood but the rule written for it was wrong or
 incomplete. Read the shares as estimates. [After the spot-check](#after-the-spot-check) lists what changed.
 
 ## Short answer
