@@ -49,6 +49,22 @@ export interface RuleRecord extends Rating {
   draft?: Rating
   labeledBy: string
   reviewed: false | 'agree' | 'disagree'
+  /** Which spot-check round looked at it, and for a disagreement what was wrong and why. */
+  review?: Review
+}
+
+export const REVIEW_KINDS = ['rating', 'rule'] as const
+/**
+ * Why a disagreement happened. `labeling`: the format could express the rule and the record got it wrong. `format`:
+ * the record was right for the format of its day, and a later design changed how the rule is written. `both`: each.
+ */
+export const REVIEW_CAUSES = ['labeling', 'format', 'both'] as const
+/** Round 1 was checked before causes were split, so a cause is needed from this round on. */
+export const CAUSE_FROM_ROUND = 2
+export interface Review {
+  round: number
+  kind?: (typeof REVIEW_KINDS)[number]
+  cause?: (typeof REVIEW_CAUSES)[number]
 }
 
 export interface LabelFile {
@@ -146,7 +162,7 @@ export function checkGameSet(file: GameSetFile, manifest: Manifest, rollTypes: R
 
 export const MAX_NOTE = 200
 const KEYS = ['id', 'sourceId', 'license', 'attribution', 'category', 'locator', 'sha256', 'coverage', 'gaps', 'note',
-  'rule', 'draft', 'labeledBy', 'reviewed']
+  'rule', 'draft', 'labeledBy', 'reviewed', 'review']
 
 export function checkRating(rating: Rating, at: string): string[] {
   const problems: string[] = []
@@ -182,6 +198,19 @@ export function checkRecord(record: RuleRecord, manifest: Manifest, rollTypes: R
   for (const key of Object.keys(record)) if (!KEYS.includes(key)) problems.push(`${at}: unknown field "${key}"`)
   if (!/^[0-9a-f]{64}$/.test(record.sha256 ?? '')) problems.push(`${at}: needs the SHA-256 of the rule text`)
   if (![false, 'agree', 'disagree'].includes(record.reviewed)) problems.push(`${at}: reviewed must be false, agree or disagree`)
+  if (record.reviewed !== false) {
+    if (!Number.isInteger(record.review?.round) || record.review!.round < 1) problems.push(`${at}: a checked record names its review round`)
+    if (record.reviewed === 'disagree' && !REVIEW_KINDS.includes(record.review?.kind as never)) {
+      problems.push(`${at}: a disagreement says whether the rating or the rule was wrong`)
+    }
+    if (record.reviewed === 'agree' && record.review?.kind !== undefined) problems.push(`${at}: an agreement has no kind`)
+    const cause = record.review?.cause
+    if (record.reviewed === 'agree' && cause !== undefined) problems.push(`${at}: an agreement has no cause`)
+    if (cause !== undefined && !REVIEW_CAUSES.includes(cause)) problems.push(`${at}: a cause is labeling, format or both`)
+    if (record.reviewed === 'disagree' && cause === undefined && (record.review?.round ?? 0) >= CAUSE_FROM_ROUND) {
+      problems.push(`${at}: a disagreement from round ${CAUSE_FROM_ROUND} on says whether it was labeling, format or both`)
+    }
+  } else if (record.review !== undefined) problems.push(`${at}: an unchecked record has no review`)
   if (record.note !== undefined && (typeof record.note !== 'string' || record.note.length > MAX_NOTE)) {
     problems.push(`${at}: a note has at most ${MAX_NOTE} characters`)
   }

@@ -1,0 +1,58 @@
+[
+  {
+    "sourceId": "blades-in-the-dark-srd",
+    "kind": "html-article",
+    "from": "sources/blades-in-the-dark-srd/pages",
+    "to": "sources/blades-in-the-dark-srd/md",
+    "baseUrl": "https://bladesinthedark.com/",
+    "pages": [
+      "action-roll",
+      "actions-attributes",
+      "advancement",
+      "basics",
+      "character-creation",
+      "character-playbook",
+      "characters",
+      "coin-stash",
+      "consequences-harm",
+      "core-system",
+      "crafting",
+      "crew",
+      "crew-playbook",
+      "downtime",
+      "downtime-activities",
+      "downtime-activities-play",
+      "effect",
+      "entanglements",
+      "faction-game",
+      "fortune-roll",
+      "gathering-information",
+      "heat",
+      "magnitude",
+      "payoff",
+      "planning-engagement",
+      "progress-clocks",
+      "resistance-armor",
+      "rituals",
+      "score",
+      "setting-position-effect",
+      "stress-trauma",
+      "teamwork",
+      "vice"
+    ]
+  },
+  {
+    "sourceId": "dnd-srd-5.2.1",
+    "kind": "pdf-text",
+    "from": "sources/dnd-srd-5.2.1/srd.pdf",
+    "to": "sources/dnd-srd-5.2.1/plain.txt",
+    "url": "https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf",
+    "tool": "pdftotext 4.00",
+    "sha256": "8974902d109d6e63672d7c490bde9ccf052410503d9cfa768237154fbc5e3d87"
+  },
+  {
+    "sourceId": "dungeon-world-data",
+    "kind": "none",
+    "note": "Read as JSON from the repository at tag 0.0.8."
+  }
+]

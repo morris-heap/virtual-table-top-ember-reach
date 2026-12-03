@@ -8,7 +8,7 @@ import { lookedUp, parseFormula } from '../src/rules/formula.ts'
 import {
   checkRecord, checkRollTypes, checkSet, GAPS, MAX_NOTE, type GameSetFile, type LabelFile, type RollTypes, type RuleRecord,
 } from '../src/rules/records.ts'
-import { COPIED_WORDS, copies, report, REVIEW_SIZE, reviewSheet, verify } from '../src/rules/report.ts'
+import { COPIED_WORDS, copies, report, REVIEW_SIZE, reviewSheet, spotCheck, verify } from '../src/rules/report.ts'
 import {
   anchoredEntries, jsonEntries, markdownBlocks, pick, sha256, strayTitles, type Category, type Picked, type Sampling,
 } from '../src/rules/sample.ts'
@@ -444,8 +444,8 @@ describe('sampling', () => {
 describe('the report', () => {
   const records = [
     record({ id: '1' }),
-    record({ id: '2', draft: { coverage: 'manual', gaps: ['modifier'] }, reviewed: 'agree' }),
-    record({ id: '3', coverage: 'partial', gaps: ['spatial'], reviewed: 'disagree' }),
+    record({ id: '2', draft: { coverage: 'manual', gaps: ['modifier'] }, reviewed: 'agree', review: { round: 1 } }),
+    record({ id: '3', coverage: 'partial', gaps: ['spatial'], reviewed: 'disagree', review: { round: 1, kind: 'rule' } }),
     record({ id: '4', coverage: 'manual', gaps: ['spatial', 'judgment'], rule: null }),
   ]
   const text = report(records)
@@ -461,9 +461,34 @@ describe('the report', () => {
     expect(Object.keys(GAPS).every((gap) => second.includes(`| \`${gap}\` |`))).toBe(true)
   })
 
-  it('says how often a person disagreed, or that nobody checked', () => {
-    expect(second).toContain('2 records checked by a person. They disagreed with 1 (50%).')
+  it('says how often a person disagreed, by round, kind and game, or that nobody checked', () => {
+    expect(second).toContain('| Round 1 | 1 of 2 (50%) | 0 | 1 | 1 of 2 (50%) |')
+    const later = [...records, record({ id: '5', reviewed: 'disagree', review: { round: 2, kind: 'rating' } })]
+    expect(spotCheck(later)).toContain('| Round 2 | 1 of 1 (100%) | 1 | 0 | 1 of 1 (100%) |')
     expect(report([record()])).toContain('No record has been checked by a person.')
+  })
+
+  it('splits disagreements into labeling errors and format changes, counting both in each, from round 2', () => {
+    const disagree = (id: string, cause: 'labeling' | 'format' | 'both', sourceId = 'made-up') =>
+      record({ id, sourceId, reviewed: 'disagree', review: { round: 2, kind: 'rule', cause } })
+    const later = [...records, disagree('5', 'labeling'), disagree('6', 'both'), disagree('7', 'format', 'other'),
+      record({ id: '8', reviewed: 'agree', review: { round: 2 } })]
+    const text = spotCheck(later)
+    expect(text).toContain('| Round 2 | 2 of 4 (50%) | 2 of 4 (50%) | 1 | 2 / 1 | 0 / 1 |')
+    expect(text).toContain('Round 1 was not split by cause.')
+    expect(spotCheck(records)).not.toContain('### Labeling errors')
+  })
+
+  it.each([
+    [{ reviewed: 'agree' }, /names its review round/],
+    [{ reviewed: 'disagree', review: { round: 1 } }, /whether the rating or the rule/],
+    [{ reviewed: 'agree', review: { round: 1, kind: 'rule' } }, /an agreement has no kind/],
+    [{ review: { round: 1 } }, /an unchecked record has no review/],
+    [{ reviewed: 'disagree', review: { round: 2, kind: 'rule' } }, /labeling, format or both/],
+    [{ reviewed: 'disagree', review: { round: 2, kind: 'rule', cause: 'typo' } }, /a cause is labeling, format or both/],
+    [{ reviewed: 'agree', review: { round: 2, cause: 'format' } }, /an agreement has no cause/],
+  ])('refuses a review that doesn\'t add up: %o', (over, message) => {
+    expect(checkRecord(record(over as Partial<RuleRecord>), manifest, []).join()).toMatch(message)
   })
 })
 
@@ -494,5 +519,16 @@ describe('checking against the sources', () => {
     const sheet = reviewSheet('seed', records, [])
     expect(sheet.match(/^## /gm)).toHaveLength(REVIEW_SIZE)
     expect(reviewSheet('seed', [...records].reverse(), [])).toBe(sheet)
+  })
+
+  it('leaves out records already checked, so a second round is all new', () => {
+    const records = Array.from({ length: REVIEW_SIZE * 2 }, (_, n) => made({ id: `r${n}` }))
+    const ids = (sheet: string) => [...sheet.matchAll(/^## \d+\. (\S+)/gm)].map((m) => m[1]!)
+    const first = ids(reviewSheet('seed', records, []))
+    const checked = records.map((r) => (first.includes(r.id) ? { ...r, reviewed: 'agree' as const, review: { round: 1 } } : r))
+    const second = reviewSheet('seed', checked, [], 2)
+    expect(second).toMatch(/^# Spot-check, round 2: 30 of 60 records/)
+    expect(ids(second).filter((id) => first.includes(id))).toEqual([])
+    expect(ids(second)).toHaveLength(REVIEW_SIZE)
   })
 })

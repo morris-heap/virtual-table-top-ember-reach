@@ -40,16 +40,64 @@ export function report(records: RuleRecord[]): string {
   const section = (title: string, rating: (r: RuleRecord) => Rating) =>
     [`## ${title}`, '### By game', coverageTable(records, (r) => r.sourceId, rating), '### By category',
       coverageTable(records, (r) => `${r.sourceId}: ${r.category}`, rating), '### Gaps', gapTable(records, rating)].join('\n\n')
-  const reviewed = records.filter((r) => r.reviewed)
-  const disagreed = reviewed.filter((r) => r.reviewed === 'disagree').length
   return [
     section('Round 1: the format as first drafted', draftRating),
     section('Round 2: the format as changed', (r) => r),
     '## Spot-check',
-    reviewed.length
-      ? `${reviewed.length} records checked by a person. They disagreed with ${disagreed} (${percent(disagreed, reviewed.length)}).`
-      : 'No record has been checked by a person.',
+    spotCheck(records),
   ].join('\n\n') + '\n'
+}
+
+/** For each review round: how many records a person checked, and how many they disagreed with, by kind and by game. */
+export function spotCheck(records: RuleRecord[]): string {
+  const checked = records.filter((r) => r.reviewed)
+  if (!checked.length) return 'No record has been checked by a person.'
+  const rounds = unique(checked.map((r) => r.review?.round ?? 0)).sort((a, b) => a - b)
+  const sources = unique(records.map((r) => r.sourceId))
+  const cell = (own: RuleRecord[]) => {
+    const no = own.filter((r) => r.reviewed === 'disagree').length
+    return own.length ? `${no} of ${own.length} (${percent(no, own.length)})` : '–'
+  }
+  const rows = rounds.map((round) => {
+    const own = checked.filter((r) => (r.review?.round ?? 0) === round)
+    const kind = (k: string) => own.filter((r) => r.reviewed === 'disagree' && r.review?.kind === k).length
+    return [`Round ${round}`, cell(own), kind('rating'), kind('rule'), ...sources.map((s) => cell(own.filter((r) => r.sourceId === s)))]
+  })
+  return [table(['Round', 'Disagreed', 'Wrong rating', 'Wrong rule', ...sources], rows), causes(checked, rounds, sources)]
+    .join('\n\n')
+}
+
+/**
+ * Splits each round's disagreements into labeling errors (the format could express it and the record got it wrong) and
+ * format changes (a later design changed how it is written). A record can be both, so it counts in each column. The
+ * labeling-error share measures label quality; the format-change count shows how far the design moved.
+ */
+function causes(checked: RuleRecord[], rounds: number[], sources: string[]): string {
+  const split = rounds.filter((round) => checked.some((r) => r.review?.round === round && r.review.cause))
+  const unsplit = rounds.filter((round) => !split.includes(round))
+  const note = unsplit.length
+    ? `${unsplit.map((r) => `Round ${r}`).join(', ')} ${unsplit.length > 1 ? 'were' : 'was'} not split by cause.`
+    : ''
+  if (!split.length) return note
+  const has = (r: RuleRecord, cause: 'labeling' | 'format') => r.review?.cause === cause || r.review?.cause === 'both'
+  const rows = split.map((round) => {
+    const own = checked.filter((r) => r.review?.round === round)
+    const count = (test: (r: RuleRecord) => boolean) => {
+      const n = own.filter(test).length
+      return `${n} of ${own.length} (${percent(n, own.length)})`
+    }
+    return [`Round ${round}`, count((r) => has(r, 'labeling')), count((r) => has(r, 'format')),
+      own.filter((r) => r.review?.cause === 'both').length,
+      ...sources.map((s) => {
+        const game = own.filter((r) => r.sourceId === s)
+        return game.length ? `${game.filter((r) => has(r, 'labeling')).length} / ${game.filter((r) => has(r, 'format')).length}` : '–'
+      })]
+  })
+  return [
+    '### Labeling errors and format changes',
+    table(['Round', 'Labeling error', 'Format change', 'Both', ...sources.map((s) => `${s} (labeling / format)`)], rows),
+    note,
+  ].filter(Boolean).join('\n\n')
 }
 
 const words = (text: string) => text.toLowerCase().match(/[a-z0-9]+/g) ?? []
@@ -84,8 +132,10 @@ export function verify(records: RuleRecord[], picked: Picked[]): string[] {
 
 export const REVIEW_SIZE = 30
 
-export function reviewSheet(seed: string, records: RuleRecord[], picked: Picked[]): string {
+/** A seeded draw of records no person has checked, with their source text, for the next review round. */
+export function reviewSheet(seed: string, records: RuleRecord[], picked: Picked[], round = 1): string {
   const chosen = records
+    .filter((record) => record.reviewed === false)
     .map((record) => ({ record, key: sha256(`review\n${seed}\n${record.id}`) }))
     .sort((a, b) => a.key.localeCompare(b.key))
     .slice(0, REVIEW_SIZE)
@@ -102,7 +152,7 @@ export function reviewSheet(seed: string, records: RuleRecord[], picked: Picked[
     ].filter(Boolean).join('\n\n')
   })
   return [
-    `# Spot-check: ${chosen.length} of ${records.length} records`,
+    `# Spot-check, round ${round}: ${chosen.length} of ${records.length} records`,
     'The rubric and gap codes are in docs/object-model/rule-format.md. This file holds third-party text: do not commit it.',
     ...entries,
   ].join('\n\n') + '\n'
