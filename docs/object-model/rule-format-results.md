@@ -2,18 +2,20 @@
 
 250 rules from four games, each rated by the [rubric](rule-format.md#rating). Back to the [object model](README.md).
 
-**The ratings were made by an AI model (Claude).** A person checked a random 30 of them and disagreed with **16
-(53%)**. In 5 the rating itself was wrong; in the other 11 the rating stood but the rule written for it was wrong or
-incomplete. Read the shares as estimates. [After the spot-check](#after-the-spot-check) lists what changed.
+**The ratings were made by an AI model (Claude).** A person checked two random sets of 30. They disagreed with **16
+(53%)** in round 1 and **24 (80%)** in round 2. In round 2, 20 records (67%) were labeling errors, which the format
+could already express, and 18 (60%) are written differently under the design that round 2 led to. Read the shares as
+estimates. [After the spot-check](#after-the-spot-check) and [after round 2](#after-spot-check-round-2) list what
+changed.
 
 ## Short answer
 
 - The first draft wrote **20%** of the rules in full. With modifiers, conditions, values handed to effects, picks from a
-  table and local values, it writes **36%**.
+  table and local values, it writes **35%**.
 - **35% (87 rules) need a person under any format**: their result is judgment or story. So `full` can't pass about 65%.
-- At least part of **91%** of the rules can be written. That includes records that hold little more than a cost or a
+- At least part of **92%** of the rules can be written. That includes records that hold little more than a cost or a
   row of stats.
-- No game is near done. Emberreach leads at 55% `full`, and it is the game the draft was designed around.
+- No game is near done. Emberreach leads at 54% `full`, and it is the game the draft was designed around.
 - These shares are for **single rules**. They don't show that a sheet, a map or a spell list would work. The
   [coverage test](coverage-test.md) writes those areas whole for Emberreach: sheet numbers mostly work, and only 3 of
   16 spells are `full`.
@@ -39,13 +41,14 @@ introductions) were skipped, each with its reason in `tools/importer/labels/skip
 
 | Game | Round 1: the draft | Round 2: changed |
 |---|---|---|
-| Emberreach | 41% / 49% / 10% | 55% / 43% / 3% |
+| Emberreach | 40% / 50% / 10% | 54% / 44% / 3% |
 | Dungeon World | 12% / 47% / 42% | 35% / 52% / 13% |
-| D&D SRD | 5% / 72% / 23% | 23% / 68% / 8% |
-| Blades in the Dark | 16% / 54% / 30% | 20% / 64% / 16% |
-| **All** | **20% / 55% / 25%** | **36% / 55% / 9%** |
+| D&D SRD | 5% / 78% / 17% | 23% / 75% / 2% |
+| Blades in the Dark | 16% / 52% / 32% | 20% / 62% / 18% |
+| **All** | **20% / 56% / 24%** | **35% / 57% / 8%** |
 
-Counts for all: round 1 was 51 / 137 / 62, and round 2 is 89 / 138 / 23. `npm run rules -- report` prints every
+Counts for all: round 1 is 50 / 141 / 59, and round 2 is 88 / 142 / 20 (51 / 137 / 62 and 89 / 138 / 23 before
+the [round 2 fixes](#after-spot-check-round-2)). `npm run rules -- report` prints every
 category.
 
 Weak spots in round 2: D&D spells (0 of 18 `full`), Dungeon World monsters (0 of 12), and Blades abilities and core
@@ -59,8 +62,8 @@ Rules naming each gap. A rule may name several. "Alone" counts rules where it is
 |---|---|---|---|---|
 | `judgment` | 54 | 55 | 23 | Blades, Dungeon World |
 | `spatial` | 51 | 51 | 14 | D&D spells (range, areas, sight), Emberreach zones |
-| `narrative-outcome` | 45 | 46 | 18 | All games |
-| `rule-change` | 26 | 25 | 9 | Exceptions to other rules |
+| `narrative-outcome` | 46 | 47 | 18 | All games |
+| `rule-change` | 27 | 26 | 10 | Exceptions to other rules |
 | `choice` | 23 | 17 | 9 | Filtered lists: prerequisites, class, level |
 | `grant` | 27 | 17 | 1 | Monster tags |
 | `interrupt` | 18 | 16 | 5 | Reactions, resisting, changing a roll already made |
@@ -68,7 +71,7 @@ Rules naming each gap. A rule may name several. "Alone" counts rules where it is
 | `duration` | 22 | 10 | 0 | Concentration |
 | `parameter` | 23 | 9 | 1 | A type on added dice |
 | `entity` | 9 | 9 | 0 | Summons, familiars, created objects |
-| `cost` | 2 | 4 | 0 | Use limits nothing enforces |
+| `cost` | 2 | 3 | 0 | Use limits nothing enforces |
 | `modifier` | 18 | 2 | 0 | Resistance, which halves |
 
 Round 2 now rates every record tagged `roll-change` or `modifier` again, not only the ones that could become `full`.
@@ -166,6 +169,46 @@ to do, what it pays from the game's slots and resources, when, how often, and wh
   approved sources have neither.
 - `npm run rules -- actions emberreach calling=Hexer` builds a level 1 character from the callings, backgrounds, talent
   and spell tables and lists what it can do, on and off its turn, with costs.
+
+## After spot-check round 2
+
+A person checked 30 more records, none from round 1 (2026-12-02).
+
+| Round | Disagreed | Wrong rating | Wrong rule | Blades | D&D | Dungeon World | Emberreach |
+|---|---|---|---|---|---|---|---|
+| 1 | 16 of 30 (53%) | 5 | 11 | 5 of 8 | 4 of 6 | 4 of 8 | 3 of 8 |
+| 2 | 24 of 30 (80%) | 6 | 18 | 7 of 8 | 10 of 11 | 1 of 4 | 6 of 7 |
+
+The rate mixes two things, so round 2 splits each disagreement by cause. A **labeling error** is a rule the format could
+already express that the record got wrong. A **format change** is a record that was right for the format of its day,
+written differently under the design round 2 led to. A record can be both. Round 1 was not split.
+
+| | Records | Blades | D&D | Dungeon World | Emberreach |
+|---|---|---|---|---|---|
+| Labeling error | 20 (67%) | 6 | 9 | 0 | 5 |
+| Format change | 18 (60%) | 3 | 9 | 1 | 5 |
+| Both | 14 | 2 | 8 | 0 | 4 |
+
+The labeling-error share measures the labels; the format-change count measures how far the design moved. The most
+common causes:
+
+1. **Costs and limits written by hand** instead of through an action's `cost` and `limit`, at times on top of an
+   action in the GameSet file that already charged them.
+2. **Shared definitions missing**, so each rule rebuilt or skipped them: class progression, clocks, areas of effect,
+   hazards, talents, moves by class.
+3. **Hand-built rolls** with a missing or undefined bonus.
+4. **The wrong target**: `side` for the crew or for one teammate.
+5. **Values saved that nothing reads**, or options the source doesn't give.
+
+Fixed now, in the 30 and wherever the same mistake was in the 250: the labeling-only errors, every `target: side`
+(three were wrong, and one gave you a bonus twice), and flags that nothing read. Game stats that only an unsampled rule
+reads, such as stress or exhaustion, were left; once names resolve, the checker will warn about them (VTTER-132). The four area-of-effect definitions became rows of an
+`areas-of-effect` table. 7 ratings changed and 9 more records changed only their rule; round 1 moved where its rating
+was just as wrong. The list is in [`labels/changelog.md`](../../tools/importer/labels/changelog.md).
+
+Left for the [design changes](design-round2.md): records that are both, or only a format change, are rewritten when the format gains
+what they need. Format concepts are VTTER-131, shared definitions and name resolution are VTTER-132, and class
+progression and the text conversion fixes have tickets of their own.
 
 ## Using the labels for a model
 

@@ -63,7 +63,41 @@ export function spotCheck(records: RuleRecord[]): string {
     const kind = (k: string) => own.filter((r) => r.reviewed === 'disagree' && r.review?.kind === k).length
     return [`Round ${round}`, cell(own), kind('rating'), kind('rule'), ...sources.map((s) => cell(own.filter((r) => r.sourceId === s)))]
   })
-  return table(['Round', 'Disagreed', 'Wrong rating', 'Wrong rule', ...sources], rows)
+  return [table(['Round', 'Disagreed', 'Wrong rating', 'Wrong rule', ...sources], rows), causes(checked, rounds, sources)]
+    .join('\n\n')
+}
+
+/**
+ * Splits each round's disagreements into labeling errors (the format could express it and the record got it wrong) and
+ * format changes (a later design changed how it is written). A record can be both, so it counts in each column. The
+ * labeling-error share measures label quality; the format-change count shows how far the design moved.
+ */
+function causes(checked: RuleRecord[], rounds: number[], sources: string[]): string {
+  const split = rounds.filter((round) => checked.some((r) => r.review?.round === round && r.review.cause))
+  const unsplit = rounds.filter((round) => !split.includes(round))
+  const note = unsplit.length
+    ? `${unsplit.map((r) => `Round ${r}`).join(', ')} ${unsplit.length > 1 ? 'were' : 'was'} not split by cause.`
+    : ''
+  if (!split.length) return note
+  const has = (r: RuleRecord, cause: 'labeling' | 'format') => r.review?.cause === cause || r.review?.cause === 'both'
+  const rows = split.map((round) => {
+    const own = checked.filter((r) => r.review?.round === round)
+    const count = (test: (r: RuleRecord) => boolean) => {
+      const n = own.filter(test).length
+      return `${n} of ${own.length} (${percent(n, own.length)})`
+    }
+    return [`Round ${round}`, count((r) => has(r, 'labeling')), count((r) => has(r, 'format')),
+      own.filter((r) => r.review?.cause === 'both').length,
+      ...sources.map((s) => {
+        const game = own.filter((r) => r.sourceId === s)
+        return game.length ? `${game.filter((r) => has(r, 'labeling')).length} / ${game.filter((r) => has(r, 'format')).length}` : '–'
+      })]
+  })
+  return [
+    '### Labeling errors and format changes',
+    table(['Round', 'Labeling error', 'Format change', 'Both', ...sources.map((s) => `${s} (labeling / format)`)], rows),
+    note,
+  ].filter(Boolean).join('\n\n')
 }
 
 const words = (text: string) => text.toLowerCase().match(/[a-z0-9]+/g) ?? []

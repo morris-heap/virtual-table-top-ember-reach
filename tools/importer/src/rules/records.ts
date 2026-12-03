@@ -49,14 +49,22 @@ export interface RuleRecord extends Rating {
   draft?: Rating
   labeledBy: string
   reviewed: false | 'agree' | 'disagree'
-  /** Which spot-check round looked at it, and for a disagreement whether the rating or only the rule was wrong. */
+  /** Which spot-check round looked at it, and for a disagreement what was wrong and why. */
   review?: Review
 }
 
 export const REVIEW_KINDS = ['rating', 'rule'] as const
+/**
+ * Why a disagreement happened. `labeling`: the format could express the rule and the record got it wrong. `format`:
+ * the record was right for the format of its day, and a later design changed how the rule is written. `both`: each.
+ */
+export const REVIEW_CAUSES = ['labeling', 'format', 'both'] as const
+/** Round 1 was checked before causes were split, so a cause is needed from this round on. */
+export const CAUSE_FROM_ROUND = 2
 export interface Review {
   round: number
   kind?: (typeof REVIEW_KINDS)[number]
+  cause?: (typeof REVIEW_CAUSES)[number]
 }
 
 export interface LabelFile {
@@ -196,6 +204,12 @@ export function checkRecord(record: RuleRecord, manifest: Manifest, rollTypes: R
       problems.push(`${at}: a disagreement says whether the rating or the rule was wrong`)
     }
     if (record.reviewed === 'agree' && record.review?.kind !== undefined) problems.push(`${at}: an agreement has no kind`)
+    const cause = record.review?.cause
+    if (record.reviewed === 'agree' && cause !== undefined) problems.push(`${at}: an agreement has no cause`)
+    if (cause !== undefined && !REVIEW_CAUSES.includes(cause)) problems.push(`${at}: a cause is labeling, format or both`)
+    if (record.reviewed === 'disagree' && cause === undefined && (record.review?.round ?? 0) >= CAUSE_FROM_ROUND) {
+      problems.push(`${at}: a disagreement from round ${CAUSE_FROM_ROUND} on says whether it was labeling, format or both`)
+    }
   } else if (record.review !== undefined) problems.push(`${at}: an unchecked record has no review`)
   if (record.note !== undefined && (typeof record.note !== 'string' || record.note.length > MAX_NOTE)) {
     problems.push(`${at}: a note has at most ${MAX_NOTE} characters`)

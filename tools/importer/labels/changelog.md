@@ -1,8 +1,41 @@
-# Rating changes after the spot-check (2026-12-02)
+# Rating changes after the spot-checks
+
+Newest first. The reasons are in [the results](../../../docs/object-model/rule-format-results.md#after-the-spot-check).
+
+## Spot-check round 2 (2026-12-02)
+
+Labeling errors only: records the format could already express and that were written wrong, in the 30 checked and
+the same mistakes elsewhere in the 250. Records whose fix needs the round 2 design change later (VTTER-131, VTTER-132).
+"First draft" shows a change to the rating against the first draft, made where that rating was just as wrong.
+
+| Record | Before | After | First draft | Why |
+|---|---|---|---|---|
+| blades-in-the-dark-srd downtime-and-crew `0b76856c` | `partial` (judgment, narrative-outcome, choice) | `manual` (judgment, narrative-outcome, choice) | partial → manual | The options were made up and nothing read the answer. Round 2, #8. |
+| dnd-srd-5.2.1 glossary `09e11797` | `manual` (spatial) | `partial` (spatial) | manual → partial | As the Cylinder (round 2, #13): a row of the areas-of-effect table. |
+| dnd-srd-5.2.1 glossary `133d551b` | `manual` (spatial) | `partial` (spatial) | manual → partial | As the Cylinder (round 2, #13): a row of the areas-of-effect table. |
+| dnd-srd-5.2.1 glossary `19123f1b` | `manual` (spatial) | `partial` (spatial) | manual → partial | A shape whose values fit columns is a row of the areas-of-effect table. Round 2, #13. |
+| dnd-srd-5.2.1 glossary `36706f28` | `manual` (spatial) | `partial` (spatial) | manual → partial | As the Cylinder (round 2, #13): a row of the areas-of-effect table. |
+| dungeon-world-data moves `13fc3061` | `partial` (spatial, entity, judgment) | `partial` (spatial, entity, judgment, narrative-outcome) |  | Drawing the foe's anger was an unread flag; it is story. |
+| emberreach callings `4d1ae173` | `full` | `partial` (rule-change) | full → partial | Nothing reads `held`: the Crucible action is resolved by a person. Round 2, #27. |
+
+7 ratings changed. These records changed only their rule:
+
+| Record | Why |
+|---|---|
+| blades-in-the-dark-srd abilities `319a5f60` | Heat is the crew's (`game`), not each member's. |
+| blades-in-the-dark-srd core-procedures `03de03d9` | Only the teammate who follows through gets the benefit. Round 2, #25. |
+| blades-in-the-dark-srd core-procedures `1f633902` | Removed the unread `resisted`. Round 2, #28. |
+| blades-in-the-dark-srd downtime-and-crew `02f4a789` | The coin goes to the crew (`game`), not to each member. Round 2, #24. |
+| dnd-srd-5.2.1 class-features `0897a452` | Removed the unread `noticed` flag. |
+| dungeon-world-data moves `0b00fb0d` | Removed the unread `learned` flags. |
+| dungeon-world-data moves `0fc276a5` | Removed an ask whose options were made up and whose answer nothing read. |
+| dungeon-world-data moves `13e17cca` | `side` includes you, so the second step gave you the bonus twice. |
+| dungeon-world-data moves `23f70b9e` | Removed the unread `following` flag. |
+
+## Spot-check round 1 (2026-12-02)
 
 Every record whose rating moved when a person's review of 30 records was folded in. "Round 1" shows a change to the
-rating against the first draft, made where the old rating was simply wrong. The reasons are in
-[the results](../../../docs/object-model/rule-format-results.md#after-the-spot-check).
+rating against the first draft, made where the old rating was simply wrong.
 
 | Record | Before | After | Round 1 | Why |
 |---|---|---|---|---|
