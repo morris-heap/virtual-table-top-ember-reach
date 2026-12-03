@@ -614,6 +614,12 @@ function gameView(game: string, records: RuleRecord[], rollTypes: RollTypes[], g
   return { owners, definition, readBy: readByOf(sharedFile) }
 }
 
+/** An action economy's movement budget: moving spends it, so the economy reads it. */
+export function movementOf(economy: unknown): string[] {
+  const movement = isObject(economy) && isObject(economy.movement) ? economy.movement : undefined
+  return typeof movement?.property === 'string' ? [movement.property] : []
+}
+
 const gamesOf = (records: RuleRecord[], gameSets: GameSetFile[], shared: SharedFile[]) =>
   [...new Set([...records.map((r) => r.sourceId), ...gameSets.map((g) => g.sourceId), ...shared.map((s) => s.sourceId)])].sort()
 
@@ -628,7 +634,7 @@ export function gameProblems(files: LabelFile[], rollTypes: RollTypes[], gameSet
   const problems: string[] = []
   for (const game of gamesOf(records, gameSets, shared)) {
     const { owners, definition, readBy } = gameView(game, records, rollTypes, gameSets, shared)
-    const definitionNames = storedReads(definitionReads(definition))
+    const definitionNames = [...storedReads(definitionReads(definition)), ...movementOf(gameSets.find((g) => g.sourceId === game)?.actionEconomy)]
     problems.push(...unusedProblems(owners, definitionNames, new Set(readBy.keys())))
     const read = readSet(owners, definitionNames)
     const written = new Set(owners.flatMap(({ facts }) => facts.writes.map((name) => storedName(name, facts.instances))))

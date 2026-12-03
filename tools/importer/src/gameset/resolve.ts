@@ -168,6 +168,8 @@ export function unresolvedNames(def: GameSetDefinition,
     }
     // `roll` is the roll a `rolled:x` handler changes; the rule check limits where it may be used.
     if (head === 'roll' || locals.has(head)) return true
+    // What `apply` hands an effect: its `amount`, and the values in `with` (rule-format.md, "Steps").
+    if (rest.length === 0 && (head === 'amount' || carried.has(head))) return true
     if (head === 'condition') return rest.length === 1 && carried.has(rest[0]!)
     if (head === 'game') return rest.length === 1 && Object.hasOwn(game, rest[0]!)
     if (ENTITIES.includes(head)) return rest.length === 0 || path(entity, rest)

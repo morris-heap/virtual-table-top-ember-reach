@@ -47,6 +47,45 @@ record's own.
 | downtime-and-crew `0c320d47` | **Added** `indulge-vice`: indulging your vice is a downtime activity. |
 | downtime-and-crew `0c9d65ba` | The coin raises the crafted item's quality, the game's `craftedQuality`, not the `quality` formula of another rule. |
 
+### D&D SRD 5.2.1
+
+The generic `d20-test` gave way to named checks with traits (`ranged-spell-attack`, `dex-save`, `ability-check`,
+`monster-attack` and so on, all with the `d20-test` trait), so a rule that changes every D20 Test reads
+`trait:d20-test`, and Bane reads `trait:attack` and `trait:save`. A save's DC and an ability check's bonus are local
+values the rule binds before the roll (`dc`, `bonus`). Derived stats (`spellDc`, `<ability>Save`, `weaponAttack`) are
+formula Properties of the creature, read as `actor.spellDc`. Areas, weapons, hazards and items are shared tables.
+
+| Record | Before | After | Why |
+|---|---|---|---|
+| glossary `105540ee` | `partial` (narrative-outcome) | `partial` (narrative-outcome, judgment) | The Study check is now an ability check against a DC the GM picks from the typical DCs, which is the GM's call. |
+| monster-traits `009f24fe` | `partial` (spatial) | `partial` (spatial, repeat) | Repulsion Breath is a Strength save against DC 23 for each creature in a 30-foot Cone, so repeating it for each is a gap. Round 2 #7. |
+
+| Record | Why |
+|---|---|
+| spells `0016e24a` | Ice Knife's shard is `ranged-spell-attack` and its burst `dex-save` against the caster's DC; the two damage types are separate values. Round 2 #2. |
+| spells `011c4b62`, `04bf3414`, `0643d464` | Saves are named checks against the caster's DC. Bane's penalty applies to attack rolls and saves by trait. Prismatic Spray's Cone is an area. |
+| spells `016bb83c` | Contagion's Disadvantage is on the chosen ability's named save, read from the condition's own values. Round 2 #17. |
+| spells `01cfc543` | The spell level is a value the light carries, not a `celestialLevel` Property; bathing a creature is a handler of the light. The Cylinder is an area. |
+| spells `05f94e5b`, `06191d0e` | Sleep's DC is a value the drowsy condition carries, not a `sleepDc` Property. Both Spheres are areas. |
+| spells `0732eb9b` | The first save is a named check; seeing through the phantasm and its damage are handlers of the phantasm, on the target's Study and on the caster's turns. |
+| spells `07f30083`, `08b7d9a4` | The attacks are `ranged-spell-attack` and `melee-spell-attack`. |
+| spells `00709338` | **Added** `leave-stone`: leaving costs 5 feet of movement. Hearing is the `listening` Property, not a field of a test. |
+| glossary `35f2a68f` | Falling reads the hazards table's falling row; landing in liquid is an ability check against DC 15. Round 2 #15, section 3.9. |
+| class-features `0897a452` | **Added** `spot-message`: another creature's DC 15 Investigation check spots a Druidic message. |
+| class-features `0912c93b`, feats `6055e49f` | They change any D20 Test, so they act on `rolled:trait:d20-test`. |
+| class-features `0a447571` | Dark One's Own Luck works on an ability check or a save, so it is one action for each trait. |
+| class-features `0c25580e` | The `slotsSpent` counter was something no rule read; regaining slots is the spellcasting rule's. |
+| class-features `0177abb0`, `0397edd0` | The feats taken are the creature's `featsTaken`, apart from the `feats` table. |
+| class-features `0578ba85` | The Favored Enemy column is the creature's `favoredEnemy`. |
+| class-features `0a222271`, feats `10acc47c`, magic-items `02804d53` | The damage type is the creature's `damageType`. Frost Brand reads whether the drawn item is attuned. |
+| magic-items `063b05a3`, `0a847500` | Attunement and charges belong to the item you hold, a live instance. Round 2 section 3.11. |
+| feats `1deacf4e`, `462ebe5c` | The ability modifier is the weapon's (`weaponMod`), and the weapon's properties are columns of the weapons table. Section 3.4. |
+| monster-traits `00acb317` | **Added** `arcane-prowl`: a Legendary Action taken right after another creature's turn. |
+| monster-traits `01598f3b` | **Added** `multiattack`: the golem's Multiattack is its action. |
+| monster-traits `016e4ed6` | **Added** `illusory-appearance`: the hag casts the spell as its action. |
+| monster-traits `009f24fe` | **Added** `repulsion-breath`: the dragon's action, with its Cone. |
+| monster-traits `0163166e` | The Claw is a `monster-attack` with the stat block's bonus. |
+
 ## A crew is a Group (VTTER-132, 2026-12-03)
 
 Format change, not labeling errors: the [2026-12-03 decision](../../../docs/decisions/2026-12-03-groups.md) gave a
