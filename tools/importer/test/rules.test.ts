@@ -122,7 +122,8 @@ describe('a rule', () => {
     ['an unknown top key', { code: 'x' }, /unknown key "code"/],
     ['a bad formula', step({ do: 'set', property: 'a', value: 'a +' }), /Unexpected end/],
     ['a bad target', step({ ...good.set, target: 'everyone' }), /target must be/],
-    ['bad dice', step({ do: 'roll', dice: 'many' }), /dice must look like/],
+    // A bare name is a dice Property, such as weapon.damageDie; anything else that isn't dice is refused.
+    ['bad dice', step({ do: 'roll', dice: 'many dice' }), /dice must look like/],
     ['an unknown DiceCheck', step({ do: 'roll', check: 'attack' }), /no DiceCheck "attack"/],
     ['a missing effect', step({ do: 'apply', effect: 'damage' }), /no effect "damage"/],
     ['a missing table', step({ do: 'set', property: 'a', value: 'lookup(t, 1)' }), /no table "t"/],

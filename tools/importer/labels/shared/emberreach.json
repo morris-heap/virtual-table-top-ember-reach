@@ -1,0 +1,134 @@
+{
+  "sourceId": "emberreach",
+  "license": "Our own work",
+  "attribution": "Not required",
+  "properties": {
+    "momentum": {
+      "type": "int", "min": 0, "max": 6, "default": 0, "live": true,
+      "locator": "../../rules/core-rules.md#6.7 Momentum (the party's shared pool)", "coverage": "full", "gaps": []
+    },
+    "dread": {
+      "type": "int", "min": 0, "default": 0, "live": true,
+      "locator": "../../rules/core-rules.md#6.8 Dread (the GM's pool)", "coverage": "full", "gaps": []
+    },
+    "playerCount": {
+      "type": "int", "min": 1, "live": true,
+      "locator": "../../rules/core-rules.md#6.8 Dread (the GM's pool)", "coverage": "full", "gaps": []
+    },
+    "shieldDodge": {
+      "type": "int", "min": 0, "default": 1,
+      "locator": "../../rules/core-rules.md#7.2 Armor", "coverage": "full", "gaps": []
+    }
+  },
+  "tables": {
+    "hero": {
+      "object": "entity",
+      "locator": "../../rules/core-rules.md#3. Making a hero", "coverage": "partial", "gaps": ["judgment"],
+      "note": "The Test being rolled (its attribute, skill, kind, use and who it is against) is set by the table as you roll. Being in the wilds, glancing and having acted are the table's call.",
+      "properties": {
+        "might": { "type": "int", "min": -1, "max": 5 },
+        "grace": { "type": "int", "min": -1, "max": 5 },
+        "wits": { "type": "int", "min": -1, "max": 5 },
+        "lore": { "type": "int", "min": -1, "max": 5 },
+        "spirit": { "type": "int", "min": -1, "max": 5 },
+        "presence": { "type": "int", "min": -1, "max": 5 },
+        "testAttribute": { "type": "string", "options": ["might", "grace", "wits", "lore", "spirit", "presence"], "live": true },
+        "attributeValue": { "type": "formula", "value": "if(testAttribute == 'might', might, if(testAttribute == 'grace', grace, if(testAttribute == 'wits', wits, if(testAttribute == 'lore', lore, if(testAttribute == 'spirit', spirit, presence)))))" },
+        "skillRanks": { "type": "table", "table": "skills", "default": [], "live": true },
+        "testSkill": { "type": "string", "live": true },
+        "skillRank": { "type": "formula", "value": "count(skillRanks, 'skill', testSkill)" },
+        "spellcraft": { "type": "int", "min": 0, "max": 3, "default": 0 },
+        "testKind": { "type": "string", "live": true },
+        "testUse": { "type": "string", "live": true },
+        "testAgainst": { "type": "string", "live": true },
+        "level": { "type": "int", "min": 1, "max": 10 },
+        "grit": { "type": "int", "min": 0, "live": true },
+        "maxGrit": { "type": "int" },
+        "ember": { "type": "int", "min": 0, "live": true },
+        "maxEmber": { "type": "int" },
+        "extraTalents": { "type": "int", "min": 0, "default": 0 },
+        "extraMinerals": { "type": "int", "min": 0, "default": 0 },
+        "attackBonus": { "type": "int", "min": 0, "default": 0 },
+        "spellBonus": { "type": "int", "min": 0, "default": 0 },
+        "armorDodge": { "type": "int", "min": 0, "default": 0 },
+        "shield": { "type": "boolean", "default": false },
+        "dodge": { "type": "formula", "value": "grace + armorDodge + if(shield, game.shieldDodge, 0)" },
+        "defense": { "type": "int", "min": 0 },
+        "resolve": { "type": "int", "min": 0, "default": 0 },
+        "boons": { "type": "int", "min": 0, "default": 0, "live": true },
+        "banes": { "type": "int", "min": 0, "default": 0, "live": true },
+        "hasActed": { "type": "boolean", "default": false, "live": true },
+        "glancing": { "type": "boolean", "default": false, "live": true },
+        "undead": { "type": "boolean", "default": false },
+        "oathActive": { "type": "boolean", "default": false, "live": true },
+        "inWilds": { "type": "boolean", "default": false, "live": true },
+        "mainHand": { "type": "string", "live": true },
+        "offHand": { "type": "string", "live": true },
+        "weapon": { "type": "reference", "table": "weapons", "live": true },
+        "spell": { "type": "reference", "table": "spells", "live": true },
+        "quarry": { "type": "string", "default": "", "live": true },
+        "chosenTalent": { "type": "string", "live": true },
+        "healed": { "type": "int", "min": 0, "default": 0, "live": true },
+        "incomingDamage": { "type": "int", "min": 0, "default": 0, "live": true },
+        "heldMinerals": { "type": "table", "table": "minerals", "default": [], "live": true },
+        "knownMinerals": { "type": "table", "table": "minerals", "default": [] },
+        "supplyStep": { "type": "int", "min": 0, "live": true }
+      }
+    },
+    "skills": {
+      "locator": "../../rules/core-rules.md#3.3 Skills", "coverage": "full", "gaps": [],
+      "properties": { "attribute": { "type": "string", "options": ["might", "grace", "wits", "lore", "spirit", "presence"] } }
+    },
+    "weapons": {
+      "locator": "../../rules/core-rules.md#7.1 Weapons", "coverage": "full", "gaps": [],
+      "note": "A weapon's damage die, the attribute its damage adds, and the die's highest face for a Triumph. Rows come from the rules.",
+      "properties": {
+        "damageDie": { "type": "dice" },
+        "attribute": { "type": "string", "options": ["might", "grace", "wits", "lore", "spirit", "presence"] },
+        "maxDie": { "type": "int" }
+      }
+    },
+    "spells": {
+      "locator": "../../rules/core-rules.md#5.3 Starting spell lists (v0.1)", "coverage": "full", "gaps": [],
+      "note": "The columns the casting rules read; each spell's row is its own record.",
+      "properties": { "ember": { "type": "int", "min": 0 }, "versus": { "type": "string" }, "dc": { "type": "int", "min": 0, "default": 0 } }
+    },
+    "minerals": {
+      "locator": "../../rules/core-rules.md#4.7 Kilnheart: the mineral alchemist", "coverage": "full", "gaps": [],
+      "note": "Only the mineral the sampled rules name.",
+      "properties": { "name": { "type": "string" }, "vein": { "type": "string" } },
+      "rows": { "marrowsalt": { "name": "Marrowsalt", "vein": "Marrow" } }
+    },
+    "items": {
+      "locator": "../../rules/core-rules.md#7.3 Calling kits", "coverage": "full", "gaps": [],
+      "note": "An item's uses belong to the item you carry. Each item's row is its own record.",
+      "properties": { "maxUses": { "type": "int", "min": 0, "default": 0 } },
+      "instance": { "usesLeft": { "type": "int", "min": 0, "max": "maxUses", "default": "maxUses" } }
+    }
+  },
+  "none": {
+    "areas": "Reach and areas are zones on the map, not shapes.",
+    "hazards": "No hazard is a table of its own.",
+    "clocks": "The game keeps no progress clocks."
+  },
+  "data": {
+    "properties.momentum.max": "core.json#momentum.max",
+    "properties.playerCount.min": "core.json#party.min",
+    "properties.shieldDodge.default": "character.json#shieldDodge",
+    "tables.hero.properties.might.min": "character.json#attributeRange.min",
+    "tables.hero.properties.might.max": "character.json#attributeRange.max",
+    "tables.hero.properties.grace.min": "character.json#attributeRange.min",
+    "tables.hero.properties.grace.max": "character.json#attributeRange.max",
+    "tables.hero.properties.wits.min": "character.json#attributeRange.min",
+    "tables.hero.properties.wits.max": "character.json#attributeRange.max",
+    "tables.hero.properties.lore.min": "character.json#attributeRange.min",
+    "tables.hero.properties.lore.max": "character.json#attributeRange.max",
+    "tables.hero.properties.spirit.min": "character.json#attributeRange.min",
+    "tables.hero.properties.spirit.max": "character.json#attributeRange.max",
+    "tables.hero.properties.presence.min": "character.json#attributeRange.min",
+    "tables.hero.properties.presence.max": "character.json#attributeRange.max",
+    "tables.hero.properties.spellcraft.max": "character.json#skillRank.max",
+    "tables.hero.properties.level.min": "character.json#levels.min",
+    "tables.hero.properties.level.max": "character.json#levels.max"
+  }
+}

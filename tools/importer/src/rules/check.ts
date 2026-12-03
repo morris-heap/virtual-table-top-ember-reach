@@ -362,7 +362,11 @@ export function checkRule(rule: unknown, outside: Outside = {}): Checked {
           break
         case 'roll':
           oneOf('dice', 'check')
-          if (step.dice !== undefined && !(typeof step.dice === 'string' && DICE.test(step.dice))) say(here, 'dice must look like "2d6"')
+          // Dice, or a `dice` Property that holds them, such as a weapon's `weapon.damageDie` (design round 2, section 3.4).
+          if (step.dice !== undefined && !(typeof step.dice === 'string' && DICE.test(step.dice))) {
+            if (isName(step.dice)) formula(`${here}.dice`, step.dice)
+            else say(here, 'dice must look like "2d6", or name a dice Property such as "weapon.damageDie"')
+          }
           if (step.check !== undefined) {
             const name = String(step.check)
             if (!known(checks, name) && !outside.checks?.includes(name)) say(here, `no DiceCheck "${name}"`)

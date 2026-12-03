@@ -602,7 +602,8 @@ function gameView(game: string, records: RuleRecord[], rollTypes: RollTypes[], g
   const owners: Owner[] = rules.map(({ at, rule }) => ({ at, facts: checkRule(rule, outside).facts }))
   const merged = (key: string) => Object.assign({}, ...rules.map(({ rule }) => (isObject(rule[key]) ? rule[key] : {})))
   const sharedDef = sharedFile ? sharedDefinition(sharedFile, true) : {}
-  const checks = Object.fromEntries(Object.entries(rollTypes.find((r) => r.sourceId === game)?.checks ?? {}).map(([name, entry]) => [name, entry.check]))
+  // Keyed apart from the rules' own checks, so a rule that defines a check of the same name hides neither one's reads.
+  const checks = Object.fromEntries(Object.entries(rollTypes.find((r) => r.sourceId === game)?.checks ?? {}).map(([name, entry]) => [`roll-type ${name}`, entry.check]))
   const definition = {
     properties: sharedDef.properties ?? {},
     // Shared tables carry their declarations; a rule's own tables only say that they exist.

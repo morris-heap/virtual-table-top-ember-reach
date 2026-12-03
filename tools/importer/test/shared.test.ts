@@ -287,6 +287,16 @@ describe('named checks', () => {
   })
 })
 
+describe('dice from a Property', () => {
+  it('rolls the dice a dice Property holds, and reads that Property', () => {
+    const rule = { effects: { hit: [{ do: 'roll', dice: 'weapon.damageDie', as: 'damageRoll' }] } }
+    const checked = checkRule(rule)
+    expect(checked.problems).toEqual([])
+    expect(checked.facts.reads).toContain('weapon.damageDie')
+    expect(checkRule({ effects: { hit: [{ do: 'roll', dice: '2 d six', as: 'damageRoll' }] } }).problems.join('\n')).toMatch(/name a dice Property/)
+  })
+})
+
 describe('areas', () => {
   const rule = (area: object) => ({ actions: { burst: { area, builtIn: 'manual', grantedBy: 'basic' } } })
   const areas = { ring: ['radius'], tube: ['radius', 'height'] }

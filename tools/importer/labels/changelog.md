@@ -110,6 +110,35 @@ condition carries the foe it is about, instead of a `sworn` or `scentId` Propert
 | moves `2345ce32` | The move taken is one of your `knownMoves`. |
 | equipment `0b1485ce` | The pipeleaf's uses belong to the item you carry, a live instance; the partner is the target. Section 3.11. |
 
+### Emberreach
+
+Our own work, so no `readBy`: every Property a rule writes has a real reader. The attack, spell and dodge Tests are
+named checks; the attack and spell Tests read the level-5 `attackBonus` and `spellBonus`, and a Test reads the
+attribute and skill it uses (`attributeValue`, `skillRank`), so every attribute and skill rank has a reader. The
+Test's kind, skill, use and target are the hero's `testKind`, `testSkill`, `testUse` and `testAgainst`. Every number
+in `labels/shared/emberreach.json` points at the `/data` value it copies.
+
+| Record | Before | After | Why |
+|---|---|---|---|
+| combat `251f81e3` | `partial` (roll-change) | `full` | Damage rolls the weapon's die from the weapons table and adds the weapon's attribute. Round 2 #20, section 3.4. |
+| combat `3a3a801a` | `partial` (roll-change) | `full` | A Triumph deals the weapon's highest face, a column of the weapons table, plus its attribute. Section 3.4. |
+
+| Record | Why |
+|---|---|
+| core `454b759c` | The Boon die is added to a Test as it is rolled, instead of a `test.bonus` nothing defined. |
+| core `5518236d`, callings `8d28a5d8` | The Human's extra talent is `extraTalents`, which the talent count reads; a skill rank is a row of `skillRanks`. |
+| core `08e671b9`, `13e5d55e` | The Test adds the attribute and skill rank it uses. |
+| callings `895de823`, `94a2e27f` | Wide Palate's minerals are `extraMinerals`, which the minerals known read; the talent chosen is `chosenTalent`. Crucible starts the swallow and the mineral's power. |
+| callings `2423ff55` | Swallowing replaces the held mineral of the same Vein, handed the mineral by Crucible. |
+| callings `1dbfd881` | Burning Out is the `burn-out-one` effect that costs overdraw, and the missing Ember is its `amount`. |
+| callings `6a010857` | **Added** `mark-quarry`: marking one foe per scene; the quarry is the target itself. |
+| magic `112cbec8` | A spell Fumble rolls on the Backlash table, which picks Flare, Drain or Scar. |
+| magic `1ab899b6`, combat `4689d115`, `3321bd34` | Strain, a Strong success's Momentum and a dodge Fumble act on the named Test as it is rolled. |
+| magic `6d2b854c` | The spell Test adds the casting attribute's value, not its name. |
+| callings `0c3205ed`, `22bb8a1d`, `58a9df95`, `60046294`, `6280df80`, combat `40189242` | The Test's kind, skill, use and target are the hero's Properties; the taunter is the actor itself. |
+| gear-and-story `24c0d7ad` | Heavy armor's Bane starts when the armor is put on. |
+| gear-and-story `28f1e1f1` | The bandages' uses belong to the item you carry, a live instance. Round 2 #3, section 3.11. |
+
 ## A crew is a Group (VTTER-132, 2026-12-03)
 
 Format change, not labeling errors: the [2026-12-03 decision](../../../docs/decisions/2026-12-03-groups.md) gave a
