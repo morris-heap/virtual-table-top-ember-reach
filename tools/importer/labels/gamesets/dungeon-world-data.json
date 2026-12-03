@@ -4,6 +4,7 @@
   "attribution": "Dungeon World by Sage LaTorra and Adam Koebel. This work is licensed under the Creative Commons Attribution 3.0 Unported License. To view a copy of this license, visit http://creativecommons.org/licenses/by/3.0/ or send a letter to Creative Commons, 444 Castro Street, Suite 900, Mountain View, California, 94041, USA. This work includes material taken from the System Reference Document 5.1 (“SRD 5.1”) by Wizards of the Coast LLC and available at https://dnd.wizards.com/resources/systems-reference-document. The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License available at https://creativecommons.org/licenses/by/4.0/legalcode. JSON conversion: Dungeon World Data, Copyright (c) 2017 Colin Kierans, MIT License.",
   "none": "Moves start when the fiction matches their trigger, and the GM gives each player the spotlight. Nothing is spent.",
   "turnOrder": "free",
+  "uses": ["attack", "recall"],
   "events": [
     "melee-attack",
     "act-despite-danger",
@@ -34,14 +35,7 @@
         "narrative-outcome"
       ],
       "note": "The GM says how the enemy strikes back.",
-      "steps": [
-        {
-          "do": "roll",
-          "check": "move",
-          "add": "str",
-          "as": "r"
-        }
-      ],
+      "effect": "attack",
       "trigger": "melee-attack",
       "grantedBy": "basic"
     },
@@ -54,9 +48,15 @@
       "note": "The stat depends on how you act.",
       "steps": [
         {
+          "do": "ask",
+          "who": "player",
+          "as": "stat",
+          "options": ["str", "dex", "con", "int", "wis", "cha"]
+        },
+        {
           "do": "roll",
           "check": "move",
-          "add": "stat",
+          "add": "if(stat == 'str', strMod, if(stat == 'dex', dexMod, if(stat == 'con', conMod, if(stat == 'int', intMod, if(stat == 'wis', wisMod, chaMod)))))",
           "as": "r"
         }
       ],
@@ -73,7 +73,7 @@
         {
           "do": "roll",
           "check": "move",
-          "add": "con",
+          "add": "conMod",
           "as": "r"
         }
       ],
@@ -89,8 +89,7 @@
       "steps": [
         {
           "do": "roll",
-          "check": "move",
-          "add": "dex",
+          "check": "volley",
           "as": "r"
         }
       ],
@@ -107,7 +106,7 @@
         {
           "do": "roll",
           "check": "move",
-          "add": "wis",
+          "add": "wisMod",
           "as": "r"
         }
       ],
@@ -124,7 +123,7 @@
         {
           "do": "roll",
           "check": "move",
-          "add": "cha",
+          "add": "chaMod",
           "as": "r"
         }
       ],
@@ -137,14 +136,7 @@
         "narrative-outcome"
       ],
       "note": "The GM tells you something.",
-      "steps": [
-        {
-          "do": "roll",
-          "check": "move",
-          "add": "int",
-          "as": "r"
-        }
-      ],
+      "effect": "recall",
       "trigger": "consult-knowledge",
       "grantedBy": "basic"
     },
@@ -196,7 +188,7 @@
         {
           "do": "roll",
           "check": "move",
-          "add": "wis",
+          "add": "wisMod",
           "as": "r"
         }
       ],
@@ -237,7 +229,7 @@
         {
           "do": "roll",
           "check": "move",
-          "add": "wis",
+          "add": "wisMod",
           "as": "r"
         }
       ],
@@ -266,7 +258,7 @@
         {
           "do": "roll",
           "check": "move",
-          "add": "extra",
+          "add": "situationalBonus",
           "as": "r"
         }
       ],
@@ -284,7 +276,7 @@
         {
           "do": "roll",
           "check": "move",
-          "add": "extra",
+          "add": "situationalBonus",
           "as": "r"
         }
       ],
@@ -324,7 +316,7 @@
         {
           "do": "roll",
           "check": "move",
-          "add": "extra",
+          "add": "situationalBonus",
           "as": "r"
         }
       ],
@@ -342,7 +334,7 @@
         {
           "do": "roll",
           "check": "move",
-          "add": "extra",
+          "add": "situationalBonus",
           "as": "r"
         }
       ],

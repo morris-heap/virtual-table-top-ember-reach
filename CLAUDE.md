@@ -39,7 +39,8 @@ relevant ones before answering design questions or making edits:
    the top of the table in `docs/decisions.md` (the index loaded into every session), **and** update the rules file
    it affects, in the same change.
 3. **Ripple check:** when a rule changes, search for every place it's referenced and update all of them:
-   the core rules, GM guide stat blocks and number tables, the character sheet, and the README.
+   the core rules, GM guide stat blocks and number tables, the character sheet, the README, and the importer's
+   `coverage/emberreach/` and `labels/shared/emberreach.json`.
    Numbers must agree everywhere (DCs, Grit formulas, Momentum costs, and so on).
 4. **Open questions:** once a question is decided, remove it from the list and log it as a decision.
 5. **Version:** rules files carry a version in their title (`v0.1`). Bump the minor version when you make
@@ -133,7 +134,7 @@ it (`coverage/`).
 See [tools/importer/README.md](tools/importer/README.md). `.github/workflows/importer.yml` checks pull requests.
 
 - Commands (run in `tools/importer/`): `npm test`, `npm run typecheck`, `npm run catalog -- …`, `npm run rules -- …`,
-  `npm run gameset -- check | lock`.
+  `npm run gameset -- check | lock | publish`.
   **Run test and typecheck before you commit importer changes**, and after a change to `/data`, the
   [rule format](docs/object-model/rule-format.md) or the paper tests.
 - **GameSet versions** (`data/gamesets/<id>/versions/<edition>.<patch>.json`) follow [the schema](docs/object-model/schema.md),
@@ -146,7 +147,13 @@ See [tools/importer/README.md](tools/importer/README.md). `.github/workflows/imp
 - The committed labels (`labels/records/`) hold **no third-party rule text**: only our rating and structured rule, with
   the source's license and attribution, and a locator that names the rule, never quotes it. Keep it that way. A change to Emberreach's sampled rules makes
   `npm run rules -- verify` fail, which is expected: the labels are a dated measurement.
-- `coverage/` must stay in step with `/data` and the character sheet: `npm test` fails until it does.
+- `coverage/` must stay in step with `/data` and the character sheet: `npm test` fails until it does. So must
+  `labels/shared/emberreach.json`: every number in it points at the `/data` value it copies (`data`).
+- **Shared definitions** (`labels/shared/<game>.json`) hold what each labeled game defines once and its rules read
+  ([rule format](docs/object-model/rule-format.md#shared-definitions)). A name nothing defines, an effect nothing starts
+  and a Property nothing reads are errors. `readBy` (a reader outside the sample) is allowed only for third-party games,
+  never for ours or in a version file. Clocks and item uses are live instances: campaign state, never in a GameSet.
+  `npm run gameset -- publish` copies a GameSet's shared definitions into a new version file; only our own work.
 - No code specific to any game. Imported data is parsed as JSON and never runs as code.
 
 ## API (`/api`) and infrastructure (`/infra`)

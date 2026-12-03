@@ -100,6 +100,7 @@ The places that hold game numbers:
 | `README.md` | The pitch and any headline numbers |
 | `data/*.json` | Everything the code reads |
 | `app/src/engine/` | The formulas, which must read from `/data` and never hard-code |
+| `tools/importer/coverage/emberreach/` and `tools/importer/labels/shared/emberreach.json` | The rules in the rule format. The shared file's numbers point at `/data` (`data`), and its formulas cite the rules section: `npm test` in `tools/importer` fails until they agree |
 
 Then check the code: a game number hard-coded in `app/` or `api/` is a bug regardless of this change,
 so move it to `/data` while you're there.

@@ -6,34 +6,25 @@
     "move": {
       "coverage": "full",
       "gaps": [],
-      "check": {
-        "type": "result-bands",
-        "dice": "2d6",
-        "add": "stat",
-        "bands": [
-          [
-            6,
-            "miss"
-          ],
-          [
-            9,
-            "partial-hit"
-          ],
-          [
-            null,
-            "full-hit"
-          ]
-        ]
-      }
+      "note": "Roll+stat: the move's roll step adds the stat it names.",
+      "check": { "type": "result-bands", "dice": "2d6", "bands": [[6, "miss"], [9, "partial-hit"], [null, "full-hit"]], "traits": ["move"] }
+    },
+    "hack-and-slash": {
+      "coverage": "full",
+      "gaps": [],
+      "note": "Attacking an enemy in melee, roll+Str.",
+      "check": { "type": "result-bands", "dice": "2d6", "add": "strMod", "bands": [[6, "miss"], [9, "partial-hit"], [null, "full-hit"]], "traits": ["move", "attack", "melee"], "resolution": "attack-roll" }
+    },
+    "volley": {
+      "coverage": "full",
+      "gaps": [],
+      "note": "Attacking at range, roll+Dex.",
+      "check": { "type": "result-bands", "dice": "2d6", "add": "dexMod", "bands": [[6, "miss"], [9, "partial-hit"], [null, "full-hit"]], "traits": ["move", "attack", "ranged"], "resolution": "attack-roll" }
     },
     "best-of-two": {
       "coverage": "full",
       "gaps": [],
-      "check": {
-        "type": "dice-pool",
-        "dice": "2d10",
-        "keep": "highest"
-      }
+      "check": { "type": "dice-pool", "dice": "2d10", "keep": "highest" }
     }
   }
 }

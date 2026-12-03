@@ -6,7 +6,8 @@ import { parseManifest } from '../src/manifest.ts'
 import { ACTIONS, APP_EVENTS, checkEconomy, checkRoll, checkRule, FREQUENCIES, ROLL_TYPES } from '../src/rules/check.ts'
 import { lookedUp, parseFormula } from '../src/rules/formula.ts'
 import {
-  checkRecord, checkRollTypes, checkSet, GAPS, MAX_NOTE, type GameSetFile, type LabelFile, type RollTypes, type RuleRecord,
+  checkRecord, checkRollTypes, checkSet, dataProblems, GAPS, MAX_NOTE, type GameSetFile, type LabelFile, type RollTypes,
+  type RuleRecord, type SharedFile,
 } from '../src/rules/records.ts'
 import { COPIED_WORDS, copies, report, REVIEW_SIZE, reviewSheet, spotCheck, verify } from '../src/rules/report.ts'
 import {
@@ -121,7 +122,8 @@ describe('a rule', () => {
     ['an unknown top key', { code: 'x' }, /unknown key "code"/],
     ['a bad formula', step({ do: 'set', property: 'a', value: 'a +' }), /Unexpected end/],
     ['a bad target', step({ ...good.set, target: 'everyone' }), /target must be/],
-    ['bad dice', step({ do: 'roll', dice: 'many' }), /dice must look like/],
+    // A bare name is a dice Property, such as weapon.damageDie; anything else that isn't dice is refused.
+    ['bad dice', step({ do: 'roll', dice: 'many dice' }), /dice must look like/],
     ['an unknown DiceCheck', step({ do: 'roll', check: 'attack' }), /no DiceCheck "attack"/],
     ['a missing effect', step({ do: 'apply', effect: 'damage' }), /no effect "damage"/],
     ['a missing table', step({ do: 'set', property: 'a', value: 'lookup(t, 1)' }), /no table "t"/],
@@ -341,11 +343,21 @@ describe('the committed labels', () => {
   const files = folder<LabelFile>('../labels/records')
   const rollTypes = folder<RollTypes>('../labels/rolltypes')
   const gameSets = folder<GameSetFile>('../labels/gamesets')
+  const shared = folder<SharedFile>('../labels/shared')
   const records = files.flatMap((file) => file.records)
   const plan = JSON.parse(read('../labels/sampling.json')) as Sampling
 
   it('are all valid, from approved and credited sources', () => {
-    expect(checkSet(files, repo, rollTypes, gameSets)).toEqual([])
+    expect(checkSet(files, repo, rollTypes, gameSets, shared)).toEqual([])
+  })
+
+  it('give every sampled game its shared definitions', () => {
+    for (const { sourceId } of plan.sources) expect(shared.map((s) => s.sourceId)).toContain(sourceId)
+  })
+
+  it("copy our own games' numbers from /data, so they can't drift", () => {
+    const data = (name: string) => JSON.parse(read(`../../../data/${name}`)) as unknown
+    expect(shared.flatMap((file) => dataProblems(file, data))).toEqual([])
   })
 
   it('give every sampled game an action economy, or say why it has none', () => {

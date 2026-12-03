@@ -2,6 +2,174 @@
 
 Newest first. The reasons are in [the results](../../../docs/object-model/rule-format-results.md#after-the-spot-check).
 
+## Shared definitions (VTTER-132, 2026-12-03)
+
+Format changes, not labeling errors: each game now defines once what its rules read
+([`labels/shared/`](shared/), design round 2, section 3), and a name nothing defines, an effect nothing starts and a
+Property nothing reads are errors. Records were rewritten to read the shared names, to start each effect, and to reach
+clocks and items as live instances. An action added only so an effect has something to start it carries `added`, the
+source rule it comes from and its rating. Properties read only by a rule outside the sample are listed with `readBy` in
+the shared file (`npm run rules -- report` lists both).
+
+**The 23 actions added to start an effect.** Each is an action the source rule itself names; its locator is under
+`added` in the record. Locators are shortened: Blades `md/` is `sources/blades-in-the-dark-srd/md/`, D&D `plain.txt`
+is `sources/dnd-srd-5.2.1/plain.txt`, Dungeon World `#moves.` is `sources/dungeon-world-data/repo/json/game_data_basic.json#moves.`,
+and Emberreach is `../../rules/core-rules.md#Emberreach — Core Rules (v0.4) > 4. Callings > `.
+
+| Record | Action | Source locator | Why |
+|---|---|---|---|
+| blades core-procedures `0110039b` | `serious-complication` | `md/consequences-harm.md#Complication/3` | The GM fills a clock for a serious complication; nothing started the fill |
+| blades core-procedures `03de03d9` | `set-up` | `md/teamwork.md#Teamwork > Set up/1` | Performing a setup action starts the setup benefit |
+| blades core-procedures `09648171` | `plan-score` | `md/core-system.md#The Game Structure/2` | Choosing target and plan starts the engagement and the score |
+| blades core-procedures `0dea84a3` | `take-bonus-die` | `md/action-roll.md#5. Add Bonus Dice/3` | Pushing yourself or taking a Devil's Bargain is the player's choice |
+| blades core-procedures `161801bb` | `fortune-roll` | `md/fortune-roll.md#/11` | The GM makes the fortune roll |
+| blades core-procedures `1762a2c5` | `action-roll` | `md/core-system.md#Rolling the Dice/9` | Attempting a dangerous action is the action roll |
+| blades core-procedures `1909ab4f` | `choose-action` | `md/action-roll.md#/5` | The player chooses the action rating |
+| blades core-procedures `1f633902` | `resist` | `md/resistance-armor.md#Resistance Roll/2` | Resisting a consequence is the player's choice |
+| blades downtime-and-crew `064e69ef` | `judge-plan` | `md/planning-engagement.md#Engagement Roll > Major Advantages / Disadvantages/2` | The GM weighs the plan before the engagement roll |
+| blades downtime-and-crew `0c320d47` | `indulge-vice` | `md/downtime-activities.md#Indulge vice/1` | Indulging your vice is a downtime activity |
+| dnd spells `00709338` | `leave-stone` | `plain.txt#Meld into Stone` | You use 5 feet of movement to leave the stone |
+| dnd class-features `0897a452` | `spot-message` | `plain.txt#Level 1: Druidic` | Another creature's DC 15 Investigation check spots the message |
+| dnd monster-traits `009f24fe` | `repulsion-breath` | `plain.txt#Repulsion Breath` | The dragon's action, with its Cone |
+| dnd monster-traits `00acb317` | `arcane-prowl` | `plain.txt#Arcane Prowl` | A Legendary Action, right after another creature's turn |
+| dnd monster-traits `01598f3b` | `multiattack` | `plain.txt#Multiattack` | The golem's Multiattack is its action |
+| dnd monster-traits `016e4ed6` | `illusory-appearance` | `plain.txt#Illusory Appearance` | The hag casts the spell as its action |
+| dungeon-world moves `13fc3061` | `unleash-performance` | `#moves.it_goes_to_eleven` | The crazed performance is the move's trigger |
+| dungeon-world moves `17c14774` | `dedicate-victory` | `#moves.reaper` | Dedicating your victory is the move's trigger |
+| dungeon-world moves `1b0c43b3` | `cast-a-spell` | `#moves.cast_a_spell_cleric` | Unleashing a granted spell is the move's trigger |
+| dungeon-world moves `23f70b9e` | `hunt-and-track` | `#moves.hunt_and_track` | Following a trail is the move's trigger |
+| dungeon-world moves `29f220eb` | `speak-the-promise` | `#moves.exterminatus` | Speaking your promise is the move's trigger |
+| dungeon-world moves `2eb07c31` | `counterspell` | `#moves.counterspell` | Countering a spell that comes at you, off your turn |
+| emberreach callings `6a010857` | `mark-quarry` | `4.5 Pathfinder: the hunter-scout/3` | Marking one foe per scene; its cost is not written |
+
+### Blades in the Dark
+
+The crew group moved to the shared file, where `rep` names its reader. Clocks are live instances of a clock kind, and a
+complication's ticks come from one table of severities.
+
+| Record | Before | After | Why |
+|---|---|---|---|
+| core-procedures `024e266f` | `partial` (judgment, narrative-outcome) | `manual` (judgment, entity) | Making a mission clock makes a new live instance, which no step does; the row it added to a `clocks` Property was not a clock. |
+| core-procedures `153b8b91` | `partial` (judgment, narrative-outcome) | `manual` (judgment, entity) | Starting a long-term project makes a new clock, as above. |
+| core-procedures `1a169352` | `partial` (judgment, narrative-outcome) | `partial` (judgment, narrative-outcome, choice) | The GM ticks a chosen faction clock, not a single `factionClock` Property; ticking several at once is a choice of many. Section 3.10, round 2 #9. |
+| downtime-and-crew `0695dfa5` | `partial` (choice) | `partial` (choice, narrative-outcome) | No rule reads the crew's reputation, so it is the answer to a question, not a value to store. |
+
+These records changed only their rule. **Added** marks an action added to start an effect; its source rule is the
+record's own.
+
+| Record | Why |
+|---|---|
+| abilities `05940477` | Whether the job stayed quiet is the GM's answer, not a `payoff.quiet` value nothing defined. |
+| abilities `1573121a`, `39592bfc` | The action being rolled is `chosenAction`, and fear is the `afraid` Property (`frightened` was a second name for it). |
+| abilities `23ad5f83`, `319a5f60` | Protecting a teammate, gathering information about threats and posing as citizens are Properties a person sets, not fields of a test nothing defined. |
+| abilities `2d10661f`, downtime-and-crew `02a3c377` | The healing clock is a live clock instance the player picks, not a `healingClock` Property. |
+| core-procedures `0110039b` | **Added** `serious-complication`: the GM fills a chosen clock by the serious row of the complications table. Section 3.10, round 2 #5. |
+| core-procedures `03de03d9` | **Added** `set-up`: the setup action starts the setup effect; the benefit still goes to the teammate. Round 2 #25. |
+| core-procedures `09648171` | **Added** `plan-score`: choosing the target and plan starts the score. |
+| core-procedures `0dea84a3` | **Added** `take-bonus-die`: pushing yourself or a Devil's Bargain is a choice the player takes. |
+| core-procedures `1136816e` | The worst outcome is picked from the action roll as it is rolled, not by a second roll nothing started. |
+| core-procedures `161801bb` | **Added** `fortune-roll`: the GM makes the fortune roll. |
+| core-procedures `1762a2c5` | **Added** `action-roll`: attempting a dangerous action is the action roll. |
+| core-procedures `1909ab4f` | **Added** `choose-action`: the player chooses the action; its rating is read from the character (`lookup(self, …)`), not a `ratings` table, and is a local value. |
+| core-procedures `1f633902` | **Added** `resist`: resisting a consequence is the player's choice. |
+| downtime-and-crew `02f4a789` | Recording the coin happens on payoff and adds the score's `payoff` to the crew. |
+| downtime-and-crew `04134d10` | The entanglement roll happens once heat is set; the entanglement is the answer, a local value. |
+| downtime-and-crew `064e69ef` | **Added** `judge-plan`: the GM weighs the plan's detail before the engagement roll. |
+| downtime-and-crew `0c320d47` | **Added** `indulge-vice`: indulging your vice is a downtime activity. |
+| downtime-and-crew `0c9d65ba` | The coin raises the crafted item's quality, the game's `craftedQuality`, not the `quality` formula of another rule. |
+
+### D&D SRD 5.2.1
+
+The generic `d20-test` gave way to named checks with traits (`ranged-spell-attack`, `dex-save`, `ability-check`,
+`monster-attack` and so on, all with the `d20-test` trait), so a rule that changes every D20 Test reads
+`trait:d20-test`, and Bane reads `trait:attack` and `trait:save`. A save's DC and an ability check's bonus are local
+values the rule binds before the roll (`dc`, `bonus`). Derived stats (`spellDc`, `<ability>Save`, `weaponAttack`) are
+formula Properties of the creature, read as `actor.spellDc`. Areas, weapons, hazards and items are shared tables.
+
+| Record | Before | After | Why |
+|---|---|---|---|
+| glossary `105540ee` | `partial` (narrative-outcome) | `partial` (narrative-outcome, judgment) | The Study check is now an ability check against a DC the GM picks from the typical DCs, which is the GM's call. |
+| monster-traits `009f24fe` | `partial` (spatial) | `partial` (spatial, repeat) | Repulsion Breath is a Strength save against DC 23 for each creature in a 30-foot Cone, so repeating it for each is a gap. Round 2 #7. |
+
+| Record | Why |
+|---|---|
+| spells `0016e24a` | Ice Knife's shard is `ranged-spell-attack` and its burst `dex-save` against the caster's DC; the two damage types are separate values. Round 2 #2. |
+| spells `011c4b62`, `04bf3414`, `0643d464` | Saves are named checks against the caster's DC. Bane's penalty applies to attack rolls and saves by trait. Prismatic Spray's Cone is an area. |
+| spells `016bb83c` | Contagion's Disadvantage is on the chosen ability's named save, read from the condition's own values. Round 2 #17. |
+| spells `01cfc543` | The spell level is a value the light carries, not a `celestialLevel` Property; bathing a creature is a handler of the light. The Cylinder is an area. |
+| spells `05f94e5b`, `06191d0e` | Sleep's DC is a value the drowsy condition carries, not a `sleepDc` Property. Both Spheres are areas. |
+| spells `0732eb9b` | The first save is a named check; seeing through the phantasm and its damage are handlers of the phantasm, on the target's Study and on the caster's turns. |
+| spells `07f30083`, `08b7d9a4` | The attacks are `ranged-spell-attack` and `melee-spell-attack`. |
+| spells `00709338` | **Added** `leave-stone`: leaving costs 5 feet of movement. Hearing is the `listening` Property, not a field of a test. |
+| glossary `35f2a68f` | Falling reads the hazards table's falling row; landing in liquid is an ability check against DC 15. Round 2 #15, section 3.9. |
+| class-features `0897a452` | **Added** `spot-message`: another creature's DC 15 Investigation check spots a Druidic message. |
+| class-features `0912c93b`, feats `6055e49f` | They change any D20 Test, so they act on `rolled:trait:d20-test`. |
+| class-features `0a447571` | Dark One's Own Luck works on an ability check or a save, so it is one action for each trait. |
+| class-features `0c25580e` | The `slotsSpent` counter was something no rule read; regaining slots is the spellcasting rule's. |
+| class-features `0177abb0`, `0397edd0` | The feats taken are the creature's `featsTaken`, apart from the `feats` table. |
+| class-features `0578ba85` | The Favored Enemy column is the creature's `favoredEnemy`. |
+| class-features `0a222271`, feats `10acc47c`, magic-items `02804d53` | The damage type is the creature's `damageType`. Frost Brand reads whether the drawn item is attuned. |
+| magic-items `063b05a3`, `0a847500` | Attunement and charges belong to the item you hold, a live instance. Round 2 section 3.11. |
+| feats `1deacf4e`, `462ebe5c` | The ability modifier is the weapon's (`weaponMod`), and the weapon's properties are columns of the weapons table. Section 3.4. |
+| monster-traits `00acb317` | **Added** `arcane-prowl`: a Legendary Action taken right after another creature's turn. |
+| monster-traits `01598f3b` | **Added** `multiattack`: the golem's Multiattack is its action. |
+| monster-traits `016e4ed6` | **Added** `illusory-appearance`: the hag casts the spell as its action. |
+| monster-traits `009f24fe` | **Added** `repulsion-breath`: the dragon's action, with its Cone. |
+| monster-traits `0163166e` | The Claw is a `monster-attack` with the stat block's bonus. |
+
+### Dungeon World
+
+Hack and Slash and Volley are named attack checks; every move's roll carries the `move` trait, so "+1 forward" reads
+`trait:move`. "Roll+Int" adds the Int modifier (`intMod`): this source has no table from score to modifier, so each
+modifier is its own Property. The basic Hack and Slash and Spout Lore actions start their records' effects. A
+condition carries the foe it is about, instead of a `sworn` or `scentId` Property. No rating changed.
+
+| Record | Why |
+|---|---|
+| moves `0b00fb0d`, `1dab6aa0` | Roll+stat adds the stat's modifier. Spout Lore is started by the basic action. |
+| moves `2d23e5a7`, `0f95d871` | Hack and Slash rolls its named check; Superior Warrior acts on that roll's total of 12 or more. |
+| moves `13fc3061` | **Added** `unleash-performance`: the crazed performance is the move's trigger. |
+| moves `1b0c43b3` | **Added** `cast-a-spell`; the revoked spell is the one being cast (`castingSpell`). |
+| moves `23f70b9e` | **Added** `hunt-and-track`: following a trail is the move's trigger. |
+| moves `2eb07c31` | **Added** `counterspell`, taken off your turn when a spell comes at you; the staked spell is chosen first and lost on a 7–9. |
+| moves `29f220eb` | **Added** `speak-the-promise`: the vow carries its foe. |
+| moves `17c14774` | **Added** `dedicate-victory`; +1 forward reads `trait:move`. |
+| moves `215f2420`, `13e17cca` | +1 forward reads `trait:move`; acting on the answer starts when you see divine magic; who set the watch is `setTheWatch`. |
+| moves `331c213c` | The scent is a condition that carries its foe. |
+| moves `080fcc54`, `3584d015` | Two weapons is the `twoWeapons` Property; a thrown weapon is your `weapon`. |
+| moves `0fc276a5`, `241cbbe1` | No rule reads the lore subject or the deity's domain, so they are answers, not stored values. |
+| moves `2345ce32` | The move taken is one of your `knownMoves`. |
+| equipment `0b1485ce` | The pipeleaf's uses belong to the item you carry, a live instance; the partner is the target. Section 3.11. |
+
+### Emberreach
+
+Our own work, so no `readBy`: every Property a rule writes has a real reader. The attack, spell and dodge Tests are
+named checks; the attack and spell Tests read the level-5 `attackBonus` and `spellBonus`, and a Test reads the
+attribute and skill it uses (`attributeValue`, `skillRank`), so every attribute and skill rank has a reader. The
+Test's kind, skill, use and target are the hero's `testKind`, `testSkill`, `testUse` and `testAgainst`. Every number
+in `labels/shared/emberreach.json` points at the `/data` value it copies.
+
+| Record | Before | After | Why |
+|---|---|---|---|
+| combat `251f81e3` | `partial` (roll-change) | `full` | Damage rolls the weapon's die from the weapons table and adds the weapon's attribute. Round 2 #20, section 3.4. |
+| combat `3a3a801a` | `partial` (roll-change) | `full` | A Triumph deals the weapon's highest face, a column of the weapons table, plus its attribute. Section 3.4. |
+
+| Record | Why |
+|---|---|
+| core `454b759c` | The Boon die is added to a Test as it is rolled, instead of a `test.bonus` nothing defined. |
+| core `5518236d`, callings `8d28a5d8` | The Human's extra talent is `extraTalents`, which the talent count reads; a skill rank is a row of `skillRanks`. |
+| core `08e671b9`, `13e5d55e` | The Test adds the attribute and skill rank it uses. |
+| callings `895de823`, `94a2e27f` | Wide Palate's minerals are `extraMinerals`, which the minerals known read; the talent chosen is `chosenTalent`. Crucible starts the swallow and the mineral's power. |
+| callings `2423ff55` | Swallowing replaces the held mineral of the same Vein, handed the mineral by Crucible. |
+| callings `1dbfd881` | Burning Out is the `burn-out-one` effect that costs overdraw, and the missing Ember is its `amount`. |
+| callings `6a010857` | **Added** `mark-quarry`: marking one foe per scene; the quarry is the target itself. |
+| magic `112cbec8` | A spell Fumble rolls on the Backlash table, which picks Flare, Drain or Scar. |
+| magic `1ab899b6`, combat `4689d115`, `3321bd34` | Strain, a Strong success's Momentum and a dodge Fumble act on the named Test as it is rolled. |
+| magic `6d2b854c` | The spell Test adds the casting attribute's value, not its name. |
+| callings `0c3205ed`, `22bb8a1d`, `58a9df95`, `60046294`, `6280df80`, combat `40189242` | The Test's kind, skill, use and target are the hero's Properties; the taunter is the actor itself. |
+| gear-and-story `24c0d7ad` | Heavy armor's Bane starts when the armor is put on. |
+| gear-and-story `28f1e1f1` | The bandages' uses belong to the item you carry, a live instance. Round 2 #3, section 3.11. |
+
 ## A crew is a Group (VTTER-132, 2026-12-03)
 
 Format change, not labeling errors: the [2026-12-03 decision](../../../docs/decisions/2026-12-03-groups.md) gave a

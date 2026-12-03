@@ -25,21 +25,26 @@ export const BUILT_INS = ['move', 'attack', 'manual'] as const
 
 const RULE_KEYS = ['uses', 'events', 'tables', 'formulas', 'diceChecks', 'effects', 'handlers', 'modifiers', 'conditions',
   'actionEconomy', 'actions', 'features']
-const ACTION_KEYS = ['cost', 'effect', 'steps', 'builtIn', 'traits', 'timing', 'trigger', 'when', 'limit', 'grantedBy', 'time']
+const ACTION_KEYS = ['cost', 'effect', 'steps', 'builtIn', 'traits', 'timing', 'trigger', 'when', 'limit', 'grantedBy', 'time',
+  'area', 'instance']
+/** How a check meets its target: the actor rolls against a defense, or each target rolls against a DC. */
+export const RESOLUTIONS = ['attack-roll', 'save'] as const
+/** Traits that say how the check resolves, so a check with one of them names its `resolution`. */
+const RESOLVED_TRAITS = ['attack', 'save']
 /** A feature: what a creature keeps until something removes it, granted with `apply` and `feature`. */
 const FEATURE_KEYS = ['actions', 'modifiers', 'handlers']
 const COMMON = ['do', 'target', 'when']
 const STEP_KEYS: Record<(typeof ACTIONS)[number], string[]> = {
   set: ['property', 'as', 'value'],
   add: ['property', 'value', 'row'],
-  roll: ['as', 'dice', 'check', 'add', 'by'],
+  roll: ['as', 'dice', 'check', 'add', 'by', 'area'],
   pick: ['from', 'bands', 'table'],
-  apply: ['effect', 'condition', 'feature', 'until', 'amount', 'with', 'for'],
+  apply: ['effect', 'condition', 'feature', 'until', 'amount', 'with', 'for', 'area'],
   remove: ['condition', 'feature', 'property', 'row'],
   move: ['distance', 'toward', 'away'],
   ask: ['who', 'as', 'options', 'from', 'count', 'filter'],
 }
-const CHECK_KEYS = ['type', 'dice', 'faces', 'add', 'against', 'bands', 'again', 'keep', 'count', 'zero']
+const CHECK_KEYS = ['type', 'dice', 'faces', 'add', 'against', 'bands', 'again', 'keep', 'count', 'zero', 'traits', 'resolution']
 /** The app's own events: `changed:x` when a Property or condition x changes, `rolled:x` before a roll of x is used. */
 const APP_EVENT = /^(changed|rolled):(.+)$/
 
@@ -76,6 +81,12 @@ export interface Outside {
   turnOrders?: readonly string[]
   /** The group types the game declares, such as `crew`. Left out: not known here, so any `group:<type>` passes. */
   groups?: string[]
+  /** Every trait the game's DiceChecks carry, for `trait:<name>`. Left out: not known here, so any trait passes. */
+  traits?: string[]
+  /** The game's area shapes and the parameters each takes (its `areas` table). Left out: not known here. */
+  areas?: Record<string, string[]>
+  /** What the game defines once, apart from this rule (its shared definitions), so the rule needn't list it in uses. */
+  defined?: { tables?: string[]; effects?: string[]; conditions?: string[]; features?: string[] }
 }
 
 export interface Checked {
@@ -98,6 +109,11 @@ export interface Facts {
   locals: string[]
   /** The values a condition is handed with `with`, which its handlers read as `condition.<name>`. */
   carried: string[]
+  /**
+   * Locals that hold one live instance of a table's row, by local: bound by `ask … from: <table>`, or by an action's
+   * `instance`. `clock.ticks` then names the Property `ticks` of the clocks table's instances.
+   */
+  instances: Record<string, string>
 }
 
 /** A Property name that spends an action slot by hand: `actions`, `bonusActions` or `reactions` for the slots. */
@@ -109,7 +125,7 @@ export function slotProperty(property: string, economy: Economy | null | undefin
 export function checkRule(rule: unknown, outside: Outside = {}): Checked {
   const problems: string[] = []
   const say = (at: string, message: string) => problems.push(`${at}: ${message}`)
-  const facts: Facts = { effects: [], started: [], writes: [], reads: [], pays: [], locals: [], carried: [] }
+  const facts: Facts = { effects: [], started: [], writes: [], reads: [], pays: [], locals: [], carried: [], instances: {} }
   if (!isObject(rule)) return { problems: ['rule: must be an object'], loops: [], facts }
 
   const unknown = (at: string, value: Obj, allowed: string[]) => {
@@ -143,22 +159,49 @@ export function checkRule(rule: unknown, outside: Outside = {}): Checked {
     economy = declared.economy
   }
   const checks = section('diceChecks')
-  const known = (own: Obj, name: string) => Object.hasOwn(own, name) || uses.includes(name)
+  const defined = outside.defined ?? {}
+  const known = (own: Obj, name: string, kind?: keyof NonNullable<Outside['defined']>) =>
+    Object.hasOwn(own, name) || uses.includes(name) || (kind !== undefined && !!defined[kind]?.includes(name))
   const conditionsDefined = section('conditions')
   const condition = (at: string, name: unknown) => {
     if (!isName(name)) return say(at, 'condition must be a name')
-    if (!known(conditionsDefined, name)) say(at, `no condition "${name}": define it or list it in uses`)
+    if (!known(conditionsDefined, name, 'conditions')) say(at, `no condition "${name}": define it or list it in uses`)
   }
   const features = section('features')
   const feature = (at: string, name: unknown) => {
     if (!isName(name)) return say(at, 'feature must be a name')
-    if (!known(features, name)) say(at, `no feature "${name}": define it or list it in uses`)
+    if (!known(features, name, 'features')) say(at, `no feature "${name}": define it or list it in uses`)
+  }
+  /** A trait some DiceCheck of the game carries: the rule's own checks', and the roll types'. */
+  const traitsKnown = outside.traits === undefined ? undefined : new Set([...outside.traits,
+    ...Object.values(checks).flatMap((c) => (isObject(c) && Array.isArray(c.traits) ? c.traits.map(String) : []))])
+  const trait = (at: string, name: string) => {
+    if (traitsKnown && !traitsKnown.has(name)) say(at, `no DiceCheck of the game has the trait "${name}"`)
+  }
+  /** `{ shape, from, ...parameters }`: one row of the game's areas table, given exactly that shape's parameters. */
+  const area = (at: string, value: unknown) => {
+    if (!isObject(value) || !isName(value.shape)) return say(at, 'area is { shape, from, and the shape\'s parameters }')
+    if (value.from !== undefined && !(typeof value.from === 'string' && TARGET.test(value.from))) {
+      say(at, 'area.from is self, target or "within N"')
+    }
+    const given = Object.keys(value).filter((key) => key !== 'shape' && key !== 'from')
+    for (const key of given) formula(`${at}.${key}`, value[key])
+    const shapes = outside.areas
+    if (shapes === undefined) return
+    if (!Object.keys(shapes).length) return say(at, 'the game has no areas table, so it has no shapes')
+    const parameters = shapes[value.shape]
+    if (!parameters) return say(at, `no area shape "${value.shape}"`)
+    for (const p of parameters) if (!given.includes(p)) say(at, `a ${value.shape} needs "${p}"`)
+    for (const g of given) if (!parameters.includes(g)) say(at, `a ${value.shape} has no "${g}"`)
   }
   /** An event: one the rule lists, an app trigger, `changed:x`, or `rolled:x` for a DiceCheck the game has. */
   const isEvent = (name: unknown): boolean => {
     if (typeof name !== 'string') return false
     const app = APP_EVENT.exec(name)
     if (!app) return isName(name) && events.includes(name)
+    // `rolled:trait:attack` fires before any roll of a check with that trait is used.
+    const byTrait = app[1] === 'rolled' ? /^trait:([A-Za-z_][\w-]*)$/.exec(app[2]!) : null
+    if (byTrait) return !traitsKnown || traitsKnown.has(byTrait[1]!)
     if (!isName(app[2])) return false
     return app[1] === 'changed' || known(checks, app[2]) || !!outside.checks?.includes(app[2])
   }
@@ -173,7 +216,7 @@ export function checkRule(rule: unknown, outside: Outside = {}): Checked {
     try {
       const parsed = parseFormula(value)
       for (const table of lookedUp(parsed)) {
-        if (!known(tables, table)) say(at, `no table "${table}": define it or list it in uses`)
+        if (!known(tables, table, 'tables')) say(at, `no table "${table}": define it or list it in uses`)
       }
       const found = namesIn(parsed)
       for (const name of found.conditions) condition(at, name)
@@ -202,8 +245,10 @@ export function checkRule(rule: unknown, outside: Outside = {}): Checked {
       const here = `${at}[${index}]`
       if (!isObject(modifier)) return say(here, 'must be an object')
       unknown(here, modifier, ['on', 'op', 'value', 'when', 'once'])
-      const on = typeof modifier.on === 'string' ? modifier.on.replace(/^(roll|slot):/, '') : ''
-      if (!isName(on)) say(here, '"on" must name a Property, a roll as "roll:name" or an action slot as "slot:name"')
+      const on = typeof modifier.on === 'string' ? modifier.on.replace(/^(roll|slot|trait):/, '') : ''
+      if (!isName(on)) {
+        say(here, '"on" must name a Property, a roll as "roll:name", every roll with a trait as "trait:name" or an action slot as "slot:name"')
+      } else if (String(modifier.on).startsWith('trait:')) trait(here, on)
       else if (String(modifier.on).startsWith('slot:') && !economy?.slots.includes(on)) {
         say(here, economy === null ? 'the game has no action economy' : `no slot "${on}" in the action economy`)
       } else if (!String(modifier.on).includes(':') && slotProperty(on, economy)) {
@@ -222,7 +267,7 @@ export function checkRule(rule: unknown, outside: Outside = {}): Checked {
   }
   const effectName = (at: string, value: unknown) => {
     if (!isName(value)) return say(at, 'must name an effect')
-    if (!known(effects, value)) say(at, `no effect "${value}": define it or list it in uses`)
+    if (!known(effects, value, 'effects')) say(at, `no effect "${value}": define it or list it in uses`)
   }
   const bands = (at: string, value: unknown, outcome: (at: string, value: unknown) => void) => {
     if (!Array.isArray(value) || value.length === 0) return say(at, 'must be a list of bands')
@@ -317,12 +362,17 @@ export function checkRule(rule: unknown, outside: Outside = {}): Checked {
           break
         case 'roll':
           oneOf('dice', 'check')
-          if (step.dice !== undefined && !(typeof step.dice === 'string' && DICE.test(step.dice))) say(here, 'dice must look like "2d6"')
+          // Dice, or a `dice` Property that holds them, such as a weapon's `weapon.damageDie` (design round 2, section 3.4).
+          if (step.dice !== undefined && !(typeof step.dice === 'string' && DICE.test(step.dice))) {
+            if (isName(step.dice)) formula(`${here}.dice`, step.dice)
+            else say(here, 'dice must look like "2d6", or name a dice Property such as "weapon.damageDie"')
+          }
           if (step.check !== undefined) {
             const name = String(step.check)
             if (!known(checks, name) && !outside.checks?.includes(name)) say(here, `no DiceCheck "${name}"`)
           }
           if (step.add !== undefined) formula(`${here}.add`, step.add)
+          if (step.area !== undefined) area(`${here}.area`, step.area)
           if (step.as !== undefined && !isName(step.as)) say(here, '"as" must be a name')
           if (step.by !== undefined && step.by !== 'player' && step.by !== 'gm') say(here, '"by" must be player or gm')
           break
@@ -338,7 +388,7 @@ export function checkRule(rule: unknown, outside: Outside = {}): Checked {
           }
           if (step.table !== undefined) {
             const table = tables[String(step.table)]
-            if (!known(tables, String(step.table))) say(here, `no table "${String(step.table)}"`)
+            if (!known(tables, String(step.table), 'tables')) say(here, `no table "${String(step.table)}"`)
             if (isObject(table) && isObject(table.rows)) {
               for (const [key, outcome] of Object.entries(table.rows)) {
                 effectName(`tables.${String(step.table)}.${key}`, outcome)
@@ -369,6 +419,7 @@ export function checkRule(rule: unknown, outside: Outside = {}): Checked {
             if (isObject(step.with)) facts.carried.push(...Object.keys(step.with))
           }
           if (step.for !== undefined) span(`${here}.for`, step.for)
+          if (step.area !== undefined) area(`${here}.area`, step.area)
           break
         case 'remove':
           oneOf('condition', 'feature', 'property')
@@ -394,7 +445,9 @@ export function checkRule(rule: unknown, outside: Outside = {}): Checked {
             (!Array.isArray(step.options) || step.options.length < 2 || !step.options.every(isName))) {
             say(here, 'needs at least two options')
           }
-          if (step.from !== undefined && !known(tables, String(step.from))) say(here, `no table "${String(step.from)}"`)
+          if (step.from !== undefined && !known(tables, String(step.from), 'tables')) say(here, `no table "${String(step.from)}"`)
+          // An answer chosen from a table holds one of its rows, or one live instance of them, such as a clock.
+          if (step.from !== undefined && isName(step.as)) facts.instances[step.as] = String(step.from)
           if (step.count !== undefined) formula(`${here}.count`, step.count)
           // A filter reads each offered row as `row`, so `row.level` names a column, not a Property.
           if (step.filter !== undefined) {
@@ -497,6 +550,18 @@ export function checkRule(rule: unknown, outside: Outside = {}): Checked {
   const actionEntry = (here: string, action: unknown) => {
     if (!isObject(action)) return say(here, 'must be an object')
     unknown(here, action, ACTION_KEYS)
+    // The action of one live instance, such as a potion: its cost and steps read that instance by the name in `as`.
+    if (action.instance !== undefined) {
+      const instance = action.instance
+      if (!isObject(instance) || !isName(instance.table) || !isName(instance.as) || Object.keys(instance).length !== 2) {
+        say(here, 'instance is { table, as }: the table whose live instance takes this action, and the name it is read by')
+      } else {
+        if (!known(tables, instance.table, 'tables')) say(here, `no table "${instance.table}"`)
+        facts.instances[instance.as] = instance.table
+        locals.add(instance.as)
+      }
+    }
+    if (action.area !== undefined) area(`${here}.area`, action.area)
     if (['effect', 'steps', 'builtIn'].filter((key) => action[key] !== undefined).length !== 1) {
       say(here, 'needs exactly one of effect, steps, builtIn')
     }
@@ -719,6 +784,14 @@ function reach(from: string, calls: Map<string, string[]>): string[] {
   return [...seen]
 }
 
+/** A d20 check that adds nothing is allowed, but usually a bonus was left out (design round 2, section 3.2). */
+export function rollWarning(check: unknown): string | undefined {
+  if (isObject(check) && typeof check.dice === 'string' && /^1?d20$/.test(check.dice) && check.type !== 'manual' && check.add === undefined) {
+    return 'a d20 check that adds nothing: is a bonus missing?'
+  }
+  return undefined
+}
+
 /** One DiceCheck. A roll type file must name each check's `type`; a rule may leave it out. */
 export function checkRoll(check: unknown, at: string, needsType = false): string[] {
   if (!isObject(check)) return [`${at}: must be an object`]
@@ -760,6 +833,19 @@ export function checkRoll(check: unknown, at: string, needsType = false): string
       if (!(error instanceof FormulaError)) throw error
       say(error.message)
     }
+  }
+  if (check.traits !== undefined) {
+    const traits = check.traits
+    if (!Array.isArray(traits) || !traits.length || !traits.every(isName) || new Set(traits).size !== traits.length) {
+      say('traits must be a list of different names, such as ["attack", "ranged", "spell"]')
+    }
+  }
+  if (check.resolution !== undefined && !RESOLUTIONS.includes(check.resolution as never)) {
+    say(`resolution is one of ${RESOLUTIONS.join(', ')}`)
+  }
+  const resolved = Array.isArray(check.traits) ? check.traits.filter((t) => RESOLVED_TRAITS.includes(t as string)) : []
+  if (resolved.length && check.resolution === undefined) {
+    say(`a check with the trait ${resolved.join(' and ')} says how it resolves: resolution is ${RESOLUTIONS.join(' or ')}`)
   }
   if (check.bands !== undefined) {
     const list = check.bands

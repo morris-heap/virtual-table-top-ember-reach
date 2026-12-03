@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest'
 import { checkRoll, checkRule, slotProperty, type Economy } from '../src/rules/check.ts'
 import { lookedUp, parseFormula } from '../src/rules/formula.ts'
-import { costsWithoutAction, gameActions, gameWarnings, type GameSetFile, type RuleRecord } from '../src/rules/records.ts'
+import { costsWithoutAction, gameActions, gameProblems, type GameSetFile, type RuleRecord } from '../src/rules/records.ts'
 
 const economy: Economy = { slots: ['action', 'bonus-action', 'reaction'], offTurn: ['reaction'] }
 const problems = (rule: unknown, outside = {}) => checkRule(rule, { economy, ...outside }).problems.join('\n')
@@ -170,27 +170,27 @@ describe('a priced row needs an action', () => {
   })
 })
 
-describe('warnings across a game', () => {
+describe('dead ends across a game', () => {
   const record = (id: string, rule: object) =>
     ({ id: `g:x:${id}`, sourceId: 'g', rule, coverage: 'full', gaps: [] }) as unknown as RuleRecord
   const files = (...records: RuleRecord[]) => [{ records }]
 
-  it('warns about an effect that nothing starts, in any rule of the game', () => {
+  it('refuses an effect that nothing starts, in any rule of the game', () => {
     const lonely = record('a', effect({ do: 'set', property: 'grit', value: 1 }))
-    expect(gameWarnings(files(lonely), [])).toContain('g:x:a: nothing starts the effect "e"')
+    expect(gameProblems(files(lonely), [])).toContain('g:x:a: nothing starts the effect "e"')
   })
 
   it('counts an effect another rule of the same game starts', () => {
     const defines = record('a', { effects: { heal: [{ do: 'set', property: 'grit', value: 'maxGrit' }] } })
     const starts = record('b', { uses: ['heal'], actions: { mend: { effect: 'heal', grantedBy: 'basic' } } })
-    expect(gameWarnings(files(defines, starts), []).filter((w) => w.includes('nothing starts'))).toEqual([])
+    expect(gameProblems(files(defines, starts), []).filter((w: string) => w.includes('nothing starts'))).toEqual([])
   })
 
-  it('warns about a Property written that no rule reads', () => {
+  it('refuses a Property written that no rule reads', () => {
     const writes = record('a', { actions: { mark: { steps: [{ do: 'set', property: 'marked', value: true }], grantedBy: 'basic' } } })
-    expect(gameWarnings(files(writes), [])).toContain('g:x:a: no rule reads "marked"')
+    expect(gameProblems(files(writes), [])).toContain('g:x:a: no rule reads "marked"')
     const reads = record('b', { modifiers: [{ on: 'boons', op: 'add', value: 1, when: 'target.marked' }] })
-    expect(gameWarnings(files(writes, reads), [])).not.toContain('g:x:a: no rule reads "marked"')
+    expect(gameProblems(files(writes, reads), [])).not.toContain('g:x:a: no rule reads "marked"')
   })
 })
 

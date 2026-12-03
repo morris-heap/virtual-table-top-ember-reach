@@ -248,6 +248,49 @@ written that no rule reads. Most are rules the sample doesn't include (a move's 
 rule uses). They become errors when names resolve (VTTER-132). So do rolls named after a shared check that no game
 defines yet, such as `roll:weapon-damage` or `roll:attack`.
 
+## After shared definitions (VTTER-132)
+
+Each game now defines once what its rules read, in `tools/importer/labels/shared/`
+([decision](../decisions/2026-12-03-shared-definitions.md), [format](rule-format.md#shared-definitions)), and the
+warnings above are errors. Every record was rewritten to read the shared names, to start each effect, and to reach
+clocks and item uses as live instances; 103 records changed, listed with why in
+[`labels/changelog.md`](../../tools/importer/labels/changelog.md). These are format changes, not labeling errors: no
+person has checked them yet.
+
+- **Names: 143 unresolved → 0.** Derived stats are formula Properties of each game's creature table (`actor.spellDc`,
+  `<ability>Save`, Emberreach's `dodge`), and a Test's own fields (`test.kind`, `test.skill`) became Properties of the
+  creature or local values the rule binds.
+- **Dead ends: 88 → 0.** Before this change `npm run rules -- validate` printed 92 warnings: 4 per-game lines
+  counting the 143 unresolved names above, 41 effects nothing started, and 47 Properties written that nothing read.
+  The 47 are one warning per writing record, 39 distinct Properties: `subclass` and `preparedSpells` were each
+  written by three records, and `feats`, `stress`, `phase` and `healingClock` by two. (The section above says 45; it
+  was counted before the last relabel of VTTER-131. The VTTER-132 plan said 91, a miscount of the same 92.) Most
+  effects gained the action or handler the source names. Some Properties gained a real reader (Emberreach's
+  attributes are read by the Test, its level-5 bonuses by the attack and spell Tests); some were story and stopped
+  being stored.
+- **Named checks:** D&D's generic `d20-test` became twelve checks with traits, so Bane hits `trait:attack` and
+  `trait:save`; Dungeon World's Hack and Slash and Volley, and Emberreach's attack, spell and dodge Tests, are named
+  checks. Blades has none.
+- **Areas, weapons, hazards and items** are shared tables. A roll can name a dice Property, so Emberreach's weapon damage
+  lost its `roll-change` gap. Clocks and item uses are live instances, so making a mission or project clock (Blades) is
+  the `entity` gap.
+
+| | Settled | Shared |
+|---|---|---|
+| `full` / `partial` / `manual` | 92 / 138 / 20 | 94 / 134 / 22 |
+| `roll-change` | 9 | 7 |
+| `choice` | 13 | 14 |
+
+8 ratings changed: two Emberreach damage rules up to `full`, two Blades clock rules down to `manual`, and four gained a
+gap they had hidden (a choice of several clocks, repeating a breath for each creature, the GM's DC, a reputation that is
+only story).
+
+**Escapes.** 16 Properties are read only by a rule outside the sample (`readBy`), all in third-party games: D&D's
+subclass, feats and prepared spells, Dungeon World's known moves and spellbook, Blades' stress and rep, and others.
+23 actions were added so an effect has something to start it, each an action the source rule names (a monster's
+Multiattack, a Dungeon World move's trigger, Blades' push and resist). `npm run rules -- report` lists every one.
+VTTER-147 (classes, feats, talents and moves) should replace most `readBy` entries with real readers.
+
 ## Using the labels for a model
 
 The labels are model output. Before training anything on them, check the terms on training with an AI model's output,

@@ -152,6 +152,22 @@ export function namesIn(formula: Formula): { names: string[]; conditions: string
   return found
 }
 
+/** Every number written in a formula, such as the 8 in `8 + proficiency`. */
+export function numbersIn(formula: Formula): number[] {
+  switch (formula.kind) {
+    case 'number':
+      return [formula.value]
+    case 'unary':
+      return numbersIn(formula.of)
+    case 'binary':
+      return [...numbersIn(formula.left), ...numbersIn(formula.right)]
+    case 'call':
+      return formula.args.flatMap(numbersIn)
+    default:
+      return []
+  }
+}
+
 /** The tables a formula reads with `lookup`. `count` may also read a Property of the Entity, so it isn't listed. */
 export function lookedUp(formula: Formula): string[] {
   switch (formula.kind) {

@@ -20,6 +20,10 @@ and VTTER-148 (section 4, the page-layout fixes).
   error in a GameSet, and `npm run rules -- validate` lists each labeled game's unresolved names as a warning. Part 2
   adds the shared definitions of sections 3.1 to 3.4 and 3.9 to 3.11, relabels the records, and turns these warnings
   into errors.
+  *2026-12-03 (VTTER-132, part 2):* done. Sections 3.1 to 3.4 and 3.9 to 3.11 are in `tools/importer/labels/shared/`
+  and the [rule format](rule-format.md#shared-definitions); the [decision](../decisions/2026-12-03-shared-definitions.md)
+  adds live instances for clocks and item uses. Unresolved names, unstarted effects and unread Properties are errors,
+  and all 250 records pass ([results](rule-format-results.md#after-shared-definitions-vtter-132)).
 - "Area attack" is the app's general category, but each game's checks use that game's own traits: a D&D breath weapon
   has `area` and `save`, not `attack`. `resolution` stays separate from traits (section 3.2).
 - Shared definitions cover only what the 250 sampled records refer to, in `tools/importer/labels/shared/`, and stay

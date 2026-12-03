@@ -5,55 +5,49 @@
   "checks": {
     "test": {
       "coverage": "partial",
-      "gaps": [
-        "roll-change"
-      ],
-      "note": "Natural 20, natural 1 and the Boon or Bane die have no field.",
+      "gaps": ["roll-change"],
+      "note": "Natural 20, natural 1 and the Boon or Bane die have no field. The rule binds the DC as dc.",
       "check": {
-        "type": "add-and-beat",
-        "dice": "1d20",
-        "add": "attribute + skill",
-        "against": "dc",
-        "bands": [
-          [
-            -4,
-            "failure"
-          ],
-          [
-            -1,
-            "success-at-a-cost"
-          ],
-          [
-            4,
-            "success"
-          ],
-          [
-            null,
-            "strong-success"
-          ]
-        ]
+        "type": "add-and-beat", "dice": "1d20", "add": "attributeValue + skillRank", "against": "dc",
+        "bands": [[-4, "failure"], [-1, "success-at-a-cost"], [4, "success"], [null, "strong-success"]],
+        "traits": ["test"]
+      }
+    },
+    "attack-test": {
+      "coverage": "partial",
+      "gaps": ["roll-change"],
+      "note": "Heroes roll to hit against the foe's Defense. Natural 20 and natural 1 have no field.",
+      "check": {
+        "type": "add-and-beat", "dice": "1d20", "add": "attributeValue + skillRank + attackBonus", "against": "target.defense",
+        "bands": [[-4, "failure"], [-1, "success-at-a-cost"], [4, "success"], [null, "strong-success"]],
+        "traits": ["test", "attack"], "resolution": "attack-roll"
+      }
+    },
+    "spell-test": {
+      "coverage": "partial",
+      "gaps": ["roll-change"],
+      "note": "The casting attribute plus Spellcraft, against the DC the spell names (Defense, Resolve or its own). Natural 20 and natural 1 have no field.",
+      "check": {
+        "type": "add-and-beat", "dice": "1d20", "add": "lookup(self, castingAttribute) + spellcraft + spellBonus", "against": "dc",
+        "bands": [[-4, "failure"], [-1, "success-at-a-cost"], [4, "success"], [null, "strong-success"]],
+        "traits": ["test", "spell"], "resolution": "attack-roll"
+      }
+    },
+    "dodge-test": {
+      "coverage": "partial",
+      "gaps": ["roll-change"],
+      "note": "Heroes roll to dodge against the foe's attack DC, bound as dc. Natural 20 and natural 1 have no field.",
+      "check": {
+        "type": "add-and-beat", "dice": "1d20", "add": "dodge", "against": "dc",
+        "bands": [[-4, "failure"], [-1, "success-at-a-cost"], [4, "success"], [null, "strong-success"]],
+        "traits": ["test", "dodge", "save"], "resolution": "save"
       }
     },
     "supply": {
       "coverage": "partial",
-      "gaps": [
-        "roll-change"
-      ],
+      "gaps": ["roll-change"],
       "note": "The die shrinks from d8 to d6 to d4. A DiceCheck has one fixed die.",
-      "check": {
-        "type": "result-bands",
-        "dice": "1d8",
-        "bands": [
-          [
-            2,
-            "step-down"
-          ],
-          [
-            null,
-            "hold"
-          ]
-        ]
-      }
+      "check": { "type": "result-bands", "dice": "1d8", "bands": [[2, "step-down"], [null, "hold"]] }
     }
   }
 }

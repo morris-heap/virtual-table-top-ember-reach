@@ -1,0 +1,137 @@
+{
+  "sourceId": "dnd-srd-5.2.1",
+  "license": "CC-BY-4.0",
+  "attribution": "This work includes material from the System Reference Document 5.2.1 (\"SRD 5.2.1\") by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.",
+  "tables": {
+    "creature": {
+      "object": "entity",
+      "locator": "sources/dnd-srd-5.2.1/plain.txt#Ability Scores and Modifiers", "coverage": "partial", "gaps": ["judgment"],
+      "note": "Whether you are in Dim Light, listening, in a liquid or aloft is a person's call. A Plant creature and one that never sleeps are stat block facts.",
+      "properties": {
+        "str": { "type": "int", "min": 1, "max": 30 },
+        "dex": { "type": "int", "min": 1, "max": 30 },
+        "con": { "type": "int", "min": 1, "max": 30 },
+        "int": { "type": "int", "min": 1, "max": 30 },
+        "wis": { "type": "int", "min": 1, "max": 30 },
+        "cha": { "type": "int", "min": 1, "max": 30 },
+        "strMod": { "type": "formula", "value": "floor((str - 10) / 2)" },
+        "dexMod": { "type": "formula", "value": "floor((dex - 10) / 2)" },
+        "conMod": { "type": "formula", "value": "floor((con - 10) / 2)" },
+        "intMod": { "type": "formula", "value": "floor((int - 10) / 2)" },
+        "wisMod": { "type": "formula", "value": "floor((wis - 10) / 2)" },
+        "chaMod": { "type": "formula", "value": "floor((cha - 10) / 2)" },
+        "level": { "type": "int", "min": 1, "max": 20 },
+        "proficiency": { "type": "formula", "value": "2 + floor((level - 1) / 4)" },
+        "strSaveProficient": { "type": "boolean", "default": false },
+        "dexSaveProficient": { "type": "boolean", "default": false },
+        "conSaveProficient": { "type": "boolean", "default": false },
+        "intSaveProficient": { "type": "boolean", "default": false },
+        "wisSaveProficient": { "type": "boolean", "default": false },
+        "chaSaveProficient": { "type": "boolean", "default": false },
+        "strSave": { "type": "formula", "value": "strMod + if(strSaveProficient, proficiency, 0)" },
+        "dexSave": { "type": "formula", "value": "dexMod + if(dexSaveProficient, proficiency, 0)" },
+        "conSave": { "type": "formula", "value": "conMod + if(conSaveProficient, proficiency, 0)" },
+        "intSave": { "type": "formula", "value": "intMod + if(intSaveProficient, proficiency, 0)" },
+        "wisSave": { "type": "formula", "value": "wisMod + if(wisSaveProficient, proficiency, 0)" },
+        "chaSave": { "type": "formula", "value": "chaMod + if(chaSaveProficient, proficiency, 0)" },
+        "athleticsProficient": { "type": "boolean", "default": false },
+        "acrobaticsProficient": { "type": "boolean", "default": false },
+        "strAthletics": { "type": "formula", "value": "strMod + if(athleticsProficient, proficiency, 0)" },
+        "dexAcrobatics": { "type": "formula", "value": "dexMod + if(acrobaticsProficient, proficiency, 0)" },
+        "spellcastingAbility": { "type": "string", "options": ["int", "wis", "cha"] },
+        "spellMod": { "type": "formula", "value": "if(spellcastingAbility == 'int', intMod, if(spellcastingAbility == 'wis', wisMod, chaMod))" },
+        "spellAttack": { "type": "formula", "value": "spellMod + proficiency" },
+        "spellDc": { "type": "formula", "value": "8 + spellMod + proficiency" },
+        "slot": { "type": "int", "min": 0, "max": 9, "default": 0, "live": true },
+        "ac": { "type": "int", "min": 0 },
+        "hp": { "type": "int", "min": 0, "live": true },
+        "maxHp": { "type": "int", "min": 1 },
+        "speed": { "type": "int", "min": 0 },
+        "size": { "type": "string", "options": ["tiny", "small", "medium", "large", "huge", "gargantuan"] },
+        "exhaustion": { "type": "int", "min": 0, "max": 6, "default": 0, "live": true, "readBy": "sources/dnd-srd-5.2.1/plain.txt#Exhaustion [Condition]" },
+        "attitude": { "type": "string", "options": ["friendly", "indifferent", "hostile"], "live": true, "readBy": "sources/dnd-srd-5.2.1/plain.txt#Influence [Action]" },
+        "weapon": { "type": "reference", "table": "weapons", "live": true },
+        "weaponMod": { "type": "formula", "value": "if(weapon.finesse, max(strMod, dexMod), if(weapon.attribute == 'dex', dexMod, strMod))" },
+        "weaponAttack": { "type": "formula", "value": "weaponMod + proficiency" },
+        "twoHanding": { "type": "boolean", "default": false, "live": true },
+        "damageTaken": { "type": "int", "min": 0, "default": 0, "live": true },
+        "damageType": { "type": "string", "live": true },
+        "inDimLight": { "type": "boolean", "default": false, "live": true },
+        "inLiquid": { "type": "boolean", "default": false, "live": true },
+        "airborne": { "type": "boolean", "default": false, "live": true },
+        "listening": { "type": "boolean", "default": false, "live": true },
+        "fallDistance": { "type": "int", "min": 0, "default": 0, "live": true },
+        "waterDrunk": { "type": "int", "min": 0, "default": 0, "live": true },
+        "plant": { "type": "boolean", "default": false },
+        "neverSleeps": { "type": "boolean", "default": false },
+        "favoredEnemy": { "type": "int", "min": 0, "default": 0 },
+        "siphonLevel": { "type": "int", "min": 0, "default": 0, "live": true },
+        "subclass": { "type": "string", "readBy": "sources/dnd-srd-5.2.1/plain.txt#Level 3: Barbarian Subclass" },
+        "featsTaken": { "type": "string", "readBy": "sources/dnd-srd-5.2.1/plain.txt#Feats" },
+        "preparedSpells": { "type": "string", "readBy": "sources/dnd-srd-5.2.1/plain.txt#Spells" }
+      }
+    },
+    "weapons": {
+      "locator": "sources/dnd-srd-5.2.1/plain.txt#Weapon Properties", "coverage": "partial", "gaps": ["roll-change"],
+      "note": "Finesse, Light, Two-Handed and Versatile are columns; the extra Light attack and Versatile's bigger die are the rules that read them.",
+      "properties": {
+        "damageDie": { "type": "dice" },
+        "attribute": { "type": "string", "options": ["str", "dex"], "default": "str" },
+        "ranged": { "type": "boolean", "default": false },
+        "finesse": { "type": "boolean", "default": false },
+        "light": { "type": "boolean", "default": false },
+        "twoHanded": { "type": "boolean", "default": false },
+        "versatile": { "type": "boolean", "default": false },
+        "reach": { "type": "boolean", "default": false },
+        "thrown": { "type": "boolean", "default": false }
+      }
+    },
+    "areas": {
+      "locator": "sources/dnd-srd-5.2.1/plain.txt#Cone [Area of Effect]", "coverage": "partial", "gaps": ["spatial"],
+      "note": "Each shape's own glossary entry. Which creatures are inside is spatial.",
+      "properties": { "parameters": { "type": "string" }, "origin": { "type": "string" }, "includesOrigin": { "type": "boolean" } },
+      "rows": {
+        "cone": { "parameters": "length", "origin": "point", "includesOrigin": false },
+        "cube": { "parameters": "size", "origin": "point on a face", "includesOrigin": false },
+        "cylinder": { "parameters": "radius height", "origin": "center of the top or bottom", "includesOrigin": true },
+        "emanation": { "parameters": "distance", "origin": "creature or object", "includesOrigin": false },
+        "line": { "parameters": "length width", "origin": "point", "includesOrigin": false },
+        "sphere": { "parameters": "radius", "origin": "point", "includesOrigin": true }
+      }
+    },
+    "hazards": {
+      "locator": "sources/dnd-srd-5.2.1/plain.txt#Falling [Hazard]", "coverage": "partial", "gaps": ["parameter"],
+      "note": "Falling and dehydration. One rule for every hazard can't read a die size from a row, so each hazard's rule reads its own row.",
+      "properties": {
+        "trigger": { "type": "string" },
+        "perUnit": { "type": "int", "min": 0, "default": 0 },
+        "unit": { "type": "string", "default": "" },
+        "maximumDice": { "type": "int", "min": 0, "default": 0 },
+        "damageType": { "type": "string", "default": "" },
+        "condition": { "type": "string", "default": "" },
+        "mitigation": { "type": "string", "default": "" }
+      },
+      "rows": {
+        "falling": { "trigger": "fall-end", "perUnit": 10, "unit": "feet", "maximumDice": 20, "damageType": "bludgeoning", "condition": "prone", "mitigation": "land-in-liquid" },
+        "dehydration": { "trigger": "day-end", "condition": "exhaustion" }
+      }
+    },
+    "items": {
+      "locator": "sources/dnd-srd-5.2.1/plain.txt#Attunement", "coverage": "full", "gaps": [],
+      "note": "Rows are each item's own record; an item's charges and attunement belong to the item you hold.",
+      "properties": {
+        "type": { "type": "string" },
+        "rarity": { "type": "string" },
+        "attunement": { "type": "boolean", "default": false },
+        "maxCharges": { "type": "int", "min": 0, "default": 0 }
+      },
+      "instance": {
+        "attuned": { "type": "boolean", "default": false },
+        "charges": { "type": "int", "min": 0, "max": "maxCharges", "default": "maxCharges" }
+      }
+    }
+  },
+  "none": {
+    "clocks": "The SRD keeps no progress clocks."
+  }
+}

@@ -3,28 +3,70 @@
   "license": "CC-BY-4.0",
   "attribution": "This work includes material from the System Reference Document 5.2.1 (\"SRD 5.2.1\") by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.",
   "checks": {
-    "d20-test": {
-      "coverage": "partial",
-      "gaps": [
-        "roll-change"
-      ],
+    "melee-weapon-attack": {
+      "coverage": "partial", "gaps": ["roll-change"],
       "note": "Rolling two dice and keeping one, and natural 20 or 1, have no field.",
-      "check": {
-        "type": "add-and-beat",
-        "dice": "1d20",
-        "add": "modifier",
-        "against": "dc",
-        "bands": [
-          [
-            -1,
-            "failure"
-          ],
-          [
-            null,
-            "success"
-          ]
-        ]
-      }
+      "check": { "type": "add-and-beat", "dice": "1d20", "add": "weaponAttack", "against": "target.ac", "traits": ["d20-test", "attack", "melee", "weapon"], "resolution": "attack-roll" }
+    },
+    "ranged-weapon-attack": {
+      "coverage": "partial", "gaps": ["roll-change"],
+      "note": "Rolling two dice and keeping one, and natural 20 or 1, have no field.",
+      "check": { "type": "add-and-beat", "dice": "1d20", "add": "weaponAttack", "against": "target.ac", "traits": ["d20-test", "attack", "ranged", "weapon"], "resolution": "attack-roll" }
+    },
+    "melee-spell-attack": {
+      "coverage": "partial", "gaps": ["roll-change"],
+      "note": "Rolling two dice and keeping one, and natural 20 or 1, have no field.",
+      "check": { "type": "add-and-beat", "dice": "1d20", "add": "spellAttack", "against": "target.ac", "traits": ["d20-test", "attack", "melee", "spell"], "resolution": "attack-roll" }
+    },
+    "ranged-spell-attack": {
+      "coverage": "partial", "gaps": ["roll-change"],
+      "note": "Rolling two dice and keeping one, and natural 20 or 1, have no field.",
+      "check": { "type": "add-and-beat", "dice": "1d20", "add": "spellAttack", "against": "target.ac", "traits": ["d20-test", "attack", "ranged", "spell"], "resolution": "attack-roll" }
+    },
+    "unarmed-strike": {
+      "coverage": "partial", "gaps": ["roll-change"],
+      "note": "Rolling two dice and keeping one, and natural 20 or 1, have no field.",
+      "check": { "type": "add-and-beat", "dice": "1d20", "add": "strMod + proficiency", "against": "target.ac", "traits": ["d20-test", "attack", "melee", "unarmed"], "resolution": "attack-roll" }
+    },
+    "monster-attack": {
+      "coverage": "partial", "gaps": ["roll-change"],
+      "note": "A stat block's attack roll: the rule binds the bonus it lists as attackBonus. Natural 20 or 1 have no field.",
+      "check": { "type": "add-and-beat", "dice": "1d20", "add": "attackBonus", "against": "target.ac", "traits": ["d20-test", "attack"], "resolution": "attack-roll" }
+    },
+    "str-save": {
+      "coverage": "partial", "gaps": ["roll-change"],
+      "note": "The rule binds the DC as dc. Rolling two dice and keeping one has no field.",
+      "check": { "type": "add-and-beat", "dice": "1d20", "add": "strSave", "against": "dc", "traits": ["d20-test", "save"], "resolution": "save" }
+    },
+    "dex-save": {
+      "coverage": "partial", "gaps": ["roll-change"],
+      "note": "The rule binds the DC as dc. Rolling two dice and keeping one has no field.",
+      "check": { "type": "add-and-beat", "dice": "1d20", "add": "dexSave", "against": "dc", "traits": ["d20-test", "save"], "resolution": "save" }
+    },
+    "con-save": {
+      "coverage": "partial", "gaps": ["roll-change"],
+      "note": "The rule binds the DC as dc. Rolling two dice and keeping one has no field.",
+      "check": { "type": "add-and-beat", "dice": "1d20", "add": "conSave", "against": "dc", "traits": ["d20-test", "save"], "resolution": "save" }
+    },
+    "int-save": {
+      "coverage": "partial", "gaps": ["roll-change"],
+      "note": "The rule binds the DC as dc. Rolling two dice and keeping one has no field.",
+      "check": { "type": "add-and-beat", "dice": "1d20", "add": "intSave", "against": "dc", "traits": ["d20-test", "save"], "resolution": "save" }
+    },
+    "wis-save": {
+      "coverage": "partial", "gaps": ["roll-change"],
+      "note": "The rule binds the DC as dc. Rolling two dice and keeping one has no field.",
+      "check": { "type": "add-and-beat", "dice": "1d20", "add": "wisSave", "against": "dc", "traits": ["d20-test", "save"], "resolution": "save" }
+    },
+    "cha-save": {
+      "coverage": "partial", "gaps": ["roll-change"],
+      "note": "The rule binds the DC as dc. Rolling two dice and keeping one has no field.",
+      "check": { "type": "add-and-beat", "dice": "1d20", "add": "chaSave", "against": "dc", "traits": ["d20-test", "save"], "resolution": "save" }
+    },
+    "ability-check": {
+      "coverage": "partial", "gaps": ["roll-change"],
+      "note": "The rule binds the ability or skill bonus as bonus and the DC as dc. Rolling two dice and keeping one has no field.",
+      "check": { "type": "add-and-beat", "dice": "1d20", "add": "bonus", "against": "dc", "traits": ["d20-test", "check"] }
     }
   }
 }

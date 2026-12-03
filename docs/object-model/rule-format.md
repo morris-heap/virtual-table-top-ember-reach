@@ -57,12 +57,12 @@ The ticket's words map onto it like this:
 |---|---|---|
 | `set` | `property` or `as`, `value` | `value` may be `[]` to empty a table. With `as`, it keeps a [local value](#local-values) instead |
 | `add` | `property`, and `value` or `row` | A negative value takes away |
-| `roll` | `dice` or `check`, `add`, `as`, `by` | `dice` is `2d6` or `rods d6`. `by` is `player` or `gm` |
+| `roll` | `dice` or `check`, `add`, `as`, `by`, `area` | `dice` is `2d6`, `rods d6`, or a `dice` Property such as `weapon.damageDie`. `by` is `player` or `gm` |
 | `pick` | `from`, and `bands` or `table` | `bands` are `[upTo, effect]` pairs, rising, `upTo` included, the last `null`. A `table` row names an effect |
-| `apply` | `effect`, `condition` or `feature`, `until`, `for`, `amount`, `with` | `amount` and the named values in `with` are handed to the effect or condition. `for` is `{ count, unit }`, in rounds, minutes, hours or days |
+| `apply` | `effect`, `condition` or `feature`, `until`, `for`, `amount`, `with`, `area` | `amount` and the named values in `with` are handed to the effect or condition, which reads them by name (an effect) or as `condition.<name>`. `for` is `{ count, unit }`, in rounds, minutes, hours or days |
 | `remove` | `condition` or `feature`, or `property` and `row` | |
 | `move` | `distance`, `toward`, `away` | |
-| `ask` | `who`, `as`, `options` or `from`, `count`, `filter` | `who` is `player`, `gm` or `target`. Two or more named options, or `count` rows of the table named by `from`. `filter` offers only the rows it is true for, reading each as `row`, as in `row.class != class and row.level <= level - 1` |
+| `ask` | `who`, `as`, `options` or `from`, `count`, `filter` | `who` is `player`, `gm` or `target`. Two or more named options, or `count` rows of the table named by `from`. `filter` offers only the rows it is true for, reading each as `row`, as in `row.class != class and row.level <= level - 1`. From a table with live instances, the answer is one instance, read as `<as>.<Property>` ([Live instances](#live-instances)) |
 
 Every step may have `target` (`self`, `target`, `side`, `group:<type>`, `game`, `within N`, or `condition` for the
 condition whose handler started the effect) and `when`. `side` is everyone on `self`'s
@@ -151,7 +151,7 @@ effect** (unnamed, made by one talent or spell) in the record that makes it. The
 **Order and stacking.** Each Property names how its modifiers combine: `sum`, `max`, `top` or `each`, as map Properties
 do. On one Property, `set` applies first, then `add`, then `at-least` and `at-most`, and between two `set` modifiers the
 one applied last wins. `roll:name` matches a roll of the
-DiceCheck `name`; matching by trait, such as every `attack`, comes with check traits (VTTER-132). Dice added to a typed
+DiceCheck `name`, and `trait:name` every roll of a check with that trait, such as every `attack` ([Named checks](#dicechecks)). Dice added to a typed
 damage roll take its type, unless the modifier names its own.
 
 **Dice pools.** `extra-dice` on a `dice-pool` check adds its dice to the pool's count, and the pool's `keep` rule reads
@@ -209,6 +209,8 @@ immediate actions with a trade and a full round. No source with those economies 
 | `limit` | `{ count, per }`, per `turn`, `round`, `battle`, `scene`, `rest`, `day` or an event. This replaces a flag a rule sets and checks by hand |
 | `grantedBy` | `basic` for every creature, or one `{ kind: name }`, such as `{ "talent": "Taunt" }` or `{ "spell": "Bane" }` |
 | `time` | `{ count, unit }` for an activity outside a battle, such as a spell that takes a minute to cast |
+| `area` | `{ shape, from, …parameters }`: a row of the game's `areas` table and exactly its parameters ([Areas](#areas)) |
+| `instance` | `{ table, as }`: the action belongs to one live instance of that table, such as a potion, and reads it by `as` |
 
 `has()` takes an Entity first when it asks about another: `has(target, down)`.
 
@@ -256,6 +258,72 @@ A game's roll types are written apart from its rules, in `tools/importer/labels/
 
 These six are all the types. Every roll fires `rolled:<check>` before its result is used, and gives `.total`,
 `.natural` and `.margin` to a rule that keeps it with `as`.
+
+**Named checks** (design round 2, section 3.2). A check may carry `traits`, such as `attack`, `melee`, `ranged`,
+`spell`, `weapon`, `area` or `save`, each game using its own, and a `resolution`: `attack-roll` (the roller against a
+defense) or `save` (each target against a DC). A check with the trait `attack` or `save` must say how it resolves. A
+rule that cares about every roll of a kind matches the trait: a modifier `on: "trait:attack"`, a handler or action on
+`rolled:trait:save`. A trait no check of the game has is refused. A check may read values the rule binds just before
+the roll, such as a save's `dc` or an ability check's `bonus`. A d20 check that adds nothing is a warning.
+
+```json
+"ranged-spell-attack": { "type": "add-and-beat", "dice": "1d20", "add": "spellAttack", "against": "target.ac",
+  "traits": ["d20-test", "attack", "ranged", "spell"], "resolution": "attack-roll" }
+```
+
+## Shared definitions
+
+A game defines things once in its core rules, and its other rules refer to them by name (design round 2, section 3).
+`tools/importer/labels/shared/<game>.json` holds them for each labeled game: `properties` (the game's own), `groups`,
+`formulas`, `tables`, `effects` and `conditions`, in the shape a GameSet version holds them. Each entry is labeled like
+a record, with the `locator` of the rule it comes from, `coverage` and `gaps`, and stays out of the sample's numbers.
+`none` says which kinds the game has none of (`areas`, `weapons`, `hazards`, `clocks`, `items`, `attacks`), and why.
+
+- **Derived stats are formula Properties of the creature table** (`object: "entity"`), worked out from that creature's
+  other Properties and read as `actor.<name>` or `target.<name>`: `actor.spellDc`, `target.ac`, `<ability>Save`.
+  Game-level `formulas` hold only values that belong to no one creature.
+- **Every name must resolve**: to a local value, a value handed in by `apply`, a formula, a table and its column, or a
+  declared Property. An effect nothing starts and a Property a rule writes that nothing reads are refused too.
+- **`readBy`.** A labeled third-party game may declare a Property with `readBy: "<locator>"`, naming the rule outside
+  the sample that reads it. It fails as stale once a sampled rule reads the Property, and it is refused in our own
+  games and in a GameSet version, which need a real reader. An action added only so an effect has a starter carries
+  `added: { locator, coverage, gaps }`. `npm run rules -- report` lists both.
+- **Our own numbers point at `/data`.** In a shared file of our own work, every number but 0 has a pointer in `data`
+  (`"tables.hero.properties.level.max": "character.json#levels.max"`), checked by `npm test`.
+- **Publishing.** Shared definitions belong to one GameSet. `npm run gameset -- publish` copies them into a version file
+  without their labels; only our own work is published.
+
+### Areas
+
+An `areas` table has one row per shape, with `parameters` (names separated by spaces), `origin` and `includesOrigin`.
+An action, or a `roll` or `apply` step, refers to a shape and gives exactly its parameters:
+`"area": { "shape": "cone", "from": "self", "length": 30 }`. `from` is `self`, `target` or `within N`. Who is inside
+stays `spatial`, and doing something to each of them stays `repeat`.
+
+### Weapons, hazards and items
+
+A `weapons` table gives each weapon's damage die and attribute (and flags such as `light` or `versatile`), and a
+creature's `weapon` is a `reference` to it, so damage reads `weapon.damageDie` and `weapon.attribute`. A `hazards` table
+gives each hazard's trigger, damage per unit, maximum, damage type, condition and mitigation. An `items` table gives
+each item's type, rarity, attunement and uses.
+
+### Live instances
+
+A GameSet's tables are fixed definitions of kinds. What changes in play, such as a clock's ticks or a potion's uses
+left, belongs to a **live instance** of a row, made during play and stored with the campaign, never in the GameSet. A
+table lists those Properties in `instance`. An int's `min`, `max` or `default` may be a formula over the row's columns.
+With no default, the Property is set when the instance is made, as a clock's name is.
+
+```json
+"clocks": { "properties": { "kind": { "type": "string" } },
+  "rows": { "faction": { "kind": "faction" } },
+  "instance": { "segments": { "type": "int", "min": 1 }, "ticks": { "type": "int", "min": 0, "max": "segments", "default": 0 } } }
+```
+
+A rule reaches an instance through a local, never through the table: `{ "do": "ask", "who": "gm", "from": "clocks",
+"as": "clock" }` and then `{ "do": "add", "property": "clock.ticks", "value": 3 }`. An item's own action names its
+instance: `"instance": { "table": "items", "as": "item" }`, then `"pay": { "item.usesLeft": 1 }`. Making or removing
+an instance is the GM's tool, or the `entity` gap.
 
 ## Rating
 
