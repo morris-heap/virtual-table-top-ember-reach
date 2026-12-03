@@ -66,7 +66,8 @@
         "neverSleeps": { "type": "boolean", "default": false },
         "favoredEnemy": { "type": "int", "min": 0, "default": 0 },
         "siphonLevel": { "type": "int", "min": 0, "default": 0, "live": true },
-        "subclass": { "type": "string", "readBy": "sources/dnd-srd-5.2.1/plain.txt#Level 3: Barbarian Subclass" },
+        "attunedCount": { "type": "int", "min": 0, "max": 3, "default": 0, "live": true },
+        "subclass": { "type": "string" },
         "featsTaken": { "type": "string", "readBy": "sources/dnd-srd-5.2.1/plain.txt#Feats" },
         "preparedSpells": { "type": "string", "readBy": "sources/dnd-srd-5.2.1/plain.txt#Spells" }
       }
@@ -89,13 +90,16 @@
     "areas": {
       "locator": "sources/dnd-srd-5.2.1/plain.txt#Cone [Area of Effect]", "coverage": "partial", "gaps": ["spatial"],
       "note": "Each shape's own glossary entry. Which creatures are inside is spatial.",
-      "properties": { "parameters": { "type": "string" }, "origin": { "type": "string" }, "includesOrigin": { "type": "boolean" } },
+      "properties": {
+        "parameters": { "type": "string" }, "origin": { "type": "string" }, "includesOrigin": { "type": "boolean" },
+        "creatorMayInclude": { "type": "boolean", "default": false }, "movesWithOrigin": { "type": "boolean", "default": false }
+      },
       "rows": {
-        "cone": { "parameters": "length", "origin": "point", "includesOrigin": false },
-        "cube": { "parameters": "size", "origin": "point on a face", "includesOrigin": false },
+        "cone": { "parameters": "length", "origin": "point", "includesOrigin": false, "creatorMayInclude": true },
+        "cube": { "parameters": "size", "origin": "point on a face", "includesOrigin": false, "creatorMayInclude": true },
         "cylinder": { "parameters": "radius height", "origin": "center of the top or bottom", "includesOrigin": true },
-        "emanation": { "parameters": "distance", "origin": "creature or object", "includesOrigin": false },
-        "line": { "parameters": "length width", "origin": "point", "includesOrigin": false },
+        "emanation": { "parameters": "distance", "origin": "creature or object", "includesOrigin": false, "creatorMayInclude": true, "movesWithOrigin": true },
+        "line": { "parameters": "length width", "origin": "point", "includesOrigin": false, "creatorMayInclude": true },
         "sphere": { "parameters": "radius", "origin": "point", "includesOrigin": true }
       }
     },
@@ -127,7 +131,8 @@
       },
       "instance": {
         "attuned": { "type": "boolean", "default": false },
-        "charges": { "type": "int", "min": 0, "max": "maxCharges", "default": "maxCharges" }
+        "charges": { "type": "int", "min": 0, "max": "maxCharges", "default": "maxCharges" },
+        "usesLeft": { "type": "int", "min": 0 }
       }
     }
   },

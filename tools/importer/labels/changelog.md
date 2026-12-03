@@ -2,6 +2,57 @@
 
 Newest first. The reasons are in [the results](../../../docs/object-model/rule-format-results.md#after-the-spot-check).
 
+## Spot-check round 3 (VTTER-150, 2026-12-03)
+
+The fixes for all 14 of round 3's disagreements. Each keeps its round 3 mark, which measured it as delivered. A rule
+that needs class levels and progression (VTTER-147) is rated `grant`, as design round 2, section 3.5 rates progression
+rules until features can be granted from it. D&D gained
+basic `attune` and `end-attunement` actions in `labels/gamesets/dnd-srd-5.2.1.json` (a Short Rest with the item, at
+most three), so an item's `attuned` has a rule that sets it. `subclass` is now read by a sampled rule, so its
+`readBy` is gone: 15 remain.
+
+| Record | Before | After | Why |
+|---|---|---|---|
+| dnd-srd-5.2.1 class-features `0e616cd1` | `full` | `partial` (grant) | Labeling. The Fiend subclass is now checked; the spells come at Warlock levels, which need class levels and progression (VTTER-147). |
+| dnd-srd-5.2.1 class-features `0912c93b` | `partial` (spatial, roll-change) | `partial` (spatial, grant) | Format, off the sheet. The die growing with Bard level needs class levels and progression (VTTER-147), the same gap as the Fiend spells; its size is no longer the reason. |
+| emberreach magic `1ab899b6` | `full` | `partial` (parameter) | Labeling. Strain costs 1 Grit per Ember spent, but nothing hands the handler what the cast paid (Twinned's extra included), so it reads the spell's base Ember. |
+| dnd-srd-5.2.1 feats `6ae1e848` | `partial` (rule-change, parameter, roll-change) | `partial` (rule-change, parameter) | Format. Overwhelming Strike reads `.natural` on an attack roll, and deals the increased score as damage through a condition that carries which ability it was. |
+| emberreach foes `1d6ebf4e` | `partial` (parameter, spatial, grant) | `partial` (spatial, grant) | Format. The breath's fire type goes in `with`. |
+
+| Record | Cause | Why |
+|---|---|---|
+| dnd-srd-5.2.1 glossary `36706f28` | Format | The Line is a row of the `areas` table, as the other shapes are. |
+| dnd-srd-5.2.1 magic-items `04e2f0dd` | Format | Sovereign Glue's ounces are its jar's `usesLeft`, a live instance with no default and no cap, since the source gives none; finding it sets them, and spreading pays one. |
+| blades-in-the-dark-srd downtime-and-crew `064e69ef` | Labeling | The GM answers two questions, weakness and defenses, so a plan can take +1d and -1d together. |
+| dnd-srd-5.2.1 magic-items `02804d53` | Labeling | Frost Brand's own instance takes the action when it is drawn, and only if attuned, which the new `attune` action sets. Any other drawn item no longer counts. |
+| dnd-srd-5.2.1 spells `06191d0e` | Labeling | The Sphere grows 20 feet for each slot level above 1; the note is current. |
+| dnd-srd-5.2.1 spells `08b7d9a4` | Labeling | Casting makes the first attack, so it no longer takes a second Action. |
+| dnd-srd-5.2.1 glossary `105540ee` | Labeling | The knowledge table gains Arcana and History. |
+| blades-in-the-dark-srd downtime-and-crew `04134d10` | Format | An empty pool is the pool's `zero`, not a second check. |
+| dungeon-world-data equipment `0b1485ce` | Labeling | The pipeleaf's 6 uses are its `items` row's `maxUses`, so the instance starts with them. |
+| emberreach gear-and-story `24c0d7ad` | Labeling | Heavy armor sets `armorDodge`, which `dodge` already adds, instead of adding +3 again; taking it off ends the Bane and clears it. |
+
+## Before spot-check round 3 (VTTER-150, 2026-12-03)
+
+Format changes, not labeling errors: these records were still written in shapes VTTER-132 replaced, or rated
+`roll-change` for what the format now writes. None is on the round 3 sheet; the sampled records in the same shapes
+(`36706f28`, `04e2f0dd`, `04134d10`, `1d6ebf4e`) are left as delivered until they are marked. The D&D `areas` table
+gained `creatorMayInclude` and `movesWithOrigin`, and Dungeon World gained a `damage` roll type and each character's
+`damageDie`, so nothing the old shapes held is lost.
+
+| Record | Before | After | Why |
+|---|---|---|---|
+| dungeon-world-data moves `306de0c7` | `partial` (roll-change, interrupt) | `partial` (parameter) | Rerolling a damage roll already made is an off-turn action on `rolled:damage` that sets the roll (VTTER-131). Rerolling someone else's needs their damage die, which the roll doesn't hand over. |
+| emberreach callings `0c07e387` | `partial` (roll-change, rule-change) | `partial` (rule-change) | Riposte rolls the weapon's die from the weapons table (`weapon.damageDie`) on a dodge's Strong success; it was left unwritten because the die was a Property. |
+
+| Record | Why |
+|---|---|
+| dnd-srd-5.2.1 glossary `09e11797`, `133d551b`, `19123f1b` | Cone, Emanation and Cylinder are rows of the `areas` table in its shared columns, not an `areas-of-effect` table of their own. Section 3.3. |
+| dnd-srd-5.2.1 magic-items `0a32602b` | Placing the Bag of Holding in another extradimensional space is a Utilize action whose 10-foot-radius Sphere is an `area`. |
+| dnd-srd-5.2.1 class-features `0912c93b` | Wording: the die growing with Bard level reads the class progression (VTTER-147); the die's size is no longer the reason. Its gap moved from `roll-change` to `grant` after round 3 (above). |
+| dungeon-world-data equipment `00c1df98` | The bag's uses belong to the item you carry, a live instance with its 5 uses as `maxUses`; +1 is to any move's roll (`trait:move`). Section 3.11. |
+| dungeon-world-data moves `072b0bc8` | Make Camp pays a use of the ration you carry, a live instance, not a `rations` Property. Section 3.11. |
+
 ## Shared definitions (VTTER-132, 2026-12-03)
 
 Format changes, not labeling errors: each game now defines once what its rules read

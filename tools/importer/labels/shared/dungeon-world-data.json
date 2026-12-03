@@ -28,6 +28,7 @@
         "armor": { "type": "int", "min": 0, "default": 0 },
         "totalArmor": { "type": "int", "min": 0, "default": 0, "live": true },
         "damageRoll": { "type": "int", "min": 0, "default": 0, "live": true },
+        "damageDie": { "type": "dice" },
         "bond": { "type": "int", "min": 0, "default": 0, "live": true },
         "situationalBonus": { "type": "int", "default": 0, "live": true },
         "ongoingPenalty": { "type": "int", "default": 0, "live": true },
