@@ -292,6 +292,7 @@ Using an item is an action with the game's item-use cost that pays a use and tri
 - #22 Mend Wounds: an action paying 1 Ember with Emberreach's action cost (2.2); the target must be an ally in reach,
   stored even though checking it is `spatial`.
 - #24: coin goes to the crew, not each side member. Audit every `target: side` in all 250 for the same mistake.
+  *Settled 2026-12-03:* a crew is a [Group](README.md#groups), so coin and heat use `target: "group:crew"`, not `game`.
 - #25: only the teammate who follows through gets the setup benefit.
 - #27: confirm whether `crucible` reads `held`; if not, partial with `rule-change`.
 - #28: remove the unread `resisted`.

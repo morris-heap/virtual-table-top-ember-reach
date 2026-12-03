@@ -47,8 +47,10 @@ const NAME = /^[A-Za-z_][\w-]*(\.[\w-]+)*$/
 const DICE = /^(?:(?:\d+|[A-Za-z_][\w.-]* )?d(?:\d+|F))$/
 // A modifier may take dice away: "-1d4".
 const SIGNED_DICE = /^-?(?:(?:\d+|[A-Za-z_][\w.-]* )?d(?:\d+|F))$/
-// `condition`: the condition whose handler started the effect, for the values it carries.
-const TARGET = /^(self|target|side|game|condition|within (\d+|[A-Za-z_][\w.-]*))$/
+// `condition`: the condition whose handler started the effect, for the values it carries. `group:<type>`: the group of
+// that type `self` belongs to, such as a crew (docs/object-model/README.md#groups).
+const TARGET = /^(self|target|side|game|condition|group:[A-Za-z_][\w-]*|within (\d+|[A-Za-z_][\w.-]*))$/
+const GROUP_TARGET = /^group:(.+)$/
 
 type Obj = Record<string, unknown>
 const isObject = (value: unknown): value is Obj => typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -69,6 +71,8 @@ export interface Outside {
   economy?: Economy | null
   /** Properties some action of the game pays with, such as Ember. Only an action's `cost` may spend them. */
   resources?: string[]
+  /** The group types the game declares, such as `crew`. Left out: not known here, so any `group:<type>` passes. */
+  groups?: string[]
 }
 
 export interface Checked {
@@ -268,7 +272,10 @@ export function checkRule(rule: unknown, outside: Outside = {}): Checked {
       if (!action) return say(here, `unknown action "${String(step.do)}"`)
       unknown(here, step, [...COMMON, ...STEP_KEYS[action]])
       if (step.target !== undefined && !(typeof step.target === 'string' && TARGET.test(step.target))) {
-        say(here, 'target must be self, target, side, game, condition or "within N"')
+        say(here, 'target must be self, target, side, game, condition, "group:<type>" or "within N"')
+      } else if (typeof step.target === 'string' && outside.groups) {
+        const group = GROUP_TARGET.exec(step.target)?.[1]
+        if (group !== undefined && !outside.groups.includes(group)) say(here, `no group type "${group}": the game declares it in groups`)
       }
       if (step.when !== undefined) formula(`${here}.when`, step.when)
 

@@ -95,6 +95,8 @@ export interface GameSetFile {
   tables?: object
   effects?: object
   conditions?: object
+  /** Group types, such as a crew: a named set of Entities with its own Properties (docs/object-model/README.md#groups). */
+  groups?: Record<string, { properties: Record<string, unknown> }>
   choices?: Record<string, Choice>
   actions: Record<string, Rating & { note?: string } & Record<string, unknown>>
 }
@@ -116,6 +118,11 @@ export function economyOf(file: GameSetFile | undefined): Economy | null | undef
   if (!file) return undefined
   if (file.none !== undefined) return null
   return checkEconomy(file.actionEconomy, 'actionEconomy', file.events ?? []).economy
+}
+
+/** The group types a game declares, or undefined when there is no game set file to say. */
+export function groupsOf(file: GameSetFile | undefined): string[] | undefined {
+  return file ? Object.keys(file.groups ?? {}) : undefined
 }
 
 /** The rule a game set file amounts to, its actions without their ratings. */
@@ -150,7 +157,19 @@ export function checkGameSet(file: GameSetFile, manifest: Manifest, rollTypes: R
   const problems = stamp(manifest, file, at)
   for (const key of Object.keys(file)) {
     if (!['sourceId', 'license', 'attribution', 'actionEconomy', 'none', 'turnOrder', 'events', 'uses', 'tables', 'effects',
-      'conditions', 'choices', 'actions'].includes(key)) problems.push(`${at}: unknown field "${key}"`)
+      'conditions', 'groups', 'choices', 'actions'].includes(key)) problems.push(`${at}: unknown field "${key}"`)
+  }
+  if (file.groups !== undefined) {
+    if (typeof file.groups !== 'object' || file.groups === null || Array.isArray(file.groups)) problems.push(`${at}: groups must be an object`)
+    else {
+      for (const [name, group] of Object.entries(file.groups)) {
+        if (!/^[A-Za-z_][\w-]*$/.test(name)) problems.push(`${at}: group type "${name}" must be a name`)
+        const properties = (group as { properties?: unknown })?.properties
+        if (typeof properties !== 'object' || properties === null || Array.isArray(properties) || !Object.keys(properties).length) {
+          problems.push(`${at}: group ${name} lists its properties`)
+        }
+      }
+    }
   }
   if ((file.actionEconomy === undefined) === (file.none === undefined)) {
     problems.push(`${at}: declare an actionEconomy, or say in "none" why the game has none`)
@@ -170,6 +189,7 @@ export function checkGameSet(file: GameSetFile, manifest: Manifest, rollTypes: R
     economy: file.none !== undefined ? null : undefined,
     checks: Object.keys(rollTypes.find((r) => r.sourceId === file.sourceId)?.checks ?? {}),
     resources,
+    groups: groupsOf(file),
   }).problems.map((p) => `${at}: ${p}`))
   for (const [name, choice] of Object.entries(file.choices ?? {})) {
     if (typeof choice?.table !== 'string') problems.push(`${at}: choice ${name} needs a table`)
@@ -240,7 +260,8 @@ export function checkRecord(record: RuleRecord, manifest: Manifest, rollTypes: R
   else {
     const checks = Object.keys(rollTypes.find((r) => r.sourceId === record.sourceId)?.checks ?? {})
     const economy = economyOf(gameSets.find((g) => g.sourceId === record.sourceId))
-    problems.push(...checkRule(record.rule, { checks, economy, resources }).problems.map((p) => `${at}: ${p}`))
+    const groups = groupsOf(gameSets.find((g) => g.sourceId === record.sourceId))
+    problems.push(...checkRule(record.rule, { checks, economy, resources, groups }).problems.map((p) => `${at}: ${p}`))
     const file = gameSets.find((g) => g.sourceId === record.sourceId)
     problems.push(...costsWithoutAction(record.rule, resources, file).map((p) => `${at}: ${p}`))
   }

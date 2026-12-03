@@ -64,9 +64,11 @@ The ticket's words map onto it like this:
 | `move` | `distance`, `toward`, `away` | |
 | `ask` | `who`, `as`, `options` or `from`, `count`, `filter` | `who` is `player`, `gm` or `target`. Two or more named options, or `count` rows of the table named by `from`. `filter` offers only the rows it is true for, reading each as `row`, as in `row.class != class and row.level <= level - 1` |
 
-Every step may have `target` (`self`, `target`, `side`, `game`, `within N`, or `condition` for the condition whose handler
-started the effect) and `when`. `side` is everyone on `self`'s
-Side, `self` included, so one step reaches each of them once.
+Every step may have `target` (`self`, `target`, `side`, `group:<type>`, `game`, `within N`, or `condition` for the
+condition whose handler started the effect) and `when`. `side` is everyone on `self`'s
+Side, `self` included, so one step reaches each of them once. `group:<type>` is the one group of that type `self`
+belongs to, such as `group:crew`, and the step writes to it once ([Groups](README.md#groups)). Give coin to the crew
+this way, never with `side`. `game` is for what belongs to the whole Game, such as Momentum.
 
 **Who is who.** Inside an effect that `apply` started, `self` is the Entity that step targeted, and `target` keeps its
 meaning. A formula reads the Entity whose action started it all as `actor`, as in `actor.spellDc`. So a spell applies

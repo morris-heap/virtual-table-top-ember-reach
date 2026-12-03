@@ -122,6 +122,16 @@ describe('game set files and characters', () => {
     expect(economyOf({ ...file, actionEconomy: undefined, none: 'Nothing is spent.', turnOrder: 'free' })).toBeNull()
   })
 
+  it('checks the group types a game set file declares, and the steps that write to them', () => {
+    const crew = { crew: { properties: { coin: { type: 'int', min: 0 } } } }
+    const pay = { effects: { payoff: [{ do: 'add', property: 'coin', value: 2, target: 'group:crew' }] } }
+    expect(checkGameSet({ ...file, groups: crew, ...pay } as GameSetFile, manifest)).toEqual([])
+    expect(checkGameSet({ ...file, ...pay } as GameSetFile, manifest).join('\n')).toMatch(/no group type "crew"/)
+    const bad = checkGameSet({ ...file, groups: { crew: {}, 'bad name': { properties: { x: {} } } } } as never, manifest).join('\n')
+    expect(bad).toMatch(/group crew lists its properties/)
+    expect(bad).toMatch(/group type "bad name" must be a name/)
+  })
+
   it('builds a character from the first rows that fit, as many as the choice says', () => {
     expect(buildCharacter(file, tables).chosen).toEqual({ class: ['Guard'], power: ['Block'] })
     expect(buildCharacter(file, tables, { class: ['Mage'] }).chosen).toEqual({ class: ['Mage'], power: ['Fire', 'Frost'] })

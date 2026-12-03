@@ -2,6 +2,24 @@
 
 Newest first. The reasons are in [the results](../../../docs/object-model/rule-format-results.md#after-the-spot-check).
 
+## A crew is a Group (VTTER-132, 2026-12-03)
+
+Format change, not labeling errors: the [2026-12-03 decision](../../../docs/decisions/2026-12-03-groups.md) gave a
+crew its own Properties. `labels/gamesets/blades-in-the-dark-srd.json` declares the `crew` group (coin, heat, rep,
+reputation, tier, wanted). Every Blades step that wrote a crew stat to `game` or to `self` now writes to
+`group:crew`, and every read of one is `crew.<name>`. Phase, plan and the clocks stay on `game`. No rating changed.
+
+| Record | Change |
+|---|---|
+| abilities `05940477` | rep goes to the crew; reads `crew.heat` |
+| abilities `319a5f60` | heat goes to the crew, not `game`; reads `crew.heat` |
+| abilities `4ff00442` | wanted is capped on the crew; reads `crew.wanted` |
+| core-procedures `0dfd3e5b` | quality reads `crew.tier` |
+| downtime-and-crew `0252f92a` | pays `crew.coin`, priced at `crew.tier` |
+| downtime-and-crew `02f4a789` | payoff coin goes to the crew, not `game` (round 2, #24) |
+| downtime-and-crew `04134d10` | the entanglement roll reads `crew.wanted` and `crew.heat` |
+| downtime-and-crew `0695dfa5` | reputation is set on the crew |
+
 ## The format settled (VTTER-131, 2026-12-03)
 
 Format changes, not labeling errors: the [2026-12-03 decision](../../../docs/decisions/2026-12-03-gameset-effect-rules.md)
