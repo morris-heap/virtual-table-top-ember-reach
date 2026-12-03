@@ -6,7 +6,8 @@ Two rules written entirely as [effects](effects.md), then traced by hand. Back t
 ## A. Emberreach Wounds (core rules §6.6)
 
 ```json
-{ "tables": {
+{ "conditions": { "down": {} },
+  "tables": {
     "wound-attribute": { "rows": {
       "1": "Might", "2": "Grace", "3": "Wits", "4": "Lore", "5": "Spirit", "6": "Presence" } } },
   "effects": {
@@ -48,7 +49,9 @@ Bane. One Boon makes `net` −1, a **d4** Bane. Both match §6.6 and the rule th
 ## B. Fissionbreak Break check (§7)
 
 ```json
-{ "effects": {
+{ "events": ["activation-skipped"],
+  "conditions": { "shutdown": {} },
+  "effects": {
     "damage": [
       { "do": "add", "property": "hull", "value": "-max(1, amount - armor)" },
       { "do": "apply", "effect": "wreck", "when": "hull <= 0" } ],
@@ -99,5 +102,7 @@ change Flux. A Breach does change Flux, but to half of Containment, so the handl
 | One attack changed Flux twice | `changed` events wait, then fire once |
 | Breach changes Flux, the event that starts a Break check | Event loops are allowed, listed for review, and stopped by `when` and the step cap |
 | Momentum belongs to no Entity | The Game has its own PropertyTable, reached by `target: game` |
+| The [rule format](rule-format.md) names every event a rule listens for | Table B lists `events` (added by VTTER-103) |
+| The rule format names every condition a rule applies or tests | Tables A and B define `down` and `shutdown`, with no modifiers of their own (added by VTTER-103) |
 | Break checks on a wrecked Frame | Handlers need `not wrecked`. A forgotten check is a bug the CI cases must catch |
 | §9 doesn't say who scores a Frame wrecked by its own Meltdown, or with three Sides | Open question in [Fissionbreak](../../rules/fissionbreak.md#open-questions) |

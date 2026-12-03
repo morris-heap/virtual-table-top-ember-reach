@@ -1,0 +1,633 @@
+/**
+ * Checks a rule against docs/object-model/rule-format.md. It reads the rule as data and returns a list of problems.
+ * It doesn't run rules, and it can't know whether a Property exists: that needs a whole GameSet (VTTER-132).
+ */
+import { FormulaError, lookedUp, namesIn, parseFormula } from './formula.ts'
+
+export const ACTIONS = ['set', 'add', 'roll', 'pick', 'apply', 'remove', 'move', 'ask'] as const
+export const FREQUENCIES = ['each', 'once', 'once-per-entity', 'once-per-round'] as const
+/** The triggers the app supplies (data/map.json). A rule names any other event it listens for in `events`. */
+export const APP_EVENTS = ['enter', 'leave', 'start-of-turn', 'touch'] as const
+export const ROLL_TYPES = ['add-and-beat', 'result-bands', 'dice-pool', 'roll-under', 'custom', 'manual'] as const
+export const MODIFIER_OPS = ['add', 'set', 'at-least', 'at-most', 'extra-dice', 'keep', 'die-floor'] as const
+export const TIME_UNITS = ['round', 'minute', 'hour', 'day'] as const
+/** When an action can be taken. Left out, it is taken on your own turn. */
+export const TIMINGS = ['own-turn', 'off-turn', 'downtime', 'exploration'] as const
+/** What a use limit counts per. Any other value must be an event the rule lists. */
+export const LIMIT_PER = ['turn', 'round', 'battle', 'scene', 'rest', 'day'] as const
+/** Turn orders the app has built, or will (VTTER-131). */
+export const TURN_ORDERS = ['side-phases', 'initiative', 'free'] as const
+/** Events an action economy refreshes on, beyond the ones a rule lists. */
+export const REFRESHES = ['start-of-turn', 'start-of-round'] as const
+/** What an action does with no effect of its own: move or attack the app's way, or show its text for a person to resolve. */
+export const BUILT_INS = ['move', 'attack', 'manual'] as const
+
+const RULE_KEYS = ['uses', 'events', 'tables', 'formulas', 'diceChecks', 'effects', 'handlers', 'modifiers', 'conditions',
+  'actionEconomy', 'actions']
+const ACTION_KEYS = ['cost', 'effect', 'steps', 'builtIn', 'traits', 'timing', 'trigger', 'when', 'limit', 'grantedBy', 'time']
+const COMMON = ['do', 'target', 'when']
+const STEP_KEYS: Record<(typeof ACTIONS)[number], string[]> = {
+  set: ['property', 'as', 'value'],
+  add: ['property', 'value', 'row'],
+  roll: ['as', 'dice', 'check', 'add', 'by'],
+  pick: ['from', 'bands', 'table'],
+  apply: ['effect', 'condition', 'until', 'amount', 'with', 'for'],
+  remove: ['condition', 'property', 'row'],
+  move: ['distance', 'toward', 'away'],
+  ask: ['who', 'as', 'options', 'from', 'count'],
+}
+const CHECK_KEYS = ['type', 'dice', 'faces', 'add', 'against', 'bands', 'again', 'keep', 'count']
+
+const NAME = /^[A-Za-z_][\w-]*(\.[\w-]+)*$/
+// "1d20", "d6", or a count that is a name: "rods d6".
+const DICE = /^(?:(?:\d+|[A-Za-z_][\w.-]* )?d(?:\d+|F))$/
+// A modifier may take dice away: "-1d4".
+const SIGNED_DICE = /^-?(?:(?:\d+|[A-Za-z_][\w.-]* )?d(?:\d+|F))$/
+const TARGET = /^(self|target|side|game|within (\d+|[A-Za-z_][\w.-]*))$/
+
+type Obj = Record<string, unknown>
+const isObject = (value: unknown): value is Obj => typeof value === 'object' && value !== null && !Array.isArray(value)
+const isName = (value: unknown): value is string => typeof value === 'string' && NAME.test(value)
+
+/** The slots of a game's action economy that a cost can name, and which of them are spent off your turn. */
+export interface Economy {
+  slots: string[]
+  offTurn: string[]
+}
+
+export interface Outside {
+  /** Roll types the game defines apart from its rules. */
+  checks?: string[]
+  /** The game's action economy. `null`: the game says it has none. Left out: not known here. */
+  economy?: Economy | null
+}
+
+export interface Checked {
+  problems: string[]
+  /** Event loops: a handler on `changed:x` whose effect changes x. Allowed, but listed for review. */
+  loops: string[]
+}
+
+export function checkRule(rule: unknown, outside: Outside = {}): Checked {
+  const problems: string[] = []
+  const say = (at: string, message: string) => problems.push(`${at}: ${message}`)
+  if (!isObject(rule)) return { problems: ['rule: must be an object'], loops: [] }
+
+  const unknown = (at: string, value: Obj, allowed: string[]) => {
+    for (const key of Object.keys(value)) if (!allowed.includes(key)) say(at, `unknown key "${key}"`)
+  }
+  unknown('rule', rule, RULE_KEYS)
+
+  const section = (key: string): Obj => {
+    const value = rule[key]
+    if (value === undefined) return {}
+    if (isObject(value)) return value
+    say(key, 'must be an object')
+    return {}
+  }
+  const names = (key: string): string[] => {
+    const value = rule[key] ?? []
+    if (Array.isArray(value) && value.every(isName)) return value
+    say(key, 'must be a list of names')
+    return []
+  }
+
+  /** Effects, tables, DiceChecks and conditions the rule relies on but another rule of the game defines. */
+  const uses = names('uses')
+  const events = [...APP_EVENTS, ...names('events')]
+  const tables = section('tables')
+  const effects = section('effects')
+  let economy = outside.economy
+  if (rule.actionEconomy !== undefined) {
+    const declared = checkEconomy(rule.actionEconomy, 'actionEconomy', events)
+    problems.push(...declared.problems)
+    economy = declared.economy
+  }
+  const checks = section('diceChecks')
+  const known = (own: Obj, name: string) => Object.hasOwn(own, name) || uses.includes(name)
+  const conditionsDefined = section('conditions')
+  const condition = (at: string, name: unknown) => {
+    if (!isName(name)) return say(at, 'condition must be a name')
+    if (!known(conditionsDefined, name)) say(at, `no condition "${name}": define it or list it in uses`)
+  }
+
+  /** Who reads each name, by owner: an effect, a handler, or "rule" for formulas, modifiers and DiceChecks. */
+  const readers = new Map<string, Set<string>>()
+  let owner = 'rule'
+  let reads: string[] = []
+  const formula = (at: string, value: unknown) => {
+    if (typeof value === 'number' || typeof value === 'boolean') return
+    if (typeof value !== 'string') return say(at, 'must be a formula, a number or true/false')
+    try {
+      const parsed = parseFormula(value)
+      for (const table of lookedUp(parsed)) {
+        if (!known(tables, table)) say(at, `no table "${table}": define it or list it in uses`)
+      }
+      const found = namesIn(parsed)
+      for (const name of found.conditions) condition(at, name)
+      for (const name of found.names) {
+        reads.push(name)
+        ;(readers.get(name) ?? readers.set(name, new Set()).get(name)!).add(owner)
+      }
+    } catch (error) {
+      if (!(error instanceof FormulaError)) throw error
+      say(at, error.message)
+    }
+  }
+  const row = (at: string, value: unknown) => {
+    if (!isObject(value)) return say(at, 'must be an object of column values')
+    for (const [column, cell] of Object.entries(value)) formula(`${at}.${column}`, cell)
+  }
+  /** A span of time: { count, unit }. */
+  const span = (at: string, value: unknown) => {
+    if (!isObject(value) || !TIME_UNITS.includes(value.unit as never)) return say(at, 'needs a count and a unit')
+    unknown(at, value, ['count', 'unit'])
+    formula(`${at}.count`, value.count)
+  }
+  const modifiers = (at: string, value: unknown) => {
+    if (!Array.isArray(value) || value.length === 0) return say(at, 'must be a list of modifiers')
+    value.forEach((modifier, index) => {
+      const here = `${at}[${index}]`
+      if (!isObject(modifier)) return say(here, 'must be an object')
+      unknown(here, modifier, ['on', 'op', 'value', 'when', 'once'])
+      const on = typeof modifier.on === 'string' ? modifier.on.replace(/^(roll|slot):/, '') : ''
+      if (!isName(on)) say(here, '"on" must name a Property, a roll as "roll:name" or an action slot as "slot:name"')
+      else if (String(modifier.on).startsWith('slot:') && !economy?.slots.includes(on)) {
+        say(here, economy === null ? 'the game has no action economy' : `no slot "${on}" in the action economy`)
+      }
+      const op = MODIFIER_OPS.find((o) => o === modifier.op)
+      if (!op) say(here, `unknown op "${String(modifier.op)}"`)
+      if (op === 'keep') {
+        if (modifier.value !== 'highest' && modifier.value !== 'lowest') say(here, '"keep" is highest or lowest')
+      } else if (!(op === 'extra-dice' || op === 'add') || !(typeof modifier.value === 'string' && SIGNED_DICE.test(modifier.value))) {
+        formula(`${here}.value`, modifier.value)
+      }
+      if (modifier.when !== undefined) formula(`${here}.when`, modifier.when)
+      if (modifier.once !== undefined && typeof modifier.once !== 'boolean') say(here, '"once" must be true or false')
+    })
+  }
+  const effectName = (at: string, value: unknown) => {
+    if (!isName(value)) return say(at, 'must name an effect')
+    if (!known(effects, value)) say(at, `no effect "${value}": define it or list it in uses`)
+  }
+  const bands = (at: string, value: unknown, outcome: (at: string, value: unknown) => void) => {
+    if (!Array.isArray(value) || value.length === 0) return say(at, 'must be a list of bands')
+    let last = -Infinity
+    value.forEach((band, index) => {
+      if (!Array.isArray(band) || band.length !== 2) return say(`${at}[${index}]`, 'must be [upTo, outcome]')
+      const [upTo, result] = band as [unknown, unknown]
+      if (upTo === null) {
+        if (index !== value.length - 1) say(`${at}[${index}]`, 'only the last band may be open (null)')
+      } else if (typeof upTo !== 'number' || upTo <= last) say(`${at}[${index}]`, 'upper limits must be rising numbers')
+      else last = upTo
+      outcome(`${at}[${index}]`, result)
+    })
+  }
+
+  for (const [name, table] of Object.entries(tables)) {
+    if (!isObject(table) || !isObject(table.rows)) say(`tables.${name}`, 'must have rows')
+  }
+  for (const [name, value] of Object.entries(section('formulas'))) formula(`formulas.${name}`, value)
+  for (const [name, check] of Object.entries(checks)) problems.push(...checkRoll(check, `diceChecks.${name}`))
+
+  /**
+   * The effects each effect applies or picks, for the cycle check; the Properties and conditions it changes; and the
+   * Properties each one sets, for the check on temporary values.
+   */
+  const calls = new Map<string, string[]>()
+  const changes = new Map<string, string[]>()
+  const writers = new Map<string, Set<string>>()
+  /** Properties whose old value matters: an owner reads one before writing it, or adds to it. */
+  const kept = new Set<string>()
+  const seenIn = new Map<string, Set<string>>()
+  const locals = new Set<string>()
+
+  const steps = (at: string, value: unknown, listOwner: string) => {
+    if (!Array.isArray(value) || value.length === 0) return say(at, 'must be a list of steps')
+    const called = calls.get(listOwner) ?? calls.set(listOwner, []).get(listOwner)!
+    const changed = changes.get(listOwner) ?? changes.set(listOwner, []).get(listOwner)!
+    // Local values: the names `as` binds. They hold only for the rest of this list.
+    const bound = new Set<string>()
+    const later = new Set(value.flatMap((s) => (isObject(s) && typeof s.as === 'string' ? [s.as] : [])))
+    owner = listOwner
+    value.forEach((step, index) => {
+      const here = `${at}[${index}]`
+      if (!isObject(step)) return say(here, 'must be an object')
+      reads = []
+      let wrote: { name: string; add: boolean } | undefined
+      const action = ACTIONS.find((a) => a === step.do)
+      if (!action) return say(here, `unknown action "${String(step.do)}"`)
+      unknown(here, step, [...COMMON, ...STEP_KEYS[action]])
+      if (step.target !== undefined && !(typeof step.target === 'string' && TARGET.test(step.target))) {
+        say(here, 'target must be self, target, side, game or "within N"')
+      }
+      if (step.when !== undefined) formula(`${here}.when`, step.when)
+
+      const oneOf = (...keys: string[]) => {
+        if (keys.filter((key) => step[key] !== undefined).length !== 1) say(here, `needs exactly one of ${keys.join(', ')}`)
+      }
+      const property = () => {
+        if (!isName(step.property)) return say(here, 'needs a property')
+        changed.push(step.property)
+        if (action === 'set' || action === 'add') {
+          ;(writers.get(step.property) ?? writers.set(step.property, new Set()).get(step.property)!).add(listOwner)
+          wrote = { name: step.property, add: action === 'add' }
+        }
+      }
+      switch (action) {
+        case 'set':
+          oneOf('property', 'as')
+          if (step.property !== undefined) property()
+          if (step.as !== undefined && !isName(step.as)) say(here, '"as" must be a name')
+          if (!(Array.isArray(step.value) && step.value.length === 0)) formula(`${here}.value`, step.value)
+          break
+        case 'add':
+          property()
+          oneOf('value', 'row')
+          if (step.value !== undefined) formula(`${here}.value`, step.value)
+          if (step.row !== undefined) row(`${here}.row`, step.row)
+          break
+        case 'roll':
+          oneOf('dice', 'check')
+          if (step.dice !== undefined && !(typeof step.dice === 'string' && DICE.test(step.dice))) say(here, 'dice must look like "2d6"')
+          if (step.check !== undefined) {
+            const name = String(step.check)
+            if (!known(checks, name) && !outside.checks?.includes(name)) say(here, `no DiceCheck "${name}"`)
+          }
+          if (step.add !== undefined) formula(`${here}.add`, step.add)
+          if (step.as !== undefined && !isName(step.as)) say(here, '"as" must be a name')
+          if (step.by !== undefined && step.by !== 'player' && step.by !== 'gm') say(here, '"by" must be player or gm')
+          break
+        case 'pick':
+          formula(`${here}.from`, step.from)
+          oneOf('bands', 'table')
+          if (step.bands !== undefined) {
+            bands(`${here}.bands`, step.bands, (where, outcome) => {
+              if (outcome === null) return
+              effectName(where, outcome)
+              called.push(String(outcome))
+            })
+          }
+          if (step.table !== undefined) {
+            const table = tables[String(step.table)]
+            if (!known(tables, String(step.table))) say(here, `no table "${String(step.table)}"`)
+            if (isObject(table) && isObject(table.rows)) {
+              for (const [key, outcome] of Object.entries(table.rows)) {
+                effectName(`tables.${String(step.table)}.${key}`, outcome)
+                called.push(String(outcome))
+              }
+            }
+          }
+          break
+        case 'apply':
+          oneOf('effect', 'condition')
+          if (step.effect !== undefined) {
+            effectName(`${here}.effect`, step.effect)
+            called.push(String(step.effect))
+          }
+          if (step.condition !== undefined) {
+            condition(here, step.condition)
+            changed.push(String(step.condition))
+          }
+          if (step.until !== undefined && !isName(step.until)) say(here, 'until must name an event')
+          else if (step.until !== undefined && !events.includes(step.until as string)) say(here, `no event "${String(step.until)}": list it in events`)
+          if (step.amount !== undefined) formula(`${here}.amount`, step.amount)
+          if (step.with !== undefined) row(`${here}.with`, step.with)
+          if (step.for !== undefined) span(`${here}.for`, step.for)
+          break
+        case 'remove':
+          oneOf('condition', 'property')
+          if (step.condition !== undefined) {
+            condition(here, step.condition)
+            changed.push(String(step.condition))
+          }
+          if (step.property !== undefined) {
+            property()
+            row(`${here}.row`, step.row)
+          }
+          break
+        case 'move':
+          formula(`${here}.distance`, step.distance)
+          for (const key of ['toward', 'away']) if (step[key] !== undefined && !isName(step[key])) say(here, `${key} must be a name`)
+          break
+        case 'ask':
+          if (!['player', 'gm', 'target'].includes(step.who as string)) say(here, '"who" must be player, gm or target')
+          if (!isName(step.as)) say(here, 'needs "as", the name of the answer')
+          oneOf('options', 'from')
+          if (step.options !== undefined &&
+            (!Array.isArray(step.options) || step.options.length < 2 || !step.options.every(isName))) {
+            say(here, 'needs at least two options')
+          }
+          if (step.from !== undefined && !known(tables, String(step.from))) say(here, `no table "${String(step.from)}"`)
+          if (step.count !== undefined) formula(`${here}.count`, step.count)
+          break
+      }
+      if (typeof step.dice === 'string') {
+        const count = /^([A-Za-z_][\w.-]*) d/.exec(step.dice)?.[1]
+        if (count) {
+          reads.push(count)
+          ;(readers.get(count) ?? readers.set(count, new Set()).get(count)!).add(listOwner)
+        }
+      }
+      const seen = seenIn.get(listOwner) ?? seenIn.set(listOwner, new Set()).get(listOwner)!
+      for (const name of reads) {
+        if (later.has(name) && !bound.has(name)) say(here, `reads "${name}" before it is set`)
+        if (!seen.has(name)) kept.add(`${listOwner}\n${name}`)
+        seen.add(name)
+      }
+      if (wrote) {
+        if (wrote.add && !seen.has(wrote.name)) kept.add(`${listOwner}\n${wrote.name}`)
+        seen.add(wrote.name)
+      }
+      if (typeof step.as === 'string') {
+        bound.add(step.as)
+        locals.add(step.as)
+      }
+    })
+    owner = 'rule'
+  }
+
+  for (const [name, list] of Object.entries(effects)) steps(`effects.${name}`, list, name)
+
+  const loops: string[] = []
+  const handlerList = (at: string, list: unknown) => {
+    if (!Array.isArray(list)) return say(at, 'must be a list')
+    list.forEach((handler, index) => {
+      const here = `${at}[${index}]`
+      if (!isObject(handler)) return say(here, 'must be an object')
+      unknown(here, handler, ['on', 'when', 'every', 'apply'])
+      const on = typeof handler.on === 'string' ? handler.on : ''
+      // `changed:x` fires when the Property x changes, or the condition x is applied or removed.
+      const watched = on.startsWith('changed:') ? on.slice('changed:'.length) : undefined
+      if (watched === undefined ? !events.includes(on) : !isName(watched)) say(here, `no event "${on}": list it in events`)
+      owner = here
+      reads = []
+      if (handler.when !== undefined) formula(`${here}.when`, handler.when)
+      for (const name of reads) kept.add(`${here}\n${name}`)
+      seenIn.set(here, new Set(reads))
+      owner = 'rule'
+      if (handler.every !== undefined && !FREQUENCIES.includes(handler.every as never)) say(here, 'unknown frequency')
+      const applied = typeof handler.apply === 'string' ? handler.apply : here
+      if (typeof handler.apply === 'string') effectName(`${here}.apply`, handler.apply)
+      else steps(`${here}.apply`, handler.apply, here)
+      if (watched !== undefined && reach(applied, calls).some((effect) => changes.get(effect)?.includes(watched))) {
+        loops.push(`${here}: ${on} can change ${watched} again`)
+        if (handler.when === undefined) say(here, `${on} can set itself off again: give it a "when" that stops it`)
+      }
+    })
+  }
+  const handlers = rule.handlers ?? []
+  handlerList('handlers', handlers)
+  if (rule.modifiers !== undefined) modifiers('modifiers', rule.modifiers)
+  const conditions = section('conditions')
+  for (const [name, condition] of Object.entries(conditions)) {
+    const here = `conditions.${name}`
+    if (!isObject(condition)) {
+      say(here, 'must be an object')
+      continue
+    }
+    unknown(here, condition, ['modifiers', 'handlers', 'lasts'])
+    if (condition.modifiers !== undefined) modifiers(`${here}.modifiers`, condition.modifiers)
+    if (condition.handlers !== undefined) handlerList(`${here}.handlers`, condition.handlers)
+    if (condition.lasts !== undefined) span(`${here}.lasts`, condition.lasts)
+  }
+
+  for (const [name, action] of Object.entries(section('actions'))) {
+    const here = `actions.${name}`
+    if (!isObject(action)) {
+      say(here, 'must be an object')
+      continue
+    }
+    unknown(here, action, ACTION_KEYS)
+    if (['effect', 'steps', 'builtIn'].filter((key) => action[key] !== undefined).length !== 1) {
+      say(here, 'needs exactly one of effect, steps, builtIn')
+    }
+    if (action.effect !== undefined) effectName(`${here}.effect`, action.effect)
+    if (action.steps !== undefined) steps(`${here}.steps`, action.steps, here)
+    if (action.builtIn !== undefined && !BUILT_INS.includes(action.builtIn as never)) say(here, `builtIn is one of ${BUILT_INS.join(', ')}`)
+    owner = here
+    let offTurn = false
+    if (action.cost !== undefined) {
+      const cost = action.cost
+      if (!isObject(cost)) say(`${here}.cost`, 'must be an object')
+      else {
+        unknown(`${here}.cost`, cost, ['slots', 'pay', 'overdraw'])
+        if (cost.slots !== undefined) {
+          if (!isObject(cost.slots)) say(`${here}.cost.slots`, 'must be an object')
+          else {
+            for (const [slot, count] of Object.entries(cost.slots)) {
+              if (!economy?.slots.includes(slot)) {
+                say(`${here}.cost`, economy === null ? `the game has no action economy, so it has no "${slot}"` : `no slot "${slot}" in the action economy`)
+              }
+              if (economy?.offTurn.includes(slot)) offTurn = true
+              formula(`${here}.cost.slots.${slot}`, count)
+            }
+          }
+        }
+        if (cost.pay !== undefined) {
+          if (!isObject(cost.pay)) say(`${here}.cost.pay`, 'must be an object')
+          else {
+            for (const [property, amount] of Object.entries(cost.pay)) {
+              if (!isName(property)) say(`${here}.cost.pay`, `"${property}" is not a Property name`)
+              // A number or formula takes that much away; { row } removes a matching row, such as a spell slot.
+              if (isObject(amount)) {
+                unknown(`${here}.cost.pay.${property}`, amount, ['row'])
+                row(`${here}.cost.pay.${property}.row`, amount.row)
+              } else formula(`${here}.cost.pay.${property}`, amount)
+            }
+          }
+        }
+        if (cost.overdraw !== undefined) effectName(`${here}.cost.overdraw`, cost.overdraw)
+      }
+    }
+    if (action.traits !== undefined && !(Array.isArray(action.traits) && action.traits.every(isName))) say(here, 'traits must be a list of names')
+    if (action.timing !== undefined && !TIMINGS.includes(action.timing as never)) say(here, `timing is one of ${TIMINGS.join(', ')}`)
+    if (action.trigger !== undefined) {
+      if (!isName(action.trigger) || !events.includes(action.trigger)) say(here, `no event "${String(action.trigger)}": list it in events`)
+    } else if (offTurn || action.timing === 'off-turn') say(here, 'an action taken off your turn needs a trigger')
+    if (action.when !== undefined) formula(`${here}.when`, action.when)
+    if (action.limit !== undefined) {
+      const limit = action.limit
+      if (!isObject(limit)) say(`${here}.limit`, 'needs a count and a per')
+      else {
+        unknown(`${here}.limit`, limit, ['count', 'per'])
+        formula(`${here}.limit.count`, limit.count)
+        if (!LIMIT_PER.includes(limit.per as never) && !events.includes(limit.per as string)) {
+          say(`${here}.limit`, `per is one of ${LIMIT_PER.join(', ')}, or an event the rule lists`)
+        }
+      }
+    }
+    owner = 'rule'
+    const granted = action.grantedBy
+    if (granted !== 'basic' && !(isObject(granted) && Object.keys(granted).length === 1 && Object.values(granted).every((v) => typeof v === 'string' && v))) {
+      say(here, 'grantedBy is "basic", or one { kind: name }, such as { "talent": "Taunt" }')
+    }
+    if (action.time !== undefined) span(`${here}.time`, action.time)
+  }
+
+  for (const name of Object.keys(effects)) {
+    if ((calls.get(name) ?? []).some((next) => reach(next, calls).includes(name))) {
+      say(`effects.${name}`, 'applies itself, directly or through another effect')
+    }
+  }
+
+  // A Property set only to carry a value through one effect, or into the effects it applies, is a temporary value.
+  for (const [name, wrote] of writers) {
+    if (locals.has(name)) say('rule', `"${name}" is both a local value and a Property`)
+    const read = readers.get(name)
+    if (wrote.size !== 1 || !read?.size) continue
+    const [writer] = [...wrote]
+    if (kept.has(`${writer}\n${name}`)) continue
+    const within = new Set(reach(writer!, calls))
+    if ([...read].every((r) => within.has(r))) {
+      say(Object.hasOwn(effects, writer!) ? `effects.${writer}` : writer!,
+        `"${name}" is only read while this runs: make it a local value with "as", or hand it on with "with"`)
+    }
+  }
+
+  if (!Object.keys(effects).length && !Object.keys(tables).length && !Object.keys(checks).length &&
+    !Object.keys(section('formulas')).length && !(Array.isArray(handlers) && handlers.length) &&
+    rule.modifiers === undefined && !Object.keys(conditions).length && !Object.keys(section('actions')).length &&
+    rule.actionEconomy === undefined) {
+    say('rule', 'is empty')
+  }
+  return { problems, loops }
+}
+
+/**
+ * A game's action economy: the slots a creature gets and when they refresh, trades between them, composites that spend
+ * several at once, a movement budget apart from the slots, and the turn order it plugs into.
+ */
+export function checkEconomy(value: unknown, at: string, events: readonly string[] = []): { problems: string[]; economy: Economy } {
+  const problems: string[] = []
+  const economy: Economy = { slots: [], offTurn: [] }
+  const say = (where: string, message: string) => problems.push(`${where}: ${message}`)
+  if (!isObject(value)) return { problems: [`${at}: must be an object`], economy }
+  for (const key of Object.keys(value)) {
+    if (!['slots', 'trades', 'composites', 'movement', 'turnOrder'].includes(key)) say(at, `unknown key "${key}"`)
+  }
+  const refresh = (where: string, event: unknown) => {
+    if (!REFRESHES.includes(event as never) && !events.includes(event as string)) say(where, `no event "${String(event)}" to refresh on`)
+  }
+  const number = (where: string, n: unknown) => {
+    if (typeof n === 'number' ? n < 0 : typeof n !== 'string') return say(where, 'must be a number or a formula')
+    if (typeof n === 'string') {
+      try {
+        parseFormula(n)
+      } catch (error) {
+        if (!(error instanceof FormulaError)) throw error
+        say(where, error.message)
+      }
+    }
+  }
+  if (!isObject(value.slots) || !Object.keys(value.slots).length) say(at, 'needs slots')
+  else {
+    economy.slots.push(...Object.keys(value.slots))
+    for (const [name, slot] of Object.entries(value.slots)) {
+      const here = `${at}.slots.${name}`
+      if (!isName(name)) say(here, 'must be a name')
+      if (!isObject(slot)) {
+        say(here, 'must be an object')
+        continue
+      }
+      for (const key of Object.keys(slot)) if (!['count', 'refresh', 'offTurn', 'shares'].includes(key)) say(here, `unknown key "${key}"`)
+      number(`${here}.count`, slot.count)
+      refresh(here, slot.refresh)
+      if (slot.offTurn !== undefined && typeof slot.offTurn !== 'boolean') say(here, 'offTurn must be true or false')
+      if (slot.offTurn === true) economy.offTurn.push(name)
+      // Spending this slot spends another, such as an immediate action using the next turn's swift action.
+      if (slot.shares !== undefined && (!Object.hasOwn(value.slots, slot.shares as string) || slot.shares === name)) {
+        say(here, `shares must name another slot`)
+      }
+    }
+  }
+  const slotName = (where: string, name: unknown) => {
+    if (!economy.slots.includes(name as string)) say(where, `no slot "${String(name)}"`)
+  }
+  if (value.trades !== undefined) {
+    if (!Array.isArray(value.trades)) say(at, 'trades must be a list')
+    else value.trades.forEach((trade, i) => {
+      if (!isObject(trade)) return say(`${at}.trades[${i}]`, 'must be { give, get }')
+      slotName(`${at}.trades[${i}].give`, trade.give)
+      slotName(`${at}.trades[${i}].get`, trade.get)
+    })
+  }
+  if (value.composites !== undefined) {
+    if (!isObject(value.composites)) say(at, 'composites must be an object')
+    else for (const [name, parts] of Object.entries(value.composites)) {
+      if (!Array.isArray(parts) || parts.length < 2) say(`${at}.composites.${name}`, 'must list two or more slots')
+      else parts.forEach((part) => slotName(`${at}.composites.${name}`, part))
+      if (economy.slots.includes(name)) say(`${at}.composites.${name}`, 'is also a slot')
+    }
+    // A composite is spent like a slot, so a cost may name it.
+    if (isObject(value.composites)) economy.slots.push(...Object.keys(value.composites))
+  }
+  if (value.movement !== undefined) {
+    const movement = value.movement
+    if (!isObject(movement) || !isName(movement.property)) say(`${at}.movement`, 'needs a property')
+    else {
+      for (const key of Object.keys(movement)) if (!['property', 'amount', 'refresh'].includes(key)) say(`${at}.movement`, `unknown key "${key}"`)
+      number(`${at}.movement.amount`, movement.amount)
+      refresh(`${at}.movement`, movement.refresh)
+    }
+  }
+  if (!TURN_ORDERS.includes(value.turnOrder as never)) say(at, `turnOrder is one of ${TURN_ORDERS.join(', ')}`)
+  return { problems, economy }
+}
+
+/** An effect and every effect it can lead to. */
+function reach(from: string, calls: Map<string, string[]>): string[] {
+  const seen = new Set<string>()
+  const queue = [from]
+  while (queue.length) {
+    const next = queue.pop()!
+    if (seen.has(next)) continue
+    seen.add(next)
+    queue.push(...(calls.get(next) ?? []))
+  }
+  return [...seen]
+}
+
+/** One DiceCheck. A roll type file must name each check's `type`; a rule may leave it out. */
+export function checkRoll(check: unknown, at: string, needsType = false): string[] {
+  if (!isObject(check)) return [`${at}: must be an object`]
+  const problems: string[] = []
+  const say = (message: string) => problems.push(`${at}: ${message}`)
+  for (const key of Object.keys(check)) if (!CHECK_KEYS.includes(key)) say(`unknown key "${key}"`)
+
+  const type = check.type
+  if (type !== undefined && !ROLL_TYPES.includes(type as never)) say(`unknown roll type "${String(type)}"`)
+  if (needsType && type === undefined) say('needs a type')
+  if (type === 'manual') return problems
+
+  if (type === 'custom') {
+    if (!Array.isArray(check.faces) || check.faces.length < 2) say('custom dice need their faces')
+    if (typeof check.dice !== 'string' && typeof check.dice !== 'number') say('needs the number of dice')
+  } else if (typeof check.dice !== 'string' || !DICE.test(check.dice)) say('dice must look like "2d6"')
+
+  const required: Record<string, string> = { 'add-and-beat': 'against', 'roll-under': 'against', 'result-bands': 'bands' }
+  const needed = required[type as string]
+  if (needed && check[needed] === undefined) say(`${String(type)} needs "${needed}"`)
+  if (type === 'dice-pool' && check.keep === undefined && check.count === undefined) say('a dice pool needs "keep" or "count"')
+  if (check.keep !== undefined && check.keep !== 'highest' && check.keep !== 'lowest') say('"keep" must be highest or lowest')
+  if (check.again !== undefined && typeof check.again !== 'number') say('"again" must be a number')
+  for (const key of ['add', 'against', 'count']) {
+    const value = check[key]
+    if (value === undefined || typeof value === 'number') continue
+    try {
+      parseFormula(String(value))
+    } catch (error) {
+      if (!(error instanceof FormulaError)) throw error
+      say(error.message)
+    }
+  }
+  if (check.bands !== undefined) {
+    const list = check.bands
+    const ok = Array.isArray(list) && list.length > 0 && list.every((band, index) =>
+      Array.isArray(band) && band.length === 2 && isName(band[1]) &&
+      (band[0] === null ? index === list.length - 1 : typeof band[0] === 'number' &&
+        (index === 0 || band[0] > (list[index - 1] as number[])[0]!)))
+    if (!ok) say('bands must be rising [upTo, outcome] pairs, with only the last open')
+  }
+  return problems
+}

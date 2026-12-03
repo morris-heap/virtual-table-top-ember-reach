@@ -1,0 +1,1121 @@
+{
+  "sourceId": "emberreach",
+  "license": "Our own work",
+  "attribution": "Not required",
+  "actionEconomy": {
+    "slots": {
+      "action": {
+        "count": 1,
+        "refresh": "start-of-turn"
+      },
+      "move": {
+        "count": 1,
+        "refresh": "start-of-turn"
+      },
+      "reaction": {
+        "count": 1,
+        "refresh": "start-of-round",
+        "offTurn": true
+      }
+    },
+    "trades": [
+      {
+        "give": "action",
+        "get": "move"
+      }
+    ],
+    "turnOrder": "side-phases"
+  },
+  "events": [
+    "turn-end",
+    "hit",
+    "strong-hit",
+    "strong-dodge",
+    "attacked",
+    "ally-attacked",
+    "ally-going-down",
+    "ally-test",
+    "would-take-wound",
+    "after-attack",
+    "casting",
+    "other-turn"
+  ],
+  "uses": [
+    "help",
+    "prone",
+    "burning",
+    "burn-out-one",
+    "binding-glyph",
+    "bless",
+    "blink",
+    "calm",
+    "ember-bolt",
+    "forge-lance",
+    "mend-wounds",
+    "mindspike",
+    "radiant-lash",
+    "rekindle",
+    "shatter",
+    "smite-the-dark",
+    "veil",
+    "ward-of-flame"
+  ],
+  "conditions": {
+    "disengaged": {},
+    "extra-move": {
+      "modifiers": [
+        {
+          "on": "slot:move",
+          "op": "add",
+          "value": 1
+        }
+      ]
+    },
+    "extra-action": {
+      "modifiers": [
+        {
+          "on": "slot:action",
+          "op": "add",
+          "value": 1
+        }
+      ]
+    }
+  },
+  "choices": {
+    "calling": {
+      "table": "callings"
+    },
+    "background": {
+      "table": "backgrounds"
+    },
+    "talent": {
+      "table": "talent-list",
+      "match": {
+        "calling": "calling"
+      },
+      "count": 2
+    },
+    "spell": {
+      "table": "spells",
+      "match": {
+        "list": "calling.spell-list"
+      },
+      "count": "calling.starting-spells"
+    }
+  },
+  "actions": {
+    "move": {
+      "coverage": "full",
+      "gaps": [],
+      "note": "Up to your Speed. Difficult zones cost 2 (6.3).",
+      "cost": {
+        "slots": {
+          "move": 1
+        }
+      },
+      "builtIn": "move",
+      "traits": [
+        "move"
+      ],
+      "grantedBy": "basic"
+    },
+    "dash": {
+      "coverage": "full",
+      "gaps": [],
+      "note": "Another Move for your Action (6.2).",
+      "cost": {
+        "slots": {
+          "action": 1
+        }
+      },
+      "builtIn": "move",
+      "traits": [
+        "move"
+      ],
+      "grantedBy": "basic"
+    },
+    "attack": {
+      "coverage": "partial",
+      "gaps": [
+        "roll-change"
+      ],
+      "note": "The weapon die is a Property of the weapon.",
+      "cost": {
+        "slots": {
+          "action": 1
+        }
+      },
+      "builtIn": "attack",
+      "traits": [
+        "attack"
+      ],
+      "grantedBy": "basic"
+    },
+    "disengage": {
+      "coverage": "full",
+      "gaps": [],
+      "cost": {
+        "slots": {
+          "action": 1
+        }
+      },
+      "steps": [
+        {
+          "do": "apply",
+          "condition": "disengaged",
+          "until": "turn-end"
+        }
+      ],
+      "grantedBy": "basic"
+    },
+    "help": {
+      "coverage": "partial",
+      "gaps": [
+        "judgment",
+        "narrative-outcome"
+      ],
+      "note": "The GM says whether the help fits; sharing the consequences is story.",
+      "cost": {
+        "slots": {
+          "action": 1
+        }
+      },
+      "effect": "help",
+      "grantedBy": "basic"
+    },
+    "hide": {
+      "coverage": "manual",
+      "gaps": [
+        "spatial",
+        "judgment"
+      ],
+      "note": "Needs cover, and foes must find you (6.9).",
+      "cost": {
+        "slots": {
+          "action": 1
+        }
+      },
+      "builtIn": "manual",
+      "grantedBy": "basic"
+    },
+    "ready": {
+      "coverage": "manual",
+      "gaps": [
+        "interrupt"
+      ],
+      "note": "Acting when a chosen moment comes needs ordering (VTTER-131).",
+      "cost": {
+        "slots": {
+          "action": 1
+        }
+      },
+      "builtIn": "manual",
+      "grantedBy": "basic"
+    },
+    "stand-up": {
+      "coverage": "full",
+      "gaps": [],
+      "cost": {
+        "slots": {
+          "move": 1
+        }
+      },
+      "when": "has(prone)",
+      "steps": [
+        {
+          "do": "remove",
+          "condition": "prone"
+        }
+      ],
+      "grantedBy": "basic"
+    },
+    "put-out-flames": {
+      "coverage": "full",
+      "gaps": [],
+      "cost": {
+        "slots": {
+          "action": 1
+        }
+      },
+      "when": "has(burning)",
+      "steps": [
+        {
+          "do": "remove",
+          "condition": "burning"
+        }
+      ],
+      "grantedBy": "basic"
+    },
+    "free-act": {
+      "coverage": "manual",
+      "gaps": [
+        "narrative-outcome"
+      ],
+      "note": "Talk, drop an item, glance around (6.2).",
+      "builtIn": "manual",
+      "grantedBy": "basic"
+    },
+    "provoked-attack": {
+      "coverage": "partial",
+      "gaps": [
+        "spatial"
+      ],
+      "note": "A foe in the zone you leave. Heroes still roll the dodge.",
+      "timing": "off-turn",
+      "trigger": "leave",
+      "when": "not has(target, disengaged)",
+      "builtIn": "attack",
+      "traits": [
+        "attack"
+      ],
+      "grantedBy": "basic"
+    },
+    "momentum-move": {
+      "coverage": "full",
+      "gaps": [],
+      "cost": {
+        "pay": {
+          "game.momentum": 2
+        }
+      },
+      "steps": [
+        {
+          "do": "apply",
+          "condition": "extra-move",
+          "until": "turn-end"
+        }
+      ],
+      "grantedBy": "basic"
+    },
+    "momentum-action": {
+      "coverage": "full",
+      "gaps": [],
+      "cost": {
+        "pay": {
+          "game.momentum": 3
+        }
+      },
+      "steps": [
+        {
+          "do": "apply",
+          "condition": "extra-action",
+          "until": "turn-end"
+        }
+      ],
+      "grantedBy": "basic"
+    },
+    "bulwark": {
+      "coverage": "partial",
+      "gaps": [
+        "interrupt",
+        "spatial"
+      ],
+      "note": "Taking the hit in the ally's place.",
+      "builtIn": "manual",
+      "cost": {
+        "slots": {
+          "reaction": 1
+        }
+      },
+      "trigger": "ally-attacked",
+      "grantedBy": {
+        "calling": "Warden"
+      }
+    },
+    "flurry": {
+      "coverage": "partial",
+      "gaps": [
+        "judgment"
+      ],
+      "note": "One extra attack, free; written only as the attack.",
+      "builtIn": "manual",
+      "trigger": "strong-hit",
+      "grantedBy": {
+        "calling": "Blade"
+      }
+    },
+    "quarry": {
+      "coverage": "partial",
+      "gaps": [
+        "spatial"
+      ],
+      "note": "Always knowing where it is.",
+      "builtIn": "manual",
+      "limit": {
+        "count": 1,
+        "per": "scene"
+      },
+      "grantedBy": {
+        "calling": "Pathfinder"
+      }
+    },
+    "opening": {
+      "coverage": "partial",
+      "gaps": [
+        "spatial"
+      ],
+      "note": "An ally next to the foe.",
+      "builtIn": "manual",
+      "trigger": "hit",
+      "limit": {
+        "count": 1,
+        "per": "round"
+      },
+      "grantedBy": {
+        "calling": "Silvertongue"
+      }
+    },
+    "crucible": {
+      "coverage": "partial",
+      "gaps": [
+        "choice"
+      ],
+      "note": "Which mineral, from those you know.",
+      "builtIn": "manual",
+      "cost": {
+        "pay": {
+          "ember": 1
+        },
+        "overdraw": "burn-out-one"
+      },
+      "limit": {
+        "count": 1,
+        "per": "turn"
+      },
+      "grantedBy": {
+        "calling": "Kilnheart"
+      }
+    },
+    "taunt": {
+      "coverage": "partial",
+      "gaps": [
+        "rule-change"
+      ],
+      "note": "Forcing a foe to target you.",
+      "builtIn": "manual",
+      "cost": {
+        "slots": {
+          "action": 1
+        },
+        "pay": {
+          "ember": 1
+        }
+      },
+      "grantedBy": {
+        "talent": "Taunt"
+      }
+    },
+    "unbreakable": {
+      "coverage": "partial",
+      "gaps": [
+        "interrupt"
+      ],
+      "note": "Replacing the Wound with 5 Grit damage.",
+      "builtIn": "manual",
+      "trigger": "would-take-wound",
+      "timing": "off-turn",
+      "limit": {
+        "count": 1,
+        "per": "rest"
+      },
+      "grantedBy": {
+        "talent": "Unbreakable"
+      }
+    },
+    "shove": {
+      "coverage": "partial",
+      "gaps": [
+        "spatial"
+      ],
+      "note": "The push, one zone away.",
+      "builtIn": "manual",
+      "trigger": "hit",
+      "grantedBy": {
+        "talent": "Shove"
+      }
+    },
+    "sentinel": {
+      "coverage": "partial",
+      "gaps": [
+        "spatial"
+      ],
+      "note": "Leaving your reach.",
+      "builtIn": "manual",
+      "trigger": "leave",
+      "timing": "off-turn",
+      "grantedBy": {
+        "talent": "Sentinel"
+      }
+    },
+    "riposte": {
+      "coverage": "partial",
+      "gaps": [
+        "roll-change"
+      ],
+      "note": "The weapon die is a Property.",
+      "builtIn": "manual",
+      "trigger": "strong-dodge",
+      "timing": "off-turn",
+      "grantedBy": {
+        "talent": "Riposte"
+      }
+    },
+    "blooded": {
+      "coverage": "partial",
+      "gaps": [
+        "roll-change"
+      ],
+      "note": "The weapon die is a Property.",
+      "builtIn": "manual",
+      "cost": {
+        "pay": {
+          "ember": 1
+        }
+      },
+      "trigger": "hit",
+      "grantedBy": {
+        "talent": "Blooded"
+      }
+    },
+    "battle-trance": {
+      "coverage": "partial",
+      "gaps": [
+        "judgment"
+      ],
+      "note": "A second Action for one round; written in the sample.",
+      "builtIn": "manual",
+      "cost": {
+        "pay": {
+          "ember": 2
+        }
+      },
+      "grantedBy": {
+        "talent": "Battle Trance"
+      }
+    },
+    "ember-shield": {
+      "coverage": "full",
+      "gaps": [],
+      "note": "What it does is in the sampled rules.",
+      "builtIn": "manual",
+      "cost": {
+        "slots": {
+          "reaction": 1
+        },
+        "pay": {
+          "ember": 1
+        }
+      },
+      "trigger": "attacked",
+      "grantedBy": {
+        "talent": "Ember Shield"
+      }
+    },
+    "twinned": {
+      "coverage": "partial",
+      "gaps": [
+        "repeat",
+        "spatial"
+      ],
+      "note": "A second target.",
+      "builtIn": "manual",
+      "cost": {
+        "pay": {
+          "ember": 1
+        }
+      },
+      "trigger": "casting",
+      "grantedBy": {
+        "talent": "Twinned"
+      }
+    },
+    "overchannel": {
+      "coverage": "partial",
+      "gaps": [
+        "roll-change"
+      ],
+      "note": "The extra spell die.",
+      "builtIn": "manual",
+      "trigger": "casting",
+      "grantedBy": {
+        "talent": "Overchannel"
+      }
+    },
+    "sanctuary": {
+      "coverage": "partial",
+      "gaps": [
+        "spatial"
+      ],
+      "note": "Your zone.",
+      "builtIn": "manual",
+      "cost": {
+        "slots": {
+          "action": 1
+        },
+        "pay": {
+          "ember": 2
+        }
+      },
+      "grantedBy": {
+        "talent": "Sanctuary"
+      }
+    },
+    "last-rites": {
+      "coverage": "partial",
+      "gaps": [
+        "interrupt"
+      ],
+      "note": "Before the ally goes Down.",
+      "builtIn": "manual",
+      "cost": {
+        "slots": {
+          "reaction": 1
+        },
+        "pay": {
+          "ember": 2
+        }
+      },
+      "trigger": "ally-going-down",
+      "grantedBy": {
+        "talent": "Last Rites"
+      }
+    },
+    "stitch-the-soul": {
+      "coverage": "partial",
+      "gaps": [
+        "choice"
+      ],
+      "note": "Which ally, and which Wound.",
+      "builtIn": "manual",
+      "timing": "downtime",
+      "grantedBy": {
+        "talent": "Stitch the Soul"
+      }
+    },
+    "volley": {
+      "coverage": "partial",
+      "gaps": [
+        "spatial",
+        "repeat"
+      ],
+      "note": "Every foe in a zone.",
+      "builtIn": "manual",
+      "cost": {
+        "slots": {
+          "action": 1
+        },
+        "pay": {
+          "ember": 1
+        }
+      },
+      "grantedBy": {
+        "talent": "Volley"
+      }
+    },
+    "trapper": {
+      "coverage": "partial",
+      "gaps": [
+        "spatial",
+        "entity"
+      ],
+      "note": "Where the traps go.",
+      "builtIn": "manual",
+      "timing": "downtime",
+      "grantedBy": {
+        "talent": "Trapper"
+      }
+    },
+    "pinning-shot": {
+      "coverage": "full",
+      "gaps": [],
+      "note": "What it does is in the sampled rules.",
+      "builtIn": "manual",
+      "trigger": "hit",
+      "grantedBy": {
+        "talent": "Pinning Shot"
+      }
+    },
+    "inspire": {
+      "coverage": "full",
+      "gaps": [],
+      "note": "What it does is in the sampled rules.",
+      "builtIn": "manual",
+      "cost": {
+        "slots": {
+          "reaction": 1
+        },
+        "pay": {
+          "ember": 1
+        }
+      },
+      "trigger": "ally-test",
+      "grantedBy": {
+        "talent": "Inspire"
+      }
+    },
+    "silver-song": {
+      "coverage": "partial",
+      "gaps": [
+        "spatial"
+      ],
+      "note": "Allies in your zone.",
+      "builtIn": "manual",
+      "cost": {
+        "slots": {
+          "action": 1
+        },
+        "pay": {
+          "ember": 2
+        }
+      },
+      "grantedBy": {
+        "talent": "Silver Song"
+      }
+    },
+    "mockery": {
+      "coverage": "partial",
+      "gaps": [
+        "rule-change"
+      ],
+      "note": "Forcing a foe to target you.",
+      "builtIn": "manual",
+      "cost": {
+        "slots": {
+          "action": 1
+        },
+        "pay": {
+          "ember": 1
+        }
+      },
+      "grantedBy": {
+        "talent": "Mockery"
+      }
+    },
+    "vanish": {
+      "coverage": "partial",
+      "gaps": [
+        "spatial"
+      ],
+      "note": "Cover nearby.",
+      "builtIn": "manual",
+      "trigger": "after-attack",
+      "limit": {
+        "count": 1,
+        "per": "scene"
+      },
+      "grantedBy": {
+        "talent": "Vanish"
+      }
+    },
+    "quick-swallow": {
+      "coverage": "partial",
+      "gaps": [
+        "choice"
+      ],
+      "note": "Which mineral.",
+      "builtIn": "manual",
+      "cost": {
+        "slots": {
+          "reaction": 1
+        },
+        "pay": {
+          "ember": 1
+        },
+        "overdraw": "burn-out-one"
+      },
+      "trigger": "other-turn",
+      "grantedBy": {
+        "talent": "Quick Swallow"
+      }
+    },
+    "shared-dose": {
+      "coverage": "partial",
+      "gaps": [
+        "spatial",
+        "choice"
+      ],
+      "note": "An ally in reach, and which mineral.",
+      "builtIn": "manual",
+      "cost": {
+        "slots": {
+          "action": 1
+        },
+        "pay": {
+          "ember": 2
+        }
+      },
+      "grantedBy": {
+        "talent": "Shared Dose"
+      }
+    },
+    "last-spark": {
+      "coverage": "partial",
+      "gaps": [
+        "choice"
+      ],
+      "note": "Which held mineral ends.",
+      "builtIn": "manual",
+      "trigger": "hit",
+      "grantedBy": {
+        "talent": "Last Spark"
+      }
+    },
+    "cast-ember-bolt": {
+      "coverage": "full",
+      "gaps": [],
+      "note": "The spell itself is rated in the coverage test.",
+      "cost": {
+        "slots": {
+          "action": 1
+        },
+        "pay": {
+          "ember": 0
+        },
+        "overdraw": "burn-out-one"
+      },
+      "effect": "ember-bolt",
+      "traits": [
+        "cast",
+        "arcane"
+      ],
+      "grantedBy": {
+        "spell": "Ember Bolt"
+      }
+    },
+    "cast-shatter": {
+      "coverage": "full",
+      "gaps": [],
+      "note": "The spell itself is rated in the coverage test.",
+      "cost": {
+        "slots": {
+          "action": 1
+        },
+        "pay": {
+          "ember": 1
+        },
+        "overdraw": "burn-out-one"
+      },
+      "effect": "shatter",
+      "traits": [
+        "cast",
+        "arcane"
+      ],
+      "grantedBy": {
+        "spell": "Shatter"
+      }
+    },
+    "cast-binding-glyph": {
+      "coverage": "full",
+      "gaps": [],
+      "note": "The spell itself is rated in the coverage test.",
+      "cost": {
+        "slots": {
+          "action": 1
+        },
+        "pay": {
+          "ember": 1
+        },
+        "overdraw": "burn-out-one"
+      },
+      "effect": "binding-glyph",
+      "traits": [
+        "cast",
+        "arcane"
+      ],
+      "grantedBy": {
+        "spell": "Binding Glyph"
+      }
+    },
+    "cast-blink": {
+      "coverage": "full",
+      "gaps": [],
+      "note": "The spell itself is rated in the coverage test.",
+      "cost": {
+        "slots": {
+          "reaction": 1
+        },
+        "pay": {
+          "ember": 1
+        },
+        "overdraw": "burn-out-one"
+      },
+      "effect": "blink",
+      "trigger": "other-turn",
+      "traits": [
+        "cast",
+        "arcane"
+      ],
+      "grantedBy": {
+        "spell": "Blink"
+      }
+    },
+    "cast-veil": {
+      "coverage": "full",
+      "gaps": [],
+      "note": "The spell itself is rated in the coverage test.",
+      "cost": {
+        "slots": {
+          "action": 1
+        },
+        "pay": {
+          "ember": 1
+        },
+        "overdraw": "burn-out-one"
+      },
+      "effect": "veil",
+      "traits": [
+        "cast",
+        "arcane"
+      ],
+      "grantedBy": {
+        "spell": "Veil"
+      }
+    },
+    "cast-forge-lance": {
+      "coverage": "full",
+      "gaps": [],
+      "note": "The spell itself is rated in the coverage test.",
+      "cost": {
+        "slots": {
+          "action": 1
+        },
+        "pay": {
+          "ember": 3
+        },
+        "overdraw": "burn-out-one"
+      },
+      "effect": "forge-lance",
+      "traits": [
+        "cast",
+        "arcane"
+      ],
+      "grantedBy": {
+        "spell": "Forge Lance"
+      }
+    },
+    "cast-mindspike": {
+      "coverage": "full",
+      "gaps": [],
+      "note": "The spell itself is rated in the coverage test.",
+      "cost": {
+        "slots": {
+          "action": 1
+        },
+        "pay": {
+          "ember": 1
+        },
+        "overdraw": "burn-out-one"
+      },
+      "effect": "mindspike",
+      "traits": [
+        "cast",
+        "arcane"
+      ],
+      "grantedBy": {
+        "spell": "Mindspike"
+      }
+    },
+    "cast-kindle": {
+      "coverage": "manual",
+      "gaps": [
+        "narrative-outcome"
+      ],
+      "note": "A utility spell with no written effect.",
+      "cost": {
+        "slots": {
+          "action": 1
+        },
+        "pay": {
+          "ember": 0
+        },
+        "overdraw": "burn-out-one"
+      },
+      "builtIn": "manual",
+      "traits": [
+        "cast",
+        "arcane"
+      ],
+      "grantedBy": {
+        "spell": "Kindle"
+      }
+    },
+    "cast-mend-wounds": {
+      "coverage": "full",
+      "gaps": [],
+      "note": "The spell itself is rated in the coverage test.",
+      "cost": {
+        "slots": {
+          "action": 1
+        },
+        "pay": {
+          "ember": 1
+        },
+        "overdraw": "burn-out-one"
+      },
+      "effect": "mend-wounds",
+      "traits": [
+        "cast",
+        "divine"
+      ],
+      "grantedBy": {
+        "spell": "Mend Wounds"
+      }
+    },
+    "cast-radiant-lash": {
+      "coverage": "full",
+      "gaps": [],
+      "note": "The spell itself is rated in the coverage test.",
+      "cost": {
+        "slots": {
+          "action": 1
+        },
+        "pay": {
+          "ember": 0
+        },
+        "overdraw": "burn-out-one"
+      },
+      "effect": "radiant-lash",
+      "traits": [
+        "cast",
+        "divine"
+      ],
+      "grantedBy": {
+        "spell": "Radiant Lash"
+      }
+    },
+    "cast-bless": {
+      "coverage": "full",
+      "gaps": [],
+      "note": "The spell itself is rated in the coverage test.",
+      "cost": {
+        "slots": {
+          "action": 1
+        },
+        "pay": {
+          "ember": 1
+        },
+        "overdraw": "burn-out-one"
+      },
+      "effect": "bless",
+      "traits": [
+        "cast",
+        "divine"
+      ],
+      "grantedBy": {
+        "spell": "Bless"
+      }
+    },
+    "cast-ward-of-flame": {
+      "coverage": "full",
+      "gaps": [],
+      "note": "The spell itself is rated in the coverage test.",
+      "cost": {
+        "slots": {
+          "action": 1
+        },
+        "pay": {
+          "ember": 1
+        },
+        "overdraw": "burn-out-one"
+      },
+      "effect": "ward-of-flame",
+      "traits": [
+        "cast",
+        "divine"
+      ],
+      "grantedBy": {
+        "spell": "Ward of Flame"
+      }
+    },
+    "cast-rekindle": {
+      "coverage": "full",
+      "gaps": [],
+      "note": "The spell itself is rated in the coverage test.",
+      "cost": {
+        "slots": {
+          "action": 1
+        },
+        "pay": {
+          "ember": 3
+        },
+        "overdraw": "burn-out-one"
+      },
+      "effect": "rekindle",
+      "traits": [
+        "cast",
+        "divine"
+      ],
+      "grantedBy": {
+        "spell": "Rekindle"
+      }
+    },
+    "cast-smite-the-dark": {
+      "coverage": "full",
+      "gaps": [],
+      "note": "The spell itself is rated in the coverage test.",
+      "cost": {
+        "slots": {
+          "action": 1
+        },
+        "pay": {
+          "ember": 2
+        },
+        "overdraw": "burn-out-one"
+      },
+      "effect": "smite-the-dark",
+      "traits": [
+        "cast",
+        "divine"
+      ],
+      "grantedBy": {
+        "spell": "Smite the Dark"
+      }
+    },
+    "cast-calm": {
+      "coverage": "full",
+      "gaps": [],
+      "note": "The spell itself is rated in the coverage test.",
+      "cost": {
+        "slots": {
+          "action": 1
+        },
+        "pay": {
+          "ember": 1
+        },
+        "overdraw": "burn-out-one"
+      },
+      "effect": "calm",
+      "traits": [
+        "cast",
+        "divine"
+      ],
+      "grantedBy": {
+        "spell": "Calm"
+      }
+    },
+    "cast-purify": {
+      "coverage": "manual",
+      "gaps": [
+        "narrative-outcome"
+      ],
+      "note": "A utility spell with no written effect.",
+      "cost": {
+        "slots": {
+          "action": 1
+        },
+        "pay": {
+          "ember": 0
+        },
+        "overdraw": "burn-out-one"
+      },
+      "builtIn": "manual",
+      "traits": [
+        "cast",
+        "divine"
+      ],
+      "grantedBy": {
+        "spell": "Purify"
+      }
+    }
+  }
+}

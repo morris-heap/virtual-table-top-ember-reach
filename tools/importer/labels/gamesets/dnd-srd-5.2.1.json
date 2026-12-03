@@ -1,0 +1,276 @@
+{
+  "sourceId": "dnd-srd-5.2.1",
+  "license": "CC-BY-4.0",
+  "attribution": "This work includes material from the System Reference Document 5.2.1 (\"SRD 5.2.1\") by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.",
+  "actionEconomy": {
+    "slots": {
+      "action": {
+        "count": 1,
+        "refresh": "start-of-turn"
+      },
+      "bonus-action": {
+        "count": 1,
+        "refresh": "start-of-turn"
+      },
+      "reaction": {
+        "count": 1,
+        "refresh": "start-of-turn",
+        "offTurn": true
+      },
+      "object-interaction": {
+        "count": 1,
+        "refresh": "start-of-turn"
+      }
+    },
+    "movement": {
+      "property": "movement",
+      "amount": "speed",
+      "refresh": "start-of-turn"
+    },
+    "turnOrder": "initiative"
+  },
+  "events": [
+    "turn-end"
+  ],
+  "conditions": {
+    "disengaged": {},
+    "dodging": {
+      "modifiers": [
+        {
+          "on": "roll:dex-save",
+          "op": "keep",
+          "value": "highest"
+        }
+      ]
+    }
+  },
+  "actions": {
+    "move": {
+      "coverage": "full",
+      "gaps": [],
+      "note": "Spends the movement budget.",
+      "builtIn": "move",
+      "traits": [
+        "move"
+      ],
+      "grantedBy": "basic"
+    },
+    "attack": {
+      "coverage": "partial",
+      "gaps": [
+        "roll-change"
+      ],
+      "note": "Weapon dice are a Property of the weapon.",
+      "cost": {
+        "slots": {
+          "action": 1
+        }
+      },
+      "builtIn": "attack",
+      "traits": [
+        "attack"
+      ],
+      "grantedBy": "basic"
+    },
+    "dash": {
+      "coverage": "full",
+      "gaps": [],
+      "cost": {
+        "slots": {
+          "action": 1
+        }
+      },
+      "steps": [
+        {
+          "do": "add",
+          "property": "movement",
+          "value": "speed"
+        }
+      ],
+      "grantedBy": "basic"
+    },
+    "disengage": {
+      "coverage": "full",
+      "gaps": [],
+      "cost": {
+        "slots": {
+          "action": 1
+        }
+      },
+      "steps": [
+        {
+          "do": "apply",
+          "condition": "disengaged",
+          "until": "turn-end"
+        }
+      ],
+      "grantedBy": "basic"
+    },
+    "dodge": {
+      "coverage": "partial",
+      "gaps": [
+        "roll-change"
+      ],
+      "note": "Attackers' Disadvantage changes others' rolls.",
+      "cost": {
+        "slots": {
+          "action": 1
+        }
+      },
+      "steps": [
+        {
+          "do": "apply",
+          "condition": "dodging",
+          "until": "start-of-turn"
+        }
+      ],
+      "grantedBy": "basic"
+    },
+    "help": {
+      "coverage": "manual",
+      "gaps": [
+        "judgment"
+      ],
+      "note": "Which roll the help goes to.",
+      "cost": {
+        "slots": {
+          "action": 1
+        }
+      },
+      "builtIn": "manual",
+      "grantedBy": "basic"
+    },
+    "hide": {
+      "coverage": "manual",
+      "gaps": [
+        "spatial",
+        "judgment"
+      ],
+      "note": "Out of sight, and a check against a DC.",
+      "cost": {
+        "slots": {
+          "action": 1
+        }
+      },
+      "builtIn": "manual",
+      "grantedBy": "basic"
+    },
+    "influence": {
+      "coverage": "manual",
+      "gaps": [
+        "judgment"
+      ],
+      "note": "The GM sets the creature's attitude and the DC.",
+      "cost": {
+        "slots": {
+          "action": 1
+        }
+      },
+      "builtIn": "manual",
+      "grantedBy": "basic"
+    },
+    "magic": {
+      "coverage": "manual",
+      "gaps": [
+        "choice"
+      ],
+      "note": "Each spell or magic item is its own action.",
+      "cost": {
+        "slots": {
+          "action": 1
+        }
+      },
+      "builtIn": "manual",
+      "grantedBy": "basic"
+    },
+    "ready": {
+      "coverage": "manual",
+      "gaps": [
+        "interrupt"
+      ],
+      "note": "Acting when a chosen moment comes.",
+      "cost": {
+        "slots": {
+          "action": 1
+        }
+      },
+      "builtIn": "manual",
+      "grantedBy": "basic"
+    },
+    "search": {
+      "coverage": "manual",
+      "gaps": [
+        "judgment"
+      ],
+      "note": "A check the GM calls for.",
+      "cost": {
+        "slots": {
+          "action": 1
+        }
+      },
+      "builtIn": "manual",
+      "grantedBy": "basic"
+    },
+    "study": {
+      "coverage": "manual",
+      "gaps": [
+        "judgment"
+      ],
+      "note": "A check the GM calls for.",
+      "cost": {
+        "slots": {
+          "action": 1
+        }
+      },
+      "builtIn": "manual",
+      "grantedBy": "basic"
+    },
+    "utilize": {
+      "coverage": "manual",
+      "gaps": [
+        "judgment"
+      ],
+      "note": "Which objects need an action.",
+      "cost": {
+        "slots": {
+          "action": 1
+        }
+      },
+      "builtIn": "manual",
+      "grantedBy": "basic"
+    },
+    "interact-with-object": {
+      "coverage": "manual",
+      "gaps": [
+        "judgment"
+      ],
+      "note": "One object or feature, free once a turn.",
+      "cost": {
+        "slots": {
+          "object-interaction": 1
+        }
+      },
+      "builtIn": "manual",
+      "grantedBy": "basic"
+    },
+    "opportunity-attack": {
+      "coverage": "partial",
+      "gaps": [
+        "spatial"
+      ],
+      "note": "A creature leaving your reach.",
+      "cost": {
+        "slots": {
+          "reaction": 1
+        }
+      },
+      "trigger": "leave",
+      "when": "not has(target, disengaged)",
+      "builtIn": "attack",
+      "traits": [
+        "attack"
+      ],
+      "grantedBy": "basic"
+    }
+  }
+}

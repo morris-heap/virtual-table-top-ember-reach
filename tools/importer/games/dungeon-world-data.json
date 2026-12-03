@@ -1,0 +1,28 @@
+{
+  "sourceId": "dungeon-world-data",
+  "files": [
+    "sources/dungeon-world-data/repo/json/game_data_basic.json"
+  ],
+  "ignore": [
+    {
+      "area": "game_data_basic.equipment_list",
+      "why": "An index, not rules."
+    },
+    {
+      "area": "game_data_basic.divine_protection",
+      "why": "A move on its own, covered in moves."
+    },
+    {
+      "area": "game_data_basic.multiclass_dabbler",
+      "why": "A move on its own, covered in moves."
+    },
+    {
+      "area": "game_data_basic.armored",
+      "why": "A move on its own, covered in moves."
+    },
+    {
+      "area": "game_data_basic.multiclass_initiate",
+      "why": "A move on its own, covered in moves."
+    }
+  ]
+}

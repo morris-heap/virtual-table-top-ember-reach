@@ -1,8 +1,9 @@
 # Game set importer
 
-An internal tool (VTTER-101). So far it does one thing: the **property extractor** (VTTER-102) reads JSON files and
-writes a catalog of what is in them, with no code for any one game. It doesn't say what a property means, and nothing
-it writes reaches players.
+An internal tool (VTTER-101). The **property extractor** (VTTER-102) reads JSON files and writes a catalog of what is in
+them, with no code for any one game. It doesn't say what a property means. The **rule labels** (VTTER-103) test how much
+of real games' rules the [rule format](../../docs/object-model/rule-format.md) can write, and the **coverage test**
+writes whole areas of one GameSet in it. Nothing here reaches players.
 
 The [data source manifest](data-sources.json) lists which data it may read.
 
@@ -69,6 +70,72 @@ is listed key by key. Nothing is lost either way: every run fails if a value in 
 
 `allowedValues` and `possibleFormula` are guesses too. Treat them as things to review.
 
+## Rule labels
+
+250 rules from four sources, rated by the [rubric](../../docs/object-model/rule-format.md#rating). The
+[results](../../docs/object-model/rule-format-results.md) say what they show and how far to trust them.
+
+| Path in `labels/` | Holds |
+|---|---|
+| `sampling.json` | Where each source keeps its rules, how many to take from each category, and the seed |
+| `skips.json` | Picks that weren't rules, with the reason |
+| `records/<source>.json` | One record a rule: rating, gaps, the rule in the format, license and attribution. No rule text |
+| `rolltypes/<source>.json` | Each game's DiceChecks |
+| `gamesets/<source>.json` | Each game's action economy, or why it has none; its actions, rated; and the choices that build a character |
+| `changelog.md` | Ratings that changed after the spot-check, and why |
+
+| Command | Does | Needs the downloads |
+|---|---|---|
+| `npm run rules -- validate` | Checks every record and roll type, and lists event loops. `npm test` does the same | No |
+| `npm run rules -- report` | Prints the counts for both rounds, and the spot-check's disagreement rate | No |
+| `npm run rules -- sample` | Draws the sample and writes its text to `out/sample/`. Warns about an entry that seems to hold another's title | Yes |
+| `npm run rules -- verify` | Checks that each record's source text is unchanged and that no run of 8 words from it is in the record's locator, note or rule | Yes |
+| `npm run rules -- review` | Writes 30 records and their text to `out/review.md` for a person to check | Yes |
+| `npm run rules -- merge <folder>` | Joins new ratings to the sample and stamps them | Yes |
+| `npm run rules -- actions <game> [kind=name …]` | Builds a character from the game's `choices` (the first rows that fit, unless you name them, as in `calling=Hexer`) and lists its actions on and off its turn, with costs | No |
+
+To record a spot-check, give `merge` a folder with a JSON file such as `[{ "key": "0016e24a", "reviewed": "agree" }]`.
+`key` is the last part of a record's id. A judgment may also carry `coverage`, `gaps`, `note`, `rule` and `draft`.
+Files are applied in name order, so name a later one so it sorts after the earlier ones (`9b` comes after `9`, but `10`
+comes before `7`).
+
+In `sampling.json`, a plain text source may give `split` and `splitNext`: an entry also ends at a line matching `split`
+whose next line matches `splitNext`. The D&D glossary uses it to end each entry at the title of the next, sampled or not.
+
+### Downloads for the labels
+
+Put these in `sources/`. They are never committed.
+
+| Folder in `sources/` | What | How |
+|---|---|---|
+| `dnd-srd-5.2.1/` | `plain.txt` | [SRD_CC_v5.2.1.pdf](https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf) through `pdftotext`, with no options |
+| `dungeon-world-data/repo/` | The repository at tag 0.0.8 | [Vindexus/DungeonWorldData](https://github.com/Vindexus/DungeonWorldData) |
+| `blades-in-the-dark-srd/md/` | One Markdown file for each rules page on bladesinthedark.com, named like the page | Save the page's article as Markdown: `#` headings, `-` list items, `|` table rows |
+
+Downloaded 2026-11-29. The Blades pages were converted with a one-off script that isn't kept, so another conversion may
+split a page differently, and `verify` will say which records no longer match.
+
+## Coverage test
+
+`coverage/<gameset>/` holds one file for each area: every rule of it in the format, with a rating. A file may declare
+its Properties and the lines of a sheet, and is then checked for names nothing declares. The
+[results](../../docs/object-model/coverage-test.md) are for Emberreach.
+
+`npm run rules -- coverage` checks the files and prints the counts. It needs no downloads. The tables were first filled
+from `/data` by a one-off script that isn't kept: edit the files by hand, and `npm test` says where they disagree with
+`/data` or the character sheet. A change to those makes the test fail until the tables follow.
+
+### Finding a game's areas
+
+`npm run rules -- areas <game>` works out what there is to cover from the game's own data. `games/<game>.json` names the
+source, its JSON files, and any lists to ignore, each with a reason. An area is a list of objects or names, or an object
+whose values are objects of a like shape. Lists with the same names are folded into one.
+
+It prints each area with how many entries `coverage/<game>/` holds, and writes to the ignored `out/areas/`:
+`<game>.json`, a table for each area marked `drafted`, and `<game>-missing.md`. To start a game's coverage, copy the
+draft to `coverage/<game>/`, then write and rate its rules. **A third-party draft holds the source's content, so never
+commit it.**
+
 ## Rules the importer enforces
 
 | Rule | Enforced by |
@@ -88,6 +155,10 @@ You do that. Imported data is only parsed as JSON and never runs as code.
 |---|---|
 | `emberreach` | This repository's `data/` |
 | `dungeon-world-data` | `json/game_data_basic.json` from [Vindexus/DungeonWorldData](https://github.com/Vindexus/DungeonWorldData), tag 0.0.8. For `--license`, join that repository's `LICENSE` and the [Dungeon World license](https://github.com/Sagelt/Dungeon-World/blob/master/LICENSE) into one file |
+
+The rule labels also read `dnd-srd-5.2.1` and `blades-in-the-dark-srd`. Their records are our own rating and structured
+rule, with no source text, so they are committed (decided 2026-11-29). Names of rules and of things in them appear in the
+records and their locators.
 
 ## Why not an off-the-shelf tool
 

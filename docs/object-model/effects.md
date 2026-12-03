@@ -28,15 +28,25 @@ Any step may also have:
 | `target` | Who it happens to: `self`, `target`, `within N`, `side`, `game`. Default `self`. `within N` leaves out `self` |
 | `when` | Do the step only if this formula is true |
 | `until` | For `apply`: the event that ends it |
+| `as` | For `roll`, `ask` and `set`: keep the result as a local value for the rest of the effect, never on an Entity |
 
 Named effects such as "damage" are tables in the GameSet, not built into the app. Emberreach's damage uses Grit and
 Wounds. Fissionbreak's uses Hull and Armor. A game that needs a new **basic action** is the only case that needs new code.
+
+## Modifiers and conditions
+
+Steps happen once. Many rules instead **state** something that holds for a while. A **modifier** changes a Property or a
+roll while its subject has it, and a **condition** is a named bundle of modifiers and handlers that can end by itself.
+Both were added by the [rule format spike](rule-format.md#modifiers-and-conditions) (VTTER-103), which also lets `apply`
+hand named values to an effect and `ask` offer the rows of a table. The exact fields are in
+[the rule format](rule-format.md).
 
 ## Formulas
 
 Arithmetic, comparisons, `and` / `or` / `not`, `min`, `max`, `floor`, `abs`, `if`, `lookup` (a table row),
 `count` (rows, optionally matching a value) and `has` (a condition is active). A formula reads Properties and never
-changes them. There is no user scripting.
+changes them. There is no user scripting. The grammar, and the comparison with other designs, are in
+[formulas](formulas.md).
 
 ## Limits
 
@@ -45,7 +55,7 @@ These stop tables from turning into a programming language:
 - No loops.
 - No effect may `apply` or `pick` itself, directly or through another effect. The GameSet check refuses the cycle.
 - An event may lead back to the same effect: a Breach changes Flux, which is what starts a Break check. The GameSet check
-  **lists** these for review, and each handler's `when` must be what stops them. The step cap is the backstop: an action
+  **lists** these for review, and each handler's `when` must be what stops them: one with no `when` is refused. The step cap is the backstop: an action
   that hits it is undone and reported, never half applied.
 - An action, counting every event it sets off, may take at most 200 steps and roll at most 100 dice, counting dice rolled again.
 
@@ -53,12 +63,13 @@ These stop tables from turning into a programming language:
 
 - A **handler** is `{ on, when, every, apply }` on a table: when the event happens and the formula is true, apply the
   effect. `every` is `each` (the default), `once`, `once-per-entity` or `once-per-round`.
-- The app supplies the map's triggers (`enter`, `leave`, `start-of-turn`, `touch`) and `changed:<property>`. Trigger and
+- The app supplies the map's triggers (`enter`, `leave`, `start-of-turn`, `touch`) and `changed:<name>`, for a
+  Property that changes or a condition that is applied or removed. Trigger and
   frequency names are the ones in `data/map.json`, so map Properties (VTTER-110) and effects share one list.
 - The GameSet names the rest, such as `phase-start`, `activation-end`, `scene-end` and `hit`.
 - `changed` events wait until the current effect finishes, then fire **once per Entity and Property**. Three changes to
   Flux in one attack make one Break check.
-- A condition ends at its `until` event. One with no `until` lasts until something removes it.
+- A condition ends at its `until` event or when its time is up. With neither, it lasts until something removes it.
 
 ## Order and stacking
 
@@ -85,7 +96,9 @@ Every step is logged with its before and after values, and the formula terms beh
 ## Dice
 
 A DiceCheck must be able to describe different roll types: add and beat a target, result bands, dice pools, roll-under,
-custom dice and card draws, with a manual result for a roll that needs judgment. VTTER-103 tests this against real games.
+custom dice and card draws, with a manual result for a roll that needs judgment. VTTER-103 tried this against four games:
+see the [results](rule-format-results.md). Naturals, margins on top of a die, a dice pool of zero and dice that change
+size are not yet written.
 
 **The GameSet chooses who rolls.** Battles between Players use **server-rolled dice**, so a result can't be faked, and the
 3D dice tray may animate it. Co-op games, Emberreach included, may trust the dice a player rolls on their own device.

@@ -27,7 +27,7 @@ relevant ones before answering design questions or making edits:
 | [docs/object-model/](docs/object-model/README.md) | The universal object model (VTTER-130): GameSet, Property, PropertyTable, Adventure, Scenario and the rest, rules as tables ([effects](docs/object-model/effects.md)) and paper tests. Keep in step with the *Emberreach VTT Design* whiteboard in Confluence |
 | [sheets/character-sheet.md](sheets/character-sheet.md) | Character sheet template (must match the rules) |
 | [data/](data/) | Machine-readable game numbers used by the app and API (`core.json`, `character.json`, `creation.json`, `adventure.json`, `game.json`, `friends.json`, `chat.json`, `map.json`, `materials.json`), each GameSet's map rules in `data/gamesets/<id>/map.json`, and the built-in adventures in `data/adventures/`. Must match the rules files |
-| [docs/adr/](docs/adr/) | Architecture decisions: [0001](docs/adr/0001-companion-app-stack.md) app stack, [0003](docs/adr/0003-backend-dynamodb-lambda.md) backend (replaced [0002](docs/adr/0002-backend-postgres.md)), [0004](docs/adr/0004-auth-cognito.md) sign-in, [0005](docs/adr/0005-profile-and-adventures.md) profile, player ID and private adventures, [0006](docs/adr/0006-games.md) Games, [0007](docs/adr/0007-3d-dice-tray.md) 3D dice tray, [0008](docs/adr/0008-public-games-and-unique-names.md) browsing public Games and unique Game names, [0009](docs/adr/0009-friends.md) friends list, [0010](docs/adr/0010-friend-chat.md) chat between friends, [0011](docs/adr/0011-layered-map-objects.md) layered map objects, GM-only data and fog of war, [0012](docs/adr/0012-presence.md) who is online, [0014](docs/adr/0014-gamesets-and-property-tables.md) GameSets and property tables |
+| [docs/adr/](docs/adr/) | Architecture decisions: [0001](docs/adr/0001-companion-app-stack.md) app stack, [0003](docs/adr/0003-backend-dynamodb-lambda.md) backend (replaced [0002](docs/adr/0002-backend-postgres.md)), [0004](docs/adr/0004-auth-cognito.md) sign-in, [0005](docs/adr/0005-profile-and-adventures.md) profile, player ID and private adventures, [0006](docs/adr/0006-games.md) Games, [0007](docs/adr/0007-3d-dice-tray.md) 3D dice tray, [0008](docs/adr/0008-public-games-and-unique-names.md) browsing public Games and unique Game names, [0009](docs/adr/0009-friends.md) friends list, [0010](docs/adr/0010-friend-chat.md) chat between friends, [0011](docs/adr/0011-layered-map-objects.md) layered map objects, GM-only data and fog of war, [0012](docs/adr/0012-presence.md) who is online, [0014](docs/adr/0014-gamesets-and-property-tables.md) GameSets and property tables, [0015](docs/adr/0015-rule-format-spike.md) results of the rule format spike (proposed) |
 | [docs/map-model/](docs/map-model/README.md) | The layered map object model (VTTER-86): vision, glossary, property catalog, data model, paper tests, inventory. Map work (VTTER-74, 84, 85, 90, 91) builds on it |
 | [docs/mockups/](docs/mockups/) | UI mockups: the character sheet (view and guided-creation edit mode) for VTTER-47, the dice tray, and the map editor for VTTER-86 |
 
@@ -127,13 +127,20 @@ in `app/`, then `npx wrangler deploy`); `.github/workflows/app.yml` checks pull 
 
 ## Game set importer (`/tools/importer`)
 
-An internal command-line tool (VTTER-101); nothing it makes ships to players. It catalogs the properties in JSON files.
+An internal command-line tool (VTTER-101); nothing it makes ships to players. It catalogs the properties in JSON files,
+and holds the rules labeled to test the rule format (VTTER-103), plus Emberreach's sheet, terrain and spells written in
+it (`coverage/`).
 See [tools/importer/README.md](tools/importer/README.md). `.github/workflows/importer.yml` checks pull requests.
 
-- Commands (run in `tools/importer/`): `npm test`, `npm run typecheck`, `npm run catalog -- …`.
-  **Run test and typecheck before you commit importer changes**, and after a `/data` change.
+- Commands (run in `tools/importer/`): `npm test`, `npm run typecheck`, `npm run catalog -- …`, `npm run rules -- …`.
+  **Run test and typecheck before you commit importer changes**, and after a change to `/data`, the
+  [rule format](docs/object-model/rule-format.md) or the paper tests.
 - Read only sources marked `approved` in `data-sources.json`. Never commit third-party data (`sources/` and `out/` are
   ignored), and keep it out of the rules, `/data` and the app. Test fixtures are made up.
+- The committed labels (`labels/records/`) hold **no third-party rule text**: only our rating and structured rule, with
+  the source's license and attribution, and a locator that names the rule, never quotes it. Keep it that way. A change to Emberreach's sampled rules makes
+  `npm run rules -- verify` fail, which is expected: the labels are a dated measurement.
+- `coverage/` must stay in step with `/data` and the character sheet: `npm test` fails until it does.
 - No code specific to any game. Imported data is parsed as JSON and never runs as code.
 
 ## API (`/api`) and infrastructure (`/infra`)
