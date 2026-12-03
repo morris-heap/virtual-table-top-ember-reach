@@ -1,4 +1,4 @@
-# Emberreach — Core Rules (v0.5)
+# Emberreach — Core Rules (v0.6)
 
 > First pass. All numbers are placeholders until playtesting.
 
@@ -432,11 +432,14 @@ Mental attacks (fear, charm) use **d20 + Will** vs the foe's **Will DC**.
   A Grace Wound also hits your dodges, and a Spirit Wound hits your Will rolls.
   Wounds on the same Attribute stack (Bane d4 → d6 → d8).
 - **Fill all your Wound slots:** you're **Down**. You can't act, and you're dying.
-  - At the start of each Heroes' Phase, roll **d20 + Spirit**. **10+** means you hold on.
-    Three failures means your hero dies. A Natural 20 means you get back up with 1 Grit.
-  - Any healing or a DC 12 Medicine Test stabilizes you.
+  - At the start of each Heroes' Phase, make a **death roll**: a Spirit Test, **d20 + Spirit**, so Spirit
+    Wounds give it a Bane. **10+** means you hold on. Three failures means your hero dies.
+    A Natural 20 means you get back up with 1 Grit.
+  - **Healing** gets you back up with the Grit it gives you.
+  - An ally can spend their **Action** on a DC 12 **Wits + Medicine** Test to **stabilize** you. You stop making
+    death rolls, and you stay Down until the battle ends or someone heals you. Then you get back up.
 - **The Last Stand:** while Down, you may choose to spend your Oath (§8.3) to take
-  **one final turn** with three Actions. After that turn, your hero dies heroically.
+  **one final turn** with three Actions, plus your Fast action and Move. After that turn, your hero dies heroically.
 
 ### 6.7 Momentum (the party's shared pool)
 

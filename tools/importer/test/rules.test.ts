@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { parseManifest } from '../src/manifest.ts'
-import { ACTIONS, APP_EVENTS, checkRoll, checkRule, FREQUENCIES, ROLL_TYPES } from '../src/rules/check.ts'
+import { ACTIONS, APP_EVENTS, checkEconomy, checkRoll, checkRule, FREQUENCIES, ROLL_TYPES } from '../src/rules/check.ts'
 import { lookedUp, parseFormula } from '../src/rules/formula.ts'
 import {
   checkRecord, checkRollTypes, checkSet, GAPS, MAX_NOTE, type GameSetFile, type LabelFile, type RollTypes, type RuleRecord,
@@ -94,8 +94,11 @@ describe('a rule', () => {
 
   it('accepts every table of the paper tests', () => {
     const blocks = [...read('../../../docs/object-model/paper-tests.md').matchAll(/```json\r?\n([\s\S]*?)```/g)]
-    expect(blocks).toHaveLength(2)
-    for (const [, block] of blocks) expect(checkRule(JSON.parse(block!)).problems).toEqual([])
+    expect(blocks).toHaveLength(3)
+    // C (death rolls and the Last Stand) spends Emberreach's action slots, so it is read with that economy.
+    const ember = JSON.parse(read('../labels/gamesets/emberreach.json'))
+    const economy = checkEconomy(ember.actionEconomy, 'actionEconomy', ember.events).economy
+    for (const [, block] of blocks) expect(checkRule(JSON.parse(block!), { economy }).problems).toEqual([])
   })
 
   const good: Record<(typeof ACTIONS)[number], object> = {
@@ -167,6 +170,25 @@ describe('a rule', () => {
     expect(checkRule(loop('has(winged)'))).toEqual({ problems: [], loops: ['handlers[0]: changed:winged can change winged again'] })
   })
 
+  it('lets a condition count on itself with target condition', () => {
+    const rule = {
+      conditions: { down: { handlers: [{ on: 'start-of-turn', apply: [{ do: 'add', target: 'condition', property: 'failures', value: 1 }] }] } },
+      effects: { fall: [{ do: 'apply', condition: 'down', with: { failures: 0 } }] },
+    }
+    expect(problems(rule)).toBe('')
+  })
+
+  it.each(['changed:down', 'rolled:attack'])('ends a condition at the app event %s without listing it', (until) => {
+    expect(problems({ uses: ['prone'], ...step({ do: 'apply', condition: 'prone', until }) })).toBe('')
+  })
+
+  it.each([
+    ['an app event with no name', 'changed:'],
+    ['an event that is not an app event or listed', 'turn-end'],
+  ])('refuses until on %s', (_, until) => {
+    expect(problems({ uses: ['prone'], ...step({ do: 'apply', condition: 'prone', until }) })).toMatch(/until must name an event|no event "turn-end"/)
+  })
+
   it('lists an event loop without refusing it', () => {
     const rule = {
       effects: { cool: [{ do: 'set', property: 'flux', value: 0 }] },
@@ -196,6 +218,16 @@ describe('local values', () => {
     }, /"n" is only read while this runs/],
   ])('refuses %s', (_, rule, message) => {
     expect(problems(rule)).toMatch(message)
+  })
+
+  it('keeps a Property an action reads in its when, before its steps change it', () => {
+    const action = (when?: string) => ({ actions: { 'last-stand': {
+      grantedBy: 'basic', ...(when ? { when } : {}), steps: [{ do: 'set', property: 'oath', value: false }] } } })
+    expect(problems(action('oath'))).toBe('')
+    // A step's own when is not an offer: the same read there is still a temporary value.
+    expect(problems({ actions: { a: { grantedBy: 'basic', steps: [
+      { do: 'set', property: 'ready', value: true }, { do: 'set', property: 'x', value: 1, when: 'ready' }] } } }))
+      .toMatch(/"ready" is only read while this runs/)
   })
 
   it.each([

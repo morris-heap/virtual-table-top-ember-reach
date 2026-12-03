@@ -11,8 +11,8 @@ Confluence. Change both together.
 | Document | Contains |
 |---|---|
 | This page | The objects, how they relate, Sides, GameSet settings and the JSON shape |
-| [effects.md](effects.md) | Rules as PropertyTables: basic actions, events, stacking, dice, hidden information, performance |
-| [paper-tests.md](paper-tests.md) | Emberreach's Wounds and Fissionbreak's Break check written as tables, and what they changed |
+| [effects.md](effects.md) | Rules as PropertyTables: basic actions, events, stacking, pausing, undo, dice, hidden information, performance. Settled by VTTER-131 |
+| [paper-tests.md](paper-tests.md) | Emberreach's Wounds, death rolls and Last Stand, and Fissionbreak's Break check, written as tables, and what they changed |
 | [rule-format.md](rule-format.md) | The effects draft made precise, with the rubric used to rate real rules (VTTER-103) |
 | [formulas.md](formulas.md) | The formula language, and the evaluators and designs it was compared with |
 | [rule-format-results.md](rule-format-results.md) | How much of 250 real rules from four games the format can write |
@@ -35,7 +35,7 @@ Platform objects decide **who may see and change what**, so they are never edita
 
 | Object | Description | Examples | Purpose | Status |
 |---|---|---|---|---|
-| **Property** | Atomic data item: a name, a type and a value | string, int, image, audio file, pdf, a table, formula, dice, card | The smallest piece everything is built from | Map Properties live |
+| **Property** | Atomic data item: a name, a type and a value | string, int, boolean, reference (a row id and its table), image, audio file, pdf, a table, formula, dice, card. `mesh` is reserved for Materials' 3D look and not yet a type ([2026-12-03](../decisions/2026-12-03-gameset-effect-rules.md)) | The smallest piece everything is built from | Map Properties live |
 | **PropertyTable** | Property which contains multiple properties, including other tables | Spells, encounters, skills, classes, equipment, visibility, rosters | Builds any game object without new code | Planned |
 | **GameSet** | All data, logic and elements associated to a specific game | Emberreach (RPG), Fissionbreak (mech battles) | Tells the app which tables, rolls, roles and movement a Game uses | Planned |
 
@@ -250,8 +250,7 @@ A Scenario's `sides` is a PropertyTable like any other:
 
 ## Open questions
 
-1. Add `boolean`, `reference` and `mesh` (for Materials' reserved 3D look) to the Property types? The draft stores a reference as a row id in a `table` Property.
-2. Is a saved roster a Player's own object, or part of a Game?
-3. When a Game has no GM, what may its Host see? Proposed: only what their own Side sees.
-4. Should a Scene be able to run a Scenario, such as a siege in the middle of an Adventure?
-5. In Emberreach, how does a foe or NPC that joins the heroes act in the Heroes' Phase? That is a rule for the core rules.
+1. Is a saved roster a Player's own object, or part of a Game?
+2. When a Game has no GM, what may its Host see? Proposed: only what their own Side sees.
+3. Should a Scene be able to run a Scenario, such as a siege in the middle of an Adventure?
+4. In Emberreach, how does a foe or NPC that joins the heroes act in the Heroes' Phase? That is a rule for the core rules.
