@@ -11,7 +11,7 @@ import { applyIgnore, areaCoverage, areaReport, draft, findAreas, fold, type Gam
 import { checkRule } from './check.ts'
 import { checkCoverage, coverageReport, type CoverageFile } from './coverage.ts'
 import { availableActions, buildCharacter, describeActions, type Tables } from './character.ts'
-import { checkSet, dataProblems, economyOf, gameActions, rollWarnings, sharedCounts, type GameSetFile, type LabelFile, type RollTypes,
+import { checkSet, dataProblems, economyOf, escapesReport, gameActions, rollWarnings, sharedCounts, type GameSetFile, type LabelFile, type RollTypes,
   type RuleRecord, type SharedFile } from './records.ts'
 import { report, reviewSheet, verify } from './report.ts'
 import { anchoredEntries, jsonEntries, markdownBlocks, pick, strayTitles, type From, type Picked, type Sampling, type Skip } from './sample.ts'
@@ -131,6 +131,7 @@ switch (command) {
       const { kinds, readBy, none } = sharedCounts(file)
       console.log(`| ${file.sourceId} | ${Object.entries(kinds).map(([k, n]) => `${k} ${n}`).join(', ')} | ${readBy} | ${none.join(', ') || '—'} |`)
     }
+    console.log(`\n${escapesReport(shared(), records())}`)
     break
   }
   case 'verify':

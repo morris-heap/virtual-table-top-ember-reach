@@ -1,0 +1,114 @@
+{
+  "sourceId": "blades-in-the-dark-srd",
+  "license": "CC-BY-3.0",
+  "attribution": "This work is based on Blades in the Dark (found at http://www.bladesinthedark.com/), product of One Seven Design, developed and authored by John Harper, and licensed for our use under the Creative Commons Attribution 3.0 Unported license (http://creativecommons.org/licenses/by/3.0/).",
+  "properties": {
+    "phase": {
+      "type": "string", "options": ["free-play", "score", "downtime"], "default": "free-play", "live": true,
+      "readBy": "sources/blades-in-the-dark-srd/md/downtime.md#/1",
+      "locator": "sources/blades-in-the-dark-srd/md/downtime.md#/1", "coverage": "full", "gaps": []
+    },
+    "plan": {
+      "type": "string", "options": ["assault", "deception", "stealth", "occult", "social", "transport"], "live": true,
+      "locator": "sources/blades-in-the-dark-srd/md/planning-engagement.md#/1", "coverage": "full", "gaps": []
+    },
+    "payoff": {
+      "type": "int", "min": 0, "default": 0, "live": true,
+      "locator": "sources/blades-in-the-dark-srd/md/payoff.md#/1", "coverage": "partial", "gaps": ["judgment"],
+      "note": "The coin a score pays. How much is the GM's call, so nothing here sets it."
+    },
+    "craftedQuality": {
+      "type": "int", "min": 0, "default": 0, "live": true,
+      "readBy": "sources/blades-in-the-dark-srd/md/crafting.md#Crafting > Crafting Roll/1",
+      "locator": "sources/blades-in-the-dark-srd/md/crafting.md#Crafting > Crafting Roll/1", "coverage": "full", "gaps": []
+    }
+  },
+  "groups": {
+    "crew": {
+      "locator": "sources/blades-in-the-dark-srd/md/crew.md#Crew creation/1", "coverage": "full", "gaps": [],
+      "properties": {
+        "coin": { "type": "int", "min": 0, "default": 0, "live": true },
+        "heat": { "type": "int", "min": 0, "max": 9, "default": 0, "live": true },
+        "rep": { "type": "int", "min": 0, "default": 0, "live": true, "readBy": "sources/blades-in-the-dark-srd/md/advancement.md#Crew Advancement/1" },
+        "reputation": { "type": "string", "max": 40 },
+        "tier": { "type": "int", "min": 0, "max": 4, "default": 0, "live": true },
+        "wanted": { "type": "int", "min": 0, "max": 4, "default": 0, "live": true }
+      }
+    }
+  },
+  "tables": {
+    "character": {
+      "object": "entity",
+      "locator": "sources/blades-in-the-dark-srd/md/actions-attributes.md#/1", "coverage": "partial", "gaps": ["judgment"],
+      "note": "Being afraid, protecting a teammate, gathering information about threats and posing as citizens are a person's call.",
+      "properties": {
+        "crew": { "type": "reference", "group": "crew" },
+        "attune": { "type": "int", "min": 0, "max": 4, "default": 0 },
+        "command": { "type": "int", "min": 0, "max": 4, "default": 0 },
+        "consort": { "type": "int", "min": 0, "max": 4, "default": 0 },
+        "finesse": { "type": "int", "min": 0, "max": 4, "default": 0 },
+        "hunt": { "type": "int", "min": 0, "max": 4, "default": 0 },
+        "prowl": { "type": "int", "min": 0, "max": 4, "default": 0 },
+        "skirmish": { "type": "int", "min": 0, "max": 4, "default": 0 },
+        "study": { "type": "int", "min": 0, "max": 4, "default": 0 },
+        "survey": { "type": "int", "min": 0, "max": 4, "default": 0 },
+        "sway": { "type": "int", "min": 0, "max": 4, "default": 0 },
+        "tinker": { "type": "int", "min": 0, "max": 4, "default": 0 },
+        "wreck": { "type": "int", "min": 0, "max": 4, "default": 0 },
+        "chosenAction": {
+          "type": "string", "live": true,
+          "options": ["attune", "command", "consort", "finesse", "hunt", "prowl", "skirmish", "study", "survey", "sway", "tinker", "wreck"]
+        },
+        "stress": { "type": "int", "min": 0, "default": 0, "live": true, "readBy": "sources/blades-in-the-dark-srd/md/stress-trauma.md#Trauma/1" },
+        "harmLevel": { "type": "int", "min": 0, "max": 4, "default": 0, "live": true, "readBy": "sources/blades-in-the-dark-srd/md/consequences-harm.md#Harm/1" },
+        "viceSatisfied": { "type": "boolean", "default": false, "live": true, "readBy": "sources/blades-in-the-dark-srd/md/vice.md#Indulging Your Vice/1" },
+        "repValue": { "type": "int", "min": 0, "default": 0 },
+        "item": { "type": "reference", "table": "items", "live": true },
+        "afraid": { "type": "boolean", "default": false, "live": true },
+        "protecting": { "type": "boolean", "default": false, "live": true },
+        "gatheringInfo": { "type": "boolean", "default": false, "live": true },
+        "aboutThreats": { "type": "boolean", "default": false, "live": true },
+        "posingAsCitizens": { "type": "boolean", "default": false, "live": true }
+      }
+    },
+    "items": {
+      "locator": "sources/blades-in-the-dark-srd/md/effect.md#Assessing Factors > Quality/Tier/1", "coverage": "full", "gaps": [],
+      "properties": { "fine": { "type": "boolean", "default": false } }
+    },
+    "clocks": {
+      "locator": "sources/blades-in-the-dark-srd/md/progress-clocks.md#/1", "coverage": "partial", "gaps": ["narrative-outcome"],
+      "note": "What happens when a clock fills is story. A clock's size is chosen when it is made.",
+      "properties": { "kind": { "type": "string" } },
+      "rows": {
+        "danger": { "kind": "danger" },
+        "mission": { "kind": "mission" },
+        "project": { "kind": "project" },
+        "faction": { "kind": "faction" },
+        "healing": { "kind": "healing" }
+      },
+      "instance": {
+        "name": { "type": "string", "max": 60 },
+        "segments": { "type": "int", "min": 1 },
+        "ticks": { "type": "int", "min": 0, "max": "segments", "default": 0 },
+        "filled": { "type": "formula", "value": "ticks >= segments" }
+      }
+    },
+    "complications": {
+      "locator": "sources/blades-in-the-dark-srd/md/consequences-harm.md#Complication/2", "coverage": "full", "gaps": [],
+      "note": "Minor and standard are in this paragraph, and serious in the next.",
+      "properties": { "ticks": { "type": "int", "min": 1 } },
+      "rows": { "minor": { "ticks": 1 }, "standard": { "ticks": 2 }, "serious": { "ticks": 3 } }
+    },
+    "entanglements": {
+      "locator": "sources/blades-in-the-dark-srd/md/entanglements.md#/1", "coverage": "partial", "gaps": ["narrative-outcome"],
+      "note": "The entanglements themselves are story, and their rows are not copied here.",
+      "properties": { "entanglement": { "type": "string" } }
+    }
+  },
+  "none": {
+    "areas": "No rule uses an area shape: what an effect reaches is the GM's call.",
+    "weapons": "Weapons are items in a loadout, with no damage dice or table of their own.",
+    "hazards": "Dangers are consequences the GM sets, not a table.",
+    "attacks": "Every roll is an action roll on one of 12 rated actions, so there are no attack or save checks."
+  }
+}

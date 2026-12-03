@@ -2,7 +2,7 @@
  * The labeled set: one record for each sampled rule, and the roll types of each game. The rubric for `coverage` and the
  * gap codes are in docs/object-model/rule-format.md. They were fixed before the first label.
  */
-import { definitionReads, readSet, storedName, unresolvedNames, unusedProblems, type Owner } from '../gameset/resolve.ts'
+import { definitionReads, readSet, storedName, storedReads, unresolvedNames, unusedProblems, type Owner } from '../gameset/resolve.ts'
 import { areaShapes, checkDeclarations, type GameSetDefinition } from '../gameset/schema.ts'
 import { approvedSource, type Manifest, Refusal } from '../manifest.ts'
 import { checkEconomy, checkRoll, checkRule, rollWarning, TURN_ORDERS, type Economy, type Outside } from './check.ts'
@@ -125,6 +125,8 @@ export interface SharedFile {
   license: string
   attribution: string
   properties?: Record<string, Labeled & Record<string, unknown>>
+  /** Group types, such as a crew, and their Properties (docs/object-model/README.md#groups). */
+  groups?: Record<string, Labeled & { properties: Record<string, unknown> }>
   formulas?: Record<string, Labeled & { value: string }>
   tables?: Record<string, Labeled & Record<string, unknown>>
   effects?: Record<string, Labeled & { steps: unknown[] }>
@@ -136,9 +138,12 @@ export interface SharedFile {
 }
 export type Labeled = Rating & { locator: string; note?: string }
 /** The kinds of definition a shared file holds. */
-export const SHARED_SECTIONS = ['properties', 'formulas', 'tables', 'effects', 'conditions'] as const
-/** The kinds a game may say it has none of: the shared tables of design round 2, sections 3.3, 3.4 and 3.9 to 3.11. */
-export const SHARED_KINDS = ['areas', 'weapons', 'hazards', 'clocks', 'items'] as const
+export const SHARED_SECTIONS = ['properties', 'groups', 'formulas', 'tables', 'effects', 'conditions'] as const
+/**
+ * The kinds a game may say it has none of: the shared tables of design round 2, sections 3.3, 3.4 and 3.9 to 3.11, and
+ * `attacks`, the named attack and save checks of section 3.2 (in labels/rolltypes/).
+ */
+export const SHARED_KINDS = ['areas', 'weapons', 'hazards', 'clocks', 'items', 'attacks'] as const
 /** The license of our own work in data-sources.json. Only it can be published, and it never takes `readBy`. */
 export const OWN_WORK = 'Our own work'
 
@@ -219,10 +224,9 @@ export function checkGameSet(file: GameSetFile, manifest: Manifest, rollTypes: R
   }
   const rule = gameSetRule(file)
   problems.push(...checkRule(rule, {
-    ...outsideOf(file.sourceId, rollTypes, [], shared, resources),
+    ...outsideOf(file.sourceId, rollTypes, [file], shared, resources),
     // The file declares its own economy, so the rule check reads it there.
     economy: file.none !== undefined ? null : undefined,
-    groups: groupsOf(file),
   }).problems.map((p) => `${at}: ${p}`))
   for (const [name, choice] of Object.entries(file.choices ?? {})) {
     if (typeof choice?.table !== 'string') problems.push(`${at}: choice ${name} needs a table`)
@@ -230,8 +234,62 @@ export function checkGameSet(file: GameSetFile, manifest: Manifest, rollTypes: R
   return problems
 }
 
+/**
+ * An action labeled apart from its record: one added in VTTER-132 so an effect of the record has something to start it.
+ * It names the source rule it comes from and is rated like a record (`added: { locator, coverage, gaps, note }`), so the
+ * report can count and list them. Only labels take it: the rule check never sees it.
+ */
+export interface Added extends Rating {
+  locator: string
+  note?: string
+}
+
+/** The actions of a rule, and of its features, by where they are. */
+function actionsOf(rule: unknown): { at: string; action: Obj }[] {
+  if (!isObject(rule)) return []
+  const found: { at: string; action: Obj }[] = []
+  const take = (at: string, actions: unknown) => {
+    for (const [name, action] of Object.entries(isObject(actions) ? actions : {})) if (isObject(action)) found.push({ at: `${at}.${name}`, action })
+  }
+  take('actions', rule.actions)
+  for (const [name, feature] of Object.entries(isObject(rule.features) ? rule.features : {})) take(`features.${name}.actions`, isObject(feature) ? feature.actions : undefined)
+  return found
+}
+
+/** A record's rule without the labels on its added actions: the rule as the rule format reads it. */
+export function unlabeledRule(rule: unknown): unknown {
+  if (!actionsOf(rule).some(({ action }) => action.added !== undefined)) return rule
+  const copy = structuredClone(rule)
+  for (const { action } of actionsOf(copy)) delete action.added
+  return copy
+}
+
+/** Every action added to start an effect, with its record, for the report and the changelog. */
+export function addedActions(records: RuleRecord[]): { id: string; at: string; added: Added }[] {
+  return records.flatMap((record) => actionsOf(record.rule).filter(({ action }) => action.added !== undefined)
+    .map(({ at, action }) => ({ id: record.id, at, added: action.added as Added })))
+}
+
+function checkAdded(rule: unknown, at: string): string[] {
+  const problems: string[] = []
+  for (const { at: where, action } of actionsOf(rule)) {
+    if (action.added === undefined) continue
+    const added = action.added
+    const here = `${at}: ${where}.added`
+    if (!isObject(added)) {
+      problems.push(`${here}: is { locator, coverage, gaps, note }`)
+      continue
+    }
+    for (const key of Object.keys(added)) if (!LABEL_KEYS.includes(key)) problems.push(`${here}: unknown key "${key}"`)
+    if (typeof added.locator !== 'string' || !added.locator.trim()) problems.push(`${here}: names the source rule the action comes from`)
+    if (added.note !== undefined && (typeof added.note !== 'string' || added.note.length > MAX_NOTE)) problems.push(`${here}: a note has at most ${MAX_NOTE} characters`)
+    problems.push(...checkRating(added as unknown as Rating, here))
+  }
+  return problems
+}
+
 export const MAX_NOTE = 200
-const KEYS = ['id', 'sourceId', 'license', 'attribution', 'category', 'locator', 'sha256', 'coverage', 'gaps', 'note',
+const KEYS =['id', 'sourceId', 'license', 'attribution', 'category', 'locator', 'sha256', 'coverage', 'gaps', 'note',
   'rule', 'draft', 'labeledBy', 'reviewed', 'review']
 
 export function checkRating(rating: Rating, at: string): string[] {
@@ -292,7 +350,8 @@ export function checkRecord(record: RuleRecord, manifest: Manifest, rollTypes: R
   } else if (record.rule === null) problems.push(`${at}: a ${record.coverage} rule needs its rule`)
   else {
     const outside = outsideOf(record.sourceId, rollTypes, gameSets, shared, resources)
-    problems.push(...checkRule(record.rule, outside).problems.map((p) => `${at}: ${p}`))
+    problems.push(...checkAdded(record.rule, at))
+    problems.push(...checkRule(unlabeledRule(record.rule), outside).problems.map((p) => `${at}: ${p}`))
     const file = gameSets.find((g) => g.sourceId === record.sourceId)
     problems.push(...costsWithoutAction(record.rule, resources, file).map((p) => `${at}: ${p}`))
   }
@@ -395,6 +454,10 @@ export function sharedDefinition(file: SharedFile, keepReadBy = false): Obj {
     : Object.fromEntries(Object.entries(decls).map(([name, decl]) => [name, strip(decl, ['readBy'])])))
   const def: Obj = {}
   if (file.properties) def.properties = declarations(unlabeled(file.properties))
+  if (file.groups) {
+    def.groups = Object.fromEntries(Object.entries(unlabeled(file.groups)).map(([name, group]) =>
+      [name, isObject(group) ? { ...group, properties: declarations(group.properties) } : group]))
+  }
   if (file.formulas) def.formulas = Object.fromEntries(Object.entries(file.formulas).map(([name, entry]) => [name, entry?.value]))
   if (file.tables) {
     def.tables = Object.fromEntries(Object.entries(unlabeled(file.tables)).map(([name, table]) => {
@@ -423,6 +486,8 @@ export function readByOf(file: SharedFile | undefined): Map<string, string> {
     }
   }
   take(file.properties, 'properties')
+  // A step on `group:crew` writes a crew Property by its own name, as it writes a game Property.
+  for (const [group, value] of Object.entries(file.groups ?? {})) take(value?.properties, `groups.${group}.properties`)
   for (const [table, value] of Object.entries(file.tables ?? {})) {
     take(value?.properties, `tables.${table}.properties`)
     take(value?.instance, `tables.${table}.instance`, `${table}.`)
@@ -468,7 +533,7 @@ function outsideOf(game: string, rollTypes: RollTypes[], gameSets: GameSetFile[]
     checks: Object.keys(own?.checks ?? {}),
     economy: economyOf(file),
     resources,
-    groups: groupsOf(file),
+    groups: file || sharedFile ? [...groupsOf(file) ?? [], ...Object.keys(sharedFile?.groups ?? {})] : undefined,
     traits: traitsOf(own),
     // Known only once the game has its shared definitions; until then, any shape passes.
     ...(sharedFile ? { areas: areaShapes(sharedDefinition(sharedFile).tables), defined: definedFor(sharedFile, file) } : {}),
@@ -532,7 +597,7 @@ function gameView(game: string, records: RuleRecord[], rollTypes: RollTypes[], g
   const rules: { at: string; rule: Obj }[] = [
     ...(sharedFile ? [{ at: `shared ${game}`, rule: sharedRule(sharedFile) }] : []),
     ...(file ? [{ at: `game set ${game}`, rule: gameSetRule(file) }] : []),
-    ...records.filter((r) => r.sourceId === game && r.rule).map((r) => ({ at: r.id, rule: r.rule as Obj })),
+    ...records.filter((r) => r.sourceId === game && r.rule).map((r) => ({ at: r.id, rule: unlabeledRule(r.rule) as Obj })),
   ]
   const owners: Owner[] = rules.map(({ at, rule }) => ({ at, facts: checkRule(rule, outside).facts }))
   const merged = (key: string) => Object.assign({}, ...rules.map(({ rule }) => (isObject(rule[key]) ? rule[key] : {})))
@@ -544,7 +609,7 @@ function gameView(game: string, records: RuleRecord[], rollTypes: RollTypes[], g
     tables: { ...merged('tables'), ...(isObject(sharedDef.tables) ? sharedDef.tables : {}) },
     formulas: merged('formulas'),
     diceChecks: { ...checks, ...merged('diceChecks') },
-    groups: file?.groups ?? {},
+    groups: { ...file?.groups, ...(isObject(sharedDef.groups) ? sharedDef.groups : {}) },
   } as unknown as GameSetDefinition
   return { owners, definition, readBy: readByOf(sharedFile) }
 }
@@ -563,7 +628,7 @@ export function gameProblems(files: LabelFile[], rollTypes: RollTypes[], gameSet
   const problems: string[] = []
   for (const game of gamesOf(records, gameSets, shared)) {
     const { owners, definition, readBy } = gameView(game, records, rollTypes, gameSets, shared)
-    const definitionNames = definitionReads(definition).map((r) => r.name)
+    const definitionNames = storedReads(definitionReads(definition))
     problems.push(...unusedProblems(owners, definitionNames, new Set(readBy.keys())))
     const read = readSet(owners, definitionNames)
     const written = new Set(owners.flatMap(({ facts }) => facts.writes.map((name) => storedName(name, facts.instances))))
@@ -676,6 +741,26 @@ export function sharedCounts(file: SharedFile): { kinds: Record<string, number>;
     if (count) kinds[section] = count
   }
   return { kinds, readBy: readByOf(file).size, none: Object.keys(file.none ?? {}) }
+}
+
+/**
+ * The escapes the shared definitions and the relabel needed (VTTER-132), as a Markdown section for the report: each
+ * `readBy`, with the Property, where it is declared and the rule outside the sample that reads it, and each action added
+ * to start an effect, with its record and source rule. VTTER-147 drives the `readBy` list down.
+ */
+export function escapesReport(shared: SharedFile[], records: RuleRecord[]): string {
+  const lines = ['## Escapes', '']
+  const readBy = shared.flatMap((file) => [...readByOf(file)].map(([name, where]) => {
+    const decl = where.split('.').reduce<unknown>((node, key) => (isObject(node) ? node[key] : undefined), file)
+    return `| ${file.sourceId} | \`${name}\` | ${where} | ${isObject(decl) ? String(decl.readBy) : ''} |`
+  }))
+  lines.push(`${readBy.length} Properties are read only by rules outside the sample (\`readBy\`):`, '',
+    '| Game | Property | Declared at | Read by |', '|---|---|---|---|', ...readBy, '')
+  const added = addedActions(records)
+  lines.push(`${added.length} actions were added to start an effect:`, '', '| Record | Action | Source rule | Rating |', '|---|---|---|---|',
+    ...added.map(({ id, at, added: a }) => `| ${id} | ${at} | ${a.locator} | ${a.coverage}${a.gaps.length ? ` (${a.gaps.join(', ')})` : ''} |`), '')
+  lines.push(`${readBy.length + added.length} escapes in all.`)
+  return lines.join('\n')
 }
 
 /**

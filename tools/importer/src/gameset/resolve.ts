@@ -25,15 +25,28 @@ function readsOf(formula: unknown): string[] {
 }
 
 /**
+ * A name a definition reads, the declarations it may read without a prefix, and, for an instance Property, the name it
+ * is stored by (`clocks.ticks`), which the check for unread Properties matches writes against.
+ */
+export interface DefinitionRead {
+  name: string
+  own: Record<string, PropertyDecl>
+  stored?: string
+}
+
+/** The names the definitions read, as the check for unread Properties matches them. */
+export const storedReads = (reads: DefinitionRead[]) => reads.map((read) => read.stored ?? read.name)
+
+/**
  * What the definitions themselves read, apart from the rules: DiceChecks' formulas, formula Properties (of the game, a
  * group, a table, or a table's instances), an instance Property's formula `default` or `max`, and game formulas. Each is
  * given with the declarations it may read without a prefix, its holder's own.
  */
-export function definitionReads(def: GameSetDefinition): { name: string; own: Record<string, PropertyDecl> }[] {
+export function definitionReads(def: GameSetDefinition): DefinitionRead[] {
   const tables = isObject(def.tables) ? def.tables : {}
   const groups = isObject(def.groups) ? def.groups : {}
-  const found: { name: string; own: Record<string, PropertyDecl> }[] = []
-  const take = (formula: unknown, own: Record<string, PropertyDecl> = {}) => {
+  const found: DefinitionRead[] = []
+  const take = (formula: unknown, own: Record<string, PropertyDecl> = {}): void => {
     for (const name of readsOf(formula)) found.push({ name, own })
   }
   for (const check of Object.values(isObject(def.diceChecks) ? def.diceChecks : {})) {
@@ -46,13 +59,18 @@ export function definitionReads(def: GameSetDefinition): { name: string; own: Re
   for (const holder of holders) {
     for (const decl of Object.values(holder)) if (isObject(decl) && decl.type === 'formula') take(decl.value, holder)
   }
-  // An instance Property reads its row's columns, and the instance's other Properties.
-  for (const table of Object.values(tables)) {
+  // An instance Property reads its row's columns, and the instance's other Properties, which are stored as
+  // `<table>.<name>` (a rule writes `clock.ticks` through a local as `clocks.ticks`).
+  for (const [name, table] of Object.entries(tables)) {
     if (!isObject(table)) continue
-    const own = { ...declsOf(table.properties), ...declsOf(table.instance) }
-    for (const decl of Object.values(declsOf(table.instance))) {
+    const instance = declsOf(table.instance)
+    const own = { ...declsOf(table.properties), ...instance }
+    for (const decl of Object.values(instance)) {
       if (!isObject(decl)) continue
-      for (const key of ['default', 'max', 'min'] as const) if (typeof decl[key] === 'string') take(decl[key], own)
+      const formulas = [...(['default', 'max', 'min'] as const).map((key) => decl[key]), decl.type === 'formula' ? decl.value : undefined]
+      for (const formula of formulas) {
+        for (const read of readsOf(formula)) found.push({ name: read, own, ...(Object.hasOwn(instance, read) ? { stored: `${name}.${read}` } : {}) })
+      }
     }
   }
   return found

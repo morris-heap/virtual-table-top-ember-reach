@@ -2,6 +2,51 @@
 
 Newest first. The reasons are in [the results](../../../docs/object-model/rule-format-results.md#after-the-spot-check).
 
+## Shared definitions (VTTER-132, 2026-12-03)
+
+Format changes, not labeling errors: each game now defines once what its rules read
+([`labels/shared/`](shared/), design round 2, section 3), and a name nothing defines, an effect nothing starts and a
+Property nothing reads are errors. Records were rewritten to read the shared names, to start each effect, and to reach
+clocks and items as live instances. An action added only so an effect has something to start it carries `added`, the
+source rule it comes from and its rating. Properties read only by a rule outside the sample are listed with `readBy` in
+the shared file (`npm run rules -- report` lists both).
+
+### Blades in the Dark
+
+The crew group moved to the shared file, where `rep` names its reader. Clocks are live instances of a clock kind, and a
+complication's ticks come from one table of severities.
+
+| Record | Before | After | Why |
+|---|---|---|---|
+| core-procedures `024e266f` | `partial` (judgment, narrative-outcome) | `manual` (judgment, entity) | Making a mission clock makes a new live instance, which no step does; the row it added to a `clocks` Property was not a clock. |
+| core-procedures `153b8b91` | `partial` (judgment, narrative-outcome) | `manual` (judgment, entity) | Starting a long-term project makes a new clock, as above. |
+| core-procedures `1a169352` | `partial` (judgment, narrative-outcome) | `partial` (judgment, narrative-outcome, choice) | The GM ticks a chosen faction clock, not a single `factionClock` Property; ticking several at once is a choice of many. Section 3.10, round 2 #9. |
+| downtime-and-crew `0695dfa5` | `partial` (choice) | `partial` (choice, narrative-outcome) | No rule reads the crew's reputation, so it is the answer to a question, not a value to store. |
+
+These records changed only their rule. **Added** marks an action added to start an effect; its source rule is the
+record's own.
+
+| Record | Why |
+|---|---|
+| abilities `05940477` | Whether the job stayed quiet is the GM's answer, not a `payoff.quiet` value nothing defined. |
+| abilities `1573121a`, `39592bfc` | The action being rolled is `chosenAction`, and fear is the `afraid` Property (`frightened` was a second name for it). |
+| abilities `23ad5f83`, `319a5f60` | Protecting a teammate, gathering information about threats and posing as citizens are Properties a person sets, not fields of a test nothing defined. |
+| abilities `2d10661f`, downtime-and-crew `02a3c377` | The healing clock is a live clock instance the player picks, not a `healingClock` Property. |
+| core-procedures `0110039b` | **Added** `serious-complication`: the GM fills a chosen clock by the serious row of the complications table. Section 3.10, round 2 #5. |
+| core-procedures `03de03d9` | **Added** `set-up`: the setup action starts the setup effect; the benefit still goes to the teammate. Round 2 #25. |
+| core-procedures `09648171` | **Added** `plan-score`: choosing the target and plan starts the score. |
+| core-procedures `0dea84a3` | **Added** `take-bonus-die`: pushing yourself or a Devil's Bargain is a choice the player takes. |
+| core-procedures `1136816e` | The worst outcome is picked from the action roll as it is rolled, not by a second roll nothing started. |
+| core-procedures `161801bb` | **Added** `fortune-roll`: the GM makes the fortune roll. |
+| core-procedures `1762a2c5` | **Added** `action-roll`: attempting a dangerous action is the action roll. |
+| core-procedures `1909ab4f` | **Added** `choose-action`: the player chooses the action; its rating is read from the character (`lookup(self, …)`), not a `ratings` table, and is a local value. |
+| core-procedures `1f633902` | **Added** `resist`: resisting a consequence is the player's choice. |
+| downtime-and-crew `02f4a789` | Recording the coin happens on payoff and adds the score's `payoff` to the crew. |
+| downtime-and-crew `04134d10` | The entanglement roll happens once heat is set; the entanglement is the answer, a local value. |
+| downtime-and-crew `064e69ef` | **Added** `judge-plan`: the GM weighs the plan's detail before the engagement roll. |
+| downtime-and-crew `0c320d47` | **Added** `indulge-vice`: indulging your vice is a downtime activity. |
+| downtime-and-crew `0c9d65ba` | The coin raises the crafted item's quality, the game's `craftedQuality`, not the `quality` formula of another rule. |
+
 ## A crew is a Group (VTTER-132, 2026-12-03)
 
 Format change, not labeling errors: the [2026-12-03 decision](../../../docs/decisions/2026-12-03-groups.md) gave a

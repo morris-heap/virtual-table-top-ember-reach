@@ -7,7 +7,7 @@
 import { checkRule, DICE, TURN_ORDERS, type Facts } from '../rules/check.ts'
 import { FormulaError, namesIn, parseFormula } from '../rules/formula.ts'
 import { paysIn } from '../rules/records.ts'
-import { definitionReads, unresolvedNames, unusedProblems } from './resolve.ts'
+import { definitionReads, storedReads, unresolvedNames, unusedProblems } from './resolve.ts'
 
 export const PROPERTY_TYPES = ['string', 'int', 'boolean', 'reference', 'image', 'audio', 'pdf', 'table', 'formula', 'dice', 'card'] as const
 export type PropertyType = (typeof PROPERTY_TYPES)[number]
@@ -180,7 +180,7 @@ export function checkDefinition(def: unknown, context: Context): Checked {
     say('names', `"${name}" is read, but no formula, table, Property or local value defines it`)
   }
   // A published GameSet has a real reader for everything it writes, and a starter for every effect.
-  problems.push(...unusedProblems([{ at: 'rules', facts: checked.facts }], definitionReads(definition).map((r) => r.name)))
+  problems.push(...unusedProblems([{ at: 'rules', facts: checked.facts }], storedReads(definitionReads(definition))))
   const ids = definitionIds(definition, say)
   checkNotes(def.notes, ids, say)
   return { problems, loops: checked.loops }

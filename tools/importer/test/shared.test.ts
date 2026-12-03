@@ -8,7 +8,8 @@ import { checkDefinition } from '../src/gameset/schema.ts'
 import { parseManifest } from '../src/manifest.ts'
 import { checkRoll, checkRule, rollWarning } from '../src/rules/check.ts'
 import {
-  checkShared, dataProblems, gameProblems, OWN_WORK, readByOf, sharedCounts, type Gap, type LabelFile, type RollTypes,
+  addedActions, checkRecord, checkShared, dataProblems, escapesReport, gameProblems, OWN_WORK, readByOf, sharedCounts, type Gap,
+  type LabelFile, type RollTypes,
   type RuleRecord, type SharedFile,
 } from '../src/rules/records.ts'
 import { pebblefall } from './fixtures/pebblefall.ts'
@@ -151,6 +152,36 @@ describe('readBy', () => {
     const def = pebblefall()
     ;(def.tables!.walker!.properties!.wear as unknown as Record<string, unknown>).readBy = 'core#wear'
     expect(checkDefinition(def, { materials: ['none', 'mud', 'stone'] }).problems.join('\n')).toMatch(/readBy is only for labeled rules/)
+  })
+})
+
+describe('an action added to start an effect', () => {
+  const withAdded = (added: unknown) => record('flare', {
+    effects: { flare: [{ do: 'add', target: 'game', property: 'dusk', value: 1 }] },
+    actions: { flare: { effect: 'flare', grantedBy: 'basic', added } },
+  })
+  const manifestTallow = manifest
+
+  it('is labeled like a record, and the rule check never sees the label', () => {
+    const ok = withAdded({ locator: 'core#flare', coverage: 'full', gaps: [] })
+    expect(checkRecord(ok, manifestTallow, rollTypes, [], [], [tallow()])).toEqual([])
+    expect(addedActions([ok])).toEqual([{ id: 'tallow:core:flare', at: 'actions.flare', added: { locator: 'core#flare', coverage: 'full', gaps: [] } }])
+  })
+
+  it('needs its source locator and a rating', () => {
+    expect(checkRecord(withAdded({ coverage: 'full', gaps: [] }), manifestTallow, rollTypes, [], [], [tallow()]).join('\n'))
+      .toMatch(/actions\.flare\.added: names the source rule/)
+    expect(checkRecord(withAdded({ locator: 'core#flare', coverage: 'partial', gaps: [] }), manifestTallow, rollTypes, [], [], [tallow()]).join('\n'))
+      .toMatch(/a partial rule names its gaps/)
+  })
+
+  it('is listed with every readBy in the report', () => {
+    const file = tallow()
+    ;(file.tables!.creature!.properties as Record<string, object>).burns = { type: 'int', min: 0, default: 0, readBy: 'core#embers' }
+    const listed = escapesReport([file], [withAdded({ locator: 'core#flare', coverage: 'full', gaps: [] })])
+    expect(listed).toMatch(/\| tallow \| `burns` \| tables\.creature\.properties\.burns \| core#embers \|/)
+    expect(listed).toMatch(/\| tallow:core:flare \| actions\.flare \| core#flare \| full \|/)
+    expect(listed).toMatch(/2 escapes in all/)
   })
 })
 
