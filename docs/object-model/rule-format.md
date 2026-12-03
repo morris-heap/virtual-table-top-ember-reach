@@ -10,7 +10,7 @@ Back to the [object model](README.md). **Nothing here is built into the app.** T
 | Word | Means |
 |---|---|
 | **Action** | What a creature chooses to do, and what it pays. It lives under `actions` in the record of the rule that grants it, and may run an effect |
-| **Effect** | A named list of steps. The name `effects` is kept, but an effect need not happen *to* anyone: it is just the steps that run. An action, a handler, a condition or another effect starts it. An effect that nothing starts never runs, so the checker warns about one |
+| **Effect** | A named list of steps. The name `effects` is kept, but an effect need not happen *to* anyone: it is just the steps that run. An action, a handler, a condition or another effect starts it. An effect that nothing starts never runs, so the checker refuses one |
 | **Setup choice** | Data for character creation or level-up, chosen once: a kit's weapon, a background, a subclass, a feat's ability increase. It is a table column of options or a handler on creation or level-up, never an action |
 | **Game condition** | A condition the rules name, such as Prone, Poisoned or Down. It goes in the game's conditions table |
 | **Temporary effect** | An unnamed timed bundle a talent or spell makes, such as Battle Trance or Bless. It is written as a condition in the record that makes it |
@@ -96,8 +96,8 @@ checker refuses:
 - a table row with a price in one of those resources (a spell's Ember) and no action that pays it, in the rule itself or
   granted for that row in the GameSet file. What an item holds (`uses`, `charges`) is stock, not a price
 
-Across a whole game, because one rule may start what another defines, it warns about an effect that nothing starts and a
-Property that is written and that no rule reads. Both become errors once names resolve (VTTER-132).
+Across a whole game, because one rule may start what another defines, it refuses an effect that nothing starts, a
+Property that is written and that no rule reads, and a name nothing defines ([shared definitions](#shared-definitions)).
 
 The checker refuses an effect that applies or picks itself, directly or through another effect.
 
@@ -328,7 +328,9 @@ an instance is the GM's tool, or the `entity` gap.
 ## Rating
 
 The rubric was written before the first label. Points the rules showed to be unclear were added while labeling, and are
-included here. Each rule is read on its own. In round 2, a gap the new constructs close no longer counts.
+included here. Each rule is read on its own. In round 2, a gap the new constructs close no longer counts. **Round 3
+rates against the current format**: everything this document describes, including VTTER-131's constructs and
+VTTER-132's shared definitions, named checks, areas and live instances.
 
 | Coverage | Means |
 |---|---|
@@ -348,7 +350,6 @@ How the line was drawn:
 - **No invented flags.** Setting a Property counts only when the rule, or a named rule of the game in `uses`, reads it.
   Storing `hasAdvantage` for nothing to read writes nothing.
 - **`uses` can't stand in** for any part of the rule being rated.
-- A Property name is trusted: nothing here has a whole GameSet to check it against (VTTER-132).
 - An entry holding several rules is rated for the one it is named after. An entry that is a list of rules, such as a
   list of talents, is rated for all of them.
 - **A bonus or penalty to a roll is a modifier.** A lasting or conditional one, such as "+1d when you Command a frightened
@@ -357,8 +358,10 @@ How the line was drawn:
 - Extra damage added to another damage roll is an `extra-dice` modifier on that roll, never a second damage step: a
   second step would be a second hit, which in Emberreach can cause a second Wound. If the extra dice have their own
   damage type, that type is `parameter`.
-- **Still `roll-change`:** a die whose size is a Property, such as a weapon's damage die; reading a natural roll; a
-  reroll; and a change to someone else's roll, because a modifier changes only its holder's rolls.
+- **Still `roll-change`:** a lasting change to other creatures' rolls against the holder, such as "others have
+  Disadvantage on attacks against it", because a modifier changes only its holder's rolls. A natural roll, a reroll and
+  a change to a roll already made (anyone's) are written (VTTER-131, table below), and so is a die whose size is a
+  Property (`"dice": "weapon.damageDie"`, VTTER-132).
 - A limit on use, such as "once per battle", is an action's `limit`. Where none can be written, it is `cost`. A flag that
   only guards the step that sets it limits nothing.
 - **Starting a rule is part of it.** A spell's casting time is its action's cost, and a reaction's trigger is the
