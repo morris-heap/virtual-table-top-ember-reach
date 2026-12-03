@@ -291,6 +291,34 @@ subclass, feats and prepared spells, Dungeon World's known moves and spellbook, 
 Multiattack, a Dungeon World move's trigger, Blades' push and resist). `npm run rules -- report` lists every one.
 VTTER-147 (classes, feats, talents and moves) should replace most `readBy` entries with real readers.
 
+## After spot-check round 3 (VTTER-150)
+
+The user checked 30 more records that neither round 1 nor round 2 had checked, against the format as it stands
+after VTTER-132 ([rating](rule-format.md#rating)). 12 were Emberreach records labeled against core rules v0.4; the
+sheet showed the same section and paragraph from v0.6, flagged, and each was still the same rule. Six records in
+shapes VTTER-132 replaced were rewritten first, but only off the sheet: the sampled ones were judged as delivered.
+
+| Round | Disagreed | Wrong rating | Wrong rule | Labeling error | Format change |
+|---|---|---|---|---|---|
+| 1 | 16 of 30 (53%) | 5 | 11 | not split | not split |
+| 2 | 24 of 30 (80%) | 6 | 18 | 20 (67%) | 18 (60%), 14 both |
+| 3 | 14 of 30 (47%) | 1 | 13 | 9 (30%) | 5 (17%), none both |
+
+By game, round 3 disagreed with Blades 2 of 3, D&D 8 of 11, Dungeon World 1 of 4 and Emberreach 3 of 12.
+
+- **The labeling-error rate fell from 67% to 30%.** Three of the nine came from the VTTER-132 relabel: the pipeleaf's
+  uses never reach its item instance (`0b1485ce`) and heavy armor adds its Dodge again on top of `armorDodge` and never
+  ends (`24c0d7ad`), both reported before the sheet was marked, and Frost Brand reads `item.attuned` from any drawn
+  item, with no rule that attunes (`02804d53`), found only by the review. The rest are a missing table row (`105540ee`: Arcana and
+  History), a wrong rating (`0e616cd1`: no subclass check, and total level for Warlock level), a stale note
+  (`06191d0e`), casting that doesn't make its first attack (`08b7d9a4`), and two minor ones: Strain on the base Ember
+  rather than the Ember spent (`1ab899b6`), and options that can't give +1d and -1d together (`064e69ef`).
+- **The five format changes** are four records left in pre-VTTER-132 shapes so they could be judged as delivered
+  (`36706f28`, `04e2f0dd`, `04134d10`, `1d6ebf4e`), and one `roll-change` the format now writes with `.natural`
+  (`6ae1e848`).
+- **Agreed but noted:** Simulacrum (`03d80ff1`) keeps an honest `entity` gap; making a copy with a snapshot of stats
+  needs an entity-creation step, a ticket of its own.
+
 ## Using the labels for a model
 
 The labels are model output. Before training anything on them, check the terms on training with an AI model's output,
