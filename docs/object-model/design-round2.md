@@ -16,11 +16,16 @@ and VTTER-148 (section 4, the page-layout fixes).
 - An action lives in the record of the rule that grants it. GameSet files keep only the action economy and the basic
   actions, and the review sheet shows the actions a record grants. #11 and #23 are fixed that way (section 2.2).
 - Unread-Property and untriggered-effect checks are warnings until names resolve in VTTER-132 (sections 2.1, 2.2).
+  *2026-12-03 (VTTER-132, part 1):* the name resolution of section 3.1 is built ([schema.md](schema.md#names)). It is an
+  error in a GameSet, and `npm run rules -- validate` lists each labeled game's unresolved names as a warning. Part 2
+  adds the shared definitions of sections 3.1 to 3.4 and 3.9 to 3.11, relabels the records, and turns these warnings
+  into errors.
 - "Area attack" is the app's general category, but each game's checks use that game's own traits: a D&D breath weapon
   has `area` and `save`, not `attack`. `resolution` stays separate from traits (section 3.2).
 - Shared definitions cover only what the 250 sampled records refer to, in `tools/importer/labels/shared/`, and stay
   out of the sample's numbers. Full tables for the app are generated locally from the downloads and never committed
-  (section 3).
+  (section 3). Shared definitions belong to one GameSet only, and are copied into each version file when it is
+  published, never shared across editions or GameSets ([versions](../decisions/2026-12-03-gameset-versions.md)).
 - #15 is a format change only, so round 2 has 20 labeling errors and 4 format-only disagreements (section 1).
 
 The review sheet and the other `out/` files named below hold third-party text and are not committed. The record

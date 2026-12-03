@@ -1,6 +1,7 @@
 /**
  * Checks a rule against docs/object-model/rule-format.md. It reads the rule as data and returns a list of problems.
- * It doesn't run rules, and it can't know whether a Property exists: that needs a whole GameSet (VTTER-132).
+ * It doesn't run rules, and it can't know whether a Property exists: that needs a whole GameSet, which
+ * src/gameset/schema.ts checks.
  */
 import { FormulaError, lookedUp, namesIn, parseFormula } from './formula.ts'
 
@@ -44,7 +45,7 @@ const APP_EVENT = /^(changed|rolled):(.+)$/
 
 const NAME = /^[A-Za-z_][\w-]*(\.[\w-]+)*$/
 // "1d20", "d6", or a count that is a name: "rods d6".
-const DICE = /^(?:(?:\d+|[A-Za-z_][\w.-]* )?d(?:\d+|F))$/
+export const DICE = /^(?:(?:\d+|[A-Za-z_][\w.-]* )?d(?:\d+|F))$/
 // A modifier may take dice away: "-1d4".
 const SIGNED_DICE = /^-?(?:(?:\d+|[A-Za-z_][\w.-]* )?d(?:\d+|F))$/
 // `condition`: the condition whose handler started the effect, for the values it carries. `group:<type>`: the group of
@@ -71,6 +72,8 @@ export interface Outside {
   economy?: Economy | null
   /** Properties some action of the game pays with, such as Ember. Only an action's `cost` may spend them. */
   resources?: string[]
+  /** The turn orders an action economy may name. Left out: TURN_ORDERS. A GameSet adds its own (src/gameset/schema.ts). */
+  turnOrders?: readonly string[]
   /** The group types the game declares, such as `crew`. Left out: not known here, so any `group:<type>` passes. */
   groups?: string[]
 }
@@ -91,6 +94,10 @@ export interface Facts {
   reads: string[]
   /** Properties some action of this rule pays with. */
   pays: string[]
+  /** Local values the rule binds with `as`, such as a roll it names. */
+  locals: string[]
+  /** The values a condition is handed with `with`, which its handlers read as `condition.<name>`. */
+  carried: string[]
 }
 
 /** A Property name that spends an action slot by hand: `actions`, `bonusActions` or `reactions` for the slots. */
@@ -102,7 +109,7 @@ export function slotProperty(property: string, economy: Economy | null | undefin
 export function checkRule(rule: unknown, outside: Outside = {}): Checked {
   const problems: string[] = []
   const say = (at: string, message: string) => problems.push(`${at}: ${message}`)
-  const facts: Facts = { effects: [], started: [], writes: [], reads: [], pays: [] }
+  const facts: Facts = { effects: [], started: [], writes: [], reads: [], pays: [], locals: [], carried: [] }
   if (!isObject(rule)) return { problems: ['rule: must be an object'], loops: [], facts }
 
   const unknown = (at: string, value: Obj, allowed: string[]) => {
@@ -131,7 +138,7 @@ export function checkRule(rule: unknown, outside: Outside = {}): Checked {
   const effects = section('effects')
   let economy = outside.economy
   if (rule.actionEconomy !== undefined) {
-    const declared = checkEconomy(rule.actionEconomy, 'actionEconomy', events)
+    const declared = checkEconomy(rule.actionEconomy, 'actionEconomy', events, outside.turnOrders)
     problems.push(...declared.problems)
     economy = declared.economy
   }
@@ -357,7 +364,10 @@ export function checkRule(rule: unknown, outside: Outside = {}): Checked {
             else if (!isEvent(step.until)) say(here, `no event "${step.until}": list it in events`)
           }
           if (step.amount !== undefined) formula(`${here}.amount`, step.amount)
-          if (step.with !== undefined) row(`${here}.with`, step.with)
+          if (step.with !== undefined) {
+            row(`${here}.with`, step.with)
+            if (isObject(step.with)) facts.carried.push(...Object.keys(step.with))
+          }
           if (step.for !== undefined) span(`${here}.for`, step.for)
           break
         case 'remove':
@@ -609,6 +619,8 @@ export function checkRule(rule: unknown, outside: Outside = {}): Checked {
   facts.started = [...new Set([...startedHere, ...[...calls.values()].flat()])]
   facts.writes = [...writers.keys()]
   facts.reads = [...readers.keys()].filter((name) => !locals.has(name) && name !== 'row' && !name.startsWith('row.'))
+  facts.locals = [...locals]
+  facts.carried = [...new Set(facts.carried)]
   return { problems, loops, facts }
 }
 
@@ -616,7 +628,8 @@ export function checkRule(rule: unknown, outside: Outside = {}): Checked {
  * A game's action economy: the slots a creature gets and when they refresh, trades between them, composites that spend
  * several at once, a movement budget apart from the slots, and the turn order it plugs into.
  */
-export function checkEconomy(value: unknown, at: string, events: readonly string[] = []): { problems: string[]; economy: Economy } {
+export function checkEconomy(value: unknown, at: string, events: readonly string[] = [],
+  turnOrders: readonly string[] = TURN_ORDERS): { problems: string[]; economy: Economy } {
   const problems: string[] = []
   const economy: Economy = { slots: [], offTurn: [] }
   const say = (where: string, message: string) => problems.push(`${where}: ${message}`)
@@ -689,7 +702,7 @@ export function checkEconomy(value: unknown, at: string, events: readonly string
       refresh(`${at}.movement`, movement.refresh)
     }
   }
-  if (!TURN_ORDERS.includes(value.turnOrder as never)) say(at, `turnOrder is one of ${TURN_ORDERS.join(', ')}`)
+  if (!turnOrders.includes(value.turnOrder as never)) say(at, `turnOrder is one of ${turnOrders.join(', ')}`)
   return { problems, economy }
 }
 

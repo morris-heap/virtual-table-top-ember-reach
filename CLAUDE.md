@@ -24,7 +24,7 @@ relevant ones before answering design questions or making edits:
 | [rules/core-rules.md](rules/core-rules.md) | Core mechanics: Tests, characters, callings, magic, combat, gear, advancement, open questions |
 | [rules/gm-guide.md](rules/gm-guide.md) | Foe stat blocks, encounter budgets, starter adventure |
 | [rules/fissionbreak.md](rules/fissionbreak.md) | Fissionbreak rules (v0.1 draft). Separate from Emberreach's |
-| [docs/object-model/](docs/object-model/README.md) | The universal object model (VTTER-130): GameSet, Property, PropertyTable, Adventure, Scenario and the rest, rules as tables ([effects](docs/object-model/effects.md)) and paper tests. Keep in step with the *Emberreach VTT Design* whiteboard in Confluence |
+| [docs/object-model/](docs/object-model/README.md) | The universal object model (VTTER-130): GameSet, Property, PropertyTable, Adventure, Scenario and the rest, rules as tables ([effects](docs/object-model/effects.md)), the GameSet file [schema](docs/object-model/schema.md) and versions, and paper tests. Keep in step with the *Emberreach VTT Design* whiteboard in Confluence |
 | [sheets/character-sheet.md](sheets/character-sheet.md) | Character sheet template (must match the rules) |
 | [data/](data/) | Machine-readable game numbers used by the app and API (`core.json`, `character.json`, `creation.json`, `adventure.json`, `game.json`, `friends.json`, `chat.json`, `map.json`, `materials.json`), each GameSet's map rules in `data/gamesets/<id>/map.json`, and the built-in adventures in `data/adventures/`. Must match the rules files |
 | [docs/adr/](docs/adr/) | Architecture decisions: [0001](docs/adr/0001-companion-app-stack.md) app stack, [0003](docs/adr/0003-backend-dynamodb-lambda.md) backend (replaced [0002](docs/adr/0002-backend-postgres.md)), [0004](docs/adr/0004-auth-cognito.md) sign-in, [0005](docs/adr/0005-profile-and-adventures.md) profile, player ID and private adventures, [0006](docs/adr/0006-games.md) Games, [0007](docs/adr/0007-3d-dice-tray.md) 3D dice tray, [0008](docs/adr/0008-public-games-and-unique-names.md) browsing public Games and unique Game names, [0009](docs/adr/0009-friends.md) friends list, [0010](docs/adr/0010-friend-chat.md) chat between friends, [0011](docs/adr/0011-layered-map-objects.md) layered map objects, GM-only data and fog of war, [0012](docs/adr/0012-presence.md) who is online, [0014](docs/adr/0014-gamesets-and-property-tables.md) GameSets and property tables, [0015](docs/adr/0015-rule-format-spike.md) results of the rule format spike (proposed) |
@@ -132,9 +132,15 @@ and holds the rules labeled to test the rule format (VTTER-103), plus Emberreach
 it (`coverage/`).
 See [tools/importer/README.md](tools/importer/README.md). `.github/workflows/importer.yml` checks pull requests.
 
-- Commands (run in `tools/importer/`): `npm test`, `npm run typecheck`, `npm run catalog -- …`, `npm run rules -- …`.
+- Commands (run in `tools/importer/`): `npm test`, `npm run typecheck`, `npm run catalog -- …`, `npm run rules -- …`,
+  `npm run gameset -- check | lock`.
   **Run test and typecheck before you commit importer changes**, and after a change to `/data`, the
   [rule format](docs/object-model/rule-format.md) or the paper tests.
+- **GameSet versions** (`data/gamesets/<id>/versions/<edition>.<patch>.json`) follow [the schema](docs/object-model/schema.md),
+  which `npm run gameset -- check` enforces in CI. A published version **never changes**: run `npm run gameset -- lock`
+  once when you publish one, and commit the file and its lock entry together. A patch never removes, renames, retypes or
+  narrows anything, and needs player-facing notes `about` what it changes; anything else is a new edition. Never remove
+  a material id from `data/materials.json` that a locked version uses.
 - Read only sources marked `approved` in `data-sources.json`. Never commit third-party data (`sources/` and `out/` are
   ignored), and keep it out of the rules, `/data` and the app. Test fixtures are made up.
 - The committed labels (`labels/records/`) hold **no third-party rule text**: only our rating and structured rule, with

@@ -2,6 +2,10 @@
 
 - **Status:** Accepted as a direction (2026-11-29). The JSON schema and the points marked *proposed* are drafts.
   Nothing is built.
+  *Update 2026-12-03 (VTTER-132):* the JSON schema is settled and checked in CI
+  ([schema](../decisions/2026-12-03-gameset-schema.md), [schema.md](../object-model/schema.md)), and point 5 is settled
+  as editions and patches: a Game names an edition and runs its latest patch ([versions](../decisions/2026-12-03-gameset-versions.md)).
+  Points 6 and 14 stay proposed. The rest of this record stays as written.
 - **Jira:** VTTER-130. Amends the scope lock (VTTER-92). Touches [ADR 0003](0003-backend-dynamodb-lambda.md) (storage),
   [ADR 0006](0006-games.md) (Games) and [ADR 0011](0011-layered-map-objects.md) (maps, fog of war).
 

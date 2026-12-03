@@ -11,7 +11,7 @@ import { applyIgnore, areaCoverage, areaReport, draft, findAreas, fold, type Gam
 import { checkRule } from './check.ts'
 import { checkCoverage, coverageReport, type CoverageFile } from './coverage.ts'
 import { availableActions, buildCharacter, describeActions, type Tables } from './character.ts'
-import { checkSet, economyOf, gameActions, gameWarnings, type GameSetFile, type LabelFile, type RollTypes, type RuleRecord } from './records.ts'
+import { checkSet, economyOf, gameActions, gameWarnings, unresolvedByGame, type GameSetFile, type LabelFile, type RollTypes, type RuleRecord } from './records.ts'
 import { report, reviewSheet, verify } from './report.ts'
 import { anchoredEntries, jsonEntries, markdownBlocks, pick, strayTitles, type From, type Picked, type Sampling, type Skip } from './sample.ts'
 
@@ -117,6 +117,11 @@ switch (command) {
     for (const r of records()) for (const loop of r.rule ? checkRule(r.rule, { checks: ['x'] }).loops : []) console.log(`loop ${r.id}: ${loop}`)
     // Warnings look across a whole game, and become errors once names resolve (VTTER-132).
     for (const warning of gameWarnings(labels(), rollTypes(), gameSets())) console.log(`warning ${warning}`)
+    // Names nothing defines yet: errors in a published GameSet (npm run gameset -- check), warnings here until the
+    // shared definitions arrive (VTTER-132, part 2).
+    for (const [game, names] of unresolvedByGame(labels(), rollTypes(), gameSets())) {
+      if (names.length) console.log(`warning ${game}: ${names.length} names resolve to nothing yet: ${names.slice(0, 8).join(', ')}${names.length > 8 ? ', …' : ''}`)
+    }
     fail(checkSet(labels(), manifest, rollTypes(), gameSets()))
     break
   case 'report':

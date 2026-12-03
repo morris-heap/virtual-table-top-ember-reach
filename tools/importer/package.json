@@ -7,7 +7,8 @@
     "catalog": "tsx src/cli.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "rules": "tsx src/rules/cli.ts"
+    "rules": "tsx src/rules/cli.ts",
+    "gameset": "tsx src/gameset/cli.ts"
   },
   "devDependencies": {
     "@types/node": "^22.20.5",

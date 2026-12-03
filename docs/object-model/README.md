@@ -203,64 +203,15 @@ is [2026-12-03](../decisions/2026-12-03-groups.md).
 | `movement` | `hex` (1 hex = 1 zone) | `hex` (1 hex = 1 space) |
 | Core DiceCheck | d20 + Attribute + Skill vs DC | d10 + Aim vs Guard |
 | Who rolls | Players only | The Player controlling the Entity |
-| Dice | Trusted device | Server-rolled |
+| `dice` | `device` (trusted) | `server` |
 
 Each setting picks from options the app has built. `movement` may later be `square` or `free`; the app builds one when a
 GameSet first needs it.
 
-## JSON shape (draft)
+## JSON shape
 
-The **definition** is stored once, in the GameSet:
-
-```json
-{
-  "gameSet": "fissionbreak",
-  "version": "0.1",
-  "playedFrom": ["scenario"],
-  "gm": "none",
-  "sides": { "from": "scenario", "min": 2 },
-  "turnOrder": "alternate-entities",
-  "movement": "hex",
-  "tables": {
-    "weapon": {
-      "properties": {
-        "name":   { "type": "string", "max": 40 },
-        "charge": { "type": "int", "min": 1, "max": 6 },
-        "range":  { "type": "int", "min": 1 },
-        "aim":    { "type": "int" },
-        "damage": { "type": "int", "min": 0 }
-      },
-      "rows": {
-        "rivet-gun": { "name": "Rivet gun", "charge": 2, "range": 4, "aim": 2, "damage": 4 }
-      }
-    },
-    "frame": {
-      "object": "entity",
-      "properties": {
-        "name":        { "type": "string", "max": 40 },
-        "side":        { "type": "string", "live": true },
-        "points":      { "type": "int", "min": 1 },
-        "containment": { "type": "int", "min": 1 },
-        "flux":        { "type": "int", "min": 0, "default": 0, "live": true },
-        "guard":       { "type": "int", "min": 1 },
-        "overload":    { "type": "formula", "value": "max(0, flux - containment)" },
-        "weapons":     { "type": "table", "table": "weapon", "max": 4 }
-      }
-    }
-  },
-  "diceChecks": {
-    "attack": { "dice": "1d10", "add": "weapon.aim", "against": "target.guard" },
-    "break":  { "dice": "1d6", "add": "overload", "bands": [[4, "scram"], [6, "breach"], [null, "meltdown"]] }
-  }
-}
-```
-
-An **instance** holds only values. Formulas are worked out, never stored:
-
-```json
-{ "type": "frame", "gameSet": "fissionbreak", "version": "0.1",
-  "values": { "name": "Old Reliable", "points": 5, "containment": 6, "guard": 7, "weapons": ["rivet-gun"] } }
-```
+The schema is settled. [The GameSet schema](schema.md) has every key, a full example, what the checker refuses, and how
+versions work ([schema](../decisions/2026-12-03-gameset-schema.md), [versions](../decisions/2026-12-03-gameset-versions.md)).
 
 A GameSet with groups declares each type, and the Entity types that join one carry a `reference` to it. Blades:
 
@@ -281,7 +232,8 @@ Rules for the shape:
 
 - Stored as native DynamoDB lists and maps, never JSON strings ([ADR 0003](../adr/0003-backend-dynamodb-lambda.md)).
 - The API rebuilds every value field by field against the GameSet's definition. An unknown Property is refused.
-- A Game and an instance name the GameSet **version** they use, so a later edit can't break a game in progress.
+- GameSet versions are immutable and numbered `edition.patch`. A Game and an instance name the GameSet **edition** they
+  use, and a campaign always runs its edition's latest patch, which never removes or renames anything.
 - `live: true` means table state that belongs to the Game, never to the saved object.
 
 A Scenario's `sides` is a PropertyTable like any other:
