@@ -7,7 +7,7 @@ A fantasy tabletop roleplaying game in the classic dungeon-crawl structure:
 a Game Master (the **Warden of Tales**, or just GM) runs the world, 3–5 players run heroes,
 and the group explores ruins, fights monsters, and levels up over a campaign.
 
-**Status:** v0.4 rules. Nothing has been playtested yet.
+**Status:** v0.5 rules. Nothing has been playtested yet.
 
 ## The pitch
 
@@ -55,6 +55,7 @@ who can carry light into the dark and bring treasure back.
 - **v0.3:** the Kilnheart, a seventh Calling (done).
 - **v0.4:** Terrain: Difficult and Impassable zones (done). Still to come: levels 6–10 talents, more spells,
   magic items, a second adventure.
+- **v0.5:** a Fast action, and what talents and items cost (done).
 - **Digital companion (in progress):** the Test roller and Momentum tracker are live. The API for saved
   characters and sign-in (Cognito, VTTER-53) are live. Signed-in players get a Home with their heroes and
   adventures, a profile with a player ID and a Game Master switch, and can write private adventures (VTTER-71).

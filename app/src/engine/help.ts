@@ -175,7 +175,7 @@ export function helpFor(topic: string, sheet: CharacterSheet): Help {
         paragraphs: alchemy
           ? [`${sheet.calling}s know ${alchemy.startingMinerals} minerals at level 1. ${alchemy.extraMinerals.talent} teaches ${alchemy.extraMinerals.count} more.`,
             `Swallowing one costs ${alchemy.emberCost} Ember. You can't hold both minerals from one Vein.`,
-            `Deep minerals (${creation.minerals.deep.map(m => m.name).join(', ')}) are treasure only a Kilnheart can swallow, without using an Action. Write your doses in your gear.`]
+            `Deep minerals (${creation.minerals.deep.map(m => m.name).join(', ')}) are treasure only a Kilnheart can swallow, as a Fast action. Write your doses in your gear.`]
           : ['Only a Kilnheart learns minerals.'],
         math: alchemy ? `${allowances(sheet).minerals} minerals known` : undefined,
         rule: rule('Core rules §4.7 Kilnheart', CALLING_ANCHOR.Kilnheart),

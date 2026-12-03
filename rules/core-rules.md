@@ -1,4 +1,4 @@
-# Emberreach — Core Rules (v0.4)
+# Emberreach — Core Rules (v0.5)
 
 > First pass. All numbers are placeholders until playtesting.
 
@@ -152,6 +152,10 @@ Athletics + Grace to tumble).
 Each Calling gives: base Grit and growth, base Ember, starting skill ranks, a **signature feature**,
 and a **talent list**. You pick **2 talents at level 1**, then 1 more each level.
 
+**Using a talent** on your turn costs your **Fast action** (§6.2). A talent that makes an attack or puts a harmful
+effect on a foe costs your **Action** instead, and says so. A Reaction talent uses your Reaction. A talent that adds
+to an attack or a spell, or that works on its own, costs nothing more.
+
 ### 4.1 Warden: the shield-bearer
 
 *Stands at the front so others don't have to.*
@@ -160,7 +164,7 @@ and a **talent list**. You pick **2 talents at level 1**, then 1 more each level
 - **Signature: Bulwark.** As a Reaction, when an ally within reach is attacked, you take the hit instead
   and roll your own dodge with a Boon.
 - **Talents**
-  - *Taunt* (1 Ember): one foe must target you on its next turn or take a Bane on every attack.
+  - *Taunt* (Action, 1 Ember): one foe must target you on its next turn or take a Bane on every attack.
   - *Shield Wall*: allies adjacent to you get +1 Dodge.
   - *Unbreakable*: once per rest, when you'd take a Wound, take it as 5 Grit damage instead.
   - *Shove*: when you hit, also push the target one zone or knock it prone.
@@ -180,7 +184,7 @@ and a **talent list**. You pick **2 talents at level 1**, then 1 more each level
   - *Blooded* (1 Ember): +1 weapon die of damage to a foe already below half Grit.
   - *Dancer*: moving through foes' zones never provokes.
   - *Executioner*: your critical range is 19–20.
-  - *Battle Trance* (2 Ember): for one round, take two Actions.
+  - *Battle Trance* (Fast, 2 Ember): you get +1 Action until the end of the round.
 
 ### 4.3 Hexer: the arcanist
 
@@ -205,7 +209,7 @@ and a **talent list**. You pick **2 talents at level 1**, then 1 more each level
 - **Signature: Divine Casting.** Casts Divine spells with Spirit. Starts with 3 spells and learns
   1 per level. Always has *Mend Wounds*.
 - **Talents**
-  - *Sanctuary* (2 Ember): your zone becomes holy ground. Foes there take a Bane until your next turn.
+  - *Sanctuary* (Action, 2 Ember): your zone becomes holy ground. Foes there take a Bane until your next turn.
   - *Stitch the Soul*: during a rest, remove 1 extra Wound from one ally.
   - *Searing Faith*: your melee hits deal +1d4 fire damage.
   - *Last Rites* (Reaction, 2 Ember): an ally about to be taken Down stays at 1 Grit instead.
@@ -220,7 +224,7 @@ and a **talent list**. You pick **2 talents at level 1**, then 1 more each level
 - **Signature: Quarry.** Mark one foe per scene. You get a Boon on all Tests against it
   and always know where it is.
 - **Talents**
-  - *Volley* (1 Ember): attack every foe in one zone with a single roll.
+  - *Volley* (Action, 1 Ember): attack every foe in one zone with a single roll.
   - *Trapper*: during a rest, set 2 traps. Each deals 2d6 and roots its victim in place.
   - *Ghost Step*: Stealth in the wilds always gets a Boon.
   - *Animal Companion*: a hawk, hound, or wolf that acts on your turn.
@@ -236,9 +240,9 @@ and a **talent list**. You pick **2 talents at level 1**, then 1 more each level
   hasn't acted yet, add +2d6 damage.
 - **Talents**
   - *Inspire* (1 Ember, Reaction): give an ally a Boon on any Test.
-  - *Silver Song* (2 Ember): all allies in your zone recover 1d6 Grit.
+  - *Silver Song* (Fast, 2 Ember): all allies in your zone recover 1d6 Grit.
   - *Cutpurse*: Sleight Tests to steal or plant items always get a Boon.
-  - *Mockery* (1 Ember): one foe takes a Bane on its next attack and must target you.
+  - *Mockery* (Action, 1 Ember): one foe takes a Bane on its next attack and must target you.
   - *A Friend Everywhere*: in any town, you know someone useful.
   - *Vanish*: once per scene, after an attack, become hidden if any cover is nearby.
 
@@ -252,7 +256,7 @@ and a **talent list**. You pick **2 talents at level 1**, then 1 more each level
   - *Twin Draught*: hold two minerals at once.
   - *Wide Palate*: learn 2 more minerals.
   - *Quick Swallow*: use Crucible as a Reaction.
-  - *Shared Dose* (2 Ember): an ally in reach gains one of your minerals until the scene ends.
+  - *Shared Dose* (Fast, 2 Ember): an ally in reach gains one of your minerals until the scene ends.
   - *Last Spark*: end a held mineral to add +2d6 damage to a hit.
   - *Tempered Gut*: immune to poison. Boon on Tests against disease.
 
@@ -275,7 +279,8 @@ Each **Vein** has a **Hot** mineral that drives you forward and a **Cold** one t
 #### Deep minerals
 
 You can't learn these. The GM awards them as treasure, and each dose is used up. Only a Kilnheart can
-swallow one. It doesn't use your Action, costs no Ember and doesn't replace your held mineral.
+swallow one. A dose is an item, so swallowing it costs your Fast action (§6.2). It costs no Ember and doesn't
+replace your held mineral.
 
 | Mineral | Power |
 |---|---|
@@ -357,9 +362,12 @@ even if the foes ambushed.
 
 On your turn you get:
 
-- **1 Action:** attack, cast, use a talent, Dash (another move), Help, Hide, Ready, or anything creative
+- **1 Action:** attack, cast, Dash (another move), Help, Hide, Ready, a talent marked *Action*, or anything creative
+- **1 Fast action:** use an item (bandages, a poison vial, a Deep mineral), or use a talent (§4). On your turn only
 - **1 Move:** move up to your Speed
 - **1 Reaction per round:** on anyone's turn, used for talents, readied actions, and Bulwark
+
+You can trade your Action for a second Fast action.
 
 Free: talk, drop an item, glance around.
 
@@ -468,7 +476,7 @@ The GM spends it to:
 | **Frightened** | Bane on Tests while the source is in sight. Can't move closer to it |
 | **Burning** | 1d6 damage at the start of your turn. Spend an Action to put it out |
 | **Rooted** | Speed 0, but you can still act |
-| **Stunned** | No Actions or Reactions. You dodge with a Bane |
+| **Stunned** | No Actions, Fast actions or Reactions. You dodge with a Bane |
 | **Hidden** | Your first attack gets a Boon. Foes must find you first (Notice vs your Stealth) |
 
 ---

@@ -174,4 +174,23 @@ describe('the Emberreach game set file', () => {
       }
     }
   })
+
+  it('charges each talent the slot its cost in /data names (core rules 4 and 6.2)', () => {
+    const slotOf: Record<string, string> = { Action: 'action', Fast: 'fast', Reaction: 'reaction' }
+    for (const calling of Object.values<{ talents: { name: string; cost?: string }[] }>(creation.callings)) {
+      for (const talent of calling.talents) {
+        const named = /^(Action|Fast|Reaction) ·/.exec(talent.cost ?? '')?.[1]
+        const action = ember.actions[slug(talent.name)] as unknown as { cost?: { slots?: Record<string, number> } } | undefined
+        if (named) expect(action?.cost?.slots, talent.name).toEqual({ [slotOf[named]!]: 1 })
+        else if (action) expect(action.cost?.slots?.action, talent.name).toBeUndefined()
+      }
+    }
+  })
+
+  it('has a Fast action each turn, bought with the Action if you like, and items cost it', () => {
+    const economy = ember.actionEconomy as { slots: Record<string, { count: number; refresh: string; offTurn?: boolean }>; trades: object[] }
+    expect(economy.slots.fast).toEqual({ count: 1, refresh: 'start-of-turn' })
+    expect(economy.trades).toContainEqual({ give: 'action', get: 'fast' })
+    expect((ember.actions['use-item'] as unknown as { cost: object }).cost).toEqual({ slots: { fast: 1 } })
+  })
 })
