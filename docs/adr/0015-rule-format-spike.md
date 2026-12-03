@@ -17,7 +17,7 @@ Numbers, method and limits are in the [results](../object-model/rule-format-resu
 | `manual` | 25% | 9% |
 
 35% of the rules need a person under any format. The ratings are an AI model's. A person checked a random 30 and
-disagreed with 16: 4 ratings were wrong, and 12 rules written for them were wrong or incomplete. The fixes left the
+disagreed with 16: 5 ratings were wrong, and 11 rules written for them were wrong or incomplete. The fixes left the
 `full` share where it was.
 
 A [coverage test](../object-model/coverage-test.md) then wrote three areas of Emberreach whole. Every computed number
