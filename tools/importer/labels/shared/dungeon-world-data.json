@@ -1,0 +1,70 @@
+{
+  "sourceId": "dungeon-world-data",
+  "license": "Game text CC-BY-3.0, with some D&D SRD 5.1 material under CC-BY-4.0. Repository MIT",
+  "attribution": "Dungeon World by Sage LaTorra and Adam Koebel. This work is licensed under the Creative Commons Attribution 3.0 Unported License. To view a copy of this license, visit http://creativecommons.org/licenses/by/3.0/ or send a letter to Creative Commons, 444 Castro Street, Suite 900, Mountain View, California, 94041, USA. This work includes material taken from the System Reference Document 5.1 (“SRD 5.1”) by Wizards of the Coast LLC and available at https://dnd.wizards.com/resources/systems-reference-document. The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License available at https://creativecommons.org/licenses/by/4.0/legalcode. JSON conversion: Dungeon World Data, Copyright (c) 2017 Colin Kierans, MIT License.",
+  "tables": {
+    "character": {
+      "object": "entity",
+      "locator": "sources/dungeon-world-data/repo/json/game_data_basic.json#moves.level_up", "coverage": "partial", "gaps": ["parameter"],
+      "note": "This source has no table from score to modifier, so each modifier is its own Property. Your damage roll uses your class's die, which no check can read from a Property.",
+      "properties": {
+        "str": { "type": "int", "min": 1, "max": 18 },
+        "dex": { "type": "int", "min": 1, "max": 18 },
+        "con": { "type": "int", "min": 1, "max": 18 },
+        "int": { "type": "int", "min": 1, "max": 18 },
+        "wis": { "type": "int", "min": 1, "max": 18 },
+        "cha": { "type": "int", "min": 1, "max": 18 },
+        "strMod": { "type": "int" },
+        "dexMod": { "type": "int" },
+        "conMod": { "type": "int" },
+        "intMod": { "type": "int" },
+        "wisMod": { "type": "int" },
+        "chaMod": { "type": "int" },
+        "class": { "type": "string", "options": ["bard", "cleric", "druid", "fighter", "paladin", "ranger", "thief", "wizard"] },
+        "level": { "type": "int", "min": 1 },
+        "xp": { "type": "int", "min": 0, "default": 0, "live": true },
+        "hp": { "type": "int", "min": 0, "live": true },
+        "maxHp": { "type": "int", "min": 1 },
+        "armor": { "type": "int", "min": 0, "default": 0 },
+        "totalArmor": { "type": "int", "min": 0, "default": 0, "live": true },
+        "damageRoll": { "type": "int", "min": 0, "default": 0, "live": true },
+        "bond": { "type": "int", "min": 0, "default": 0, "live": true },
+        "situationalBonus": { "type": "int", "default": 0, "live": true },
+        "ongoingPenalty": { "type": "int", "default": 0, "live": true },
+        "outnumbered": { "type": "boolean", "default": false, "live": true },
+        "twoWeapons": { "type": "boolean", "default": false, "live": true },
+        "setTheWatch": { "type": "boolean", "default": false, "live": true },
+        "castingSpell": { "type": "string", "live": true },
+        "weapon": { "type": "reference", "table": "weapons", "live": true },
+        "item": { "type": "reference", "table": "items", "live": true },
+        "preparedSpells": { "type": "table", "table": "spells", "default": [], "live": true },
+        "questBoons": { "type": "int", "min": 0, "default": 2, "readBy": "sources/dungeon-world-data/repo/json/game_data_basic.json#moves.quest" },
+        "attunements": { "type": "string", "readBy": "sources/dungeon-world-data/repo/json/game_data_basic.json#moves.shapeshifter" },
+        "knownMoves": { "type": "string", "readBy": "sources/dungeon-world-data/repo/json/game_data_basic.json#moves.multiclass_dabbler" },
+        "spellbook": { "type": "string", "readBy": "sources/dungeon-world-data/repo/json/game_data_basic.json#moves.prepare_spells" },
+        "petitions": { "type": "string", "readBy": "sources/dungeon-world-data/repo/json/game_data_basic.json#moves.commune" }
+      }
+    },
+    "spells": {
+      "locator": "sources/dungeon-world-data/repo/json/game_data_basic.json#moves.prepare_spells", "coverage": "full", "gaps": [],
+      "note": "Only the columns the moves read; the spells are generated from the downloads.",
+      "properties": { "level": { "type": "int", "min": 0 }, "class": { "type": "string" } }
+    },
+    "weapons": {
+      "locator": "sources/dungeon-world-data/repo/json/game_data_basic.json#tags.piercing", "coverage": "full", "gaps": [],
+      "note": "Only the tag the moves read; the weapons are generated from the downloads.",
+      "properties": { "piercing": { "type": "int", "min": 0, "default": 0 } }
+    },
+    "items": {
+      "locator": "sources/dungeon-world-data/repo/json/game_data_basic.json#tags.armor", "coverage": "full", "gaps": [],
+      "note": "Only the tags the moves read; the gear is generated from the downloads. Uses belong to the item you carry.",
+      "properties": { "armor": { "type": "int", "min": 0, "default": 0 }, "maxUses": { "type": "int", "min": 0, "default": 0 } },
+      "instance": { "usesLeft": { "type": "int", "min": 0, "max": "maxUses", "default": "maxUses" } }
+    }
+  },
+  "none": {
+    "areas": "No move uses an area shape: who is caught is the fiction's.",
+    "hazards": "Dangers are the GM's moves, not a table.",
+    "clocks": "The game keeps no progress clocks."
+  }
+}

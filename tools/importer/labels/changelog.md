@@ -86,6 +86,30 @@ formula Properties of the creature, read as `actor.spellDc`. Areas, weapons, haz
 | monster-traits `009f24fe` | **Added** `repulsion-breath`: the dragon's action, with its Cone. |
 | monster-traits `0163166e` | The Claw is a `monster-attack` with the stat block's bonus. |
 
+### Dungeon World
+
+Hack and Slash and Volley are named attack checks; every move's roll carries the `move` trait, so "+1 forward" reads
+`trait:move`. "Roll+Int" adds the Int modifier (`intMod`): this source has no table from score to modifier, so each
+modifier is its own Property. The basic Hack and Slash and Spout Lore actions start their records' effects. A
+condition carries the foe it is about, instead of a `sworn` or `scentId` Property. No rating changed.
+
+| Record | Why |
+|---|---|
+| moves `0b00fb0d`, `1dab6aa0` | Roll+stat adds the stat's modifier. Spout Lore is started by the basic action. |
+| moves `2d23e5a7`, `0f95d871` | Hack and Slash rolls its named check; Superior Warrior acts on that roll's total of 12 or more. |
+| moves `13fc3061` | **Added** `unleash-performance`: the crazed performance is the move's trigger. |
+| moves `1b0c43b3` | **Added** `cast-a-spell`; the revoked spell is the one being cast (`castingSpell`). |
+| moves `23f70b9e` | **Added** `hunt-and-track`: following a trail is the move's trigger. |
+| moves `2eb07c31` | **Added** `counterspell`, taken off your turn when a spell comes at you; the staked spell is chosen first and lost on a 7–9. |
+| moves `29f220eb` | **Added** `speak-the-promise`: the vow carries its foe. |
+| moves `17c14774` | **Added** `dedicate-victory`; +1 forward reads `trait:move`. |
+| moves `215f2420`, `13e17cca` | +1 forward reads `trait:move`; acting on the answer starts when you see divine magic; who set the watch is `setTheWatch`. |
+| moves `331c213c` | The scent is a condition that carries its foe. |
+| moves `080fcc54`, `3584d015` | Two weapons is the `twoWeapons` Property; a thrown weapon is your `weapon`. |
+| moves `0fc276a5`, `241cbbe1` | No rule reads the lore subject or the deity's domain, so they are answers, not stored values. |
+| moves `2345ce32` | The move taken is one of your `knownMoves`. |
+| equipment `0b1485ce` | The pipeleaf's uses belong to the item you carry, a live instance; the partner is the target. Section 3.11. |
+
 ## A crew is a Group (VTTER-132, 2026-12-03)
 
 Format change, not labeling errors: the [2026-12-03 decision](../../../docs/decisions/2026-12-03-groups.md) gave a
