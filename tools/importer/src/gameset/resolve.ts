@@ -59,6 +59,10 @@ export function definitionReads(def: GameSetDefinition): DefinitionRead[] {
   for (const holder of holders) {
     for (const decl of Object.values(holder)) if (isObject(decl) && decl.type === 'formula') take(decl.value, holder)
   }
+  // When an Entity leaves play, read from its own Properties.
+  for (const table of Object.values(tables)) {
+    if (isObject(table) && typeof table.removedWhen === 'string') take(table.removedWhen, declsOf(table.properties))
+  }
   // An instance Property reads its row's columns, and the instance's other Properties, which are stored as
   // `<table>.<name>` (a rule writes `clock.ticks` through a local as `clocks.ticks`).
   for (const [name, table] of Object.entries(tables)) {
@@ -121,7 +125,7 @@ export function unusedProblems(owners: Owner[], reads: string[] = [], excused: R
 }
 
 export function unresolvedNames(def: GameSetDefinition,
-  facts: Pick<Facts, 'reads' | 'locals' | 'carried'> & Partial<Pick<Facts, 'instances'>>): string[] {
+  facts: Pick<Facts, 'reads' | 'locals' | 'carried'> & Partial<Pick<Facts, 'instances' | 'rows'>>): string[] {
   const tables = isObject(def.tables) ? def.tables : {}
   const groups = isObject(def.groups) ? def.groups : {}
   const game = declsOf(def.properties)
@@ -129,6 +133,7 @@ export function unresolvedNames(def: GameSetDefinition,
   const locals = new Set(facts.locals)
   const carried = new Set(facts.carried)
   const instances = facts.instances ?? {}
+  const rows = facts.rows ?? {}
   const columns = (table: string) => declsOf(isObject(tables[table]) ? tables[table].properties : undefined)
   const instanceOf = (table: string) => declsOf(isObject(tables[table]) ? tables[table].instance : undefined)
   const groupProperties = (group: string) => declsOf(isObject(groups[group]) ? groups[group].properties : undefined)
@@ -165,6 +170,11 @@ export function unresolvedNames(def: GameSetDefinition,
     if (Object.hasOwn(instances, head)) {
       const table = instances[head]!
       return rest.length === 0 || (rest.length === 1 && (hasColumn(table, rest[0]!) || Object.hasOwn(instanceOf(table), rest[0]!)))
+    }
+    // A local holding one row of a table Property the Entity has, bound by an action's `each`: one of that table's columns.
+    if (Object.hasOwn(rows, head)) {
+      const table = entity.get(rows[head]!)?.table
+      return table !== undefined && entity.get(rows[head]!)?.type === 'table' && (rest.length === 0 || (rest.length === 1 && hasColumn(table, rest[0]!)))
     }
     // `roll` is the roll a `rolled:x` handler changes; the rule check limits where it may be used.
     if (head === 'roll' || locals.has(head)) return true

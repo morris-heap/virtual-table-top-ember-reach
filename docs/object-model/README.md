@@ -35,9 +35,9 @@ Platform objects decide **who may see and change what**, so they are never edita
 
 | Object | Description | Examples | Purpose | Status |
 |---|---|---|---|---|
-| **Property** | Atomic data item: a name, a type and a value | string, int, boolean, reference (a row id and its table), image, audio file, pdf, a table, formula, dice, card. `mesh` is reserved for Materials' 3D look and not yet a type ([2026-12-03](../decisions/2026-12-03-gameset-effect-rules.md)) | The smallest piece everything is built from | Map Properties live |
-| **PropertyTable** | Property which contains multiple properties, including other tables | Spells, encounters, skills, classes, equipment, visibility, rosters | Builds any game object without new code | Planned |
-| **GameSet** | All data, logic and elements associated to a specific game | Emberreach (RPG), Fissionbreak (mech battles) | Tells the app which tables, rolls, roles and movement a Game uses | Planned |
+| **Property** | Atomic data item: a name, a type and a value | string, int, boolean, reference (a row id and its table), image, audio file, pdf, a table, formula, dice, a pool of rolled dice (VTTER-133), card. `mesh` is reserved for Materials' 3D look and not yet a type ([2026-12-03](../decisions/2026-12-03-gameset-effect-rules.md)) | The smallest piece everything is built from | Map Properties live |
+| **PropertyTable** | Property which contains multiple properties, including other tables | Spells, encounters, skills, classes, equipment, visibility, rosters | Builds any game object without new code | Fissionbreak's run in the slice (VTTER-133) |
+| **GameSet** | All data, logic and elements associated to a specific game | Emberreach (RPG), Fissionbreak (mech battles) | Tells the app which tables, rolls, roles and movement a Game uses | Fissionbreak 0.1.0 published, run by the slice's table engine (VTTER-133) |
 
 ### People
 
@@ -200,7 +200,7 @@ is [2026-12-03](../decisions/2026-12-03-groups.md).
 | `sides` | Fixed: Heroes, Foes | 2 or more, from the Scenario |
 | `groups` | None | None |
 | `turnOrder` | `side-phases` | `alternate-entities` |
-| `movement` | `hex` (1 hex = 1 zone) | `hex` (1 hex = 1 space) |
+| `movement` | `hex` (1 hex = 1 zone) | `hex-facing` (1 hex = 1 space, and a facing) |
 | Core DiceCheck | d20 + Attribute + Skill vs DC | d10 + Aim vs Guard |
 | Who rolls | Players only | The Player controlling the Entity |
 | `dice` | `device` (trusted) | `server` |

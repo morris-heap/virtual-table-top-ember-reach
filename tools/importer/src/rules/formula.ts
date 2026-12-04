@@ -26,7 +26,16 @@ export const FUNCTIONS: Record<string, number[] | 'many'> = {
   lookup: [2, 3],
   count: [1, 3],
   has: [1, 2],
+  // Places on the map, worked out by the app's code (ADR 0014, point 11; VTTER-133). Each takes two Entities, except
+  // terrain, which takes an Entity and a map Property: is it in the Entity's hex?
+  distance: [2],
+  arc: [2],
+  sees: [2],
+  terrain: [2],
 }
+
+/** The functions that read the map: the app supplies them, and a GameSet with no map can't use them. */
+export const SPATIAL = ['distance', 'arc', 'sees', 'terrain']
 
 /** Names that stand for an Entity, so `lookup` reads one of its Properties rather than a table. */
 export const ENTITIES = ['self', 'target', 'actor']

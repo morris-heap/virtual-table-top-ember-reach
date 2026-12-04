@@ -1,0 +1,26 @@
+{
+  "$comment": "The Fissionbreak slice's battle (VTTER-133): a small 12 x 10 hex map and two Cadmium Frames. Hexes and edges use engine/hex.ts numbering (hex = row x 12 + col; an edge's own north side is the hex index, north-east 120 + hex, south-east 240 + hex). The wall runs down the east side of hexes 52 and 64. The Frames' numbers come from the GameSet, never from here.",
+  "map": {
+    "width": 12,
+    "height": 10,
+    "hexes": {
+      "29": { "difficult": true }, "30": { "difficult": true }, "41": { "difficult": true }, "42": { "difficult": true }, "53": { "difficult": true },
+      "18": { "impassable": true }, "102": { "impassable": true }, "103": { "impassable": true },
+      "43": { "cover": true }, "55": { "cover": true }, "75": { "cover": true },
+      "78": { "blocks-sight": true }
+    },
+    "edges": {
+      "292": { "blocks": "move+sight" },
+      "184": { "blocks": "move+sight" },
+      "304": { "blocks": "move+sight" }
+    }
+  },
+  "sides": [
+    { "id": "red", "name": "Red crew" },
+    { "id": "blue", "name": "Blue crew" }
+  ],
+  "frames": [
+    { "id": "red-cadmium", "row": "cadmium", "side": "red", "at": 49, "facing": 2 },
+    { "id": "blue-cadmium", "row": "cadmium", "side": "blue", "at": 70, "facing": 5 }
+  ]
+}

@@ -159,6 +159,12 @@ It takes parsed objects, so the app and API loader can import it.
 The same name resolution and dead-end checks run on the labels (`npm run rules -- validate`), across each game with its
 shared definitions.
 
+**Drafts.** A GameSet's draft lives in `drafts/<id>.json`: its header, settings, notes and rules. Its tables and
+constants are in `labels/shared/<id>.json`, each number pointing at `/data`. Fissionbreak's is the first (VTTER-133):
+`npm run gameset -- publish fissionbreak 0.1.0 drafts/fissionbreak.json` made `data/gamesets/fissionbreak/versions/0.1.0.json`,
+which the app's table engine runs (`app/src/engine/gameset/`). `test/dice-pools.test.ts` checks that the draft and the
+published file still agree.
+
 ## Rules the importer enforces
 
 | Rule | Enforced by |

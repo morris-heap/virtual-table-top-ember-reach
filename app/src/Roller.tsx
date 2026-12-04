@@ -3,6 +3,7 @@ import core from '../../data/core.json'
 import AccountBar from './auth/AccountBar.tsx'
 import type { Auth } from './auth/useAuth.ts'
 import { Logo } from './Landing.tsx'
+import Link from './Link.tsx'
 import { DEGREE_HINT, DEGREE_LABEL, endScene, MAX_STEPS, netModifierDie, rollTest, type TestResult } from './engine/dice'
 
 // The 3D dice tray loads on demand, so the Test roller's first load stays small (VTTER-79).
@@ -67,6 +68,7 @@ export default function Roller({ auth, onHome }: { auth: Auth; onHome?: () => vo
             ? 'd20 + Attribute + Skill vs DC. Boons and Banes cancel one for one.'
             : 'Throw any mix of dice and add them up. For the table: no Attributes, DCs or Momentum.'}
         </p>
+        {onHome && <p className="muted">Trying something new: <Link to={{ name: 'slice' }}>Fissionbreak</Link>, a mech battle whose rules run from its GameSet's tables.</p>}
       </header>
 
       <div className="tabs" role="tablist" aria-label="Roller mode">

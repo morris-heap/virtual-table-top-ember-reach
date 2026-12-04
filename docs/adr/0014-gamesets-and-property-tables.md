@@ -6,6 +6,8 @@
   ([schema](../decisions/2026-12-03-gameset-schema.md), [schema.md](../object-model/schema.md)), and point 5 is settled
   as editions and patches: a Game names an edition and runs its latest patch ([versions](../decisions/2026-12-03-gameset-versions.md)).
   Points 6 and 14 stay proposed. The rest of this record stays as written.
+  *Update 2026-12-04 (VTTER-133):* the slice runs Fissionbreak 0.1.0 from its tables in the app's table engine
+  ([decision](../decisions/2026-12-04-dice-pools-and-hex-facing.md)), and the cost of table rules is measured below.
 - **Jira:** VTTER-130. Amends the scope lock (VTTER-92). Touches [ADR 0003](0003-backend-dynamodb-lambda.md) (storage),
   [ADR 0006](0006-games.md) (Games) and [ADR 0011](0011-layered-map-objects.md) (maps, fog of war).
 
@@ -63,6 +65,16 @@ access, and members would use the GameSet through that Game.
 
 - **Table rules are slightly slower than code**, which shouldn't show in turn-based play: the network dominates. This is
   reasoned, not measured. The slice will measure it.
+  *Measured by VTTER-133* (`npm run sim` in `app/`, Node 26 on a Windows laptop, no network): one Fire, from checking
+  the offer to the Break check it may cause, takes **about 25 µs**; one activation's pull of 5 Rods **about 10 µs**. A
+  scripted battle averages **67 µs per request**, including the offers it reads between requests (13.2 million requests
+  in 879 s). Every request copies the whole state, so this is an upper bound for two to a dozen Entities. A network
+  round trip is tens of milliseconds, about a thousand times more, so table rules don't show in turn-based play.
+- **The slice reproduced §10's dice and hitting, not all of its battles.** The rolling table (200,000 activations a
+  cell) agrees within a point, and the Break-check and hitting odds exactly. Of the battle tables, four agree within 6
+  points, but run from the rules as written the Neutron lamp's Flux makes 8 Isotope beat 3 Monolith 98% of the time
+  (§10: 48%), and overpulling by 2 or 3 beats overpulling by 1 (§10: it loses). §10's battle policy was never written
+  down; it is a [Fissionbreak open question](../../rules/fissionbreak.md#open-questions), not a rules change.
 - **A typo in a table is a rules bug**, so CI checks every GameSet and compares Emberreach's tables with its engine.
 - The [paper tests](../object-model/paper-tests.md) wrote Emberreach's Wounds and Fissionbreak's Break check as tables.
   Both work, and they added `pick`, table rows, `count` and one-shot `changed` events to the design.

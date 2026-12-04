@@ -1,0 +1,6 @@
+[
+  {
+    "loop": "handlers[1]: changed:flux can change flux again",
+    "why": "A Break check ends with Flux at or below Containment: a Scram sets it to 0, a Breach to half of Containment, and a Meltdown wrecks the Frame. So the handler's when (Flux above Containment and not wrecked) is false the second time, and the loop stops after one check (paper test B)."
+  }
+]

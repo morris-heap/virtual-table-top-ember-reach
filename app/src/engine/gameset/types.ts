@@ -1,0 +1,117 @@
+// The table engine's data (VTTER-133): a battle's state, what a person is asked, and how the map answers questions about
+// places. Nothing here names any one game: every word of a game comes from its GameSet file.
+
+import type { GameSetDefinition } from '../../../../tools/importer/src/gameset/schema.ts'
+
+export type { GameSetDefinition }
+
+/** A random number in [0, 1). Injected, so tests and replays are exact. */
+export type Rng = () => number
+
+export type Scalar = number | boolean | string
+/** A stored Property value: a scalar, a pool of die faces, a list of row ids, or nothing yet. */
+export type Value = Scalar | number[] | string[] | null
+
+/** A local holding one row of a table, as an action's `each` binds it. */
+export interface RowRef { kind: 'row'; table: string; id: string }
+/** A local holding a roll: its total, its kept dice before anything was added, the total minus `against`, and how many dice `again` added. */
+export interface RollRef { kind: 'roll'; total: number; natural: number; margin: number; again: number; dice: number[] }
+export type Local = Value | RowRef | RollRef
+
+export interface ConditionState {
+  name: string
+  /** The event that ends it on its holder. */
+  until?: string
+  /** The values handed in with `with`, read as `condition.<name>`. */
+  carried: Record<string, Value>
+}
+
+export interface Entity {
+  /** Unique in the battle. */
+  id: string
+  /** The Entity table it is a row of, and that row. */
+  table: string
+  row: string
+  /** Values that differ from the row: live state, and anything play has changed. */
+  values: Record<string, Value>
+  conditions: ConditionState[]
+  /** Its hex, and the hexside it faces (0–5, clockwise from north) under `hex-facing` movement. */
+  at: number
+  facing: number
+  /** False once its table's `removedWhen` is true. */
+  inPlay: boolean
+}
+
+export interface TurnState {
+  round: number
+  /** The Sides in seat order. */
+  sides: string[]
+  /** The Side whose turn it is to start one of its Entities' turns. */
+  side: string | null
+  /** The Entity taking its turn. */
+  active: string | null
+  /** Entities that have taken their turn this round. */
+  acted: string[]
+}
+
+export type LogEntry =
+  | { kind: 'round'; round: number; first: string }
+  | { kind: 'turn'; entity: string }
+  | { kind: 'roll'; entity: string; check?: string; dice: number[]; add: number; total: number; against?: number; margin?: number }
+  | { kind: 'change'; entity: string; property: string; from: Value; to: Value }
+  | { kind: 'condition'; entity: string; name: string; applied: boolean }
+  | { kind: 'pick'; entity: string; outcome: string }
+  | { kind: 'action'; entity: string; action: string; row?: string; target?: string; die?: number }
+  | { kind: 'move'; entity: string; from: number; to: number; facing: number }
+  | { kind: 'removed'; entity: string }
+  | { kind: 'pass'; side: string }
+  | { kind: 'over'; winner: string | null }
+
+export interface BattleState {
+  entities: Entity[]
+  /** Game Properties that play has changed. */
+  game: Record<string, Value>
+  turn: TurnState
+  /** Uses of each limited action this turn, by `<entity>|<action>|<row>`. */
+  uses: Record<string, number>
+  log: LogEntry[]
+  /** Set once fewer than two Sides have Entities in play. */
+  over: { winner: string | null } | null
+}
+
+/** What a rule asks a person, and the answer it needs. */
+export type Question =
+  | { kind: 'number'; entity: string; as: string; min: number; max: number }
+  | { kind: 'option'; entity: string; as: string; options: string[] }
+  | { kind: 'move'; entity: string; distance: number; reach: Record<number, number> }
+
+export type Answer = number | string | { to: number; facing: number }
+
+/** A request to take an action: which, for which row of an `each`, at whom, paying with which die of the pool. */
+export interface ActionRequest {
+  entity: string
+  action: string
+  row?: string
+  target?: string
+  /** Index into the pool, when the action pays with a die. */
+  die?: number
+}
+
+/** Places on the map. Sight, distance and paths stay in code (ADR 0014, point 11). */
+export interface Space {
+  distance(state: BattleState, a: Entity, b: Entity): number
+  /** Whether b is in a's front or rear arc. */
+  arc(state: BattleState, a: Entity, b: Entity): 'front' | 'rear'
+  sees(state: BattleState, a: Entity, b: Entity): boolean
+  /** Whether a map Property holds in the Entity's hex. */
+  terrain(state: BattleState, a: Entity, property: string): boolean
+  /** Entities in play within n hexes of a, a left out. */
+  within(state: BattleState, a: Entity, n: number): Entity[]
+  /** The hexes the mover can end in with this much movement, and what reaching each costs. */
+  reach(state: BattleState, mover: Entity, distance: number): Map<number, number>
+}
+
+/** The outcome of a request: the new state, or a question to answer first (the state is then unchanged). */
+export type Outcome =
+  | { state: BattleState; pending?: undefined }
+  | { state: BattleState; pending: Question; draws: number[] }

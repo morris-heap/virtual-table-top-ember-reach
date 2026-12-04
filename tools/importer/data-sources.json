@@ -16,6 +16,19 @@
       "aiTraining": "own-work"
     },
     {
+      "id": "fissionbreak",
+      "name": "Fissionbreak game data",
+      "status": "approved",
+      "rollStyle": "d6 pools spent by face, d10 plus Aim to hit",
+      "license": "Our own work",
+      "url": "../../data",
+      "checkedOn": "2026-12-04",
+      "evidence": "This repository",
+      "attribution": "Not required",
+      "conditions": [],
+      "aiTraining": "own-work"
+    },
+    {
       "id": "dnd-srd-5.2.1",
       "name": "Dungeons & Dragons System Reference Document 5.2.1",
       "status": "approved",

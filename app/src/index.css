@@ -638,3 +638,37 @@ main.full { max-width: 1400px; }
 /* The Maps screen: the New map panel moves first on /maps/new (VTTER-144). */
 .maps-panels { display: flex; flex-direction: column; gap: 16px; }
 .maps-panels.new-first { flex-direction: column-reverse; }
+
+/* The Fissionbreak slice (VTTER-133): a hex map beside the turn panel. */
+.slice { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; align-items: start; margin-bottom: 16px; }
+@media (max-width: 860px) { .slice { grid-template-columns: 1fr; } }
+.slice-map { width: 100%; height: auto; display: block; }
+.slice-map .hex { fill: var(--panel); stroke: var(--border); stroke-width: 1; cursor: pointer; }
+.slice-map .hex.difficult { fill: #c9a77a; }
+.slice-map .hex.impassable { fill: #5b5048; }
+.slice-map .hex.cover { fill: #8fb38a; }
+.slice-map .hex.smoke { fill: #9c9c9c; }
+.slice-map .hex.reach { stroke: var(--ember); stroke-width: 2.5; }
+.slice-map .hex.dest { fill: var(--ember-soft); }
+.slice-map .wall { stroke: var(--text); stroke-width: 5; stroke-linecap: round; }
+.slice-map .frame { cursor: pointer; }
+.slice-map .frame circle { stroke: var(--text); stroke-width: 1.5; }
+.slice-map .frame line { stroke: var(--text); stroke-width: 3; stroke-linecap: round; }
+.slice-map .frame.side-red circle { fill: #d9531e; }
+.slice-map .frame.side-blue circle { fill: #3b74c4; }
+.slice-map .frame.active circle { stroke-width: 3.5; }
+.slice-map .frame.target circle { stroke: var(--gold); stroke-width: 4; }
+.slice-key { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; font-size: .85rem; }
+.slice-key .key { display: inline-block; width: 14px; height: 14px; border-radius: 3px; border: 1px solid var(--border); vertical-align: middle; }
+.slice-key .key.difficult { background: #c9a77a; }
+.slice-key .key.impassable { background: #5b5048; }
+.slice-key .key.cover { background: #8fb38a; }
+.slice-key .key.smoke { background: #9c9c9c; }
+.slice-key .key.wall { background: var(--text); height: 4px; }
+.slice-step { display: grid; gap: 10px; }
+.slice-step p { margin: 0; }
+.chip.die { min-width: 44px; min-height: 44px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.slice-frames { display: grid; gap: 8px; }
+.slice-frame.side-red { border-left: 4px solid #d9531e; }
+.slice-frame.side-blue { border-left: 4px solid #3b74c4; }
+.slice-log { margin: 0; padding-left: 1.2em; max-height: 320px; overflow: auto; display: grid; gap: 2px; font-size: .92rem; }

@@ -1,0 +1,46 @@
+{
+  "$comment": "Fissionbreak's numbers (rules/fissionbreak.md, v0.1 draft). The GameSet (data/gamesets/fissionbreak/versions/) copies them: its shared definitions point here (tools/importer/labels/shared/fissionbreak.json, checked by the importer's npm test), and the app's tests compare the rest. Change a number here and in the rules file together.",
+  "rulesVersion": "0.1",
+  "activation": {
+    "die": "d6",
+    "overpullMax": 3,
+    "splitOn": 6
+  },
+  "systems": {
+    "drive": { "die": 1, "limit": 2 },
+    "fire": { "limit": 2 },
+    "lock": { "die": 2, "bonus": 2 },
+    "brace": { "die": 3, "limit": 1, "guard": 2 },
+    "vent": { "die": 1, "limit": 2, "flux": 2 }
+  },
+  "attack": {
+    "die": "d10",
+    "rearBonus": 2,
+    "farPenalty": 2,
+    "coverPenalty": 2,
+    "joltMargin": 5,
+    "joltFlux": 1
+  },
+  "breakCheck": {
+    "die": "d6",
+    "bands": [[4, "scram"], [6, "breach"], [null, "meltdown"]],
+    "breachHull": 3,
+    "meltdownRange": 2,
+    "meltdownDamage": 4
+  },
+  "round": { "cool": 1 },
+  "movement": { "difficultCost": 2 },
+  "weapons": {
+    "rivet-gun": { "name": "Rivet gun", "charge": 2, "range": 4, "aim": 2, "damage": 4 },
+    "arc-cutter": { "name": "Arc cutter", "charge": 3, "range": 1, "aim": 3, "damage": 7 },
+    "slag-mortar": { "name": "Slag mortar", "charge": 4, "range": 8, "aim": 1, "damage": 5, "indirect": true },
+    "neutron-lamp": { "name": "Neutron lamp", "charge": 4, "range": 5, "aim": 3, "damage": 2, "fluxOnHit": 2 },
+    "rail-lance": { "name": "Rail lance", "charge": 5, "range": 10, "aim": 2, "damage": 8 }
+  },
+  "frames": {
+    "isotope": { "name": "Isotope", "role": "Scout", "points": 3, "rods": 3, "containment": 5, "speed": 4, "guard": 8, "armor": 2, "hull": 13, "weapons": ["rivet-gun", "neutron-lamp"] },
+    "graphite": { "name": "Graphite", "role": "Support", "points": 4, "rods": 4, "containment": 7, "speed": 2, "guard": 7, "armor": 2, "hull": 18, "weapons": ["slag-mortar", "neutron-lamp"] },
+    "cadmium": { "name": "Cadmium", "role": "Line", "points": 5, "rods": 4, "containment": 6, "speed": 3, "guard": 7, "armor": 2, "hull": 16, "weapons": ["rivet-gun", "arc-cutter"] },
+    "monolith": { "name": "Monolith", "role": "Heavy", "points": 8, "rods": 5, "containment": 8, "speed": 2, "guard": 6, "armor": 3, "hull": 22, "weapons": ["rail-lance", "arc-cutter"] }
+  }
+}

@@ -1,0 +1,130 @@
+{
+  "gameSet": "fissionbreak",
+  "version": "0.1.0",
+  "notes": [
+    { "text": "First release of this edition: Frames and their weapons, pulling Rods, the five Systems, attacks and Break checks, as in the v0.1 draft rules." }
+  ],
+  "playedFrom": ["scenario"],
+  "gm": "none",
+  "sides": { "from": "scenario", "min": 2 },
+  "turnOrder": "alternate-entities",
+  "movement": "hex-facing",
+  "dice": "server",
+  "map": {
+    "properties": [
+      { "name": "difficult", "effect": "enter-cost", "cost": 2 },
+      { "name": "impassable", "effect": "blocks-entry" },
+      { "name": "blocks", "effect": "blocks-edge" },
+      { "name": "blocks-sight", "effect": "stops-sight" },
+      { "name": "cover" }
+    ]
+  },
+  "actionEconomy": {
+    "turnOrder": "alternate-entities",
+    "pool": { "property": "dice", "clears": "end-of-turn" },
+    "firstSide": { "lowest": "flux" }
+  },
+  "diceChecks": {
+    "pull": { "type": "dice-pool", "dice": "pull d6", "keep": "all", "again": 6 },
+    "attack": {
+      "type": "add-and-beat", "dice": "1d10", "add": "weapon.aim", "against": "target.guard",
+      "traits": ["attack"], "resolution": "attack-roll"
+    }
+  },
+  "effects": {
+    "activate": [
+      { "do": "ask", "who": "player", "as": "pull", "min": 0, "max": "rods + overpullMax" },
+      { "do": "add", "property": "flux", "value": "max(0, pull - rods)" },
+      { "do": "roll", "check": "pull", "as": "pulled", "into": "dice" },
+      { "do": "add", "property": "flux", "value": "pulled.again" }
+    ],
+    "break-check": [
+      { "do": "roll", "as": "r", "dice": "1d6", "add": "overload" },
+      { "do": "pick", "from": "r", "bands": [[4, "scram"], [6, "breach"], [null, "meltdown"]] }
+    ],
+    "scram": [
+      { "do": "set", "property": "flux", "value": 0 },
+      { "do": "set", "property": "dice", "value": [] },
+      { "do": "apply", "condition": "shutdown" }
+    ],
+    "breach": [
+      { "do": "add", "property": "hull", "value": "-breachHull" },
+      { "do": "set", "property": "flux", "value": "floor(containment / 2)" },
+      { "do": "apply", "effect": "wreck", "when": "hull <= 0" }
+    ],
+    "meltdown": [
+      { "do": "apply", "effect": "wreck" },
+      { "do": "apply", "effect": "damage", "target": "within meltdownRange", "amount": "meltdownDamage" }
+    ],
+    "damage": [
+      { "do": "add", "property": "hull", "value": "-max(1, amount - armor)" },
+      { "do": "apply", "effect": "wreck", "when": "hull <= 0" }
+    ],
+    "wreck": [
+      { "do": "set", "property": "wrecked", "value": true }
+    ]
+  },
+  "conditions": {
+    "shutdown": {
+      "handlers": [ { "on": "start-of-turn", "apply": [ { "do": "remove", "condition": "shutdown" } ] } ]
+    },
+    "locked": {
+      "modifiers": [ { "on": "roll:attack", "op": "add", "value": "lockBonus" } ]
+    },
+    "braced": {
+      "modifiers": [ { "on": "guard", "op": "add", "value": "braceGuard" } ]
+    }
+  },
+  "modifiers": [
+    { "on": "roll:attack", "op": "add", "value": "rearBonus", "when": "arc(target, self) == 'rear'" },
+    { "on": "roll:attack", "op": "add", "value": "-farPenalty", "when": "distance(self, target) > ceil(weapon.range / 2)" },
+    { "on": "roll:attack", "op": "add", "value": "-coverPenalty", "when": "terrain(target, 'cover') and not weapon.indirect" }
+  ],
+  "handlers": [
+    { "on": "start-of-turn", "when": "not has(shutdown)", "apply": "activate" },
+    { "on": "changed:flux", "when": "flux > containment and not wrecked", "apply": "break-check" },
+    { "on": "end-of-round", "apply": [ { "do": "add", "property": "flux", "value": "-cool" } ] }
+  ],
+  "actions": {
+    "drive": {
+      "cost": { "pay": { "dice": { "atLeast": "driveDie" } } },
+      "limit": { "count": "driveLimit", "per": "turn" },
+      "steps": [ { "do": "move", "distance": "speed" } ],
+      "traits": ["move"],
+      "grantedBy": "basic"
+    },
+    "fire": {
+      "each": { "in": "weapons", "as": "weapon" },
+      "cost": { "pay": { "dice": { "atLeast": "weapon.charge" } } },
+      "limit": { "count": "fireLimit", "per": "turn" },
+      "when": "target.side != side and distance(self, target) <= weapon.range and arc(self, target) == 'front' and (weapon.indirect or sees(self, target))",
+      "steps": [
+        { "do": "roll", "check": "attack", "as": "shot" },
+        { "do": "remove", "condition": "locked" },
+        { "do": "apply", "effect": "damage", "target": "target", "amount": "weapon.damage", "when": "shot.margin >= 0" },
+        { "do": "add", "property": "flux", "target": "target", "value": "weapon.fluxOnHit", "when": "shot.margin >= 0 and weapon.fluxOnHit > 0" },
+        { "do": "add", "property": "flux", "target": "target", "value": "joltFlux", "when": "shot.margin >= joltMargin" }
+      ],
+      "traits": ["attack"],
+      "grantedBy": "basic"
+    },
+    "lock": {
+      "cost": { "pay": { "dice": { "atLeast": "lockDie" } } },
+      "when": "not has(locked)",
+      "steps": [ { "do": "apply", "condition": "locked", "until": "end-of-turn" } ],
+      "grantedBy": "basic"
+    },
+    "brace": {
+      "cost": { "pay": { "dice": { "atLeast": "braceDie" } } },
+      "limit": { "count": "braceLimit", "per": "turn" },
+      "steps": [ { "do": "apply", "condition": "braced", "until": "start-of-turn" } ],
+      "grantedBy": "basic"
+    },
+    "vent": {
+      "cost": { "pay": { "dice": { "atLeast": "ventDie" } } },
+      "limit": { "count": "ventLimit", "per": "turn" },
+      "steps": [ { "do": "add", "property": "flux", "value": "-ventFlux" } ],
+      "grantedBy": "basic"
+    }
+  }
+}

@@ -174,3 +174,8 @@ and underrates speed, so treat the points as a starting place for playtests.
 4. Is turning for free after a Drive too generous for heavy Frames?
 5. Who scores a Frame that its own Meltdown wrecks? With three Sides, who scores a Frame nobody attacked last?
 6. Run a trademark search on "Fissionbreak" before any public release, as for Emberreach.
+7. The app's table engine (VTTER-133) reproduces §10's rolling, Break check and hitting numbers, but not all of its
+   battles. With the rules as written, the Neutron lamp's +2 Flux on a hit lets 8 Isotope beat 3 Monolith about 98% of
+   the time (§10 says 48%; with no Flux from the lamp, about 20%), and overpulling by 2 or 3 beats overpulling by 1
+   (§10 says it loses). Is the lamp too strong, or did §10's simulation leave something out? `npm run sim` in `app/`
+   reruns §10 and says which choices its policy makes.
