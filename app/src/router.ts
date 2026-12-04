@@ -31,6 +31,8 @@ export type Route =
   | { name: 'friendAdventure'; playerId: string; id: string }
   /** Chat with a friend (VTTER-109). `playerId` is theirs, upper-case. */
   | { name: 'chat'; playerId: string }
+  /** The Fissionbreak slice: two Frames run from the GameSet's tables, on one device (VTTER-133). */
+  | { name: 'slice' }
   | { name: 'notFound' }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
@@ -54,6 +56,7 @@ export function parseRoute(pathname: string): Route {
   if (parts.length === 1 && first === 'games') return { name: 'games' }
   if (first === 'games' && parts.length === 2 && UUID.test(second)) return { name: 'game', id: second.toLowerCase() }
   if (parts.length === 1 && first === 'friends') return { name: 'friends' }
+  if (parts.length === 2 && first === 'slice' && second === 'fissionbreak') return { name: 'slice' }
   if (first === 'friends' && parts.length === 3 && PLAYER_ID.test(second) && third === 'chat') {
     return { name: 'chat', playerId: second.toUpperCase() }
   }
@@ -86,5 +89,6 @@ export function pathFor(route: Exclude<Route, { name: 'notFound' }>): string {
     case 'friends': return '/friends'
     case 'chat': return `/friends/${route.playerId}/chat`
     case 'friendAdventure': return `/friends/${route.playerId}/adventures/${route.id}`
+    case 'slice': return '/slice/fissionbreak'
   }
 }

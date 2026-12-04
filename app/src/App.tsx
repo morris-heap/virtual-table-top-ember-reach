@@ -23,6 +23,7 @@ import Link from './Link.tsx'
 
 // The editor's canvas code is only needed on a map page, so it loads on demand like the dice tray.
 const MapEditor = lazy(() => import('./maps/MapEditor.tsx'))
+const FissionbreakSlice = lazy(() => import('./slice/FissionbreakSlice.tsx'))
 
 const GUEST = 'emberreach.guest'
 
@@ -70,6 +71,7 @@ function SignedIn({ auth, name }: { auth: Auth; name: string }) {
     case 'friends': return <Friends auth={auth} />
     case 'chat': return <Chat auth={auth} playerId={route.playerId} />
     case 'friendAdventure': return <FriendAdventure auth={auth} playerId={route.playerId} id={route.id} />
+    case 'slice': return <Suspense fallback={<p className="muted">Loading Fissionbreak…</p>}><FissionbreakSlice auth={auth} /></Suspense>
     case 'notFound': return <GoHome />
   }
 }

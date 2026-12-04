@@ -1,0 +1,457 @@
+{
+  "sourceId": "fissionbreak",
+  "license": "Our own work",
+  "attribution": "Not required",
+  "properties": {
+    "overpullMax": {
+      "type": "int",
+      "min": 0,
+      "default": 3,
+      "locator": "../../rules/fissionbreak.md#5. Activating a Frame",
+      "coverage": "full",
+      "gaps": []
+    },
+    "driveDie": {
+      "type": "int",
+      "min": 0,
+      "default": 1,
+      "locator": "../../rules/fissionbreak.md#5. Activating a Frame",
+      "coverage": "full",
+      "gaps": []
+    },
+    "driveLimit": {
+      "type": "int",
+      "min": 0,
+      "default": 2,
+      "locator": "../../rules/fissionbreak.md#5. Activating a Frame",
+      "coverage": "full",
+      "gaps": []
+    },
+    "fireLimit": {
+      "type": "int",
+      "min": 0,
+      "default": 2,
+      "locator": "../../rules/fissionbreak.md#5. Activating a Frame",
+      "coverage": "full",
+      "gaps": []
+    },
+    "lockDie": {
+      "type": "int",
+      "min": 0,
+      "default": 2,
+      "locator": "../../rules/fissionbreak.md#5. Activating a Frame",
+      "coverage": "full",
+      "gaps": []
+    },
+    "lockBonus": {
+      "type": "int",
+      "min": 0,
+      "default": 2,
+      "locator": "../../rules/fissionbreak.md#6. Attacking",
+      "coverage": "full",
+      "gaps": []
+    },
+    "braceDie": {
+      "type": "int",
+      "min": 0,
+      "default": 3,
+      "locator": "../../rules/fissionbreak.md#5. Activating a Frame",
+      "coverage": "full",
+      "gaps": []
+    },
+    "braceLimit": {
+      "type": "int",
+      "min": 0,
+      "default": 1,
+      "locator": "../../rules/fissionbreak.md#5. Activating a Frame",
+      "coverage": "full",
+      "gaps": []
+    },
+    "braceGuard": {
+      "type": "int",
+      "min": 0,
+      "default": 2,
+      "locator": "../../rules/fissionbreak.md#5. Activating a Frame",
+      "coverage": "full",
+      "gaps": []
+    },
+    "ventDie": {
+      "type": "int",
+      "min": 0,
+      "default": 1,
+      "locator": "../../rules/fissionbreak.md#5. Activating a Frame",
+      "coverage": "full",
+      "gaps": []
+    },
+    "ventLimit": {
+      "type": "int",
+      "min": 0,
+      "default": 2,
+      "locator": "../../rules/fissionbreak.md#5. Activating a Frame",
+      "coverage": "full",
+      "gaps": []
+    },
+    "ventFlux": {
+      "type": "int",
+      "min": 0,
+      "default": 2,
+      "locator": "../../rules/fissionbreak.md#5. Activating a Frame",
+      "coverage": "full",
+      "gaps": []
+    },
+    "rearBonus": {
+      "type": "int",
+      "min": 0,
+      "default": 2,
+      "locator": "../../rules/fissionbreak.md#6. Attacking",
+      "coverage": "full",
+      "gaps": []
+    },
+    "farPenalty": {
+      "type": "int",
+      "min": 0,
+      "default": 2,
+      "locator": "../../rules/fissionbreak.md#6. Attacking",
+      "coverage": "full",
+      "gaps": []
+    },
+    "coverPenalty": {
+      "type": "int",
+      "min": 0,
+      "default": 2,
+      "locator": "../../rules/fissionbreak.md#6. Attacking",
+      "coverage": "full",
+      "gaps": []
+    },
+    "joltMargin": {
+      "type": "int",
+      "min": 0,
+      "default": 5,
+      "locator": "../../rules/fissionbreak.md#6. Attacking",
+      "coverage": "full",
+      "gaps": []
+    },
+    "joltFlux": {
+      "type": "int",
+      "min": 0,
+      "default": 1,
+      "locator": "../../rules/fissionbreak.md#6. Attacking",
+      "coverage": "full",
+      "gaps": []
+    },
+    "breachHull": {
+      "type": "int",
+      "min": 0,
+      "default": 3,
+      "locator": "../../rules/fissionbreak.md#7. Break checks",
+      "coverage": "full",
+      "gaps": []
+    },
+    "meltdownRange": {
+      "type": "int",
+      "min": 0,
+      "default": 2,
+      "locator": "../../rules/fissionbreak.md#7. Break checks",
+      "coverage": "full",
+      "gaps": []
+    },
+    "meltdownDamage": {
+      "type": "int",
+      "min": 0,
+      "default": 4,
+      "locator": "../../rules/fissionbreak.md#7. Break checks",
+      "coverage": "full",
+      "gaps": []
+    },
+    "cool": {
+      "type": "int",
+      "min": 0,
+      "default": 1,
+      "locator": "../../rules/fissionbreak.md#4. The round",
+      "coverage": "full",
+      "gaps": []
+    }
+  },
+  "tables": {
+    "weapon": {
+      "locator": "../../rules/fissionbreak.md#6.1 Weapons",
+      "coverage": "full",
+      "gaps": [],
+      "note": "The Special column is two columns: fluxOnHit (the Neutron lamp) and indirect (the Slag mortar needs no sight and ignores cover).",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "charge": {
+          "type": "int",
+          "min": 0
+        },
+        "range": {
+          "type": "int",
+          "min": 0
+        },
+        "aim": {
+          "type": "int"
+        },
+        "damage": {
+          "type": "int",
+          "min": 0
+        },
+        "fluxOnHit": {
+          "type": "int",
+          "min": 0,
+          "default": 0
+        },
+        "indirect": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "rows": {
+        "rivet-gun": {
+          "name": "Rivet gun",
+          "charge": 2,
+          "range": 4,
+          "aim": 2,
+          "damage": 4
+        },
+        "arc-cutter": {
+          "name": "Arc cutter",
+          "charge": 3,
+          "range": 1,
+          "aim": 3,
+          "damage": 7
+        },
+        "slag-mortar": {
+          "name": "Slag mortar",
+          "charge": 4,
+          "range": 8,
+          "aim": 1,
+          "damage": 5,
+          "indirect": true
+        },
+        "neutron-lamp": {
+          "name": "Neutron lamp",
+          "charge": 4,
+          "range": 5,
+          "aim": 3,
+          "damage": 2,
+          "fluxOnHit": 2
+        },
+        "rail-lance": {
+          "name": "Rail lance",
+          "charge": 5,
+          "range": 10,
+          "aim": 2,
+          "damage": 8
+        }
+      }
+    },
+    "frame": {
+      "locator": "../../rules/fissionbreak.md#8. Frames",
+      "coverage": "full",
+      "gaps": [],
+      "object": "entity",
+      "note": "Hull is the starting value, and play changes it. Facing and position belong to the map (movement hex-facing).",
+      "removedWhen": "wrecked",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "role": {
+          "type": "string"
+        },
+        "points": {
+          "type": "int",
+          "min": 0
+        },
+        "rods": {
+          "type": "int",
+          "min": 0
+        },
+        "containment": {
+          "type": "int",
+          "min": 0
+        },
+        "speed": {
+          "type": "int",
+          "min": 0
+        },
+        "guard": {
+          "type": "int",
+          "min": 0
+        },
+        "armor": {
+          "type": "int",
+          "min": 0
+        },
+        "hull": {
+          "type": "int",
+          "min": 0
+        },
+        "weapons": {
+          "type": "table",
+          "table": "weapon"
+        },
+        "side": {
+          "type": "string",
+          "live": true
+        },
+        "flux": {
+          "type": "int",
+          "min": 0,
+          "default": 0,
+          "live": true
+        },
+        "dice": {
+          "type": "pool",
+          "default": [],
+          "live": true
+        },
+        "wrecked": {
+          "type": "boolean",
+          "default": false,
+          "live": true
+        },
+        "overload": {
+          "type": "formula",
+          "value": "max(0, flux - containment)"
+        }
+      },
+      "rows": {
+        "isotope": {
+          "name": "Isotope",
+          "role": "Scout",
+          "points": 3,
+          "rods": 3,
+          "containment": 5,
+          "speed": 4,
+          "guard": 8,
+          "armor": 2,
+          "hull": 13,
+          "weapons": [
+            "rivet-gun",
+            "neutron-lamp"
+          ]
+        },
+        "graphite": {
+          "name": "Graphite",
+          "role": "Support",
+          "points": 4,
+          "rods": 4,
+          "containment": 7,
+          "speed": 2,
+          "guard": 7,
+          "armor": 2,
+          "hull": 18,
+          "weapons": [
+            "slag-mortar",
+            "neutron-lamp"
+          ]
+        },
+        "cadmium": {
+          "name": "Cadmium",
+          "role": "Line",
+          "points": 5,
+          "rods": 4,
+          "containment": 6,
+          "speed": 3,
+          "guard": 7,
+          "armor": 2,
+          "hull": 16,
+          "weapons": [
+            "rivet-gun",
+            "arc-cutter"
+          ]
+        },
+        "monolith": {
+          "name": "Monolith",
+          "role": "Heavy",
+          "points": 8,
+          "rods": 5,
+          "containment": 8,
+          "speed": 2,
+          "guard": 6,
+          "armor": 3,
+          "hull": 22,
+          "weapons": [
+            "rail-lance",
+            "arc-cutter"
+          ]
+        }
+      }
+    }
+  },
+  "data": {
+    "properties.overpullMax.default": "fissionbreak.json#activation.overpullMax",
+    "properties.driveDie.default": "fissionbreak.json#systems.drive.die",
+    "properties.driveLimit.default": "fissionbreak.json#systems.drive.limit",
+    "properties.fireLimit.default": "fissionbreak.json#systems.fire.limit",
+    "properties.lockDie.default": "fissionbreak.json#systems.lock.die",
+    "properties.lockBonus.default": "fissionbreak.json#systems.lock.bonus",
+    "properties.braceDie.default": "fissionbreak.json#systems.brace.die",
+    "properties.braceLimit.default": "fissionbreak.json#systems.brace.limit",
+    "properties.braceGuard.default": "fissionbreak.json#systems.brace.guard",
+    "properties.ventDie.default": "fissionbreak.json#systems.vent.die",
+    "properties.ventLimit.default": "fissionbreak.json#systems.vent.limit",
+    "properties.ventFlux.default": "fissionbreak.json#systems.vent.flux",
+    "properties.rearBonus.default": "fissionbreak.json#attack.rearBonus",
+    "properties.farPenalty.default": "fissionbreak.json#attack.farPenalty",
+    "properties.coverPenalty.default": "fissionbreak.json#attack.coverPenalty",
+    "properties.joltMargin.default": "fissionbreak.json#attack.joltMargin",
+    "properties.joltFlux.default": "fissionbreak.json#attack.joltFlux",
+    "properties.breachHull.default": "fissionbreak.json#breakCheck.breachHull",
+    "properties.meltdownRange.default": "fissionbreak.json#breakCheck.meltdownRange",
+    "properties.meltdownDamage.default": "fissionbreak.json#breakCheck.meltdownDamage",
+    "properties.cool.default": "fissionbreak.json#round.cool",
+    "tables.weapon.rows.rivet-gun.charge": "fissionbreak.json#weapons.rivet-gun.charge",
+    "tables.weapon.rows.rivet-gun.range": "fissionbreak.json#weapons.rivet-gun.range",
+    "tables.weapon.rows.rivet-gun.aim": "fissionbreak.json#weapons.rivet-gun.aim",
+    "tables.weapon.rows.rivet-gun.damage": "fissionbreak.json#weapons.rivet-gun.damage",
+    "tables.weapon.rows.arc-cutter.charge": "fissionbreak.json#weapons.arc-cutter.charge",
+    "tables.weapon.rows.arc-cutter.range": "fissionbreak.json#weapons.arc-cutter.range",
+    "tables.weapon.rows.arc-cutter.aim": "fissionbreak.json#weapons.arc-cutter.aim",
+    "tables.weapon.rows.arc-cutter.damage": "fissionbreak.json#weapons.arc-cutter.damage",
+    "tables.weapon.rows.slag-mortar.charge": "fissionbreak.json#weapons.slag-mortar.charge",
+    "tables.weapon.rows.slag-mortar.range": "fissionbreak.json#weapons.slag-mortar.range",
+    "tables.weapon.rows.slag-mortar.aim": "fissionbreak.json#weapons.slag-mortar.aim",
+    "tables.weapon.rows.slag-mortar.damage": "fissionbreak.json#weapons.slag-mortar.damage",
+    "tables.weapon.rows.neutron-lamp.charge": "fissionbreak.json#weapons.neutron-lamp.charge",
+    "tables.weapon.rows.neutron-lamp.range": "fissionbreak.json#weapons.neutron-lamp.range",
+    "tables.weapon.rows.neutron-lamp.aim": "fissionbreak.json#weapons.neutron-lamp.aim",
+    "tables.weapon.rows.neutron-lamp.damage": "fissionbreak.json#weapons.neutron-lamp.damage",
+    "tables.weapon.rows.neutron-lamp.fluxOnHit": "fissionbreak.json#weapons.neutron-lamp.fluxOnHit",
+    "tables.weapon.rows.rail-lance.charge": "fissionbreak.json#weapons.rail-lance.charge",
+    "tables.weapon.rows.rail-lance.range": "fissionbreak.json#weapons.rail-lance.range",
+    "tables.weapon.rows.rail-lance.aim": "fissionbreak.json#weapons.rail-lance.aim",
+    "tables.weapon.rows.rail-lance.damage": "fissionbreak.json#weapons.rail-lance.damage",
+    "tables.frame.rows.isotope.points": "fissionbreak.json#frames.isotope.points",
+    "tables.frame.rows.isotope.rods": "fissionbreak.json#frames.isotope.rods",
+    "tables.frame.rows.isotope.containment": "fissionbreak.json#frames.isotope.containment",
+    "tables.frame.rows.isotope.speed": "fissionbreak.json#frames.isotope.speed",
+    "tables.frame.rows.isotope.guard": "fissionbreak.json#frames.isotope.guard",
+    "tables.frame.rows.isotope.armor": "fissionbreak.json#frames.isotope.armor",
+    "tables.frame.rows.isotope.hull": "fissionbreak.json#frames.isotope.hull",
+    "tables.frame.rows.graphite.points": "fissionbreak.json#frames.graphite.points",
+    "tables.frame.rows.graphite.rods": "fissionbreak.json#frames.graphite.rods",
+    "tables.frame.rows.graphite.containment": "fissionbreak.json#frames.graphite.containment",
+    "tables.frame.rows.graphite.speed": "fissionbreak.json#frames.graphite.speed",
+    "tables.frame.rows.graphite.guard": "fissionbreak.json#frames.graphite.guard",
+    "tables.frame.rows.graphite.armor": "fissionbreak.json#frames.graphite.armor",
+    "tables.frame.rows.graphite.hull": "fissionbreak.json#frames.graphite.hull",
+    "tables.frame.rows.cadmium.points": "fissionbreak.json#frames.cadmium.points",
+    "tables.frame.rows.cadmium.rods": "fissionbreak.json#frames.cadmium.rods",
+    "tables.frame.rows.cadmium.containment": "fissionbreak.json#frames.cadmium.containment",
+    "tables.frame.rows.cadmium.speed": "fissionbreak.json#frames.cadmium.speed",
+    "tables.frame.rows.cadmium.guard": "fissionbreak.json#frames.cadmium.guard",
+    "tables.frame.rows.cadmium.armor": "fissionbreak.json#frames.cadmium.armor",
+    "tables.frame.rows.cadmium.hull": "fissionbreak.json#frames.cadmium.hull",
+    "tables.frame.rows.monolith.points": "fissionbreak.json#frames.monolith.points",
+    "tables.frame.rows.monolith.rods": "fissionbreak.json#frames.monolith.rods",
+    "tables.frame.rows.monolith.containment": "fissionbreak.json#frames.monolith.containment",
+    "tables.frame.rows.monolith.speed": "fissionbreak.json#frames.monolith.speed",
+    "tables.frame.rows.monolith.guard": "fissionbreak.json#frames.monolith.guard",
+    "tables.frame.rows.monolith.armor": "fissionbreak.json#frames.monolith.armor",
+    "tables.frame.rows.monolith.hull": "fissionbreak.json#frames.monolith.hull"
+  }
+}

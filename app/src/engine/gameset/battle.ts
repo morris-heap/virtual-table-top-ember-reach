@@ -1,0 +1,293 @@
+// A battle run from a GameSet (VTTER-133): setting it up, the `alternate-entities` turn order, what an Entity may do
+// now, and taking an action. Every function is pure: it takes a state and an injected RNG and returns a new state, or a
+// question to answer first, with the state unchanged. Nothing here names any one game.
+
+import { type ActionDef, type Engine, rowOf } from './load.ts'
+import { type Ctx, Pause, Run, RuleError } from './run.ts'
+import type { ActionRequest, Answer, BattleState, Entity, Local, Outcome, Rng, Space, Value } from './types.ts'
+
+/** Records every draw of an RNG, replaying `replay` first, so a request paused for an answer reruns exactly. */
+export function tape(base: Rng, replay: number[] = []): { rng: Rng; draws: number[] } {
+  const draws: number[] = []
+  let at = 0
+  return { rng: () => { const v = at < replay.length ? replay[at++]! : base(); draws.push(v); return v }, draws }
+}
+
+export interface Placement {
+  id: string
+  table: string
+  row: string
+  side: string
+  at: number
+  facing: number
+}
+
+/** A battle before its first round: Entities placed, nothing rolled. */
+export function newBattle(engine: Engine, placements: Placement[], sides: string[]): BattleState {
+  for (const p of placements) {
+    if (engine.tables[p.table]?.object !== 'entity' || !rowOf(engine, p.table, p.row)) throw new RuleError(`No ${p.table} "${p.row}"`)
+    if (!sides.includes(p.side)) throw new RuleError(`No Side "${p.side}"`)
+  }
+  return {
+    entities: placements.map((p) => ({
+      id: p.id, table: p.table, row: p.row, values: { side: p.side }, conditions: [], at: p.at, facing: p.facing, inPlay: true,
+    })),
+    game: {},
+    turn: { round: 0, sides, side: null, active: null, acted: [] },
+    uses: {},
+    log: [],
+    over: null,
+  }
+}
+
+/** Runs `work` on a copy of the state. A question pauses it, and the state is left as it was. */
+function attempt(engine: Engine, state: BattleState, space: Space, rng: Rng, answers: Answer[], work: (run: Run) => void): Outcome {
+  const recorded = tape(rng)
+  const run = new Run(engine, state, space, recorded.rng, answers)
+  try {
+    work(run)
+    run.settle()
+  } catch (error) {
+    if (error instanceof Pause) return { state, pending: error.question, draws: recorded.draws }
+    throw error
+  }
+  return { state: run.state }
+}
+
+const sideOf = (run: Run, e: Entity) => String(run.prop(e, 'side'))
+
+/** Starts a round: `start-of-round` for every Entity in play, and the Side that goes first. */
+function startRound(run: Run) {
+  const s = run.state
+  s.turn.round++
+  s.turn.acted = []
+  for (const e of s.entities) run.emit('start-of-round', e)
+  run.settle()
+  let candidates = s.turn.sides.filter((side) => s.entities.some((e) => e.inPlay && sideOf(run, e) === side))
+  const lowest = run.engine.firstSide?.lowest
+  if (lowest) {
+    const total = (side: string) => s.entities.filter((e) => e.inPlay && sideOf(run, e) === side)
+      .reduce((sum, e) => sum + Number(run.prop(e, lowest)), 0)
+    const least = Math.min(...candidates.map(total))
+    candidates = candidates.filter((side) => total(side) === least)
+  }
+  // A tie is rolled off: each tied Side rolls a d6, and the highest goes first. After 100 ties, seat order decides.
+  for (let tries = 0; candidates.length > 1 && tries < 100; tries++) {
+    const rolls = candidates.map((side) => ({ side, roll: Math.floor(run.rng() * 6) + 1 }))
+    const best = Math.max(...rolls.map((r) => r.roll))
+    candidates = rolls.filter((r) => r.roll === best).map((r) => r.side)
+  }
+  s.turn.side = candidates[0] ?? null
+  s.turn.active = null
+  if (s.turn.side) run.log({ kind: 'round', round: s.turn.round, first: s.turn.side })
+}
+
+/** Begins the battle with its first round. */
+export function startBattle(engine: Engine, state: BattleState, space: Space, rng: Rng): BattleState {
+  return attempt(engine, state, space, rng, [], (run) => {
+    run.sweep()
+    startRound(run)
+  }).state
+}
+
+/** The Entities of the Side whose turn it is that haven't acted this round. */
+export function ready(state: BattleState): Entity[] {
+  if (state.over || state.turn.active) return []
+  return state.entities.filter((e) => e.inPlay && e.values.side === state.turn.side && !state.turn.acted.includes(e.id))
+}
+
+/** Starts an Entity's turn: `start-of-turn`, whose handlers may ask its player questions. */
+export function beginTurn(engine: Engine, state: BattleState, space: Space, entity: string, rng: Rng, answers: Answer[] = []): Outcome {
+  if (!ready(state).some((e) => e.id === entity)) throw new RuleError(`${entity} can't start a turn now`)
+  return attempt(engine, state, space, rng, answers, (run) => {
+    run.state.turn.active = entity
+    run.state.uses = {}
+    run.log({ kind: 'turn', entity })
+    run.emit('start-of-turn', run.entity(entity))
+  })
+}
+
+/**
+ * Ends the active Entity's turn: `end-of-turn`, the pool emptied if it empties then, and the next Side's turn. When every
+ * Entity in play has acted, the round ends: `end-of-round` for each, then a new round.
+ */
+export function endTurn(engine: Engine, state: BattleState, space: Space, rng: Rng): BattleState {
+  const active = state.turn.active
+  if (!active) throw new RuleError('No turn to end')
+  return attempt(engine, state, space, rng, [], (run) => {
+    const s = run.state
+    const e = run.entity(active)
+    run.emit('end-of-turn', e)
+    const pool = engine.pool
+    if (pool && (pool.clears === 'end-of-turn') && e.inPlay) run.write(e, pool.property, [])
+    run.settle()
+    s.turn.acted.push(active)
+    s.turn.active = null
+    s.uses = {}
+    advance(run)
+  }).state
+}
+
+/** The next Side, in seat order, with an Entity left to act; or the end of the round. */
+function advance(run: Run) {
+  const s = run.state
+  if (s.over) return
+  const left = (side: string) => s.entities.some((e) => e.inPlay && sideOf(run, e) === side && !s.turn.acted.includes(e.id))
+  const from = s.turn.sides.indexOf(s.turn.side ?? '')
+  for (let k = 1; k <= s.turn.sides.length; k++) {
+    const side = s.turn.sides[(from + k) % s.turn.sides.length]!
+    if (left(side)) {
+      s.turn.side = side
+      return
+    }
+  }
+  for (const e of s.entities) run.emit('end-of-round', e)
+  run.settle()
+  if (!s.over) startRound(run)
+}
+
+/** Entities left to act this round, by Side. */
+function leftBySide(state: BattleState): Map<string, number> {
+  const left = new Map<string, number>()
+  for (const e of state.entities) {
+    if (e.inPlay && !state.turn.acted.includes(e.id)) left.set(String(e.values.side), (left.get(String(e.values.side)) ?? 0) + 1)
+  }
+  return left
+}
+
+/** A Side may pass when another Side has more Entities left to act than it does. */
+export function canPass(state: BattleState): boolean {
+  if (state.over || state.turn.active || !state.turn.side) return false
+  const left = leftBySide(state)
+  const mine = left.get(state.turn.side) ?? 0
+  return [...left].some(([side, n]) => side !== state.turn.side && n > mine)
+}
+
+export function pass(engine: Engine, state: BattleState, space: Space, rng: Rng): BattleState {
+  if (!canPass(state)) throw new RuleError('This Side can\'t pass')
+  return attempt(engine, state, space, rng, [], (run) => {
+    run.log({ kind: 'pass', side: run.state.turn.side! })
+    const s = run.state
+    const from = s.turn.sides.indexOf(s.turn.side!)
+    const left = leftBySide(s)
+    for (let k = 1; k < s.turn.sides.length; k++) {
+      const side = s.turn.sides[(from + k) % s.turn.sides.length]!
+      if ((left.get(side) ?? 0) > 0) {
+        s.turn.side = side
+        return
+      }
+    }
+  }).state
+}
+
+// --- Actions ---
+
+/** One way to take an action now: for which row of an `each`, who it may target, and which dice of the pool can pay. */
+export interface Offer {
+  action: string
+  row?: string
+  /** Entities it may be aimed at, or null when it takes no target. */
+  targets: string[] | null
+  /** Indices of the pool's dice that can pay, or null when it costs no die. */
+  dice: number[] | null
+}
+
+const readsTarget = (action: ActionDef) => [action.when ?? '', JSON.stringify(action.steps ?? [])].some((text) => /\btarget\b/.test(text))
+
+function context(run: Run, action: ActionDef, self: Entity, row?: string): Ctx {
+  const locals = new Map<string, Local>()
+  if (action.each) {
+    const table = run.engine.tables[self.table]?.properties?.[action.each.in]?.table
+    if (!table || row === undefined) throw new RuleError(`${action.each.in} has no rows here`)
+    locals.set(action.each.as, { kind: 'row', table, id: row })
+  }
+  return { self, actor: self, locals }
+}
+
+const limitKey = (entity: string, action: string, row?: string) => `${entity}|${action}|${row ?? ''}`
+
+/** The pool dice an action can pay with, or null if it pays with none. */
+function payable(run: Run, action: ActionDef, ctx: Ctx): number[] | null {
+  const pool = run.engine.pool
+  const pay = action.cost?.pay as Record<string, { atLeast?: unknown }> | undefined
+  if (!pay) return null
+  const entries = Object.entries(pay)
+  if (entries.length !== 1 || !pool || entries[0]![0] !== pool.property || entries[0]![1]?.atLeast === undefined) {
+    throw new RuleError('Not supported yet: a cost other than one die of the pool')
+  }
+  const least = run.number(entries[0]![1].atLeast, ctx)
+  const dice = run.prop(ctx.self, pool.property) as number[]
+  return dice.flatMap((face, index) => (face >= least ? [index] : []))
+}
+
+function offersIn(run: Run, entity: string): Offer[] {
+  const s = run.state
+  const self = run.entity(entity)
+  if (s.over || s.turn.active !== entity || !self.inPlay) return []
+  const offers: Offer[] = []
+  for (const [name, action] of Object.entries(run.engine.actions)) {
+    if (action.timing !== undefined && action.timing !== 'own-turn') continue
+    const rows = action.each ? (run.prop(self, action.each.in) as string[] | null) ?? [] : [undefined]
+    for (const row of rows) {
+      const ctx = context(run, action, self, row)
+      if (action.limit) {
+        if (action.limit.per !== 'turn') throw new RuleError(`Not supported yet: a limit per ${action.limit.per}`)
+        if ((s.uses[limitKey(entity, name, row)] ?? 0) >= run.number(action.limit.count, ctx)) continue
+      }
+      const dice = payable(run, action, ctx)
+      if (dice && !dice.length) continue
+      let targets: string[] | null = null
+      if (readsTarget(action)) {
+        targets = s.entities.filter((t) => t.inPlay && t.id !== entity &&
+          (action.when === undefined || run.truthy(action.when, { ...ctx, target: t }))).map((t) => t.id)
+        if (!targets.length) continue
+      } else if (action.when !== undefined && !run.truthy(action.when, ctx)) continue
+      offers.push({ action: name, ...(row !== undefined ? { row } : {}), targets, dice })
+    }
+  }
+  return offers
+}
+
+/** What the active Entity can do now. */
+export function offers(engine: Engine, state: BattleState, space: Space, entity: string): Offer[] {
+  return offersIn(new Run(engine, state, space, () => { throw new RuleError('Offers roll no dice') }), entity)
+}
+
+/** Takes an action: checks it is offered, pays its cost, counts its limit, and runs it. */
+export function act(engine: Engine, state: BattleState, space: Space, request: ActionRequest, rng: Rng, answers: Answer[] = []): Outcome {
+  return attempt(engine, state, space, rng, answers, (run) => {
+    const offer = offersIn(run, request.entity).find((o) => o.action === request.action && o.row === request.row)
+    if (!offer) throw new RuleError(`${request.action} isn't possible now`)
+    if (offer.targets && !offer.targets.includes(request.target ?? '')) throw new RuleError('That target is out of reach')
+    if (offer.dice && !offer.dice.includes(request.die ?? -1)) throw new RuleError('That die can\'t pay for it')
+    const action = engine.actions[request.action]!
+    const self = run.entity(request.entity)
+    run.log({
+      kind: 'action', entity: self.id, action: request.action,
+      ...(request.row !== undefined ? { row: request.row } : {}), ...(request.target !== undefined ? { target: request.target } : {}),
+      ...(offer.dice ? { die: (run.prop(self, engine.pool!.property) as number[])[request.die!] } : {}),
+    })
+    if (offer.dice) {
+      const pool = [...(run.prop(self, engine.pool!.property) as number[])]
+      pool.splice(request.die!, 1)
+      run.write(self, engine.pool!.property, pool)
+    }
+    if (action.limit) {
+      const key = limitKey(self.id, request.action, request.row)
+      run.state.uses[key] = (run.state.uses[key] ?? 0) + 1
+    }
+    const ctx = context(run, action, self, request.row)
+    if (offer.targets) ctx.target = run.entity(request.target!)
+    if (action.effect) run.applyEffect(action.effect, ctx)
+    else run.runSteps(action.steps ?? [], ctx)
+  })
+}
+
+/** A Property of an Entity as the rules see it now, its modifiers included. */
+export function read(engine: Engine, state: BattleState, space: Space, entity: string, name: string): Value {
+  const run = new Run(engine, state, space, () => { throw new RuleError('Reading rolls no dice') })
+  return run.prop(run.entity(entity), name)
+}
+
+/** Replays a paused request: the draws it made before its question, then fresh ones. */
+export const resume = (rng: Rng, draws: number[]): Rng => tape(rng, draws).rng

@@ -26,7 +26,7 @@ relevant ones before answering design questions or making edits:
 | [rules/fissionbreak.md](rules/fissionbreak.md) | Fissionbreak rules (v0.1 draft). Separate from Emberreach's |
 | [docs/object-model/](docs/object-model/README.md) | The universal object model (VTTER-130): GameSet, Property, PropertyTable, Adventure, Scenario and the rest, rules as tables ([effects](docs/object-model/effects.md)), the GameSet file [schema](docs/object-model/schema.md) and versions, and paper tests. Keep in step with the *Emberreach VTT Design* whiteboard in Confluence |
 | [sheets/character-sheet.md](sheets/character-sheet.md) | Character sheet template (must match the rules) |
-| [data/](data/) | Machine-readable game numbers used by the app and API (`core.json`, `character.json`, `creation.json`, `adventure.json`, `game.json`, `friends.json`, `chat.json`, `map.json`, `materials.json`), each GameSet's map rules in `data/gamesets/<id>/map.json`, and the built-in adventures in `data/adventures/`. Must match the rules files |
+| [data/](data/) | Machine-readable game numbers used by the app and API (`core.json`, `character.json`, `creation.json`, `adventure.json`, `game.json`, `friends.json`, `chat.json`, `map.json`, `materials.json`), Fissionbreak's numbers (`fissionbreak.json`), each GameSet's map rules in `data/gamesets/<id>/map.json` and published versions in `data/gamesets/<id>/versions/`, and the built-in adventures in `data/adventures/`. Must match the rules files |
 | [docs/adr/](docs/adr/) | Architecture decisions: [0001](docs/adr/0001-companion-app-stack.md) app stack, [0003](docs/adr/0003-backend-dynamodb-lambda.md) backend (replaced [0002](docs/adr/0002-backend-postgres.md)), [0004](docs/adr/0004-auth-cognito.md) sign-in, [0005](docs/adr/0005-profile-and-adventures.md) profile, player ID and private adventures, [0006](docs/adr/0006-games.md) Games, [0007](docs/adr/0007-3d-dice-tray.md) 3D dice tray, [0008](docs/adr/0008-public-games-and-unique-names.md) browsing public Games and unique Game names, [0009](docs/adr/0009-friends.md) friends list, [0010](docs/adr/0010-friend-chat.md) chat between friends, [0011](docs/adr/0011-layered-map-objects.md) layered map objects, GM-only data and fog of war, [0012](docs/adr/0012-presence.md) who is online, [0014](docs/adr/0014-gamesets-and-property-tables.md) GameSets and property tables, [0015](docs/adr/0015-rule-format-spike.md) results of the rule format spike (proposed) |
 | [docs/map-model/](docs/map-model/README.md) | The layered map object model (VTTER-86): vision, glossary, property catalog, data model, paper tests, inventory. Map work (VTTER-74, 84, 85, 90, 91) builds on it |
 | [docs/mockups/](docs/mockups/) | UI mockups: the character sheet (view and guided-creation edit mode) for VTTER-47, the dice tray, and the map editor for VTTER-86 |
@@ -94,6 +94,11 @@ in `app/`, then `npx wrangler deploy`); `.github/workflows/app.yml` checks pull 
 
 - **Screens and routing:** signed-in players get Home (Games, plus their newest characters, adventures and maps, each labeled with its GameSet, VTTER-144), Characters (`/characters`,
   `/characters/new`, `/characters/<id>`; the UI says Character, while code and API errors may still say hero, and the old `/heroes` addresses still work), Adventures (`/adventures`, the editor, built-ins), Maps (`/maps`, and the map editor at `/maps/<id>`, VTTER-74, lazy-loaded from `app/src/maps/` and reached from Home and Adventures; `/maps/new` opens on the new map form), Games, Profile and the Test roller (which also holds the 3D **Dice tray** tab, VTTER-79, lazy-loaded from `app/src/dice/`).
+  The **Fissionbreak slice** (`/slice/fissionbreak`, VTTER-133, linked from the Test roller, lazy-loaded from `app/src/slice/`)
+  plays two Frames on one device with no API: its rules run in the **table engine** (`app/src/engine/gameset/`), which
+  loads a published GameSet version, checks it with the importer's own checker (imported, never ported) and refuses
+  what it hasn't built. **The engine names no game**: `app/src/slice/gameset.test.ts` fails if a word of Fissionbreak's
+  GameSet appears in it, so keep game words in `app/src/slice/` and the GameSet file.
   The top bar links Home, Characters, Adventures and Friends. Routes are a pure table in `app/src/router.ts` (hand-rolled, no router library), and `/` must stay Home because
   it is the Cognito redirect. Calls to the API go through `app/src/api/client.ts` and never send a user id.
   Built-in adventures are `data/adventures/*.json`, listed in `app/src/adventures/builtIn.ts` **and** in `api/src/game.ts`
@@ -112,7 +117,8 @@ in `app/`, then `npx wrangler deploy`); `.github/workflows/app.yml` checks pull 
   GM's Game is always free to the player. **Party size has no hard cap**: `data/core.json` `party.recommendedMax` (5) is advice, so
   warn, never block. The warning counts **heroes**, not members, because each hero adds a turn to the Heroes' Phase.
 - Commands (run in `app/`): `npm install`, `npm run dev`, `npm test`, `npm run lint`, `npm run build`.
-  **Run test, lint and build before you commit app changes.**
+  **Run test, lint and build before you commit app changes.** `npm run sim` reruns `rules/fissionbreak.md` §10 at full
+  size through the table engine (minutes; `SIM_SCALE=0.1` for a tenth) and prints the time per request.
 - **End-to-end tests** (`app/e2e/`, Playwright) run against the **deployed** app with `npm run e2e`, not on pull
   requests: they sign a throwaway user up through the real Cognito managed login, so they need the `ember-reach`
   AWS profile. `e2e/throwaway-user.ts` deletes the Cognito user **and** its profile and `_player` rows afterwards;
@@ -154,6 +160,8 @@ See [tools/importer/README.md](tools/importer/README.md). `.github/workflows/imp
   and a Property nothing reads are errors. `readBy` (a reader outside the sample) is allowed only for third-party games,
   never for ours or in a version file. Clocks and item uses are live instances: campaign state, never in a GameSet.
   `npm run gameset -- publish` copies a GameSet's shared definitions into a new version file; only our own work.
+  A GameSet's rules are drafted in `drafts/<id>.json` (Fissionbreak's is the first, VTTER-133), and its numbers point at
+  `/data` (`data/fissionbreak.json`), as Emberreach's do.
 - No code specific to any game. Imported data is parsed as JSON and never runs as code.
 
 ## API (`/api`) and infrastructure (`/infra`)

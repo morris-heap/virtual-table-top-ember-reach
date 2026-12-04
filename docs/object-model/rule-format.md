@@ -31,7 +31,7 @@ A rule is a fragment of a GameSet: any of these keys, and no others.
 | `diceChecks` | Name → a [DiceCheck](#dicechecks) |
 | `effects` | Name → a list of steps |
 | `handlers` | A list of `{ on, when, every, apply }`. `apply` is an effect name or a list of steps |
-| `events` | Names of events the GameSet fires, beyond the app's `enter`, `leave`, `start-of-turn`, `touch`, `changed:<name>` and `rolled:<check>` |
+| `events` | Names of events the GameSet fires, beyond the app's `enter`, `leave`, `start-of-turn`, `touch`, `changed:<name>` and `rolled:<check>`, and the turn order's `end-of-turn`, `start-of-round` and `end-of-round` (VTTER-133) |
 | `modifiers` | A list of [modifiers](#modifiers-and-conditions) that hold while the rule's subject has it |
 | `conditions` | Name → a [condition](#modifiers-and-conditions) |
 | `actionEconomy` | What a creature gets to spend on its turn, once for each GameSet: see [actions](#action-economies-and-actions) |
@@ -57,12 +57,12 @@ The ticket's words map onto it like this:
 |---|---|---|
 | `set` | `property` or `as`, `value` | `value` may be `[]` to empty a table. With `as`, it keeps a [local value](#local-values) instead |
 | `add` | `property`, and `value` or `row` | A negative value takes away |
-| `roll` | `dice` or `check`, `add`, `as`, `by`, `area` | `dice` is `2d6`, `rods d6`, or a `dice` Property such as `weapon.damageDie`. `by` is `player` or `gm` |
+| `roll` | `dice` or `check`, `add`, `as`, `by`, `area`, `into` | `dice` is `2d6`, `rods d6`, or a `dice` Property such as `weapon.damageDie`. `by` is `player` or `gm`. `into` keeps every die in a `pool` Property, to spend one at a time ([dice pools](#dice-pools)) |
 | `pick` | `from`, and `bands` or `table` | `bands` are `[upTo, effect]` pairs, rising, `upTo` included, the last `null`. A `table` row names an effect |
 | `apply` | `effect`, `condition` or `feature`, `until`, `for`, `amount`, `with`, `area` | `amount` and the named values in `with` are handed to the effect or condition, which reads them by name (an effect) or as `condition.<name>`. `for` is `{ count, unit }`, in rounds, minutes, hours or days |
 | `remove` | `condition` or `feature`, or `property` and `row` | |
 | `move` | `distance`, `toward`, `away` | |
-| `ask` | `who`, `as`, `options` or `from`, `count`, `filter` | `who` is `player`, `gm` or `target`. Two or more named options, or `count` rows of the table named by `from`. `filter` offers only the rows it is true for, reading each as `row`, as in `row.class != class and row.level <= level - 1`. From a table with live instances, the answer is one instance, read as `<as>.<Property>` ([Live instances](#live-instances)) |
+| `ask` | `who`, `as`, `options` or `from` or `min` and `max`, `count`, `filter` | `who` is `player`, `gm` or `target`. Two or more named options, `count` rows of the table named by `from`, or a whole number from `min` to `max` (VTTER-133). `filter` offers only the rows it is true for, reading each as `row`, as in `row.class != class and row.level <= level - 1`. From a table with live instances, the answer is one instance, read as `<as>.<Property>` ([Live instances](#live-instances)) |
 
 Every step may have `target` (`self`, `target`, `side`, `group:<type>`, `game`, `within N`, or `condition` for the
 condition whose handler started the effect) and `when`. `side` is everyone on `self`'s
@@ -181,7 +181,9 @@ Each GameSet declares one, or says it has none and why (`labels/gamesets/<source
 | `trades` | `{ give, get }`: spend one slot as another, such as an Action for a second Move |
 | `composites` | Name → slots spent together, such as a full-round action spending a standard and a move action |
 | `movement` | `{ property, amount, refresh }`, for a game where moving spends distance rather than a slot |
-| `turnOrder` | `side-phases`, `initiative` or `free`, the turn orders the app has or will have |
+| `turnOrder` | `side-phases`, `initiative` or `free`, the turn orders the app has or will have; a GameSet also has `alternate-entities` |
+| `pool` | `{ property, clears }`: a [dice pool](#dice-pools) a turn spends instead of slots, and the event that empties it. An economy has slots, a pool, or both |
+| `firstSide` | `{ lowest: <Property> }`: under `alternate-entities`, the Side whose Entities have the lowest total goes first each round. Ties are rolled off |
 
 A condition changes the economy with a modifier on `slot:name`, such as `{ "on": "slot:action", "op": "add", "value": -1 }`.
 
@@ -199,7 +201,7 @@ immediate actions with a trade and a full round. No source with those economies 
 
 | Field | Means |
 |---|---|
-| `cost` | `{ slots, pay, overdraw }`. `slots` come from the economy, and the checker refuses one it doesn't have. `pay` takes Properties away (`{ "ember": 3 }`), or removes a matching row (`{ "slots": { "row": { "level": "slot" } } }` for a spell slot). It is checked and spent once, before anything runs, and an action that can't be paid isn't offered |
+| `cost` | `{ slots, pay, overdraw }`. `slots` come from the economy, and the checker refuses one it doesn't have. `pay` takes Properties away (`{ "ember": 3 }`), removes a matching row (`{ "slots": { "row": { "level": "slot" } } }` for a spell slot), or spends one die of a pool showing at least a value (`{ "dice": { "atLeast": "weapon.charge" } }`), which the player picks. It is checked and spent once, before anything runs, and an action that can't be paid isn't offered |
 | `overdraw` | An effect run for what you can't pay, when the game lets you pay anyway, as Emberreach's Burning Out does |
 | `effect`, `steps` or `builtIn` | What it does. `builtIn` is `move` or `attack` the app's way, or `manual`: the app shows the rule and a person resolves it |
 | `traits` | Names other rules can read, such as `attack`, `move`, `spell` or `ritual` |
@@ -211,6 +213,7 @@ immediate actions with a trade and a full round. No source with those economies 
 | `time` | `{ count, unit }` for an activity outside a battle, such as a spell that takes a minute to cast |
 | `area` | `{ shape, from, …parameters }`: a row of the game's `areas` table and exactly its parameters ([Areas](#areas)) |
 | `instance` | `{ table, as }`: the action belongs to one live instance of that table, such as a potion, and reads it by `as` |
+| `each` | `{ in, as }`: the action is offered once for each row of the Entity's `table` Property `in`, such as each weapon it carries, and reads that row by `as` (`weapon.charge`). Its `limit` counts per row (VTTER-133) |
 
 `has()` takes an Entity first when it asks about another: `has(target, down)`.
 
@@ -251,7 +254,7 @@ A game's roll types are written apart from its rules, in `tools/importer/labels/
 |---|---|---|
 | `add-and-beat` | `dice`, `against` | `add`; `bands` read the total minus `against` |
 | `result-bands` | `dice`, `bands` | `add` |
-| `dice-pool` | `dice`, and `keep` (`highest`, `lowest`) or `count` | `bands`, `again`, `zero` |
+| `dice-pool` | `dice`, and `keep` (`highest`, `lowest`, `all`) or `count` | `bands`, `again`, `zero` |
 | `roll-under` | `dice`, `against` | `bands` |
 | `custom` | `faces`, `dice` | `bands`, `count` |
 | `manual` | Nothing | A person enters the result, and the log records who |
@@ -270,6 +273,32 @@ the roll, such as a save's `dc` or an ability check's `bonus`. A d20 check that 
 "ranged-spell-attack": { "type": "add-and-beat", "dice": "1d20", "add": "spellAttack", "against": "target.ac",
   "traits": ["d20-test", "attack", "ranged", "spell"], "resolution": "attack-roll" }
 ```
+
+## Dice pools
+
+Added by VTTER-133 for games that spend dice rather than slots ([decision](../decisions/2026-12-04-dice-pools-and-hex-facing.md)).
+A `pool` Property holds rolled dice as the faces they show. A `dice-pool` check with `keep: "all"` keeps every die, a
+`roll` step's `into` puts them in the pool, and a kept roll's `.again` counts the dice its `again` added. The economy
+names the pool and the event that empties it, and an action pays one die of at least a value. Fissionbreak pulls Rods
+and spends them on Systems this way:
+
+```json
+{ "diceChecks": { "pull": { "type": "dice-pool", "dice": "pull d6", "keep": "all", "again": 6 } },
+  "effects": { "activate": [
+    { "do": "ask", "who": "player", "as": "pull", "min": 0, "max": "rods + overpullMax" },
+    { "do": "roll", "check": "pull", "as": "pulled", "into": "dice" },
+    { "do": "add", "property": "flux", "value": "pulled.again" } ] },
+  "actionEconomy": { "turnOrder": "alternate-entities", "pool": { "property": "dice", "clears": "end-of-turn" } },
+  "actions": { "vent": { "cost": { "pay": { "dice": { "atLeast": "ventDie" } } }, "limit": { "count": "ventLimit", "per": "turn" },
+    "steps": [ { "do": "add", "property": "flux", "value": "-ventFlux" } ], "grantedBy": "basic" } } }
+```
+
+`set <pool> []` empties a pool, as a Scram does. That isn't a cost paid by hand.
+
+**Places on the map** are formula functions the app's code supplies (ADR 0014, point 11): `distance(a, b)`,
+`arc(a, b)`, `sees(a, b)` and `terrain(a, 'cover')` ([formulas](formulas.md)). An action whose `when` reads `target` is
+offered at each Entity for which it is true, so "a target in your front arc, within Range, that you can see" is a `when`.
+The [rating](#rating) below measured the format before these, so its `spatial` counts are unchanged.
 
 ## Shared definitions
 

@@ -9,6 +9,11 @@ export const ACTIONS = ['set', 'add', 'roll', 'pick', 'apply', 'remove', 'move',
 export const FREQUENCIES = ['each', 'once', 'once-per-entity', 'once-per-round'] as const
 /** The triggers the app supplies (data/map.json). A rule names any other event it listens for in `events`. */
 export const APP_EVENTS = ['enter', 'leave', 'start-of-turn', 'touch'] as const
+/**
+ * Events the turn order fires besides `start-of-turn`: `end-of-turn` for the Entity whose turn it was, and
+ * `start-of-round` and `end-of-round` for every Entity in play (VTTER-133).
+ */
+export const TURN_EVENTS = ['end-of-turn', 'start-of-round', 'end-of-round'] as const
 export const ROLL_TYPES = ['add-and-beat', 'result-bands', 'dice-pool', 'roll-under', 'custom', 'manual'] as const
 export const MODIFIER_OPS = ['add', 'set', 'at-least', 'at-most', 'extra-dice', 'keep', 'die-floor'] as const
 export const TIME_UNITS = ['round', 'minute', 'hour', 'day'] as const
@@ -19,14 +24,14 @@ export const LIMIT_PER = ['turn', 'round', 'battle', 'scene', 'rest', 'day'] as 
 /** Turn orders the app has built, or will. */
 export const TURN_ORDERS = ['side-phases', 'initiative', 'free'] as const
 /** Events an action economy refreshes on, beyond the ones a rule lists. */
-export const REFRESHES = ['start-of-turn', 'start-of-round'] as const
+export const REFRESHES = ['start-of-turn', 'start-of-round', 'end-of-turn', 'end-of-round'] as const
 /** What an action does with no effect of its own: move or attack the app's way, or show its text for a person to resolve. */
 export const BUILT_INS = ['move', 'attack', 'manual'] as const
 
 const RULE_KEYS = ['uses', 'events', 'tables', 'formulas', 'diceChecks', 'effects', 'handlers', 'modifiers', 'conditions',
   'actionEconomy', 'actions', 'features']
 const ACTION_KEYS = ['cost', 'effect', 'steps', 'builtIn', 'traits', 'timing', 'trigger', 'when', 'limit', 'grantedBy', 'time',
-  'area', 'instance']
+  'area', 'instance', 'each']
 /** How a check meets its target: the actor rolls against a defense, or each target rolls against a DC. */
 export const RESOLUTIONS = ['attack-roll', 'save'] as const
 /** Traits that say how the check resolves, so a check with one of them names its `resolution`. */
@@ -37,12 +42,12 @@ const COMMON = ['do', 'target', 'when']
 const STEP_KEYS: Record<(typeof ACTIONS)[number], string[]> = {
   set: ['property', 'as', 'value'],
   add: ['property', 'value', 'row'],
-  roll: ['as', 'dice', 'check', 'add', 'by', 'area'],
+  roll: ['as', 'dice', 'check', 'add', 'by', 'area', 'into'],
   pick: ['from', 'bands', 'table'],
   apply: ['effect', 'condition', 'feature', 'until', 'amount', 'with', 'for', 'area'],
   remove: ['condition', 'feature', 'property', 'row'],
   move: ['distance', 'toward', 'away'],
-  ask: ['who', 'as', 'options', 'from', 'count', 'filter'],
+  ask: ['who', 'as', 'options', 'from', 'count', 'filter', 'min', 'max'],
 }
 const CHECK_KEYS = ['type', 'dice', 'faces', 'add', 'against', 'bands', 'again', 'keep', 'count', 'zero', 'traits', 'resolution']
 /** The app's own events: `changed:x` when a Property or condition x changes, `rolled:x` before a roll of x is used. */
@@ -114,6 +119,11 @@ export interface Facts {
    * `instance`. `clock.ticks` then names the Property `ticks` of the clocks table's instances.
    */
   instances: Record<string, string>
+  /**
+   * Locals that hold one row of a `table` Property the Entity has, by local: bound by an action's `each`, which offers
+   * the action once for each row. `weapon.charge` then names the column `charge` of that Property's table.
+   */
+  rows: Record<string, string>
 }
 
 /** A Property name that spends an action slot by hand: `actions`, `bonusActions` or `reactions` for the slots. */
@@ -125,7 +135,7 @@ export function slotProperty(property: string, economy: Economy | null | undefin
 export function checkRule(rule: unknown, outside: Outside = {}): Checked {
   const problems: string[] = []
   const say = (at: string, message: string) => problems.push(`${at}: ${message}`)
-  const facts: Facts = { effects: [], started: [], writes: [], reads: [], pays: [], locals: [], carried: [], instances: {} }
+  const facts: Facts = { effects: [], started: [], writes: [], reads: [], pays: [], locals: [], carried: [], instances: {}, rows: {} }
   if (!isObject(rule)) return { problems: ['rule: must be an object'], loops: [], facts }
 
   const unknown = (at: string, value: Obj, allowed: string[]) => {
@@ -149,7 +159,7 @@ export function checkRule(rule: unknown, outside: Outside = {}): Checked {
 
   /** Effects, tables, DiceChecks and conditions the rule relies on but another rule of the game defines. */
   const uses = names('uses')
-  const events = [...APP_EVENTS, ...names('events')]
+  const events = [...APP_EVENTS, ...TURN_EVENTS, ...names('events')]
   const tables = section('tables')
   const effects = section('effects')
   let economy = outside.economy
@@ -375,6 +385,14 @@ export function checkRule(rule: unknown, outside: Outside = {}): Checked {
           if (step.area !== undefined) area(`${here}.area`, step.area)
           if (step.as !== undefined && !isName(step.as)) say(here, '"as" must be a name')
           if (step.by !== undefined && step.by !== 'player' && step.by !== 'gm') say(here, '"by" must be player or gm')
+          // `into` keeps every die in a pool Property, to spend one at a time (VTTER-133).
+          if (step.into !== undefined) {
+            if (!isName(step.into)) say(here, '"into" names the pool Property that keeps the dice')
+            else {
+              changed.push(step.into)
+              ;(writers.get(step.into) ?? writers.set(step.into, new Set()).get(step.into)!).add(listOwner)
+            }
+          }
           break
         case 'pick':
           formula(`${here}.from`, step.from)
@@ -440,7 +458,13 @@ export function checkRule(rule: unknown, outside: Outside = {}): Checked {
         case 'ask':
           if (!['player', 'gm', 'target'].includes(step.who as string)) say(here, '"who" must be player, gm or target')
           if (!isName(step.as)) say(here, 'needs "as", the name of the answer')
-          oneOf('options', 'from')
+          // A number between `min` and `max`, such as how many dice to roll (VTTER-133).
+          if (step.min !== undefined || step.max !== undefined) {
+            if (step.min === undefined || step.max === undefined) say(here, 'a number needs both "min" and "max"')
+            if (step.options !== undefined || step.from !== undefined) say(here, 'asks for a number, so it has no options or from')
+            formula(`${here}.min`, step.min)
+            formula(`${here}.max`, step.max)
+          } else oneOf('options', 'from')
           if (step.options !== undefined &&
             (!Array.isArray(step.options) || step.options.length < 2 || !step.options.every(isName))) {
             say(here, 'needs at least two options')
@@ -561,6 +585,18 @@ export function checkRule(rule: unknown, outside: Outside = {}): Checked {
         locals.add(instance.as)
       }
     }
+    // Offered once for each row of a table Property the Entity has, such as each weapon it carries (VTTER-133).
+    if (action.each !== undefined) {
+      const each = action.each
+      if (!isObject(each) || !isName(each.in) || !isName(each.as) || Object.keys(each).length !== 2) {
+        say(here, 'each is { in, as }: the table Property whose rows each get the action, and the name a row is read by')
+      } else {
+        if (action.instance !== undefined) say(here, 'an action belongs to one instance, or is offered for each row: not both')
+        facts.rows[each.as] = each.in
+        locals.add(each.as)
+        ;(readers.get(each.in) ?? readers.set(each.in, new Set()).get(each.in)!).add(here)
+      }
+    }
     if (action.area !== undefined) area(`${here}.area`, action.area)
     if (['effect', 'steps', 'builtIn'].filter((key) => action[key] !== undefined).length !== 1) {
       say(here, 'needs exactly one of effect, steps, builtIn')
@@ -598,10 +634,13 @@ export function checkRule(rule: unknown, outside: Outside = {}): Checked {
             for (const [property, amount] of Object.entries(cost.pay)) {
               if (!isName(property)) say(`${here}.cost.pay`, `"${property}" is not a Property name`)
               facts.pays.push(property)
-              // A number or formula takes that much away; { row } removes a matching row, such as a spell slot.
+              // A number or formula takes that much away; { row } removes a matching row, such as a spell slot; and
+              // { atLeast } spends one die of a pool showing at least that (VTTER-133).
               if (isObject(amount)) {
-                unknown(`${here}.cost.pay.${property}`, amount, ['row'])
-                row(`${here}.cost.pay.${property}.row`, amount.row)
+                unknown(`${here}.cost.pay.${property}`, amount, ['row', 'atLeast'])
+                if ((amount.row === undefined) === (amount.atLeast === undefined)) say(`${here}.cost.pay.${property}`, 'needs exactly one of row, atLeast')
+                if (amount.row !== undefined) row(`${here}.cost.pay.${property}.row`, amount.row)
+                else formula(`${here}.cost.pay.${property}.atLeast`, amount.atLeast)
               } else formula(`${here}.cost.pay.${property}`, amount)
             }
           }
@@ -700,7 +739,7 @@ export function checkEconomy(value: unknown, at: string, events: readonly string
   const say = (where: string, message: string) => problems.push(`${where}: ${message}`)
   if (!isObject(value)) return { problems: [`${at}: must be an object`], economy }
   for (const key of Object.keys(value)) {
-    if (!['slots', 'trades', 'composites', 'movement', 'turnOrder'].includes(key)) say(at, `unknown key "${key}"`)
+    if (!['slots', 'trades', 'composites', 'movement', 'turnOrder', 'pool', 'firstSide'].includes(key)) say(at, `unknown key "${key}"`)
   }
   const refresh = (where: string, event: unknown) => {
     if (!REFRESHES.includes(event as never) && !events.includes(event as string)) say(where, `no event "${String(event)}" to refresh on`)
@@ -716,7 +755,23 @@ export function checkEconomy(value: unknown, at: string, events: readonly string
       }
     }
   }
-  if (!isObject(value.slots) || !Object.keys(value.slots).length) say(at, 'needs slots')
+  // A pool of rolled dice is the economy of a game that spends dice, not slots (VTTER-133).
+  if (value.pool !== undefined) {
+    const pool = value.pool
+    if (!isObject(pool) || !isName(pool.property)) say(`${at}.pool`, 'is { property, clears }: the pool Property, and the event that empties it')
+    else {
+      for (const key of Object.keys(pool)) if (!['property', 'clears'].includes(key)) say(`${at}.pool`, `unknown key "${key}"`)
+      refresh(`${at}.pool`, pool.clears)
+    }
+  }
+  // Which Side acts first each round: the one whose Entities' total of a Property is lowest, ties rolled off.
+  if (value.firstSide !== undefined) {
+    const first = value.firstSide
+    if (!isObject(first) || !isName(first.lowest) || Object.keys(first).length !== 1) say(`${at}.firstSide`, 'is { lowest: <Property> }')
+  }
+  if (value.slots === undefined && value.pool !== undefined) {
+    // No slots: the pool is what a turn spends.
+  } else if (!isObject(value.slots) || !Object.keys(value.slots).length) say(at, 'needs slots, or a pool')
   else {
     economy.slots.push(...Object.keys(value.slots))
     for (const [name, slot] of Object.entries(value.slots)) {
@@ -813,7 +868,8 @@ export function checkRoll(check: unknown, at: string, needsType = false): string
   const needed = required[type as string]
   if (needed && check[needed] === undefined) say(`${String(type)} needs "${needed}"`)
   if (type === 'dice-pool' && check.keep === undefined && check.count === undefined) say('a dice pool needs "keep" or "count"')
-  if (check.keep !== undefined && check.keep !== 'highest' && check.keep !== 'lowest') say('"keep" must be highest or lowest')
+  // `all` keeps every die, as a pool to spend (VTTER-133).
+  if (check.keep !== undefined && !['highest', 'lowest', 'all'].includes(check.keep as string)) say('"keep" must be highest, lowest or all')
   if (check.again !== undefined && typeof check.again !== 'number') say('"again" must be a number')
   // What a dice pool rolls when it has no dice, such as 2d6 keeping the lowest.
   if (check.zero !== undefined) {

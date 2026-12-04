@@ -2,10 +2,10 @@ name: App CI
 
 on:
   pull_request:
-    paths: ['app/**', 'data/**', '.github/workflows/app.yml']
+    paths: ['app/**', 'data/**', 'tools/importer/src/**', 'rules/fissionbreak.md', '.github/workflows/app.yml']
   push:
     branches: [main]
-    paths: ['app/**', 'data/**', '.github/workflows/app.yml']
+    paths: ['app/**', 'data/**', 'tools/importer/src/**', 'rules/fissionbreak.md', '.github/workflows/app.yml']
   workflow_dispatch:
 
 # Deploys are done by Cloudflare Workers Builds, not here (app/wrangler.jsonc, VTTER-60).

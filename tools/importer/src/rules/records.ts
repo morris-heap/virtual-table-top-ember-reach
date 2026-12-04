@@ -618,7 +618,9 @@ function gameView(game: string, records: RuleRecord[], rollTypes: RollTypes[], g
 /** An action economy's movement budget: moving spends it, so the economy reads it. */
 export function movementOf(economy: unknown): string[] {
   const movement = isObject(economy) && isObject(economy.movement) ? economy.movement : undefined
-  return typeof movement?.property === 'string' ? [movement.property] : []
+  // A pool of dice is read by the economy too: it is what a turn spends (VTTER-133).
+  const pool = isObject(economy) && isObject(economy.pool) ? economy.pool : undefined
+  return [movement?.property, pool?.property].filter((p): p is string => typeof p === 'string')
 }
 
 const gamesOf = (records: RuleRecord[], gameSets: GameSetFile[], shared: SharedFile[]) =>
@@ -654,6 +656,7 @@ function unresolved(owners: Owner[], definition: GameSetDefinition): string[] {
     locals: owners.flatMap(({ facts }) => facts.locals),
     carried: owners.flatMap(({ facts }) => facts.carried),
     instances: Object.assign({}, ...owners.map(({ facts }) => facts.instances)),
+    rows: Object.assign({}, ...owners.map(({ facts }) => facts.rows)),
   })
 }
 

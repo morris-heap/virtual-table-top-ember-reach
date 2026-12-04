@@ -9,13 +9,14 @@ import { FormulaError, namesIn, parseFormula } from '../rules/formula.ts'
 import { movementOf, paysIn } from '../rules/records.ts'
 import { definitionReads, storedReads, unresolvedNames, unusedProblems } from './resolve.ts'
 
-export const PROPERTY_TYPES = ['string', 'int', 'boolean', 'reference', 'image', 'audio', 'pdf', 'table', 'formula', 'dice', 'card'] as const
+export const PROPERTY_TYPES = ['string', 'int', 'boolean', 'reference', 'image', 'audio', 'pdf', 'table', 'formula', 'dice', 'card', 'pool'] as const
 export type PropertyType = (typeof PROPERTY_TYPES)[number]
 export const PLAYED_FROM = ['adventure', 'scenario'] as const
 export const GM_ROLES = ['required', 'optional', 'required-unless-solo', 'none'] as const
 /** A GameSet's turn orders: the rule format's, plus `alternate-entities`, where Sides take turns activating one Entity each. */
 export const GAMESET_TURN_ORDERS = [...TURN_ORDERS, 'alternate-entities'] as const
-export const MOVEMENTS = ['hex'] as const
+/** `hex`: Entities move hex by hex. `hex-facing`: they also face one hexside, chosen after each move (VTTER-133). */
+export const MOVEMENTS = ['hex', 'hex-facing'] as const
 /** Who rolls the dice: the server, or the Player's own device (a GameSet that trusts its players). */
 export const DICE_SOURCES = ['server', 'device'] as const
 /** What a PropertyTable's rows are when they are game objects rather than reference data. */
@@ -50,6 +51,7 @@ const TYPE_KEYS: Record<PropertyType, string[]> = {
   table: ['table', 'max', 'default', 'live'],
   formula: ['value'],
   dice: ['default', 'live'],
+  pool: ['default', 'live'],
 }
 
 export interface PropertyDecl {
@@ -79,6 +81,8 @@ export interface TableDef {
    * formula over the row's columns (`"max": "maxUses"`). With no default, the Property is set when the instance is made.
    */
   instance?: Record<string, PropertyDecl>
+  /** An Entity table only: the Entity leaves play when this formula is true, as a wrecked Frame does (VTTER-133). */
+  removedWhen?: string
 }
 
 export interface Note {
@@ -255,7 +259,19 @@ export function checkDeclarations(def: Obj, say: (at: string, message: string) =
       say(at, 'must be an object')
       continue
     }
-    for (const key of Object.keys(table)) if (!['object', 'properties', 'rows', 'instance'].includes(key)) say(at, `unknown key "${key}"`)
+    for (const key of Object.keys(table)) if (!['object', 'properties', 'rows', 'instance', 'removedWhen'].includes(key)) say(at, `unknown key "${key}"`)
+    if (table.removedWhen !== undefined) {
+      if (table.object !== 'entity') say(`${at}.removedWhen`, 'only an Entity table says when its Entities leave play')
+      if (typeof table.removedWhen !== 'string') say(`${at}.removedWhen`, 'must be a formula')
+      else {
+        try {
+          parseFormula(table.removedWhen)
+        } catch (error) {
+          if (!(error instanceof FormulaError)) throw error
+          say(`${at}.removedWhen`, error.message)
+        }
+      }
+    }
     if (table.instance !== undefined) {
       if (!isObject(table.instance) || !Object.keys(table.instance).length) say(`${at}.instance`, 'must be an object of Property declarations')
       else if (table.object !== undefined) say(`${at}.instance`, 'an Entity table\'s rows are already live, so it has no instances')
@@ -412,6 +428,9 @@ export function valueProblem(decl: PropertyDecl, value: unknown, rowsOf: (table:
     }
     case 'dice':
       return typeof value === 'string' && DICE.test(value) ? undefined : 'must be dice, such as "2d6"'
+    case 'pool':
+      // Rolled dice, kept as the faces they show.
+      return Array.isArray(value) && value.every((v) => Number.isInteger(v) && v >= 1) ? undefined : 'must be a list of die faces, such as [6, 3]'
     case 'formula':
       return 'is a formula, which is worked out and never stored'
     default:

@@ -30,7 +30,7 @@ point 14). The app and API loader imports the same checker.
 | `gm` | yes | `required`, `optional`, `required-unless-solo` or `none` |
 | `sides` | yes | `{ "fixed": ["heroes", "foes"] }`, or `{ "from": "scenario", "min": 2 }` |
 | `turnOrder` | yes | `side-phases`, `initiative`, `free` or `alternate-entities`. An `actionEconomy` names the same one |
-| `movement` | yes | `hex` |
+| `movement` | yes | `hex`, or `hex-facing`: each Entity also faces a hexside, chosen after it moves (VTTER-133) |
 | `dice` | yes | `server` (the server rolls) or `device` (the Player's device rolls, for a GameSet that trusts its players) |
 | `properties` | no | Game-level Properties, such as a shared pool |
 | `groups` | no | Group types and their Properties ([Groups](README.md#groups)) |
@@ -61,14 +61,16 @@ A Property declaration is `{ "type": …, … }`. Each type takes only its own k
 | `table` | `table`, `max` (rows), `default`, `live` | A list of row ids of `table` |
 | `formula` | `value` | Nothing: it is worked out, never stored |
 | `dice` | `default`, `live` | Dice such as `2d6` |
+| `pool` | `default`, `live` | Rolled dice kept as their faces, such as `[6, 3, 1]`, to spend one at a time ([dice pools](rule-format.md#dice-pools)) |
 | `image`, `audio`, `pdf`, `card` | `default`, `live` | A file name |
 
 `live: true` means table state that belongs to the Game, never to the saved object.
 
 ### PropertyTables
 
-`{ "object"?: "entity", "properties": { … }, "rows"?: { "<id>": { "<column>": value } } }`. Every cell must fit its
-column. A row must give every column that has no `default`, isn't `live` and isn't a formula. A table with
+`{ "object"?: "entity", "properties": { … }, "rows"?: { "<id>": { "<column>": value } }, "removedWhen"?: formula }`.
+Every cell must fit its column. An Entity table's `removedWhen` takes an Entity out of play when it is true, as a wrecked
+Frame leaves the battle (VTTER-133). A row must give every column that has no `default`, isn't `live` and isn't a formula. A table with
 `"object": "entity"` describes Entities, so its columns are what `self.x`, `target.x` and `actor.x` read.
 
 A table with no `properties` is an **outcome table**, as a `pick` reads: each row names an effect.
@@ -86,7 +88,9 @@ A table named `areas` is read by every `area`, so it must have the columns `para
 
 ### Map and Materials
 
-`map.properties` lists the map Properties, and `map.materials` says what each material does in this GameSet, by role
+`map.properties` lists the map Properties. A Property's `effect` says what the app does with it: `enter-cost` (entering
+costs its `cost`), `blocks-entry`, `blocks-edge` (its value stops `move`, `sight` or `move+sight`) or `stops-sight`; one
+with no effect is only read by `terrain()` (VTTER-133). `map.materials` says what each material does in this GameSet, by role
 (`all`, `ground`, `barrier`, `thing`). A material must exist in `data/materials.json`, and it may give only a Property
 marked `material: true`.
 

@@ -16,6 +16,7 @@ Values only: a formula reads Properties and never changes one. It has no loops, 
 | Comparisons | `== != < <= > >=`, not chained |
 | Logic | `and`, `or`, `not` |
 | Functions | `min`, `max` (two or more), `floor(x)`, `ceil(x)`, `abs(x)`, `if(test, then, else)`, `lookup(table, row)` or `lookup(table, row, column)`, `count(table)` or `count(table, column, value)`, `has(condition)` |
+| Places on the map | `distance(a, b)` in hexes, `arc(a, b)` (`'front'` or `'rear'`: b as seen from a's facing), `sees(a, b)`, `terrain(a, 'cover')` (a map Property in a's hex). Each takes Entities (`self`, `target`, `actor`), and the app's code works them out (VTTER-133) |
 
 Loosest binding first: `or`, `and`, comparisons, `+ -`, `* /`, leading `-` and `not`.
 
