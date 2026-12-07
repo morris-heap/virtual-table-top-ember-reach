@@ -1,4 +1,4 @@
-# Emberreach — Playtest Packet (rules v0.8)
+# Emberreach — Playtest Packet (rules v0.9)
 
 Everything a new group needs to play *The Soot King's Hearth*, a level 1 one-shot for 1 GM and 3–5 players
 (3–4 hours). Nobody needs to have read the full rules.
@@ -47,5 +47,5 @@ Teach combat when the first fight starts, not before: the quickstart's page 2 is
 ## About this packet
 
 This is a **playtest**: every number is provisional, and we want to hear where it breaks. The packet follows
-[core rules v0.8](../rules/core-rules.md) and [GM guide v0.4](../rules/gm-guide.md). When those change, this
+[core rules v0.9](../rules/core-rules.md) and [GM guide v0.4](../rules/gm-guide.md). When those change, this
 packet changes with them, and its heroes are checked against the rules in `app/src/engine/pregens.test.ts`.

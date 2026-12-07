@@ -36,7 +36,8 @@ export interface AncestryInfo {
 }
 export interface Background { name: string; skills: string[]; contact: string }
 
-export const ARRAY: readonly number[] = creation.attributeArray
+/** The starting point-buy (§3.1): points to spend, the most and how many may reach it, the lowest and how many. */
+export const POINTS: Readonly<{ points: number; max: number; atMax: number; low: number; atLow: number }> = creation.attributePoints
 export const BACKGROUNDS: readonly Background[] = creation.backgrounds
 export const ATTRIBUTE_NAMES: readonly string[] = core.attributes
 export const SKILLS: readonly string[] = [...character.skills, ...character.weaponSkills]
@@ -84,37 +85,97 @@ export function woundBanes(sheet: CharacterSheet): Partial<Record<string, string
   return Object.fromEntries(Object.entries(count).map(([attribute, n]) => [attribute, `d${dice[Math.min(n, dice.length) - 1]}`]))
 }
 
-/** How the starting array (+3, +2, +1, +1, 0, −1) and the Ancestry bonus explain the Attributes now on the sheet. */
-export function attributeArray(sheet: CharacterSheet) {
-  const info = ancestryInfo(sheet.ancestry)
-  const options: (string | null)[] = info?.bonus.any ? [...ATTRIBUTE_NAMES] : info?.bonus.attributes ?? [null]
-  let best: { bonus: string | null; left: number[]; mismatches: number } | undefined
-  for (const bonus of options) {
-    const pool = [...ARRAY]
-    let mismatches = 0
-    for (const attribute of ATTRIBUTE_NAMES) {
-      const base = attributeValue(sheet, attribute) - (attribute === bonus ? 1 : 0)
-      const at = pool.indexOf(base)
-      if (at >= 0) pool.splice(at, 1)
-      else mismatches++
-    }
-    if (!best || mismatches < best.mismatches) best = { bonus, left: pool, mismatches }
-  }
-  const { bonus, left, mismatches } = best!
+/** The Attributes an Ancestry's +1 can go on (§3.2). Empty for an unknown Ancestry. */
+export function bonusOptions(ancestry: string): readonly string[] {
+  const info = ancestryInfo(ancestry)
+  return info?.bonus.any ? ATTRIBUTE_NAMES : info?.bonus.attributes ?? []
+}
+
+/** The bought values (before the Ancestry bonus) if the +1 sits on `bonus`. */
+function basesWith(sheet: CharacterSheet, bonus: string | null): Record<string, number> {
+  return Object.fromEntries(ATTRIBUTE_NAMES.map(a => [a, attributeValue(sheet, a) - (a === bonus ? 1 : 0)]))
+}
+
+/** How a set of bought values sits against the point-buy (§3.1): points left, and whether each limit holds. */
+function spend(base: Record<string, number>) {
+  const values = Object.values(base)
+  const left = POINTS.points - values.reduce((a, b) => a + b, 0)
+  const atMax = values.filter(v => v === POINTS.max).length
+  const atLow = values.filter(v => v === POINTS.low).length
+  const withinLimits = values.every(v => v >= POINTS.low && v <= POINTS.max) && atMax <= POINTS.atMax && atLow <= POINTS.atLow
+  return { left, atMax, atLow, withinLimits }
+}
+
+/**
+ * Which Attribute holds the Ancestry's +1: the stored choice, else the only option (Stoneborn: Might), else,
+ * for heroes saved before the choice was stored, the option that reads their Attributes as a legal, full buy.
+ * Null when the player hasn't chosen yet.
+ */
+export function ancestryBonus(sheet: CharacterSheet): string | null {
+  const options = bonusOptions(sheet.ancestry)
+  if (sheet.ancestryBonus && options.includes(sheet.ancestryBonus)) return sheet.ancestryBonus
+  if (options.length === 1) return options[0]
+  const plain = spend(basesWith(sheet, null))
+  if (plain.withinLimits && plain.left >= 0) return null
+  return options.find(o => { const s = spend(basesWith(sheet, o)); return s.withinLimits && s.left === 0 }) ?? null
+}
+
+/** The starting point-buy (§3.1): what each Attribute was bought at, the points left, and whether creation is done. */
+export function attributePoints(sheet: CharacterSheet) {
+  const options = bonusOptions(sheet.ancestry)
+  const bonus = ancestryBonus(sheet)
+  const base = basesWith(sheet, bonus)
+  const { left, withinLimits } = spend(base)
+  const bonusChosen = options.length === 0 || bonus !== null
   const tooHigh = sheet.level === 1 && ATTRIBUTE_NAMES.some(a => attributeValue(sheet, a) > creation.ancestryCapAtLevel1)
-  return { bonus, left, complete: mismatches === 0, tooHigh }
+  return { bonus, base, left, bonusChosen, complete: left === 0 && withinLimits && bonusChosen && !tooHigh, tooHigh }
+}
+
+/** Whether guided creation lets this Attribute go up one: a point to spend, below +3, and +3 not already taken. */
+export function canRaise(sheet: CharacterSheet, attribute: string): boolean {
+  const { base, left } = attributePoints(sheet)
+  const next = base[attribute] + 1
+  if (left < 1 || next > POINTS.max) return false
+  return next < POINTS.max || spend(base).atMax < POINTS.atMax
+}
+
+/** Whether guided creation lets this Attribute go down one: not below −1, and −1 not already taken. */
+export function canLower(sheet: CharacterSheet, attribute: string): boolean {
+  const { base } = attributePoints(sheet)
+  const next = base[attribute] - 1
+  if (next < POINTS.low) return false
+  return next > POINTS.low || spend(base).atLow < POINTS.atLow
+}
+
+/** Move the Ancestry's +1 to `attribute` (or take it off, with null), keeping every bought value. */
+export function withAncestryBonus(sheet: CharacterSheet, attribute: string | null): CharacterSheet {
+  const from = ancestryBonus(sheet)
+  const attributes = { ...sheet.attributes }
+  if (from) attributes[key(from)] -= 1
+  if (attribute) attributes[key(attribute)] += 1
+  return { ...sheet, attributes, ancestryBonus: attribute ?? '' }
+}
+
+/** A new Ancestry. At level 1 its +1 moves with it: onto its only option, or off until the player chooses. */
+export function withAncestry(sheet: CharacterSheet, name: string): CharacterSheet {
+  if (sheet.level !== 1) return { ...sheet, ancestry: name, ancestryBonus: '' }
+  // Read the old +1 under the old Ancestry: under the new one a single option always reads as already on.
+  const from = ancestryBonus(sheet)
+  const options = bonusOptions(name)
+  const to = options.length === 1 ? options[0] : null
+  const attributes = { ...sheet.attributes }
+  if (from) attributes[key(from)] -= 1
+  if (to) attributes[key(to)] += 1
+  return { ...sheet, ancestry: name, attributes, ancestryBonus: to ?? '' }
 }
 
 /** Skill ranks to spend at level 1 (§3): Calling ranks, Background ranks and the free ranks. */
 export function skillBudget(sheet: CharacterSheet) {
   const calling = callingInfo(sheet.calling)
-  const background = backgroundInfo(sheet.background)
   const total = Object.values(calling?.skills ?? {}).reduce((a, b) => a + b, 0)
     + creation.backgroundSkillRanks + creation.freeSkillRanks + (ancestryInfo(sheet.ancestry)?.extraSkillRanks ?? 0)
   const used = Object.values(sheet.skills).reduce((a, b) => a + b, 0)
-  const source = (skill: string) =>
-    (calling?.skills[skill] ? 'C' : '') + (background?.skills.includes(skill) ? 'B' : '')
-  return { used, total, left: total - used, source }
+  return { used, total, left: total - used }
 }
 
 /** How many talents, spells and minerals this hero should have at this level. */
@@ -132,7 +193,7 @@ export function allowances(sheet: CharacterSheet) {
 /** The creation guide: rules §3 steps 1–8, each with what the hero has so far. */
 export interface Step { id: string; title: string; summary: string; done: boolean }
 export function creationSteps(sheet: CharacterSheet): Step[] {
-  const array = attributeArray(sheet)
+  const points = attributePoints(sheet)
   const skills = skillBudget(sheet)
   const d = derive(sheet)
   const hasAncestry = Boolean(ancestryInfo(sheet.ancestry))
@@ -140,7 +201,7 @@ export function creationSteps(sheet: CharacterSheet): Step[] {
   return [
     { id: 'ancestry', title: 'Ancestry', summary: sheet.ancestry || 'pick one', done: hasAncestry },
     { id: 'calling', title: 'Calling', summary: sheet.calling || 'pick one', done: hasCalling },
-    { id: 'attributes', title: 'Attributes', summary: array.complete ? 'placed' : `${array.left.length} to place`, done: array.complete },
+    { id: 'attributes', title: 'Attributes', summary: !points.bonusChosen && points.left === 0 ? 'choose a bonus' : `${points.left} ${points.left === 1 ? 'point' : 'points'} left`, done: points.complete },
     { id: 'background', title: 'Background', summary: sheet.background || 'pick one', done: Boolean(sheet.background) },
     { id: 'skills', title: 'Skills', summary: `${skills.used} of ${skills.total} ranks`, done: hasCalling && skills.left === 0 },
     { id: 'gear', title: 'Gear', summary: callingInfo(sheet.calling)?.kit.split(',')[0] ?? 'from your kit', done: Boolean(sheet.gear.trim()) },
@@ -177,7 +238,49 @@ export function withBackground(sheet: CharacterSheet, name: string): CharacterSh
   let contacts = sheet.contacts
   if (previous && contacts.trim() === `${previous.contact} (from ${previous.name})`) contacts = ''
   if (background && !contacts.trim()) contacts = `${background.contact} (from ${background.name})`
-  return { ...sheet, background: name, contacts }
+  const skills = sheet.level === 1 ? regrant(sheet.skills, grantedSkills(sheet.calling, sheet.background), grantedSkills(sheet.calling, name)) : sheet.skills
+  return { ...sheet, background: name, contacts, skills }
+}
+
+/** One source of skill ranks: who gives them, and how many to each skill. */
+export interface SkillGrant { from: string; skill: string; ranks: number }
+
+/** The ranks your Calling and Background give (§3 step 4, §4): a Background gives 1 rank to each of its skills. */
+export function skillGrants(calling: string, background: string): SkillGrant[] {
+  const out: SkillGrant[] = Object.entries(callingInfo(calling)?.skills ?? {}).map(([skill, ranks]) => ({ from: calling, skill, ranks }))
+  const info = backgroundInfo(background)
+  const each = info ? creation.backgroundSkillRanks / info.skills.length : 0
+  for (const skill of info?.skills ?? []) out.push({ from: background, skill, ranks: each })
+  return out
+}
+
+/** The ranks your Calling and Background give, added up per skill. */
+export function grantedSkills(calling: string, background: string): Record<string, number> {
+  const out: Record<string, number> = {}
+  for (const g of skillGrants(calling, background)) out[g.skill] = (out[g.skill] ?? 0) + g.ranks
+  return out
+}
+
+/** Guided creation keeps the skills locked until a Background is chosen, since it decides where 2 ranks go. */
+export const skillsLocked = (sheet: CharacterSheet) => !sheet.background.trim()
+
+/** Whether guided creation lets this skill go up one: unlocked, a rank left to spend, and below the max rank. */
+export function canRaiseSkill(sheet: CharacterSheet, skill: string): boolean {
+  const max = sheet.level >= 7 ? character.skillRank.maxAtLevel7 : character.skillRank.max
+  return !skillsLocked(sheet) && skillBudget(sheet).left > 0 && (sheet.skills[skill] ?? 0) < max
+}
+
+/** Whether guided creation lets this skill go down one: unlocked, and not below the ranks you were given. */
+export function canLowerSkill(sheet: CharacterSheet, skill: string): boolean {
+  return !skillsLocked(sheet) && (sheet.skills[skill] ?? 0) > (grantedSkills(sheet.calling, sheet.background)[skill] ?? 0)
+}
+
+/** Take the old given ranks off and put the new ones on, keeping every rank the player spent. */
+function regrant(skills: Record<string, number>, before: Record<string, number>, after: Record<string, number>) {
+  const out = { ...skills }
+  for (const [skill, ranks] of Object.entries(before)) out[skill] = Math.max(0, (out[skill] ?? 0) - ranks)
+  for (const [skill, ranks] of Object.entries(after)) out[skill] = (out[skill] ?? 0) + ranks
+  return Object.fromEntries(Object.entries(out).filter(([, ranks]) => ranks > 0))
 }
 
 /**
@@ -199,6 +302,7 @@ export function withCalling(sheet: CharacterSheet, name: string): CharacterSheet
   return {
     ...sheet,
     calling: name,
+    skills: sheet.level === 1 ? regrant(sheet.skills, grantedSkills(sheet.calling, sheet.background), grantedSkills(name, sheet.background)) : sheet.skills,
     signature: ownSignature ? sheet.signature : next?.signature ?? '',
     talents: sheet.talents.filter(t => !oldTalents.has(t)),
     spells,

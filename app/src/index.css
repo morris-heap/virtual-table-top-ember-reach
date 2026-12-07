@@ -346,8 +346,11 @@ button.brand:hover span, a.brand:hover span { color: var(--ember); }
 .cs-attr small, .cs-vital small { font-size: .7rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; justify-content: center; }
 .cs-attr.bane { border-color: var(--bad); background: var(--bad-soft); }
 .cs-bonus { font-size: .7rem; color: var(--ember); font-weight: 600; }
-.cs-array { margin: 4px 0 0; font-size: .85rem; color: var(--muted); display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
-.cs-chip { border: 1px solid var(--border); border-radius: 999px; padding: 1px 9px; font-weight: 700; color: var(--text); }
+.cs-array { margin: 8px 0 0; font-size: .85rem; color: var(--muted); display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+.cs-array p { margin: 0; }
+.cs-array p b { color: var(--text); font-size: 1rem; }
+.cs-array p b.cs-ok { color: var(--good); }
+.cs-bonus-pick { min-width: 12rem; }
 
 .cs-vitals { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
 .cs-vital { border-radius: 12px; background: var(--bg); padding: 8px 10px; display: grid; gap: 2px; align-content: start; }
@@ -373,7 +376,7 @@ button.brand:hover span, a.brand:hover span { color: var(--ember); }
 .cs-skill.weapon { font-weight: 700; }
 .cs-dots { letter-spacing: 2px; color: var(--ember); font-size: .75rem; white-space: nowrap; }
 .cs-dots .off { color: var(--border); }
-.cs-src { font-size: .65rem; color: var(--ember); margin-left: 4px; }
+.cs-given { margin-left: 6px; }
 
 .cs table { width: 100%; border-collapse: collapse; font-size: .9rem; }
 .cs th { text-align: left; font-size: .7rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 600; padding: 4px 6px; }

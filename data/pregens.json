@@ -1,6 +1,6 @@
 {
   "$comment": "The playtest packet's pre-made level 1 heroes, one per Calling (VTTER-11). Each is a character sheet the API accepts (api/src/sheet.ts). Source of truth: rules/core-rules.md §3 (making a hero), §4 (Callings), §5.3 (spells), §7 (gear). playtest/heroes.md prints them: change both together. app/src/engine/pregens.test.ts checks every number against the rules engine and the packet.",
-  "version": "0.8",
+  "version": "0.9",
   "heroes": [
     {
       "name": "Bram Ashguard",

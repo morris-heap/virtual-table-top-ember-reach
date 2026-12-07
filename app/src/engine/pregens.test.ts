@@ -13,7 +13,7 @@ import heroesPage from '../../../playtest/heroes.md?raw'
 import quickstart from '../../../playtest/quickstart.md?raw'
 import packetAdventure from '../../../playtest/soot-kings-hearth.md?raw'
 import {
-  allowances, attributeArray, attributeValue, backgroundInfo, callingInfo, derive, mineralList, signed, skillBudget,
+  allowances, attributePoints, attributeValue, backgroundInfo, callingInfo, derive, mineralList, signed, skillBudget,
   spellList,
 } from './sheet.ts'
 
@@ -49,10 +49,11 @@ describe('the pre-made heroes (data/pregens.json)', () => {
       expect(sheet.talents).toEqual(raw.talents)
     })
 
-    it('takes its Attributes from the starting array and its Ancestry bonus', () => {
-      const array = attributeArray(sheet)
-      expect(array.complete).toBe(true)
-      expect(array.tooHigh).toBe(false)
+    it('spends exactly the starting points, within the limits, plus its Ancestry bonus', () => {
+      const points = attributePoints(sheet)
+      expect(points.left).toBe(0)
+      expect(points.complete).toBe(true)
+      expect(points.tooHigh).toBe(false)
     })
 
     it('spends every skill rank, and keeps its Calling and Background ranks', () => {
