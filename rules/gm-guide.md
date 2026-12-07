@@ -1,4 +1,4 @@
-# Emberreach — GM Guide (v0.3)
+# Emberreach — GM Guide (v0.4)
 
 ## 1. The GM's job
 
@@ -91,11 +91,11 @@ Defense 14 · Grit 40 · Attack DC 14, 8 bite + 4 burning · Moves 2, flies
 *Traits:* immune to fire.
 *Dread (2):* **Flame Breath.** Line attack. Dodge vs DC 14 or take 12 fire damage (half on a success at a cost).
 
-**The Soot King** (Boss, level 2–3 party)
+**The Soot King** (Boss, level 1–2 party)
 Defense 14 · Grit 70 · Attack DC 13, 8 damage · Will DC 13 · Moves 2
 *Traits:* **Boss turns.** After each hero's turn, the Soot King makes one attack or moves.
-**Ash Crown.** Below 35 Grit, the room fills with smoke. Everyone without darkvision is Blinded
-beyond Reach.
+**Ash Crown.** Below 35 Grit, the room fills with smoke. Every hero is Blinded beyond Reach unless they
+can see in darkness (a Stoneborn, or a Wildkin with night eyes).
 *Dread (1):* **Summon Soot.** Call 3 Ash Rats. *(2):* **Smother.** Grab a hero (escape DC 13).
 That hero takes 6 damage at the start of each round.
 
@@ -121,8 +121,8 @@ Budget **threat points** equal to **2 × number of heroes**, adjusted by difficu
 
 ## 5. Starter one-shot: *The Soot King's Hearth* (level 1, 3–4 hours)
 
-*This adventure also ships in the app as [data/adventures/soot-kings-hearth.json](../data/adventures/soot-kings-hearth.json).
-Change both together.*
+*This adventure also ships in the app as [data/adventures/soot-kings-hearth.json](../data/adventures/soot-kings-hearth.json),
+and ready to run in the [playtest packet](../playtest/soot-kings-hearth.md). Change all three together.*
 
 **Hook:** The village of **Brindlecross** grew around a fallen ember that warms the whole valley.
 Three nights ago, the ember went cold. Soot-black rats now pour out of the old Forge vent under
@@ -155,7 +155,7 @@ everyone who helps gets a free long rest in town forever.
 ### Scene 5: The Soot King's Hearth (boss)
 - A huge chamber with the cold ember in the center. The **Soot King**, a smoke elemental crowned
   with ash, is feeding on the ember's last heat.
-- **Terrain:** soot pits (Bane on movement), chains overhead (Athletics to swing across zones),
+- **Terrain:** soot pits (Difficult terrain: entering one costs 2 zones of Speed, core rules §6.3), chains overhead (Athletics to swing across zones),
   and the cold ember itself.
 - **Twist:** any hero can spend their Action touching the ember and making a **Spirit Test (DC 14)**.
   Each success deals 10 radiant damage to the Soot King. With Oswin's sliver, the Test gets a Boon.

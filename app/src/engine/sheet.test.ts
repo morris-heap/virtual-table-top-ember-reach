@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { parseSheet } from '../../../api/src/sheet.ts'
+import character from '../../../data/character.json'
 import {
   allowances, attributeArray, creationSteps, derive, mineralList, signed, skillBudget, spellList,
   withBackground, withCalling, withFullVitals, withKit, woundBanes,
@@ -118,7 +119,7 @@ describe('helpers that fill the sheet in', () => {
     const kit = withKit({ ...kestrel(), calling: 'Mender' })
     expect(kit).toMatchObject({ armor: 'medium', shield: true, silver: 20, supplyDie: 'd8' })
     expect(kit.gear).toContain('holy symbol')
-    expect(kit.gear).toContain('3 Supply')
+    expect(kit.gear).toContain(`Supply die ${character.supplyDice[0]}`)
   })
   it('fills Grit and Ember to full', () => {
     expect(withFullVitals(kestrel())).toMatchObject({ grit: 10, ember: 7 })

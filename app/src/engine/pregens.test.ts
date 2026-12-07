@@ -1,0 +1,154 @@
+// The playtest packet (VTTER-11): its pre-made heroes must be legal level 1 heroes under the rules engine, and the
+// printed packet must show the same numbers as /data. A rule change that moves a number fails here until the packet
+// follows it.
+import { describe, expect, it } from 'vitest'
+import { parseSheet } from '../../../api/src/sheet.ts'
+import adventure from '../../../data/adventures/soot-kings-hearth.json'
+import character from '../../../data/character.json'
+import core from '../../../data/core.json'
+import creation from '../../../data/creation.json'
+import pregens from '../../../data/pregens.json'
+import cheatSheet from '../../../playtest/gm-cheat-sheet.md?raw'
+import heroesPage from '../../../playtest/heroes.md?raw'
+import quickstart from '../../../playtest/quickstart.md?raw'
+import packetAdventure from '../../../playtest/soot-kings-hearth.md?raw'
+import {
+  allowances, attributeArray, attributeValue, backgroundInfo, callingInfo, derive, mineralList, signed, skillBudget,
+  spellList,
+} from './sheet.ts'
+
+const heroes = pregens.heroes.map(h => ({ raw: h, sheet: parseSheet(h) }))
+
+/** Text with its line breaks, bold and italics flattened, compared without case. */
+const flat = (text: string) => text.replace(/[*_]/g, '').replace(/\s+/g, ' ').toLowerCase()
+
+/** One hero's page in heroes.md: from its heading to the next one. */
+function page(name: string, calling: string) {
+  const start = heroesPage.indexOf(`## ${name} — ${calling}\n`)
+  expect(start, `heroes.md has a page for ${name}`).toBeGreaterThanOrEqual(0)
+  const end = heroesPage.indexOf('\n## ', start + 1)
+  return heroesPage.slice(start, end < 0 ? undefined : end)
+}
+
+describe('the pre-made heroes (data/pregens.json)', () => {
+  it('has one hero for each Calling', () => {
+    expect(heroes.map(h => h.sheet.calling).sort()).toEqual([...character.callings].sort())
+  })
+
+  it('matches the rules version', () => {
+    expect(pregens.version).toBe(core.version)
+  })
+
+  describe.each(heroes)('$sheet.name', ({ raw, sheet }) => {
+    const calling = callingInfo(sheet.calling)!
+
+    it('is a level 1 hero the API accepts as it is', () => {
+      expect(sheet.level).toBe(1)
+      expect(sheet.attributes).toEqual(raw.attributes)
+      expect(sheet.skills).toEqual(raw.skills)
+      expect(sheet.talents).toEqual(raw.talents)
+    })
+
+    it('takes its Attributes from the starting array and its Ancestry bonus', () => {
+      const array = attributeArray(sheet)
+      expect(array.complete).toBe(true)
+      expect(array.tooHigh).toBe(false)
+    })
+
+    it('spends every skill rank, and keeps its Calling and Background ranks', () => {
+      expect(skillBudget(sheet).left).toBe(0)
+      for (const [skill, rank] of Object.entries(calling.skills)) expect(sheet.skills[skill]).toBeGreaterThanOrEqual(rank)
+      for (const skill of backgroundInfo(sheet.background)!.skills) expect(sheet.skills[skill]).toBeGreaterThanOrEqual(1)
+      for (const rank of Object.values(sheet.skills)) expect(rank).toBeLessThanOrEqual(character.skillRank.max)
+    })
+
+    it('has as many talents, spells and minerals as it should, all from its Calling', () => {
+      const allowed = allowances(sheet)
+      expect(sheet.talents).toHaveLength(allowed.talents)
+      expect(sheet.spells).toHaveLength(allowed.spells)
+      expect(sheet.minerals).toHaveLength(allowed.minerals)
+      expect(new Set(sheet.talents).size).toBe(sheet.talents.length)
+      for (const talent of sheet.talents) expect(calling.talents.map(t => t.name)).toContain(talent)
+      for (const spell of sheet.spells) expect(spellList(sheet.calling)).toContainEqual(spell)
+      for (const always of calling.casting?.always ?? []) expect(sheet.spells.map(s => s.name)).toContain(always)
+      for (const mineral of sheet.minerals) expect(mineralList(sheet.calling).map(m => m.name)).toContain(mineral)
+      expect(sheet.signature).toBe(calling.signature)
+    })
+
+    it('starts at full Grit and Ember', () => {
+      const d = derive(sheet)
+      expect(sheet.grit).toBe(d.maxGrit)
+      expect(sheet.ember).toBe(d.maxEmber)
+    })
+
+    it('carries its Calling kit and Background contact', () => {
+      expect(sheet.armor).toBe(calling.armor)
+      expect(sheet.shield).toBe(calling.shield)
+      expect(sheet.silver).toBe(creation.startingSilver)
+      expect(sheet.supplyDie).toBe(character.supplyDice[0])
+      expect(sheet.contacts).toContain(backgroundInfo(sheet.background)!.contact)
+    })
+
+    it('adds the right Attribute and skill to each attack', () => {
+      for (const attack of sheet.attacks) {
+        const spell = sheet.spells.find(s => s.name === attack.name)
+        if (spell) {
+          const cast = attributeValue(sheet, calling.casting!.attribute) + (sheet.skills.Spellcraft ?? 0)
+          expect(attack.toHit, attack.name).toBe(signed(cast))
+          continue
+        }
+        const skill = attack.properties.includes('Range') ? 'Ranged' : 'Melee'
+        const options = ['Might', 'Grace'].map(a => attributeValue(sheet, a))
+          .filter(value => signed(value + (sheet.skills[skill] ?? 0)) === attack.toHit)
+        expect(options, `${attack.name} to hit ${attack.toHit}`).not.toHaveLength(0)
+        expect(options.some(value => attack.damage.includes(`+ ${value}`)), `${attack.name} damage ${attack.damage}`).toBe(true)
+      }
+    })
+
+    it('is printed in heroes.md with the same numbers', () => {
+      const text = page(sheet.name, sheet.calling)
+      const d = derive(sheet)
+      const attributes = core.attributes.map(a => signed(attributeValue(sheet, a))).join(' | ')
+      expect(text).toContain(`| ${attributes} |`)
+      expect(text).toContain(`| ${d.maxGrit} | ${d.maxEmber} | ${signed(d.dodge)} | ${signed(d.will)} | ${d.speed} | ${d.woundSlots} |`)
+      expect(text).toContain(`*${sheet.ancestry} `)
+      expect(text).toContain(`${sheet.background} · level ${sheet.level}`)
+      expect(text).toContain(`**Oath:** ${sheet.oath}`)
+      expect(text).toContain(`**Skills:** ${Object.entries(raw.skills).map(([k, v]) => `${k} ${v}`).join(', ')}\n`)
+      for (const a of sheet.attacks) expect(text).toContain(`| ${a.name} | ${a.toHit} | ${a.damage} |`)
+      expect(text).toContain(`**Signature: ${calling.signature}`)
+      for (const talent of sheet.talents) expect(text).toContain(`**${talent}`)
+      for (const s of sheet.spells) expect(text).toContain(`| ${s.name} | ${s.ember} | ${s.target} | ${s.effect} |`)
+      for (const m of sheet.minerals) {
+        const mineral = mineralList(sheet.calling).find(x => x.name === m)!
+        expect(text).toContain(`| ${m} | ${mineral.vein} | ${mineral.temper} |`)
+      }
+    })
+  })
+})
+
+describe('the printed packet (playtest/)', () => {
+  it('prints every foe with the adventure\'s numbers', () => {
+    for (const foe of adventure.enemies) {
+      const line = new RegExp(`\\*\\*${foe.name}\\*\\* \\([^)]*\\) — Defense (\\d+) · Grit (\\d+)(?: each)? · Attack DC (\\d+) · ([^·]+) ·`)
+      const match = packetAdventure.match(line)
+      expect(match, foe.name).not.toBeNull()
+      expect(match!.slice(1, 4).map(Number)).toEqual([foe.defense, foe.grit, foe.attackDc])
+      expect(match![4]).toContain(foe.damage.split(' ')[0])
+      if (foe.willDc !== null) expect(packetAdventure).toContain(`Will DC ${foe.willDc}`)
+      for (const trait of foe.traits) expect(flat(packetAdventure)).toContain(flat(trait))
+    }
+  })
+
+  it('prints the Difficulties and Momentum costs from data/core.json', () => {
+    for (const { name, dc } of core.difficulties) expect(quickstart).toContain(`| ${name} | ${dc} |`)
+    expect(cheatSheet).toContain(`| ${core.difficulties.map(d => d.dc).join(' | ')} |`)
+    for (const { cost, effect } of core.momentum.costs) expect(quickstart).toContain(`| ${cost} | ${effect} |`)
+    expect(quickstart).toContain(`up to **${core.momentum.max}** Momentum`)
+  })
+
+  it('names one hero for each Calling in heroes.md', () => {
+    const headings = [...heroesPage.matchAll(/^## .+ — (\w+)$/gm)].map(m => m[1])
+    expect(headings.sort()).toEqual([...character.callings].sort())
+  })
+})

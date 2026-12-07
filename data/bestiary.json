@@ -329,8 +329,8 @@
       "id": "soot-king",
       "name": "The Soot King",
       "tier": "boss",
-      "levelMin": 2,
-      "levelMax": 3,
+      "levelMin": 1,
+      "levelMax": 2,
       "tags": [
         "boss",
         "smoke",
@@ -346,7 +346,7 @@
       "moves": "2",
       "traits": [
         "Boss turns. After each hero's turn, the Soot King makes one attack or moves.",
-        "Ash Crown. Below 35 Grit, the room fills with smoke. Everyone without darkvision is Blinded beyond Reach."
+        "Ash Crown. Below 35 Grit, the room fills with smoke. Every hero is Blinded beyond Reach unless they can see in darkness (a Stoneborn, or a Wildkin with night eyes)."
       ],
       "dread": [
         "(1) Summon Soot. Call 3 Ash Rats.",

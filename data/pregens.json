@@ -1,0 +1,181 @@
+{
+  "$comment": "The playtest packet's pre-made level 1 heroes, one per Calling (VTTER-11). Each is a character sheet the API accepts (api/src/sheet.ts). Source of truth: rules/core-rules.md §3 (making a hero), §4 (Callings), §5.3 (spells), §7 (gear). playtest/heroes.md prints them: change both together. app/src/engine/pregens.test.ts checks every number against the rules engine and the packet.",
+  "version": "0.8",
+  "heroes": [
+    {
+      "name": "Bram Ashguard",
+      "ancestry": "Stoneborn",
+      "calling": "Warden",
+      "background": "Caravan guard",
+      "oath": "I will stand between Brindlecross and whatever climbs out of the dark.",
+      "attributes": { "might": 4, "grace": 1, "wits": 1, "lore": -1, "spirit": 2, "presence": 0 },
+      "grit": 21,
+      "ember": 4,
+      "skills": { "Melee": 2, "Athletics": 2, "Survival": 1, "Intimidate": 1, "Notice": 1 },
+      "attacks": [
+        { "name": "Sword", "toHit": "+6", "damage": "d8 + 4", "properties": "Versatile, one-handed with your shield", "notes": "" }
+      ],
+      "signature": "Bulwark",
+      "talents": ["Taunt", "Shield Wall"],
+      "armor": "heavy",
+      "shield": true,
+      "silver": 20,
+      "supplyDie": "d8",
+      "gear": "Sword, shield, plate armor. Backpack, bedroll, rope, torches.",
+      "contacts": "A merchant who trusts you (from Caravan guard)",
+      "notes": "Plate gives a Bane on Stealth and on Athletics to climb or swim."
+    },
+    {
+      "name": "Vesh Quickcinder",
+      "ancestry": "Wildkin",
+      "calling": "Blade",
+      "background": "Deserter",
+      "oath": "I will make my old captain answer for the village we left to burn.",
+      "attributes": { "might": 1, "grace": 4, "wits": 2, "lore": -1, "spirit": 0, "presence": 1 },
+      "grit": 15,
+      "ember": 6,
+      "skills": { "Melee": 3, "Athletics": 2, "Stealth": 1, "Notice": 1 },
+      "attacks": [
+        { "name": "Twin short swords", "toHit": "+7", "damage": "d6 + 4", "properties": "Light. Twin Fang: roll two d6, keep the higher", "notes": "Throwable (Near)" }
+      ],
+      "signature": "Flurry",
+      "talents": ["Twin Fang", "Riposte"],
+      "armor": "light",
+      "shield": false,
+      "silver": 20,
+      "supplyDie": "d8",
+      "gear": "Two short swords, leather armor. Backpack, bedroll, rope, torches.",
+      "contacts": "An old squad-mate, still enlisted (from Deserter)",
+      "notes": "Fox Wildkin. Beast perk: keen nose."
+    },
+    {
+      "name": "Tally Brasswick",
+      "ancestry": "Hollowborn",
+      "calling": "Hexer",
+      "background": "Hedge scholar",
+      "oath": "I will learn which Forge-smith built me, and why.",
+      "attributes": { "might": -1, "grace": 1, "wits": 2, "lore": 4, "spirit": 1, "presence": 0 },
+      "grit": 10,
+      "ember": 8,
+      "skills": { "Spellcraft": 2, "Arcana": 2, "History": 1, "Notice": 1, "Craft": 1 },
+      "attacks": [
+        { "name": "Ember Bolt", "toHit": "+6", "damage": "1d10 fire", "properties": "Spell, 0 Ember, range Far", "notes": "" },
+        { "name": "Dagger", "toHit": "+1", "damage": "d6 + 1", "properties": "Light, Grace", "notes": "Throwable (Near)" }
+      ],
+      "signature": "Arcane Casting",
+      "talents": ["Ember Shield", "Familiar"],
+      "spells": [
+        { "name": "Ember Bolt", "ember": 0, "target": "1 foe, Defense", "effect": "1d10 fire damage, range far" },
+        { "name": "Shatter", "ember": 1, "target": "1 zone, Defense", "effect": "2d6 thunder damage to all, objects crack" },
+        { "name": "Binding Glyph", "ember": 1, "target": "1 foe, Resolve", "effect": "Target cannot move until it passes DC 12 at the end of its turn" }
+      ],
+      "armor": "none",
+      "shield": false,
+      "silver": 20,
+      "supplyDie": "d8",
+      "gear": "A brass orb (focus), dagger, a spellbook, ink. Backpack, bedroll, rope, torches.",
+      "contacts": "A rival academic (from Hedge scholar)",
+      "notes": "Hollowborn: healing magic heals you for half; a Craft Test during a rest repairs you fully. Your familiar is a moth of living ember."
+    },
+    {
+      "name": "Tamsin Hale",
+      "ancestry": "Emberkin",
+      "calling": "Mender",
+      "background": "Temple foundling",
+      "oath": "I will see the Last Flame lit in every hearth of the Reach.",
+      "attributes": { "might": 2, "grace": 0, "wits": 1, "lore": -1, "spirit": 4, "presence": 1 },
+      "grit": 15,
+      "ember": 8,
+      "skills": { "Spellcraft": 2, "Medicine": 2, "Insight": 1, "Melee": 1, "Persuade": 1 },
+      "attacks": [
+        { "name": "Mace", "toHit": "+3", "damage": "d8 + 2, +1d4 fire", "properties": "Versatile, one-handed with your shield", "notes": "Searing Faith adds the fire" },
+        { "name": "Radiant Lash", "toHit": "+6", "damage": "1d8 radiant", "properties": "Spell, 0 Ember", "notes": "Undead take a Bane next turn" }
+      ],
+      "signature": "Divine Casting",
+      "talents": ["Searing Faith", "Last Rites"],
+      "spells": [
+        { "name": "Mend Wounds", "ember": 1, "target": "Ally in reach, auto", "effect": "Heal 2d6 + Spirit Grit" },
+        { "name": "Radiant Lash", "ember": 0, "target": "1 foe, Defense", "effect": "1d8 radiant damage. Undead take a Bane next turn" },
+        { "name": "Bless", "ember": 1, "target": "Allies in zone", "effect": "Boon on their next Test" }
+      ],
+      "armor": "medium",
+      "shield": true,
+      "silver": 20,
+      "supplyDie": "d8",
+      "gear": "Mace, shield, chain armor, a holy symbol, bandages (3 uses: +1d6 Grit). Backpack, bedroll, rope, torches.",
+      "contacts": "A priest of the Last Flame (from Temple foundling)",
+      "notes": "Chain gives a Bane on Stealth. Emberkin: halve fire and cold damage; once per rest, shed light or ignite something you touch."
+    },
+    {
+      "name": "Corrin Thistlewhit",
+      "ancestry": "Wildkin",
+      "calling": "Pathfinder",
+      "background": "Ash-farmer",
+      "oath": "I will find what drove the Reach wolves out of the high woods.",
+      "attributes": { "might": 1, "grace": 3, "wits": 3, "lore": -1, "spirit": 1, "presence": 0 },
+      "grit": 14,
+      "ember": 5,
+      "skills": { "Ranged": 2, "Survival": 1, "Nature": 1, "Athletics": 1, "Notice": 1, "Stealth": 1 },
+      "attacks": [
+        { "name": "Bow", "toHit": "+5", "damage": "d8 + 3", "properties": "Range Far, 20 arrows", "notes": "" },
+        { "name": "Hunting knife", "toHit": "+3", "damage": "d6 + 3", "properties": "Light, Grace", "notes": "Throwable (Near)" }
+      ],
+      "signature": "Quarry",
+      "talents": ["Volley", "Pinning Shot"],
+      "armor": "light",
+      "shield": false,
+      "silver": 20,
+      "supplyDie": "d8",
+      "gear": "Bow and 20 arrows, hunting knife, leather armor, a snare kit. Backpack, bedroll, rope, torches.",
+      "contacts": "A village elder who owes you a favor (from Ash-farmer)",
+      "notes": "Owl Wildkin. Beast perk: night eyes, so you can see in darkness."
+    },
+    {
+      "name": "Lark Penhallow",
+      "ancestry": "Human",
+      "calling": "Silvertongue",
+      "background": "Street performer",
+      "oath": "I will win back the song a Lanthorn lordling stole from my mother.",
+      "attributes": { "might": -1, "grace": 2, "wits": 1, "lore": 1, "spirit": 0, "presence": 4 },
+      "grit": 10,
+      "ember": 7,
+      "skills": { "Persuade": 3, "Deceive": 1, "Stealth": 1, "Perform": 1, "Sleight": 1, "Insight": 1, "Melee": 1 },
+      "attacks": [
+        { "name": "Rapier", "toHit": "+3", "damage": "d6 + 2", "properties": "Light, Grace", "notes": "Opening: +2d6 once a round" }
+      ],
+      "signature": "Opening",
+      "talents": ["Inspire", "Silver Song", "Mockery"],
+      "armor": "light",
+      "shield": false,
+      "silver": 20,
+      "supplyDie": "d8",
+      "gear": "Rapier, leather armor, a disguise kit, lockpicks, 1 vial of poison (+1d6, one hit). Backpack, bedroll, rope, torches.",
+      "contacts": "A gossip who hears everything (from Street performer)",
+      "notes": "Human: +1 to Presence, plus 1 skill rank and 1 talent."
+    },
+    {
+      "name": "Odda Flintmaw",
+      "ancestry": "Human",
+      "calling": "Kilnheart",
+      "background": "Forge-scavenger",
+      "oath": "I will taste a Deep mineral no Kilnheart has named.",
+      "attributes": { "might": 4, "grace": 2, "wits": 1, "lore": -1, "spirit": 1, "presence": 0 },
+      "grit": 17,
+      "ember": 6,
+      "skills": { "Melee": 3, "Craft": 2, "Notice": 1, "Athletics": 1, "Survival": 1 },
+      "attacks": [
+        { "name": "Axe, two-handed", "toHit": "+7", "damage": "d10 + 4", "properties": "Versatile", "notes": "Sulfur adds +1d4 fire; Last Spark adds +2d6" }
+      ],
+      "signature": "Crucible",
+      "talents": ["Twin Draught", "Last Spark", "Tempered Gut"],
+      "minerals": ["Sulfur", "Rootstone", "Marrowsalt"],
+      "armor": "light",
+      "shield": false,
+      "silver": 20,
+      "supplyDie": "d8",
+      "gear": "Axe, leather armor, a mineral pouch, a mortar and pestle. Backpack, bedroll, rope, torches.",
+      "contacts": "A fence in the Ruin Market (from Forge-scavenger)",
+      "notes": "Human: +1 to Might, plus 1 skill rank and 1 talent."
+    }
+  ]
+}

@@ -134,7 +134,7 @@ export function helpFor(topic: string, sheet: CharacterSheet): Help {
     }
     case 'gear': return {
       title: 'Gear', ...base,
-      paragraphs: [calling ? `${sheet.calling} kit: ${calling.kit}. Plus backpack, bedroll, rope, torches, ${creation.startingSupply} Supply and ${creation.startingSilver} silver.` : 'Pick a Calling to see its kit.',
+      paragraphs: [calling ? `${sheet.calling} kit: ${calling.kit}. Plus backpack, bedroll, rope, torches, your Supply die at ${character.supplyDice[0]} and ${creation.startingSilver} silver.` : 'Pick a Calling to see its kit.',
         'Heavy armor needs Might +1. Medium and heavy armor give a Bane on some Tests.'],
       rule: rule('Core rules §7.3 Calling kits', '73-calling-kits'),
     }
