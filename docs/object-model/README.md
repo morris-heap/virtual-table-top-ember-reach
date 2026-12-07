@@ -159,7 +159,7 @@ A Side is Entities that win or lose together. It isn't an object. It is stored i
 | **Who defines the Sides** | The Scenario's author | The GameSet, once |
 | **How an Entity gets its Side** | From its roster | From its type. The GM can change it |
 | **Used for** | Turn order, victory, score, hidden units | Heroes' Phase and Foes' Phase, and party vision |
-| **Who controls it** | The Players the Game assigns | Each player their own heroes, the GM the rest |
+| **Who controls it** | The Players the Game assigns | Each player their own heroes and the ally attached to them (core rules §6.10), the GM the rest |
 
 A Side with no Entities left still exists and keeps its score. During a Game **the API refuses a player's edit to
 `side`**, or a player could take control of a unit or see through it. Only the GM, or the GameSet's own rules (a captured

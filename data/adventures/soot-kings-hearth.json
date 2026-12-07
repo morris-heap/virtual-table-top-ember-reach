@@ -53,7 +53,7 @@
       "id": "goblin-camp",
       "title": "The goblin camp",
       "type": "choice",
-      "text": "Four Cinder Goblins serve the Soot King out of fear. Talking them over (Wary to Friendly) can turn them into allies or guides. Fighting them is a Hard encounter.",
+      "text": "Four Cinder Goblins serve the Soot King out of fear. Talking them over (Wary to Friendly) can turn them into allies or guides. Fighting them is a Hard encounter. As allies (core rules §6.10), each hero can take one goblin into the Soot King's fight: it acts on that hero's turn, attacks at d20 + 2, dodges at d20 + 2 and flees at 0 Grit. Any goblins left over guide the heroes down to the Hearth.",
       "enemies": [
         {
           "id": "cinder-goblin",
