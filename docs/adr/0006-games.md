@@ -1,6 +1,6 @@
 # ADR 0006: Games
 
-- **Status:** Accepted (2026-11-22). Amended 2026-11-23 for heroes in a Game (VTTER-77).
+- **Status:** Accepted (2026-11-22). Amended 2026-11-23 for heroes in a Game (VTTER-77), and 2026-12-06 for a hero's live state (VTTER-158).
 - **Jira:** VTTER-72 (in VTTER-46, UI / UX). Builds on [ADR 0005](0005-profile-and-adventures.md). Follow-ups: VTTER-73 friends list.
 
 ## Context
@@ -60,7 +60,18 @@ Choosing a hero was added by VTTER-77 (below). Playing the scenes themselves com
 - A deleted GM account leaves its Games behind. Account deletion isn't built yet.
 - **A hero in a Game is a reference, not a copy** (VTTER-77), so sheet edits show up at the table at once and there is no
   sync. The flip side: the hero is the live sheet, so a Game can't hold a hero "as it was" at a session, and a player can
-  still edit mid-session. Snapshots belong with playing scenes.
+  still edit mid-session. Snapshots belong with playing scenes. *Update 2026-12-06 (VTTER-158): the hero's live state
+  belongs to the Game instead. See below.*
+
+- *Update 2026-12-06 ([decision](../decisions/2026-12-06-hero-live-state.md), VTTER-158), not built:* **a hero's live
+  state is the Game's, not the hero's.** Current Grit, Ember, Wounds, conditions, Down and the Supply die are table state
+  stored with the Game, in the Game owner's partition, keyed by hero id. They are never stored on the hero item or the
+  member pointer, and VTTER-87 picks the item layout. The state starts from the sheet at maximum. Everything else is
+  still read from the live sheet. The hero's owner and the GM may set values, the engine changes them through rules,
+  and no other member can (403; a non-member gets 404). A hero in two Games has two states, and a withdrawn hero keeps
+  its state until the adventure ends. When the GM ends the adventure, the API writes the changes to Wounds, the Supply
+  die, the Oath and death back to the hero record. It is the only write to a hero that isn't the owner's. Grit and Ember
+  go back to maximum. Leaving or being removed ends the adventure for that hero, and deleting the Game writes nothing.
 - Turn order and playing scenes are still not here. Maps (VTTER-74) and chapters (VTTER-75) will hang off the
   adventure, so a Game keeps pointing at an adventure by `{source, id}` and not at a copy.
 
