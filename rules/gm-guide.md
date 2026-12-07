@@ -1,4 +1,4 @@
-# Emberreach — GM Guide (v0.2)
+# Emberreach — GM Guide (v0.3)
 
 ## 1. The GM's job
 
@@ -31,6 +31,9 @@ Moves    X zones
 Traits   passive abilities
 Dread    abilities that cost the GM's Dread
 ```
+
+**A foe that becomes an ally** (core rules §6.10) keeps its block. The player it is attached to rolls for it, with
+each DC as a bonus of DC − 10, and it acts on that hero's turn. Its Dread abilities don't work while it's an ally.
 
 ### 2.1 Tiers
 
@@ -111,6 +114,8 @@ Budget **threat points** equal to **2 × number of heroes**, adjusted by difficu
 
 - **Easy:** budget × 0.5 · **Standard:** × 1 · **Hard:** × 1.5 · **Deadly:** × 2
 - Add terrain (a burning bridge, a collapsing floor, a lever) to most fights. Give heroes things to *do*.
+- **Allies** (core rules §6.10) don't change the budget, so they make a fight easier: they are the heroes' reward.
+  To keep a fight as hard, add each ally's threat cost to the budget.
 
 ---
 
@@ -143,6 +148,9 @@ everyone who helps gets a free long rest in town forever.
 ### Scene 4: The goblin camp (choice)
 - 4 Cinder Goblins serve the Soot King out of fear. Talking them over (Wary → Friendly) can turn
   them into allies or guides. Fighting them is a Hard encounter.
+- **As allies** (core rules §6.10): each hero can take one goblin into the Soot King's fight. It acts on that hero's
+  turn, attacking at d20 + 2 and dodging at d20 + 2, and flees at 0 Grit. Any goblins left over guide the heroes
+  down to the Hearth.
 
 ### Scene 5: The Soot King's Hearth (boss)
 - A huge chamber with the cold ember in the center. The **Soot King**, a smoke elemental crowned

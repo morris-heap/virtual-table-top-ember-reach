@@ -1,6 +1,6 @@
 {
-  "$comment": "Core resolution data. Source of truth: rules/core-rules.md §2, §6.3 and §6.7. Change both together (see CLAUDE.md).",
-  "version": "0.6",
+  "$comment": "Core resolution data. Source of truth: rules/core-rules.md §2, §6.3, §6.7 and §6.10. Change both together (see CLAUDE.md).",
+  "version": "0.7",
   "difficulties": [
     { "name": "Easy", "dc": 8 },
     { "name": "Standard", "dc": 12 },
@@ -16,6 +16,13 @@
   "party": {
     "min": 1,
     "recommendedMax": 5
+  },
+  "allies": {
+    "perHero": 1,
+    "bonusFromDc": 10,
+    "attacksPerRound": 1,
+    "minAttitude": "friendly",
+    "addsMomentum": false
   },
   "movement": {
     "difficultCost": 2,

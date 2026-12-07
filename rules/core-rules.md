@@ -1,4 +1,4 @@
-# Emberreach — Core Rules (v0.6)
+# Emberreach — Core Rules (v0.7)
 
 > First pass. All numbers are placeholders until playtesting.
 
@@ -351,7 +351,7 @@ replace your held mineral.
 
 Combat runs in **rounds**. Each round has two phases:
 
-1. **Heroes' Phase:** heroes act **in any order they agree on**.
+1. **Heroes' Phase:** heroes act **in any order they agree on**. An ally acts on its hero's turn (§6.10).
 2. **Foes' Phase:** the GM acts with all foes.
 
 **Ambush:** if a side is surprised, the other side gets a full free phase first.
@@ -482,6 +482,27 @@ The GM spends it to:
 | **Stunned** | No Actions, Fast actions or Reactions. You dodge with a Bane |
 | **Hidden** | Your first attack gets a Boon. Foes must find you first (Notice vs your Stealth) |
 
+### 6.10 Allies
+
+An NPC or foe whose Attitude is **Friendly or better** (§8.4) fights with you if you ask it. The GM moves it to the
+Heroes' side. If its Attitude drops below Friendly, it leaves the fight.
+
+- **One ally per hero.** Your ally acts **on your turn**, before or after you. It gets **1 Move and 1 Action**
+  (attack, Dash, Help, Hide, Ready): no Fast action, no Reaction, no spells. It adds no turn to the round.
+- **You control it and you roll for it.** The GM can refuse an act against its nature (§8.4).
+- **Its DCs become bonuses: DC − 10.**
+  - **Attack:** d20 + (its Attack DC − 10) vs the foe's Defense. A hit deals its listed damage, a Glancing hit half
+    (round down), a Critical double.
+  - **Dodge:** d20 + (its Defense − 10) vs the attacker's Attack DC, with the results in §6.5.
+  - **Will:** d20 + (its Will DC − 10). With no Will DC, use its Resolve − 10, then its Defense − 10.
+- **One attack per round**, whatever its tier. A Minion swarm counts as one ally.
+- Its Traits work. Its **Dread abilities don't**.
+- Its Strong successes **add no Momentum**, but the party can spend Momentum on its rolls.
+- **At 0 Grit** it's out of the fight: it flees or falls, the GM says which. It takes no Wounds and makes no death rolls.
+- More allies than heroes? The extras don't fight. They guide, hold a door, or carry the wounded.
+
+*Example:* a Cinder Goblin (Attack DC 12, Defense 12) attacks at d20 + 2 and dodges at d20 + 2.
+
 ---
 
 ## 7. Gear
@@ -550,6 +571,7 @@ NPCs have an **Attitude**: Hostile → Wary → Neutral → Friendly → Devoted
 A successful Persuade, Deceive, or Intimidate Test (with a reasonable pitch) shifts
 the NPC one step. A strong success shifts two. Failure may shift it the wrong way.
 **No roll can make someone act against their core nature.** Roleplay sets the Boons and Banes.
+An NPC at Friendly or better can fight at your side as an ally (§6.10).
 
 ---
 
