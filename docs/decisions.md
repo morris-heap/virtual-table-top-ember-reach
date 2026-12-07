@@ -25,8 +25,9 @@ Entry format: `### YYYY-MM-DD — Title` · **Decision** · **Why** · **Affects
    Filling all Wound slots means Down.
 6. **Side-based turns:** a Heroes' Phase (any order), then a Foes' Phase.
 7. **Shared pools:** party Momentum vs the GM's Dread.
-8. **Attributes are flat modifiers** (Might, Grace, Wits, Lore, Spirit, Presence). Starting array is
-   +3, +2, +1, +1, 0, −1.
+8. **Attributes are flat modifiers** (Might, Grace, Wits, Lore, Spirit, Presence). Starting Attributes are a
+   point-buy: 6 points, max +3 on one Attribute, one may drop to −1 for a 7th point (amended 2026-12-06,
+   [VTTER-168](decisions/2026-12-06-attribute-point-buy.md)).
 9. **Original IP only:** our own setting (Emberreach) and terms. No copied names or text from other games.
 
 ## Settled rules (2026-11-21, v0.2) — locked
@@ -69,6 +70,7 @@ Emberreach rules above apply to Emberreach only.
 
 | Date | Decision (ticket) | Locked rule in one line | Full entry |
 |---|---|---|---|
+| 12-06 | Starting Attributes are a point-buy (VTTER-168) | Core rules **v0.9**. Every Attribute starts at 0 with 6 points, 1 point = +1. Max +3 before Ancestry, on one Attribute only; one may drop to −1 for a 7th point. Then the Ancestry bonus (+4 cap at level 1). Same total (+6) and peak as the old array, which stays legal. The sheet stores `ancestryBonus`. Calling and Background skill ranks go on for you; skills stay locked until a Background is chosen. Guided steppers (Attributes and skills) stop at the limits; saving is never blocked. | [file](decisions/2026-12-06-attribute-point-buy.md) |
 | 12-06 | Fixes the playtest packet needed (VTTER-11) | Core rules **v0.8**, GM guide v0.4. Soot pits are Difficult terrain (no more "Bane on movement"). The Soot King is a Boss for a level 1–2 party, numbers unchanged. Ash Crown blinds every hero beyond Reach unless they see in darkness (Stoneborn, Wildkin night eyes); no "darkvision". A kit gives your Supply die at d8, not "3 Supply". | [file](decisions/2026-12-06-playtest-packet-fixes.md) |
 | 12-06 | Allies: an NPC or foe that fights with the heroes (VTTER-139) | Core rules **v0.7**, GM guide v0.3. Friendly or better, asked, and the GM moves it to the Heroes' side. Attached to one hero, it acts on that hero's turn (1 Move, 1 Action) and adds no turn. That hero's player controls it and rolls with each DC as a bonus of DC − 10 (attack, dodge, Will). One per hero, one attack a round, no Dread abilities, no Momentum from its Strong successes; out at 0 Grit, no Wounds. | [file](decisions/2026-12-06-allies.md) |
 | 12-06 | A hero's live state during a Game (VTTER-158) | Current Grit, Ember, Wounds, conditions, Down and the Supply die are the Game's table state, keyed by hero and never stored on the hero record. They start from the sheet at maximum. The owner and GM set values directly, the engine changes them through rules, and nobody else can. A hero in two Games has two states, and a swapped-out hero keeps its own. When the GM ends the adventure, the API writes Wounds, Supply, a spent Oath and death back as changes; Grit and Ember go back to maximum. | [file](decisions/2026-12-06-hero-live-state.md) |

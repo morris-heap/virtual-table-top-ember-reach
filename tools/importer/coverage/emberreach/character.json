@@ -1279,16 +1279,16 @@
     {
       "id": "step-attributes",
       "source": "../../rules/core-rules.md §3 step 3, §3.1",
-      "title": "Assign the Attribute array",
+      "title": "Buy Attributes with points",
       "status": "rated",
       "coverage": "partial",
       "gaps": [
         "choice"
       ],
-      "note": "Each number must be used once. A formula can compare the total, not that the six values are the array.",
+      "note": "6 points, or 7 with one Attribute at −1, always total +6. The limits (one +3 at most, one −1 at most) count Attributes, which a formula can't do.",
       "rule": {
         "formulas": {
-          "array-total-is-legal": "base-might + base-grace + base-wits + base-lore + base-spirit + base-presence == 6"
+          "points-total-is-legal": "base-might + base-grace + base-wits + base-lore + base-spirit + base-presence == 6"
         }
       }
     },

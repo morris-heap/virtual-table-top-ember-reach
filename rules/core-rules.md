@@ -1,4 +1,4 @@
-# Emberreach — Core Rules (v0.8)
+# Emberreach — Core Rules (v0.9)
 
 > First pass. All numbers are placeholders until playtesting.
 
@@ -72,7 +72,7 @@ Hero against an NPC (arm wrestling, a chase): the hero rolls against a DC of
 
 1. Pick an **Ancestry** (§3.2)
 2. Pick a **Calling** (your class, §4)
-3. Assign **Attributes** (§3.1)
+3. Buy **Attributes** with points (§3.1)
 4. Pick a **Background**: gives 2 skill ranks and a starting contact (§3.4)
 5. Spend **2 more skill ranks** anywhere
 6. Choose **gear** from your Calling kit (§7)
@@ -92,8 +92,13 @@ Six attributes. The number on your sheet is **added directly to rolls** (no conv
 | **Spirit** | Willpower, faith, inner fire, divine magic, resisting fear |
 | **Presence** | Charm, intimidation, leadership, deception |
 
-**Starting array:** assign **+3, +2, +1, +1, 0, −1** however you like, then apply your Ancestry bonus
-(maximum +4 at level 1).
+**Starting points:** every Attribute starts at 0. Spend **6 points**, each raising one Attribute by 1.
+
+- Raise an Attribute to **+3** at most, and only **one** Attribute to +3.
+- You may lower **one** Attribute to **−1** to get a 7th point.
+- Then apply your Ancestry bonus (maximum **+4** at level 1).
+
+For example: +3, +2, +1, +1, 0, −1, or +2, +2, +2, 0, 0, 0.
 
 ### 3.2 Ancestries
 

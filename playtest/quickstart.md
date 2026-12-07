@@ -1,4 +1,4 @@
-# Emberreach Quickstart (rules v0.8)
+# Emberreach Quickstart (rules v0.9)
 
 *A hundred years ago the Sun Forge cracked. Embers fall from the sky, and where one lands it can become a town's
 hearth or a monster's heart. You are an Ember-bearer: someone with a spark in them who carries light into the dark.*

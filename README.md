@@ -7,7 +7,7 @@ A fantasy tabletop roleplaying game in the classic dungeon-crawl structure:
 a Game Master (the **Warden of Tales**, or just GM) runs the world, 3–5 players run heroes,
 and the group explores ruins, fights monsters, and levels up over a campaign.
 
-**Status:** v0.8 rules. Nothing has been playtested yet; the [playtest packet](playtest/README.md) is ready.
+**Status:** v0.9 rules. Nothing has been playtested yet; the [playtest packet](playtest/README.md) is ready.
 
 ## The pitch
 
@@ -61,6 +61,7 @@ who can carry light into the dark and bring treasure back.
 - **v0.7:** allies: a Friendly NPC or foe fights on its hero's turn, and that hero's player rolls for it (done).
 - **v0.8:** the [playtest packet](playtest/README.md), and four fixes it needed: soot pits are Difficult terrain, the Soot
   King is for a level 1–2 party, Ash Crown names who sees in darkness, and a kit gives a d8 Supply die (done).
+- **v0.9:** starting Attributes are a point-buy: 6 points, +3 on one Attribute at most, one may drop to −1 (done).
 - **Digital companion (in progress):** the Test roller and Momentum tracker are live. The API for saved
   characters and sign-in (Cognito, VTTER-53) are live. Signed-in players get a Home with their heroes and
   adventures, a profile with a player ID and a Game Master switch, and can write private adventures (VTTER-71).

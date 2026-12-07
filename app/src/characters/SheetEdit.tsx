@@ -2,9 +2,10 @@
 // Layout follows the mockup; the numbers and the rules help come from engine/sheet.ts and engine/help.ts.
 import { useId, type ReactNode } from 'react'
 import character from '../../../data/character.json'
+import creation from '../../../data/creation.json'
 import {
-  allowances, ancestryInfo, attributeArray, BACKGROUNDS, callingInfo, creationSteps, derive, signed, skillBudget,
-  mineralList, SKILLS, spellList, withBackground, withCalling, withFullVitals, withKit, ATTRIBUTE_NAMES, type CharacterSheet,
+  allowances, ancestryInfo, attributePoints, BACKGROUNDS, bonusOptions, callingInfo, canLower, canRaise, canLowerSkill, canRaiseSkill, creationSteps, derive, signed, skillBudget, skillGrants, skillsLocked,
+  mineralList, SKILLS, spellList, withAncestry, withAncestryBonus, withBackground, withCalling, withFullVitals, withKit, ATTRIBUTE_NAMES, type CharacterSheet,
 } from '../engine/sheet.ts'
 import { Field } from './GenericField.tsx'
 import Help from './Help.tsx'
@@ -41,12 +42,15 @@ function Steps({ sheet }: { sheet: CharacterSheet }) {
   )
 }
 
-function Stepper({ label, value, min, max, onChange }: { label: string; value: number; min: number; max: number; onChange: (n: number) => void }) {
+/** −/+ buttons. `canLower`/`canRaise` replace the min/max check where a rule decides (the point-buy). */
+function Stepper({ label, value, min, max, canLower = value > min, canRaise = value < max, show = String, onChange }: {
+  label: string; value: number; min: number; max: number; canLower?: boolean; canRaise?: boolean; show?: (n: number) => string; onChange: (n: number) => void
+}) {
   return (
     <span className="cs-stepper">
-      <button type="button" aria-label={`Lower ${label}`} disabled={value <= min} onClick={() => onChange(value - 1)}>−</button>
-      <b aria-label={`${label} ${value}`}>{value}</b>
-      <button type="button" aria-label={`Raise ${label}`} disabled={value >= max} onClick={() => onChange(value + 1)}>+</button>
+      <button type="button" aria-label={`Lower ${label}`} disabled={!canLower} onClick={() => onChange(value - 1)}>−</button>
+      <b aria-label={`${label} ${value}`}>{show(value)}</b>
+      <button type="button" aria-label={`Raise ${label}`} disabled={!canRaise} onClick={() => onChange(value + 1)}>+</button>
     </span>
   )
 }
@@ -66,8 +70,10 @@ export default function SheetEdit({ sheet, change, error, portrait }: { sheet: C
   const d = derive(sheet)
   const calling = callingInfo(sheet.calling)
   const ancestry = ancestryInfo(sheet.ancestry)
-  const array = attributeArray(sheet)
+  const points = attributePoints(sheet)
+  const options = bonusOptions(sheet.ancestry)
   const budget = skillBudget(sheet)
+  const grants = skillGrants(sheet.calling, sheet.background)
   const allowed = allowances(sheet)
   const maxRank = sheet.level >= 7 ? character.skillRank.maxAtLevel7 : character.skillRank.max
   const guided = sheet.level === character.levels.min
@@ -78,8 +84,6 @@ export default function SheetEdit({ sheet, change, error, portrait }: { sheet: C
   const extraSpells = sheet.spells.filter(s => !knownSpells.has(s.name))
   const minerals = mineralList(sheet.calling)
   const extraMinerals = sheet.minerals.filter(name => !minerals.some(m => m.name === name))
-  const background = BACKGROUNDS.find(b => b.name === sheet.background)
-  const chips = [...array.left]
   const toggle = (list: string[], name: string, on: boolean) => on ? [...list, name] : list.filter(x => x !== name)
 
   return (
@@ -100,7 +104,7 @@ export default function SheetEdit({ sheet, change, error, portrait }: { sheet: C
           <div className="cs-fields">
             <F label="Player" topic="player" sheet={sheet}>{id => <input id={id} className="cs-in" value={sheet.player} maxLength={80} onChange={e => set({ player: e.target.value })} />}</F>
             <F label="Ancestry" topic="ancestry" sheet={sheet} fixedId="cs-ancestry">{id => (
-              <select id={id} className="cs-in" value={sheet.ancestry} onChange={e => set({ ancestry: e.target.value })}>
+              <select id={id} className="cs-in" value={sheet.ancestry} onChange={e => change(withAncestry(sheet, e.target.value))}>
                 <option value="">Choose…</option>
                 {!ancestry && sheet.ancestry && <option>{sheet.ancestry}</option>}
                 {character.ancestries.map(a => <option key={a}>{a}</option>)}
@@ -131,21 +135,33 @@ export default function SheetEdit({ sheet, change, error, portrait }: { sheet: C
             <div className="cs-attrs">
               {ATTRIBUTE_NAMES.map(name => {
                 const key = name.toLowerCase() as keyof CharacterSheet['attributes']
+                const value = sheet.attributes[key]
+                const { min, max } = character.attributeRange
                 return (
                   <div className="cs-attr edit" key={name}>
-                    <Stepper label={name} value={sheet.attributes[key]} min={character.attributeRange.min} max={character.attributeRange.max}
+                    <Stepper label={name} value={value} min={min} max={max} show={signed}
+                      canLower={guided ? canLower(sheet, name) : undefined} canRaise={guided ? canRaise(sheet, name) : undefined}
                       onChange={n => set({ attributes: { ...sheet.attributes, [key]: n } })} />
                     <small>{name} <Help topic={`attribute:${name}`} sheet={sheet} label={name} /></small>
-                    {array.bonus === name && <span className="cs-bonus">+1 {sheet.ancestry}</span>}
+                    {points.bonus === name && <span className="cs-bonus">+1 {sheet.ancestry}</span>}
                   </div>
                 )
               })}
             </div>
             {guided && (
-              <p className="cs-array">Attribute points left:{' '}
-                {chips.length ? chips.map((n, i) => <span key={i} className="cs-chip">{signed(n)}</span>) : <span className="cs-ok">all placed</span>}
-                {array.tooHigh && <span className="cs-warn"> An Attribute is above {signed(4)}, the most at level 1.</span>}
-              </p>
+              <div className="cs-array">
+                <p aria-live="polite">Points left: <b className={points.left === 0 ? 'cs-ok' : undefined}>{points.left}</b>
+                  {points.tooHigh && <span className="cs-warn"> An Attribute is above {signed(creation.ancestryCapAtLevel1)}, the most at level 1.</span>}
+                </p>
+                {options.length > 1 && (
+                  <F label={`${sheet.ancestry} bonus goes to`} topic="ancestry" sheet={sheet} className="cs-bonus-pick">{id => (
+                    <select id={id} className="cs-in" value={points.bonus ?? ''} onChange={e => change(withAncestryBonus(sheet, e.target.value || null))}>
+                      <option value="">Choose…</option>
+                      {options.map(a => <option key={a} value={a}>+1 {a}</option>)}
+                    </select>
+                  )}</F>
+                )}
+              </div>
             )}
           </div>
 
@@ -181,19 +197,21 @@ export default function SheetEdit({ sheet, change, error, portrait }: { sheet: C
           <section className="cs-panel" aria-label="Skills" id="cs-skills" tabIndex={-1}>
             <h2>Skills <Help topic="skills" sheet={sheet} label="Skills" /></h2>
             {guided && (
-              <p className="cs-budget">
-                {calling ? `${sheet.calling} gives ${Object.entries(calling.skills).map(([s, r]) => `${s} ${r}`).join(', ')}` : 'Pick a Calling for its ranks'}
-                {background ? ` · ${background.name} gives ${background.skills.join(', ')}` : ''}
-                {' · '}Ranks spent: <b className={budget.left === 0 ? 'ok' : budget.left < 0 ? 'bad' : undefined}>{budget.used} of {budget.total}</b> · Max rank {maxRank}
+              <p className="cs-budget" aria-live="polite">
+                {skillsLocked(sheet)
+                  ? 'Choose a Background to spend your skill ranks.'
+                  : <>{calling ? '' : 'Pick a Calling for its ranks · '}Ranks left: <b className={budget.left === 0 ? 'ok' : budget.left < 0 ? 'bad' : undefined}>{budget.left}</b> · Max rank {maxRank}</>}
               </p>
             )}
             <div className="cs-skills">
               {SKILLS.map(skill => {
-                const source = budget.source(skill)
+                const from = grants.filter(g => g.skill === skill)
+                const value = sheet.skills[skill] ?? 0
                 return (
                   <div key={skill} className={`cs-skill${character.weaponSkills.includes(skill) ? ' weapon' : ''}`}>
-                    <span>{skill}{guided && source && <span className="cs-src" title="C: your Calling · B: your Background">{source.split('').join('·')}</span>}</span>
-                    <Stepper label={skill} value={sheet.skills[skill] ?? 0} min={character.skillRank.min} max={maxRank}
+                    <span>{skill}{from.map(g => <span key={g.from} className="cs-bonus cs-given">+{g.ranks} {g.from}</span>)}</span>
+                    <Stepper label={skill} value={value} min={character.skillRank.min} max={maxRank}
+                      canLower={guided ? canLowerSkill(sheet, skill) : undefined} canRaise={guided ? canRaiseSkill(sheet, skill) : undefined}
                       onChange={n => set({ skills: { ...sheet.skills, [skill]: n } })} />
                   </div>
                 )

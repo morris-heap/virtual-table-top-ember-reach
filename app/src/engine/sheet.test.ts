@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest'
 import { parseSheet } from '../../../api/src/sheet.ts'
 import character from '../../../data/character.json'
 import {
-  allowances, attributeArray, creationSteps, derive, mineralList, signed, skillBudget, spellList,
-  withBackground, withCalling, withFullVitals, withKit, woundBanes,
+  allowances, ancestryBonus, attributePoints, canLower, canLowerSkill, canRaise, canRaiseSkill, creationSteps, skillsLocked, derive, mineralList, POINTS, signed,
+  grantedSkills, skillBudget, skillGrants, spellList, withAncestry, withAncestryBonus, withBackground, withCalling, withFullVitals, withKit, woundBanes,
+  type CharacterSheet,
 } from './sheet.ts'
+import creation from '../../../data/creation.json'
 
 // Kestrel Ashvane, the mockup hero (docs/mockups): Emberkin Hexer, level 1.
 const kestrel = () => parseSheet({
@@ -43,20 +45,144 @@ describe('Wound Banes (§6.6)', () => {
   })
 })
 
-describe('the starting array', () => {
-  it('accepts the array plus the Ancestry bonus', () => {
-    expect(attributeArray(kestrel())).toMatchObject({ complete: true, left: [], bonus: 'Spirit', tooHigh: false })
+// The order the sheet lists Attributes in (data/core.json): Might, Grace, Wits, Lore, Spirit, Presence.
+const attrs = (might: number, grace: number, wits: number, lore: number, spirit: number, presence: number) =>
+  ({ might, grace, wits, lore, spirit, presence })
+const total = (a: Record<string, number>) => Object.values(a).reduce((x, y) => x + y, 0)
+const blank = (ancestry = '', more: Partial<CharacterSheet> = {}): CharacterSheet => ({ ...parseSheet({ name: 'A', ancestry }), ...more })
+
+describe('the starting point-buy (§3.1, VTTER-168)', () => {
+  it('reads its numbers from /data', () => {
+    expect(POINTS).toEqual(creation.attributePoints)
   })
-  it('lets a Human put the bonus anywhere', () => {
-    const human = { ...kestrel(), ancestry: 'Human', attributes: { might: 0, grace: 1, wits: 2, lore: 4, spirit: 1, presence: -1 } }
-    expect(attributeArray(human)).toMatchObject({ complete: true, bonus: 'Lore' })
+
+  it('starts a blank hero at 0 everywhere with every point to spend', () => {
+    expect(attributePoints(blank())).toMatchObject({ left: POINTS.points, complete: false, bonus: null })
   })
-  it('shows what is left to place on a blank hero', () => {
-    const blank = parseSheet({ name: 'A', ancestry: 'Emberkin' })
-    expect(attributeArray(blank)).toMatchObject({ complete: false, left: [3, 2, 1, 1] })
+
+  it('still accepts the old array, which spends exactly the points', () => {
+    // +3 +2 +1 +1 0 −1 totals +6: 7 points spent, 1 given back by the −1.
+    const old = blank('', { attributes: attrs(3, 2, 1, 1, 0, -1) })
+    expect(total(old.attributes)).toBe(POINTS.points)
+    expect(attributePoints(old)).toMatchObject({ left: 0, complete: true })
   })
+
+  it('accepts flatter spreads', () => {
+    expect(attributePoints(blank('', { attributes: attrs(2, 2, 2, 0, 0, 0) })).complete).toBe(true)
+    expect(attributePoints(blank('', { attributes: attrs(2, 2, 1, 1, 0, 0) })).complete).toBe(true)
+  })
+
+  it('counts the points left after each raise, and gives one back for a −1', () => {
+    expect(attributePoints(blank('', { attributes: attrs(2, 0, 0, 0, 0, 0) })).left).toBe(POINTS.points - 2)
+    expect(attributePoints(blank('', { attributes: attrs(2, 0, 0, 0, 0, POINTS.low) })).left).toBe(POINTS.points - 2 - POINTS.low)
+  })
+
+  it('refuses a second +3 and a second −1', () => {
+    expect(attributePoints(blank('', { attributes: attrs(3, 3, 1, 0, 0, -1) })).complete).toBe(false)
+    expect(attributePoints(blank('', { attributes: attrs(3, 2, 2, 1, -1, -1) })).complete).toBe(false)
+  })
+
+  it('is not complete with points left or overspent', () => {
+    expect(attributePoints(blank('', { attributes: attrs(2, 2, 1, 0, 0, 0) }))).toMatchObject({ left: 1, complete: false })
+    expect(attributePoints(blank('', { attributes: attrs(3, 2, 2, 0, 0, 0) }))).toMatchObject({ left: -1, complete: false })
+  })
+
+  it('takes the Ancestry bonus off before counting points', () => {
+    // Kestrel is Emberkin: Spirit 2 is 1 bought + 1 Emberkin.
+    expect(attributePoints(kestrel())).toMatchObject({ complete: true, left: 0, bonus: 'Spirit', tooHigh: false })
+    expect(attributePoints(kestrel()).base.Spirit).toBe(1)
+  })
+
   it('warns when an Attribute is above +4 at level 1', () => {
-    expect(attributeArray({ ...kestrel(), attributes: { ...kestrel().attributes, lore: 5 } }).tooHigh).toBe(true)
+    expect(attributePoints({ ...kestrel(), attributes: { ...kestrel().attributes, lore: 5 } }).tooHigh).toBe(true)
+  })
+})
+
+describe('guided steppers (VTTER-168)', () => {
+  it('raises while there are points, and stops at 0 left', () => {
+    expect(canRaise(blank(), 'Might')).toBe(true)
+    expect(canRaise(blank('', { attributes: attrs(2, 2, 2, 0, 0, 0) }), 'Lore')).toBe(false)
+  })
+
+  it('stops at +3, and once one Attribute is at +3 no other can reach it', () => {
+    expect(canRaise(blank('', { attributes: attrs(3, 0, 0, 0, 0, 0) }), 'Might')).toBe(false)
+    const one = blank('', { attributes: attrs(3, 2, 0, 0, 0, 0) })
+    expect(canRaise(one, 'Grace')).toBe(false)
+    expect(canRaise(one, 'Wits')).toBe(true)
+  })
+
+  it('lowers one Attribute to −1 and no further, and no second one', () => {
+    expect(canLower(blank(), 'Presence')).toBe(true)
+    const low = blank('', { attributes: attrs(0, 0, 0, 0, 0, -1) })
+    expect(canLower(low, 'Presence')).toBe(false)
+    expect(canLower(low, 'Lore')).toBe(false)
+    expect(canLower(blank('', { attributes: attrs(1, 0, 0, 0, 0, -1) }), 'Might')).toBe(true)
+  })
+
+  it('a −1 gives the point that lets a full hero raise again', () => {
+    const full = blank('', { attributes: attrs(2, 2, 2, 0, 0, -1) })
+    expect(canRaise(full, 'Lore')).toBe(true)
+  })
+
+  it('counts from the bought value, not the total with the bonus', () => {
+    // Stoneborn Might 4 is +3 bought and +1 Stoneborn: Might can't go higher, and +3 is taken.
+    const stone = blank('Stoneborn', { ancestryBonus: 'Might', attributes: attrs(4, 0, 0, 0, 0, 0) })
+    expect(canRaise(stone, 'Might')).toBe(false)
+    expect(canRaise(stone, 'Grace')).toBe(true)
+    expect(attributePoints(stone).left).toBe(POINTS.points - 3)
+  })
+})
+
+describe('the Ancestry bonus (VTTER-168)', () => {
+  it('puts a single-choice bonus on at once, and shows it in the total', () => {
+    const stone = withAncestry(blank(), 'Stoneborn')
+    expect(stone.attributes.might).toBe(1)
+    expect(stone.ancestryBonus).toBe('Might')
+    expect(attributePoints(stone)).toMatchObject({ bonus: 'Might', left: POINTS.points, bonusChosen: true })
+  })
+
+  it('leaves a choice open until the player picks, and the step is not done', () => {
+    const human = withAncestry(blank('', { attributes: attrs(3, 2, 1, 1, 0, -1) }), 'Human')
+    expect(attributePoints(human)).toMatchObject({ bonus: null, bonusChosen: false, left: 0, complete: false })
+    const picked = withAncestryBonus(human, 'Wits')
+    expect(picked.attributes.wits).toBe(2)
+    expect(attributePoints(picked)).toMatchObject({ bonus: 'Wits', complete: true })
+  })
+
+  it('moves the +1 when the choice changes, keeping every bought value', () => {
+    const wild = withAncestryBonus(withAncestry(blank(), 'Wildkin'), 'Grace')
+    expect(withAncestryBonus(wild, 'Wits').attributes).toEqual(attrs(0, 0, 1, 0, 0, 0))
+  })
+
+  it('takes the old +1 off when the Ancestry changes', () => {
+    const stone = withAncestry(blank('', { attributes: attrs(2, 0, 0, 0, 0, 0) }), 'Stoneborn')
+    expect(stone.attributes.might).toBe(3)
+    const ember = withAncestry(stone, 'Emberkin')
+    expect(ember.attributes).toEqual(attrs(2, 0, 0, 0, 1, 0))
+    expect(ember.ancestryBonus).toBe('Spirit')
+  })
+
+  it('stores a bonus at once only where /data gives one option', () => {
+    for (const [name, info] of Object.entries(creation.ancestries)) {
+      const options = 'attributes' in info.bonus ? info.bonus.attributes : []
+      expect(withAncestry(blank(), name).ancestryBonus).toBe(options.length === 1 ? options[0] : '')
+    }
+  })
+
+  it('works out the bonus for a hero saved before it was stored', () => {
+    // A Human with Lore 4 is only a full buy with the +1 on Lore.
+    const human = blank('Human', { attributes: attrs(0, 1, 2, 4, 1, -1) })
+    expect(ancestryBonus(human)).toBe('Lore')
+    expect(attributePoints(human)).toMatchObject({ complete: true, bonus: 'Lore' })
+  })
+
+  it("ignores a stored bonus this Ancestry can't have", () => {
+    expect(ancestryBonus(blank('Wildkin', { ancestryBonus: 'Might' }))).toBeNull()
+  })
+
+  it('above level 1, a new Ancestry leaves the Attributes alone', () => {
+    const hero = blank('Stoneborn', { level: 3, ancestryBonus: 'Might', attributes: attrs(4, 0, 0, 0, 0, 0) })
+    expect(withAncestry(hero, 'Human').attributes).toEqual(hero.attributes)
   })
 })
 
@@ -65,9 +191,64 @@ describe('skill ranks', () => {
     expect(skillBudget(kestrel())).toMatchObject({ used: 7, total: 3 + 2 + 2 })
     expect(skillBudget({ ...kestrel(), ancestry: 'Human' }).total).toBe(8)
   })
-  it('tags where a rank can come from', () => {
-    const { source } = skillBudget(kestrel())
-    expect([source('Arcana'), source('Spellcraft'), source('History'), source('Melee')]).toEqual(['CB', 'C', 'B', ''])
+  it('names who gives each rank: the Calling from /data, 1 for each Background skill', () => {
+    // Hexer: Spellcraft 2, Arcana 1. Hedge scholar: Arcana, History.
+    expect(skillGrants('Hexer', 'Hedge scholar')).toEqual([
+      ...Object.entries(creation.callings.Hexer.skills).map(([skill, ranks]) => ({ from: 'Hexer', skill, ranks })),
+      { from: 'Hedge scholar', skill: 'Arcana', ranks: 1 },
+      { from: 'Hedge scholar', skill: 'History', ranks: 1 },
+    ])
+    expect(grantedSkills('Hexer', 'Hedge scholar')).toEqual({ Spellcraft: 2, Arcana: 2, History: 1 })
+    expect(grantedSkills('', 'My own story')).toEqual({})
+  })
+
+  it('puts the Calling ranks on when you pick a Calling, and swaps them for a new one', () => {
+    const warden = withCalling(blank(), 'Warden')
+    expect(warden.skills).toEqual(creation.callings.Warden.skills)
+    const spent = { ...warden, skills: { ...warden.skills, Stealth: 1 } }
+    expect(withCalling(spent, 'Hexer').skills).toEqual({ ...creation.callings.Hexer.skills, Stealth: 1 })
+  })
+
+  it('puts the Background ranks on, adding to the Calling ones', () => {
+    const hero = withBackground(withCalling(blank(), 'Warden'), 'Ash-farmer')
+    // Warden: Melee 2, Athletics 1. Ash-farmer: Nature, Athletics.
+    expect(hero.skills).toEqual({ Melee: 2, Athletics: 2, Nature: 1 })
+    expect(withBackground(hero, 'My own story').skills).toEqual(creation.callings.Warden.skills)
+  })
+
+  it('leaves only the free ranks to spend once both are on', () => {
+    const hero = withBackground(withCalling(blank(), 'Warden'), 'Ash-farmer')
+    expect(skillBudget(hero).left).toBe(creation.freeSkillRanks)
+  })
+
+  it('locks the skills until a Background is chosen', () => {
+    const warden = withCalling(blank(), 'Warden')
+    expect(skillsLocked(warden)).toBe(true)
+    expect(canRaiseSkill(warden, 'Stealth')).toBe(false)
+    const chosen = withBackground(warden, 'My own story')
+    expect(skillsLocked(chosen)).toBe(false)
+    expect(canRaiseSkill(chosen, 'Stealth')).toBe(true)
+  })
+
+  it("won't raise a skill with no ranks left, or past the max rank", () => {
+    const hero = withBackground(withCalling(blank(), 'Warden'), 'Ash-farmer')
+    const spent = { ...hero, skills: { ...hero.skills, Stealth: creation.freeSkillRanks } }
+    expect(skillBudget(spent).left).toBe(0)
+    expect(canRaiseSkill(spent, 'Notice')).toBe(false)
+    const atMax = { ...hero, skills: { ...hero.skills, Melee: character.skillRank.max } }
+    expect(canRaiseSkill(atMax, 'Melee')).toBe(false)
+    expect(canRaiseSkill(atMax, 'Notice')).toBe(true)
+  })
+
+  it("won't lower a skill below the ranks you were given", () => {
+    const hero = withBackground(withCalling(blank(), 'Warden'), 'Ash-farmer')
+    expect(canLowerSkill(hero, 'Melee')).toBe(false)
+    expect(canLowerSkill({ ...hero, skills: { ...hero.skills, Melee: 3 } }, 'Melee')).toBe(true)
+  })
+
+  it('above level 1, a new Calling leaves the skills alone', () => {
+    const hero = blank('', { level: 3, calling: 'Warden', skills: { Melee: 3 } })
+    expect(withCalling(hero, 'Hexer').skills).toEqual({ Melee: 3 })
   })
 })
 

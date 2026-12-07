@@ -1,4 +1,4 @@
-# GM Cheat Sheet (rules v0.8)
+# GM Cheat Sheet (rules v0.9)
 
 **You never roll.** Call for a Test only when failure would matter. On a success at a cost or a failure, change
 the situation; never stop the story.

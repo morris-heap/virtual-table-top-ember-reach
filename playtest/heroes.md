@@ -1,4 +1,4 @@
-# Emberreach — Ready-to-Play Heroes (rules v0.8)
+# Emberreach — Ready-to-Play Heroes (rules v0.9)
 
 Seven level 1 heroes, one for each Calling. Print one page per player. Everything your hero can do is on the page;
 the [quickstart](quickstart.md) explains the rolls.

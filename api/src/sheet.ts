@@ -16,6 +16,8 @@ export interface CharacterSheet {
   player: string
   level: number
   ancestry: string
+  /** The Attribute that holds the Ancestry's +1 (§3.2), or blank if not chosen. Already in `attributes`. */
+  ancestryBonus: string
   calling: string
   background: string
   oath: string
@@ -122,6 +124,7 @@ export function parseSheet(body: unknown): CharacterSheet {
     player: text(b.player, 'player', { max: 80 }),
     level,
     ancestry: text(b.ancestry, 'ancestry', { max: 40 }),
+    ancestryBonus: oneOf(b.ancestryBonus, 'ancestryBonus', [...attrNames, ''], ''),
     calling: text(b.calling, 'calling', { max: 40 }),
     background: text(b.background, 'background', { max: 80 }),
     oath: text(b.oath, 'oath', { max: 500 }),

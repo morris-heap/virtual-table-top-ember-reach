@@ -4,7 +4,7 @@
 import creation from '../../../data/creation.json'
 import character from '../../../data/character.json'
 import {
-  allowances, ancestryInfo, attributeArray, callingInfo, derive, signed, skillBudget,
+  allowances, ancestryInfo, attributePoints, callingInfo, derive, signed, skillBudget,
   type CharacterSheet,
 } from './sheet.ts'
 
@@ -93,11 +93,12 @@ export function helpFor(topic: string, sheet: CharacterSheet): Help {
       rule: rule('Core rules §8.3 Oaths', '83-oaths'),
     }
     case 'attributes': {
-      const array = attributeArray(sheet)
-      const lines = [`Assign ${creation.attributeArray.map(signed).join(', ')} however you like, then add your Ancestry bonus. Max ${signed(creation.ancestryCapAtLevel1)} at level 1.`]
+      const points = attributePoints(sheet)
+      const { points: total, max, low } = creation.attributePoints
+      const lines = [`Every Attribute starts at 0. Spend ${total} points, each +1. One Attribute can reach ${signed(max)}, and one can drop to ${signed(low)} for an extra point. Then add your Ancestry bonus. Max ${signed(creation.ancestryCapAtLevel1)} at level 1.`]
       if (ancestry) lines.push(ancestry.bonus.any ? `${sheet.ancestry}: +1 to any Attribute, your choice.` : `${sheet.ancestry}: +1 ${ancestry.bonus.attributes!.join(' or ')}.`)
       if (calling) lines.push(`${sheet.calling} casts and fuels Ember with ${calling.ember.attribute}, so it's worth a high number.`)
-      lines.push(array.complete ? 'Every number in the array is placed.' : `Still to place: ${array.left.map(signed).join(', ') || 'none'}.`)
+      lines.push(`Points left: ${points.left}.`)
       return { title: 'Attributes', ...base, paragraphs: lines, rule: rule('Core rules §3.1 Attributes', '31-attributes') }
     }
     case 'maxGrit': return {

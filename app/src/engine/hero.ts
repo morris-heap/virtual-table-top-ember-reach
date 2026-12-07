@@ -2,6 +2,7 @@
 // The rest of creation (attributes, skills, gear) is the guided sheet editor, VTTER-47. Names come from /data/character.json.
 import character from '../../../data/character.json'
 import core from '../../../data/core.json'
+import creation from '../../../data/creation.json'
 
 export const ANCESTRIES: readonly string[] = character.ancestries
 export const CALLINGS: readonly string[] = character.callings
@@ -26,13 +27,22 @@ export function heroProblems(h: NewHero): string[] {
   return out
 }
 
-/** The sheet the API saves for a new hero: level 1, everything else at its default. */
+/**
+ * The sheet the API saves for a new hero: level 1, everything else at its default. An Ancestry with only one
+ * bonus Attribute (Stoneborn: Might) has its +1 already on; a choice waits for the sheet editor (§3.1, §3.2).
+ * The Calling's skill ranks are on too (§4).
+ */
 export function newHeroSheet(h: NewHero) {
+  const info = (creation.ancestries as Record<string, { bonus: { attributes?: string[] } }>)[h.ancestry]
+  const only = info?.bonus.attributes?.length === 1 ? info.bonus.attributes[0] : undefined
+  const skills = (creation.callings as Record<string, { skills: Record<string, number> }>)[h.calling]?.skills
   return {
     rulesVersion: core.version,
     name: h.name.trim(),
     level: character.levels.min,
     ancestry: h.ancestry,
     calling: h.calling,
+    ...(only && { ancestryBonus: only, attributes: { [only.toLowerCase()]: 1 } }),
+    ...(skills && { skills: { ...skills } }),
   }
 }
