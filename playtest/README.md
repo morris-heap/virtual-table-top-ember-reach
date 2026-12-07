@@ -11,11 +11,13 @@ Everything a new group needs to play *The Soot King's Hearth*, a level 1 one-sho
 | [Heroes](heroes.md) | Players | 1 each | Seven ready-to-play level 1 heroes, one per Calling |
 | [The Soot King's Hearth](soot-kings-hearth.md) | The GM | 4 | The adventure, scene by scene, with every foe's numbers in place |
 | [GM cheat sheet](gm-cheat-sheet.md) | The GM | 1 | DCs, Dread, conditions, Complications, allies, and what to watch for |
-| [Feedback form](feedback.md) | Everyone | 1 | Fill it in after the session |
+| [Session log](session-log.md) | The GM or a scribe | 2 | Kept during play: scene and round times, Momentum and Dread, Downs and confusion |
+| [Feedback form](feedback.md) | Everyone | 2 | Fill it in after the session |
 
 ## Before the session
 
-- **GM:** read the adventure once and the cheat sheet twice. Print one copy of the quickstart for each player.
+- **GM:** read the adventure once and the cheat sheet twice. Print one copy of the quickstart for each player,
+  and the [session log](session-log.md). If someone can keep the log for you (a player or an onlooker), let them.
 - **Players:** each picks one hero. Read your hero's page; everything you can do is on it.
 - **The table needs:** a d20 for each player, a d4, d6, d8, d10 and d12 to share, about 20 tokens for
   **Momentum** and about 10 for the GM's **Dread**, and scrap paper for zones. No grid is needed.
@@ -37,7 +39,7 @@ The adventure says how to scale its fights to the number of heroes.
 | Time | What happens |
 |---|---|
 | 15 min | Players read their heroes. The GM explains the Test and the degrees of result (quickstart, page 1) |
-| 2.5–3.5 h | Play the five scenes |
+| 2.5–3.5 h | Play the five scenes. Keep the [session log](session-log.md) as you go |
 | 15 min | Everyone fills in the [feedback form](feedback.md) |
 
 Teach combat when the first fight starts, not before: the quickstart's page 2 is written for that moment.

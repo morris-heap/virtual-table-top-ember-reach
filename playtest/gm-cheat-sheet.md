@@ -80,7 +80,7 @@ three failures and they die, a natural 20 gets them up with 1 Grit. Healing gets
 
 ## Playtest watch list
 
-Note these as they happen; they go on the [feedback form](feedback.md).
+Note these as they happen in the [session log](session-log.md); your answers go on the [feedback form](feedback.md).
 
 - **The Soot King** is the biggest guess in the packet. Count the rounds he lasts, how many heroes go Down, and
   whether anyone found the ember.
