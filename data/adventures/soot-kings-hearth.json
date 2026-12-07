@@ -1,5 +1,5 @@
 {
-  "$comment": "Built-in adventure. Source of truth: rules/gm-guide.md §5. Change both together (see CLAUDE.md).",
+  "$comment": "Built-in adventure. Source of truth: rules/gm-guide.md §5. Change it with the GM guide and playtest/soot-kings-hearth.md (see CLAUDE.md).",
   "id": "soot-kings-hearth",
   "title": "The Soot King's Hearth",
   "summary": "The ember that warms the village of Brindlecross has gone cold, and soot-black rats pour out of the old Forge vent. Descend, win over or defeat the goblins, and re-kindle the hearth.",
@@ -66,7 +66,7 @@
       "id": "the-hearth",
       "title": "The Soot King's Hearth",
       "type": "boss",
-      "text": "A huge chamber with the cold ember in the center. The Soot King, a smoke elemental crowned with ash, feeds on the ember's last heat. Terrain: soot pits (Bane on movement), chains overhead (Athletics to swing across zones), and the cold ember itself. Twist: any hero can spend their Action touching the ember and making a Spirit Test (DC 14). Each success deals 10 radiant damage to the Soot King, and Oswin's sliver gives the Test a Boon. Victory: the ember reignites. Everyone levels up to 2 and gets a reward (a +1 weapon or an Ember Charm: once per session, recover 1 Ember).",
+      "text": "A huge chamber with the cold ember in the center. The Soot King, a smoke elemental crowned with ash, feeds on the ember's last heat. Terrain: soot pits (Difficult terrain: entering one costs 2 zones of Speed), chains overhead (Athletics to swing across zones), and the cold ember itself. Twist: any hero can spend their Action touching the ember and making a Spirit Test (DC 14). Each success deals 10 radiant damage to the Soot King, and Oswin's sliver gives the Test a Boon. Victory: the ember reignites. Everyone levels up to 2 and gets a reward (a +1 weapon or an Ember Charm: once per session, recover 1 Ember).",
       "enemies": [
         {
           "id": "soot-king",
@@ -140,7 +140,7 @@
       "moves": "2",
       "traits": [
         "Boss turns. After each hero's turn, the Soot King makes one attack or moves.",
-        "Ash Crown. Below 35 Grit, the room fills with smoke. Everyone without darkvision is Blinded beyond Reach."
+        "Ash Crown. Below 35 Grit, the room fills with smoke. Every hero is Blinded beyond Reach unless they can see in darkness (a Stoneborn, or a Wildkin with night eyes)."
       ],
       "dread": [
         "(1) Summon Soot. Call 3 Ash Rats.",

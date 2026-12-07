@@ -1,6 +1,6 @@
 {
   "$comment": "Hero creation data for the character sheet UI (VTTER-47). Source of truth: rules/core-rules.md §3 (making a hero, ancestries, backgrounds, derived numbers), §4 (callings, §4.7 minerals), §5.3 (starting spells), §7.3 (kits). Change both together (see CLAUDE.md).",
-  "version": "0.7",
+  "version": "0.8",
   "attributeArray": [3, 2, 1, 1, 0, -1],
   "ancestryCapAtLevel1": 4,
   "freeSkillRanks": 2,
@@ -9,7 +9,6 @@
   "talentsPerLevel": 1,
   "speed": 2,
   "startingSilver": 20,
-  "startingSupply": 3,
   "ancestries": {
     "Human": { "bonus": { "any": 1 }, "extraSkillRanks": 1, "extraTalents": 1, "trait": "Adaptable: +1 extra skill rank and 1 extra talent at level 1" },
     "Stoneborn": { "bonus": { "attributes": ["Might"] }, "extraWoundSlots": 1, "trait": "Bedrock: once per scene, ignore being knocked prone, pushed, or grabbed. Can see in darkness as if in dim light" },

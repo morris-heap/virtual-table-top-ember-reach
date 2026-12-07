@@ -1,4 +1,4 @@
-# Emberreach — Core Rules (v0.7)
+# Emberreach — Core Rules (v0.8)
 
 > First pass. All numbers are placeholders until playtesting.
 
@@ -530,7 +530,7 @@ Heroes' side. If its Attitude drops below Friendly, it leaves the fight.
 
 ### 7.3 Calling kits
 
-Each kit also includes a backpack, bedroll, rope, torches, 3 **Supply** (§8.1), and **20 silver**.
+Each kit also includes a backpack, bedroll, rope, torches, your **Supply die** at **d8** (§8.1), and **20 silver**.
 
 - **Warden:** versatile weapon, shield, heavy armor
 - **Blade:** two light weapons *or* one versatile weapon, light armor

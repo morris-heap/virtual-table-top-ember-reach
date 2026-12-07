@@ -134,7 +134,7 @@ Writing every rule showed places where the [core rules](../../rules/core-rules.m
 | # | Where | Question |
 |---|---|---|
 | 1 | §4, §9 | Does a caster gain a talent **and** a spell each level (§4), or one **or** the other (§9)? |
-| 2 | §7.3, §8.1 | A kit has "3 Supply", but Supply is one die starting at d8. What are the 3? |
+| 2 | §7.3, §8.1 | A kit has "3 Supply", but Supply is one die starting at d8. What are the 3? *Answered 2026-12-06 (VTTER-11): a kit gives your Supply die at d8.* |
 | 3 | §5.3 | Do Bless, Ward of Flame and Blink need a roll? No DC is listed |
 | 4 | §5.3 | Binding Glyph ends when the target passes DC 12. Who rolls, and what is added? Players roll all dice |
 | 5 | §5.3, §6.9 | What does Invisible (Veil) do? |

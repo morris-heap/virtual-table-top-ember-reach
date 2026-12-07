@@ -153,7 +153,7 @@ export function creationSteps(sheet: CharacterSheet): Step[] {
 export function withKit(sheet: CharacterSheet): CharacterSheet {
   const calling = callingInfo(sheet.calling)
   if (!calling) return sheet
-  const extras = `Backpack, bedroll, rope, torches, ${creation.startingSupply} Supply`
+  const extras = `Backpack, bedroll, rope, torches, Supply die ${character.supplyDice[0]}`
   return {
     ...sheet,
     armor: calling.armor,
