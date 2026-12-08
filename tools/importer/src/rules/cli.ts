@@ -177,7 +177,7 @@ switch (command) {
     const given: Record<string, string[]> = {}
     for (const pair of process.argv.slice(4)) {
       const [kind, name] = pair.split('=')
-      if (!kind || !name) throw new Error(`"${pair}" should look like calling=Warden`)
+      if (!kind || !name) throw new Error(`"${pair}" should look like calling=Anchor`)
       ;(given[kind] ??= []).push(name)
     }
     // An action lives in the record of the rule that grants it, so the records' actions join the game set file's.

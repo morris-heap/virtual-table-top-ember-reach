@@ -1,6 +1,6 @@
 ---
 name: change-rule
-description: Change an Emberreach game rule properly. Gets the user's approval, logs a dated entry in docs/decisions.md, updates the rules file and its version, updates /data to match, removes any settled open question, and runs the ripple check so every number agrees everywhere. Use when the user types "change-rule", "/change-rule", "rule" or "/rule", approves a rule or balance change, settles an open question, or asks to change a game number (Grit, DCs, Momentum, damage, costs).
+description: Change an Emberreach game rule properly. Gets the user's approval, logs a dated entry in docs/decisions.md, updates the rules file and its version, updates /data to match, removes any settled open question, and runs the ripple check so every number agrees everywhere. Use when the user types "change-rule", "/change-rule", "rule" or "/rule", approves a rule or balance change, settles an open question, or asks to change a game number (Grit, DCs, Heat, damage, costs).
 argument-hint: "[the rule or number to change]"
 ---
 
@@ -22,8 +22,8 @@ number change, **show the expected numbers** — CLAUDE.md requires it:
 
 - Hit chance at level 1 against a typical Defense, before and after.
 - Rounds to go Down, for the Calling affected, before and after.
-- Momentum generated per round for a party of four, if Momentum is in play.
-- How often the die lands in each band, for a Boon/Bane change.
+- Heat generated per round for a party of four, if Heat is in play.
+- How often the die lands in each band, for a Plunder/Peril change.
 
 A change argued without numbers gets approved on vibes and gets reverted two sessions later.
 
@@ -32,10 +32,10 @@ Check it against what's already locked:
 - **`docs/decisions.md`** (the index, then the full file in `docs/decisions/`) — if an entry already decides this, say which, and treat the change as
   reopening a locked decision. That needs the user's explicit agreement to overturn it.
 - **The v0.1 foundation entry** — the nine items there are the game's identity (core roll, degrees of
-  result, Boons/Banes, players roll all dice, Grit + Wounds, side-based turns, shared pools, flat
+  result, Plunders/Perils, players roll all dice, Grit + Wounds, initiative, shared pools, flat
   attributes, original IP). Changing one of those is a much bigger conversation than a number tweak;
   flag it as such.
-- **The design pillars** in README.md — players roll all dice and the GM never rolls in combat, fail
+- **The design pillars** in README.md — players roll to hit and to dodge and the GM rolls only foe initiative, fail
   forward, one core roll, tactical but not fiddly.
 - **Open questions** at the end of `rules/core-rules.md` — if this settles one, note which.
 
@@ -68,7 +68,7 @@ move to, or say explicitly that the rules stay at their current version when the
 rule (infrastructure and product decisions say "the rules stay at **v0.2**").
 
 **b. The rules file.** Update the section, keeping the text short, imperative and addressed to the
-player as "you". Keep the game terms capitalised — Test, Boon, Bane, Grit, Wound, Ember, Momentum,
+player as "you". Keep the game terms capitalised — Test, Plunder, Peril, Grit, Wound, Ember, Heat,
 Dread, Calling, Strong success — and introduce no synonyms.
 
 **c. The version.** Bump the **minor** version in the rules file's title (`# Emberreach — Core Rules

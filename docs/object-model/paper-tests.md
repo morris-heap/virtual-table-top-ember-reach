@@ -24,8 +24,8 @@ written for VTTER-130. C was added, and A and B traced again, under the
   "handlers": [
     { "on": "changed:wounds", "when": "count(wounds) >= woundSlots", "apply": "down" } ],
   "formulas": {
-    "banes": "count(wounds, attribute, test.attribute) + test.banes",
-    "net":   "test.boons - banes",
+    "perils": "count(wounds, attribute, test.attribute) + test.perils",
+    "net":   "test.plunders - perils",
     "step":  "min(abs(net), 3)" } }
 ```
 
@@ -40,11 +40,11 @@ dealt any damage.
 | 0 | 1 | yes | 1 Wound | Every hit that deals damage |
 | 0 | 0 (half of 1) | no | Nothing | 0 damage is no Wound |
 
-Two Wounds that both roll 2: `count(wounds, attribute, Grace)` is 2, so a Grace Test with no Boon has `step` 2, a **d6**
-Bane. One Boon makes `net` −1, a **d4** Bane. Both match §6.6 and the rule that Boons and Banes cancel one for one. With
+Two Wounds that both roll 2: `count(wounds, attribute, Grace)` is 2, so a Grace Test with no Plunder has `step` 2, a **d6**
+Peril. One Plunder makes `net` −1, a **d4** Peril. Both match §6.6 and the rule that Plunders and Perils cancel one for one. With
 3 Wound slots, the third Wound fires the handler and the hero is Down.
 
-**Momentum** (§6.7): `{ "on": "scene-end", "apply": [{ "do": "set", "target": "game", "property": "momentum", "value": 0 }] }`.
+**Heat** (§6.7): `{ "on": "scene-end", "apply": [{ "do": "set", "target": "game", "property": "heat", "value": 0 }] }`.
 
 Death rolls and the Last Stand are [C](#c-emberreach-death-rolls-and-the-last-stand-core-rules-66-83). C changes
 `down` to `"when": "not has(down) and not has(last-stand)"`, so a Wound taken during a Last Stand doesn't put the hero
@@ -98,7 +98,7 @@ change Flux. A Breach does change Flux, but to half of Containment, so the handl
 ## C. Emberreach death rolls and the Last Stand (core rules §6.6, §8.3)
 
 Core rules **v0.6** ([decision](../decisions/2026-12-03-death-rolls-and-last-stand.md)). Builds on A: A's handler
-applies `down` when the Wound slots fill, and `test` is Emberreach's Test, whose Wound Banes are A's formulas (its shared
+applies `down` when the Wound slots fill, and `test` is Emberreach's Test, whose Wound Perils are A's formulas (its shared
 definition is VTTER-132). `oath` is a `boolean` Property, true while the hero has an Oath.
 
 ```json
@@ -163,7 +163,7 @@ A hero with Spirit +1 fills their last Wound slot and is Down, with 0 failures:
 | Next phase, d20 rolls 9 | 10: holds on. The band `[9, …]` includes 9, so a total of 9 fails and 10 holds | 10+ holds on |
 | d20 rolls 4, then 2, then 7 | Failures 1, 2, 3. The third applies `dies` | Three failures: the hero dies |
 | d20 rolls a natural 20 | `rise`: Down removed, Grit 1. `pick` is skipped | Back up with 1 Grit |
-| The hero has a Spirit Wound | The death roll is a Test, so it takes a d4 Bane: 47.5% to hold on instead of 60% | A death roll is a Spirit Test |
+| The hero has a Spirit Wound | The death roll is a Test, so it takes a d4 Peril: 47.5% to hold on instead of 60% | A death roll is a Spirit Test |
 | An ally heals 3 Grit | `changed:grit` fires once after the heal. Grit 3 > 0, so Down is removed: up with 3 Grit | Healing gets you back up |
 | An ally spends their Action on a Wits + Medicine Test totalling 12 | `stable`. No more death rolls | DC 12, costs an Action |
 | The battle ends while the hero is stable | `battle-end`: Down removed, up with 0 Grit. `stable` ends at `changed:down` | Up when the battle ends |
@@ -186,11 +186,11 @@ Move.
 |---|---|
 | Bands and a row lookup choose the next effect | `pick` became a basic action |
 | A Wound is a new row, not a number | `add` also adds a row to a table |
-| A Bane counts matching Wounds | `count` takes a column and a value |
+| A Peril counts matching Wounds | `count` takes a column and a value |
 | 6s roll again | A DiceCheck may have `again`, limited to 100 dice |
 | One attack changed Flux twice | `changed` events wait, then fire once |
 | Breach changes Flux, the event that starts a Break check | Event loops are allowed, listed for review, and stopped by `when` and the step cap |
-| Momentum belongs to no Entity | The Game has its own PropertyTable, reached by `target: game` |
+| Heat belongs to no Entity | The Game has its own PropertyTable, reached by `target: game` |
 | The [rule format](rule-format.md) names every event a rule listens for | Table B lists `events` (added by VTTER-103) |
 | The rule format names every condition a rule applies or tests | Tables A and B define `down` and `shutdown`, with no modifiers of their own (added by VTTER-103) |
 | Break checks on a wrecked Frame | Handlers need `not wrecked`. A forgotten check is a bug the CI cases must catch |

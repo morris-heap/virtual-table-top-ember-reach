@@ -182,14 +182,14 @@ is [2026-12-03](../decisions/2026-12-03-groups.md).
 - **It never acts.** No turn, position, side or material. Its members act.
 - **It isn't a Side.** Joining one gives no control and no vision. Only the GM, or the GameSet's own rules, change who is
   in it. The GM and its members' Players may edit its Properties. A group with no members left keeps its values.
-- **`game` keeps what belongs to the whole Game:** Emberreach's Momentum and Dread, and Blades' phase and clocks.
+- **`game` keeps what belongs to the whole Game:** Emberreach's Heat and Dread, and Blades' phase and clocks.
 
 | | Group | Side | `game` |
 |---|---|---|---|
 | **Is** | Some Entities that share Properties | Entities that win or lose together | The whole table |
 | **How many** | Any number, of each type the GameSet declares | Two or more | One |
 | **Decides control and vision** | No | Yes | No |
-| **Example** | Blades crew: coin, heat | Heroes, Foes; Red crew, Blue crew | Momentum, Dread, faction clocks |
+| **Example** | Blades crew: coin, heat | Heroes, Foes; Red crew, Blue crew | Heat, Dread, faction clocks |
 
 ## What a GameSet chooses
 

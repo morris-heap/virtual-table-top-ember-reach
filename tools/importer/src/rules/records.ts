@@ -438,7 +438,7 @@ export function checkSet(files: LabelFile[], manifest: Manifest, rollTypes: Roll
 
 type Obj = Record<string, unknown>
 const isObject = (value: unknown): value is Obj => typeof value === 'object' && value !== null && !Array.isArray(value)
-/** A Property name as written to: `target.grit` and `game.momentum` are the Properties grit and momentum. */
+/** A Property name as written to: `target.grit` and `game.heat` are the Properties grit and heat. */
 const bare = (name: string) => storedName(name)
 const strip = (entry: unknown, keys: string[]) =>
   (isObject(entry) ? Object.fromEntries(Object.entries(entry).filter(([key]) => !keys.includes(key))) : entry)
@@ -692,7 +692,7 @@ export function rollWarnings(files: LabelFile[], rollTypes: RollTypes[]): string
 /**
  * Our own games' shared definitions copy their numbers from /data, so they can't drift from it. Every number in the
  * definitions but 0, and every text with a digit in it that isn't a formula of 0s and 1s (dice such as "d8", a formula
- * such as "8 + level"), needs a pointer in `data` (`"tables.x.rows.y.z": "core.json#momentum.cap"`) to a /data value it
+ * such as "8 + level"), needs a pointer in `data` (`"tables.x.rows.y.z": "core.json#heat.cap"`) to a /data value it
  * equals. A pointer whose path holds no such value is stale. `read` gives a /data file's parsed JSON.
  */
 export function dataProblems(file: SharedFile, read: (name: string) => unknown): string[] {

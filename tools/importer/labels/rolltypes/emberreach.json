@@ -6,7 +6,7 @@
     "test": {
       "coverage": "partial",
       "gaps": ["roll-change"],
-      "note": "Natural 20, natural 1 and the Boon or Bane die have no field. The rule binds the DC as dc.",
+      "note": "Natural 20, natural 1 and the Plunder or Peril die have no field. The rule binds the DC as dc.",
       "check": {
         "type": "add-and-beat", "dice": "1d20", "add": "attributeValue + skillRank", "against": "dc",
         "bands": [[-4, "failure"], [-1, "success-at-a-cost"], [4, "success"], [null, "strong-success"]],

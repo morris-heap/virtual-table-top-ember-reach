@@ -1,0 +1,76 @@
+// Heroes saved before rules v0.29 carry the old names (VTTER-173). This renames them wherever a hero is read or
+// saved: parseSheet (API writes, and saves from a tab that still runs the old app), the DynamoDB store and the app's
+// repositories. Nothing rewrites the table in bulk.
+//
+// Only values that came from our own catalogue are changed, and only on an exact match, so it is safe to run twice
+// and never rewrites what a player typed.
+import core from '../../data/core.json'
+import type { CharacterSheet } from './sheet.ts'
+
+const CALLINGS = new Map([
+  ['Warden', 'Anchor'], ['Blade', 'Reachblade'], ['Hexer', 'Rifter'],
+  ['Mender', 'Flamekeeper'], ['Pathfinder', 'Driftchaser'],
+])
+
+const KILNHEART_TALENTS = new Map([['Last Spark', 'Flashpoint']])
+const DRIFTCHASER_TALENTS = new Map([['Guide', 'Dead Reckoning']])
+
+const SPELLS = new Map([['Forge Lance', 'Reach Lance']])
+
+/** Catalogue spell text that used a retired term, by the spell's name. */
+const SPELL_TEXT = new Map([
+  ['Mindspike', ['2d6 psychic damage, target takes a Bane on its next action', '2d6 psychic damage, target takes a Peril on its next action']],
+  ['Radiant Lash', ['1d8 radiant damage. Undead take a Bane next turn', '1d8 radiant damage. Undead take a Peril next turn']],
+  ['Bless', ['Boon on their next Test', 'Plunder on their next Test']],
+])
+
+/** Old Background → new Background, with the contact each one wrote into the sheet. Skills are the same. */
+const BACKGROUNDS: [string, string, string, string][] = [
+  ['Ash-farmer', 'A village elder who owes you a favor', 'Drift-farmer', "Your home island's elder, if you can find the island again"],
+  ['Forge-scavenger', 'A fence in the Ruin Market', 'Scar-miner', 'A fence in the Scar Market who buys strange stones, no questions asked'],
+  ['Temple foundling', 'A priest of the Last Flame', 'Flamekeeper foundling', 'A Flamekeeper priest'],
+  ['Disgraced noble', 'An estranged sibling at court', 'Anchorhold noble', 'An estranged sibling at court'],
+  ['Caravan guard', 'A merchant who trusts you', 'Convoy marine', 'A Tether merchant who trusts you'],
+  ['Street performer', 'A gossip who hears everything', 'Harbor busker', "A gossip who hears every sailor's tale"],
+  ['Hedge scholar', 'A rival academic', 'Reach scholar', 'A rival scholar with a competing theory of the Reach'],
+  ['Deserter', 'An old squad-mate, still enlisted', 'Node-war deserter', 'An old squad-mate, still fighting for the node'],
+]
+const BACKGROUND_NAMES = new Map(BACKGROUNDS.map(([from, , to]) => [from, to]))
+/** The whole line the editor writes when you pick a Background. */
+const CONTACT_LINES = new Map(BACKGROUNDS.map(([from, said, to, says]) => [`${said} (from ${from})`, `${says} (from ${to})`]))
+
+const renamed = (names: Map<string, string>, value: string) => names.get(value) ?? value
+
+/** Rules versions are "major.minor" numbers, so compare the numbers: as text, "0.9" would come after "0.29". */
+export function olderRules(version: string, than: string = core.version): boolean {
+  const [a, b] = [version, than].map(v => v.split('.').map(Number))
+  if ([...a, ...b].some(Number.isNaN)) return false
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    if ((a[i] ?? 0) !== (b[i] ?? 0)) return (a[i] ?? 0) < (b[i] ?? 0)
+  }
+  return false
+}
+
+/**
+ * A hero, or part of one (a list summary holds only a few fields), under today's names. Fields that aren't there
+ * stay that way.
+ */
+export function migrateSheet<T extends object>(hero: T): T {
+  const out = { ...hero } as Partial<CharacterSheet>
+  if (out.calling !== undefined) out.calling = renamed(CALLINGS, out.calling)
+  if (out.background !== undefined) out.background = renamed(BACKGROUND_NAMES, out.background)
+  if (out.contacts !== undefined) out.contacts = out.contacts.split('\n').map(line => renamed(CONTACT_LINES, line)).join('\n')
+  if (out.talents !== undefined) {
+    const names = out.calling === 'Kilnheart' ? KILNHEART_TALENTS : out.calling === 'Driftchaser' ? DRIFTCHASER_TALENTS : null
+    if (names) out.talents = out.talents.map(t => renamed(names, t))
+  }
+  if (out.spells !== undefined) {
+    out.spells = out.spells.map(spell => {
+      const text = SPELL_TEXT.get(spell.name)
+      return { ...spell, name: renamed(SPELLS, spell.name), ...(text && spell.effect === text[0] && { effect: text[1] }) }
+    })
+  }
+  if (out.attacks !== undefined) out.attacks = out.attacks.map(a => ({ ...a, name: renamed(SPELLS, a.name) }))
+  if (out.rulesVersion !== undefined && olderRules(out.rulesVersion)) out.rulesVersion = core.version
+  return out as T
+}

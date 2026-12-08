@@ -152,7 +152,7 @@ describe('game set files and characters', () => {
     const ember = read('../labels/gamesets/emberreach.json') as GameSetFile
     const coverage = ['character', 'spells'].map((f) => read(`../coverage/emberreach/${f}.json`))
     const own: Tables = Object.assign({}, ...coverage.flatMap((c) => c.items).map((i: { rule?: { tables?: Tables } }) => i.rule?.tables ?? {}))
-    const built = buildCharacter(ember, own, { calling: ['Hexer'] })
+    const built = buildCharacter(ember, own, { calling: ['Rifter'] })
     expect(built.problems).toEqual([])
     expect(built.chosen.spell).toHaveLength(3)
     const list = availableActions(ember, built.chosen, economyOf(ember)!.offTurn)

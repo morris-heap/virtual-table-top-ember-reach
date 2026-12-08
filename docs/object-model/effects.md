@@ -12,9 +12,9 @@ tables, works out formulas, and carries out a small fixed set of basic actions. 
 
 | Word | Means | Example |
 |---|---|---|
-| **Action** | What a creature chooses to do, and what it pays: slots from the action economy, resources, a limit on use | Cast Forge Lance: an Action and 3 Ember |
+| **Action** | What a creature chooses to do, and what it pays: slots from the action economy, resources, a limit on use | Cast Reach Lance: an Action and 3 Ember |
 | **Effect** | A named list of steps that run. It need not happen *to* anyone: rolling a Wound is an effect | `damage`, `wound`, `break-check` |
-| **Setup choice** | Data for character creation or level-up, chosen once: a kit's weapon, a background, a subclass | A Mender's kit |
+| **Setup choice** | Data for character creation or level-up, chosen once: a kit's weapon, a background, a subclass | A Flamekeeper's kit |
 
 An effect starts from an action, a handler (on an event), a condition, or another effect. One that nothing starts never
 runs, so either it isn't needed or an action is missing.

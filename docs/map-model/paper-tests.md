@@ -48,7 +48,7 @@ A hero enters the hex:
 | Property | Sources | Stack rule | Result |
 |---|---|---|---|
 | `difficult` | mud, snowstorm | `max` | **Entering costs 2 zones** (core §6.3; not 3, by the cap) |
-| `obscured` | snowstorm | `max` | **Bane** on ranged attacks and sight-based Notice here |
+| `obscured` | snowstorm | `max` | **Peril** on ranged attacks and sight-based Notice here |
 | `burning` | brush-fire | `max` | The hero gains **Burning** (§6.9): 1d6 at the start of their turn until they spend an Action |
 
 With Speed 2, entering this hex uses the hero's whole Move, so Dash is needed to get out the same turn.

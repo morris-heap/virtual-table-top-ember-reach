@@ -152,7 +152,7 @@ class MemoryPresence implements PresenceStore {
 class MemoryHeroes implements CharacterStore {
   rows = new Map<string, { id: string; name: string; level: number; ancestry: string; calling: string }>()
   add(ownerId: string, id: string, name: string) {
-    this.rows.set(`${ownerId}/${id}`, { id, name, level: 3, ancestry: 'Emberkin', calling: 'Hexer' })
+    this.rows.set(`${ownerId}/${id}`, { id, name, level: 3, ancestry: 'Emberkin', calling: 'Rifter' })
   }
   async ping() {}
   async list() { return [] }
@@ -354,7 +354,7 @@ describe('a hero in a Game', () => {
 
     const picked = await (await call('PUT', `/games/${G1}/hero`, ANA, { heroId: HERO })).json()
     const anaRow = picked.members.find((m: { playerId: string }) => m.playerId === ids.ana)
-    expect(anaRow.hero).toEqual({ id: HERO, name: 'Vashti', level: 3, ancestry: 'Emberkin', calling: 'Hexer' })
+    expect(anaRow.hero).toEqual({ id: HERO, name: 'Vashti', level: 3, ancestry: 'Emberkin', calling: 'Rifter' })
     expect(anaRow.mine).toBe(true)
 
     const changed = await (await call('PUT', `/games/${G1}/hero`, ANA, { heroId: OTHER })).json()

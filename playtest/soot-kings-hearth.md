@@ -18,10 +18,10 @@ Read or paraphrase:
 > the village shrine. Elder Maren offers **50 silver each**, and the hearth-blessing: everyone who helps gets a free
 > long rest in Brindlecross, for ever.
 
-**Start the session** with Dread equal to the number of players, and the party's Momentum at 0.
+**Start the session** with Dread equal to the number of players, and the party's Heat at 0.
 
 **The shape of the night:** a talky scene, a climb and a skirmish, a trap and a puzzle, a choice, and a boss. Each
-scene is its own scene for Momentum, which empties when it ends. Between Scenes 3 and 4 the heroes can take a
+scene is its own scene for Heat, which empties when it ends. Between Scenes 3 and 4 the heroes can take a
 **short rest** (about an hour: half their max Grit and Ember back) if they ask.
 
 ---
@@ -41,8 +41,8 @@ every coat they own.
 
 - A **DC 12 Insight** Test spots that he's lying.
 - A **Persuade** or **Intimidate** Test gets a confession. You set the DC from the cheat sheet's table: a
-  frightened man is Standard (12), and catching him in the lie first is worth a Boon.
-- **The sliver:** he hands it over if he confesses. At the end, it gives a **Boon** on the Test that re-kindles the
+  frightened man is Standard (12), and catching him in the lie first is worth a Plunder.
+- **The sliver:** he hands it over if he confesses. At the end, it gives a **Plunder** on the Test that re-kindles the
   hearth.
 
 *If they never find out,* that's fine: the boss fight is harder, and Oswin's buyer is a hook for later.
@@ -63,7 +63,7 @@ Moves 2. *Trait:* each rat that drops lowers the swarm's damage by 1.
 
 **Cinder Goblin** (Standard) — Defense 12 · Grit 9 · Attack DC 12 · 5 damage (spear) · Moves 2.
 *Trait:* **Skulk.** Gains Hidden when in darkness.
-*Dread (1):* **Fire Pot.** Throws a pot at a zone. Every hero there dodges vs DC 12 or starts **Burning** (1d6 at the
+*Dread (1):* **Fire Pot.** Throws a pot at a zone. Every hero there dodges vs DC 12 or starts **Aflame** (1d6 at the
 start of their turn until they spend an Action to put it out).
 
 | Heroes | Foes (Easy: threat points equal to the number of heroes) |
@@ -101,7 +101,7 @@ they're afraid of him, and they're Wary of everyone.
 
 **Talking (the better way):** a Persuade, Deceive or Intimidate Test with a reasonable pitch moves them one step
 (Wary → Neutral → Friendly), and a Strong success moves them two. Good pitches: "we'll kill him for you," "he'll eat
-you next," food. Roleplay sets the Boons and Banes. No Test makes them fight the Soot King alone; that's against
+you next," food. Roleplay sets the Plunders and Perils. No Test makes them fight the Soot King alone; that's against
 their nature.
 
 - **At Friendly, they're allies.** Each hero can take **one goblin** into the boss fight. The goblin acts on its
@@ -138,7 +138,7 @@ hero takes 6 damage at the start of each round.
 - **The chains:** an **Athletics** Test (Standard, DC 12) swings a hero from the ledge straight to the dais, over the pits.
 - **The twist: the ember.** Any hero in Reach of the ember can spend their **Action** touching it and making a
   **Spirit Test, DC 14**. Each success deals **10 radiant damage** to the Soot King. Oswin's sliver gives the Test a
-  **Boon**. Let the players find this: describe the ember flickering when a hero comes near, or when radiant light
+  **Plunder**. Let the players find this: describe the ember flickering when a hero comes near, or when radiant light
   touches the King.
 
 **Running the fight:**

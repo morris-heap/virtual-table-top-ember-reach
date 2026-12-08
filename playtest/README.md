@@ -1,5 +1,8 @@
 # Emberreach — Playtest Packet (rules v0.9)
 
+> **Don't use this packet for new sessions.** It teaches the v0.9 rules under the v0.29 names. Playtests use the
+> v0.29 packet (VTTER-174), which isn't written yet.
+
 Everything a new group needs to play *The Soot King's Hearth*, a level 1 one-shot for 1 GM and 3–5 players
 (3–4 hours). Nobody needs to have read the full rules.
 
@@ -7,11 +10,11 @@ Everything a new group needs to play *The Soot King's Hearth*, a level 1 one-sho
 
 | Print | For | Pages | What it is |
 |---|---|---|---|
-| [Quickstart](quickstart.md) | Everyone | 2 | How to play: the Test, your turn, dodging, Grit and Wounds, Momentum |
+| [Quickstart](quickstart.md) | Everyone | 2 | How to play: the Test, your turn, dodging, Grit and Wounds, Heat |
 | [Heroes](heroes.md) | Players | 1 each | Seven ready-to-play level 1 heroes, one per Calling |
 | [The Soot King's Hearth](soot-kings-hearth.md) | The GM | 4 | The adventure, scene by scene, with every foe's numbers in place |
 | [GM cheat sheet](gm-cheat-sheet.md) | The GM | 1 | DCs, Dread, conditions, Complications, allies, and what to watch for |
-| [Session log](session-log.md) | The GM or a scribe | 2 | Kept during play: scene and round times, Momentum and Dread, Downs and confusion |
+| [Session log](session-log.md) | The GM or a scribe | 2 | Kept during play: scene and round times, Heat and Dread, Downs and confusion |
 | [Feedback form](feedback.md) | Everyone | 2 | Fill it in after the session |
 
 ## Before the session
@@ -20,7 +23,7 @@ Everything a new group needs to play *The Soot King's Hearth*, a level 1 one-sho
   and the [session log](session-log.md). If someone can keep the log for you (a player or an onlooker), let them.
 - **Players:** each picks one hero. Read your hero's page; everything you can do is on it.
 - **The table needs:** a d20 for each player, a d4, d6, d8, d10 and d12 to share, about 20 tokens for
-  **Momentum** and about 10 for the GM's **Dread**, and scrap paper for zones. No grid is needed.
+  **Heat** and about 10 for the GM's **Dread**, and scrap paper for zones. No grid is needed.
 
 ## Which heroes to play
 
@@ -28,9 +31,9 @@ Any mix works. With fewer players, use this priority, so the party can both deal
 
 | Players | Heroes |
 |---|---|
-| 3 | Tamsin (Mender), Bram (Warden), Vesh (Blade) |
-| 4 | add Tally (Hexer) |
-| 5 | add Corrin (Pathfinder), Lark (Silvertongue) or Odda (Kilnheart) |
+| 3 | Tamsin (Flamekeeper), Bram (Anchor), Vesh (Reachblade) |
+| 4 | add Tally (Rifter) |
+| 5 | add Corrin (Driftchaser), Lark (Silvertongue) or Odda (Kilnheart) |
 
 The adventure says how to scale its fights to the number of heroes.
 

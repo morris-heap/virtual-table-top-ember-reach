@@ -11,7 +11,7 @@ vi.mock('./api/client.ts', () => ({
   mapsApi: { list: () => Promise.resolve({ maps: [{ id: 'm', name: 'Shrine', size: 'small', width: 30, height: 30, updatedAt: at }], limit: 3 }) },
 }))
 vi.mock('./characters/current.ts', () => ({
-  characters: { list: () => Promise.resolve([{ id: 'c', name: 'Ursa', level: 1, ancestry: 'Wildkin', calling: 'Pathfinder', updatedAt: at }]) },
+  characters: { list: () => Promise.resolve([{ id: 'c', name: 'Ursa', level: 1, ancestry: 'Wildkin', calling: 'Driftchaser', updatedAt: at }]) },
 }))
 vi.mock('./characters/portrait.ts', () => ({ portraitApi: { urls: () => Promise.resolve({}) } }))
 vi.mock('./characters/HeroTools.tsx', () => ({ default: () => null }))

@@ -68,7 +68,7 @@ Every step may have `target` (`self`, `target`, `side`, `group:<type>`, `game`, 
 condition whose handler started the effect) and `when`. `side` is everyone on `self`'s
 Side, `self` included, so one step reaches each of them once. `group:<type>` is the one group of that type `self`
 belongs to, such as `group:crew`, and the step writes to it once ([Groups](README.md#groups)). Give coin to the crew
-this way, never with `side`. `game` is for what belongs to the whole Game, such as Momentum.
+this way, never with `side`. `game` is for what belongs to the whole Game, such as Heat.
 
 **Who is who.** Inside an effect that `apply` started, `self` is the Entity that step targeted, and `target` keeps its
 meaning. A formula reads the Entity whose action started it all as `actor`, as in `actor.spellDc`. So a spell applies
@@ -92,7 +92,7 @@ checker refuses:
 - a step that spends a slot (`add` to `actions`, `bonusActions`, `reactions` …) or refreshes one (`set`): the economy
   refreshes slots, and a modifier on `slot:name` changes them
 - a modifier on a slot written as a Property (`actions` rather than `slot:action`)
-- a step that takes away a resource some action of the game pays with, such as Ember, Momentum or a potion's uses
+- a step that takes away a resource some action of the game pays with, such as Ember, Heat or a potion's uses
 - a table row with a price in one of those resources (a spell's Ember) and no action that pays it, in the rule itself or
   granted for that row in the GameSet file. What an item holds (`uses`, `charges`) is stock, not a price
 
@@ -202,7 +202,7 @@ immediate actions with a trade and a full round. No source with those economies 
 | Field | Means |
 |---|---|
 | `cost` | `{ slots, pay, overdraw }`. `slots` come from the economy, and the checker refuses one it doesn't have. `pay` takes Properties away (`{ "ember": 3 }`), removes a matching row (`{ "slots": { "row": { "level": "slot" } } }` for a spell slot), or spends one die of a pool showing at least a value (`{ "dice": { "atLeast": "weapon.charge" } }`), which the player picks. It is checked and spent once, before anything runs, and an action that can't be paid isn't offered |
-| `overdraw` | An effect run for what you can't pay, when the game lets you pay anyway, as Emberreach's Burning Out does |
+| `overdraw` | An effect run for what you can't pay, when the game lets you pay anyway, as Emberreach's Guttering does |
 | `effect`, `steps` or `builtIn` | What it does. `builtIn` is `move` or `attack` the app's way, or `manual`: the app shows the rule and a person resolves it |
 | `traits` | Names other rules can read, such as `attack`, `move`, `spell` or `ritual` |
 | `timing` | `own-turn` (the default), `off-turn`, `downtime` or `exploration` |
@@ -382,7 +382,7 @@ How the line was drawn:
 - An entry holding several rules is rated for the one it is named after. An entry that is a list of rules, such as a
   list of talents, is rated for all of them.
 - **A bonus or penalty to a roll is a modifier.** A lasting or conditional one, such as "+1d when you Command a frightened
-  target", is a modifier with a `when`. One for the next roll only, such as a Boon given to someone, is a condition
+  target", is a modifier with a `when`. One for the next roll only, such as a Plunder given to someone, is a condition
   whose modifier has `once`. Disadvantage is `keep` `lowest`. These were `roll-change` in round 1.
 - Extra damage added to another damage roll is an `extra-dice` modifier on that roll, never a second damage step: a
   second step would be a second hit, which in Emberreach can cause a second Wound. If the extra dice have their own

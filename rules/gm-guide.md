@@ -65,7 +65,7 @@ Defense 10 · Grit 1 each · Attack DC 11, 3 damage (one attack per swarm) · Mo
 **Cinder Goblin** (Standard)
 Defense 12 · Grit 9 · Attack DC 12, 5 damage (spear) · Moves 2
 *Traits:* **Skulk.** Gains Hidden when in darkness.
-*Dread (1):* **Fire Pot.** Throws a pot at a zone. Every hero there dodges vs DC 12 or starts **Burning**.
+*Dread (1):* **Fire Pot.** Throws a pot at a zone. Every hero there dodges vs DC 12 or starts **Aflame**.
 
 **Hollow Sentry** (Standard, broken automaton)
 Defense 14 · Grit 14 · Attack DC 12, 6 damage · Moves 1
@@ -132,7 +132,7 @@ everyone who helps gets a free long rest in town forever.
 - Talk to the **elder Maren** (Friendly), the **shrine-keeper Oswin** (Wary, he's hiding something),
   and **children** who saw "a crown of smoke."
 - **Oswin's secret:** he took a sliver of the ember to sell. A DC 12 Insight Test spots the lie, and
-  a Persuade or Intimidate Test gets a confession. This gives a Boon later:
+  a Persuade or Intimidate Test gets a confession. This gives a Plunder later:
   the sliver can *re-kindle* the hearth.
 
 ### Scene 2: The vent (exploration)
@@ -157,7 +157,7 @@ everyone who helps gets a free long rest in town forever.
 - **Terrain:** soot pits (Difficult terrain: entering one costs 2 zones of Speed, core rules §6.3), chains overhead (Athletics to swing across zones),
   and the cold ember itself.
 - **Twist:** any hero can spend their Action touching the ember and making a **Spirit Test (DC 14)**.
-  Each success deals 10 radiant damage to the Soot King. With Oswin's sliver, the Test gets a Boon.
+  Each success deals 10 radiant damage to the Soot King. With Oswin's sliver, the Test gets a Plunder.
 - **Victory:** the ember reignites. Everyone levels up to 2 and gets a reward
   (a +1 weapon or an *Ember Charm*: once per session, recover 1 Ember).
 

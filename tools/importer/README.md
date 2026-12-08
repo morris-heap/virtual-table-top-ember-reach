@@ -94,7 +94,7 @@ is listed key by key. Nothing is lost either way: every run fails if a value in 
 | `npm run rules -- convert [source]` | Rebuilds the text the labels were drawn from, out of the downloads, by the steps in `labels/conversions.json` | Yes |
 | `npm run rules -- review` | Writes 30 records no person has checked yet, with their text, to `out/review.md` (round 1) or `out/review-<round>.md` | Yes |
 | `npm run rules -- merge <folder>` | Joins new ratings to the sample and stamps them | Yes |
-| `npm run rules -- actions <game> [kind=name …]` | Builds a character from the game's `choices` (the first rows that fit, unless you name them, as in `calling=Hexer`) and lists its actions on and off its turn, with costs | No |
+| `npm run rules -- actions <game> [kind=name …]` | Builds a character from the game's `choices` (the first rows that fit, unless you name them, as in `calling=Rifter`) and lists its actions on and off its turn, with costs | No |
 
 To record a spot-check, give `merge` a folder with a JSON file such as
 `[{ "key": "0016e24a", "reviewed": "disagree", "review": { "round": 2, "kind": "rule", "cause": "both" } }]`. `kind`
