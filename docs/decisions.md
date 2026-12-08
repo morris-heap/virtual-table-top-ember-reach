@@ -30,6 +30,10 @@ Entry format: `### YYYY-MM-DD — Title` · **Decision** · **Why** · **Affects
    [VTTER-168](decisions/2026-12-06-attribute-point-buy.md)).
 9. **Original IP only:** our own setting (Emberreach) and terms. No copied names or text from other games.
 
+**Changed 2026-12-08 (v0.28):** #6 is replaced by [initiative](decisions/2026-12-08-initiative-and-boss-turns.md),
+and under #4 the GM now rolls foe initiative. Boons, Banes and Momentum are now Plunder, Peril and Heat, and the
+Hexer is the Rifter ([v0.28](decisions/2026-12-08-rules-v0-28.md)). That applies to the lists below too.
+
 ## Settled rules (2026-11-21, v0.2) — locked
 
 [Full entry](decisions/2026-11-21-v0-2-open-questions.md), with the numbers behind each choice.
@@ -57,7 +61,7 @@ an Adventure) is the first, and Fissionbreak (mech battles, played from a Scenar
 Emberreach rules above apply to Emberreach only.
 
 - **In scope:** GameSets built from Properties and PropertyTables ([object model](object-model/README.md)), battles with
-  two or more Sides, a movement type chosen by the GameSet, rules automation read from `/data`, the side-based combat tracker, a live shared table (VTTER-87), a
+  two or more Sides, a movement type chosen by the GameSet, rules automation read from `/data`, the combat tracker (initiative order since 2026-12-08), a live shared table (VTTER-87), a
   shared roll log, simple image-and-token maps, a GM-only layer, slabs, and fog of war as a GM setting (party or
   per-token vision, filtered by the API, shipped after VTTER-87).
 - **Out of scope:** dynamic lighting, 3D terrain and sculpting, a user scripting language, a GameSet editor for
@@ -70,6 +74,10 @@ Emberreach rules above apply to Emberreach only.
 
 | Date | Decision (ticket) | Locked rule in one line | Full entry |
 |---|---|---|---|
+| 12-08 | Initiative and Boss turns (VTTER-172) | Core rules **v0.29**, GM guide v0.5. Replaces side-based turns. d20 + Wits, heroes win ties. The GM rolls foe initiative and nothing else. A Boss takes one turn per two heroes (round up), each 10 below the last; 3 Dread adds one at the end of the round; a phase change uses no turn. | [file](decisions/2026-12-08-initiative-and-boss-turns.md) |
+| 12-08 | Rules v0.28 (VTTER-170) | Heat (Stoke, Flare), Plunder and Peril, Guttering, Aflame, renamed Callings and backgrounds. Riptide, Longshot, Sparks, Oathbreaks, Clashes with villain Heat. Steadying a Wayflame costs 1 Heat. Primer for flavor; the rules win. Data and app still follow v0.9. | [file](decisions/2026-12-08-rules-v0-28.md) |
+| 12-08 | Write-back carries v0.28 state (VTTER-172) | The end of an adventure also writes back Oathbreaks, Spark stage, Grudge, Bad Blood and loss to chaos. | [file](decisions/2026-12-08-write-back-v0-28.md) |
+| 12-08 | A ninth basic action, `note` (VTTER-172) | Shows the GM text to apply by hand, without pausing. One effect format for Sparks, spells and talents. | [file](decisions/2026-12-08-note-action.md) |
 | 12-06 | Starting Attributes are a point-buy (VTTER-168) | Core rules **v0.9**. Every Attribute starts at 0 with 6 points, 1 point = +1. Max +3 before Ancestry, on one Attribute only; one may drop to −1 for a 7th point. Then the Ancestry bonus (+4 cap at level 1). Same total (+6) and peak as the old array, which stays legal. The sheet stores `ancestryBonus`. Calling and Background skill ranks go on for you; skills stay locked until a Background is chosen. Guided steppers (Attributes and skills) stop at the limits; saving is never blocked. | [file](decisions/2026-12-06-attribute-point-buy.md) |
 | 12-06 | Fixes the playtest packet needed (VTTER-11) | Core rules **v0.8**, GM guide v0.4. Soot pits are Difficult terrain (no more "Bane on movement"). The Soot King is a Boss for a level 1–2 party, numbers unchanged. Ash Crown blinds every hero beyond Reach unless they see in darkness (Stoneborn, Wildkin night eyes); no "darkvision". A kit gives your Supply die at d8, not "3 Supply". | [file](decisions/2026-12-06-playtest-packet-fixes.md) |
 | 12-06 | Allies: an NPC or foe that fights with the heroes (VTTER-139) | Core rules **v0.7**, GM guide v0.3. Friendly or better, asked, and the GM moves it to the Heroes' side. Attached to one hero, it acts on that hero's turn (1 Move, 1 Action) and adds no turn. That hero's player controls it and rolls with each DC as a bonus of DC − 10 (attack, dodge, Will). One per hero, one attack a round, no Dread abilities, no Momentum from its Strong successes; out at 0 Grit, no Wounds. | [file](decisions/2026-12-06-allies.md) |

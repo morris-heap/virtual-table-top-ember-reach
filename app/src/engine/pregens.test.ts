@@ -141,11 +141,11 @@ describe('the printed packet (playtest/)', () => {
     }
   })
 
-  it('prints the Difficulties and Momentum costs from data/core.json', () => {
+  it('prints the Difficulties and Heat costs from data/core.json', () => {
     for (const { name, dc } of core.difficulties) expect(quickstart).toContain(`| ${name} | ${dc} |`)
     expect(cheatSheet).toContain(`| ${core.difficulties.map(d => d.dc).join(' | ')} |`)
-    for (const { cost, effect } of core.momentum.costs) expect(quickstart).toContain(`| ${cost} | ${effect} |`)
-    expect(quickstart).toContain(`up to **${core.momentum.max}** Momentum`)
+    for (const { cost, effect } of core.heat.costs) expect(quickstart).toContain(`| ${cost} | ${effect} |`)
+    expect(quickstart).toContain(`up to **${core.heat.max}** Heat`)
   })
 
   it('names one hero for each Calling in heroes.md', () => {

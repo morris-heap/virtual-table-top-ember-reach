@@ -57,10 +57,10 @@ const unusedStores = {
   },
 }
 
-// Sample level 1 Emberkin Hexer (matches docs/mockups).
+// Sample level 1 Emberkin Rifter (matches docs/mockups).
 const kestrel = {
-  name: 'Kestrel Ashvane', player: 'Player 1', level: 1, ancestry: 'Emberkin', calling: 'Hexer',
-  background: 'Hedge scholar', oath: 'I will learn what fell from the sky above Cindermere.',
+  name: 'Kestrel Ashvane', player: 'Player 1', level: 1, ancestry: 'Emberkin', calling: 'Rifter',
+  background: 'Reach scholar', oath: 'I will learn what fell from the sky above Cindermere.',
   attributes: { might: -1, grace: 1, wits: 2, lore: 3, spirit: 2, presence: 0 },
   grit: 6, ember: 4, deathFails: 0, wounds: ['Grace'],
   skills: { Arcana: 2, History: 1, Insight: 1, Notice: 1, Spellcraft: 2 },
@@ -68,7 +68,7 @@ const kestrel = {
   signature: 'Arcane Casting', talents: ['Ember Shield', 'Familiar'],
   spells: [{ name: 'Ember Bolt', ember: 0, target: '1 foe, Defense', effect: '1d10 fire' }],
   armor: 'none', shield: false, silver: 20, supplyDie: 'd8', gear: 'Focus, dagger, spellbook, ink',
-  contacts: 'A rival academic', notes: '',
+  contacts: 'A rival scholar with a competing theory of the Reach', notes: '',
 }
 
 // Stand-in for the Cognito verifier: "token-<id>" is a valid token for user <id>, anything else is rejected.
@@ -158,7 +158,7 @@ describe('characters', () => {
     expect(got.wounds).toEqual(['Grace'])
 
     expect((await body(call(s, 'GET', '/characters', { owner: A }))).characters).toEqual([
-      expect.objectContaining({ id: HERO, name: 'Kestrel Ashvane', level: 1, calling: 'Hexer' }),
+      expect.objectContaining({ id: HERO, name: 'Kestrel Ashvane', level: 1, calling: 'Rifter' }),
     ])
 
     await call(s, 'PUT', `/characters/${HERO}`, { owner: A, body: { ...kestrel, name: 'Kestrel', grit: 10 } })

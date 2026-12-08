@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { GameMember } from '../api/types.ts'
 import { cleanPlayerId, GAME_LIMITS, gameLink, heroCount, heroCountWarning, joinBlocker, memberName, newGame, partyWarning, playerCount, RECOMMENDED_PARTY } from './game.ts'
 
-const hero = (name: string) => ({ id: name, name, level: 1, ancestry: 'Emberkin', calling: 'Hexer' })
+const hero = (name: string) => ({ id: name, name, level: 1, ancestry: 'Emberkin', calling: 'Rifter' })
 /** A player with a hero, unless `withHero` says otherwise. */
 const player = (n: number, withHero = true): GameMember => ({
   playerId: `EMBER-${n}AAAA`, displayName: '', role: 'player', hero: withHero ? hero(`H${n}`) : null, mine: false,

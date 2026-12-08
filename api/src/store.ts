@@ -4,6 +4,7 @@
 import { BatchGetCommand, DeleteCommand, GetCommand, QueryCommand, UpdateCommand, type DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb'
 import type { AdventureDraft, AdventureRecord, AdventureSummary } from './adventure.ts'
 import { DatabaseUnavailable, type AdventureStore, type CharacterStore, type ProfileStore } from './handler.ts'
+import { migrateSheet } from './migrate.ts'
 import { FIND_PK, findKey, foldedName, NAME_SEARCH, newPlayerId, type FoundPlayer, type ProfilePatch, type ProfileRecord } from './profile.ts'
 import type { CharacterRecord, CharacterSheet, CharacterSummary } from './sheet.ts'
 
@@ -394,11 +395,12 @@ export class DynamoAdventureStore implements AdventureStore {
 /**
  * Strip the storage prefix and `kind` so what leaves the API is what it always was: a hero whose `id`
  * is the bare UUID. The prefix is a storage detail, and the bare UUID is what the app puts in a URL,
- * what a member pointer stores as `heroId`, and what keys the S3 portrait object.
+ * what a member pointer stores as `heroId`, and what keys the S3 portrait object. A hero saved under the old names
+ * is renamed on the way out (migrate.ts).
  */
 function toHero<T extends { id: string }>(item: T & { kind?: string }): T {
   const { kind: _kind, ...rest } = item
-  return { ...rest, id: item.id.startsWith(HERO_PREFIX) ? item.id.slice(HERO_PREFIX.length) : item.id } as T
+  return migrateSheet({ ...rest, id: item.id.startsWith(HERO_PREFIX) ? item.id.slice(HERO_PREFIX.length) : item.id }) as T
 }
 
 function toAdventure(item: AdventureRecord & { kind?: string }): AdventureRecord {

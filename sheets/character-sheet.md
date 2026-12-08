@@ -20,7 +20,7 @@
 |:---:|:---:|:---:|:---:|:---:|:---:|:---:|
 | ___ | ___ | ___ | ___ | ___ | ___ | ___ |
 
-**Wounds** (each gives a Bane on one Attribute: roll d6, 1 Might · 2 Grace · 3 Wits · 4 Lore · 5 Spirit · 6 Presence)
+**Wounds** (each gives a Peril on one Attribute: roll d6, 1 Might · 2 Grace · 3 Wits · 4 Lore · 5 Spirit · 6 Presence)
 
 1. [ ] ________________
 2. [ ] ________________

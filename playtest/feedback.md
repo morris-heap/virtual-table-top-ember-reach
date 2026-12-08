@@ -19,10 +19,10 @@ scribe) also keeps the [session log](session-log.md) during play; copy its total
    Did any hero die, or take the Last Stand? ____________________
 6. When a hero went Down, did it feel **tense / fair / unfair / boring**? Why? ________________________________
 
-## Momentum and Dread
+## Heat and Dread
 
-7. How often did the party spend Momentum? Often / Sometimes / Rarely. What did you spend it on most? __________
-8. Did Momentum go unspent at the end of a scene? Often / Sometimes / Never. Did that feel bad? Yes / No
+7. How often did the party spend Heat? Often / Sometimes / Rarely. What did you spend it on most? __________
+8. Did Heat go unspent at the end of a scene? Often / Sometimes / Never. Did that feel bad? Yes / No
 9. Did the GM's Dread spending feel **exciting / fair / unfair / unnoticed**? ________________________________
    *GM only:* did you have too much Dread, too little, or about right? ________________________________
 
@@ -32,14 +32,14 @@ scribe) also keeps the [session log](session-log.md) during play; copy its total
 |---|:---:|:---:|:---:|:---:|:---:|:---:|
 | Learning the rules from the quickstart | | | | | | |
 | The Test and its degrees of result | | | | | | |
-| Boons and Banes | | | | | | |
+| Plunders and Perils | | | | | | |
 | Success at a cost (Complications, Glancing hits) | | | | | | |
 | Rolling to dodge, instead of the GM rolling | | | | | | |
 | Your turn: Action, Fast action, Move | | | | | | |
 | Zones and Difficult terrain | | | | | | |
-| Grit and Wounds (the d6 Wound Bane) | | | | | | |
+| Grit and Wounds (the d6 Wound Peril) | | | | | | |
 | Going Down and death rolls | | | | | | |
-| Momentum | | | | | | |
+| Heat | | | | | | |
 | Dread | | | | | | |
 | Ember and spells | | | | | | |
 | Your Oath | | | | | | |

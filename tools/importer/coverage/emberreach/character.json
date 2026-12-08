@@ -419,7 +419,7 @@
         "tables": {
           "callings": {
             "rows": {
-              "Warden": {
+              "Anchor": {
                 "grit-base": 12,
                 "grit-per-level": 5,
                 "ember-base": 2,
@@ -427,13 +427,13 @@
                 "armor": "heavy",
                 "shield": true,
                 "signature": "Bulwark",
-                "signature-text": "As a Reaction, when an ally within reach is attacked, you take the hit instead and roll your own dodge with a Boon.",
+                "signature-text": "As a Reaction, when an ally within reach is attacked, you take the hit instead and roll your own dodge with a Plunder.",
                 "starting-spells": 0,
                 "spells-per-level": 0,
                 "starting-minerals": 0,
                 "spell-list": ""
               },
-              "Blade": {
+              "Reachblade": {
                 "grit-base": 10,
                 "grit-per-level": 4,
                 "ember-base": 2,
@@ -441,13 +441,13 @@
                 "armor": "light",
                 "shield": false,
                 "signature": "Flurry",
-                "signature-text": "When you hit with a Strong success, make one extra attack right away (no Momentum needed).",
+                "signature-text": "When you hit with a Strong success, make one extra attack right away (no Heat needed).",
                 "starting-spells": 0,
                 "spells-per-level": 0,
                 "starting-minerals": 0,
                 "spell-list": ""
               },
-              "Hexer": {
+              "Rifter": {
                 "grit-base": 8,
                 "grit-per-level": 3,
                 "ember-base": 4,
@@ -461,7 +461,7 @@
                 "starting-minerals": 0,
                 "spell-list": "Arcane"
               },
-              "Mender": {
+              "Flamekeeper": {
                 "grit-base": 9,
                 "grit-per-level": 4,
                 "ember-base": 4,
@@ -475,7 +475,7 @@
                 "starting-minerals": 0,
                 "spell-list": "Divine"
               },
-              "Pathfinder": {
+              "Driftchaser": {
                 "grit-base": 9,
                 "grit-per-level": 4,
                 "ember-base": 2,
@@ -483,7 +483,7 @@
                 "armor": "light",
                 "shield": false,
                 "signature": "Quarry",
-                "signature-text": "Mark one foe per scene. You get a Boon on all Tests against it and always know where it is.",
+                "signature-text": "Mark one foe per scene. You get a Plunder on all Tests against it and always know where it is.",
                 "starting-spells": 0,
                 "spells-per-level": 0,
                 "starting-minerals": 0,
@@ -585,29 +585,41 @@
           },
           "backgrounds": {
             "rows": {
-              "Ash-farmer": {
-                "contact": "A village elder who owes you a favor"
+              "Drift-farmer": {
+                "contact": "Your home island's elder, if you can find the island again"
               },
-              "Forge-scavenger": {
-                "contact": "A fence in the Ruin Market"
+              "Scar-miner": {
+                "contact": "A fence in the Scar Market who buys strange stones, no questions asked"
               },
-              "Temple foundling": {
-                "contact": "A priest of the Last Flame"
+              "Flamekeeper foundling": {
+                "contact": "A Flamekeeper priest"
               },
-              "Disgraced noble": {
+              "Anchorhold noble": {
                 "contact": "An estranged sibling at court"
               },
-              "Caravan guard": {
-                "contact": "A merchant who trusts you"
+              "Convoy marine": {
+                "contact": "A Tether merchant who trusts you"
               },
-              "Street performer": {
-                "contact": "A gossip who hears everything"
+              "Harbor busker": {
+                "contact": "A gossip who hears every sailor's tale"
               },
-              "Hedge scholar": {
-                "contact": "A rival academic"
+              "Reach scholar": {
+                "contact": "A rival scholar with a competing theory of the Reach"
               },
-              "Deserter": {
-                "contact": "An old squad-mate, still enlisted"
+              "Node-war deserter": {
+                "contact": "An old squad-mate, still fighting for the node"
+              },
+              "Hollow-dweller": {
+                "contact": "A crystal-cutter who still lives below"
+              },
+              "Leviathan whaler": {
+                "contact": "A harpoon captain chasing the beast that sank her last ship"
+              },
+              "Drift corsair": {
+                "contact": "Your old captain, who marooned you on an island that drifted off the charts"
+              },
+              "Tether smuggler": {
+                "contact": "A forger who owes you, or wants you dead"
               }
             }
           },
@@ -649,7 +661,7 @@
                 "might": true,
                 "grace": false,
                 "skill": "Melee",
-                "notes": "Two-handed, Bane to Stealth"
+                "notes": "Two-handed, Peril to Stealth"
               },
               "bow": {
                 "die": "d8",
@@ -684,159 +696,159 @@
           "talent-list": {
             "rows": {
               "Taunt": {
-                "calling": "Warden",
+                "calling": "Anchor",
                 "cost": "Action · 1 Ember",
-                "text": "One foe must target you on its next turn or take a Bane on every attack."
+                "text": "One foe must target you on its next turn or take a Peril on every attack."
               },
               "Shield Wall": {
-                "calling": "Warden",
+                "calling": "Anchor",
                 "cost": "",
                 "text": "Allies adjacent to you get +1 Dodge."
               },
               "Unbreakable": {
-                "calling": "Warden",
+                "calling": "Anchor",
                 "cost": "",
                 "text": "Once per rest, when you'd take a Wound, take it as 5 Grit damage instead."
               },
               "Shove": {
-                "calling": "Warden",
+                "calling": "Anchor",
                 "cost": "",
                 "text": "When you hit, also push the target one zone or knock it prone."
               },
               "Sentinel": {
-                "calling": "Warden",
+                "calling": "Anchor",
                 "cost": "",
                 "text": "Foes that leave your reach provoke a free attack."
               },
               "Iron Oath": {
-                "calling": "Warden",
+                "calling": "Anchor",
                 "cost": "",
                 "text": "+2 Will, immune to fear while your Oath is active."
               },
               "Riposte": {
-                "calling": "Blade",
+                "calling": "Reachblade",
                 "cost": "",
                 "text": "When you dodge an attack with a Strong success, deal your weapon die in damage."
               },
               "Twin Fang": {
-                "calling": "Blade",
+                "calling": "Reachblade",
                 "cost": "",
                 "text": "Fight with two light weapons and roll both damage dice, keep the higher."
               },
               "Blooded": {
-                "calling": "Blade",
+                "calling": "Reachblade",
                 "cost": "1 Ember",
                 "text": "+1 weapon die of damage to a foe already below half Grit."
               },
               "Dancer": {
-                "calling": "Blade",
+                "calling": "Reachblade",
                 "cost": "",
                 "text": "Moving through foes' zones never provokes."
               },
               "Executioner": {
-                "calling": "Blade",
+                "calling": "Reachblade",
                 "cost": "",
                 "text": "Your critical range is 19–20."
               },
               "Battle Trance": {
-                "calling": "Blade",
+                "calling": "Reachblade",
                 "cost": "Fast · 2 Ember",
                 "text": "You get +1 Action until the end of the round."
               },
               "Overchannel": {
-                "calling": "Hexer",
+                "calling": "Rifter",
                 "cost": "",
-                "text": "Add +1 spell die to a spell, but take a Bane on the cast."
+                "text": "Add +1 spell die to a spell, but take a Peril on the cast."
               },
               "Ember Shield": {
-                "calling": "Hexer",
+                "calling": "Rifter",
                 "cost": "Reaction · 1 Ember",
                 "text": "+3 Dodge against one attack."
               },
               "Twinned": {
-                "calling": "Hexer",
+                "calling": "Rifter",
                 "cost": "+1 Ember",
                 "text": "Single-target spells can hit two targets."
               },
               "Quiet Casting": {
-                "calling": "Hexer",
+                "calling": "Rifter",
                 "cost": "",
                 "text": "Cast without words or gestures."
               },
               "Ward-sense": {
-                "calling": "Hexer",
+                "calling": "Rifter",
                 "cost": "",
                 "text": "Always sense magic within 10 m."
               },
               "Familiar": {
-                "calling": "Hexer",
+                "calling": "Rifter",
                 "cost": "",
                 "text": "A small ember-spirit scouts, carries, and can deliver touch spells."
               },
               "Sanctuary": {
-                "calling": "Mender",
+                "calling": "Flamekeeper",
                 "cost": "Action · 2 Ember",
-                "text": "Your zone becomes holy ground. Foes there take a Bane until your next turn."
+                "text": "Your zone becomes holy ground. Foes there take a Peril until your next turn."
               },
               "Stitch the Soul": {
-                "calling": "Mender",
+                "calling": "Flamekeeper",
                 "cost": "",
                 "text": "During a rest, remove 1 extra Wound from one ally."
               },
               "Searing Faith": {
-                "calling": "Mender",
+                "calling": "Flamekeeper",
                 "cost": "",
                 "text": "Your melee hits deal +1d4 fire damage."
               },
               "Last Rites": {
-                "calling": "Mender",
+                "calling": "Flamekeeper",
                 "cost": "Reaction · 2 Ember",
                 "text": "An ally about to be taken Down stays at 1 Grit instead."
               },
               "Beacon": {
-                "calling": "Mender",
+                "calling": "Flamekeeper",
                 "cost": "",
-                "text": "Shed holy light. Undead and shadow foes take a Bane against you."
+                "text": "Shed holy light. Undead and shadow foes take a Peril against you."
               },
               "Shared Burden": {
-                "calling": "Mender",
+                "calling": "Flamekeeper",
                 "cost": "",
                 "text": "When you heal someone, you also heal half that amount."
               },
               "Volley": {
-                "calling": "Pathfinder",
+                "calling": "Driftchaser",
                 "cost": "Action · 1 Ember",
                 "text": "Attack every foe in one zone with a single roll."
               },
               "Trapper": {
-                "calling": "Pathfinder",
+                "calling": "Driftchaser",
                 "cost": "",
                 "text": "During a rest, set 2 traps. Each deals 2d6 and roots its victim in place."
               },
               "Ghost Step": {
-                "calling": "Pathfinder",
+                "calling": "Driftchaser",
                 "cost": "",
-                "text": "Stealth in the wilds always gets a Boon."
+                "text": "Stealth in the wilds always gets a Plunder."
               },
               "Animal Companion": {
-                "calling": "Pathfinder",
+                "calling": "Driftchaser",
                 "cost": "",
                 "text": "A hawk, hound, or wolf that acts on your turn."
               },
               "Pinning Shot": {
-                "calling": "Pathfinder",
+                "calling": "Driftchaser",
                 "cost": "",
                 "text": "When you hit, the target's Speed drops to 0 until its next turn."
               },
-              "Guide": {
-                "calling": "Pathfinder",
+              "Dead Reckoning": {
+                "calling": "Driftchaser",
                 "cost": "",
                 "text": "The party never gets lost and gains +1 Supply die step when traveling."
               },
               "Inspire": {
                 "calling": "Silvertongue",
                 "cost": "Reaction · 1 Ember",
-                "text": "Give an ally a Boon on any Test."
+                "text": "Give an ally a Plunder on any Test."
               },
               "Silver Song": {
                 "calling": "Silvertongue",
@@ -846,12 +858,12 @@
               "Cutpurse": {
                 "calling": "Silvertongue",
                 "cost": "",
-                "text": "Sleight Tests to steal or plant items always get a Boon."
+                "text": "Sleight Tests to steal or plant items always get a Plunder."
               },
               "Mockery": {
                 "calling": "Silvertongue",
                 "cost": "Action · 1 Ember",
-                "text": "One foe takes a Bane on its next attack and must target you."
+                "text": "One foe takes a Peril on its next attack and must target you."
               },
               "A Friend Everywhere": {
                 "calling": "Silvertongue",
@@ -883,7 +895,7 @@
                 "cost": "Fast · 2 Ember",
                 "text": "An ally in reach gains one of your minerals until the scene ends."
               },
-              "Last Spark": {
+              "Flashpoint": {
                 "calling": "Kilnheart",
                 "cost": "",
                 "text": "End a held mineral to add +2d6 damage to a hit."
@@ -891,7 +903,7 @@
               "Tempered Gut": {
                 "calling": "Kilnheart",
                 "cost": "",
-                "text": "Immune to poison. Boon on Tests against disease."
+                "text": "Immune to poison. Plunder on Tests against disease."
               }
             }
           },
@@ -924,7 +936,7 @@
               "Wakeglass": {
                 "vein": "Mind",
                 "temper": "Hot",
-                "power": "Boon on Notice and Wits Tests.",
+                "power": "Plunder on Notice and Wits Tests.",
                 "deep": false
               },
               "Hushstone": {
@@ -942,7 +954,7 @@
               "Stillsalt": {
                 "vein": "Marrow",
                 "temper": "Cold",
-                "power": "Ignore the Banes from your Wounds.",
+                "power": "Ignore the Perils from your Wounds.",
                 "deep": false
               },
               "Heartcoal": {
@@ -1075,11 +1087,11 @@
         "tables": {
           "calling-setup": {
             "rows": {
-              "Warden": "calling-warden",
-              "Blade": "calling-blade",
-              "Hexer": "calling-hexer",
-              "Mender": "calling-mender",
-              "Pathfinder": "calling-pathfinder",
+              "Anchor": "calling-anchor",
+              "Reachblade": "calling-reachblade",
+              "Rifter": "calling-rifter",
+              "Flamekeeper": "calling-flamekeeper",
+              "Driftchaser": "calling-driftchaser",
               "Silvertongue": "calling-silvertongue",
               "Kilnheart": "calling-kilnheart"
             }
@@ -1105,7 +1117,7 @@
               "table": "calling-setup"
             }
           ],
-          "calling-warden": [
+          "calling-anchor": [
             {
               "do": "add",
               "property": "skill-ranks",
@@ -1128,7 +1140,7 @@
               }
             }
           ],
-          "calling-blade": [
+          "calling-reachblade": [
             {
               "do": "add",
               "property": "skill-ranks",
@@ -1151,7 +1163,7 @@
               }
             }
           ],
-          "calling-hexer": [
+          "calling-rifter": [
             {
               "do": "add",
               "property": "skill-ranks",
@@ -1174,7 +1186,7 @@
               }
             }
           ],
-          "calling-mender": [
+          "calling-flamekeeper": [
             {
               "do": "add",
               "property": "skill-ranks",
@@ -1197,7 +1209,7 @@
               }
             }
           ],
-          "calling-pathfinder": [
+          "calling-driftchaser": [
             {
               "do": "add",
               "property": "skill-ranks",
@@ -1309,14 +1321,18 @@
         "tables": {
           "background-setup": {
             "rows": {
-              "Ash-farmer": "background-ash-farmer",
-              "Forge-scavenger": "background-forge-scavenger",
-              "Temple foundling": "background-temple-foundling",
-              "Disgraced noble": "background-disgraced-noble",
-              "Caravan guard": "background-caravan-guard",
-              "Street performer": "background-street-performer",
-              "Hedge scholar": "background-hedge-scholar",
-              "Deserter": "background-deserter"
+              "Drift-farmer": "background-drift-farmer",
+              "Scar-miner": "background-scar-miner",
+              "Flamekeeper foundling": "background-flamekeeper-foundling",
+              "Anchorhold noble": "background-anchorhold-noble",
+              "Convoy marine": "background-convoy-marine",
+              "Harbor busker": "background-harbor-busker",
+              "Reach scholar": "background-reach-scholar",
+              "Node-war deserter": "background-node-war-deserter",
+              "Hollow-dweller": "background-hollow-dweller",
+              "Leviathan whaler": "background-leviathan-whaler",
+              "Drift corsair": "background-drift-corsair",
+              "Tether smuggler": "background-tether-smuggler"
             }
           }
         },
@@ -1340,7 +1356,7 @@
               "table": "background-setup"
             }
           ],
-          "background-ash-farmer": [
+          "background-drift-farmer": [
             {
               "do": "add",
               "property": "skill-ranks",
@@ -1356,7 +1372,7 @@
               }
             }
           ],
-          "background-forge-scavenger": [
+          "background-scar-miner": [
             {
               "do": "add",
               "property": "skill-ranks",
@@ -1372,7 +1388,7 @@
               }
             }
           ],
-          "background-temple-foundling": [
+          "background-flamekeeper-foundling": [
             {
               "do": "add",
               "property": "skill-ranks",
@@ -1388,7 +1404,7 @@
               }
             }
           ],
-          "background-disgraced-noble": [
+          "background-anchorhold-noble": [
             {
               "do": "add",
               "property": "skill-ranks",
@@ -1404,7 +1420,7 @@
               }
             }
           ],
-          "background-caravan-guard": [
+          "background-convoy-marine": [
             {
               "do": "add",
               "property": "skill-ranks",
@@ -1420,7 +1436,7 @@
               }
             }
           ],
-          "background-street-performer": [
+          "background-harbor-busker": [
             {
               "do": "add",
               "property": "skill-ranks",
@@ -1436,7 +1452,7 @@
               }
             }
           ],
-          "background-hedge-scholar": [
+          "background-reach-scholar": [
             {
               "do": "add",
               "property": "skill-ranks",
@@ -1452,7 +1468,7 @@
               }
             }
           ],
-          "background-deserter": [
+          "background-node-war-deserter": [
             {
               "do": "add",
               "property": "skill-ranks",
@@ -1465,6 +1481,70 @@
               "property": "skill-ranks",
               "row": {
                 "skill": "'Melee'"
+              }
+            }
+          ],
+          "background-hollow-dweller": [
+            {
+              "do": "add",
+              "property": "skill-ranks",
+              "row": {
+                "skill": "'Athletics'"
+              }
+            },
+            {
+              "do": "add",
+              "property": "skill-ranks",
+              "row": {
+                "skill": "'Notice'"
+              }
+            }
+          ],
+          "background-leviathan-whaler": [
+            {
+              "do": "add",
+              "property": "skill-ranks",
+              "row": {
+                "skill": "'Ranged'"
+              }
+            },
+            {
+              "do": "add",
+              "property": "skill-ranks",
+              "row": {
+                "skill": "'Survival'"
+              }
+            }
+          ],
+          "background-drift-corsair": [
+            {
+              "do": "add",
+              "property": "skill-ranks",
+              "row": {
+                "skill": "'Athletics'"
+              }
+            },
+            {
+              "do": "add",
+              "property": "skill-ranks",
+              "row": {
+                "skill": "'Intimidate'"
+              }
+            }
+          ],
+          "background-tether-smuggler": [
+            {
+              "do": "add",
+              "property": "skill-ranks",
+              "row": {
+                "skill": "'Deceive'"
+              }
+            },
+            {
+              "do": "add",
+              "property": "skill-ranks",
+              "row": {
+                "skill": "'Stealth'"
               }
             }
           ]
@@ -1683,7 +1763,7 @@
       "gaps": [
         "choice"
       ],
-      "note": "The list must be filtered to Arcane or Divine, and a Mender always has Mend Wounds.",
+      "note": "The list must be filtered to Arcane or Divine, and a Flamekeeper always has Mend Wounds.",
       "rule": {
         "uses": [
           "spells"

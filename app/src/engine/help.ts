@@ -12,7 +12,7 @@ export const RULES_URL = 'https://github.com/morris-heap/virtual-table-top-ember
 
 export interface Help {
   title: string
-  /** "For your Emberkin Hexer", when the hero has chosen enough to tailor the text. */
+  /** "For your Emberkin Rifter", when the hero has chosen enough to tailor the text. */
   forLine?: string
   paragraphs: string[]
   /** An optional line of math, shown in monospace. */
@@ -22,8 +22,8 @@ export interface Help {
 
 const rule = (label: string, anchor: string) => ({ label, href: `${RULES_URL}#${anchor}` })
 const CALLING_ANCHOR: Record<string, string> = {
-  Warden: '41-warden-the-shield-bearer', Blade: '42-blade-the-duelist', Hexer: '43-hexer-the-arcanist',
-  Mender: '44-mender-the-flamekeeper', Pathfinder: '45-pathfinder-the-hunter-scout', Silvertongue: '46-silvertongue-the-rogue-bard',
+  Anchor: '41-anchor-the-shield-bearer', Reachblade: '42-reachblade-the-duelist', Rifter: '43-rifter-the-arcanist',
+  Flamekeeper: '44-flamekeeper-the-healer-priest', Driftchaser: '45-driftchaser-the-hunter-navigator', Silvertongue: '46-silvertongue-the-rogue-bard',
   Kilnheart: '47-kilnheart-the-mineral-alchemist',
 }
 const ATTRIBUTE_COVERS: Record<string, string> = {
@@ -136,11 +136,11 @@ export function helpFor(topic: string, sheet: CharacterSheet): Help {
     case 'gear': return {
       title: 'Gear', ...base,
       paragraphs: [calling ? `${sheet.calling} kit: ${calling.kit}. Plus backpack, bedroll, rope, torches, your Supply die at ${character.supplyDice[0]} and ${creation.startingSilver} silver.` : 'Pick a Calling to see its kit.',
-        'Heavy armor needs Might +1. Medium and heavy armor give a Bane on some Tests.'],
+        'Heavy armor needs Might +1. Medium and heavy armor give a Peril on some Tests.'],
       rule: rule('Core rules §7.3 Calling kits', '73-calling-kits'),
     }
     case 'armor': return {
-      title: 'Armor', paragraphs: ['Adds to Dodge. Medium armor: Bane on Stealth. Heavy: Bane on Stealth and Athletics, and needs Might +1.'],
+      title: 'Armor', paragraphs: ['Adds to Dodge. Medium armor: Peril on Stealth. Heavy: Peril on Stealth and Athletics, and needs Might +1.'],
       rule: rule('Core rules §7.2 Armor', '72-armor'),
     }
     case 'shield': return { title: 'Shield', paragraphs: [`+${character.shieldDodge} Dodge. Uses a hand.`], rule: rule('Core rules §7.2 Armor', '72-armor') }
@@ -165,7 +165,7 @@ export function helpFor(topic: string, sheet: CharacterSheet): Help {
         paragraphs: casting
           ? [`${sheet.calling}s start with ${casting.startingSpells} ${casting.list} spells and learn ${casting.perLevel} per level.`,
             `Cast with d20 + ${casting.attribute} + Spellcraft vs the spell's DC.`]
-          : ['Only casters (Hexer, Mender) have spell lists. Add a spell by hand if the GM gave you one.'],
+          : ['Only casters (Rifter, Flamekeeper) have spell lists. Add a spell by hand if the GM gave you one.'],
         rule: rule('Core rules §5 Magic', '5-magic'),
       }
     }
@@ -197,7 +197,7 @@ export function helpFor(topic: string, sheet: CharacterSheet): Help {
     case 'gearList': return { title: 'Gear list', ...base, paragraphs: [calling ? `Your ${sheet.calling} kit: ${calling.kit}.` : 'Everything your character carries.'], rule: rule('Core rules §7.3 Calling kits', '73-calling-kits') }
     case 'notes': return { title: 'Notes', paragraphs: ["Anything you want to remember: clues, debts, the GM's rulings."], rule: rule('Core rules §3.4 Backgrounds', '34-backgrounds-pick-one-or-write-your-own-with-the-gm') }
     case 'wounds': return {
-      title: 'Wounds', paragraphs: [`You have ${d.woundSlots} slots. For each Wound, roll a d6 to pick the Attribute: 1 Might, 2 Grace, 3 Wits, 4 Lore, 5 Spirit, 6 Presence. Every Test with it takes a Bane, and repeats stack (d4, d6, d8).`,
+      title: 'Wounds', paragraphs: [`You have ${d.woundSlots} slots. For each Wound, roll a d6 to pick the Attribute: 1 Might, 2 Grace, 3 Wits, 4 Lore, 5 Spirit, 6 Presence. Every Test with it takes a Peril, and repeats stack (d4, d6, d8).`,
         `Fill every slot and you go Down. ${character.deathRollFailures} failed death rolls and you die.`],
       rule: rule('Core rules §6.6 Grit and Wounds', '66-grit-wounds-and-going-down'),
     }

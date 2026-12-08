@@ -34,9 +34,9 @@ describe('help for every Ancestry and Calling', () => {
   })
 
   it('names the Ancestry bonus and the Calling casting Attribute in the Attributes help', () => {
-    const text = helpFor('attributes', hero('Emberkin', 'Hexer')).paragraphs.join(' ')
+    const text = helpFor('attributes', hero('Emberkin', 'Rifter')).paragraphs.join(' ')
     expect(text).toContain('Emberkin: +1 Spirit')
-    expect(text).toContain('Hexer casts and fuels Ember with Lore')
+    expect(text).toContain('Rifter casts and fuels Ember with Lore')
   })
 
   it('gives general help before an Ancestry and Calling are chosen', () => {
@@ -61,9 +61,9 @@ describe('derived numbers at levels 1 and 10 for every Calling (§3.5)', () => {
     expect(d.maxEmber).toBe(info.ember.base + castingAttribute)
   })
 
-  it('matches the rules table by hand for level 1 and 10 Hexers (Might +1, Lore +3)', () => {
-    expect(derive(hero('Human', 'Hexer', 1))).toMatchObject({ maxGrit: 8 + 1 + 3, maxEmber: 4 + 3 })
-    expect(derive(hero('Human', 'Hexer', 10))).toMatchObject({ maxGrit: 8 + 1 + 30, maxEmber: 4 + 3 })
-    expect(derive(hero('Human', 'Warden', 10))).toMatchObject({ maxGrit: 12 + 1 + 50, maxEmber: 2 + 1 })
+  it('matches the rules table by hand for level 1 and 10 Rifters (Might +1, Lore +3)', () => {
+    expect(derive(hero('Human', 'Rifter', 1))).toMatchObject({ maxGrit: 8 + 1 + 3, maxEmber: 4 + 3 })
+    expect(derive(hero('Human', 'Rifter', 10))).toMatchObject({ maxGrit: 8 + 1 + 30, maxEmber: 4 + 3 })
+    expect(derive(hero('Human', 'Anchor', 10))).toMatchObject({ maxGrit: 12 + 1 + 50, maxEmber: 2 + 1 })
   })
 })

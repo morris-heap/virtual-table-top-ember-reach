@@ -1,6 +1,6 @@
 {
   "$comment": "Hero creation data for the character sheet UI (VTTER-47). Source of truth: rules/core-rules.md §3 (making a hero, §3.1 starting points, ancestries, backgrounds, derived numbers), §4 (callings, §4.7 minerals), §5.3 (starting spells), §7.3 (kits). Change both together (see CLAUDE.md).",
-  "version": "0.9",
+  "version": "0.29",
   "attributePoints": { "points": 6, "max": 3, "atMax": 1, "low": -1, "atLow": 1 },
   "ancestryCapAtLevel1": 4,
   "freeSkillRanks": 2,
@@ -17,23 +17,27 @@
     "Hollowborn": { "bonus": { "attributes": ["Lore", "Might"] }, "trait": "Unliving: don't eat, sleep, or breathe. Immune to poison and disease. Healing magic heals you for half, but repair (a Craft Test during a rest) heals you fully" }
   },
   "backgrounds": [
-    { "name": "Ash-farmer", "skills": ["Nature", "Athletics"], "contact": "A village elder who owes you a favor" },
-    { "name": "Forge-scavenger", "skills": ["Craft", "Notice"], "contact": "A fence in the Ruin Market" },
-    { "name": "Temple foundling", "skills": ["Medicine", "Insight"], "contact": "A priest of the Last Flame" },
-    { "name": "Disgraced noble", "skills": ["Persuade", "History"], "contact": "An estranged sibling at court" },
-    { "name": "Caravan guard", "skills": ["Survival", "Intimidate"], "contact": "A merchant who trusts you" },
-    { "name": "Street performer", "skills": ["Perform", "Sleight"], "contact": "A gossip who hears everything" },
-    { "name": "Hedge scholar", "skills": ["Arcana", "History"], "contact": "A rival academic" },
-    { "name": "Deserter", "skills": ["Stealth", "Melee"], "contact": "An old squad-mate, still enlisted" }
+    { "name": "Drift-farmer", "skills": ["Nature", "Athletics"], "contact": "Your home island's elder, if you can find the island again" },
+    { "name": "Scar-miner", "skills": ["Craft", "Notice"], "contact": "A fence in the Scar Market who buys strange stones, no questions asked" },
+    { "name": "Flamekeeper foundling", "skills": ["Medicine", "Insight"], "contact": "A Flamekeeper priest" },
+    { "name": "Anchorhold noble", "skills": ["Persuade", "History"], "contact": "An estranged sibling at court" },
+    { "name": "Convoy marine", "skills": ["Survival", "Intimidate"], "contact": "A Tether merchant who trusts you" },
+    { "name": "Harbor busker", "skills": ["Perform", "Sleight"], "contact": "A gossip who hears every sailor's tale" },
+    { "name": "Reach scholar", "skills": ["Arcana", "History"], "contact": "A rival scholar with a competing theory of the Reach" },
+    { "name": "Node-war deserter", "skills": ["Stealth", "Melee"], "contact": "An old squad-mate, still fighting for the node" },
+    { "name": "Hollow-dweller", "skills": ["Athletics", "Notice"], "contact": "A crystal-cutter who still lives below" },
+    { "name": "Leviathan whaler", "skills": ["Ranged", "Survival"], "contact": "A harpoon captain chasing the beast that sank her last ship" },
+    { "name": "Drift corsair", "skills": ["Athletics", "Intimidate"], "contact": "Your old captain, who marooned you on an island that drifted off the charts" },
+    { "name": "Tether smuggler", "skills": ["Deceive", "Stealth"], "contact": "A forger who owes you, or wants you dead" }
   ],
   "callings": {
-    "Warden": {
+    "Anchor": {
       "grit": { "base": 12, "perLevel": 5 }, "ember": { "base": 2, "attribute": "Spirit" }, "armor": "heavy",
       "skills": { "Melee": 2, "Athletics": 1 },
       "signature": "Bulwark",
-      "signatureText": "As a Reaction, when an ally within reach is attacked, you take the hit instead and roll your own dodge with a Boon.",
+      "signatureText": "As a Reaction, when an ally within reach is attacked, you take the hit instead and roll your own dodge with a Plunder.",
       "talents": [
-        { "name": "Taunt", "cost": "Action · 1 Ember", "text": "One foe must target you on its next turn or take a Bane on every attack." },
+        { "name": "Taunt", "cost": "Action · 1 Ember", "text": "One foe must target you on its next turn or take a Peril on every attack." },
         { "name": "Shield Wall", "text": "Allies adjacent to you get +1 Dodge." },
         { "name": "Unbreakable", "text": "Once per rest, when you'd take a Wound, take it as 5 Grit damage instead." },
         { "name": "Shove", "text": "When you hit, also push the target one zone or knock it prone." },
@@ -42,11 +46,11 @@
       ],
       "kit": "Versatile weapon, shield, heavy armor", "shield": true
     },
-    "Blade": {
+    "Reachblade": {
       "grit": { "base": 10, "perLevel": 4 }, "ember": { "base": 2, "attribute": "Grace" }, "armor": "light",
       "skills": { "Melee": 2, "Athletics": 1 },
       "signature": "Flurry",
-      "signatureText": "When you hit with a Strong success, make one extra attack right away (no Momentum needed).",
+      "signatureText": "When you hit with a Strong success, make one extra attack right away (no Heat needed).",
       "talents": [
         { "name": "Riposte", "text": "When you dodge an attack with a Strong success, deal your weapon die in damage." },
         { "name": "Twin Fang", "text": "Fight with two light weapons and roll both damage dice, keep the higher." },
@@ -57,14 +61,14 @@
       ],
       "kit": "Two light weapons or one versatile weapon, light armor", "shield": false
     },
-    "Hexer": {
+    "Rifter": {
       "grit": { "base": 8, "perLevel": 3 }, "ember": { "base": 4, "attribute": "Lore" }, "armor": "none",
       "skills": { "Spellcraft": 2, "Arcana": 1 },
       "signature": "Arcane Casting",
       "signatureText": "Casts Arcane spells with Lore. Starts with 3 spells and learns 1 per level.",
       "casting": { "attribute": "Lore", "list": "Arcane", "startingSpells": 3, "perLevel": 1 },
       "talents": [
-        { "name": "Overchannel", "text": "Add +1 spell die to a spell, but take a Bane on the cast." },
+        { "name": "Overchannel", "text": "Add +1 spell die to a spell, but take a Peril on the cast." },
         { "name": "Ember Shield", "cost": "Reaction · 1 Ember", "text": "+3 Dodge against one attack." },
         { "name": "Twinned", "cost": "+1 Ember", "text": "Single-target spells can hit two targets." },
         { "name": "Quiet Casting", "text": "Cast without words or gestures." },
@@ -73,34 +77,34 @@
       ],
       "kit": "A focus (wand or orb), dagger, a spellbook, ink", "shield": false
     },
-    "Mender": {
+    "Flamekeeper": {
       "grit": { "base": 9, "perLevel": 4 }, "ember": { "base": 4, "attribute": "Spirit" }, "armor": "medium",
       "skills": { "Spellcraft": 2, "Medicine": 1 },
       "signature": "Divine Casting",
       "signatureText": "Casts Divine spells with Spirit. Starts with 3 spells and learns 1 per level. Always has Mend Wounds.",
       "casting": { "attribute": "Spirit", "list": "Divine", "startingSpells": 3, "perLevel": 1, "always": ["Mend Wounds"] },
       "talents": [
-        { "name": "Sanctuary", "cost": "Action · 2 Ember", "text": "Your zone becomes holy ground. Foes there take a Bane until your next turn." },
+        { "name": "Sanctuary", "cost": "Action · 2 Ember", "text": "Your zone becomes holy ground. Foes there take a Peril until your next turn." },
         { "name": "Stitch the Soul", "text": "During a rest, remove 1 extra Wound from one ally." },
         { "name": "Searing Faith", "text": "Your melee hits deal +1d4 fire damage." },
         { "name": "Last Rites", "cost": "Reaction · 2 Ember", "text": "An ally about to be taken Down stays at 1 Grit instead." },
-        { "name": "Beacon", "text": "Shed holy light. Undead and shadow foes take a Bane against you." },
+        { "name": "Beacon", "text": "Shed holy light. Undead and shadow foes take a Peril against you." },
         { "name": "Shared Burden", "text": "When you heal someone, you also heal half that amount." }
       ],
       "kit": "A mace or staff, shield, medium armor, a holy symbol, bandages (3 uses: +1d6 Grit)", "shield": true
     },
-    "Pathfinder": {
+    "Driftchaser": {
       "grit": { "base": 9, "perLevel": 4 }, "ember": { "base": 2, "attribute": "Wits" }, "armor": "light",
       "skills": { "Ranged": 2, "Survival": 1 },
       "signature": "Quarry",
-      "signatureText": "Mark one foe per scene. You get a Boon on all Tests against it and always know where it is.",
+      "signatureText": "Mark one foe per scene. You get a Plunder on all Tests against it and always know where it is.",
       "talents": [
         { "name": "Volley", "cost": "Action · 1 Ember", "text": "Attack every foe in one zone with a single roll." },
         { "name": "Trapper", "text": "During a rest, set 2 traps. Each deals 2d6 and roots its victim in place." },
-        { "name": "Ghost Step", "text": "Stealth in the wilds always gets a Boon." },
+        { "name": "Ghost Step", "text": "Stealth in the wilds always gets a Plunder." },
         { "name": "Animal Companion", "text": "A hawk, hound, or wolf that acts on your turn." },
         { "name": "Pinning Shot", "text": "When you hit, the target's Speed drops to 0 until its next turn." },
-        { "name": "Guide", "text": "The party never gets lost and gains +1 Supply die step when traveling." }
+        { "name": "Dead Reckoning", "text": "The party never gets lost and gains +1 Supply die step when traveling." }
       ],
       "kit": "Bow and 20 arrows, light weapon, light armor, a snare kit", "shield": false
     },
@@ -110,10 +114,10 @@
       "signature": "Opening",
       "signatureText": "Once per round, when you hit a foe that an ally is next to, or one that hasn't acted yet, add +2d6 damage.",
       "talents": [
-        { "name": "Inspire", "cost": "Reaction · 1 Ember", "text": "Give an ally a Boon on any Test." },
+        { "name": "Inspire", "cost": "Reaction · 1 Ember", "text": "Give an ally a Plunder on any Test." },
         { "name": "Silver Song", "cost": "Fast · 2 Ember", "text": "All allies in your zone recover 1d6 Grit." },
-        { "name": "Cutpurse", "text": "Sleight Tests to steal or plant items always get a Boon." },
-        { "name": "Mockery", "cost": "Action · 1 Ember", "text": "One foe takes a Bane on its next attack and must target you." },
+        { "name": "Cutpurse", "text": "Sleight Tests to steal or plant items always get a Plunder." },
+        { "name": "Mockery", "cost": "Action · 1 Ember", "text": "One foe takes a Peril on its next attack and must target you." },
         { "name": "A Friend Everywhere", "text": "In any town, you know someone useful." },
         { "name": "Vanish", "text": "Once per scene, after an attack, become hidden if any cover is nearby." }
       ],
@@ -130,8 +134,8 @@
         { "name": "Wide Palate", "text": "Learn 2 more minerals." },
         { "name": "Quick Swallow", "text": "Use Crucible as a Reaction." },
         { "name": "Shared Dose", "cost": "Fast · 2 Ember", "text": "An ally in reach gains one of your minerals until the scene ends." },
-        { "name": "Last Spark", "text": "End a held mineral to add +2d6 damage to a hit." },
-        { "name": "Tempered Gut", "text": "Immune to poison. Boon on Tests against disease." }
+        { "name": "Flashpoint", "text": "End a held mineral to add +2d6 damage to a hit." },
+        { "name": "Tempered Gut", "text": "Immune to poison. Plunder on Tests against disease." }
       ],
       "kit": "Versatile weapon, light armor, a mineral pouch, a mortar and pestle", "shield": false
     }
@@ -142,10 +146,10 @@
       { "name": "Slate", "vein": "Blood", "temper": "Cold", "power": "+2 Dodge." },
       { "name": "Cinnabar", "vein": "Stride", "temper": "Hot", "power": "Each Move covers 1 extra zone." },
       { "name": "Rootstone", "vein": "Stride", "temper": "Cold", "power": "You can't be knocked Prone, pushed or Grabbed." },
-      { "name": "Wakeglass", "vein": "Mind", "temper": "Hot", "power": "Boon on Notice and Wits Tests." },
+      { "name": "Wakeglass", "vein": "Mind", "temper": "Hot", "power": "Plunder on Notice and Wits Tests." },
       { "name": "Hushstone", "vein": "Mind", "temper": "Cold", "power": "+2 Will, and you can't be Frightened." },
       { "name": "Marrowsalt", "vein": "Marrow", "temper": "Hot", "power": "Instantly recover 1d8 + Might Grit." },
-      { "name": "Stillsalt", "vein": "Marrow", "temper": "Cold", "power": "Ignore the Banes from your Wounds." }
+      { "name": "Stillsalt", "vein": "Marrow", "temper": "Cold", "power": "Ignore the Perils from your Wounds." }
     ],
     "deep": [
       { "name": "Heartcoal", "power": "Take one extra Action this turn." },
@@ -159,14 +163,14 @@
       { "name": "Binding Glyph", "ember": 1, "target": "1 foe, Resolve", "effect": "Target cannot move until it passes DC 12 at the end of its turn" },
       { "name": "Blink", "ember": 1, "target": "Self", "effect": "Teleport 2 zones as a Reaction" },
       { "name": "Veil", "ember": 1, "target": "Self/ally, DC 12", "effect": "Invisible until you attack or the scene ends" },
-      { "name": "Forge Lance", "ember": 3, "target": "Line, Defense", "effect": "3d8 fire damage" },
-      { "name": "Mindspike", "ember": 1, "target": "1 foe, Resolve", "effect": "2d6 psychic damage, target takes a Bane on its next action" },
+      { "name": "Reach Lance", "ember": 3, "target": "Line, Defense", "effect": "3d8 fire damage" },
+      { "name": "Mindspike", "ember": 1, "target": "1 foe, Resolve", "effect": "2d6 psychic damage, target takes a Peril on its next action" },
       { "name": "Kindle", "ember": 0, "target": "Utility", "effect": "Light, small flames, warm or chill an object" }
     ],
     "Divine": [
       { "name": "Mend Wounds", "ember": 1, "target": "Ally in reach, auto", "effect": "Heal 2d6 + Spirit Grit" },
-      { "name": "Radiant Lash", "ember": 0, "target": "1 foe, Defense", "effect": "1d8 radiant damage. Undead take a Bane next turn" },
-      { "name": "Bless", "ember": 1, "target": "Allies in zone", "effect": "Boon on their next Test" },
+      { "name": "Radiant Lash", "ember": 0, "target": "1 foe, Defense", "effect": "1d8 radiant damage. Undead take a Peril next turn" },
+      { "name": "Bless", "ember": 1, "target": "Allies in zone", "effect": "Plunder on their next Test" },
       { "name": "Ward of Flame", "ember": 1, "target": "Ally", "effect": "+2 Dodge until the end of the scene" },
       { "name": "Rekindle", "ember": 3, "target": "Downed ally, DC 14", "effect": "Revive at half Grit and remove 1 Wound" },
       { "name": "Smite the Dark", "ember": 2, "target": "1 foe, Resolve", "effect": "3d6 radiant damage, doubled against undead" },

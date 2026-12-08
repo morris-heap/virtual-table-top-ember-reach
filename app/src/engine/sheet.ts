@@ -77,11 +77,11 @@ export function derive(sheet: CharacterSheet) {
   }
 }
 
-/** The Bane die each Attribute carries from Wounds: the first Wound is d4, repeats step up (§6.6). */
-export function woundBanes(sheet: CharacterSheet): Partial<Record<string, string>> {
+/** The Peril die each Attribute carries from Wounds: the first Wound is d4, repeats step up (§6.6). */
+export function woundPerils(sheet: CharacterSheet): Partial<Record<string, string>> {
   const count: Record<string, number> = {}
   for (const attribute of sheet.wounds) if (attribute) count[attribute] = (count[attribute] ?? 0) + 1
-  const dice = core.boonDice
+  const dice = core.plunderDice
   return Object.fromEntries(Object.entries(count).map(([attribute, n]) => [attribute, `d${dice[Math.min(n, dice.length) - 1]}`]))
 }
 

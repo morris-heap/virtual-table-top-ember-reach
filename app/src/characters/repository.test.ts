@@ -237,3 +237,22 @@ describe('durable offline storage and sync', () => {
     expect(repo.local.entries()[id].pending).toBe('save'); repo.stop()
   })
 })
+
+// VTTER-173: heroes already stored on a device, or sent by an API not yet deployed, use the old names.
+describe('heroes saved before rules v0.29', () => {
+  const stale = { ...hero, rulesVersion: '0.9', calling: 'Pathfinder', talents: ['Guide'] }
+
+  it('are renamed when read from browser storage', async () => {
+    const device = storage()
+    device.setItem('emberreach.heroes.v1.guest', JSON.stringify({ [id]: { hero: stale } }))
+    const repo = new LocalCharacterRepository(device)
+    expect(await repo.get(id)).toMatchObject({ calling: 'Driftchaser', talents: ['Dead Reckoning'] })
+    expect((await repo.list())[0].calling).toBe('Driftchaser')
+  })
+
+  it('are renamed when an older API sends them', async () => {
+    const { fetcher, api } = setup()
+    fetcher.mockResolvedValue(response(stale))
+    expect(await api.get(id)).toMatchObject({ calling: 'Driftchaser', talents: ['Dead Reckoning'] })
+  })
+})

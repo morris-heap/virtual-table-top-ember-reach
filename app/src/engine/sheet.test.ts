@@ -3,14 +3,14 @@ import { parseSheet } from '../../../api/src/sheet.ts'
 import character from '../../../data/character.json'
 import {
   allowances, ancestryBonus, attributePoints, canLower, canLowerSkill, canRaise, canRaiseSkill, creationSteps, skillsLocked, derive, mineralList, POINTS, signed,
-  grantedSkills, skillBudget, skillGrants, spellList, withAncestry, withAncestryBonus, withBackground, withCalling, withFullVitals, withKit, woundBanes,
+  grantedSkills, skillBudget, skillGrants, spellList, withAncestry, withAncestryBonus, withBackground, withCalling, withFullVitals, withKit, woundPerils,
   type CharacterSheet,
 } from './sheet.ts'
 import creation from '../../../data/creation.json'
 
-// Kestrel Ashvane, the mockup hero (docs/mockups): Emberkin Hexer, level 1.
+// Kestrel Ashvane, the mockup hero (docs/mockups): Emberkin Rifter, level 1.
 const kestrel = () => parseSheet({
-  name: 'Kestrel Ashvane', ancestry: 'Emberkin', calling: 'Hexer', background: 'Hedge scholar',
+  name: 'Kestrel Ashvane', ancestry: 'Emberkin', calling: 'Rifter', background: 'Reach scholar',
   attributes: { might: -1, grace: 1, wits: 2, lore: 3, spirit: 2, presence: 0 },
   skills: { Spellcraft: 2, Arcana: 2, History: 1, Insight: 1, Notice: 1 },
 })
@@ -31,17 +31,17 @@ describe('derived numbers (§3.5)', () => {
     expect(derive({ ...kestrel(), calling: '' })).toMatchObject({ maxGrit: null, maxEmber: null })
   })
   it('uses each Calling casting attribute for Ember', () => {
-    const warden = { ...kestrel(), calling: 'Warden' }
+    const warden = { ...kestrel(), calling: 'Anchor' }
     expect(derive(warden).maxEmber).toBe(2 + 2)
-    expect(derive({ ...warden, calling: 'Blade' }).maxEmber).toBe(2 + 1)
+    expect(derive({ ...warden, calling: 'Reachblade' }).maxEmber).toBe(2 + 1)
   })
 })
 
-describe('Wound Banes (§6.6)', () => {
+describe('Wound Perils (§6.6)', () => {
   it('steps d4, d6, d8 for repeats on one Attribute', () => {
-    expect(woundBanes({ ...kestrel(), wounds: ['Grace'] })).toEqual({ Grace: 'd4' })
-    expect(woundBanes({ ...kestrel(), wounds: ['Grace', 'Might', 'Grace'] })).toEqual({ Grace: 'd6', Might: 'd4' })
-    expect(woundBanes({ ...kestrel(), wounds: ['Grace', 'Grace', 'Grace', 'Grace'] })).toEqual({ Grace: 'd8' })
+    expect(woundPerils({ ...kestrel(), wounds: ['Grace'] })).toEqual({ Grace: 'd4' })
+    expect(woundPerils({ ...kestrel(), wounds: ['Grace', 'Might', 'Grace'] })).toEqual({ Grace: 'd6', Might: 'd4' })
+    expect(woundPerils({ ...kestrel(), wounds: ['Grace', 'Grace', 'Grace', 'Grace'] })).toEqual({ Grace: 'd8' })
   })
 })
 
@@ -192,37 +192,37 @@ describe('skill ranks', () => {
     expect(skillBudget({ ...kestrel(), ancestry: 'Human' }).total).toBe(8)
   })
   it('names who gives each rank: the Calling from /data, 1 for each Background skill', () => {
-    // Hexer: Spellcraft 2, Arcana 1. Hedge scholar: Arcana, History.
-    expect(skillGrants('Hexer', 'Hedge scholar')).toEqual([
-      ...Object.entries(creation.callings.Hexer.skills).map(([skill, ranks]) => ({ from: 'Hexer', skill, ranks })),
-      { from: 'Hedge scholar', skill: 'Arcana', ranks: 1 },
-      { from: 'Hedge scholar', skill: 'History', ranks: 1 },
+    // Rifter: Spellcraft 2, Arcana 1. Reach scholar: Arcana, History.
+    expect(skillGrants('Rifter', 'Reach scholar')).toEqual([
+      ...Object.entries(creation.callings.Rifter.skills).map(([skill, ranks]) => ({ from: 'Rifter', skill, ranks })),
+      { from: 'Reach scholar', skill: 'Arcana', ranks: 1 },
+      { from: 'Reach scholar', skill: 'History', ranks: 1 },
     ])
-    expect(grantedSkills('Hexer', 'Hedge scholar')).toEqual({ Spellcraft: 2, Arcana: 2, History: 1 })
+    expect(grantedSkills('Rifter', 'Reach scholar')).toEqual({ Spellcraft: 2, Arcana: 2, History: 1 })
     expect(grantedSkills('', 'My own story')).toEqual({})
   })
 
   it('puts the Calling ranks on when you pick a Calling, and swaps them for a new one', () => {
-    const warden = withCalling(blank(), 'Warden')
-    expect(warden.skills).toEqual(creation.callings.Warden.skills)
+    const warden = withCalling(blank(), 'Anchor')
+    expect(warden.skills).toEqual(creation.callings.Anchor.skills)
     const spent = { ...warden, skills: { ...warden.skills, Stealth: 1 } }
-    expect(withCalling(spent, 'Hexer').skills).toEqual({ ...creation.callings.Hexer.skills, Stealth: 1 })
+    expect(withCalling(spent, 'Rifter').skills).toEqual({ ...creation.callings.Rifter.skills, Stealth: 1 })
   })
 
   it('puts the Background ranks on, adding to the Calling ones', () => {
-    const hero = withBackground(withCalling(blank(), 'Warden'), 'Ash-farmer')
-    // Warden: Melee 2, Athletics 1. Ash-farmer: Nature, Athletics.
+    const hero = withBackground(withCalling(blank(), 'Anchor'), 'Drift-farmer')
+    // Anchor: Melee 2, Athletics 1. Drift-farmer: Nature, Athletics.
     expect(hero.skills).toEqual({ Melee: 2, Athletics: 2, Nature: 1 })
-    expect(withBackground(hero, 'My own story').skills).toEqual(creation.callings.Warden.skills)
+    expect(withBackground(hero, 'My own story').skills).toEqual(creation.callings.Anchor.skills)
   })
 
   it('leaves only the free ranks to spend once both are on', () => {
-    const hero = withBackground(withCalling(blank(), 'Warden'), 'Ash-farmer')
+    const hero = withBackground(withCalling(blank(), 'Anchor'), 'Drift-farmer')
     expect(skillBudget(hero).left).toBe(creation.freeSkillRanks)
   })
 
   it('locks the skills until a Background is chosen', () => {
-    const warden = withCalling(blank(), 'Warden')
+    const warden = withCalling(blank(), 'Anchor')
     expect(skillsLocked(warden)).toBe(true)
     expect(canRaiseSkill(warden, 'Stealth')).toBe(false)
     const chosen = withBackground(warden, 'My own story')
@@ -231,7 +231,7 @@ describe('skill ranks', () => {
   })
 
   it("won't raise a skill with no ranks left, or past the max rank", () => {
-    const hero = withBackground(withCalling(blank(), 'Warden'), 'Ash-farmer')
+    const hero = withBackground(withCalling(blank(), 'Anchor'), 'Drift-farmer')
     const spent = { ...hero, skills: { ...hero.skills, Stealth: creation.freeSkillRanks } }
     expect(skillBudget(spent).left).toBe(0)
     expect(canRaiseSkill(spent, 'Notice')).toBe(false)
@@ -241,14 +241,14 @@ describe('skill ranks', () => {
   })
 
   it("won't lower a skill below the ranks you were given", () => {
-    const hero = withBackground(withCalling(blank(), 'Warden'), 'Ash-farmer')
+    const hero = withBackground(withCalling(blank(), 'Anchor'), 'Drift-farmer')
     expect(canLowerSkill(hero, 'Melee')).toBe(false)
     expect(canLowerSkill({ ...hero, skills: { ...hero.skills, Melee: 3 } }, 'Melee')).toBe(true)
   })
 
   it('above level 1, a new Calling leaves the skills alone', () => {
-    const hero = blank('', { level: 3, calling: 'Warden', skills: { Melee: 3 } })
-    expect(withCalling(hero, 'Hexer').skills).toEqual({ Melee: 3 })
+    const hero = blank('', { level: 3, calling: 'Anchor', skills: { Melee: 3 } })
+    expect(withCalling(hero, 'Rifter').skills).toEqual({ Melee: 3 })
   })
 })
 
@@ -258,13 +258,13 @@ describe('talents and spells', () => {
     expect(allowances({ ...kestrel(), level: 4, ancestry: 'Human' })).toEqual({ talents: 6, spells: 6, minerals: 0 })
   })
   it('lists spells only for casters', () => {
-    expect(spellList('Hexer').map(s => s.name)).toContain('Forge Lance')
-    expect(spellList('Mender')[0].name).toBe('Mend Wounds')
-    expect(spellList('Blade')).toEqual([])
-    expect(allowances({ ...kestrel(), calling: 'Blade' }).spells).toBe(0)
+    expect(spellList('Rifter').map(s => s.name)).toContain('Reach Lance')
+    expect(spellList('Flamekeeper')[0].name).toBe('Mend Wounds')
+    expect(spellList('Reachblade')).toEqual([])
+    expect(allowances({ ...kestrel(), calling: 'Reachblade' }).spells).toBe(0)
   })
-  it('keeps the Forge Lance at 3 Ember (decisions 2026-11-21)', () => {
-    expect(spellList('Hexer').find(s => s.name === 'Forge Lance')?.ember).toBe(3)
+  it('keeps the Reach Lance at 3 Ember (decisions 2026-11-21)', () => {
+    expect(spellList('Rifter').find(s => s.name === 'Reach Lance')?.ember).toBe(3)
   })
 })
 
@@ -283,10 +283,10 @@ describe('the Kilnheart (§4.7)', () => {
   it('pairs one Hot and one Cold mineral in each of four Veins', () => {
     const pairs = mineralList('Kilnheart').map(m => `${m.vein} ${m.temper}`).sort()
     expect(pairs).toEqual(['Blood', 'Marrow', 'Mind', 'Stride'].flatMap(v => [`${v} Cold`, `${v} Hot`]))
-    expect(mineralList('Blade')).toEqual([])
+    expect(mineralList('Reachblade')).toEqual([])
   })
   it('drops listed minerals on leaving the Calling, and keeps written ones', () => {
-    const left = withCalling({ ...kiln(), minerals: ['Slate', 'My own'] }, 'Blade')
+    const left = withCalling({ ...kiln(), minerals: ['Slate', 'My own'] }, 'Reachblade')
     expect(left.minerals).toEqual(['My own'])
   })
   it('writes its kit', () => {
@@ -297,7 +297,7 @@ describe('the Kilnheart (§4.7)', () => {
 
 describe('helpers that fill the sheet in', () => {
   it('writes the Calling kit', () => {
-    const kit = withKit({ ...kestrel(), calling: 'Mender' })
+    const kit = withKit({ ...kestrel(), calling: 'Flamekeeper' })
     expect(kit).toMatchObject({ armor: 'medium', shield: true, silver: 20, supplyDie: 'd8' })
     expect(kit.gear).toContain('holy symbol')
     expect(kit.gear).toContain(`Supply die ${character.supplyDice[0]}`)
@@ -306,21 +306,21 @@ describe('helpers that fill the sheet in', () => {
     expect(withFullVitals(kestrel())).toMatchObject({ grit: 10, ember: 7 })
   })
   it('adds the Background contact without overwriting the player\'s own', () => {
-    const picked = withBackground(kestrel(), 'Deserter')
-    expect(picked.contacts).toBe('An old squad-mate, still enlisted (from Deserter)')
-    expect(withBackground(picked, 'Hedge scholar').contacts).toBe('A rival academic (from Hedge scholar)')
-    expect(withBackground({ ...kestrel(), contacts: 'My own' }, 'Deserter').contacts).toBe('My own')
+    const picked = withBackground(kestrel(), 'Node-war deserter')
+    expect(picked.contacts).toBe('An old squad-mate, still fighting for the node (from Node-war deserter)')
+    expect(withBackground(picked, 'Reach scholar').contacts).toBe('A rival scholar with a competing theory of the Reach (from Reach scholar)')
+    expect(withBackground({ ...kestrel(), contacts: 'My own' }, 'Node-war deserter').contacts).toBe('My own')
   })
 })
 
 describe('picking a Calling', () => {
   it("follows with the signature feature and drops the old Calling's talents and spells", () => {
     const hexer = { ...kestrel(), signature: 'Arcane Casting', talents: ['Familiar', 'My own'], spells: [{ name: 'Blink', ember: 1, target: 'Self', effect: '' }] }
-    const warden = withCalling(hexer, 'Warden')
-    expect(warden).toMatchObject({ calling: 'Warden', signature: 'Bulwark', talents: ['My own'], spells: [] })
+    const warden = withCalling(hexer, 'Anchor')
+    expect(warden).toMatchObject({ calling: 'Anchor', signature: 'Bulwark', talents: ['My own'], spells: [] })
   })
-  it('keeps a signature the player wrote and adds Mend Wounds for a Mender', () => {
-    const mender = withCalling({ ...kestrel(), signature: 'Mine' }, 'Mender')
+  it('keeps a signature the player wrote and adds Mend Wounds for a Flamekeeper', () => {
+    const mender = withCalling({ ...kestrel(), signature: 'Mine' }, 'Flamekeeper')
     expect(mender.signature).toBe('Mine')
     expect(mender.spells.map(s => s.name)).toEqual(['Mend Wounds'])
   })

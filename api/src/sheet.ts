@@ -2,6 +2,7 @@
 // Allowed values come from /data, never hard-coded (CLAUDE.md).
 import character from '../../data/character.json'
 import core from '../../data/core.json'
+import { migrateSheet } from './migrate.ts'
 
 export const ATTRIBUTES = core.attributes.map(a => a.toLowerCase()) as AttributeKey[]
 export type AttributeKey = 'might' | 'grace' | 'wits' | 'lore' | 'spirit' | 'presence'
@@ -118,7 +119,7 @@ export function parseSheet(body: unknown): CharacterSheet {
   const wounds = list(b.wounds, 'wounds').map((w, i) => oneOf(w, `wounds[${i}]`, attrNames, ''))
   if (wounds.length > character.woundSlots.max) fail(`wounds can have at most ${character.woundSlots.max} entries`)
 
-  return {
+  return migrateSheet<CharacterSheet>({
     rulesVersion: text(b.rulesVersion, 'rulesVersion', { min: 1, max: 10, def: core.version }),
     name: text(b.name, 'name', { min: 1, max: 80 }),
     player: text(b.player, 'player', { max: 80 }),
@@ -163,5 +164,5 @@ export function parseSheet(body: unknown): CharacterSheet {
     gear: text(b.gear, 'gear'),
     contacts: text(b.contacts, 'contacts'),
     notes: text(b.notes, 'notes', { max: 10_000 }),
-  }
+  })
 }

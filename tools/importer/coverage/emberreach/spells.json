@@ -42,7 +42,7 @@
                 "target": "Self/ally, DC 12",
                 "effect": "Invisible until you attack or the scene ends"
               },
-              "Forge Lance": {
+              "Reach Lance": {
                 "list": "Arcane",
                 "ember": 3,
                 "target": "Line, Defense",
@@ -52,7 +52,7 @@
                 "list": "Arcane",
                 "ember": 1,
                 "target": "1 foe, Resolve",
-                "effect": "2d6 psychic damage, target takes a Bane on its next action"
+                "effect": "2d6 psychic damage, target takes a Peril on its next action"
               },
               "Kindle": {
                 "list": "Arcane",
@@ -70,13 +70,13 @@
                 "list": "Divine",
                 "ember": 0,
                 "target": "1 foe, Defense",
-                "effect": "1d8 radiant damage. Undead take a Bane next turn"
+                "effect": "1d8 radiant damage. Undead take a Peril next turn"
               },
               "Bless": {
                 "list": "Divine",
                 "ember": 1,
                 "target": "Allies in zone",
-                "effect": "Boon on their next Test"
+                "effect": "Plunder on their next Test"
               },
               "Ward of Flame": {
                 "list": "Divine",
@@ -172,15 +172,15 @@
       }
     },
     {
-      "id": "boons-and-banes",
+      "id": "plunders-and-perils",
       "source": "../../rules/core-rules.md §2.2, §6.6",
-      "title": "Boons, Banes and Wound Banes on a roll",
+      "title": "Plunders, Perils and Wound Perils on a roll",
       "status": "rated",
       "coverage": "full",
       "gaps": [],
       "rule": {
         "effects": {
-          "boon-die": [
+          "plunder-die": [
             {
               "do": "set",
               "property": "test.bonus",
@@ -188,7 +188,7 @@
             },
             {
               "do": "set",
-              "value": "boons - banes - count(wounds, 'attribute', test.attribute)",
+              "value": "plunders - perils - count(wounds, 'attribute', test.attribute)",
               "as": "net"
             },
             {
@@ -197,15 +197,15 @@
               "bands": [
                 [
                   -3,
-                  "bane-d8"
+                  "peril-d8"
                 ],
                 [
                   -2,
-                  "bane-d6"
+                  "peril-d6"
                 ],
                 [
                   -1,
-                  "bane-d4"
+                  "peril-d4"
                 ],
                 [
                   0,
@@ -213,20 +213,20 @@
                 ],
                 [
                   1,
-                  "boon-d4"
+                  "plunder-d4"
                 ],
                 [
                   2,
-                  "boon-d6"
+                  "plunder-d6"
                 ],
                 [
                   null,
-                  "boon-d8"
+                  "plunder-d8"
                 ]
               ]
             }
           ],
-          "boon-d4": [
+          "plunder-d4": [
             {
               "do": "roll",
               "dice": "1d4",
@@ -238,7 +238,7 @@
               "value": "b"
             }
           ],
-          "bane-d4": [
+          "peril-d4": [
             {
               "do": "roll",
               "dice": "1d4",
@@ -250,7 +250,7 @@
               "value": "-b"
             }
           ],
-          "boon-d6": [
+          "plunder-d6": [
             {
               "do": "roll",
               "dice": "1d6",
@@ -262,7 +262,7 @@
               "value": "b"
             }
           ],
-          "bane-d6": [
+          "peril-d6": [
             {
               "do": "roll",
               "dice": "1d6",
@@ -274,7 +274,7 @@
               "value": "-b"
             }
           ],
-          "boon-d8": [
+          "plunder-d8": [
             {
               "do": "roll",
               "dice": "1d8",
@@ -286,7 +286,7 @@
               "value": "b"
             }
           ],
-          "bane-d8": [
+          "peril-d8": [
             {
               "do": "roll",
               "dice": "1d8",
@@ -311,7 +311,7 @@
       "note": "A natural 1 only matters against a foe with a critical effect.",
       "rule": {
         "uses": [
-          "boon-die"
+          "plunder-die"
         ],
         "diceChecks": {
           "dodge-test": {
@@ -330,7 +330,7 @@
             },
             {
               "do": "apply",
-              "effect": "boon-die"
+              "effect": "plunder-die"
             }
           ]
         }
@@ -349,7 +349,7 @@
       "rule": {
         "uses": [
           "damage",
-          "boon-die"
+          "plunder-die"
         ],
         "diceChecks": {
           "spell-test": {
@@ -375,7 +375,7 @@
             },
             {
               "do": "apply",
-              "effect": "boon-die"
+              "effect": "plunder-die"
             }
           ],
           "strain": [
@@ -426,9 +426,9 @@
       }
     },
     {
-      "id": "burning-out",
+      "id": "guttering",
       "source": "../../rules/core-rules.md §5.2",
-      "title": "Burning Out",
+      "title": "Guttering",
       "status": "rated",
       "coverage": "partial",
       "gaps": [
@@ -440,7 +440,7 @@
           "wound"
         ],
         "effects": {
-          "burn-out-one": [
+          "gutter-one": [
             {
               "do": "apply",
               "effect": "wound",
@@ -811,9 +811,9 @@
       }
     },
     {
-      "id": "forge-lance",
+      "id": "reach-lance",
       "source": "../../rules/core-rules.md §5.3",
-      "title": "Forge Lance",
+      "title": "Reach Lance",
       "status": "rated",
       "coverage": "partial",
       "gaps": [
@@ -830,7 +830,7 @@
           "damage"
         ],
         "effects": {
-          "forge-lance": [
+          "reach-lance": [
             {
               "do": "apply",
               "effect": "pay-ember",
@@ -861,12 +861,12 @@
                 ],
                 [
                   null,
-                  "forge-lance-hit"
+                  "reach-lance-hit"
                 ]
               ]
             }
           ],
-          "forge-lance-hit": [
+          "reach-lance-hit": [
             {
               "do": "roll",
               "dice": "3d8",
@@ -904,7 +904,7 @@
           "shaken": {
             "modifiers": [
               {
-                "on": "banes",
+                "on": "perils",
                 "op": "add",
                 "value": 1,
                 "once": true
@@ -1044,7 +1044,7 @@
           "dazzled": {
             "modifiers": [
               {
-                "on": "banes",
+                "on": "perils",
                 "op": "add",
                 "value": 1,
                 "once": true
@@ -1134,7 +1134,7 @@
           "blessed": {
             "modifiers": [
               {
-                "on": "boons",
+                "on": "plunders",
                 "op": "add",
                 "value": 1,
                 "once": true

@@ -13,9 +13,9 @@ ____________________ · ____________________
 
 ## 1. Scenes
 
-One row per scene. **Momentum lost** is what was still in the pool when the scene ended and it emptied.
+One row per scene. **Heat lost** is what was still in the pool when the scene ended and it emptied.
 
-| Scene | Started | Ended | Minutes | Momentum earned | Momentum spent | Momentum lost | Dread gained | Dread spent | Rest? |
+| Scene | Started | Ended | Minutes | Heat earned | Heat spent | Heat lost | Dread gained | Dread spent | Rest? |
 |---|---|---|---|---|---|---|---|---|---|
 | Hook and teaching | | | | — | — | — | — | — | — |
 | 1. The cold village | | | | | | | | | |
@@ -32,7 +32,7 @@ Write the clock time when each round's Heroes' Phase begins. **Minutes per round
 
 **Fight 1** (scene ___, foes: ____________________)
 
-| Round | Started | Minutes | Heroes hit | Wounds taken | Heroes Down | Momentum spent | Dread spent | Notes |
+| Round | Started | Minutes | Heroes hit | Wounds taken | Heroes Down | Heat spent | Dread spent | Notes |
 |:---:|---|---|:---:|:---:|:---:|:---:|:---:|---|
 | 1 | | | | | | | | |
 | 2 | | | | | | | | |
@@ -44,7 +44,7 @@ Rounds: ___ · Minutes: ___ · **Minutes per round: ___** · Allies fighting: __
 
 **Fight 2: the Soot King** (allies fighting: ___ · ember found in round ___ · Ash Crown in round ___)
 
-| Round | Started | Minutes | Heroes hit | Wounds taken | Heroes Down | Momentum spent | Dread spent | King's Grit at end | Notes |
+| Round | Started | Minutes | Heroes hit | Wounds taken | Heroes Down | Heat spent | Dread spent | King's Grit at end | Notes |
 |:---:|---|---|:---:|:---:|:---:|:---:|:---:|:---:|---|
 | 1 | | | | | | | | | |
 | 2 | | | | | | | | | |
@@ -70,13 +70,13 @@ A **near-death** is any hero who went **Down**, or who ended a round at 0 Grit w
 
 Wounds by Attribute (tick each d6 result): Might ___ · Grace ___ · Wits ___ · Lore ___ · Spirit ___ · Presence ___
 
-## 4. Momentum and Dread
+## 4. Heat and Dread
 
 Tick each time it happens.
 
-| Momentum earned from | Tally | | Momentum spent on | Tally |
+| Heat earned from | Tally | | Heat spent on | Tally |
 |---|---|---|---|---|
-| A Strong success | | | 1: a Boon on a Test | |
+| A Strong success | | | 1: a Plunder on a Test | |
 | An Oath | | | 1: +1 weapon die of damage | |
 | Something else (say what) | | | 1: learn a foe's weakness or Grit | |
 | | | | 2: an extra Move | |
@@ -87,7 +87,7 @@ Tick each time it happens.
 
 | Dread gained from | Tally | | Dread spent on | Tally |
 |---|---|---|---|---|
-| A Fumble | | | 1: a Bane on a hero's Test | |
+| A Fumble | | | 1: a Peril on a hero's Test | |
 | A success at a cost (instead of a Complication) | | | 2: Reinforcements | |
 | Backlash | | | 3: a Boss acts twice | |
 | | | | A foe's Dread ability (Summon Soot, Smother, others) | |
@@ -111,11 +111,11 @@ Every time the table stopped to look a rule up, argued about it, or made one up.
 
 | | Came up (times) | Mattered? (yes / a bit / no) |
 |---|:---:|:---:|
-| Bulwark (Warden) | | |
-| Flurry (Blade) | | |
+| Bulwark (Anchor) | | |
+| Flurry (Reachblade) | | |
 | Opening (Silvertongue) | | |
-| Quarry (Pathfinder) | | |
+| Quarry (Driftchaser) | | |
 | Crucible (Kilnheart) | | |
-| Mend Wounds (Mender) | | |
-| Arcane spells (Hexer) | | |
+| Mend Wounds (Flamekeeper) | | |
+| Arcane spells (Rifter) | | |
 | Goblin allies: turns taken | | |

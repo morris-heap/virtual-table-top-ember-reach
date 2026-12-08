@@ -49,7 +49,7 @@ An expected value typed as a literal is a second, divergent copy of the rules. W
 changes, that test keeps passing against the old number or fails for the wrong reason.
 
 - Import the number from `/data/*.json` the same way the code does, and assert the **relationship**
-  (a Hexer's max Grit equals `base + perLevel * (level - 1)` from `creation.json`).
+  (a Rifter's max Grit equals `base + perLevel * (level - 1)` from `creation.json`).
 - It's fine — and better — to also assert one concrete expected value for a known input, so a wrong
   formula can't satisfy a tautology. Derive it in the test from the data, or state the arithmetic in
   a comment showing where the number comes from (§3.5).
@@ -58,7 +58,7 @@ changes, that test keeps passing against the old number or fails for the wrong r
 
 ## 4. Control the randomness
 
-Every engine function takes an **injectable RNG**, so a Test, a Boon, a Bane and a d6 Wound Bane are
+Every engine function takes an **injectable RNG**, so a Test, a Plunder, a Peril and a d6 Wound Peril are
 all deterministic in tests.
 
 - Pass a stub that returns a fixed sequence, and assert the **degree of result** as well as the total:
@@ -66,7 +66,7 @@ all deterministic in tests.
   Natural 20 Triumph and Natural 1 Fumble edges.
 - **Test the natural 1 and natural 20 explicitly.** They're separate rules, not just the ends of a
   range, and a modifier must not turn a natural 1 into a success.
-- For Boons and Banes, cover the cancelling (one for one) and the die stepping up (d4 → d6 → d8).
+- For Plunders and Perils, cover the cancelling (one for one) and the die stepping up (d4 → d6 → d8).
 - Assert the RNG was called the expected number of times where the rule says how many dice are
   rolled — a second hidden roll is a real bug this catches.
 

@@ -7,7 +7,7 @@ A fantasy tabletop roleplaying game in the classic dungeon-crawl structure:
 a Game Master (the **Warden of Tales**, or just GM) runs the world, 3–5 players run heroes,
 and the group explores ruins, fights monsters, and levels up over a campaign.
 
-**Status:** v0.9 rules. Nothing has been playtested yet; the [playtest packet](playtest/README.md) is ready.
+**Status:** v0.29 rules. The app and the playtest packet still follow v0.9. Nothing has been playtested yet; the [playtest packet](playtest/README.md) is ready.
 
 ## The pitch
 
@@ -20,10 +20,10 @@ who can carry light into the dark and bring treasure back.
 
 1. **Fast to learn, deep to master.** One core roll covers everything. A new player
    should be making characters and rolling dice within 15 minutes.
-2. **Players roll the dice.** The GM never rolls in combat. Heroes roll to hit *and* to dodge,
+2. **Players roll the dice.** The GM rolls only foe initiative. Heroes roll to hit *and* to dodge,
    so every roll is a player's moment and the GM is free to narrate.
 3. **Fail forward.** A near-miss means you succeed at a cost, so you rarely get "nothing happens."
-4. **Tactical, not fiddly.** Combat has real choices (positioning, Momentum, combos)
+4. **Tactical, not fiddly.** Combat has real choices (positioning, Heat, combos)
    without a grid being required.
 5. **Heroes get hurt, rarely die.** Grit absorbs hits. Wounds have lasting bite.
    Death is possible, but it's a choice the table sees coming.
@@ -35,6 +35,8 @@ who can carry light into the dark and bring treasure back.
 | [CLAUDE.md](CLAUDE.md) | Instructions for AI agents (other agents are pointed here by [AGENTS.md](AGENTS.md)) |
 | [docs/decisions.md](docs/decisions.md) | Log of locked design decisions |
 | [rules/core-rules.md](rules/core-rules.md) | Core rules: the roll, characters, combat, magic, advancement |
+| [rules/sparks.md](rules/sparks.md) | Spark Catalogue: the powers Ember-bearers carry |
+| [docs/lore/primer.md](docs/lore/primer.md) | The world's lore: flavor and setting |
 | [rules/gm-guide.md](rules/gm-guide.md) | Running the game: foes, encounter building, a starter adventure |
 | [rules/fissionbreak.md](rules/fissionbreak.md) | Fissionbreak: the mech battle game's rules (v0.1 draft) |
 | [sheets/character-sheet.md](sheets/character-sheet.md) | Printable/fillable character sheet template |
@@ -62,13 +64,15 @@ who can carry light into the dark and bring treasure back.
 - **v0.8:** the [playtest packet](playtest/README.md), and four fixes it needed: soot pits are Difficult terrain, the Soot
   King is for a level 1–2 party, Ash Crown names who sees in darkness, and a kit gives a d8 Supply die (done).
 - **v0.9:** starting Attributes are a point-buy: 6 points, +3 on one Attribute at most, one may drop to −1 (done).
-- **Digital companion (in progress):** the Test roller and Momentum tracker are live. The API for saved
+- **v0.29:** initiative, Boss turns, Heat, Plunder and Peril, two new Callings, Sparks, Oathbreaks and Clashes (rules written; app and
+  playtest packet to follow).
+- **Digital companion (in progress):** the Test roller and Heat tracker are live. The API for saved
   characters and sign-in (Cognito, VTTER-53) are live. Signed-in players get a Home with their heroes and
   adventures, a profile with a player ID and a Game Master switch, and can write private adventures (VTTER-71).
   They can start a solo Game on a built-in adventure, and a Game Master can run a public or private Game for friends
   (VTTER-72, up to 5 heroes recommended). A friends list by player ID or, if they allow it, display name (VTTER-73, VTTER-108) lets players share adventures with
   friends and lets a Game Master invite from it, friends can chat to arrange a session (VTTER-109), and you can see which friends are online (VTTER-73). Next: the character sheet with guided creation (VTTER-47).
-- **Later:** the side-based combat tracker, a live shared table with a shared roll log, rolling straight from
+- **Later:** the combat tracker, a live shared table with a shared roll log, rolling straight from
   the sheet, hex maps built on the [layered map model](docs/map-model/README.md) with a GM layer and fog of war,
   print layout, art direction.
 - **GameSets (planned, VTTER-130):** make the app universal, so a game is mostly data. Express Emberreach as the first

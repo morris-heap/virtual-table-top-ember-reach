@@ -21,7 +21,9 @@ relevant ones before answering design questions or making edits:
 |---|---|
 | [README.md](README.md) | Pitch, design pillars, roadmap |
 | [docs/decisions.md](docs/decisions.md) | **Locked design decisions.** Don't contradict these without the user's approval |
-| [rules/core-rules.md](rules/core-rules.md) | Core mechanics: Tests, characters, callings, magic, combat, gear, advancement, open questions |
+| [rules/core-rules.md](rules/core-rules.md) | Core mechanics: Tests, characters, callings, magic, initiative and combat, Clashes, gear, Oaths, advancement, Sparks, open questions. **`/data`, the app, the sheet and `playtest/` still follow v0.9** until the stories under VTTER-170 land |
+| [rules/sparks.md](rules/sparks.md) | Spark Catalogue: how to build a Spark, Threadweave in full, and the provisional Sparks |
+| [docs/lore/primer.md](docs/lore/primer.md) | The world: flavor and setting, not mechanics. The core rules win where they differ |
 | [rules/gm-guide.md](rules/gm-guide.md) | Foe stat blocks, encounter budgets, starter adventure |
 | [rules/fissionbreak.md](rules/fissionbreak.md) | Fissionbreak rules (v0.1 draft). Separate from Emberreach's |
 | [docs/object-model/](docs/object-model/README.md) | The universal object model (VTTER-130): GameSet, Property, PropertyTable, Adventure, Scenario and the rest, rules as tables ([effects](docs/object-model/effects.md)), the GameSet file [schema](docs/object-model/schema.md) and versions, and paper tests. Keep in step with the *Emberreach VTT Design* whiteboard in Confluence |
@@ -43,7 +45,7 @@ relevant ones before answering design questions or making edits:
    the core rules, GM guide stat blocks and number tables, the character sheet, the README, the playtest packet
    (`playtest/` and `data/pregens.json`), and the importer's
    `coverage/emberreach/` and `labels/shared/emberreach.json`.
-   Numbers must agree everywhere (DCs, Grit formulas, Momentum costs, and so on).
+   Numbers must agree everywhere (DCs, Grit formulas, Heat costs, and so on).
 4. **Open questions:** once a question is decided, remove it from the list and log it as a decision.
 5. **Version:** rules files carry a version in their title (`v0.1`). Bump the minor version when you make
    a batch of rule changes, and note it in the decision entry.
@@ -53,13 +55,13 @@ relevant ones before answering design questions or making edits:
 - **Original content only.** Use genre-standard mechanics (d20, classes, hit points-style stamina,
   advantage-like modifiers) but never copy names, text, spells, monsters, settings, or trademarked
   terms from existing games (no "Dungeons & Dragons", "D&D", SRD wording, beholders, and so on).
-  Use our own terms: Test, Boon/Bane, Grit, Wounds, Ember, Momentum, Dread, Calling.
+  Use our own terms: Test, Plunder/Peril, Grit, Wounds, Ember, Heat, Dread, Calling, Spark.
 - **GameSets keep their own rules.** The pillars and game terms below are Emberreach's. Fissionbreak has its own, and
   neither borrows the other's rules. "Original content only" applies to every GameSet.
-- **Respect the pillars** in README.md (Emberreach): players roll all dice (the GM never rolls in combat),
+- **Respect the pillars** in README.md (Emberreach): players roll to hit and to dodge (the GM rolls only foe initiative),
   fail forward (success at a cost), one core roll, tactical but not fiddly.
-- **Keep the terminology consistent.** Capitalize game terms (Test, Boon, Bane, Grit, Wound, Ember,
-  Momentum, Dread, Strong success). Don't introduce synonyms.
+- **Keep the terminology consistent.** Capitalize game terms (Test, Plunder, Peril, Grit, Wound, Ember,
+  Heat, Stoke, Flare, Dread, Spark, Strong success). Don't introduce synonyms.
 - **Show the math.** When you propose balance changes, show the expected numbers
   (for example, hit chance at level 1 vs a typical Defense).
 
@@ -79,7 +81,7 @@ relevant ones before answering design questions or making edits:
 - Current epics: VTTER-46 UI / UX (VTTER-47 Character Sheet UI, VTTER-71 Home, Profile and private adventures,
   then VTTER-72 Games and VTTER-73 friends list), VTTER-51 Backend
   (VTTER-53 Cognito login done; VTTER-55 portraits done (API and the upload UI on the hero sheet); VTTER-56 app ↔ API still to do).
-- Write commit messages in the imperative and say which rules changed (for example "Rebalance Hexer Grit to 8 + 3/level").
+- Write commit messages in the imperative and say which rules changed (for example "Rebalance Rifter Grit to 8 + 3/level").
 
 ## Companion app (`/app`)
 
@@ -117,7 +119,7 @@ in `app/`, then `npx wrangler deploy`); `.github/workflows/app.yml` checks pull 
   in** (amended 2026-11-26): party or per-token vision, the GM's toggle per Game, always filtered by the API, never the
   client ([ADR 0011](docs/adr/0011-layered-map-objects.md)). Joining a
   GM's Game is always free to the player. **Party size has no hard cap**: `data/core.json` `party.recommendedMax` (5) is advice, so
-  warn, never block. The warning counts **heroes**, not members, because each hero adds a turn to the Heroes' Phase.
+  warn, never block. The warning counts **heroes**, not members, because each hero adds a turn to every round.
 - Commands (run in `app/`): `npm install`, `npm run dev`, `npm test`, `npm run lint`, `npm run build`.
   **Run test, lint and build before you commit app changes.** `npm run sim` reruns `rules/fissionbreak.md` §10 at full
   size through the table engine (minutes; `SIM_SCALE=0.1` for a tenth) and prints the time per request.

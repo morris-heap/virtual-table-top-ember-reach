@@ -1,7 +1,7 @@
 // The read-only character sheet (docs/mockups/character-sheet-ui.html).
 import { Fragment, type ReactNode } from 'react'
 import character from '../../../data/character.json'
-import { callingInfo, derive, MINERALS, signed, woundBanes, type CharacterSheet } from '../engine/sheet.ts'
+import { callingInfo, derive, MINERALS, signed, woundPerils, type CharacterSheet } from '../engine/sheet.ts'
 
 // Same layout as sheets/character-sheet.md: three Skill / Rank pairs per row, read down each column, weapon skills last.
 const columns = Math.ceil(character.skills.length / 3)
@@ -37,7 +37,7 @@ function Vital({ label, value, max, note }: { label: string; value: string | num
 
 export default function SheetView({ sheet, portrait }: { sheet: CharacterSheet; portrait: ReactNode }) {
   const d = derive(sheet)
-  const banes = woundBanes(sheet)
+  const perils = woundPerils(sheet)
   const maxRank = sheet.level >= 7 ? character.skillRank.maxAtLevel7 : character.skillRank.max
   const calling = callingInfo(sheet.calling)
   const slots = Math.max(d.woundSlots, sheet.wounds.length)
@@ -61,10 +61,10 @@ export default function SheetView({ sheet, portrait }: { sheet: CharacterSheet; 
             <div className="cs-attrs">
               {Object.entries(sheet.attributes).map(([key, value]) => {
                 const name = key[0].toUpperCase() + key.slice(1)
-                const bane = banes[name]
+                const peril = perils[name]
                 return (
-                  <div key={key} className={`cs-attr${bane ? ' bane' : ''}`} title={bane ? `Wound Bane ${bane}` : undefined}>
-                    <b>{signed(value)}</b><small>{name}{bane ? ` · Bane ${bane}` : ''}</small>
+                  <div key={key} className={`cs-attr${peril ? ' peril' : ''}`} title={peril ? `Wound Peril ${peril}` : undefined}>
+                    <b>{signed(value)}</b><small>{name}{peril ? ` · Peril ${peril}` : ''}</small>
                   </div>
                 )
               })}
@@ -94,7 +94,7 @@ export default function SheetView({ sheet, portrait }: { sheet: CharacterSheet; 
               {Array.from({ length: slots }, (_, i) => {
                 const attribute = sheet.wounds[i]
                 return attribute
-                  ? <div key={i} className="cs-wound on">✕ <b>{attribute}</b> · Bane {banes[attribute]}</div>
+                  ? <div key={i} className="cs-wound on">✕ <b>{attribute}</b> · Peril {perils[attribute]}</div>
                   : <div key={i} className="cs-wound">○ Empty{i === sheet.wounds.length ? ', roll d6 when you take a Wound' : ''}</div>
               })}
             </div>

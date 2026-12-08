@@ -1,10 +1,10 @@
-# Emberreach — GM Guide (v0.4)
+# Emberreach — GM Guide (v0.5)
 
 ## 1. The GM's job
 
 - **Describe** the world, **play** the people and monsters in it, and **call for Tests**
   only when failure would matter.
-- **You never roll in combat.** Foes have fixed numbers. Heroes roll against them.
+- **In combat you roll only initiative** (core rules §6.1). Foes have fixed numbers. Heroes roll against them.
   Spend your attention on narration and on your **Dread** pool instead.
 - **Complications, not dead ends.** When a hero succeeds at a cost or fails, change the situation:
   an alarm, a broken tool, a new threat, a hard choice.
@@ -42,7 +42,7 @@ each DC as a bonus of DC − 10, and it acts on that hero's turn. Its Dread abil
 | **Minion** | 1 hit | Act in groups of 3–6 as a single **swarm** that makes one attack per round |
 | **Standard** | 8–20 | One attack per round |
 | **Elite** | 25–45 | Two attacks per round, or one attack plus a Dread ability |
-| **Boss** | 60+ | Acts in **both** phases (a short turn after each hero acts), has phases at half Grit |
+| **Boss** | 60+ | One turn for every two heroes, rounded up (core rules §6.1); 3 Dread adds one at the end of the round (§6.8). New phase at half Grit, at once and without using a turn |
 
 ### 2.2 Numbers by level (guideline)
 
@@ -65,7 +65,7 @@ Defense 10 · Grit 1 each · Attack DC 11, 3 damage (one attack per swarm) · Mo
 **Cinder Goblin** (Standard)
 Defense 12 · Grit 9 · Attack DC 12, 5 damage (spear) · Moves 2
 *Traits:* **Skulk.** Gains Hidden when in darkness.
-*Dread (1):* **Fire Pot.** Throws a pot at a zone. Every hero there dodges vs DC 12 or starts **Burning**.
+*Dread (1):* **Fire Pot.** Throws a pot at a zone. Every hero there dodges vs DC 12 or starts **Aflame**.
 
 **Hollow Sentry** (Standard, broken automaton)
 Defense 14 · Grit 14 · Attack DC 12, 6 damage · Moves 1
@@ -93,8 +93,7 @@ Defense 14 · Grit 40 · Attack DC 14, 8 bite + 4 burning · Moves 2, flies
 
 **The Soot King** (Boss, level 1–2 party)
 Defense 14 · Grit 70 · Attack DC 13, 8 damage · Will DC 13 · Moves 2
-*Traits:* **Boss turns.** After each hero's turn, the Soot King makes one attack or moves.
-**Ash Crown.** Below 35 Grit, the room fills with smoke. Every hero is Blinded beyond Reach unless they
+*Traits:* **Ash Crown.** Below 35 Grit, the room fills with smoke. Every hero is Blinded beyond Reach unless they
 can see in darkness (a Stoneborn, or a Wildkin with night eyes).
 *Dread (1):* **Summon Soot.** Call 3 Ash Rats. *(2):* **Smother.** Grab a hero (escape DC 13).
 That hero takes 6 damage at the start of each round.
@@ -133,7 +132,7 @@ everyone who helps gets a free long rest in town forever.
 - Talk to the **elder Maren** (Friendly), the **shrine-keeper Oswin** (Wary, he's hiding something),
   and **children** who saw "a crown of smoke."
 - **Oswin's secret:** he took a sliver of the ember to sell. A DC 12 Insight Test spots the lie, and
-  a Persuade or Intimidate Test gets a confession. This gives a Boon later:
+  a Persuade or Intimidate Test gets a confession. This gives a Plunder later:
   the sliver can *re-kindle* the hearth.
 
 ### Scene 2: The vent (exploration)
@@ -158,7 +157,7 @@ everyone who helps gets a free long rest in town forever.
 - **Terrain:** soot pits (Difficult terrain: entering one costs 2 zones of Speed, core rules §6.3), chains overhead (Athletics to swing across zones),
   and the cold ember itself.
 - **Twist:** any hero can spend their Action touching the ember and making a **Spirit Test (DC 14)**.
-  Each success deals 10 radiant damage to the Soot King. With Oswin's sliver, the Test gets a Boon.
+  Each success deals 10 radiant damage to the Soot King. With Oswin's sliver, the Test gets a Plunder.
 - **Victory:** the ember reignites. Everyone levels up to 2 and gets a reward
   (a +1 weapon or an *Ember Charm*: once per session, recover 1 Ember).
 

@@ -14,9 +14,9 @@ function Editor({ start }: { start: CharacterSheet }) {
   return <SheetEdit sheet={sheet} change={setSheet} error="" portrait={null} />
 }
 
-/** A level 1 Warden, made the way the editor makes one: picking the Calling puts its skill ranks on. */
+/** A level 1 Anchor, made the way the editor makes one: picking the Calling puts its skill ranks on. */
 const show = (more: object = {}) =>
-  render(<Editor start={withCalling(parseSheet({ name: 'Dom', ...more }), 'Warden')} />)
+  render(<Editor start={withCalling(parseSheet({ name: 'Dom', ...more }), 'Anchor')} />)
 const pointsLeft = () => screen.getByText(/^Points left:/).textContent
 const raise = (attribute: string) => fireEvent.click(screen.getByRole('button', { name: `Raise ${attribute}` }))
 const lower = (attribute: string) => fireEvent.click(screen.getByRole('button', { name: `Lower ${attribute}` }))
@@ -87,19 +87,19 @@ describe('the Attributes step', () => {
   it('updates the derived numbers live', () => {
     show()
     raise('Might')
-    const grit = derive(parseSheet({ name: 'Dom', calling: 'Warden', attributes: { might: 1 } })).maxGrit
+    const grit = derive(parseSheet({ name: 'Dom', calling: 'Anchor', attributes: { might: 1 } })).maxGrit
     const vital = screen.getByText('Max Grit', { exact: false }).closest('.cs-vital') as HTMLElement
     expect(within(vital).getByText(String(grit))).toBeInTheDocument()
   })
 
   it('shows the Calling and Background ranks on the skill rows, labelled in orange', () => {
     show()
-    fireEvent.change(screen.getByLabelText('Background'), { target: { value: 'Ash-farmer' } })
-    // Warden: Melee 2, Athletics 1. Ash-farmer: Nature, Athletics.
+    fireEvent.change(screen.getByLabelText('Background'), { target: { value: 'Drift-farmer' } })
+    // Anchor: Melee 2, Athletics 1. Drift-farmer: Nature, Athletics.
     expect(screen.getByLabelText('Melee 2')).toBeInTheDocument()
     expect(screen.getByLabelText('Athletics 2')).toBeInTheDocument()
-    expect(screen.getByText('+2 Warden')).toHaveClass('cs-bonus')
-    expect(screen.getAllByText('+1 Ash-farmer')).toHaveLength(2)
+    expect(screen.getByText('+2 Anchor')).toHaveClass('cs-bonus')
+    expect(screen.getAllByText('+1 Drift-farmer')).toHaveLength(2)
     expect(screen.getByText(/^Ranks left:/).textContent).toMatch(/^Ranks left: \d+/)
   })
 
@@ -107,7 +107,7 @@ describe('the Attributes step', () => {
     show()
     expect(screen.getByText('Choose a Background to spend your skill ranks.')).toBeInTheDocument()
     expect(raiseButton('Stealth')).toBeDisabled()
-    fireEvent.change(screen.getByLabelText('Background'), { target: { value: 'Ash-farmer' } })
+    fireEvent.change(screen.getByLabelText('Background'), { target: { value: 'Drift-farmer' } })
     expect(raiseButton('Stealth')).toBeEnabled()
   })
 

@@ -116,7 +116,7 @@ and don't offer to ship until it's fixed or the user explicitly accepts it.
 ## 3. Act (only after approval)
 
 1. **Commit** the agreed files. Write the message in the imperative, as `VTTER-<n>: <subject>`. If rules changed,
-   say which in the body (for example "Rebalance Hexer Grit to 8 + 3/level"). End with the attribution line from
+   say which in the body (for example "Rebalance Rifter Grit to 8 + 3/level"). End with the attribution line from
    the system reminder. Use a heredoc for the message.
 2. **Rebase** onto `origin/main` if it's behind. On a conflict, go to
    [§3a Resolving a rebase conflict](#3a-resolving-a-rebase-conflict). After rebasing, run the checks again.
