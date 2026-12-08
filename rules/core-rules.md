@@ -1,4 +1,4 @@
-# Emberreach — Core Rules (v0.9)
+# Emberreach — Core Rules (v0.28)
 
 > First pass. All numbers are placeholders until playtesting.
 
@@ -10,7 +10,7 @@
 - A character sheet per player ([template](../sheets/character-sheet.md))
 - **A party of 1 to 5 heroes** (3–5 is the table norm). There is no hard limit, but every hero adds a turn to each
   round, so play slows down above 5. A single hero can play the built-in adventures solo.
-- ~20 tokens for **Momentum** (glass beads, coins) and ~10 for the GM's **Dread** pool
+- ~20 tokens for **Heat** (glass beads, coins) and ~10 for the GM's **Dread** pool
 - Optional: a grid map and minis. The rules work fine without them using zones (see §6.3)
 
 ---
@@ -33,27 +33,30 @@ When the outcome is uncertain and failure would matter, roll a **Test**:
 
 | Result | Outcome |
 |---|---|
-| Beat DC by **5+** | **Strong success**: you succeed and gain **1 Momentum** |
+| Beat DC by **5+** | **Strong success**: you succeed and **Stoke 1 Heat** |
 | Meet or beat DC | **Success** |
 | Miss by **1–3** | **Success at a cost**: you succeed, but the GM adds a Complication (or the GM gains 1 Dread) |
 | Miss by **4+** | **Failure**: it doesn't work, and the situation changes |
-| Natural **20** | **Triumph**: strong success plus something extra, whatever the total |
+| Natural **20** | **Triumph**: strong success plus something extra, whatever the total. The player narrates the extra, within limits the GM sets |
 | Natural **1** | **Fumble**: failure plus a Complication, whatever the total |
 
-### 2.2 Boons and Banes
+### 2.2 Plunder and Peril
+
+The Reach is chaos, and chaos breaks both ways. **Plunder** is what you seize from it when it breaks your
+way; **Peril** is what it throws at you when it breaks against you.
 
 Circumstances add or subtract a die instead of a flat number:
 
-- **Boon:** add **+1d4** to the Test. A second boon makes it **+1d6**, a third **+1d8** (max).
-- **Bane:** subtract **1d4**, then 1d6, then 1d8, the same way.
-- Boons and banes cancel one-for-one. Only the net amount is rolled.
+- **Plunder:** add **+1d4** to the Test. A second plunder makes it **+1d6**, a third **+1d8** (max).
+- **Peril:** subtract **1d4**, then 1d6, then 1d8, the same way.
+- Plunders and perils cancel one-for-one. Only the net amount is rolled.
 
-Boons come from help, good tools, clever plans, high ground, and spending Momentum.
-Banes come from wounds, bad footing, darkness, and haste.
+Plunders come from help, good tools, clever plans, high ground, and Flaring Heat.
+Perils come from wounds, bad footing, darkness, and haste.
 
 ### 2.3 Helping
 
-One ally can help if they describe *how*. The helper gives a Boon. If the Test fails,
+One ally can help if they describe *how*. The helper gives a Plunder. If the Test fails,
 the helper shares any consequences.
 
 ### 2.4 Group Tests
@@ -64,7 +67,8 @@ If **at least half** succeed, the group succeeds.
 ### 2.5 Contests
 
 Hero against an NPC (arm wrestling, a chase): the hero rolls against a DC of
-**10 + the NPC's relevant bonus**. Players always roll. The GM doesn't.
+**10 + the NPC's relevant Attribute** (plus a skill, if its stat block lists one). Players always roll. The GM doesn't,
+except for foe initiative (§6.1).
 
 ---
 
@@ -78,6 +82,10 @@ Hero against an NPC (arm wrestling, a chase): the hero rolls against a DC of
 6. Choose **gear** from your Calling kit (§7)
 7. Work out your **Grit, Dodge, Will**, and **Ember** (§3.5)
 8. Write one **Oath**, something your hero has sworn to do (§8.3)
+9. Choose or roll your **Spark** at the Kindled stage, and note its cost and counter (§10)
+
+Every hero is an **Ember-bearer**: one of the rare few born with an Ember, a soul with unique properties
+and a close connection to the Emberreach.
 
 ### 3.1 Attributes
 
@@ -105,10 +113,10 @@ For example: +3, +2, +1, +1, 0, −1, or +2, +2, +2, 0, 0, 0.
 | Ancestry | Bonus | Trait |
 |---|---|---|
 | **Human** | +1 to any attribute | **Adaptable:** +1 extra skill rank and 1 extra talent at level 1 |
-| **Stoneborn**: squat, grey-skinned folk who mine the old Forge ruins | +1 Might | **Bedrock:** once per scene, ignore being knocked prone, pushed, or grabbed. Can see in darkness as if in dim light |
+| **Stoneborn**: squat, grey-skinned folk who mine the old Reach-scars | +1 Might | **Bedrock:** once per scene, ignore being knocked prone, pushed, or grabbed. Can see in darkness as if in dim light |
 | **Wildkin**: beast-featured people of the deep Reach (choose: fox, bear, owl, hare) | +1 Grace or Wits | **Instinct:** you can never be surprised. Pick one beast perk: keen nose, claws (d6 unarmed), night eyes, or a +2 bonus to jumping |
-| **Emberkin**: humans touched by a fallen ember, with glowing veins and warm skin | +1 Spirit | **Inner Flame:** resist fire and cold (halve that damage). Once per rest, you can shed light in a 10 m radius or ignite something you touch |
-| **Hollowborn**: Forge-built automatons who woke up with souls | +1 Lore or Might | **Unliving:** don't eat, sleep, or breathe. Immune to poison and disease. Healing magic heals you for half, but repair (a Craft Test during a rest) heals you fully |
+| **Emberkin**: humans changed by the Reach's influence, with glowing veins and warm skin (being Emberkin is not the same as bearing a rare Ember; see §10) | +1 Spirit | **Inner Flame:** resist fire and cold (halve that damage). Once per rest, you can shed light in a 10 m radius or ignite something you touch |
+| **Hollowborn**: automatons built by mortal hands, woken with souls by the Reach | +1 Lore or Might | **Unliving:** don't eat, sleep, or breathe. Immune to poison and disease. Healing magic heals you for half, but repair (a Craft Test during a rest) heals you fully |
 
 ### 3.3 Skills
 
@@ -128,16 +136,22 @@ Athletics + Grace to tumble).
 
 ### 3.4 Backgrounds (pick one, or write your own with the GM)
 
+Your background is where you came from before your Ember made you a target.
+
 | Background | Skill ranks | Contact |
 |---|---|---|
-| Ash-farmer | Nature, Athletics | A village elder who owes you a favor |
-| Forge-scavenger | Craft, Notice | A fence in the Ruin Market |
-| Temple foundling | Medicine, Insight | A priest of the Last Flame |
-| Disgraced noble | Persuade, History | An estranged sibling at court |
-| Caravan guard | Survival, Intimidate | A merchant who trusts you |
-| Street performer | Perform, Sleight | A gossip who hears everything |
-| Hedge scholar | Arcana, History | A rival academic |
-| Deserter | Stealth, Melee | An old squad-mate, still enlisted |
+| **Drift-farmer**: raised on a small island that never stops moving | Nature, Athletics | Your home island's elder, if you can find the island again |
+| **Scar-miner**: dug Reach-touched minerals from the old Reach-scars | Craft, Notice | A fence in the Scar Market who buys strange stones, no questions asked |
+| **Flamekeeper foundling**: raised in a Flamekeeper temple | Medicine, Insight | A Flamekeeper priest |
+| **Anchorhold noble**: born to a house that rules land on an anchored island, now disgraced | Persuade, History | An estranged sibling at court |
+| **Convoy marine**: guarded merchant ships through the drifting islands | Survival, Intimidate | A Tether merchant who trusts you |
+| **Harbor busker**: played the docks for coins and captains' secrets | Perform, Sleight | A gossip who hears every sailor's tale |
+| **Reach scholar**: studied the Emberreach and its unknowable will | Arcana, History | A rival scholar with a competing theory of the Reach |
+| **Node-war deserter**: fled a kingdom's war over a Reach node | Stealth, Melee | An old squad-mate, still fighting for the node |
+| **Hollow-dweller**: grew up in the crystal hollows inside the world | Athletics, Notice | A crystal-cutter who still lives below |
+| **Leviathan whaler**: crewed ships that hunt the giant sea beasts | Ranged, Survival | A harpoon captain chasing the beast that sank her last ship |
+| **Drift corsair**: raided convoys from the sky currents and chased islands for plunder | Athletics, Intimidate | Your old captain, who marooned you on an island that drifted off the charts |
+| **Tether smuggler**: ran forged and stolen Tethers between kingdoms | Deceive, Stealth | A forger who owes you, or wants you dead |
 
 ### 3.5 Derived numbers
 
@@ -150,6 +164,10 @@ Athletics + Grace to tumble).
 | **Speed** | 2 zones / 10 m per move |
 | **Ember** (magic and talent fuel) | Calling base + your casting attribute |
 
+**Ember is your soul.** The Ember pool measures how much of your soul's fire you can draw on before
+you need rest. Spending it is your soul burning; rest lets it rekindle. Pushing past empty is
+**Guttering** (§5.2), which wounds you.
+
 ---
 
 ## 4. Callings
@@ -161,28 +179,28 @@ and a **talent list**. You pick **2 talents at level 1**, then 1 more each level
 effect on a foe costs your **Action** instead, and says so. A Reaction talent uses your Reaction. A talent that adds
 to an attack or a spell, or that works on its own, costs nothing more.
 
-### 4.1 Warden: the shield-bearer
+### 4.1 Anchor: the shield-bearer
 
 *Stands at the front so others don't have to.*
 
 - **Grit** 12 + 5/level · **Ember** 2 + Spirit · **Armor** heavy · **Skills** Melee 2, Athletics 1
 - **Signature: Bulwark.** As a Reaction, when an ally within reach is attacked, you take the hit instead
-  and roll your own dodge with a Boon.
+  and roll your own dodge with a Plunder.
 - **Talents**
-  - *Taunt* (Action, 1 Ember): one foe must target you on its next turn or take a Bane on every attack.
+  - *Taunt* (Action, 1 Ember): one foe must target you on its next turn or take a Peril on every attack.
   - *Shield Wall*: allies adjacent to you get +1 Dodge.
   - *Unbreakable*: once per rest, when you'd take a Wound, take it as 5 Grit damage instead.
   - *Shove*: when you hit, also push the target one zone or knock it prone.
   - *Sentinel*: foes that leave your reach provoke a free attack.
-  - *Iron Oath*: +2 Will, immune to fear while your Oath is active.
+  - *Iron Oath*: +2 Will, immune to fear while your Oath is active and unbroken.
 
-### 4.2 Blade: the duelist
+### 4.2 Reachblade: the duelist
 
 *Fast, precise, deadly up close.*
 
 - **Grit** 10 + 4/level · **Ember** 2 + Grace · **Armor** light · **Skills** Melee 2, Athletics 1
 - **Signature: Flurry.** When you hit with a Strong success, make one extra attack right away
-  (no Momentum needed).
+  (no Heat needed).
 - **Talents**
   - *Riposte*: when you dodge an attack with a Strong success, deal your weapon die in damage.
   - *Twin Fang*: fight with two light weapons and roll both damage dice, keep the higher.
@@ -191,50 +209,56 @@ to an attack or a spell, or that works on its own, costs nothing more.
   - *Executioner*: your critical range is 19–20.
   - *Battle Trance* (Fast, 2 Ember): you get +1 Action until the end of the round.
 
-### 4.3 Hexer: the arcanist
+### 4.3 Rifter: the arcanist
 
-*Bends the raw physics of the Forge.*
+*Bends the raw physics of the Reach.*
 
 - **Grit** 8 + 3/level · **Ember** 4 + Lore · **Armor** none · **Skills** Spellcraft 2, Arcana 1
 - **Signature: Arcane Casting.** Casts Arcane spells with Lore. Starts with 3 spells and learns
   1 per level (§5).
 - **Talents**
-  - *Overchannel*: add +1 spell die to a spell, but take a Bane on the cast.
+  - *Overchannel*: add +1 spell die to a spell, but take a Peril on the cast.
   - *Ember Shield* (Reaction, 1 Ember): +3 Dodge against one attack.
   - *Twinned*: single-target spells can hit two targets for +1 Ember.
   - *Quiet Casting*: cast without words or gestures.
   - *Ward-sense*: always sense magic within 10 m.
-  - *Familiar*: a small ember-spirit scouts, carries, and can deliver touch spells.
+  - *Familiar*: a small Reach-spirit scouts, carries, and can deliver touch spells.
 
-### 4.4 Mender: the flamekeeper
+### 4.4 Flamekeeper: the healer-priest
 
-*Priest of the Last Flame. Heals, protects, and burns the unholy.*
+*A priest of the Flamekeepers. Heals, protects, and burns the unholy.*
 
 - **Grit** 9 + 4/level · **Ember** 4 + Spirit · **Armor** medium · **Skills** Spellcraft 2, Medicine 1
 - **Signature: Divine Casting.** Casts Divine spells with Spirit. Starts with 3 spells and learns
   1 per level. Always has *Mend Wounds*.
 - **Talents**
-  - *Sanctuary* (Action, 2 Ember): your zone becomes holy ground. Foes there take a Bane until your next turn.
+  - *Sanctuary* (Action, 2 Ember): your zone becomes holy ground. Foes there take a Peril until your next turn.
   - *Stitch the Soul*: during a rest, remove 1 extra Wound from one ally.
   - *Searing Faith*: your melee hits deal +1d4 fire damage.
   - *Last Rites* (Reaction, 2 Ember): an ally about to be taken Down stays at 1 Grit instead.
-  - *Beacon*: shed holy light. Undead and shadow foes take a Bane against you.
+  - *Beacon*: shed holy light. Undead and shadow foes take a Peril against you.
   - *Shared Burden*: when you heal someone, you also heal half that amount.
 
-### 4.5 Pathfinder: the hunter-scout
+### 4.5 Driftchaser: the hunter-navigator
 
-*Tracks, traps, and shoots from cover.*
+*Hunts across the drift, reads the Reach's currents, and shoots from cover.*
 
 - **Grit** 9 + 4/level · **Ember** 2 + Wits · **Armor** light · **Skills** Ranged 2, Survival 1
-- **Signature: Quarry.** Mark one foe per scene. You get a Boon on all Tests against it
+- **Signature: Quarry.** Mark one foe per scene. You get a Plunder on all Tests against it
   and always know where it is.
 - **Talents**
   - *Volley* (Action, 1 Ember): attack every foe in one zone with a single roll.
   - *Trapper*: during a rest, set 2 traps. Each deals 2d6 and roots its victim in place.
-  - *Ghost Step*: Stealth in the wilds always gets a Boon.
+  - *Ghost Step*: Stealth in the wilds always gets a Plunder.
   - *Animal Companion*: a hawk, hound, or wolf that acts on your turn.
   - *Pinning Shot*: when you hit, the target's Speed drops to 0 until its next turn.
-  - *Guide*: the party never gets lost and gains +1 Supply die step when traveling.
+  - *Dead Reckoning*: the party never gets lost and gains +1 Supply die step when traveling.
+  - *Wayreader*: a Wayflame in your hands never flickers out in storms, and you can tell roughly how big and how far
+    the island is that it leans toward.
+  - *Current Rider*: you can read and ride sky currents. Out of combat, you find a safe current route whenever
+    one exists. In combat, your Moves in open air or at sea cover 1 extra zone.
+  - *Heart-sense*: once you have touched an island's heart, you always know which way that island lies, as if
+    you held its Tether.
 
 ### 4.6 Silvertongue: the rogue-bard
 
@@ -242,12 +266,12 @@ to an attack or a spell, or that works on its own, costs nothing more.
 
 - **Grit** 8 + 3/level · **Ember** 3 + Presence · **Armor** light · **Skills** Persuade 2, Deceive 1, Stealth 1
 - **Signature: Opening.** Once per round, when you hit a foe that an ally is next to, or one that
-  hasn't acted yet, add +2d6 damage.
+  hasn't acted yet this round, add +2d6 damage.
 - **Talents**
-  - *Inspire* (1 Ember, Reaction): give an ally a Boon on any Test.
+  - *Inspire* (1 Ember, Reaction): give an ally a Plunder on any Test.
   - *Silver Song* (Fast, 2 Ember): all allies in your zone recover 1d6 Grit.
-  - *Cutpurse*: Sleight Tests to steal or plant items always get a Boon.
-  - *Mockery* (Action, 1 Ember): one foe takes a Bane on its next attack and must target you.
+  - *Cutpurse*: Sleight Tests to steal or plant items always get a Plunder.
+  - *Mockery* (Action, 1 Ember): one foe takes a Peril on its next attack and must target you.
   - *A Friend Everywhere*: in any town, you know someone useful.
   - *Vanish*: once per scene, after an attack, become hidden if any cover is nearby.
 
@@ -262,8 +286,8 @@ to an attack or a spell, or that works on its own, costs nothing more.
   - *Wide Palate*: learn 2 more minerals.
   - *Quick Swallow*: use Crucible as a Reaction.
   - *Shared Dose* (Fast, 2 Ember): an ally in reach gains one of your minerals until the scene ends.
-  - *Last Spark*: end a held mineral to add +2d6 damage to a hit.
-  - *Tempered Gut*: immune to poison. Boon on Tests against disease.
+  - *Flashpoint*: end a held mineral to add +2d6 damage to a hit.
+  - *Tempered Gut*: immune to poison. Plunder on Tests against disease.
 
 #### Common minerals
 
@@ -273,13 +297,13 @@ Each **Vein** has a **Hot** mineral that drives you forward and a **Cold** one t
 |---|---|---|
 | **Blood** (fighting) | **Sulfur:** your weapon hits deal +1d4 fire damage | **Slate:** +2 Dodge |
 | **Stride** (movement) | **Cinnabar:** each Move covers 1 extra zone | **Rootstone:** you can't be knocked Prone, pushed or Grabbed |
-| **Mind** (senses and will) | **Wakeglass:** Boon on Notice and Wits Tests | **Hushstone:** +2 Will, and you can't be Frightened |
-| **Marrow** (endurance) | **Marrowsalt:** instantly recover 1d8 + Might Grit | **Stillsalt:** ignore the Banes from your Wounds |
+| **Mind** (senses and will) | **Wakeglass:** Plunder on Notice and Wits Tests | **Hushstone:** +2 Will, and you can't be Frightened |
+| **Marrow** (endurance) | **Marrowsalt:** instantly recover 1d8 + Might Grit | **Stillsalt:** ignore the Perils from your Wounds |
 
 - **Opposites:** you can't hold both minerals from one Vein, even with *Twin Draught*. Swallowing one ends the other.
 - **Marrowsalt** acts at once. You never hold it, so it doesn't replace a held mineral, and it doesn't end
   *Stillsalt*.
-- **Burning Out** (§5.2) works for Crucible: take **1 Wound** for each missing point of Ember.
+- **Guttering** (§5.2) works for Crucible: take **1 Wound** for each missing point of Ember.
 
 #### Deep minerals
 
@@ -291,6 +315,46 @@ replace your held mineral.
 |---|---|
 | **Heartcoal** | Take one extra Action this turn |
 | **Gloamspar** | Remove 1 Wound |
+
+### 4.8 Riptide: the brawler
+
+*Drags foes in, hits like a breaking wave, and laughs it off.*
+
+- **Grit** 11 + 5/level · **Ember** 2 + Might · **Armor** light · **Skills** Melee 2, Athletics 1
+- **Signature: Undertow.** Your unarmed strikes deal **d8 + Might** (d10 from level 5) and use your Melee rank.
+  Once per round, when you hit a foe, you may also **Grab** it, **pull** it into your zone, or **throw** it
+  one zone. A foe you Grab escapes on an Athletics or Grace Test vs **10 + your Might + Athletics**.
+- **Talents**
+  - *Haymaker* (Action, 1 Ember): make an unarmed attack. On a hit, the target falls Prone. On a Strong
+    success, it is also Stunned until the end of its next turn.
+  - *Suplex* (Action, 2 Ember): slam a foe you are Grabbing. It takes 2d6 + Might damage and falls Prone,
+    and the Grab ends.
+  - *Rolling with It*: once per round, when a hit damages you, reduce the damage by your Might.
+  - *Second Wind* (Fast, 1 Ember): once per scene, recover 1d6 + Might Grit.
+  - *Barroom Brawler*: anything you can lift is a weapon. Improvised weapons (a chair, a barrel, an anchor)
+    deal d10 and break on a Strong success.
+  - *Wrecking Ball*: when you Move into a foe's zone, knock one foe there Prone. Leaving a zone never
+    provokes from a Prone foe.
+
+### 4.9 Longshot: the marksman
+
+*One shot, curved through the storm, exactly where it needs to be.*
+
+- **Grit** 8 + 3/level · **Ember** 2 + Wits · **Armor** light · **Skills** Ranged 2, Notice 1
+- **Signature: Steady Aim.** If you haven't moved this turn, your ranged attacks get a Plunder and can reach
+  **Extreme** range (4–6 zones).
+- **Talents**
+  - *Ricochet* (1 Ember): when you hit, the shot bounces to a second foe within Near of the first. Roll a
+    separate attack against it with a Peril.
+  - *Called Shot*: on a hit, deal half damage (round down) and instead disarm the target, knock it Prone,
+    or Blind it until the end of its next turn.
+  - *Overwatch* (Reaction, 1 Ember): when a foe moves into a zone you can see, make a ranged attack against it.
+  - *Read the Wind*: your ranged attacks ignore Perils from wind, rain, storms and sky currents, and can curve
+    around cover.
+  - *Deadeye* (Fast, 2 Ember): your next ranged attack this turn deals +1 weapon die of damage and
+    crits on 19–20.
+  - *Vanishing Point*: after you attack from Extreme range, foes must beat your Stealth with Notice to learn
+    where the shot came from.
 
 ---
 
@@ -309,11 +373,11 @@ replace your held mineral.
 
 - **Short rest:** recover half your Ember (round up).
 - **Long rest:** recover all of it.
-- **Burning Out:** you can cast with Ember you don't have. Take **1 Wound** for each missing point.
+- **Guttering:** you can cast with Ember you don't have, burning your soul past its limit. Take **1 Wound** for each missing point.
 
 ### 5.3 Starting spell lists (v0.1)
 
-**Arcane (Hexer)**
+**Arcane (Rifter)**
 
 | Spell | Ember | Target / DC | Effect |
 |---|---|---|---|
@@ -322,17 +386,17 @@ replace your held mineral.
 | Binding Glyph | 1 | 1 foe, Resolve | Target cannot move until it passes DC 12 at the end of its turn |
 | Blink | 1 | Self | Teleport 2 zones as a Reaction |
 | Veil | 1 | Self/ally, DC 12 | Invisible until you attack or the scene ends |
-| Forge Lance | 3 | Line, Defense | 3d8 fire damage |
-| Mindspike | 1 | 1 foe, Resolve | 2d6 psychic damage, target takes a Bane on its next action |
+| Reach Lance | 3 | Line, Defense | 3d8 fire damage |
+| Mindspike | 1 | 1 foe, Resolve | 2d6 psychic damage, target takes a Peril on its next action |
 | Kindle | 0 | Utility | Light, small flames, warm or chill an object |
 
-**Divine (Mender)**
+**Divine (Flamekeeper)**
 
 | Spell | Ember | Target / DC | Effect |
 |---|---|---|---|
 | Mend Wounds | 1 | Ally in reach, auto | Heal 2d6 + Spirit Grit |
-| Radiant Lash | 0 | 1 foe, Defense | 1d8 radiant damage. Undead take a Bane next turn |
-| Bless | 1 | Allies in zone | Boon on their next Test |
+| Radiant Lash | 0 | 1 foe, Defense | 1d8 radiant damage. Undead take a Peril next turn |
+| Bless | 1 | Allies in zone | Plunder on their next Test |
 | Ward of Flame | 1 | Ally | +2 Dodge until the end of the scene |
 | Rekindle | 3 | Downed ally, DC 14 | Revive at half Grit and remove 1 Wound |
 | Smite the Dark | 2 | 1 foe, Resolve | 3d6 radiant damage, doubled against undead |
@@ -354,14 +418,23 @@ replace your held mineral.
 
 ### 6.1 Rounds and turns
 
-Combat runs in **rounds**. Each round has two phases:
+Combat runs in **rounds**. Everyone acts once per round, in **initiative** order.
 
-1. **Heroes' Phase:** heroes act **in any order they agree on**. An ally acts on its hero's turn (§6.10).
-2. **Foes' Phase:** the GM acts with all foes.
+**Rolling initiative.** When a fight starts, everyone rolls **d20 + Wits**. Heroes roll for themselves.
+The GM rolls for the foes, once for each group of identical foes and once for each swarm. Foe stat blocks
+list the same six Attributes as heroes (§3.1). This is the only roll the GM makes for foes.
 
-**Ambush:** if a side is surprised, the other side gets a full free phase first.
-**Wits Test (DC 12) at the start:** any hero who succeeds may act *before* the Foes' phase
-even if the foes ambushed.
+**The order.** Turns go from highest to lowest and stay the same every round.
+
+- **Ties:** heroes go before foes.
+- **Teaming up:** heroes whose turns come one after another, with no foe between them, may take those
+  turns in any order they agree on.
+- **Allies** act on their hero's turn (§6.10).
+- **Foes** in a group that rolled together act together, in the order the GM chooses.
+
+**Ambush.** If a side is surprised, the other side gets a **surprise round** first, taking turns in
+initiative order. Surprised heroes make a **Wits Test (DC 12)**: those who succeed act in the surprise round
+on their initiative, and the rest wait for round one. Surprised foes don't act in it.
 
 ### 6.2 Your turn
 
@@ -383,6 +456,7 @@ The battlefield is split into **zones** (rooms, a bridge, a balcony).
 - **Reach:** in the same zone, adjacent to the target
 - **Near:** 1 zone away
 - **Far:** 2–3 zones away. Ranged weapons and most spells reach this far
+- **Extreme:** 4–6 zones away. Only a Longshot's Steady Aim (§4.9) reaches this far
 - Leaving a zone with a foe in it **provokes** a free attack from that foe unless you Disengage
   (which uses your Action).
 
@@ -402,11 +476,12 @@ The battlefield is split into **zones** (rooms, a bridge, a balcony).
 > **d20 + attribute (Might/Grace) + Melee/Ranged** vs the foe's **Defense**
 
 - **Hit:** roll weapon damage + attribute.
-- **Strong success:** +1 Momentum.
+- **Strong success:** Stoke 1 Heat.
 - **Natural 20 (Critical):** maximum damage on the weapon die, then roll it again and add it.
 - **Success at a cost (Glancing hit):** deal **half damage** (round down). On-hit effects
-  (talents like *Shove* or *Pinning Shot*, *Opening*, poison) don't trigger. Spending 2 Momentum
+  (talents like *Shove* or *Pinning Shot*, *Opening*, poison) don't trigger. Flaring 2 Heat
   turns it into a clean hit.
+- **Against a swarm:** a Strong success also drops **one Minion outright**, on top of your damage (see the GM guide).
 
 ### 6.5 Dodging (heroes roll here too)
 
@@ -432,13 +507,14 @@ Mental attacks (fear, charm) use **d20 + Will** vs the foe's **Will DC**.
 - When damage takes you **below 0 Grit**, set Grit to 0 and take **1 Wound**.
   At 0 Grit, **every hit that deals damage is a Wound** instead, even a half-damage hit (§6.4, §6.5).
   A hit that halves down to 0 damage deals nothing.
-- **Each Wound** gives you a **Bane** on every Test with one Attribute. Roll **d6** to find out which:
+- **Each Wound** gives you a **Peril** on every Test with one Attribute. Roll **d6** to find out which:
   **1** Might · **2** Grace · **3** Wits · **4** Lore · **5** Spirit · **6** Presence. Write it down.
   A Grace Wound also hits your dodges, and a Spirit Wound hits your Will rolls.
-  Wounds on the same Attribute stack (Bane d4 → d6 → d8).
+  Wounds on the same Attribute stack (Peril d4 → d6 → d8).
+- **Taking a Wound Stokes 1 Heat** (§6.7). The beaten-down hero is the dangerous one.
 - **Fill all your Wound slots:** you're **Down**. You can't act, and you're dying.
-  - At the start of each Heroes' Phase, make a **death roll**: a Spirit Test, **d20 + Spirit**, so Spirit
-    Wounds give it a Bane. **10+** means you hold on. Three failures means your hero dies.
+  - At the start of each of your turns, make a **death roll**: a Spirit Test, **d20 + Spirit**, so Spirit
+    Wounds give it a Peril. **10+** means you hold on. Three failures means your hero dies.
     A Natural 20 means you get back up with 1 Grit.
   - **Healing** gets you back up with the Grit it gives you.
   - An ally can spend their **Action** on a DC 12 **Wits + Medicine** Test to **stabilize** you. You stop making
@@ -446,14 +522,16 @@ Mental attacks (fear, charm) use **d20 + Will** vs the foe's **Will DC**.
 - **The Last Stand:** while Down, you may choose to spend your Oath (§8.3) to take
   **one final turn** with three Actions, plus your Fast action and Move. After that turn, your hero dies heroically.
 
-### 6.7 Momentum (the party's shared pool)
+### 6.7 Heat (the party's shared pool)
 
-Gain Momentum from Strong successes, Triumphs, and achieving story goals. Max **6** in the pool.
-Any hero can spend it:
+When Embers gather, they form a **Flame**, and the Flame builds **Heat**. Gaining Heat is called **Stoking**; spending it is a **Flare**.
+
+Stoke Heat from Strong successes, Triumphs, taking Wounds (§6.6), and achieving story goals. Max **6** in the pool.
+Any hero can Flare it:
 
 | Cost | Effect |
 |---|---|
-| 1 | Add a Boon to any Test (declare before rolling) |
+| 1 | Add a Plunder to any Test (declare before rolling) |
 | 1 | +1 weapon die of damage on a hit |
 | 1 | Learn a foe's weakness or remaining Grit |
 | 2 | Take an extra Move |
@@ -461,7 +539,7 @@ Any hero can spend it:
 | 3 | Take an extra Action |
 | 3 | Instantly recover 1d8 + level Grit |
 
-Momentum **empties to 0 at the end of each scene**. Use it or lose it.
+Heat **empties to 0 at the end of each scene**. Use it or lose it.
 
 ### 6.8 Dread (the GM's pool)
 
@@ -471,21 +549,21 @@ The GM spends it to:
 
 - Activate a foe's **Dread abilities** (listed in its stat block)
 - Bring in **reinforcements** (2 Dread)
-- Make a foe **act twice** this round (3 Dread, Bosses only)
-- Add a Bane to a hero's Test (1 Dread, once per Test, but the GM must narrate why)
+- Make a foe **act twice** this round: its second turn comes at the end of the round (3 Dread, Bosses only)
+- Add a Peril to a hero's Test (1 Dread, once per Test, but the GM must narrate why)
 
 ### 6.9 Conditions
 
 | Condition | Effect |
 |---|---|
-| **Prone** | Melee attacks against you get a Boon. Ranged attacks against you get a Bane. Standing up costs a Move |
+| **Prone** | Melee attacks against you get a Plunder. Ranged attacks against you get a Peril. Standing up costs a Move |
 | **Grabbed** | Speed 0. Escape: Athletics or Grace Test vs DC |
-| **Blinded** | Bane on attacks and dodges |
-| **Frightened** | Bane on Tests while the source is in sight. Can't move closer to it |
-| **Burning** | 1d6 damage at the start of your turn. Spend an Action to put it out |
+| **Blinded** | Peril on attacks and dodges |
+| **Frightened** | Peril on Tests while the source is in sight. Can't move closer to it |
+| **Aflame** | 1d6 damage at the start of your turn. Spend an Action to put it out |
 | **Rooted** | Speed 0, but you can still act |
-| **Stunned** | No Actions, Fast actions or Reactions. You dodge with a Bane |
-| **Hidden** | Your first attack gets a Boon. Foes must find you first (Notice vs your Stealth) |
+| **Stunned** | No Actions, Fast actions or Reactions. You dodge with a Peril |
+| **Hidden** | Your first attack gets a Plunder. Foes must find you first (Notice vs your Stealth) |
 
 ### 6.10 Allies
 
@@ -502,11 +580,136 @@ Heroes' side. If its Attitude drops below Friendly, it leaves the fight.
   - **Will:** d20 + (its Will DC − 10). With no Will DC, use its Resolve − 10, then its Defense − 10.
 - **One attack per round**, whatever its tier. A Minion swarm counts as one ally.
 - Its Traits work. Its **Dread abilities don't**.
-- Its Strong successes **add no Momentum**, but the party can spend Momentum on its rolls.
+- Its Strong successes **Stoke no Heat**, but the party can Flare Heat on its rolls.
 - **At 0 Grit** it's out of the fight: it flees or falls, the GM says which. It takes no Wounds and makes no death rolls.
 - More allies than heroes? The extras don't fight. They guide, hold a door, or carry the wounded.
 
 *Example:* a Cinder Goblin (Attack DC 12, Defense 12) attacks at d20 + 2 and dodges at d20 + 2.
+
+### 6.11 Legendary moments
+
+Heroes in Emberreach are meant to feel like legends. These rules spend power in bursts instead of
+raising numbers across the board.
+
+- **Call your shot.** Once per scene, name your technique out loud and describe it before you roll.
+  Gain a Plunder on that Test.
+- **Oath Surge.** Once per session, when your Oath is directly on the line, ignore the Perils from your
+  Wounds until the end of the round. You can't Surge while you carry an Oathbreak (§8.3).
+- **Comebacks.** Taking a Wound Stokes Heat (§6.6), so a hero on the edge can fuel the party's biggest Flare.
+
+### 6.12 Bosses, rivals and counters (GM summary)
+
+The GM guide has the full rules. In short:
+
+- **Boss phases.** At half Grit, a Boss enters a new phase: it transforms, changes the battlefield,
+  or reveals its Spark. The change happens immediately and doesn't use up its turn.
+- **Rivals.** A recurring Ember-bearer rival advances alongside the party, with their own Spark and
+  Oath (often a Dark Oath).
+- **Counters.** Foes and terrain can exploit a hero's Spark counter (§10.1). Use it in about one fight
+  in three, so it reads as a challenge, not a punishment.
+
+### 6.13 Clashes: Ember against Ember
+
+Most fights are fought as a Flame, side by side. But when two Ember-bearers with a score to settle meet,
+either can call a **Clash**: a one-on-one duel that the Emberreach itself seals off. Clashes play
+differently from team fights on purpose. They're personal, they escalate, and they end in a finishing move.
+
+#### Sworn enemies and Grudges
+
+You can only Clash with a **sworn enemy**: someone your Oath names, your rival (§6.12), or someone you
+hold a **Grudge** against. Only Ember-bearers can Clash. Common foes, beasts and swarms never can.
+
+- **Declaring a Grudge.** When an Ember-bearer beats you, humiliates you, or wrongs you or someone you
+  protect, you may declare a Grudge against them, out loud, at the table. They become your sworn enemy.
+  You can hold **one Grudge at a time**, besides your Oath and rival.
+- **Grudges carry over.** A Grudge lasts across sessions and adventures until it's settled in a Clash.
+- **Bad blood builds.** Each time you meet your Grudge and part without settling it, mark **1 Bad Blood**
+  (max 3). Your next Clash with them starts with that much personal Heat. A villain can hold Grudges too.
+- **Settling it.** Winning a Clash against your Grudge settles it and clears your Bad Blood. It also
+  counts as a deed of note toward your Spark (§10.2). If you lose, the Grudge stays and you mark 1 Bad Blood.
+
+#### Calling a Clash
+
+On your turn, as your Fast action, name a sworn enemy within Near and call the Clash. A sworn enemy can't
+refuse: the Reach answers. A foe can call a Clash on a hero the same way.
+
+**Several Clashes at once.** When the enemy has a Flame of their own, several Clashes can burn at the same
+time, each in its own Ring. Every Ember-bearer can be in only one Clash at a time.
+
+#### The Ember Ring
+
+The two duelists and the zone they stand in are sealed inside a ring of Reach-fire.
+
+- **Nothing crosses the Ring.** Nobody else can enter it, and nothing from outside can affect anyone
+  inside: no attacks, spells, talents, healing or Help. Nothing from inside reaches out either. The two
+  exceptions are Cries and Hostages, below.
+- **Turns.** The duelists keep their places in the initiative order. The battle outside goes on around them.
+- **Lone Ember.** The party's Heat can't reach into the Ring. Each duelist has a **personal Heat pool**
+  (max 3) that starts at their Bad Blood and Flares exactly like party Heat.
+- **Villain duelists** use personal Heat too, but foes don't roll, so their Flares work differently:
+
+  | Cost | Villain Flare |
+  |---|---|
+  | 1 | The hero takes a Peril on their next dodge against this foe |
+  | 1 | +1d6 to this foe's next damage (the targeted hero rolls it) |
+  | 2 | Take an extra Move |
+  | 3 | Take an extra Action |
+
+  A villain Stokes from the Ring tightening, its crew's Cries, and Bad Blood, and also whenever the hero
+  dueling it fails a dodge against it by 5 or more.
+- **The Ring tightens.** At the start of each round, both duelists Stoke 1 personal Heat. A Clash always
+  builds toward a finish.
+- **Speak your Oath.** Once per Clash, as a free action, declare your Oath aloud. You get a Plunder on every
+  Test until the end of your next turn.
+
+#### From outside the Ring
+
+- **Cries of support.** Anyone on a duelist's side who can see the Ring may use their Fast action to shout
+  to the duelist: name what they're fighting for, call out a weakness, or just yell their name. The duelist
+  Stokes 1 personal Heat. Each supporter can Cry once per round. The enemy's crew can Cry for their duelist
+  the same way.
+- **Taking a hostage.** If a foe outside the Ring has one of the duelist's allies Grabbed, Down, or bound,
+  the GM may spend **2 Dread** to make it a **Hostage**. The foe threatens the hostage, and the hero duelist
+  takes a Peril on every Test until the hostage is freed or the duelist uses their **Last Resort**. The
+  party outside can free a hostage by breaking the Grab, reviving them, or downing their captor. Villains'
+  hostages work the same way when heroes take them.
+
+#### Last Resort
+
+Every Ember-bearer has a **Last Resort**: an all-or-nothing technique that only exists inside a Clash. You
+can use it once per Clash, as your Action, when your foe holds a Hostage or you're at 0 Grit.
+
+- Name it and describe it. Then make one attack or Spark Technique and **spend all your personal Heat**:
+  each point adds +1 weapon die (or +1 spell die).
+- If it **ends the Clash**, the Ring fades and you've won.
+- If it **doesn't**, the Reach takes its price: you go Down at the end of your turn. If you're able to
+  Ignite (below), you Ignite instead.
+- **A villain's Last Resort** works the same way, triggered when the heroes hold a Hostage or the villain
+  is at 0 Grit. It makes one attack and spends all its personal Heat: each point adds +1d6 damage, rolled
+  by the targeted hero, who dodges with a Peril. If the hero is still standing afterward, the villain is
+  defeated at the end of its turn, unless it Ignites.
+
+#### Ending a Clash
+
+A Clash ends when a duelist goes Down, yields, or the scene ends.
+
+- **Yielding** is a free action on your turn. The winner decides what the loser gives up: a secret, a
+  Tether, a promise. A hero who yields lives, but carries the loss.
+- **Down:** the winner chooses to spare or finish the loser. Death rolls go on as normal, and a Downed hero
+  can still make a Last Stand (§6.6).
+- The Ring fades when the Clash ends, and the winner rejoins the battle on their next turn.
+
+#### Igniting in a Clash
+
+A Spark can only become Ignited in a Clash (§10.2). If you're level 8+, your Spark is Burning, and you carry
+no Oathbreak, then the first time you would go Down in a Clash against a sworn enemy, whether from a hit or
+a failed Last Resort, you **Ignite** instead:
+
+- Your Spark becomes Ignited, permanently.
+- Recover half your max Grit and clear 1 Wound.
+- On this turn or your next, use your Ignited Feat without Flaring Heat.
+
+Villains can Ignite this way too.
 
 ---
 
@@ -518,10 +721,20 @@ Heroes' side. If its Attitude drops below Friendly, it leaves the fight.
 |---|---|---|---|
 | Light (dagger, short sword) | d6 | Might or Grace | Throwable (near), concealable |
 | Versatile (sword, axe, spear) | d8 | Might or Grace | d10 if wielded two-handed |
-| Heavy (greatsword, maul) | d12 | Might | Two-handed, Bane to Stealth |
+| Heavy (greatsword, maul) | d12 | Might | Two-handed, Peril to Stealth |
 | Bow / sling | d8 / d6 | Grace | Range far |
 | Crossbow | d10 | Grace | Range far, reloading takes your Move |
-| Unarmed | 1 + Might | Might | |
+| Pistol | d8 | Grace | Range near, **Gunpowder**, reloading takes your Action, concealable |
+| Musket / rifle | d12 | Grace | Range far, **Gunpowder**, two-handed, reloading takes your Action |
+| Blunderbuss | d10 | Grace | Hits every foe in one Near zone with one roll, **Gunpowder**, two-handed, reloading takes your Action |
+| Unarmed | 1 + Might | Might | Riptides use d8 (§4.8) |
+
+**Gunpowder** weapons are loud and temperamental:
+
+- **Loud:** firing ends Hidden, and everything nearby knows where you are.
+- **Misfire:** on a Natural 1, the weapon jams. Clearing it takes your Action.
+- **Wet powder:** in rain, spray, or after a soaking, gunpowder attacks take a Peril until you reload with dry powder.
+- **Powder and shot** cost 1 silver per 5 shots.
 
 ### 7.2 Armor
 
@@ -529,21 +742,23 @@ Heroes' side. If its Attitude drops below Friendly, it leaves the fight.
 |---|---|---|
 | None | +0 | |
 | Light (leather) | +1 | |
-| Medium (chain, scale) | +2 | Bane on Stealth |
-| Heavy (plate) | +3 | Bane on Stealth and Athletics (swim/climb). Requires Might +1 |
+| Medium (chain, scale) | +2 | Peril on Stealth |
+| Heavy (plate) | +3 | Peril on Stealth and Athletics (swim/climb). Requires Might +1 |
 | Shield | +1 | Uses a hand |
 
 ### 7.3 Calling kits
 
 Each kit also includes a backpack, bedroll, rope, torches, your **Supply die** at **d8** (§8.1), and **20 silver**.
 
-- **Warden:** versatile weapon, shield, heavy armor
-- **Blade:** two light weapons *or* one versatile weapon, light armor
-- **Hexer:** a focus (wand or orb), dagger, a spellbook, ink
-- **Mender:** a mace or staff, shield, medium armor, a holy symbol, bandages (3 uses: +1d6 Grit)
+- **Anchor:** versatile weapon, shield, heavy armor
+- **Reachblade:** two light weapons *or* one versatile weapon, light armor
+- **Rifter:** a focus (wand or orb), dagger, a spellbook, ink
+- **Flamekeeper:** a mace or staff, shield, medium armor, a holy symbol, bandages (3 uses: +1d6 Grit)
 - **Kilnheart:** versatile weapon, light armor, a mineral pouch, a mortar and pestle
-- **Pathfinder:** bow and 20 arrows, light weapon, light armor, a snare kit
+- **Driftchaser:** bow and 20 arrows, light weapon, light armor, a snare kit, a Wayflame lantern
 - **Silvertongue:** light weapon, light armor, a disguise kit, lockpicks, 1 vial of poison (+1d6, one hit)
+- **Riptide:** weighted hand wraps, light armor, a flask of grog
+- **Longshot:** a longbow or crossbow and 20 arrows or bolts, *or* a rifle and 10 shots of powder; a light weapon, light armor, a spyglass
 
 ---
 
@@ -566,16 +781,42 @@ Each day of travel, or each long rest outdoors, roll it. On a **1–2**, the die
 
 Every hero has an **Oath**, something they have sworn to do: *"I will find who burned my village."*
 
-- Once per session, when your Oath drives a choice, gain **1 Momentum**.
+- Once per session, when your Oath drives a choice, **Stoke 1 Heat**.
 - **Fulfilling** an Oath: gain a level-up talent immediately, then swear a new Oath.
-- **Spending** your Oath for a Last Stand (§6.6) ends it permanently.
+- **Spending** your Oath for a Last Stand (§6.6) ends it permanently. This is not breaking it.
+
+The Emberreach is pure chaos, neither good nor evil. It does not care *what* you swear, only that you
+mean it. An Oath measures conviction, not virtue.
+
+#### Breaking an Oath
+
+When a hero knowingly acts against their Oath, they **defy the Reach**:
+
+- Take an **Oathbreak**: a lasting Peril on every **Spirit** Test (death rolls included), recorded like a Wound
+  but filling no Wound slot. Oathbreaks stack (d4 → d6 → d8) and do **not** heal with rest.
+- While any Oathbreak remains, your **Spark can't advance** (§10.2), and *Iron Oath* stops working.
+- **Lost to chaos:** breaking an Oath again while already at a d8 Oathbreak means the Reach swallows your
+  mind. The hero becomes an NPC under the GM's control, and may return as a villain.
+- *In the story,* oathbreakers slowly lose their minds to chaos. The GM should describe it.
+
+#### Reigniting an Oath
+
+Coming back is possible, but very hard. The hero must **declare a new Oath or mend the broken one**,
+then perform a **deed of note** in its service, judged by the GM. When they do, all Oathbreaks clear.
+Swearing alone never clears them.
+
+#### Dark Oaths
+
+Villains swear **Dark Oaths** (*"I will rule the seas, whoever drowns"*). Because they keep their word,
+they burn as bright as any hero. Dark Oaths are for GM characters only, unless the table agrees to a
+villain-arc campaign. A GM may hide a villain's Dark Oath behind a friendly face.
 
 ### 8.4 Social encounters
 
 NPCs have an **Attitude**: Hostile → Wary → Neutral → Friendly → Devoted.
 A successful Persuade, Deceive, or Intimidate Test (with a reasonable pitch) shifts
 the NPC one step. A strong success shifts two. Failure may shift it the wrong way.
-**No roll can make someone act against their core nature.** Roleplay sets the Boons and Banes.
+**No roll can make someone act against their core nature.** Roleplay sets the Plunders and Perils.
 An NPC at Friendly or better can fight at your side as an ally (§6.10).
 
 ---
@@ -589,14 +830,111 @@ An NPC at Friendly or better can fight at your side as an ally (§6.10).
 |---|---|
 | Every level | +1 talent (or +1 spell for casters), +Grit growth, +1 skill rank |
 | 3, 6, 9 | +1 to one attribute (max +5) |
-| 4 | **Calling Mastery:** a stronger version of your signature feature *(to be written for v0.4)* |
+| 4 | **Calling Mastery:** a stronger version of your signature feature *(to be written for v0.4)*. Your Spark may reach **Burning** (§10.2) |
 | 5 | +1 to all attack and spell Tests (Proficiency) |
 | 7 | Skills can go to rank 4 |
+| 8 | Your Spark may reach **Ignited** (§10.2) |
 | 10 | **Legend:** an epic capstone ability *(to be written for v0.4)* |
+
+---
+
+## 10. Embers and Sparks
+
+### 10.1 Sparks
+
+Every Ember carries a **Spark**: a strange power the Emberreach grants. Some sound brilliant, some sound
+ridiculous, and all of them can grow world-breaking.
+
+- **One of a kind.** No two Embers share a Spark. A campaign tracks which Sparks are in play, and a
+  random roll that lands on a taken Spark is rerolled.
+- **Choose or roll.** Pick a Spark from the list, or roll on the Spark table.
+- **A lens, not a bolt-on.** A Spark changes *how* your Calling works. Each Spark entry gives examples
+  for each Calling.
+- **Cost.** Every Spark has a mechanical cost for using it.
+- **Counter.** Every Spark has a counter: a weakness that weakens or shuts it off (salt ruins Soup).
+  Discovering a foe's counter is part of the fight.
+- **Spark-stealing** is a GM-only power for villains. The Reach does not allow it, but some have found a way.
+  Heroes can never steal Sparks.
+
+### 10.2 Stages
+
+| Stage | Requirement |
+|---|---|
+| **Kindled** | Where every Spark starts |
+| **Burning** | Level 4+ and a deed of note that keeps your Oath at real cost, judged by the GM |
+| **Ignited** | Level 8+, already Burning, and the moment you would go Down in a Clash with a sworn enemy (§6.13) |
+
+What a Spark gains at each stage is unique to that Spark. A Spark can't advance while you carry an
+Oathbreak (§8.3).
+
+### 10.3 Using a Spark
+
+**Spark Tests.** Each Spark names one Attribute. A Spark Test is **d20 + that Attribute + your Spark stage**
+(Kindled +1, Burning +2, Ignited +3). Your stage works like a skill rank. Spark attacks target a foe's Defense
+or Resolve, as the Spark says, like spells (§5.1).
+
+Each Spark has effects in three tiers. You unlock a tier when your Spark reaches that stage, and you keep
+the earlier tiers.
+
+| Tier | Unlocked at | Cost | How often |
+|---|---|---|---|
+| **Trick** | Kindled | Your Fast action, no Ember | At will |
+| **Technique** | Burning | Ember, as listed in the Spark (usually 1–3) | At will, while you have Ember |
+| **Ignited Feat** | Ignited | Flare **3 Heat**, plus the Spark's cost | Once per scene |
+
+- Like talents (§4), a Trick or Technique that attacks or harms a foe costs your **Action** instead of your
+  Fast action. An Ignited Feat always costs your Action.
+- **Guttering** (§5.2) works for Techniques: take 1 Wound for each missing point of Ember.
+- A Spark's **cost** (lost feeling, hunger, drowsiness) applies each time you use a Technique or Feat,
+  as its entry says. Tricks are free of it unless the entry says otherwise.
+- A Spark's **counter** shuts off its Tricks and Techniques while the counter is in effect. An Ignited Feat
+  still works but takes a Peril.
+
+### 10.3.1 Resonance
+
+A Spark is a lens on your Calling, not a separate power. **Once per scene**, when you use your Spark together
+with something from your Calling (a signature feature, talent, spell or attack) on the same turn, describe how
+the Spark changes it and add **one Resonance tweak**:
+
+| Tweak | Effect |
+|---|---|
+| **Reach further** | Range goes up one step (Reach → Near → Far) |
+| **One more** | Add one more target |
+| **Rider** | Add a minor condition on a hit: Prone, push 1 zone, drop a held item, or a Peril on its next Test |
+| **Spark-born** | Use your Spark's Attribute for the roll instead of the usual one |
+| **More force** | Add +1 damage or healing die |
+
+The tweak has to fit the Spark's fiction (a Threadweave Anchor can yank an ally behind the shield, but can't
+set anything on fire). The GM has the final say. Each Spark's catalogue entry lists example Resonances for
+inspiration.
+
+### 10.4 Spark types
+
+Every Spark belongs to one of three types. The type sets what the Spark becomes when it Ignites and what
+its counter usually looks like.
+
+| Type | What it does | Ignited | Typical counter | Examples |
+|---|---|---|---|---|
+| **Skinfire** | Your body takes on a creature's traits, and you gain its senses | Take the creature's full form | The creature's natural weakness (cold for a crustacean, water for a phoenix) | Shrimpfist, Gnaw, Rebirth |
+| **Wildflux** | You create, control or become a substance or element | Your body can become the substance; ordinary weapons pass through you | Whatever contains or ruins it (salt, wind, light) | Soup, Foulwind, Null |
+| **Oddmark** | You bend one rule of reality: weight, time, distance, connection, limits | The rule bends on a scale that reshapes the battlefield | Breaking the rule's medium (cut the thread, shock the sleeper). Hardest to counter, so costs are harshest | Threadweave, Idle, Overdrive |
+
+**Rolling a Spark.** Roll a d6 for the type (1–2 Skinfire, 3–4 Wildflux, 5–6 Oddmark), then roll a d20 on
+that type's Spark table. Reroll any Spark already in play in the campaign.
+
+Full Spark entries are in the Spark Catalogue ([sparks](sparks.md)).
 
 ---
 
 ## Open questions
 
-None right now. The v0.1 questions were settled on 2026-11-21 (see [decisions](../docs/decisions.md)).
-Add new ones here as they come up.
+- **Spark list and tables:** write the first Sparks in full, with stage effects, cost, counter and Calling examples, and fill a d20 table for each type.
+- **Rolling a Spark:** should rolling instead of choosing give a small perk (such as starting Heat)?
+- **Snuffed Sparks:** when an Ember dies, does its Spark return to the Reach and wake in someone new?
+- **Character sheet:** add fields for Spark, stage, cost, counter, Oathbreaks, Grudge and Bad Blood.
+- **Playtest:** check whether Stoking Heat from Wounds can be farmed, and whether 3 Heat is the right price for an Ignited Feat.
+- **GM guide:** write the full Boss phase, rival and swarm rules that §6.12 summarizes.
+- **Clashes:** playtest whether a Clash should also be able to end when the battle outside is won, and what a hero who has no sworn enemy at level 8 does (the GM should make sure one exists).
+- **Foe stat blocks:** add the six Attributes to every stat block in the GM guide.
+
+The v0.1 questions were settled on 2026-11-21 (see [decisions](../docs/decisions.md)).
