@@ -1,0 +1,12 @@
+{
+  "name": "combat-sim",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Emberreach combat simulator: runs the v0.30 heroes against bestiary foes under rule variants",
+  "type": "module",
+  "engines": { "node": ">=23.6" },
+  "scripts": {
+    "sim": "node src/cli.ts",
+    "test": "node --test \"test/*.test.ts\""
+  }
+}

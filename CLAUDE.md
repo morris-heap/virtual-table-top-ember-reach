@@ -170,6 +170,17 @@ See [tools/importer/README.md](tools/importer/README.md). `.github/workflows/imp
   `/data` (`data/fissionbreak.json`), as Emberreach's do.
 - No code specific to any game. Imported data is parsed as JSON and never runs as code.
 
+## Combat simulator (`/tools/combat-sim`)
+
+An internal design tool; nothing it makes ships to players. It plays level 1 Emberreach fights with the v0.30 heroes
+against `data/bestiary.json` under rule variants, and reports hit rates, rounds, damage taken, Heat and Dread, for
+single fights and whole adventures. See [tools/combat-sim/README.md](tools/combat-sim/README.md), including what it
+leaves out (movement, most Boss mechanics, a cleverer GM).
+
+- Commands (run in `tools/combat-sim/`, Node 23.6+, no dependencies): `npm test`, `npm run sim -- --help`.
+- Use it to **show the math** for balance proposals. Its `heroes.v0.30.json` must match `playtest/v0.30/heroes.md`,
+  and its rules must match `rules/core-rules.md` §6: update it in the same change as a combat rule.
+
 ## API (`/api`) and infrastructure (`/infra`)
 
 An AWS Lambda function (Node.js 22) behind an API Gateway HTTP API, storing heroes in the DynamoDB table

@@ -1,0 +1,167 @@
+{
+  "$comment": "Level 1 fights for a party of 4, by foe id from data/bestiary.json. 'swarm' is the number of Minions in each swarm. The first four are The Pocketwarden's fights (rules/gm-guide.md §5); 'raiders' is a Standard fight built with the §4 budget (8 threat for 4 heroes). 'adventures' chain scenes with the same party: The Pocketwarden talking the Grubbins round, or fighting them.",
+  "encounters": [
+    {
+      "id": "vent",
+      "name": "The vent (Easy)",
+      "foes": [
+        {
+          "id": "bloatmice",
+          "count": 3,
+          "swarm": 5
+        },
+        {
+          "id": "grubbin",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "leak",
+      "name": "The leak (Mistmimic and Sentry)",
+      "foes": [
+        {
+          "id": "mistmimic",
+          "count": 1
+        },
+        {
+          "id": "unwoken-sentry",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "camp",
+      "name": "The Grubbin camp (Hard)",
+      "foes": [
+        {
+          "id": "grubbin",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "raiders",
+      "name": "Raider boarding (Standard)",
+      "foes": [
+        {
+          "id": "drift-raider",
+          "count": 4
+        },
+        {
+          "id": "kite-raider",
+          "count": 1
+        },
+        {
+          "id": "paper-admiral",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "boss",
+      "name": "The Pocketwarden (Boss)",
+      "foes": [
+        {
+          "id": "pocketwarden",
+          "count": 1,
+          "wits": 2
+        }
+      ]
+    }
+  ],
+  "adventures": [
+    {
+      "id": "pocketwarden",
+      "name": "The Pocketwarden (talk to the Grubbins)",
+      "scenes": [
+        {
+          "kind": "test",
+          "name": "Riding the wake in",
+          "attr": "grace",
+          "dc": 12,
+          "group": true,
+          "damage": "1d4",
+          "plunderFeature": "wayflame"
+        },
+        {
+          "kind": "test",
+          "name": "The vent climb",
+          "attr": "might",
+          "skill": "athletics",
+          "dc": 12,
+          "damage": "1d6"
+        },
+        {
+          "kind": "fight",
+          "encounter": "vent"
+        },
+        {
+          "kind": "fight",
+          "encounter": "leak",
+          "seal": true
+        },
+        {
+          "kind": "rest",
+          "type": "short"
+        },
+        {
+          "kind": "fight",
+          "encounter": "boss",
+          "reforms": {
+            "id": "mistmimic",
+            "round": 3
+          }
+        }
+      ]
+    },
+    {
+      "id": "pocketwarden-camp",
+      "name": "The Pocketwarden (fight the Grubbins)",
+      "scenes": [
+        {
+          "kind": "test",
+          "name": "Riding the wake in",
+          "attr": "grace",
+          "dc": 12,
+          "group": true,
+          "damage": "1d4",
+          "plunderFeature": "wayflame"
+        },
+        {
+          "kind": "test",
+          "name": "The vent climb",
+          "attr": "might",
+          "skill": "athletics",
+          "dc": 12,
+          "damage": "1d6"
+        },
+        {
+          "kind": "fight",
+          "encounter": "vent"
+        },
+        {
+          "kind": "fight",
+          "encounter": "leak",
+          "seal": true
+        },
+        {
+          "kind": "fight",
+          "encounter": "camp"
+        },
+        {
+          "kind": "rest",
+          "type": "short"
+        },
+        {
+          "kind": "fight",
+          "encounter": "boss",
+          "reforms": {
+            "id": "mistmimic",
+            "round": 3
+          }
+        }
+      ]
+    }
+  ]
+}
