@@ -199,3 +199,20 @@ describe('DynamoProfileStore', () => {
     expect(input.ExpressionAttributeValues).not.toHaveProperty(':playerId')
   })
 })
+
+// VTTER-173: nothing rewrites the table, so a hero saved under the old names is renamed as it is read.
+describe('heroes saved before rules v0.29', () => {
+  const item = { id: `hero#${HERO}`, kind: 'hero', ownerId: A, name: 'Kestrel', updatedAt: '2026-01-01T00:00:00Z' }
+
+  it('are renamed on a single read', async () => {
+    ddb.on(GetCommand).resolves({ Item: { ...item, rulesVersion: '0.9', calling: 'Warden', background: 'Deserter' } })
+    expect(await store.get(A, HERO)).toMatchObject({ id: HERO, calling: 'Anchor', background: 'Node-war deserter' })
+  })
+
+  it('are renamed in the list, which reads only the summary fields', async () => {
+    ddb.on(QueryCommand).resolves({ Items: [{ ...item, calling: 'Mender' }] })
+    const [summary] = await store.list(A)
+    expect(summary.calling).toBe('Flamekeeper')
+    expect(summary).not.toHaveProperty('rulesVersion')
+  })
+})

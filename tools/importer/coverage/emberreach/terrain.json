@@ -499,7 +499,7 @@
     {
       "id": "burning",
       "source": "../../rules/core-rules.md §6.9",
-      "title": "Burning",
+      "title": "Aflame",
       "status": "rated",
       "coverage": "partial",
       "gaps": [
@@ -513,7 +513,7 @@
           "damage"
         ],
         "conditions": {
-          "burning": {
+          "aflame": {
             "handlers": [
               {
                 "on": "start-of-turn",
@@ -543,7 +543,7 @@
             "apply": [
               {
                 "do": "apply",
-                "condition": "burning",
+                "condition": "aflame",
                 "target": "target"
               }
             ]
@@ -951,7 +951,7 @@
       "source": "../../docs/map-model/properties.md",
       "title": "Obscured",
       "status": "needs-rule",
-      "note": "The automatic Bane needs a rule.",
+      "note": "The automatic Peril needs a rule.",
       "app": "later",
       "rule": null
     },

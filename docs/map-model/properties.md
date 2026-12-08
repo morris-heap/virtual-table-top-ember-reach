@@ -9,7 +9,7 @@ Every property says:
 - **Acts** or **describes.** An acting property is a rule the app applies. A describing one is shown, not applied.
   *Now* is what VTTER-74 builds; *Later* is a backlog story.
 - **When** it acts (its trigger) and **who** it affects.
-- **What happens**, using only the Tests, DCs, Boons, Banes and conditions already in the
+- **What happens**, using only the Tests, DCs, Plunders, Perils and conditions already in the
   [core rules](../../rules/core-rules.md). A property never adds a new kind of roll.
 - **How to avoid it.**
 - **How it stacks** when several layers give the same hex the same property.
@@ -81,7 +81,7 @@ GM-only objects still act. A hidden trap fires on a hero who hasn't spotted it. 
 | `difficult` | yes | **Now** | `enter` · any Entity | Entering costs **2 zones** of Speed (`movement.difficultCost`) | Go round it; a bridge or path that `covers` it | `max` | Core §6.3 (v0.4) |
 | `impassable` | yes | **Now** | `enter` · any Entity | You can't enter the hex | A Portal through it (a door in a wall) | `max` | Core §6.3 (v0.4) |
 | `blocks` (on an `edge` Route) | `move`, `sight`, or both | **Now** (move), Later (sight) | crossing the edge · any Entity | You can't cross the edge (a wall, a fence). A Portal on the edge lets you through | A Portal; climbing (see `height`) | `max` | Core §6.3: an edge you can't cross is Impassable for that crossing |
-| `deep-water` | a DC (from `difficulties`) | Later | `enter` · any Entity | The hex is Difficult, and you make an **Athletics** Test vs the DC to enter. On a failure you stay where you are and your Move ends | A bridge that `covers` it; a boat | `top` | Needs a rule. Heavy armor already gives a Bane on swimming (core §7.2) |
+| `deep-water` | a DC (from `difficulties`) | Later | `enter` · any Entity | The hex is Difficult, and you make an **Athletics** Test vs the DC to enter. On a failure you stay where you are and your Move ends | A bridge that `covers` it; a boat | `top` | Needs a rule. Heavy armor already gives a Peril on swimming (core §7.2) |
 | `height` (map grid) | storeys, per hex | Later | crossing to a hex 1+ higher · any Entity | That edge is a **cliff**: climbing up is Difficult and needs an **Athletics** Test (Standard, DC 12); a failure ends your Move | Stairs or a ramp (a `fill` Route) | n/a | Needs a rule |
 | `patrol` (on a Route) | `loop` or `there-and-back`, and the Entities assigned | Later | Foes' Phase · assigned foes | The foe moves along the Route on its turn unless the GM says otherwise | Kill, distract or avoid the foe | n/a | No dice; a GM tool |
 
@@ -98,7 +98,7 @@ GM-only objects still act. A hidden trap fires on a hero who hasn't spotted it. 
 | Property | Values | Acts | When · who | What happens | Avoid it | Stack | Rule status |
 |---|---|---|---|---|---|---|---|
 | `blocks-sight` | yes | Later (fog of war) | always · the party's sight | Sight stops at this hex or edge. Hexes behind it stay in fog of war until a hero sees them (in per-token vision, that hero's player only) | Move round it; open the door | `max` | Fog of war (decisions 2026-11-26). No dice |
-| `obscured` | yes | Later | always · anyone looking into or through the hex | **Bane** on ranged attacks and on Notice Tests that rely on sight | Get to Reach; wait for it to clear | `max` (one Bane, however many layers) | Core §2 Boons/Banes; needs a rule to make it automatic |
+| `obscured` | yes | Later | always · anyone looking into or through the hex | **Peril** on ranged attacks and on Notice Tests that rely on sight | Get to Reach; wait for it to clear | `max` (one Peril, however many layers) | Core §2 Plunders/Perils; needs a rule to make it automatic |
 | `cover` | yes | Later | always · an Entity in the hex | You can **Hide** here. Talents that need "cover nearby" (Vanish) work | — | `max` | Core §6.2 Hide, §4.6 Vanish |
 | `open` (Starts open) | yes | Later (with fog of war) | from the start · the party's sight | Only on a type that opens (Door, Secret door, Trap door, Gate, Portcullis, Chest). The type's `whenOpen` changes apply: an open Door, Secret door or Trap door no longer blocks sight. A Gate or Portcullis never blocks sight, open or shut. **Movement is unchanged**: you go through a Portal that opens either way, and opening and shutting during play is table state (VTTER-87) | — | `top` | Decisions 2026-11-27 (VTTER-129). No dice |
 

@@ -43,7 +43,7 @@ Six kinds are enough to describe any place:
 The first five are the map. Entities move across it.
 
 **The pillars still hold.** Players roll all the dice: when a hero walks onto a hidden trap, the app asks that
-player to roll the dodge, and the GM can undo it. Properties only use Tests, DCs, Boons and Banes that are already in
+player to roll the dodge, and the GM can undo it. Properties only use Tests, DCs, Plunders and Perils that are already in
 the [core rules](../../rules/core-rules.md). A property never invents a new kind of roll.
 
 ### Now (VTTER-74 builds this)

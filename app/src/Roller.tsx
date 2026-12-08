@@ -9,7 +9,7 @@ import { DEGREE_HINT, DEGREE_LABEL, endScene, MAX_STEPS, netModifierDie, rollTes
 // The 3D dice tray loads on demand, so the Test roller's first load stays small (VTTER-79).
 const DiceTray = lazy(() => import('./dice/DiceTray.tsx'))
 
-const MOMENTUM_MAX = core.momentum.max
+const HEAT_MAX = core.heat.max
 
 type Mode = 'test' | 'tray'
 
@@ -28,28 +28,28 @@ function Stepper({ label, value, min, max, signed = false, onChange }: {
   )
 }
 
-function describeMod(boons: number, banes: number) {
-  const die = netModifierDie(boons, banes)
+function describeMod(plunders: number, perils: number) {
+  const die = netModifierDie(plunders, perils)
   if (die === 0) return 'No modifier die'
-  return die > 0 ? `Boon: +1d${die}` : `Bane: −1d${-die}`
+  return die > 0 ? `Plunder: +1d${die}` : `Peril: −1d${-die}`
 }
 
-/** The Test roller and Momentum tracker: the app itself, for signed-in users and guests. */
+/** The Test roller and Heat tracker: the app itself, for signed-in users and guests. */
 export default function Roller({ auth, onHome }: { auth: Auth; onHome?: () => void }) {
   const [attribute, setAttribute] = useState(2)
   const [skill, setSkill] = useState(1)
   const [dc, setDc] = useState(12)
-  const [boons, setBoons] = useState(0)
-  const [banes, setBanes] = useState(0)
-  const [momentum, setMomentum] = useState(0)
+  const [plunders, setPlunders] = useState(0)
+  const [perils, setPerils] = useState(0)
+  const [heat, setHeat] = useState(0)
   const [history, setHistory] = useState<TestResult[]>([])
   const [mode, setMode] = useState<Mode>('test')
   const last = history[0]
 
   function onRoll() {
-    const r = rollTest({ attribute, skill, dc, boons, banes })
+    const r = rollTest({ attribute, skill, dc, plunders, perils })
     setHistory(h => [r, ...h].slice(0, 10))
-    if (r.momentumGained) setMomentum(m => Math.min(MOMENTUM_MAX, m + r.momentumGained))
+    if (r.heatGained) setHeat(m => Math.min(HEAT_MAX, m + r.heatGained))
   }
 
   return (
@@ -65,8 +65,8 @@ export default function Roller({ auth, onHome }: { auth: Auth; onHome?: () => vo
         <h1>{mode === 'test' ? 'Test Roller' : 'Dice Tray'}</h1>
         <p className="sub">
           {mode === 'test'
-            ? 'd20 + Attribute + Skill vs DC. Boons and Banes cancel one for one.'
-            : 'Throw any mix of dice and add them up. For the table: no Attributes, DCs or Momentum.'}
+            ? 'd20 + Attribute + Skill vs DC. Plunders and Perils cancel one for one.'
+            : 'Throw any mix of dice and add them up. For the table: no Attributes, DCs or Heat.'}
         </p>
         {onHome && <p className="muted">Trying something new: <Link to={{ name: 'slice' }}>Fissionbreak</Link>, a mech battle whose rules run from its GameSet's tables.</p>}
       </header>
@@ -90,8 +90,8 @@ export default function Roller({ auth, onHome }: { auth: Auth; onHome?: () => vo
         <div className="grid">
           <Stepper label="Attribute" value={attribute} min={-1} max={5} signed onChange={setAttribute} />
           <Stepper label="Skill rank" value={skill} min={0} max={4} signed onChange={setSkill} />
-          <Stepper label="Boons" value={boons} min={0} max={MAX_STEPS} onChange={setBoons} />
-          <Stepper label="Banes" value={banes} min={0} max={MAX_STEPS} onChange={setBanes} />
+          <Stepper label="Plunders" value={plunders} min={0} max={MAX_STEPS} onChange={setPlunders} />
+          <Stepper label="Perils" value={perils} min={0} max={MAX_STEPS} onChange={setPerils} />
         </div>
 
         <fieldset className="dcs">
@@ -103,7 +103,7 @@ export default function Roller({ auth, onHome }: { auth: Auth; onHome?: () => vo
           ))}
         </fieldset>
 
-        <p className="mod">{describeMod(boons, banes)}</p>
+        <p className="mod">{describeMod(plunders, perils)}</p>
         <button type="button" className="roll" onClick={onRoll}>Roll the Test</button>
       </section>
 
@@ -122,22 +122,22 @@ export default function Roller({ auth, onHome }: { auth: Auth; onHome?: () => vo
         </section>
       )}
 
-      <section className="panel momentum" aria-label="Momentum">
-        <div className="momentum-head">
-          <h2>Party Momentum</h2>
-          <div className="pips" aria-label={`${momentum} of ${MOMENTUM_MAX}`}>
-            {Array.from({ length: MOMENTUM_MAX }, (_, i) => <span key={i} className={i < momentum ? 'pip on' : 'pip'} />)}
+      <section className="panel heat" aria-label="Heat">
+        <div className="heat-head">
+          <h2>Party Heat</h2>
+          <div className="pips" aria-label={`${heat} of ${HEAT_MAX}`}>
+            {Array.from({ length: HEAT_MAX }, (_, i) => <span key={i} className={i < heat ? 'pip on' : 'pip'} />)}
           </div>
         </div>
-        <div className="momentum-actions">
-          <button type="button" onClick={() => setMomentum(m => Math.min(MOMENTUM_MAX, m + 1))}>+1</button>
-          <button type="button" onClick={() => setMomentum(m => Math.max(0, m - 1))}>−1</button>
-          <button type="button" onClick={() => setMomentum(endScene)} title="Momentum empties at the end of each scene">End scene</button>
+        <div className="heat-actions">
+          <button type="button" onClick={() => setHeat(m => Math.min(HEAT_MAX, m + 1))}>+1</button>
+          <button type="button" onClick={() => setHeat(m => Math.max(0, m - 1))}>−1</button>
+          <button type="button" onClick={() => setHeat(endScene)} title="Heat empties at the end of each scene">End scene</button>
         </div>
         <ul className="costs">
-          {core.momentum.costs.map(c => (
+          {core.heat.costs.map(c => (
             <li key={c.effect}>
-              <button type="button" disabled={momentum < c.cost} onClick={() => setMomentum(m => m - c.cost)}>
+              <button type="button" disabled={heat < c.cost} onClick={() => setHeat(m => m - c.cost)}>
                 <span className="cost">{c.cost}</span> {c.effect}
               </button>
             </li>

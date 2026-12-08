@@ -81,7 +81,7 @@ export function definitionReads(def: GameSetDefinition): DefinitionRead[] {
 }
 
 /**
- * A Property name as stored: `target.grit` and `game.momentum` are the Properties grit and momentum, and through a local
+ * A Property name as stored: `target.grit` and `game.heat` are the Properties grit and heat, and through a local
  * holding a live instance, `clock.ticks` is the Property `clocks.ticks` of the clocks table's instances.
  */
 export function storedName(name: string, instances: Record<string, string> = {}): string {

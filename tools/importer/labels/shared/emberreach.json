@@ -3,9 +3,9 @@
   "license": "Our own work",
   "attribution": "Not required",
   "properties": {
-    "momentum": {
+    "heat": {
       "type": "int", "min": 0, "max": 6, "default": 0, "live": true,
-      "locator": "../../rules/core-rules.md#6.7 Momentum (the party's shared pool)", "coverage": "full", "gaps": []
+      "locator": "../../rules/core-rules.md#6.7 Heat (the party's shared pool)", "coverage": "full", "gaps": []
     },
     "dread": {
       "type": "int", "min": 0, "default": 0, "live": true,
@@ -55,8 +55,8 @@
         "dodge": { "type": "formula", "value": "grace + armorDodge + if(shield, game.shieldDodge, 0)" },
         "defense": { "type": "int", "min": 0 },
         "resolve": { "type": "int", "min": 0, "default": 0 },
-        "boons": { "type": "int", "min": 0, "default": 0, "live": true },
-        "banes": { "type": "int", "min": 0, "default": 0, "live": true },
+        "plunders": { "type": "int", "min": 0, "default": 0, "live": true },
+        "perils": { "type": "int", "min": 0, "default": 0, "live": true },
         "hasActed": { "type": "boolean", "default": false, "live": true },
         "glancing": { "type": "boolean", "default": false, "live": true },
         "undead": { "type": "boolean", "default": false },
@@ -112,7 +112,7 @@
     "clocks": "The game keeps no progress clocks."
   },
   "data": {
-    "properties.momentum.max": "core.json#momentum.max",
+    "properties.heat.max": "core.json#heat.max",
     "properties.playerCount.min": "core.json#party.min",
     "properties.shieldDodge.default": "character.json#shieldDodge",
     "tables.hero.properties.might.min": "character.json#attributeRange.min",

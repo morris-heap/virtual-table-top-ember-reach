@@ -82,12 +82,12 @@ button:focus-visible { outline: 2px solid var(--ember); outline-offset: 2px; }
 .result.failure, .result.fumble { background: var(--bad-soft); border-color: var(--bad); }
 .result.failure .total, .result.fumble .total { color: var(--bad); }
 
-.momentum-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.heat-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 .pips { display: flex; gap: 6px; }
 .pip { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--gold); }
 .pip.on { background: var(--gold); }
-.momentum-actions { display: flex; gap: 8px; }
-.momentum-actions button { border: 1px solid var(--border); background: transparent; border-radius: 10px; padding: 8px 14px; }
+.heat-actions { display: flex; gap: 8px; }
+.heat-actions button { border: 1px solid var(--border); background: transparent; border-radius: 10px; padding: 8px 14px; }
 .costs { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .costs button { width: 100%; text-align: left; border: 1px solid var(--border); background: transparent; border-radius: 10px; padding: 8px 10px; display: flex; gap: 10px; align-items: center; }
 .cost { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--gold); color: #fff; font-weight: 700; font-size: .85rem; flex: none; }
@@ -344,7 +344,7 @@ button.brand:hover span, a.brand:hover span { color: var(--ember); }
 .cs-attr { text-align: center; border: 1px solid var(--border); border-radius: 12px; padding: 8px 4px; display: grid; gap: 2px; justify-items: center; }
 .cs-attr b { font-size: 1.5rem; line-height: 1.2; }
 .cs-attr small, .cs-vital small { font-size: .7rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; justify-content: center; }
-.cs-attr.bane { border-color: var(--bad); background: var(--bad-soft); }
+.cs-attr.peril { border-color: var(--bad); background: var(--bad-soft); }
 .cs-bonus { font-size: .7rem; color: var(--ember); font-weight: 600; }
 .cs-array { margin: 8px 0 0; font-size: .85rem; color: var(--muted); display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
 .cs-array p { margin: 0; }

@@ -51,14 +51,14 @@
   "uses": [
     "help",
     "prone",
-    "burning",
-    "burn-out-one",
+    "aflame",
+    "gutter-one",
     "binding-glyph",
     "bless",
     "blink",
     "calm",
     "ember-bolt",
-    "forge-lance",
+    "reach-lance",
     "mend-wounds",
     "mindspike",
     "radiant-lash",
@@ -245,11 +245,11 @@
           "action": 1
         }
       },
-      "when": "has(burning)",
+      "when": "has(aflame)",
       "steps": [
         {
           "do": "remove",
-          "condition": "burning"
+          "condition": "aflame"
         }
       ],
       "grantedBy": "basic"
@@ -292,12 +292,12 @@
       ],
       "grantedBy": "basic"
     },
-    "momentum-move": {
+    "heat-move": {
       "coverage": "full",
       "gaps": [],
       "cost": {
         "pay": {
-          "game.momentum": 2
+          "game.heat": 2
         }
       },
       "steps": [
@@ -309,12 +309,12 @@
       ],
       "grantedBy": "basic"
     },
-    "momentum-action": {
+    "heat-action": {
       "coverage": "full",
       "gaps": [],
       "cost": {
         "pay": {
-          "game.momentum": 3
+          "game.heat": 3
         }
       },
       "steps": [
@@ -335,7 +335,7 @@
       "builtIn": "manual",
       "trigger": "strong-hit",
       "grantedBy": {
-        "calling": "Blade"
+        "calling": "Reachblade"
       }
     },
     "quarry": {
@@ -350,7 +350,7 @@
         "per": "scene"
       },
       "grantedBy": {
-        "calling": "Pathfinder"
+        "calling": "Driftchaser"
       }
     },
     "opening": {
@@ -452,7 +452,7 @@
         "pay": {
           "ember": 0
         },
-        "overdraw": "burn-out-one"
+        "overdraw": "gutter-one"
       },
       "effect": "ember-bolt",
       "traits": [
@@ -474,7 +474,7 @@
         "pay": {
           "ember": 1
         },
-        "overdraw": "burn-out-one"
+        "overdraw": "gutter-one"
       },
       "effect": "shatter",
       "traits": [
@@ -496,7 +496,7 @@
         "pay": {
           "ember": 1
         },
-        "overdraw": "burn-out-one"
+        "overdraw": "gutter-one"
       },
       "effect": "binding-glyph",
       "traits": [
@@ -518,7 +518,7 @@
         "pay": {
           "ember": 1
         },
-        "overdraw": "burn-out-one"
+        "overdraw": "gutter-one"
       },
       "effect": "blink",
       "trigger": "other-turn",
@@ -541,7 +541,7 @@
         "pay": {
           "ember": 1
         },
-        "overdraw": "burn-out-one"
+        "overdraw": "gutter-one"
       },
       "effect": "veil",
       "traits": [
@@ -552,7 +552,7 @@
         "spell": "Veil"
       }
     },
-    "cast-forge-lance": {
+    "cast-reach-lance": {
       "coverage": "full",
       "gaps": [],
       "note": "The spell itself is rated in the coverage test.",
@@ -563,15 +563,15 @@
         "pay": {
           "ember": 3
         },
-        "overdraw": "burn-out-one"
+        "overdraw": "gutter-one"
       },
-      "effect": "forge-lance",
+      "effect": "reach-lance",
       "traits": [
         "cast",
         "arcane"
       ],
       "grantedBy": {
-        "spell": "Forge Lance"
+        "spell": "Reach Lance"
       }
     },
     "cast-mindspike": {
@@ -585,7 +585,7 @@
         "pay": {
           "ember": 1
         },
-        "overdraw": "burn-out-one"
+        "overdraw": "gutter-one"
       },
       "effect": "mindspike",
       "traits": [
@@ -609,7 +609,7 @@
         "pay": {
           "ember": 0
         },
-        "overdraw": "burn-out-one"
+        "overdraw": "gutter-one"
       },
       "builtIn": "manual",
       "traits": [
@@ -631,7 +631,7 @@
         "pay": {
           "ember": 1
         },
-        "overdraw": "burn-out-one"
+        "overdraw": "gutter-one"
       },
       "effect": "mend-wounds",
       "traits": [
@@ -653,7 +653,7 @@
         "pay": {
           "ember": 0
         },
-        "overdraw": "burn-out-one"
+        "overdraw": "gutter-one"
       },
       "effect": "radiant-lash",
       "traits": [
@@ -675,7 +675,7 @@
         "pay": {
           "ember": 1
         },
-        "overdraw": "burn-out-one"
+        "overdraw": "gutter-one"
       },
       "effect": "bless",
       "traits": [
@@ -697,7 +697,7 @@
         "pay": {
           "ember": 1
         },
-        "overdraw": "burn-out-one"
+        "overdraw": "gutter-one"
       },
       "effect": "ward-of-flame",
       "traits": [
@@ -719,7 +719,7 @@
         "pay": {
           "ember": 3
         },
-        "overdraw": "burn-out-one"
+        "overdraw": "gutter-one"
       },
       "effect": "rekindle",
       "traits": [
@@ -741,7 +741,7 @@
         "pay": {
           "ember": 2
         },
-        "overdraw": "burn-out-one"
+        "overdraw": "gutter-one"
       },
       "effect": "smite-the-dark",
       "traits": [
@@ -763,7 +763,7 @@
         "pay": {
           "ember": 1
         },
-        "overdraw": "burn-out-one"
+        "overdraw": "gutter-one"
       },
       "effect": "calm",
       "traits": [
@@ -787,7 +787,7 @@
         "pay": {
           "ember": 0
         },
-        "overdraw": "burn-out-one"
+        "overdraw": "gutter-one"
       },
       "builtIn": "manual",
       "traits": [

@@ -45,7 +45,7 @@ relevant ones before answering design questions or making edits:
    the core rules, GM guide stat blocks and number tables, the character sheet, the README, the playtest packet
    (`playtest/` and `data/pregens.json`), and the importer's
    `coverage/emberreach/` and `labels/shared/emberreach.json`.
-   Numbers must agree everywhere (DCs, Grit formulas, Momentum costs, and so on).
+   Numbers must agree everywhere (DCs, Grit formulas, Heat costs, and so on).
 4. **Open questions:** once a question is decided, remove it from the list and log it as a decision.
 5. **Version:** rules files carry a version in their title (`v0.1`). Bump the minor version when you make
    a batch of rule changes, and note it in the decision entry.
@@ -81,7 +81,7 @@ relevant ones before answering design questions or making edits:
 - Current epics: VTTER-46 UI / UX (VTTER-47 Character Sheet UI, VTTER-71 Home, Profile and private adventures,
   then VTTER-72 Games and VTTER-73 friends list), VTTER-51 Backend
   (VTTER-53 Cognito login done; VTTER-55 portraits done (API and the upload UI on the hero sheet); VTTER-56 app ↔ API still to do).
-- Write commit messages in the imperative and say which rules changed (for example "Rebalance Hexer Grit to 8 + 3/level").
+- Write commit messages in the imperative and say which rules changed (for example "Rebalance Rifter Grit to 8 + 3/level").
 
 ## Companion app (`/app`)
 

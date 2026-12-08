@@ -46,7 +46,7 @@
       "resolve": null,
       "moves": "2, climbs",
       "traits": [
-        "Venom. A hit also gives the target a Bane on Might Tests until the end of the scene."
+        "Venom. A hit also gives the target a Peril on Might Tests until the end of the scene."
       ],
       "dread": []
     },
@@ -96,7 +96,7 @@
         "Skulk. Gains Hidden when in darkness."
       ],
       "dread": [
-        "(1) Fire Pot. Throws a pot at a zone. Every hero there dodges vs DC 12 or starts Burning."
+        "(1) Fire Pot. Throws a pot at a zone. Every hero there dodges vs DC 12 or starts Aflame."
       ]
     },
     {
@@ -192,10 +192,10 @@
       "resolve": null,
       "moves": "2",
       "traits": [
-        "Dirty Fighter. +1 damage against a hero who has a Bane."
+        "Dirty Fighter. +1 damage against a hero who has a Peril."
       ],
       "dread": [
-        "(1) Dust in the Eyes. A hero in reach dodges vs DC 12 or takes a Bane on their next Test."
+        "(1) Dust in the Eyes. A hero in reach dodges vs DC 12 or takes a Peril on their next Test."
       ]
     },
     {
@@ -218,7 +218,7 @@
       "resolve": null,
       "moves": "2",
       "traits": [
-        "Volley. Attacks at Far range without a Bane."
+        "Volley. Attacks at Far range without a Peril."
       ],
       "dread": [
         "(1) Pin Down. A hit means the target cannot move on their next turn."
@@ -247,7 +247,7 @@
         "Immune to fire."
       ],
       "dread": [
-        "(1) Ember Bark. Every hero in Near range dodges vs DC 12 or starts Burning."
+        "(1) Ember Bark. Every hero in Near range dodges vs DC 12 or starts Aflame."
       ]
     },
     {
@@ -375,7 +375,7 @@
       "moves": "3, flies",
       "traits": [
         "Brittle. Each wasp that drops lowers the swarm's damage by 1.",
-        "Sting. A hit also gives the target a Bane on Grace Tests until the end of their next turn."
+        "Sting. A hit also gives the target a Peril on Grace Tests until the end of their next turn."
       ],
       "dread": []
     },
@@ -450,10 +450,10 @@
       "resolve": 12,
       "moves": "2",
       "traits": [
-        "Veil. Attacks against her from beyond Reach take a Bane."
+        "Veil. Attacks against her from beyond Reach take a Peril."
       ],
       "dread": [
-        "(1) Hex Knot. One hero rolls Will vs Will DC 13 or takes a Bane on all Tests until the end of the witch's next turn."
+        "(1) Hex Knot. One hero rolls Will vs Will DC 13 or takes a Peril on all Tests until the end of the witch's next turn."
       ]
     },
     {
@@ -504,7 +504,7 @@
         "Constructed. Immune to poison."
       ],
       "dread": [
-        "(2) Haul In. Pull a hero next to it. That hero takes a Bane on their next Test."
+        "(2) Haul In. Pull a hero next to it. That hero takes a Peril on their next Test."
       ]
     },
     {
@@ -785,7 +785,7 @@
       "resolve": null,
       "moves": "2, swims",
       "traits": [
-        "Sea-born. Gets a Boon on Tests in water.",
+        "Sea-born. Gets a Plunder on Tests in water.",
         "Immune to cold."
       ],
       "dread": [
@@ -817,7 +817,7 @@
         "Hot Scales. A hero who hits it in melee takes 3 fire damage."
       ],
       "dread": [
-        "(2) Cinder Breath. Cone attack. Dodge vs DC 16 or take 16 fire damage and start Burning (half and no Burning on a success at a cost)."
+        "(2) Cinder Breath. Cone attack. Dodge vs DC 16 or take 16 fire damage and start Aflame (half and not Aflame on a success at a cost)."
       ]
     },
     {
@@ -839,7 +839,7 @@
       "resolve": 15,
       "moves": "2, flies",
       "traits": [
-        "Foresight. It gets a Boon on dodge Tests it makes against Attack DCs of 16 or less."
+        "Foresight. It gets a Plunder on dodge Tests it makes against Attack DCs of 16 or less."
       ],
       "dread": [
         "(2) Shatter Mind. Every hero rolls Will vs Will DC 16 or loses their next Action.",
@@ -867,7 +867,7 @@
       "moves": "2",
       "traits": [
         "Boss turns. After each hero's turn, the Ash Sovereign makes one attack or moves.",
-        "Phases. At 60 and 30 Grit the throne room changes: first falling embers (2 damage a round in Reach), then darkness (all Tests Bane beyond Reach)."
+        "Phases. At 60 and 30 Grit the throne room changes: first falling embers (2 damage a round in Reach), then darkness (all Tests Peril beyond Reach)."
       ],
       "dread": [
         "(1) Call the Court. Summon 4 Pale Reavers.",
@@ -899,7 +899,7 @@
       ],
       "dread": [
         "(1) Command. One hero rolls Will vs Will DC 16 or attacks an ally.",
-        "(2) Grave Chill. Every hero takes 8 cold damage and a Bane on Grace Tests until the end of the scene."
+        "(2) Grave Chill. Every hero takes 8 cold damage and a Peril on Grace Tests until the end of the scene."
       ]
     }
   ]

@@ -1,3 +1,4 @@
+import { migrateSheet } from '../../../api/src/migrate.ts'
 import { parseSheet, type CharacterSheet } from '../../../api/src/sheet.ts'
 import type { Hero, HeroSummary } from '../api/types.ts'
 import { ApiError } from '../api/request.ts'
@@ -14,9 +15,10 @@ export type Call = <T>(method: string, path: string, body?: unknown) => Promise<
 export class ApiCharacterRepository implements CharacterRepository {
   private call: Call
   constructor(call: Call) { this.call = call }
-  async list() { return (await this.call<{ characters: HeroSummary[] }>('GET', '/characters')).characters }
-  get(id: string) { return this.call<Hero>('GET', `/characters/${encodeURIComponent(id)}`) }
-  save(id: string, sheet: CharacterSheet) { return this.call<Hero>('PUT', `/characters/${encodeURIComponent(id)}`, sheet) }
+  // Renamed here too: the app can be deployed ahead of the API (migrate.ts).
+  async list() { return (await this.call<{ characters: HeroSummary[] }>('GET', '/characters')).characters.map(h => migrateSheet(h)) }
+  async get(id: string) { return migrateSheet(await this.call<Hero>('GET', `/characters/${encodeURIComponent(id)}`)) }
+  async save(id: string, sheet: CharacterSheet) { return migrateSheet(await this.call<Hero>('PUT', `/characters/${encodeURIComponent(id)}`, sheet)) }
   delete(id: string) { return this.call<void>('DELETE', `/characters/${encodeURIComponent(id)}`) }
 }
 
@@ -28,12 +30,14 @@ export class LocalCharacterRepository implements CharacterRepository {
     this.storage = storage
     this.key = `emberreach.heroes.v1.${scope}`
   }
+  /** Everything stored on this device, with heroes saved under the old names renamed. */
   entries(): Record<string, Entry> {
     const raw = this.storage.getItem(this.key)
     if (!raw) return {}
     const data = JSON.parse(raw)
     if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('Local character storage is damaged. Export your backup before continuing.')
-    return data
+    return Object.fromEntries(Object.entries(data as Record<string, Entry>)
+      .map(([id, entry]) => [id, { ...entry, hero: migrateSheet(entry.hero) }]))
   }
   put(id: string, entry?: Entry) {
     const entries = this.entries()

@@ -1,6 +1,6 @@
 {
   "$comment": "Core resolution data. Source of truth: rules/core-rules.md §2, §6.3, §6.7 and §6.10. Change both together (see CLAUDE.md).",
-  "version": "0.9",
+  "version": "0.29",
   "difficulties": [
     { "name": "Easy", "dc": 8 },
     { "name": "Standard", "dc": 12 },
@@ -12,7 +12,7 @@
     "strongMargin": 5,
     "costMissMax": 3
   },
-  "boonDice": [4, 6, 8],
+  "plunderDice": [4, 6, 8],
   "party": {
     "min": 1,
     "recommendedMax": 5
@@ -22,18 +22,18 @@
     "bonusFromDc": 10,
     "attacksPerRound": 1,
     "minAttitude": "friendly",
-    "addsMomentum": false
+    "stokesHeat": false
   },
   "movement": {
     "difficultCost": 2,
     "difficultCap": 2
   },
   "attributes": ["Might", "Grace", "Wits", "Lore", "Spirit", "Presence"],
-  "momentum": {
+  "heat": {
     "max": 6,
     "resetsAtSceneEnd": true,
     "costs": [
-      { "cost": 1, "effect": "Add a Boon to any Test (declare before rolling)" },
+      { "cost": 1, "effect": "Add a Plunder to any Test (declare before rolling)" },
       { "cost": 1, "effect": "+1 weapon die of damage on a hit" },
       { "cost": 1, "effect": "Learn a foe's weakness or remaining Grit" },
       { "cost": 2, "effect": "Take an extra Move" },

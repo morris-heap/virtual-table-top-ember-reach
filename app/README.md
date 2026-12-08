@@ -24,8 +24,8 @@ A static web app (Vite + React + TypeScript), deployed to Cloudflare by Workers 
 
 ## Current features (iteration 1)
 
-- Test roller: Attribute + Skill + net Boon/Bane die vs DC, with the degree of result
-- Party Momentum tracker with spend options
+- Test roller: Attribute + Skill + net Plunder/Peril die vs DC, with the degree of result
+- Party Heat tracker with spend options
 - Hero creation, editable sheets, JSON import/export, and account sync (VTTER-56).
 
 ## Hero storage

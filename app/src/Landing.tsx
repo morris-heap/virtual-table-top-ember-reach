@@ -162,9 +162,9 @@ export default function Landing({ auth, onGuest }: { auth: Auth; onGuest: () => 
               <span>Beat the DC by {SAMPLE.margin}. {DEGREE_HINT[SAMPLE.degree]}</span>
             </div>
             <div className="lp-pips" aria-hidden="true">
-              {Array.from({ length: core.momentum.max }, (_, i) => <span key={i} className={i < 3 ? 'on' : ''} />)}
+              {Array.from({ length: core.heat.max }, (_, i) => <span key={i} className={i < 3 ? 'on' : ''} />)}
             </div>
-            <figcaption>Party Momentum</figcaption>
+            <figcaption>Party Heat</figcaption>
           </figure>
         </div>
       </section>
@@ -188,8 +188,8 @@ export default function Landing({ auth, onGuest }: { auth: Auth; onGuest: () => 
           <p className="lp-eyebrow">The companion app</p>
           <h2 id="lp-app">Everything you need at the table</h2>
           <ul className="lp-list">
-            <li><b>Test roller.</b> Boons and Banes, every DC, and the degree of result spelled out.</li>
-            <li><b>Party Momentum.</b> Track the shared pool and spend it in a tap.</li>
+            <li><b>Test roller.</b> Plunders and Perils, every DC, and the degree of result spelled out.</li>
+            <li><b>Party Heat.</b> Stoke the shared pool and Flare it in a tap.</li>
             <li><b>Saved characters.</b> Your sheets, kept safe in your account.</li>
             <li><b>Character sheets.</b> Guided character creation is coming soon.</li>
           </ul>

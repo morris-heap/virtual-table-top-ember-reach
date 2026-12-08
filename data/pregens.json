@@ -1,12 +1,12 @@
 {
   "$comment": "The playtest packet's pre-made level 1 heroes, one per Calling (VTTER-11). Each is a character sheet the API accepts (api/src/sheet.ts). Source of truth: rules/core-rules.md §3 (making a hero), §4 (Callings), §5.3 (spells), §7 (gear). playtest/heroes.md prints them: change both together. app/src/engine/pregens.test.ts checks every number against the rules engine and the packet.",
-  "version": "0.9",
+  "version": "0.29",
   "heroes": [
     {
       "name": "Bram Ashguard",
       "ancestry": "Stoneborn",
-      "calling": "Warden",
-      "background": "Caravan guard",
+      "calling": "Anchor",
+      "background": "Convoy marine",
       "oath": "I will stand between Brindlecross and whatever climbs out of the dark.",
       "attributes": { "might": 4, "grace": 1, "wits": 1, "lore": -1, "spirit": 2, "presence": 0 },
       "grit": 21,
@@ -22,14 +22,14 @@
       "silver": 20,
       "supplyDie": "d8",
       "gear": "Sword, shield, plate armor. Backpack, bedroll, rope, torches.",
-      "contacts": "A merchant who trusts you (from Caravan guard)",
-      "notes": "Plate gives a Bane on Stealth and on Athletics to climb or swim."
+      "contacts": "A Tether merchant who trusts you (from Convoy marine)",
+      "notes": "Plate gives a Peril on Stealth and on Athletics to climb or swim."
     },
     {
       "name": "Vesh Quickcinder",
       "ancestry": "Wildkin",
-      "calling": "Blade",
-      "background": "Deserter",
+      "calling": "Reachblade",
+      "background": "Node-war deserter",
       "oath": "I will make my old captain answer for the village we left to burn.",
       "attributes": { "might": 1, "grace": 4, "wits": 2, "lore": -1, "spirit": 0, "presence": 1 },
       "grit": 15,
@@ -45,14 +45,14 @@
       "silver": 20,
       "supplyDie": "d8",
       "gear": "Two short swords, leather armor. Backpack, bedroll, rope, torches.",
-      "contacts": "An old squad-mate, still enlisted (from Deserter)",
+      "contacts": "An old squad-mate, still fighting for the node (from Node-war deserter)",
       "notes": "Fox Wildkin. Beast perk: keen nose."
     },
     {
       "name": "Tally Brasswick",
       "ancestry": "Hollowborn",
-      "calling": "Hexer",
-      "background": "Hedge scholar",
+      "calling": "Rifter",
+      "background": "Reach scholar",
       "oath": "I will learn which Forge-smith built me, and why.",
       "attributes": { "might": -1, "grace": 1, "wits": 2, "lore": 4, "spirit": 1, "presence": 0 },
       "grit": 10,
@@ -74,43 +74,43 @@
       "silver": 20,
       "supplyDie": "d8",
       "gear": "A brass orb (focus), dagger, a spellbook, ink. Backpack, bedroll, rope, torches.",
-      "contacts": "A rival academic (from Hedge scholar)",
+      "contacts": "A rival scholar with a competing theory of the Reach (from Reach scholar)",
       "notes": "Hollowborn: healing magic heals you for half; a Craft Test during a rest repairs you fully. Your familiar is a moth of living ember."
     },
     {
       "name": "Tamsin Hale",
       "ancestry": "Emberkin",
-      "calling": "Mender",
-      "background": "Temple foundling",
-      "oath": "I will see the Last Flame lit in every hearth of the Reach.",
+      "calling": "Flamekeeper",
+      "background": "Flamekeeper foundling",
+      "oath": "I will see a Flamekeeper flame lit in every hearth of the Reach.",
       "attributes": { "might": 2, "grace": 0, "wits": 1, "lore": -1, "spirit": 4, "presence": 1 },
       "grit": 15,
       "ember": 8,
       "skills": { "Spellcraft": 2, "Medicine": 2, "Insight": 1, "Melee": 1, "Persuade": 1 },
       "attacks": [
         { "name": "Mace", "toHit": "+3", "damage": "d8 + 2, +1d4 fire", "properties": "Versatile, one-handed with your shield", "notes": "Searing Faith adds the fire" },
-        { "name": "Radiant Lash", "toHit": "+6", "damage": "1d8 radiant", "properties": "Spell, 0 Ember", "notes": "Undead take a Bane next turn" }
+        { "name": "Radiant Lash", "toHit": "+6", "damage": "1d8 radiant", "properties": "Spell, 0 Ember", "notes": "Undead take a Peril next turn" }
       ],
       "signature": "Divine Casting",
       "talents": ["Searing Faith", "Last Rites"],
       "spells": [
         { "name": "Mend Wounds", "ember": 1, "target": "Ally in reach, auto", "effect": "Heal 2d6 + Spirit Grit" },
-        { "name": "Radiant Lash", "ember": 0, "target": "1 foe, Defense", "effect": "1d8 radiant damage. Undead take a Bane next turn" },
-        { "name": "Bless", "ember": 1, "target": "Allies in zone", "effect": "Boon on their next Test" }
+        { "name": "Radiant Lash", "ember": 0, "target": "1 foe, Defense", "effect": "1d8 radiant damage. Undead take a Peril next turn" },
+        { "name": "Bless", "ember": 1, "target": "Allies in zone", "effect": "Plunder on their next Test" }
       ],
       "armor": "medium",
       "shield": true,
       "silver": 20,
       "supplyDie": "d8",
       "gear": "Mace, shield, chain armor, a holy symbol, bandages (3 uses: +1d6 Grit). Backpack, bedroll, rope, torches.",
-      "contacts": "A priest of the Last Flame (from Temple foundling)",
-      "notes": "Chain gives a Bane on Stealth. Emberkin: halve fire and cold damage; once per rest, shed light or ignite something you touch."
+      "contacts": "A Flamekeeper priest (from Flamekeeper foundling)",
+      "notes": "Chain gives a Peril on Stealth. Emberkin: halve fire and cold damage; once per rest, shed light or ignite something you touch."
     },
     {
       "name": "Corrin Thistlewhit",
       "ancestry": "Wildkin",
-      "calling": "Pathfinder",
-      "background": "Ash-farmer",
+      "calling": "Driftchaser",
+      "background": "Drift-farmer",
       "oath": "I will find what drove the Reach wolves out of the high woods.",
       "attributes": { "might": 1, "grace": 3, "wits": 3, "lore": -1, "spirit": 1, "presence": 0 },
       "grit": 14,
@@ -127,14 +127,14 @@
       "silver": 20,
       "supplyDie": "d8",
       "gear": "Bow and 20 arrows, hunting knife, leather armor, a snare kit. Backpack, bedroll, rope, torches.",
-      "contacts": "A village elder who owes you a favor (from Ash-farmer)",
+      "contacts": "Your home island's elder, if you can find the island again (from Drift-farmer)",
       "notes": "Owl Wildkin. Beast perk: night eyes, so you can see in darkness."
     },
     {
       "name": "Lark Penhallow",
       "ancestry": "Human",
       "calling": "Silvertongue",
-      "background": "Street performer",
+      "background": "Harbor busker",
       "oath": "I will win back the song a Lanthorn lordling stole from my mother.",
       "attributes": { "might": -1, "grace": 2, "wits": 1, "lore": 1, "spirit": 0, "presence": 4 },
       "grit": 10,
@@ -150,31 +150,31 @@
       "silver": 20,
       "supplyDie": "d8",
       "gear": "Rapier, leather armor, a disguise kit, lockpicks, 1 vial of poison (+1d6, one hit). Backpack, bedroll, rope, torches.",
-      "contacts": "A gossip who hears everything (from Street performer)",
+      "contacts": "A gossip who hears every sailor's tale (from Harbor busker)",
       "notes": "Human: +1 to Presence, plus 1 skill rank and 1 talent."
     },
     {
       "name": "Odda Flintmaw",
       "ancestry": "Human",
       "calling": "Kilnheart",
-      "background": "Forge-scavenger",
+      "background": "Scar-miner",
       "oath": "I will taste a Deep mineral no Kilnheart has named.",
       "attributes": { "might": 4, "grace": 2, "wits": 1, "lore": -1, "spirit": 1, "presence": 0 },
       "grit": 17,
       "ember": 6,
       "skills": { "Melee": 3, "Craft": 2, "Notice": 1, "Athletics": 1, "Survival": 1 },
       "attacks": [
-        { "name": "Axe, two-handed", "toHit": "+7", "damage": "d10 + 4", "properties": "Versatile", "notes": "Sulfur adds +1d4 fire; Last Spark adds +2d6" }
+        { "name": "Axe, two-handed", "toHit": "+7", "damage": "d10 + 4", "properties": "Versatile", "notes": "Sulfur adds +1d4 fire; Flashpoint adds +2d6" }
       ],
       "signature": "Crucible",
-      "talents": ["Twin Draught", "Last Spark", "Tempered Gut"],
+      "talents": ["Twin Draught", "Flashpoint", "Tempered Gut"],
       "minerals": ["Sulfur", "Rootstone", "Marrowsalt"],
       "armor": "light",
       "shield": false,
       "silver": 20,
       "supplyDie": "d8",
       "gear": "Axe, leather armor, a mineral pouch, a mortar and pestle. Backpack, bedroll, rope, torches.",
-      "contacts": "A fence in the Ruin Market (from Forge-scavenger)",
+      "contacts": "A fence in the Scar Market who buys strange stones, no questions asked (from Scar-miner)",
       "notes": "Human: +1 to Might, plus 1 skill rank and 1 talent."
     }
   ]

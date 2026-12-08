@@ -66,7 +66,7 @@ who can carry light into the dark and bring treasure back.
 - **v0.9:** starting Attributes are a point-buy: 6 points, +3 on one Attribute at most, one may drop to −1 (done).
 - **v0.29:** initiative, Boss turns, Heat, Plunder and Peril, two new Callings, Sparks, Oathbreaks and Clashes (rules written; app and
   playtest packet to follow).
-- **Digital companion (in progress):** the Test roller and Momentum tracker are live. The API for saved
+- **Digital companion (in progress):** the Test roller and Heat tracker are live. The API for saved
   characters and sign-in (Cognito, VTTER-53) are live. Signed-in players get a Home with their heroes and
   adventures, a profile with a player ID and a Game Master switch, and can write private adventures (VTTER-71).
   They can start a solo Game on a built-in adventure, and a Game Master can run a public or private Game for friends
