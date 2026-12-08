@@ -104,10 +104,10 @@ Defense 14 · Grit 30 · Attack DC 13, 7 damage ×2 · Moves 2
 *Traits:* **Commander.** Allied raiders get +1 damage.
 *Dread (2):* **Parry.** Cancel one hit against the admiral.
 
-**Gale Ray** (Elite) — a sun-baked manta ray that swims the sky currents
-Defense 14 · Grit 40 · Attack DC 14, 8 sting + 4 burning · Moves 2, flies
-*Traits:* **Sun-baked.** Immune to fire.
-*Dread (2):* **Sunstreak.** Line attack. Dodge vs DC 14 or take 12 fire damage (half on a success at a cost).
+**Gale Ray** (Elite) — a manta ray that swims the sky currents and dives like a falling sail
+Defense 14 · Grit 40 · Attack DC 14, 8 sting + 4 · Moves 2, flies
+*Traits:* **Sky-swimmer.** It can't be knocked Prone.
+*Dread (2):* **Falling Sail.** Line attack. Dodge vs DC 14 or take 12 damage (half on a success at a cost).
 
 **The Pocketwarden** (Boss, level 1–2 party; a Flamekeeper and Ember-bearer with a broken Oath)
 Defense 14 · Grit 70 · Attack DC 13, 8 damage · Will DC 13 · Moves 2

@@ -110,16 +110,24 @@ describe('migrating saved foes to the v0.30 bestiary (VTTER-200)', () => {
   }
 
   it('gives every old bestiary foe a name the bestiary has, and every line the new block has', () => {
-    for (const [old, { name, lines }] of Object.entries(foeRenames.foes)) {
+    for (const [old, entry] of Object.entries(foeRenames.foes)) {
+      const { name, lines } = entry as { name: string; lines: Record<string, string | null>; damage?: Record<string, string> }
       expect(bestiaryNames, old).toContain(name)
       const now = bestiary.enemies.find(e => e.name === name)!
-      for (const line of Object.values<string>(lines)) expect([...now.traits, ...now.dread], `${old}: ${line}`).toContain(line)
+      for (const line of Object.values(lines)) if (line !== null) expect([...now.traits, ...now.dread], `${old}: ${line}`).toContain(line)
+      for (const damage of Object.values((entry as { damage?: Record<string, string> }).damage ?? {})) expect(damage, old).toBe(now.damage)
     }
+  })
+
+  it('drops a line the new block no longer has, and translates the damage text with the same numbers', () => {
+    const hound = migrateFoe({ name: 'Slag Hound', damage: '5 fire', traits: ['Immune to fire.'], dread: [] })
+    expect(hound).toEqual({ name: 'Thudpup', damage: '5', traits: [], dread: [] })
+    expect(migrateFoe({ name: 'Slag Hound', damage: '5 fire, and more', traits: [], dread: [] }).damage).toBe('5 fire, and more')
   })
 
   it('renames a saved foe and its catalogue lines, and keeps its numbers and what the author wrote', () => {
     const foe = migrateFoe(saved)
-    expect(foe).toMatchObject({ id: 'cinder-goblin', name: 'Grubbin', defense: 12, grit: 9, attackDc: 12, damage: '5 (spear)' })
+    expect(foe).toMatchObject({ id: 'cinder-goblin', name: 'Grubbin', defense: 12, grit: 9, attackDc: 12, damage: '5 (spoon-handled spear)' })
     expect(foe.traits).toEqual(['Skulk. Gains Hidden when in darkness.', 'Loves shiny things.'])
     expect(foe.dread[0]).toMatch(/^\(1\) Scald Pot\./)
   })

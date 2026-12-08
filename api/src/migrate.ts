@@ -91,7 +91,8 @@ export function migrateSheet<T extends object>(hero: T): T {
 }
 
 // Foes renamed for rules v0.30 (VTTER-200): saved adventures and maps are translated on read, like heroes above.
-const FOE_RENAMES = foeRenames.foes as Record<string, { name: string; lines: Record<string, string> }>
+/** Per old foe: its new name, each old line's new one (null drops it), and its old damage text's new one. */
+const FOE_RENAMES = foeRenames.foes as Record<string, { name: string; lines: Record<string, string | null>; damage?: Record<string, string> }>
 const ANY_FOE_LINES = new Map(Object.entries(foeRenames.anyFoe))
 
 /** Today's name for a foe saved under one we retired; any other name, as it is. */
@@ -99,16 +100,22 @@ export function renamedFoe(name: string): string {
   return FOE_RENAMES[name]?.name ?? name
 }
 
-interface SavedFoe { name: string; traits: string[]; dread: string[] }
+interface SavedFoe { name: string; traits: string[]; dread: string[]; damage?: string }
 
-/** One saved foe stat block: its name if it is still an old one, and every line still equal to our old text. */
+/**
+ * One saved foe stat block: its name if it is still an old one, and every line and its damage text while they still
+ * equal our old text. A line the new block no longer has is dropped.
+ */
 export function migrateFoe<T extends SavedFoe>(foe: T): T {
-  const lines = FOE_RENAMES[foe.name]?.lines ?? {}
-  const line = (text: string) => lines[text] ?? ANY_FOE_LINES.get(text) ?? text
+  const entry = FOE_RENAMES[foe.name]
+  const lines = entry?.lines ?? {}
+  const line = (text: string) => (text in lines ? lines[text] : ANY_FOE_LINES.get(text) ?? text)
+  const kept = (texts: string[]) => texts.map(line).filter((t): t is string => t !== null)
   const out = { ...foe }
   if (typeof foe.name === 'string') out.name = renamedFoe(foe.name)
-  if (Array.isArray(foe.traits)) out.traits = foe.traits.map(line)
-  if (Array.isArray(foe.dread)) out.dread = foe.dread.map(line)
+  if (Array.isArray(foe.traits)) out.traits = kept(foe.traits)
+  if (Array.isArray(foe.dread)) out.dread = kept(foe.dread)
+  if (typeof foe.damage === 'string' && entry?.damage?.[foe.damage] !== undefined) out.damage = entry.damage[foe.damage]
   return out
 }
 

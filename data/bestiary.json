@@ -21,7 +21,7 @@
       "resolve": null,
       "moves": "2",
       "traits": [
-        "Mice that puff up to the size of a dog when startled, then deflate with a squeak. Size is the rule they break.",
+        "Mice that puff up to the size of a dog when startled, then deflate with a squeak.",
         "Deflate. Each mouse that drops lowers the swarm's damage by 1."
       ],
       "dread": []
@@ -36,8 +36,7 @@
         "beast",
         "vermin",
         "swarm",
-        "cold",
-        "poison"
+        "cold"
       ],
       "defense": 10,
       "grit": 1,
@@ -71,7 +70,7 @@
       "resolve": null,
       "moves": "2",
       "traits": [
-        "A Reach-echo of someone who walked one road so often that the road remembers them. Time is the rule they break.",
+        "A Reach-echo of someone who walked one road so often that the road remembers them.",
         "Soulless. Immune to fear and poison.",
         "Hollow Echo. Takes double damage from Shatter and other thunder effects."
       ],
@@ -246,22 +245,21 @@
       "tags": [
         "beast",
         "hound",
-        "fire"
+        "heavy"
       ],
       "defense": 12,
       "grit": 11,
       "attackDc": 12,
-      "damage": "5 fire",
+      "damage": "5",
       "willDc": null,
       "resolve": null,
       "moves": "3",
       "traits": [
-        "A dog as heavy as an anvil, and as hot as one fresh from the fire. When it's happy, it falls upward.",
-        "Anvil-hot. A hero who hits it in melee takes 1 fire damage.",
-        "Immune to fire."
+        "A dog as heavy as an anvil. When it's happy, it falls upward.",
+        "Anvil Hide. A hero who hits it in melee takes 1 damage."
       ],
       "dread": [
-        "(1) Happy Landing. It falls up, then comes down in a shower of sparks: every hero in Near range dodges vs DC 12 or starts Aflame."
+        "(1) Happy Landing. It falls up, then comes down hard: every hero in Near range dodges vs DC 12 or is knocked Prone."
       ]
     },
     {
@@ -325,22 +323,21 @@
       "tags": [
         "beast",
         "sky",
-        "flier",
-        "fire"
+        "flier"
       ],
       "defense": 14,
       "grit": 40,
       "attackDc": 14,
-      "damage": "8 sting + 4 burning",
+      "damage": "8 sting + 4",
       "willDc": null,
       "resolve": null,
       "moves": "2, flies",
       "traits": [
-        "A manta ray that swims the sky currents, baked by the sun, and dives like a falling sail.",
-        "Sun-baked. Immune to fire."
+        "A manta ray that swims the sky currents and dives like a falling sail.",
+        "Sky-swimmer. It can't be knocked Prone."
       ],
       "dread": [
-        "(2) Sunstreak. Line attack. Dodge vs DC 14 or take 12 fire damage (half on a success at a cost)."
+        "(2) Falling Sail. Line attack. Dodge vs DC 14 or take 12 damage (half on a success at a cost)."
       ]
     },
     {
@@ -363,16 +360,15 @@
       "resolve": null,
       "moves": "2",
       "traits": [
-        "Ember-bearer with a broken Oath. Not Soulless.",
-        "He takes one turn for every two heroes, rounded up.",
-        "Two attacks. On each of his turns he can Move and attack twice.",
+        "Hollis, a Flamekeeper heart-warden and Ember-bearer with a broken Oath. Chaos-addled but alive: not Soulless. He keeps the island's heart in his pocket.",
+        "Spark: Bottomless (Oddmark). His pockets have no bottom. His attacks are whatever he pulls out: an anchor, a rowboat, a very angry goose.",
+        "Boss turns. One turn for every two heroes, rounded up. On each he can Move and attack twice.",
         "Lighthouse. Below 35 Grit he pulls out a lighthouse. Leaping off it to topple him gets a Plunder.",
-        "Clash. A hero who holds a Grudge against him can call one.",
-        "Knock him Prone. Any hero can try with an Action: Athletics, DC 14.",
-        "Shake him. Before he stands, a hero in Reach spends an Action. No Test.",
-        "He can't pocket anything until the end of his next turn.",
-        "Climb out: an Athletics or Grace Test, DC 13.",
-        "Rummage: a Wits Test, DC 12."
+        "Upend him. Knock him Prone (an Action, Athletics DC 14), then a hero in Reach shakes him (an Action, no Test). All falls out; he can't pocket anything until the end of his next turn.",
+        "Inside a pocket. No damage, no effect outside. On your turn climb out (Athletics or Grace DC 13; or an ally in Reach pulls, Athletics DC 13) or rummage (Wits DC 12) for something useful.",
+        "The heart. Once it's out, a hero in Reach of it can spend an Action on a Spirit Test (DC 14) to deal him 10 radiant damage. He can give up an attack to pocket it again.",
+        "Bring him back. With the heart out and Oswin in Reach of him, an Action and a DC 14 Presence Test make him remember. The fight ends and his Oath is reignited.",
+        "Clash. A hero who holds a Grudge against him can call one."
       ],
       "dread": [
         "(2) Pocket It. Cancel one arrow or spell that hit him. He throws it back with his next attack.",
@@ -429,7 +425,7 @@
         "Borrowed Plate. Reduce the first hit against it each round by 2."
       ],
       "dread": [
-        "(1) Claw Shove. The target knocks prone unless they dodge vs DC 13."
+        "(1) Claw Shove. The target dodges vs DC 13 or is knocked Prone."
       ]
     },
     {
@@ -618,7 +614,7 @@
         "Stormcharged. A hero who hits it with a metal weapon takes 2 lightning damage."
       ],
       "dread": [
-        "(1) Thunderclap. Every hero in Near range dodges vs DC 14 or is Deafened until the end of the scene."
+        "(1) Thunderclap. Every hero in Near range dodges vs DC 14 or is Deafened until the end of the scene. Deafened is not defined in the rules yet: the GM rules on it."
       ]
     },
     {
@@ -645,7 +641,7 @@
         "Rooted. Cannot be pushed or knocked prone."
       ],
       "dread": [
-        "(2) Grasping Roots. Every hero in a zone is Held (escape DC 14)."
+        "(2) Grasping Roots. Every hero in a zone is Grabbed (escape DC 14)."
       ]
     },
     {
@@ -792,23 +788,22 @@
       "tags": [
         "beast",
         "island",
-        "giant",
-        "fire"
+        "giant"
       ],
       "defense": 16,
       "grit": 44,
       "attackDc": 15,
-      "damage": "13 x2 (cliffs, fire)",
+      "damage": "13 x2 (cliffs)",
       "willDc": null,
       "resolve": null,
       "moves": "2",
       "traits": [
-        "The small drifting island you landed on. It's waking up, volcano first.",
-        "Volcanic. Immune to fire.",
-        "Lava Springs. Below 20 Grit, everyone in Reach takes 3 fire damage each round."
+        "The small drifting island you landed on. It's waking up.",
+        "Island-sized. It can't be pushed, Grabbed or knocked Prone.",
+        "Waking Quake. Below 20 Grit, everyone in Reach takes 3 damage each round."
       ],
       "dread": [
-        "(2) Eruption. Every hero in Near range dodges vs DC 15 or takes 12 fire damage (half on a success at a cost)."
+        "(2) Shrug. Every hero in Near range dodges vs DC 15 or takes 12 damage (half on a success at a cost)."
       ]
     },
     {
@@ -850,22 +845,22 @@
         "beast",
         "storm",
         "flier",
-        "fire"
+        "lightning"
       ],
       "defense": 16,
       "grit": 45,
       "attackDc": 16,
-      "damage": "16 bite + 6 burning",
+      "damage": "16 bite + 6 lightning",
       "willDc": null,
       "resolve": null,
       "moves": "3, flies",
       "traits": [
-        "Miles long, swimming through thunderheads. Its lightning sets the world alight.",
-        "Immune to fire.",
-        "Live Skin. A hero who hits it in melee takes 3 fire damage."
+        "Miles long, swimming through thunderheads.",
+        "Immune to lightning.",
+        "Live Skin. A hero who hits it in melee takes 3 lightning damage."
       ],
       "dread": [
-        "(2) Forked Lightning. Cone attack. Dodge vs DC 16 or take 16 fire damage and start Aflame (half and not Aflame on a success at a cost)."
+        "(2) Forked Lightning. Cone attack. Dodge vs DC 16 or take 16 lightning damage and be knocked Prone (half and not Prone on a success at a cost)."
       ]
     },
     {
@@ -916,12 +911,12 @@
       "traits": [
         "The Reach at its worst: it unpicks the rules of the world, one at a time.",
         "Boss turns. After each hero's turn, the Unraveler makes one attack or moves.",
-        "Phases. At 60 and 30 Grit it unpicks the room: first heat (falling sparks, 2 damage a round in Reach), then light (all Tests Peril beyond Reach).",
+        "Phases. At 60 and 30 Grit it unpicks the room: first gravity (everything in Reach is flung about, 2 damage a round), then light (all Tests Peril beyond Reach).",
         "Reach Leak. At 0 Grit it is dispersed for the scene, not killed. It re-forms later unless a Flamekeeper casts Seal the Breach."
       ],
       "dread": [
-        "(1) Call the Court. Summon 4 Snuffed Reavers.",
-        "(2) Final Rule. Every hero dodges vs DC 16 or takes 14 fire damage (half on a success at a cost)."
+        "(1) Call the Court. Summon 4 Will-Readers.",
+        "(2) Final Rule. Every hero dodges vs DC 16 or takes 14 damage (half on a success at a cost)."
       ]
     },
     {
@@ -946,7 +941,7 @@
       "traits": [
         "A dead king who refuses to accept he lost.",
         "Boss turns. After each hero's turn, the Sore Loser makes one attack or moves.",
-        "Rematch. At 0 Grit it rises once with 30 Grit, unless a hero spends an Action on the Ember Seal (Spirit Test DC 16).",
+        "Rematch. At 0 Grit it rises once with 30 Grit, unless a hero spends an Action on the Flamekeepers' seal (Spirit Test DC 16).",
         "Soulless. Immune to fear and poison."
       ],
       "dread": [
