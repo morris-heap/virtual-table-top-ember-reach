@@ -68,41 +68,46 @@ seals it with *Seal the Breach*.
 
 ## 3. Sample foes
 
-**Ash Rat Swarm** (Minion swarm ×5)
+*Each sample foe is a normal-sounding thing with one rule of reality broken by the Emberreach
+([bestiary list](../docs/lore/bestiary-renames.md)).*
+
+**Bloatmice** (Minion swarm ×5) — mice that puff up to the size of a dog when startled
 Defense 10 · Grit 1 each · Attack DC 11, 3 damage (one attack per swarm) · Moves 2
 *Attributes:* Might −1 · Grace +1 · Wits +1 · Lore −1 · Spirit 0 · Presence −1
-*Traits:* each rat that drops lowers the swarm's damage by 1.
+*Traits:* **Deflate.** Each mouse that drops lowers the swarm's damage by 1.
 
-**Cinder Goblin** (Standard)
-Defense 12 · Grit 9 · Attack DC 12, 5 damage (spear) · Moves 2
+**Grubbin** (Standard) — a knee-high scavenger of drift-wreckage, in a teacup helmet
+Defense 12 · Grit 9 · Attack DC 12, 5 damage (spoon-handled spear) · Moves 2
 *Attributes:* Might 0 · Grace +2 · Wits +1 · Lore −1 · Spirit −1 · Presence 0
 *Traits:* **Skulk.** Gains Hidden when in darkness.
-*Dread (1):* **Fire Pot.** Throws a pot at a zone. Every hero there dodges vs DC 12 or starts **Aflame**.
+*Dread (1):* **Scald Pot.** Lobs a teapot of boiling tea at a zone. Every hero there dodges vs DC 12 or is **Aflame**.
 
-**Hollow Sentry** (Standard, broken automaton)
+**Unwoken Sentry** (Standard, Soulless) — an automaton the Reach never gave a soul
 Defense 14 · Grit 14 · Attack DC 12, 6 damage · Moves 1
 *Attributes:* Might +2 · Grace −1 · Wits 0 · Lore 0 · Spirit +1 · Presence −1
-*Traits:* immune to poison and fear. Takes double damage from Shatter and other thunder effects.
+*Traits:* **Last Order.** Immune to poison and fear. **Ringing Shell:** takes double damage from Shatter and other
+thunder effects.
 
-**Reach Wolf** (Standard)
+**Skiphound** (Standard) — an otter-faced hound that runs across water like a skipped stone
 Defense 12 · Grit 10 · Attack DC 12, 5 damage · Moves 3
-*Traits:* **Pack.** +2 damage if another wolf is next to the target.
-*Dread (1):* **Drag Down.** A hit knocks the target prone.
+*Traits:* **Pack.** +2 damage if another Skiphound is next to the target.
+*Dread (1):* **Last Bounce.** A hit knocks the target Prone.
 
-**Smoke Wraith** (Standard, Soulless)
+**Mistmimic** (Standard, Reach Leak, Soulless) — fog that takes the shape of the last thing it saw
 Defense 13 · Grit 12 · Attack DC 13, 5 cold damage · Will DC 12 · Moves 2, flies
-*Traits:* takes half damage from non-magic weapons.
+*Traits:* **Reach Leak.** At 0 Grit it is dispersed for the scene, not killed. It re-forms later unless a Flamekeeper
+casts *Seal the Breach*. **Fog-bodied.** Takes half damage from non-magic weapons.
 *Dread (1):* **Dread Wail.** Every hero in Near range rolls Will vs Will DC 12 or becomes Frightened.
 
-**Bandit Captain** (Elite)
+**Paper Admiral** (Elite) — a raider in a huge hat folded from stolen, out-of-date charts
 Defense 14 · Grit 30 · Attack DC 13, 7 damage ×2 · Moves 2
-*Traits:* **Commander.** Allied bandits get +1 damage.
-*Dread (2):* **Parry.** Cancel one hit against the captain.
+*Traits:* **Commander.** Allied raiders get +1 damage.
+*Dread (2):* **Parry.** Cancel one hit against the admiral.
 
-**Ember Drake** (Elite)
-Defense 14 · Grit 40 · Attack DC 14, 8 bite + 4 burning · Moves 2, flies
-*Traits:* immune to fire.
-*Dread (2):* **Flame Breath.** Line attack. Dodge vs DC 14 or take 12 fire damage (half on a success at a cost).
+**Gale Ray** (Elite) — a manta ray that swims the sky currents and dives like a falling sail
+Defense 14 · Grit 40 · Attack DC 14, 8 sting + 4 · Moves 2, flies
+*Traits:* **Sky-swimmer.** It can't be knocked Prone.
+*Dread (2):* **Falling Sail.** Line attack. Dodge vs DC 14 or take 12 damage (half on a success at a cost).
 
 **The Pocketwarden** (Boss, level 1–2 party; a Flamekeeper and Ember-bearer with a broken Oath)
 Defense 14 · Grit 70 · Attack DC 13, 8 damage · Will DC 13 · Moves 2

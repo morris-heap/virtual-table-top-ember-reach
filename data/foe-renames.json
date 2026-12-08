@@ -1,0 +1,288 @@
+{
+  "$comment": "Foes renamed for rules v0.30 (VTTER-200, docs/lore/bestiary-renames.md). api/src/migrate.ts reads this to translate saved adventures and maps on read: a foe whose name is still an old one gets its new name, and each of its lines that still equals our old text gets the new line (null: the line is dropped). Exact match only. `anyFoe` lines are translated on any foe, whatever its name.",
+  "anyFoe": {
+    "Undead. Immune to fear and poison.": "Soulless. Immune to fear and poison."
+  },
+  "foes": {
+    "Ash Rat Swarm": {
+      "name": "Bloatmice",
+      "lines": {
+        "Each rat that drops lowers the swarm's damage by 1.": "Deflate. Each mouse that drops lowers the swarm's damage by 1."
+      }
+    },
+    "Cave Spider Swarm": {
+      "name": "Hailmites",
+      "lines": {
+        "Venom. A hit also gives the target a Peril on Might Tests until the end of the scene.": "Frostbite. A hit also gives the target a Peril on Might Tests until the end of the scene."
+      }
+    },
+    "Bone Pilgrim": {
+      "name": "Afterwalker",
+      "lines": {
+        "Undead. Immune to fear and poison.": "Soulless. Immune to fear and poison.",
+        "Hollow. Takes double damage from Shatter and other thunder effects.": "Hollow Echo. Takes double damage from Shatter and other thunder effects."
+      }
+    },
+    "Cinder Goblin": {
+      "name": "Grubbin",
+      "lines": {
+        "(1) Fire Pot. Throws a pot at a zone. Every hero there dodges vs DC 12 or starts Aflame.": "(1) Scald Pot. Lobs a teapot of boiling tea at a zone. Every hero there dodges vs DC 12 or is Aflame."
+      },
+      "damage": {
+        "5 (spear)": "5 (spoon-handled spear)"
+      }
+    },
+    "Hollow Sentry": {
+      "name": "Unwoken Sentry",
+      "lines": {
+        "Immune to poison and fear. Takes double damage from Shatter and other thunder effects.": "Last Order. Immune to poison and fear. Ringing Shell: takes double damage from Shatter and other thunder effects."
+      }
+    },
+    "Reach Wolf": {
+      "name": "Skiphound",
+      "lines": {
+        "Pack. +2 damage if another wolf is next to the target.": "Pack. +2 damage if another Skiphound is next to the target.",
+        "(1) Drag Down. A hit knocks the target prone.": "(1) Last Bounce. A hit knocks the target Prone."
+      }
+    },
+    "Smoke Wraith": {
+      "name": "Mistmimic",
+      "lines": {
+        "Takes half damage from non-magic weapons.": "Fog-bodied. Takes half damage from non-magic weapons."
+      }
+    },
+    "Bandit Cutthroat": {
+      "name": "Drift Raider",
+      "lines": {
+        "(1) Dust in the Eyes. A hero in reach dodges vs DC 12 or takes a Peril on their next Test.": "(1) Salt Spray. A hero in reach dodges vs DC 12 or takes a Peril on their next Test."
+      },
+      "damage": {
+        "5 (knife)": "5 (boarding knife)"
+      }
+    },
+    "Bandit Archer": {
+      "name": "Kite Raider",
+      "lines": {
+        "Volley. Attacks at Far range without a Peril.": "Riding the Current. Attacks at Far range without a Peril."
+      }
+    },
+    "Slag Hound": {
+      "name": "Thudpup",
+      "lines": {
+        "Hot Hide. A hero who hits it in melee takes 1 fire damage.": "Anvil Hide. A hero who hits it in melee takes 1 damage.",
+        "(1) Ember Bark. Every hero in Near range dodges vs DC 12 or starts Aflame.": "(1) Happy Landing. It falls up, then comes down hard: every hero in Near range dodges vs DC 12 or is knocked Prone.",
+        "Immune to fire.": null
+      },
+      "damage": {
+        "5 fire": "5"
+      }
+    },
+    "Tomb Shambler": {
+      "name": "Barnacle Hulk",
+      "lines": {
+        "Undead. Immune to fear and poison.": "Soulless. Immune to fear and poison."
+      }
+    },
+    "Bandit Captain": {
+      "name": "Paper Admiral",
+      "lines": {
+        "Commander. Allied bandits get +1 damage.": "Commander. Allied raiders get +1 damage.",
+        "(2) Parry. Cancel one hit against the captain.": "(2) Parry. Cancel one hit against the admiral."
+      }
+    },
+    "Ember Drake": {
+      "name": "Gale Ray",
+      "lines": {
+        "Immune to fire.": "Sky-swimmer. It can't be knocked Prone.",
+        "(2) Flame Breath. Line attack. Dodge vs DC 14 or take 12 fire damage (half on a success at a cost).": "(2) Falling Sail. Line attack. Dodge vs DC 14 or take 12 damage (half on a success at a cost)."
+      },
+      "damage": {
+        "8 bite + 4 burning": "8 sting + 4"
+      }
+    },
+    "Glass Wasp Swarm": {
+      "name": "Prismgnats",
+      "lines": {
+        "Brittle. Each wasp that drops lowers the swarm's damage by 1.": "Brittle. Each gnat that drops lowers the swarm's damage by 1.",
+        "Sting. A hit also gives the target a Peril on Grace Tests until the end of their next turn.": "Dazzle. A hit also gives the target a Peril on Grace Tests until the end of their next turn."
+      }
+    },
+    "Ashen Knight": {
+      "name": "Shellknight",
+      "lines": {
+        "Cinder Plate. Reduce the first hit against it each round by 2.": "Borrowed Plate. Reduce the first hit against it each round by 2.",
+        "(1) Shield Bash. The target knocks prone unless they dodge vs DC 13.": "(1) Claw Shove. The target dodges vs DC 13 or is knocked Prone."
+      },
+      "damage": {
+        "7 (sword)": "7 (claw)"
+      }
+    },
+    "Bog Lurker": {
+      "name": "Puddlemaw",
+      "lines": {
+        "Ambush. It is Hidden while submerged. Its first attack from hiding adds +2 to its Attack DC.": "Ambush. It is Hidden while it looks like a puddle. Its first attack from hiding adds +2 to its Attack DC.",
+        "(1) Drag Under. Grab a hero (escape DC 13). A held hero takes 3 damage at the start of each round.": "(1) Swallow. Grab a hero (escape DC 13). A held hero takes 3 damage at the start of each round."
+      }
+    },
+    "Veil Witch": {
+      "name": "Will-Reader",
+      "lines": {
+        "Veil. Attacks against her from beyond Reach take a Peril.": "Bent Air. Attacks against them from beyond Reach take a Peril.",
+        "(1) Hex Knot. One hero rolls Will vs Will DC 13 or takes a Peril on all Tests until the end of the witch's next turn.": "(1) Twist of Fate. One hero rolls Will vs Will DC 13 or takes a Peril on all Tests until the end of the Will-Reader's next turn."
+      },
+      "damage": {
+        "6 (hexbolt, Near)": "6 (Reach-bolt, Near)"
+      }
+    },
+    "Mirror Stalker": {
+      "name": "Echoling",
+      "lines": {
+        "Reflection. When a hero misses it by 5 or more, the hero takes 2 damage.": "Echo. When a hero misses it by 5 or more, the miss comes back a beat late: the hero takes 2 damage.",
+        "(1) Borrowed Face. It looks like one hero until it attacks or is hit.": "(1) Your Face, Late. It looks like one hero until it attacks or is hit."
+      }
+    },
+    "Chain Warden": {
+      "name": "Sinkerjaw",
+      "lines": {
+        "Reach. Its chains hit targets up to 2 zones away.": "Long Neck. Its bite hits targets up to 2 zones away.",
+        "Constructed. Immune to poison.": "Shelled. Immune to poison.",
+        "(2) Haul In. Pull a hero next to it. That hero takes a Peril on their next Test.": "(2) Haul In. Pull a hero next to it and Grab them (escape DC 13). At the start of each round a held hero is dragged one zone toward deep water."
+      },
+      "damage": {
+        "7 x2 (chains, reach 2 zones)": "7 x2 (bite, reach 2 zones)"
+      }
+    },
+    "The Hollow Queen": {
+      "name": "Queen of the Upside Lake",
+      "lines": {
+        "Boss turns. After each hero's turn, the Hollow Queen makes one attack or moves.": "Boss turns. After each hero's turn, the Queen makes one attack or moves.",
+        "Drowned Court. Below 30 Grit, the room floods knee-deep. Moving costs double.": "Upside Court. Below 30 Grit, the lake pours up into the room knee-deep. Moving costs double.",
+        "(2) Raise the Drowned. Summon 4 Bone Pilgrims.": "(2) Raise the Drowned. Summon 4 Afterwalkers."
+      }
+    },
+    "Quarry Brute": {
+      "name": "Swellback",
+      "lines": {
+        "Thick Skin. Reduce all damage against it by 1.": "Swelling Hide. Reduce all damage against it by 1. Every hit makes it bigger.",
+        "(1) Rockfall. Every hero in a zone dodges vs DC 14 or takes 6 damage.": "(1) Bellyflop. Every hero in a zone dodges vs DC 14 or takes 6 damage."
+      },
+      "damage": {
+        "10 (maul)": "10 (slam)"
+      }
+    },
+    "Storm Harrier": {
+      "name": "Thunder Heron",
+      "lines": {
+        "(1) Thunderclap. Every hero in Near range dodges vs DC 14 or is Deafened until the end of the scene.": "(1) Thunderclap. Every hero in Near range dodges vs DC 14 or is Deafened until the end of the scene. Deafened is not defined in the rules yet: the GM rules on it."
+      },
+      "damage": {
+        "9 (talons)": "9 (beak)"
+      }
+    },
+    "Greywood Stalker": {
+      "name": "Grabby Orchard",
+      "lines": {
+        "(2) Grasping Roots. Every hero in a zone is Held (escape DC 14).": "(2) Grasping Roots. Every hero in a zone is Grabbed (escape DC 14)."
+      },
+      "damage": {
+        "9 x2 (claws)": "9 x2 (branches)"
+      }
+    },
+    "Gloom Priest": {
+      "name": "Snuffer Priest",
+      "lines": {
+        "(2) Dread Litany. Every hero rolls Will vs Will DC 14 or becomes Frightened.": "(2) Litany of the Snuffed. Every hero rolls Will vs Will DC 14 or becomes Frightened.",
+        "(1) Shadow Ward. Cancel one hit against an ally.": "(1) Smother Ward. Cancel one hit against an ally."
+      },
+      "damage": {
+        "8 shadow (Near)": "8 cold (Near)"
+      }
+    },
+    "Deep Rail Crawler": {
+      "name": "Gemgut",
+      "lines": {
+        "(1) Tunnel Strike. It surfaces next to a hero and attacks with +2 damage.": "(1) Pop Up. It surfaces next to a hero and attacks with +2 damage."
+      },
+      "damage": {
+        "9 (mandibles)": "9 (claws)"
+      }
+    },
+    "Rift Wisp Swarm": {
+      "name": "Wrongflies",
+      "lines": {
+        "Flicker. The swarm ignores terrain and cover.": "Ahead of Time. The swarm ignores terrain and cover."
+      }
+    },
+    "Pale Reaver": {
+      "name": "Snuffed Reaver",
+      "lines": {
+        "Undead. Immune to fear and poison.": "Soulless. Immune to fear and poison.",
+        "Relentless. When it drops, roll d6: on a 6 it stands with 1 Grit.": "Relentless. When it drops, roll d6: on a 6 a lantern flares and it stands with 1 Grit."
+      },
+      "damage": {
+        "12 (greataxe)": "12 (lantern-axe)"
+      }
+    },
+    "Hollow Duelist": {
+      "name": "Metronome",
+      "lines": {
+        "Fast. It can move before and after its attacks.": "On the Beat. It can move before and after its attacks."
+      }
+    },
+    "Furnace Colossus": {
+      "name": "Isleback",
+      "lines": {
+        "Immune to fire.": "Island-sized. It can't be pushed, Grabbed or knocked Prone.",
+        "Molten Core. Below 20 Grit, everyone in Reach takes 3 fire damage each round.": "Waking Quake. Below 20 Grit, everyone in Reach takes 3 damage each round.",
+        "(2) Vent. Every hero in Near range dodges vs DC 15 or takes 12 fire damage (half on a success at a cost).": "(2) Shrug. Every hero in Near range dodges vs DC 15 or takes 12 damage (half on a success at a cost)."
+      },
+      "damage": {
+        "13 x2 (fists, fire)": "13 x2 (cliffs)"
+      }
+    },
+    "Tidecaller": {
+      "name": "Current-Singer",
+      "lines": {
+        "Sea-born. Gets a Plunder on Tests in water.": "Current-born. Gets a Plunder on Tests in water.",
+        "(2) Rising Tide. The scene floods: all heroes dodge vs DC 15 or are Knocked prone and swept one zone.": "(2) Sky Tide. The current pours through: all heroes dodge vs DC 15 or are Knocked prone and swept one zone.",
+        "(1) Undertow. A hero is pulled one zone toward the Tidecaller.": "(1) Undertow. A hero is pulled one zone toward the Current-Singer."
+      }
+    },
+    "Cinder Wyrm": {
+      "name": "Storm Eel",
+      "lines": {
+        "Hot Scales. A hero who hits it in melee takes 3 fire damage.": "Live Skin. A hero who hits it in melee takes 3 lightning damage.",
+        "(2) Cinder Breath. Cone attack. Dodge vs DC 16 or take 16 fire damage and start Aflame (half and not Aflame on a success at a cost).": "(2) Forked Lightning. Cone attack. Dodge vs DC 16 or take 16 lightning damage and be knocked Prone (half and not Prone on a success at a cost).",
+        "Immune to fire.": "Immune to lightning."
+      },
+      "damage": {
+        "16 bite + 6 burning": "16 bite + 6 lightning"
+      }
+    },
+    "Voidglass Seer": {
+      "name": "Spoiler",
+      "lines": {
+        "Foresight. It gets a Plunder on dodge Tests it makes against Attack DCs of 16 or less.": "Seen It. It gets a Plunder on dodge Tests it makes against Attack DCs of 16 or less.",
+        "(2) Shatter Mind. Every hero rolls Will vs Will DC 16 or loses their next Action.": "(2) The Ending. Every hero rolls Will vs Will DC 16 or loses their next Action.",
+        "(1) Reflect. Send a spell back at its caster.": "(1) Saw That Coming. Send a spell back at its caster."
+      }
+    },
+    "The Ash Sovereign": {
+      "name": "The Unraveler",
+      "lines": {
+        "Boss turns. After each hero's turn, the Ash Sovereign makes one attack or moves.": "Boss turns. After each hero's turn, the Unraveler makes one attack or moves.",
+        "Phases. At 60 and 30 Grit the throne room changes: first falling embers (2 damage a round in Reach), then darkness (all Tests Peril beyond Reach).": "Phases. At 60 and 30 Grit it unpicks the room: first gravity (everything in Reach is flung about, 2 damage a round), then light (all Tests Peril beyond Reach).",
+        "(1) Call the Court. Summon 4 Pale Reavers.": "(1) Call the Court. Summon 4 Will-Readers.",
+        "(2) Final Ember. Every hero dodges vs DC 16 or takes 14 fire damage (half on a success at a cost).": "(2) Final Rule. Every hero dodges vs DC 16 or takes 14 damage (half on a success at a cost)."
+      }
+    },
+    "Throne Revenant": {
+      "name": "The Sore Loser",
+      "lines": {
+        "Boss turns. After each hero's turn, the Revenant makes one attack or moves.": "Boss turns. After each hero's turn, the Sore Loser makes one attack or moves.",
+        "Undying. At 0 Grit it rises once with 30 Grit, unless a hero spends an Action on the Ember Seal (Spirit Test DC 16).": "Rematch. At 0 Grit it rises once with 30 Grit, unless a hero spends an Action on the Flamekeepers' seal (Spirit Test DC 16).",
+        "(1) Command. One hero rolls Will vs Will DC 16 or attacks an ally.": "(1) Royal Command. One hero rolls Will vs Will DC 16 or attacks an ally."
+      }
+    }
+  }
+}

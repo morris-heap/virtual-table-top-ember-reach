@@ -1,10 +1,12 @@
 // Heroes saved before rules v0.29 carry the old names (VTTER-173), and before v0.30 the old "undead" spell text
 // (VTTER-199). This renames them wherever a hero is read or saved: parseSheet (API writes, and saves from a tab that
-// still runs the old app), the DynamoDB store and the app's repositories. Nothing rewrites the table in bulk.
+// still runs the old app), the DynamoDB store and the app's repositories. Saved foes are renamed too (VTTER-200, below).
+// Nothing rewrites the table in bulk.
 //
 // Only values that came from our own catalogue are changed, and only on an exact match, so it is safe to run twice
 // and never rewrites what a player typed.
 import core from '../../data/core.json'
+import foeRenames from '../../data/foe-renames.json'
 import type { CharacterSheet } from './sheet.ts'
 
 const CALLINGS = new Map([
@@ -86,4 +88,48 @@ export function migrateSheet<T extends object>(hero: T): T {
   if (out.attacks !== undefined) out.attacks = out.attacks.map(a => ({ ...a, name: renamed(SPELLS, a.name) }))
   if (out.rulesVersion !== undefined && olderRules(out.rulesVersion)) out.rulesVersion = core.version
   return out as T
+}
+
+// Foes renamed for rules v0.30 (VTTER-200): saved adventures and maps are translated on read, like heroes above.
+/** Per old foe: its new name, each old line's new one (null drops it), and its old damage text's new one. */
+const FOE_RENAMES = foeRenames.foes as Record<string, { name: string; lines: Record<string, string | null>; damage?: Record<string, string> }>
+const ANY_FOE_LINES = new Map(Object.entries(foeRenames.anyFoe))
+
+/** Today's name for a foe saved under one we retired; any other name, as it is. */
+export function renamedFoe(name: string): string {
+  return FOE_RENAMES[name]?.name ?? name
+}
+
+interface SavedFoe { name: string; traits: string[]; dread: string[]; damage?: string }
+
+/**
+ * One saved foe stat block: its name if it is still an old one, and every line and its damage text while they still
+ * equal our old text. A line the new block no longer has is dropped.
+ */
+export function migrateFoe<T extends SavedFoe>(foe: T): T {
+  const entry = FOE_RENAMES[foe.name]
+  const lines = entry?.lines ?? {}
+  const line = (text: string) => (text in lines ? lines[text] : ANY_FOE_LINES.get(text) ?? text)
+  const kept = (texts: string[]) => texts.map(line).filter((t): t is string => t !== null)
+  const out = { ...foe }
+  if (typeof foe.name === 'string') out.name = renamedFoe(foe.name)
+  if (Array.isArray(foe.traits)) out.traits = kept(foe.traits)
+  if (Array.isArray(foe.dread)) out.dread = kept(foe.dread)
+  if (typeof foe.damage === 'string' && entry?.damage?.[foe.damage] !== undefined) out.damage = entry.damage[foe.damage]
+  return out
+}
+
+/** An adventure, or a summary of one: its foes under today's names. Fields that aren't there stay that way. */
+export function migrateAdventure<T extends object>(adventure: T): T {
+  const { enemies } = adventure as { enemies?: unknown }
+  if (!Array.isArray(enemies)) return adventure
+  return { ...adventure, enemies: enemies.map(e => (e && typeof e === 'object' ? migrateFoe(e as SavedFoe) : e)) }
+}
+
+/** A map object: an Entity's foe reference under today's name. Every other field, and every other object, as it is. */
+export function migrateFoeRef<T extends object>(object: T): T {
+  const { ref } = object as { ref?: { foe?: unknown } }
+  const foe = ref?.foe
+  if (typeof foe !== 'string' || renamedFoe(foe) === foe) return object
+  return { ...object, ref: { ...ref, foe: renamedFoe(foe) } }
 }

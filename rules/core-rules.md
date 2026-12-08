@@ -591,7 +591,7 @@ Heroes' side. If its Attitude drops below Friendly, it leaves the fight.
 - **At 0 Grit** it's out of the fight: it flees or falls, the GM says which. It takes no Wounds and makes no death rolls.
 - More allies than heroes? The extras don't fight. They guide, hold a door, or carry the wounded.
 
-*Example:* a Cinder Goblin (Attack DC 12, Defense 12) attacks at d20 + 2 and dodges at d20 + 2.
+*Example:* a Grubbin (Attack DC 12, Defense 12) attacks at d20 + 2 and dodges at d20 + 2.
 
 ### 6.11 Legendary moments
 

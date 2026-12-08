@@ -2,6 +2,7 @@
 // owner for now: only visibilities listed in `liveVisibilities` are accepted (sharing comes with VTTER-72/73).
 import adventureData from '../../data/adventure.json'
 import character from '../../data/character.json'
+import { migrateAdventure } from './migrate.ts'
 import { fail, int, list, obj, oneOf, text } from './sheet.ts'
 
 const { statMax, lineMax, nameMax, maxTraits } = adventureData.limits
@@ -163,7 +164,8 @@ export function parseAdventure(body: unknown): AdventureDraft {
   const visibility = oneOf(b.visibility, 'visibility', adventureData.visibilities, 'private')
   if (!adventureData.liveVisibilities.includes(visibility)) fail(`visibility "${visibility}" is not available yet`)
 
-  const enemies = parseEnemies(b.enemies)
+  // A save from a tab that still runs the old app may carry the old foe names (VTTER-200).
+  const enemies = migrateAdventure({ enemies: parseEnemies(b.enemies) }).enemies
   const npcs = parseNpcs(b.npcs)
   const enemyIds = new Set(enemies.map(e => e.id))
   const npcIds = new Set(npcs.map(n => n.id))

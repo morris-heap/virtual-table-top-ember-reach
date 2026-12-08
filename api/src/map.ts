@@ -3,6 +3,7 @@
 // every object is rebuilt field by field, so nothing the client invents reaches the table. The app repeats these
 // checks (app/src/engine/mapModel.ts).
 import mapData from '../../data/map.json'
+import { migrateFoeRef } from './migrate.ts'
 import { findGameSet, gameSetOf, hasMaterial, propertyOf, type GameSet, type ValueSpec } from './gameset.ts'
 import { fail, int, list, obj, oneOf, text } from './sheet.ts'
 
@@ -80,7 +81,8 @@ function toCurrentKind(raw: unknown): unknown {
   const type = typeof o.type === 'string' ? TYPES.get(o.type) : undefined
   if (type?.marker && o.kind === 'static') o.kind = type.kind
   if (typeof o.kind === 'string' && !mapData.materialKinds.includes(o.kind)) delete o.material
-  return o
+  // A foe renamed for v0.30 (VTTER-200) keeps its Entity pointing at it.
+  return migrateFoeRef(o)
 }
 
 function value(spec: ValueSpec, v: unknown, where: string): PropValue {

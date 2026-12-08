@@ -16,7 +16,7 @@ export function EnemyLibrary({ added, onAdd }: { added: Enemy[]; onAdd: (e: Enem
     <details className="library">
       <summary>Add from the enemy library</summary>
       <div className="grid">
-        <label className="field"><span>Search</span><input type="search" value={text} placeholder="wolf, undead, fire, flier…" onChange={e => setText(e.target.value)} /></label>
+        <label className="field"><span>Search</span><input type="search" value={text} placeholder="hound, soulless, fire, flier…" onChange={e => setText(e.target.value)} /></label>
         <label className="field">
           <span>Tier</span>
           <select value={tier} onChange={e => setTier(e.target.value)}>

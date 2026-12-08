@@ -1,5 +1,6 @@
 // Calls to the Emberreach API with the signed-in user's access token (docs/adr/0004-auth-cognito.md).
 // The API takes the owner from the verified token, so nothing here ever sends a user id.
+import { migrateAdventure } from '../../../api/src/migrate.ts'
 import { apiUrl, authConfig } from '../auth/config.ts'
 import { currentUser, getAccessToken } from '../auth/session.ts'
 import { ApiError, request } from './request.ts'
@@ -32,8 +33,9 @@ export const playersApi = {
 
 export const adventuresApi = {
   list: async () => (await call<{ adventures: AdventureSummary[] }>('GET', '/adventures')).adventures,
-  get: (id: string) => call<Adventure>('GET', `/adventures/${id}`),
-  save: (id: string, draft: AdventureDraft) => call<Adventure>('PUT', `/adventures/${id}`, draft),
+  // Foes renamed here too: the app can be deployed ahead of the API (migrate.ts, VTTER-200).
+  get: async (id: string) => migrateAdventure(await call<Adventure>('GET', `/adventures/${id}`)),
+  save: async (id: string, draft: AdventureDraft) => migrateAdventure(await call<Adventure>('PUT', `/adventures/${id}`, draft)),
   remove: (id: string) => call<void>('DELETE', `/adventures/${id}`),
 }
 
@@ -59,8 +61,8 @@ export const friendsApi = {
   /** Adventures this friend shared with friends. A non-friend gets 404. */
   adventures: async (playerId: string) =>
     (await call<{ adventures: AdventureSummary[] }>('GET', `/friends/${encodeURIComponent(playerId)}/adventures`)).adventures,
-  adventure: (playerId: string, id: string) =>
-    call<Adventure>('GET', `/friends/${encodeURIComponent(playerId)}/adventures/${id}`),
+  adventure: async (playerId: string, id: string) =>
+    migrateAdventure(await call<Adventure>('GET', `/friends/${encodeURIComponent(playerId)}/adventures/${id}`)),
   /** Chat with a friend (VTTER-109). No cursor: the newest page. `before` pages back, `after` reads what is new. A non-friend gets 404. */
   messages: (playerId: string, cursor: { before?: string; after?: string } = {}) => {
     const q = cursor.before ? `?before=${encodeURIComponent(cursor.before)}` : cursor.after ? `?after=${encodeURIComponent(cursor.after)}` : ''
