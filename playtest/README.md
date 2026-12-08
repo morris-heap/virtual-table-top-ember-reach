@@ -1,7 +1,7 @@
 # Emberreach — Playtest Packet (rules v0.9)
 
 > **Don't use this packet for new sessions.** It teaches the v0.9 rules under the v0.29 names. Playtests use the
-> v0.29 packet (VTTER-174), which isn't written yet.
+> [v0.29 packet](v0.29/README.md). These pages stay while the companion app follows v0.9.
 
 Everything a new group needs to play *The Soot King's Hearth*, a level 1 one-shot for 1 GM and 3–5 players
 (3–4 hours). Nobody needs to have read the full rules.

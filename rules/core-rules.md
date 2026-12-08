@@ -941,6 +941,6 @@ Full Spark entries are in the Spark Catalogue ([sparks](sparks.md)).
 - **Playtest:** check whether Stoking Heat from Wounds can be farmed, and whether 3 Heat is the right price for an Ignited Feat.
 - **GM guide:** write the full Boss phase, rival and swarm rules that §6.12 summarizes.
 - **Clashes:** playtest whether a Clash should also be able to end when the battle outside is won, and what a hero who has no sworn enemy at level 8 does (the GM should make sure one exists).
-- **Foe stat blocks:** add the six Attributes to every stat block in the GM guide.
+- **Foe stat blocks:** add the six Attributes to the rest of the GM guide's sample foes (the starter adventure's have them).
 
 The v0.1 questions were settled on 2026-11-21 (see [decisions](../docs/decisions.md)).

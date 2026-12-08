@@ -74,6 +74,7 @@ Emberreach rules above apply to Emberreach only.
 
 | Date | Decision (ticket) | Locked rule in one line | Full entry |
 |---|---|---|---|
+| 12-08 | The Soot King's turns, foe Attributes, the cold heart (VTTER-174) | GM guide **v0.6**. Each Soot King turn is 1 Move and 2 attacks; numbers unchanged. A foe's highest Attribute is capped by tier (Minion +1, Standard +2, Elite +3, Boss +4), lowest −1, NPCs as Standard. The starter adventure is about the island's heart going cold; Oswin's sliver is a Tether. | [file](decisions/2026-12-08-soot-king-turns-and-foe-attributes.md) |
 | 12-08 | Initiative and Boss turns (VTTER-172) | Core rules **v0.29**, GM guide v0.5. Replaces side-based turns. d20 + Wits, heroes win ties. The GM rolls foe initiative and nothing else. A Boss takes one turn per two heroes (round up), each 10 below the last; 3 Dread adds one at the end of the round; a phase change uses no turn. | [file](decisions/2026-12-08-initiative-and-boss-turns.md) |
 | 12-08 | Rules v0.28 (VTTER-170) | Heat (Stoke, Flare), Plunder and Peril, Guttering, Aflame, renamed Callings and backgrounds. Riptide, Longshot, Sparks, Oathbreaks, Clashes with villain Heat. Steadying a Wayflame costs 1 Heat. Primer for flavor; the rules win. Data and app still follow v0.9. | [file](decisions/2026-12-08-rules-v0-28.md) |
 | 12-08 | Write-back carries v0.28 state (VTTER-172) | The end of an adventure also writes back Oathbreaks, Spark stage, Grudge, Bad Blood and loss to chaos. | [file](decisions/2026-12-08-write-back-v0-28.md) |
