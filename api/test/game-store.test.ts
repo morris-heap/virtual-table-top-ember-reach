@@ -12,7 +12,7 @@ const GM = 'gm-1'
 const ANA = 'ana-1'
 const G = '11111111-1111-4111-8111-111111111111'
 const conditionFailed = () => Object.assign(new Error('condition'), { name: 'ConditionalCheckFailedException' })
-const draft = { name: 'Friday', adventure: { source: 'builtin' as const, id: 'soot-kings-hearth' }, visibility: 'private' as const, solo: false, listed: false }
+const draft = { name: 'Friday', adventure: { source: 'builtin' as const, id: 'pocketwarden' }, visibility: 'private' as const, solo: false, listed: false }
 const stored = (members: string[]) => ({
   ...draft, kind: 'game', ownerId: GM, id: `game#${G}`, memberIds: new Set(members), createdAt: 'c', updatedAt: 'u',
 })
@@ -55,6 +55,16 @@ describe('DynamoGameStore', () => {
     const [, pointerRead, gameRead] = ddb.commandCalls(GetCommand).map(c => c.args[0].input)
     expect(pointerRead).toMatchObject({ Key: { ownerId: ANA, id: `gm#${G}` }, ConsistentRead: true })
     expect(gameRead).toMatchObject({ Key: { ownerId: GM, id: `game#${G}` }, ConsistentRead: true })
+  })
+
+  it('reads a Game saved with a built-in adventure\'s old id as the adventure it became (VTTER-199)', async () => {
+    const old = { ...stored([GM]), adventure: { source: 'builtin', id: 'soot-kings-hearth' } }
+    ddb.on(GetCommand).resolvesOnce({ Item: { gmId: GM } }).resolvesOnce({ Item: old })
+    expect((await games.getForMember(GM, G))?.adventure).toEqual({ source: 'builtin', id: 'pocketwarden' })
+    const own = { ...stored([GM]), adventure: { source: 'own', id: 'soot-kings-hearth' } }
+    ddb.reset()
+    ddb.on(GetCommand).resolvesOnce({ Item: { gmId: GM } }).resolvesOnce({ Item: own })
+    expect((await games.getForMember(GM, G))?.adventure).toEqual({ source: 'own', id: 'soot-kings-hearth' })
   })
 
   it('lists a member\'s Games via their pointers, newest first, skipping stale ones', async () => {

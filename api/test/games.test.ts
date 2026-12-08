@@ -188,11 +188,15 @@ async function world() {
   return { profiles, adventures, games, heroes, presence, call, ids: { gm: gm.playerId, ana: ana.playerId, ben: ben.playerId } }
 }
 
-const table = { name: 'Friday night', adventure: { source: 'builtin', id: 'soot-kings-hearth' }, visibility: 'private' }
+const table = { name: 'Friday night', adventure: { source: 'builtin', id: 'pocketwarden' }, visibility: 'private' }
 
 describe('parseGame', () => {
   it('accepts a built-in adventure and defaults to private, not solo', () => {
-    expect(parseGame(table)).toEqual({ name: 'Friday night', adventure: { source: 'builtin', id: 'soot-kings-hearth' }, visibility: 'private', solo: false, listed: false })
+    expect(parseGame(table)).toEqual({ name: 'Friday night', adventure: { source: 'builtin', id: 'pocketwarden' }, visibility: 'private', solo: false, listed: false })
+  })
+  it('takes a built-in adventure\'s old id from a tab still running the old app (VTTER-199)', () => {
+    expect(parseGame({ ...table, adventure: { source: 'builtin', id: 'soot-kings-hearth' } }).adventure)
+      .toEqual({ source: 'builtin', id: 'pocketwarden' })
   })
   it('rejects an unknown built-in, a bad own id, a public solo and a solo on an own adventure', () => {
     expect(() => parseGame({ ...table, adventure: { source: 'builtin', id: 'nope' } })).toThrow(/not a built-in/)
@@ -432,7 +436,7 @@ describe('a hero in a Game', () => {
 })
 
 describe('browsing public Games (VTTER-76)', () => {
-  const listed = { name: 'Open table', adventure: { source: 'builtin', id: 'soot-kings-hearth' }, visibility: 'public', listed: true }
+  const listed = { name: 'Open table', adventure: { source: 'builtin', id: 'pocketwarden' }, visibility: 'public', listed: true }
   const G3 = '33333333-3333-4333-8333-333333333333'
 
   it('lists only Games that are public AND listed, and never a private one', async () => {
@@ -594,7 +598,7 @@ describe('browsing public Games (VTTER-76)', () => {
 })
 
 describe('unique Game names per GM (VTTER-76)', () => {
-  const t = { name: 'Friday Night', adventure: { source: 'builtin', id: 'soot-kings-hearth' }, visibility: 'private' }
+  const t = { name: 'Friday Night', adventure: { source: 'builtin', id: 'pocketwarden' }, visibility: 'private' }
 
   it('rejects a second Game with the same name from one GM, case- and space-insensitively', async () => {
     const { call } = await world()

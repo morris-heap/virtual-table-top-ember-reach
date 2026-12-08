@@ -1,4 +1,4 @@
-// Heroes saved before rules v0.29 (VTTER-173): the old names are renamed on every read and save.
+// Heroes saved before rules v0.29 (VTTER-173) or v0.30 (VTTER-199): the old names and spell text change on every read and save.
 import { describe, expect, it } from 'vitest'
 import core from '../../data/core.json'
 import creation from '../../data/creation.json'
@@ -70,5 +70,30 @@ describe('migrating a hero to the v0.29 names', () => {
     expect(olderRules('0.29', '0.29')).toBe(false)
     expect(olderRules('1.0', '0.29')).toBe(false)
     expect(migrateSheet({ rulesVersion: '1.2' }).rulesVersion).toBe('1.2')
+    expect(olderRules('0.29', '0.30')).toBe(true)
+  })
+})
+
+describe('migrating a hero to the v0.30 spell text (Soulless)', () => {
+  const divine = (name: string) => creation.spellLists.Divine.find(s => s.name === name)!
+
+  it('gives Radiant Lash and Smite the Dark today\'s text, from any older catalogue text', () => {
+    const hero = migrateSheet({
+      rulesVersion: '0.29',
+      spells: [
+        { name: 'Radiant Lash', effect: '1d8 radiant damage. Undead take a Peril next turn' },
+        { name: 'Smite the Dark', effect: '3d6 radiant damage, doubled against undead' },
+      ],
+    })
+    expect(hero.spells.map(s => s.effect)).toEqual([divine('Radiant Lash').effect, divine('Smite the Dark').effect])
+    expect(hero.spells.every(s => !/undead/i.test(s.effect))).toBe(true)
+    expect(hero.rulesVersion).toBe(core.version)
+    expect(migrateSheet({ spells: [{ name: 'Radiant Lash', effect: '1d8 radiant damage. Undead take a Bane next turn' }] })
+      .spells[0].effect).toBe(divine('Radiant Lash').effect)
+  })
+
+  it('never rewrites a spell the player changed', () => {
+    const own = { name: 'Smite the Dark', effect: '3d6 radiant damage, doubled against undead and ghosts' }
+    expect(migrateSheet({ spells: [own] }).spells[0].effect).toBe(own.effect)
   })
 })

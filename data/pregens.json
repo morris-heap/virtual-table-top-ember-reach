@@ -1,6 +1,6 @@
 {
   "$comment": "The playtest packet's pre-made level 1 heroes, one per Calling (VTTER-11). Each is a character sheet the API accepts (api/src/sheet.ts). Source of truth: rules/core-rules.md §3 (making a hero), §4 (Callings), §5.3 (spells), §7 (gear). playtest/heroes.md prints them: change both together. app/src/engine/pregens.test.ts checks every number against the rules engine and the packet.",
-  "version": "0.29",
+  "version": "0.30",
   "heroes": [
     {
       "name": "Bram Ashguard",
@@ -89,13 +89,13 @@
       "skills": { "Spellcraft": 2, "Medicine": 2, "Insight": 1, "Melee": 1, "Persuade": 1 },
       "attacks": [
         { "name": "Mace", "toHit": "+3", "damage": "d8 + 2, +1d4 fire", "properties": "Versatile, one-handed with your shield", "notes": "Searing Faith adds the fire" },
-        { "name": "Radiant Lash", "toHit": "+6", "damage": "1d8 radiant", "properties": "Spell, 0 Ember", "notes": "Undead take a Peril next turn" }
+        { "name": "Radiant Lash", "toHit": "+6", "damage": "1d8 radiant", "properties": "Spell, 0 Ember", "notes": "Soulless foes take a Peril next turn" }
       ],
       "signature": "Divine Casting",
       "talents": ["Searing Faith", "Last Rites"],
       "spells": [
         { "name": "Mend Wounds", "ember": 1, "target": "Ally in reach, auto", "effect": "Heal 2d6 + Spirit Grit" },
-        { "name": "Radiant Lash", "ember": 0, "target": "1 foe, Defense", "effect": "1d8 radiant damage. Undead take a Peril next turn" },
+        { "name": "Radiant Lash", "ember": 0, "target": "1 foe, Defense", "effect": "1d8 radiant damage. Soulless foes take a Peril next turn" },
         { "name": "Bless", "ember": 1, "target": "Allies in zone", "effect": "Plunder on their next Test" }
       ],
       "armor": "medium",

@@ -94,10 +94,11 @@ describe('helpers', () => {
 })
 
 describe('built-in adventures (data/adventures)', () => {
-  it('has The Soot King\'s Hearth, playable solo', () => {
-    const a = findBuiltIn('soot-kings-hearth')
-    expect(a).toMatchObject({ title: "The Soot King's Hearth", soloPlayable: true, levelMin: 1, levelMax: 1 })
-    expect(a?.scenes.map(s => s.type)).toEqual(['social', 'exploration', 'puzzle', 'choice', 'boss'])
+  it('has The Pocketwarden, playable solo, found by its old id too', () => {
+    expect(findBuiltIn('soot-kings-hearth')).toBe(findBuiltIn('pocketwarden'))
+    const a = findBuiltIn('pocketwarden')
+    expect(a).toMatchObject({ title: 'The Pocketwarden', soloPlayable: true, levelMin: 1, levelMax: 1 })
+    expect(a?.scenes.map(s => s.type)).toEqual(['exploration', 'social', 'exploration', 'puzzle', 'choice', 'boss'])
   })
 
   it.each(BUILT_IN.map(a => [a.id, a] as const))('%s passes the same checks as an adventure a user writes', (_id, a) => {

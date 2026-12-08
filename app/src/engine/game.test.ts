@@ -8,7 +8,7 @@ const player = (n: number, withHero = true): GameMember => ({
   playerId: `EMBER-${n}AAAA`, displayName: '', role: 'player', hero: withHero ? hero(`H${n}`) : null, mine: false,
 })
 const gm: GameMember = { playerId: 'EMBER-GGGGG', displayName: 'Kit', role: 'gm', hero: null, mine: false }
-const ref = { source: 'builtin' as const, id: 'soot-kings-hearth' }
+const ref = { source: 'builtin' as const, id: 'pocketwarden' }
 
 describe('cleanPlayerId', () => {
   it('accepts pasted IDs in any case, with spaces', () => {

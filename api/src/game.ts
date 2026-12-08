@@ -1,13 +1,14 @@
 // A Game: the table people play an adventure from (data/game.json, docs/adr/0006-games.md).
 // The GM owns it. Members join by player ID (invite) or, for a public Game, by its link. Every read checks membership.
 import gameData from '../../data/game.json'
-import sootKingsHearth from '../../data/adventures/soot-kings-hearth.json'
+import pocketwarden from '../../data/adventures/pocketwarden.json'
+import { builtInId } from './migrate.ts'
 import { fail, obj, oneOf, text } from './sheet.ts'
 
 const { limits } = gameData
 
 /** Ids of the adventures that ship with the app (data/adventures). Add new files here and in app/src/adventures/builtIn.ts. */
-export const BUILT_IN_IDS: string[] = [sootKingsHearth.id]
+export const BUILT_IN_IDS: string[] = [pocketwarden.id]
 
 export interface AdventureRef {
   source: 'builtin' | 'own'
@@ -52,7 +53,9 @@ export function parseGame(body: unknown): GameDraft {
   const b = obj(body, 'body')
   const a = obj(b.adventure, 'adventure')
   const source = oneOf(a.source, 'adventure.source', gameData.adventureSources, 'builtin') as AdventureRef['source']
-  const id = text(a.id, 'adventure.id', { min: 1, max: 60 }).toLowerCase()
+  const given = text(a.id, 'adventure.id', { min: 1, max: 60 }).toLowerCase()
+  // A tab that still runs the old app may send a built-in's old id (VTTER-199).
+  const id = source === 'builtin' ? builtInId(given) : given
   if (source === 'builtin' && !BUILT_IN_IDS.includes(id)) fail(`adventure.id "${id}" is not a built-in adventure`)
   if (source === 'own' && !UUID.test(id)) fail('adventure.id must be a UUID')
 

@@ -1,4 +1,4 @@
-# GM Cheat Sheet (rules v0.29)
+# GM Cheat Sheet (rules v0.30)
 
 **You roll only foe initiative.** Call for a Test only when failure would matter. On a success at a cost or a failure,
 change the situation; never stop the story.
@@ -56,6 +56,11 @@ you take Dread instead of a Complication. Spend it on:
 - **An area attack:** every hero in it dodges once.
 - **Mental attacks:** d20 + Will vs the foe's Will DC.
 - **Every Wound a hero takes Stokes 1 Heat.** Remind them.
+- **Soulless** foes (the dead, automatons the Reach never woke, Reach Leaks): *Radiant Lash* gives them a Peril next
+  turn, *Smite the Dark* does double damage, and *Beacon* gives them a Peril against the Flamekeeper.
+- **A Reach Leak** at 0 Grit is dispersed, not killed. It re-forms when you decide, unless a Flamekeeper casts
+  *Seal the Breach* (2 Ember, DC 14).
+- **The Drift track** (0–6) goes up 1 after each scene, each short rest, and if they fight the Grubbins.
 
 ## Conditions
 
@@ -121,12 +126,17 @@ three failures and they die, a natural 20 gets them up with 1 Grit. Healing gets
 Note these as they happen in the [session log](session-log.md); your answers go on the
 [feedback form](feedback.md).
 
-- **The Soot King:** count the rounds he lasts, how many heroes go Down, and whether anyone found the heart. Did two
-  strikes a turn feel exciting or like a pile-on?
+- **The Pocketwarden:** count the rounds and how many heroes go Down. Did they work out how to upend him, and how?
+  Did they try to bring him back? Did two attacks a turn feel exciting or like a pile-on?
+- **Pockets:** was being inside fun or just waiting? Climb out or rummage?
+- **Clashes:** did anyone declare a Grudge or call one?
+- **The Drift track:** did the players feel the clock? Did anyone skip a rest because of it?
+- **The leak:** was the rule roll fun or confusing? Was the Mistmimic sealed, and did its return in round 3 land?
+- **Spark moments:** did every hero get one?
 - **Initiative:** how long did it take to set up and to track? Did teaming up happen?
 - **Heat from Wounds:** did anyone want to get hit, or let a friend get hit, to build Heat?
 - **Sparks:** which Tricks came up, which were hard to rule, and did anyone use Resonance?
 - **Success at a cost:** did you take Complications or Dread? Did either feel fair?
-- **Allies:** if the goblins joined, did rolling for them slow the table?
+- **Allies:** if the Grubbins joined, did rolling for them slow the table?
 - **Riptide and Longshot** are new. Did Undertow and Steady Aim work as written?
 - **Anything you had to make up**, because the packet didn't say.

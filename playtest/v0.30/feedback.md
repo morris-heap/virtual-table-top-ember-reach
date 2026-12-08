@@ -4,15 +4,15 @@
 scribe) also keeps the [session log](session-log.md) during play; copy its totals into the GM's form.*
 
 **Date:** __________  **Role:** GM / player  **Hero played:** ____________________  **Heroes at the table:** ___
-**Rules:** v0.29
+**Rules:** v0.30
 
 ## The night
 
 1. How long did the session take, from the hook to the end of the fight? __________
    How long did a combat round take, roughly? ______ minutes *(GM: from the session log)*
-2. Did the party beat the Soot King? Yes / No. How many rounds did it take? ___ How many heroes went Down? ___
-3. Did the party find the heart twist? Yes / No. Did they have Oswin's sliver? Yes / No
-4. Did the goblins join the heroes? Yes / No / Some
+2. How did it end with Hollis? We brought him back / we beat him / he beat us. Rounds: ___ Heroes Down: ___
+3. Did the party work out how to upend him? Yes / No. Did Oswin come down with you? Yes / No
+4. Did the Grubbins join the heroes? Yes / No / Some. How close was the hail front by the end? ___ (0–6)
 
 ## Deaths and near-deaths
 
@@ -55,9 +55,12 @@ scribe) also keeps the [session log](session-log.md) during play; copy its total
 | Your Oath | | | | | | |
 | Call your shot | | | | | | |
 | Your hero's signature | | | | | | |
-| The Soot King's turns | | | | | | |
-| Allies (if the goblins joined) | | | | | | |
+| The Pocketwarden's turns | | | | | | |
+| Allies (if the Grubbins joined) | | | | | | |
 | My hero was fun to play | | | | | | |
+| The Drift track and the hail front |  |  |  |  |  |  |
+| The leak (the hall's broken rules) |  |  |  |  |  |  |
+| Pockets and shaking him |  |  |  |  |  |  |
 | The boss fight | | | | | | |
 | The session overall | | | | | | |
 

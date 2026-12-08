@@ -59,7 +59,7 @@
         "perils": { "type": "int", "min": 0, "default": 0, "live": true },
         "hasActed": { "type": "boolean", "default": false, "live": true },
         "glancing": { "type": "boolean", "default": false, "live": true },
-        "undead": { "type": "boolean", "default": false },
+        "soulless": { "type": "boolean", "default": false },
         "oathActive": { "type": "boolean", "default": false, "live": true },
         "inWilds": { "type": "boolean", "default": false, "live": true },
         "mainHand": { "type": "string", "live": true },

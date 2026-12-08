@@ -1,6 +1,6 @@
-# Emberreach — Playtest Packet (rules v0.29)
+# Emberreach — Playtest Packet (rules v0.30)
 
-Everything a new group needs to play *The Soot King's Hearth*, a level 1 one-shot for 1 GM and 3–5 players
+Everything a new group needs to play *The Pocketwarden*, a level 1 one-shot for 1 GM and 3–5 players
 (3–4 hours). Nobody needs to have read the full rules. It's a **paper** packet: the companion app still follows the
 older rules, so don't use it at this table.
 
@@ -10,7 +10,7 @@ older rules, so don't use it at this table.
 |---|---|---|
 | [Quickstart](quickstart.md) | Everyone | How to play: the Test, initiative, your turn, dodging, Grit and Wounds, Heat, Sparks |
 | [Heroes](heroes.md) | Players, one hero each | Nine ready-to-play level 1 heroes, one per Calling, each with a Spark |
-| [The Soot King's Hearth](soot-kings-hearth.md) | The GM | The adventure, scene by scene, with every foe's numbers in place |
+| [The Pocketwarden](pocketwarden.md) | The GM | The adventure, scene by scene, with every foe's numbers in place |
 | [GM cheat sheet](gm-cheat-sheet.md) | The GM | DCs, initiative, Dread, conditions, Spark rulings and what to watch for |
 | [Session log](session-log.md) | The GM or a scribe | Kept during play: times, Heat and Dread, Downs, Spark rulings and confusion |
 | [Feedback form](feedback.md) | Everyone | Fill it in after the session |
@@ -42,7 +42,7 @@ The adventure says how to scale its fights to the number of heroes.
 | Time | What happens |
 |---|---|
 | 15 min | Players read their heroes. The GM explains the Test and the degrees of result (quickstart, page 1) |
-| 2.5–3.5 h | Play the five scenes. Keep the session log as you go |
+| 2.5–3.5 h | Play the six scenes, from the arrival to the boss. Keep the session log as you go |
 | 15 min | Everyone fills in the feedback form |
 
 Teach combat when the first fight starts, not before: the quickstart's page 2 is written for that moment.
@@ -50,5 +50,5 @@ Teach combat when the first fight starts, not before: the quickstart's page 2 is
 ## About this packet
 
 This is a **playtest**: every number is provisional, and we want to hear where it breaks. The packet follows
-[core rules v0.29](../../rules/core-rules.md), the [Spark Catalogue v0.3](../../rules/sparks.md) and
-[GM guide v0.6](../../rules/gm-guide.md). When those change, this packet changes with them.
+[core rules v0.30](../../rules/core-rules.md), the [Spark Catalogue v0.3](../../rules/sparks.md) and
+[GM guide v0.7](../../rules/gm-guide.md). When those change, this packet changes with them.

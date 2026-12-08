@@ -1,4 +1,4 @@
-# Emberreach — Core Rules (v0.29)
+# Emberreach — Core Rules (v0.30)
 
 > First pass. All numbers are placeholders until playtesting.
 
@@ -226,7 +226,7 @@ to an attack or a spell, or that works on its own, costs nothing more.
 
 ### 4.4 Flamekeeper: the healer-priest
 
-*A priest of the Flamekeepers. Heals, protects, and burns the unholy.*
+*A priest of the Flamekeepers, the order that steadies the Reach. Heals, protects, and burns the Soulless.*
 
 - **Grit** 9 + 4/level · **Ember** 4 + Spirit · **Armor** medium · **Skills** Spellcraft 2, Medicine 1
 - **Signature: Divine Casting.** Casts Divine spells with Spirit. Starts with 3 spells and learns
@@ -236,7 +236,7 @@ to an attack or a spell, or that works on its own, costs nothing more.
   - *Stitch the Soul*: during a rest, remove 1 extra Wound from one ally.
   - *Searing Faith*: your melee hits deal +1d4 fire damage.
   - *Last Rites* (Reaction, 2 Ember): an ally about to be taken Down stays at 1 Grit instead.
-  - *Beacon*: shed holy light. Undead and shadow foes take a Peril against you.
+  - *Beacon*: shed holy light. Soulless foes take a Peril against you.
   - *Shared Burden*: when you heal someone, you also heal half that amount.
 
 ### 4.5 Driftchaser: the hunter-navigator
@@ -395,13 +395,14 @@ replace your held mineral.
 | Spell | Ember | Target / DC | Effect |
 |---|---|---|---|
 | Mend Wounds | 1 | Ally in reach, auto | Heal 2d6 + Spirit Grit |
-| Radiant Lash | 0 | 1 foe, Defense | 1d8 radiant damage. Undead take a Peril next turn |
+| Radiant Lash | 0 | 1 foe, Defense | 1d8 radiant damage. Soulless foes take a Peril next turn |
 | Bless | 1 | Allies in zone | Plunder on their next Test |
 | Ward of Flame | 1 | Ally | +2 Dodge until the end of the scene |
 | Rekindle | 3 | Downed ally, DC 14 | Revive at half Grit and remove 1 Wound |
-| Smite the Dark | 2 | 1 foe, Resolve | 3d6 radiant damage, doubled against undead |
+| Smite the Dark | 2 | 1 foe, Resolve | 3d6 radiant damage, doubled against Soulless foes |
 | Calm | 1 | 1 creature, Resolve | Ends fear or rage. Hostile NPCs stop to talk |
 | Purify | 0 | Utility | Cleanse food, water, poison, or disease |
+| Seal the Breach | 2 | 1 Reach Leak within Near (or where one was dispersed this scene), DC 14 | Seal it for good. Only a Flamekeeper can seal a Leak |
 
 ### 5.4 Backlash (d6)
 
@@ -611,6 +612,12 @@ The GM guide has the full rules. In short:
   or reveals its Spark. The change happens immediately and doesn't use up its turn.
 - **Rivals.** A recurring Ember-bearer rival advances alongside the party, with their own Spark and
   Oath (often a Dark Oath).
+- **Soulless.** Foes with no living soul (the dead, automatons the Reach never woke, and Reach Leaks)
+  carry the Soulless tag, and the Flamekeepers' holy fire works best against them. Hollowborn heroes
+  are never Soulless.
+- **Reach Leaks.** Places where the Reach seeps through and the world's rules stop holding. Bringing a
+  Leak to 0 Grit disperses it for the scene, but it re-forms later (the GM decides when) unless a
+  Flamekeeper seals it with *Seal the Breach* (§5.3). Sealing is the only permanent fix.
 - **Counters.** Foes and terrain can exploit a hero's Spark counter (§10.1). Use it in about one fight
   in three, so it reads as a challenge, not a punishment.
 

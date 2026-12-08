@@ -6,6 +6,7 @@
 // Get, BatchGet, Query, Update and Delete are used; the Lambda role grants exactly those
 // (infra/lib/api-stack.ts). Add an action there before calling anything new here.
 import { DeleteCommand, GetCommand, QueryCommand, UpdateCommand, type DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb'
+import { builtInId } from './migrate.ts'
 import gameData from '../../data/game.json'
 import { nameKey, type GameDraft, type GameRecord } from './game.ts'
 import { NameTaken, type GameStore } from './handler.ts'
@@ -324,8 +325,12 @@ export class DynamoGameStore implements GameStore {
 function toGame(item: Record<string, unknown>): GameRecord {
   // `gsi1pk`/`gsi1sk` are storage keys, never part of the API record: `listed` is derived from them.
   const { kind: _kind, gsi1pk, gsi1sk: _gsi1sk, memberIds, id, ...rest } = item as Record<string, unknown> & { id: string; memberIds?: Iterable<string> }
+  const game = rest as Omit<GameRecord, 'id' | 'memberIds' | 'listed'>
+  // A Game saved before VTTER-199 points at the built-in adventure's old id.
+  const adventure = game.adventure?.source === 'builtin' ? { ...game.adventure, id: builtInId(game.adventure.id) } : game.adventure
   return {
-    ...(rest as Omit<GameRecord, 'id' | 'memberIds' | 'listed'>),
+    ...game,
+    adventure,
     id: id.slice(GAME_PREFIX.length),
     listed: gsi1pk === LISTED_GAME_PK,
     memberIds: [...(memberIds ?? [])],

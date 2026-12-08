@@ -4,7 +4,7 @@
 each scene and each combat round starts, and tick the tallies as things happen. The players fill in the
 [feedback form](feedback.md) afterwards; this log holds the numbers nobody remembers by then.*
 
-**Date:** __________  **GM:** ____________________  **Scribe:** ____________________  **Rules:** v0.29
+**Date:** __________  **GM:** ____________________  **Scribe:** ____________________  **Rules:** v0.30
 
 **Heroes** (name, Calling, Spark): ____________________ · ____________________ · ____________________ ·
 ____________________ · ____________________
@@ -17,12 +17,16 @@ One row per scene. **Heat lost** is what was still in the pool when the scene en
 
 | Scene | Started | Ended | Minutes | Heat Stoked | Heat Flared | Heat lost | Dread gained | Dread spent | Rest? |
 |---|---|---|---|---|---|---|---|---|---|
-| Hook and teaching | | | | — | — | — | — | — | — |
+| Teaching | | | | — | — | — | — | — | — |
+| 0. Caught in the drift | | | | | | | | | |
 | 1. The cold village | | | | | | | | | |
 | 2. The vent | | | | | | | | | |
-| 3. The brass corridor | | | | | | | | | |
-| 4. The goblin camp | | | | | | | | | |
-| 5. The Soot King's Hearth | | | | | | | | | |
+| 3. The leak | | | | | | | | | |
+| 4. The Grubbin camp | | | | | | | | | |
+| 5. The Pocketwarden | | | | | | | | | |
+
+**Drift track** at the start of Scene 5: ___ (0–6) · Boat wrecked? ___ · Leak sealed or dispersed? ___ ·
+Mistmimic back in round 3? ___
 
 **Dread at the start:** ______ (the number of players)  **Dread left at the end:** ______
 
@@ -42,9 +46,9 @@ Write the clock time when each round begins. **Minutes per round** = the fight's
 
 Rounds: ___ · Minutes: ___ · **Minutes per round: ___** · Allies fighting: ___
 
-**Fight 2: the Soot King** (allies: ___ · his initiative: ___ · heart found in round ___ · Ash Crown in round ___)
+**Fight 2: the Pocketwarden** (allies: ___ · his initiative: ___ · first shaken in round ___ · lighthouse in round ___)
 
-| Round | Started | Minutes | Heroes hit | Wounds taken | Heroes Down | Heat Flared | Dread spent | Extra turn? | King's Grit at end |
+| Round | Started | Minutes | Heroes hit | Wounds taken | Heroes Down | Heat Flared | Dread spent | Extra turn? | Hollis's Grit at end |
 |:---:|---|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
 | 1 | | | | | | | | | |
 | 2 | | | | | | | | | |
@@ -53,7 +57,9 @@ Rounds: ___ · Minutes: ___ · **Minutes per round: ___** · Allies fighting: __
 | 5 | | | | | | | | | |
 | 6 | | | | | | | | | |
 
-Rounds: ___ · Minutes: ___ · **Minutes per round: ___** · Heart Tests made ___, succeeded ___
+Rounds: ___ · Minutes: ___ · **Minutes per round: ___** · Heart Tests made ___, succeeded ___ · Times shaken ___ · Heroes pocketed ___ (climbed out ___, rummaged ___)
+
+**How it ended:** brought back / dropped to 0 Grit / the party lost · Clash called? ___
 
 *Any other fight:* scene ___ · rounds ___ · minutes ___ · minutes per round ___
 
@@ -91,7 +97,7 @@ Tick each time it happens.
 | A Fumble | | | 1: a Peril on a hero's Test | |
 | A success at a cost (instead of a Complication) | | | 2: Reinforcements | |
 | Backlash | | | 3: an extra Boss turn | |
-| | | | A foe's Dread ability (Summon Soot, Smother, others) | |
+| | | | A foe's Dread ability (Pocket It, Pocket a hero, others) | |
 
 **Success at a cost:** Complications chosen ___ · Dread taken instead ___
 
@@ -135,4 +141,4 @@ Every time the table stopped to look a rule up, argued about it, or made one up.
 | Crucible (Kilnheart) | | |
 | Undertow (Riptide) | | |
 | Steady Aim (Longshot) | | |
-| Goblin allies: turns taken | | |
+| Grubbin allies: turns taken | | |

@@ -70,7 +70,7 @@ class MemoryGames implements Partial<GameStore> {
   games = new Map<string, GameRecord>()
   add(id: string, name: string, owner: string, members: string[]) {
     this.games.set(id, {
-      id, name, ownerId: owner, memberIds: members, adventure: { source: 'builtin', id: 'soot-kings-hearth' },
+      id, name, ownerId: owner, memberIds: members, adventure: { source: 'builtin', id: 'pocketwarden' },
       visibility: 'private', solo: false, listed: false, createdAt: NOW.toISOString(), updatedAt: NOW.toISOString(),
     })
   }

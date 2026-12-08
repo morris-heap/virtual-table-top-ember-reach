@@ -70,7 +70,7 @@
                 "list": "Divine",
                 "ember": 0,
                 "target": "1 foe, Defense",
-                "effect": "1d8 radiant damage. Undead take a Peril next turn"
+                "effect": "1d8 radiant damage. Soulless foes take a Peril next turn"
               },
               "Bless": {
                 "list": "Divine",
@@ -94,7 +94,7 @@
                 "list": "Divine",
                 "ember": 2,
                 "target": "1 foe, Resolve",
-                "effect": "3d6 radiant damage, doubled against undead"
+                "effect": "3d6 radiant damage, doubled against Soulless foes"
               },
               "Calm": {
                 "list": "Divine",
@@ -107,6 +107,12 @@
                 "ember": 0,
                 "target": "Utility",
                 "effect": "Cleanse food, water, poison, or disease"
+              },
+              "Seal the Breach": {
+                "list": "Divine",
+                "ember": 2,
+                "target": "1 Reach Leak within Near (or where one was dispersed this scene), DC 14",
+                "effect": "Seal it for good. Only a Flamekeeper can seal a Leak"
               }
             }
           }
@@ -1109,7 +1115,7 @@
               "condition": "dazzled",
               "target": "target",
               "until": "target-turn-end",
-              "when": "target.undead"
+              "when": "target.soulless"
             }
           ]
         }
@@ -1358,7 +1364,7 @@
             {
               "do": "apply",
               "effect": "damage",
-              "amount": "if(target.undead, d * 2, d)",
+              "amount": "if(target.soulless, d * 2, d)",
               "target": "target",
               "with": {
                 "type": "'radiant'"
@@ -1447,6 +1453,18 @@
         "narrative-outcome"
       ],
       "note": "No rule gives food, water, poison or disease a value.",
+      "rule": null
+    },
+    {
+      "id": "seal-the-breach",
+      "source": "../../rules/core-rules.md §5.3",
+      "title": "Seal the Breach",
+      "status": "rated",
+      "coverage": "manual",
+      "gaps": [
+        "narrative-outcome"
+      ],
+      "note": "A sealed Reach Leak never re-forms, and no rule gives that a value. Only a Flamekeeper can cast it.",
       "rule": null
     },
     {
