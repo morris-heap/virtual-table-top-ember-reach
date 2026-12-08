@@ -21,8 +21,8 @@ runs, so either it isn't needed or an action is missing.
 
 ## Basic actions
 
-An effect is a list of steps, done in order. Each step is one basic action. There are eight, and a game that needs a
-ninth is the only case that needs new code.
+An effect is a list of steps, done in order. Each step is one basic action. There are nine, and a game that needs a
+tenth is the only case that needs new code.
 
 | Action | Does |
 |---|---|
@@ -34,6 +34,7 @@ ninth is the only case that needs new code.
 | `remove` | End a condition, take a feature away, or remove a row |
 | `move` | Change an Entity's position |
 | `ask` | Let a Player or the GM choose, and wait for the answer |
+| `note` | Show the GM text to apply by hand, and log it, without waiting ([2026-12-08](../decisions/2026-12-08-note-action.md), not in the checker yet) |
 
 Any step may also have:
 

@@ -1,4 +1,4 @@
-# Emberreach — Core Rules (v0.28)
+# Emberreach — Core Rules (v0.29)
 
 > First pass. All numbers are placeholders until playtesting.
 
@@ -431,6 +431,9 @@ list the same six Attributes as heroes (§3.1). This is the only roll the GM mak
   turns in any order they agree on.
 - **Allies** act on their hero's turn (§6.10).
 - **Foes** in a group that rolled together act together, in the order the GM chooses.
+- **Bosses take several turns.** A Boss takes **one turn for every two heroes** (round up). Its first turn
+  comes on its initiative roll, and each later turn comes 10 lower. A turn that would fall below 1 comes
+  at the end of the round. *Example:* against 4 heroes, a Boss that rolled 17 acts on 17 and on 7.
 
 **Ambush.** If a side is surprised, the other side gets a **surprise round** first, taking turns in
 initiative order. Surprised heroes make a **Wits Test (DC 12)**: those who succeed act in the surprise round
@@ -541,6 +544,9 @@ Any hero can Flare it:
 
 Heat **empties to 0 at the end of each scene**. Use it or lose it.
 
+You can also Flare 1 Heat to steady a **Wayflame** (a lantern that leans toward the nearest island heart) when a
+storm makes it flicker.
+
 ### 6.8 Dread (the GM's pool)
 
 The GM starts each session with **Dread equal to the number of players**. The GM gains Dread
@@ -549,7 +555,7 @@ The GM spends it to:
 
 - Activate a foe's **Dread abilities** (listed in its stat block)
 - Bring in **reinforcements** (2 Dread)
-- Make a foe **act twice** this round: its second turn comes at the end of the round (3 Dread, Bosses only)
+- Give a Boss **one extra turn** this round, at the end of the round (3 Dread)
 - Add a Peril to a hero's Test (1 Dread, once per Test, but the GM must narrate why)
 
 ### 6.9 Conditions

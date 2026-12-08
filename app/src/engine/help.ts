@@ -22,8 +22,8 @@ export interface Help {
 
 const rule = (label: string, anchor: string) => ({ label, href: `${RULES_URL}#${anchor}` })
 const CALLING_ANCHOR: Record<string, string> = {
-  Warden: '41-warden-the-shield-bearer', Blade: '42-blade-the-duelist', Hexer: '43-hexer-the-arcanist',
-  Mender: '44-mender-the-flamekeeper', Pathfinder: '45-pathfinder-the-hunter-scout', Silvertongue: '46-silvertongue-the-rogue-bard',
+  Warden: '41-anchor-the-shield-bearer', Blade: '42-reachblade-the-duelist', Hexer: '43-rifter-the-arcanist',
+  Mender: '44-flamekeeper-the-healer-priest', Pathfinder: '45-driftchaser-the-hunter-navigator', Silvertongue: '46-silvertongue-the-rogue-bard',
   Kilnheart: '47-kilnheart-the-mineral-alchemist',
 }
 const ATTRIBUTE_COVERS: Record<string, string> = {

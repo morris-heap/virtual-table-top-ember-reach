@@ -1,10 +1,10 @@
-# Emberreach — GM Guide (v0.4)
+# Emberreach — GM Guide (v0.5)
 
 ## 1. The GM's job
 
 - **Describe** the world, **play** the people and monsters in it, and **call for Tests**
   only when failure would matter.
-- **You never roll in combat.** Foes have fixed numbers. Heroes roll against them.
+- **In combat you roll only initiative** (core rules §6.1). Foes have fixed numbers. Heroes roll against them.
   Spend your attention on narration and on your **Dread** pool instead.
 - **Complications, not dead ends.** When a hero succeeds at a cost or fails, change the situation:
   an alarm, a broken tool, a new threat, a hard choice.
@@ -42,7 +42,7 @@ each DC as a bonus of DC − 10, and it acts on that hero's turn. Its Dread abil
 | **Minion** | 1 hit | Act in groups of 3–6 as a single **swarm** that makes one attack per round |
 | **Standard** | 8–20 | One attack per round |
 | **Elite** | 25–45 | Two attacks per round, or one attack plus a Dread ability |
-| **Boss** | 60+ | Acts in **both** phases (a short turn after each hero acts), has phases at half Grit |
+| **Boss** | 60+ | One turn for every two heroes, rounded up (core rules §6.1); 3 Dread adds one at the end of the round (§6.8). New phase at half Grit, at once and without using a turn |
 
 ### 2.2 Numbers by level (guideline)
 
@@ -93,8 +93,7 @@ Defense 14 · Grit 40 · Attack DC 14, 8 bite + 4 burning · Moves 2, flies
 
 **The Soot King** (Boss, level 1–2 party)
 Defense 14 · Grit 70 · Attack DC 13, 8 damage · Will DC 13 · Moves 2
-*Traits:* **Boss turns.** After each hero's turn, the Soot King makes one attack or moves.
-**Ash Crown.** Below 35 Grit, the room fills with smoke. Every hero is Blinded beyond Reach unless they
+*Traits:* **Ash Crown.** Below 35 Grit, the room fills with smoke. Every hero is Blinded beyond Reach unless they
 can see in darkness (a Stoneborn, or a Wildkin with night eyes).
 *Dread (1):* **Summon Soot.** Call 3 Ash Rats. *(2):* **Smother.** Grab a hero (escape DC 13).
 That hero takes 6 damage at the start of each round.
