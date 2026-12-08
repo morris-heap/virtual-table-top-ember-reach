@@ -147,8 +147,8 @@ Budget **threat points** equal to **2 × number of heroes**, adjusted by difficu
 
 ## 5. Starter one-shot: *The Pocketwarden* (level 1, 3–4 hours)
 
-*Ready to run in the [playtest packet](../playtest/v0.29/pocketwarden.md), and in the app as a
-[built-in adventure](../data/adventures/soot-kings-hearth.json). Change all three together. This is the summary.*
+*Ready to run in the [playtest packet](../playtest/v0.30/pocketwarden.md), and in the app as a
+[built-in adventure](../data/adventures/pocketwarden.json). Change all three together. This is the summary.*
 
 **The truth:** **Hollis** was Brindlecross's heart-warden, a **Flamekeeper** and Ember-bearer sworn *"I will never
 leave the heart untended."* Years ago he left it to find a child lost in a storm. The child, **Oswin**, lived, but the

@@ -40,6 +40,8 @@ a cost.
 is 4 attacks a round, about 9 damage to Bram (21 Grit), while Bram deals about 7 a round into 70 Grit. The adventure
 tells the GM to warn the player.
 
-**Affects:** rules/gm-guide.md (§2, §3, §5), playtest/v0.29/, data/adventures/soot-kings-hearth.json,
+**Affects:** rules/gm-guide.md (§2, §3, §5), playtest/v0.30/ (renamed from v0.29), data/adventures/pocketwarden.json,
 data/bestiary.json (the boss only), app/src/engine/ (two tests), docs/decisions.md, CLAUDE.md. The built-in adventure
-keeps its id, because saved Games point at it. The older playtest/soot-kings-hearth.md keeps the old story.
+is now `pocketwarden`; `soot-kings-hearth` stays an alias, translated when a Game is read or saved and accepted in
+links. Tamsin, the pre-made Flamekeeper, knows *Seal the Breach* in place of *Bless* in the paper packet. The older
+playtest/soot-kings-hearth.md keeps the old story.

@@ -1,6 +1,6 @@
 {
-  "$comment": "Built-in adventure, The Pocketwarden. Source of truth: rules/gm-guide.md §5. Change it with the GM guide and playtest/v0.29/pocketwarden.md (see CLAUDE.md). The id and file name keep the old title, because saved Games point at the id.",
-  "id": "soot-kings-hearth",
+  "$comment": "Built-in adventure, The Pocketwarden. Source of truth: rules/gm-guide.md §5. Change it with the GM guide and playtest/v0.30/pocketwarden.md (see CLAUDE.md). Games saved before VTTER-199 point at its old id, soot-kings-hearth, which api/src/migrate.ts translates (BUILT_IN_ALIASES).",
+  "id": "pocketwarden",
   "title": "The Pocketwarden",
   "summary": "Brindlecross is freezing and drifting toward a hail front: its old heart-warden has put the island's heart in his bottomless pocket. Get ashore, climb down through loose gravity, face a Reach Leak, win over the Grubbins, and turn him upside down, or bring him back.",
   "levelMin": 1,

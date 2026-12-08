@@ -43,6 +43,17 @@ const CONTACT_LINES = new Map(BACKGROUNDS.map(([from, said, to, says]) => [`${sa
 
 const renamed = (names: Map<string, string>, value: string) => names.get(value) ?? value
 
+/**
+ * Built-in adventures renamed since a Game was saved, old id → new id (VTTER-199). A Game's adventure reference is
+ * translated when it is read or saved, and the app accepts an old id in a link.
+ */
+export const BUILT_IN_ALIASES: Readonly<Record<string, string>> = { 'soot-kings-hearth': 'pocketwarden' }
+
+/** Today's id for a built-in adventure; any other id, as it is. */
+export function builtInId(id: string): string {
+  return BUILT_IN_ALIASES[id] ?? id
+}
+
 /** Rules versions are "major.minor" numbers, so compare the numbers: as text, "0.9" would come after "0.29". */
 export function olderRules(version: string, than: string = core.version): boolean {
   const [a, b] = [version, than].map(v => v.split('.').map(Number))

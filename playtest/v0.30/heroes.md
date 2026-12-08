@@ -199,7 +199,7 @@ Will = Spirit 4.
 |---|:---:|---|---|
 | Mend Wounds | 1 | Ally in reach, auto | Heal 2d6 + Spirit Grit |
 | Radiant Lash | 0 | 1 foe, Defense | 1d8 radiant damage. Soulless foes take a Peril next turn |
-| Bless | 1 | Allies in zone | Plunder on their next Test |
+| Seal the Breach | 2 | 1 Reach Leak within Near (or where one was dispersed this scene), DC 14 | Seal it for good. Only a Flamekeeper can seal a Leak |
 
 - **Signature: Divine Casting.** You cast Divine spells with Spirit, and you always know Mend Wounds.
 - **Searing Faith.** Your melee hits deal +1d4 fire damage.
@@ -219,7 +219,7 @@ Will = Spirit 4.
 **Gear:** mace, shield, chain armor (a **Peril on Stealth**), a holy symbol, bandages (3 uses: +1d6 Grit, a Fast
 action). **Contact:** a Flamekeeper priest (Flamekeeper foundling).
 
-*Playing Tamsin:* Mend Wounds gets a Downed hero back up. With Spirit +4 you are the party's best hand on any
+*Playing Tamsin:* Mend Wounds gets a Downed hero back up, and only you can seal a Reach Leak for good. With Spirit +4 you are the party's best hand on any
 Spirit Test, including the one at the end of this adventure.
 
 ---

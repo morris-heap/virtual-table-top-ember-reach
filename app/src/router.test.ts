@@ -24,7 +24,7 @@ describe('parseRoute', () => {
     ['/adventures/new', { name: 'adventure', id: 'new' }],
     [`/adventures/${ID}`, { name: 'adventure', id: ID }],
     [`/adventures/${ID.toUpperCase()}`, { name: 'adventure', id: ID }],
-    ['/adventures/built-in/soot-kings-hearth', { name: 'builtIn', slug: 'soot-kings-hearth' }],
+    ['/adventures/built-in/pocketwarden', { name: 'builtIn', slug: 'pocketwarden' }],
     ['/maps', { name: 'maps' }],
     [`/maps/${ID}`, { name: 'map', id: ID }],
     [`/maps/${ID.toUpperCase()}`, { name: 'map', id: ID }],
@@ -53,7 +53,7 @@ describe('parseRoute', () => {
   })
 
   it('pathFor is the inverse of parseRoute', () => {
-    for (const path of ['/', '/profile', '/roller', '/characters', '/characters/new', `/characters/${ID}`, '/adventures', '/adventures/new', `/adventures/${ID}`, '/adventures/built-in/soot-kings-hearth', '/maps', '/maps/new', `/maps/${ID}`, '/games', `/games/${ID}`, '/friends', `/friends/EMBER-7K2Q9F/adventures/${ID}`, '/friends/EMBER-7K2Q9F/chat', '/slice/fissionbreak']) {
+    for (const path of ['/', '/profile', '/roller', '/characters', '/characters/new', `/characters/${ID}`, '/adventures', '/adventures/new', `/adventures/${ID}`, '/adventures/built-in/pocketwarden', '/maps', '/maps/new', `/maps/${ID}`, '/games', `/games/${ID}`, '/friends', `/friends/EMBER-7K2Q9F/adventures/${ID}`, '/friends/EMBER-7K2Q9F/chat', '/slice/fissionbreak']) {
       const route = parseRoute(path)
       if (route.name === 'notFound') throw new Error(path)
       expect(pathFor(route)).toBe(path)
