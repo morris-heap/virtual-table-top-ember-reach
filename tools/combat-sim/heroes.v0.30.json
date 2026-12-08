@@ -1,0 +1,312 @@
+{
+  "$comment": "The nine ready-made level 1 heroes from playtest/v0.30/heroes.md, as the combat simulator needs them. Change both together. 'attack' is the attack each hero uses by default; features name the talents and gear the simulator models, and skills hold only the ranks its scene Tests read (see README).",
+  "heroes": [
+    {
+      "id": "bram",
+      "name": "Bram Ashguard",
+      "calling": "Anchor",
+      "grit": 21,
+      "woundSlots": 4,
+      "dodge": 5,
+      "ember": 4,
+      "attrs": {
+        "might": 4,
+        "grace": 1,
+        "wits": 1,
+        "lore": -1,
+        "spirit": 2,
+        "presence": 0
+      },
+      "attack": {
+        "name": "Sword",
+        "toHit": 6,
+        "attr": "might",
+        "dice": 1,
+        "die": 8,
+        "bonus": 4,
+        "ranged": false,
+        "magic": false
+      },
+      "features": [
+        "bulwark"
+      ],
+      "skills": {
+        "athletics": 2
+      }
+    },
+    {
+      "id": "vesh",
+      "name": "Vesh Quickcinder",
+      "calling": "Reachblade",
+      "grit": 15,
+      "woundSlots": 3,
+      "dodge": 5,
+      "ember": 6,
+      "attrs": {
+        "might": 1,
+        "grace": 4,
+        "wits": 2,
+        "lore": -1,
+        "spirit": 0,
+        "presence": 1
+      },
+      "attack": {
+        "name": "Twin short swords",
+        "toHit": 7,
+        "attr": "grace",
+        "dice": 1,
+        "die": 6,
+        "bonus": 4,
+        "ranged": false,
+        "magic": false
+      },
+      "features": [
+        "flurry",
+        "twinFang",
+        "riposte"
+      ],
+      "skills": {
+        "athletics": 2
+      }
+    },
+    {
+      "id": "tally",
+      "name": "Tally Brasswick",
+      "calling": "Rifter",
+      "grit": 10,
+      "woundSlots": 3,
+      "dodge": 1,
+      "ember": 8,
+      "attrs": {
+        "might": -1,
+        "grace": 1,
+        "wits": 2,
+        "lore": 4,
+        "spirit": 1,
+        "presence": 0
+      },
+      "attack": {
+        "name": "Ember Bolt",
+        "toHit": 6,
+        "attr": "lore",
+        "dice": 1,
+        "die": 10,
+        "bonus": 0,
+        "ranged": true,
+        "magic": true,
+        "spell": true
+      },
+      "features": [
+        "emberShield",
+        "shatter"
+      ],
+      "skills": {
+        "athletics": 0
+      }
+    },
+    {
+      "id": "tamsin",
+      "name": "Tamsin Hale",
+      "calling": "Flamekeeper",
+      "grit": 15,
+      "woundSlots": 3,
+      "dodge": 3,
+      "ember": 8,
+      "attrs": {
+        "might": 2,
+        "grace": 0,
+        "wits": 1,
+        "lore": -1,
+        "spirit": 4,
+        "presence": 1
+      },
+      "attack": {
+        "name": "Radiant Lash",
+        "toHit": 6,
+        "attr": "spirit",
+        "dice": 1,
+        "die": 8,
+        "bonus": 0,
+        "ranged": true,
+        "magic": true,
+        "spell": true
+      },
+      "features": [
+        "mendWounds",
+        "sealBreach"
+      ],
+      "skills": {
+        "athletics": 0
+      }
+    },
+    {
+      "id": "corrin",
+      "name": "Corrin Thistlewhit",
+      "calling": "Driftchaser",
+      "grit": 14,
+      "woundSlots": 3,
+      "dodge": 4,
+      "ember": 5,
+      "attrs": {
+        "might": 1,
+        "grace": 3,
+        "wits": 3,
+        "lore": -1,
+        "spirit": 1,
+        "presence": 0
+      },
+      "attack": {
+        "name": "Bow",
+        "toHit": 5,
+        "attr": "grace",
+        "dice": 1,
+        "die": 8,
+        "bonus": 3,
+        "ranged": true,
+        "magic": false
+      },
+      "features": [
+        "quarry",
+        "volley",
+        "wayflame"
+      ],
+      "skills": {
+        "athletics": 1
+      }
+    },
+    {
+      "id": "lark",
+      "name": "Lark Penhallow",
+      "calling": "Silvertongue",
+      "grit": 10,
+      "woundSlots": 3,
+      "dodge": 3,
+      "ember": 7,
+      "attrs": {
+        "might": -1,
+        "grace": 2,
+        "wits": 1,
+        "lore": 1,
+        "spirit": 0,
+        "presence": 4
+      },
+      "attack": {
+        "name": "Rapier",
+        "toHit": 3,
+        "attr": "grace",
+        "dice": 1,
+        "die": 6,
+        "bonus": 2,
+        "ranged": false,
+        "magic": false
+      },
+      "features": [
+        "opening"
+      ],
+      "skills": {
+        "athletics": 0
+      }
+    },
+    {
+      "id": "odda",
+      "name": "Odda Flintmaw",
+      "calling": "Kilnheart",
+      "grit": 17,
+      "woundSlots": 3,
+      "dodge": 2,
+      "ember": 6,
+      "attrs": {
+        "might": 4,
+        "grace": 1,
+        "wits": 0,
+        "lore": 2,
+        "spirit": 1,
+        "presence": -1
+      },
+      "attack": {
+        "name": "Axe, two-handed",
+        "toHit": 7,
+        "attr": "might",
+        "dice": 1,
+        "die": 10,
+        "bonus": 4,
+        "ranged": false,
+        "magic": false
+      },
+      "features": [
+        "sulfur"
+      ],
+      "skills": {
+        "athletics": 1
+      }
+    },
+    {
+      "id": "mako",
+      "name": "Mako Dunnage",
+      "calling": "Riptide",
+      "grit": 20,
+      "woundSlots": 3,
+      "dodge": 3,
+      "ember": 6,
+      "attrs": {
+        "might": 4,
+        "grace": 2,
+        "wits": 1,
+        "lore": -1,
+        "spirit": 1,
+        "presence": 0
+      },
+      "attack": {
+        "name": "Unarmed strike",
+        "toHit": 7,
+        "attr": "might",
+        "dice": 1,
+        "die": 8,
+        "bonus": 4,
+        "ranged": false,
+        "magic": false
+      },
+      "features": [
+        "rollingWithIt",
+        "secondWind"
+      ],
+      "skills": {
+        "athletics": 2
+      }
+    },
+    {
+      "id": "nim",
+      "name": "Nim Gale",
+      "calling": "Longshot",
+      "grit": 11,
+      "woundSlots": 3,
+      "dodge": 5,
+      "ember": 4,
+      "attrs": {
+        "might": 0,
+        "grace": 4,
+        "wits": 2,
+        "lore": 0,
+        "spirit": 1,
+        "presence": 0
+      },
+      "attack": {
+        "name": "Longbow",
+        "toHit": 7,
+        "attr": "grace",
+        "dice": 1,
+        "die": 8,
+        "bonus": 4,
+        "ranged": true,
+        "magic": false
+      },
+      "features": [
+        "steadyAim",
+        "deadeye"
+      ],
+      "skills": {
+        "athletics": 1
+      }
+    }
+  ]
+}
