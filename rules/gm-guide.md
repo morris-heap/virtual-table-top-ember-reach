@@ -1,4 +1,4 @@
-# Emberreach — GM Guide (v0.6)
+# Emberreach — GM Guide (v0.7)
 
 ## 1. The GM's job
 
@@ -49,6 +49,11 @@ each DC as a bonus of DC − 10, and it acts on that hero's turn. Its Dread abil
 lowest is −1. An NPC uses the Standard cap. A foe with none listed uses 0 *(the other sample foes' Attributes are
 still to be written)*.
 
+**Soulless and Reach Leaks** (core rules §6.12). A foe with no living soul (the dead, an automaton the Reach never
+woke, a Reach Leak) is **Soulless**: say so in its block. The Flamekeepers' holy fire works best against it. A **Reach
+Leak** brought to 0 Grit is dispersed for the scene, not killed. It re-forms when you decide, unless a Flamekeeper
+seals it with *Seal the Breach*.
+
 ### 2.2 Numbers by level (guideline)
 
 | Party level | Foe Defense | Attack DC | Standard damage |
@@ -84,7 +89,7 @@ Defense 12 · Grit 10 · Attack DC 12, 5 damage · Moves 3
 *Traits:* **Pack.** +2 damage if another wolf is next to the target.
 *Dread (1):* **Drag Down.** A hit knocks the target prone.
 
-**Smoke Wraith** (Standard, undead)
+**Smoke Wraith** (Standard, Soulless)
 Defense 13 · Grit 12 · Attack DC 13, 5 cold damage · Will DC 12 · Moves 2, flies
 *Traits:* takes half damage from non-magic weapons.
 *Dread (1):* **Dread Wail.** Every hero in Near range rolls Will vs Will DC 12 or becomes Frightened.
@@ -99,14 +104,26 @@ Defense 14 · Grit 40 · Attack DC 14, 8 bite + 4 burning · Moves 2, flies
 *Traits:* immune to fire.
 *Dread (2):* **Flame Breath.** Line attack. Dodge vs DC 14 or take 12 fire damage (half on a success at a cost).
 
-**The Soot King** (Boss, level 1–2 party)
+**The Pocketwarden** (Boss, level 1–2 party; a Flamekeeper and Ember-bearer with a broken Oath)
 Defense 14 · Grit 70 · Attack DC 13, 8 damage · Will DC 13 · Moves 2
 *Attributes:* Might +3 · Grace +1 · Wits +2 · Lore +1 · Spirit +4 · Presence +3
-*Traits:* **Two Strikes.** On each of his turns he can Move and attack **twice**, including a turn bought with Dread.
-**Ash Crown.** Below 35 Grit, the room fills with smoke. Every hero is Blinded beyond Reach unless they
-can see in darkness (a Stoneborn, or a Wildkin with night eyes).
-*Dread (1):* **Summon Soot.** Call 3 Ash Rats. *(2):* **Smother.** Grab a hero (escape DC 13).
-That hero takes 6 damage at the start of each round.
+*Spark:* **Bottomless** (Oddmark). His pockets have no bottom. This Spark is his alone, not one a hero can pick.
+*Traits:*
+- **Not Soulless.** He is alive, only chaos-addled.
+- **Two attacks.** On each of his turns he can Move and attack **twice**, including a turn bought with Dread. His
+  attacks are whatever he pulls out (roll a d6, or pick): **1** an anchor, **2** a rowboat, **3** a very angry goose,
+  **4** a church bell, **5** a chimney pot, **6** forty spoons.
+- **Lighthouse.** Below 35 Grit he pulls out a lighthouse. Leaping off it to topple him gets a Plunder.
+- **Counter: upend him.** Knock him Prone (any hero can try: an Action, Athletics DC 14), then a hero in Reach spends
+  an Action to shake him, with no Test. The island's heart and any pocketed hero fall out, and he can't pocket
+  anything until the end of his next turn.
+- **Inside a pocket.** A pocketed hero takes no damage and can't affect anything outside. On their turn they either
+  climb out (Athletics or Grace Test, DC 13; an ally in Reach can instead spend an Action to pull, Athletics DC 13) or
+  rummage (Wits Test, DC 12) for something useful the GM chooses: a rope, a lantern, a goat.
+- **Clash.** As an Ember-bearer he can be Clashed (core rules §6.13) by a hero who holds a Grudge against him.
+
+*Dread (2):* **Pocket It.** Cancel one arrow or spell that hit him. He throws it back with his next attack.
+*Dread (2):* **Pocket a hero.** A hero in Reach dodges vs DC 13 or goes in. One at a time.
 
 ---
 
@@ -128,16 +145,16 @@ Budget **threat points** equal to **2 × number of heroes**, adjusted by difficu
 
 ---
 
-## 5. Starter one-shot: *The Soot King's Hearth* (level 1, 3–4 hours)
+## 5. Starter one-shot: *The Pocketwarden* (level 1, 3–4 hours)
 
-*Ready to run under these rules in the [v0.29 playtest packet](../playtest/v0.29/soot-kings-hearth.md). Change both
-together. The app's [built-in copy](../data/adventures/soot-kings-hearth.json) and the
-[older packet](../playtest/soot-kings-hearth.md) still tell the v0.9 version.*
+*Ready to run in the [playtest packet](../playtest/v0.29/pocketwarden.md), and in the app as a
+[built-in adventure](../data/adventures/soot-kings-hearth.json). Change all three together. This is the summary.*
 
-**Hook:** The village of **Brindlecross** sits on a small island whose **heart**, a crystal deep under the village
-shrine, warms the whole valley. Three nights ago the heart began to go cold, and the island has started to shudder
-and drift. Soot-black rats now pour out of the old vent under the shrine. The elder offers 50 silver each, plus the
-hearth-blessing: everyone who helps gets a free long rest in town forever.
+**The truth:** **Hollis** was Brindlecross's heart-warden, a **Flamekeeper** and Ember-bearer sworn *"I will never
+leave the heart untended."* Years ago he left it to find a child lost in a storm. The child, **Oswin**, lived, but the
+Oath broke and chaos has been taking Hollis since. Three nights ago, remembering he must never leave the heart
+untended, he put it in his bottomless pocket. Without its heart the island is freezing, drifting faster every hour, and
+the Reach is leaking through the hole the heart left. Oswin is now the shrine-keeper, and a Flamekeeper too.
 
 | NPC | Might | Grace | Wits | Lore | Spirit | Presence |
 |---|:---:|:---:|:---:|:---:|:---:|:---:|
@@ -145,40 +162,84 @@ hearth-blessing: everyone who helps gets a free long rest in town forever.
 | Oswin | −1 | 0 | 0 | +2 | −1 | 0 |
 | The children | −1 | +1 | +1 | −1 | 0 | −1 |
 
+### The Drift track
+The island is sliding toward a **hail front**. Track it from **0 to 6**, up 1 at the end of each scene, at each short
+rest, and if the heroes fight the Grubbins. At **2** the island lurches (Athletics Tests take a Peril until the end of
+the next scene), at **4** hail falls down the vent, and at **6** the front hits (*Hail through the roof*, Scene 5). A
+party that moves straight through reaches the boss at 4 or 5.
+
+### Spark moments
+Plan at least one place where each hero's Spark can shine: Threadweave ropes the party down the shaft, Idle slows a
+hailstone, Null pockets something from the Pocketwarden. A Spark moment needs no rule: a fair use of the Spark works.
+
+### Scene 0: Caught in the drift (arrival)
+- The heroes' boat is dragged in the wake of an island moving far too fast, toward a grey wall of storm.
+- **Riding the wake in** is a **group Grace Test (DC 12)**; a Driftchaser or a Wayflame gives a Plunder. If fewer than
+  half succeed, the boat is wrecked: every hero takes **1d4** and the party loses its boat. A clever plan or a Spark
+  works too.
+
 ### Scene 1: The cold village (social / investigation)
-- Talk to the **elder Maren** (Friendly), the **shrine-keeper Oswin** (Wary, he's hiding something),
-  and **children** who saw "a crown of smoke."
-- **Oswin's secret:** he chipped a sliver off the heart to sell. A shard of a heart is a **Tether**, and worth a
-  fortune. A DC 12 Insight Test spots the lie, and a Persuade or Intimidate Test gets a confession. This gives a
-  Plunder later: the sliver can *rekindle* the heart.
+- **Elder Maren** (Friendly) offers 50 silver each and the hearth-blessing (a free long rest in Brindlecross for
+  ever), and lends the shrine's **Wayflame**.
+- **Oswin** (Wary) was the child. A DC 12 Insight Test spots the lie, and a DC 12 Persuade or Intimidate Test gets the
+  story. He hands over Hollis's **Tether** (it always points to the heart) and his **warden's seal**, and asks to come.
+- **The children** saw a man in a long coat pocket the shrine lamp.
+- **Oswin underground** doesn't fight. He moves on the turn of the hero leading him, and Hollis never attacks him.
 
-### Scene 2: The vent (exploration)
-- Descend 30 m. Group **Athletics** Test (DC 12) to climb down. Anyone who fails takes 1d6.
-- **Encounter:** 2 Ash Rat swarms + 1 Cinder Goblin. Easy.
+### Scene 2: The vent (a strange climb and a skirmish)
+- Gravity in the shaft has come loose and flips in patches. Group **Athletics** Test (DC 12); anyone who fails takes
+  1d6, and if fewer than half succeed the party lands scattered. A rope, a Spark or a plan gives a Plunder, and anyone
+  who spots that the patches move in a slow circle skips the Test.
+- **Encounter (Easy):** Bloatmice swarms and a Grubbin (2 + 1 for 3 heroes, 3 + 1 for 4, 3 + 2 for 5).
 
-### Scene 3: The brass corridor (puzzle / trap)
-- A **Hollow Sentry** guards a door, dormant. A DC 14 Craft or Arcana Test can deactivate it.
-  Failure wakes it.
-- A **steam vent trap** fills the hall: DC 12 Notice to spot it, dodge vs DC 12 or take 2d6.
+### Scene 3: The leak (a Reach Leak)
+- The hall above the heart's hollow. Each round, roll a d6 for the rule that breaks: **1–2** gravity tips sideways
+  (moving costs double, anyone can run on the walls), **3–4** heroes act lowest initiative first, **5–6** no sound
+  (spells and Tests that need speaking take a Peril).
+- A **Mistmimic** (a Reach Leak) wears Hollis's shape. Dispersed, it re-forms in the boss fight on **round 3** unless a
+  Flamekeeper seals the crack with *Seal the Breach*.
+- The **Unwoken Sentry** by the door wakes if the Tether comes within Near. The warden's seal makes it stand aside; a
+  DC 14 Craft or Arcana Test deactivates it, and failure wakes it.
 
-### Scene 4: The goblin camp (choice)
-- 4 Cinder Goblins serve the Soot King out of fear. Talking them over (Wary → Friendly) can turn
-  them into allies or guides. Fighting them is a Hard encounter.
-- **As allies** (core rules §6.10): each hero can take one goblin into the Soot King's fight. It acts on that hero's
-  turn, attacking at d20 + 2 and dodging at d20 + 2, and flees at 0 Grit. Any goblins left over guide the heroes
-  down to the heart.
+### Scene 4: The Grubbin camp (choice)
+- Four Grubbins, kept warm by a sliver of the heart in a lantern, serve the Pocketwarden so he won't pocket them
+  again. Talking them round (Wary → Friendly) makes them allies or guides; fighting them is a Hard encounter and
+  moves the Drift up 1.
+- **As allies** (core rules §6.10): each hero can take one into the boss fight. It acts on that hero's turn, attacks
+  and dodges at d20 + 2, and flees at 0 Grit. Guides give away the counter: upside down, he can't keep hold of
+  anything.
 
-### Scene 5: The Soot King's Hearth (boss)
-- A huge cavern with the island's heart in the center, nearly dark. The **Soot King**, a smoke elemental crowned
-  with ash, is feeding on the heart's last warmth.
-- **Terrain:** soot pits (Difficult terrain: entering one costs 2 zones of Speed, core rules §6.3), chains overhead
-  (Athletics to swing across zones), and the heart itself.
-- **Twist:** any hero can spend their Action touching the heart and making a **Spirit Test (DC 14)**.
-  Each success deals 10 radiant damage to the Soot King. With Oswin's sliver, the Test gets a Plunder.
-- **Victory:** the heart rekindles. Everyone levels up to 2 and gets a reward
-  (a +1 weapon or an *Ember Charm*: once per session, recover 1 Ember).
+### Scene 5: The Pocketwarden (boss)
+- A cavern heaped with everything Hollis ever pocketed. **Junk drifts** are Difficult terrain; **chains** swing a
+  hero to the hollow (Athletics DC 12).
+- **Hail through the roof** (Drift 6 only): each round a barrel-sized hailstone lands in a random zone (d4); everyone
+  there dodges vs DC 12 or takes 2d6. In Hollis's zone, he pockets it and throws it next.
+- **The heart** can't be touched until he's shaken. Then a hero in Reach of it can spend their Action on a **Spirit
+  Test (DC 14)**: each success deals 10 radiant damage to Hollis, and the Tether gives a Plunder. Hollis can give up
+  one attack to pocket it again.
+- **Redemption:** once the heart is out and Oswin is in Reach of Hollis, a hero can spend an Action on a **DC 14
+  Presence Test** to make Hollis recognize him. On a success the fight ends, his Oath is reignited (core rules §8.3)
+  and he is the shrine's guardian again.
+- **A Clash** puts all of his turns on one hero and shuts everyone else out, so warn the player first.
+- **Victory,** by redemption or by dropping him to 0 Grit: the heart goes home and the island settles. At Drift 6, half
+  the harbour is smashed, but nobody died.
+
+### Rewards
+- Everyone goes up to **level 2**. Oswin gives the party the **Brindlecross Tether**.
+- Each hero rolls a d8 on the table below, or takes an *Ember Charm* (once per session, recover 1 Ember).
+
+| d8 | From the Pocketwarden's pockets |
+|:---:|---|
+| 1 | A goat. It follows you everywhere and eats one rope a week |
+| 2 | A lighthouse lens. Focuses any light into a beam that reaches Extreme range |
+| 3 | A coat that's warm in any weather, with one ordinary pocket |
+| 4 | A ship's anchor that weighs nothing until you drop it |
+| 5 | A teapot that's always hot. Once per long rest, one cup recovers 1d6 Grit |
+| 6 | A map of an island that hasn't existed for forty years |
+| 7 | Forty silver spoons: 40 silver, or a very good throw |
+| 8 | A stopped pocket watch. Once per adventure, hold it up to gain a Plunder on initiative |
 
 ### Follow-up hooks
-- Who taught a smoke elemental to feed on island hearts? A soot-stained letter in the King's hoard is signed
-  **"the Ashen Choir."**
-- Oswin's buyer is still in the city of **Lanthorn**, waiting for a Tether.
+- A creased letter in one pocket, signed **"the Snuffers,"** offers to take off Hollis's hands "anything you can't bear
+  to put down. A light that never goes out, for instance." Who else have they written to?
+- An adventurer climbs out of another pocket, very cross, who thinks it's still the year they went in.

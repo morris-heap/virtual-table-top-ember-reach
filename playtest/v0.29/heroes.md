@@ -1,4 +1,4 @@
-# Emberreach — Ready-to-Play Heroes (rules v0.29)
+# Emberreach — Ready-to-Play Heroes (rules v0.30)
 
 Nine level 1 heroes, one for each Calling, each with a different **Spark**. Print one hero per player. Everything your
 hero can do is on the page; the [quickstart](quickstart.md) explains the rolls.
@@ -191,14 +191,14 @@ Will = Spirit 4.
 | Attack | To hit | Damage | Notes |
 |---|:---:|:---:|---|
 | Mace | +3 | d8 + 2, +1d4 fire | Versatile, one-handed with your shield. Searing Faith adds the fire |
-| Radiant Lash | +6 | 1d8 radiant | Spell, 0 Ember. Undead take a Peril next turn |
+| Radiant Lash | +6 | 1d8 radiant | Spell, 0 Ember. Soulless foes take a Peril next turn |
 
 **Spells** (cast with d20 + Spirit + Spellcraft, **+6**; casting is your Action)
 
 | Spell | Ember | Target / DC | Effect |
 |---|:---:|---|---|
 | Mend Wounds | 1 | Ally in reach, auto | Heal 2d6 + Spirit Grit |
-| Radiant Lash | 0 | 1 foe, Defense | 1d8 radiant damage. Undead take a Peril next turn |
+| Radiant Lash | 0 | 1 foe, Defense | 1d8 radiant damage. Soulless foes take a Peril next turn |
 | Bless | 1 | Allies in zone | Plunder on their next Test |
 
 - **Signature: Divine Casting.** You cast Divine spells with Spirit, and you always know Mend Wounds.
@@ -274,7 +274,7 @@ a zone full of rats.
 ## Lark Penhallow — Silvertongue
 
 *Human Silvertongue · Harbor busker · level 1.* A grinning busker with a quick blade and quicker lies, who can
-talk a goblin out of its own spear.
+talk a Grubbin out of its own teacup.
 
 > **Oath:** I will win back the song a Lanthorn lordling stole from my mother.
 
@@ -315,7 +315,8 @@ Spirit 0.
 apply). **Contact:** a gossip who hears every sailor's tale (Harbor busker).
 
 *Playing Lark:* talking is your fight. Persuade at +7 can turn a Wary foe Friendly, and a Friendly foe fights on
-your side. In a fight, stab whatever your friends are already next to.
+your side. In a fight, stab whatever your friends are already next to. Presence +4 also makes you the one to
+talk someone back to their senses.
 
 ---
 

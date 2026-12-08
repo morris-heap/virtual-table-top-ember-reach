@@ -326,16 +326,16 @@
       ]
     },
     {
-      "id": "soot-king",
-      "name": "The Soot King",
+      "id": "pocketwarden",
+      "name": "The Pocketwarden",
       "tier": "boss",
       "levelMin": 1,
       "levelMax": 2,
       "tags": [
         "boss",
-        "smoke",
-        "elemental",
-        "ash"
+        "ember-bearer",
+        "oathbreaker",
+        "warden"
       ],
       "defense": 14,
       "grit": 70,
@@ -345,12 +345,20 @@
       "resolve": null,
       "moves": "2",
       "traits": [
-        "Boss turns. After each hero's turn, the Soot King makes one attack or moves.",
-        "Ash Crown. Below 35 Grit, the room fills with smoke. Every hero is Blinded beyond Reach unless they can see in darkness (a Stoneborn, or a Wildkin with night eyes)."
+        "Ember-bearer with a broken Oath. Not Soulless.",
+        "He takes one turn for every two heroes, rounded up.",
+        "Two attacks. On each of his turns he can Move and attack twice.",
+        "Lighthouse. Below 35 Grit he pulls out a lighthouse. Leaping off it to topple him gets a Plunder.",
+        "Clash. A hero who holds a Grudge against him can call one.",
+        "Knock him Prone. Any hero can try with an Action: Athletics, DC 14.",
+        "Shake him. Before he stands, a hero in Reach spends an Action. No Test.",
+        "He can't pocket anything until the end of his next turn.",
+        "Climb out: an Athletics or Grace Test, DC 13.",
+        "Rummage: a Wits Test, DC 12."
       ],
       "dread": [
-        "(1) Summon Soot. Call 3 Ash Rats.",
-        "(2) Smother. Grab a hero (escape DC 13). That hero takes 6 damage at the start of each round."
+        "(2) Pocket It. Cancel one arrow or spell that hit him. He throws it back with his next attack.",
+        "(2) Pocket a hero. A hero in Reach dodges vs DC 13 or goes in. One at a time. No damage."
       ]
     },
     {

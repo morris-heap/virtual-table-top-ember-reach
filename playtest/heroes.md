@@ -159,14 +159,14 @@ Will = Spirit 4.
 | Attack | To hit | Damage | Notes |
 |---|:---:|:---:|---|
 | Mace | +3 | d8 + 2, +1d4 fire | Versatile, one-handed with your shield. Searing Faith adds the fire |
-| Radiant Lash | +6 | 1d8 radiant | Spell, 0 Ember. Undead take a Peril next turn |
+| Radiant Lash | +6 | 1d8 radiant | Spell, 0 Ember. Soulless foes take a Peril next turn |
 
 **Spells** (cast with d20 + Spirit + Spellcraft, **+6**; casting is your Action)
 
 | Spell | Ember | Target / DC | Effect |
 |---|:---:|---|---|
 | Mend Wounds | 1 | Ally in reach, auto | Heal 2d6 + Spirit Grit |
-| Radiant Lash | 0 | 1 foe, Defense | 1d8 radiant damage. Undead take a Peril next turn |
+| Radiant Lash | 0 | 1 foe, Defense | 1d8 radiant damage. Soulless foes take a Peril next turn |
 | Bless | 1 | Allies in zone | Plunder on their next Test |
 
 - **Signature: Divine Casting.** You cast Divine spells with Spirit, and you always know Mend Wounds.

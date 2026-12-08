@@ -11,7 +11,7 @@ import pregens from '../../../data/pregens.json'
 import cheatSheet from '../../../playtest/gm-cheat-sheet.md?raw'
 import heroesPage from '../../../playtest/heroes.md?raw'
 import quickstart from '../../../playtest/quickstart.md?raw'
-import packetAdventure from '../../../playtest/soot-kings-hearth.md?raw'
+import packetAdventure from '../../../playtest/v0.29/pocketwarden.md?raw'
 import {
   allowances, attributePoints, attributeValue, backgroundInfo, callingInfo, derive, mineralList, signed, skillBudget,
   spellList,
@@ -128,15 +128,21 @@ describe('the pre-made heroes (data/pregens.json)', () => {
   })
 })
 
-describe('the printed packet (playtest/)', () => {
+describe('the printed packet', () => {
+  // The adventure page is the current packet's (playtest/v0.29/); the other pages are the older packet the app follows.
   it('prints every foe with the adventure\'s numbers', () => {
     for (const foe of adventure.enemies) {
-      const line = new RegExp(`\\*\\*${foe.name}\\*\\* \\([^)]*\\) — Defense (\\d+) · Grit (\\d+)(?: each)? · Attack DC (\\d+) · ([^·]+) ·`)
-      const match = packetAdventure.match(line)
-      expect(match, foe.name).not.toBeNull()
-      expect(match!.slice(1, 4).map(Number)).toEqual([foe.defense, foe.grit, foe.attackDc])
-      expect(match![4]).toContain(foe.damage.split(' ')[0])
-      if (foe.willDc !== null) expect(packetAdventure).toContain(`Will DC ${foe.willDc}`)
+      // Each foe has a "### Name" heading, then a table: Defense | Grit | Attack DC | Damage | (Will DC |) Moves.
+      const at = packetAdventure.indexOf(`### ${foe.name}\n`)
+      expect(at, `pocketwarden.md has a stat block for ${foe.name}`).toBeGreaterThanOrEqual(0)
+      const [head, , row] = packetAdventure.slice(at).split('\n').filter(l => l.startsWith('|'))
+        .map(l => l.split('|').slice(1, -1).map(c => c.trim()))
+      const cell = (name: string) => row[head.indexOf(name)]
+      expect([cell('Defense'), cell('Grit').replace(' each', ''), cell('Attack DC')].map(Number), foe.name)
+        .toEqual([foe.defense, foe.grit, foe.attackDc])
+      expect(cell('Damage')).toContain(foe.damage.split(' ')[0])
+      expect(cell('Moves')).toBe(foe.moves)
+      if (foe.willDc !== null) expect(cell('Will DC')).toBe(String(foe.willDc))
       for (const trait of foe.traits) expect(flat(packetAdventure)).toContain(flat(trait))
     }
   })

@@ -20,6 +20,15 @@ The Emberreach is a hidden dimension tied to this world. It is a living force th
 - **It seeps through.** Where its influence is strongest, the world is wildest. Sky currents, monstrous beasts and drifting islands all come from the Reach.
 - **It changes people.** Its influence can affect living things organically. Emberkin are the clearest example.
 
+### The Flamekeepers
+
+The Flamekeepers are the order that steadies the Reach and brings order to its chaos. They don't fight the Reach, which is neither good nor evil. They tend it, the way you tend a fire: a fire that's kept gives warmth, and one that's let loose burns everything.
+
+- **Sealing leaks.** Where the Reach seeps through and the world's rules stop holding, Flamekeepers seal the breach. Only they can close a Reach Leak for good.
+- **Burning the Soulless.** Their holy fire works best against things with no living soul: the dead, automatons the Reach never woke, and the Leaks themselves.
+- **Keeping the hearts.** Flamekeeper shrines watch over island hearts. A heart-warden like Hollis of Brindlecross was one of them.
+- **Opposed by others.** Will-Readers want the Reach's chaos to run free, and Snuffers want to put out the Embers the Flamekeepers protect.
+
 ## Embers and Ember-bearers
 
 An Ember is a soul with unique properties, and only a rare few people have one. Every player hero is an Ember-bearer.
@@ -118,7 +127,7 @@ Heroes choose one of five ancestries and one of nine callings. Callings work lik
 | Anchor | Shield-bearer | Stands at the front so others don't have to |
 | Reachblade | Duelist | Fast, precise, deadly up close |
 | Rifter | Arcanist | Bends the raw physics of the world |
-| Flamekeeper | Healer-priest | Priest of the Flamekeepers: heals, protects and burns the unholy |
+| Flamekeeper | Healer-priest | Priest of the Flamekeepers, the order that steadies the Reach: heals, protects and burns the Soulless |
 | Driftchaser | Hunter-navigator | Hunts across the drift, reads the Reach's currents and shoots from cover |
 | Silvertongue | Rogue-bard | Charm, lies, poison and perfect timing |
 | Kilnheart | Mineral alchemist | Swallows the Reach's minerals and fires them in the gut |

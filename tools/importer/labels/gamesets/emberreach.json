@@ -797,6 +797,30 @@
       "grantedBy": {
         "spell": "Purify"
       }
+    },
+    "cast-seal-the-breach": {
+      "coverage": "manual",
+      "gaps": [
+        "narrative-outcome"
+      ],
+      "note": "Sealing a Reach Leak has no value to set: the GM applies it.",
+      "cost": {
+        "slots": {
+          "action": 1
+        },
+        "pay": {
+          "ember": 2
+        },
+        "overdraw": "gutter-one"
+      },
+      "builtIn": "manual",
+      "traits": [
+        "cast",
+        "divine"
+      ],
+      "grantedBy": {
+        "spell": "Seal the Breach"
+      }
     }
   }
 }

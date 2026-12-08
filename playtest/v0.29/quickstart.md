@@ -1,4 +1,4 @@
-# Emberreach Quickstart (rules v0.29)
+# Emberreach Quickstart (rules v0.30)
 
 *The Reach is pure chaos: islands drift, rivers run through the sky, and sea beasts swallow fleets. A rare few are
 born with an **Ember**, a soul that burns brighter than other people's. You are one of them. When Embers gather, they
@@ -182,5 +182,7 @@ backfires, or instead of a Complication when you succeed at a cost.
 
 ### Clashes
 
-Two Ember-bearers with a score to settle can duel inside a ring the Reach seals around them. There is no sworn enemy
-in tonight's adventure, so you can read about it later.
+Two Ember-bearers with a score to settle can duel inside a ring the Reach seals around them. If an Ember-bearer beats,
+humiliates or wrongs you or someone you protect, you can say out loud that you hold a **Grudge**. Then, as your Fast
+action, you can call a **Clash** on them from Near. Nothing crosses the Ring: you fight alone, without the party's
+Heat. Ask the GM for the rest before you call it.

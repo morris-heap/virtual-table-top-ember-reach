@@ -1,18 +1,26 @@
 {
-  "$comment": "Built-in adventure. Source of truth: rules/gm-guide.md §5. Change it with the GM guide and playtest/soot-kings-hearth.md (see CLAUDE.md).",
+  "$comment": "Built-in adventure, The Pocketwarden. Source of truth: rules/gm-guide.md §5. Change it with the GM guide and playtest/v0.29/pocketwarden.md (see CLAUDE.md). The id and file name keep the old title, because saved Games point at the id.",
   "id": "soot-kings-hearth",
-  "title": "The Soot King's Hearth",
-  "summary": "The ember that warms the village of Brindlecross has gone cold, and soot-black rats pour out of the old Forge vent. Descend, win over or defeat the goblins, and re-kindle the hearth.",
+  "title": "The Pocketwarden",
+  "summary": "Brindlecross is freezing and drifting toward a hail front: its old heart-warden has put the island's heart in his bottomless pocket. Get ashore, climb down through loose gravity, face a Reach Leak, win over the Grubbins, and turn him upside down, or bring him back.",
   "levelMin": 1,
   "levelMax": 1,
   "hours": "3-4",
   "soloPlayable": true,
   "scenes": [
     {
+      "id": "caught-in-the-drift",
+      "title": "Caught in the drift",
+      "type": "exploration",
+      "text": "The heroes' boat is dragged in the wake of a small island moving far too fast, toward a grey hail front. Ride the wake in (group Grace Test, DC 12; a Driftchaser or a Wayflame gives a Plunder): if fewer than half succeed, the boat is wrecked, every hero takes 1d4 and the party loses its boat. A clever plan or a Spark works too. Track the Drift from 0 to 6, up 1 after each scene, each short rest, and if the heroes fight the Grubbins. At 2 the island lurches (Peril on Athletics for a scene), at 4 hail falls down the vent, at 6 the front hits.",
+      "enemies": [],
+      "npcs": []
+    },
+    {
       "id": "cold-village",
       "title": "The cold village",
       "type": "social",
-      "text": "Talk to the elder Maren (Friendly), the shrine-keeper Oswin (Wary, he's hiding something), and the children who saw \"a crown of smoke.\" Oswin took a sliver of the ember to sell. A DC 12 Insight Test spots the lie, and a Persuade or Intimidate Test gets a confession. The sliver gives a Plunder later: it can re-kindle the hearth.",
+      "text": "Elder Maren (Friendly) offers 50 silver each and the hearth-blessing, and lends the shrine's Wayflame. Oswin, the Flamekeeper shrine-keeper (Wary), was the child the old warden Hollis left the heart to save. A DC 12 Insight Test spots the lie, and a Persuade or Intimidate Test (DC 12) gets the story: he hands over Hollis's Tether, which always points to the heart, and his warden's seal, and comes along. He doesn't fight: he moves on the turn of the hero leading him, and Hollis never attacks him. The children saw a man in a long coat pocket the shrine lamp.",
       "enemies": [],
       "npcs": [
         "maren",
@@ -23,14 +31,14 @@
       "id": "the-vent",
       "title": "The vent",
       "type": "exploration",
-      "text": "Descend 30 m. Make a group Athletics Test (DC 12) to climb down. Anyone who fails takes 1d6.",
+      "text": "Gravity in the shaft flips in patches. A group Athletics Test (DC 12) gets down; anyone who fails takes 1d6, and if fewer than half succeed the party lands scattered. A rope, a Spark or a clever plan gives a Plunder, and spotting that the patches circle skips the Test. Bloatmice and a Grubbin squabble over a giant teapot at the bottom.",
       "enemies": [
         {
-          "id": "ash-rat-swarm",
+          "id": "bloatmice",
           "count": 2
         },
         {
-          "id": "cinder-goblin",
+          "id": "grubbin",
           "count": 1
         }
       ],
@@ -38,12 +46,16 @@
     },
     {
       "id": "forge-corridor",
-      "title": "The Forge corridor",
+      "title": "The leak",
       "type": "puzzle",
-      "text": "A dormant Hollow Sentry guards a door. A DC 14 Craft or Arcana Test deactivates it, and failure wakes it. A steam vent trap fills the hall: DC 12 Notice to spot it, or dodge vs DC 12 and take 2d6.",
+      "text": "The hall above the heart's hollow, where the Reach leaks through a crack. Each round roll a d6: 1-2 gravity tips sideways (moving costs double, anyone can run on the walls), 3-4 heroes act lowest initiative first, 5-6 no sound (spoken spells and Tests take a Peril). A Mistmimic wears Hollis's shape. The Unwoken Sentry by the door wakes if the Tether comes within Near; the warden's seal makes it stand aside, and a DC 14 Craft or Arcana Test deactivates it. Dispersed, the Mistmimic returns in round 3 of the boss fight unless a Flamekeeper seals the crack with Seal the Breach.",
       "enemies": [
         {
-          "id": "hollow-sentry",
+          "id": "mistmimic",
+          "count": 1
+        },
+        {
+          "id": "unwoken-sentry",
           "count": 1
         }
       ],
@@ -51,12 +63,12 @@
     },
     {
       "id": "goblin-camp",
-      "title": "The goblin camp",
+      "title": "The Grubbin camp",
       "type": "choice",
-      "text": "Four Cinder Goblins serve the Soot King out of fear. Talking them over (Wary to Friendly) can turn them into allies or guides. Fighting them is a Hard encounter. As allies (core rules §6.10), each hero can take one goblin into the Soot King's fight: it acts on that hero's turn, attacks at d20 + 2, dodges at d20 + 2 and flees at 0 Grit. Any goblins left over guide the heroes down to the Hearth.",
+      "text": "Four Grubbins, warmed by a sliver of the heart in a lantern, serve the Pocketwarden so he won't pocket them again. Talking them round (Wary to Friendly) makes them allies or guides: each hero can take one into the boss fight, acting on that hero's turn, attacking and dodging at d20 + 2, fleeing at 0 Grit. Guides give away the counter: upside down, he can't keep hold of anything. Fighting them is a Hard encounter and moves the Drift up 1.",
       "enemies": [
         {
-          "id": "cinder-goblin",
+          "id": "grubbin",
           "count": 4
         }
       ],
@@ -64,12 +76,12 @@
     },
     {
       "id": "the-hearth",
-      "title": "The Soot King's Hearth",
+      "title": "The Pocketwarden",
       "type": "boss",
-      "text": "A huge chamber with the cold ember in the center. The Soot King, a smoke elemental crowned with ash, feeds on the ember's last heat. Terrain: soot pits (Difficult terrain: entering one costs 2 zones of Speed), chains overhead (Athletics to swing across zones), and the cold ember itself. Twist: any hero can spend their Action touching the ember and making a Spirit Test (DC 14). Each success deals 10 radiant damage to the Soot King, and Oswin's sliver gives the Test a Plunder. Victory: the ember reignites. Everyone levels up to 2 and gets a reward (a +1 weapon or an Ember Charm: once per session, recover 1 Ember).",
+      "text": "A cavern heaped with everything Hollis ever pocketed. Junk drifts are Difficult terrain, and chains swing a hero to the hollow (Athletics DC 12). At Drift 6 a barrel-sized hailstone lands each round (d4 for the zone, dodge DC 12 or 2d6). Knock him Prone (Athletics DC 14) and shake him to empty his pockets. With the heart out, a Spirit Test (DC 14) deals him 10 radiant damage (Plunder with the Tether). With the heart out and Oswin in Reach, a DC 14 Presence Test makes Hollis recognize him: the fight ends and his Oath is reignited. Either way the island settles. Everyone reaches level 2, the party gets the Brindlecross Tether, and each hero rolls on the pocket table or takes an Ember Charm.",
       "enemies": [
         {
-          "id": "soot-king",
+          "id": "pocketwarden",
           "count": 1
         }
       ],
@@ -78,8 +90,8 @@
   ],
   "enemies": [
     {
-      "id": "ash-rat-swarm",
-      "name": "Ash Rat Swarm",
+      "id": "bloatmice",
+      "name": "Bloatmice",
       "tier": "minion",
       "defense": 10,
       "grit": 1,
@@ -89,18 +101,19 @@
       "resolve": null,
       "moves": "2",
       "traits": [
-        "Each rat that drops lowers the swarm's damage by 1."
+        "Deflate. Each mouse that drops lowers the swarm's damage by 1.",
+        "A hit drops one mouse, and a Strong success drops a second."
       ],
       "dread": []
     },
     {
-      "id": "cinder-goblin",
-      "name": "Cinder Goblin",
+      "id": "grubbin",
+      "name": "Grubbin",
       "tier": "standard",
       "defense": 12,
       "grit": 9,
       "attackDc": 12,
-      "damage": "5 (spear)",
+      "damage": "5 (spoon-handled spear)",
       "willDc": null,
       "resolve": null,
       "moves": "2",
@@ -108,12 +121,33 @@
         "Skulk. Gains Hidden when in darkness."
       ],
       "dread": [
-        "(1) Fire Pot. Throws a pot at a zone. Every hero there dodges vs DC 12 or starts Aflame."
+        "(1) Scald Pot. Lobs a teapot of boiling tea at a zone. Every hero there dodges vs DC 12 or is Aflame."
       ]
     },
     {
-      "id": "hollow-sentry",
-      "name": "Hollow Sentry",
+      "id": "mistmimic",
+      "name": "Mistmimic",
+      "tier": "standard",
+      "defense": 13,
+      "grit": 12,
+      "attackDc": 13,
+      "damage": "5 cold",
+      "willDc": 12,
+      "resolve": null,
+      "moves": "2, flies",
+      "traits": [
+        "Borrowed Shape. It looks like Hollis.",
+        "Fog-bodied. Ordinary weapons pass through it for half damage.",
+        "Reach Leak, Soulless.",
+        "It can be dispersed, never killed."
+      ],
+      "dread": [
+        "(1) Dread Wail. Every hero in Near rolls Will vs Will DC 12 or becomes Frightened."
+      ]
+    },
+    {
+      "id": "unwoken-sentry",
+      "name": "Unwoken Sentry",
       "tier": "standard",
       "defense": 14,
       "grit": 14,
@@ -123,13 +157,14 @@
       "resolve": null,
       "moves": "1",
       "traits": [
-        "Immune to poison and fear. Takes double damage from Shatter and other thunder effects."
+        "Last Order. Immune to poison and fear.",
+        "Ringing Shell. Takes double damage from Shatter and other thunder effects."
       ],
       "dread": []
     },
     {
-      "id": "soot-king",
-      "name": "The Soot King",
+      "id": "pocketwarden",
+      "name": "The Pocketwarden",
       "tier": "boss",
       "defense": 14,
       "grit": 70,
@@ -139,12 +174,20 @@
       "resolve": null,
       "moves": "2",
       "traits": [
-        "Boss turns. After each hero's turn, the Soot King makes one attack or moves.",
-        "Ash Crown. Below 35 Grit, the room fills with smoke. Every hero is Blinded beyond Reach unless they can see in darkness (a Stoneborn, or a Wildkin with night eyes)."
+        "Ember-bearer with a broken Oath. Not Soulless.",
+        "He takes one turn for every two heroes, rounded up.",
+        "Two attacks. On each of his turns he can Move and attack twice.",
+        "Lighthouse. Below 35 Grit he pulls out a lighthouse. Leaping off it to topple him gets a Plunder.",
+        "Clash. A hero who holds a Grudge against him can call one.",
+        "Knock him Prone. Any hero can try with an Action: Athletics, DC 14.",
+        "Shake him. Before he stands, a hero in Reach spends an Action. No Test.",
+        "He can't pocket anything until the end of his next turn.",
+        "Climb out: an Athletics or Grace Test, DC 13.",
+        "Rummage: a Wits Test, DC 12."
       ],
       "dread": [
-        "(1) Summon Soot. Call 3 Ash Rats.",
-        "(2) Smother. Grab a hero (escape DC 13). That hero takes 6 damage at the start of each round."
+        "(2) Pocket It. Cancel one arrow or spell that hit him. He throws it back with his next attack.",
+        "(2) Pocket a hero. A hero in Reach dodges vs DC 13 or goes in. One at a time. No damage."
       ]
     }
   ],
@@ -154,20 +197,20 @@
       "name": "Maren",
       "role": "Village elder",
       "attitude": "friendly",
-      "description": "Leads Brindlecross and wants the hearth lit before the cold sets in.",
+      "description": "Leads Brindlecross and wants the heart warm again before the cold, or the hail, takes the old and the sick. Lends the party the shrine's Wayflame.",
       "secret": ""
     },
     {
       "id": "oswin",
       "name": "Oswin",
-      "role": "Shrine-keeper",
+      "role": "Shrine-keeper, a Flamekeeper",
       "attitude": "wary",
       "description": "Nervous and quick to change the subject.",
-      "secret": "Took a sliver of the ember to sell. A DC 12 Insight Test spots the lie, and Persuade or Intimidate gets a confession. The sliver gives a Plunder later."
+      "secret": "Was the child Hollis left the heart to save. Wears Hollis's Tether and keeps his warden's seal. A DC 12 Insight Test spots the lie, and Persuade or Intimidate gets the story."
     }
   ],
   "hooks": [
-    "Who taught a smoke elemental to eat embers? A soot-stained letter in the King's hoard is signed \"the Ashen Choir.\"",
-    "Oswin's buyer is still in the city of Lanthorn, waiting for an ember sliver."
+    "A creased letter in one pocket, signed \"the Snuffers,\" offers to take off Hollis's hands \"anything you can't bear to put down. A light that never goes out, for instance.\" Who else have they written to?",
+    "An adventurer climbs out of another pocket, very cross, who thinks it's still the year they went in."
   ]
 }

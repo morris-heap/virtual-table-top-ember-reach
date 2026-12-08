@@ -1,6 +1,6 @@
 {
   "$comment": "Hero creation data for the character sheet UI (VTTER-47). Source of truth: rules/core-rules.md §3 (making a hero, §3.1 starting points, ancestries, backgrounds, derived numbers), §4 (callings, §4.7 minerals), §5.3 (starting spells), §7.3 (kits). Change both together (see CLAUDE.md).",
-  "version": "0.29",
+  "version": "0.30",
   "attributePoints": { "points": 6, "max": 3, "atMax": 1, "low": -1, "atLow": 1 },
   "ancestryCapAtLevel1": 4,
   "freeSkillRanks": 2,
@@ -88,7 +88,7 @@
         { "name": "Stitch the Soul", "text": "During a rest, remove 1 extra Wound from one ally." },
         { "name": "Searing Faith", "text": "Your melee hits deal +1d4 fire damage." },
         { "name": "Last Rites", "cost": "Reaction · 2 Ember", "text": "An ally about to be taken Down stays at 1 Grit instead." },
-        { "name": "Beacon", "text": "Shed holy light. Undead and shadow foes take a Peril against you." },
+        { "name": "Beacon", "text": "Shed holy light. Soulless foes take a Peril against you." },
         { "name": "Shared Burden", "text": "When you heal someone, you also heal half that amount." }
       ],
       "kit": "A mace or staff, shield, medium armor, a holy symbol, bandages (3 uses: +1d6 Grit)", "shield": true
@@ -169,13 +169,14 @@
     ],
     "Divine": [
       { "name": "Mend Wounds", "ember": 1, "target": "Ally in reach, auto", "effect": "Heal 2d6 + Spirit Grit" },
-      { "name": "Radiant Lash", "ember": 0, "target": "1 foe, Defense", "effect": "1d8 radiant damage. Undead take a Peril next turn" },
+      { "name": "Radiant Lash", "ember": 0, "target": "1 foe, Defense", "effect": "1d8 radiant damage. Soulless foes take a Peril next turn" },
       { "name": "Bless", "ember": 1, "target": "Allies in zone", "effect": "Plunder on their next Test" },
       { "name": "Ward of Flame", "ember": 1, "target": "Ally", "effect": "+2 Dodge until the end of the scene" },
       { "name": "Rekindle", "ember": 3, "target": "Downed ally, DC 14", "effect": "Revive at half Grit and remove 1 Wound" },
-      { "name": "Smite the Dark", "ember": 2, "target": "1 foe, Resolve", "effect": "3d6 radiant damage, doubled against undead" },
+      { "name": "Smite the Dark", "ember": 2, "target": "1 foe, Resolve", "effect": "3d6 radiant damage, doubled against Soulless foes" },
       { "name": "Calm", "ember": 1, "target": "1 creature, Resolve", "effect": "Ends fear or rage. Hostile NPCs stop to talk" },
-      { "name": "Purify", "ember": 0, "target": "Utility", "effect": "Cleanse food, water, poison, or disease" }
+      { "name": "Purify", "ember": 0, "target": "Utility", "effect": "Cleanse food, water, poison, or disease" },
+      { "name": "Seal the Breach", "ember": 2, "target": "1 Reach Leak within Near (or where one was dispersed this scene), DC 14", "effect": "Seal it for good. Only a Flamekeeper can seal a Leak" }
     ]
   }
 }

@@ -7,7 +7,7 @@ A fantasy tabletop roleplaying game in the classic dungeon-crawl structure:
 a Game Master (the **Warden of Tales**, or just GM) runs the world, 3–5 players run heroes,
 and the group explores ruins, fights monsters, and levels up over a campaign.
 
-**Status:** v0.29 rules. The app still follows v0.9. Nothing has been playtested yet; the [v0.29 playtest packet](playtest/v0.29/README.md) is ready.
+**Status:** v0.30 rules. The app still follows v0.9. Nothing has been playtested yet; the [v0.29 playtest packet](playtest/v0.29/README.md) is ready.
 
 ## The pitch
 
@@ -66,6 +66,8 @@ who can carry light into the dark and bring treasure back.
 - **v0.9:** starting Attributes are a point-buy: 6 points, +3 on one Attribute at most, one may drop to −1 (done).
 - **v0.29:** initiative, Boss turns, Heat, Plunder and Peril, two new Callings, Sparks, Oathbreaks and Clashes (rules written, and the
   [paper playtest packet](playtest/v0.29/README.md) is ready; app to follow).
+- **v0.30:** Soulless replaces undead, Reach Leaks and *Seal the Breach*, and the Flamekeepers in the lore. The starter
+  adventure is now *The Pocketwarden*.
 - **Digital companion (in progress):** the Test roller and Heat tracker are live. The API for saved
   characters and sign-in (Cognito, VTTER-53) are live. Signed-in players get a Home with their heroes and
   adventures, a profile with a player ID and a Game Master switch, and can write private adventures (VTTER-71).
