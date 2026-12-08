@@ -1,8 +1,11 @@
 // Heroes saved before rules v0.29 (VTTER-173) or v0.30 (VTTER-199): the old names and spell text change on every read and save.
 import { describe, expect, it } from 'vitest'
+import bestiary from '../../data/bestiary.json'
 import core from '../../data/core.json'
 import creation from '../../data/creation.json'
-import { migrateSheet, olderRules } from '../src/migrate.ts'
+import foeRenames from '../../data/foe-renames.json'
+import { parseAdventure } from '../src/adventure.ts'
+import { migrateAdventure, migrateFoe, migrateFoeRef, migrateSheet, olderRules } from '../src/migrate.ts'
 import { parseSheet } from '../src/sheet.ts'
 
 const old = {
@@ -95,5 +98,53 @@ describe('migrating a hero to the v0.30 spell text (Soulless)', () => {
   it('never rewrites a spell the player changed', () => {
     const own = { name: 'Smite the Dark', effect: '3d6 radiant damage, doubled against undead and ghosts' }
     expect(migrateSheet({ spells: [own] }).spells[0].effect).toBe(own.effect)
+  })
+})
+
+describe('migrating saved foes to the v0.30 bestiary (VTTER-200)', () => {
+  const bestiaryNames = new Set(bestiary.enemies.map(e => e.name))
+  const saved = {
+    id: 'cinder-goblin', name: 'Cinder Goblin', tier: 'standard', defense: 12, grit: 9, attackDc: 12, damage: '5 (spear)',
+    willDc: null, resolve: null, moves: '2', traits: ['Skulk. Gains Hidden when in darkness.', 'Loves shiny things.'],
+    dread: ['(1) Fire Pot. Throws a pot at a zone. Every hero there dodges vs DC 12 or starts Aflame.'],
+  }
+
+  it('gives every old bestiary foe a name the bestiary has, and every line the new block has', () => {
+    for (const [old, { name, lines }] of Object.entries(foeRenames.foes)) {
+      expect(bestiaryNames, old).toContain(name)
+      const now = bestiary.enemies.find(e => e.name === name)!
+      for (const line of Object.values<string>(lines)) expect([...now.traits, ...now.dread], `${old}: ${line}`).toContain(line)
+    }
+  })
+
+  it('renames a saved foe and its catalogue lines, and keeps its numbers and what the author wrote', () => {
+    const foe = migrateFoe(saved)
+    expect(foe).toMatchObject({ id: 'cinder-goblin', name: 'Grubbin', defense: 12, grit: 9, attackDc: 12, damage: '5 (spear)' })
+    expect(foe.traits).toEqual(['Skulk. Gains Hidden when in darkness.', 'Loves shiny things.'])
+    expect(foe.dread[0]).toMatch(/^\(1\) Scald Pot\./)
+  })
+
+  it('turns "Undead" into Soulless on any foe, even one the author renamed', () => {
+    const own = migrateFoe({ name: 'Uncle Bones', traits: ['Undead. Immune to fear and poison.'], dread: [] })
+    expect(own).toEqual({ name: 'Uncle Bones', traits: ['Soulless. Immune to fear and poison.'], dread: [] })
+  })
+
+  it('changes nothing the second time, and nothing on a foe it does not know', () => {
+    const once = migrateAdventure({ title: 'Caves', enemies: [saved] })
+    expect(migrateAdventure(once)).toEqual(once)
+    const other = { name: 'Wolf', traits: ['Pack.'], dread: [] }
+    expect(migrateFoe(other)).toEqual(other)
+    expect(migrateAdventure({ title: 'No foes' })).toEqual({ title: 'No foes' })
+  })
+
+  it('points a map Entity at the renamed foe, and leaves every other object alone', () => {
+    expect(migrateFoeRef({ kind: 'entity', ref: { foe: 'Hollow Sentry' } })).toEqual({ kind: 'entity', ref: { foe: 'Unwoken Sentry' } })
+    const typed = { kind: 'entity', ref: { foe: 'Grandma' } }
+    expect(migrateFoeRef(typed)).toBe(typed)
+    expect(migrateFoeRef({ kind: 'space' })).toEqual({ kind: 'space' })
+  })
+
+  it('renames the foes of an adventure saved from a tab still running the old app', () => {
+    expect(parseAdventure({ title: 'x', enemies: [saved] }).enemies[0].name).toBe('Grubbin')
   })
 })

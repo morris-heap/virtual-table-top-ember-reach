@@ -4,7 +4,7 @@
 import { BatchGetCommand, DeleteCommand, GetCommand, QueryCommand, UpdateCommand, type DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb'
 import type { AdventureDraft, AdventureRecord, AdventureSummary } from './adventure.ts'
 import { DatabaseUnavailable, type AdventureStore, type CharacterStore, type ProfileStore } from './handler.ts'
-import { migrateSheet } from './migrate.ts'
+import { migrateAdventure, migrateSheet } from './migrate.ts'
 import { FIND_PK, findKey, foldedName, NAME_SEARCH, newPlayerId, type FoundPlayer, type ProfilePatch, type ProfileRecord } from './profile.ts'
 import type { CharacterRecord, CharacterSheet, CharacterSummary } from './sheet.ts'
 
@@ -405,5 +405,5 @@ function toHero<T extends { id: string }>(item: T & { kind?: string }): T {
 
 function toAdventure(item: AdventureRecord & { kind?: string }): AdventureRecord {
   const { kind: _kind, ...rest } = item
-  return { ...rest, id: item.id.slice(ADVENTURE_PREFIX.length) }
+  return migrateAdventure({ ...rest, id: item.id.slice(ADVENTURE_PREFIX.length) })
 }

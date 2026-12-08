@@ -3,6 +3,7 @@
 // editor can say what's wrong before saving.
 
 import mapData from '../../../data/map.json'
+import { migrateFoeRef } from '../../../api/src/migrate.ts'
 import {
   DEFAULT_GAME_SET, findGameSet, gameSetOf, materialOf, propertyDefOf,
   type Effect, type PropertyDef, type PropScalar, type PropValue, type Role, type ValueSpec,
@@ -196,7 +197,8 @@ function toCurrentKind(o: MapObject): MapObject {
   const type = typeDef(o.type)
   const out = type?.marker && o.kind === 'static' ? { ...o, kind: type.kind } : { ...o }
   if (!picksMaterial(out.kind)) delete out.material
-  return out
+  // A foe renamed for v0.30 (VTTER-200) keeps its Entity pointing at it.
+  return migrateFoeRef(out)
 }
 
 /** An empty map: one cavern Enclosure with a rock floor would be presumptuous, so it really is empty. */

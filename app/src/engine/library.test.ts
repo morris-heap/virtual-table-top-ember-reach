@@ -34,9 +34,9 @@ describe('the libraries', () => {
 
 describe('search', () => {
   it('finds by name, tag and ability, ignoring case, needing every word', () => {
-    expect(searchEnemies({ ...any, text: 'WOLF' }).map(e => e.id)).toContain('reach-wolf')
-    expect(searchEnemies({ ...any, text: 'undead fear' }).length).toBeGreaterThan(0)
-    expect(searchEnemies({ ...any, text: 'wolf zzzz' })).toEqual([])
+    expect(searchEnemies({ ...any, text: 'HOUND' }).map(e => e.id)).toContain('skiphound')
+    expect(searchEnemies({ ...any, text: 'soulless fear' }).length).toBeGreaterThan(0)
+    expect(searchEnemies({ ...any, text: 'hound zzzz' })).toEqual([])
   })
   it('filters by tier and by level', () => {
     expect(searchEnemies({ ...any, tier: 'boss' }).every(e => e.tier === 'boss')).toBe(true)

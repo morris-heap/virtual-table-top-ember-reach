@@ -107,7 +107,7 @@ describe('warnings (same rules as the API)', () => {
         { id: 'o5', kind: 'portal', type: 'door', on: 'o3', links: ['o4'], at: [1247, 1] },
         { id: 'o6', kind: 'space', type: 'steam-vents', on: 'o3', at: [342, 3], gmOnly: true, note: 'Notice DC 12.',
           props: { hidden: 12, hazard: { damage: '2d6', dodge: 12, on: 'enter', every: 'each' } } },
-        { id: 'o7', kind: 'entity', type: 'foe', on: 'o3', at: [377, 1], ref: { foe: 'Hollow Sentry' }, gmOnly: true },
+        { id: 'o7', kind: 'entity', type: 'foe', on: 'o3', at: [377, 1], ref: { foe: 'Unwoken Sentry' }, gmOnly: true },
       ],
     }
     expect(mapWarnings(m)).toEqual([])

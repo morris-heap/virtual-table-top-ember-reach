@@ -55,7 +55,7 @@ Platform objects decide **who may see and change what**, so they are never edita
 | **Adventure** | A written story of Chapters and Scenes, with Entities, checks and endings | The Soot King's Hearth | What an RPG Game is played from. Holds no play progress | Live |
 | **Chapter** | An ordered group of Scenes sharing up to one Map | Chapter 1: The village | Organizes long Adventures and branching paths | VTTER-75 |
 | **Scene** | The current situation players are in, from an Adventure | The cold village (social), The vent (exploration) | The unit of RPG play | Live |
-| **Encounter** | One challenge inside a Scene: Entities, DiceChecks, rewards | 2 Ash Rat swarms + 1 Cinder Goblin | Sets how hard a Scene is | Foe list live, rest VTTER-75 |
+| **Encounter** | One challenge inside a Scene: Entities, DiceChecks, rewards | 2 Bloatmice swarms + 1 Grubbin | Sets how hard a Scene is | Foe list live, rest VTTER-75 |
 | **Scenario** | A self-contained battle: Sides, forces, setup, objectives, length, victory conditions | Hold the Spillway, Three-Way Salvage | What a battle Game is played from. Decides who wins | Planned |
 
 ### Place

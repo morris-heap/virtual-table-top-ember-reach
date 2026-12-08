@@ -36,7 +36,7 @@ const forge = (): RawMap => ({
     { id: 'o6', kind: 'space', type: 'steam-vents', name: 'Steam vents', on: 'o3', at: [342, 3], gmOnly: true,
       props: { hidden: 12, hazard: { damage: '2d6', dodge: 12, on: 'enter', every: 'each' } },
       note: 'Notice DC 12 to spot. Dodge DC 12 or 2d6.' },
-    { id: 'o7', kind: 'entity', type: 'foe', on: 'o3', at: [377, 1], ref: { foe: 'Hollow Sentry' }, gmOnly: true },
+    { id: 'o7', kind: 'entity', type: 'foe', on: 'o3', at: [377, 1], ref: { foe: 'Unwoken Sentry' }, gmOnly: true },
   ],
 })
 

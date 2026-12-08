@@ -2,8 +2,8 @@
   "$comment": "Library of ready-made enemies for adventure authors. Original content only. Numbers follow rules/gm-guide.md §2.2 by level band; tags are for search. Change both together (see CLAUDE.md).",
   "enemies": [
     {
-      "id": "ash-rat-swarm",
-      "name": "Ash Rat Swarm",
+      "id": "bloatmice",
+      "name": "Bloatmice",
       "tier": "minion",
       "levelMin": 1,
       "levelMax": 2,
@@ -21,13 +21,14 @@
       "resolve": null,
       "moves": "2",
       "traits": [
-        "Each rat that drops lowers the swarm's damage by 1."
+        "Mice that puff up to the size of a dog when startled, then deflate with a squeak. Size is the rule they break.",
+        "Deflate. Each mouse that drops lowers the swarm's damage by 1."
       ],
       "dread": []
     },
     {
-      "id": "cave-spider-swarm",
-      "name": "Cave Spider Swarm",
+      "id": "hailmites",
+      "name": "Hailmites",
       "tier": "minion",
       "levelMin": 1,
       "levelMax": 3,
@@ -35,7 +36,7 @@
         "beast",
         "vermin",
         "swarm",
-        "cave",
+        "cold",
         "poison"
       ],
       "defense": 10,
@@ -46,20 +47,21 @@
       "resolve": null,
       "moves": "2, climbs",
       "traits": [
-        "Venom. A hit also gives the target a Peril on Might Tests until the end of the scene."
+        "Crystal mites that hatch inside ship-sized hailstones and crunch out hungry. Size again: a whole nest fits in one stone.",
+        "Frostbite. A hit also gives the target a Peril on Might Tests until the end of the scene."
       ],
       "dread": []
     },
     {
-      "id": "bone-pilgrim",
-      "name": "Bone Pilgrim",
+      "id": "afterwalker",
+      "name": "Afterwalker",
       "tier": "minion",
       "levelMin": 1,
       "levelMax": 4,
       "tags": [
-        "undead",
+        "soulless",
         "swarm",
-        "crypt"
+        "road"
       ],
       "defense": 11,
       "grit": 1,
@@ -69,46 +71,48 @@
       "resolve": null,
       "moves": "2",
       "traits": [
-        "Undead. Immune to fear and poison.",
-        "Hollow. Takes double damage from Shatter and other thunder effects."
+        "A Reach-echo of someone who walked one road so often that the road remembers them. Time is the rule they break.",
+        "Soulless. Immune to fear and poison.",
+        "Hollow Echo. Takes double damage from Shatter and other thunder effects."
       ],
       "dread": []
     },
     {
-      "id": "cinder-goblin",
-      "name": "Cinder Goblin",
+      "id": "grubbin",
+      "name": "Grubbin",
       "tier": "standard",
       "levelMin": 1,
       "levelMax": 2,
       "tags": [
-        "goblin",
         "humanoid",
-        "fire"
+        "scavenger",
+        "wreckage"
       ],
       "defense": 12,
       "grit": 9,
       "attackDc": 12,
-      "damage": "5 (spear)",
+      "damage": "5 (spoon-handled spear)",
       "willDc": null,
       "resolve": null,
       "moves": "2",
       "traits": [
+        "Knee-high scavengers who live in drift-wreckage and wear teacups as helmets. Small enough to hide under their own hats.",
         "Skulk. Gains Hidden when in darkness."
       ],
       "dread": [
-        "(1) Fire Pot. Throws a pot at a zone. Every hero there dodges vs DC 12 or starts Aflame."
+        "(1) Scald Pot. Lobs a teapot of boiling tea at a zone. Every hero there dodges vs DC 12 or is Aflame."
       ]
     },
     {
-      "id": "hollow-sentry",
-      "name": "Hollow Sentry",
+      "id": "unwoken-sentry",
+      "name": "Unwoken Sentry",
       "tier": "standard",
       "levelMin": 1,
       "levelMax": 3,
       "tags": [
+        "soulless",
         "construct",
-        "automaton",
-        "forge"
+        "automaton"
       ],
       "defense": 14,
       "grit": 14,
@@ -118,20 +122,22 @@
       "resolve": null,
       "moves": "1",
       "traits": [
-        "Immune to poison and fear. Takes double damage from Shatter and other thunder effects."
+        "An automaton the Reach never gave a soul. It follows its last order forever.",
+        "Last Order. Immune to poison and fear. Ringing Shell: takes double damage from Shatter and other thunder effects."
       ],
       "dread": []
     },
     {
-      "id": "reach-wolf",
-      "name": "Reach Wolf",
+      "id": "skiphound",
+      "name": "Skiphound",
       "tier": "standard",
       "levelMin": 1,
       "levelMax": 2,
       "tags": [
         "beast",
-        "wolf",
-        "wild"
+        "hound",
+        "water",
+        "pack"
       ],
       "defense": 12,
       "grit": 10,
@@ -141,21 +147,23 @@
       "resolve": null,
       "moves": "3",
       "traits": [
-        "Pack. +2 damage if another wolf is next to the target."
+        "A lean, otter-faced hound that runs across water like a skipped stone: three bounces, then a bite. Hunts in packs.",
+        "Pack. +2 damage if another Skiphound is next to the target."
       ],
       "dread": [
-        "(1) Drag Down. A hit knocks the target prone."
+        "(1) Last Bounce. A hit knocks the target Prone."
       ]
     },
     {
-      "id": "smoke-wraith",
-      "name": "Smoke Wraith",
+      "id": "mistmimic",
+      "name": "Mistmimic",
       "tier": "standard",
       "levelMin": 1,
       "levelMax": 3,
       "tags": [
-        "undead",
-        "spirit",
+        "soulless",
+        "reach-leak",
+        "fog",
         "cold",
         "fear"
       ],
@@ -167,48 +175,52 @@
       "resolve": null,
       "moves": "2, flies",
       "traits": [
-        "Takes half damage from non-magic weapons."
+        "Fog that pours out where the Reach seeps through and takes the shape of the last thing it saw.",
+        "Reach Leak. At 0 Grit it is dispersed for the scene, not killed. It re-forms later unless a Flamekeeper casts Seal the Breach.",
+        "Fog-bodied. Takes half damage from non-magic weapons."
       ],
       "dread": [
         "(1) Dread Wail. Every hero in Near range rolls Will vs Will DC 12 or becomes Frightened."
       ]
     },
     {
-      "id": "bandit-cutthroat",
-      "name": "Bandit Cutthroat",
+      "id": "drift-raider",
+      "name": "Drift Raider",
       "tier": "standard",
       "levelMin": 1,
       "levelMax": 2,
       "tags": [
-        "bandit",
+        "raider",
         "humanoid",
-        "road"
+        "pirate"
       ],
       "defense": 12,
       "grit": 10,
       "attackDc": 12,
-      "damage": "5 (knife)",
+      "damage": "5 (boarding knife)",
       "willDc": null,
       "resolve": null,
       "moves": "2",
       "traits": [
+        "A pirate who leaps between drifting islands on rope and nerve.",
         "Dirty Fighter. +1 damage against a hero who has a Peril."
       ],
       "dread": [
-        "(1) Dust in the Eyes. A hero in reach dodges vs DC 12 or takes a Peril on their next Test."
+        "(1) Salt Spray. A hero in reach dodges vs DC 12 or takes a Peril on their next Test."
       ]
     },
     {
-      "id": "bandit-archer",
-      "name": "Bandit Archer",
+      "id": "kite-raider",
+      "name": "Kite Raider",
       "tier": "standard",
       "levelMin": 1,
       "levelMax": 2,
       "tags": [
-        "bandit",
+        "raider",
         "humanoid",
-        "road",
-        "ranged"
+        "pirate",
+        "ranged",
+        "flier"
       ],
       "defense": 12,
       "grit": 8,
@@ -218,22 +230,23 @@
       "resolve": null,
       "moves": "2",
       "traits": [
-        "Volley. Attacks at Far range without a Peril."
+        "A raider shooting from a harness kite on the sky currents.",
+        "Riding the Current. Attacks at Far range without a Peril."
       ],
       "dread": [
         "(1) Pin Down. A hit means the target cannot move on their next turn."
       ]
     },
     {
-      "id": "slag-hound",
-      "name": "Slag Hound",
+      "id": "thudpup",
+      "name": "Thudpup",
       "tier": "standard",
       "levelMin": 1,
       "levelMax": 3,
       "tags": [
         "beast",
-        "fire",
-        "forge"
+        "hound",
+        "fire"
       ],
       "defense": 12,
       "grit": 11,
@@ -243,22 +256,24 @@
       "resolve": null,
       "moves": "3",
       "traits": [
-        "Hot Hide. A hero who hits it in melee takes 1 fire damage.",
+        "A dog as heavy as an anvil, and as hot as one fresh from the fire. When it's happy, it falls upward.",
+        "Anvil-hot. A hero who hits it in melee takes 1 fire damage.",
         "Immune to fire."
       ],
       "dread": [
-        "(1) Ember Bark. Every hero in Near range dodges vs DC 12 or starts Aflame."
+        "(1) Happy Landing. It falls up, then comes down in a shower of sparks: every hero in Near range dodges vs DC 12 or starts Aflame."
       ]
     },
     {
-      "id": "tomb-shambler",
-      "name": "Tomb Shambler",
+      "id": "barnacle-hulk",
+      "name": "Barnacle Hulk",
       "tier": "standard",
       "levelMin": 1,
       "levelMax": 3,
       "tags": [
-        "undead",
-        "crypt"
+        "soulless",
+        "drowned",
+        "sea"
       ],
       "defense": 11,
       "grit": 16,
@@ -268,22 +283,23 @@
       "resolve": null,
       "moves": "1",
       "traits": [
+        "A drowned sailor so crusted with barnacles he's more reef than man.",
         "Slow. Acts last in the Foes' Phase.",
-        "Undead. Immune to fear and poison."
+        "Soulless. Immune to fear and poison."
       ],
       "dread": []
     },
     {
-      "id": "bandit-captain",
-      "name": "Bandit Captain",
+      "id": "paper-admiral",
+      "name": "Paper Admiral",
       "tier": "elite",
       "levelMin": 1,
       "levelMax": 3,
       "tags": [
-        "bandit",
+        "raider",
         "humanoid",
-        "leader",
-        "road"
+        "pirate",
+        "leader"
       ],
       "defense": 14,
       "grit": 30,
@@ -293,36 +309,38 @@
       "resolve": null,
       "moves": "2",
       "traits": [
-        "Commander. Allied bandits get +1 damage."
+        "Wears a huge hat folded from stolen charts. Every chart is out of date.",
+        "Commander. Allied raiders get +1 damage."
       ],
       "dread": [
-        "(2) Parry. Cancel one hit against the captain."
+        "(2) Parry. Cancel one hit against the admiral."
       ]
     },
     {
-      "id": "ember-drake",
-      "name": "Ember Drake",
+      "id": "gale-ray",
+      "name": "Gale Ray",
       "tier": "elite",
       "levelMin": 2,
       "levelMax": 4,
       "tags": [
-        "drake",
-        "dragonkin",
-        "fire",
-        "flier"
+        "beast",
+        "sky",
+        "flier",
+        "fire"
       ],
       "defense": 14,
       "grit": 40,
       "attackDc": 14,
-      "damage": "8 bite + 4 burning",
+      "damage": "8 sting + 4 burning",
       "willDc": null,
       "resolve": null,
       "moves": "2, flies",
       "traits": [
-        "Immune to fire."
+        "A manta ray that swims the sky currents, baked by the sun, and dives like a falling sail.",
+        "Sun-baked. Immune to fire."
       ],
       "dread": [
-        "(2) Flame Breath. Line attack. Dodge vs DC 14 or take 12 fire damage (half on a success at a cost)."
+        "(2) Sunstreak. Line attack. Dodge vs DC 14 or take 12 fire damage (half on a success at a cost)."
       ]
     },
     {
@@ -362,8 +380,8 @@
       ]
     },
     {
-      "id": "glass-wasp-swarm",
-      "name": "Glass Wasp Swarm",
+      "id": "prismgnats",
+      "name": "Prismgnats",
       "tier": "minion",
       "levelMin": 3,
       "levelMax": 5,
@@ -372,7 +390,7 @@
         "vermin",
         "swarm",
         "flier",
-        "poison"
+        "light"
       ],
       "defense": 12,
       "grit": 1,
@@ -382,45 +400,46 @@
       "resolve": null,
       "moves": "3, flies",
       "traits": [
-        "Brittle. Each wasp that drops lowers the swarm's damage by 1.",
-        "Sting. A hit also gives the target a Peril on Grace Tests until the end of their next turn."
+        "Insects that split light into blinding rainbows.",
+        "Brittle. Each gnat that drops lowers the swarm's damage by 1.",
+        "Dazzle. A hit also gives the target a Peril on Grace Tests until the end of their next turn."
       ],
       "dread": []
     },
     {
-      "id": "ashen-knight",
-      "name": "Ashen Knight",
+      "id": "shellknight",
+      "name": "Shellknight",
       "tier": "standard",
       "levelMin": 3,
       "levelMax": 5,
       "tags": [
-        "undead",
-        "knight",
-        "humanoid"
+        "beast",
+        "crab",
+        "armored"
       ],
       "defense": 14,
       "grit": 18,
       "attackDc": 13,
-      "damage": "7 (sword)",
+      "damage": "7 (claw)",
       "willDc": null,
       "resolve": null,
       "moves": "2",
       "traits": [
-        "Cinder Plate. Reduce the first hit against it each round by 2."
+        "A giant hermit crab that moved into an empty suit of armor.",
+        "Borrowed Plate. Reduce the first hit against it each round by 2."
       ],
       "dread": [
-        "(1) Shield Bash. The target knocks prone unless they dodge vs DC 13."
+        "(1) Claw Shove. The target knocks prone unless they dodge vs DC 13."
       ]
     },
     {
-      "id": "bog-lurker",
-      "name": "Bog Lurker",
+      "id": "puddlemaw",
+      "name": "Puddlemaw",
       "tier": "standard",
       "levelMin": 3,
       "levelMax": 4,
       "tags": [
         "beast",
-        "swamp",
         "water",
         "ambusher"
       ],
@@ -432,46 +451,49 @@
       "resolve": null,
       "moves": "2, swims",
       "traits": [
-        "Ambush. It is Hidden while submerged. Its first attack from hiding adds +2 to its Attack DC."
+        "A creature that disguises itself as a puddle, like an anglerfish with its mouth open. It is much deeper than it looks.",
+        "Ambush. It is Hidden while it looks like a puddle. Its first attack from hiding adds +2 to its Attack DC."
       ],
       "dread": [
-        "(1) Drag Under. Grab a hero (escape DC 13). A held hero takes 3 damage at the start of each round."
+        "(1) Swallow. Grab a hero (escape DC 13). A held hero takes 3 damage at the start of each round."
       ]
     },
     {
-      "id": "veil-witch",
-      "name": "Veil Witch",
+      "id": "will-reader",
+      "name": "Will-Reader",
       "tier": "standard",
       "levelMin": 3,
       "levelMax": 5,
       "tags": [
         "humanoid",
         "caster",
-        "witch",
+        "cult",
         "curse"
       ],
       "defense": 13,
       "grit": 14,
       "attackDc": 13,
-      "damage": "6 (hexbolt, Near)",
+      "damage": "6 (Reach-bolt, Near)",
       "willDc": 13,
       "resolve": 12,
       "moves": "2",
       "traits": [
-        "Veil. Attacks against her from beyond Reach take a Peril."
+        "A cultist who swears they know what the Reach wants, and acts on it. Will-Readers want its chaos to run free.",
+        "Bent Air. Attacks against them from beyond Reach take a Peril."
       ],
       "dread": [
-        "(1) Hex Knot. One hero rolls Will vs Will DC 13 or takes a Peril on all Tests until the end of the witch's next turn."
+        "(1) Twist of Fate. One hero rolls Will vs Will DC 13 or takes a Peril on all Tests until the end of the Will-Reader's next turn."
       ]
     },
     {
-      "id": "mirror-stalker",
-      "name": "Mirror Stalker",
+      "id": "echoling",
+      "name": "Echoling",
       "tier": "standard",
       "levelMin": 3,
       "levelMax": 5,
       "tags": [
-        "fey",
+        "soulless",
+        "reach-leak",
         "trickster",
         "ambusher"
       ],
@@ -483,47 +505,50 @@
       "resolve": null,
       "moves": "3",
       "traits": [
-        "Reflection. When a hero misses it by 5 or more, the hero takes 2 damage."
+        "A Reach Leak that copies whatever you did last turn, a beat late, with no soul of its own.",
+        "Echo. When a hero misses it by 5 or more, the miss comes back a beat late: the hero takes 2 damage.",
+        "Reach Leak. At 0 Grit it is dispersed for the scene, not killed. It re-forms later unless a Flamekeeper casts Seal the Breach."
       ],
       "dread": [
-        "(1) Borrowed Face. It looks like one hero until it attacks or is hit."
+        "(1) Your Face, Late. It looks like one hero until it attacks or is hit."
       ]
     },
     {
-      "id": "chain-warden",
-      "name": "Chain Warden",
+      "id": "sinkerjaw",
+      "name": "Sinkerjaw",
       "tier": "elite",
       "levelMin": 3,
       "levelMax": 5,
       "tags": [
-        "construct",
-        "prison",
-        "forge"
+        "beast",
+        "turtle",
+        "water"
       ],
       "defense": 14,
       "grit": 28,
       "attackDc": 13,
-      "damage": "7 x2 (chains, reach 2 zones)",
+      "damage": "7 x2 (bite, reach 2 zones)",
       "willDc": null,
       "resolve": null,
       "moves": "2",
       "traits": [
-        "Reach. Its chains hit targets up to 2 zones away.",
-        "Constructed. Immune to poison."
+        "A rowboat-sized snapping turtle that turns as heavy as an anchor once it bites.",
+        "Long Neck. Its bite hits targets up to 2 zones away.",
+        "Shelled. Immune to poison."
       ],
       "dread": [
-        "(2) Haul In. Pull a hero next to it. That hero takes a Peril on their next Test."
+        "(2) Haul In. Pull a hero next to it and Grab them (escape DC 13). At the start of each round a held hero is dragged one zone toward deep water."
       ]
     },
     {
-      "id": "hollow-queen",
-      "name": "The Hollow Queen",
+      "id": "queen-of-the-upside-lake",
+      "name": "Queen of the Upside Lake",
       "tier": "boss",
       "levelMin": 3,
       "levelMax": 5,
       "tags": [
         "boss",
-        "undead",
+        "soulless",
         "water"
       ],
       "defense": 14,
@@ -534,42 +559,44 @@
       "resolve": null,
       "moves": "2",
       "traits": [
-        "Boss turns. After each hero's turn, the Hollow Queen makes one attack or moves.",
-        "Drowned Court. Below 30 Grit, the room floods knee-deep. Moving costs double."
+        "Rules a lake that hangs upside down beneath a sky island. Her guests drown upward.",
+        "Boss turns. After each hero's turn, the Queen makes one attack or moves.",
+        "Upside Court. Below 30 Grit, the lake pours up into the room knee-deep. Moving costs double.",
+        "Soulless. Immune to fear and poison."
       ],
       "dread": [
         "(1) Call the Bell. Every hero rolls Will vs Will DC 14 or loses their next Action.",
-        "(2) Raise the Drowned. Summon 4 Bone Pilgrims."
+        "(2) Raise the Drowned. Summon 4 Afterwalkers."
       ]
     },
     {
-      "id": "quarry-brute",
-      "name": "Quarry Brute",
+      "id": "swellback",
+      "name": "Swellback",
       "tier": "standard",
       "levelMin": 5,
       "levelMax": 6,
       "tags": [
-        "giant",
-        "humanoid",
-        "mine"
+        "beast",
+        "giant"
       ],
       "defense": 14,
       "grit": 20,
       "attackDc": 14,
-      "damage": "10 (maul)",
+      "damage": "10 (slam)",
       "willDc": null,
       "resolve": null,
       "moves": "2",
       "traits": [
-        "Thick Skin. Reduce all damage against it by 1."
+        "A beast that grows one size bigger every time it's hurt.",
+        "Swelling Hide. Reduce all damage against it by 1. Every hit makes it bigger."
       ],
       "dread": [
-        "(1) Rockfall. Every hero in a zone dodges vs DC 14 or takes 6 damage."
+        "(1) Bellyflop. Every hero in a zone dodges vs DC 14 or takes 6 damage."
       ]
     },
     {
-      "id": "storm-harrier",
-      "name": "Storm Harrier",
+      "id": "thunder-heron",
+      "name": "Thunder Heron",
       "tier": "standard",
       "levelMin": 5,
       "levelMax": 6,
@@ -582,11 +609,12 @@
       "defense": 14,
       "grit": 14,
       "attackDc": 14,
-      "damage": "9 (talons)",
+      "damage": "9 (beak)",
       "willDc": null,
       "resolve": null,
       "moves": "3, flies",
       "traits": [
+        "Wades through storm clouds, spearing lightning.",
         "Stormcharged. A hero who hits it with a metal weapon takes 2 lightning damage."
       ],
       "dread": [
@@ -594,24 +622,25 @@
       ]
     },
     {
-      "id": "greywood-stalker",
-      "name": "Greywood Stalker",
+      "id": "grabby-orchard",
+      "name": "Grabby Orchard",
       "tier": "elite",
       "levelMin": 5,
       "levelMax": 7,
       "tags": [
         "plant",
-        "forest",
+        "tree",
         "wild"
       ],
       "defense": 15,
       "grit": 34,
       "attackDc": 14,
-      "damage": "9 x2 (claws)",
+      "damage": "9 x2 (branches)",
       "willDc": null,
       "resolve": null,
       "moves": "2",
       "traits": [
+        "One tree that wants its apples back. It is somehow an orchard, all at once.",
         "Bark Hide. Takes double damage from fire.",
         "Rooted. Cannot be pushed or knocked prone."
       ],
@@ -620,8 +649,8 @@
       ]
     },
     {
-      "id": "gloom-priest",
-      "name": "Gloom Priest",
+      "id": "snuffer-priest",
+      "name": "Snuffer Priest",
       "tier": "elite",
       "levelMin": 5,
       "levelMax": 7,
@@ -629,59 +658,62 @@
         "humanoid",
         "caster",
         "cult",
+        "snuffer",
         "fear"
       ],
       "defense": 14,
       "grit": 32,
       "attackDc": 14,
-      "damage": "8 shadow (Near)",
+      "damage": "8 cold (Near)",
       "willDc": 14,
       "resolve": 13,
       "moves": "2",
       "traits": [
+        "Leads the Snuffers, the cult that hunts Embers to put them out.",
         "Shroud. Allies in Near range get +1 to their Defense."
       ],
       "dread": [
-        "(2) Dread Litany. Every hero rolls Will vs Will DC 14 or becomes Frightened.",
-        "(1) Shadow Ward. Cancel one hit against an ally."
+        "(2) Litany of the Snuffed. Every hero rolls Will vs Will DC 14 or becomes Frightened.",
+        "(1) Smother Ward. Cancel one hit against an ally."
       ]
     },
     {
-      "id": "deep-rail-crawler",
-      "name": "Deep Rail Crawler",
+      "id": "gemgut",
+      "name": "Gemgut",
       "tier": "standard",
       "levelMin": 5,
       "levelMax": 6,
       "tags": [
         "beast",
         "cave",
-        "mine"
+        "crystal"
       ],
       "defense": 14,
       "grit": 18,
       "attackDc": 14,
-      "damage": "9 (mandibles)",
+      "damage": "9 (claws)",
       "willDc": null,
       "resolve": null,
       "moves": "3, climbs",
       "traits": [
+        "A mole from the crystal hollows that eats crystal and glows from inside.",
         "Burrower. It can come up under any zone in the scene."
       ],
       "dread": [
-        "(1) Tunnel Strike. It surfaces next to a hero and attacks with +2 damage."
+        "(1) Pop Up. It surfaces next to a hero and attacks with +2 damage."
       ]
     },
     {
-      "id": "rift-wisp-swarm",
-      "name": "Rift Wisp Swarm",
+      "id": "wrongflies",
+      "name": "Wrongflies",
       "tier": "minion",
       "levelMin": 7,
       "levelMax": 8,
       "tags": [
-        "spirit",
+        "vermin",
         "swarm",
         "flier",
-        "arcane"
+        "time"
       ],
       "defense": 14,
       "grit": 1,
@@ -691,43 +723,46 @@
       "resolve": null,
       "moves": "3, flies",
       "traits": [
-        "Flicker. The swarm ignores terrain and cover."
+        "Flies that live one second in the future. You swat where they'll be.",
+        "Ahead of Time. The swarm ignores terrain and cover."
       ],
       "dread": []
     },
     {
-      "id": "pale-reaver",
-      "name": "Pale Reaver",
+      "id": "snuffed-reaver",
+      "name": "Snuffed Reaver",
       "tier": "standard",
       "levelMin": 7,
       "levelMax": 8,
       "tags": [
-        "undead",
-        "raider",
+        "soulless",
+        "snuffer",
         "humanoid"
       ],
       "defense": 15,
       "grit": 20,
       "attackDc": 15,
-      "damage": "12 (greataxe)",
+      "damage": "12 (lantern-axe)",
       "willDc": null,
       "resolve": null,
       "moves": "2",
       "traits": [
-        "Undead. Immune to fear and poison.",
-        "Relentless. When it drops, roll d6: on a 6 it stands with 1 Grit."
+        "An Ember hunter who was snuffed himself. The stolen souls in his lanterns keep his body walking.",
+        "Soulless. Immune to fear and poison.",
+        "Relentless. When it drops, roll d6: on a 6 a lantern flares and it stands with 1 Grit."
       ],
       "dread": [
         "(1) Cleave. A second hero next to the target takes half the damage."
       ]
     },
     {
-      "id": "hollow-duelist",
-      "name": "Hollow Duelist",
+      "id": "metronome",
+      "name": "Metronome",
       "tier": "elite",
       "levelMin": 7,
       "levelMax": 9,
       "tags": [
+        "soulless",
         "construct",
         "automaton",
         "duelist"
@@ -740,7 +775,8 @@
       "resolve": null,
       "moves": "3",
       "traits": [
-        "Fast. It can move before and after its attacks."
+        "A clockwork fencing tutor that's never off the beat. The Reach never woke it.",
+        "On the Beat. It can move before and after its attacks."
       ],
       "dread": [
         "(1) Riposte. When a hero misses it by 5 or more, it attacks that hero at once.",
@@ -748,41 +784,43 @@
       ]
     },
     {
-      "id": "furnace-colossus",
-      "name": "Furnace Colossus",
+      "id": "isleback",
+      "name": "Isleback",
       "tier": "elite",
       "levelMin": 7,
       "levelMax": 9,
       "tags": [
-        "construct",
-        "fire",
-        "forge",
-        "giant"
+        "beast",
+        "island",
+        "giant",
+        "fire"
       ],
       "defense": 16,
       "grit": 44,
       "attackDc": 15,
-      "damage": "13 x2 (fists, fire)",
+      "damage": "13 x2 (cliffs, fire)",
       "willDc": null,
       "resolve": null,
       "moves": "2",
       "traits": [
-        "Immune to fire.",
-        "Molten Core. Below 20 Grit, everyone in Reach takes 3 fire damage each round."
+        "The small drifting island you landed on. It's waking up, volcano first.",
+        "Volcanic. Immune to fire.",
+        "Lava Springs. Below 20 Grit, everyone in Reach takes 3 fire damage each round."
       ],
       "dread": [
-        "(2) Vent. Every hero in Near range dodges vs DC 15 or takes 12 fire damage (half on a success at a cost)."
+        "(2) Eruption. Every hero in Near range dodges vs DC 15 or takes 12 fire damage (half on a success at a cost)."
       ]
     },
     {
-      "id": "tidecaller",
-      "name": "Tidecaller",
+      "id": "current-singer",
+      "name": "Current-Singer",
       "tier": "elite",
       "levelMin": 7,
       "levelMax": 9,
       "tags": [
-        "spirit",
+        "humanoid",
         "water",
+        "sky",
         "caster"
       ],
       "defense": 15,
@@ -793,25 +831,26 @@
       "resolve": null,
       "moves": "2, swims",
       "traits": [
-        "Sea-born. Gets a Plunder on Tests in water.",
+        "Sings the sky currents into new shapes and drags ships along them.",
+        "Current-born. Gets a Plunder on Tests in water.",
         "Immune to cold."
       ],
       "dread": [
-        "(2) Rising Tide. The scene floods: all heroes dodge vs DC 15 or are Knocked prone and swept one zone.",
-        "(1) Undertow. A hero is pulled one zone toward the Tidecaller."
+        "(2) Sky Tide. The current pours through: all heroes dodge vs DC 15 or are Knocked prone and swept one zone.",
+        "(1) Undertow. A hero is pulled one zone toward the Current-Singer."
       ]
     },
     {
-      "id": "cinder-wyrm",
-      "name": "Cinder Wyrm",
+      "id": "storm-eel",
+      "name": "Storm Eel",
       "tier": "elite",
       "levelMin": 9,
       "levelMax": 10,
       "tags": [
-        "drake",
-        "dragonkin",
-        "fire",
-        "flier"
+        "beast",
+        "storm",
+        "flier",
+        "fire"
       ],
       "defense": 16,
       "grit": 45,
@@ -821,23 +860,24 @@
       "resolve": null,
       "moves": "3, flies",
       "traits": [
+        "Miles long, swimming through thunderheads. Its lightning sets the world alight.",
         "Immune to fire.",
-        "Hot Scales. A hero who hits it in melee takes 3 fire damage."
+        "Live Skin. A hero who hits it in melee takes 3 fire damage."
       ],
       "dread": [
-        "(2) Cinder Breath. Cone attack. Dodge vs DC 16 or take 16 fire damage and start Aflame (half and not Aflame on a success at a cost)."
+        "(2) Forked Lightning. Cone attack. Dodge vs DC 16 or take 16 fire damage and start Aflame (half and not Aflame on a success at a cost)."
       ]
     },
     {
-      "id": "voidglass-seer",
-      "name": "Voidglass Seer",
+      "id": "spoiler",
+      "name": "Spoiler",
       "tier": "elite",
       "levelMin": 9,
       "levelMax": 10,
       "tags": [
         "caster",
-        "arcane",
-        "aberration"
+        "eye",
+        "time"
       ],
       "defense": 16,
       "grit": 40,
@@ -847,24 +887,24 @@
       "resolve": 15,
       "moves": "2, flies",
       "traits": [
-        "Foresight. It gets a Plunder on dodge Tests it makes against Attack DCs of 16 or less."
+        "A floating eye in a fishbowl that has seen how this fight ends.",
+        "Seen It. It gets a Plunder on dodge Tests it makes against Attack DCs of 16 or less."
       ],
       "dread": [
-        "(2) Shatter Mind. Every hero rolls Will vs Will DC 16 or loses their next Action.",
-        "(1) Reflect. Send a spell back at its caster."
+        "(2) The Ending. Every hero rolls Will vs Will DC 16 or loses their next Action.",
+        "(1) Saw That Coming. Send a spell back at its caster."
       ]
     },
     {
-      "id": "ash-sovereign",
-      "name": "The Ash Sovereign",
+      "id": "unraveler",
+      "name": "The Unraveler",
       "tier": "boss",
       "levelMin": 9,
       "levelMax": 10,
       "tags": [
         "boss",
-        "undead",
-        "ash",
-        "crown"
+        "soulless",
+        "reach-leak"
       ],
       "defense": 16,
       "grit": 90,
@@ -874,23 +914,25 @@
       "resolve": null,
       "moves": "2",
       "traits": [
-        "Boss turns. After each hero's turn, the Ash Sovereign makes one attack or moves.",
-        "Phases. At 60 and 30 Grit the throne room changes: first falling embers (2 damage a round in Reach), then darkness (all Tests Peril beyond Reach)."
+        "The Reach at its worst: it unpicks the rules of the world, one at a time.",
+        "Boss turns. After each hero's turn, the Unraveler makes one attack or moves.",
+        "Phases. At 60 and 30 Grit it unpicks the room: first heat (falling sparks, 2 damage a round in Reach), then light (all Tests Peril beyond Reach).",
+        "Reach Leak. At 0 Grit it is dispersed for the scene, not killed. It re-forms later unless a Flamekeeper casts Seal the Breach."
       ],
       "dread": [
-        "(1) Call the Court. Summon 4 Pale Reavers.",
-        "(2) Final Ember. Every hero dodges vs DC 16 or takes 14 fire damage (half on a success at a cost)."
+        "(1) Call the Court. Summon 4 Snuffed Reavers.",
+        "(2) Final Rule. Every hero dodges vs DC 16 or takes 14 fire damage (half on a success at a cost)."
       ]
     },
     {
-      "id": "throne-revenant",
-      "name": "Throne Revenant",
+      "id": "sore-loser",
+      "name": "The Sore Loser",
       "tier": "boss",
       "levelMin": 9,
       "levelMax": 10,
       "tags": [
         "boss",
-        "undead",
+        "soulless",
         "cold",
         "crown"
       ],
@@ -902,11 +944,13 @@
       "resolve": null,
       "moves": "2",
       "traits": [
-        "Boss turns. After each hero's turn, the Revenant makes one attack or moves.",
-        "Undying. At 0 Grit it rises once with 30 Grit, unless a hero spends an Action on the Ember Seal (Spirit Test DC 16)."
+        "A dead king who refuses to accept he lost.",
+        "Boss turns. After each hero's turn, the Sore Loser makes one attack or moves.",
+        "Rematch. At 0 Grit it rises once with 30 Grit, unless a hero spends an Action on the Ember Seal (Spirit Test DC 16).",
+        "Soulless. Immune to fear and poison."
       ],
       "dread": [
-        "(1) Command. One hero rolls Will vs Will DC 16 or attacks an ally.",
+        "(1) Royal Command. One hero rolls Will vs Will DC 16 or attacks an ally.",
         "(2) Grave Chill. Every hero takes 8 cold damage and a Peril on Grace Tests until the end of the scene."
       ]
     }

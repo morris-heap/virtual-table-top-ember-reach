@@ -102,7 +102,7 @@ open. The door is in the east wall. The full walk-through is paper test (d) in [
       },
       "note": "Notice DC 12 to spot. Dodge DC 12 or 2d6." },
     { "id": "o7", "kind": "entity", "type": "foe", "on": "o3", "at": [377, 1],
-      "ref": { "foe": "Hollow Sentry" }, "gmOnly": true }
+      "ref": { "foe": "Unwoken Sentry" }, "gmOnly": true }
   ],
   "updatedAt": "2026-11-26T00:00:00Z"
 }
