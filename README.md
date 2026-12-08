@@ -7,7 +7,7 @@ A fantasy tabletop roleplaying game in the classic dungeon-crawl structure:
 a Game Master (the **Warden of Tales**, or just GM) runs the world, 3–5 players run heroes,
 and the group explores ruins, fights monsters, and levels up over a campaign.
 
-**Status:** v0.29 rules. The app and the playtest packet still follow v0.9. Nothing has been playtested yet; the [playtest packet](playtest/README.md) is ready.
+**Status:** v0.29 rules. The app still follows v0.9. Nothing has been playtested yet; the [v0.29 playtest packet](playtest/v0.29/README.md) is ready.
 
 ## The pitch
 
@@ -40,7 +40,7 @@ who can carry light into the dark and bring treasure back.
 | [rules/gm-guide.md](rules/gm-guide.md) | Running the game: foes, encounter building, a starter adventure |
 | [rules/fissionbreak.md](rules/fissionbreak.md) | Fissionbreak: the mech battle game's rules (v0.1 draft) |
 | [sheets/character-sheet.md](sheets/character-sheet.md) | Printable/fillable character sheet template |
-| [playtest/](playtest/README.md) | The playtest packet: quickstart, seven ready-to-play heroes, the one-shot, a GM cheat sheet, a session log and a feedback form |
+| [playtest/v0.29/](playtest/v0.29/README.md) | The playtest packet: quickstart, nine ready-to-play heroes, the one-shot, a GM cheat sheet, a session log and a feedback form. [playtest/](playtest/README.md) holds the older v0.9 packet the app is checked against |
 | [app/](app/) | Online companion app, live at https://emberreach.morris-heap.com/ |
 | [api/](api/) | Companion API (AWS Lambda + DynamoDB, us-east-2) for saved characters |
 | [infra/](infra/) | AWS CDK app that deploys the API and its table |
@@ -64,8 +64,8 @@ who can carry light into the dark and bring treasure back.
 - **v0.8:** the [playtest packet](playtest/README.md), and four fixes it needed: soot pits are Difficult terrain, the Soot
   King is for a level 1–2 party, Ash Crown names who sees in darkness, and a kit gives a d8 Supply die (done).
 - **v0.9:** starting Attributes are a point-buy: 6 points, +3 on one Attribute at most, one may drop to −1 (done).
-- **v0.29:** initiative, Boss turns, Heat, Plunder and Peril, two new Callings, Sparks, Oathbreaks and Clashes (rules written; app and
-  playtest packet to follow).
+- **v0.29:** initiative, Boss turns, Heat, Plunder and Peril, two new Callings, Sparks, Oathbreaks and Clashes (rules written, and the
+  [paper playtest packet](playtest/v0.29/README.md) is ready; app to follow).
 - **Digital companion (in progress):** the Test roller and Heat tracker are live. The API for saved
   characters and sign-in (Cognito, VTTER-53) are live. Signed-in players get a Home with their heroes and
   adventures, a profile with a player ID and a Game Master switch, and can write private adventures (VTTER-71).
