@@ -3,8 +3,8 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
-import { makeRng, VARIANTS, BASE, customRules, attackOdds, dodgeOdds, type Rules, type AttackResult } from './rules.ts';
-import { runFight, newTally, type HeroData, type BeastData, type EncounterFoe, type Tally, type FightOptions } from './sim.ts';
+import { makeRng, VARIANTS, BASE, V032, customRules, attackOdds, dodgeOdds, type Rules, type AttackResult } from './rules.ts';
+import { runFight, newTally, type HeroData, type BeastData, type EncounterFoe, type Tally, type FightOptions, type BetPolicy } from './sim.ts';
 import { runAdventure, type Adventure } from './adventure.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -18,11 +18,16 @@ const HELP = `Emberreach combat simulator
   --runs N          fights per encounter and variant (default 2000)
   --seed N          random seed (default 1)
   --party a,b,c,d   hero ids from heroes.v0.30.json (default bram,vesh,tally,tamsin)
-  --variants a,b    rule variants (default v0.30,no-glancing,no-glancing-def2,no-glancing-def2-grit80)
+  --variants a,b    rule variants (default v0.32,v0.32-dice,v0.31,v0.30)
                     known: ${Object.keys(VARIANTS).join(', ')}
-  --custom "k=v,…"  add a variant on top of v0.30, e.g. "glancingAttacks=false,defenseBonus=1"
+  --ruleset v0.32|v0.30  the base --custom builds on (default v0.32)
+  --custom "k=v,…"  add a variant on top of --ruleset, e.g. "glancingAttacks=false,defenseBonus=1" or "gmStyle=dice"
+  --foes "id.k=v,…" change bestiary foes for this run (grit, defense, attackDc, resolve, willDc, damage),
+                    e.g. "grubbin.grit=12,pocketwarden.damage=2d8+2". Damage takes dice or a flat number
   --encounters a,b  encounter ids from encounters.json (default all)
-  --heat plunder|none   how heroes spend Heat (default plunder: 1 Heat for a Plunder on each attack)
+  --heat plunder|none   v0.30: how heroes spend Heat (default plunder: 1 Heat for a Plunder on each attack)
+  --bets never|big|every  v0.31: how heroes bet chips (default big; see src/sim.ts FightOptions)
+  --targeting random|focus  foes attack a random hero, or the one with the least Grit plus Wounds left (default random)
   --dread spend|none    whether the GM spends Dread (default spend). The pool starts at the number of heroes
   --reserve N       Dread the GM keeps back for an adventure's last fight (default 3)
   --adventures a,b  adventure ids from encounters.json (default all; none to skip)
@@ -38,10 +43,22 @@ const seed = Number(opt('seed', '1'));
 const heatPolicy = opt('heat', 'plunder') as 'plunder' | 'none';
 const dreadPolicy = opt('dread', 'spend') as 'spend' | 'none';
 const reserve = Number(opt('reserve', '3'));
-const fightOpts: FightOptions = { heatPolicy, dreadPolicy, dreadReserve: 0 };
+const bets = opt('bets', 'big') as BetPolicy;
+const targeting = opt('targeting', 'random') as 'random' | 'focus';
+const fightOpts: FightOptions = { heatPolicy, dreadPolicy, dreadReserve: 0, bets, targeting };
 const allHeroes: HeroData[] = readJson(resolve(root, 'heroes.v0.30.json')).heroes;
 const bestiaryList: BeastData[] = readJson(resolve(root, '../../data/bestiary.json')).enemies;
 const bestiary = new Map(bestiaryList.map((b) => [b.id, b]));
+const foePatch = opt('foes', '');
+for (const part of foePatch.split(',').map((s) => s.trim()).filter(Boolean)) {
+  const m = /^([\w-]+)\.(\w+)=(.+)$/.exec(part);
+  if (!m) throw new Error(`Bad --foes entry "${part}": use id.field=value`);
+  const [, id, field, value] = m;
+  const b = bestiary.get(id);
+  if (!b) throw new Error(`No foe "${id}" in the bestiary`);
+  if (!['grit', 'defense', 'attackDc', 'resolve', 'willDc', 'damage'].includes(field)) throw new Error(`Can't change "${field}"`);
+  bestiary.set(id, { ...b, [field]: field === 'damage' ? value : Number(value) });
+}
 const encFile = readJson(resolve(root, 'encounters.json'));
 const allEncounters: { id: string; name: string; foes: EncounterFoe[] }[] = encFile.encounters;
 const allAdventures: Adventure[] = encFile.adventures ?? [];
@@ -54,13 +71,15 @@ const party = partyIds.map((id) => {
   if (!h) throw new Error(`No hero "${id}". Known: ${allHeroes.map((x) => x.id).join(', ')}`);
   return h;
 });
-const variants: Rules[] = opt('variants', 'v0.30,no-glancing,no-glancing-def2,no-glancing-def2-grit80').split(',').map((v) => {
+const variants: Rules[] = opt('variants', 'v0.32,v0.32-dice,v0.31,v0.30').split(',').filter(Boolean).map((v) => {
   const r = VARIANTS[v];
   if (!r) throw new Error(`No variant "${v}". Known: ${Object.keys(VARIANTS).join(', ')}`);
   return r;
 });
 const custom = opt('custom', '');
-if (custom) variants.push(customRules(BASE, custom));
+const rulesetBase = opt('ruleset', 'v0.32') === 'v0.30' ? BASE : V032;
+if (custom) variants.push(customRules(rulesetBase, custom));
+if (!variants.length) throw new Error('No variants to run');
 const encIds = opt('encounters', '');
 const encounters = encIds ? allEncounters.filter((e) => encIds.split(',').includes(e.id)) : allEncounters;
 
@@ -76,10 +95,25 @@ const table = (head: string[], rows: (string | number)[][]) => {
   out();
 };
 
+/** The v0.31 numbers behind VTTER-202's open questions, per round unless it says otherwise. */
+const CARD_HEAD = ['Variant', 'Cards a hero', 'Combos', 'Rounds with a pair', 'Interrupts', 'Boss attacks', 'Boss extra turns', 'Foe crits', 'Downs from a crit', 'Hits for half a hero\'s Grit', 'Aces stuns', 'Aces shields', 'Ace steals', 'Upends', 'Bets', 'Chips lost a bet', 'Dread from bets', 'Chips at end'];
+function cardRow(name: string, t: Tally): (string | number)[] {
+  const c = t.cards; const ch = t.chips;
+  const per = (n: number, d: number, digits = 2) => (d ? fix(n / d, digits) : '–');
+  return [
+    name, per(c.heroCards, c.heroHands), per(c.combos, c.rounds), pct(c.rounds ? c.pairRounds / c.rounds : 0),
+    per(c.interrupts, c.rounds), per(c.bossAttacks, c.bossRounds, 1), per(c.bossExtraTurns, c.bossRounds),
+    per(c.foeCrits, c.foeAttacks), c.downs ? pct(c.downsByCrit / c.downs) : '–', per(c.bigHits, c.foeAttacks, 3),
+    per(c.aceStuns, runs), per(c.aceShieldSaves, runs), per(c.aceSteals, runs), per(c.upends, runs),
+    per(ch.bets, runs, 1), per(ch.chipsLostToBets, ch.bets), per(ch.dreadFromBets, runs, 1), per(c.chipsAtEnd, c.heroesAtEnd, 1),
+  ];
+}
+
 out(`# Emberreach combat simulation`);
 out();
-out(`Party: ${party.map((h) => `${h.name} (${h.calling})`).join(', ')}. ${runs} fights per encounter and variant, seed ${seed}, Heat policy "${heatPolicy}", Dread policy "${dreadPolicy}" (the GM starts each fight or adventure with ${party.length} Dread).`);
+out(`Party: ${party.map((h) => `${h.name} (${h.calling})`).join(', ')}. ${runs} fights per encounter and variant, seed ${seed}, Dread policy "${dreadPolicy}" (the GM starts each fight or adventure with ${party.length} Dread), foes target "${targeting}". v0.30: Heat policy "${heatPolicy}". v0.31: betting policy "${bets}".`);
 out();
+if (foePatch) { out(`Foe changes for this run: \`${foePatch}\`.`); out(); }
 
 // 1. Exact odds, no Plunder or Peril.
 out(`## Exact odds at level 1 (no Plunder or Peril)`);
@@ -110,6 +144,7 @@ for (const enc of encounters) {
   out(enc.foes.map((f) => `${f.count} × ${bestiary.get(f.id)?.name ?? f.id}${f.swarm ? ` (swarm of ${f.swarm})` : ''}`).join(', '));
   out();
   const rows: (string | number)[][] = [];
+  const cardRows: (string | number)[][] = [];
   variants.forEach((r, vi) => {
     const rng = makeRng(seed * 1000 + vi);
     const tally: Tally = newTally();
@@ -130,6 +165,7 @@ for (const enc of encounters) {
       fix(tally.wounds / runs), fix(tally.downs / runs, 2), fix(tally.deaths / runs, 2),
       fix(tally.heatStoked / runs), fix(tally.heatWasted / runs), fix(sumSpent(tally) / runs),
     ]);
+    if (r.ruleset === 'v0.31') cardRows.push(cardRow(r.name, tally));
     const ph = (perHero[r.name] ??= {});
     for (const [id, counts] of Object.entries(tally.heroAttacksByHero)) {
       const acc = (ph[id] ??= { fumble: 0, miss: 0, glancing: 0, hit: 0, strong: 0, triumph: 0 });
@@ -137,6 +173,7 @@ for (const enc of encounters) {
     }
   });
   table(['Variant', 'Win', 'Rounds', 'Hero attacks land', 'Strong', 'Foe attacks land', 'Party Grit lost', 'Wounds', 'Downs', 'Deaths', 'Heat stoked', 'Heat wasted', 'Dread spent'], rows);
+  if (cardRows.length) { out('Cards and chips (v0.31):'); out(); table(CARD_HEAD, cardRows); }
 }
 
 // 3. Adventures: the same party through every scene.
@@ -145,7 +182,7 @@ const sceneName = (s: Adventure['scenes'][number]) => (s.kind === 'fight' ? s.en
 if (adventures.length) {
   out(`## Adventures`);
   out();
-  out(`The same party plays every scene in order. Grit, Ember and Wounds carry over, Heat empties each scene, and the GM's Dread lasts the whole run. The GM keeps ${reserve} Dread back for the last fight. A short rest recovers half your Grit and Ember; Wounds stay.`);
+  out(`The same party plays every scene in order. Grit, Ember and Wounds carry over, and the GM's Dread lasts the whole run. In v0.30 Heat empties each scene; in v0.31 each hero's chips carry over, from one session draw at the start. The GM keeps ${reserve} Dread back for the last fight. A short rest recovers half your Grit and Ember; Wounds stay.`);
   out();
 }
 for (const adv of adventures) {

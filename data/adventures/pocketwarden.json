@@ -65,7 +65,7 @@
       "id": "goblin-camp",
       "title": "The Grubbin camp",
       "type": "choice",
-      "text": "Four Grubbins, warmed by a sliver of the heart in a lantern, serve the Pocketwarden so he won't pocket them again. Talking them round (Wary to Friendly) makes them allies or guides: each hero can take one into the boss fight, acting on that hero's turn, attacking and dodging at d20 + 2, fleeing at 0 Grit. Guides give away the counter: upside down, he can't keep hold of anything. Fighting them is a Hard encounter and moves the Drift up 1.",
+      "text": "Four Grubbins, warmed by a sliver of the heart in a lantern, serve the Pocketwarden so he won't pocket them again. Talking them round (Wary to Friendly) makes them allies or guides: each hero can take one into the boss fight, acting on that hero's turn, attacking and dodging at d20 + 2, fleeing at 0 Grit. Guides give away the counter: upside down, he can't keep hold of anything. Fighting them is an Easy encounter for four heroes, but it costs the allies and moves the Drift up 1.",
       "enemies": [
         {
           "id": "grubbin",
@@ -78,7 +78,7 @@
       "id": "the-hearth",
       "title": "The Pocketwarden",
       "type": "boss",
-      "text": "A cavern heaped with everything Hollis ever pocketed. Junk drifts are Difficult terrain, and chains swing a hero to the hollow (Athletics DC 12). At Drift 6 a barrel-sized hailstone lands each round (d4 for the zone, dodge DC 12 or 2d6). Knock him Prone (Athletics DC 14) and shake him to empty his pockets. With the heart out, a Spirit Test (DC 14) deals him 10 radiant damage (Plunder with the Tether). With the heart out and Oswin in Reach, a DC 14 Presence Test makes Hollis recognize him: the fight ends and his Oath is reignited. Either way the island settles. Everyone reaches level 2, the party gets the Brindlecross Tether, and each hero rolls on the pocket table or takes an Ember Charm.",
+      "text": "A cavern heaped with everything Hollis ever pocketed. Junk drifts are Difficult terrain, and chains swing a hero to the hollow (Athletics DC 12). At Drift 6 a barrel-sized hailstone lands each round (d4 for the zone, dodge DC 12 or 2d6). Knock him Prone (Athletics DC 14) and shake him to empty his pockets. At half Grit he turns Inside Out: every zone becomes Difficult, knocking him Prone takes DC 16, and once a round he shows a big attack a turn before it lands (3d8 + 2, on top of his two attacks). With the heart out, a Spirit Test (DC 14) deals him 10 radiant damage (Plunder with the Tether). With the heart out and Oswin in Reach, a DC 14 Presence Test (with a Plunder once he is Inside Out) makes Hollis recognize him: the fight ends and his Oath is reignited. Either way the island settles. Everyone reaches level 2, the party gets the Brindlecross Tether, and each hero rolls on the pocket table or takes an Ember Charm.",
       "enemies": [
         {
           "id": "pocketwarden",
@@ -167,9 +167,9 @@
       "name": "The Pocketwarden",
       "tier": "boss",
       "defense": 14,
-      "grit": 70,
+      "grit": 105,
       "attackDc": 13,
-      "damage": "8",
+      "damage": "11",
       "willDc": 13,
       "resolve": null,
       "moves": "2",
@@ -177,9 +177,9 @@
         "Ember-bearer with a broken Oath. Not Soulless.",
         "He takes one turn for every two heroes, rounded up.",
         "Two attacks. On each of his turns he can Move and attack twice.",
-        "Lighthouse. Below 35 Grit he pulls out a lighthouse. Leaping off it to topple him gets a Plunder.",
+        "Inside Out. At half Grit (52) every zone becomes Difficult, and once a round he shows a big attack that lands on his next turn, on top of his two attacks: 3d8 + 2 damage.",
         "Clash. A hero who holds a Grudge against him can call one.",
-        "Knock him Prone. Any hero can try with an Action: Athletics, DC 14.",
+        "Knock him Prone. Any hero can try with an Action: Athletics, DC 14 (DC 16 Inside Out).",
         "Shake him. Before he stands, a hero in Reach spends an Action. No Test.",
         "He can't pocket anything until the end of his next turn.",
         "Climb out: an Athletics or Grace Test, DC 13.",

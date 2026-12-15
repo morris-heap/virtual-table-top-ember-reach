@@ -1,8 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { makeRng, BASE, VARIANTS } from '../src/rules.ts';
-import { runFight, newTally, type HeroData, type BeastData } from '../src/sim.ts';
+import { makeRng, BASE, VARIANTS, V032, foeDamageDice } from '../src/rules.ts';
+import { runFight, newTally, type HeroData, type BeastData, type FightOptions } from '../src/sim.ts';
+import { v030Fingerprint } from './fingerprint.ts';
 
 const load = (p: string) => JSON.parse(readFileSync(new URL(p, import.meta.url), 'utf8'));
 const heroes: HeroData[] = load('../heroes.v0.30.json').heroes;
@@ -58,4 +59,149 @@ test('a lone weak hero can go Down and lose', () => {
   }
   assert.ok(losses > 0);
   assert.ok(tally.downs > 0);
+});
+
+test('v0.30 still plays exactly as it did (fingerprint over fixed seeds)', () => {
+  // Wins, rounds, Wounds and Grit lost for each encounter, then adventures completed, Wounds and Grit lost.
+  // Recorded on 2026-12-15 with foe Wits from the GM guide. If a change for v0.31 moves these, it touched v0.30.
+  assert.deepEqual(v030Fingerprint(), {
+    vent: [200, 504, 1, 1405], leak: [200, 360, 0, 422], camp: [200, 451, 9, 1953], raiders: [200, 759, 29, 2900],
+    boss: [200, 646, 75, 4195], pocketwarden: [100, 55, 3156], 'pocketwarden-camp': [100, 54, 3734],
+  });
+});
+
+// ---- Core rules v0.31 and later (the card rules)
+
+const V31_OPTS: FightOptions = { heatPolicy: 'none', dreadPolicy: 'spend', dreadReserve: 0, bets: 'big' };
+const PARTY = ['bram', 'vesh', 'tally', 'tamsin'];
+
+test('a v0.31 fight is repeatable with the same seed', () => {
+  const a = runFight(pick(...PARTY), [{ id: 'pocketwarden', count: 1, wits: 2 }], bestiary, V032, makeRng(42), V31_OPTS);
+  const b = runFight(pick(...PARTY), [{ id: 'pocketwarden', count: 1, wits: 2 }], bestiary, V032, makeRng(42), V31_OPTS);
+  assert.deepEqual(a, b);
+});
+
+test('hero hands average about 1.65–1.85 cards; a swarm always draws exactly 1 (§6.1)', () => {
+  const rng = makeRng(8);
+  const t = newTally();
+  for (let i = 0; i < 300; i++) runFight(pick(...PARTY), [{ id: 'bloatmice', count: 2, swarm: 5 }], bestiary, V032, rng, V31_OPTS, t);
+  const avg = t.cards.heroCards / t.cards.heroHands;
+  assert.ok(avg > 1.6 && avg < 1.9, `${avg}`);
+  assert.equal(t.cards.foeCards, t.cards.foeHands);
+});
+
+test('a Boss draws its hand plus 1 card per two heroes, past the 3-card limit', () => {
+  const cases: [string[], number][] = [[['bram', 'vesh'], 1], [PARTY, 2], [[...PARTY, 'odda'], 3]];
+  for (const [ids, extra] of cases) {
+    const rng = makeRng(3);
+    const t = newTally();
+    for (let i = 0; i < 200; i++) runFight(pick(...ids), [{ id: 'pocketwarden', count: 1, wits: 2 }], bestiary, { ...V032, aceSteal: false }, rng, V31_OPTS, t);
+    const avg = t.cards.foeCards / t.cards.foeHands;
+    // 1.85 from the Wits Test (Wits +2) plus the extra cards. Heroes who die drop the extra, so allow a little under.
+    assert.ok(avg > 1.6 + extra && avg < 1.95 + extra, `${ids.length} heroes: ${avg}`);
+  }
+});
+
+test('the Pocketwarden attacks twice on every card', () => {
+  const rng = makeRng(6);
+  const t = newTally();
+  // Without Inside Out, whose big attack lands on top of the two.
+  for (let i = 0; i < 300; i++) runFight(pick(...PARTY), [{ id: 'pocketwarden', count: 1, wits: 2 }], bestiary, VARIANTS['v0.32-no-inside-out'], rng, { ...V31_OPTS, dreadPolicy: 'none' }, t);
+  // Each turn is 2 attacks, cut short only when the fight ends mid-turn.
+  const perTurn = t.cards.bossAttacks / t.cards.bossTurns;
+  assert.ok(perTurn > 1.9 && perTurn <= 2, `${perTurn}`);
+});
+
+test('both GM styles land foe attacks at the same rate in play, and a foe crits 5% of the time', () => {
+  const rate = (rules: typeof V032) => {
+    const rng = makeRng(12);
+    const t = newTally();
+    for (let i = 0; i < 1500; i++) runFight(pick(...PARTY), [{ id: 'grubbin', count: 4, wits: 1 }], bestiary, rules, rng, { ...V31_OPTS, dreadPolicy: 'none' }, t);
+    const d = t.dodges;
+    const all = Object.values(d).reduce((s, n) => s + n, 0);
+    return { hit: (d.half + d.full + d.critical) / all, crit: d.critical / all };
+  };
+  const s = rate(V032);
+  const g = rate(VARIANTS['v0.32-dice']);
+  assert.ok(Math.abs(s.hit - g.hit) < 0.02, `${s.hit} vs ${g.hit}`);
+  assert.ok(Math.abs(s.crit - 0.05) < 0.01 && Math.abs(g.crit - 0.05) < 0.01, `${s.crit} ${g.crit}`);
+});
+
+test('combos only happen with combos on; sleeved cards only interrupt with sleeves on', () => {
+  const run = (rules: typeof V032) => {
+    const rng = makeRng(14);
+    const t = newTally();
+    for (let i = 0; i < 300; i++) runFight(pick(...PARTY), [{ id: 'paper-admiral', count: 1 }, { id: 'drift-raider', count: 2 }], bestiary, rules, rng, V31_OPTS, t);
+    return t.cards;
+  };
+  const on = run(V032);
+  assert.ok(on.combos > 0 && on.sleeved > 0);
+  const off = run({ ...V032, combos: false, sleeves: false, aceSteal: false });
+  assert.equal(off.combos, 0);
+  assert.equal(off.sleeved, 0);
+  assert.equal(off.interrupts, 0);
+});
+
+test('Inside Out (GM guide v0.9): phase 2 at half Grit, a shown big attack on top of his attacks', () => {
+  const run = (rules: typeof V032) => {
+    const rng = makeRng(16);
+    const t = newTally();
+    for (let i = 0; i < 300; i++) runFight(pick(...PARTY), [{ id: 'pocketwarden', count: 1, wits: 2 }], bestiary, rules, rng, V31_OPTS, t);
+    return t.cards;
+  };
+  const off = run(VARIANTS['v0.32-no-inside-out']);
+  assert.equal(off.phase2s + off.bigShown + off.bigLanded, 0);
+  const on = run(V032);
+  assert.ok(on.phase2s > 250, `${on.phase2s}`); // nearly every fight gets him to half Grit
+  assert.ok(on.bigShown > 0 && on.bigLanded > 0 && on.bigLanded <= on.bigShown);
+  // 3d8 + 2 averages 15.5, or 7 on a Glancing hit, so the average landed hit sits between them (doubled on a critical).
+  const avg = on.bigDamage / on.bigLanded;
+  assert.ok(avg > 7 && avg < 22, `${avg}`);
+  // On top of his attacks: his turns still average about 2 ordinary attacks each.
+  assert.ok(on.bossAttacks / on.bossTurns > 1.8, `${on.bossAttacks / on.bossTurns}`);
+});
+
+test('the bestiary Pocketwarden matches the GM guide stat block (Grit, Defense, Attack DC, damage dice)', () => {
+  const guide = readFileSync(new URL('../../../rules/gm-guide.md', import.meta.url), 'utf8');
+  const block = guide.slice(guide.indexOf('**The Pocketwarden** (Boss'));
+  const m = /Defense (\d+) · Grit (\d+) · Attack DC (\d+), (\d+)d(\d+) \+ (\d+) damage/.exec(block);
+  assert.ok(m, 'no Pocketwarden stat line in rules/gm-guide.md');
+  const [, defense, grit, attackDc, n, sides, bonus] = m.map(Number);
+  const pw = bestiary.get('pocketwarden')!;
+  assert.deepEqual([pw.defense, pw.grit, pw.attackDc], [defense, grit, attackDc]);
+  // data/bestiary.json keeps flat damage; the GM guide §2.2 table turns it into the printed dice.
+  assert.deepEqual(foeDamageDice(pw.damage), [{ n, sides, bonus }]);
+});
+
+test('v0.32 foe groups: each foe acts once a round, plus one bonus attack per extra card (v0.31: all act on every card)', () => {
+  const run = (rules: typeof V032) => {
+    const rng = makeRng(17);
+    const t = newTally();
+    for (let i = 0; i < 400; i++) runFight(pick(...PARTY), [{ id: 'grubbin', count: 8, wits: 1 }], bestiary, rules, rng, { ...V31_OPTS, dreadPolicy: 'none' }, t);
+    return t.cards;
+  };
+  const a = run(VARIANTS['v0.31']);
+  const c = run(V032);
+  assert.equal(a.bonusAttacks, 0);
+  // Bonus attacks: one per card after the first. Never more than the extra cards dealt; fewer, because a fight often
+  // ends before a group's later cards come up, and a sleeved Ace isn't played.
+  const extra = c.foeCards - c.foeHands;
+  assert.ok(c.bonusAttacks > 0.4 * extra && c.bonusAttacks <= extra, `${c.bonusAttacks} of ${extra}`);
+  // Fewer foe attacks a round than rule A, where all 8 act on every card.
+  assert.ok(c.foeAttacks / c.rounds < 0.8 * (a.foeAttacks / a.rounds), `${c.foeAttacks / c.rounds} vs ${a.foeAttacks / a.rounds}`);
+});
+
+test('betting every swing loses chips to the GM; never betting loses none', () => {
+  const run = (bets: FightOptions['bets']) => {
+    const rng = makeRng(15);
+    const t = newTally();
+    for (let i = 0; i < 300; i++) runFight(pick(...PARTY), [{ id: 'grubbin', count: 4, wits: 1 }], bestiary, V032, rng, { ...V31_OPTS, bets }, t);
+    return t.chips;
+  };
+  assert.equal(run('never').bets, 0);
+  const every = run('every');
+  assert.ok(every.bets > 0 && every.dreadFromBets > 0);
+  // Each bet costs the hero between 0.4 and 0.8 chips (let it ride keeps a Strong success's chip).
+  const cost = every.chipsLostToBets / every.bets;
+  assert.ok(cost > 0.4 && cost < 0.8, `${cost}`);
 });

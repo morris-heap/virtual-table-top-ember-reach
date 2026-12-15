@@ -1,5 +1,5 @@
 {
-  "$comment": "Level 1 fights for a party of 4, by foe id from data/bestiary.json. 'swarm' is the number of Minions in each swarm. The first four are The Pocketwarden's fights (rules/gm-guide.md §5); 'raiders' is a Standard fight built with the §4 budget (8 threat for 4 heroes). 'adventures' chain scenes with the same party: The Pocketwarden talking the Grubbins round, or fighting them.",
+  "$comment": "Level 1 fights for a party of 4, by foe id from data/bestiary.json. 'swarm' is the number of Minions in each swarm. The first four are The Pocketwarden's fights (rules/gm-guide.md §5); 'raiders' is a Standard fight built with the §4 budget (8 threat for 4 heroes). 'adventures' chain scenes with the same party: The Pocketwarden talking the Grubbins round, or fighting them. \"wits\" is the group's Wits from GM guide §3 (it sets initiative in v0.30 and the hand in v0.31); a foe with none listed uses 0.",
   "encounters": [
     {
       "id": "vent",
@@ -8,11 +8,13 @@
         {
           "id": "bloatmice",
           "count": 3,
-          "swarm": 5
+          "swarm": 5,
+          "wits": 1
         },
         {
           "id": "grubbin",
-          "count": 1
+          "count": 1,
+          "wits": 1
         }
       ]
     },
@@ -32,11 +34,12 @@
     },
     {
       "id": "camp",
-      "name": "The Grubbin camp (Hard)",
+      "name": "The Grubbin camp (Easy)",
       "foes": [
         {
           "id": "grubbin",
-          "count": 4
+          "count": 4,
+          "wits": 1
         }
       ]
     },

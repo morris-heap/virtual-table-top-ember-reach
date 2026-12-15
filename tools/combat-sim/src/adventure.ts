@@ -1,10 +1,10 @@
-// A run of scenes with the same party: Grit, Ember and Wounds carry over, Heat empties each scene,
-// and the GM's Dread pool lasts the whole session (§6.7, §6.8, §8.2).
+// A run of scenes with the same party: Grit, Ember and Wounds carry over, and the GM's Dread pool lasts the whole
+// session (§6.7, §6.8, §8.2). In v0.30 Heat empties each scene; in v0.31 each hero's chips carry over.
 
 import { type Rng, type Rules, roll, rollDice, plunderRoll } from './rules.ts';
 import {
   type Attr, type BeastData, type EncounterFoe, type Hero, type HeroData, type Tally, type FightOptions, type Dread,
-  fight, newParty, newDread, newTally, fumbleDread,
+  fight, newParty, newDread, newTally, fumbleDread, startSession,
 } from './sim.ts';
 
 export type Scene =
@@ -56,6 +56,8 @@ export function runAdventure(
 ): AdventureResult {
   const party = newParty(heroData);
   const dread = newDread(heroData.length);
+  // v0.31: chips carry from scene to scene, so the party draws once, at the start of the session (§6.7).
+  if (rules.ruleset === 'v0.31') startSession(party, dread, rng, tally);
   const lastFight = adv.scenes.map((s) => s.kind).lastIndexOf('fight');
   let sealed: boolean | null = null;
   let reformed = false;

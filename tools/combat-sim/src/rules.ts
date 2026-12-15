@@ -22,8 +22,45 @@ export function rollDice(rng: Rng, count: number, sides: number): number {
   return total;
 }
 
+/** Which core rules the fight follows: v0.30 (initiative, party Heat) or v0.31 (the Ember deck, chips, dice damage). */
+export type Ruleset = 'v0.30' | 'v0.31';
+/** Core rules §6.5: Storyteller (heroes dodge) or Dice-rolling (the GM rolls the foe's attack). v0.31 only. */
+export type GmStyle = 'storyteller' | 'dice';
+
 export interface Rules {
   name: string;
+  ruleset: Ruleset;
+  gmStyle: GmStyle;
+  /**
+   * v0.31: what a foe group's card buys. 'group': every foe in the group takes a turn on each card (rule A). 'one': one
+   * foe per card. 'split' (rule C, proposed): every foe acts exactly once a round, split across the group's cards,
+   * and each card after the first gives the group one bonus attack. Swarms and Bosses are the same under all three.
+   */
+  foeCardActs: 'group' | 'one' | 'split';
+  /** v0.31 option: a group of two or more foes draws 1 card, like a swarm, so each foe acts once a round. */
+  groupsDrawOne: boolean;
+  /** v0.31: face-card combos (§6.14). */
+  combos: boolean;
+  /** v0.31: sleeves and interrupts (§6.1). */
+  sleeves: boolean;
+  /** v0.31: the foe's Ace up the sleeve steals a hero's success (§6.1). */
+  aceSteal: boolean;
+  /** The Pocketwarden's counters: upending him, and an ally pulling a hero out of a pocket (GM guide §3). */
+  bossCounters: boolean;
+  /**
+   * The Pocketwarden's phase 2, *Inside Out* (GM guide v0.9 §3), at half Grit. Once a round he shows a big attack
+   * face up, and it lands on his next turn; upending him takes `insideOutUpendDc`.
+   */
+  insideOut: boolean;
+  /** The big attack's damage, as dice. The rule is 3d8 + 2. */
+  insideOutDamage: string;
+  insideOutUpendDc: number;
+  /** The big attack lands on top of his two attacks (the rule), instead of replacing them. */
+  insideOutExtra: boolean;
+  /** Phase 2 starts when his Grit falls to this share of its maximum (0.5 is half). */
+  insideOutAt: number;
+  /** If above 0, phase 2 is a second bar instead: when his Grit runs out, he rises with this much Grit. */
+  insideOutBar: number;
   /** Attacks that miss Defense by 1–3 are Glancing hits for half damage (§6.4). */
   glancingAttacks: boolean;
   /** Spells that miss by 1–3 still work, with Strain (§5.1). */
@@ -41,6 +78,20 @@ export interface Rules {
 
 export const BASE: Rules = {
   name: 'v0.30',
+  ruleset: 'v0.30',
+  gmStyle: 'storyteller',
+  foeCardActs: 'group',
+  groupsDrawOne: false,
+  combos: false,
+  sleeves: false,
+  aceSteal: false,
+  bossCounters: false,
+  insideOut: false,
+  insideOutDamage: '4d8+4',
+  insideOutUpendDc: 16,
+  insideOutExtra: false,
+  insideOutAt: 0.5,
+  insideOutBar: 0,
   glancingAttacks: true,
   spellsSucceedAtCost: true,
   glancingDodges: true,
@@ -52,7 +103,27 @@ export const BASE: Rules = {
   foeGritScale: 1,
 };
 
+/**
+ * Core rules v0.32 and GM guide v0.9: the Ember deck, combos, chips, dice damage, Storyteller style, every foe acting
+ * once a round with bonus attacks for a group's extra cards, the Boss counters, and the Pocketwarden's *Inside Out* (a
+ * 3d8 + 2 big attack on top of his two attacks). The `ruleset` id 'v0.31' means the card rules, v0.31 and later.
+ */
+export const V032: Rules = {
+  ...BASE, name: 'v0.32', ruleset: 'v0.31', foeCardActs: 'split', combos: true, sleeves: true, aceSteal: true,
+  bossCounters: true, insideOut: true, insideOutDamage: '3d8+2', insideOutExtra: true,
+};
+
+/** Core rules v0.31's foe groups: every foe in the group takes a turn on each of its cards (rule A). */
+export const V031: Rules = { ...V032, name: 'v0.31', foeCardActs: 'group' };
+
 export const VARIANTS: Record<string, Rules> = {
+  'v0.32': V032,
+  'v0.32-dice': { ...V032, name: 'v0.32-dice', gmStyle: 'dice' },
+  'v0.32-no-combos': { ...V032, name: 'v0.32-no-combos', combos: false },
+  'v0.32-no-inside-out': { ...V032, name: 'v0.32-no-inside-out', insideOut: false },
+  'v0.31': V031,
+  'v0.31-one-foe-per-card': { ...V032, name: 'v0.31-one-foe-per-card', foeCardActs: 'one' },
+  'v0.31-groups-draw-one': { ...V031, name: 'v0.31-groups-draw-one', groupsDrawOne: true },
   'v0.30': BASE,
   'no-glancing': { ...BASE, name: 'no-glancing', glancingAttacks: false, spellsSucceedAtCost: false },
   'no-glancing-def2': {
@@ -72,7 +143,7 @@ export function customRules(base: Rules, spec: string): Rules {
     const [key, raw] = part.split('=');
     if (!(key in out) || key === 'name') throw new Error(`Unknown rule "${key}"`);
     const cur = (out as unknown as Record<string, unknown>)[key];
-    (out as unknown as Record<string, unknown>)[key] = typeof cur === 'boolean' ? raw === 'true' : Number(raw);
+    (out as unknown as Record<string, unknown>)[key] = typeof cur === 'boolean' ? raw === 'true' : typeof cur === 'string' ? raw : Number(raw);
   }
   return out;
 }
@@ -122,10 +193,137 @@ export function dodgeOdds(dodge: number, dc: number, rules: Rules): Record<Dodge
   return out;
 }
 
-/** Parse a bestiary damage string: "7 x2" → 7 per attack, 2 attacks; "8 sting + 4" → 12. */
+/** Parse a bestiary damage string: "7 x2" → 7 per attack, 2 attacks; "8 sting + 4" → 12. Dice ("2d6+1") give their average, rounded. */
 export function parseDamage(text: string): { damage: number; attacks: number } {
   const head = text.split('(')[0];
   const mult = /x\s*(\d+)/i.exec(head);
+  const attacks = mult ? Number(mult[1]) : 1;
+  if (/\d+d\d+/.test(head)) return { damage: Math.round(averageDice(foeDamageDice(text))), attacks };
   const nums = head.replace(/x\s*\d+/i, '').match(/\d+/g) ?? ['0'];
-  return { damage: nums.reduce((s, n) => s + Number(n), 0), attacks: mult ? Number(mult[1]) : 1 };
+  return { damage: nums.reduce((s, n) => s + Number(n), 0), attacks };
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Core rules v0.31
+
+/** Dice to roll: n dice of a size, plus a flat bonus. */
+export interface Dice { n: number; sides: number; bonus: number }
+
+export const averageDice = (dice: Dice[]) => dice.reduce((s, d) => s + d.n * (d.sides + 1) / 2 + d.bonus, 0);
+
+/** One die. When it explodes and rolls its highest face, roll it again and add it, and keep going (§6.4). */
+export function rollDie(rng: Rng, sides: number, explode: boolean): number {
+  let total = 0;
+  for (let i = 0; i < 50; i++) {
+    const r = roll(rng, sides);
+    total += r;
+    if (!explode || r !== sides) break;
+  }
+  return total;
+}
+
+export function rollDiceSpec(rng: Rng, dice: Dice[], explode: boolean): number {
+  let total = 0;
+  for (const d of dice) {
+    for (let i = 0; i < d.n; i++) total += rollDie(rng, d.sides, explode);
+    total += d.bonus;
+  }
+  return total;
+}
+
+/**
+ * v0.31 hero damage (§6.4, §6.7): how many weapon dice, and what multiplies the total. A Strong success (a natural 20
+ * included) adds +1 weapon die; every critical doubles; a red bet turns a hit into a critical and a critical into
+ * triple damage; a Glancing hit deals half, except a spell's Success at a cost, which works in full.
+ */
+export function heroDamage(res: AttackResult, opts: { dice: number; isSpell?: boolean; redBet?: boolean }): { dice: number; multiplier: number } {
+  const strong = res === 'strong' || res === 'triumph';
+  const dice = opts.dice + (strong ? 1 : 0);
+  const critical = res === 'triumph';
+  if (opts.redBet) return { dice, multiplier: critical ? 3 : 2 };
+  if (critical) return { dice, multiplier: 2 };
+  if (res === 'glancing' && !opts.isSpell) return { dice, multiplier: 0.5 };
+  return { dice, multiplier: 1 };
+}
+
+/** The Spark die ladder (§6.4): d4, d6, d8, d10, d12, 2d6, 2d8. */
+export const LADDER: { n: number; sides: number }[] = [
+  { n: 1, sides: 4 }, { n: 1, sides: 6 }, { n: 1, sides: 8 }, { n: 1, sides: 10 }, { n: 1, sides: 12 }, { n: 2, sides: 6 }, { n: 2, sides: 8 },
+];
+
+/** Step a weapon die up the ladder: Kindled 0 steps, Burning 1, Ignited 2. Stops at the top. */
+export function stepDie(sides: number, steps: number): { n: number; sides: number } {
+  const i = LADDER.findIndex((d) => d.n === 1 && d.sides === sides);
+  if (i < 0) throw new Error(`d${sides} is not on the die ladder`);
+  return LADDER[Math.min(LADDER.length - 1, i + steps)];
+}
+
+/** Foe damage as dice, by the flat average (GM guide §2.2). */
+export const FOE_DICE: Record<number, Dice> = {
+  3: { n: 1, sides: 4, bonus: 1 }, 4: { n: 1, sides: 4, bonus: 2 }, 5: { n: 2, sides: 4, bonus: 0 },
+  6: { n: 2, sides: 4, bonus: 1 }, 7: { n: 2, sides: 6, bonus: 0 }, 8: { n: 2, sides: 6, bonus: 1 },
+  9: { n: 2, sides: 6, bonus: 2 }, 10: { n: 2, sides: 6, bonus: 3 }, 11: { n: 2, sides: 8, bonus: 2 },
+  12: { n: 2, sides: 8, bonus: 3 }, 14: { n: 3, sides: 8, bonus: 0 }, 18: { n: 4, sides: 8, bonus: 0 },
+};
+
+/**
+ * A bestiary damage string as dice, per attack. Flat numbers convert with the GM guide's table ("8 sting + 4" →
+ * 2d6 + 1 and 1d4 + 2). Dice notation ("2d6+1", "3d6 + 2") is read as written, its flat numbers as bonuses.
+ */
+export function foeDamageDice(text: string): Dice[] {
+  const head = text.split('(')[0].replace(/x\s*\d+/i, '');
+  if (/\d+d\d+/.test(head)) {
+    const dice: Dice[] = [];
+    let bonus = 0;
+    for (const term of head.split('+').map((s) => s.trim()).filter(Boolean)) {
+      const m = /(\d+)d(\d+)/.exec(term);
+      if (m) dice.push({ n: Number(m[1]), sides: Number(m[2]), bonus: 0 });
+      else bonus += Number(term.match(/\d+/)?.[0] ?? 0);
+    }
+    if (dice.length) dice[0].bonus += bonus;
+    return dice;
+  }
+  return (head.match(/\d+/g) ?? []).map((n) => {
+    const d = FOE_DICE[Number(n)];
+    if (!d) throw new Error(`No dice conversion for ${n} damage (GM guide §2.2)`);
+    return { ...d };
+  });
+}
+
+/**
+ * A foe's attack, said from the hero's side so both GM styles share one vocabulary (§6.5). `foeStrong` is the foe's
+ * Strong success: the hero missing the dodge by 6 or more, or the GM beating Defense by 5 or more.
+ */
+export interface FoeAttack { result: DodgeResult; foeStrong: boolean }
+
+/** Storyteller style: the hero's dodge, d20 + Dodge (+ Plunder) vs Attack DC. */
+export function storytellerAttack(d20: number, total: number, dc: number, rules: Rules): FoeAttack {
+  const result = dodgeResult(d20, total, dc, rules);
+  return { result, foeStrong: result === 'critical' || ((result === 'full' || result === 'half') && total <= dc - 6) };
+}
+
+/**
+ * Dice-rolling style: the GM rolls d20 + (Attack DC − 10) vs the hero's Defense, 12 + Dodge. A Plunder on the hero's
+ * dodge is a Peril on the foe's attack, so `modifier` comes off the GM's total.
+ */
+export function diceStyleAttack(gmD20: number, modifier: number, dc: number, dodge: number, rules: Rules): FoeAttack {
+  const defense = 12 + dodge;
+  if (gmD20 === 20) return { result: 'critical', foeStrong: true };
+  if (gmD20 === 1) return { result: 'triumph', foeStrong: false };
+  const total = gmD20 + dc - 10 - modifier;
+  if (total < defense) return { result: defense - total >= 6 ? 'strong' : 'avoid', foeStrong: false };
+  const margin = total - defense;
+  if (rules.glancingDodges && margin <= 2) return { result: 'half', foeStrong: false };
+  return { result: 'full', foeStrong: margin >= 5 };
+}
+
+/** Exact odds of a foe attack in either style, with no Plunder or Peril. */
+export function foeAttackOdds(dodge: number, dc: number, rules: Rules): Record<DodgeResult | 'foeStrong', number> {
+  const out: Record<DodgeResult | 'foeStrong', number> = { triumph: 0, strong: 0, avoid: 0, half: 0, full: 0, critical: 0, foeStrong: 0 };
+  for (let d = 1; d <= 20; d++) {
+    const a = rules.gmStyle === 'dice' ? diceStyleAttack(d, 0, dc, dodge, rules) : storytellerAttack(d, d + dodge, dc, rules);
+    out[a.result] += 0.05;
+    if (a.foeStrong) out.foeStrong += 0.05;
+  }
+  return out;
 }

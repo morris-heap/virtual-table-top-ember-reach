@@ -7,7 +7,7 @@ A fantasy tabletop roleplaying game in the classic dungeon-crawl structure:
 a Game Master (the **Warden of Tales**, or just GM) runs the world, 3–5 players run heroes,
 and the group explores ruins, fights monsters, and levels up over a campaign.
 
-**Status:** v0.31 rules. The app still follows v0.9. Nothing has been playtested yet; the [v0.30 playtest packet](playtest/v0.30/README.md) is ready.
+**Status:** v0.32 rules. The app still follows v0.9. Nothing has been playtested yet; the [v0.30 playtest packet](playtest/v0.30/README.md) is ready.
 
 ## The pitch
 
@@ -72,8 +72,10 @@ who can carry light into the dark and bring treasure back.
 - **v0.30:** Soulless replaces undead, Reach Leaks and *Seal the Breach*, and the Flamekeepers in the lore. The starter
   adventure is now *The Pocketwarden*.
 - **v0.31:** the Ember deck sets turns, face-card combos, chips are personal Heat with bets, Mythic chips and All in,
-  damage dice that explode on a gamble, doubled criticals, and two GM styles (rules written; the simulator, `/data`,
-  app and playtest packet to follow).
+  damage dice that explode on a gamble, doubled criticals, and two GM styles (rules written, and the
+  [combat simulator](tools/combat-sim/README.md) plays them; `/data`, app and playtest packet to follow).
+- **v0.32:** every foe acts once a round, and a foe group's extra cards buy bonus attacks; a Hard encounter costs
+  budget × 1.25. GM guide v0.9: the Pocketwarden is Grit 105 with a phase 2, *Inside Out* (balanced in the simulator).
 - **Digital companion (in progress):** the Test roller and Heat tracker are live. The API for saved
   characters and sign-in (Cognito, VTTER-53) are live. Signed-in players get a Home with their heroes and
   adventures, a profile with a player ID and a Game Master switch, and can write private adventures (VTTER-71).

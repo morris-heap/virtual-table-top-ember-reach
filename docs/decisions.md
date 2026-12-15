@@ -31,7 +31,8 @@ Entry format: `### YYYY-MM-DD — Title` · **Decision** · **Why** · **Affects
 9. **Original IP only:** our own setting (Emberreach) and terms. No copied names or text from other games.
 
 **Changed 2026-12-14 (v0.31):** the Ember deck replaces initiative, and a card buys a whole turn
-([ember deck](decisions/2026-12-14-ember-deck-turns.md)). #4 holds in the Storyteller GM style; a Dice-rolling GM style
+([ember deck](decisions/2026-12-14-ember-deck-turns.md)). Since v0.32 a foe group's extra cards buy bonus attacks,
+not more turns: every foe acts once a round ([foe groups](decisions/2026-12-15-foe-groups-act-once.md)). #4 holds in the Storyteller GM style; a Dice-rolling GM style
 with identical odds is a per-Game option ([two GM styles](decisions/2026-12-14-two-gm-styles.md)). Damage dice explode
 on a gamble, and every critical doubles damage ([dice damage](decisions/2026-12-14-dice-damage.md)).
 Under #7, Heat is no longer a shared pool: each hero holds their own chips, and the GM's pot is Dread
@@ -85,6 +86,8 @@ Emberreach rules above apply to Emberreach only.
 
 | Date | Decision (ticket) | Locked rule in one line | Full entry |
 |---|---|---|---|
+| 12-15 | Every foe acts once a round; a cheaper Hard budget (VTTER-202) | Core rules **v0.32**, GM guide v0.9. A group of identical foes still draws one hand (all identical foes are one group), but every foe acts exactly once a round, split across the group's cards; each card after the first adds one bonus attack by any member. Swarms and Bosses unchanged; a lone foe is a group of one. A Hard encounter costs budget × 1.25 (was × 1.5). | [file](decisions/2026-12-15-foe-groups-act-once.md) |
+| 12-15 | The Pocketwarden's numbers and *Inside Out* (VTTER-202) | GM guide **v0.9**. Grit 105, 2d8 + 2 damage. Phase 2 *Inside Out* at half Grit (no extra Grit, replaces the Lighthouse): every zone Difficult; once a round a big attack shown face up lands on his next turn for 3d8 + 2, on top of his two attacks; Prone takes Athletics DC 16; Oswin's redemption Test gets a Plunder. A longer phase 2 is an open question. | [file](decisions/2026-12-15-pocketwarden-inside-out.md) |
 | 12-14 | The Ember deck sets turns (VTTER-204) | Core rules **v0.31**, GM guide v0.8. Replaces initiative. 52 cards + 2 Jokers; draw 1, a DC 12 Wits Test adds 1 and a Strong success 1 more (max 3). One card = one turn (Action, Fast action, Move) at its rank, interleaved, suit breaks ties. One sleeve slot; a sleeved card interrupts between actions if it outranks. Foe groups draw the same hand, a swarm 1 card; a Boss adds 1 per two heroes and has no limit. The GM rolls nothing in Storyteller style. | [file](decisions/2026-12-14-ember-deck-turns.md) |
 | 12-14 | Face-card combos (VTTER-204) | Two heroes holding the same J/Q/K/A play them as one combo turn; each card adds its suit's effect (draft table); Aces explode every damage die. Two Jokers: an extra Action each and every die explodes. Foes combo only with *Packbound*, *Drilled* or a villain's Flame. | [file](decisions/2026-12-14-face-card-combos.md) |
 | 12-14 | Chips are Heat (VTTER-204) | Personal chips, cap 5 + level, carry over; 3 draws from the bag a session. Bets by colour; let it ride (a won bet's chip returns to the bag unless Strong success or natural 20; a lost one becomes Dread). Dread gambles, 2 Mythic chips, and All in (at least 3 chips) replaces the Last Resort. | [file](decisions/2026-12-14-chips-are-heat.md) |

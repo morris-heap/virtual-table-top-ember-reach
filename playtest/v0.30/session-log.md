@@ -46,7 +46,7 @@ Write the clock time when each round begins. **Minutes per round** = the fight's
 
 Rounds: ___ · Minutes: ___ · **Minutes per round: ___** · Allies fighting: ___
 
-**Fight 2: the Pocketwarden** (allies: ___ · his initiative: ___ · first shaken in round ___ · lighthouse in round ___)
+**Fight 2: the Pocketwarden** (allies: ___ · his initiative: ___ · first shaken in round ___ · Inside Out in round ___)
 
 | Round | Started | Minutes | Heroes hit | Wounds taken | Heroes Down | Heat Flared | Dread spent | Extra turn? | Hollis's Grit at end |
 |:---:|---|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|

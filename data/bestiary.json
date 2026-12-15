@@ -353,9 +353,9 @@
         "warden"
       ],
       "defense": 14,
-      "grit": 70,
+      "grit": 105,
       "attackDc": 13,
-      "damage": "8",
+      "damage": "11",
       "willDc": 13,
       "resolve": null,
       "moves": "2",
@@ -363,11 +363,11 @@
         "Hollis, a Flamekeeper heart-warden and Ember-bearer with a broken Oath. Chaos-addled but alive: not Soulless. He keeps the island's heart in his pocket.",
         "Spark: Bottomless (Oddmark). His pockets have no bottom. His attacks are whatever he pulls out: an anchor, a rowboat, a very angry goose.",
         "Boss turns. One turn for every two heroes, rounded up. On each he can Move and attack twice.",
-        "Lighthouse. Below 35 Grit he pulls out a lighthouse. Leaping off it to topple him gets a Plunder.",
-        "Upend him. Knock him Prone (an Action, Athletics DC 14), then a hero in Reach shakes him (an Action, no Test). All falls out; he can't pocket anything until the end of his next turn.",
+        "Inside Out. At half Grit (52) every zone becomes Difficult, and once a round he shows a big attack that lands on his next turn, on top of his two attacks: 3d8 + 2 damage.",
+        "Upend him. Knock him Prone (an Action, Athletics DC 14; DC 16 Inside Out), then a hero in Reach shakes him (an Action, no Test). All falls out; no pocketing until his next turn ends.",
         "Inside a pocket. No damage, no effect outside. On your turn climb out (Athletics or Grace DC 13; or an ally in Reach pulls, Athletics DC 13) or rummage (Wits DC 12) for something useful.",
         "The heart. Once it's out, a hero in Reach of it can spend an Action on a Spirit Test (DC 14) to deal him 10 radiant damage. He can give up an attack to pocket it again.",
-        "Bring him back. With the heart out and Oswin in Reach of him, an Action and a DC 14 Presence Test make him remember. The fight ends and his Oath is reignited.",
+        "Bring him back. With the heart out and Oswin in Reach of him, an Action and a DC 14 Presence Test (Plunder once Inside Out) make him remember. The fight ends and his Oath is reignited.",
         "Clash. A hero who holds a Grudge against him can call one."
       ],
       "dread": [

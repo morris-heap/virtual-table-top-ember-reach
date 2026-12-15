@@ -1,4 +1,4 @@
-# Emberreach — GM Guide (v0.8)
+# Emberreach — GM Guide (v0.9)
 
 ## 1. The GM's job
 
@@ -44,8 +44,8 @@ each DC as a bonus of DC − 10, and it acts on that hero's turn. Its Dread abil
 | Tier | Grit | Notes |
 |---|---|---|
 | **Minion** | 1 hit | Act in groups of 3–6 as a single **swarm** that draws 1 card and makes one attack per round |
-| **Standard** | 8–20 | One attack per turn. A group of identical foes draws one hand (core rules §6.1) |
-| **Elite** | 25–45 | Two attacks per turn, or one attack plus a Dread ability. Draws its own hand |
+| **Standard** | 8–20 | One attack per turn. All identical foes are one group with one hand; each foe takes one turn a round, and each card after the first gives the group one bonus attack (core rules §6.1) |
+| **Elite** | 25–45 | Two attacks per turn, or one attack plus a Dread ability. A lone Elite is a group of one: one turn a round, plus a bonus attack for each extra card |
 | **Boss** | 60+ | Draws its hand plus 1 card for every two heroes, rounded up, with no 3-card limit (core rules §6.1); 3 Dread adds a turn at the end of the round (§6.8). New phase at half Grit, at once and without using a turn |
 
 **Attributes.** A foe's highest Attribute depends on its tier: **Minion +1, Standard +2, Elite +3, Boss +4**. Its
@@ -137,7 +137,7 @@ Defense 14 · Grit 40 · Attack DC 14, 2d6 + 1 sting + 1d4 + 2 · Moves 2, flies
 *Dread (2):* **Falling Sail.** Line attack. Dodge vs DC 14 or take 2d8 + 3 damage (half on a success at a cost).
 
 **The Pocketwarden** (Boss, level 1–2 party; a Flamekeeper and Ember-bearer with a broken Oath)
-Defense 14 · Grit 70 · Attack DC 13, 2d6 + 1 damage · Will DC 13 · Moves 2
+Defense 14 · Grit 105 · Attack DC 13, 2d8 + 2 damage · Will DC 13 · Moves 2
 *Attributes:* Might +3 · Grace +1 · Wits +2 · Lore +1 · Spirit +4 · Presence +3
 *Spark:* **Bottomless** (Oddmark). His pockets have no bottom. This Spark is his alone, not one a hero can pick.
 *Traits:*
@@ -145,10 +145,17 @@ Defense 14 · Grit 70 · Attack DC 13, 2d6 + 1 damage · Will DC 13 · Moves 2
 - **Two attacks.** On each of his turns (each card) he can Move and attack **twice**, including a turn bought with Dread. His
   attacks are whatever he pulls out (roll a d6, or pick): **1** an anchor, **2** a rowboat, **3** a very angry goose,
   **4** a church bell, **5** a chimney pot, **6** forty spoons.
-- **Lighthouse.** Below 35 Grit he pulls out a lighthouse. Leaping off it to topple him gets a Plunder.
-- **Counter: upend him.** Knock him Prone (any hero can try: an Action, Athletics DC 14), then a hero in Reach spends
-  an Action to shake him, with no Test. The island's heart and any pocketed hero fall out, and he can't pocket
-  anything until the end of his next turn.
+- **Phase 2: Inside Out.** At half Grit (52) he turns his pockets inside out, at once and without using a turn. He
+  gains no Grit.
+  - Every zone becomes **Difficult** terrain.
+  - **Once a round** he shows a **big attack** face up, aimed at one hero (pull out the biggest thing in the cavern).
+    It lands on his **next turn**, on top of his two attacks: **3d8 + 2** damage. The heroes see it coming: they can
+    dodge it, Bulwark it, or interrupt with a sleeved card that outranks his.
+  - Knocking him Prone takes **Athletics DC 16**.
+  - Oswin's redemption Test (§5, Scene 5) gets a **Plunder**.
+- **Counter: upend him.** Knock him Prone (any hero can try: an Action, Athletics DC 14, or DC 16 Inside Out), then a
+  hero in Reach spends an Action to shake him, with no Test. The island's heart and any pocketed hero fall out, and he
+  can't pocket anything until the end of his next turn.
 - **Inside a pocket.** A pocketed hero takes no damage and can't affect anything outside. On their turn they either
   climb out (Athletics or Grace Test, DC 13; an ally in Reach can instead spend an Action to pull, Athletics DC 13) or
   rummage (Wits Test, DC 12) for something useful the GM chooses: a rope, a lantern, a goat.
@@ -170,7 +177,9 @@ Budget **threat points** equal to **2 × number of heroes**, adjusted by difficu
 | Elite | 3 |
 | Boss | 2 × number of heroes (the boss is the whole encounter) |
 
-- **Easy:** budget × 0.5 · **Standard:** × 1 · **Hard:** × 1.5 · **Deadly:** × 2
+- **Easy:** budget × 0.5 · **Standard:** × 1 · **Hard:** × 1.25 · **Deadly:** × 2
+- *At level 1 with 4 heroes, that's 4, 8, 10 and 16 threat points. Easy costs a party about 15% of its Grit, Standard
+  about 30% and Hard about 50% (simulator, 2026-12-15). A party with no healer pays more.*
 - Add terrain (a burning bridge, a collapsing floor, a lever) to most fights. Give heroes things to *do*.
 - **Allies** (core rules §6.10) don't change the budget, so they make a fight easier: they are the heroes' reward.
   To keep a fight as hard, add each ally's threat cost to the budget.
@@ -235,8 +244,8 @@ hailstone, Null pockets something from the Pocketwarden. A Spark moment needs no
 
 ### Scene 4: The Grubbin camp (choice)
 - Four Grubbins, kept warm by a sliver of the heart in a lantern, serve the Pocketwarden so he won't pocket them
-  again. Talking them round (Wary → Friendly) makes them allies or guides; fighting them is a Hard encounter and
-  moves the Drift up 1.
+  again. Talking them round (Wary → Friendly) makes them allies or guides; fighting them is an Easy encounter for four
+  heroes (4 threat, §4), but it costs them their allies and moves the Drift up 1.
 - **As allies** (core rules §6.10): each hero can take one into the boss fight. It acts on that hero's turn, attacks
   and dodges at d20 + 2, and flees at 0 Grit. Guides give away the counter: upside down, he can't keep hold of
   anything.
@@ -250,8 +259,10 @@ hailstone, Null pockets something from the Pocketwarden. A Spark moment needs no
   Test (DC 14)**: each success deals 10 radiant damage to Hollis, and the Tether gives a Plunder. Hollis can give up
   one attack to pocket it again.
 - **Redemption:** once the heart is out and Oswin is in Reach of Hollis, a hero can spend an Action on a **DC 14
-  Presence Test** to make Hollis recognize him. On a success the fight ends, his Oath is reignited (core rules §8.3)
-  and he is the shrine's guardian again.
+  Presence Test** to make Hollis recognize him (with a Plunder once he is *Inside Out*). On a success the fight ends,
+  his Oath is reignited (core rules §8.3) and he is the shrine's guardian again.
+- **Inside Out** (half Grit): every zone turns Difficult, and once a round he shows a big attack a turn before it lands
+  (§3). Give the table time to plan around it.
 - **A Clash** puts all of his cards on one hero and shuts everyone else out, so warn the player first.
 - **Victory,** by redemption or by dropping him to 0 Grit: the heart goes home and the island settles. At Drift 6, half
   the harbour is smashed, but nobody died.
