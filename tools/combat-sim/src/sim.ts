@@ -11,7 +11,7 @@ import {
   type Rng, type Rules, type AttackResult, type DodgeResult, type Dice, roll, rollDice, plunderRoll, attackResult,
   dodgeResult, parseDamage, foeDamageDice, rollDie, rollDiceSpec, storytellerAttack, diceStyleAttack, heroDamage,
 } from './rules.ts';
-import { type Card, Deck, cardValue, handSize, isFace, ACE, JOKER, HAND_MAX } from './deck.ts';
+import { type Card, Deck, cardValue, handSize, isFace, shuffle, ACE, JOKER, HAND_MAX } from './deck.ts';
 import {
   type Chip, type ChipTally, Bag, newChipTally, sessionDraw, stoke as stokeChip, settleBet, removeChip, canTake,
   ALL_IN_MIN,
@@ -692,7 +692,9 @@ export function fight(
     switch (f.key) {
       case 'grubbin': { // Scald Pot: every hero in a zone (two of them, here) dodges vs DC 12 or is Aflame
         if (!targetable().length || !spendDread('Scald Pot', 1, false)) return;
-        const zone = [...targetable()].sort(() => rng() - 0.5).slice(0, 2);
+        // A seeded shuffle, never sort() with a random comparator: how often sort calls it varies between Node
+        // versions, which made seeded runs differ between machines.
+        const zone = shuffle(targetable(), rng).slice(0, 2);
         for (const h of zone) { const r = dodge(h, 12); if (r === 'half' || r === 'full' || r === 'critical') h.aflame = true; }
         return;
       }

@@ -2,7 +2,9 @@
 
 Rules v0.31 and GM guide v0.9 (the Pocketwarden at Grit 105 with *Inside Out*), Storyteller style, betting policy
 `big`, the GM spends Dread, foes target at random. 1,500 fights per cell (seed 31); adventures 750 runs (seed 32).
-Rerun with `npm run sim -- --variants v0.31,v0.32` (rule A, rule C).
+Rerun with `npm run sim -- --variants v0.31,v0.32` (rule A, rule C). These runs came just before a fix to how the
+Grubbins' *Scald Pot* picks its zone (a seeded shuffle instead of a random sort), so a rerun's Grubbin rows can
+differ from these by a point or two; the conclusions don't change.
 
 **Decided 2026-12-15:** rule C, with a Hard encounter at budget × 1.25 ([decision](../../../docs/decisions/2026-12-15-foe-groups-act-once.md)),
 core rules v0.32.

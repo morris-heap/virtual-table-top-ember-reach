@@ -63,10 +63,11 @@ test('a lone weak hero can go Down and lose', () => {
 
 test('v0.30 still plays exactly as it did (fingerprint over fixed seeds)', () => {
   // Wins, rounds, Wounds and Grit lost for each encounter, then adventures completed, Wounds and Grit lost.
-  // Recorded on 2026-12-15 with foe Wits from the GM guide. If a change for v0.31 moves these, it touched v0.30.
+  // Recorded on 2026-12-15 with foe Wits from the GM guide and a seeded shuffle for Scald Pot's zone. These must match
+  // on every Node version CI or a person might use: if a change for later rulesets moves them, it touched v0.30.
   assert.deepEqual(v030Fingerprint(), {
-    vent: [200, 504, 1, 1405], leak: [200, 360, 0, 422], camp: [200, 451, 9, 1953], raiders: [200, 759, 29, 2900],
-    boss: [200, 646, 75, 4195], pocketwarden: [100, 55, 3156], 'pocketwarden-camp': [100, 54, 3734],
+    vent: [200, 508, 4, 1289], leak: [200, 360, 0, 422], camp: [200, 444, 3, 2064], raiders: [200, 759, 29, 2900],
+    boss: [200, 646, 75, 4195], pocketwarden: [100, 34, 2905], 'pocketwarden-camp': [100, 51, 3669],
   });
 });
 
