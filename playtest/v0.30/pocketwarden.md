@@ -322,7 +322,8 @@ again," food, a promise they can keep the sliver. No Test makes them fight him a
 - Any left over guide the heroes down and tell them what they know: *"Upside down, he can't keep hold of nothing. I
   fell out when he tripped."* **This is the counter. Make sure the players hear it.**
 
-**Fighting (the harder way):** 4 Grubbins, a Hard encounter. **Move the Drift track up 1.**
+**Fighting (the harder way):** 4 Grubbins, an Easy encounter for four heroes. It's harder because it costs the
+party its allies and time. **Move the Drift track up 1.**
 
 ---
 
@@ -341,7 +342,7 @@ again," food, a promise they can keep the sliver. No Test makes them fight him a
 | The ledge | Where the heroes come in. Chains hang from the ceiling over the junk |
 | Junk drifts (two) | **Difficult terrain:** entering one costs 2 zones of Speed |
 | The hollow | Where the heart belongs. Hollis starts here |
-| The far side | A rowboat full of coins. The lighthouse lands here |
+| The far side | A rowboat full of coins. When he turns *Inside Out*, the junk spills over every zone |
 
 **The chains:** an **Athletics** Test, **DC 12**, swings a hero from the ledge straight to the hollow, over the junk.
 
@@ -358,7 +359,7 @@ Roll a d4 for the zone it lands in (1 ledge, 2–3 junk drifts, 4 hollow). Every
 
 | Defense | Grit | Attack DC | Damage | Will DC | Moves |
 |:---:|:---:|:---:|:---:|:---:|:---:|
-| 14 | 70 | 13 | 8 | 13 | 2 |
+| 14 | 105 | 13 | 11 | 13 | 2 |
 
 | Might | Grace | Wits | Lore | Spirit | Presence |
 |:---:|:---:|:---:|:---:|:---:|:---:|
@@ -371,7 +372,8 @@ Roll a d4 for the zone it lands in (1 ledge, 2–3 junk drifts, 4 hollow). Every
   **6** forty spoons.
 - **Pocket It** (2 Dread). Cancel one arrow or spell that hit him. He throws it back with his next attack.
 - **Pocket a hero** (2 Dread). A hero in Reach dodges vs DC 13 or goes in. One at a time. No damage.
-- **Lighthouse.** Below 35 Grit he pulls out a lighthouse. Leaping off it to topple him gets a Plunder.
+- **Inside Out.** At half Grit (52) every zone becomes Difficult, and once a round he shows a big attack that lands on
+  his next turn, on top of his two attacks: 3d8 + 2 damage. See *Inside Out* below.
 - **Clash.** A hero who holds a Grudge against him can call one.
 
 ### His turns
@@ -386,12 +388,25 @@ turn comes on that number and each later turn 10 lower. A turn that would fall b
 
 ### Upend him (the counter)
 
-1. **Knock him Prone.** Any hero can try with an Action: **Athletics, DC 14**. *Tripline*, *Haymaker*, *Called Shot*
+1. **Knock him Prone.** Any hero can try with an Action: **Athletics, DC 14 (DC 16 Inside Out).** *Tripline*, *Haymaker*, *Called Shot*
    or a Resonance rider do it too. Melee attacks against him get a Plunder while he's down.
 2. **Shake him.** Before he stands, a hero in Reach spends an Action. No Test.
 
 Everything comes out: the heart, any pocketed hero, and a great deal of junk. He can't pocket anything until the end
 of his next turn. Standing costs him his Move.
+
+### Inside Out (phase 2)
+
+At **half Grit (52)** he turns his pockets inside out: at once, without using a turn, and with no extra Grit.
+
+> Every pocket he has turns out at once. The cavern floor heaves with junk, and something enormous is coming out last.
+
+- **Every zone becomes Difficult** terrain.
+- **The big attack.** Once a round, on one of his turns, show it face up: name what he's pulling out (the biggest thing
+  in the cavern) and which hero it's aimed at. It lands on his **next turn**, on top of his two attacks: **3d8 + 2**
+  damage. The table sees it coming, so let them dodge it, Bulwark it, or get in first with a turn of their own.
+- Knocking him **Prone** takes **Athletics DC 16**.
+- Oswin's **redemption Test** gets a **Plunder** (see *He remembers*).
 
 ### Inside a pocket
 
@@ -425,7 +440,8 @@ him or bring Oswin close. A level 1 hero will very likely lose. Yielding is a fr
 - Pocket a hero early, so the table learns what shaking him does.
 - If the Mistmimic comes back on round 3, let it stand by the hollow patting its pocket. Let the players guess which
   Hollis is which.
-- Expect 4 or 5 rounds with three heroes.
+- Expect 5 or 6 rounds with three heroes. When he turns *Inside Out*, slow down: describe the big attack coming out
+  and let the table plan around it.
 
 ---
 
@@ -434,7 +450,8 @@ him or bring Oswin close. A level 1 hero will very likely lose. Yielding is a fr
 ### He remembers
 
 Once the heart is out and **Oswin is in Reach of Hollis**, a hero can spend an **Action** on a **Presence Test, DC
-14**, to make Hollis recognize him. Let the player say what they show him or tell him.
+14**, to make Hollis recognize him (with a **Plunder** once he is *Inside Out*). Let the player say what they show him
+or tell him.
 
 **On a success the fight ends.**
 

@@ -1,0 +1,32 @@
+name: Combat simulator CI
+
+# The combat simulator is an internal design tool (tools/combat-sim/README.md). Nothing here deploys.
+# It reads data/bestiary.json and must match playtest/v0.30/heroes.md, so changes there run it too.
+on:
+  pull_request:
+    paths: ['tools/combat-sim/**', 'data/bestiary.json', 'playtest/v0.30/**', '.github/workflows/combat-sim.yml']
+  push:
+    branches: [main]
+    paths: ['tools/combat-sim/**', 'data/bestiary.json', 'playtest/v0.30/**', '.github/workflows/combat-sim.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: combat-sim-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: tools/combat-sim
+    steps:
+      - uses: actions/checkout@v4
+      # Node runs the TypeScript directly (type stripping), which needs 23.6 or later. No dependencies to install.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm test

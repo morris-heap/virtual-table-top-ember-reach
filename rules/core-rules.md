@@ -1,4 +1,4 @@
-# Emberreach — Core Rules (v0.31)
+# Emberreach — Core Rules (v0.32)
 
 > First pass. All numbers are placeholders until playtesting.
 
@@ -453,11 +453,18 @@ discarding it. A sleeved card carries over to later rounds, doesn't count toward
 Test. When the GM draws a Joker, the GM can throw a **Peril** at one hero's Test this round. A pair of Jokers in two
 heroes' hands is a combo (§6.14).
 
-**Foes.** Each group of identical foes draws **one hand**, using the same Wits Test as heroes (with the group's
-Wits). Its turns go to the group, in the order the GM chooses.
+**Foes.** All identical foes in an encounter are **one group**, and the group draws **one hand**, using the same Wits
+Test as heroes (with the group's Wits). The GM can't split a group to draw more hands.
 
-- **A Minion swarm** always draws exactly **1 card**.
-- **A Boss** draws its hand, plus **1 card for every two heroes** (round up). A Boss ignores the 3-card limit.
+- **Every foe acts once a round**, however many cards its group holds. No foe ever loses its turn. The GM splits the
+  group's members across its cards; with one card, they all act on it. Each foe picks its own target and moves on its
+  own.
+- **Each card after the first** gives the group **one bonus attack**: a single attack, not a full turn, by any member
+  against any target. A lone foe that isn't a Boss is a group of one: its turn, plus a bonus attack for each extra
+  card.
+- **A Minion swarm** always draws exactly **1 card**, and makes one attack a round.
+- **A Boss** draws its hand, plus **1 card for every two heroes** (round up). A Boss ignores the 3-card limit, and
+  takes a full turn on every card it holds.
 - **Who rolls.** In the Storyteller GM style (§6.5) the GM rolls nothing: the app rolls a foe's hand Test, and at a
   paper table any player rolls it. In the Dice-rolling style the GM rolls it.
 - **Foe sleeves.** Foes have one sleeve slot per group and can interrupt the same way. A foe's sleeved card shows
@@ -872,7 +879,7 @@ one pins a foe while the other strikes. Combos are rare and special.
 the round.
 
 *At level 1 (weapon d8 + 2), a normal hit averages about 6.5. A Jacks Hearts combo adds about 4.5. An Aces Hearts and
-Clubs combo lands about 35, half of the Pocketwarden's 70 Grit.*
+Clubs combo lands about 35, a third of the Pocketwarden's 105 Grit.*
 
 **Foes** combo only when a trait allows it: *Packbound* for beasts that hunt together, *Drilled* for trained soldiers. A
 villain's own crew of Ember-bearers forms a Flame, so they combo freely, like heroes. Breaking the pack or downing the
@@ -1115,12 +1122,21 @@ Full Spark entries are in the Spark Catalogue ([sparks](sparks.md)).
 - **The Ace steal:** does a stolen success become a failure or a Success at a cost (provisional)?
 - **Suit effects:** playtest the draft table, especially the Aces Spades stun against Bosses and the Aces Diamonds Wound
   shield. Confirm the suit tie-break order.
-- **GM styles:** run both through the simulator and confirm the hit and crit odds match. Playtest whether
-  double-damage criticals hit low-level heroes too hard in the Dice-rolling style.
+- **GM styles:** playtest whether double-damage criticals hit low-level heroes too hard in the Dice-rolling style. *(The
+  simulator confirms the two styles' odds match exactly. At level 1 a foe crits on 5% of attacks, and 0–31% of Downs
+  in a fight come from a critical, depending on the fight.)*
 - **Foe hands in the app:** a later app setting could let a Dice-rolling GM have their foes' hands rolled automatically
   too, so they aren't stuck setting up the table.
-- **Bosses (check in VTTER-202):** the Pocketwarden's two attacks per card (about 8 attacks a round against 4
-  heroes), and whether the 3-Dread extra Boss turn should stack with the bigger Boss hand.
+- **Bosses:** should the 3-Dread extra Boss turn stack with the bigger Boss hand? *(Simulator, VTTER-202: the
+  Pocketwarden makes about 5 attacks a round against 4 heroes, not 8, because he falls mid-round, and a GM who
+  gambles Dread on his attacks can rarely afford the extra turn: 0.03–0.09 a round.)*
+- **A longer phase 2:** the Pocketwarden's *Inside Out* lasts about 1.5 rounds, so its big attack is shown about once
+  a fight. Starting it at 60% Grit, or a second bar of 25 Grit, didn't stretch it to 2–3 rounds, because the whole fight
+  is about 2 rounds. A longer phase 2 needs a longer fight: more Grit with less damage a round, or less hero damage
+  (GM guide §3, [simulator report](../tools/combat-sim/results/2026-12-15-pocketwarden-inside-out.md)).
+- **Combos and sleeves (simulator, VTTER-202):** with 4 heroes a matching pair comes up in 33–44% of rounds, close to
+  "1 round in 3". A sleeved card interrupts 0.02–0.14 times a round. A bet costs about 0.5–0.6 chips, below the 0.7 in
+  §6.7, because bets ride on a Strong success more often than expected.
 - **Chips:** confirm the bag mix and 3 draws a session. Can a blue chip also turn a foe's hit into a miss? Can heroes
   bet on dodges, with their own payoffs? Do chips also feed Spark growth or experience?
 - **Cash-in:** what saved chips buy (removing a Wound, gear upgrades, an extra talent), and when you can cash in.
