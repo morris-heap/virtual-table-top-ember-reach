@@ -237,7 +237,7 @@ through GitHub OIDC (role `emberreach-github-deploy`, environment `aws`).
   `data/map.json` and the map's GameSet: never store a spread of the request. A map's `gameSet` never changes, and a
   new GameSet is registered in `app/src/engine/gameSets.ts` **and** `api/src/gameset.ts` (VTTER-127). **A player never receives a map unfiltered:** any route that
   serves a map to someone other than its author goes through `playerViewOfMap` (no GM-only objects or what sits on
-  them, no Entities, no `note`). That route arrives with chapters (VTTER-75).
+  them, no Hidden objects, no NPCs or foes, no `note`; Wildlife stays, VTTER-207). That route arrives with chapters (VTTER-75).
   **Every item is keyed `<kind>#<id>` and carries a `kind` attribute** — heroes included since VTTER-98.
   Give any new kind both, so it can be listed with `begins_with` and no query ever needs a `FilterExpression`
   over the whole partition. The prefix is storage only: strip it on the way out, as `toHero`/`toAdventure` do,

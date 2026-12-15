@@ -7,6 +7,8 @@ import { canCross, shortestPath } from './mapRules.ts'
 import { decodeRuns } from './runs.ts'
 
 const KINDS = GENERATORS.map(g => g.id)
+/** A dungeon's doors start shut (VTTER-207), so every path counts a door as something you could open. */
+const OPENED = { throughDoors: true }
 
 describe('the seeded RNG', () => {
   it('repeats for a seed and differs between seeds', () => {
@@ -36,7 +38,7 @@ describe.each(KINDS)('the %s generator', kind => {
       expect(start).toBeDefined()
       expect(exit).toBeDefined()
       expect(start).not.toBe(exit)
-      expect(shortestPath(m, start!, exit!), `seed-${s}`).not.toBeNull()
+      expect(shortestPath(m, start!, exit!, OPENED), `seed-${s}`).not.toBeNull()
       expect(mapWarnings(m), `seed-${s}`).toEqual([])
     }
   })
@@ -45,7 +47,7 @@ describe.each(KINDS)('the %s generator', kind => {
     for (const [w, h] of [[5, 5], [5, 30], [30, 7]]) {
       const m = generateMap(kind, 'A', 'small', 'tiny', w, h)
       const { start, exit } = markers(m)
-      expect(shortestPath(m, start!, exit!)).not.toBeNull()
+      expect(shortestPath(m, start!, exit!, OPENED)).not.toBeNull()
       expect(mapWarnings(m)).toEqual([])
     }
   })
@@ -56,7 +58,7 @@ describe.each(KINDS)('the %s generator', kind => {
       expect([m.width, m.height]).toEqual([100, 100])
       expect(mapWarnings(m)).toEqual([])
       const { start, exit } = markers(m)
-      expect(shortestPath(m, start!, exit!)).not.toBeNull()
+      expect(shortestPath(m, start!, exit!, OPENED)).not.toBeNull()
     }
   })
 })
@@ -111,10 +113,14 @@ describe('walls and paths are Routes', () => {
       const m = generateMap(kind, 'A', 'small', `join-${seed}`)
       const whole = m.objects.find(o => o.type === 'underground')!
       expect(whole.at).toEqual([])
-      const chambers = m.objects.filter(o => o.type === chamber)
-      const passages = m.objects.filter(o => o.type === passage)
+      // A dungeon also has grottos (caverns) and tunnels among its rooms and halls (VTTER-207).
+      const chambers = m.objects.filter(o => o.type === chamber || o.type === 'boss-room' || o.type === 'cavern')
+      const passages = m.objects.filter(o => o.type === passage || o.type === 'tunnel')
       expect(chambers.length).toBeGreaterThan(1)
-      for (const o of [...chambers, ...passages, ...m.objects.filter(o => o.type === 'wall')]) expect(o.on).toBe(whole.id)
+      for (const o of [...chambers, ...passages]) expect(o.on).toBe(whole.id)
+      // Each wall belongs to the chamber or passage it encloses.
+      const parts = new Set([...chambers, ...passages].map(o => o.id))
+      for (const w of m.objects.filter(o => o.type === 'wall')) expect(parts.has(w.on!), `${kind} ${w.name}`).toBe(true)
       for (const p of passages) {
         expect(p.kind).toBe('route')
         expect(p.links).toHaveLength(2)
@@ -126,7 +132,7 @@ describe('walls and paths are Routes', () => {
       }
       // Every chamber can be walked to.
       const { start } = markers(m)
-      for (const c of chambers) expect(shortestPath(m, start!, [...decodeRuns(c.at)][0]), `${kind} ${seed} ${c.name}`).not.toBeNull()
+      for (const c of chambers) expect(shortestPath(m, start!, [...decodeRuns(c.at)][0], OPENED), `${kind} ${seed} ${c.name}`).not.toBeNull()
       expect(floorGroups(m)).toEqual([expect.objectContaining({ id: whole.id, members: [...passages, ...chambers].map(o => o.id) })])
     }
   })

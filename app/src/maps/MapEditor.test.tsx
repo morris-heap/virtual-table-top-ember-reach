@@ -204,3 +204,81 @@ describe('the map editor', () => {
     expect(within(tree).getByText('Rock floor')).toBeInTheDocument()
   })
 })
+
+describe('map editor refinements (VTTER-207)', () => {
+  const save = async (onSave: ReturnType<typeof open>['onSave']) => {
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await screen.findByText('Saved')
+    return onSave.mock.calls[0][0].objects
+  }
+
+  it('offers tree variants grouped by kind of tree, before and after adding', async () => {
+    const { onSave } = open()
+    fireEvent.click(screen.getByRole('button', { name: /Static Object/ }))
+    fireEvent.change(screen.getByLabelText('Type', { selector: '.map-type select' }), { target: { value: 'tree' } })
+    const pick = screen.getByLabelText('Variant', { selector: '.map-toolbar select' })
+    const groups = [...pick.querySelectorAll('optgroup')].map(g => g.label)
+    expect(groups).toEqual(['Broadleaf & shade', 'Evergreens & conifers', 'Fruit & nut', 'Flowering, tropical & distinct'])
+    expect(within(pick).getByRole('option', { name: 'Black walnut' })).toBeInTheDocument()
+    fireEvent.change(pick, { target: { value: 'oak' } })
+    fireEvent.change(screen.getByLabelText('Size', { selector: '.map-toolbar select' }), { target: { value: 'giant' } })
+    fireEvent.click(screen.getByRole('button', { name: /^Add / }))
+    expect(screen.getByLabelText('Variant', { selector: '.map-props select' })).toHaveValue('oak')
+    expect((await save(onSave))[0]).toMatchObject({ type: 'tree', variant: 'oak', size: 'giant' })
+  })
+
+  it('adds a Deer as Wildlife, with an Animal list and no foe or NPC to point at', async () => {
+    const { onSave } = open()
+    fireEvent.click(screen.getByRole('button', { name: /Entity/ }))
+    fireEvent.change(screen.getByLabelText('Type', { selector: '.map-type select' }), { target: { value: 'wildlife' } })
+    fireEvent.change(screen.getByLabelText('Animal', { selector: '.map-toolbar select' }), { target: { value: 'deer' } })
+    fireEvent.click(screen.getByRole('button', { name: /^Add / }))
+    expect(screen.getByLabelText('Animal', { selector: '.map-props select' })).toHaveValue('deer')
+    expect(screen.queryByText(/from the adventure/)).toBeNull()
+    expect(screen.getByText(/never joins a fight/)).toBeInTheDocument()
+    expect((await save(onSave))[0]).toMatchObject({ kind: 'entity', type: 'wildlife', variant: 'deer' })
+  })
+
+  it('locks a door with the Is locked switch, at a common lock by default', async () => {
+    const { onSave } = open()
+    addKind('Portal', 'door')
+    const locked = screen.getByRole('checkbox', { name: /Is locked/ })
+    expect(locked).not.toBeChecked()
+    fireEvent.click(locked)
+    expect(screen.getByRole('checkbox', { name: /Is locked/ })).toBeChecked()
+    expect(screen.getByRole('combobox', { name: 'skill' })).toHaveValue('Sleight')
+    expect((await save(onSave))[0].props).toEqual({ locked: { attribute: 'Grace', skill: 'Sleight', dc: 12 } })
+  })
+
+  it('shows the Interact trigger, and starts a trap on a chest at Interact', () => {
+    open()
+    addKind('Static Object', 'chest')
+    fireEvent.change(screen.getByLabelText('Add a property'), { target: { value: 'hazard' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }))
+    const on = screen.getByRole('combobox', { name: 'on' })
+    expect(on).toHaveValue('touch')
+    expect(within(on).getByRole('option', { name: 'Interact' })).toBeInTheDocument()
+  })
+
+  it('shows in the layers which rooms a passage connects', () => {
+    const base = blank()
+    open({ ...base, objects: [
+      { id: 'r1', kind: 'enclosure', type: 'room', name: 'Room 1', at: [0, 4] },
+      { id: 'r2', kind: 'enclosure', type: 'room', name: 'Room 2', at: [60, 4] },
+      { id: 'p', kind: 'route', type: 'hallway', line: 'fill', name: 'Passage 1', at: [30, 3], links: ['r1', 'r2'] },
+    ] })
+    const row = within(screen.getByRole('tree', { name: 'Layers' })).getByText('Passage 1').closest('button')!
+    expect(row).toHaveTextContent('Connects Room 1 ↔ Room 2')
+  })
+
+  it('links two Magic portals both ways with Leads to', async () => {
+    const base = blank()
+    const { onSave } = open({ ...base, objects: [
+      { id: 'a', kind: 'portal', type: 'magic-portal', name: 'Here', at: [0, 1] },
+      { id: 'b', kind: 'portal', type: 'magic-portal', name: 'There', at: [99, 1] },
+    ] })
+    fireEvent.click(within(screen.getByRole('tree', { name: 'Layers' })).getByText('Here'))
+    fireEvent.change(screen.getByLabelText('Leads to'), { target: { value: 'b' } })
+    expect((await save(onSave)).map((o: { links?: string[] }) => o.links)).toEqual([['b'], ['a']])
+  })
+})

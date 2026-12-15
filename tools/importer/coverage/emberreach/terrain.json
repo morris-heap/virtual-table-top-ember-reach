@@ -381,6 +381,8 @@
               "pressure-plate": {
                 "hidden": 12,
                 "hazard": {
+                  "name": "Pressure plate",
+                  "type": "plain",
                   "damage": "1d6",
                   "dodge": 12,
                   "on": "enter",
@@ -390,6 +392,8 @@
               "spike-pit": {
                 "hidden": 12,
                 "hazard": {
+                  "name": "Spike pit",
+                  "type": "plain",
                   "damage": "2d6",
                   "dodge": 12,
                   "on": "enter",
@@ -399,6 +403,8 @@
               "snare": {
                 "hidden": 12,
                 "hazard": {
+                  "name": "Snare",
+                  "type": "plain",
                   "damage": "1d4",
                   "dodge": 12,
                   "on": "enter",
@@ -408,6 +414,8 @@
               "dart-trap": {
                 "hidden": 12,
                 "hazard": {
+                  "name": "Dart trap",
+                  "type": "plain",
                   "damage": "1d6",
                   "dodge": 12,
                   "on": "enter",
@@ -417,11 +425,31 @@
               "falling-block": {
                 "hidden": 16,
                 "hazard": {
+                  "name": "Falling block",
+                  "type": "plain",
                   "damage": "3d6",
                   "dodge": 16,
                   "on": "enter",
                   "every": "once"
                 }
+              },
+              "patrol": {
+                "patrol": "loop"
+              },
+              "water": {
+                "deep-water": 12
+              },
+              "pond": {
+                "deep-water": 12
+              },
+              "lake": {
+                "deep-water": 12
+              },
+              "sea": {
+                "deep-water": 16
+              },
+              "ocean": {
+                "deep-water": 16
               }
             }
           }
@@ -895,14 +923,27 @@
     {
       "id": "open",
       "source": "../../docs/map-model/properties.md",
-      "title": "Starts open",
+      "title": "Open (a shut door blocks movement)",
       "status": "rated",
       "coverage": "manual",
       "gaps": [
         "rule-change",
         "spatial"
       ],
-      "note": "It changes what blocks sight, which is map code.",
+      "note": "It changes what blocks movement and sight, which is map code (VTTER-207).",
+      "app": "later",
+      "rule": null
+    },
+    {
+      "id": "locked",
+      "source": "../../docs/map-model/properties.md",
+      "title": "Locked",
+      "status": "rated",
+      "coverage": "manual",
+      "gaps": [
+        "rule-change"
+      ],
+      "note": "Opening waits on a Test the app offers at the table (VTTER-87); the Test itself is an ordinary one.",
       "app": "later",
       "rule": null
     },
@@ -1030,6 +1071,15 @@
       "title": "Describing: gravity",
       "status": "no-mechanic",
       "note": "Shown only.",
+      "app": "later",
+      "rule": null
+    },
+    {
+      "id": "object-height",
+      "source": "../../docs/map-model/properties.md",
+      "title": "Describing: an object's height",
+      "status": "no-mechanic",
+      "note": "Shown only, until fog of war uses it.",
       "app": "later",
       "rule": null
     },

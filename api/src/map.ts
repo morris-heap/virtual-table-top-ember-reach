@@ -3,6 +3,7 @@
 // every object is rebuilt field by field, so nothing the client invents reaches the table. The app repeats these
 // checks (app/src/engine/mapModel.ts).
 import mapData from '../../data/map.json'
+import materialData from '../../data/materials.json'
 import { migrateFoeRef } from './migrate.ts'
 import { findGameSet, gameSetOf, hasMaterial, propertyOf, type GameSet, type ValueSpec } from './gameset.ts'
 import { fail, int, list, obj, oneOf, text } from './sheet.ts'
@@ -11,10 +12,20 @@ const L = mapData.limits
 const KINDS = mapData.kinds
 const SCHEMA_VERSION = mapData.schemaVersion
 
-type TypeDef = { id: string; kind: string; material?: string; line?: string; placement?: string; marker?: boolean; opens?: boolean; props?: Record<string, unknown> }
+type TypeDef = {
+  id: string; kind: string; material?: string; line?: string; placement?: string; marker?: boolean; opens?: boolean
+  props?: Record<string, unknown>; variants?: string; pairs?: boolean; combat?: boolean
+}
 
 const TYPES = new Map((mapData.types as TypeDef[]).map(t => [t.id, t]))
 const SIZES = new Map(mapData.sizes.map(s => [s.id, s]))
+const STATIC_SIZES = mapData.staticSizes.map(s => s.id)
+/** Every variant id of each variant set (VTTER-207). */
+const VARIANTS = new Map(Object.entries(mapData.variants as Record<string, { groups: { ids: string[] }[] }>)
+  .map(([id, set]) => [id, set.groups.flatMap(g => g.ids)]))
+/** The variant set each shipped material gives (stone: rock, wood: tree), from data/materials.json. */
+const MATERIAL_VARIANTS = new Map((materialData.materials as { id: string; variants?: string }[])
+  .filter(m => m.variants).map(m => [m.id, m.variants!]))
 
 export type PropScalar = boolean | number | string
 export type PropValue = PropScalar | { [k: string]: PropScalar }
@@ -36,6 +47,10 @@ export interface MapObject {
   gmOnly?: boolean
   note?: string
   ref?: { foe?: string; npc?: string }
+  /** Which one it is, from its type's variant set (an oak, a deer). Looks only (VTTER-207). */
+  variant?: string
+  /** A Static Object's size, which set its footprint (VTTER-207). */
+  size?: string
 }
 
 export interface MapDraft {
@@ -194,8 +209,23 @@ function objectOf(raw: unknown, i: number, hexes: number, gameSet: GameSet): Map
       out.props[name] = v === false && def.value.type === 'flag' ? false : value(def.value, v, `${where}.props.${name}`)
     }
   }
+  if (o.variant !== undefined && o.variant !== '') {
+    // A variant follows what the object is made of (a stone altar: marble), or Wildlife's own Animal list (VTTER-207).
+    const madeOf = out.material ?? type.material ?? 'none'
+    const set = type.variants ?? MATERIAL_VARIANTS.get(madeOf)
+    const ids = set ? VARIANTS.get(set) : undefined
+    if (!ids) fail(`${where}.variant is only for something made of a material with variants`)
+    if (typeof o.variant !== 'string' || !ids.includes(o.variant)) fail(`${where}.variant is not a known ${set} variant`)
+    out.variant = o.variant
+  }
+  if (o.size !== undefined && o.size !== '') {
+    if (kind !== 'static') fail(`${where}.size is only for a Static Object`)
+    out.size = oneOf(o.size, `${where}.size`, STATIC_SIZES, '') || fail(`${where}.size must be one of: ${STATIC_SIZES.join(', ')}`)
+  }
   if (o.ref !== undefined) {
     if (kind !== 'entity') fail(`${where}.ref is only for an Entity`)
+    // Wildlife has no stats, so it points at no foe or NPC (VTTER-207).
+    if (type.combat === false) fail(`${where}.ref is only for an Entity that can fight`)
     const ref = obj(o.ref, `${where}.ref`)
     out.ref = {}
     if (ref.foe !== undefined) out.ref.foe = text(ref.foe, `${where}.ref.foe`, { max: L.nameMax })
@@ -225,6 +255,11 @@ export function parseMap(body: unknown): MapDraft {
   for (const o of objects) {
     if (o.on !== undefined && !byId.has(o.on)) fail(`${o.id} sits on "${o.on}", which isn't on this map`)
     for (const l of o.links ?? []) if (!byId.has(l)) fail(`${o.id} links to "${l}", which isn't on this map`)
+    // A Magic portal leads to at most one other of its own type (VTTER-207). The editor warns until both sides link.
+    if (TYPES.get(o.type)?.pairs) {
+      if ((o.links ?? []).length > 1) fail(`${o.id} can lead to only one other portal`)
+      for (const l of o.links ?? []) if (byId.get(l)!.type !== o.type || l === o.id) fail(`${o.id} can only lead to another ${o.type}`)
+    }
     // Walk the `on` chain: no loops, and no deeper than the limit.
     const seen = new Set<string>()
     let cur: MapObject | undefined = o
@@ -256,7 +291,9 @@ function isHiddenProp(o: MapObject, gameSet: GameSet): boolean {
  * - every GM-only object, and everything layered on one (a secret room's floor would give the room away);
  * - every Hidden object (its own `hidden`, or its type's, such as a trap or a secret door), and everything on one:
  *   Hidden is GM-only until spotted (properties.md), and spotting is table state (VTTER-87), so for now it stays out;
- * - every Entity, because Entities are shown only where the party can see them now, and sight is fog of war (VTTER-111);
+ * - every Entity that can fight (an NPC, a foe), because those are shown only where the party can see them now, and
+ *   sight is fog of war (VTTER-111). Wildlife (`combat: false`) stays: a deer gives nothing away (VTTER-207, decision
+ *   2026-12-15). With fog of war it is filtered by sight like everything else;
  * - every `note`.
  * Links to removed objects are dropped. No remaining object sits on a removed one, because a removed
  * object takes everything layered on it with it.
@@ -270,7 +307,7 @@ export function playerViewOfMap<T extends MapDraft>(map: T): T {
     const seen = new Set<string>()
     let cur: MapObject | undefined = o
     while (cur && !seen.has(cur.id)) {
-      if (cur.gmOnly || cur.kind === 'entity' || isHiddenProp(cur, gameSet)) return true
+      if (cur.gmOnly || (cur.kind === 'entity' && TYPES.get(cur.type)?.combat !== false) || isHiddenProp(cur, gameSet)) return true
       seen.add(cur.id)
       cur = cur.on ? byId.get(cur.on) : undefined
     }

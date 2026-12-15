@@ -170,8 +170,9 @@ describe('decoration', () => {
 
 describe('textures', () => {
   it('cover every Surface, Enclosure, fill Route and hex Portal in data/map.json', () => {
+    // A Patrol (material none) is a GM's dashed line, not ground, so it has no texture (VTTER-207).
     const drawn = mapData.types.filter(t =>
-      t.kind === 'space' || t.kind === 'enclosure' || (t.kind === 'route' && t.line === 'fill') || (t.kind === 'portal' && t.placement === 'hex' && !t.marker))
+      t.kind === 'space' || t.kind === 'enclosure' || (t.kind === 'route' && t.line === 'fill' && t.material !== 'none') || (t.kind === 'portal' && t.placement === 'hex' && !t.marker))
     expect(drawn.length).toBeGreaterThan(40)
     for (const t of drawn) expect(hasTexture(t.id), t.id).toBe(true)
   })

@@ -7,7 +7,7 @@ import { DIRECTIONS, distance, edgeHexes, edgeSegment, hexCenter, hexCorners, he
 import { seededRng } from './mapGen.ts'
 import { gameSetOf, materialOf } from './gameSets.ts'
 import { isMark } from './mapView.ts'
-import { onEdges, picksMaterial, typeDef, type MapDoc, type MapObject } from './mapModel.ts'
+import { onEdges, picksMaterial, typeDef, variantGroupOf, variantSetOf, VARIANTS, type MapDoc, type MapObject } from './mapModel.ts'
 import { fillOf } from './mapView.ts'
 import { decodeRuns } from './runs.ts'
 
@@ -540,12 +540,12 @@ const TYPE_TEXTURE: Record<string, Texture> = {
   'packed-earth': 'earth', glass: 'glass', grassland: 'grass', meadow: 'grass', valley: 'grass', sand: 'sand', desert: 'sand',
   forest: 'forest', jungle: 'forest', swamp: 'swamp', mud: 'mud', rubble: 'rubble', mountain: 'rock', ice: 'ice', 'ice-cap': 'ice',
   snow: 'snow', 'shallow-water': 'shallows', water: 'water', pond: 'water', lake: 'water', sea: 'deep', ocean: 'deep',
-  fire: 'fire', 'brush-fire': 'fire', 'steam-vents': 'steam',
+  fire: 'fire', 'brush-fire': 'fire', 'steam-vents': 'steam', puddle: 'shallows',
   // Enclosures.
   realm: 'land', province: 'land', county: 'land', city: 'earth', village: 'earth', island: 'grass', underground: 'cave',
   cavern: 'cave', building: 'flagstone', castle: 'flagstone', fortress: 'flagstone', house: 'wood', hut: 'wood', shrine: 'flagstone',
   floor: 'flagstone', room: 'flagstone', bedroom: 'wood', hall: 'flagstone', 'common-room': 'wood', bathhouse: 'flagstone',
-  kitchen: 'flagstone', corridor: 'flagstone',
+  kitchen: 'flagstone', corridor: 'flagstone', 'boss-room': 'flagstone',
   // Fill Routes.
   hallway: 'flagstone', road: 'road', highroad: 'road', trail: 'dirt', path: 'dirt', stairs: 'stairs', shaft: 'chasm', tunnel: 'cave', canyon: 'rubble',
   river: 'water', ford: 'shallows',
@@ -575,6 +575,43 @@ export function textureOf(o: MapObject, gameSet?: string): Texture {
 
 /** Whether a type id has its own texture (rather than the fallback). */
 export const hasTexture = (type: string) => type in TYPE_TEXTURE
+
+/** Rocks have their own colours; the rest of a variant set shades its group's colour (VTTER-207). */
+const ROCK_COLOR: Record<string, string> = {
+  granite: '#a39189', diorite: '#b9b6b0', basalt: '#4a4a4f', pumice: '#cfc7b8', obsidian: '#1f1b24',
+  sandstone: '#c99a63', limestone: '#d8d0bb', shale: '#5f6168', conglomerate: '#9b8670', coal: '#2a2828', flint: '#55555c',
+  marble: '#e9e5df', slate: '#5a6570', schist: '#7c7a6c', gneiss: '#8d8478', quartzite: '#e3dbd3',
+}
+
+/** Each liquid's colour: a lava lake glows, a blood pool is dark red. Looks only (VTTER-207). */
+const LIQUID_COLOR: Record<string, string> = {
+  mercury: '#b8bcc4', bromine: '#8a2a12', water: '#9cc3dc', ethanol: '#d8e4ea', seawater: '#6f9fc0', bleach: '#e6ecd0',
+  acid: '#9fd23a', juice: '#e8962e', milk: '#f4f1ea', vinaigrette: '#c9a64a', blood: '#7a1010', paint: '#5b6fd6',
+  'molten-iron': '#ff7a1a', 'molten-gold': '#ffc23a', 'molten-silver': '#e6e8ee', 'molten-copper': '#e0703a',
+  'molten-lead': '#9a9aa6', 'molten-tin': '#d0d2d8', galinstan: '#c8ccd4', nak: '#c4c0b0', lava: '#e8451c',
+}
+
+/** Hue, saturation and lightness of each group, by its label. */
+const GROUP_HSL: Record<string, [number, number, number]> = {
+  'Broadleaf & shade': [105, 38, 36], 'Evergreens & conifers': [150, 40, 24], 'Fruit & nut': [85, 45, 42],
+  'Flowering, tropical & distinct': [320, 35, 55], Animals: [28, 45, 40],
+}
+
+/**
+ * The colour an object's variant gives it (a granite boulder, a pine), or undefined with no variant. Looks only: a
+ * variant never changes a rule. A material the author picked still wins.
+ */
+export function variantColor(o: Pick<MapObject, 'kind' | 'type' | 'material' | 'variant'>): string | undefined {
+  if (!o.variant) return undefined
+  if (ROCK_COLOR[o.variant] && variantSetOf(o) === VARIANTS.rock) return ROCK_COLOR[o.variant]
+  if (LIQUID_COLOR[o.variant] && variantSetOf(o) === VARIANTS.liquid) return LIQUID_COLOR[o.variant]
+  const group = variantGroupOf(o)
+  const hsl = group && GROUP_HSL[group.label]
+  if (!hsl) return undefined
+  const k = group.ids.indexOf(o.variant)
+  const light = hsl[2] + ((k % 4) - 1.5) * 4
+  return `hsl(${hsl[0] + (k % 3) * 6}, ${hsl[1]}%, ${light}%)`
+}
 
 /** What gets drawn for one object, in world units. */
 /**
@@ -698,6 +735,7 @@ export type Art =
   | { kind: 'portal'; o: MapObject; segments: [Pt, Pt][] }
   | { kind: 'bridge'; o: MapObject; bridge: Bridge }
   | { kind: 'hatch'; o: MapObject; centres: Pt[] }
+  | { kind: 'trail'; o: MapObject; lines: Pt[][] }
 
 /** The hexes of the fill Routes under a hex Portal, so a one-hex bridge can lie across them. */
 function routeHexesUnder(o: MapObject, hexes: number[], others: readonly MapObject[]): Set<number> {
@@ -749,6 +787,8 @@ export function artOf(g: Grid, o: MapObject, mapId: string, others: readonly Map
     }
     return { kind: 'hatch', o, centres: at.filter(i => i >= 0 && i < hexCount(g)).map(i => { const c = hexCenter(g, i, 1); return [c.x, c.y] as Pt }) }
   }
+  // A Patrol is a GM's dashed line through its hexes, not ground anyone walks on (VTTER-207).
+  if (o.kind === 'route' && typeDef(o.type)?.material === 'none') return { kind: 'trail', o, lines: routeLines(g, at).map(l => smoothLine(l)) }
   const texture = textureOf(o, gameSet)
   if (o.kind === 'route') {
     // A route painted as an area (two or more hexes wide), or one with walls along it, is one smooth band that the
@@ -810,7 +850,9 @@ export function floorGroups(map: Pick<MapDoc, 'objects' | 'width' | 'height'>): 
   return map.objects.filter(p => !p.at.length).flatMap(p => {
     const children = map.objects.filter(o => o.on === p.id)
     const floors = children.filter(o => !isMark(o) && !onEdges(o) && o.kind !== 'portal' && o.at.length)
-    if (!floors.length || !children.some(o => o.kind === 'route' && o.line === 'edge')) return []
+    // The walls sit on the holder, or each on the floor it encloses (a dungeon's rooms, VTTER-207).
+    const walled = (id: string) => map.objects.some(o => o.on === id && o.kind === 'route' && o.line === 'edge')
+    if (!floors.length || !(walled(p.id) || floors.some(f => walled(f.id)))) return []
     const hexes = new Set(floors.flatMap(o => [...decodeRuns(o.at)]))
     const squares = new Map(floors.flatMap(o => {
       const r = squaresFor(map, o, hexes)

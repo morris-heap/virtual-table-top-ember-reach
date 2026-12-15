@@ -3,7 +3,7 @@ import core from '../../../data/core.json'
 import { difficultCost, gameSetOf } from './gameSets.ts'
 import { edgeBetween, indexOf } from './hex.ts'
 import { newMap, type MapDoc, type MapObject } from './mapModel.ts'
-import { canCross, enterCost, resolveHex, shortestPath } from './mapRules.ts'
+import { canCross, enterCost, portalJumps, resolveHex, shortestPath } from './mapRules.ts'
 
 const grid = { width: 10, height: 10 }
 const map = (objects: MapObject[]): MapDoc => ({ ...newMap('Test', 'small', 10, 10), id: 'm', updatedAt: '', objects })
@@ -127,13 +127,13 @@ describe('edges: walls, fences and Portals', () => {
     }
   })
 
-  it('lets you through a door or an opening in the wall', () => {
+  it('lets you through an opening in the wall, and through a door or gate once it is open', () => {
     for (const type of ['door', 'secret-door', 'gate', 'opening']) {
       const m = map([
         { id: 'o1', kind: 'route', type: 'wall', line: 'edge', at: [wallEdge, 1] },
-        { id: 'o2', kind: 'portal', type, links: ['o1'], at: [wallEdge, 1] },
+        { id: 'o2', kind: 'portal', type, links: ['o1'], at: [wallEdge, 1], ...(type === 'opening' ? {} : { props: { open: true } }) },
       ])
-      expect(canCross(m, left, X)).toBe(true)
+      expect(canCross(m, left, X), type).toBe(true)
     }
   })
 
@@ -172,13 +172,45 @@ describe('a starting state of open or closed (VTTER-129)', () => {
     { id: 'p', kind: 'portal', type, at: [edge, 1], ...(open === undefined ? {} : { props: { open } }) },
   ])
 
-  it('leaves movement as it was: you go through a door, gate or portcullis whether it starts open or closed', () => {
-    // Opening and shutting during play is table state (VTTER-87), locked 2026-11-27.
+  it('blocks a shut door, gate or portcullis and lets you through an open one (VTTER-207)', () => {
     for (const type of ['door', 'secret-door', 'gate', 'portcullis']) {
-      for (const open of [undefined, false, true]) {
-        expect(canCross(withPortal(type, open), left, X), `${type} ${open}`).toBe(true)
-        expect(enterCost(withPortal(type, open), left, X), `${type} ${open}`).toEqual({ cost: 1 })
+      for (const open of [undefined, false]) {
+        expect(canCross(withPortal(type, open), left, X), `${type} ${open}`).toBe(false)
+        expect(enterCost(withPortal(type, open), left, X), `${type} ${open}`).toEqual({ impassable: true })
       }
+      expect(canCross(withPortal(type, true), left, X), type).toBe(true)
+      expect(enterCost(withPortal(type, true), left, X), type).toEqual({ cost: 1 })
     }
+  })
+
+  it('counts a shut or locked door as a way through when asked, for the reachability check', () => {
+    const locked = map([
+      { id: 'w', kind: 'route', type: 'wall', line: 'edge', at: [edge, 1] },
+      { id: 'p', kind: 'portal', type: 'door', at: [edge, 1], props: { locked: { attribute: 'Grace', skill: 'Sleight', dc: 12 } } },
+    ])
+    expect(canCross(locked, left, X)).toBe(false)
+    expect(canCross(locked, left, X, { throughDoors: true })).toBe(true)
+    // A window never opens, so it stays shut either way.
+    expect(canCross(withPortal('window'), left, X, { throughDoors: true })).toBe(false)
+  })
+})
+
+describe('magic portals (VTTER-207)', () => {
+  const a = indexOf(grid, 0, 0)
+  const b = indexOf(grid, 9, 9)
+  const ring = (k: number): MapObject[] => [{ id: `c${k}`, kind: 'space', type: 'chasm', at: [indexOf(grid, 0, 5), 10] }]
+  const portals = (links: [string[], string[]]): MapObject[] => [
+    { id: 'm1', kind: 'portal', type: 'magic-portal', at: [a, 1], links: links[0] },
+    { id: 'm2', kind: 'portal', type: 'magic-portal', at: [b, 1], links: links[1] },
+  ]
+
+  it('connects two portals linked both ways, across a chasm nobody can walk', () => {
+    expect(portalJumps(map(portals([['m2'], ['m1']])))).toEqual(new Map([[a, b], [b, a]]))
+    expect(shortestPath(map([...ring(1), ...portals([['m2'], ['m1']])]), a, b)?.cost).toBe(1)
+  })
+
+  it('ignores a portal linked only one way, or not linked at all', () => {
+    expect(portalJumps(map(portals([['m2'], []])))).toEqual(new Map())
+    expect(shortestPath(map([...ring(1), ...portals([['m2'], []])]), a, b)).toBeNull()
   })
 })

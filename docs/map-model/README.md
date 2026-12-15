@@ -67,7 +67,7 @@ the [core rules](../../rules/core-rules.md). A property never invents a new kind
 - **Height and cliffs** (VTTER-113): the height grid acts (climbing costs, falling).
 - **Patrol Routes** (VTTER-114) that foes follow in the Foes' Phase.
 - **Nested worlds** (VTTER-114): one Enclosure opens its own map (kingdom → village → building).
-- **Generators:** cave, rooms-and-corridors and maze come with VTTER-74; wilderness later.
+- **Generators:** cave, dungeon (rooms with doors, secret doors and passages, and a Boss room; was rooms-and-corridors, VTTER-207) and maze come with VTTER-74; wilderness later.
 - **Slabs** (VTTER-91): copy a region as text and paste it into another map.
 
 ### Maybe

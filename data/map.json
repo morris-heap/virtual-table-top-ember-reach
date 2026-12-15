@@ -33,6 +33,38 @@
   },
   "triggers": ["enter", "leave", "start-of-turn", "touch"],
   "frequencies": ["each", "once", "once-per-entity", "once-per-round"],
+  "staticSizes": [
+    { "id": "small", "label": "Small", "radius": 0, "scale": 0.6 },
+    { "id": "medium", "label": "Medium", "radius": 0, "scale": 1 },
+    { "id": "large", "label": "Large", "radius": 1 },
+    { "id": "huge", "label": "Huge", "radius": 2 },
+    { "id": "giant", "label": "Giant", "radius": 3 }
+  ],
+  "variants": {
+    "tree": { "label": "Variant", "groups": [
+      { "label": "Broadleaf & shade", "ids": ["oak", "maple", "birch", "elm", "beech", "sycamore", "ash", "willow", "cottonwood", "tulip-tree", "black-walnut"] },
+      { "label": "Evergreens & conifers", "ids": ["pine", "cedar", "spruce", "fir", "redwood", "sequoia", "cypress", "juniper", "yew"] },
+      { "label": "Fruit & nut", "ids": ["apple", "cherry", "peach", "pear", "plum", "lemon", "orange", "mango", "avocado", "fig", "almond"] },
+      { "label": "Flowering, tropical & distinct", "ids": ["magnolia", "dogwood", "palm", "eucalyptus", "banyan", "baobab", "jacaranda"] }
+    ] },
+    "rock": { "label": "Variant", "groups": [
+      { "label": "Igneous: intrusive", "ids": ["granite", "diorite"] },
+      { "label": "Igneous: extrusive", "ids": ["basalt", "pumice", "obsidian"] },
+      { "label": "Sedimentary", "ids": ["sandstone", "limestone", "shale", "conglomerate", "coal", "flint"] },
+      { "label": "Metamorphic", "ids": ["marble", "slate", "schist", "gneiss", "quartzite"] }
+    ] },
+    "liquid": { "label": "Variant", "groups": [
+      { "label": "Liquid elements", "ids": ["mercury", "bromine"] },
+      { "label": "Pure compounds", "ids": ["water", "ethanol"] },
+      { "label": "Solutions", "ids": ["seawater", "bleach", "acid", "juice"] },
+      { "label": "Emulsions, suspensions & colloids", "ids": ["milk", "vinaigrette", "blood", "paint"] },
+      { "label": "Liquid metals & alloys", "ids": ["molten-iron", "molten-gold", "molten-silver", "molten-copper", "molten-lead", "molten-tin", "galinstan", "nak"] },
+      { "label": "Molten rock", "ids": ["lava"] }
+    ], "labels": { "nak": "NaK (sodium-potassium)", "galinstan": "Galinstan (gallium alloy)" } },
+    "animal": { "label": "Animal", "groups": [
+      { "label": "Animals", "ids": ["deer", "rabbit", "fox", "bird", "fish", "horse"] }
+    ] }
+  },
   "types": [
     { "id": "earth", "label": "Earth", "kind": "space", "material": "earth" },
     { "id": "rock", "label": "Rock", "kind": "space", "material": "rock" },
@@ -58,11 +90,12 @@
     { "id": "ice-cap", "label": "Ice cap", "kind": "space", "material": "ice" },
     { "id": "snow", "label": "Snow", "kind": "space", "material": "snow" },
     { "id": "shallow-water", "label": "Shallow water", "kind": "space", "material": "shallow-water" },
-    { "id": "water", "label": "Water", "kind": "space", "material": "water" },
-    { "id": "pond", "label": "Pond", "kind": "space", "material": "water" },
-    { "id": "lake", "label": "Lake", "kind": "space", "material": "water" },
-    { "id": "sea", "label": "Sea", "kind": "space", "material": "sea-water" },
-    { "id": "ocean", "label": "Ocean", "kind": "space", "material": "sea-water" },
+    { "id": "water", "label": "Water", "kind": "space", "material": "liquid", "props": { "deep-water": 12 } },
+    { "id": "pond", "label": "Pond", "kind": "space", "material": "liquid", "props": { "deep-water": 12 } },
+    { "id": "puddle", "label": "Puddle", "kind": "space", "material": "liquid" },
+    { "id": "lake", "label": "Lake", "kind": "space", "material": "liquid", "props": { "deep-water": 12 } },
+    { "id": "sea", "label": "Sea", "kind": "space", "material": "liquid", "props": { "deep-water": 16 } },
+    { "id": "ocean", "label": "Ocean", "kind": "space", "material": "liquid", "props": { "deep-water": 16 } },
     { "id": "fire", "label": "Fire", "kind": "space", "material": "fire" },
     { "id": "brush-fire", "label": "Brush fire", "kind": "space", "material": "fire" },
     { "id": "steam-vents", "label": "Steam vents", "kind": "space", "material": "steam" },
@@ -89,6 +122,7 @@
     { "id": "bathhouse", "label": "Bathhouse", "kind": "enclosure", "material": "stone", "square": true },
     { "id": "kitchen", "label": "Kitchen", "kind": "enclosure", "material": "stone", "square": true },
     { "id": "corridor", "label": "Corridor", "kind": "enclosure", "material": "stone" },
+    { "id": "boss-room", "label": "Boss room", "kind": "enclosure", "material": "stone", "square": true },
 
     { "id": "road", "label": "Road", "kind": "route", "material": "stone", "line": "fill" },
     { "id": "trail", "label": "Trail", "kind": "route", "material": "earth", "line": "fill" },
@@ -103,6 +137,7 @@
     { "id": "ford", "label": "Ford", "kind": "route", "material": "shallow-water", "line": "fill", "covers": ["deep-water"] },
     { "id": "wall", "label": "Wall", "kind": "route", "material": "stone", "line": "edge", "props": { "blocks": "move+sight" } },
     { "id": "fence", "label": "Fence", "kind": "route", "material": "wood", "line": "edge", "props": { "blocks": "move" } },
+    { "id": "patrol", "label": "Patrol", "kind": "route", "material": "none", "line": "fill", "gmOnly": true, "props": { "patrol": "loop" } },
 
     { "id": "door", "label": "Door", "kind": "portal", "material": "wood", "placement": "edge", "opens": true, "props": { "blocks": "move+sight" }, "whenOpen": { "blocks": false } },
     { "id": "secret-door", "label": "Secret door", "kind": "portal", "material": "stone", "placement": "edge", "opens": true, "props": { "blocks": "move+sight", "hidden": 12 }, "whenOpen": { "blocks": false } },
@@ -114,6 +149,7 @@
     { "id": "arrow-slit", "label": "Arrow slit", "kind": "portal", "material": "stone", "placement": "edge", "props": { "blocks": "move" } },
     { "id": "window", "label": "Window", "kind": "portal", "material": "glass", "placement": "edge", "props": { "blocks": "move" } },
     { "id": "bridge", "label": "Bridge", "kind": "portal", "material": "wood", "placement": "hex", "covers": ["deep-water"] },
+    { "id": "magic-portal", "label": "Magic portal", "kind": "portal", "material": "none", "placement": "hex", "marker": true, "pairs": true },
     { "id": "start", "label": "Start", "kind": "portal", "material": "none", "placement": "hex", "marker": true },
     { "id": "exit", "label": "Exit", "kind": "portal", "material": "none", "placement": "hex", "marker": true },
 
@@ -128,13 +164,14 @@
     { "id": "brazier", "label": "Brazier", "kind": "static", "material": "iron", "props": { "burning": true } },
     { "id": "lever", "label": "Lever", "kind": "static", "material": "iron" },
     { "id": "well", "label": "Well", "kind": "static", "material": "stone" },
-    { "id": "pressure-plate", "label": "Pressure plate", "kind": "static", "material": "stone", "props": { "hidden": 12, "hazard": { "damage": "1d6", "dodge": 12, "on": "enter", "every": "each" } } },
-    { "id": "spike-pit", "label": "Spike pit", "kind": "static", "material": "iron", "props": { "hidden": 12, "hazard": { "damage": "2d6", "dodge": 12, "on": "enter", "every": "each" } } },
-    { "id": "snare", "label": "Snare", "kind": "static", "material": "rope", "props": { "hidden": 12, "hazard": { "damage": "1d4", "dodge": 12, "on": "enter", "every": "once" } } },
-    { "id": "dart-trap", "label": "Dart trap", "kind": "static", "material": "wood", "props": { "hidden": 12, "hazard": { "damage": "1d6", "dodge": 12, "on": "enter", "every": "each" } } },
-    { "id": "falling-block", "label": "Falling block", "kind": "static", "material": "stone", "props": { "hidden": 16, "hazard": { "damage": "3d6", "dodge": 16, "on": "enter", "every": "once" } } },
+    { "id": "pressure-plate", "label": "Pressure plate", "kind": "static", "material": "stone", "props": { "hidden": 12, "hazard": { "name": "Pressure plate", "type": "plain", "damage": "1d6", "dodge": 12, "on": "enter", "every": "each" } } },
+    { "id": "spike-pit", "label": "Spike pit", "kind": "static", "material": "iron", "props": { "hidden": 12, "hazard": { "name": "Spike pit", "type": "plain", "damage": "2d6", "dodge": 12, "on": "enter", "every": "each" } } },
+    { "id": "snare", "label": "Snare", "kind": "static", "material": "rope", "props": { "hidden": 12, "hazard": { "name": "Snare", "type": "plain", "damage": "1d4", "dodge": 12, "on": "enter", "every": "once" } } },
+    { "id": "dart-trap", "label": "Dart trap", "kind": "static", "material": "wood", "props": { "hidden": 12, "hazard": { "name": "Dart trap", "type": "plain", "damage": "1d6", "dodge": 12, "on": "enter", "every": "each" } } },
+    { "id": "falling-block", "label": "Falling block", "kind": "static", "material": "stone", "props": { "hidden": 16, "hazard": { "name": "Falling block", "type": "plain", "damage": "3d6", "dodge": 16, "on": "enter", "every": "once" } } },
 
     { "id": "foe", "label": "Foe", "kind": "entity" },
-    { "id": "npc", "label": "NPC", "kind": "entity" }
+    { "id": "npc", "label": "NPC", "kind": "entity" },
+    { "id": "wildlife", "label": "Wildlife", "kind": "entity", "variants": "animal", "combat": false }
   ]
 }

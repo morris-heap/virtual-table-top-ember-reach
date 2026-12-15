@@ -66,11 +66,13 @@ const BEFORE: Record<string, Record<string, unknown>> = {
   window: { blocks: 'move' }, tree: { cover: true }, boulder: { impassable: true, cover: true },
   pillar: { impassable: true, cover: true, 'blocks-sight': true }, statue: { impassable: true, cover: true }, table: { cover: true },
   brazier: { burning: true },
-  'pressure-plate': { hidden: 12, hazard: { damage: '1d6', dodge: 12, on: 'enter', every: 'each' } },
-  'spike-pit': { hidden: 12, hazard: { damage: '2d6', dodge: 12, on: 'enter', every: 'each' } },
-  snare: { hidden: 12, hazard: { damage: '1d4', dodge: 12, on: 'enter', every: 'once' } },
-  'dart-trap': { hidden: 12, hazard: { damage: '1d6', dodge: 12, on: 'enter', every: 'each' } },
-  'falling-block': { hidden: 16, hazard: { damage: '3d6', dodge: 16, on: 'enter', every: 'once' } },
+  // VTTER-207: a Patrol Route, and each trap's name and damage type.
+  patrol: { patrol: 'loop' },
+  'pressure-plate': { hidden: 12, hazard: { name: 'Pressure plate', type: 'plain', damage: '1d6', dodge: 12, on: 'enter', every: 'each' } },
+  'spike-pit': { hidden: 12, hazard: { name: 'Spike pit', type: 'plain', damage: '2d6', dodge: 12, on: 'enter', every: 'each' } },
+  snare: { hidden: 12, hazard: { name: 'Snare', type: 'plain', damage: '1d4', dodge: 12, on: 'enter', every: 'once' } },
+  'dart-trap': { hidden: 12, hazard: { name: 'Dart trap', type: 'plain', damage: '1d6', dodge: 12, on: 'enter', every: 'each' } },
+  'falling-block': { hidden: 16, hazard: { name: 'Falling block', type: 'plain', damage: '3d6', dodge: 16, on: 'enter', every: 'once' } },
 }
 
 describe('every type on its own', () => {

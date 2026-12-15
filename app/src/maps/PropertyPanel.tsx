@@ -3,14 +3,63 @@
 import { useState } from 'react'
 import { gameSetOf, materialOf, materialsOf } from '../engine/gameSets.ts'
 import {
-  chainOf, effectiveCovers, KIND_LABELS, MAP_LIMITS, materialIdOf, objectLabel, picksMaterial, propertyAllowed, propertyDef, sourcedProps, typeDef,
-  typesOfKind, type MapDoc, type MapObject, type PropScalar, type PropValue, type ValueSpec,
+  chainOf, effectiveCovers, footprint, isPatrol, KIND_LABELS, linkPortals, MAP_LIMITS, materialIdOf, objectLabel, patrolOf, picksMaterial,
+  propertyAllowed, propertyDef, setPatrol, sourcedProps, STATIC_SIZES, typeDef, typesOfKind, variantLabel, variantSetOf,
+  type MapDoc, type MapObject, type PropertyDef, type PropScalar, type PropValue, type ValueSpec,
 } from '../engine/mapModel.ts'
 import { buriedUnder } from '../engine/mapRules.ts'
+import { encodeRuns, decodeRuns } from '../engine/runs.ts'
+import { middleHex } from '../engine/mapView.ts'
 
 const ACTS_LABEL = { now: 'acts now', later: 'acts later', describes: 'describes' } as const
 
-/** A sensible first value for a property the author adds. */
+/**
+ * The variant dropdown, grouped by classification (VTTER-207). It follows what the object is made of (a stone altar:
+ * marble; a wooden table: oak), or Wildlife's Animal list. Renders nothing when there is no set.
+ */
+export function VariantSelect({ object, value, onChange }: {
+  object: Pick<MapObject, 'kind' | 'type' | 'material'>; value: string | undefined; onChange(v: string | undefined): void
+}) {
+  const set = variantSetOf(object)
+  if (!set) return null
+  return (
+    <label className="field map-type">
+      <span>{set.label}</span>
+      <select value={value ?? ''} onChange={e => onChange(e.target.value || undefined)}>
+        <option value="">Any</option>
+        {set.groups.map(g => (
+          <optgroup key={g.label} label={g.label}>
+            {g.ids.map(id => <option key={id} value={id}>{variantLabel(id, set)}</option>)}
+          </optgroup>
+        ))}
+      </select>
+    </label>
+  )
+}
+
+/** The size dropdown for a Static Object (VTTER-207): Large and bigger cover a ring of hexes per step. */
+export function SizeSelect({ value, onChange }: { value: string | undefined; onChange(v: string | undefined): void }) {
+  return (
+    <label className="field map-type">
+      <span>Size</span>
+      <select value={value ?? ''} onChange={e => onChange(e.target.value || undefined)}>
+        <option value="">One hex</option>
+        {STATIC_SIZES.map(s => <option key={s.id} value={s.id}>{s.label}{s.radius ? ` (${1 + 3 * s.radius * (s.radius + 1)} hexes)` : ''}</option>)}
+      </select>
+    </label>
+  )
+}
+
+/** A sensible first value for a property the author adds: its GameSet default, else one from its kind of value. */
+function firstValue(def: PropertyDef, kind: MapObject['kind']): PropValue {
+  if (def.default !== undefined) return def.default
+  const v = blank(def.value)
+  // A trap on a Static Object fires when someone uses or opens it (VTTER-207).
+  if (kind === 'static' && def.effect === 'trap' && typeof v === 'object' && def.value.fields?.on?.options?.includes('touch')) return { ...v, on: 'touch' }
+  return v
+}
+
+/** A sensible first value for a kind of value. */
 function blank(spec: ValueSpec): PropValue {
   switch (spec.type) {
     case 'flag': return true
@@ -53,7 +102,7 @@ function ValueInput({ spec, value, label, onChange }: { spec: ValueSpec; value: 
         <label className="field">
           <span>{label}</span>
           <select value={typeof value === 'string' ? value : ''} onChange={e => onChange(e.target.value)}>
-            {spec.options?.map(o => <option key={o} value={o}>{o}</option>)}
+            {spec.options?.map(o => <option key={o} value={o}>{spec.labels?.[o] ?? o}</option>)}
           </select>
         </label>
       )
@@ -74,10 +123,12 @@ function ValueInput({ spec, value, label, onChange }: { spec: ValueSpec; value: 
   }
 }
 
-export default function PropertyPanel({ map, object, onChange, onRemove }: {
+export default function PropertyPanel({ map, object, onChange, onEditMap, onRemove }: {
   map: Pick<MapDoc, 'objects' | 'width' | 'height' | 'gameSet'>
   object: MapObject
   onChange(patch: Partial<MapObject>): void
+  /** A change to more than this object: linking two Magic portals sets both. */
+  onEditMap(edit: <M extends Pick<MapDoc, 'objects' | 'gameSet'>>(map: M) => M): void
   onRemove(): void
 }) {
   const [adding, setAdding] = useState('')
@@ -89,7 +140,12 @@ export default function PropertyPanel({ map, object, onChange, onRemove }: {
   const merged = sourcedProps(object, map.gameSet)
   // A `false` with nothing underneath to turn off isn't worth showing.
   const shown = Object.keys(merged).filter(n => own[n] !== false || n in inherited)
-  const missing = set.properties.filter(p => propertyAllowed(p, object.type) && !shown.includes(p.name))
+  // A lock has its own switch below, so it isn't offered again here.
+  const missing = set.properties.filter(p => propertyAllowed(p, object.type) && !shown.includes(p.name) && p.effect !== 'lock')
+  const lock = type?.opens ? set.properties.find(p => p.effect === 'lock' && propertyAllowed(p, object.type)) : undefined
+  const partners = type?.pairs ? map.objects.filter(o => o.type === object.type && o.id !== object.id) : []
+  const patrols = map.objects.filter(o => isPatrol(o, map.gameSet))
+  const walkers = isPatrol(object, map.gameSet) ? map.objects.filter(o => o.kind === 'entity' && o.links?.includes(object.id)) : []
   // Where the author picks no material, what it gives is simply the type's.
   const picks = picksMaterial(object.kind)
   const madeOf = picks ? materialOf(set, materialIdOf(object))?.label ?? materialIdOf(object) : type?.label ?? object.type
@@ -149,11 +205,45 @@ export default function PropertyPanel({ map, object, onChange, onRemove }: {
           </select>
         </label>
       )}
-      {object.kind === 'entity' && (
+      <VariantSelect object={object} value={object.variant} onChange={variant => onChange({ variant })} />
+      {object.kind === 'static' && (
+        <SizeSelect value={object.size} onChange={size => {
+          // A new size repaints the footprint around the middle of what it covers now.
+          const centre = middleHex(map, decodeRuns(object.at))
+          onChange(centre === undefined ? { size } : { size, at: encodeRuns(footprint(map, centre, size)) })
+        }} />
+      )}
+      {object.kind === 'entity' && type?.combat !== false && (
         <label className="field">
           <span>{object.type === 'foe' ? 'Foe' : 'NPC'} from the adventure</span>
           <input value={(object.type === 'foe' ? object.ref?.foe : object.ref?.npc) ?? ''} maxLength={MAP_LIMITS.nameMax}
             onChange={e => onChange({ ref: e.target.value ? (object.type === 'foe' ? { foe: e.target.value } : { npc: e.target.value }) : undefined })} />
+        </label>
+      )}
+      {object.kind === 'entity' && type?.combat === false && <p className="muted">Wildlife has no stats and never joins a fight.</p>}
+      {object.kind === 'entity' && (
+        <label className="field">
+          <span>Patrols</span>
+          <select value={patrolOf(map, object)?.id ?? ''} onChange={e => onEditMap(m => setPatrol(m, object.id, e.target.value || undefined))}>
+            <option value="">Nothing: it stays put</option>
+            {patrols.map(o => <option key={o.id} value={o.id}>{objectLabel(o)}</option>)}
+          </select>
+        </label>
+      )}
+      {walkers.length > 0 && <p className="muted">Walked by {walkers.map(objectLabel).join(', ')}.</p>}
+      {type?.pairs && (
+        <label className="field">
+          <span>Leads to</span>
+          <select value={object.links?.[0] ?? ''} onChange={e => onEditMap(m => linkPortals(m, object.id, e.target.value || undefined))}>
+            <option value="">Nowhere yet</option>
+            {partners.map(o => <option key={o.id} value={o.id}>{objectLabel(o)}</option>)}
+          </select>
+        </label>
+      )}
+      {lock && (
+        <label className="map-check">
+          <input type="checkbox" checked={lock.name in merged} onChange={e => setProp(lock.name, e.target.checked ? firstValue(lock, object.kind) : undefined)} />
+          <span><b>Is locked</b> <span className="muted">· it won't open until someone passes the Test below</span></span>
         </label>
       )}
 
@@ -210,7 +300,7 @@ export default function PropertyPanel({ map, object, onChange, onRemove }: {
             {missing.map(p => <option key={p.name} value={p.name}>{p.label} ({ACTS_LABEL[p.acts]})</option>)}
           </select>
         </label>
-        <button type="button" className="account-btn" disabled={!adding} onClick={() => { setProp(adding, blank(propertyDef(adding, map.gameSet)!.value)); setAdding('') }}>Add</button>
+        <button type="button" className="account-btn" disabled={!adding} onClick={() => { setProp(adding, firstValue(propertyDef(adding, map.gameSet)!, object.kind)); setAdding('') }}>Add</button>
       </div>
       {covers.length > 0 && <p className="muted">Covers {covers.join(', ')} for anyone standing on it.</p>}
 

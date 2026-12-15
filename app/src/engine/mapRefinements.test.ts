@@ -1,0 +1,400 @@
+// Map editor refinements (VTTER-207, decisions 2026-12-15): locks, Magic portals, patrols, variants, sizes, Wildlife
+// and the Dungeon generator. Numbers and lists come from data/, so a change there is a change here.
+import { describe, expect, it } from 'vitest'
+import character from '../../../data/character.json'
+import core from '../../../data/core.json'
+import mapData from '../../../data/map.json'
+import materials from '../../../data/materials.json'
+import { distance, edgeBetween, edgeHexes, neighbours } from './hex.ts'
+import { variantColor, artOf } from './mapArt.ts'
+import { edgesTouch, GENERATORS, generateMap, markers } from './mapGen.ts'
+import {
+  addObject, effectiveProps, footprint, isLocked, joinsCombat, linksLine, linkPortals, mapWarnings, newMap, patrolOf, propertyDef, setPatrol,
+  STATIC_SIZES, updateObject, variantIds, variantLabel, variantSetOf, VARIANTS, type MapDoc, type MapObject,
+} from './mapModel.ts'
+import { canCross, shortestPath } from './mapRules.ts'
+import { markOf, middleHex, paintOf } from './mapView.ts'
+import { decodeRuns } from './runs.ts'
+
+const grid = { width: 10, height: 10 }
+const map = (objects: MapObject[]): MapDoc => ({ ...newMap('Test', 'small', 10, 10), id: 'm', updatedAt: '', objects })
+const warnings = (objects: MapObject[]) => mapWarnings(map(objects)).join('\n')
+
+describe('Locked (VTTER-207)', () => {
+  const lock = propertyDef('locked')!
+
+  it("offers the rules' Attributes and skills, and defaults to a common lock: Grace + Sleight vs the Standard DC", () => {
+    expect(lock.value.fields!.attribute.options).toEqual(core.attributes)
+    expect(lock.value.fields!.skill.options).toEqual(character.skills)
+    const standard = core.difficulties.find(d => d.name === 'Standard')!.dc
+    expect(lock.default).toEqual({ attribute: 'Grace', skill: 'Sleight', dc: standard })
+    expect(lock.requires).toBe('opens')
+  })
+
+  it('locks only something that opens', () => {
+    const props = { locked: { attribute: 'Grace', skill: 'Sleight', dc: 12 } }
+    expect(isLocked({ id: 'd', kind: 'portal', type: 'door', at: [], props })).toBe(true)
+    expect(isLocked({ id: 'c', kind: 'static', type: 'chest', at: [], props })).toBe(true)
+    expect(isLocked({ id: 'd', kind: 'portal', type: 'door', at: [] })).toBe(false)
+    expect(warnings([{ id: 's', kind: 'static', type: 'statue', at: [0, 1], props }])).toMatch(/only something that opens can have Locked/)
+  })
+})
+
+describe('Magic portals (VTTER-207)', () => {
+  const portal = (id: string, at: number, links?: string[]): MapObject => ({ id, kind: 'portal', type: 'magic-portal', at: [at, 1], ...(links ? { links } : {}) })
+
+  it('links two portals both ways, and unlinks what either led to before', () => {
+    let m = map([portal('a', 0), portal('b', 50), portal('c', 99)])
+    m = linkPortals(m, 'a', 'b')
+    expect(m.objects.map(o => o.links)).toEqual([['b'], ['a'], undefined])
+    m = linkPortals(m, 'a', 'c')
+    expect(m.objects.map(o => o.links)).toEqual([['c'], undefined, ['a']])
+    m = linkPortals(m, 'a', undefined)
+    expect(m.objects.every(o => !o.links)).toBe(true)
+  })
+
+  it('warns about a portal that leads nowhere, or that is linked only one way', () => {
+    expect(warnings([portal('a', 0), portal('b', 50, ['a'])])).toMatch(/Magic portal doesn't lead anywhere/)
+    expect(warnings([portal('a', 0, ['b']), portal('b', 50)])).toMatch(/both ways/)
+    expect(warnings([portal('a', 0, ['b']), portal('b', 50, ['a'])])).toBe('')
+  })
+
+  it('is drawn as its own mark', () => {
+    expect(markOf(portal('a', 0))).toBe('◎')
+  })
+})
+
+describe('patrols (VTTER-207)', () => {
+  const patrol = (at: number[]): MapObject => ({ id: 'p', kind: 'route', type: 'patrol', line: 'fill', at })
+  const foe: MapObject = { id: 'f', kind: 'entity', type: 'foe', at: [0, 1] }
+
+  it('starts a Patrol Route GM-only, walking a loop', () => {
+    const { map: m, id } = addObject(map([]), 'patrol')
+    expect(m.objects.find(o => o.id === id)).toMatchObject({ gmOnly: true, line: 'fill' })
+    expect(mapData.types.find(t => t.id === 'patrol')?.props).toEqual({ patrol: 'loop' })
+  })
+
+  it('assigns an Entity to a patrol by a link, and keeps its other links', () => {
+    let m = map([patrol([0, 3]), { ...foe, links: ['x'] }, { id: 'x', kind: 'static', type: 'lever', at: [5, 1] }])
+    m = setPatrol(m, 'f', 'p')
+    expect(m.objects[1].links).toEqual(['x', 'p'])
+    expect(patrolOf(m, m.objects[1])?.id).toBe('p')
+    m = setPatrol(m, 'f', undefined)
+    expect(m.objects[1].links).toEqual(['x'])
+  })
+
+  it('accepts one line or one loop of hexes, and warns when the path branches or breaks', () => {
+    expect(warnings([patrol([0, 4])])).toBe('') // a row: one line
+    // A row with a spur off its middle branches.
+    const spur = neighbours(grid, 2).find(n => n > 9)!
+    expect(warnings([patrol([0, 5, spur, 1])])).toMatch(/one path or one loop/)
+    expect(warnings([patrol([0, 2, 7, 2])])).toMatch(/one path or one loop/)
+  })
+})
+
+describe('variants (VTTER-207)', () => {
+  it('groups trees, rocks and animals as the author listed them', () => {
+    expect(VARIANTS.tree.groups.map(g => g.label)).toEqual(['Broadleaf & shade', 'Evergreens & conifers', 'Fruit & nut', 'Flowering, tropical & distinct'])
+    expect(VARIANTS.rock.groups.map(g => g.label)).toEqual(['Igneous: intrusive', 'Igneous: extrusive', 'Sedimentary', 'Metamorphic'])
+    expect(variantIds(VARIANTS.rock)).toEqual(expect.arrayContaining(['granite', 'marble', 'flint', 'obsidian']))
+    expect(variantIds(VARIANTS.animal)).toEqual(['deer', 'rabbit', 'fox', 'bird', 'fish', 'horse'])
+    expect(VARIANTS.animal.label).toBe('Animal')
+  })
+
+  const thing = (type: string, extra: Partial<MapObject> = {}): MapObject => ({ id: 't', kind: 'static', type, at: [0, 1], ...extra })
+
+  it('follows what the object is made of, not its type: a stone altar can be marble, a wooden table oak', () => {
+    expect(variantSetOf(thing('altar'))).toBe(VARIANTS.rock) // Altar: stone
+    expect(variantSetOf(thing('table'))).toBe(VARIANTS.tree) // Table: wood
+    expect(variantSetOf(thing('altar', { material: 'wood' }))).toBe(VARIANTS.tree)
+    expect(variantSetOf(thing('chest', { material: 'iron' }))).toBeUndefined()
+    expect(variantSetOf({ kind: 'space', type: 'forest' })).toBe(VARIANTS.tree) // its foliage
+    // Every material with a set names one that exists.
+    for (const m of materials.materials as { id: string; variants?: string }[]) if (m.variants) expect(VARIANTS[m.variants], m.id).toBeDefined()
+  })
+
+  it('takes the Animal list from the Wildlife type, because an Entity has no material', () => {
+    expect(variantSetOf({ kind: 'entity', type: 'wildlife' })).toBe(VARIANTS.animal)
+    expect(variantSetOf({ kind: 'entity', type: 'foe' })).toBeUndefined()
+  })
+
+  it("warns about a variant that doesn't fit the material, and drops it when the material changes", () => {
+    expect(warnings([thing('altar', { variant: 'oak' })])).toMatch(/"oak" isn't a variant of what it is made of/)
+    expect(warnings([thing('altar', { variant: 'marble' })])).toBe('')
+    const m = updateObject(map([thing('altar', { variant: 'marble' })]), 't', { material: 'wood' })
+    expect(m.objects[0]).not.toHaveProperty('variant')
+    expect(updateObject(map([thing('altar', { variant: 'marble' })]), 't', { material: 'rock' }).objects[0].variant).toBe('marble')
+  })
+
+  it('makes oceans, seas, lakes, ponds, water and puddles Liquid, with the same depth as before', () => {
+    const deep = (type: string) => effectiveProps({ id: 'w', kind: 'space', type, at: [] })['deep-water']
+    for (const type of ['ocean', 'sea', 'lake', 'pond', 'water', 'puddle']) expect(variantSetOf({ kind: 'space', type }), type).toBe(VARIANTS.liquid)
+    expect([deep('ocean'), deep('sea'), deep('lake'), deep('pond'), deep('water'), deep('puddle')]).toEqual([16, 16, 12, 12, 12, undefined])
+    // A river is still made of water, which offers the liquids too: a river of lava.
+    expect(variantSetOf({ kind: 'route', type: 'river' })).toBe(VARIANTS.liquid)
+  })
+
+  it('groups the liquids as the author classed them, with real names where the id falls short', () => {
+    expect(VARIANTS.liquid.groups.map(g => g.label)).toEqual([
+      'Liquid elements', 'Pure compounds', 'Solutions', 'Emulsions, suspensions & colloids', 'Liquid metals & alloys', 'Molten rock'])
+    expect(VARIANTS.liquid.groups[0].ids).toEqual(['mercury', 'bromine'])
+    expect(variantIds(VARIANTS.liquid)).toEqual(expect.arrayContaining(['acid', 'water', 'seawater', 'juice', 'lava', 'blood', 'molten-iron']))
+    expect(variantLabel('nak', VARIANTS.liquid)).toBe('NaK (sodium-potassium)')
+    expect(variantLabel('molten-gold', VARIANTS.liquid)).toBe('Molten gold')
+    expect(variantColor({ kind: 'space', type: 'lake', variant: 'lava' })).toBe('#e8451c')
+  })
+
+  it('changes only the colour: a rock has its own, a tree shades its group, and no variant leaves it alone', () => {
+    expect(variantColor(thing('boulder', { variant: 'obsidian' }))).toBe('#1f1b24')
+    expect(variantColor(thing('tree', { variant: 'pine' }))).toMatch(/^hsl\(/)
+    expect(variantColor(thing('tree', { variant: 'pine' }))).not.toBe(variantColor(thing('tree', { variant: 'oak' })))
+    expect(variantColor(thing('tree'))).toBeUndefined()
+  })
+})
+
+describe('sizes (VTTER-207)', () => {
+  it('covers one hex at Small and Medium, then a ring more per step: 7, 19, 37', () => {
+    const centre = 5 * 10 + 5
+    expect(STATIC_SIZES.map(s => footprint(grid, centre, s.id).length)).toEqual([1, 1, 7, 19, 37])
+    for (const s of STATIC_SIZES) expect(footprint(grid, centre, s.id), s.id).toContain(centre)
+    expect(footprint(grid, centre, undefined)).toEqual([centre])
+  })
+
+  it('draws a giant tree as one mark in the middle of its hexes, scaled to its footprint', () => {
+    const centre = 5 * 10 + 5
+    const hexes = footprint(grid, centre, 'giant')
+    const tree: MapObject = { id: 't', kind: 'static', type: 'tree', at: [], size: 'giant' }
+    const m = map([{ ...tree, at: hexes.flatMap(i => [i, 1]) }])
+    const marks = paintOf(m).marks
+    expect(marks).toHaveLength(1)
+    expect(marks[0].hex).toBe(middleHex(grid, hexes))
+    expect(marks[0].hex).toBe(centre)
+    expect(marks[0].scale).toBeGreaterThan(1)
+  })
+
+  it('gives a size only to a Static Object', () => {
+    expect(warnings([{ id: 'w', kind: 'entity', type: 'wildlife', at: [0, 1], size: 'huge' }])).toMatch(/only a Static Object has a size/)
+    expect(warnings([{ id: 't', kind: 'static', type: 'tree', at: [0, 1], size: 'colossal' }])).toMatch(/only a Static Object has a size/)
+  })
+})
+
+describe('Wildlife (VTTER-207)', () => {
+  const deer: MapObject = { id: 'w', kind: 'entity', type: 'wildlife', at: [0, 1], variant: 'deer' }
+
+  it('never joins combat, while a foe and an NPC can', () => {
+    expect(joinsCombat(deer)).toBe(false)
+    expect(joinsCombat({ kind: 'entity', type: 'foe' })).toBe(true)
+    expect(joinsCombat({ kind: 'entity', type: 'npc' })).toBe(true)
+    expect(joinsCombat({ kind: 'static', type: 'tree' })).toBe(false)
+  })
+
+  it("points at no foe or NPC, and its mark is its animal's letter", () => {
+    expect(warnings([{ ...deer, ref: { foe: 'Unwoken Sentry' } }])).toMatch(/Wildlife doesn't point at a foe or NPC/)
+    expect(warnings([deer])).toBe('')
+    expect(markOf(deer)).toBe('D')
+  })
+})
+
+describe('the Dungeon generator (VTTER-207)', () => {
+  const seeds = Array.from({ length: 20 }, (_, s) => `dungeon-${s}`)
+  const dungeons = seeds.map(seed => generateMap('rooms', 'A', 'small', seed))
+
+  it('is called Dungeon, and has a square Boss room type', () => {
+    expect(GENERATORS.find(g => g.id === 'rooms')?.label).toBe('Dungeon')
+    expect(mapData.types.find(t => t.id === 'boss-room')).toMatchObject({ kind: 'enclosure', square: true })
+  })
+
+  it('has one Boss room, the largest room, with the Exit in it', () => {
+    for (const m of dungeons) {
+      const boss = m.objects.filter(o => o.type === 'boss-room')
+      expect(boss).toHaveLength(1)
+      const size = (o: MapObject) => decodeRuns(o.at).length
+      for (const room of m.objects.filter(o => o.type === 'room')) expect(size(room)).toBeLessThanOrEqual(size(boss[0]))
+      expect(decodeRuns(boss[0].at)).toContain(markers(m).exit)
+    }
+  })
+
+  it('guards every way into a room with a door or a wall, but for the near end of a short hallway and a lake tunnel', () => {
+    for (const m of dungeons) {
+      const isRoom = (o: MapObject) => o.type === 'room' || o.type === 'boss-room'
+      const rooms = new Set(m.objects.filter(isRoom).flatMap(o => decodeRuns(o.at)))
+      const doors = new Set(m.objects.filter(o => o.type === 'door' || o.type === 'secret-door').flatMap(o => decodeRuns(o.at)))
+      expect(doors.size).toBeGreaterThan(0)
+      for (const p of m.objects.filter(o => o.type === 'hallway' || o.type === 'tunnel')) {
+        const hexes = decodeRuns(p.at)
+        for (const h of hexes) for (const r of neighbours(m, h)) {
+          if (!rooms.has(r)) continue
+          const e = edgeBetween(m, h, r)!
+          // Shut, only a deliberate opening lets you through; opened, a door does too.
+          // A short hallway is at most 2 hexes long and 3 wide.
+          if (canCross(m, h, r)) expect(hexes.length <= 6 || p.name!.startsWith('Tunnel to the lake'), `${p.name} ${e}`).toBe(true)
+          else expect(canCross(m, h, r, { throughDoors: true })).toBe(doors.has(e))
+        }
+      }
+    }
+  })
+
+  it('never puts two doors of a room side by side', () => {
+    for (const m of dungeons) {
+      const doors = m.objects.filter(o => o.type === 'door' || o.type === 'secret-door')
+      const hallSide = (d: MapObject) => {
+        const room = new Set(decodeRuns(m.objects.find(o => o.id === d.on)!.at))
+        const { owner, other } = edgeHexes(m, d.at[0])
+        return room.has(owner) ? other! : owner
+      }
+      for (const [k, a] of doors.entries()) for (const b of doors.slice(k + 1)) {
+        if (a.on === b.on) expect(distance(m, hallSide(a), hallSide(b)), `${a.name} ${b.name}`).toBeGreaterThan(1)
+      }
+    }
+  })
+
+  it('hangs a double door, two edges side by side, where a wide hallway meets a room', () => {
+    const doubles = dungeons.flatMap(m => m.objects.filter(o => o.name?.startsWith('Double door')).map(d => ({ m, d })))
+    expect(doubles.length).toBeGreaterThan(0)
+    for (const { m, d } of doubles) {
+      const [a, b] = decodeRuns(d.at)
+      expect(b).toBeDefined()
+      expect(d.type).toBe('door') // a secret door is always one leaf
+      // The two leaves meet end to end: one opening.
+      expect(edgesTouch(m, a, b), d.name).toBe(true)
+    }
+  })
+
+  it('makes no cramped rooms, and the Boss room the biggest of all', () => {
+    for (const m of dungeons) {
+      const size = (o: MapObject) => decodeRuns(o.at).length
+      const boss = m.objects.find(o => o.type === 'boss-room')!
+      for (const room of m.objects.filter(o => o.type === 'room')) {
+        expect(size(room), room.name).toBeGreaterThanOrEqual(16) // at least 4 × 4
+        expect(size(room)).toBeLessThan(size(boss))
+      }
+    }
+  })
+
+  it('makes most hallways wider than one hex', () => {
+    const wide = (m: ReturnType<typeof generateMap>, o: MapObject) => {
+      const hexes = new Set(decodeRuns(o.at))
+      // Two hexes side by side across the way it runs: a row band (one below the other) or a column band (side by side).
+      return [...hexes].some(i => hexes.has(i + m.width) && (hexes.has(i + 1) || hexes.has(i - 1)))
+    }
+    const halls = dungeons.flatMap(m => m.objects.filter(o => o.type === 'hallway').map(o => wide(m, o)))
+    expect(halls.filter(Boolean).length).toBeGreaterThan(halls.length / 2)
+  })
+
+  it('layers each wall on the room or passage it encloses, and each door on its room, linked to its walls', () => {
+    for (const m of dungeons) {
+      const byId = new Map(m.objects.map(o => [o.id, o]))
+      for (const w of m.objects.filter(o => o.type === 'wall')) {
+        expect(['room', 'boss-room', 'hallway', 'tunnel', 'cavern']).toContain(byId.get(w.on!)?.type)
+        expect(w.name).toBe(`Walls of ${byId.get(w.on!)!.name}`)
+      }
+      for (const d of m.objects.filter(o => o.type === 'door' || o.type === 'secret-door')) {
+        const room = byId.get(d.on!)!
+        expect(['room', 'boss-room']).toContain(room.type)
+        expect(byId.get(d.links![0])).toMatchObject({ type: 'wall', on: room.id })
+      }
+    }
+  })
+
+  it('seeds what each room\'s walls are made of, with stranger ones among them, and a Boss room never of plain stone', () => {
+    const made = (m: ReturnType<typeof generateMap>, type: string) => m.objects
+      .filter(w => w.type === 'wall' && m.objects.find(o => o.id === w.on)?.type === type).map(w => w.material ?? 'stone')
+    const rooms = new Set(dungeons.flatMap(m => made(m, 'room')))
+    expect(rooms.has('stone')).toBe(true)
+    expect([...rooms].filter(x => x !== 'stone').length).toBeGreaterThan(2)
+    for (const m of dungeons) for (const material of made(m, 'boss-room')) expect(['flesh', 'bone', 'iron', 'ice']).toContain(material)
+  })
+
+  it('winds some hallways as tunnels, and leads side tunnels to underground lakes in grottos', () => {
+    const all = dungeons.flatMap(m => m.objects)
+    expect(all.some(o => o.type === 'tunnel' && o.name?.startsWith('Tunnel '))).toBe(true)
+    for (const m of dungeons) {
+      for (const lake of m.objects.filter(o => o.type === 'lake')) {
+        const grotto = m.objects.find(o => o.id === lake.on)!
+        expect(grotto).toMatchObject({ type: 'cavern' })
+        // A shore all round: the lake is the grotto's middle, never all of it.
+        expect(decodeRuns(lake.at).length).toBeLessThan(decodeRuns(grotto.at).length)
+        // Reachable from the Start: by its own tunnel, or where that tunnel ran along floor already dug.
+        const shore = decodeRuns(grotto.at).find(i => !decodeRuns(lake.at).includes(i))!
+        expect(shortestPath(m, markers(m).start!, shore, { throughDoors: true }), grotto.name).not.toBeNull()
+      }
+    }
+    const lakes = all.filter(o => o.type === 'lake' && o.name?.startsWith('Underground lake'))
+    expect(lakes.length).toBeGreaterThan(0)
+    // Each holds a seeded liquid, water about half the time and something stranger the rest.
+    for (const l of lakes) expect(variantIds(VARIANTS.liquid)).toContain(l.variant)
+    expect(new Set(lakes.map(l => l.variant)).size).toBeGreaterThan(1)
+  })
+
+  it('needs its doors opened to reach the Exit, and then always reaches it', () => {
+    for (const m of dungeons) {
+      const { start, exit } = markers(m)
+      expect(shortestPath(m, start!, exit!)).toBeNull()
+      expect(shortestPath(m, start!, exit!, { throughDoors: true })).not.toBeNull()
+    }
+  })
+
+  it('puts secret doors only where a secret passage leaves a public room, and enters each secret room by a plain door', () => {
+    let secretRooms = 0
+    for (const m of dungeons) {
+      const byId = new Map(m.objects.map(o => [o.id, o]))
+      const secretPassages = m.objects.filter(o => o.name?.startsWith('Secret passage'))
+      const passageHexes = new Set(secretPassages.flatMap(p => decodeRuns(p.at)))
+      for (const d of m.objects.filter(o => o.type === 'secret-door')) {
+        // Its hallway side is a secret passage, and its room is a public one.
+        const room = new Set(decodeRuns(byId.get(d.on!)!.at))
+        const { owner, other } = edgeHexes(m, d.at[0])
+        expect(passageHexes.has(room.has(owner) ? other! : owner), d.name).toBe(true)
+        expect(byId.get(d.on!)!.name).not.toMatch(/^Secret room/)
+      }
+      for (const r of m.objects.filter(o => o.name?.startsWith('Secret room'))) {
+        secretRooms++
+        // Hidden until found, like its passage, and its own door is an ordinary one.
+        expect(r.props?.hidden).toBe(mapData.types.find(t => t.id === 'secret-door')!.props!.hidden)
+        const doors = m.objects.filter(o => o.on === r.id && (o.type === 'door' || o.type === 'secret-door'))
+        expect(doors.map(o => o.type), r.name).toEqual(['door'])
+      }
+      for (const p of secretPassages) expect(p.props?.hidden).toBeDefined()
+    }
+    expect(secretRooms).toBeGreaterThan(0)
+  })
+})
+
+describe('what links mean, for the layers (VTTER-207)', () => {
+  const objects: MapObject[] = [
+    { id: 'r1', kind: 'enclosure', type: 'room', name: 'Room 1', at: [0, 4] },
+    { id: 'r2', kind: 'enclosure', type: 'room', name: 'Room 2', at: [50, 4] },
+    { id: 'p', kind: 'route', type: 'hallway', line: 'fill', name: 'Passage 1', at: [20, 3], links: ['r1', 'r2'] },
+    { id: 'w', kind: 'route', type: 'wall', line: 'edge', name: 'Walls', at: [0, 1] },
+    { id: 'd', kind: 'portal', type: 'door', at: [0, 1], links: ['w'] },
+    { id: 'm1', kind: 'portal', type: 'magic-portal', name: 'Here', at: [5, 1], links: ['m2'] },
+    { id: 'm2', kind: 'portal', type: 'magic-portal', name: 'There', at: [95, 1], links: ['m1'] },
+    { id: 'pt', kind: 'route', type: 'patrol', line: 'fill', name: 'Guard round', at: [30, 2] },
+    { id: 'f', kind: 'entity', type: 'foe', at: [30, 1], links: ['pt'] },
+  ]
+  const m = map(objects)
+  const line = (id: string) => linksLine(m, objects.find(o => o.id === id)!)
+
+  it('says which rooms a passage connects, where a portal leads and what an Entity patrols', () => {
+    expect(line('p')).toBe('Connects Room 1 ↔ Room 2')
+    expect(line('m1')).toBe('Leads to There')
+    expect(line('f')).toBe('Patrols Guard round')
+  })
+
+  it('says nothing for a door linked to its walls, or for an object with no links', () => {
+    expect(line('d')).toBeNull()
+    expect(line('r1')).toBeNull()
+  })
+
+  it('names the rooms of every generated passage', () => {
+    const d = generateMap('rooms', 'A', 'small', 'dungeon-1')
+    for (const p of d.objects.filter(o => o.type === 'hallway' || o.type === 'tunnel')) expect(linksLine(d, p), p.name).toMatch(/^Connects .+ ↔ .+/)
+  })
+})
+
+describe('drawing a Patrol (VTTER-207)', () => {
+  it('draws it as a dashed trail, not as ground', () => {
+    const p: MapObject = { id: 'p', kind: 'route', type: 'patrol', line: 'fill', at: [0, 4] }
+    expect(artOf(grid, p, 'm')?.kind).toBe('trail')
+  })
+})

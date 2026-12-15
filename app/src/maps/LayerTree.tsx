@@ -1,5 +1,5 @@
 // The layer tree (docs/mockups/map-editor.html): every object nested under the one it sits on (`on`).
-import { childrenOf, effectiveProps, KIND_LABELS, objectLabel, propertyDef, typeDef, type MapDoc, type MapObject } from '../engine/mapModel.ts'
+import { childrenOf, effectiveProps, KIND_LABELS, linksLine, objectLabel, propertyDef, typeDef, type MapDoc, type MapObject } from '../engine/mapModel.ts'
 
 /** The tags a row shows: GM-only, and the properties that act now. */
 function tags(o: MapObject, gameSet?: string) {
@@ -26,11 +26,13 @@ function Branch({ map, parent, selectedId, onSelect, depth }: {
       {kids.map(o => {
         const t = tags(o, map.gameSet)
         const selected = o.id === selectedId
+        const links = linksLine(map, o)
         return (
           <li key={o.id} role="treeitem" aria-selected={selected}>
             <button type="button" className={`layer${selected ? ' sel' : ''}`} onClick={() => onSelect(o.id)}>
               <span className="layer-name">{objectLabel(o)}</span>
               <small>{kindLine(o)}</small>
+              {links && <small className="layer-links">{links}</small>}
               {t.now.map(p => <span key={p} className="map-tag now">{p}</span>)}
               {t.gm && <span className="map-tag gm">GM</span>}
             </button>
