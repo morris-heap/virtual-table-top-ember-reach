@@ -1,13 +1,13 @@
 name: Combat simulator CI
 
 # The combat simulator is an internal design tool (tools/combat-sim/README.md). Nothing here deploys.
-# It reads data/bestiary.json and must match playtest/v0.30/heroes.md, so changes there run it too.
+# It reads data/bestiary.json and must match playtest/v0.32/heroes.md, so changes there run it too.
 on:
   pull_request:
-    paths: ['tools/combat-sim/**', 'data/bestiary.json', 'playtest/v0.30/**', '.github/workflows/combat-sim.yml']
+    paths: ['tools/combat-sim/**', 'data/bestiary.json', 'playtest/v0.32/**', '.github/workflows/combat-sim.yml']
   push:
     branches: [main]
-    paths: ['tools/combat-sim/**', 'data/bestiary.json', 'playtest/v0.30/**', '.github/workflows/combat-sim.yml']
+    paths: ['tools/combat-sim/**', 'data/bestiary.json', 'playtest/v0.32/**', '.github/workflows/combat-sim.yml']
   workflow_dispatch:
 
 permissions:

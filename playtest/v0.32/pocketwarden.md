@@ -1,7 +1,7 @@
 # The Pocketwarden
 
 *An Emberreach one-shot for 3–5 level 1 heroes, 3–4 hours. **For the GM only.*** It follows
-[GM guide v0.7 §5](../../rules/gm-guide.md) and ships in the app as a built-in adventure; change them together.
+[GM guide v0.9 §5](../../rules/gm-guide.md) and core rules v0.32 and ships in the app as a built-in adventure; change them together.
 
 ---
 
@@ -29,12 +29,17 @@ Hollis is still alive, only chaos-addled. He is **not Soulless**.
 ## Running the night
 
 - Call for a Test only when failure would matter. On a success at a cost or a failure, change the situation.
-- **You roll only foe initiative.** Foes have fixed numbers, and the players roll against them.
-- **Start** with Dread equal to the number of players, and the party's Heat at 0.
+- **You roll nothing** (the Storyteller style). Foes have fixed numbers, and the players roll against them, roll
+  their damage, and roll your foes' hand Tests.
+- **Start** with Dread equal to the number of players. Each hero draws **3 chips** from the bag (cap 6). Chips carry
+  over from scene to scene, so a party that saves them arrives at the boss with a stack.
 - **The shape:** an arrival, a talking scene, a strange climb and a skirmish, a Reach Leak, a choice, and a boss.
-  Each is its own scene for Heat, which empties when it ends.
-- **Initiative:** when a fight starts, roll **d20 + Wits** once for each group of identical foes and once for each
-  swarm. Foes that arrive later roll then, and act when their number next comes up. Heroes win ties.
+- **The Ember deck:** shuffle it, Jokers in, when a fight starts. Each round every hero draws a hand, and so does each
+  group of identical foes (1 card, then a player rolls a Wits Test, DC 12, with the group's Wits: +1 card on a
+  success, +1 more on a Strong success). A swarm always draws 1 card. Every foe acts once a round, and each card after
+  a group's first gives it one bonus attack. Foes that arrive later draw at the start of the next round.
+- **Foe damage is dice.** Each stat block gives the dice and, in brackets, the average. The targeted hero rolls it,
+  and it explodes only when you gamble a Dread chip on the attack.
 - **Soulless** foes have no living soul. *Radiant Lash* gives them a Peril next turn, *Smite the Dark* does double
   damage to them, and they take a Peril against a Flamekeeper with *Beacon*.
 
@@ -42,6 +47,7 @@ Hollis is still alive, only chaos-addled. He is **not Soulless**.
 |:---:|---|
 | as listed | A foe's Dread ability |
 | 1 | A Peril on a hero's Test (once per Test, and say why) |
+| 1 | Gamble on a foe's attack: its damage dice explode. If the hero dodges it, they win the chip |
 | 2 | Reinforcements |
 | 3 | One extra turn for a Boss, at the end of the round |
 
@@ -196,7 +202,7 @@ Hidden).
 
 | Defense | Grit | Attack DC | Damage | Moves |
 |:---:|:---:|:---:|:---:|:---:|
-| 10 | 1 each | 11 | 3 (one attack per swarm) | 2 |
+| 10 | 1 each | 11 | 1d4 + 1 (3), one attack per swarm | 2 |
 
 | Might | Grace | Wits | Lore | Spirit | Presence |
 |:---:|:---:|:---:|:---:|:---:|:---:|
@@ -211,7 +217,7 @@ Hidden).
 
 | Defense | Grit | Attack DC | Damage | Moves |
 |:---:|:---:|:---:|:---:|:---:|
-| 12 | 9 | 12 | 5 (spoon-handled spear) | 2 |
+| 12 | 9 | 12 | 2d4 (5), spoon-handled spear | 2 |
 
 | Might | Grace | Wits | Lore | Spirit | Presence |
 |:---:|:---:|:---:|:---:|:---:|:---:|
@@ -244,7 +250,7 @@ At the start of each round, roll a d6. That rule holds until the next roll.
 | d6 | The Reach leaks... |
 |:---:|---|
 | 1–2 | **Sideways.** Gravity tips toward the walls. Moving costs double, but anyone can run along the wall |
-| 3–4 | **Late.** Every hero acts in reverse order this round, lowest initiative first |
+| 3–4 | **Late.** Cards play lowest first this round (Jokers last), and ties go to the lower suit |
 | 5–6 | **Quiet.** No sound. Spells and Tests that need speaking take a Peril |
 
 ### The Unwoken Sentry
@@ -270,7 +276,7 @@ saw. It can be dispersed, never killed.
 
 | Defense | Grit | Attack DC | Damage | Will DC | Moves |
 |:---:|:---:|:---:|:---:|:---:|:---:|
-| 13 | 12 | 13 | 5 cold | 12 | 2, flies |
+| 13 | 12 | 13 | 2d4 (5) cold | 12 | 2, flies |
 
 | Might | Grace | Wits | Lore | Spirit | Presence |
 |:---:|:---:|:---:|:---:|:---:|:---:|
@@ -287,7 +293,7 @@ saw. It can be dispersed, never killed.
 
 | Defense | Grit | Attack DC | Damage | Moves |
 |:---:|:---:|:---:|:---:|:---:|
-| 14 | 14 | 12 | 6 | 1 |
+| 14 | 14 | 12 | 2d4 + 1 (6) | 1 |
 
 | Might | Grace | Wits | Lore | Spirit | Presence |
 |:---:|:---:|:---:|:---:|:---:|:---:|
@@ -316,9 +322,9 @@ been inside a pocket. They serve the Pocketwarden so he won't put them back. The
 (Wary → Neutral → Friendly), and a Strong success moves them two. Good pitches: "we'll stop him," "he'll pocket you
 again," food, a promise they can keep the sliver. No Test makes them fight him alone; that's against their nature.
 
-- **At Friendly, they're allies.** Each hero can take **one Grubbin** into the boss fight. It acts on its hero's turn
-  (1 Move and 1 Action, no Reaction), and that hero's player rolls for it: **attack at d20 + 2** for 5 damage, **dodge
-  at d20 + 2**. It flees at 0 Grit. It can't use Scald Pot.
+- **At Friendly, they're allies.** Each hero can take **one Grubbin** into the boss fight. It acts on one of its
+  hero's cards each round (1 Move and 1 Action, no Reaction) and draws no cards. That hero's player rolls for it:
+  **attack at d20 + 2** for **2d4** damage, **dodge at d20 + 2**. It flees at 0 Grit. It can't use Scald Pot.
 - Any left over guide the heroes down and tell them what they know: *"Upside down, he can't keep hold of nothing. I
   fell out when he tripped."* **This is the counter. Make sure the players hear it.**
 
@@ -359,7 +365,7 @@ Roll a d4 for the zone it lands in (1 ledge, 2–3 junk drifts, 4 hollow). Every
 
 | Defense | Grit | Attack DC | Damage | Will DC | Moves |
 |:---:|:---:|:---:|:---:|:---:|:---:|
-| 14 | 105 | 13 | 11 | 13 | 2 |
+| 14 | 105 | 13 | 2d8 + 2 (11) | 13 | 2 |
 
 | Might | Grace | Wits | Lore | Spirit | Presence |
 |:---:|:---:|:---:|:---:|:---:|:---:|
@@ -367,7 +373,7 @@ Roll a d4 for the zone it lands in (1 ledge, 2–3 junk drifts, 4 hollow). Every
 
 **Spark: Bottomless** (Oddmark). His pockets have no bottom.
 
-- **Two attacks.** On each of his turns he can Move and attack twice. His attacks are whatever he pulls out (roll a
+- **Two attacks.** On each of his turns he can Move and attack twice. Every card he plays is a turn. His attacks are whatever he pulls out (roll a
   d6, or pick): **1** an anchor, **2** a rowboat, **3** a very angry goose, **4** a church bell, **5** a chimney pot,
   **6** forty spoons.
 - **Pocket It** (2 Dread). Cancel one arrow or spell that hit him. He throws it back with his next attack.
@@ -378,13 +384,20 @@ Roll a d4 for the zone it lands in (1 ledge, 2–3 junk drifts, 4 hollow). Every
 
 ### His turns
 
-He takes **one turn for every two heroes**, rounded up. Allies and Oswin don't count. Roll **d20 + 2** once: his first
-turn comes on that number and each later turn 10 lower. A turn that would fall below 1 comes at the end of the round.
+**He draws his hand plus 1 card for every two heroes, rounded up, and every card is a full turn.** Each round he draws
+1 card, a player rolls his hand Test (d20 + 2 vs DC 12: +1 card on a success, +1 more on a Strong success), and then
+he takes his extra cards. Allies and Oswin don't count as heroes. He has no 3-card limit, and each turn is a Move and
+two attacks.
 
-| Heroes | Turns a round | Attacks a round | With 3 Dread |
-|:---:|:---:|:---:|:---:|
-| 3 or 4 | 2 | 4 | 6 |
-| 5 | 3 | 6 | 8 |
+| Heroes | Extra cards | Cards a round | Attacks a round | 3 Dread |
+|:---:|:---:|:---:|:---:|:---:|
+| 3 or 4 | 2 | 3–5, about 4 | 2 per card | One more turn at the end of the round |
+| 5 | 3 | 4–6, about 5 | 2 per card | One more turn at the end of the round |
+
+- **His sleeve.** He can keep one card face down to interrupt a hero's turn that it outranks. Use it to answer a combo
+  or a heart Test.
+- **The Ace up the sleeve.** Once per scene, if he sleeved an Ace from his own hand, he can turn a hero's success into
+  a Success at a cost. Save it for the redemption Test only if you want the table to hate you.
 
 ### Upend him (the counter)
 
@@ -402,9 +415,10 @@ At **half Grit (52)** he turns his pockets inside out: at once, without using a 
 > Every pocket he has turns out at once. The cavern floor heaves with junk, and something enormous is coming out last.
 
 - **Every zone becomes Difficult** terrain.
-- **The big attack.** Once a round, on one of his turns, show it face up: name what he's pulling out (the biggest thing
+- **The big attack.** Once a round, on one of his turns (one of his cards), show it face up: name what he's pulling out (the biggest thing
   in the cavern) and which hero it's aimed at. It lands on his **next turn**, on top of his two attacks: **3d8 + 2**
-  damage. The table sees it coming, so let them dodge it, Bulwark it, or get in first with a turn of their own.
+  damage. The table sees it coming, so let them dodge it, Bulwark it, or get in first: a hero with a higher card, or a
+  sleeved card that outranks his, can act before it lands.
 - Knocking him **Prone** takes **Athletics DC 16**.
 - Oswin's **redemption Test** gets a **Plunder** (see *He remembers*).
 
@@ -440,8 +454,13 @@ him or bring Oswin close. A level 1 hero will very likely lose. Yielding is a fr
 - Pocket a hero early, so the table learns what shaking him does.
 - If the Mistmimic comes back on round 3, let it stand by the hollow patting its pocket. Let the players guess which
   Hollis is which.
-- Expect 5 or 6 rounds with three heroes. When he turns *Inside Out*, slow down: describe the big attack coming out
-  and let the table plan around it.
+- He has a lot of cards. Lay them out in order so the table can see when he acts, and play his turns one at a time.
+- Expect a short, brutal fight: the simulator has four heroes beating him in about **2 rounds**, losing two thirds of
+  their Grit. Heroes who saved their chips, built a combo or upended him early do much better. When he turns
+  *Inside Out*, slow down: describe the big attack coming out and let the table plan around it.
+- **Gamble Dread** on his attacks when a hero is low: the damage dice explode. A dodge wins the hero the chip, which
+  keeps the risk fair.
+- **Beat him and win the pot:** the chips the heroes lost on bets come back to them as loot.
 
 ---
 
@@ -504,7 +523,7 @@ If Hollis drops to **0 Grit**, every pocket empties at once.
 | 5 | A teapot that's always hot. Once per long rest, one cup recovers 1d6 Grit |
 | 6 | A map of an island that hasn't existed for forty years. Or has it drifted somewhere? |
 | 7 | Forty spoons. They're silver: 40 silver, or a very good throw |
-| 8 | A stopped pocket watch. Once per adventure, hold it up to gain a Plunder on initiative |
+| 8 | A stopped pocket watch. Once per adventure, hold it up to gain a Plunder on your hand Test |
 
 ### The letter
 

@@ -1,5 +1,5 @@
 {
-  "$comment": "Built-in adventure, The Pocketwarden. Source of truth: rules/gm-guide.md §5. Change it with the GM guide and playtest/v0.30/pocketwarden.md (see CLAUDE.md). Games saved before VTTER-199 point at its old id, soot-kings-hearth, which api/src/migrate.ts translates (BUILT_IN_ALIASES).",
+  "$comment": "Built-in adventure, The Pocketwarden. Source of truth: rules/gm-guide.md §5. Change it with the GM guide and playtest/v0.32/pocketwarden.md (see CLAUDE.md). Games saved before VTTER-199 point at its old id, soot-kings-hearth, which api/src/migrate.ts translates (BUILT_IN_ALIASES).",
   "id": "pocketwarden",
   "title": "The Pocketwarden",
   "summary": "Brindlecross is freezing and drifting toward a hail front: its old heart-warden has put the island's heart in his bottomless pocket. Get ashore, climb down through loose gravity, face a Reach Leak, win over the Grubbins, and turn him upside down, or bring him back.",
@@ -48,7 +48,7 @@
       "id": "forge-corridor",
       "title": "The leak",
       "type": "puzzle",
-      "text": "The hall above the heart's hollow, where the Reach leaks through a crack. Each round roll a d6: 1-2 gravity tips sideways (moving costs double, anyone can run on the walls), 3-4 heroes act lowest initiative first, 5-6 no sound (spoken spells and Tests take a Peril). A Mistmimic wears Hollis's shape. The Unwoken Sentry by the door wakes if the Tether comes within Near; the warden's seal makes it stand aside, and a DC 14 Craft or Arcana Test deactivates it. Dispersed, the Mistmimic returns in round 3 of the boss fight unless a Flamekeeper seals the crack with Seal the Breach.",
+      "text": "The hall above the heart's hollow, where the Reach leaks through a crack. Each round roll a d6: 1-2 gravity tips sideways (moving costs double, anyone can run on the walls), 3-4 cards play lowest first, 5-6 no sound (spoken spells and Tests take a Peril). A Mistmimic wears Hollis's shape. The Unwoken Sentry by the door wakes if the Tether comes within Near; the warden's seal makes it stand aside, and a DC 14 Craft or Arcana Test deactivates it. Dispersed, the Mistmimic returns in round 3 of the boss fight unless a Flamekeeper seals the crack with Seal the Breach.",
       "enemies": [
         {
           "id": "mistmimic",
@@ -175,7 +175,7 @@
       "moves": "2",
       "traits": [
         "Ember-bearer with a broken Oath. Not Soulless.",
-        "He takes one turn for every two heroes, rounded up.",
+        "He draws his hand plus 1 card for every two heroes, rounded up, and every card is a full turn.",
         "Two attacks. On each of his turns he can Move and attack twice.",
         "Inside Out. At half Grit (52) every zone becomes Difficult, and once a round he shows a big attack that lands on his next turn, on top of his two attacks: 3d8 + 2 damage.",
         "Clash. A hero who holds a Grudge against him can call one.",
