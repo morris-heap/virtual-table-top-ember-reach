@@ -1,0 +1,271 @@
+# Emberreach Quickstart (rules v0.32)
+
+*The Reach is pure chaos: islands drift, rivers run through the sky, and sea beasts swallow fleets. A rare few are
+born with an **Ember**, a soul that burns brighter than other people's. You are one of them. When Embers gather, they
+make a **Flame**. That's your party.*
+
+**Players roll everything.** This packet uses the **Storyteller** GM style: foes have fixed numbers, you roll to hit
+them and to dodge them, and you even roll their damage when it's aimed at you. The GM rolls nothing.
+
+---
+
+## Page 1: the Test
+
+When the outcome is uncertain and failure would matter, the GM asks for a **Test**:
+
+> **d20 + Attribute + Skill rank** vs a **Difficulty (DC)**
+
+Your hero's page lists every Attribute and Skill. The GM says which pair fits, or you suggest one.
+
+| Difficulty | DC |
+|---|---|
+| Easy | 8 |
+| Standard | 12 |
+| Hard | 16 |
+| Heroic | 20 |
+| Legendary | 24 |
+
+### How well did it go?
+
+| Your total | Result |
+|---|---|
+| Beat the DC by **5 or more** | **Strong success:** it works, and you **Stoke 1 Heat** (take a white chip) |
+| Meet or beat the DC | **Success** |
+| Miss by **1–3** | **Success at a cost:** it works, but the GM adds a Complication or gains 1 Dread |
+| Miss by **4 or more** | **Failure:** it doesn't work, and the situation changes |
+| A natural **20** | **Triumph:** a Strong success and something extra, which you describe |
+| A natural **1** | **Fumble:** a failure and a Complication |
+
+### Plunder and Peril
+
+Good circumstances give a **Plunder**: add **1d4** to the roll. Bad ones give a **Peril**: subtract **1d4**. A second
+Plunder makes it 1d6, a third 1d8 (the most). Plunders and Perils cancel one for one, so you only roll what's left.
+
+- **Help:** say *how* you help an ally and they get a Plunder. If their Test fails, you share what happens.
+- **Group Test:** when everyone must do it (climbing, sneaking), everyone rolls. If at least half succeed, the
+  group succeeds.
+
+### Oaths
+
+Your hero has sworn an **Oath** (it's on your page). The Reach doesn't care what you swear, only that you mean it.
+
+- Once per session, when your Oath drives a choice, **Stoke 1 Heat**.
+- Once per session, when your Oath is directly on the line, **Oath Surge:** ignore the Perils from your Wounds until
+  the end of the round.
+- **If you knowingly act against it,** you take an **Oathbreak:** a Peril on every Spirit Test that rest can't heal.
+  Oathbreaks stack, your Spark can't advance, and you can't Oath Surge until you do a great deed for a new or mended
+  Oath.
+
+---
+
+## Page 2: fighting
+
+### The Ember deck
+
+A deck of 52 cards plus 2 Jokers sets who acts when. **Aces are high, Jokers highest of all.** Equal ranks go by
+suit: **Spades, then Hearts, Diamonds, Clubs**.
+
+**Your hand.** At the start of every round, draw **1 card**. Then make a **Wits Test, DC 12** (d20 + Wits):
+
+| Your hand Test | Cards |
+|---|:---:|
+| Strong success | 3 |
+| Success | 2 |
+| Success at a cost, or worse | 1 |
+
+- **One card is one turn.** Each card you hold is a whole turn, taken at that card's rank.
+- **Everyone acts in one order,** highest card first, heroes and foes mixed together.
+- **Hands are open.** Show your cards to the party. **Passing a card** to a teammate is free, any time before it's
+  played.
+- **A Joker** is a turn with a **Plunder** on its first Test.
+- **End of the round:** discard every card you didn't play, then draw a new hand.
+
+**Your sleeve.** At the end of the round you can keep **one** unplayed card in your sleeve instead of discarding it.
+It stays until you play it, keeps its rank, and doesn't count toward your 3 cards.
+
+- **Interrupt:** play your sleeved card to take a turn in the middle of someone else's, if it outranks the card they
+  played. Jump in between actions, never in the middle of a roll.
+- A sleeved card wins a tie against a card from a hand.
+
+**Foes draw too.** Each group of identical foes draws one hand, and every foe acts once a round. Each card after the
+group's first buys it one more attack. A swarm always draws 1 card. A Boss draws extra cards and takes a whole turn
+on every one. A foe can sleeve a card too: it lies face down, so you can't tell how high it is.
+
+**Ambush:** if a side is surprised, the other side gets a **surprise round** first. A surprised hero who passes a
+**DC 12 Wits** Test draws 1 card for it; the rest wait for round one.
+
+### Your turn
+
+On each card you play:
+
+- **1 Action:** attack, cast a spell, Dash (move again), Help, Hide, Ready, or anything creative
+- **1 Fast action:** use an item, a talent, or your Spark's Trick (your page says which cost your Action instead)
+- **1 Move:** up to **2 zones**
+
+You can trade your Action for a second Fast action. You also get **1 Reaction a round** (not one per card), on
+anyone's turn, for the things that say *Reaction*.
+
+### Combos
+
+Two heroes holding the **same high card** (a pair of Jacks, Queens, Kings or Aces) can play them **together** as one
+combined turn at that rank. Describe what you do together; one of you is the **finisher**, whose attack lands it, and
+you both roll your parts. Each card adds its suit's line below, at the pair's rank. **Aces** also make every damage
+die in the combo explode. Passing cards is how you build a pair.
+
+| Suit | Jacks | Queens | Kings | Aces |
+|---|---|---|---|---|
+| **Hearts** | Finisher's hit +1 weapon die | +2 weapon dice | +3 weapon dice | +4 weapon dice |
+| **Spades** | One rider: Prone, push 1 zone or disarm | One rider, and the hit can't be Glancing | Two riders, and the hit can't be Glancing | Two riders, and the foe is Stunned until the end of its next turn (a Boss loses only one turn) |
+| **Clubs** | Both combo rolls get a Plunder | Plunder, plus reroll one die | Plunder, reroll, and Stoke 1 Heat | The finisher's roll counts as a natural 20, and Stoke 2 Heat |
+| **Diamonds** | Both combo heroes +2 Dodge until their next turn | Every ally in their zone +2 Dodge | Allies in the zone +2 Dodge and recover 1d6 Grit | Until the next round, no hero can take a Wound (damage stops at 0 Grit) |
+
+**Two Jokers** in two heroes' hands are pure chaos: both heroes take an extra Action, and every die they roll explodes
+until the end of the round. *(The suit table is a draft: tell us how it plays.)*
+
+### Zones
+
+The GM sketches the fight as **zones**: a room, a bridge, a ledge.
+
+- **Reach:** next to it, in the same zone. **Near:** 1 zone away. **Far:** 2–3 zones away (bows and most spells).
+  **Extreme:** 4–6 zones away (only a Longshot's Steady Aim).
+- Leaving a zone that has a foe in it lets that foe make a free attack on you, unless you **Disengage** (your Action).
+- **Difficult** zones (rubble, junk, mud) cost 2 zones of your Move to enter.
+
+### Attacking
+
+> **d20 + Might or Grace + Melee or Ranged** vs the foe's **Defense**
+
+Your page has the total already, as *To hit*. On a hit, roll your weapon's damage.
+
+- **Strong success:** add **+1 weapon die** of damage, and Stoke 1 Heat. Against a swarm, it also drops one more of
+  them outright.
+- **Natural 20 (critical):** add the +1 weapon die, then **double** all the damage.
+- **Success at a cost** is a **Glancing hit:** half damage (round down), and effects that trigger on a hit don't.
+
+Spells work the same way, with **d20 + your casting Attribute + Spellcraft**. A spell's success at a cost still
+works, but you take **1 Grit for each Ember** you spent.
+
+### Dodging
+
+When a foe attacks you, **you roll**:
+
+> **d20 + Dodge** vs the foe's **Attack DC**
+
+| Your total | Result |
+|---|---|
+| Meet or beat the Attack DC | You avoid it |
+| Miss by 1–3 | A Glancing hit: you take **half damage** |
+| Miss by 4 or more | You take **full damage** |
+| A natural 1 | A **critical**: double damage, and the foe's critical effect |
+
+**You roll the foe's damage** too: the GM tells you the dice (*2d4*, *2d8 + 2*). Fear and other attacks on the mind
+use **d20 + Will** vs the foe's **Will DC** instead.
+
+### Grit, Wounds and going Down
+
+- Damage comes off your **Grit**.
+- When damage takes you below 0, your Grit stops at 0 and you take **1 Wound**. At 0 Grit, **every hit that deals
+  damage is a Wound**.
+- **Taking a Wound Stokes 1 Heat** (a white chip). The beaten-down hero is the dangerous one.
+- For each Wound, roll a **d6** and write the Attribute on your page: **1** Might, **2** Grace, **3** Wits,
+  **4** Lore, **5** Spirit, **6** Presence. Every Test with that Attribute takes a **Peril**.
+- **Every Wound slot full:** you're **Down**. At the start of each of your turns, roll **d20 + Spirit**: 10 or more
+  holds on, and three failures means your hero dies. A natural 20 gets you up with 1 Grit. Any healing gets you up.
+  An ally can spend their Action on a DC 12 **Wits + Medicine** Test to stabilize you.
+- **The Last Stand:** while Down, you can give up your Oath to take one last turn with **three Actions**, plus your
+  Fast action and Move, then die a hero's death.
+
+---
+
+## Page 3: your chips and your Spark
+
+### Heat: your chips
+
+Each hero holds their own **Heat** as **chips**. Gaining it is **Stoking**; spending it is a **Flare**.
+
+| Chip | Worth |
+|---|---|
+| White | 1 Heat |
+| Red | 2 Heat |
+| Blue | 3 Heat |
+
+- **Your chips are yours.** They carry over from scene to scene and session to session.
+- **You hold at most 6** (5 + your level). At 6 you can't take more.
+- **At the start of every session,** draw **3 chips** from the bag, stopping at 6.
+- **Stoke 1** takes a white chip, **Stoke 2** a red one. You Stoke from Strong successes, Triumphs, Wounds, your Oath,
+  and great play the GM rewards (a combo, making the table laugh).
+- Spent chips go back to the bag.
+
+**Flare:** pay with chips worth at least the cost. You get no change.
+
+| Cost | Effect |
+|---|---|
+| 1 | Add a Plunder to any Test (declare before rolling) |
+| 1 | +1 weapon die of damage on a hit |
+| 1 | Learn a foe's weakness or remaining Grit |
+| 1 | Steady a Wayflame lantern in a storm |
+| 2 | Take an extra Move |
+| 2 | Turn a Success-at-a-cost into a clean Success |
+| 3 | Take an extra Action |
+| 3 | Instantly recover 1d8 + level Grit |
+
+**Bet:** put a chip on any roll before it's made, yours or a teammate's, in a fight or out of one.
+
+| Chip | On an attack | On any other Test |
+|---|---|---|
+| White | The hit's damage dice **explode** | Add a Plunder |
+| Red | A hit becomes a critical (double damage), and a critical deals triple | A success becomes a Strong success, and a Strong success a Triumph |
+| Blue | *Spend it, don't bet it:* turn a miss into a hit | A failure becomes a Success at a cost |
+
+- An **exploding** die that rolls its highest face is rolled again and added, for as long as it keeps rolling highest.
+- **Win the bet** and the chip goes back to the bag, **unless** you rolled a Strong success or a natural 20: then you
+  **let it ride** and keep it.
+- **Lose the bet** and the chip goes to the GM as **Dread**. Bet every swing and you can arm the villain.
+- **All in:** push in **every chip you hold** (at least 3) on one attack. On a hit, add **+1 exploding damage die per
+  chip** (a critical doesn't double them). On a miss, they all go to the GM as Dread.
+
+**Mythic chips.** The GM holds two and awards them for legendary moments. A Mythic chip doesn't count toward your 6.
+Spend it for one of: **Legend's moment** (your roll becomes a Triumph), **Unbreakable** (clear all your Wounds and get
+up if you're Down), or **Everything explodes** (every die in your next action explodes). Bet one and lose, and the
+villain gets to use it.
+
+### Sparks
+
+Your Ember carries a **Spark**, a strange power that's yours alone. At level 1 it's **Kindled**: you have its
+**Trick**.
+
+- A Trick costs your Fast action and no Ember, or your **Action** if it attacks or harms a foe.
+- A **Spark Test** is **d20 + the Spark's Attribute + 1**.
+- The **counter** on your page shuts the Trick off.
+- Most Sparks aren't written out in full yet. Say what you want to do, and the GM rules on it.
+- **Resonance:** once per scene, use your Spark together with something from your Calling on the same turn, describe
+  it, and add one of: range up one step · one more target · a minor condition on a hit (Prone, push 1 zone, drop an
+  item, or a Peril on its next Test) · use your Spark's Attribute for the roll · +1 damage or healing die.
+
+### Call your shot
+
+Once per scene, name your technique out loud and describe it before you roll. Gain a Plunder on that Test.
+
+### Dread: the GM's pot
+
+The GM has **Dread** and spends it to make foes do nasty things. The GM gains Dread when you fumble, when a spell
+backfires, instead of a Complication when you succeed at a cost, and from **every chip you lose on a bet**.
+
+The GM can also **gamble** a Dread chip on a foe's attack: its damage dice explode. **If you dodge it, you win the
+chip.** Beat the adventure's villain and the chips the party lost into the pot come back to you as loot.
+
+### Resting
+
+| Rest | Time | You get back |
+|---|---|---|
+| Short | about an hour | Half your max Grit and half your Ember |
+| Long | a night | All your Grit and Ember, and 1 Wound heals (2 in a safe town) |
+
+Your chips don't come back with rest: you keep the ones you hold, and draw 3 more at the start of the next session.
+
+### Clashes
+
+Two Ember-bearers with a score to settle can duel inside a ring the Reach seals around them. If an Ember-bearer beats,
+humiliates or wrongs you or someone you protect, you can say out loud that you hold a **Grudge**. Then, as your Fast
+action, you can call a **Clash** on them from Near. Nothing crosses the Ring: you fight alone, with only your own
+chips, and nobody can pass you a card. Ask the GM for the rest before you call it.

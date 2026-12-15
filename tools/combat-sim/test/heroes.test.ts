@@ -1,4 +1,4 @@
-// heroes.v0.30.json must match the hero pages in playtest/v0.30/heroes.md (CLAUDE.md). This reads the pages' tables.
+// heroes.v0.30.json must match the hero pages in playtest/v0.32/heroes.md (CLAUDE.md). This reads the pages' tables.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -7,7 +7,7 @@ import { type HeroData, ATTRS } from '../src/sim.ts';
 
 const load = (p: string) => readFileSync(new URL(p, import.meta.url), 'utf8');
 const heroes: HeroData[] = JSON.parse(load('../heroes.v0.30.json')).heroes;
-const md = load('../../../playtest/v0.30/heroes.md');
+const md = load('../../../playtest/v0.32/heroes.md');
 
 /** "+4", "−1" (a real minus sign), "0" → a number. */
 const num = (s: string) => Number(s.trim().replace('−', '-').replace('+', ''));
@@ -42,7 +42,7 @@ test('every simulator hero has a page in the playtest packet', () => {
 });
 
 for (const h of heroes) {
-  test(`${h.name} matches playtest/v0.30/heroes.md`, () => {
+  test(`${h.name} matches playtest/v0.32/heroes.md`, () => {
     const lines = pages.get(h.name)!;
     const attrs = row(lines, 'Might');
     for (const a of ATTRS) assert.equal(num(attrs[a[0].toUpperCase() + a.slice(1)]), h.attrs[a], a);

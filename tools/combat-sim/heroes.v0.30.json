@@ -1,5 +1,5 @@
 {
-  "$comment": "The nine ready-made level 1 heroes from playtest/v0.30/heroes.md, as the combat simulator needs them. Change both together. 'attack' is the attack each hero uses by default; features name the talents and gear the simulator models, and skills hold only the ranks its scene Tests read (see README).",
+  "$comment": "The nine ready-made level 1 heroes from playtest/v0.32/heroes.md, as the combat simulator needs them. Change both together. 'attack' is the attack each hero uses by default; features name the talents and gear the simulator models, and skills hold only the ranks its scene Tests read (see README).",
   "heroes": [
     {
       "id": "bram",

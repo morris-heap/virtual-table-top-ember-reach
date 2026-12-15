@@ -1,4 +1,4 @@
-# Emberreach — Ready-to-Play Heroes (rules v0.30)
+# Emberreach — Ready-to-Play Heroes (rules v0.32)
 
 Nine level 1 heroes, one for each Calling, each with a different **Spark**. Print one hero per player. Everything your
 hero can do is on the page; the [quickstart](quickstart.md) explains the rolls.
@@ -6,7 +6,10 @@ hero can do is on the page; the [quickstart](quickstart.md) explains the rolls.
 **On every page:**
 
 - **To hit** is your whole bonus: roll d20 and add it. **Dodge** and **Will** are added to your dodge and Will rolls.
-- **Initiative** is d20 + your Wits.
+- **Your hand** each round: draw 1 card, then make a Wits Test (d20 + your Wits, DC 12). A success draws 1 more card,
+  a Strong success 1 more again (3 at most). Each card is one turn.
+- **Chips:** you hold at most **6** (5 + your level), and draw 3 from the bag at the start of each session.
+- **Damage:** a Strong success adds one more weapon die, and a natural 20 adds it and then doubles the lot.
 - **Ember** is your soul's fire. It fuels spells and talents, and it's back in full after a long rest (half after a
   short one). If you're short, you can still pay: take **1 Wound** for each missing Ember (**Guttering**).
 - **Speed** is 2 zones a Move. Your **Supply die** starts at d8. Each hero carries a backpack, bedroll, rope and
@@ -109,7 +112,7 @@ Spirit 0.
 (Node-war deserter).
 
 *Playing Vesh:* against Defense 12 you need a 5 to hit, and a 10 for the Strong success that sets off Flurry.
-Flare Heat for Plunders to fish for more of them.
+Flare a chip for a Plunder to fish for more of them, and a Strong success lets a bet ride.
 
 ---
 
@@ -296,7 +299,7 @@ Spirit 0.
 | Rapier | +3 | d6 + 2 | Light. Opening: +2d6 once a round |
 
 - **Signature: Opening.** Once per round, when you hit a foe that an ally is next to, or one that hasn't acted yet
-  this round, add +2d6 damage. Roll high on initiative and the foes after you haven't acted.
+  this round, add +2d6 damage. Play a high card early, and the foes holding lower cards haven't acted yet.
 - **Inspire** (Reaction, 1 Ember). Give an ally a Plunder on any Test.
 - **Silver Song** (Fast action, 2 Ember). All allies in your zone recover 1d6 Grit.
 - **Mockery** (Action, 1 Ember). One foe takes a Peril on its next attack and must target you.
@@ -482,9 +485,9 @@ mend anything you can reach with them.
 - **Puppet Strings** (Action, 2 Ember): Spark Test vs the Resolve of a foe in Near. On a hit, it moves 1 zone where
   you choose and drops what it's holding.
 
-**Ignited Feat: the Loom of the World** *(later).* Action, Flare 3 Heat, plus the cost. **Mend** a broken structure up
-to the size of a ship, **Seam** two points within Far together, or **Bind the Ember** of one foe to control its next
-Move and Action.
+**Ignited Feat: the Loom of the World** *(later).* Action, spend 3 chips, plus the cost. **Mend** a broken structure
+up to the size of a ship, **Seam** two points within Far together, or **Bind the Ember** of one foe within Far (a Spark
+Test vs its Defense, with a Peril) to control its next Move and Action.
 
 - **Cost: Numbness.** Each Technique gives you a Peril on fine hand work (Sleight, Ranged, Craft) until the end of
   your next turn, and more of them in a scene stack it.

@@ -11,7 +11,7 @@ variants to compare against. A test checks that the v0.30 path still plays exact
 ([test/fingerprint.ts](test/fingerprint.ts)).
 
 Needs Node 23.6 or later (it runs the TypeScript directly) and has no dependencies. CI runs `npm test` on pull requests
-that touch it, `data/bestiary.json` or `playtest/v0.30/` ([combat-sim.yml](../../.github/workflows/combat-sim.yml)).
+that touch it, `data/bestiary.json` or `playtest/v0.32/` ([combat-sim.yml](../../.github/workflows/combat-sim.yml)).
 
 ```
 cd tools/combat-sim
@@ -28,7 +28,7 @@ npm run sim -- --help
 
 | File | Contains |
 |---|---|
-| [heroes.v0.30.json](heroes.v0.30.json) | The nine heroes from [playtest/v0.30/heroes.md](../../playtest/v0.30/heroes.md). Change both together: [test/heroes.test.ts](test/heroes.test.ts) checks them |
+| [heroes.v0.30.json](heroes.v0.30.json) | The nine heroes from [playtest/v0.32/heroes.md](../../playtest/v0.32/heroes.md). Change both together: [test/heroes.test.ts](test/heroes.test.ts) checks them |
 | [encounters.json](encounters.json) | Fights by foe id, with each group's Wits: *The Pocketwarden*'s four fights ([GM guide §5](../../rules/gm-guide.md)) and a Standard raider fight. Adventures: *The Pocketwarden* talking the Grubbins round, and fighting them |
 | [src/rules.ts](src/rules.ts) | Dice, rule variants, attack and dodge results, both GM styles, foe damage dice, the die ladder (core rules §2.1, §6.4, §6.5; GM guide §2.2) |
 | [src/deck.ts](src/deck.ts) | The Ember deck and hand sizes (§6.1) |

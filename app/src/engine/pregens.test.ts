@@ -11,7 +11,7 @@ import pregens from '../../../data/pregens.json'
 import cheatSheet from '../../../playtest/gm-cheat-sheet.md?raw'
 import heroesPage from '../../../playtest/heroes.md?raw'
 import quickstart from '../../../playtest/quickstart.md?raw'
-import packetAdventure from '../../../playtest/v0.30/pocketwarden.md?raw'
+import packetAdventure from '../../../playtest/v0.32/pocketwarden.md?raw'
 import {
   allowances, attributePoints, attributeValue, backgroundInfo, callingInfo, derive, mineralList, signed, skillBudget,
   spellList,
@@ -129,7 +129,7 @@ describe('the pre-made heroes (data/pregens.json)', () => {
 })
 
 describe('the printed packet', () => {
-  // The adventure page is the current packet's (playtest/v0.30/); the other pages are the older packet the app follows.
+  // The adventure page is the current packet's (playtest/v0.32/); the other pages are the older packet the app follows.
   it('prints every foe with the adventure\'s numbers', () => {
     for (const foe of adventure.enemies) {
       // Each foe has a "### Name" heading, then a table: Defense | Grit | Attack DC | Damage | (Will DC |) Moves.
