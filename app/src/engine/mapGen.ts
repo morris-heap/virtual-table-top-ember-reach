@@ -152,22 +152,53 @@ function maze(g: Grid, rng: Rng): Layout {
  * a chamber or an earlier passage, that floor is already there. The start is in the first chamber, and the exit in the
  * one farthest from it.
  */
-function connect(g: Grid, chambers: Chamber[], links: Link[], route: (a: number, b: number, link: Link, open: Uint8Array) => number[]): Layout {
+function connect(
+  g: Grid, chambers: Chamber[], links: Link[],
+  route: (a: number, b: number, link: Link, open: Uint8Array, reached: Uint8Array) => number[],
+): Layout {
   const open = new Uint8Array(g.width * g.height)
   for (const c of chambers) for (const i of c.hexes) open[i] = 1
   const inChamber = open.slice()
   const passages: Passage[] = []
   const routes: { route: number[]; link: Link; added: number[] }[] = []
+  // The floor already joined to the first chamber, which a new passage can meet (VTTER-212): chambers a passage has
+  // really joined, and the passages themselves. Floor that is only beside it, behind a wall, doesn't count.
+  const chamberAt = new Int32Array(g.width * g.height).fill(-1)
+  chambers.forEach((c, k) => { for (const i of c.hexes) chamberAt[i] = k })
+  const reached = new Uint8Array(g.width * g.height)
+  const join = (k: number) => { for (const i of chambers[k]?.hexes ?? []) reached[i] = 1 }
+  join(0)
   for (const link of links) {
     const [a, b] = link.joins
     const added: number[] = []
-    const walked = route(chambers[a].centre, chambers[b].centre, link, open)
-    // The route is the middle of the passage; a wide one is dug as a band around it, outside the chambers (VTTER-207).
-    for (const i of [...walked, ...band(g, walked, link.width ?? 1, i => inChamber[i] === 1)]) {
-      if (!open[i]) { open[i] = 1; added.push(i) }
+    const walked = route(chambers[a].centre, chambers[b].centre, link, open, reached)
+    // Everything the route walks is joined up now: the chambers it enters, and its own floor.
+    for (const i of walked) { if (chamberAt[i] >= 0) join(chamberAt[i]); else reached[i] = 1 }
+    const mine = new Set(walked)
+    // The route is the middle of the passage; a wide one is dug as a band around it, outside the chambers (VTTER-207),
+    // and never against another passage's floor, so it doesn't wrap round it (VTTER-212).
+    const besideOther = (i: number) => neighbours(g, i).some(nb => open[nb] && !inChamber[nb] && !mine.has(nb))
+    for (const i of [...walked, ...band(g, walked, link.width ?? 1, i => inChamber[i] === 1 || besideOther(i))]) {
+      if (!open[i]) { open[i] = 1; reached[i] = 1; added.push(i) }
     }
     routes.push({ route: walked, link, added })
-    if (added.length) passages.push({ hexes: added, joins: [link.joins[0], link.joins[1]], style: link.style, ...(link.secret ? { secret: true } : {}) })
+    // A passage that had to cross a room is two pieces of floor, one each side: each is a passage of its own (VTTER-212).
+    for (const piece of pieces(g, added)) {
+      passages.push({ hexes: piece, joins: [link.joins[0], link.joins[1]], style: link.style, ...(link.secret ? { secret: true } : {}) })
+    }
+  }
+  // A stub of one or two hexes, where a passage met another just outside a room, is folded into the passage it meets:
+  // it reads as that passage widening to the door, not as a hallway of its own (VTTER-212).
+  for (let k = passages.length - 1; k >= 0; k--) {
+    const p = passages[k]
+    if (p.hexes.length >= 3 || p.secret) continue
+    const mine = new Set(p.hexes)
+    const into = passages.find(q => q !== p && !q.secret && q.hexes.some(h => neighbours(g, h).some(nb => mine.has(nb))))
+    // A sliver scraped off the rim of a grotto, a natural cavern, is a bulge of the cavern itself.
+    const cave = into ? undefined : chambers.find(c => c.grotto && c.hexes.some(h => neighbours(g, h).some(nb => mine.has(nb))))
+    if (!into && !cave) continue
+    ;(into ?? cave)!.hexes.push(...p.hexes)
+    passages.splice(k, 1)
   }
   const start = chambers[0].centre
   const dist = reach(g, open, start)
@@ -196,6 +227,38 @@ function band(g: Grid, path: number[], width: number, skip: (i: number) => boole
     else { at(c + 1, r); if (width >= 3) at(c - 1, r) }
   })
   return out
+}
+
+/** Split hexes into their connected pieces, each in the order the hexes came (VTTER-212). */
+function pieces(g: Grid, hexes: number[]): number[][] {
+  const left = new Set(hexes)
+  const out: number[][] = []
+  for (const start of hexes) {
+    if (!left.has(start)) continue
+    const piece = new Set([start])
+    left.delete(start)
+    for (const h of piece) for (const nb of neighbours(g, h)) if (left.has(nb)) { left.delete(nb); piece.add(nb) }
+    out.push(hexes.filter(h => piece.has(h)))
+  }
+  return out
+}
+
+/**
+ * Trim a path to end at its first clean junction (VTTER-212). It is dug from its far end (`path` runs near → far), back
+ * toward the floor already joined to the start (`reached`), and stops at the first hex that is that floor, or that is
+ * beside a passage of it, stepping onto it. So a new passage meets an old one once, as a junction, instead of running
+ * through it or along it. The result still runs near → far.
+ */
+export function toJunction(g: Grid, path: number[], reached: Uint8Array, inChamber: (i: number) => boolean): number[] {
+  const back = [...path].reverse()
+  for (let k = 0; k < back.length; k++) {
+    const i = back[k]
+    if (reached[i]) return back.slice(0, k + 1).reverse()
+    if (inChamber(i)) continue
+    const joint = neighbours(g, i).find(nb => reached[nb] && !inChamber(nb))
+    if (joint !== undefined) return [joint, ...back.slice(0, k + 1).reverse()]
+  }
+  return path
 }
 
 /** Too small for several chambers: everything inside the outer ring is one. */
@@ -275,13 +338,16 @@ function rooms(g: Grid, rng: Rng): Layout {
   const taken = new Uint8Array(n)
   const placed: Chamber[] = []
   const target = Math.max(2, Math.min(12, Math.round(n / 120)))
-  /** Place a w × h room with its left column in [cMin, cMax), if nothing is within a hex of it. */
+  /**
+   * Place a w × h room with its left column in [cMin, cMax), if nothing is within GAP hexes of it, so any hallway
+   * between two rooms is at least 3 hexes long (VTTER-212).
+   */
   const place = (w: number, h: number, cMin: number, cMax: number): Chamber | null => {
     if (w < 1 || h < 1) return null
     const c0 = cMin + pick(rng, Math.max(1, cMax - cMin))
     const r0 = 1 + pick(rng, Math.max(1, g.height - h - 1))
-    for (let c = c0 - 1; c <= c0 + w; c++) {
-      for (let r = r0 - 1; r <= r0 + h; r++) if (inGrid(g, c, r) && taken[indexOf(g, c, r)]) return null
+    for (let c = c0 - GAP; c < c0 + w + GAP; c++) {
+      for (let r = r0 - GAP; r < r0 + h + GAP; r++) if (inGrid(g, c, r) && taken[indexOf(g, c, r)]) return null
     }
     const hexes: number[] = []
     for (let c = c0; c < c0 + w; c++) for (let r = r0; r < r0 + h; r++) if (inside(g, indexOf(g, c, r))) hexes.push(indexOf(g, c, r))
@@ -296,6 +362,12 @@ function rooms(g: Grid, rng: Rng): Layout {
   const bh = Math.min(8, g.height - 2)
   for (let tries = 0; tries < 40 && !boss; tries++) {
     boss = place(bw, bh, Math.max(1, Math.floor((2 * g.width) / 3) - 1), Math.max(2, g.width - bw - 1))
+  }
+  // Grottos keep their place before the rooms fill the map, so even a small map has room for one (VTTER-212).
+  const grottos: Chamber[] = []
+  for (let k = 0, want = n >= 400 ? 1 + pick(rng, 2) : 0; k < want; k++) {
+    const grotto = placeGrotto(g, rng, taken)
+    if (grotto) grottos.push(grotto)
   }
   // Rooms are 4–7 hexes wide and 4–6 tall: nothing cramped (VTTER-207).
   for (let tries = 0; tries < target * 30 && placed.length < target - (boss ? 1 : 0); tries++) {
@@ -318,9 +390,7 @@ function rooms(g: Grid, rng: Rng): Layout {
   const chambers = [...placed]
   const nearest = (c: Chamber) => placed.reduce((best, r, j) => (distance(g, r.centre, c.centre) < distance(g, placed[best].centre, c.centre) ? j : best), 0)
   // Grottos: natural caverns, each round an underground lake, off a side tunnel from the nearest room.
-  for (let k = 0, want = n >= 400 ? 1 + pick(rng, 2) : 0; k < want; k++) {
-    const grotto = placeGrotto(g, rng, taken)
-    if (!grotto) continue
+  for (const grotto of grottos) {
     chambers.push(grotto)
     links.push({ joins: [nearest(grotto), chambers.length - 1], style: 'natural' })
   }
@@ -346,9 +416,11 @@ function rooms(g: Grid, rng: Rng): Layout {
     const through = new Set(path.filter(i => chamberAt[i] >= 0 && !ends.has(chamberAt[i])).map(i => chamberAt[i])).size
     const mine = new Set(path)
     const beside = path.filter(i => chamberAt[i] < 0 && neighbours(g, i).some(nb => open[nb] && chamberAt[nb] < 0 && !mine.has(nb))).length
-    return through * 1000 + beside
+    // A passage of one or two hexes is too short to read as a hallway (VTTER-212): only when nothing else will do.
+    const dug = path.filter(i => chamberAt[i] < 0 && !open[i]).length
+    return through * 1000 + (dug > 0 && dug < 3 ? 500 : 0) + beside
   }
-  const layout = connect(g, chambers, links, (a, b, link, open) => {
+  const layout = connect(g, chambers, links, (a, b, link, open, reached) => {
     // A secret passage, dug last, leaves its room from the edge hex farthest from every hallway already there, so its
     // secret door never sits beside another door (VTTER-207).
     if (link.secret) {
@@ -357,30 +429,37 @@ function rooms(g: Grid, rng: Rng): Layout {
       const clear = (x: number) => halls.reduce((m, h) => Math.min(m, distance(g, x, h)), Infinity)
       // The nearest public room first; if nowhere on its rim is clear of the hallways, the next nearest.
       const publicRooms = placed.map((_, k) => k).sort((p, q) => distance(g, placed[p].centre, b) - distance(g, placed[q].centre, b))
-      for (const k of publicRooms) {
-        const inRoom = new Set(placed[k].hexes)
-        const rim = placed[k].hexes.filter(x => neighbours(g, x).some(nb => !inRoom.has(nb)))
-          .sort((x, y) => Math.min(clear(y), 4) - Math.min(clear(x), 4) || distance(g, x, b) - distance(g, y, b))
-        // Where a path leaves the room for good: it must step out once, there, well clear of every hallway.
-        const leaves = (path: number[]) => {
-          const out = path.findIndex(i => !inRoom.has(i))
-          return out > 0 && path.slice(out).every(i => !inRoom.has(i)) && clear(path[out]) >= 3
-        }
-        for (const x of rim) {
-          const good = [true, false].map(rowFirst => elbow(g, x, b, rowFirst)).filter(leaves)
-          if (!good.length) continue
-          link.joins[0] = k
-          return good.reduce((best, w) => (cost(w, open) < cost(best, open) ? w : best))
+      // Best of all, it never runs beside public floor, so the secret stays secret (VTTER-212): every room is tried for
+      // that before any is allowed to come close.
+      const alone = (path: number[]) => path.every(i => chamberAt[i] >= 0 || !neighbours(g, i).some(nb => open[nb] && chamberAt[nb] < 0))
+      for (const strict of [true, false]) {
+        for (const k of publicRooms) {
+          const inRoom = new Set(placed[k].hexes)
+          const rim = placed[k].hexes.filter(x => neighbours(g, x).some(nb => !inRoom.has(nb)))
+            .sort((x, y) => Math.min(clear(y), 4) - Math.min(clear(x), 4) || distance(g, x, b) - distance(g, y, b))
+          // Where a path leaves the room for good: it must step out once, there, well clear of every hallway.
+          const leaves = (path: number[]) => {
+            const out = path.findIndex(i => !inRoom.has(i))
+            return out > 0 && path.slice(out).every(i => !inRoom.has(i)) && clear(path[out]) >= 3
+          }
+          for (const x of rim) {
+            const good = [true, false].map(rowFirst => elbow(g, x, b, rowFirst)).filter(w => leaves(w) && (!strict || alone(w)))
+            if (!good.length) continue
+            link.joins[0] = k
+            return good.reduce((best, w) => (cost(w, open) < cost(best, open) ? w : best))
+          }
         }
       }
     }
-    const ways = link.style === 'hall'
+    // Each way is trimmed to its first clean junction with the floor already joined up (VTTER-212), then weighed.
+    const meet = (w: number[]) => toJunction(g, w, reached, i => chamberAt[i] >= 0)
+    const ways = (link.style === 'hall'
       ? (rng() < 0.5 ? [true, false] : [false, true]).map(rowFirst => elbow(g, a, b, rowFirst))
-      : [0, 1, 2, 3, 4].map(() => winding(g, a, b, rng))
+      : [0, 1, 2, 3, 4].map(() => winding(g, a, b, rng))).map(meet)
     const best = ways.reduce((p, w) => (cost(w, open) < cost(p, open) ? w : p))
     // A hall that can only turn through another room tries a few winding ways round it instead.
     if (cost(best, open) < 1000) return best
-    return [best, ...[0, 1, 2, 3, 4, 5].map(() => winding(g, a, b, rng))].reduce((p, w) => (cost(w, open) < cost(p, open) ? w : p))
+    return [best, ...[0, 1, 2, 3, 4, 5].map(() => meet(winding(g, a, b, rng)))].reduce((p, w) => (cost(w, open) < cost(p, open) ? w : p))
   })
   // A secret room a public passage runs through isn't secret: anyone walking by goes in. It becomes a plain room.
   for (const r of layout.routes ?? []) {
@@ -393,6 +472,9 @@ function rooms(g: Grid, rng: Rng): Layout {
   const exit = boss.hexes.reduce((best, i) => (distance(g, layout.start, i) > distance(g, layout.start, best) ? i : best), boss.hexes[0])
   return { ...layout, exit, boss: last }
 }
+
+/** The clear hexes between two dungeon rooms, so a hallway between them is at least this long (VTTER-212). */
+const GAP = 3
 
 /** What a dungeon room's walls are made of, by weight: mostly stone, sometimes ice, flesh, bone… (VTTER-207). */
 const WALLS: [string, number][] = [['stone', 50], ['rock', 12], ['ice', 8], ['flesh', 8], ['bone', 8], ['iron', 7], ['wood', 7]]
@@ -412,14 +494,17 @@ function pickWall(rng: Rng, boss: boolean): string {
  */
 function placeGrotto(g: Grid, rng: Rng, taken: Uint8Array): Chamber | null {
   if (g.width < 12 || g.height < 12) return null
-  for (let tries = 0; tries < 30; tries++) {
+  for (let tries = 0; tries < 120; tries++) {
     const centre = indexOf(g, 4 + pick(rng, g.width - 8), 4 + pick(rng, g.height - 8))
     const hexes: number[] = []
     for (let i = 0; i < taken.length; i++) {
       const d = distance(g, centre, i)
       if (inside(g, i) && (d < 3 || (d === 3 && rng() < 0.6))) hexes.push(i)
     }
-    if (hexes.some(i => taken[i] || neighbours(g, i).some(nb => taken[nb]))) continue
+    // As clear of the rooms as they are of each other (VTTER-212), so its tunnel is a real one.
+    const takenAt: number[] = []
+    taken.forEach((t, i) => { if (t) takenAt.push(i) })
+    if (hexes.some(i => takenAt.some(t => distance(g, i, t) <= GAP))) continue
     for (const i of hexes) taken[i] = 1
     return { hexes, centre, grotto: true, wall: 'rock', lake: hexes.filter(i => distance(g, centre, i) <= 1) }
   }

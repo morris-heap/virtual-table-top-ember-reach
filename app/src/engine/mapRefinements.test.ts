@@ -199,6 +199,52 @@ describe('the Dungeon generator (VTTER-207)', () => {
   const seeds = Array.from({ length: 20 }, (_, s) => `dungeon-${s}`)
   const dungeons = seeds.map(seed => generateMap('rooms', 'A', 'small', seed))
 
+  describe('passages that never collide (VTTER-212)', () => {
+    const passagesOf = (m: ReturnType<typeof generateMap>) => m.objects.filter(o => o.type === 'hallway' || o.type === 'tunnel')
+    const sizes = ['small', 'medium', 'large']
+    const maps = sizes.flatMap(size => Array.from({ length: 8 }, (_, s) => ({ name: `${size} ${s}`, m: generateMap('rooms', 'A', size, `collide-${s}`) })))
+
+    it('digs each passage as one connected piece of floor, never fragments between other floors', () => {
+      for (const { name, m } of maps) {
+        for (const p of passagesOf(m)) {
+          const hexes = new Set(decodeRuns(p.at))
+          const first = hexes.values().next().value!
+          const seen = new Set([first])
+          for (const h of seen) for (const nb of neighbours(m, h)) if (hexes.has(nb)) seen.add(nb)
+          expect(seen.size, `${name} ${p.name}`).toBe(hexes.size)
+        }
+      }
+    })
+
+    it('never digs a hallway or tunnel shorter than 3 hexes', () => {
+      for (const { name, m } of maps) {
+        for (const p of passagesOf(m)) expect(decodeRuns(p.at).length, `${name} ${p.name}`).toBeGreaterThanOrEqual(3)
+      }
+    })
+
+    it('lets two passages meet at one junction at most, never along their length', () => {
+      for (const { name, m } of maps) {
+        const owner = new Map<number, string>()
+        for (const p of passagesOf(m)) for (const h of decodeRuns(p.at)) owner.set(h, p.name!)
+        // For each pair of passages, the places where they touch must be one cluster of hexes, not spread along them.
+        const touches = new Map<string, Set<number>>()
+        for (const [h, a] of owner) for (const nb of neighbours(m, h)) {
+          const b = owner.get(nb)
+          if (!b || b === a) continue
+          const key = [a, b].sort().join(' | ')
+          if (!touches.has(key)) touches.set(key, new Set())
+          touches.get(key)!.add(h)
+        }
+        for (const [pair, hexes] of touches) {
+          const first = hexes.values().next().value!
+          const seen = new Set([first])
+          for (const h of seen) for (const nb of neighbours(m, h)) if (hexes.has(nb)) seen.add(nb)
+          expect(seen.size === hexes.size && hexes.size <= 8, `${name}: ${pair} touch at ${hexes.size} hexes in ${seen.size === hexes.size ? 1 : 'several'} places`).toBe(true)
+        }
+      }
+    })
+  })
+
   it('is called Dungeon, and has a square Boss room type', () => {
     expect(GENERATORS.find(g => g.id === 'rooms')?.label).toBe('Dungeon')
     expect(mapData.types.find(t => t.id === 'boss-room')).toMatchObject({ kind: 'enclosure', square: true })
