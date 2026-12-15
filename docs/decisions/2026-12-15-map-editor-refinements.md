@@ -31,7 +31,10 @@ author sets up.
    Hallways are mostly 2–3 hexes wide (one in five is 1). Where a hallway
    2 or more wide meets a room, the door is a **double door** across two edges that meet end to end; a secret door is
    always one leaf. Each passage takes whichever way runs alongside floor already dug the least, so passages rarely
-   run side by side. It is layered as the author would build
+   run side by side. *(VTTER-212: a passage is dug from the room it reaches and stops at the first floor already
+   joined up, so it meets another passage once, as a junction, never through or along it; each passage is one piece of
+   floor; rooms and grottos stand 3 hexes apart, so no hallway or tunnel is shorter than 3 hexes; and a secret passage
+   never runs beside public floor.)* It is layered as the author would build
    it: each room and passage holds **its own walls**, and each door sits on its room, linked to that room's walls.
    Each room's walls are made of a seeded material (mostly stone; sometimes rock, ice, flesh, bone, iron or wood; a
    Boss room's always flesh, bone, iron or ice). About one hallway in four winds as a rock **tunnel**, 1–2 hexes wide, and on a map of
