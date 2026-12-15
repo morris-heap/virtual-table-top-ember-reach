@@ -16,9 +16,11 @@
 
 ## Vital numbers
 
-| Grit | Max Grit | Dodge | Will | Speed | Ember | Max Ember |
-|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| ___ | ___ | ___ | ___ | ___ | ___ | ___ |
+| Grit | Max Grit | Dodge | Will | Defense* | Speed | Ember | Max Ember |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| ___ | ___ | ___ | ___ | ___ | ___ | ___ | ___ |
+
+\*Defense is 12 + Dodge, used only when your GM rolls the dice (the Dice-rolling style).
 
 **Wounds** (each gives a Peril on one Attribute: roll d6, 1 Might · 2 Grace · 3 Wits · 4 Lore · 5 Spirit · 6 Presence)
 
@@ -28,6 +30,14 @@
 4. [ ] ________________ *(Stoneborn only)*
 
 **Death rolls:** fail [ ] [ ] [ ]
+
+## Chips and cards
+
+**Chips** (cap 5 + level = ___): white (1) ___  red (2) ___  blue (3) ___  **Mythic chip** [ ] *(outside the cap)*
+
+**Sleeve:** ________ *(one card; it carries over and wins ties)*  **Hand:** draw 1, Wits Test DC 12 for +1 / +1 more (max 3)
+
+**Spark:** ______________  **Stage:** Kindled / Burning / Ignited *(weapon die step: 0 / 1 / 2)*
 
 ## Skills (rank 0–3)
 

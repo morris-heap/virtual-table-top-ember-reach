@@ -1,4 +1,4 @@
-# Emberreach — Core Rules (v0.30)
+# Emberreach — Core Rules (v0.31)
 
 > First pass. All numbers are placeholders until playtesting.
 
@@ -10,7 +10,9 @@
 - A character sheet per player ([template](../sheets/character-sheet.md))
 - **A party of 1 to 5 heroes** (3–5 is the table norm). There is no hard limit, but every hero adds a turn to each
   round, so play slows down above 5. A single hero can play the built-in adventures solo.
-- ~20 tokens for **Heat** (glass beads, coins) and ~10 for the GM's **Dread** pool
+- The **Ember deck**: a standard 52-card deck plus 2 Jokers (§6.1)
+- A **chip bag** for **Heat** *(draft: 25 white, 15 red, 8 blue)*, plus the 2 **Mythic chips**, which the GM keeps (§6.7)
+- ~10 tokens for the GM's **Dread** pot
 - Optional: a grid map and minis. The rules work fine without them using zones (see §6.3)
 
 ---
@@ -33,7 +35,7 @@ When the outcome is uncertain and failure would matter, roll a **Test**:
 
 | Result | Outcome |
 |---|---|
-| Beat DC by **5+** | **Strong success**: you succeed and **Stoke 1 Heat** |
+| Beat DC by **5+** | **Strong success**: you succeed and **Stoke 1 Heat** (take a white chip, §6.7) |
 | Meet or beat DC | **Success** |
 | Miss by **1–3** | **Success at a cost**: you succeed, but the GM adds a Complication (or the GM gains 1 Dread) |
 | Miss by **4+** | **Failure**: it doesn't work, and the situation changes |
@@ -51,7 +53,7 @@ Circumstances add or subtract a die instead of a flat number:
 - **Peril:** subtract **1d4**, then 1d6, then 1d8, the same way.
 - Plunders and perils cancel one-for-one. Only the net amount is rolled.
 
-Plunders come from help, good tools, clever plans, high ground, and Flaring Heat.
+Plunders come from help, good tools, clever plans, high ground, Flaring Heat, and betting a white chip (§6.7).
 Perils come from wounds, bad footing, darkness, and haste.
 
 ### 2.3 Helping
@@ -67,8 +69,9 @@ If **at least half** succeed, the group succeeds.
 ### 2.5 Contests
 
 Hero against an NPC (arm wrestling, a chase): the hero rolls against a DC of
-**10 + the NPC's relevant Attribute** (plus a skill, if its stat block lists one). Players always roll. The GM doesn't,
-except for foe initiative (§6.1).
+**10 + the NPC's relevant Attribute** (plus a skill, if its stat block lists one). Players always roll. In the
+**Storyteller** GM style the GM rolls nothing, not even a foe's hand (§6.1). A Game can choose the **Dice-rolling** GM
+style instead, where the GM rolls foe attacks (§6.5).
 
 ---
 
@@ -95,7 +98,7 @@ Six attributes. The number on your sheet is **added directly to rolls** (no conv
 |---|---|
 | **Might** | Strength, endurance, heavy weapons, grappling |
 | **Grace** | Agility, reflexes, stealth, finesse and ranged weapons, dodging |
-| **Wits** | Perception, instinct, reaction speed, initiative |
+| **Wits** | Perception, instinct, reaction speed, the size of your hand in combat (§6.1) |
 | **Lore** | Learning, memory, reasoning, arcane magic |
 | **Spirit** | Willpower, faith, inner fire, divine magic, resisting fear |
 | **Presence** | Charm, intimidation, leadership, deception |
@@ -161,6 +164,8 @@ Your background is where you came from before your Ember made you a target.
 | **Wound slots** | 3 (+1 for Stoneborn) |
 | **Dodge** (added to your dodge rolls, §6.5) | Grace + armor + shield |
 | **Will** (added to your rolls against mental attacks, §6.5) | Spirit |
+| **Defense** (only in the Dice-rolling GM style, §6.5) | 12 + Dodge, and 12 + Will against mental attacks |
+| **Chip cap** (§6.7) | 5 + level |
 | **Speed** | 2 zones / 10 m per move |
 | **Ember** (magic and talent fuel) | Calling base + your casting attribute |
 
@@ -417,41 +422,67 @@ replace your held mineral.
 
 ## 6. Combat
 
-### 6.1 Rounds and turns
+### 6.1 Rounds, cards and turns
 
-Combat runs in **rounds**. Everyone acts once per round, in **initiative** order.
+Combat runs in **rounds**, and the **Ember deck** sets who acts when: a standard 52-card deck plus 2 Jokers. Aces are
+high, and Jokers are highest of all. Suit breaks ties *(draft order: Spades, Hearts, Diamonds, Clubs)*. Shuffle the
+deck, Jokers included, when combat starts. At the end of each round, discard every unplayed card that isn't sleeved.
+When the deck runs out, shuffle the discards to make a new deck.
 
-**Rolling initiative.** When a fight starts, everyone rolls **d20 + Wits**. Heroes roll for themselves.
-The GM rolls for the foes, once for each group of identical foes and once for each swarm. Foe stat blocks
-list the same six Attributes as heroes (§3.1). This is the only roll the GM makes for foes.
+**Your hand.** At the start of each round, draw **1 card**. Then make a **Wits Test (DC 12)**. A success draws
+**1 more card**, and a Strong success **1 more again**, so you hold **3 at most**. A Success at a cost draws nothing
+extra. *With Wits +2 you average about 1.85 cards.*
 
-**The order.** Turns go from highest to lowest and stay the same every round.
+- **One card is one turn.** Each card you hold is a turn, taken at that card's rank (§6.2).
+- **Interleaved.** Heroes and foes act in one order, highest card first. There is no Heroes' Phase or Foes' Phase.
+- **Open hands.** Your hand is face up to the party. **Passing a card** to a teammate is free, any time before it's
+  played. Teamwork never costs a resource.
+- **Talents change which cards you get, never how many.** They come from one universal list that any hero can pick
+  from, for example *Weather Eye*: draw 1 extra card, then discard 1 *(the list is to be written for v0.32)*.
+- **Allies** act on one of their hero's cards (§6.10).
 
-- **Ties:** heroes go before foes.
-- **Teaming up:** heroes whose turns come one after another, with no foe between them, may take those
-  turns in any order they agree on.
-- **Allies** act on their hero's turn (§6.10).
-- **Foes** in a group that rolled together act together, in the order the GM chooses.
-- **Bosses take several turns.** A Boss takes **one turn for every two heroes** (round up). Its first turn
-  comes on its initiative roll, and each later turn comes 10 lower. A turn that would fall below 1 comes
-  at the end of the round. *Example:* against 4 heroes, a Boss that rolled 17 acts on 17 and on 7.
+**Sleeves.** You have **one sleeve slot**. At the end of your round, you can keep one unplayed card in it instead of
+discarding it. A sleeved card carries over to later rounds, doesn't count toward your 3-card hand, and keeps its rank.
 
-**Ambush.** If a side is surprised, the other side gets a **surprise round** first, taking turns in
-initiative order. Surprised heroes make a **Wits Test (DC 12)**: those who succeed act in the surprise round
-on their initiative, and the rest wait for round one. Surprised foes don't act in it.
+- **Interrupt.** You can play a sleeved card to take a turn in the middle of someone else's, as long as it outranks
+  the card being played. Play it between actions, never mid-roll.
+- **Ties.** A sleeved card wins ties against a card from the hand.
+- You redraw a fresh hand every round. Your sleeved card stays.
+
+**Jokers.** A Joker is the Reach throwing chaos into the round. A hero's Joker is a turn with a **Plunder** on its first
+Test. When the GM draws a Joker, the GM can throw a **Peril** at one hero's Test this round. A pair of Jokers in two
+heroes' hands is a combo (§6.14).
+
+**Foes.** Each group of identical foes draws **one hand**, using the same Wits Test as heroes (with the group's
+Wits). Its turns go to the group, in the order the GM chooses.
+
+- **A Minion swarm** always draws exactly **1 card**.
+- **A Boss** draws its hand, plus **1 card for every two heroes** (round up). A Boss ignores the 3-card limit.
+- **Who rolls.** In the Storyteller GM style (§6.5) the GM rolls nothing: the app rolls a foe's hand Test, and at a
+  paper table any player rolls it. In the Dice-rolling style the GM rolls it.
+- **Foe sleeves.** Foes have one sleeve slot per group and can interrupt the same way. A foe's sleeved card shows
+  **face down**, on the GM's side of the table and in the combat tracker. Everyone can see who holds one, but not
+  which card it is, so the GM can bluff with a low card.
+- **The Ace up the sleeve.** Once per scene, a foe holding an **Ace** it sleeved from its own hand can steal a
+  hero's success: the success becomes a **Success at a cost** *(provisional)*. The Ace is then played or discarded.
+
+**Ambush.** If a side is surprised, the other side gets a **surprise round** first, playing its cards as normal.
+Surprised heroes make a **Wits Test (DC 12)**: those who succeed draw 1 card for the surprise round, and the rest wait
+for round one. Surprised foes don't act in it.
 
 ### 6.2 Your turn
 
-On your turn you get:
+Each card you play is one turn. On it you get:
 
 - **1 Action:** attack, cast, Dash (another move), Help, Hide, Ready, a talent marked *Action*, or anything creative
 - **1 Fast action:** use an item (bandages, a poison vial, a Deep mineral), or use a talent (§4). On your turn only
 - **1 Move:** move up to your Speed
-- **1 Reaction per round:** on anyone's turn, used for talents, readied actions, and Bulwark
 
 You can trade your Action for a second Fast action.
 
-Free: talk, drop an item, glance around.
+You also get **1 Reaction per round**, not per card: on anyone's turn, used for talents, readied actions, and Bulwark.
+
+Free: talk, drop an item, glance around, pass a card.
 
 ### 6.3 Zones, not squares
 
@@ -480,30 +511,67 @@ The battlefield is split into **zones** (rooms, a bridge, a balcony).
 > **d20 + attribute (Might/Grace) + Melee/Ranged** vs the foe's **Defense**
 
 - **Hit:** roll weapon damage + attribute.
-- **Strong success:** Stoke 1 Heat.
-- **Natural 20 (Critical):** maximum damage on the weapon die, then roll it again and add it.
+- **Strong success:** add **+1 weapon die** of damage, and Stoke 1 Heat.
+- **Natural 20 (Critical):** a natural 20 is also a Strong success, so add its +1 weapon die first, then **double**
+  everything. Every critical, hero's or foe's, doubles damage.
 - **Success at a cost (Glancing hit):** deal **half damage** (round down). On-hit effects
   (talents like *Shove* or *Pinning Shot*, *Opening*, poison) don't trigger. Flaring 2 Heat
   turns it into a clean hit.
 - **Against a swarm:** a Strong success also drops **one Minion outright**, on top of your damage (see the GM guide).
 
-### 6.5 Dodging (heroes roll here too)
+**Damage dice.** Your weapon sets the base die (§7.1). When your **Spark** is part of the attack (a Spark Technique,
+Resonance, or a Trick that harms), your weapon die steps up the ladder **d4 → d6 → d8 → d10 → d12 → 2d6 → 2d8**:
+no step at Kindled, **1 step at Burning**, **2 steps at Ignited**. A versatile d8 is a d10 at Burning; a musket's d12
+is 2d6 at Burning and 2d8 at Ignited.
 
-When a foe attacks you, **you roll**:
+**Exploding dice.** Damage dice explode only when something says so: a chip gambled on the attack (§6.7), an Aces combo
+(§6.14), a Mythic chip or going all in. When an exploding die rolls its highest face, roll it again and add it, and
+keep going while it rolls highest.
+
+### 6.5 Dodging, and the two GM styles
+
+The GM picks one of two styles for each Game. **The odds are identical**, so the rules work the same in both, and are
+worded for both: "turn a foe's hit into a miss", not "turn a failed dodge into a success".
+
+**Storyteller style (heroes roll).** When a foe attacks you, **you roll**:
 
 > **d20 + Dodge** (Grace + armor + shield) vs the foe's **Attack DC**
 
-- **Success:** you avoid it (or block it).
-- **Success at a cost:** take **half damage** (round down). At 0 Grit that's still a Wound (§6.6).
-- **Failure:** take full damage.
-- **Natural 1:** take full damage, and the foe gets its "on a critical" effect.
+- **Success:** the foe misses (you avoid it, or block it).
+- **Success at a cost:** a **Glancing hit**: take **half damage** (round down). At 0 Grit that's still a Wound (§6.6).
+- **Failure:** the foe hits, for full damage.
+- **Natural 1:** the foe lands a **critical**: double damage, plus its "on a critical" effect.
 
-Mental attacks (fear, charm) use **d20 + Will** vs the foe's **Will DC**.
+Mental attacks (fear, charm) use **d20 + Will** vs the foe's **Will DC** the same way.
 
-- **One attack, one roll.** Each foe attack is one dodge roll by the hero it targets.
-  An area attack makes **every hero in the area** roll one dodge.
+**Dice-rolling style (the GM rolls).** The GM rolls the foe's attack:
+
+> **d20 + (Attack DC − 10)** vs your **Defense** (12 + Dodge)
+
+- **Miss Defense:** the foe misses.
+- **Meet Defense or beat it by 1–2:** a **Glancing hit**, half damage (round down).
+- **Beat it by 3+:** the foe hits, for full damage.
+- **Natural 20:** a **critical**: double damage, plus its "on a critical" effect.
+
+Mental attacks roll **d20 + (Will DC − 10)** vs **12 + Will**.
+
+| Storyteller (your dodge roll) | Dice-rolling (the GM's attack roll) |
+|---|---|
+| Success | The foe misses |
+| Strong success | The foe misses by 6 or more |
+| Natural 20 | The foe rolls a natural 1 |
+| Natural 1 | The foe rolls a natural 20 |
+| Miss by 6 or more | The foe beats your Defense by 5 or more (its Strong success) |
+| A Plunder or Peril on your dodge | The same die as a Peril or Plunder on the foe's attack |
+
+*Why they match:* read the GM's d20 as 21 minus yours. Either way a foe crits 5% of the time.
+
+- **One attack, one roll.** Each foe attack is one roll, against the hero it targets.
+  An area attack makes **one roll for every hero in the area**.
 - **Swarms:** Minions act in groups of 3–6 as a single **swarm** that makes **one attack per round**
-  (see the GM guide). You dodge a swarm once, not once per Minion.
+  (see the GM guide). A swarm attacks you once, not once per Minion.
+- **Foe damage is dice** (the GM guide converts it). It explodes only when the GM gambles Dread on the attack (§6.8).
+  In Storyteller style, the targeted hero rolls it.
 
 ### 6.6 Grit, Wounds, and going Down
 
@@ -515,7 +583,7 @@ Mental attacks (fear, charm) use **d20 + Will** vs the foe's **Will DC**.
   **1** Might · **2** Grace · **3** Wits · **4** Lore · **5** Spirit · **6** Presence. Write it down.
   A Grace Wound also hits your dodges, and a Spirit Wound hits your Will rolls.
   Wounds on the same Attribute stack (Peril d4 → d6 → d8).
-- **Taking a Wound Stokes 1 Heat** (§6.7). The beaten-down hero is the dangerous one.
+- **Taking a Wound Stokes 1 Heat** (take a white chip, §6.7). The beaten-down hero is the dangerous one.
 - **Fill all your Wound slots:** you're **Down**. You can't act, and you're dying.
   - At the start of each of your turns, make a **death roll**: a Spirit Test, **d20 + Spirit**, so Spirit
     Wounds give it a Peril. **10+** means you hold on. Three failures means your hero dies.
@@ -526,12 +594,28 @@ Mental attacks (fear, charm) use **d20 + Will** vs the foe's **Will DC**.
 - **The Last Stand:** while Down, you may choose to spend your Oath (§8.3) to take
   **one final turn** with three Actions, plus your Fast action and Move. After that turn, your hero dies heroically.
 
-### 6.7 Heat (the party's shared pool)
+### 6.7 Heat: your chips
 
-When Embers gather, they form a **Flame**, and the Flame builds **Heat**. Gaining Heat is called **Stoking**; spending it is a **Flare**.
+When Embers gather, they form a **Flame**, and the Flame builds **Heat**. Each hero holds their own Heat as **chips**.
+Gaining Heat is called **Stoking**; spending it is a **Flare**.
 
-Stoke Heat from Strong successes, Triumphs, taking Wounds (§6.6), and achieving story goals. Max **6** in the pool.
-Any hero can Flare it:
+| Chip | Worth |
+|---|---|
+| White | 1 Heat |
+| Red | 2 Heat |
+| Blue | 3 Heat |
+| **Mythic** | The wild card (below) |
+
+- **Your chips are yours.** They carry over between scenes and sessions, so saving up for a boss fight is a real plan.
+- **Chip cap: 5 + your level** (6 at level 1). At the cap, you can't take more chips.
+- **Stoke** from Strong successes, Triumphs, taking a Wound (§6.6), keeping your Oath (§8.3), and story goals. Stoke 1
+  Heat takes a white chip from the bag, and Stoke 2 a red one.
+- **The chip bag.** At the start of every session, each hero below the cap draws **3 chips** from the bag, stopping at
+  the cap. *(Draft bag of 48 chips: 25 white, 15 red, 8 blue.)*
+- The GM can also award chips for great play: a combo, honoring an Oath, making the table laugh.
+- Spent chips go back to the bag.
+
+**Flare.** Pay with chips worth at least the cost. You get no change.
 
 | Cost | Effect |
 |---|---|
@@ -543,21 +627,61 @@ Any hero can Flare it:
 | 3 | Take an extra Action |
 | 3 | Instantly recover 1d8 + level Grit |
 
-Heat **empties to 0 at the end of each scene**. Use it or lose it.
-
 You can also Flare 1 Heat to steady a **Wayflame** (a lantern that leans toward the nearest island heart) when a
 storm makes it flicker.
 
-### 6.8 Dread (the GM's pool)
+**Bets.** Put a chip on any roll before it's made: your own or a teammate's, in combat or out (a wild lie, a leap across
+a sky current). The chip's colour sets the payoff.
 
-The GM starts each session with **Dread equal to the number of players**. The GM gains Dread
-from fumbles, Successes at a cost (if the GM chooses that instead of a Complication), and Backlash.
-The GM spends it to:
+| Chip | On an attack | On any other Test |
+|---|---|---|
+| White | The hit's damage dice explode (§6.4) | Add a Plunder |
+| Red | A hit becomes a critical (double damage), and a critical deals triple | A success becomes a Strong success, and a Strong success a Triumph |
+| Blue | *(spend, don't bet)* Turn a miss into a hit | A failure becomes a Success at a cost |
+
+- **Win the bet** and the payoff lands. The chip goes back to the bag, **unless** the roll was a Strong success or a
+  natural 20: then you **let it ride** and keep it.
+- **Lose the bet** and the chip goes to the GM's pot, as Dread equal to its worth (§6.8). A crew that bets every swing
+  can gamble its chips away and arm the villain.
+
+**All in.** Push in **every chip you hold** (at least 3) on one attack. Mythic chips are never part of an all in.
+
+- **On a hit:** add **+1 exploding damage die per chip**. A critical doesn't double them.
+- **On a miss:** every chip goes to the GM's pot as Dread.
+- **In a Clash** (§6.13), you and the GM agree before the roll whether a failed all in also takes you Down.
+
+**Mythic chips.** Only **2** exist, like the deck's 2 Jokers, so at most 2 heroes hold one at a time.
+
+- The GM awards one for a legendary moment, usually in roleplay: a rousing speech, distracting a great foe, a deed that
+  ignites a Spark. It is never in the bag.
+- It sits **outside your chip cap**.
+- Spend it for one line of the menu below. A used Mythic chip goes back to the GM to award again.
+- **Bet one and lose,** and it goes to the GM's pot instead. The GM can spend it once on a villain, then it goes back to
+  the GM to award again.
+
+| Hero | Villain (only from a Mythic chip lost on a bet) |
+|---|---|
+| **Legend's moment:** your roll becomes a Triumph | **Not yet!** At 0 Grit, the villain rises with half its Grit, or jumps to its next Boss phase |
+| **Unbreakable:** clear all your Wounds, and stand back up if you're Down | **Seize the moment:** the villain takes an extra turn right now, interrupting whoever is acting |
+| **Everything explodes:** every die in your next action explodes | **Turn the tables:** one hero's success becomes an outright failure |
+
+### 6.8 Dread (the GM's pot)
+
+Dread is the GM's pot. The GM starts each session with **Dread equal to the number of players**. The GM gains Dread
+from fumbles, Successes at a cost (if the GM chooses that instead of a Complication), Backlash, and **every chip a hero
+loses on a bet** (its worth in Dread). The GM spends it to:
 
 - Activate a foe's **Dread abilities** (listed in its stat block)
 - Bring in **reinforcements** (2 Dread)
 - Give a Boss **one extra turn** this round, at the end of the round (3 Dread)
 - Add a Peril to a hero's Test (1 Dread, once per Test, but the GM must narrate why)
+- **Gamble** 1 Dread on a foe's attack: its damage dice explode. If the attack hits with a Strong success or a natural 20,
+  the GM keeps the chip; any other hit returns it to the bag. In Storyteller style, a foe's Strong success is the hero
+  missing the dodge by 6 or more (§6.5). **If it misses,** the targeted hero wins the chip. At their
+  cap, it goes to a teammate below the cap; if the whole crew is capped, back to the bag.
+
+**Beating a villain wins the pot.** When the heroes defeat the villain of an adventure, the chips they lost into the pot
+come back as loot. Share them out, up to each hero's cap, and return the rest to the bag.
 
 ### 6.9 Conditions
 
@@ -577,17 +701,18 @@ The GM spends it to:
 An NPC or foe whose Attitude is **Friendly or better** (§8.4) fights with you if you ask it. The GM moves it to the
 Heroes' side. If its Attitude drops below Friendly, it leaves the fight.
 
-- **One ally per hero.** Your ally acts **on your turn**, before or after you. It gets **1 Move and 1 Action**
-  (attack, Dash, Help, Hide, Ready): no Fast action, no Reaction, no spells. It adds no turn to the round.
+- **One ally per hero.** Your ally acts on **one of your cards each round**, before or after you. It gets **1 Move and
+  1 Action** (attack, Dash, Help, Hide, Ready): no Fast action, no Reaction, no spells. It draws no cards of its own.
 - **You control it and you roll for it.** The GM can refuse an act against its nature (§8.4).
 - **Its DCs become bonuses: DC − 10.**
   - **Attack:** d20 + (its Attack DC − 10) vs the foe's Defense. A hit deals its listed damage, a Glancing hit half
     (round down), a Critical double.
-  - **Dodge:** d20 + (its Defense − 10) vs the attacker's Attack DC, with the results in §6.5.
+  - **Dodge:** d20 + (its Defense − 10) vs the attacker's Attack DC, with the results in §6.5. In the Dice-rolling
+    style the GM rolls against 12 + that bonus instead.
   - **Will:** d20 + (its Will DC − 10). With no Will DC, use its Resolve − 10, then its Defense − 10.
 - **One attack per round**, whatever its tier. A Minion swarm counts as one ally.
 - Its Traits work. Its **Dread abilities don't**.
-- Its Strong successes **Stoke no Heat**, but the party can Flare Heat on its rolls.
+- Its Strong successes **Stoke no Heat** (no chips), but you can Flare and bet your own chips on its rolls.
 - **At 0 Grit** it's out of the fight: it flees or falls, the GM says which. It takes no Wounds and makes no death rolls.
 - More allies than heroes? The extras don't fight. They guide, hold a door, or carry the wounded.
 
@@ -602,7 +727,7 @@ raising numbers across the board.
   Gain a Plunder on that Test.
 - **Oath Surge.** Once per session, when your Oath is directly on the line, ignore the Perils from your
   Wounds until the end of the round. You can't Surge while you carry an Oathbreak (§8.3).
-- **Comebacks.** Taking a Wound Stokes Heat (§6.6), so a hero on the edge can fuel the party's biggest Flare.
+- **Comebacks.** Taking a Wound earns a chip (§6.6), so a hero on the edge can fund the crew's biggest bet.
 
 ### 6.12 Bosses, rivals and counters (GM summary)
 
@@ -637,7 +762,8 @@ hold a **Grudge** against. Only Ember-bearers can Clash. Common foes, beasts and
   You can hold **one Grudge at a time**, besides your Oath and rival.
 - **Grudges carry over.** A Grudge lasts across sessions and adventures until it's settled in a Clash.
 - **Bad blood builds.** Each time you meet your Grudge and part without settling it, mark **1 Bad Blood**
-  (max 3). Your next Clash with them starts with that much personal Heat. A villain can hold Grudges too.
+  (max 3). When your next Clash with them starts, Stoke that much Heat (white chips, up to your cap). A villain can
+  hold Grudges too.
 - **Settling it.** Winning a Clash against your Grudge settles it and clears your Bad Blood. It also
   counts as a deed of note toward your Spark (§10.2). If you lose, the Grudge stays and you mark 1 Bad Blood.
 
@@ -656,22 +782,22 @@ The two duelists and the zone they stand in are sealed inside a ring of Reach-fi
 - **Nothing crosses the Ring.** Nobody else can enter it, and nothing from outside can affect anyone
   inside: no attacks, spells, talents, healing or Help. Nothing from inside reaches out either. The two
   exceptions are Cries and Hostages, below.
-- **Turns.** The duelists keep their places in the initiative order. The battle outside goes on around them.
-- **Lone Ember.** The party's Heat can't reach into the Ring. Each duelist has a **personal Heat pool**
-  (max 3) that starts at their Bad Blood and Flares exactly like party Heat.
-- **Villain duelists** use personal Heat too, but foes don't roll, so their Flares work differently:
+- **Turns.** The duelists keep drawing and playing their cards as normal. The battle outside goes on around them.
+- **Lone Ember.** Inside the Ring, each duelist uses only their own chips. Nobody outside can pass a card, bet or
+  Flare into the Ring.
+- **Villain duelists** hold chips too (the GM keeps them by the villain's card), but their Flares work differently:
 
   | Cost | Villain Flare |
   |---|---|
   | 1 | The hero takes a Peril on their next dodge against this foe |
-  | 1 | +1d6 to this foe's next damage (the targeted hero rolls it) |
+  | 1 | +1d6 to this foe's next damage (in Storyteller style the targeted hero rolls it) |
   | 2 | Take an extra Move |
   | 3 | Take an extra Action |
 
-  A villain Stokes from the Ring tightening, its crew's Cries, and Bad Blood, and also whenever the hero
-  dueling it fails a dodge against it by 5 or more.
-- **The Ring tightens.** At the start of each round, both duelists Stoke 1 personal Heat. A Clash always
-  builds toward a finish.
+  A villain Stokes from the Ring tightening, its crew's Cries, and Bad Blood, and also whenever it hits the hero
+  dueling it by a wide margin (the hero misses the dodge by 5 or more, or the GM beats Defense by 4 or more).
+- **The Ring tightens.** At the start of each round, both duelists Stoke 1 Heat. A Clash always builds toward a
+  finish.
 - **Speak your Oath.** Once per Clash, as a free action, declare your Oath aloud. You get a Plunder on every
   Test until the end of your next turn.
 
@@ -679,28 +805,24 @@ The two duelists and the zone they stand in are sealed inside a ring of Reach-fi
 
 - **Cries of support.** Anyone on a duelist's side who can see the Ring may use their Fast action to shout
   to the duelist: name what they're fighting for, call out a weakness, or just yell their name. The duelist
-  Stokes 1 personal Heat. Each supporter can Cry once per round. The enemy's crew can Cry for their duelist
+  Stokes 1 Heat. Each supporter can Cry once per round. The enemy's crew can Cry for their duelist
   the same way.
 - **Taking a hostage.** If a foe outside the Ring has one of the duelist's allies Grabbed, Down, or bound,
   the GM may spend **2 Dread** to make it a **Hostage**. The foe threatens the hostage, and the hero duelist
-  takes a Peril on every Test until the hostage is freed or the duelist uses their **Last Resort**. The
+  takes a Peril on every Test until the hostage is freed or the duelist goes **all in**. The
   party outside can free a hostage by breaking the Grab, reviving them, or downing their captor. Villains'
   hostages work the same way when heroes take them.
 
-#### Last Resort
+#### All in, inside the Ring
 
-Every Ember-bearer has a **Last Resort**: an all-or-nothing technique that only exists inside a Clash. You
-can use it once per Clash, as your Action, when your foe holds a Hostage or you're at 0 Grit.
+The Last Resort is gone: in a Clash you go **all in** (§6.7), as any hero can.
 
-- Name it and describe it. Then make one attack or Spark Technique and **spend all your personal Heat**:
-  each point adds +1 weapon die (or +1 spell die).
-- If it **ends the Clash**, the Ring fades and you've won.
-- If it **doesn't**, the Reach takes its price: you go Down at the end of your turn. If you're able to
-  Ignite (below), you Ignite instead.
-- **A villain's Last Resort** works the same way, triggered when the heroes hold a Hostage or the villain
-  is at 0 Grit. It makes one attack and spends all its personal Heat: each point adds +1d6 damage, rolled
-  by the targeted hero, who dodges with a Peril. If the hero is still standing afterward, the villain is
-  defeated at the end of its turn, unless it Ignites.
+- **Before the roll,** you and the GM agree whether a failed all in also takes you **Down** at the end of your turn.
+  If you're able to Ignite (below), you Ignite instead.
+- **A villain's all in** pushes in every chip it holds (at least 3) on one attack: on a hit, **+1 exploding d6 per
+  chip** (in Storyteller style the targeted hero rolls them). On a miss its chips go to the targeted hero, then to a
+  teammate below the cap, then to the bag. The GM and the dueling player agree before the roll whether a failed villain
+  all in defeats the villain at the end of its turn, unless it Ignites.
 
 #### Ending a Clash
 
@@ -716,13 +838,45 @@ A Clash ends when a duelist goes Down, yields, or the scene ends.
 
 A Spark can only become Ignited in a Clash (§10.2). If you're level 8+, your Spark is Burning, and you carry
 no Oathbreak, then the first time you would go Down in a Clash against a sworn enemy, whether from a hit or
-a failed Last Resort, you **Ignite** instead:
+a failed all in, you **Ignite** instead:
 
 - Your Spark becomes Ignited, permanently.
 - Recover half your max Grit and clear 1 Wound.
-- On this turn or your next, use your Ignited Feat without Flaring Heat.
+- On this turn or your next, use your Ignited Feat without spending chips.
 
 Villains can Ignite this way too.
+
+### 6.14 Combos
+
+A **combo** is anything two heroes cook up together, not a move from a list: one hero launches another into a villain,
+one pins a foe while the other strikes. Combos are rare and special.
+
+- **You need a pair.** Two heroes must hold the **same high card**: Jacks, Queens, Kings or Aces. The higher the
+  card, the stronger the combo (Jack weakest, Ace strongest). *With 4 heroes, a match turns up about 1 round in 3.*
+  Passing cards (§6.1) is how you build one.
+- **Play both together,** at that rank, as one combined turn. Describe the combo. One of you is the **finisher**,
+  whose attack lands it, and you both roll your parts.
+- **Each card adds its suit's row** from the table, at the pair's rank. **Aces** also make every damage die in the
+  combo explode.
+
+**Suit effects** *(draft, to be playtested)*
+
+| Suit | Jacks | Queens | Kings | Aces |
+|---|---|---|---|---|
+| **Hearts** (power) | Finisher's hit +1 weapon die | +2 weapon dice | +3 weapon dice | +4 weapon dice |
+| **Spades** (weapon) | One rider: Prone, push 1 zone or disarm | One rider, and the hit can't be Glancing | Two riders, and the hit can't be Glancing | Two riders, and the foe is Stunned until the end of its next turn (a Boss loses only one turn) |
+| **Clubs** (luck) | Both combo rolls get a Plunder | Plunder, plus reroll one die | Plunder, reroll, and Stoke 1 Heat | The finisher's roll counts as a natural 20, and Stoke 2 Heat |
+| **Diamonds** (defense) | Both combo heroes +2 Dodge until their next turn | Every ally in their zone +2 Dodge | Allies in the zone +2 Dodge and recover 1d6 Grit | Until the next round, no hero can take a Wound (damage stops at 0 Grit) |
+
+**A pair of Jokers** is pure chaos: both heroes take an extra Action, and every die they roll explodes until the end of
+the round.
+
+*At level 1 (weapon d8 + 2), a normal hit averages about 6.5. A Jacks Hearts combo adds about 4.5. An Aces Hearts and
+Clubs combo lands about 35, half of the Pocketwarden's 70 Grit.*
+
+**Foes** combo only when a trait allows it: *Packbound* for beasts that hunt together, *Drilled* for trained soldiers. A
+villain's own crew of Ember-bearers forms a Flame, so they combo freely, like heroes. Breaking the pack or downing the
+officer breaks the combo.
 
 ---
 
@@ -741,6 +895,9 @@ Villains can Ignite this way too.
 | Musket / rifle | d12 | Grace | Range far, **Gunpowder**, two-handed, reloading takes your Action |
 | Blunderbuss | d10 | Grace | Hits every foe in one Near zone with one roll, **Gunpowder**, two-handed, reloading takes your Action |
 | Unarmed | 1 + Might | Might | Riptides use d8 (§4.8) |
+
+A Spark steps your weapon die up the ladder (d4 → d6 → d8 → d10 → d12 → 2d6 → 2d8) when it's part of the attack:
+1 step at Burning, 2 at Ignited (§6.4).
 
 **Gunpowder** weapons are loud and temperamental:
 
@@ -794,7 +951,7 @@ Each day of travel, or each long rest outdoors, roll it. On a **1–2**, the die
 
 Every hero has an **Oath**, something they have sworn to do: *"I will find who burned my village."*
 
-- Once per session, when your Oath drives a choice, **Stoke 1 Heat**.
+- Once per session, when your Oath drives a choice, **Stoke 1 Heat** (take a white chip).
 - **Fulfilling** an Oath: gain a level-up talent immediately, then swear a new Oath.
 - **Spending** your Oath for a Last Stand (§6.6) ends it permanently. This is not breaking it.
 
@@ -893,7 +1050,7 @@ the earlier tiers.
 |---|---|---|---|
 | **Trick** | Kindled | Your Fast action, no Ember | At will |
 | **Technique** | Burning | Ember, as listed in the Spark (usually 1–3) | At will, while you have Ember |
-| **Ignited Feat** | Ignited | Flare **3 Heat**, plus the Spark's cost | Once per scene |
+| **Ignited Feat** | Ignited | Spend **3 chips**, plus the Spark's cost | Once per scene |
 
 - Like talents (§4), a Trick or Technique that attacks or harms a foe costs your **Action** instead of your
   Fast action. An Ignited Feat always costs your Action.
@@ -942,12 +1099,37 @@ Full Spark entries are in the Spark Catalogue ([sparks](sparks.md)).
 ## Open questions
 
 - **Spark list and tables:** write the first Sparks in full, with stage effects, cost, counter and Calling examples, and fill a d20 table for each type.
-- **Rolling a Spark:** should rolling instead of choosing give a small perk (such as starting Heat)?
+- **Rolling a Spark:** should rolling instead of choosing give a small perk (such as a starting chip)?
 - **Snuffed Sparks:** when an Ember dies, does its Spark return to the Reach and wake in someone new?
 - **Character sheet:** add fields for Spark, stage, cost, counter, Oathbreaks, Grudge and Bad Blood.
-- **Playtest:** check whether Stoking Heat from Wounds can be farmed, and whether 3 Heat is the right price for an Ignited Feat.
+- **Playtest:** check whether earning chips from Wounds can be farmed, and whether 3 chips is the right price for an Ignited Feat.
 - **GM guide:** write the full Boss phase, rival and swarm rules that §6.12 summarizes.
 - **Clashes:** playtest whether a Clash should also be able to end when the battle outside is won, and what a hero who has no sworn enemy at level 8 does (the GM should make sure one exists).
 - **Foe stat blocks:** add the six Attributes to the rest of the GM guide's sample foes (the starter adventure's have them).
+
+**v0.31: cards and chips** (from the [2026-12-14 plan](../docs/plans/2026-12-14-cards-and-chips.md); simulator work in VTTER-202)
+
+- **Card-quality talents:** write the universal list (Weather Eye is the first).
+- **Sleeves:** can Jokers be sleeved? Are sleeved cards discarded when the scene ends? Does the Silvertongue get a
+  second slot? Playtest how often sleeve interrupts happen, and whether they slow the table down.
+- **The Ace steal:** does a stolen success become a failure or a Success at a cost (provisional)?
+- **Suit effects:** playtest the draft table, especially the Aces Spades stun against Bosses and the Aces Diamonds Wound
+  shield. Confirm the suit tie-break order.
+- **GM styles:** run both through the simulator and confirm the hit and crit odds match. Playtest whether
+  double-damage criticals hit low-level heroes too hard in the Dice-rolling style.
+- **Foe hands in the app:** a later app setting could let a Dice-rolling GM have their foes' hands rolled automatically
+  too, so they aren't stuck setting up the table.
+- **Bosses (check in VTTER-202):** the Pocketwarden's two attacks per card (about 8 attacks a round against 4
+  heroes), and whether the 3-Dread extra Boss turn should stack with the bigger Boss hand.
+- **Chips:** confirm the bag mix and 3 draws a session. Can a blue chip also turn a foe's hit into a miss? Can heroes
+  bet on dodges, with their own payoffs? Do chips also feed Spark growth or experience?
+- **Cash-in:** what saved chips buy (removing a Wound, gear upgrades, an extra talent), and when you can cash in.
+- **Dread:** can the GM gamble Dread on more than attacks (a villain's Spark, a foe's Will attack)? What else can the
+  GM buy with the pot?
+- **Mythic chips:** playtest the menus, especially *Not yet!* and *Unbreakable*.
+- **All in on a combo:** can the whole crew go all in on one combo?
+- **Oaths:** how to handle a player who swears an Oath and then deliberately ignores it. Do heroic acts make an Ember
+  grow?
+- **Loot and Sparks:** how loot ties into Sparks (Spark-reactive relics, minerals, Tethers, ship upgrades).
 
 The v0.1 questions were settled on 2026-11-21 (see [decisions](../docs/decisions.md)).

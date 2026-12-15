@@ -30,6 +30,13 @@ Entry format: `### YYYY-MM-DD — Title` · **Decision** · **Why** · **Affects
    [VTTER-168](decisions/2026-12-06-attribute-point-buy.md)).
 9. **Original IP only:** our own setting (Emberreach) and terms. No copied names or text from other games.
 
+**Changed 2026-12-14 (v0.31):** the Ember deck replaces initiative, and a card buys a whole turn
+([ember deck](decisions/2026-12-14-ember-deck-turns.md)). #4 holds in the Storyteller GM style; a Dice-rolling GM style
+with identical odds is a per-Game option ([two GM styles](decisions/2026-12-14-two-gm-styles.md)). Damage dice explode
+on a gamble, and every critical doubles damage ([dice damage](decisions/2026-12-14-dice-damage.md)).
+Under #7, Heat is no longer a shared pool: each hero holds their own chips, and the GM's pot is Dread
+([chips are Heat](decisions/2026-12-14-chips-are-heat.md)).
+
 **Changed 2026-12-08 (v0.28):** #6 is replaced by [initiative](decisions/2026-12-08-initiative-and-boss-turns.md),
 and under #4 the GM now rolls foe initiative. Boons, Banes and Momentum are now Plunder, Peril and Heat, and the
 Hexer is the Rifter ([v0.28](decisions/2026-12-08-rules-v0-28.md)). That applies to the lists below too.
@@ -51,6 +58,10 @@ Hexer is the Rifter ([v0.28](decisions/2026-12-08-rules-v0-28.md)). That applies
    foe-only DCs; a foe with no listed Resolve uses its Defense. Shield Wall, Ember Shield and Ward of Flame give
    +Dodge. Iron Oath gives +2 Will.
 8. **Name:** keep *Emberreach* as the working title. Run a formal trademark search before any public release.
+
+**Changed 2026-12-14 (v0.31):** #3 is replaced. Heat is personal **chips** that carry over, capped at 5 + level
+([chips are Heat](decisions/2026-12-14-chips-are-heat.md)). Under #7, a hero has a Defense of 12 + Dodge
+in the Dice-rolling GM style only ([two GM styles](decisions/2026-12-14-two-gm-styles.md)).
 
 ## Scope lock (2026-11-25, VTTER-92; amended 2026-11-26 and 2026-11-29) — locked
 
@@ -74,11 +85,16 @@ Emberreach rules above apply to Emberreach only.
 
 | Date | Decision (ticket) | Locked rule in one line | Full entry |
 |---|---|---|---|
+| 12-14 | The Ember deck sets turns (VTTER-204) | Core rules **v0.31**, GM guide v0.8. Replaces initiative. 52 cards + 2 Jokers; draw 1, a DC 12 Wits Test adds 1 and a Strong success 1 more (max 3). One card = one turn (Action, Fast action, Move) at its rank, interleaved, suit breaks ties. One sleeve slot; a sleeved card interrupts between actions if it outranks. Foe groups draw the same hand, a swarm 1 card; a Boss adds 1 per two heroes and has no limit. The GM rolls nothing in Storyteller style. | [file](decisions/2026-12-14-ember-deck-turns.md) |
+| 12-14 | Face-card combos (VTTER-204) | Two heroes holding the same J/Q/K/A play them as one combo turn; each card adds its suit's effect (draft table); Aces explode every damage die. Two Jokers: an extra Action each and every die explodes. Foes combo only with *Packbound*, *Drilled* or a villain's Flame. | [file](decisions/2026-12-14-face-card-combos.md) |
+| 12-14 | Chips are Heat (VTTER-204) | Personal chips, cap 5 + level, carry over; 3 draws from the bag a session. Bets by colour; let it ride (a won bet's chip returns to the bag unless Strong success or natural 20; a lost one becomes Dread). Dread gambles, 2 Mythic chips, and All in (at least 3 chips) replaces the Last Resort. | [file](decisions/2026-12-14-chips-are-heat.md) |
+| 12-14 | Damage dice and criticals (VTTER-204) | Damage dice explode only on a gamble. Every critical doubles damage. A Strong success adds +1 weapon die. A Spark steps the weapon die up 1 at Burning, 2 at Ignited (d4 … d12, 2d6, 2d8). Foe damage is dice by average (8 → 2d6 + 1). | [file](decisions/2026-12-14-dice-damage.md) |
+| 12-14 | Two GM styles (VTTER-204) | Storyteller (heroes dodge, the GM rolls nothing) or Dice-rolling (d20 + Attack DC − 10 vs 12 + Dodge, a Glancing hit by 0–2), per Game, identical odds. A foe crits 5% either way: its natural 20, or the hero's natural 1 on a dodge. | [file](decisions/2026-12-14-two-gm-styles.md) |
 | 12-08 | The bestiary takes the lore's creatures (VTTER-200) | Every bestiary foe renamed from the lore list, one broken rule each; numbers unchanged. The Sinkerjaw's Haul In Grabs and drags toward deep water; no creature deals fire damage (plain damage or lightning, Prone instead of Aflame). `soulless` and `reach-leak` replace `undead`. Saved foes and map Entity references are translated on read (`data/foe-renames.json`), exact match only. | [file](decisions/2026-12-08-bestiary-renames.md) |
 | 12-08 | Rules v0.30: Soulless, Reach Leaks, the Flamekeepers (VTTER-199) | Core rules **v0.30**. Soulless (no living soul: the dead, unwoken automatons, Reach Leaks; never Hollowborn) replaces undead. A Reach Leak at 0 Grit is dispersed, not killed, until a Flamekeeper casts *Seal the Breach* (2 Ember, DC 14). The Flamekeepers steady the Reach and keep the island hearts. | [file](decisions/2026-12-08-rules-v0-30.md) |
 | 12-08 | The Pocketwarden replaces the Soot King (VTTER-199) | GM guide **v0.7**. Hollis, a Flamekeeper heart-warden and Ember-bearer (not Soulless) with a broken Oath and the Spark Bottomless, pockets the island's heart; Oswin is the child he saved. Same Defense, Grit, DC and damage. Pocket It and Pocket a hero cost 2 Dread; knock him Prone and shake him to empty him; a DC 14 Presence Test with Oswin in Reach redeems him. A Drift track (0–6) counts down to a hail front. | [file](decisions/2026-12-08-the-pocketwarden.md) |
 | 12-08 | The Soot King's turns, foe Attributes, the cold heart (VTTER-174) | GM guide **v0.6**. Each Soot King turn is 1 Move and 2 attacks; numbers unchanged. A foe's highest Attribute is capped by tier (Minion +1, Standard +2, Elite +3, Boss +4), lowest −1, NPCs as Standard. The starter adventure is about the island's heart going cold; Oswin's sliver is a Tether. | [file](decisions/2026-12-08-soot-king-turns-and-foe-attributes.md) |
-| 12-08 | Initiative and Boss turns (VTTER-172) | Core rules **v0.29**, GM guide v0.5. Replaces side-based turns. d20 + Wits, heroes win ties. The GM rolls foe initiative and nothing else. A Boss takes one turn per two heroes (round up), each 10 below the last; 3 Dread adds one at the end of the round; a phase change uses no turn. | [file](decisions/2026-12-08-initiative-and-boss-turns.md) |
+| 12-08 | Initiative and Boss turns (VTTER-172) | *Replaced 2026-12-14 by the Ember deck.* Core rules **v0.29**, GM guide v0.5. Replaces side-based turns. d20 + Wits, heroes win ties. The GM rolls foe initiative and nothing else. A Boss takes one turn per two heroes (round up), each 10 below the last; 3 Dread adds one at the end of the round; a phase change uses no turn. | [file](decisions/2026-12-08-initiative-and-boss-turns.md) |
 | 12-08 | Rules v0.28 (VTTER-170) | Heat (Stoke, Flare), Plunder and Peril, Guttering, Aflame, renamed Callings and backgrounds. Riptide, Longshot, Sparks, Oathbreaks, Clashes with villain Heat. Steadying a Wayflame costs 1 Heat. Primer for flavor; the rules win. Data and app still follow v0.9. | [file](decisions/2026-12-08-rules-v0-28.md) |
 | 12-08 | Write-back carries v0.28 state (VTTER-172) | The end of an adventure also writes back Oathbreaks, Spark stage, Grudge, Bad Blood and loss to chaos. | [file](decisions/2026-12-08-write-back-v0-28.md) |
 | 12-08 | A ninth basic action, `note` (VTTER-172) | Shows the GM text to apply by hand, without pausing. One effect format for Sparks, spells and talents. | [file](decisions/2026-12-08-note-action.md) |

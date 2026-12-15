@@ -102,9 +102,9 @@ The Flame fights as a team, but sworn enemies who both bear Embers can call a **
 
 - **Grudges.** Meet an Ember-bearer you want to teach a lesson, and you can declare a Grudge. It follows you across adventures, and every unsettled meeting builds Bad Blood for the eventual Clash.
 - **Many Rings.** When the enemy has a Flame of their own, several Clashes can burn at once.
-- **Cries of support.** Nobody can step into the Ring, but the crew outside can shout to their duelist and feed their personal Heat.
+- **Cries of support.** Nobody can step into the Ring, but the crew outside can shout to their duelist and feed their chips.
 - **Hostages.** Enemies outside the Ring can seize a hero's ally to pressure the duelist.
-- **Last Resort.** Every Ember-bearer has one all-or-nothing technique per Clash. If it doesn't end the fight, the bearer falls, or Ignites.
+- **All in.** An Ember-bearer can push every chip onto one blow. In a Ring, a failed all in can cost the bearer the fight, unless they Ignite.
 
 ## Ancestries and Callings
 

@@ -1,4 +1,4 @@
-# Emberreach — Spark Catalogue (v0.3)
+# Emberreach — Spark Catalogue (v0.4)
 
 > First pass. All numbers are placeholders until playtesting. Rules for using Sparks are in the Core Rules, §10.
 
@@ -116,7 +116,7 @@ Glowing threads spill from your fingertips. They tie, pull, bind and mend anythi
 
 ### Ignited Feat: the Loom of the World
 
-*Action, Flare 3 Heat, plus the cost.* Choose one:
+*Action, spend 3 chips, plus the cost.* Choose one:
 
 - **Mend:** stitch a broken structure whole, up to the size of a ship: a sinking hull, a collapsing bridge,
   a shattered wall.
@@ -136,9 +136,10 @@ Ignited Feat, the Peril lasts until the scene ends.
 Fire, or a blade soaked in oil, cuts threads instantly: Bind, Snare Net and Puppet Strings end at once. While
 you're Aflame, or in a zone with open fire, your Tricks and Techniques don't work.
 
-### Last Resort example
+### All in example
 
-*Thousand-Needle Seam.* Every thread fires at once and stitches your foe to the ground.
+*Thousand-Needle Seam.* You push in every chip and every thread fires at once, stitching your foe to the ground
+(core rules §6.7).
 
 ### Resonance examples (Core Rules §10.3.1)
 

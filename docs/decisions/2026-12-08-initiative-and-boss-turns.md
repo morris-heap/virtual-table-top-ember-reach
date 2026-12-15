@@ -19,3 +19,5 @@
 **Affects:** rules/core-rules.md (§6.1, §6.8, §6.12), docs/decisions.md, rules/gm-guide.md (§1, §2.1, the Soot King), CLAUDE.md and
 README.md pillars. Still to follow: data/, app/, playtest/ (VTTER-174, VTTER-180, VTTER-184). The Soot King's numbers
 are not yet rebalanced for these turns (VTTER-174).
+
+*Replaced on 2026-12-14 by [the Ember deck](2026-12-14-ember-deck-turns.md) (VTTER-204).*
