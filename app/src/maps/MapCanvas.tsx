@@ -6,9 +6,10 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { edgeAt, hexAt, hexCenter, hexCorners, indexOf, type Grid } from '../engine/hex.ts'
 import {
-  artKey, artOf, floorGroups, rectRing, shapeParts, boundsOf, bridgeDeck, drawOrder, frameOf, guideOf, openLeaf, portalLength, portalSize, TOKEN_RADIUS, WALL_WIDTH, pickedLook, scatterDecor, snapChain, snapSegment, type Bridge, type Guide, smoothRing, traceOutline, type Art, type Decor, type Pt, type Ring, type Texture,
+  artKey, artOf, floorGroups, rectRing, shapeParts, boundsOf, bridgeDeck, drawOrder, frameOf, guideOf, openLeaf, portalLength, portalSize, TOKEN_RADIUS, WALL_WIDTH, pickedLook, variantColor, scatterDecor, snapChain, snapSegment, type Bridge, type Guide, smoothRing, traceOutline, type Art, type Decor, type Pt, type Ring, type Texture,
 } from '../engine/mapArt.ts'
-import { isSecret, isTrap, startsOpen, type MapDoc, type MapObject } from '../engine/mapModel.ts'
+import { isLocked, isSecret, isTrap, startsOpen, typeDef, type MapDoc, type MapObject } from '../engine/mapModel.ts'
+import { portalJumps } from '../engine/mapRules.ts'
 import { fitView, markOf, panBy, pinchStep, visibleRange, zoomAt, type Paint, type View } from '../engine/mapView.ts'
 import { decodeRuns } from '../engine/runs.ts'
 import { baseColor, materialColor, shade, TextureBank } from './textures.ts'
@@ -64,7 +65,7 @@ function build(a: Art, key: string): Built {
     const b = boundsOf([...a.lines, ...(a.rings ?? [])])
     return { key, a, shape, lines: a.lines.length ? lines : null, bbox: { x0: b.x0 - 1, y0: b.y0 - 1, x1: b.x1 + 1, y1: b.y1 + 1 } }
   }
-  if (a.kind === 'edges') {
+  if (a.kind === 'edges' || a.kind === 'trail') {
     const lines = new Path2D()
     addLines(lines, a.lines)
     return { key, a, shape: null, lines, bbox: boundsOf(a.lines) }
@@ -78,6 +79,22 @@ function build(a: Art, key: string): Built {
     return { key, a, shape: null, lines: null, bbox: { x0: b.x0 - 1, y0: b.y0 - 1, x1: b.x1 + 1, y1: b.y1 + 1 } }
   }
   return { key, a, shape: null, lines: null, bbox: boundsOf(a.segments) }
+}
+
+/** A small padlock centred on (x, y), `size` tall, in whatever units the context is in (VTTER-207). */
+function drawPadlock(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, ink: string) {
+  const w = size * 0.8
+  const h = size * 0.55
+  ctx.save()
+  ctx.lineWidth = size * 0.14
+  ctx.strokeStyle = ink
+  ctx.beginPath()
+  ctx.arc(x, y - h / 2, w * 0.32, Math.PI, 0)
+  ctx.stroke()
+  ctx.fillStyle = '#e0b84a'
+  ctx.fillRect(x - w / 2, y - h / 2, w, h)
+  ctx.strokeRect(x - w / 2, y - h / 2, w, h)
+  ctx.restore()
 }
 
 /** A bridge: a plank deck laid across the route, with a rail and posts along each side. World units. */
@@ -445,7 +462,7 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, edg
     /** The colour of the material the author picked for an object, if they picked one. */
     const picked = (o: MapObject) => {
       const look = pickedLook(o, map.gameSet)
-      return look && materialColor(c, look)
+      return look ? materialColor(c, look) : variantColor(o)
     }
 
     // Screen space for the background, grid and marks; world space (1 unit = 1 hex radius) for the art.
@@ -501,10 +518,12 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, edg
       }
       const own = new Map<string, Guide>()
       const guidesFor = (o: { on?: string }) => {
-        const parent = o.on ? byId.get(o.on) : undefined
+        // Walls on a floor that shares an outline (a dungeon room, VTTER-207) follow the shared outline.
+        const on = o.on ? floors.get(o.on)?.group ?? o.on : undefined
+        const parent = on ? byId.get(on) : undefined
         if (!parent) return [enclosures, spaces]
-        let gd = own.get(o.on!)
-        if (!gd) { gd = guideOf([parent]); own.set(o.on!, gd) }
+        let gd = own.get(on!)
+        if (!gd) { gd = guideOf([parent]); own.set(on!, gd) }
         return [gd, enclosures, spaces]
       }
       const lines = new Map<string, Path2D>()
@@ -657,14 +676,28 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, edg
       ctx.setLineDash([])
     }
 
+    // Patrols (VTTER-207): a thin dashed line in the GM colour along the path the patrol walks.
+    for (const b of drawn) {
+      if (b.a.kind !== 'trail' || !b.lines) continue
+      ctx.strokeStyle = b.a.o.id === selectedId ? sel : gm
+      ctx.lineWidth = 0.09
+      ctx.setLineDash([0.28, 0.18])
+      ctx.stroke(b.lines)
+      ctx.setLineDash([])
+    }
+
     // Portals: a door or gate symbol on its edge.
     for (const b of drawn) {
       const a = b.a
       if (a.kind !== 'portal') continue
-      for (const seg of snapped.current.segs.get(a.o.id) ?? a.segments) drawPortal(ctx, seg, a.o.type, {
-        ink: a.o.id === selectedId ? sel : a.o.gmOnly ? gm : ink,
-        fill: picked(a.o) ?? base('wood'), accent: portal, gm, empty,
-      }, startsOpen(a.o, map.gameSet))
+      const locked = isLocked(a.o, map.gameSet)
+      for (const seg of snapped.current.segs.get(a.o.id) ?? a.segments) {
+        drawPortal(ctx, seg, a.o.type, {
+          ink: a.o.id === selectedId ? sel : a.o.gmOnly ? gm : ink,
+          fill: picked(a.o) ?? base('wood'), accent: portal, gm, empty,
+        }, startsOpen(a.o, map.gameSet))
+        if (locked) drawPadlock(ctx, (seg[0][0] + seg[1][0]) / 2, (seg[0][1] + seg[1][1]) / 2, 0.3, ink)
+      }
     }
 
     // The selected object's hexes, tinted: painting is still per hex.
@@ -699,8 +732,25 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, edg
     if (s >= 5) {
       ctx.textAlign = 'center'
       ctx.textBaseline = 'middle'
-      ctx.font = `600 ${Math.round(s * 0.8)}px system-ui, sans-serif`
-      for (const { hex, o } of paint.marks) {
+      // A Magic portal and its partner (VTTER-207): a faint line in the GM colour, so the GM sees where it leads.
+      const jumps = portalJumps(map)
+      ctx.strokeStyle = gm
+      ctx.globalAlpha = 0.35
+      ctx.lineWidth = 1.5
+      ctx.setLineDash([4, 4])
+      for (const [from, to] of jumps) {
+        if (from > to) continue
+        const a = hexCenter(grid, from, s)
+        const b2 = hexCenter(grid, to, s)
+        ctx.beginPath()
+        ctx.moveTo(a.x + view.x, a.y + view.y)
+        ctx.lineTo(b2.x + view.x, b2.y + view.y)
+        ctx.stroke()
+      }
+      ctx.setLineDash([])
+      ctx.globalAlpha = 1
+      for (const { hex, o, scale = 1 } of paint.marks) {
+        ctx.font = `600 ${Math.round(s * 0.8 * Math.min(scale, 2.5))}px system-ui, sans-serif`
         const col = hex % grid.width
         const row = Math.floor(hex / grid.width)
         if (col < r.col0 || col > r.col1 || row < r.row0 || row > r.row1) continue
@@ -728,15 +778,17 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, edg
           continue
         }
         ctx.beginPath()
-        ctx.arc(px, py, s * TOKEN_RADIUS, 0, Math.PI * 2)
+        ctx.arc(px, py, s * TOKEN_RADIUS * scale, 0, Math.PI * 2)
         const made = picked(o)
-        ctx.fillStyle = o.id === selectedId ? sel : made ?? (o.kind === 'entity' ? color(o.type === 'foe' ? 'foe' : 'npc', '#a3322a') : color('mark', '#fff'))
+        ctx.fillStyle = o.id === selectedId ? sel : made
+          ?? (typeDef(o.type)?.pairs ? gm : o.kind === 'entity' ? color(o.type === 'foe' ? 'foe' : 'npc', '#a3322a') : color('mark', '#fff'))
         ctx.fill()
         ctx.strokeStyle = o.gmOnly ? gm : ink
         ctx.lineWidth = 1.5
         ctx.stroke()
-        ctx.fillStyle = o.kind === 'entity' || o.id === selectedId ? '#fff' : ink
+        ctx.fillStyle = o.kind === 'entity' || o.id === selectedId || typeDef(o.type)?.pairs ? '#fff' : ink
         ctx.fillText(markOf(o), px, py + 1)
+        if (isLocked(o, map.gameSet)) drawPadlock(ctx, px + s * TOKEN_RADIUS * scale * 0.8, py - s * TOKEN_RADIUS * scale * 0.8, s * 0.3, ink)
         if (o.kind === 'static' && startsOpen(o, map.gameSet)) {
           // Something that opens and starts open (a chest, VTTER-129): its lid stands up behind it.
           ctx.beginPath()

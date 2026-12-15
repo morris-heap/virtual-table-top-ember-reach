@@ -15,6 +15,8 @@ export interface ValueSpec {
   min?: number
   max?: number
   options?: string[]
+  /** What the editor shows for an option, when it isn't the option itself (`touch` is shown as Interact). */
+  labels?: Record<string, string>
   fields?: Record<string, ValueSpec>
   grants?: string[]
 }
@@ -23,8 +25,9 @@ export interface ValueSpec {
  * What the app does with a property. `enter-cost`: entering costs the GameSet's higher movement cost. `blocks-entry`:
  * the hex can't be entered. `blocks-edge`: its value lists what can't cross the edge. `shelter`: its value names the
  * properties from higher layers it stops. `starts-open`, `secret` (a player doesn't receive the object) and `trap`.
+ * `lock`: it won't open until someone passes its Test. `patrol`: Entities linked to the Route walk it (VTTER-207).
  */
-export type Effect = 'enter-cost' | 'blocks-entry' | 'blocks-edge' | 'shelter' | 'starts-open' | 'secret' | 'trap'
+export type Effect = 'enter-cost' | 'blocks-entry' | 'blocks-edge' | 'shelter' | 'starts-open' | 'secret' | 'trap' | 'lock' | 'patrol'
 
 export interface PropertyDef {
   name: string
@@ -43,6 +46,8 @@ export interface PropertyDef {
   shelterable?: string
   /** Only types with this flag can carry the property (`open` needs a type that opens, VTTER-129). */
   requires?: 'opens'
+  /** The value the editor gives it when the author adds it (a lock: Grace + Sleight vs DC 12). */
+  default?: PropValue
 }
 
 /** How a material is used: `ground` underfoot, `barrier` on an edge, `thing` a Static Object. `all` is every use. */
@@ -56,7 +61,11 @@ export type MaterialRules = Partial<Record<Role, Record<string, PropValue>>> & {
 
 export interface Look { color: string; texture: string }
 
-export interface Material { id: string; label: string; look: Look; airy?: boolean }
+export interface Material {
+  id: string; label: string; look: Look; airy?: boolean
+  /** The variant set an object made of it picks from (`variants` in data/map.json): stone gives rocks. VTTER-207. */
+  variants?: string
+}
 
 export interface GameSet {
   id: string

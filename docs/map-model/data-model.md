@@ -54,20 +54,25 @@ interface MapObject {
   line?: 'fill' | 'edge'  // Routes only. fill = occupies hexes (river); edge = lies on edges (wall)
   ends?: [number, number] // Routes only, optional: start and end hex (a river's source and mouth)
   on?: string             // the object this one sits on: the layer stack
-  links?: string[]        // objects this connects to: a Portal to the wall or river it crosses
+  links?: string[]        // objects this connects to: a Portal to the wall or river it crosses, a Magic portal to its
+                          // partner (both ways), an Entity to the Patrol Route it walks (VTTER-207)
   covers?: string[]       // property names this hides beneath it, for an Entity on it (a bridge: ["deep-water"])
   z?: number              // storey, for Enclosures above or below ground (0 = ground)
   props?: Record<string, PropValue>   // names and values checked against the map's GameSet
   gmOnly?: boolean
   note?: string           // GM-only text
-  ref?: { foe?: string; npc?: string } // Entities only: a start position for an adventure's foe or NPC
+  ref?: { foe?: string; npc?: string } // Entities only: a start position for an adventure's foe or NPC. Not on Wildlife
+  variant?: string        // which one, from the set its material names (data/materials.json `variants`): a stone
+                          // altar's "marble", a wooden table's "oak"; Wildlife's "deer" from its type. Looks only (VTTER-207)
+  size?: string           // Static Objects only, from `staticSizes`: sets the footprint the editor paints, drawn as one
 }
 
 type PropValue = boolean | number | string | { [k: string]: boolean | number | string }
 ```
 
 Heroes never appear on the stored map. An Entity on a map is a **start position** for a foe or NPC from the
-adventure. Live positions are table state.
+adventure, or a piece of **Wildlife** (a deer, a fox) that has no stats and never joins combat. Live positions are
+table state. `variant` and `size` are optional, so maps saved before VTTER-207 load unchanged (no schema bump).
 
 ## Example: the Forge corridor
 
@@ -161,7 +166,7 @@ the same map; every index is inside the grid; `line` and `ends` only on Routes; 
 |---|---|
 | The author, in the editor | The whole map, including `gmOnly` objects and notes |
 | The GM of a Game | The whole map, plus the Game's table state |
-| A player in a Game | **Only** hexes the party (or, in per-token vision, their own hero) can see now or has explored, and only objects in them that are not `gmOnly` (unless revealed in table state). Entities only where the party can see them **now**. No `note` fields |
+| A player in a Game | **Only** hexes the party (or, in per-token vision, their own hero) can see now or has explored, and only objects in them that are not `gmOnly` (unless revealed in table state). Entities only where the party can see them **now**. No `note` fields. Until fog of war (VTTER-111), NPCs and foes are left out entirely and Wildlife is kept unless GM-only or Hidden (decisions 2026-12-15, VTTER-207) |
 | A friend reading a `friends`-visible adventure ([ADR 0009](../adr/0009-friends.md)) | The chapter's map read-only, behind the same both-sides-`accepted` check and the same single 404 for every refusal. Like the adventure text, it is the author's material, so GM-only objects are included. An author who also runs a Game for that friend keeps the adventure `private` |
 | Anyone else | Nothing |
 

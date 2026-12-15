@@ -22,8 +22,8 @@ describe('the catalog in data/map.json', () => {
     expect(new Set(TYPES.map(t => t.id)).size).toBe(TYPES.length)
   })
 
-  it('marks only the movement properties as acting now', () => {
-    expect(PROPERTIES.filter(p => p.acts === 'now').map(p => p.name).sort()).toEqual(['blocks', 'difficult', 'icy', 'impassable'])
+  it('marks only the movement properties as acting now, a door being open included (VTTER-207)', () => {
+    expect(PROPERTIES.filter(p => p.acts === 'now').map(p => p.name).sort()).toEqual(['blocks', 'difficult', 'icy', 'impassable', 'open'])
   })
 
   it('has the three size tiers and start and exit markers', () => {
@@ -207,6 +207,6 @@ describe('starting open or closed (VTTER-129)', () => {
     expect(effectiveProps(win).blocks).toBe('move') // a window keeps its own blocks
     expect(startsOpen(win)).toBe(false)
     const m = { ...doc(), objects: [{ id: 'o1', kind: 'portal' as const, type: 'window', at: [0, 1], props: { open: true } }] }
-    expect(mapWarnings(m).join()).toMatch(/only something that opens can have Starts open/)
+    expect(mapWarnings(m).join()).toMatch(/only something that opens can have Open/)
   })
 })

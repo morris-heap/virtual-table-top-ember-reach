@@ -1,8 +1,8 @@
 // The map editor's view: pan and zoom, which hexes are on screen, and what each hex looks like. Pure, so the
 // canvas component only draws. A 100×100 map is 10,000 hexes; only the visible ones are ever drawn.
 
-import { gridPixels, hexCount, type Grid } from './hex.ts'
-import { effectiveProps, onEdges, typeDef, type MapDoc, type MapObject } from './mapModel.ts'
+import { distance, gridPixels, hexCount, type Grid } from './hex.ts'
+import { effectiveProps, onEdges, staticSizeDef, typeDef, type MapDoc, type MapObject } from './mapModel.ts'
 import { decodeRuns } from './runs.ts'
 
 /** Hex circumradius in screen pixels, and where the map's top-left corner sits on screen. */
@@ -80,8 +80,11 @@ export function fillOf(o: MapObject, gameSet?: string): Fill {
 export interface Paint {
   /** The object whose colour fills each hex (the highest layer), or -1 for an empty hex. Indexes into `objects`. */
   fill: Int32Array
-  /** Static Objects, Entities and the Start and Exit Portals, drawn as a mark on top of the fill. */
-  marks: { hex: number; o: MapObject }[]
+  /**
+   * Static Objects, Entities and marker Portals (Start, Exit, a Magic portal), drawn as a mark on top of the fill. A
+   * Static Object with a size is one mark at the middle of its hexes, `scale` times a one-hex mark (VTTER-207).
+   */
+  marks: { hex: number; o: MapObject; scale?: number }[]
   /** Hexes inside a GM-only object (or something layered on one), outlined in the GM colour. */
   gm: Uint8Array
   /** Edge Routes and edge Portals, drawn as lines. */
@@ -115,6 +118,14 @@ export function paintOf(map: Pick<MapDoc, 'width' | 'height' | 'objects'>): Pain
     if (onEdges(o)) { for (const e of at) edges.push({ e, o }); return }
     const isGm = gmOf(o)
     if (isMark(o)) {
+      const size = o.kind === 'static' ? staticSizeDef(o.size) : undefined
+      if (size) {
+        const inside = at.filter(hex => hex < n)
+        if (isGm) for (const hex of inside) gm[hex] = 1
+        const centre = middleHex(map, inside)
+        if (centre !== undefined) marks.push({ hex: centre, o, scale: size.radius ? 2 * size.radius + 0.6 : size.scale ?? 1 })
+        return
+      }
       for (const hex of at) if (hex < n) { marks.push({ hex, o }); if (isGm) gm[hex] = 1 }
       return
     }
@@ -129,6 +140,18 @@ export function paintOf(map: Pick<MapDoc, 'width' | 'height' | 'objects'>): Pain
   return { fill, marks, gm, edges }
 }
 
+/** The hex nearest the middle of a set of hexes (the one with the smallest furthest distance to the rest). */
+export function middleHex(g: Grid, hexes: number[]): number | undefined {
+  let best: number | undefined
+  let bestFar = Infinity
+  for (const a of hexes) {
+    let far = 0
+    for (const b of hexes) far = Math.max(far, distance(g, a, b))
+    if (far < bestFar) { best = a; bestFar = far }
+  }
+  return best
+}
+
 /** Whether an object is drawn as a token on its hexes rather than filling them. */
 export const isMark = (o: Pick<MapObject, 'kind' | 'type'>) =>
   o.kind === 'static' || o.kind === 'entity' || typeDef(o.type)?.marker === true
@@ -137,6 +160,10 @@ export const isMark = (o: Pick<MapObject, 'kind' | 'type'>) =>
 export function markOf(o: MapObject): string {
   if (o.type === 'start') return 'S'
   if (o.type === 'exit') return 'E'
-  if (o.kind === 'entity') return o.type === 'foe' ? 'F' : 'N'
+  if (typeDef(o.type)?.pairs) return '◎'
+  if (o.kind === 'entity') {
+    if (typeDef(o.type)?.combat === false) return (o.variant ?? 'w').slice(0, 1).toUpperCase()
+    return o.type === 'foe' ? 'F' : 'N'
+  }
   return (typeDef(o.type)?.label ?? o.type).slice(0, 1).toUpperCase()
 }

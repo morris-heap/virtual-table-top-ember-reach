@@ -222,21 +222,48 @@ function rank(v: PropValue): number {
 const blocksMove = (ix: MapIndex, o: MapObject) => Object.entries(propsOf(ix, o))
   .some(([name, v]) => propertyDef(name, ix.gameSet)?.effect === 'blocks-edge' && typeof v === 'string' && v.split('+').includes('move'))
 
+/** How to treat things that open when asking whether you can get somewhere. */
+export interface CrossOptions {
+  /**
+   * Count a shut or locked door, gate or portcullis as a way through, because someone could open it. The editor's
+   * "can the Exit be reached" check and the generator use this; movement right now doesn't (VTTER-207).
+   */
+  throughDoors?: boolean
+}
+
 /**
  * Can an Entity cross the edge between neighbouring hexes `a` and `b`? An edge Route that blocks
  * move (a wall, a fence) stops it, unless a Portal on that edge lets it through. A Portal lets you
- * through if it opens (a door, a gate: open or shut is table state, VTTER-87) or doesn't block move
- * (an opening). A window or arrow slit blocks on its own.
+ * through when it doesn't block move: an opening, or a door or gate that is open. A shut one blocks
+ * (VTTER-207); opening it during play is table state (VTTER-87). A window or arrow slit blocks on its own.
  */
-export function canCross(map: MapLike, a: number, b: number): boolean {
+export function canCross(map: MapLike, a: number, b: number, options: CrossOptions = {}): boolean {
   const ix = indexOf(map)
   const e = edgeBetween({ width: map.width, height: map.height }, a, b)
   if (e === null) return false
   const onEdge = ix.atEdge.get(e)
   if (!onEdge) return true
   const portals = onEdge.filter(o => o.kind === 'portal')
-  if (portals.some(p => typeDef(p.type)?.opens || !blocksMove(ix, p))) return true
+  if (portals.some(p => !blocksMove(ix, p) || (options.throughDoors && typeDef(p.type)?.opens))) return true
   return !onEdge.some(o => blocksMove(ix, o))
+}
+
+/**
+ * Where each Magic portal's hex leads: the hex of the magic portal it is linked to. Only a pair that links each other,
+ * on one hex each, counts (VTTER-207).
+ */
+export function portalJumps(map: Pick<MapDoc, 'objects'>): Map<number, number> {
+  const byId = new Map(map.objects.map(o => [o.id, o]))
+  const out = new Map<number, number>()
+  for (const o of map.objects) {
+    if (!typeDef(o.type)?.pairs) continue
+    const partner = o.links?.length === 1 ? byId.get(o.links[0]) : undefined
+    if (!partner || partner.type !== o.type || partner.links?.length !== 1 || partner.links[0] !== o.id) continue
+    const from = [...decodeRuns(o.at)]
+    const to = [...decodeRuns(partner.at)]
+    if (from.length === 1 && to.length === 1) out.set(from[0], to[0])
+  }
+  return out
 }
 
 export type MoveCost = { cost: number } | { impassable: true }
@@ -261,8 +288,11 @@ export function enterCost(map: MapLike, from: number, to: number, standingOn?: s
   return c === null ? { impassable: true } : { cost: c }
 }
 
-/** The cheapest path from `start` to `goal`, in zones, or null if there is none. Proves a generated map can be crossed. */
-export function shortestPath(map: MapLike, start: number, goal: number): { cost: number; path: number[] } | null {
+/**
+ * The cheapest path from `start` to `goal`, in zones, or null if there is none. Proves a generated map can be crossed.
+ * Stepping onto a Magic portal also lets you step out at its partner.
+ */
+export function shortestPath(map: MapLike, start: number, goal: number, options: CrossOptions = {}): { cost: number; path: number[] } | null {
   const grid: Grid = { width: map.width, height: map.height }
   const n = hexCount(grid)
   const dist = new Float64Array(n).fill(Infinity)
@@ -272,6 +302,7 @@ export function shortestPath(map: MapLike, start: number, goal: number): { cost:
     if (!costs.has(to)) costs.set(to, hexCost(map, to))
     return costs.get(to)!
   }
+  const jumps = portalJumps(map)
   dist[start] = 0
   // Step costs are 1 or 2, so a bucket queue (Dial's algorithm) is enough.
   const buckets: number[][] = [[start]]
@@ -283,9 +314,12 @@ export function shortestPath(map: MapLike, start: number, goal: number): { cost:
         while (path[0] !== start) path.unshift(prev[path[0]])
         return { cost: d, path }
       }
-      for (const nb of neighbours(grid, cur)) {
+      const next = neighbours(grid, cur).filter(nb => canCross(map, cur, nb, options))
+      const jump = jumps.get(cur)
+      if (jump !== undefined) next.push(jump)
+      for (const nb of next) {
         const c = costInto(nb)
-        if (c === null || !canCross(map, cur, nb)) continue
+        if (c === null) continue
         const nd = d + c
         if (nd < dist[nb]) {
           dist[nb] = nd

@@ -10,10 +10,11 @@
    billing is built.
 3. **What a player receives is filtered in the API**, as ADR 0011 says. Until fog of war (VTTER-111) can say what the
    party sees, a player's view leaves out **every Entity**, every GM-only object **and everything layered on one**,
-   and every `note`.
+   and every `note`. *(Amended 2026-12-15, VTTER-207: Wildlife is kept unless GM-only or Hidden.)*
 4. **Movement acts now.** `difficult`, `impassable` and an edge that blocks `move` give the cost to enter a hex
    (core rules §6.3). A Portal that opens (a door, a gate) lets you through its wall, because open and shut is
-   table state (VTTER-87); a window or arrow slit doesn't. A weather bundle's Difficult counts toward that cost, which
+   table state (VTTER-87); a window or arrow slit doesn't. *(Amended 2026-12-15, VTTER-207: a shut one blocks movement; only an open one lets
+   you through.)* A weather bundle's Difficult counts toward that cost, which
    is what the cap is for (paper test b). Every other property is stored and shown, marked "acts later".
 5. **Generated maps** (maze, cave, rooms and corridors) come from a seed: the same seed gives the same map, and there
    is always a path from Start to Exit.

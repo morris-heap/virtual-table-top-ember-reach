@@ -174,3 +174,24 @@ and `hidden` as defaults (a trap that fires on a trigger is a property, layered 
 
 They fire during play once map triggers (VTTER-110) are built. Until then they are placed, configured and kept out of
 a player's view.
+
+## Map editor refinements (added 2026-12-15, VTTER-207)
+
+Not from the cartography program: added at the author's request ([decision](../decisions/2026-12-15-map-editor-refinements.md)).
+
+| Type or field | Kind | What it is |
+|---|---|---|
+| Boss room | Enclosure | A larger room; the Dungeon generator makes the room farthest from the Start one |
+| Magic portal | Portal (hex, marker) | Linked with one other: step in at one, out at the other |
+| Patrol | Route (`fill`, GM-only by default) | Carries `patrol`; Entities that link to it walk it |
+| Wildlife | Entity | An animal from the Animal list (deer, rabbit, fox, bird, fish, horse). No stats; never joins combat; players see it |
+| Puddle | Surface (Liquid) | A shallow pool, no depth |
+| `variant` | anything made of a material with `variants`, and Wildlife | Looks only, and it follows the material, not the type. Liquid, water, sea water and shallow water: the liquids, grouped as Liquid elements, Pure compounds, Solutions, Emulsions, suspensions & colloids, Liquid metals & alloys, Molten rock. Stone, rock and rubble: Igneous (intrusive, extrusive), Sedimentary, Metamorphic (a stone altar can be marble). Wood and foliage: Broadleaf & shade, Evergreens & conifers, Fruit & nut, Flowering, tropical & distinct (a wooden table can be oak). Wildlife: its Animal list |
+| `size` | Static Object | Small and Medium cover one hex; Large 7, Huge 19, Giant 37, drawn as one |
+
+The **Dungeon** generator (was *Rooms and corridors*) puts a door where each hallway leaves a room (a double door onto
+a wide hallway), with never two doors of a room side by side. Secret doors lead only to one or two Hidden **secret
+rooms**, each by a secret passage. Rooms are at least 4 × 4, the Boss room is the biggest, and hallways are mostly
+2–3 hexes wide. Each room and passage holds its own walls, and each door sits on its room. Room walls get a seeded
+material (ice, flesh, bone…); some hallways wind as tunnels; and grottos hold underground lakes of a seeded liquid
+(water, lava, blood…). Every trap type's `hazard` now has a name and a damage type.

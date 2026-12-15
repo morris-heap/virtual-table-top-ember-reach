@@ -16,7 +16,8 @@
 5. **It changes sight, not movement.** What changes when open is data (`whenOpen` on each type): an open Door, Secret
    door or Trap door no longer blocks sight; a Gate or Portcullis never blocks sight, open or shut. You still go through
    a Portal that opens either way (2026-11-27, maps before chapters), and opening and shutting during play is table
-   state (VTTER-87). Sight acts with fog of war (VTTER-111).
+   state (VTTER-87). Sight acts with fog of war (VTTER-111). *(Amended 2026-12-15, VTTER-207: a shut
+   Portal now blocks movement too.)*
 6. **It changes the drawing:** an open door or gate is drawn swung open on its hinge, an open portcullis raised, an open
    trap door as a hole, an open chest with its lid up.
 7. **A player never receives a Hidden object** (its own `hidden` or its type's), nor anything layered on one, as

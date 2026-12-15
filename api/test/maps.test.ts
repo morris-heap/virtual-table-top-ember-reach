@@ -16,6 +16,7 @@ const uuid = (n: number) => `55555555-5555-4555-8555-${String(n).padStart(12, '0
 type RawObject = {
   id: string; kind: string; type: string; at: number[]; name?: string; on?: string; line?: string; ends?: number[]
   links?: string[]; covers?: string[]; props?: Record<string, unknown>; gmOnly?: boolean; note?: string; ref?: object
+  variant?: unknown; size?: unknown
 }
 type RawMap = { schemaVersion?: number; name: string; size: string; width: number; height: number; objects: RawObject[] }
 
@@ -401,5 +402,86 @@ describe('traps and a starting open or closed state (VTTER-129)', () => {
   it('knows every trap type the app offers', () => {
     const traps = mapData.types.filter(t => t.kind === 'static' && (t as { props?: Record<string, unknown> }).props?.hazard)
     expect(traps.map(t => t.id).sort()).toEqual(['dart-trap', 'falling-block', 'pressure-plate', 'snare', 'spike-pit'])
+  })
+})
+
+describe('map editor refinements (VTTER-207)', () => {
+  const door = 900 + 31 // an edge: direction 1 of hex 31
+  const objects = (list: RawObject[]): RawMap => ({ ...forge(), objects: list })
+  const deer: RawObject = { id: 'w', kind: 'entity', type: 'wildlife', name: 'Doe', at: [40, 1], variant: 'deer' }
+
+  it('saves a Deer and reads it back, and players see it while NPCs and foes stay out', async () => {
+    const { call } = world()
+    const body = objects([
+      { id: 'o1', kind: 'enclosure', type: 'cavern', at: [0, 900] },
+      { ...deer, on: 'o1' },
+      { id: 'f', kind: 'entity', type: 'foe', on: 'o1', at: [41, 1], ref: { foe: 'Unwoken Sentry' } },
+      { id: 'n', kind: 'entity', type: 'npc', on: 'o1', at: [42, 1], ref: { npc: 'Maren' } },
+    ])
+    const saved = await (await call('PUT', `/maps/${MAP}`, { owner: A, body })).json()
+    const got = await (await call('GET', `/maps/${MAP}`, { owner: A })).json()
+    expect(got.objects).toEqual(saved.objects)
+    expect(got.objects.find((o: RawObject) => o.id === 'w')).toMatchObject({ type: 'wildlife', variant: 'deer', name: 'Doe' })
+    expect(playerViewOfMap(got as MapRecord).objects.map(o => o.id)).toEqual(['o1', 'w'])
+  })
+
+  it('still hides a GM-only or Hidden Deer from players', () => {
+    for (const extra of [{ gmOnly: true }, { props: { hidden: 12 } }]) {
+      const v = playerViewOfMap(parseMap(objects([{ ...deer, ...extra }])))
+      expect(v.objects, JSON.stringify(extra)).toEqual([])
+    }
+  })
+
+  it('refuses a foe or NPC reference on Wildlife, since it has no stats', () => {
+    expect(() => parseMap(objects([{ ...deer, ref: { foe: 'Unwoken Sentry' } }]))).toThrow(/only for an Entity that can fight/)
+  })
+
+  it('accepts a variant of what the object is made of, not of its type: a stone altar can be marble', () => {
+    const thing = (type: string, variant: unknown, material?: string): RawObject =>
+      ({ id: 't', kind: 'static', type, at: [40, 1], variant, ...(material ? { material } : {}) } as RawObject)
+    expect(parseMap(objects([thing('tree', 'black-walnut')])).objects[0].variant).toBe('black-walnut')
+    expect(parseMap(objects([thing('altar', 'marble')])).objects[0].variant).toBe('marble') // Altar: stone
+    expect(parseMap(objects([thing('altar', 'oak', 'wood')])).objects[0]).toMatchObject({ material: 'wood', variant: 'oak' })
+    expect(() => parseMap(objects([thing('altar', 'oak')]))).toThrow(/not a known rock variant/)
+    expect(() => parseMap(objects([thing('tree', 'granite')]))).toThrow(/not a known tree variant/)
+    expect(() => parseMap(objects([thing('tree', 7)]))).toThrow(/not a known tree variant/)
+    expect(() => parseMap(objects([thing('chest', 'oak', 'iron')]))).toThrow(/made of a material with variants/)
+    expect(() => parseMap(objects([{ ...deer, variant: 'wolf' }]))).toThrow(/not a known animal variant/)
+  })
+
+  it('accepts a size only on a Static Object, from data/map.json', () => {
+    for (const size of mapData.staticSizes.map(s => s.id)) {
+      expect(parseMap(objects([{ id: 't', kind: 'static', type: 'tree', at: [40, 1], size }])).objects[0].size).toBe(size)
+    }
+    expect(() => parseMap(objects([{ id: 't', kind: 'static', type: 'tree', at: [40, 1], size: 'colossal' }]))).toThrow(/size must be one of/)
+    expect(() => parseMap(objects([{ ...deer, size: 'giant' }]))).toThrow(/only for a Static Object/)
+  })
+
+  it('accepts a lock on something that opens, with a skill and DC, and refuses it elsewhere', () => {
+    const lock = { attribute: 'Grace', skill: 'Sleight', dc: 12 }
+    const m = parseMap(objects([{ id: 'd', kind: 'portal', type: 'door', at: [door, 1], props: { locked: lock } }]))
+    expect(m.objects[0].props).toEqual({ locked: lock })
+    expect(() => parseMap(objects([{ id: 's', kind: 'static', type: 'statue', at: [40, 1], props: { locked: lock } }]))).toThrow(/only goes on something that opens/)
+    expect(() => parseMap(objects([{ id: 'd', kind: 'portal', type: 'door', at: [door, 1], props: { locked: { ...lock, skill: 'Lockpicking' } } }])))
+      .toThrow(/skill must be one of/)
+  })
+
+  it('links a Magic portal only to one other Magic portal', () => {
+    const portal = (id: string, at: number, links?: string[]): RawObject => ({ id, kind: 'portal', type: 'magic-portal', at: [at, 1], ...(links ? { links } : {}) })
+    expect(parseMap(objects([portal('a', 40, ['b']), portal('b', 80, ['a'])])).objects.map(o => o.links)).toEqual([['b'], ['a']])
+    expect(() => parseMap(objects([portal('a', 40, ['b', 'c']), portal('b', 80), portal('c', 90)]))).toThrow(/only one other portal/)
+    expect(() => parseMap(objects([portal('a', 40, ['x']), { id: 'x', kind: 'static', type: 'chest', at: [50, 1] }]))).toThrow(/only lead to another magic-portal/)
+  })
+
+  it("keeps a hazard's name and damage type, and refuses a damage type the rules don't name", () => {
+    const hazard = { name: 'Rigged lid', type: 'poison', damage: '1d6', dodge: 12, on: 'touch', every: 'once' }
+    const m = parseMap(objects([{ id: 'c', kind: 'static', type: 'chest', at: [40, 1], props: { hazard } }]))
+    expect(m.objects[0].props).toEqual({ hazard })
+    expect(() => parseMap(objects([{ id: 'c', kind: 'static', type: 'chest', at: [40, 1], props: { hazard: { ...hazard, type: 'acid' } } }])))
+      .toThrow(/type must be one of/)
+  })
+
+  it('reads a map saved before VTTER-207 unchanged', () => {
+    expect(parseMap(forge()).objects.every(o => !('variant' in o) && !('size' in o))).toBe(true)
   })
 })

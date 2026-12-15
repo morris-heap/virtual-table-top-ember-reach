@@ -7,17 +7,17 @@ import type { Auth } from '../auth/useAuth.ts'
 import { difficultCost, gameSetOf, materialsOf } from '../engine/gameSets.ts'
 import { objectsAtHex } from '../engine/mapRules.ts'
 import {
-  addObject, KIND_LABELS, KINDS, MAP_LIMITS, mapWarnings, migrateMap, objectLabel, onEdges, paint as paintRuns, removeObject, sizeDef, typeDef,
+  addObject, KIND_LABELS, KINDS, MAP_LIMITS, mapWarnings, migrateMap, objectLabel, onEdges, paint as paintRuns, removeObject, sizeDef, staticSizeDef, typeDef, footprint,
   picksMaterial, typesOfKind, updateObject, type Kind, type MapDoc, type MapObject,
 } from '../engine/mapModel.ts'
 import { paintOf } from '../engine/mapView.ts'
-import { runsContain } from '../engine/runs.ts'
+import { encodeRuns, runsContain } from '../engine/runs.ts'
 import Link from '../Link.tsx'
 import Shell, { LoadState } from '../Shell.tsx'
 import { useLoad } from '../useLoad.ts'
 import LayerTree from './LayerTree.tsx'
 import MapCanvas, { type Tool } from './MapCanvas.tsx'
-import PropertyPanel from './PropertyPanel.tsx'
+import PropertyPanel, { SizeSelect, VariantSelect } from './PropertyPanel.tsx'
 
 const KIND_ICON: Record<Kind, string> = { space: '⬢', enclosure: '▢', route: '〰', portal: '⌂', static: '♣', entity: '●' }
 const HISTORY = 50
@@ -48,6 +48,9 @@ export function Editor({ initial, onSave }: { initial: MapDoc; onSave(map: Omit<
   const [type, setType] = useState(typesOfKind('space')[0].id)
   // The material the next object is made of. Null follows the chosen type's own.
   const [material, setMaterial] = useState<string | null>(null)
+  // The next object's variant (an oak, a deer) and, for a Static Object, its size (VTTER-207).
+  const [variant, setVariant] = useState<string | undefined>(undefined)
+  const [size, setSize] = useState<string | undefined>(undefined)
   const [save, setSave] = useState<SaveState>({ status: 'saved' })
   const [tab, setTab] = useState<'layers' | 'properties'>('layers')
   const narrow = useNarrow()
@@ -81,6 +84,7 @@ export function Editor({ initial, onSave }: { initial: MapDoc; onSave(map: Omit<
   function pickType(id: string) {
     setType(id)
     setMaterial(null)
+    setVariant(undefined)
   }
 
   function pickKind(k: Kind) {
@@ -91,7 +95,12 @@ export function Editor({ initial, onSave }: { initial: MapDoc; onSave(map: Omit<
   /** New objects sit on the selected Enclosure, or on whatever the selected object sits on. */
   function add() {
     const on = selected ? (selected.kind === 'enclosure' ? selected.id : selected.on) : undefined
-    const r = addObject(doc, type, { ...(on ? { on } : {}), ...(picksMaterial(kind) && material && material !== ownMaterial ? { material } : {}) })
+    const r = addObject(doc, type, {
+      ...(on ? { on } : {}),
+      ...(picksMaterial(kind) && material && material !== ownMaterial ? { material } : {}),
+      ...(variant ? { variant } : {}),
+      ...(kind === 'static' && size ? { size } : {}),
+    })
     change(r.map)
     setSelectedId(r.id)
     setTool('paint')
@@ -101,7 +110,11 @@ export function Editor({ initial, onSave }: { initial: MapDoc; onSave(map: Omit<
   function onStroke(index: number) {
     if (!selectedId) return
     if (!strokeStart.current) strokeStart.current = doc
-    setDoc(d => paintRuns(d, selectedId, [index], tool === 'erase'))
+    // A sized Static Object (a giant tree) is placed whole: one tap covers its footprint, and moves it there.
+    const sized = selected?.kind === 'static' && staticSizeDef(selected.size)?.radius && tool !== 'erase'
+    setDoc(d => sized
+      ? updateObject(d, selectedId, { at: encodeRuns(footprint(d, index, selected!.size)) })
+      : paintRuns(d, selectedId, [index], tool === 'erase'))
     setSave({ status: 'dirty' })
   }
 
@@ -174,7 +187,7 @@ export function Editor({ initial, onSave }: { initial: MapDoc; onSave(map: Omit<
 
   const layers = <LayerTree map={doc} selectedId={selectedId} onSelect={id => { setSelectedId(id); if (narrow) setTab('properties') }} />
   const props = selected
-    ? <PropertyPanel map={doc} object={selected} onChange={patchSelected} onRemove={removeSelected} />
+    ? <PropertyPanel map={doc} object={selected} onChange={patchSelected} onEditMap={edit => change(edit(doc))} onRemove={removeSelected} />
     : (
       <div className="map-props">
         <h2>The map</h2>
@@ -225,13 +238,15 @@ export function Editor({ initial, onSave }: { initial: MapDoc; onSave(map: Omit<
           {picksMaterial(kind) && (
             <label className="field map-type">
               <span>Material</span>
-              <select value={material ?? ownMaterial} onChange={e => setMaterial(e.target.value)}>
+              <select value={material ?? ownMaterial} onChange={e => { setMaterial(e.target.value); setVariant(undefined) }}>
                 {materialsOf(gameSetOf(doc.gameSet)).map(m => (
                   <option key={m.id} value={m.id}>{m.label}{m.id === ownMaterial ? ` (${typeDef(type)?.label}'s own)` : ''}</option>
                 ))}
               </select>
             </label>
           )}
+          <VariantSelect object={{ kind, type, material: material ?? undefined }} value={variant} onChange={setVariant} />
+          {kind === 'static' && <SizeSelect value={size} onChange={setSize} />}
           <button type="button" className="account-btn" onClick={add} disabled={doc.objects.length >= MAP_LIMITS.objects}>
             Add {typeDef(type)?.label ?? type}
           </button>

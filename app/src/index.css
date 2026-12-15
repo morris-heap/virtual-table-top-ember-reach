@@ -610,6 +610,8 @@ main.full { max-width: 1400px; }
 .layer:hover { background: var(--bg); }
 .layer.sel { background: var(--ember-soft); outline: 1px solid var(--ember); }
 .layer small { color: var(--muted); }
+/* What a passage connects, where a portal leads, what an Entity patrols (VTTER-207): a line of its own. */
+.layer .layer-links { flex-basis: 100%; color: var(--text); opacity: .8; }
 .map-tag { font-size: .7rem; border-radius: 999px; padding: 1px 7px; border: 1px solid var(--border); color: var(--muted); white-space: nowrap; }
 .map-tag.gm { background: var(--map-gm-soft); border-color: var(--map-gm); color: var(--map-gm); }
 .map-tag.now { background: var(--good-soft); border-color: var(--good); color: var(--good); }
