@@ -7,7 +7,7 @@ A fantasy tabletop roleplaying game in the classic dungeon-crawl structure:
 a Game Master (the **Warden of Tales**, or just GM) runs the world, 3–5 players run heroes,
 and the group explores ruins, fights monsters, and levels up over a campaign.
 
-**Status:** v0.30 rules. The app still follows v0.9. Nothing has been playtested yet; the [v0.30 playtest packet](playtest/v0.30/README.md) is ready.
+**Status:** v0.31 rules. The app still follows v0.9. Nothing has been playtested yet; the [v0.30 playtest packet](playtest/v0.30/README.md) is ready.
 
 ## The pitch
 
@@ -20,13 +20,16 @@ who can carry light into the dark and bring treasure back.
 
 1. **Fast to learn, deep to master.** One core roll covers everything. A new player
    should be making characters and rolling dice within 15 minutes.
-2. **Players roll the dice.** The GM rolls only foe initiative. Heroes roll to hit *and* to dodge,
-   so every roll is a player's moment and the GM is free to narrate.
+2. **Players roll the dice.** In the Storyteller GM style the GM rolls nothing: heroes roll to hit *and* to dodge,
+   so every roll is a player's moment and the GM is free to narrate. A GM who wants dice can pick the Dice-rolling
+   style, with the same odds.
 3. **Fail forward.** A near-miss means you succeed at a cost, so you rarely get "nothing happens."
-4. **Tactical, not fiddly.** Combat has real choices (positioning, Heat, combos)
-   without a grid being required.
+4. **Tactical, not fiddly.** Combat has real choices (positioning, the cards you play and pass, chips on the line,
+   combos) without a grid being required.
 5. **Heroes get hurt, rarely die.** Grit absorbs hits. Wounds have lasting bite.
    Death is possible, but it's a choice the table sees coming.
+6. **Pirates at a card table.** Cards decide turns, chips go on the line, and dice explode when someone goes big.
+   Teamwork is the core of combat: pass a card, build a combo.
 
 ## Repository layout
 
@@ -68,6 +71,9 @@ who can carry light into the dark and bring treasure back.
   [paper playtest packet](playtest/v0.30/README.md) is ready; app to follow).
 - **v0.30:** Soulless replaces undead, Reach Leaks and *Seal the Breach*, and the Flamekeepers in the lore. The starter
   adventure is now *The Pocketwarden*.
+- **v0.31:** the Ember deck sets turns, face-card combos, chips are personal Heat with bets, Mythic chips and All in,
+  damage dice that explode on a gamble, doubled criticals, and two GM styles (rules written; the simulator, `/data`,
+  app and playtest packet to follow).
 - **Digital companion (in progress):** the Test roller and Heat tracker are live. The API for saved
   characters and sign-in (Cognito, VTTER-53) are live. Signed-in players get a Home with their heroes and
   adventures, a profile with a player ID and a Game Master switch, and can write private adventures (VTTER-71).

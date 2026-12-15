@@ -35,7 +35,7 @@ Check it against what's already locked:
   result, Plunders/Perils, players roll all dice, Grit + Wounds, initiative, shared pools, flat
   attributes, original IP). Changing one of those is a much bigger conversation than a number tweak;
   flag it as such.
-- **The design pillars** in README.md — players roll to hit and to dodge and the GM rolls only foe initiative, fail
+- **The design pillars** in README.md — players roll to hit and to dodge (in the Storyteller GM style the GM rolls nothing), fail
   forward, one core roll, tactical but not fiddly.
 - **Open questions** at the end of `rules/core-rules.md` — if this settles one, note which.
 

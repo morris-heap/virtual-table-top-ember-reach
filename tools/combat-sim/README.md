@@ -5,6 +5,8 @@ ready-made heroes against foes from [data/bestiary.json](../../data/bestiary.jso
 and reports hit rates, fight length, damage taken, Wounds, Heat and Dread. It also plays whole adventures with
 one party, so damage, Ember and Dread carry from scene to scene. Use it to check a balance change before a playtest.
 
+It models core rules **v0.30**. The v0.31 cards, combos, chips, both GM styles and foe damage dice come with VTTER-202.
+
 Needs Node 23.6 or later (it runs the TypeScript directly) and has no dependencies.
 
 ```

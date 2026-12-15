@@ -1,11 +1,13 @@
-# Emberreach — GM Guide (v0.7)
+# Emberreach — GM Guide (v0.8)
 
 ## 1. The GM's job
 
 - **Describe** the world, **play** the people and monsters in it, and **call for Tests**
   only when failure would matter.
-- **In combat you roll only initiative** (core rules §6.1). Foes have fixed numbers. Heroes roll against them.
-  Spend your attention on narration and on your **Dread** pool instead.
+- **Pick your style for each Game** (core rules §6.5). As a **Storyteller** you roll nothing: foes have fixed numbers,
+  heroes roll against them, and a foe's hand Test is rolled by the app or any player. As a **Dice-rolling GM** you roll
+  your foes' hands and attacks, d20 + (Attack DC − 10) vs a hero's Defense (12 + Dodge). The odds are the same.
+  Either way, spend your attention on narration, on your foes' cards, and on your **Dread** pot.
 - **Complications, not dead ends.** When a hero succeeds at a cost or fails, change the situation:
   an alarm, a broken tool, a new threat, a hard choice.
 
@@ -18,17 +20,18 @@ make an enemy · hurt yourself (1d6) · give the GM 1 Dread · a foe appears · 
 
 ## 2. Foe stat blocks
 
-Foes use a small, fixed block. **There are no foe dice:** their numbers are DCs the heroes roll against.
+Foes use a small, fixed block. Their numbers are DCs the heroes roll against. **Their damage is dice**, which the
+targeted hero rolls in Storyteller style. It explodes only when you gamble a Dread chip on the attack (core rules §6.8).
 
 ```
 NAME  (Tier: Minion / Standard / Elite / Boss)
 Defense  X   (heroes roll to hit vs this)
 Grit     X   (Minions: drop on any hit)
-Attack DC X  (heroes dodge vs this) — Damage X
+Attack DC X  (heroes dodge vs this; a Dice-rolling GM adds DC − 10 to the d20) — Damage XdY + Z
 Will DC  X   (only if it has mental attacks; heroes roll Will vs this)
 Resolve  X   (spells that target Resolve roll vs this; if not listed, use Defense)
 Moves    X zones
-Attributes  Might, Grace, Wits, Lore, Spirit, Presence (Wits sets initiative)
+Attributes  Might, Grace, Wits, Lore, Spirit, Presence (Wits sets the hand, core rules §6.1)
 Traits   passive abilities
 Dread    abilities that cost the GM's Dread
 ```
@@ -40,10 +43,10 @@ each DC as a bonus of DC − 10, and it acts on that hero's turn. Its Dread abil
 
 | Tier | Grit | Notes |
 |---|---|---|
-| **Minion** | 1 hit | Act in groups of 3–6 as a single **swarm** that makes one attack per round |
-| **Standard** | 8–20 | One attack per round |
-| **Elite** | 25–45 | Two attacks per round, or one attack plus a Dread ability |
-| **Boss** | 60+ | One turn for every two heroes, rounded up (core rules §6.1); 3 Dread adds one at the end of the round (§6.8). New phase at half Grit, at once and without using a turn |
+| **Minion** | 1 hit | Act in groups of 3–6 as a single **swarm** that draws 1 card and makes one attack per round |
+| **Standard** | 8–20 | One attack per turn. A group of identical foes draws one hand (core rules §6.1) |
+| **Elite** | 25–45 | Two attacks per turn, or one attack plus a Dread ability. Draws its own hand |
+| **Boss** | 60+ | Draws its hand plus 1 card for every two heroes, rounded up, with no 3-card limit (core rules §6.1); 3 Dread adds a turn at the end of the round (§6.8). New phase at half Grit, at once and without using a turn |
 
 **Attributes.** A foe's highest Attribute depends on its tier: **Minion +1, Standard +2, Elite +3, Boss +4**. Its
 lowest is −1. An NPC uses the Standard cap. A foe with none listed uses 0 *(the other sample foes' Attributes are
@@ -53,6 +56,18 @@ still to be written)*.
 woke, a Reach Leak) is **Soulless**: say so in its block. The Flamekeepers' holy fire works best against it. A **Reach
 Leak** brought to 0 Grit is dispersed for the scene, not killed. It re-forms when you decide, unless a Flamekeeper
 seals it with *Seal the Breach*.
+
+**Foe combos.** Foes combo (core rules §6.14) only with a trait that says so:
+
+- **Packbound.** Beasts that hunt together. Two Packbound foes of the same pack holding a matching J/Q/K/A combo, like
+  heroes. Drop the pack below two and the combo is gone.
+- **Drilled.** Trained soldiers under an officer. Drilled foes combo while their officer stands. Down the officer and
+  the combo breaks.
+- **A Flame.** A villain's own crew of Ember-bearers combos freely, like heroes.
+
+**Your cards.** You can sleeve a card for a foe group (it shows face down, so you can bluff), throw a Peril at a hero's
+Test when you draw a Joker, and once per scene use an **Ace** sleeved from a foe's own hand to turn a hero's success into
+a Success at a cost *(provisional)*.
 
 ### 2.2 Numbers by level (guideline)
 
@@ -64,6 +79,18 @@ seals it with *Seal the Breach*.
 | 7–8 | 15 | 15 | 11–14 |
 | 9–10 | 16 | 16 | 14–18 |
 
+**Damage as dice.** Foe damage is dice with the same average as the flat number. Flat bonuses (*Pack* +2, *Commander*
++1) stay flat.
+
+| Average | Dice | Average | Dice |
+|---|---|---|---|
+| 3 | 1d4 + 1 | 9 | 2d6 + 2 |
+| 4 | 1d4 + 2 | 10 | 2d6 + 3 |
+| 5 | 2d4 | 11 | 2d8 + 2 |
+| 6 | 2d4 + 1 | 12 | 2d8 + 3 |
+| 7 | 2d6 | 14 | 3d8 |
+| 8 | 2d6 + 1 | 18 | 4d8 |
+
 ---
 
 ## 3. Sample foes
@@ -72,50 +99,50 @@ seals it with *Seal the Breach*.
 ([bestiary list](../docs/lore/bestiary-renames.md)).*
 
 **Bloatmice** (Minion swarm ×5) — mice that puff up to the size of a dog when startled
-Defense 10 · Grit 1 each · Attack DC 11, 3 damage (one attack per swarm) · Moves 2
+Defense 10 · Grit 1 each · Attack DC 11, 1d4 + 1 damage (one attack per swarm) · Moves 2
 *Attributes:* Might −1 · Grace +1 · Wits +1 · Lore −1 · Spirit 0 · Presence −1
 *Traits:* **Deflate.** Each mouse that drops lowers the swarm's damage by 1.
 
 **Grubbin** (Standard) — a knee-high scavenger of drift-wreckage, in a teacup helmet
-Defense 12 · Grit 9 · Attack DC 12, 5 damage (spoon-handled spear) · Moves 2
+Defense 12 · Grit 9 · Attack DC 12, 2d4 damage (spoon-handled spear) · Moves 2
 *Attributes:* Might 0 · Grace +2 · Wits +1 · Lore −1 · Spirit −1 · Presence 0
 *Traits:* **Skulk.** Gains Hidden when in darkness.
 *Dread (1):* **Scald Pot.** Lobs a teapot of boiling tea at a zone. Every hero there dodges vs DC 12 or is **Aflame**.
 
 **Unwoken Sentry** (Standard, Soulless) — an automaton the Reach never gave a soul
-Defense 14 · Grit 14 · Attack DC 12, 6 damage · Moves 1
+Defense 14 · Grit 14 · Attack DC 12, 2d4 + 1 damage · Moves 1
 *Attributes:* Might +2 · Grace −1 · Wits 0 · Lore 0 · Spirit +1 · Presence −1
 *Traits:* **Last Order.** Immune to poison and fear. **Ringing Shell:** takes double damage from Shatter and other
 thunder effects.
 
 **Skiphound** (Standard) — an otter-faced hound that runs across water like a skipped stone
-Defense 12 · Grit 10 · Attack DC 12, 5 damage · Moves 3
+Defense 12 · Grit 10 · Attack DC 12, 2d4 damage · Moves 3
 *Traits:* **Pack.** +2 damage if another Skiphound is next to the target.
 *Dread (1):* **Last Bounce.** A hit knocks the target Prone.
 
 **Mistmimic** (Standard, Reach Leak, Soulless) — fog that takes the shape of the last thing it saw
-Defense 13 · Grit 12 · Attack DC 13, 5 cold damage · Will DC 12 · Moves 2, flies
+Defense 13 · Grit 12 · Attack DC 13, 2d4 cold damage · Will DC 12 · Moves 2, flies
 *Traits:* **Reach Leak.** At 0 Grit it is dispersed for the scene, not killed. It re-forms later unless a Flamekeeper
 casts *Seal the Breach*. **Fog-bodied.** Takes half damage from non-magic weapons.
 *Dread (1):* **Dread Wail.** Every hero in Near range rolls Will vs Will DC 12 or becomes Frightened.
 
 **Paper Admiral** (Elite) — a raider in a huge hat folded from stolen, out-of-date charts
-Defense 14 · Grit 30 · Attack DC 13, 7 damage ×2 · Moves 2
+Defense 14 · Grit 30 · Attack DC 13, 2d6 damage ×2 · Moves 2
 *Traits:* **Commander.** Allied raiders get +1 damage.
 *Dread (2):* **Parry.** Cancel one hit against the admiral.
 
 **Gale Ray** (Elite) — a manta ray that swims the sky currents and dives like a falling sail
-Defense 14 · Grit 40 · Attack DC 14, 8 sting + 4 · Moves 2, flies
+Defense 14 · Grit 40 · Attack DC 14, 2d6 + 1 sting + 1d4 + 2 · Moves 2, flies
 *Traits:* **Sky-swimmer.** It can't be knocked Prone.
-*Dread (2):* **Falling Sail.** Line attack. Dodge vs DC 14 or take 12 damage (half on a success at a cost).
+*Dread (2):* **Falling Sail.** Line attack. Dodge vs DC 14 or take 2d8 + 3 damage (half on a success at a cost).
 
 **The Pocketwarden** (Boss, level 1–2 party; a Flamekeeper and Ember-bearer with a broken Oath)
-Defense 14 · Grit 70 · Attack DC 13, 8 damage · Will DC 13 · Moves 2
+Defense 14 · Grit 70 · Attack DC 13, 2d6 + 1 damage · Will DC 13 · Moves 2
 *Attributes:* Might +3 · Grace +1 · Wits +2 · Lore +1 · Spirit +4 · Presence +3
 *Spark:* **Bottomless** (Oddmark). His pockets have no bottom. This Spark is his alone, not one a hero can pick.
 *Traits:*
 - **Not Soulless.** He is alive, only chaos-addled.
-- **Two attacks.** On each of his turns he can Move and attack **twice**, including a turn bought with Dread. His
+- **Two attacks.** On each of his turns (each card) he can Move and attack **twice**, including a turn bought with Dread. His
   attacks are whatever he pulls out (roll a d6, or pick): **1** an anchor, **2** a rowboat, **3** a very angry goose,
   **4** a church bell, **5** a chimney pot, **6** forty spoons.
 - **Lighthouse.** Below 35 Grit he pulls out a lighthouse. Leaping off it to topple him gets a Plunder.
@@ -199,7 +226,7 @@ hailstone, Null pockets something from the Pocketwarden. A Spark moment needs no
 
 ### Scene 3: The leak (a Reach Leak)
 - The hall above the heart's hollow. Each round, roll a d6 for the rule that breaks: **1–2** gravity tips sideways
-  (moving costs double, anyone can run on the walls), **3–4** heroes act lowest initiative first, **5–6** no sound
+  (moving costs double, anyone can run on the walls), **3–4** cards play lowest first, **5–6** no sound
   (spells and Tests that need speaking take a Peril).
 - A **Mistmimic** (a Reach Leak) wears Hollis's shape. Dispersed, it re-forms in the boss fight on **round 3** unless a
   Flamekeeper seals the crack with *Seal the Breach*.
@@ -225,7 +252,7 @@ hailstone, Null pockets something from the Pocketwarden. A Spark moment needs no
 - **Redemption:** once the heart is out and Oswin is in Reach of Hollis, a hero can spend an Action on a **DC 14
   Presence Test** to make Hollis recognize him. On a success the fight ends, his Oath is reignited (core rules §8.3)
   and he is the shrine's guardian again.
-- **A Clash** puts all of his turns on one hero and shuts everyone else out, so warn the player first.
+- **A Clash** puts all of his cards on one hero and shuts everyone else out, so warn the player first.
 - **Victory,** by redemption or by dropping him to 0 Grit: the heart goes home and the island settles. At Drift 6, half
   the harbour is smashed, but nobody died.
 
@@ -242,7 +269,7 @@ hailstone, Null pockets something from the Pocketwarden. A Spark moment needs no
 | 5 | A teapot that's always hot. Once per long rest, one cup recovers 1d6 Grit |
 | 6 | A map of an island that hasn't existed for forty years |
 | 7 | Forty silver spoons: 40 silver, or a very good throw |
-| 8 | A stopped pocket watch. Once per adventure, hold it up to gain a Plunder on initiative |
+| 8 | A stopped pocket watch. Once per adventure, hold it up to gain a Plunder on your hand Test (core rules §6.1) |
 
 ### Follow-up hooks
 - A creased letter in one pocket, signed **"the Snuffers,"** offers to take off Hollis's hands "anything you can't bear
