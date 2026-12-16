@@ -36,7 +36,23 @@ export interface MapObject {
   variant?: string
   /** A Static Object's size (`staticSizes`): it sets the footprint the editor paints. VTTER-207. */
   size?: string
+  /**
+   * The shape it is drawn as, in hex units (VTTER-216, ADR 0016). Left out, it is drawn from its hexes. `at` is
+   * always worked out from it (`mapShape.ts`), and the rules read only `at`.
+   */
+  shape?: Shape
 }
+
+/**
+ * A drawn shape, in hex units (a hex's circumradius is 1, `hexCenter(g, i, 1)`). An area (`rect`, `ellipse`, `poly`
+ * with flat `[x0, y0, x1, y1, …]` points) covers the hexes whose centres are inside it. A wall `line` is one or more
+ * pieces of flat points and blocks the hex edges it crosses; a piece that ends where it starts is closed.
+ */
+export type Shape =
+  | { t: 'rect'; x: number; y: number; w: number; h: number }
+  | { t: 'ellipse'; cx: number; cy: number; rx: number; ry: number }
+  | { t: 'poly'; pts: number[] }
+  | { t: 'line'; parts: number[][] }
 
 export interface MapDoc {
   schemaVersion: number
@@ -310,7 +326,16 @@ function clean(o: MapObject): MapObject {
   // A variant belongs to what the object is made of: a new material or type it doesn't fit drops it (VTTER-207).
   if (!out.variant || !variantIds(variantSetOf(out)).includes(out.variant)) delete out.variant
   if (!out.size) delete out.size
+  if (out.shape && !shapeAllowed(out, out.shape)) delete out.shape
   return out
+}
+
+/** Whether an object of this kind (and line) may carry a shape of this sort (`shapeKinds`, VTTER-216). */
+export function shapeAllowed(o: Pick<MapObject, 'kind' | 'line'>, shape: Pick<Shape, 't'>): boolean {
+  const sort = (mapData.shapes as Record<string, string>)[shape.t]
+  const kinds = (mapData.shapeKinds as Record<string, string[]>)[sort] ?? []
+  const as = o.kind === 'route' ? `route:${o.line ?? 'fill'}` : o.kind
+  return kinds.includes(as)
 }
 
 /**
@@ -330,11 +355,19 @@ export function removeObject<M extends Pick<MapDoc, 'objects'>>(map: M, id: stri
   return { ...map, objects }
 }
 
-/** Paint (add) or erase indexes on an object's location. */
+/**
+ * Paint (add) or erase indexes on an object's location. A drawn shape goes (VTTER-216): its hexes no longer follow
+ * it, and hexes and shape must never disagree, so the object is drawn from its hexes from then on.
+ */
 export function paint<M extends Pick<MapDoc, 'objects'>>(map: M, id: string, indexes: number[], erase = false): M {
   return {
     ...map,
-    objects: map.objects.map(o => (o.id === id ? { ...o, at: erase ? removeFromRuns(o.at, indexes) : addToRuns(o.at, indexes) } : o)),
+    objects: map.objects.map(o => {
+      if (o.id !== id) return o
+      const out = { ...o, at: erase ? removeFromRuns(o.at, indexes) : addToRuns(o.at, indexes) }
+      delete out.shape
+      return out
+    }),
   }
 }
 

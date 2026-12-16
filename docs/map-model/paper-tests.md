@@ -110,6 +110,30 @@ and the heroes would still roll the dodges.
 
 ---
 
+## (e) An L-shaped shrine with a diagonal wall (VTTER-216)
+
+The author draws a Room as a six-point **polygon** in the shape of an L, then draws a **wall line** around it, and one
+more wall line at 30° across the long arm to make an antechamber.
+
+1. The room's `shape` is `{ "t": "poly", "pts": [6 numbers × 2] }`. The editor works out `at`: every hex whose centre is
+   inside the L or on its outline. Those hexes are what the rules read. The canvas draws the L itself, square corners
+   and all, never a smoothed zigzag.
+2. The wall round it is a closed line (it ends where it starts). It blocks exactly the edges between a hex inside the L
+   and one outside, because each such probe crosses it once. A probe between two outside hexes that clips past the
+   L's inner corner crosses it twice, so that step stays open.
+3. The 30° wall crosses the long arm. It blocks the staircase of edges whose probes it crosses, so a hero can't step
+   across it anywhere along its length. With the wall selected, the editor tints those edges, and the author can see
+   that the staircase sits a little either side of the drawn line.
+4. A door painted on one of those edges sits on whole hex edges, as every door does, and is drawn on the 30° line,
+   turned to it.
+5. The author then paints two more hexes onto the room by hand. The editor asks first, drops the room's shape, and
+   from then on the room is drawn from its hexes. The walls keep their shapes.
+
+**Special cases needed: none.** Movement, sight and fog read `at` as in tests (a) to (d). Only the drawing and the
+editor know the shape.
+
+---
+
 ## What the tests changed in the model
 
 - **Who a cover applies to** needed a rule: covers apply to an Entity standing on the covering object (test c).

@@ -4,18 +4,20 @@
 // Shapes are built once per object and culled to the screen, so a 100×100 map stays quick on a phone.
 // One finger paints (or, with Select, pans and taps to pick); two fingers pan and pinch to zoom; a mouse wheel zooms.
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
-import { edgeAt, hexAt, hexCenter, hexCorners, indexOf, type Grid } from '../engine/hex.ts'
+import { edgeAt, edgeSegment, hexAt, hexCenter, hexCorners, indexOf, type Grid } from '../engine/hex.ts'
 import {
-  artKey, artOf, floorGroups, rectRing, shapeParts, boundsOf, bridgeDeck, drawOrder, frameOf, guideOf, openLeaf, portalLength, portalSize, TOKEN_RADIUS, WALL_WIDTH, pickedLook, variantColor, scatterDecor, snapChain, snapSegment, type Bridge, type Guide, smoothRing, traceOutline, type Art, type Decor, type Pt, type Ring, type Texture,
+  artKey, artOf, floorGroups, rectRing, shapeParts, boundsOf, bridgeDeck, drawOrder, frameOf, guideOf, openLeaf, portalLength, portalSize, TOKEN_RADIUS, WALL_WIDTH, pickedLook, variantColor, scatterDecor, snapChain, snapSegment, snapToRings, onWall, type Bridge, type Guide, smoothRing, traceOutline, type Art, type Decor, type Pt, type Ring, type Texture,
   DOOR_LOOK, DOOR_THICK, doorPanels, doorSpans, KEYHOLE, openLeaves, type Box, type DoorSpan,
 } from '../engine/mapArt.ts'
-import { isLocked, isSecret, isTrap, startsOpen, typeDef, type MapDoc, type MapObject } from '../engine/mapModel.ts'
+import { isLocked, isSecret, isTrap, startsOpen, typeDef, type MapDoc, type MapObject, type Shape } from '../engine/mapModel.ts'
+import { areaRing, isArea, lineParts, moveHandle, shapeFromDrag, shapeFromPoints, shapeHandles, type ShapeTool } from '../engine/mapShape.ts'
 import { portalJumps } from '../engine/mapRules.ts'
 import { fitView, markOf, panBy, pinchStep, visibleRange, zoomAt, type Paint, type View } from '../engine/mapView.ts'
 import { decodeRuns } from '../engine/runs.ts'
 import { baseColor, materialColor, shade, TextureBank } from './textures.ts'
 
-export type Tool = 'select' | 'paint' | 'erase'
+/** Select, the hex brushes, and the shape tools (VTTER-216). */
+export type Tool = 'select' | 'paint' | 'erase' | ShapeTool
 
 /** Below this hex size the map draws flat colours, with no textures, outlines or decoration. */
 const FLAT_BELOW = 10
@@ -454,7 +456,15 @@ interface Props {
   onStrokeEnd(): void
   /** A tap with the Select tool. */
   onPick(hex: number): void
+  /** A shape drawn with a shape tool, or the selected object's shape with a handle dragged (VTTER-216). */
+  onShape?(shape: Shape): void
 }
+
+/** How near, in screen pixels, a press must be to a handle or to a polygon's first point to take it. */
+const HANDLE_REACH = 12
+
+/** A shape being drawn or changed, before it is handed to the editor: a dragged shape, or clicked points. */
+interface Draft { shape?: Shape; pts?: Pt[]; hover?: Pt }
 
 const TAP_SLOP = 6
 
@@ -462,7 +472,7 @@ function css(el: Element, name: string, fallback: string) {
   return getComputedStyle(el).getPropertyValue(name).trim() || fallback
 }
 
-export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, edgeTarget, tool, onStroke, onStrokeEnd, onPick }: Props) {
+export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, edgeTarget, tool, onStroke, onStrokeEnd, onPick, onShape }: Props) {
   const wrap = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const [box, setBox] = useState({ width: 600, height: 420 })
@@ -513,6 +523,11 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, edg
     floors: Map<string, { group: string; outline: Path2D; own: Path2D; square: boolean }>
   }>({ objects: null, mapId: '', lines: new Map(), segs: new Map(), doors: new Map(), floors: new Map() })
   const textures = useRef(new TextureBank())
+  const [draft, setDraft] = useState<Draft | null>(null)
+  const selectedObj = selectedId ? map.objects.find(o => o.id === selectedId) : undefined
+  // Clicked points belong to the tool and the object they were clicked for.
+  const [draftFor, setDraftFor] = useState(`${tool}|${selectedId}`)
+  if (draftFor !== `${tool}|${selectedId}`) { setDraftFor(`${tool}|${selectedId}`); setDraft(null) }
   const order = useMemo(() => drawOrder(map), [map])
   const gmShape = useMemo(() => {
     const hexes: number[] = []
@@ -595,9 +610,11 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, edg
           const raw = a?.kind === 'shape' || a?.kind === 'route' ? a.raw : null
           if (!raw) continue
           const mine = new Path2D()
+          // A drawn shape (VTTER-216) fills exactly itself, as a square room fills its rectangle.
+          const exact = (a?.kind === 'shape' || a?.kind === 'route') && a.exact && a.rings ? a.rings : null
           const square = group.squares.get(id)
-          addRings(mine, square ? square.map(rectRing) : raw)
-          floors.set(id, { group: group.id, outline, own: mine, square: !!square })
+          addRings(mine, exact ?? (square ? square.map(rectRing) : raw))
+          floors.set(id, { group: group.id, outline, own: mine, square: !!square || !!exact })
         }
       }
       const own = new Map<string, Guide>()
@@ -618,6 +635,16 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, edg
         const mine = floor?.square && o.on ? guideFor(o.on) : null
         return [gd, mine, enclosures, spaces].filter((x): x is Guide => x !== null)
       }
+      // Drawn shapes (VTTER-216): the wall line holding each edge, and each drawn area's outline.
+      const wallLine = new Map<number, Pt[][]>()
+      const drawnArea = new Map<string, Ring[]>()
+      for (const b of art.current.values()) {
+        const a = b.a
+        if (a.kind === 'edges' && a.exact) for (const e of decodeRuns(a.o.at)) wallLine.set(e, a.lines)
+        if ((a.kind === 'shape' || a.kind === 'route') && a.exact && a.rings) drawnArea.set(a.o.id, a.rings)
+      }
+      /** The drawn wall a portal sits in, if any: the first of its edges that one holds. */
+      const wallOf = (o: MapObject) => decodeRuns(o.at).map(e => wallLine.get(e)).find(l => l !== undefined)
       const lines = new Map<string, Path2D>()
       const segs = new Map<string, [Pt, Pt][]>()
       const doors = new Map<string, DoorSpan[]>()
@@ -625,13 +652,18 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, edg
         const a = b.a
         if (a.kind === 'edges') {
           const p = new Path2D()
-          addLines(p, a.lines.map(l => snapChain(l, guidesFor(a.o))))
+          // A drawn wall is drawn as it is. A painted one follows the outline it lies on, and a drawn room's sides.
+          const under = a.o.on ? drawnArea.get(a.o.on) : undefined
+          addLines(p, a.exact ? a.lines : a.lines.map(l => snapToRings(snapChain(l, guidesFor(a.o)), under ?? [])))
           lines.set(a.o.id, p)
-        } else if (a.kind === 'portal' && a.o.type === 'door') {
-          // Joined edges make one door, drawn once across them all (VTTER-208).
-          doors.set(a.o.id, doorSpans(a.segments, guidesFor(a.o)))
         } else if (a.kind === 'portal') {
-          segs.set(a.o.id, a.segments.map(sg => snapSegment(sg, guidesFor(a.o))))
+          const line = wallOf(a.o)
+          if (a.o.type === 'door') {
+            // Joined edges make one door, drawn once across them all (VTTER-208); on a drawn wall, laid on its line.
+            doors.set(a.o.id, line ? doorSpans(onWall(a.segments, line), []) : doorSpans(a.segments, guidesFor(a.o)))
+          } else {
+            segs.set(a.o.id, line ? onWall(a.segments, line) : a.segments.map(sg => snapSegment(sg, guidesFor(a.o))))
+          }
         }
       }
       snapped.current = { objects: map.objects, mapId, lines, segs, doors, floors }
@@ -706,7 +738,11 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, edg
       const style = a.kind === 'shape' && s >= DECOR_FROM ? DECOR[a.texture] : undefined
       if (style) {
         b.decor ??= scatterDecor(grid, decodeRuns(a.o.at), `${mapId}|${a.o.id}`, style.density, style.rim)
+        // Scattered by hex, so a drawn shape (VTTER-216) keeps it inside its own outline.
+        const clip = a.exact && b.shape
+        if (clip) { ctx.save(); ctx.clip(b.shape!, 'evenodd') }
         drawDecor(ctx, b.decor, style.kind, bc, vx0, vy0, vx1, vy1)
+        if (clip) ctx.restore()
       }
       if (shared) ctx.restore()
       const picture = shared?.own ?? b.shape
@@ -927,12 +963,105 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, edg
         }
       }
     }
-  }, [map, paint, view, box, selectedId, edgeTarget, order, gmShape, gridAlpha, mapId])
+
+    // Drawn shapes (VTTER-216): what the selected shape covers for the rules, its handles, and a shape being drawn.
+    screen()
+    const toScreen = ([x, y]: Pt): Pt => [x * s + view.x, y * s + view.y]
+    const shaped = selectedObj?.shape
+    if (selectedObj && shaped) {
+      ctx.save()
+      ctx.globalAlpha = 0.22
+      ctx.fillStyle = sel
+      ctx.strokeStyle = sel
+      if (isArea(shaped)) {
+        ctx.beginPath()
+        for (const i of decodeRuns(selectedObj.at)) {
+          const { x, y } = hexCenter(grid, i, s)
+          const pts = hexCorners(x + view.x, y + view.y, s * 0.92)
+          ctx.moveTo(pts[0][0], pts[0][1])
+          for (let k = 1; k < 6; k++) ctx.lineTo(pts[k][0], pts[k][1])
+          ctx.closePath()
+        }
+        ctx.fill()
+      } else {
+        // The hex edges a wall line blocks, which can step a little either side of the line.
+        ctx.globalAlpha = 0.55
+        ctx.lineWidth = Math.max(2, s * 0.12)
+        ctx.beginPath()
+        for (const e of decodeRuns(selectedObj.at)) {
+          const [a, b] = edgeSegment(grid, e, s)
+          ctx.moveTo(a[0] + view.x, a[1] + view.y)
+          ctx.lineTo(b[0] + view.x, b[1] + view.y)
+        }
+        ctx.stroke()
+      }
+      ctx.restore()
+      if (tool === 'select' && !draft) {
+        ctx.fillStyle = '#fff'
+        ctx.strokeStyle = sel
+        ctx.lineWidth = 1.5
+        for (const h of shapeHandles(shaped)) {
+          const [x, y] = toScreen(h)
+          ctx.fillRect(x - 4, y - 4, 8, 8)
+          ctx.strokeRect(x - 4, y - 4, 8, 8)
+        }
+      }
+    }
+    if (draft) {
+      ctx.save()
+      ctx.strokeStyle = sel
+      ctx.lineWidth = 2
+      ctx.setLineDash([6, 4])
+      ctx.beginPath()
+      const trace = (pts: Pt[], close: boolean) => {
+        pts.map(toScreen).forEach(([x, y], k) => (k ? ctx.lineTo(x, y) : ctx.moveTo(x, y)))
+        if (close) ctx.closePath()
+      }
+      if (draft.shape) {
+        if (isArea(draft.shape)) trace(areaRing(draft.shape), true)
+        else for (const piece of lineParts(draft.shape)) trace(piece, false)
+      } else if (draft.pts?.length) {
+        trace(draft.hover ? [...draft.pts, draft.hover] : draft.pts, false)
+      }
+      ctx.stroke()
+      ctx.setLineDash([])
+      ctx.fillStyle = sel
+      for (const p of draft.pts ?? []) { const [x, y] = toScreen(p); ctx.fillRect(x - 3, y - 3, 6, 6) }
+      ctx.restore()
+    }
+  }, [map, paint, view, box, selectedId, edgeTarget, order, gmShape, gridAlpha, mapId, draft, selectedObj, tool])
 
   // Pointers: one paints or pans, two pinch.
   const pointers = useRef(new Map<number, { x: number; y: number }>())
-  const gesture = useRef<{ kind: 'pan' | 'paint' | 'pinch' | 'none'; startX: number; startY: number; moved: boolean; last: number | null }>(
-    { kind: 'none', startX: 0, startY: 0, moved: false, last: null })
+  const gesture = useRef<{
+    kind: 'pan' | 'paint' | 'pinch' | 'shape' | 'handle' | 'none'; startX: number; startY: number; moved: boolean; last: number | null
+    /** For a dragged shape, where it started; for a handle, which one. */
+    from?: Pt; handle?: number
+  }>({ kind: 'none', startX: 0, startY: 0, moved: false, last: null })
+
+  /** A screen point in world units (1 = a hex's circumradius). */
+  const toWorld = (p: { x: number; y: number }): Pt => [(p.x - view.x) / view.size, (p.y - view.y) / view.size]
+  const near = (a: Pt, p: { x: number; y: number }) => Math.hypot(a[0] * view.size + view.x - p.x, a[1] * view.size + view.y - p.y) <= HANDLE_REACH
+
+  /** Finish the clicked points as a polygon or wall line, if there are enough. */
+  function finishPoints(closed = false) {
+    const pts = draft?.pts ?? []
+    if ((tool === 'poly' && pts.length >= 3) || (tool === 'line' && pts.length >= 2)) onShape?.(shapeFromPoints(tool, pts, closed))
+    setDraft(null)
+  }
+
+  // Enter finishes the clicked points, Escape drops them.
+  const keyFns = useRef({ finishPoints })
+  useEffect(() => { keyFns.current = { finishPoints } })
+  useEffect(() => {
+    if (tool !== 'poly' && tool !== 'line') return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setDraft(null)
+      if (e.key === 'Enter') keyFns.current.finishPoints()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [tool])
 
   const local = (e: { clientX: number; clientY: number }) => {
     const rect = canvas.current!.getBoundingClientRect()
@@ -959,6 +1088,15 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, edg
       gesture.current = { kind: 'pinch', startX: 0, startY: 0, moved: true, last: null }
       return
     }
+    // A shape tool drags out a rectangle or ellipse; with Select, a press on the selected shape's handle drags it.
+    if ((tool === 'rect' || tool === 'ellipse') && e.button === 0 && selectedId !== null && onShape) {
+      gesture.current = { kind: 'shape', startX: p.x, startY: p.y, moved: false, last: null, from: toWorld(p) }
+      return
+    }
+    if (tool === 'select' && e.button === 0 && selectedObj?.shape && onShape) {
+      const k = shapeHandles(selectedObj.shape).findIndex(h => near(h, p))
+      if (k >= 0) { gesture.current = { kind: 'handle', startX: p.x, startY: p.y, moved: false, last: null, handle: k }; return }
+    }
     const painting = (tool === 'paint' || tool === 'erase') && e.button === 0 && selectedId !== null
     gesture.current = { kind: painting ? 'paint' : 'pan', startX: p.x, startY: p.y, moved: false, last: null }
     if (painting) stroke(p.x, p.y)
@@ -966,7 +1104,11 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, edg
 
   function onPointerMove(e: ReactPointerEvent<HTMLCanvasElement>) {
     const prev = pointers.current.get(e.pointerId)
-    if (!prev) return
+    // With no button down, a polygon or wall line being clicked out follows the pointer to show the next side.
+    if (!prev) {
+      if (draft?.pts?.length) { const w = toWorld(local(e)); setDraft(d => (d ? { ...d, hover: w } : d)) }
+      return
+    }
     const p = local(e)
     pointers.current.set(e.pointerId, p)
     const g = gesture.current
@@ -979,6 +1121,8 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, edg
     if (Math.hypot(p.x - g.startX, p.y - g.startY) > TAP_SLOP) g.moved = true
     if (g.kind === 'pan') setView(v => panBy(v, p.x - prev.x, p.y - prev.y))
     else if (g.kind === 'paint') stroke(p.x, p.y)
+    else if (g.kind === 'shape' && g.from && (tool === 'rect' || tool === 'ellipse')) setDraft({ shape: shapeFromDrag(tool, g.from, toWorld(p), e.shiftKey) })
+    else if (g.kind === 'handle' && g.handle !== undefined && selectedObj?.shape) setDraft({ shape: moveHandle(selectedObj.shape, g.handle, toWorld(p)) })
   }
 
   function onPointerUp(e: ReactPointerEvent<HTMLCanvasElement>) {
@@ -990,6 +1134,13 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, edg
     if (g.kind === 'pan' && !g.moved && tool === 'select' && p) {
       const hex = hexAt(grid, p.x - view.x, p.y - view.y, view.size)
       if (hex !== null) onPick(hex)
+    }
+    if ((g.kind === 'shape' || g.kind === 'handle') && draft?.shape) { onShape?.(draft.shape); setDraft(null) }
+    // A tap with the polygon or wall line tool adds a point; a tap on the first point closes the shape.
+    if (g.kind === 'pan' && !g.moved && (tool === 'poly' || tool === 'line') && p && selectedId !== null && onShape) {
+      const pts = draft?.pts ?? []
+      if (pts.length >= 3 && near(pts[0], p)) finishPoints(true)
+      else setDraft({ pts: [...pts, toWorld(p)] })
     }
     gesture.current = { ...g, kind: 'none' }
   }
@@ -1021,6 +1172,7 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, edg
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
+        onDoubleClick={() => { if (tool === 'poly' || tool === 'line') finishPoints() }}
         onContextMenu={e => e.preventDefault()}
       />
       <div className="map-zoom" role="group" aria-label="Zoom">

@@ -15,9 +15,10 @@ GameSet chooses its movement type. The pillars and movement rules on this page a
 | This page | The vision (now, later, maybe) and the glossary |
 | [properties.md](properties.md) | The property catalog: what each property does, when, to whom, and how it stacks |
 | [data-model.md](data-model.md) | The JSON shape, size limits, versioning and storage |
-| [paper-tests.md](paper-tests.md) | Four worked examples that prove the model needs no special cases |
+| [paper-tests.md](paper-tests.md) | Five worked examples that prove the model needs no special cases |
 | [inventory.md](inventory.md) | Every place type and material from the cartography program, marked keep, fix, later or drop |
 | [../adr/0011-layered-map-objects.md](../adr/0011-layered-map-objects.md) | The architecture decision: storage, GM-only data and fog of war |
+| [../adr/0016-stored-map-shapes.md](../adr/0016-stored-map-shapes.md) | Drawn shapes: an object drawn exactly as stored, with its hexes worked out under it |
 | [../mockups/map-editor.html](../mockups/map-editor.html) | The editor mockup, desktop and phone |
 
 ---

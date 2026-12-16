@@ -9,6 +9,7 @@ import { gameSetOf, materialOf } from './gameSets.ts'
 import { isMark } from './mapView.ts'
 import { onEdges, picksMaterial, typeDef, variantGroupOf, variantSetOf, VARIANTS, type MapDoc, type MapObject } from './mapModel.ts'
 import { fillOf } from './mapView.ts'
+import { areaRing, isArea, lineParts, rectOf } from './mapShape.ts'
 import { decodeRuns } from './runs.ts'
 
 export type Pt = [number, number]
@@ -409,6 +410,48 @@ export function snapSegment([a, b]: [Pt, Pt], guides: Guide[]): [Pt, Pt] {
   const end = pts[pts.length - 1]
   const half = Math.hypot(end[0] - pts[0][0], end[1] - pts[0][1]) / 2
   return [[m[0] - ux * half, m[1] - uy * half], [m[0] + ux * half, m[1] + uy * half]]
+}
+
+/** The nearest point to `p` on any of the pieces (a wall line's, or a ring's sides when `closed`). */
+export function nearestOn(pieces: readonly Pt[][], p: Pt, closed = false): { at: Pt; d: number } {
+  let best: Pt = p
+  let bestD = Infinity
+  for (const piece of pieces) {
+    const n = piece.length
+    for (let k = 0; k < (closed ? n : n - 1); k++) {
+      const [a, b] = [piece[k], piece[(k + 1) % n]]
+      const dx = b[0] - a[0]
+      const dy = b[1] - a[1]
+      const len = dx * dx + dy * dy
+      const t = len ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / len)) : 0
+      const q: Pt = [a[0] + t * dx, a[1] + t * dy]
+      const d = Math.hypot(q[0] - p[0], q[1] - p[1])
+      if (d < bestD) { best = q; bestD = d }
+    }
+  }
+  return { at: best, d: bestD }
+}
+
+/**
+ * A door's or window's raw edges laid onto a drawn wall line (VTTER-216): each end moves to the nearest point of the
+ * line, so the portal sits on the wall exactly, turned to it. Edges that joined still join.
+ */
+export const onWall = (segments: [Pt, Pt][], pieces: readonly Pt[][]): [Pt, Pt][] =>
+  segments.map(([a, b]) => [nearestOn(pieces, a).at, nearestOn(pieces, b).at])
+
+/** How far a hand-painted wall's corner may be pulled onto a drawn area's outline beside it. */
+export const RING_REACH = 0.9
+
+/**
+ * A hand-painted wall's points laid onto drawn outlines (VTTER-216) where they are within RING_REACH of one, so a
+ * wall painted along a drawn room's side follows it. Points further away stay where they are.
+ */
+export function snapToRings(line: Pt[], rings: readonly Ring[]): Pt[] {
+  if (!rings.length) return line
+  return line.map(p => {
+    const { at, d } = nearestOn(rings, p, true)
+    return d <= RING_REACH ? at : p
+  })
 }
 
 /** Even-odd point-in-shape over every ring, so holes count as outside. */
@@ -870,9 +913,9 @@ export function bridgeOf(g: Grid, hexes: number[], under: ReadonlySet<number>): 
 
 /** What gets drawn for one object, in world units. */
 export type Art =
-  | { kind: 'shape'; o: MapObject; texture: Texture; rings: Ring[]; raw: Ring[] }
-  | { kind: 'route'; o: MapObject; texture: Texture; lines: Pt[][]; rings: Ring[] | null; raw: Ring[] | null }
-  | { kind: 'edges'; o: MapObject; lines: Pt[][] }
+  | { kind: 'shape'; o: MapObject; texture: Texture; rings: Ring[]; raw: Ring[]; exact?: boolean }
+  | { kind: 'route'; o: MapObject; texture: Texture; lines: Pt[][]; rings: Ring[] | null; raw: Ring[] | null; exact?: boolean }
+  | { kind: 'edges'; o: MapObject; lines: Pt[][]; exact?: boolean }
   | { kind: 'portal'; o: MapObject; segments: [Pt, Pt][] }
   | { kind: 'bridge'; o: MapObject; bridge: Bridge }
   | { kind: 'hatch'; o: MapObject; centres: Pt[] }
@@ -916,6 +959,16 @@ export function artOf(g: Grid, o: MapObject, mapId: string, others: readonly Map
   if (isMark(o)) return null
   const at = decodeRuns(o.at)
   const seed = `${mapId}|${o.id}`
+  // A drawn shape (VTTER-216) is drawn as it is: no tracing, rounding or snapping. `raw` stays empty, so nothing
+  // treats it as a traced outline.
+  if (o.shape && !onEdges(o) && isArea(o.shape) && (o.kind === 'space' || o.kind === 'enclosure' || o.kind === 'route')) {
+    const rings = [areaRing(o.shape)]
+    const texture = textureOf(o, gameSet)
+    return o.kind === 'route'
+      ? { kind: 'route', o, texture, lines: [], rings, raw: [], exact: true }
+      : { kind: 'shape', o, texture, rings, raw: [], exact: true }
+  }
+  if (o.shape?.t === 'line' && onEdges(o) && o.kind === 'route') return { kind: 'edges', o, lines: lineParts(o.shape), exact: true }
   if (onEdges(o)) {
     if (o.kind === 'portal') return { kind: 'portal', o, segments: at.filter(e => e >= 0 && e < 3 * hexCount(g)).map(e => edgeSegment(g, e, 1)) }
     return { kind: 'edges', o, lines: edgeChains(g, at) }
@@ -946,7 +999,7 @@ export function artOf(g: Grid, o: MapObject, mapId: string, others: readonly Map
  * the routes under it, so its key carries its placement.
  */
 export function artKey(g: Grid, o: MapObject, mapId: string, others: readonly MapObject[] = []): string {
-  const base = `${mapId}|${o.kind}|${o.type}|${o.material ?? ''}|${o.line ?? ''}|${o.at.join(',')}`
+  const base = `${mapId}|${o.kind}|${o.type}|${o.material ?? ''}|${o.line ?? ''}|${o.at.join(',')}|${o.shape ? JSON.stringify(o.shape) : ''}`
   // A fill Route changes shape when walls are added along it.
   if (o.kind === 'route' && o.line !== 'edge') return `${base}|${isWalled(g, [...decodeRuns(o.at)], others)}`
   if (o.kind !== 'portal' || o.type !== 'bridge') return base
@@ -996,7 +1049,8 @@ export function floorGroups(map: Pick<MapDoc, 'objects' | 'width' | 'height'>): 
     if (!floors.length || !(walled(p.id) || floors.some(f => walled(f.id)))) return []
     const hexes = new Set(floors.flatMap(o => [...decodeRuns(o.at)]))
     const squares = new Map(floors.flatMap(o => {
-      const r = squaresFor(map, o, hexes)
+      // A floor with a stored rectangle (VTTER-216) lays the shared outline onto exactly that rectangle.
+      const r = o.shape?.t === 'rect' ? [rectOf(o.shape)] : squaresFor(map, o, hexes)
       return r.length ? [[o.id, r] as const] : []
     }))
     return [{ id: p.id, members: floors.map(o => o.id), hexes: [...hexes], squares }]

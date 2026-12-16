@@ -5,12 +5,14 @@
 // Routes). A maze is all paths. Nothing is painted where there is only rock.
 
 import type { Rng } from './dice.ts'
-import { dungeon } from './dungeon.ts'
+import { dungeon, type DungeonLayout } from './dungeon.ts'
 import { colOf, distance, edgeBetween, edgeHexes, indexOf, neighbours, rowOf, type Grid } from './hex.ts'
+import type { Pt, Rect } from './mapArt.ts'
 import {
   addObject, MAP_LIMITS, newMap, typeDef, updateObject, variantIds, variantLabel, variantSetOf, type MapDoc, type MapObject,
 } from './mapModel.ts'
-import { encodeRuns } from './runs.ts'
+import { blockRect, crosses, edgeProbe, lineShape, rectOf, rectShape, rectWalls, shapeEdges, shapeHexes } from './mapShape.ts'
+import { decodeRuns, encodeRuns } from './runs.ts'
 
 export { edgesTouch } from './dungeon.ts'
 
@@ -335,16 +337,21 @@ export function generateMap(kind: GeneratorId, name: string, size: string, seed:
     const owned = new Map<string, number[]>()
     for (const [e, key] of built.walls) { if (!owned.has(key)) owned.set(key, []); owned.get(key)!.push(e) }
     const wallOf = new Map<string, string>()
+    /** How many objects each key's walls took: more than one, and they keep their hexes' look. */
+    const pieces = new Map<string, number>()
     // A room's own walls, then the walls it shares with another room (VTTER-213), then the hallways'.
     const order = (key: string) => ({ r: 0, s: 1e6, h: 2e6 })[key[0] as 'r' | 's' | 'h'] + Number(key.slice(1).split('-')[0]) * 1e3 + Number(key.split('-')[1] ?? 0)
     for (const [key, edges] of [...owned].sort(([a], [b]) => order(a) - order(b))) {
       const [k, other] = key.slice(1).split('-').map(Number)
       edges.sort((x, y) => x - y)
+      const before = map.objects.length
       wallOf.set(key, key[0] === 'h'
         ? wallsOf(halls[k], `Walls of ${hallName[k]}`, edges, built.halls[k].natural ? 'rock' : undefined)
         : wallsOf(rooms[k], key[0] === 's' ? `Wall between ${built.rooms[k].name} and ${built.rooms[other].name}` : `Walls of ${built.rooms[k].name}`,
           edges, built.rooms[k].wall))
+      pieces.set(key, map.objects.length - before)
     }
+    map = shapeDungeon(map, g, built, rooms, halls, new Map([...wallOf].filter(([key]) => pieces.get(key) === 1)))
     // A door sits on its room, linked to the wall it is in.
     const wallAt = new Map(built.walls)
     built.doors.forEach((d, k) => {
@@ -402,6 +409,153 @@ export function generateMap(kind: GeneratorId, name: string, size: string, seed:
   add('exit', { at: [layout.exit, 1], name: 'Exit' })
   return map
 }
+
+/** The block a set of hexes fills exactly (every column and row it spans), or null. */
+function blockOf(g: Grid, hexes: readonly number[]): { c0: number; r0: number; w: number; h: number } | null {
+  if (!hexes.length) return null
+  const cols = hexes.map(i => colOf(g, i))
+  const rows = hexes.map(i => rowOf(g, i))
+  const c0 = Math.min(...cols)
+  const r0 = Math.min(...rows)
+  const w = Math.max(...cols) - c0 + 1
+  const h = Math.max(...rows) - r0 + 1
+  return new Set(hexes).size === w * h ? { c0, r0, w, h } : null
+}
+
+/** The stretches of `r`'s outline that lie along `q` (on its sides or inside it): a wall two rooms share. */
+function sharedSides(r: Rect, q: Rect): Pt[][] {
+  const out: Pt[][] = []
+  const span = (a0: number, a1: number, b0: number, b1: number) => [Math.max(a0, b0), Math.min(a1, b1)]
+  const within = (v: number, lo: number, hi: number) => v >= lo - 1e-6 && v <= hi + 1e-6
+  for (const y of [r.y0, r.y1]) {
+    const [a, b] = span(r.x0, r.x1, q.x0, q.x1)
+    if (within(y, q.y0, q.y1) && b - a > 1e-6) out.push([[a, y], [b, y]])
+  }
+  for (const x of [r.x0, r.x1]) {
+    const [a, b] = span(r.y0, r.y1, q.y0, q.y1)
+    if (within(x, q.x0, q.x1) && b - a > 1e-6) out.push([[x, a], [x, b]])
+  }
+  return out
+}
+
+/**
+ * Store the shapes a dungeon is built from (VTTER-216): each room and straight hallway a rectangle round its block of
+ * hexes, and each of their walls a line along that rectangle, broken where a hallway opens into it, another room
+ * shares the side, or a grotto's tunnel comes in. A grotto, its tunnel and their walls keep their hexes' natural look.
+ *
+ * A wall's `at` is what its line crosses. Together the lines block every edge the layout walled, plus at most a
+ * slantwise step between two parts where a hallway's end hex meets a room's corner hex: the drawn walls meet there, so
+ * the rules follow the drawing and that step closes (the hallway's straight opening stays). A line that would block
+ * anything else, or leave a walled edge open, keeps its hexes' look instead.
+ */
+function shapeDungeon(map: Omit<MapDoc, 'id' | 'updatedAt'>, g: Grid, built: DungeonLayout, rooms: string[], halls: string[],
+  wallOf: Map<string, string>): Omit<MapDoc, 'id' | 'updatedAt'> {
+  const rectFor = (hexes: number[]) => {
+    const b = blockOf(g, hexes)
+    if (!b) return null
+    const shape = rectShape(blockRect(b.c0, b.r0, b.w, b.h))
+    const want = [...new Set(hexes)].sort((x, y) => x - y)
+    const got = shapeHexes(g, shape)
+    return got.length === want.length && got.every((v, k) => v === want[k]) ? shape : null
+  }
+  // The shaped parts: rooms (`r<k>`) and hallways (`h<k>`), each with its rectangle, and which part each hex is in.
+  const parts: { key: string; id: string; rect: Rect; hexes: number[] }[] = []
+  const set = new Map<string, Partial<MapObject>>()
+  const addPart = (key: string, id: string, hexes: number[], natural: boolean) => {
+    const shape = natural ? null : rectFor(hexes)
+    if (!shape) return
+    parts.push({ key, id, rect: rectOf(shape), hexes })
+    set.set(id, { shape })
+  }
+  built.rooms.forEach((r, k) => addPart(`r${k}`, rooms[k], r.hexes, r.type === 'grotto'))
+  built.halls.forEach((h, k) => addPart(`h${k}`, halls[k], h.hexes, !!h.natural))
+  const partOf = new Int32Array(g.width * g.height).fill(-1)
+  parts.forEach((p, n) => { for (const i of p.hexes) partOf[i] = n })
+  const partByKey = new Map(parts.map((p, n) => [p.key, n]))
+
+  // For each pair of touching parts, the walls that hold the edges between them ('' for an open edge).
+  const between = new Map<string, Set<string>>()
+  /** Open edges from a part to floor that has no shape (a grotto's tunnel), by part. */
+  const openings = new Map<number, number[]>()
+  for (let e = 0; e < 3 * g.width * g.height; e++) {
+    const { owner, other } = edgeHexes(g, e)
+    if (other === null) continue
+    const [pa, pb] = [partOf[owner], partOf[other]]
+    if (pa === pb) continue
+    const held = built.walls.get(e) ?? ''
+    if (pa >= 0 && pb >= 0) {
+      for (const k of [`${pa}>${pb}`, `${pb}>${pa}`]) {
+        if (!between.has(k)) between.set(k, new Set())
+        between.get(k)!.add(held)
+      }
+    } else if (!held && built.open[pa >= 0 ? other : owner]) {
+      const n = pa >= 0 ? pa : pb
+      if (!openings.has(n)) openings.set(n, [])
+      openings.get(n)!.push(e)
+    }
+  }
+  /** A small cut where an open edge's probe crosses a rectangle's outline. */
+  const cutAt = (r: Rect, e: number): Rect | null => {
+    const [p, q] = edgeProbe(g, e)
+    const sides: [Pt, Pt][] = [[[r.x0, r.y0], [r.x1, r.y0]], [[r.x1, r.y0], [r.x1, r.y1]], [[r.x1, r.y1], [r.x0, r.y1]], [[r.x0, r.y1], [r.x0, r.y0]]]
+    for (const [c, d] of sides) {
+      if (!crosses(p, q, c, d)) continue
+      const den = (q[0] - p[0]) * (d[1] - c[1]) - (q[1] - p[1]) * (d[0] - c[0])
+      const t = ((c[0] - p[0]) * (d[1] - c[1]) - (c[1] - p[1]) * (d[0] - c[0])) / den
+      const [x, y] = [p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1])]
+      return { x0: x - OPENING_HALF, y0: y - OPENING_HALF, x1: x + OPENING_HALF, y1: y + OPENING_HALF }
+    }
+    return null
+  }
+
+  // Each wall's line, from its owner's rectangle: a neighbour's stretch is cut out unless this wall holds an edge
+  // between them (a door at a hallway's end runs across its mouth).
+  const lines = new Map<string, Pt[][]>()
+  for (const [key, id] of wallOf) {
+    if (key[0] === 's') {
+      const [k, other] = key.slice(1).split('-').map(Number)
+      const [a, b] = [partByKey.get(`r${k}`), partByKey.get(`r${other}`)]
+      if (a !== undefined && b !== undefined) lines.set(id, sharedSides(parts[a].rect, parts[b].rect))
+      continue
+    }
+    const n = partByKey.get(key)
+    if (n === undefined) continue
+    const cuts = parts.filter((_, m) => m !== n && !between.get(`${n}>${m}`)?.has(key)).map(p => p.rect)
+    for (const e of openings.get(n) ?? []) { const c = cutAt(parts[n].rect, e); if (c) cuts.push(c) }
+    lines.set(id, rectWalls(parts[n].rect, cuts))
+  }
+
+  // Keep only lines that block walled edges (or a step between two parts), and that together leave none of the
+  // walled edges open.
+  const walled = new Set(built.walls.keys())
+  const allowed = (e: number) => {
+    if (walled.has(e)) return true
+    const { owner, other } = edgeHexes(g, e)
+    return other !== null && partOf[owner] >= 0 && partOf[other] >= 0 && partOf[owner] !== partOf[other]
+  }
+  const original = new Map(map.objects.filter(o => o.type === 'wall').map(o => [o.id, decodeRuns(o.at)]))
+  const derived = new Map<string, number[]>()
+  for (const [id, pts] of lines) {
+    if (!pts.length) continue
+    const edges = shapeEdges(g, lineShape(pts))
+    if (edges.length && edges.every(allowed)) derived.set(id, edges)
+  }
+  const ownerOf = new Map([...built.walls].map(([e, key]) => [e, wallOf.get(key)]))
+  for (let changed = true; changed;) {
+    changed = false
+    const covered = new Set<number>()
+    for (const [id, edges] of original) for (const e of derived.get(id) ?? edges) covered.add(e)
+    for (const e of walled) {
+      const id = ownerOf.get(e)
+      if (!covered.has(e) && id && derived.delete(id)) changed = true
+    }
+  }
+  for (const [id, edges] of derived) set.set(id, { shape: lineShape(lines.get(id)!), at: encodeRuns(edges) })
+  return set.size ? { ...map, objects: map.objects.map(o => (set.has(o.id) ? { ...o, ...set.get(o.id) } : o)) } : map
+}
+
+/** Half the width of the gap a wall line leaves where a grotto's tunnel comes in: less than half the 0.6 between crossings. */
+const OPENING_HALF = 0.25
 
 /** Where the Start and Exit markers are, if the map has them. */
 export function markers(map: Pick<MapDoc, 'objects'>): { start?: number; exit?: number } {
