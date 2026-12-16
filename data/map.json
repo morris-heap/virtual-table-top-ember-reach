@@ -37,29 +37,6 @@
   "shapeKinds": { "area": ["space", "enclosure", "route:fill"], "line": ["route:edge"] },
   "triggers": ["enter", "leave", "start-of-turn", "touch"],
   "frequencies": ["each", "once", "once-per-entity", "once-per-round"],
-  "$brushes": "The map editor's Simple mode (VTTER-120): the brush palette, in order. Each paints its type, with that type's defaults. `place` brushes put one down with a tap; the others paint with a drag. The Eraser is built in. `plainWords` says what a property does now, by its effect, in the words Simple mode shows; {difficultCost} comes from data/core.json movement. A property with no entry shows its own help.",
-  "brushes": [
-    { "id": "floor", "label": "Floor", "type": "room", "icon": "▦" },
-    { "id": "wall", "label": "Wall", "type": "wall", "icon": "▬" },
-    { "id": "door", "label": "Door", "type": "door", "icon": "🚪" },
-    { "id": "water", "label": "Water", "type": "water", "icon": "≈" },
-    { "id": "mud", "label": "Mud", "type": "mud", "icon": "◍" },
-    { "id": "rubble", "label": "Rubble", "type": "rubble", "icon": "⁂" },
-    { "id": "trees", "label": "Trees", "type": "forest", "icon": "♣" },
-    { "id": "start", "label": "Start", "type": "start", "icon": "S", "place": true },
-    { "id": "exit", "label": "Exit", "type": "exit", "icon": "E", "place": true }
-  ],
-  "plainWords": {
-    "enter-cost": "costs {difficultCost} to enter",
-    "blocks-entry": "can't be entered",
-    "blocks-edge": "can't be crossed",
-    "starts-open": "starts open",
-    "secret": "players don't see it until it is found",
-    "trap": "a trap goes off here",
-    "lock": "locked until someone passes its Test",
-    "patrol": "a path someone walks",
-    "shelter": "keeps out what comes from above"
-  },
   "staticSizes": [
     { "id": "small", "label": "Small", "radius": 0, "scale": 0.6 },
     { "id": "medium", "label": "Medium", "radius": 0, "scale": 1 },
