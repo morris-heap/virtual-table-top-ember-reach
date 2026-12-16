@@ -1,6 +1,6 @@
 # ADR 0010: Chat between friends
 
-- **Status:** Accepted (2026-11-26)
+- **Status:** Accepted (2026-11-26). Amended 2026-12-15 for chat at a Game's table (VTTER-88).
 - **Jira:** VTTER-109 (in VTTER-46, UI / UX). Builds on [ADR 0009](0009-friends.md) (friendship, the shared 404) and
   [ADR 0003](0003-backend-dynamodb-lambda.md) (one table, Lambda behind an HTTP API).
 
@@ -72,4 +72,15 @@ no voice or video (scope lock, 2026-11-25), so this is text between two friends 
 - **Unread as a count in the thread.** It needs a read-modify-write on every send and every open. Two timestamps on
   items we already read are cheaper and can't drift into a negative number.
 - **Chat per Game.** A natural follow-up that can reuse this store with the Game id as the thread key. It is left out here
-  because a Game's members aren't all friends, and it needs its own rules for who can read it.
+  because a Game's members aren't all friends, and it needs its own rules for who can read it. *Chosen on 2026-12-15:
+  see below.*
+
+## Update 2026-12-15: chat at a Game's table (not built)
+
+[Decision](../decisions/2026-12-15-game-table-chat.md), VTTER-88. Every member of a Game can chat at its table, friends
+or not. The access rule is **membership**, checked through the caller's member pointer on every call, as for every
+other Game read ([ADR 0006](0006-games.md)); a non-member gets the same 404. One thread per Game, shown in the table log
+with roll cards. It keeps this ADR's limits (plain text, 1000 characters, the per-sender rate limit, expiry by `ttl`,
+numbers in `data/chat.json`) and its shape on the way out (no `sub`, no partition key). The GM can hide a message. The
+thread's key and where it is stored (likely under the Game, keyed by the Game id) are chosen when VTTER-88 is built.
+Friend chat is unchanged.

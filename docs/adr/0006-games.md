@@ -1,6 +1,6 @@
 # ADR 0006: Games
 
-- **Status:** Accepted (2026-11-22). Amended 2026-11-23 for heroes in a Game (VTTER-77), and 2026-12-06 for a hero's live state (VTTER-158).
+- **Status:** Accepted (2026-11-22). Amended 2026-11-23 for heroes in a Game (VTTER-77), 2026-12-06 for a hero's live state (VTTER-158), and 2026-12-15 for moving on to the next adventure (VTTER-230).
 - **Jira:** VTTER-72 (in VTTER-46, UI / UX). Builds on [ADR 0005](0005-profile-and-adventures.md). Follow-ups: VTTER-73 friends list.
 
 ## Context
@@ -77,6 +77,13 @@ Choosing a hero was added by VTTER-77 (below). Playing the scenes themselves com
 
 - *Update 2026-11-29 ([ADR 0014](0014-gamesets-and-property-tables.md)), not built:* a Game will name its GameSet and be
   played from an Adventure or a Scenario, and owning a Game (Host) will be separate from the optional GM role.
+
+- *Update 2026-12-15 ([decision](../decisions/2026-12-15-game-moves-on.md), VTTER-230), not built:* **a Game moves on
+  to the next adventure.** It still plays one adventure at a time, so the Game item's `{source, id}` becomes the
+  *current* adventure, and a history of played adventures (with start and end times) is kept with the Game. When the GM
+  ends an adventure (after the write-back above), they can pick the next one; members, their heroes, settings and the
+  table log carry over, and the adventure state and each hero's live state start fresh. Only the GM moves a Game on, and
+  a solo Game only to a built-in adventure. The item layout comes with VTTER-230.
 
 ## Alternatives considered
 

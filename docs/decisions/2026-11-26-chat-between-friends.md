@@ -27,3 +27,5 @@
 **Affects:** api/ (`chat.ts`, `chat-store.ts`, `/friends/:playerId/messages`, `unread` on `GET /friends`), app/ (`Chat.tsx`,
 the Friends list and top bar), data/chat.json, infra/ (`ttl` on the table),
 docs/adr/0010-friend-chat.md, CLAUDE.md, README.md. No rules text and no game numbers.
+
+*Amended on 2026-12-15 by [Table chat for every member of a Game](2026-12-15-game-table-chat.md) (VTTER-88): members of a Game, friends or not, chat at its table. Chat between friends is unchanged.*
