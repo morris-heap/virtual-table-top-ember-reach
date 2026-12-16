@@ -182,6 +182,14 @@ describe('the map editor', () => {
     expect(screen.getByRole('note')).toHaveTextContent('While it starts open: off.')
   })
 
+  it('tells the author that joined edges make a double door, only while painting a door (VTTER-208)', () => {
+    open()
+    addKind('Route', 'wall')
+    expect(screen.getByText(/Painting Wall/)).not.toHaveTextContent('double door')
+    addKind('Portal', 'door')
+    expect(screen.getByText(/Painting Door/)).toHaveTextContent('Paint joined edges for a double door.')
+  })
+
   it('adds a trap as a Static Object that brings its Hazard and Hidden (VTTER-129)', () => {
     open()
     addKind('Static Object', 'spike-pit')

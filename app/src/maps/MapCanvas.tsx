@@ -7,6 +7,7 @@ import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointer
 import { edgeAt, hexAt, hexCenter, hexCorners, indexOf, type Grid } from '../engine/hex.ts'
 import {
   artKey, artOf, floorGroups, rectRing, shapeParts, boundsOf, bridgeDeck, drawOrder, frameOf, guideOf, openLeaf, portalLength, portalSize, TOKEN_RADIUS, WALL_WIDTH, pickedLook, variantColor, scatterDecor, snapChain, snapSegment, type Bridge, type Guide, smoothRing, traceOutline, type Art, type Decor, type Pt, type Ring, type Texture,
+  DOOR_LOOK, DOOR_THICK, doorPanels, doorSpans, KEYHOLE, openLeaves, type Box, type DoorSpan,
 } from '../engine/mapArt.ts'
 import { isLocked, isSecret, isTrap, startsOpen, typeDef, type MapDoc, type MapObject } from '../engine/mapModel.ts'
 import { portalJumps } from '../engine/mapRules.ts'
@@ -247,6 +248,87 @@ function drawDecor(ctx: CanvasRenderingContext2D, items: Decor[], kind: DecorKin
   }
 }
 
+/** The keyhole's outline, built once (VTTER-208). */
+let keyholePath: Path2D | null = null
+
+/** An upright keyhole DOOR_LOOK.keyhole tall, centred on (x, y) in a frame turned `angle` radians. */
+function drawKeyhole(ctx: CanvasRenderingContext2D, [x, y]: Pt, angle: number, ink: string) {
+  keyholePath ??= new Path2D(KEYHOLE.path)
+  const k = DOOR_LOOK.keyhole / (KEYHOLE.bottom - KEYHOLE.top)
+  ctx.save()
+  ctx.translate(x, y)
+  ctx.rotate(-angle)
+  ctx.scale(k, k)
+  ctx.translate(0, -(KEYHOLE.top + KEYHOLE.bottom) / 2)
+  ctx.fillStyle = ink
+  ctx.fill(keyholePath)
+  ctx.restore()
+}
+
+const boxPath = (ctx: CanvasRenderingContext2D, b: Box) => ctx.rect(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0)
+
+/**
+ * A door (VTTER-208), in world units: one straight light panel, or two for a double door, set into the wall like a
+ * printed dungeon map, with a keyhole on each panel when it is locked. Open, it is a jamb at each end and its leaf
+ * (or both leaves) swung back.
+ */
+function drawDoor(ctx: CanvasRenderingContext2D, d: DoorSpan, look: { ink: string; fill: string; right: string; bottom: string }, open: boolean, locked: boolean) {
+  const angle = Math.atan2(d.b[1] - d.a[1], d.b[0] - d.a[0])
+  const len = d.cut.x1 - d.cut.x0
+  ctx.save()
+  ctx.translate((d.a[0] + d.b[0]) / 2, (d.a[1] + d.b[1]) / 2)
+  ctx.rotate(angle)
+  if (open) {
+    const t = DOOR_THICK / 2
+    ctx.strokeStyle = look.ink
+    ctx.lineCap = 'round'
+    ctx.lineWidth = 0.07
+    ctx.beginPath()
+    for (const x of [-len / 2, len / 2]) { ctx.moveTo(x, -t); ctx.lineTo(x, t) }
+    ctx.stroke()
+    const w = 0.16
+    for (const leaf of openLeaves(len, d.double)) {
+      ctx.setLineDash([0.06, 0.06])
+      ctx.lineWidth = 0.025
+      ctx.beginPath()
+      ctx.arc(leaf.arc.cx, leaf.arc.cy, leaf.arc.r, leaf.arc.from, leaf.arc.to)
+      ctx.stroke()
+      ctx.setLineDash([])
+      // The leaf lies inside the doorway, against its hinge.
+      const x = leaf.hinge[0] < 0 ? leaf.hinge[0] : leaf.hinge[0] - w
+      ctx.fillStyle = look.fill
+      ctx.lineWidth = 0.04
+      ctx.beginPath()
+      ctx.rect(x, leaf.tip[1], w, leaf.hinge[1] - leaf.tip[1])
+      ctx.fill()
+      ctx.stroke()
+    }
+    ctx.restore()
+    return
+  }
+  for (const p of doorPanels(len, angle, d.double)) {
+    // The outline is the panel's own box in ink, with the light fill laid inside it.
+    ctx.fillStyle = look.ink
+    ctx.beginPath()
+    boxPath(ctx, p.box)
+    ctx.fill()
+    ctx.fillStyle = look.fill
+    ctx.beginPath()
+    boxPath(ctx, p.inner)
+    ctx.fill()
+    for (const sh of p.shades) {
+      ctx.fillStyle = sh.side === 'right' ? look.right : look.bottom
+      ctx.beginPath()
+      ctx.moveTo(sh.pts[0][0], sh.pts[0][1])
+      for (const q of sh.pts.slice(1)) ctx.lineTo(q[0], q[1])
+      ctx.closePath()
+      ctx.fill()
+    }
+    if (locked) drawKeyhole(ctx, p.keyhole, angle, look.ink)
+  }
+  ctx.restore()
+}
+
 /** A door, gate, window or opening drawn across its edge, in world units. */
 function drawPortal(ctx: CanvasRenderingContext2D, [a, b]: [Pt, Pt], type: string, c: { ink: string; fill: string; accent: string; gm: string; empty: string }, open = false) {
   const mx = (a[0] + b[0]) / 2
@@ -264,7 +346,7 @@ function drawPortal(ctx: CanvasRenderingContext2D, [a, b]: [Pt, Pt], type: strin
   ctx.strokeStyle = c.ink
   // Starting open (VTTER-129): a door or gate has swung 90° on its hinge, leaving the doorway clear between two
   // jambs; a portcullis is raised, shown as a faint dashed line where its bars come down.
-  if (open && (type === 'door' || type === 'secret-door' || type === 'gate')) {
+  if (open && (type === 'secret-door' || type === 'gate')) {
     const leaf = openLeaf(half * 2)
     ctx.lineCap = 'round'
     ctx.strokeStyle = type === 'secret-door' ? c.gm : c.ink
@@ -307,8 +389,8 @@ function drawPortal(ctx: CanvasRenderingContext2D, [a, b]: [Pt, Pt], type: strin
     return
   }
   switch (type) {
-    case 'door':
     case 'secret-door':
+      // A secret door keeps its old look (a door is drawn by drawDoor, VTTER-208).
       ctx.fillStyle = c.fill
       ctx.fillRect(-half, -t, half * 2, thick)
       if (type === 'secret-door') { ctx.strokeStyle = c.gm; ctx.setLineDash([0.08, 0.06]) }
@@ -426,8 +508,10 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, edg
   // Walls and doors on their outlines, and the floors that share one (by the member's id).
   const snapped = useRef<{
     objects: unknown; mapId: string; lines: Map<string, Path2D>; segs: Map<string, [Pt, Pt][]>
+    /** Each door's panels as laid on its wall (VTTER-208). */
+    doors: Map<string, DoorSpan[]>
     floors: Map<string, { group: string; outline: Path2D; own: Path2D; square: boolean }>
-  }>({ objects: null, mapId: '', lines: new Map(), segs: new Map(), floors: new Map() })
+  }>({ objects: null, mapId: '', lines: new Map(), segs: new Map(), doors: new Map(), floors: new Map() })
   const textures = useRef(new TextureBank())
   const order = useMemo(() => drawOrder(map), [map])
   const gmShape = useMemo(() => {
@@ -528,17 +612,21 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, edg
       }
       const lines = new Map<string, Path2D>()
       const segs = new Map<string, [Pt, Pt][]>()
+      const doors = new Map<string, DoorSpan[]>()
       for (const b of art.current.values()) {
         const a = b.a
         if (a.kind === 'edges') {
           const p = new Path2D()
           addLines(p, a.lines.map(l => snapChain(l, guidesFor(a.o))))
           lines.set(a.o.id, p)
+        } else if (a.kind === 'portal' && a.o.type === 'door') {
+          // Joined edges make one door, drawn once across them all (VTTER-208).
+          doors.set(a.o.id, doorSpans(a.segments, guidesFor(a.o)))
         } else if (a.kind === 'portal') {
           segs.set(a.o.id, a.segments.map(sg => snapSegment(sg, guidesFor(a.o))))
         }
       }
-      snapped.current = { objects: map.objects, mapId, lines, segs, floors }
+      snapped.current = { objects: map.objects, mapId, lines, segs, doors, floors }
     }
 
     const vx0 = -view.x / s
@@ -663,7 +751,25 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, edg
       else if (a.kind === 'hatch') for (const c of a.centres) drawHatch(ctx, c, deck, ink2, startsOpen(a.o, map.gameSet))
     }
 
-    // Walls and fences: one continuous stroke per run of edges, along the outline they lie on.
+    // Walls and fences: one continuous stroke per run of edges, along the outline they lie on. A door takes the place of
+    // the wall it sits in, so the wall stops at the door's ends and never shows behind it (VTTER-208).
+    const cuts = new Path2D()
+    cuts.rect(vx0 - 2, vy0 - 2, vx1 - vx0 + 4, vy1 - vy0 + 4)
+    let anyCut = false
+    for (const b of drawn) {
+      if (b.a.kind !== 'portal') continue
+      for (const d of snapped.current.doors.get(b.a.o.id) ?? []) {
+        const [mx, my] = [(d.a[0] + d.b[0]) / 2, (d.a[1] + d.b[1]) / 2]
+        const angle = Math.atan2(d.b[1] - d.a[1], d.b[0] - d.a[0])
+        const [c, sn] = [Math.cos(angle), Math.sin(angle)]
+        const corners: Pt[] = [[d.cut.x0, d.cut.y0], [d.cut.x1, d.cut.y0], [d.cut.x1, d.cut.y1], [d.cut.x0, d.cut.y1]]
+        corners.forEach(([x, y], k) => (k ? cuts.lineTo : cuts.moveTo).call(cuts, mx + x * c - y * sn, my + x * sn + y * c))
+        cuts.closePath()
+        anyCut = true
+      }
+    }
+    ctx.save()
+    if (anyCut) ctx.clip(cuts, 'evenodd')
     for (const b of drawn) {
       const a = b.a
       const path = a.kind === 'edges' ? snapped.current.lines.get(a.o.id) ?? b.lines : null
@@ -675,6 +781,7 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, edg
       ctx.stroke(path)
       ctx.setLineDash([])
     }
+    ctx.restore()
 
     // Patrols (VTTER-207): a thin dashed line in the GM colour along the path the patrol walks.
     for (const b of drawn) {
@@ -691,6 +798,18 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, edg
       const a = b.a
       if (a.kind !== 'portal') continue
       const locked = isLocked(a.o, map.gameSet)
+      if (a.o.type === 'door') {
+        // A door's look is its own (VTTER-208); a Material the author picked colours it.
+        const own = picked(a.o)
+        const look = {
+          ink: a.o.id === selectedId ? sel : a.o.gmOnly ? gm : DOOR_LOOK.ink,
+          fill: own ?? DOOR_LOOK.fill,
+          right: own ? shade(own, -0.25) : DOOR_LOOK.right,
+          bottom: own ? shade(own, -0.4) : DOOR_LOOK.bottom,
+        }
+        for (const d of snapped.current.doors.get(a.o.id) ?? []) drawDoor(ctx, d, look, startsOpen(a.o, map.gameSet), locked)
+        continue
+      }
       for (const seg of snapped.current.segs.get(a.o.id) ?? a.segments) {
         drawPortal(ctx, seg, a.o.type, {
           ink: a.o.id === selectedId ? sel : a.o.gmOnly ? gm : ink,

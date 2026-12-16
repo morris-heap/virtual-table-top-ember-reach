@@ -190,7 +190,7 @@ Not from the cartography program: added at the author's request ([decision](../d
 | `size` | Static Object | Small and Medium cover one hex; Large 7, Huge 19, Giant 37, drawn as one |
 
 The **Dungeon** generator (was *Rooms and corridors*) puts a door where each hallway leaves a room (a double door onto
-a wide hallway), with never two doors of a room side by side. Secret doors lead only to one or two Hidden **secret
+a wide hallway, across the four edges of the wall beside two room hexes, VTTER-208), with never two doors of a room side by side. Secret doors lead only to one or two Hidden **secret
 rooms**, each by a secret passage. Rooms are at least 4 × 4, the Boss room is the biggest, and hallways are mostly
 2–3 hexes wide. Each room and passage holds its own walls, and each door sits on its room. Room walls get a seeded
 material (ice, flesh, bone…); some hallways wind as tunnels; and grottos hold underground lakes of a seeded liquid

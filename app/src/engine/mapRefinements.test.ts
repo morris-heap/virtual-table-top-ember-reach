@@ -5,8 +5,8 @@ import character from '../../../data/character.json'
 import core from '../../../data/core.json'
 import mapData from '../../../data/map.json'
 import materials from '../../../data/materials.json'
-import { distance, edgeBetween, edgeHexes, neighbours } from './hex.ts'
-import { variantColor, artOf } from './mapArt.ts'
+import { distance, edgeBetween, edgeHexes, edgeSegment, neighbours } from './hex.ts'
+import { chainSegments, variantColor, artOf } from './mapArt.ts'
 import { edgesTouch, GENERATORS, generateMap, markers } from './mapGen.ts'
 import {
   addObject, effectiveProps, footprint, isLocked, joinsCombat, linksLine, linkPortals, mapWarnings, newMap, patrolOf, propertyDef, setPatrol,
@@ -294,16 +294,35 @@ describe('the Dungeon generator (VTTER-207)', () => {
     }
   })
 
-  it('hangs a double door, two edges side by side, where a wide hallway meets a room', () => {
+  it('hangs a double door across the wall beside two hexes where a wide hallway meets a room (VTTER-208)', () => {
     const doubles = dungeons.flatMap(m => m.objects.filter(o => o.name?.startsWith('Double door')).map(d => ({ m, d })))
     expect(doubles.length).toBeGreaterThan(0)
     for (const { m, d } of doubles) {
-      const [a, b] = decodeRuns(d.at)
-      expect(b).toBeDefined()
+      const edges = decodeRuns(d.at)
       expect(d.type).toBe('door') // a secret door is always one leaf
-      // The two leaves meet end to end: one opening.
-      expect(edgesTouch(m, a, b), d.name).toBe(true)
+      expect(edges, d.name).toHaveLength(4)
+      // One unbroken chain along the wall, two hexes long: 3 along a row, about 3.46 down a column.
+      const chains = chainSegments(edges.map(e => edgeSegment(m, e, 1)))
+      expect(chains, d.name).toHaveLength(1)
+      const line = chains[0]
+      const long = Math.hypot(line[line.length - 1][0] - line[0][0], line[line.length - 1][1] - line[0][1])
+      expect(long, d.name).toBeGreaterThanOrEqual(3 - 1e-6)
+      expect(long, d.name).toBeLessThanOrEqual(2 * Math.sqrt(3) + 1e-6)
+      // Every edge is walled, so the door is the only way through.
+      const walled = new Set(m.objects.filter(o => o.type === 'wall').flatMap(o => decodeRuns(o.at)))
+      for (const e of edges) expect(walled.has(e), d.name).toBe(true)
     }
+    // Each edge of a door belongs to that door alone.
+    for (const m of dungeons) {
+      const all = m.objects.filter(o => o.type === 'door' || o.type === 'secret-door').flatMap(o => decodeRuns(o.at))
+      expect(new Set(all).size).toBe(all.length)
+    }
+  })
+
+  it('still counts two edges that meet end to end as touching', () => {
+    const e = edgeBetween(grid, 11, neighbours(grid, 11)[0])!
+    const f = edgeBetween(grid, 11, neighbours(grid, 11)[1])!
+    expect(edgesTouch(grid, e, f)).toBe(true)
   })
 
   it('makes no cramped rooms, and the Boss room the biggest of all', () => {

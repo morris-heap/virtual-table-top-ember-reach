@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import mapData from '../../../data/map.json'
 import { DIRECTIONS, edgeHexes, edgesAround, edgeSegment, hexAt, hexCenter, hexCount, indexOf, neighbour, ownedEdge, type Grid } from './hex.ts'
 import {
+  DOOR_LOOK, DOOR_THICK, doorPanels, doorSpans, KEYHOLE, openLeaves, type DoorPanel,
   artKey, artOf, BRIDGE_WIDTH, bridgeDeck, openLeaf, bridgeOf, PASSAGE_WIDTH, portalLength, portalSize, TOKEN_RADIUS, WALL_WIDTH, chainSegments, frameOf, guideOf, relax, shapeParts, snapChain, snapSegment, type Guide, drawOrder, edgeChains, hasTexture, isWide, pointInRings, routeLines, scatterDecor, shapeOf,
   smoothLine, runSquares, squaresFor, squareOf, textureOf, traceOutline, type Pt,
 } from './mapArt.ts'
@@ -525,9 +526,9 @@ describe('bridge size (VTTER-126)', () => {
 })
 
 describe('door and bridge proportions (VTTER-128)', () => {
-  it('fills the whole gap with a door, secret door, gate or portcullis, at the wall thickness', () => {
+  it('fills the whole gap with a door, secret door, gate or portcullis, a door thicker than the wall (VTTER-208)', () => {
     for (const type of ['door', 'secret-door', 'gate', 'portcullis']) {
-      expect(portalSize(type), type).toMatchObject({ span: 1, thick: WALL_WIDTH })
+      expect(portalSize(type), type).toMatchObject({ span: 1, thick: type === 'door' ? DOOR_THICK : WALL_WIDTH })
       // A long gap is filled end to end.
       expect(portalLength(type, 3)).toBe(3)
     }
@@ -582,5 +583,164 @@ describe('an open door (VTTER-129)', () => {
     // Its swing is a quarter circle about the hinge, from the open leaf to the far jamb.
     expect(arc).toEqual({ cx: -0.7, cy: 0, r: 1.4, from: -Math.PI / 2, to: 0 })
     expect(arc.cx + arc.r * Math.cos(arc.to)).toBeCloseTo(0.7)
+  })
+})
+
+describe('doors (VTTER-208)', () => {
+  const seg = (e: number) => edgeSegment(g, e, 1) as [Pt, Pt]
+  const length = (d: { a: Pt; b: Pt }) => Math.hypot(d.b[0] - d.a[0], d.b[1] - d.a[1])
+  // Room hex A at (4, 4) is in an even column, so it sits half a hex higher than B at (5, 4) beside it.
+  const A = at(4, 4)
+  /** The wall along the top of A and B: A's north-west, north and north-east sides, then B's north side. */
+  const topWall = () => [ownedEdge(g, neighbour(g, A, 'nw')!, 2), ownedEdge(g, A, 0), ownedEdge(g, A, 1), ownedEdge(g, at(5, 4), 0)]
+  /** The wall down the east side of A and the hex below it. */
+  const sideWall = () => [A, at(4, 5)].flatMap(h => [ownedEdge(g, h, 1), ownedEdge(g, h, 2)])
+  const hut = () => [at(6, 5), ...ring(6, 5)]
+  const hutGuide = () => guideOf([shapeParts(g, hut(), 'm|hut')])
+  /** The hut's boundary edges, in order round it. */
+  const hutWall = () => {
+    const set = new Set(hut())
+    const edges = hut().flatMap(h => edgesAround(g, h)).filter(e => {
+      const { owner, other } = edgeHexes(g, e)
+      return set.has(owner) !== (other !== null && set.has(other))
+    })
+    return [...new Set(edges)]
+  }
+
+  it('draws a door more than twice as thick as a wall, at the size the ticket gives', () => {
+    expect(DOOR_THICK).toBe(0.6)
+    expect(DOOR_THICK).toBeGreaterThan(2 * WALL_WIDTH)
+    expect(DOOR_LOOK).toMatchObject({ outline: 0.06, shade: 0.1, keyhole: 0.27, fill: '#fbfaf5', ink: '#2b2926' })
+  })
+
+  it('lays a single door as snapSegment does, passage-long', () => {
+    const e = hutWall()[0]
+    const [d] = doorSpans([seg(e)], [hutGuide()])
+    expect(d.double).toBe(false)
+    expect([d.a, d.b]).toEqual(snapSegment(seg(e), [hutGuide()]))
+    expect(d.cut.x1 - d.cut.x0).toBeCloseTo(portalLength('door', length(d)))
+    expect(d.cut.y1).toBeGreaterThanOrEqual(DOOR_THICK / 2)
+  })
+
+  it('makes a double door two hexes wide along a row (3) or down a column (about 3.46), straight across its edges', () => {
+    const [top] = doorSpans(topWall().map(seg), [])
+    expect(top.double).toBe(true)
+    expect(length(top)).toBeCloseTo(3)
+    expect(top.a[1]).toBeCloseTo(top.b[1]) // level
+    const [side] = doorSpans(sideWall().map(seg), [])
+    expect(side.double).toBe(true)
+    expect(length(side)).toBeCloseTo(2 * Math.sqrt(3))
+    expect(side.a[0]).toBeCloseTo(side.b[0]) // upright
+    for (const d of [top, side]) expect(d.cut.x1 - d.cut.x0).toBeCloseTo(length(d))
+  })
+
+  it('draws joined edges once, whatever order they are stored in, and separate edges as separate doors', () => {
+    expect(doorSpans([...topWall()].reverse().map(seg), [])).toHaveLength(1)
+    const far = ownedEdge(g, at(9, 8), 0)
+    const spans = doorSpans([seg(ownedEdge(g, A, 0)), seg(far)], [])
+    expect(spans.map(d => d.double)).toEqual([false, false])
+  })
+
+  it('runs a double door on a curved wall straight from one end of its gap to the other, and cuts the wall behind it', () => {
+    const gd = hutGuide()
+    // Three joined sides of the round hut.
+    const chain = chainSegments(hutWall().map(seg))[0]
+    const three = chain.slice(0, 4)
+    const segs = three.slice(1).map((p, k) => [three[k], p] as [Pt, Pt])
+    const [d] = doorSpans(segs, [gd])
+    const curve = snapChain(three, [gd])
+    expect(d.double).toBe(true)
+    expect(d.a).toEqual(curve[0])
+    expect(d.b).toEqual(curve[curve.length - 1])
+    // Every point of the wall it replaces lies inside the cut, with half a wall to spare.
+    const ux = (d.b[0] - d.a[0]) / length(d)
+    const uy = (d.b[1] - d.a[1]) / length(d)
+    const m: Pt = [(d.a[0] + d.b[0]) / 2, (d.a[1] + d.b[1]) / 2]
+    for (const p of curve) {
+      const along = (p[0] - m[0]) * ux + (p[1] - m[1]) * uy
+      const across = Math.abs(-(p[0] - m[0]) * uy + (p[1] - m[1]) * ux)
+      expect(Math.abs(along)).toBeLessThanOrEqual(d.cut.x1 + 1e-9)
+      expect(across + WALL_WIDTH / 2).toBeLessThanOrEqual(d.cut.y1 + 1e-9)
+    }
+  })
+
+  /** The way a shade strip faces, on screen, for a door turned `angle`: from its inner edge to its outer edge. */
+  function facing(sh: DoorPanel['shades'][number], angle: number): Pt {
+    const [p, q, r, s] = sh.pts
+    const nx = (p[0] + q[0] - r[0] - s[0]) / 2
+    const ny = (p[1] + q[1] - r[1] - s[1]) / 2
+    const l = Math.hypot(nx, ny)
+    return [(nx * Math.cos(angle) - ny * Math.sin(angle)) / l, (nx * Math.sin(angle) + ny * Math.cos(angle)) / l]
+  }
+
+  it('matches door-single.svg: one panel, an outline inside its bounds, a keyhole in the middle of the light area', () => {
+    const [p, ...rest] = doorPanels(1.4, 0, false)
+    expect(rest).toHaveLength(0)
+    expect(p.box).toEqual({ x0: -0.7, x1: 0.7, y0: -0.3, y1: 0.3 })
+    for (const [k, v] of Object.entries({ x0: -0.64, x1: 0.64, y0: -0.24, y1: 0.24 })) expect(p.inner[k as keyof typeof p.inner]).toBeCloseTo(v)
+    // The SVG (100 px a hex radius) puts the keyhole at (65, 25) in a 140 × 60 door: (−0.05, −0.05) from the middle.
+    expect(p.keyhole[0]).toBeCloseTo(-0.05)
+    expect(p.keyhole[1]).toBeCloseTo(-0.05)
+    // Right strip: (134,6) (134,54) (124,44) (124,16); bottom strip: (134,54) (6,54) (16,44) (124,44), mitred both ends.
+    const right = p.shades.find(s => s.side === 'right')!.pts.map(([x, y]) => [x * 100 + 70, y * 100 + 30].map(n => Math.round(n)))
+    const bottom = p.shades.find(s => s.side === 'bottom')!.pts.map(([x, y]) => [x * 100 + 70, y * 100 + 30].map(n => Math.round(n)))
+    expect(right).toEqual([[134, 6], [134, 54], [124, 44], [124, 16]])
+    expect(bottom).toEqual([[6, 54], [134, 54], [124, 44], [16, 44]])
+  })
+
+  it('matches door-double.svg: two equal panels, a line between as wide as the outline, no shading where they meet', () => {
+    const [l, r] = doorPanels(3, 0, true)
+    expect(l.box.x1 - l.box.x0).toBeCloseTo(r.box.x1 - r.box.x0)
+    expect(r.inner.x0 - l.inner.x1).toBeCloseTo(DOOR_LOOK.outline)
+    expect(l.shades.map(s => s.side)).toEqual(['bottom'])
+    expect(r.shades.map(s => s.side).sort()).toEqual(['bottom', 'right'])
+    // The left panel's bottom strip ends square against the meeting line: (147,54) (147,44) in the SVG.
+    const px = l.shades[0].pts.map(([x, y]) => [x * 100 + 150, y * 100 + 30].map(n => Math.round(n)))
+    expect(px).toEqual([[6, 54], [147, 54], [147, 44], [16, 44]])
+  })
+
+  it('keeps the shading on the sides facing screen right and bottom, and the keyhole on the light, whichever way it turns', () => {
+    for (const angle of [0, Math.PI / 3, Math.PI / 2, (2 * Math.PI) / 3, Math.PI, (3 * Math.PI) / 2, -Math.PI / 3, -Math.PI / 6]) {
+      for (const double of [false, true]) {
+        const panels = doorPanels(3, angle, double)
+        const all = panels.flatMap(p => p.shades)
+        const right = all.filter(s => s.side === 'right').map(s => facing(s, angle))
+        const bottom = all.filter(s => s.side === 'bottom').map(s => facing(s, angle))
+        expect(bottom.length, `${angle}`).toBeGreaterThan(0)
+        for (const [, y] of bottom) expect(y, `bottom at ${angle}`).toBeGreaterThan(0.4)
+        for (const [x] of right) expect(x, `right at ${angle}`).toBeGreaterThan(0.4)
+        for (const p of panels) {
+          expect(p.keyhole[0]).toBeGreaterThan(p.inner.x0)
+          expect(p.keyhole[0]).toBeLessThan(p.inner.x1)
+          expect(p.keyhole[1]).toBeGreaterThan(p.inner.y0)
+          expect(p.keyhole[1]).toBeLessThan(p.inner.y1)
+        }
+        if (double) {
+          // Nothing shaded along the meeting line.
+          for (const sh of panels[0].shades) expect(sh.pts.every(([x]) => Math.abs(x - panels[0].inner.x1) < 1e-9)).toBe(false)
+          for (const sh of panels[1].shades) expect(sh.pts.every(([x]) => Math.abs(x - panels[1].inner.x0) < 1e-9)).toBe(false)
+        }
+      }
+    }
+  })
+
+  it('opens a double door as two leaves, hinged at either end, that meet in the middle when shut', () => {
+    const [l, r] = openLeaves(3, true)
+    expect(l.hinge).toEqual([-1.5, 0])
+    expect(r.hinge).toEqual([1.5, 0])
+    for (const leaf of [l, r]) {
+      expect(Math.hypot(leaf.tip[0] - leaf.hinge[0], leaf.tip[1] - leaf.hinge[1])).toBeCloseTo(1.5)
+      expect(leaf.tip[1]).toBeLessThan(0) // both swing to the same side
+      // Each swing is a quarter circle ending at the middle of the doorway.
+      expect(leaf.arc.to - leaf.arc.from).toBeCloseTo(Math.PI / 2)
+    }
+    expect(l.arc.cx + l.arc.r * Math.cos(l.arc.to)).toBeCloseTo(0)
+    expect(r.arc.cx + r.arc.r * Math.cos(r.arc.from)).toBeCloseTo(0)
+    expect(openLeaves(1.4, false)).toEqual([openLeaf(1.4)])
+  })
+
+  it('scales the keyhole by its real top and bottom', () => {
+    expect(KEYHOLE.top).toBeCloseTo(-6.92, 2)
+    expect(KEYHOLE.bottom).toBe(7)
   })
 })

@@ -522,10 +522,52 @@ interface Door {
   edge: number; room: number; secret: boolean
   /** The hallway hex it opens onto. */
   hall: number
-  /** The edges it covers: one, or two side by side for a double door onto a wide hallway (VTTER-207). */
-  /** The room's own hexes behind each edge. */
+  /** The room's own hexes behind its edges. */
   roomHexes: number[]
+  /** The edges it covers: one, or a chain of them along the wall for a double door onto a wide hallway (VTTER-208). */
   edges: number[]
+}
+
+/** The end of edge `e` that edge `next` doesn't share, so a chain of edges can be walked to its far ends. */
+function farEnd(g: Grid, e: number, next: number): [number, number] {
+  const q = edgeSegment(g, next, 1)
+  return edgeSegment(g, e, 1).find(([x, y]) => !q.some(([u, v]) => Math.abs(x - u) < 1e-6 && Math.abs(y - v) < 1e-6))!
+}
+
+/** How many edges a double door covers: the wall beside two neighbouring hexes, 3 to 3.5 hex radii (VTTER-208). */
+const DOUBLE_EDGES = 4
+
+/**
+ * A double door's edges (VTTER-208): the wall beside room hex `a` and a neighbour of it in the same room, as one
+ * chain of DOUBLE_EDGES edges that includes `first`, so an Entity can pass anywhere the open door shows a gap. Of
+ * the chains along the wall it takes the straightest (the longest from end to end, 3 along a row of hexes and about
+ * 3.46 down a column), never one that turns a room's corner, and only beside a neighbour the hallway also reaches.
+ * Null when there is none, and the door is a single door.
+ */
+function doubleDoorEdges(g: Grid, roomOf: Int32Array, room: number, a: number, first: number, hall: Set<number>,
+  taken: (e: number) => boolean): number[] | null {
+  let best: { edges: number[]; long: number } | null = null
+  for (const b of neighbours(g, a)) {
+    if (roomOf[b] !== room || !neighbours(g, b).some(x => hall.has(x) && roomOf[x] !== room)) continue
+    const wall = [...new Set([a, b].flatMap(h => neighbours(g, h).filter(x => roomOf[x] !== room).map(x => edgeBetween(g, h, x)!)))]
+    // Walk the wall from one end: two hexes side by side give one unbroken chain.
+    const touching = (e: number) => wall.filter(f => f !== e && edgesTouch(g, e, f))
+    const start = wall.find(e => touching(e).length === 1)
+    if (start === undefined) continue
+    const chain = [start]
+    for (let next: number | undefined = touching(start)[0]; next !== undefined && !chain.includes(next);) {
+      chain.push(next)
+      next = touching(next).find(f => !chain.includes(f))
+    }
+    for (let k = 0; k + DOUBLE_EDGES <= chain.length; k++) {
+      const edges = chain.slice(k, k + DOUBLE_EDGES)
+      if (!edges.includes(first) || edges.some(e => e !== first && taken(e))) continue
+      const [p, q] = [farEnd(g, edges[0], edges[1]), farEnd(g, edges[edges.length - 1], edges[edges.length - 2])]
+      const long = Math.hypot(q[0] - p[0], q[1] - p[1])
+      if (long >= 2.9 && (!best || long > best.long + 1e-6)) best = { edges, long }
+    }
+  }
+  return best?.edges ?? null
 }
 
 /** True when two hallway hexes are joined by open floor outside the rooms, within a few steps. */
@@ -557,6 +599,7 @@ function doorsOf(g: Grid, l: Layout): { doors: Door[]; walls: number[]; openings
   const doors = new Map<number, Door>()
   const walls = new Set<number>()
   const openings = new Set<number>()
+  const doorAt = (e: number) => [...doors.values()].some(d => d.edges.includes(e))
   // Every step of a route between a room and a hallway is a doorway, even onto a hallway dug for another route.
   for (const r of l.routes ?? []) {
     const steps: { k: number; edge: number; room: number }[] = []
@@ -574,8 +617,8 @@ function doorsOf(g: Grid, l: Layout): { doors: Door[]; walls: number[]; openings
       const roomHex = roomOf[r.route[s.k]] >= 0 ? r.route[s.k] : r.route[s.k - 1]
       // A natural tunnel opens straight into a room, where it dug the hex itself. Crossing other floor, it uses a door.
       const open = (short && j === 0) || (r.link.style === 'natural' && own.has(hall))
-      if (open) { if (!doors.has(s.edge)) openings.add(s.edge); return }
-      if (doors.has(s.edge)) return
+      if (open) { if (!doorAt(s.edge)) openings.add(s.edge); return }
+      if (doorAt(s.edge)) return
       // Only a secret passage has a secret door, where it leaves the room it hides from. It enters its secret room by
       // an ordinary door (VTTER-207).
       const secret = r.link.secret === true && s.room === r.link.joins[0]
@@ -596,16 +639,11 @@ function doorsOf(g: Grid, l: Layout): { doors: Door[]; walls: number[]; openings
           return
         }
       }
-      // A hallway two or more hexes wide meets the room with a double door: a second edge beside the first, between its
-      // own floor and the same room (VTTER-207). A secret door stays one leaf.
-      const second = !secret && (r.link.width ?? 1) >= 2
-        ? [hall, ...neighbours(g, hall)].filter(h => own.has(h) && roomOf[h] < 0)
-          .flatMap(h => neighbours(g, h).filter(x => roomOf[x] === s.room && (x === roomHex || neighbours(g, roomHex).includes(x)))
-            .map(x => edgeBetween(g, h, x)!))
-          .find(e => e !== s.edge && !doors.has(e) && edgesTouch(g, e, s.edge))
-        : undefined
-      const edges = second === undefined ? [s.edge] : [s.edge, second]
-      const roomHexes = edges.map(e => { const h = edgeHexes(g, e); return roomOf[h.owner] === s.room ? h.owner : h.other! })
+      // A hallway two or more hexes wide meets the room with a double door across the wall beside two of the room's
+      // hexes (VTTER-207, VTTER-208). A secret door stays one leaf.
+      const wide = !secret && (r.link.width ?? 1) >= 2
+      const edges = (wide && doubleDoorEdges(g, roomOf, s.room, roomHex, s.edge, own, doorAt)) || [s.edge]
+      const roomHexes = [...new Set(edges.map(e => { const h = edgeHexes(g, e); return roomOf[h.owner] === s.room ? h.owner : h.other! }))]
       doors.set(s.edge, { edge: s.edge, edges, room: s.room, hall, secret, roomHexes })
     })
   }

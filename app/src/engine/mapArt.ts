@@ -633,7 +633,7 @@ export function bridgeDeck(b: Bridge): { cx: number; cy: number; angle: number; 
     : { cx: b.cx, cy: b.cy, angle: angle + Math.PI / 2, long: b.width, short: along }
 }
 
-/** A wall's stroke width, in hex radii. Doors and gates match it, so they fill the wall's line. */
+/** A wall's stroke width, in hex radii. Gates, portcullises and secret doors match it, so they fill the wall's line. */
 export const WALL_WIDTH = 0.26
 
 /** The radius of a Static Object's or Entity's token disc, in hex radii. */
@@ -662,12 +662,14 @@ export function openLeaf(len: number): { hinge: Pt; tip: Pt; arc: { cx: number; 
 /**
  * How big an edge Portal is drawn (VTTER-128): a share of its gap (`span`), never less than `min` long, and a
  * thickness, all in hex radii. Doors, secret doors, gates, portcullises, openings and holes are passages: they fill
- * their gap at the wall's thickness and are at least PASSAGE_WIDTH wide. Windows and arrow slits are set into the
- * wall, so they are thinner, and an arrow slit is narrow.
+ * their gap and are at least PASSAGE_WIDTH wide. A door is thicker than its wall so it stands out (VTTER-208); the
+ * others are at the wall's thickness. Windows and arrow slits are set into the wall, so they are thinner, and an
+ * arrow slit is narrow.
  */
 export function portalSize(type: string): { span: number; thick: number; min: number } {
   switch (type) {
-    case 'door': case 'secret-door': case 'gate': case 'portcullis': return { span: 1, thick: WALL_WIDTH, min: PASSAGE_WIDTH }
+    case 'door': return { span: 1, thick: DOOR_THICK, min: PASSAGE_WIDTH }
+    case 'secret-door': case 'gate': case 'portcullis': return { span: 1, thick: WALL_WIDTH, min: PASSAGE_WIDTH }
     case 'window': return { span: 0.9, thick: 0.12, min: 0 }
     case 'arrow-slit': return { span: 0.35, thick: 0.12, min: 0 }
     default: return { span: 1, thick: 0.32, min: PASSAGE_WIDTH } // an opening or a hole: jambs at each end
@@ -678,6 +680,130 @@ export function portalSize(type: string): { span: number; thick: number; min: nu
 export const portalLength = (type: string, gap: number) => {
   const { span, min } = portalSize(type)
   return Math.max(gap * span, min)
+}
+
+/** How thick a door is drawn, in hex radii: more than twice a wall, so it reads at a glance (VTTER-208). */
+export const DOOR_THICK = 0.6
+
+/**
+ * How a door is drawn (VTTER-208), like a printed dungeon map: a light panel with a dark outline inside its bounds,
+ * and a shaded strip on the sides that face screen right and screen bottom. Sizes in hex radii.
+ */
+export const DOOR_LOOK = {
+  fill: '#fbfaf5', ink: '#2b2926', outline: 0.06, shade: 0.1, right: '#b9b6ae', bottom: '#8f8c86', keyhole: 0.27,
+} as const
+
+/**
+ * The keyhole on a locked door (VTTER-208), in its own 14-unit box around (0, 0): a round top over a flared foot.
+ * `top` and `bottom` are its highest and lowest points, so it can be scaled to a height and centred.
+ */
+export const KEYHOLE = { path: 'M-1.9 0.6 A4 4 0 1 1 1.9 0.6 L3.4 7 L-3.4 7 Z', top: 0.6 - Math.sqrt(16 - 1.9 ** 2) - 4, bottom: 7 }
+
+/** A rectangle in a door's own frame: x along the door from one end to the other, y across it. */
+export interface Box { x0: number; x1: number; y0: number; y1: number }
+
+/**
+ * A door laid on its wall (VTTER-208), in world units: it runs straight from `a` to `b` and is two panels when
+ * `double`. The wall is cleared from `cut`, a box in the door's frame centred on the middle of a to b.
+ */
+export interface DoorSpan { a: Pt; b: Pt; double: boolean; cut: Box }
+
+/** How far a point lies from the line through a and b. */
+function offLine([a, b]: [Pt, Pt], p: Pt): number {
+  const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1
+  return Math.abs((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])) / len
+}
+
+/**
+ * Where a door's edges are drawn (VTTER-208). Edges that join end to end make one door. A lone edge is a single
+ * door, laid on its stretch of the wall's curve as `snapSegment` lays it, `portalLength` long. Two or more make a
+ * double door that runs straight from one end of its stretch of wall to the other, at least two passages long.
+ * The cut is as long as the door and wide enough to cover the wall it replaces, so no wall shows behind it.
+ */
+export function doorSpans(segments: [Pt, Pt][], guides: Guide[]): DoorSpan[] {
+  return chainSegments(segments).map(chain => {
+    const curve = snapChain(chain, guides)
+    const double = chain.length > 2
+    const [a, b] = double ? [curve[0], curve[curve.length - 1]] : snapSegment([chain[0], chain[1]], guides)
+    const gap = Math.hypot(b[0] - a[0], b[1] - a[1])
+    const half = (double ? Math.max(gap, 2 * PASSAGE_WIDTH) : portalLength('door', gap)) / 2
+    const across = Math.max(DOOR_THICK / 2, ...curve.map(p => offLine([a, b], p) + WALL_WIDTH / 2 + 0.02))
+    return { a, b, double, cut: { x0: -half, x1: half, y0: -across, y1: across } }
+  })
+}
+
+/** One panel of a door (VTTER-208), in the door's frame. */
+export interface DoorPanel {
+  /** The panel's whole box. Its outline is drawn inside it. */
+  box: Box
+  /** The light fill, inside the outline. */
+  inner: Box
+  /** The shaded strips, each four corners inside the outline, on the sides that face screen right and bottom. */
+  shades: { side: 'right' | 'bottom'; pts: Pt[] }[]
+  /** The middle of the light area left inside the shading, where a keyhole is centred. */
+  keyhole: Pt
+}
+
+type Side = 'x0' | 'x1' | 'y0' | 'y1'
+const NORMAL: Record<Side, Pt> = { x0: [-1, 0], x1: [1, 0], y0: [0, -1], y1: [0, 1] }
+
+/**
+ * The panels of a door `len` long, turned `angle` radians on screen (VTTER-208): one, or two equal halves meeting
+ * at x = 0. Each panel's outline is DOOR_LOOK.outline wide inside it, and half that where two halves meet, so the line
+ * between them is as wide as the outline. The shading goes on the sides that face screen right and screen bottom,
+ * whichever way the door is turned, never where the halves meet. Each strip is mitred at 45° at its ends, except an
+ * end against the meeting line, which is square.
+ */
+export function doorPanels(len: number, angle: number, double: boolean): DoorPanel[] {
+  const { outline: o, shade: w } = DOOR_LOOK
+  const half = len / 2
+  const t = DOOR_THICK / 2
+  // Screen right and screen down, seen in the door's frame (turned back by the door's angle).
+  const [c, s] = [Math.cos(angle), Math.sin(angle)]
+  const dot = (k: Side, d: Pt) => NORMAL[k][0] * d[0] + NORMAL[k][1] * d[1]
+  const facing = (d: Pt, among: Side[]) => among.reduce((best, k) => (dot(k, d) > dot(best, d) + 1e-9 ? k : best))
+  const sides: Side[] = ['x0', 'x1', 'y0', 'y1']
+  const bottom = facing([s, c], sides)
+  const right = facing([c, -s], sides.filter(k => k !== bottom))
+  const boxes: { box: Box; meet: Side | null }[] = double
+    ? [{ box: { x0: -half, x1: 0, y0: -t, y1: t }, meet: 'x1' }, { box: { x0: 0, x1: half, y0: -t, y1: t }, meet: 'x0' }]
+    : [{ box: { x0: -half, x1: half, y0: -t, y1: t }, meet: null }]
+  return boxes.map(({ box, meet }) => {
+    const inner: Box = {
+      x0: box.x0 + (meet === 'x0' ? o / 2 : o), x1: box.x1 - (meet === 'x1' ? o / 2 : o), y0: box.y0 + o, y1: box.y1 - o,
+    }
+    const light = { ...inner }
+    const cut = (end: Side) => (end === meet ? 0 : w)
+    const shades: DoorPanel['shades'] = []
+    for (const [name, side] of [['right', right], ['bottom', bottom]] as const) {
+      if (side === meet) continue
+      if (side === 'x0' || side === 'x1') {
+        const x = inner[side]
+        const xi = side === 'x1' ? x - w : x + w
+        shades.push({ side: name, pts: [[x, inner.y0], [x, inner.y1], [xi, inner.y1 - cut('y1')], [xi, inner.y0 + cut('y0')]] })
+        light[side] = xi
+      } else {
+        const y = inner[side]
+        const yi = side === 'y1' ? y - w : y + w
+        shades.push({ side: name, pts: [[inner.x0, y], [inner.x1, y], [inner.x1 - cut('x1'), yi], [inner.x0 + cut('x0'), yi]] })
+        light[side] = yi
+      }
+    }
+    return { box, inner, shades, keyhole: [(light.x0 + light.x1) / 2, (light.y0 + light.y1) / 2] }
+  })
+}
+
+/**
+ * An open door's leaves (VTTER-129, VTTER-208), in the door's frame as for `openLeaf`. A single door has one leaf,
+ * hinged at its left end. A double door has two, each half as long, hinged at either end and swung to the same side.
+ */
+export function openLeaves(len: number, double: boolean): ReturnType<typeof openLeaf>[] {
+  if (!double) return [openLeaf(len)]
+  const half = len / 2
+  return [
+    { hinge: [-half, 0], tip: [-half, -half], arc: { cx: -half, cy: 0, r: half, from: -Math.PI / 2, to: 0 } },
+    { hinge: [half, 0], tip: [half, -half], arc: { cx: half, cy: 0, r: half, from: Math.PI, to: (3 * Math.PI) / 2 } },
+  ]
 }
 
 export const BRIDGE_WIDTH = 0.9
