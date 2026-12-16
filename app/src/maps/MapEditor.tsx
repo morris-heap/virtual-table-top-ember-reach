@@ -265,7 +265,10 @@ export function Editor({ initial, onSave }: { initial: MapDoc; onSave(map: Omit<
         </div>
         {tool !== 'select' && !selected && <p className="notice" role="status">Add or select an object first, then paint its hexes.</p>}
         {tool !== 'select' && selected && (
-          <p className="muted">Painting {objectLabel(selected)}{edgeTarget ? ' on the edges between hexes' : ''}. Two fingers pan and zoom.</p>
+          <p className="muted">
+            Painting {objectLabel(selected)}{edgeTarget ? ' on the edges between hexes' : ''}.
+            {selected.type === 'door' ? ' Paint joined edges for a double door.' : ''} Two fingers pan and zoom.
+          </p>
         )}
       </div>
 

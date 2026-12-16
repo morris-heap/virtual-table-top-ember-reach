@@ -30,7 +30,8 @@ author sets up.
    tall; the last is the **Boss room**, 10 × 8 where it fits and always the biggest, with the Exit at its far side.
    Hallways are mostly 2–3 hexes wide (one in five is 1). Where a hallway
    2 or more wide meets a room, the door is a **double door** across two edges that meet end to end; a secret door is
-   always one leaf. Each passage takes whichever way runs alongside floor already dug the least, so passages rarely
+   always one leaf. *(Amended 2026-12-15, VTTER-208, [door look](2026-12-15-door-look.md): a double door covers the
+   four edges of the wall beside two room hexes.)* Each passage takes whichever way runs alongside floor already dug the least, so passages rarely
    run side by side. *(VTTER-212: a passage is dug from the room it reaches and stops at the first floor already
    joined up, so it meets another passage once, as a junction, never through or along it; each passage is one piece of
    floor; rooms and grottos stand 3 hexes apart, so no hallway or tunnel is shorter than 3 hexes; and a secret passage
