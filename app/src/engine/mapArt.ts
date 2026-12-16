@@ -238,6 +238,12 @@ const within = ([x, y]: Pt, r: Rect, by: number) => x > r.x0 + by && x < r.x1 - 
 const onOutline = (p: Pt, squares: Rect[]) =>
   squares.some(r => within(p, r, -1e-6)) && !squares.some(r => within(p, r, 1e-6))
 
+/** True when a point is on the sides of two different rectangles: where a hallway's side meets a room's. */
+function r2(p: Pt, squares: Rect[]): boolean {
+  const on = (r: Rect) => within(p, r, -1e-6) && !within(p, r, 1e-6)
+  return squares.filter(on).length >= 2
+}
+
 /** Where a raw hex corner goes on the outline of the straight-sided floors, or null when none is near. */
 function onSquares(p: Pt, squares: Rect[]): Pt | null {
   const near = squares.filter(r => within(p, r, -SQUARE_REACH))
@@ -247,11 +253,14 @@ function onSquares(p: Pt, squares: Rect[]): Pt | null {
     [r.x0, clamp(p[1], r.y0, r.y1)], [r.x1, clamp(p[1], r.y0, r.y1)],
     [clamp(p[0], r.x0, r.x1), r.y0], [clamp(p[0], r.x0, r.x1), r.y1],
   ] as Pt[])
+  const sides = found.length
   for (const r of near) for (const q of near) for (const x of [r.x0, r.x1]) for (const y of [q.y0, q.y1]) found.push([x, y])
   let best: Pt | null = null
   let bestD = SQUARE_REACH
-  for (const c of found) {
-    const d = Math.hypot(c[0] - p[0], c[1] - p[1])
+  for (const [k, c] of found.entries()) {
+    // A corner where two floors' sides cross (a hallway's mouth) wins over a point just along one side, so a wall
+    // turns there rather than poking a hex corner's width past it (VTTER-213).
+    const d = Math.hypot(c[0] - p[0], c[1] - p[1]) * (k >= sides && r2(c, squares) ? 0.5 : 1)
     if (d <= bestD && onOutline(c, squares)) { best = c; bestD = d }
   }
   return best
@@ -261,16 +270,19 @@ function onSquares(p: Pt, squares: Rect[]): Pt | null {
  * A ring with straight sides and sharp corners, with the same 4 points per raw corner as a smoothed one (see
  * `guideOf`): the corner twice, then two along the way to the next, turning at the corner between them if there is one.
  */
-function squareRing(corners: Pt[], squares: Rect[]): Ring {
+function squareRing(corners: (Pt | null)[], squares: Rect[], smooth?: Ring): Ring {
   const n = corners.length
-  const out: Ring = new Array(4 * n)
+  // Where a corner isn't on the straight-sided floors (a grotto's rim, its tunnel), the smooth outline stays.
+  const out: Ring = smooth ? smooth.slice() : new Array(4 * n)
   corners.forEach((p, k) => {
+    if (!p) return
+    out[(4 * k - 2 + 4 * n) % (4 * n)] = p
+    out[(4 * k - 1 + 4 * n) % (4 * n)] = p
     const q = corners[(k + 1) % n]
+    if (!q) return
     const third = (t: number): Pt => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]
     const turn = Math.abs(p[0] - q[0]) > 1e-6 && Math.abs(p[1] - q[1]) > 1e-6
       ? ([[p[0], q[1]], [q[0], p[1]]] as Pt[]).find(c => onOutline(c, squares)) : undefined
-    out[(4 * k - 2 + 4 * n) % (4 * n)] = p
-    out[(4 * k - 1 + 4 * n) % (4 * n)] = p
     out[4 * k] = turn ?? third(1 / 3)
     out[4 * k + 1] = turn ?? third(2 / 3)
   })
@@ -295,9 +307,12 @@ export function shapeParts(g: Grid, hexes: Iterable<number>, seed: string, squar
   const rings = raw.map(r => {
     const pinned = r.map(p => border.has(keyOf(p)))
     const laid = squares.length ? r.map(p => onSquares(p, squares)) : []
-    if (laid.length && laid.every(p => p !== null)) return squareRing(laid as Pt[], squares)
+    if (laid.length && laid.every(p => p !== null)) return squareRing(laid, squares)
     const eased = relax(roughen(g, r, seed), true, k => pinned[k])
-    return smoothRing(eased.map((p, k) => laid[k] ?? p), OUTLINE_PASSES)
+    const smooth = smoothRing(eased.map((p, k) => laid[k] ?? p), OUTLINE_PASSES)
+    // Straight-sided floors keep their sharp corners even when the outline also runs round something natural, such as
+    // a dungeon's grotto (VTTER-213): only the stretches off the straight sides are smoothed.
+    return laid.some(p => p !== null) ? squareRing(laid, squares, smooth) : smooth
   })
   return { raw, rings }
 }

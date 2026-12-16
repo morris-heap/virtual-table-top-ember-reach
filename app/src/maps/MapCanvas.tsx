@@ -601,14 +601,22 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, edg
         }
       }
       const own = new Map<string, Guide>()
+      const guideFor = (id: string) => {
+        const parent = byId.get(id)
+        if (!parent) return null
+        let gd = own.get(id)
+        if (!gd) { gd = guideOf([parent]); own.set(id, gd) }
+        return gd
+      }
       const guidesFor = (o: { on?: string }) => {
-        // Walls on a floor that shares an outline (a dungeon room, VTTER-207) follow the shared outline.
-        const on = o.on ? floors.get(o.on)?.group ?? o.on : undefined
-        const parent = on ? byId.get(on) : undefined
-        if (!parent) return [enclosures, spaces]
-        let gd = own.get(on!)
-        if (!gd) { gd = guideOf([parent]); own.set(on!, gd) }
-        return [gd, enclosures, spaces]
+        // Walls on a floor that shares an outline (a dungeon room, VTTER-207) follow the shared outline. Inside it, a
+        // square room's walls keep to its own sides before any other room's, so a wall it shares with a longer room
+        // stops at its own corners (VTTER-213).
+        const floor = o.on ? floors.get(o.on) : undefined
+        const on = o.on ? floor?.group ?? o.on : undefined
+        const gd = on ? guideFor(on) : null
+        const mine = floor?.square && o.on ? guideFor(o.on) : null
+        return [gd, mine, enclosures, spaces].filter((x): x is Guide => x !== null)
       }
       const lines = new Map<string, Path2D>()
       const segs = new Map<string, [Pt, Pt][]>()

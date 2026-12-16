@@ -21,7 +21,11 @@ author sets up.
    types are a rule change.
 6. **Patrols.** A **Patrol** Route (GM-only by default, `patrol` loop or there-and-back) is one chain or one loop of
    hexes. An Entity patrols it by linking to it.
-7. **The Dungeon generator** (was "Rooms and corridors") puts a door where each hallway leaves a room (one door, at
+7. *(Amended 2026-12-15, VTTER-213, [dungeon layout](2026-12-15-dungeon-layout.md): the dungeon is grown from its
+   rooms with a plan for each map size; hallways are straight, 1 or 2 wide, with one door and an open archway; rooms
+   share walls or stand a hex of rock apart; secret rooms sit behind a secret door in a shared wall; no winding tunnels
+   or secret passages. Its layout rules below are replaced; doors, walls, materials and grottos are kept.)*
+   **The Dungeon generator** (was "Rooms and corridors") puts a door where each hallway leaves a room (one door, at
    the far end, for a hallway of one or two hexes), never two doors of a room side by side (a route arriving beside
    one uses it, within two hexes, wherever the hallways join), and keeps passages out of rooms they don't join. Only
    **secret rooms** have secret doors: one or two small rooms, each reached by a one-hex secret passage with a secret door
