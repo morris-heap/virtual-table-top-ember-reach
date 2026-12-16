@@ -4,9 +4,11 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { newMap, type MapDoc } from '../engine/mapModel.ts'
-import { Editor } from './MapEditor.tsx'
+import { Editor, MODE_KEY } from './MapEditor.tsx'
 
 beforeAll(() => {
+  // These tests drive the Advanced editor; Simple mode, the default, has its own (MapEditorSimple.test.tsx).
+  localStorage.setItem(MODE_KEY, 'advanced')
   // jsdom has no canvas; the editor draws nothing and everything else still works.
   HTMLCanvasElement.prototype.getContext = (() => null) as unknown as HTMLCanvasElement['getContext']
 })
