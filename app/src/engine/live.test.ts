@@ -1,0 +1,69 @@
+// Live table helpers (VTTER-87): chip limits, socket messages and reconnecting. Numbers come from /data.
+import { describe, expect, it } from 'vitest'
+import core from '../../../data/core.json'
+import gameData from '../../../data/game.json'
+import type { LiveHero } from '../api/types.ts'
+import { canTakeChip, chipCount, chipWorth, mythicHeld, PING_MS, reconnectDelay, socketAction, socketAddress, stepChips } from './live.ts'
+
+const none = { white: 0, red: 0, blue: 0, mythic: 0 }
+const hero = (chips = none, cap = 6): LiveHero => ({
+  heroId: 'h', canEdit: true, max: { grit: 10, ember: 3, woundSlots: 3, chipCap: cap },
+  state: { grit: 10, ember: 3, wounds: [], deathFails: 0, down: false, stable: false, supplyDie: 'd8', chips },
+})
+
+describe('chips', () => {
+  it('counts chips toward the cap without Mythic ones, and their worth from core.json', () => {
+    const c = { white: 1, red: 2, blue: 1, mythic: 2 }
+    expect(chipCount(c)).toBe(4)
+    const worth = Object.fromEntries(core.chips.colours.map(x => [x.id, x.worth]))
+    expect(chipWorth(c)).toBe(worth.white + 2 * worth.red + worth.blue)
+  })
+
+  it('stops a colour at the cap, but not a Mythic chip, which is limited by how many exist', () => {
+    const full = hero({ ...none, white: 6 }, 6)
+    expect(canTakeChip(full, 'red', [full])).toBe(false)
+    expect(canTakeChip(full, 'mythic', [full])).toBe(true)
+    expect(canTakeChip(hero(none, 6), 'blue', [hero()])).toBe(true)
+  })
+
+  it('stops Mythic chips once every one at the table is held', () => {
+    const a = hero({ ...none, mythic: core.chips.mythicTotal })
+    const b = hero()
+    expect(mythicHeld([a, b])).toBe(core.chips.mythicTotal)
+    expect(canTakeChip(b, 'mythic', [a, b])).toBe(false)
+  })
+
+  it('steps one colour up or down, never below zero', () => {
+    expect(stepChips(none, 'red', 1)).toEqual({ ...none, red: 1 })
+    expect(stepChips(none, 'mythic', -1)).toEqual(none)
+  })
+})
+
+describe('socketAction', () => {
+  it('reads a change the page doesn’t have yet, and skips one it already has', () => {
+    expect(socketAction('{"type":"changed","rev":4}', 3)).toBe('fetch-live')
+    expect(socketAction('{"type":"changed","rev":3}', 3)).toBe('none')
+    expect(socketAction('{"type":"changed","rev":1}', null)).toBe('fetch-live')
+  })
+
+  it('reloads the Game on a roster change, and ignores anything else', () => {
+    expect(socketAction('{"type":"roster"}', 3)).toBe('reload-game')
+    for (const junk of ['pong', '{', 'null', '{"type":"other"}', 5]) expect(socketAction(junk, 3)).toBe('none')
+  })
+})
+
+describe('reconnecting', () => {
+  it('backs off 1 s, 2 s, 4 s … up to 30 s', () => {
+    expect([0, 1, 2, 3, 10].map(reconnectDelay)).toEqual([1000, 2000, 4000, 8000, 30_000])
+  })
+
+  it('pings inside API Gateway’s 10-minute idle timeout', () => {
+    expect(PING_MS).toBe(gameData.live.pingSeconds * 1000)
+    expect(PING_MS).toBeLessThan(10 * 60 * 1000)
+  })
+
+  it('puts the ticket on the socket address', () => {
+    expect(socketAddress('wss://x/live', 'ab12')).toBe('wss://x/live?ticket=ab12')
+    expect(socketAddress('wss://x/live?a=1', 'ab12')).toBe('wss://x/live?a=1&ticket=ab12')
+  })
+})

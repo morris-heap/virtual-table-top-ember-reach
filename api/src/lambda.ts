@@ -10,6 +10,8 @@ import { handle, type Deps } from './handler.ts'
 import { DynamoChatStore } from './chat-store.ts'
 import { DynamoFriendStore } from './friend-store.ts'
 import { DynamoGameStore } from './game-store.ts'
+import { DynamoConnectionStore, DynamoLiveStore } from './live-store.ts'
+import { apiGatewayPost, nudgeTable } from './notify.ts'
 import { DynamoPresenceStore } from './presence-store.ts'
 import { toRequest, toResult } from './http.ts'
 import { S3PortraitStore } from './portrait-store.ts'
@@ -25,6 +27,11 @@ export function makeHandler(deps: Deps) {
 // Created once per execution environment and reused across invocations.
 const db = DynamoDBDocumentClient.from(new DynamoDBClient({}), { marshallOptions: { removeUndefinedValues: true } })
 const table = process.env.TABLE_NAME ?? 'vtter-game'
+// The live table (VTTER-87, ADR 0017). LIVE_MANAGEMENT_URL is the WebSocket stage's https endpoint, for PostToConnection;
+// LIVE_SOCKET_URL is the wss:// address handed to the app with a ticket. Both come from EmberreachApi.
+const sockets = new DynamoConnectionStore(db, table)
+const managementUrl = process.env.LIVE_MANAGEMENT_URL
+const post = managementUrl ? apiGatewayPost(managementUrl) : null
 const deps: Deps = {
   store: new DynamoCharacterStore(db, table),
   profiles: new DynamoProfileStore(db, table),
@@ -34,6 +41,11 @@ const deps: Deps = {
   friends: new DynamoFriendStore(db, table),
   chat: new DynamoChatStore(db, table),
   presence: new DynamoPresenceStore(db, table),
+  live: {
+    store: new DynamoLiveStore(db, table),
+    nudge: async (gameId, memberIds, message) => { if (post) await nudgeTable(sockets, post, gameId, memberIds, message) },
+    socketUrl: process.env.LIVE_SOCKET_URL || null,
+  },
   portraits: new S3PortraitStore(new S3Client({}), process.env.PORTRAIT_BUCKET ?? 'missing-portrait-bucket'),
   allowedOrigins: (process.env.ALLOWED_ORIGINS ?? '').split(',').map(s => s.trim()).filter(Boolean),
   verifyToken: cognitoVerifier(process.env.USER_POOL_ID, process.env.USER_POOL_CLIENT_ID),

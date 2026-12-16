@@ -1,0 +1,83 @@
+# ADR 0017: The live shared table
+
+- **Status:** Accepted (2026-12-16)
+- **Jira:** VTTER-87 (in VTTER-46, UI / UX). Builds on [ADR 0006](0006-games.md) (member pointers), [ADR 0012](0012-presence.md)
+  (presence), [ADR 0014](0014-gamesets-and-property-tables.md) (points 9–10: audiences, numbered live state) and the
+  [hero live state decision](../decisions/2026-12-06-hero-live-state.md). Unblocks VTTER-88, VTTER-36, VTTER-156,
+  VTTER-157, VTTER-230, VTTER-233 and VTTER-234.
+
+## Context
+
+A Game has members, a GM, an adventure and heroes, but each member saw only their own page: nothing reached anyone else
+until they reloaded. Play needs shared state that every member sees change within a second: each hero's chips, the GM's
+Dread, and each hero's live Grit, Ember, Wounds, Down and Supply die. The Ember deck, the current scene, foe Grit and
+conditions come later, with the stories that build those mechanics (VTTER-36, VTTER-156).
+
+The backend so far is stateless: a Lambda behind an HTTP API, on one DynamoDB table ([ADR 0003](0003-backend-dynamodb-lambda.md)).
+The whole HTTP API is throttled to 10 requests a second. The choice was a WebSocket, or polling the REST API.
+
+## Decision
+
+- **An API Gateway WebSocket API that only nudges.** After a change is saved, the API sends each socket open on that
+  Game's page `{"type":"changed","rev":N}` (or `{"type":"roster"}` when the Game itself changed: a member joined, left or
+  picked a hero). The page then reads its own view over REST. **No game state ever goes over the socket**, so what a member
+  may see is decided in one place, the REST read, which is where audiences will be filtered (foe sleeves face down,
+  hidden checks) as they arrive. A page that already has change N reads nothing.
+- **A single-use ticket opens the socket.** A browser can't put an `Authorization` header on a WebSocket, and a token in a
+  URL lands in logs. So the page asks `POST /games/:id/live/ticket` (members only, through the member pointer) for a
+  random 128-bit ticket naming the member and the Game. It works once (taken with a conditional `DeleteItem`) and expires
+  after `live.ticketSeconds` (30). `$connect` also checks `Origin` against the app's origins and that the member is still
+  in the Game.
+- **The live state is one item per Game in the GM's partition:** `(gmId, live#<gameId>)`, kind `live`, holding `rev`,
+  `dread`, `heroes` (a map by hero id), `lastChange` and `updatedAt`. It is never on the hero record or the member pointer
+  (decision 2026-12-06). It is written whole, with a condition on `rev`, so **every change is numbered**: one sent from an
+  older number gets a 409 with the fresh state, and nothing is written. Before the first change nothing is stored; a read
+  builds the state from the sheets (Grit and Ember at their maximums) and Dread at the number of players. Values above a
+  new sheet maximum are held to it on every read.
+- **Who may change what** follows the decision: a hero's owner or the GM sets that hero's values, only the GM sets Dread,
+  anyone else gets a 403, and a non-member gets the same 404 as for a Game that doesn't exist. A request names values, never
+  a result ("deal 5 to Ash" is a 400): applying rules is the engine's job, later. Chips are held to the cap (5 + level) and
+  Mythic chips to the two that exist across the table, from `data/core.json`.
+- **Sockets are items in the same table:** `(conn#<gameId>, <connectionId>)`, kind `connection`, with the member's id, and
+  `(_conn, <connectionId>)`, kind `connection-lookup`, because `$disconnect` only knows the connection id. Both carry a
+  `ttl` (`live.connectionTtlSeconds`, 2 hours, when API Gateway closes a socket anyway). Tickets are `(_ticket, <hex>)`,
+  kind `ticket`, with a `ttl`. Listing a Game's sockets is one `Query` on its own partition. No new table, no new index,
+  no stream.
+- **Two functions.** The REST function (`emberreach-api`) writes the state and sends the nudges with `PostToConnection`
+  (`execute-api:ManageConnections` on the live stage, and nothing else new). A socket API Gateway reports gone, or one whose
+  member has left the Game, is deleted. A failed nudge never fails the change. A small new function (`emberreach-live`)
+  handles `$connect`, `$disconnect` and `$default`, with only `GetItem`, `UpdateItem` and `DeleteItem`.
+- **The page** pings every `live.pingSeconds` (300), inside API Gateway's 10-minute idle timeout, and reconnects with a
+  fresh ticket, backing off from 1 s to 30 s. While it has no socket (the local dev server, or reconnecting) it re-reads the
+  state every heartbeat (25 s), so it always catches up.
+- **Presence stays on the heartbeat** for now ([ADR 0012](0012-presence.md)). Moving it onto the socket is a follow-up.
+
+## Consequences
+
+- **A change shows within about a second:** one write, one `Query` and one `PostToConnection` per open page, then each page's
+  REST read.
+- **Cost** (us-east-2, at API Gateway's published WebSocket prices of about $1 per million messages and $0.25 per million
+  connection minutes): a 4-hour session with 5 pages open is 1,200 connection minutes and a few thousand messages (pings
+  every 5 minutes, plus one nudge per page per change), well under a cent. Each change adds one conditional write of the
+  state item (a few KB), one `Query`, and one REST read per open page. Each socket costs two writes on connect, a read and
+  two deletes on disconnect, and a ticket write and delete. At our size this is cents a month, inside the Free plan's credits.
+- **Reads still go through the REST throttle**, but one read per page per change is far less than polling every second.
+- **A new surface to secure:** the WebSocket API. It carries no data, needs a ticket only a member can get, and checks
+  `Origin`, so the worst a stranger can do is open nothing.
+- **Direct changes aren't in a roll log yet.** The decision says each direct change goes in the log; until VTTER-88 builds
+  the table log, the state keeps `lastChange` (player ID and what changed), shown on the page.
+- **Not built here:** the Ember deck, the scene, foe Grit, conditions, the end-of-adventure write-back (decision #10–11,
+  VTTER-230), and rule-driven changes by the engine.
+
+## Alternatives considered
+
+- **Polling the REST API every second.** No new infrastructure, but a five-person table alone would use half the API's
+  10-requests-a-second throttle, every page would cost a Lambda call a second whether anything changed or not, and a change
+  would take 0.5–1.5 seconds to show.
+- **Sending the state over the socket.** One request fewer per change, but every audience rule would have to be applied per
+  socket in a second place, and a mistake there leaks GM-only state. The nudge keeps one filter.
+- **A Cognito token in the socket URL.** Simpler, but the token would sit in API Gateway's access logs and browser history.
+- **DynamoDB Streams to trigger the nudges.** It decouples the write from the fan-out but adds a stream, a third function and
+  a second or so of delay, for nothing the REST function can't do after its write.
+- **Cloudflare Durable Objects** next to the app. Good at this, but it would split the backend across two clouds and two
+  auth checks ([ADR 0003](0003-backend-dynamodb-lambda.md) chose one place).

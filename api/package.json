@@ -11,6 +11,7 @@
     "copy-table": "tsx scripts/copy-table.ts"
   },
   "dependencies": {
+    "@aws-sdk/client-apigatewaymanagementapi": "^3.1191.0",
     "@aws-sdk/client-dynamodb": "^3.1175.0",
     "@aws-sdk/client-kms": "^3.1175.0",
     "@aws-sdk/client-s3": "^3.1177.0",

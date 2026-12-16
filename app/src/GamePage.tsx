@@ -13,9 +13,11 @@ import { cleanPlayerId, gameLink, GAME_LIMITS, memberName, partyWarning } from '
 import { withOnline } from './engine/presence.ts'
 import { navigate } from './nav.ts'
 import Link from './Link.tsx'
+import LiveTable from './LiveTable.tsx'
 import PresenceDot from './PresenceDot.tsx'
 import Shell, { LoadState } from './Shell.tsx'
 import { useLoad } from './useLoad.ts'
+import { useLiveTable } from './useLiveTable.ts'
 import { usePresence } from './usePresence.ts'
 
 type Found = { kind: 'game'; game: Game } | { kind: 'outsider' }
@@ -179,6 +181,12 @@ function GameScreen({ game, myPlayerId, onChange, onGone }: {
   // Tell the table this player is here, and keep the dots current (VTTER-73).
   usePresence(game.id, online => onChange({ ...game, members: withOnline(game.members, online) }))
 
+  // The live table (VTTER-87). When the Game itself changes (someone joins, leaves or picks a hero), read it again; a 404
+  // then means this player was removed or the Game was deleted.
+  const table = useLiveTable(game.id, () => {
+    gamesApi.get(game.id).then(onChange).catch(e => { if (e instanceof ApiError && e.status === 404) onGone() })
+  })
+
   async function run(work: () => Promise<void>) {
     setBusy(true)
     setError(null)
@@ -232,6 +240,7 @@ function GameScreen({ game, myPlayerId, onChange, onGone }: {
       {/* Outside the roster, so a solo Game can bring a hero too. */}
       <MyHero game={game} onChange={onChange} />
 
+      <LiveTable game={game} table={table} />
       {!game.solo && (
         <section className="panel" aria-labelledby="table-title">
           <h2 id="table-title">At the table</h2>

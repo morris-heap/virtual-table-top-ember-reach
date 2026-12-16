@@ -41,5 +41,19 @@
       { "cost": 3, "effect": "Take an extra Action" },
       { "cost": 3, "effect": "Instantly recover 1d8 + level Grit" }
     ]
-  }
+  },
+  "$chipsComment": "Personal chips (Heat), core rules v0.31 §6.7 (decision 2026-12-14 chips-are-heat). Each hero holds them as counts by colour in a Game's live state (VTTER-87, docs/adr/0017-live-shared-table.md). The cap counts chips, not their worth, and Mythic chips sit outside it. The v0.9 shared `heat` pool above stays until the app moves to v0.31 (VTTER-170).",
+  "chips": {
+    "colours": [
+      { "id": "white", "worth": 1 },
+      { "id": "red", "worth": 2 },
+      { "id": "blue", "worth": 3 }
+    ],
+    "capBase": 5,
+    "capPerLevel": 1,
+    "mythicTotal": 2,
+    "sessionDraw": 3
+  },
+  "$dreadComment": "The GM's pot (core rules §6.8). It starts each session at startPerPlayer × the number of players.",
+  "dread": { "startPerPlayer": 1 }
 }

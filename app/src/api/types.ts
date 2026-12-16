@@ -171,6 +171,42 @@ export interface PublicGamePage {
   cursor: string | null
 }
 
+/** Chips a hero holds, by colour (core rules §6.7). Mythic chips sit outside the cap. */
+export interface Chips { white: number; red: number; blue: number; mythic: number }
+
+/** One hero's live state in one Game (VTTER-87, decision 2026-12-06). The rest of the hero is the live sheet. */
+export interface HeroLiveState {
+  grit: number
+  ember: number
+  /** One entry per Wound: the Attribute rolled, or '' until rolled. */
+  wounds: string[]
+  deathFails: number
+  down: boolean
+  stable: boolean
+  supplyDie: string
+  chips: Chips
+}
+
+export interface LiveHero {
+  heroId: string
+  /** True for your own hero, and for every hero if you are the GM. */
+  canEdit: boolean
+  max: { grit: number | null; ember: number | null; woundSlots: number; chipCap: number }
+  state: HeroLiveState
+}
+
+/** A Game's live state as one member sees it (`GET /games/:id/live`, ADR 0017). `rev` numbers every change. */
+export interface LiveView {
+  rev: number
+  dread: number
+  canSetDread: boolean
+  heroes: LiveHero[]
+  lastChange: { playerId: string; what: string; at: string } | null
+}
+
+/** A direct change: the GM sets Dread, or a hero's owner (or the GM) sets some of its values. */
+export type LiveChange = { dread: number } | { hero: { id: string; set: Partial<HeroLiveState> } }
+
 export interface Game extends GameDraft {
   id: string
   role: GameRole
