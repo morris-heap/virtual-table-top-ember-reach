@@ -51,7 +51,16 @@ export interface MapObject {
   variant?: string
   /** A Static Object's size, which set its footprint (VTTER-207). */
   size?: string
+  /** The shape it is drawn as, in hex units (VTTER-216, ADR 0016). `at` is worked out from it by the app. */
+  shape?: Shape
 }
+
+/** A drawn shape (VTTER-216). The app's copy is `Shape` in app/src/engine/mapModel.ts. */
+export type Shape =
+  | { t: 'rect'; x: number; y: number; w: number; h: number }
+  | { t: 'ellipse'; cx: number; cy: number; rx: number; ry: number }
+  | { t: 'poly'; pts: number[] }
+  | { t: 'line'; parts: number[][] }
 
 export interface MapDraft {
   schemaVersion: number
@@ -74,6 +83,60 @@ export type MapSummary = Pick<MapRecord, 'id' | 'name' | 'size' | 'width' | 'hei
 export const MAPS_PER_USER = L.mapsPerUser
 
 const OBJECT_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,23}$/
+
+/** What sort each shape is (an area or a wall line), and the kinds that may carry each sort (VTTER-216). */
+const SHAPES = mapData.shapes as Record<string, string>
+const SHAPE_KINDS = mapData.shapeKinds as Record<string, string[]>
+const SHAPE_FIELDS: Record<string, string[]> = { rect: ['t', 'x', 'y', 'w', 'h'], ellipse: ['t', 'cx', 'cy', 'rx', 'ry'], poly: ['t', 'pts'], line: ['t', 'parts'] }
+
+/**
+ * A drawn shape, rebuilt field by field (VTTER-216): a known sort, on a kind that may carry it, every number finite and
+ * inside the map's frame (`frame`, in hex units), at most `shapePointsMax` points, and no other fields. Rounded to 0.01.
+ * The app works out `at` from it; the API checks `at` on its own, and the rules read only `at`.
+ */
+function shapeOf(v: unknown, where: string, carrier: string, frame: { width: number; height: number }): Shape {
+  const s = obj(v, where)
+  const t = oneOf(s.t, `${where}.t`, Object.keys(SHAPES), '') || fail(`${where}.t is required`)
+  if (!(SHAPE_KINDS[SHAPES[t]] ?? []).includes(carrier)) fail(`${where}: a ${t} shape doesn't go on this object`)
+  for (const k of Object.keys(s)) if (!SHAPE_FIELDS[t].includes(k)) fail(`${where} has an unknown field "${k}"`)
+  const num = (x: unknown, field: string, hi: number, positive = false) => {
+    if (typeof x !== 'number' || !Number.isFinite(x) || x < 0 || x > hi || (positive && x <= 0)) {
+      fail(`${field} must be a number ${positive ? 'above' : 'from'} 0 to ${Math.floor(hi * 100) / 100}`)
+    }
+    return Math.round(x * 100) / 100
+  }
+  const { width: W, height: H } = frame
+  const points = (raw: unknown, field: string, min: number, budget: number) => {
+    const xs = list(raw, field, 2 * budget)
+    if (xs.length % 2 || xs.length < 2 * min) fail(`${field} must be at least ${min} points, as x, y pairs`)
+    return xs.map((x, k) => num(x, `${field}[${k}]`, k % 2 ? H : W))
+  }
+  const max = L.shapePointsMax
+  switch (t) {
+    case 'rect': {
+      const out: Shape = { t, x: num(s.x, `${where}.x`, W), y: num(s.y, `${where}.y`, H), w: num(s.w, `${where}.w`, W, true), h: num(s.h, `${where}.h`, H, true) }
+      if (out.x + out.w > W + 0.01 || out.y + out.h > H + 0.01) fail(`${where} reaches outside the map`)
+      return out
+    }
+    case 'ellipse':
+      return { t, cx: num(s.cx, `${where}.cx`, W), cy: num(s.cy, `${where}.cy`, H), rx: num(s.rx, `${where}.rx`, W, true), ry: num(s.ry, `${where}.ry`, H, true) }
+    case 'poly':
+      return { t, pts: points(s.pts, `${where}.pts`, 3, max) }
+    default: {
+      const parts = list(s.parts, `${where}.parts`, max)
+      if (!parts.length) fail(`${where}.parts must have at least one piece`)
+      let left = max
+      return {
+        t: 'line',
+        parts: parts.map((part, k) => {
+          const pts = points(part, `${where}.parts[${k}]`, 2, left)
+          left -= pts.length / 2
+          return pts
+        }),
+      }
+    }
+  }
+}
 
 /** A map saved by a newer app is refused, never half-read (data-model.md, "Versioning"). */
 export function migrateMap<T extends { schemaVersion?: number }>(raw: T): T & { schemaVersion: number } {
@@ -142,7 +205,8 @@ function runs(v: unknown, where: string, limit: number): number[] {
   return r as number[]
 }
 
-function objectOf(raw: unknown, i: number, hexes: number, gameSet: GameSet): MapObject {
+function objectOf(raw: unknown, i: number, grid: { width: number; height: number }, gameSet: GameSet): MapObject {
+  const hexes = grid.width * grid.height
   const where = `objects[${i}]`
   const o = obj(raw, where)
   if (typeof o.id !== 'string' || !OBJECT_ID.test(o.id)) fail(`${where}.id must be a short id like "o1"`)
@@ -231,6 +295,11 @@ function objectOf(raw: unknown, i: number, hexes: number, gameSet: GameSet): Map
     if (ref.foe !== undefined) out.ref.foe = text(ref.foe, `${where}.ref.foe`, { max: L.nameMax })
     if (ref.npc !== undefined) out.ref.npc = text(ref.npc, `${where}.ref.npc`, { max: L.nameMax })
   }
+  if (o.shape !== undefined) {
+    // The art frame in hex units, as the app's gridPixels(g, 1): every shape stays inside it.
+    const frame = { width: 1.5 * grid.width + 0.5, height: Math.sqrt(3) * (grid.height + 0.5) }
+    out.shape = shapeOf(o.shape, `${where}.shape`, kind === 'route' ? `route:${out.line}` : kind, frame)
+  }
   return out
 }
 
@@ -243,10 +312,9 @@ export function parseMap(body: unknown): MapDraft {
   const width = int(b.width, 'width', mapData.minSide, max)
   const height = int(b.height, 'height', mapData.minSide, max)
   const name = text(b.name, 'name', { min: 1, max: L.nameMax })
-  const hexes = width * height
   const gameSet = (typeof b.gameSet === 'string' ? findGameSet(b.gameSet) : undefined) ?? fail('gameSet is not a known game')
 
-  const objects = list(b.objects, 'objects', L.objects).map((o, i) => objectOf(o, i, hexes, gameSet))
+  const objects = list(b.objects, 'objects', L.objects).map((o, i) => objectOf(o, i, { width, height }, gameSet))
   const byId = new Map<string, MapObject>()
   for (const o of objects) {
     if (byId.has(o.id)) fail(`Object id "${o.id}" is used twice`)

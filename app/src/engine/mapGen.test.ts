@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { chunkRuns, GENERATORS, generateMap, markers, seededRng } from './mapGen.ts'
-import { neighbours } from './hex.ts'
+import { dungeon } from './dungeon.ts'
+import { edgeBetween, edgeHexes, neighbours } from './hex.ts'
 import { floorGroups } from './mapArt.ts'
 import { MAP_LIMITS, mapWarnings, onEdges } from './mapModel.ts'
 import { canCross, shortestPath } from './mapRules.ts'
+import { shapeAgrees } from './mapShape.ts'
 import { decodeRuns } from './runs.ts'
 
 const KINDS = GENERATORS.map(g => g.id)
@@ -150,6 +152,63 @@ describe('chunking runs', () => {
     for (const p of parts) {
       expect(p.length).toBeLessThanOrEqual(MAP_LIMITS.runNumbersMax)
       expect(p.length % 2).toBe(0)
+    }
+  })
+})
+
+describe('a dungeon drawn from the shapes it is built from (VTTER-216)', () => {
+  const CASES: [string, number, number, string][] = [
+    ['small', 30, 30, 'ember'], ['small', 20, 24, 'ash'], ['medium', 50, 50, 'cinder'], ['medium', 40, 50, 'soot'],
+    ['large', 100, 100, 'hearth'],
+  ]
+  for (const [size, w, h, seed] of CASES) {
+    it(`keeps every hex and wall the layout made, on a ${w}×${h} map (${seed})`, () => {
+      const g = { width: w, height: h }
+      const map = generateMap('rooms', 'Shapes', size, seed, w, h)
+      const built = dungeon(g, seededRng(`rooms:${w}x${h}:${seed}`))!
+      // Every shaped object's at is exactly what its shape covers.
+      for (const o of map.objects) if (o.shape) expect(shapeAgrees(g, o), `${o.name}`).toBe(true)
+      // The walls together block every edge the layout walled. Anything more is a slantwise step between two different
+      // rooms or hallways, where the drawn walls meet.
+      const blocked = new Set(map.objects.filter(o => o.type === 'wall').flatMap(o => decodeRuns(o.at)))
+      for (const e of built.walls.keys()) expect(blocked.has(e)).toBe(true)
+      const partOf = new Map<number, string>()
+      built.rooms.forEach((r, k) => r.hexes.forEach(i => partOf.set(i, `r${k}`)))
+      built.halls.forEach((hl, k) => hl.hexes.forEach(i => partOf.set(i, `h${k}`)))
+      for (const e of blocked) {
+        if (built.walls.has(e)) continue
+        const { owner, other } = edgeHexes(g, e)
+        expect(other !== null && partOf.has(owner) && partOf.has(other) && partOf.get(owner) !== partOf.get(other)).toBe(true)
+      }
+      // Every hallway still opens into each room it joins.
+      for (const hl of built.halls) {
+        for (const room of hl.joins) {
+          const inRoom = new Set(built.rooms[room].hexes)
+          const open = hl.hexes.some(i => neighbours(g, i).some(n => inRoom.has(n) && !blocked.has(edgeBetween(g, i, n)!)))
+          const door = map.objects.some(o => o.kind === 'portal' && hl.hexes.some(i => neighbours(g, i).some(n => inRoom.has(n) && decodeRuns(o.at).includes(edgeBetween(g, i, n)!))))
+          expect(open || door).toBe(true)
+        }
+      }
+      // Rooms (not grottos) and hallways are rectangles, and their walls are lines along them.
+      const parts = map.objects.filter(o => o.type === 'room' || o.type === 'boss-room' || o.type === 'hallway')
+      expect(parts.every(o => o.shape?.t === 'rect')).toBe(true)
+      const walls = map.objects.filter(o => o.type === 'wall' && o.on && parts.some(r => r.id === o.on))
+      const plain = walls.filter(o => o.shape?.t !== 'line').map(o => o.name)
+      expect(plain, 'walls drawn from their hexes').toEqual([])
+      // It stays well inside the item limit.
+      expect(new TextEncoder().encode(JSON.stringify(map)).length).toBeLessThan(MAP_LIMITS.itemBytesMax)
+    })
+  }
+
+  it('gives the same shapes for the same seed', () => {
+    const a = generateMap('rooms', 'Shapes', 'medium', 'ember', 50, 50)
+    const b = generateMap('rooms', 'Shapes', 'medium', 'ember', 50, 50)
+    expect(a.objects.map(o => o.shape)).toEqual(b.objects.map(o => o.shape))
+  })
+
+  it('leaves caves and mazes drawn from their hexes', () => {
+    for (const kind of ['cave', 'maze'] as const) {
+      expect(generateMap(kind, 'Natural', 'small', 'ember').objects.some(o => o.shape)).toBe(false)
     }
   })
 })

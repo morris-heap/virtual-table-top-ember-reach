@@ -8,8 +8,9 @@ import { difficultCost, gameSetOf, materialsOf } from '../engine/gameSets.ts'
 import { objectsAtHex } from '../engine/mapRules.ts'
 import {
   addObject, KIND_LABELS, KINDS, MAP_LIMITS, mapWarnings, migrateMap, objectLabel, onEdges, paint as paintRuns, removeObject, sizeDef, staticSizeDef, typeDef, footprint,
-  picksMaterial, typesOfKind, updateObject, type Kind, type MapDoc, type MapObject,
+  picksMaterial, typesOfKind, updateObject, type Kind, type MapDoc, type MapObject, type Shape,
 } from '../engine/mapModel.ts'
+import { toolsFor, withShape, type ShapeTool } from '../engine/mapShape.ts'
 import { paintOf } from '../engine/mapView.ts'
 import { encodeRuns, runsContain } from '../engine/runs.ts'
 import Link from '../Link.tsx'
@@ -20,6 +21,15 @@ import MapCanvas, { type Tool } from './MapCanvas.tsx'
 import PropertyPanel, { SizeSelect, VariantSelect } from './PropertyPanel.tsx'
 
 const KIND_ICON: Record<Kind, string> = { space: '⬢', enclosure: '▢', route: '〰', portal: '⌂', static: '♣', entity: '●' }
+/** The shape tools (VTTER-216): their buttons and what each says while it is in use. */
+const SHAPE_TOOLS: Record<ShapeTool, { label: string; hint: string }> = {
+  rect: { label: 'Rectangle', hint: 'Drag to draw a rectangle.' },
+  ellipse: { label: 'Ellipse', hint: 'Drag to draw an ellipse; hold Shift for a circle.' },
+  poly: { label: 'Polygon', hint: 'Tap each corner, then tap the first one or double-click to close it. Esc starts again.' },
+  line: { label: 'Wall line', hint: 'Tap each point, then double-click or press Enter to end it; tap the first point to close it.' },
+}
+/** What painting hexes does to a drawn shape, asked before the first stroke. */
+export const DROP_SHAPE = 'Painting hexes removes this object\'s drawn shape. It will be drawn from its hexes. Go on?'
 const HISTORY = 50
 
 function useNarrow(query = '(max-width: 900px)') {
@@ -56,10 +66,15 @@ export function Editor({ initial, onSave }: { initial: MapDoc; onSave(map: Omit<
   const narrow = useNarrow()
   // A stroke is many small paints; it goes into the history once, as the map before it started.
   const strokeStart = useRef<MapDoc | null>(null)
+  // A stroke the author chose not to make over a drawn shape is ignored until it ends.
+  const refused = useRef(false)
 
   const paint = useMemo(() => paintOf(doc), [doc])
   const selected = doc.objects.find(o => o.id === selectedId) ?? null
   const edgeTarget = selected ? onEdges(selected) : false
+  const shapeTools = selected ? toolsFor(selected) : []
+  // A shape tool the selected object can't use goes back to Select.
+  const activeTool: Tool = (tool === 'select' || tool === 'paint' || tool === 'erase' || shapeTools.includes(tool)) ? tool : 'select'
   const warnings = mapWarnings(doc)
   const bytes = useMemo(() => new TextEncoder().encode(JSON.stringify(doc)).length, [doc])
 
@@ -108,8 +123,12 @@ export function Editor({ initial, onSave }: { initial: MapDoc; onSave(map: Omit<
   }
 
   function onStroke(index: number) {
-    if (!selectedId) return
-    if (!strokeStart.current) strokeStart.current = doc
+    if (!selectedId || refused.current) return
+    if (!strokeStart.current) {
+      // Hexes and a drawn shape never disagree, so painting over one asks first, then drops it (VTTER-216).
+      if (selected?.shape && !window.confirm(DROP_SHAPE)) { refused.current = true; return }
+      strokeStart.current = doc
+    }
     // A sized Static Object (a giant tree) is placed whole: one tap covers its footprint, and moves it there.
     const sized = selected?.kind === 'static' && staticSizeDef(selected.size)?.radius && tool !== 'erase'
     setDoc(d => sized
@@ -119,9 +138,18 @@ export function Editor({ initial, onSave }: { initial: MapDoc; onSave(map: Omit<
   }
 
   function onStrokeEnd() {
+    refused.current = false
     const before = strokeStart.current
     strokeStart.current = null
     if (before) setHistory(h => [...h.slice(-HISTORY + 1), before])
+  }
+
+  /** A shape drawn for the selected object, or its shape changed by a handle: its hexes or edges follow (VTTER-216). */
+  function onShape(shape: Shape) {
+    if (!selected) return
+    const next = withShape(doc, selected, shape)
+    if (next === selected) return
+    change({ ...doc, objects: doc.objects.map(o => (o.id === selected.id ? next : o)) })
   }
 
   /** Tap to select the highest object here; tap again to step down through the layers. */
@@ -253,8 +281,13 @@ export function Editor({ initial, onSave }: { initial: MapDoc; onSave(map: Omit<
           <span className="spacer" />
           <div className="map-row" role="group" aria-label="Tool">
             {(['select', 'paint', 'erase'] as const).map(t => (
-              <button key={t} type="button" className="account-btn" aria-pressed={tool === t} onClick={() => setTool(t)}>
+              <button key={t} type="button" className="account-btn" aria-pressed={activeTool === t} onClick={() => setTool(t)}>
                 {t === 'select' ? 'Select' : t === 'paint' ? (edgeTarget ? 'Paint edges' : 'Paint') : 'Erase'}
+              </button>
+            ))}
+            {shapeTools.map(t => (
+              <button key={t} type="button" className="account-btn" aria-pressed={activeTool === t} onClick={() => setTool(t)}>
+                {SHAPE_TOOLS[t].label}
               </button>
             ))}
           </div>
@@ -263,20 +296,29 @@ export function Editor({ initial, onSave }: { initial: MapDoc; onSave(map: Omit<
             Grid
           </button>
         </div>
-        {tool !== 'select' && !selected && <p className="notice" role="status">Add or select an object first, then paint its hexes.</p>}
-        {tool !== 'select' && selected && (
+        {activeTool !== 'select' && !selected && <p className="notice" role="status">Add or select an object first, then paint its hexes.</p>}
+        {(activeTool === 'paint' || activeTool === 'erase') && selected && (
           <p className="muted">
             Painting {objectLabel(selected)}{edgeTarget ? ' on the edges between hexes' : ''}.
-            {selected.type === 'door' ? ' Paint joined edges for a double door.' : ''} Two fingers pan and zoom.
+            {selected.type === 'door' ? ' Paint joined edges for a double door.' : ''}
+            {selected.shape ? ' It has a drawn shape, which painting removes.' : ''} Two fingers pan and zoom.
           </p>
+        )}
+        {activeTool in SHAPE_TOOLS && selected && (
+          <p className="muted">
+            Drawing {objectLabel(selected)}. {SHAPE_TOOLS[activeTool as ShapeTool].hint} The hexes it covers are worked out for you.
+          </p>
+        )}
+        {activeTool === 'select' && selected?.shape && (
+          <p className="muted">Drag a handle to change {objectLabel(selected)}'s shape. Tinted: what it covers for movement and sight.</p>
         )}
       </div>
 
       {!narrow && <aside className="panel map-side" aria-label="Layers"><h2>Layers</h2>{layers}</aside>}
 
       <section className="panel map-stage" aria-label="Map">
-        <MapCanvas map={doc} mapId={doc.id} showGrid={gridOn || tool !== 'select'} paint={paint} selectedId={selectedId} edgeTarget={edgeTarget} tool={tool}
-          onStroke={onStroke} onStrokeEnd={onStrokeEnd} onPick={onPick} />
+        <MapCanvas map={doc} mapId={doc.id} showGrid={gridOn || activeTool !== 'select'} paint={paint} selectedId={selectedId} edgeTarget={edgeTarget}
+          tool={activeTool} onStroke={onStroke} onStrokeEnd={onStrokeEnd} onPick={onPick} onShape={onShape} />
         <p className="muted map-foot">
           {doc.objects.length} of {MAP_LIMITS.objects} objects · {Math.ceil(bytes / 1000)} KB of {MAP_LIMITS.itemBytesMax / 1000} KB
         </p>

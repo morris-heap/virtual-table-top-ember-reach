@@ -16,7 +16,7 @@ const uuid = (n: number) => `55555555-5555-4555-8555-${String(n).padStart(12, '0
 type RawObject = {
   id: string; kind: string; type: string; at: number[]; name?: string; on?: string; line?: string; ends?: number[]
   links?: string[]; covers?: string[]; props?: Record<string, unknown>; gmOnly?: boolean; note?: string; ref?: object
-  variant?: unknown; size?: unknown
+  variant?: unknown; size?: unknown; shape?: unknown
 }
 type RawMap = { schemaVersion?: number; name: string; size: string; width: number; height: number; objects: RawObject[] }
 
@@ -483,5 +483,66 @@ describe('map editor refinements (VTTER-207)', () => {
 
   it('reads a map saved before VTTER-207 unchanged', () => {
     expect(parseMap(forge()).objects.every(o => !('variant' in o) && !('size' in o))).toBe(true)
+  })
+})
+
+describe('drawn shapes (VTTER-216)', () => {
+  const withShape = (k: number, shape: unknown) => {
+    const m = forge()
+    m.objects[k].shape = shape
+    return m
+  }
+  const ROOM = 2 // the corridor Enclosure
+  const WALL = 3
+  const rect = { t: 'rect', x: 15.25, y: 17.84, w: 12, h: 5.2 }
+  const line = { t: 'line', parts: [[15.25, 17.84, 27.25, 17.84], [27.25, 17.84, 27.25, 23.04]] }
+
+  it('keeps an area on an Enclosure and a wall line on a wall, rebuilt field by field and rounded', () => {
+    expect(parseMap(withShape(ROOM, rect)).objects[ROOM].shape).toEqual(rect)
+    expect(parseMap(withShape(ROOM, { t: 'ellipse', cx: 20.123, cy: 20, rx: 3, ry: 2 })).objects[ROOM].shape)
+      .toEqual({ t: 'ellipse', cx: 20.12, cy: 20, rx: 3, ry: 2 })
+    expect(parseMap(withShape(ROOM, { t: 'poly', pts: [10, 10, 20, 10, 20, 20, 15, 25] })).objects[ROOM].shape?.t).toBe('poly')
+    expect(parseMap(withShape(WALL, line)).objects[WALL].shape).toEqual(line)
+  })
+
+  it('refuses a shape on a kind that cannot carry it', () => {
+    expect(() => parseMap(withShape(WALL, rect))).toThrow(/doesn't go on this object/)
+    expect(() => parseMap(withShape(ROOM, line))).toThrow(/doesn't go on this object/)
+    expect(() => parseMap(withShape(4, rect))).toThrow(/doesn't go on this object/) // a door
+    expect(() => parseMap(withShape(6, rect))).toThrow(/doesn't go on this object/) // an Entity
+  })
+
+  it('refuses an unknown sort, extra fields, numbers that are not finite, and anything outside the map', () => {
+    expect(() => parseMap(withShape(ROOM, { t: 'star', x: 1 }))).toThrow(/must be one of/)
+    expect(() => parseMap(withShape(ROOM, { ...rect, z: 1 }))).toThrow(/unknown field "z"/)
+    expect(() => parseMap(withShape(ROOM, { ...rect, x: Number.NaN }))).toThrow(/x must be a number/)
+    expect(() => parseMap(withShape(ROOM, { ...rect, x: '3' }))).toThrow(/x must be a number/)
+    expect(() => parseMap(withShape(ROOM, { ...rect, x: -1 }))).toThrow(/x must be a number/)
+    expect(() => parseMap(withShape(ROOM, { ...rect, w: 0 }))).toThrow(/w must be a number above 0/)
+    // 30 columns of flat-topped hexes are 1.5 × 30 + 0.5 = 45.5 hex radii wide.
+    expect(() => parseMap(withShape(ROOM, { ...rect, x: 40, w: 6 }))).toThrow(/outside the map/)
+    expect(() => parseMap(withShape(ROOM, { ...rect, x: 39.5, w: 6 }))).not.toThrow()
+    expect(() => parseMap(withShape(ROOM, { t: 'poly', pts: [10, 10, 60, 10, 20, 20] }))).toThrow(/must be a number/)
+  })
+
+  it('refuses too few points, an odd count, an empty line and more than the point limit', () => {
+    const max = mapData.limits.shapePointsMax
+    expect(() => parseMap(withShape(ROOM, { t: 'poly', pts: [10, 10, 20, 10] }))).toThrow(/at least 3 points/)
+    expect(() => parseMap(withShape(ROOM, { t: 'poly', pts: [10, 10, 20, 10, 20, 20, 5] }))).toThrow(/x, y pairs/)
+    expect(() => parseMap(withShape(WALL, { t: 'line', parts: [] }))).toThrow(/at least one piece/)
+    expect(() => parseMap(withShape(WALL, { t: 'line', parts: [[1, 1]] }))).toThrow(/at least 2 points/)
+    const points = (n: number) => Array.from({ length: 2 * n }, (_, k) => 5 + (k % 9))
+    expect(() => parseMap(withShape(ROOM, { t: 'poly', pts: points(max) }))).not.toThrow()
+    expect(() => parseMap(withShape(ROOM, { t: 'poly', pts: points(max + 1) }))).toThrow(/at most/)
+    // The limit counts every piece of a wall line together.
+    expect(() => parseMap(withShape(WALL, { t: 'line', parts: [points(max / 2), points(max / 2 + 1)] }))).toThrow(/at most/)
+  })
+
+  it("passes a shape to a player only on an object they may see", () => {
+    const m = parseMap(withShape(ROOM, rect))
+    m.objects[5] = { ...m.objects[5], shape: { t: 'rect', x: 20, y: 20, w: 2, h: 2 } } // the GM-only steam vents
+    const view = playerViewOfMap(m)
+    expect(view.objects.find(o => o.id === 'o3')?.shape).toEqual(rect)
+    expect(view.objects.some(o => o.id === 'o6')).toBe(false)
   })
 })

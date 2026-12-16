@@ -65,14 +65,42 @@ interface MapObject {
   variant?: string        // which one, from the set its material names (data/materials.json `variants`): a stone
                           // altar's "marble", a wooden table's "oak"; Wildlife's "deer" from its type. Looks only (VTTER-207)
   size?: string           // Static Objects only, from `staticSizes`: sets the footprint the editor paints, drawn as one
+  shape?: Shape           // optional: the shape it is drawn as (VTTER-216). `at` is worked out from it
 }
 
 type PropValue = boolean | number | string | { [k: string]: boolean | number | string }
+
+// In hex units (a hex's circumradius is 1), rounded to 0.01. Points are flat [x0, y0, x1, y1, …].
+type Shape =
+  | { t: 'rect'; x: number; y: number; w: number; h: number }      // an area
+  | { t: 'ellipse'; cx: number; cy: number; rx: number; ry: number } // an area
+  | { t: 'poly'; pts: number[] }                                    // an area, closed
+  | { t: 'line'; parts: number[][] }                                // a wall line, one or more pieces
 ```
 
 Heroes never appear on the stored map. An Entity on a map is a **start position** for a foe or NPC from the
 adventure, or a piece of **Wildlife** (a deer, a fox) that has no stats and never joins combat. Live positions are
 table state. `variant` and `size` are optional, so maps saved before VTTER-207 load unchanged (no schema bump).
+
+### Drawn shapes (VTTER-216)
+
+An object may carry the **shape it is drawn as** ([ADR 0016](../adr/0016-stored-map-shapes.md)): a rectangle, an
+ellipse or a polygon on a Surface, an Enclosure or a fill Route, or a wall line on an edge Route (`shapes` and
+`shapeKinds` in `data/map.json`). It is drawn exactly, at any zoom, with no tracing or rounding. An object without one
+is drawn from its hexes, as before.
+
+**`at` stays the rules layer.** The app works out `at` from the shape whenever the shape changes, the same way every
+time, and stores both. Movement, walls, doors, fog of war and triggers read only `at`:
+
+- **An area** covers each hex whose centre is inside it or on its outline.
+- **A wall line** blocks each hex edge whose *probe* it crosses an odd number of times. The probe runs from the centre
+  of the hex that owns the edge to the centre of the hex across it (on the map's border, to where that centre would be).
+  Once puts the two hexes on opposite sides of the wall; twice, the wall only clips past a corner. For a closed piece
+  this is exactly "one hex inside, the other outside".
+- Painting or erasing hexes by hand drops the shape (the editor asks first), so hexes and shape never disagree.
+
+A diagonal wall blocks a staircase of edges, so it can block a little more or less than it looks; the editor tints the
+hexes and edges a selected shape covers. A door stays on whole hex edges and is drawn on the wall line.
 
 ## Example: the Forge corridor
 
@@ -135,10 +163,15 @@ Limits, all in `data/map.json` so they change without code (VTTER-74 adds the fi
 | `name` / `note` length | 80 / 1,000 characters | API |
 | Runs per object | 2,000 numbers | API |
 | Whole item | 350 KB | API refuses the save with a clear message, leaving headroom under 400 KB |
+| Points per shape | 64 (`shapePointsMax`; a rectangle or ellipse counts 2) | API, and the editor clamps |
 
 The API also checks: every `kind` and `type` is in `data/map.json`; the `gameSet` is known and isn't changed by a
 save; every material and property name belongs to it; every `on`, `links` id exists in
-the same map; every index is inside the grid; `line` and `ends` only on Routes; `ref` only on Entities.
+the same map; every index is inside the grid; `line` and `ends` only on Routes; `ref` only on Entities; a `shape`
+only of a sort its kind may carry, every number finite and inside the map's frame, and no other fields. The API does
+not work `at` out from the shape again: a mismatch would only spoil the author's own drawing, since the rules read
+`at`, which it checks as always. A generated Large dungeon with every room, hallway and wall shaped is about 22 KB
+more, about 85 KB in all.
 
 ## Versioning
 

@@ -29,8 +29,12 @@
     "noteMax": 1000,
     "textMax": 80,
     "runNumbersMax": 2000,
-    "itemBytesMax": 350000
+    "itemBytesMax": 350000,
+    "shapePointsMax": 64
   },
+  "$shapes": "A drawn shape (VTTER-216, ADR 0016): what may carry each. An area (rect, ellipse, poly) goes on a Surface, an Enclosure or a fill Route; a wall line on an edge Route. The hexes or edges under it are worked out from it and stored in `at`, which is all the rules read.",
+  "shapes": { "rect": "area", "ellipse": "area", "poly": "area", "line": "line" },
+  "shapeKinds": { "area": ["space", "enclosure", "route:fill"], "line": ["route:edge"] },
   "triggers": ["enter", "leave", "start-of-turn", "touch"],
   "frequencies": ["each", "once", "once-per-entity", "once-per-round"],
   "staticSizes": [

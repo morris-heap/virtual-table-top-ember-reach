@@ -46,3 +46,5 @@ texture and color ([decision](2026-11-29-materials-and-gameset-maps.md)).
 
 **Affects:** app/ (`engine/mapArt.ts`, `maps/MapCanvas.tsx`, `maps/textures.ts`, `maps/MapEditor.tsx`, `index.css`).
 No rules text, `data/`, API or infra changes.
+
+**Amended 2026-12-15 (VTTER-216):** an object with a **stored shape** is drawn exactly as stored, not traced from its hexes, and its walls and doors follow that shape ([decision](2026-12-15-stored-map-shapes.md), [ADR 0016](../adr/0016-stored-map-shapes.md)). Objects without one are drawn as this entry says. The hexes stay the rules layer.

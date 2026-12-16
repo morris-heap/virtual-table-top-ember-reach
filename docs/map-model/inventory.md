@@ -202,3 +202,15 @@ door from the antechamber. Cells open by gates. **Secret rooms** share a wall wi
 a secret door in it. Each room and hallway holds its own walls, and each door sits on its room. Room walls get a seeded
 material (ice, flesh, bone…), and grottos hold underground lakes of a seeded liquid (water, lava, blood…), down a
 doorless tunnel. Every trap type's `hazard` now has a name and a damage type.
+
+## Drawn shapes (added 2026-12-15, VTTER-216)
+
+Not from the cartography program, which drew every place from its hexes ([decision](../decisions/2026-12-15-stored-map-shapes.md)).
+
+| Field | Kind | What it is |
+|---|---|---|
+| `shape` `rect`, `ellipse`, `poly` | Surface, Enclosure, fill Route | An area drawn exactly: a rectangle, a circle or ellipse, an L-shaped room or an octagonal shrine. It covers the hexes whose centres are inside it |
+| `shape` `line` | edge Route (wall, fence) | A wall drawn exactly, at any angle, in one or more pieces. It blocks the hex edges it crosses |
+
+The **Dungeon** generator stores the rectangle of each room and straight hallway, and each of their walls as a line
+along it. Grottos, their tunnels, caves and mazes keep their hexes' natural look.

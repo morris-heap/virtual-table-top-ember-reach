@@ -7,6 +7,7 @@ import { edgeHexes, neighbours, type Grid } from './hex.ts'
 import { floorGroups, rectRing, shapeParts, squareOf } from './mapArt.ts'
 import { generateMap, markers } from './mapGen.ts'
 import { mapWarnings, type MapObject } from './mapModel.ts'
+import { rectOf } from './mapShape.ts'
 import { shortestPath } from './mapRules.ts'
 import { decodeRuns } from './runs.ts'
 
@@ -239,8 +240,10 @@ describe('drawing a dungeon (VTTER-213)', () => {
       const [group] = floorGroups(m)
       const { rings } = shapeParts(m, group.hexes, `${seed}|${group.id}`, [...group.squares.values()].flat())
       const points = new Set(rings.flat().map(([x, y]) => `${x.toFixed(6)},${y.toFixed(6)}`))
-      // The Boss room stands alone at the top: all four of its corners are corners of the outline, exactly.
-      const boss = squareOf(m, hexes(m.objects.find(o => o.type === 'boss-room')!))!
+      // The Boss room stands alone at the top: all four of its corners are corners of the outline, exactly. Since
+      // VTTER-216 that is the rectangle it is stored with.
+      const room = m.objects.find(o => o.type === 'boss-room')!
+      const boss = room.shape?.t === 'rect' ? rectOf(room.shape) : squareOf(m, hexes(room))!
       for (const [x, y] of rectRing(boss)) expect(points.has(`${x.toFixed(6)},${y.toFixed(6)}`), `${seed} ${x},${y}`).toBe(true)
     }
   })
