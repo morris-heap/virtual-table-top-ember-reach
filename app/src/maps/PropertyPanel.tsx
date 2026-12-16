@@ -7,7 +7,6 @@ import {
   propertyAllowed, propertyDef, setPatrol, sourcedProps, STATIC_SIZES, typeDef, typesOfKind, variantLabel, variantSetOf,
   type MapDoc, type MapObject, type PropertyDef, type PropScalar, type PropValue, type ValueSpec,
 } from '../engine/mapModel.ts'
-import { plainHelp } from '../engine/mapBrush.ts'
 import { buriedUnder } from '../engine/mapRules.ts'
 import { encodeRuns, decodeRuns } from '../engine/runs.ts'
 import { middleHex } from '../engine/mapView.ts'
@@ -124,15 +123,13 @@ function ValueInput({ spec, value, label, onChange }: { spec: ValueSpec; value: 
   }
 }
 
-export default function PropertyPanel({ map, object, onChange, onEditMap, onRemove, simple = false }: {
+export default function PropertyPanel({ map, object, onChange, onEditMap, onRemove }: {
   map: Pick<MapDoc, 'objects' | 'width' | 'height' | 'gameSet'>
   object: MapObject
   onChange(patch: Partial<MapObject>): void
   /** A change to more than this object: linking two Magic portals sets both. */
   onEditMap(edit: <M extends Pick<MapDoc, 'objects' | 'gameSet'>>(map: M) => M): void
   onRemove(): void
-  /** In Simple mode (VTTER-120): no kinds, no line switch, and plain words for what each property does. */
-  simple?: boolean
 }) {
   const [adding, setAdding] = useState('')
   const type = typeDef(object.type)
@@ -169,7 +166,7 @@ export default function PropertyPanel({ map, object, onChange, onEditMap, onRemo
     <div className="map-props">
       <h2>{objectLabel(object)}</h2>
       <div className="map-tags">
-        {!simple && <span className="map-tag">{KIND_LABELS[object.kind]}</span>}
+        <span className="map-tag">{KIND_LABELS[object.kind]}</span>
         <span className="map-tag">type: {object.type}</span>
         {object.on && <span className="map-tag">on: {objectLabel(map.objects.find(o => o.id === object.on) ?? object)}</span>}
       </div>
@@ -196,10 +193,10 @@ export default function PropertyPanel({ map, object, onChange, onEditMap, onRemo
         <span>Sits on</span>
         <select value={object.on ?? ''} onChange={e => onChange({ on: e.target.value || undefined })}>
           <option value="">Nothing (top layer)</option>
-          {parents.map(o => <option key={o.id} value={o.id}>{objectLabel(o)}{simple ? '' : ` (${KIND_LABELS[o.kind]})`}</option>)}
+          {parents.map(o => <option key={o.id} value={o.id}>{objectLabel(o)} ({KIND_LABELS[o.kind]})</option>)}
         </select>
       </label>
-      {object.kind === 'route' && !simple && (
+      {object.kind === 'route' && (
         <label className="field">
           <span>Line</span>
           <select value={object.line ?? 'fill'} onChange={e => onChange({ line: e.target.value as 'fill' | 'edge', at: [] })}>
@@ -280,7 +277,7 @@ export default function PropertyPanel({ map, object, onChange, onEditMap, onRemo
               <span>{def.label}<small className="muted"> · {mine ? 'set here' : `from ${underLabel}`}</small></span>
               <span className={`map-tag ${def.acts}`}>{ACTS_LABEL[def.acts]}</span>
             </header>
-            <p className="muted">{simple ? plainHelp(def, map.gameSet) : def.help}</p>
+            <p className="muted">{def.help}</p>
             {openChange !== undefined && (
               <p className="notice" role="note">
                 While it starts open: {openChange === false ? 'off' : String(openChange)}.

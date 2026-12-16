@@ -2,12 +2,10 @@
 // its hexes (or, for a wall or a door, its edges). The layer tree shows what sits on what, and the panel edits the
 // selected object's properties. On a phone the layers and properties share a sheet under the map.
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { playerViewOfMap } from '../../../api/src/map.ts'
 import { mapsApi } from '../api/client.ts'
 import type { Auth } from '../auth/useAuth.ts'
 import { difficultCost, gameSetOf, materialsOf } from '../engine/gameSets.ts'
-import { brushHint, brushOf, brushStroke, ERASER, eraseStroke, isEdgeBrush, topObjectAt, type StrokeState } from '../engine/mapBrush.ts'
-import { objectsAtEdge, objectsAtHex } from '../engine/mapRules.ts'
+import { objectsAtHex } from '../engine/mapRules.ts'
 import {
   addObject, KIND_LABELS, KINDS, MAP_LIMITS, mapWarnings, migrateMap, objectLabel, onEdges, paint as paintRuns, removeObject, sizeDef, staticSizeDef, typeDef, footprint,
   picksMaterial, typesOfKind, updateObject, type Kind, type MapDoc, type MapObject, type Shape,
@@ -21,7 +19,6 @@ import { useLoad } from '../useLoad.ts'
 import LayerTree from './LayerTree.tsx'
 import MapCanvas, { type Tool } from './MapCanvas.tsx'
 import PropertyPanel, { SizeSelect, VariantSelect } from './PropertyPanel.tsx'
-import { BrushPalette, SimplePanel } from './SimpleTools.tsx'
 
 const KIND_ICON: Record<Kind, string> = { space: '⬢', enclosure: '▢', route: '〰', portal: '⌂', static: '♣', entity: '●' }
 /** The shape tools (VTTER-216): their buttons and what each says while it is in use. */
@@ -34,17 +31,6 @@ const SHAPE_TOOLS: Record<ShapeTool, { label: string; hint: string }> = {
 /** What painting hexes does to a drawn shape, asked before the first stroke. */
 export const DROP_SHAPE = 'Painting hexes removes this object\'s drawn shape. It will be drawn from its hexes. Go on?'
 const HISTORY = 50
-
-/** Simple mode paints with brushes; Advanced shows the layered model (VTTER-120). Both edit the same map. */
-export type EditorMode = 'simple' | 'advanced'
-export const MODE_KEY = 'emberreach.mapEditorMode'
-
-function storedMode(): EditorMode {
-  try { return localStorage.getItem(MODE_KEY) === 'advanced' ? 'advanced' : 'simple' } catch { return 'simple' }
-}
-
-/** What the player preview says it leaves out. */
-export const PREVIEW_NOTE = 'What players see: GM-only things, hidden things, foes, NPCs and notes are left out.'
 
 function useNarrow(query = '(max-width: 900px)') {
   const get = () => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia(query).matches
@@ -82,27 +68,13 @@ export function Editor({ initial, onSave }: { initial: MapDoc; onSave(map: Omit<
   const strokeStart = useRef<MapDoc | null>(null)
   // A stroke the author chose not to make over a drawn shape is ignored until it ends.
   const refused = useRef(false)
-  const [mode, setMode] = useState<EditorMode>(storedMode)
-  // Simple mode's brush in hand (an id from `brushes`, or the Eraser), or none: then a drag pans.
-  const [brushId, setBrushId] = useState<string | null>('floor')
-  const [preview, setPreview] = useState(false)
-  // A brush stroke works on the latest map at once, not on a state update that hasn't landed yet.
-  const docRef = useRef(doc)
-  useEffect(() => { docRef.current = doc }, [doc])
-  const brushState = useRef<StrokeState | undefined>(undefined)
-  const eraseLock = useRef<string | undefined>(undefined)
 
-  const simple = mode === 'simple'
-  const brush = simple ? brushOf(brushId) : undefined
-  const shown = useMemo(() => (preview ? playerViewOfMap(doc) : doc), [preview, doc])
-  const paint = useMemo(() => paintOf(shown), [shown])
+  const paint = useMemo(() => paintOf(doc), [doc])
   const selected = doc.objects.find(o => o.id === selectedId) ?? null
-  const edgeTarget = simple ? !!brush && isEdgeBrush(brush) : selected ? onEdges(selected) : false
+  const edgeTarget = selected ? onEdges(selected) : false
   const shapeTools = selected ? toolsFor(selected) : []
   // A shape tool the selected object can't use goes back to Select.
-  const advancedTool: Tool = (tool === 'select' || tool === 'paint' || tool === 'erase' || shapeTools.includes(tool as ShapeTool)) ? tool : 'select'
-  // The player preview only looks; Simple mode picks with a tap and paints with a drag.
-  const activeTool: Tool = preview ? 'select' : simple ? (brushId ? 'brush' : 'select') : advancedTool
+  const activeTool: Tool = (tool === 'select' || tool === 'paint' || tool === 'erase' || shapeTools.includes(tool)) ? tool : 'select'
   const warnings = mapWarnings(doc)
   const bytes = useMemo(() => new TextEncoder().encode(JSON.stringify(doc)).length, [doc])
 
@@ -170,62 +142,6 @@ export function Editor({ initial, onSave }: { initial: MapDoc; onSave(map: Omit<
     const before = strokeStart.current
     strokeStart.current = null
     if (before) setHistory(h => [...h.slice(-HISTORY + 1), before])
-  }
-
-  /** A hex or edge a Simple mode stroke touches: the brush creates, grows or joins objects, the Eraser peels a layer. */
-  function onBrushStroke(index: number, edge = false) {
-    if (refused.current || !brushId) return
-    const d = docRef.current
-    if (!strokeStart.current) {
-      // Erasing from a drawn shape drops the shape, so it asks first, as Advanced mode does (VTTER-216).
-      if (brushId === ERASER && topObjectAt(d, index, edge)?.shape && !window.confirm(DROP_SHAPE)) { refused.current = true; return }
-      strokeStart.current = d
-    }
-    let next: MapDoc
-    if (brushId === ERASER) {
-      const r = eraseStroke(d, index, edge, eraseLock.current)
-      eraseLock.current = r.id
-      next = r.map
-      if (r.id && !next.objects.some(o => o.id === r.id) && selectedId === r.id) setSelectedId(null)
-    } else {
-      if (!brush) return
-      const r = brushStroke(d, brush, index, brushState.current)
-      brushState.current = r.state
-      next = r.map
-      setSelectedId(r.id)
-    }
-    docRef.current = next
-    setDoc(next)
-    setSave({ status: 'dirty' })
-  }
-
-  function onBrushEnd() {
-    brushState.current = undefined
-    eraseLock.current = undefined
-    onStrokeEnd()
-  }
-
-  /** A tap puts a Start or an Exit down on open ground; on something already there, it selects that instead. */
-  function placeOnTap(hex: number) {
-    if (!brush?.place) return false
-    return !doc.objects.some(o => o.type === brush.type && runsContain(o.at, hex)) &&
-      !doc.objects.some(o => (o.kind === 'static' || o.kind === 'entity' || typeDef(o.type)?.marker) && runsContain(o.at, hex))
-  }
-
-  const edgeHas = (e: number) => objectsAtEdge(doc, e).length > 0
-
-  /** A tap on a wall or a door selects it; again steps through what lies on that edge. */
-  function onPickEdge(e: number) {
-    const here = [...objectsAtEdge(doc, e)].reverse()
-    if (!here.length) return
-    const k = here.findIndex(o => o.id === selectedId)
-    setSelectedId(here[(k + 1) % here.length].id)
-    if (narrow) setTab('properties')
-  }
-
-  function switchMode(m: EditorMode) {
-    setMode(m)
-    try { localStorage.setItem(MODE_KEY, m) } catch { /* private browsing: the choice lasts this visit */ }
   }
 
   /** A shape drawn for the selected object, or its shape changed by a handle: its hexes or edges follow (VTTER-216). */
@@ -298,9 +214,7 @@ export function Editor({ initial, onSave }: { initial: MapDoc; onSave(map: Omit<
   const canSave = save.status !== 'saving' && warnings.length === 0
 
   const layers = <LayerTree map={doc} selectedId={selectedId} onSelect={id => { setSelectedId(id); if (narrow) setTab('properties') }} />
-  const props = selected && simple
-    ? <SimplePanel key={selected.id} map={doc} object={selected} onChange={patchSelected} onEditMap={edit => change(edit(doc))} onRemove={removeSelected} />
-    : selected
+  const props = selected
     ? <PropertyPanel map={doc} object={selected} onChange={patchSelected} onEditMap={edit => change(edit(doc))} onRemove={removeSelected} />
     : (
       <div className="map-props">
@@ -311,7 +225,7 @@ export function Editor({ initial, onSave }: { initial: MapDoc; onSave(map: Omit<
         </label>
         <p className="muted">Game: {gameSetOf(doc.gameSet).label}. A map keeps the game it was made for.</p>
         <p className="muted">{sizeDef(doc.size)?.label} · {doc.width}×{doc.height} hexes. 1 hex = 1 zone. Difficult costs {difficultCost(gameSetOf(doc.gameSet))} zones to enter.</p>
-        <p className="muted">{simple ? 'Tap something on the map to see what it does.' : 'Select an object in the layers, or tap the map with Select, to edit it.'}</p>
+        <p className="muted">Select an object in the layers, or tap the map with Select, to edit it.</p>
       </div>
     )
 
@@ -325,34 +239,7 @@ export function Editor({ initial, onSave }: { initial: MapDoc; onSave(map: Omit<
           <button type="button" className="account-btn" onClick={undo} disabled={!history.length}>Undo</button>
           <button type="button" className="account-btn primary" onClick={() => void doSave()} disabled={!canSave}>Save</button>
         </div>
-        <div className="map-row">
-          <div className="map-row" role="group" aria-label="Editor mode">
-            <button type="button" className="account-btn" aria-pressed={simple} onClick={() => switchMode('simple')}>Simple</button>
-            <button type="button" className="account-btn" aria-pressed={!simple} onClick={() => switchMode('advanced')}>Advanced</button>
-          </div>
-          <button type="button" className="account-btn" aria-pressed={preview} onClick={() => setPreview(p => !p)}
-            title="See the map as players will, with what only the GM knows left out.">
-            Player preview
-          </button>
-          {simple && (
-            <button type="button" className="account-btn" aria-pressed={gridOn} onClick={() => setGridOn(g => !g)}
-              title="The grid shows while you paint. Turn it on to see it all the time.">
-              Grid
-            </button>
-          )}
-        </div>
-        {preview && (
-          <p className="notice" role="status">
-            {PREVIEW_NOTE} Players see {shown.objects.length} of {doc.objects.length} things. Turn the preview off to edit.
-          </p>
-        )}
-        {simple && !preview && (
-          <>
-            <BrushPalette value={brushId} onChange={setBrushId} />
-            <p className="muted">{brushHint(brushId)}</p>
-          </>
-        )}
-        {!simple && !narrow && (
+        {!narrow && (
           <div className="map-row" role="toolbar" aria-label="Add object">
             {KINDS.map(k => (
               <button key={k} type="button" className="account-btn map-kind" aria-pressed={kind === k} onClick={() => pickKind(k)}>
@@ -361,7 +248,6 @@ export function Editor({ initial, onSave }: { initial: MapDoc; onSave(map: Omit<
             ))}
           </div>
         )}
-        {!simple && (<>
         <div className="map-row">
           {narrow && (
             <label className="field map-type">
@@ -426,21 +312,13 @@ export function Editor({ initial, onSave }: { initial: MapDoc; onSave(map: Omit<
         {activeTool === 'select' && selected?.shape && (
           <p className="muted">Drag a handle to change {objectLabel(selected)}'s shape. Tinted: what it covers for movement and sight.</p>
         )}
-        </>)}
       </div>
 
-      {!narrow && !simple && <aside className="panel map-side" aria-label="Layers"><h2>Layers</h2>{layers}</aside>}
+      {!narrow && <aside className="panel map-side" aria-label="Layers"><h2>Layers</h2>{layers}</aside>}
 
       <section className="panel map-stage" aria-label="Map">
-        {preview
-          ? <MapCanvas map={shown} mapId={doc.id} showGrid={gridOn} paint={paint} selectedId={null} edgeTarget={false}
-              tool="select" onStroke={() => {}} onStrokeEnd={() => {}} onPick={() => {}} />
-          : simple
-          ? <MapCanvas map={doc} mapId={doc.id} showGrid={gridOn || activeTool !== 'select'} paint={paint} selectedId={selectedId} edgeTarget={edgeTarget}
-              tool={activeTool} onStroke={onBrushStroke} onStrokeEnd={onBrushEnd} onPick={onPick}
-              placeOnTap={placeOnTap} edgeHas={edgeHas} onPickEdge={onPickEdge} snapStrokes={brushId === ERASER} />
-          : <MapCanvas map={doc} mapId={doc.id} showGrid={gridOn || activeTool !== 'select'} paint={paint} selectedId={selectedId} edgeTarget={edgeTarget}
-              tool={activeTool} onStroke={onStroke} onStrokeEnd={onStrokeEnd} onPick={onPick} onShape={onShape} />}
+        <MapCanvas map={doc} mapId={doc.id} showGrid={gridOn || activeTool !== 'select'} paint={paint} selectedId={selectedId} edgeTarget={edgeTarget}
+          tool={activeTool} onStroke={onStroke} onStrokeEnd={onStrokeEnd} onPick={onPick} onShape={onShape} />
         <p className="muted map-foot">
           {doc.objects.length} of {MAP_LIMITS.objects} objects · {Math.ceil(bytes / 1000)} KB of {MAP_LIMITS.itemBytesMax / 1000} KB
         </p>
@@ -453,9 +331,7 @@ export function Editor({ initial, onSave }: { initial: MapDoc; onSave(map: Omit<
         {save.status === 'error' && <p className="notice error" role="alert">{save.message}</p>}
       </section>
 
-      {narrow && simple
-        ? <section className="panel map-sheet" aria-label="What you tapped">{props}</section>
-        : narrow
+      {narrow
         ? (
           <section className="panel map-sheet" aria-label="Layers and properties">
             <div className="map-row" role="tablist">

@@ -6,7 +6,6 @@ import { ApiError, mapsApi } from '../api/client.ts'
 import type { Auth } from '../auth/useAuth.ts'
 import { DEFAULT_GAME_SET, gameSets } from '../engine/gameSets.ts'
 import { GENERATORS, generateMap, type GeneratorId } from '../engine/mapGen.ts'
-import { TEMPLATES, templateMap } from '../engine/mapBrush.ts'
 import { ALLOWED_SIZES, MAP_LIMITS, MIN_SIDE, newMap, SIZES, sizeDef, type MapSummary } from '../engine/mapModel.ts'
 import GameSetTag from '../GameSetTag.tsx'
 import Link from '../Link.tsx'
@@ -40,10 +39,7 @@ export function NewMapForm({ atLimit, limit, autoFocus = false }: { atLimit: boo
   const [name, setName] = useState('')
   const [gameSet, setGameSet] = useState(DEFAULT_GAME_SET)
   const [size, setSize] = useState(ALLOWED_SIZES[0])
-  // Generators first, then templates, then a blank map (VTTER-120). A template is `template:<id>`.
-  const [start, setStart] = useState<string>(GENERATORS[0].id)
-  const template = start.startsWith('template:') ? TEMPLATES.find(t => `template:${t.id}` === start) : undefined
-  const generator = GENERATORS.find(g => g.id === start)
+  const [start, setStart] = useState<'blank' | GeneratorId>('blank')
   const [seed, setSeed] = useState(randomSeed)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -64,11 +60,9 @@ export function NewMapForm({ atLimit, limit, autoFocus = false }: { atLimit: boo
     setBusy(true)
     setError(null)
     try {
-      const map = template
-        ? templateMap(template.id, title, gameSet)
-        : generator
-        ? generateMap(generator.id as GeneratorId, title, size, seed.trim() || 'ember', width, height, gameSet)
-        : newMap(title, size, width, height, gameSet)
+      const map = start === 'blank'
+        ? newMap(title, size, width, height, gameSet)
+        : generateMap(start, title, size, seed.trim() || 'ember', width, height, gameSet)
       const id = crypto.randomUUID()
       await mapsApi.save(id, map)
       navigate(`/maps/${id}`)
@@ -96,34 +90,28 @@ export function NewMapForm({ atLimit, limit, autoFocus = false }: { atLimit: boo
       </label>
       <label className="field">
         <span>Size</span>
-        <select value={template ? template.size : size} disabled={!!template} onChange={e => pickSize(e.target.value)}>
+        <select value={size} onChange={e => pickSize(e.target.value)}>
           {SIZES.filter(s => ALLOWED_SIZES.includes(s.id)).map(s => <option key={s.id} value={s.id}>{sizeLabel(s.id)}</option>)}
         </select>
       </label>
       <div className="map-new-dims">
         <label className="field">
           <span>Width</span>
-          <input type="number" min={MIN_SIDE} max={max} value={template ? template.width : width} disabled={!!template} onChange={e => setWidth(Number(e.target.value))} />
+          <input type="number" min={MIN_SIDE} max={max} value={width} onChange={e => setWidth(Number(e.target.value))} />
         </label>
         <label className="field">
           <span>Height</span>
-          <input type="number" min={MIN_SIDE} max={max} value={template ? template.height : height} disabled={!!template} onChange={e => setHeight(Number(e.target.value))} />
+          <input type="number" min={MIN_SIDE} max={max} value={height} onChange={e => setHeight(Number(e.target.value))} />
         </label>
       </div>
       <label className="field">
         <span>Start from</span>
-        <select value={start} onChange={e => setStart(e.target.value)} aria-describedby={template ? 'template-help' : undefined}>
-          <optgroup label="Generate one">
-            {GENERATORS.map(g => <option key={g.id} value={g.id}>A generated {g.label.toLowerCase()}</option>)}
-          </optgroup>
-          <optgroup label="Start from a template">
-            {TEMPLATES.map(t => <option key={t.id} value={`template:${t.id}`}>{t.label}</option>)}
-          </optgroup>
+        <select value={start} onChange={e => setStart(e.target.value as 'blank' | GeneratorId)}>
           <option value="blank">A blank map</option>
+          {GENERATORS.map(g => <option key={g.id} value={g.id}>A generated {g.label.toLowerCase()}</option>)}
         </select>
-        {template && <small id="template-help" className="muted">A template comes at its own size: {template.width}×{template.height} hexes.</small>}
       </label>
-      {generator && (
+      {start !== 'blank' && (
         <label className="field">
           <span>Seed</span>
           <span className="map-seed">

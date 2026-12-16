@@ -6,11 +6,9 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { newMap, type MapDoc } from '../engine/mapModel.ts'
 import { shapeAgrees } from '../engine/mapShape.ts'
 import { decodeRuns } from '../engine/runs.ts'
-import { DROP_SHAPE, Editor, MODE_KEY } from './MapEditor.tsx'
+import { DROP_SHAPE, Editor } from './MapEditor.tsx'
 
 beforeAll(() => {
-  // These tests drive the Advanced editor; Simple mode, the default, has its own (MapEditorSimple.test.tsx).
-  localStorage.setItem(MODE_KEY, 'advanced')
   HTMLCanvasElement.prototype.getContext = (() => null) as unknown as HTMLCanvasElement['getContext']
 })
 afterEach(() => { cleanup(); vi.restoreAllMocks() })

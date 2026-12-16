@@ -20,12 +20,6 @@ GameSet chooses its movement type. The pillars and movement rules on this page a
 | [../adr/0011-layered-map-objects.md](../adr/0011-layered-map-objects.md) | The architecture decision: storage, GM-only data and fog of war |
 | [../adr/0016-stored-map-shapes.md](../adr/0016-stored-map-shapes.md) | Drawn shapes: an object drawn exactly as stored, with its hexes worked out under it |
 | [../mockups/map-editor.html](../mockups/map-editor.html) | The editor mockup, desktop and phone |
-| [../decisions/2026-12-15-map-editor-simple-mode.md](../decisions/2026-12-15-map-editor-simple-mode.md) | The editor's two modes (VTTER-120): Simple paints with brushes, Advanced shows this model directly |
-
-**Simple and Advanced.** The editor opens in Simple mode: a palette of brushes (`brushes` in `data/map.json`) that
-create, grow and merge objects behind the scenes, plain words for what acts now, and templates to start from
-(`data/map-templates.json`). Advanced mode shows the model on this page as it is. Both edit the same map, so nothing in
-Simple mode is stored differently.
 
 ---
 
