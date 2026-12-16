@@ -260,22 +260,31 @@ describe('the Dungeon generator (VTTER-207)', () => {
     }
   })
 
-  it('guards every way into a room with a door or a wall, but for the near end of a short hallway and a lake tunnel', () => {
+  it('gives each hallway one door, at the room it serves, and an open archway at its other end (VTTER-213)', () => {
     for (const m of dungeons) {
-      const isRoom = (o: MapObject) => o.type === 'room' || o.type === 'boss-room'
-      const rooms = new Set(m.objects.filter(isRoom).flatMap(o => decodeRuns(o.at)))
-      const doors = new Set(m.objects.filter(o => o.type === 'door' || o.type === 'secret-door').flatMap(o => decodeRuns(o.at)))
-      expect(doors.size).toBeGreaterThan(0)
-      for (const p of m.objects.filter(o => o.type === 'hallway' || o.type === 'tunnel')) {
-        const hexes = decodeRuns(p.at)
-        for (const h of hexes) for (const r of neighbours(m, h)) {
-          if (!rooms.has(r)) continue
+      const byId = new Map(m.objects.map(o => [o.id, o]))
+      const roomOf = new Map<number, string>()
+      for (const o of m.objects.filter(o => o.type === 'room' || o.type === 'boss-room')) for (const h of decodeRuns(o.at)) roomOf.set(h, o.id)
+      const doorAt = new Map(m.objects.filter(o => o.type === 'door' || o.type === 'gate').flatMap(o => decodeRuns(o.at).map(e => [e, o])))
+      for (const p of m.objects.filter(o => o.type === 'hallway')) {
+        const doors = new Set<MapObject>()
+        const open = new Set<string>()
+        for (const h of decodeRuns(p.at)) for (const r of neighbours(m, h)) {
+          const room = roomOf.get(r)
+          if (!room) continue
           const e = edgeBetween(m, h, r)!
           // Shut, only a deliberate opening lets you through; opened, a door does too.
-          // A short hallway is at most 2 hexes long and 3 wide.
-          if (canCross(m, h, r)) expect(hexes.length <= 6 || p.name!.startsWith('Tunnel to the lake'), `${p.name} ${e}`).toBe(true)
-          else expect(canCross(m, h, r, { throughDoors: true })).toBe(doors.has(e))
+          if (canCross(m, h, r)) open.add(room)
+          else if (doorAt.has(e)) doors.add(doorAt.get(e)!)
+          else expect(canCross(m, h, r, { throughDoors: true }), `${p.name} ${e}`).toBe(false)
         }
+        expect(doors.size, p.name).toBe(1)
+        const [door] = doors
+        expect(open.size, p.name).toBe(1)
+        expect(p.links, p.name).toContain(door.on)
+        expect(p.links, p.name).toContain([...open][0])
+        expect([...open][0], `${p.name}: the door's room isn't open too`).not.toBe(door.on)
+        expect(byId.get(door.on!)).toBeDefined()
       }
     }
   })
@@ -325,33 +334,15 @@ describe('the Dungeon generator (VTTER-207)', () => {
     expect(edgesTouch(grid, e, f)).toBe(true)
   })
 
-  it('makes no cramped rooms, and the Boss room the biggest of all', () => {
-    for (const m of dungeons) {
-      const size = (o: MapObject) => decodeRuns(o.at).length
-      const boss = m.objects.find(o => o.type === 'boss-room')!
-      for (const room of m.objects.filter(o => o.type === 'room')) {
-        expect(size(room), room.name).toBeGreaterThanOrEqual(16) // at least 4 × 4
-        expect(size(room)).toBeLessThan(size(boss))
-      }
-    }
-  })
-
-  it('makes most hallways wider than one hex', () => {
-    const wide = (m: ReturnType<typeof generateMap>, o: MapObject) => {
-      const hexes = new Set(decodeRuns(o.at))
-      // Two hexes side by side across the way it runs: a row band (one below the other) or a column band (side by side).
-      return [...hexes].some(i => hexes.has(i + m.width) && (hexes.has(i + 1) || hexes.has(i - 1)))
-    }
-    const halls = dungeons.flatMap(m => m.objects.filter(o => o.type === 'hallway').map(o => wide(m, o)))
-    expect(halls.filter(Boolean).length).toBeGreaterThan(halls.length / 2)
-  })
-
   it('layers each wall on the room or passage it encloses, and each door on its room, linked to its walls', () => {
     for (const m of dungeons) {
       const byId = new Map(m.objects.map(o => [o.id, o]))
       for (const w of m.objects.filter(o => o.type === 'wall')) {
         expect(['room', 'boss-room', 'hallway', 'tunnel', 'cavern']).toContain(byId.get(w.on!)?.type)
-        expect(w.name).toBe(`Walls of ${byId.get(w.on!)!.name}`)
+        // A wall two rooms share is its own, held by the room its door sits on (VTTER-213).
+        const holder = byId.get(w.on!)!.name!
+        if (w.name!.startsWith('Wall between ')) expect(w.name!.startsWith(`Wall between ${holder} and `), w.name).toBe(true)
+        else expect(w.name).toBe(`Walls of ${holder}`)
       }
       for (const d of m.objects.filter(o => o.type === 'door' || o.type === 'secret-door')) {
         const room = byId.get(d.on!)!
@@ -370,10 +361,12 @@ describe('the Dungeon generator (VTTER-207)', () => {
     for (const m of dungeons) for (const material of made(m, 'boss-room')) expect(['flesh', 'bone', 'iron', 'ice']).toContain(material)
   })
 
-  it('winds some hallways as tunnels, and leads side tunnels to underground lakes in grottos', () => {
-    const all = dungeons.flatMap(m => m.objects)
-    expect(all.some(o => o.type === 'tunnel' && o.name?.startsWith('Tunnel '))).toBe(true)
-    for (const m of dungeons) {
+  it('leads side tunnels to underground lakes in grottos, from a medium map up (VTTER-213)', () => {
+    const caves = seeds.map(seed => generateMap('rooms', 'A', 'medium', seed))
+    const all = caves.flatMap(m => m.objects)
+    // Every other passage is a straight hallway now: the only tunnels go to the lakes.
+    for (const t of all.filter(o => o.type === 'tunnel')) expect(t.name).toMatch(/^Tunnel to the lake/)
+    for (const m of caves) {
       for (const lake of m.objects.filter(o => o.type === 'lake')) {
         const grotto = m.objects.find(o => o.id === lake.on)!
         expect(grotto).toMatchObject({ type: 'cavern' })
@@ -399,29 +392,35 @@ describe('the Dungeon generator (VTTER-207)', () => {
     }
   })
 
-  it('puts secret doors only where a secret passage leaves a public room, and enters each secret room by a plain door', () => {
+  it('hides each secret room behind a secret door in the wall it shares with a public room (VTTER-213)', () => {
     let secretRooms = 0
     for (const m of dungeons) {
       const byId = new Map(m.objects.map(o => [o.id, o]))
-      const secretPassages = m.objects.filter(o => o.name?.startsWith('Secret passage'))
-      const passageHexes = new Set(secretPassages.flatMap(p => decodeRuns(p.at)))
+      const hexOf = new Map<number, MapObject>()
+      for (const o of m.objects.filter(o => o.type === 'room' || o.type === 'boss-room')) for (const h of decodeRuns(o.at)) hexOf.set(h, o)
       for (const d of m.objects.filter(o => o.type === 'secret-door')) {
-        // Its hallway side is a secret passage, and its room is a public one.
-        const room = new Set(decodeRuns(byId.get(d.on!)!.at))
+        // It sits on a public room, in the wall that room shares with a secret room.
+        expect(byId.get(d.on!)!.props?.hidden, d.name).toBeUndefined()
         const { owner, other } = edgeHexes(m, d.at[0])
-        expect(passageHexes.has(room.has(owner) ? other! : owner), d.name).toBe(true)
-        expect(byId.get(d.on!)!.name).not.toMatch(/^Secret room/)
+        const sides = [hexOf.get(owner), hexOf.get(other!)]
+        expect(sides.every(Boolean), `${d.name} has a room on each side`).toBe(true)
+        expect(sides.some(s => s?.id === d.on), d.name).toBe(true)
+        expect(sides.some(s => s?.name?.startsWith('Secret room')), d.name).toBe(true)
       }
       for (const r of m.objects.filter(o => o.name?.startsWith('Secret room'))) {
         secretRooms++
-        // Hidden until found, like its passage, and its own door is an ordinary one.
+        // Hidden until found, at a secret door's Notice DC, with no hallway to it.
         expect(r.props?.hidden).toBe(mapData.types.find(t => t.id === 'secret-door')!.props!.hidden)
-        const doors = m.objects.filter(o => o.on === r.id && (o.type === 'door' || o.type === 'secret-door'))
-        expect(doors.map(o => o.type), r.name).toEqual(['door'])
+        expect(m.objects.some(o => o.links?.includes(r.id) && o.type === 'hallway'), r.name).toBe(false)
+        const mine = new Set(decodeRuns(r.at))
+        const into = m.objects.filter(o => o.kind === 'portal' && decodeRuns(o.at).some(e => {
+          const { owner, other } = edgeHexes(m, e)
+          return mine.has(owner) || (other !== null && mine.has(other))
+        }))
+        expect(into.map(o => o.type), r.name).toEqual(['secret-door'])
       }
-      for (const p of secretPassages) expect(p.props?.hidden).toBeDefined()
     }
-    expect(secretRooms).toBeGreaterThan(0)
+    expect(secretRooms).toBe(dungeons.length)
   })
 })
 

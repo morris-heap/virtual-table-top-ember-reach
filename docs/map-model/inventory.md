@@ -189,9 +189,16 @@ Not from the cartography program: added at the author's request ([decision](../d
 | `variant` | anything made of a material with `variants`, and Wildlife | Looks only, and it follows the material, not the type. Liquid, water, sea water and shallow water: the liquids, grouped as Liquid elements, Pure compounds, Solutions, Emulsions, suspensions & colloids, Liquid metals & alloys, Molten rock. Stone, rock and rubble: Igneous (intrusive, extrusive), Sedimentary, Metamorphic (a stone altar can be marble). Wood and foliage: Broadleaf & shade, Evergreens & conifers, Fruit & nut, Flowering, tropical & distinct (a wooden table can be oak). Wildlife: its Animal list |
 | `size` | Static Object | Small and Medium cover one hex; Large 7, Huge 19, Giant 37, drawn as one |
 
-The **Dungeon** generator (was *Rooms and corridors*) puts a door where each hallway leaves a room (a double door onto
-a wide hallway, across the four edges of the wall beside two room hexes, VTTER-208), with never two doors of a room side by side. Secret doors lead only to one or two Hidden **secret
-rooms**, each by a secret passage. Rooms are at least 4 × 4, the Boss room is the biggest, and hallways are mostly
-2–3 hexes wide. Each room and passage holds its own walls, and each door sits on its room. Room walls get a seeded
-material (ice, flesh, bone…); some hallways wind as tunnels; and grottos hold underground lakes of a seeded liquid
-(water, lava, blood…). Every trap type's `hazard` now has a name and a damage type.
+The **Dungeon** generator (was *Rooms and corridors*) grows its dungeon from its rooms (VTTER-213,
+[decision](../decisions/2026-12-15-dungeon-layout.md)): the Boss room and antechamber at one end, the entrance at the
+other, a trunk of Halls between them, side Halls as districts, then rooms of the kinds that belong with each (guard
+room, barracks, mess, kitchen, shrine, library, cell block, crypt, store, study, armory), named for what they are.
+A room shares a wall with the room it grows from, with a door in it, or is joined to it by a straight hallway, 1 hex
+wide (2 between the entrance, Halls and antechamber) and mostly 3 to 6 long. A hallway has one door, at the room it
+serves (a double door onto a wide one, across the four edges of the wall beside two room hexes, VTTER-208), and an
+open archway at its other end. A hex of rock lies between anything not joined. The size of the map sets the plan: more
+rooms and Halls on a bigger map, never longer hallways, and a bigger Boss room, whose only public way in is a double
+door from the antechamber. Cells open by gates. **Secret rooms** share a wall with a public room and are Hidden behind
+a secret door in it. Each room and hallway holds its own walls, and each door sits on its room. Room walls get a seeded
+material (ice, flesh, bone…), and grottos hold underground lakes of a seeded liquid (water, lava, blood…), down a
+doorless tunnel. Every trap type's `hazard` now has a name and a damage type.
