@@ -5,7 +5,10 @@ import { apiUrl, authConfig } from '../auth/config.ts'
 import { currentUser, getAccessToken } from '../auth/session.ts'
 import { ApiError, request } from './request.ts'
 import type { MapDoc, MapSummary } from '../engine/mapModel.ts'
-import type { Adventure, AdventureDraft, AdventureSummary, ChatMessage, ChatPage, FriendLists, Game, GameDraft, GameSummary, Person, Profile, PublicGamePage } from './types.ts'
+import type {
+  Adventure, AdventureDraft, AdventureSummary, ChatMessage, ChatPage, FriendLists, Game, GameDraft, GameSummary, LiveChange, LiveView,
+  Person, Profile, PublicGamePage,
+} from './types.ts'
 
 export { ApiError }
 
@@ -96,4 +99,10 @@ export const gamesApi = {
   clearHero: (id: string) => call<Game>('DELETE', `/games/${id}/hero`),
   /** Say you have this Game open (VTTER-73). Returns the player IDs of everyone online at it now. */
   heartbeat: (id: string) => call<{ online: string[] }>('PUT', `/games/${id}/presence`),
+  /** The Game's live state as you may see it (VTTER-87). */
+  live: (id: string) => call<LiveView>('GET', `/games/${id}/live`),
+  /** A direct change, sent from change number `rev`. A 409 means someone changed it first: read it again. */
+  changeLive: (id: string, rev: number, change: LiveChange) => call<LiveView>('POST', `/games/${id}/live`, { rev, ...change }),
+  /** A single-use ticket to open the Game's socket, and the socket's address. */
+  liveTicket: (id: string) => call<{ ticket: string; url: string; expiresIn: number }>('POST', `/games/${id}/live/ticket`),
 }

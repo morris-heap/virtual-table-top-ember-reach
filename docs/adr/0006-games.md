@@ -72,6 +72,8 @@ Choosing a hero was added by VTTER-77 (below). Playing the scenes themselves com
   its state until the adventure ends. When the GM ends the adventure, the API writes the changes to Wounds, the Supply
   die, the Oath and death back to the hero record. It is the only write to a hero that isn't the owner's. Grit and Ember
   go back to maximum. Leaving or being removed ends the adventure for that hero, and deleting the Game writes nothing.
+  *Built 2026-12-16 ([ADR 0017](0017-live-shared-table.md), VTTER-87):* one `live#<gameId>` item in the GM's partition,
+  numbered per change, read and changed through `/games/:id/live`. Conditions and the write-back are still to come.
 - Turn order and playing scenes are still not here. Maps (VTTER-74) and chapters (VTTER-75) will hang off the
   adventure, so a Game keeps pointing at an adventure by `{source, id}` and not at a copy.
 

@@ -5,6 +5,10 @@ import gameData from '../../data/game.json'
 import { isMessageId, parseMessage, toMessageView, type ChatMessageRecord } from './chat.ts'
 import { FRIEND_LIMITS, toFriendLists, type FriendEdge, type FriendIdentity, type FriendPresence } from './friend.ts'
 import { parseGame, type GameDraft, type GameRecord } from './game.ts'
+import {
+  applyHeroSet, clampToSheet, describeChange, emptyState, LIVE, maximaOf, parseLiveChange, startingState,
+  type LiveNudge, type LiveState,
+} from './live.ts'
 import { MAPS_PER_USER, parseMap, type MapDraft, type MapRecord, type MapSummary } from './map.ts'
 import { parsePortraitUpload, PORTRAIT, type PortraitStore } from './portrait.ts'
 import { onlineIds, type PresenceRecord } from './presence.ts'
@@ -140,6 +144,26 @@ export interface ChatStore {
 }
 
 /**
+ * A Game's live state (VTTER-87, ADR 0017), stored in the GM's partition beside the Game. The handler checks
+ * membership and who may change what before every call, so the store never decides access.
+ */
+export interface LiveStore {
+  get(gmId: string, gameId: string): Promise<LiveState | null>
+  /** Save change `state.rev`, only if the stored state is still at `state.rev - 1`. False when it isn't: nothing is written. */
+  save(gmId: string, gameId: string, state: LiveState): Promise<boolean>
+  /** A single-use ticket that lets this member open the Game's socket for the next few seconds. */
+  issueTicket(memberId: string, gameId: string, nowMs: number): Promise<string>
+}
+
+export interface LiveDeps {
+  store: LiveStore
+  /** Tell every member with the Game open that it changed. Carries no state: each page fetches its own view. */
+  nudge(gameId: string, memberIds: string[], message: LiveNudge): Promise<void>
+  /** The WebSocket URL handed out with a ticket, or null where there is no socket (the local dev server). */
+  socketUrl: string | null
+}
+
+/**
  * Checks a bearer token and returns the verified user id (the Cognito `sub`), or null if the token is invalid.
  * Production uses the Cognito access-token verifier in src/auth.ts. Tests inject a fake.
  */
@@ -154,6 +178,8 @@ export interface Deps {
   friends: FriendStore
   chat: ChatStore
   presence: PresenceStore
+  /** The live table (VTTER-87). Absent in tests that don't need it; its routes then answer 503. */
+  live?: LiveDeps
   portraits: PortraitStore
   allowedOrigins: string[]
   verifyToken: VerifyToken
@@ -377,7 +403,139 @@ async function browseRow(game: GameRecord, userId: string, deps: Deps) {
   }
 }
 
-/** `/games`, `/games/public`, `/games/:id` and `/games/:id/members/:playerId`. Every read goes through membership. */
+/** Tell the table something changed. A failed nudge never fails the change: pages catch up on their next fetch. */
+async function nudge(deps: Deps, gameId: string, memberIds: string[], message: LiveNudge) {
+  if (!deps.live) return
+  try {
+    await deps.live.nudge(gameId, memberIds, message)
+  } catch (err) {
+    console.error('Nudge failed', err)
+  }
+}
+
+/**
+ * The heroes at the table now: who brought each, and the live sheet it is read from. A hero id brought by two members
+ * (one of them copied the other's id) is left out for both, so neither can reach the other's live state through it.
+ * Picking such a hero is refused; this is the second line, for pointers written before that check.
+ */
+async function tableHeroes(game: GameRecord, deps: Deps) {
+  const chosen = Object.entries(await deps.games.heroesOf(game.id, game.memberIds))
+  const count = new Map<string, number>()
+  for (const [, heroId] of chosen) count.set(heroId, (count.get(heroId) ?? 0) + 1)
+  const rows = await Promise.all(chosen.filter(([, heroId]) => count.get(heroId) === 1).map(async ([memberId, heroId]) => {
+    const sheet = await deps.store.get(memberId, heroId)
+    return sheet ? { memberId, heroId, sheet } : null
+  }))
+  return rows.filter(r => r !== null)
+}
+
+type TableHero = Awaited<ReturnType<typeof tableHeroes>>[number]
+
+/**
+ * The state as it stands: the stored one (or a fresh one before the first change), with each hero at the table added
+ * from its sheet if it is new here and held to its sheet's current maximums (decision 2026-12-06, point 2).
+ */
+function currentState(stored: LiveState | null, game: GameRecord, heroes: TableHero[]): LiveState {
+  const base = stored ?? emptyState(game.memberIds.length, game.solo)
+  const states = { ...base.heroes }
+  for (const h of heroes) states[h.heroId] = clampToSheet(states[h.heroId] ?? startingState(h.sheet), maximaOf(h.sheet))
+  return { ...base, heroes: states }
+}
+
+/**
+ * What a member sees of the live state. Built field by field: hero ids and values, never a Cognito id. Only heroes at
+ * the table now are shown; a swapped-out hero's state is kept but not sent. `canEdit` says which rows the caller may set:
+ * their own hero's, or every row for the GM. Today every member sees the same values; when hidden state arrives
+ * (foe sleeves, VTTER-36), it is filtered here, by role, before it leaves (ADR 0014, point 9).
+ */
+function liveView(state: LiveState, game: GameRecord, heroes: TableHero[], userId: string) {
+  const gm = game.ownerId === userId
+  return {
+    rev: state.rev,
+    dread: state.dread,
+    canSetDread: gm,
+    heroes: heroes.map(h => {
+      const s = state.heroes[h.heroId]
+      const max = maximaOf(h.sheet)
+      return {
+        heroId: h.heroId,
+        canEdit: gm || h.memberId === userId,
+        max: { grit: max.grit, ember: max.ember, woundSlots: max.woundSlots, chipCap: max.chipCap },
+        state: {
+          grit: s.grit, ember: s.ember, wounds: [...s.wounds], deathFails: s.deathFails, down: s.down, stable: s.stable,
+          supplyDie: s.supplyDie, chips: { white: s.chips.white, red: s.chips.red, blue: s.chips.blue, mythic: s.chips.mythic },
+        },
+      }
+    }),
+    lastChange: state.lastChange
+      ? { playerId: state.lastChange.playerId, what: state.lastChange.what, at: state.lastChange.at }
+      : null,
+  }
+}
+
+/**
+ * `/games/:id/live` and `/games/:id/live/ticket` (VTTER-87, ADR 0017). The caller must be a member, through their member
+ * pointer; anyone else gets the same 404 as for a Game that doesn't exist. A change names a value to set, and only the
+ * hero's owner or the GM may set one (decision 2026-12-06, point 3). Every change is numbered: one sent from an older
+ * number is refused with 409 and the fresh state, and nothing is written.
+ */
+async function liveRoute(req: Request, game: GameRecord, ticket: boolean, owner: string, deps: Deps, cors: Record<string, string>): Promise<Response> {
+  const live = deps.live
+  if (!live) throw new HttpError(503, 'The live table is not available here')
+
+  if (ticket) {
+    if (req.method !== 'POST') throw new HttpError(405, 'Method not allowed')
+    if (!live.socketUrl) throw new HttpError(503, 'Live updates are not set up here')
+    const issued = await live.store.issueTicket(owner, game.id, Date.now())
+    return json({ ticket: issued, url: live.socketUrl, expiresIn: LIVE.ticketSeconds }, 200, cors)
+  }
+
+  if (req.method === 'GET') {
+    const heroes = await tableHeroes(game, deps)
+    return json(liveView(currentState(await live.store.get(game.ownerId, game.id), game, heroes), game, heroes, owner), 200, cors)
+  }
+  if (req.method !== 'POST') throw new HttpError(405, 'Method not allowed')
+
+  const change = parseLiveChange(await readJson(req))
+  const heroes = await tableHeroes(game, deps)
+  const current = currentState(await live.store.get(game.ownerId, game.id), game, heroes)
+  const conflict = (latest: LiveState) =>
+    json({ error: 'Someone changed the table first. Here is the latest.', live: liveView(latest, game, heroes, owner) }, 409, cors)
+  if (change.rev !== current.rev) return conflict(current)
+
+  const gm = game.ownerId === owner
+  const next: LiveState = { ...current, heroes: { ...current.heroes } }
+  let heroName: string | undefined
+  if (change.kind === 'dread') {
+    if (!gm) throw new HttpError(403, 'Only the Game Master sets Dread')
+    next.dread = change.dread
+  } else {
+    const hero = heroes.find(h => h.heroId === change.heroId)
+    if (!hero) throw new HttpError(404, 'That hero is not at this table')
+    if (hero.memberId !== owner && !gm) throw new HttpError(403, "Only the hero's player or the Game Master can change it")
+    const mythicElsewhere = Object.entries(current.heroes)
+      .filter(([id]) => id !== change.heroId)
+      .reduce((n, [, s]) => n + s.chips.mythic, 0)
+    next.heroes[change.heroId] = applyHeroSet(current.heroes[change.heroId], change.set, maximaOf(hero.sheet), mythicElsewhere)
+    heroName = hero.sheet.name
+  }
+  const me = await deps.profiles.getOrCreate(owner)
+  const at = new Date().toISOString()
+  next.rev = current.rev + 1
+  next.lastChange = { playerId: me.playerId, what: describeChange(change, heroName), at }
+  next.updatedAt = at
+  if (!(await live.store.save(game.ownerId, game.id, next))) {
+    // Someone else's change landed between our read and our write. Show them the state as it is now.
+    return conflict(currentState(await live.store.get(game.ownerId, game.id), game, heroes))
+  }
+  await nudge(deps, game.id, game.memberIds, { type: 'changed', rev: next.rev })
+  return json(liveView(next, game, heroes, owner), 200, cors)
+}
+
+/**
+ * `/games`, `/games/public`, `/games/:id`, `/games/:id/live[/ticket]` and `/games/:id/members/:playerId`. Every read goes
+ * through membership. A change to the Game itself nudges the table (`roster`), so open pages reload it.
+ */
 async function gamesRoute(req: Request, parts: string[], owner: string, deps: Deps, cors: Record<string, string>): Promise<Response> {
   const { games } = deps
   if (parts.length === 1) {
@@ -428,18 +586,29 @@ async function gamesRoute(req: Request, parts: string[], owner: string, deps: De
             throw new HttpError(400, `You can run at most ${gameData.limits.maxGamesPerGm} Games. Delete one first.`)
           }
         }
-        return json(await gameView(await games.save(owner, id, draft), owner, deps), 200, cors)
+        const saved = await games.save(owner, id, draft)
+        await nudge(deps, id, saved.memberIds, { type: 'roster' })
+        return json(await gameView(saved, owner, deps), 200, cors)
       }
       case 'DELETE': {
         const game = await games.getForMember(owner, id)
         if (!game) throw new HttpError(404, 'Game not found')
         if (game.ownerId !== owner) throw new HttpError(403, 'Only the Game Master can delete a Game. Leave it instead.')
         await games.delete(owner, id)
+        // Open pages reload the Game, get a 404 and say it's gone.
+        await nudge(deps, id, game.memberIds, { type: 'roster' })
         return json(null, 204, cors)
       }
       default:
         throw new HttpError(405, 'Method not allowed')
     }
+  }
+
+  // /games/:id/live and /games/:id/live/ticket — the live table (VTTER-87, ADR 0017). Members only, checked first.
+  if (parts[2] === 'live' && (parts.length === 3 || (parts.length === 4 && parts[3] === 'ticket'))) {
+    const game = await games.getForMember(owner, id)
+    if (!game) throw new HttpError(404, 'Game not found')
+    return await liveRoute(req, game, parts.length === 4, owner, deps, cors)
   }
 
   // /games/:id/presence — a heartbeat while the caller has this Game open (VTTER-73, ADR 0012). Members only, and it
@@ -469,8 +638,13 @@ async function gamesRoute(req: Request, parts: string[], owner: string, deps: De
       heroId = raw.toLowerCase()
       // The hero must be the caller's own: the owner comes from the verified token, never the request.
       if (!(await deps.store.get(owner, heroId))) throw new HttpError(404, 'That character was not found')
+      // Hero ids are chosen by the app and seen by the whole table, so someone could make a hero with another member's
+      // hero id. The live state is keyed by hero id (VTTER-87), so two heroes with one id at a table is refused.
+      const taken = Object.entries(await games.heroesOf(id, game.memberIds)).some(([m, h]) => m !== owner && h === heroId)
+      if (taken) throw new HttpError(409, 'A character with that id is already at this table')
     }
     await games.setHero(owner, id, heroId)
+    await nudge(deps, id, game.memberIds, { type: 'roster' })
     return json(await gameView(game, owner, deps), 200, cors)
   }
 
@@ -506,6 +680,7 @@ async function gamesRoute(req: Request, parts: string[], owner: string, deps: De
     }
     const joined = await games.addMember(gmId, id, target)
     if (!joined) throw new HttpError(409, `This Game is full (${gameData.limits.maxMembers} people)`)
+    await nudge(deps, id, joined.memberIds, { type: 'roster' })
     return json(await gameView(joined, owner, deps), 200, cors)
   }
 
@@ -516,6 +691,8 @@ async function gamesRoute(req: Request, parts: string[], owner: string, deps: De
   if (game.ownerId !== owner && !mine) throw new HttpError(403, 'Only the Game Master can remove other players')
   if (!game.memberIds.includes(target)) throw new HttpError(404, 'That player is not in this Game')
   await games.removeMember(game.ownerId, id, target)
+  // The roster before the removal, so the removed player's open page learns it too (its next read is a 404).
+  await nudge(deps, id, game.memberIds, { type: 'roster' })
   return json(null, 204, cors)
 }
 
@@ -678,8 +855,9 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
 
     const resource = parts[0]
     const maxParts = resource === 'profile' || resource === 'portraits' || resource === 'presence' || resource === 'players' ? 1 : resource === 'games' || resource === 'friends' ? 4 : resource === 'characters' ? 3 : 2
-    // Three parts is only ever /games/:id/hero (VTTER-77), /characters/:id/portrait (VTTER-55) or
-    // /friends/:playerId/adventures (VTTER-73); gamesRoute and friendsRoute reject any other segment.
+    // Three parts is only ever /games/:id/hero (VTTER-77), /games/:id/presence, /games/:id/live (VTTER-87),
+    // /characters/:id/portrait (VTTER-55) or /friends/:playerId/adventures (VTTER-73); gamesRoute and friendsRoute
+    // reject any other segment.
     if (!['characters', 'profile', 'adventures', 'maps', 'games', 'friends', 'portraits', 'presence', 'players'].includes(resource) || parts.length > maxParts
       || (parts.length === 3 && resource !== 'games' && resource !== 'friends' && !(resource === 'characters' && parts[2] === 'portrait'))) {
       throw new HttpError(404, 'Not found')

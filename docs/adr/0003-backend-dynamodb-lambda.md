@@ -50,6 +50,8 @@ Region **us-east-2**, Free plan with credits) and want the whole backend in one 
 ## Consequences
 
 - Cost: inside the Free plan credits at this size. Lambda, HTTP API and DynamoDB on-demand all bill per request.
+- *Update 2026-12-16 ([ADR 0017](0017-live-shared-table.md), VTTER-87):* a WebSocket API and a second small function
+  join the stack to nudge open Game pages. Its socket records live in the same table with a `ttl`; no state goes over it.
 - The "real columns and child tables" rule from ADR 0002 is replaced: sheet fields are item attributes, and lists
   are native lists and maps. The API still checks every value against `/data`.
 - Gone: Hyperdrive, Optilogic firewall repair, the cron, `pg`, SQL migrations and Cloudflare deploys. Changing the

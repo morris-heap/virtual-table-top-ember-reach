@@ -1,0 +1,179 @@
+// The live table on a Game page (VTTER-87): who sees which controls, and how the page follows the socket.
+import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { ApiError, gamesApi } from './api/client.ts'
+import type { Game, LiveHero, LiveView } from './api/types.ts'
+import LiveTable from './LiveTable.tsx'
+import { HEARTBEAT_MS } from './engine/presence.ts'
+import { useLiveTable, type LiveTable as Live } from './useLiveTable.ts'
+
+vi.mock('./api/client.ts', () => ({
+  gamesApi: { live: vi.fn(), changeLive: vi.fn(), liveTicket: vi.fn() },
+  ApiError: class extends Error {
+    status: number
+    constructor(message: string, status: number) { super(message); this.status = status }
+  },
+}))
+const api = vi.mocked(gamesApi)
+
+const ANA_HERO = 'h-ana'
+const BEN_HERO = 'h-ben'
+const row = (heroId: string, canEdit: boolean, chips = { white: 0, red: 0, blue: 0, mythic: 0 }): LiveHero => ({
+  heroId, canEdit, max: { grit: 12, ember: 3, woundSlots: 3, chipCap: 6 },
+  state: { grit: 12, ember: 3, wounds: [], deathFails: 0, down: false, stable: false, supplyDie: 'd8', chips },
+})
+const view = (patch: Partial<LiveView> = {}): LiveView => ({
+  rev: 1, dread: 2, canSetDread: false, heroes: [row(ANA_HERO, true), row(BEN_HERO, false)], lastChange: null, ...patch,
+})
+const game = {
+  id: 'g1', members: [
+    { playerId: 'EMBER-AAAAA', displayName: 'Ana', role: 'player', mine: true, hero: { id: ANA_HERO, name: 'Ash', level: 1, ancestry: 'Human', calling: 'Anchor' } },
+    { playerId: 'EMBER-BBBBB', displayName: 'Ben', role: 'player', mine: false, hero: { id: BEN_HERO, name: 'Bryn', level: 1, ancestry: 'Human', calling: 'Anchor' } },
+  ],
+} as unknown as Game
+const table = (live: LiveView, change = vi.fn(async () => {})): Live => ({ live, error: null, connected: true, busy: false, change })
+
+afterEach(cleanup)
+
+describe('LiveTable', () => {
+  it('gives a player controls for their own hero only, and no Dread controls', () => {
+    render(<LiveTable game={game} table={table(view())} />)
+    expect(screen.getByRole('button', { name: 'Raise Ash Grit' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Raise Bryn Grit' })).toBeNull()
+    expect(screen.getByLabelText('Bryn Grit 12')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Raise Dread' })).toBeNull()
+    expect(screen.getByLabelText('Dread 2')).toBeTruthy()
+  })
+
+  it('gives the GM Dread controls and every hero', () => {
+    const gm = view({ canSetDread: true, heroes: [row(ANA_HERO, true), row(BEN_HERO, true)] })
+    const change = vi.fn(async () => {})
+    render(<LiveTable game={game} table={table(gm, change)} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Raise Dread' }))
+    expect(change).toHaveBeenCalledWith({ dread: 3 })
+    expect(screen.getByRole('button', { name: 'Raise Bryn Grit' })).toBeTruthy()
+  })
+
+  it('sends a chip change for the hero, and greys out a chip at the cap', () => {
+    const change = vi.fn(async () => {})
+    const full = view({ heroes: [row(ANA_HERO, true, { white: 6, red: 0, blue: 0, mythic: 0 })] })
+    render(<LiveTable game={game} table={table(full, change)} />)
+    expect((screen.getByRole('button', { name: 'Raise Ash red chips' }) as HTMLButtonElement).disabled).toBe(true)
+    expect((screen.getByRole('button', { name: 'Raise Ash mythic chips' }) as HTMLButtonElement).disabled).toBe(false)
+    fireEvent.click(screen.getByRole('button', { name: 'Lower Ash white chips' }))
+    expect(change).toHaveBeenCalledWith({ hero: { id: ANA_HERO, set: { chips: { white: 5, red: 0, blue: 0, mythic: 0 } } } })
+  })
+
+  it('stops Grit at its maximum', () => {
+    render(<LiveTable game={game} table={table(view())} />)
+    expect((screen.getByRole('button', { name: 'Raise Ash Grit' }) as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  it('names who made the last change', () => {
+    render(<LiveTable game={game} table={table(view({ lastChange: { playerId: 'EMBER-BBBBB', what: 'Dread set to 2', at: 't' } }))} />)
+    expect(screen.getByText(/Dread set to 2 \(by Ben\)/)).toBeTruthy()
+  })
+})
+
+/** A stand-in for the browser's WebSocket, so a test can open it, send it messages and close it. */
+class FakeSocket {
+  static OPEN = 1
+  static all: FakeSocket[] = []
+  readyState = 0
+  sent: string[] = []
+  onopen: (() => void) | null = null
+  onmessage: ((e: { data: string }) => void) | null = null
+  onclose: (() => void) | null = null
+  url: string
+  constructor(url: string) {
+    this.url = url
+    FakeSocket.all.push(this)
+  }
+  send(data: string) { this.sent.push(data) }
+  close() { this.readyState = 3; this.onclose?.() }
+  open() { this.readyState = 1; this.onopen?.() }
+  message(data: unknown) { this.onmessage?.({ data: JSON.stringify(data) }) }
+}
+
+const settle = () => act(async () => { await vi.advanceTimersByTimeAsync(0) })
+
+describe('useLiveTable', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    vi.resetAllMocks()
+    FakeSocket.all = []
+    vi.stubGlobal('WebSocket', FakeSocket)
+    vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible')
+    api.live.mockResolvedValue(view())
+    api.liveTicket.mockResolvedValue({ ticket: 'abc', url: 'wss://live.test/live', expiresIn: 30 })
+  })
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+    vi.useRealTimers()
+  })
+
+  it('reads the table and opens the socket with a ticket', async () => {
+    const { result } = renderHook(() => useLiveTable('g1', () => {}))
+    await settle()
+    expect(result.current.live?.rev).toBe(1)
+    expect(FakeSocket.all[0].url).toBe('wss://live.test/live?ticket=abc')
+    act(() => FakeSocket.all[0].open())
+    expect(result.current.connected).toBe(true)
+  })
+
+  it('reads again on a newer change, and not on one it already has', async () => {
+    renderHook(() => useLiveTable('g1', () => {}))
+    await settle()
+    act(() => FakeSocket.all[0].open())
+    await settle()
+    api.live.mockClear()
+    api.live.mockResolvedValue(view({ rev: 2, dread: 5 }))
+    act(() => FakeSocket.all[0].message({ type: 'changed', rev: 1 }))
+    await settle()
+    expect(api.live).not.toHaveBeenCalled()
+    act(() => FakeSocket.all[0].message({ type: 'changed', rev: 2 }))
+    await settle()
+    expect(api.live).toHaveBeenCalledTimes(1)
+  })
+
+  it('reloads the Game on a roster change', async () => {
+    const onRoster = vi.fn()
+    renderHook(() => useLiveTable('g1', onRoster))
+    await settle()
+    act(() => FakeSocket.all[0].message({ type: 'roster' }))
+    expect(onRoster).toHaveBeenCalledTimes(1)
+  })
+
+  it('reconnects with a fresh ticket after the socket closes', async () => {
+    renderHook(() => useLiveTable('g1', () => {}))
+    await settle()
+    act(() => FakeSocket.all[0].close())
+    await act(async () => { await vi.advanceTimersByTimeAsync(1000) })
+    expect(api.liveTicket).toHaveBeenCalledTimes(2)
+    expect(FakeSocket.all).toHaveLength(2)
+  })
+
+  it('sends a change from its current number, and on 409 shows the fresh table with a note', async () => {
+    const { result } = renderHook(() => useLiveTable('g1', () => {}))
+    await settle()
+    api.changeLive.mockRejectedValueOnce(new ApiError('conflict', 409))
+    api.live.mockResolvedValue(view({ rev: 4 }))
+    await act(async () => { await result.current.change({ dread: 3 }) })
+    expect(api.changeLive).toHaveBeenCalledWith('g1', 1, { dread: 3 })
+    expect(result.current.live?.rev).toBe(4)
+    expect(result.current.error).toMatch(/same moment/)
+  })
+
+  it('with no socket available, stops asking for tickets and re-reads every heartbeat', async () => {
+    api.liveTicket.mockRejectedValue(new ApiError('not here', 503))
+    renderHook(() => useLiveTable('g1', () => {}))
+    await settle()
+    expect(FakeSocket.all).toHaveLength(0)
+    api.live.mockClear()
+    await act(async () => { await vi.advanceTimersByTimeAsync(HEARTBEAT_MS) })
+    expect(api.live).toHaveBeenCalledTimes(1)
+    await act(async () => { await vi.advanceTimersByTimeAsync(60_000) })
+    expect(api.liveTicket).toHaveBeenCalledTimes(1)
+  })
+})

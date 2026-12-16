@@ -1,0 +1,116 @@
+// DynamoDB calls for the live table (VTTER-87, ADR 0017): numbered writes, single-use tickets and socket records.
+import { DynamoDBClient } from '@aws-sdk/client-dynamodb'
+import { ConditionalCheckFailedException } from '@aws-sdk/client-dynamodb'
+import { DeleteCommand, DynamoDBDocumentClient, GetCommand, QueryCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb'
+import { mockClient } from 'aws-sdk-client-mock'
+import { beforeEach, describe, expect, it } from 'vitest'
+import gameData from '../../data/game.json'
+import { CONNECTION_LOOKUP_OWNER, CONNECTION_PREFIX, DynamoConnectionStore, DynamoLiveStore, LIVE_PREFIX, TICKET_OWNER } from '../src/live-store.ts'
+import type { LiveState } from '../src/live.ts'
+
+const doc = DynamoDBDocumentClient.from(new DynamoDBClient({ region: 'us-east-2' }))
+const ddb = mockClient(DynamoDBDocumentClient)
+const live = new DynamoLiveStore(doc, 'vtter-game')
+const sockets = new DynamoConnectionStore(doc, 'vtter-game')
+const GM = 'sub-gm'
+const ANA = 'sub-ana'
+const G1 = '11111111-1111-4111-8111-111111111111'
+const NOW = 1_700_000_000_000
+const conditionFailed = () => new ConditionalCheckFailedException({ message: 'no', $metadata: {} })
+
+const state = (rev: number): LiveState => ({ rev, dread: 2, heroes: {}, lastChange: null, updatedAt: 't' })
+
+beforeEach(() => ddb.reset())
+
+describe('DynamoLiveStore', () => {
+  it('reads the state from the GM’s partition, strongly consistent', async () => {
+    ddb.on(GetCommand).resolves({ Item: { ownerId: GM, id: `${LIVE_PREFIX}${G1}`, kind: 'live', rev: 3, dread: 1, heroes: {}, updatedAt: 't' } })
+    expect(await live.get(GM, G1)).toEqual({ rev: 3, dread: 1, heroes: {}, lastChange: null, updatedAt: 't' })
+    const input = ddb.commandCalls(GetCommand)[0].args[0].input
+    expect(input).toMatchObject({ Key: { ownerId: GM, id: `live#${G1}` }, ConsistentRead: true })
+  })
+
+  it('writes the first change only if no state exists yet', async () => {
+    ddb.on(UpdateCommand).resolves({})
+    expect(await live.save(GM, G1, state(1))).toBe(true)
+    const input = ddb.commandCalls(UpdateCommand)[0].args[0].input
+    expect(input.ConditionExpression).toBe('attribute_not_exists(#id)')
+    expect(input.ExpressionAttributeValues).toMatchObject({ ':k': 'live', ':rev': 1 })
+  })
+
+  it('writes a later change only if the stored number is the one before it', async () => {
+    ddb.on(UpdateCommand).resolves({})
+    await live.save(GM, G1, state(5))
+    const input = ddb.commandCalls(UpdateCommand)[0].args[0].input
+    expect(input.ConditionExpression).toBe('#rev = :prev')
+    expect(input.ExpressionAttributeValues).toMatchObject({ ':rev': 5, ':prev': 4 })
+  })
+
+  it('answers false, writing nothing, when someone else changed it first', async () => {
+    ddb.on(UpdateCommand).rejects(conditionFailed())
+    expect(await live.save(GM, G1, state(2))).toBe(false)
+  })
+
+  it('issues a random single-use ticket that expires in seconds and is tidied by ttl', async () => {
+    ddb.on(UpdateCommand).resolves({})
+    const t = await live.issueTicket(ANA, G1, NOW)
+    expect(t).toMatch(/^[0-9a-f]{32}$/)
+    expect(await live.issueTicket(ANA, G1, NOW)).not.toBe(t)
+    const input = ddb.commandCalls(UpdateCommand)[0].args[0].input
+    expect(input.Key).toEqual({ ownerId: TICKET_OWNER, id: t })
+    expect(input.ExpressionAttributeValues).toMatchObject({
+      ':k': 'ticket', ':m': ANA, ':g': G1, ':exp': NOW + gameData.live.ticketSeconds * 1000,
+    })
+    expect(input.ExpressionAttributeValues![':ttl']).toBeGreaterThan(NOW / 1000)
+  })
+})
+
+describe('DynamoConnectionStore', () => {
+  it('takes a ticket with a conditional delete, so it works once and only before it expires', async () => {
+    ddb.on(DeleteCommand).resolves({ Attributes: { memberId: ANA, gameId: G1 } })
+    expect(await sockets.takeTicket('a'.repeat(32), NOW)).toEqual({ memberId: ANA, gameId: G1 })
+    const input = ddb.commandCalls(DeleteCommand)[0].args[0].input
+    expect(input).toMatchObject({
+      Key: { ownerId: TICKET_OWNER, id: 'a'.repeat(32) }, ReturnValues: 'ALL_OLD',
+      ConditionExpression: 'attribute_exists(#id) AND #exp > :now', ExpressionAttributeValues: { ':now': NOW },
+    })
+  })
+
+  it('refuses a used or expired ticket, and never queries for a malformed one', async () => {
+    ddb.on(DeleteCommand).rejects(conditionFailed())
+    expect(await sockets.takeTicket('a'.repeat(32), NOW)).toBeNull()
+    ddb.reset()
+    expect(await sockets.takeTicket('not-a-ticket', NOW)).toBeNull()
+    expect(await sockets.takeTicket('A'.repeat(32), NOW)).toBeNull()
+    expect(ddb.commandCalls(DeleteCommand)).toHaveLength(0)
+  })
+
+  it('records a socket under its Game, with a lookup for $disconnect, both with a ttl', async () => {
+    ddb.on(UpdateCommand).resolves({})
+    await sockets.connect('conn=1', G1, ANA, NOW)
+    const keys = ddb.commandCalls(UpdateCommand).map(c => c.args[0].input.Key)
+    expect(keys).toEqual([{ ownerId: CONNECTION_LOOKUP_OWNER, id: 'conn=1' }, { ownerId: `${CONNECTION_PREFIX}${G1}`, id: 'conn=1' }])
+    for (const c of ddb.commandCalls(UpdateCommand)) {
+      expect(c.args[0].input.ExpressionAttributeValues![':ttl']).toBe(Math.floor(NOW / 1000) + gameData.live.connectionTtlSeconds)
+    }
+  })
+
+  it('on disconnect, finds the Game from the lookup and deletes both records', async () => {
+    ddb.on(GetCommand).resolves({ Item: { gameId: G1 } })
+    ddb.on(DeleteCommand).resolves({})
+    await sockets.disconnect('conn=1')
+    expect(ddb.commandCalls(DeleteCommand).map(c => c.args[0].input.Key)).toEqual([
+      { ownerId: `conn#${G1}`, id: 'conn=1' }, { ownerId: '_conn', id: 'conn=1' },
+    ])
+  })
+
+  it('lists a Game’s sockets with one Query on its own partition, paging, and no filter', async () => {
+    ddb.on(QueryCommand)
+      .resolvesOnce({ Items: [{ id: 'c1', memberId: ANA }], LastEvaluatedKey: { ownerId: 'x', id: 'c1' } })
+      .resolvesOnce({ Items: [{ id: 'c2', memberId: GM }] })
+    expect(await sockets.list(G1)).toEqual([{ connectionId: 'c1', memberId: ANA }, { connectionId: 'c2', memberId: GM }])
+    const input = ddb.commandCalls(QueryCommand)[0].args[0].input
+    expect(input.ExpressionAttributeValues).toEqual({ ':o': `conn#${G1}` })
+    expect(input.FilterExpression).toBeUndefined()
+  })
+})

@@ -677,3 +677,14 @@ main.full { max-width: 1400px; }
 .slice-frame.side-red { border-left: 4px solid #d9531e; }
 .slice-frame.side-blue { border-left: 4px solid #3b74c4; }
 .slice-log { margin: 0; padding-left: 1.2em; max-height: 320px; overflow: auto; display: grid; gap: 2px; font-size: .92rem; }
+
+/* The live table on a Game page (VTTER-87) */
+.live-hero { display: grid; gap: 8px; }
+.live-stats, .live-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.live-stat { display: inline-flex; align-items: center; gap: 6px; }
+.live-value { font-weight: 600; font-variant-numeric: tabular-nums; }
+.live-chip { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border); }
+.live-chip-white { background: #f4f1ea; color: #222; }
+.live-chip-red { background: #f3d3cf; color: #5a1410; }
+.live-chip-blue { background: #d3e0f3; color: #10305a; }
+.live-chip-mythic { background: #efe1b5; color: #4a3a05; }

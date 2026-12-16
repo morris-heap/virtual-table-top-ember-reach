@@ -1,6 +1,6 @@
 import { CfnOutput, Duration, Stack, type StackProps } from 'aws-cdk-lib'
-import { CfnStage, HttpApi } from 'aws-cdk-lib/aws-apigatewayv2'
-import { HttpLambdaIntegration } from 'aws-cdk-lib/aws-apigatewayv2-integrations'
+import { CfnStage, HttpApi, WebSocketApi, WebSocketStage } from 'aws-cdk-lib/aws-apigatewayv2'
+import { HttpLambdaIntegration, WebSocketLambdaIntegration } from 'aws-cdk-lib/aws-apigatewayv2-integrations'
 import { TableV2 } from 'aws-cdk-lib/aws-dynamodb'
 import { PolicyStatement } from 'aws-cdk-lib/aws-iam'
 import { Architecture, Function, Runtime } from 'aws-cdk-lib/aws-lambda'
@@ -66,16 +66,6 @@ export class ApiStack extends Stack {
       resources: [`arn:${this.partition}:s3:::${props.portraitBucketName}`],
     }))
 
-    // Exactly what api/src/portrait-store.ts calls. ListBucket makes a missing portrait a 404 instead of a 403.
-    fn.addToRolePolicy(new PolicyStatement({
-      actions: ['s3:PutObject', 's3:GetObject', 's3:DeleteObject'],
-      resources: [`arn:${this.partition}:s3:::${props.portraitBucketName}/*`],
-    }))
-    fn.addToRolePolicy(new PolicyStatement({
-      actions: ['s3:ListBucket'],
-      resources: [`arn:${this.partition}:s3:::${props.portraitBucketName}`],
-    }))
-
     const api = new HttpApi(this, 'Api', {
       apiName: 'emberreach-api',
       description: 'Emberreach companion API (VTTER-57)',
@@ -87,5 +77,50 @@ export class ApiStack extends Stack {
     stage.defaultRouteSettings = { throttlingRateLimit: 10, throttlingBurstLimit: 20 }
 
     new CfnOutput(this, 'ApiUrl', { value: api.apiEndpoint })
+
+    // The live table (VTTER-87, docs/adr/0017-live-shared-table.md). A WebSocket API whose only job is to nudge open
+    // Game pages after a change: no game state ever goes over it. Its own small function (api/src/live-lambda.ts)
+    // records who has a socket open on which Game; the function above sends the nudges.
+    const liveFn = new Function(this, 'LiveHandler', {
+      functionName: 'emberreach-live',
+      code: bundle('live-lambda.ts'),
+      handler: 'index.handler',
+      runtime: Runtime.NODEJS_22_X,
+      architecture: Architecture.ARM_64,
+      memorySize: 256,
+      timeout: Duration.seconds(10),
+      environment: {
+        TABLE_NAME: props.tableName,
+        ALLOWED_ORIGINS: props.allowedOrigins.join(','),
+        NODE_OPTIONS: '--enable-source-maps',
+      },
+      logGroup: new LogGroup(this, 'LiveHandlerLogs', {
+        logGroupName: '/aws/lambda/emberreach-live',
+        retention: RetentionDays.ONE_MONTH,
+      }),
+    })
+    // Exactly what api/src/live-store.ts (DynamoConnectionStore) and the membership check in game-store.ts call.
+    table.grant(liveFn, 'dynamodb:GetItem', 'dynamodb:UpdateItem', 'dynamodb:DeleteItem')
+
+    const live = new WebSocketApi(this, 'LiveApi', {
+      apiName: 'emberreach-live',
+      description: 'Emberreach live table nudges (VTTER-87)',
+      connectRouteOptions: { integration: new WebSocketLambdaIntegration('LiveConnect', liveFn) },
+      disconnectRouteOptions: { integration: new WebSocketLambdaIntegration('LiveDisconnect', liveFn) },
+      defaultRouteOptions: { integration: new WebSocketLambdaIntegration('LiveDefault', liveFn) },
+    })
+    const liveStage = new WebSocketStage(this, 'LiveStage', {
+      webSocketApi: live,
+      stageName: 'live',
+      autoDeploy: true,
+      // Pages connect once and ping every few minutes; this is far above a real table and stops a flood.
+      throttle: { rateLimit: 20, burstLimit: 40 },
+    })
+    // The REST function posts nudges to open sockets, and only that: ManageConnections on this stage's connections.
+    liveStage.grantManagementApiAccess(fn)
+    fn.addEnvironment('LIVE_MANAGEMENT_URL', liveStage.callbackUrl)
+    fn.addEnvironment('LIVE_SOCKET_URL', liveStage.url)
+
+    new CfnOutput(this, 'LiveUrl', { value: liveStage.url })
   }
 }

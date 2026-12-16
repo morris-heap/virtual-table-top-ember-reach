@@ -1,0 +1,164 @@
+// DynamoDB storage for the live shared table (VTTER-87, docs/adr/0017-live-shared-table.md). Same table as everything else:
+//   (gmId,           live#<gameId>)   the Game's live state: kind 'live', `rev`, `dread`, `heroes` (a map by hero id),
+//                                     `lastChange`, `updatedAt`. In the GM's partition, beside the Game (decision 2026-12-06).
+//   ('_ticket',      <32 hex>)        a single-use ticket to open the socket: kind 'ticket', `memberId`, `gameId`,
+//                                     `expiresAt` (epoch ms) and `ttl`. Taken by a conditional delete, so it works once.
+//   ('conn#<gameId>', <connectionId>) an open socket on that Game's page: kind 'connection', `memberId`, `ttl`.
+//   ('_conn',        <connectionId>)  which Game a socket is on, for $disconnect, which only knows the connection id:
+//                                     kind 'connection-lookup', `gameId`, `ttl`.
+// Get, Query, Update and Delete are used; the Lambda roles grant exactly those (infra/lib/api-stack.ts).
+// Member ids here are Cognito ids: storage only, they never leave the API or go over a socket.
+import { randomBytes } from 'node:crypto'
+import { DeleteCommand, GetCommand, QueryCommand, UpdateCommand, type DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb'
+import type { LiveStore } from './handler.ts'
+import { LIVE, type LiveState } from './live.ts'
+import { guard, isConditionFailure } from './store.ts'
+
+export const LIVE_PREFIX = 'live#'
+export const TICKET_OWNER = '_ticket'
+export const CONNECTION_PREFIX = 'conn#'
+export const CONNECTION_LOOKUP_OWNER = '_conn'
+
+const ttlFrom = (nowMs: number, seconds: number) => Math.floor(nowMs / 1000) + seconds
+
+export class DynamoLiveStore implements LiveStore {
+  constructor(private db: DynamoDBDocumentClient, private table: string) {}
+
+  async get(gmId: string, gameId: string): Promise<LiveState | null> {
+    const res = await guard(() => this.db.send(new GetCommand({
+      TableName: this.table, Key: { ownerId: gmId, id: LIVE_PREFIX + gameId }, ConsistentRead: true,
+    })))
+    const it = res.Item
+    if (!it) return null
+    return {
+      rev: Number(it.rev),
+      dread: Number(it.dread),
+      heroes: (it.heroes ?? {}) as LiveState['heroes'],
+      lastChange: (it.lastChange ?? null) as LiveState['lastChange'],
+      updatedAt: String(it.updatedAt ?? ''),
+    }
+  }
+
+  /**
+   * Write the whole state as change `state.rev`, only if the stored one is still `state.rev - 1` (or absent, for the
+   * first change). False when someone else changed it first: nothing is written, and the caller answers 409.
+   */
+  async save(gmId: string, gameId: string, state: LiveState): Promise<boolean> {
+    const first = state.rev === 1
+    try {
+      await guard(() => this.db.send(new UpdateCommand({
+        TableName: this.table,
+        Key: { ownerId: gmId, id: LIVE_PREFIX + gameId },
+        UpdateExpression: 'SET #kind = :k, #rev = :rev, #dread = :dread, #heroes = :heroes, #last = :last, #upd = :upd',
+        ConditionExpression: first ? 'attribute_not_exists(#id)' : '#rev = :prev',
+        ExpressionAttributeNames: {
+          '#kind': 'kind', '#rev': 'rev', '#dread': 'dread', '#heroes': 'heroes', '#last': 'lastChange', '#upd': 'updatedAt',
+          ...(first ? { '#id': 'id' } : {}),
+        },
+        ExpressionAttributeValues: {
+          ':k': 'live', ':rev': state.rev, ':dread': state.dread, ':heroes': state.heroes,
+          ':last': state.lastChange, ':upd': state.updatedAt, ...(first ? {} : { ':prev': state.rev - 1 }),
+        },
+      })))
+      return true
+    } catch (err) {
+      if (isConditionFailure(err)) return false
+      throw err
+    }
+  }
+
+  async issueTicket(memberId: string, gameId: string, nowMs: number): Promise<string> {
+    const ticket = randomBytes(16).toString('hex')
+    await guard(() => this.db.send(new UpdateCommand({
+      TableName: this.table,
+      Key: { ownerId: TICKET_OWNER, id: ticket },
+      UpdateExpression: 'SET #kind = :k, #m = :m, #g = :g, #exp = :exp, #ttl = :ttl',
+      ExpressionAttributeNames: { '#kind': 'kind', '#m': 'memberId', '#g': 'gameId', '#exp': 'expiresAt', '#ttl': 'ttl' },
+      ExpressionAttributeValues: {
+        ':k': 'ticket', ':m': memberId, ':g': gameId,
+        ':exp': nowMs + LIVE.ticketSeconds * 1000, ':ttl': ttlFrom(nowMs, LIVE.ticketSeconds + 60),
+      },
+    })))
+    return ticket
+  }
+}
+
+/** An open socket on a Game page. `memberId` is a Cognito id and never leaves the API. */
+export interface Connection { connectionId: string; memberId: string }
+
+/** The sockets: written by the WebSocket function, read by the REST function to nudge a table. */
+export class DynamoConnectionStore {
+  constructor(private db: DynamoDBDocumentClient, private table: string) {}
+
+  /** Use a ticket up: its member and Game, or null if it is unknown, used or expired. Works once. */
+  async takeTicket(ticket: string, nowMs: number): Promise<{ memberId: string; gameId: string } | null> {
+    if (!/^[0-9a-f]{32}$/.test(ticket)) return null
+    try {
+      const res = await guard(() => this.db.send(new DeleteCommand({
+        TableName: this.table,
+        Key: { ownerId: TICKET_OWNER, id: ticket },
+        ConditionExpression: 'attribute_exists(#id) AND #exp > :now',
+        ExpressionAttributeNames: { '#id': 'id', '#exp': 'expiresAt' },
+        ExpressionAttributeValues: { ':now': nowMs },
+        ReturnValues: 'ALL_OLD',
+      })))
+      const it = res.Attributes
+      return it ? { memberId: String(it.memberId), gameId: String(it.gameId) } : null
+    } catch (err) {
+      if (isConditionFailure(err)) return null
+      throw err
+    }
+  }
+
+  async connect(connectionId: string, gameId: string, memberId: string, nowMs: number) {
+    const ttl = ttlFrom(nowMs, LIVE.connectionTtlSeconds)
+    await guard(() => this.db.send(new UpdateCommand({
+      TableName: this.table,
+      Key: { ownerId: CONNECTION_LOOKUP_OWNER, id: connectionId },
+      UpdateExpression: 'SET #kind = :k, #g = :g, #ttl = :ttl',
+      ExpressionAttributeNames: { '#kind': 'kind', '#g': 'gameId', '#ttl': 'ttl' },
+      ExpressionAttributeValues: { ':k': 'connection-lookup', ':g': gameId, ':ttl': ttl },
+    })))
+    await guard(() => this.db.send(new UpdateCommand({
+      TableName: this.table,
+      Key: { ownerId: CONNECTION_PREFIX + gameId, id: connectionId },
+      UpdateExpression: 'SET #kind = :k, #m = :m, #ttl = :ttl',
+      ExpressionAttributeNames: { '#kind': 'kind', '#m': 'memberId', '#ttl': 'ttl' },
+      ExpressionAttributeValues: { ':k': 'connection', ':m': memberId, ':ttl': ttl },
+    })))
+  }
+
+  /** The socket closed. Its Game comes from the lookup, because $disconnect only carries the connection id. */
+  async disconnect(connectionId: string) {
+    const res = await guard(() => this.db.send(new GetCommand({
+      TableName: this.table, Key: { ownerId: CONNECTION_LOOKUP_OWNER, id: connectionId }, ConsistentRead: true,
+    })))
+    const gameId = res.Item?.gameId as string | undefined
+    if (gameId) await this.drop(gameId, connectionId)
+    else await guard(() => this.db.send(new DeleteCommand({ TableName: this.table, Key: { ownerId: CONNECTION_LOOKUP_OWNER, id: connectionId } })))
+  }
+
+  async drop(gameId: string, connectionId: string) {
+    await guard(() => this.db.send(new DeleteCommand({ TableName: this.table, Key: { ownerId: CONNECTION_PREFIX + gameId, id: connectionId } })))
+    await guard(() => this.db.send(new DeleteCommand({ TableName: this.table, Key: { ownerId: CONNECTION_LOOKUP_OWNER, id: connectionId } })))
+  }
+
+  /** Every open socket on a Game's page: one Query on the Game's own partition, no filter. */
+  async list(gameId: string): Promise<Connection[]> {
+    const out: Connection[] = []
+    let start: Record<string, unknown> | undefined
+    do {
+      const page = await guard(() => this.db.send(new QueryCommand({
+        TableName: this.table,
+        KeyConditionExpression: 'ownerId = :o',
+        ExpressionAttributeValues: { ':o': CONNECTION_PREFIX + gameId },
+        ExpressionAttributeNames: { '#id': 'id', '#m': 'memberId' },
+        ProjectionExpression: '#id, #m',
+        ExclusiveStartKey: start,
+      })))
+      for (const it of page.Items ?? []) out.push({ connectionId: String(it.id), memberId: String(it.memberId) })
+      start = page.LastEvaluatedKey
+    } while (start)
+    return out
+  }
+}

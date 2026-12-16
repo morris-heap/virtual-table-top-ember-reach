@@ -46,7 +46,9 @@ own store) was dropped when the friends list and chat merged first. This builds 
   ([ADR 0010](0010-friend-chat.md)) calls `GET /friends` every 30 seconds, so it carries this cost too.
 - **No opt-out yet.** A mutual friend can see that you are online. A "show me as offline" switch and a block list are
   follow-ups. Removing the friend ends it for both.
-- **Heartbeats are a stopgap.** VTTER-87 (a live table) should replace them rather than add to them.
+- **Heartbeats are a stopgap.** VTTER-87 (a live table) should replace them rather than add to them. *Update 2026-12-16:
+  the live table shipped ([ADR 0017](0017-live-shared-table.md)) with presence left on the heartbeat; moving presence onto
+  its socket is a follow-up.*
 - **A friend with a Game open elsewhere shows online.** It is the same signal, deliberately coarse.
 
 ## Alternatives considered
