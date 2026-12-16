@@ -617,6 +617,8 @@ main.full { max-width: 1400px; }
 .map-tag.now { background: var(--good-soft); border-color: var(--good); color: var(--good); }
 .map-tag.later, .map-tag.describes { border-style: dashed; }
 .map-tags { display: flex; gap: 6px; flex-wrap: wrap; }
+.map-acts { margin: 0 0 8px; padding-left: 18px; }
+.map-brushes { flex-wrap: wrap; }
 .map-props { display: grid; gap: 10px; }
 .map-props h2 { margin: 0; font-size: 1.1rem; }
 .map-props h3 { margin: 6px 0 0; font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }

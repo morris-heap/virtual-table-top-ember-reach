@@ -17,7 +17,8 @@ import { decodeRuns } from '../engine/runs.ts'
 import { baseColor, materialColor, shade, TextureBank } from './textures.ts'
 
 /** Select, the hex brushes, and the shape tools (VTTER-216). */
-export type Tool = 'select' | 'paint' | 'erase' | ShapeTool
+/** `brush` is Simple mode's (VTTER-120): a tap picks, a drag paints. */
+export type Tool = 'select' | 'paint' | 'erase' | 'brush' | ShapeTool
 
 /** Below this hex size the map draws flat colours, with no textures, outlines or decoration. */
 const FLAT_BELOW = 10
@@ -450,15 +451,29 @@ interface Props {
   /** True when the selected object lives on edges (a wall, a door), so strokes pick edges, not hexes. */
   edgeTarget: boolean
   tool: Tool
-  /** A hex or edge index touched by a paint or erase stroke. */
-  onStroke(index: number): void
+  /** A hex or edge index touched by a paint or erase stroke; `edge` says which, when the stroke snapped to edges. */
+  onStroke(index: number, edge?: boolean): void
   /** The end of a stroke, so the editor can record one change for the whole stroke. */
   onStrokeEnd(): void
   /** A tap with the Select tool. */
   onPick(hex: number): void
   /** A shape drawn with a shape tool, or the selected object's shape with a handle dragged (VTTER-216). */
   onShape?(shape: Shape): void
+  /** With the brush tool, whether a tap on this hex paints it instead of picking (a Start put down on open ground). */
+  placeOnTap?(hex: number): boolean
+  /** With the brush tool, which edges carry something (a wall, a door): a tap close to one picks it. */
+  edgeHas?(edge: number): boolean
+  /** A tap with the brush tool close to an edge that carries something. */
+  onPickEdge?(edge: number): void
+  /**
+   * With the brush tool, a stroke that starts close to an edge that carries something works on edges: the eraser takes
+   * a wall when you start on the wall, and the floor when you start inside the hex.
+   */
+  snapStrokes?: boolean
 }
+
+/** How near an edge's middle, in hexes, a press must be to snap to that edge. */
+const EDGE_REACH = 0.45
 
 /** How near, in screen pixels, a press must be to a handle or to a polygon's first point to take it. */
 const HANDLE_REACH = 12
@@ -472,7 +487,7 @@ function css(el: Element, name: string, fallback: string) {
   return getComputedStyle(el).getPropertyValue(name).trim() || fallback
 }
 
-export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, edgeTarget, tool, onStroke, onStrokeEnd, onPick, onShape }: Props) {
+export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, edgeTarget, tool, onStroke, onStrokeEnd, onPick, onShape, placeOnTap, edgeHas, onPickEdge, snapStrokes }: Props) {
   const wrap = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const [box, setBox] = useState({ width: 600, height: 420 })
@@ -1034,7 +1049,9 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, edg
   // Pointers: one paints or pans, two pinch.
   const pointers = useRef(new Map<number, { x: number; y: number }>())
   const gesture = useRef<{
-    kind: 'pan' | 'paint' | 'pinch' | 'shape' | 'handle' | 'none'; startX: number; startY: number; moved: boolean; last: number | null
+    kind: 'pan' | 'paint' | 'pinch' | 'shape' | 'handle' | 'brush' | 'none'; startX: number; startY: number; moved: boolean; last: number | null
+    /** For a brush stroke, whether it works on edges. */
+    edge?: boolean
     /** For a dragged shape, where it started; for a handle, which one. */
     from?: Pt; handle?: number
   }>({ kind: 'none', startX: 0, startY: 0, moved: false, last: null })
@@ -1067,15 +1084,25 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, edg
     const rect = canvas.current!.getBoundingClientRect()
     return { x: e.clientX - rect.left, y: e.clientY - rect.top }
   }
-  const target = (x: number, y: number) => {
+  const target = (x: number, y: number, edge = edgeTarget) => {
     const wx = x - view.x
     const wy = y - view.y
-    return edgeTarget ? edgeAt(grid, wx, wy, view.size) : hexAt(grid, wx, wy, view.size)
+    return edge ? edgeAt(grid, wx, wy, view.size) : hexAt(grid, wx, wy, view.size)
   }
 
   function stroke(x: number, y: number) {
-    const t = target(x, y)
-    if (t !== null && t !== gesture.current.last) { gesture.current.last = t; onStroke(t) }
+    const edge = gesture.current.edge ?? edgeTarget
+    const t = target(x, y, edge)
+    if (t !== null && t !== gesture.current.last) { gesture.current.last = t; onStroke(t, edge) }
+  }
+
+  /** The edge that carries something close to this point, if any. */
+  function edgeNear(p: { x: number; y: number }): number | null {
+    if (!edgeHas) return null
+    const e = target(p.x, p.y, true)
+    if (e === null || !edgeHas(e)) return null
+    const [[x1, y1], [x2, y2]] = edgeSegment(grid, e, view.size)
+    return Math.hypot(p.x - view.x - (x1 + x2) / 2, p.y - view.y - (y1 + y2) / 2) < EDGE_REACH * view.size ? e : null
   }
 
   function onPointerDown(e: ReactPointerEvent<HTMLCanvasElement>) {
@@ -1096,6 +1123,11 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, edg
     if (tool === 'select' && e.button === 0 && selectedObj?.shape && onShape) {
       const k = shapeHandles(selectedObj.shape).findIndex(h => near(h, p))
       if (k >= 0) { gesture.current = { kind: 'handle', startX: p.x, startY: p.y, moved: false, last: null, handle: k }; return }
+    }
+    // The brush waits to see whether this is a tap (pick, or place) or a drag (paint).
+    if (tool === 'brush' && e.button === 0) {
+      gesture.current = { kind: 'brush', startX: p.x, startY: p.y, moved: false, last: null, edge: edgeTarget || (!!snapStrokes && edgeNear(p) !== null) }
+      return
     }
     const painting = (tool === 'paint' || tool === 'erase') && e.button === 0 && selectedId !== null
     gesture.current = { kind: painting ? 'paint' : 'pan', startX: p.x, startY: p.y, moved: false, last: null }
@@ -1119,6 +1151,7 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, edg
       return
     }
     if (Math.hypot(p.x - g.startX, p.y - g.startY) > TAP_SLOP) g.moved = true
+    if (g.kind === 'brush' && g.moved) { g.kind = 'paint'; stroke(g.startX, g.startY) }
     if (g.kind === 'pan') setView(v => panBy(v, p.x - prev.x, p.y - prev.y))
     else if (g.kind === 'paint') stroke(p.x, p.y)
     else if (g.kind === 'shape' && g.from && (tool === 'rect' || tool === 'ellipse')) setDraft({ shape: shapeFromDrag(tool, g.from, toWorld(p), e.shiftKey) })
@@ -1131,6 +1164,13 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, edg
     pointers.current.delete(e.pointerId)
     if (pointers.current.size > 0) return
     if (g.kind === 'paint') onStrokeEnd()
+    if (g.kind === 'brush' && p) {
+      const hex = hexAt(grid, p.x - view.x, p.y - view.y, view.size)
+      const edge = edgeNear(p)
+      if (hex !== null && placeOnTap?.(hex)) { onStroke(hex, false); onStrokeEnd() }
+      else if (edge !== null && onPickEdge) onPickEdge(edge)
+      else if (hex !== null) onPick(hex)
+    }
     if (g.kind === 'pan' && !g.moved && tool === 'select' && p) {
       const hex = hexAt(grid, p.x - view.x, p.y - view.y, view.size)
       if (hex !== null) onPick(hex)
