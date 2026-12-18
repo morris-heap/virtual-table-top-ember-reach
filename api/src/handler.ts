@@ -14,6 +14,7 @@ import { MAPS_PER_USER, parseMap, type MapDraft, type MapRecord, type MapSummary
 import { parsePortraitUpload, PORTRAIT, type PortraitStore } from './portrait.ts'
 import { onlineIds, type PresenceRecord } from './presence.ts'
 import { DISPLAY_NAME_MAX, isPlayerId, NAME_SEARCH, parseProfilePatch, type FoundPlayer, type ProfilePatch, type ProfileRecord } from './profile.ts'
+import { friendSagaView, gameSetOfAdventure, parseSaga, sagaView, type OwnAdventure, type SagaDraft, type SagaRecord, type SagaSummary } from './saga.ts'
 import { parseSheet, ValidationError, type CharacterRecord, type CharacterSheet, type CharacterSummary } from './sheet.ts'
 
 export interface CharacterStore {
@@ -85,6 +86,18 @@ export interface AdventureStore {
   get(ownerId: string, id: string): Promise<AdventureRecord | null>
   save(ownerId: string, id: string, draft: AdventureDraft): Promise<AdventureRecord>
   delete(ownerId: string, id: string): Promise<boolean>
+}
+
+/**
+ * Sagas (VTTER-236, ADR 0018), keyed (owner, id) like adventures. `adventureSummaries` reads the author's own
+ * adventures by id in one BatchGetItem, so a Saga resolves its titles and levels without a read per row.
+ */
+export interface SagaStore {
+  list(ownerId: string): Promise<SagaSummary[]>
+  get(ownerId: string, id: string): Promise<SagaRecord | null>
+  save(ownerId: string, id: string, draft: SagaDraft): Promise<SagaRecord>
+  delete(ownerId: string, id: string): Promise<boolean>
+  adventureSummaries(ownerId: string, ids: string[]): Promise<Map<string, OwnAdventure>>
 }
 
 /**
@@ -179,6 +192,8 @@ export interface Deps {
   friends: FriendStore
   chat: ChatStore
   presence: PresenceStore
+  /** Sagas (VTTER-236). Absent in tests that don't need them; their routes then answer 503. */
+  sagas?: SagaStore
   /** The live table (VTTER-87). Absent in tests that don't need it; its routes then answer 503. */
   live?: LiveDeps
   portraits: PortraitStore
@@ -821,10 +836,11 @@ async function friendsRoute(req: Request, parts: string[], owner: string, deps: 
     return chatRoute(req, parts, owner, target, deps, cors)
   }
 
-  // /friends/:playerId/adventures and /friends/:playerId/adventures/:id — read-only, `friends` visibility only.
-  if (parts[2] !== 'adventures' || parts.length > 4) throw new HttpError(404, 'Not found')
+  // /friends/:playerId/adventures[/:id] and /friends/:playerId/sagas[/:id] — read-only, `friends` visibility only.
+  if ((parts[2] !== 'adventures' && parts[2] !== 'sagas') || parts.length > 4) throw new HttpError(404, 'Not found')
   if (req.method !== 'GET') throw new HttpError(405, 'Method not allowed')
   if (!target || !(await friends.areFriends(owner, target))) throw new HttpError(404, 'Not found')
+  if (parts[2] === 'sagas') return await friendSagasRoute(parts, target, deps, cors)
 
   if (parts.length === 3) {
     const shared = (await deps.adventures.list(target)).filter(a => a.visibility === 'friends')
@@ -837,6 +853,70 @@ async function friendsRoute(req: Request, parts: string[], owner: string, deps: 
   // The record carries its owner's Cognito id; it must never leave the API.
   const { ownerId: _o, ...shared } = adventure
   return json(shared, 200, cors)
+}
+
+function sagaStore(deps: Deps): SagaStore {
+  if (!deps.sagas) throw new HttpError(503, 'Sagas are not available here')
+  return deps.sagas
+}
+
+const ownIds = (refs: { source: string; id: string }[]) => refs.filter(r => r.source === 'own').map(r => r.id)
+
+/**
+ * `/sagas` and `/sagas/:id` (VTTER-236, ADR 0018). Keyed (owner, id), so nobody reaches another author's Saga here.
+ * A save checks only the own adventures it newly adds, in one batch: one deleted since it was added stays in the
+ * Saga (the app shows it as no longer available), so deleting an adventure never stops a Saga saving.
+ */
+async function sagasRoute(req: Request, parts: string[], owner: string, deps: Deps, cors: Record<string, string>): Promise<Response> {
+  const sagas = sagaStore(deps)
+  if (parts.length === 1) {
+    if (req.method !== 'GET') throw new HttpError(405, 'Method not allowed')
+    return json({ sagas: await sagas.list(owner) }, 200, cors)
+  }
+  const id = parts[1].toLowerCase()
+  if (!UUID.test(id)) throw new HttpError(400, 'Saga id must be a UUID')
+  const resolved = async (r: SagaRecord) => sagaView(r, await sagas.adventureSummaries(owner, ownIds(r.adventures)))
+
+  return itemRoute(req, 'Saga', cors, {
+    get: async () => {
+      const r = await sagas.get(owner, id)
+      return r ? resolved(r) : null
+    },
+    save: async body => {
+      const draft = parseSaga(body)
+      const had = await sagas.get(owner, id)
+      // A Saga keeps the GameSet it was made for, like a map: its adventures mean nothing in another.
+      if (had && had.gameSet !== draft.gameSet) throw new ValidationError("A Saga's game can't be changed")
+      const before = new Set(had ? had.adventures.map(r => `${r.source}:${r.id}`) : [])
+      const added = draft.adventures.filter(r => !before.has(`${r.source}:${r.id}`))
+      const found = await sagas.adventureSummaries(owner, ownIds(added))
+      for (const ref of added) {
+        // Built-ins store no GameSet: they are the default one's.
+        const a = ref.source === 'own' ? found.get(ref.id) : {}
+        if (!a) throw new ValidationError(`Adventure ${ref.id} is not one of yours`)
+        if (gameSetOfAdventure(a) !== draft.gameSet) throw new ValidationError('That adventure is for a different game than this Saga')
+      }
+      return resolved(await sagas.save(owner, id, draft))
+    },
+    remove: () => sagas.delete(owner, id),
+  })
+}
+
+/**
+ * A friend's shared Sagas (VTTER-236). The caller is already checked as a friend of `target`. Only `friends` Sagas,
+ * the same 404 for every refusal, and each adventure only if it is itself shared: see friendSagaView.
+ */
+async function friendSagasRoute(parts: string[], target: string, deps: Deps, cors: Record<string, string>): Promise<Response> {
+  const sagas = sagaStore(deps)
+  if (parts.length === 3) {
+    const shared = (await sagas.list(target)).filter(s => s.visibility === 'friends')
+    return json({ sagas: shared }, 200, cors)
+  }
+  const id = parts[3].toLowerCase()
+  if (!UUID.test(id)) throw new HttpError(400, 'Saga id must be a UUID')
+  const saga = await sagas.get(target, id)
+  if (!saga || saga.visibility !== 'friends') throw new HttpError(404, 'Not found')
+  return json(friendSagaView(saga, await sagas.adventureSummaries(target, ownIds(saga.adventures))), 200, cors)
 }
 
 /** Messages with one friend. The caller has already been checked as a friend of `target`. */
@@ -888,9 +968,9 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
     const resource = parts[0]
     const maxParts = resource === 'built-ins' ? 2 : resource === 'profile' || resource === 'portraits' || resource === 'presence' || resource === 'players' ? 1 : resource === 'games' || resource === 'friends' ? 4 : resource === 'characters' ? 3 : 2
     // Three parts is only ever /games/:id/hero (VTTER-77), /games/:id/presence, /games/:id/live (VTTER-87),
-    // /characters/:id/portrait (VTTER-55) or /friends/:playerId/adventures (VTTER-73); gamesRoute and friendsRoute
+    // /characters/:id/portrait (VTTER-55) or /friends/:playerId/adventures (VTTER-73) or /friends/:playerId/sagas (VTTER-236); gamesRoute and friendsRoute
     // reject any other segment.
-    if (!['characters', 'profile', 'adventures', 'built-ins', 'maps', 'games', 'friends', 'portraits', 'presence', 'players'].includes(resource) || parts.length > maxParts
+    if (!['characters', 'profile', 'adventures', 'sagas', 'built-ins', 'maps', 'games', 'friends', 'portraits', 'presence', 'players'].includes(resource) || parts.length > maxParts
       || (parts.length === 3 && resource !== 'games' && resource !== 'friends' && !(resource === 'characters' && parts[2] === 'portrait'))) {
       throw new HttpError(404, 'Not found')
     }
@@ -909,6 +989,7 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
     if (resource === 'players') return await playersRoute(req, owner, deps, cors)
     if (resource === 'games') return await gamesRoute(req, parts, owner, deps, cors)
     if (resource === 'friends') return await friendsRoute(req, parts, owner, deps, cors)
+    if (resource === 'sagas') return await sagasRoute(req, parts, owner, deps, cors)
 
     if (parts.length === 1) {
       if (req.method !== 'GET') throw new HttpError(405, 'Method not allowed')

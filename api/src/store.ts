@@ -10,13 +10,13 @@ import type { CharacterRecord, CharacterSheet, CharacterSummary } from './sheet.
 
 const LIST_LIMIT = 200
 const SUMMARY_FIELDS = ['id', 'name', 'level', 'ancestry', 'calling', 'updatedAt'] as const
-const ADVENTURE_SUMMARY_FIELDS = ['id', 'title', 'summary', 'levelMin', 'levelMax', 'visibility', 'updatedAt'] as const
+export const ADVENTURE_SUMMARY_FIELDS = ['id', 'title', 'summary', 'levelMin', 'levelMax', 'visibility', 'updatedAt'] as const
 
 // Every kind in the owner's partition is keyed `<kind>#<id>` and carries a `kind` attribute
 // (docs/adr/0005). Heroes were the last exception: a bare UUID, found by the absence of `kind`, which
 // made the hero list read the whole partition and throw most of it away (VTTER-98).
 const HERO_PREFIX = 'hero#'
-const ADVENTURE_PREFIX = 'adv#'
+export const ADVENTURE_PREFIX = 'adv#'
 const PROFILE_ID = 'profile'
 export const PLAYER_LOOKUP_OWNER = '_player' // (ownerId '_player', id <playerId>) -> owner, so a player ID is unique
 const CLAIM_ATTEMPTS = 5

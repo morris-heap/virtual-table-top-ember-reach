@@ -1,10 +1,10 @@
 import HeroTools from './characters/HeroTools.tsx'
 import { characters as heroesApi } from './characters/current.ts'
-// Home for a signed-in player (VTTER-71): your Games, then your most recent characters, adventures and maps, each with
+// Home for a signed-in player (VTTER-71): your Games, then your most recent characters, adventures, Sagas (VTTER-236) and maps, each with
 // its GameSet (VTTER-144). The full lists live on their own screens: /characters, /adventures and /maps.
-import { adventuresApi, gamesApi, mapsApi, profileApi } from './api/client.ts'
+import { adventuresApi, gamesApi, mapsApi, profileApi, sagasApi } from './api/client.ts'
 import type { Auth } from './auth/useAuth.ts'
-import { AdventureRows, NO_ADVENTURES } from './Adventures.tsx'
+import { AdventureRows, NO_ADVENTURES, NO_SAGAS, SagaRows } from './Adventures.tsx'
 import { FriendsOnline } from './Friends.tsx'
 import { HeroRows, NO_HEROES } from './Heroes.tsx'
 import GameSetTag from './GameSetTag.tsx'
@@ -27,6 +27,7 @@ export default function Home({ auth, name }: { auth: Auth; name: string }) {
   const profile = useLoad(profileApi.get)
   const games = useLoad(gamesApi.list)
   const maps = useLoad(mapsApi.list)
+  const sagas = useLoad(sagasApi.list)
 
   // A Game Master sees the GM tools. Until the profile loads, show the player view.
   const isGm = profile.state.status === 'ready' && profile.state.data.gameMaster
@@ -108,6 +109,23 @@ export default function Home({ auth, name }: { auth: Auth; name: string }) {
                 </>
               )}
           <p className="fine">Want something ready to play? <Link to="/adventures">Browse the built-in adventures</Link>.</p>
+        </section>
+
+        <section className="panel" aria-labelledby="sagas-home-title">
+          <div className="panel-head">
+            <h2 id="sagas-home-title"><Link to="/adventures" className="heading-link">Sagas</Link></h2>
+            <Link to={{ name: 'saga', id: 'new' }} className="account-btn primary">New Saga</Link>
+          </div>
+          {sagas.state.status !== 'ready'
+            ? <LoadState state={sagas.state} reload={sagas.reload} what="your Sagas" />
+            : sagas.state.data.length === 0
+              ? <p className="muted">{NO_SAGAS}</p>
+              : (
+                <>
+                  <SagaRows sagas={recentFirst(sagas.state.data, RECENT)} />
+                  <SeeAll to="/adventures" total={sagas.state.data.length} what="Sagas" />
+                </>
+              )}
         </section>
 
         <section className="panel" aria-labelledby="maps-title">

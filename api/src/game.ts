@@ -49,15 +49,24 @@ export interface GameRecord extends GameDraft {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 
-export function parseGame(body: unknown): GameDraft {
-  const b = obj(body, 'body')
-  const a = obj(b.adventure, 'adventure')
-  const source = oneOf(a.source, 'adventure.source', gameData.adventureSources, 'builtin') as AdventureRef['source']
-  const given = text(a.id, 'adventure.id', { min: 1, max: 60 }).toLowerCase()
+/**
+ * One reference to an adventure: a built-in by its id, or one of the caller's own by UUID. Shared by Games and
+ * Sagas (VTTER-236). Only the shape is checked here: whether an own adventure exists is the caller's question.
+ */
+export function parseAdventureRef(v: unknown, field: string): AdventureRef {
+  const a = obj(v, field)
+  const source = oneOf(a.source, `${field}.source`, gameData.adventureSources, 'builtin') as AdventureRef['source']
+  const given = text(a.id, `${field}.id`, { min: 1, max: 60 }).toLowerCase()
   // A tab that still runs the old app may send a built-in's old id (VTTER-199).
   const id = source === 'builtin' ? builtInId(given) : given
-  if (source === 'builtin' && !BUILT_IN_IDS.includes(id)) fail(`adventure.id "${id}" is not a built-in adventure`)
-  if (source === 'own' && !UUID.test(id)) fail('adventure.id must be a UUID')
+  if (source === 'builtin' && !BUILT_IN_IDS.includes(id)) fail(`${field}.id "${id}" is not a built-in adventure`)
+  if (source === 'own' && !UUID.test(id)) fail(`${field}.id must be a UUID`)
+  return { source, id }
+}
+
+export function parseGame(body: unknown): GameDraft {
+  const b = obj(body, 'body')
+  const { source, id } = parseAdventureRef(b.adventure, 'adventure')
 
   if (b.solo !== undefined && typeof b.solo !== 'boolean') fail('solo must be true or false')
   const solo = b.solo === true

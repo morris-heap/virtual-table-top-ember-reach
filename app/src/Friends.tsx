@@ -13,20 +13,46 @@ import PresenceDot from './PresenceDot.tsx'
 import Shell, { LoadState } from './Shell.tsx'
 import { useLoad } from './useLoad.ts'
 
-/** The adventures one friend shared, loaded when you open the list. */
+/** The Sagas one friend shared (VTTER-236). Shown only when there are some, so the adventures read as before. */
+function SharedSagas({ person }: { person: Person }) {
+  const shared = useLoad(() => friendsApi.sagas(person.playerId), [person.playerId])
+  if (shared.state.status === 'error') return <LoadState state={shared.state} reload={shared.reload} what="their Sagas" />
+  if (shared.state.status !== 'ready' || shared.state.data.length === 0) return null
+  return (
+    <>
+      <h3 className="group-title">Sagas</h3>
+      <ul className="rows">
+        {shared.state.data.map(s => (
+          <li key={s.id} className="row">
+            <Link to={{ name: 'friendSaga', playerId: person.playerId, id: s.id }}><b>{s.title}</b></Link>
+            <span className="muted">{s.adventureCount} {s.adventureCount === 1 ? 'adventure' : 'adventures'}</span>
+          </li>
+        ))}
+      </ul>
+    </>
+  )
+}
+
+/** The adventures (and Sagas) one friend shared, loaded when you open the list. */
 function SharedAdventures({ person }: { person: Person }) {
   const shared = useLoad(() => friendsApi.adventures(person.playerId), [person.playerId])
   if (shared.state.status !== 'ready') return <LoadState state={shared.state} reload={shared.reload} what="their adventures" />
-  if (shared.state.data.length === 0) return <p className="muted">{personName(person)} hasn't shared an adventure with friends yet.</p>
   return (
-    <ul className="rows">
-      {shared.state.data.map(a => (
-        <li key={a.id} className="row">
-          <Link to={{ name: 'friendAdventure', playerId: person.playerId, id: a.id }}><b>{a.title}</b></Link>
-          <span className="muted">{levelRange(a)}</span>
-        </li>
-      ))}
-    </ul>
+    <>
+      {shared.state.data.length === 0
+        ? <p className="muted">{personName(person)} hasn't shared an adventure with friends yet.</p>
+        : (
+          <ul className="rows">
+            {shared.state.data.map(a => (
+              <li key={a.id} className="row">
+                <Link to={{ name: 'friendAdventure', playerId: person.playerId, id: a.id }}><b>{a.title}</b></Link>
+                <span className="muted">{levelRange(a)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      <SharedSagas person={person} />
+    </>
   )
 }
 

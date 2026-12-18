@@ -1,4 +1,4 @@
-// Home (VTTER-144): Games, characters, adventures and maps, each labeled with its GameSet.
+// Home (VTTER-144): Games, characters, adventures, Sagas (VTTER-236) and maps, each labeled with its GameSet.
 import { cleanup, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -8,6 +8,7 @@ vi.mock('./api/client.ts', () => ({
   profileApi: { get: () => Promise.resolve({ displayName: 'Kit', gameMaster: false }) },
   gamesApi: { list: () => Promise.resolve([{ id: 'g', name: 'Friday Night', solo: true, visibility: 'private', memberCount: 1 }]) },
   adventuresApi: { list: () => Promise.resolve([{ id: 'a', title: 'The vent', levelMin: 1, levelMax: 2, visibility: 'private', updatedAt: at }]) },
+  sagasApi: { list: () => Promise.resolve([{ id: 's', title: 'The Long Dark', summary: '', gameSet: 'emberreach', visibility: 'private', adventureCount: 2, updatedAt: at }]) },
   mapsApi: { list: () => Promise.resolve({ maps: [{ id: 'm', name: 'Shrine', size: 'small', width: 30, height: 30, updatedAt: at }], limit: 3 }) },
 }))
 vi.mock('./characters/current.ts', () => ({
@@ -26,9 +27,9 @@ const { default: Home } = await import('./Home.tsx')
 afterEach(cleanup)
 
 describe('Home', () => {
-  it('lists each Game, character, adventure and map with its game', async () => {
+  it('lists each Game, character, adventure, Saga and map with its game', async () => {
     render(<Home auth={{} as never} name="Kit" />)
-    for (const name of ['Friday Night', 'Ursa', 'The vent', 'Shrine']) {
+    for (const name of ['Friday Night', 'Ursa', 'The vent', 'The Long Dark', 'Shrine']) {
       const row = (await screen.findByText(name)).closest('li')!
       expect(within(row).getByText('Emberreach')).toBeInTheDocument()
     }
@@ -38,5 +39,6 @@ describe('Home', () => {
     render(<Home auth={{} as never} name="Kit" />)
     expect(screen.getByRole('link', { name: 'New map' })).toHaveAttribute('href', '/maps/new')
     expect(screen.getByRole('link', { name: 'New character' })).toHaveAttribute('href', '/characters/new')
+    expect(screen.getByRole('link', { name: 'New Saga' })).toHaveAttribute('href', '/sagas/new')
   })
 })

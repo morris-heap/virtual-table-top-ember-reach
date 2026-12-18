@@ -8,7 +8,7 @@ import { friendsApi, playersApi } from './api/client.ts'
 import { FRIEND_LIMITS, NAME_SEARCH } from './engine/friends.ts'
 
 vi.mock('./api/client.ts', () => ({
-  friendsApi: { list: vi.fn(), request: vi.fn(), remove: vi.fn(), adventures: vi.fn(), adventure: vi.fn() },
+  friendsApi: { list: vi.fn(), request: vi.fn(), remove: vi.fn(), adventures: vi.fn(), adventure: vi.fn(), sagas: vi.fn(() => Promise.resolve([])), saga: vi.fn() },
   playersApi: { find: vi.fn() },
   gamesApi: {}, profileApi: {}, adventuresApi: {},
   ApiError: class extends Error {},
@@ -115,6 +115,7 @@ describe('FriendsView', () => {
   })
 
   it('opens a friend\'s shared adventures and links to each', async () => {
+    api.sagas.mockResolvedValue([])
     api.adventures.mockResolvedValue([
       { id: '44444444-4444-4444-8444-444444444444', title: 'The Cold Hearth', summary: '', levelMin: 1, levelMax: 2, visibility: 'friends', updatedAt: 'x' },
     ])
@@ -123,6 +124,18 @@ describe('FriendsView', () => {
     const link = await screen.findByRole('link', { name: 'The Cold Hearth' })
     expect(link).toHaveAttribute('href', '/friends/EMBER-AAAAB/adventures/44444444-4444-4444-8444-444444444444')
     expect(api.adventures).toHaveBeenCalledWith(ana.playerId)
+  })
+
+  it('lists a friend\'s shared Sagas beside their adventures (VTTER-236)', async () => {
+    api.adventures.mockResolvedValue([])
+    api.sagas.mockResolvedValue([
+      { id: '11111111-1111-4111-8111-111111111111', title: 'The Long Dark', summary: '', gameSet: 'emberreach', visibility: 'friends', adventureCount: 3, updatedAt: 'x' },
+    ])
+    render(<FriendsView lists={lists({ friends: [ana] })} onChange={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Adventures' }))
+    const link = await screen.findByRole('link', { name: 'The Long Dark' })
+    expect(link).toHaveAttribute('href', '/friends/EMBER-AAAAB/sagas/11111111-1111-4111-8111-111111111111')
+    expect(screen.getByText('3 adventures')).toBeInTheDocument()
   })
 })
 
