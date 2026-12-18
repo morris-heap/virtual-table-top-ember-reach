@@ -97,7 +97,12 @@ export interface SagaDraft {
   gameSet: string
   visibility: Visibility
   adventures: AdventureRef[]
+  /** The world it takes place in (VTTER-239): one of your Mythoi, or null. */
+  mythosId: string | null
 }
+
+/** A Saga's world as the API names it. `missing` once the Mythos was deleted after it was picked. */
+export type SagaWorld = { id: string; title: string; missing?: undefined } | { id: string; missing: true }
 
 /** What an adventure in a Saga shows: its title and recommended level. */
 export type SagaEntryInfo = Pick<Adventure, 'title' | 'summary' | 'levelMin' | 'levelMax'>
@@ -120,6 +125,8 @@ export interface SagaSummary {
 export interface Saga extends SagaSummary {
   createdAt: string
   adventures: SagaEntry[]
+  mythosId: string | null
+  mythos: SagaWorld | null
 }
 
 /** A friend's Saga: an adventure that isn't shared with you is a bare placeholder, with no id or title. */
@@ -127,6 +134,49 @@ export type FriendSagaEntry = (AdventureRef & SagaEntryInfo & { hidden?: undefin
 
 export interface FriendSaga extends Omit<SagaSummary, 'adventureCount'> {
   adventures: FriendSagaEntry[]
+  /** Null unless the friend shared its Mythos with friends too. */
+  mythosId: string | null
+  mythos: { id: string; title: string } | null
+}
+
+/** One entry in a Mythos (VTTER-239). `text` is for players; `gmNotes` only ever reaches the author. */
+export interface MythosEntry {
+  /** A stable slug, unique in the Mythos. */
+  id: string
+  type: string
+  name: string
+  text: string
+  gmNotes: string
+}
+
+/** A Mythos as its author writes it: the world a Saga takes place in. Prose only. */
+export interface MythosDraft {
+  title: string
+  summary: string
+  /** Set when the Mythos is made, and never changes. */
+  gameSet: string
+  visibility: Visibility
+  entries: MythosEntry[]
+}
+
+export interface MythosSummary {
+  id: string
+  title: string
+  summary: string
+  gameSet: string
+  visibility: Visibility
+  entryCount: number
+  updatedAt: string
+}
+
+export interface Mythos extends MythosSummary {
+  createdAt: string
+  entries: MythosEntry[]
+}
+
+/** A friend's Mythos: the API never sends its GM notes. */
+export interface FriendMythos extends Omit<MythosSummary, 'entryCount'> {
+  entries: Omit<MythosEntry, 'gmNotes'>[]
 }
 
 export interface GameDraft {

@@ -10,6 +10,7 @@ import {
   applyHeroSet, clampToSheet, describeChange, emptyState, LIVE, maximaOf, parseLiveChange, startingState,
   type LiveNudge, type LiveState,
 } from './live.ts'
+import { friendMythosView, mythosView, parseMythos, type MythosDraft, type MythosRecord, type MythosRef, type MythosSummary } from './mythos.ts'
 import { MAPS_PER_USER, parseMap, type MapDraft, type MapRecord, type MapSummary } from './map.ts'
 import { parsePortraitUpload, PORTRAIT, type PortraitStore } from './portrait.ts'
 import { onlineIds, type PresenceRecord } from './presence.ts'
@@ -98,6 +99,18 @@ export interface SagaStore {
   save(ownerId: string, id: string, draft: SagaDraft): Promise<SagaRecord>
   delete(ownerId: string, id: string): Promise<boolean>
   adventureSummaries(ownerId: string, ids: string[]): Promise<Map<string, OwnAdventure>>
+}
+
+/**
+ * Mythoi (VTTER-239, ADR 0019), keyed (owner, id) like Sagas. `refs` reads the author's Mythoi by id in one
+ * BatchGetItem, without their entries, so a Saga can name its world and check its GameSet.
+ */
+export interface MythosStore {
+  list(ownerId: string): Promise<MythosSummary[]>
+  get(ownerId: string, id: string): Promise<MythosRecord | null>
+  save(ownerId: string, id: string, draft: MythosDraft): Promise<MythosRecord>
+  delete(ownerId: string, id: string): Promise<boolean>
+  refs(ownerId: string, ids: string[]): Promise<Map<string, MythosRef>>
 }
 
 /**
@@ -194,6 +207,8 @@ export interface Deps {
   presence: PresenceStore
   /** Sagas (VTTER-236). Absent in tests that don't need them; their routes then answer 503. */
   sagas?: SagaStore
+  /** Mythoi (VTTER-239). Absent in tests that don't need them; their routes then answer 503. */
+  mythos?: MythosStore
   /** The live table (VTTER-87). Absent in tests that don't need it; its routes then answer 503. */
   live?: LiveDeps
   portraits: PortraitStore
@@ -836,11 +851,12 @@ async function friendsRoute(req: Request, parts: string[], owner: string, deps: 
     return chatRoute(req, parts, owner, target, deps, cors)
   }
 
-  // /friends/:playerId/adventures[/:id] and /friends/:playerId/sagas[/:id] — read-only, `friends` visibility only.
-  if ((parts[2] !== 'adventures' && parts[2] !== 'sagas') || parts.length > 4) throw new HttpError(404, 'Not found')
+  // /friends/:playerId/adventures[/:id], /sagas[/:id] and /mythos[/:id] — read-only, `friends` visibility only.
+  if (!['adventures', 'sagas', 'mythos'].includes(parts[2]) || parts.length > 4) throw new HttpError(404, 'Not found')
   if (req.method !== 'GET') throw new HttpError(405, 'Method not allowed')
   if (!target || !(await friends.areFriends(owner, target))) throw new HttpError(404, 'Not found')
   if (parts[2] === 'sagas') return await friendSagasRoute(parts, target, deps, cors)
+  if (parts[2] === 'mythos') return await friendMythosRoute(parts, target, deps, cors)
 
   if (parts.length === 3) {
     const shared = (await deps.adventures.list(target)).filter(a => a.visibility === 'friends')
@@ -862,6 +878,20 @@ function sagaStore(deps: Deps): SagaStore {
 
 const ownIds = (refs: { source: string; id: string }[]) => refs.filter(r => r.source === 'own').map(r => r.id)
 
+function mythosStore(deps: Deps): MythosStore {
+  if (!deps.mythos) throw new HttpError(503, 'Mythos is not available here')
+  return deps.mythos
+}
+
+/**
+ * The Mythos a Saga names, in one read and only when it names one. Without a Mythos store the world reads as
+ * gone, so a Saga still opens.
+ */
+async function sagaWorld(owner: string, r: SagaRecord, deps: Deps): Promise<Map<string, MythosRef>> {
+  if (!r.mythosId || !deps.mythos) return new Map()
+  return deps.mythos.refs(owner, [r.mythosId])
+}
+
 /**
  * `/sagas` and `/sagas/:id` (VTTER-236, ADR 0018). Keyed (owner, id), so nobody reaches another author's Saga here.
  * A save checks only the own adventures it newly adds, in one batch: one deleted since it was added stays in the
@@ -875,7 +905,10 @@ async function sagasRoute(req: Request, parts: string[], owner: string, deps: De
   }
   const id = parts[1].toLowerCase()
   if (!UUID.test(id)) throw new HttpError(400, 'Saga id must be a UUID')
-  const resolved = async (r: SagaRecord) => sagaView(r, await sagas.adventureSummaries(owner, ownIds(r.adventures)))
+  const resolved = async (r: SagaRecord) => {
+    const [own, world] = await Promise.all([sagas.adventureSummaries(owner, ownIds(r.adventures)), sagaWorld(owner, r, deps)])
+    return sagaView(r, own, world)
+  }
 
   return itemRoute(req, 'Saga', cors, {
     get: async () => {
@@ -895,6 +928,12 @@ async function sagasRoute(req: Request, parts: string[], owner: string, deps: De
         const a = ref.source === 'own' ? found.get(ref.id) : {}
         if (!a) throw new ValidationError(`Adventure ${ref.id} is not one of yours`)
         if (gameSetOfAdventure(a) !== draft.gameSet) throw new ValidationError('That adventure is for a different game than this Saga')
+      }
+      // The world is checked only when it changes, so a Mythos deleted since it was picked never stops a save.
+      if (draft.mythosId && draft.mythosId !== (had?.mythosId ?? null)) {
+        const m = (await mythosStore(deps).refs(owner, [draft.mythosId])).get(draft.mythosId)
+        if (!m) throw new ValidationError('That Mythos is not one of yours')
+        if (m.gameSet !== draft.gameSet) throw new ValidationError('That Mythos is for a different game than this Saga')
       }
       return resolved(await sagas.save(owner, id, draft))
     },
@@ -916,7 +955,54 @@ async function friendSagasRoute(parts: string[], target: string, deps: Deps, cor
   if (!UUID.test(id)) throw new HttpError(400, 'Saga id must be a UUID')
   const saga = await sagas.get(target, id)
   if (!saga || saga.visibility !== 'friends') throw new HttpError(404, 'Not found')
-  return json(friendSagaView(saga, await sagas.adventureSummaries(target, ownIds(saga.adventures))), 200, cors)
+  const [own, world] = await Promise.all([sagas.adventureSummaries(target, ownIds(saga.adventures)), sagaWorld(target, saga, deps)])
+  return json(friendSagaView(saga, own, world), 200, cors)
+}
+
+/**
+ * `/mythos` and `/mythos/:id` (VTTER-239, ADR 0019). Keyed (owner, id), so nobody reaches another author's Mythos here.
+ * Only the author's own view carries GM notes.
+ */
+async function mythosRoute(req: Request, parts: string[], owner: string, deps: Deps, cors: Record<string, string>): Promise<Response> {
+  const mythos = mythosStore(deps)
+  if (parts.length === 1) {
+    if (req.method !== 'GET') throw new HttpError(405, 'Method not allowed')
+    return json({ mythos: await mythos.list(owner) }, 200, cors)
+  }
+  const id = parts[1].toLowerCase()
+  if (!UUID.test(id)) throw new HttpError(400, 'Mythos id must be a UUID')
+
+  return itemRoute(req, 'Mythos', cors, {
+    get: async () => {
+      const r = await mythos.get(owner, id)
+      return r ? mythosView(r) : null
+    },
+    save: async body => {
+      const draft = parseMythos(body)
+      const had = await mythos.get(owner, id)
+      // A Mythos keeps the GameSet it was made for: the Sagas set in it are that game's.
+      if (had && had.gameSet !== draft.gameSet) throw new ValidationError("A Mythos's game can't be changed")
+      return mythosView(await mythos.save(owner, id, draft))
+    },
+    remove: () => mythos.delete(owner, id),
+  })
+}
+
+/**
+ * A friend's shared Mythoi (VTTER-239). The caller is already checked as a friend of `target`. Only `friends` Mythoi,
+ * the same 404 for every refusal, and never the GM notes: see friendMythosView.
+ */
+async function friendMythosRoute(parts: string[], target: string, deps: Deps, cors: Record<string, string>): Promise<Response> {
+  const mythos = mythosStore(deps)
+  if (parts.length === 3) {
+    const shared = (await mythos.list(target)).filter(m => m.visibility === 'friends')
+    return json({ mythos: shared }, 200, cors)
+  }
+  const id = parts[3].toLowerCase()
+  if (!UUID.test(id)) throw new HttpError(400, 'Mythos id must be a UUID')
+  const m = await mythos.get(target, id)
+  if (!m || m.visibility !== 'friends') throw new HttpError(404, 'Not found')
+  return json(friendMythosView(m), 200, cors)
 }
 
 /** Messages with one friend. The caller has already been checked as a friend of `target`. */
@@ -968,9 +1054,9 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
     const resource = parts[0]
     const maxParts = resource === 'built-ins' ? 2 : resource === 'profile' || resource === 'portraits' || resource === 'presence' || resource === 'players' ? 1 : resource === 'games' || resource === 'friends' ? 4 : resource === 'characters' ? 3 : 2
     // Three parts is only ever /games/:id/hero (VTTER-77), /games/:id/presence, /games/:id/live (VTTER-87),
-    // /characters/:id/portrait (VTTER-55) or /friends/:playerId/adventures (VTTER-73) or /friends/:playerId/sagas (VTTER-236); gamesRoute and friendsRoute
+    // /characters/:id/portrait (VTTER-55) or /friends/:playerId/adventures (VTTER-73) or /friends/:playerId/sagas (VTTER-236) or /friends/:playerId/mythos (VTTER-239); gamesRoute and friendsRoute
     // reject any other segment.
-    if (!['characters', 'profile', 'adventures', 'sagas', 'built-ins', 'maps', 'games', 'friends', 'portraits', 'presence', 'players'].includes(resource) || parts.length > maxParts
+    if (!['characters', 'profile', 'adventures', 'sagas', 'mythos', 'built-ins', 'maps', 'games', 'friends', 'portraits', 'presence', 'players'].includes(resource) || parts.length > maxParts
       || (parts.length === 3 && resource !== 'games' && resource !== 'friends' && !(resource === 'characters' && parts[2] === 'portrait'))) {
       throw new HttpError(404, 'Not found')
     }
@@ -990,6 +1076,7 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
     if (resource === 'games') return await gamesRoute(req, parts, owner, deps, cors)
     if (resource === 'friends') return await friendsRoute(req, parts, owner, deps, cors)
     if (resource === 'sagas') return await sagasRoute(req, parts, owner, deps, cors)
+    if (resource === 'mythos') return await mythosRoute(req, parts, owner, deps, cors)
 
     if (parts.length === 1) {
       if (req.method !== 'GET') throw new HttpError(405, 'Method not allowed')

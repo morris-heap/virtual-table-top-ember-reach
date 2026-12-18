@@ -1,13 +1,14 @@
 // Writing a Saga (VTTER-236): a title, a summary and an ordered list of adventures that tells one long story. Each
 // adventure shows its recommended level, so a GM can see which one fits the party next. Warnings never block saving.
 import { useState, type FormEvent } from 'react'
-import { adventuresApi, builtInsApi, profileApi, sagasApi } from './api/client.ts'
+import { adventuresApi, builtInsApi, mythosApi, profileApi, sagasApi } from './api/client.ts'
 import type { Visibility } from './api/types.ts'
 import type { Auth } from './auth/useAuth.ts'
 import { levelRange, visibilityLabel } from './engine/adventure.ts'
 import {
   addableAdventures, draftOfSaga, editingOf, emptySaga, entryKey, isAnyLevel, isMissing, levelDrops, moveEntry, removeAt,
-  SAGA_LIMITS, SAGA_VISIBILITIES, sagaProblems, sortByLevel, unsharedWithFriends, type ResolvedEntry, type SagaEditing,
+  SAGA_LIMITS, SAGA_VISIBILITIES, sagaProblems, sortByLevel, unsharedWithFriends, worldChoices, worldMissing,
+  type ResolvedEntry, type SagaEditing,
 } from './engine/saga.ts'
 import GameSetTag from './GameSetTag.tsx'
 import Link from './Link.tsx'
@@ -58,6 +59,36 @@ function AddAdventure({ saga, onAdd }: { saga: SagaEditing; onAdd: (entry: Resol
         >Add</button>
       </div>
     </div>
+  )
+}
+
+/**
+ * The world a Saga takes place in (VTTER-239): none, or one of your Mythoi in the Saga's GameSet. One deleted since it
+ * was picked says so, and the Saga still saves with it until you pick another or clear it.
+ */
+function WorldPicker({ saga, onPick }: { saga: SagaEditing; onPick: (mythosId: string | null) => void }) {
+  const mythoi = useLoad(mythosApi.list)
+  if (mythoi.state.status === 'error') return <LoadState state={mythoi.state} reload={mythoi.reload} what="your Mythoi" />
+  const choices = mythoi.state.status === 'ready' ? worldChoices(saga, mythoi.state.data) : []
+  const missing = worldMissing(saga)
+  const listed = choices.some(m => m.id === saga.mythosId)
+  return (
+    <label className="field">
+      <span>World</span>
+      <select aria-label="World" value={saga.mythosId ?? ''} disabled={mythoi.state.status !== 'ready'} onChange={e => onPick(e.target.value || null)}>
+        <option value="">None</option>
+        {saga.mythosId && !listed && (
+          <option value={saga.mythosId}>{missing ? 'World no longer available' : saga.mythos && !saga.mythos.missing ? saga.mythos.title : 'Loading…'}</option>
+        )}
+        {choices.map(m => <option key={m.id} value={m.id}>{m.title}</option>)}
+      </select>
+      {missing
+        ? <small className="warn-text">World no longer available. Its Mythos was deleted; pick another or choose None.</small>
+        : <small className="muted">
+            The Mythos this Saga takes place in. {saga.mythosId && <Link to={{ name: 'mythos', id: saga.mythosId }}>Open it</Link>}
+            {mythoi.state.status === 'ready' && choices.length === 0 && <> You have no Mythos for this game yet: <Link to={{ name: 'mythos', id: 'new' }}>start one</Link>.</>}
+          </small>}
+    </label>
   )
 }
 
@@ -112,6 +143,7 @@ export function SagaForm({ initial, savedId, canShare }: { initial: SagaEditing;
           <span>Summary</span>
           <textarea rows={3} value={saga.summary} maxLength={SAGA_LIMITS.summaryMax} onChange={e => set({ summary: e.target.value })} />
         </label>
+        <WorldPicker saga={saga} onPick={mythosId => set({ mythosId, mythos: mythosId === saga.mythos?.id ? saga.mythos : null })} />
         <label className="field">
           <span>Who can read it</span>
           {/* Sharing is a Game Master feature, as for adventures. A Saga already shared stays readable and editable. */}

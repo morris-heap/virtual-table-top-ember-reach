@@ -27,6 +27,7 @@ export default function FriendSaga({ auth, playerId, id }: { auth: Auth; playerI
         <p className="eyebrow">Saga shared by a friend · {playerId}</p>
         <h1>{s.title}</h1>
         <GameSetTag id={s.gameSet} />
+        {s.mythos && <p className="sub">Set in <Link to={{ name: 'friendMythos', playerId, id: s.mythos.id }}>{s.mythos.title}</Link></p>}
       </header>
 
       {s.summary && <section className="panel" aria-label="Summary"><p>{s.summary}</p></section>}

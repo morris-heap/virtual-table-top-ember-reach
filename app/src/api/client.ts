@@ -7,7 +7,7 @@ import { ApiError, request } from './request.ts'
 import type { MapDoc, MapSummary } from '../engine/mapModel.ts'
 import type {
   Adventure, AdventureDraft, AdventureSummary, BuiltInAdventure, BuiltInSummary, ChatMessage, ChatPage, FriendLists, Game, GameDraft, GameSummary, LiveChange, LiveView,
-  FriendSaga, Person, Profile, PublicGamePage, Saga, SagaDraft, SagaSummary,
+  FriendMythos, FriendSaga, Mythos, MythosDraft, MythosSummary, Person, Profile, PublicGamePage, Saga, SagaDraft, SagaSummary,
 } from './types.ts'
 
 export { ApiError }
@@ -50,6 +50,14 @@ export const sagasApi = {
   remove: (id: string) => call<void>('DELETE', `/sagas/${id}`),
 }
 
+/** Mythos (VTTER-239): the worlds your Sagas take place in. Only your own come back with GM notes. */
+export const mythosApi = {
+  list: async () => (await call<{ mythos: MythosSummary[] }>('GET', '/mythos')).mythos,
+  get: (id: string) => call<Mythos>('GET', `/mythos/${id}`),
+  save: (id: string, draft: MythosDraft) => call<Mythos>('PUT', `/mythos/${id}`, draft),
+  remove: (id: string) => call<void>('DELETE', `/mythos/${id}`),
+}
+
 /**
  * The adventures that ship with the game (VTTER-237). They are not bundled into the app: a list or a summary carries
  * no scenes, and the full text comes only from `full`, behind the spoiler button.
@@ -88,6 +96,10 @@ export const friendsApi = {
   sagas: async (playerId: string) =>
     (await call<{ sagas: SagaSummary[] }>('GET', `/friends/${encodeURIComponent(playerId)}/sagas`)).sagas,
   saga: (playerId: string, id: string) => call<FriendSaga>('GET', `/friends/${encodeURIComponent(playerId)}/sagas/${id}`),
+  /** Mythoi this friend shared with friends (VTTER-239), never with GM notes. A non-friend gets 404. */
+  mythosList: async (playerId: string) =>
+    (await call<{ mythos: MythosSummary[] }>('GET', `/friends/${encodeURIComponent(playerId)}/mythos`)).mythos,
+  mythos: (playerId: string, id: string) => call<FriendMythos>('GET', `/friends/${encodeURIComponent(playerId)}/mythos/${id}`),
   /** Chat with a friend (VTTER-109). No cursor: the newest page. `before` pages back, `after` reads what is new. A non-friend gets 404. */
   messages: (playerId: string, cursor: { before?: string; after?: string } = {}) => {
     const q = cursor.before ? `?before=${encodeURIComponent(cursor.before)}` : cursor.after ? `?after=${encodeURIComponent(cursor.after)}` : ''
