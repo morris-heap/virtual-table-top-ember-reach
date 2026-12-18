@@ -1,13 +1,14 @@
 // The adventure editor's foe and NPC Attributes (VTTER-180): an old adventure opens at 0, a value above the tier's cap
-// warns, and saving is never blocked by it (decision 2026-12-18).
+// warns, and saving is never blocked by it (decision 2026-12-18). And a scene for play (VTTER-222): an old scene's one
+// `text` field opens as GM notes, and checks, rewards and a stage map are added and saved.
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import adventureData from '../../data/adventure.json'
 
-/** Saved before VTTER-180: its foe and NPC have no Attributes. */
+/** Saved before VTTER-180: its foe and NPC have no Attributes. Its scene, saved before VTTER-222, has one `text` field. */
 const saved = {
   id: 'old', title: 'The Old Bell', summary: '', levelMin: 1, levelMax: 2, visibility: 'private', createdAt: '', updatedAt: '',
-  scenes: [], hooks: [],
+  scenes: [{ id: 'bell', title: 'Under the lake', type: 'exploration', text: 'The bell is cursed.', enemies: [], npcs: [] }], hooks: [],
   enemies: [{ id: 'eel', name: 'Lamp Eel', tier: 'standard', defense: 13, grit: 18, attackDc: 12, damage: '2d6', willDc: null, resolve: null, moves: '2', traits: [], dread: [] }],
   npcs: [{ id: 'mara', name: 'Mara', role: 'ferrywoman', attitude: 'wary', description: '', secret: '' }],
 }
@@ -16,6 +17,7 @@ const save = vi.fn((_id: string, draft: unknown) => Promise.resolve({ ...saved, 
 vi.mock('./api/client.ts', () => ({
   adventuresApi: { get: () => Promise.resolve(saved), save, remove: vi.fn() },
   profileApi: { get: () => Promise.resolve({ displayName: 'Kit', gameMaster: false }) },
+  mapsApi: { list: () => Promise.resolve({ maps: [{ id: '0b6f6a52-7a51-4f43-9d4c-2f7d1a0c9e11', name: 'The vent', size: 'small', width: 10, height: 10, updatedAt: 't', gameSet: 'emberreach' }], limit: 3 }) },
 }))
 vi.mock('./AdventureLibrary.tsx', () => ({ EnemyLibrary: () => null, NpcLibrary: () => null }))
 vi.mock('./AdventureImport.tsx', () => ({ default: () => null }))
@@ -51,5 +53,40 @@ describe('foe and NPC Attributes in the editor', () => {
     const draft = save.mock.calls[0][1] as { enemies: { attributes: Record<string, number> }[]; npcs: { attributes: Record<string, number> }[] }
     expect(draft.enemies[0].attributes).toEqual({ might: 0, grace: 0, wits: over, lore: 0, spirit: 0, presence: 0 })
     expect(draft.npcs[0].attributes).toEqual({ might: 0, grace: 0, wits: 0, lore: 0, spirit: 0, presence: 0 })
+  })
+})
+
+describe('a scene for play in the editor (VTTER-222)', () => {
+  const MAP_ID = '0b6f6a52-7a51-4f43-9d4c-2f7d1a0c9e11'
+
+  it("opens an old scene's text as GM notes, never as read-aloud text", async () => {
+    render(<AdventureEditor auth={{} as never} id="old" />)
+    expect(await screen.findByLabelText(/GM notes/)).toHaveValue('The bell is cursed.')
+    expect(screen.getByLabelText(/Read-aloud text/)).toHaveValue('')
+  })
+
+  it('adds a check, a reward and a stage map, and saves them', async () => {
+    render(<AdventureEditor auth={{} as never} id="old" />)
+    fireEvent.change(await screen.findByLabelText(/Read-aloud text/), { target: { value: 'Cold water closes over you.' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Add check' }))
+    fireEvent.change(screen.getByLabelText('Scene 1 check 1 label'), { target: { value: 'Find the clapper' } })
+    fireEvent.change(screen.getByLabelText('Scene 1 check 1 DC'), { target: { value: '16' } })
+    fireEvent.change(screen.getByLabelText('Scene 1 check 1 kind'), { target: { value: 'group' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Add reward' }))
+    fireEvent.change(screen.getByLabelText('Scene 1 reward 1'), { target: { value: 'A bronze clapper' } })
+    await screen.findByRole('option', { name: 'Map: The vent' })
+    fireEvent.change(screen.getByLabelText('Scene 1 stage'), { target: { value: MAP_ID } })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save adventure' }))
+    await waitFor(() => expect(save).toHaveBeenCalledOnce())
+    const scene = (save.mock.calls[0][1] as { scenes: Record<string, unknown>[] }).scenes[0]
+    expect(scene).not.toHaveProperty('text')
+    expect(scene).toMatchObject({
+      readAloud: 'Cold water closes over you.',
+      gmNotes: 'The bell is cursed.',
+      checks: [{ label: 'Find the clapper', dc: 16, kind: 'group' }],
+      rewards: [{ kind: adventureData.rewardKinds[0], text: 'A bronze clapper' }],
+      stage: { kind: 'map', map: { source: 'own', id: MAP_ID } },
+    })
   })
 })

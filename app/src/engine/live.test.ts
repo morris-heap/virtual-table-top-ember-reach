@@ -40,7 +40,7 @@ describe('chips', () => {
 })
 
 describe('withChanges', () => {
-  const view: LiveView = { rev: 3, dread: 2, canSetDread: true, heroes: [{ ...hero(), heroId: 'a' }, { ...hero(), heroId: 'b' }], lastChange: null }
+  const view: LiveView = { rev: 3, dread: 2, canSetDread: true, stage: { map: false, rev: 0 }, heroes: [{ ...hero(), heroId: 'a' }, { ...hero(), heroId: 'b' }], lastChange: null }
 
   it('shows changes still on their way over the last read, in order, and leaves the read alone', () => {
     const shown = withChanges(view, [
@@ -87,5 +87,18 @@ describe('reconnecting', () => {
   it('puts the ticket on the socket address', () => {
     expect(socketAddress('wss://x/live', 'ab12')).toBe('wss://x/live?ticket=ab12')
     expect(socketAddress('wss://x/live?a=1', 'ab12')).toBe('wss://x/live?a=1&ticket=ab12')
+  })
+})
+
+describe('withChanges and the stage (VTTER-222)', () => {
+  const view: LiveView = { rev: 3, dread: 2, canSetDread: true, stage: { map: true, rev: 2, sceneId: 'a', mapId: 'm1' }, heroes: [], lastChange: null }
+
+  it("shows the scene at once, and leaves the map to the API when the GM didn't name one", () => {
+    expect(withChanges(view, [{ stage: { sceneId: 'b' } }]).stage).toEqual({ map: true, rev: 2, sceneId: 'b', mapId: 'm1' })
+  })
+
+  it('shows a map the GM named, or an empty stage, at once', () => {
+    expect(withChanges(view, [{ stage: { sceneId: 'b', mapId: 'm2' } }]).stage).toMatchObject({ sceneId: 'b', mapId: 'm2', map: true })
+    expect(withChanges(view, [{ stage: { sceneId: null, mapId: null } }]).stage).toMatchObject({ sceneId: null, mapId: null, map: false })
   })
 })

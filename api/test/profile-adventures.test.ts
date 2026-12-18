@@ -2,7 +2,7 @@ import bestiary from '../../data/bestiary.json'
 import npcLibrary from '../../data/npc-library.json'
 import { MemoryPortraits } from './portraits-helper.ts'
 import { describe, expect, it } from 'vitest'
-import { parseAdventure, type AdventureDraft, type AdventureRecord } from '../src/adventure.ts'
+import { parseAdventure, stageMapId, type AdventureDraft, type AdventureRecord } from '../src/adventure.ts'
 import { handle, type AdventureStore, type CharacterStore, type GameStore, type ProfileStore } from '../src/handler.ts'
 import { isPlayerId, newPlayerId, parseProfilePatch, type ProfilePatch, type ProfileRecord } from '../src/profile.ts'
 import { findInMemory, searchAllowance } from './profile-search-helper.ts'
@@ -65,6 +65,11 @@ class MemoryAdventures implements AdventureStore {
   }
   async delete(ownerId: string, id: string) {
     return this.rows.delete(this.key(ownerId, id))
+  }
+  async usingMap(ownerId: string, mapId: string) {
+    return [...this.rows.values()]
+      .filter(r => r.ownerId === ownerId && r.scenes.some(s => stageMapId(s) === mapId))
+      .map(r => r.title)
   }
 }
 

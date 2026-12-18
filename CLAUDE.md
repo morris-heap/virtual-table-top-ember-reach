@@ -240,9 +240,10 @@ through GitHub OIDC (role `emberreach-github-deploy`, environment `aws`).
   side of each friendship too, so someone who removed you never shows. Name a friend's Game only if the caller is a member
   of it. There is no TTL: a stale `seenAt` reads as offline.
   **The live table** (VTTER-87, [ADR 0017](docs/adr/0017-live-shared-table.md)) is one item per Game in the GM's partition
-  (`id: live#<gameId>`, `kind: live`, `rev`, `dread`, `heroes` by hero id), written whole with a condition on `rev`, so a
+  (`id: live#<gameId>`, `kind: live`, `rev`, `dread`, `stage`, `heroes` by hero id), written whole with a condition on `rev`, so a
   change from an older number is a 409 and writes nothing. Only `/games/:id/live` reads or changes it, through the member
-  pointer; a hero's owner or the GM sets that hero, only the GM sets Dread, and a request names values, never a result.
+  pointer; a hero's owner or the GM sets that hero, only the GM sets Dread and the stage (VTTER-222: the current scene and
+  the map on it; only the GM's view names the scene), and a request names values, never a result.
   A **WebSocket API** (its own function, `api/src/live-lambda.ts`) only nudges: **never send game state over the socket**,
   so audiences stay filtered in the one REST read. A socket opens with a single-use ticket (`ownerId: _ticket`, `kind: ticket`)
   that only a member can get, never a Cognito token in a URL. Socket records are `conn#<gameId>` / `<connectionId>`
@@ -264,7 +265,9 @@ through GitHub OIDC (role `emberreach-github-deploy`, environment `aws`).
   `data/map.json` and the map's GameSet: never store a spread of the request. A map's `gameSet` never changes, and a
   new GameSet is registered in `app/src/engine/gameSets.ts` **and** `api/src/gameset.ts` (VTTER-127). **A player never receives a map unfiltered:** any route that
   serves a map to someone other than its author goes through `playerViewOfMap` (no GM-only objects or what sits on
-  them, no Hidden objects, no NPCs or foes, no `note`; Wildlife stays, VTTER-207). That route arrives with chapters (VTTER-75).
+  them, no Hidden objects, no NPCs or foes, no `note`; Wildlife stays, VTTER-207). Today that route is `GET /games/:id/stage/map`
+  (VTTER-222): the map on the stage, read through the member pointer from the GM's partition, whole for the GM only. A
+  scene's stage map is one of the author's own; deleting a map a scene uses is a 409.
   **Every item is keyed `<kind>#<id>` and carries a `kind` attribute** — heroes included since VTTER-98.
   Give any new kind both, so it can be listed with `begins_with` and no query ever needs a `FilterExpression`
   over the whole partition. The prefix is storage only: strip it on the way out, as `toHero`/`toAdventure` do,

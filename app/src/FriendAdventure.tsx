@@ -4,6 +4,7 @@ import { friendsApi } from './api/client.ts'
 import type { Auth } from './auth/useAuth.ts'
 import { levelRange, sceneLabel } from './engine/adventure.ts'
 import AdventureCast, { SceneWho } from './AdventureCast.tsx'
+import SceneBody from './SceneBody.tsx'
 import Link from './Link.tsx'
 import Shell, { LoadState } from './Shell.tsx'
 import { useLoad } from './useLoad.ts'
@@ -35,7 +36,7 @@ export default function FriendAdventure({ auth, playerId, id }: { auth: Auth; pl
           {a.scenes.map(s => (
             <li key={s.id} className="scene">
               <div className="scene-head"><b>{s.title}</b> <span className="chip-tag">{sceneLabel(s.type)}</span></div>
-              <p>{s.text}</p>
+              <SceneBody scene={s} />
               <SceneWho scene={s} enemies={a.enemies} npcs={a.npcs} />
             </li>
           ))}

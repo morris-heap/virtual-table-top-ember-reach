@@ -1,13 +1,14 @@
 // One Game (VTTER-72): its adventure, who is at the table, and the GM's controls (invite, public or private, delete).
 // Anyone who is not in the Game sees a Join button: it works for a public Game and is refused for a private one.
-import { useState, type FormEvent } from 'react'
-import { ApiError, friendsApi, gamesApi, profileApi } from './api/client.ts'
+import { lazy, Suspense, useState, type FormEvent } from 'react'
+import { ApiError, friendsApi, gamesApi, mapsApi, profileApi } from './api/client.ts'
 // Heroes come from the offline-capable repository (VTTER-56), so the picker works offline too.
 import { characterRepository, characters } from './characters/current.ts'
 import { inPlay } from './engine/leftPlay.ts'
 import type { Game, GameDraft, GameMember, HeroSummary } from './api/types.ts'
 import type { Auth } from './auth/useAuth.ts'
 import { levelRange, sceneLabel } from './engine/adventure.ts'
+import SceneBody from './SceneBody.tsx'
 import { invitable, personName } from './engine/friends.ts'
 import { cleanPlayerId, gameLink, GAME_LIMITS, memberName, partyWarning } from './engine/game.ts'
 import { withOnline } from './engine/presence.ts'
@@ -17,8 +18,11 @@ import LiveTable from './LiveTable.tsx'
 import PresenceDot from './PresenceDot.tsx'
 import Shell, { LoadState } from './Shell.tsx'
 import { useLoad } from './useLoad.ts'
-import { useLiveTable } from './useLiveTable.ts'
+import { useLiveTable, type LiveTable as Live } from './useLiveTable.ts'
 import { usePresence } from './usePresence.ts'
+
+// The canvas is only needed once a map is on the stage, so it stays out of the Game page's own bundle.
+const StageMap = lazy(() => import('./maps/StageMap.tsx'))
 
 type Found = { kind: 'game'; game: Game } | { kind: 'outsider' }
 
@@ -41,10 +45,12 @@ function draftOf(g: Game, patch: Partial<GameDraft> = {}): GameDraft {
  * The Game's adventure. The API sends the scenes only to the GM (and the player of a solo Game); every other member
  * gets the title, level range and summary (VTTER-237). Showing scenes as the GM reaches them is VTTER-221.
  */
-function AdventureBlock({ game }: { game: Game }) {
+export function AdventureBlock({ game, table, mapName }: { game: Game; table: Live; mapName: (id: string) => string | undefined }) {
   const info = game.adventureInfo
   if (!info) return <p className="muted">The adventure for this Game is no longer available.</p>
   const full = game.adventureContent
+  // Only the GM's view of the live table names the current scene (VTTER-222).
+  const current = table.live?.stage.sceneId ?? null
   return (
     <>
       <p><b>{info.title}</b> <span className="muted">{levelRange(info)}</span></p>
@@ -53,15 +59,54 @@ function AdventureBlock({ game }: { game: Game }) {
         ? (
           <ol className="scenes">
             {full.scenes.map(s => (
-              <li key={s.id} className="scene">
-                <div className="scene-head"><b>{s.title}</b> <span className="chip-tag">{sceneLabel(s.type)}</span></div>
-                <p>{s.text}</p>
+              <li key={s.id} className="scene" aria-current={s.id === current ? 'step' : undefined}>
+                <div className="scene-head">
+                  <b>{s.title}</b> <span className="chip-tag">{sceneLabel(s.type)}</span>
+                  {s.id === current && <span className="chip-tag">Now</span>}
+                  {game.role === 'gm' && table.live && s.id !== current && (
+                    <span className="row-actions">
+                      <button type="button" className="account-btn" disabled={table.busy} onClick={() => void table.change({ stage: { sceneId: s.id } })}>
+                        Move here
+                      </button>
+                    </span>
+                  )}
+                </div>
+                <SceneBody scene={s} mapName={mapName} />
               </li>
             ))}
           </ol>
         )
         : <p className="muted">Your Game Master reveals the scenes as you play.</p>}
     </>
+  )
+}
+
+/**
+ * The stage (VTTER-222): the map the GM put up, for every member. Moving to a scene puts up that scene's map; the GM can
+ * put up another of their maps, or none. The API sends each member the view they may see.
+ */
+export function StagePanel({ game, table, maps }: { game: Game; table: Live; maps: { id: string; name: string }[] | null }) {
+  const stage = table.live?.stage
+  if (!stage) return null
+  const isGm = game.role === 'gm'
+  if (!isGm && !stage.map) return null
+  return (
+    <section className="panel" aria-labelledby="stage-title">
+      <h2 id="stage-title">Stage</h2>
+      {isGm && (
+        <label className="field">
+          <span>On the stage</span>
+          <select value={stage.mapId ?? ''} disabled={table.busy} onChange={e => void table.change({ stage: { sceneId: stage.sceneId ?? null, mapId: e.target.value || null } })}>
+            <option value="">Nothing</option>
+            {stage.mapId && !maps?.some(m => m.id === stage.mapId) && <option value={stage.mapId}>The scene's map</option>}
+            {(maps ?? []).map(m => <option key={m.id} value={m.id}>Map: {m.name || 'Untitled map'}</option>)}
+          </select>
+        </label>
+      )}
+      {stage.map
+        ? <Suspense fallback={<p className="muted">Loading the map…</p>}><StageMap gameId={game.id} rev={stage.rev} /></Suspense>
+        : <p className="muted">Nothing is on the stage.</p>}
+    </section>
   )
 }
 
@@ -234,6 +279,10 @@ function GameScreen({ game, myPlayerId, onChange, onGone }: {
   }
 
   const warning = partyWarning(game.members)
+  // The GM's maps, to put one on the stage and to name a scene's map (VTTER-222). Only the GM's own maps can go up.
+  const myMaps = useLoad(() => (isGm ? mapsApi.list().then(r => r.maps.map(m => ({ id: m.id, name: m.name }))) : Promise.resolve(null)), [isGm])
+  const maps = myMaps.state.status === 'ready' ? myMaps.state.data : null
+  const mapName = (mapId: string) => maps?.find(m => m.id === mapId)?.name
 
   return (
     <>
@@ -244,13 +293,14 @@ function GameScreen({ game, myPlayerId, onChange, onGone }: {
 
       <section className="panel" aria-labelledby="adv-title">
         <h2 id="adv-title">Adventure</h2>
-        <AdventureBlock game={game} />
+        <AdventureBlock game={game} table={table} mapName={mapName} />
         <p className="muted">Playing the scenes, with Tests, turns and your character, comes in a later release.</p>
       </section>
 
       {/* Outside the roster, so a solo Game can bring a hero too. */}
       <MyHero game={game} onChange={onChange} />
 
+      <StagePanel game={game} table={table} maps={maps} />
       <LiveTable game={game} table={table} />
       {!game.solo && (
         <section className="panel" aria-labelledby="table-title">

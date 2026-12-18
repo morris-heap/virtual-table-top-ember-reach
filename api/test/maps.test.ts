@@ -79,7 +79,7 @@ function world() {
     const body = opts.raw ?? (opts.body === undefined ? undefined : JSON.stringify(opts.body))
     if (body !== undefined) headers['Content-Type'] = 'application/json'
     return handle(new Request(`https://api.test${path}`, { method, headers, body }), {
-      store: {} as never, profiles: {} as never, adventures: {} as never, maps, games: {} as never, friends: {} as never,
+      store: {} as never, profiles: {} as never, adventures: { usingMap: async () => [] } as never, maps, games: {} as never, friends: {} as never,
       chat: {} as never, presence: {} as never, portraits: new MemoryPortraits(), allowedOrigins: [ORIGIN], verifyToken,
     }) as unknown as Promise<Reply>
   }

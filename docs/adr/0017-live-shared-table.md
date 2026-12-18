@@ -66,8 +66,22 @@ The whole HTTP API is throttled to 10 requests a second. The choice was a WebSoc
   `Origin`, so the worst a stranger can do is open nothing.
 - **Direct changes aren't in a roll log yet.** The decision says each direct change goes in the log; until VTTER-88 builds
   the table log, the state keeps `lastChange` (player ID and what changed), shown on the page.
-- **Not built here:** the Ember deck, the scene, foe Grit, conditions, the end-of-adventure write-back (decision #10–11,
+- **Not built here:** the Ember deck, foe Grit, conditions, the end-of-adventure write-back (decision #10–11,
   VTTER-230), and rule-driven changes by the engine.
+
+## Amendment 2026-12-18: the stage (VTTER-222)
+
+The state item also holds the **stage**: `{ sceneId, mapId, rev }`, the scene the GM moved to, the map on the stage (one of
+the GM's own, by bare UUID) and the change number that last set it. An item written before has none, which reads as an empty
+stage. A third change kind, `stage`, is the GM's alone (403 otherwise): `{ sceneId }` puts up that scene's stage map or
+clears the stage, and `{ sceneId, mapId }` puts up another of the GM's maps, or none (`null`). It is numbered, refused when
+stale and nudged like every other change, and its log line never names the scene.
+
+The REST view is filtered by role as before: the GM gets `sceneId` and `mapId`; every other member gets only whether a map is
+up and the stage's change number, because a scene's id can give the story away. Members read the map itself from
+`GET /games/:id/stage/map`, through the member pointer, from the GM's partition: the GM gets the whole map, everyone else
+`playerViewOfMap` ([ADR 0011](0011-layered-map-objects.md)). A page reads it again only when the stage's change number moves.
+[Decision](../decisions/2026-12-18-scenes-for-play.md).
 
 ## Alternatives considered
 

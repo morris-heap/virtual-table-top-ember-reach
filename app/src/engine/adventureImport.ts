@@ -1,7 +1,10 @@
 // Turn the text of an adventure .json file into a draft for the editor. Pure: no DOM, no network.
 // Limits come from /data through problems() in adventure.ts.
-import type { AdventureDraft, Enemy, Npc, Scene, SceneEnemy } from '../api/types.ts'
-import { ATTRIBUTE_KEYS, emptyAdventure, emptyEnemy, emptyNpc, ENEMY_TIERS, LEVELS, newEntryId, newSceneId, NPC_ATTITUDES, problems, SCENE_TYPES } from './adventure.ts'
+import type { AdventureDraft, Enemy, Npc, Scene, SceneCheck, SceneEnemy, SceneReward } from '../api/types.ts'
+import {
+  ATTRIBUTE_KEYS, ATTRIBUTE_NAMES, CHECK_KINDS, CHECK_SKILLS, emptyAdventure, emptyEnemy, emptyNpc, emptyScene, ENEMY_TIERS, LEVELS,
+  newEntryId, newSceneId, NPC_ATTITUDES, problems, REWARD_KINDS, SCENE_TYPES,
+} from './adventure.ts'
 
 export type ImportResult = { ok: true; draft: AdventureDraft } | { ok: false; errors: string[] }
 
@@ -39,6 +42,27 @@ function readSceneEnemies(v: unknown): SceneEnemy[] {
     const o = rec(raw)
     return { id: str(o.id).trim(), count: num(o.count, 1) }
   }).filter(x => x.id)
+}
+
+function readChecks(v: unknown, rand?: () => number): SceneCheck[] {
+  const ids: string[] = []
+  return (Array.isArray(v) ? v : []).map(raw => {
+    const o = rec(raw)
+    const attribute = ATTRIBUTE_NAMES.find(a => a.toLowerCase() === str(o.attribute).trim().toLowerCase()) ?? ATTRIBUTE_NAMES[0]
+    const skill = CHECK_SKILLS.find(k => k.toLowerCase() === str(o.skill).trim().toLowerCase()) ?? ''
+    const kind = CHECK_KINDS.find(k => k === str(o.kind).toLowerCase()) ?? 'single'
+    // A DC that isn't a listed difficulty is left for problems() to report.
+    return { id: cleanId(o.id, 'check', ids, rand), label: str(o.label).trim(), attribute, skill, dc: num(o.dc, 12), kind }
+  })
+}
+
+function readRewards(v: unknown, rand?: () => number): SceneReward[] {
+  const ids: string[] = []
+  return (Array.isArray(v) ? v : []).map(raw => {
+    const o = rec(raw)
+    const kind = REWARD_KINDS.find(k => k === str(o.kind).toLowerCase()) ?? REWARD_KINDS[0]
+    return { id: cleanId(o.id, 'reward', ids, rand), kind, text: str(o.text).trim() }
+  })
 }
 
 function readEnemies(v: unknown, rand?: () => number): Enemy[] {
@@ -108,7 +132,19 @@ export function parseImport(raw: string, rand?: () => number): ImportResult {
     let id = str(s.id).trim().toLowerCase()
     if (!/^[a-z0-9][a-z0-9-]{0,39}$/.test(id) || ids.includes(id)) id = newSceneId(ids, rand)
     ids.push(id)
-    return { id, title: str(s.title).trim(), type: SCENE_TYPES.includes(type) ? type : SCENE_TYPES[0], text: str(s.text).trim(), enemies: readSceneEnemies(s.enemies), npcs: strings(s.npcs).map(n => n.trim()).filter(Boolean) }
+    // An old file's one `text` field is GM notes, never read-aloud text (VTTER-222). A stage map points at someone's own
+    // map, which an imported file can't name, so the stage always starts empty.
+    return {
+      ...emptyScene(id),
+      title: str(s.title).trim(),
+      type: SCENE_TYPES.includes(type) ? type : SCENE_TYPES[0],
+      readAloud: str(s.readAloud).trim(),
+      gmNotes: (typeof s.gmNotes === 'string' ? s.gmNotes : str(s.text)).trim(),
+      checks: readChecks(s.checks, rand),
+      rewards: readRewards(s.rewards, rand),
+      enemies: readSceneEnemies(s.enemies),
+      npcs: strings(s.npcs).map(n => n.trim()).filter(Boolean),
+    }
   })
 
   const draft: AdventureDraft = {

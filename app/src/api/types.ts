@@ -29,19 +29,12 @@ export interface Profile {
 /** The API accepts `private` and `friends` (VTTER-73). `public` is in the model but still refused. */
 export type Visibility = 'private' | 'friends' | 'public'
 
-export interface Scene {
-  /** Stable id chosen by the app, unique within the adventure. */
-  id: string
-  title: string
-  type: string
-  text: string
-  /** Enemies in this scene: an id from the adventure's `enemies`, and how many. */
-  enemies: SceneEnemy[]
-  /** Ids from the adventure's `npcs`. */
-  npcs: string[]
-}
-
-export interface SceneEnemy { id: string; count: number }
+/** A scene (VTTER-222): read-aloud text, GM notes, checks, rewards, foes and NPCs by id, and one stage item. */
+export type Scene = import('../../../api/src/adventure.ts').Scene
+export type SceneEnemy = import('../../../api/src/adventure.ts').SceneEnemy
+export type SceneCheck = import('../../../api/src/adventure.ts').SceneCheck
+export type SceneReward = import('../../../api/src/adventure.ts').SceneReward
+export type StageItem = import('../../../api/src/adventure.ts').StageItem
 
 export type Enemy = import('../../../api/src/adventure.ts').Enemy
 export type Npc = import('../../../api/src/adventure.ts').Npc
@@ -315,12 +308,21 @@ export interface LiveView {
   rev: number
   dread: number
   canSetDread: boolean
+  /**
+   * What the stage shows (VTTER-222). Every member learns whether there is a map to open; only the GM gets the scene and
+   * map ids.
+   */
+  stage: { map: boolean; rev: number; sceneId?: string | null; mapId?: string | null }
   heroes: LiveHero[]
   lastChange: { playerId: string; what: string; at: string } | null
 }
 
 /** A direct change: the GM sets Dread, or a hero's owner (or the GM) sets some of its values. */
-export type LiveChange = { dread: number } | { hero: { id: string; set: Partial<HeroLiveState> } }
+export type LiveChange =
+  | { dread: number }
+  | { hero: { id: string; set: Partial<HeroLiveState> } }
+  /** GM only. Without `mapId` the stage shows the scene's own map; null clears it; a map id is the GM's pick. */
+  | { stage: { sceneId: string | null; mapId?: string | null } }
 
 export interface Game extends GameDraft {
   id: string

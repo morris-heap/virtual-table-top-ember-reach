@@ -57,7 +57,8 @@ the [core rules](../../rules/core-rules.md). A property never invents a new kind
 - `gmOnly` on any object, stripped from players' responses by the API.
 - Save, load, rename and delete; at most 3 maps per author.
 - Attaching a map to a chapter (one map per chapter), and reading a Game's map through the Game, come with
-  chapters in VTTER-75 ([decision](../decisions/2026-11-27-maps-before-chapters.md)). The API's player-view filter is built now.
+  chapters in VTTER-75 ([decision](../decisions/2026-11-27-maps-before-chapters.md)). The API's player-view filter is built, and since VTTER-222 a
+  scene names a map for the stage, which `GET /games/:id/stage/map` serves through it ([decision](../decisions/2026-12-18-scenes-for-play.md)).
 
 ### Later (backlog stories under VTTER-46)
 

@@ -2,7 +2,7 @@
 // partition key ownerId, sort key id. Lists (skills, wounds, attacks, talents, spells, minerals) are native
 // DynamoDB lists and maps on the item, not JSON strings. A save replaces the whole sheet in one write.
 import { BatchGetCommand, DeleteCommand, GetCommand, QueryCommand, UpdateCommand, type DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb'
-import type { AdventureDraft, AdventureRecord, AdventureSummary } from './adventure.ts'
+import { stageMapId, type AdventureDraft, type AdventureRecord, type AdventureSummary } from './adventure.ts'
 import { DatabaseUnavailable, type AdventureStore, type CharacterStore, type ProfileStore } from './handler.ts'
 import { migrateAdventure, migrateSheet } from './migrate.ts'
 import { FIND_PK, findKey, foldedName, NAME_SEARCH, newPlayerId, type FoundPlayer, type ProfilePatch, type ProfileRecord } from './profile.ts'
@@ -368,6 +368,28 @@ export class DynamoAdventureStore implements AdventureStore {
       TableName: this.table, Key: { ownerId, id: ADVENTURE_PREFIX + id }, ConsistentRead: true,
     })))
     return res.Item ? toAdventure(res.Item as AdventureRecord) : null
+  }
+
+  async usingMap(ownerId: string, mapId: string): Promise<string[]> {
+    const titles: string[] = []
+    let start: Record<string, unknown> | undefined
+    do {
+      // Only the title and the scenes: one Query over the owner's adventures, never a read per adventure.
+      const page = await guard(() => this.db.send(new QueryCommand({
+        TableName: this.table,
+        KeyConditionExpression: 'ownerId = :o AND begins_with(id, :p)',
+        ExpressionAttributeValues: { ':o': ownerId, ':p': ADVENTURE_PREFIX },
+        ProjectionExpression: '#title, #scenes',
+        ExpressionAttributeNames: { '#title': 'title', '#scenes': 'scenes' },
+        ConsistentRead: true,
+        ExclusiveStartKey: start,
+      })))
+      for (const it of (page.Items ?? []) as Pick<AdventureRecord, 'title' | 'scenes'>[]) {
+        if ((it.scenes ?? []).some(s => stageMapId(s) === mapId)) titles.push(it.title)
+      }
+      start = page.LastEvaluatedKey
+    } while (start)
+    return titles
   }
 
   async save(ownerId: string, id: string, draft: AdventureDraft) {

@@ -137,11 +137,28 @@ export function withAttributes<T extends object>(entry: T): T {
  * Fields that aren't there stay that way.
  */
 export function migrateAdventure<T extends object>(adventure: T): T {
-  const { enemies, npcs } = adventure as { enemies?: unknown; npcs?: unknown }
+  const { enemies, npcs, scenes } = adventure as { enemies?: unknown; npcs?: unknown; scenes?: unknown }
   const out = { ...adventure } as Record<string, unknown>
   const isEntry = (x: unknown): x is object => !!x && typeof x === 'object'
   if (Array.isArray(enemies)) out.enemies = enemies.map(e => (isEntry(e) ? withAttributes(migrateFoe(e as SavedFoe)) : e))
   if (Array.isArray(npcs)) out.npcs = npcs.map(n => (isEntry(n) ? withAttributes(n) : n))
+  if (Array.isArray(scenes)) out.scenes = scenes.map(s => (isEntry(s) ? migrateScene(s) : s))
+  return out as T
+}
+
+/**
+ * A scene saved before VTTER-222 had one `text` field. It becomes the GM notes, never the read-aloud text, so nothing
+ * written for the GM alone is ever shown to players. Missing lists and the stage item read as empty. Safe to run twice:
+ * a scene that already has `gmNotes` keeps it, and `text` is dropped either way.
+ */
+export function migrateScene<T extends object>(scene: T): T {
+  const s = scene as Record<string, unknown>
+  const { text, ...rest } = s
+  const out: Record<string, unknown> = { ...rest }
+  if (typeof out.gmNotes !== 'string') out.gmNotes = typeof text === 'string' ? text : ''
+  if (typeof out.readAloud !== 'string') out.readAloud = ''
+  for (const key of ['checks', 'rewards', 'enemies', 'npcs']) if (!Array.isArray(out[key])) out[key] = []
+  if (!out.stage || typeof out.stage !== 'object') out.stage = { kind: 'none' }
   return out as T
 }
 

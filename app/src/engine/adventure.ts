@@ -3,11 +3,20 @@
 import adventureData from '../../../data/adventure.json'
 import character from '../../../data/character.json'
 import core from '../../../data/core.json'
-import type { Adventure, AdventureDraft, Enemy, FoeAttributes, Npc, Scene, Visibility } from '../api/types.ts'
+import { migrateScene } from '../../../api/src/migrate.ts'
+import type { Adventure, AdventureDraft, Enemy, FoeAttributes, Npc, Scene, SceneCheck, SceneReward, StageItem, Visibility } from '../api/types.ts'
 
 export const SCENE_TYPES: string[] = adventureData.sceneTypes
 export const ENEMY_TIERS: string[] = adventureData.enemyTiers
 export const NPC_ATTITUDES: string[] = adventureData.npcAttitudes
+export const CHECK_KINDS = adventureData.checkKinds as SceneCheck['kind'][]
+export const REWARD_KINDS = adventureData.rewardKinds as SceneReward['kind'][]
+/** The stage items the editor offers. Image and slides arrive with scene images (VTTER-223). */
+export const EDITOR_STAGE_KINDS = adventureData.editorStageKinds as StageItem['kind'][]
+/** The DCs a check may use, by name (data/core.json `difficulties`). */
+export const DIFFICULTIES = core.difficulties
+/** The skills a check may name: '' is an Attribute-only Test. */
+export const CHECK_SKILLS: string[] = [...character.skills, ...character.weaponSkills]
 export const LIMITS = adventureData.limits
 export const LEVELS = character.levels
 /** The visibilities the API accepts right now (data/adventure.json `liveVisibilities`): private and friends. */
@@ -80,8 +89,8 @@ export function emptyAdventure(): AdventureDraft {
 
 /** The editable part of a saved adventure, without the server's own fields. */
 export function draftOf(a: Adventure): AdventureDraft {
-  const { title, summary, levelMin, levelMax, visibility, scenes, hooks } = a
-  return { title, summary, levelMin, levelMax, visibility, scenes, hooks, enemies: a.enemies.map(withAttributes), npcs: a.npcs.map(withAttributes) }
+  const { title, summary, levelMin, levelMax, visibility, hooks } = a
+  return { title, summary, levelMin, levelMax, visibility, scenes: a.scenes.map(normaliseScene), hooks, enemies: a.enemies.map(withAttributes), npcs: a.npcs.map(withAttributes) }
 }
 
 /** A scene id that isn't in `existing`. Ids are lowercase letters, digits and dashes (the API checks). */
@@ -92,9 +101,82 @@ export function newSceneId(existing: string[], rand: () => number = Math.random)
   }
 }
 
+export function emptyScene(id: string): Scene {
+  return { id, title: '', type: SCENE_TYPES[0], readAloud: '', gmNotes: '', checks: [], rewards: [], enemies: [], npcs: [], stage: { kind: 'none' } }
+}
+
+/**
+ * A scene as the editor needs it (VTTER-222). One saved with a single `text` field has it as GM notes, never as
+ * read-aloud text, so nothing private is shown to players by accident. The same rule the API applies (migrateScene).
+ */
+export function normaliseScene(s: Scene): Scene {
+  return migrateScene(s)
+}
+
 export function addScene(d: AdventureDraft, rand?: () => number): AdventureDraft {
-  const scene: Scene = { id: newSceneId(d.scenes.map(s => s.id), rand), title: '', type: SCENE_TYPES[0], text: '', enemies: [], npcs: [] }
-  return { ...d, scenes: [...d.scenes, scene] }
+  return { ...d, scenes: [...d.scenes, emptyScene(newSceneId(d.scenes.map(s => s.id), rand))] }
+}
+
+const sceneOf = (d: AdventureDraft, id: string) => d.scenes.find(s => s.id === id)
+
+/** A new check, Standard Wits + Notice by default: the commonest call at a table. */
+export function addCheck(d: AdventureDraft, sceneId: string, rand?: () => number): AdventureDraft {
+  const cur = sceneOf(d, sceneId)?.checks ?? []
+  const standard = DIFFICULTIES.find(x => x.name === 'Standard') ?? DIFFICULTIES[0]
+  const check: SceneCheck = { id: newEntryId('check', cur.map(c => c.id), rand), label: '', attribute: core.attributes[2] ?? core.attributes[0], skill: 'Notice', dc: standard.dc, kind: 'single' }
+  return updateScene(d, sceneId, { checks: [...cur, check] })
+}
+
+export function updateCheck(d: AdventureDraft, sceneId: string, checkId: string, patch: Partial<Omit<SceneCheck, 'id'>>): AdventureDraft {
+  return updateScene(d, sceneId, { checks: (sceneOf(d, sceneId)?.checks ?? []).map(c => (c.id === checkId ? { ...c, ...patch } : c)) })
+}
+
+export function removeCheck(d: AdventureDraft, sceneId: string, checkId: string): AdventureDraft {
+  return updateScene(d, sceneId, { checks: (sceneOf(d, sceneId)?.checks ?? []).filter(c => c.id !== checkId) })
+}
+
+export function addReward(d: AdventureDraft, sceneId: string, rand?: () => number): AdventureDraft {
+  const cur = sceneOf(d, sceneId)?.rewards ?? []
+  return updateScene(d, sceneId, { rewards: [...cur, { id: newEntryId('reward', cur.map(r => r.id), rand), kind: REWARD_KINDS[0], text: '' }] })
+}
+
+export function updateReward(d: AdventureDraft, sceneId: string, rewardId: string, patch: Partial<Omit<SceneReward, 'id'>>): AdventureDraft {
+  return updateScene(d, sceneId, { rewards: (sceneOf(d, sceneId)?.rewards ?? []).map(r => (r.id === rewardId ? { ...r, ...patch } : r)) })
+}
+
+export function removeReward(d: AdventureDraft, sceneId: string, rewardId: string): AdventureDraft {
+  return updateScene(d, sceneId, { rewards: (sceneOf(d, sceneId)?.rewards ?? []).filter(r => r.id !== rewardId) })
+}
+
+/** The scene's stage: one of my maps by id, or nothing (null). */
+export function setStageMap(d: AdventureDraft, sceneId: string, mapId: string | null): AdventureDraft {
+  return updateScene(d, sceneId, { stage: mapId ? { kind: 'map', map: { source: 'own', id: mapId } } : { kind: 'none' } })
+}
+
+/** The map a scene's stage shows, or null. */
+export function stageMapOf(s: Pick<Scene, 'stage'>): string | null {
+  return s.stage?.kind === 'map' ? s.stage.map.id : null
+}
+
+export function difficultyName(dc: number): string {
+  return DIFFICULTIES.find(x => x.dc === dc)?.name ?? ''
+}
+
+/** "Wits + Notice · DC 12 Standard · group", as the GM reads a check. */
+export function checkLine(c: SceneCheck): string {
+  const roll = c.skill ? `${c.attribute} + ${c.skill}` : c.attribute
+  const kind = c.kind === 'single' ? '' : ` · ${c.kind}`
+  return `${roll} · DC ${c.dc} ${difficultyName(c.dc)}${kind}`
+}
+
+/** What the stage shows for a scene, in words. */
+export function stageLabel(s: Scene, mapName: (id: string) => string | undefined): string {
+  switch (s.stage?.kind) {
+    case 'map': return `Map: ${mapName(s.stage.map.id) ?? 'a map no longer available'}`
+    case 'image': return 'An image'
+    case 'slides': return `Slides (${s.stage.imageIds.length})`
+    default: return 'Nothing'
+  }
 }
 
 export function updateScene(d: AdventureDraft, id: string, patch: Partial<Omit<Scene, 'id'>>): AdventureDraft {
@@ -178,7 +260,15 @@ export function problems(d: AdventureDraft): string[] {
   if (d.scenes.length > LIMITS.maxScenes) out.push(`An adventure can have at most ${LIMITS.maxScenes} scenes.`)
   d.scenes.forEach((s, i) => {
     if (!s.title.trim()) out.push(`Scene ${i + 1} needs a title.`)
-    if (s.text.length > LIMITS.textMax) out.push(`Scene ${i + 1}'s text can be at most ${LIMITS.textMax} characters.`)
+    if (s.readAloud.length > LIMITS.readAloudMax) out.push(`Scene ${i + 1}'s read-aloud text can be at most ${LIMITS.readAloudMax} characters.`)
+    if (s.gmNotes.length > LIMITS.gmNotesMax) out.push(`Scene ${i + 1}'s GM notes can be at most ${LIMITS.gmNotesMax} characters.`)
+    if (s.checks.length > LIMITS.maxSceneChecks) out.push(`Scene ${i + 1} can have at most ${LIMITS.maxSceneChecks} checks.`)
+    if (s.checks.some(c => !c.label.trim())) out.push(`Scene ${i + 1} has a check with no label.`)
+    if (s.checks.some(c => c.label.trim().length > LIMITS.checkLabelMax)) out.push(`Scene ${i + 1}'s check labels can be at most ${LIMITS.checkLabelMax} characters.`)
+    if (s.checks.some(c => !DIFFICULTIES.some(x => x.dc === c.dc))) out.push(`Scene ${i + 1} has a check whose DC isn't one of the difficulties.`)
+    if (s.rewards.length > LIMITS.maxSceneRewards) out.push(`Scene ${i + 1} can have at most ${LIMITS.maxSceneRewards} rewards.`)
+    if (s.rewards.some(r => !r.text.trim())) out.push(`Scene ${i + 1} has an empty reward.`)
+    if (s.rewards.some(r => r.text.trim().length > LIMITS.lineMax)) out.push(`Scene ${i + 1}'s rewards can be at most ${LIMITS.lineMax} characters each.`)
     if (s.enemies.length > LIMITS.maxSceneEnemies) out.push(`Scene ${i + 1} can have at most ${LIMITS.maxSceneEnemies} enemies.`)
     if (s.npcs.length > LIMITS.maxSceneNpcs) out.push(`Scene ${i + 1} can have at most ${LIMITS.maxSceneNpcs} NPCs.`)
     if (s.enemies.some(x => !d.enemies.some(e => e.id === x.id))) out.push(`Scene ${i + 1} uses an enemy that is not in the adventure.`)

@@ -23,7 +23,7 @@ const row = (heroId: string, canEdit: boolean, chips = { white: 0, red: 0, blue:
   state: { grit: 12, ember: 3, wounds: [], deathFails: 0, down: false, stable: false, supplyDie: 'd8', chips },
 })
 const view = (patch: Partial<LiveView> = {}): LiveView => ({
-  rev: 1, dread: 2, canSetDread: false, heroes: [row(ANA_HERO, true), row(BEN_HERO, false)], lastChange: null, ...patch,
+  rev: 1, dread: 2, canSetDread: false, stage: { map: false, rev: 0 }, heroes: [row(ANA_HERO, true), row(BEN_HERO, false)], lastChange: null, ...patch,
 })
 const game = {
   id: 'g1', members: [

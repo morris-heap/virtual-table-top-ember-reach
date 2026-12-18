@@ -34,9 +34,23 @@ export interface HeroLive {
 /** Who made the latest change and what it was, for the table log to pick up (VTTER-88). Player IDs only. */
 export interface LiveChange { playerId: string; what: string; at: string }
 
+/**
+ * What the stage shows (VTTER-222): the scene the GM moved to, and the map on the stage, a bare UUID of one of the GM's
+ * own maps. Moving to a scene puts that scene's stage map up; the GM can put another of their maps, or none, off-script.
+ * Only the GM sees the scene id, since a scene's id can give the story away.
+ */
+export interface Stage {
+  sceneId: string | null
+  mapId: string | null
+  /** The change number that last set the stage, so a page reads the map again only when the stage itself changes. */
+  rev: number
+}
+export const emptyStage = (): Stage => ({ sceneId: null, mapId: null, rev: 0 })
+
 export interface LiveState {
   rev: number
   dread: number
+  stage: Stage
   /** By hero id. Includes heroes no longer at the table: a swapped-out hero keeps its state (decision 2026-12-06, point 6). */
   heroes: Record<string, HeroLive>
   lastChange: LiveChange | null
@@ -98,15 +112,18 @@ export function startingDread(memberCount: number, solo: boolean) {
 }
 
 export function emptyState(memberCount: number, solo: boolean): LiveState {
-  return { rev: 0, dread: startingDread(memberCount, solo), heroes: {}, lastChange: null, updatedAt: '' }
+  return { rev: 0, dread: startingDread(memberCount, solo), stage: emptyStage(), heroes: {}, lastChange: null, updatedAt: '' }
 }
 
 /** What a request may ask for. It names a value to set, so only the owner or the GM may send one (decision 2026-12-06, point 3). */
 export type LiveChangeRequest =
   | { rev: number; kind: 'dread'; dread: number }
   | { rev: number; kind: 'hero'; heroId: string; set: Partial<HeroLive> }
+  /** `mapId` undefined means the scene's own stage map; null clears the stage; a UUID is the GM's choice off-script. */
+  | { rev: number; kind: 'stage'; sceneId: string | null; mapId?: string | null }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+const SCENE_ID = /^[a-z0-9][a-z0-9-]{0,39}$/
 const HERO_FIELDS = ['grit', 'ember', 'wounds', 'deathFails', 'down', 'stable', 'supplyDie', 'chips'] as const
 const bool = (v: unknown, field: string) => (typeof v === 'boolean' ? v : fail(`${field} must be true or false`))
 
@@ -118,10 +135,23 @@ const bool = (v: unknown, field: string) => (typeof v === 'boolean' ? v : fail(`
 export function parseLiveChange(body: unknown): LiveChangeRequest {
   const b = obj(body, 'body')
   const rev = int(b.rev, 'rev', 0, Number.MAX_SAFE_INTEGER)
-  const hasDread = b.dread !== undefined
-  const hasHero = b.hero !== undefined
-  if (hasDread === hasHero) fail('Send either dread or hero')
-  if (hasDread) return { rev, kind: 'dread', dread: int(b.dread, 'dread', 0, LIVE.dreadMax) }
+  const sent = (['dread', 'hero', 'stage'] as const).filter(k => b[k] !== undefined)
+  if (sent.length !== 1) fail('Send one of dread, hero or stage')
+  if (sent[0] === 'dread') return { rev, kind: 'dread', dread: int(b.dread, 'dread', 0, LIVE.dreadMax) }
+  if (sent[0] === 'stage') {
+    const st = obj(b.stage, 'stage')
+    let sceneId: string | null = null
+    if (st.sceneId !== null && st.sceneId !== undefined) {
+      if (typeof st.sceneId !== 'string' || !SCENE_ID.test(st.sceneId)) fail('stage.sceneId must be a scene id')
+      sceneId = st.sceneId
+    }
+    if (st.mapId === undefined) {
+      if (sceneId === null) fail('Name a scene or a map for the stage')
+      return { rev, kind: 'stage', sceneId }
+    }
+    if (st.mapId !== null && (typeof st.mapId !== 'string' || !UUID.test(st.mapId))) fail('stage.mapId must be a UUID')
+    return { rev, kind: 'stage', sceneId, mapId: st.mapId === null ? null : (st.mapId as string).toLowerCase() }
+  }
 
   const hero = obj(b.hero, 'hero')
   if (typeof hero.id !== 'string' || !UUID.test(hero.id)) fail('hero.id must be a UUID')
@@ -173,6 +203,8 @@ export function applyHeroSet(current: HeroLive, set: Partial<HeroLive>, max: Max
 /** A short line for the table log: what changed, never a Cognito id. */
 export function describeChange(change: LiveChangeRequest, heroName?: string): string {
   if (change.kind === 'dread') return `Dread set to ${change.dread}`
+  // Never the scene's title or id: every member reads this line.
+  if (change.kind === 'stage') return 'The stage changed'
   return `${heroName ?? 'A hero'}: ${Object.keys(change.set).join(', ')} changed`
 }
 

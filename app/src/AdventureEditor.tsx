@@ -1,7 +1,7 @@
 // Writing an adventure (VTTER-71): a title, a level range, an ordered list of scenes and some follow-up hooks.
 // Any signed-in player can write one. It is private to its author until a Game Master shares it with friends (VTTER-73).
 import { useState, type FormEvent } from 'react'
-import { adventuresApi, profileApi } from './api/client.ts'
+import { adventuresApi, mapsApi, profileApi } from './api/client.ts'
 import type { AdventureDraft, FoeAttributes, Visibility } from './api/types.ts'
 import type { Auth } from './auth/useAuth.ts'
 import {
@@ -11,6 +11,7 @@ import {
 } from './engine/adventure.ts'
 import { EnemyLibrary, NpcLibrary } from './AdventureLibrary.tsx'
 import AdventureImport from './AdventureImport.tsx'
+import SceneFields, { type MapChoice } from './SceneFields.tsx'
 import Link from './Link.tsx'
 import { navigate } from './nav.ts'
 import Shell, { LoadState } from './Shell.tsx'
@@ -52,7 +53,10 @@ function clean(d: AdventureDraft): AdventureDraft {
     ...d,
     title: d.title.trim(),
     summary: d.summary.trim(),
-    scenes: d.scenes.map(s => ({ ...s, title: s.title.trim(), text: s.text.trim() })),
+    scenes: d.scenes.map(s => ({
+      ...s, title: s.title.trim(), readAloud: s.readAloud.trim(), gmNotes: s.gmNotes.trim(),
+      checks: s.checks.map(c => ({ ...c, label: c.label.trim() })), rewards: s.rewards.map(r => ({ ...r, text: r.text.trim() })),
+    })),
     hooks: keep(d.hooks),
     enemies: d.enemies.map(e => ({ ...e, name: e.name.trim(), damage: e.damage.trim(), moves: e.moves.trim(), traits: keep(e.traits), dread: keep(e.dread) })),
     npcs: d.npcs.map(n => ({ ...n, name: n.name.trim(), role: n.role.trim(), description: n.description.trim(), secret: n.secret.trim() })),
@@ -61,7 +65,7 @@ function clean(d: AdventureDraft): AdventureDraft {
 
 type Status = { status: 'idle' } | { status: 'saving' } | { status: 'saved' } | { status: 'error'; message: string }
 
-function EditorForm({ initial, savedId, canShare }: { initial: AdventureDraft; savedId: string | null; canShare: boolean }) {
+function EditorForm({ initial, savedId, canShare, maps }: { initial: AdventureDraft; savedId: string | null; canShare: boolean; maps: MapChoice[] | null }) {
   const [draft, setDraft] = useState(initial)
   const [status, setStatus] = useState<Status>({ status: 'idle' })
   const [showProblems, setShowProblems] = useState(false)
@@ -165,10 +169,7 @@ function EditorForm({ initial, savedId, canShare }: { initial: AdventureDraft; s
                   </select>
                 </label>
               </div>
-              <label className="field">
-                <span>What happens</span>
-                <textarea rows={4} value={s.text} maxLength={LIMITS.textMax} onChange={e => change(updateScene(draft, s.id, { text: e.target.value }))} />
-              </label>
+              <SceneFields draft={draft} scene={s} n={i + 1} maps={maps} change={change} />
               {draft.enemies.length + draft.npcs.length === 0
                 ? <p className="muted">Add NPCs and enemies below, then choose who is in this scene.</p>
                 : (
@@ -321,6 +322,9 @@ export default function AdventureEditor({ auth, id }: { auth: Auth; id: string }
   // Only a Game Master sees the (not yet working) Share control.
   const profile = useLoad(profileApi.get)
   const canShare = profile.state.status === 'ready' && profile.state.data.gameMaster
+  // My maps, for each scene's stage picker (VTTER-222). A failure leaves the picker with what the scenes already name.
+  const maps = useLoad(mapsApi.list)
+  const mapChoices = maps.state.status === 'ready' ? maps.state.data.maps.map(m => ({ id: m.id, name: m.name })) : null
 
   return (
     <Shell auth={auth}>
@@ -335,6 +339,7 @@ export default function AdventureEditor({ auth, id }: { auth: Auth; id: string }
             initial={adventure.state.data ? draftOf(adventure.state.data) : emptyAdventure()}
             savedId={isNew ? null : id}
             canShare={canShare}
+            maps={mapChoices}
           />}
     </Shell>
   )

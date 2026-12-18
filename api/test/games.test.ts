@@ -57,6 +57,7 @@ class MemoryAdventures implements AdventureStore {
     return r
   }
   async delete() { return false }
+  async usingMap() { return [] }
 }
 
 /** Mirrors the DynamoDB layout: games under the GM, pointers from members, a lookup by game id. */
@@ -683,7 +684,9 @@ describe('what each member reads of the adventure (VTTER-237)', () => {
   it("a player gets only a built-in adventure's title, level range and summary; the GM gets all of it", async () => {
     const { call, ids } = await world()
     const gm = await (await call('PUT', `/games/${G1}`, GM, table)).json()
-    expect(gm.adventureContent.scenes.map((s: { text: string }) => s.text)).toEqual(pocketwarden.scenes.map(s => s.text))
+    // A built-in's one `text` field is read as GM notes (VTTER-222), never as read-aloud text.
+    expect(gm.adventureContent.scenes.map((s: { gmNotes: string }) => s.gmNotes)).toEqual(pocketwarden.scenes.map(s => s.text))
+    expect(gm.adventureContent.scenes.every((s: { readAloud: string }) => s.readAloud === '')).toBe(true)
     expect(gm.adventureContent.npcs[0].secret).toBe(pocketwarden.npcs[0].secret)
     expect(gm.adventureContent).not.toHaveProperty('$comment')
 
