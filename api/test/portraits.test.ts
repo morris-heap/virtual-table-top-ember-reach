@@ -23,6 +23,7 @@ function setup() {
     get: async (o: string, id: string) => rows.get(`${o}/${id}`) ?? null,
     save: async (o: string, id: string) => { throw new Error('unused ' + o + id) },
     delete: async (o: string, id: string) => rows.delete(`${o}/${id}`),
+    writeBack: async () => 'missing' as const,
   } as CharacterStore
   const portraits = new MemoryPortraits()
   const hero = (owner: string) => rows.set(`${owner}/${HERO}`, { ...sheet, id: HERO, ownerId: owner, createdAt: '', updatedAt: '' })

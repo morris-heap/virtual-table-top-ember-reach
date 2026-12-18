@@ -8,6 +8,7 @@ import character from '../../data/character.json'
 import core from '../../data/core.json'
 import creation from '../../data/creation.json'
 import gameData from '../../data/game.json'
+import { leftPlayCauses } from './left-play.ts'
 import { fail, int, list, obj, oneOf, type CharacterSheet } from './sheet.ts'
 
 export const CHIPS = core.chips
@@ -29,6 +30,21 @@ export interface HeroLive {
   stable: boolean
   supplyDie: string
   chips: Chips
+  /** The conditions on the hero (core rules §6.9), by id from `data/core.json` (VTTER-229). */
+  conditions: string[]
+  /** Whether the hero has spent their Oath this adventure. */
+  oathSpent: boolean
+  /** Oathbreaks held (§8.3), 0 to `core.oathbreaks.max`. */
+  oathbreaks: number
+  /** The hero left play this adventure (died or lost to chaos): one of the GameSet's causes, written back at the end. */
+  leftPlay: string | null
+  /**
+   * Internal, never sent and never set by a request: who brought the hero (a Cognito id, storage only), so a hero
+   * swapped out mid-adventure can still be written back, and the sheet's Wounds and Supply die when it came in, so the
+   * write-back writes changes, not copies (decision 2026-12-06, point 7). Absent on entries stored before VTTER-229.
+   */
+  memberId?: string
+  start?: { wounds: string[]; supplyDie: string }
 }
 
 /** Who made the latest change and what it was, for the table log to pick up (VTTER-88). Player IDs only. */
@@ -49,6 +65,11 @@ export const emptyStage = (): Stage => ({ sceneId: null, mapId: null, rev: 0 })
 
 export interface LiveState {
   rev: number
+  /**
+   * Names this run of the adventure (VTTER-229), so the write-back at its end is keyed `<gameId>#<runId>` and a
+   * repeated one changes nothing. Ending the adventure starts a new run. '' on items stored before it, until the next change.
+   */
+  runId: string
   dread: number
   stage: Stage
   /** By hero id. Includes heroes no longer at the table: a swapped-out hero keeps its state (decision 2026-12-06, point 6). */
@@ -81,8 +102,11 @@ export const noChips = (): Chips => ({ white: 0, red: 0, blue: 0, mythic: 0 })
 export const chipCount = (c: Chips) => CHIP_COLOURS.reduce((n, colour) => n + c[colour], 0)
 export const chipWorth = (c: Chips) => CHIPS.colours.reduce((n, { id, worth }) => n + c[id as ChipColour] * worth, 0)
 
-/** A hero entering the Game: Grit and Ember at their maximums, the sheet's Wounds and Supply die, no chips yet. */
-export function startingState(sheet: CharacterSheet): HeroLive {
+/**
+ * A hero entering the Game: Grit and Ember at their maximums, the sheet's Wounds and Supply die, no chips, no
+ * conditions, the Oath unspent. `start` remembers the sheet's Wounds and Supply die for the write-back.
+ */
+export function startingState(sheet: CharacterSheet, memberId: string): HeroLive {
   const max = maximaOf(sheet)
   return {
     grit: max.grit ?? sheet.grit,
@@ -93,6 +117,29 @@ export function startingState(sheet: CharacterSheet): HeroLive {
     stable: false,
     supplyDie: sheet.supplyDie,
     chips: noChips(),
+    conditions: [],
+    oathSpent: false,
+    oathbreaks: 0,
+    leftPlay: null,
+    memberId,
+    start: { wounds: [...sheet.wounds], supplyDie: sheet.supplyDie },
+  }
+}
+
+/**
+ * An entry as stored, with the fields added since VTTER-87 filled in: an entry written before them reads as no
+ * conditions, the Oath unspent and in play. One with no `start` takes its own values, so it writes back no change
+ * it can't prove. `memberId` is filled in only when the hero's member is known (at the table now).
+ */
+export function normalizeHero(h: HeroLive, memberId?: string): HeroLive {
+  return {
+    ...h,
+    conditions: h.conditions ?? [],
+    oathSpent: h.oathSpent ?? false,
+    oathbreaks: h.oathbreaks ?? 0,
+    leftPlay: h.leftPlay ?? null,
+    memberId: h.memberId ?? memberId,
+    start: h.start ?? { wounds: [...h.wounds], supplyDie: h.supplyDie },
   }
 }
 
@@ -112,7 +159,7 @@ export function startingDread(memberCount: number, solo: boolean) {
 }
 
 export function emptyState(memberCount: number, solo: boolean): LiveState {
-  return { rev: 0, dread: startingDread(memberCount, solo), stage: emptyStage(), heroes: {}, lastChange: null, updatedAt: '' }
+  return { rev: 0, runId: '', dread: startingDread(memberCount, solo), stage: emptyStage(), heroes: {}, lastChange: null, updatedAt: '' }
 }
 
 /** What a request may ask for. It names a value to set, so only the owner or the GM may send one (decision 2026-12-06, point 3). */
@@ -124,7 +171,10 @@ export type LiveChangeRequest =
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 const SCENE_ID = /^[a-z0-9][a-z0-9-]{0,39}$/
-const HERO_FIELDS = ['grit', 'ember', 'wounds', 'deathFails', 'down', 'stable', 'supplyDie', 'chips'] as const
+const HERO_FIELDS = [
+  'grit', 'ember', 'wounds', 'deathFails', 'down', 'stable', 'supplyDie', 'chips', 'conditions', 'oathSpent', 'oathbreaks', 'leftPlay',
+] as const
+export const CONDITIONS: string[] = core.conditions
 const bool = (v: unknown, field: string) => (typeof v === 'boolean' ? v : fail(`${field} must be true or false`))
 
 /**
@@ -171,6 +221,22 @@ export function parseLiveChange(body: unknown): LiveChangeRequest {
     set.wounds = list(raw.wounds, 'wounds', character.woundSlots.max)
       .map((w, i) => oneOf(w, `wounds[${i}]`, [...core.attributes, ''], ''))
   }
+  if (raw.conditions !== undefined) {
+    const conditions = list(raw.conditions, 'conditions', CONDITIONS.length).map((c, i) => oneOf(c, `conditions[${i}]`, CONDITIONS, ''))
+    if (conditions.some(c => c === '')) fail('conditions can\'t hold a blank')
+    if (new Set(conditions).size !== conditions.length) fail('conditions lists a condition twice')
+    set.conditions = conditions
+  }
+  if (raw.oathSpent !== undefined) set.oathSpent = bool(raw.oathSpent, 'oathSpent')
+  if (raw.oathbreaks !== undefined) set.oathbreaks = int(raw.oathbreaks, 'oathbreaks', 0, core.oathbreaks.max)
+  if (raw.leftPlay !== undefined) {
+    if (raw.leftPlay === null) set.leftPlay = null
+    else {
+      const causes = leftPlayCauses()
+      if (typeof raw.leftPlay !== 'string' || !causes.includes(raw.leftPlay)) fail(`leftPlay must be one of: ${causes.join(', ')}`)
+      set.leftPlay = raw.leftPlay
+    }
+  }
   if (raw.chips !== undefined) {
     const c = obj(raw.chips, 'chips')
     const extra = Object.keys(c).filter(k => k !== 'mythic' && !(CHIP_COLOURS as string[]).includes(k))
@@ -189,7 +255,10 @@ export function parseLiveChange(body: unknown): LiveChangeRequest {
  * `mythicElsewhere` counts the Mythic chips the other heroes in this Game hold.
  */
 export function applyHeroSet(current: HeroLive, set: Partial<HeroLive>, max: Maxima, mythicElsewhere: number): HeroLive {
-  const next: HeroLive = { ...current, ...set, chips: set.chips ?? current.chips, wounds: set.wounds ?? current.wounds }
+  const next: HeroLive = {
+    ...current, ...set,
+    chips: set.chips ?? current.chips, wounds: set.wounds ?? current.wounds, conditions: set.conditions ?? current.conditions,
+  }
   if (max.grit !== null && next.grit > max.grit) fail(`Grit can't be more than ${max.grit}`)
   if (max.ember !== null && next.ember > max.ember) fail(`Ember can't be more than ${max.ember}`)
   if (next.wounds.length > max.woundSlots) fail(`This hero has ${max.woundSlots} Wound slots`)

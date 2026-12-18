@@ -5,7 +5,7 @@
 // Without a socket (the local dev server, or while reconnecting) the page re-reads every heartbeat, so it still catches up.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ApiError, gamesApi } from './api/client.ts'
-import type { LiveChange, LiveView } from './api/types.ts'
+import type { EndResult, LiveChange, LiveView } from './api/types.ts'
 import { HEARTBEAT_MS } from './engine/presence.ts'
 import { PING_MS, reconnectDelay, socketAction, socketAddress, withChanges } from './engine/live.ts'
 
@@ -17,6 +17,8 @@ export interface LiveTable {
   /** True while this page's changes are still on their way. They already show; the controls stay usable. */
   busy: boolean
   change(change: LiveChange): Promise<void>
+  /** GM only: end the adventure and write each hero back (VTTER-229). Null when it was refused; `error` says why. */
+  end(): Promise<EndResult | null>
 }
 
 /** `onRoster` runs when the Game itself changed (someone joined, left or picked a hero), so the page reloads it. */
@@ -164,5 +166,25 @@ export function useLiveTable(gameId: string, onRoster: () => void): LiveTable {
     return sending.current
   }, [render, send])
 
-  return { live, error, connected, busy, change }
+  const end = useCallback(async () => {
+    // Wait for this page's own changes first, so the end is sent from the number they came back with.
+    if (sending.current) await sending.current
+    if (rev.current === null) return null
+    try {
+      const result = await gamesApi.endAdventure(gameId, rev.current)
+      show(result.live)
+      setError(null)
+      return result
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 409) {
+        await refresh()
+        setError('Someone changed the table at the same moment. Here it is now; end the adventure again if you still mean to.')
+      } else {
+        setError((e as Error).message)
+      }
+      return null
+    }
+  }, [gameId, refresh, show])
+
+  return { live, error, connected, busy, change, end }
 }

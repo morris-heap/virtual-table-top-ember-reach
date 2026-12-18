@@ -6,7 +6,7 @@ import { currentUser, getAccessToken } from '../auth/session.ts'
 import { ApiError, request } from './request.ts'
 import type { MapDoc, MapSummary } from '../engine/mapModel.ts'
 import type {
-  Adventure, AdventureDraft, AdventureSummary, BuiltInAdventure, BuiltInSummary, ChatMessage, ChatPage, FriendLists, Game, GameDraft, GameSummary, LiveChange, LiveView,
+  Adventure, AdventureDraft, AdventureSummary, BuiltInAdventure, BuiltInSummary, ChatMessage, ChatPage, EndResult, FriendLists, Game, GameDraft, GameSummary, LiveChange, LiveView,
   FriendMythos, FriendSaga, Mythos, MythosDraft, MythosSummary, Person, Profile, PublicGamePage, Saga, SagaDraft, SagaSummary,
 } from './types.ts'
 
@@ -137,8 +137,13 @@ export const gamesApi = {
   live: (id: string) => call<LiveView>('GET', `/games/${id}/live`),
   /** A direct change, sent from change number `rev`. A 409 means someone changed it first: read it again. */
   changeLive: (id: string, rev: number, change: LiveChange) => call<LiveView>('POST', `/games/${id}/live`, { rev, ...change }),
-  /** A single-use ticket to open the Game's socket, and the socket's address. */
+  /**
+   * The GM ends the adventure (VTTER-229), sent from change number `rev`: each hero's Wounds, Supply and leaving play are
+   * written to its sheet, and the table starts fresh. 403 for anyone but the GM, 409 when stale.
+   */
+  endAdventure: (id: string, rev: number) => call<EndResult>('POST', `/games/${id}/live/end`, { rev }),
   /** The map on the stage (VTTER-222): the whole map for the GM, the player view for everyone else. 404 when none. */
   stageMap: (id: string) => call<MapDoc>('GET', `/games/${id}/stage/map`),
+  /** A single-use ticket to open the Game's socket, and the socket's address. */
   liveTicket: (id: string) => call<{ ticket: string; url: string; expiresIn: number }>('POST', `/games/${id}/live/ticket`),
 }

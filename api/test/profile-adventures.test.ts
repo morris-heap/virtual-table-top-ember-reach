@@ -76,6 +76,7 @@ class MemoryAdventures implements AdventureStore {
 const noHeroes: CharacterStore = {
   ping: async () => {}, list: async () => [], get: async () => null, delete: async () => false,
   save: async () => { throw new Error('unused') },
+  writeBack: async () => 'missing',
 }
 const verifyToken = async (token: string) => (token.startsWith('token-') ? token.slice('token-'.length) : null)
 

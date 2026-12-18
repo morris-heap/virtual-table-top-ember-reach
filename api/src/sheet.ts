@@ -4,6 +4,7 @@ import character from '../../data/character.json'
 import core from '../../data/core.json'
 import { parseLeftPlay, type LeftPlay } from './left-play.ts'
 import { migrateSheet } from './migrate.ts'
+import type { LastWriteBack } from './write-back.ts'
 
 export const ATTRIBUTES = core.attributes.map(a => a.toLowerCase()) as AttributeKey[]
 export type AttributeKey = 'might' | 'grace' | 'wits' | 'lore' | 'spirit' | 'presence'
@@ -52,6 +53,8 @@ export interface CharacterSheet {
 }
 
 export interface CharacterRecord extends CharacterSheet {
+  /** What the end of the latest adventure changed, written by the write-back (VTTER-229) for the owner to see. */
+  lastWriteBack?: LastWriteBack
   id: string
   ownerId: string
   createdAt: string

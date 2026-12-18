@@ -14,7 +14,11 @@ export interface HeroSummary {
 }
 
 /** The shared API sheet plus public record metadata. Owner identity never leaves the API. */
-export type Hero = import('../../../api/src/sheet.ts').CharacterSheet & { id: string; createdAt: string; updatedAt: string }
+export type Hero = import('../../../api/src/sheet.ts').CharacterSheet & {
+  id: string; createdAt: string; updatedAt: string
+  /** What the end of the latest adventure changed on this sheet (VTTER-229). Only the owner reads it. */
+  lastWriteBack?: import('../../../api/src/write-back.ts').LastWriteBack
+}
 
 export interface Profile {
   /** Empty until the user sets one: show their sign-in name instead. */
@@ -293,6 +297,13 @@ export interface HeroLiveState {
   stable: boolean
   supplyDie: string
   chips: Chips
+  /** Conditions on the hero (core rules §6.9), by id from `data/core.json` (VTTER-229). */
+  conditions: string[]
+  oathSpent: boolean
+  /** Oathbreaks held (§8.3). */
+  oathbreaks: number
+  /** How the hero left play this adventure, if they did: written to the sheet when the adventure ends. */
+  leftPlay: string | null
 }
 
 export interface LiveHero {
@@ -316,6 +327,19 @@ export interface LiveView {
   heroes: LiveHero[]
   lastChange: { playerId: string; what: string; at: string } | null
 }
+
+/** What ending the adventure wrote back to one hero (VTTER-229). Supply steps: positive is down the ladder. */
+export interface WriteBackRow {
+  heroId: string
+  name: string
+  woundsGained: number
+  woundsHealed: number
+  supplySteps: number
+  leftPlay: string | null
+}
+
+/** `POST /games/:id/live/end`: what was written back, and the table's fresh state. */
+export interface EndResult { heroes: WriteBackRow[]; live: LiveView }
 
 /** A direct change: the GM sets Dread, or a hero's owner (or the GM) sets some of its values. */
 export type LiveChange =

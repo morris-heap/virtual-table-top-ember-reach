@@ -5,6 +5,7 @@ import { characters as heroesApi } from './characters/current.ts'
 import type { Hero } from './api/types.ts'
 import type { Auth } from './auth/useAuth.ts'
 import { leftPlayLabel } from './engine/leftPlay.ts'
+import { describeWriteBack } from './engine/writeBack.ts'
 import Link from './Link.tsx'
 import { navigate } from './nav.ts'
 import NewHero from './NewHero.tsx'
@@ -62,6 +63,12 @@ function HeroView({ hero, auth, reload }: { hero: Hero; auth: Auth; reload: () =
   return (
     <>
       <LeftPlayBanner hero={hero} onReturned={reload} />
+      {hero.lastWriteBack && (
+        <p className="notice" role="status">
+          After <b>{hero.lastWriteBack.game}</b> ({new Date(hero.lastWriteBack.at).toLocaleDateString()}):{' '}
+          {describeWriteBack(hero.lastWriteBack)}.
+        </p>
+      )}
       <SheetEditor hero={hero} auth={auth} />
       {error && <p className="notice error" role="alert">{error}</p>}
       <div className="form-actions">

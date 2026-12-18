@@ -1,5 +1,5 @@
 // DynamoDB storage for the live shared table (VTTER-87, docs/adr/0017-live-shared-table.md). Same table as everything else:
-//   (gmId,           live#<gameId>)   the Game's live state: kind 'live', `rev`, `dread`, `stage` (sceneId, mapId: VTTER-222),
+//   (gmId,           live#<gameId>)   the Game's live state: kind 'live', `rev`, `runId` (VTTER-229), `dread`, `stage` (sceneId, mapId: VTTER-222),
 //                                     `heroes` (a map by hero id),
 //                                     `lastChange`, `updatedAt`. In the GM's partition, beside the Game (decision 2026-12-06).
 //   ('_ticket',      <32 hex>)        a single-use ticket to open the socket: kind 'ticket', `memberId`, `gameId`,
@@ -33,6 +33,7 @@ export class DynamoLiveStore implements LiveStore {
     if (!it) return null
     return {
       rev: Number(it.rev),
+      runId: String(it.runId ?? ''),
       dread: Number(it.dread),
       // An item written before VTTER-222 has no stage: nothing is on it.
       stage: {
@@ -56,14 +57,14 @@ export class DynamoLiveStore implements LiveStore {
       await guard(() => this.db.send(new UpdateCommand({
         TableName: this.table,
         Key: { ownerId: gmId, id: LIVE_PREFIX + gameId },
-        UpdateExpression: 'SET #kind = :k, #rev = :rev, #dread = :dread, #stage = :stage, #heroes = :heroes, #last = :last, #upd = :upd',
+        UpdateExpression: 'SET #kind = :k, #rev = :rev, #run = :run, #dread = :dread, #stage = :stage, #heroes = :heroes, #last = :last, #upd = :upd',
         ConditionExpression: first ? 'attribute_not_exists(#id)' : '#rev = :prev',
         ExpressionAttributeNames: {
-          '#kind': 'kind', '#rev': 'rev', '#dread': 'dread', '#stage': 'stage', '#heroes': 'heroes', '#last': 'lastChange', '#upd': 'updatedAt',
+          '#kind': 'kind', '#rev': 'rev', '#run': 'runId', '#dread': 'dread', '#stage': 'stage', '#heroes': 'heroes', '#last': 'lastChange', '#upd': 'updatedAt',
           ...(first ? { '#id': 'id' } : {}),
         },
         ExpressionAttributeValues: {
-          ':k': 'live', ':rev': state.rev, ':dread': state.dread, ':stage': { sceneId: state.stage.sceneId, mapId: state.stage.mapId, rev: state.stage.rev }, ':heroes': state.heroes,
+          ':k': 'live', ':rev': state.rev, ':run': state.runId, ':dread': state.dread, ':stage': { sceneId: state.stage.sceneId, mapId: state.stage.mapId, rev: state.stage.rev }, ':heroes': state.heroes,
           ':last': state.lastChange, ':upd': state.updatedAt, ...(first ? {} : { ':prev': state.rev - 1 }),
         },
       })))

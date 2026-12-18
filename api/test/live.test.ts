@@ -50,16 +50,18 @@ describe('startingState and clampToSheet', () => {
   it('starts a hero at full Grit and Ember, with the sheet’s Wounds and Supply die, no chips and not Down', () => {
     const sheet = rifter()
     const max = maximaOf(sheet)
-    expect(startingState(sheet)).toEqual({
+    expect(startingState(sheet, 'sub-1')).toEqual({
       grit: max.grit, ember: max.ember, wounds: ['Grace'], deathFails: 0, down: false, stable: false,
       supplyDie: character.supplyDice[1], chips: noChips(),
+      conditions: [], oathSpent: false, oathbreaks: 0, leftPlay: null,
+      memberId: 'sub-1', start: { wounds: ['Grace'], supplyDie: character.supplyDice[1] },
     })
   })
 
   it('drops values above a new maximum and keeps the rest', () => {
     const sheet = rifter()
     const max = maximaOf(sheet)
-    const over = { ...startingState(sheet), grit: max.grit! + 5, ember: 0, wounds: ['Might', 'Grace', 'Wits', 'Lore', 'Spirit'] }
+    const over = { ...startingState(sheet, 'sub-1'), grit: max.grit! + 5, ember: 0, wounds: ['Might', 'Grace', 'Wits', 'Lore', 'Spirit'] }
     const clamped = clampToSheet(over, max)
     expect(clamped.grit).toBe(max.grit)
     expect(clamped.ember).toBe(0)
@@ -71,7 +73,7 @@ describe('Dread', () => {
   it('starts at the number of players: everyone but the GM, or the one player in a solo Game (§6.8)', () => {
     expect(startingDread(4, false)).toBe(3 * core.dread.startPerPlayer)
     expect(startingDread(1, true)).toBe(core.dread.startPerPlayer)
-    expect(emptyState(5, false)).toEqual({ rev: 0, dread: 4, stage: { sceneId: null, mapId: null, rev: 0 }, heroes: {}, lastChange: null, updatedAt: '' })
+    expect(emptyState(5, false)).toEqual({ rev: 0, runId: '', dread: 4, stage: { sceneId: null, mapId: null, rev: 0 }, heroes: {}, lastChange: null, updatedAt: '' })
   })
 })
 
@@ -117,7 +119,7 @@ describe('parseLiveChange', () => {
 describe('applyHeroSet', () => {
   const sheet = rifter()
   const max = maximaOf(sheet)
-  const start = startingState(sheet)
+  const start = startingState(sheet, 'sub-1')
 
   it('applies the values set and keeps the others', () => {
     const next = applyHeroSet(start, { grit: 3, down: true }, max, 0)
@@ -147,5 +149,24 @@ describe('describeChange', () => {
   it('says what changed, by name, never with an id', () => {
     expect(describeChange({ rev: 1, kind: 'dread', dread: 4 })).toBe('Dread set to 4')
     expect(describeChange({ rev: 1, kind: 'hero', heroId: HERO, set: { grit: 2, chips: noChips() } }, 'Ash')).toBe('Ash: grit, chips changed')
+  })
+})
+
+describe('parseLiveChange: conditions, the Oath, Oathbreaks and leaving play (VTTER-229)', () => {
+  const set = (v: object) => parseLiveChange({ rev: 0, hero: { id: HERO, set: v } })
+  it('accepts the values /data allows', () => {
+    expect(set({ conditions: core.conditions.slice(0, 2), oathSpent: true, oathbreaks: core.oathbreaks.max, leftPlay: null }))
+      .toMatchObject({ set: { conditions: core.conditions.slice(0, 2), oathSpent: true, oathbreaks: core.oathbreaks.max, leftPlay: null } })
+    expect(set({ leftPlay: 'died' })).toMatchObject({ set: { leftPlay: 'died' } })
+  })
+  it('refuses an unknown or repeated condition, too many Oathbreaks and an unknown way to leave play', () => {
+    expect(() => set({ conditions: ['sleepy'] })).toThrow(/conditions/)
+    expect(() => set({ conditions: [core.conditions[0], core.conditions[0]] })).toThrow(/twice/)
+    expect(() => set({ oathbreaks: core.oathbreaks.max + 1 })).toThrow(/oathbreaks/)
+    expect(() => set({ leftPlay: 'retired' })).toThrow(/leftPlay/)
+  })
+  it('never lets a request set who brought the hero or its starting values', () => {
+    expect(() => set({ memberId: 'sub-x' })).toThrow(/memberId/)
+    expect(() => set({ start: { wounds: [], supplyDie: 'd8' } })).toThrow(/start/)
   })
 })

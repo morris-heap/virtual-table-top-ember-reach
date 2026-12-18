@@ -239,3 +239,61 @@ describe('heroes saved before rules v0.29', () => {
     expect(summary).not.toHaveProperty('rulesVersion')
   })
 })
+
+describe('DynamoCharacterStore.writeBack (VTTER-229)', () => {
+  const sheet = parseSheet({ name: 'Kestrel', wounds: ['Grace'] })
+  const item = (extra: object = {}) => ({ ...sheet, kind: 'hero', ownerId: A, id: `hero#${HERO}`, updatedAt: 'u1', ...extra })
+  const patch = { wounds: ['Grace', 'Might'], supplyDie: 'd6', leftPlay: null, lastWriteBack: { game: 'G', at: 'now', woundsGained: 1, woundsHealed: 0, supplySteps: 1, leftPlay: null } }
+
+  it('writes only the write-back fields, on condition the record is unchanged and the key is new', async () => {
+    ddb.on(GetCommand).resolves({ Item: item({ writeBacks: ['old'] }) })
+    ddb.on(UpdateCommand).resolves({})
+    let seen: unknown
+    expect(await store.writeBack(A, HERO, 'g#r', h => { seen = h; return patch })).toBe('written')
+    expect(seen).not.toHaveProperty('writeBacks')
+    expect(seen).not.toHaveProperty('kind')
+    expect(ddb.commandCalls(GetCommand)[0].args[0].input.ConsistentRead).toBe(true)
+    const input = ddb.commandCalls(UpdateCommand)[0].args[0].input
+    expect(input.Key).toEqual({ ownerId: A, id: `hero#${HERO}` })
+    expect(input.ConditionExpression).toContain('#upd = :read')
+    expect(input.ExpressionAttributeValues).toMatchObject({ ':read': 'u1', ':wounds': patch.wounds, ':marks': ['old', 'g#r'] })
+    expect(input.UpdateExpression).toContain('REMOVE #leftPlay')
+    expect(input.UpdateExpression).not.toMatch(/#name|#skills/)
+  })
+
+  it('changes nothing when the key was written before, or the hero is gone', async () => {
+    ddb.on(GetCommand).resolves({ Item: item({ writeBacks: ['g#r'] }) })
+    expect(await store.writeBack(A, HERO, 'g#r', () => patch)).toBe('already')
+    ddb.on(GetCommand).resolves({})
+    expect(await store.writeBack(A, HERO, 'g#r', () => patch)).toBe('missing')
+    expect(ddb.commandCalls(UpdateCommand)).toHaveLength(0)
+  })
+
+  it('keeps only the newest markers', async () => {
+    const many = Array.from({ length: 30 }, (_, i) => `k${i}`)
+    ddb.on(GetCommand).resolves({ Item: item({ writeBacks: many }) })
+    ddb.on(UpdateCommand).resolves({})
+    await store.writeBack(A, HERO, 'new', () => patch)
+    const marks = ddb.commandCalls(UpdateCommand)[0].args[0].input.ExpressionAttributeValues?.[':marks'] as string[]
+    expect(marks.at(-1)).toBe('new')
+    expect(marks.length).toBeLessThan(many.length)
+  })
+
+  it('reads again when the owner saved in between, and gives up after three tries', async () => {
+    ddb.on(GetCommand).resolves({ Item: item() })
+    ddb.on(UpdateCommand).rejectsOnce(conditionFailed()).resolves({})
+    expect(await store.writeBack(A, HERO, 'k', () => patch)).toBe('written')
+    expect(ddb.commandCalls(GetCommand)).toHaveLength(2)
+    ddb.reset()
+    ddb.on(GetCommand).resolves({ Item: item() })
+    ddb.on(UpdateCommand).rejects(conditionFailed())
+    await expect(store.writeBack(A, HERO, 'k', () => patch)).rejects.toBeInstanceOf(DatabaseUnavailable)
+  })
+
+  it('never returns the markers from a read', async () => {
+    ddb.on(GetCommand).resolves({ Item: item({ writeBacks: ['g#r'], lastWriteBack: patch.lastWriteBack }) })
+    const h = await store.get(A, HERO)
+    expect(h).not.toHaveProperty('writeBacks')
+    expect(h?.lastWriteBack).toEqual(patch.lastWriteBack)
+  })
+})

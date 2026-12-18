@@ -18,14 +18,14 @@ const G1 = '11111111-1111-4111-8111-111111111111'
 const NOW = 1_700_000_000_000
 const conditionFailed = () => new ConditionalCheckFailedException({ message: 'no', $metadata: {} })
 
-const state = (rev: number): LiveState => ({ rev, dread: 2, stage: { sceneId: null, mapId: null, rev: 0 }, heroes: {}, lastChange: null, updatedAt: 't' })
+const state = (rev: number): LiveState => ({ rev, runId: 'run-1', dread: 2, stage: { sceneId: null, mapId: null, rev: 0 }, heroes: {}, lastChange: null, updatedAt: 't' })
 
 beforeEach(() => ddb.reset())
 
 describe('DynamoLiveStore', () => {
   it('reads the state from the GM’s partition, strongly consistent', async () => {
     ddb.on(GetCommand).resolves({ Item: { ownerId: GM, id: `${LIVE_PREFIX}${G1}`, kind: 'live', rev: 3, dread: 1, heroes: {}, updatedAt: 't' } })
-    expect(await live.get(GM, G1)).toEqual({ rev: 3, dread: 1, stage: { sceneId: null, mapId: null, rev: 0 }, heroes: {}, lastChange: null, updatedAt: 't' })
+    expect(await live.get(GM, G1)).toEqual({ rev: 3, runId: '', dread: 1, stage: { sceneId: null, mapId: null, rev: 0 }, heroes: {}, lastChange: null, updatedAt: 't' })
     const input = ddb.commandCalls(GetCommand)[0].args[0].input
     expect(input).toMatchObject({ Key: { ownerId: GM, id: `live#${G1}` }, ConsistentRead: true })
   })

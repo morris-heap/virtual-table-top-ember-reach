@@ -21,6 +21,7 @@ const store: CharacterStore = {
   get: async () => null,
   save: async () => { throw new Error('unused') },
   delete: async () => false,
+  writeBack: async () => 'missing',
 }
 
 const unused = async () => { throw new Error('unused') }

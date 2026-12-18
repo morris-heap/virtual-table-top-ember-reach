@@ -1,5 +1,5 @@
 // The live table's routes (VTTER-87, ADR 0017). The numbered tests are the API tests the 2026-12-06 hero live state
-// decision lists; #10 and #11 (the write-back) come with ending an adventure, VTTER-230.
+// decision lists; #10 and #11 (the write-back) are tested with the end route (VTTER-229).
 import { describe, expect, it } from 'vitest'
 import core from '../../data/core.json'
 import type { GameRecord } from '../src/game.ts'
@@ -7,6 +7,7 @@ import { handle, type CharacterStore, type Deps, type GameStore, type LiveStore,
 import { maximaOf, type LiveNudge, type LiveState } from '../src/live.ts'
 import type { ProfileRecord } from '../src/profile.ts'
 import { parseSheet, type CharacterRecord } from '../src/sheet.ts'
+import type { WriteBackPatch } from '../src/write-back.ts'
 
 const ORIGIN = 'https://emberreach.morris-heap.com'
 // Cognito-style ids, so a test can assert none of them ever appears in a response.
@@ -31,17 +32,33 @@ function world({ socketUrl = SOCKET as string | null } = {}) {
     [`${BEN}/${BEN_HERO}`, hero(BEN, BEN_HERO, 'Bryn')],
   ])
   let heroSaves = 0
+  // The write-back (VTTER-229), like DynamoCharacterStore.writeBack: once per key, applied to the record as it is now.
+  const marks = new Map<string, string[]>()
+  const writeBacks: { ownerId: string; heroId: string; key: string }[] = []
   const store = {
     ping: async () => {}, list: async () => [], delete: async () => false,
     get: async (o: string, id: string) => heroes.get(`${o}/${id}`) ?? null,
     save: async () => { heroSaves++; throw new Error('the live table never writes a hero record') },
+    writeBack: async (o: string, id: string, key: string, apply: (h: CharacterRecord) => WriteBackPatch) => {
+      const rec = heroes.get(`${o}/${id}`)
+      if (!rec) return 'missing'
+      const had = marks.get(`${o}/${id}`) ?? []
+      if (had.includes(key)) return 'already'
+      const p = apply(structuredClone(rec))
+      const { leftPlay: _old, ...rest } = rec
+      heroes.set(`${o}/${id}`, { ...rest, wounds: p.wounds, supplyDie: p.supplyDie, ...(p.leftPlay ? { leftPlay: p.leftPlay } : {}), lastWriteBack: p.lastWriteBack })
+      marks.set(`${o}/${id}`, [...had, key])
+      writeBacks.push({ ownerId: o, heroId: id, key })
+      return 'written'
+    },
   } as unknown as CharacterStore
 
   const profiles: Record<string, ProfileRecord> = Object.fromEntries([GM, ANA, BEN, EVE].map((id, i) => [
-    id, { displayName: id.split('-')[1], gameMaster: id === GM, playerId: `EMBER-00${i}A1`, createdAt: 'x', updatedAt: 'x' },
+    id, { displayName: id.split('-')[1], gameMaster: id === GM, playerId: `EMBER-${'ABCD'[i]}AAA2`, createdAt: 'x', updatedAt: 'x' },
   ]))
   const profileStore = {
     getOrCreate: async (o: string) => profiles[o], peek: async (o: string) => profiles[o] ?? null,
+    ownerOfPlayer: async (playerId: string) => Object.entries(profiles).find(([, p]) => p.playerId === playerId)?.[0] ?? null,
   } as unknown as ProfileStore
 
   const games = new Map<string, GameRecord>()
@@ -58,7 +75,13 @@ function world({ socketUrl = SOCKET as string | null } = {}) {
     getForMember: async (u: string, id: string) => (pointers.has(`${u}/${id}`) ? games.get(id) ?? null : null),
     heroesOf: async (gameId: string, memberIds: string[]) =>
       Object.fromEntries(memberIds.filter(m => chosen.has(`${m}/${gameId}`)).map(m => [m, chosen.get(`${m}/${gameId}`)!])),
-    setHero: async (u: string, gameId: string, heroId: string | null) => { if (heroId) chosen.set(`${u}/${gameId}`, heroId) },
+    setHero: async (u: string, gameId: string, heroId: string | null) => { if (heroId) chosen.set(`${u}/${gameId}`, heroId); else chosen.delete(`${u}/${gameId}`) },
+    removeMember: async (_gm: string, gameId: string, u: string) => {
+      pointers.delete(`${u}/${gameId}`)
+      chosen.delete(`${u}/${gameId}`)
+      const g = games.get(gameId)!
+      games.set(gameId, { ...g, memberIds: g.memberIds.filter(m => m !== u) })
+    },
   } as unknown as GameStore
 
   const states = new Map<string, LiveState>() // `${gm}/${game}`
@@ -93,7 +116,7 @@ function world({ socketUrl = SOCKET as string | null } = {}) {
     return { status: res.status, text, body: text ? JSON.parse(text) : null }
   }
   return {
-    call, states, tickets, nudges, heroes, pointers, chosen, addGame,
+    call, states, tickets, nudges, heroes, pointers, chosen, addGame, writeBacks, profiles,
     heroSaves: () => heroSaves, race: () => { raceOnNextSave = true },
     deps,
   }
@@ -199,10 +222,10 @@ describe('POST /games/:id/live: who may change what (decision 2026-12-06)', () =
     expect(own.status).toBe(200)
     expect(own.body.rev).toBe(1)
     expect(own.body.heroes.find((h: { heroId: string }) => h.heroId === ANA_HERO).state).toMatchObject({ grit: 2, chips: { white: 2, red: 1, blue: 0, mythic: 0 } })
-    expect(own.body.lastChange).toMatchObject({ playerId: 'EMBER-001A1', what: 'Ash: grit, chips changed' })
+    expect(own.body.lastChange).toMatchObject({ playerId: 'EMBER-BAAA2', what: 'Ash: grit, chips changed' })
     const gm = await w.call('POST', `/games/${G1}/live`, GM, { rev: 1, hero: { id: BEN_HERO, set: { down: true } } })
     expect(gm.status).toBe(200)
-    expect(gm.body.lastChange.playerId).toBe('EMBER-000A1')
+    expect(gm.body.lastChange.playerId).toBe('EMBER-AAAA2')
     expect(w.states.get(`${GM}/${G1}`)!.heroes[ANA_HERO].grit).toBe(2) // Ana's change is kept
   })
 
@@ -334,5 +357,199 @@ describe('nudges and tickets', () => {
 
   it('refuses any other path under live', async () => {
     expect((await world().call('GET', `/games/${G1}/live/other`, ANA)).status).toBe(404)
+  })
+})
+
+describe('the rest of a hero’s live state (VTTER-229)', () => {
+  it('starts with no conditions, the Oath unspent, no Oathbreaks and in play', async () => {
+    const r = await world().call('GET', `/games/${G1}/live`, ANA)
+    expect(r.body.heroes[0].state).toMatchObject({ conditions: [], oathSpent: false, oathbreaks: 0, leftPlay: null })
+  })
+
+  it('lets the owner set conditions, a spent Oath, Oathbreaks and leaving play, and another player can’t', async () => {
+    const w = world()
+    const set = { conditions: [core.conditions[0]], oathSpent: true, oathbreaks: core.oathbreaks.max, leftPlay: 'died' }
+    expect((await w.call('POST', `/games/${G1}/live`, BEN, { rev: 0, hero: { id: ANA_HERO, set } })).status).toBe(403)
+    const r = await w.call('POST', `/games/${G1}/live`, ANA, { rev: 0, hero: { id: ANA_HERO, set } })
+    expect(r.status).toBe(200)
+    expect(r.body.heroes.find((h: { heroId: string }) => h.heroId === ANA_HERO).state).toMatchObject(set)
+  })
+
+  it('never sends the member id or the starting values it keeps for the write-back', async () => {
+    const w = world()
+    await w.call('POST', `/games/${G1}/live`, ANA, { rev: 0, hero: { id: ANA_HERO, set: { grit: 1 } } })
+    expect(w.states.get(`${GM}/${G1}`)!.heroes[ANA_HERO]).toMatchObject({ memberId: ANA, start: { wounds: [] } })
+    for (const who of [GM, ANA, BEN]) {
+      const r = await w.call('GET', `/games/${G1}/live`, who)
+      for (const id of [GM, ANA, BEN]) expect(r.text).not.toContain(id)
+      expect(r.text).not.toContain('"start"')
+      expect(r.text).not.toContain('memberId')
+    }
+  })
+
+  it('refuses a request that tries to set the member id or the starting values', async () => {
+    const w = world()
+    for (const set of [{ memberId: BEN }, { start: { wounds: [], supplyDie: 'd8' } }]) {
+      expect((await w.call('POST', `/games/${G1}/live`, GM, { rev: 0, hero: { id: ANA_HERO, set } })).status).toBe(400)
+    }
+  })
+})
+
+describe('POST /games/:id/live/end: the write-back (decision 2026-12-06, point 7)', () => {
+  async function wounded(w: ReturnType<typeof world>) {
+    // Ash takes a Might Wound and spends a Supply step; Bryn is lost to chaos.
+    await w.call('POST', `/games/${G1}/live`, ANA, { rev: 0, hero: { id: ANA_HERO, set: { wounds: ['Might'], supplyDie: 'd6', grit: 0, conditions: ['prone'] } } })
+    await w.call('POST', `/games/${G1}/live`, GM, { rev: 1, hero: { id: BEN_HERO, set: { leftPlay: 'lost-to-chaos' } } })
+  }
+
+  it('writes each hero’s Wounds, Supply and leaving play to its record as changes, and starts the table fresh', async () => {
+    const w = world()
+    await wounded(w)
+    const r = await w.call('POST', `/games/${G1}/live/end`, GM, { rev: 2 })
+    expect(r.status).toBe(200)
+    expect(r.body.heroes).toEqual([
+      { heroId: ANA_HERO, name: 'Ash', woundsGained: 1, woundsHealed: 0, supplySteps: 1, leftPlay: null },
+      { heroId: BEN_HERO, name: 'Bryn', woundsGained: 0, woundsHealed: 0, supplySteps: 0, leftPlay: 'lost-to-chaos' },
+    ])
+    const ash = w.heroes.get(`${ANA}/${ANA_HERO}`)!
+    expect(ash.wounds).toEqual(['Might'])
+    expect(ash.supplyDie).toBe('d6')
+    expect(ash.lastWriteBack).toMatchObject({ game: G1, woundsGained: 1, supplySteps: 1 })
+    expect(w.heroes.get(`${BEN}/${BEN_HERO}`)!.leftPlay).toMatchObject({ cause: 'lost-to-chaos' })
+    // The table starts again from the sheets: Grit back to its maximum, conditions gone, the Wound carried on the sheet.
+    expect(r.body.live.rev).toBe(3)
+    expect(r.body.live.heroes.find((h: { heroId: string }) => h.heroId === ANA_HERO).state)
+      .toMatchObject({ grit: anaMax.grit, conditions: [], wounds: ['Might'] })
+    expect(w.nudges.at(-1)!.message).toEqual({ type: 'changed', rev: 3 })
+    expect(w.heroSaves()).toBe(0)
+  })
+
+  it('applies the changes to the record as it is now, so a Wound from another Game stays (#8)', async () => {
+    const w = world()
+    await wounded(w)
+    // Meanwhile, in another Game, Ash took a Wits Wound: it's on the record now.
+    w.heroes.set(`${ANA}/${ANA_HERO}`, { ...w.heroes.get(`${ANA}/${ANA_HERO}`)!, wounds: ['Wits'] })
+    await w.call('POST', `/games/${G1}/live/end`, GM, { rev: 2 })
+    expect(w.heroes.get(`${ANA}/${ANA_HERO}`)!.wounds).toEqual(['Wits', 'Might'])
+  })
+
+  it('#10 a player who isn’t the GM gets 403, and nothing is written back', async () => {
+    const w = world()
+    await wounded(w)
+    const r = await w.call('POST', `/games/${G1}/live/end`, ANA, { rev: 2 })
+    expect(r.status).toBe(403)
+    expect(w.writeBacks).toHaveLength(0)
+    expect(w.states.get(`${GM}/${G1}`)!.rev).toBe(2)
+  })
+
+  it('someone who isn’t a member gets the same 404 as for a Game that doesn’t exist', async () => {
+    const w = world()
+    expect((await w.call('POST', `/games/${G1}/live/end`, EVE, { rev: 0 })).status).toBe(404)
+    expect(w.writeBacks).toHaveLength(0)
+  })
+
+  it('#11 ending twice changes nothing the second time', async () => {
+    const w = world()
+    await wounded(w)
+    await w.call('POST', `/games/${G1}/live/end`, GM, { rev: 2 })
+    const after = structuredClone(w.heroes.get(`${ANA}/${ANA_HERO}`))
+    const again = await w.call('POST', `/games/${G1}/live/end`, GM, { rev: 3 })
+    expect(again.status).toBe(200)
+    expect(again.body.heroes).toEqual([])
+    expect(w.writeBacks).toHaveLength(2)
+    expect(w.heroes.get(`${ANA}/${ANA_HERO}`)).toEqual(after)
+  })
+
+  it('a write-back repeated for the same run (an end retried after the table reset was lost) changes nothing', async () => {
+    const w = world()
+    await wounded(w)
+    const before = structuredClone(w.states.get(`${GM}/${G1}`)!)
+    await w.call('POST', `/games/${G1}/live/end`, GM, { rev: 2 })
+    const after = structuredClone(w.heroes.get(`${ANA}/${ANA_HERO}`))
+    // As if the reset after the write-backs never landed: the same run, the same heroes, ended again.
+    w.states.set(`${GM}/${G1}`, { ...before, rev: 3 })
+    const again = await w.call('POST', `/games/${G1}/live/end`, GM, { rev: 3 })
+    expect(again.status).toBe(200)
+    expect(again.body.heroes).toEqual([])
+    expect(w.writeBacks).toHaveLength(2)
+    expect(w.heroes.get(`${ANA}/${ANA_HERO}`)).toEqual(after)
+  })
+
+  it('a lost race after the write-backs is a 409, and what was written stays written once', async () => {
+    const w = world()
+    await wounded(w)
+    w.race()
+    expect((await w.call('POST', `/games/${G1}/live/end`, GM, { rev: 2 })).status).toBe(409)
+    expect(w.writeBacks).toHaveLength(2)
+  })
+
+  it('writes nothing for a hero whose adventure changed nothing on the sheet', async () => {
+    const w = world()
+    await w.call('POST', `/games/${G1}/live`, ANA, { rev: 0, hero: { id: ANA_HERO, set: { grit: 1, conditions: ['prone'] } } })
+    const r = await w.call('POST', `/games/${G1}/live/end`, GM, { rev: 1 })
+    expect(r.body.heroes).toEqual([])
+    expect(w.writeBacks).toHaveLength(0)
+  })
+
+  it('#9 an end sent from an older number gets 409, and nothing is written', async () => {
+    const w = world()
+    await wounded(w)
+    expect((await w.call('POST', `/games/${G1}/live/end`, GM, { rev: 1 })).status).toBe(409)
+    expect(w.writeBacks).toHaveLength(0)
+  })
+
+  it('refuses an end with no change number', async () => {
+    expect((await world().call('POST', `/games/${G1}/live/end`, GM, {})).status).toBe(400)
+  })
+
+  it('writes back a hero swapped out mid-adventure too, from the member who brought it', async () => {
+    const w = world()
+    await wounded(w)
+    w.chosen.delete(`${ANA}/${G1}`) // Ana withdrew Ash; the Game keeps Ash's state
+    const r = await w.call('POST', `/games/${G1}/live/end`, GM, { rev: 2 })
+    expect(r.body.heroes.map((h: { heroId: string }) => h.heroId)).toContain(ANA_HERO)
+    expect(w.heroes.get(`${ANA}/${ANA_HERO}`)!.wounds).toEqual(['Might'])
+  })
+
+  it('skips a hero deleted mid-Game: it takes its state with it', async () => {
+    const w = world()
+    await wounded(w)
+    w.heroes.delete(`${BEN}/${BEN_HERO}`)
+    const r = await w.call('POST', `/games/${G1}/live/end`, GM, { rev: 2 })
+    expect(r.status).toBe(200)
+    expect(r.body.heroes.map((h: { heroId: string }) => h.heroId)).toEqual([ANA_HERO])
+  })
+
+  it('#12 carries no Cognito id in the response', async () => {
+    const w = world()
+    await wounded(w)
+    const r = await w.call('POST', `/games/${G1}/live/end`, GM, { rev: 2 })
+    for (const id of [GM, ANA, BEN]) expect(r.text).not.toContain(id)
+  })
+})
+
+describe('leaving or being removed writes the hero back (decision 2026-12-06, point 7)', () => {
+  it('writes back a player who leaves, and drops their hero from the table', async () => {
+    const w = world()
+    await w.call('POST', `/games/${G1}/live`, ANA, { rev: 0, hero: { id: ANA_HERO, set: { wounds: ['Grace'] } } })
+    const r = await w.call('DELETE', `/games/${G1}/members/${w.profiles[ANA].playerId}`, ANA)
+    expect(r.status).toBe(204)
+    expect(w.heroes.get(`${ANA}/${ANA_HERO}`)!.wounds).toEqual(['Grace'])
+    expect(Object.keys(w.states.get(`${GM}/${G1}`)!.heroes)).toEqual([BEN_HERO])
+    expect(w.writeBacks.map(x => x.heroId)).toEqual([ANA_HERO])
+  })
+
+  it('writes back a player the GM removes, and nobody else', async () => {
+    const w = world()
+    await w.call('POST', `/games/${G1}/live`, GM, { rev: 0, hero: { id: BEN_HERO, set: { supplyDie: 'd4' } } })
+    await w.call('DELETE', `/games/${G1}/members/${w.profiles[BEN].playerId}`, GM)
+    expect(w.heroes.get(`${BEN}/${BEN_HERO}`)!.supplyDie).toBe('d4')
+    expect(w.writeBacks.map(x => x.heroId)).toEqual([BEN_HERO])
+  })
+
+  it('writes nothing when nothing has happened at the table yet', async () => {
+    const w = world()
+    expect((await w.call('DELETE', `/games/${G1}/members/${w.profiles[ANA].playerId}`, ANA)).status).toBe(204)
+    expect(w.writeBacks).toHaveLength(0)
   })
 })

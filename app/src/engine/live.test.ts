@@ -8,7 +8,7 @@ import { canTakeChip, chipCount, chipWorth, mythicHeld, PING_MS, reconnectDelay,
 const none = { white: 0, red: 0, blue: 0, mythic: 0 }
 const hero = (chips = none, cap = 6): LiveHero => ({
   heroId: 'h', canEdit: true, max: { grit: 10, ember: 3, woundSlots: 3, chipCap: cap },
-  state: { grit: 10, ember: 3, wounds: [], deathFails: 0, down: false, stable: false, supplyDie: 'd8', chips },
+  state: { grit: 10, ember: 3, wounds: [], deathFails: 0, down: false, stable: false, supplyDie: 'd8', chips, conditions: [], oathSpent: false, oathbreaks: 0, leftPlay: null },
 })
 
 describe('chips', () => {

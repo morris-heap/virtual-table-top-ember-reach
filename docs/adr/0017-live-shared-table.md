@@ -66,8 +66,8 @@ The whole HTTP API is throttled to 10 requests a second. The choice was a WebSoc
   `Origin`, so the worst a stranger can do is open nothing.
 - **Direct changes aren't in a roll log yet.** The decision says each direct change goes in the log; until VTTER-88 builds
   the table log, the state keeps `lastChange` (player ID and what changed), shown on the page.
-- **Not built here:** the Ember deck, foe Grit, conditions, the end-of-adventure write-back (decision #10–11,
-  VTTER-230), and rule-driven changes by the engine.
+- **Not built here:** the Ember deck, foe Grit and rule-driven changes by the engine. Conditions and the end-of-adventure
+  write-back came with VTTER-229 (amendment below).
 
 ## Amendment 2026-12-18: the stage (VTTER-222)
 
@@ -82,6 +82,31 @@ up and the stage's change number, because a scene's id can give the story away. 
 `GET /games/:id/stage/map`, through the member pointer, from the GM's partition: the GM gets the whole map, everyone else
 `playerViewOfMap` ([ADR 0011](0011-layered-map-objects.md)). A page reads it again only when the stage's change number moves.
 [Decision](../decisions/2026-12-18-scenes-for-play.md).
+
+## Amendment 2026-12-18: the rest of a hero's live state, and the write-back (VTTER-229)
+
+Each hero's entry also holds `conditions` (ids from `data/core.json` `conditions`, §6.9), `oathSpent`, `oathbreaks`
+(0 to `oathbreaks.max`) and `leftPlay` (one of the GameSet's causes, or null). The owner or the GM sets them like the rest.
+Two internal fields are never sent and never set by a request: `memberId` (who brought the hero, a Cognito id kept so a
+swapped-out hero can still be written back) and `start` (the sheet's Wounds and Supply die when the hero came in). An entry
+stored before reads as no conditions, the Oath unspent, in play, and `start` equal to its own values. The state item also
+holds `runId`, which names this run of the adventure.
+
+**`POST /games/:id/live/end`**, body `{ rev }`, is the GM's alone (in a solo Game that is its player). A non-member gets
+the usual 404, anyone else a 403, and a stale `rev` a 409; in each case nothing is written. Each hero in the state, swapped-out
+ones too, is **written back** as changes, not copies ([decision](../decisions/2026-12-06-hero-live-state.md), point 7):
+the Wounds gained and healed since `start`, the Supply steps, and `leftPlay` through `markLeftPlay`. These are applied to the
+hero record as it stands, with one conditional `UpdateItem`. The condition is that the record is unchanged since the read
+(an owner's save in between is read again) and doesn't already hold the key `<gameId>#<runId>` in `writeBacks`, where the newest
+`live.writeBacksKept` keys are kept. So a repeated write-back changes nothing. `writeBacks` never leaves the API.
+`lastWriteBack` (the Game's name, when, and the counts) is shown to the owner on the sheet. Then the table starts a new run:
+no heroes, a new `runId`, the stage cleared, Dread kept. Ending again finds no heroes and writes nothing. A member who
+**leaves or is removed** is written back the same way before their pointer goes, and their entries leave the state. Deleting a
+Game writes nothing back. No new IAM action: the write-back is a `GetItem` and an `UpdateItem`.
+
+A spent Oath, Oathbreaks, a Spark's stage, the Grudge and Bad Blood are table state now, but they are written back only once
+the hero record has a field for each (VTTER-181, VTTER-186, VTTER-193; [decision 2026-12-08](../decisions/2026-12-08-write-back-v0-28.md)).
+Picking the next adventure, sessions and history are VTTER-230.
 
 ## Alternatives considered
 
