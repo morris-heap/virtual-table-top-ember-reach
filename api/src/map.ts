@@ -365,7 +365,7 @@ function isHiddenProp(o: MapObject, gameSet: GameSet): boolean {
  * - every `note`.
  * Links to removed objects are dropped. No remaining object sits on a removed one, because a removed
  * object takes everything layered on it with it.
- * The Game route that serves it arrives with chapters (VTTER-75).
+ * `GET /games/:id/stage/map` serves it to every member but the GM (VTTER-222).
  */
 export function playerViewOfMap<T extends MapDraft>(map: T): T {
   const byId = new Map(map.objects.map(o => [o.id, o]))

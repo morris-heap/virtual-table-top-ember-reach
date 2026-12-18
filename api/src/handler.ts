@@ -1,6 +1,6 @@
 // HTTP routing and validation for the Emberreach API. Pure: storage is injected, so it's unit-testable.
 
-import { parseAdventure, playerViewOfAdventure, type AdventureDraft, type AdventureRecord, type AdventureSummary } from './adventure.ts'
+import { parseAdventure, playerViewOfAdventure, stageMapId, type AdventureDraft, type AdventureRecord, type AdventureSummary, type Scene } from './adventure.ts'
 import { builtInSummary, findBuiltIn, fullBuiltIn, listBuiltIns } from './built-in.ts'
 import gameData from '../../data/game.json'
 import { isMessageId, parseMessage, toMessageView, type ChatMessageRecord } from './chat.ts'
@@ -8,10 +8,10 @@ import { FRIEND_LIMITS, toFriendLists, type FriendEdge, type FriendIdentity, typ
 import { parseGame, type GameDraft, type GameRecord } from './game.ts'
 import {
   applyHeroSet, clampToSheet, describeChange, emptyState, LIVE, maximaOf, parseLiveChange, startingState,
-  type LiveNudge, type LiveState,
+  type LiveChangeRequest, type LiveNudge, type LiveState, type Stage,
 } from './live.ts'
 import { friendMythosView, mythosView, parseMythos, type MythosDraft, type MythosRecord, type MythosRef, type MythosSummary } from './mythos.ts'
-import { MAPS_PER_USER, parseMap, type MapDraft, type MapRecord, type MapSummary } from './map.ts'
+import { MAPS_PER_USER, parseMap, playerViewOfMap, type MapDraft, type MapRecord, type MapSummary } from './map.ts'
 import { parsePortraitUpload, PORTRAIT, type PortraitStore } from './portrait.ts'
 import { onlineIds, type PresenceRecord } from './presence.ts'
 import { DISPLAY_NAME_MAX, isPlayerId, NAME_SEARCH, parseProfilePatch, type FoundPlayer, type ProfilePatch, type ProfileRecord } from './profile.ts'
@@ -88,6 +88,8 @@ export interface AdventureStore {
   get(ownerId: string, id: string): Promise<AdventureRecord | null>
   save(ownerId: string, id: string, draft: AdventureDraft): Promise<AdventureRecord>
   delete(ownerId: string, id: string): Promise<boolean>
+  /** Titles of the owner's adventures with a scene whose stage shows this map (VTTER-222), so the map can't be deleted. */
+  usingMap(ownerId: string, mapId: string): Promise<string[]>
 }
 
 /**
@@ -517,6 +519,10 @@ function liveView(state: LiveState, game: GameRecord, heroes: TableHero[], userI
     rev: state.rev,
     dread: state.dread,
     canSetDread: gm,
+    // The GM sees which scene and map are up; a player only learns whether there is a map to open (VTTER-222).
+    stage: gm
+      ? { map: state.stage.mapId !== null, rev: state.stage.rev, sceneId: state.stage.sceneId, mapId: state.stage.mapId }
+      : { map: state.stage.mapId !== null, rev: state.stage.rev },
     heroes: heroes.map(h => {
       const s = state.heroes[h.heroId]
       const max = maximaOf(h.sheet)
@@ -534,6 +540,55 @@ function liveView(state: LiveState, game: GameRecord, heroes: TableHero[], userI
       ? { playerId: state.lastChange.playerId, what: state.lastChange.what, at: state.lastChange.at }
       : null,
   }
+}
+
+/** Every map a scene puts on the stage must be one of the author's own (VTTER-222). An author has a few maps, so one list read. */
+async function checkStageMaps(draft: AdventureDraft, owner: string, deps: Deps) {
+  const scenes = draft.scenes.filter(sc => stageMapId(sc) !== null)
+  if (!scenes.length) return
+  const mine = new Set((await deps.maps.list(owner)).map(m => m.id))
+  const missing = scenes.find(sc => !mine.has(stageMapId(sc) as string))
+  if (missing) throw new ValidationError(`The map for scene "${missing.title}" was not found. Pick one of your maps.`)
+}
+
+/** The scenes of a Game's adventure: the GM's own (read from the GM's partition) or a built-in. */
+async function gameScenes(game: GameRecord, deps: Deps): Promise<Scene[]> {
+  if (game.adventure.source === 'own') return (await deps.adventures.get(game.ownerId, game.adventure.id))?.scenes ?? []
+  return findBuiltIn(game.adventure.id)?.scenes ?? []
+}
+
+/**
+ * The stage after a GM's change (VTTER-222). Moving to a scene puts up that scene's stage map, or clears the stage if it
+ * has none; a map named outright must be one of the GM's own, and is the GM's choice off-script.
+ */
+async function nextStage(change: Extract<LiveChangeRequest, { kind: 'stage' }>, game: GameRecord, deps: Deps): Promise<Omit<Stage, 'rev'>> {
+  let sceneMap: string | null = null
+  if (change.sceneId !== null) {
+    const scene = (await gameScenes(game, deps)).find(sc => sc.id === change.sceneId)
+    if (!scene) throw new ValidationError("That scene isn't in this Game's adventure")
+    sceneMap = stageMapId(scene)
+  }
+  if (change.mapId === undefined) return { sceneId: change.sceneId, mapId: sceneMap }
+  if (change.mapId !== null && !(await deps.maps.list(game.ownerId)).some(m => m.id === change.mapId)) {
+    throw new ValidationError('That map was not found')
+  }
+  return { sceneId: change.sceneId, mapId: change.mapId }
+}
+
+/**
+ * `GET /games/:id/stage/map` (VTTER-222): the map on the stage. The caller is already a member (checked through the
+ * member pointer). The map is read from the GM's partition, because only the GM's maps go on the stage. The GM gets the
+ * whole map; every other member gets `playerViewOfMap` (ADR 0011): no GM-only or Hidden objects, no NPCs or foes, no
+ * `note`. No map on the stage, or a map since deleted, is the same 404. A map's background image (VTTER-121) will be
+ * signed here, through the same membership check.
+ */
+async function stageMapRoute(req: Request, game: GameRecord, owner: string, deps: Deps, cors: Record<string, string>): Promise<Response> {
+  if (req.method !== 'GET') throw new HttpError(405, 'Method not allowed')
+  const stored = deps.live ? await deps.live.store.get(game.ownerId, game.id) : null
+  const mapId = stored?.stage?.mapId ?? null
+  const map = mapId ? await deps.maps.get(game.ownerId, mapId) : null
+  if (!map) throw new HttpError(404, 'There is no map on the stage')
+  return json(game.ownerId === owner ? map : playerViewOfMap(map), 200, cors)
 }
 
 /**
@@ -572,6 +627,9 @@ async function liveRoute(req: Request, game: GameRecord, ticket: boolean, owner:
   if (change.kind === 'dread') {
     if (!gm) throw new HttpError(403, 'Only the Game Master sets Dread')
     next.dread = change.dread
+  } else if (change.kind === 'stage') {
+    if (!gm) throw new HttpError(403, 'Only the Game Master changes the stage')
+    next.stage = { ...(await nextStage(change, game, deps)), rev: current.rev + 1 }
   } else {
     const hero = heroes.find(h => h.heroId === change.heroId)
     if (!hero) throw new HttpError(404, 'That hero is not at this table')
@@ -672,6 +730,13 @@ async function gamesRoute(req: Request, parts: string[], owner: string, deps: De
     const game = await games.getForMember(owner, id)
     if (!game) throw new HttpError(404, 'Game not found')
     return await liveRoute(req, game, parts.length === 4, owner, deps, cors)
+  }
+
+  // /games/:id/stage/map — the map on the stage (VTTER-222). Members only, checked first; a player gets the player view.
+  if (parts[2] === 'stage' && parts[3] === 'map' && parts.length === 4) {
+    const game = await games.getForMember(owner, id)
+    if (!game) throw new HttpError(404, 'Game not found')
+    return await stageMapRoute(req, game, owner, deps, cors)
   }
 
   // /games/:id/presence — a heartbeat while the caller has this Game open (VTTER-73, ADR 0012). Members only, and it
@@ -1112,7 +1177,7 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
       })
     }
     if (resource === 'maps') {
-      // A chapter's map link and the Game read path (with playerViewOfMap) arrive with chapters, VTTER-75.
+      // A scene names a map as its stage item, and a Game serves it through playerViewOfMap (GET /games/:id/stage/map).
       return await itemRoute(req, label, cors, {
         get: () => deps.maps.get(owner, id),
         save: async body => {
@@ -1122,12 +1187,20 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
           if (had && had.gameSet !== draft.gameSet) throw new ValidationError("A map's game can't be changed")
           return deps.maps.save(owner, id, draft)
         },
-        remove: () => deps.maps.delete(owner, id),
+        remove: async () => {
+          const usedBy = await deps.adventures.usingMap(owner, id)
+          if (usedBy.length) throw new HttpError(409, `A scene's stage shows this map in ${usedBy.map(t => `"${t}"`).join(', ')}. Pick another stage item there first.`)
+          return deps.maps.delete(owner, id)
+        },
       }, MAX_MAP_BODY_BYTES)
     }
     return await itemRoute(req, label, cors, {
       get: () => deps.adventures.get(owner, id),
-      save: body => deps.adventures.save(owner, id, parseAdventure(body)),
+      save: async body => {
+        const draft = parseAdventure(body)
+        await checkStageMaps(draft, owner, deps)
+        return deps.adventures.save(owner, id, draft)
+      },
       remove: () => deps.adventures.delete(owner, id),
     })
   } catch (err) {

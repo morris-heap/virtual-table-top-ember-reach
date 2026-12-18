@@ -41,7 +41,11 @@ export function withChanges(view: LiveView, changes: LiveChange[]): LiveView {
   let next = view
   for (const c of changes) {
     if ('dread' in c) next = { ...next, dread: c.dread }
-    else next = { ...next, heroes: next.heroes.map(h => (h.heroId === c.hero.id ? { ...h, state: { ...h.state, ...c.hero.set } } : h)) }
+    else if ('stage' in c) {
+      // Without a map named, the API picks the scene's own map, so only the scene can be shown before it answers.
+      const map = c.stage.mapId === undefined ? {} : { mapId: c.stage.mapId, map: c.stage.mapId !== null }
+      next = { ...next, stage: { ...next.stage, sceneId: c.stage.sceneId, ...map } }
+    } else next = { ...next, heroes: next.heroes.map(h => (h.heroId === c.hero.id ? { ...h, state: { ...h.state, ...c.hero.set } } : h)) }
   }
   return next
 }

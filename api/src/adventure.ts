@@ -2,7 +2,8 @@
 // owner for now: only visibilities listed in `liveVisibilities` are accepted (sharing comes with VTTER-72/73).
 import adventureData from '../../data/adventure.json'
 import character from '../../data/character.json'
-import { migrateAdventure } from './migrate.ts'
+import core from '../../data/core.json'
+import { migrateAdventure, migrateScene } from './migrate.ts'
 import { ATTRIBUTES, fail, int, list, obj, oneOf, text, type AttributeKey } from './sheet.ts'
 
 const { statMax, lineMax, nameMax, maxTraits } = adventureData.limits
@@ -21,14 +22,52 @@ export interface Scene {
   id: string
   title: string
   type: string
-  text: string
+  /** What the GM reads out. Players see it only when the GM shares it (VTTER-221). */
+  readAloud: string
+  /** Never sent to a player. A scene saved with one `text` field has it here (migrateScene). */
+  gmNotes: string
+  /** Checks the GM calls in one click (VTTER-228). Their DCs are GM-only. */
+  checks: SceneCheck[]
+  /** GM-only until the GM hands them out. */
+  rewards: SceneReward[]
   /** Enemies in this scene: an id from the adventure's `enemies`, and how many. */
   enemies: SceneEnemy[]
-  /** Ids from the adventure's `npcs`. */
+  /** Ids from the adventure's `npcs`. Which NPCs are present is GM-only until revealed. */
   npcs: string[]
+  /** What the stage shows when the GM moves to this scene: one map, one image, a slide deck, or nothing. */
+  stage: StageItem
 }
 
 export interface SceneEnemy { id: string; count: number }
+
+export interface SceneCheck {
+  id: string
+  /** A short line for the GM, like "Spot the loose plank". */
+  label: string
+  /** An Attribute as data/core.json names it ("Wits"). */
+  attribute: string
+  /** A skill from data/character.json, or '' for an Attribute-only Test. */
+  skill: string
+  /** One of data/core.json `difficulties`. */
+  dc: number
+  kind: 'single' | 'group' | 'contest'
+}
+
+export interface SceneReward { id: string; kind: 'treasure' | 'item' | 'note'; text: string }
+
+/** A map by bare UUID. Only the author's own maps for now; built-in maps come with VTTER-225. */
+export interface MapRef { source: 'own'; id: string }
+
+export type StageItem =
+  | { kind: 'none' }
+  | { kind: 'map'; map: MapRef }
+  | { kind: 'image'; imageId: string }
+  | { kind: 'slides'; imageIds: string[] }
+
+/** The map a scene's stage shows, or null. */
+export function stageMapId(scene: Pick<Scene, 'stage'>): string | null {
+  return scene.stage?.kind === 'map' ? scene.stage.map.id : null
+}
 
 /** A foe stat block (rules/gm-guide.md §2). Numbers are DCs the heroes roll against: foes have no dice. */
 export interface Enemy {
@@ -188,6 +227,66 @@ function sceneNpcs(v: unknown, field: string, known: Set<string>): string[] {
   return out
 }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+const DCS = core.difficulties.map(d => d.dc)
+const SKILLS = ['', ...character.skills, ...character.weaponSkills]
+
+function sceneChecks(v: unknown, field: string): SceneCheck[] {
+  const out = list(v, field, limits.maxSceneChecks).map((x, i): SceneCheck => {
+    const f = `${field}[${i}]`
+    const o = obj(x, f)
+    const dc = int(o.dc, `${f}.dc`, Math.min(...DCS), Math.max(...DCS))
+    if (!DCS.includes(dc)) fail(`${f}.dc must be one of ${DCS.join(', ')}`)
+    return {
+      id: parseId(o.id, `${f}.id`),
+      label: text(o.label, `${f}.label`, { min: 1, max: limits.checkLabelMax }),
+      attribute: oneOf(o.attribute, `${f}.attribute`, core.attributes, core.attributes[0]),
+      skill: oneOf(o.skill, `${f}.skill`, SKILLS, ''),
+      dc,
+      kind: oneOf(o.kind, `${f}.kind`, adventureData.checkKinds, 'single') as SceneCheck['kind'],
+    }
+  })
+  ids(field, out)
+  return out
+}
+
+function sceneRewards(v: unknown, field: string): SceneReward[] {
+  const out = list(v, field, limits.maxSceneRewards).map((x, i): SceneReward => {
+    const f = `${field}[${i}]`
+    const o = obj(x, f)
+    return {
+      id: parseId(o.id, `${f}.id`),
+      kind: oneOf(o.kind, `${f}.kind`, adventureData.rewardKinds, 'treasure') as SceneReward['kind'],
+      text: text(o.text, `${f}.text`, { min: 1, max: lineMax }),
+    }
+  })
+  ids(field, out)
+  return out
+}
+
+/** Image ids arrive with VTTER-223; until then only their shape is checked. */
+const imageId = (v: unknown, field: string) => parseId(v, field)
+
+function sceneStage(v: unknown, field: string): StageItem {
+  if (v === undefined || v === null) return { kind: 'none' }
+  const o = obj(v, field)
+  const kind = oneOf(o.kind, `${field}.kind`, adventureData.stageKinds, 'none')
+  if (kind === 'map') {
+    const m = obj(o.map, `${field}.map`)
+    const source = oneOf(m.source, `${field}.map.source`, adventureData.mapSources, 'own') as MapRef['source']
+    const id = text(m.id, `${field}.map.id`, { min: 1, max: 40 }).toLowerCase()
+    if (!UUID.test(id)) fail(`${field}.map.id must be a UUID`)
+    return { kind: 'map', map: { source, id } }
+  }
+  if (kind === 'image') return { kind: 'image', imageId: imageId(o.imageId, `${field}.imageId`) }
+  if (kind === 'slides') {
+    const imageIds = list(o.imageIds, `${field}.imageIds`, limits.maxSlides).map((x, i) => imageId(x, `${field}.imageIds[${i}]`))
+    if (!imageIds.length) fail(`${field}.imageIds needs at least one image`)
+    return { kind: 'slides', imageIds }
+  }
+  return { kind: 'none' }
+}
+
 export function parseAdventure(body: unknown): AdventureDraft {
   const b = obj(body, 'body')
   const { min, max } = character.levels
@@ -205,8 +304,9 @@ export function parseAdventure(body: unknown): AdventureDraft {
   const npcIds = new Set(npcs.map(n => n.id))
 
   const seen = new Set<string>()
-  const scenes = list(b.scenes, 'scenes', limits.maxScenes).map((s, i) => {
-    const o = obj(s, `scenes[${i}]`)
+  const scenes = list(b.scenes, 'scenes', limits.maxScenes).map((s, i): Scene => {
+    // A save from a tab that still runs the old app sends one `text` field: it becomes GM notes (VTTER-222).
+    const o = migrateScene(obj(s, `scenes[${i}]`))
     const id = text(o.id, `scenes[${i}].id`, { min: 1, max: 40 })
     if (!SCENE_ID.test(id)) fail(`scenes[${i}].id must be lowercase letters, digits and dashes`)
     if (seen.has(id)) fail(`scenes[${i}].id "${id}" is used twice`)
@@ -215,9 +315,13 @@ export function parseAdventure(body: unknown): AdventureDraft {
       id,
       title: text(o.title, `scenes[${i}].title`, { min: 1, max: limits.titleMax }),
       type: oneOf(o.type, `scenes[${i}].type`, adventureData.sceneTypes, adventureData.sceneTypes[0]),
-      text: text(o.text, `scenes[${i}].text`, { max: limits.textMax }),
+      readAloud: text(o.readAloud, `scenes[${i}].readAloud`, { max: limits.readAloudMax }),
+      gmNotes: text(o.gmNotes, `scenes[${i}].gmNotes`, { max: limits.gmNotesMax }),
+      checks: sceneChecks(o.checks, `scenes[${i}].checks`),
+      rewards: sceneRewards(o.rewards, `scenes[${i}].rewards`),
       enemies: sceneEnemies(o.enemies, `scenes[${i}].enemies`, enemyIds),
       npcs: sceneNpcs(o.npcs, `scenes[${i}].npcs`, npcIds),
+      stage: sceneStage(o.stage, `scenes[${i}].stage`),
     }
   })
 

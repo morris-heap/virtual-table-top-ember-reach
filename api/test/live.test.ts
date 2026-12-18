@@ -71,7 +71,7 @@ describe('Dread', () => {
   it('starts at the number of players: everyone but the GM, or the one player in a solo Game (§6.8)', () => {
     expect(startingDread(4, false)).toBe(3 * core.dread.startPerPlayer)
     expect(startingDread(1, true)).toBe(core.dread.startPerPlayer)
-    expect(emptyState(5, false)).toEqual({ rev: 0, dread: 4, heroes: {}, lastChange: null, updatedAt: '' })
+    expect(emptyState(5, false)).toEqual({ rev: 0, dread: 4, stage: { sceneId: null, mapId: null, rev: 0 }, heroes: {}, lastChange: null, updatedAt: '' })
   })
 })
 
@@ -98,8 +98,8 @@ describe('parseLiveChange', () => {
 
   it('refuses a request that names a result rather than a value to set (#6), and every malformed shape', () => {
     expect(() => parseLiveChange({ rev: 1, hero: { id: HERO, set: { damage: 5 } } })).toThrow(/can't change damage/)
-    expect(() => parseLiveChange({ rev: 1, action: 'deal 5 to hero X' })).toThrow(/either dread or hero/)
-    expect(() => parseLiveChange({ rev: 1, dread: 1, hero: { id: HERO, set: { grit: 1 } } })).toThrow(/either dread or hero/)
+    expect(() => parseLiveChange({ rev: 1, action: 'deal 5 to hero X' })).toThrow(/one of dread, hero or stage/)
+    expect(() => parseLiveChange({ rev: 1, dread: 1, hero: { id: HERO, set: { grit: 1 } } })).toThrow(/one of dread, hero or stage/)
     expect(() => parseLiveChange({ dread: 1 })).toThrow(/rev/)
     expect(() => parseLiveChange({ rev: 1, dread: gameData.live.dreadMax + 1 })).toThrow(/dread/)
     expect(() => parseLiveChange({ rev: 1, dread: -1 })).toThrow(/dread/)

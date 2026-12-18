@@ -138,5 +138,7 @@ export const gamesApi = {
   /** A direct change, sent from change number `rev`. A 409 means someone changed it first: read it again. */
   changeLive: (id: string, rev: number, change: LiveChange) => call<LiveView>('POST', `/games/${id}/live`, { rev, ...change }),
   /** A single-use ticket to open the Game's socket, and the socket's address. */
+  /** The map on the stage (VTTER-222): the whole map for the GM, the player view for everyone else. 404 when none. */
+  stageMap: (id: string) => call<MapDoc>('GET', `/games/${id}/stage/map`),
   liveTicket: (id: string) => call<{ ticket: string; url: string; expiresIn: number }>('POST', `/games/${id}/live/ticket`),
 }

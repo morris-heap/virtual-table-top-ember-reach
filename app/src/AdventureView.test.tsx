@@ -47,7 +47,8 @@ describe('a built-in adventure page', () => {
   it('fetches and shows the full adventure when the spoiler button is pressed', async () => {
     render(<AdventureView auth={{} as never} slug="cold-bell" />)
     fireEvent.click(await screen.findByRole('button', { name: 'Show the full adventure (spoilers)' }))
-    expect(await screen.findByText('The bell is cursed.')).toBeInTheDocument()
+    // A scene's old one `text` field shows as GM notes (VTTER-222).
+    expect(await screen.findByText(/The bell is cursed\./)).toHaveTextContent('GM notes: The bell is cursed.')
     expect(screen.getByText('The abbot lied.')).toBeInTheDocument()
     expect(fetchFull).toHaveBeenCalledOnce()
     expect(fetchFull).toHaveBeenCalledWith('cold-bell')

@@ -92,6 +92,7 @@ class MemoryAdventures implements AdventureStore {
     return r
   }
   async delete() { return false }
+  async usingMap() { return [] }
 }
 
 const verifyToken = async (token: string) => (token.startsWith('token-') ? token.slice('token-'.length) : null)
