@@ -426,7 +426,10 @@ async function tableHeroes(game: GameRecord, deps: Deps) {
     const sheet = await deps.store.get(memberId, heroId)
     return sheet ? { memberId, heroId, sheet } : null
   }))
-  return rows.filter(r => r !== null)
+  // In the Game's member order, so the table doesn't reshuffle on every read: heroesOf reads with BatchGetItem, which
+  // returns items in no particular order.
+  const order = new Map(game.memberIds.map((m, i) => [m, i]))
+  return rows.filter(r => r !== null).sort((a, b) => (order.get(a.memberId) ?? 0) - (order.get(b.memberId) ?? 0))
 }
 
 type TableHero = Awaited<ReturnType<typeof tableHeroes>>[number]
