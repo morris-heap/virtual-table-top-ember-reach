@@ -1,36 +1,37 @@
 // The live shared table (VTTER-87, docs/adr/0017-live-shared-table.md): pure helpers for the Game page. The API holds the
 // state, checks every change and decides who may make it; these only shape what the page shows and when it re-reads.
 // Numbers come from /data, so the app and the API agree.
-import core from '../../../data/core.json'
 import gameData from '../../../data/game.json'
-import type { Chips, LiveChange, LiveHero, LiveView } from '../api/types.ts'
+import { apartCount, liveDefinition, tokenCount, type LiveProp } from '../../../api/src/live-props.ts'
+import type { LiveChange, LiveHero, LiveValue, LiveView } from '../api/types.ts'
 
 export const LIVE = gameData.live
-export const CHIPS = core.chips
-export type ChipColour = 'white' | 'red' | 'blue'
-export const CHIP_COLOURS: { id: ChipColour; worth: number }[] = CHIPS.colours as { id: ChipColour; worth: number }[]
+export { liveDefinition, tokenCount, tokenWorth, type LiveProp } from '../../../api/src/live-props.ts'
 
 /** The page pings its socket this often, inside API Gateway's 10-minute idle timeout. */
 export const PING_MS = LIVE.pingSeconds * 1000
 
-/** Chips that count toward the cap. Mythic chips sit outside it (§6.7). */
-export const chipCount = (c: Chips) => CHIP_COLOURS.reduce((n, { id }) => n + c[id], 0)
-/** What the chips are worth in Heat. */
-export const chipWorth = (c: Chips) => CHIP_COLOURS.reduce((n, { id, worth }) => n + c[id] * worth, 0)
+/** A tokens value, read safely. */
+export const tokensOf = (v: LiveValue | undefined): Record<string, number> =>
+  v && typeof v === 'object' && !Array.isArray(v) ? v : {}
 
-/** Mythic chips held across the table, so a page can grey out "+" once both are out. */
-export const mythicHeld = (heroes: LiveHero[]) => heroes.reduce((n, h) => n + h.state.chips.mythic, 0)
+/** What the table holds apart of a tokens property, so a page can grey out "+" once all of it is out. */
+export const apartHeld = (p: LiveProp, heroes: LiveHero[]) => heroes.reduce((n, h) => n + apartCount(p, h.state[p.id]), 0)
 
-/** Can this hero take one more chip of a colour? Mythic chips are limited by how many exist, not by the cap. */
-export function canTakeChip(hero: LiveHero, colour: ChipColour | 'mythic', heroes: LiveHero[]): boolean {
-  if (colour === 'mythic') return mythicHeld(heroes) < CHIPS.mythicTotal
-  return chipCount(hero.state.chips) < hero.max.chipCap
+/** Can this hero take one more token of a colour? One held apart is limited by the table's total, the rest by the maximum. */
+export function canTakeToken(p: LiveProp, hero: LiveHero, colour: string, heroes: LiveHero[]): boolean {
+  if (p.apart && colour === p.apart.id) return apartHeld(p, heroes) < p.apart.tableTotal
+  const max = hero.max[p.id]
+  return max === null || max === undefined || tokenCount(p, tokensOf(hero.state[p.id])) < max
 }
 
-/** The hero's chips with one more (or one fewer) of a colour, never below zero. */
-export function stepChips(c: Chips, colour: ChipColour | 'mythic', by: 1 | -1): Chips {
-  return { ...c, [colour]: Math.max(0, c[colour] + by) }
+/** The tokens with one more (or one fewer) of a colour, never below zero. */
+export function stepTokens(v: Record<string, number>, colour: string, by: 1 | -1): Record<string, number> {
+  return { ...v, [colour]: Math.max(0, (v[colour] ?? 0) + by) }
 }
+
+/** The live properties of the view's GameSet: the hero's, then the table's. */
+export const propsOf = (view: Pick<LiveView, 'gameSet'>) => liveDefinition(view.gameSet)
 
 /**
  * The table as it will look once the API accepts these changes, so a click shows at once instead of after the round trip.
@@ -40,7 +41,7 @@ export function stepChips(c: Chips, colour: ChipColour | 'mythic', by: 1 | -1): 
 export function withChanges(view: LiveView, changes: LiveChange[]): LiveView {
   let next = view
   for (const c of changes) {
-    if ('dread' in c) next = { ...next, dread: c.dread }
+    if ('table' in c) next = { ...next, table: { ...next.table, ...c.table } }
     else if ('stage' in c) {
       // Without a map named, the API picks the scene's own map, so only the scene can be shown before it answers.
       const map = c.stage.mapId === undefined ? {} : { mapId: c.stage.mapId, map: c.stage.mapId !== null }

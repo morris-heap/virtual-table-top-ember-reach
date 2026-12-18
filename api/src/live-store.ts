@@ -22,6 +22,9 @@ export const CONNECTION_LOOKUP_OWNER = '_conn'
 
 const ttlFrom = (nowMs: number, seconds: number) => Math.floor(nowMs / 1000) + seconds
 
+/** The live item's own attributes, apart from the table's values. */
+const ITEM_FIELDS = ['ownerId', 'id', 'kind', 'rev', 'runId', 'stage', 'heroes', 'lastChange', 'updatedAt', 'table']
+
 export class DynamoLiveStore implements LiveStore {
   constructor(private db: DynamoDBDocumentClient, private table: string) {}
 
@@ -34,7 +37,9 @@ export class DynamoLiveStore implements LiveStore {
     return {
       rev: Number(it.rev),
       runId: String(it.runId ?? ''),
-      dread: Number(it.dread),
+      // An item written before the table's values were grouped keeps them at its top level; `normalizeTable` picks the
+      // GameSet's own out of whatever else is there.
+      table: (it.table ?? Object.fromEntries(Object.entries(it).filter(([k]) => !ITEM_FIELDS.includes(k)))) as LiveState['table'],
       // An item written before VTTER-222 has no stage: nothing is on it.
       stage: {
         sceneId: (it.stage?.sceneId ?? null) as string | null,
@@ -57,14 +62,14 @@ export class DynamoLiveStore implements LiveStore {
       await guard(() => this.db.send(new UpdateCommand({
         TableName: this.table,
         Key: { ownerId: gmId, id: LIVE_PREFIX + gameId },
-        UpdateExpression: 'SET #kind = :k, #rev = :rev, #run = :run, #dread = :dread, #stage = :stage, #heroes = :heroes, #last = :last, #upd = :upd',
+        UpdateExpression: 'SET #kind = :k, #rev = :rev, #run = :run, #table = :table, #stage = :stage, #heroes = :heroes, #last = :last, #upd = :upd',
         ConditionExpression: first ? 'attribute_not_exists(#id)' : '#rev = :prev',
         ExpressionAttributeNames: {
-          '#kind': 'kind', '#rev': 'rev', '#run': 'runId', '#dread': 'dread', '#stage': 'stage', '#heroes': 'heroes', '#last': 'lastChange', '#upd': 'updatedAt',
+          '#kind': 'kind', '#rev': 'rev', '#run': 'runId', '#table': 'table', '#stage': 'stage', '#heroes': 'heroes', '#last': 'lastChange', '#upd': 'updatedAt',
           ...(first ? { '#id': 'id' } : {}),
         },
         ExpressionAttributeValues: {
-          ':k': 'live', ':rev': state.rev, ':run': state.runId, ':dread': state.dread, ':stage': { sceneId: state.stage.sceneId, mapId: state.stage.mapId, rev: state.stage.rev }, ':heroes': state.heroes,
+          ':k': 'live', ':rev': state.rev, ':run': state.runId, ':table': state.table, ':stage': { sceneId: state.stage.sceneId, mapId: state.stage.mapId, rev: state.stage.rev }, ':heroes': state.heroes,
           ':last': state.lastChange, ':upd': state.updatedAt, ...(first ? {} : { ':prev': state.rev - 1 }),
         },
       })))

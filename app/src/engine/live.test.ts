@@ -3,56 +3,59 @@ import { describe, expect, it } from 'vitest'
 import core from '../../../data/core.json'
 import gameData from '../../../data/game.json'
 import type { LiveHero, LiveView } from '../api/types.ts'
-import { canTakeChip, chipCount, chipWorth, mythicHeld, PING_MS, reconnectDelay, socketAction, socketAddress, stepChips, withChanges } from './live.ts'
+import { apartHeld, canTakeToken, liveDefinition, PING_MS, reconnectDelay, socketAction, socketAddress, stepTokens, tokenCount, tokenWorth, withChanges } from './live.ts'
+
+// Emberreach's tokens property (chips), read from its GameSet the way the page reads it.
+const chips = liveDefinition('emberreach').hero.find(p => p.type === 'tokens')!
 
 const none = { white: 0, red: 0, blue: 0, mythic: 0 }
 const hero = (chips = none, cap = 6): LiveHero => ({
-  heroId: 'h', canEdit: true, max: { grit: 10, ember: 3, woundSlots: 3, chipCap: cap },
+  heroId: 'h', canEdit: true, max: { grit: 10, ember: 3, wounds: 3, chips: cap },
   state: { grit: 10, ember: 3, wounds: [], deathFails: 0, down: false, stable: false, supplyDie: 'd8', chips, conditions: [], oathSpent: false, oathbreaks: 0, leftPlay: null },
 })
 
 describe('chips', () => {
   it('counts chips toward the cap without Mythic ones, and their worth from core.json', () => {
     const c = { white: 1, red: 2, blue: 1, mythic: 2 }
-    expect(chipCount(c)).toBe(4)
+    expect(tokenCount(chips, c)).toBe(4)
     const worth = Object.fromEntries(core.chips.colours.map(x => [x.id, x.worth]))
-    expect(chipWorth(c)).toBe(worth.white + 2 * worth.red + worth.blue)
+    expect(tokenWorth(chips, c)).toBe(worth.white + 2 * worth.red + worth.blue)
   })
 
   it('stops a colour at the cap, but not a Mythic chip, which is limited by how many exist', () => {
     const full = hero({ ...none, white: 6 }, 6)
-    expect(canTakeChip(full, 'red', [full])).toBe(false)
-    expect(canTakeChip(full, 'mythic', [full])).toBe(true)
-    expect(canTakeChip(hero(none, 6), 'blue', [hero()])).toBe(true)
+    expect(canTakeToken(chips, full, 'red', [full])).toBe(false)
+    expect(canTakeToken(chips, full, 'mythic', [full])).toBe(true)
+    expect(canTakeToken(chips, hero(none, 6), 'blue', [hero()])).toBe(true)
   })
 
   it('stops Mythic chips once every one at the table is held', () => {
     const a = hero({ ...none, mythic: core.chips.mythicTotal })
     const b = hero()
-    expect(mythicHeld([a, b])).toBe(core.chips.mythicTotal)
-    expect(canTakeChip(b, 'mythic', [a, b])).toBe(false)
+    expect(apartHeld(chips, [a, b])).toBe(core.chips.mythicTotal)
+    expect(canTakeToken(chips, b, 'mythic', [a, b])).toBe(false)
   })
 
   it('steps one colour up or down, never below zero', () => {
-    expect(stepChips(none, 'red', 1)).toEqual({ ...none, red: 1 })
-    expect(stepChips(none, 'mythic', -1)).toEqual(none)
+    expect(stepTokens(none, 'red', 1)).toEqual({ ...none, red: 1 })
+    expect(stepTokens(none, 'mythic', -1)).toEqual(none)
   })
 })
 
 describe('withChanges', () => {
-  const view: LiveView = { rev: 3, dread: 2, canSetDread: true, stage: { map: false, rev: 0 }, heroes: [{ ...hero(), heroId: 'a' }, { ...hero(), heroId: 'b' }], lastChange: null }
+  const view: LiveView = { rev: 3, gameSet: 'emberreach', table: { dread: 2 }, canSetTable: true, stage: { map: false, rev: 0 }, heroes: [{ ...hero(), heroId: 'a' }, { ...hero(), heroId: 'b' }], lastChange: null }
 
   it('shows changes still on their way over the last read, in order, and leaves the read alone', () => {
     const shown = withChanges(view, [
-      { dread: 4 },
+      { table: { dread: 4 } },
       { hero: { id: 'a', set: { chips: { ...none, red: 1 } } } },
       { hero: { id: 'a', set: { chips: { ...none, red: 2 }, grit: 7 } } },
     ])
-    expect(shown.dread).toBe(4)
+    expect(shown.table.dread).toBe(4)
     expect(shown.heroes[0].state).toMatchObject({ grit: 7, ember: 3, chips: { ...none, red: 2 } })
     expect(shown.heroes[1]).toEqual(view.heroes[1])
     expect(shown.rev).toBe(3)
-    expect(view.dread).toBe(2)
+    expect(view.table.dread).toBe(2)
     expect(view.heroes[0].state.chips).toEqual(none)
   })
 
@@ -91,7 +94,7 @@ describe('reconnecting', () => {
 })
 
 describe('withChanges and the stage (VTTER-222)', () => {
-  const view: LiveView = { rev: 3, dread: 2, canSetDread: true, stage: { map: true, rev: 2, sceneId: 'a', mapId: 'm1' }, heroes: [], lastChange: null }
+  const view: LiveView = { rev: 3, gameSet: 'emberreach', table: { dread: 2 }, canSetTable: true, stage: { map: true, rev: 2, sceneId: 'a', mapId: 'm1' }, heroes: [], lastChange: null }
 
   it("shows the scene at once, and leaves the map to the API when the GM didn't name one", () => {
     expect(withChanges(view, [{ stage: { sceneId: 'b' } }]).stage).toEqual({ map: true, rev: 2, sceneId: 'b', mapId: 'm1' })

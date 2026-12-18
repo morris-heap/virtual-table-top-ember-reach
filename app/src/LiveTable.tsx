@@ -1,23 +1,18 @@
-// The live table on a Game page (VTTER-87): the GM's Dread pot and each hero's live state and chips, the same for every
-// member and updated as anyone changes them. You can change your own hero; the GM can change every hero and the Dread.
-// Everyone else's rows are read-only. The API enforces all of this; the page only hides controls you can't use.
-// The GM can end the adventure, which writes each hero's Wounds, Supply and leaving play back to their sheet (VTTER-229).
+// The live table on a Game page (VTTER-87): the table's own values (Dread, in Emberreach) and each hero's live state, the
+// same for every member and updated as anyone changes them. You can change your own hero; the GM can change every hero
+// and the table's values. Everyone else's rows are read-only. The API enforces all of this; the page only hides controls
+// you can't use. The GM can end the adventure, which writes back what the GameSet says (VTTER-229).
+//
+// What a row shows comes from the Game's GameSet (data/gamesets/<id>/hero.json; GameSet alignment, 2026-12-18): one
+// control per live property, by its type. So this page names no game's stats, and another GameSet needs no change here.
 import { useState } from 'react'
-import type { EndResult, Game, HeroLiveState, LiveHero } from './api/types.ts'
-import { CHIP_COLOURS, canTakeChip, chipCount, chipWorth, LIVE, stepChips, type ChipColour } from './engine/live.ts'
+import type { EndResult, Game, LiveHero, LiveValue } from './api/types.ts'
+import { canTakeToken, liveDefinition, stepTokens, tokenCount, tokensOf, tokenWorth, type LiveProp } from './engine/live.ts'
 import { memberName } from './engine/game.ts'
 import { describeWriteBack } from './engine/writeBack.ts'
 import type { LiveTable as Live } from './useLiveTable.ts'
-import supplyData from '../../data/character.json'
-import coreData from '../../data/core.json'
-import heroData from '../../data/gamesets/emberreach/hero.json'
 
-const SUPPLY_DICE: string[] = supplyData.supplyDice
-const CONDITIONS: string[] = coreData.conditions
-const OATHBREAKS_MAX = coreData.oathbreaks.max
-const LEFT_PLAY = heroData.leftPlay.causes
-const titleCase = (id: string) => id[0].toUpperCase() + id.slice(1)
-const colourName = (c: ChipColour | 'mythic') => c[0].toUpperCase() + c.slice(1)
+const label = (p: LiveProp, id: string) => p.options.find(o => o.id === id)?.label ?? id
 
 function Step({ label, value, show, canLower, canRaise, editable, onChange }: {
   label: string; value: number; show?: string; canLower: boolean; canRaise: boolean; editable: boolean
@@ -33,108 +28,133 @@ function Step({ label, value, show, canLower, canRaise, editable, onChange }: {
   )
 }
 
-function HeroRow({ hero, name, heroes, set }: {
-  hero: LiveHero; name: string; heroes: LiveHero[]; set: (patch: Partial<HeroLiveState>) => void
+/** One live property's control, by its type. `who` names the row ("Ash", or nothing for the table's own values). */
+function Prop({ p, value, max, who, edit, heroes, hero, set }: {
+  p: LiveProp; value: LiveValue | undefined; max: number | null; who: string; edit: boolean
+  heroes: LiveHero[]; hero?: LiveHero; set: (v: LiveValue) => void
 }) {
-  const s = hero.state
-  const edit = hero.canEdit
-  return (
-    <li className="row live-hero">
-      <b>{name}</b>
-      <div className="live-stats">
-        <span className="live-stat">Grit{' '}
+  const name = who ? `${who} ${p.label}` : p.label
+  const top = (n: number) => Math.min(p.limit, max ?? p.limit, n)
+  switch (p.type) {
+    case 'count': {
+      const n = typeof value === 'number' ? value : 0
+      const cap = max ?? p.limit
+      return (
+        <span className="live-stat">{p.label}{' '}
           <Step
-            label={`${name} Grit`} value={s.grit} show={hero.max.grit === null ? `${s.grit}` : `${s.grit} / ${hero.max.grit}`}
-            canLower={s.grit > 0} canRaise={hero.max.grit === null || s.grit < hero.max.grit} editable={edit}
-            onChange={grit => set({ grit })}
+            label={name} value={n} show={max === null ? undefined : `${n} / ${max}`}
+            canLower={n > 0} canRaise={n < cap} editable={edit} onChange={set}
           />
         </span>
-        <span className="live-stat">Ember{' '}
-          <Step
-            label={`${name} Ember`} value={s.ember} show={hero.max.ember === null ? `${s.ember}` : `${s.ember} / ${hero.max.ember}`}
-            canLower={s.ember > 0} canRaise={hero.max.ember === null || s.ember < hero.max.ember} editable={edit}
-            onChange={ember => set({ ember })}
-          />
-        </span>
-        <span className="live-stat">Wounds{' '}
-          <Step
-            label={`${name} Wounds`} value={s.wounds.length} show={`${s.wounds.length} / ${hero.max.woundSlots}`}
-            canLower={s.wounds.length > 0} canRaise={s.wounds.length < hero.max.woundSlots} editable={edit}
-            // A new Wound's Attribute is rolled at the table (§6.6); it is recorded on the sheet for now.
-            onChange={n => set({ wounds: n > s.wounds.length ? [...s.wounds, ''] : s.wounds.slice(0, n) })}
-          />
-        </span>
-        <label className="live-stat">
-          <span>Supply</span>{' '}
-          {edit
-            ? (
-              <select value={s.supplyDie} onChange={e => set({ supplyDie: e.target.value })} aria-label={`${name} Supply die`}>
-                {SUPPLY_DICE.map(d => <option key={d} value={d}>{d}</option>)}
-              </select>
-            )
-            : <span className="live-value">{s.supplyDie}</span>}
-        </label>
+      )
+    }
+    case 'flag':
+      return (
         <label className="check live-stat">
-          <input type="checkbox" checked={s.down} disabled={!edit} onChange={e => set({ down: e.target.checked })} />
-          <span>Down</span>
+          <input type="checkbox" checked={value === true} disabled={!edit} onChange={e => set(e.target.checked)} />
+          <span>{p.label}</span>
         </label>
-        <label className="check live-stat">
-          <input type="checkbox" checked={s.oathSpent} disabled={!edit} onChange={e => set({ oathSpent: e.target.checked })} />
-          <span>Oath spent</span>
-        </label>
-        <span className="live-stat">Oathbreaks{' '}
+      )
+    case 'list': {
+      const list = Array.isArray(value) ? value : []
+      const cap = top(p.length)
+      return (
+        <span className="live-stat">{p.label}{' '}
           <Step
-            label={`${name} Oathbreaks`} value={s.oathbreaks} canLower={s.oathbreaks > 0} canRaise={s.oathbreaks < OATHBREAKS_MAX}
-            editable={edit} onChange={oathbreaks => set({ oathbreaks })}
+            label={name} value={list.length} show={`${list.length} / ${cap}`}
+            canLower={list.length > 0} canRaise={list.length < cap} editable={edit}
+            // A new item is blank when the GameSet allows it (it is rolled at the table), else the first option.
+            onChange={n => set(n > list.length ? [...list, p.blank ? '' : p.options[0].id] : list.slice(0, n))}
           />
         </span>
+      )
+    }
+    case 'ladder':
+    case 'choice': {
+      const v = typeof value === 'string' ? value : null
+      return (
         <label className="live-stat">
-          <span>Left play</span>{' '}
+          <span>{p.label}</span>{' '}
           {edit
             ? (
               <select
-                value={s.leftPlay ?? ''} aria-label={`${name} left play`}
-                onChange={e => set({ leftPlay: e.target.value || null })}
+                value={v ?? ''} aria-label={name}
+                onChange={e => set(p.type === 'choice' ? e.target.value || null : e.target.value)}
               >
-                <option value="">No</option>
-                {LEFT_PLAY.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
+                {p.type === 'choice' && <option value="">No</option>}
+                {p.options.map(o => <option key={o.id} value={o.id}>{o.label}</option>)}
               </select>
             )
-            : <span className="live-value">{LEFT_PLAY.find(c => c.id === s.leftPlay)?.label ?? 'No'}</span>}
+            : <span className="live-value">{v ? label(p, v) : 'No'}</span>}
         </label>
-      </div>
-      <div className="live-conditions" aria-label={`${name} conditions`}>
-        {edit
-          ? CONDITIONS.map(c => (
-            <label key={c} className="check">
-              <input
-                type="checkbox" checked={s.conditions.includes(c)}
-                onChange={e => set({ conditions: e.target.checked ? [...s.conditions, c] : s.conditions.filter(x => x !== c) })}
+      )
+    }
+    case 'set': {
+      const list = Array.isArray(value) ? value : []
+      return (
+        <div className="live-set" aria-label={name}>
+          {edit
+            ? p.options.map(o => (
+              <label key={o.id} className="check">
+                <input
+                  type="checkbox" checked={list.includes(o.id)}
+                  onChange={e => set(e.target.checked ? [...list, o.id] : list.filter(x => x !== o.id))}
+                />
+                <span>{o.label}</span>
+              </label>
+            ))
+            : <span className="muted">{list.length ? list.map(x => label(p, x)).join(', ') : `No ${p.label.toLowerCase()}`}</span>}
+        </div>
+      )
+    }
+    case 'tokens': {
+      const t = tokensOf(value)
+      const colours = [...p.colours.map(c => ({ id: c.id, label: c.label })), ...(p.apart ? [{ id: p.apart.id, label: p.apart.label }] : [])]
+      return (
+        <div className="live-tokens" aria-label={name}>
+          {colours.map(c => (
+            <span key={c.id} className={`live-token live-token-${c.id}`}>
+              {c.label}{' '}
+              <Step
+                label={`${name} ${c.id}`} value={t[c.id] ?? 0}
+                canLower={(t[c.id] ?? 0) > 0} canRaise={hero ? canTakeToken(p, hero, c.id, heroes) : true} editable={edit}
+                onChange={n => set(stepTokens(t, c.id, n > (t[c.id] ?? 0) ? 1 : -1))}
               />
-              <span>{titleCase(c)}</span>
-            </label>
-          ))
-          : <span className="muted">{s.conditions.length ? s.conditions.map(titleCase).join(', ') : 'No conditions'}</span>}
-      </div>
-      <div className="live-chips" aria-label={`${name} chips`}>
-        {[...CHIP_COLOURS.map(c => c.id), 'mythic' as const].map(colour => (
-          <span key={colour} className={`live-chip live-chip-${colour}`}>
-            {colourName(colour)}{' '}
-            <Step
-              label={`${name} ${colour} chips`} value={s.chips[colour]}
-              canLower={s.chips[colour] > 0} canRaise={canTakeChip(hero, colour, heroes)} editable={edit}
-              onChange={n => set({ chips: stepChips(s.chips, colour, n > s.chips[colour] ? 1 : -1) })}
-            />
+            </span>
+          ))}
+          <span className="muted">
+            {tokenCount(p, t)}{max === null ? '' : ` of ${max}`} {p.label.toLowerCase()}
+            {p.worthLabel && ` · worth ${tokenWorth(p, t)} ${p.worthLabel}`}
           </span>
-        ))}
-        <span className="muted">{chipCount(s.chips)} of {hero.max.chipCap} chips · worth {chipWorth(s.chips)} Heat</span>
-      </div>
+        </div>
+      )
+    }
+  }
+}
+
+function HeroRow({ props, hero, name, heroes, set }: {
+  props: LiveProp[]; hero: LiveHero; name: string; heroes: LiveHero[]; set: (patch: Record<string, LiveValue>) => void
+}) {
+  // Values that take a line of their own (sets and tokens) go under the row's short ones.
+  const wide = (p: LiveProp) => p.type === 'set' || p.type === 'tokens'
+  const one = (p: LiveProp) => (
+    <Prop
+      key={p.id} p={p} value={hero.state[p.id]} max={hero.max[p.id] ?? null} who={name} edit={hero.canEdit}
+      heroes={heroes} hero={hero} set={v => set({ [p.id]: v })}
+    />
+  )
+  return (
+    <li className="row live-hero">
+      <b>{name}</b>
+      <div className="live-stats">{props.filter(p => !wide(p)).map(one)}</div>
+      {props.filter(wide).map(one)}
     </li>
   )
 }
 
 /** The GM's control to end the adventure: asks once, then shows what was written back. */
-function EndAdventure({ end }: { end: Live['end'] }) {
+function EndAdventure({ end, gameSet }: { end: Live['end']; gameSet?: string }) {
+  const written = liveDefinition(gameSet).hero.filter(p => p.writeBack).map(p => p.label).join(', ')
   const [asking, setAsking] = useState(false)
   const [working, setWorking] = useState(false)
   const [result, setResult] = useState<EndResult | null>(null)
@@ -151,8 +171,8 @@ function EndAdventure({ end }: { end: Live['end'] }) {
         ? <button type="button" onClick={() => { setAsking(true); setResult(null) }}>End the adventure…</button>
         : (
           <p className="notice">
-            Ending the adventure writes each character's Wounds, Supply die and leaving play to their sheet. Grit and Ember
-            go back to full, and the table starts fresh.{' '}
+            Ending the adventure writes each character's {written} to their sheet. Everything else goes back to the
+            start, and the table starts fresh.{' '}
             <button type="button" disabled={working} onClick={() => void confirm()}>End it and write back</button>{' '}
             <button type="button" disabled={working} onClick={() => setAsking(false)}>Cancel</button>
           </p>
@@ -160,7 +180,7 @@ function EndAdventure({ end }: { end: Live['end'] }) {
       {result && (
         <div role="status">
           <p>The adventure ended.</p>
-          {result.heroes.length > 0 && <ul>{result.heroes.map(r => <li key={r.heroId}>{r.name}: {describeWriteBack(r)}</li>)}</ul>}
+          {result.heroes.length > 0 && <ul>{result.heroes.map(r => <li key={r.heroId}>{r.name}: {describeWriteBack(r.changes, gameSet)}</li>)}</ul>}
         </div>
       )}
     </div>
@@ -169,6 +189,7 @@ function EndAdventure({ end }: { end: Live['end'] }) {
 
 export default function LiveTable({ game, table }: { game: Game; table: Live }) {
   const { live, error, connected, change } = table
+  const def = liveDefinition(live?.gameSet ?? game.gameSet)
   const names = new Map(game.members.filter(m => m.hero).map(m => [m.hero!.id, m.hero!.name]))
   const who = (playerId: string) => {
     const m = game.members.find(x => x.playerId === playerId)
@@ -184,19 +205,21 @@ export default function LiveTable({ game, table }: { game: Game; table: Live }) 
         ? <p className="muted">{error ?? 'Loading the table…'}</p>
         : (
           <>
-            <p className="live-stat">Dread{' '}
-              <Step
-                label="Dread" value={live.dread} canLower={live.dread > 0} canRaise={live.dread < LIVE.dreadMax} editable={live.canSetDread}
-                onChange={dread => void change({ dread })}
-              />
-            </p>
+            {def.table.map(p => (
+              <p key={p.id} className="live-stat-line">
+                <Prop
+                  p={p} value={live.table[p.id]} max={null} who="" edit={live.canSetTable} heroes={live.heroes}
+                  set={v => void change({ table: { [p.id]: v } })}
+                />
+              </p>
+            ))}
             {live.heroes.length === 0
               ? <p className="muted">No characters at the table yet.</p>
               : (
                 <ul className="rows">
                   {live.heroes.map(h => (
                     <HeroRow
-                      key={h.heroId} hero={h} name={names.get(h.heroId) ?? 'A character'} heroes={live.heroes}
+                      key={h.heroId} props={def.hero} hero={h} name={names.get(h.heroId) ?? 'A character'} heroes={live.heroes}
                       set={patch => void change({ hero: { id: h.heroId, set: patch } })}
                     />
                   ))}
@@ -208,7 +231,7 @@ export default function LiveTable({ game, table }: { game: Game; table: Live }) 
                 {who(live.lastChange.playerId) && ` (by ${who(live.lastChange.playerId)})`}
               </p>
             )}
-            {live.canSetDread && <EndAdventure end={table.end} />}
+            {live.canSetTable && <EndAdventure end={table.end} gameSet={live.gameSet} />}
             {error && <p className="notice error" role="alert">{error}</p>}
           </>
         )}

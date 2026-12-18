@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest'
 import character from '../../data/character.json'
 import hero from '../../data/gamesets/emberreach/hero.json'
 import { maximaOf, normalizeHero, startingState, type HeroLive } from '../src/live.ts'
-import { parseSheet } from '../src/sheet.ts'
-import { applyWriteBack, isEmpty, writeBackKey, writeBackOf } from '../src/write-back.ts'
+import { parseSheet, type CharacterSheet } from '../src/sheet.ts'
+import { applyWriteBack, isEmpty, writeBackKey, writeBackOf, type PropDelta, type WriteBackDelta } from '../src/write-back.ts'
 
 const SUPPLY = character.supplyDice
 const [DIED, LOST] = hero.leftPlay.causes.map(c => c.id)
@@ -13,22 +13,32 @@ const sheet = (wounds: string[] = [], supplyDie = SUPPLY[0]) =>
   parseSheet({ name: 'Ash', level: 1, calling: 'Rifter', ancestry: 'Human', wounds, supplyDie })
 
 /** The hero came in with `sheet`, then the table changed some of its live values. */
-const played = (from: ReturnType<typeof sheet>, set: Partial<HeroLive>): HeroLive => ({ ...startingState(from, 'sub-1'), ...set })
+const played = (from: ReturnType<typeof sheet>, set: Record<string, unknown>): HeroLive => {
+  const h = startingState(from, 'sub-1')
+  return { ...h, values: { ...h.values, ...set } as HeroLive['values'] }
+}
+const listDelta = (d: WriteBackDelta, id: string) => d[id] as Extract<PropDelta, { kind: 'list' }>
+const patchOf = (record: CharacterSheet, d: WriteBackDelta, game = 'G') => applyWriteBack(record, d, game, AT)
 
 describe('writeBackOf: the changes, measured from when the hero came in', () => {
   it('counts Wounds gained and healed as multisets by Attribute', () => {
     const d = writeBackOf(played(sheet(['Grace', 'Might']), { wounds: ['Might', 'Wits', 'Wits'] }))
-    expect(d.woundsGained.sort()).toEqual(['Wits', 'Wits'])
-    expect(d.woundsHealed).toEqual(['Grace'])
+    expect(listDelta(d, 'wounds').gained.sort()).toEqual(['Wits', 'Wits'])
+    expect(listDelta(d, 'wounds').lost).toEqual(['Grace'])
   })
 
   it('counts Supply steps along the ladder: down is positive, bought back up is negative', () => {
-    expect(writeBackOf(played(sheet([], SUPPLY[0]), { supplyDie: SUPPLY[2] })).supply).toEqual({ steps: 2 })
-    expect(writeBackOf(played(sheet([], SUPPLY[2]), { supplyDie: SUPPLY[1] })).supply).toEqual({ steps: -1 })
+    expect(writeBackOf(played(sheet([], SUPPLY[0]), { supplyDie: SUPPLY[2] })).supplyDie).toEqual({ kind: 'ladder', steps: 2 })
+    expect(writeBackOf(played(sheet([], SUPPLY[2]), { supplyDie: SUPPLY[1] })).supplyDie).toEqual({ kind: 'ladder', steps: -1 })
   })
 
   it('carries how the hero left play', () => {
-    expect(writeBackOf(played(sheet(), { leftPlay: DIED })).leftPlay).toBe(DIED)
+    expect(writeBackOf(played(sheet(), { leftPlay: DIED })).leftPlay).toEqual({ kind: 'left-play', cause: DIED })
+  })
+
+  it('only writes back what the GameSet says writes back', () => {
+    const writes = hero.live.properties.filter(p => 'writeBack' in p).map(p => p.id)
+    expect(Object.keys(writeBackOf(played(sheet(), {}))).sort()).toEqual(writes.sort())
   })
 
   it('is empty when nothing that lasts changed, whatever Grit, chips and conditions did', () => {
@@ -36,12 +46,13 @@ describe('writeBackOf: the changes, measured from when the hero came in', () => 
     expect(isEmpty(writeBackOf(played(sheet(), { wounds: ['Lore'] })))).toBe(false)
   })
 
-  it('reads an entry stored before VTTER-229 as no change: its start is its own values', () => {
-    const old = { ...startingState(sheet(['Grace']), 'x'), wounds: ['Grace', 'Might'] } as Partial<HeroLive>
-    delete old.start
+  it('reads an entry stored before VTTER-229 as no change: its values at its top level, its start its own values', () => {
+    const h0 = startingState(sheet(['Grace']), 'x')
+    const old = { ...h0.values, wounds: ['Grace', 'Might'], memberId: 'x' } as Record<string, unknown>
     delete old.conditions
-    const h = normalizeHero(old as HeroLive)
-    expect(h.conditions).toEqual([])
+    const h = normalizeHero(old as unknown as HeroLive)
+    expect(h.values.conditions).toEqual([])
+    expect(h.values.wounds).toEqual(['Grace', 'Might'])
     expect(isEmpty(writeBackOf(h))).toBe(true)
   })
 })
@@ -50,45 +61,53 @@ describe('applyWriteBack: changes applied to the record as it is now', () => {
   it('keeps Wounds the record took in another Game, and adds this Game’s (#8)', () => {
     const delta = writeBackOf(played(sheet(), { wounds: ['Might'] }))
     const now = sheet(['Wits']) // Wits came from another Game since
-    expect(applyWriteBack(now, delta, 'Ashfall', AT).wounds).toEqual(['Wits', 'Might'])
+    expect(patchOf(now, delta, 'Ashfall').set.wounds).toEqual(['Wits', 'Might'])
   })
 
   it('heals the matching Attribute first, then a blank one, then the newest', () => {
     const delta = writeBackOf(played(sheet(['Grace', 'Lore', 'Spirit']), { wounds: [] }))
-    expect(applyWriteBack({ ...sheet(), wounds: ['Might', 'Grace', ''] }, delta, 'G', AT).wounds).toEqual([])
-    expect(applyWriteBack(sheet(['Might', 'Lore', 'Wits']), writeBackOf(played(sheet(['Grace']), { wounds: [] })), 'G', AT).wounds)
+    expect(patchOf({ ...sheet(), wounds: ['Might', 'Grace', ''] }, delta).set.wounds).toEqual([])
+    expect(patchOf(sheet(['Might', 'Lore', 'Wits']), writeBackOf(played(sheet(['Grace']), { wounds: [] }))).set.wounds)
       .toEqual(['Might', 'Lore'])
   })
 
   it('never fills more Wound slots than the hero has', () => {
-    const slots = maximaOf(sheet()).woundSlots
+    const slots = maximaOf(sheet()).wounds!
     const many = Array.from({ length: slots }, () => 'Might')
     const delta = writeBackOf(played(sheet(), { wounds: many }))
-    expect(applyWriteBack(sheet(['Wits']), delta, 'G', AT).wounds).toHaveLength(slots)
+    expect(patchOf(sheet(['Wits']), delta).set.wounds).toHaveLength(slots)
   })
 
   it('steps the Supply die from where the record is now, and holds it to the ladder', () => {
     const down2 = writeBackOf(played(sheet([], SUPPLY[0]), { supplyDie: SUPPLY[2] }))
-    expect(applyWriteBack(sheet([], SUPPLY[1]), down2, 'G', AT).supplyDie).toBe(SUPPLY[3])
+    expect(patchOf(sheet([], SUPPLY[1]), down2).set.supplyDie).toBe(SUPPLY[3])
     const last = SUPPLY[SUPPLY.length - 1]
-    const p = applyWriteBack(sheet([], last), down2, 'G', AT)
-    expect(p.supplyDie).toBe(last)
-    expect(p.lastWriteBack.supplySteps).toBe(0) // nothing left to lose
+    const p = patchOf(sheet([], last), down2)
+    expect(p.set.supplyDie).toBe(last)
+    expect(p.lastWriteBack.changes).toEqual([]) // nothing left to lose
   })
 
   it('marks the hero out of play, keeping a cause already recorded', () => {
     const delta = writeBackOf(played(sheet(), { leftPlay: LOST }))
-    expect(applyWriteBack(sheet(), delta, 'G', AT).leftPlay).toEqual({ cause: LOST, at: AT })
+    expect(patchOf(sheet(), delta).set.leftPlay).toEqual({ cause: LOST, at: AT })
     const already = { ...sheet(), leftPlay: { cause: DIED, at: '2026-01-01T00:00:00.000Z' } }
-    const p = applyWriteBack(already, delta, 'G', AT)
-    expect(p.leftPlay).toEqual(already.leftPlay)
-    expect(p.lastWriteBack.leftPlay).toBeNull()
+    const p = patchOf(already, delta)
+    expect(p.set.leftPlay).toEqual(already.leftPlay)
+    expect(p.lastWriteBack.changes).toEqual([])
   })
 
-  it('records what changed for the owner, naming the Game and no person', () => {
+  it('removes no left-play mark it didn’t set, and none that is there', () => {
+    const p = patchOf(sheet(), writeBackOf(played(sheet(), { wounds: ['Might'] })))
+    expect(p.remove).toEqual(['leftPlay'])
+    expect(p.set).not.toHaveProperty('leftPlay')
+  })
+
+  it('records what changed for the owner, by property, naming the Game and no person', () => {
     const delta = writeBackOf(played(sheet(['Grace'], SUPPLY[0]), { wounds: ['Might'], supplyDie: SUPPLY[1] }))
-    expect(applyWriteBack(sheet(['Grace']), delta, 'Ashfall', AT).lastWriteBack)
-      .toEqual({ game: 'Ashfall', at: AT, woundsGained: 1, woundsHealed: 1, supplySteps: 1, leftPlay: null })
+    expect(patchOf(sheet(['Grace']), delta, 'Ashfall').lastWriteBack).toEqual({
+      game: 'Ashfall', at: AT,
+      changes: [{ property: 'wounds', gained: 1, lost: 1 }, { property: 'supplyDie', steps: 1 }],
+    })
   })
 })
 

@@ -29,7 +29,9 @@ The whole HTTP API is throttled to 10 requests a second. The choice was a WebSoc
   after `live.ticketSeconds` (30). `$connect` also checks `Origin` against the app's origins and that the member is still
   in the Game.
 - **The live state is one item per Game in the GM's partition:** `(gmId, live#<gameId>)`, kind `live`, holding `rev`,
-  `dread`, `heroes` (a map by hero id), `lastChange` and `updatedAt`. It is never on the hero record or the member pointer
+  `table` (the table's own values, Dread in Emberreach; `dread` before 2026-12-18, still read), `heroes` (a map by hero
+  id), `lastChange` and `updatedAt`. Since 2026-12-18 (VTTER-229, GameSet alignment) which values a hero and the table
+  hold is the Game's GameSet's (`data/gamesets/<id>/hero.json`), so this code names none of them. It is never on the hero record or the member pointer
   (decision 2026-12-06). It is written whole, with a condition on `rev`, so **every change is numbered**: one sent from an
   older number gets a 409 with the fresh state, and nothing is written. Before the first change nothing is stored; a read
   builds the state from the sheets (Grit and Ember at their maximums) and Dread at the number of players. Values above a

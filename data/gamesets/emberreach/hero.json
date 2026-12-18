@@ -1,9 +1,37 @@
 {
-  "$comment": "What Emberreach says about a hero record (VTTER-159). leftPlay.causes are the ways a hero leaves play: death (core rules §6.6) and being lost to chaos (§8.3). Shared code reads these by GameSet and names none of them.",
+  "$comment": "What Emberreach says about a hero record (VTTER-159) and a hero's live state in a Game (VTTER-229). leftPlay.causes are the ways a hero leaves play: death (core rules §6.6) and being lost to chaos (§8.3). Shared code reads these by GameSet and names none of them.",
   "leftPlay": {
     "causes": [
       { "id": "died", "label": "Died" },
       { "id": "lost-to-chaos", "label": "Lost to chaos" }
+    ]
+  },
+  "$liveComment": "A hero's live state in a Game (decision 2026-12-06, VTTER-229) and the table's own state (Dread, §6.8), as named properties. Shared code (api/src/live.ts, the live table page) reads this list and names none of them, so another GameSet brings its own (GameSet alignment, 2026-12-18). Each property has a type from the fixed set in api/src/live-props.ts. A value written \"file.json#path\" is read from /data, so the numbers stay in one place. `max` names one of the sheet's derived maximums (api/src/sheet-maxima.ts), checked when a value is set; `limit` and `length` bound what one request may send. `start` is `max` (the maximum, else the sheet's value), `sheet` (the sheet's value) or, for the table, `perPlayer` (that number per player). `writeBack` says how the end of an adventure writes the value to the hero record: `list` (the items gained and lost), `ladder` (steps along its options) or `left-play` (the hero's left-play mark).",
+  "live": {
+    "properties": [
+      { "id": "grit", "label": "Grit", "type": "count", "max": "grit", "start": "max" },
+      { "id": "ember", "label": "Ember", "type": "count", "max": "ember", "start": "max" },
+      {
+        "id": "wounds", "label": "Wounds", "type": "list", "options": "core.json#attributes", "blank": true,
+        "length": "character.json#woundSlots.max", "max": "woundSlots", "start": "sheet", "writeBack": "list"
+      },
+      { "id": "deathFails", "label": "Death roll failures", "type": "count", "limit": "character.json#deathRollFailures" },
+      { "id": "down", "label": "Down", "type": "flag" },
+      { "id": "stable", "label": "Stable", "type": "flag" },
+      { "id": "supplyDie", "label": "Supply die", "type": "ladder", "options": "character.json#supplyDice", "start": "sheet", "writeBack": "ladder" },
+      {
+        "id": "chips", "label": "Chips", "type": "tokens", "colours": "core.json#chips.colours", "max": "chipCap", "worthLabel": "Heat",
+        "apart": { "id": "mythic", "label": "Mythic", "tableTotal": "core.json#chips.mythicTotal" }
+      },
+      { "id": "conditions", "label": "Conditions", "type": "set", "options": "core.json#conditions" },
+      { "id": "oathSpent", "label": "Oath spent", "type": "flag" },
+      { "id": "oathbreaks", "label": "Oathbreaks", "type": "count", "limit": "core.json#oathbreaks.max" },
+      { "id": "leftPlay", "label": "Left play", "type": "choice", "options": "leftPlay", "writeBack": "left-play" }
+    ]
+  },
+  "table": {
+    "properties": [
+      { "id": "dread", "label": "Dread", "type": "count", "limit": "game.json#live.dreadMax", "start": "perPlayer", "perPlayer": "core.json#dread.startPerPlayer" }
     ]
   }
 }

@@ -66,7 +66,7 @@ function HeroView({ hero, auth, reload }: { hero: Hero; auth: Auth; reload: () =
       {hero.lastWriteBack && (
         <p className="notice" role="status">
           After <b>{hero.lastWriteBack.game}</b> ({new Date(hero.lastWriteBack.at).toLocaleDateString()}):{' '}
-          {describeWriteBack(hero.lastWriteBack)}.
+          {describeWriteBack(hero.lastWriteBack.changes)}.
         </p>
       )}
       <SheetEditor hero={hero} auth={auth} />

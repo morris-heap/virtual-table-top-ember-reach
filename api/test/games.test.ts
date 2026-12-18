@@ -4,7 +4,8 @@ import { playerViewOfAdventure, type AdventureDraft, type AdventureRecord } from
 import pocketwarden from '../../data/adventures/pocketwarden.json'
 import { BUILT_IN_IDS } from '../src/built-in.ts'
 import gameData from '../../data/game.json'
-import { nameKey, parseGame, type GameDraft, type GameRecord } from '../src/game.ts'
+import { gameSetOfGame, nameKey, parseGame, type GameDraft, type GameRecord } from '../src/game.ts'
+import mapData from '../../data/map.json'
 import { handle, NameTaken, type AdventureStore, type CharacterStore, type GameStore, type PresenceStore, type ProfileStore } from '../src/handler.ts'
 import type { PresenceRecord } from '../src/presence.ts'
 import type { ProfilePatch, ProfileRecord } from '../src/profile.ts'
@@ -195,8 +196,18 @@ async function world() {
 const table = { name: 'Friday night', adventure: { source: 'builtin', id: 'pocketwarden' }, visibility: 'private' }
 
 describe('parseGame', () => {
-  it('accepts a built-in adventure and defaults to private, not solo', () => {
-    expect(parseGame(table)).toEqual({ name: 'Friday night', adventure: { source: 'builtin', id: 'pocketwarden' }, visibility: 'private', solo: false, listed: false })
+  it('accepts a built-in adventure and defaults to private, not solo, in the default GameSet', () => {
+    expect(parseGame(table)).toEqual({
+      name: 'Friday night', adventure: { source: 'builtin', id: 'pocketwarden' }, visibility: 'private', solo: false, listed: false,
+      gameSet: mapData.defaultGameSet,
+    })
+  })
+  it('ignores a GameSet the request names: adventures name none yet (VTTER-248), so every Game is the default one\'s', () => {
+    expect(parseGame({ ...table, gameSet: 'fissionbreak' }).gameSet).toBe(mapData.defaultGameSet)
+  })
+  it('reads a Game stored before Games named a GameSet as the default one', () => {
+    expect(gameSetOfGame({})).toBe(mapData.defaultGameSet)
+    expect(gameSetOfGame({ gameSet: 'other' })).toBe('other')
   })
   it('takes a built-in adventure\'s old id from a tab still running the old app (VTTER-199)', () => {
     expect(parseGame({ ...table, adventure: { source: 'builtin', id: 'soot-kings-hearth' } }).adventure)

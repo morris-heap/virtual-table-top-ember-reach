@@ -20,11 +20,11 @@ const api = vi.mocked(gamesApi)
 const ANA_HERO = 'h-ana'
 const BEN_HERO = 'h-ben'
 const row = (heroId: string, canEdit: boolean, chips = { white: 0, red: 0, blue: 0, mythic: 0 }): LiveHero => ({
-  heroId, canEdit, max: { grit: 12, ember: 3, woundSlots: 3, chipCap: 6 },
+  heroId, canEdit, max: { grit: 12, ember: 3, wounds: 3, chips: 6 },
   state: { grit: 12, ember: 3, wounds: [], deathFails: 0, down: false, stable: false, supplyDie: 'd8', chips, conditions: [], oathSpent: false, oathbreaks: 0, leftPlay: null },
 })
 const view = (patch: Partial<LiveView> = {}): LiveView => ({
-  rev: 1, dread: 2, canSetDread: false, stage: { map: false, rev: 0 }, heroes: [row(ANA_HERO, true), row(BEN_HERO, false)], lastChange: null, ...patch,
+  rev: 1, gameSet: 'emberreach', table: { dread: 2 }, canSetTable: false, stage: { map: false, rev: 0 }, heroes: [row(ANA_HERO, true), row(BEN_HERO, false)], lastChange: null, ...patch,
 })
 const game = {
   id: 'g1', members: [
@@ -47,11 +47,11 @@ describe('LiveTable', () => {
   })
 
   it('gives the GM Dread controls and every hero', () => {
-    const gm = view({ canSetDread: true, heroes: [row(ANA_HERO, true), row(BEN_HERO, true)] })
+    const gm = view({ canSetTable: true, heroes: [row(ANA_HERO, true), row(BEN_HERO, true)] })
     const change = vi.fn(async () => {})
     render(<LiveTable game={game} table={table(gm, change)} />)
     fireEvent.click(screen.getByRole('button', { name: 'Raise Dread' }))
-    expect(change).toHaveBeenCalledWith({ dread: 3 })
+    expect(change).toHaveBeenCalledWith({ table: { dread: 3 } })
     expect(screen.getByRole('button', { name: 'Raise Bryn Grit' })).toBeTruthy()
   })
 
@@ -59,9 +59,9 @@ describe('LiveTable', () => {
     const change = vi.fn(async () => {})
     const full = view({ heroes: [row(ANA_HERO, true, { white: 6, red: 0, blue: 0, mythic: 0 })] })
     render(<LiveTable game={game} table={table(full, change)} />)
-    expect((screen.getByRole('button', { name: 'Raise Ash red chips' }) as HTMLButtonElement).disabled).toBe(true)
-    expect((screen.getByRole('button', { name: 'Raise Ash mythic chips' }) as HTMLButtonElement).disabled).toBe(false)
-    fireEvent.click(screen.getByRole('button', { name: 'Lower Ash white chips' }))
+    expect((screen.getByRole('button', { name: 'Raise Ash Chips red' }) as HTMLButtonElement).disabled).toBe(true)
+    expect((screen.getByRole('button', { name: 'Raise Ash Chips mythic' }) as HTMLButtonElement).disabled).toBe(false)
+    fireEvent.click(screen.getByRole('button', { name: 'Lower Ash Chips white' }))
     expect(change).toHaveBeenCalledWith({ hero: { id: ANA_HERO, set: { chips: { white: 5, red: 0, blue: 0, mythic: 0 } } } })
   })
 
@@ -72,7 +72,7 @@ describe('LiveTable', () => {
 
   it('keeps the controls usable while a change is on its way', () => {
     render(<LiveTable game={game} table={{ ...table(view()), busy: true }} />)
-    expect((screen.getByRole('button', { name: 'Raise Ash red chips' }) as HTMLButtonElement).disabled).toBe(false)
+    expect((screen.getByRole('button', { name: 'Raise Ash Chips red' }) as HTMLButtonElement).disabled).toBe(false)
     expect((screen.getByRole('button', { name: 'Lower Ash Grit' }) as HTMLButtonElement).disabled).toBe(false)
   })
 
@@ -135,7 +135,7 @@ describe('useLiveTable', () => {
     act(() => FakeSocket.all[0].open())
     await settle()
     api.live.mockClear()
-    api.live.mockResolvedValue(view({ rev: 2, dread: 5 }))
+    api.live.mockResolvedValue(view({ rev: 2, table: { dread: 5 } }))
     act(() => FakeSocket.all[0].message({ type: 'changed', rev: 1 }))
     await settle()
     expect(api.live).not.toHaveBeenCalled()
@@ -166,8 +166,8 @@ describe('useLiveTable', () => {
     await settle()
     api.changeLive.mockRejectedValueOnce(new ApiError('conflict', 409))
     api.live.mockResolvedValue(view({ rev: 4 }))
-    await act(async () => { await result.current.change({ dread: 3 }) })
-    expect(api.changeLive).toHaveBeenCalledWith('g1', 1, { dread: 3 })
+    await act(async () => { await result.current.change({ table: { dread: 3 } }) })
+    expect(api.changeLive).toHaveBeenCalledWith('g1', 1, { table: { dread: 3 } })
     expect(result.current.live?.rev).toBe(4)
     expect(result.current.error).toMatch(/same moment/)
   })
@@ -177,11 +177,11 @@ describe('useLiveTable', () => {
     await settle()
     let answer!: (v: LiveView) => void
     api.changeLive.mockReturnValueOnce(new Promise(r => { answer = r }))
-    act(() => { void result.current.change({ dread: 3 }) })
-    expect(result.current.live?.dread).toBe(3)
+    act(() => { void result.current.change({ table: { dread: 3 } }) })
+    expect(result.current.live?.table.dread).toBe(3)
     expect(result.current.busy).toBe(true)
-    await act(async () => { answer(view({ rev: 2, dread: 3 })) })
-    expect(result.current.live).toMatchObject({ rev: 2, dread: 3 })
+    await act(async () => { answer(view({ rev: 2, table: { dread: 3 } })) })
+    expect(result.current.live).toMatchObject({ rev: 2, table: { dread: 3 } })
     expect(result.current.busy).toBe(false)
   })
 
@@ -196,20 +196,20 @@ describe('useLiveTable', () => {
       void result.current.change(chips(2))
       void result.current.change(chips(3))
     })
-    expect(result.current.live?.heroes[0].state.chips.red).toBe(3)
+    expect((result.current.live!.heroes[0].state.chips as Record<string, number>).red).toBe(3)
     expect(api.changeLive).toHaveBeenCalledTimes(1)
     expect(api.changeLive).toHaveBeenLastCalledWith('g1', 1, chips(1))
     const after = (rev: number, red: number) => view({ rev, heroes: [row(ANA_HERO, true, { white: 0, red, blue: 0, mythic: 0 }), row(BEN_HERO, false)] })
     await act(async () => { answers[0](after(2, 1)) })
     // The read for the first click must not take the later two off the screen.
-    expect(result.current.live?.heroes[0].state.chips.red).toBe(3)
+    expect((result.current.live!.heroes[0].state.chips as Record<string, number>).red).toBe(3)
     expect(api.changeLive).toHaveBeenLastCalledWith('g1', 2, chips(2))
     await act(async () => { answers[1](after(3, 2)) })
     expect(api.changeLive).toHaveBeenLastCalledWith('g1', 3, chips(3))
     await act(async () => { answers[2](after(4, 3)) })
     expect(api.changeLive).toHaveBeenCalledTimes(3)
     expect(result.current.live).toMatchObject({ rev: 4 })
-    expect(result.current.live?.heroes[0].state.chips.red).toBe(3)
+    expect((result.current.live!.heroes[0].state.chips as Record<string, number>).red).toBe(3)
   })
 
   it('keeps a change on its way showing when someone else’s change is read meanwhile', async () => {
@@ -218,20 +218,20 @@ describe('useLiveTable', () => {
     act(() => FakeSocket.all[0].open())
     await settle()
     api.changeLive.mockReturnValueOnce(new Promise(() => {}))
-    act(() => { void result.current.change({ dread: 3 }) })
+    act(() => { void result.current.change({ table: { dread: 3 } }) })
     api.live.mockResolvedValue(view({ rev: 2, heroes: [row(ANA_HERO, true), row(BEN_HERO, false, { white: 1, red: 0, blue: 0, mythic: 0 })] }))
     act(() => FakeSocket.all[0].message({ type: 'changed', rev: 2 }))
     await settle()
-    expect(result.current.live?.heroes[1].state.chips.white).toBe(1)
-    expect(result.current.live?.dread).toBe(3)
+    expect((result.current.live!.heroes[1].state.chips as Record<string, number>).white).toBe(1)
+    expect(result.current.live?.table.dread).toBe(3)
   })
 
   it('puts a refused change back as the API holds it, with the reason', async () => {
     const { result } = renderHook(() => useLiveTable('g1', () => {}))
     await settle()
     api.changeLive.mockRejectedValueOnce(new ApiError('Grit is above the maximum', 400))
-    await act(async () => { await result.current.change({ dread: 9 }) })
-    expect(result.current.live?.dread).toBe(2)
+    await act(async () => { await result.current.change({ table: { dread: 9 } }) })
+    expect(result.current.live?.table.dread).toBe(2)
     expect(result.current.error).toBe('Grit is above the maximum')
     expect(result.current.busy).toBe(false)
   })
@@ -266,9 +266,9 @@ describe('LiveTable: conditions, the Oath and the end of the adventure (VTTER-22
   it('shows another player’s conditions read-only', () => {
     const v = view({ heroes: [row(ANA_HERO, true), { ...row(BEN_HERO, false), state: { ...row(BEN_HERO, false).state, conditions: ['prone'] } }] })
     render(<LiveTable game={game} table={table(v)} />)
-    expect(screen.getByLabelText('Bryn conditions').textContent).toContain('Prone')
+    expect(screen.getByLabelText('Bryn Conditions').textContent).toContain('Prone')
     expect(screen.queryByRole('button', { name: 'Raise Bryn Oathbreaks' })).toBeNull()
-    expect(screen.queryByLabelText('Bryn left play')).toBeNull()
+    expect(screen.queryByLabelText('Bryn Left play')).toBeNull()
   })
 
   it('gives only the GM the end of the adventure, which asks first and then shows what was written back', async () => {
@@ -276,15 +276,15 @@ describe('LiveTable: conditions, the Oath and the end of the adventure (VTTER-22
     expect(screen.queryByRole('button', { name: /End the adventure/ })).toBeNull()
     unmount()
 
-    const gm = { ...table(view({ canSetDread: true })), end: vi.fn(async () => ({
-      heroes: [{ heroId: ANA_HERO, name: 'Ash', woundsGained: 1, woundsHealed: 0, supplySteps: 1, leftPlay: null }],
-      live: view({ canSetDread: true }),
+    const gm = { ...table(view({ canSetTable: true })), end: vi.fn(async () => ({
+      heroes: [{ heroId: ANA_HERO, name: 'Ash', changes: [{ property: 'wounds', gained: 1 }, { property: 'supplyDie', steps: 1 }] }],
+      live: view({ canSetTable: true }),
     })) }
     render(<LiveTable game={game} table={gm} />)
     fireEvent.click(screen.getByRole('button', { name: /End the adventure/ }))
     expect(gm.end).not.toHaveBeenCalled()
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'End it and write back' })) })
     expect(gm.end).toHaveBeenCalledTimes(1)
-    expect(screen.getByText('Ash: +1 Wound, Supply down 1 step')).toBeTruthy()
+    expect(screen.getByText('Ash: Wounds +1, Supply die 1 step lower')).toBeTruthy()
   })
 })

@@ -1,0 +1,20 @@
+// The live table page names no game's stats (GameSet alignment, 2026-12-18), as api/test/live-agnostic.test.ts checks
+// for the API. A GameSet lists its live properties in data/gamesets/<id>/hero.json, and the page reads only that list.
+import { describe, expect, it } from 'vitest'
+import { gameWordsIn } from '../../../api/test/game-words.ts'
+
+const files = {
+  ...import.meta.glob('../LiveTable.tsx', { query: '?raw', import: 'default', eager: true }),
+  ...import.meta.glob(['./live.ts', './writeBack.ts'], { query: '?raw', import: 'default', eager: true }),
+} as Record<string, string>
+
+describe('the live table page', () => {
+  it('reads all three files', () => {
+    expect(Object.keys(files)).toHaveLength(3)
+  })
+  for (const [file, src] of Object.entries(files)) {
+    it(`${file} names none of Emberreach’s live properties`, () => {
+      expect(gameWordsIn(src)).toEqual([])
+    })
+  }
+})
