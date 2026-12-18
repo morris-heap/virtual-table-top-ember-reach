@@ -7,13 +7,14 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { ApiError, gamesApi } from './api/client.ts'
 import type { LiveChange, LiveView } from './api/types.ts'
 import { HEARTBEAT_MS } from './engine/presence.ts'
-import { PING_MS, reconnectDelay, socketAction, socketAddress } from './engine/live.ts'
+import { PING_MS, reconnectDelay, socketAction, socketAddress, withChanges } from './engine/live.ts'
 
 export interface LiveTable {
   live: LiveView | null
   error: string | null
   /** True while the socket is open, so changes arrive at once rather than at the next heartbeat. */
   connected: boolean
+  /** True while this page's changes are still on their way. They already show; the controls stay usable. */
   busy: boolean
   change(change: LiveChange): Promise<void>
 }
@@ -27,13 +28,23 @@ export function useLiveTable(gameId: string, onRoster: () => void): LiveTable {
   const rev = useRef<number | null>(null)
   const roster = useRef(onRoster)
   useEffect(() => { roster.current = onRoster })
+  // The last table the API sent, and this page's changes it hasn't confirmed yet (the first one is on its way). The page
+  // shows the one with the others applied, so a click shows at once rather than after the round trip.
+  const base = useRef<LiveView | null>(null)
+  const pending = useRef<LiveChange[]>([])
+  const sending = useRef<Promise<void> | null>(null)
+
+  const render = useCallback(() => {
+    setLive(base.current && withChanges(base.current, pending.current))
+  }, [])
 
   const show = useCallback((view: LiveView) => {
     // Never step backwards: a slow read can land after a newer change.
     if (rev.current !== null && view.rev < rev.current) return
     rev.current = view.rev
-    setLive(view)
-  }, [])
+    base.current = view
+    render()
+  }, [render])
 
   const refresh = useCallback(async () => {
     try {
@@ -116,24 +127,42 @@ export function useLiveTable(gameId: string, onRoster: () => void): LiveTable {
     }
   }, [gameId, refresh])
 
-  const change = useCallback(async (c: LiveChange) => {
-    if (rev.current === null) return
+  // Sends the waiting changes one at a time, each from the number the last one came back with, so quick clicks never
+  // race each other into a 409.
+  const send = useCallback(async () => {
     setBusy(true)
     try {
-      show(await gamesApi.changeLive(gameId, rev.current, c))
-      setError(null)
-    } catch (e) {
-      // Someone else changed it first: show the table as it is now, and let them try again on fresh numbers.
-      if (e instanceof ApiError && e.status === 409) {
-        await refresh()
-        setError('Someone changed the table at the same moment. Here it is now; try again if you still need to.')
-      } else {
-        setError((e as Error).message)
+      while (pending.current.length > 0 && rev.current !== null) {
+        try {
+          show(await gamesApi.changeLive(gameId, rev.current, pending.current[0]))
+          pending.current = pending.current.slice(1)
+          setError(null)
+        } catch (e) {
+          // Refused: drop what this page hasn't saved and show the table as the API holds it.
+          pending.current = []
+          if (e instanceof ApiError && e.status === 409) {
+            // Someone else changed it first: let them try again on fresh numbers.
+            await refresh()
+            setError('Someone changed the table at the same moment. Here it is now; try again if you still need to.')
+          } else {
+            render()
+            setError((e as Error).message)
+          }
+        }
       }
     } finally {
+      sending.current = null
       setBusy(false)
     }
-  }, [gameId, refresh, show])
+  }, [gameId, refresh, render, show])
+
+  const change = useCallback((c: LiveChange) => {
+    if (rev.current === null) return Promise.resolve()
+    pending.current = [...pending.current, c]
+    render()
+    sending.current ??= send()
+    return sending.current
+  }, [render, send])
 
   return { live, error, connected, busy, change }
 }

@@ -69,6 +69,12 @@ describe('LiveTable', () => {
     expect((screen.getByRole('button', { name: 'Raise Ash Grit' }) as HTMLButtonElement).disabled).toBe(true)
   })
 
+  it('keeps the controls usable while a change is on its way', () => {
+    render(<LiveTable game={game} table={{ ...table(view()), busy: true }} />)
+    expect((screen.getByRole('button', { name: 'Raise Ash red chips' }) as HTMLButtonElement).disabled).toBe(false)
+    expect((screen.getByRole('button', { name: 'Lower Ash Grit' }) as HTMLButtonElement).disabled).toBe(false)
+  })
+
   it('names who made the last change', () => {
     render(<LiveTable game={game} table={table(view({ lastChange: { playerId: 'EMBER-BBBBB', what: 'Dread set to 2', at: 't' } }))} />)
     expect(screen.getByText(/Dread set to 2 \(by Ben\)/)).toBeTruthy()
@@ -163,6 +169,70 @@ describe('useLiveTable', () => {
     expect(api.changeLive).toHaveBeenCalledWith('g1', 1, { dread: 3 })
     expect(result.current.live?.rev).toBe(4)
     expect(result.current.error).toMatch(/same moment/)
+  })
+
+  it('shows a change at once, before the API answers', async () => {
+    const { result } = renderHook(() => useLiveTable('g1', () => {}))
+    await settle()
+    let answer!: (v: LiveView) => void
+    api.changeLive.mockReturnValueOnce(new Promise(r => { answer = r }))
+    act(() => { void result.current.change({ dread: 3 }) })
+    expect(result.current.live?.dread).toBe(3)
+    expect(result.current.busy).toBe(true)
+    await act(async () => { answer(view({ rev: 2, dread: 3 })) })
+    expect(result.current.live).toMatchObject({ rev: 2, dread: 3 })
+    expect(result.current.busy).toBe(false)
+  })
+
+  it('sends quick clicks one at a time, each from the number the last came back with', async () => {
+    const { result } = renderHook(() => useLiveTable('g1', () => {}))
+    await settle()
+    const answers: ((v: LiveView) => void)[] = []
+    api.changeLive.mockImplementation(() => new Promise(r => { answers.push(r) }))
+    const chips = (red: number) => ({ hero: { id: ANA_HERO, set: { chips: { white: 0, red, blue: 0, mythic: 0 } } } })
+    act(() => {
+      void result.current.change(chips(1))
+      void result.current.change(chips(2))
+      void result.current.change(chips(3))
+    })
+    expect(result.current.live?.heroes[0].state.chips.red).toBe(3)
+    expect(api.changeLive).toHaveBeenCalledTimes(1)
+    expect(api.changeLive).toHaveBeenLastCalledWith('g1', 1, chips(1))
+    const after = (rev: number, red: number) => view({ rev, heroes: [row(ANA_HERO, true, { white: 0, red, blue: 0, mythic: 0 }), row(BEN_HERO, false)] })
+    await act(async () => { answers[0](after(2, 1)) })
+    // The read for the first click must not take the later two off the screen.
+    expect(result.current.live?.heroes[0].state.chips.red).toBe(3)
+    expect(api.changeLive).toHaveBeenLastCalledWith('g1', 2, chips(2))
+    await act(async () => { answers[1](after(3, 2)) })
+    expect(api.changeLive).toHaveBeenLastCalledWith('g1', 3, chips(3))
+    await act(async () => { answers[2](after(4, 3)) })
+    expect(api.changeLive).toHaveBeenCalledTimes(3)
+    expect(result.current.live).toMatchObject({ rev: 4 })
+    expect(result.current.live?.heroes[0].state.chips.red).toBe(3)
+  })
+
+  it('keeps a change on its way showing when someone else’s change is read meanwhile', async () => {
+    const { result } = renderHook(() => useLiveTable('g1', () => {}))
+    await settle()
+    act(() => FakeSocket.all[0].open())
+    await settle()
+    api.changeLive.mockReturnValueOnce(new Promise(() => {}))
+    act(() => { void result.current.change({ dread: 3 }) })
+    api.live.mockResolvedValue(view({ rev: 2, heroes: [row(ANA_HERO, true), row(BEN_HERO, false, { white: 1, red: 0, blue: 0, mythic: 0 })] }))
+    act(() => FakeSocket.all[0].message({ type: 'changed', rev: 2 }))
+    await settle()
+    expect(result.current.live?.heroes[1].state.chips.white).toBe(1)
+    expect(result.current.live?.dread).toBe(3)
+  })
+
+  it('puts a refused change back as the API holds it, with the reason', async () => {
+    const { result } = renderHook(() => useLiveTable('g1', () => {}))
+    await settle()
+    api.changeLive.mockRejectedValueOnce(new ApiError('Grit is above the maximum', 400))
+    await act(async () => { await result.current.change({ dread: 9 }) })
+    expect(result.current.live?.dread).toBe(2)
+    expect(result.current.error).toBe('Grit is above the maximum')
+    expect(result.current.busy).toBe(false)
   })
 
   it('with no socket available, stops asking for tickets and re-reads every heartbeat', async () => {
