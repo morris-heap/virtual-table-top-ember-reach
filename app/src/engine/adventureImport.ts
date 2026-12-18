@@ -1,7 +1,7 @@
 // Turn the text of an adventure .json file into a draft for the editor. Pure: no DOM, no network.
 // Limits come from /data through problems() in adventure.ts.
 import type { AdventureDraft, Enemy, Npc, Scene, SceneEnemy } from '../api/types.ts'
-import { emptyAdventure, emptyEnemy, emptyNpc, ENEMY_TIERS, LEVELS, newEntryId, newSceneId, NPC_ATTITUDES, problems, SCENE_TYPES } from './adventure.ts'
+import { ATTRIBUTE_KEYS, emptyAdventure, emptyEnemy, emptyNpc, ENEMY_TIERS, LEVELS, newEntryId, newSceneId, NPC_ATTITUDES, problems, SCENE_TYPES } from './adventure.ts'
 
 export type ImportResult = { ok: true; draft: AdventureDraft } | { ok: false; errors: string[] }
 
@@ -22,6 +22,11 @@ const level = (v: unknown, fallback: number): number =>
 const rec = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {})
 const num = (v: unknown, fallback: number): number => (typeof v === 'number' && Number.isInteger(v) ? v : fallback)
 const optNum = (v: unknown): number | null => (typeof v === 'number' && Number.isInteger(v) ? v : null)
+/** Six whole numbers; anything missing or not a whole number is 0. Out-of-range values are left for problems(). */
+const attributes = (v: unknown) => {
+  const o = rec(v)
+  return Object.fromEntries(ATTRIBUTE_KEYS.map(k => [k, num(o[k], 0)])) as Enemy['attributes']
+}
 const cleanId = (v: unknown, prefix: string, ids: string[], rand?: () => number): string => {
   let id = str(v).trim().toLowerCase()
   if (!/^[a-z0-9][a-z0-9-]{0,39}$/.test(id) || ids.includes(id)) id = newEntryId(prefix, ids, rand)
@@ -46,6 +51,7 @@ function readEnemies(v: unknown, rand?: () => number): Enemy[] {
       id: cleanId(o.id, 'enemy', ids, rand),
       name: str(o.name).trim(),
       tier: ENEMY_TIERS.includes(tier) ? tier : blank.tier,
+      attributes: attributes(o.attributes),
       defense: num(o.defense, blank.defense),
       grit: num(o.grit, blank.grit),
       attackDc: num(o.attackDc, blank.attackDc),
@@ -69,6 +75,7 @@ function readNpcs(v: unknown, rand?: () => number): Npc[] {
       name: str(o.name).trim(),
       role: str(o.role).trim(),
       attitude: NPC_ATTITUDES.includes(attitude) ? attitude : emptyNpc([], rand).attitude,
+      attributes: attributes(o.attributes),
       description: str(o.description).trim(),
       secret: str(o.secret).trim(),
     }

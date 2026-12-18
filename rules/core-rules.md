@@ -738,7 +738,7 @@ raising numbers across the board.
 
 ### 6.12 Bosses, rivals and counters (GM summary)
 
-The GM guide has the full rules. In short:
+The GM guide has the full rules ([§2.3](gm-guide.md#23-bosses-rivals-and-swarms)). In short:
 
 - **Boss phases.** At half Grit, a Boss enters a new phase: it transforms, changes the battlefield,
   or reveals its Spark. The change happens immediately and doesn't use up its turn.
@@ -1110,9 +1110,7 @@ Full Spark entries are in the Spark Catalogue ([sparks](sparks.md)).
 - **Snuffed Sparks:** when an Ember dies, does its Spark return to the Reach and wake in someone new?
 - **Character sheet:** add fields for Spark, stage, cost, counter, Oathbreaks, Grudge and Bad Blood.
 - **Playtest:** check whether earning chips from Wounds can be farmed, and whether 3 chips is the right price for an Ignited Feat.
-- **GM guide:** write the full Boss phase, rival and swarm rules that §6.12 summarizes.
 - **Clashes:** playtest whether a Clash should also be able to end when the battle outside is won, and what a hero who has no sworn enemy at level 8 does (the GM should make sure one exists).
-- **Foe stat blocks:** add the six Attributes to the rest of the GM guide's sample foes (the starter adventure's have them).
 
 **v0.31: cards and chips** (from the [2026-12-14 plan](../docs/plans/2026-12-14-cards-and-chips.md); simulator work in VTTER-202)
 

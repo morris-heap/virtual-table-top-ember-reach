@@ -1,6 +1,6 @@
 // Read-only enemy stat blocks and NPCs of an adventure (data/adventure.json, rules/gm-guide.md §2).
 import type { Enemy, Npc, Scene } from './api/types.ts'
-import { sceneLabel } from './engine/adventure.ts'
+import { attributeLine, sceneLabel } from './engine/adventure.ts'
 
 export function EnemyBlock({ e }: { e: Enemy }) {
   return (
@@ -11,6 +11,7 @@ export function EnemyBlock({ e }: { e: Enemy }) {
         {e.willDc !== null && ` · Will DC ${e.willDc}`}{e.resolve !== null && ` · Resolve ${e.resolve}`}
         {e.moves && ` · Moves ${e.moves}`}
       </p>
+      <p className="muted"><i>Attributes:</i> {attributeLine(e.attributes)}</p>
       {e.traits.length > 0 && <ul>{e.traits.map(t => <li key={t}><i>Trait:</i> {t}</li>)}</ul>}
       {e.dread.length > 0 && <ul>{e.dread.map(t => <li key={t}><i>Dread:</i> {t}</li>)}</ul>}
     </li>
@@ -21,6 +22,7 @@ export function NpcBlock({ n }: { n: Npc }) {
   return (
     <li className="scene">
       <div className="scene-head"><b>{n.name}</b> <span className="chip-tag">{sceneLabel(n.attitude)}</span>{n.role && <span className="muted">{n.role}</span>}</div>
+      <p className="muted"><i>Attributes:</i> {attributeLine(n.attributes)}</p>
       {n.description && <p>{n.description}</p>}
       {n.secret && <p className="muted"><i>GM only:</i> {n.secret}</p>}
     </li>

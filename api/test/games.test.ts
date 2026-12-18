@@ -662,7 +662,7 @@ describe('what each member reads of the adventure (VTTER-237)', () => {
     hooks: ['HOOK-SPOILER: the abbot lied'],
     enemies: [{ id: 'eel', name: 'Lamp Eel', tier: 'standard', defense: 13, grit: 18, attackDc: 12, damage: '6', willDc: null, resolve: null, moves: 'swims', traits: ['STAT-BLOCK-TRAIT'], dread: [] }],
     npcs: [{ id: 'mara', name: 'Mara', role: 'ferrywoman', attitude: 'wary', description: 'Rows the lake.', secret: 'NPC-SECRET: Mara rang the bell' }],
-  } as AdventureDraft
+  } as unknown as AdventureDraft
 
   /** Every bit of the Pocketwarden a player must not receive: scene text, NPC secrets, hooks. */
   const builtInSpoilers = [

@@ -1,0 +1,55 @@
+// The adventure editor's foe and NPC Attributes (VTTER-180): an old adventure opens at 0, a value above the tier's cap
+// warns, and saving is never blocked by it (decision 2026-12-18).
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import adventureData from '../../data/adventure.json'
+
+/** Saved before VTTER-180: its foe and NPC have no Attributes. */
+const saved = {
+  id: 'old', title: 'The Old Bell', summary: '', levelMin: 1, levelMax: 2, visibility: 'private', createdAt: '', updatedAt: '',
+  scenes: [], hooks: [],
+  enemies: [{ id: 'eel', name: 'Lamp Eel', tier: 'standard', defense: 13, grit: 18, attackDc: 12, damage: '2d6', willDc: null, resolve: null, moves: '2', traits: [], dread: [] }],
+  npcs: [{ id: 'mara', name: 'Mara', role: 'ferrywoman', attitude: 'wary', description: '', secret: '' }],
+}
+const save = vi.fn((_id: string, draft: unknown) => Promise.resolve({ ...saved, ...(draft as object) }))
+
+vi.mock('./api/client.ts', () => ({
+  adventuresApi: { get: () => Promise.resolve(saved), save, remove: vi.fn() },
+  profileApi: { get: () => Promise.resolve({ displayName: 'Kit', gameMaster: false }) },
+}))
+vi.mock('./AdventureLibrary.tsx', () => ({ EnemyLibrary: () => null, NpcLibrary: () => null }))
+vi.mock('./AdventureImport.tsx', () => ({ default: () => null }))
+vi.mock('./Shell.tsx', () => ({
+  default: ({ children }: { children: React.ReactNode }) => <main>{children}</main>,
+  LoadState: () => <p>Loading</p>,
+}))
+
+const { default: AdventureEditor } = await import('./AdventureEditor.tsx')
+
+afterEach(() => {
+  cleanup()
+  vi.clearAllMocks()
+})
+
+describe('foe and NPC Attributes in the editor', () => {
+  it('opens an adventure saved without Attributes, with 0 in each', async () => {
+    render(<AdventureEditor auth={{} as never} id="old" />)
+    expect(await screen.findByLabelText('Enemy 1 Wits')).toHaveValue(0)
+    expect(screen.getByLabelText('NPC 1 Presence')).toHaveValue(0)
+  })
+
+  it("warns above a Standard foe's cap, and still saves the value", async () => {
+    const over = adventureData.foeAttributes.max.standard + 1
+    render(<AdventureEditor auth={{} as never} id="old" />)
+    fireEvent.change(await screen.findByLabelText('Enemy 1 Wits'), { target: { value: String(over) } })
+    expect(screen.getByText(/is above the/)).toHaveTextContent(`Lamp Eel's Wits +${over} is above the +${adventureData.foeAttributes.max.standard} cap for a Standard foe.`)
+
+    const button = screen.getByRole('button', { name: 'Save adventure' })
+    expect(button).toBeEnabled()
+    fireEvent.click(button)
+    await waitFor(() => expect(save).toHaveBeenCalledOnce())
+    const draft = save.mock.calls[0][1] as { enemies: { attributes: Record<string, number> }[]; npcs: { attributes: Record<string, number> }[] }
+    expect(draft.enemies[0].attributes).toEqual({ might: 0, grace: 0, wits: over, lore: 0, spirit: 0, presence: 0 })
+    expect(draft.npcs[0].attributes).toEqual({ might: 0, grace: 0, wits: 0, lore: 0, spirit: 0, presence: 0 })
+  })
+})

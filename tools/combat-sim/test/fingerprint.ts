@@ -15,6 +15,9 @@ export function v030Fingerprint(): Record<string, number[]> {
   // change of code.
   bestiary.set('pocketwarden', { ...bestiary.get('pocketwarden')!, grit: 70, damage: '8' });
   const enc: { encounters: { id: string; foes: EncounterFoe[] }[]; adventures: Adventure[] } = load('../encounters.json');
+  // Pin foe Wits to what was recorded (GM guide v0.9 gave only the starter foes Wits; the rest were 0 until VTTER-180).
+  const recordedWits: Record<string, number> = { mistmimic: 0, 'drift-raider': 0, 'kite-raider': 0, 'paper-admiral': 0 };
+  for (const e of enc.encounters) for (const f of e.foes) if (f.id in recordedWits) f.wits = recordedWits[f.id];
   const party = ['bram', 'vesh', 'tally', 'tamsin'].map((id) => heroes.find((h) => h.id === id)!);
   const out: Record<string, number[]> = {};
   for (const e of enc.encounters) {

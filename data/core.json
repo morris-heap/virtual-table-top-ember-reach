@@ -55,5 +55,7 @@
     "sessionDraw": 3
   },
   "$dreadComment": "The GM's pot (core rules §6.8). It starts each session at startPerPlayer × the number of players.",
-  "dread": { "startPerPlayer": 1 }
+  "dread": { "startPerPlayer": 1 },
+  "$bossComment": "Boss turns (core rules §6.1, §6.8; GM guide §2.3). A Boss draws its hand plus 1 card for every heroesPerExtraCard heroes (round up), with no hand limit; extraTurnDread Dread buys one more turn at the end of the round. phaseAtGritFraction is when it changes phase.",
+  "boss": { "heroesPerExtraCard": 2, "extraTurnDread": 3, "phaseAtGritFraction": 0.5 }
 }

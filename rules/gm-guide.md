@@ -1,4 +1,4 @@
-# Emberreach — GM Guide (v0.9)
+# Emberreach — GM Guide (v0.10)
 
 ## 1. The GM's job
 
@@ -49,8 +49,9 @@ each DC as a bonus of DC − 10, and it acts on that hero's turn. Its Dread abil
 | **Boss** | 60+ | Draws its hand plus 1 card for every two heroes, rounded up, with no 3-card limit (core rules §6.1); 3 Dread adds a turn at the end of the round (§6.8). New phase at half Grit, at once and without using a turn |
 
 **Attributes.** A foe's highest Attribute depends on its tier: **Minion +1, Standard +2, Elite +3, Boss +4**. Its
-lowest is −1. An NPC uses the Standard cap. A foe with none listed uses 0 *(the other sample foes' Attributes are
-still to be written)*.
+lowest is −1. An NPC uses the Standard cap. A foe or NPC with none listed uses 0. **Wits matters most:** a group's hand
+averages 1 + (13 + 2 × Wits) / 20 cards, so each step of Wits is about 0.1 bonus attacks a round. A swarm always draws
+1 card, so its Wits never matters.
 
 **Soulless and Reach Leaks** (core rules §6.12). A foe with no living soul (the dead, an automaton the Reach never
 woke, a Reach Leak) is **Soulless**: say so in its block. The Flamekeepers' holy fire works best against it. A **Reach
@@ -91,6 +92,36 @@ a Success at a cost *(provisional)*.
 | 7 | 2d6 | 14 | 3d8 |
 | 8 | 2d6 + 1 | 18 | 4d8 |
 
+### 2.3 Bosses, rivals and swarms
+
+**Bosses.** A Boss is the whole encounter (§4).
+
+- **Turns.** A Boss draws its hand, plus **1 card for every two heroes** (round up). It ignores the 3-card limit and
+  takes a full turn on every card. Spend **3 Dread** to give it one more turn at the end of the round (core rules §6.1,
+  §6.8).
+- **Phases.** At **half Grit** the Boss enters a new phase: it transforms, changes the battlefield, or reveals its Spark.
+  The change happens **at once** and uses no turn. It gains no Grit unless its block says so, and it changes phase
+  **once** unless its block lists more.
+- **Telegraph the new phase.** Give the table something it can see coming and plan around, such as an attack shown a
+  turn early, a rising tide, or a door about to close.
+
+**Rivals.** A rival is a recurring Ember-bearer who advances alongside the party.
+
+- **Build** them as an **Elite one level above the party**, and as a **Boss** for the final fight. Give them a Spark,
+  an Oath (often a Dark Oath) and a Flame of their own.
+- **At 0 Grit before the finale,** the first time, a rival **escapes** (smoke, a fall, a Reach rift) unless the heroes
+  have cut off every exit. They return a tier step closer to Boss.
+- **Clashes.** A hero who holds a Grudge against a rival can Clash them (core rules §6.13).
+
+**Swarms.** A swarm is **3–6 Minions acting as one creature**.
+
+- It draws exactly **1 card** and makes **one attack a round**. Each hero it attacks dodges once.
+- **Hitting it:** a hit drops **1 Minion**, and a Strong success drops **1 more** (core rules §6.4).
+- **Area attacks:** an area attack that hits the swarm (*Shatter*, *Volley*) drops **every Minion** caught in it, since
+  each has 1 Grit. A Glancing hit from a weapon drops 1.
+- A swarm's block says what changes as Minions drop (Bloatmice: −1 damage each). A swarm down to one Minion is a
+  single Minion.
+
 ---
 
 ## 3. Sample foes
@@ -117,22 +148,26 @@ thunder effects.
 
 **Skiphound** (Standard) — an otter-faced hound that runs across water like a skipped stone
 Defense 12 · Grit 10 · Attack DC 12, 2d4 damage · Moves 3
+*Attributes:* Might 0 · Grace +2 · Wits +1 · Lore −1 · Spirit 0 · Presence −1
 *Traits:* **Pack.** +2 damage if another Skiphound is next to the target.
 *Dread (1):* **Last Bounce.** A hit knocks the target Prone.
 
 **Mistmimic** (Standard, Reach Leak, Soulless) — fog that takes the shape of the last thing it saw
 Defense 13 · Grit 12 · Attack DC 13, 2d4 cold damage · Will DC 12 · Moves 2, flies
+*Attributes:* Might −1 · Grace +1 · Wits +1 · Lore 0 · Spirit +1 · Presence +2
 *Traits:* **Reach Leak.** At 0 Grit it is dispersed for the scene, not killed. It re-forms later unless a Flamekeeper
 casts *Seal the Breach*. **Fog-bodied.** Takes half damage from non-magic weapons.
 *Dread (1):* **Dread Wail.** Every hero in Near range rolls Will vs Will DC 12 or becomes Frightened.
 
 **Paper Admiral** (Elite) — a raider in a huge hat folded from stolen, out-of-date charts
 Defense 14 · Grit 30 · Attack DC 13, 2d6 damage ×2 · Moves 2
+*Attributes:* Might 0 · Grace +2 · Wits +3 · Lore +1 · Spirit 0 · Presence +2
 *Traits:* **Commander.** Allied raiders get +1 damage.
 *Dread (2):* **Parry.** Cancel one hit against the admiral.
 
 **Gale Ray** (Elite) — a manta ray that swims the sky currents and dives like a falling sail
 Defense 14 · Grit 40 · Attack DC 14, 2d6 + 1 sting + 1d4 + 2 · Moves 2, flies
+*Attributes:* Might +2 · Grace +3 · Wits +1 · Lore −1 · Spirit 0 · Presence 0
 *Traits:* **Sky-swimmer.** It can't be knocked Prone.
 *Dread (2):* **Falling Sail.** Line attack. Dodge vs DC 14 or take 2d8 + 3 damage (half on a success at a cost).
 

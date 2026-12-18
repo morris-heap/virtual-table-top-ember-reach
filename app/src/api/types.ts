@@ -45,6 +45,7 @@ export interface SceneEnemy { id: string; count: number }
 
 export type Enemy = import('../../../api/src/adventure.ts').Enemy
 export type Npc = import('../../../api/src/adventure.ts').Npc
+export type FoeAttributes = import('../../../api/src/adventure.ts').FoeAttributes
 
 export interface AdventureDraft {
   title: string
