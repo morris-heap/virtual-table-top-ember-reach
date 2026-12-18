@@ -2,6 +2,7 @@
 // Allowed values come from /data, never hard-coded (CLAUDE.md).
 import character from '../../data/character.json'
 import core from '../../data/core.json'
+import { parseLeftPlay, type LeftPlay } from './left-play.ts'
 import { migrateSheet } from './migrate.ts'
 
 export const ATTRIBUTES = core.attributes.map(a => a.toLowerCase()) as AttributeKey[]
@@ -43,6 +44,11 @@ export interface CharacterSheet {
   gear: string
   contacts: string
   notes: string
+  /**
+   * Set when the hero has left play, and why (VTTER-159). Absent or null: in play. In a parsed request or a save,
+   * absent means "leave what's stored" and null means "clear it"; the handler applies `leftPlayOnSave`.
+   */
+  leftPlay?: LeftPlay | null
 }
 
 export interface CharacterRecord extends CharacterSheet {
@@ -52,7 +58,7 @@ export interface CharacterRecord extends CharacterSheet {
   updatedAt: string
 }
 
-export type CharacterSummary = Pick<CharacterRecord, 'id' | 'name' | 'level' | 'ancestry' | 'calling' | 'updatedAt'>
+export type CharacterSummary = Pick<CharacterRecord, 'id' | 'name' | 'level' | 'ancestry' | 'calling' | 'updatedAt' | 'leftPlay'>
 
 export class ValidationError extends Error {}
 
@@ -164,5 +170,6 @@ export function parseSheet(body: unknown): CharacterSheet {
     gear: text(b.gear, 'gear'),
     contacts: text(b.contacts, 'contacts'),
     notes: text(b.notes, 'notes', { max: 10_000 }),
+    leftPlay: parseLeftPlay(b.leftPlay),
   })
 }

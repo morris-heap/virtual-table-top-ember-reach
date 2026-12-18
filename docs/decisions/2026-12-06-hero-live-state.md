@@ -39,7 +39,7 @@ Nothing is built yet: this unblocks VTTER-87's shared state, VTTER-36, VTTER-89 
    - **It writes changes, not copies.** It applies the Wounds gained and removed and the Supply steps lost or bought
      to the record as it stands then, so a hero who also played in another Game keeps that Game's Wounds.
    - **Death needs a field** that the sheet and API don't have yet. That is a follow-up ticket. Until it exists, the
-     write-back can't record a death.
+     write-back can't record a death. *(Added 2026-12-18: the field is `leftPlay`, [VTTER-159](2026-12-18-hero-left-play.md).)*
    - **Leaving or being removed** ends the adventure for that hero, and its write-back happens then. **Deleting a
      Game** without ending the adventure writes nothing back. A hero deleted mid-Game takes its state with it.
    - The write-back is safe to repeat: a second write for the same Game and hero changes nothing.

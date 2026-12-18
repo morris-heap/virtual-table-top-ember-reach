@@ -41,6 +41,29 @@ describe('DynamoCharacterStore', () => {
     expect(input.ExpressionAttributeNames?.['#level']).toBe('level')
   })
 
+  it('stores leftPlay as a native map, removes it on null, and leaves it alone when absent (VTTER-159)', async () => {
+    const out = { cause: 'died', at: '2026-12-18T19:00:00.000Z' }
+    ddb.on(UpdateCommand).resolves({ Attributes: { name: 'Kestrel', kind: 'hero', ownerId: A, id: `hero#${HERO}` } })
+    await store.save(A, HERO, { ...parseSheet({ name: 'Kestrel' }), leftPlay: out })
+    await store.save(A, HERO, { ...parseSheet({ name: 'Kestrel' }), leftPlay: null })
+    await store.save(A, HERO, parseSheet({ name: 'Kestrel' }))
+    const [set, cleared, absent] = ddb.commandCalls(UpdateCommand).map(c => c.args[0].input)
+    expect(set.ExpressionAttributeValues?.[':leftPlay']).toEqual(out)
+    expect(set.UpdateExpression).not.toContain('REMOVE')
+    expect(cleared.UpdateExpression).toMatch(/ REMOVE #leftPlay$/)
+    expect(cleared.ExpressionAttributeNames?.['#leftPlay']).toBe('leftPlay')
+    expect(cleared.ExpressionAttributeValues).not.toHaveProperty(':leftPlay')
+    // Absent: neither set nor removed, so a write-back the save didn't see survives it.
+    expect(absent.UpdateExpression).not.toContain('leftPlay')
+    expect(absent.ExpressionAttributeNames).not.toHaveProperty('#leftPlay')
+  })
+
+  it('lists leftPlay with each summary, so the list can group heroes out of play', async () => {
+    ddb.on(QueryCommand).resolves({ Items: [] })
+    await store.list(A)
+    expect(Object.values(ddb.commandCalls(QueryCommand)[0].args[0].input.ExpressionAttributeNames ?? {})).toContain('leftPlay')
+  })
+
   it('reads with a consistent read and returns null when missing', async () => {
     ddb.on(GetCommand).resolves({})
     expect(await store.get(A, HERO)).toBeNull()

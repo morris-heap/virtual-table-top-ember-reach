@@ -16,6 +16,7 @@ import { parsePortraitUpload, PORTRAIT, type PortraitStore } from './portrait.ts
 import { onlineIds, type PresenceRecord } from './presence.ts'
 import { DISPLAY_NAME_MAX, isPlayerId, NAME_SEARCH, parseProfilePatch, type FoundPlayer, type ProfilePatch, type ProfileRecord } from './profile.ts'
 import { friendSagaView, gameSetOfAdventure, parseSaga, sagaView, type OwnAdventure, type SagaDraft, type SagaRecord, type SagaSummary } from './saga.ts'
+import { leftPlayOnSave } from './left-play.ts'
 import { parseSheet, ValidationError, type CharacterRecord, type CharacterSheet, type CharacterSummary } from './sheet.ts'
 
 export interface CharacterStore {
@@ -699,7 +700,10 @@ async function gamesRoute(req: Request, parts: string[], owner: string, deps: De
       if (typeof raw !== 'string' || !UUID.test(raw)) throw new HttpError(400, 'heroId must be a UUID')
       heroId = raw.toLowerCase()
       // The hero must be the caller's own: the owner comes from the verified token, never the request.
-      if (!(await deps.store.get(owner, heroId))) throw new HttpError(404, 'That character was not found')
+      const hero = await deps.store.get(owner, heroId)
+      if (!hero) throw new HttpError(404, 'That character was not found')
+      // A hero who died or was otherwise lost can be read but not brought to a Game (VTTER-159).
+      if (hero.leftPlay) throw new HttpError(409, 'That character is no longer in play')
       // Hero ids are chosen by the app and seen by the whole table, so someone could make a hero with another member's
       // hero id. The live state is keyed by hero id (VTTER-87), so two heroes with one id at a table is refused.
       const taken = Object.entries(await games.heroesOf(id, game.memberIds)).some(([m, h]) => m !== owner && h === heroId)
@@ -1094,7 +1098,12 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
       if (parts.length === 3) return await portraitRoute(req, id, owner, deps, cors)
       return await itemRoute(req, label, cors, {
         get: () => deps.store.get(owner, id),
-        save: body => deps.store.save(owner, id, parseSheet(body)),
+        save: async body => {
+          const sheet = parseSheet(body)
+          // Who may set or clear the mark is decided in one place (VTTER-159): the owner can only clear it.
+          const stored = sheet.leftPlay === undefined ? null : (await deps.store.get(owner, id))?.leftPlay ?? null
+          return deps.store.save(owner, id, { ...sheet, leftPlay: leftPlayOnSave(stored, sheet.leftPlay) })
+        },
         remove: async () => {
           const removed = await deps.store.delete(owner, id)
           if (removed) await deps.portraits.delete(owner, id) // the portrait goes with the hero

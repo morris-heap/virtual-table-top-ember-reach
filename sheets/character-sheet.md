@@ -31,6 +31,8 @@
 
 **Death rolls:** fail [ ] [ ] [ ]
 
+**Left play:** Died / Lost to chaos *(circle one)* on ________ *(the app records it at the end of the adventure; leave blank while the character is in play)*
+
 ## Chips and cards
 
 **Chips** (cap 5 + level = ___): white (1) ___  red (2) ___  blue (3) ___  **Mythic chip** [ ] *(outside the cap)*

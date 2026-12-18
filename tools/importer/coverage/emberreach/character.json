@@ -113,6 +113,10 @@
       "type": "number",
       "from": "play"
     },
+    "left-play": {
+      "type": "text",
+      "from": "play"
+    },
     "supply-die": {
       "type": "text",
       "from": "play"
@@ -244,6 +248,16 @@
       "reads": [
         "death-failures"
       ]
+    },
+    {
+      "labels": [
+        "Left play"
+      ],
+      "how": "entered",
+      "reads": [
+        "left-play"
+      ],
+      "note": "The cause (data/gamesets/emberreach/hero.json) and the date. Set by the end-of-adventure write-back; the owner may clear it (VTTER-159)."
     },
     {
       "labels": [

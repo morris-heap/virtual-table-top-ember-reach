@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { handle, MAX_BODY_BYTES, type CharacterStore } from '../src/handler.ts'
 import { parseSheet, type CharacterRecord, type CharacterSheet } from '../src/sheet.ts'
 import core from '../../data/core.json'
+import emberreach from '../../data/gamesets/emberreach/hero.json'
 
 const ORIGIN = 'https://emberreach.morris-heap.com'
 const A = '11111111-1111-4111-8111-111111111111'
@@ -19,7 +20,7 @@ class MemoryStore implements CharacterStore {
   }
   async list(ownerId: string) {
     return [...this.rows.values()].filter(r => r.ownerId === ownerId)
-      .map(({ id, name, level, ancestry, calling, updatedAt }) => ({ id, name, level, ancestry, calling, updatedAt }))
+      .map(({ id, name, level, ancestry, calling, updatedAt, leftPlay }) => ({ id, name, level, ancestry, calling, updatedAt, leftPlay }))
   }
   async get(ownerId: string, id: string) {
     return this.rows.get(this.key(ownerId, id)) ?? null
@@ -27,7 +28,10 @@ class MemoryStore implements CharacterStore {
   async save(ownerId: string, id: string, sheet: CharacterSheet) {
     const existing = this.rows.get(this.key(ownerId, id))
     const now = new Date().toISOString()
-    const r = { ...sheet, id, ownerId, createdAt: existing?.createdAt ?? now, updatedAt: now }
+    // Like DynamoCharacterStore: a value sets leftPlay, null removes it, undefined leaves what's stored.
+    const { leftPlay, ...rest } = sheet
+    const kept = leftPlay === undefined ? existing?.leftPlay : leftPlay
+    const r = { ...rest, ...(kept ? { leftPlay: kept } : {}), id, ownerId, createdAt: existing?.createdAt ?? now, updatedAt: now }
     this.rows.set(this.key(ownerId, id), r)
     return r
   }
@@ -194,6 +198,67 @@ describe('characters', () => {
     expect((await call(s, 'GET', '/characters/123', { owner: A })).status).toBe(400)
     expect((await call(s, 'GET', '/nope', { owner: A })).status).toBe(404)
     expect((await call(s, 'POST', '/characters', { owner: A })).status).toBe(405)
+  })
+})
+
+// VTTER-159, decision 2026-12-18. The rule itself is tested in left-play.test.ts; these test the route uses it.
+describe('a character who has left play', () => {
+  const [CAUSE] = emberreach.leftPlay.causes.map(c => c.id)
+  const OUT = { cause: CAUSE, at: '2026-12-18T19:00:00.000Z' }
+  /** The write-back (VTTER-229) is the only writer of the mark, so the test puts it straight in the store. */
+  async function outOfPlay(store: MemoryStore, owner = A) {
+    await MemoryStore.prototype.save.call(store, owner, HERO, { ...parseSheet(kestrel), leftPlay: OUT })
+  }
+
+  it('is still read and listed, with the mark', async () => {
+    const store = new MemoryStore()
+    await outOfPlay(store)
+    expect((await body(call(store, 'GET', `/characters/${HERO}`, { owner: A }))).leftPlay).toEqual(OUT)
+    expect((await body(call(store, 'GET', '/characters', { owner: A }))).characters[0].leftPlay).toEqual(OUT)
+  })
+
+  it('keeps the mark when a save leaves the field out', async () => {
+    const store = new MemoryStore()
+    await outOfPlay(store)
+    const res = await call(store, 'PUT', `/characters/${HERO}`, { owner: A, body: { ...kestrel, notes: 'Remembered' } })
+    expect(res.status).toBe(200)
+    expect(await res.json()).toMatchObject({ notes: 'Remembered', leftPlay: OUT })
+  })
+
+  it('never undoes a write-back that lands while a save without the field is in flight', async () => {
+    const store = new MemoryStore()
+    await call(store, 'PUT', `/characters/${HERO}`, { owner: A, body: kestrel })
+    // The write-back marks the hero after the owner's save has been read but before it is written.
+    const save = store.save.bind(store)
+    store.save = async (owner, id, sheet) => { await outOfPlay(store); return save(owner, id, sheet) }
+    expect((await call(store, 'PUT', `/characters/${HERO}`, { owner: A, body: kestrel })).status).toBe(200)
+    expect((await store.get(A, HERO))?.leftPlay).toEqual(OUT)
+  })
+
+  it('lets the owner clear it, which puts the character back in play', async () => {
+    const store = new MemoryStore()
+    await outOfPlay(store)
+    const res = await call(store, 'PUT', `/characters/${HERO}`, { owner: A, body: { ...kestrel, leftPlay: null } })
+    expect(res.status).toBe(200)
+    expect(await res.json()).not.toHaveProperty('leftPlay')
+    expect((await store.get(A, HERO))?.leftPlay).toBeUndefined()
+  })
+
+  it('never lets the owner set it, on a new or an existing character', async () => {
+    const store = new MemoryStore()
+    expect((await call(store, 'PUT', `/characters/${HERO}`, { owner: A, body: { ...kestrel, leftPlay: OUT } })).status).toBe(400)
+    expect(await store.get(A, HERO)).toBeNull()
+    await call(store, 'PUT', `/characters/${HERO}`, { owner: A, body: kestrel })
+    expect((await call(store, 'PUT', `/characters/${HERO}`, { owner: A, body: { ...kestrel, leftPlay: OUT } })).status).toBe(400)
+    expect((await store.get(A, HERO))?.leftPlay).toBeUndefined()
+  })
+
+  it("can't be cleared by anyone but its owner", async () => {
+    const store = new MemoryStore()
+    await outOfPlay(store)
+    // B's request is keyed to B's own partition, so it makes B a hero and never touches A's.
+    await call(store, 'PUT', `/characters/${HERO}`, { owner: B, body: { ...kestrel, leftPlay: null } })
+    expect((await store.get(A, HERO))?.leftPlay).toEqual(OUT)
   })
 })
 

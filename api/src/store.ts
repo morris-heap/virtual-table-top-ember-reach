@@ -9,7 +9,7 @@ import { FIND_PK, findKey, foldedName, NAME_SEARCH, newPlayerId, type FoundPlaye
 import type { CharacterRecord, CharacterSheet, CharacterSummary } from './sheet.ts'
 
 const LIST_LIMIT = 200
-const SUMMARY_FIELDS = ['id', 'name', 'level', 'ancestry', 'calling', 'updatedAt'] as const
+const SUMMARY_FIELDS = ['id', 'name', 'level', 'ancestry', 'calling', 'updatedAt', 'leftPlay'] as const
 export const ADVENTURE_SUMMARY_FIELDS = ['id', 'title', 'summary', 'levelMin', 'levelMax', 'visibility', 'updatedAt'] as const
 
 // Every kind in the owner's partition is keyed `<kind>#<id>` and carries a `kind` attribute
@@ -131,14 +131,18 @@ export class DynamoCharacterStore implements CharacterStore {
 
   async save(ownerId: string, id: string, sheet: CharacterSheet) {
     const now = new Date().toISOString()
-    const { names, values, sets } = setExpression({ ...sheet, kind: 'hero', updatedAt: now })
+    // leftPlay (VTTER-159), as the handler decided: a value is set, null removes the attribute (a hero in play has
+    // none), and undefined leaves it untouched, so a save never undoes a write-back it didn't see.
+    const { leftPlay, ...rest } = sheet
+    const { names, values, sets } = setExpression({ ...rest, ...(leftPlay ? { leftPlay } : {}), kind: 'hero', updatedAt: now })
     names['#createdAt'] = 'createdAt'
     values[':now'] = now
     sets.push('#createdAt = if_not_exists(#createdAt, :now)')
+    if (leftPlay === null) names['#leftPlay'] = 'leftPlay'
     const res = await guard(() => this.db.send(new UpdateCommand({
       TableName: this.table,
       Key: { ownerId, id: HERO_PREFIX + id },
-      UpdateExpression: `SET ${sets.join(', ')}`,
+      UpdateExpression: `SET ${sets.join(', ')}${leftPlay === null ? ' REMOVE #leftPlay' : ''}`,
       ExpressionAttributeNames: names,
       ExpressionAttributeValues: values,
       ReturnValues: 'ALL_NEW',

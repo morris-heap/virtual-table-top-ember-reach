@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { parseSheet } from '../../../api/src/sheet.ts'
 import { ApiError, request } from '../api/request.ts'
-import { ApiCharacterRepository, LocalCharacterRepository, OfflineCharacterRepository, exportHero, importHero, type CharacterRepository } from './repository.ts'
+import { ApiCharacterRepository, LocalCharacterRepository, OfflineCharacterRepository, exportHero, importHero, toRequest, type CharacterRepository } from './repository.ts'
 
 const id = '07d4aa30-1872-4329-a58c-f65830eb5c25'
 const sheet = parseSheet({ name: 'Ash' })
@@ -254,5 +254,28 @@ describe('heroes saved before rules v0.29', () => {
     const { fetcher, api } = setup()
     fetcher.mockResolvedValue(response(stale))
     expect(await api.get(id)).toMatchObject({ calling: 'Driftchaser', talents: ['Dead Reckoning'] })
+  })
+})
+
+// VTTER-159: the API keeps the mark when a save leaves it out, so the app only ever sends null, to clear it.
+describe('leftPlay in a save', () => {
+  const out = { cause: 'died', at: '2026-12-18T19:00:00.000Z' }
+
+  it('never sends a value, so a stale copy of the sheet cannot put the mark back or set it', () => {
+    expect(toRequest({ ...sheet, leftPlay: out })).not.toHaveProperty('leftPlay')
+    expect(toRequest(sheet)).not.toHaveProperty('leftPlay')
+  })
+
+  it('sends null to clear it', () => {
+    expect(toRequest({ ...sheet, leftPlay: null })).toMatchObject({ leftPlay: null, name: 'Ash' })
+  })
+
+  it('goes out that way from the API repository', async () => {
+    const { fetcher, api } = setup()
+    fetcher.mockImplementation(async () => response(hero))
+    await api.save(id, { ...sheet, leftPlay: out })
+    expect(JSON.parse(fetcher.mock.calls[0][1]!.body as string)).not.toHaveProperty('leftPlay')
+    await api.save(id, { ...sheet, leftPlay: null })
+    expect(JSON.parse(fetcher.mock.calls[1][1]!.body as string).leftPlay).toBeNull()
   })
 })

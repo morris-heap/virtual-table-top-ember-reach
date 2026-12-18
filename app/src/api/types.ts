@@ -9,6 +9,8 @@ export interface HeroSummary {
   updatedAt: string
   /** Absent means the default GameSet. The API stores none on a character yet (VTTER-143). */
   gameSet?: string
+  /** Set when the character has left play: why, and when (VTTER-159). Absent or null: in play. */
+  leftPlay?: import('../../../api/src/left-play.ts').LeftPlay | null
 }
 
 /** The shared API sheet plus public record metadata. Owner identity never leaves the API. */
