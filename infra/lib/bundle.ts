@@ -13,6 +13,10 @@ export function bundle(entry: string) {
     assetHashType: AssetHashType.OUTPUT,
     bundling: {
       image: DockerImage.fromRegistry('unused'), // required by the type; local bundling always succeeds first
+      // CDK caches a bundle by its source folder and these options, and `local` below is a function it can't see into.
+      // Without the entry here, every bundle of api/src shares one cache key and gets the first entry's code: the live
+      // socket function ran the REST handler (VTTER-87). Nothing reads this variable; it only keeps the bundles apart.
+      environment: { BUNDLE_ENTRY: entry },
       local: {
         tryBundle(outputDir: string) {
           buildSync({
