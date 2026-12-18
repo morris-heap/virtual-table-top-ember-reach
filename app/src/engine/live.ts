@@ -3,7 +3,7 @@
 // Numbers come from /data, so the app and the API agree.
 import core from '../../../data/core.json'
 import gameData from '../../../data/game.json'
-import type { Chips, LiveHero } from '../api/types.ts'
+import type { Chips, LiveChange, LiveHero, LiveView } from '../api/types.ts'
 
 export const LIVE = gameData.live
 export const CHIPS = core.chips
@@ -30,6 +30,20 @@ export function canTakeChip(hero: LiveHero, colour: ChipColour | 'mythic', heroe
 /** The hero's chips with one more (or one fewer) of a colour, never below zero. */
 export function stepChips(c: Chips, colour: ChipColour | 'mythic', by: 1 | -1): Chips {
   return { ...c, [colour]: Math.max(0, c[colour] + by) }
+}
+
+/**
+ * The table as it will look once the API accepts these changes, so a click shows at once instead of after the round trip.
+ * A change names values, never steps, so applying the ones still on their way over a fresh read gives the same table.
+ * The API still checks each one; a refusal replaces this with what it holds.
+ */
+export function withChanges(view: LiveView, changes: LiveChange[]): LiveView {
+  let next = view
+  for (const c of changes) {
+    if ('dread' in c) next = { ...next, dread: c.dread }
+    else next = { ...next, heroes: next.heroes.map(h => (h.heroId === c.hero.id ? { ...h, state: { ...h.state, ...c.hero.set } } : h)) }
+  }
+  return next
 }
 
 /** What the page does about a message on its socket. A message carries no state, only that something changed. */

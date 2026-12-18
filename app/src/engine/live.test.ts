@@ -2,8 +2,8 @@
 import { describe, expect, it } from 'vitest'
 import core from '../../../data/core.json'
 import gameData from '../../../data/game.json'
-import type { LiveHero } from '../api/types.ts'
-import { canTakeChip, chipCount, chipWorth, mythicHeld, PING_MS, reconnectDelay, socketAction, socketAddress, stepChips } from './live.ts'
+import type { LiveHero, LiveView } from '../api/types.ts'
+import { canTakeChip, chipCount, chipWorth, mythicHeld, PING_MS, reconnectDelay, socketAction, socketAddress, stepChips, withChanges } from './live.ts'
 
 const none = { white: 0, red: 0, blue: 0, mythic: 0 }
 const hero = (chips = none, cap = 6): LiveHero => ({
@@ -36,6 +36,28 @@ describe('chips', () => {
   it('steps one colour up or down, never below zero', () => {
     expect(stepChips(none, 'red', 1)).toEqual({ ...none, red: 1 })
     expect(stepChips(none, 'mythic', -1)).toEqual(none)
+  })
+})
+
+describe('withChanges', () => {
+  const view: LiveView = { rev: 3, dread: 2, canSetDread: true, heroes: [{ ...hero(), heroId: 'a' }, { ...hero(), heroId: 'b' }], lastChange: null }
+
+  it('shows changes still on their way over the last read, in order, and leaves the read alone', () => {
+    const shown = withChanges(view, [
+      { dread: 4 },
+      { hero: { id: 'a', set: { chips: { ...none, red: 1 } } } },
+      { hero: { id: 'a', set: { chips: { ...none, red: 2 }, grit: 7 } } },
+    ])
+    expect(shown.dread).toBe(4)
+    expect(shown.heroes[0].state).toMatchObject({ grit: 7, ember: 3, chips: { ...none, red: 2 } })
+    expect(shown.heroes[1]).toEqual(view.heroes[1])
+    expect(shown.rev).toBe(3)
+    expect(view.dread).toBe(2)
+    expect(view.heroes[0].state.chips).toEqual(none)
+  })
+
+  it('with nothing waiting, is the read itself', () => {
+    expect(withChanges(view, [])).toBe(view)
   })
 })
 
