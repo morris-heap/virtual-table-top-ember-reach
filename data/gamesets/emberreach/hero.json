@@ -1,0 +1,9 @@
+{
+  "$comment": "What Emberreach says about a hero record (VTTER-159). leftPlay.causes are the ways a hero leaves play: death (core rules §6.6) and being lost to chaos (§8.3). Shared code reads these by GameSet and names none of them.",
+  "leftPlay": {
+    "causes": [
+      { "id": "died", "label": "Died" },
+      { "id": "lost-to-chaos", "label": "Lost to chaos" }
+    ]
+  }
+}

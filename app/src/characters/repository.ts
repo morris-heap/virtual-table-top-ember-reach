@@ -11,6 +11,15 @@ export interface CharacterRepository {
   delete(id: string): Promise<void>
 }
 
+/**
+ * The app never sends a leftPlay value, only null to clear it (VTTER-159). Leaving it out keeps what the API stored, so a
+ * copy of the sheet loaded before the mark was set or cleared can never put it back.
+ */
+export function toRequest(sheet: CharacterSheet): CharacterSheet {
+  const { leftPlay, ...rest } = sheet
+  return leftPlay === null ? { ...rest, leftPlay: null } : rest
+}
+
 export type Call = <T>(method: string, path: string, body?: unknown) => Promise<T>
 export class ApiCharacterRepository implements CharacterRepository {
   private call: Call
@@ -18,7 +27,7 @@ export class ApiCharacterRepository implements CharacterRepository {
   // Renamed here too: the app can be deployed ahead of the API (migrate.ts).
   async list() { return (await this.call<{ characters: HeroSummary[] }>('GET', '/characters')).characters.map(h => migrateSheet(h)) }
   async get(id: string) { return migrateSheet(await this.call<Hero>('GET', `/characters/${encodeURIComponent(id)}`)) }
-  async save(id: string, sheet: CharacterSheet) { return migrateSheet(await this.call<Hero>('PUT', `/characters/${encodeURIComponent(id)}`, sheet)) }
+  async save(id: string, sheet: CharacterSheet) { return migrateSheet(await this.call<Hero>('PUT', `/characters/${encodeURIComponent(id)}`, toRequest(sheet))) }
   delete(id: string) { return this.call<void>('DELETE', `/characters/${encodeURIComponent(id)}`) }
 }
 

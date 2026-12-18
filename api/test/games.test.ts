@@ -152,9 +152,9 @@ class MemoryPresence implements PresenceStore {
 
 /** Just enough hero store for VTTER-77: heroes keyed (owner, id), so one owner never sees another's. */
 class MemoryHeroes implements CharacterStore {
-  rows = new Map<string, { id: string; name: string; level: number; ancestry: string; calling: string }>()
-  add(ownerId: string, id: string, name: string) {
-    this.rows.set(`${ownerId}/${id}`, { id, name, level: 3, ancestry: 'Emberkin', calling: 'Rifter' })
+  rows = new Map<string, { id: string; name: string; level: number; ancestry: string; calling: string; leftPlay?: { cause: string; at: string } }>()
+  add(ownerId: string, id: string, name: string, leftPlay?: { cause: string; at: string }) {
+    this.rows.set(`${ownerId}/${id}`, { id, name, level: 3, ancestry: 'Emberkin', calling: 'Rifter', ...(leftPlay ? { leftPlay } : {}) })
   }
   async ping() {}
   async list() { return [] }
@@ -368,6 +368,22 @@ describe('a hero in a Game', () => {
 
     const cleared = await (await call('DELETE', `/games/${G1}/hero`, ANA)).json()
     expect(cleared.members.find((m: { playerId: string }) => m.playerId === ids.ana).hero).toBeNull()
+  })
+
+  it("refuses a hero who has left play, and takes it again once it's back in play (VTTER-159)", async () => {
+    const { call, heroes, ids } = await world()
+    heroes.add(ANA, HERO, 'Vashti', { cause: 'died', at: '2026-12-18T19:00:00.000Z' })
+    await call('PUT', `/games/${G1}`, GM, table)
+    await call('PUT', `/games/${G1}/members/${ids.ana}`, GM)
+
+    const refused = await call('PUT', `/games/${G1}/hero`, ANA, { heroId: HERO })
+    expect(refused.status).toBe(409)
+    expect((await refused.json()).error).toMatch(/no longer in play/)
+    const seen = await (await call('GET', `/games/${G1}`, ANA)).json()
+    expect(seen.members.find((m: { playerId: string }) => m.playerId === ids.ana).hero).toBeNull()
+
+    heroes.add(ANA, HERO, 'Vashti') // the owner cleared the mark
+    expect((await call('PUT', `/games/${G1}/hero`, ANA, { heroId: HERO })).status).toBe(200)
   })
 
   it('the whole table sees a hero but only its owner is marked `mine`', async () => {

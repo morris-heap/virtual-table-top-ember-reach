@@ -4,6 +4,7 @@ import { useState, type FormEvent } from 'react'
 import { ApiError, friendsApi, gamesApi, profileApi } from './api/client.ts'
 // Heroes come from the offline-capable repository (VTTER-56), so the picker works offline too.
 import { characterRepository, characters } from './characters/current.ts'
+import { inPlay } from './engine/leftPlay.ts'
 import type { Game, GameDraft, GameMember, HeroSummary } from './api/types.ts'
 import type { Auth } from './auth/useAuth.ts'
 import { levelRange, sceneLabel } from './engine/adventure.ts'
@@ -75,7 +76,7 @@ function HeroLine({ member }: { member: GameMember }) {
  * The signed-in member picks one of their own heroes (VTTER-77). The API takes the player from the
  * token, so this can only ever change your own hero.
  */
-function MyHero({ game, onChange }: { game: Game; onChange: (g: Game) => void }) {
+export function MyHero({ game, onChange }: { game: Game; onChange: (g: Game) => void }) {
   const heroes = useLoad(characters.list)
   const mine = game.members.find(m => m.mine)
   const [busy, setBusy] = useState(false)
@@ -107,17 +108,20 @@ function MyHero({ game, onChange }: { game: Game; onChange: (g: Game) => void })
     })()
   }
 
-  const list: HeroSummary[] = heroes.state.status === 'ready' ? heroes.state.data : []
+  const all: HeroSummary[] = heroes.state.status === 'ready' ? heroes.state.data : []
+  // A character who died or was lost can't be brought to a Game; the API refuses it too (VTTER-159).
+  const list = all.filter(inPlay)
 
   return (
     <section className="panel" aria-labelledby="my-hero-title">
       <h2 id="my-hero-title">Your character</h2>
       {heroes.state.status === 'error'
         ? <p className="notice error" role="alert">Couldn't load your characters. {heroes.state.message}</p>
-        : list.length === 0 && heroes.state.status === 'ready'
+        : list.length === 0 && !mine.hero && heroes.state.status === 'ready'
           ? (
             <p className="muted">
-              You have no characters yet. <Link to="/characters/new">Create one</Link> to bring it to this Game.
+              {all.length === 0 ? 'You have no characters yet.' : 'None of your characters is still in play.'}{' '}
+              <Link to="/characters/new">Create one</Link> to bring it to this Game.
             </p>
           )
           : (
@@ -130,7 +134,9 @@ function MyHero({ game, onChange }: { game: Game; onChange: (g: Game) => void })
                 <option value="">No character</option>
                 {/* A hero deleted after being chosen is gone from this list, so keep the slot selectable. */}
                 {mine.hero && !list.some(h => h.id === mine.hero!.id) && (
-                  <option value={mine.hero.id}>{mine.hero.name} (deleted)</option>
+                  <option value={mine.hero.id}>
+                    {mine.hero.name} ({all.some(h => h.id === mine.hero!.id) ? 'no longer in play' : 'deleted'})
+                  </option>
                 )}
                 {list.map(h => (
                   <option key={h.id} value={h.id}>{h.name} — level {h.level} {h.ancestry} {h.calling}</option>
