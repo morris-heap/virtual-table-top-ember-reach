@@ -2,7 +2,8 @@
 // shows before saving. The API repeats every check (api/src/adventure.ts). Numbers come from /data.
 import adventureData from '../../../data/adventure.json'
 import character from '../../../data/character.json'
-import type { Adventure, AdventureDraft, Enemy, Npc, Scene, Visibility } from '../api/types.ts'
+import core from '../../../data/core.json'
+import type { Adventure, AdventureDraft, Enemy, FoeAttributes, Npc, Scene, Visibility } from '../api/types.ts'
 
 export const SCENE_TYPES: string[] = adventureData.sceneTypes
 export const ENEMY_TIERS: string[] = adventureData.enemyTiers
@@ -21,6 +22,58 @@ export function visibilityHelp(v: Visibility): string {
   return v === 'friends' ? 'You and your friends can read this adventure. Friends see it read-only.' : 'Only you can see this adventure.'
 }
 
+/** The six Attributes, in order, as stored keys (`might` …) and as shown (`Might` …). */
+export const ATTRIBUTE_NAMES: string[] = core.attributes
+export const ATTRIBUTE_KEYS = core.attributes.map(a => a.toLowerCase()) as (keyof FoeAttributes)[]
+/** Foe and NPC Attribute caps (rules/gm-guide.md §2.1, data/adventure.json `foeAttributes`). */
+export const FOE_ATTRIBUTES = adventureData.foeAttributes
+/** The highest value the API accepts for any foe or NPC: the largest cap. */
+export const ATTRIBUTE_MAX = Math.max(FOE_ATTRIBUTES.npcMax, ...Object.values(FOE_ATTRIBUTES.max))
+
+export function zeroAttributes(): FoeAttributes {
+  return Object.fromEntries(ATTRIBUTE_KEYS.map(k => [k, 0])) as FoeAttributes
+}
+
+/** Every Attribute present: a foe or NPC saved before VTTER-180 reads as 0 in each. */
+export function withAttributes<T extends { attributes?: Partial<FoeAttributes> }>(x: T): T & { attributes: FoeAttributes } {
+  const have = x.attributes ?? {}
+  return { ...x, attributes: Object.fromEntries(ATTRIBUTE_KEYS.map(k => [k, typeof have[k] === 'number' ? have[k] : 0])) as FoeAttributes }
+}
+
+/** The highest Attribute a foe of this tier, or an NPC, should have (GM guide §2.1). */
+export function attributeCap(tierOrNpc: string): number {
+  const caps = FOE_ATTRIBUTES.max as Record<string, number>
+  return tierOrNpc === 'npc' ? FOE_ATTRIBUTES.npcMax : caps[tierOrNpc] ?? caps.standard
+}
+
+/** An Attribute as the rules write it: +2, 0, −1 (a real minus sign). */
+export function signedAttribute(n: number): string {
+  return n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0'
+}
+const signed = signedAttribute
+
+/** "Might 0 · Grace +2 · Wits +1 …", as GM guide §3 writes it. Missing Attributes (saved before VTTER-180) read 0. */
+export function attributeLine(a: Partial<FoeAttributes> | undefined): string {
+  return ATTRIBUTE_KEYS.map((k, i) => `${ATTRIBUTE_NAMES[i]} ${signed(a?.[k] ?? 0)}`).join(' · ')
+}
+
+/**
+ * Advice, never a block (decision 2026-12-18): an Attribute above its tier's cap, for each enemy and NPC. The API
+ * accepts anything from `min` to ATTRIBUTE_MAX; problems() reports values outside that.
+ */
+export function attributeWarnings(d: Pick<AdventureDraft, 'enemies' | 'npcs'>): string[] {
+  const out: string[] = []
+  const check = (who: string, attrs: FoeAttributes | undefined, cap: number, what: string) => {
+    ATTRIBUTE_KEYS.forEach((k, i) => {
+      const v = attrs?.[k]
+      if (typeof v === 'number' && v > cap && v <= ATTRIBUTE_MAX) out.push(`${who}'s ${ATTRIBUTE_NAMES[i]} ${signed(v)} is above the ${signed(cap)} cap for ${what}.`)
+    })
+  }
+  d.enemies.forEach((e, i) => check(e.name.trim() || `Enemy ${i + 1}`, e.attributes, attributeCap(e.tier), `${/^[aeiou]/i.test(e.tier) ? 'an' : 'a'} ${sceneLabel(e.tier)} foe`))
+  d.npcs.forEach((n, i) => check(n.name.trim() || `NPC ${i + 1}`, n.attributes, attributeCap('npc'), 'an NPC'))
+  return out
+}
+
 export function emptyAdventure(): AdventureDraft {
   return { title: '', summary: '', levelMin: LEVELS.min, levelMax: LEVELS.max, visibility: 'private', scenes: [], hooks: [], enemies: [], npcs: [] }
 }
@@ -28,7 +81,7 @@ export function emptyAdventure(): AdventureDraft {
 /** The editable part of a saved adventure, without the server's own fields. */
 export function draftOf(a: Adventure): AdventureDraft {
   const { title, summary, levelMin, levelMax, visibility, scenes, hooks } = a
-  return { title, summary, levelMin, levelMax, visibility, scenes, hooks, enemies: a.enemies, npcs: a.npcs }
+  return { title, summary, levelMin, levelMax, visibility, scenes, hooks, enemies: a.enemies.map(withAttributes), npcs: a.npcs.map(withAttributes) }
 }
 
 /** A scene id that isn't in `existing`. Ids are lowercase letters, digits and dashes (the API checks). */
@@ -72,11 +125,11 @@ export function newEntryId(prefix: string, existing: string[], rand: () => numbe
 
 /** A new enemy with level-1 numbers from gm-guide §2.2 as a starting point. */
 export function emptyEnemy(existing: string[], rand?: () => number): Enemy {
-  return { id: newEntryId('enemy', existing, rand), name: '', tier: 'standard', defense: 12, grit: 9, attackDc: 12, damage: '5', willDc: null, resolve: null, moves: '2', traits: [], dread: [] }
+  return { id: newEntryId('enemy', existing, rand), name: '', tier: 'standard', attributes: zeroAttributes(), defense: 12, grit: 9, attackDc: 12, damage: '5', willDc: null, resolve: null, moves: '2', traits: [], dread: [] }
 }
 
 export function emptyNpc(existing: string[], rand?: () => number): Npc {
-  return { id: newEntryId('npc', existing, rand), name: '', role: '', attitude: 'neutral', description: '', secret: '' }
+  return { id: newEntryId('npc', existing, rand), name: '', role: '', attitude: 'neutral', attributes: zeroAttributes(), description: '', secret: '' }
 }
 
 export function updateEnemy(d: AdventureDraft, id: string, patch: Partial<Omit<Enemy, 'id'>>): AdventureDraft {
@@ -140,11 +193,22 @@ export function problems(d: AdventureDraft): string[] {
       if (!Number.isInteger(n) || n < 1 || n > LIMITS.statMax) out.push(`Enemy ${i + 1}'s ${label} must be a whole number from 1 to ${LIMITS.statMax}.`)
     }
     if (!Number.isInteger(e.grit) || e.grit < 1 || e.grit > LIMITS.statMax * 5) out.push(`Enemy ${i + 1}'s Grit must be a whole number from 1 to ${LIMITS.statMax * 5}.`)
+    if (badAttributes(e.attributes)) out.push(`Enemy ${i + 1}'s Attributes must be whole numbers from ${signed(FOE_ATTRIBUTES.min)} to ${signed(ATTRIBUTE_MAX)}.`)
     if (e.traits.length > LIMITS.maxTraits || e.dread.length > LIMITS.maxTraits) out.push(`Enemy ${i + 1} can have at most ${LIMITS.maxTraits} traits and ${LIMITS.maxTraits} Dread abilities.`)
   })
   if (d.npcs.length > LIMITS.maxNpcs) out.push(`An adventure can have at most ${LIMITS.maxNpcs} NPCs.`)
-  d.npcs.forEach((n, i) => { if (!n.name.trim()) out.push(`NPC ${i + 1} needs a name.`) })
+  d.npcs.forEach((n, i) => {
+    if (!n.name.trim()) out.push(`NPC ${i + 1} needs a name.`)
+    if (badAttributes(n.attributes)) out.push(`NPC ${i + 1}'s Attributes must be whole numbers from ${signed(FOE_ATTRIBUTES.min)} to ${signed(ATTRIBUTE_MAX)}.`)
+  })
   return out
+}
+
+function badAttributes(a: FoeAttributes | undefined): boolean {
+  return ATTRIBUTE_KEYS.some(k => {
+    const v = a?.[k] ?? 0
+    return !Number.isInteger(v) || v < FOE_ATTRIBUTES.min || v > ATTRIBUTE_MAX
+  })
 }
 
 export function levelRange(a: { levelMin: number; levelMax: number }): string {

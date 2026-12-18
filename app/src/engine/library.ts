@@ -34,10 +34,10 @@ export function searchNpcs(q: NpcQuery, all: LibraryNpc[] = NPC_LIBRARY): Librar
 /** The copy that goes into an adventure: the library's search fields dropped. */
 export function enemyFromLibrary(e: LibraryEnemy): Enemy {
   const { levelMin: _a, levelMax: _b, tags: _c, ...enemy } = e
-  return { ...enemy, traits: [...e.traits], dread: [...e.dread] }
+  return { ...enemy, attributes: { ...e.attributes }, traits: [...e.traits], dread: [...e.dread] }
 }
 
 export function npcFromLibrary(n: LibraryNpc): Npc {
   const { tags: _t, ...npc } = n
-  return npc
+  return { ...npc, attributes: { ...n.attributes } }
 }

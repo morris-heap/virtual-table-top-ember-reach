@@ -3,11 +3,18 @@
 import adventureData from '../../data/adventure.json'
 import character from '../../data/character.json'
 import { migrateAdventure } from './migrate.ts'
-import { fail, int, list, obj, oneOf, text } from './sheet.ts'
+import { ATTRIBUTES, fail, int, list, obj, oneOf, text, type AttributeKey } from './sheet.ts'
 
 const { statMax, lineMax, nameMax, maxTraits } = adventureData.limits
 
 const { limits } = adventureData
+
+/** A foe's or NPC's six Attributes (rules/gm-guide.md §2.1). Wits sets a foe group's hand (core rules §6.1). */
+export type FoeAttributes = Record<AttributeKey, number>
+
+const { min: attributeMin, max: tierMax, npcMax } = adventureData.foeAttributes
+/** The API takes any value up to the largest tier cap; the editor warns above a tier's own cap (decision 2026-12-18). */
+const attributeMax = Math.max(npcMax, ...Object.values(tierMax))
 
 export interface Scene {
   /** Stable id chosen by the client, unique within the adventure. */
@@ -28,6 +35,7 @@ export interface Enemy {
   id: string
   name: string
   tier: string
+  attributes: FoeAttributes
   defense: number
   grit: number
   attackDc: number
@@ -47,6 +55,7 @@ export interface Npc {
   name: string
   role: string
   attitude: string
+  attributes: FoeAttributes
   description: string
   /** What only the GM knows. */
   secret: string
@@ -106,6 +115,13 @@ function parseId(v: unknown, field: string): string {
 function optInt(v: unknown, field: string): number | null {
   return v === undefined || v === null ? null : int(v, field, 1, statMax)
 }
+/** Six whole numbers; a missing object or Attribute is 0, so blocks saved before VTTER-180 still parse. */
+function parseAttributes(v: unknown, field: string): FoeAttributes {
+  const o = v === undefined || v === null ? {} : obj(v, field)
+  const out = {} as FoeAttributes
+  for (const a of ATTRIBUTES) out[a] = int(o[a], `${field}.${a}`, attributeMin, attributeMax, 0)
+  return out
+}
 const lines = (v: unknown, field: string) => list(v, field, maxTraits).map((t, i) => text(t, `${field}[${i}]`, { min: 1, max: lineMax }))
 
 function parseEnemies(v: unknown): Enemy[] {
@@ -116,6 +132,7 @@ function parseEnemies(v: unknown): Enemy[] {
       id: parseId(o.id, `${f}.id`),
       name: text(o.name, `${f}.name`, { min: 1, max: nameMax }),
       tier: oneOf(o.tier, `${f}.tier`, adventureData.enemyTiers, 'standard'),
+      attributes: parseAttributes(o.attributes, `${f}.attributes`),
       defense: int(o.defense, `${f}.defense`, 1, statMax),
       grit: int(o.grit, `${f}.grit`, 1, statMax * 5),
       attackDc: int(o.attackDc, `${f}.attackDc`, 1, statMax),
@@ -140,6 +157,7 @@ function parseNpcs(v: unknown): Npc[] {
       name: text(o.name, `${f}.name`, { min: 1, max: nameMax }),
       role: text(o.role, `${f}.role`, { max: lineMax }),
       attitude: oneOf(o.attitude, `${f}.attitude`, adventureData.npcAttitudes, 'neutral'),
+      attributes: parseAttributes(o.attributes, `${f}.attributes`),
       description: text(o.description, `${f}.description`, { max: limits.textMax }),
       secret: text(o.secret, `${f}.secret`, { max: limits.textMax }),
     }

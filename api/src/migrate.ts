@@ -119,11 +119,30 @@ export function migrateFoe<T extends SavedFoe>(foe: T): T {
   return out
 }
 
-/** An adventure, or a summary of one: its foes under today's names. Fields that aren't there stay that way. */
+const ATTRIBUTE_KEYS = core.attributes.map(a => a.toLowerCase())
+
+/**
+ * A foe or NPC saved before it had Attributes (VTTER-180): each missing Attribute is 0. Values that are there stay as
+ * they are.
+ */
+export function withAttributes<T extends object>(entry: T): T {
+  const saved = (entry as { attributes?: unknown }).attributes
+  const have = saved && typeof saved === 'object' && !Array.isArray(saved) ? (saved as Record<string, unknown>) : {}
+  if (ATTRIBUTE_KEYS.every(a => typeof have[a] === 'number')) return entry
+  return { ...entry, attributes: Object.fromEntries(ATTRIBUTE_KEYS.map(a => [a, typeof have[a] === 'number' ? have[a] : 0])) }
+}
+
+/**
+ * An adventure, or a summary of one: its foes under today's names, and every foe and NPC with its six Attributes.
+ * Fields that aren't there stay that way.
+ */
 export function migrateAdventure<T extends object>(adventure: T): T {
-  const { enemies } = adventure as { enemies?: unknown }
-  if (!Array.isArray(enemies)) return adventure
-  return { ...adventure, enemies: enemies.map(e => (e && typeof e === 'object' ? migrateFoe(e as SavedFoe) : e)) }
+  const { enemies, npcs } = adventure as { enemies?: unknown; npcs?: unknown }
+  const out = { ...adventure } as Record<string, unknown>
+  const isEntry = (x: unknown): x is object => !!x && typeof x === 'object'
+  if (Array.isArray(enemies)) out.enemies = enemies.map(e => (isEntry(e) ? withAttributes(migrateFoe(e as SavedFoe)) : e))
+  if (Array.isArray(npcs)) out.npcs = npcs.map(n => (isEntry(n) ? withAttributes(n) : n))
+  return out as T
 }
 
 /** A map object: an Entity's foe reference under today's name. Every other field, and every other object, as it is. */

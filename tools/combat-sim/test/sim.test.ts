@@ -15,6 +15,11 @@ test('every hero and encounter foe exists', () => {
   for (const e of load('../encounters.json').encounters) for (const f of e.foes) assert.ok(bestiary.has(f.id), f.id);
 });
 
+test("each encounter foe's Wits is its bestiary Wits (GM guide §2.1)", () => {
+  const wits = (id: string) => (bestiary.get(id) as unknown as { attributes: { wits: number } }).attributes.wits;
+  for (const e of load('../encounters.json').encounters) for (const f of e.foes) assert.equal(f.wits ?? 0, wits(f.id), f.id);
+});
+
 test('a fight is repeatable with the same seed', () => {
   const party = pick('bram', 'vesh', 'tally', 'tamsin');
   const foes = [{ id: 'grubbin', count: 4 }];

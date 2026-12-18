@@ -2,10 +2,10 @@
 // Any signed-in player can write one. It is private to its author until a Game Master shares it with friends (VTTER-73).
 import { useState, type FormEvent } from 'react'
 import { adventuresApi, profileApi } from './api/client.ts'
-import type { AdventureDraft, Visibility } from './api/types.ts'
+import type { AdventureDraft, FoeAttributes, Visibility } from './api/types.ts'
 import type { Auth } from './auth/useAuth.ts'
 import {
-  addScene, draftOf, emptyAdventure, emptyEnemy, emptyNpc, ENEMY_TIERS, LEVELS, LIMITS, LIVE_VISIBILITIES, moveScene, NPC_ATTITUDES, problems,
+  addScene, ATTRIBUTE_KEYS, ATTRIBUTE_MAX, ATTRIBUTE_NAMES, attributeWarnings, draftOf, FOE_ATTRIBUTES, emptyAdventure, emptyEnemy, emptyNpc, ENEMY_TIERS, LEVELS, LIMITS, LIVE_VISIBILITIES, moveScene, NPC_ATTITUDES, problems,
   removeEnemy, removeNpc, removeScene, SCENE_TYPES, sceneLabel, setSceneEnemyCount, toggleSceneEnemy, toggleSceneNpc, updateEnemy, updateNpc,
   updateScene, visibilityHelp, visibilityLabel,
 } from './engine/adventure.ts'
@@ -15,6 +15,32 @@ import Link from './Link.tsx'
 import { navigate } from './nav.ts'
 import Shell, { LoadState } from './Shell.tsx'
 import { useLoad } from './useLoad.ts'
+
+/**
+ * The six Attributes of a foe or NPC (GM guide §2.1). Above the tier's cap only warns: the API takes any value from the
+ * lowest to the largest cap.
+ */
+function AttributeFields({ who, attributes, warnings, onChange }: {
+  who: string; attributes: FoeAttributes; warnings: string[]; onChange: (a: FoeAttributes) => void
+}) {
+  return (
+    <fieldset className="field">
+      <legend>Attributes <span className="muted">(Wits sets a foe's hand)</span></legend>
+      <div className="grid">
+        {ATTRIBUTE_KEYS.map((k, i) => (
+          <label key={k} className="field">
+            <span>{ATTRIBUTE_NAMES[i]}</span>
+            <input
+              type="number" min={FOE_ATTRIBUTES.min} max={ATTRIBUTE_MAX} step={1} aria-label={`${who} ${ATTRIBUTE_NAMES[i]}`}
+              value={attributes[k]} onChange={e => onChange({ ...attributes, [k]: Number(e.target.value) })}
+            />
+          </label>
+        ))}
+      </div>
+      {warnings.length > 0 && <p className="notice" role="status">{warnings.join(' ')}</p>}
+    </fieldset>
+  )
+}
 
 const levels = Array.from({ length: LEVELS.max - LEVELS.min + 1 }, (_, i) => LEVELS.min + i)
 const lines = (s: string) => s.split('\n')
@@ -199,6 +225,11 @@ function EditorForm({ initial, savedId, canShare }: { initial: AdventureDraft; s
                   </select>
                 </label>
               </div>
+              <AttributeFields
+                who={`NPC ${i + 1}`} attributes={n.attributes}
+                warnings={attributeWarnings({ enemies: [], npcs: [n] })}
+                onChange={attributes => change(updateNpc(draft, n.id, { attributes }))}
+              />
               <label className="field"><span>Description</span><textarea rows={2} value={n.description} maxLength={LIMITS.textMax} onChange={e => change(updateNpc(draft, n.id, { description: e.target.value }))} /></label>
               <label className="field"><span>Secret (GM only)</span><textarea rows={2} value={n.secret} maxLength={LIMITS.textMax} onChange={e => change(updateNpc(draft, n.id, { secret: e.target.value }))} /></label>
             </li>
@@ -241,6 +272,11 @@ function EditorForm({ initial, savedId, canShare }: { initial: AdventureDraft; s
                   <label className="field"><span>Resolve (optional)</span><input type="number" value={en.resolve ?? ''} onChange={e => set({ resolve: optional(e.target.value) })} /></label>
                   <label className="field"><span>Moves</span><input value={en.moves} maxLength={LIMITS.lineMax} onChange={e => set({ moves: e.target.value })} /></label>
                 </div>
+                <AttributeFields
+                  who={`Enemy ${i + 1}`} attributes={en.attributes}
+                  warnings={attributeWarnings({ enemies: [en], npcs: [] })}
+                  onChange={attributes => set({ attributes })}
+                />
                 <label className="field"><span>Traits (one per line)</span><textarea rows={2} value={en.traits.join('\n')} onChange={e => set({ traits: lines(e.target.value) })} /></label>
                 <label className="field"><span>Dread abilities (one per line)</span><textarea rows={2} value={en.dread.join('\n')} onChange={e => set({ dread: lines(e.target.value) })} /></label>
               </li>
