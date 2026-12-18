@@ -7,6 +7,7 @@ import AdventureView from './AdventureView.tsx'
 import BrowseGames from './BrowseGames.tsx'
 import Chat from './Chat.tsx'
 import FriendAdventure from './FriendAdventure.tsx'
+import FriendMythos from './FriendMythos.tsx'
 import FriendSaga from './FriendSaga.tsx'
 import Friends from './Friends.tsx'
 import GamePage from './GamePage.tsx'
@@ -18,6 +19,7 @@ import Maps from './maps/Maps.tsx'
 import { navigate, useRoute } from './nav.ts'
 import Profile from './Profile.tsx'
 import Roller from './Roller.tsx'
+import MythosEditor from './MythosEditor.tsx'
 import SagaEditor from './SagaEditor.tsx'
 import { useAppPresence } from './usePresence.ts'
 import { useAuth, type Auth } from './auth/useAuth.ts'
@@ -65,6 +67,7 @@ function SignedIn({ auth, name }: { auth: Auth; name: string }) {
     case 'adventures': return <Adventures auth={auth} />
     case 'adventure': return <AdventureEditor auth={auth} id={route.id} />
     case 'saga': return <SagaEditor auth={auth} id={route.id} />
+    case 'mythos': return <MythosEditor auth={auth} id={route.id} />
     case 'builtIn': return <AdventureView auth={auth} slug={route.slug} />
     case 'maps':
     case 'newMap': return <Maps auth={auth} startNew={route.name === 'newMap'} />
@@ -75,6 +78,7 @@ function SignedIn({ auth, name }: { auth: Auth; name: string }) {
     case 'chat': return <Chat auth={auth} playerId={route.playerId} />
     case 'friendAdventure': return <FriendAdventure auth={auth} playerId={route.playerId} id={route.id} />
     case 'friendSaga': return <FriendSaga auth={auth} playerId={route.playerId} id={route.id} />
+    case 'friendMythos': return <FriendMythos auth={auth} playerId={route.playerId} id={route.id} />
     case 'slice': return <Suspense fallback={<p className="muted">Loading Fissionbreak…</p>}><FissionbreakSlice auth={auth} /></Suspense>
     case 'notFound': return <GoHome />
   }

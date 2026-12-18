@@ -135,6 +135,12 @@ main.wide { max-width: 960px; }
 /* A warning that never blocks, such as a Saga adventure with "Any level" (VTTER-236). */
 .warn-text { color: var(--warn); font-weight: 600; font-size: .85rem; }
 .saga-entries { padding-left: 0; }
+/* A Mythos's entries (VTTER-239): one card each, grouped under their type. */
+.mythos-entries { margin: 8px 0 16px; gap: 12px; }
+.mythos-entry { display: grid; gap: 10px; }
+.mythos-entry p { margin: 0; white-space: pre-wrap; }
+.field.inline { grid-auto-flow: column; align-items: center; gap: 8px; }
+.field.inline select { width: auto; }
 .link-btn { background: none; border: 0; padding: 0; color: var(--ember); text-decoration: underline; }
 .link-btn:disabled { color: var(--muted); text-decoration: none; }
 

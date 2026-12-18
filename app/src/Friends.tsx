@@ -33,7 +33,27 @@ function SharedSagas({ person }: { person: Person }) {
   )
 }
 
-/** The adventures (and Sagas) one friend shared, loaded when you open the list. */
+/** The Mythoi one friend shared (VTTER-239). Shown only when there are some. */
+function SharedMythos({ person }: { person: Person }) {
+  const shared = useLoad(() => friendsApi.mythosList(person.playerId), [person.playerId])
+  if (shared.state.status === 'error') return <LoadState state={shared.state} reload={shared.reload} what="their Mythoi" />
+  if (shared.state.status !== 'ready' || shared.state.data.length === 0) return null
+  return (
+    <>
+      <h3 className="group-title">Mythos</h3>
+      <ul className="rows">
+        {shared.state.data.map(m => (
+          <li key={m.id} className="row">
+            <Link to={{ name: 'friendMythos', playerId: person.playerId, id: m.id }}><b>{m.title}</b></Link>
+            <span className="muted">{m.entryCount} {m.entryCount === 1 ? 'entry' : 'entries'}</span>
+          </li>
+        ))}
+      </ul>
+    </>
+  )
+}
+
+/** The adventures (and Sagas and Mythoi) one friend shared, loaded when you open the list. */
 function SharedAdventures({ person }: { person: Person }) {
   const shared = useLoad(() => friendsApi.adventures(person.playerId), [person.playerId])
   if (shared.state.status !== 'ready') return <LoadState state={shared.state} reload={shared.reload} what="their adventures" />
@@ -52,6 +72,7 @@ function SharedAdventures({ person }: { person: Person }) {
           </ul>
         )}
       <SharedSagas person={person} />
+      <SharedMythos person={person} />
     </>
   )
 }

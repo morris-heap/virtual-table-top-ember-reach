@@ -2,7 +2,7 @@
 // editor shows. Warnings never block saving. The API repeats every check (api/src/saga.ts). Numbers come from /data.
 import character from '../../../data/character.json'
 import sagaData from '../../../data/saga.json'
-import type { AdventureRef, AdventureSummary, BuiltInSummary, Saga, SagaDraft, SagaEntry, Visibility } from '../api/types.ts'
+import type { AdventureRef, AdventureSummary, BuiltInSummary, MythosSummary, Saga, SagaDraft, SagaEntry, SagaWorld, Visibility } from '../api/types.ts'
 import { DEFAULT_GAME_SET } from './gameSets.ts'
 
 export const SAGA_LIMITS = sagaData.limits
@@ -10,8 +10,11 @@ export const SAGA_LIMITS = sagaData.limits
 export const SAGA_VISIBILITIES = sagaData.liveVisibilities as Visibility[]
 const LEVELS = character.levels
 
-/** What the editor holds: the draft, with each adventure resolved to its title and level for display. */
-export type SagaEditing = Omit<SagaDraft, 'adventures'> & { adventures: SagaEntry[] }
+/**
+ * What the editor holds: the draft, with each adventure resolved to its title and level for display, and the world
+ * as the API last named it (VTTER-239), so a deleted Mythos can say so until the author picks another.
+ */
+export type SagaEditing = Omit<SagaDraft, 'adventures'> & { adventures: SagaEntry[]; mythos: SagaWorld | null }
 
 /** An entry that still points at an adventure, so it has a title and a level range. */
 export type ResolvedEntry = Exclude<SagaEntry, { missing: true }>
@@ -20,16 +23,32 @@ export const isMissing = (e: SagaEntry): e is Extract<SagaEntry, { missing: true
 export const entryKey = (e: AdventureRef) => `${e.source}:${e.id}`
 
 export function emptySaga(gameSet = DEFAULT_GAME_SET): SagaEditing {
-  return { title: '', summary: '', gameSet, visibility: 'private', adventures: [] }
+  return { title: '', summary: '', gameSet, visibility: 'private', adventures: [], mythosId: null, mythos: null }
 }
 
 export function editingOf(s: Saga): SagaEditing {
-  return { title: s.title, summary: s.summary, gameSet: s.gameSet, visibility: s.visibility, adventures: s.adventures }
+  return {
+    title: s.title, summary: s.summary, gameSet: s.gameSet, visibility: s.visibility, adventures: s.adventures,
+    mythosId: s.mythosId ?? null, mythos: s.mythos ?? null,
+  }
 }
 
 /** What is sent to the API: references only, in the author's order. */
 export function draftOfSaga(s: SagaEditing): SagaDraft {
-  return { title: s.title, summary: s.summary, gameSet: s.gameSet, visibility: s.visibility, adventures: s.adventures.map(e => ({ source: e.source, id: e.id })) }
+  return {
+    title: s.title, summary: s.summary, gameSet: s.gameSet, visibility: s.visibility,
+    adventures: s.adventures.map(e => ({ source: e.source, id: e.id })), mythosId: s.mythosId,
+  }
+}
+
+/** The Mythoi a Saga can be set in: the author's own, in the Saga's GameSet, by title. */
+export function worldChoices(s: Pick<SagaEditing, 'gameSet'>, mythoi: MythosSummary[]): MythosSummary[] {
+  return mythoi.filter(m => m.gameSet === s.gameSet).sort((a, b) => a.title.localeCompare(b.title))
+}
+
+/** True while the Saga still points at a Mythos that was deleted: the editor says so, and saving still works. */
+export function worldMissing(s: Pick<SagaEditing, 'mythosId' | 'mythos'>): boolean {
+  return s.mythosId !== null && s.mythos?.id === s.mythosId && s.mythos.missing === true
 }
 
 /** Move the entry at `from` to `to`. Out of range does nothing. */

@@ -1,0 +1,23 @@
+{
+  "$comment": "Mythos (VTTER-239, docs/adr/0019-mythos.md): the world a Saga takes place in, written once and used by many Sagas. Prose only: rules and numbers belong to the GameSet. Visibilities follow data/adventure.json: private until shared, friends live, public refused. An entry's gmNotes never leave the API for anyone but the author.",
+  "visibilities": ["private", "friends", "public"],
+  "liveVisibilities": ["private", "friends"],
+  "entryTypes": [
+    { "id": "region", "label": "Region" },
+    { "id": "people", "label": "People" },
+    { "id": "faction", "label": "Faction" },
+    { "id": "figure", "label": "Figure" },
+    { "id": "history", "label": "History" },
+    { "id": "law", "label": "How the world works" },
+    { "id": "other", "label": "Other" }
+  ],
+  "limits": {
+    "titleMax": 80,
+    "summaryMax": 500,
+    "maxEntries": 60,
+    "entryIdMax": 40,
+    "entryNameMax": 80,
+    "textMax": 2000,
+    "gmNotesMax": 1000
+  }
+}

@@ -15,6 +15,8 @@ export type Route =
   | { name: 'adventure'; id: string }
   /** A Saga you wrote, or `new` for a blank one (VTTER-236). */
   | { name: 'saga'; id: string }
+  /** A Mythos you wrote, or `new` for a blank one (VTTER-239). */
+  | { name: 'mythos'; id: string }
   /** A built-in adventure, read-only. */
   | { name: 'builtIn'; slug: string }
   /** Your maps (VTTER-74). */
@@ -33,6 +35,8 @@ export type Route =
   | { name: 'friendAdventure'; playerId: string; id: string }
   /** A Saga a friend shared with you, read-only (VTTER-236). `playerId` is theirs, upper-case. */
   | { name: 'friendSaga'; playerId: string; id: string }
+  /** A Mythos a friend shared with you, read-only and without GM notes (VTTER-239). */
+  | { name: 'friendMythos'; playerId: string; id: string }
   /** Chat with a friend (VTTER-109). `playerId` is theirs, upper-case. */
   | { name: 'chat'; playerId: string }
   /** The Fissionbreak slice: two Frames run from the GameSet's tables, on one device (VTTER-133). */
@@ -70,6 +74,10 @@ export function parseRoute(pathname: string): Route {
   if (first === 'friends' && parts.length === 4 && PLAYER_ID.test(second) && third === 'sagas' && UUID.test(parts[3])) {
     return { name: 'friendSaga', playerId: second.toUpperCase(), id: parts[3].toLowerCase() }
   }
+  if (first === 'friends' && parts.length === 4 && PLAYER_ID.test(second) && third === 'mythos' && UUID.test(parts[3])) {
+    return { name: 'friendMythos', playerId: second.toUpperCase(), id: parts[3].toLowerCase() }
+  }
+  if (first === 'mythos' && parts.length === 2 && (second === 'new' || UUID.test(second))) return { name: 'mythos', id: second.toLowerCase() }
   if (first === 'sagas' && parts.length === 2 && (second === 'new' || UUID.test(second))) return { name: 'saga', id: second.toLowerCase() }
   if (first === 'adventures') {
     if (parts.length === 1) return { name: 'adventures' }
@@ -89,6 +97,7 @@ export function pathFor(route: Exclude<Route, { name: 'notFound' }>): string {
     case 'adventures': return '/adventures'
     case 'adventure': return `/adventures/${route.id}`
     case 'saga': return `/sagas/${route.id}`
+    case 'mythos': return `/mythos/${route.id}`
     case 'builtIn': return `/adventures/built-in/${route.slug}`
     case 'maps': return '/maps'
     case 'newMap': return '/maps/new'
@@ -99,6 +108,7 @@ export function pathFor(route: Exclude<Route, { name: 'notFound' }>): string {
     case 'chat': return `/friends/${route.playerId}/chat`
     case 'friendAdventure': return `/friends/${route.playerId}/adventures/${route.id}`
     case 'friendSaga': return `/friends/${route.playerId}/sagas/${route.id}`
+    case 'friendMythos': return `/friends/${route.playerId}/mythos/${route.id}`
     case 'slice': return '/slice/fissionbreak'
   }
 }

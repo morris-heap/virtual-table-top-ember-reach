@@ -10,7 +10,11 @@ export type OwnAdventure = AdventureSummary & { gameSet?: string }
 import { builtInSummary, findBuiltIn } from './built-in.ts'
 import { parseAdventureRef, type AdventureRef } from './game.ts'
 import { findGameSet } from './gameset.ts'
+import type { MythosRef } from './mythos.ts'
 import { fail, list, obj, oneOf, text } from './sheet.ts'
+
+/** The same shape the handler takes for an id in a path. */
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
 
 const { limits } = sagaData
 
@@ -24,6 +28,8 @@ export interface SagaDraft {
   visibility: string
   /** In the author's order, no duplicates. */
   adventures: AdventureRef[]
+  /** The world it takes place in (VTTER-239): one of the author's Mythoi, or null. A Saga saved before reads null. */
+  mythosId: string | null
 }
 
 export interface SagaRecord extends SagaDraft {
@@ -76,12 +82,19 @@ export function parseSaga(body: unknown): SagaDraft {
     return ref
   })
 
+  let mythosId: string | null = null
+  if (b.mythosId !== undefined && b.mythosId !== null) {
+    if (typeof b.mythosId !== 'string' || !UUID.test(b.mythosId.toLowerCase())) fail('mythosId must be a UUID or null')
+    mythosId = b.mythosId.toLowerCase()
+  }
+
   return {
     title: text(b.title, 'title', { min: 1, max: limits.titleMax }),
     summary: text(b.summary, 'summary', { max: limits.summaryMax }),
     gameSet,
     visibility,
     adventures,
+    mythosId,
   }
 }
 
@@ -102,7 +115,7 @@ const info = (a: EntryInfo): EntryInfo => ({ title: a.title, summary: a.summary,
  * The author's Saga, each adventure resolved to its title and level. `own` holds the author's adventures by id,
  * read in one batch; an id not in it was deleted, and the row says so instead of breaking the Saga.
  */
-export function sagaView(r: SagaRecord, own: Map<string, OwnAdventure>) {
+export function sagaView(r: SagaRecord, own: Map<string, OwnAdventure>, mythos: Map<string, MythosRef> = new Map()) {
   const adventures: SagaEntry[] = r.adventures.map(ref => {
     if (ref.source === 'builtin') {
       const b = findBuiltIn(ref.id)
@@ -111,14 +124,18 @@ export function sagaView(r: SagaRecord, own: Map<string, OwnAdventure>) {
     const a = own.get(ref.id)
     return a ? { source: ref.source, id: ref.id, ...info(a), visibility: a.visibility } : { source: ref.source, id: ref.id, missing: true }
   })
-  return { ...sagaSummary(r), createdAt: r.createdAt, adventures }
+  // A Mythos deleted after it was picked stays named, so the app can say the world is gone and the Saga still saves.
+  const mythosId = r.mythosId ?? null
+  const m = mythosId ? mythos.get(mythosId) : undefined
+  const world = mythosId === null ? null : m ? { id: m.id, title: m.title } : { id: mythosId, missing: true as const }
+  return { ...sagaSummary(r), createdAt: r.createdAt, adventures, mythosId, mythos: world }
 }
 
 /**
  * A friend's view of a shared Saga. Sharing a Saga does not share its adventures: an own adventure appears only when
  * it is itself shared with friends. Anything else, deleted ones included, is `{ hidden: true }`, with no id or title.
  */
-export function friendSagaView(r: SagaRecord, own: Map<string, OwnAdventure>) {
+export function friendSagaView(r: SagaRecord, own: Map<string, OwnAdventure>, mythos: Map<string, MythosRef> = new Map()) {
   const adventures: FriendSagaEntry[] = r.adventures.map(ref => {
     if (ref.source === 'builtin') {
       const b = findBuiltIn(ref.id)
@@ -128,5 +145,8 @@ export function friendSagaView(r: SagaRecord, own: Map<string, OwnAdventure>) {
     return a && a.visibility === 'friends' ? { source: ref.source, id: ref.id, ...info(a) } : { hidden: true }
   })
   const { id, title, summary, gameSet, visibility, updatedAt } = r
-  return { id, title, summary, gameSet, visibility, updatedAt, adventures }
+  // Sharing a Saga doesn't share its world either: a Mythos the friend can't read (or that is gone) is null.
+  const m = r.mythosId ? mythos.get(r.mythosId) : undefined
+  const world = m && m.visibility === 'friends' ? { id: m.id, title: m.title } : null
+  return { id, title, summary, gameSet, visibility, updatedAt, adventures, mythosId: world?.id ?? null, mythos: world }
 }

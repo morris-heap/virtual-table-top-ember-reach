@@ -8,7 +8,7 @@ import { friendsApi, playersApi } from './api/client.ts'
 import { FRIEND_LIMITS, NAME_SEARCH } from './engine/friends.ts'
 
 vi.mock('./api/client.ts', () => ({
-  friendsApi: { list: vi.fn(), request: vi.fn(), remove: vi.fn(), adventures: vi.fn(), adventure: vi.fn(), sagas: vi.fn(() => Promise.resolve([])), saga: vi.fn() },
+  friendsApi: { list: vi.fn(), request: vi.fn(), remove: vi.fn(), adventures: vi.fn(), adventure: vi.fn(), sagas: vi.fn(() => Promise.resolve([])), saga: vi.fn(), mythosList: vi.fn(() => Promise.resolve([])), mythos: vi.fn() },
   playersApi: { find: vi.fn() },
   gamesApi: {}, profileApi: {}, adventuresApi: {},
   ApiError: class extends Error {},

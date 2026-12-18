@@ -4,7 +4,7 @@ import sagaData from '../../../data/saga.json'
 import type { AdventureSummary, BuiltInSummary, SagaEntry } from '../api/types.ts'
 import {
   addableAdventures, draftOfSaga, emptySaga, isAnyLevel, levelDrops, moveEntry, removeAt, SAGA_VISIBILITIES, sagaProblems, sortByLevel,
-  unsharedWithFriends,
+  unsharedWithFriends, worldChoices, worldMissing,
 } from './saga.ts'
 
 const { min, max } = character.levels
@@ -100,5 +100,26 @@ describe('the draft and its checks', () => {
   it('offers only the live visibilities: never public', () => {
     expect(SAGA_VISIBILITIES).toEqual(sagaData.liveVisibilities)
     expect(SAGA_VISIBILITIES).not.toContain('public')
+  })
+})
+
+describe('the world a Saga is set in (VTTER-239)', () => {
+  const W = '22222222-2222-4222-8222-222222222222'
+  const m = (id: string, title: string, gameSet = 'emberreach') => ({ id, title, summary: '', gameSet, visibility: 'private' as const, entryCount: 0, updatedAt: 'u' })
+
+  it('starts with none and sends the chosen one', () => {
+    expect(emptySaga()).toMatchObject({ mythosId: null, mythos: null })
+    expect(draftOfSaga({ ...emptySaga(), title: 'T', mythosId: W }).mythosId).toBe(W)
+  })
+  it("offers only the author's Mythoi in the Saga's GameSet, by title", () => {
+    const choices = worldChoices(emptySaga(), [m('b', 'Zed'), m('c', 'Mechs', 'fissionbreak'), m('a', 'Ash')])
+    expect(choices.map(x => x.title)).toEqual(['Ash', 'Zed'])
+  })
+  it('knows when the picked Mythos was deleted, and forgets it once another is picked', () => {
+    const gone = { ...emptySaga(), mythosId: W, mythos: { id: W, missing: true as const } }
+    expect(worldMissing(gone)).toBe(true)
+    expect(worldMissing({ ...gone, mythos: { id: W, title: 'Isles' } })).toBe(false)
+    expect(worldMissing({ ...gone, mythosId: 'other' })).toBe(false)
+    expect(worldMissing(emptySaga())).toBe(false)
   })
 })

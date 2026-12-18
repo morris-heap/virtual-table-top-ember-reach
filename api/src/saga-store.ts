@@ -92,6 +92,8 @@ function toSaga(item: SagaRecord & { kind?: string }): SagaRecord {
   return {
     id: item.id.slice(SAGA_PREFIX.length), ownerId: item.ownerId, title: item.title, summary: item.summary ?? '',
     gameSet: item.gameSet, visibility: item.visibility, adventures: item.adventures ?? [],
+    // Sagas saved before VTTER-239 have no mythosId.
+    mythosId: item.mythosId ?? null,
     createdAt: item.createdAt, updatedAt: item.updatedAt,
   }
 }
