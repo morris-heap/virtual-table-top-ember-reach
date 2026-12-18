@@ -5,7 +5,6 @@ import { ApiError, friendsApi, gamesApi, profileApi } from './api/client.ts'
 // Heroes come from the offline-capable repository (VTTER-56), so the picker works offline too.
 import { characterRepository, characters } from './characters/current.ts'
 import type { Game, GameDraft, GameMember, HeroSummary } from './api/types.ts'
-import { findBuiltIn } from './adventures/builtIn.ts'
 import type { Auth } from './auth/useAuth.ts'
 import { levelRange, sceneLabel } from './engine/adventure.ts'
 import { invitable, personName } from './engine/friends.ts'
@@ -37,24 +36,30 @@ function draftOf(g: Game, patch: Partial<GameDraft> = {}): GameDraft {
   return { name: g.name, adventure: g.adventure, visibility: g.visibility, solo: g.solo, listed: g.listed, ...patch }
 }
 
+/**
+ * The Game's adventure. The API sends the scenes only to the GM (and the player of a solo Game); every other member
+ * gets the title, level range and summary (VTTER-237). Showing scenes as the GM reaches them is VTTER-221.
+ */
 function AdventureBlock({ game }: { game: Game }) {
-  const own = game.adventureContent
-  const builtIn = game.adventure.source === 'builtin' ? findBuiltIn(game.adventure.id) : undefined
-  const a = own ?? builtIn
-  if (!a) return <p className="muted">The adventure for this Game is no longer available.</p>
+  const info = game.adventureInfo
+  if (!info) return <p className="muted">The adventure for this Game is no longer available.</p>
+  const full = game.adventureContent
   return (
     <>
-      <p><b>{a.title}</b> <span className="muted">{levelRange(a)}</span></p>
-      <p>{a.summary}</p>
-      <ol className="scenes">
-        {a.scenes.map(s => (
-          <li key={s.id} className="scene">
-            <div className="scene-head"><b>{s.title}</b> <span className="chip-tag">{sceneLabel(s.type)}</span></div>
-            {/* Players read the same scenes the GM wrote. GM-only notes arrive with the story designer (VTTER-75). */}
-            <p>{s.text}</p>
-          </li>
-        ))}
-      </ol>
+      <p><b>{info.title}</b> <span className="muted">{levelRange(info)}</span></p>
+      <p>{info.summary}</p>
+      {full
+        ? (
+          <ol className="scenes">
+            {full.scenes.map(s => (
+              <li key={s.id} className="scene">
+                <div className="scene-head"><b>{s.title}</b> <span className="chip-tag">{sceneLabel(s.type)}</span></div>
+                <p>{s.text}</p>
+              </li>
+            ))}
+          </ol>
+        )
+        : <p className="muted">Your Game Master reveals the scenes as you play.</p>}
     </>
   )
 }

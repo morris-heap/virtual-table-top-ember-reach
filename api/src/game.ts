@@ -1,14 +1,14 @@
 // A Game: the table people play an adventure from (data/game.json, docs/adr/0006-games.md).
 // The GM owns it. Members join by player ID (invite) or, for a public Game, by its link. Every read checks membership.
 import gameData from '../../data/game.json'
-import pocketwarden from '../../data/adventures/pocketwarden.json'
+import { BUILT_IN_IDS } from './built-in.ts'
 import { builtInId } from './migrate.ts'
 import { fail, obj, oneOf, text } from './sheet.ts'
 
 const { limits } = gameData
 
-/** Ids of the adventures that ship with the app (data/adventures). Add new files here and in app/src/adventures/builtIn.ts. */
-export const BUILT_IN_IDS: string[] = [pocketwarden.id]
+/** Ids of the built-in adventures, from built-in.ts (the one list of them). */
+export { BUILT_IN_IDS }
 
 export interface AdventureRef {
   source: 'builtin' | 'own'

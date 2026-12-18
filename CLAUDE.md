@@ -106,8 +106,12 @@ in `app/`, then `npx wrangler deploy`); `.github/workflows/app.yml` checks pull 
   GameSet appears in it, so keep game words in `app/src/slice/` and the GameSet file.
   The top bar links Home, Characters, Adventures and Friends. Routes are a pure table in `app/src/router.ts` (hand-rolled, no router library), and `/` must stay Home because
   it is the Cognito redirect. Calls to the API go through `app/src/api/client.ts` and never send a user id.
-  Built-in adventures are `data/adventures/*.json`, listed in `app/src/adventures/builtIn.ts` **and** in `api/src/game.ts`
-  (`BUILT_IN_IDS`), so add both when you add one. Renaming one keeps its old id in `BUILT_IN_ALIASES`
+  Built-in adventures are `data/adventures/*.json`, listed **only** in `api/src/built-in.ts` (VTTER-237). The app reads
+  them from `GET /built-ins` (summaries; the full text only with `?spoilers=1`, behind the spoiler button) and
+  **never imports `data/adventures`**: `npm run build` fails (`app/scripts/check-bundle.mjs`) if scene text, a secret or
+  a hook reaches the bundle. A Game sends the full adventure only to its GM (a solo player owns their Game); every other
+  member gets `playerViewOfAdventure` (title, level range, summary), built field by field. A built-in's `summary` is
+  what players see, so keep its twist out. Renaming one keeps its old id in `BUILT_IN_ALIASES`
   (`api/src/migrate.ts`), because saved Games point at it. Games (VTTER-72, `/games/:id`) are created from an adventure on Home,
   and each member brings one of their own heroes (VTTER-77). `/games` is the public browse list (VTTER-76): a Game
   appears there only when its GM made it public **and** ticked listing, which are two separate opt-ins. The

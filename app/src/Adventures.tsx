@@ -1,9 +1,8 @@
 // Built-in adventures and the ones you wrote (VTTER-71), each with its Game buttons (VTTER-72).
 // Home shows your most recent few with AdventureRows.
-import { adventuresApi, profileApi } from './api/client.ts'
+import { adventuresApi, builtInsApi, profileApi } from './api/client.ts'
 import type { AdventureSummary } from './api/types.ts'
 import type { Auth } from './auth/useAuth.ts'
-import { BUILT_IN } from './adventures/builtIn.ts'
 import { levelRange, visibilityLabel } from './engine/adventure.ts'
 import GameSetTag from './GameSetTag.tsx'
 import Link from './Link.tsx'
@@ -31,6 +30,7 @@ export const NO_ADVENTURES = "You haven't written an adventure yet. Only you can
 
 export default function Adventures({ auth }: { auth: Auth }) {
   const adventures = useLoad(adventuresApi.list)
+  const builtIns = useLoad(builtInsApi.list)
   const profile = useLoad(profileApi.get)
   // A Game Master sees "Create game". Until the profile loads, show the player view.
   const isGm = profile.state.status === 'ready' && profile.state.data.gameMaster
@@ -50,16 +50,20 @@ export default function Adventures({ auth }: { auth: Auth }) {
 
       <section className="panel" aria-labelledby="builtin-title">
         <h2 id="builtin-title">Built-in</h2>
-        <ul className="rows">
-          {BUILT_IN.map(a => (
-            <li key={a.id} className="row">
-              <Link to={{ name: 'builtIn', slug: a.id }}><b>{a.title}</b></Link>
-              <span className="muted">{levelRange(a)} · {a.hours} hours{a.soloPlayable && ' · solo or with a GM'}</span>
-              <GameSetTag />
-              <StartGame adventure={{ source: 'builtin', id: a.id }} title={a.title} canSolo={a.soloPlayable} isGm={isGm} />
-            </li>
-          ))}
-        </ul>
+        {builtIns.state.status !== 'ready'
+          ? <LoadState state={builtIns.state} reload={builtIns.reload} what="the built-in adventures" />
+          : (
+            <ul className="rows">
+              {builtIns.state.data.map(a => (
+                <li key={a.id} className="row">
+                  <Link to={{ name: 'builtIn', slug: a.id }}><b>{a.title}</b></Link>
+                  <span className="muted">{levelRange(a)} · {a.hours} hours{a.soloPlayable && ' · solo or with a GM'}</span>
+                  <GameSetTag />
+                  <StartGame adventure={{ source: 'builtin', id: a.id }} title={a.title} canSolo={a.soloPlayable} isGm={isGm} />
+                </li>
+              ))}
+            </ul>
+          )}
       </section>
 
       <section className="panel" aria-labelledby="yours-title">

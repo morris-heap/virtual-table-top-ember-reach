@@ -71,6 +71,22 @@ export interface AdventureRecord extends AdventureDraft {
   updatedAt: string
 }
 
+/** What a player at a GM's table may read of the adventure (VTTER-237): its title, level range and summary. */
+export interface PlayerAdventureView {
+  title: string
+  summary: string
+  levelMin: number
+  levelMax: number
+}
+
+/**
+ * A player's view of an adventure in a Game. Named field by field, never a spread with fields deleted, so scenes,
+ * hooks, NPCs (and their secrets), foes and anything added to adventures later stay with the GM.
+ */
+export function playerViewOfAdventure(a: Pick<AdventureDraft, 'title' | 'summary' | 'levelMin' | 'levelMax'>): PlayerAdventureView {
+  return { title: a.title, summary: a.summary, levelMin: a.levelMin, levelMax: a.levelMax }
+}
+
 export type AdventureSummary = Pick<AdventureRecord, 'id' | 'title' | 'summary' | 'levelMin' | 'levelMax' | 'visibility' | 'updatedAt'>
 
 const SCENE_ID = /^[a-z0-9][a-z0-9-]{0,39}$/

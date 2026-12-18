@@ -2,7 +2,7 @@
   "$comment": "Built-in adventure, The Pocketwarden. Source of truth: rules/gm-guide.md §5. Change it with the GM guide and playtest/v0.32/pocketwarden.md (see CLAUDE.md). Games saved before VTTER-199 point at its old id, soot-kings-hearth, which api/src/migrate.ts translates (BUILT_IN_ALIASES).",
   "id": "pocketwarden",
   "title": "The Pocketwarden",
-  "summary": "Brindlecross is freezing and drifting toward a hail front: its old heart-warden has put the island's heart in his bottomless pocket. Get ashore, climb down through loose gravity, face a Reach Leak, win over the Grubbins, and turn him upside down, or bring him back.",
+  "summary": "Brindlecross has gone cold, and nobody can say where its heart has gone. Now the island is drifting toward a Hammerhail, a storm that throws hailstones the size of houses. Get ashore, climb down through loose gravity, and find the island's heart before the Hammerhail tears Brindlecross apart.",
   "levelMin": 1,
   "levelMax": 1,
   "hours": "3-4",
@@ -12,7 +12,7 @@
       "id": "caught-in-the-drift",
       "title": "Caught in the drift",
       "type": "exploration",
-      "text": "The heroes' boat is dragged in the wake of a small island moving far too fast, toward a grey hail front. Ride the wake in (group Grace Test, DC 12; a Driftchaser or a Wayflame gives a Plunder): if fewer than half succeed, the boat is wrecked, every hero takes 1d4 and the party loses its boat. A clever plan or a Spark works too. Track the Drift from 0 to 6, up 1 after each scene, each short rest, and if the heroes fight the Grubbins. At 2 the island lurches (Peril on Athletics for a scene), at 4 hail falls down the vent, at 6 the front hits.",
+      "text": "The heroes' boat is dragged in the wake of a small island moving far too fast, toward a grey hail front, a Hammerhail. Ride the wake in (group Grace Test, DC 12; a Driftchaser or a Wayflame gives a Plunder): if fewer than half succeed, the boat is wrecked, every hero takes 1d4 and the party loses its boat. A clever plan or a Spark works too. Track the Drift from 0 to 6, up 1 after each scene, each short rest, and if the heroes fight the Grubbins. At 2 the island lurches (Peril on Athletics for a scene), at 4 hail falls down the vent, at 6 the front hits.",
       "enemies": [],
       "npcs": []
     },
