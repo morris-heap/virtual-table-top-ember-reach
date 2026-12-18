@@ -121,6 +121,17 @@ describe('GET /games/:id/live', () => {
     expect(r.body.heroes.every((h: { canEdit: boolean }) => h.canEdit)).toBe(true)
   })
 
+  it('lists the heroes in the Game’s member order, however the pointers come back', async () => {
+    const w = world()
+    // BatchGetItem returns items in no particular order: hand them back reversed.
+    const heroesOf = w.deps.games.heroesOf.bind(w.deps.games)
+    w.deps.games.heroesOf = async (gameId, memberIds) => Object.fromEntries(Object.entries(await heroesOf(gameId, memberIds)).reverse())
+    for (const who of [GM, ANA, BEN]) {
+      const r = await w.call('GET', `/games/${G1}/live`, who)
+      expect(r.body.heroes.map((h: { heroId: string }) => h.heroId)).toEqual([ANA_HERO, BEN_HERO])
+    }
+  })
+
   it('holds a value to a new maximum when the owner changes the sheet mid-Game', async () => {
     const w = world()
     w.heroes.set(`${ANA}/${ANA_HERO}`, hero(ANA, ANA_HERO, 'Ash', 3))
