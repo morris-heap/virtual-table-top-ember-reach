@@ -89,6 +89,46 @@ export interface AdventureRef {
   id: string
 }
 
+/** A Saga as its author writes it (VTTER-236): an ordered series of references to adventures. */
+export interface SagaDraft {
+  title: string
+  summary: string
+  /** Set when the Saga is made, and never changes. */
+  gameSet: string
+  visibility: Visibility
+  adventures: AdventureRef[]
+}
+
+/** What an adventure in a Saga shows: its title and recommended level. */
+export type SagaEntryInfo = Pick<Adventure, 'title' | 'summary' | 'levelMin' | 'levelMax'>
+
+/** One adventure in the author's Saga. `missing` once an own adventure was deleted; `visibility` only on own ones. */
+export type SagaEntry =
+  | (AdventureRef & SagaEntryInfo & { visibility?: Visibility; missing?: undefined })
+  | (AdventureRef & { missing: true })
+
+export interface SagaSummary {
+  id: string
+  title: string
+  summary: string
+  gameSet: string
+  visibility: Visibility
+  adventureCount: number
+  updatedAt: string
+}
+
+export interface Saga extends SagaSummary {
+  createdAt: string
+  adventures: SagaEntry[]
+}
+
+/** A friend's Saga: an adventure that isn't shared with you is a bare placeholder, with no id or title. */
+export type FriendSagaEntry = (AdventureRef & SagaEntryInfo & { hidden?: undefined }) | { hidden: true }
+
+export interface FriendSaga extends Omit<SagaSummary, 'adventureCount'> {
+  adventures: FriendSagaEntry[]
+}
+
 export interface GameDraft {
   name: string
   adventure: AdventureRef

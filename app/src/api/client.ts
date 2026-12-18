@@ -7,7 +7,7 @@ import { ApiError, request } from './request.ts'
 import type { MapDoc, MapSummary } from '../engine/mapModel.ts'
 import type {
   Adventure, AdventureDraft, AdventureSummary, BuiltInAdventure, BuiltInSummary, ChatMessage, ChatPage, FriendLists, Game, GameDraft, GameSummary, LiveChange, LiveView,
-  Person, Profile, PublicGamePage,
+  FriendSaga, Person, Profile, PublicGamePage, Saga, SagaDraft, SagaSummary,
 } from './types.ts'
 
 export { ApiError }
@@ -40,6 +40,14 @@ export const adventuresApi = {
   get: async (id: string) => migrateAdventure(await call<Adventure>('GET', `/adventures/${id}`)),
   save: async (id: string, draft: AdventureDraft) => migrateAdventure(await call<Adventure>('PUT', `/adventures/${id}`, draft)),
   remove: (id: string) => call<void>('DELETE', `/adventures/${id}`),
+}
+
+/** Sagas (VTTER-236): your ordered series of adventures. A Saga comes back with each adventure's title and level. */
+export const sagasApi = {
+  list: async () => (await call<{ sagas: SagaSummary[] }>('GET', '/sagas')).sagas,
+  get: (id: string) => call<Saga>('GET', `/sagas/${id}`),
+  save: (id: string, draft: SagaDraft) => call<Saga>('PUT', `/sagas/${id}`, draft),
+  remove: (id: string) => call<void>('DELETE', `/sagas/${id}`),
 }
 
 /**
@@ -76,6 +84,10 @@ export const friendsApi = {
     (await call<{ adventures: AdventureSummary[] }>('GET', `/friends/${encodeURIComponent(playerId)}/adventures`)).adventures,
   adventure: async (playerId: string, id: string) =>
     migrateAdventure(await call<Adventure>('GET', `/friends/${encodeURIComponent(playerId)}/adventures/${id}`)),
+  /** Sagas this friend shared with friends (VTTER-236). A non-friend gets 404. */
+  sagas: async (playerId: string) =>
+    (await call<{ sagas: SagaSummary[] }>('GET', `/friends/${encodeURIComponent(playerId)}/sagas`)).sagas,
+  saga: (playerId: string, id: string) => call<FriendSaga>('GET', `/friends/${encodeURIComponent(playerId)}/sagas/${id}`),
   /** Chat with a friend (VTTER-109). No cursor: the newest page. `before` pages back, `after` reads what is new. A non-friend gets 404. */
   messages: (playerId: string, cursor: { before?: string; after?: string } = {}) => {
     const q = cursor.before ? `?before=${encodeURIComponent(cursor.before)}` : cursor.after ? `?after=${encodeURIComponent(cursor.after)}` : ''

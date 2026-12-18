@@ -1,0 +1,11 @@
+{
+  "$comment": "Sagas (VTTER-236, docs/adr/0018-sagas.md): an ordered series of adventures that tells one long story. A Saga holds references to adventures, never copies. Visibilities follow data/adventure.json: private until shared, friends live, public refused.",
+  "visibilities": ["private", "friends", "public"],
+  "liveVisibilities": ["private", "friends"],
+  "adventureSources": ["builtin", "own"],
+  "limits": {
+    "titleMax": 80,
+    "summaryMax": 500,
+    "maxAdventures": 20
+  }
+}

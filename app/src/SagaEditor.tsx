@@ -1,0 +1,215 @@
+// Writing a Saga (VTTER-236): a title, a summary and an ordered list of adventures that tells one long story. Each
+// adventure shows its recommended level, so a GM can see which one fits the party next. Warnings never block saving.
+import { useState, type FormEvent } from 'react'
+import { adventuresApi, builtInsApi, profileApi, sagasApi } from './api/client.ts'
+import type { Visibility } from './api/types.ts'
+import type { Auth } from './auth/useAuth.ts'
+import { levelRange, visibilityLabel } from './engine/adventure.ts'
+import {
+  addableAdventures, draftOfSaga, editingOf, emptySaga, entryKey, isAnyLevel, isMissing, levelDrops, moveEntry, removeAt,
+  SAGA_LIMITS, SAGA_VISIBILITIES, sagaProblems, sortByLevel, unsharedWithFriends, type ResolvedEntry, type SagaEditing,
+} from './engine/saga.ts'
+import GameSetTag from './GameSetTag.tsx'
+import Link from './Link.tsx'
+import { navigate } from './nav.ts'
+import Shell, { LoadState } from './Shell.tsx'
+import { useLoad } from './useLoad.ts'
+
+type Status = { status: 'idle' } | { status: 'saving' } | { status: 'saved' } | { status: 'error'; message: string }
+
+const sagaVisibilityHelp = (v: Visibility) =>
+  v === 'friends' ? 'You and your friends can read this Saga. Friends see it read-only, and only the adventures you share with them.' : 'Only you can see this Saga.'
+
+/** The list to add from: built-ins and your own adventures in the Saga's GameSet, not already in it. */
+function AddAdventure({ saga, onAdd }: { saga: SagaEditing; onAdd: (entry: ResolvedEntry) => void }) {
+  const own = useLoad(adventuresApi.list)
+  const builtIns = useLoad(builtInsApi.list)
+  const [pick, setPick] = useState('')
+  if (own.state.status !== 'ready' || builtIns.state.status !== 'ready') {
+    return own.state.status === 'error' ? <LoadState state={own.state} reload={own.reload} what="your adventures" />
+      : builtIns.state.status === 'error' ? <LoadState state={builtIns.state} reload={builtIns.reload} what="the built-in adventures" />
+      : <p className="muted">Loading adventures…</p>
+  }
+  const options = addableAdventures(saga, own.state.data, builtIns.state.data)
+  const full = saga.adventures.length >= SAGA_LIMITS.maxAdventures
+  return (
+    <div className="grid">
+      <label className="field">
+        <span>Add an adventure</span>
+        <select value={pick} onChange={e => setPick(e.target.value)} disabled={full || options.length === 0}>
+          <option value="">{options.length === 0 ? 'No more adventures to add' : 'Choose…'}</option>
+          {options.map(o => (
+            <option key={entryKey(o)} value={entryKey(o)}>
+              {o.title} · {isAnyLevel(o) ? 'Any level' : levelRange(o)}{o.source === 'builtin' ? ' · built-in' : ''}
+            </option>
+          ))}
+        </select>
+        {full && <small className="muted">A Saga can hold at most {SAGA_LIMITS.maxAdventures} adventures.</small>}
+      </label>
+      <div className="field">
+        <span aria-hidden="true">&nbsp;</span>
+        <button
+          type="button" className="account-btn" disabled={!pick || full}
+          onClick={() => {
+            const found = options.find(o => entryKey(o) === pick)
+            if (found) onAdd(found)
+            setPick('')
+          }}
+        >Add</button>
+      </div>
+    </div>
+  )
+}
+
+export function SagaForm({ initial, savedId, canShare }: { initial: SagaEditing; savedId: string | null; canShare: boolean }) {
+  const [saga, setSaga] = useState(initial)
+  const [status, setStatus] = useState<Status>({ status: 'idle' })
+  const [showProblems, setShowProblems] = useState(false)
+  const issues = sagaProblems(saga)
+  const busy = status.status === 'saving'
+  const set = (patch: Partial<SagaEditing>) => { setSaga(s => ({ ...s, ...patch })); setStatus({ status: 'idle' }) }
+  const drops = new Set(levelDrops(saga.adventures))
+  const unshared = unsharedWithFriends(saga)
+
+  async function onSubmit(e: FormEvent) {
+    e.preventDefault()
+    if (issues.length) return setShowProblems(true)
+    setStatus({ status: 'saving' })
+    const id = savedId ?? crypto.randomUUID()
+    try {
+      const saved = await sagasApi.save(id, draftOfSaga({ ...saga, title: saga.title.trim(), summary: saga.summary.trim() }))
+      if (savedId === null) return navigate(`/sagas/${id}`, { replace: true })
+      setSaga(editingOf(saved))
+      setStatus({ status: 'saved' })
+    } catch (err) {
+      setStatus({ status: 'error', message: (err as Error).message })
+    }
+  }
+
+  async function onDelete() {
+    if (!savedId || !window.confirm(`Delete “${saga.title || 'this Saga'}”? Its adventures are kept. This can't be undone.`)) return
+    setStatus({ status: 'saving' })
+    try {
+      await sagasApi.remove(savedId)
+      navigate('/adventures', { replace: true })
+    } catch (err) {
+      setStatus({ status: 'error', message: (err as Error).message })
+    }
+  }
+
+  return (
+    <form className="form" onSubmit={e => void onSubmit(e)}>
+      <section className="panel" aria-labelledby="saga-about-title">
+        <div className="panel-head">
+          <h2 id="saga-about-title">About</h2>
+          <GameSetTag id={saga.gameSet} />
+        </div>
+        <label className="field">
+          <span>Title</span>
+          <input value={saga.title} maxLength={SAGA_LIMITS.titleMax} onChange={e => set({ title: e.target.value })} />
+        </label>
+        <label className="field">
+          <span>Summary</span>
+          <textarea rows={3} value={saga.summary} maxLength={SAGA_LIMITS.summaryMax} onChange={e => set({ summary: e.target.value })} />
+        </label>
+        <label className="field">
+          <span>Who can read it</span>
+          {/* Sharing is a Game Master feature, as for adventures. A Saga already shared stays readable and editable. */}
+          <select value={saga.visibility} disabled={!canShare && saga.visibility === 'private'} onChange={e => set({ visibility: e.target.value as Visibility })}>
+            {SAGA_VISIBILITIES.map(v => <option key={v} value={v}>{visibilityLabel(v)}</option>)}
+          </select>
+          <small className="muted">
+            {sagaVisibilityHelp(saga.visibility)}
+            {!canShare && saga.visibility === 'private' && <> Turn on Game Master in your <Link to="/profile">Profile</Link> to share with friends.</>}
+          </small>
+        </label>
+      </section>
+
+      <section className="panel" aria-labelledby="saga-adventures-title">
+        <div className="panel-head">
+          <h2 id="saga-adventures-title">Adventures</h2>
+          <button type="button" className="account-btn" disabled={saga.adventures.length < 2} onClick={() => set({ adventures: sortByLevel(saga.adventures) })}>
+            Sort by level
+          </button>
+        </div>
+        {saga.adventures.length === 0 && <p className="muted">No adventures yet. Add them in the order the story is played.</p>}
+        <ol className="rows saga-entries">
+          {saga.adventures.map((e, i) => {
+            const n = i + 1
+            const name = isMissing(e) ? `adventure ${n}` : e.title
+            return (
+              <li key={entryKey(e)} className="row">
+                <span className="muted">{n}.</span>
+                {isMissing(e)
+                  ? <span className="warn-text">Adventure no longer available</span>
+                  : (
+                    <>
+                      {e.source === 'own'
+                        ? <Link to={{ name: 'adventure', id: e.id }}><b>{e.title}</b></Link>
+                        : <Link to={{ name: 'builtIn', slug: e.id }}><b>{e.title}</b></Link>}
+                      {isAnyLevel(e)
+                        ? <span className="warn-text" title="This adventure covers every level. Set its levels to show where it fits.">Any level</span>
+                        : <span className="muted">{levelRange(e)}</span>}
+                      {drops.has(i) && <span className="warn-text">Lower level than the one before</span>}
+                      {e.source === 'builtin' && <span className="chip-tag">Built-in</span>}
+                    </>
+                  )}
+                <span className="row-actions">
+                  <button type="button" className="account-btn" aria-label={`Move ${name} up`} disabled={i === 0}
+                    onClick={() => set({ adventures: moveEntry(saga.adventures, i, i - 1) })}>↑</button>
+                  <button type="button" className="account-btn" aria-label={`Move ${name} down`} disabled={i === saga.adventures.length - 1}
+                    onClick={() => set({ adventures: moveEntry(saga.adventures, i, i + 1) })}>↓</button>
+                  <button type="button" className="account-btn" aria-label={`Remove ${name}`}
+                    onClick={() => set({ adventures: removeAt(saga.adventures, i) })}>Remove</button>
+                </span>
+              </li>
+            )
+          })}
+        </ol>
+        <AddAdventure saga={saga} onAdd={entry => set({ adventures: [...saga.adventures, entry] })} />
+        {unshared.length > 0 && (
+          <div className="notice warn" role="note">
+            <b>Friends can't open {unshared.length === 1 ? 'this adventure' : 'these adventures'}:</b>
+            <ul>{unshared.map(e => <li key={e.id}>{e.title}</li>)}</ul>
+            Sharing a Saga doesn't share its adventures. Share each one with friends from its own page.
+          </div>
+        )}
+      </section>
+
+      {showProblems && issues.length > 0 && (
+        <div className="notice error" role="alert">
+          <b>Fix these first:</b>
+          <ul>{issues.map(m => <li key={m}>{m}</li>)}</ul>
+        </div>
+      )}
+      {status.status === 'error' && <p className="notice error" role="alert">{status.message}</p>}
+
+      <div className="form-actions">
+        <button type="submit" className="account-btn primary" disabled={busy}>{busy ? 'Saving…' : 'Save Saga'}</button>
+        <Link to="/adventures" className="account-btn">Back</Link>
+        {savedId && <button type="button" className="account-btn danger" disabled={busy} onClick={() => void onDelete()}>Delete</button>}
+        <span role="status" className="muted">{status.status === 'saved' && 'Saved'}</span>
+      </div>
+    </form>
+  )
+}
+
+export default function SagaEditor({ auth, id }: { auth: Auth; id: string }) {
+  const isNew = id === 'new'
+  const saga = useLoad(() => (isNew ? Promise.resolve(null) : sagasApi.get(id)), [id])
+  const profile = useLoad(profileApi.get)
+  const canShare = profile.state.status === 'ready' && profile.state.data.gameMaster
+
+  return (
+    <Shell auth={auth}>
+      <header>
+        <p className="eyebrow">{isNew ? 'New Saga' : 'Your Saga'}</p>
+        <h1>{isNew ? 'Start a Saga' : 'Edit Saga'}</h1>
+        <p className="sub">A series of adventures that tells one long story, in the order it is played.</p>
+      </header>
+      {saga.state.status !== 'ready'
+        ? <LoadState state={saga.state} reload={saga.reload} what="the Saga" />
+        : <SagaForm key={id} initial={saga.state.data ? editingOf(saga.state.data) : emptySaga()} savedId={isNew ? null : id} canShare={canShare} />}
+    </Shell>
+  )
+}

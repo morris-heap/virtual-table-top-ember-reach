@@ -15,6 +15,7 @@ import { handle } from './handler.ts'
 import { LocalPortraitStore } from './portrait-local.ts'
 import { S3PortraitStore } from './portrait-store.ts'
 import { DynamoMapStore } from './map-store.ts'
+import { DynamoSagaStore } from './saga-store.ts'
 import { DynamoAdventureStore, DynamoCharacterStore, DynamoProfileStore } from './store.ts'
 
 const PORT = Number(process.env.PORT ?? 8787)
@@ -27,6 +28,7 @@ const store = new DynamoCharacterStore(db, table)
 const profiles = new DynamoProfileStore(db, table)
 const adventures = new DynamoAdventureStore(db, table)
 const maps = new DynamoMapStore(db, table)
+const sagas = new DynamoSagaStore(db, table)
 const games = new DynamoGameStore(db, table)
 const friends = new DynamoFriendStore(db, table)
 const chat = new DynamoChatStore(db, table)
@@ -55,7 +57,7 @@ createServer(async (req, res) => {
   const hasBody = req.method !== 'GET' && req.method !== 'HEAD' && chunks.length > 0
   const out = await handle(
     new Request(`http://127.0.0.1:${PORT}${req.url}`, { method: req.method, headers, body: hasBody ? Buffer.concat(chunks) : undefined }),
-    { store, profiles, adventures, maps, games, friends, chat, presence, live, portraits, allowedOrigins, verifyToken },
+    { store, profiles, adventures, maps, sagas, games, friends, chat, presence, live, portraits, allowedOrigins, verifyToken },
   )
   res.writeHead(out.status, Object.fromEntries(out.headers.entries()))
   res.end(Buffer.from(await out.arrayBuffer()))

@@ -52,6 +52,8 @@ Platform objects decide **who may see and change what**, so they are never edita
 
 | Object | Description | Examples | Purpose | Status |
 |---|---|---|---|---|
+| **Mythos** | The world a Saga is set in: its lore, not its rules | The Reach | Holds world lore so Sagas don't repeat it | Later story |
+| **Saga** | An ordered series of Adventures that tells one long story ([ADR 0018](../adr/0018-sagas.md)). References, never copies | Three adventures from level 1 to 6 | Shows a GM which Adventure fits the party next, by each one's recommended level. Holds no play progress | Live (VTTER-236) |
 | **Adventure** | A written story of Chapters and Scenes, with Entities, checks and endings | The Soot King's Hearth | What an RPG Game is played from. Holds no play progress | Live |
 | **Chapter** | An ordered group of Scenes sharing up to one Map | Chapter 1: The village | Organizes long Adventures and branching paths | VTTER-75 |
 | **Scene** | The current situation players are in, from an Adventure | The cold village (social), The vent (exploration) | The unit of RPG play | Live |
@@ -88,7 +90,7 @@ The first five were on the whiteboard and are retired.
 
 | Object | Use instead |
 |---|---|
-| Campaign | A long-running Game, until travel and downtime (VTTER-24) need more |
+| Campaign | A long-running Game, which moves from one Adventure to the next (VTTER-230). A Saga is the written series; the Game is the playthrough |
 | Built-in Adventure | Adventure with source `builtin` |
 | Public Game | Game with visibility `public`, and the separate listing opt-in |
 | Game Lookup | Storage only: [ADR 0006](../adr/0006-games.md) |
@@ -112,6 +114,7 @@ flowchart TD
   Game --> Tracker[Combat Tracker]
   Game -->|one of| Adventure
   Game -->|one of| Scenario
+  Mythos["Mythos (later)"] --> Saga -->|"ordered, references"| Adventure
   Adventure --> Chapter --> Scene --> Encounter --> Entity
   Chapter -->|up to one| Map
   Scenario --> Map
@@ -130,7 +133,7 @@ flowchart TD
   Game --> Group
 ```
 
-A Player also owns the Adventures and Maps they write. PropertyTables hold the data of every game object.
+A Player also owns the Adventures, Sagas and Maps they write. PropertyTables hold the data of every game object.
 
 ## Adventure or Scenario
 
