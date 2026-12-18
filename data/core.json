@@ -54,6 +54,9 @@
     "mythicTotal": 2,
     "sessionDraw": 3
   },
+  "$conditionsComment": "The conditions of core rules §6.9, by id. A hero's conditions are table state in a Game (VTTER-229, decision 2026-12-06), never on the hero record. Oathbreaks (§8.3) step d4 → d6 → d8, so a hero holds at most oathbreaks.max; one more is lost to chaos.",
+  "conditions": ["prone", "grabbed", "blinded", "frightened", "aflame", "rooted", "stunned", "hidden"],
+  "oathbreaks": { "max": 3 },
   "$dreadComment": "The GM's pot (core rules §6.8). It starts each session at startPerPlayer × the number of players.",
   "dread": { "startPerPlayer": 1 },
   "$bossComment": "Boss turns (core rules §6.1, §6.8; GM guide §2.3). A Boss draws its hand plus 1 card for every heroesPerExtraCard heroes (round up), with no hand limit; extraTurnDread Dread buys one more turn at the end of the round. phaseAtGritFraction is when it changes phase.",

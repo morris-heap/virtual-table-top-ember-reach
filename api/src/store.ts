@@ -6,7 +6,9 @@ import { stageMapId, type AdventureDraft, type AdventureRecord, type AdventureSu
 import { DatabaseUnavailable, type AdventureStore, type CharacterStore, type ProfileStore } from './handler.ts'
 import { migrateAdventure, migrateSheet } from './migrate.ts'
 import { FIND_PK, findKey, foldedName, NAME_SEARCH, newPlayerId, type FoundPlayer, type ProfilePatch, type ProfileRecord } from './profile.ts'
+import gameData from '../../data/game.json'
 import type { CharacterRecord, CharacterSheet, CharacterSummary } from './sheet.ts'
+import type { WriteBackPatch } from './write-back.ts'
 
 const LIST_LIMIT = 200
 const SUMMARY_FIELDS = ['id', 'name', 'level', 'ancestry', 'calling', 'updatedAt', 'leftPlay'] as const
@@ -148,6 +150,51 @@ export class DynamoCharacterStore implements CharacterStore {
       ReturnValues: 'ALL_NEW',
     })))
     return toHero(res.Attributes as CharacterRecord)
+  }
+
+  /**
+   * The end-of-adventure write-back (VTTER-229): the one write to a hero record that isn't its owner's save. `apply`
+   * works out the new Wounds, Supply die and left-play mark from the record as it is now. The write is conditional on
+   * the record not having changed since that read and not already carrying `key`, so a repeated write-back for the same
+   * Game and run changes nothing, and an owner's save in between is read again, not overwritten. The newest
+   * `live.writeBacksKept` keys are kept on the item (`writeBacks`), which never leaves the API.
+   */
+  async writeBack(ownerId: string, id: string, key: string, apply: (hero: CharacterRecord) => WriteBackPatch) {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const res = await guard(() => this.db.send(new GetCommand({
+        TableName: this.table, Key: { ownerId, id: HERO_PREFIX + id }, ConsistentRead: true,
+      })))
+      const item = res.Item
+      if (!item) return 'missing' as const
+      const marks = Array.isArray(item.writeBacks) ? (item.writeBacks as string[]) : []
+      if (marks.includes(key)) return 'already' as const
+      const patch = apply(toHero(item as CharacterRecord))
+      const names: Record<string, string> = {
+        '#wounds': 'wounds', '#supply': 'supplyDie', '#last': 'lastWriteBack', '#marks': 'writeBacks', '#upd': 'updatedAt', '#leftPlay': 'leftPlay',
+      }
+      const values: Record<string, unknown> = {
+        ':wounds': patch.wounds, ':supply': patch.supplyDie, ':last': patch.lastWriteBack,
+        ':marks': [...marks, key].slice(-gameData.live.writeBacksKept), ':now': patch.lastWriteBack.at,
+      }
+      const sets = ['#wounds = :wounds', '#supply = :supply', '#last = :last', '#marks = :marks', '#upd = :now']
+      if (patch.leftPlay) { sets.push('#leftPlay = :leftPlay'); values[':leftPlay'] = patch.leftPlay }
+      const read = item.updatedAt as string | undefined
+      if (read !== undefined) values[':read'] = read
+      try {
+        await guard(() => this.db.send(new UpdateCommand({
+          TableName: this.table,
+          Key: { ownerId, id: HERO_PREFIX + id },
+          UpdateExpression: `SET ${sets.join(', ')}${patch.leftPlay ? '' : ' REMOVE #leftPlay'}`,
+          ConditionExpression: read === undefined ? 'attribute_exists(id) AND attribute_not_exists(#upd)' : 'attribute_exists(id) AND #upd = :read',
+          ExpressionAttributeNames: names,
+          ExpressionAttributeValues: values,
+        })))
+        return 'written' as const
+      } catch (err) {
+        if (!isConditionFailure(err)) throw err // the record changed (or went) since the read: read it again
+      }
+    }
+    throw new DatabaseUnavailable()
   }
 
   async delete(ownerId: string, id: string) {
@@ -424,8 +471,9 @@ export class DynamoAdventureStore implements AdventureStore {
  * what a member pointer stores as `heroId`, and what keys the S3 portrait object. A hero saved under the old names
  * is renamed on the way out (migrate.ts).
  */
-function toHero<T extends { id: string }>(item: T & { kind?: string }): T {
-  const { kind: _kind, ...rest } = item
+function toHero<T extends { id: string }>(item: T & { kind?: string; writeBacks?: unknown }): T {
+  // writeBacks (VTTER-229) name Games: storage only, they never leave the API.
+  const { kind: _kind, writeBacks: _writeBacks, ...rest } = item
   return migrateSheet({ ...rest, id: item.id.startsWith(HERO_PREFIX) ? item.id.slice(HERO_PREFIX.length) : item.id }) as T
 }
 

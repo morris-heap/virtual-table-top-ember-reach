@@ -38,6 +38,7 @@ class MemoryStore implements CharacterStore {
   async delete(ownerId: string, id: string) {
     return this.rows.delete(this.key(ownerId, id))
   }
+  async writeBack(): Promise<never> { throw new Error('unused') }
 }
 
 // Profile and adventure routes have their own tests (profile-adventures.test.ts); these tests never reach them.

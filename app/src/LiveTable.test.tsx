@@ -6,9 +6,10 @@ import type { Game, LiveHero, LiveView } from './api/types.ts'
 import LiveTable from './LiveTable.tsx'
 import { HEARTBEAT_MS } from './engine/presence.ts'
 import { useLiveTable, type LiveTable as Live } from './useLiveTable.ts'
+import core from '../../data/core.json'
 
 vi.mock('./api/client.ts', () => ({
-  gamesApi: { live: vi.fn(), changeLive: vi.fn(), liveTicket: vi.fn() },
+  gamesApi: { live: vi.fn(), changeLive: vi.fn(), liveTicket: vi.fn(), endAdventure: vi.fn() },
   ApiError: class extends Error {
     status: number
     constructor(message: string, status: number) { super(message); this.status = status }
@@ -20,7 +21,7 @@ const ANA_HERO = 'h-ana'
 const BEN_HERO = 'h-ben'
 const row = (heroId: string, canEdit: boolean, chips = { white: 0, red: 0, blue: 0, mythic: 0 }): LiveHero => ({
   heroId, canEdit, max: { grit: 12, ember: 3, woundSlots: 3, chipCap: 6 },
-  state: { grit: 12, ember: 3, wounds: [], deathFails: 0, down: false, stable: false, supplyDie: 'd8', chips },
+  state: { grit: 12, ember: 3, wounds: [], deathFails: 0, down: false, stable: false, supplyDie: 'd8', chips, conditions: [], oathSpent: false, oathbreaks: 0, leftPlay: null },
 })
 const view = (patch: Partial<LiveView> = {}): LiveView => ({
   rev: 1, dread: 2, canSetDread: false, stage: { map: false, rev: 0 }, heroes: [row(ANA_HERO, true), row(BEN_HERO, false)], lastChange: null, ...patch,
@@ -31,7 +32,7 @@ const game = {
     { playerId: 'EMBER-BBBBB', displayName: 'Ben', role: 'player', mine: false, hero: { id: BEN_HERO, name: 'Bryn', level: 1, ancestry: 'Human', calling: 'Anchor' } },
   ],
 } as unknown as Game
-const table = (live: LiveView, change = vi.fn(async () => {})): Live => ({ live, error: null, connected: true, busy: false, change })
+const table = (live: LiveView, change = vi.fn(async () => {})): Live => ({ live, error: null, connected: true, busy: false, change, end: vi.fn(async () => null) })
 
 afterEach(cleanup)
 
@@ -245,5 +246,45 @@ describe('useLiveTable', () => {
     expect(api.live).toHaveBeenCalledTimes(1)
     await act(async () => { await vi.advanceTimersByTimeAsync(60_000) })
     expect(api.liveTicket).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('LiveTable: conditions, the Oath and the end of the adventure (VTTER-229)', () => {
+  const cap = (id: string) => id[0].toUpperCase() + id.slice(1)
+
+  it('lets the owner toggle a condition and set Oathbreaks up to the maximum in /data', () => {
+    const change = vi.fn(async () => {})
+    const broken = view({ heroes: [{ ...row(ANA_HERO, true), state: { ...row(ANA_HERO, true).state, oathbreaks: core.oathbreaks.max } }] })
+    render(<LiveTable game={game} table={table(broken, change)} />)
+    fireEvent.click(screen.getByRole('checkbox', { name: cap(core.conditions[0]) }))
+    expect(change).toHaveBeenCalledWith({ hero: { id: ANA_HERO, set: { conditions: [core.conditions[0]] } } })
+    expect((screen.getByRole('button', { name: 'Raise Ash Oathbreaks' }) as HTMLButtonElement).disabled).toBe(true)
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Oath spent' }))
+    expect(change).toHaveBeenCalledWith({ hero: { id: ANA_HERO, set: { oathSpent: true } } })
+  })
+
+  it('shows another player’s conditions read-only', () => {
+    const v = view({ heroes: [row(ANA_HERO, true), { ...row(BEN_HERO, false), state: { ...row(BEN_HERO, false).state, conditions: ['prone'] } }] })
+    render(<LiveTable game={game} table={table(v)} />)
+    expect(screen.getByLabelText('Bryn conditions').textContent).toContain('Prone')
+    expect(screen.queryByRole('button', { name: 'Raise Bryn Oathbreaks' })).toBeNull()
+    expect(screen.queryByLabelText('Bryn left play')).toBeNull()
+  })
+
+  it('gives only the GM the end of the adventure, which asks first and then shows what was written back', async () => {
+    const { unmount } = render(<LiveTable game={game} table={table(view())} />)
+    expect(screen.queryByRole('button', { name: /End the adventure/ })).toBeNull()
+    unmount()
+
+    const gm = { ...table(view({ canSetDread: true })), end: vi.fn(async () => ({
+      heroes: [{ heroId: ANA_HERO, name: 'Ash', woundsGained: 1, woundsHealed: 0, supplySteps: 1, leftPlay: null }],
+      live: view({ canSetDread: true }),
+    })) }
+    render(<LiveTable game={game} table={gm} />)
+    fireEvent.click(screen.getByRole('button', { name: /End the adventure/ }))
+    expect(gm.end).not.toHaveBeenCalled()
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'End it and write back' })) })
+    expect(gm.end).toHaveBeenCalledTimes(1)
+    expect(screen.getByText('Ash: +1 Wound, Supply down 1 step')).toBeTruthy()
   })
 })

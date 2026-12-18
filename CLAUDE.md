@@ -244,6 +244,8 @@ through GitHub OIDC (role `emberreach-github-deploy`, environment `aws`).
   change from an older number is a 409 and writes nothing. Only `/games/:id/live` reads or changes it, through the member
   pointer; a hero's owner or the GM sets that hero, only the GM sets Dread and the stage (VTTER-222: the current scene and
   the map on it; only the GM's view names the scene), and a request names values, never a result.
+  `POST /games/:id/live/end` (GM only, VTTER-229) writes each hero back as changes, once per `<gameId>#<runId>` key kept on
+  the hero (`writeBacks`, never sent), and so does a member leaving; an entry's `memberId` (a Cognito id) and `start` never leave the API.
   A **WebSocket API** (its own function, `api/src/live-lambda.ts`) only nudges: **never send game state over the socket**,
   so audiences stay filtered in the one REST read. A socket opens with a single-use ticket (`ownerId: _ticket`, `kind: ticket`)
   that only a member can get, never a Cognito token in a URL. Socket records are `conn#<gameId>` / `<connectionId>`

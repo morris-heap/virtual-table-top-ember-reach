@@ -163,6 +163,7 @@ class MemoryHeroes implements CharacterStore {
   async get(ownerId: string, id: string) { return (this.rows.get(`${ownerId}/${id}`) ?? null) as any }
   async delete() { return false }
   async save(): Promise<never> { throw new Error('unused') }
+  async writeBack() { return 'missing' as const }
 }
 const verifyToken = async (token: string) => (token.startsWith('token-') ? token.slice('token-'.length) : null)
 

@@ -13,6 +13,6 @@
   },
   "$presenceComment": "Who is at the table (VTTER-73, docs/adr/0012-presence.md). A heartbeat is sent while a Game page is open and visible. A player counts as online while their last beat is newer than onlineSeconds and named that Game. The beat is under half the window, so one missed beat does not flicker the dot.",
   "presence": { "heartbeatSeconds": 25, "onlineSeconds": 70 },
-  "$liveComment": "The live shared table (VTTER-87, docs/adr/0017-live-shared-table.md). A page opens its socket with a single-use ticket that lasts ticketSeconds. A connection record lapses after connectionTtlSeconds (API Gateway closes a socket at 2 hours anyway), and the page pings every pingSeconds, inside API Gateway's 10-minute idle timeout. dreadMax and valueMax bound what one request may set, against abuse: they are not game rules.",
-  "live": { "ticketSeconds": 30, "connectionTtlSeconds": 7200, "pingSeconds": 300, "dreadMax": 99, "valueMax": 999 }
+  "$liveComment": "The live shared table (VTTER-87, docs/adr/0017-live-shared-table.md). A page opens its socket with a single-use ticket that lasts ticketSeconds. A connection record lapses after connectionTtlSeconds (API Gateway closes a socket at 2 hours anyway), and the page pings every pingSeconds, inside API Gateway's 10-minute idle timeout. dreadMax and valueMax bound what one request may set, against abuse: they are not game rules. writeBacksKept is how many end-of-adventure write-back markers a hero record keeps, so a repeated write-back is a no-op (VTTER-229).",
+  "live": { "ticketSeconds": 30, "connectionTtlSeconds": 7200, "pingSeconds": 300, "dreadMax": 99, "valueMax": 999, "writeBacksKept": 20 }
 }
