@@ -37,6 +37,12 @@ Choosing a hero was added by VTTER-77 (below). Playing the scenes themselves com
     Game doesn't, but it must use a built-in adventure, be private, and takes no one else.
   - A Game made from the GM's own adventure reads that adventure through the Game, so members see it without any
     sharing of the adventure itself. Adventures stay private.
+    *Update 2026-12-18 (VTTER-237):* **only the GM reads the whole adventure through the Game.** Every Game response
+    carries `adventureInfo` (title, level range, summary, built field by field by `playerViewOfAdventure`) for every
+    member, and `adventureContent` (scenes, hooks, NPCs with their secrets, foes) for the GM alone; in a solo Game the
+    player owns the Game and so is the GM here. Built-in adventures are served the same way and no longer ship in the
+    app bundle: `GET /built-ins` lists their summaries, and the full text comes only from
+    `GET /built-ins/:slug?spoilers=1`. Showing scenes to players as the GM reaches them is VTTER-221.
   - Invite: the GM, by player ID. Leave: any player. Remove a player: the GM. The GM can't leave, only delete.
 - **Public or private.** Private is invitation only. **Public means anyone with the link can join**, as themselves. The link is
   the Game's UUID, so the `_game` lookup is what lets someone who isn't a member find the GM's partition. There is no

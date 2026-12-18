@@ -53,7 +53,7 @@ Hollis is still alive, only chaos-addled. He is **not Soulless**.
 
 ### The Drift track
 
-Brindlecross is sliding toward a **hail front**: a grey wall of storm where the hailstones are the size of houses.
+Brindlecross is sliding toward a **hail front**, a *Hammerhail*: a grey wall of storm where the hailstones are the size of houses.
 The heroes can see it from anywhere on the surface. Track how close it is from **0 to 6**.
 
 **Move the track up 1** at the end of each scene, when the heroes take a short rest, and when they fight the

@@ -1,6 +1,8 @@
 import { MemoryPortraits } from './portraits-helper.ts'
 import { describe, expect, it } from 'vitest'
-import type { AdventureDraft, AdventureRecord } from '../src/adventure.ts'
+import { playerViewOfAdventure, type AdventureDraft, type AdventureRecord } from '../src/adventure.ts'
+import pocketwarden from '../../data/adventures/pocketwarden.json'
+import { BUILT_IN_IDS } from '../src/built-in.ts'
 import gameData from '../../data/game.json'
 import { nameKey, parseGame, type GameDraft, type GameRecord } from '../src/game.ts'
 import { handle, NameTaken, type AdventureStore, type CharacterStore, type GameStore, type PresenceStore, type ProfileStore } from '../src/handler.ts'
@@ -465,7 +467,7 @@ describe('browsing public Games (VTTER-76)', () => {
     expect(row).not.toHaveProperty('ownerId')
     expect(row).not.toHaveProperty('memberIds')
     expect(Object.keys(row).sort()).toEqual(
-      ['adventure', 'full', 'gm', 'heroCount', 'id', 'joined', 'memberCount', 'name', 'updatedAt'],
+      ['adventure', 'adventureTitle', 'full', 'gm', 'heroCount', 'id', 'joined', 'memberCount', 'name', 'updatedAt'],
     )
   })
 
@@ -632,5 +634,142 @@ describe('unique Game names per GM (VTTER-76)', () => {
     expect((await call('PUT', `/games/${G2}`, GM, { ...t, name: 'Ash and Ember' })).status).toBe(200)
     expect(nameKey('  Friday   Night  ')).toBe('friday night')
     expect((await call('PUT', '/games/33333333-3333-4333-8333-333333333333', GM, { ...t, name: '   ' })).status).toBe(400)
+  })
+})
+
+describe('what each member reads of the adventure (VTTER-237)', () => {
+  const HERO = '55555555-5555-4555-8555-555555555555'
+  /** A GM's own adventure with something only the GM may read in every part of it. */
+  const secretAdventure = {
+    title: 'The Drowned Bell', summary: 'A bell rings under the lake.', levelMin: 2, levelMax: 3, visibility: 'private',
+    scenes: [{ id: 'bell', title: 'Scene title only the GM sees', type: 'exploration', text: 'SCENE-TEXT-SPOILER: the bell is cursed', enemies: [{ id: 'eel', count: 2 }], npcs: ['mara'] }],
+    hooks: ['HOOK-SPOILER: the abbot lied'],
+    enemies: [{ id: 'eel', name: 'Lamp Eel', tier: 'standard', defense: 13, grit: 18, attackDc: 12, damage: '6', willDc: null, resolve: null, moves: 'swims', traits: ['STAT-BLOCK-TRAIT'], dread: [] }],
+    npcs: [{ id: 'mara', name: 'Mara', role: 'ferrywoman', attitude: 'wary', description: 'Rows the lake.', secret: 'NPC-SECRET: Mara rang the bell' }],
+  } as AdventureDraft
+
+  /** Every bit of the Pocketwarden a player must not receive: scene text, NPC secrets, hooks. */
+  const builtInSpoilers = [
+    ...pocketwarden.scenes.map(s => s.text),
+    ...pocketwarden.npcs.map(n => n.secret).filter(Boolean),
+    ...pocketwarden.hooks,
+  ]
+  const GM_ONLY_KEYS = ['"scenes"', '"hooks"', '"npcs"', '"enemies"', '"secret"', '"attackDc"']
+
+  function expectPlayerView(body: { adventureInfo: unknown; adventureContent: unknown }, spoilers: string[]) {
+    expect(body.adventureContent).toBeNull()
+    expect(Object.keys(body.adventureInfo as object).sort()).toEqual(['levelMax', 'levelMin', 'summary', 'title'])
+    const text = JSON.stringify(body)
+    for (const s of spoilers) expect(text).not.toContain(s)
+    for (const k of GM_ONLY_KEYS) expect(text).not.toContain(k)
+  }
+
+  it("a player gets only a built-in adventure's title, level range and summary; the GM gets all of it", async () => {
+    const { call, ids } = await world()
+    const gm = await (await call('PUT', `/games/${G1}`, GM, table)).json()
+    expect(gm.adventureContent.scenes.map((s: { text: string }) => s.text)).toEqual(pocketwarden.scenes.map(s => s.text))
+    expect(gm.adventureContent.npcs[0].secret).toBe(pocketwarden.npcs[0].secret)
+    expect(gm.adventureContent).not.toHaveProperty('$comment')
+
+    const invited = await (await call('PUT', `/games/${G1}/members/${ids.ana}`, GM)).json()
+    expect(invited.adventureContent.scenes).toHaveLength(pocketwarden.scenes.length) // the GM made this call
+    const seen = await (await call('GET', `/games/${G1}`, ANA)).json()
+    expect(seen.adventureInfo).toEqual({ title: pocketwarden.title, summary: pocketwarden.summary, levelMin: pocketwarden.levelMin, levelMax: pocketwarden.levelMax })
+    expectPlayerView(seen, builtInSpoilers)
+  })
+
+  it("a player gets only the summary of the GM's own adventure; the GM still gets it whole", async () => {
+    const { call, ids, adventures } = await world()
+    await adventures.save(GM, ADV, secretAdventure)
+    await call('PUT', `/games/${G1}`, GM, { ...table, adventure: { source: 'own', id: ADV } })
+    await call('PUT', `/games/${G1}/members/${ids.ana}`, GM)
+    const spoilers = ['SCENE-TEXT-SPOILER', 'Scene title only the GM sees', 'HOOK-SPOILER', 'Lamp Eel', 'STAT-BLOCK-TRAIT', 'NPC-SECRET', 'Rows the lake']
+
+    const seen = await (await call('GET', `/games/${G1}`, ANA)).json()
+    expect(seen.adventureInfo).toEqual({ title: 'The Drowned Bell', summary: 'A bell rings under the lake.', levelMin: 2, levelMax: 3 })
+    expectPlayerView(seen, spoilers)
+
+    const gm = await (await call('GET', `/games/${G1}`, GM)).json()
+    for (const s of spoilers) expect(JSON.stringify(gm.adventureContent)).toContain(s)
+    expect(gm.adventureContent).not.toHaveProperty('ownerId')
+  })
+
+  it('every route that returns a Game to a player filters it: joining, picking a hero, clearing it', async () => {
+    const { call, ids, heroes } = await world()
+    await call('PUT', `/games/${G1}`, GM, { ...table, visibility: 'public' })
+    const join = await call('PUT', `/games/${G1}/members/${ids.ana}`, ANA)
+    expect(join.status).toBe(200)
+    expectPlayerView(await join.json(), builtInSpoilers)
+    heroes.add(ANA, HERO, 'Wren')
+    const picked = await call('PUT', `/games/${G1}/hero`, ANA, { heroId: HERO })
+    expect(picked.status).toBe(200)
+    expectPlayerView(await picked.json(), builtInSpoilers)
+    expectPlayerView(await (await call('DELETE', `/games/${G1}/hero`, ANA)).json(), builtInSpoilers)
+  })
+
+  it('the player of a solo Game owns it, so they get the scenes', async () => {
+    const { call } = await world()
+    const solo = await (await call('PUT', `/games/${G1}`, ANA, { ...table, name: 'Alone', solo: true })).json()
+    expect(solo.role).toBe('gm')
+    expect(solo.adventureContent.scenes).toHaveLength(pocketwarden.scenes.length)
+    expect((await (await call('GET', `/games/${G1}`, ANA)).json()).adventureContent.scenes).toHaveLength(pocketwarden.scenes.length)
+  })
+
+  it('a Game list and a browse row carry no adventure text, and a browse row names only a built-in', async () => {
+    const { call, adventures } = await world()
+    await call('PUT', `/games/${G1}`, GM, { ...table, visibility: 'public', listed: true })
+    await adventures.save(GM, ADV, secretAdventure)
+    await call('PUT', `/games/${G2}`, GM, { ...table, name: 'Own', visibility: 'public', listed: true, adventure: { source: 'own', id: ADV } })
+    const rows = (await (await call('GET', '/games/public', ANA)).json()).games as { id: string; adventureTitle: string | null }[]
+    expect(rows.find(r => r.id === G1)?.adventureTitle).toBe(pocketwarden.title)
+    expect(rows.find(r => r.id === G2)?.adventureTitle).toBeNull()
+    const lists = JSON.stringify(rows) + JSON.stringify(await (await call('GET', '/games', GM)).json())
+    for (const s of [...builtInSpoilers, 'The Drowned Bell', 'SCENE-TEXT-SPOILER']) expect(lists).not.toContain(s)
+  })
+})
+
+describe('built-in adventures from the API (VTTER-237)', () => {
+  const SUMMARY_KEYS = ['hours', 'id', 'levelMax', 'levelMin', 'soloPlayable', 'summary', 'title']
+
+  it('needs sign-in', async () => {
+    const { call } = await world()
+    expect((await call('GET', '/built-ins', null)).status).toBe(401)
+  })
+
+  it('lists every built-in as a summary, with no scenes, NPCs, foes or hooks', async () => {
+    const { call } = await world()
+    const res = await call('GET', '/built-ins', ANA)
+    expect(res.status).toBe(200)
+    const { adventures } = await res.json()
+    expect(adventures.map((a: { id: string }) => a.id)).toEqual(BUILT_IN_IDS)
+    for (const a of adventures) expect(Object.keys(a).sort()).toEqual(SUMMARY_KEYS)
+    expect(JSON.stringify(adventures)).not.toContain(pocketwarden.scenes[0].text)
+  })
+
+  it('gives one summary by id or old id, and the full text only with spoilers=1', async () => {
+    const { call } = await world()
+    const one = await (await call('GET', '/built-ins/soot-kings-hearth', ANA)).json()
+    expect(one.id).toBe('pocketwarden')
+    expect(Object.keys(one).sort()).toEqual(SUMMARY_KEYS)
+    const full = await (await call('GET', '/built-ins/pocketwarden?spoilers=1', ANA)).json()
+    expect(full.scenes.map((s: { id: string }) => s.id)).toEqual(pocketwarden.scenes.map(s => s.id))
+    expect(full.npcs[0].secret).toBe(pocketwarden.npcs[0].secret)
+    expect(full).not.toHaveProperty('$comment')
+    // Anything but exactly "1" is a summary.
+    expect(await (await call('GET', '/built-ins/pocketwarden?spoilers=yes', ANA)).json()).not.toHaveProperty('scenes')
+  })
+
+  it('answers 404 for an unknown adventure, 405 for a write, and 404 for a deeper path', async () => {
+    const { call } = await world()
+    expect((await call('GET', '/built-ins/nope', ANA)).status).toBe(404)
+    expect((await call('PUT', '/built-ins/pocketwarden', ANA, {})).status).toBe(405)
+    expect((await call('GET', '/built-ins/pocketwarden/full', ANA)).status).toBe(404)
+  })
+})
+
+describe('playerViewOfAdventure', () => {
+  it('names only the title, level range and summary, whatever else the record holds', () => {
+    const record = { title: 'T', summary: 'S', levelMin: 1, levelMax: 2, scenes: [{}], npcs: [{ secret: 'x' }], ownerId: 'sub', extra: 1 }
+    expect(playerViewOfAdventure(record as never)).toEqual({ title: 'T', summary: 'S', levelMin: 1, levelMax: 2 })
   })
 })

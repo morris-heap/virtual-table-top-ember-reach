@@ -56,6 +56,26 @@ export interface AdventureDraft {
   npcs: Npc[]
 }
 
+/** The part of an adventure the table plays from: scenes, foes and NPCs (with their secrets). Only a GM receives it. */
+export type AdventureContent = Pick<AdventureDraft, 'title' | 'summary' | 'levelMin' | 'levelMax' | 'scenes' | 'hooks' | 'enemies' | 'npcs'>
+
+/** What a player at a GM's table sees of the adventure (VTTER-237). */
+export type AdventureInfo = Pick<AdventureDraft, 'title' | 'summary' | 'levelMin' | 'levelMax'>
+
+/** A built-in adventure before anyone opens the spoilers (`GET /built-ins`). */
+export interface BuiltInSummary {
+  id: string
+  title: string
+  summary: string
+  levelMin: number
+  levelMax: number
+  hours: string
+  soloPlayable: boolean
+}
+
+/** A built-in adventure in full (`GET /built-ins/:slug?spoilers=1`). */
+export type BuiltInAdventure = BuiltInSummary & AdventureContent
+
 export interface Adventure extends AdventureDraft {
   id: string
   updatedAt: string
@@ -153,6 +173,8 @@ export interface PublicGame {
   id: string
   name: string
   adventure: AdventureRef
+  /** A built-in adventure's title. Null for a GM's own adventure, which stays private. */
+  adventureTitle: string | null
   gm: { playerId: string; displayName: string }
   memberCount: number
   /** Heroes brought, which is what the party-size advice counts (VTTER-77). */
@@ -211,8 +233,10 @@ export interface Game extends GameDraft {
   id: string
   role: GameRole
   members: GameMember[]
-  /** The GM's own adventure, readable by every member. Null for a built-in one. */
-  adventureContent: Adventure | null
+  /** Title, level range and summary, for every member. Null if the adventure is gone. */
+  adventureInfo: AdventureInfo | null
+  /** The whole adventure, only for the GM (and the player of a solo Game, who owns it). Null for everyone else. */
+  adventureContent: AdventureContent | null
   createdAt: string
   updatedAt: string
 }

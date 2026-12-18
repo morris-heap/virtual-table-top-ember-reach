@@ -1,6 +1,7 @@
 // HTTP routing and validation for the Emberreach API. Pure: storage is injected, so it's unit-testable.
 
-import { parseAdventure, type AdventureDraft, type AdventureRecord, type AdventureSummary } from './adventure.ts'
+import { parseAdventure, playerViewOfAdventure, type AdventureDraft, type AdventureRecord, type AdventureSummary } from './adventure.ts'
+import { builtInSummary, findBuiltIn, fullBuiltIn, listBuiltIns } from './built-in.ts'
 import gameData from '../../data/game.json'
 import { isMessageId, parseMessage, toMessageView, type ChatMessageRecord } from './chat.ts'
 import { FRIEND_LIMITS, toFriendLists, type FriendEdge, type FriendIdentity, type FriendPresence } from './friend.ts'
@@ -337,6 +338,19 @@ async function playersRoute(req: Request, owner: string, deps: Deps, cors: Recor
   return json({ players: found.map(p => ({ playerId: p.playerId, displayName: p.displayName })) }, 200, cors)
 }
 
+/**
+ * `GET /built-ins`, `GET /built-ins/:slug` and `GET /built-ins/:slug?spoilers=1` (VTTER-237). Built-in adventures are
+ * open to every signed-in player, but the full text only comes when asked for, so a list or a summary never carries it.
+ */
+function builtInsRoute(req: Request, parts: string[], cors: Record<string, string>): Response {
+  if (req.method !== 'GET') throw new HttpError(405, 'Method not allowed')
+  if (parts.length === 1) return json({ adventures: listBuiltIns() }, 200, cors)
+  const found = findBuiltIn(parts[1])
+  if (!found) throw new HttpError(404, 'Adventure not found')
+  const spoilers = new URL(req.url).searchParams.get('spoilers') === '1'
+  return json(spoilers ? fullBuiltIn(found) : builtInSummary(found), 200, cors)
+}
+
 /** What a member sees of a Game: names and player IDs, never Cognito ids. */
 async function gameView(game: GameRecord, userId: string, deps: Deps) {
   // Each member's chosen hero, shown to the whole table read-only (VTTER-77).
@@ -357,21 +371,34 @@ async function gameView(game: GameRecord, userId: string, deps: Deps) {
       online: online.has(id),
     }
   }))
-  // Members read the GM's own adventure through the Game. Built-in adventures ship with the app.
+  const role = game.ownerId === userId ? 'gm' : 'player'
+  // The adventure (VTTER-237): every member gets its title, level range and summary. Only the GM gets the scenes,
+  // NPC secrets and foes; in a solo Game the one player owns the Game, so they are the GM here.
   const own = game.adventure.source === 'own' ? await deps.adventures.get(game.ownerId, game.adventure.id) : null
-  const { ownerId: _o, ...adventureContent } = own ?? ({} as Partial<AdventureRecord>)
+  const builtIn = game.adventure.source === 'builtin' ? findBuiltIn(game.adventure.id) : undefined
+  const found = own ?? builtIn ?? null
   return {
     id: game.id,
     name: game.name,
     adventure: game.adventure,
     visibility: game.visibility,
     solo: game.solo,
-    role: game.ownerId === userId ? 'gm' : 'player',
+    role,
     members,
-    adventureContent: own ? adventureContent : null,
+    adventureInfo: found ? playerViewOfAdventure(found) : null,
+    adventureContent: role === 'gm' ? gmAdventure(own, builtIn) : null,
     createdAt: game.createdAt,
     updatedAt: game.updatedAt,
   }
+}
+
+/** The whole adventure, for the GM only. The author's Cognito id stays behind. */
+function gmAdventure(own: AdventureRecord | null, builtIn: ReturnType<typeof findBuiltIn>) {
+  if (own) {
+    const { ownerId: _o, ...rest } = own
+    return rest
+  }
+  return builtIn ? fullBuiltIn(builtIn) : null
 }
 
 function gameSummary(game: GameRecord, userId: string) {
@@ -393,6 +420,8 @@ async function browseRow(game: GameRecord, userId: string, deps: Deps) {
     id: game.id,
     name: game.name,
     adventure: game.adventure,
+    // A built-in's title is public. A GM's own adventure stays private, so its title is not sent.
+    adventureTitle: game.adventure.source === 'builtin' ? findBuiltIn(game.adventure.id)?.title ?? null : null,
     // The GM as other players may see them: a public player ID and a display name, never a Cognito id.
     gm: { playerId: gm?.playerId ?? '', displayName: gm?.displayName ?? '' },
     memberCount: game.memberIds.length,
@@ -857,11 +886,11 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
     }
 
     const resource = parts[0]
-    const maxParts = resource === 'profile' || resource === 'portraits' || resource === 'presence' || resource === 'players' ? 1 : resource === 'games' || resource === 'friends' ? 4 : resource === 'characters' ? 3 : 2
+    const maxParts = resource === 'built-ins' ? 2 : resource === 'profile' || resource === 'portraits' || resource === 'presence' || resource === 'players' ? 1 : resource === 'games' || resource === 'friends' ? 4 : resource === 'characters' ? 3 : 2
     // Three parts is only ever /games/:id/hero (VTTER-77), /games/:id/presence, /games/:id/live (VTTER-87),
     // /characters/:id/portrait (VTTER-55) or /friends/:playerId/adventures (VTTER-73); gamesRoute and friendsRoute
     // reject any other segment.
-    if (!['characters', 'profile', 'adventures', 'maps', 'games', 'friends', 'portraits', 'presence', 'players'].includes(resource) || parts.length > maxParts
+    if (!['characters', 'profile', 'adventures', 'built-ins', 'maps', 'games', 'friends', 'portraits', 'presence', 'players'].includes(resource) || parts.length > maxParts
       || (parts.length === 3 && resource !== 'games' && resource !== 'friends' && !(resource === 'characters' && parts[2] === 'portrait'))) {
       throw new HttpError(404, 'Not found')
     }
@@ -875,6 +904,7 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
       await deps.presence.beat(owner, null, Date.now())
       return json(null, 204, cors)
     }
+    if (resource === 'built-ins') return builtInsRoute(req, parts, cors)
     if (resource === 'profile') return await profileRoute(req, owner, deps, cors)
     if (resource === 'players') return await playersRoute(req, owner, deps, cors)
     if (resource === 'games') return await gamesRoute(req, parts, owner, deps, cors)

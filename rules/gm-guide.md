@@ -204,7 +204,7 @@ the Reach is leaking through the hole the heart left. Oswin is now the shrine-ke
 | The children | −1 | +1 | +1 | −1 | 0 | −1 |
 
 ### The Drift track
-The island is sliding toward a **hail front**. Track it from **0 to 6**, up 1 at the end of each scene, at each short
+The island is sliding toward a **hail front**, a *Hammerhail*: a storm that throws hailstones the size of houses. Track it from **0 to 6**, up 1 at the end of each scene, at each short
 rest, and if the heroes fight the Grubbins. At **2** the island lurches (Athletics Tests take a Peril until the end of
 the next scene), at **4** hail falls down the vent, and at **6** the front hits (*Hail through the roof*, Scene 5). A
 party that moves straight through reaches the boss at 4 or 5.

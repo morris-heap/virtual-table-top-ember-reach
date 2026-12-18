@@ -47,7 +47,7 @@ Name every file touched and why. The pairs that get missed:
 | A rule, not just a number | A decisions file and index row, the rules file's minor version, any settled *Open question* |
 | A new DynamoDB or S3 call in `api/src/*store.ts` | Its IAM action in `infra/lib/api-stack.ts` |
 | A new item kind | Its `<kind>#<id>` key and `kind` attribute, and `gsi1pk`/`gsi1sk` only if it lists across partitions |
-| A new built-in adventure | `app/src/adventures/builtIn.ts` **and** `BUILT_IN_IDS` in `api/src/game.ts` |
+| A new built-in adventure | Its file in `data/adventures/` and the list in `api/src/built-in.ts` only (never imported by the app), with a spoiler-free `summary` |
 | A new API route | `app/src/api/client.ts`, and `app/src/router.ts` if a screen comes with it |
 | Engine logic | A unit test (`.test.ts`); component behaviour needs `.test.tsx` |
 | `infra/lib/data-stack.ts` or `auth-stack.ts` | A `cdk diff` in the plan, and stop if it says **replace** |

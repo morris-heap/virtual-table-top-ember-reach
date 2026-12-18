@@ -4,7 +4,6 @@
 import { useState } from 'react'
 import { ApiError, gamesApi, profileApi } from './api/client.ts'
 import type { PublicGame } from './api/types.ts'
-import { findBuiltIn } from './adventures/builtIn.ts'
 import type { Auth } from './auth/useAuth.ts'
 import { heroCountWarning, joinBlocker } from './engine/game.ts'
 import GameSetTag from './GameSetTag.tsx'
@@ -17,7 +16,7 @@ export const NO_PUBLIC_GAMES
   = 'No public Games right now. A Game Master has to make one public and list it before it shows here.'
 
 function adventureName(game: PublicGame): string {
-  if (game.adventure.source === 'builtin') return findBuiltIn(game.adventure.id)?.title ?? 'A built-in adventure'
+  if (game.adventure.source === 'builtin') return game.adventureTitle ?? 'A built-in adventure'
   // A GM's own adventure stays private, so a browser only ever learns that it is the GM's own.
   return "The Game Master's own adventure"
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { BUILT_IN, findBuiltIn } from '../adventures/builtIn.ts'
+// The list lives in the API since VTTER-237; a test may read it, because tests are never bundled.
+import { BUILT_IN_IDS, findBuiltIn } from '../../../api/src/built-in.ts'
 import {
   addScene, draftOf, emptyAdventure, LIMITS, levelRange, moveScene, newSceneId, problems, removeScene, SCENE_TYPES, updateScene,
 } from './adventure.ts'
@@ -101,7 +102,7 @@ describe('built-in adventures (data/adventures)', () => {
     expect(a?.scenes.map(s => s.type)).toEqual(['exploration', 'social', 'exploration', 'puzzle', 'choice', 'boss'])
   })
 
-  it.each(BUILT_IN.map(a => [a.id, a] as const))('%s passes the same checks as an adventure a user writes', (_id, a) => {
+  it.each(BUILT_IN_IDS.map(id => [id, findBuiltIn(id)!] as const))('%s passes the same checks as an adventure a user writes', (_id, a) => {
     expect(problems({ ...a, visibility: 'private' })).toEqual([])
     expect(new Set(a.scenes.map(s => s.id)).size).toBe(a.scenes.length)
     for (const s of a.scenes) {

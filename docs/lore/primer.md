@@ -4,7 +4,7 @@ Dec 7, 2026
 
 ## The World at a Glance
 
-Emberreach is a whimsical, adventurous fantasy world built on chaos. Most of it is undiscovered, and the strangeness is the point: water currents flow through the air, hail falls in chunks the size of ships, and sea beasts could swallow thirty ships whole.
+Emberreach is a whimsical, adventurous fantasy world built on chaos. Most of it is undiscovered, and the strangeness is the point: water currents flow through the air, hail falls in chunks the size of ships (sailors call those storms Hammerhails), and sea beasts could swallow thirty ships whole.
 
 - **No central authority.** There is no world government. Kingdoms are scattered across the islands and fight for power, especially over the nodes where the Emberreach touches the world.
 - **Paradise next to hellfire.** Some islands are absolute paradise and others are burning hellscapes. People have adapted to survive wherever they live.

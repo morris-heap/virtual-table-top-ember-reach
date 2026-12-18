@@ -6,7 +6,7 @@ import { currentUser, getAccessToken } from '../auth/session.ts'
 import { ApiError, request } from './request.ts'
 import type { MapDoc, MapSummary } from '../engine/mapModel.ts'
 import type {
-  Adventure, AdventureDraft, AdventureSummary, ChatMessage, ChatPage, FriendLists, Game, GameDraft, GameSummary, LiveChange, LiveView,
+  Adventure, AdventureDraft, AdventureSummary, BuiltInAdventure, BuiltInSummary, ChatMessage, ChatPage, FriendLists, Game, GameDraft, GameSummary, LiveChange, LiveView,
   Person, Profile, PublicGamePage,
 } from './types.ts'
 
@@ -40,6 +40,16 @@ export const adventuresApi = {
   get: async (id: string) => migrateAdventure(await call<Adventure>('GET', `/adventures/${id}`)),
   save: async (id: string, draft: AdventureDraft) => migrateAdventure(await call<Adventure>('PUT', `/adventures/${id}`, draft)),
   remove: (id: string) => call<void>('DELETE', `/adventures/${id}`),
+}
+
+/**
+ * The adventures that ship with the game (VTTER-237). They are not bundled into the app: a list or a summary carries
+ * no scenes, and the full text comes only from `full`, behind the spoiler button.
+ */
+export const builtInsApi = {
+  list: async () => (await call<{ adventures: BuiltInSummary[] }>('GET', '/built-ins')).adventures,
+  get: (slug: string) => call<BuiltInSummary>('GET', `/built-ins/${encodeURIComponent(slug)}`),
+  full: (slug: string) => call<BuiltInAdventure>('GET', `/built-ins/${encodeURIComponent(slug)}?spoilers=1`),
 }
 
 /** Say you have the app open on a page that is not a Game (VTTER-73). Writes only your own presence. */
