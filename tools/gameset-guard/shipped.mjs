@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // The GameSets the app ships (VTTER-249), gathered into one file so shared code reads every GameSet without importing
 // one by name: data/gamesets/shipped.json holds each GameSet's map.json, character.json, adventure.json, sheet.json,
-// screen.json, roller.json, about.json, library.json and migrations.json, keyed by its id. The API's bundler can't list
-// a folder, so the file is generated here and the guard fails when it is out of date.
+// screen.json, roller.json, about.json, library.json, migrations.json and turns.json, keyed by its id.
+// The API's bundler can't list a folder, so the file is generated here and the guard fails when it is out of date.
 //
 // It writes data/gamesets/built-ins.json too (VTTER-252): every data/adventures/*.json, so a new built-in adventure needs
 // no code change. That is a file of its own because it holds every scene and secret: only the API may import it, while
@@ -18,7 +18,7 @@ import { join, resolve as resolvePath } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url))
-const PARTS = ['map', 'character', 'adventure', 'sheet', 'screen', 'roller', 'about', 'library', 'migrations']
+const PARTS = ['map', 'character', 'adventure', 'sheet', 'screen', 'roller', 'about', 'library', 'migrations', 'turns']
 const POINTER = /^[\w.-]+\.json#[\w.]+$/
 
 const read = (path) => JSON.parse(readFileSync(path, 'utf8'))

@@ -67,7 +67,7 @@ the [core rules](../../rules/core-rules.md). A property never invents a new kind
   The GM sees everything and can view as the party or any hero. Needs the live shared table (VTTER-87).
 - **Entities on the map** during a Game (VTTER-112), with Reach, Near and Far measured in hexes.
 - **Height and cliffs** (VTTER-113): the height grid acts (climbing costs, falling).
-- **Patrol Routes** (VTTER-114) that foes follow in the Foes' Phase.
+- **Patrol Routes** (VTTER-114) that foes follow on their turns.
 - **Nested worlds** (VTTER-114): one Enclosure opens its own map (kingdom → village → building).
 - **Generators:** cave, dungeon (rooms with doors, secret doors and passages, and a Boss room; was rooms-and-corridors, VTTER-207) and maze come with VTTER-74; wilderness later.
 - **Slabs** (VTTER-91): copy a region as text and paste it into another map.

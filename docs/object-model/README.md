@@ -82,7 +82,7 @@ Platform objects decide **who may see and change what**, so they are never edita
 | **Roll Log** | The table's shared record of DiceChecks | Attack 17 vs 14: hit | Everyone sees every result | VTTER-88 |
 | **DiceCheck** | A roll or draw that decides something. Its form comes from the GameSet | Attack, skill check, defense, damage (dice, cards, lots, coins) | Resolves uncertainty | Emberreach Test live |
 | **Effect / Condition** | A named state on an Entity with a fixed rule | On fire, dazed, Prone, Flux | Changes what an Entity can do until it ends | Rules only |
-| **Combat Tracker** | Determines Order of Battle and holds the live state of a fight | Heroes' Phase then Foes' Phase; alternating Frames | Runs turns by the GameSet's turn order | VTTER-36 |
+| **Combat Tracker** | Determines Order of Battle and holds the live state of a fight | Cards from a deck, one card one turn; alternating Frames | Runs turns by the GameSet's turn order | VTTER-36 |
 
 ### Not objects
 
@@ -162,7 +162,7 @@ A Side is Entities that win or lose together. It isn't an object. It is stored i
 |---|---|---|
 | **Who defines the Sides** | The Scenario's author | The GameSet, once |
 | **How an Entity gets its Side** | From its roster | From its type. The GM can change it |
-| **Used for** | Turn order, victory, score, hidden units | Heroes' Phase and Foes' Phase, and party vision |
+| **Used for** | Turn order, victory, score, hidden units | Turn order, and party vision |
 | **Who controls it** | The Players the Game assigns | Each player their own heroes and the ally attached to them (core rules §6.10), the GM the rest |
 
 A Side with no Entities left still exists and keeps its score. During a Game **the API refuses a player's edit to
@@ -254,4 +254,3 @@ A Scenario's `sides` is a PropertyTable like any other:
 1. Is a saved roster a Player's own object, or part of a Game?
 2. When a Game has no GM, what may its Host see? Proposed: only what their own Side sees.
 3. Should a Scene be able to run a Scenario, such as a siege in the middle of an Adventure?
-4. In Emberreach, how does a foe or NPC that joins the heroes act in the Heroes' Phase? That is a rule for the core rules.

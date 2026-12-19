@@ -22,6 +22,7 @@ point 14). The app and API loader imports the same checker.
 | `data/gamesets/<id>/roller.json` | The check the Test roller rolls (VTTER-251): one die plus inputs against a list of targets, an optional pair of counts that cancel and pick a modifier die, the degrees of result tried in order, and an optional shared pool with its costs. Read by `app/src/engine/roller.ts`, which refuses a file it can't roll. Not part of a version file yet |
 | `data/gamesets/<id>/about.json` | The GameSet's name, its rules version, and the landing page's copy with its example roll (VTTER-251). Read by `app/src/engine/about.ts`. Not part of a version file yet |
 | `data/gamesets/<id>/library.json` | The ready-made foes and NPCs the adventure editor offers, each list with a search hint (VTTER-252). A foe is written in the stat block of `adventure.json`, plus `levelMin`, `levelMax` and `tags`. Read by `app/src/engine/library.ts`; with no file, the editor offers no library. Not part of a version file yet |
+| `data/gamesets/<id>/turns.json` | The turn order of a GameSet with no version yet (VTTER-184), under a version file's keys ([card hands](rule-format.md#card-hands)) |
 | `data/gamesets/<id>/migrations.json` | What saved data reads as after a rename (VTTER-252): ordered steps over a sheet's fields, foes by old name, and the Attributes a foe may have been saved without. Exact matches only. Read by `api/src/migrate.ts`. Not part of a version file yet |
 
 ## A version file
@@ -35,7 +36,7 @@ point 14). The app and API loader imports the same checker.
 | `playedFrom` | yes | One or more of `adventure`, `scenario` |
 | `gm` | yes | `required`, `optional`, `required-unless-solo` or `none` |
 | `sides` | yes | `{ "fixed": ["heroes", "foes"] }`, or `{ "from": "scenario", "min": 2 }` |
-| `turnOrder` | yes | `side-phases`, `initiative`, `free` or `alternate-entities`. An `actionEconomy` names the same one |
+| `turnOrder` | yes | `side-phases`, `initiative`, `free`, `alternate-entities` or `card-hands` ([card hands](rule-format.md#card-hands)). An `actionEconomy` names the same one |
 | `movement` | yes | `hex`, or `hex-facing`: each Entity also faces a hexside, chosen after it moves (VTTER-133) |
 | `dice` | yes | `server` (the server rolls) or `device` (the Player's device rolls, for a GameSet that trusts its players) |
 | `properties` | no | Game-level Properties, such as a shared pool |

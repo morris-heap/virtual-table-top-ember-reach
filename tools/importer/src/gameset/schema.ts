@@ -6,6 +6,7 @@
  */
 import { checkRule, DICE, TURN_ORDERS, type Facts } from '../rules/check.ts'
 import { FormulaError, namesIn, parseFormula } from '../rules/formula.ts'
+import { cardsOf, checkCards } from './cards.ts'
 import { movementOf, paysIn } from '../rules/records.ts'
 import { definitionReads, storedReads, unresolvedNames, unusedProblems } from './resolve.ts'
 
@@ -13,8 +14,11 @@ export const PROPERTY_TYPES = ['string', 'int', 'boolean', 'reference', 'image',
 export type PropertyType = (typeof PROPERTY_TYPES)[number]
 export const PLAYED_FROM = ['adventure', 'scenario'] as const
 export const GM_ROLES = ['required', 'optional', 'required-unless-solo', 'none'] as const
-/** A GameSet's turn orders: the rule format's, plus `alternate-entities`, where Sides take turns activating one Entity each. */
-export const GAMESET_TURN_ORDERS = [...TURN_ORDERS, 'alternate-entities'] as const
+/**
+ * A GameSet's turn orders: the rule format's, plus `alternate-entities`, where Sides take turns activating one Entity
+ * each, and `card-hands`, where cards drawn to hands set who acts when (cards.ts).
+ */
+export const GAMESET_TURN_ORDERS = [...TURN_ORDERS, 'alternate-entities', 'card-hands'] as const
 /** `hex`: Entities move hex by hex. `hex-facing`: they also face one hexside, chosen after each move (VTTER-133). */
 export const MOVEMENTS = ['hex', 'hex-facing'] as const
 /** Who rolls the dice: the server, or the Player's own device (a GameSet that trusts its players). */
@@ -195,6 +199,16 @@ export function checkDefinition(def: unknown, context: Context): Checked {
   problems.push(...checked.problems)
 
   const definition = def as GameSetDefinition
+  const cards = cardsOf(def.actionEconomy)
+  if (def.turnOrder === 'card-hands') {
+    const named = (value: unknown) => (isObject(value) ? value : {})
+    const sides = isObject(def.sides) && Array.isArray(def.sides.fixed) ? def.sides.fixed.map(String) : undefined
+    const entity = new Set(Object.values(tables).flatMap((table) =>
+      (isObject(table) && table.object === 'entity' && isObject(table.properties) ? Object.keys(table.properties) : [])))
+    checkCards(cards, { sides, checks: named(def.diceChecks), effects: named(def.effects), game: named(def.properties), entity }, say)
+    // The turn order starts the joker effects, as a handler would.
+    for (const bySide of Object.values(named(cards?.jokers))) checked.facts.started.push(...Object.values(named(bySide)).map(String))
+  } else if (cards) say('actionEconomy.cards', 'only the card-hands turn order reads cards')
   for (const name of unresolvedNames(definition, checked.facts as Facts)) {
     say('names', `"${name}" is read, but no formula, table, Property or local value defines it`)
   }

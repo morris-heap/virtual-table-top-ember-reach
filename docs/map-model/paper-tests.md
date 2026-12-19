@@ -105,7 +105,7 @@ Play, with the trigger runtime (Later) and your 2026-11-26 rule: **the app promp
 7. `every: each` means the next hero onto a vent hex rolls too. A one-shot trap would say `once`.
 
 **Special cases needed: none.** The trap is a Surface with two catalog properties. No Entity is needed
-because it doesn't act on a turn. A blade that swings every round would be an Entity acting in the Foes' Phase,
+because it doesn't act on a turn. A blade that swings every round would be an Entity acting on its own turns,
 and the heroes would still roll the dodges.
 
 ---

@@ -1,5 +1,5 @@
 // A battle run from a GameSet (VTTER-133): setting it up, the `alternate-entities` turn order, what an Entity may do
-// now, and taking an action. Every function is pure: it takes a state and an injected RNG and returns a new state, or a
+// now, and taking an action. The `card-hands` turn order is in cards.ts and shares the rest. Every function is pure: it takes a state and an injected RNG and returns a new state, or a
 // question to answer first, with the state unchanged. Nothing here names any one game.
 
 import { type ActionDef, type Engine, rowOf } from './load.ts'
@@ -41,7 +41,7 @@ export function newBattle(engine: Engine, placements: Placement[], sides: string
 }
 
 /** Runs `work` on a copy of the state. A question pauses it, and the state is left as it was. */
-function attempt(engine: Engine, state: BattleState, space: Space, rng: Rng, answers: Answer[], work: (run: Run) => void): Outcome {
+export function attempt(engine: Engine, state: BattleState, space: Space, rng: Rng, answers: Answer[], work: (run: Run) => void): Outcome {
   const recorded = tape(rng)
   const run = new Run(engine, state, space, recorded.rng, answers)
   try {
@@ -84,6 +84,7 @@ function startRound(run: Run) {
 
 /** Begins the battle with its first round. */
 export function startBattle(engine: Engine, state: BattleState, space: Space, rng: Rng): BattleState {
+  if (engine.cards) throw new RuleError('A card battle starts with startCards')
   return attempt(engine, state, space, rng, [], (run) => {
     run.sweep()
     startRound(run)
@@ -99,12 +100,25 @@ export function ready(state: BattleState): Entity[] {
 /** Starts an Entity's turn: `start-of-turn`, whose handlers may ask its player questions. */
 export function beginTurn(engine: Engine, state: BattleState, space: Space, entity: string, rng: Rng, answers: Answer[] = []): Outcome {
   if (!ready(state).some((e) => e.id === entity)) throw new RuleError(`${entity} can't start a turn now`)
-  return attempt(engine, state, space, rng, answers, (run) => {
-    run.state.turn.active = entity
-    run.state.uses = {}
-    run.log({ kind: 'turn', entity })
-    run.emit('start-of-turn', run.entity(entity))
-  })
+  return attempt(engine, state, space, rng, answers, (run) => openTurn(run, entity))
+}
+
+/** The turn's start, for either turn order. `first` runs before the `start-of-turn` handlers. */
+export function openTurn(run: Run, entity: string, first?: () => void) {
+  run.state.turn.active = entity
+  run.state.uses = {}
+  run.log({ kind: 'turn', entity })
+  first?.()
+  run.emit('start-of-turn', run.entity(entity))
+}
+
+/** The turn's end, for either turn order: `end-of-turn`, and the pool emptied if it empties then. */
+export function closeTurn(run: Run, entity: string) {
+  const e = run.entity(entity)
+  run.emit('end-of-turn', e)
+  const pool = run.engine.pool
+  if (pool && pool.clears === 'end-of-turn' && e.inPlay) run.write(e, pool.property, [])
+  run.settle()
 }
 
 /**
@@ -114,13 +128,10 @@ export function beginTurn(engine: Engine, state: BattleState, space: Space, enti
 export function endTurn(engine: Engine, state: BattleState, space: Space, rng: Rng): BattleState {
   const active = state.turn.active
   if (!active) throw new RuleError('No turn to end')
+  if (engine.cards) throw new RuleError('A card turn ends with endMember')
   return attempt(engine, state, space, rng, [], (run) => {
     const s = run.state
-    const e = run.entity(active)
-    run.emit('end-of-turn', e)
-    const pool = engine.pool
-    if (pool && (pool.clears === 'end-of-turn') && e.inPlay) run.write(e, pool.property, [])
-    run.settle()
+    closeTurn(run, active)
     s.turn.acted.push(active)
     s.turn.active = null
     s.uses = {}
@@ -225,8 +236,11 @@ function offersIn(run: Run, entity: string): Offer[] {
   const self = run.entity(entity)
   if (s.over || s.turn.active !== entity || !self.inPlay) return []
   const offers: Offer[] = []
+  const only = s.turn.only
+  if (only?.spent) return []
   for (const [name, action] of Object.entries(run.engine.actions)) {
     if (action.timing !== undefined && action.timing !== 'own-turn') continue
+    if (only && !action.traits?.includes(only.trait)) continue
     const rows = action.each ? (run.prop(self, action.each.in) as string[] | null) ?? [] : [undefined]
     for (const row of rows) {
       const ctx = context(run, action, self, row)
@@ -261,6 +275,7 @@ export function act(engine: Engine, state: BattleState, space: Space, request: A
     if (offer.targets && !offer.targets.includes(request.target ?? '')) throw new RuleError('That target is out of reach')
     if (offer.dice && !offer.dice.includes(request.die ?? -1)) throw new RuleError('That die can\'t pay for it')
     const action = engine.actions[request.action]!
+    if (run.state.turn.only) run.state.turn.only.spent = true
     const self = run.entity(request.entity)
     run.log({
       kind: 'action', entity: self.id, action: request.action,

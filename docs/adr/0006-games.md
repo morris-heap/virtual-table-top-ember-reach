@@ -49,7 +49,7 @@ Choosing a hero was added by VTTER-77 (below). Playing the scenes themselves com
   browse list of public Games yet: that needs an index and is a follow-up.
 - **Limits** are in `data/game.json`: 80 characters of name, 20 people per Game (an abuse cap, not a game rule), 20 Games per
   GM and 50 per player. The party size of 5 is advice only: the app shows a warning past `core.party.recommendedMax`
-  and never blocks. The warning counts **heroes**, not people, because a turn in the Heroes' Phase belongs to a hero
+  and never blocks. The warning counts **heroes**, not people, because each turn belongs to a hero
   (so spectators and a hero-less GM don't trip it). The member cap is a conditional write (`size(memberIds) < :max`), so two joins at once can't pass it.
 - **Game ids are the client's UUID.** A new Game whose id already belongs to another GM is refused with 409, so nobody can
   repoint another Game's join link by reusing its id.

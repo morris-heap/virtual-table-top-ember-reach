@@ -1,0 +1,49 @@
+{
+  "$comment": "Emberreach's turn order (core rules §6.1, §6.8, §6.10; VTTER-184): the Ember deck. The keys are a version file's, so VTTER-155 publishes them as they stand and another GameSet can copy the file. The `combatant` table declares what every Entity table in a fight must have for these rules; `actionEconomy.cards` is described in docs/object-model/rule-format.md#card-hands. Ranks and suits run lowest first. The two joker conditions are named here; what a Plunder or a Peril does to a Test comes with the combat tables.",
+  "turnOrder": "card-hands",
+  "sides": { "fixed": ["characters", "foes"] },
+  "properties": { "dread": { "type": "int", "min": 0, "default": 0 } },
+  "tables": {
+    "combatant": {
+      "object": "entity",
+      "properties": {
+        "side": { "type": "string", "live": true },
+        "wits": { "type": "int" },
+        "swarm": { "type": "boolean", "default": false },
+        "boss": { "type": "boolean", "default": false },
+        "slow": { "type": "boolean", "default": false },
+        "leader": { "type": "string", "default": "", "live": true }
+      },
+      "rows": {}
+    }
+  },
+  "diceChecks": { "draw-hand": { "type": "add-and-beat", "dice": "d20", "add": "wits", "against": 12 } },
+  "conditions": { "joker-plunder": {}, "joker-peril": {} },
+  "effects": {
+    "joker-plunder": [{ "do": "apply", "condition": "joker-plunder", "until": "end-of-turn" }],
+    "joker-peril": [{ "do": "apply", "target": "target", "condition": "joker-peril", "until": "end-of-round" }]
+  },
+  "actionEconomy": {
+    "turnOrder": "card-hands",
+    "cards": {
+      "deck": {
+        "ranks": ["2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A"],
+        "suits": ["clubs", "diamonds", "hearts", "spades"],
+        "jokers": 2
+      },
+      "draw": { "check": "draw-hand", "base": 1, "gain": [{ "margin": 0, "cards": 1 }, { "margin": 5, "cards": 1 }], "max": 3 },
+      "sleeves": 1,
+      "openSides": ["characters"],
+      "sharedSides": ["foes"],
+      "bonusTrait": "attack",
+      "hands": [
+        { "when": "swarm", "fixed": 1 },
+        { "when": "boss", "fullTurns": true, "perOpposing": 2, "extraTurn": { "property": "dread", "cost": 3 } },
+        { "when": "slow", "last": true }
+      ],
+      "follower": "leader",
+      "jokers": { "onPlay": { "characters": "joker-plunder" }, "held": { "foes": "joker-peril" } },
+      "surprise": { "characters": 1 }
+    }
+  }
+}

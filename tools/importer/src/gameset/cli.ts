@@ -12,8 +12,9 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { SharedFile } from '../rules/records.ts'
+import { turnsDefinition } from './cards.ts'
 import { publishVersion } from './publish.ts'
-import { checkMap, VERSION } from './schema.ts'
+import { checkDefinition, checkMap, VERSION } from './schema.ts'
 import { checkStore, lockStore, LOCK_FILE, type VersionFile } from './versions.ts'
 
 const repo = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..')
@@ -68,6 +69,13 @@ if (command === 'publish') {
     if (!existsSync(path)) continue
     const { $comment: _note, id: _id, label: _label, movement: _movement, scale: _scale, ...map } = json(path) as Record<string, unknown>
     checkMap(map, { materials: materials() }, (at, message) => problems.push(`${gameSet}/map.json: ${at}: ${message}`))
+  }
+  // A GameSet's turn order (data/gamesets/<id>/turns.json), where it has one, held to the same checks as a version.
+  for (const gameSet of gameSets()) {
+    const path = join(gameSetsDir, gameSet, 'turns.json')
+    if (!existsSync(path)) continue
+    const checked = checkDefinition(turnsDefinition(gameSet, json(path) as object), { materials: materials() })
+    problems.push(...checked.problems.map((problem) => `${gameSet}/turns.json: ${problem}`))
   }
   for (const loop of approved) console.log(`approved loop ${loop}`)
   for (const problem of problems) console.error(problem)

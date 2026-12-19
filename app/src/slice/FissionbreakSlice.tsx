@@ -292,7 +292,9 @@ function MapView({ battle, name, reach, targets, dest, onHex }: {
 /** One log entry in words, or null for bookkeeping nobody needs to read. */
 function describe(entry: LogEntry, name: (id: string) => string): string | null {
   switch (entry.kind) {
-    case 'round': return `Round ${entry.round}: ${sideName(entry.first)} goes first (lowest Flux).`
+    case 'round': return `Round ${entry.round}: ${sideName(entry.first!)} goes first (lowest Flux).`
+    // Card turns (`card-hands`), which this GameSet doesn't play.
+    case 'draw': case 'card': case 'passed': return null
     case 'turn': return `${name(entry.entity)} activates.`
     case 'roll':
       if (entry.check === 'pull') return `${name(entry.entity)} rolls ${entry.dice.join(', ')}.`
