@@ -31,10 +31,14 @@ export interface SheetField {
   maxFormula?: string
   /** A choice's options, or what a list may hold. A list with none holds text. */
   options: string[]
+  /** What each option says about itself, when the GameSet lists options as rows: a formula reads `field.column`. */
+  optionRows: Record<string, Record<string, unknown>>
   /** A choice may be ''. */
   blank: boolean
   /** The names a numbers or ranks field has a value for. */
   names: string[]
+  /** The same names in the lists the GameSet gave, for a screen that sets them apart. */
+  groups: string[][]
   /** What one name of a ranks field is called, with its article ("a skill"). */
   one: string
   /** The most entries a list or rows may have. */
@@ -59,6 +63,8 @@ export interface SheetDefinition {
   constants: Record<string, number>
   /** Formulas by name. A live property names one as its `max`. */
   maxima: Record<string, string>
+  /** More formulas by name: numbers the sheet shows that no live value is held to. */
+  derived: Record<string, string>
   /** The fields a one-line summary shows. Everyone at a Game's table sees them. */
   summary: string[]
   create: { field: string; missing: string; gives: Give[] }[]
@@ -72,7 +78,7 @@ export const HEADER = [
 const MAX_TEXT = 2000
 const MAX_ITEMS = 50
 
-const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
+export const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
 
 /** Follow "a.b" into a row. Undefined when it isn't there. */
 export function columnOf(row: unknown, path: string): unknown {
@@ -112,8 +118,10 @@ function readField(raw: Record<string, unknown>, where: string): SheetField {
     min: whole(raw.min, type === 'list' ? 1 : 0, 'min'),
     max: type === 'ranks' ? 0 : whole(raw.max, MAX_TEXT, 'max'),
     options: names(raw.options, 'options'),
+    optionRows: Object.fromEntries((Array.isArray(raw.options) ? raw.options : []).filter(isObject).map(o => [o.id, o])),
     blank: raw.blank === true,
     names: lists ? lists.flatMap(l => names(l, 'nameLists')) : names(raw.names, 'names'),
+    groups: (lists ?? (raw.names ? [raw.names] : [])).map(l => names(l, 'names')),
     one: typeof raw.one === 'string' ? raw.one : 'allowed',
     maxItems: whole(raw.maxItems, MAX_ITEMS, 'maxItems'),
     columns: [],
@@ -152,15 +160,19 @@ export function readSheetDefinition(gameSet: string, file: unknown): SheetDefini
     if (!f || !types.includes(f.type)) throw new Error(`${where}: ${what} names ${id}, which isn't a ${types.join(' or ')} field`)
     return f
   }
-  const picks = ((raw.picks ?? []) as Pick[]).map(p => {
+  const picks = ((raw.picks ?? []) as (Omit<Pick, 'rows'> & { rows: unknown })[]).map((p): Pick => {
     field(p.field, 'a pick', ['text'])
-    for (const name of p.names) if (!Object.hasOwn(p.rows, name)) throw new Error(`${where}: pick ${p.field} has no row ${name}`)
-    return { field: p.field, names: p.names, rows: p.rows, defaults: p.defaults ?? {} }
+    // A table may be a list of rows that each carry their name.
+    const rows = (Array.isArray(p.rows) ? Object.fromEntries(p.rows.map(r => [r.name, r])) : p.rows) as Record<string, unknown>
+    const names = p.names ?? Object.keys(rows)
+    for (const name of names) if (!Object.hasOwn(rows, name)) throw new Error(`${where}: pick ${p.field} has no row ${name}`)
+    return { field: p.field, names, rows, defaults: p.defaults ?? {} }
   })
   const def: SheetDefinition = {
     gameSet, rulesVersion: raw.rulesVersion, levels, fields, picks,
     constants: raw.constants ?? {},
     maxima: raw.maxima ?? {},
+    derived: raw.derived ?? {},
     summary: raw.summary ?? [],
     create: ((raw.create ?? []) as SheetDefinition['create']).map(c => ({ field: c.field, missing: c.missing, gives: c.gives ?? [] })),
   }
@@ -172,17 +184,20 @@ export function readSheetDefinition(gameSet: string, file: unknown): SheetDefini
   if (twice) throw new Error(`${where}: ${twice} is named twice`)
   for (const [name, n] of Object.entries(def.constants)) if (typeof n !== 'number') throw new Error(`${where}: constant ${name} must be a number`)
 
-  const readable = new Set(['level', ...Object.keys(def.constants), ...numberNames, ...fields.filter(f => f.type === 'int').map(f => f.id)])
+  const readable = new Set(['level', ...Object.keys(def.constants), ...numberNames, ...fields.filter(f => f.type === 'int' || f.type === 'flag').map(f => f.id)])
+  const scalar = (v: unknown) => ['number', 'string', 'boolean'].includes(typeof v)
   const known = (name: string) => {
     if (readable.has(name)) return true
+    const choice = fields.find(f => f.type === 'choice' && name.startsWith(`${f.id}.`))
+    if (choice) return choice.options.every(o => scalar(columnOf(choice.optionRows[o], name.slice(choice.id.length + 1))))
     const pick = picks.find(p => name.startsWith(`${p.field}.`))
     const path = pick && name.slice(pick.field.length + 1)
     if (!pick || !path) return false
     // Without a default, every row must have it, or a picked row would read as nothing picked.
-    return path in pick.defaults || pick.names.every(n => ['number', 'string', 'boolean'].includes(typeof columnOf(pick.rows[n], path)))
+    return path in pick.defaults || pick.names.every(n => scalar(columnOf(pick.rows[n], path)))
   }
   for (const f of fields) if (f.maxFormula) checkFormula(f.maxFormula, known)
-  for (const formula of Object.values(def.maxima)) checkFormula(formula, known)
+  for (const formula of [...Object.values(def.maxima), ...Object.values(def.derived)]) checkFormula(formula, known)
 
   for (const id of def.summary) field(id, 'summary', ['text', 'choice'])
   for (const c of def.create) {
@@ -198,26 +213,29 @@ export function readSheetDefinition(gameSet: string, file: unknown): SheetDefini
 }
 
 /** What a name in a formula stands for on this sheet. */
-function resolver(def: SheetDefinition, sheet: Record<string, unknown>) {
+export function sheetResolver(def: SheetDefinition, sheet: Record<string, unknown>) {
   return (name: string): SheetValue => {
     if (Object.hasOwn(def.constants, name)) return def.constants[name]
     const dot = name.indexOf('.')
     if (dot > 0) {
       const field = name.slice(0, dot)
       const path = name.slice(dot + 1)
+      const choice = def.fields.find(f => f.id === field && f.type === 'choice')
+      if (choice) return (columnOf(choice.optionRows[String(sheet[field])], path) ?? null) as SheetValue
       const value = columnOf(pickedRow(def, field, sheet[field]), path) ?? def.picks.find(p => p.field === field)?.defaults[path]
       return (value ?? null) as SheetValue
     }
     const numbers = def.fields.find(f => f.type === 'numbers' && f.names.some(n => n.toLowerCase() === name))
     if (numbers) return (sheet[numbers.id] as Record<string, number> | undefined)?.[name] ?? 0
     const value = sheet[name]
+    if (def.fields.some(f => f.id === name && f.type === 'flag')) return value === true
     return typeof value === 'number' ? value : null
   }
 }
 
 /** Works out one of the definition's formulas for a sheet: a number, or null when the sheet can't say yet. */
 export function sheetNumber(def: SheetDefinition, formula: string, sheet: Record<string, unknown>): number | null {
-  const value = evaluate(formula, resolver(def, sheet))
+  const value = evaluate(formula, sheetResolver(def, sheet))
   return typeof value === 'number' ? value : null
 }
 

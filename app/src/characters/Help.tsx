@@ -3,14 +3,15 @@
 import { useEffect, useId, useState } from 'react'
 import { helpFor } from '../engine/help.ts'
 import type { CharacterSheet } from '../engine/sheet.ts'
+import type { SheetRules } from '../engine/sheetScreen.ts'
 
 /** Closes whichever card is open, so opening a new one never leaves two on screen. */
 let closeOpenCard: (() => void) | null = null
 
-export default function Help({ topic, sheet, label }: { topic: string; sheet: CharacterSheet; label: string }) {
+export default function Help({ topic, sheet, label, rules }: { topic: string; sheet: CharacterSheet; label: string; rules?: SheetRules }) {
   const [open, setOpen] = useState(false)
   const id = useId()
-  const help = open ? helpFor(topic, sheet) : null
+  const help = open ? helpFor(topic, sheet, rules) : null
 
   useEffect(() => {
     if (!open) return

@@ -2,9 +2,12 @@ import { describe, expect, it } from 'vitest'
 import { parseSheet } from '../../../api/src/sheet.ts'
 import character from '../../../data/character.json'
 import {
-  allowances, ancestryBonus, attributePoints, canLower, canLowerSkill, canRaise, canRaiseSkill, creationSteps, skillsLocked, derive, mineralList, POINTS, signed,
-  grantedSkills, skillBudget, skillGrants, spellList, withAncestry, withAncestryBonus, withBackground, withCalling, withFullVitals, withKit, woundPerils,
-  type CharacterSheet,
+  allowances, attributePoints, derive, grantedSkills, mineralList, POINTS, skillBudget, skillGrants, spellList, withAncestry, withBackground, withCalling,
+  withFullVitals, withKit, woundPerils,
+} from './fixtures/emberreach.ts'
+import {
+  bonusOn as ancestryBonus, canLower, canLowerRank as canLowerSkill, canRaise, canRaiseRank as canRaiseSkill, creationSteps, ranksLocked as skillsLocked,
+  signed, withBonus as withAncestryBonus, type CharacterSheet,
 } from './sheet.ts'
 import creation from '../../../data/creation.json'
 

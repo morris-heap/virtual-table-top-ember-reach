@@ -3,7 +3,8 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { useState } from 'react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { parseSheet } from '../../../api/src/sheet.ts'
-import { derive, POINTS, withCalling, type CharacterSheet } from '../engine/sheet.ts'
+import { derive, POINTS, withCalling } from '../engine/fixtures/emberreach.ts'
+import type { CharacterSheet } from '../engine/sheet.ts'
 import SheetEdit from './SheetEdit.tsx'
 
 afterEach(cleanup)

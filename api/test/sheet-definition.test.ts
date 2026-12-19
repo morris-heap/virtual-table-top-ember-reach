@@ -5,8 +5,7 @@ import character from '../../data/character.json'
 import core from '../../data/core.json'
 import creation from '../../data/creation.json'
 import emberreach from '../../data/gamesets/emberreach/sheet.json'
-import { derive } from '../../app/src/engine/sheet.ts'
-import { allSummaryFields, HEADER, readSheetDefinition, registerSheetDefinition, sheetDefinition } from '../src/sheet-definition.ts'
+import { allSummaryFields, HEADER, readSheetDefinition, registerSheetDefinition, sheetDefinition, sheetNumber } from '../src/sheet-definition.ts'
 import { evaluate } from '../src/sheet-formula.ts'
 import { sheetMaxima } from '../src/sheet-maxima.ts'
 import { parseSheet, tableHero, ValidationError, type CharacterRecord } from '../src/sheet.ts'
@@ -107,6 +106,8 @@ describe('a sheet file shared code can’t handle', () => {
     expect(read({ maxima: { hull: 'frame.nope' } })).toThrow(/reads frame\.nope/)
     expect(read({ maxima: { hull: 'armour + 1' } })).toThrow(/reads armour/)
     expect(read({ maxima: { hull: 'distance(self, target)' } })).toThrow(/calls distance/)
+    expect(read({ derived: { glare: 'side.glare' } })).toThrow(/reads side\.glare/)
+    expect(read({ picks: [{ field: 'frame', names: ['Scout', 'Tug'], rows: [{ name: 'Scout' }] }], maxima: {} })).toThrow(/no row Tug/)
     expect(read({ summary: ['guns'] })).toThrow(/summary names guns/)
     expect(read({ create: [{ field: 'side', missing: 'x' }] })).toThrow(/isn't a pick/)
     expect(read({ levels: undefined })).toThrow(/needs levels/)
@@ -141,16 +142,30 @@ describe('the shipped sheet', () => {
     expect(def.fields.find(f => f.id === 'skills')!.names).toEqual([...character.skills, ...character.weaponSkills])
   })
 
-  it('agrees with the app’s derive() for every Calling, Ancestry and level, and nothing picked', () => {
-    for (const calling of [...Object.keys(creation.callings), ''])
-      for (const ancestry of [...Object.keys(creation.ancestries), ''])
+  it('gives the rules’ maximums (§3.5) for every Calling, Ancestry and level, and nothing picked', () => {
+    const attributes: Record<string, number> = { might: 1, grace: 2, wits: -1, lore: 3, spirit: 4, presence: 5 }
+    const callings: [string, { grit: { base: number; perLevel: number }; ember: { base: number; attribute: string } } | null][] = [...Object.entries(creation.callings), ['', null]]
+    for (const [calling, info] of callings)
+      for (const [ancestry, people] of [...Object.entries(creation.ancestries), ['', {}] as const])
         for (let level = character.levels.min; level <= character.levels.max; level++) {
-          const sheet = parseSheet({ name: 'X', level, calling, ancestry, attributes: { might: 1, grace: 2, wits: -1, lore: 3, spirit: 4, presence: 5 } })
-          const d = derive(sheet)
+          const sheet = parseSheet({ name: 'X', level, calling, ancestry, attributes })
           expect(sheetMaxima(sheet)).toEqual({
-            grit: d.maxGrit, ember: d.maxEmber, woundSlots: d.woundSlots, chipCap: core.chips.capBase + level * core.chips.capPerLevel,
+            grit: info && info.grit.base + attributes.might + level * info.grit.perLevel,
+            ember: info && info.ember.base + attributes[info.ember.attribute.toLowerCase()],
+            woundSlots: character.woundSlots.base + ('extraWoundSlots' in people ? people.extraWoundSlots : 0),
+            chipCap: core.chips.capBase + level * core.chips.capPerLevel,
           })
         }
+  })
+
+  it('works out the numbers no live value is held to', () => {
+    const def = sheetDefinition()
+    const sheet = parseSheet({ name: 'X', armor: 'heavy', shield: true, attributes: { grace: 2, spirit: 3 } })
+    const at = (name: string, more: object = {}) => sheetNumber(def, def.derived[name], { ...sheet, ...more })
+    const heavy = character.armor.find(a => a.id === 'heavy')!.dodge
+    expect(at('dodge')).toBe(2 + heavy + character.shieldDodge)
+    expect(at('dodge', { shield: false, armor: 'none' })).toBe(2)
+    expect([at('will'), at('speed')]).toEqual([3, creation.speed])
   })
 
   it('allows the higher skill rank only from level 7', () => {

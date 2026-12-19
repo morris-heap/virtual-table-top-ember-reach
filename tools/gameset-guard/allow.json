@@ -30,63 +30,6 @@
         "foe-renames.json"
       ]
     },
-    "app/src/characters/GenericField.tsx": {
-      "ticket": "VTTER-255",
-      "words": [
-        "Ember",
-        "Wounds",
-        "Calling",
-        "Callings",
-        "supplyDie"
-      ],
-      "data": [
-        "core.json",
-        "character.json"
-      ]
-    },
-    "app/src/characters/SheetEdit.tsx": {
-      "ticket": "VTTER-255",
-      "words": [
-        "Grit",
-        "Ember",
-        "Wound",
-        "Wounds",
-        "Oath",
-        "Calling",
-        "Callings",
-        "deathFails",
-        "Death roll failures",
-        "supplyDie"
-      ],
-      "data": [
-        "character.json",
-        "creation.json"
-      ]
-    },
-    "app/src/characters/SheetEditor.tsx": {
-      "ticket": "VTTER-255",
-      "words": [
-        "Calling"
-      ],
-      "data": []
-    },
-    "app/src/characters/SheetView.tsx": {
-      "ticket": "VTTER-255",
-      "words": [
-        "Grit",
-        "Ember",
-        "Wound",
-        "Wounds",
-        "Peril",
-        "Oath",
-        "Calling",
-        "deathFails",
-        "supplyDie"
-      ],
-      "data": [
-        "character.json"
-      ]
-    },
     "app/src/engine/dice.ts": {
       "ticket": "VTTER-251",
       "words": [
@@ -105,32 +48,6 @@
         "core.json"
       ]
     },
-    "app/src/engine/help.ts": {
-      "ticket": "VTTER-255",
-      "words": [
-        "Grit",
-        "Ember",
-        "Wound",
-        "Wounds",
-        "Peril",
-        "Oath",
-        "Oaths",
-        "Calling",
-        "Callings",
-        "Kilnheart",
-        "Reachblade",
-        "Rifter",
-        "Flamekeeper",
-        "Driftchaser",
-        "Silvertongue",
-        "supplyDie",
-        "Supply die"
-      ],
-      "data": [
-        "character.json",
-        "creation.json"
-      ]
-    },
     "app/src/engine/library.ts": {
       "ticket": "VTTER-252",
       "words": [
@@ -139,24 +56,6 @@
       "data": [
         "bestiary.json",
         "npc-library.json"
-      ]
-    },
-    "app/src/engine/sheet.ts": {
-      "ticket": "VTTER-255",
-      "words": [
-        "Grit",
-        "Ember",
-        "Wounds",
-        "Oath",
-        "Calling",
-        "Callings",
-        "supplyDie",
-        "Supply die"
-      ],
-      "data": [
-        "core.json",
-        "character.json",
-        "creation.json"
       ]
     },
     "app/src/Landing.tsx": {

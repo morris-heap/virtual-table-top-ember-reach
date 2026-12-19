@@ -1,19 +1,13 @@
-// The read-only character sheet (docs/mockups/character-sheet-ui.html).
+// The read-only character sheet (docs/mockups/character-sheet-ui.html). The GameSet lays it out (`view` in
+// data/gamesets/<id>/screen.json, VTTER-255); this draws each kind of block and names no game's fields.
 import { Fragment, type ReactNode } from 'react'
-import character from '../../../data/character.json'
-import { callingInfo, derive, MINERALS, signed, woundPerils, type Attack, type CharacterSheet, type SpellInfo } from '../engine/sheet.ts'
-
-// Same layout as sheets/character-sheet.md: three Skill / Rank pairs per row, read down each column, weapon skills last.
-const columns = Math.ceil(character.skills.length / 3)
-const skillRows: string[][] = [
-  ...Array.from({ length: columns }, (_, r) => [0, 1, 2].map(c => character.skills[c * columns + r])),
-  character.weaponSkills,
-]
+import { evaluate } from '../../../api/src/sheet-formula.ts'
+import { itemNamed, marksOf, scopeOf, signed, topRank, type CharacterSheet } from '../engine/sheet.ts'
+import { fieldOf, sheetRules, type Block, type SheetRules } from '../engine/sheetScreen.ts'
+import { holds, say, sayRow, type Scope } from '../engine/sheetText.ts'
 
 /** Keeps a roll like "1d20 + 1" on one line inside a narrow table cell. */
-const nb = (text: string) => text.replace(/ /g, ' ')
-
-const armorName =(id: string) => character.armor.find(a => a.id === id)?.name ?? id
+const nb = (text: string) => text.replace(/ /g, '\u00a0')
 
 function Dots({ rank, max }: { rank: number; max: number }) {
   return (
@@ -35,13 +29,172 @@ function Vital({ label, value, max, note }: { label: string; value: string | num
   )
 }
 
-export default function SheetView({ sheet, portrait }: { sheet: CharacterSheet; portrait: ReactNode }) {
-  const d = derive(sheet)
-  const perils = woundPerils(sheet)
-  const maxRank = sheet.level >= 7 ? character.skillRank.maxAtLevel7 : character.skillRank.max
-  const calling = callingInfo(sheet.calling)
-  const slots = Math.max(d.woundSlots, sheet.wounds.length)
+/** Rows of names: the first group reads down each column, and the others follow in rows of their own. */
+function rankRows([first = [], ...others]: string[][], perRow: number): string[][] {
+  const deep = Math.ceil(first.length / perRow)
+  const across = (names: string[]) =>
+    Array.from({ length: Math.ceil(names.length / perRow) }, (_, r) => names.slice(r * perRow, (r + 1) * perRow))
+  return [
+    ...Array.from({ length: deep }, (_, r) => Array.from({ length: perRow }, (_, c) => first[c * deep + r]).filter(Boolean)),
+    ...others.flatMap(across),
+  ]
+}
 
+interface Drawn { sheet: CharacterSheet; rules: SheetRules; scope: Scope }
+
+const numberOf = (formula: string, scope: Scope) => {
+  const value = evaluate(formula, scope.value)
+  return typeof value === 'number' ? value : null
+}
+
+function ViewBlock({ block: b, ...at }: { block: Block } & Drawn) {
+  const { sheet, rules, scope } = at
+  switch (b.type) {
+    case 'group': return (
+      <div>
+        <h2>{say(b.title, scope)}</h2>
+        {b.blocks.map((x, i) => <ViewBlock key={i} block={x} {...at} />)}
+      </div>
+    )
+    case 'facts': return (
+      <div className="cs-fields">
+        {b.fields.map(f => (
+          <div className="cs-field" key={f}><span className="cs-label">{fieldOf(rules, f).label}</span><span>{sheet[f] === '' ? '—' : sheet[f]}</span></div>
+        ))}
+      </div>
+    )
+    case 'quote': return (
+      <div className="cs-field">
+        <span className="cs-label">{fieldOf(rules, b.field).label}</span>
+        <span className="cs-quote">{sheet[b.field] ? `“${sheet[b.field]}”` : '—'}</span>
+      </div>
+    )
+    case 'numbers': {
+      const marks = marksOf(sheet, rules)
+      return (
+        <div className="cs-attrs">
+          {fieldOf(rules, b.field).names.map(name => {
+            const mark = Object.hasOwn(marks, name) ? marks[name] : undefined
+            return (
+              <div key={name} className={`cs-attr${mark ? ' marked' : ''}`} title={mark?.title}>
+                <b>{signed(sheet[b.field][name.toLowerCase()])}</b><small>{name}{mark ? ` · ${mark.text}` : ''}</small>
+              </div>
+            )
+          })}
+        </div>
+      )
+    }
+    case 'totals': return (
+      <div className="cs-vitals">
+        {b.items.map(t => {
+          const value = numberOf(t.value, scope)
+          return (
+            <Vital key={t.label} label={t.label} value={value === null ? '—' : t.signed ? signed(value) : value}
+              max={t.max ? numberOf(t.max, scope) : undefined} note={say(t.note, scope) ?? undefined} />
+          )
+        })}
+      </div>
+    )
+    case 'slots': {
+      const filled = sheet[b.field] as string[]
+      const marks = rules.marks?.field === b.field ? marksOf(sheet, rules) : {}
+      return (
+        <div className="cs-slots">
+          {Array.from({ length: Math.max(numberOf(b.count, scope) ?? 0, filled.length) }, (_, i) => {
+            const name = filled[i]
+            return name
+              ? <div key={i} className="cs-slot on">✕ <b>{name}</b>{Object.hasOwn(marks, name) && ` · ${marks[name].text}`}</div>
+              : <div key={i} className="cs-slot">○ {b.empty}{i === filled.length ? b.next : ''}</div>
+          })}
+        </div>
+      )
+    }
+    case 'pips': return (
+      <div className="cs-death">{b.label}{' '}
+        {Array.from({ length: fieldOf(rules, b.field).max }, (_, i) => {
+          const on = i < sheet[b.field]
+          return <span key={i} className={`cs-pip${on ? ' on' : ''}`} role="img" aria-label={on ? b.on : b.off} />
+        })}
+      </div>
+    )
+    case 'ranks': {
+      const { groups } = fieldOf(rules, b.field)
+      const apart = new Set(groups.slice(1).flat())
+      const max = topRank(sheet, b.field, rules)
+      const rank = (name: string): number => sheet[b.field][name] ?? 0
+      return (
+        <div className="cs-scroll">
+          <table className="cs-skill-table">
+            <thead><tr>{Array.from({ length: b.perRow }, (_, c) => (
+              <Fragment key={c}><th>{b.heads[0]}</th><th className="c">{b.heads[1]}</th></Fragment>
+            ))}</tr></thead>
+            <tbody>
+              {rankRows(groups, b.perRow).map((row, r) => (
+                <tr key={r}>{row.map(name => (
+                  <Fragment key={name}>
+                    <td className={apart.has(name) ? 'apart' : undefined}>{name}</td>
+                    <td className="c rank"><Dots rank={rank(name)} max={max} /> <span className="sr-only">{rank(name)}</span></td>
+                  </Fragment>
+                ))}</tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )
+    }
+    case 'line': return (
+      <div className="cs-gear-row">
+        {b.items.map(i => <span key={i.label}><b>{i.label}:</b> {say(i.text, scope) ?? '—'}</span>)}
+      </div>
+    )
+    case 'text': {
+      const written = b.fields.filter(f => sheet[f])
+      if (written.length === 0) return <p className="cs-muted">{b.empty}</p>
+      return <>{written.map(f => <p key={f} className={b.quiet ? 'cs-muted' : 'cs-pre'}>{sheet[f]}</p>)}</>
+    }
+    case 'table': {
+      const { columns } = fieldOf(rules, b.field)
+      const rows = sheet[b.field] as Record<string, string | number>[]
+      const centred = (id: string) => (b.centre.includes(id) ? 'c' : undefined)
+      if (rows.length === 0) return <p className="cs-muted">{b.empty}</p>
+      return (
+        <div className="cs-scroll">
+          <table>
+            <thead><tr>{columns.map(c => <th key={c.id} className={centred(c.id)}>{c.label}</th>)}</tr></thead>
+            <tbody>{rows.map((row, i) => (
+              <tr key={i}>{columns.map(c => {
+                const value = row[c.id]
+                return <td key={c.id} className={centred(c.id)}>{centred(c.id) && typeof value === 'string' ? nb(value) || '—' : value}</td>
+              })}</tr>
+            ))}</tbody>
+          </table>
+        </div>
+      )
+    }
+    case 'items': {
+      const names = sheet[b.field] as string[]
+      const about = rules.items[b.field]
+      const lead = b.lead && say(b.lead.title, scope)
+      if (names.length === 0 && !b.lead) return <p className="cs-muted">{b.empty}</p>
+      return (
+        <ul className="cs-list">
+          {lead && <li><b>{lead}</b>{' '}{say(b.lead!.text, scope)}</li>}
+          {names.map(name => {
+            const item = itemNamed(sheet, b.field, name, rules)
+            const tag = sayRow(about?.tag, item)
+            return <li key={name}><b>{name}.</b>{tag && <span className="cs-tag">{tag}</span>} {sayRow(about?.text, item)}</li>
+          })}
+          {!lead && names.length === 0 && <li className="cs-muted">{b.empty}</li>}
+        </ul>
+      )
+    }
+  }
+  return null // The rest fill a sheet in, and sheetScreen.ts refuses them here.
+}
+
+export default function SheetView({ sheet, portrait, rules = sheetRules() }: { sheet: CharacterSheet; portrait: ReactNode; rules?: SheetRules }) {
+  const scope = scopeOf(sheet, rules)
+  const at = { sheet, rules, scope }
   return (
     <div className="cs">
       <section className="cs-panel cs-hero" aria-label="Character">
@@ -50,163 +203,26 @@ export default function SheetView({ sheet, portrait }: { sheet: CharacterSheet; 
             <h1>{sheet.name}</h1>
             <span className="cs-level">Level {sheet.level}</span>
           </div>
-          <div className="cs-fields">
-            {([['Player', sheet.player], ['Ancestry', sheet.ancestry], ['Calling', sheet.calling], ['Background', sheet.background]] as const).map(([label, value]) =>
-              <div className="cs-field" key={label}><span className="cs-label">{label}</span><span>{value || '—'}</span></div>)}
-          </div>
-          <div className="cs-field"><span className="cs-label">Oath</span><span className="cs-oath">{sheet.oath ? `“${sheet.oath}”` : '—'}</span></div>
-
-          <div>
-            <h2>Attributes</h2>
-            <div className="cs-attrs">
-              {Object.entries(sheet.attributes as Record<string, number>).map(([key, value]) => {
-                const name = key[0].toUpperCase() + key.slice(1)
-                const peril = perils[name]
-                return (
-                  <div key={key} className={`cs-attr${peril ? ' peril' : ''}`} title={peril ? `Wound Peril ${peril}` : undefined}>
-                    <b>{signed(value)}</b><small>{name}{peril ? ` · Peril ${peril}` : ''}</small>
-                  </div>
-                )
-              })}
-            </div>
-          </div>
-
-          <div>
-            <h2>Vital numbers</h2>
-            <div className="cs-vitals">
-              <Vital label="Grit" value={sheet.grit} max={d.maxGrit} />
-              <Vital label="Ember" value={sheet.ember} max={d.maxEmber} />
-              <Vital label="Dodge" value={signed(d.dodge)} note="Grace + armor + shield" />
-              <Vital label="Will" value={signed(d.will)} note="Spirit" />
-              <Vital label="Speed" value={d.speed} note="zones / move" />
-            </div>
-          </div>
+          {rules.view.identity.map((b, i) => <ViewBlock key={i} block={b} {...at} />)}
         </div>
 
         {portrait}
       </section>
 
       <div className="cs-layout">
-        <div className="cs-stack">
-          <section className="cs-panel" aria-label="Wounds">
-            <h2>Wounds <span className="cs-sub">· {sheet.wounds.length} of {slots} slots</span></h2>
-            <div className="cs-wounds">
-              {Array.from({ length: slots }, (_, i) => {
-                const attribute = sheet.wounds[i]
-                return attribute
-                  ? <div key={i} className="cs-wound on">✕ <b>{attribute}</b> · Peril {perils[attribute]}</div>
-                  : <div key={i} className="cs-wound">○ Empty{i === sheet.wounds.length ? ', roll d6 when you take a Wound' : ''}</div>
-              })}
-            </div>
-            <div className="cs-death">Death rolls:{' '}
-              {Array.from({ length: character.deathRollFailures }, (_, i) =>
-                <span key={i} className={`cs-pip${i < sheet.deathFails ? ' on' : ''}`} role="img" aria-label={i < sheet.deathFails ? 'failed' : 'open'} />)}
-            </div>
-          </section>
-
-          <section className="cs-panel" aria-label="Skills">
-            <h2>Skills (rank 0–{maxRank})</h2>
-            <div className="cs-scroll">
-              <table className="cs-skill-table">
-                <thead><tr>{[0, 1, 2].map(c => <Fragment key={c}><th>Skill</th><th className="c">Rank</th></Fragment>)}</tr></thead>
-                <tbody>
-                  {skillRows.map((row, r) => (
-                    <tr key={r}>{row.map(skill => (
-                      <Fragment key={skill}>
-                        <td className={character.weaponSkills.includes(skill) ? 'weapon' : undefined}>{skill}</td>
-                        <td className="c rank"><Dots rank={sheet.skills[skill] ?? 0} max={maxRank} /> <span className="sr-only">{sheet.skills[skill] ?? 0}</span></td>
-                      </Fragment>
-                    ))}</tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </section>
-
-          <section className="cs-panel" aria-label="Gear">
-            <h2>Gear</h2>
-            <div className="cs-gear-row">
-              <span><b>Armor:</b> {armorName(sheet.armor)}</span>
-              <span><b>Shield:</b> {sheet.shield ? 'Yes' : 'No'}</span>
-              <span><b>Silver:</b> {sheet.silver}</span>
-              <span><b>Supply:</b> {sheet.supplyDie}</span>
-            </div>
-            <p className="cs-muted">{sheet.gear || 'Nothing written yet.'}</p>
-          </section>
-        </div>
-
-        <div className="cs-stack">
-          <section className="cs-panel" aria-label="Attacks">
-            <h2>Attacks</h2>
-            {sheet.attacks.length === 0 ? <p className="cs-muted">No attacks yet.</p> : (
-              <div className="cs-scroll">
-                <table>
-                  <thead><tr><th>Weapon / Spell</th><th className="c">To hit</th><th className="c">Damage</th><th>Properties</th><th>Notes</th></tr></thead>
-                  <tbody>{sheet.attacks.map((a: Attack, i: number) => (
-                    <tr key={i}><td>{a.name}</td><td className="c">{nb(a.toHit) || '—'}</td><td className="c">{nb(a.damage) || '—'}</td><td>{a.properties}</td><td>{a.notes}</td></tr>
-                  ))}</tbody>
-                </table>
-              </div>
-            )}
-          </section>
-
-          <section className="cs-panel" aria-label="Signature and talents">
-            <h2>Signature feature &amp; talents</h2>
-            <ul className="cs-list">
-              {(sheet.signature || calling) && (
-                <li><b>Signature: {sheet.signature || calling?.signature}.</b>{' '}
-                  {sheet.signature && sheet.signature !== calling?.signature ? '' : calling?.signatureText}</li>
-              )}
-              {sheet.talents.map((name: string) => {
-                const talent = calling?.talents.find(t => t.name === name)
-                return (
-                  <li key={name}><b>{name}.</b>{talent?.cost && <span className="cs-tag">{talent.cost}</span>} {talent?.text}</li>
-                )
-              })}
-              {!sheet.signature && !calling && sheet.talents.length === 0 && <li className="cs-muted">Pick a Calling to see its signature feature.</li>}
-            </ul>
-          </section>
-
-          <section className="cs-panel" aria-label="Spells">
-            <h2>Spells</h2>
-            {sheet.spells.length === 0 ? <p className="cs-muted">No spells.</p> : (
-              <div className="cs-scroll">
-                <table>
-                  <thead><tr><th>Spell</th><th className="c">Ember</th><th>DC / Target</th><th>Effect</th></tr></thead>
-                  <tbody>{sheet.spells.map((s: SpellInfo, i: number) => (
-                    <tr key={i}><td>{s.name}</td><td className="c">{s.ember}</td><td>{s.target}</td><td>{s.effect}</td></tr>
-                  ))}</tbody>
-                </table>
-              </div>
-            )}
-          </section>
-
-          {(calling?.alchemy || sheet.minerals.length > 0) && (
-            <section className="cs-panel" aria-label="Minerals">
-              <h2>Minerals</h2>
-              {sheet.minerals.length === 0 ? <p className="cs-muted">No minerals known.</p> : (
-                <ul className="cs-list">
-                  {sheet.minerals.map((name: string) => {
-                    const mineral = MINERALS.find(m => m.name === name)
-                    return (
-                      <li key={name}><b>{name}.</b>{mineral && <span className="cs-tag">{mineral.vein} · {mineral.temper}</span>} {mineral?.power}</li>
-                    )
-                  })}
-                </ul>
-              )}
-            </section>
-          )}
-
-          <section className="cs-panel" aria-label="Contacts and notes">
-            <h2>Contacts &amp; notes</h2>
-            {sheet.contacts || sheet.notes ? (
-              <>
-                {sheet.contacts && <p className="cs-pre">{sheet.contacts}</p>}
-                {sheet.notes && <p className="cs-pre">{sheet.notes}</p>}
-              </>
-            ) : <p className="cs-muted">Nothing yet.</p>}
-          </section>
-        </div>
+        {rules.view.columns.map((panels, c) => (
+          <div key={c} className="cs-stack">
+            {panels.filter(p => !p.when || holds(p.when, scope)).map(p => {
+              const sub = say(p.sub, scope)
+              return (
+                <section key={p.label} className="cs-panel" aria-label={p.label}>
+                  <h2>{say(p.title, scope)}{sub && <> <span className="cs-sub">{sub}</span></>}</h2>
+                  {p.blocks.map((b, i) => <ViewBlock key={i} block={b} {...at} />)}
+                </section>
+              )
+            })}
+          </div>
+        ))}
       </div>
     </div>
   )

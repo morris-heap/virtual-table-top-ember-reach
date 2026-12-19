@@ -1,0 +1,528 @@
+{
+  "$comment": "How Emberreach's character sheet is drawn and explained (VTTER-255; docs/mockups/, sheets/character-sheet.md). The app reads it through data/gamesets/shipped.json (app/src/engine/sheetScreen.ts) and names none of it. sheet.json says what the sheet holds; this says what the screen shows. A value written \"file.json#path\" is read from /data.",
+
+  "$textComment": "A text is a string, or a list of them: the first that applies is shown. `{...}` holds a formula (docs/object-model/formulas.md), or a column with a format: `signed`, `list` (a, b), `or` (a or b), `names` (the rows' names), `ranks` (a 2, b 1) and `first`. A text applies when its `when` formula is true and every `{...}` has an answer. Besides what sheet.json's formulas read, a text may read a text field, any column of a pick, `max.` and `derived.` numbers, `levels.min`, `levels.max`, `top.<ranks field>` (its highest rank now), `count.<list field>`, `allowed.<offered field>`, `points.`, `ranks.`, `guided` (guided creation is on) and `values.` below. In a hint, **bold** is bold and [[this]] is bold and coloured by `left`: good at 0, bad below it.",
+  "values": {
+    "supplyDice": "character.json#supplyDice",
+    "deepMinerals": "creation.json#minerals.deep",
+    "buy": "creation.json#attributePoints",
+    "attributeCap": "creation.json#ancestryCapAtLevel1",
+    "skillRank": "character.json#skillRank",
+    "deathRollFailures": "character.json#deathRollFailures"
+  },
+  "columns": {
+    "calling": {
+      "rulesAnchor": {
+        "Anchor": "41-anchor-the-shield-bearer",
+        "Reachblade": "42-reachblade-the-duelist",
+        "Rifter": "43-rifter-the-arcanist",
+        "Flamekeeper": "44-flamekeeper-the-healer-priest",
+        "Driftchaser": "45-driftchaser-the-hunter-navigator",
+        "Silvertongue": "46-silvertongue-the-rogue-bard",
+        "Kilnheart": "47-kilnheart-the-mineral-alchemist"
+      }
+    }
+  },
+
+  "$marksComment": "What a list of names does to a numbers field: the first time a name is in the list it carries the first step, and each repeat the next (§6.6).",
+  "marks": { "field": "wounds", "steps": "core.json#plunderDice", "text": "Peril d{step}", "title": "Wound Peril d{step}" },
+
+  "$itemsComment": "What the screen says about each thing a pick offers: a tag and a text, from the item's own columns.",
+  "items": {
+    "talents": { "tag": "{cost}", "text": "{text}" },
+    "spells": { "tag": "{ember} Ember", "text": "{target}. {effect}" },
+    "minerals": { "tag": "{vein} · {temper}", "text": "{power}" }
+  },
+
+  "$viewComment": "The sheet to read and the sheet to fill in. `identity` is the top panel beside the portrait, under the name and level; `columns` are the two stacks of panels. Blocks are a fixed set (app/src/engine/sheetScreen.ts). A block's or panel's `id` is the creation step it belongs to, and `help` a topic below.",
+  "view": {
+    "identity": [
+      { "type": "facts", "fields": ["player", "ancestry", "calling", "background"] },
+      { "type": "quote", "field": "oath" },
+      { "type": "group", "title": "Attributes", "blocks": [{ "type": "numbers", "field": "attributes" }] },
+      {
+        "type": "group", "title": "Vital numbers",
+        "blocks": [{
+          "type": "totals",
+          "items": [
+            { "label": "Grit", "value": "grit", "max": "max.grit" },
+            { "label": "Ember", "value": "ember", "max": "max.ember" },
+            { "label": "Dodge", "value": "derived.dodge", "signed": true, "note": "Grace + armor + shield" },
+            { "label": "Will", "value": "derived.will", "signed": true, "note": "Spirit" },
+            { "label": "Speed", "value": "derived.speed", "note": "zones / move" }
+          ]
+        }]
+      }
+    ],
+    "columns": [
+      [
+        {
+          "label": "Wounds", "title": "Wounds", "sub": "· {count.wounds} of {max(max.woundSlots, count.wounds)} slots",
+          "blocks": [
+            { "type": "slots", "field": "wounds", "count": "max.woundSlots", "empty": "Empty", "next": ", roll d6 when you take a Wound" },
+            { "type": "pips", "field": "deathFails", "label": "Death rolls:", "on": "failed", "off": "open" }
+          ]
+        },
+        {
+          "label": "Skills", "title": "Skills (rank 0–{top.skills})",
+          "blocks": [{ "type": "ranks", "field": "skills", "perRow": 3, "heads": ["Skill", "Rank"] }]
+        },
+        {
+          "label": "Gear", "title": "Gear",
+          "blocks": [
+            {
+              "type": "line",
+              "items": [
+                { "label": "Armor", "text": "{armor.name}" },
+                { "label": "Shield", "text": [{ "when": "shield", "text": "Yes" }, "No"] },
+                { "label": "Silver", "text": "{silver}" },
+                { "label": "Supply", "text": "{supplyDie}" }
+              ]
+            },
+            { "type": "text", "fields": ["gear"], "quiet": true, "empty": "Nothing written yet." }
+          ]
+        }
+      ],
+      [
+        { "label": "Attacks", "title": "Attacks", "blocks": [{ "type": "table", "field": "attacks", "centre": ["toHit", "damage"], "empty": "No attacks yet." }] },
+        {
+          "label": "Signature and talents", "title": "Signature feature & talents",
+          "blocks": [{
+            "type": "items", "field": "talents", "empty": "Pick a Calling to see its signature feature.",
+            "lead": {
+              "title": ["Signature: {signature}.", "Signature: {calling.signature}."],
+              "text": [{ "when": "signature != calling.signature", "text": "" }, "{calling.signatureText}"]
+            }
+          }]
+        },
+        { "label": "Spells", "title": "Spells", "blocks": [{ "type": "table", "field": "spells", "centre": ["ember"], "empty": "No spells." }] },
+        {
+          "label": "Minerals", "title": "Minerals", "when": "calling.alchemy.startingMinerals > 0 or count.minerals > 0",
+          "blocks": [{ "type": "items", "field": "minerals", "empty": "No minerals known." }]
+        },
+        { "label": "Contacts and notes", "title": "Contacts & notes", "blocks": [{ "type": "text", "fields": ["contacts", "notes"], "empty": "Nothing yet." }] }
+      ]
+    ]
+  },
+  "edit": {
+    "identity": [
+      {
+        "type": "inputs",
+        "items": [
+          { "field": "player", "help": "player" },
+          { "field": "ancestry", "help": "ancestry", "id": "ancestry" },
+          { "field": "calling", "help": "calling", "id": "calling" },
+          { "field": "background", "help": "background", "id": "background", "own": true, "placeholder": "Pick or write your own" },
+          { "field": "oath", "help": "oath", "id": "oath", "wide": true, "placeholder": "Something your character has sworn to do…" }
+        ]
+      },
+      {
+        "type": "group", "id": "attributes", "title": "Attributes", "help": "attributes",
+        "blocks": [{
+          "type": "numbers", "field": "attributes", "nameHelp": "attribute",
+          "chip": "{ancestry}", "left": "Points left:",
+          "tooHigh": "An Attribute is above {values.attributeCap|signed}, the most at level 1.",
+          "bonusLabel": "{ancestry} bonus goes to", "bonusHelp": "ancestry"
+        }]
+      },
+      {
+        "type": "group", "id": "numbers", "title": "Vital numbers", "sub": "· worked out for you",
+        "blocks": [
+          {
+            "type": "totals",
+            "items": [
+              { "label": "Max Grit", "help": "maxGrit", "value": "max.grit", "note": ["{calling.grit.base} + Might + {calling.grit.perLevel}/level", "pick a Calling"] },
+              { "label": "Max Ember", "help": "maxEmber", "value": "max.ember", "note": ["{calling.ember.base} + {calling.ember.attribute}", "pick a Calling"] },
+              { "label": "Dodge", "help": "dodge", "value": "derived.dodge", "signed": true, "note": "Grace + armor + shield" },
+              { "label": "Will", "help": "will", "value": "derived.will", "signed": true, "note": "Spirit" },
+              { "label": "Speed", "help": "speed", "value": "derived.speed", "note": "zones / move" }
+            ]
+          },
+          {
+            "type": "inputs",
+            "items": [
+              { "field": "grit", "label": "Current Grit", "help": "maxGrit" },
+              { "field": "ember", "label": "Current Ember", "help": "maxEmber" },
+              { "field": "deathFails", "help": "wounds", "pick": true }
+            ],
+            "action": { "id": "full", "label": "Fill Grit and Ember to full" }
+          }
+        ]
+      }
+    ],
+    "columns": [
+      [
+        {
+          "label": "Skills", "id": "skills", "title": "Skills", "help": "skills",
+          "blocks": [
+            {
+              "type": "hint", "when": "guided", "live": true, "left": "ranks.left",
+              "text": [
+                { "when": "ranks.locked", "text": "Choose a Background to spend your skill ranks." },
+                { "when": "calling.kit", "text": "Ranks left: [[{ranks.left}]] · Max rank {top.skills}" },
+                "Pick a Calling for its ranks · Ranks left: [[{ranks.left}]] · Max rank {top.skills}"
+              ]
+            },
+            { "type": "ranks", "field": "skills" }
+          ]
+        },
+        {
+          "label": "Gear", "id": "gear", "title": "Gear", "help": "gear",
+          "blocks": [
+            { "type": "hint", "text": "{calling} kit: {calling.kit}." },
+            {
+              "type": "inputs",
+              "items": [
+                { "field": "armor", "help": "armor" },
+                { "field": "shield", "help": "shield" },
+                { "field": "silver", "help": "silver" },
+                { "field": "supplyDie", "help": "supplyDie" }
+              ]
+            },
+            { "type": "prose", "field": "gear", "label": "Gear list", "help": "gearList", "lines": 3 },
+            { "type": "action", "id": "kit", "label": [{ "when": "calling.kit", "text": "Use the {calling} kit" }, "Pick a Calling to use its kit"] }
+          ]
+        },
+        {
+          "label": "Attacks", "title": "Attacks", "help": "attacks",
+          "blocks": [{
+            "type": "rows", "field": "attacks", "one": "attack",
+            "columns": {
+              "name": { "help": "attackName", "placeholder": "Dagger or Fireball" },
+              "toHit": { "help": "toHit", "placeholder": "1d20 + 1" },
+              "damage": { "help": "damage", "placeholder": "1d6 + 1" },
+              "properties": { "help": "properties", "placeholder": "Throwable (near), fire, range far…" },
+              "notes": { "help": "attackNotes" }
+            }
+          }]
+        },
+        {
+          "label": "Wounds", "title": "Wounds", "help": "wounds",
+          "blocks": [
+            { "type": "hint", "text": "{max.woundSlots} slots. Roll a d6 for each Wound: 1 Might, 2 Grace, 3 Wits, 4 Lore, 5 Spirit, 6 Presence." },
+            { "type": "slots", "field": "wounds", "count": "max.woundSlots", "one": "Wound" }
+          ]
+        }
+      ],
+      [
+        {
+          "label": "Talents", "title": "Signature & talents", "help": "talents", "helpLabel": "Talents",
+          "blocks": [
+            {
+              "type": "hint", "left": "allowed.talents - count.talents",
+              "text": [
+                { "when": "calling.kit and signature", "text": "Signature: **{signature}** · Picked [[{count.talents} of {allowed.talents}]] talents" },
+                "Signature: **{calling.signature}** · Picked [[{count.talents} of {allowed.talents}]] talents",
+                "Pick a Calling to see its talents."
+              ]
+            },
+            { "type": "offers", "field": "talents" }
+          ]
+        },
+        {
+          "label": "Spells", "title": "Spells", "help": "spells",
+          "blocks": [
+            {
+              "type": "hint", "left": "allowed.spells - count.spells",
+              "text": [
+                "{calling} starts with {calling.casting.startingSpells} {calling.casting.list} spells · Picked [[{count.spells} of {allowed.spells}]] · cast with d20 + {calling.casting.attribute} + Spellcraft",
+                { "when": "calling.kit", "text": "{calling}s don't have a spell list." },
+                "Pick a Calling to see its spells."
+              ]
+            },
+            { "type": "offers", "field": "spells" }
+          ]
+        },
+        {
+          "label": "Minerals", "title": "Minerals", "help": "minerals", "when": "calling.alchemy.startingMinerals > 0 or count.minerals > 0",
+          "blocks": [
+            {
+              "type": "hint", "left": "allowed.minerals - count.minerals",
+              "text": "Known: [[{count.minerals} of {allowed.minerals}]] · {calling.alchemy.emberCost} Ember to swallow one"
+            },
+            { "type": "offers", "field": "minerals" }
+          ]
+        },
+        {
+          "label": "Contacts and notes", "title": "Contacts & notes", "help": "contacts", "helpLabel": "Contacts and notes",
+          "blocks": [
+            { "type": "prose", "field": "contacts", "help": "contacts", "lines": 3 },
+            { "type": "prose", "field": "notes", "help": "notes", "lines": 5 }
+          ]
+        }
+      ]
+    ]
+  },
+
+  "$helpComment": "The circled \"?\" help, tailored to the hero. Every GameSet needs the topics `name` and `level`. `for` adds the \"For your ...\" line. A paragraph none of whose texts applies is left out. `math` is a line of sums. `rule` links the rules section: the rules docs are the help docs.",
+  "help": {
+    "rules": "https://github.com/morris-heap/virtual-table-top-ember-reach/blob/main/rules/core-rules.md",
+    "for": ["For your {ancestry} {calling}", "For your {ancestry}", "For your {calling}"],
+    "topics": {
+      "name": { "title": "Name", "paragraphs": ["What the table calls your character."], "rule": { "label": "Core rules §3 Making a hero", "anchor": "3-making-a-hero" } },
+      "player": { "title": "Player", "paragraphs": ["Your name, so the table knows whose character this is."], "rule": { "label": "Core rules §3 Making a hero", "anchor": "3-making-a-hero" } },
+      "level": {
+        "title": "Level",
+        "paragraphs": [
+          "Characters run from level {levels.min} to {levels.max}. New characters start at level {levels.min}.",
+          "Each level adds Grit, 1 talent and, for casters, 1 spell."
+        ],
+        "rule": { "label": "Core rules §9 Advancement", "anchor": "9-advancement" }
+      },
+      "ancestry": {
+        "title": "Ancestry", "for": true,
+        "paragraphs": [
+          ["{ancestry}: {ancestry.trait}.", "Your people. It gives +1 to an Attribute and a trait."],
+          [{ "when": "ancestry.bonus.any", "text": "+1 to any Attribute." }, "+1 {ancestry.bonus.attributes|or}."]
+        ],
+        "rule": { "label": "Core rules §3.2 Ancestries", "anchor": "32-ancestries" }
+      },
+      "calling": {
+        "title": "Calling", "for": true,
+        "paragraphs": [
+          [
+            "{calling}: Grit {calling.grit.base} + {calling.grit.perLevel}/level, Ember {calling.ember.base} + {calling.ember.attribute}.",
+            "Your class. It sets your Grit, Ember, starting skills, signature feature and talents."
+          ],
+          "Signature: {calling.signature}. {calling.signatureText}"
+        ],
+        "rule": {
+          "label": [{ "when": "calling.kit", "text": "Core rules §4 {calling}" }, "Core rules §4 Callings"],
+          "anchor": ["{calling.rulesAnchor}", "4-callings"]
+        }
+      },
+      "background": {
+        "title": "Background", "for": true,
+        "paragraphs": ["Gives {backgroundSkillRanks} skill ranks and a starting contact. Pick one, or write your own with the GM."],
+        "rule": { "label": "Core rules §3.4 Backgrounds", "anchor": "34-backgrounds-pick-one-or-write-your-own-with-the-gm" }
+      },
+      "oath": {
+        "title": "Oath", "paragraphs": ["One thing your character has sworn to do. Living by it earns rewards at the table."],
+        "rule": { "label": "Core rules §8.3 Oaths", "anchor": "83-oaths" }
+      },
+      "attributes": {
+        "title": "Attributes", "for": true,
+        "paragraphs": [
+          "Every Attribute starts at 0. Spend {values.buy.points} points, each +1. One Attribute can reach {values.buy.max|signed}, and one can drop to {values.buy.low|signed} for an extra point. Then add your Ancestry bonus. Max {values.attributeCap|signed} at level 1.",
+          [{ "when": "ancestry.bonus.any", "text": "{ancestry}: +1 to any Attribute, your choice." }, "{ancestry}: +1 {ancestry.bonus.attributes|or}."],
+          "{calling} casts and fuels Ember with {calling.ember.attribute}, so it's worth a high number.",
+          "Points left: {points.left}."
+        ],
+        "rule": { "label": "Core rules §3.1 Attributes", "anchor": "31-attributes" }
+      },
+      "attribute:Might": {
+        "title": "Might", "for": true,
+        "paragraphs": [
+          "Strength, endurance, heavy weapons, grappling.",
+          { "when": "calling.ember.attribute == 'Might'", "text": "Your {calling} fuels Ember with Might." },
+          ["Might adds to your Grit (now {max.grit}).", "Might adds to your Grit."]
+        ],
+        "rule": { "label": "Core rules §3.1 Attributes", "anchor": "31-attributes" }
+      },
+      "attribute:Grace": {
+        "title": "Grace", "for": true,
+        "paragraphs": [
+          "Agility, reflexes, stealth, finesse and ranged weapons, dodging.",
+          { "when": "calling.ember.attribute == 'Grace'", "text": "Your {calling} fuels Ember with Grace." },
+          "Grace adds to your Dodge."
+        ],
+        "rule": { "label": "Core rules §3.1 Attributes", "anchor": "31-attributes" }
+      },
+      "attribute:Wits": {
+        "title": "Wits", "for": true,
+        "paragraphs": [
+          "Perception, instinct, reaction speed, initiative.",
+          { "when": "calling.ember.attribute == 'Wits'", "text": "Your {calling} fuels Ember with Wits." }
+        ],
+        "rule": { "label": "Core rules §3.1 Attributes", "anchor": "31-attributes" }
+      },
+      "attribute:Lore": {
+        "title": "Lore", "for": true,
+        "paragraphs": [
+          "Learning, memory, reasoning, arcane magic.",
+          { "when": "calling.ember.attribute == 'Lore'", "text": "Your {calling} fuels Ember with Lore." }
+        ],
+        "rule": { "label": "Core rules §3.1 Attributes", "anchor": "31-attributes" }
+      },
+      "attribute:Spirit": {
+        "title": "Spirit", "for": true,
+        "paragraphs": [
+          "Willpower, faith, inner fire, divine magic, resisting fear.",
+          { "when": "calling.ember.attribute == 'Spirit'", "text": "Your {calling} fuels Ember with Spirit." },
+          "Spirit is your Will."
+        ],
+        "rule": { "label": "Core rules §3.1 Attributes", "anchor": "31-attributes" }
+      },
+      "attribute:Presence": {
+        "title": "Presence", "for": true,
+        "paragraphs": [
+          "Charm, intimidation, leadership, deception.",
+          { "when": "calling.ember.attribute == 'Presence'", "text": "Your {calling} fuels Ember with Presence." }
+        ],
+        "rule": { "label": "Core rules §3.1 Attributes", "anchor": "31-attributes" }
+      },
+      "maxGrit": {
+        "title": "Max Grit", "for": true,
+        "paragraphs": ["Your stamina. Damage comes off Grit first; at 0 Grit hits become Wounds."],
+        "math": [
+          "{calling.grit.base} + Might ({might|signed}) + {calling.grit.perLevel} × level {level} = {max.grit}",
+          "Calling base + Might + (level × Calling growth)"
+        ],
+        "rule": { "label": "Core rules §6.6 Grit and Wounds", "anchor": "66-grit-wounds-and-going-down" }
+      },
+      "maxEmber": {
+        "title": "Max Ember", "for": true,
+        "paragraphs": ["Fuel for spells and talents. Short rest: half back. Long rest: all of it."],
+        "math": [
+          "{calling.ember.base} + {calling.ember.attribute} ({lookup(self, calling.ember.attribute)|signed}) = {max.ember}",
+          "Calling base + your casting Attribute"
+        ],
+        "rule": { "label": "Core rules §3.5 Derived numbers", "anchor": "35-derived-numbers" }
+      },
+      "dodge": {
+        "title": "Dodge", "for": true, "paragraphs": ["Added to your dodge rolls: the GM never rolls, so you do."],
+        "math": "Grace ({grace|signed}) + armor + shield = {derived.dodge|signed}",
+        "rule": { "label": "Core rules §6.5 Dodging", "anchor": "65-dodging-heroes-roll-here-too" }
+      },
+      "will": {
+        "title": "Will", "for": true, "paragraphs": ["Added to your rolls against mental attacks."],
+        "math": "Spirit = {derived.will|signed}",
+        "rule": { "label": "Core rules §3.5 Derived numbers", "anchor": "35-derived-numbers" }
+      },
+      "speed": {
+        "title": "Speed", "paragraphs": ["{derived.speed} zones (10 m) per Move."],
+        "rule": { "label": "Core rules §6.3 Zones, not squares", "anchor": "63-zones-not-squares" }
+      },
+      "skills": {
+        "title": "Skills", "for": true,
+        "paragraphs": [
+          "Ranks run {values.skillRank.min}–{values.skillRank.max} (rank {values.skillRank.maxAtLevel7} at level 7+). Rank 0 is fine: you just get no bonus.",
+          ["{calling} gives {calling.skills|ranks}.", "Your Calling gives starting ranks."],
+          [
+            {
+              "when": "ancestry.extraSkillRanks",
+              "text": "Spend {freeSkillRanks} more anywhere, plus {backgroundSkillRanks} from your Background and {ancestry.extraSkillRanks} for {ancestry}."
+            },
+            "Spend {freeSkillRanks} more anywhere, plus {backgroundSkillRanks} from your Background."
+          ]
+        ],
+        "math": "{ranks.used} of {ranks.total} ranks spent",
+        "rule": { "label": "Core rules §3.3 Skills", "anchor": "33-skills" }
+      },
+      "gear": {
+        "title": "Gear", "for": true,
+        "paragraphs": [
+          [
+            "{calling} kit: {calling.kit}. Plus backpack, bedroll, rope, torches, your Supply die at {values.supplyDice|first} and {startingSilver} silver.",
+            "Pick a Calling to see its kit."
+          ],
+          "Heavy armor needs Might +1. Medium and heavy armor give a Peril on some Tests."
+        ],
+        "rule": { "label": "Core rules §7.3 Calling kits", "anchor": "73-calling-kits" }
+      },
+      "armor": {
+        "title": "Armor", "paragraphs": ["Adds to Dodge. Medium armor: Peril on Stealth. Heavy: Peril on Stealth and Athletics, and needs Might +1."],
+        "rule": { "label": "Core rules §7.2 Armor", "anchor": "72-armor" }
+      },
+      "shield": { "title": "Shield", "paragraphs": ["+{shieldDodge} Dodge. Uses a hand."], "rule": { "label": "Core rules §7.2 Armor", "anchor": "72-armor" } },
+      "silver": { "title": "Silver", "paragraphs": ["Your money."], "rule": { "label": "Core rules §7.3 Calling kits", "anchor": "73-calling-kits" } },
+      "supplyDie": {
+        "title": "Supply", "paragraphs": ["Your party's rations and torches. The die shrinks as you use them, from d8 to d4 to out."],
+        "rule": { "label": "Core rules §8.1 Supply", "anchor": "81-supply" }
+      },
+      "talents": {
+        "title": "Talents", "for": true,
+        "paragraphs": [
+          [
+            {
+              "when": "ancestry.extraTalents",
+              "text": "You pick {talentsAtLevel1} talents at level 1, then {talentsPerLevel} more each level, and {ancestry.extraTalents} extra for {ancestry}."
+            },
+            "You pick {talentsAtLevel1} talents at level 1, then {talentsPerLevel} more each level."
+          ],
+          ["Signature: {calling.signature}. {calling.signatureText}", "Pick a Calling to see its talents."]
+        ],
+        "math": "{allowed.talents} talents at level {level}",
+        "rule": { "label": "Core rules §4 Callings", "anchor": ["{calling.rulesAnchor}", "4-callings"] }
+      },
+      "spells": {
+        "title": "Spells", "for": true,
+        "paragraphs": [
+          [
+            "{calling}s start with {calling.casting.startingSpells} {calling.casting.list} spells and learn {calling.casting.perLevel} per level.",
+            "Only casters (Rifter, Flamekeeper) have spell lists. Add a spell by hand if the GM gave you one."
+          ],
+          "Cast with d20 + {calling.casting.attribute} + Spellcraft vs the spell's DC."
+        ],
+        "rule": { "label": "Core rules §5 Magic", "anchor": "5-magic" }
+      },
+      "minerals": {
+        "title": "Minerals", "for": true,
+        "paragraphs": [
+          [
+            "{calling}s know {calling.alchemy.startingMinerals} minerals at level 1. {calling.alchemy.extraMinerals.talent} teaches {calling.alchemy.extraMinerals.count} more.",
+            "Only a Kilnheart learns minerals."
+          ],
+          "Swallowing one costs {calling.alchemy.emberCost} Ember. You can't hold both minerals from one Vein.",
+          {
+            "when": "calling.alchemy.emberCost",
+            "text": "Deep minerals ({values.deepMinerals|names}) are treasure only a Kilnheart can swallow, as a Fast action. Write your doses in your gear."
+          }
+        ],
+        "math": { "when": "calling.alchemy.emberCost", "text": "{allowed.minerals} minerals known" },
+        "rule": { "label": "Core rules §4.7 Kilnheart", "anchor": "47-kilnheart-the-mineral-alchemist" }
+      },
+      "attacks": {
+        "title": "Attacks", "for": true,
+        "paragraphs": [
+          "To hit is what you roll to hit, like 1d20 + 1. If the total meets the foe's Defense, the attack hits. The GM never rolls.",
+          "It is the Attribute you attack with plus your Melee, Ranged or Spellcraft rank. Might for heavy weapons, Grace for finesse and ranged ones.",
+          "Properties are what the attack does besides damage: range, fire, throwable. Use Notes for anything else."
+        ],
+        "rule": { "label": "Core rules §6.4 Attacking", "anchor": "64-attacking-heroes-roll" }
+      },
+      "attackName": {
+        "title": "Weapon / Spell", "paragraphs": ["What you attack with, like Dagger or Fireball. Attack spells you know can be listed here too."],
+        "rule": { "label": "Core rules §6.4 Attacking", "anchor": "64-attacking-heroes-roll" }
+      },
+      "toHit": {
+        "title": "To hit", "for": true,
+        "paragraphs": ["What you roll to hit, like 1d20 + 1: a d20 plus the Attribute you attack with and your Melee, Ranged or Spellcraft rank. If the total meets the foe's Defense, you hit."],
+        "rule": { "label": "Core rules §6.4 Attacking", "anchor": "64-attacking-heroes-roll" }
+      },
+      "damage": {
+        "title": "Damage", "paragraphs": ["What you roll on a hit, like 1d6 + 1. Weapon dice are in the gear tables: d6 light, d8 versatile, d12 heavy."],
+        "rule": { "label": "Core rules §7.1 Weapons", "anchor": "71-weapons" }
+      },
+      "properties": {
+        "title": "Properties", "paragraphs": ["What the attack does besides damage: range, fire, throwable, two-handed."],
+        "rule": { "label": "Core rules §7.1 Weapons", "anchor": "71-weapons" }
+      },
+      "attackNotes": {
+        "title": "Notes", "paragraphs": ["Anything else you want to remember about this attack."],
+        "rule": { "label": "Core rules §6.4 Attacking", "anchor": "64-attacking-heroes-roll" }
+      },
+      "gearList": {
+        "title": "Gear list", "for": true, "paragraphs": [["Your {calling} kit: {calling.kit}.", "Everything your character carries."]],
+        "rule": { "label": "Core rules §7.3 Calling kits", "anchor": "73-calling-kits" }
+      },
+      "notes": {
+        "title": "Notes", "paragraphs": ["Anything you want to remember: clues, debts, the GM's rulings."],
+        "rule": { "label": "Core rules §3.4 Backgrounds", "anchor": "34-backgrounds-pick-one-or-write-your-own-with-the-gm" }
+      },
+      "wounds": {
+        "title": "Wounds",
+        "paragraphs": [
+          "You have {max.woundSlots} slots. For each Wound, roll a d6 to pick the Attribute: 1 Might, 2 Grace, 3 Wits, 4 Lore, 5 Spirit, 6 Presence. Every Test with it takes a Peril, and repeats stack (d4, d6, d8).",
+          "Fill every slot and you go Down. {values.deathRollFailures} failed death rolls and you die."
+        ],
+        "rule": { "label": "Core rules §6.6 Grit and Wounds", "anchor": "66-grit-wounds-and-going-down" }
+      },
+      "contacts": {
+        "title": "Contacts & notes", "for": true,
+        "paragraphs": ["Your Background gives a starting contact. Write down people, debts and anything the GM tells you."],
+        "rule": { "label": "Core rules §3.4 Backgrounds", "anchor": "34-backgrounds-pick-one-or-write-your-own-with-the-gm" }
+      }
+    }
+  }
+}

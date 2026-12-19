@@ -13,9 +13,9 @@ import heroesPage from '../../../playtest/heroes.md?raw'
 import quickstart from '../../../playtest/quickstart.md?raw'
 import packetAdventure from '../../../playtest/v0.32/pocketwarden.md?raw'
 import {
-  allowances, attributePoints, attributeValue, backgroundInfo, callingInfo, derive, mineralList, signed, skillBudget,
-  spellList,
-} from './sheet.ts'
+  allowances, attributePoints, attributeValue, backgroundInfo, callingInfo, derive, mineralList, skillBudget, spellList,
+} from './fixtures/emberreach.ts'
+import { signed } from './sheet.ts'
 
 const heroes = pregens.heroes.map(h => ({ raw: h, sheet: parseSheet(h) }))
 
@@ -60,7 +60,7 @@ describe('the pre-made heroes (data/pregens.json)', () => {
       expect(skillBudget(sheet).left).toBe(0)
       for (const [skill, rank] of Object.entries(calling.skills)) expect(sheet.skills[skill]).toBeGreaterThanOrEqual(rank)
       for (const skill of backgroundInfo(sheet.background)!.skills) expect(sheet.skills[skill]).toBeGreaterThanOrEqual(1)
-      for (const rank of Object.values(sheet.skills)) expect(rank).toBeLessThanOrEqual(character.skillRank.max)
+      for (const rank of Object.values(sheet.skills as Record<string, number>)) expect(rank).toBeLessThanOrEqual(character.skillRank.max)
     })
 
     it('has as many talents, spells and minerals as it should, all from its Calling', () => {
