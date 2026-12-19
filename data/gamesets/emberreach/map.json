@@ -1,7 +1,8 @@
 {
-  "$comment": "Emberreach's map rules (VTTER-127, VTTER-207): its map properties, and what each material does in this game. Source of truth: docs/map-model/properties.md. Movement costs come from data/core.json `movement` (core rules §6.3). A material may only give a property marked `material`. `reactions` is reserved on a material for handlers (docs/object-model/effects.md); none exist yet. `locked` lists the Attributes of data/core.json and the skills of data/character.json, and its default DC is the Standard DC of data/core.json: a test holds them equal.",
+  "$comment": "Emberreach's map rules (VTTER-127, VTTER-207): its map properties, and what each material does in this game. Source of truth: docs/map-model/properties.md. `movement` points at data/core.json `movement` (core rules §6.3), read into data/gamesets/shipped.json. A material may only give a property marked `material`. `reactions` is reserved on a material for handlers (docs/object-model/effects.md); none exist yet. `locked` lists the Attributes of data/core.json and the skills of data/character.json, and its default DC is the Standard DC of data/core.json: a test holds them equal.",
   "id": "emberreach",
   "label": "Emberreach",
+  "movement": "core.json#movement",
   "properties": [
     { "name": "difficult", "label": "Difficult", "group": "movement", "effect": "enter-cost", "material": true, "value": { "type": "flag" }, "acts": "now", "stack": "max",
       "help": "Entering costs 2 zones of Speed, never more (core §6.3)." },

@@ -6,9 +6,10 @@ import {
   refreshBody, tokensFromResponse, userFromClaims, decodeJwt, type AuthConfig, type SocialProvider, type Tokens, type User,
 } from './oauth.ts'
 import { ApiError } from '../api/request.ts'
+import { storageKey } from '../product.ts'
 
-const TOKENS = 'emberreach.auth.tokens'
-const PENDING = 'emberreach.auth.pending'
+const TOKENS = storageKey('auth.tokens')
+const PENDING = storageKey('auth.pending')
 
 interface Pending { state: string; nonce: string; verifier: string }
 

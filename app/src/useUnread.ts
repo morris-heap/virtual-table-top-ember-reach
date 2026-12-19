@@ -7,8 +7,9 @@ import { useEffect, useRef, useState } from 'react'
 import { friendsApi } from './api/client.ts'
 import { newlyUnread, POLL_SECONDS, unreadCount, unreadIds } from './engine/chat.ts'
 import { showToast } from './engine/toast.ts'
+import { storageKey } from './product.ts'
 
-const READ_EVENT = 'emberreach:chat-read'
+const READ_EVENT = storageKey('chat-read', ':')
 
 export function announceRead() {
   window.dispatchEvent(new Event(READ_EVENT))

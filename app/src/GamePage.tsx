@@ -20,6 +20,7 @@ import Shell, { LoadState } from './Shell.tsx'
 import { useLoad } from './useLoad.ts'
 import { useLiveTable, type LiveTable as Live } from './useLiveTable.ts'
 import { usePresence } from './usePresence.ts'
+import { PLAYER_ID_EXAMPLE } from './product.ts'
 
 // The canvas is only needed once a map is on the stage, so it stays out of the Game page's own bundle.
 const StageMap = lazy(() => import('./maps/StageMap.tsx'))
@@ -260,7 +261,7 @@ function GameScreen({ game, myPlayerId, onChange, onGone }: {
   function onInvite(e: FormEvent) {
     e.preventDefault()
     const id = cleanPlayerId(invite)
-    if (!id) return setError('That is not a player ID. They look like EMBER-7K2Q9F.')
+    if (!id) return setError(`That is not a player ID. They look like ${PLAYER_ID_EXAMPLE}.`)
     void run(async () => {
       onChange(await gamesApi.addMember(game.id, id))
       setInvite('')
@@ -353,7 +354,7 @@ function GameScreen({ game, myPlayerId, onChange, onGone }: {
           <form className="form" onSubmit={onInvite}>
             <label className="field">
               <span>Invite a player</span>
-              <input value={invite} placeholder="EMBER-7K2Q9F" autoComplete="off" onChange={e => setInvite(e.target.value)} />
+              <input value={invite} placeholder={PLAYER_ID_EXAMPLE} autoComplete="off" onChange={e => setInvite(e.target.value)} />
               <small className="muted">Ask them for the player ID on their Profile page. They are added right away.</small>
             </label>
             <div className="form-actions">

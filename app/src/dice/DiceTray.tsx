@@ -11,9 +11,10 @@ import {
 } from '../engine/diceStyle'
 import { DIE_KINDS, type DieKind } from '../engine/polyhedra'
 import type { DiceScene, Phase } from './scene'
+import { storageKey } from '../product.ts'
 
-const STYLE_KEY = 'emberreach.dice.style'
-const MUTE_KEY = 'emberreach.dice.muted'
+const STYLE_KEY = storageKey('dice.style')
+const MUTE_KEY = storageKey('dice.muted')
 const HISTORY_MAX = 10
 
 type Mode = 'loading' | '3d' | 'fallback'
@@ -323,7 +324,7 @@ export default function DiceTray() {
             {summary
               ? <>
                 <span className="tray-readout-total"><small>{summary.complete ? 'Total' : 'So far'}</small>{summary.total}</span>
-                <span className="chips">{cockedChips ?? <span className="muted">{summary.entries.length} {summary.entries.length === 1 ? 'die' : 'dice'}</span>}</span>
+                <span className="pills">{cockedChips ?? <span className="muted">{summary.entries.length} {summary.entries.length === 1 ? 'die' : 'dice'}</span>}</span>
               </>
               : <span className="muted">{phase === 'rolling' ? 'Rolling…' : 'Throw the dice to see the total'}</span>}
           </div>
@@ -347,7 +348,7 @@ export default function DiceTray() {
               {summary.total}
             </div>
             <div>
-              <div className="chips">{chipList}</div>
+              <div className="pills">{chipList}</div>
               {resolved.length > 0 && (
                 <p className="math">{resolved.map(e => e.value).join(' + ')} = <b>{summary.total}</b></p>
               )}

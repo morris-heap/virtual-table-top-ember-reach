@@ -7,7 +7,7 @@ import core from '../../data/core.json'
 import creation from '../../data/creation.json'
 import gameData from '../../data/game.json'
 import mapData from '../../data/map.json'
-import emberreachHero from '../../data/gamesets/emberreach/hero.json'
+import shipped from '../../data/gamesets/shipped.json'
 
 /** A live value as stored and sent. Tokens are counts by colour id. */
 export type LiveValue = number | boolean | string | null | string[] | Record<string, number>
@@ -136,9 +136,12 @@ export function readLiveDefinition(gameSet: string, file: RawHeroFile): LiveDefi
   return { gameSet, hero, table }
 }
 
-const DEFINITIONS = new Map<string, LiveDefinition>([
-  ['emberreach', readLiveDefinition('emberreach', emberreachHero as RawHeroFile)],
-])
+/** Every shipped GameSet whose hero.json lists live properties (through data/gamesets/shipped.json). */
+const DEFINITIONS = new Map<string, LiveDefinition>(
+  Object.entries(shipped.gameSets as Record<string, { hero?: Partial<RawHeroFile> }>)
+    .filter(([, g]) => g.hero?.live)
+    .map(([id, g]) => [id, readLiveDefinition(id, g.hero as RawHeroFile)]),
+)
 
 /** The GameSet a Game or hero without one belongs to. */
 export const DEFAULT_GAMESET: string = mapData.defaultGameSet

@@ -1,5 +1,5 @@
 /** Counts for the labeled set, the no-copy check and the spot-check sheet. */
-import { COVERAGE, GAPS, type Gap, type Rating, type RuleRecord } from './records.ts'
+import { COVERAGE, GAPS, OWN_WORK, type Gap, type Rating, type RuleRecord } from './records.ts'
 import { sha256, type Picked } from './sample.ts'
 
 const percent = (n: number, of: number) => (of ? `${Math.round((100 * n) / of)}%` : '–')
@@ -122,7 +122,7 @@ export function verify(records: RuleRecord[], picked: Picked[]): string[] {
     if (!found) problems.push(`${record.id}: not in the sample`)
     else if (found.sha256 !== record.sha256 || sha256(found.text) !== record.sha256) {
       problems.push(`${record.id}: the source text changed`)
-    } else if (record.sourceId !== 'emberreach' && copies(record, found.text)) {
+    } else if (record.license !== OWN_WORK && copies(record, found.text)) {
       problems.push(`${record.id}: repeats ${COPIED_WORDS} words of the source text`)
     }
   }

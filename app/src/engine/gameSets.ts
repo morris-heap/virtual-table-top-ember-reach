@@ -2,8 +2,7 @@
 // and what moving costs. The materials themselves (how they look) ship with the cartography app and are the same in
 // every GameSet. Pure data: the engine reads what a property does from its definition, never from its name.
 
-import core from '../../../data/core.json'
-import emberreach from '../../../data/gamesets/emberreach/map.json'
+import shipped from '../../../data/gamesets/shipped.json'
 import mapData from '../../../data/map.json'
 import materialData from '../../../data/materials.json'
 
@@ -88,13 +87,12 @@ export function registerGameSet(set: GameSet): () => void {
   return () => { REGISTRY.delete(set.id) }
 }
 
-registerGameSet({
-  id: emberreach.id,
-  label: emberreach.label,
-  movement: core.movement,
-  properties: emberreach.properties as PropertyDef[],
-  materials: emberreach.materials as Record<string, MaterialRules>,
-})
+// Every shipped GameSet with map rules (data/gamesets/shipped.json, generated from data/gamesets/<id>/map.json, with
+// `movement` read from the /data file it points at).
+for (const entry of Object.values(shipped.gameSets) as { map?: GameSet }[]) {
+  const { id, label, movement, properties, materials } = entry.map ?? ({} as Partial<GameSet>)
+  if (id && label && movement && properties && materials) registerGameSet({ id, label, movement, properties, materials })
+}
 
 export const gameSets = () => [...REGISTRY.values()]
 export const findGameSet = (id: string) => REGISTRY.get(id)

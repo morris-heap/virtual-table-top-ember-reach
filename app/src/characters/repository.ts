@@ -2,6 +2,7 @@ import { migrateSheet } from '../../../api/src/migrate.ts'
 import { parseSheet, type CharacterSheet } from '../../../api/src/sheet.ts'
 import type { Hero, HeroSummary } from '../api/types.ts'
 import { ApiError } from '../api/request.ts'
+import { storageKey } from '../product.ts'
 
 export type { CharacterSheet }
 export interface CharacterRepository {
@@ -37,7 +38,7 @@ export class LocalCharacterRepository implements CharacterRepository {
   private key: string
   constructor(storage: Pick<Storage, 'getItem' | 'setItem'>, scope = 'guest') {
     this.storage = storage
-    this.key = `emberreach.heroes.v1.${scope}`
+    this.key = storageKey(`heroes.v1.${scope}`)
   }
   /** Everything stored on this device, with heroes saved under the old names renamed. */
   entries(): Record<string, Entry> {

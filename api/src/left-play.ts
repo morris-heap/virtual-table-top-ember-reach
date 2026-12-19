@@ -4,7 +4,7 @@
 // file names none of them. Who may change the mark is decided in one place, `leftPlayOnSave`, so sealing (VTTER-244)
 // can tighten it there.
 import mapData from '../../data/map.json'
-import emberreach from '../../data/gamesets/emberreach/hero.json'
+import shipped from '../../data/gamesets/shipped.json'
 import { fail, obj, text } from './sheet.ts'
 
 export interface LeftPlay {
@@ -17,7 +17,14 @@ export interface LeftPlay {
 /** Heroes don't store a GameSet yet, so every hero is the default GameSet's. */
 export const HERO_GAMESET = mapData.defaultGameSet
 
-const CAUSES = new Map<string, string[]>([['emberreach', emberreach.leftPlay.causes.map(c => c.id)]])
+type HeroRules = { leftPlay?: { causes: { id: string }[] } }
+
+/** Each shipped GameSet's left-play causes (data/gamesets/<id>/hero.json, through data/gamesets/shipped.json). */
+const CAUSES = new Map<string, string[]>(
+  Object.entries(shipped.gameSets as Record<string, { hero?: HeroRules }>)
+    .filter(([, g]) => g.hero?.leftPlay)
+    .map(([id, g]) => [id, g.hero!.leftPlay!.causes.map(c => c.id)]),
+)
 
 export function leftPlayCauses(gameSet: string = HERO_GAMESET): string[] {
   return CAUSES.get(gameSet) ?? []

@@ -1,0 +1,12 @@
+{
+  "$comment": "The product, not a game (VTTER-249): what the app calls itself and the names it uses for its own things. Shared code reads these here and names none of them, so the GameSet guard (tools/gameset-guard) holds. Every GameSet's own words stay in data/gamesets/<id>/.",
+  "name": "Emberreach",
+  "$slugComment": "Prefixes the browser's storage keys and events and names the app to outside services. Never change it: the stored keys would change too, which signs every player out and loses guest characters.",
+  "slug": "emberreach",
+  "$playerIdComment": "A player ID is this prefix, a dash and 5 or 6 characters (ADR 0005, VTTER-82). Never change it: a player ID never changes.",
+  "playerIdPrefix": "EMBER",
+  "origin": "https://emberreach.morris-heap.com",
+  "devAwsProfile": "ember-reach",
+  "$sliceComment": "The GameSet the one-device slice plays (/slice/<id>, VTTER-133). Its code is in app/src/slice/.",
+  "slice": "fissionbreak"
+}

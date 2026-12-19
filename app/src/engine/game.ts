@@ -2,12 +2,11 @@
 import core from '../../../data/core.json'
 import gameData from '../../../data/game.json'
 import type { AdventureRef, GameDraft, GameMember } from '../api/types.ts'
+import { PLAYER_ID } from '../product.ts'
 
 export const GAME_LIMITS = gameData.limits
 export const RECOMMENDED_PARTY = core.party.recommendedMax
 
-// 6 characters for new IDs, 5 for the ones handed out before. Must match api/src/profile.ts.
-const PLAYER_ID = /^EMBER-[A-HJKMNP-Z2-9]{5,6}$/
 
 /** Accepts what people paste: any case, stray spaces. Returns the clean ID, or null. */
 export function cleanPlayerId(input: string): string | null {

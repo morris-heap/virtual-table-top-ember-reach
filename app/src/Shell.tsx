@@ -7,6 +7,7 @@ import Link from './Link.tsx'
 import { useRoute } from './nav.ts'
 import type { Route } from './router.ts'
 import { useUnread } from './useUnread.ts'
+import { PRODUCT_NAME } from './product.ts'
 
 type Section = 'home' | 'heroes' | 'adventures' | 'friends'
 
@@ -49,7 +50,7 @@ export default function Shell({ auth, wide = false, full = false, children }: { 
   return (
     <main className={full ? 'full' : wide ? 'wide' : undefined}>
       <div className="topbar">
-        <Link to="/" className="brand" aria-label="Emberreach home"><Logo size={26} /><span>Emberreach</span></Link>
+        <Link to="/" className="brand" aria-label={`${PRODUCT_NAME} home`}><Logo size={26} /><span>{PRODUCT_NAME}</span></Link>
         {auth.state.status === 'signedIn' && <TopNav />}
         <AccountBar auth={auth} />
       </div>

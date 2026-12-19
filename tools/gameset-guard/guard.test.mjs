@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { check, dataIn, gameSets, gameWords, inScope, offences, wordsIn } from './guard.mjs'
+import { build, text, upToDate } from './shipped.mjs'
 
 /** A made-up repo with one made-up GameSet, so the tests don't move when a real one does. */
 function fakeRepo(files, allow = {}) {
@@ -85,4 +86,34 @@ test('this repo passes', () => {
   assert.deepEqual(r.offences, [], 'shared code names a new game word: read it from the GameSet')
   assert.deepEqual(r.stale, [], 'allow.json lists what the code no longer needs: run npm run prune')
   assert.deepEqual(r.bad, [])
+})
+
+test('shipped.json gathers every GameSet folder by id, reading map.json pointers from /data', () => {
+  const { root } = fakeRepo({
+    'data/gamesets/testset/map.json': { id: 'testset', label: 'Test', movement: 'testset.json#roles', properties: [] },
+    'data/gamesets/other/glossary.json': { terms: [] },
+  })
+  const { gameSets: sets } = build(root)
+  assert.deepEqual(Object.keys(sets), ['other', 'testset'])
+  assert.deepEqual(sets.other, {}, 'a GameSet with no map or hero rules is listed empty')
+  assert.deepEqual(sets.testset.map.movement, [{ name: 'Sapper' }, { name: 'Plain' }])
+  assert.equal(sets.testset.hero.live.properties[0].id, 'armour')
+})
+
+test('shipped.json refuses a map whose id is not its folder, or a pointer that names nothing', () => {
+  assert.throws(() => build(fakeRepo({ 'data/gamesets/testset/map.json': { id: 'wrong' } }).root), /has id "wrong"/)
+  assert.throws(() => build(fakeRepo({ 'data/gamesets/testset/map.json': { id: 'testset', m: 'testset.json#nope' } }).root), /names nothing/)
+})
+
+test('shipped.json is out of date until it is written again', () => {
+  const { root } = fakeRepo({})
+  assert.equal(upToDate(root), false, 'missing')
+  writeFileSync(join(root, 'data/gamesets/shipped.json'), text(root))
+  assert.equal(upToDate(root), true)
+  writeFileSync(join(root, 'data/gamesets/testset/hero.json'), JSON.stringify({ live: { properties: [] } }))
+  assert.equal(upToDate(root), false, 'a hero.json changed')
+})
+
+test("this repo's shipped.json is up to date", () => {
+  assert.equal(upToDate(), true, 'run node tools/gameset-guard/shipped.mjs')
 })

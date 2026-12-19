@@ -143,7 +143,7 @@ export function checkDefinition(def: unknown, context: Context): Checked {
   }
 
   // Header and settings.
-  if (typeof def.gameSet !== 'string' || !ID.test(def.gameSet)) say('gameSet', 'must be an id, such as "fissionbreak"')
+  if (typeof def.gameSet !== 'string' || !ID.test(def.gameSet)) say('gameSet', 'must be an id: a lower case letter, then lower case letters, digits and dashes')
   if (typeof def.version !== 'string' || !VERSION.test(def.version)) say('version', 'must be edition.patch, such as "0.6.0"')
   if (def.retired !== undefined && def.retired !== true) say('retired', 'is true, or left out')
   const playedFrom = def.playedFrom
