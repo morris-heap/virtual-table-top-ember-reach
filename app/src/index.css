@@ -454,6 +454,8 @@ textarea.cs-in { resize: vertical; }
 .cs-attack { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); gap: 8px 10px; padding: 10px; border: 1px solid var(--border); border-radius: 10px; align-items: end; }
 .cs-attack > .cs-f:nth-child(n+4) { grid-column: 1 / -1; }
 .cs-attack > .account-btn { grid-column: 1 / -1; justify-self: start; }
+.cs-add-from { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 10px; }
+.cs-add-from > .cs-f { flex: 1 1 14rem; min-width: 0; }
 .cs-skill-table td.apart { font-weight: 700; }
 .cs-skill-table td.rank { white-space: nowrap; }
 .cs-skill-table td:nth-child(2n), .cs-skill-table th:nth-child(2n) { padding-right: 16px; }

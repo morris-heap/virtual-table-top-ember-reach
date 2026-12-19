@@ -142,6 +142,13 @@ describe('Emberreach coverage', () => {
       expect(tables.ancestries.rows[name]['extra-wound-slots']).toBe(ancestry.extraWoundSlots ?? 0)
     }
     for (const armor of character.armor) expect(tables.armors.rows[armor.id]).toEqual({ dodge: armor.dodge })
+    expect(Object.keys(tables.weapons.rows)).toEqual(character.weapons.map((w: any) => w.id))
+    for (const w of character.weapons) {
+      expect(tables.weapons.rows[w.id]).toEqual({
+        die: w.die, ...(w.twoHandedDie && { 'two-handed-die': w.twoHandedDie }), might: w.might, grace: w.grace, skill: w.skill,
+        notes: w.properties || '1 + Might',
+      })
+    }
     expect(Object.keys(tables['mineral-list'].rows)).toHaveLength(creation.minerals.common.length + creation.minerals.deep.length)
   })
 

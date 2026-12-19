@@ -84,7 +84,13 @@ export const otherScreen = (more: object = {}) => ({
       ],
       [
         { label: 'Mods', title: 'Mods', blocks: [{ type: 'offers', field: 'mods' }] },
-        { label: 'Cargo', title: 'Cargo', blocks: [{ type: 'rows', field: 'cargo', one: 'crate' }] },
+        { label: 'Cargo', title: 'Cargo', blocks: [{
+          type: 'rows', field: 'cargo', one: 'crate',
+          add: {
+            label: 'Depot', button: 'Load it', rows: [{ name: 'Ore', load: 2, drill: 'Salvage' }, { name: 'Scrap', load: 1 }],
+            option: '{row.name}', numbers: { drilled: 'lookup(self, row.drill)', weight: 'row.load + drilled' }, set: { name: '{row.name}', tons: '{weight}' },
+          },
+        }] },
         { label: 'Log', title: 'Log', blocks: [{ type: 'prose', field: 'diary', help: 'frame' }] },
       ],
     ],

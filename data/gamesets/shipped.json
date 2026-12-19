@@ -3494,7 +3494,14 @@
             "max": 3,
             "maxAtLevel7": 4
           },
-          "deathRollFailures": 3
+          "deathRollFailures": 3,
+          "gunpowder": {
+            "loud": "Firing ends Hidden, and everything nearby knows where you are.",
+            "misfire": "On a Natural 1 it jams. Clearing it takes your Action.",
+            "wetPowder": "In rain, spray or after a soaking, attacks take a Peril until you reload with dry powder.",
+            "shots": 5,
+            "silver": 1
+          }
         },
         "columns": {
           "calling": {
@@ -4002,6 +4009,156 @@
                       },
                       "notes": {
                         "help": "attackNotes"
+                      }
+                    },
+                    "add": {
+                      "label": "Weapon table",
+                      "help": "weaponTable",
+                      "button": "Add weapon",
+                      "rows": [
+                        {
+                          "id": "light",
+                          "name": "Light weapon",
+                          "examples": "dagger, short sword",
+                          "die": "d6",
+                          "might": true,
+                          "grace": true,
+                          "skill": "Melee",
+                          "properties": "Throwable (near), concealable"
+                        },
+                        {
+                          "id": "versatile",
+                          "name": "Versatile weapon",
+                          "examples": "sword, axe, spear",
+                          "die": "d8",
+                          "twoHandedDie": "d10",
+                          "might": true,
+                          "grace": true,
+                          "skill": "Melee",
+                          "properties": "d10 if wielded two-handed"
+                        },
+                        {
+                          "id": "heavy",
+                          "name": "Heavy weapon",
+                          "examples": "greatsword, maul",
+                          "die": "d12",
+                          "might": true,
+                          "grace": false,
+                          "skill": "Melee",
+                          "properties": "Two-handed, Peril to Stealth"
+                        },
+                        {
+                          "id": "bow",
+                          "name": "Bow",
+                          "examples": "shortbow, longbow",
+                          "die": "d8",
+                          "might": false,
+                          "grace": true,
+                          "skill": "Ranged",
+                          "properties": "Range far"
+                        },
+                        {
+                          "id": "sling",
+                          "name": "Sling",
+                          "die": "d6",
+                          "might": false,
+                          "grace": true,
+                          "skill": "Ranged",
+                          "properties": "Range far"
+                        },
+                        {
+                          "id": "crossbow",
+                          "name": "Crossbow",
+                          "die": "d10",
+                          "might": false,
+                          "grace": true,
+                          "skill": "Ranged",
+                          "properties": "Range far, reloading takes your Move"
+                        },
+                        {
+                          "id": "pistol",
+                          "name": "Pistol",
+                          "die": "d8",
+                          "might": false,
+                          "grace": true,
+                          "skill": "Ranged",
+                          "gunpowder": true,
+                          "properties": "Range near, Gunpowder, reloading takes your Action, concealable"
+                        },
+                        {
+                          "id": "musket",
+                          "name": "Musket / rifle",
+                          "die": "d12",
+                          "might": false,
+                          "grace": true,
+                          "skill": "Ranged",
+                          "gunpowder": true,
+                          "properties": "Range far, Gunpowder, two-handed, reloading takes your Action"
+                        },
+                        {
+                          "id": "blunderbuss",
+                          "name": "Blunderbuss",
+                          "die": "d10",
+                          "might": false,
+                          "grace": true,
+                          "skill": "Ranged",
+                          "gunpowder": true,
+                          "properties": "Hits every foe in one Near zone with one roll, Gunpowder, two-handed, reloading takes your Action"
+                        },
+                        {
+                          "id": "unarmed",
+                          "name": "Unarmed",
+                          "die": "",
+                          "might": true,
+                          "grace": false,
+                          "skill": "Melee",
+                          "properties": ""
+                        }
+                      ],
+                      "option": [
+                        {
+                          "when": "row.die == ''",
+                          "text": "{row.name}"
+                        },
+                        "{row.name} ({row.examples}), {row.die}",
+                        "{row.name}, {row.die}"
+                      ],
+                      "numbers": {
+                        "attribute": "if(row.might and row.grace, max(might, grace), if(row.might, might, grace))",
+                        "hit": "attribute + lookup(self, row.skill)"
+                      },
+                      "set": {
+                        "name": "{row.name}",
+                        "toHit": [
+                          {
+                            "when": "hit < 0",
+                            "text": "1d20 - {abs(hit)}"
+                          },
+                          "1d20 + {hit}"
+                        ],
+                        "damage": [
+                          {
+                            "when": "row.die == ''",
+                            "text": "{1 + attribute}"
+                          },
+                          {
+                            "when": "attribute == 0",
+                            "text": "1{row.die}"
+                          },
+                          {
+                            "when": "attribute < 0",
+                            "text": "1{row.die} - {abs(attribute)}"
+                          },
+                          "1{row.die} + {attribute}"
+                        ],
+                        "properties": "{row.properties}",
+                        "notes": [
+                          {
+                            "when": "row.gunpowder",
+                            "text": "Loud: {values.gunpowder.loud} Misfire: {values.gunpowder.misfire} Wet powder: {values.gunpowder.wetPowder} {values.gunpowder.shots} shots cost {values.gunpowder.silver} silver."
+                          },
+                          ""
+                        ]
                       }
                     }
                   }
@@ -4551,6 +4708,20 @@
               "rule": {
                 "label": "Core rules §6.4 Attacking",
                 "anchor": "64-attacking-heroes-roll"
+              }
+            },
+            "weaponTable": {
+              "title": "Weapon table",
+              "paragraphs": [
+                "Pick a weapon to add it as an attack. To hit and damage are filled in from your Attributes and Melee or Ranged rank now, so change them when those go up. You can edit everything, or use Add attack to write your own.",
+                "Gunpowder weapons are loud: {values.gunpowder.loud}",
+                "Misfire: {values.gunpowder.misfire}",
+                "Wet powder: {values.gunpowder.wetPowder}",
+                "Reloading a pistol, musket, rifle or blunderbuss takes your Action. Powder and shot cost {values.gunpowder.silver} silver per {values.gunpowder.shots} shots."
+              ],
+              "rule": {
+                "label": "Core rules §7.1 Weapons",
+                "anchor": "71-weapons"
               }
             },
             "attackName": {

@@ -1,5 +1,5 @@
 {
-  "$comment": "Character sheet structure. Source of truth: rules/core-rules.md §3 (making a hero), §3.2 (ancestries), §4 (callings), §6.6 (Wounds, death rolls), §7.2 (armor), §8.1 (Supply), §9 (advancement), and sheets/character-sheet.md. Change both together (see CLAUDE.md).",
+  "$comment": "Character sheet structure. Source of truth: rules/core-rules.md §3 (making a hero), §3.2 (ancestries), §4 (callings), §6.6 (Wounds, death rolls), §7.1 (weapons), §7.2 (armor), §8.1 (Supply), §9 (advancement), and sheets/character-sheet.md. Change both together (see CLAUDE.md).",
   "version": "0.30",
   "levels": { "min": 1, "max": 10 },
   "ancestries": ["Human", "Stoneborn", "Wildkin", "Emberkin", "Hollowborn"],
@@ -21,5 +21,25 @@
     { "id": "heavy", "name": "Heavy (plate)", "dodge": 3 }
   ],
   "shieldDodge": 1,
+  "$weaponsComment": "§7.1. `might` and `grace` say which Attribute the weapon attacks with; with both, use the better. `die` is empty for unarmed, which deals 1 + Might. `gunpowder` weapons follow the rules under `gunpowder`.",
+  "weapons": [
+    { "id": "light", "name": "Light weapon", "examples": "dagger, short sword", "die": "d6", "might": true, "grace": true, "skill": "Melee", "properties": "Throwable (near), concealable" },
+    { "id": "versatile", "name": "Versatile weapon", "examples": "sword, axe, spear", "die": "d8", "twoHandedDie": "d10", "might": true, "grace": true, "skill": "Melee", "properties": "d10 if wielded two-handed" },
+    { "id": "heavy", "name": "Heavy weapon", "examples": "greatsword, maul", "die": "d12", "might": true, "grace": false, "skill": "Melee", "properties": "Two-handed, Peril to Stealth" },
+    { "id": "bow", "name": "Bow", "examples": "shortbow, longbow", "die": "d8", "might": false, "grace": true, "skill": "Ranged", "properties": "Range far" },
+    { "id": "sling", "name": "Sling", "die": "d6", "might": false, "grace": true, "skill": "Ranged", "properties": "Range far" },
+    { "id": "crossbow", "name": "Crossbow", "die": "d10", "might": false, "grace": true, "skill": "Ranged", "properties": "Range far, reloading takes your Move" },
+    { "id": "pistol", "name": "Pistol", "die": "d8", "might": false, "grace": true, "skill": "Ranged", "gunpowder": true, "properties": "Range near, Gunpowder, reloading takes your Action, concealable" },
+    { "id": "musket", "name": "Musket / rifle", "die": "d12", "might": false, "grace": true, "skill": "Ranged", "gunpowder": true, "properties": "Range far, Gunpowder, two-handed, reloading takes your Action" },
+    { "id": "blunderbuss", "name": "Blunderbuss", "die": "d10", "might": false, "grace": true, "skill": "Ranged", "gunpowder": true, "properties": "Hits every foe in one Near zone with one roll, Gunpowder, two-handed, reloading takes your Action" },
+    { "id": "unarmed", "name": "Unarmed", "die": "", "might": true, "grace": false, "skill": "Melee", "properties": "" }
+  ],
+  "gunpowder": {
+    "loud": "Firing ends Hidden, and everything nearby knows where you are.",
+    "misfire": "On a Natural 1 it jams. Clearing it takes your Action.",
+    "wetPowder": "In rain, spray or after a soaking, attacks take a Peril until you reload with dry powder.",
+    "shots": 5,
+    "silver": 1
+  },
   "supplyDice": ["d8", "d6", "d4", "out"]
 }

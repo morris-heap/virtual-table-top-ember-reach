@@ -72,7 +72,7 @@ with no code change ([decision](docs/decisions/2026-12-18-gamesets-not-code.md),
   changes and offers) and `actions` (buttons that fill fields in) are read by the app only.
 - **`screen.json`** (VTTER-255) is how that sheet looks and explains itself: the View and Edit layouts from a fixed set of
   blocks, and the "?" help with its rules links. `app/src/engine/sheetScreen.ts` reads and checks both files when they
-  load. Change the sheet's wording, layout or help there, not in `app/src/characters/`, which names no field. A new kind of
+  load. Change the sheet's wording, layout or help there, not in `app/src/characters/`, which names no field. A `rows` block's `add` fills a new entry in from a table (Emberreach's weapons, VTTER-178). A new kind of
   block is a code change that every GameSet can then use.
 - **`roller.json`** (VTTER-251) is the check the Test roller rolls: its die, inputs, modifier dice, targets, degrees of
   result and shared pool, read by `app/src/engine/roller.ts` and rolled by `dice.ts`. **`about.json`** is the GameSet's

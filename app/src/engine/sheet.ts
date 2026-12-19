@@ -5,7 +5,7 @@
 import { columnOf, isObject, pickedRow, sheetNumber, sheetResolver, type Column } from '../../../api/src/sheet-definition.ts'
 import { evaluate, type SheetValue } from '../../../api/src/sheet-formula.ts'
 import type { CharacterSheet } from '../../../api/src/sheet.ts'
-import { fieldOf, sheetRules, type Action, type Item, type Offer, type SheetRules } from './sheetScreen.ts'
+import { fieldOf, sheetRules, type Action, type AddFrom, type Item, type Offer, type SheetRules } from './sheetScreen.ts'
 import { holds, say, signed, type Scope } from './sheetText.ts'
 
 export { signed }
@@ -268,6 +268,45 @@ export function entryFor(field: string, item: Item, rules: SheetRules = sheetRul
   if (f.type === 'list') return item.name
   const blank = blankRow(f.columns)
   return Object.fromEntries(f.columns.map(c => [c.id, item[c.id] ?? blank[c.id]]))
+}
+
+/** The sheet's scope with one row of a table in it: `row.column`, the table's own numbers, and a rank by its name. */
+function rowScope(sheet: CharacterSheet, add: AddFrom, row: Record<string, unknown>, rules: SheetRules): Scope {
+  const base = scopeOf(sheet, rules)
+  const worked: Record<string, SheetValue> = {}
+  const rankNames = rules.def.fields.filter(f => f.type === 'ranks').flatMap(f => f.names.map(name => ({ field: f.id, name })))
+  const raw = (name: string): unknown => {
+    if (Object.hasOwn(worked, name)) return worked[name]
+    if (name.startsWith('row.')) return columnOf(row, name.slice(4))
+    // lookup(self, name) asks in lowercase.
+    const rank = rankNames.find(r => key(r.name) === name)
+    return base.raw(name) ?? (rank ? sheet[rank.field][rank.name] ?? 0 : null)
+  }
+  const scope: Scope = {
+    raw,
+    value: name => {
+      const value = raw(name) ?? null
+      return typeof value === 'object' ? null : (value as SheetValue)
+    },
+  }
+  for (const [name, formula] of add.numbers) worked[name] = evaluate(formula, scope.value)
+  return scope
+}
+
+/** How each row of a table reads in the list to pick from. */
+export const tableOptions = (sheet: CharacterSheet, add: AddFrom, rules: SheetRules = sheetRules()): string[] =>
+  add.rows.map(row => say(add.option, rowScope(sheet, add, row, rules)) ?? String(row.name ?? ''))
+
+/** The sheet with one more entry in a rows field, filled in from a row of a table. The player can then edit it. */
+export function withTableRow(sheet: CharacterSheet, field: string, add: AddFrom, index: number, rules: SheetRules = sheetRules()): CharacterSheet {
+  const { columns } = fieldOf(rules, field)
+  const scope = rowScope(sheet, add, add.rows[index], rules)
+  const entry = blankRow(columns)
+  for (const c of columns) {
+    const text = say(add.set[c.id], scope)
+    if (text !== null) entry[c.id] = c.type === 'int' ? Number(text) : text
+  }
+  return { ...sheet, [field]: [...(sheet[field] as Row[]), entry] }
 }
 
 /** Tick or untick an offered item. */

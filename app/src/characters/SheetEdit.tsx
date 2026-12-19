@@ -1,13 +1,13 @@
 // The editable character sheet with guided creation (docs/mockups/character-sheet-edit.html). The GameSet lays it out
 // (`edit` in data/gamesets/<id>/screen.json, VTTER-255); this draws each kind of block and names no game's fields. What
 // a change means comes from engine/sheet.ts, and the help from engine/help.ts.
-import { useId, type ReactNode } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { evaluate } from '../../../api/src/sheet-formula.ts'
 import {
-  blankRow, canAct, canLower, canLowerRank, canRaise, canRaiseRank, creationSteps, isGuided, offeredItems, pointBuy, rankGrants, scopeOf, signed, topRank,
-  withAction, withBonus, withItem, withPick, type CharacterSheet, type Row,
+  blankRow, canAct, canLower, canLowerRank, canRaise, canRaiseRank, creationSteps, isGuided, offeredItems, pointBuy, rankGrants, scopeOf, signed, tableOptions, topRank,
+  withAction, withBonus, withItem, withPick, withTableRow, type CharacterSheet, type Row,
 } from '../engine/sheet.ts'
-import { fieldOf, sheetRules, type Block, type Input, type Section, type SheetRules } from '../engine/sheetScreen.ts'
+import { fieldOf, sheetRules, type AddFrom, type Block, type Input, type Section, type SheetRules } from '../engine/sheetScreen.ts'
 import { holds, say, sayRow, type Scope, type Text } from '../engine/sheetText.ts'
 import { RowsField } from './GenericField.tsx'
 import Help from './Help.tsx'
@@ -201,6 +201,23 @@ function Offers({ field, at }: { field: string; at: Editing }) {
   )
 }
 
+/** Picks a row of a table the GameSet lists, and adds it as an entry the player can edit. */
+function AddFromTable({ add, field, at }: { add: AddFrom; field: string; at: Editing }) {
+  const [picked, setPicked] = useState('')
+  return (
+    <div className="cs-add-from">
+      <F label={add.label} topic={add.help} at={at}>{id => (
+        <select id={id} className="cs-in" value={picked} onChange={e => setPicked(e.target.value)}>
+          <option value="">Choose…</option>
+          {tableOptions(at.sheet, add, at.rules).map((text, i) => <option key={i} value={i}>{text}</option>)}
+        </select>
+      )}</F>
+      <button type="button" className="account-btn" disabled={picked === ''}
+        onClick={() => { at.change(withTableRow(at.sheet, field, add, Number(picked), at.rules)); setPicked('') }}>{add.button}</button>
+    </div>
+  )
+}
+
 function EditBlock({ block: b, at }: { block: Block; at: Editing }) {
   const { sheet, change, rules, scope } = at
   const numberOf = (formula: string) => {
@@ -289,6 +306,7 @@ function EditBlock({ block: b, at }: { block: Block; at: Editing }) {
             </div>
           ))}
           <div><button type="button" className="account-btn" onClick={() => set([...rows, blankRow(columns)])}>Add {b.one}</button></div>
+          {b.add && <AddFromTable add={b.add} field={b.field} at={at} />}
         </>
       )
     }

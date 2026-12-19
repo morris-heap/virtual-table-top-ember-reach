@@ -896,7 +896,7 @@ officer breaks the combo.
 | Light (dagger, short sword) | d6 | Might or Grace | Throwable (near), concealable |
 | Versatile (sword, axe, spear) | d8 | Might or Grace | d10 if wielded two-handed |
 | Heavy (greatsword, maul) | d12 | Might | Two-handed, Peril to Stealth |
-| Bow / sling | d8 / d6 | Grace | Range far |
+| Bow (shortbow, longbow) / sling | d8 / d6 | Grace | Range far |
 | Crossbow | d10 | Grace | Range far, reloading takes your Move |
 | Pistol | d8 | Grace | Range near, **Gunpowder**, reloading takes your Action, concealable |
 | Musket / rifle | d12 | Grace | Range far, **Gunpowder**, two-handed, reloading takes your Action |
