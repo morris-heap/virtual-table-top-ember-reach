@@ -1,33 +1,36 @@
-// The editable character sheet with guided creation (docs/mockups/character-sheet-edit.html).
-// Layout follows the mockup; the numbers and the rules help come from engine/sheet.ts and engine/help.ts.
+// The editable character sheet with guided creation (docs/mockups/character-sheet-edit.html). The GameSet lays it out
+// (`edit` in data/gamesets/<id>/screen.json, VTTER-255); this draws each kind of block and names no game's fields. What
+// a change means comes from engine/sheet.ts, and the help from engine/help.ts.
 import { useId, type ReactNode } from 'react'
-import character from '../../../data/character.json'
-import creation from '../../../data/creation.json'
+import { evaluate } from '../../../api/src/sheet-formula.ts'
 import {
-  allowances, ancestryInfo, attributePoints, BACKGROUNDS, bonusOptions, callingInfo, canLower, canRaise, canLowerSkill, canRaiseSkill, creationSteps, derive, signed, skillBudget, skillGrants, skillsLocked,
-  mineralList, SKILLS, spellList, withAncestry, withAncestryBonus, withBackground, withCalling, withFullVitals, withKit, ATTRIBUTE_NAMES, type Attack, type CharacterSheet, type SpellInfo,
+  blankRow, canAct, canLower, canLowerRank, canRaise, canRaiseRank, creationSteps, isGuided, offeredItems, pointBuy, rankGrants, scopeOf, signed, topRank,
+  withAction, withBonus, withItem, withPick, type CharacterSheet, type Row,
 } from '../engine/sheet.ts'
-import { Field } from './GenericField.tsx'
+import { fieldOf, sheetRules, type Block, type Input, type Section, type SheetRules } from '../engine/sheetScreen.ts'
+import { holds, say, sayRow, type Scope, type Text } from '../engine/sheetText.ts'
+import { RowsField } from './GenericField.tsx'
 import Help from './Help.tsx'
 
 type Change = (next: CharacterSheet) => void
+interface Editing { sheet: CharacterSheet; change: Change; rules: SheetRules; scope: Scope; guided: boolean; error: string }
 
-/** A labelled control with its help button beside the label. */
-function F({ label, topic, sheet, className, fixedId, children }: {
-  label: string; topic: string; sheet: CharacterSheet; className?: string; fixedId?: string; children: (id: string) => ReactNode
+/** A labelled control with its help button beside the label. `id` is for a control a creation step leads to. */
+function F({ label, topic, at, className, id: fixed, children }: {
+  label: string; topic?: string; at: Editing; className?: string; id?: string; children: (id: string) => ReactNode
 }) {
   const generated = useId()
-  const id = fixedId ?? generated
+  const id = fixed ? `cs-${fixed}` : generated
   return (
     <div className={`cs-f${className ? ` ${className}` : ''}`}>
-      <div className="cs-flabel"><label htmlFor={id}>{label}</label><Help topic={topic} sheet={sheet} label={label} /></div>
+      <div className="cs-flabel"><label htmlFor={id}>{label}</label>{topic && <Help topic={topic} sheet={at.sheet} label={label} rules={at.rules} />}</div>
       {children(id)}
     </div>
   )
 }
 
-function Steps({ sheet }: { sheet: CharacterSheet }) {
-  const steps = creationSteps(sheet)
+function Steps({ sheet, rules }: { sheet: CharacterSheet; rules: SheetRules }) {
+  const steps = creationSteps(sheet, rules)
   const next = steps.find(s => !s.done)?.id
   return (
     <nav className="cs-steps" aria-label="Character creation steps">
@@ -42,7 +45,7 @@ function Steps({ sheet }: { sheet: CharacterSheet }) {
   )
 }
 
-/** −/+ buttons. `canLower`/`canRaise` replace the min/max check where a rule decides (the point-buy). */
+/** −/+ buttons. `canLower`/`canRaise` replace the min/max check where a rule decides (guided creation). */
 function Stepper({ label, value, min, max, canLower = value > min, canRaise = value < max, show = String, onChange }: {
   label: string; value: number; min: number; max: number; canLower?: boolean; canRaise?: boolean; show?: (n: number) => string; onChange: (n: number) => void
 }) {
@@ -55,9 +58,11 @@ function Stepper({ label, value, min, max, canLower = value > min, canRaise = va
   )
 }
 
-function Pick({ checked, onChange, name, cost, text }: { checked: boolean; onChange: (on: boolean) => void; name: string; cost?: string; text?: string }) {
+function Pick({ checked, onChange, name, cost, text }: {
+  checked: boolean; onChange: (on: boolean) => void; name: string; cost?: string | null; text?: string | null
+}) {
   return (
-    <label className="cs-pick" title={text}>
+    <label className="cs-pick" title={text ?? undefined}>
       <input type="checkbox" checked={checked} onChange={e => onChange(e.target.checked)} />
       <span>{name}{text && <small className="cs-pick-text">{text}</small>}</span>
       {cost && <span className="cs-cost">{cost}</span>}
@@ -65,280 +70,306 @@ function Pick({ checked, onChange, name, cost, text }: { checked: boolean; onCha
   )
 }
 
-export default function SheetEdit({ sheet, change, error, portrait }: { sheet: CharacterSheet; change: Change; error: string; portrait: ReactNode }) {
-  const set = (patch: Partial<CharacterSheet>) => change({ ...sheet, ...patch })
-  const d = derive(sheet)
-  const calling = callingInfo(sheet.calling)
-  const ancestry = ancestryInfo(sheet.ancestry)
-  const points = attributePoints(sheet)
-  const options = bonusOptions(sheet.ancestry)
-  const budget = skillBudget(sheet)
-  const grants = skillGrants(sheet.calling, sheet.background)
-  const allowed = allowances(sheet)
-  const maxRank = sheet.level >= 7 ? character.skillRank.maxAtLevel7 : character.skillRank.max
-  const guided = sheet.level === character.levels.min
-  const known = new Set(calling?.talents.map(t => t.name))
-  const extraTalents = sheet.talents.filter((t: string) => !known.has(t))
-  const spells = spellList(sheet.calling)
-  const knownSpells = new Set(spells.map(s => s.name))
-  const extraSpells = sheet.spells.filter((s: SpellInfo) => !knownSpells.has(s.name))
-  const minerals = mineralList(sheet.calling)
-  const extraMinerals = sheet.minerals.filter((name: string) => !minerals.some(m => m.name === name))
-  const toggle = (list: string[], name: string, on: boolean) => on ? [...list, name] : list.filter(x => x !== name)
+/** A hint's text, with **bold** and [[a count]] coloured by how many are left: good at 0, bad below it. */
+function Marked({ text, left }: { text: string; left: number | null }) {
+  const tone = left === 0 ? 'ok' : left !== null && left < 0 ? 'bad' : undefined
+  return <>{text.split(/(\*\*.+?\*\*|\[\[.+?\]\])/).map((part, i) => {
+    if (part.startsWith('**')) return <b key={i}>{part.slice(2, -2)}</b>
+    if (part.startsWith('[[')) return <b key={i} className={tone}>{part.slice(2, -2)}</b>
+    return part
+  })}</>
+}
+
+/** The control for one field, by its type. A field that names a row is a list to choose from, or to write your own. */
+function Control({ input: i, id, at }: { input: Input; id: string; at: Editing }) {
+  const { sheet, change, rules } = at
+  const f = fieldOf(rules, i.field)
+  const value = sheet[i.field]
+  const set = (next: unknown) => change({ ...sheet, [i.field]: next })
+  const names = rules.def.picks.find(p => p.field === i.field)?.names
+  if (names && i.own) return (
+    <>
+      <input id={id} className="cs-in" list={`${id}-list`} maxLength={f.max} value={value}
+        placeholder={i.placeholder} onChange={e => change(withPick(sheet, i.field, e.target.value, rules))} />
+      <datalist id={`${id}-list`}>{names.map(n => <option key={n} value={n} />)}</datalist>
+    </>
+  )
+  if (names) return (
+    <select id={id} className="cs-in" value={value} onChange={e => change(withPick(sheet, i.field, e.target.value, rules))}>
+      <option value="">Choose…</option>
+      {value && !names.includes(value) && <option>{value}</option>}
+      {names.map(n => <option key={n}>{n}</option>)}
+    </select>
+  )
+  switch (f.type) {
+    case 'choice': return (
+      <select id={id} className="cs-in" value={value} onChange={e => set(e.target.value)}>
+        {f.blank && <option value="">Choose…</option>}
+        {f.options.map(o => <option key={o} value={o}>{String(f.optionRows[o]?.name ?? o)}</option>)}
+      </select>
+    )
+    case 'flag': return (
+      <select id={id} className="cs-in" value={value ? 'yes' : 'no'} onChange={e => set(e.target.value === 'yes')}>
+        <option value="no">No</option><option value="yes">Yes</option>
+      </select>
+    )
+    case 'int': return i.pick
+      ? (
+        <select id={id} className="cs-in" value={value} onChange={e => set(Number(e.target.value))}>
+          {Array.from({ length: f.max - f.min + 1 }, (_, n) => <option key={n}>{n + f.min}</option>)}
+        </select>
+      )
+      : <input id={id} type="number" min={f.min} className="cs-in" value={Number.isNaN(value) ? '' : value} onChange={e => set(e.target.valueAsNumber)} />
+    default: return <input id={id} className="cs-in" value={value} maxLength={f.max} placeholder={i.placeholder} onChange={e => set(e.target.value)} />
+  }
+}
+
+function ActionButton({ id, label, at }: { id: string; label: Text; at: Editing }) {
+  return (
+    <button type="button" className="account-btn" disabled={!canAct(at.sheet, id, at.rules)} onClick={() => at.change(withAction(at.sheet, id, at.rules))}>
+      {say(label, at.scope)}
+    </button>
+  )
+}
+
+function Numbers({ block: b, at }: { block: Extract<Block, { type: 'numbers' }>; at: Editing }) {
+  const { sheet, change, rules, scope } = at
+  const f = fieldOf(rules, b.field)
+  // The point-buy, when this is the field it buys.
+  const points = rules.points?.field === b.field ? pointBuy(sheet, rules) : undefined
+  const bonus = points && rules.points?.bonus
+  const guided = at.guided && points !== undefined
+  return (
+    <>
+      <div className="cs-attrs">
+        {f.names.map(name => {
+          const key = name.toLowerCase()
+          return (
+            <div className="cs-attr edit" key={name}>
+              <Stepper label={name} value={sheet[b.field][key]} min={f.min} max={f.max} show={signed}
+                canLower={guided ? canLower(sheet, name, rules) : undefined} canRaise={guided ? canRaise(sheet, name, rules) : undefined}
+                onChange={n => change({ ...sheet, [b.field]: { ...sheet[b.field], [key]: n } })} />
+              <small>{name} {b.nameHelp && <Help topic={`${b.nameHelp}:${name}`} sheet={sheet} label={name} rules={rules} />}</small>
+              {bonus && points?.bonus === name && <span className="cs-bonus">{signed(bonus.by)} {say(b.chip, scope)}</span>}
+            </div>
+          )
+        })}
+      </div>
+      {at.guided && points && (
+        <div className="cs-array">
+          <p aria-live="polite">{b.left} <b className={points.left === 0 ? 'cs-ok' : undefined}>{points.left}</b>
+            {points.tooHigh && <span className="cs-warn"> {say(b.tooHigh, scope)}</span>}
+          </p>
+          {bonus && points.options.length > 1 && (
+            <F label={say(b.bonusLabel, scope) ?? ''} topic={b.bonusHelp} at={at} className="cs-bonus-pick">{id => (
+              <select id={id} className="cs-in" value={points.bonus ?? ''} onChange={e => change(withBonus(sheet, e.target.value || null, rules))}>
+                <option value="">Choose…</option>
+                {points.options.map(a => <option key={a} value={a}>{signed(bonus.by)} {a}</option>)}
+              </select>
+            )}</F>
+          )}
+        </div>
+      )}
+    </>
+  )
+}
+
+/** What a pick offers, then what the player wrote for themselves. */
+function Offers({ field, at }: { field: string; at: Editing }) {
+  const { sheet, change, rules } = at
+  const f = fieldOf(rules, field)
+  const about = rules.items[field]
+  const items = offeredItems(sheet, field, rules)
+  const entries = sheet[field] as (string | Row)[]
+  const nameOf = (e: string | Row) => (typeof e === 'string' ? e : String(e.name))
+  const offered = new Set(items.map(i => i.name))
+  const picked = new Set(entries.map(nameOf))
+  const own = entries.filter(e => !offered.has(nameOf(e)))
+  return (
+    <>
+      {items.map(i => (
+        <Pick key={i.name} name={i.name} cost={sayRow(about?.tag, i)} text={sayRow(about?.text, i)} checked={picked.has(i.name)}
+          onChange={on => change(withItem(sheet, field, i, on, rules))} />
+      ))}
+      {f.type === 'list'
+        ? own.map(e => <Pick key={nameOf(e)} name={nameOf(e)} checked onChange={on => change(withItem(sheet, field, { name: nameOf(e) }, on, rules))} />)
+        : own.length > 0 && (
+          <RowsField field={f} rows={own as Row[]} error={at.error}
+            change={next => change({ ...sheet, [field]: [...entries.filter(e => offered.has(nameOf(e))), ...next] })} />
+        )}
+    </>
+  )
+}
+
+function EditBlock({ block: b, at }: { block: Block; at: Editing }) {
+  const { sheet, change, rules, scope } = at
+  const numberOf = (formula: string) => {
+    const value = evaluate(formula, scope.value)
+    return typeof value === 'number' ? value : null
+  }
+  switch (b.type) {
+    case 'group': return (
+      <div className="cs-section" id={b.id && `cs-${b.id}`} tabIndex={-1}><Inside section={b} at={at} /></div>
+    )
+    case 'inputs': return (
+      <div className="cs-fields">
+        {b.items.map(i => (
+          <F key={i.field} label={i.label} topic={i.help} at={at} className={i.wide ? 'wide' : undefined} id={i.id}>
+            {id => <Control input={i} id={id} at={at} />}
+          </F>
+        ))}
+        {b.action && <div className="cs-f cs-actions"><ActionButton {...b.action} at={at} /></div>}
+      </div>
+    )
+    case 'numbers': return <Numbers block={b} at={at} />
+    case 'totals': return (
+      <div className="cs-vitals">
+        {b.items.map(t => {
+          const value = numberOf(t.value)
+          return (
+            <div key={t.label} className="cs-vital">
+              <small>{t.label} {t.help && <Help topic={t.help} sheet={sheet} label={t.label} rules={rules} />}</small>
+              <b>{value === null ? '—' : t.signed ? signed(value) : value}</b>
+              <div className="cs-derived">{say(t.note, scope)}</div>
+            </div>
+          )
+        })}
+      </div>
+    )
+    case 'hint': {
+      const text = !b.when || holds(b.when, scope) ? say(b.text, scope) : null
+      return text && <p className="cs-budget" aria-live={b.live ? 'polite' : undefined}><Marked text={text} left={b.left ? numberOf(b.left) : null} /></p>
+    }
+    case 'ranks': {
+      const f = fieldOf(rules, b.field)
+      const apart = new Set(f.groups.slice(1).flat())
+      const budgeted = rules.ranks?.field === b.field
+      const guided = at.guided && budgeted
+      const grants = budgeted ? rankGrants(sheet, rules) : []
+      const max = topRank(sheet, b.field, rules)
+      return (
+        <div className="cs-skills">
+          {f.names.map(name => (
+            <div key={name} className={`cs-skill${apart.has(name) ? ' apart' : ''}`}>
+              <span>{name}{grants.filter(g => g.name === name).map(g => <span key={g.from} className="cs-bonus cs-given">+{g.ranks} {g.from}</span>)}</span>
+              <Stepper label={name} value={sheet[b.field][name] ?? 0} min={f.min} max={max}
+                canLower={guided ? canLowerRank(sheet, name, rules) : undefined} canRaise={guided ? canRaiseRank(sheet, name, rules) : undefined}
+                onChange={n => change({ ...sheet, [b.field]: { ...sheet[b.field], [name]: n } })} />
+            </div>
+          ))}
+        </div>
+      )
+    }
+    case 'prose': return (
+      <F label={b.label} topic={b.help} at={at}>{id => (
+        <textarea id={id} className="cs-in" rows={b.lines} value={sheet[b.field]} onChange={e => change({ ...sheet, [b.field]: e.target.value })} />
+      )}</F>
+    )
+    case 'action': return <div><ActionButton id={b.id} label={b.label} at={at} /></div>
+    case 'rows': {
+      const { columns } = fieldOf(rules, b.field)
+      const rows = sheet[b.field] as Row[]
+      const set = (next: Row[]) => change({ ...sheet, [b.field]: next })
+      return (
+        <>
+          {rows.map((row, i) => (
+            <div key={i} className="cs-attack">
+              {columns.map(c => {
+                const { help, placeholder } = b.columns[c.id] ?? {}
+                const value = row[c.id]
+                const patch = (next: string | number) => set(rows.map((x, j) => (j === i ? { ...x, [c.id]: next } : x)))
+                return (
+                  <F key={c.id} label={c.label} topic={help} at={at}>{id => (c.type === 'int'
+                    ? <input id={id} type="number" min={c.min} className="cs-in" value={Number.isNaN(value) ? '' : value} onChange={e => patch(e.target.valueAsNumber)} />
+                    : <input id={id} className="cs-in" placeholder={placeholder} value={value} maxLength={c.max} onChange={e => patch(e.target.value)} />
+                  )}</F>
+                )
+              })}
+              <button type="button" className="account-btn" onClick={() => set(rows.filter((_, j) => j !== i))}>Remove {b.one} {i + 1}</button>
+            </div>
+          ))}
+          <div><button type="button" className="account-btn" onClick={() => set([...rows, blankRow(columns)])}>Add {b.one}</button></div>
+        </>
+      )
+    }
+    case 'slots': {
+      const filled = sheet[b.field] as string[]
+      const slots = Array.from({ length: Math.max(numberOf(b.count) ?? 0, filled.length) }, (_, i) => filled[i] ?? '')
+      return (
+        <div className="cs-slot-edit">
+          {slots.map((name, i) => (
+            <div className="cs-f" key={i}>
+              <label className="cs-flabel" htmlFor={`cs-${b.field}-${i}`}>{b.one} {i + 1}</label>
+              <select id={`cs-${b.field}-${i}`} className="cs-in" value={name}
+                onChange={e => change({ ...sheet, [b.field]: slots.map((x, j) => (j === i ? e.target.value : x)).filter(Boolean) })}>
+                <option value="">Empty</option>
+                {fieldOf(rules, b.field).options.map(o => <option key={o}>{o}</option>)}
+              </select>
+            </div>
+          ))}
+        </div>
+      )
+    }
+    case 'offers': return <Offers field={b.field} at={at} />
+  }
+  return null // The rest only show a sheet, and sheetScreen.ts refuses them here.
+}
+
+/** A heading with its help, then its blocks. */
+function Inside({ section: s, at }: { section: Section; at: Editing }) {
+  const title = say(s.title, at.scope) ?? ''
+  const sub = say(s.sub, at.scope)
+  return (
+    <>
+      <h2>
+        {title}{sub && <> <span className="cs-sub">{sub}</span></>}
+        {s.help && <> <Help topic={s.help} sheet={at.sheet} label={s.helpLabel ?? title} rules={at.rules} /></>}
+      </h2>
+      {s.blocks.map((b, i) => <EditBlock key={i} block={b} at={at} />)}
+    </>
+  )
+}
+
+export default function SheetEdit({ sheet, change, error, portrait, rules = sheetRules() }: {
+  sheet: CharacterSheet; change: Change; error: string; portrait: ReactNode; rules?: SheetRules
+}) {
+  const { levels } = rules.def
+  const scope = scopeOf(sheet, rules)
+  const guided = isGuided(sheet, rules)
+  const at: Editing = { sheet, change, rules, scope, guided, error }
 
   return (
     <div className="cs">
-      {guided && <Steps sheet={sheet} />}
+      {guided && rules.steps.length > 0 && <Steps sheet={sheet} rules={rules} />}
 
       <section className="cs-panel cs-hero" aria-label="Character">
         <div className="cs-identity">
           <div className="cs-name-row">
-            <F label="Name" topic="name" sheet={sheet}>{id => <input id={id} className="cs-in" value={sheet.name} maxLength={80} onChange={e => set({ name: e.target.value })} />}</F>
-            <F label="Level" topic="level" sheet={sheet}>{id => (
-              <select id={id} className="cs-in" value={sheet.level} onChange={e => set({ level: Number(e.target.value) })}>
-                {Array.from({ length: character.levels.max - character.levels.min + 1 }, (_, i) => i + character.levels.min).map(n => <option key={n}>{n}</option>)}
+            <F label="Name" topic="name" at={at}>{id => (
+              <input id={id} className="cs-in" value={sheet.name} maxLength={80} onChange={e => change({ ...sheet, name: e.target.value })} />
+            )}</F>
+            <F label="Level" topic="level" at={at}>{id => (
+              <select id={id} className="cs-in" value={sheet.level} onChange={e => change({ ...sheet, level: Number(e.target.value) })}>
+                {Array.from({ length: levels.max - levels.min + 1 }, (_, i) => i + levels.min).map(n => <option key={n}>{n}</option>)}
               </select>
             )}</F>
           </div>
-
-          <div className="cs-fields">
-            <F label="Player" topic="player" sheet={sheet}>{id => <input id={id} className="cs-in" value={sheet.player} maxLength={80} onChange={e => set({ player: e.target.value })} />}</F>
-            <F label="Ancestry" topic="ancestry" sheet={sheet} fixedId="cs-ancestry">{id => (
-              <select id={id} className="cs-in" value={sheet.ancestry} onChange={e => change(withAncestry(sheet, e.target.value))}>
-                <option value="">Choose…</option>
-                {!ancestry && sheet.ancestry && <option>{sheet.ancestry}</option>}
-                {character.ancestries.map(a => <option key={a}>{a}</option>)}
-              </select>
-            )}</F>
-            <F label="Calling" topic="calling" sheet={sheet} fixedId="cs-calling">{id => (
-              <select id={id} className="cs-in" value={sheet.calling} onChange={e => change(withCalling(sheet, e.target.value))}>
-                <option value="">Choose…</option>
-                {!calling && sheet.calling && <option>{sheet.calling}</option>}
-                {character.callings.map(c => <option key={c}>{c}</option>)}
-              </select>
-            )}</F>
-            <F label="Background" topic="background" sheet={sheet} fixedId="cs-background">{id => (
-              <>
-                <input id={id} className="cs-in" list="cs-backgrounds" maxLength={80} value={sheet.background}
-                  placeholder="Pick or write your own" onChange={e => change(withBackground(sheet, e.target.value))} />
-                <datalist id="cs-backgrounds">{BACKGROUNDS.map(b => <option key={b.name} value={b.name} />)}</datalist>
-              </>
-            )}</F>
-            <F label="Oath" topic="oath" sheet={sheet} className="wide" fixedId="cs-oath">{id => (
-              <input id={id} className="cs-in" value={sheet.oath} maxLength={500}
-                placeholder="Something your character has sworn to do…" onChange={e => set({ oath: e.target.value })} />
-            )}</F>
-          </div>
-
-          <div className="cs-section" id="cs-attributes" tabIndex={-1}>
-            <h2>Attributes <Help topic="attributes" sheet={sheet} label="Attributes" /></h2>
-            <div className="cs-attrs">
-              {ATTRIBUTE_NAMES.map(name => {
-                const key = name.toLowerCase() as keyof CharacterSheet['attributes']
-                const value = sheet.attributes[key]
-                const { min, max } = character.attributeRange
-                return (
-                  <div className="cs-attr edit" key={name}>
-                    <Stepper label={name} value={value} min={min} max={max} show={signed}
-                      canLower={guided ? canLower(sheet, name) : undefined} canRaise={guided ? canRaise(sheet, name) : undefined}
-                      onChange={n => set({ attributes: { ...sheet.attributes, [key]: n } })} />
-                    <small>{name} <Help topic={`attribute:${name}`} sheet={sheet} label={name} /></small>
-                    {points.bonus === name && <span className="cs-bonus">+1 {sheet.ancestry}</span>}
-                  </div>
-                )
-              })}
-            </div>
-            {guided && (
-              <div className="cs-array">
-                <p aria-live="polite">Points left: <b className={points.left === 0 ? 'cs-ok' : undefined}>{points.left}</b>
-                  {points.tooHigh && <span className="cs-warn"> An Attribute is above {signed(creation.ancestryCapAtLevel1)}, the most at level 1.</span>}
-                </p>
-                {options.length > 1 && (
-                  <F label={`${sheet.ancestry} bonus goes to`} topic="ancestry" sheet={sheet} className="cs-bonus-pick">{id => (
-                    <select id={id} className="cs-in" value={points.bonus ?? ''} onChange={e => change(withAncestryBonus(sheet, e.target.value || null))}>
-                      <option value="">Choose…</option>
-                      {options.map(a => <option key={a} value={a}>+1 {a}</option>)}
-                    </select>
-                  )}</F>
-                )}
-              </div>
-            )}
-          </div>
-
-          <div className="cs-section" id="cs-numbers" tabIndex={-1}>
-            <h2>Vital numbers <span className="cs-sub">· worked out for you</span></h2>
-            <div className="cs-vitals">
-              <div className="cs-vital"><small>Max Grit <Help topic="maxGrit" sheet={sheet} label="Max Grit" /></small><b>{d.maxGrit ?? '—'}</b>
-                <div className="cs-derived">{calling ? `${calling.grit.base} + Might + ${calling.grit.perLevel}/level` : 'pick a Calling'}</div></div>
-              <div className="cs-vital"><small>Max Ember <Help topic="maxEmber" sheet={sheet} label="Max Ember" /></small><b>{d.maxEmber ?? '—'}</b>
-                <div className="cs-derived">{calling ? `${calling.ember.base} + ${calling.ember.attribute}` : 'pick a Calling'}</div></div>
-              <div className="cs-vital"><small>Dodge <Help topic="dodge" sheet={sheet} label="Dodge" /></small><b>{signed(d.dodge)}</b><div className="cs-derived">Grace + armor + shield</div></div>
-              <div className="cs-vital"><small>Will <Help topic="will" sheet={sheet} label="Will" /></small><b>{signed(d.will)}</b><div className="cs-derived">Spirit</div></div>
-              <div className="cs-vital"><small>Speed <Help topic="speed" sheet={sheet} label="Speed" /></small><b>{d.speed}</b><div className="cs-derived">zones / move</div></div>
-            </div>
-            <div className="cs-fields">
-              <F label="Current Grit" topic="maxGrit" sheet={sheet}>{id => <input id={id} type="number" min={0} className="cs-in" value={Number.isNaN(sheet.grit) ? '' : sheet.grit} onChange={e => set({ grit: e.target.valueAsNumber })} />}</F>
-              <F label="Current Ember" topic="maxEmber" sheet={sheet}>{id => <input id={id} type="number" min={0} className="cs-in" value={Number.isNaN(sheet.ember) ? '' : sheet.ember} onChange={e => set({ ember: e.target.valueAsNumber })} />}</F>
-              <F label="Death roll failures" topic="wounds" sheet={sheet}>{id => (
-                <select id={id} className="cs-in" value={sheet.deathFails} onChange={e => set({ deathFails: Number(e.target.value) })}>
-                  {Array.from({ length: character.deathRollFailures + 1 }, (_, i) => <option key={i}>{i}</option>)}
-                </select>
-              )}</F>
-              <div className="cs-f cs-actions"><button type="button" className="account-btn" disabled={d.maxGrit === null} onClick={() => change(withFullVitals(sheet))}>Fill Grit and Ember to full</button></div>
-            </div>
-          </div>
+          {rules.edit.identity.map((b, i) => <EditBlock key={i} block={b} at={at} />)}
         </div>
 
         {portrait}
       </section>
 
       <div className="cs-layout">
-        <div className="cs-stack">
-          <section className="cs-panel" aria-label="Skills" id="cs-skills" tabIndex={-1}>
-            <h2>Skills <Help topic="skills" sheet={sheet} label="Skills" /></h2>
-            {guided && (
-              <p className="cs-budget" aria-live="polite">
-                {skillsLocked(sheet)
-                  ? 'Choose a Background to spend your skill ranks.'
-                  : <>{calling ? '' : 'Pick a Calling for its ranks · '}Ranks left: <b className={budget.left === 0 ? 'ok' : budget.left < 0 ? 'bad' : undefined}>{budget.left}</b> · Max rank {maxRank}</>}
-              </p>
-            )}
-            <div className="cs-skills">
-              {SKILLS.map(skill => {
-                const from = grants.filter(g => g.skill === skill)
-                const value = sheet.skills[skill] ?? 0
-                return (
-                  <div key={skill} className={`cs-skill${character.weaponSkills.includes(skill) ? ' weapon' : ''}`}>
-                    <span>{skill}{from.map(g => <span key={g.from} className="cs-bonus cs-given">+{g.ranks} {g.from}</span>)}</span>
-                    <Stepper label={skill} value={value} min={character.skillRank.min} max={maxRank}
-                      canLower={guided ? canLowerSkill(sheet, skill) : undefined} canRaise={guided ? canRaiseSkill(sheet, skill) : undefined}
-                      onChange={n => set({ skills: { ...sheet.skills, [skill]: n } })} />
-                  </div>
-                )
-              })}
-            </div>
-          </section>
-
-          <section className="cs-panel" aria-label="Gear" id="cs-gear" tabIndex={-1}>
-            <h2>Gear <Help topic="gear" sheet={sheet} label="Gear" /></h2>
-            {calling && <p className="cs-budget">{sheet.calling} kit: {calling.kit}.</p>}
-            <div className="cs-fields">
-              <F label="Armor" topic="armor" sheet={sheet}>{id => (
-                <select id={id} className="cs-in" value={sheet.armor} onChange={e => set({ armor: e.target.value })}>
-                  {character.armor.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
-                </select>
-              )}</F>
-              <F label="Shield" topic="shield" sheet={sheet}>{id => (
-                <select id={id} className="cs-in" value={sheet.shield ? 'yes' : 'no'} onChange={e => set({ shield: e.target.value === 'yes' })}>
-                  <option value="no">No</option><option value="yes">Yes</option>
-                </select>
-              )}</F>
-              <F label="Silver" topic="silver" sheet={sheet}>{id => <input id={id} type="number" min={0} className="cs-in" value={Number.isNaN(sheet.silver) ? '' : sheet.silver} onChange={e => set({ silver: e.target.valueAsNumber })} />}</F>
-              <F label="Supply" topic="supplyDie" sheet={sheet}>{id => (
-                <select id={id} className="cs-in" value={sheet.supplyDie} onChange={e => set({ supplyDie: e.target.value })}>
-                  {character.supplyDice.map(s => <option key={s}>{s}</option>)}
-                </select>
-              )}</F>
-            </div>
-            <div className="cs-f"><div className="cs-flabel"><label htmlFor="cs-gear-text">Gear list</label><Help topic="gearList" sheet={sheet} label="Gear list" /></div>
-              <textarea id="cs-gear-text" className="cs-in" rows={3} value={sheet.gear} onChange={e => set({ gear: e.target.value })} /></div>
-            <div><button type="button" className="account-btn" disabled={!calling} onClick={() => change(withKit(sheet))}>
-              {calling ? `Use the ${sheet.calling} kit` : 'Pick a Calling to use its kit'}</button></div>
-          </section>
-
-          <section className="cs-panel" aria-label="Attacks">
-            <h2>Attacks <Help topic="attacks" sheet={sheet} label="Attacks" /></h2>
-            {sheet.attacks.map((a: Attack, i: number) => {
-              const patch = (p: Partial<typeof a>) => set({ attacks: sheet.attacks.map((x: Attack, j: number) => (j === i ? { ...x, ...p } : x)) })
-              return (
-                <div key={i} className="cs-attack">
-                  <div className="cs-f"><div className="cs-flabel"><label htmlFor={`cs-atk-name-${i}`}>Weapon / Spell</label><Help topic="attackName" sheet={sheet} label="Weapon / Spell" /></div>
-                    <input id={`cs-atk-name-${i}`} className="cs-in" placeholder="Dagger or Fireball" value={a.name} maxLength={80} onChange={e => patch({ name: e.target.value })} /></div>
-                  <div className="cs-f"><div className="cs-flabel"><label htmlFor={`cs-atk-test-${i}`}>To hit</label><Help topic="toHit" sheet={sheet} label="To hit" /></div>
-                    <input id={`cs-atk-test-${i}`} className="cs-in" placeholder="1d20 + 1" value={a.toHit} maxLength={40} onChange={e => patch({ toHit: e.target.value })} /></div>
-                  <div className="cs-f"><div className="cs-flabel"><label htmlFor={`cs-atk-dmg-${i}`}>Damage</label><Help topic="damage" sheet={sheet} label="Damage" /></div>
-                    <input id={`cs-atk-dmg-${i}`} className="cs-in" placeholder="1d6 + 1" value={a.damage} maxLength={40} onChange={e => patch({ damage: e.target.value })} /></div>
-                  <div className="cs-f"><div className="cs-flabel"><label htmlFor={`cs-atk-props-${i}`}>Properties</label><Help topic="properties" sheet={sheet} label="Properties" /></div>
-                    <input id={`cs-atk-props-${i}`} className="cs-in" placeholder="Throwable (near), fire, range far…" value={a.properties} maxLength={300} onChange={e => patch({ properties: e.target.value })} /></div>
-                  <div className="cs-f"><div className="cs-flabel"><label htmlFor={`cs-atk-notes-${i}`}>Notes</label><Help topic="attackNotes" sheet={sheet} label="Notes" /></div>
-                    <input id={`cs-atk-notes-${i}`} className="cs-in" value={a.notes} maxLength={300} onChange={e => patch({ notes: e.target.value })} /></div>
-                  <button type="button" className="account-btn" onClick={() => set({ attacks: sheet.attacks.filter((_: Attack, j: number) => j !== i) })}>Remove attack {i + 1}</button>
-                </div>
-              )
-            })}
-            <div><button type="button" className="account-btn" onClick={() => set({ attacks: [...sheet.attacks, { name: '', toHit: '', damage: '', properties: '', notes: '' }] })}>Add attack</button></div>
-          </section>
-
-          <section className="cs-panel" aria-label="Wounds">
-            <h2>Wounds <Help topic="wounds" sheet={sheet} label="Wounds" /></h2>
-            <p className="cs-budget">{d.woundSlots} slots. Roll a d6 for each Wound: 1 Might, 2 Grace, 3 Wits, 4 Lore, 5 Spirit, 6 Presence.</p>
-            <div className="cs-wound-edit">
-              {Array.from({ length: Math.max(d.woundSlots, sheet.wounds.length) }, (_, i) => (
-                <div className="cs-f" key={i}>
-                  <label className="cs-flabel" htmlFor={`cs-wound-${i}`}>Wound {i + 1}</label>
-                  <select id={`cs-wound-${i}`} className="cs-in" value={sheet.wounds[i] ?? ''}
-                    onChange={e => set({ wounds: Array.from({ length: Math.max(d.woundSlots, sheet.wounds.length) }, (_, j) => (j === i ? e.target.value : sheet.wounds[j] ?? '')).filter(Boolean) })}>
-                    <option value="">Empty</option>
-                    {ATTRIBUTE_NAMES.map(a => <option key={a}>{a}</option>)}
-                  </select>
-                </div>
-              ))}
-            </div>
-          </section>
-        </div>
-
-        <div className="cs-stack">
-          <section className="cs-panel" aria-label="Talents">
-            <h2>Signature &amp; talents <Help topic="talents" sheet={sheet} label="Talents" /></h2>
-            {calling ? (
-              <>
-                <p className="cs-budget">Signature: <b>{sheet.signature || calling.signature}</b> · Picked <b className={sheet.talents.length === allowed.talents ? 'ok' : sheet.talents.length > allowed.talents ? 'bad' : undefined}>{sheet.talents.length} of {allowed.talents}</b> talents</p>
-                {calling.talents.map(t => (
-                  <Pick key={t.name} name={t.name} cost={t.cost} text={t.text} checked={sheet.talents.includes(t.name)}
-                    onChange={on => set({ talents: toggle(sheet.talents, t.name, on) })} />
-                ))}
-              </>
-            ) : <p className="cs-budget">Pick a Calling to see its talents.</p>}
-            {extraTalents.map((t: string) => <Pick key={t} name={t} checked onChange={on => set({ talents: toggle(sheet.talents, t, on) })} />)}
-          </section>
-
-          <section className="cs-panel" aria-label="Spells">
-            <h2>Spells <Help topic="spells" sheet={sheet} label="Spells" /></h2>
-            {calling?.casting ? (
-              <>
-                <p className="cs-budget">{sheet.calling} starts with {calling.casting.startingSpells} {calling.casting.list} spells · Picked <b className={sheet.spells.length === allowed.spells ? 'ok' : sheet.spells.length > allowed.spells ? 'bad' : undefined}>{sheet.spells.length} of {allowed.spells}</b> · cast with d20 + {calling.casting.attribute} + Spellcraft</p>
-                {spells.map(s => (
-                  <Pick key={s.name} name={s.name} cost={`${s.ember} Ember`} text={`${s.target}. ${s.effect}`} checked={sheet.spells.some((x: SpellInfo) => x.name === s.name)}
-                    onChange={on => set({ spells: on ? [...sheet.spells, { ...s }] : sheet.spells.filter((x: SpellInfo) => x.name !== s.name) })} />
-                ))}
-              </>
-            ) : <p className="cs-budget">{calling ? `${sheet.calling}s don't have a spell list.` : 'Pick a Calling to see its spells.'}</p>}
-            {extraSpells.length > 0 && (
-              <Field name="spells" path="spells" value={extraSpells} error={error}
-                change={next => set({ spells: [...sheet.spells.filter((s: SpellInfo) => knownSpells.has(s.name)), ...(next as CharacterSheet['spells'])] })} />
-            )}
-          </section>
-
-          {(calling?.alchemy || sheet.minerals.length > 0) && (
-            <section className="cs-panel" aria-label="Minerals">
-              <h2>Minerals <Help topic="minerals" sheet={sheet} label="Minerals" /></h2>
-              {calling?.alchemy && <p className="cs-budget">Known: <b className={sheet.minerals.length === allowed.minerals ? 'ok' : sheet.minerals.length > allowed.minerals ? 'bad' : undefined}>{sheet.minerals.length} of {allowed.minerals}</b> · {calling.alchemy.emberCost} Ember to swallow one</p>}
-              {minerals.map(m => (
-                <Pick key={m.name} name={m.name} cost={`${m.vein} · ${m.temper}`} text={m.power} checked={sheet.minerals.includes(m.name)}
-                  onChange={on => set({ minerals: toggle(sheet.minerals, m.name, on) })} />
-              ))}
-              {extraMinerals.map((name: string) => <Pick key={name} name={name} checked onChange={on => set({ minerals: toggle(sheet.minerals, name, on) })} />)}
-            </section>
-          )}
-
-          <section className="cs-panel" aria-label="Contacts and notes">
-            <h2>Contacts &amp; notes <Help topic="contacts" sheet={sheet} label="Contacts and notes" /></h2>
-            <div className="cs-f"><div className="cs-flabel"><label htmlFor="cs-contacts">Contacts</label><Help topic="contacts" sheet={sheet} label="Contacts" /></div>
-              <textarea id="cs-contacts" className="cs-in" rows={3} value={sheet.contacts} onChange={e => set({ contacts: e.target.value })} /></div>
-            <div className="cs-f"><div className="cs-flabel"><label htmlFor="cs-notes">Notes</label><Help topic="notes" sheet={sheet} label="Notes" /></div>
-              <textarea id="cs-notes" className="cs-in" rows={5} value={sheet.notes} onChange={e => set({ notes: e.target.value })} /></div>
-          </section>
-        </div>
+        {rules.edit.columns.map((panels, c) => (
+          <div key={c} className="cs-stack">
+            {panels.filter(p => !p.when || holds(p.when, scope)).map(p => (
+              <section key={p.label} className="cs-panel" aria-label={p.label} id={p.id && `cs-${p.id}`} tabIndex={p.id ? -1 : undefined}>
+                <Inside section={p} at={at} />
+              </section>
+            ))}
+          </div>
+        ))}
       </div>
     </div>
   )

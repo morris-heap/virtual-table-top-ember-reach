@@ -1,312 +1,335 @@
-// What a character sheet means (rules/core-rules.md §3 Making a hero, §3.5 Derived numbers, §4 Callings, §6.6 Wounds).
-// Pure functions over the sheet, used by the sheet view, the editor and the creation guide (VTTER-47).
-// Every number comes from /data (core.json, character.json, creation.json), never hard-coded.
+// What a character sheet means: its derived numbers, guided creation, and what changes when the player picks something.
+// Pure functions over the sheet, used by the sheet view, the editor and the help (VTTER-47). Every field, number and
+// formula is the GameSet's (data/gamesets/<id>/sheet.json and screen.json, read by sheetScreen.ts, VTTER-255), so this
+// file names none of them.
+import { columnOf, isObject, pickedRow, sheetNumber, sheetResolver, type Column } from '../../../api/src/sheet-definition.ts'
+import { evaluate, type SheetValue } from '../../../api/src/sheet-formula.ts'
 import type { CharacterSheet } from '../../../api/src/sheet.ts'
-import character from '../../../data/character.json'
-import core from '../../../data/core.json'
-import creation from '../../../data/creation.json'
+import { fieldOf, sheetRules, type Action, type Item, type Offer, type SheetRules } from './sheetScreen.ts'
+import { holds, say, signed, type Scope } from './sheetText.ts'
 
+export { signed }
 export type { CharacterSheet }
-export type Attribute = (typeof core.attributes)[number]
 
-export interface Talent { name: string; cost?: string; text: string }
-export interface SpellInfo { name: string; ember: number; target: string; effect: string }
-export interface Attack { name: string; toHit: string; damage: string; properties: string; notes: string }
-interface Casting { attribute: string; list: string; startingSpells: number; perLevel: number; always?: string[] }
-interface Alchemy { startingMinerals: number; emberCost: number; extraMinerals: { talent: string; count: number } }
-export interface Mineral { name: string; vein: string; temper: string; power: string }
-export interface CallingInfo {
-  grit: { base: number; perLevel: number }
-  ember: { base: number; attribute: string }
-  armor: string
-  skills: Record<string, number>
-  signature: string
-  signatureText: string
-  casting?: Casting
-  alchemy?: Alchemy
-  talents: Talent[]
-  kit: string
-  shield: boolean
-}
-export interface AncestryInfo {
-  bonus: { any?: number; attributes?: string[] }
-  extraSkillRanks?: number
-  extraTalents?: number
-  extraWoundSlots?: number
-  trait: string
-}
-export interface Background { name: string; skills: string[]; contact: string }
+type Numbers = Record<string, number>
+const key = (name: string) => name.toLowerCase()
+const sum = (values: number[]) => values.reduce((a, b) => a + b, 0)
 
-/** The starting point-buy (§3.1): points to spend, the most and how many may reach it, the lowest and how many. */
-export const POINTS: Readonly<{ points: number; max: number; atMax: number; low: number; atLow: number }> = creation.attributePoints
-export const BACKGROUNDS: readonly Background[] = creation.backgrounds
-export const ATTRIBUTE_NAMES: readonly string[] = core.attributes
-export const SKILLS: readonly string[] = [...character.skills, ...character.weaponSkills]
+/** Guided creation is for a character still at the lowest level. */
+export const isGuided = (sheet: CharacterSheet, rules: SheetRules = sheetRules()) => sheet.level === rules.def.levels.min
 
-export const callingInfo = (calling: string): CallingInfo | undefined =>
-  (creation.callings as Record<string, CallingInfo>)[calling]
-export const ancestryInfo = (ancestry: string): AncestryInfo | undefined =>
-  (creation.ancestries as Record<string, AncestryInfo>)[ancestry]
-export const backgroundInfo = (name: string): Background | undefined => BACKGROUNDS.find(b => b.name === name)
-export const spellList = (calling: string): readonly SpellInfo[] => {
-  const list = callingInfo(calling)?.casting?.list
-  return list ? (creation.spellLists as Record<string, SpellInfo[]>)[list] ?? [] : []
+/** A column of the row a pick names on this sheet. Undefined when nothing known is picked. */
+const pickColumn = (sheet: CharacterSheet, rules: SheetRules, pick: string, column: string): unknown =>
+  columnOf(pickedRow(rules.def, pick, sheet[pick]), column)
+
+/** The highest rank a ranks field allows now. */
+export const topRank = (sheet: CharacterSheet, field: string, rules: SheetRules = sheetRules()): number => {
+  const f = fieldOf(rules, field)
+  return sheetNumber(rules.def, f.maxFormula!, sheet) ?? f.min
 }
 
-/** The common minerals a Kilnheart can learn (§4.7). Deep minerals are treasure, so they aren't here. */
-export const MINERALS: readonly Mineral[] = creation.minerals.common
-export const mineralList = (calling: string): readonly Mineral[] => (callingInfo(calling)?.alchemy ? MINERALS : [])
-
-/** "+2", "−1", "0": the sign shown on the sheet. */
-export const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : '0')
-
-const key = (attribute: string) => attribute.toLowerCase() as keyof CharacterSheet['attributes']
-export const attributeValue = (sheet: CharacterSheet, attribute: string) => sheet.attributes[key(attribute)] ?? 0
-
-/** Grit, Ember, Dodge, Will, Speed and Wound slots (§3.5). Callings we don't know give null for Grit and Ember. */
-export function derive(sheet: CharacterSheet) {
-  const calling = callingInfo(sheet.calling)
-  const ancestry = ancestryInfo(sheet.ancestry)
-  const armor = character.armor.find(a => a.id === sheet.armor)?.dodge ?? 0
+/** What every name in the GameSet's texts and formulas stands for on this sheet. */
+export function scopeOf(sheet: CharacterSheet, rules: SheetRules = sheetRules()): Scope {
+  const { def } = rules
+  const base = sheetResolver(def, sheet)
+  const raw = (name: string): unknown => {
+    if (name === 'guided') return isGuided(sheet, rules)
+    const own = def.fields.find(f => f.id === name)
+    if (own?.type === 'text' || own?.type === 'choice') return String(sheet[name] ?? '').trim() || null
+    const dot = name.indexOf('.')
+    if (dot < 0) return base(name)
+    const [head, rest] = [name.slice(0, dot), name.slice(dot + 1)]
+    switch (head) {
+      case 'max': return sheetNumber(def, def.maxima[rest], sheet)
+      case 'derived': return sheetNumber(def, def.derived[rest], sheet)
+      case 'levels': return def.levels[rest as 'min' | 'max']
+      case 'top': return topRank(sheet, rest, rules)
+      case 'count': return sheet[rest].length
+      case 'allowed': return allowed(sheet, rest, rules)
+      case 'points': return columnOf(pointBuy(sheet, rules), rest)
+      case 'ranks': return rest === 'locked' ? ranksLocked(sheet, rules) : columnOf(rankBudget(sheet, rules), rest)
+      case 'values': return columnOf(rules.values, rest)
+    }
+    const column = rules.columns[head]?.[rest]
+    if (column) return Object.hasOwn(column, sheet[head]) ? column[sheet[head]] : null
+    return pickColumn(sheet, rules, head, rest) ?? base(name)
+  }
   return {
-    maxGrit: calling ? calling.grit.base + attributeValue(sheet, 'Might') + sheet.level * calling.grit.perLevel : null,
-    maxEmber: calling ? calling.ember.base + attributeValue(sheet, calling.ember.attribute) : null,
-    dodge: attributeValue(sheet, 'Grace') + armor + (sheet.shield ? character.shieldDodge : 0),
-    will: attributeValue(sheet, 'Spirit'),
-    speed: creation.speed,
-    woundSlots: character.woundSlots.base + (ancestry?.extraWoundSlots ?? 0),
+    raw,
+    value: name => {
+      const value = raw(name) ?? null
+      return typeof value === 'object' ? null : (value as SheetValue)
+    },
   }
 }
 
-/** The Peril die each Attribute carries from Wounds: the first Wound is d4, repeats step up (§6.6). */
-export function woundPerils(sheet: CharacterSheet): Partial<Record<string, string>> {
-  const count: Record<string, number> = {}
-  for (const attribute of sheet.wounds) if (attribute) count[attribute] = (count[attribute] ?? 0) + 1
-  const dice = core.plunderDice
-  return Object.fromEntries(Object.entries(count).map(([attribute, n]) => [attribute, `d${dice[Math.min(n, dice.length) - 1]}`]))
+/** The sheet's derived numbers and maximums by name. Null when the sheet can't say yet. */
+export function derive(sheet: CharacterSheet, rules: SheetRules = sheetRules()) {
+  const all = (formulas: Record<string, string>) =>
+    Object.fromEntries(Object.entries(formulas).map(([name, f]) => [name, sheetNumber(rules.def, f, sheet)]))
+  return { max: all(rules.def.maxima), derived: all(rules.def.derived) }
 }
 
-/** The Attributes an Ancestry's +1 can go on (§3.2). Empty for an unknown Ancestry. */
-export function bonusOptions(ancestry: string): readonly string[] {
-  const info = ancestryInfo(ancestry)
-  return info?.bonus.any ? ATTRIBUTE_NAMES : info?.bonus.attributes ?? []
+/** The step each name carries from the marks field: the first time it is in the list, then the next for each repeat. */
+export function marksOf(sheet: CharacterSheet, rules: SheetRules = sheetRules()): Record<string, { text: string; title: string }> {
+  const { marks } = rules
+  if (!marks) return {}
+  const count: Numbers = {}
+  for (const name of sheet[marks.field] as string[]) if (name) count[name] = (count[name] ?? 0) + 1
+  return Object.fromEntries(Object.entries(count).map(([name, n]) => {
+    const step = String(marks.steps[Math.min(n, marks.steps.length) - 1])
+    return [name, { text: marks.text.replace('{step}', step), title: marks.title.replace('{step}', step) }]
+  }))
 }
 
-/** The bought values (before the Ancestry bonus) if the +1 sits on `bonus`. */
-function basesWith(sheet: CharacterSheet, bonus: string | null): Record<string, number> {
-  return Object.fromEntries(ATTRIBUTE_NAMES.map(a => [a, attributeValue(sheet, a) - (a === bonus ? 1 : 0)]))
+// --- Points: a numbers field bought at the lowest level, and the pick whose bonus goes on one of its names. ---
+
+const pointNames = (rules: SheetRules) => fieldOf(rules, rules.points!.field).names
+const numberOn = (sheet: CharacterSheet, rules: SheetRules, name: string): number => sheet[rules.points!.field][key(name)] ?? 0
+
+/** The names the bonus of this pick can go on. Empty when the pick is unknown or gives none. */
+export function bonusOptions(picked: string, rules: SheetRules = sheetRules()): readonly string[] {
+  const bonus = rules.points?.bonus
+  if (!bonus) return []
+  const row = pickedRow(rules.def, bonus.pick, picked)
+  if (columnOf(row, bonus.any)) return pointNames(rules)
+  return (columnOf(row, bonus.names) as string[] | undefined) ?? []
 }
 
-/** How a set of bought values sits against the point-buy (§3.1): points left, and whether each limit holds. */
-function spend(base: Record<string, number>) {
+/** The bought values (before the bonus) if the bonus sits on `bonus`. */
+function basesWith(sheet: CharacterSheet, rules: SheetRules, bonus: string | null): Numbers {
+  const by = rules.points!.bonus?.by ?? 0
+  return Object.fromEntries(pointNames(rules).map(n => [n, numberOn(sheet, rules, n) - (n === bonus ? by : 0)]))
+}
+
+/** How a set of bought values sits against the point-buy: points left, and whether each limit holds. */
+function spend(base: Numbers, { buy }: NonNullable<SheetRules['points']>) {
   const values = Object.values(base)
-  const left = POINTS.points - values.reduce((a, b) => a + b, 0)
-  const atMax = values.filter(v => v === POINTS.max).length
-  const atLow = values.filter(v => v === POINTS.low).length
-  const withinLimits = values.every(v => v >= POINTS.low && v <= POINTS.max) && atMax <= POINTS.atMax && atLow <= POINTS.atLow
+  const left = buy.points - sum(values)
+  const atMax = values.filter(v => v === buy.max).length
+  const atLow = values.filter(v => v === buy.low).length
+  const withinLimits = values.every(v => v >= buy.low && v <= buy.max) && atMax <= buy.atMax && atLow <= buy.atLow
   return { left, atMax, atLow, withinLimits }
 }
 
 /**
- * Which Attribute holds the Ancestry's +1: the stored choice, else the only option (Stoneborn: Might), else,
- * for heroes saved before the choice was stored, the option that reads their Attributes as a legal, full buy.
- * Null when the player hasn't chosen yet.
+ * Which name holds the bonus: the stored choice, else the only option, else, for characters saved before the choice was
+ * stored, the option that reads their numbers as a legal, full buy. Null when the player hasn't chosen yet.
  */
-export function ancestryBonus(sheet: CharacterSheet): string | null {
-  const options = bonusOptions(sheet.ancestry)
-  if (sheet.ancestryBonus && options.includes(sheet.ancestryBonus)) return sheet.ancestryBonus
+export function bonusOn(sheet: CharacterSheet, rules: SheetRules = sheetRules()): string | null {
+  const bonus = rules.points?.bonus
+  if (!bonus) return null
+  const options = bonusOptions(sheet[bonus.pick], rules)
+  if (sheet[bonus.field] && options.includes(sheet[bonus.field])) return sheet[bonus.field]
   if (options.length === 1) return options[0]
-  const plain = spend(basesWith(sheet, null))
+  const plain = spend(basesWith(sheet, rules, null), rules.points!)
   if (plain.withinLimits && plain.left >= 0) return null
-  return options.find(o => { const s = spend(basesWith(sheet, o)); return s.withinLimits && s.left === 0 }) ?? null
+  return options.find(o => { const s = spend(basesWith(sheet, rules, o), rules.points!); return s.withinLimits && s.left === 0 }) ?? null
 }
 
-/** The starting point-buy (§3.1): what each Attribute was bought at, the points left, and whether creation is done. */
-export function attributePoints(sheet: CharacterSheet) {
-  const options = bonusOptions(sheet.ancestry)
-  const bonus = ancestryBonus(sheet)
-  const base = basesWith(sheet, bonus)
-  const { left, withinLimits } = spend(base)
+/** The point-buy: what each name was bought at, the points left, and whether it is done. Undefined with no point-buy. */
+export function pointBuy(sheet: CharacterSheet, rules: SheetRules = sheetRules()) {
+  const { points } = rules
+  if (!points) return undefined
+  const options = points.bonus ? bonusOptions(sheet[points.bonus.pick], rules) : []
+  const bonus = bonusOn(sheet, rules)
+  const base = basesWith(sheet, rules, bonus)
+  const { left, withinLimits } = spend(base, points)
   const bonusChosen = options.length === 0 || bonus !== null
-  const tooHigh = sheet.level === 1 && ATTRIBUTE_NAMES.some(a => attributeValue(sheet, a) > creation.ancestryCapAtLevel1)
-  return { bonus, base, left, bonusChosen, complete: left === 0 && withinLimits && bonusChosen && !tooHigh, tooHigh }
+  const tooHigh = isGuided(sheet, rules) && pointNames(rules).some(n => numberOn(sheet, rules, n) > points.cap)
+  return { bonus, options, base, left, bonusChosen, complete: left === 0 && withinLimits && bonusChosen && !tooHigh, tooHigh }
 }
 
-/** Whether guided creation lets this Attribute go up one: a point to spend, below +3, and +3 not already taken. */
-export function canRaise(sheet: CharacterSheet, attribute: string): boolean {
-  const { base, left } = attributePoints(sheet)
-  const next = base[attribute] + 1
-  if (left < 1 || next > POINTS.max) return false
-  return next < POINTS.max || spend(base).atMax < POINTS.atMax
+/** Whether guided creation lets this go up one: a point to spend, below the most, and the most not already taken. */
+export function canRaise(sheet: CharacterSheet, name: string, rules: SheetRules = sheetRules()): boolean {
+  const { buy } = rules.points!
+  const { base, left } = pointBuy(sheet, rules)!
+  const next = base[name] + 1
+  if (left < 1 || next > buy.max) return false
+  return next < buy.max || spend(base, rules.points!).atMax < buy.atMax
 }
 
-/** Whether guided creation lets this Attribute go down one: not below −1, and −1 not already taken. */
-export function canLower(sheet: CharacterSheet, attribute: string): boolean {
-  const { base } = attributePoints(sheet)
-  const next = base[attribute] - 1
-  if (next < POINTS.low) return false
-  return next > POINTS.low || spend(base).atLow < POINTS.atLow
+/** Whether guided creation lets this go down one: not below the lowest, and the lowest not already taken. */
+export function canLower(sheet: CharacterSheet, name: string, rules: SheetRules = sheetRules()): boolean {
+  const { buy } = rules.points!
+  const { base } = pointBuy(sheet, rules)!
+  const next = base[name] - 1
+  if (next < buy.low) return false
+  return next > buy.low || spend(base, rules.points!).atLow < buy.atLow
 }
 
-/** Move the Ancestry's +1 to `attribute` (or take it off, with null), keeping every bought value. */
-export function withAncestryBonus(sheet: CharacterSheet, attribute: string | null): CharacterSheet {
-  const from = ancestryBonus(sheet)
-  const attributes = { ...sheet.attributes }
-  if (from) attributes[key(from)] -= 1
-  if (attribute) attributes[key(attribute)] += 1
-  return { ...sheet, attributes, ancestryBonus: attribute ?? '' }
+/** The sheet with its bonus moved from one name to another (null: on none), keeping every bought value. */
+function moveBonus(sheet: CharacterSheet, rules: SheetRules, from: string | null, to: string | null): CharacterSheet {
+  const { field, bonus } = rules.points!
+  const numbers = { ...sheet[field] } as Numbers
+  if (from) numbers[key(from)] -= bonus!.by
+  if (to) numbers[key(to)] += bonus!.by
+  return { ...sheet, [field]: numbers, [bonus!.field]: to ?? '' }
 }
 
-/** A new Ancestry. At level 1 its +1 moves with it: onto its only option, or off until the player chooses. */
-export function withAncestry(sheet: CharacterSheet, name: string): CharacterSheet {
-  if (sheet.level !== 1) return { ...sheet, ancestry: name, ancestryBonus: '' }
-  // Read the old +1 under the old Ancestry: under the new one a single option always reads as already on.
-  const from = ancestryBonus(sheet)
-  const options = bonusOptions(name)
-  const to = options.length === 1 ? options[0] : null
-  const attributes = { ...sheet.attributes }
-  if (from) attributes[key(from)] -= 1
-  if (to) attributes[key(to)] += 1
-  return { ...sheet, ancestry: name, attributes, ancestryBonus: to ?? '' }
+/** Put the bonus on `name` (or take it off, with null). */
+export const withBonus = (sheet: CharacterSheet, name: string | null, rules: SheetRules = sheetRules()): CharacterSheet =>
+  moveBonus(sheet, rules, bonusOn(sheet, rules), name)
+
+// --- Ranks: a ranks field with a budget at the lowest level. ---
+
+/** One source of ranks: who gives them, and how many to each name. */
+export interface Grant { from: string; name: string; ranks: number }
+
+/** The ranks this sheet's picks give: a column that lists names shares its total between them. */
+export function rankGrants(sheet: CharacterSheet, rules: SheetRules = sheetRules()): Grant[] {
+  return (rules.ranks?.given ?? []).flatMap(g => {
+    const column = pickColumn(sheet, rules, g.pick, g.column)
+    const each = Array.isArray(column) ? column.map(name => [name, (g.total ?? 0) / column.length] as const)
+      : isObject(column) ? Object.entries(column as Numbers) : []
+    return each.map(([name, ranks]) => ({ from: sheet[g.pick], name, ranks }))
+  })
 }
 
-/** Skill ranks to spend at level 1 (§3): Calling ranks, Background ranks and the free ranks. */
-export function skillBudget(sheet: CharacterSheet) {
-  const calling = callingInfo(sheet.calling)
-  const total = Object.values(calling?.skills ?? {}).reduce((a, b) => a + b, 0)
-    + creation.backgroundSkillRanks + creation.freeSkillRanks + (ancestryInfo(sheet.ancestry)?.extraSkillRanks ?? 0)
-  const used = Object.values(sheet.skills as Record<string, number>).reduce((a, b) => a + b, 0)
+/** The ranks this sheet's picks give, added up per name. */
+export function grantedRanks(sheet: CharacterSheet, rules: SheetRules = sheetRules()): Numbers {
+  const out: Numbers = {}
+  for (const g of rankGrants(sheet, rules)) out[g.name] = (out[g.name] ?? 0) + g.ranks
+  return out
+}
+
+/** Ranks to spend at the lowest level: what each pick gives (or will give) and the free ones. Undefined with no budget. */
+export function rankBudget(sheet: CharacterSheet, rules: SheetRules = sheetRules()) {
+  const { ranks } = rules
+  if (!ranks) return undefined
+  const given = sum(ranks.given.map(g => {
+    const column = pickColumn(sheet, rules, g.pick, g.column)
+    return g.total ?? (isObject(column) ? sum(Object.values(column as Numbers)) : 0)
+  }))
+  const total = given + (Number(evaluate(ranks.free, sheetResolver(rules.def, sheet))) || 0)
+  const used = sum(Object.values(sheet[ranks.field] as Numbers))
   return { used, total, left: total - used }
 }
 
-/** How many talents, spells and minerals this hero should have at this level. */
-export function allowances(sheet: CharacterSheet) {
-  const { casting, alchemy } = callingInfo(sheet.calling) ?? {}
-  return {
-    talents: creation.talentsAtLevel1 + (sheet.level - 1) * creation.talentsPerLevel + (ancestryInfo(sheet.ancestry)?.extraTalents ?? 0),
-    spells: casting ? casting.startingSpells + (sheet.level - 1) * casting.perLevel : 0,
-    minerals: alchemy
-      ? alchemy.startingMinerals + (sheet.talents.includes(alchemy.extraMinerals.talent) ? alchemy.extraMinerals.count : 0)
-      : 0,
-  }
-}
+/** Guided creation keeps the ranks locked until the field they need is filled in, since it decides where some go. */
+export const ranksLocked = (sheet: CharacterSheet, rules: SheetRules = sheetRules()): boolean =>
+  Boolean(rules.ranks?.needs) && !sheet[rules.ranks!.needs!].trim()
 
-/** The creation guide: rules §3 steps 1–8, each with what the hero has so far. */
-export interface Step { id: string; title: string; summary: string; done: boolean }
-export function creationSteps(sheet: CharacterSheet): Step[] {
-  const points = attributePoints(sheet)
-  const skills = skillBudget(sheet)
-  const d = derive(sheet)
-  const hasAncestry = Boolean(ancestryInfo(sheet.ancestry))
-  const hasCalling = Boolean(callingInfo(sheet.calling))
-  return [
-    { id: 'ancestry', title: 'Ancestry', summary: sheet.ancestry || 'pick one', done: hasAncestry },
-    { id: 'calling', title: 'Calling', summary: sheet.calling || 'pick one', done: hasCalling },
-    { id: 'attributes', title: 'Attributes', summary: !points.bonusChosen && points.left === 0 ? 'choose a bonus' : `${points.left} ${points.left === 1 ? 'point' : 'points'} left`, done: points.complete },
-    { id: 'background', title: 'Background', summary: sheet.background || 'pick one', done: Boolean(sheet.background) },
-    { id: 'skills', title: 'Skills', summary: `${skills.used} of ${skills.total} ranks`, done: hasCalling && skills.left === 0 },
-    { id: 'gear', title: 'Gear', summary: callingInfo(sheet.calling)?.kit.split(',')[0] ?? 'from your kit', done: Boolean(sheet.gear.trim()) },
-    { id: 'numbers', title: 'Numbers', summary: 'fill Grit & Ember', done: hasCalling && d.maxGrit !== null && sheet.grit === d.maxGrit && sheet.ember === d.maxEmber },
-    { id: 'oath', title: 'Oath', summary: sheet.oath ? 'written' : 'not yet', done: Boolean(sheet.oath.trim()) },
-  ]
-}
+/** Whether guided creation lets this rank go up one: unlocked, a rank left to spend, and below the highest. */
+export const canRaiseRank = (sheet: CharacterSheet, name: string, rules: SheetRules = sheetRules()): boolean =>
+  !ranksLocked(sheet, rules) && rankBudget(sheet, rules)!.left > 0 && (sheet[rules.ranks!.field][name] ?? 0) < topRank(sheet, rules.ranks!.field, rules)
 
-/** A hero with the Calling kit written in: gear, silver, Supply, armor and shield (§7.3). Doesn't touch skills or talents. */
-export function withKit(sheet: CharacterSheet): CharacterSheet {
-  const calling = callingInfo(sheet.calling)
-  if (!calling) return sheet
-  const extras = `Backpack, bedroll, rope, torches, Supply die ${character.supplyDice[0]}`
-  return {
-    ...sheet,
-    armor: calling.armor,
-    shield: calling.shield,
-    silver: creation.startingSilver,
-    supplyDie: character.supplyDice[0],
-    gear: `${calling.kit}. ${extras}.`,
-  }
-}
-
-/** A hero at full Grit and Ember. */
-export function withFullVitals(sheet: CharacterSheet): CharacterSheet {
-  const d = derive(sheet)
-  return { ...sheet, grit: d.maxGrit ?? sheet.grit, ember: d.maxEmber ?? sheet.ember }
-}
-
-/** Picking a Background adds its contact once, and never overwrites what the player wrote. */
-export function withBackground(sheet: CharacterSheet, name: string): CharacterSheet {
-  const background = backgroundInfo(name)
-  const previous = backgroundInfo(sheet.background)
-  let contacts = sheet.contacts
-  if (previous && contacts.trim() === `${previous.contact} (from ${previous.name})`) contacts = ''
-  if (background && !contacts.trim()) contacts = `${background.contact} (from ${background.name})`
-  const skills = sheet.level === 1 ? regrant(sheet.skills, grantedSkills(sheet.calling, sheet.background), grantedSkills(sheet.calling, name)) : sheet.skills
-  return { ...sheet, background: name, contacts, skills }
-}
-
-/** One source of skill ranks: who gives them, and how many to each skill. */
-export interface SkillGrant { from: string; skill: string; ranks: number }
-
-/** The ranks your Calling and Background give (§3 step 4, §4): a Background gives 1 rank to each of its skills. */
-export function skillGrants(calling: string, background: string): SkillGrant[] {
-  const out: SkillGrant[] = Object.entries(callingInfo(calling)?.skills ?? {}).map(([skill, ranks]) => ({ from: calling, skill, ranks }))
-  const info = backgroundInfo(background)
-  const each = info ? creation.backgroundSkillRanks / info.skills.length : 0
-  for (const skill of info?.skills ?? []) out.push({ from: background, skill, ranks: each })
-  return out
-}
-
-/** The ranks your Calling and Background give, added up per skill. */
-export function grantedSkills(calling: string, background: string): Record<string, number> {
-  const out: Record<string, number> = {}
-  for (const g of skillGrants(calling, background)) out[g.skill] = (out[g.skill] ?? 0) + g.ranks
-  return out
-}
-
-/** Guided creation keeps the skills locked until a Background is chosen, since it decides where 2 ranks go. */
-export const skillsLocked = (sheet: CharacterSheet) => !sheet.background.trim()
-
-/** Whether guided creation lets this skill go up one: unlocked, a rank left to spend, and below the max rank. */
-export function canRaiseSkill(sheet: CharacterSheet, skill: string): boolean {
-  const max = sheet.level >= 7 ? character.skillRank.maxAtLevel7 : character.skillRank.max
-  return !skillsLocked(sheet) && skillBudget(sheet).left > 0 && (sheet.skills[skill] ?? 0) < max
-}
-
-/** Whether guided creation lets this skill go down one: unlocked, and not below the ranks you were given. */
-export function canLowerSkill(sheet: CharacterSheet, skill: string): boolean {
-  return !skillsLocked(sheet) && (sheet.skills[skill] ?? 0) > (grantedSkills(sheet.calling, sheet.background)[skill] ?? 0)
-}
+/** Whether guided creation lets this rank go down one: unlocked, and not below the ranks you were given. */
+export const canLowerRank = (sheet: CharacterSheet, name: string, rules: SheetRules = sheetRules()): boolean =>
+  !ranksLocked(sheet, rules) && (sheet[rules.ranks!.field][name] ?? 0) > (grantedRanks(sheet, rules)[name] ?? 0)
 
 /** Take the old given ranks off and put the new ones on, keeping every rank the player spent. */
-function regrant(skills: Record<string, number>, before: Record<string, number>, after: Record<string, number>) {
-  const out = { ...skills }
-  for (const [skill, ranks] of Object.entries(before)) out[skill] = Math.max(0, (out[skill] ?? 0) - ranks)
-  for (const [skill, ranks] of Object.entries(after)) out[skill] = (out[skill] ?? 0) + ranks
-  return Object.fromEntries(Object.entries(out).filter(([, ranks]) => ranks > 0))
+function regrant(ranks: Numbers, before: Numbers, after: Numbers): Numbers {
+  const out = { ...ranks }
+  for (const [name, n] of Object.entries(before)) out[name] = Math.max(0, (out[name] ?? 0) - n)
+  for (const [name, n] of Object.entries(after)) out[name] = (out[name] ?? 0) + n
+  return Object.fromEntries(Object.entries(out).filter(([, n]) => n > 0))
 }
 
+// --- Offers: what a pick lets the player choose for a list or rows field. ---
+
+const offerFor = (rules: SheetRules, field: string) => rules.offers.find(o => o.field === field)
+const nameOf = (entry: unknown) => (typeof entry === 'string' ? entry : (entry as Item).name)
+
+function itemsOf(sheet: CharacterSheet, rules: SheetRules, o: Offer): readonly Item[] {
+  const column = pickColumn(sheet, rules, o.pick, o.column)
+  if (o.items) return column ? o.items : []
+  if (o.lists) return typeof column === 'string' && Object.hasOwn(o.lists, column) ? o.lists[column] : []
+  return (column as Item[] | undefined) ?? []
+}
+
+/** What this sheet's picks offer for a field. */
+export const offeredItems = (sheet: CharacterSheet, field: string, rules: SheetRules = sheetRules()): readonly Item[] => {
+  const o = offerFor(rules, field)
+  return o ? itemsOf(sheet, rules, o) : []
+}
+
+/** What the GameSet says about one entry of a field, offered now or from a list that is the same for every pick. */
+export const itemNamed = (sheet: CharacterSheet, field: string, name: string, rules: SheetRules = sheetRules()): Item | undefined =>
+  (offerFor(rules, field)?.items ?? offeredItems(sheet, field, rules)).find(i => i.name === name)
+
+/** How many entries of a field this character should have at this level. */
+export function allowed(sheet: CharacterSheet, field: string, rules: SheetRules = sheetRules()): number {
+  const o = offerFor(rules, field)
+  if (!o) return 0
+  const extra = o.extra && sheet[o.extra.has].includes(pickColumn(sheet, rules, o.pick, o.extra.item)) ? o.extra.add : '0'
+  const scope = scopeOf(sheet, rules)
+  return (Number(evaluate(o.allowed, scope.value)) || 0) + (Number(evaluate(extra, scope.value)) || 0)
+}
+
+/** One entry of a rows field. */
+export type Row = Record<string, string | number>
+/** A new row: every column at its lowest, or empty. */
+export const blankRow = (columns: Column[]): Row => Object.fromEntries(columns.map(c => [c.id, c.type === 'int' ? c.min : '']))
+
+/** The entry a sheet stores for an offered item: its name, or a row with the field's columns. */
+export function entryFor(field: string, item: Item, rules: SheetRules = sheetRules()): unknown {
+  const f = fieldOf(rules, field)
+  if (f.type === 'list') return item.name
+  const blank = blankRow(f.columns)
+  return Object.fromEntries(f.columns.map(c => [c.id, item[c.id] ?? blank[c.id]]))
+}
+
+/** Tick or untick an offered item. */
+export function withItem(sheet: CharacterSheet, field: string, item: Item, on: boolean, rules: SheetRules = sheetRules()): CharacterSheet {
+  const entries = sheet[field] as unknown[]
+  return { ...sheet, [field]: on ? [...entries, entryFor(field, item, rules)] : entries.filter(e => nameOf(e) !== item.name) }
+}
+
+// --- Picking and filling in. ---
+
 /**
- * Picking a Calling: the signature feature follows it, talents, spells and minerals from the old Calling's lists are dropped
- * (anything the player wrote themselves stays), and the new Calling's always-known spells are added.
+ * Picking a row for a field, and everything that follows from it: a bonus moves with it, its ranks go on (only at the lowest
+ * level), text it wrote is replaced, and what only the old pick offered is dropped. Nothing the player wrote is touched.
  */
-export function withCalling(sheet: CharacterSheet, name: string): CharacterSheet {
-  const previous = callingInfo(sheet.calling)
-  const next = callingInfo(name)
-  const oldSpells = new Set(spellList(sheet.calling).map(s => s.name))
-  const oldTalents = new Set(previous?.talents.map(t => t.name))
-  const spells = sheet.spells.filter((s: SpellInfo) => !oldSpells.has(s.name))
-  for (const always of next?.casting?.always ?? []) {
-    const spell = spellList(name).find(s => s.name === always)
-    if (spell && !spells.some((s: SpellInfo) => s.name === always)) spells.push({ ...spell })
+export function withPick(sheet: CharacterSheet, field: string, name: string, rules: SheetRules = sheetRules()): CharacterSheet {
+  const guided = isGuided(sheet, rules)
+  let next: CharacterSheet = { ...sheet, [field]: name }
+
+  const bonus = rules.points?.bonus
+  if (bonus?.pick === field) {
+    // Read the old bonus under the old pick: under the new one a single option always reads as already on.
+    const options = bonusOptions(name, rules)
+    next = guided ? moveBonus(next, rules, bonusOn(sheet, rules), options.length === 1 ? options[0] : null) : { ...next, [bonus.field]: '' }
   }
-  const oldMinerals = new Set(next?.alchemy ? [] : mineralList(sheet.calling).map(m => m.name))
-  const ownSignature = sheet.signature && sheet.signature !== previous?.signature
-  return {
-    ...sheet,
-    calling: name,
-    skills: sheet.level === 1 ? regrant(sheet.skills, grantedSkills(sheet.calling, sheet.background), grantedSkills(name, sheet.background)) : sheet.skills,
-    signature: ownSignature ? sheet.signature : next?.signature ?? '',
-    talents: sheet.talents.filter((t: string) => !oldTalents.has(t)),
-    spells,
-    minerals: sheet.minerals.filter((m: string) => !oldMinerals.has(m)),
+  if (guided && rules.ranks?.given.some(g => g.pick === field)) {
+    next[rules.ranks.field] = regrant(sheet[rules.ranks.field], grantedRanks(sheet, rules), grantedRanks(next, rules))
   }
+  for (const f of rules.follows.filter(x => x.pick === field)) {
+    const own = sheet[f.to].trim()
+    if (!own || own === say(f.text, scopeOf(sheet, rules))) next[f.to] = say(f.text, scopeOf(next, rules)) ?? ''
+  }
+  for (const o of rules.offers.filter(x => x.pick === field)) {
+    const now = itemsOf(next, rules, o)
+    const kept = new Set(now.map(i => i.name))
+    const dropped = new Set(itemsOf(sheet, rules, o).map(i => i.name).filter(n => !kept.has(n)))
+    const entries = (sheet[o.field] as unknown[]).filter(e => !dropped.has(nameOf(e)))
+    const always = (o.always ? pickColumn(next, rules, o.pick, o.always) : undefined) as string[] | undefined
+    for (const item of now) if (always?.includes(item.name) && !entries.some(e => nameOf(e) === item.name)) entries.push(entryFor(o.field, item, rules))
+    next[o.field] = entries
+  }
+  return next
+}
+
+const actionOf = (rules: SheetRules, id: string): Action => rules.actions[id]
+
+/** Whether a button that fills fields in has what it needs. */
+export const canAct = (sheet: CharacterSheet, id: string, rules: SheetRules = sheetRules()): boolean => {
+  const needed = evaluate(actionOf(rules, id).needs, scopeOf(sheet, rules).value)
+  return needed !== null && needed !== false
+}
+
+/** The sheet after pressing a button that fills fields in. A field with no answer is left alone. */
+export function withAction(sheet: CharacterSheet, id: string, rules: SheetRules = sheetRules()): CharacterSheet {
+  if (!canAct(sheet, id, rules)) return sheet
+  const scope = scopeOf(sheet, rules)
+  const set = actionOf(rules, id).set.map(s => [s.to, s.formula ? evaluate(s.formula, scope.value) : say(s.text, scope)] as const)
+  return { ...sheet, ...Object.fromEntries(set.filter(([, value]) => value !== null)) }
+}
+
+/** The creation guide: the GameSet's steps, each with what the character has so far. */
+export interface Step { id: string; title: string; summary: string; done: boolean }
+export function creationSteps(sheet: CharacterSheet, rules: SheetRules = sheetRules()): Step[] {
+  const scope = scopeOf(sheet, rules)
+  return rules.steps.map(s => ({ id: s.id, title: s.title, summary: say(s.summary, scope) ?? '', done: holds(s.done, scope) }))
 }

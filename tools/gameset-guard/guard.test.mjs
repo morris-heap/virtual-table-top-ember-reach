@@ -119,15 +119,18 @@ test('shipped.json reads adventure.json pointers at any depth, in lists too, and
   assert.throws(() => build(fakeRepo({ 'data/gamesets/testset/adventure.json': { foe: { tiers: 'testset.json#nope' } } }).root), /names nothing/)
 })
 
-test('shipped.json reads hero.json and sheet.json pointers too (VTTER-250)', () => {
+test('shipped.json reads hero.json, sheet.json and screen.json pointers too (VTTER-250, VTTER-255)', () => {
   const { root } = fakeRepo({
     'data/gamesets/testset/hero.json': { live: { properties: [{ id: 'armour', options: 'testset.json#roles' }] } },
+    'data/gamesets/testset/screen.json': { help: { crew: 'testset.json#roles' }, title: 'See rules.json#1 for more' },
     'data/gamesets/testset/sheet.json': { picks: [{ field: 'role', rows: 'testset.json#roles' }], maxima: { hull: 'role.hull + 1' } },
   })
-  const { hero, sheet } = build(root).gameSets.testset
+  const { hero, sheet, screen } = build(root).gameSets.testset
   const roles = [{ name: 'Sapper' }, { name: 'Plain' }]
   assert.deepEqual(hero.live.properties[0].options, roles)
   assert.deepEqual(sheet.picks[0].rows, roles)
+  assert.deepEqual(screen.help.crew, roles)
+  assert.equal(screen.title, 'See rules.json#1 for more', 'a text is not a pointer')
   assert.equal(sheet.maxima.hull, 'role.hull + 1', 'a formula is not a pointer')
 })
 

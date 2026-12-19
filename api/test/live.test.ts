@@ -4,7 +4,7 @@ import character from '../../data/character.json'
 import core from '../../data/core.json'
 import creation from '../../data/creation.json'
 import gameData from '../../data/game.json'
-import { derive } from '../../app/src/engine/sheet.ts'
+import { derive } from '../../app/src/engine/fixtures/emberreach.ts'
 import hero from '../../data/gamesets/emberreach/hero.json'
 import {
   apartElsewhere, applyHeroSet, clampToSheet, describeChange, emptyState, maximaOf, normalizeHero, normalizeTable, parseLiveChange,

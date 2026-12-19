@@ -2,8 +2,12 @@ import { describe, expect, it } from 'vitest'
 import { parseSheet } from '../../../api/src/sheet.ts'
 import character from '../../../data/character.json'
 import creation from '../../../data/creation.json'
-import { helpFor, RULES_URL } from './help.ts'
-import { derive, type CharacterSheet } from './sheet.ts'
+import { derive } from './fixtures/emberreach.ts'
+import { helpFor } from './help.ts'
+import type { CharacterSheet } from './sheet.ts'
+import { sheetRules } from './sheetScreen.ts'
+
+const RULES_URL = sheetRules().help.rules
 
 const TOPICS = [
   'name', 'player', 'level', 'ancestry', 'calling', 'background', 'oath', 'attributes', 'attribute:Might', 'attribute:Lore',

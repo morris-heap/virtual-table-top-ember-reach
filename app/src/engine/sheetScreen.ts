@@ -1,0 +1,328 @@
+// What a GameSet says about its character sheet's screen (VTTER-255): guided creation and the buttons that fill fields
+// in (`guide` and `actions` in data/gamesets/<id>/sheet.json), and how the sheet is drawn and explained (screen.json).
+// This file checks them when they load and knows only a fixed set of blocks, so it names no game's fields. Pure.
+import shipped from '../../../data/gamesets/shipped.json'
+import { columnOf, isObject, readSheetDefinition, sheetDefinition, type FieldType, type SheetDefinition, type SheetField } from '../../../api/src/sheet-definition.ts'
+import { checkFormula } from '../../../api/src/sheet-formula.ts'
+import { DEFAULT_GAME_SET } from './gameSets.ts'
+import { readText, type Text } from './sheetText.ts'
+
+/** Something a pick offers, such as a spell. Its other columns are the GameSet's. */
+export interface Item { name: string; [column: string]: unknown }
+
+/** A numbers field bought with points at the lowest level, and the pick whose bonus goes on one of its names. */
+export interface PointsGuide {
+  field: string
+  /** The points to spend, the most and how many may reach it, the lowest and how many. */
+  buy: { points: number; max: number; atMax: number; low: number; atLow: number }
+  /** The most one may be at the lowest level, bonus included. */
+  cap: number
+  bonus?: { pick: string; field: string; any: string; names: string; by: number }
+}
+/** A ranks field with a budget at the lowest level. */
+export interface RanksGuide { field: string; needs?: string; free: string; given: { pick: string; column: string; total?: number }[] }
+export interface Follow { pick: string; to: string; text: Text }
+/** What a pick lets the player choose for a list or rows field: its own column, one of `lists`, or `items`. */
+export interface Offer {
+  field: string; pick: string; column: string; allowed: string
+  lists?: Record<string, Item[]>; items?: Item[]; always?: string
+  extra?: { has: string; item: string; add: string }
+}
+export interface StepDef { id: string; title: string; summary: Text; done: string }
+export interface Action { needs: string; set: { to: string; formula?: string; text?: Text }[] }
+
+export interface Total { label: string; help?: string; value: string; max?: string; signed: boolean; note?: Text }
+export interface Input { field: string; label: string; help: string; id?: string; own: boolean; wide: boolean; pick: boolean; placeholder?: string }
+export interface Section { title: Text; sub?: Text; id?: string; help?: string; helpLabel?: string; blocks: Block[] }
+export interface Panel extends Section { label: string; when?: string }
+
+/** The blocks shared code can draw. A GameSet picks from these; a new one is a code change, never a GameSet's. */
+export type Block =
+  | { type: 'group' } & Section
+  | { type: 'totals'; items: Total[] }
+  // To read.
+  | { type: 'facts'; fields: string[] }
+  | { type: 'quote'; field: string }
+  | { type: 'pips'; field: string; label: string; on: string; off: string }
+  | { type: 'line'; items: { label: string; text: Text }[] }
+  | { type: 'text'; fields: string[]; quiet: boolean; empty: string }
+  | { type: 'table'; field: string; centre: string[]; empty: string }
+  | { type: 'items'; field: string; empty: string; lead?: { title: Text; text: Text } }
+  // To read and to fill in.
+  | { type: 'numbers'; field: string; nameHelp?: string; chip?: Text; left: string; tooHigh?: Text; bonusLabel?: Text; bonusHelp?: string }
+  | { type: 'slots'; field: string; count: string; empty: string; next: string; one: string }
+  | { type: 'ranks'; field: string; perRow: number; heads: string[] }
+  // To fill in.
+  | { type: 'inputs'; items: Input[]; action?: { id: string; label: Text } }
+  | { type: 'hint'; text: Text; when?: string; left?: string; live: boolean }
+  | { type: 'prose'; field: string; label: string; help: string; lines: number }
+  | { type: 'action'; id: string; label: Text }
+  | { type: 'rows'; field: string; one: string; columns: Record<string, { help?: string; placeholder?: string }> }
+  | { type: 'offers'; field: string }
+
+export interface Layout { identity: Block[]; columns: Panel[][] }
+export interface Topic { title: string; for: boolean; paragraphs: Text[]; math?: Text; rule: { label: Text; anchor: Text } }
+
+export interface SheetRules {
+  def: SheetDefinition
+  points?: PointsGuide
+  ranks?: RanksGuide
+  follows: Follow[]
+  offers: Offer[]
+  steps: StepDef[]
+  actions: Record<string, Action>
+  values: Record<string, unknown>
+  /** More columns for a pick's rows, by pick, column and row. */
+  columns: Record<string, Record<string, Record<string, unknown>>>
+  /** What a list of names does to a numbers field: a step for the first, the next for each repeat. */
+  marks?: { field: string; steps: unknown[]; text: string; title: string }
+  items: Record<string, { tag?: string; text?: string }>
+  view: Layout
+  edit: Layout
+  help: { rules: string; for: Text; topics: Record<string, Topic> }
+}
+
+const POINT_NAMES = ['left', 'complete', 'bonusChosen', 'tooHigh']
+const RANK_NAMES = ['used', 'total', 'left', 'locked']
+/** What a text may name besides the sheet's own fields. No pick or choice may take one, or a name would mean two things. */
+const PREFIXES = ['max', 'derived', 'levels', 'top', 'count', 'allowed', 'points', 'ranks', 'values']
+
+type Raw = Record<string, any>
+
+/** Reads a GameSet's sheet screen. Throws on anything shared code couldn't draw or work out, so a bad file fails its tests. */
+export function readSheetRules(def: SheetDefinition, sheetFile: unknown, screenFile: unknown): SheetRules {
+  const where = `${def.gameSet} screen`
+  const bad = (message: string): never => { throw new Error(`${where}: ${message}`) }
+  if (!isObject(sheetFile) || !isObject(screenFile)) return bad('not an object')
+  const guide = (sheetFile.guide ?? {}) as Raw
+  const raw = screenFile as Raw
+  const values: Raw = raw.values ?? {}
+  const columns: SheetRules['columns'] = raw.columns ?? {}
+  const topics: Raw = raw.help?.topics ?? {}
+
+  const field = (id: unknown, what: string, ...types: FieldType[]): string => {
+    const f = def.fields.find(x => x.id === id)
+    if (!f || (types.length && !types.includes(f.type))) bad(`${what} names ${String(id)}, which isn't a ${types.join(' or ') || 'field'}`)
+    return id as string
+  }
+  const pick = (id: unknown, what: string): string => {
+    if (!def.picks.some(p => p.field === id)) bad(`${what} names ${String(id)}, which isn't a pick`)
+    return id as string
+  }
+  const string = (v: unknown, what: string): string => (typeof v === 'string' ? v : bad(`${what} must be text`))
+  const list = (v: unknown, what: string): Raw[] => (Array.isArray(v) ? v : bad(`${what} must be a list`))
+  const clash = def.fields.find(f => (f.type === 'choice' || def.picks.some(p => p.field === f.id)) && PREFIXES.includes(f.id))
+  if (clash || def.fields.some(f => f.id === 'guided')) bad(`a field can't be called ${clash?.id ?? 'guided'}`)
+
+  const offered: string[] = (guide.offers ?? []).map((o: Raw) => o.field)
+  const ofType = (id: string, ...types: FieldType[]) => def.fields.some(f => f.id === id && types.includes(f.type))
+  /** Can a text or formula on the screen read this name? */
+  const known = (name: string): boolean => {
+    if (name === 'level' || name === 'guided' || Object.hasOwn(def.constants, name) || ofType(name, 'int', 'flag', 'text', 'choice')) return true
+    if (def.fields.some(f => f.type === 'numbers' && f.names.some(n => n.toLowerCase() === name))) return true
+    const dot = name.indexOf('.')
+    if (dot < 0) return false
+    const [head, rest] = [name.slice(0, dot), name.slice(dot + 1)]
+    switch (head) {
+      case 'max': return Object.hasOwn(def.maxima, rest)
+      case 'derived': return Object.hasOwn(def.derived, rest)
+      case 'levels': return rest === 'min' || rest === 'max'
+      case 'top': return ofType(rest, 'ranks')
+      case 'count': return ofType(rest, 'list', 'rows')
+      case 'allowed': return offered.includes(rest)
+      case 'points': return Boolean(guide.points) && POINT_NAMES.includes(rest)
+      case 'ranks': return Boolean(guide.ranks) && RANK_NAMES.includes(rest)
+      case 'values': return columnOf(values, rest) !== undefined
+    }
+    const choice = def.fields.find(f => f.id === head && f.type === 'choice')
+    if (choice) return Object.values(choice.optionRows).some(r => columnOf(r, rest) !== undefined)
+    const p = def.picks.find(x => x.field === head)
+    return Boolean(p) && (rest in p!.defaults || Boolean(columns[head]?.[rest]) || Object.values(p!.rows).some(r => columnOf(r, rest) !== undefined))
+  }
+  const formula = (v: unknown, what: string): string => {
+    const f = string(v, what)
+    checkFormula(f, known)
+    return f
+  }
+  const text = (v: unknown, what: string): Text => readText(v, `${where} ${what}`, known)
+  const maybe = <T>(v: unknown, read: (v: unknown, what: string) => T, what: string): T | undefined => (v === undefined ? undefined : read(v, what))
+  const topic = (v: unknown, what: string): string => (Object.hasOwn(topics, String(v)) ? (v as string) : bad(`${what} has no help topic ${String(v)}`))
+  const labelOf = (id: string) => def.fields.find(f => f.id === id)!.label
+
+  // Guided creation.
+  let points: PointsGuide | undefined
+  if (guide.points) {
+    const { buy, cap, bonus } = guide.points as Raw
+    if (![buy?.points, buy?.max, buy?.atMax, buy?.low, buy?.atLow, cap].every(Number.isInteger)) bad('points need whole numbers')
+    points = { field: field(guide.points.field, 'points', 'numbers'), buy, cap }
+    if (bonus) {
+      if (!Number.isInteger(bonus.by)) bad('a bonus needs a whole number')
+      points.bonus = {
+        pick: pick(bonus.pick, 'a bonus'), field: field(bonus.field, 'a bonus', 'choice', 'text'),
+        any: string(bonus.any, 'a bonus'), names: string(bonus.names, 'a bonus'), by: bonus.by,
+      }
+    }
+  }
+  let ranks: RanksGuide | undefined
+  if (guide.ranks) {
+    const g = guide.ranks as Raw
+    ranks = {
+      field: field(g.field, 'ranks', 'ranks'), needs: maybe(g.needs, v => field(v, 'ranks', 'text'), 'ranks'), free: formula(g.free, 'free ranks'),
+      given: list(g.given, 'given ranks').map(x => ({ pick: pick(x.pick, 'given ranks'), column: string(x.column, 'given ranks'), total: x.total })),
+    }
+  }
+  const offers = list(guide.offers ?? [], 'offers').map((o): Offer => {
+    const id = field(o.field, 'an offer', 'list', 'rows')
+    if (ofType(id, 'rows') && !def.fields.find(f => f.id === id)!.columns.some(c => c.id === 'name')) bad(`${id} needs a name column to be offered`)
+    const items = o.items ?? (o.lists ? Object.values(o.lists).flat() : [])
+    if (!items.every((i: unknown) => isObject(i) && typeof i.name === 'string')) bad(`what ${id} offers needs names`)
+    return {
+      field: id, pick: pick(o.pick, 'an offer'), column: string(o.column, 'an offer'), allowed: formula(o.allowed, 'an offer'),
+      lists: o.lists, items: o.items, always: o.always,
+      extra: o.extra && { has: field(o.extra.has, 'an offer', 'list'), item: string(o.extra.item, 'an offer'), add: formula(o.extra.add, 'an offer') },
+    }
+  })
+  const actions = Object.fromEntries(Object.entries((sheetFile.actions ?? {}) as Record<string, Raw>).map(([id, a]): [string, Action] => [id, {
+    needs: formula(a.needs, `action ${id}`),
+    set: list(a.set, `action ${id}`).map(s => ({
+      to: field(s.to, `action ${id}`), formula: maybe(s.formula, formula, `action ${id}`), text: maybe(s.text, text, `action ${id}`),
+    })),
+  }]))
+  const action = (id: unknown): string => (Object.hasOwn(actions, String(id)) ? (id as string) : bad(`no action ${String(id)}`))
+
+  // The screen.
+  const section = (s: Raw, mode: Mode, what: string): Section => ({
+    title: text(s.title, what), sub: maybe(s.sub, text, what), id: s.id, help: maybe(s.help, topic, what), helpLabel: s.helpLabel,
+    blocks: list(s.blocks, what).map(b => block(b, mode)),
+  })
+  const input = (i: Raw): Input => {
+    const id = field(i.field, 'an input', 'text', 'int', 'choice', 'flag')
+    return {
+      field: id, label: i.label ?? labelOf(id), help: topic(i.help, id), id: i.id, own: i.own === true, wide: i.wide === true,
+      pick: i.pick === true, placeholder: i.placeholder,
+    }
+  }
+  type Mode = 'view' | 'edit'
+  function block(b: Raw, mode: Mode): Block {
+    const view = mode === 'view'
+    const what = `a ${String(b.type)} block`
+    const empty = () => string(b.empty, what)
+    switch (b.type) {
+      case 'group': return { type: 'group', ...section(b, mode, what) }
+      case 'totals': return {
+        type: 'totals',
+        items: list(b.items, what).map(t => ({
+          label: string(t.label, what), help: maybe(t.help, topic, what), value: formula(t.value, what), max: maybe(t.max, formula, what),
+          signed: t.signed === true, note: maybe(t.note, text, what),
+        })),
+      }
+      case 'numbers': {
+        const guided = !view && points?.field === b.field
+        if (guided && points!.bonus && (!b.bonusLabel || !b.bonusHelp)) bad(`${what} needs a bonusLabel and bonusHelp`)
+        const f = field(b.field, what, 'numbers')
+        if (b.nameHelp) for (const n of def.fields.find(x => x.id === f)!.names) topic(`${b.nameHelp}:${n}`, what)
+        return {
+          type: 'numbers', field: f, nameHelp: b.nameHelp, chip: maybe(b.chip, text, what), left: b.left ?? '',
+          tooHigh: maybe(b.tooHigh, text, what), bonusLabel: maybe(b.bonusLabel, text, what), bonusHelp: maybe(b.bonusHelp, topic, what),
+        }
+      }
+      case 'slots': return {
+        type: 'slots', field: field(b.field, what, 'list'), count: formula(b.count, what), empty: b.empty ?? '', next: b.next ?? '', one: b.one ?? labelOf(b.field),
+      }
+      case 'ranks': return { type: 'ranks', field: field(b.field, what, 'ranks'), perRow: b.perRow ?? 3, heads: b.heads ?? [labelOf(b.field), ''] }
+    }
+    if (view) switch (b.type) {
+      case 'facts': return { type: 'facts', fields: list(b.fields, what).map(f => field(f, what, 'text', 'int', 'choice')) }
+      case 'quote': return { type: 'quote', field: field(b.field, what, 'text') }
+      case 'pips': return { type: 'pips', field: field(b.field, what, 'int'), label: string(b.label, what), on: string(b.on, what), off: string(b.off, what) }
+      case 'line': return { type: 'line', items: list(b.items, what).map(i => ({ label: string(i.label, what), text: text(i.text, what) })) }
+      case 'text': return { type: 'text', fields: list(b.fields, what).map(f => field(f, what, 'text')), quiet: b.quiet === true, empty: empty() }
+      case 'table': return { type: 'table', field: field(b.field, what, 'rows'), centre: b.centre ?? [], empty: empty() }
+      case 'items': return {
+        type: 'items', field: field(b.field, what, 'list'), empty: empty(),
+        lead: b.lead && { title: text(b.lead.title, what), text: text(b.lead.text, what) },
+      }
+    }
+    else switch (b.type) {
+      case 'inputs': return {
+        type: 'inputs', items: list(b.items, what).map(input),
+        action: b.action && { id: action(b.action.id), label: text(b.action.label, what) },
+      }
+      case 'hint': return { type: 'hint', text: text(b.text, what), when: maybe(b.when, formula, what), left: maybe(b.left, formula, what), live: b.live === true }
+      case 'prose': return { type: 'prose', field: field(b.field, what, 'text'), label: b.label ?? labelOf(b.field), help: topic(b.help, what), lines: b.lines ?? 3 }
+      case 'action': return { type: 'action', id: action(b.id), label: text(b.label, what) }
+      case 'rows': {
+        for (const c of Object.values((b.columns ?? {}) as Record<string, Raw>)) maybe(c.help, topic, what)
+        return { type: 'rows', field: field(b.field, what, 'rows'), one: string(b.one, what), columns: b.columns ?? {} }
+      }
+      case 'offers': return offered.includes(b.field) ? { type: 'offers', field: b.field } : bad(`nothing is offered for ${String(b.field)}`)
+    }
+    return bad(`the ${mode} can't draw ${what}`)
+  }
+  const layout = (mode: Mode): Layout => ({
+    identity: list(raw[mode]?.identity, `${mode} identity`).map(b => block(b, mode)),
+    columns: list(raw[mode]?.columns, `${mode} columns`).map(c => list(c, `${mode} columns`).map(p => ({
+      ...section(p, mode, `panel ${String(p.label)}`), label: string(p.label, 'a panel'), when: maybe(p.when, formula, 'a panel'),
+    }))),
+  })
+  const view = layout('view')
+  const edit = layout('edit')
+
+  // A step takes the player to the part of the editor that carries its id.
+  const places: unknown[] = []
+  const place = (s: { id?: string; blocks?: Block[] }) => {
+    places.push(s.id)
+    for (const b of s.blocks ?? []) {
+      if (b.type === 'group') place(b)
+      if (b.type === 'inputs') for (const i of b.items) places.push(i.id)
+    }
+  }
+  place({ blocks: edit.identity })
+  edit.columns.flat().forEach(place)
+  const steps = list(guide.steps ?? [], 'steps').map((s): StepDef => {
+    if (!places.includes(s.id)) bad(`step ${String(s.id)} is nowhere in the editor`)
+    return { id: s.id, title: string(s.title, 'a step'), summary: text(s.summary, `step ${s.id}`), done: formula(s.done, `step ${s.id}`) }
+  })
+
+  const marks = raw.marks as SheetRules['marks']
+  if (marks) {
+    field(marks.field, 'marks', 'list')
+    if (!list(marks.steps, 'marks').length) bad('marks need steps')
+  }
+  for (const id of ['name', 'level']) topic(id, 'the header')
+  return {
+    def, points, ranks, offers, actions, steps, values, columns, marks, view, edit,
+    follows: list(guide.follows ?? [], 'follows').map(f => ({ pick: pick(f.pick, 'follows'), to: field(f.to, 'follows', 'text'), text: text(f.text, 'follows') })),
+    items: raw.items ?? {},
+    help: {
+      rules: string(raw.help?.rules, 'help'), for: text(raw.help.for ?? [], 'help'),
+      topics: Object.fromEntries(Object.entries(topics).map(([id, t]: [string, Raw]): [string, Topic] => [id, {
+        title: string(t.title, `help ${id}`), for: t.for === true, paragraphs: list(t.paragraphs, `help ${id}`).map(p => text(p, `help ${id}`)),
+        math: maybe(t.math, text, `help ${id}`), rule: { label: text(t.rule?.label, `help ${id}`), anchor: text(t.rule?.anchor, `help ${id}`) },
+      }])),
+    },
+  }
+}
+
+export const fieldOf = (rules: SheetRules, id: string): SheetField => rules.def.fields.find(f => f.id === id)!
+
+/** Every shipped GameSet with a sheet and a screen for it (through data/gamesets/shipped.json). */
+const RULES = new Map<string, SheetRules>(
+  Object.entries(shipped.gameSets as Record<string, { sheet?: unknown; screen?: unknown }>)
+    .filter(([, g]) => g.sheet && g.screen)
+    .map(([id, g]) => [id, readSheetRules(sheetDefinition(id), g.sheet, g.screen)]),
+)
+
+export const findSheetRules = (gameSet: string) => RULES.get(gameSet)
+
+export function sheetRules(gameSet: string = DEFAULT_GAME_SET): SheetRules {
+  const rules = RULES.get(gameSet)
+  if (!rules) throw new Error(`No character sheet screen for GameSet "${gameSet}"`)
+  return rules
+}
+
+/** Adds a GameSet's screen for a test, and returns the way to take it out again. */
+export function registerSheetRules(gameSet: string, sheetFile: unknown, screenFile: unknown): () => void {
+  RULES.set(gameSet, readSheetRules(readSheetDefinition(gameSet, sheetFile), sheetFile, screenFile))
+  return () => { RULES.delete(gameSet) }
+}

@@ -1,12 +1,16 @@
 {
-  "$comment": "Emberreach's character sheet (VTTER-250; rules/core-rules.md §3, §4, §6.6, §6.7, §7, sheets/character-sheet.md). Shared code (api/src/sheet-definition.ts, sheet.ts, sheet-maxima.ts and the app's character lists and new character form) reads this through data/gamesets/shipped.json and names none of it, so another GameSet brings its own sheet. A value written \"file.json#path\" is read from /data at any depth, so the numbers stay in one place. Every sheet also has a name, a level, the rules version it was saved under and the left-play mark (hero.json): those are the header, not listed here. A field's `id` is its stored attribute, so never rename one.",
+  "$comment": "Emberreach's character sheet (VTTER-250; rules/core-rules.md §3, §4, §6.6, §6.7, §7, sheets/character-sheet.md). Shared code (api/src/sheet-definition.ts, sheet.ts, sheet-maxima.ts and the app's character lists, new character form and sheet) reads this through data/gamesets/shipped.json and names none of it, so another GameSet brings its own sheet. A value written \"file.json#path\" is read from /data at any depth, so the numbers stay in one place. Every sheet also has a name, a level, the rules version it was saved under and the left-play mark (hero.json): those are the header, not listed here. A field's `id` is its stored attribute, so never rename one.",
   "rulesVersion": "core.json#version",
   "levels": "character.json#levels",
 
-  "$picksComment": "A field whose value names a row of a table. A formula reads the row's columns as `field.column`. `defaults` are the columns a row may leave out, and what they are before a row is picked; any other column reads as nothing until then.",
+  "$picksComment": "A field whose value names a row of a table. A formula reads the row's columns as `field.column`. `defaults` are the columns a row may leave out, and what they are before a row is picked; any other column reads as nothing until then. `names` may be left out: every row, in order. `rows` may be a list of rows that each have a `name`.",
   "picks": [
-    { "field": "ancestry", "names": "character.json#ancestries", "rows": "creation.json#ancestries", "defaults": { "extraWoundSlots": 0 } },
-    { "field": "calling", "names": "character.json#callings", "rows": "creation.json#callings" }
+    { "field": "ancestry", "names": "character.json#ancestries", "rows": "creation.json#ancestries", "defaults": { "extraWoundSlots": 0, "extraSkillRanks": 0, "extraTalents": 0 } },
+    {
+      "field": "calling", "names": "character.json#callings", "rows": "creation.json#callings",
+      "defaults": { "casting.startingSpells": 0, "casting.perLevel": 0, "alchemy.startingMinerals": 0, "alchemy.extraMinerals.count": 0 }
+    },
+    { "field": "background", "rows": "creation.json#backgrounds" }
   ],
 
   "$constantsComment": "Numbers from /data that the formulas below name.",
@@ -15,7 +19,14 @@
     "topRank": "character.json#skillRank.max",
     "topRankAtLevel7": "character.json#skillRank.maxAtLevel7",
     "capBase": "core.json#chips.capBase",
-    "capPerLevel": "core.json#chips.capPerLevel"
+    "capPerLevel": "core.json#chips.capPerLevel",
+    "shieldDodge": "character.json#shieldDodge",
+    "zonesPerMove": "creation.json#speed",
+    "freeSkillRanks": "creation.json#freeSkillRanks",
+    "backgroundSkillRanks": "creation.json#backgroundSkillRanks",
+    "talentsAtLevel1": "creation.json#talentsAtLevel1",
+    "talentsPerLevel": "creation.json#talentsPerLevel",
+    "startingSilver": "creation.json#startingSilver"
   },
 
   "$fieldsComment": "Types: text (min to max characters), int (min to max), choice (one of options; `blank` allows none), flag, numbers (a whole number for each name, stored under its lowercase name), ranks (a rank for any of the names; `max` is a formula), list (of text or of options) and rows (a list of columns, themselves text or int). A column's `legacy` reads the number an older sheet stored in its place.",
@@ -74,6 +85,13 @@
     "chipCap": "capBase + level * capPerLevel"
   },
 
+  "$derivedComment": "Other numbers the sheet works out (§3.5), as formulas. A choice whose options are rows can be read as `field.column`, and a flag as a test.",
+  "derived": {
+    "dodge": "grace + armor.dodge + if(shield, shieldDodge, 0)",
+    "will": "spirit",
+    "speed": "zonesPerMove"
+  },
+
   "$summaryComment": "The fields a character's one-line summary shows after its level, in order. Everyone at a Game's table sees them.",
   "summary": ["ancestry", "calling"],
 
@@ -81,5 +99,67 @@
   "create": [
     { "field": "ancestry", "missing": "Pick an Ancestry.", "gives": [{ "kind": "lone", "column": "bonus.attributes", "to": "ancestryBonus", "raise": "attributes", "by": 1 }] },
     { "field": "calling", "missing": "Pick a Calling.", "gives": [{ "kind": "copy", "column": "skills", "to": "skills" }] }
-  ]
+  ],
+
+  "$guideComment": "Guided creation at the lowest level, and what picking something changes (VTTER-255), read by the app (app/src/engine/sheetScreen.ts). Text is a template, described in screen.json. `points`: a numbers field bought with points (§3.1), and the pick whose bonus goes on one of its names. `ranks`: a ranks field with a budget (§3 step 4): `free` ranks, plus what each pick gives. A column that lists names shares `total` between them; `needs` is the field to fill in before any are spent. `follows`: text that changes with a pick until the player writes their own. `offers`: what a pick lets the player choose for a list or rows field, and how many (`allowed`, plus `extra` when the field it `has` holds that item); `always` is added with the pick. `steps`: done when their formula says so.",
+  "guide": {
+    "points": {
+      "field": "attributes", "buy": "creation.json#attributePoints", "cap": "creation.json#ancestryCapAtLevel1",
+      "bonus": { "pick": "ancestry", "field": "ancestryBonus", "any": "bonus.any", "names": "bonus.attributes", "by": 1 }
+    },
+    "ranks": {
+      "field": "skills", "needs": "background", "free": "freeSkillRanks + ancestry.extraSkillRanks",
+      "given": [
+        { "pick": "calling", "column": "skills" },
+        { "pick": "background", "column": "skills", "total": "creation.json#backgroundSkillRanks" }
+      ]
+    },
+    "follows": [
+      { "pick": "calling", "to": "signature", "text": "{calling.signature}" },
+      { "pick": "background", "to": "contacts", "text": "{background.contact} (from {background})" }
+    ],
+    "offers": [
+      { "field": "talents", "pick": "calling", "column": "talents", "allowed": "talentsAtLevel1 + (level - 1) * talentsPerLevel + ancestry.extraTalents" },
+      {
+        "field": "spells", "pick": "calling", "column": "casting.list", "lists": "creation.json#spellLists", "always": "casting.always",
+        "allowed": "calling.casting.startingSpells + (level - 1) * calling.casting.perLevel"
+      },
+      {
+        "field": "minerals", "pick": "calling", "column": "alchemy", "items": "creation.json#minerals.common", "allowed": "calling.alchemy.startingMinerals",
+        "extra": { "has": "talents", "item": "alchemy.extraMinerals.talent", "add": "calling.alchemy.extraMinerals.count" }
+      }
+    ],
+    "steps": [
+      { "id": "ancestry", "title": "Ancestry", "summary": ["{ancestry}", "pick one"], "done": "ancestry.trait" },
+      { "id": "calling", "title": "Calling", "summary": ["{calling}", "pick one"], "done": "calling.kit" },
+      {
+        "id": "attributes", "title": "Attributes", "done": "points.complete",
+        "summary": [
+          { "when": "points.left == 0 and not points.bonusChosen", "text": "choose a bonus" },
+          { "when": "points.left == 1", "text": "1 point left" },
+          "{points.left} points left"
+        ]
+      },
+      { "id": "background", "title": "Background", "summary": ["{background}", "pick one"], "done": "background" },
+      { "id": "skills", "title": "Skills", "summary": "{ranks.used} of {ranks.total} ranks", "done": "calling.grit.base > 0 and ranks.left == 0" },
+      { "id": "gear", "title": "Gear", "summary": ["{calling.kit|first}", "from your kit"], "done": "gear" },
+      { "id": "numbers", "title": "Numbers", "summary": "fill Grit & Ember", "done": "grit == max.grit and ember == max.ember" },
+      { "id": "oath", "title": "Oath", "summary": [{ "when": "oath", "text": "written" }, "not yet"], "done": "oath" }
+    ]
+  },
+
+  "$actionsComment": "Buttons that fill fields in. One works when its `needs` formula has an answer, and sets each field to a formula or a text; one with no answer is left alone.",
+  "actions": {
+    "kit": {
+      "needs": "calling.kit",
+      "set": [
+        { "to": "armor", "formula": "calling.armor" },
+        { "to": "shield", "formula": "calling.shield" },
+        { "to": "silver", "formula": "startingSilver" },
+        { "to": "supplyDie", "text": "{values.supplyDice|first}" },
+        { "to": "gear", "text": "{calling.kit}. Backpack, bedroll, rope, torches, Supply die {values.supplyDice|first}." }
+      ]
+    },
+    "full": { "needs": "max.grit", "set": [{ "to": "grit", "formula": "max.grit" }, { "to": "ember", "formula": "max.ember" }] }
+  }
 }
