@@ -1,9 +1,10 @@
 // The adventures that ship with the game (data/adventures), served only by the API (VTTER-237).
-// They used to be bundled into the app, which put every scene and secret in every browser. Add a new file here only:
-// the app reads the list from `GET /built-ins`.
-import pocketwarden from '../../data/adventures/pocketwarden.json'
+// They used to be bundled into the app, which put every scene and secret in every browser. A new one is a new file in
+// data/adventures, gathered into data/gamesets/built-ins.json by tools/gameset-guard/shipped.mjs (VTTER-252): no code
+// changes, and the app reads the list from `GET /built-ins`. Never import this file in the app.
+import builtIns from '../../data/gamesets/built-ins.json'
 import { gameSetOfAdventure, type Enemy, type Npc, type Scene } from './adventure.ts'
-import { builtInId, migrateAdventure } from './migrate.ts'
+import { migrateAdventure } from './migrate.ts'
 
 /** A built-in adventure in full: scenes, foes, NPCs with their secrets. Only a GM, a solo player or the spoiler button gets this. */
 export interface BuiltInAdventure {
@@ -20,18 +21,30 @@ export interface BuiltInAdventure {
   hooks: string[]
   enemies: Enemy[]
   npcs: Npc[]
+  /** Ids it had before a rename, which saved Games and links may still hold. Never sent. */
+  formerIds?: string[]
 }
 
 /** What anyone may read of a built-in adventure before choosing it: no scenes, foes, NPCs or hooks. */
 export type BuiltInSummary = Pick<BuiltInAdventure, 'id' | 'gameSet' | 'title' | 'summary' | 'levelMin' | 'levelMax' | 'hours' | 'soloPlayable'>
 
 // A file may still write a scene's one `text` field (VTTER-222): it is read as GM notes, as a saved adventure's is.
-const ALL: BuiltInAdventure[] = [pocketwarden]
-  .map(a => migrateAdventure(a as unknown as BuiltInAdventure))
+const ALL: BuiltInAdventure[] = (builtIns.adventures as unknown as BuiltInAdventure[])
+  .map(a => migrateAdventure(a))
   .map(a => ({ ...a, gameSet: gameSetOfAdventure(a) }))
 
-/** Ids of the built-in adventures. Old ids are in `BUILT_IN_ALIASES` (migrate.ts). */
+/** Ids of the built-in adventures. An id one had before is in its file's `formerIds`. */
 export const BUILT_IN_IDS: string[] = ALL.map(a => a.id)
+
+const FORMER_IDS = new Map(ALL.flatMap(a => (a.formerIds ?? []).map(old => [old, a.id] as const)))
+
+/**
+ * Today's id for a built-in adventure (VTTER-199); any other id, as it is. A Game's adventure reference is translated
+ * when it is read or saved, and the app accepts an old id in a link.
+ */
+export function builtInId(id: string): string {
+  return FORMER_IDS.get(id) ?? id
+}
 
 /** A built-in adventure by id. An old id (a Game or a link from before a rename) finds the adventure it became. */
 export function findBuiltIn(slug: string): BuiltInAdventure | undefined {

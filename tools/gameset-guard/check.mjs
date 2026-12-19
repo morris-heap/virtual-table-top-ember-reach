@@ -4,7 +4,7 @@
 //   node tools/gameset-guard/check.mjs --prune   drops allow-list entries the code no longer needs (never adds one)
 //   node tools/gameset-guard/check.mjs --base <allow.json from the base branch>
 //                                                also fails if allow.json lists anything the base branch's didn't
-// It also fails when data/gamesets/shipped.json is out of date (shipped.mjs writes it).
+// It also fails when data/gamesets/shipped.json or built-ins.json is out of date (shipped.mjs writes them).
 
 import { readFileSync, writeFileSync } from 'node:fs'
 import { ALLOW_PATH, RULE, check, readAllow } from './guard.mjs'
@@ -58,7 +58,7 @@ for (const s of result.stale) {
 }
 if (!upToDate()) {
   failed = true
-  console.error('data/gamesets/shipped.json is out of date with data/gamesets/<id>/. Run `node tools/gameset-guard/shipped.mjs`.')
+  console.error('data/gamesets/shipped.json or built-ins.json is out of date with data/gamesets/<id>/ or data/adventures/. Run `node tools/gameset-guard/shipped.mjs`.')
 }
 for (const b of result.bad) {
   failed = true

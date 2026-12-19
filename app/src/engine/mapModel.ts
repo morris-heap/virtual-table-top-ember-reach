@@ -267,19 +267,19 @@ export function migrateMap(raw: MapDoc): MapDoc {
   const v = raw.schemaVersion ?? 1
   if (v > MAP_SCHEMA_VERSION) throw new MapTooNewError()
   if (v < 2) raw = { ...raw, gameSet: DEFAULT_GAME_SET }
-  return { ...raw, schemaVersion: MAP_SCHEMA_VERSION, objects: (raw.objects ?? []).map(toCurrentKind) }
+  return { ...raw, schemaVersion: MAP_SCHEMA_VERSION, objects: (raw.objects ?? []).map(o => toCurrentKind(o, raw.gameSet)) }
 }
 
 /**
  * Start and Exit were Static Objects before VTTER-127. They are Portals now. A material on a kind that doesn't pick
  * one is dropped.
  */
-function toCurrentKind(o: MapObject): MapObject {
+function toCurrentKind(o: MapObject, gameSet: string): MapObject {
   const type = typeDef(o.type)
   const out = type?.marker && o.kind === 'static' ? { ...o, kind: type.kind } : { ...o }
   if (!picksMaterial(out.kind)) delete out.material
-  // A foe renamed for v0.30 (VTTER-200) keeps its Entity pointing at it.
-  return migrateFoeRef(out)
+  // An Entity keeps pointing at a foe its GameSet renamed (VTTER-200).
+  return migrateFoeRef(out, gameSet)
 }
 
 /** An empty map: one cavern Enclosure with a rock floor would be presumptuous, so it really is empty. */

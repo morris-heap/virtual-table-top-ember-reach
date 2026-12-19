@@ -146,21 +146,22 @@ export function migrateMap<T extends { schemaVersion?: number }>(raw: T): T & { 
   // v1 → v2: maps made before GameSets are Emberreach's.
   const out = v < 2 ? { ...raw, gameSet: mapData.defaultGameSet, schemaVersion: SCHEMA_VERSION } : { ...raw, schemaVersion: SCHEMA_VERSION }
   const { objects } = out as { objects?: unknown }
-  return Array.isArray(objects) ? { ...out, objects: objects.map(toCurrentKind) } : out
+  const { gameSet } = out as { gameSet?: unknown }
+  return Array.isArray(objects) ? { ...out, objects: objects.map(o => toCurrentKind(o, gameSet)) } : out
 }
 
 /**
  * Start and Exit were Static Objects before VTTER-127. They are Portals now. A material on a kind that doesn't pick
  * one (a Surface, an Entity) is dropped.
  */
-function toCurrentKind(raw: unknown): unknown {
+function toCurrentKind(raw: unknown, gameSet: unknown): unknown {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return raw
   const o = { ...(raw as { type?: unknown; kind?: unknown; material?: unknown }) }
   const type = typeof o.type === 'string' ? TYPES.get(o.type) : undefined
   if (type?.marker && o.kind === 'static') o.kind = type.kind
   if (typeof o.kind === 'string' && !mapData.materialKinds.includes(o.kind)) delete o.material
-  // A foe renamed for v0.30 (VTTER-200) keeps its Entity pointing at it.
-  return migrateFoeRef(o)
+  // An Entity keeps pointing at a foe its GameSet renamed (VTTER-200).
+  return migrateFoeRef(o, gameSet)
 }
 
 function value(spec: ValueSpec, v: unknown, where: string): PropValue {

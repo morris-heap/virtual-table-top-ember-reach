@@ -84,8 +84,6 @@ export interface AdventureRules {
     /** What the editor says about the stat block, and about its Attributes. */
     help?: string
     attributesHelp?: string
-    /** The editor offers the enemy and NPC libraries, which are this GameSet's (data/bestiary.json). */
-    library?: { searchHint: string }
     fields: FoeField[]
   }
 }

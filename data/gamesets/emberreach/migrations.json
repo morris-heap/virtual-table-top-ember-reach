@@ -1,0 +1,119 @@
+{
+  "$comment": "How Emberreach's saved data reads under today's names (VTTER-173, VTTER-199, VTTER-200, VTTER-180; moved here by VTTER-252). api/src/migrate.ts applies it whenever a hero, an adventure or a map is read or saved, and names none of it. Every value is an exact match of text from our own catalogue, so it is safe to run twice and never rewrites what a player typed. `sheet` steps run in order: each gives a sheet `field` its new `values`, in a text, in each entry of a list, in one `column` of a list's rows (only rows that match `where`), or in each line of a text (`lines`); `when` limits a step to a hero whose fields, after the steps above it, say so. `rulesVersion` replaces an older one. `foes` holds, by old name, a foe's new name, its lines (null drops one) and its text fields (`texts`, by field); `anyFoe` lines are translated on every foe. `foeAttributes` are filled with 0 on a foe or NPC saved without them. Add to this file when a catalogue name changes; never remove an entry while saved data may hold it.",
+  "rulesVersion": "core.json#version",
+  "sheet": [
+    {
+      "field": "calling",
+      "values": {
+        "Warden": "Anchor",
+        "Blade": "Reachblade",
+        "Hexer": "Rifter",
+        "Mender": "Flamekeeper",
+        "Pathfinder": "Driftchaser"
+      }
+    },
+    {
+      "field": "background",
+      "values": {
+        "Ash-farmer": "Drift-farmer",
+        "Forge-scavenger": "Scar-miner",
+        "Temple foundling": "Flamekeeper foundling",
+        "Disgraced noble": "Anchorhold noble",
+        "Caravan guard": "Convoy marine",
+        "Street performer": "Harbor busker",
+        "Hedge scholar": "Reach scholar",
+        "Deserter": "Node-war deserter"
+      }
+    },
+    {
+      "field": "contacts",
+      "lines": true,
+      "values": {
+        "A village elder who owes you a favor (from Ash-farmer)": "Your home island's elder, if you can find the island again (from Drift-farmer)",
+        "A fence in the Ruin Market (from Forge-scavenger)": "A fence in the Scar Market who buys strange stones, no questions asked (from Scar-miner)",
+        "A priest of the Last Flame (from Temple foundling)": "A Flamekeeper priest (from Flamekeeper foundling)",
+        "An estranged sibling at court (from Disgraced noble)": "An estranged sibling at court (from Anchorhold noble)",
+        "A merchant who trusts you (from Caravan guard)": "A Tether merchant who trusts you (from Convoy marine)",
+        "A gossip who hears everything (from Street performer)": "A gossip who hears every sailor's tale (from Harbor busker)",
+        "A rival academic (from Hedge scholar)": "A rival scholar with a competing theory of the Reach (from Reach scholar)",
+        "An old squad-mate, still enlisted (from Deserter)": "An old squad-mate, still fighting for the node (from Node-war deserter)"
+      }
+    },
+    {
+      "field": "talents",
+      "when": {
+        "calling": "Kilnheart"
+      },
+      "values": {
+        "Last Spark": "Flashpoint"
+      }
+    },
+    {
+      "field": "talents",
+      "when": {
+        "calling": "Driftchaser"
+      },
+      "values": {
+        "Guide": "Dead Reckoning"
+      }
+    },
+    {
+      "field": "spells",
+      "column": "name",
+      "values": {
+        "Forge Lance": "Reach Lance"
+      }
+    },
+    {
+      "field": "spells",
+      "column": "effect",
+      "where": {
+        "name": "Mindspike"
+      },
+      "values": {
+        "2d6 psychic damage, target takes a Bane on its next action": "2d6 psychic damage, target takes a Peril on its next action"
+      }
+    },
+    {
+      "field": "spells",
+      "column": "effect",
+      "where": {
+        "name": "Radiant Lash"
+      },
+      "values": {
+        "1d8 radiant damage. Undead take a Bane next turn": "1d8 radiant damage. Soulless foes take a Peril next turn",
+        "1d8 radiant damage. Undead take a Peril next turn": "1d8 radiant damage. Soulless foes take a Peril next turn"
+      }
+    },
+    {
+      "field": "spells",
+      "column": "effect",
+      "where": {
+        "name": "Smite the Dark"
+      },
+      "values": {
+        "3d6 radiant damage, doubled against undead": "3d6 radiant damage, doubled against Soulless foes"
+      }
+    },
+    {
+      "field": "spells",
+      "column": "effect",
+      "where": {
+        "name": "Bless"
+      },
+      "values": {
+        "Boon on their next Test": "Plunder on their next Test"
+      }
+    },
+    {
+      "field": "attacks",
+      "column": "name",
+      "values": {
+        "Forge Lance": "Reach Lance"
+      }
+    }
+  ],
+  "foes": "foe-renames.json#foes",
+  "anyFoe": "foe-renames.json#anyFoe",
+  "foeAttributes": "core.json#attributes"
+}

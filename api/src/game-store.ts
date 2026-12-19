@@ -6,7 +6,7 @@
 // Get, BatchGet, Query, Update and Delete are used; the Lambda role grants exactly those
 // (infra/lib/api-stack.ts). Add an action there before calling anything new here.
 import { DeleteCommand, GetCommand, QueryCommand, UpdateCommand, type DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb'
-import { builtInId } from './migrate.ts'
+import { builtInId } from './built-in.ts'
 import gameData from '../../data/game.json'
 import { nameKey, type GameDraft, type GameRecord } from './game.ts'
 import { NameTaken, type GameStore } from './handler.ts'

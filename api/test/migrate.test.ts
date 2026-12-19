@@ -1,11 +1,11 @@
 // Heroes saved before rules v0.29 (VTTER-173) or v0.30 (VTTER-199): the old names and spell text change on every read and save.
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import bestiary from '../../data/bestiary.json'
 import core from '../../data/core.json'
 import creation from '../../data/creation.json'
 import foeRenames from '../../data/foe-renames.json'
 import { parseAdventure } from '../src/adventure.ts'
-import { migrateAdventure, migrateFoe, migrateFoeRef, migrateSheet, olderRules } from '../src/migrate.ts'
+import { migrateAdventure, migrateFoe, migrateFoeRef, migrateSheet, olderRules, registerMigrations, renamedFoe } from '../src/migrate.ts'
 import { parseSheet } from '../src/sheet.ts'
 
 const old = {
@@ -128,11 +128,13 @@ describe('migrating saved foes to the v0.30 bestiary (VTTER-200)', () => {
 
   it('gives every old bestiary foe a name the bestiary has, and every line the new block has', () => {
     for (const [old, entry] of Object.entries(foeRenames.foes)) {
-      const { name, lines } = entry as { name: string; lines: Record<string, string | null>; damage?: Record<string, string> }
+      const { name, lines, texts = {} } = entry as { name: string; lines: Record<string, string | null>; texts?: Record<string, Record<string, string>> }
       expect(bestiaryNames, old).toContain(name)
       const now = bestiary.enemies.find(e => e.name === name)!
       for (const line of Object.values(lines)) if (line !== null) expect([...now.traits, ...now.dread], `${old}: ${line}`).toContain(line)
-      for (const damage of Object.values((entry as { damage?: Record<string, string> }).damage ?? {})) expect(damage, old).toBe(now.damage)
+      for (const [field, values] of Object.entries(texts)) {
+        for (const text of Object.values(values)) expect(text, `${old}: ${field}`).toBe((now as Record<string, unknown>)[field])
+      }
     }
   })
 
@@ -171,5 +173,64 @@ describe('migrating saved foes to the v0.30 bestiary (VTTER-200)', () => {
 
   it('renames the foes of an adventure saved from a tab still running the old app', () => {
     expect(parseAdventure({ title: 'x', enemies: [saved] }).enemies[0].name).toBe('Grubbin')
+  })
+})
+
+describe('migrations are the GameSet\'s (VTTER-252)', () => {
+  const undo: (() => void)[] = []
+  afterEach(() => { undo.splice(0).forEach(u => u()) })
+  const add = () => undo.push(registerMigrations('testset', {
+    rulesVersion: '2.0',
+    sheet: [
+      { field: 'job', values: { Cook: 'Chef' } },
+      { field: 'tricks', when: { job: 'Chef' }, values: { Boil: 'Simmer' } },
+      { field: 'diary', lines: true, values: { 'Old line': 'New line' } },
+      { field: 'kit', column: 'note', where: { name: 'Pan' }, values: { Dull: 'Shiny' } },
+    ],
+    foes: { Rust: { name: 'Patina', lines: { Creaks: 'Groans', Gone: null }, texts: { bite: { hard: 'soft' } } } },
+    anyFoe: { Wet: 'Damp' },
+    foeAttributes: ['Brawn'],
+  }))
+
+  it('applies a made-up GameSet\'s sheet steps in order, and only to its heroes', () => {
+    add()
+    const hero = {
+      rulesVersion: '1.9', job: 'Cook', tricks: ['Boil', 'Fry'], diary: 'Old line\nOld line, mine',
+      kit: [{ name: 'Pan', note: 'Dull' }, { name: 'Pot', note: 'Dull' }],
+    }
+    expect(migrateSheet(hero, 'testset')).toEqual({
+      rulesVersion: '2.0', job: 'Chef', tricks: ['Simmer', 'Fry'], diary: 'New line\nOld line, mine',
+      kit: [{ name: 'Pan', note: 'Shiny' }, { name: 'Pot', note: 'Dull' }],
+    })
+    expect(migrateSheet({ job: 'Baker', tricks: ['Boil'] }, 'testset').tricks).toEqual(['Boil'])
+    expect(migrateSheet({ calling: 'Hexer' }, 'testset')).toEqual({ calling: 'Hexer' })
+    expect(migrateSheet({ job: 'Cook' })).toEqual({ job: 'Cook' })
+  })
+
+  it('renames its foes, their own line and text fields, and its maps\' references', () => {
+    add()
+    const foe = { name: 'Rust', habits: ['Creaks', 'Gone', 'Wet', 'Mine'], bite: 'hard' }
+    const saved = { gameSet: 'testset', enemies: [foe], npcs: [{ name: 'Ann' }] }
+    expect(migrateAdventure(saved)).toEqual({
+      gameSet: 'testset',
+      enemies: [{ name: 'Patina', habits: ['Groans', 'Damp', 'Mine'], bite: 'soft', attributes: { brawn: 0 } }],
+      npcs: [{ name: 'Ann', attributes: { brawn: 0 } }],
+    })
+    expect(migrateFoeRef({ ref: { foe: 'Rust' } }, 'testset')).toEqual({ ref: { foe: 'Patina' } })
+    expect(migrateFoeRef({ ref: { foe: 'Rust' } })).toEqual({ ref: { foe: 'Rust' } })
+  })
+
+  it('leaves the data of a GameSet with no migrations alone', () => {
+    const oldFoe = Object.keys(foeRenames.foes)[0]
+    expect(migrateFoeRef({ ref: { foe: oldFoe } }, 'nothing-here')).toEqual({ ref: { foe: oldFoe } })
+    expect(migrateSheet(old, 'nothing-here')).toEqual(old)
+  })
+
+  it('reads a name every JavaScript object has as a name, not a rename', () => {
+    for (const name of ['constructor', 'toString', '__proto__']) {
+      expect(renamedFoe(name)).toBe(name)
+      expect(migrateSheet({ calling: name }).calling).toBe(name)
+      expect(migrateFoe({ name, traits: [name], dread: [] })).toEqual({ name, traits: [name], dread: [] })
+    }
   })
 })

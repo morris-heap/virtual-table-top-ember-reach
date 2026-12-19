@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { check, dataIn, gameSets, gameWords, inScope, offences, wordsIn } from './guard.mjs'
-import { build, text, upToDate } from './shipped.mjs'
+import { build, buildBuiltIns, builtInsText, text, upToDate } from './shipped.mjs'
 
 /** A made-up repo with one made-up GameSet, so the tests don't move when a real one does. */
 function fakeRepo(files, allow = {}) {
@@ -153,9 +153,35 @@ test('shipped.json is out of date until it is written again', () => {
   const { root } = fakeRepo({})
   assert.equal(upToDate(root), false, 'missing')
   writeFileSync(join(root, 'data/gamesets/shipped.json'), text(root))
+  assert.equal(upToDate(root), false, 'built-ins.json is missing')
+  writeFileSync(join(root, 'data/gamesets/built-ins.json'), builtInsText(root))
   assert.equal(upToDate(root), true)
   writeFileSync(join(root, 'data/gamesets/testset/hero.json'), JSON.stringify({ live: { properties: [] } }))
   assert.equal(upToDate(root), false, 'a hero.json changed')
+})
+
+test('shipped.json gathers library.json and migrations.json, and never an adventure (VTTER-252)', () => {
+  const { root } = fakeRepo({
+    'data/gamesets/testset/library.json': { enemies: { hint: 'x', entries: 'testset.json#roles' } },
+    'data/gamesets/testset/migrations.json': { sheet: [{ field: 'role', values: { Digger: 'Sapper' } }], foes: 'testset.json#roles' },
+    'data/adventures/cave.json': { id: 'cave', scenes: [{ text: 'a secret door' }] },
+  })
+  const { library, migrations } = build(root).gameSets.testset
+  const roles = [{ name: 'Sapper' }, { name: 'Plain' }]
+  assert.deepEqual(library.enemies, { hint: 'x', entries: roles })
+  assert.deepEqual(migrations.foes, roles)
+  assert.deepEqual(migrations.sheet[0].values, { Digger: 'Sapper' })
+  assert.ok(!text(root).includes('a secret door'), 'shipped.json is in the app bundle, so no scene may be in it')
+})
+
+test('built-ins.json gathers every adventure in file order without its note, and refuses a clashing id (VTTER-252)', () => {
+  const files = {
+    'data/adventures/b.json': { $comment: 'note', id: 'b', formerIds: ['old-b'] },
+    'data/adventures/a.json': { id: 'a' },
+  }
+  assert.deepEqual(buildBuiltIns(fakeRepo(files).root).adventures, [{ id: 'a' }, { id: 'b', formerIds: ['old-b'] }])
+  assert.throws(() => buildBuiltIns(fakeRepo({ 'data/adventures/a.json': { id: 'z' } }).root), /not its file's name/)
+  assert.throws(() => buildBuiltIns(fakeRepo({ ...files, 'data/adventures/a.json': { id: 'a', formerIds: ['b'] } }).root), /another built-in/)
 })
 
 test("this repo's shipped.json is up to date", () => {

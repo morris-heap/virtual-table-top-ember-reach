@@ -9,6 +9,7 @@ import {
   moveScene, NPC_ATTITUDES, problems, removeEnemy, removeNpc, removeScene, rulesOf, SCENE_TYPES, sceneLabel, setSceneEnemyCount, toggleSceneEnemy,
   toggleSceneNpc, updateEnemy, updateNpc, updateScene, visibilityHelp, visibilityLabel, type AdventureRules, type FoeField,
 } from './engine/adventure.ts'
+import { libraryOf } from './engine/library.ts'
 import GameSetTag from './GameSetTag.tsx'
 import { EnemyLibrary, NpcLibrary } from './AdventureLibrary.tsx'
 import AdventureImport from './AdventureImport.tsx'
@@ -98,6 +99,7 @@ function EditorForm({ initial, savedId, canShare, maps }: { initial: AdventureDr
   const [showProblems, setShowProblems] = useState(false)
   const issues = problems(clean(draft))
   const rules = rulesOf(draft.gameSet)
+  const library = libraryOf(draft.gameSet)
   const levels = levelsOf(rules)
   const busy = status.status === 'saving'
   const set = (patch: Partial<AdventureDraft>) => { setDraft(d => ({ ...d, ...patch })); setStatus({ status: 'idle' }) }
@@ -271,7 +273,7 @@ function EditorForm({ initial, savedId, canShare, maps }: { initial: AdventureDr
         <div className="form-actions">
           <button type="button" className="account-btn" disabled={draft.npcs.length >= LIMITS.maxNpcs} onClick={() => change({ ...draft, npcs: [...draft.npcs, emptyNpc(draft.npcs.map(x => x.id), rules)] })}>Create NPC</button>
         </div>
-        {rules.foe.library && <NpcLibrary added={draft.npcs} rules={rules} onAdd={n => change({ ...draft, npcs: [...draft.npcs, n] })} />}
+        {library && <NpcLibrary library={library.npcs} added={draft.npcs} rules={rules} onAdd={n => change({ ...draft, npcs: [...draft.npcs, n] })} />}
       </section>
 
       <section className="panel" aria-labelledby="enemies-title">
@@ -318,7 +320,7 @@ function EditorForm({ initial, savedId, canShare, maps }: { initial: AdventureDr
         <div className="form-actions">
           <button type="button" className="account-btn" disabled={draft.enemies.length >= LIMITS.maxEnemies} onClick={() => change({ ...draft, enemies: [...draft.enemies, emptyEnemy(draft.enemies.map(x => x.id), rules)] })}>Create enemy</button>
         </div>
-        {rules.foe.library && <EnemyLibrary added={draft.enemies} rules={rules} onAdd={e => change({ ...draft, enemies: [...draft.enemies, e] })} />}
+        {library && <EnemyLibrary library={library.enemies} added={draft.enemies} rules={rules} onAdd={e => change({ ...draft, enemies: [...draft.enemies, e] })} />}
       </section>
 
       <section className="panel" aria-labelledby="hooks-title">

@@ -1,0 +1,11 @@
+{
+  "$comment": "Emberreach's ready-made foes and NPCs, which the adventure editor offers for an Emberreach adventure (VTTER-252). The foes are written in its stat block (adventure.json `foe.fields`), plus `levelMin`, `levelMax` and `tags` to search by. `hint` is the search box's example. app/src/engine/library.ts reads this and names none of it; a GameSet with no library.json offers no library.",
+  "enemies": {
+    "hint": "hound, soulless, fire, flier…",
+    "entries": "bestiary.json#enemies"
+  },
+  "npcs": {
+    "hint": "innkeeper, witch, rival…",
+    "entries": "npc-library.json#npcs"
+  }
+}

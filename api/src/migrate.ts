@@ -1,74 +1,68 @@
-// Heroes saved before rules v0.29 carry the old names (VTTER-173), and before v0.30 the old "undead" spell text
-// (VTTER-199). This renames them wherever a hero is read or saved: parseSheet (API writes, and saves from a tab that
-// still runs the old app), the DynamoDB store and the app's repositories. Saved foes are renamed too (VTTER-200, below).
-// Nothing rewrites the table in bulk.
+// Saved data under today's names. A GameSet says what changed in data/gamesets/<id>/migrations.json (through
+// data/gamesets/shipped.json, VTTER-252): the names and catalogue text a saved hero, foe or map may still hold, and what
+// each reads as now. This applies it wherever one is read or saved: parseSheet (API writes, and saves from a tab that
+// still runs the old app), the DynamoDB store and the app's repositories. Nothing rewrites the table in bulk, and this
+// file names no game.
 //
-// Only values that came from our own catalogue are changed, and only on an exact match, so it is safe to run twice
-// and never rewrites what a player typed.
-import core from '../../data/core.json'
-import foeRenames from '../../data/foe-renames.json'
+// Only values that came from a GameSet's own catalogue are changed, and only on an exact match, so it is safe to run
+// twice and never rewrites what a player typed.
+import shipped from '../../data/gamesets/shipped.json'
 import mapData from '../../data/map.json'
-import type { CharacterSheet } from './sheet.ts'
 
-/** The parts of a saved hero these renames touch. */
-interface SavedHero extends Partial<Pick<CharacterSheet, 'rulesVersion'>> {
-  calling?: string
-  background?: string
-  contacts?: string
-  talents?: string[]
-  spells?: { name: string; effect: string }[]
-  attacks?: { name: string }[]
+/** Old text → today's. */
+type Renames = Record<string, string>
+
+/** One change to a saved sheet's `field`: a text, a list of texts, or one `column` of a list of rows. */
+export interface SheetStep {
+  field: string
+  /** The column of each row to change, when the field is a list of rows. */
+  column?: string
+  /** Only the rows that say this. */
+  where?: Renames
+  /** Change each line of a text on its own. */
+  lines?: boolean
+  /** Only a hero whose fields say this, after the steps before it. */
+  when?: Renames
+  values: Renames
 }
 
-const CALLINGS = new Map([
-  ['Warden', 'Anchor'], ['Blade', 'Reachblade'], ['Hexer', 'Rifter'],
-  ['Mender', 'Flamekeeper'], ['Pathfinder', 'Driftchaser'],
-])
-
-const KILNHEART_TALENTS = new Map([['Last Spark', 'Flashpoint']])
-const DRIFTCHASER_TALENTS = new Map([['Guide', 'Dead Reckoning']])
-
-const SPELLS = new Map([['Forge Lance', 'Reach Lance']])
-
-/** Catalogue spell text that used a retired term, by the spell's name: every old text, then today's. */
-const SPELL_TEXT = new Map<string, [string[], string]>([
-  ['Mindspike', [['2d6 psychic damage, target takes a Bane on its next action'], '2d6 psychic damage, target takes a Peril on its next action']],
-  ['Radiant Lash', [['1d8 radiant damage. Undead take a Bane next turn', '1d8 radiant damage. Undead take a Peril next turn'],
-    '1d8 radiant damage. Soulless foes take a Peril next turn']],
-  ['Smite the Dark', [['3d6 radiant damage, doubled against undead'], '3d6 radiant damage, doubled against Soulless foes']],
-  ['Bless', [['Boon on their next Test'], 'Plunder on their next Test']],
-])
-
-/** Old Background → new Background, with the contact each one wrote into the sheet. Skills are the same. */
-const BACKGROUNDS: [string, string, string, string][] = [
-  ['Ash-farmer', 'A village elder who owes you a favor', 'Drift-farmer', "Your home island's elder, if you can find the island again"],
-  ['Forge-scavenger', 'A fence in the Ruin Market', 'Scar-miner', 'A fence in the Scar Market who buys strange stones, no questions asked'],
-  ['Temple foundling', 'A priest of the Last Flame', 'Flamekeeper foundling', 'A Flamekeeper priest'],
-  ['Disgraced noble', 'An estranged sibling at court', 'Anchorhold noble', 'An estranged sibling at court'],
-  ['Caravan guard', 'A merchant who trusts you', 'Convoy marine', 'A Tether merchant who trusts you'],
-  ['Street performer', 'A gossip who hears everything', 'Harbor busker', "A gossip who hears every sailor's tale"],
-  ['Hedge scholar', 'A rival academic', 'Reach scholar', 'A rival scholar with a competing theory of the Reach'],
-  ['Deserter', 'An old squad-mate, still enlisted', 'Node-war deserter', 'An old squad-mate, still fighting for the node'],
-]
-const BACKGROUND_NAMES = new Map(BACKGROUNDS.map(([from, , to]) => [from, to]))
-/** The whole line the editor writes when you pick a Background. */
-const CONTACT_LINES = new Map(BACKGROUNDS.map(([from, said, to, says]) => [`${said} (from ${from})`, `${says} (from ${to})`]))
-
-const renamed = (names: Map<string, string>, value: string) => names.get(value) ?? value
-
-/**
- * Built-in adventures renamed since a Game was saved, old id → new id (VTTER-199). A Game's adventure reference is
- * translated when it is read or saved, and the app accepts an old id in a link.
- */
-export const BUILT_IN_ALIASES: Readonly<Record<string, string>> = { 'soot-kings-hearth': 'pocketwarden' }
-
-/** Today's id for a built-in adventure; any other id, as it is. */
-export function builtInId(id: string): string {
-  return BUILT_IN_ALIASES[id] ?? id
+export interface Migrations {
+  /** Today's rules version: a hero saved under an older one reads as this. */
+  rulesVersion?: string
+  /** Run in order. */
+  sheet?: SheetStep[]
+  /** Per old foe: its new name, each old line's new one (null drops it), and its old text fields' new ones, by field. */
+  foes?: Record<string, { name: string; lines: Record<string, string | null>; texts?: Record<string, Renames> }>
+  /** Lines translated on any foe, whatever its name. */
+  anyFoe?: Renames
+  /** The Attributes a foe or NPC may have been saved without: each missing one is 0 (VTTER-180). */
+  foeAttributes?: string[]
 }
+
+const MIGRATIONS = new Map<string, Migrations>()
+
+/** Adds a GameSet's migrations, and returns the way to take them out again. Tests add their own. */
+export function registerMigrations(id: string, migrations: Migrations): () => void {
+  MIGRATIONS.set(id, migrations)
+  return () => { MIGRATIONS.delete(id) }
+}
+
+for (const [id, entry] of Object.entries(shipped.gameSets) as [string, { migrations?: unknown }][]) {
+  if (entry.migrations) registerMigrations(id, entry.migrations as Migrations)
+}
+
+/** What a GameSet renamed. Anything saved before it recorded a GameSet is the default one's; one with no file has none. */
+const migrationsOf = (gameSet: unknown): Migrations => MIGRATIONS.get(String(gameSet ?? mapData.defaultGameSet)) ?? {}
+
+/** Own keys only: a player may call a foe "constructor". */
+const lookup = <V>(values: Record<string, V> | undefined, key: string): V | undefined =>
+  values && Object.hasOwn(values, key) ? values[key] : undefined
+
+const isEntry = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x)
+const says = (entry: Record<string, unknown>, want: Renames = {}) => Object.entries(want).every(([k, v]) => entry[k] === v)
 
 /** Rules versions are "major.minor" numbers, so compare the numbers: as text, "0.9" would come after "0.29". */
-export function olderRules(version: string, than: string = core.version): boolean {
+export function olderRules(version: string, than: string): boolean {
   const [a, b] = [version, than].map(v => v.split('.').map(Number))
   if ([...a, ...b].some(Number.isNaN)) return false
   for (let i = 0; i < Math.max(a.length, b.length); i++) {
@@ -77,86 +71,81 @@ export function olderRules(version: string, than: string = core.version): boolea
   return false
 }
 
+function applyStep(step: SheetStep, value: unknown): unknown {
+  const renamed = (v: unknown) => (typeof v === 'string' ? lookup(step.values, v) ?? v : v)
+  const { column } = step
+  if (typeof value === 'string') return step.lines ? value.split('\n').map(renamed).join('\n') : renamed(value)
+  if (!Array.isArray(value)) return value
+  if (column === undefined) return value.map(renamed)
+  return value.map(row => (isEntry(row) && column in row && says(row, step.where) ? { ...row, [column]: renamed(row[column]) } : row))
+}
+
 /**
- * A hero, or part of one (a list summary holds only a few fields), under today's names. Fields that aren't there
- * stay that way.
+ * A hero, or part of one (a list summary holds only a few fields), under its GameSet's names of today. Fields that
+ * aren't there stay that way.
  */
-export function migrateSheet<T extends object>(hero: T): T {
-  const out = { ...hero } as SavedHero
-  if (out.calling !== undefined) out.calling = renamed(CALLINGS, out.calling)
-  if (out.background !== undefined) out.background = renamed(BACKGROUND_NAMES, out.background)
-  if (out.contacts !== undefined) out.contacts = out.contacts.split('\n').map(line => renamed(CONTACT_LINES, line)).join('\n')
-  if (out.talents !== undefined) {
-    const names = out.calling === 'Kilnheart' ? KILNHEART_TALENTS : out.calling === 'Driftchaser' ? DRIFTCHASER_TALENTS : null
-    if (names) out.talents = out.talents.map(t => renamed(names, t))
+export function migrateSheet<T extends object>(hero: T, gameSet?: string): T {
+  const { sheet = [], rulesVersion } = migrationsOf(gameSet)
+  const out = { ...hero } as Record<string, unknown>
+  for (const step of sheet) {
+    if (out[step.field] !== undefined && says(out, step.when)) out[step.field] = applyStep(step, out[step.field])
   }
-  if (out.spells !== undefined) {
-    out.spells = out.spells.map(spell => {
-      const text = SPELL_TEXT.get(spell.name)
-      return { ...spell, name: renamed(SPELLS, spell.name), ...(text && text[0].includes(spell.effect) && { effect: text[1] }) }
-    })
-  }
-  if (out.attacks !== undefined) out.attacks = out.attacks.map(a => ({ ...a, name: renamed(SPELLS, a.name) }))
-  if (out.rulesVersion !== undefined && olderRules(out.rulesVersion)) out.rulesVersion = core.version
+  if (rulesVersion && typeof out.rulesVersion === 'string' && olderRules(out.rulesVersion, rulesVersion)) out.rulesVersion = rulesVersion
   return out as T
 }
 
-// Foes renamed for rules v0.30 (VTTER-200): saved adventures and maps are translated on read, like heroes above.
-/** Per old foe: its new name, each old line's new one (null drops it), and its old damage text's new one. */
-const FOE_RENAMES = foeRenames.foes as Record<string, { name: string; lines: Record<string, string | null>; damage?: Record<string, string> }>
-const ANY_FOE_LINES = new Map(Object.entries(foeRenames.anyFoe))
-
-/** Today's name for a foe saved under one we retired; any other name, as it is. */
-export function renamedFoe(name: string): string {
-  return FOE_RENAMES[name]?.name ?? name
+/** Today's name for a foe saved under one its GameSet retired; any other name, as it is. */
+export function renamedFoe(name: string, gameSet?: unknown): string {
+  return lookup(migrationsOf(gameSet).foes, name)?.name ?? name
 }
-
-interface SavedFoe { name: string; traits: string[]; dread: string[]; damage?: string }
 
 /**
- * One saved foe stat block: its name if it is still an old one, and every line and its damage text while they still
+ * One saved foe stat block: its name if it is still an old one, and every line and text field while they still
  * equal our old text. A line the new block no longer has is dropped.
  */
-export function migrateFoe<T extends SavedFoe>(foe: T): T {
-  const entry = FOE_RENAMES[foe.name]
-  const lines = entry?.lines ?? {}
-  const line = (text: string) => (text in lines ? lines[text] : ANY_FOE_LINES.get(text) ?? text)
-  const kept = (texts: string[]) => texts.map(line).filter((t): t is string => t !== null)
-  const out = { ...foe }
-  if (typeof foe.name === 'string') out.name = renamedFoe(foe.name)
-  if (Array.isArray(foe.traits)) out.traits = kept(foe.traits)
-  if (Array.isArray(foe.dread)) out.dread = kept(foe.dread)
-  if (typeof foe.damage === 'string' && entry?.damage?.[foe.damage] !== undefined) out.damage = entry.damage[foe.damage]
-  return out
+export function migrateFoe<T extends object>(foe: T, gameSet?: unknown): T {
+  const { foes, anyFoe } = migrationsOf(gameSet)
+  const out = { ...foe } as Record<string, unknown>
+  const entry = typeof out.name === 'string' ? lookup(foes, out.name) : undefined
+  const line = (text: unknown) => {
+    if (typeof text !== 'string') return text
+    const own = lookup(entry?.lines, text)
+    return own !== undefined ? own : lookup(anyFoe, text) ?? text
+  }
+  for (const [field, value] of Object.entries(out)) {
+    // A stat block's lists are its GameSet's line fields.
+    if (Array.isArray(value)) out[field] = value.map(line).filter(t => t !== null)
+  }
+  if (entry) out.name = entry.name
+  for (const [field, values] of Object.entries(entry?.texts ?? {})) {
+    const text = out[field]
+    if (typeof text === 'string') out[field] = lookup(values, text) ?? text
+  }
+  return out as T
 }
-
-const ATTRIBUTE_KEYS = core.attributes.map(a => a.toLowerCase())
 
 /**
  * A foe or NPC saved before it had Attributes (VTTER-180): each missing Attribute is 0. Values that are there stay as
  * they are.
  */
-export function withAttributes<T extends object>(entry: T): T {
+export function withAttributes<T extends object>(entry: T, gameSet?: unknown): T {
+  const keys = (migrationsOf(gameSet).foeAttributes ?? []).map(a => a.toLowerCase())
   const saved = (entry as { attributes?: unknown }).attributes
-  const have = saved && typeof saved === 'object' && !Array.isArray(saved) ? (saved as Record<string, unknown>) : {}
-  if (ATTRIBUTE_KEYS.every(a => typeof have[a] === 'number')) return entry
-  return { ...entry, attributes: Object.fromEntries(ATTRIBUTE_KEYS.map(a => [a, typeof have[a] === 'number' ? have[a] : 0])) }
+  const have = isEntry(saved) ? saved : {}
+  if (keys.every(a => typeof have[a] === 'number')) return entry
+  return { ...entry, attributes: Object.fromEntries(keys.map(a => [a, typeof have[a] === 'number' ? have[a] : 0])) }
 }
 
 /**
- * An adventure, or a summary of one: its foes under today's names, and every foe and NPC with its six Attributes.
- * Fields that aren't there stay that way. Foes and NPCs are translated only in an adventure of the default GameSet
- * (one that names none, or names it): every older adventure is one, and another GameSet's foes have no old names
- * (VTTER-248).
+ * An adventure, or a summary of one: its foes under its GameSet's names of today, and every foe and NPC with its
+ * Attributes. Fields that aren't there stay that way. One that names no GameSet is the default one's (VTTER-248).
  */
 export function migrateAdventure<T extends object>(adventure: T): T {
   const { enemies, npcs, scenes, gameSet } = adventure as { enemies?: unknown; npcs?: unknown; scenes?: unknown; gameSet?: unknown }
   const out = { ...adventure } as Record<string, unknown>
-  const isEntry = (x: unknown): x is object => !!x && typeof x === 'object'
   if (Array.isArray(scenes)) out.scenes = scenes.map(s => (isEntry(s) ? migrateScene(s) : s))
-  if (gameSet !== undefined && gameSet !== mapData.defaultGameSet) return out as T
-  if (Array.isArray(enemies)) out.enemies = enemies.map(e => (isEntry(e) ? withAttributes(migrateFoe(e as SavedFoe)) : e))
-  if (Array.isArray(npcs)) out.npcs = npcs.map(n => (isEntry(n) ? withAttributes(n) : n))
+  if (Array.isArray(enemies)) out.enemies = enemies.map(e => (isEntry(e) ? withAttributes(migrateFoe(e, gameSet), gameSet) : e))
+  if (Array.isArray(npcs)) out.npcs = npcs.map(n => (isEntry(n) ? withAttributes(n, gameSet) : n))
   return out as T
 }
 
@@ -176,10 +165,10 @@ export function migrateScene<T extends object>(scene: T): T {
   return out as T
 }
 
-/** A map object: an Entity's foe reference under today's name. Every other field, and every other object, as it is. */
-export function migrateFoeRef<T extends object>(object: T): T {
+/** A map object: an Entity's foe reference under its GameSet's name of today. Anything else, as it is. */
+export function migrateFoeRef<T extends object>(object: T, gameSet?: unknown): T {
   const { ref } = object as { ref?: { foe?: unknown } }
   const foe = ref?.foe
-  if (typeof foe !== 'string' || renamedFoe(foe) === foe) return object
-  return { ...object, ref: { ...ref, foe: renamedFoe(foe) } }
+  if (typeof foe !== 'string' || renamedFoe(foe, gameSet) === foe) return object
+  return { ...object, ref: { ...ref, foe: renamedFoe(foe, gameSet) } }
 }
