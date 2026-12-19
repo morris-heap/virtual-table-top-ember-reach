@@ -690,11 +690,11 @@ main.full { max-width: 1400px; }
 
 /* The live table on a Game page (VTTER-87) */
 .live-hero { display: grid; gap: 8px; }
-.live-stats, .live-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.live-stats, .live-tokens { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
 .live-stat { display: inline-flex; align-items: center; gap: 6px; }
 .live-value { font-weight: 600; font-variant-numeric: tabular-nums; }
-.live-chip { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border); }
-.live-chip-white { background: #f4f1ea; color: #222; }
-.live-chip-red { background: #f3d3cf; color: #5a1410; }
-.live-chip-blue { background: #d3e0f3; color: #10305a; }
-.live-chip-mythic { background: #efe1b5; color: #4a3a05; }
+.live-token { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border); }
+.live-token-white { background: #f4f1ea; color: #222; }
+.live-token-red { background: #f3d3cf; color: #5a1410; }
+.live-token-blue { background: #d3e0f3; color: #10305a; }
+.live-token-mythic { background: #efe1b5; color: #4a3a05; }

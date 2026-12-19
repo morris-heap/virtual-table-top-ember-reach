@@ -240,9 +240,12 @@ through GitHub OIDC (role `emberreach-github-deploy`, environment `aws`).
   side of each friendship too, so someone who removed you never shows. Name a friend's Game only if the caller is a member
   of it. There is no TTL: a stale `seenAt` reads as offline.
   **The live table** (VTTER-87, [ADR 0017](docs/adr/0017-live-shared-table.md)) is one item per Game in the GM's partition
-  (`id: live#<gameId>`, `kind: live`, `rev`, `dread`, `stage`, `heroes` by hero id), written whole with a condition on `rev`, so a
-  change from an older number is a 409 and writes nothing. Only `/games/:id/live` reads or changes it, through the member
-  pointer; a hero's owner or the GM sets that hero, only the GM sets Dread and the stage (VTTER-222: the current scene and
+  (`id: live#<gameId>`, `kind: live`, `rev`, `table`, `stage`, `heroes` by hero id), written whole with a condition on `rev`, so a
+  change from an older number is a 409 and writes nothing. **What a hero's live state and `table` hold is the Game's
+  GameSet's** (`live` and `table` in `data/gamesets/<id>/hero.json`, read by `api/src/live-props.ts` with a fixed set of
+  property types): shared live code and the page name no game's stats (`api/test/live-agnostic.test.ts`,
+  `app/src/engine/live-agnostic.test.ts`). A Game records its `gameSet`, fixed once made. Only `/games/:id/live` reads or changes it, through the member
+  pointer; a hero's owner or the GM sets that hero, only the GM sets the table's values (Dread) and the stage (VTTER-222: the current scene and
   the map on it; only the GM's view names the scene), and a request names values, never a result.
   `POST /games/:id/live/end` (GM only, VTTER-229) writes each hero back as changes, once per `<gameId>#<runId>` key kept on
   the hero (`writeBacks`, never sent), and so does a member leaving; an entry's `memberId` (a Cognito id) and `start` never leave the API.

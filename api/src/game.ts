@@ -1,5 +1,6 @@
 // A Game: the table people play an adventure from (data/game.json, docs/adr/0006-games.md).
 // The GM owns it. Members join by player ID (invite) or, for a public Game, by its link. Every read checks membership.
+import { DEFAULT_GAMESET } from './live-props.ts'
 import gameData from '../../data/game.json'
 import { BUILT_IN_IDS } from './built-in.ts'
 import { builtInId } from './migrate.ts'
@@ -27,7 +28,16 @@ export interface GameDraft {
    * `visibility` is public: a private Game is never listed, whatever this says.
    */
   listed: boolean
+  /**
+   * The GameSet the Game plays (ADR 0014 point 5; GameSet alignment, 2026-12-18). Fixed once made. A Game stored before
+   * it has none and reads as the default GameSet (`gameSetOfGame`). Adventures don't name one yet (VTTER-248), so every
+   * new Game is the default GameSet's.
+   */
+  gameSet?: string
 }
+
+/** The GameSet a Game plays: its own, or the default for a Game stored before Games named one. */
+export const gameSetOfGame = (game: Pick<GameDraft, 'gameSet'>) => game.gameSet ?? DEFAULT_GAMESET
 
 /**
  * The key a Game's name is reserved under, unique within one GM (ADR 0008). Case and run-of-whitespace
@@ -80,5 +90,5 @@ export function parseGame(body: unknown): GameDraft {
 
   const name = text(b.name, 'name', { min: 1, max: limits.nameMax })
   if (!nameKey(name)) fail('name must have some text in it')
-  return { name, adventure: { source, id }, visibility, solo, listed }
+  return { name, adventure: { source, id }, visibility, solo, listed, gameSet: DEFAULT_GAMESET }
 }

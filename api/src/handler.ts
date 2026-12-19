@@ -5,11 +5,12 @@ import { builtInSummary, findBuiltIn, fullBuiltIn, listBuiltIns } from './built-
 import gameData from '../../data/game.json'
 import { isMessageId, parseMessage, toMessageView, type ChatMessageRecord } from './chat.ts'
 import { FRIEND_LIMITS, toFriendLists, type FriendEdge, type FriendIdentity, type FriendPresence } from './friend.ts'
-import { parseGame, type GameDraft, type GameRecord } from './game.ts'
+import { gameSetOfGame, parseGame, type GameDraft, type GameRecord } from './game.ts'
 import {
-  applyHeroSet, clampToSheet, describeChange, emptyStage, emptyState, LIVE, maximaOf, normalizeHero, parseLiveChange, startingState,
-  type HeroLive, type LiveChangeRequest, type LiveNudge, type LiveState, type Stage,
+  apartElsewhere, applyHeroSet, applyTableSet, clampToSheet, describeChange, emptyStage, emptyState, LIVE, maximaOf, normalizeHero,
+  normalizeTable, parseLiveChange, startingState, type HeroLive, type LiveChangeRequest, type LiveNudge, type LiveState, type Stage,
 } from './live.ts'
+import { liveDefinition } from './live-props.ts'
 import { friendMythosView, mythosView, parseMythos, type MythosDraft, type MythosRecord, type MythosRef, type MythosSummary } from './mythos.ts'
 import { MAPS_PER_USER, parseMap, playerViewOfMap, type MapDraft, type MapRecord, type MapSummary } from './map.ts'
 import { parsePortraitUpload, PORTRAIT, type PortraitStore } from './portrait.ts'
@@ -18,7 +19,7 @@ import { DISPLAY_NAME_MAX, isPlayerId, NAME_SEARCH, parseProfilePatch, type Foun
 import { friendSagaView, gameSetOfAdventure, parseSaga, sagaView, type OwnAdventure, type SagaDraft, type SagaRecord, type SagaSummary } from './saga.ts'
 import { leftPlayOnSave } from './left-play.ts'
 import { parseSheet, ValidationError, type CharacterRecord, type CharacterSheet, type CharacterSummary } from './sheet.ts'
-import { applyWriteBack, isEmpty, writeBackKey, writeBackOf, type WriteBackPatch } from './write-back.ts'
+import { applyWriteBack, isEmpty, writeBackKey, writeBackOf, type WriteBackChange, type WriteBackPatch } from './write-back.ts'
 
 export interface CharacterStore {
   ping(): Promise<void>
@@ -422,6 +423,7 @@ async function gameView(game: GameRecord, userId: string, deps: Deps) {
     adventure: game.adventure,
     visibility: game.visibility,
     solo: game.solo,
+    gameSet: gameSetOfGame(game),
     role,
     members,
     adventureInfo: found ? playerViewOfAdventure(found) : null,
@@ -507,18 +509,23 @@ type TableHero = Awaited<ReturnType<typeof tableHeroes>>[number]
  * from its sheet if it is new here and held to its sheet's current maximums (decision 2026-12-06, point 2).
  */
 function currentState(stored: LiveState | null, game: GameRecord, heroes: TableHero[]): LiveState {
-  const base = stored ?? emptyState(game.memberIds.length, game.solo)
+  const gs = gameSetOfGame(game)
+  const base = stored ?? emptyState(game.memberIds.length, game.solo, gs)
   const states: Record<string, HeroLive> = {}
-  for (const [heroId, h] of Object.entries(base.heroes)) states[heroId] = normalizeHero(h)
+  for (const [heroId, h] of Object.entries(base.heroes)) states[heroId] = normalizeHero(h, undefined, gs)
   for (const h of heroes) {
-    states[h.heroId] = clampToSheet(states[h.heroId] ? normalizeHero(states[h.heroId], h.memberId) : startingState(h.sheet, h.memberId), maximaOf(h.sheet))
+    const known = base.heroes[h.heroId]
+    states[h.heroId] = clampToSheet(known ? normalizeHero(known, h.memberId, gs) : startingState(h.sheet, h.memberId, gs), maximaOf(h.sheet, gs), gs)
   }
   // A run id names this run of the adventure for the write-back (VTTER-229); an item stored before it gets one now.
-  return { ...base, runId: base.runId || crypto.randomUUID(), stage: base.stage ?? emptyStage(), heroes: states }
+  return {
+    rev: base.rev, runId: base.runId || crypto.randomUUID(), table: normalizeTable(base, gs), stage: base.stage ?? emptyStage(),
+    heroes: states, lastChange: base.lastChange, updatedAt: base.updatedAt,
+  }
 }
 
 /** What the end of an adventure did to one hero, for the GM's page: hero id and name only, never a member id. */
-interface WriteBackRow { heroId: string; name: string; woundsGained: number; woundsHealed: number; supplySteps: number; leftPlay: string | null }
+interface WriteBackRow { heroId: string; name: string; changes: WriteBackChange[] }
 
 /**
  * The write-back for one hero (decision 2026-12-06 point 7, VTTER-229): its changes applied to its record as it stands,
@@ -531,13 +538,13 @@ async function writeBackHero(game: GameRecord, runId: string, heroId: string, h:
     console.warn('Write-back skipped: no member recorded for a hero', { gameId: game.id, heroId })
     return null
   }
-  const delta = writeBackOf(h)
+  const gs = gameSetOfGame(game)
+  const delta = writeBackOf(h, gs)
   if (isEmpty(delta)) return null
   const out: { row?: WriteBackRow } = {}
   const result = await deps.store.writeBack(h.memberId, heroId, writeBackKey(game.id, runId), record => {
-    const patch = applyWriteBack(record, delta, game.name, new Date().toISOString())
-    const { woundsGained, woundsHealed, supplySteps, leftPlay } = patch.lastWriteBack
-    out.row = { heroId, name: record.name, woundsGained, woundsHealed, supplySteps, leftPlay }
+    const patch = applyWriteBack(record, delta, game.name, new Date().toISOString(), gs)
+    out.row = { heroId, name: record.name, changes: patch.lastWriteBack.changes.map(c => ({ ...c })) }
     return patch
   })
   return result === 'written' ? out.row ?? null : null
@@ -573,28 +580,27 @@ async function writeBackMember(game: GameRecord, memberId: string, deps: Deps) {
  */
 function liveView(state: LiveState, game: GameRecord, heroes: TableHero[], userId: string) {
   const gm = game.ownerId === userId
+  const gs = gameSetOfGame(game)
+  const def = liveDefinition(gs)
+  // Only the properties the GameSet lists, each copied: never a spread of what is stored.
+  const pick = (from: Record<string, unknown>, props: { id: string }[]) =>
+    Object.fromEntries(props.map(p => [p.id, structuredClone(from[p.id])]))
   return {
     rev: state.rev,
-    dread: state.dread,
-    canSetDread: gm,
+    gameSet: gs,
+    table: pick(state.table, def.table),
+    canSetTable: gm,
     // The GM sees which scene and map are up; a player only learns whether there is a map to open (VTTER-222).
     stage: gm
       ? { map: state.stage.mapId !== null, rev: state.stage.rev, sceneId: state.stage.sceneId, mapId: state.stage.mapId }
       : { map: state.stage.mapId !== null, rev: state.stage.rev },
-    heroes: heroes.map(h => {
-      const s = state.heroes[h.heroId]
-      const max = maximaOf(h.sheet)
-      return {
-        heroId: h.heroId,
-        canEdit: gm || h.memberId === userId,
-        max: { grit: max.grit, ember: max.ember, woundSlots: max.woundSlots, chipCap: max.chipCap },
-        state: {
-          grit: s.grit, ember: s.ember, wounds: [...s.wounds], deathFails: s.deathFails, down: s.down, stable: s.stable,
-          supplyDie: s.supplyDie, chips: { white: s.chips.white, red: s.chips.red, blue: s.chips.blue, mythic: s.chips.mythic },
-          conditions: [...s.conditions], oathSpent: s.oathSpent, oathbreaks: s.oathbreaks, leftPlay: s.leftPlay,
-        },
-      }
-    }),
+    heroes: heroes.map(h => ({
+      heroId: h.heroId,
+      canEdit: gm || h.memberId === userId,
+      max: maximaOf(h.sheet, gs),
+      // Values only: `memberId` (a Cognito id) and `start` stay behind.
+      state: pick(state.heroes[h.heroId].values, def.hero),
+    })),
     lastChange: state.lastChange
       ? { playerId: state.lastChange.playerId, what: state.lastChange.what, at: state.lastChange.at }
       : null,
@@ -675,7 +681,7 @@ async function liveRoute(req: Request, game: GameRecord, sub: 'ticket' | 'end' |
   }
   if (req.method !== 'POST') throw new HttpError(405, 'Method not allowed')
 
-  const change = parseLiveChange(await readJson(req))
+  const change = parseLiveChange(await readJson(req), gameSetOfGame(game))
   const heroes = await tableHeroes(game, deps)
   const current = currentState(await live.store.get(game.ownerId, game.id), game, heroes)
   const conflict = (latest: LiveState) =>
@@ -685,9 +691,9 @@ async function liveRoute(req: Request, game: GameRecord, sub: 'ticket' | 'end' |
   const gm = game.ownerId === owner
   const next: LiveState = { ...current, heroes: { ...current.heroes } }
   let heroName: string | undefined
-  if (change.kind === 'dread') {
-    if (!gm) throw new HttpError(403, 'Only the Game Master sets Dread')
-    next.dread = change.dread
+  if (change.kind === 'table') {
+    if (!gm) throw new HttpError(403, 'Only the Game Master sets the table\'s values')
+    next.table = applyTableSet(current.table, change.set)
   } else if (change.kind === 'stage') {
     if (!gm) throw new HttpError(403, 'Only the Game Master changes the stage')
     next.stage = { ...(await nextStage(change, game, deps)), rev: current.rev + 1 }
@@ -695,16 +701,15 @@ async function liveRoute(req: Request, game: GameRecord, sub: 'ticket' | 'end' |
     const hero = heroes.find(h => h.heroId === change.heroId)
     if (!hero) throw new HttpError(404, 'That hero is not at this table')
     if (hero.memberId !== owner && !gm) throw new HttpError(403, "Only the hero's player or the Game Master can change it")
-    const mythicElsewhere = Object.entries(current.heroes)
-      .filter(([id]) => id !== change.heroId)
-      .reduce((n, [, s]) => n + s.chips.mythic, 0)
-    next.heroes[change.heroId] = applyHeroSet(current.heroes[change.heroId], change.set, maximaOf(hero.sheet), mythicElsewhere)
+    const gs = gameSetOfGame(game)
+    const elsewhere = apartElsewhere(current.heroes, change.heroId, gs)
+    next.heroes[change.heroId] = applyHeroSet(current.heroes[change.heroId], change.set, maximaOf(hero.sheet, gs), elsewhere, gs)
     heroName = hero.sheet.name
   }
   const me = await deps.profiles.getOrCreate(owner)
   const at = new Date().toISOString()
   next.rev = current.rev + 1
-  next.lastChange = { playerId: me.playerId, what: describeChange(change, heroName), at }
+  next.lastChange = { playerId: me.playerId, what: describeChange(change, heroName, gameSetOfGame(game)), at }
   next.updatedAt = at
   if (!(await live.store.save(game.ownerId, game.id, next))) {
     // Someone else's change landed between our read and our write. Show them the state as it is now.
@@ -799,6 +804,8 @@ async function gamesRoute(req: Request, parts: string[], owner: string, deps: De
           throw new HttpError(400, 'That adventure was not found')
         }
         if (existing) {
+          // A Game keeps the GameSet it was made for: its live state means nothing in another.
+          if (gameSetOfGame(existing) !== gameSetOfGame(draft)) throw new HttpError(400, "A Game's game can't be changed")
           if (draft.solo && existing.memberIds.length > 1) throw new HttpError(400, 'Remove the other players before making this a solo Game')
         } else {
           const taken = await games.gmOf(id)

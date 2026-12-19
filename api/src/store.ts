@@ -18,6 +18,8 @@ export const ADVENTURE_SUMMARY_FIELDS = ['id', 'title', 'summary', 'levelMin', '
 // (docs/adr/0005). Heroes were the last exception: a bare UUID, found by the absence of `kind`, which
 // made the hero list read the whole partition and throw most of it away (VTTER-98).
 const HERO_PREFIX = 'hero#'
+/** Fields a write-back may never touch: the item's keys and what the store keeps for itself. */
+const WRITE_BACK_FORBIDDEN = ['ownerId', 'id', 'kind', 'name', 'updatedAt', 'createdAt', 'writeBacks', 'lastWriteBack', 'gsi1pk', 'gsi1sk']
 export const ADVENTURE_PREFIX = 'adv#'
 const PROFILE_ID = 'profile'
 export const PLAYER_LOOKUP_OWNER = '_player' // (ownerId '_player', id <playerId>) -> owner, so a player ID is unique
@@ -169,22 +171,27 @@ export class DynamoCharacterStore implements CharacterStore {
       const marks = Array.isArray(item.writeBacks) ? (item.writeBacks as string[]) : []
       if (marks.includes(key)) return 'already' as const
       const patch = apply(toHero(item as CharacterRecord))
-      const names: Record<string, string> = {
-        '#wounds': 'wounds', '#supply': 'supplyDie', '#last': 'lastWriteBack', '#marks': 'writeBacks', '#upd': 'updatedAt', '#leftPlay': 'leftPlay',
-      }
+      const names: Record<string, string> = { '#last': 'lastWriteBack', '#marks': 'writeBacks', '#upd': 'updatedAt' }
       const values: Record<string, unknown> = {
-        ':wounds': patch.wounds, ':supply': patch.supplyDie, ':last': patch.lastWriteBack,
-        ':marks': [...marks, key].slice(-gameData.live.writeBacksKept), ':now': patch.lastWriteBack.at,
+        ':last': patch.lastWriteBack, ':marks': [...marks, key].slice(-gameData.live.writeBacksKept), ':now': patch.lastWriteBack.at,
       }
-      const sets = ['#wounds = :wounds', '#supply = :supply', '#last = :last', '#marks = :marks', '#upd = :now']
-      if (patch.leftPlay) { sets.push('#leftPlay = :leftPlay'); values[':leftPlay'] = patch.leftPlay }
+      const sets = ['#last = :last', '#marks = :marks', '#upd = :now']
+      // The fields the GameSet's write-back names. Never a key or a field the store keeps for itself.
+      const fields = [...Object.keys(patch.set), ...patch.remove]
+      if (fields.some(f => WRITE_BACK_FORBIDDEN.includes(f))) throw new Error('A write-back may not set that field')
+      Object.entries(patch.set).forEach(([field, value], i) => {
+        names[`#s${i}`] = field
+        values[`:s${i}`] = value
+        sets.push(`#s${i} = :s${i}`)
+      })
+      const removes = patch.remove.map((field, i) => { names[`#r${i}`] = field; return `#r${i}` })
       const read = item.updatedAt as string | undefined
       if (read !== undefined) values[':read'] = read
       try {
         await guard(() => this.db.send(new UpdateCommand({
           TableName: this.table,
           Key: { ownerId, id: HERO_PREFIX + id },
-          UpdateExpression: `SET ${sets.join(', ')}${patch.leftPlay ? '' : ' REMOVE #leftPlay'}`,
+          UpdateExpression: `SET ${sets.join(', ')}${removes.length ? ` REMOVE ${removes.join(', ')}` : ''}`,
           ConditionExpression: read === undefined ? 'attribute_exists(id) AND attribute_not_exists(#upd)' : 'attribute_exists(id) AND #upd = :read',
           ExpressionAttributeNames: names,
           ExpressionAttributeValues: values,

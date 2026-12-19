@@ -1,17 +1,21 @@
-// What the end of an adventure wrote to a character's sheet (VTTER-229), as one line for people. Pure.
-import heroData from '../../../data/gamesets/emberreach/hero.json'
-
-/** The counts the API sends: the GM's end summary per hero, and `lastWriteBack` on the owner's sheet. */
-export interface WriteBackCounts { woundsGained: number; woundsHealed: number; supplySteps: number; leftPlay: string | null }
+// What the end of an adventure wrote to a character's sheet (VTTER-229), as one line for people. Pure. The words come
+// from the GameSet's live properties (data/gamesets/<id>/hero.json), so this file names none of them.
+import { liveDefinition } from '../../../api/src/live-props.ts'
+import type { WriteBackChange } from '../../../api/src/write-back.ts'
 
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`
 
-export function describeWriteBack(r: WriteBackCounts): string {
+export function describeWriteBack(changes: WriteBackChange[], gameSet?: string): string {
+  const props = liveDefinition(gameSet).hero
   const parts: string[] = []
-  if (r.woundsGained) parts.push(`+${plural(r.woundsGained, 'Wound')}`)
-  if (r.woundsHealed) parts.push(`${plural(r.woundsHealed, 'Wound')} healed`)
-  if (r.supplySteps > 0) parts.push(`Supply down ${plural(r.supplySteps, 'step')}`)
-  if (r.supplySteps < 0) parts.push(`Supply up ${plural(-r.supplySteps, 'step')}`)
-  if (r.leftPlay) parts.push(heroData.leftPlay.causes.find(c => c.id === r.leftPlay)?.label ?? r.leftPlay)
+  for (const c of changes) {
+    const p = props.find(x => x.id === c.property)
+    const label = p?.label ?? c.property
+    if (c.gained) parts.push(`${label} +${c.gained}`)
+    if (c.lost) parts.push(`${label} −${c.lost}`)
+    if (c.steps && c.steps > 0) parts.push(`${label} ${plural(c.steps, 'step')} lower`)
+    if (c.steps && c.steps < 0) parts.push(`${label} ${plural(-c.steps, 'step')} higher`)
+    if (c.leftPlay) parts.push(p?.options.find(o => o.id === c.leftPlay)?.label ?? c.leftPlay)
+  }
   return parts.length ? parts.join(', ') : 'no change'
 }

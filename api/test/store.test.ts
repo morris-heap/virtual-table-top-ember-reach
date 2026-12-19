@@ -243,7 +243,10 @@ describe('heroes saved before rules v0.29', () => {
 describe('DynamoCharacterStore.writeBack (VTTER-229)', () => {
   const sheet = parseSheet({ name: 'Kestrel', wounds: ['Grace'] })
   const item = (extra: object = {}) => ({ ...sheet, kind: 'hero', ownerId: A, id: `hero#${HERO}`, updatedAt: 'u1', ...extra })
-  const patch = { wounds: ['Grace', 'Might'], supplyDie: 'd6', leftPlay: null, lastWriteBack: { game: 'G', at: 'now', woundsGained: 1, woundsHealed: 0, supplySteps: 1, leftPlay: null } }
+  const patch = {
+    set: { wounds: ['Grace', 'Might'], supplyDie: 'd6' }, remove: ['leftPlay'],
+    lastWriteBack: { game: 'G', at: 'now', changes: [{ property: 'wounds', gained: 1, lost: 0 }, { property: 'supplyDie', steps: 1 }] },
+  }
 
   it('writes only the write-back fields, on condition the record is unchanged and the key is new', async () => {
     ddb.on(GetCommand).resolves({ Item: item({ writeBacks: ['old'] }) })
@@ -256,9 +259,18 @@ describe('DynamoCharacterStore.writeBack (VTTER-229)', () => {
     const input = ddb.commandCalls(UpdateCommand)[0].args[0].input
     expect(input.Key).toEqual({ ownerId: A, id: `hero#${HERO}` })
     expect(input.ConditionExpression).toContain('#upd = :read')
-    expect(input.ExpressionAttributeValues).toMatchObject({ ':read': 'u1', ':wounds': patch.wounds, ':marks': ['old', 'g#r'] })
-    expect(input.UpdateExpression).toContain('REMOVE #leftPlay')
+    expect(input.ExpressionAttributeValues).toMatchObject({ ':read': 'u1', ':s0': patch.set.wounds, ':s1': 'd6', ':marks': ['old', 'g#r'] })
+    expect(input.ExpressionAttributeNames).toMatchObject({ '#s0': 'wounds', '#s1': 'supplyDie', '#r0': 'leftPlay' })
+    expect(input.UpdateExpression).toContain('REMOVE #r0')
     expect(input.UpdateExpression).not.toMatch(/#name|#skills/)
+  })
+
+  it('refuses a write-back that names a key or a field the store keeps for itself', async () => {
+    ddb.on(GetCommand).resolves({ Item: item() })
+    for (const field of ['ownerId', 'id', 'kind', 'writeBacks']) {
+      await expect(store.writeBack(A, HERO, 'k', () => ({ ...patch, set: { [field]: 'x' } }))).rejects.toThrow(/may not set/)
+    }
+    expect(ddb.commandCalls(UpdateCommand)).toHaveLength(0)
   })
 
   it('changes nothing when the key was written before, or the hero is gone', async () => {

@@ -283,42 +283,30 @@ export interface PublicGamePage {
   cursor: string | null
 }
 
-/** Chips a hero holds, by colour (core rules §6.7). Mythic chips sit outside the cap. */
-export interface Chips { white: number; red: number; blue: number; mythic: number }
+/** A live value, of one of the shared property types (api/src/live-props.ts). */
+export type LiveValue = import('../../../api/src/live-props.ts').LiveValue
 
-/** One hero's live state in one Game (VTTER-87, decision 2026-12-06). The rest of the hero is the live sheet. */
-export interface HeroLiveState {
-  grit: number
-  ember: number
-  /** One entry per Wound: the Attribute rolled, or '' until rolled. */
-  wounds: string[]
-  deathFails: number
-  down: boolean
-  stable: boolean
-  supplyDie: string
-  chips: Chips
-  /** Conditions on the hero (core rules §6.9), by id from `data/core.json` (VTTER-229). */
-  conditions: string[]
-  oathSpent: boolean
-  /** Oathbreaks held (§8.3). */
-  oathbreaks: number
-  /** How the hero left play this adventure, if they did: written to the sheet when the adventure ends. */
-  leftPlay: string | null
-}
-
+/**
+ * One hero's live state in one Game (VTTER-87, decision 2026-12-06): a value for each live property the Game's GameSet
+ * lists (data/gamesets/<id>/hero.json). The rest of the hero is the live sheet.
+ */
 export interface LiveHero {
   heroId: string
   /** True for your own hero, and for every hero if you are the GM. */
   canEdit: boolean
-  max: { grit: number | null; ember: number | null; woundSlots: number; chipCap: number }
-  state: HeroLiveState
+  /** The sheet maximum of each property held to one, by property id (null: none). */
+  max: Record<string, number | null>
+  state: Record<string, LiveValue>
 }
 
 /** A Game's live state as one member sees it (`GET /games/:id/live`, ADR 0017). `rev` numbers every change. */
 export interface LiveView {
   rev: number
-  dread: number
-  canSetDread: boolean
+  /** The GameSet whose live properties `table` and each hero's `state` hold. */
+  gameSet: string
+  /** The table's own values (the GameSet's table properties). Only the GM sets them. */
+  table: Record<string, LiveValue>
+  canSetTable: boolean
   /**
    * What the stage shows (VTTER-222). Every member learns whether there is a map to open; only the GM gets the scene and
    * map ids.
@@ -328,28 +316,27 @@ export interface LiveView {
   lastChange: { playerId: string; what: string; at: string } | null
 }
 
-/** What ending the adventure wrote back to one hero (VTTER-229). Supply steps: positive is down the ladder. */
+/** What ending the adventure wrote back to one hero (VTTER-229), by property. */
 export interface WriteBackRow {
   heroId: string
   name: string
-  woundsGained: number
-  woundsHealed: number
-  supplySteps: number
-  leftPlay: string | null
+  changes: import('../../../api/src/write-back.ts').WriteBackChange[]
 }
 
 /** `POST /games/:id/live/end`: what was written back, and the table's fresh state. */
 export interface EndResult { heroes: WriteBackRow[]; live: LiveView }
 
-/** A direct change: the GM sets Dread, or a hero's owner (or the GM) sets some of its values. */
+/** A direct change: the GM sets table values, or a hero's owner (or the GM) sets some of its values. */
 export type LiveChange =
-  | { dread: number }
-  | { hero: { id: string; set: Partial<HeroLiveState> } }
+  | { table: Record<string, LiveValue> }
+  | { hero: { id: string; set: Record<string, LiveValue> } }
   /** GM only. Without `mapId` the stage shows the scene's own map; null clears it; a map id is the GM's pick. */
   | { stage: { sceneId: string | null; mapId?: string | null } }
 
 export interface Game extends GameDraft {
   id: string
+  /** The GameSet the Game plays (fixed once made). */
+  gameSet?: string
   role: GameRole
   members: GameMember[]
   /** Title, level range and summary, for every member. Null if the adventure is gone. */
