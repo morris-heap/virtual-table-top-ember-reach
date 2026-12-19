@@ -1,0 +1,38 @@
+{
+  "$comment": "Emberreach's Test for the Test roller (VTTER-251; core rules §2.1, §2.2 and the v0.9 shared Heat pool the app still follows). Shared code (app/src/engine/roller.ts, dice.ts, app/src/Roller.tsx) reads this through data/gamesets/shipped.json and names none of it, so another GameSet brings its own. A value written \"file.json#path\" is read from /data, so the numbers stay in one place. `check` is one die plus the `inputs` (what the player sets, `min` to `max`) against one of `targets`. `modifier` is the pair that cancels one for one: the net count picks the die from `dice`, added for `up`, taken away for `down`. `degrees` are tried in order and the first that fits is the result: `natural` is the face on the die, `beatBy` and `missBy` compare the total with the target, and one with none of them fits everything, so it comes last. `tone` is how the result is coloured, and `gives` adds to the pool. `pool` is the party's shared pool; leave it out if the game has none.",
+  "check": {
+    "name": "Test",
+    "summary": "d20 + Attribute + Skill vs DC. Plunders and Perils cancel one for one.",
+    "die": 20,
+    "inputs": [
+      { "id": "attribute", "label": "Attribute", "min": -1, "max": 5, "start": 2 },
+      { "id": "skill", "label": "Skill rank", "min": 0, "max": 4, "start": 1 }
+    ],
+    "modifier": {
+      "up": { "one": "Plunder", "many": "Plunders" },
+      "down": { "one": "Peril", "many": "Perils" },
+      "dice": "core.json#plunderDice"
+    },
+    "targetLabel": "DC",
+    "targetsLabel": "Difficulty",
+    "targets": "core.json#difficulties",
+    "startTarget": "Standard",
+    "degrees": [
+      { "id": "triumph", "label": "Triumph!", "hint": "Strong success plus something extra. +1 Heat.", "tone": "triumph", "natural": 20, "gives": 1 },
+      { "id": "fumble", "label": "Fumble", "hint": "Failure plus a Complication.", "tone": "fumble", "natural": 1 },
+      { "id": "strong", "label": "Strong success", "hint": "You succeed and Stoke 1 Heat.", "tone": "strong", "beatBy": "core.json#degrees.strongMargin", "gives": 1 },
+      { "id": "success", "label": "Success", "hint": "You do it.", "tone": "success", "beatBy": 0 },
+      { "id": "cost", "label": "Success at a cost", "hint": "You succeed, but the GM adds a Complication (or gains 1 Dread).", "tone": "cost", "missBy": "core.json#degrees.costMissMax" },
+      { "id": "failure", "label": "Failure", "hint": "It doesn't work, and the situation changes.", "tone": "failure" }
+    ]
+  },
+  "pool": {
+    "label": "Heat",
+    "title": "Party Heat",
+    "max": "core.json#heat.max",
+    "emptiesAtSceneEnd": "core.json#heat.resetsAtSceneEnd",
+    "sceneEndHint": "Heat empties at the end of each scene",
+    "costs": "core.json#heat.costs"
+  },
+  "tray": "Throw any mix of dice and add them up. For the table: no Attributes, DCs or Heat."
+}

@@ -1,0 +1,5 @@
+{
+  "$comment": "What Fissionbreak says about itself (VTTER-251). `slice` is the line the Test roller shows after its name when data/app.json `slice` names this GameSet. No landing page yet.",
+  "label": "Fissionbreak",
+  "slice": "a mech battle whose rules run from its GameSet's tables"
+}

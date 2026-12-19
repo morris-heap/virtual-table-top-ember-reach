@@ -1,29 +1,29 @@
-import core from '../../../data/core.json'
+// Rolling a GameSet's check (VTTER-251): one die plus what the player sets, against a target. The die, the modifier
+// dice, the degrees of result and the shared pool are the GameSet's own (data/gamesets/<id>/roller.json, read by
+// roller.ts), so this file names none of them. Pure.
+import type { CheckDef, DegreeDef, PoolDef } from './roller.ts'
 
 export type Rng = () => number
 
-export type Degree = 'triumph' | 'strong' | 'success' | 'cost' | 'failure' | 'fumble'
-
-export interface TestInput {
-  attribute: number
-  skill: number
-  dc: number
-  plunders: number
-  perils: number
+export interface CheckInput {
+  /** A value for each of the check's inputs, by id. */
+  values: Record<string, number>
+  target: number
+  ups: number
+  downs: number
 }
 
-export interface TestResult {
+export interface CheckResult {
   natural: number
-  /** Net modifier die: positive = Plunder, negative = Peril, null = none. */
+  /** The value each input had, in the check's order. */
+  added: number[]
+  /** Net modifier die, added (1) or taken away (-1). Null when there is none. */
   modDie: { sides: number; roll: number; sign: 1 | -1 } | null
   total: number
-  dc: number
+  target: number
   margin: number
-  degree: Degree
-  heatGained: number
+  degree: DegreeDef
 }
-
-export const MAX_STEPS = core.plunderDice.length
 
 /** Roll one die with `sides` faces using an injectable RNG returning [0, 1). */
 export function roll(sides: number, rng: Rng = Math.random): number {
@@ -31,61 +31,45 @@ export function roll(sides: number, rng: Rng = Math.random): number {
 }
 
 /**
- * Plunders and Perils cancel one-for-one; the net count picks the die
- * (1 → d4, 2 → d6, 3+ → d8). Returns signed die size, or 0 for none.
+ * Ups and downs cancel one for one; the net count picks the die, and the last die is the most it gets.
+ * Returns the die's signed size, or 0 for none.
  */
-export function netModifierDie(plunders: number, perils: number): number {
-  const net = plunders - perils
-  if (net === 0) return 0
-  const steps = Math.min(Math.abs(net), MAX_STEPS)
-  return Math.sign(net) * core.plunderDice[steps - 1]
+export function netModifierDie(check: CheckDef, ups: number, downs: number): number {
+  const dice = check.modifier?.dice ?? []
+  const net = ups - downs
+  if (net === 0 || dice.length === 0) return 0
+  return Math.sign(net) * dice[Math.min(Math.abs(net), dice.length) - 1]
 }
 
-/** Degree of result from rules §2.1. Natural 20/1 override the total. */
-export function degreeOf(natural: number, total: number, dc: number): Degree {
-  if (natural === 20) return 'triumph'
-  if (natural === 1) return 'fumble'
-  const margin = total - dc
-  if (margin >= core.degrees.strongMargin) return 'strong'
-  if (margin >= 0) return 'success'
-  if (margin >= -core.degrees.costMissMax) return 'cost'
-  return 'failure'
+/** The first of the check's degrees that fits. The reader makes sure the last one fits everything. */
+export function degreeOf(check: CheckDef, natural: number, total: number, target: number): DegreeDef {
+  const margin = total - target
+  return check.degrees.find(d =>
+    (d.natural === undefined || natural === d.natural) &&
+    (d.beatBy === undefined || margin >= d.beatBy) &&
+    (d.missBy === undefined || margin >= -d.missBy))!
 }
 
-export function heatFor(degree: Degree): number {
-  return degree === 'triumph' || degree === 'strong' ? 1 : 0
+/** Scores a roll already made, such as the landing page's example. */
+export function scoreCheck(
+  check: CheckDef, natural: number, modDie: CheckResult['modDie'], input: Pick<CheckInput, 'values' | 'target'>,
+): CheckResult {
+  const { target } = input
+  const added = check.inputs.map(i => input.values[i.id] ?? 0)
+  const total = added.reduce((sum, n) => sum + n, natural) + (modDie ? modDie.sign * modDie.roll : 0)
+  return { natural, added, modDie, total, target, margin: total - target, degree: degreeOf(check, natural, total, target) }
 }
 
-/** Party Heat after a scene ends (rules §6.7, v0.2: the pool empties to 0). */
-export function endScene(heat: number): number {
-  return core.heat.resetsAtSceneEnd ? 0 : Math.max(0, heat - 1)
+export function rollCheck(check: CheckDef, input: CheckInput, rng: Rng = Math.random): CheckResult {
+  const natural = roll(check.die, rng)
+  const signed = netModifierDie(check, input.ups, input.downs)
+  const sides = Math.abs(signed)
+  const modDie = signed === 0 ? null : { sides, roll: roll(sides, rng), sign: (signed > 0 ? 1 : -1) as 1 | -1 }
+  return scoreCheck(check, natural, modDie, input)
 }
 
-export function rollTest(input: TestInput, rng: Rng = Math.random): TestResult {
-  const natural = roll(20, rng)
-  const signed = netModifierDie(input.plunders, input.perils)
-  const modDie = signed === 0
-    ? null
-    : { sides: Math.abs(signed), roll: roll(Math.abs(signed), rng), sign: (signed > 0 ? 1 : -1) as 1 | -1 }
-  const total = natural + input.attribute + input.skill + (modDie ? modDie.sign * modDie.roll : 0)
-  const degree = degreeOf(natural, total, input.dc)
-  return { natural, modDie, total, dc: input.dc, margin: total - input.dc, degree, heatGained: heatFor(degree) }
-}
+/** The pool after adding (or spending) some: never below 0 or past its maximum. */
+export const changePool = (pool: PoolDef, held: number, by: number) => Math.min(pool.max, Math.max(0, held + by))
 
-export const DEGREE_LABEL: Record<Degree, string> = {
-  triumph: 'Triumph!',
-  strong: 'Strong success',
-  success: 'Success',
-  cost: 'Success at a cost',
-  failure: 'Failure',
-  fumble: 'Fumble',
-}
-
-export const DEGREE_HINT: Record<Degree, string> = {
-  triumph: 'Strong success plus something extra. +1 Heat.',
-  strong: 'You succeed and Stoke 1 Heat.',
-  success: 'You do it.',
-  cost: 'You succeed, but the GM adds a Complication (or gains 1 Dread).',
-  failure: "It doesn't work, and the situation changes.",
-  fumble: 'Failure plus a Complication.',
-}
+/** The pool after a scene ends. */
+export const endScene = (pool: PoolDef, held: number) => (pool.emptiesAtSceneEnd ? 0 : held)

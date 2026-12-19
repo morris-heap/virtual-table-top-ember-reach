@@ -1,12 +1,17 @@
 // Pure helpers for Games (VTTER-72). The rules live in the API (api/src/game.ts); these shape the screens.
-import core from '../../../data/core.json'
 import gameData from '../../../data/game.json'
+import shipped from '../../../data/gamesets/shipped.json'
 import type { AdventureRef, GameDraft, GameMember } from '../api/types.ts'
 import { PLAYER_ID } from '../product.ts'
+import { DEFAULT_GAME_SET } from './gameSets.ts'
 
 export const GAME_LIMITS = gameData.limits
-export const RECOMMENDED_PARTY = core.party.recommendedMax
 
+/** A GameSet's advice on party size (`party` in data/gamesets/<id>/hero.json). Undefined when it gives none. */
+export interface PartyAdvice { recommendedMax: number; why: string }
+const HERO_RULES = shipped.gameSets as Record<string, { hero?: { party?: PartyAdvice } }>
+export const partyAdvice = (gameSet: string = DEFAULT_GAME_SET): PartyAdvice | undefined =>
+  (Object.hasOwn(HERO_RULES, gameSet) ? HERO_RULES[gameSet].hero?.party : undefined)
 
 /** Accepts what people paste: any case, stray spaces. Returns the clean ID, or null. */
 export function cleanPlayerId(input: string): string | null {
@@ -29,9 +34,10 @@ export function joinBlocker(game: { full: boolean; joined: boolean }): string | 
 }
 
 /** The same advice as partyWarning, for a browse row where only the hero count is known. */
-export function heroCountWarning(heroes: number): string | null {
-  return heroes > RECOMMENDED_PARTY
-    ? `${heroes} characters already, past the recommended ${RECOMMENDED_PARTY}.`
+export function heroCountWarning(heroes: number, gameSet?: string): string | null {
+  const advice = partyAdvice(gameSet)
+  return advice && heroes > advice.recommendedMax
+    ? `${heroes} characters already, past the recommended ${advice.recommendedMax}.`
     : null
 }
 
@@ -51,14 +57,13 @@ export function heroCount(members: GameMember[]): number {
 }
 
 /**
- * Turns slow down past the recommended party, because every hero adds a turn to the Heroes' Phase.
- * Advice only: there is no hard cap (data/core.json party.recommendedMax). Null while the table is comfortable.
+ * Turns slow down past the GameSet's recommended party, for the reason it gives.
+ * Advice only: there is no hard cap. Null while the table is comfortable, or when the GameSet gives no advice.
  */
-export function partyWarning(members: GameMember[]): string | null {
+export function partyWarning(members: GameMember[], gameSet?: string): string | null {
+  const advice = partyAdvice(gameSet)
   const n = heroCount(members)
-  return n > RECOMMENDED_PARTY
-    ? `${n} characters. Each one adds a turn to the Heroes' Phase, so consider splitting the table.`
-    : null
+  return advice && n > advice.recommendedMax ? `${n} characters. ${advice.why}` : null
 }
 
 export function memberName(m: GameMember): string {

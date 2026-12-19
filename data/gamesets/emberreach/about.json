@@ -1,0 +1,27 @@
+{
+  "$comment": "What Emberreach says about itself (VTTER-251): its name, its rules version, and the landing page a signed-out visitor sees (copy follows README.md, the pitch and design pillars). The app shows the landing page of the default GameSet (data/map.json defaultGameSet). Shared code (app/src/engine/about.ts, app/src/Landing.tsx) reads this through data/gamesets/shipped.json and names none of it. What the app itself offers (accounts, saved characters) is the product's, so it stays in the page. A pillar's `icon` is one of the fixed set in Landing.tsx. `landing.sample` is the example roll: the face on the die and a named value for each input of roller.json's check, scored by the real engine, with `pool` pips lit.",
+  "label": "Emberreach",
+  "rulesVersion": "core.json#version",
+  "landing": {
+    "eyebrow": "A fantasy tabletop RPG",
+    "title": "Carry light into the Reach.",
+    "lead": "A hundred years ago the Sun Forge cracked. Now embers fall from the sky, and wherever one lands it can grow into a town’s hearth or a monster’s heart. Gather three to five friends, build your Ember-bearers, and bring treasure back from the dark.",
+    "callToAction": "Ready to light the first ember?",
+    "pillars": [
+      { "icon": "die", "title": "One roll for everything", "body": "d20 + Attribute + Skill against a fixed DC. New players are rolling dice within fifteen minutes." },
+      { "icon": "pips", "title": "Players roll every die", "body": "The GM never rolls in combat. Heroes roll to hit and to dodge, so every roll is a player’s moment." },
+      { "icon": "arrow", "title": "Fail forward", "body": "Miss by a hair and you succeed at a cost. The story keeps moving, and “nothing happens” is rare." }
+    ],
+    "features": [
+      { "title": "Test roller.", "body": "Plunders and Perils, every DC, and the degree of result spelled out." },
+      { "title": "Party Heat.", "body": "Stoke the shared pool and Flare it in a tap." }
+    ],
+    "sample": {
+      "title": "Test · Notice",
+      "natural": 17,
+      "inputs": { "attribute": { "label": "Wits", "value": 3 }, "skill": { "label": "Notice", "value": 1 } },
+      "target": "Hard",
+      "pool": 3
+    }
+  }
+}
