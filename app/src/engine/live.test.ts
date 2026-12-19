@@ -1,6 +1,6 @@
 // Live table helpers (VTTER-87): chip limits, socket messages and reconnecting. Numbers come from /data.
+import tokens from '../../../data/gamesets/emberreach/tokens.json'
 import { describe, expect, it } from 'vitest'
-import core from '../../../data/core.json'
 import gameData from '../../../data/game.json'
 import type { LiveCharacter, LiveView } from '../api/types.ts'
 import { apartHeld, canTakeToken, liveDefinition, PING_MS, reconnectDelay, socketAction, socketAddress, stepTokens, tokenCount, tokenWorth, withChanges } from './live.ts'
@@ -18,7 +18,7 @@ describe('chips', () => {
   it('counts chips toward the cap without Mythic ones, and their worth from core.json', () => {
     const c = { white: 1, red: 2, blue: 1, mythic: 2 }
     expect(tokenCount(chips, c)).toBe(4)
-    const worth = Object.fromEntries(core.chips.colours.map(x => [x.id, x.worth]))
+    const worth = Object.fromEntries(tokens.colours.map(x => [x.id, x.worth]))
     expect(tokenWorth(chips, c)).toBe(worth.white + 2 * worth.red + worth.blue)
   })
 
@@ -30,9 +30,9 @@ describe('chips', () => {
   })
 
   it('stops Mythic chips once every one at the table is held', () => {
-    const a = character({ ...none, mythic: core.chips.mythicTotal })
+    const a = character({ ...none, mythic: tokens.apart.tableTotal })
     const b = character()
-    expect(apartHeld(chips, [a, b])).toBe(core.chips.mythicTotal)
+    expect(apartHeld(chips, [a, b])).toBe(tokens.apart.tableTotal)
     expect(canTakeToken(chips, b, 'mythic', [a, b])).toBe(false)
   })
 

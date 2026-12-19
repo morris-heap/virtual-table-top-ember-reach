@@ -23,6 +23,8 @@ export interface CharacterSheet {
 export interface CharacterRecord extends CharacterSheet {
   /** What the end of the latest adventure changed, written by the write-back (VTTER-229) for the owner to see. */
   lastWriteBack?: LastWriteBack
+  /** What the last adventure left a character holding, by live property id (VTTER-217). Only a write-back sets it. */
+  carried?: Record<string, unknown>
   id: string
   ownerId: string
   createdAt: string

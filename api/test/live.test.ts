@@ -1,4 +1,5 @@
 // The live state's pure rules (VTTER-87): starting values, limits and change requests. Numbers come from /data.
+import tokens from '../../data/gamesets/emberreach/tokens.json'
 import { describe, expect, it } from 'vitest'
 import character from '../../data/character.json'
 import core from '../../data/core.json'
@@ -42,7 +43,7 @@ describe('maximaOf', () => {
     expect(m.grit).toBe(r.grit.base + 2 + 3 * r.grit.perLevel)
     expect(m.ember).toBe(r.ember.base + 3) // Lore +3 is the Rifter's casting Attribute
     expect(m.wounds).toBe(character.woundSlots.base + 1) // Stoneborn
-    expect(m.chips).toBe(core.chips.capBase + 3 * core.chips.capPerLevel)
+    expect(m.chips).toBe(tokens.cap.base + 3 * tokens.cap.perLevel)
     expect(maximaOf(rifter(1)).chips).toBe(6) // §6.7: 6 at level 1
   })
 
@@ -63,8 +64,8 @@ describe('Emberreach’s live properties (data/gamesets/emberreach/character.jso
     expect(def.character.find(p => p.id === 'supplyDie')!.options.map(o => o.id)).toEqual(character.supplyDice)
     expect(def.character.find(p => p.id === 'deathFails')!.limit).toBe(character.deathRollFailures)
     expect(def.character.find(p => p.id === 'oathbreaks')!.limit).toBe(core.oathbreaks.max)
-    expect(chipsProp.colours.map(c => [c.id, c.worth])).toEqual(core.chips.colours.map(c => [c.id, c.worth]))
-    expect(chipsProp.apart).toMatchObject({ id: 'mythic', tableTotal: core.chips.mythicTotal })
+    expect(chipsProp.colours.map(c => [c.id, c.worth])).toEqual(tokens.colours.map(c => [c.id, c.worth]))
+    expect(chipsProp.apart).toMatchObject({ id: 'mythic', tableTotal: tokens.apart.tableTotal })
     expect(def.table[0].perPlayer).toBe(core.dread.startPerPlayer)
     expect(def.table[0].limit).toBe(gameData.live.dreadMax)
   })
@@ -89,7 +90,7 @@ describe('startingState and clampToSheet', () => {
         supplyDie: character.supplyDice[1], chips: noChips(),
         conditions: [], oathSpent: false, oathbreaks: 0, leftPlay: null,
       },
-      memberId: 'sub-1', start: { wounds: ['Grace'], supplyDie: character.supplyDice[1] },
+      memberId: 'sub-1', start: { wounds: ['Grace'], supplyDie: character.supplyDice[1], chips: noChips() },
     })
   })
 
@@ -109,7 +110,7 @@ describe('startingState and clampToSheet', () => {
     const h = normalizeCharacter(old as unknown as CharacterLive, 'sub-1')
     expect(v(h)).toMatchObject({ grit: 3, down: true, supplyDie: 'd6', conditions: [], oathSpent: false, leftPlay: null })
     expect(h.memberId).toBe('sub-1')
-    expect(h.start).toEqual({ wounds: ['Grace'], supplyDie: 'd6' })
+    expect(h.start).toEqual({ wounds: ['Grace'], supplyDie: 'd6', chips: { ...noChips(), white: 1 } })
   })
 })
 
@@ -129,7 +130,7 @@ describe('chips', () => {
   it('counts chips toward the cap without Mythic chips, and worth by colour', () => {
     const c = { white: 2, red: 1, blue: 1, mythic: 1 }
     expect(tokenCount(chipsProp, c)).toBe(4)
-    const worth = Object.fromEntries(core.chips.colours.map(x => [x.id, x.worth]))
+    const worth = Object.fromEntries(tokens.colours.map(x => [x.id, x.worth]))
     expect(tokenWorth(chipsProp, c)).toBe(2 * worth.white + worth.red + worth.blue)
     expect(tokenWorth(chipsProp, c)).toBe(7)
   })
@@ -148,8 +149,8 @@ describe('parseLiveChange', () => {
 
   it('refuses a request that names a result rather than a value to set (#6), and every malformed shape', () => {
     expect(() => parseLiveChange({ rev: 1, character: { id: CHARACTER, set: { damage: 5 } } })).toThrow(/can't change damage/)
-    expect(() => parseLiveChange({ rev: 1, action: 'deal 5 to character X' })).toThrow(/one of table, character or stage/)
-    expect(() => parseLiveChange({ rev: 1, table: { dread: 1 }, character: { id: CHARACTER, set: { grit: 1 } } })).toThrow(/one of table, character or stage/)
+    expect(() => parseLiveChange({ rev: 1, action: 'deal 5 to character X' })).toThrow(/one of table, character, stage or tokens/)
+    expect(() => parseLiveChange({ rev: 1, table: { dread: 1 }, character: { id: CHARACTER, set: { grit: 1 } } })).toThrow(/one of table, character, stage or tokens/)
     expect(() => parseLiveChange({ table: { dread: 1 } })).toThrow(/rev/)
     expect(() => parseLiveChange({ rev: 1, table: { dread: gameData.live.dreadMax + 1 } })).toThrow(/dread/)
     expect(() => parseLiveChange({ rev: 1, table: { dread: -1 } })).toThrow(/dread/)
@@ -159,7 +160,7 @@ describe('parseLiveChange', () => {
     expect(() => parseLiveChange({ rev: 1, character: { id: CHARACTER, set: { supplyDie: 'd20' } } })).toThrow(/supplyDie/)
     expect(() => parseLiveChange({ rev: 1, character: { id: CHARACTER, set: { wounds: ['Luck'] } } })).toThrow(/wounds/)
     expect(() => parseLiveChange({ rev: 1, character: { id: CHARACTER, set: { chips: { gold: 1 } } } })).toThrow(/gold/)
-    expect(() => parseLiveChange({ rev: 1, character: { id: CHARACTER, set: { chips: { mythic: core.chips.mythicTotal + 1 } } } })).toThrow(/mythic/)
+    expect(() => parseLiveChange({ rev: 1, character: { id: CHARACTER, set: { chips: { mythic: tokens.apart.tableTotal + 1 } } } })).toThrow(/mythic/)
     expect(() => parseLiveChange({ rev: 1, character: { id: CHARACTER, set: { down: 'yes' } } })).toThrow(/down/)
     expect(() => parseLiveChange({ rev: 1, character: { id: CHARACTER, set: { deathFails: character.deathRollFailures + 1 } } })).toThrow(/deathFails/)
   })
@@ -189,7 +190,7 @@ describe('applyCharacterSet', () => {
   })
 
   it('allows only as many Mythic chips at the table as exist', () => {
-    const total = core.chips.mythicTotal
+    const total = tokens.apart.tableTotal
     expect(() => applyCharacterSet(start, { chips: { ...noChips(), mythic: 1 } }, max, { chips: total })).toThrow(/Mythic/)
     expect((v(applyCharacterSet(start, { chips: { ...noChips(), mythic: 1 } }, max, { chips: total - 1 })).chips as Record<string, number>).mythic).toBe(1)
   })

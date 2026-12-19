@@ -13,6 +13,7 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { SharedFile } from '../rules/records.ts'
 import { turnsDefinition } from './cards.ts'
+import { checkTokens } from './tokens.ts'
 import { publishVersion } from './publish.ts'
 import { checkDefinition, checkMap, VERSION } from './schema.ts'
 import { checkStore, lockStore, LOCK_FILE, type VersionFile } from './versions.ts'
@@ -76,6 +77,14 @@ if (command === 'publish') {
     if (!existsSync(path)) continue
     const checked = checkDefinition(turnsDefinition(gameSet, json(path) as object), { materials: materials() })
     problems.push(...checked.problems.map((problem) => `${gameSet}/turns.json: ${problem}`))
+  }
+  // A GameSet's tokens (data/gamesets/<id>/tokens.json), read with their pointers from the generated shipped.json.
+  const shipped = json(join(gameSetsDir, 'shipped.json')) as { gameSets: Record<string, Record<string, unknown>> }
+  for (const gameSet of gameSets()) {
+    if (!existsSync(join(gameSetsDir, gameSet, 'tokens.json'))) continue
+    const set = shipped.gameSets[gameSet]
+    if (!set?.tokens) problems.push(`${gameSet}/tokens.json: not in shipped.json: run node tools/gameset-guard/shipped.mjs`)
+    else checkTokens(set.tokens, set, (at, message) => problems.push(`${gameSet}/tokens.json: ${at}: ${message}`))
   }
   for (const loop of approved) console.log(`approved loop ${loop}`)
   for (const problem of problems) console.error(problem)

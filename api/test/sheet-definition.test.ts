@@ -1,5 +1,6 @@
 // A GameSet brings its own character sheet (VTTER-250): shared code reads data/gamesets/<id>/sheet.json and names none
 // of its fields. A made-up GameSet here must work with no code change, and a file the code can't handle must throw.
+import tokens from '../../data/gamesets/emberreach/tokens.json'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import character from '../../data/character.json'
 import core from '../../data/core.json'
@@ -153,7 +154,7 @@ describe('the shipped sheet', () => {
             grit: info && info.grit.base + attributes.might + level * info.grit.perLevel,
             ember: info && info.ember.base + attributes[info.ember.attribute.toLowerCase()],
             woundSlots: character.woundSlots.base + ('extraWoundSlots' in people ? people.extraWoundSlots : 0),
-            chipCap: core.chips.capBase + level * core.chips.capPerLevel,
+            chipCap: tokens.cap.base + level * tokens.cap.perLevel,
           })
         }
   })

@@ -1,0 +1,155 @@
+/**
+ * A GameSet's tokens.json (VTTER-217): the tokens a character holds, the bag they come from, and what can be done with
+ * them. `npm run gameset -- check` holds every GameSet's file to this, and api/src/tokens.ts imports it, so the app
+ * refuses exactly what CI refuses. It reads the file with its pointers already read. Nothing here names any one game.
+ */
+type Obj = Record<string, unknown>
+type Say = (at: string, message: string) => void
+const isObject = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v)
+
+export interface TokensContext {
+  /** The GameSet's character.json, pointers read. */
+  character?: unknown
+  /** Its sheet.json and roller.json, where it has them. */
+  sheet?: unknown
+  roller?: unknown
+}
+
+export function checkTokens(file: unknown, context: TokensContext, say: Say): void {
+  if (!isObject(file)) return say('', 'is an object')
+  const keys = (at: string, o: Obj, allowed: string[]) => {
+    for (const k of Object.keys(o)) if (!k.startsWith('$') && !allowed.includes(k)) say(at, `unknown key "${k}"`)
+  }
+  const object = (v: unknown, at: string, allowed: string[]): Obj => {
+    if (!isObject(v)) { say(at, 'is an object'); return {} }
+    keys(at, v, allowed)
+    return v
+  }
+  const list = (v: unknown, at: string): unknown[] => (Array.isArray(v) ? v : (say(at, 'is a list'), []))
+  const text = (v: unknown, at: string) => { if (typeof v !== 'string' || !v) say(at, 'is text') }
+  const whole = (v: unknown, at: string, least = 0) => {
+    if (!Number.isInteger(v) || (v as number) < least) say(at, `is a whole number, ${least} or more`)
+  }
+  const words = (v: unknown, at: string, names: string[]) => {
+    const o = object(v, at, names)
+    for (const n of names) text(o[n], `${at}.${n}`)
+  }
+  const tint = (v: unknown, at: string) => {
+    if (v === undefined) return
+    const o = object(v, at, ['background', 'text'])
+    for (const k of ['background', 'text']) if (!/^#[0-9a-f]{3,8}$/i.test(String(o[k]))) say(`${at}.${k}`, 'is a #hex colour')
+  }
+  const unique = (ids: unknown[], at: string) => { if (new Set(ids).size !== ids.length) say(at, 'an id is listed twice') }
+
+  keys('', file, ['property', 'pot', 'colours', 'apart', 'bag', 'sessionDraw', 'cap', 'gain', 'spend', 'bet', 'allIn', 'gamble', 'menu', 'villainMenu', 'loot', 'session'])
+
+  const colours = list(file.colours, 'colours').map((v, n) => {
+    const c = object(v, `colours.${n}`, ['id', 'label', 'worth', 'tint'])
+    text(c.id, `colours.${n}.id`)
+    text(c.label, `colours.${n}.label`)
+    whole(c.worth, `colours.${n}.worth`, 1)
+    tint(c.tint, `colours.${n}.tint`)
+    return String(c.id)
+  })
+  if (!colours.length) say('colours', 'needs at least one')
+  let apart: string | undefined
+  if (file.apart !== undefined) {
+    const a = object(file.apart, 'apart', ['id', 'label', 'tableTotal', 'tint'])
+    text(a.id, 'apart.id')
+    text(a.label, 'apart.label')
+    whole(a.tableTotal, 'apart.tableTotal', 1)
+    tint(a.tint, 'apart.tint')
+    apart = String(a.id)
+  }
+  const all = apart === undefined ? colours : [...colours, apart]
+  unique(all, 'colours')
+  const colour = (v: unknown, at: string, from = colours) => { if (!from.includes(v as string)) say(at, `no colour "${String(v)}"`) }
+
+  const bag = object(file.bag, 'bag', colours)
+  for (const c of colours) whole(bag[c], `bag.${c}`)
+  whole(file.sessionDraw, 'sessionDraw')
+  const cap = object(file.cap, 'cap', ['base', 'perLevel', 'levels'])
+  whole(cap.base, 'cap.base')
+  whole(cap.perLevel, 'cap.perLevel')
+  const levels = object(cap.levels, 'cap.levels', ['min', 'max'])
+  whole(levels.min, 'cap.levels.min')
+  whole(levels.max, 'cap.levels.max', Number(levels.min) || 0)
+
+  list(file.gain, 'gain').forEach((v, n) => {
+    const g = object(v, `gain.${n}`, ['colour', 'label'])
+    colour(g.colour, `gain.${n}.colour`)
+    text(g.label, `gain.${n}.label`)
+  })
+  const spend = object(file.spend, 'spend', ['label', 'items'])
+  text(spend.label, 'spend.label')
+  unique(list(spend.items, 'spend.items').map((v, n) => {
+    const s = object(v, `spend.items.${n}`, ['id', 'cost', 'effect'])
+    text(s.id, `spend.items.${n}.id`)
+    whole(s.cost, `spend.items.${n}.cost`, 1)
+    text(s.effect, `spend.items.${n}.effect`)
+    return s.id
+  }), 'spend.items')
+
+  const bet = object(file.bet, 'bet', ['label', 'results', 'spendLabel', 'colours'])
+  text(bet.label, 'bet.label')
+  text(bet.spendLabel, 'bet.spendLabel')
+  words(bet.results, 'bet.results', ['won', 'rode', 'lost'])
+  const bettable = isObject(bet.colours) ? bet.colours : (say('bet.colours', 'is an object'), {})
+  for (const [c, v] of Object.entries(bettable)) {
+    colour(c, `bet.colours.${c}`, all)
+    const b = object(v, `bet.colours.${c}`, ['text', 'spendOnly'])
+    text(b.text, `bet.colours.${c}.text`)
+  }
+
+  const allIn = object(file.allIn, 'allIn', ['label', 'min', 'text', 'results'])
+  text(allIn.label, 'allIn.label')
+  whole(allIn.min, 'allIn.min', 1)
+  text(allIn.text, 'allIn.text')
+  words(allIn.results, 'allIn.results', ['won', 'lost'])
+
+  const gamble = object(file.gamble, 'gamble', ['label', 'cost', 'colour', 'text', 'results'])
+  text(gamble.label, 'gamble.label')
+  whole(gamble.cost, 'gamble.cost', 1)
+  colour(gamble.colour, 'gamble.colour')
+  text(gamble.text, 'gamble.text')
+  words(gamble.results, 'gamble.results', ['kept', 'hit', 'missed'])
+
+  for (const name of ['menu', 'villainMenu']) {
+    const m = object(file[name], name, ['label', 'items'])
+    text(m.label, `${name}.label`)
+    const items = list(m.items, `${name}.items`).map((v, n) => {
+      const i = object(v, `${name}.items.${n}`, ['id', 'label', 'text'])
+      for (const k of ['id', 'label', 'text']) text(i[k], `${name}.items.${n}.${k}`)
+      return i.id
+    })
+    unique(items, `${name}.items`)
+    if (items.length && apart === undefined) say(name, 'a menu needs a token held apart')
+  }
+  for (const name of ['loot', 'session']) words(file[name], name, ['label'])
+
+  // What it names in the GameSet's other files.
+  const character = isObject(context.character) ? context.character : {}
+  const properties = (part: string) => {
+    const p = isObject(character[part]) ? (character[part] as Obj).properties : undefined
+    return (Array.isArray(p) ? p : []).filter(isObject)
+  }
+  const prop = properties('live').find((p) => p.id === file.property && p.type === 'tokens')
+  if (!prop) say('property', `no live tokens property "${String(file.property)}" in character.json`)
+  if (!properties('table').some((p) => p.id === file.pot && p.type === 'count')) say('pot', `no table count "${String(file.pot)}" in character.json`)
+  if (prop) {
+    const ids = (Array.isArray(prop.colours) ? prop.colours : []).map((c) => (isObject(c) ? c.id : c))
+    if (ids.join() !== colours.join()) say('property', 'the property\'s colours aren\'t these: point them at "./tokens.json#colours"')
+    if ((isObject(prop.apart) ? prop.apart.id : undefined) !== apart) say('property', 'the property\'s "apart" isn\'t this one: point it at "./tokens.json#apart"')
+    const sheet = isObject(context.sheet) && isObject(context.sheet.maxima) ? context.sheet.maxima : undefined
+    if (sheet && prop.max !== undefined && sheet[prop.max as string] === undefined) say('property', `sheet.json has no maximum "${String(prop.max)}"`)
+  }
+
+  const roller = isObject(context.roller) ? context.roller : {}
+  const degrees = isObject(roller.check) && Array.isArray(roller.check.degrees) ? roller.check.degrees.filter(isObject) : []
+  for (const d of degrees) if (d.gives !== undefined) colour(d.gives, `roller.json degree "${String(d.id)}" gives`)
+  if (isObject(roller.bets) && isObject(roller.bets.colours)) {
+    for (const c of Object.keys(roller.bets.colours)) {
+      if (!Object.hasOwn(bettable, c)) say('roller.json bets', `"${c}" can't be bet`)
+    }
+  }
+}

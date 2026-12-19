@@ -697,7 +697,7 @@ main.full { max-width: 1400px; }
 .live-stat { display: inline-flex; align-items: center; gap: 6px; }
 .live-value { font-weight: 600; font-variant-numeric: tabular-nums; }
 .live-token { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border); }
-.live-token-white { background: #f4f1ea; color: #222; }
-.live-token-red { background: #f3d3cf; color: #5a1410; }
-.live-token-blue { background: #d3e0f3; color: #10305a; }
-.live-token-mythic { background: #efe1b5; color: #4a3a05; }
+
+/* The live table's token actions (VTTER-217). */
+.token-actions button, .token-table button { margin: 0 .35rem .35rem 0; }
+.token-actions .fine { display: block; }

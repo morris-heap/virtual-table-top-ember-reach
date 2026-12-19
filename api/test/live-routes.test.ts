@@ -1,5 +1,6 @@
 // The live table's routes (VTTER-87, ADR 0017). The numbered tests are the API tests the 2026-12-06 character live state
 // decision lists; #10 and #11 (the write-back) are tested with the end route (VTTER-229).
+import tokens from '../../data/gamesets/emberreach/tokens.json'
 import { describe, expect, it } from 'vitest'
 import core from '../../data/core.json'
 import type { GameRecord } from '../src/game.ts'
@@ -302,7 +303,7 @@ describe('POST /games/:id/live: limits', () => {
 
   it('allows only as many Mythic chips across the table as exist', async () => {
     const w = world()
-    const total = core.chips.mythicTotal
+    const total = tokens.apart.tableTotal
     expect((await w.call('POST', `/games/${G1}/live`, GM, { rev: 0, character: { id: ANA_CHARACTER, set: { chips: { mythic: total } } } })).status).toBe(200)
     const r = await w.call('POST', `/games/${G1}/live`, GM, { rev: 1, character: { id: BEN_CHARACTER, set: { chips: { mythic: 1 } } } })
     expect(r.status).toBe(400)
@@ -552,5 +553,42 @@ describe('leaving or being removed writes the character back (decision 2026-12-0
     const w = world()
     expect((await w.call('DELETE', `/games/${G1}/members/${w.profiles[ANA].playerId}`, ANA)).status).toBe(204)
     expect(w.writeBacks).toHaveLength(0)
+  })
+})
+
+describe('POST /games/:id/live: tokens (VTTER-217)', () => {
+  const stateOf = (body: { characters: { characterId: string; state: { chips: Record<string, number> } }[] }, id: string) =>
+    body.characters.find(h => h.characterId === id)!.state.chips
+  const post = (w: ReturnType<typeof world>, who: string, rev: number, tokens: object) => w.call('POST', `/games/${G1}/live`, who, { rev, tokens })
+
+  it('draws for the whole table at a session start, by the GM only', async () => {
+    const w = world()
+    w.deps.live!.rng = () => 0
+    expect((await post(w, ANA, 0, { action: 'session' })).status).toBe(403)
+    const r = await post(w, GM, 0, { action: 'session' })
+    expect(r.status).toBe(200)
+    expect(stateOf(r.body, ANA_CHARACTER).white).toBe(tokens.sessionDraw)
+    expect(r.body.tokens.bag.white).toBe(tokens.bag.white - 2 * tokens.sessionDraw)
+    for (const id of [GM, ANA, BEN]) expect(r.text).not.toContain(id)
+  })
+
+  it('lets a player bet their own and not another’s, and shows the pot by colour', async () => {
+    const w = world()
+    w.deps.live!.rng = () => 0
+    await post(w, GM, 0, { action: 'session' })
+    expect((await post(w, BEN, 1, { action: 'bet', characterId: ANA_CHARACTER, colour: 'white', result: 'lost' })).status).toBe(403)
+    const r = await post(w, ANA, 1, { action: 'bet', characterId: ANA_CHARACTER, colour: 'white', result: 'lost' })
+    expect(r.status).toBe(200)
+    expect(r.body.table.dread).toBe(2 * core.dread.startPerPlayer + 1)
+    expect(r.body.tokens.lost.white).toBe(1)
+    expect(r.body.lastChange.what).toBe('Ash: Bet (white) lost')
+  })
+
+  it('refuses what can’t be done with 400, a stranger with 404 and a stale number with 409', async () => {
+    const w = world()
+    expect((await post(w, ANA, 0, { action: 'allIn', characterId: ANA_CHARACTER, result: 'won' })).status).toBe(400)
+    expect((await post(w, EVE, 0, { action: 'loot' })).status).toBe(404)
+    expect((await post(w, GM, 7, { action: 'session' })).status).toBe(409)
+    expect(w.states.size).toBe(0)
   })
 })

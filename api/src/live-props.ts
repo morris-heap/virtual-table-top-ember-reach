@@ -24,7 +24,7 @@ export type PropType = 'count' | 'flag' | 'list' | 'set' | 'ladder' | 'choice' |
 export const PROP_TYPES: readonly PropType[] = ['count', 'flag', 'list', 'set', 'ladder', 'choice', 'tokens']
 
 /** How the end of an adventure writes a value to the character record (field = the property id). */
-export type WriteBackMode = 'list' | 'ladder' | 'left-play'
+export type WriteBackMode = 'list' | 'ladder' | 'left-play' | 'tokens'
 
 export interface LiveProp {
   id: string
@@ -39,13 +39,16 @@ export interface LiveProp {
   options: { id: string; label: string }[]
   /** A list item may be '' (not yet known). */
   blank: boolean
-  start?: 'max' | 'sheet' | 'perPlayer'
+  start?: 'max' | 'sheet' | 'perPlayer' | 'carried'
   perPlayer: number
   writeBack?: WriteBackMode
-  colours: { id: string; label: string; worth: number }[]
-  apart?: { id: string; label: string; tableTotal: number }
+  colours: { id: string; label: string; worth: number; tint?: Tint }[]
+  apart?: { id: string; label: string; tableTotal: number; tint?: Tint }
   worthLabel?: string
 }
+
+/** How the app colours a token. The GameSet's, so the app's styles name none. */
+export interface Tint { background: string; text: string }
 
 export interface LiveDefinition { gameSet: string; character: LiveProp[]; table: LiveProp[] }
 
@@ -56,7 +59,7 @@ const title = (id: string) => id[0].toUpperCase() + id.slice(1).replace(/-/g, ' 
 
 interface RawProp {
   id: string; label: string; type: string; max?: string; limit?: unknown; length?: unknown; options?: unknown; blank?: boolean
-  start?: string; perPlayer?: unknown; writeBack?: string; colours?: unknown; apart?: { id: string; label: string; tableTotal: unknown }
+  start?: string; perPlayer?: unknown; writeBack?: string; colours?: unknown; apart?: { id: string; label: string; tableTotal: unknown; tint?: Tint }
   worthLabel?: string
 }
 interface RawCharacterFile { leftPlay: { causes: { id: string; label: string }[] }; live: { properties: RawProp[] }; table: { properties: RawProp[] } }
@@ -80,13 +83,15 @@ function readProp(raw: RawProp, file: RawCharacterFile, where: string): LiveProp
     return n
   }
   const colours = type === 'tokens'
-    ? (raw.colours as { id: string; worth: number }[]).map(c => ({ id: c.id, label: title(c.id), worth: c.worth }))
+    ? (raw.colours as { id: string; label?: string; worth: number; tint?: Tint }[]).map(c => ({ id: c.id, label: c.label ?? title(c.id), worth: c.worth, tint: c.tint }))
     : []
   if (type === 'tokens' && !colours.length) throw new Error(`${at}: needs colours`)
-  if (raw.writeBack && !['list', 'ladder', 'left-play'].includes(raw.writeBack)) throw new Error(`${at}: unknown writeBack ${raw.writeBack}`)
+  if (raw.writeBack && !['list', 'ladder', 'left-play', 'tokens'].includes(raw.writeBack)) throw new Error(`${at}: unknown writeBack ${raw.writeBack}`)
   if (raw.writeBack === 'list' && type !== 'list') throw new Error(`${at}: a list write-back needs a list`)
   if (raw.writeBack === 'ladder' && type !== 'ladder') throw new Error(`${at}: a ladder write-back needs a ladder`)
   if (raw.writeBack === 'left-play' && raw.options !== 'leftPlay') throw new Error(`${at}: a left-play write-back takes the left-play causes`)
+  if (raw.writeBack === 'tokens' && type !== 'tokens') throw new Error(`${at}: a tokens write-back needs tokens`)
+  if (raw.start === 'carried' && raw.writeBack !== 'tokens') throw new Error(`${at}: only what is written back is carried`)
   return {
     id: raw.id,
     label: raw.label,
@@ -100,7 +105,7 @@ function readProp(raw: RawProp, file: RawCharacterFile, where: string): LiveProp
     perPlayer: num(raw.perPlayer, 0, 'perPlayer'),
     writeBack: raw.writeBack as WriteBackMode | undefined,
     colours,
-    apart: raw.apart ? { id: raw.apart.id, label: raw.apart.label, tableTotal: num(raw.apart.tableTotal, 0, 'apart.tableTotal') } : undefined,
+    apart: raw.apart ? { id: raw.apart.id, label: raw.apart.label, tableTotal: num(raw.apart.tableTotal, 0, 'apart.tableTotal'), tint: raw.apart.tint } : undefined,
     worthLabel: raw.worthLabel,
   }
 }
@@ -175,6 +180,7 @@ export function maxOf(p: LiveProp, maxima: Record<string, number | null>): numbe
 export function startValue(p: LiveProp, sheet: Record<string, unknown>, maxima: Record<string, number | null>): LiveValue {
   const own = sheet[p.id]
   if (p.start === 'max') return maxOf(p, maxima) ?? (typeof own === 'number' ? own : emptyValue(p))
+  if (p.start === 'carried') return storedValue(p, (sheet.carried as Record<string, unknown> | undefined)?.[p.id])
   if (p.start === 'sheet' && own !== undefined) return Array.isArray(own) ? [...own] as string[] : own as LiveValue
   return emptyValue(p)
 }

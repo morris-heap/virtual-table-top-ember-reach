@@ -16,11 +16,12 @@ export const tokensOf = (v: LiveValue | undefined): Record<string, number> =>
   v && typeof v === 'object' && !Array.isArray(v) ? v : {}
 
 /** What the table holds apart of a tokens property, so a page can grey out "+" once all of it is out. */
-export const apartHeld = (p: LiveProp, characters: LiveCharacter[]) => characters.reduce((n, h) => n + apartCount(p, h.state[p.id]), 0)
+export const apartHeld = (p: LiveProp, characters: LiveCharacter[], inPot = 0) =>
+  characters.reduce((n, h) => n + apartCount(p, h.state[p.id]), inPot)
 
 /** Can this character take one more token of a colour? One held apart is limited by the table's total, the rest by the maximum. */
-export function canTakeToken(p: LiveProp, character: LiveCharacter, colour: string, characters: LiveCharacter[]): boolean {
-  if (p.apart && colour === p.apart.id) return apartHeld(p, characters) < p.apart.tableTotal
+export function canTakeToken(p: LiveProp, character: LiveCharacter, colour: string, characters: LiveCharacter[], inPot = 0): boolean {
+  if (p.apart && colour === p.apart.id) return apartHeld(p, characters, inPot) < p.apart.tableTotal
   const max = character.max[p.id]
   return max === null || max === undefined || tokenCount(p, tokensOf(character.state[p.id])) < max
 }
@@ -41,6 +42,8 @@ export const propsOf = (view: Pick<LiveView, 'gameSet'>) => liveDefinition(view.
 export function withChanges(view: LiveView, changes: LiveChange[]): LiveView {
   let next = view
   for (const c of changes) {
+    // What a token action does is the API's to say (it may draw at random), so nothing shows until it answers.
+    if ('tokens' in c) continue
     if ('table' in c) next = { ...next, table: { ...next.table, ...c.table } }
     else if ('stage' in c) {
       // Without a map named, the API picks the scene's own map, so only the scene can be shown before it answers.

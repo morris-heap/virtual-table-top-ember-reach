@@ -14,6 +14,7 @@ import { DeleteCommand, GetCommand, QueryCommand, UpdateCommand, type DynamoDBDo
 import type { LiveStore } from './handler.ts'
 import { LIVE, type LiveState } from './live.ts'
 import { guard, isConditionFailure } from './store.ts'
+import { emptyPot } from './tokens.ts'
 
 export const LIVE_PREFIX = 'live#'
 export const TICKET_OWNER = '_ticket'
@@ -23,7 +24,7 @@ export const CONNECTION_LOOKUP_OWNER = '_conn'
 const ttlFrom = (nowMs: number, seconds: number) => Math.floor(nowMs / 1000) + seconds
 
 /** The live item's own attributes, apart from the table's values. */
-const ITEM_FIELDS = ['ownerId', 'id', 'kind', 'rev', 'runId', 'stage', 'heroes', 'lastChange', 'updatedAt', 'table']
+const ITEM_FIELDS = ['ownerId', 'id', 'kind', 'rev', 'runId', 'stage', 'pot', 'heroes', 'lastChange', 'updatedAt', 'table']
 
 export class DynamoLiveStore implements LiveStore {
   constructor(private db: DynamoDBDocumentClient, private table: string) {}
@@ -46,6 +47,7 @@ export class DynamoLiveStore implements LiveStore {
         mapId: (it.stage?.mapId ?? null) as string | null,
         rev: Number(it.stage?.rev ?? 0),
       },
+      ...(it.pot ? { pot: { lost: (it.pot.lost ?? {}) as NonNullable<LiveState['pot']>['lost'], apart: Number(it.pot.apart ?? 0) } } : {}),
       characters: (it.heroes ?? {}) as LiveState['characters'],
       lastChange: (it.lastChange ?? null) as LiveState['lastChange'],
       updatedAt: String(it.updatedAt ?? ''),
@@ -62,14 +64,14 @@ export class DynamoLiveStore implements LiveStore {
       await guard(() => this.db.send(new UpdateCommand({
         TableName: this.table,
         Key: { ownerId: gmId, id: LIVE_PREFIX + gameId },
-        UpdateExpression: 'SET #kind = :k, #rev = :rev, #run = :run, #table = :table, #stage = :stage, #heroes = :heroes, #last = :last, #upd = :upd',
+        UpdateExpression: 'SET #kind = :k, #rev = :rev, #run = :run, #table = :table, #stage = :stage, #pot = :pot, #heroes = :heroes, #last = :last, #upd = :upd',
         ConditionExpression: first ? 'attribute_not_exists(#id)' : '#rev = :prev',
         ExpressionAttributeNames: {
-          '#kind': 'kind', '#rev': 'rev', '#run': 'runId', '#table': 'table', '#stage': 'stage', '#heroes': 'heroes', '#last': 'lastChange', '#upd': 'updatedAt',
+          '#kind': 'kind', '#rev': 'rev', '#run': 'runId', '#table': 'table', '#stage': 'stage', '#pot': 'pot', '#heroes': 'heroes', '#last': 'lastChange', '#upd': 'updatedAt',
           ...(first ? { '#id': 'id' } : {}),
         },
         ExpressionAttributeValues: {
-          ':k': 'live', ':rev': state.rev, ':run': state.runId, ':table': state.table, ':stage': { sceneId: state.stage.sceneId, mapId: state.stage.mapId, rev: state.stage.rev }, ':heroes': state.characters,
+          ':k': 'live', ':rev': state.rev, ':run': state.runId, ':table': state.table, ':stage': { sceneId: state.stage.sceneId, mapId: state.stage.mapId, rev: state.stage.rev }, ':pot': state.pot ?? emptyPot(), ':heroes': state.characters,
           ':last': state.lastChange, ':upd': state.updatedAt, ...(first ? {} : { ':prev': state.rev - 1 }),
         },
       })))
