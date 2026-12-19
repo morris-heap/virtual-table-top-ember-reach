@@ -2,8 +2,7 @@
 // The editor's part of each scene; the foe and NPC pickers stay in AdventureEditor.
 import type { AdventureDraft, Scene } from './api/types.ts'
 import {
-  addCheck, addReward, ATTRIBUTE_NAMES, CHECK_KINDS, CHECK_SKILLS, DIFFICULTIES, EDITOR_STAGE_KINDS, LIMITS, removeCheck, removeReward,
-  REWARD_KINDS, sceneLabel, setStageMap, stageMapOf, updateCheck, updateReward, updateScene,
+  addCheck, addReward, CHECK_KINDS, checkSkillsOf, EDITOR_STAGE_KINDS, LIMITS, removeCheck, removeReward, REWARD_KINDS, rulesOf, sceneLabel, setStageMap, stageMapOf, updateCheck, updateReward, updateScene,
 } from './engine/adventure.ts'
 
 export interface MapChoice { id: string; name: string }
@@ -17,6 +16,8 @@ export default function SceneFields({ draft, scene: s, n, maps, change }: {
   maps: MapChoice[] | null
   change: (next: AdventureDraft) => void
 }) {
+  // What a check may name comes from the adventure's GameSet (VTTER-248).
+  const rules = rulesOf(draft.gameSet)
   const stageMap = stageMapOf(s)
   const known = maps?.some(m => m.id === stageMap) ?? false
   return (
@@ -41,20 +42,20 @@ export default function SceneFields({ draft, scene: s, n, maps, change }: {
             <label className="field">
               <span>Attribute</span>
               <select value={c.attribute} aria-label={`Scene ${n} check ${j + 1} Attribute`} onChange={e => change(updateCheck(draft, s.id, c.id, { attribute: e.target.value }))}>
-                {ATTRIBUTE_NAMES.map(a => <option key={a} value={a}>{a}</option>)}
+                {rules.attributes.map(a => <option key={a} value={a}>{a}</option>)}
               </select>
             </label>
             <label className="field">
               <span>Skill</span>
               <select value={c.skill} aria-label={`Scene ${n} check ${j + 1} skill`} onChange={e => change(updateCheck(draft, s.id, c.id, { skill: e.target.value }))}>
-                <option value="">No skill</option>
-                {CHECK_SKILLS.map(k => <option key={k} value={k}>{k}</option>)}
+                {rules.checks.attributeOnly && <option value="">No skill</option>}
+                {checkSkillsOf(rules).map(k => <option key={k} value={k}>{k}</option>)}
               </select>
             </label>
             <label className="field">
               <span>DC</span>
               <select value={c.dc} aria-label={`Scene ${n} check ${j + 1} DC`} onChange={e => change(updateCheck(draft, s.id, c.id, { dc: Number(e.target.value) }))}>
-                {DIFFICULTIES.map(d => <option key={d.dc} value={d.dc}>{d.dc} {d.name}</option>)}
+                {rules.checks.difficulties.map(d => <option key={d.dc} value={d.dc}>{d.dc} {d.name}</option>)}
               </select>
             </label>
             <label className="field">

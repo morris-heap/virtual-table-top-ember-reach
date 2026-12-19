@@ -1,28 +1,27 @@
-// Read-only enemy stat blocks and NPCs of an adventure (data/adventure.json, rules/gm-guide.md §2).
+// Read-only enemy stat blocks and NPCs of an adventure (data/adventure.json, rules/gm-guide.md §2). A stat block's
+// fields come from the adventure's GameSet (VTTER-248), so this names none of them.
 import type { Enemy, Npc, Scene } from './api/types.ts'
-import { attributeLine, sceneLabel } from './engine/adventure.ts'
+import { attributeLine, foeLines, foeValueText, sceneLabel, type AdventureRules } from './engine/adventure.ts'
 
-export function EnemyBlock({ e }: { e: Enemy }) {
+export function EnemyBlock({ e, rules }: { e: Enemy; rules: AdventureRules }) {
+  const stats = rules.foe.fields.filter(f => f.type !== 'lines').map(f => [f, foeValueText(e, f)] as const).filter(([, v]) => v !== '')
   return (
     <li className="scene">
       <div className="scene-head"><b>{e.name}</b> <span className="chip-tag">{sceneLabel(e.tier)}</span></div>
-      <p>
-        Defense {e.defense} · Grit {e.grit} · Attack DC {e.attackDc}{e.damage && `, ${e.damage} damage`}
-        {e.willDc !== null && ` · Will DC ${e.willDc}`}{e.resolve !== null && ` · Resolve ${e.resolve}`}
-        {e.moves && ` · Moves ${e.moves}`}
-      </p>
-      <p className="muted"><i>Attributes:</i> {attributeLine(e.attributes)}</p>
-      {e.traits.length > 0 && <ul>{e.traits.map(t => <li key={t}><i>Trait:</i> {t}</li>)}</ul>}
-      {e.dread.length > 0 && <ul>{e.dread.map(t => <li key={t}><i>Dread:</i> {t}</li>)}</ul>}
+      {stats.length > 0 && <p>{stats.map(([f, v]) => `${f.label} ${v}`).join(' · ')}</p>}
+      <p className="muted"><i>Attributes:</i> {attributeLine(e.attributes, rules)}</p>
+      {rules.foe.fields.filter(f => f.type === 'lines' && foeLines(e, f).length > 0).map(f => (
+        <ul key={f.id}>{foeLines(e, f).map(t => <li key={t}><i>{f.item ?? f.label}:</i> {t}</li>)}</ul>
+      ))}
     </li>
   )
 }
 
-export function NpcBlock({ n }: { n: Npc }) {
+export function NpcBlock({ n, rules }: { n: Npc; rules: AdventureRules }) {
   return (
     <li className="scene">
       <div className="scene-head"><b>{n.name}</b> <span className="chip-tag">{sceneLabel(n.attitude)}</span>{n.role && <span className="muted">{n.role}</span>}</div>
-      <p className="muted"><i>Attributes:</i> {attributeLine(n.attributes)}</p>
+      <p className="muted"><i>Attributes:</i> {attributeLine(n.attributes, rules)}</p>
       {n.description && <p>{n.description}</p>}
       {n.secret && <p className="muted"><i>GM only:</i> {n.secret}</p>}
     </li>
@@ -41,19 +40,19 @@ export function SceneWho({ scene, enemies, npcs }: { scene: Scene; enemies: Enem
   )
 }
 
-export default function AdventureCast({ enemies, npcs }: { enemies: Enemy[]; npcs: Npc[] }) {
+export default function AdventureCast({ enemies, npcs, rules }: { enemies: Enemy[]; npcs: Npc[]; rules: AdventureRules }) {
   return (
     <>
       {npcs.length > 0 && (
         <section className="panel" aria-labelledby="npcs-title">
           <h2 id="npcs-title">NPCs</h2>
-          <ul className="scenes">{npcs.map(n => <NpcBlock key={n.id} n={n} />)}</ul>
+          <ul className="scenes">{npcs.map(n => <NpcBlock key={n.id} n={n} rules={rules} />)}</ul>
         </section>
       )}
       {enemies.length > 0 && (
         <section className="panel" aria-labelledby="enemies-title">
           <h2 id="enemies-title">Enemies</h2>
-          <ul className="scenes">{enemies.map(e => <EnemyBlock key={e.id} e={e} />)}</ul>
+          <ul className="scenes">{enemies.map(e => <EnemyBlock key={e.id} e={e} rules={rules} />)}</ul>
         </section>
       )}
     </>

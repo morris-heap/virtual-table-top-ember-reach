@@ -5,7 +5,7 @@ import { useState } from 'react'
 import { ApiError, builtInsApi, profileApi } from './api/client.ts'
 import type { BuiltInAdventure } from './api/types.ts'
 import type { Auth } from './auth/useAuth.ts'
-import { levelRange, sceneLabel } from './engine/adventure.ts'
+import { levelRange, rulesOf, sceneLabel } from './engine/adventure.ts'
 import AdventureCast, { SceneWho } from './AdventureCast.tsx'
 import SceneBody from './SceneBody.tsx'
 import Link from './Link.tsx'
@@ -32,14 +32,14 @@ function Spoilers({ a }: { a: BuiltInAdventure }) {
           {a.scenes.map(s => (
             <li key={s.id} className="scene">
               <div className="scene-head"><b>{s.title}</b> <span className="chip-tag">{sceneLabel(s.type)}</span></div>
-              <SceneBody scene={s} />
+              <SceneBody scene={s} rules={rulesOf(a.gameSet)} />
               <SceneWho scene={s} enemies={a.enemies} npcs={a.npcs} />
             </li>
           ))}
         </ol>
       </section>
 
-      <AdventureCast enemies={a.enemies} npcs={a.npcs} />
+      <AdventureCast enemies={a.enemies} npcs={a.npcs} rules={rulesOf(a.gameSet)} />
 
       {a.hooks.length > 0 && (
         <section className="panel" aria-labelledby="hooks-title">

@@ -196,14 +196,13 @@ async function world() {
 const table = { name: 'Friday night', adventure: { source: 'builtin', id: 'pocketwarden' }, visibility: 'private' }
 
 describe('parseGame', () => {
-  it('accepts a built-in adventure and defaults to private, not solo, in the default GameSet', () => {
+  it('accepts a built-in adventure and defaults to private, not solo', () => {
     expect(parseGame(table)).toEqual({
       name: 'Friday night', adventure: { source: 'builtin', id: 'pocketwarden' }, visibility: 'private', solo: false, listed: false,
-      gameSet: mapData.defaultGameSet,
     })
   })
-  it('ignores a GameSet the request names: adventures name none yet (VTTER-248), so every Game is the default one\'s', () => {
-    expect(parseGame({ ...table, gameSet: 'fissionbreak' }).gameSet).toBe(mapData.defaultGameSet)
+  it('ignores a GameSet the request names: the handler takes it from the adventure (VTTER-248)', () => {
+    expect(parseGame({ ...table, gameSet: 'fissionbreak' }).gameSet).toBeUndefined()
   })
   it('reads a Game stored before Games named a GameSet as the default one', () => {
     expect(gameSetOfGame({})).toBe(mapData.defaultGameSet)
@@ -236,6 +235,21 @@ describe('Games: creating', () => {
     const solo = await call('PUT', `/games/${G1}`, ANA, { ...table, name: 'Alone', solo: true })
     expect(solo.status).toBe(200)
     expect((await solo.json()).role).toBe('gm')
+  })
+
+  it("plays its adventure's GameSet, and refuses to move to an adventure of another (VTTER-248)", async () => {
+    const { call, adventures, games } = await world()
+    // A built-in names no GameSet: the default one's.
+    expect((await call('PUT', `/games/${G1}`, GM, table)).status).toBe(200)
+    expect(games.games.get(`${GM}/${G1}`)?.gameSet).toBe(mapData.defaultGameSet)
+    await adventures.save(GM, ADV, { title: 'Elsewhere', gameSet: 'other-test' } as AdventureDraft)
+    const moved = await call('PUT', `/games/${G1}`, GM, { ...table, adventure: { source: 'own', id: ADV } })
+    expect(moved.status).toBe(400)
+    expect((await moved.json()).error).toMatch(/different game/)
+    expect(games.games.get(`${GM}/${G1}`)?.adventure.source).toBe('builtin')
+    // A new Game takes its adventure's GameSet; what the request says is ignored.
+    await call('PUT', `/games/${G2}`, GM, { ...table, name: 'Other', gameSet: mapData.defaultGameSet, adventure: { source: 'own', id: ADV } })
+    expect(games.games.get(`${GM}/${G2}`)?.gameSet).toBe('other-test')
   })
 
   it("rejects an own adventure that isn't the GM's", async () => {
@@ -760,7 +774,7 @@ describe('what each member reads of the adventure (VTTER-237)', () => {
 })
 
 describe('built-in adventures from the API (VTTER-237)', () => {
-  const SUMMARY_KEYS = ['hours', 'id', 'levelMax', 'levelMin', 'soloPlayable', 'summary', 'title']
+  const SUMMARY_KEYS = ['gameSet', 'hours', 'id', 'levelMax', 'levelMin', 'soloPlayable', 'summary', 'title']
 
   it('needs sign-in', async () => {
     const { call } = await world()

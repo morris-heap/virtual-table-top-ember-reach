@@ -2,13 +2,14 @@
 // Any signed-in player can write one. It is private to its author until a Game Master shares it with friends (VTTER-73).
 import { useState, type FormEvent } from 'react'
 import { adventuresApi, mapsApi, profileApi } from './api/client.ts'
-import type { AdventureDraft, FoeAttributes, Visibility } from './api/types.ts'
+import type { AdventureDraft, Enemy, FoeAttributes, Visibility } from './api/types.ts'
 import type { Auth } from './auth/useAuth.ts'
 import {
-  addScene, ATTRIBUTE_KEYS, ATTRIBUTE_MAX, ATTRIBUTE_NAMES, attributeWarnings, draftOf, FOE_ATTRIBUTES, emptyAdventure, emptyEnemy, emptyNpc, ENEMY_TIERS, LEVELS, LIMITS, LIVE_VISIBILITIES, moveScene, NPC_ATTITUDES, problems,
-  removeEnemy, removeNpc, removeScene, SCENE_TYPES, sceneLabel, setSceneEnemyCount, toggleSceneEnemy, toggleSceneNpc, updateEnemy, updateNpc,
-  updateScene, visibilityHelp, visibilityLabel,
+  addScene, attributeCeiling, attributeKeys, attributeWarnings, draftOf, emptyAdventure, emptyEnemy, emptyNpc, foeLines, levelsOf, LIMITS, LIVE_VISIBILITIES,
+  moveScene, NPC_ATTITUDES, problems, removeEnemy, removeNpc, removeScene, rulesOf, SCENE_TYPES, sceneLabel, setSceneEnemyCount, toggleSceneEnemy,
+  toggleSceneNpc, updateEnemy, updateNpc, updateScene, visibilityHelp, visibilityLabel, type AdventureRules, type FoeField,
 } from './engine/adventure.ts'
+import GameSetTag from './GameSetTag.tsx'
 import { EnemyLibrary, NpcLibrary } from './AdventureLibrary.tsx'
 import AdventureImport from './AdventureImport.tsx'
 import SceneFields, { type MapChoice } from './SceneFields.tsx'
@@ -18,21 +19,21 @@ import Shell, { LoadState } from './Shell.tsx'
 import { useLoad } from './useLoad.ts'
 
 /**
- * The six Attributes of a foe or NPC (GM guide §2.1). Above the tier's cap only warns: the API takes any value from the
- * lowest to the largest cap.
+ * The Attributes of a foe or NPC, as the adventure's GameSet names them (GM guide §2.1). Above the tier's cap only
+ * warns: the API takes any value from the lowest to the largest cap.
  */
-function AttributeFields({ who, attributes, warnings, onChange }: {
-  who: string; attributes: FoeAttributes; warnings: string[]; onChange: (a: FoeAttributes) => void
+function AttributeFields({ who, attributes, rules, warnings, onChange }: {
+  who: string; attributes: FoeAttributes; rules: AdventureRules; warnings: string[]; onChange: (a: FoeAttributes) => void
 }) {
   return (
     <fieldset className="field">
-      <legend>Attributes <span className="muted">(Wits sets a foe's hand)</span></legend>
+      <legend>Attributes {rules.foe.attributesHelp && <span className="muted">({rules.foe.attributesHelp})</span>}</legend>
       <div className="grid">
-        {ATTRIBUTE_KEYS.map((k, i) => (
+        {attributeKeys(rules).map((k, i) => (
           <label key={k} className="field">
-            <span>{ATTRIBUTE_NAMES[i]}</span>
+            <span>{rules.attributes[i]}</span>
             <input
-              type="number" min={FOE_ATTRIBUTES.min} max={ATTRIBUTE_MAX} step={1} aria-label={`${who} ${ATTRIBUTE_NAMES[i]}`}
+              type="number" min={rules.foe.attributeCaps.min} max={attributeCeiling(rules)} step={1} aria-label={`${who} ${rules.attributes[i]}`}
               value={attributes[k]} onChange={e => onChange({ ...attributes, [k]: Number(e.target.value) })}
             />
           </label>
@@ -43,12 +44,38 @@ function AttributeFields({ who, attributes, warnings, onChange }: {
   )
 }
 
-const levels = Array.from({ length: LEVELS.max - LEVELS.min + 1 }, (_, i) => LEVELS.min + i)
+/** One of the stat block's own fields, as the GameSet describes it: a number (optional ones may be blank) or text. */
+function FoeFieldInput({ f, enemy, onChange }: { f: FoeField; enemy: Enemy; onChange: (value: number | string | null) => void }) {
+  const v = enemy[f.id]
+  if (f.type === 'text') {
+    return <label className="field"><span>{f.label}</span><input value={typeof v === 'string' ? v : ''} maxLength={f.max ?? LIMITS.lineMax} onChange={e => onChange(e.target.value)} /></label>
+  }
+  return (
+    <label className="field">
+      <span>{f.label}{f.optional && ' (optional)'}</span>
+      <input
+        type="number" value={typeof v === 'number' ? v : ''}
+        onChange={e => onChange(e.target.value === '' && f.optional ? null : Number(e.target.value))}
+      />
+    </label>
+  )
+}
+
 const lines = (s: string) => s.split('\n')
 
-/** What gets saved: surrounding spaces trimmed, blank traits and hooks dropped. */
+/** What gets saved: surrounding spaces trimmed, blank lines and hooks dropped. */
 function clean(d: AdventureDraft): AdventureDraft {
   const keep = (xs: string[]) => xs.map(x => x.trim()).filter(Boolean)
+  const fields = rulesOf(d.gameSet).foe.fields
+  const cleanEnemy = (e: Enemy): Enemy => {
+    const out: Enemy = { ...e, name: e.name.trim() }
+    for (const f of fields) {
+      const v = e[f.id]
+      if (f.type === 'text' && typeof v === 'string') out[f.id] = v.trim()
+      if (f.type === 'lines') out[f.id] = keep(foeLines(e, f))
+    }
+    return out
+  }
   return {
     ...d,
     title: d.title.trim(),
@@ -58,7 +85,7 @@ function clean(d: AdventureDraft): AdventureDraft {
       checks: s.checks.map(c => ({ ...c, label: c.label.trim() })), rewards: s.rewards.map(r => ({ ...r, text: r.text.trim() })),
     })),
     hooks: keep(d.hooks),
-    enemies: d.enemies.map(e => ({ ...e, name: e.name.trim(), damage: e.damage.trim(), moves: e.moves.trim(), traits: keep(e.traits), dread: keep(e.dread) })),
+    enemies: d.enemies.map(cleanEnemy),
     npcs: d.npcs.map(n => ({ ...n, name: n.name.trim(), role: n.role.trim(), description: n.description.trim(), secret: n.secret.trim() })),
   }
 }
@@ -70,6 +97,8 @@ function EditorForm({ initial, savedId, canShare, maps }: { initial: AdventureDr
   const [status, setStatus] = useState<Status>({ status: 'idle' })
   const [showProblems, setShowProblems] = useState(false)
   const issues = problems(clean(draft))
+  const rules = rulesOf(draft.gameSet)
+  const levels = levelsOf(rules)
   const busy = status.status === 'saving'
   const set = (patch: Partial<AdventureDraft>) => { setDraft(d => ({ ...d, ...patch })); setStatus({ status: 'idle' }) }
   const change = (next: AdventureDraft) => { setDraft(next); setStatus({ status: 'idle' }) }
@@ -102,9 +131,12 @@ function EditorForm({ initial, savedId, canShare, maps }: { initial: AdventureDr
 
   return (
     <form className="form" onSubmit={e => void onSubmit(e)}>
-      <AdventureImport hasContent={Boolean(draft.title.trim() || draft.scenes.length)} onImport={d => change({ ...d, visibility: draft.visibility })} />
+      <AdventureImport hasContent={Boolean(draft.title.trim() || draft.scenes.length)} gameSet={draft.gameSet} onImport={d => change({ ...d, visibility: draft.visibility })} />
       <section className="panel" aria-labelledby="about-title">
-        <h2 id="about-title">About</h2>
+        <div className="panel-head">
+          <h2 id="about-title">About</h2>
+          <GameSetTag id={draft.gameSet} />
+        </div>
         <label className="field">
           <span>Title</span>
           <input value={draft.title} maxLength={LIMITS.titleMax} onChange={e => set({ title: e.target.value })} />
@@ -228,7 +260,7 @@ function EditorForm({ initial, savedId, canShare, maps }: { initial: AdventureDr
               </div>
               <AttributeFields
                 who={`NPC ${i + 1}`} attributes={n.attributes}
-                warnings={attributeWarnings({ enemies: [], npcs: [n] })}
+                rules={rules} warnings={attributeWarnings({ enemies: [], npcs: [n] }, rules)}
                 onChange={attributes => change(updateNpc(draft, n.id, { attributes }))}
               />
               <label className="field"><span>Description</span><textarea rows={2} value={n.description} maxLength={LIMITS.textMax} onChange={e => change(updateNpc(draft, n.id, { description: e.target.value }))} /></label>
@@ -237,18 +269,17 @@ function EditorForm({ initial, savedId, canShare, maps }: { initial: AdventureDr
           ))}
         </ul>
         <div className="form-actions">
-          <button type="button" className="account-btn" disabled={draft.npcs.length >= LIMITS.maxNpcs} onClick={() => change({ ...draft, npcs: [...draft.npcs, emptyNpc(draft.npcs.map(x => x.id))] })}>Create NPC</button>
+          <button type="button" className="account-btn" disabled={draft.npcs.length >= LIMITS.maxNpcs} onClick={() => change({ ...draft, npcs: [...draft.npcs, emptyNpc(draft.npcs.map(x => x.id), rules)] })}>Create NPC</button>
         </div>
-        <NpcLibrary added={draft.npcs} onAdd={n => change({ ...draft, npcs: [...draft.npcs, n] })} />
+        {rules.foe.library && <NpcLibrary added={draft.npcs} rules={rules} onAdd={n => change({ ...draft, npcs: [...draft.npcs, n] })} />}
       </section>
 
       <section className="panel" aria-labelledby="enemies-title">
         <h2 id="enemies-title">Enemies</h2>
-        {draft.enemies.length === 0 && <p className="muted">Foe stat blocks. Foes have no dice: Defense and Attack DC are numbers the heroes roll against (GM guide §2).</p>}
+        {draft.enemies.length === 0 && rules.foe.help && <p className="muted">{rules.foe.help}</p>}
         <ul className="scenes">
           {draft.enemies.map((en, i) => {
             const set = (patch: Parameters<typeof updateEnemy>[2]) => change(updateEnemy(draft, en.id, patch))
-            const optional = (v: string) => (v === '' ? null : Number(v))
             return (
               <li key={en.id} className="scene">
                 <div className="scene-head">
@@ -260,34 +291,34 @@ function EditorForm({ initial, savedId, canShare, maps }: { initial: AdventureDr
                   <label className="field">
                     <span>Tier</span>
                     <select value={en.tier} onChange={e => set({ tier: e.target.value })}>
-                      {ENEMY_TIERS.map(t => <option key={t} value={t}>{sceneLabel(t)}</option>)}
+                      {rules.foe.tiers.map(t => <option key={t} value={t}>{sceneLabel(t)}</option>)}
                     </select>
                   </label>
                 </div>
                 <div className="grid">
-                  <label className="field"><span>Defense</span><input type="number" value={en.defense} onChange={e => set({ defense: Number(e.target.value) })} /></label>
-                  <label className="field"><span>Grit</span><input type="number" value={en.grit} onChange={e => set({ grit: Number(e.target.value) })} /></label>
-                  <label className="field"><span>Attack DC</span><input type="number" value={en.attackDc} onChange={e => set({ attackDc: Number(e.target.value) })} /></label>
-                  <label className="field"><span>Damage</span><input value={en.damage} maxLength={LIMITS.lineMax} onChange={e => set({ damage: e.target.value })} /></label>
-                  <label className="field"><span>Will DC (optional)</span><input type="number" value={en.willDc ?? ''} onChange={e => set({ willDc: optional(e.target.value) })} /></label>
-                  <label className="field"><span>Resolve (optional)</span><input type="number" value={en.resolve ?? ''} onChange={e => set({ resolve: optional(e.target.value) })} /></label>
-                  <label className="field"><span>Moves</span><input value={en.moves} maxLength={LIMITS.lineMax} onChange={e => set({ moves: e.target.value })} /></label>
+                  {rules.foe.fields.filter(f => f.type !== 'lines').map(f => (
+                    <FoeFieldInput key={f.id} f={f} enemy={en} onChange={value => set({ [f.id]: value })} />
+                  ))}
                 </div>
                 <AttributeFields
                   who={`Enemy ${i + 1}`} attributes={en.attributes}
-                  warnings={attributeWarnings({ enemies: [en], npcs: [] })}
+                  rules={rules} warnings={attributeWarnings({ enemies: [en], npcs: [] }, rules)}
                   onChange={attributes => set({ attributes })}
                 />
-                <label className="field"><span>Traits (one per line)</span><textarea rows={2} value={en.traits.join('\n')} onChange={e => set({ traits: lines(e.target.value) })} /></label>
-                <label className="field"><span>Dread abilities (one per line)</span><textarea rows={2} value={en.dread.join('\n')} onChange={e => set({ dread: lines(e.target.value) })} /></label>
+                {rules.foe.fields.filter(f => f.type === 'lines').map(f => (
+                  <label key={f.id} className="field">
+                    <span>{f.label} (one per line)</span>
+                    <textarea rows={2} value={foeLines(en, f).join('\n')} onChange={e => set({ [f.id]: lines(e.target.value) })} />
+                  </label>
+                ))}
               </li>
             )
           })}
         </ul>
         <div className="form-actions">
-          <button type="button" className="account-btn" disabled={draft.enemies.length >= LIMITS.maxEnemies} onClick={() => change({ ...draft, enemies: [...draft.enemies, emptyEnemy(draft.enemies.map(x => x.id))] })}>Create enemy</button>
+          <button type="button" className="account-btn" disabled={draft.enemies.length >= LIMITS.maxEnemies} onClick={() => change({ ...draft, enemies: [...draft.enemies, emptyEnemy(draft.enemies.map(x => x.id), rules)] })}>Create enemy</button>
         </div>
-        <EnemyLibrary added={draft.enemies} onAdd={e => change({ ...draft, enemies: [...draft.enemies, e] })} />
+        {rules.foe.library && <EnemyLibrary added={draft.enemies} rules={rules} onAdd={e => change({ ...draft, enemies: [...draft.enemies, e] })} />}
       </section>
 
       <section className="panel" aria-labelledby="hooks-title">

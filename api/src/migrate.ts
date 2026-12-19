@@ -7,6 +7,7 @@
 // and never rewrites what a player typed.
 import core from '../../data/core.json'
 import foeRenames from '../../data/foe-renames.json'
+import mapData from '../../data/map.json'
 import type { CharacterSheet } from './sheet.ts'
 
 const CALLINGS = new Map([
@@ -134,15 +135,18 @@ export function withAttributes<T extends object>(entry: T): T {
 
 /**
  * An adventure, or a summary of one: its foes under today's names, and every foe and NPC with its six Attributes.
- * Fields that aren't there stay that way.
+ * Fields that aren't there stay that way. Foes and NPCs are translated only in an adventure of the default GameSet
+ * (one that names none, or names it): every older adventure is one, and another GameSet's foes have no old names
+ * (VTTER-248).
  */
 export function migrateAdventure<T extends object>(adventure: T): T {
-  const { enemies, npcs, scenes } = adventure as { enemies?: unknown; npcs?: unknown; scenes?: unknown }
+  const { enemies, npcs, scenes, gameSet } = adventure as { enemies?: unknown; npcs?: unknown; scenes?: unknown; gameSet?: unknown }
   const out = { ...adventure } as Record<string, unknown>
   const isEntry = (x: unknown): x is object => !!x && typeof x === 'object'
+  if (Array.isArray(scenes)) out.scenes = scenes.map(s => (isEntry(s) ? migrateScene(s) : s))
+  if (gameSet !== undefined && gameSet !== mapData.defaultGameSet) return out as T
   if (Array.isArray(enemies)) out.enemies = enemies.map(e => (isEntry(e) ? withAttributes(migrateFoe(e as SavedFoe)) : e))
   if (Array.isArray(npcs)) out.npcs = npcs.map(n => (isEntry(n) ? withAttributes(n) : n))
-  if (Array.isArray(scenes)) out.scenes = scenes.map(s => (isEntry(s) ? migrateScene(s) : s))
   return out as T
 }
 

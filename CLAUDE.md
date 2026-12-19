@@ -60,8 +60,10 @@ with no code change ([decision](docs/decisions/2026-12-18-gamesets-not-code.md),
 
 - Each GameSet lists its own words and the `/data` files that hold its rules in `data/gamesets/<id>/glossary.json`
   (plus its `hero.json` properties). A new GameSet brings one.
-- Shared code reads every GameSet's `map.json` and `hero.json` from `data/gamesets/shipped.json`, never one by name.
-  It is generated: after changing either file, run `node tools/gameset-guard/shipped.mjs` (the guard fails until you do).
+- Shared code reads every GameSet's `map.json`, `hero.json` and `adventure.json` from `data/gamesets/shipped.json`, never
+  one by name. It is generated: after changing any of them, run `node tools/gameset-guard/shipped.mjs` (the guard fails
+  until you do). `adventure.json` (VTTER-248) says what a scene check may name and lists the foe stat block's fields;
+  its `"file.json#path"` pointers are read at any depth.
 - The product's own name, the player-ID prefix, the storage-key slug and origin are in `data/app.json`, read through
   `app/src/product.ts` in the app. They are not a game's. Never change `slug` or `playerIdPrefix`: stored keys and
   player IDs depend on them.
@@ -132,7 +134,9 @@ in `app/`, then `npx wrangler deploy`); `.github/workflows/app.yml` checks pull 
   them from `GET /built-ins` (summaries; the full text only with `?spoilers=1`, behind the spoiler button) and
   **never imports `data/adventures`**: `npm run build` fails (`app/scripts/check-bundle.mjs`) if scene text, a secret or
   a hook reaches the bundle. A Game sends the full adventure only to its GM (a solo player owns their Game); every other
-  member gets `playerViewOfAdventure` (title, level range, summary), built field by field. A built-in's `summary` is
+  member gets `playerViewOfAdventure` (title, level range, summary), built field by field. An adventure names its
+  **GameSet** (`gameSet`, VTTER-248), fixed once made; one saved before, and a built-in that names none, is the default
+  GameSet's. A Game takes its adventure's GameSet and refuses an adventure of another. A built-in's `summary` is
   what players see, so keep its twist out. Renaming one keeps its old id in `BUILT_IN_ALIASES`
   (`api/src/migrate.ts`), because saved Games point at it. Games (VTTER-72, `/games/:id`) are created from an adventure on Home,
   and each member brings one of their own heroes (VTTER-77). `/games` is the public browse list (VTTER-76): a Game

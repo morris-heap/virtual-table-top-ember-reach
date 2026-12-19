@@ -7,7 +7,7 @@ import { characterRepository, characters } from './characters/current.ts'
 import { inPlay } from './engine/leftPlay.ts'
 import type { Game, GameDraft, GameMember, HeroSummary } from './api/types.ts'
 import type { Auth } from './auth/useAuth.ts'
-import { levelRange, sceneLabel } from './engine/adventure.ts'
+import { levelRange, rulesOf, sceneLabel } from './engine/adventure.ts'
 import SceneBody from './SceneBody.tsx'
 import { invitable, personName } from './engine/friends.ts'
 import { cleanPlayerId, gameLink, GAME_LIMITS, memberName, partyWarning } from './engine/game.ts'
@@ -72,7 +72,7 @@ export function AdventureBlock({ game, table, mapName }: { game: Game; table: Li
                     </span>
                   )}
                 </div>
-                <SceneBody scene={s} mapName={mapName} />
+                <SceneBody scene={s} rules={rulesOf(game.gameSet)} mapName={mapName} />
               </li>
             ))}
           </ol>
