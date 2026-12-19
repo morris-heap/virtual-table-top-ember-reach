@@ -103,6 +103,17 @@ with no code change ([decision](docs/decisions/2026-12-18-gamesets-not-code.md),
   GameSet instead; if the GameSet can't say it yet, extend the GameSet (and the importer's schema), not the code.
 - `tools/gameset-guard/allow.json` lists code from before the rule, against a ticket. **Never add to it**: it only
   shrinks, and CI fails if it grows. When you remove a game word from a listed file, run `--prune` to drop the entry.
+- **Shared data files get no new game keys.** The files directly in `data/` (`core.json`, `game.json`, `adventure.json`,
+  `character.json`, `map.json` and the rest; not `data/gamesets/` or `data/adventures/`) are shared. Never add a key to
+  one, at any depth, and never add a new file there: new game rules and numbers go in the GameSet's own folder
+  (`data/gamesets/<id>/`, as `turns.json` did for VTTER-184), are read through it, and pass `npm run gameset -- check`.
+  This holds even where a ticket says "numbers from `/data`" or "in `core.json`": read it as the GameSet folder. The
+  Emberreach keys still in the shared files are older data that VTTER-256 moves out. `tools/gameset-guard/data-keys.json`
+  lists them; the guard (`data-keys.mjs`) and the hook fail on any key it doesn't list. **Never add to it**: it only
+  shrinks, and `--prune` drops keys that have moved. Changing a listed value is fine. Only the product's own settings
+  files (`app.json`, `chat.json`, `friends.json`, `profile.json`, `saga.json`, `mythos.json`, `PRODUCT` in
+  `data-keys.mjs`) may gain keys, and so may the product limits inside `limits` in `adventure.json`, `game.json` and
+  `map.json` (`PRODUCT_PARTS`). Widening either list needs the user's approval.
 - A ticket that touches game rules says where in the GameSet they live, not which code names them.
 
 ## Design guardrails
@@ -201,8 +212,10 @@ in `app/`, then `npx wrangler deploy`); `.github/workflows/app.yml` checks pull 
   `component` (`src/**/*.test.tsx`, jsdom + Testing Library, set up in `src/test-setup.ts`). Put a component test
   in a `.tsx` file or it runs without a DOM. Keep pure logic in `.test.ts` so it stays in the fast Node project.
 - Game logic goes in `app/src/engine/` as pure functions with an injectable RNG, and every rule gets unit tests.
-- **Game numbers come from `/data/*.json` through the GameSet, never hard-coded** (see *GameSets, not code*). When a rule's numbers change,
-  update `rules/*.md` **and** `/data` in the same change (this is part of the ripple check above).
+- **Game numbers come from the GameSet, never hard-coded** (see *GameSets, not code*): `data/gamesets/<id>/` and the
+  `/data` values it already points at. A new number goes in the GameSet folder, never as a new key in a shared
+  `data/*.json` file. When a rule's numbers change, update `rules/*.md` **and** the data in the same change (this is
+  part of the ripple check above).
 - Vite `base` is `/`. Still use relative or base-aware paths (`import.meta.env.BASE_URL`) for assets.
 
 ## Game set importer (`/tools/importer`)

@@ -4,14 +4,20 @@
 //   node tools/gameset-guard/check.mjs --prune   drops allow-list entries the code no longer needs (never adds one)
 //   node tools/gameset-guard/check.mjs --base <allow.json from the base branch>
 //                                                also fails if allow.json lists anything the base branch's didn't
-// It also fails when data/gamesets/shipped.json or built-ins.json is out of date (shipped.mjs writes them).
+//   node tools/gameset-guard/check.mjs --base-data <data-keys.json from the base branch>
+//                                                also fails if data-keys.json lists anything the base branch's didn't
+// It also fails when data/gamesets/shipped.json or built-ins.json is out of date (shipped.mjs writes them), and when a
+// shared data file (data/*.json, outside data/gamesets/) gains a key data-keys.json doesn't list (data-keys.mjs).
 
 import { readFileSync, writeFileSync } from 'node:fs'
 import { ALLOW_PATH, RULE, check, readAllow } from './guard.mjs'
 import { upToDate } from './shipped.mjs'
+import { DATA_KEYS_PATH, DATA_RULE, checkData, grownDataKeys, prunedDataKeys, readDataKeys } from './data-keys.mjs'
 
 const allow = readAllow()
 const result = check(undefined, allow)
+const dataKeys = readDataKeys()
+const data = checkData(undefined, dataKeys)
 
 if (process.argv.includes('--prune')) {
   for (const s of result.stale) {
@@ -24,7 +30,11 @@ if (process.argv.includes('--prune')) {
   const whole = JSON.parse(readFileSync(ALLOW_PATH, 'utf8'))
   whole.files = Object.fromEntries(Object.entries(allow).sort(([a], [b]) => a.localeCompare(b)))
   writeFileSync(ALLOW_PATH, JSON.stringify(whole, null, 2) + '\n')
-  console.log(`Pruned ${result.stale.length} stale entr${result.stale.length === 1 ? 'y' : 'ies'}.`)
+  const keysWhole = JSON.parse(readFileSync(DATA_KEYS_PATH, 'utf8'))
+  keysWhole.files = prunedDataKeys(undefined, dataKeys)
+  writeFileSync(DATA_KEYS_PATH, JSON.stringify(keysWhole, null, 2) + '\n')
+  const keys = data.stale.reduce((n, s) => n + s.keys.length, 0)
+  console.log(`Pruned ${result.stale.length} stale entr${result.stale.length === 1 ? 'y' : 'ies'} and ${keys} stale data key${keys === 1 ? '' : 's'}.`)
   process.exit(0)
 }
 
@@ -44,6 +54,24 @@ if (baseAt > 0) {
       console.error(`allow.json gained ${file}: ${added.join(', ')}. The allow-list only shrinks; read the value from the GameSet.`)
     }
   }
+}
+const baseDataAt = process.argv.indexOf('--base-data')
+if (baseDataAt > 0) {
+  const base = JSON.parse(readFileSync(process.argv[baseDataAt + 1], 'utf8')).files ?? {}
+  for (const g of grownDataKeys(dataKeys, base)) {
+    failed = true
+    console.error(`data-keys.json gained data/${g.file}: ${g.keys.join(', ')}. The list only shrinks; put game data in data/gamesets/<id>/.`)
+  }
+}
+for (const a of data.added) {
+  failed = true
+  console.error(`data/${a.file} gained ${a.keys.map((k) => `"${k}"`).join(', ')}`)
+}
+if (data.added.length) console.error(`\n${DATA_RULE}\n`)
+for (const s of data.stale) {
+  failed = true
+  const what = s.gone ? 'the file is gone' : s.keys.join(', ')
+  console.error(`data-keys.json lists data/${s.file} for ${what}, which it no longer holds. Run with --prune.`)
 }
 for (const o of result.offences) {
   failed = true
@@ -65,4 +93,4 @@ for (const b of result.bad) {
   console.error(`allow.json: ${b.file} ${b.why}.`)
 }
 if (failed) process.exit(1)
-console.log('GameSet guard: shared code names no new game words.')
+console.log('GameSet guard: shared code names no new game words, and shared data gains no new keys.')
