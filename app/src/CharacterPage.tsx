@@ -1,14 +1,14 @@
 import SheetEditor from './characters/SheetEditor.tsx'
 // One character: creation, then the character sheet (View and guided Edit, VTTER-47) with durable autosave.
 import { useState } from 'react'
-import { characters as heroesApi } from './characters/current.ts'
-import type { Hero } from './api/types.ts'
+import { characters as charactersApi } from './characters/current.ts'
+import type { Character } from './api/types.ts'
 import type { Auth } from './auth/useAuth.ts'
 import { leftPlayLabel } from './engine/leftPlay.ts'
 import { describeWriteBack } from './engine/writeBack.ts'
 import Link from './Link.tsx'
 import { navigate } from './nav.ts'
-import NewHero from './NewHero.tsx'
+import NewCharacter from './NewCharacter.tsx'
 import Shell, { LoadState } from './Shell.tsx'
 import { useLoad } from './useLoad.ts'
 
@@ -16,17 +16,17 @@ import { useLoad } from './useLoad.ts'
  * A character who died or was lost to the story (VTTER-159). It can still be read; it can't be brought to a Game. The owner
  * may bring it back by story, which makes it playable again (decision 2026-12-18, a stopgap until sealing, VTTER-244).
  */
-function LeftPlayBanner({ hero, onReturned }: { hero: Hero; onReturned: () => void }) {
+function LeftPlayBanner({ character, onReturned }: { character: Character; onReturned: () => void }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  if (!hero.leftPlay) return null
-  const { leftPlay } = hero
+  if (!character.leftPlay) return null
+  const { leftPlay } = character
 
   async function onReturn() {
-    if (!window.confirm(`Bring “${hero.name}” back into play? They can be brought to a Game again.`)) return
+    if (!window.confirm(`Bring “${character.name}” back into play? They can be brought to a Game again.`)) return
     setBusy(true)
     try {
-      await heroesApi.save(hero.id, { ...hero, leftPlay: null })
+      await charactersApi.save(character.id, { ...character, leftPlay: null })
       onReturned()
     } catch (err) {
       setError((err as Error).message)
@@ -44,15 +44,15 @@ function LeftPlayBanner({ hero, onReturned }: { hero: Hero; onReturned: () => vo
   )
 }
 
-function HeroView({ hero, auth, reload }: { hero: Hero; auth: Auth; reload: () => void }) {
+function CharacterView({ character, auth, reload }: { character: Character; auth: Auth; reload: () => void }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
   async function onDelete() {
-    if (!window.confirm(`Delete “${hero.name}”? This can't be undone.`)) return
+    if (!window.confirm(`Delete “${character.name}”? This can't be undone.`)) return
     setBusy(true)
     try {
-      await heroesApi.remove(hero.id)
+      await charactersApi.remove(character.id)
       navigate('/characters', { replace: true })
     } catch (err) {
       setError((err as Error).message)
@@ -62,14 +62,14 @@ function HeroView({ hero, auth, reload }: { hero: Hero; auth: Auth; reload: () =
 
   return (
     <>
-      <LeftPlayBanner hero={hero} onReturned={reload} />
-      {hero.lastWriteBack && (
+      <LeftPlayBanner character={character} onReturned={reload} />
+      {character.lastWriteBack && (
         <p className="notice" role="status">
-          After <b>{hero.lastWriteBack.game}</b> ({new Date(hero.lastWriteBack.at).toLocaleDateString()}):{' '}
-          {describeWriteBack(hero.lastWriteBack.changes)}.
+          After <b>{character.lastWriteBack.game}</b> ({new Date(character.lastWriteBack.at).toLocaleDateString()}):{' '}
+          {describeWriteBack(character.lastWriteBack.changes)}.
         </p>
       )}
-      <SheetEditor hero={hero} auth={auth} />
+      <SheetEditor character={character} auth={auth} />
       {error && <p className="notice error" role="alert">{error}</p>}
       <div className="form-actions">
         <Link to="/characters" className="account-btn">All characters</Link>
@@ -79,9 +79,9 @@ function HeroView({ hero, auth, reload }: { hero: Hero; auth: Auth; reload: () =
   )
 }
 
-export default function HeroPage({ auth, id }: { auth: Auth; id: string }) {
+export default function CharacterPage({ auth, id }: { auth: Auth; id: string }) {
   const isNew = id === 'new'
-  const hero = useLoad(() => (isNew ? Promise.resolve(null) : heroesApi.get(id)), [id])
+  const character = useLoad(() => (isNew ? Promise.resolve(null) : charactersApi.get(id)), [id])
 
   return (
     <Shell auth={auth} wide={!isNew}>
@@ -93,13 +93,13 @@ export default function HeroPage({ auth, id }: { auth: Auth; id: string }) {
               <h1>Make a character</h1>
             </header>
             <section className="panel">
-              <NewHero onCreated={h => navigate(`/characters/${h.id}`, { replace: true })} onCancel={() => navigate('/characters')} />
+              <NewCharacter onCreated={h => navigate(`/characters/${h.id}`, { replace: true })} onCancel={() => navigate('/characters')} />
             </section>
           </>
         )
-        : hero.state.status !== 'ready'
-          ? <LoadState state={hero.state} reload={hero.reload} what="the character" />
-          : hero.state.data && <HeroView key={`${id}:${hero.state.data.leftPlay?.at ?? ''}`} hero={hero.state.data} auth={auth} reload={hero.reload} />}
+        : character.state.status !== 'ready'
+          ? <LoadState state={character.state} reload={character.reload} what="the character" />
+          : character.state.data && <CharacterView key={`${id}:${character.state.data.leftPlay?.at ?? ''}`} character={character.state.data} auth={auth} reload={character.reload} />}
     </Shell>
   )
 }

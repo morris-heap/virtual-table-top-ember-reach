@@ -65,7 +65,7 @@ class MemoryPresence implements PresenceStore {
   }
 }
 
-/** Only the reads the handler makes: membership, a member's own Games, and heroes (none here). */
+/** Only the reads the handler makes: membership, a member's own Games, and characters (none here). */
 class MemoryGames implements Partial<GameStore> {
   games = new Map<string, GameRecord>()
   add(id: string, name: string, owner: string, members: string[]) {
@@ -79,7 +79,7 @@ class MemoryGames implements Partial<GameStore> {
     return g && g.memberIds.includes(userId) ? g : null
   }
   async listFor(userId: string) { return [...this.games.values()].filter(g => g.memberIds.includes(userId)) }
-  async heroesOf() { return {} }
+  async charactersOf() { return {} }
 }
 
 const verifyToken = async (token: string) => (token.startsWith('token-') ? token.slice('token-'.length) : null)

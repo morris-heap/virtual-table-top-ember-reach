@@ -1,4 +1,4 @@
-// The circled "?" next to a field. Opens a short help card tailored to the hero, with a link to the rules.
+// The circled "?" next to a field. Opens a short help card tailored to the character, with a link to the rules.
 // Only one card is open at a time, and Esc or ✕ closes it.
 import { useEffect, useId, useState } from 'react'
 import { helpFor } from '../engine/help.ts'

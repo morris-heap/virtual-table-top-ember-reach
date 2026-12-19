@@ -29,7 +29,7 @@ sharing exists yet, so this change only has to avoid painting us into a corner.
   for every other kind in the partition and then discard it. No new table, no new IAM action, and no
   construct-id changes.
 - **The `<kind>#<id>` prefix is storage only.** It never leaves the API. Each read path strips the prefix
-  and the `kind` attribute on the way out — `toHero`, `toAdventure` and `toGame` in `api/src/store.ts` and
+  and the `kind` attribute on the way out — `toCharacter`, `toAdventure` and `toGame` in `api/src/store.ts` and
   `api/src/game-store.ts` — so callers always see a bare id. That matters because the bare id is what the
   app puts in a URL, what a member pointer stores as `heroId` ([ADR 0006](0006-games.md)), and what keys
   the S3 portrait object.

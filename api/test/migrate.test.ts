@@ -1,4 +1,4 @@
-// Heroes saved before rules v0.29 (VTTER-173) or v0.30 (VTTER-199): the old names and spell text change on every read and save.
+// Characters saved before rules v0.29 (VTTER-173) or v0.30 (VTTER-199): the old names and spell text change on every read and save.
 import { afterEach, describe, expect, it } from 'vitest'
 import bestiary from '../../data/bestiary.json'
 import core from '../../data/core.json'
@@ -20,22 +20,22 @@ const old = {
   notes: 'The Warden of the Last Flame gave me a Boon.',
 }
 
-describe('migrating a hero to the v0.29 names', () => {
+describe('migrating a character to the v0.29 names', () => {
   it('renames the Calling, Background, contact line, spells and attacks', () => {
-    const hero = parseSheet(old)
-    expect(hero).toMatchObject({
+    const character = parseSheet(old)
+    expect(character).toMatchObject({
       rulesVersion: core.version, calling: 'Rifter', background: 'Reach scholar',
       contacts: 'A rival scholar with a competing theory of the Reach (from Reach scholar)\nOswin owes me 3 silver',
     })
-    expect(hero.spells.map((s: { name: string }) => s.name)).toEqual(['Reach Lance', 'Mindspike'])
-    expect(hero.spells[1].effect).toBe(creation.spellLists.Arcane.find(s => s.name === 'Mindspike')!.effect)
-    expect(hero.attacks[0].name).toBe('Reach Lance')
+    expect(character.spells.map((s: { name: string }) => s.name)).toEqual(['Reach Lance', 'Mindspike'])
+    expect(character.spells[1].effect).toBe(creation.spellLists.Arcane.find(s => s.name === 'Mindspike')!.effect)
+    expect(character.attacks[0].name).toBe('Reach Lance')
   })
 
   it('never rewrites what the player typed', () => {
-    const hero = parseSheet(old)
-    expect(hero.notes).toBe(old.notes)
-    expect(hero.attacks[0].notes).toBe(old.attacks[0].notes)
+    const character = parseSheet(old)
+    expect(character.notes).toBe(old.notes)
+    expect(character.attacks[0].notes).toBe(old.attacks[0].notes)
     expect(migrateSheet({ spells: [{ name: 'Bless', effect: 'Boon, but only for me' }] }).spells[0].effect).toBe('Boon, but only for me')
   })
 
@@ -68,7 +68,7 @@ describe('migrating a hero to the v0.29 names', () => {
     }
   })
 
-  it('compares rules versions as numbers, and never moves a hero back', () => {
+  it('compares rules versions as numbers, and never moves a character back', () => {
     expect(olderRules('0.9', '0.29')).toBe(true)
     expect(olderRules('0.29', '0.29')).toBe(false)
     expect(olderRules('1.0', '0.29')).toBe(false)
@@ -77,20 +77,20 @@ describe('migrating a hero to the v0.29 names', () => {
   })
 })
 
-describe('migrating a hero to the v0.30 spell text (Soulless)', () => {
+describe('migrating a character to the v0.30 spell text (Soulless)', () => {
   const divine = (name: string) => creation.spellLists.Divine.find(s => s.name === name)!
 
   it('gives Radiant Lash and Smite the Dark today\'s text, from any older catalogue text', () => {
-    const hero = migrateSheet({
+    const character = migrateSheet({
       rulesVersion: '0.29',
       spells: [
         { name: 'Radiant Lash', effect: '1d8 radiant damage. Undead take a Peril next turn' },
         { name: 'Smite the Dark', effect: '3d6 radiant damage, doubled against undead' },
       ],
     })
-    expect(hero.spells.map((s: { name: string; effect: string }) => s.effect)).toEqual([divine('Radiant Lash').effect, divine('Smite the Dark').effect])
-    expect(hero.spells.every((s: { effect: string }) => !/undead/i.test(s.effect))).toBe(true)
-    expect(hero.rulesVersion).toBe(core.version)
+    expect(character.spells.map((s: { name: string; effect: string }) => s.effect)).toEqual([divine('Radiant Lash').effect, divine('Smite the Dark').effect])
+    expect(character.spells.every((s: { effect: string }) => !/undead/i.test(s.effect))).toBe(true)
+    expect(character.rulesVersion).toBe(core.version)
     expect(migrateSheet({ spells: [{ name: 'Radiant Lash', effect: '1d8 radiant damage. Undead take a Bane next turn' }] })
       .spells[0].effect).toBe(divine('Radiant Lash').effect)
   })
@@ -192,13 +192,13 @@ describe('migrations are the GameSet\'s (VTTER-252)', () => {
     foeAttributes: ['Brawn'],
   }))
 
-  it('applies a made-up GameSet\'s sheet steps in order, and only to its heroes', () => {
+  it('applies a made-up GameSet\'s sheet steps in order, and only to its characters', () => {
     add()
-    const hero = {
+    const character = {
       rulesVersion: '1.9', job: 'Cook', tricks: ['Boil', 'Fry'], diary: 'Old line\nOld line, mine',
       kit: [{ name: 'Pan', note: 'Dull' }, { name: 'Pot', note: 'Dull' }],
     }
-    expect(migrateSheet(hero, 'testset')).toEqual({
+    expect(migrateSheet(character, 'testset')).toEqual({
       rulesVersion: '2.0', job: 'Chef', tricks: ['Simmer', 'Fry'], diary: 'New line\nOld line, mine',
       kit: [{ name: 'Pan', note: 'Shiny' }, { name: 'Pot', note: 'Dull' }],
     })

@@ -13,7 +13,7 @@ vi.mock('./api/client.ts', () => ({
   gamesApi: {}, profileApi: {}, adventuresApi: {},
   ApiError: class extends Error {},
 }))
-// The Game page imports the offline-capable hero repository; this screen never touches it.
+// The Game page imports the offline-capable character repository; this screen never touches it.
 vi.mock('./characters/current.ts', () => ({ characters: {}, characterRepository: () => ({}) }))
 
 const api = vi.mocked(friendsApi)
@@ -141,7 +141,7 @@ describe('FriendsView', () => {
 
 describe('InviteFriend (Game page)', () => {
   const seated = (...people: Person[]): GameMember[] =>
-    people.map(p => ({ ...p, role: 'player' as const, hero: null, mine: false }))
+    people.map(p => ({ ...p, role: 'player' as const, character: null, mine: false }))
 
   it('offers only friends who are not already at the table, and invites the one picked', async () => {
     api.list.mockResolvedValue(lists({ friends: [ana, ben] }))

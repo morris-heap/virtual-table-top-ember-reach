@@ -7,11 +7,11 @@ import { DEFAULT_GAME_SET } from './gameSets.ts'
 
 export const GAME_LIMITS = gameData.limits
 
-/** A GameSet's advice on party size (`party` in data/gamesets/<id>/hero.json). Undefined when it gives none. */
+/** A GameSet's advice on party size (`party` in data/gamesets/<id>/character.json). Undefined when it gives none. */
 export interface PartyAdvice { recommendedMax: number; why: string }
-const HERO_RULES = shipped.gameSets as Record<string, { hero?: { party?: PartyAdvice } }>
+const CHARACTER_RULES = shipped.gameSets as Record<string, { character?: { party?: PartyAdvice } }>
 export const partyAdvice = (gameSet: string = DEFAULT_GAME_SET): PartyAdvice | undefined =>
-  (Object.hasOwn(HERO_RULES, gameSet) ? HERO_RULES[gameSet].hero?.party : undefined)
+  (Object.hasOwn(CHARACTER_RULES, gameSet) ? CHARACTER_RULES[gameSet].character?.party : undefined)
 
 /** Accepts what people paste: any case, stray spaces. Returns the clean ID, or null. */
 export function cleanPlayerId(input: string): string | null {
@@ -33,11 +33,11 @@ export function joinBlocker(game: { full: boolean; joined: boolean }): string | 
   return game.full ? `This table is full (${GAME_LIMITS.maxMembers} people).` : null
 }
 
-/** The same advice as partyWarning, for a browse row where only the hero count is known. */
-export function heroCountWarning(heroes: number, gameSet?: string): string | null {
+/** The same advice as partyWarning, for a browse row where only the character count is known. */
+export function characterCountWarning(characters: number, gameSet?: string): string | null {
   const advice = partyAdvice(gameSet)
-  return advice && heroes > advice.recommendedMax
-    ? `${heroes} characters already, past the recommended ${advice.recommendedMax}.`
+  return advice && characters > advice.recommendedMax
+    ? `${characters} characters already, past the recommended ${advice.recommendedMax}.`
     : null
 }
 
@@ -51,9 +51,9 @@ export function playerCount(members: GameMember[]): number {
   return members.filter(m => m.role === 'player').length
 }
 
-/** Heroes at the table. Each hero takes a turn, so this is what the party-size advice counts (VTTER-77). */
-export function heroCount(members: GameMember[]): number {
-  return members.filter(m => m.hero !== null).length
+/** Characters at the table. Each character takes a turn, so this is what the party-size advice counts (VTTER-77). */
+export function characterCount(members: GameMember[]): number {
+  return members.filter(m => m.character !== null).length
 }
 
 /**
@@ -62,7 +62,7 @@ export function heroCount(members: GameMember[]): number {
  */
 export function partyWarning(members: GameMember[], gameSet?: string): string | null {
   const advice = partyAdvice(gameSet)
-  const n = heroCount(members)
+  const n = characterCount(members)
   return advice && n > advice.recommendedMax ? `${n} characters. ${advice.why}` : null
 }
 

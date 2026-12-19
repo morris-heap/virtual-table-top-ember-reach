@@ -2,11 +2,11 @@
 // Anyone who is not in the Game sees a Join button: it works for a public Game and is refused for a private one.
 import { lazy, Suspense, useState, type FormEvent } from 'react'
 import { ApiError, friendsApi, gamesApi, mapsApi, profileApi } from './api/client.ts'
-// Heroes come from the offline-capable repository (VTTER-56), so the picker works offline too.
-import { characterRepository, characters } from './characters/current.ts'
-import { heroLine } from './engine/heroLine.ts'
+// Characters come from the offline-capable repository (VTTER-56), so the picker works offline too.
+import { characterRepository, characters as charactersApi } from './characters/current.ts'
+import { characterLine } from './engine/characterLine.ts'
 import { inPlay } from './engine/leftPlay.ts'
-import type { Game, GameDraft, GameMember, HeroSummary } from './api/types.ts'
+import type { Game, GameDraft, GameMember, CharacterSummary } from './api/types.ts'
 import type { Auth } from './auth/useAuth.ts'
 import { levelRange, rulesOf, sceneLabel } from './engine/adventure.ts'
 import SceneBody from './SceneBody.tsx'
@@ -114,37 +114,37 @@ export function StagePanel({ game, table, maps }: { game: Game; table: Live; map
 }
 
 /** What a member brought to the table. Read-only for everyone: only the owner can change it, below. */
-function HeroLine({ member }: { member: GameMember }) {
-  if (!member.hero) return <span className="muted">No character yet</span>
-  const h = member.hero
-  return <span className="muted">{h.name} · level {h.level} {heroLine(h)}</span>
+function CharacterLine({ member }: { member: GameMember }) {
+  if (!member.character) return <span className="muted">No character yet</span>
+  const h = member.character
+  return <span className="muted">{h.name} · level {h.level} {characterLine(h)}</span>
 }
 
 /**
- * The signed-in member picks one of their own heroes (VTTER-77). The API takes the player from the
- * token, so this can only ever change your own hero.
+ * The signed-in member picks one of their own characters (VTTER-77). The API takes the player from the
+ * token, so this can only ever change your own character.
  */
-export function MyHero({ game, onChange }: { game: Game; onChange: (g: Game) => void }) {
-  const heroes = useLoad(characters.list)
+export function MyCharacter({ game, onChange }: { game: Game; onChange: (g: Game) => void }) {
+  const characters = useLoad(charactersApi.list)
   const mine = game.members.find(m => m.mine)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   if (!mine) return null
 
-  function pick(heroId: string) {
+  function pick(characterId: string) {
     setBusy(true)
     setError(null)
     void (async () => {
       try {
-        if (heroId === '') {
-          onChange(await gamesApi.clearHero(game.id))
+        if (characterId === '') {
+          onChange(await gamesApi.clearCharacter(game.id))
           return
         }
-        // The hero list is offline-capable (VTTER-56), so it can include a hero the API has never
+        // The character list is offline-capable (VTTER-56), so it can include a character the API has never
         // seen. Upload anything pending first, or the Game would reject an id that isn't there yet.
         await characterRepository().flush()
-        onChange(await gamesApi.setHero(game.id, heroId))
+        onChange(await gamesApi.setCharacter(game.id, characterId))
       } catch (e) {
         const err = e as ApiError
         setError(err.status === 404
@@ -156,16 +156,16 @@ export function MyHero({ game, onChange }: { game: Game; onChange: (g: Game) => 
     })()
   }
 
-  const all: HeroSummary[] = heroes.state.status === 'ready' ? heroes.state.data : []
+  const all: CharacterSummary[] = characters.state.status === 'ready' ? characters.state.data : []
   // A character who died or was lost can't be brought to a Game; the API refuses it too (VTTER-159).
   const list = all.filter(inPlay)
 
   return (
-    <section className="panel" aria-labelledby="my-hero-title">
-      <h2 id="my-hero-title">Your character</h2>
-      {heroes.state.status === 'error'
-        ? <p className="notice error" role="alert">Couldn't load your characters. {heroes.state.message}</p>
-        : list.length === 0 && !mine.hero && heroes.state.status === 'ready'
+    <section className="panel" aria-labelledby="my-character-title">
+      <h2 id="my-character-title">Your character</h2>
+      {characters.state.status === 'error'
+        ? <p className="notice error" role="alert">Couldn't load your characters. {characters.state.message}</p>
+        : list.length === 0 && !mine.character && characters.state.status === 'ready'
           ? (
             <p className="muted">
               {all.length === 0 ? 'You have no characters yet.' : 'None of your characters is still in play.'}{' '}
@@ -176,18 +176,18 @@ export function MyHero({ game, onChange }: { game: Game; onChange: (g: Game) => 
             <label className="field">
               <span>Bring a character to this Game</span>
               <select
-                value={mine.hero?.id ?? ''} disabled={busy || heroes.state.status === 'loading'}
+                value={mine.character?.id ?? ''} disabled={busy || characters.state.status === 'loading'}
                 onChange={e => pick(e.target.value)}
               >
                 <option value="">No character</option>
-                {/* A hero deleted after being chosen is gone from this list, so keep the slot selectable. */}
-                {mine.hero && !list.some(h => h.id === mine.hero!.id) && (
-                  <option value={mine.hero.id}>
-                    {mine.hero.name} ({all.some(h => h.id === mine.hero!.id) ? 'no longer in play' : 'deleted'})
+                {/* A character deleted after being chosen is gone from this list, so keep the slot selectable. */}
+                {mine.character && !list.some(h => h.id === mine.character!.id) && (
+                  <option value={mine.character.id}>
+                    {mine.character.name} ({all.some(h => h.id === mine.character!.id) ? 'no longer in play' : 'deleted'})
                   </option>
                 )}
                 {list.map(h => (
-                  <option key={h.id} value={h.id}>{h.name} — level {h.level} {heroLine(h)}</option>
+                  <option key={h.id} value={h.id}>{h.name} — level {h.level} {characterLine(h)}</option>
                 ))}
               </select>
               <small className="muted">Only you can change this. The rest of the table sees it read-only.</small>
@@ -240,7 +240,7 @@ function GameScreen({ game, myPlayerId, onChange, onGone }: {
   // Tell the table this player is here, and keep the dots current (VTTER-73).
   usePresence(game.id, online => onChange({ ...game, members: withOnline(game.members, online) }))
 
-  // The live table (VTTER-87). When the Game itself changes (someone joins, leaves or picks a hero), read it again; a 404
+  // The live table (VTTER-87). When the Game itself changes (someone joins, leaves or picks a character), read it again; a 404
   // then means this player was removed or the Game was deleted.
   const table = useLiveTable(game.id, () => {
     gamesApi.get(game.id).then(onChange).catch(e => { if (e instanceof ApiError && e.status === 404) onGone() })
@@ -301,8 +301,8 @@ function GameScreen({ game, myPlayerId, onChange, onGone }: {
         <p className="muted">Playing the scenes, with Tests, turns and your character, comes in a later release.</p>
       </section>
 
-      {/* Outside the roster, so a solo Game can bring a hero too. */}
-      <MyHero game={game} onChange={onChange} />
+      {/* Outside the roster, so a solo Game can bring a character too. */}
+      <MyCharacter game={game} onChange={onChange} />
 
       <StagePanel game={game} table={table} maps={maps} />
       <LiveTable game={game} table={table} />
@@ -318,7 +318,7 @@ function GameScreen({ game, myPlayerId, onChange, onGone }: {
                   {m.online && !m.mine && <span className="muted">here now</span>}
                 </span>
                 <span className="muted">{m.role === 'gm' ? 'Game Master' : 'Player'} · {m.playerId}</span>
-                <HeroLine member={m} />
+                <CharacterLine member={m} />
                 {m.role === 'player' && (isGm || m.playerId === myPlayerId) && (
                   <span className="row-actions">
                     <button

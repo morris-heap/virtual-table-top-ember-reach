@@ -15,7 +15,7 @@ vi.mock('./characters/current.ts', () => ({
   characters: { list: () => Promise.resolve([{ id: 'c', name: 'Ursa', level: 1, ancestry: 'Wildkin', calling: 'Driftchaser', updatedAt: at }]) },
 }))
 vi.mock('./characters/portrait.ts', () => ({ portraitApi: { urls: () => Promise.resolve({}) } }))
-vi.mock('./characters/HeroTools.tsx', () => ({ default: () => null }))
+vi.mock('./characters/CharacterTools.tsx', () => ({ default: () => null }))
 vi.mock('./Friends.tsx', () => ({ FriendsOnline: () => null }))
 vi.mock('./Shell.tsx', () => ({
   default: ({ children }: { children: React.ReactNode }) => <main>{children}</main>,

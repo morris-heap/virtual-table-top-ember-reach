@@ -9,9 +9,9 @@ import { DynamoAdventureStore, DynamoCharacterStore, DynamoProfileStore } from '
 
 const doc = DynamoDBDocumentClient.from(new DynamoDBClient({ region: 'us-east-2' }))
 const ddb = mockClient(DynamoDBDocumentClient)
-const store = new DynamoCharacterStore(doc, 'heroes')
+const store = new DynamoCharacterStore(doc, 'characters')
 const A = '11111111-1111-4111-8111-111111111111'
-const HERO = '33333333-3333-4333-8333-333333333333'
+const CHARACTER = '33333333-3333-4333-8333-333333333333'
 const ADV = '44444444-4444-4444-8444-444444444444'
 const conditionFailed = () => Object.assign(new Error('condition'), { name: 'ConditionalCheckFailedException' })
 
@@ -20,16 +20,16 @@ beforeEach(() => ddb.reset())
 describe('DynamoCharacterStore', () => {
   it('saves the whole sheet as one item keyed by owner and id, keeping createdAt', async () => {
     const sheet = parseSheet({ name: 'Kestrel', skills: { Arcana: 2 }, wounds: ['Grace'] })
-    ddb.on(UpdateCommand).resolves({ Attributes: { ...sheet, kind: 'hero', ownerId: A, id: `hero#${HERO}` } })
-    const saved = await store.save(A, HERO, sheet)
+    ddb.on(UpdateCommand).resolves({ Attributes: { ...sheet, kind: 'hero', ownerId: A, id: `hero#${CHARACTER}` } })
+    const saved = await store.save(A, CHARACTER, sheet)
     // Stored under `hero#<uuid>` with a `kind`, but what comes back out is the bare UUID and no `kind`:
     // the prefix is storage, and the app, member pointers and portrait keys all use the bare id.
-    expect(saved).toMatchObject({ name: 'Kestrel', ownerId: A, id: HERO })
+    expect(saved).toMatchObject({ name: 'Kestrel', ownerId: A, id: CHARACTER })
     expect(saved).not.toHaveProperty('kind')
 
     const input = ddb.commandCalls(UpdateCommand)[0].args[0].input
-    expect(input.TableName).toBe('heroes')
-    expect(input.Key).toEqual({ ownerId: A, id: `hero#${HERO}` })
+    expect(input.TableName).toBe('characters')
+    expect(input.Key).toEqual({ ownerId: A, id: `hero#${CHARACTER}` })
     expect(input.ExpressionAttributeValues?.[':kind']).toBe('hero')
     expect(input.ReturnValues).toBe('ALL_NEW')
     expect(input.UpdateExpression).toContain('#createdAt = if_not_exists(#createdAt, :now)')
@@ -43,10 +43,10 @@ describe('DynamoCharacterStore', () => {
 
   it('stores leftPlay as a native map, removes it on null, and leaves it alone when absent (VTTER-159)', async () => {
     const out = { cause: 'died', at: '2026-12-18T19:00:00.000Z' }
-    ddb.on(UpdateCommand).resolves({ Attributes: { name: 'Kestrel', kind: 'hero', ownerId: A, id: `hero#${HERO}` } })
-    await store.save(A, HERO, { ...parseSheet({ name: 'Kestrel' }), leftPlay: out })
-    await store.save(A, HERO, { ...parseSheet({ name: 'Kestrel' }), leftPlay: null })
-    await store.save(A, HERO, parseSheet({ name: 'Kestrel' }))
+    ddb.on(UpdateCommand).resolves({ Attributes: { name: 'Kestrel', kind: 'hero', ownerId: A, id: `hero#${CHARACTER}` } })
+    await store.save(A, CHARACTER, { ...parseSheet({ name: 'Kestrel' }), leftPlay: out })
+    await store.save(A, CHARACTER, { ...parseSheet({ name: 'Kestrel' }), leftPlay: null })
+    await store.save(A, CHARACTER, parseSheet({ name: 'Kestrel' }))
     const [set, cleared, absent] = ddb.commandCalls(UpdateCommand).map(c => c.args[0].input)
     expect(set.ExpressionAttributeValues?.[':leftPlay']).toEqual(out)
     expect(set.UpdateExpression).not.toContain('REMOVE')
@@ -58,7 +58,7 @@ describe('DynamoCharacterStore', () => {
     expect(absent.ExpressionAttributeNames).not.toHaveProperty('#leftPlay')
   })
 
-  it('lists leftPlay with each summary, so the list can group heroes out of play', async () => {
+  it('lists leftPlay with each summary, so the list can group characters out of play', async () => {
     ddb.on(QueryCommand).resolves({ Items: [] })
     await store.list(A)
     expect(Object.values(ddb.commandCalls(QueryCommand)[0].args[0].input.ExpressionAttributeNames ?? {})).toContain('leftPlay')
@@ -66,8 +66,8 @@ describe('DynamoCharacterStore', () => {
 
   it('reads with a consistent read and returns null when missing', async () => {
     ddb.on(GetCommand).resolves({})
-    expect(await store.get(A, HERO)).toBeNull()
-    expect(ddb.commandCalls(GetCommand)[0].args[0].input).toMatchObject({ Key: { ownerId: A, id: `hero#${HERO}` }, ConsistentRead: true })
+    expect(await store.get(A, CHARACTER)).toBeNull()
+    expect(ddb.commandCalls(GetCommand)[0].args[0].input).toMatchObject({ Key: { ownerId: A, id: `hero#${CHARACTER}` }, ConsistentRead: true })
   })
 
   it('lists every page for the owner, newest first, as summaries', async () => {
@@ -84,7 +84,7 @@ describe('DynamoCharacterStore', () => {
     expect(calls[1].args[0].input.ExclusiveStartKey).toEqual({ ownerId: A, id: 'hero#1' })
   })
 
-  it('lists heroes with a range read on the prefix, never a filter over the whole partition', async () => {
+  it('lists characters with a range read on the prefix, never a filter over the whole partition', async () => {
     // The profile, adventures, Games and member pointers share this partition. Before VTTER-98 the list
     // read them all and filtered on the absence of `kind`, paying for every item it discarded.
     ddb.on(QueryCommand).resolves({ Items: [] })
@@ -95,10 +95,10 @@ describe('DynamoCharacterStore', () => {
   })
 
   it('reports whether a delete removed anything', async () => {
-    ddb.on(DeleteCommand).resolvesOnce({ Attributes: { id: `hero#${HERO}` } }).resolvesOnce({})
-    expect(await store.delete(A, HERO)).toBe(true)
-    expect(await store.delete(A, HERO)).toBe(false)
-    expect(ddb.commandCalls(DeleteCommand)[0].args[0].input.Key).toEqual({ ownerId: A, id: `hero#${HERO}` })
+    ddb.on(DeleteCommand).resolvesOnce({ Attributes: { id: `hero#${CHARACTER}` } }).resolvesOnce({})
+    expect(await store.delete(A, CHARACTER)).toBe(true)
+    expect(await store.delete(A, CHARACTER)).toBe(false)
+    expect(ddb.commandCalls(DeleteCommand)[0].args[0].input.Key).toEqual({ ownerId: A, id: `hero#${CHARACTER}` })
   })
 
   it('turns throttling into DatabaseUnavailable and rethrows other errors', async () => {
@@ -111,7 +111,7 @@ describe('DynamoCharacterStore', () => {
 })
 
 describe('DynamoAdventureStore', () => {
-  const adventures = new DynamoAdventureStore(doc, 'heroes')
+  const adventures = new DynamoAdventureStore(doc, 'characters')
 
   it('saves under an adv# sort key with a kind marker, and returns the plain id', async () => {
     const draft = parseAdventure({ title: 'The Cold Hearth', scenes: [{ id: 'a', title: 'A', type: 'social' }] })
@@ -169,7 +169,7 @@ describe('DynamoAdventureStore', () => {
 
 describe('DynamoProfileStore', () => {
   const ids = ['EMBER-AAAAA', 'EMBER-BBBBB', 'EMBER-CCCCC']
-  const profiles = () => { let i = 0; return new DynamoProfileStore(doc, 'heroes', () => ids[i++]) }
+  const profiles = () => { let i = 0; return new DynamoProfileStore(doc, 'characters', () => ids[i++]) }
   const saved = { kind: 'profile', playerId: 'EMBER-AAAAA', displayName: '', gameMaster: false, createdAt: 'c', updatedAt: 'u' }
 
   it('returns an existing profile without claiming anything, and hides internal fields', async () => {
@@ -208,7 +208,7 @@ describe('DynamoProfileStore', () => {
   it('gives up with DatabaseUnavailable after repeated collisions', async () => {
     ddb.on(GetCommand).resolves({})
     ddb.on(UpdateCommand).rejects(conditionFailed())
-    const s = new DynamoProfileStore(doc, 'heroes', () => 'EMBER-AAAAA')
+    const s = new DynamoProfileStore(doc, 'characters', () => 'EMBER-AAAAA')
     await expect(s.getOrCreate(A)).rejects.toBeInstanceOf(DatabaseUnavailable)
   })
 
@@ -234,13 +234,13 @@ describe('DynamoProfileStore', () => {
   })
 })
 
-// VTTER-173: nothing rewrites the table, so a hero saved under the old names is renamed as it is read.
-describe('heroes saved before rules v0.29', () => {
-  const item = { id: `hero#${HERO}`, kind: 'hero', ownerId: A, name: 'Kestrel', updatedAt: '2026-01-01T00:00:00Z' }
+// VTTER-173: nothing rewrites the table, so a character saved under the old names is renamed as it is read.
+describe('characters saved before rules v0.29', () => {
+  const item = { id: `hero#${CHARACTER}`, kind: 'hero', ownerId: A, name: 'Kestrel', updatedAt: '2026-01-01T00:00:00Z' }
 
   it('are renamed on a single read', async () => {
     ddb.on(GetCommand).resolves({ Item: { ...item, rulesVersion: '0.9', calling: 'Warden', background: 'Deserter' } })
-    expect(await store.get(A, HERO)).toMatchObject({ id: HERO, calling: 'Anchor', background: 'Node-war deserter' })
+    expect(await store.get(A, CHARACTER)).toMatchObject({ id: CHARACTER, calling: 'Anchor', background: 'Node-war deserter' })
   })
 
   it('are renamed in the list, which reads only the summary fields', async () => {
@@ -253,7 +253,7 @@ describe('heroes saved before rules v0.29', () => {
 
 describe('DynamoCharacterStore.writeBack (VTTER-229)', () => {
   const sheet = parseSheet({ name: 'Kestrel', wounds: ['Grace'] })
-  const item = (extra: object = {}) => ({ ...sheet, kind: 'hero', ownerId: A, id: `hero#${HERO}`, updatedAt: 'u1', ...extra })
+  const item = (extra: object = {}) => ({ ...sheet, kind: 'hero', ownerId: A, id: `hero#${CHARACTER}`, updatedAt: 'u1', ...extra })
   const patch = {
     set: { wounds: ['Grace', 'Might'], supplyDie: 'd6' }, remove: ['leftPlay'],
     lastWriteBack: { game: 'G', at: 'now', changes: [{ property: 'wounds', gained: 1, lost: 0 }, { property: 'supplyDie', steps: 1 }] },
@@ -263,12 +263,12 @@ describe('DynamoCharacterStore.writeBack (VTTER-229)', () => {
     ddb.on(GetCommand).resolves({ Item: item({ writeBacks: ['old'] }) })
     ddb.on(UpdateCommand).resolves({})
     let seen: unknown
-    expect(await store.writeBack(A, HERO, 'g#r', h => { seen = h; return patch })).toBe('written')
+    expect(await store.writeBack(A, CHARACTER, 'g#r', h => { seen = h; return patch })).toBe('written')
     expect(seen).not.toHaveProperty('writeBacks')
     expect(seen).not.toHaveProperty('kind')
     expect(ddb.commandCalls(GetCommand)[0].args[0].input.ConsistentRead).toBe(true)
     const input = ddb.commandCalls(UpdateCommand)[0].args[0].input
-    expect(input.Key).toEqual({ ownerId: A, id: `hero#${HERO}` })
+    expect(input.Key).toEqual({ ownerId: A, id: `hero#${CHARACTER}` })
     expect(input.ConditionExpression).toContain('#upd = :read')
     expect(input.ExpressionAttributeValues).toMatchObject({ ':read': 'u1', ':s0': patch.set.wounds, ':s1': 'd6', ':marks': ['old', 'g#r'] })
     expect(input.ExpressionAttributeNames).toMatchObject({ '#s0': 'wounds', '#s1': 'supplyDie', '#r0': 'leftPlay' })
@@ -279,16 +279,16 @@ describe('DynamoCharacterStore.writeBack (VTTER-229)', () => {
   it('refuses a write-back that names a key or a field the store keeps for itself', async () => {
     ddb.on(GetCommand).resolves({ Item: item() })
     for (const field of ['ownerId', 'id', 'kind', 'writeBacks']) {
-      await expect(store.writeBack(A, HERO, 'k', () => ({ ...patch, set: { [field]: 'x' } }))).rejects.toThrow(/may not set/)
+      await expect(store.writeBack(A, CHARACTER, 'k', () => ({ ...patch, set: { [field]: 'x' } }))).rejects.toThrow(/may not set/)
     }
     expect(ddb.commandCalls(UpdateCommand)).toHaveLength(0)
   })
 
-  it('changes nothing when the key was written before, or the hero is gone', async () => {
+  it('changes nothing when the key was written before, or the character is gone', async () => {
     ddb.on(GetCommand).resolves({ Item: item({ writeBacks: ['g#r'] }) })
-    expect(await store.writeBack(A, HERO, 'g#r', () => patch)).toBe('already')
+    expect(await store.writeBack(A, CHARACTER, 'g#r', () => patch)).toBe('already')
     ddb.on(GetCommand).resolves({})
-    expect(await store.writeBack(A, HERO, 'g#r', () => patch)).toBe('missing')
+    expect(await store.writeBack(A, CHARACTER, 'g#r', () => patch)).toBe('missing')
     expect(ddb.commandCalls(UpdateCommand)).toHaveLength(0)
   })
 
@@ -296,7 +296,7 @@ describe('DynamoCharacterStore.writeBack (VTTER-229)', () => {
     const many = Array.from({ length: 30 }, (_, i) => `k${i}`)
     ddb.on(GetCommand).resolves({ Item: item({ writeBacks: many }) })
     ddb.on(UpdateCommand).resolves({})
-    await store.writeBack(A, HERO, 'new', () => patch)
+    await store.writeBack(A, CHARACTER, 'new', () => patch)
     const marks = ddb.commandCalls(UpdateCommand)[0].args[0].input.ExpressionAttributeValues?.[':marks'] as string[]
     expect(marks.at(-1)).toBe('new')
     expect(marks.length).toBeLessThan(many.length)
@@ -305,17 +305,17 @@ describe('DynamoCharacterStore.writeBack (VTTER-229)', () => {
   it('reads again when the owner saved in between, and gives up after three tries', async () => {
     ddb.on(GetCommand).resolves({ Item: item() })
     ddb.on(UpdateCommand).rejectsOnce(conditionFailed()).resolves({})
-    expect(await store.writeBack(A, HERO, 'k', () => patch)).toBe('written')
+    expect(await store.writeBack(A, CHARACTER, 'k', () => patch)).toBe('written')
     expect(ddb.commandCalls(GetCommand)).toHaveLength(2)
     ddb.reset()
     ddb.on(GetCommand).resolves({ Item: item() })
     ddb.on(UpdateCommand).rejects(conditionFailed())
-    await expect(store.writeBack(A, HERO, 'k', () => patch)).rejects.toBeInstanceOf(DatabaseUnavailable)
+    await expect(store.writeBack(A, CHARACTER, 'k', () => patch)).rejects.toBeInstanceOf(DatabaseUnavailable)
   })
 
   it('never returns the markers from a read', async () => {
     ddb.on(GetCommand).resolves({ Item: item({ writeBacks: ['g#r'], lastWriteBack: patch.lastWriteBack }) })
-    const h = await store.get(A, HERO)
+    const h = await store.get(A, CHARACTER)
     expect(h).not.toHaveProperty('writeBacks')
     expect(h?.lastWriteBack).toEqual(patch.lastWriteBack)
   })

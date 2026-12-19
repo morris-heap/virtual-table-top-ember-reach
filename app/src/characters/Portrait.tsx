@@ -1,14 +1,14 @@
-// A hero's portrait: shown in View, and uploaded, replaced or removed in Edit (VTTER-55).
+// A character's portrait: shown in View, and uploaded, replaced or removed in Edit (VTTER-55).
 import { useRef, useState } from 'react'
 import { useLoad } from '../useLoad.ts'
 import { characterRepository } from './current.ts'
 import { PORTRAIT_ACCEPT, portraitApi } from './portrait.ts'
 
-export default function Portrait({ heroId, signedIn, editable }: { heroId: string; signedIn: boolean; editable: boolean }) {
+export default function Portrait({ characterId, signedIn, editable }: { characterId: string; signedIn: boolean; editable: boolean }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const input = useRef<HTMLInputElement>(null)
-  const loaded = useLoad(() => (signedIn ? portraitApi.url(heroId) : Promise.resolve(null)), [heroId, signedIn])
+  const loaded = useLoad(() => (signedIn ? portraitApi.url(characterId) : Promise.resolve(null)), [characterId, signedIn])
   const url = loaded.state.status === 'ready' ? loaded.state.data : null
   const shownError = error || (loaded.state.status === 'error' ? loaded.state.message : '')
 
@@ -16,9 +16,9 @@ export default function Portrait({ heroId, signedIn, editable }: { heroId: strin
     setBusy(true); setError('')
     try { await job(); loaded.reload() } catch (e) { setError((e as Error).message) } finally { setBusy(false) }
   }
-  // A new hero is saved on this device first; the portrait needs it on the server.
-  const upload = (file: File) => run(async () => { await characterRepository().flush(); await portraitApi.upload(heroId, file) })
-  const remove = () => run(() => portraitApi.remove(heroId))
+  // A new character is saved on this device first; the portrait needs it on the server.
+  const upload = (file: File) => run(async () => { await characterRepository().flush(); await portraitApi.upload(characterId, file) })
+  const remove = () => run(() => portraitApi.remove(characterId))
 
   return (
     <div className="cs-portrait-wrap">

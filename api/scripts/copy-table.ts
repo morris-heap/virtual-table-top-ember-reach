@@ -39,7 +39,7 @@ for await (const page of paginateScan({ client: db }, { TableName: FROM })) {
 
 const kinds = new Map<string, number>()
 for (const it of items) {
-  const kind = it.kind?.S ?? '(hero)'
+  const kind = it.kind?.S ?? '(character)'
   kinds.set(kind, (kinds.get(kind) ?? 0) + 1)
 }
 console.log(`${FROM} -> ${TO}: ${items.length} items`)

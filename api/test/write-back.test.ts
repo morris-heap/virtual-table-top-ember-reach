@@ -1,26 +1,26 @@
 // The end-of-adventure write-back's pure rules (VTTER-229; decision 2026-12-06 point 7). Numbers come from /data.
 import { describe, expect, it } from 'vitest'
 import character from '../../data/character.json'
-import hero from '../../data/gamesets/emberreach/hero.json'
-import { maximaOf, normalizeHero, startingState, type HeroLive } from '../src/live.ts'
+import characterRules from '../../data/gamesets/emberreach/character.json'
+import { maximaOf, normalizeCharacter, startingState, type CharacterLive } from '../src/live.ts'
 import { parseSheet, type CharacterSheet } from '../src/sheet.ts'
 import { applyWriteBack, isEmpty, writeBackKey, writeBackOf, type PropDelta, type WriteBackDelta } from '../src/write-back.ts'
 
 const SUPPLY = character.supplyDice
-const [DIED, LOST] = hero.leftPlay.causes.map(c => c.id)
+const [DIED, LOST] = characterRules.leftPlay.causes.map(c => c.id)
 const AT = '2026-12-18T12:00:00.000Z'
 const sheet = (wounds: string[] = [], supplyDie = SUPPLY[0]) =>
   parseSheet({ name: 'Ash', level: 1, calling: 'Rifter', ancestry: 'Human', wounds, supplyDie })
 
-/** The hero came in with `sheet`, then the table changed some of its live values. */
-const played = (from: ReturnType<typeof sheet>, set: Record<string, unknown>): HeroLive => {
+/** The character came in with `sheet`, then the table changed some of its live values. */
+const played = (from: ReturnType<typeof sheet>, set: Record<string, unknown>): CharacterLive => {
   const h = startingState(from, 'sub-1')
-  return { ...h, values: { ...h.values, ...set } as HeroLive['values'] }
+  return { ...h, values: { ...h.values, ...set } as CharacterLive['values'] }
 }
 const listDelta = (d: WriteBackDelta, id: string) => d[id] as Extract<PropDelta, { kind: 'list' }>
 const patchOf = (record: CharacterSheet, d: WriteBackDelta, game = 'G') => applyWriteBack(record, d, game, AT)
 
-describe('writeBackOf: the changes, measured from when the hero came in', () => {
+describe('writeBackOf: the changes, measured from when the character came in', () => {
   it('counts Wounds gained and healed as multisets by Attribute', () => {
     const d = writeBackOf(played(sheet(['Grace', 'Might']), { wounds: ['Might', 'Wits', 'Wits'] }))
     expect(listDelta(d, 'wounds').gained.sort()).toEqual(['Wits', 'Wits'])
@@ -32,12 +32,12 @@ describe('writeBackOf: the changes, measured from when the hero came in', () => 
     expect(writeBackOf(played(sheet([], SUPPLY[2]), { supplyDie: SUPPLY[1] })).supplyDie).toEqual({ kind: 'ladder', steps: -1 })
   })
 
-  it('carries how the hero left play', () => {
+  it('carries how the character left play', () => {
     expect(writeBackOf(played(sheet(), { leftPlay: DIED })).leftPlay).toEqual({ kind: 'left-play', cause: DIED })
   })
 
   it('only writes back what the GameSet says writes back', () => {
-    const writes = hero.live.properties.filter(p => 'writeBack' in p).map(p => p.id)
+    const writes = characterRules.live.properties.filter(p => 'writeBack' in p).map(p => p.id)
     expect(Object.keys(writeBackOf(played(sheet(), {}))).sort()).toEqual(writes.sort())
   })
 
@@ -50,7 +50,7 @@ describe('writeBackOf: the changes, measured from when the hero came in', () => 
     const h0 = startingState(sheet(['Grace']), 'x')
     const old = { ...h0.values, wounds: ['Grace', 'Might'], memberId: 'x' } as Record<string, unknown>
     delete old.conditions
-    const h = normalizeHero(old as unknown as HeroLive)
+    const h = normalizeCharacter(old as unknown as CharacterLive)
     expect(h.values.conditions).toEqual([])
     expect(h.values.wounds).toEqual(['Grace', 'Might'])
     expect(isEmpty(writeBackOf(h))).toBe(true)
@@ -71,7 +71,7 @@ describe('applyWriteBack: changes applied to the record as it is now', () => {
       .toEqual(['Might', 'Lore'])
   })
 
-  it('never fills more Wound slots than the hero has', () => {
+  it('never fills more Wound slots than the character has', () => {
     const slots = maximaOf(sheet()).wounds!
     const many = Array.from({ length: slots }, () => 'Might')
     const delta = writeBackOf(played(sheet(), { wounds: many }))
@@ -87,7 +87,7 @@ describe('applyWriteBack: changes applied to the record as it is now', () => {
     expect(p.lastWriteBack.changes).toEqual([]) // nothing left to lose
   })
 
-  it('marks the hero out of play, keeping a cause already recorded', () => {
+  it('marks the character out of play, keeping a cause already recorded', () => {
     const delta = writeBackOf(played(sheet(), { leftPlay: LOST }))
     expect(patchOf(sheet(), delta).set.leftPlay).toEqual({ cause: LOST, at: AT })
     const already = { ...sheet(), leftPlay: { cause: DIED, at: '2026-01-01T00:00:00.000Z' } }

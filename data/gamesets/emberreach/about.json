@@ -9,7 +9,7 @@
     "callToAction": "Ready to light the first ember?",
     "pillars": [
       { "icon": "die", "title": "One roll for everything", "body": "d20 + Attribute + Skill against a fixed DC. New players are rolling dice within fifteen minutes." },
-      { "icon": "pips", "title": "Players roll every die", "body": "The GM never rolls in combat. Heroes roll to hit and to dodge, so every roll is a player’s moment." },
+      { "icon": "pips", "title": "Players roll every die", "body": "The GM never rolls in combat. Characters roll to hit and to dodge, so every roll is a player’s moment." },
       { "icon": "arrow", "title": "Fail forward", "body": "Miss by a hair and you succeed at a cost. The story keeps moving, and “nothing happens” is rare." }
     ],
     "features": [

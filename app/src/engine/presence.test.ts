@@ -4,7 +4,7 @@ import type { Friend, GameMember } from '../api/types.ts'
 import { HEARTBEAT_MS, onlineFirst, presenceText, withOnline } from './presence.ts'
 
 const member = (playerId: string, online = false): GameMember => ({
-  playerId, displayName: '', role: 'player', hero: null, mine: false, online,
+  playerId, displayName: '', role: 'player', character: null, mine: false, online,
 })
 const friend = (playerId: string, online: boolean, game: Friend['game'] = null): Friend => ({ playerId, displayName: '', online, game })
 
@@ -27,7 +27,7 @@ describe('withOnline', () => {
     expect(out[1]).toBe(roster[1])
   })
   it('treats a member with no online flag as offline', () => {
-    const noFlag: GameMember = { playerId: 'A', displayName: '', role: 'player', hero: null, mine: false }
+    const noFlag: GameMember = { playerId: 'A', displayName: '', role: 'player', character: null, mine: false }
     expect(withOnline([noFlag], [])[0]).toBe(noFlag)
     expect(withOnline([noFlag], ['A'])[0].online).toBe(true)
   })

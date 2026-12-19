@@ -2,7 +2,7 @@
 // API's and the app's agnostic tests. The matching is the repo-wide GameSet guard's (tools/gameset-guard, VTTER-249),
 // which also checks these files for every GameSet's words; here they are held tighter on the live properties: no
 // allow-list, and their plain-English names (Down, Stable, Conditions) and the chip colours count too.
-import hero from '../../data/gamesets/emberreach/hero.json'
+import character from '../../data/gamesets/emberreach/character.json'
 import core from '../../data/core.json'
 import { stripComments as strip, wordsIn } from '../../tools/gameset-guard/guard.mjs'
 
@@ -10,10 +10,10 @@ import { stripComments as strip, wordsIn } from '../../tools/gameset-guard/guard
 const PLATFORM = ['leftPlay', 'Left play']
 
 const words = [
-  ...hero.live.properties.flatMap(p => [p.id, p.label]),
-  ...hero.table.properties.flatMap(p => [p.id, p.label]),
+  ...character.live.properties.flatMap(p => [p.id, p.label]),
+  ...character.table.properties.flatMap(p => [p.id, p.label]),
   ...core.chips.colours.map(c => c.id),
-  ...hero.live.properties.flatMap(p => ('apart' in p && p.apart ? [p.apart.id, p.apart.label] : [])),
+  ...character.live.properties.flatMap(p => ('apart' in p && p.apart ? [p.apart.id, p.apart.label] : [])),
   'Heat',
 ].filter(w => !PLATFORM.includes(w))
 

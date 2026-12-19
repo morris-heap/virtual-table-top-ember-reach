@@ -1,6 +1,6 @@
 // Shapes the API sends and receives (api/src/sheet.ts, profile.ts, adventure.ts).
 
-export interface HeroSummary {
+export interface CharacterSummary {
   id: string
   name: string
   level: number
@@ -9,12 +9,12 @@ export interface HeroSummary {
   gameSet?: string
   /** Set when the character has left play: why, and when (VTTER-159). Absent or null: in play. */
   leftPlay?: import('../../../api/src/left-play.ts').LeftPlay | null
-  /** The fields its GameSet's summary names (data/gamesets/<id>/sheet.json), shown by `heroLine`. */
+  /** The fields its GameSet's summary names (data/gamesets/<id>/sheet.json), shown by `characterLine`. */
   [field: string]: unknown
 }
 
 /** The shared API sheet plus public record metadata. Owner identity never leaves the API. */
-export type Hero = import('../../../api/src/sheet.ts').CharacterSheet & {
+export type Character = import('../../../api/src/sheet.ts').CharacterSheet & {
   id: string; createdAt: string; updatedAt: string
   /** What the end of the latest adventure changed on this sheet (VTTER-229). Only the owner reads it. */
   lastWriteBack?: import('../../../api/src/write-back.ts').LastWriteBack
@@ -244,16 +244,16 @@ export interface GameSummary extends GameDraft {
   gameSet?: string
 }
 
-/** The hero a member brought, as the table sees it: read-only for everyone but its owner (VTTER-77). */
-export type GameHero = Pick<HeroSummary, 'id' | 'name' | 'level'> & { [field: string]: unknown }
+/** The character a member brought, as the table sees it: read-only for everyone but its owner (VTTER-77). */
+export type GameCharacter = Pick<CharacterSummary, 'id' | 'name' | 'level'> & { [field: string]: unknown }
 
 export interface GameMember {
   playerId: string
   displayName: string
   role: GameRole
-  /** Null until they pick one, or if they deleted the hero they had chosen. */
-  hero: GameHero | null
-  /** True for the signed-in member, who is the only one who can change this hero. */
+  /** Null until they pick one, or if they deleted the character they had chosen. */
+  character: GameCharacter | null
+  /** True for the signed-in member, who is the only one who can change this character. */
   mine: boolean
   /** Has this Game open right now (VTTER-73). Seen by everyone at the table. Absent means offline. */
   online?: boolean
@@ -271,8 +271,8 @@ export interface PublicGame {
   adventureTitle: string | null
   gm: { playerId: string; displayName: string }
   memberCount: number
-  /** Heroes brought, which is what the party-size advice counts (VTTER-77). */
-  heroCount: number
+  /** Characters brought, which is what the party-size advice counts (VTTER-77). */
+  characterCount: number
   full: boolean
   /** True when the signed-in player is already in: the UI offers Open instead of Join. */
   joined: boolean
@@ -291,12 +291,12 @@ export interface PublicGamePage {
 export type LiveValue = import('../../../api/src/live-props.ts').LiveValue
 
 /**
- * One hero's live state in one Game (VTTER-87, decision 2026-12-06): a value for each live property the Game's GameSet
- * lists (data/gamesets/<id>/hero.json). The rest of the hero is the live sheet.
+ * One character's live state in one Game (VTTER-87, decision 2026-12-06): a value for each live property the Game's GameSet
+ * lists (data/gamesets/<id>/character.json). The rest of the character is the live sheet.
  */
-export interface LiveHero {
-  heroId: string
-  /** True for your own hero, and for every hero if you are the GM. */
+export interface LiveCharacter {
+  characterId: string
+  /** True for your own character, and for every character if you are the GM. */
   canEdit: boolean
   /** The sheet maximum of each property held to one, by property id (null: none). */
   max: Record<string, number | null>
@@ -306,7 +306,7 @@ export interface LiveHero {
 /** A Game's live state as one member sees it (`GET /games/:id/live`, ADR 0017). `rev` numbers every change. */
 export interface LiveView {
   rev: number
-  /** The GameSet whose live properties `table` and each hero's `state` hold. */
+  /** The GameSet whose live properties `table` and each character's `state` hold. */
   gameSet: string
   /** The table's own values (the GameSet's table properties). Only the GM sets them. */
   table: Record<string, LiveValue>
@@ -316,24 +316,24 @@ export interface LiveView {
    * map ids.
    */
   stage: { map: boolean; rev: number; sceneId?: string | null; mapId?: string | null }
-  heroes: LiveHero[]
+  characters: LiveCharacter[]
   lastChange: { playerId: string; what: string; at: string } | null
 }
 
-/** What ending the adventure wrote back to one hero (VTTER-229), by property. */
+/** What ending the adventure wrote back to one character (VTTER-229), by property. */
 export interface WriteBackRow {
-  heroId: string
+  characterId: string
   name: string
   changes: import('../../../api/src/write-back.ts').WriteBackChange[]
 }
 
 /** `POST /games/:id/live/end`: what was written back, and the table's fresh state. */
-export interface EndResult { heroes: WriteBackRow[]; live: LiveView }
+export interface EndResult { characters: WriteBackRow[]; live: LiveView }
 
-/** A direct change: the GM sets table values, or a hero's owner (or the GM) sets some of its values. */
+/** A direct change: the GM sets table values, or a character's owner (or the GM) sets some of its values. */
 export type LiveChange =
   | { table: Record<string, LiveValue> }
-  | { hero: { id: string; set: Record<string, LiveValue> } }
+  | { character: { id: string; set: Record<string, LiveValue> } }
   /** GM only. Without `mapId` the stage shows the scene's own map; null clears it; a map id is the GM's pick. */
   | { stage: { sceneId: string | null; mapId?: string | null } }
 

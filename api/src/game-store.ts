@@ -1,7 +1,8 @@
-// DynamoDB implementation of GameStore (docs/adr/0006-games.md). Same table as heroes, profiles and adventures.
+// DynamoDB implementation of GameStore (docs/adr/0006-games.md). Same table as characters, profiles and adventures.
 //   (gmId,     game#<id>)  the Game: settings plus `memberIds`, a string set that includes the GM
 //   (memberId, gm#<id>)    a pointer from each member (the GM too) to the Game, so a member can find and read it.
-//                          It also holds that member's `heroId`: the hero they brought (VTTER-77).
+//                          It also holds that member's `heroId`: the character they brought (VTTER-77).
+//                          The stored name stays; outside this file it is the character id (VTTER-253).
 //   ('_game',  <id>)       a pointer from the Game id to its GM, so a public Game can be joined from its link
 // Get, BatchGet, Query, Update and Delete are used; the Lambda role grants exactly those
 // (infra/lib/api-stack.ts). Add an action there before calling anything new here.
@@ -268,7 +269,7 @@ export class DynamoGameStore implements GameStore {
     return toGame(updated.Attributes as Record<string, unknown>)
   }
 
-  async heroesOf(gameId: string, memberIds: string[]) {
+  async charactersOf(gameId: string, memberIds: string[]) {
     if (!memberIds.length) return {}
     // One request for the whole roster, not one per member. maxMembers (20) is well inside the batch
     // limit. `ownerId` is projected so each row can be matched back to its member: a batch response
@@ -277,25 +278,25 @@ export class DynamoGameStore implements GameStore {
       memberIds.map(memberId => ({ ownerId: memberId, id: MEMBER_PREFIX + gameId })),
       { expression: '#o, #h', names: { '#o': 'ownerId', '#h': 'heroId' } },
     )
-    const heroes: Record<string, string> = {}
+    const characters: Record<string, string> = {}
     for (const it of items) {
       const memberId = it.ownerId as string | undefined
-      const heroId = it.heroId as string | undefined
-      if (memberId && heroId) heroes[memberId] = heroId
+      const characterId = it.heroId as string | undefined
+      if (memberId && characterId) characters[memberId] = characterId
     }
-    return heroes
+    return characters
   }
 
-  async setHero(userId: string, gameId: string, heroId: string | null) {
+  async setCharacter(userId: string, gameId: string, characterId: string | null) {
     // Writes only the caller's own pointer, and only if they are still a member.
     try {
       await guard(() => this.db.send(new UpdateCommand({
         TableName: this.table,
         Key: { ownerId: userId, id: MEMBER_PREFIX + gameId },
-        UpdateExpression: heroId ? 'SET #h = :h' : 'REMOVE #h',
+        UpdateExpression: characterId ? 'SET #h = :h' : 'REMOVE #h',
         ConditionExpression: 'attribute_exists(#id)',
         ExpressionAttributeNames: { '#h': 'heroId', '#id': 'id' },
-        ...(heroId ? { ExpressionAttributeValues: { ':h': heroId } } : {}),
+        ...(characterId ? { ExpressionAttributeValues: { ':h': characterId } } : {}),
       })))
     } catch (err) {
       // They were removed from the Game between the membership check and this write: nothing to set.

@@ -3,17 +3,17 @@ import { parseSheet } from '../../api/src/sheet.ts'
 // The rest of the sheet is filled in by the guided editor (VTTER-47) once the character exists. Only
 // the default GameSet has a sheet, so the game isn't saved yet: a character without one is that GameSet's (VTTER-143).
 import { useState, type FormEvent } from 'react'
-import { characters as heroesApi } from './characters/current.ts'
-import type { HeroSummary } from './api/types.ts'
+import { characters as charactersApi } from './characters/current.ts'
+import type { CharacterSummary } from './api/types.ts'
 import { DEFAULT_GAME_SET, gameSetOf } from './engine/gameSets.ts'
-import { emptyHero, heroChoices, heroProblems, NAME_MAX, newHeroSheet, type NewHero as Draft } from './engine/hero.ts'
+import { emptyCharacter, characterChoices, characterProblems, NAME_MAX, newCharacterSheet, type NewCharacter as Draft } from './engine/newCharacter.ts'
 
-export default function NewHero({ onCreated, onCancel }: { onCreated: (hero: HeroSummary) => void; onCancel: () => void }) {
-  const [draft, setDraft] = useState<Draft>(emptyHero)
+export default function NewCharacter({ onCreated, onCancel }: { onCreated: (character: CharacterSummary) => void; onCancel: () => void }) {
+  const [draft, setDraft] = useState<Draft>(emptyCharacter)
   const [showProblems, setShowProblems] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
-  const issues = heroProblems(draft)
+  const issues = characterProblems(draft)
   const set = (patch: Partial<Draft>) => { setDraft(d => ({ ...d, ...patch })); setError('') }
 
   async function onSubmit(e: FormEvent) {
@@ -21,7 +21,7 @@ export default function NewHero({ onCreated, onCancel }: { onCreated: (hero: Her
     if (issues.length) return setShowProblems(true)
     setSaving(true)
     try {
-      const saved = await heroesApi.save(crypto.randomUUID(), parseSheet(newHeroSheet(draft)))
+      const saved = await charactersApi.save(crypto.randomUUID(), parseSheet(newCharacterSheet(draft)))
       onCreated(saved)
     } catch (err) {
       setError((err as Error).message)
@@ -42,7 +42,7 @@ export default function NewHero({ onCreated, onCancel }: { onCreated: (hero: Her
         <input value={draft.name} maxLength={NAME_MAX} autoFocus onChange={e => set({ name: e.target.value })} />
       </label>
       <div className="grid">
-        {heroChoices().map(c => (
+        {characterChoices().map(c => (
           <label className="field" key={c.field}>
             <span>{c.label}</span>
             <select value={draft.picks[c.field] ?? ''} onChange={e => set({ picks: { ...draft.picks, [c.field]: e.target.value } })}>

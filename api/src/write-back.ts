@@ -1,14 +1,14 @@
 // The write-back at the end of an adventure (VTTER-229; decisions 2026-12-06 point 7 and 2026-12-08). Pure: the store
 // does the conditional write, the handler decides when it runs and for whom.
 //
-// Which live properties write back, and how, is the GameSet's (`writeBack` in data/gamesets/<id>/hero.json; GameSet
+// Which live properties write back, and how, is the GameSet's (`writeBack` in data/gamesets/<id>/character.json; GameSet
 // alignment, 2026-12-18), so this file names none of them. It writes changes, not copies: the items gained and lost on a
-// list and the steps along a ladder, measured from the values when the hero came into the Game (`HeroLive.start`), are
-// applied to the hero record as it stands at the end. So a hero who also played in another Game keeps that Game's changes.
+// list and the steps along a ladder, measured from the values when the character came into the Game (`CharacterLive.start`), are
+// applied to the character record as it stands at the end. So a character who also played in another Game keeps that Game's changes.
 // Every other live value is dropped: none of them are on the record to begin with.
 import { markLeftPlay } from './left-play.ts'
 import { DEFAULT_GAMESET, liveDefinition, maxOf, type LiveProp } from './live-props.ts'
-import type { HeroLive } from './live.ts'
+import type { CharacterLive } from './live.ts'
 import { sheetMaxima } from './sheet-maxima.ts'
 import type { CharacterSheet } from './sheet.ts'
 
@@ -19,7 +19,7 @@ export type PropDelta =
   | { kind: 'ladder'; set: string }
   | { kind: 'left-play'; cause: string | null }
 
-/** What one hero's adventure changed, by property id, worked out from its live state. */
+/** What one character's adventure changed, by property id, worked out from its live state. */
 export type WriteBackDelta = Record<string, PropDelta>
 
 /** One property's change, as counts. Never names a person. */
@@ -30,18 +30,18 @@ export interface WriteBackChange {
   lost?: number
   /** Steps down a ladder (positive) or up it (negative). */
   steps?: number
-  /** The way the hero left play, when this adventure set it. */
+  /** The way the character left play, when this adventure set it. */
   leftPlay?: string
 }
 
-/** Shown to the hero's owner on the sheet: what the end of an adventure changed. */
+/** Shown to the character's owner on the sheet: what the end of an adventure changed. */
 export interface LastWriteBack {
   game: string
   at: string
   changes: WriteBackChange[]
 }
 
-/** The fields the write-back sets on the hero record, and those it removes. Nothing else on the record is touched. */
+/** The fields the write-back sets on the character record, and those it removes. Nothing else on the record is touched. */
 export interface WriteBackPatch {
   set: Record<string, unknown>
   remove: string[]
@@ -61,15 +61,15 @@ function minus(from: string[], take: string[]): string[] {
   return left
 }
 
-const writes = (gameSet: string) => liveDefinition(gameSet).hero.filter(p => p.writeBack !== undefined)
+const writes = (gameSet: string) => liveDefinition(gameSet).character.filter(p => p.writeBack !== undefined)
 const ladder = (p: LiveProp) => p.options.map(o => o.id)
 const asList = (v: unknown) => (Array.isArray(v) ? (v as string[]) : [])
 
-export function writeBackOf(hero: HeroLive, gameSet: string = DEFAULT_GAMESET): WriteBackDelta {
+export function writeBackOf(character: CharacterLive, gameSet: string = DEFAULT_GAMESET): WriteBackDelta {
   const delta: WriteBackDelta = {}
   for (const p of writes(gameSet)) {
-    const now = hero.values[p.id]
-    const then = hero.start?.[p.id] ?? now
+    const now = character.values[p.id]
+    const then = character.start?.[p.id] ?? now
     if (p.writeBack === 'list') delta[p.id] = { kind: 'list', gained: minus(asList(now), asList(then)), lost: minus(asList(then), asList(now)) }
     else if (p.writeBack === 'ladder') {
       const from = ladder(p).indexOf(then as string)
@@ -82,7 +82,7 @@ export function writeBackOf(hero: HeroLive, gameSet: string = DEFAULT_GAMESET): 
   return delta
 }
 
-/** Whether a delta changes nothing on the record: such a hero isn't written at all, so its last write-back stands. */
+/** Whether a delta changes nothing on the record: such a character isn't written at all, so its last write-back stands. */
 export function isEmpty(d: WriteBackDelta) {
   return Object.values(d).every(c =>
     c.kind === 'list' ? !c.gained.length && !c.lost.length
@@ -137,7 +137,7 @@ export function applyWriteBack(record: CharacterSheet, delta: WriteBackDelta, ga
     }
   }
 
-  // Still to come, once the hero record has a field for each (decision 2026-12-08; table state holds some now):
+  // Still to come, once the character record has a field for each (decision 2026-12-08; table state holds some now):
   // TODO(VTTER-181): a spent Oath and the Oathbreaks gained or cleared.
   // TODO(VTTER-186): a Spark's new stage, including Igniting in a Clash.
   // TODO(VTTER-193): the Grudge declared or settled, and Bad Blood gained or cleared.

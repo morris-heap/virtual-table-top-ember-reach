@@ -70,7 +70,7 @@ export interface SheetDefinition {
   create: { field: string; missing: string; gives: Give[] }[]
 }
 
-/** What every sheet and hero record has, whatever the GameSet, so no field may take these names. */
+/** What every sheet and character record has, whatever the GameSet, so no field may take these names. */
 export const HEADER = [
   'id', 'ownerId', 'kind', 'gameSet', 'createdAt', 'updatedAt', 'lastWriteBack', 'name', 'level', 'rulesVersion', 'leftPlay',
 ] as const

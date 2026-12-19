@@ -1,6 +1,6 @@
 // DynamoDB storage for the live shared table (VTTER-87, docs/adr/0017-live-shared-table.md). Same table as everything else:
 //   (gmId,           live#<gameId>)   the Game's live state: kind 'live', `rev`, `runId` (VTTER-229), `dread`, `stage` (sceneId, mapId: VTTER-222),
-//                                     `heroes` (a map by hero id),
+//                                     `heroes` (a map by character id; the stored name stays, VTTER-253),
 //                                     `lastChange`, `updatedAt`. In the GM's partition, beside the Game (decision 2026-12-06).
 //   ('_ticket',      <32 hex>)        a single-use ticket to open the socket: kind 'ticket', `memberId`, `gameId`,
 //                                     `expiresAt` (epoch ms) and `ttl`. Taken by a conditional delete, so it works once.
@@ -46,7 +46,7 @@ export class DynamoLiveStore implements LiveStore {
         mapId: (it.stage?.mapId ?? null) as string | null,
         rev: Number(it.stage?.rev ?? 0),
       },
-      heroes: (it.heroes ?? {}) as LiveState['heroes'],
+      characters: (it.heroes ?? {}) as LiveState['characters'],
       lastChange: (it.lastChange ?? null) as LiveState['lastChange'],
       updatedAt: String(it.updatedAt ?? ''),
     }
@@ -69,7 +69,7 @@ export class DynamoLiveStore implements LiveStore {
           ...(first ? { '#id': 'id' } : {}),
         },
         ExpressionAttributeValues: {
-          ':k': 'live', ':rev': state.rev, ':run': state.runId, ':table': state.table, ':stage': { sceneId: state.stage.sceneId, mapId: state.stage.mapId, rev: state.stage.rev }, ':heroes': state.heroes,
+          ':k': 'live', ':rev': state.rev, ':run': state.runId, ':table': state.table, ':stage': { sceneId: state.stage.sceneId, mapId: state.stage.mapId, rev: state.stage.rev }, ':heroes': state.characters,
           ':last': state.lastChange, ':upd': state.updatedAt, ...(first ? {} : { ':prev': state.rev - 1 }),
         },
       })))

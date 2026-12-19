@@ -342,7 +342,7 @@ export default function SheetEdit({ sheet, change, error, portrait, rules = shee
     <div className="cs">
       {guided && rules.steps.length > 0 && <Steps sheet={sheet} rules={rules} />}
 
-      <section className="cs-panel cs-hero" aria-label="Character">
+      <section className="cs-panel cs-character" aria-label="Character">
         <div className="cs-identity">
           <div className="cs-name-row">
             <F label="Name" topic="name" at={at}>{id => (

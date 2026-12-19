@@ -7,7 +7,7 @@ import { DynamoProfileStore } from '../src/store.ts'
 
 const doc = DynamoDBDocumentClient.from(new DynamoDBClient({ region: 'us-east-2' }))
 const ddb = mockClient(DynamoDBDocumentClient)
-const games = new DynamoGameStore(doc, 'heroes')
+const games = new DynamoGameStore(doc, 'characters')
 const GM = 'gm-1'
 const ANA = 'ana-1'
 const G = '11111111-1111-4111-8111-111111111111'
@@ -73,7 +73,7 @@ describe('DynamoGameStore', () => {
     // simply absent from the response, which is how a stale pointer drops out of the list.
     ddb.on(BatchGetCommand).resolves({
       Responses: {
-        heroes: [
+        characters: [
           { ...stored([GM]), id: 'game#a', updatedAt: '2026-01-01' },
           { ...stored([GM]), id: 'game#b', updatedAt: '2026-06-01' },
         ],
@@ -83,7 +83,7 @@ describe('DynamoGameStore', () => {
     expect(ddb.commandCalls(QueryCommand)[0].args[0].input.ExpressionAttributeValues).toEqual({ ':o': ANA, ':p': 'gm#' })
     const batch = ddb.commandCalls(BatchGetCommand)
     expect(batch).toHaveLength(1)
-    expect(batch[0].args[0].input.RequestItems?.heroes).toMatchObject({
+    expect(batch[0].args[0].input.RequestItems?.characters).toMatchObject({
       Keys: [
         { ownerId: GM, id: 'game#a' },
         { ownerId: GM, id: 'game#b' },
@@ -101,10 +101,10 @@ describe('DynamoGameStore', () => {
     ddb.on(QueryCommand).resolves({ Items: [{ gameId: 'a', gmId: GM }, { gameId: 'b', gmId: GM }] })
     ddb.on(BatchGetCommand)
       .resolvesOnce({
-        Responses: { heroes: [{ ...stored([GM]), id: 'game#a', updatedAt: '2026-01-01' }] },
-        UnprocessedKeys: { heroes: { Keys: [{ ownerId: GM, id: 'game#b' }] } },
+        Responses: { characters: [{ ...stored([GM]), id: 'game#a', updatedAt: '2026-01-01' }] },
+        UnprocessedKeys: { characters: { Keys: [{ ownerId: GM, id: 'game#b' }] } },
       })
-      .resolvesOnce({ Responses: { heroes: [{ ...stored([GM]), id: 'game#b', updatedAt: '2026-06-01' }] } })
+      .resolvesOnce({ Responses: { characters: [{ ...stored([GM]), id: 'game#b', updatedAt: '2026-06-01' }] } })
     expect((await games.listFor(ANA)).map(g => g.id)).toEqual(['b', 'a'])
     expect(ddb.commandCalls(BatchGetCommand)).toHaveLength(2)
   })
@@ -166,18 +166,18 @@ describe('DynamoGameStore', () => {
     expect(ddb.commandCalls(GetCommand)[0].args[0].input.Key).toEqual({ ownerId: '_game', id: G })
   })
 
-  // VTTER-77: the hero rides on the member's own pointer item.
-  it('reads each member hero from their pointer, skipping members who brought none', async () => {
+  // VTTER-77: the character rides on the member's own pointer item.
+  it('reads each member character from their pointer, skipping members who brought none', async () => {
     // One request for the whole roster. ownerId is projected so each row maps back to its member:
     // a batch response is unordered, so position cannot be relied on.
     ddb.on(BatchGetCommand).resolves({
-      Responses: { heroes: [{ ownerId: ANA }, { ownerId: GM, heroId: 'hero-gm' }] },
+      Responses: { characters: [{ ownerId: ANA }, { ownerId: GM, heroId: 'character-gm' }] },
     })
-    expect(await games.heroesOf(G, [GM, ANA])).toEqual({ [GM]: 'hero-gm' })
-    const input = ddb.commandCalls(BatchGetCommand)[0].args[0].input.RequestItems?.heroes
+    expect(await games.charactersOf(G, [GM, ANA])).toEqual({ [GM]: 'character-gm' })
+    const input = ddb.commandCalls(BatchGetCommand)[0].args[0].input.RequestItems?.characters
     expect(input).toMatchObject({
       Keys: [{ ownerId: GM, id: `gm#${G}` }, { ownerId: ANA, id: `gm#${G}` }],
-      // A hero you just brought to the table must show on the next read.
+      // A character you just brought to the table must show on the next read.
       ConsistentRead: true,
     })
     expect(input?.ProjectionExpression).toBe('#o, #h')
@@ -185,22 +185,23 @@ describe('DynamoGameStore', () => {
   })
 
   it('reads no pointers at all for an empty roster', async () => {
-    expect(await games.heroesOf(G, [])).toEqual({})
+    expect(await games.charactersOf(G, [])).toEqual({})
     expect(ddb.commandCalls(BatchGetCommand)).toHaveLength(0)
   })
 
-  it("sets and clears the caller's own hero, and only if they are still a member", async () => {
+  it("sets and clears the caller's own character, and only if they are still a member", async () => {
     ddb.on(UpdateCommand).resolves({})
-    await games.setHero(ANA, G, 'hero-1')
+    await games.setCharacter(ANA, G, 'character-1')
     const set = ddb.commandCalls(UpdateCommand)[0].args[0].input
     expect(set.Key).toEqual({ ownerId: ANA, id: `gm#${G}` })
     expect(set.UpdateExpression).toBe('SET #h = :h')
     expect(set.ConditionExpression).toBe('attribute_exists(#id)')
-    expect(set.ExpressionAttributeValues?.[':h']).toBe('hero-1')
+    expect(set.ExpressionAttributeValues?.[':h']).toBe('character-1')
+    expect(set.ExpressionAttributeNames?.['#h']).toBe('heroId') // the stored name stays (VTTER-253)
 
     ddb.reset()
     ddb.on(UpdateCommand).resolves({})
-    await games.setHero(ANA, G, null)
+    await games.setCharacter(ANA, G, null)
     const cleared = ddb.commandCalls(UpdateCommand)[0].args[0].input
     expect(cleared.UpdateExpression).toBe('REMOVE #h')
     expect(cleared.ExpressionAttributeValues).toBeUndefined()
@@ -208,10 +209,10 @@ describe('DynamoGameStore', () => {
     // Removed from the Game in the meantime: no throw, nothing written.
     ddb.reset()
     ddb.on(UpdateCommand).rejects(conditionFailed())
-    await expect(games.setHero(ANA, G, 'hero-1')).resolves.toBeUndefined()
+    await expect(games.setCharacter(ANA, G, 'character-1')).resolves.toBeUndefined()
   })
 
-  it('drops the hero when a member is removed, because the pointer goes', async () => {
+  it('drops the character when a member is removed, because the pointer goes', async () => {
     ddb.on(DeleteCommand).resolves({})
     ddb.on(UpdateCommand).resolves({})
     await games.removeMember(GM, G, ANA)
@@ -220,7 +221,7 @@ describe('DynamoGameStore', () => {
 })
 
 describe('DynamoProfileStore: player lookups for Games', () => {
-  const profiles = new DynamoProfileStore(doc, 'heroes')
+  const profiles = new DynamoProfileStore(doc, 'characters')
 
   it('resolves a player ID to its owner, or null', async () => {
     ddb.on(GetCommand).resolvesOnce({ Item: { owner: ANA } }).resolvesOnce({})

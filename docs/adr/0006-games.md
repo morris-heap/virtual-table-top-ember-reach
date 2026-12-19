@@ -25,11 +25,11 @@ Choosing a hero was added by VTTER-77 (below). Playing the scenes themselves com
   Game's existence isn't confirmed). Removing someone deletes the pointer first, which is what revokes access, and then
   drops them from the roster. Deleting a Game deletes the Game first, then every pointer and the lookup.
 - **Routes:** `GET /games`, `GET|PUT|DELETE /games/:uuid`, `PUT|DELETE /games/:uuid/members/:playerId`,
-  `PUT|DELETE /games/:uuid/hero`. The owner is from the verified token, as always. Cognito ids never leave the API:
+  `PUT|DELETE /games/:uuid/character`. The owner is from the verified token, as always. Cognito ids never leave the API:
   members are shown as player ID and display name.
 - **A member's hero lives on their own pointer item** (VTTER-77), not on the Game. The pointer is already one item per
   member, written on join and deleted on leave, so the choice is scoped to the member who made it, can't be written by
-  anyone else, and is cleaned up with their membership. `PUT /games/:uuid/hero` takes `{heroId}` and checks the hero
+  anyone else, and is cleaned up with their membership. `PUT /games/:uuid/character` takes `{characterId}` (`/hero` and `{heroId}` before VTTER-253; the stored name stays) and checks the hero
   belongs to the caller before storing it; `DELETE` withdraws it. The roster shows every member's hero read-only (name,
   level, ancestry, calling), and a hero deleted after being chosen reads back as an empty slot rather than a dangling id.
 - **Who may do what.**

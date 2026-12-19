@@ -122,24 +122,24 @@ class MemoryGames implements GameStore {
   }
   async removeMember(gm: string, id: string, user: string) {
     this.pointers.delete(`${user}/${id}`)
-    this.heroes.delete(`${user}/${id}`)
+    this.characters.delete(`${user}/${id}`)
     const g = this.games.get(`${gm}/${id}`)
     if (g) g.memberIds = g.memberIds.filter(m => m !== user)
   }
-  // The hero lives on the member's own pointer, so it is keyed the same way (VTTER-77).
-  heroes = new Map<string, string>() // `${member}/${gameId}` -> heroId
-  async heroesOf(gameId: string, memberIds: string[]) {
+  // The character lives on the member's own pointer, so it is keyed the same way (VTTER-77).
+  characters = new Map<string, string>() // `${member}/${gameId}` -> characterId
+  async charactersOf(gameId: string, memberIds: string[]) {
     const out: Record<string, string> = {}
     for (const m of memberIds) {
-      const h = this.heroes.get(`${m}/${gameId}`)
+      const h = this.characters.get(`${m}/${gameId}`)
       if (h) out[m] = h
     }
     return out
   }
-  async setHero(user: string, gameId: string, heroId: string | null) {
+  async setCharacter(user: string, gameId: string, characterId: string | null) {
     if (!this.pointers.has(`${user}/${gameId}`)) return
-    if (heroId) this.heroes.set(`${user}/${gameId}`, heroId)
-    else this.heroes.delete(`${user}/${gameId}`)
+    if (characterId) this.characters.set(`${user}/${gameId}`, characterId)
+    else this.characters.delete(`${user}/${gameId}`)
   }
 }
 
@@ -152,8 +152,8 @@ class MemoryPresence implements PresenceStore {
   }
 }
 
-/** Just enough hero store for VTTER-77: heroes keyed (owner, id), so one owner never sees another's. */
-class MemoryHeroes implements CharacterStore {
+/** Just enough character store for VTTER-77: characters keyed (owner, id), so one owner never sees another's. */
+class MemoryCharacters implements CharacterStore {
   rows = new Map<string, { id: string; name: string; level: number; ancestry: string; calling: string; leftPlay?: { cause: string; at: string } }>()
   add(ownerId: string, id: string, name: string, leftPlay?: { cause: string; at: string }) {
     this.rows.set(`${ownerId}/${id}`, { id, name, level: 3, ancestry: 'Emberkin', calling: 'Rifter', ...(leftPlay ? { leftPlay } : {}) })
@@ -175,7 +175,7 @@ async function world() {
   const profiles = new MemoryProfiles()
   const adventures = new MemoryAdventures()
   const games = new MemoryGames()
-  const heroes = new MemoryHeroes()
+  const characters = new MemoryCharacters()
   const presence = new MemoryPresence()
   const call = (method: string, path: string, owner: string | null, body?: unknown): Promise<Reply> => {
     const headers: Record<string, string> = { Origin: ORIGIN }
@@ -183,14 +183,14 @@ async function world() {
     if (body !== undefined) headers['Content-Type'] = 'application/json'
     return handle(
       new Request(`https://api.test${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) }),
-      { store: heroes, profiles, adventures, games, friends: {} as never, chat: {} as never, maps: {} as never, presence, portraits: new MemoryPortraits(), allowedOrigins: [ORIGIN], verifyToken },
+      { store: characters, profiles, adventures, games, friends: {} as never, chat: {} as never, maps: {} as never, presence, portraits: new MemoryPortraits(), allowedOrigins: [ORIGIN], verifyToken },
     ) as unknown as Promise<Reply>
   }
   const gm = await profiles.getOrCreate(GM)
   await profiles.update(GM, { gameMaster: true })
   const ana = await profiles.getOrCreate(ANA)
   const ben = await profiles.getOrCreate(BEN)
-  return { profiles, adventures, games, heroes, presence, call, ids: { gm: gm.playerId, ana: ana.playerId, ben: ben.playerId } }
+  return { profiles, adventures, games, characters, presence, call, ids: { gm: gm.playerId, ana: ana.playerId, ben: ben.playerId } }
 }
 
 const table = { name: 'Friday night', adventure: { source: 'builtin', id: 'pocketwarden' }, visibility: 'private' }
@@ -266,7 +266,7 @@ describe('Games: creating', () => {
   it('lists a Game for its GM with the GM as the first member, and never leaks Cognito ids', async () => {
     const { call, ids } = await world()
     const created = await (await call('PUT', `/games/${G1}`, GM, table)).json()
-    expect(created.members).toEqual([{ playerId: ids.gm, displayName: GM, role: 'gm', hero: null, mine: true, online: false }])
+    expect(created.members).toEqual([{ playerId: ids.gm, displayName: GM, role: 'gm', character: null, mine: true, online: false }])
     expect(JSON.stringify(created)).not.toContain('memberIds')
     expect(JSON.stringify(created)).not.toContain('ownerId')
     const list = await (await call('GET', '/games', GM)).json()
@@ -373,110 +373,110 @@ describe('Games: members', () => {
   })
 })
 
-// VTTER-77: each member brings one of their own heroes.
-describe('a hero in a Game', () => {
-  const HERO = '55555555-5555-4555-8555-555555555555'
+// VTTER-77: each member brings one of their own characters.
+describe('a character in a Game', () => {
+  const CHARACTER = '55555555-5555-4555-8555-555555555555'
   const OTHER = '66666666-6666-4666-8666-666666666666'
 
-  it('a member picks their own hero, sees it on the roster, and can change or clear it', async () => {
-    const { call, heroes, ids } = await world()
-    heroes.add(ANA, HERO, 'Vashti')
-    heroes.add(ANA, OTHER, 'Korrin')
+  it('a member picks their own character, sees it on the roster, and can change or clear it', async () => {
+    const { call, characters, ids } = await world()
+    characters.add(ANA, CHARACTER, 'Vashti')
+    characters.add(ANA, OTHER, 'Korrin')
     await call('PUT', `/games/${G1}`, GM, table)
     await call('PUT', `/games/${G1}/members/${ids.ana}`, GM)
 
-    const picked = await (await call('PUT', `/games/${G1}/hero`, ANA, { heroId: HERO })).json()
+    const picked = await (await call('PUT', `/games/${G1}/character`, ANA, { characterId: CHARACTER })).json()
     const anaRow = picked.members.find((m: { playerId: string }) => m.playerId === ids.ana)
-    expect(anaRow.hero).toEqual({ id: HERO, name: 'Vashti', level: 3, ancestry: 'Emberkin', calling: 'Rifter' })
+    expect(anaRow.character).toEqual({ id: CHARACTER, name: 'Vashti', level: 3, ancestry: 'Emberkin', calling: 'Rifter' })
     expect(anaRow.mine).toBe(true)
 
-    const changed = await (await call('PUT', `/games/${G1}/hero`, ANA, { heroId: OTHER })).json()
-    expect(changed.members.find((m: { playerId: string }) => m.playerId === ids.ana).hero.name).toBe('Korrin')
+    const changed = await (await call('PUT', `/games/${G1}/character`, ANA, { characterId: OTHER })).json()
+    expect(changed.members.find((m: { playerId: string }) => m.playerId === ids.ana).character.name).toBe('Korrin')
 
-    const cleared = await (await call('DELETE', `/games/${G1}/hero`, ANA)).json()
-    expect(cleared.members.find((m: { playerId: string }) => m.playerId === ids.ana).hero).toBeNull()
+    const cleared = await (await call('DELETE', `/games/${G1}/character`, ANA)).json()
+    expect(cleared.members.find((m: { playerId: string }) => m.playerId === ids.ana).character).toBeNull()
   })
 
-  it("refuses a hero who has left play, and takes it again once it's back in play (VTTER-159)", async () => {
-    const { call, heroes, ids } = await world()
-    heroes.add(ANA, HERO, 'Vashti', { cause: 'died', at: '2026-12-18T19:00:00.000Z' })
+  it("refuses a character who has left play, and takes it again once it's back in play (VTTER-159)", async () => {
+    const { call, characters, ids } = await world()
+    characters.add(ANA, CHARACTER, 'Vashti', { cause: 'died', at: '2026-12-18T19:00:00.000Z' })
     await call('PUT', `/games/${G1}`, GM, table)
     await call('PUT', `/games/${G1}/members/${ids.ana}`, GM)
 
-    const refused = await call('PUT', `/games/${G1}/hero`, ANA, { heroId: HERO })
+    const refused = await call('PUT', `/games/${G1}/character`, ANA, { characterId: CHARACTER })
     expect(refused.status).toBe(409)
     expect((await refused.json()).error).toMatch(/no longer in play/)
     const seen = await (await call('GET', `/games/${G1}`, ANA)).json()
-    expect(seen.members.find((m: { playerId: string }) => m.playerId === ids.ana).hero).toBeNull()
+    expect(seen.members.find((m: { playerId: string }) => m.playerId === ids.ana).character).toBeNull()
 
-    heroes.add(ANA, HERO, 'Vashti') // the owner cleared the mark
-    expect((await call('PUT', `/games/${G1}/hero`, ANA, { heroId: HERO })).status).toBe(200)
+    characters.add(ANA, CHARACTER, 'Vashti') // the owner cleared the mark
+    expect((await call('PUT', `/games/${G1}/character`, ANA, { characterId: CHARACTER })).status).toBe(200)
   })
 
-  it('the whole table sees a hero but only its owner is marked `mine`', async () => {
-    const { call, heroes, ids } = await world()
-    heroes.add(ANA, HERO, 'Vashti')
+  it('the whole table sees a character but only its owner is marked `mine`', async () => {
+    const { call, characters, ids } = await world()
+    characters.add(ANA, CHARACTER, 'Vashti')
     await call('PUT', `/games/${G1}`, GM, table)
     await call('PUT', `/games/${G1}/members/${ids.ana}`, GM)
-    await call('PUT', `/games/${G1}/hero`, ANA, { heroId: HERO })
+    await call('PUT', `/games/${G1}/character`, ANA, { characterId: CHARACTER })
 
     const seen = await (await call('GET', `/games/${G1}`, GM)).json()
     const anaRow = seen.members.find((m: { playerId: string }) => m.playerId === ids.ana)
-    expect(anaRow.hero.name).toBe('Vashti')
+    expect(anaRow.character.name).toBe('Vashti')
     expect(anaRow.mine).toBe(false)
     // The roster carries no owner or member ids. (The fake profiles use the Cognito id as a display
     // name, so checking for the raw id itself would always match.)
     expect(JSON.stringify(seen)).not.toContain('memberIds')
     expect(JSON.stringify(seen)).not.toContain('ownerId')
-    expect(Object.keys(anaRow).sort()).toEqual(['displayName', 'hero', 'mine', 'online', 'playerId', 'role'])
+    expect(Object.keys(anaRow).sort()).toEqual(['character', 'displayName', 'mine', 'online', 'playerId', 'role'])
   })
 
-  it("refuses a hero that is not the caller's, and a Game the caller is not in", async () => {
-    const { call, heroes, ids } = await world()
-    heroes.add(ANA, HERO, 'Vashti')
+  it("refuses a character that is not the caller's, and a Game the caller is not in", async () => {
+    const { call, characters, ids } = await world()
+    characters.add(ANA, CHARACTER, 'Vashti')
     await call('PUT', `/games/${G1}`, GM, table)
     await call('PUT', `/games/${G1}/members/${ids.ana}`, GM)
     // Ben is not in the Game at all.
-    expect((await call('PUT', `/games/${G1}/hero`, BEN, { heroId: HERO })).status).toBe(404)
-    // The GM is a member, but Ana's hero is not theirs to bring.
-    expect((await call('PUT', `/games/${G1}/hero`, GM, { heroId: HERO })).status).toBe(404)
-    expect((await call('PUT', `/games/${G1}/hero`, ANA, { heroId: 'not-a-uuid' })).status).toBe(400)
-    expect((await call('PUT', `/games/${G1}/hero`, ANA, {})).status).toBe(400)
-    expect((await call('GET', `/games/${G1}/hero`, ANA)).status).toBe(405)
+    expect((await call('PUT', `/games/${G1}/character`, BEN, { characterId: CHARACTER })).status).toBe(404)
+    // The GM is a member, but Ana's character is not theirs to bring.
+    expect((await call('PUT', `/games/${G1}/character`, GM, { characterId: CHARACTER })).status).toBe(404)
+    expect((await call('PUT', `/games/${G1}/character`, ANA, { characterId: 'not-a-uuid' })).status).toBe(400)
+    expect((await call('PUT', `/games/${G1}/character`, ANA, {})).status).toBe(400)
+    expect((await call('GET', `/games/${G1}/character`, ANA)).status).toBe(405)
   })
 
-  it('leaving a Game takes the hero with it', async () => {
-    const { call, heroes, ids } = await world()
-    heroes.add(ANA, HERO, 'Vashti')
+  it('leaving a Game takes the character with it', async () => {
+    const { call, characters, ids } = await world()
+    characters.add(ANA, CHARACTER, 'Vashti')
     await call('PUT', `/games/${G1}`, GM, table)
     await call('PUT', `/games/${G1}/members/${ids.ana}`, GM)
-    await call('PUT', `/games/${G1}/hero`, ANA, { heroId: HERO })
+    await call('PUT', `/games/${G1}/character`, ANA, { characterId: CHARACTER })
     await call('DELETE', `/games/${G1}/members/${ids.ana}`, ANA)
 
     await call('PUT', `/games/${G1}/members/${ids.ana}`, GM)
     const rejoined = await (await call('GET', `/games/${G1}`, GM)).json()
-    expect(rejoined.members.find((m: { playerId: string }) => m.playerId === ids.ana).hero).toBeNull()
+    expect(rejoined.members.find((m: { playerId: string }) => m.playerId === ids.ana).character).toBeNull()
   })
 
-  it('shows an empty slot when the chosen hero was deleted', async () => {
-    const { call, heroes, ids } = await world()
-    heroes.add(ANA, HERO, 'Vashti')
+  it('shows an empty slot when the chosen character was deleted', async () => {
+    const { call, characters, ids } = await world()
+    characters.add(ANA, CHARACTER, 'Vashti')
     await call('PUT', `/games/${G1}`, GM, table)
     await call('PUT', `/games/${G1}/members/${ids.ana}`, GM)
-    await call('PUT', `/games/${G1}/hero`, ANA, { heroId: HERO })
-    heroes.rows.delete(`${ANA}/${HERO}`)
+    await call('PUT', `/games/${G1}/character`, ANA, { characterId: CHARACTER })
+    characters.rows.delete(`${ANA}/${CHARACTER}`)
 
     const seen = await (await call('GET', `/games/${G1}`, ANA)).json()
-    expect(seen.members.find((m: { playerId: string }) => m.playerId === ids.ana).hero).toBeNull()
+    expect(seen.members.find((m: { playerId: string }) => m.playerId === ids.ana).character).toBeNull()
   })
 
-  it('a solo Game can bring a hero', async () => {
-    const { call, heroes, ids } = await world()
-    heroes.add(ANA, HERO, 'Vashti')
+  it('a solo Game can bring a character', async () => {
+    const { call, characters, ids } = await world()
+    characters.add(ANA, CHARACTER, 'Vashti')
     const solo = { ...table, solo: true }
     await call('PUT', `/games/${G2}`, ANA, solo)
-    const picked = await (await call('PUT', `/games/${G2}/hero`, ANA, { heroId: HERO })).json()
-    expect(picked.members.find((m: { playerId: string }) => m.playerId === ids.ana).hero.name).toBe('Vashti')
+    const picked = await (await call('PUT', `/games/${G2}/character`, ANA, { characterId: CHARACTER })).json()
+    expect(picked.members.find((m: { playerId: string }) => m.playerId === ids.ana).character.name).toBe('Vashti')
   })
 })
 
@@ -510,7 +510,7 @@ describe('browsing public Games (VTTER-76)', () => {
     expect(row).not.toHaveProperty('ownerId')
     expect(row).not.toHaveProperty('memberIds')
     expect(Object.keys(row).sort()).toEqual(
-      ['adventure', 'adventureTitle', 'full', 'gm', 'heroCount', 'id', 'joined', 'memberCount', 'name', 'updatedAt'],
+      ['adventure', 'adventureTitle', 'characterCount', 'full', 'gm', 'id', 'joined', 'memberCount', 'name', 'updatedAt'],
     )
   })
 
@@ -570,16 +570,16 @@ describe('browsing public Games (VTTER-76)', () => {
     }
   })
 
-  it('reports member and hero counts, fullness, and whether the caller already joined', async () => {
-    const { call, heroes, ids } = await world()
+  it('reports member and character counts, fullness, and whether the caller already joined', async () => {
+    const { call, characters, ids } = await world()
     await call('PUT', `/games/${G1}`, GM, listed)
     await call('PUT', `/games/${G1}/members/${ids.ana}`, ANA)
-    const HERO = '55555555-5555-4555-8555-555555555555'
-    heroes.add(ANA, HERO, 'Vashti')
-    await call('PUT', `/games/${G1}/hero`, ANA, { heroId: HERO })
+    const CHARACTER = '55555555-5555-4555-8555-555555555555'
+    characters.add(ANA, CHARACTER, 'Vashti')
+    await call('PUT', `/games/${G1}/character`, ANA, { characterId: CHARACTER })
 
     const asAna = (await (await call('GET', '/games/public', ANA)).json()).games[0]
-    expect(asAna).toMatchObject({ memberCount: 2, heroCount: 1, joined: true, full: false })
+    expect(asAna).toMatchObject({ memberCount: 2, characterCount: 1, joined: true, full: false })
     // Ben is not in it, so he sees joined: false and the UI offers Join.
     const asBen = (await (await call('GET', '/games/public', BEN)).json()).games[0]
     expect(asBen.joined).toBe(false)
@@ -681,7 +681,7 @@ describe('unique Game names per GM (VTTER-76)', () => {
 })
 
 describe('what each member reads of the adventure (VTTER-237)', () => {
-  const HERO = '55555555-5555-4555-8555-555555555555'
+  const CHARACTER = '55555555-5555-4555-8555-555555555555'
   /** A GM's own adventure with something only the GM may read in every part of it. */
   const secretAdventure = {
     title: 'The Drowned Bell', summary: 'A bell rings under the lake.', levelMin: 2, levelMax: 3, visibility: 'private',
@@ -739,17 +739,17 @@ describe('what each member reads of the adventure (VTTER-237)', () => {
     expect(gm.adventureContent).not.toHaveProperty('ownerId')
   })
 
-  it('every route that returns a Game to a player filters it: joining, picking a hero, clearing it', async () => {
-    const { call, ids, heroes } = await world()
+  it('every route that returns a Game to a player filters it: joining, picking a character, clearing it', async () => {
+    const { call, ids, characters } = await world()
     await call('PUT', `/games/${G1}`, GM, { ...table, visibility: 'public' })
     const join = await call('PUT', `/games/${G1}/members/${ids.ana}`, ANA)
     expect(join.status).toBe(200)
     expectPlayerView(await join.json(), builtInSpoilers)
-    heroes.add(ANA, HERO, 'Wren')
-    const picked = await call('PUT', `/games/${G1}/hero`, ANA, { heroId: HERO })
+    characters.add(ANA, CHARACTER, 'Wren')
+    const picked = await call('PUT', `/games/${G1}/character`, ANA, { characterId: CHARACTER })
     expect(picked.status).toBe(200)
     expectPlayerView(await picked.json(), builtInSpoilers)
-    expectPlayerView(await (await call('DELETE', `/games/${G1}/hero`, ANA)).json(), builtInSpoilers)
+    expectPlayerView(await (await call('DELETE', `/games/${G1}/character`, ANA)).json(), builtInSpoilers)
   })
 
   it('the player of a solo Game owns it, so they get the scenes', async () => {

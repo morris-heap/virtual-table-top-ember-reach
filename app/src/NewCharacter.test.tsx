@@ -4,12 +4,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { readSheetDefinition, registerSheetDefinition } from '../../api/src/sheet-definition.ts'
 import creation from '../../data/creation.json'
 import { DEFAULT_GAME_SET } from './engine/gameSets.ts'
-import NewHero from './NewHero.tsx'
+import NewCharacter from './NewCharacter.tsx'
 
 const save = vi.hoisted(() => vi.fn())
 vi.mock('./characters/current.ts', () => ({ characters: { save } }))
 
-let created: ReturnType<typeof vi.fn<(hero: { id: string }) => void>>
+let created: ReturnType<typeof vi.fn<(character: { id: string }) => void>>
 beforeEach(() => {
   created = vi.fn()
   save.mockReset()
@@ -20,9 +20,9 @@ afterEach(cleanup)
 const choose = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } })
 const submit = () => fireEvent.click(screen.getByRole('button', { name: 'Create character' }))
 
-describe('NewHero', () => {
+describe('NewCharacter', () => {
   it('saves a character with what its picks give', async () => {
-    render(<NewHero onCreated={created} onCancel={() => {}} />)
+    render(<NewCharacter onCreated={created} onCancel={() => {}} />)
     choose('Name', 'Ash')
     choose('Ancestry', 'Stoneborn')
     choose('Calling', 'Anchor')
@@ -34,7 +34,7 @@ describe('NewHero', () => {
   })
 
   it('says what is missing and saves nothing', () => {
-    render(<NewHero onCreated={created} onCancel={() => {}} />)
+    render(<NewCharacter onCreated={created} onCancel={() => {}} />)
     submit()
     expect(screen.getByRole('alert')).toHaveTextContent('Give your character a name.Pick an Ancestry.Pick a Calling.')
     expect(save).not.toHaveBeenCalled()
@@ -48,7 +48,7 @@ describe('NewHero', () => {
       create: [{ field: 'frame', missing: 'Pick a Frame.', gives: [{ kind: 'copy', column: 'parts', to: 'kit' }] }],
     }))
     try {
-      render(<NewHero onCreated={created} onCancel={() => {}} />)
+      render(<NewCharacter onCreated={created} onCancel={() => {}} />)
       expect(screen.queryByLabelText('Calling')).toBeNull()
       choose('Name', 'Kestrel')
       submit()

@@ -1,6 +1,6 @@
 // The GameSet guard (locked rule 2026-12-18): shared code names no game. A game's rules, stats, names and numbers live
 // in its GameSet (data/gamesets/<id>/), so another GameSet works with no code change. This finds, in shared code, the
-// words and map ids each GameSet lists about itself (glossary.json, hero.json, map.json) and any import of a /data file that holds one game's
+// words and map ids each GameSet lists about itself (glossary.json, character.json, map.json) and any import of a /data file that holds one game's
 // rules. Code written before the rule is listed in allow.json with a ticket; new code can't add to it.
 //
 // No dependencies, so the API's and the app's tests, the Claude hook and CI all use this one file.
@@ -57,9 +57,9 @@ export function gameSets(root = ROOT) {
     .map((id) => {
       const glossaryPath = join(dir, id, 'glossary.json')
       const glossary = existsSync(glossaryPath) ? read(glossaryPath) : { terms: [], namesFrom: [], common: [], data: [] }
-      const heroPath = join(dir, id, 'hero.json')
-      const hero = existsSync(heroPath) ? read(heroPath) : {}
-      const props = [...(hero.live?.properties ?? []), ...(hero.table?.properties ?? [])]
+      const characterPath = join(dir, id, 'character.json')
+      const character = existsSync(characterPath) ? read(characterPath) : {}
+      const props = [...(character.live?.properties ?? []), ...(character.table?.properties ?? [])]
       const common = new Set((glossary.common ?? []).map((w) => w.toLowerCase()))
       const words = [
         ...(glossary.terms ?? []),

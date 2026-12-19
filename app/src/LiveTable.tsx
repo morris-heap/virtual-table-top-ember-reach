@@ -1,12 +1,12 @@
-// The live table on a Game page (VTTER-87): the table's own values (Dread, in Emberreach) and each hero's live state, the
-// same for every member and updated as anyone changes them. You can change your own hero; the GM can change every hero
+// The live table on a Game page (VTTER-87): the table's own values (Dread, in Emberreach) and each character's live state, the
+// same for every member and updated as anyone changes them. You can change your own character; the GM can change every character
 // and the table's values. Everyone else's rows are read-only. The API enforces all of this; the page only hides controls
 // you can't use. The GM can end the adventure, which writes back what the GameSet says (VTTER-229).
 //
-// What a row shows comes from the Game's GameSet (data/gamesets/<id>/hero.json; GameSet alignment, 2026-12-18): one
+// What a row shows comes from the Game's GameSet (data/gamesets/<id>/character.json; GameSet alignment, 2026-12-18): one
 // control per live property, by its type. So this page names no game's stats, and another GameSet needs no change here.
 import { useState } from 'react'
-import type { EndResult, Game, LiveHero, LiveValue } from './api/types.ts'
+import type { EndResult, Game, LiveCharacter, LiveValue } from './api/types.ts'
 import { canTakeToken, liveDefinition, stepTokens, tokenCount, tokensOf, tokenWorth, type LiveProp } from './engine/live.ts'
 import { memberName } from './engine/game.ts'
 import { describeWriteBack } from './engine/writeBack.ts'
@@ -29,9 +29,9 @@ function Step({ label, value, show, canLower, canRaise, editable, onChange }: {
 }
 
 /** One live property's control, by its type. `who` names the row ("Ash", or nothing for the table's own values). */
-function Prop({ p, value, max, who, edit, heroes, hero, set }: {
+function Prop({ p, value, max, who, edit, characters, character, set }: {
   p: LiveProp; value: LiveValue | undefined; max: number | null; who: string; edit: boolean
-  heroes: LiveHero[]; hero?: LiveHero; set: (v: LiveValue) => void
+  characters: LiveCharacter[]; character?: LiveCharacter; set: (v: LiveValue) => void
 }) {
   const name = who ? `${who} ${p.label}` : p.label
   const top = (n: number) => Math.min(p.limit, max ?? p.limit, n)
@@ -117,7 +117,7 @@ function Prop({ p, value, max, who, edit, heroes, hero, set }: {
               {c.label}{' '}
               <Step
                 label={`${name} ${c.id}`} value={t[c.id] ?? 0}
-                canLower={(t[c.id] ?? 0) > 0} canRaise={hero ? canTakeToken(p, hero, c.id, heroes) : true} editable={edit}
+                canLower={(t[c.id] ?? 0) > 0} canRaise={character ? canTakeToken(p, character, c.id, characters) : true} editable={edit}
                 onChange={n => set(stepTokens(t, c.id, n > (t[c.id] ?? 0) ? 1 : -1))}
               />
             </span>
@@ -132,19 +132,19 @@ function Prop({ p, value, max, who, edit, heroes, hero, set }: {
   }
 }
 
-function HeroRow({ props, hero, name, heroes, set }: {
-  props: LiveProp[]; hero: LiveHero; name: string; heroes: LiveHero[]; set: (patch: Record<string, LiveValue>) => void
+function CharacterRow({ props, character, name, characters, set }: {
+  props: LiveProp[]; character: LiveCharacter; name: string; characters: LiveCharacter[]; set: (patch: Record<string, LiveValue>) => void
 }) {
   // Values that take a line of their own (sets and tokens) go under the row's short ones.
   const wide = (p: LiveProp) => p.type === 'set' || p.type === 'tokens'
   const one = (p: LiveProp) => (
     <Prop
-      key={p.id} p={p} value={hero.state[p.id]} max={hero.max[p.id] ?? null} who={name} edit={hero.canEdit}
-      heroes={heroes} hero={hero} set={v => set({ [p.id]: v })}
+      key={p.id} p={p} value={character.state[p.id]} max={character.max[p.id] ?? null} who={name} edit={character.canEdit}
+      characters={characters} character={character} set={v => set({ [p.id]: v })}
     />
   )
   return (
-    <li className="row live-hero">
+    <li className="row live-character">
       <b>{name}</b>
       <div className="live-stats">{props.filter(p => !wide(p)).map(one)}</div>
       {props.filter(wide).map(one)}
@@ -154,7 +154,7 @@ function HeroRow({ props, hero, name, heroes, set }: {
 
 /** The GM's control to end the adventure: asks once, then shows what was written back. */
 function EndAdventure({ end, gameSet }: { end: Live['end']; gameSet?: string }) {
-  const written = liveDefinition(gameSet).hero.filter(p => p.writeBack).map(p => p.label).join(', ')
+  const written = liveDefinition(gameSet).character.filter(p => p.writeBack).map(p => p.label).join(', ')
   const [asking, setAsking] = useState(false)
   const [working, setWorking] = useState(false)
   const [result, setResult] = useState<EndResult | null>(null)
@@ -180,7 +180,7 @@ function EndAdventure({ end, gameSet }: { end: Live['end']; gameSet?: string }) 
       {result && (
         <div role="status">
           <p>The adventure ended.</p>
-          {result.heroes.length > 0 && <ul>{result.heroes.map(r => <li key={r.heroId}>{r.name}: {describeWriteBack(r.changes, gameSet)}</li>)}</ul>}
+          {result.characters.length > 0 && <ul>{result.characters.map(r => <li key={r.characterId}>{r.name}: {describeWriteBack(r.changes, gameSet)}</li>)}</ul>}
         </div>
       )}
     </div>
@@ -190,7 +190,7 @@ function EndAdventure({ end, gameSet }: { end: Live['end']; gameSet?: string }) 
 export default function LiveTable({ game, table }: { game: Game; table: Live }) {
   const { live, error, connected, change } = table
   const def = liveDefinition(live?.gameSet ?? game.gameSet)
-  const names = new Map(game.members.filter(m => m.hero).map(m => [m.hero!.id, m.hero!.name]))
+  const names = new Map(game.members.filter(m => m.character).map(m => [m.character!.id, m.character!.name]))
   const who = (playerId: string) => {
     const m = game.members.find(x => x.playerId === playerId)
     return m ? memberName(m) : ''
@@ -208,19 +208,19 @@ export default function LiveTable({ game, table }: { game: Game; table: Live }) 
             {def.table.map(p => (
               <p key={p.id} className="live-stat-line">
                 <Prop
-                  p={p} value={live.table[p.id]} max={null} who="" edit={live.canSetTable} heroes={live.heroes}
+                  p={p} value={live.table[p.id]} max={null} who="" edit={live.canSetTable} characters={live.characters}
                   set={v => void change({ table: { [p.id]: v } })}
                 />
               </p>
             ))}
-            {live.heroes.length === 0
+            {live.characters.length === 0
               ? <p className="muted">No characters at the table yet.</p>
               : (
                 <ul className="rows">
-                  {live.heroes.map(h => (
-                    <HeroRow
-                      key={h.heroId} props={def.hero} hero={h} name={names.get(h.heroId) ?? 'A character'} heroes={live.heroes}
-                      set={patch => void change({ hero: { id: h.heroId, set: patch } })}
+                  {live.characters.map(h => (
+                    <CharacterRow
+                      key={h.characterId} props={def.character} character={h} name={names.get(h.characterId) ?? 'A character'} characters={live.characters}
+                      set={patch => void change({ character: { id: h.characterId, set: patch } })}
                     />
                   ))}
                 </ul>

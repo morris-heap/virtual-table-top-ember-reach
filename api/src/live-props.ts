@@ -1,5 +1,5 @@
-// Live properties (VTTER-229; GameSet alignment, 2026-12-18): what a hero's live state in a Game, and the table's own
-// state, are made of. Each GameSet lists its properties in data/gamesets/<id>/hero.json; this file reads that list and
+// Live properties (VTTER-229; GameSet alignment, 2026-12-18): what a character's live state in a Game, and the table's own
+// state, are made of. Each GameSet lists its properties in data/gamesets/<id>/character.json; this file reads that list and
 // knows only a small fixed set of property types, so it names no game's stats (api/test/live-agnostic.test.ts checks).
 // Pure. Shared by the API and the app, so both read the same list the same way.
 import gameData from '../../data/game.json'
@@ -23,7 +23,7 @@ export type LiveValue = number | boolean | string | null | string[] | Record<str
 export type PropType = 'count' | 'flag' | 'list' | 'set' | 'ladder' | 'choice' | 'tokens'
 export const PROP_TYPES: readonly PropType[] = ['count', 'flag', 'list', 'set', 'ladder', 'choice', 'tokens']
 
-/** How the end of an adventure writes a value to the hero record (field = the property id). */
+/** How the end of an adventure writes a value to the character record (field = the property id). */
 export type WriteBackMode = 'list' | 'ladder' | 'left-play'
 
 export interface LiveProp {
@@ -47,7 +47,7 @@ export interface LiveProp {
   worthLabel?: string
 }
 
-export interface LiveDefinition { gameSet: string; hero: LiveProp[]; table: LiveProp[] }
+export interface LiveDefinition { gameSet: string; character: LiveProp[]; table: LiveProp[] }
 
 /** Names an entry keeps for itself, so no property may take them. */
 export const RESERVED = ['memberId', 'start', 'values']
@@ -59,9 +59,9 @@ interface RawProp {
   start?: string; perPlayer?: unknown; writeBack?: string; colours?: unknown; apart?: { id: string; label: string; tableTotal: unknown }
   worthLabel?: string
 }
-interface RawHeroFile { leftPlay: { causes: { id: string; label: string }[] }; live: { properties: RawProp[] }; table: { properties: RawProp[] } }
+interface RawCharacterFile { leftPlay: { causes: { id: string; label: string }[] }; live: { properties: RawProp[] }; table: { properties: RawProp[] } }
 
-function readProp(raw: RawProp, file: RawHeroFile, where: string): LiveProp {
+function readProp(raw: RawProp, file: RawCharacterFile, where: string): LiveProp {
   const at = `${where} ${raw.id}`
   if (!/^[a-zA-Z][a-zA-Z0-9]*$/.test(raw.id) || RESERVED.includes(raw.id)) throw new Error(`${at}: bad id`)
   if (!(PROP_TYPES as string[]).includes(raw.type)) throw new Error(`${at}: unknown type ${raw.type}`)
@@ -106,27 +106,27 @@ function readProp(raw: RawProp, file: RawHeroFile, where: string): LiveProp {
 }
 
 /**
- * Reads a GameSet's hero file, with its "file.json#path" values already read from /data (tools/gameset-guard/shipped.mjs).
+ * Reads a GameSet's character file, with its "file.json#path" values already read from /data (tools/gameset-guard/shipped.mjs).
  * Throws on anything shared code couldn't handle, so a bad file fails its tests.
  */
-export function readLiveDefinition(gameSet: string, file: RawHeroFile): LiveDefinition {
-  const hero = file.live.properties.map(p => readProp(p, file, `${gameSet} hero property`))
+export function readLiveDefinition(gameSet: string, file: RawCharacterFile): LiveDefinition {
+  const character = file.live.properties.map(p => readProp(p, file, `${gameSet} character property`))
   const table = file.table.properties.map(p => readProp(p, file, `${gameSet} table property`))
-  for (const list of [hero, table]) {
+  for (const list of [character, table]) {
     const ids = list.map(p => p.id)
     if (new Set(ids).size !== ids.length) throw new Error(`${gameSet}: a property id is listed twice`)
   }
-  return { gameSet, hero, table }
+  return { gameSet, character, table }
 }
 
-/** Every shipped GameSet whose hero.json lists live properties (through data/gamesets/shipped.json). */
+/** Every shipped GameSet whose character.json lists live properties (through data/gamesets/shipped.json). */
 const DEFINITIONS = new Map<string, LiveDefinition>(
-  Object.entries(shipped.gameSets as Record<string, { hero?: Partial<RawHeroFile> }>)
-    .filter(([, g]) => g.hero?.live)
-    .map(([id, g]) => [id, readLiveDefinition(id, g.hero as RawHeroFile)]),
+  Object.entries(shipped.gameSets as Record<string, { character?: Partial<RawCharacterFile> }>)
+    .filter(([, g]) => g.character?.live)
+    .map(([id, g]) => [id, readLiveDefinition(id, g.character as RawCharacterFile)]),
 )
 
-/** The GameSet a Game or hero without one belongs to. */
+/** The GameSet a Game or character without one belongs to. */
 export const DEFAULT_GAMESET: string = mapData.defaultGameSet
 
 export function liveDefinition(gameSet: string = DEFAULT_GAMESET): LiveDefinition {
@@ -171,7 +171,7 @@ export function maxOf(p: LiveProp, maxima: Record<string, number | null>): numbe
   return p.max === undefined ? null : maxima[p.max] ?? null
 }
 
-/** The value a hero comes into the Game with: its maximum, the sheet's own, or empty. */
+/** The value a character comes into the Game with: its maximum, the sheet's own, or empty. */
 export function startValue(p: LiveProp, sheet: Record<string, unknown>, maxima: Record<string, number | null>): LiveValue {
   const own = sheet[p.id]
   if (p.start === 'max') return maxOf(p, maxima) ?? (typeof own === 'number' ? own : emptyValue(p))
@@ -196,7 +196,7 @@ const whole = (v: unknown, field: string, max: number) =>
 
 /**
  * Reads one value a request sends, by the property's type and request limits. The sheet maximum and the table-wide
- * total are checked by `checkValue`, which knows the hero. `fail` is the caller's way to report a bad request.
+ * total are checked by `checkValue`, which knows the character. `fail` is the caller's way to report a bad request.
  */
 export function parseValue(p: LiveProp, raw: unknown, fail: (msg: string) => never = bad): LiveValue {
   const ids = p.options.map(o => o.id)
@@ -235,13 +235,13 @@ export function parseValue(p: LiveProp, raw: unknown, fail: (msg: string) => nev
 }
 
 /**
- * Checks a value against the hero's sheet maximum and, for tokens held apart, the rest of the table. Returns the
- * reason it doesn't fit, or null. `apartElsewhere` counts what the other heroes at the table hold apart.
+ * Checks a value against the character's sheet maximum and, for tokens held apart, the rest of the table. Returns the
+ * reason it doesn't fit, or null. `apartElsewhere` counts what the other characters at the table hold apart.
  */
 export function checkValue(p: LiveProp, v: LiveValue, max: number | null, apartElsewhere = 0): string | null {
   if (max !== null) {
     if (p.type === 'count' && typeof v === 'number' && v > max) return `${p.label} can't be more than ${max}`
-    if (p.type === 'list' && Array.isArray(v) && v.length > max) return `This hero has ${max} ${p.label} slots`
+    if (p.type === 'list' && Array.isArray(v) && v.length > max) return `This character has ${max} ${p.label} slots`
     if (p.type === 'tokens' && v && typeof v === 'object' && !Array.isArray(v) && tokenCount(p, v) > max) return `The ${p.label.toLowerCase()} cap is ${max}`
   }
   if (p.apart && apartCount(p, v) + apartElsewhere > p.apart.tableTotal) return `Only ${p.apart.tableTotal} ${p.apart.label} ${p.label.toLowerCase()} exist`

@@ -2,7 +2,7 @@
 import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError, gamesApi } from './api/client.ts'
-import type { Game, LiveHero, LiveView } from './api/types.ts'
+import type { Game, LiveCharacter, LiveView } from './api/types.ts'
 import LiveTable from './LiveTable.tsx'
 import { HEARTBEAT_MS } from './engine/presence.ts'
 import { useLiveTable, type LiveTable as Live } from './useLiveTable.ts'
@@ -17,19 +17,19 @@ vi.mock('./api/client.ts', () => ({
 }))
 const api = vi.mocked(gamesApi)
 
-const ANA_HERO = 'h-ana'
-const BEN_HERO = 'h-ben'
-const row = (heroId: string, canEdit: boolean, chips = { white: 0, red: 0, blue: 0, mythic: 0 }): LiveHero => ({
-  heroId, canEdit, max: { grit: 12, ember: 3, wounds: 3, chips: 6 },
+const ANA_CHARACTER = 'h-ana'
+const BEN_CHARACTER = 'h-ben'
+const row = (characterId: string, canEdit: boolean, chips = { white: 0, red: 0, blue: 0, mythic: 0 }): LiveCharacter => ({
+  characterId, canEdit, max: { grit: 12, ember: 3, wounds: 3, chips: 6 },
   state: { grit: 12, ember: 3, wounds: [], deathFails: 0, down: false, stable: false, supplyDie: 'd8', chips, conditions: [], oathSpent: false, oathbreaks: 0, leftPlay: null },
 })
 const view = (patch: Partial<LiveView> = {}): LiveView => ({
-  rev: 1, gameSet: 'emberreach', table: { dread: 2 }, canSetTable: false, stage: { map: false, rev: 0 }, heroes: [row(ANA_HERO, true), row(BEN_HERO, false)], lastChange: null, ...patch,
+  rev: 1, gameSet: 'emberreach', table: { dread: 2 }, canSetTable: false, stage: { map: false, rev: 0 }, characters: [row(ANA_CHARACTER, true), row(BEN_CHARACTER, false)], lastChange: null, ...patch,
 })
 const game = {
   id: 'g1', members: [
-    { playerId: 'EMBER-AAAAA', displayName: 'Ana', role: 'player', mine: true, hero: { id: ANA_HERO, name: 'Ash', level: 1, ancestry: 'Human', calling: 'Anchor' } },
-    { playerId: 'EMBER-BBBBB', displayName: 'Ben', role: 'player', mine: false, hero: { id: BEN_HERO, name: 'Bryn', level: 1, ancestry: 'Human', calling: 'Anchor' } },
+    { playerId: 'EMBER-AAAAA', displayName: 'Ana', role: 'player', mine: true, character: { id: ANA_CHARACTER, name: 'Ash', level: 1, ancestry: 'Human', calling: 'Anchor' } },
+    { playerId: 'EMBER-BBBBB', displayName: 'Ben', role: 'player', mine: false, character: { id: BEN_CHARACTER, name: 'Bryn', level: 1, ancestry: 'Human', calling: 'Anchor' } },
   ],
 } as unknown as Game
 const table = (live: LiveView, change = vi.fn(async () => {})): Live => ({ live, error: null, connected: true, busy: false, change, end: vi.fn(async () => null) })
@@ -37,7 +37,7 @@ const table = (live: LiveView, change = vi.fn(async () => {})): Live => ({ live,
 afterEach(cleanup)
 
 describe('LiveTable', () => {
-  it('gives a player controls for their own hero only, and no Dread controls', () => {
+  it('gives a player controls for their own character only, and no Dread controls', () => {
     render(<LiveTable game={game} table={table(view())} />)
     expect(screen.getByRole('button', { name: 'Raise Ash Grit' })).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Raise Bryn Grit' })).toBeNull()
@@ -46,8 +46,8 @@ describe('LiveTable', () => {
     expect(screen.getByLabelText('Dread 2')).toBeTruthy()
   })
 
-  it('gives the GM Dread controls and every hero', () => {
-    const gm = view({ canSetTable: true, heroes: [row(ANA_HERO, true), row(BEN_HERO, true)] })
+  it('gives the GM Dread controls and every character', () => {
+    const gm = view({ canSetTable: true, characters: [row(ANA_CHARACTER, true), row(BEN_CHARACTER, true)] })
     const change = vi.fn(async () => {})
     render(<LiveTable game={game} table={table(gm, change)} />)
     fireEvent.click(screen.getByRole('button', { name: 'Raise Dread' }))
@@ -55,14 +55,14 @@ describe('LiveTable', () => {
     expect(screen.getByRole('button', { name: 'Raise Bryn Grit' })).toBeTruthy()
   })
 
-  it('sends a chip change for the hero, and greys out a chip at the cap', () => {
+  it('sends a chip change for the character, and greys out a chip at the cap', () => {
     const change = vi.fn(async () => {})
-    const full = view({ heroes: [row(ANA_HERO, true, { white: 6, red: 0, blue: 0, mythic: 0 })] })
+    const full = view({ characters: [row(ANA_CHARACTER, true, { white: 6, red: 0, blue: 0, mythic: 0 })] })
     render(<LiveTable game={game} table={table(full, change)} />)
     expect((screen.getByRole('button', { name: 'Raise Ash Chips red' }) as HTMLButtonElement).disabled).toBe(true)
     expect((screen.getByRole('button', { name: 'Raise Ash Chips mythic' }) as HTMLButtonElement).disabled).toBe(false)
     fireEvent.click(screen.getByRole('button', { name: 'Lower Ash Chips white' }))
-    expect(change).toHaveBeenCalledWith({ hero: { id: ANA_HERO, set: { chips: { white: 5, red: 0, blue: 0, mythic: 0 } } } })
+    expect(change).toHaveBeenCalledWith({ character: { id: ANA_CHARACTER, set: { chips: { white: 5, red: 0, blue: 0, mythic: 0 } } } })
   })
 
   it('stops Grit at its maximum', () => {
@@ -190,26 +190,26 @@ describe('useLiveTable', () => {
     await settle()
     const answers: ((v: LiveView) => void)[] = []
     api.changeLive.mockImplementation(() => new Promise(r => { answers.push(r) }))
-    const chips = (red: number) => ({ hero: { id: ANA_HERO, set: { chips: { white: 0, red, blue: 0, mythic: 0 } } } })
+    const chips = (red: number) => ({ character: { id: ANA_CHARACTER, set: { chips: { white: 0, red, blue: 0, mythic: 0 } } } })
     act(() => {
       void result.current.change(chips(1))
       void result.current.change(chips(2))
       void result.current.change(chips(3))
     })
-    expect((result.current.live!.heroes[0].state.chips as Record<string, number>).red).toBe(3)
+    expect((result.current.live!.characters[0].state.chips as Record<string, number>).red).toBe(3)
     expect(api.changeLive).toHaveBeenCalledTimes(1)
     expect(api.changeLive).toHaveBeenLastCalledWith('g1', 1, chips(1))
-    const after = (rev: number, red: number) => view({ rev, heroes: [row(ANA_HERO, true, { white: 0, red, blue: 0, mythic: 0 }), row(BEN_HERO, false)] })
+    const after = (rev: number, red: number) => view({ rev, characters: [row(ANA_CHARACTER, true, { white: 0, red, blue: 0, mythic: 0 }), row(BEN_CHARACTER, false)] })
     await act(async () => { answers[0](after(2, 1)) })
     // The read for the first click must not take the later two off the screen.
-    expect((result.current.live!.heroes[0].state.chips as Record<string, number>).red).toBe(3)
+    expect((result.current.live!.characters[0].state.chips as Record<string, number>).red).toBe(3)
     expect(api.changeLive).toHaveBeenLastCalledWith('g1', 2, chips(2))
     await act(async () => { answers[1](after(3, 2)) })
     expect(api.changeLive).toHaveBeenLastCalledWith('g1', 3, chips(3))
     await act(async () => { answers[2](after(4, 3)) })
     expect(api.changeLive).toHaveBeenCalledTimes(3)
     expect(result.current.live).toMatchObject({ rev: 4 })
-    expect((result.current.live!.heroes[0].state.chips as Record<string, number>).red).toBe(3)
+    expect((result.current.live!.characters[0].state.chips as Record<string, number>).red).toBe(3)
   })
 
   it('keeps a change on its way showing when someone else’s change is read meanwhile', async () => {
@@ -219,10 +219,10 @@ describe('useLiveTable', () => {
     await settle()
     api.changeLive.mockReturnValueOnce(new Promise(() => {}))
     act(() => { void result.current.change({ table: { dread: 3 } }) })
-    api.live.mockResolvedValue(view({ rev: 2, heroes: [row(ANA_HERO, true), row(BEN_HERO, false, { white: 1, red: 0, blue: 0, mythic: 0 })] }))
+    api.live.mockResolvedValue(view({ rev: 2, characters: [row(ANA_CHARACTER, true), row(BEN_CHARACTER, false, { white: 1, red: 0, blue: 0, mythic: 0 })] }))
     act(() => FakeSocket.all[0].message({ type: 'changed', rev: 2 }))
     await settle()
-    expect((result.current.live!.heroes[1].state.chips as Record<string, number>).white).toBe(1)
+    expect((result.current.live!.characters[1].state.chips as Record<string, number>).white).toBe(1)
     expect(result.current.live?.table.dread).toBe(3)
   })
 
@@ -254,17 +254,17 @@ describe('LiveTable: conditions, the Oath and the end of the adventure (VTTER-22
 
   it('lets the owner toggle a condition and set Oathbreaks up to the maximum in /data', () => {
     const change = vi.fn(async () => {})
-    const broken = view({ heroes: [{ ...row(ANA_HERO, true), state: { ...row(ANA_HERO, true).state, oathbreaks: core.oathbreaks.max } }] })
+    const broken = view({ characters: [{ ...row(ANA_CHARACTER, true), state: { ...row(ANA_CHARACTER, true).state, oathbreaks: core.oathbreaks.max } }] })
     render(<LiveTable game={game} table={table(broken, change)} />)
     fireEvent.click(screen.getByRole('checkbox', { name: cap(core.conditions[0]) }))
-    expect(change).toHaveBeenCalledWith({ hero: { id: ANA_HERO, set: { conditions: [core.conditions[0]] } } })
+    expect(change).toHaveBeenCalledWith({ character: { id: ANA_CHARACTER, set: { conditions: [core.conditions[0]] } } })
     expect((screen.getByRole('button', { name: 'Raise Ash Oathbreaks' }) as HTMLButtonElement).disabled).toBe(true)
     fireEvent.click(screen.getByRole('checkbox', { name: 'Oath spent' }))
-    expect(change).toHaveBeenCalledWith({ hero: { id: ANA_HERO, set: { oathSpent: true } } })
+    expect(change).toHaveBeenCalledWith({ character: { id: ANA_CHARACTER, set: { oathSpent: true } } })
   })
 
   it('shows another player’s conditions read-only', () => {
-    const v = view({ heroes: [row(ANA_HERO, true), { ...row(BEN_HERO, false), state: { ...row(BEN_HERO, false).state, conditions: ['prone'] } }] })
+    const v = view({ characters: [row(ANA_CHARACTER, true), { ...row(BEN_CHARACTER, false), state: { ...row(BEN_CHARACTER, false).state, conditions: ['prone'] } }] })
     render(<LiveTable game={game} table={table(v)} />)
     expect(screen.getByLabelText('Bryn Conditions').textContent).toContain('Prone')
     expect(screen.queryByRole('button', { name: 'Raise Bryn Oathbreaks' })).toBeNull()
@@ -277,7 +277,7 @@ describe('LiveTable: conditions, the Oath and the end of the adventure (VTTER-22
     unmount()
 
     const gm = { ...table(view({ canSetTable: true })), end: vi.fn(async () => ({
-      heroes: [{ heroId: ANA_HERO, name: 'Ash', changes: [{ property: 'wounds', gained: 1 }, { property: 'supplyDie', steps: 1 }] }],
+      characters: [{ characterId: ANA_CHARACTER, name: 'Ash', changes: [{ property: 'wounds', gained: 1 }, { property: 'supplyDie', steps: 1 }] }],
       live: view({ canSetTable: true }),
     })) }
     render(<LiveTable game={game} table={gm} />)

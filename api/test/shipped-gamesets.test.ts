@@ -7,7 +7,7 @@ import { findGameSet } from '../src/gameset.ts'
 import { leftPlayCauses } from '../src/left-play.ts'
 import { liveDefinition } from '../src/live-props.ts'
 
-type Entry = { map?: { id: string; properties: unknown[] }; hero?: { live?: unknown; leftPlay?: { causes: { id: string }[] } } }
+type Entry = { map?: { id: string; properties: unknown[] }; character?: { live?: unknown; leftPlay?: { causes: { id: string }[] } } }
 const SETS = shipped.gameSets as Record<string, Entry>
 const FOLDERS = readdirSync(new URL('../../data/gamesets/', import.meta.url), { withFileTypes: true })
   .filter(d => d.isDirectory()).map(d => d.name).sort()
@@ -26,8 +26,8 @@ describe('the shipped GameSets', () => {
       } else {
         expect(findGameSet(id)).toBeUndefined()
       }
-      if (entry.hero?.live) expect(liveDefinition(id).gameSet).toBe(id)
-      expect(leftPlayCauses(id)).toEqual(entry.hero?.leftPlay?.causes.map(c => c.id) ?? [])
+      if (entry.character?.live) expect(liveDefinition(id).gameSet).toBe(id)
+      expect(leftPlayCauses(id)).toEqual(entry.character?.leftPlay?.causes.map(c => c.id) ?? [])
     }
     expect(maps).toBeGreaterThan(0)
   })

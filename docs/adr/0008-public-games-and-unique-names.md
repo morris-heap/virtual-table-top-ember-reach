@@ -95,7 +95,7 @@ every other route, but **no membership**: not being a member is the point of bro
   the top rather than failing the browse.
 - **A cursor is offered only when the page was full.** A short page is the end of the list.
 - **Each row says whether the caller already joined**, so the UI shows *Open* instead of *Join* without a
-  request per row. `heroCount` is also returned, because the party-size advice counts heroes, not members
+  request per row. `characterCount` (`heroCount` before VTTER-253) is also returned, because the party-size advice counts heroes, not members
   ([2026-11-23 decision](../decisions.md)).
 
 ### 4. Listing is a second opt-in in the UI
