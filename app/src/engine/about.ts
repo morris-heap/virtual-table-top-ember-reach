@@ -18,8 +18,8 @@ export interface SampleDef {
   inputs: Record<string, { label: string; value: number }>
   /** The name of one of the check's targets. */
   target: string
-  /** How many of the pool's pips are lit. */
-  pool?: number
+  /** How many of the pips for your tokens are lit. */
+  tokens?: number
 }
 export interface LandingDef {
   eyebrow: string
@@ -38,6 +38,9 @@ const ABOUT = shipped.gameSets as Record<string, { about?: unknown }>
 export const aboutOf = (gameSet: string): About =>
   ((Object.hasOwn(ABOUT, gameSet) ? ABOUT[gameSet].about : undefined) as About | undefined) ?? { label: gameSet }
 
+/** The most tokens a character of the lowest level holds; 0 with none. */
+export const startingCap = ({ tokens }: RollerDef) => (tokens ? tokens.cap.base + tokens.cap.levels.min * tokens.cap.perLevel : 0)
+
 /** What stops the app drawing this landing page. Tests hold every shipped one to none. */
 export function landingProblems(landing: LandingDef, roller?: RollerDef): string[] {
   const out: string[] = []
@@ -49,7 +52,7 @@ export function landingProblems(landing: LandingDef, roller?: RollerDef): string
   if (!roller.check.targets.some(t => t.name === s.target)) out.push(`the sample's target ${s.target} isn't one of the check's`)
   if (s.natural < 1 || s.natural > roller.check.die) out.push(`the sample's ${s.natural} isn't a face of the die`)
   for (const i of roller.check.inputs) if (!isObject(s.inputs[i.id])) out.push(`the sample leaves out ${i.id}`)
-  if (s.pool !== undefined && s.pool > (roller.pool?.max ?? 0)) out.push('the sample lights more pips than the pool has')
+  if (s.tokens !== undefined && s.tokens > startingCap(roller)) out.push('the sample lights more pips than a character can hold')
   return out
 }
 

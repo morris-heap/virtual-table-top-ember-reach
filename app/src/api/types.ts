@@ -317,6 +317,8 @@ export interface LiveView {
    */
   stage: { map: boolean; rev: number; sceneId?: string | null; mapId?: string | null }
   characters: LiveCharacter[]
+  /** What is left in the bag, what the pot holds by colour, and how many the GM holds apart (VTTER-217). Only with tokens. */
+  tokens?: { bag: Record<string, number>; lost: Record<string, number>; apart: number }
   lastChange: { playerId: string; what: string; at: string } | null
 }
 
@@ -334,6 +336,7 @@ export interface EndResult { characters: WriteBackRow[]; live: LiveView }
 export type LiveChange =
   | { table: Record<string, LiveValue> }
   | { character: { id: string; set: Record<string, LiveValue> } }
+  | { tokens: import('../../../api/src/tokens.ts').TokenAction }
   /** GM only. Without `mapId` the stage shows the scene's own map; null clears it; a map id is the GM's pick. */
   | { stage: { sceneId: string | null; mapId?: string | null } }
 

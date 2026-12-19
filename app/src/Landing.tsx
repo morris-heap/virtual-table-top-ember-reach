@@ -4,7 +4,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import { socialProviders } from './auth/config.ts'
 import type { SocialProvider } from './auth/oauth.ts'
 import type { Auth } from './auth/useAuth.ts'
-import { aboutOf, sampleRoll, type PillarIcon, type SampleDef } from './engine/about.ts'
+import { aboutOf, sampleRoll, startingCap, type PillarIcon, type SampleDef } from './engine/about.ts'
 import { DEFAULT_GAME_SET } from './engine/gameSets.ts'
 import { rollerOf, type RollerDef } from './engine/roller.ts'
 import { PRODUCT_NAME, REPOSITORY } from './product.ts'
@@ -83,7 +83,7 @@ const APP_PILLAR = {
 function SampleCard({ sample, roller }: { sample: SampleDef; roller: RollerDef }) {
   const result = sampleRoll(sample, roller)
   if (!result) return null
-  const { check, pool } = roller
+  const { check, tokens } = roller
   const { degree } = result
   return (
     <figure
@@ -107,12 +107,12 @@ function SampleCard({ sample, roller }: { sample: SampleDef; roller: RollerDef }
         <b>{degree.label}</b>
         <span>{result.margin >= 0 ? 'Beat' : 'Missed'} the {check.targetLabel} by {Math.abs(result.margin)}. {degree.hint}</span>
       </div>
-      {pool && sample.pool !== undefined && (
+      {tokens && sample.tokens !== undefined && (
         <>
           <div className="lp-pips" aria-hidden="true">
-            {Array.from({ length: pool.max }, (_, i) => <span key={i} className={i < sample.pool! ? 'on' : ''} />)}
+            {Array.from({ length: startingCap(roller) }, (_, i) => <span key={i} className={i < sample.tokens! ? 'on' : ''} />)}
           </div>
-          <figcaption>{pool.title}</figcaption>
+          <figcaption>Your {tokens.prop.label.toLowerCase()}</figcaption>
         </>
       )}
     </figure>

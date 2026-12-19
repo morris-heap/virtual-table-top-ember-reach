@@ -7,7 +7,7 @@
 // applied to the character record as it stands at the end. So a character who also played in another Game keeps that Game's changes.
 // Every other live value is dropped: none of them are on the record to begin with.
 import { markLeftPlay } from './left-play.ts'
-import { DEFAULT_GAMESET, liveDefinition, maxOf, type LiveProp } from './live-props.ts'
+import { DEFAULT_GAMESET, emptyTokens, liveDefinition, maxOf, storedValue, tokenCount, type LiveProp } from './live-props.ts'
 import type { CharacterLive } from './live.ts'
 import { sheetMaxima } from './sheet-maxima.ts'
 import type { CharacterSheet } from './sheet.ts'
@@ -18,6 +18,7 @@ export type PropDelta =
   | { kind: 'ladder'; steps: number }
   | { kind: 'ladder'; set: string }
   | { kind: 'left-play'; cause: string | null }
+  | { kind: 'tokens'; by: Record<string, number> }
 
 /** What one character's adventure changed, by property id, worked out from its live state. */
 export type WriteBackDelta = Record<string, PropDelta>
@@ -77,6 +78,10 @@ export function writeBackOf(character: CharacterLive, gameSet: string = DEFAULT_
       delta[p.id] = from >= 0 && to >= 0 ? { kind: 'ladder', steps: to - from }
         : to >= 0 && now !== then ? { kind: 'ladder', set: now as string }
         : { kind: 'ladder', steps: 0 }
+    } else if (p.writeBack === 'tokens') {
+      const to = now as Record<string, number>
+      const from = then as Record<string, number>
+      delta[p.id] = { kind: 'tokens', by: Object.fromEntries(Object.keys(emptyTokens(p)).map(c => [c, (to[c] ?? 0) - (from[c] ?? 0)])) }
     } else delta[p.id] = { kind: 'left-play', cause: typeof now === 'string' ? now : null }
   }
   return delta
@@ -87,6 +92,7 @@ export function isEmpty(d: WriteBackDelta) {
   return Object.values(d).every(c =>
     c.kind === 'list' ? !c.gained.length && !c.lost.length
       : c.kind === 'ladder' ? !('set' in c) && c.steps === 0
+      : c.kind === 'tokens' ? Object.values(c.by).every(n => n === 0)
       : !c.cause)
 }
 
@@ -128,6 +134,23 @@ export function applyWriteBack(record: CharacterSheet, delta: WriteBackDelta, ga
       set[p.id] = value
       const steps = rungs.indexOf(value) - rungs.indexOf(was)
       if (steps !== 0) changes.push({ property: p.id, steps })
+    } else if (d.kind === 'tokens') {
+      if (Object.values(d.by).every(n => n === 0)) continue
+      // Kept under `carried`, which only a write-back sets: a sheet save can't, and doesn't undo it.
+      const carried = (set.carried ?? field('carried') ?? {}) as Record<string, unknown>
+      const counts = storedValue(p, carried[p.id]) as Record<string, number>
+      for (const [colour, n] of Object.entries(d.by)) counts[colour] = Math.max(0, (counts[colour] ?? 0) + n)
+      // Gained in another Game meanwhile: whatever is over the cap isn't kept.
+      let over = tokenCount(p, counts) - (maxOf(p, maxima) ?? Infinity)
+      for (const c of p.colours) {
+        const n = Math.max(0, Math.min(over, counts[c.id] ?? 0))
+        counts[c.id] -= n
+        over -= n
+      }
+      set.carried = { ...carried, [p.id]: counts }
+      const gained = Object.values(d.by).reduce((sum, n) => sum + Math.max(n, 0), 0)
+      const lost = Object.values(d.by).reduce((sum, n) => sum + Math.max(-n, 0), 0)
+      changes.push({ property: p.id, gained, lost })
     } else {
       const stored = record.leftPlay ?? null
       const leftPlay = d.cause ? markLeftPlay(stored, d.cause, at, gameSet) : stored

@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import core from '../../../data/core.json'
-import { changePool, degreeOf, endScene, netModifierDie, roll, rollCheck, type Rng } from './dice.ts'
+import { betResult, degreeOf, upgraded, netModifierDie, roll, rollCheck, type Rng } from './dice.ts'
 import { otherRoller } from './fixtures/otherRoller.ts'
 import { readRoller, rollerOf } from './roller.ts'
 
-const { check, pool } = rollerOf('emberreach')!
+const { check, bets } = rollerOf('emberreach')!
 const other = readRoller('testset', otherRoller())
 
 /** RNG that makes roll(sides) return the given faces in order, and throws on one roll too many. */
@@ -62,22 +62,22 @@ describe('degreeOf (rules §2.1)', () => {
     expect(degreeOf(check, 1, 30, 8).id).toBe('fumble')
   })
 
-  it('gives 1 Heat only on a Strong success or a Triumph', () => {
-    expect(check.degrees.filter(d => d.gives).map(d => [d.id, d.gives])).toEqual([['triumph', 1], ['strong', 1]])
+  it('gives a white chip only on a Strong success or a Triumph', () => {
+    expect(check.degrees.filter(d => d.gives).map(d => [d.id, d.gives])).toEqual([['triumph', 'white'], ['strong', 'white']])
   })
 })
 
 describe('rollCheck', () => {
   it('adds attribute + skill with no modifier die', () => {
     const r = rollCheck(check, input(3, 2, 12), faces([10, 20]))
-    expect(r).toMatchObject({ natural: 10, added: [3, 2], modDie: null, total: 15, margin: 3, degree: { id: 'success', gives: 0 } })
+    expect(r).toMatchObject({ natural: 10, added: [3, 2], modDie: null, total: 15, margin: 3, degree: { id: 'success', gives: undefined } })
   })
 
   it('adds a Plunder die', () => {
     const r = rollCheck(check, input(1, 1, 12, 2), faces([11, 20], [6, 6]))
     expect(r.modDie).toEqual({ sides: 6, roll: 6, sign: 1 })
     expect(r.total).toBe(19)
-    expect(r.degree).toMatchObject({ id: 'strong', gives: 1 })
+    expect(r.degree).toMatchObject({ id: 'strong', gives: 'white' })
   })
 
   it('subtracts a Peril die', () => {
@@ -96,15 +96,24 @@ describe('rollCheck', () => {
   })
 })
 
-describe('the shared pool (rules §6.7, v0.2)', () => {
-  it('stays between 0 and its maximum', () => {
-    expect(changePool(pool!, core.heat.max, 1)).toBe(core.heat.max)
-    expect(changePool(pool!, 0, -1)).toBe(0)
-    expect(changePool(pool!, 3, -2)).toBe(1)
+describe('bets (rules §6.7)', () => {
+  const degree = (id: string) => check.degrees.find(d => d.id === id)!
+
+  it.each([
+    ['triumph', 'rode'], ['strong', 'rode'], ['success', 'won'], ['cost', 'won'], ['failure', 'lost'], ['fumble', 'lost'],
+  ])('a %s is %s', (id, result) => {
+    expect(betResult(bets!, degree(id))).toBe(result)
   })
 
-  it('empties at the end of a scene only when the GameSet says so', () => {
-    expect(endScene(pool!, 6)).toBe(0)
-    expect(endScene({ ...pool!, emptiesAtSceneEnd: false }, 6)).toBe(6)
+  it('red raises a success one step, and only a success', () => {
+    const red = bets!.colours.red.upgrade
+    expect(upgraded(check, degree('success'), red).id).toBe('strong')
+    expect(upgraded(check, degree('strong'), red).id).toBe('triumph')
+    expect(upgraded(check, degree('cost'), red).id).toBe('cost')
+  })
+
+  it('blue turns a failure into a success at a cost, and white adds a modifier', () => {
+    expect(upgraded(check, degree('failure'), bets!.colours.blue.upgrade).id).toBe('cost')
+    expect(bets!.colours.white.extraUp).toBe(1)
   })
 })

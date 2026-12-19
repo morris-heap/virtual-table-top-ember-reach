@@ -1,5 +1,5 @@
 {
-  "$comment": "Emberreach's Test for the Test roller (VTTER-251; core rules §2.1, §2.2 and the v0.9 shared Heat pool the app still follows). Shared code (app/src/engine/roller.ts, dice.ts, app/src/Roller.tsx) reads this through data/gamesets/shipped.json and names none of it, so another GameSet brings its own. A value written \"file.json#path\" is read from /data, so the numbers stay in one place. `check` is one die plus the `inputs` (what the player sets, `min` to `max`) against one of `targets`. `modifier` is the pair that cancels one for one: the net count picks the die from `dice`, added for `up`, taken away for `down`. `degrees` are tried in order and the first that fits is the result: `natural` is the face on the die, `beatBy` and `missBy` compare the total with the target, and one with none of them fits everything, so it comes last. `tone` is how the result is coloured, and `gives` adds to the pool. `pool` is the party's shared pool; leave it out if the game has none.",
+  "$comment": "Emberreach's Test for the Test roller (VTTER-251; core rules §2.1, §2.2 and §6.7). Shared code (app/src/engine/roller.ts, dice.ts, app/src/Roller.tsx) reads this through data/gamesets/shipped.json and names none of it, so another GameSet brings its own. A value written \"file.json#path\" is read from /data, so the numbers stay in one place. `check` is one die plus the `inputs` (what the player sets, `min` to `max`) against one of `targets`. `modifier` is the pair that cancels one for one: the net count picks the die from `dice`, added for `up`, taken away for `down`. `degrees` are tried in order and the first that fits is the result: `natural` is the face on the die, `beatBy` and `missBy` compare the total with the target, and one with none of them fits everything, so it comes last. `tone` is how the result is coloured, and `gives` is the colour of the one you take, from the GameSet's tokens.json. `bets` is what a bet does on this check, by colour: the degrees that win it (`wins`), those whose winner keeps it (`rides`), `extraUp` more modifiers for the roll, and `upgrade` from one degree to another; a colour tokens.json marks spend-only is spent after the roll instead. Leave both out if the game has no tokens.",
   "check": {
     "name": "Test",
     "summary": "d20 + Attribute + Skill vs DC. Plunders and Perils cancel one for one.",
@@ -18,21 +18,22 @@
     "targets": "core.json#difficulties",
     "startTarget": "Standard",
     "degrees": [
-      { "id": "triumph", "label": "Triumph!", "hint": "Strong success plus something extra. +1 Heat.", "tone": "triumph", "natural": 20, "gives": 1 },
+      { "id": "triumph", "label": "Triumph!", "hint": "Strong success plus something extra. +1 Heat.", "tone": "triumph", "natural": 20, "gives": "white" },
       { "id": "fumble", "label": "Fumble", "hint": "Failure plus a Complication.", "tone": "fumble", "natural": 1 },
-      { "id": "strong", "label": "Strong success", "hint": "You succeed and Stoke 1 Heat.", "tone": "strong", "beatBy": "core.json#degrees.strongMargin", "gives": 1 },
+      { "id": "strong", "label": "Strong success", "hint": "You succeed and Stoke 1 Heat.", "tone": "strong", "beatBy": "core.json#degrees.strongMargin", "gives": "white" },
       { "id": "success", "label": "Success", "hint": "You do it.", "tone": "success", "beatBy": 0 },
       { "id": "cost", "label": "Success at a cost", "hint": "You succeed, but the GM adds a Complication (or gains 1 Dread).", "tone": "cost", "missBy": "core.json#degrees.costMissMax" },
       { "id": "failure", "label": "Failure", "hint": "It doesn't work, and the situation changes.", "tone": "failure" }
     ]
   },
-  "pool": {
-    "label": "Heat",
-    "title": "Party Heat",
-    "max": "core.json#heat.max",
-    "emptiesAtSceneEnd": "core.json#heat.resetsAtSceneEnd",
-    "sceneEndHint": "Heat empties at the end of each scene",
-    "costs": "core.json#heat.costs"
+  "bets": {
+    "wins": ["triumph", "strong", "success", "cost"],
+    "rides": ["triumph", "strong"],
+    "colours": {
+      "white": { "extraUp": 1 },
+      "red": { "upgrade": { "success": "strong", "strong": "triumph" } },
+      "blue": { "upgrade": { "failure": "cost", "fumble": "cost" } }
+    }
   },
-  "tray": "Throw any mix of dice and add them up. For the table: no Attributes, DCs or Heat."
+  "tray": "Throw any mix of dice and add them up. For the table: no Attributes, DCs or chips."
 }

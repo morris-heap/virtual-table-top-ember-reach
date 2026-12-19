@@ -3,8 +3,10 @@ import AccountBar from './auth/AccountBar.tsx'
 import type { Auth } from './auth/useAuth.ts'
 import { Logo } from './Landing.tsx'
 import Link from './Link.tsx'
+import TokenPanel from './RollerTokens.tsx'
+import { useTokens } from './useRollerTokens.ts'
 import { aboutOf } from './engine/about.ts'
-import { changePool, endScene, netModifierDie, rollCheck, type CheckResult } from './engine/dice.ts'
+import { betResult, netModifierDie, rollCheck, upgraded, type CheckResult } from './engine/dice.ts'
 import { DEFAULT_GAME_SET } from './engine/gameSets.ts'
 import { rollerOf, rollers, type CheckDef, type RollerDef } from './engine/roller.ts'
 import { PRODUCT_NAME, REPOSITORY, SLICE_GAMESET } from './product.ts'
@@ -35,22 +37,42 @@ function describeMod(check: CheckDef, ups: number, downs: number) {
   return die > 0 ? `${check.modifier.up.one}: +1d${die}` : `${check.modifier.down.one}: −1d${-die}`
 }
 
-/** One GameSet's check and its shared pool, as its roller.json describes them (VTTER-251). */
+/** One GameSet's check and your tokens, as its roller.json describes them (VTTER-251). */
 function CheckRoller({ roller }: { roller: RollerDef }) {
-  const { check, pool } = roller
+  const { check, bets } = roller
+  const tokens = useTokens(roller.tokens)
   const [values, setValues] = useState<Record<string, number>>(() => Object.fromEntries(check.inputs.map(i => [i.id, i.start])))
   const [target, setTarget] = useState(check.start.dc)
   const [ups, setUps] = useState(0)
   const [downs, setDowns] = useState(0)
-  const [held, setHeld] = useState(0)
   const [history, setHistory] = useState<CheckResult[]>([])
   const last = history[0]
   const steps = check.modifier?.dice.length ?? 0
 
   function onRoll() {
-    const r = rollCheck(check, { values, target, ups, downs })
-    setHistory(h => [r, ...h].slice(0, 10))
-    if (pool && r.degree.gives) setHeld(n => changePool(pool, n, r.degree.gives))
+    const colour = tokens?.betting
+    const bet = colour ? bets?.colours[colour] : undefined
+    const rolled = rollCheck(check, { values, target, ups: ups + (bet?.extraUp ?? 0), downs })
+    let shown: CheckResult = rolled
+    if (colour && bets) {
+      const result = betResult(bets, rolled.degree)
+      tokens.act({ action: 'bet', characterId: tokens.id, colour, result })
+      if (result !== 'lost') shown = { ...rolled, degree: upgraded(check, rolled.degree, bet?.upgrade) }
+      tokens.setBetting('')
+    }
+    // Taken for what was rolled, not for what a bet raised it to.
+    if (rolled.degree.gives) tokens?.gain(rolled.degree.gives)
+    setHistory(h => [shown, ...h].slice(0, 10))
+  }
+
+  /** Spend-only colours raise a roll already made. */
+  const rescues = last && tokens && bets
+    ? Object.entries(bets.colours).filter(([c, b]) =>
+      tokens.def.bet.colours[c]?.spendOnly && (tokens.held[c] ?? 0) > 0 && b.upgrade?.[last.degree.id])
+    : []
+  function rescue(colour: string) {
+    tokens!.act({ action: 'bet', characterId: tokens!.id, colour, result: 'won' })
+    setHistory(([first, ...rest]) => [{ ...first, degree: upgraded(check, first.degree, bets!.colours[colour].upgrade) }, ...rest])
   }
 
   return (
@@ -91,34 +113,16 @@ function CheckRoller({ roller }: { roller: RollerDef }) {
               {last.modDie && <> {last.modDie.sign > 0 ? '+' : '−'} d{last.modDie.sides} <b>{last.modDie.roll}</b></>}
               {' '}vs {check.targetLabel} {last.target} ({last.margin >= 0 ? '+' : ''}{last.margin})
             </p>
+            {rescues.map(([c]) => (
+              <button key={c} type="button" onClick={() => rescue(c)}>
+                Spend a {tokens!.def.prop.colours.find(x => x.id === c)?.label.toLowerCase()} one
+              </button>
+            ))}
           </div>
         </section>
       )}
 
-      {pool && (
-        <section className="panel" aria-label={pool.label}>
-          <div className="pool-head">
-            <h2>{pool.title}</h2>
-            <div className="pips" aria-label={`${held} of ${pool.max}`}>
-              {Array.from({ length: pool.max }, (_, i) => <span key={i} className={i < held ? 'pip on' : 'pip'} />)}
-            </div>
-          </div>
-          <div className="pool-actions">
-            <button type="button" onClick={() => setHeld(n => changePool(pool, n, 1))}>+1</button>
-            <button type="button" onClick={() => setHeld(n => changePool(pool, n, -1))}>−1</button>
-            <button type="button" onClick={() => setHeld(n => endScene(pool, n))} title={pool.sceneEndHint}>End scene</button>
-          </div>
-          <ul className="costs">
-            {pool.costs.map(c => (
-              <li key={c.effect}>
-                <button type="button" disabled={held < c.cost} onClick={() => setHeld(n => changePool(pool, n, -c.cost))}>
-                  <span className="cost">{c.cost}</span> {c.effect}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      {tokens && bets && <TokenPanel tokens={tokens} bets={bets} />}
 
       {history.length > 1 && (
         <section className="panel" aria-label="Recent rolls">
@@ -183,7 +187,7 @@ export default function Roller({ auth, onHome }: { auth: Auth; onHome?: () => vo
         </div>
       )}
 
-      {/* Hidden on the tray, not unmounted, so the pool and the recent rolls are still there on the way back. */}
+      {/* Hidden on the tray, not unmounted, so your tokens and the recent rolls are still there on the way back. */}
       {roller && (
         <div id="roller-panel" role="tabpanel" aria-labelledby="tab-test" className="roller-panel" hidden={mode !== 'test'}>
           <CheckRoller key={roller.gameSet} roller={roller} />

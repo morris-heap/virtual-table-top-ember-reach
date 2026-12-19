@@ -1,4 +1,5 @@
 // What a GameSet's roller.json and about.json may say (VTTER-251), and that every shipped one can be used.
+import TOKENS from '../../../data/gamesets/emberreach/tokens.json'
 import { describe, expect, it } from 'vitest'
 import core from '../../../data/core.json'
 import shipped from '../../../data/gamesets/shipped.json'
@@ -15,7 +16,7 @@ describe('readRoller', () => {
     const r = read()()
     expect(r.check.start).toEqual({ name: 'Grim', dc: 9 })
     expect(r.check.modifier).toBeUndefined()
-    expect(r.pool).toBeUndefined()
+    expect(r.tokens).toBeUndefined()
   })
 
   it.each([
@@ -27,7 +28,7 @@ describe('readRoller', () => {
     ['a face the die lacks', { degrees: [degree({ natural: 13 }), degree({ id: 'y' })] }, /isn't a face of a d12/],
     ['no degree that fits everything', { degrees: [degree({ beatBy: 0 })] }, /must fit every roll/],
     ['a degree no roll could reach', { degrees: [degree({}), degree({ id: 'y' })] }, /only the last/],
-    ['a degree that gives to no pool', { degrees: [degree({ gives: 1 })] }, /pool it doesn't have/],
+    ['a degree that gives to no pool', { degrees: [degree({ gives: 'brass' })] }, /token it doesn't have/],
   ])('refuses %s', (_, check, message) => {
     expect(read(check)).toThrow(message)
   })
@@ -47,11 +48,11 @@ describe('the shipped GameSets', () => {
   })
 
   it("take Emberreach's numbers from data/core.json", () => {
-    const { check, pool } = rollerOf('emberreach')!
+    const { check, tokens } = rollerOf('emberreach')!
     expect(check.targets).toEqual(core.difficulties)
     expect(check.modifier!.dice).toEqual(core.plunderDice)
-    expect(pool!.max).toBe(core.heat.max)
-    expect(pool!.costs).toEqual(core.heat.costs)
+    expect(tokens!.spend.items).toEqual(TOKENS.spend.items)
+    expect(tokens!.bag).toEqual(TOKENS.bag)
     expect(aboutOf('emberreach').rulesVersion).toBe(core.version)
   })
 })
@@ -71,7 +72,7 @@ describe('the landing page', () => {
     expect(problems({ target: 'Nope' })).toEqual([expect.stringMatching(/target Nope/)])
     expect(problems({ natural: 21 })).toEqual([expect.stringMatching(/isn't a face/)])
     expect(problems({ inputs: {} })).toHaveLength(2)
-    expect(problems({ pool: core.heat.max + 1 })).toEqual([expect.stringMatching(/more pips/)])
+    expect(problems({ tokens: TOKENS.cap.base + TOKENS.cap.perLevel + 1 })).toEqual([expect.stringMatching(/more pips/)])
     expect(landingProblems(landing)).toEqual([expect.stringMatching(/roller.json/)])
   })
 

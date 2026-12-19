@@ -42,18 +42,6 @@
       { "cost": 3, "effect": "Instantly recover 1d8 + level Grit" }
     ]
   },
-  "$chipsComment": "Personal chips (Heat), core rules v0.31 §6.7 (decision 2026-12-14 chips-are-heat). Each hero holds them as counts by colour in a Game's live state (VTTER-87, docs/adr/0017-live-shared-table.md). The cap counts chips, not their worth, and Mythic chips sit outside it. The v0.9 shared `heat` pool above stays until the app moves to v0.31 (VTTER-170).",
-  "chips": {
-    "colours": [
-      { "id": "white", "worth": 1 },
-      { "id": "red", "worth": 2 },
-      { "id": "blue", "worth": 3 }
-    ],
-    "capBase": 5,
-    "capPerLevel": 1,
-    "mythicTotal": 2,
-    "sessionDraw": 3
-  },
   "$conditionsComment": "The conditions of core rules §6.9, by id. A hero's conditions are table state in a Game (VTTER-229, decision 2026-12-06), never on the hero record. Oathbreaks (§8.3) step d4 → d6 → d8, so a hero holds at most oathbreaks.max; one more is lost to chaos.",
   "conditions": ["prone", "grabbed", "blinded", "frightened", "aflame", "rooted", "stunned", "hidden"],
   "oathbreaks": { "max": 3 },

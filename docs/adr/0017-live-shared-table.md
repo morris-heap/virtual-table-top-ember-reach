@@ -110,6 +110,15 @@ A spent Oath, Oathbreaks, a Spark's stage, the Grudge and Bad Blood are table st
 the hero record has a field for each (VTTER-181, VTTER-186, VTTER-193; [decision 2026-12-08](../decisions/2026-12-08-write-back-v0-28.md)).
 Picking the next adventure, sessions and history are VTTER-230.
 
+## Amendment 2026-12-19: token actions (VTTER-217)
+
+`POST /games/:id/live` also takes `tokens: { action, … }`. The rules of a `tokens` property are the GameSet's
+`tokens.json`, which also holds their numbers, words and tints (`data/core.json` no longer does). Unlike other changes,
+the server works out the result, since a draw is random; the request still names only the action and what happened at the
+table. The item gains `pot` (tokens lost into it by character, and those held apart), and views send only the bag's and
+pot's counts. A GameSet with no `tokens.json` offers none of this. Results are entered by hand until rolls happen in a Game
+([decision](../decisions/2026-12-19-chips-in-the-app.md)).
+
 ## Alternatives considered
 
 - **Polling the REST API every second.** No new infrastructure, but a five-person table alone would use half the API's

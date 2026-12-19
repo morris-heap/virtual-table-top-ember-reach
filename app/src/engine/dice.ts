@@ -1,7 +1,7 @@
 // Rolling a GameSet's check (VTTER-251): one die plus what the player sets, against a target. The die, the modifier
-// dice, the degrees of result and the shared pool are the GameSet's own (data/gamesets/<id>/roller.json, read by
+// dice, the degrees of result and what a bet does are the GameSet's own (data/gamesets/<id>/roller.json, read by
 // roller.ts), so this file names none of them. Pure.
-import type { CheckDef, DegreeDef, PoolDef } from './roller.ts'
+import type { BetsDef, CheckDef, DegreeDef } from './roller.ts'
 
 export type Rng = () => number
 
@@ -68,8 +68,14 @@ export function rollCheck(check: CheckDef, input: CheckInput, rng: Rng = Math.ra
   return scoreCheck(check, natural, modDie, input)
 }
 
-/** The pool after adding (or spending) some: never below 0 or past its maximum. */
-export const changePool = (pool: PoolDef, held: number, by: number) => Math.min(pool.max, Math.max(0, held + by))
+/** A rolled degree after a bet's upgrade, if it has one for it. */
+export function upgraded(check: CheckDef, degree: DegreeDef, upgrade?: Record<string, string>): DegreeDef {
+  const to = upgrade?.[degree.id]
+  return check.degrees.find(d => d.id === to) ?? degree
+}
 
-/** The pool after a scene ends. */
-export const endScene = (pool: PoolDef, held: number) => (pool.emptiesAtSceneEnd ? 0 : held)
+/** How a bet staked before the roll came out, going by the degree actually rolled. */
+export function betResult(bets: BetsDef, degree: DegreeDef): 'won' | 'rode' | 'lost' {
+  if (!bets.wins.includes(degree.id)) return 'lost'
+  return bets.rides.includes(degree.id) ? 'rode' : 'won'
+}

@@ -5,11 +5,13 @@
 //
 // What a row shows comes from the Game's GameSet (data/gamesets/<id>/character.json; GameSet alignment, 2026-12-18): one
 // control per live property, by its type. So this page names no game's stats, and another GameSet needs no change here.
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
+import { tokensDefinition } from '../../api/src/tokens.ts'
 import type { EndResult, Game, LiveCharacter, LiveValue } from './api/types.ts'
 import { canTakeToken, liveDefinition, stepTokens, tokenCount, tokensOf, tokenWorth, type LiveProp } from './engine/live.ts'
 import { memberName } from './engine/game.ts'
 import { describeWriteBack } from './engine/writeBack.ts'
+import { CharacterActions, TableActions } from './TokenActions.tsx'
 import type { LiveTable as Live } from './useLiveTable.ts'
 
 const label = (p: LiveProp, id: string) => p.options.find(o => o.id === id)?.label ?? id
@@ -29,9 +31,9 @@ function Step({ label, value, show, canLower, canRaise, editable, onChange }: {
 }
 
 /** One live property's control, by its type. `who` names the row ("Ash", or nothing for the table's own values). */
-function Prop({ p, value, max, who, edit, characters, character, set }: {
+function Prop({ p, value, max, who, edit, characters, character, inPot, set }: {
   p: LiveProp; value: LiveValue | undefined; max: number | null; who: string; edit: boolean
-  characters: LiveCharacter[]; character?: LiveCharacter; set: (v: LiveValue) => void
+  characters: LiveCharacter[]; character?: LiveCharacter; inPot?: number; set: (v: LiveValue) => void
 }) {
   const name = who ? `${who} ${p.label}` : p.label
   const top = (n: number) => Math.min(p.limit, max ?? p.limit, n)
@@ -109,15 +111,15 @@ function Prop({ p, value, max, who, edit, characters, character, set }: {
     }
     case 'tokens': {
       const t = tokensOf(value)
-      const colours = [...p.colours.map(c => ({ id: c.id, label: c.label })), ...(p.apart ? [{ id: p.apart.id, label: p.apart.label }] : [])]
+      const colours = [...p.colours, ...(p.apart ? [p.apart] : [])]
       return (
         <div className="live-tokens" aria-label={name}>
           {colours.map(c => (
-            <span key={c.id} className={`live-token live-token-${c.id}`}>
+            <span key={c.id} className="live-token" style={c.tint && { background: c.tint.background, color: c.tint.text }}>
               {c.label}{' '}
               <Step
                 label={`${name} ${c.id}`} value={t[c.id] ?? 0}
-                canLower={(t[c.id] ?? 0) > 0} canRaise={character ? canTakeToken(p, character, c.id, characters) : true} editable={edit}
+                canLower={(t[c.id] ?? 0) > 0} canRaise={character ? canTakeToken(p, character, c.id, characters, inPot) : true} editable={edit}
                 onChange={n => set(stepTokens(t, c.id, n > (t[c.id] ?? 0) ? 1 : -1))}
               />
             </span>
@@ -132,15 +134,16 @@ function Prop({ p, value, max, who, edit, characters, character, set }: {
   }
 }
 
-function CharacterRow({ props, character, name, characters, set }: {
-  props: LiveProp[]; character: LiveCharacter; name: string; characters: LiveCharacter[]; set: (patch: Record<string, LiveValue>) => void
+function CharacterRow({ props, character, name, characters, inPot, set, children }: {
+  props: LiveProp[]; character: LiveCharacter; name: string; characters: LiveCharacter[]; inPot?: number
+  set: (patch: Record<string, LiveValue>) => void; children?: ReactNode
 }) {
   // Values that take a line of their own (sets and tokens) go under the row's short ones.
   const wide = (p: LiveProp) => p.type === 'set' || p.type === 'tokens'
   const one = (p: LiveProp) => (
     <Prop
       key={p.id} p={p} value={character.state[p.id]} max={character.max[p.id] ?? null} who={name} edit={character.canEdit}
-      characters={characters} character={character} set={v => set({ [p.id]: v })}
+      characters={characters} character={character} inPot={inPot} set={v => set({ [p.id]: v })}
     />
   )
   return (
@@ -148,6 +151,7 @@ function CharacterRow({ props, character, name, characters, set }: {
       <b>{name}</b>
       <div className="live-stats">{props.filter(p => !wide(p)).map(one)}</div>
       {props.filter(wide).map(one)}
+      {children}
     </li>
   )
 }
@@ -190,6 +194,7 @@ function EndAdventure({ end, gameSet }: { end: Live['end']; gameSet?: string }) 
 export default function LiveTable({ game, table }: { game: Game; table: Live }) {
   const { live, error, connected, change } = table
   const def = liveDefinition(live?.gameSet ?? game.gameSet)
+  const tokens = tokensDefinition(live?.gameSet ?? game.gameSet)
   const names = new Map(game.members.filter(m => m.character).map(m => [m.character!.id, m.character!.name]))
   const who = (playerId: string) => {
     const m = game.members.find(x => x.playerId === playerId)
@@ -217,14 +222,22 @@ export default function LiveTable({ game, table }: { game: Game; table: Live }) 
               ? <p className="muted">No characters at the table yet.</p>
               : (
                 <ul className="rows">
-                  {live.characters.map(h => (
-                    <CharacterRow
-                      key={h.characterId} props={def.character} character={h} name={names.get(h.characterId) ?? 'A character'} characters={live.characters}
-                      set={patch => void change({ character: { id: h.characterId, set: patch } })}
-                    />
-                  ))}
+                  {live.characters.map(h => {
+                    const name = names.get(h.characterId) ?? 'A character'
+                    return (
+                      <CharacterRow
+                        key={h.characterId} props={def.character} character={h} name={name} characters={live.characters}
+                        inPot={live.tokens?.apart} set={patch => void change({ character: { id: h.characterId, set: patch } })}
+                      >
+                        {tokens && h.canEdit && (
+                          <CharacterActions def={tokens} character={h} name={name} busy={table.busy} act={a => void change({ tokens: a })} />
+                        )}
+                      </CharacterRow>
+                    )
+                  })}
                 </ul>
               )}
+            {tokens && <TableActions def={tokens} live={live} names={names} busy={table.busy} act={a => void change({ tokens: a })} />}
             {live.lastChange && (
               <p className="fine">
                 Last change: {live.lastChange.what}

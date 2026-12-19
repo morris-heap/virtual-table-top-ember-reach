@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError, gamesApi } from './api/client.ts'
 import type { Game, LiveCharacter, LiveView } from './api/types.ts'
 import LiveTable from './LiveTable.tsx'
+import { readLiveDefinition, registerLiveDefinition } from '../../api/src/live-props.ts'
 import { HEARTBEAT_MS } from './engine/presence.ts'
 import { useLiveTable, type LiveTable as Live } from './useLiveTable.ts'
 import core from '../../data/core.json'
@@ -79,6 +80,57 @@ describe('LiveTable', () => {
   it('names who made the last change', () => {
     render(<LiveTable game={game} table={table(view({ lastChange: { playerId: 'EMBER-BBBBB', what: 'Dread set to 2', at: 't' } }))} />)
     expect(screen.getByText(/Dread set to 2 \(by Ben\)/)).toBeTruthy()
+  })
+})
+
+describe('token actions (VTTER-217)', () => {
+  const bag = { bag: { white: 20, red: 15, blue: 8 }, lost: { white: 0, red: 0, blue: 0 }, apart: 0 }
+  const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
+
+  it('lets a player act for their own character only, saying what happened', () => {
+    const change = vi.fn(async () => {})
+    const live = view({ tokens: bag, characters: [row(ANA_CHARACTER, true, { white: 3, red: 0, blue: 0, mythic: 0 }), row(BEN_CHARACTER, false)] })
+    render(<LiveTable game={game} table={table(live, change)} />)
+    expect(screen.queryByText(/Bryn: chips actions/)).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Start a session' })).toBeNull()
+    click('Bet: Lost')
+    expect(change).toHaveBeenLastCalledWith({ tokens: { action: 'bet', characterId: ANA_CHARACTER, colour: 'white', result: 'lost' } })
+    click('All in: miss')
+    expect(change).toHaveBeenLastCalledWith({ tokens: { action: 'allIn', characterId: ANA_CHARACTER, result: 'lost' } })
+    click('Stoke 2')
+    expect(change).toHaveBeenLastCalledWith({ tokens: { action: 'gain', characterId: ANA_CHARACTER, colour: 'red' } })
+  })
+
+  it('gives the GM the session, the gamble and the loot', () => {
+    const change = vi.fn(async () => {})
+    const live = view({ canSetTable: true, tokens: { ...bag, lost: { white: 1, red: 0, blue: 0 }, apart: 1 } })
+    render(<LiveTable game={game} table={table(live, change)} />)
+    expect(screen.getByText(/In the bag: 20 white, 15 red, 8 blue/)).toBeTruthy()
+    click('Start a session')
+    expect(change).toHaveBeenLastCalledWith({ tokens: { action: 'session' } })
+    fireEvent.change(screen.getByRole('combobox', { name: /target/ }), { target: { value: ANA_CHARACTER } })
+    click('Foe missed')
+    expect(change).toHaveBeenLastCalledWith({ tokens: { action: 'gamble', result: 'missed', characterId: ANA_CHARACTER } })
+    click("Villain's Mythic: Seize the moment")
+    expect(change).toHaveBeenLastCalledWith({ tokens: { action: 'villain', id: 'seize' } })
+    click('Villain beaten: win the pot')
+    expect(change).toHaveBeenLastCalledWith({ tokens: { action: 'loot' } })
+  })
+})
+
+describe('a GameSet with no token rules', () => {
+  it('offers no token actions', () => {
+    const undo = registerLiveDefinition(readLiveDefinition('plainset', {
+      leftPlay: { causes: [] }, live: { properties: [{ id: 'hull', label: 'Hull', type: 'count' }] }, table: { properties: [] },
+    }))
+    try {
+      const plain = view({ gameSet: 'plainset', table: {}, canSetTable: true, characters: [{ characterId: ANA_CHARACTER, canEdit: true, max: {}, state: { hull: 2 } }] })
+      const { container } = render(<LiveTable game={{ ...game, gameSet: 'plainset' }} table={table(plain)} />)
+      expect(screen.getByLabelText('Ash Hull 2')).toBeTruthy()
+      expect(container.querySelector('.token-actions, .token-table')).toBeNull()
+    } finally {
+      undo()
+    }
   })
 })
 

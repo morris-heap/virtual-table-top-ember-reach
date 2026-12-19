@@ -1,6 +1,7 @@
 // What a GameSet says about its check (VTTER-251): data/gamesets/<id>/roller.json, through data/gamesets/shipped.json.
 // This checks the file when it loads and names no game's words; dice.ts rolls it and Roller.tsx draws it. Pure.
 import shipped from '../../../data/gamesets/shipped.json'
+import { tokensDefinition, type TokensDef } from '../../../api/src/tokens.ts'
 import { isObject } from '../../../api/src/sheet-definition.ts'
 
 /** How a result is coloured. The styles ship with the app (index.css); a GameSet picks one for each degree. */
@@ -20,8 +21,8 @@ export interface DegreeDef {
   beatBy?: number
   /** Fits when the total is at most this much under the target. */
   missBy?: number
-  /** What it adds to the pool. */
-  gives: number
+  /** The colour of the token you take for it, if any. */
+  gives?: string
 }
 export interface CheckDef {
   name: string
@@ -37,18 +38,17 @@ export interface CheckDef {
   start: Target
   degrees: DegreeDef[]
 }
-export interface PoolDef {
-  label: string
-  title: string
-  max: number
-  emptiesAtSceneEnd: boolean
-  sceneEndHint?: string
-  costs: { cost: number; effect: string }[]
+/** What a bet does on this check, by colour. */
+export interface BetsDef {
+  /** The degrees that win a bet, and those whose winner keeps what they bet. */
+  wins: string[]
+  rides: string[]
+  colours: Record<string, { extraUp?: number; upgrade?: Record<string, string> }>
 }
-export interface RollerDef { gameSet: string; check: CheckDef; pool?: PoolDef; tray: string }
+export interface RollerDef { gameSet: string; check: CheckDef; tokens?: TokensDef; bets?: BetsDef; tray: string }
 
 /** Reads a GameSet's roller. Throws on anything the roller couldn't roll or draw, so a bad file fails its tests. */
-export function readRoller(gameSet: string, file: unknown): RollerDef {
+export function readRoller(gameSet: string, file: unknown, tokens = tokensDefinition(gameSet)): RollerDef {
   const bad = (message: string): never => { throw new Error(`${gameSet} roller: ${message}`) }
   const object = (v: unknown, what: string): Record<string, unknown> => (isObject(v) ? v : bad(`${what} must be an object`))
   const text = (v: unknown, what: string): string => (typeof v === 'string' && v ? v : bad(`${what} must be text`))
@@ -104,32 +104,34 @@ export function readRoller(gameSet: string, file: unknown): RollerDef {
       natural,
       beatBy: maybe(d.beatBy, `${id}.beatBy`, 0),
       missBy: maybe(d.missBy, `${id}.missBy`, 0),
-      gives: maybe(d.gives, `${id}.gives`, 0) ?? 0,
+      gives: d.gives === undefined ? undefined
+        : tokens?.prop.colours.some(c => c.id === d.gives) ? d.gives as string : bad(`${id}.gives a token it doesn't have`),
     }
   })
   const fitsAll = (d: DegreeDef) => d.natural === undefined && d.beatBy === undefined && d.missBy === undefined
   if (degrees.findIndex(fitsAll) !== degrees.length - 1) bad('the last degree, and only the last, must fit every roll')
 
-  let pool: PoolDef | undefined
-  if (raw.pool !== undefined) {
-    const p = object(raw.pool, 'pool')
-    pool = {
-      label: text(p.label, 'pool.label'),
-      title: text(p.title, 'pool.title'),
-      max: whole(p.max, 'pool.max', 1),
-      emptiesAtSceneEnd: p.emptiesAtSceneEnd === true,
-      sceneEndHint: p.sceneEndHint === undefined ? undefined : text(p.sceneEndHint, 'pool.sceneEndHint'),
-      costs: list(p.costs, 'pool.costs', 0).map(v => {
-        const cost = object(v, 'a cost')
-        return { cost: whole(cost.cost, 'a cost', 1), effect: text(cost.effect, 'a cost effect') }
-      }),
+  let bets: BetsDef | undefined
+  if (raw.bets !== undefined) {
+    if (!tokens) bad("bets need tokens, and it doesn't have any")
+    const b = object(raw.bets, 'bets')
+    const degree = (v: unknown, what: string) => (degrees.some(d => d.id === v) ? v as string : bad(`${what}: no degree ${String(v)}`))
+    bets = {
+      wins: list(b.wins, 'bets.wins').map(v => degree(v, 'bets.wins')),
+      rides: list(b.rides, 'bets.rides', 0).map(v => degree(v, 'bets.rides')),
+      colours: Object.fromEntries(Object.entries(object(b.colours, 'bets.colours')).map(([colour, v]) => {
+        if (!tokens!.bet.colours[colour]) bad(`bets.colours: ${colour} can't be bet`)
+        const c = object(v, `bets.${colour}`)
+        const upgrade = c.upgrade === undefined ? undefined : Object.fromEntries(
+          Object.entries(object(c.upgrade, `bets.${colour}.upgrade`)).map(([from, to]) => [degree(from, colour), degree(to, colour)]))
+        return [colour, { extraUp: maybe(c.extraUp, `bets.${colour}.extraUp`, 1), upgrade }]
+      })),
     }
   }
-  if (!pool && degrees.some(d => d.gives > 0)) bad("a degree gives to a pool it doesn't have")
-
   return {
     gameSet,
-    pool,
+    tokens,
+    bets,
     tray: text(raw.tray, 'tray'),
     check: {
       name: text(c.name, 'check.name'),

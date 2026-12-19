@@ -8,7 +8,7 @@ import { FRIEND_LIMITS, toFriendLists, type FriendEdge, type FriendIdentity, typ
 import { gameSetOfGame, parseGame, type GameDraft, type GameRecord } from './game.ts'
 import {
   apartElsewhere, applyCharacterSet, applyTableSet, clampToSheet, describeChange, emptyStage, emptyState, LIVE, maximaOf, normalizeCharacter,
-  normalizeTable, parseLiveChange, startingState, type CharacterLive, type LiveChangeRequest, type LiveNudge, type LiveState, type Stage,
+  normalizeTable, parseLiveChange, startingState, startingTable, type CharacterLive, type LiveChangeRequest, type LiveNudge, type LiveState, type Stage,
 } from './live.ts'
 import { liveDefinition } from './live-props.ts'
 import { friendMythosView, mythosView, parseMythos, type MythosDraft, type MythosRecord, type MythosRef, type MythosSummary } from './mythos.ts'
@@ -18,6 +18,7 @@ import { onlineIds, type PresenceRecord } from './presence.ts'
 import { DISPLAY_NAME_MAX, isPlayerId, NAME_SEARCH, parseProfilePatch, type FoundPlayer, type ProfilePatch, type ProfileRecord } from './profile.ts'
 import { friendSagaView, gameSetOfAdventure, parseSaga, sagaView, type OwnAdventure, type SagaDraft, type SagaRecord, type SagaSummary } from './saga.ts'
 import { leftPlayOnSave } from './left-play.ts'
+import { applyTokens, bagLeft, emptyPot, GM_ACTIONS, tokensDefinition } from './tokens.ts'
 import { parseSheet, tableCharacter, ValidationError, type CharacterRecord, type CharacterSheet, type CharacterSummary } from './sheet.ts'
 import { applyWriteBack, isEmpty, writeBackKey, writeBackOf, type WriteBackChange, type WriteBackPatch } from './write-back.ts'
 
@@ -198,6 +199,8 @@ export interface LiveDeps {
   nudge(gameId: string, memberIds: string[], message: LiveNudge): Promise<void>
   /** The WebSocket URL handed out with a ticket, or null where there is no socket (the local dev server). */
   socketUrl: string | null
+  /** For what the table draws at random. Tests inject their own. */
+  rng?: () => number
 }
 
 /**
@@ -585,7 +588,19 @@ function liveView(state: LiveState, game: GameRecord, characters: TableCharacter
   // Only the properties the GameSet lists, each copied: never a spread of what is stored.
   const pick = (from: Record<string, unknown>, props: { id: string }[]) =>
     Object.fromEntries(props.map(p => [p.id, structuredClone(from[p.id])]))
+  const tokens = tokensDefinition(gs)
+  const extra = state.pot ?? emptyPot()
+  // What is left to draw, and what the pot holds by colour: counts only.
+  const tokenView = tokens && {
+    bag: bagLeft(tokens, [
+      ...Object.values(state.characters).map(c => c.values[tokens.prop.id] as Record<string, number>),
+      ...Object.values(extra.lost),
+    ]),
+    lost: Object.fromEntries(tokens.prop.colours.map(c => [c.id, Object.values(extra.lost).reduce((n, l) => n + (l[c.id] ?? 0), 0)])),
+    apart: extra.apart,
+  }
   return {
+    ...(tokenView ? { tokens: tokenView } : {}),
     rev: state.rev,
     gameSet: gs,
     table: pick(state.table, def.table),
@@ -698,25 +713,56 @@ async function liveRoute(req: Request, game: GameRecord, sub: 'ticket' | 'end' |
   const gm = game.ownerId === owner
   const next: LiveState = { ...current, characters: { ...current.characters } }
   let characterName: string | undefined
+  let tokenLine: string | undefined
   if (change.kind === 'table') {
     if (!gm) throw new HttpError(403, 'Only the Game Master sets the table\'s values')
     next.table = applyTableSet(current.table, change.set)
   } else if (change.kind === 'stage') {
     if (!gm) throw new HttpError(403, 'Only the Game Master changes the stage')
     next.stage = { ...(await nextStage(change, game, deps)), rev: current.rev + 1 }
+  } else if (change.kind === 'tokens') {
+    const gs = gameSetOfGame(game)
+    const def = tokensDefinition(gs)!
+    const req = change.tokens
+    if (GM_ACTIONS.includes(req.action)) {
+      if (!gm) throw new HttpError(403, 'Only the Game Master does that')
+    } else {
+      const about = characters.find(h => 'characterId' in req && h.characterId === req.characterId)
+      if (!about) throw new HttpError(404, 'That character is not at this table')
+      if (about.memberId !== owner && !gm) throw new HttpError(403, "Only the character's player or the Game Master can change it")
+    }
+    const out = applyTokens(def, req, {
+      held: Object.fromEntries(Object.entries(current.characters).map(([id, c]) => [id, c.values[def.prop.id] as Record<string, number>])),
+      atTable: characters.map(h => h.characterId),
+      caps: Object.fromEntries(characters.map(h => [h.characterId, maximaOf(h.sheet, gs)[def.prop.id] ?? null])),
+      pot: current.table[def.pot.id] as number,
+      extra: current.pot ?? emptyPot(),
+      potStart: startingTable(game.memberIds.length, game.solo, gs)[def.pot.id] as number,
+    }, live.rng)
+    for (const [id, held] of Object.entries(out.held)) {
+      const c = next.characters[id]
+      next.characters[id] = { ...c, values: { ...c.values, [def.prop.id]: held } }
+    }
+    next.table = { ...current.table, [def.pot.id]: out.pot }
+    next.pot = out.extra
+    const name = characters.find(h => h.characterId === out.characterId)?.sheet.name
+    tokenLine = name ? `${name}: ${out.what}` : out.what
   } else {
     const character = characters.find(h => h.characterId === change.characterId)
     if (!character) throw new HttpError(404, 'That character is not at this table')
     if (character.memberId !== owner && !gm) throw new HttpError(403, "Only the character's player or the Game Master can change it")
     const gs = gameSetOfGame(game)
     const elsewhere = apartElsewhere(current.characters, change.characterId, gs)
+    // What the pot holds apart is out of the hands too.
+    const tokens = tokensDefinition(gs)
+    if (tokens?.prop.apart) elsewhere[tokens.prop.id] = (elsewhere[tokens.prop.id] ?? 0) + (current.pot?.apart ?? 0)
     next.characters[change.characterId] = applyCharacterSet(current.characters[change.characterId], change.set, maximaOf(character.sheet, gs), elsewhere, gs)
     characterName = character.sheet.name
   }
   const me = await deps.profiles.getOrCreate(owner)
   const at = new Date().toISOString()
   next.rev = current.rev + 1
-  next.lastChange = { playerId: me.playerId, what: describeChange(change, characterName, gameSetOfGame(game)), at }
+  next.lastChange = { playerId: me.playerId, what: tokenLine ?? describeChange(change, characterName, gameSetOfGame(game)), at }
   next.updatedAt = at
   if (!(await live.store.save(game.ownerId, game.id, next))) {
     // Someone else's change landed between our read and our write. Show them the state as it is now.
@@ -752,7 +798,7 @@ async function endRoute(req: Request, game: GameRecord, owner: string, live: Liv
   const me = await deps.profiles.getOrCreate(owner)
   const at = new Date().toISOString()
   const next: LiveState = {
-    ...current, rev: current.rev + 1, runId: crypto.randomUUID(), stage: { ...emptyStage(), rev: current.rev + 1 }, characters: {},
+    ...current, rev: current.rev + 1, runId: crypto.randomUUID(), stage: { ...emptyStage(), rev: current.rev + 1 }, characters: {}, pot: emptyPot(),
     lastChange: { playerId: me.playerId, what: 'The adventure ended', at }, updatedAt: at,
   }
   if (!(await live.store.save(game.ownerId, game.id, next))) {

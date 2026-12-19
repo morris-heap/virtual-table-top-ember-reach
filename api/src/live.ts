@@ -10,6 +10,7 @@ import {
   type LiveProp, type LiveValue,
 } from './live-props.ts'
 import { sheetMaxima, type Maxima } from './sheet-maxima.ts'
+import { BET_RESULTS, GAMBLE_RESULTS, tokensDefinition, type Pot, type TokenAction } from './tokens.ts'
 import { fail, int, obj, type CharacterSheet } from './sheet.ts'
 
 export const LIVE = gameData.live
@@ -56,6 +57,8 @@ export interface LiveState {
   /** The table's own values (the GameSet's table properties), set by the GM. */
   table: Record<string, LiveValue>
   stage: Stage
+  /** What the pot holds beyond its number (VTTER-217). Absent means empty. */
+  pot?: Pot
   /** By character id. Includes characters no longer at the table: a swapped-out character keeps its state (decision 2026-12-06, point 6). */
   characters: Record<string, CharacterLive>
   lastChange: LiveChange | null
@@ -73,7 +76,7 @@ export function maximaOf(sheet: CharacterSheet, gameSet: string = DEFAULT_GAMESE
 const maxFor = (p: LiveProp, max: Record<string, number | null>) => max[p.id] ?? null
 const startOf = (values: Record<string, LiveValue>, gameSet: string) => {
   const start: Record<string, LiveValue> = {}
-  for (const p of liveDefinition(gameSet).character) if (p.writeBack === 'list' || p.writeBack === 'ladder') start[p.id] = storedValue(p, values[p.id])
+  for (const p of liveDefinition(gameSet).character) if (p.writeBack && p.writeBack !== 'left-play') start[p.id] = storedValue(p, values[p.id])
   return start
 }
 
@@ -136,6 +139,7 @@ export type LiveChangeRequest =
   | { rev: number; kind: 'character'; characterId: string; set: Record<string, LiveValue> }
   /** `mapId` undefined means the scene's own stage map; null clears the stage; a UUID is the GM's choice off-script. */
   | { rev: number; kind: 'stage'; sceneId: string | null; mapId?: string | null }
+  | { rev: number; kind: 'tokens'; tokens: TokenAction }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 const SCENE_ID = /^[a-z0-9][a-z0-9-]{0,39}$/
@@ -159,9 +163,10 @@ export function parseLiveChange(body: unknown, gameSet: string = DEFAULT_GAMESET
   const def = liveDefinition(gameSet)
   const b = obj(body, 'body')
   const rev = int(b.rev, 'rev', 0, Number.MAX_SAFE_INTEGER)
-  const sent = (['table', 'character', 'stage'] as const).filter(k => b[k] !== undefined)
-  if (sent.length !== 1) fail('Send one of table, character or stage')
+  const sent = (['table', 'character', 'stage', 'tokens'] as const).filter(k => b[k] !== undefined)
+  if (sent.length !== 1) fail('Send one of table, character, stage or tokens')
   if (sent[0] === 'table') return { rev, kind: 'table', set: parseSet(obj(b.table, 'table'), def.table, 'table') }
+  if (sent[0] === 'tokens') return { rev, kind: 'tokens', tokens: parseTokenAction(obj(b.tokens, 'tokens'), gameSet) }
   if (sent[0] === 'stage') {
     const st = obj(b.stage, 'stage')
     let sceneId: string | null = null
@@ -180,6 +185,31 @@ export function parseLiveChange(body: unknown, gameSet: string = DEFAULT_GAMESET
   const character = obj(b.character, 'character')
   if (typeof character.id !== 'string' || !UUID.test(character.id)) fail('character.id must be a UUID')
   return { rev, kind: 'character', characterId: character.id.toLowerCase(), set: parseSet(obj(character.set, 'character.set'), def.character, 'character.set') }
+}
+
+/** Reads a token action, field by field. Whether it can be done is `applyTokens`' to say. */
+function parseTokenAction(t: Record<string, unknown>, gameSet: string): TokenAction {
+  if (!tokensDefinition(gameSet)) fail('This game has no tokens')
+  const word = (v: unknown, field: string) => (typeof v === 'string' && SCENE_ID.test(v) ? v : fail(`${field} must be a name`)) as string
+  const uuid = (v: unknown) => (typeof v === 'string' && UUID.test(v) ? v.toLowerCase() : fail('tokens.characterId must be a UUID')) as string
+  const one = <T extends string>(v: unknown, list: readonly T[], field: string) =>
+    (list.includes(v as T) ? v : fail(`${field} must be one of: ${list.join(', ')}`)) as T
+  switch (t.action) {
+    case 'session': case 'loot': return { action: t.action }
+    case 'gain': return { action: t.action, characterId: uuid(t.characterId), colour: word(t.colour, 'tokens.colour') }
+    case 'spend': case 'menu': return { action: t.action, characterId: uuid(t.characterId), id: word(t.id, 'tokens.id') }
+    case 'bet': return {
+      action: t.action, characterId: uuid(t.characterId), colour: word(t.colour, 'tokens.colour'),
+      result: one(t.result, BET_RESULTS, 'tokens.result'),
+    }
+    case 'allIn': return { action: t.action, characterId: uuid(t.characterId), result: one(t.result, ['won', 'lost'] as const, 'tokens.result') }
+    case 'gamble': return {
+      action: t.action, result: one(t.result, GAMBLE_RESULTS, 'tokens.result'),
+      ...(t.characterId === undefined || t.characterId === null ? {} : { characterId: uuid(t.characterId) }),
+    }
+    case 'villain': return { action: t.action, id: word(t.id, 'tokens.id') }
+    default: return fail('tokens.action is unknown') as never
+  }
 }
 
 /** What the other characters at the table hold apart, by property id. */
@@ -223,6 +253,8 @@ export function describeChange(change: LiveChangeRequest, characterName?: string
   if (change.kind === 'table') {
     return Object.entries(change.set).map(([id, v]) => `${def.table.find(p => p.id === id)?.label ?? id} set to ${String(v)}`).join(', ')
   }
+  // A token action's line says what happened, so the handler writes it from the outcome.
+  if (change.kind === 'tokens') return characterName ?? ''
   // Never the scene's title or id: every member reads this line.
   if (change.kind === 'stage') return 'The stage changed'
   return `${characterName ?? 'A character'}: ${labels(def.character, change.set).join(', ')} changed`
