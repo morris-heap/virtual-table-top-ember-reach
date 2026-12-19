@@ -10,7 +10,8 @@
  *
  * Wired to PreToolUse (can block) and PostToolUse (warns only). The GameSet guard (tools/gameset-guard, locked rule
  * 2026-12-18) runs before an Edit or Write and blocks one that adds a game word or a game's /data file to shared code;
- * CI runs the same check on the whole repo.
+ * It also blocks an edit that adds a key to a shared data file (data/*.json, outside data/gamesets/): new game data goes
+ * in the GameSet folder (tools/gameset-guard/data-keys.mjs, VTTER-256). CI runs the same checks on the whole repo.
  * Exit 2 blocks the call and shows stderr to the model; exit 0 allows it.
  * Anything unrecognized, malformed or unexpected exits 0.
  */
@@ -152,6 +153,13 @@ async function checkGameSet(filePath, input, cwd) {
       'tools/gameset-guard/allow.json only shrinks, and only through `node tools/gameset-guard/check.mjs --prune`.\n  ' + g.RULE
     ];
   }
+  if (rel === 'tools/gameset-guard/data-keys.json') {
+    return [
+      'tools/gameset-guard/data-keys.json only shrinks, and only through `node tools/gameset-guard/check.mjs --prune`.'
+    ];
+  }
+  const d = await importData(root);
+  if (d && d.sharedData(rel)) return checkSharedData(d, rel, input, root);
   if (!g.inScope(rel)) return [];
   const pairs = Array.isArray(input.edits)
     ? input.edits.map((e) => [e.old_string || '', e.new_string || ''])
@@ -170,6 +178,54 @@ async function checkGameSet(filePath, input, cwd) {
   if (!found.words.size && !found.data.size) return [];
   const what = [...[...found.words].map((w) => `"${w}"`), ...[...found.data].map((f) => `data/${f}`)].join(', ');
   return [`${rel} would name ${what}.\n  ${g.RULE}`];
+}
+
+async function importData(root) {
+  const url = require('url').pathToFileURL(require('path').join(root, 'tools/gameset-guard/data-keys.mjs')).href;
+  try {
+    return await import(url);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The file a Write, Edit or MultiEdit would leave behind, or null when it can't be worked out (the hook then lets the
+ * edit through and CI checks it).
+ */
+function afterEdit(abs, input) {
+  if (typeof input.content === 'string' && !Array.isArray(input.edits) && input.old_string === undefined) return input.content;
+  let text;
+  try {
+    text = fs.readFileSync(abs, 'utf8');
+  } catch {
+    return null;
+  }
+  const edits = Array.isArray(input.edits) ? input.edits : [input];
+  for (const e of edits) {
+    const from = e.old_string || '';
+    const to = typeof e.new_string === 'string' ? e.new_string : '';
+    if (!from || !text.includes(from)) return null;
+    text = e.replace_all ? text.split(from).join(to) : text.replace(from, () => to);
+  }
+  return text;
+}
+
+/** Block an edit that adds a key to a shared data file. A key already there (in the file or data-keys.json) passes. */
+function checkSharedData(d, rel, input, root) {
+  const abs = require('path').resolve(root, rel);
+  const after = afterEdit(abs, input);
+  if (after === null) return [];
+  const file = rel.slice('data/'.length);
+  let before = [];
+  try {
+    before = d.addedKeys(file, fs.readFileSync(abs, 'utf8'), d.readDataKeys());
+  } catch {
+    // a new file: every key is new
+  }
+  const added = d.addedKeys(file, after, d.readDataKeys()).filter((k) => !before.includes(k));
+  if (!added.length) return [];
+  return [`${rel} would gain ${added.map((k) => `"${k}"`).join(', ')}.\n  ${d.DATA_RULE}`];
 }
 
 async function main() {

@@ -1,6 +1,7 @@
 name: GameSet guard
 
-# The locked GameSet rule (2026-12-18, VTTER-249): shared code names no game. See tools/gameset-guard/guard.mjs.
+# The locked GameSet rule (2026-12-18, VTTER-249): shared code names no game (tools/gameset-guard/guard.mjs), and
+# shared data files gain no game keys (tools/gameset-guard/data-keys.mjs, VTTER-256).
 on:
   pull_request:
     paths: ['api/**', 'app/**', 'tools/**', 'data/**', '.github/workflows/gameset-guard.yml']
@@ -30,12 +31,15 @@ jobs:
         with:
           node-version: 22
       - run: npm test
-      - name: Shared code names no new game words, and the allow-list only shrinks
+      - name: Shared code names no new game words, shared data gains no new keys, and both lists only shrink
         env:
           BASE_REF: ${{ github.base_ref }}
         run: |
+          args=()
           if [ -n "$BASE_REF" ] && git show "origin/$BASE_REF:tools/gameset-guard/allow.json" > "$RUNNER_TEMP/base-allow.json" 2>/dev/null; then
-            node check.mjs --base "$RUNNER_TEMP/base-allow.json"
-          else
-            node check.mjs
+            args+=(--base "$RUNNER_TEMP/base-allow.json")
           fi
+          if [ -n "$BASE_REF" ] && git show "origin/$BASE_REF:tools/gameset-guard/data-keys.json" > "$RUNNER_TEMP/base-data-keys.json" 2>/dev/null; then
+            args+=(--base-data "$RUNNER_TEMP/base-data-keys.json")
+          fi
+          node check.mjs "${args[@]}"
