@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import emberreach from '../../data/gamesets/emberreach/map.json'
 import { registerGameSet } from '../src/gameset.ts'
 import mapData from '../../data/map.json'
@@ -287,7 +287,7 @@ describe('materials and GameSets (VTTER-127)', () => {
   })
 
   it('keeps the GameSet a map was made for, and checks properties against it', async () => {
-    const remove = registerGameSet({ id: 'test-set', properties: [{ name: 'slick', value: { type: 'flag' } }], materials: {} })
+    const remove = registerGameSet({ id: 'test-set', types: [{ id: 'mud', kind: 'space', material: 'mud' }], properties: [{ name: 'slick', value: { type: 'flag' } }], materials: {} })
     try {
       const { call } = world()
       const other = { schemaVersion: 2, gameSet: 'test-set', name: 'Yard', size: 'small', width: 30, height: 30,
@@ -298,7 +298,7 @@ describe('materials and GameSets (VTTER-127)', () => {
       expect((await changed.json()).error).toMatch(/can't be changed/)
       expect(parseMap(other).objects[0].props).toEqual({ slick: true })
       expect(() => parseMap({ ...other, gameSet: 'emberreach' })).toThrow(/not a known property/)
-      expect(() => parseMap({ ...other, objects: forge().objects })).toThrow(/not a known property/)
+      expect(() => parseMap({ ...other, objects: forge().objects })).toThrow(/not a known map type/)
     } finally {
       remove()
     }
@@ -400,8 +400,66 @@ describe('traps and a starting open or closed state (VTTER-129)', () => {
   })
 
   it('knows every trap type the app offers', () => {
-    const traps = mapData.types.filter(t => t.kind === 'static' && (t as { props?: Record<string, unknown> }).props?.hazard)
+    const traps = emberreach.types.filter(t => t.kind === 'static' && (t as { props?: Record<string, unknown> }).props?.hazard)
     expect(traps.map(t => t.id).sort()).toEqual(['dart-trap', 'falling-block', 'pressure-plate', 'snare', 'spike-pit'])
+  })
+})
+
+describe("each GameSet's own types (VTTER-141)", () => {
+  // A made-up game: what a map can hold, what fights and what is secret are its own.
+  const TUGS = {
+    id: 'tugs', materials: {},
+    properties: [{ name: 'sunken', value: { type: 'flag' }, effect: 'secret' }],
+    types: [
+      { id: 'lagoon', kind: 'space', material: 'water' },
+      { id: 'reef', kind: 'static', material: 'rock', props: { sunken: true } },
+      { id: 'tug', kind: 'entity', ref: { field: 'tug' } },
+      { id: 'gull', kind: 'entity', combat: false },
+    ],
+  }
+  const tugMap = (objects: RawObject[]) => ({ schemaVersion: 2, gameSet: 'tugs', name: 'Bay', size: 'small', width: 10, height: 10, objects })
+  let remove = () => {}
+  beforeEach(() => { remove = registerGameSet(TUGS) })
+  afterEach(() => remove())
+  const lagoon: RawObject = { id: 'l', kind: 'space', type: 'lagoon', at: [0, 100] }
+
+  it('refuses an Emberreach type on its map, and its type on an Emberreach map', () => {
+    expect(parseMap(tugMap([lagoon])).objects[0].type).toBe('lagoon')
+    expect(() => parseMap(tugMap([{ id: 'v', kind: 'enclosure', type: 'village', at: [0, 4] }]))).toThrow(/not a known map type/)
+    expect(() => parseMap({ ...tugMap([lagoon]), gameSet: 'emberreach' })).toThrow(/not a known map type/)
+  })
+
+  it('keeps what an Entity points at only under a field the game uses, on a type that points', () => {
+    const tug: RawObject = { id: 't', kind: 'entity', type: 'tug', at: [5, 1], ref: { tug: 'Marigold', foe: 'Unwoken Sentry' } }
+    expect(parseMap(tugMap([tug])).objects[0].ref).toEqual({ tug: 'Marigold' })
+    expect(() => parseMap(tugMap([{ ...tug, type: 'gull' }]))).toThrow(/points at something/)
+  })
+
+  it('shows a player what its own types say: no fighting Entity, nothing secret by type, no note', () => {
+    const view = playerViewOfMap(parseMap(tugMap([
+      { ...lagoon, note: 'Shallow at noon' },
+      { id: 't', kind: 'entity', type: 'tug', on: 'l', at: [5, 1], ref: { tug: 'Marigold' } },
+      { id: 'g', kind: 'entity', type: 'gull', on: 'l', at: [6, 1] },
+      { id: 'r', kind: 'static', type: 'reef', on: 'l', at: [7, 1] },
+    ])))
+    expect(view.objects.map(o => o.id)).toEqual(['l', 'g'])
+    expect(JSON.stringify(view)).not.toMatch(/Marigold|noon|reef/)
+  })
+
+  it('keeps an object of a type the GameSet no longer has from players, with everything on it', () => {
+    const stored = parseMap(tugMap([lagoon])) as MapRecord
+    stored.objects.push({ id: 'x', kind: 'static', type: 'lost-type', at: [3, 1] }, { id: 'y', kind: 'space', type: 'lagoon', on: 'x', at: [4, 1] })
+    expect(playerViewOfMap(stored).objects.map(o => o.id)).toEqual(['l'])
+  })
+
+  it('saves a Fissionbreak map with a Factory and a Frame, and hides the Frame from players', () => {
+    const m = parseMap({ ...tugMap([
+      { id: 'f', kind: 'enclosure', type: 'factory', at: [0, 4] },
+      { id: 'm', kind: 'entity', type: 'frame', at: [9, 1], ref: { frame: 'Cadmium' } },
+      { id: 'd', kind: 'space', type: 'concrete', at: [20, 5] },
+    ]), gameSet: 'fissionbreak' })
+    expect(m.objects[1].ref).toEqual({ frame: 'Cadmium' })
+    expect(playerViewOfMap(m).objects.map(o => o.id)).toEqual(['f', 'd'])
   })
 })
 
@@ -433,7 +491,7 @@ describe('map editor refinements (VTTER-207)', () => {
   })
 
   it('refuses a foe or NPC reference on Wildlife, since it has no stats', () => {
-    expect(() => parseMap(objects([{ ...deer, ref: { foe: 'Unwoken Sentry' } }]))).toThrow(/only for an Entity that can fight/)
+    expect(() => parseMap(objects([{ ...deer, ref: { foe: 'Unwoken Sentry' } }]))).toThrow(/only for an Entity that points at something/)
   })
 
   it('accepts a variant of what the object is made of, not of its type: a stone altar can be marble', () => {

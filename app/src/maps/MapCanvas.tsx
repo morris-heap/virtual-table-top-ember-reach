@@ -6,11 +6,12 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { edgeAt, edgeSegment, hexAt, hexCenter, hexCorners, indexOf, type Grid } from '../engine/hex.ts'
 import {
-  artKey, artOf, floorGroups, rectRing, shapeParts, boundsOf, bridgeDeck, drawOrder, frameOf, guideOf, openLeaf, portalLength, portalSize, TOKEN_RADIUS, WALL_WIDTH, pickedLook, variantColor, scatterDecor, snapChain, snapSegment, snapToRings, onWall, type Bridge, type Guide, smoothRing, traceOutline, type Art, type Decor, type Pt, type Ring, type Texture,
+  artKey, artOf, floorGroups, rectRing, shapeParts, boundsOf, bridgeDeck, drawOrder, frameOf, guideOf, openLeaf, portalLength, portalSize, TOKEN_RADIUS, WALL_WIDTH, groundLook, materialLook, pickedLook, variantColor, scatterDecor, snapChain, snapSegment, snapToRings, onWall, type Bridge, type Guide, smoothRing, traceOutline, type Art, type Decor, type Pt, type Ring, type Texture,
   DOOR_LOOK, DOOR_THICK, doorPanels, doorSpans, KEYHOLE, openLeaves, type Box, type DoorSpan,
 } from '../engine/mapArt.ts'
 import { isLocked, isSecret, isTrap, startsOpen, typeDef, type MapDoc, type MapObject, type Shape } from '../engine/mapModel.ts'
 import { areaRing, isArea, lineParts, moveHandle, shapeFromDrag, shapeFromPoints, shapeHandles, type ShapeTool } from '../engine/mapShape.ts'
+import type { SymbolId } from '../engine/gameSets.ts'
 import { portalJumps } from '../engine/mapRules.ts'
 import { fitView, markOf, panBy, pinchStep, visibleRange, zoomAt, type Paint, type View } from '../engine/mapView.ts'
 import { decodeRuns } from '../engine/runs.ts'
@@ -68,13 +69,13 @@ function build(a: Art, key: string): Built {
     const b = boundsOf([...a.lines, ...(a.rings ?? [])])
     return { key, a, shape, lines: a.lines.length ? lines : null, bbox: { x0: b.x0 - 1, y0: b.y0 - 1, x1: b.x1 + 1, y1: b.y1 + 1 } }
   }
-  if (a.kind === 'edges' || a.kind === 'trail') {
+  if (a.kind === 'edges' || a.kind === 'dashes') {
     const lines = new Path2D()
     addLines(lines, a.lines)
     return { key, a, shape: null, lines, bbox: boundsOf(a.lines) }
   }
-  if (a.kind === 'bridge') {
-    const { cx, cy, half } = a.bridge
+  if (a.kind === 'deck') {
+    const { cx, cy, half } = a.deck
     return { key, a, shape: null, lines: null, bbox: { x0: cx - half - 1, y0: cy - half - 1, x1: cx + half + 1, y1: cy + half + 1 } }
   }
   if (a.kind === 'hatch') {
@@ -332,7 +333,7 @@ function drawDoor(ctx: CanvasRenderingContext2D, d: DoorSpan, look: { ink: strin
 }
 
 /** A door, gate, window or opening drawn across its edge, in world units. */
-function drawPortal(ctx: CanvasRenderingContext2D, [a, b]: [Pt, Pt], type: string, c: { ink: string; fill: string; accent: string; gm: string; empty: string }, open = false) {
+function drawPortal(ctx: CanvasRenderingContext2D, [a, b]: [Pt, Pt], symbol: SymbolId | undefined, c: { ink: string; fill: string; accent: string; gm: string; empty: string }, open = false) {
   const mx = (a[0] + b[0]) / 2
   const my = (a[1] + b[1]) / 2
   const angle = Math.atan2(b[1] - a[1], b[0] - a[0])
@@ -341,17 +342,17 @@ function drawPortal(ctx: CanvasRenderingContext2D, [a, b]: [Pt, Pt], type: strin
   ctx.translate(mx, my)
   ctx.rotate(angle)
   // How much of the gap the symbol fills, and how thick it is (portalSize, VTTER-128).
-  const { thick } = portalSize(type)
-  const half = portalLength(type, len) / 2
+  const { thick } = portalSize(symbol)
+  const half = portalLength(symbol, len) / 2
   const t = thick / 2
   ctx.lineWidth = 0.05
   ctx.strokeStyle = c.ink
   // Starting open (VTTER-129): a door or gate has swung 90° on its hinge, leaving the doorway clear between two
   // jambs; a portcullis is raised, shown as a faint dashed line where its bars come down.
-  if (open && (type === 'secret-door' || type === 'gate')) {
+  if (open && (symbol === 'secret-panel' || symbol === 'bars')) {
     const leaf = openLeaf(half * 2)
     ctx.lineCap = 'round'
-    ctx.strokeStyle = type === 'secret-door' ? c.gm : c.ink
+    ctx.strokeStyle = symbol === 'secret-panel' ? c.gm : c.ink
     ctx.lineWidth = 0.07
     ctx.beginPath()
     for (const x of [-half, half]) { ctx.moveTo(x, -t); ctx.lineTo(x, t) }
@@ -362,13 +363,13 @@ function drawPortal(ctx: CanvasRenderingContext2D, [a, b]: [Pt, Pt], type: strin
     ctx.arc(leaf.arc.cx, leaf.arc.cy, leaf.arc.r, leaf.arc.from, leaf.arc.to)
     ctx.stroke()
     ctx.setLineDash([])
-    ctx.lineWidth = type === 'gate' ? 0.07 : thick * 0.6
-    ctx.strokeStyle = type === 'gate' ? c.ink : c.fill
+    ctx.lineWidth = symbol === 'bars' ? 0.07 : thick * 0.6
+    ctx.strokeStyle = symbol === 'bars' ? c.ink : c.fill
     ctx.beginPath()
     ctx.moveTo(leaf.hinge[0], leaf.hinge[1])
     ctx.lineTo(leaf.tip[0], leaf.tip[1])
     ctx.stroke()
-    if (type !== 'gate') {
+    if (symbol !== 'bars') {
       ctx.strokeStyle = c.ink
       ctx.lineWidth = 0.03
       ctx.stroke()
@@ -376,7 +377,7 @@ function drawPortal(ctx: CanvasRenderingContext2D, [a, b]: [Pt, Pt], type: strin
     ctx.restore()
     return
   }
-  if (open && type === 'portcullis') {
+  if (open && symbol === 'raised-bars') {
     ctx.strokeStyle = c.ink
     ctx.globalAlpha = 0.45
     ctx.setLineDash([0.08, 0.08])
@@ -390,12 +391,12 @@ function drawPortal(ctx: CanvasRenderingContext2D, [a, b]: [Pt, Pt], type: strin
     ctx.restore()
     return
   }
-  switch (type) {
-    case 'secret-door':
+  switch (symbol) {
+    case 'secret-panel':
       // A secret door keeps its old look (a door is drawn by drawDoor, VTTER-208).
       ctx.fillStyle = c.fill
       ctx.fillRect(-half, -t, half * 2, thick)
-      if (type === 'secret-door') { ctx.strokeStyle = c.gm; ctx.setLineDash([0.08, 0.06]) }
+      if (symbol === 'secret-panel') { ctx.strokeStyle = c.gm; ctx.setLineDash([0.08, 0.06]) }
       ctx.strokeRect(-half, -t, half * 2, thick)
       ctx.setLineDash([])
       // A line down the middle where the door's leaves meet.
@@ -404,15 +405,15 @@ function drawPortal(ctx: CanvasRenderingContext2D, [a, b]: [Pt, Pt], type: strin
       ctx.lineTo(0, t)
       ctx.stroke()
       break
-    case 'gate':
-    case 'portcullis': {
+    case 'bars':
+    case 'raised-bars': {
       ctx.lineWidth = 0.07
       ctx.lineCap = 'round'
       ctx.beginPath()
       ctx.moveTo(-half, 0)
       ctx.lineTo(half, 0)
       // Bars across the full gap, closer together on a portcullis.
-      const bars = Math.max(3, Math.round((half * 2) / (type === 'portcullis' ? 0.12 : 0.24)) + 1)
+      const bars = Math.max(3, Math.round((half * 2) / (symbol === 'raised-bars' ? 0.12 : 0.24)) + 1)
       for (let k = 0; k < bars; k++) {
         const x = -half + (k * half * 2) / (bars - 1)
         ctx.moveTo(x, -t)
@@ -421,8 +422,8 @@ function drawPortal(ctx: CanvasRenderingContext2D, [a, b]: [Pt, Pt], type: strin
       ctx.stroke()
       break
     }
-    case 'window':
-    case 'arrow-slit':
+    case 'pane':
+    case 'slit':
       ctx.fillStyle = 'rgba(190, 220, 235, .95)'
       ctx.fillRect(-half, -t, half * 2, thick)
       ctx.strokeRect(-half, -t, half * 2, thick)
@@ -549,7 +550,7 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, edg
     const line = color('grid', 'rgba(0,0,0,.08)')
     const gm = color('gm', '#6b4fa3')
     const sel = css(c, '--accent', '#d9531e')
-    const wall = color('wall', '#3b302a')
+    const wall = color('edge', '#3b302a')
     const portal = color('portal', '#d9531e')
     const ink = css(c, '--text', '#2a2420')
     const s = view.size
@@ -561,8 +562,14 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, edg
     /** The colour of the material the author picked for an object, if they picked one. */
     const picked = (o: MapObject) => {
       const look = pickedLook(o, map.gameSet)
-      return look ? materialColor(c, look) : variantColor(o)
+      return look ? materialColor(c, look) : variantColor(o, map.gameSet)
     }
+    /** The colour of ground: what was picked, else its material's where its type names no texture (VTTER-141). */
+    const groundColor = (o: MapObject) => {
+      const look = groundLook(o, map.gameSet)
+      return picked(o) ?? (look && materialColor(c, look))
+    }
+    const typeOf = (o: MapObject) => typeDef(o.type, map.gameSet)
 
     // Screen space for the background, grid and marks; world space (1 unit = 1 hex radius) for the art.
     const screen = () => ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
@@ -575,7 +582,7 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, edg
     const live = new Set<string>()
     for (const o of order) {
       live.add(o.id)
-      const key = artKey(grid, o, mapId, map.objects)
+      const key = artKey(grid, o, mapId, map.objects, map.gameSet)
       const had = art.current.get(o.id)
       if (had?.key === key && had.a.o === o) continue
       if (had?.key === key) { art.current.set(o.id, { ...had, a: { ...had.a, o } as Art }); continue }
@@ -658,7 +665,7 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, edg
           lines.set(a.o.id, p)
         } else if (a.kind === 'portal') {
           const line = wallOf(a.o)
-          if (a.o.type === 'door') {
+          if (typeOf(a.o)?.symbol === 'panel') {
             // Joined edges make one door, drawn once across them all (VTTER-208); on a drawn wall, laid on its line.
             doors.set(a.o.id, line ? doorSpans(onWall(a.segments, line), []) : doorSpans(a.segments, guidesFor(a.o)))
           } else {
@@ -695,7 +702,7 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, edg
     for (const b of drawn) {
       const a = b.a
       if (a.kind !== 'shape' && a.kind !== 'route') continue
-      const bc = picked(a.o) ?? base(a.texture)
+      const bc = groundColor(a.o) ?? base(a.texture)
       const fill = flat ? bc : textures.current.pattern(ctx, a.texture, bc)
       const shared = snapped.current.floors.get(a.o.id)
       if (shared) {
@@ -790,8 +797,9 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, edg
     for (const b of drawn) {
       const a = b.a
       const ink2 = a.o.id === selectedId ? sel : a.o.gmOnly ? gm : shade(base('wood'), -0.55)
-      const deck = picked(a.o) ?? base('wood')
-      if (a.kind === 'bridge') drawBridge(ctx, a.bridge, deck, ink2)
+      const made = materialLook(a.o, map.gameSet)
+      const deck = picked(a.o) ?? (made ? materialColor(c, made) : base('wood'))
+      if (a.kind === 'deck') drawBridge(ctx, a.deck, deck, ink2)
       else if (a.kind === 'hatch') for (const c of a.centres) drawHatch(ctx, c, deck, ink2, startsOpen(a.o, map.gameSet))
     }
 
@@ -818,10 +826,10 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, edg
       const a = b.a
       const path = a.kind === 'edges' ? snapped.current.lines.get(a.o.id) ?? b.lines : null
       if (a.kind !== 'edges' || !path) continue
-      const fence = a.o.type === 'fence'
+      const dashed = typeOf(a.o)?.symbol === 'dashed'
       ctx.strokeStyle = a.o.id === selectedId ? sel : a.o.gmOnly ? gm : picked(a.o) ?? wall
-      ctx.lineWidth = fence ? 0.1 : WALL_WIDTH
-      if (fence) ctx.setLineDash([0.32, 0.12])
+      ctx.lineWidth = dashed ? 0.1 : WALL_WIDTH
+      if (dashed) ctx.setLineDash([0.32, 0.12])
       ctx.stroke(path)
       ctx.setLineDash([])
     }
@@ -829,7 +837,7 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, edg
 
     // Patrols (VTTER-207): a thin dashed line in the GM colour along the path the patrol walks.
     for (const b of drawn) {
-      if (b.a.kind !== 'trail' || !b.lines) continue
+      if (b.a.kind !== 'dashes' || !b.lines) continue
       ctx.strokeStyle = b.a.o.id === selectedId ? sel : gm
       ctx.lineWidth = 0.09
       ctx.setLineDash([0.28, 0.18])
@@ -842,7 +850,7 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, edg
       const a = b.a
       if (a.kind !== 'portal') continue
       const locked = isLocked(a.o, map.gameSet)
-      if (a.o.type === 'door') {
+      if (typeOf(a.o)?.symbol === 'panel') {
         // A door's look is its own (VTTER-208); a Material the author picked colours it.
         const own = picked(a.o)
         const look = {
@@ -855,7 +863,7 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, edg
         continue
       }
       for (const seg of snapped.current.segs.get(a.o.id) ?? a.segments) {
-        drawPortal(ctx, seg, a.o.type, {
+        drawPortal(ctx, seg, typeOf(a.o)?.symbol, {
           ink: a.o.id === selectedId ? sel : a.o.gmOnly ? gm : ink,
           fill: picked(a.o) ?? base('wood'), accent: portal, gm, empty,
         }, startsOpen(a.o, map.gameSet))
@@ -944,13 +952,13 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, edg
         ctx.arc(px, py, s * TOKEN_RADIUS * scale, 0, Math.PI * 2)
         const made = picked(o)
         ctx.fillStyle = o.id === selectedId ? sel : made
-          ?? (typeDef(o.type)?.pairs ? gm : o.kind === 'entity' ? color(o.type === 'foe' ? 'foe' : 'npc', '#a3322a') : color('mark', '#fff'))
+          ?? (typeOf(o)?.pairs ? gm : o.kind === 'entity' ? color(typeOf(o)?.color ?? 'other', '#a3322a') : color('mark', '#fff'))
         ctx.fill()
         ctx.strokeStyle = o.gmOnly ? gm : ink
         ctx.lineWidth = 1.5
         ctx.stroke()
-        ctx.fillStyle = o.kind === 'entity' || o.id === selectedId || typeDef(o.type)?.pairs ? '#fff' : ink
-        ctx.fillText(markOf(o), px, py + 1)
+        ctx.fillStyle = o.kind === 'entity' || o.id === selectedId || typeOf(o)?.pairs ? '#fff' : ink
+        ctx.fillText(markOf(o, map.gameSet), px, py + 1)
         if (isLocked(o, map.gameSet)) drawPadlock(ctx, px + s * TOKEN_RADIUS * scale * 0.8, py - s * TOKEN_RADIUS * scale * 0.8, s * 0.3, ink)
         if (o.kind === 'static' && startsOpen(o, map.gameSet)) {
           // Something that opens and starts open (a chest, VTTER-129): its lid stands up behind it.

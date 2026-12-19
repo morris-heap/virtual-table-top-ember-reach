@@ -1,7 +1,7 @@
 // The selected object's properties (docs/mockups/map-editor.html). Every value is checked against the
-// catalog in data/map.json. Movement properties are tagged "acts now"; the rest "acts later" or "describes".
+// map's GameSet (data/gamesets/<id>/map.json). Movement properties are tagged "acts now"; the rest "acts later" or "describes".
 import { useState } from 'react'
-import { gameSetOf, materialOf, materialsOf } from '../engine/gameSets.ts'
+import { gameSetOf, materialOf, materialsOf, type MapModifier } from '../engine/gameSets.ts'
 import {
   chainOf, effectiveCovers, footprint, isPatrol, KIND_LABELS, linkPortals, MAP_LIMITS, materialIdOf, objectLabel, patrolOf, picksMaterial,
   propertyAllowed, propertyDef, setPatrol, sourcedProps, STATIC_SIZES, typeDef, typesOfKind, variantLabel, variantSetOf,
@@ -15,12 +15,13 @@ const ACTS_LABEL = { now: 'acts now', later: 'acts later', describes: 'describes
 
 /**
  * The variant dropdown, grouped by classification (VTTER-207). It follows what the object is made of (a stone altar:
- * marble; a wooden table: oak), or Wildlife's Animal list. Renders nothing when there is no set.
+ * marble; a wooden table: oak), or its type's own list. Renders nothing when there is no set.
  */
-export function VariantSelect({ object, value, onChange }: {
+export function VariantSelect({ object, gameSet, value, onChange }: {
+  gameSet: string | undefined;
   object: Pick<MapObject, 'kind' | 'type' | 'material'>; value: string | undefined; onChange(v: string | undefined): void
 }) {
-  const set = variantSetOf(object)
+  const set = variantSetOf(object, gameSet)
   if (!set) return null
   return (
     <label className="field map-type">
@@ -48,6 +49,17 @@ export function SizeSelect({ value, onChange }: { value: string | undefined; onC
       </select>
     </label>
   )
+}
+
+/** A modifier in words: "Cooling +2", "Speed at most 1". */
+function modifierText(m: MapModifier): string {
+  const on = m.on.charAt(0).toUpperCase() + m.on.slice(1)
+  switch (m.op) {
+    case 'add': return `${on} ${m.value < 0 ? '−' : '+'}${Math.abs(m.value)}`
+    case 'set': return `${on} becomes ${m.value}`
+    case 'at-least': return `${on} at least ${m.value}`
+    case 'at-most': return `${on} at most ${m.value}`
+  }
 }
 
 /** A sensible first value for a property the author adds: its GameSet default, else one from its kind of value. */
@@ -127,12 +139,13 @@ export default function PropertyPanel({ map, object, onChange, onEditMap, onRemo
   map: Pick<MapDoc, 'objects' | 'width' | 'height' | 'gameSet'>
   object: MapObject
   onChange(patch: Partial<MapObject>): void
-  /** A change to more than this object: linking two Magic portals sets both. */
+  /** A change to more than this object: linking two paired portals sets both. */
   onEditMap(edit: <M extends Pick<MapDoc, 'objects' | 'gameSet'>>(map: M) => M): void
   onRemove(): void
 }) {
   const [adding, setAdding] = useState('')
-  const type = typeDef(object.type)
+  const type = typeDef(object.type, map.gameSet)
+  const label = (o: MapObject) => objectLabel(o, map.gameSet)
   const set = gameSetOf(map.gameSet)
   const own = object.props ?? {}
   // What the object would have without its own values: from its material, overridden by its type.
@@ -141,14 +154,15 @@ export default function PropertyPanel({ map, object, onChange, onEditMap, onRemo
   // A `false` with nothing underneath to turn off isn't worth showing.
   const shown = Object.keys(merged).filter(n => own[n] !== false || n in inherited)
   // A lock has its own switch below, so it isn't offered again here.
-  const missing = set.properties.filter(p => propertyAllowed(p, object.type) && !shown.includes(p.name) && p.effect !== 'lock')
-  const lock = type?.opens ? set.properties.find(p => p.effect === 'lock' && propertyAllowed(p, object.type)) : undefined
+  const missing = set.properties.filter(p => propertyAllowed(p, object.type, map.gameSet) && !shown.includes(p.name) && p.effect !== 'lock')
+  const lock = type?.opens ? set.properties.find(p => p.effect === 'lock' && propertyAllowed(p, object.type, map.gameSet)) : undefined
+  const ref = object.kind === 'entity' ? type?.ref : undefined
   const partners = type?.pairs ? map.objects.filter(o => o.type === object.type && o.id !== object.id) : []
   const patrols = map.objects.filter(o => isPatrol(o, map.gameSet))
   const walkers = isPatrol(object, map.gameSet) ? map.objects.filter(o => o.kind === 'entity' && o.links?.includes(object.id)) : []
   // Where the author picks no material, what it gives is simply the type's.
   const picks = picksMaterial(object.kind)
-  const madeOf = picks ? materialOf(set, materialIdOf(object))?.label ?? materialIdOf(object) : type?.label ?? object.type
+  const madeOf = picks ? materialOf(set, materialIdOf(object, map.gameSet))?.label ?? materialIdOf(object, map.gameSet) : type?.label ?? object.type
   const typeMaterial = type?.material ?? 'none'
   const buried = buriedUnder(map, object.id)
 
@@ -160,15 +174,15 @@ export default function PropertyPanel({ map, object, onChange, onEditMap, onRemo
   }
   // Not this object, and nothing layered on it (that would make a loop).
   const parents = map.objects.filter(o => o.id !== object.id && !chainOf(map, o.id).some(x => x.id === object.id))
-  const covers = effectiveCovers(object)
+  const covers = effectiveCovers(object, map.gameSet)
 
   return (
     <div className="map-props">
-      <h2>{objectLabel(object)}</h2>
+      <h2>{label(object)}</h2>
       <div className="map-tags">
         <span className="map-tag">{KIND_LABELS[object.kind]}</span>
         <span className="map-tag">type: {object.type}</span>
-        {object.on && <span className="map-tag">on: {objectLabel(map.objects.find(o => o.id === object.on) ?? object)}</span>}
+        {object.on && <span className="map-tag">on: {label(map.objects.find(o => o.id === object.on) ?? object)}</span>}
       </div>
 
       <label className="field">
@@ -178,13 +192,15 @@ export default function PropertyPanel({ map, object, onChange, onEditMap, onRemo
       <label className="field">
         <span>Type</span>
         <select value={object.type} onChange={e => onChange({ type: e.target.value })}>
-          {typesOfKind(object.kind).map(t => <option key={t.id} value={t.id}>{t.label}</option>)}
+          {/* A retired type, or one this game doesn't have, stays listed while the object still is one. */}
+          {!typesOfKind(object.kind, map.gameSet).some(t => t.id === object.type) && <option value={object.type}>{type ? `${type.label} (no longer offered)` : object.type}</option>}
+          {typesOfKind(object.kind, map.gameSet).map(t => <option key={t.id} value={t.id}>{t.label}</option>)}
         </select>
       </label>
       {picks && (
         <label className="field">
           <span>Material</span>
-          <select value={materialIdOf(object)} onChange={e => onChange({ material: e.target.value === typeMaterial ? undefined : e.target.value })}>
+          <select value={materialIdOf(object, map.gameSet)} onChange={e => onChange({ material: e.target.value === typeMaterial ? undefined : e.target.value })}>
             {materialsOf(set).map(m => <option key={m.id} value={m.id}>{m.label}{m.id === typeMaterial ? ` (${type?.label}'s own)` : ''}</option>)}
           </select>
         </label>
@@ -193,7 +209,7 @@ export default function PropertyPanel({ map, object, onChange, onEditMap, onRemo
         <span>Sits on</span>
         <select value={object.on ?? ''} onChange={e => onChange({ on: e.target.value || undefined })}>
           <option value="">Nothing (top layer)</option>
-          {parents.map(o => <option key={o.id} value={o.id}>{objectLabel(o)} ({KIND_LABELS[o.kind]})</option>)}
+          {parents.map(o => <option key={o.id} value={o.id}>{label(o)} ({KIND_LABELS[o.kind]})</option>)}
         </select>
       </label>
       {object.kind === 'route' && (
@@ -205,7 +221,7 @@ export default function PropertyPanel({ map, object, onChange, onEditMap, onRemo
           </select>
         </label>
       )}
-      <VariantSelect object={object} value={object.variant} onChange={variant => onChange({ variant })} />
+      <VariantSelect gameSet={map.gameSet} object={object} value={object.variant} onChange={variant => onChange({ variant })} />
       {object.kind === 'static' && (
         <SizeSelect value={object.size} onChange={size => {
           // A new size repaints the footprint around the middle of what it covers now.
@@ -213,30 +229,30 @@ export default function PropertyPanel({ map, object, onChange, onEditMap, onRemo
           onChange(centre === undefined ? { size } : { size, at: encodeRuns(footprint(map, centre, size)) })
         }} />
       )}
-      {object.kind === 'entity' && type?.combat !== false && (
+      {ref && (
         <label className="field">
-          <span>{object.type === 'foe' ? 'Foe' : 'NPC'} from the adventure</span>
-          <input value={(object.type === 'foe' ? object.ref?.foe : object.ref?.npc) ?? ''} maxLength={MAP_LIMITS.nameMax}
-            onChange={e => onChange({ ref: e.target.value ? (object.type === 'foe' ? { foe: e.target.value } : { npc: e.target.value }) : undefined })} />
+          <span>{ref.label}</span>
+          <input value={object.ref?.[ref.field] ?? ''} maxLength={MAP_LIMITS.nameMax}
+            onChange={e => onChange({ ref: e.target.value ? { [ref.field]: e.target.value } : undefined })} />
         </label>
       )}
-      {object.kind === 'entity' && type?.combat === false && <p className="muted">Wildlife has no stats and never joins a fight.</p>}
+      {type?.help && <p className="muted">{type.help}</p>}
       {object.kind === 'entity' && (
         <label className="field">
           <span>Patrols</span>
           <select value={patrolOf(map, object)?.id ?? ''} onChange={e => onEditMap(m => setPatrol(m, object.id, e.target.value || undefined))}>
             <option value="">Nothing: it stays put</option>
-            {patrols.map(o => <option key={o.id} value={o.id}>{objectLabel(o)}</option>)}
+            {patrols.map(o => <option key={o.id} value={o.id}>{label(o)}</option>)}
           </select>
         </label>
       )}
-      {walkers.length > 0 && <p className="muted">Walked by {walkers.map(objectLabel).join(', ')}.</p>}
+      {walkers.length > 0 && <p className="muted">Walked by {walkers.map(label).join(', ')}.</p>}
       {type?.pairs && (
         <label className="field">
           <span>Leads to</span>
           <select value={object.links?.[0] ?? ''} onChange={e => onEditMap(m => linkPortals(m, object.id, e.target.value || undefined))}>
             <option value="">Nowhere yet</option>
-            {partners.map(o => <option key={o.id} value={o.id}>{objectLabel(o)}</option>)}
+            {partners.map(o => <option key={o.id} value={o.id}>{label(o)}</option>)}
           </select>
         </label>
       )}
@@ -255,7 +271,7 @@ export default function PropertyPanel({ map, object, onChange, onEditMap, onRemo
       <h3>Properties</h3>
       {buried.hexes > 0 && (
         <p className="notice" role="note">
-          What {madeOf} does is hidden by {buried.by.map(objectLabel).join(', ')} on {buried.hexes} {buried.hexes === 1 ? 'hex' : 'hexes'}.
+          What {madeOf} does is hidden by {buried.by.map(label).join(', ')} on {buried.hexes} {buried.hexes === 1 ? 'hex' : 'hexes'}.
         </p>
       )}
       {shown.length === 0 && <p className="muted">None.</p>}
@@ -278,6 +294,7 @@ export default function PropertyPanel({ map, object, onChange, onEditMap, onRemo
               <span className={`map-tag ${def.acts}`}>{ACTS_LABEL[def.acts]}</span>
             </header>
             <p className="muted">{def.help}</p>
+            {def.effect === 'modifier' && !off && <p className="muted">{(def.modifiers ?? []).map(modifierText).join(', ')} for anyone here.</p>}
             {openChange !== undefined && (
               <p className="notice" role="note">
                 While it starts open: {openChange === false ? 'off' : String(openChange)}.
@@ -310,7 +327,7 @@ export default function PropertyPanel({ map, object, onChange, onEditMap, onRemo
           placeholder="Only the GM sees this." />
       </label>
 
-      <button type="button" className="account-btn danger" onClick={onRemove}>Remove {objectLabel(object)}</button>
+      <button type="button" className="account-btn danger" onClick={onRemove}>Remove {label(object)}</button>
     </div>
   )
 }

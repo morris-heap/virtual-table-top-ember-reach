@@ -2,15 +2,17 @@ import { describe, expect, it } from 'vitest'
 import mapData from '../../../data/map.json'
 import {
   addObject, chainOf, effectiveProps, isTrap, MAP_LIMITS, propertyAllowed, propertyDef, startsOpen, typeDef, MAP_SCHEMA_VERSION, mapWarnings, MapTooNewError, migrateMap, MIN_SIDE, newMap,
-  onEdges, paint, removeObject, SIZES, TYPES, updateObject, type MapDoc,
+  onEdges, paint, removeObject, SIZES, updateObject, type MapDoc,
 } from './mapModel.ts'
-import { gameSetOf } from './gameSets.ts'
+import { DEFAULT_GAME_SET, gameSetOf } from './gameSets.ts'
 
 const PROPERTIES = gameSetOf('emberreach').properties
 
 const doc = (): MapDoc => ({ ...newMap('Forge corridor', 'small'), id: 'x', updatedAt: '' })
 
-describe('the catalog in data/map.json', () => {
+const TYPES = gameSetOf(DEFAULT_GAME_SET).types
+
+describe("Emberreach's catalog", () => {
   it('gives every type a known kind, and every default property a catalog entry', () => {
     const names = new Set(PROPERTIES.map(p => p.name))
     for (const t of TYPES) {
@@ -64,9 +66,9 @@ describe('editing objects', () => {
     const b = addObject(m, 'wall', { on: a.id }); m = b.map
     expect([a.id, b.id]).toEqual(['o1', 'o2'])
     expect(m.objects[1]).toMatchObject({ kind: 'route', line: 'edge', on: 'o1' })
-    expect(onEdges(m.objects[1])).toBe(true)
-    expect(onEdges({ kind: 'portal', type: 'bridge' })).toBe(false)
-    expect(onEdges({ kind: 'portal', type: 'door' })).toBe(true)
+    expect(onEdges(m.objects[1], 'emberreach')).toBe(true)
+    expect(onEdges({ kind: 'portal', type: 'bridge' }, 'emberreach')).toBe(false)
+    expect(onEdges({ kind: 'portal', type: 'door' }, 'emberreach')).toBe(true)
   })
 
   it('paints and erases hexes', () => {
@@ -90,9 +92,9 @@ describe('editing objects', () => {
 
   it('merges type defaults with the object, and false turns a default off', () => {
     let m = addObject(doc(), 'forest').map
-    expect(effectiveProps(m.objects[0])).toEqual({ difficult: true, cover: true })
+    expect(effectiveProps(m.objects[0], 'emberreach')).toEqual({ difficult: true, cover: true })
     m = updateObject(m, 'o1', { props: { difficult: false } })
-    expect(effectiveProps(m.objects[0])).toEqual({ cover: true })
+    expect(effectiveProps(m.objects[0], 'emberreach')).toEqual({ cover: true })
   })
 })
 
@@ -143,69 +145,69 @@ describe('traps (VTTER-129)', () => {
 
   it('are Static Objects that bring a Hazard and a Hidden Notice DC from data/map.json', () => {
     for (const id of TRAPS) {
-      const t = typeDef(id)!
+      const t = typeDef(id, 'emberreach')!
       expect(t.kind, id).toBe('static')
       const hazard = t.props?.hazard as Record<string, unknown>
       expect(hazard, id).toMatchObject({ on: 'enter' })
       expect(typeof hazard.damage).toBe('string')
       expect(typeof t.props?.hidden).toBe('number')
       // The trap's defaults are values the property catalog accepts (the API checks the same).
-      const spec = propertyDef('hazard')!.value.fields!
+      const spec = propertyDef('hazard', 'emberreach')!.value.fields!
       expect(spec.every.options).toContain(hazard.every)
       expect(hazard.dodge as number).toBeGreaterThanOrEqual(spec.dodge.min!)
       expect(hazard.dodge as number).toBeLessThanOrEqual(spec.dodge.max!)
-      expect(isTrap({ id: 'o', kind: 'static', type: id, at: [] }), id).toBe(true)
+      expect(isTrap({ id: 'o', kind: 'static', type: id, at: [] }, 'emberreach'), id).toBe(true)
     }
   })
 
   it('match the GM guide steam vent for the everyday ones (dodge DC 12, Notice DC 12)', () => {
     for (const id of ['pressure-plate', 'spike-pit', 'snare', 'dart-trap']) {
-      expect((typeDef(id)!.props!.hazard as { dodge: number }).dodge, id).toBe(12)
-      expect(typeDef(id)!.props!.hidden, id).toBe(12)
+      expect((typeDef(id, 'emberreach')!.props!.hazard as { dodge: number }).dodge, id).toBe(12)
+      expect(typeDef(id, 'emberreach')!.props!.hidden, id).toBe(12)
     }
-    expect(typeDef('spike-pit')!.props!.hazard).toMatchObject({ damage: '2d6' }) // the steam vent's 2d6
+    expect(typeDef('spike-pit', 'emberreach')!.props!.hazard).toMatchObject({ damage: '2d6' }) // the steam vent's 2d6
   })
 
   it('counts any Static Object given a Hazard as a trap, and nothing else', () => {
-    expect(isTrap({ id: 'o', kind: 'static', type: 'chest', at: [] })).toBe(false)
-    expect(isTrap({ id: 'o', kind: 'static', type: 'chest', at: [], props: { hazard: { damage: '1d4', dodge: 8, on: 'touch', every: 'once' } } })).toBe(true)
+    expect(isTrap({ id: 'o', kind: 'static', type: 'chest', at: [] }, 'emberreach')).toBe(false)
+    expect(isTrap({ id: 'o', kind: 'static', type: 'chest', at: [], props: { hazard: { damage: '1d4', dodge: 8, on: 'touch', every: 'once' } } }, 'emberreach')).toBe(true)
   })
 })
 
 describe('starting open or closed (VTTER-129)', () => {
-  const o = (type: string, open?: boolean) => ({ id: 'o', kind: typeDef(type)!.kind, type, at: [], ...(open === undefined ? {} : { props: { open } }) })
+  const o = (type: string, open?: boolean) => ({ id: 'o', kind: typeDef(type, 'emberreach')!.kind, type, at: [], ...(open === undefined ? {} : { props: { open } }) })
 
   it('offers Starts open only on things that open: the five Portals and the Chest', () => {
-    const open = propertyDef('open')!
-    const opens = TYPES.filter(t => propertyAllowed(open, t.id)).map(t => t.id).sort()
+    const open = propertyDef('open', 'emberreach')!
+    const opens = TYPES.filter(t => propertyAllowed(open, t.id, 'emberreach')).map(t => t.id).sort()
     expect(opens).toEqual(['chest', 'door', 'gate', 'portcullis', 'secret-door', 'trap-door'])
-    expect(propertyAllowed(propertyDef('cover')!, 'wall')).toBe(true) // other properties are unaffected
+    expect(propertyAllowed(propertyDef('cover', 'emberreach')!, 'wall', 'emberreach')).toBe(true) // other properties are unaffected
   })
 
   it('stops a door, secret door or trap door blocking sight when it starts open', () => {
     for (const type of ['door', 'secret-door', 'trap-door']) {
-      expect(effectiveProps(o(type)).blocks, type).toBe('move+sight')
-      expect(effectiveProps(o(type, false)).blocks, type).toBe('move+sight')
-      expect(effectiveProps(o(type, true)).blocks, type).toBeUndefined()
-      expect(startsOpen(o(type, true))).toBe(true)
+      expect(effectiveProps(o(type), 'emberreach').blocks, type).toBe('move+sight')
+      expect(effectiveProps(o(type, false), 'emberreach').blocks, type).toBe('move+sight')
+      expect(effectiveProps(o(type, true), 'emberreach').blocks, type).toBeUndefined()
+      expect(startsOpen(o(type, true), 'emberreach')).toBe(true)
     }
   })
 
   it('never lets a gate or portcullis block sight, open or closed', () => {
     for (const type of ['gate', 'portcullis']) {
-      expect(effectiveProps(o(type)).blocks, type).toBe('move')
-      expect(effectiveProps(o(type, true)).blocks, type).toBeUndefined()
+      expect(effectiveProps(o(type), 'emberreach').blocks, type).toBe('move')
+      expect(effectiveProps(o(type, true), 'emberreach').blocks, type).toBeUndefined()
     }
   })
 
   it('changes nothing else when it starts open: a secret door is still Hidden', () => {
-    expect(effectiveProps(o('secret-door', true)).hidden).toBe(12)
+    expect(effectiveProps(o('secret-door', true), 'emberreach').hidden).toBe(12)
   })
 
   it('ignores Starts open on a type that does not open, and warns about it', () => {
     const win = { id: 'o1', kind: 'portal' as const, type: 'window', at: [], props: { open: true } }
-    expect(effectiveProps(win).blocks).toBe('move') // a window keeps its own blocks
-    expect(startsOpen(win)).toBe(false)
+    expect(effectiveProps(win, 'emberreach').blocks).toBe('move') // a window keeps its own blocks
+    expect(startsOpen(win, 'emberreach')).toBe(false)
     const m = { ...doc(), objects: [{ id: 'o1', kind: 'portal' as const, type: 'window', at: [0, 1], props: { open: true } }] }
     expect(mapWarnings(m).join()).toMatch(/only something that opens can have Open/)
   })

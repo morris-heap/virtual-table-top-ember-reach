@@ -1,7 +1,9 @@
 {
-  "$comment": "Fissionbreak's own words and data, for the GameSet guard (tools/gameset-guard, locked rule 2026-12-18). See data/gamesets/emberreach/glossary.json for what each list means. Words such as Fire, Lock and Drive are left out because they are plain code words; the table engine's own test (app/src/slice/gameset.test.ts) checks every name in the GameSet file.",
+  "$comment": "Fissionbreak's own words and data, for the GameSet guard (tools/gameset-guard, locked rule 2026-12-18). See data/gamesets/emberreach/glossary.json for what each list means (an id `common` there is skipped for every GameSet). Words such as Fire, Lock and Drive are left out because they are plain code words; the table engine's own test (app/src/slice/gameset.test.ts) checks every name in the GameSet file.",
   "terms": ["Fissionbreak", "Flux", "Overpull", "Meltdown", "Scram", "Jolt", "Isotope", "Cadmium", "Graphite", "Monolith", "Containment"],
   "namesFrom": [],
-  "common": [],
+  "idsFrom": ["gamesets/fissionbreak/map.json#types", "gamesets/fissionbreak/map.json#properties"],
+  "common": ["dirt"],
+  "commonIn": { "district": ["app/src/engine/dungeon.ts"], "gap": ["app/src/engine/dungeon.ts"] },
   "data": ["fissionbreak.json"]
 }

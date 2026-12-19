@@ -3,11 +3,11 @@
 import { describe, expect, it } from 'vitest'
 import character from '../../../data/character.json'
 import core from '../../../data/core.json'
-import mapData from '../../../data/map.json'
+import { DEFAULT_GAME_SET, gameSetOf, generatorsOf } from './gameSets.ts'
 import materials from '../../../data/materials.json'
 import { distance, edgeBetween, edgeHexes, edgeSegment, neighbours } from './hex.ts'
 import { chainSegments, variantColor, artOf } from './mapArt.ts'
-import { edgesTouch, GENERATORS, generateMap, markers } from './mapGen.ts'
+import { edgesTouch, generateMap, markers } from './mapGen.ts'
 import {
   addObject, effectiveProps, footprint, isLocked, joinsCombat, linksLine, linkPortals, mapWarnings, newMap, patrolOf, propertyDef, setPatrol,
   STATIC_SIZES, updateObject, variantIds, variantLabel, variantSetOf, VARIANTS, type MapDoc, type MapObject,
@@ -16,12 +16,13 @@ import { canCross, shortestPath } from './mapRules.ts'
 import { markOf, middleHex, paintOf } from './mapView.ts'
 import { decodeRuns } from './runs.ts'
 
+const TYPES = gameSetOf(DEFAULT_GAME_SET).types
 const grid = { width: 10, height: 10 }
 const map = (objects: MapObject[]): MapDoc => ({ ...newMap('Test', 'small', 10, 10), id: 'm', updatedAt: '', objects })
 const warnings = (objects: MapObject[]) => mapWarnings(map(objects)).join('\n')
 
 describe('Locked (VTTER-207)', () => {
-  const lock = propertyDef('locked')!
+  const lock = propertyDef('locked', 'emberreach')!
 
   it("offers the rules' Attributes and skills, and defaults to a common lock: Grace + Sleight vs the Standard DC", () => {
     expect(lock.value.fields!.attribute.options).toEqual(core.attributes)
@@ -33,9 +34,9 @@ describe('Locked (VTTER-207)', () => {
 
   it('locks only something that opens', () => {
     const props = { locked: { attribute: 'Grace', skill: 'Sleight', dc: 12 } }
-    expect(isLocked({ id: 'd', kind: 'portal', type: 'door', at: [], props })).toBe(true)
-    expect(isLocked({ id: 'c', kind: 'static', type: 'chest', at: [], props })).toBe(true)
-    expect(isLocked({ id: 'd', kind: 'portal', type: 'door', at: [] })).toBe(false)
+    expect(isLocked({ id: 'd', kind: 'portal', type: 'door', at: [], props }, 'emberreach')).toBe(true)
+    expect(isLocked({ id: 'c', kind: 'static', type: 'chest', at: [], props }, 'emberreach')).toBe(true)
+    expect(isLocked({ id: 'd', kind: 'portal', type: 'door', at: [] }, 'emberreach')).toBe(false)
     expect(warnings([{ id: 's', kind: 'static', type: 'statue', at: [0, 1], props }])).toMatch(/only something that opens can have Locked/)
   })
 })
@@ -60,7 +61,7 @@ describe('Magic portals (VTTER-207)', () => {
   })
 
   it('is drawn as its own mark', () => {
-    expect(markOf(portal('a', 0))).toBe('◎')
+    expect(markOf(portal('a', 0), 'emberreach')).toBe('◎')
   })
 })
 
@@ -71,7 +72,7 @@ describe('patrols (VTTER-207)', () => {
   it('starts a Patrol Route GM-only, walking a loop', () => {
     const { map: m, id } = addObject(map([]), 'patrol')
     expect(m.objects.find(o => o.id === id)).toMatchObject({ gmOnly: true, line: 'fill' })
-    expect(mapData.types.find(t => t.id === 'patrol')?.props).toEqual({ patrol: 'loop' })
+    expect(TYPES.find(t => t.id === 'patrol')?.props).toEqual({ patrol: 'loop' })
   })
 
   it('assigns an Entity to a patrol by a link, and keeps its other links', () => {
@@ -104,18 +105,18 @@ describe('variants (VTTER-207)', () => {
   const thing = (type: string, extra: Partial<MapObject> = {}): MapObject => ({ id: 't', kind: 'static', type, at: [0, 1], ...extra })
 
   it('follows what the object is made of, not its type: a stone altar can be marble, a wooden table oak', () => {
-    expect(variantSetOf(thing('altar'))).toBe(VARIANTS.rock) // Altar: stone
-    expect(variantSetOf(thing('table'))).toBe(VARIANTS.tree) // Table: wood
-    expect(variantSetOf(thing('altar', { material: 'wood' }))).toBe(VARIANTS.tree)
-    expect(variantSetOf(thing('chest', { material: 'iron' }))).toBeUndefined()
-    expect(variantSetOf({ kind: 'space', type: 'forest' })).toBe(VARIANTS.tree) // its foliage
+    expect(variantSetOf(thing('altar'), 'emberreach')).toBe(VARIANTS.rock) // Altar: stone
+    expect(variantSetOf(thing('table'), 'emberreach')).toBe(VARIANTS.tree) // Table: wood
+    expect(variantSetOf(thing('altar', { material: 'wood' }), 'emberreach')).toBe(VARIANTS.tree)
+    expect(variantSetOf(thing('chest', { material: 'iron' }), 'emberreach')).toBeUndefined()
+    expect(variantSetOf({ kind: 'space', type: 'forest' }, 'emberreach')).toBe(VARIANTS.tree) // its foliage
     // Every material with a set names one that exists.
     for (const m of materials.materials as { id: string; variants?: string }[]) if (m.variants) expect(VARIANTS[m.variants], m.id).toBeDefined()
   })
 
   it('takes the Animal list from the Wildlife type, because an Entity has no material', () => {
-    expect(variantSetOf({ kind: 'entity', type: 'wildlife' })).toBe(VARIANTS.animal)
-    expect(variantSetOf({ kind: 'entity', type: 'foe' })).toBeUndefined()
+    expect(variantSetOf({ kind: 'entity', type: 'wildlife' }, 'emberreach')).toBe(VARIANTS.animal)
+    expect(variantSetOf({ kind: 'entity', type: 'foe' }, 'emberreach')).toBeUndefined()
   })
 
   it("warns about a variant that doesn't fit the material, and drops it when the material changes", () => {
@@ -127,11 +128,11 @@ describe('variants (VTTER-207)', () => {
   })
 
   it('makes oceans, seas, lakes, ponds, water and puddles Liquid, with the same depth as before', () => {
-    const deep = (type: string) => effectiveProps({ id: 'w', kind: 'space', type, at: [] })['deep-water']
-    for (const type of ['ocean', 'sea', 'lake', 'pond', 'water', 'puddle']) expect(variantSetOf({ kind: 'space', type }), type).toBe(VARIANTS.liquid)
+    const deep = (type: string) => effectiveProps({ id: 'w', kind: 'space', type, at: [] }, 'emberreach')['deep-water']
+    for (const type of ['ocean', 'sea', 'lake', 'pond', 'water', 'puddle']) expect(variantSetOf({ kind: 'space', type }, 'emberreach'), type).toBe(VARIANTS.liquid)
     expect([deep('ocean'), deep('sea'), deep('lake'), deep('pond'), deep('water'), deep('puddle')]).toEqual([16, 16, 12, 12, 12, undefined])
     // A river is still made of water, which offers the liquids too: a river of lava.
-    expect(variantSetOf({ kind: 'route', type: 'river' })).toBe(VARIANTS.liquid)
+    expect(variantSetOf({ kind: 'route', type: 'river' }, 'emberreach')).toBe(VARIANTS.liquid)
   })
 
   it('groups the liquids as the author classed them, with real names where the id falls short', () => {
@@ -141,14 +142,14 @@ describe('variants (VTTER-207)', () => {
     expect(variantIds(VARIANTS.liquid)).toEqual(expect.arrayContaining(['acid', 'water', 'seawater', 'juice', 'lava', 'blood', 'molten-iron']))
     expect(variantLabel('nak', VARIANTS.liquid)).toBe('NaK (sodium-potassium)')
     expect(variantLabel('molten-gold', VARIANTS.liquid)).toBe('Molten gold')
-    expect(variantColor({ kind: 'space', type: 'lake', variant: 'lava' })).toBe('#e8451c')
+    expect(variantColor({ kind: 'space', type: 'lake', variant: 'lava' }, 'emberreach')).toBe('#e8451c')
   })
 
   it('changes only the colour: a rock has its own, a tree shades its group, and no variant leaves it alone', () => {
-    expect(variantColor(thing('boulder', { variant: 'obsidian' }))).toBe('#1f1b24')
-    expect(variantColor(thing('tree', { variant: 'pine' }))).toMatch(/^hsl\(/)
-    expect(variantColor(thing('tree', { variant: 'pine' }))).not.toBe(variantColor(thing('tree', { variant: 'oak' })))
-    expect(variantColor(thing('tree'))).toBeUndefined()
+    expect(variantColor(thing('boulder', { variant: 'obsidian' }), 'emberreach')).toBe('#1f1b24')
+    expect(variantColor(thing('tree', { variant: 'pine' }), 'emberreach')).toMatch(/^hsl\(/)
+    expect(variantColor(thing('tree', { variant: 'pine' }), 'emberreach')).not.toBe(variantColor(thing('tree', { variant: 'oak' }), 'emberreach'))
+    expect(variantColor(thing('tree'), 'emberreach')).toBeUndefined()
   })
 })
 
@@ -182,16 +183,16 @@ describe('Wildlife (VTTER-207)', () => {
   const deer: MapObject = { id: 'w', kind: 'entity', type: 'wildlife', at: [0, 1], variant: 'deer' }
 
   it('never joins combat, while a foe and an NPC can', () => {
-    expect(joinsCombat(deer)).toBe(false)
-    expect(joinsCombat({ kind: 'entity', type: 'foe' })).toBe(true)
-    expect(joinsCombat({ kind: 'entity', type: 'npc' })).toBe(true)
-    expect(joinsCombat({ kind: 'static', type: 'tree' })).toBe(false)
+    expect(joinsCombat(deer, 'emberreach')).toBe(false)
+    expect(joinsCombat({ kind: 'entity', type: 'foe' }, 'emberreach')).toBe(true)
+    expect(joinsCombat({ kind: 'entity', type: 'npc' }, 'emberreach')).toBe(true)
+    expect(joinsCombat({ kind: 'static', type: 'tree' }, 'emberreach')).toBe(false)
   })
 
   it("points at no foe or NPC, and its mark is its animal's letter", () => {
-    expect(warnings([{ ...deer, ref: { foe: 'Unwoken Sentry' } }])).toMatch(/Wildlife doesn't point at a foe or NPC/)
+    expect(warnings([{ ...deer, ref: { foe: 'Unwoken Sentry' } }])).toMatch(/Wildlife doesn't point at anything/)
     expect(warnings([deer])).toBe('')
-    expect(markOf(deer)).toBe('D')
+    expect(markOf(deer, 'emberreach')).toBe('D')
   })
 })
 
@@ -246,8 +247,8 @@ describe('the Dungeon generator (VTTER-207)', () => {
   })
 
   it('is called Dungeon, and has a square Boss room type', () => {
-    expect(GENERATORS.find(g => g.id === 'rooms')?.label).toBe('Dungeon')
-    expect(mapData.types.find(t => t.id === 'boss-room')).toMatchObject({ kind: 'enclosure', square: true })
+    expect(generatorsOf(gameSetOf(DEFAULT_GAME_SET)).find(g => g.id === 'rooms')?.label).toBe('Dungeon')
+    expect(TYPES.find(t => t.id === 'boss-room')).toMatchObject({ kind: 'enclosure', square: true })
   })
 
   it('has one Boss room, the largest room, with the Exit in it', () => {
@@ -410,7 +411,7 @@ describe('the Dungeon generator (VTTER-207)', () => {
       for (const r of m.objects.filter(o => o.name?.startsWith('Secret room'))) {
         secretRooms++
         // Hidden until found, at a secret door's Notice DC, with no hallway to it.
-        expect(r.props?.hidden).toBe(mapData.types.find(t => t.id === 'secret-door')!.props!.hidden)
+        expect(r.props?.hidden).toBe(TYPES.find(t => t.id === 'secret-door')!.props!.hidden)
         expect(m.objects.some(o => o.links?.includes(r.id) && o.type === 'hallway'), r.name).toBe(false)
         const mine = new Set(decodeRuns(r.at))
         const into = m.objects.filter(o => o.kind === 'portal' && decodeRuns(o.at).some(e => {
@@ -459,6 +460,6 @@ describe('what links mean, for the layers (VTTER-207)', () => {
 describe('drawing a Patrol (VTTER-207)', () => {
   it('draws it as a dashed trail, not as ground', () => {
     const p: MapObject = { id: 'p', kind: 'route', type: 'patrol', line: 'fill', at: [0, 4] }
-    expect(artOf(grid, p, 'm')?.kind).toBe('trail')
+    expect(artOf(grid, p, 'm', [], 'emberreach')?.kind).toBe('dashes')
   })
 })

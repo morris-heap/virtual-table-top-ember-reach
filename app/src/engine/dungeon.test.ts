@@ -1,8 +1,9 @@
 // The Dungeon generator's layout (VTTER-213): structured rooms, short halls, a big Boss room and a plan for each map
-// size. Counts and sizes come from planFor, which carries the ticket's size table; limits come from data/map.json.
+// size. Counts and sizes come from planFor, which reads the GameSet's size table; limits come from data/map.json.
 import { describe, expect, it } from 'vitest'
 import mapData from '../../../data/map.json'
-import { planFor, ROOMS } from './dungeon.ts'
+import { planFor as planForSizes } from './dungeon.ts'
+import { DEFAULT_GAME_SET, gameSetOf, generatorsOf, type RoomsGenerator } from './gameSets.ts'
 import { edgeHexes, neighbours, type Grid } from './hex.ts'
 import { floorGroups, rectRing, shapeParts, squareOf } from './mapArt.ts'
 import { generateMap, markers } from './mapGen.ts'
@@ -20,6 +21,9 @@ const rooms = (m: Map) => m.objects.filter(o => o.type === 'room' || o.type === 
 const halls = (m: Map) => m.objects.filter(o => o.type === 'hallway')
 const hexes = (o: MapObject) => [...decodeRuns(o.at)]
 const named = (m: Map, label: string) => rooms(m).filter(o => o.name === label || o.name?.match(new RegExp(`^${label} \\d+$`)))
+const GENERATOR = generatorsOf(gameSetOf(DEFAULT_GAME_SET)).find((x): x is RoomsGenerator => x.layout === 'rooms')!
+const ROOMS = GENERATOR.plan.rooms
+const planFor = (g: Grid) => planForSizes(g, GENERATOR.plan.sizes)
 const HUB_LABELS = [ROOMS.entrance.label, ROOMS.hall.label, ROOMS.antechamber.label]
 const isHub = (o: MapObject) => HUB_LABELS.some(l => o.name === l || o.name?.startsWith(`${l} `))
 /** How long a straight hallway runs, and how wide it is. */
@@ -38,12 +42,12 @@ describe.each(SIZES)('a %s dungeon (VTTER-213)', (size, side) => {
     for (const { seed, m } of all) {
       expect(rooms(m).length, seed).toBeGreaterThanOrEqual(plan.rooms[0])
       expect(rooms(m).length, seed).toBeLessThanOrEqual(plan.rooms[1])
-      expect(named(m, ROOMS.hall.label).length, seed).toBeGreaterThanOrEqual(plan.halls[0])
-      expect(named(m, ROOMS.hall.label).length, seed).toBeLessThanOrEqual(plan.halls[1])
+      expect(named(m, ROOMS.hall.label).length, seed).toBeGreaterThanOrEqual(plan.hubs[0])
+      expect(named(m, ROOMS.hall.label).length, seed).toBeLessThanOrEqual(plan.hubs[1])
       expect(named(m, ROOMS.secret.label), seed).toHaveLength(plan.secrets)
       const grottos = m.objects.filter(o => o.type === 'cavern').length
-      expect(grottos, seed).toBeGreaterThanOrEqual(plan.grottos[0])
-      expect(grottos, seed).toBeLessThanOrEqual(plan.grottos[1])
+      expect(grottos, seed).toBeGreaterThanOrEqual(plan.caverns[0])
+      expect(grottos, seed).toBeLessThanOrEqual(plan.caverns[1])
     }
   })
 
@@ -51,7 +55,7 @@ describe.each(SIZES)('a %s dungeon (VTTER-213)', (size, side) => {
     for (const { seed, m } of all) {
       const boss = m.objects.filter(o => o.type === 'boss-room')
       expect(boss, seed).toHaveLength(1)
-      expect(hexes(boss[0]).length, seed).toBe(plan.boss[0] * plan.boss[1])
+      expect(hexes(boss[0]).length, seed).toBe(plan.goal[0] * plan.goal[1])
       for (const r of rooms(m)) if (r !== boss[0]) expect(2 * hexes(r).length, `${seed} ${r.name}`).toBeLessThanOrEqual(hexes(boss[0]).length)
     }
   })
@@ -262,8 +266,8 @@ describe('bigger dungeons (VTTER-213)', () => {
     const [small, medium] = [planFor({ width: 30, height: 30 }), planFor({ width: 50, height: 50 })]
     expect(between.rooms[0]).toBeGreaterThan(small.rooms[0])
     expect(between.rooms[0]).toBeLessThan(medium.rooms[0])
-    expect(between.boss[0]).toBeGreaterThanOrEqual(small.boss[0])
-    expect(between.boss[0]).toBeLessThanOrEqual(medium.boss[0])
+    expect(between.goal[0]).toBeGreaterThanOrEqual(small.goal[0])
+    expect(between.goal[0]).toBeLessThanOrEqual(medium.goal[0])
   })
 
   it('still makes a valid map on a narrow or tiny one', () => {

@@ -1,23 +1,17 @@
 // A map (VTTER-74): the layered map object model (docs/map-model/, ADR 0011) and its validation.
-// Every kind and type is checked against data/map.json, every material and property against the map's GameSet, and
-// every object is rebuilt field by field, so nothing the client invents reaches the table. The app repeats these
+// Every kind is checked against data/map.json, every type, material and property against the map's GameSet, and every
+// object is rebuilt field by field, so nothing the client invents reaches the table. The app repeats these
 // checks (app/src/engine/mapModel.ts).
 import mapData from '../../data/map.json'
 import materialData from '../../data/materials.json'
 import { migrateFoeRef } from './migrate.ts'
-import { findGameSet, gameSetOf, hasMaterial, propertyOf, type GameSet, type ValueSpec } from './gameset.ts'
+import { findGameSet, gameSetOf, hasMaterial, propertyOf, refFields, typeOf, type GameSet, type ValueSpec } from './gameset.ts'
 import { fail, int, list, obj, oneOf, text } from './sheet.ts'
 
 const L = mapData.limits
 const KINDS = mapData.kinds
 const SCHEMA_VERSION = mapData.schemaVersion
 
-type TypeDef = {
-  id: string; kind: string; material?: string; line?: string; placement?: string; marker?: boolean; opens?: boolean
-  props?: Record<string, unknown>; variants?: string; pairs?: boolean; combat?: boolean
-}
-
-const TYPES = new Map((mapData.types as TypeDef[]).map(t => [t.id, t]))
 const SIZES = new Map(mapData.sizes.map(s => [s.id, s]))
 const STATIC_SIZES = mapData.staticSizes.map(s => s.id)
 /** Every variant id of each variant set (VTTER-207). */
@@ -46,7 +40,8 @@ export interface MapObject {
   props?: Record<string, PropValue>
   gmOnly?: boolean
   note?: string
-  ref?: { foe?: string; npc?: string }
+  /** What an Entity is, under the field its type names. */
+  ref?: Record<string, string>
   /** Which one it is, from its type's variant set (an oak, a deer). Looks only (VTTER-207). */
   variant?: string
   /** A Static Object's size, which set its footprint (VTTER-207). */
@@ -157,7 +152,8 @@ export function migrateMap<T extends { schemaVersion?: number }>(raw: T): T & { 
 function toCurrentKind(raw: unknown, gameSet: unknown): unknown {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return raw
   const o = { ...(raw as { type?: unknown; kind?: unknown; material?: unknown }) }
-  const type = typeof o.type === 'string' ? TYPES.get(o.type) : undefined
+  const set = typeof gameSet === 'string' ? findGameSet(gameSet) : undefined
+  const type = set && typeof o.type === 'string' ? typeOf(set, o.type) : undefined
   if (type?.marker && o.kind === 'static') o.kind = type.kind
   if (typeof o.kind === 'string' && !mapData.materialKinds.includes(o.kind)) delete o.material
   // An Entity keeps pointing at a foe its GameSet renamed (VTTER-200).
@@ -213,8 +209,7 @@ function objectOf(raw: unknown, i: number, grid: { width: number; height: number
   if (typeof o.id !== 'string' || !OBJECT_ID.test(o.id)) fail(`${where}.id must be a short id like "o1"`)
   const kind = oneOf(o.kind, `${where}.kind`, KINDS, '')
   if (!kind) fail(`${where}.kind is required`)
-  if (typeof o.type !== 'string' || !TYPES.has(o.type)) fail(`${where}.type is not a known map type`)
-  const type = TYPES.get(o.type)!
+  const type = (typeof o.type === 'string' ? typeOf(gameSet, o.type) : undefined) ?? fail(`${where}.type is not a known map type`)
   if (type.kind !== kind) fail(`${where}.type "${type.id}" is a ${type.kind} type, not ${kind}`)
 
   const out: MapObject = { id: o.id, kind, type: type.id, at: [] }
@@ -275,7 +270,7 @@ function objectOf(raw: unknown, i: number, grid: { width: number; height: number
     }
   }
   if (o.variant !== undefined && o.variant !== '') {
-    // A variant follows what the object is made of (a stone altar: marble), or Wildlife's own Animal list (VTTER-207).
+    // A variant follows what the object is made of (a stone altar: marble), or its type's own list (VTTER-207).
     const madeOf = out.material ?? type.material ?? 'none'
     const set = type.variants ?? MATERIAL_VARIANTS.get(madeOf)
     const ids = set ? VARIANTS.get(set) : undefined
@@ -289,12 +284,11 @@ function objectOf(raw: unknown, i: number, grid: { width: number; height: number
   }
   if (o.ref !== undefined) {
     if (kind !== 'entity') fail(`${where}.ref is only for an Entity`)
-    // Wildlife has no stats, so it points at no foe or NPC (VTTER-207).
-    if (type.combat === false) fail(`${where}.ref is only for an Entity that can fight`)
+    if (!type.ref) fail(`${where}.ref is only for an Entity that points at something`)
     const ref = obj(o.ref, `${where}.ref`)
-    out.ref = {}
-    if (ref.foe !== undefined) out.ref.foe = text(ref.foe, `${where}.ref.foe`, { max: L.nameMax })
-    if (ref.npc !== undefined) out.ref.npc = text(ref.npc, `${where}.ref.npc`, { max: L.nameMax })
+    // Any field this GameSet's Entities use: changing an Entity's type keeps what it named before.
+    const named = [...refFields(gameSet)].filter(f => Object.hasOwn(ref, f) && ref[f] !== undefined)
+    out.ref = Object.fromEntries(named.map(f => [f, text(ref[f], `${where}.ref.${f}`, { max: L.nameMax })]))
   }
   if (o.shape !== undefined) {
     // The art frame in hex units, as the app's gridPixels(g, 1): every shape stays inside it.
@@ -324,8 +318,8 @@ export function parseMap(body: unknown): MapDraft {
   for (const o of objects) {
     if (o.on !== undefined && !byId.has(o.on)) fail(`${o.id} sits on "${o.on}", which isn't on this map`)
     for (const l of o.links ?? []) if (!byId.has(l)) fail(`${o.id} links to "${l}", which isn't on this map`)
-    // A Magic portal leads to at most one other of its own type (VTTER-207). The editor warns until both sides link.
-    if (TYPES.get(o.type)?.pairs) {
+    // A paired portal leads to at most one other of its own type (VTTER-207). The editor warns until both sides link.
+    if (typeOf(gameSet, o.type)?.pairs) {
       if ((o.links ?? []).length > 1) fail(`${o.id} can lead to only one other portal`)
       for (const l of o.links ?? []) if (byId.get(l)!.type !== o.type || l === o.id) fail(`${o.id} can only lead to another ${o.type}`)
     }
@@ -350,7 +344,7 @@ export function parseMap(body: unknown): MapDraft {
 
 /** True when an object carries Hidden (a `secret` property), set on it or given by its type. No material may give one. */
 function isHiddenProp(o: MapObject, gameSet: GameSet): boolean {
-  const props: Record<string, unknown> = { ...TYPES.get(o.type)?.props, ...o.props }
+  const props: Record<string, unknown> = { ...typeOf(gameSet, o.type)?.props, ...o.props }
   return Object.entries(props).some(([name, v]) => v !== false && propertyOf(gameSet, name)?.effect === 'secret')
 }
 
@@ -360,9 +354,11 @@ function isHiddenProp(o: MapObject, gameSet: GameSet): boolean {
  * - every GM-only object, and everything layered on one (a secret room's floor would give the room away);
  * - every Hidden object (its own `hidden`, or its type's, such as a trap or a secret door), and everything on one:
  *   Hidden is GM-only until spotted (properties.md), and spotting is table state (VTTER-87), so for now it stays out;
- * - every Entity that can fight (an NPC, a foe), because those are shown only where the party can see them now, and
- *   sight is fog of war (VTTER-111). Wildlife (`combat: false`) stays: a deer gives nothing away (VTTER-207, decision
- *   2026-12-15). With fog of war it is filtered by sight like everything else;
+ * - every object whose type its GameSet doesn't have: what it hides or whether it fights can't be read, so it stays
+ *   out rather than leak (VTTER-141);
+ * - every Entity that can fight (its type says which can't, `combat: false`), because those are shown only where the
+ *   party can see them now, and sight is fog of war (VTTER-111). One that can't stays: a deer gives nothing away
+ *   (VTTER-207, decision 2026-12-15). With fog of war it is filtered by sight like everything else;
  * - every `note`.
  * Links to removed objects are dropped. No remaining object sits on a removed one, because a removed
  * object takes everything layered on it with it.
@@ -376,7 +372,8 @@ export function playerViewOfMap<T extends MapDraft>(map: T): T {
     const seen = new Set<string>()
     let cur: MapObject | undefined = o
     while (cur && !seen.has(cur.id)) {
-      if (cur.gmOnly || (cur.kind === 'entity' && TYPES.get(cur.type)?.combat !== false) || isHiddenProp(cur, gameSet)) return true
+      const type = typeOf(gameSet, cur.type)
+      if (!type || cur.gmOnly || (cur.kind === 'entity' && type.combat !== false) || isHiddenProp(cur, gameSet)) return true
       seen.add(cur.id)
       cur = cur.on ? byId.get(cur.on) : undefined
     }

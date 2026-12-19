@@ -6,7 +6,7 @@
  * need only keep their hash. Everything here is pure: the CLI reads the files.
  */
 import { createHash } from 'node:crypto'
-import { checkDefinition, definitionIds, propertyDecls, VERSION, type GameSetDefinition, type PropertyDecl } from './schema.ts'
+import { checkDefinition, definitionIds, isOwnMaterial, propertyDecls, VERSION, type GameSetDefinition, type PropertyDecl } from './schema.ts'
 
 export interface VersionFile {
   /** The GameSet's folder name, data/gamesets/<gameSet>. */
@@ -100,7 +100,8 @@ export function checkStore(store: Store): StoreChecked {
   // Material ids are never removed while a locked version uses them.
   for (const { gameSet, version, at, def } of parsed) {
     if (store.lock[`${gameSet}@${version}`] === undefined) continue
-    const materials = def.map && typeof def.map === 'object' && def.map.materials ? Object.keys(def.map.materials) : []
+    const materials = def.map && typeof def.map === 'object' && def.map.materials
+      ? Object.entries(def.map.materials).filter(([, rules]) => !isOwnMaterial(rules)).map(([id]) => id) : []
     for (const id of materials) {
       if (!store.materials.includes(id)) say(at, `uses material "${id}", which is gone from data/materials.json: material ids are never removed`)
     }

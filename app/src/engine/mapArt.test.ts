@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import mapData from '../../../data/map.json'
+import { gameSets, materialsOf } from './gameSets.ts'
 import { DIRECTIONS, edgeHexes, edgesAround, edgeSegment, hexAt, hexCenter, hexCount, indexOf, neighbour, ownedEdge, type Grid } from './hex.ts'
 import {
   DOOR_LOOK, DOOR_THICK, doorPanels, doorSpans, KEYHOLE, openLeaves, type DoorPanel,
-  artKey, artOf, BRIDGE_WIDTH, bridgeDeck, openLeaf, bridgeOf, PASSAGE_WIDTH, portalLength, portalSize, TOKEN_RADIUS, WALL_WIDTH, chainSegments, frameOf, guideOf, relax, shapeParts, snapChain, snapSegment, type Guide, drawOrder, edgeChains, hasTexture, isWide, pointInRings, routeLines, scatterDecor, shapeOf,
+  artKey, artOf, BRIDGE_WIDTH, bridgeDeck, openLeaf, bridgeOf, PASSAGE_WIDTH, portalLength, portalSize, TOKEN_RADIUS, WALL_WIDTH, chainSegments, frameOf, guideOf, relax, shapeParts, snapChain, snapSegment, type Guide, drawOrder, edgeChains, TEXTURES, isWide, pointInRings, routeLines, scatterDecor, shapeOf,
   smoothLine, runSquares, squaresFor, squareOf, textureOf, traceOutline, type Pt,
 } from './mapArt.ts'
 import { generateMap } from './mapGen.ts'
@@ -170,17 +170,20 @@ describe('decoration', () => {
 })
 
 describe('textures', () => {
-  it('cover every Surface, Enclosure, fill Route and hex Portal in data/map.json', () => {
+  it('cover every Surface, Enclosure, fill Route and hex Portal of every GameSet', () => {
     // A Patrol (material none) is a GM's dashed line, not ground, so it has no texture (VTTER-207).
-    const drawn = mapData.types.filter(t =>
+    const drawn = gameSets().flatMap(set => set.types.map(t => ({ ...t, set }))).filter(t =>
       t.kind === 'space' || t.kind === 'enclosure' || (t.kind === 'route' && t.line === 'fill' && t.material !== 'none') || (t.kind === 'portal' && t.placement === 'hex' && !t.marker))
     expect(drawn.length).toBeGreaterThan(40)
-    for (const t of drawn) expect(hasTexture(t.id), t.id).toBe(true)
+    for (const t of drawn) {
+      const made = materialsOf(t.set).find(m => m.id === t.material)?.look.texture
+      expect(TEXTURES, `${t.set.id} ${t.id}`).toContain(t.texture ?? (t.material === 'none' ? undefined : made))
+    }
   })
 
   it('fall back on the properties for an unknown type', () => {
-    expect(textureOf({ id: 'a', kind: 'space', type: 'lava-lake', at: [], props: { burning: true } })).toBe('fire')
-    expect(textureOf({ id: 'a', kind: 'space', type: 'mystery', at: [] })).toBe('flagstone')
+    expect(textureOf({ id: 'a', kind: 'space', type: 'lava-lake', at: [], props: { burning: true } }, 'emberreach')).toBe('fire')
+    expect(textureOf({ id: 'a', kind: 'space', type: 'mystery', at: [] }, 'emberreach')).toBe('flagstone')
   })
 })
 
@@ -188,27 +191,27 @@ describe('what each object draws', () => {
   const obj = (o: Partial<MapObject>): MapObject => ({ id: 'o', kind: 'space', type: 'lake', at: encodeRuns(SETS['a blob']), ...o })
 
   it('draws spaces and enclosures as shapes, walls as lines, doors on their edges, and marks as nothing', () => {
-    expect(artOf(g, obj({}), 'm')?.kind).toBe('shape')
-    expect(artOf(g, obj({ kind: 'enclosure', type: 'room' }), 'm')?.kind).toBe('shape')
-    expect(artOf(g, obj({ kind: 'route', type: 'wall', line: 'edge', at: [ownedEdge(g, at(2, 2), 0), 1] }), 'm')?.kind).toBe('edges')
-    expect(artOf(g, obj({ kind: 'portal', type: 'door', at: [ownedEdge(g, at(2, 2), 0), 1] }), 'm')?.kind).toBe('portal')
-    expect(artOf(g, obj({ kind: 'portal', type: 'bridge' }), 'm')?.kind).toBe('bridge')
-    expect(artOf(g, obj({ kind: 'portal', type: 'trap-door' }), 'm')?.kind).toBe('hatch')
-    expect(artOf(g, obj({ kind: 'static', type: 'tree' }), 'm')).toBeNull()
+    expect(artOf(g, obj({}), 'm', [], 'emberreach')?.kind).toBe('shape')
+    expect(artOf(g, obj({ kind: 'enclosure', type: 'room' }), 'm', [], 'emberreach')?.kind).toBe('shape')
+    expect(artOf(g, obj({ kind: 'route', type: 'wall', line: 'edge', at: [ownedEdge(g, at(2, 2), 0), 1] }), 'm', [], 'emberreach')?.kind).toBe('edges')
+    expect(artOf(g, obj({ kind: 'portal', type: 'door', at: [ownedEdge(g, at(2, 2), 0), 1] }), 'm', [], 'emberreach')?.kind).toBe('portal')
+    expect(artOf(g, obj({ kind: 'portal', type: 'bridge' }), 'm', [], 'emberreach')?.kind).toBe('deck')
+    expect(artOf(g, obj({ kind: 'portal', type: 'trap-door' }), 'm', [], 'emberreach')?.kind).toBe('hatch')
+    expect(artOf(g, obj({ kind: 'static', type: 'tree' }), 'm', [], 'emberreach')).toBeNull()
   })
 
   it('gives a narrow road lines only, and a wide one a shape as well', () => {
-    const narrow = artOf(g, obj({ kind: 'route', type: 'road', line: 'fill', at: encodeRuns(SETS['a line']) }), 'm')
-    const wide = artOf(g, obj({ kind: 'route', type: 'road', line: 'fill' }), 'm')
+    const narrow = artOf(g, obj({ kind: 'route', type: 'road', line: 'fill', at: encodeRuns(SETS['a line']) }), 'm', [], 'emberreach')
+    const wide = artOf(g, obj({ kind: 'route', type: 'road', line: 'fill' }), 'm', [], 'emberreach')
     expect(narrow?.kind === 'route' && narrow.rings).toBeNull()
     expect(wide?.kind === 'route' && wide.rings?.length).toBe(1)
   })
 
   it('keys a drawing on what it depends on, not on names or properties', () => {
     const a = obj({})
-    expect(artKey(g, { ...a, name: 'Lake', props: { hidden: 12 } }, 'm')).toBe(artKey(g, a, 'm'))
-    expect(artKey(g, { ...a, at: encodeRuns([at(1, 1)]) }, 'm')).not.toBe(artKey(g, a, 'm'))
-    expect(artKey(g, { ...a, type: 'mud' }, 'm')).not.toBe(artKey(g, a, 'm'))
+    expect(artKey(g, { ...a, name: 'Lake', props: { hidden: 12 } }, 'm', [], 'emberreach')).toBe(artKey(g, a, 'm', [], 'emberreach'))
+    expect(artKey(g, { ...a, at: encodeRuns([at(1, 1)]) }, 'm', [], 'emberreach')).not.toBe(artKey(g, a, 'm', [], 'emberreach'))
+    expect(artKey(g, { ...a, type: 'mud' }, 'm', [], 'emberreach')).not.toBe(artKey(g, a, 'm', [], 'emberreach'))
   })
 
   it('orders drawings lower layers first, like the fill', () => {
@@ -228,7 +231,7 @@ describe('performance', () => {
     const big = generateMap('cave', 'Big', 'large', 'perf', 100, 100)
     const grid: Grid = { width: 100, height: 100 }
     const t0 = performance.now()
-    for (const o of big.objects) artOf(grid, o, 'perf')
+    for (const o of big.objects) artOf(grid, o, 'perf', [], 'emberreach')
     // A generous budget for CI; locally this takes a few tens of milliseconds.
     expect(performance.now() - t0).toBeLessThan(2000)
   })
@@ -272,10 +275,10 @@ describe('smoothing (VTTER-123)', () => {
   })
 
   it('draws a wide route as one band with no centre lines, and a thin one as lines', () => {
-    const wide = artOf(g, { id: 'r', kind: 'route', type: 'river', line: 'fill', at: encodeRuns(SETS['a two-hex-wide diagonal band']) }, 'm')
+    const wide = artOf(g, { id: 'r', kind: 'route', type: 'river', line: 'fill', at: encodeRuns(SETS['a two-hex-wide diagonal band']) }, 'm', [], 'emberreach')
     expect(wide?.kind === 'route' && wide.rings?.length).toBe(1)
     expect(wide?.kind === 'route' && wide.lines).toEqual([])
-    const thin = artOf(g, { id: 'r', kind: 'route', type: 'river', line: 'fill', at: encodeRuns(SETS['a line']) }, 'm')
+    const thin = artOf(g, { id: 'r', kind: 'route', type: 'river', line: 'fill', at: encodeRuns(SETS['a line']) }, 'm', [], 'emberreach')
     expect(thin?.kind === 'route' && thin.lines.length).toBeGreaterThan(0)
   })
 })
@@ -305,10 +308,10 @@ describe('bridges (VTTER-123)', () => {
     const riverAt = [1, 2, 3, 4, 5].map(r => at(5, r))
     const river: MapObject = { id: 'riv', kind: 'route', type: 'river', line: 'fill', at: encodeRuns(riverAt) }
     const bridge: MapObject = { id: 'b', kind: 'portal', type: 'bridge', at: encodeRuns([at(5, 3)]) }
-    const art = artOf(g, bridge, 'm', [river, bridge])
-    expect(art?.kind === 'bridge' && Math.abs(art.bridge.uy)).toBeLessThan(0.01)
+    const art = artOf(g, bridge, 'm', [river, bridge], 'emberreach')
+    expect(art?.kind === 'deck' && Math.abs(art.deck.uy)).toBeLessThan(0.01)
     const moved = { ...river, at: encodeRuns([...riverAt, at(6, 3)]) }
-    expect(artKey(g, bridge, 'm', [river, bridge])).not.toBe(artKey(g, bridge, 'm', [moved, bridge]))
+    expect(artKey(g, bridge, 'm', [river, bridge], 'emberreach')).not.toBe(artKey(g, bridge, 'm', [moved, bridge], 'emberreach'))
   })
 })
 
@@ -320,7 +323,7 @@ describe('square rooms', () => {
 
   it('draws a rectangle of room hexes with four straight sides that hold every hex', () => {
     const r = squareOf(g, hexes)!
-    const art = artOf(g, room, 'm')
+    const art = artOf(g, room, 'm', [], 'emberreach')
     expect(art?.kind).toBe('shape')
     if (art?.kind !== 'shape') return
     for (const [x, y] of art.rings[0]) {
@@ -332,15 +335,15 @@ describe('square rooms', () => {
 
   it('leaves an irregular room, and anything not built square, as it was', () => {
     expect(squareOf(g, [...hexes, at(8, 2)])).toBeNull()
-    expect(squaresFor(g, { ...room, type: 'cavern' })).toEqual([])
-    expect(squaresFor(g, room)).toHaveLength(1)
+    expect(squaresFor(g, { ...room, type: 'cavern' }, 'emberreach')).toEqual([])
+    expect(squaresFor(g, room, 'emberreach')).toHaveLength(1)
   })
 
   it('draws a hallway that turns once as two straight legs, with every side level or upright', () => {
     const legs = [...[2, 3, 4, 5, 6].map(c => at(c, 3)), ...[4, 5, 6, 7].map(r => at(6, r))]
     expect(runSquares(g, legs)).toHaveLength(2)
     const art = artOf(g, { id: 'h', kind: 'route', type: 'hallway', line: 'fill', at: encodeRuns(legs) }, 'm',
-      [{ id: 'w', kind: 'route', type: 'wall', line: 'edge', at: [ownedEdge(g, legs[0], 0), 1] }])
+      [{ id: 'w', kind: 'route', type: 'wall', line: 'edge', at: [ownedEdge(g, legs[0], 0), 1] }], 'emberreach')
     expect(art?.kind === 'route' && art.rings?.length).toBe(1)
     if (art?.kind !== 'route' || !art.rings) return
     const ring = art.rings[0]
@@ -527,8 +530,8 @@ describe('bridge size (VTTER-126)', () => {
 
 describe('door and bridge proportions (VTTER-128)', () => {
   it('fills the whole gap with a door, secret door, gate or portcullis, a door thicker than the wall (VTTER-208)', () => {
-    for (const type of ['door', 'secret-door', 'gate', 'portcullis']) {
-      expect(portalSize(type), type).toMatchObject({ span: 1, thick: type === 'door' ? DOOR_THICK : WALL_WIDTH })
+    for (const type of ['panel', 'secret-panel', 'bars', 'raised-bars'] as const) {
+      expect(portalSize(type), type).toMatchObject({ span: 1, thick: type === 'panel' ? DOOR_THICK : WALL_WIDTH })
       // A long gap is filled end to end.
       expect(portalLength(type, 3)).toBe(3)
     }
@@ -537,17 +540,17 @@ describe('door and bridge proportions (VTTER-128)', () => {
   it('makes every passage wide enough for a token to pass through, even in a short gap', () => {
     // A token is 2 × 0.62 = 1.24 across; one hex side is only 1, and a snapped side is shorter still.
     expect(PASSAGE_WIDTH).toBeGreaterThan(2 * TOKEN_RADIUS)
-    for (const type of ['door', 'secret-door', 'gate', 'portcullis', 'opening', 'hole']) {
+    for (const type of ['panel', 'secret-panel', 'bars', 'raised-bars', 'jambs'] as const) {
       expect(portalLength(type, 0.8), type).toBe(PASSAGE_WIDTH)
       expect(portalLength(type, 1), type).toBeGreaterThan(2 * TOKEN_RADIUS)
     }
   })
 
   it('sets windows and arrow slits into the wall, thinner, with a narrow slit, and never widens them', () => {
-    expect(portalSize('window').thick).toBeLessThan(WALL_WIDTH)
-    expect(portalSize('arrow-slit').span).toBeLessThan(portalSize('window').span)
-    expect(portalLength('window', 0.8)).toBeCloseTo(0.72)
-    expect(portalLength('arrow-slit', 1)).toBeCloseTo(0.35)
+    expect(portalSize('pane').thick).toBeLessThan(WALL_WIDTH)
+    expect(portalSize('slit').span).toBeLessThan(portalSize('pane').span)
+    expect(portalLength('pane', 0.8)).toBeCloseTo(0.72)
+    expect(portalLength('slit', 1)).toBeCloseTo(0.35)
   })
 
   it('puts the rails on the long sides of a bridge longer than it is wide', () => {
@@ -618,7 +621,7 @@ describe('doors (VTTER-208)', () => {
     const [d] = doorSpans([seg(e)], [hutGuide()])
     expect(d.double).toBe(false)
     expect([d.a, d.b]).toEqual(snapSegment(seg(e), [hutGuide()]))
-    expect(d.cut.x1 - d.cut.x0).toBeCloseTo(portalLength('door', length(d)))
+    expect(d.cut.x1 - d.cut.x0).toBeCloseTo(portalLength('panel', length(d)))
     expect(d.cut.y1).toBeGreaterThanOrEqual(DOOR_THICK / 2)
   })
 

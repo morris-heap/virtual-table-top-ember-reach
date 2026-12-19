@@ -1,0 +1,74 @@
+{
+  "$comment": "Fissionbreak's map rules (VTTER-141): its map properties, materials and map object types. Source of truth: rules/fissionbreak.md §11 (map types), §5 (movement) and §6 (cover and sight). `movement` points at data/fissionbreak.json. The properties it shares with the published version file have the same names and effects. `materials` adds looks this game needs; none has a rules effect. It offers no generators yet.",
+  "id": "fissionbreak",
+  "label": "Fissionbreak",
+  "movement": "fissionbreak.json#movement",
+  "scale": "1 hex = 1 space. A difficult hex costs {cost} hexes of movement.",
+  "properties": [
+    { "name": "difficult", "label": "Difficult", "group": "movement", "effect": "enter-cost", "value": { "type": "flag" }, "acts": "now", "stack": "max",
+      "help": "Entering costs 2 hexes of movement (§5)." },
+    { "name": "impassable", "label": "Impassable", "group": "movement", "effect": "blocks-entry", "value": { "type": "flag" }, "acts": "now", "stack": "max",
+      "help": "A Frame can't enter the hex (§5)." },
+    { "name": "blocks", "label": "Blocks", "group": "movement", "effect": "blocks-edge", "value": { "type": "enum", "options": ["move", "sight", "move+sight"] }, "acts": "now", "stack": "max",
+      "help": "On an edge Route or a Portal: what can't cross that edge. Blocking sight acts later, with fog of war." },
+    { "name": "open", "label": "Open", "group": "movement", "effect": "starts-open", "value": { "type": "flag" }, "acts": "now", "stack": "top", "requires": "opens",
+      "help": "Its state when the battle starts. A shut gate stops movement; an open one doesn't." },
+    { "name": "blocks-sight", "label": "Blocks sight", "group": "sight", "effect": "stops-sight", "value": { "type": "flag" }, "acts": "later", "stack": "max",
+      "help": "You can't see through the hex, so only a weapon that doesn't need to see its target can fire past it (§6)." },
+    { "name": "cover", "label": "Cover", "group": "sight", "value": { "type": "flag" }, "acts": "later", "stack": "max",
+      "help": "Attacks against a Frame here take −2 (§6)." }
+  ],
+  "materials": {
+    "concrete": { "label": "Concrete", "look": { "color": "#bdbfbe", "texture": "land" } },
+    "asphalt": { "label": "Asphalt", "look": { "color": "#74787c", "texture": "land" } },
+    "steel": { "label": "Steel", "look": { "color": "#9aa3ab", "texture": "iron" } }
+  },
+  "types": [
+    { "id": "concrete", "label": "Concrete", "kind": "space", "material": "concrete" },
+    { "id": "dirt", "label": "Dirt", "kind": "space", "material": "earth" },
+    { "id": "scrub", "label": "Scrub", "kind": "space", "material": "grass" },
+    { "id": "asphalt", "label": "Asphalt", "kind": "space", "material": "asphalt" },
+    { "id": "mud", "label": "Mud", "kind": "space", "material": "mud", "props": { "difficult": true } },
+    { "id": "rubble", "label": "Rubble", "kind": "space", "material": "rubble", "props": { "difficult": true } },
+    { "id": "shallow-water", "label": "Shallow water", "kind": "space", "material": "shallow-water", "props": { "difficult": true } },
+    { "id": "crater", "label": "Crater", "kind": "space", "material": "rubble", "props": { "difficult": true, "cover": true }, "texture": "cave" },
+    { "id": "deep-water", "label": "Deep water", "kind": "space", "material": "sea-water", "props": { "impassable": true } },
+    { "id": "chasm", "label": "Chasm", "kind": "space", "material": "none", "props": { "impassable": true }, "texture": "chasm" },
+    { "id": "bedrock", "label": "Bedrock", "kind": "space", "material": "rock", "props": { "impassable": true, "blocks-sight": true } },
+
+    { "id": "compound", "label": "Compound", "kind": "enclosure", "material": "concrete" },
+    { "id": "yard", "label": "Yard", "kind": "enclosure", "material": "earth" },
+    { "id": "district", "label": "District", "kind": "enclosure", "material": "asphalt" },
+    { "id": "factory", "label": "Factory", "kind": "enclosure", "material": "steel", "square": true, "props": { "impassable": true, "blocks-sight": true } },
+    { "id": "refinery", "label": "Refinery", "kind": "enclosure", "material": "steel", "square": true, "props": { "impassable": true, "blocks-sight": true } },
+    { "id": "depot", "label": "Depot", "kind": "enclosure", "material": "concrete", "square": true, "props": { "impassable": true, "blocks-sight": true } },
+    { "id": "pump-house", "label": "Pump house", "kind": "enclosure", "material": "concrete", "square": true, "props": { "impassable": true, "blocks-sight": true } },
+    { "id": "power-plant", "label": "Power plant", "kind": "enclosure", "material": "concrete", "square": true, "props": { "impassable": true, "blocks-sight": true } },
+
+    { "id": "road", "label": "Road", "kind": "route", "material": "asphalt", "line": "fill" },
+    { "id": "rail-line", "label": "Rail line", "kind": "route", "material": "steel", "line": "fill" },
+    { "id": "river", "label": "River", "kind": "route", "material": "water", "line": "fill", "props": { "impassable": true } },
+    { "id": "pipeline", "label": "Pipeline", "kind": "route", "material": "iron", "line": "fill", "props": { "difficult": true } },
+    { "id": "wall", "label": "Wall", "kind": "route", "material": "concrete", "line": "edge", "props": { "blocks": "move+sight" } },
+    { "id": "fence", "label": "Fence", "kind": "route", "material": "steel", "line": "edge", "props": { "blocks": "move" }, "symbol": "dashed" },
+
+    { "id": "gate", "label": "Gate", "kind": "portal", "material": "steel", "placement": "edge", "opens": true, "props": { "blocks": "move" }, "whenOpen": { "blocks": false }, "symbol": "bars" },
+    { "id": "gap", "label": "Gap", "kind": "portal", "material": "none", "placement": "edge", "symbol": "jambs" },
+    { "id": "bridge", "label": "Bridge", "kind": "portal", "material": "steel", "placement": "hex", "covers": ["impassable"], "symbol": "deck" },
+    { "id": "ford", "label": "Ford", "kind": "portal", "material": "shallow-water", "placement": "hex", "covers": ["impassable"], "props": { "difficult": true }, "symbol": "deck" },
+
+    { "id": "barricade", "label": "Barricade", "kind": "static", "material": "concrete", "props": { "cover": true } },
+    { "id": "wreck", "label": "Wreck", "kind": "static", "material": "steel", "props": { "cover": true } },
+    { "id": "vehicle-wreck", "label": "Vehicle wreck", "kind": "static", "material": "steel", "props": { "cover": true } },
+    { "id": "container", "label": "Container", "kind": "static", "material": "steel", "props": { "impassable": true, "blocks-sight": true } },
+    { "id": "cooling-tower", "label": "Cooling tower", "kind": "static", "material": "concrete", "props": { "impassable": true, "blocks-sight": true } },
+    { "id": "tank", "label": "Tank", "kind": "static", "material": "steel", "props": { "impassable": true, "blocks-sight": true } },
+    { "id": "pylon", "label": "Pylon", "kind": "static", "material": "steel", "props": { "impassable": true } },
+    { "id": "control-marker", "label": "Control marker", "kind": "static", "material": "none" },
+    { "id": "salvage-marker", "label": "Salvage marker", "kind": "static", "material": "none", "mark": "◆" },
+
+    { "id": "frame", "label": "Frame", "kind": "entity", "mark": "F", "color": "hostile", "ref": { "field": "frame", "label": "Frame from the Roster" } },
+    { "id": "vehicle", "label": "Vehicle", "kind": "entity", "mark": "V", "color": "other", "help": "Vehicles have no stats in the rules yet." }
+  ],
+  "generators": []
+}

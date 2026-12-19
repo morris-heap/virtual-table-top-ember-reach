@@ -1,11 +1,14 @@
-// The Dungeon generator's layout (VTTER-213). A dungeon is grown from its rooms rather than scattered and joined:
-// the Boss room and its antechamber at one end, the entrance at the other, a trunk of Halls and rooms between them,
-// more Halls off to the sides, and then rooms of the kinds that belong with each, attached on one side, lined up with
-// its middle. A room either shares a wall with the one it grows from, with a door in it, or is joined to it by a short,
-// straight hallway. Nothing touches anything it doesn't join: there is always a hex of rock between.
+// The `rooms` layout (VTTER-213). It is grown from its rooms rather than scattered and joined: the goal room and the one
+// before it at one end, the entrance at the other, a trunk of hubs and rooms between them, more hubs off to the sides, and
+// then rooms of the kinds that belong with each, attached on one side, lined up with its middle. A room either shares a
+// wall with the one it grows from, with a door in it, or is joined to it by a short, straight hallway. Nothing touches
+// anything it doesn't join: there is always a hex of rock between.
+// Which rooms there are, their sizes, what belongs with what and what the walls are made of is the GameSet's room plan
+// (`generators` in data/gamesets/<id>/map.json, VTTER-141). The code knows only the part each room plays (`roles`).
 // Pure: the same grid and RNG always give the same layout. mapGen.ts turns it into map objects.
 
 import type { Rng } from './dice.ts'
+import type { RoomPlan, RoomsAtArea, RoomsGenerator } from './gameSets.ts'
 import { colOf, distance, edgeBetween, edgeSegment, indexOf, neighbours, rowOf, type Grid } from './hex.ts'
 
 const pick = (rng: Rng, n: number) => Math.floor(rng() * Math.max(1, n))
@@ -17,103 +20,46 @@ const shuffle = <T>(rng: Rng, xs: T[]): T[] => {
 /** Off the map's outer ring, so a wall can close on every side of the floor. */
 const inside = (g: Grid, c: number, r: number) => c > 0 && r > 0 && c < g.width - 1 && r < g.height - 1
 
-export type RoomType =
-  | 'entrance' | 'hall' | 'antechamber' | 'boss' | 'guard' | 'barracks' | 'mess' | 'kitchen' | 'shrine' | 'library'
-  | 'cells' | 'cell' | 'crypt' | 'store' | 'study' | 'armory' | 'secret' | 'grotto'
+/** How many rooms of each sort a dungeon of a given size has. */
+export type DungeonPlan = Omit<RoomsAtArea, 'area'>
 
-interface RoomSpec {
-  label: string
-  /** Sizes in hexes, across × along the side it is attached by; any may be turned the other way. */
-  sizes: [number, number][]
-  /** The rooms that attach to it. Empty: a dead end. */
-  attach: RoomType[]
-  /** Always shares a wall with the room it serves; never on the way to anywhere. */
-  small?: boolean
-}
-
-/** The rooms a dungeon is made of, and what belongs with each (VTTER-213). */
-export const ROOMS: Record<RoomType, RoomSpec> = {
-  entrance: { label: 'Entrance', sizes: [[6, 5]], attach: ['guard'] },
-  hall: { label: 'Hall', sizes: [[7, 5], [8, 5], [8, 6], [9, 6], [9, 7], [7, 6]], attach: ['mess', 'barracks', 'shrine', 'library', 'guard', 'cells'] },
-  antechamber: { label: 'Antechamber', sizes: [[6, 4]], attach: ['guard', 'armory'] },
-  boss: { label: 'Boss room', sizes: [], attach: [] },
-  guard: { label: 'Guard room', sizes: [[4, 4]], attach: ['armory', 'barracks', 'store'] },
-  barracks: { label: 'Barracks', sizes: [[6, 4]], attach: ['armory', 'store'] },
-  mess: { label: 'Mess', sizes: [[7, 5]], attach: ['kitchen', 'store'] },
-  kitchen: { label: 'Kitchen', sizes: [[5, 4]], attach: ['store'] },
-  shrine: { label: 'Shrine', sizes: [[5, 5]], attach: ['crypt', 'study'] },
-  library: { label: 'Library', sizes: [[6, 5]], attach: ['study', 'store'] },
-  cells: { label: 'Cell block', sizes: [[2, 8]], attach: [] },
-  cell: { label: 'Cell', sizes: [[2, 2]], attach: [], small: true },
-  crypt: { label: 'Crypt', sizes: [[5, 4]], attach: [] },
-  store: { label: 'Store', sizes: [[2, 3], [3, 3], [4, 3]], attach: [], small: true },
-  study: { label: 'Study', sizes: [[2, 3], [3, 3], [4, 3]], attach: [], small: true },
-  armory: { label: 'Armory', sizes: [[2, 3], [3, 3], [4, 3]], attach: [], small: true },
-  secret: { label: 'Secret room', sizes: [[3, 3], [3, 2], [2, 3]], attach: [], small: true },
-  grotto: { label: 'Grotto', sizes: [], attach: [] },
-}
-
-/** The entrance, the Halls and the antechamber: hallways between two of them are 2 wide, and they meet a hallway with an open archway. */
-const HUBS: ReadonlySet<RoomType> = new Set(['entrance', 'hall', 'antechamber'])
-/** Rooms a district may repeat: everywhere needs guards and stores. */
-const REPEATABLE: ReadonlySet<RoomType> = new Set(['guard', 'store', 'cell'])
-/** Rooms on the trunk between Halls. */
-const TRUNK_ROOMS: RoomType[] = ['shrine', 'mess', 'barracks', 'library', 'guard']
-
-/** How a dungeon of a given size is laid out (VTTER-213). Ranges are [fewest, most]. */
-export interface DungeonPlan {
-  rooms: [number, number]
-  halls: [number, number]
-  /** The Boss room, across × along the dungeon's main axis. */
-  boss: [number, number]
-  /** The longest a hallway may be. */
-  longest: number
-  secrets: number
-  grottos: [number, number]
-}
-
-/** The plan at each map area: small (30 × 30), medium (50 × 50) and large (100 × 100), with a tiny one below. */
-const ANCHORS: [number, DungeonPlan][] = [
-  [100, { rooms: [3, 5], halls: [0, 0], boss: [6, 5], longest: 6, secrets: 0, grottos: [0, 0] }],
-  [900, { rooms: [10, 14], halls: [1, 1], boss: [11, 8], longest: 6, secrets: 1, grottos: [0, 0] }],
-  [2500, { rooms: [26, 34], halls: [3, 3], boss: [15, 11], longest: 10, secrets: 2, grottos: [1, 1] }],
-  [10000, { rooms: [70, 90], halls: [8, 13], boss: [21, 16], longest: 10, secrets: 4, grottos: [1, 2] }],
-]
-
-/** The plan for a map, scaled by area between the anchors. */
-export function planFor(g: Grid): DungeonPlan {
+/** The plan for a map, scaled by area between the sizes the GameSet gives. */
+export function planFor(g: Grid, sizes: RoomsAtArea[]): DungeonPlan {
   const area = g.width * g.height
   let k = 0
-  while (k < ANCHORS.length - 2 && area > ANCHORS[k + 1][0]) k++
-  const [[a0, p], [a1, q]] = [ANCHORS[k], ANCHORS[k + 1]]
-  const t = Math.max(0, Math.min(1, (area - a0) / (a1 - a0)))
+  while (k < sizes.length - 2 && area > sizes[k + 1].area) k++
+  const [p, q] = [sizes[k], sizes[k + 1] ?? sizes[k]]
+  const t = q.area === p.area ? 0 : Math.max(0, Math.min(1, (area - p.area) / (q.area - p.area)))
   const mix = (x: number, y: number) => Math.round(x + (y - x) * t)
   const pair = (x: [number, number], y: [number, number]): [number, number] => [mix(x[0], y[0]), mix(x[1], y[1])]
   return {
-    rooms: pair(p.rooms, q.rooms), halls: pair(p.halls, q.halls), boss: pair(p.boss, q.boss),
-    longest: mix(p.longest, q.longest), secrets: mix(p.secrets, q.secrets), grottos: pair(p.grottos, q.grottos),
+    rooms: pair(p.rooms, q.rooms), hubs: pair(p.hubs, q.hubs), goal: pair(p.goal, q.goal),
+    longest: mix(p.longest, q.longest), secrets: mix(p.secrets, q.secrets), caverns: pair(p.caverns, q.caverns),
   }
 }
 
 /** A room of the layout. */
 export interface DungeonRoom {
-  type: RoomType
+  /** Which of the plan's rooms it is. */
+  type: string
   name: string
   hexes: number[]
   centre: number
   /** What its walls are made of. */
-  wall: string
+  wallMaterial: string
   /** A secret room: Hidden, behind a secret door. */
   secret?: boolean
-  /** A grotto's underground lake. */
-  lake?: number[]
+  /** A natural cavern, with no straight sides and no doors. */
+  natural?: boolean
+  /** The hexes of the pool in a cavern's middle. */
+  pool?: number[]
 }
 
-/** A straight hallway, or a natural tunnel to a grotto, and the two rooms it joins. Its hexes run from one end to the other. */
+/** A straight hallway, or a natural tunnel to a cavern, and the two rooms it joins. Its hexes run from one end to the other. */
 export interface DungeonHall { hexes: number[]; joins: [number, number]; width: number; natural?: boolean }
 
-/** A door, the room it sits on, and what kind it is. Edges in one chain make a double door. */
-export interface DungeonDoor { edges: number[]; room: number; type: 'door' | 'secret-door' | 'gate' }
+/** A door, the room it sits on, and its map object type. Edges in one chain make a double door. */
+export interface DungeonDoor { edges: number[]; room: number; type: string }
 
 export interface DungeonLayout {
   open: Uint8Array
@@ -122,8 +68,8 @@ export interface DungeonLayout {
   doors: DungeonDoor[]
   /** Every walled edge, and what holds it: `r<room>`, `h<hall>`, or `s<room>-<other room>` for a wall two rooms share. */
   walls: Map<number, string>
-  /** The room that is the Boss room. */
-  boss: number
+  /** The goal room, at the far end from the entrance. */
+  goal: number
   start: number
   exit: number
   plan: DungeonPlan
@@ -134,7 +80,7 @@ const OPPOSITE: Record<Side, Side> = { n: 's', s: 'n', e: 'w', w: 'e' }
 const SIDES: Side[] = ['n', 's', 'e', 'w']
 
 interface Rect { c0: number; r0: number; w: number; h: number }
-interface Room extends Rect { type: RoomType; hexes: number[]; parent: number; district: number; children: number; secret?: boolean; lake?: number[] }
+interface Room extends Rect { type: string; hexes: number[]; parent: number; district: number; children: number; secret?: boolean; pool?: number[] }
 interface Hall { hexes: number[]; joins: [number, number]; width: number; natural?: boolean }
 /** Where a room meets the room it grows from or a hallway: the wall's owner if they share one. */
 interface Junction { a: number; b: number; owner: number }
@@ -265,52 +211,54 @@ function doubleDoorEdges(g: Grid, roomOf: Int32Array, room: number, a: number, f
   return best?.edges ?? null
 }
 
-/** What a dungeon room's walls are made of, by weight: mostly stone, sometimes ice, flesh, bone… (VTTER-207). */
-const WALLS: [string, number][] = [['stone', 50], ['rock', 12], ['ice', 8], ['flesh', 8], ['bone', 8], ['iron', 7], ['wood', 7]]
-/** A Boss room's walls are always something to remember. */
-const BOSS_WALLS = ['flesh', 'bone', 'iron', 'ice']
-
-function pickWall(rng: Rng, type: RoomType): string {
-  if (type === 'boss') return BOSS_WALLS[pick(rng, BOSS_WALLS.length)]
-  if (type === 'grotto') return 'rock'
-  if (type === 'secret') return 'stone'
-  let roll = rng() * WALLS.reduce((s, [, w]) => s + w, 0)
-  for (const [m, w] of WALLS) { if ((roll -= w) < 0) return m }
-  return 'stone'
+/** What a room's walls are made of: one of its own materials, else one of the plan's, by weight (VTTER-207). */
+function pickWall(rng: Rng, plan: RoomPlan, type: string): string {
+  const own = plan.rooms[type].walls
+  // A single choice takes no number from the RNG, so a GameSet can pin a room's walls without moving the rest.
+  if (own?.length) return own.length === 1 ? own[0] : own[pick(rng, own.length)]
+  let roll = rng() * plan.walls.reduce((s, [, w]) => s + w, 0)
+  for (const [m, w] of plan.walls) { if ((roll -= w) < 0) return m }
+  return plan.walls[0][0]
 }
 
-interface Want { rooms: number; halls: number; secrets: number; grottos: number }
+interface Want { rooms: number; hubs: number; secrets: number; caverns: number }
 
 /**
- * The dungeon for a map, or null when the map is too small for an entrance, a Boss room and a hallway between. A seed
+ * The dungeon for a map, or null when the map is too small for an entrance, a goal room and a hallway between. A seed
  * that misses its targets tries again with the next numbers from the same RNG, so the same seed still gives the same
  * map, and the best try is kept.
  */
-export function dungeon(g: Grid, rng: Rng): DungeonLayout | null {
-  const plan = planFor(g)
+export function dungeon(g: Grid, rng: Rng, gen: Pick<RoomsGenerator, 'plan' | 'doors'>): DungeonLayout | null {
+  const plan = planFor(g, gen.plan.sizes)
+  const roles = gen.plan.roles
   const want: Want = {
     rooms: plan.rooms[0] + pick(rng, plan.rooms[1] - plan.rooms[0] + 1),
-    halls: plan.halls[0] + pick(rng, plan.halls[1] - plan.halls[0] + 1),
+    hubs: plan.hubs[0] + pick(rng, plan.hubs[1] - plan.hubs[0] + 1),
     secrets: plan.secrets,
-    grottos: plan.grottos[0] + pick(rng, plan.grottos[1] - plan.grottos[0] + 1),
+    caverns: plan.caverns[0] + pick(rng, plan.caverns[1] - plan.caverns[0] + 1),
   }
   let best: Built | null = null
   let bestScore = Infinity
   for (let attempt = 0; attempt < 8 && bestScore > 0; attempt++) {
-    const b = build(g, rng, plan, want)
+    const b = build(g, rng, plan, want, gen)
     if (!b) continue
-    const count = (t: RoomType) => b.rooms.filter(r => r.type === t).length
+    const count = (t: string) => b.rooms.filter(r => r.type === t).length
     const score = Math.max(0, plan.rooms[0] - b.rooms.length) + Math.max(0, b.rooms.length - plan.rooms[1])
-      + 3 * Math.abs(want.halls - count('hall')) + Math.abs(want.secrets - count('secret')) + Math.abs(want.grottos - count('grotto'))
+      + 3 * Math.abs(want.hubs - count(roles.hub)) + Math.abs(want.secrets - count(roles.secret)) + Math.abs(want.caverns - count(roles.cavern))
     if (score < bestScore) { best = b; bestScore = score }
   }
-  return best && finish(g, rng, plan, best)
+  return best && finish(g, rng, plan, best, gen.plan)
 }
 
-interface Built { rooms: Room[]; halls: Hall[]; doors: DungeonDoor[]; openings: Set<number>; junctions: Junction[]; boss: number; entrance: number }
+interface Built { rooms: Room[]; halls: Hall[]; doors: DungeonDoor[]; openings: Set<number>; junctions: Junction[]; goal: number; entrance: number }
 
 /** One try at growing a dungeon. */
-function build(g: Grid, rng: Rng, plan: DungeonPlan, want: Want): Built | null {
+function build(g: Grid, rng: Rng, plan: DungeonPlan, want: Want, gen: Pick<RoomsGenerator, 'plan' | 'doors'>): Built | null {
+  const { roles, rooms: SPECS, trunk: TRUNK_ROOMS } = gen.plan
+  const HUBS: ReadonlySet<string> = new Set(gen.plan.wide)
+  const REPEATABLE: ReadonlySet<string> = new Set(gen.plan.repeatable)
+  /** The door a room of this kind has in its wall. */
+  const doorOf = (type: string) => SPECS[type].door ?? gen.doors.plain
   const n = g.width * g.height
   const roomAt = new Int32Array(n).fill(-1)
   const hallAt = new Int32Array(n).fill(-1)
@@ -343,10 +291,10 @@ function build(g: Grid, rng: Rng, plan: DungeonPlan, want: Want): Built | null {
   }
 
   const district = (parent: number) => (parent < 0 ? -1 : rooms[parent].district)
-  const addRoom = (type: RoomType, r: Rect, parent: number): number => {
+  const addRoom = (type: string, r: Rect, parent: number): number => {
     const k = rooms.length
     const hexes = rectHexes(g, r)
-    rooms.push({ ...r, type, hexes, parent, district: type === 'hall' ? k : district(parent), children: 0 })
+    rooms.push({ ...r, type, hexes, parent, district: type === roles.hub ? k : district(parent), children: 0 })
     for (const i of hexes) roomAt[i] = k
     if (parent >= 0) rooms[parent].children++
     return k
@@ -391,7 +339,7 @@ function build(g: Grid, rng: Rng, plan: DungeonPlan, want: Want): Built | null {
     const door = served(a, b)
     for (const [r, s] of [[a, side], [b, OPPOSITE[side]]] as const) {
       const edges = doorway(r, axisEdges(hexes, r, s), mine, width >= 2)
-      if (r === door) putDoor(edges, r, rooms[r].type === 'cell' ? 'gate' : 'door')
+      if (r === door) putDoor(edges, r, doorOf(rooms[r].type))
       else {
         // An archway is open right across the hallway's mouth: every edge between its end and the room, the slanted
         // ones too, so no stub of wall is left inside the floor.
@@ -422,7 +370,7 @@ function build(g: Grid, rng: Rng, plan: DungeonPlan, want: Want): Built | null {
    * Attach a `type` room of `w × h` on `side` of room `p`: sharing its wall (`gap` 0) or down a straight hallway `gap`
    * hexes long. Lined up with the middle of that side, or moved along it by one of `shifts`. The room's index, or -1.
    */
-  const attach = (p: number, type: RoomType, w: number, h: number, side: Side, gap: number,
+  const attach = (p: number, type: string, w: number, h: number, side: Side, gap: number,
     opts: { shifts?: number[]; secret?: boolean } = {}): number => {
     const parent = rooms[p]
     for (const shift of opts.shifts ?? [0]) {
@@ -442,10 +390,10 @@ function build(g: Grid, rng: Rng, plan: DungeonPlan, want: Want): Built | null {
       const k = addRoom(type, rect, p)
       if (opts.secret) rooms[k].secret = true
       if (gap > 0) commitHall(p, k, hall, width)
-      else if (opts.secret) commitShared(p, k, 'secret-door', p, false)
+      else if (opts.secret) commitShared(p, k, gen.doors.secret, p, false)
       else {
-        const boss = parent.type === 'boss' || type === 'boss'
-        commitShared(p, k, type === 'cell' ? 'gate' : 'door', boss ? (parent.type === 'boss' ? p : k) : k, boss)
+        const grand = parent.type === roles.goal || type === roles.goal
+        commitShared(p, k, doorOf(type), grand ? (parent.type === roles.goal ? p : k) : k, grand)
       }
       return k
     }
@@ -464,13 +412,13 @@ function build(g: Grid, rng: Rng, plan: DungeonPlan, want: Want): Built | null {
     return true
   }
 
-  // The main axis runs the long way: down a tall map, across a wide one. The Boss room is at its start, the entrance at
+  // The main axis runs the long way: down a tall map, across a wide one. The goal room is at its start, the entrance at
   // its end.
   const vertical = g.height >= g.width
   const alongMax = (vertical ? g.height : g.width) - 2
   const acrossMax = (vertical ? g.width : g.height) - 2
-  const toBoss: Side = vertical ? 'n' : 'w'
-  const fromBoss = OPPOSITE[toBoss]
+  const toGoal: Side = vertical ? 'n' : 'w'
+  const fromGoal = OPPOSITE[toGoal]
   /** A rectangle in (along, across) terms. */
   const axisRect = (along0: number, along: number, across0: number, across: number): Rect =>
     (vertical ? { c0: across0, r0: along0, w: across, h: along } : { c0: along0, r0: across0, w: along, h: across })
@@ -478,43 +426,45 @@ function build(g: Grid, rng: Rng, plan: DungeonPlan, want: Want): Built | null {
   const axisSize = (across: number, along: number): [number, number] => (vertical ? [across, along] : [along, across])
 
   const fit = (x: number) => Math.max(1, Math.min(x, acrossMax))
-  const ante = { across: fit(6), along: 4 }
-  const entrance = { across: fit(6), along: 5 }
-  // The Boss room has at least twice the floor of any other room.
-  const biggest = Math.max(ante.across * ante.along, entrance.across * entrance.along, ...(want.halls > 0 ? [fit(7) * 5] : []))
-  const bossAcross = fit(plan.boss[0])
-  let bossAlong = Math.max(plan.boss[1], Math.ceil((2 * biggest + 1) / bossAcross))
+  const sized = (type: string) => { const [w, h] = SPECS[type].sizes[0]; return { across: fit(w), along: h } }
+  const ante = sized(roles.approach)
+  const entrance = sized(roles.entrance)
+  const smallHub = sized(roles.hub)
+  // The goal room has at least twice the floor of any other room.
+  const biggest = Math.max(ante.across * ante.along, entrance.across * entrance.along, ...(want.hubs > 0 ? [smallHub.across * smallHub.along] : []))
+  const goalAcross = fit(plan.goal[0])
+  let goalAlong = Math.max(plan.goal[1], Math.ceil((2 * biggest + 1) / goalAcross))
   const spare = alongMax - ante.along - entrance.along - 3
-  if (bossAlong > spare) bossAlong = Math.max(Math.ceil((2 * biggest + 1) / bossAcross), spare)
-  if (bossAlong > spare || bossAlong < 2) return null
-  const bossArea = bossAcross * bossAlong
+  if (goalAlong > spare) goalAlong = Math.max(Math.ceil((2 * biggest + 1) / goalAcross), spare)
+  if (goalAlong > spare || goalAlong < 2) return null
+  const goalArea = goalAcross * goalAlong
 
   const middle = Math.floor((acrossMax + 2) / 2) + pick(rng, 5) - 2
   const centred = (across: number) => Math.max(1, Math.min(acrossMax + 1 - across, middle - Math.floor(across / 2)))
-  const boss = addRoom('boss', axisRect(1, bossAlong, centred(bossAcross), bossAcross), -1)
+  const goal = addRoom(roles.goal, axisRect(1, goalAlong, centred(goalAcross), goalAcross), -1)
   const [aw, ah] = axisSize(ante.across, ante.along)
-  const anteRoom = attach(boss, 'antechamber', aw, ah, fromBoss, 0, { shifts: [0, 1, -1, 2, -2] })
+  const anteRoom = attach(goal, roles.approach, aw, ah, fromGoal, 0, { shifts: [0, 1, -1, 2, -2] })
   if (anteRoom < 0) return null
-  const entranceRoom = addRoom('entrance', axisRect(alongMax + 1 - entrance.along, entrance.along, centred(entrance.across), entrance.across), -1)
+  const entranceRoom = addRoom(roles.entrance, axisRect(alongMax + 1 - entrance.along, entrance.along, centred(entrance.across), entrance.across), -1)
 
-  // The trunk: Halls, with rooms between, from the entrance to the antechamber, its hallways 3 to 6 hexes where they can be.
-  const gapAlong = alongMax + 1 - entrance.along - (1 + bossAlong + ante.along)
+  // The trunk: hubs, with rooms between, from the entrance to the room before the goal, its hallways 3 to 6 hexes where they can be.
+  const gapAlong = alongMax + 1 - entrance.along - (1 + goalAlong + ante.along)
   const hubSize = (): [number, number] => {
-    const fits = ROOMS.hall.sizes.filter(([w, h]) => fit(w) === w && 2 * w * h < bossArea)
-    const [w, h] = fits.length ? fits[pick(rng, fits.length)] : [fit(7), 5]
+    const fits = SPECS[roles.hub].sizes.filter(([w, h]) => fit(w) === w && 2 * w * h < goalArea)
+    const [w, h] = fits.length ? fits[pick(rng, fits.length)] : [smallHub.across, smallHub.along]
     return [w, h]
   }
-  const trunkRoom = (): { type: RoomType; across: number; along: number } => {
+  const trunkRoom = (): { type: string; across: number; along: number } => {
     const type = TRUNK_ROOMS[pick(rng, TRUNK_ROOMS.length)]
-    const [w, h] = ROOMS[type].sizes[0]
+    const [w, h] = SPECS[type].sizes[0]
     return { type, across: fit(Math.max(w, h)), along: Math.min(w, h) }
   }
   // As few pieces as keep the hallways short: add one more while they would run past 6 hexes.
-  let chosen: { items: { type: RoomType; across: number; along: number }[]; slack: number } | null = null
+  let chosen: { items: { type: string; across: number; along: number }[]; slack: number } | null = null
   for (let k = 0; k <= 40; k++) {
     let hubs = 0
     const items = Array.from({ length: k }, (_, j) => {
-      if (j % 2 === 0 && hubs < want.halls) { hubs++; const [w, h] = hubSize(); return { type: 'hall' as RoomType, across: w, along: h } }
+      if (j % 2 === 0 && hubs < want.hubs) { hubs++; const [w, h] = hubSize(); return { type: roles.hub, across: w, along: h } }
       return trunkRoom()
     })
     const slack = gapAlong - items.reduce((s, x) => s + x.along, 0) - 3 * (k + 1)
@@ -533,57 +483,60 @@ function build(g: Grid, rng: Rng, plan: DungeonPlan, want: Want): Built | null {
   let last = entranceRoom
   for (const [j, item] of trunk.entries()) {
     const [w, h] = axisSize(item.across, item.along)
-    const k = attach(last, item.type, w, h, toBoss, lengths[j])
+    const k = attach(last, item.type, w, h, toGoal, lengths[j])
     if (k < 0) return null
     last = k
   }
-  // The last stretch, to the antechamber.
+  // The last stretch, to the room before the goal.
   if (!join(last, anteRoom, Math.max(plan.longest, lengths[lengths.length - 1]))) return null
 
-  // More Halls, off to the sides: each its own district, joined straight to another Hall or through a room between.
-  const hallCount = () => rooms.filter(r => r.type === 'hall').length
-  for (let tries = 0; tries < 400 && hallCount() < want.halls; tries++) {
-    const from = rooms.map((_, k) => k).filter(k => rooms[k].type === 'hall' || (TRUNK_ROOMS.includes(rooms[k].type) && rooms[k].parent >= 0 && rooms[k].district >= 0))
+  // More hubs, off to the sides: each its own district, joined straight to another hub or through a room between.
+  const hubCount = () => rooms.filter(r => r.type === roles.hub).length
+  for (let tries = 0; tries < 400 && hubCount() < want.hubs; tries++) {
+    const from = rooms.map((_, k) => k).filter(k => rooms[k].type === roles.hub || (TRUNK_ROOMS.includes(rooms[k].type) && rooms[k].parent >= 0 && rooms[k].district >= 0))
     if (!from.length) break
     const p = from[pick(rng, from.length)]
     const side = rng() < 0.7 ? (vertical ? (rng() < 0.5 ? 'e' : 'w') : (rng() < 0.5 ? 'n' : 's')) : SIDES[pick(rng, 4)]
     const [w, h] = hubSize()
     const [hw, hh] = side === 'n' || side === 's' ? [w, h] : [h, w]
-    if (rooms[p].type === 'hall' && rng() < 0.5) {
-      attach(p, 'hall', hw, hh, side, 4 + pick(rng, Math.min(plan.longest, 8) - 3), { shifts: [0, 1, -1] })
+    if (rooms[p].type === roles.hub && rng() < 0.5) {
+      attach(p, roles.hub, hw, hh, side, 4 + pick(rng, Math.min(plan.longest, 8) - 3), { shifts: [0, 1, -1] })
       continue
     }
     // Through a room between.
     const mid = trunkRoom()
     const [mw, mh] = side === 'n' || side === 's' ? [mid.across, mid.along] : [mid.along, mid.across]
     const m = attach(p, mid.type, mw, mh, side, 3 + pick(rng, 3), { shifts: [0, 1, -1] })
-    if (m >= 0) attach(m, 'hall', hw, hh, side, 3 + pick(rng, 3), { shifts: [0, 1, -1] })
+    if (m >= 0) attach(m, roles.hub, hw, hh, side, 3 + pick(rng, 3), { shifts: [0, 1, -1] })
   }
-  // Rooms between Halls belong to the nearest one's district.
+  // Rooms between hubs belong to the nearest one's district.
   for (const r of rooms) {
-    if (r.district >= 0 || r.type === 'boss') continue
-    const hubs = rooms.map((_, k) => k).filter(k => rooms[k].type === 'hall')
+    if (r.district >= 0 || r.type === roles.goal) continue
+    const hubs = rooms.map((_, k) => k).filter(k => rooms[k].type === roles.hub)
     if (hubs.length) r.district = hubs.reduce((b, k) => (distance(g, rooms[k].hexes[0], r.hexes[0]) < distance(g, rooms[b].hexes[0], r.hexes[0]) ? k : b))
   }
 
   // Grow: pick a placed room, a room that belongs with it, and a side; share its wall or take a short hallway.
-  const target = want.rooms - want.secrets - want.grottos
-  const inDistrict = (d: number, t: RoomType) => rooms.some(r => r.district === d && r.type === t)
-  const place = (p: number, type: RoomType, side: Side, gap: number): number => {
-    const sizes = ROOMS[type].sizes
+  const target = want.rooms - want.secrets - want.caverns
+  const inDistrict = (d: number, t: string) => rooms.some(r => r.district === d && r.type === t)
+  const place = (p: number, type: string, side: Side, gap: number): number => {
+    const { sizes, lined } = SPECS[type]
     let [w, h] = sizes[pick(rng, sizes.length)]
-    if (type === 'cells') [w, h] = side === 'n' || side === 's' ? [2, 8] : [8, 2]
+    // A lined room (a cell block) runs away from the room it is on, down its long way.
+    if (lined) [w, h] = side === 'n' || side === 's' ? [w, h] : [h, w]
     else if (rng() < 0.5) [w, h] = [h, w]
-    if (2 * w * h >= bossArea) return -1
+    if (2 * w * h >= goalArea) return -1
     const k = attach(p, type, w, h, side, gap, { shifts: [0, 1, -1, 2, -2] })
-    if (k >= 0 && type === 'cells') {
-      // Cells down both sides of the aisle, a hex of rock between each.
+    if (k >= 0 && lined) {
+      // Its small rooms down both sides of the aisle, a hex of rock between each.
+      const [cw, ch] = SPECS[lined].sizes[0]
       const aisle = rooms[k]
       const long = side === 'n' || side === 's' ? aisle.h : aisle.w
       for (const s of (side === 'n' || side === 's' ? ['e', 'w'] : ['n', 's']) as Side[]) {
-        for (let at = 0; at + 2 <= long; at += 3) {
-          const shift = at - Math.floor((long - 2) / 2)
-          attach(k, 'cell', 2, 2, s, 0, { shifts: [shift] })
+        const wide = s === 'e' || s === 'w' ? ch : cw
+        for (let at = 0; at + wide <= long; at += wide + 1) {
+          const shift = at - Math.floor((long - wide) / 2)
+          attach(k, lined, cw, ch, s, 0, { shifts: [shift] })
         }
       }
     }
@@ -591,21 +544,21 @@ function build(g: Grid, rng: Rng, plan: DungeonPlan, want: Want): Built | null {
   }
   const longHall = Math.min(6, plan.longest)
   for (let tries = 0; tries < target * 60 && rooms.length < target; tries++) {
-    const parents = rooms.map((_, k) => k).filter(k => ROOMS[rooms[k].type].attach.length > 0)
+    const parents = rooms.map((_, k) => k).filter(k => SPECS[rooms[k].type].attach.length > 0)
     if (!parents.length) break
     const weights = parents.map(k => (HUBS.has(rooms[k].type) ? 4 : 1) / (1 + 0.7 * rooms[k].children))
     let roll = rng() * weights.reduce((s, x) => s + x, 0)
     let p = parents[parents.length - 1]
     for (const [j, x] of weights.entries()) { if ((roll -= x) < 0) { p = parents[j]; break } }
     const d = rooms[p].district
-    const options = ROOMS[rooms[p].type].attach.filter(t => REPEATABLE.has(t) || !inDistrict(d, t))
+    const options = SPECS[rooms[p].type].attach.filter(t => REPEATABLE.has(t) || !inDistrict(d, t))
     if (!options.length) continue
     const type = options[pick(rng, options.length)]
-    const gap = ROOMS[type].small || rng() < 0.35 ? 0 : 3 + pick(rng, longHall - 2)
+    const gap = SPECS[type].small || rng() < 0.35 ? 0 : 3 + pick(rng, longHall - 2)
     for (const side of shuffle(rng, SIDES)) {
       const k = place(p, type, side, gap)
       if (k < 0) continue
-      // Around a Hall, the entrance or the antechamber, a matching room on the opposite side.
+      // Around one of the plan's wide rooms, a matching room on the opposite side.
       if (HUBS.has(rooms[p].type) && rooms.length < target) {
         const mirror = REPEATABLE.has(type) ? type : options.find(t => t !== type && !inDistrict(d, t)) ?? type
         place(p, mirror, OPPOSITE[side], gap)
@@ -615,7 +568,7 @@ function build(g: Grid, rng: Rng, plan: DungeonPlan, want: Want): Built | null {
   }
 
   // A few loops, so the dungeon isn't all dead ends: rooms that face each other across a short stretch of rock.
-  const through = (k: number) => ROOMS[rooms[k].type].attach.length > 0
+  const through = (k: number) => SPECS[rooms[k].type].attach.length > 0
   const pairs: [number, number][] = []
   for (let a = 0; a < rooms.length; a++) for (let b = a + 1; b < rooms.length; b++) if (through(a) && through(b)) pairs.push([a, b])
   let loops = Math.max(1, Math.round(rooms.length / 12))
@@ -625,25 +578,27 @@ function build(g: Grid, rng: Rng, plan: DungeonPlan, want: Want): Built | null {
   }
 
   // Secret rooms last, each behind a secret door in the wall of a public room.
-  const publicRooms = rooms.map((_, k) => k).filter(k => !['boss', 'antechamber', 'entrance', 'cells', 'cell'].includes(rooms[k].type))
+  const lining = Object.entries(SPECS).filter(([, r]) => r.lined).flatMap(([id, r]) => [id, r.lined!])
+  const apart = new Set([roles.goal, roles.approach, roles.entrance, ...lining])
+  const publicRooms = rooms.map((_, k) => k).filter(k => !apart.has(rooms[k].type))
   let secrets = 0
   for (const p of shuffle(rng, publicRooms)) {
     if (secrets >= want.secrets) break
     for (const side of shuffle(rng, SIDES)) {
-      const [w, h] = ROOMS.secret.sizes[pick(rng, ROOMS.secret.sizes.length)]
-      if (attach(p, 'secret', w, h, side, 0, { shifts: [0, 1, -1], secret: true }) >= 0) { secrets++; break }
+      const [w, h] = SPECS[roles.secret].sizes[pick(rng, SPECS[roles.secret].sizes.length)]
+      if (attach(p, roles.secret, w, h, side, 0, { shifts: [0, 1, -1], secret: true }) >= 0) { secrets++; break }
     }
   }
 
-  // Grottos: a natural cavern round an underground lake, down a short tunnel from a room. No doors.
-  let grottos = 0
-  for (const p of shuffle(rng, publicRooms.filter(k => !ROOMS[rooms[k].type].small))) {
-    if (grottos >= want.grottos) break
+  // Caverns: natural ones round a pool, down a short tunnel from a room. No doors.
+  let caverns = 0
+  for (const p of shuffle(rng, publicRooms.filter(k => !SPECS[rooms[k].type].small))) {
+    if (caverns >= want.caverns) break
     for (const side of shuffle(rng, SIDES)) {
-      if (grotto(p, side)) { grottos++; break }
+      if (cavern(p, side)) { caverns++; break }
     }
   }
-  function grotto(p: number, side: Side): boolean {
+  function cavern(p: number, side: Side): boolean {
     const r = rooms[p]
     const long = 3 + pick(rng, 3)
     const midC = r.c0 + Math.floor(r.w / 2)
@@ -669,7 +624,7 @@ function build(g: Grid, rng: Rng, plan: DungeonPlan, want: Want): Built | null {
     }
     if (tunnel.length < 2 || !clear(cave, tunnel, [], [p])) return false
     const k = rooms.length
-    rooms.push({ c0: cc, r0: cr, w: 1, h: 1, type: 'grotto', hexes: cave, parent: p, district: r.district, children: 0, lake: cave.filter(i => distance(g, centre, i) <= 1) })
+    rooms.push({ c0: cc, r0: cr, w: 1, h: 1, type: roles.cavern, hexes: cave, parent: p, district: r.district, children: 0, pool: cave.filter(i => distance(g, centre, i) <= 1) })
     for (const i of cave) roomAt[i] = k
     const h = halls.length
     halls.push({ hexes: tunnel, joins: [p, k], width: 1, natural: true })
@@ -679,11 +634,11 @@ function build(g: Grid, rng: Rng, plan: DungeonPlan, want: Want): Built | null {
     return true
   }
 
-  return { rooms, halls, doors, openings, junctions, boss, entrance: entranceRoom }
+  return { rooms, halls, doors, openings, junctions, goal, entrance: entranceRoom }
 }
 
 /** Name the rooms, seed their walls, and wall every edge between floor and rock, room and room, room and hallway. */
-function finish(g: Grid, rng: Rng, plan: DungeonPlan, b: Built): DungeonLayout {
+function finish(g: Grid, rng: Rng, plan: DungeonPlan, b: Built, spec: RoomPlan): DungeonLayout {
   const n = g.width * g.height
   const roomAt = new Int32Array(n).fill(-1)
   const hallAt = new Int32Array(n).fill(-1)
@@ -693,17 +648,17 @@ function finish(g: Grid, rng: Rng, plan: DungeonPlan, b: Built): DungeonLayout {
   for (let i = 0; i < n; i++) if (roomAt[i] >= 0 || hallAt[i] >= 0) open[i] = 1
 
   // Rooms are named for what they are: "Kitchen", or "Armory 2" where there are several.
-  const totals = new Map<RoomType, number>()
+  const totals = new Map<string, number>()
   for (const r of b.rooms) totals.set(r.type, (totals.get(r.type) ?? 0) + 1)
-  const seen = new Map<RoomType, number>()
+  const seen = new Map<string, number>()
   const rooms: DungeonRoom[] = b.rooms.map(r => {
     const k = (seen.get(r.type) ?? 0) + 1
     seen.set(r.type, k)
-    const label = ROOMS[r.type].label
+    const label = spec.rooms[r.type].label
     return {
       type: r.type, name: totals.get(r.type)! > 1 ? `${label} ${k}` : label, hexes: r.hexes,
-      centre: r.hexes[Math.floor(r.hexes.length / 2)], wall: pickWall(rng, r.type),
-      ...(r.secret ? { secret: true } : {}), ...(r.lake ? { lake: r.lake } : {}),
+      centre: r.hexes[Math.floor(r.hexes.length / 2)], wallMaterial: pickWall(rng, spec, r.type),
+      ...(r.secret ? { secret: true } : {}), ...(r.type === spec.roles.cavern ? { natural: true } : {}), ...(r.pool ? { pool: r.pool } : {}),
     }
   })
 
@@ -719,7 +674,7 @@ function finish(g: Grid, rng: Rng, plan: DungeonPlan, b: Built): DungeonLayout {
       const [ra, rb, ha, hb] = [roomAt[i], roomAt[nb], hallAt[i], hallAt[nb]]
       if (!open[nb]) { walls.set(e, ra >= 0 ? `r${ra}` : `h${ha}`); continue }
       if ((ra >= 0 && ra === rb) || (ha >= 0 && ha === hb) || b.openings.has(e)) continue
-      // A natural tunnel has no walls into its grotto or its room.
+      // A natural tunnel has no walls into its cavern or its room.
       if (natural(ha) || natural(hb)) continue
       // A wall two rooms share is its own wall, held by the room its door sits on, so it is drawn from corner to corner
       // of that room alone (VTTER-213).
@@ -733,7 +688,7 @@ function finish(g: Grid, rng: Rng, plan: DungeonPlan, b: Built): DungeonLayout {
   for (const d of b.doors) for (const e of d.edges) if (!walls.has(e)) walls.set(e, `r${d.room}`)
 
   const start = rooms[b.entrance].centre
-  const bossHexes = rooms[b.boss].hexes
-  const exit = bossHexes.reduce((best, i) => (distance(g, start, i) > distance(g, start, best) ? i : best), bossHexes[0])
-  return { open, rooms, halls: b.halls.map(h => ({ ...h })), doors: b.doors, walls, boss: b.boss, start, exit, plan }
+  const goalHexes = rooms[b.goal].hexes
+  const exit = goalHexes.reduce((best, i) => (distance(g, start, i) > distance(g, start, best) ? i : best), goalHexes[0])
+  return { open, rooms, halls: b.halls.map(h => ({ ...h })), doors: b.doors, walls, goal: b.goal, start, exit, plan }
 }

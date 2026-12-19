@@ -2,7 +2,7 @@
 
 Everything the cartography program defines, mapped to the Emberreach model and marked:
 
-- **keep:** use as is, as a type in `data/map.json`
+- **keep:** use as is, as a type in Emberreach's `data/gamesets/emberreach/map.json`
 - **fix:** use, after the change in the Notes column (a new kind, a spelling, a rename, a duplicate removed)
 - **later:** fits the model but waits for a later phase or another era
 - **drop:** not a map type (a folder heading, a duplicate, or outside the setting)
@@ -162,7 +162,7 @@ The app keeps the colour idea and takes the actual colours from its own theme.
 
 Not from the cartography program: added at the author's request. Each is a **Static Object** type that brings `hazard`
 and `hidden` as defaults (a trap that fires on a trigger is a property, layered model §10). The numbers are in
-`data/map.json`, anchored on the GM guide's steam vent (Notice DC 12, dodge DC 12, 2d6).
+`data/gamesets/emberreach/map.json`, anchored on the GM guide's steam vent (Notice DC 12, dodge DC 12, 2d6).
 
 | Type | Hidden (Notice DC) | Hazard: damage · dodge DC · trigger · frequency |
 |---|---|---|

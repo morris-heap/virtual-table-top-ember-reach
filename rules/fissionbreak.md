@@ -1,4 +1,4 @@
-# Fissionbreak — Rules (v0.1 draft)
+# Fissionbreak — Rules (v0.2 draft)
 
 *A mech battle game, and the second GameSet ([object model](../docs/object-model/README.md)). Played from a Scenario,
 not an Adventure. Everything here is provisional until it is playtested. These are Fissionbreak's own rules: the
@@ -166,6 +166,52 @@ Slag mortar 50%. Against an Isotope (Guard 8), each is 10 points lower. Lock or 
 Frames, and real decisions. One die always goes to Drive, and every Frame is in range. It overrates short-range weapons
 and underrates speed, so treat the points as a starting place for playtests.
 
+## 11. Map types
+
+What a Fissionbreak Map is made of. Movement is in §5, cover and sight in §6.
+
+**Ground**
+
+| Type | Effect |
+|---|---|
+| Concrete, Dirt, Scrub, Asphalt | None |
+| Mud, Rubble, Shallow water | `difficult` |
+| Crater | `difficult`, and gives cover |
+| Deep water, Chasm | `impassable` |
+| Bedrock | `impassable`, and blocks sight |
+
+**Areas and buildings**
+
+| Type | Effect |
+|---|---|
+| Compound, Yard, District | None. A named area |
+| Factory, Refinery, Depot, Pump house, Power plant | **Solid:** `impassable`, and blocks sight. Fight around it, or fire over it with a weapon that doesn't need to see its target |
+
+**Routes and crossings**
+
+| Type | Effect |
+|---|---|
+| Road, Rail line | None |
+| Pipeline | `difficult` |
+| River | `impassable`. Cross it by a Bridge or a Ford |
+| Bridge | You cross whatever is `impassable` beneath it |
+| Ford | As a Bridge, but `difficult` |
+| Wall | Its edge blocks movement and sight |
+| Fence | Its edge blocks movement |
+| Gate | Its edge blocks movement while it is shut |
+| Gap | A way through a Wall or a Fence |
+
+**Objects**
+
+| Type | Effect |
+|---|---|
+| Barricade, Wreck, Vehicle wreck | Gives cover |
+| Container, Cooling tower, Tank | `impassable`, and blocks sight |
+| Pylon | `impassable` |
+| Control marker, Salvage marker | None. A Scenario says what they do (§9) |
+
+**Units:** a **Frame** (§8) and a **Vehicle**. Vehicles have no numbers yet (open question 8).
+
 ## Open questions
 
 1. Graphite beats Monolith 64% of the time at close quarters. Is that a fair counter, or should Monolith get 23 Hull?
@@ -179,3 +225,4 @@ and underrates speed, so treat the points as a starting place for playtests.
    the time (§10 says 48%; with no Flux from the lamp, about 20%), and overpulling by 2 or 3 beats overpulling by 1
    (§10 says it loses). Is the lamp too strong, or did §10's simulation leave something out? `npm run sim` in `app/`
    reruns §10 and says which choices its policy makes.
+8. What are a Vehicle's numbers, and does it activate like a Frame? Until that is written, a Scenario says what each one does.

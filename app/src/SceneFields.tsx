@@ -5,7 +5,7 @@ import {
   addCheck, addReward, CHECK_KINDS, checkSkillsOf, EDITOR_STAGE_KINDS, LIMITS, removeCheck, removeReward, REWARD_KINDS, rulesOf, sceneLabel, setStageMap, stageMapOf, updateCheck, updateReward, updateScene,
 } from './engine/adventure.ts'
 
-export interface MapChoice { id: string; name: string }
+export interface MapChoice { id: string; name: string; gameSet: string }
 
 export default function SceneFields({ draft, scene: s, n, maps, change }: {
   draft: AdventureDraft

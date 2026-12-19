@@ -49,6 +49,19 @@ describe('a new map', () => {
     expect(b.objects).toEqual(a.objects)
   })
 
+  it("offers only the chosen game's generators, and goes back to a blank map when it has none (VTTER-141)", async () => {
+    save.mockResolvedValue({})
+    render(<NewMapForm atLimit={false} limit={3} />)
+    const start = screen.getByLabelText('Start from')
+    fireEvent.change(start, { target: { value: 'rooms' } })
+    expect(start).toHaveDisplayValue('A generated dungeon')
+    fireEvent.change(screen.getByLabelText(/^Game/), { target: { value: 'fissionbreak' } })
+    expect([...start.querySelectorAll('option')].map(o => o.textContent)).toEqual(['A blank map'])
+    fireEvent.click(screen.getByRole('button', { name: 'Make the map' }))
+    await vi.waitFor(() => expect(save).toHaveBeenCalled())
+    expect(save.mock.calls[0][1]).toMatchObject({ gameSet: 'fissionbreak', objects: [] })
+  })
+
   it("shows the API's refusal when a 4th map is refused", async () => {
     save.mockRejectedValue(new Error('You can have 3 maps. Delete one to make another.'))
     render(<NewMapForm atLimit={false} limit={3} />)

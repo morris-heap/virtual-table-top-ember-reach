@@ -41,7 +41,7 @@ who can carry light into the dark and bring treasure back.
 | [rules/sparks.md](rules/sparks.md) | Spark Catalogue: the powers Ember-bearers carry |
 | [docs/lore/primer.md](docs/lore/primer.md) | The world's lore: flavor and setting |
 | [rules/gm-guide.md](rules/gm-guide.md) | Running the game: foes, encounter building, a starter adventure |
-| [rules/fissionbreak.md](rules/fissionbreak.md) | Fissionbreak: the mech battle game's rules (v0.1 draft) |
+| [rules/fissionbreak.md](rules/fissionbreak.md) | Fissionbreak: the mech battle game's rules (v0.2 draft) |
 | [sheets/character-sheet.md](sheets/character-sheet.md) | Printable/fillable character sheet template |
 | [playtest/v0.32/](playtest/v0.32/README.md) | The playtest packet: quickstart, nine ready-to-play heroes, the one-shot, a GM cheat sheet, a session log and a feedback form. [playtest/](playtest/README.md) holds the older v0.9 packet the app is checked against |
 | [app/](app/) | Online companion app, live at https://emberreach.morris-heap.com/ |

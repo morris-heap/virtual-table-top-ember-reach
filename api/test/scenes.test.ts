@@ -228,6 +228,19 @@ describe('saving an adventure and deleting a map (VTTER-222)', () => {
     expect(w.adventures.size).toBe(0)
   })
 
+  it('refuses a map made for another game, in a scene and on the stage (VTTER-141)', async () => {
+    const w = world()
+    const lair = w.maps.get(`${GM}/${LAIR}`)!
+    w.maps.set(`${GM}/${LAIR}`, { ...lair, gameSet: 'fissionbreak', objects: [] })
+    const inScene = await w.call('PUT', `/adventures/${ADV}`, GM, adventure([scene({ stage: mapStage(LAIR) })]))
+    expect(inScene.status).toBe(400)
+    expect(inScene.body.error).toMatch(/different game than this adventure/)
+    const onStage = await w.call('POST', `/games/${GAME}/live`, GM, { rev: 0, stage: { sceneId: null, mapId: LAIR } })
+    expect(onStage.status).toBe(400)
+    expect(onStage.body.error).toMatch(/different game than this Game/)
+    expect(w.states.size).toBe(0)
+  })
+
   it('refuses to delete a map a scene uses, naming the adventure, and deletes it once no scene does', async () => {
     const w = world()
     await w.call('PUT', `/adventures/${ADV}`, GM, gmAdventure())

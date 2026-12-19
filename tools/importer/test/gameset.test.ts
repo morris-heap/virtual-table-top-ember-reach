@@ -2,8 +2,9 @@
  * The GameSet schema and published versions (VTTER-132): docs/object-model/schema.md and
  * docs/decisions/2026-12-03-gameset-versions.md. One test for each refusal.
  */
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { checkDefinition, type GameSetDefinition, type TableDef } from '../src/gameset/schema.ts'
+import { checkDefinition, checkMap, type GameSetDefinition, type TableDef } from '../src/gameset/schema.ts'
 import { checkStore, comparePatches, hashText, lockStore, type Store, type VersionFile } from '../src/gameset/versions.ts'
 import { checkRule, TURN_ORDERS } from '../src/rules/check.ts'
 import { publishVersion } from '../src/gameset/publish.ts'
@@ -119,6 +120,58 @@ describe('the schema', () => {
     expect(problems(edit((d) => { d.map!.materials!.lava = { ground: { difficult: true } } }))).toMatch(/map\.materials\.lava: no such material/)
     expect(problems(edit((d) => { d.map!.materials!.mud = { ground: { patrol: 'loop' } } }))).toMatch(/"patrol" isn't marked material/)
     expect(problems(edit((d) => { d.map!.materials!.mud = { ground: { burning: true } } }))).toMatch(/no map property "burning"/)
+  })
+
+  describe('map types, generators and modifiers (VTTER-141)', () => {
+    const shed = { id: 'shed', label: 'Shed', kind: 'enclosure', material: 'stone' }
+    const typed = (change: (map: Record<string, any>) => void) => problems(edit((d) => {
+      d.map = { properties: [...d.map!.properties, { name: 'soggy', effect: 'modifier', modifiers: [{ on: 'sling', op: 'add', value: 1 }] }] as never, types: [shed] }
+      change(d.map as Record<string, any>)
+    }))
+
+    it('refuses a type twice, of no kind, or with a material or Property this GameSet lacks', () => {
+      expect(typed((m) => { m.types.push(shed) })).toMatch(/"shed" is listed twice/)
+      expect(typed((m) => { m.types = [{ ...shed, kind: 'cloud' }] })).toMatch(/type\.shed: kind is one of space/)
+      expect(typed((m) => { m.types = [{ ...shed, material: 'lava' }] })).toMatch(/type\.shed: no material "lava"/)
+      expect(typed((m) => { m.types = [{ ...shed, props: { haunted: true } }] })).toMatch(/type\.shed: no map property "haunted"/)
+      expect(typed((m) => { m.types = [{ ...shed, ref: { field: 'x', label: 'X' } }] })).toMatch(/ref is \{ field, label \}, on an Entity/)
+    })
+
+    it('lets a GameSet add its own material, with a label and a look', () => {
+      const lava = { label: 'Lava', look: { color: '#ff0000', texture: 'fire' } }
+      expect(typed((m) => { m.materials = { lava }; m.types = [{ ...shed, material: 'lava' }] })).not.toMatch(/lava/)
+    })
+
+    it('refuses an effect the app lacks, and a modifier of nothing it declares', () => {
+      const effect = (p: object) => typed((m) => { m.properties.push({ name: 'odd', ...p }) })
+      expect(effect({ effect: 'teleports' })).toMatch(/map\.odd: effect is one of/)
+      expect(effect({ effect: 'modifier' })).toMatch(/lists what it changes/)
+      expect(effect({ effect: 'modifier', modifiers: [{ on: 'charm', op: 'add', value: 1 }] })).toMatch(/changes "charm", which is no Property/)
+      expect(effect({ effect: 'modifier', modifiers: [{ on: 'sling', op: 'doubles', value: 1 }] })).toMatch(/op is one of set, add/)
+    })
+
+    it('refuses a generator built from types it lacks, or of the wrong kind', () => {
+      const gen = { id: 'maze', label: 'Maze', layout: 'maze', types: { floor: 'shed', barrier: 'hedge', start: 'shed', exit: 'shed' } }
+      const found = typed((m) => { m.generators = [gen] })
+      expect(found).toMatch(/generator\.maze: barrier: no map type "hedge"/)
+      expect(found).toMatch(/floor: "shed" is not of kind route/)
+    })
+
+    it('refuses a patch that removes a type: retire it instead', () => {
+      const before = edit((d) => { d.map!.types = [shed] })
+      const after = edit((d) => { d.map!.types = [] })
+      expect(comparePatches(before, after).join()).toMatch(/removes "type\.shed"/)
+    })
+
+    it('passes every shipped map.json', () => {
+      const shipped = JSON.parse(readFileSync(new URL('../../../data/gamesets/shipped.json', import.meta.url), 'utf8')) as { gameSets: Record<string, { map?: any }> }
+      const materials = (JSON.parse(readFileSync(new URL('../../../data/materials.json', import.meta.url), 'utf8')) as { materials: { id: string }[] }).materials.map((m) => m.id)
+      const found: string[] = []
+      for (const { map } of Object.values(shipped.gameSets)) {
+        if (map) checkMap({ properties: map.properties, materials: map.materials, types: map.types, generators: map.generators }, { materials }, (at, m) => found.push(`${map.id} ${at}: ${m}`))
+      }
+      expect(found).toEqual([])
+    })
   })
 
   it('needs notes, each about something the version has', () => {
