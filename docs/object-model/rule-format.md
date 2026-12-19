@@ -181,7 +181,8 @@ Each GameSet declares one, or says it has none and why (`labels/gamesets/<source
 | `trades` | `{ give, get }`: spend one slot as another, such as an Action for a second Move |
 | `composites` | Name → slots spent together, such as a full-round action spending a standard and a move action |
 | `movement` | `{ property, amount, refresh }`, for a game where moving spends distance rather than a slot |
-| `turnOrder` | `side-phases`, `initiative` or `free`, the turn orders the app has or will have; a GameSet also has `alternate-entities` |
+| `turnOrder` | `side-phases`, `initiative` or `free`, the turn orders the app has or will have; a GameSet also has `alternate-entities` and `card-hands` |
+| `cards` | The deck and hands of [`card-hands`](#card-hands) |
 | `pool` | `{ property, clears }`: a [dice pool](#dice-pools) a turn spends instead of slots, and the event that empties it. An economy has slots, a pool, or both |
 | `firstSide` | `{ lowest: <Property> }`: under `alternate-entities`, the Side whose Entities have the lowest total goes first each round. Ties are rolled off |
 
@@ -196,6 +197,35 @@ A condition changes the economy with a modifier on `slot:name`, such as `{ "on":
 
 Tested with made-up fixtures only: three interchangeable actions and a reaction, and standard, move, swift and
 immediate actions with a trade and a full round. No source with those economies is approved.
+
+### Card hands
+
+Under `turnOrder: card-hands`, cards drawn from a deck set who acts when: one card is one turn, and the highest card goes
+first, whatever its Side. `actionEconomy.cards` sets it, and `app/src/engine/gameset/cards.ts` runs it.
+
+| Key | Means |
+|---|---|
+| `deck` | `{ ranks, suits, jokers }`, ranks and suits lowest first. A suit breaks a tie; jokers rank above every card. The deck is shuffled when a battle starts, and the discards when it runs out |
+| `draw` | `{ check, base, gain, max }`. Each hand draws `base`, then makes the DiceCheck once: each `{ margin, cards }` whose margin it reaches adds its cards, up to `max` |
+| `sleeves` | Cards a hand may hold back. A held card carries over, and interrupts a turn between actions if it outranks the card being played; at equal rank it beats a card from a hand |
+| `openSides` | Sides whose hands everyone sees, and who may pass cards within the limit. Any other Side's cards are hidden from the rest, its held card face down |
+| `sharedSides` | Sides where identical Entities share one hand. Each acts once a round across its cards, and all who are left act on its last |
+| `bonusTrait` | On a shared hand's cards after the first, one Entity may also take one action with this trait |
+| `hands` | `{ when, fixed, fullTurns, perOpposing, last, extraTurn }`, read on the hand's first Entity; every rule that holds applies. `fixed` draws with no check; `fullTurns` acts whole on every card, with no limit; `perOpposing` adds a card for every so many opposing Entities (round up); `last` plays after every other card; `extraTurn: { property, cost }` buys one more turn a round from a game Property |
+| `follower` | An Entity Property naming another Entity: it draws no cards, and acts once a round on one of that Entity's |
+| `jokers` | `{ onPlay, held }`, an effect for each Side: `onPlay` on an Entity taking a turn on a joker, `held` one use on a target in the round the joker was drawn |
+| `surprise` | For each Side that may still draw when surprised, how many cards a successful draw check gives it in the surprise round (round 0) |
+
+A GameSet with no published version yet keeps these in `data/gamesets/<id>/turns.json`, under the version file's own
+keys (`turnOrder`, `sides`, `properties`, `tables`, `diceChecks`, `conditions`, `effects`, `actionEconomy`), which
+`npm run gameset -- check` holds to the same checks.
+
+The check, effects, Sides, follower Property and game Property it names must exist. Numbers are literals, as elsewhere
+in a version file.
+
+A round runs: every hand draws, cards are played, held or passed, then the round ends. A card's Entities each take a
+turn, with the usual `start-of-turn` and `end-of-turn` events. The state holds every hand and the deck, so send anyone
+but whoever runs the table only `cardView`'s result.
 
 ### An action
 

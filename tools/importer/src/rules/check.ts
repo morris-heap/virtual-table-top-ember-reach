@@ -739,7 +739,7 @@ export function checkEconomy(value: unknown, at: string, events: readonly string
   const say = (where: string, message: string) => problems.push(`${where}: ${message}`)
   if (!isObject(value)) return { problems: [`${at}: must be an object`], economy }
   for (const key of Object.keys(value)) {
-    if (!['slots', 'trades', 'composites', 'movement', 'turnOrder', 'pool', 'firstSide'].includes(key)) say(at, `unknown key "${key}"`)
+    if (!['slots', 'trades', 'composites', 'movement', 'turnOrder', 'pool', 'firstSide', 'cards'].includes(key)) say(at, `unknown key "${key}"`)
   }
   const refresh = (where: string, event: unknown) => {
     if (!REFRESHES.includes(event as never) && !events.includes(event as string)) say(where, `no event "${String(event)}" to refresh on`)
@@ -769,8 +769,8 @@ export function checkEconomy(value: unknown, at: string, events: readonly string
     const first = value.firstSide
     if (!isObject(first) || !isName(first.lowest) || Object.keys(first).length !== 1) say(`${at}.firstSide`, 'is { lowest: <Property> }')
   }
-  if (value.slots === undefined && value.pool !== undefined) {
-    // No slots: the pool is what a turn spends.
+  if (value.slots === undefined && (value.pool !== undefined || value.cards !== undefined)) {
+    // No slots: the pool is what a turn spends, or the economy only says how cards are drawn so far.
   } else if (!isObject(value.slots) || !Object.keys(value.slots).length) say(at, 'needs slots, or a pool')
   else {
     economy.slots.push(...Object.keys(value.slots))

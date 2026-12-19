@@ -356,7 +356,7 @@
       "attribute:Wits": {
         "title": "Wits", "for": true,
         "paragraphs": [
-          "Perception, instinct, reaction speed, initiative.",
+          "Perception, instinct, reaction speed, the size of your hand in combat.",
           { "when": "calling.ember.attribute == 'Wits'", "text": "Your {calling} fuels Ember with Wits." }
         ],
         "rule": { "label": "Core rules §3.1 Attributes", "anchor": "31-attributes" }

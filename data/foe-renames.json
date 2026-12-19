@@ -1,6 +1,7 @@
 {
   "$comment": "Foes renamed for rules v0.30 (VTTER-200, docs/lore/bestiary-renames.md). The GameSet's migrations.json points here, and api/src/migrate.ts reads it through that to translate saved adventures and maps on read: a foe whose name is still an old one gets its new name, and each of its lines that still equals our old text gets the new line (null: the line is dropped). Exact match only. `anyFoe` lines are translated on any foe, whatever its name. `texts` gives a text field's old text its new one, by field.",
   "anyFoe": {
+    "Slow. Acts last in the Foes' Phase.": "Slow. Its cards are always played after every other card.",
     "Undead. Immune to fear and poison.": "Soulless. Immune to fear and poison."
   },
   "foes": {

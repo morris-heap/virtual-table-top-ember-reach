@@ -6,6 +6,7 @@
  * its table's columns or its group's Properties.
  */
 import type { Facts } from '../rules/check.ts'
+import { cardsOf } from './cards.ts'
 import { ENTITIES, FormulaError, namesIn, parseFormula } from '../rules/formula.ts'
 import type { GameSetDefinition, PropertyDecl } from './schema.ts'
 
@@ -58,6 +59,16 @@ export function definitionReads(def: GameSetDefinition): DefinitionRead[] {
     ...Object.values(tables).map((t) => declsOf(isObject(t) ? t.properties : undefined))]
   for (const holder of holders) {
     for (const decl of Object.values(holder)) if (isObject(decl) && decl.type === 'formula') take(decl.value, holder)
+  }
+  // Which hands a hand rule of the card-hands turn order holds for, and what that turn order reads itself.
+  const cards = cardsOf(def.actionEconomy)
+  if (cards) {
+    for (const rule of Array.isArray(cards.hands) ? cards.hands : []) {
+      if (!isObject(rule)) continue
+      take(rule.when)
+      if (isObject(rule.extraTurn) && typeof rule.extraTurn.property === 'string') found.push({ name: rule.extraTurn.property, own: {} })
+    }
+    if (typeof cards.follower === 'string') found.push({ name: cards.follower, own: {} })
   }
   // When an Entity leaves play, read from its own Properties.
   for (const table of Object.values(tables)) {

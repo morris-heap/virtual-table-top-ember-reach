@@ -52,10 +52,57 @@ export interface TurnState {
   active: string | null
   /** Entities that have taken their turn this round. */
   acted: string[]
+  /** Set while the active Entity may take one action only, one with this trait (`card-hands`). */
+  only?: { trait: string; spent: boolean }
+}
+
+/** One hand under `card-hands`: an Entity's, or the one identical Entities share. */
+export interface Hand {
+  key: string
+  side: string
+  members: string[]
+  /** Cards to play this round. */
+  cards: string[]
+  /** Cards held back, which carry over. */
+  sleeved: string[]
+  drawn: boolean
+  /** Cards played this round. */
+  played: number
+  /** Entities that have taken their turn this round. */
+  acted: string[]
+  /** Drawn jokers still to use this round. */
+  jokers: number
+  extraUsed: boolean
+}
+
+/** A card being played. The last of a list is the one in play; those under it were interrupted. */
+export interface CardPlay {
+  hand: string
+  /** null for a further turn bought at the end of a round. */
+  card: string | null
+  sleeved: boolean
+  /** Entities still to take their turn on it. */
+  waiting: string[]
+  /** A bonus action is still to be had. */
+  bonus: boolean
+  /** The turn this card interrupted, to resume. */
+  paused: { active: string | null; uses: Record<string, number>; only?: { trait: string; spent: boolean } }
+}
+
+export interface CardState {
+  deck: string[]
+  discard: string[]
+  hands: Record<string, Hand>
+  plays: CardPlay[]
+  /** The Side surprised this round. */
+  surprised: string | null
 }
 
 export type LogEntry =
-  | { kind: 'round'; round: number; first: string }
+  | { kind: 'round'; round: number; first?: string }
+  | { kind: 'draw'; hand: string; count: number }
+  | { kind: 'card'; hand: string; card: string | null; sleeved?: boolean }
+  | { kind: 'passed'; from: string; to: string; card: string }
   | { kind: 'turn'; entity: string }
   | { kind: 'roll'; entity: string; check?: string; dice: number[]; add: number; total: number; against?: number; margin?: number }
   | { kind: 'change'; entity: string; property: string; from: Value; to: Value }
@@ -75,6 +122,8 @@ export interface BattleState {
   /** Uses of each limited action this turn, by `<entity>|<action>|<row>`. */
   uses: Record<string, number>
   log: LogEntry[]
+  /** The deck and hands, under the `card-hands` turn order. */
+  cards?: CardState
   /** Set once fewer than two Sides have Entities in play. */
   over: { winner: string | null } | null
 }

@@ -2,6 +2,7 @@
 // imported rather than ported, so the app refuses exactly what CI refuses. Then anything the engine doesn't run yet is
 // refused by name, so a GameSet never half-works.
 
+import type { CardsConfig } from '../../../../tools/importer/src/gameset/cards.ts'
 import materialData from '../../../../data/materials.json'
 import { checkDefinition, type PropertyDecl, type TableDef } from '../../../../tools/importer/src/gameset/schema.ts'
 import { type Formula, parseFormula } from '../../../../tools/importer/src/rules/formula.ts'
@@ -19,6 +20,7 @@ export interface ActionDef {
   effect?: string; steps?: Step[]; builtIn?: string
   when?: string
   limit?: { count: unknown; per: string }
+  traits?: string[]
   each?: { in: string; as: string }
   timing?: string
 }
@@ -36,6 +38,8 @@ export interface Engine {
   /** The pool Property a turn spends, and the event that empties it. */
   pool?: { property: string; clears: string }
   firstSide?: { lowest: string }
+  /** The deck and hands of the `card-hands` turn order. */
+  cards?: CardsConfig
   /** Parsed formulas, read once (ADR 0014, point 11). */
   formula(source: string): Formula
 }
@@ -44,7 +48,7 @@ export interface Engine {
 const UNSUPPORTED: { at: string; test: (def: GameSetDefinition) => boolean }[] = [
   { at: 'features', test: (def) => def.features !== undefined },
   { at: 'groups', test: (def) => def.groups !== undefined },
-  { at: 'turnOrder other than alternate-entities', test: (def) => def.turnOrder !== 'alternate-entities' },
+  { at: 'turnOrder other than alternate-entities or card-hands', test: (def) => !['alternate-entities', 'card-hands'].includes(def.turnOrder) },
   { at: 'action slots', test: (def) => JSON.stringify(def.actions ?? {}).includes('"slots"') },
   { at: 'areas', test: (def) => JSON.stringify(def).includes('"area"') },
   { at: 'group targets', test: (def) => JSON.stringify(def).includes('"group:') },
@@ -68,7 +72,7 @@ export function loadGameSet(file: unknown): Engine {
   if (missing.length) throw new GameSetError(`Not supported yet: ${missing.join(', ')}`)
 
   const cache = new Map<string, Formula>()
-  const economy = (def.actionEconomy ?? {}) as { pool?: Engine['pool']; firstSide?: Engine['firstSide'] }
+  const economy = (def.actionEconomy ?? {}) as { pool?: Engine['pool']; firstSide?: Engine['firstSide']; cards?: CardsConfig }
   return {
     def,
     tables: (def.tables ?? {}) as Record<string, TableDef>,
@@ -80,6 +84,7 @@ export function loadGameSet(file: unknown): Engine {
     actions: (def.actions ?? {}) as Record<string, ActionDef>,
     pool: economy.pool,
     firstSide: economy.firstSide,
+    cards: def.turnOrder === 'card-hands' ? economy.cards : undefined,
     formula(source) {
       let parsed = cache.get(source)
       if (!parsed) cache.set(source, (parsed = parseFormula(source)))
