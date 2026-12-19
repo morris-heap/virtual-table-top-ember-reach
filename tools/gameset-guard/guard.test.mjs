@@ -1,0 +1,88 @@
+// The GameSet guard's own tests (VTTER-249). Run with `npm test` in tools/gameset-guard/.
+import assert from 'node:assert/strict'
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { test } from 'node:test'
+import { check, dataIn, gameSets, gameWords, inScope, offences, wordsIn } from './guard.mjs'
+
+/** A made-up repo with one made-up GameSet, so the tests don't move when a real one does. */
+function fakeRepo(files, allow = {}) {
+  const root = mkdtempSync(join(tmpdir(), 'guard-'))
+  const put = (rel, text) => {
+    mkdirSync(join(root, rel, '..'), { recursive: true })
+    writeFileSync(join(root, rel), typeof text === 'string' ? text : JSON.stringify(text))
+  }
+  put('data/gamesets/testset/glossary.json', {
+    terms: ['Mojo', 'Kettle'], namesFrom: ['testset.json#roles'], common: ['Plain'], data: ['testset.json'],
+  })
+  put('data/gamesets/testset/hero.json', { live: { properties: [{ id: 'armour', label: 'Armour plates' }, { id: 'plain', label: 'Plain' }] } })
+  put('data/testset.json', { roles: [{ name: 'Sapper' }, { name: 'Plain' }] })
+  for (const [rel, text] of Object.entries(files)) put(rel, text)
+  return { root, allow }
+}
+
+test('a GameSet lists its words from its glossary, the /data lists it points at, and its hero.json', () => {
+  const { root } = fakeRepo({})
+  const [g] = gameSets(root)
+  assert.equal(g.id, 'testset')
+  assert.deepEqual(g.words.sort(), ['Armour plates', 'Kettle', 'Mojo', 'Sapper', 'armour'].sort())
+  assert.deepEqual(g.data, ['testset.json'])
+  assert.ok(!gameWords(root).some((w) => w.word === 'Plain'), 'common words are skipped')
+})
+
+test('whole words in any case, in code only', () => {
+  const words = ['Mojo', 'armour']
+  assert.deepEqual(wordsIn('const x = hero.mojo + 1', words), ['Mojo'])
+  assert.deepEqual(wordsIn('label("ARMOUR")', words), ['armour'])
+  assert.deepEqual(wordsIn('// mojo in a comment\n/* armour */ const y = 1', words), [])
+  assert.deepEqual(wordsIn('const mojoish = armoured', words), [], 'not part of a longer word')
+  assert.deepEqual(wordsIn('const url = "https://x.test/a" // mojo', words), [], 'a URL is not a comment, the tail is')
+})
+
+test('importing a game data file is caught', () => {
+  assert.deepEqual(dataIn("import t from '../../data/testset.json'", ['testset.json']), ['testset.json'])
+  assert.deepEqual(dataIn("import m from '../../data/map.json'", ['testset.json']), [])
+})
+
+test('shared code is in scope; tests, fixtures and the slice folder are not', () => {
+  assert.ok(inScope('api/src/live.ts'))
+  assert.ok(inScope('app/src/LiveTable.tsx'))
+  assert.ok(inScope('tools/importer/src/run.ts'))
+  assert.ok(!inScope('app/src/LiveTable.test.tsx'))
+  assert.ok(!inScope('api/test/live.test.ts'))
+  assert.ok(!inScope('app/src/slice/fissionbreak.ts'))
+  assert.ok(!inScope('tools/combat-sim/src/cli.ts'))
+  assert.ok(!inScope('app/src/index.css'))
+})
+
+test('new code that names a game fails; the allow-list covers only what it lists', () => {
+  const { root } = fakeRepo({
+    'api/src/new.ts': 'export const k = hero.kettle',
+    'api/src/old.ts': "import t from '../../data/testset.json'\nexport const m = t.mojo",
+    'api/src/clean.ts': 'export const ok = 1',
+  })
+  const allow = { 'api/src/old.ts': { ticket: 'VTTER-1', words: ['Mojo'], data: ['testset.json'] } }
+  const r = check(root, allow)
+  assert.deepEqual(r.offences, [{ file: 'api/src/new.ts', words: ['Kettle'], data: [] }])
+  assert.deepEqual(r.stale, [])
+  assert.deepEqual(r.bad, [])
+  assert.deepEqual(offences('api/src/old.ts', 'x.mojo + x.sapper', allow, ['Mojo', 'Sapper'], []).words, ['Sapper'])
+})
+
+test('the allow-list only shrinks: an entry the code no longer needs fails, and every entry needs a ticket', () => {
+  const { root } = fakeRepo({ 'api/src/old.ts': 'export const m = 1' })
+  const r = check(root, {
+    'api/src/old.ts': { ticket: 'VTTER-1', words: ['Mojo'] },
+    'api/src/gone.ts': { ticket: 'soon', words: ['Kettle'] },
+  })
+  assert.deepEqual(r.stale.map((s) => s.file).sort(), ['api/src/gone.ts', 'api/src/old.ts'])
+  assert.deepEqual(r.bad, [{ file: 'api/src/gone.ts', why: 'needs a VTTER ticket' }])
+})
+
+test('this repo passes', () => {
+  const r = check()
+  assert.deepEqual(r.offences, [], 'shared code names a new game word: read it from the GameSet')
+  assert.deepEqual(r.stale, [], 'allow.json lists what the code no longer needs: run npm run prune')
+  assert.deepEqual(r.bad, [])
+})

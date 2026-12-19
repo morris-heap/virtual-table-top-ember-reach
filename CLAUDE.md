@@ -51,6 +51,23 @@ relevant ones before answering design questions or making edits:
 5. **Version:** rules files carry a version in their title (`v0.1`). Bump the minor version when you make
    a batch of rule changes, and note it in the decision entry.
 
+## GameSets, not code (locked 2026-12-18)
+
+**No change or new ticket may hardcode a game system's rules, stats, names or numbers in code.** They live in the
+GameSet (`data/gamesets/<id>/` and the `/data` files it points at), are read through it, must work with the importer,
+and must support building new GameSets. Emberreach is just one GameSet: write tickets and code so another GameSet works
+with no code change ([decision](docs/decisions/2026-12-18-gamesets-not-code.md), VTTER-249).
+
+- Each GameSet lists its own words and the `/data` files that hold its rules in `data/gamesets/<id>/glossary.json`
+  (plus its `hero.json` properties). A new GameSet brings one.
+- **The GameSet guard** (`tools/gameset-guard`, `node tools/gameset-guard/check.mjs`, CI `gameset-guard.yml`) fails when
+  shared code (`api/src`, `app/src`, `tools/importer/src`; tests, fixtures and `app/src/slice/` aside) names one of
+  those words in code or imports one of those files. The guardrail hook blocks such an edit. Read the value from the
+  GameSet instead; if the GameSet can't say it yet, extend the GameSet (and the importer's schema), not the code.
+- `tools/gameset-guard/allow.json` lists code from before the rule, against a ticket. **Never add to it**: it only
+  shrinks, and CI fails if it grows. When you remove a game word from a listed file, run `--prune` to drop the entry.
+- A ticket that touches game rules says where in the GameSet they live, not which code names them.
+
 ## Design guardrails
 
 - **Original content only.** Use genre-standard mechanics (d20, classes, hit points-style stamina,
@@ -144,7 +161,7 @@ in `app/`, then `npx wrangler deploy`); `.github/workflows/app.yml` checks pull 
   `component` (`src/**/*.test.tsx`, jsdom + Testing Library, set up in `src/test-setup.ts`). Put a component test
   in a `.tsx` file or it runs without a DOM. Keep pure logic in `.test.ts` so it stays in the fast Node project.
 - Game logic goes in `app/src/engine/` as pure functions with an injectable RNG, and every rule gets unit tests.
-- **Game numbers come from `/data/*.json`, never hard-coded.** When a rule's numbers change,
+- **Game numbers come from `/data/*.json` through the GameSet, never hard-coded** (see *GameSets, not code*). When a rule's numbers change,
   update `rules/*.md` **and** `/data` in the same change (this is part of the ripple check above).
 - Vite `base` is `/`. Still use relative or base-aware paths (`import.meta.env.BASE_URL`) for assets.
 

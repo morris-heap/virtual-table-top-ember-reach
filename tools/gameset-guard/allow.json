@@ -1,0 +1,526 @@
+{
+  "$comment": "Shared code written before the GameSet guard (locked rule 2026-12-18) that still names a game word or imports a game's /data file. Each entry is work to do under its ticket, not permission: CI fails if a file gains a word or file not listed here, and fails on an entry the code no longer needs, so this list only shrinks. Never add to it; read the value from the GameSet instead. Remove stale entries with node tools/gameset-guard/check.mjs --prune.",
+  "files": {
+    "api/src/adventure.ts": {
+      "ticket": "VTTER-248",
+      "words": [
+        "Grit",
+        "Dread"
+      ],
+      "data": [
+        "core.json",
+        "character.json"
+      ]
+    },
+    "api/src/built-in.ts": {
+      "ticket": "VTTER-249",
+      "words": [
+        "Pocketwarden"
+      ],
+      "data": []
+    },
+    "api/src/dev.ts": {
+      "ticket": "VTTER-249",
+      "words": [
+        "Emberreach",
+        "Ember"
+      ],
+      "data": []
+    },
+    "api/src/gameset.ts": {
+      "ticket": "VTTER-249",
+      "words": [
+        "Emberreach"
+      ],
+      "data": []
+    },
+    "api/src/github-oidc.ts": {
+      "ticket": "VTTER-249",
+      "words": [
+        "Emberreach"
+      ],
+      "data": []
+    },
+    "api/src/handler.ts": {
+      "ticket": "VTTER-249",
+      "words": [
+        "Calling"
+      ],
+      "data": []
+    },
+    "api/src/left-play.ts": {
+      "ticket": "VTTER-249",
+      "words": [
+        "Emberreach"
+      ],
+      "data": []
+    },
+    "api/src/live-props.ts": {
+      "ticket": "VTTER-249",
+      "words": [
+        "Emberreach"
+      ],
+      "data": [
+        "core.json",
+        "character.json",
+        "creation.json"
+      ]
+    },
+    "api/src/live.ts": {
+      "ticket": "VTTER-249",
+      "words": [
+        "Calling"
+      ],
+      "data": []
+    },
+    "api/src/migrate.ts": {
+      "ticket": "VTTER-249",
+      "words": [
+        "Dread",
+        "Spark",
+        "Plunder",
+        "Peril",
+        "Calling",
+        "Callings",
+        "Soulless",
+        "Kilnheart",
+        "Pocketwarden",
+        "Reachblade",
+        "Rifter",
+        "Flamekeeper",
+        "Driftchaser"
+      ],
+      "data": [
+        "core.json",
+        "foe-renames.json"
+      ]
+    },
+    "api/src/portrait.ts": {
+      "ticket": "VTTER-249",
+      "words": [],
+      "data": [
+        "character.json"
+      ]
+    },
+    "api/src/profile.ts": {
+      "ticket": "VTTER-249",
+      "words": [
+        "Ember"
+      ],
+      "data": []
+    },
+    "api/src/sheet-maxima.ts": {
+      "ticket": "VTTER-249",
+      "words": [
+        "Emberreach",
+        "Grit",
+        "Ember",
+        "Calling",
+        "Callings",
+        "chips"
+      ],
+      "data": [
+        "core.json",
+        "character.json",
+        "creation.json"
+      ]
+    },
+    "api/src/sheet.ts": {
+      "ticket": "VTTER-249",
+      "words": [
+        "Grit",
+        "Ember",
+        "Wounds",
+        "Oath",
+        "Calling",
+        "deathFails",
+        "supplyDie"
+      ],
+      "data": [
+        "core.json",
+        "character.json"
+      ]
+    },
+    "api/src/store.ts": {
+      "ticket": "VTTER-249",
+      "words": [
+        "Calling"
+      ],
+      "data": []
+    },
+    "api/src/write-back.ts": {
+      "ticket": "VTTER-249",
+      "words": [
+        "Calling"
+      ],
+      "data": []
+    },
+    "app/src/AdventureCast.tsx": {
+      "ticket": "VTTER-248",
+      "words": [
+        "Grit",
+        "Dread"
+      ],
+      "data": []
+    },
+    "app/src/AdventureEditor.tsx": {
+      "ticket": "VTTER-248",
+      "words": [
+        "Grit",
+        "Dread"
+      ],
+      "data": []
+    },
+    "app/src/AdventureLibrary.tsx": {
+      "ticket": "VTTER-248",
+      "words": [
+        "Soulless"
+      ],
+      "data": []
+    },
+    "app/src/App.tsx": {
+      "ticket": "VTTER-249",
+      "words": [
+        "Emberreach",
+        "Fissionbreak"
+      ],
+      "data": []
+    },
+    "app/src/Friends.tsx": {
+      "ticket": "VTTER-249",
+      "words": [
+        "Ember"
+      ],
+      "data": []
+    },
+    "app/src/GamePage.tsx": {
+      "ticket": "VTTER-249",
+      "words": [
+        "Ember",
+        "Calling"
+      ],
+      "data": []
+    },
+    "app/src/Heroes.tsx": {
+      "ticket": "VTTER-249",
+      "words": [
+        "Calling"
+      ],
+      "data": []
+    },
+    "app/src/Landing.tsx": {
+      "ticket": "VTTER-249",
+      "words": [
+        "Emberreach",
+        "Ember",
+        "Heat",
+        "Stoke",
+        "Flare"
+      ],
+      "data": [
+        "core.json"
+      ]
+    },
+    "app/src/NewHero.tsx": {
+      "ticket": "VTTER-249",
+      "words": [
+        "Calling",
+        "Callings"
+      ],
+      "data": []
+    },
+    "app/src/Roller.tsx": {
+      "ticket": "VTTER-249",
+      "words": [
+        "Emberreach",
+        "Ember",
+        "Heat",
+        "Plunder",
+        "Peril",
+        "Fissionbreak"
+      ],
+      "data": [
+        "core.json"
+      ]
+    },
+    "app/src/Shell.tsx": {
+      "ticket": "VTTER-249",
+      "words": [
+        "Emberreach"
+      ],
+      "data": []
+    },
+    "app/src/api/types.ts": {
+      "ticket": "VTTER-249",
+      "words": [
+        "Calling"
+      ],
+      "data": []
+    },
+    "app/src/auth/session.ts": {
+      "ticket": "VTTER-249",
+      "words": [
+        "Emberreach"
+      ],
+      "data": []
+    },
+    "app/src/characters/GenericField.tsx": {
+      "ticket": "VTTER-249",
+      "words": [
+        "Ember",
+        "Wounds",
+        "Calling",
+        "Callings",
+        "supplyDie"
+      ],
+      "data": [
+        "core.json",
+        "character.json"
+      ]
+    },
+    "app/src/characters/SheetEdit.tsx": {
+      "ticket": "VTTER-249",
+      "words": [
+        "Grit",
+        "Ember",
+        "Wound",
+        "Wounds",
+        "Oath",
+        "Calling",
+        "Callings",
+        "deathFails",
+        "Death roll failures",
+        "supplyDie"
+      ],
+      "data": [
+        "character.json",
+        "creation.json"
+      ]
+    },
+    "app/src/characters/SheetEditor.tsx": {
+      "ticket": "VTTER-249",
+      "words": [
+        "Calling"
+      ],
+      "data": []
+    },
+    "app/src/characters/SheetView.tsx": {
+      "ticket": "VTTER-249",
+      "words": [
+        "Grit",
+        "Ember",
+        "Wound",
+        "Wounds",
+        "Peril",
+        "Oath",
+        "Calling",
+        "deathFails",
+        "supplyDie"
+      ],
+      "data": [
+        "character.json"
+      ]
+    },
+    "app/src/characters/portrait.ts": {
+      "ticket": "VTTER-249",
+      "words": [],
+      "data": [
+        "character.json"
+      ]
+    },
+    "app/src/characters/repository.ts": {
+      "ticket": "VTTER-249",
+      "words": [
+        "Emberreach"
+      ],
+      "data": []
+    },
+    "app/src/dice/DiceTray.tsx": {
+      "ticket": "VTTER-249",
+      "words": [
+        "Emberreach",
+        "chips"
+      ],
+      "data": []
+    },
+    "app/src/engine/adventure.ts": {
+      "ticket": "VTTER-248",
+      "words": [
+        "Grit",
+        "Dread"
+      ],
+      "data": [
+        "core.json",
+        "character.json"
+      ]
+    },
+    "app/src/engine/adventureImport.ts": {
+      "ticket": "VTTER-248",
+      "words": [
+        "Grit",
+        "Dread"
+      ],
+      "data": []
+    },
+    "app/src/engine/dice.ts": {
+      "ticket": "VTTER-249",
+      "words": [
+        "Heat",
+        "Stoke",
+        "Dread"
+      ],
+      "data": [
+        "core.json"
+      ]
+    },
+    "app/src/engine/game.ts": {
+      "ticket": "VTTER-249",
+      "words": [
+        "Ember"
+      ],
+      "data": [
+        "core.json"
+      ]
+    },
+    "app/src/engine/gameSets.ts": {
+      "ticket": "VTTER-249",
+      "words": [
+        "Emberreach"
+      ],
+      "data": [
+        "core.json"
+      ]
+    },
+    "app/src/engine/help.ts": {
+      "ticket": "VTTER-249",
+      "words": [
+        "Grit",
+        "Ember",
+        "Wound",
+        "Wounds",
+        "Peril",
+        "Oath",
+        "Oaths",
+        "Calling",
+        "Callings",
+        "Kilnheart",
+        "Reachblade",
+        "Rifter",
+        "Flamekeeper",
+        "Driftchaser",
+        "Silvertongue",
+        "supplyDie",
+        "Supply die"
+      ],
+      "data": [
+        "character.json",
+        "creation.json"
+      ]
+    },
+    "app/src/engine/hero.ts": {
+      "ticket": "VTTER-249",
+      "words": [
+        "Calling",
+        "Callings"
+      ],
+      "data": [
+        "core.json",
+        "character.json",
+        "creation.json"
+      ]
+    },
+    "app/src/engine/leftPlay.ts": {
+      "ticket": "VTTER-249",
+      "words": [
+        "Emberreach"
+      ],
+      "data": []
+    },
+    "app/src/engine/library.ts": {
+      "ticket": "VTTER-249",
+      "words": [
+        "Dread"
+      ],
+      "data": [
+        "bestiary.json",
+        "npc-library.json"
+      ]
+    },
+    "app/src/engine/saga.ts": {
+      "ticket": "VTTER-249",
+      "words": [],
+      "data": [
+        "character.json"
+      ]
+    },
+    "app/src/engine/sheet.ts": {
+      "ticket": "VTTER-249",
+      "words": [
+        "Grit",
+        "Ember",
+        "Wounds",
+        "Oath",
+        "Calling",
+        "Callings",
+        "supplyDie",
+        "Supply die"
+      ],
+      "data": [
+        "core.json",
+        "character.json",
+        "creation.json"
+      ]
+    },
+    "app/src/maps/MapCanvas.tsx": {
+      "ticket": "VTTER-249",
+      "words": [
+        "Ember"
+      ],
+      "data": []
+    },
+    "app/src/maps/Maps.tsx": {
+      "ticket": "VTTER-249",
+      "words": [
+        "Ember"
+      ],
+      "data": []
+    },
+    "app/src/router.ts": {
+      "ticket": "VTTER-249",
+      "words": [
+        "Ember",
+        "Fissionbreak"
+      ],
+      "data": []
+    },
+    "app/src/useUnread.ts": {
+      "ticket": "VTTER-249",
+      "words": [
+        "Emberreach"
+      ],
+      "data": []
+    },
+    "tools/importer/src/gameset/schema.ts": {
+      "ticket": "VTTER-249",
+      "words": [
+        "Fissionbreak"
+      ],
+      "data": []
+    },
+    "tools/importer/src/rules/cli.ts": {
+      "ticket": "VTTER-249",
+      "words": [
+        "Emberreach",
+        "Calling"
+      ],
+      "data": []
+    },
+    "tools/importer/src/rules/report.ts": {
+      "ticket": "VTTER-249",
+      "words": [
+        "Emberreach"
+      ],
+      "data": []
+    }
+  }
+}

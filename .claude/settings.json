@@ -13,6 +13,16 @@
         "description": "Suggest a manual /compact at phase boundaries instead of letting auto-compact fire mid-task"
       },
       {
+        "matcher": "tool == \"Edit\" || tool == \"Write\" || tool == \"MultiEdit\"",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/guardrails.js\""
+          }
+        ],
+        "description": "Block an edit that makes shared code name a game (the GameSet rule, tools/gameset-guard)"
+      },
+      {
         "matcher": "tool == \"Bash\"",
         "hooks": [
           {

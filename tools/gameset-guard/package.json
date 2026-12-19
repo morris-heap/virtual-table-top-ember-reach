@@ -1,0 +1,13 @@
+{
+  "name": "gameset-guard",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Fails when shared code names a game: the GameSet rule (locked 2026-12-18, VTTER-249)",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "check": "node check.mjs",
+    "prune": "node check.mjs --prune",
+    "test": "node --test guard.test.mjs"
+  }
+}
