@@ -7,8 +7,8 @@ import { isMessageId, parseMessage, toMessageView, type ChatMessageRecord } from
 import { FRIEND_LIMITS, toFriendLists, type FriendEdge, type FriendIdentity, type FriendPresence } from './friend.ts'
 import { gameSetOfGame, parseGame, type GameDraft, type GameRecord } from './game.ts'
 import {
-  apartElsewhere, applyHeroSet, applyTableSet, clampToSheet, describeChange, emptyStage, emptyState, LIVE, maximaOf, normalizeHero,
-  normalizeTable, parseLiveChange, startingState, type HeroLive, type LiveChangeRequest, type LiveNudge, type LiveState, type Stage,
+  apartElsewhere, applyCharacterSet, applyTableSet, clampToSheet, describeChange, emptyStage, emptyState, LIVE, maximaOf, normalizeCharacter,
+  normalizeTable, parseLiveChange, startingState, type CharacterLive, type LiveChangeRequest, type LiveNudge, type LiveState, type Stage,
 } from './live.ts'
 import { liveDefinition } from './live-props.ts'
 import { friendMythosView, mythosView, parseMythos, type MythosDraft, type MythosRecord, type MythosRef, type MythosSummary } from './mythos.ts'
@@ -18,21 +18,21 @@ import { onlineIds, type PresenceRecord } from './presence.ts'
 import { DISPLAY_NAME_MAX, isPlayerId, NAME_SEARCH, parseProfilePatch, type FoundPlayer, type ProfilePatch, type ProfileRecord } from './profile.ts'
 import { friendSagaView, gameSetOfAdventure, parseSaga, sagaView, type OwnAdventure, type SagaDraft, type SagaRecord, type SagaSummary } from './saga.ts'
 import { leftPlayOnSave } from './left-play.ts'
-import { parseSheet, tableHero, ValidationError, type CharacterRecord, type CharacterSheet, type CharacterSummary } from './sheet.ts'
+import { parseSheet, tableCharacter, ValidationError, type CharacterRecord, type CharacterSheet, type CharacterSummary } from './sheet.ts'
 import { applyWriteBack, isEmpty, writeBackKey, writeBackOf, type WriteBackChange, type WriteBackPatch } from './write-back.ts'
 
 export interface CharacterStore {
   ping(): Promise<void>
   list(ownerId: string): Promise<CharacterSummary[]>
   get(ownerId: string, id: string): Promise<CharacterRecord | null>
-  /** Insert or replace the whole sheet. Keys are (owner, id), so one owner can never touch another's hero. */
+  /** Insert or replace the whole sheet. Keys are (owner, id), so one owner can never touch another's character. */
   save(ownerId: string, id: string, sheet: CharacterSheet): Promise<CharacterRecord>
   delete(ownerId: string, id: string): Promise<boolean>
   /**
-   * The end-of-adventure write-back (VTTER-229): applies `apply`'s patch to the hero as it is now, once per `key`.
-   * 'already' when that key was written before, 'missing' when the hero is gone.
+   * The end-of-adventure write-back (VTTER-229): applies `apply`'s patch to the character as it is now, once per `key`.
+   * 'already' when that key was written before, 'missing' when the character is gone.
    */
-  writeBack(ownerId: string, id: string, key: string, apply: (hero: CharacterRecord) => WriteBackPatch): Promise<'written' | 'already' | 'missing'>
+  writeBack(ownerId: string, id: string, key: string, apply: (character: CharacterRecord) => WriteBackPatch): Promise<'written' | 'already' | 'missing'>
 }
 
 export interface ProfileStore {
@@ -76,12 +76,12 @@ export interface GameStore {
   addMember(gmId: string, id: string, userId: string): Promise<GameRecord | null>
   removeMember(gmId: string, id: string, userId: string): Promise<void>
   /**
-   * The hero each member brought, by Cognito id (VTTER-77). The choice lives on the member's own
+   * The character each member brought, by Cognito id (VTTER-77). The choice lives on the member's own
    * pointer item, so only that member can write it and leaving the Game takes it with them.
    */
-  heroesOf(gameId: string, memberIds: string[]): Promise<Record<string, string>>
-  /** Set the caller's hero for a Game, or clear it with null. The caller must already be a member. */
-  setHero(userId: string, gameId: string, heroId: string | null): Promise<void>
+  charactersOf(gameId: string, memberIds: string[]): Promise<Record<string, string>>
+  /** Set the caller's character for a Game, or clear it with null. The caller must already be a member. */
+  setCharacter(userId: string, gameId: string, characterId: string | null): Promise<void>
   /**
    * One page of public Games their GM opted to list, newest activity first (VTTER-76). Reads a sparse
    * index, so a private or unlisted Game is absent from it rather than filtered out here.
@@ -319,30 +319,30 @@ async function itemRoute(
   }
 }
 
-/** `/characters/:id/portrait` (VTTER-55). Only the hero's owner, and only a hero that exists. */
-async function portraitRoute(req: Request, heroId: string, owner: string, deps: Deps, cors: Record<string, string>): Promise<Response> {
+/** `/characters/:id/portrait` (VTTER-55). Only the character's owner, and only a character that exists. */
+async function portraitRoute(req: Request, characterId: string, owner: string, deps: Deps, cors: Record<string, string>): Promise<Response> {
   const { portraits } = deps
   if (req.method === 'DELETE') {
-    // Idempotent, and works even if the hero is already gone.
-    await portraits.delete(owner, heroId)
+    // Idempotent, and works even if the character is already gone.
+    await portraits.delete(owner, characterId)
     return json(null, 204, cors)
   }
   if (req.method !== 'GET' && req.method !== 'POST') throw new HttpError(405, 'Method not allowed')
-  if (!(await deps.store.get(owner, heroId))) throw new HttpError(404, 'Character not found')
+  if (!(await deps.store.get(owner, characterId))) throw new HttpError(404, 'Character not found')
   if (req.method === 'POST') {
     const upload = parsePortraitUpload(await readJson(req))
-    const url = await portraits.uploadUrl(owner, heroId, upload)
+    const url = await portraits.uploadUrl(owner, characterId, upload)
     return json({
       url, method: 'PUT', expiresIn: PORTRAIT.urlSeconds,
       headers: { 'Content-Type': upload.contentType, 'Content-Length': String(upload.size) },
     }, 200, cors)
   }
-  const url = await portraits.downloadUrl(owner, heroId)
+  const url = await portraits.downloadUrl(owner, characterId)
   if (!url) throw new HttpError(404, 'No portrait')
   return json({ url, expiresIn: PORTRAIT.urlSeconds }, 200, cors)
 }
 
-/** `GET /portraits`: signed read URLs for all of the caller's hero portraits, in one call for the hero lists. */
+/** `GET /portraits`: signed read URLs for all of the caller's character portraits, in one call for the character lists. */
 async function portraitsRoute(req: Request, owner: string, deps: Deps, cors: Record<string, string>): Promise<Response> {
   if (req.method !== 'GET') throw new HttpError(405, 'Method not allowed')
   return json({ portraits: await deps.portraits.list(owner), expiresIn: PORTRAIT.urlSeconds }, 200, cors)
@@ -393,20 +393,20 @@ function builtInsRoute(req: Request, parts: string[], cors: Record<string, strin
 
 /** What a member sees of a Game: names and player IDs, never Cognito ids. */
 async function gameView(game: GameRecord, userId: string, deps: Deps) {
-  // Each member's chosen hero, shown to the whole table read-only (VTTER-77).
-  const heroIds = await deps.games.heroesOf(game.id, game.memberIds)
-  // Who is at this table right now (VTTER-73): members already see each other's names and heroes, so this adds nothing new.
+  // Each member's chosen character, shown to the whole table read-only (VTTER-77).
+  const characterIds = await deps.games.charactersOf(game.id, game.memberIds)
+  // Who is at this table right now (VTTER-73): members already see each other's names and characters, so this adds nothing new.
   const online = new Set(onlineIds(await deps.presence.presenceOf(game.memberIds), Date.now(), game.id))
   const members = await Promise.all(game.memberIds.map(async id => {
     const p = await deps.profiles.peek(id)
-    const heroId = heroIds[id]
-    const hero = heroId ? await deps.store.get(id, heroId) : null
+    const characterId = characterIds[id]
+    const character = characterId ? await deps.store.get(id, characterId) : null
     return {
       playerId: p?.playerId ?? '',
       displayName: p?.displayName ?? '',
       role: id === game.ownerId ? 'gm' : 'player',
-      // A hero the player deleted leaves the slot empty rather than a dangling id.
-      hero: hero ? tableHero(hero) : null,
+      // A character the player deleted leaves the slot empty rather than a dangling id.
+      character: character ? tableCharacter(character) : null,
       mine: id === userId,
       online: online.has(id),
     }
@@ -466,7 +466,7 @@ async function browseRow(game: GameRecord, userId: string, deps: Deps) {
     // The GM as other players may see them: a public player ID and a display name, never a Cognito id.
     gm: { playerId: gm?.playerId ?? '', displayName: gm?.displayName ?? '' },
     memberCount: game.memberIds.length,
-    heroCount: Object.keys(await deps.games.heroesOf(game.id, game.memberIds)).length,
+    characterCount: Object.keys(await deps.games.charactersOf(game.id, game.memberIds)).length,
     full: game.memberIds.length >= gameData.limits.maxMembers,
     joined: game.memberIds.includes(userId),
     updatedAt: game.updatedAt,
@@ -484,101 +484,101 @@ async function nudge(deps: Deps, gameId: string, memberIds: string[], message: L
 }
 
 /**
- * The heroes at the table now: who brought each, and the live sheet it is read from. A hero id brought by two members
+ * The characters at the table now: who brought each, and the live sheet it is read from. A character id brought by two members
  * (one of them copied the other's id) is left out for both, so neither can reach the other's live state through it.
- * Picking such a hero is refused; this is the second line, for pointers written before that check.
+ * Picking such a character is refused; this is the second line, for pointers written before that check.
  */
-async function tableHeroes(game: GameRecord, deps: Deps) {
-  const chosen = Object.entries(await deps.games.heroesOf(game.id, game.memberIds))
+async function tableCharacters(game: GameRecord, deps: Deps) {
+  const chosen = Object.entries(await deps.games.charactersOf(game.id, game.memberIds))
   const count = new Map<string, number>()
-  for (const [, heroId] of chosen) count.set(heroId, (count.get(heroId) ?? 0) + 1)
-  const rows = await Promise.all(chosen.filter(([, heroId]) => count.get(heroId) === 1).map(async ([memberId, heroId]) => {
-    const sheet = await deps.store.get(memberId, heroId)
-    return sheet ? { memberId, heroId, sheet } : null
+  for (const [, characterId] of chosen) count.set(characterId, (count.get(characterId) ?? 0) + 1)
+  const rows = await Promise.all(chosen.filter(([, characterId]) => count.get(characterId) === 1).map(async ([memberId, characterId]) => {
+    const sheet = await deps.store.get(memberId, characterId)
+    return sheet ? { memberId, characterId, sheet } : null
   }))
-  // In the Game's member order, so the table doesn't reshuffle on every read: heroesOf reads with BatchGetItem, which
+  // In the Game's member order, so the table doesn't reshuffle on every read: charactersOf reads with BatchGetItem, which
   // returns items in no particular order.
   const order = new Map(game.memberIds.map((m, i) => [m, i]))
   return rows.filter(r => r !== null).sort((a, b) => (order.get(a.memberId) ?? 0) - (order.get(b.memberId) ?? 0))
 }
 
-type TableHero = Awaited<ReturnType<typeof tableHeroes>>[number]
+type TableCharacter = Awaited<ReturnType<typeof tableCharacters>>[number]
 
 /**
- * The state as it stands: the stored one (or a fresh one before the first change), with each hero at the table added
+ * The state as it stands: the stored one (or a fresh one before the first change), with each character at the table added
  * from its sheet if it is new here and held to its sheet's current maximums (decision 2026-12-06, point 2).
  */
-function currentState(stored: LiveState | null, game: GameRecord, heroes: TableHero[]): LiveState {
+function currentState(stored: LiveState | null, game: GameRecord, characters: TableCharacter[]): LiveState {
   const gs = gameSetOfGame(game)
   const base = stored ?? emptyState(game.memberIds.length, game.solo, gs)
-  const states: Record<string, HeroLive> = {}
-  for (const [heroId, h] of Object.entries(base.heroes)) states[heroId] = normalizeHero(h, undefined, gs)
-  for (const h of heroes) {
-    const known = base.heroes[h.heroId]
-    states[h.heroId] = clampToSheet(known ? normalizeHero(known, h.memberId, gs) : startingState(h.sheet, h.memberId, gs), maximaOf(h.sheet, gs), gs)
+  const states: Record<string, CharacterLive> = {}
+  for (const [characterId, h] of Object.entries(base.characters)) states[characterId] = normalizeCharacter(h, undefined, gs)
+  for (const h of characters) {
+    const known = base.characters[h.characterId]
+    states[h.characterId] = clampToSheet(known ? normalizeCharacter(known, h.memberId, gs) : startingState(h.sheet, h.memberId, gs), maximaOf(h.sheet, gs), gs)
   }
   // A run id names this run of the adventure for the write-back (VTTER-229); an item stored before it gets one now.
   return {
     rev: base.rev, runId: base.runId || crypto.randomUUID(), table: normalizeTable(base, gs), stage: base.stage ?? emptyStage(),
-    heroes: states, lastChange: base.lastChange, updatedAt: base.updatedAt,
+    characters: states, lastChange: base.lastChange, updatedAt: base.updatedAt,
   }
 }
 
-/** What the end of an adventure did to one hero, for the GM's page: hero id and name only, never a member id. */
-interface WriteBackRow { heroId: string; name: string; changes: WriteBackChange[] }
+/** What the end of an adventure did to one character, for the GM's page: character id and name only, never a member id. */
+interface WriteBackRow { characterId: string; name: string; changes: WriteBackChange[] }
 
 /**
- * The write-back for one hero (decision 2026-12-06 point 7, VTTER-229): its changes applied to its record as it stands,
- * once per Game and run. A hero with no known member (stored before VTTER-229 and no longer at the table) or since
- * deleted is skipped: deleting a hero mid-Game takes its state with it. So is a hero whose adventure changed nothing on
+ * The write-back for one character (decision 2026-12-06 point 7, VTTER-229): its changes applied to its record as it stands,
+ * once per Game and run. A character with no known member (stored before VTTER-229 and no longer at the table) or since
+ * deleted is skipped: deleting a character mid-Game takes its state with it. So is a character whose adventure changed nothing on
  * its record.
  */
-async function writeBackHero(game: GameRecord, runId: string, heroId: string, h: HeroLive, deps: Deps): Promise<WriteBackRow | null> {
+async function writeBackCharacter(game: GameRecord, runId: string, characterId: string, h: CharacterLive, deps: Deps): Promise<WriteBackRow | null> {
   if (!h.memberId) {
-    console.warn('Write-back skipped: no member recorded for a hero', { gameId: game.id, heroId })
+    console.warn('Write-back skipped: no member recorded for a character', { gameId: game.id, characterId })
     return null
   }
   const gs = gameSetOfGame(game)
   const delta = writeBackOf(h, gs)
   if (isEmpty(delta)) return null
   const out: { row?: WriteBackRow } = {}
-  const result = await deps.store.writeBack(h.memberId, heroId, writeBackKey(game.id, runId), record => {
+  const result = await deps.store.writeBack(h.memberId, characterId, writeBackKey(game.id, runId), record => {
     const patch = applyWriteBack(record, delta, game.name, new Date().toISOString(), gs)
-    out.row = { heroId, name: record.name, changes: patch.lastWriteBack.changes.map(c => ({ ...c })) }
+    out.row = { characterId, name: record.name, changes: patch.lastWriteBack.changes.map(c => ({ ...c })) }
     return patch
   })
   return result === 'written' ? out.row ?? null : null
 }
 
 /**
- * A member leaves or is removed: the adventure ends for their heroes, written back now (decision 2026-12-06, point 7),
+ * A member leaves or is removed: the adventure ends for their characters, written back now (decision 2026-12-06, point 7),
  * and their entries leave the live state. A stale state is read again once; a second miss leaves the entries, which the
- * marker on the hero makes harmless (a later write-back for this run changes nothing).
+ * marker on the character makes harmless (a later write-back for this run changes nothing).
  */
 async function writeBackMember(game: GameRecord, memberId: string, deps: Deps) {
   const live = deps.live
   if (!live) return
   for (let attempt = 0; attempt < 2; attempt++) {
-    const heroes = await tableHeroes(game, deps)
+    const characters = await tableCharacters(game, deps)
     const stored = await live.store.get(game.ownerId, game.id)
     if (!stored) return // nothing has happened at the table yet: nothing to write back
-    const state = currentState(stored, game, heroes)
-    const theirs = Object.entries(state.heroes).filter(([, h]) => h.memberId === memberId)
+    const state = currentState(stored, game, characters)
+    const theirs = Object.entries(state.characters).filter(([, h]) => h.memberId === memberId)
     if (!theirs.length) return
-    for (const [heroId, h] of theirs) await writeBackHero(game, state.runId, heroId, h, deps)
-    const next: LiveState = { ...state, heroes: { ...state.heroes }, rev: state.rev + 1, updatedAt: new Date().toISOString() }
-    for (const [heroId] of theirs) delete next.heroes[heroId]
+    for (const [characterId, h] of theirs) await writeBackCharacter(game, state.runId, characterId, h, deps)
+    const next: LiveState = { ...state, characters: { ...state.characters }, rev: state.rev + 1, updatedAt: new Date().toISOString() }
+    for (const [characterId] of theirs) delete next.characters[characterId]
     if (await live.store.save(game.ownerId, game.id, next)) return
   }
 }
 
 /**
- * What a member sees of the live state. Built field by field: hero ids and values, never a Cognito id. Only heroes at
- * the table now are shown; a swapped-out hero's state is kept but not sent. `canEdit` says which rows the caller may set:
- * their own hero's, or every row for the GM. Today every member sees the same values; when hidden state arrives
+ * What a member sees of the live state. Built field by field: character ids and values, never a Cognito id. Only characters at
+ * the table now are shown; a swapped-out character's state is kept but not sent. `canEdit` says which rows the caller may set:
+ * their own character's, or every row for the GM. Today every member sees the same values; when hidden state arrives
  * (foe sleeves, VTTER-36), it is filtered here, by role, before it leaves (ADR 0014, point 9).
  */
-function liveView(state: LiveState, game: GameRecord, heroes: TableHero[], userId: string) {
+function liveView(state: LiveState, game: GameRecord, characters: TableCharacter[], userId: string) {
   const gm = game.ownerId === userId
   const gs = gameSetOfGame(game)
   const def = liveDefinition(gs)
@@ -594,12 +594,12 @@ function liveView(state: LiveState, game: GameRecord, heroes: TableHero[], userI
     stage: gm
       ? { map: state.stage.mapId !== null, rev: state.stage.rev, sceneId: state.stage.sceneId, mapId: state.stage.mapId }
       : { map: state.stage.mapId !== null, rev: state.stage.rev },
-    heroes: heroes.map(h => ({
-      heroId: h.heroId,
+    characters: characters.map(h => ({
+      characterId: h.characterId,
       canEdit: gm || h.memberId === userId,
       max: maximaOf(h.sheet, gs),
       // Values only: `memberId` (a Cognito id) and `start` stay behind.
-      state: pick(state.heroes[h.heroId].values, def.hero),
+      state: pick(state.characters[h.characterId].values, def.character),
     })),
     lastChange: state.lastChange
       ? { playerId: state.lastChange.playerId, what: state.lastChange.what, at: state.lastChange.at }
@@ -666,7 +666,7 @@ async function stageMapRoute(req: Request, game: GameRecord, owner: string, deps
 /**
  * `/games/:id/live` and `/games/:id/live/ticket` (VTTER-87, ADR 0017). The caller must be a member, through their member
  * pointer; anyone else gets the same 404 as for a Game that doesn't exist. A change names a value to set, and only the
- * hero's owner or the GM may set one (decision 2026-12-06, point 3). Every change is numbered: one sent from an older
+ * character's owner or the GM may set one (decision 2026-12-06, point 3). Every change is numbered: one sent from an older
  * number is refused with 409 and the fresh state, and nothing is written.
  */
 async function liveRoute(req: Request, game: GameRecord, sub: 'ticket' | 'end' | null, owner: string, deps: Deps, cors: Record<string, string>): Promise<Response> {
@@ -683,21 +683,21 @@ async function liveRoute(req: Request, game: GameRecord, sub: 'ticket' | 'end' |
   }
 
   if (req.method === 'GET') {
-    const heroes = await tableHeroes(game, deps)
-    return json(liveView(currentState(await live.store.get(game.ownerId, game.id), game, heroes), game, heroes, owner), 200, cors)
+    const characters = await tableCharacters(game, deps)
+    return json(liveView(currentState(await live.store.get(game.ownerId, game.id), game, characters), game, characters, owner), 200, cors)
   }
   if (req.method !== 'POST') throw new HttpError(405, 'Method not allowed')
 
   const change = parseLiveChange(await readJson(req), gameSetOfGame(game))
-  const heroes = await tableHeroes(game, deps)
-  const current = currentState(await live.store.get(game.ownerId, game.id), game, heroes)
+  const characters = await tableCharacters(game, deps)
+  const current = currentState(await live.store.get(game.ownerId, game.id), game, characters)
   const conflict = (latest: LiveState) =>
-    json({ error: 'Someone changed the table first. Here is the latest.', live: liveView(latest, game, heroes, owner) }, 409, cors)
+    json({ error: 'Someone changed the table first. Here is the latest.', live: liveView(latest, game, characters, owner) }, 409, cors)
   if (change.rev !== current.rev) return conflict(current)
 
   const gm = game.ownerId === owner
-  const next: LiveState = { ...current, heroes: { ...current.heroes } }
-  let heroName: string | undefined
+  const next: LiveState = { ...current, characters: { ...current.characters } }
+  let characterName: string | undefined
   if (change.kind === 'table') {
     if (!gm) throw new HttpError(403, 'Only the Game Master sets the table\'s values')
     next.table = applyTableSet(current.table, change.set)
@@ -705,32 +705,32 @@ async function liveRoute(req: Request, game: GameRecord, sub: 'ticket' | 'end' |
     if (!gm) throw new HttpError(403, 'Only the Game Master changes the stage')
     next.stage = { ...(await nextStage(change, game, deps)), rev: current.rev + 1 }
   } else {
-    const hero = heroes.find(h => h.heroId === change.heroId)
-    if (!hero) throw new HttpError(404, 'That hero is not at this table')
-    if (hero.memberId !== owner && !gm) throw new HttpError(403, "Only the hero's player or the Game Master can change it")
+    const character = characters.find(h => h.characterId === change.characterId)
+    if (!character) throw new HttpError(404, 'That character is not at this table')
+    if (character.memberId !== owner && !gm) throw new HttpError(403, "Only the character's player or the Game Master can change it")
     const gs = gameSetOfGame(game)
-    const elsewhere = apartElsewhere(current.heroes, change.heroId, gs)
-    next.heroes[change.heroId] = applyHeroSet(current.heroes[change.heroId], change.set, maximaOf(hero.sheet, gs), elsewhere, gs)
-    heroName = hero.sheet.name
+    const elsewhere = apartElsewhere(current.characters, change.characterId, gs)
+    next.characters[change.characterId] = applyCharacterSet(current.characters[change.characterId], change.set, maximaOf(character.sheet, gs), elsewhere, gs)
+    characterName = character.sheet.name
   }
   const me = await deps.profiles.getOrCreate(owner)
   const at = new Date().toISOString()
   next.rev = current.rev + 1
-  next.lastChange = { playerId: me.playerId, what: describeChange(change, heroName, gameSetOfGame(game)), at }
+  next.lastChange = { playerId: me.playerId, what: describeChange(change, characterName, gameSetOfGame(game)), at }
   next.updatedAt = at
   if (!(await live.store.save(game.ownerId, game.id, next))) {
     // Someone else's change landed between our read and our write. Show them the state as it is now.
-    return conflict(currentState(await live.store.get(game.ownerId, game.id), game, heroes))
+    return conflict(currentState(await live.store.get(game.ownerId, game.id), game, characters))
   }
   await nudge(deps, game.id, game.memberIds, { type: 'changed', rev: next.rev })
-  return json(liveView(next, game, heroes, owner), 200, cors)
+  return json(liveView(next, game, characters, owner), 200, cors)
 }
 
 /**
  * `POST /games/:id/live/end` (VTTER-229): the GM ends the adventure (in a solo Game its one player, who owns it). Every
- * hero in the live state is written back, swapped-out ones too (decision 2026-12-06, point 7), then the table starts a
- * new run: no heroes (each starts again from its sheet), the stage cleared, Dread kept. Numbered like every change, so
- * a stale one is a 409 and writes nothing. Ending again finds no heroes and writes nothing.
+ * character in the live state is written back, swapped-out ones too (decision 2026-12-06, point 7), then the table starts a
+ * new run: no characters (each starts again from its sheet), the stage cleared, Dread kept. Numbered like every change, so
+ * a stale one is a 409 and writes nothing. Ending again finds no characters and writes nothing.
  */
 async function endRoute(req: Request, game: GameRecord, owner: string, live: LiveDeps, deps: Deps, cors: Record<string, string>): Promise<Response> {
   if (req.method !== 'POST') throw new HttpError(405, 'Method not allowed')
@@ -738,31 +738,31 @@ async function endRoute(req: Request, game: GameRecord, owner: string, live: Liv
   const rawRev = b && typeof b === 'object' && !Array.isArray(b) ? (b as Record<string, unknown>).rev : undefined
   if (typeof rawRev !== 'number' || !Number.isInteger(rawRev) || rawRev < 0) throw new HttpError(400, 'rev must be a whole number')
   if (game.ownerId !== owner) throw new HttpError(403, 'Only the Game Master can end the adventure')
-  const heroes = await tableHeroes(game, deps)
-  const current = currentState(await live.store.get(game.ownerId, game.id), game, heroes)
+  const characters = await tableCharacters(game, deps)
+  const current = currentState(await live.store.get(game.ownerId, game.id), game, characters)
   const conflict = (latest: LiveState) =>
-    json({ error: 'Someone changed the table first. Here is the latest.', live: liveView(latest, game, heroes, owner) }, 409, cors)
+    json({ error: 'Someone changed the table first. Here is the latest.', live: liveView(latest, game, characters, owner) }, 409, cors)
   if (rawRev !== current.rev) return conflict(current)
 
   const rows: WriteBackRow[] = []
-  for (const [heroId, h] of Object.entries(current.heroes)) {
-    const row = await writeBackHero(game, current.runId, heroId, h, deps)
+  for (const [characterId, h] of Object.entries(current.characters)) {
+    const row = await writeBackCharacter(game, current.runId, characterId, h, deps)
     if (row) rows.push(row)
   }
   const me = await deps.profiles.getOrCreate(owner)
   const at = new Date().toISOString()
   const next: LiveState = {
-    ...current, rev: current.rev + 1, runId: crypto.randomUUID(), stage: { ...emptyStage(), rev: current.rev + 1 }, heroes: {},
+    ...current, rev: current.rev + 1, runId: crypto.randomUUID(), stage: { ...emptyStage(), rev: current.rev + 1 }, characters: {},
     lastChange: { playerId: me.playerId, what: 'The adventure ended', at }, updatedAt: at,
   }
   if (!(await live.store.save(game.ownerId, game.id, next))) {
     // Someone changed the table during the write-back. What was written stays written, once: ending again is safe.
-    return conflict(currentState(await live.store.get(game.ownerId, game.id), game, heroes))
+    return conflict(currentState(await live.store.get(game.ownerId, game.id), game, characters))
   }
   await nudge(deps, game.id, game.memberIds, { type: 'changed', rev: next.rev })
   // The sheets as the write-back left them, so the fresh table starts from them.
-  const fresh = await tableHeroes(game, deps)
-  return json({ heroes: rows, live: liveView(currentState(next, game, fresh), game, fresh, owner) }, 200, cors)
+  const fresh = await tableCharacters(game, deps)
+  return json({ characters: rows, live: liveView(currentState(next, game, fresh), game, fresh, owner) }, 200, cors)
 }
 
 /**
@@ -868,29 +868,29 @@ async function gamesRoute(req: Request, parts: string[], owner: string, deps: De
     return json({ online: here.map(userId => who[userId]?.playerId).filter(Boolean) }, 200, cors)
   }
 
-  // /games/:id/hero — the caller picks or clears their own hero (VTTER-77). Never anyone else's.
-  if (parts[2] === 'hero' && parts.length === 3) {
+  // /games/:id/character — the caller picks or clears their own character (VTTER-77). Never anyone else's.
+  if (parts[2] === 'character' && parts.length === 3) {
     if (req.method !== 'PUT' && req.method !== 'DELETE') throw new HttpError(405, 'Method not allowed')
     const game = await games.getForMember(owner, id)
     if (!game) throw new HttpError(404, 'Game not found')
-    let heroId: string | null = null
+    let characterId: string | null = null
     if (req.method === 'PUT') {
       const body = await readJson(req)
       if (!body || typeof body !== 'object' || Array.isArray(body)) throw new HttpError(400, 'body must be an object')
-      const raw = (body as Record<string, unknown>).heroId
-      if (typeof raw !== 'string' || !UUID.test(raw)) throw new HttpError(400, 'heroId must be a UUID')
-      heroId = raw.toLowerCase()
-      // The hero must be the caller's own: the owner comes from the verified token, never the request.
-      const hero = await deps.store.get(owner, heroId)
-      if (!hero) throw new HttpError(404, 'That character was not found')
-      // A hero who died or was otherwise lost can be read but not brought to a Game (VTTER-159).
-      if (hero.leftPlay) throw new HttpError(409, 'That character is no longer in play')
-      // Hero ids are chosen by the app and seen by the whole table, so someone could make a hero with another member's
-      // hero id. The live state is keyed by hero id (VTTER-87), so two heroes with one id at a table is refused.
-      const taken = Object.entries(await games.heroesOf(id, game.memberIds)).some(([m, h]) => m !== owner && h === heroId)
+      const raw = (body as Record<string, unknown>).characterId
+      if (typeof raw !== 'string' || !UUID.test(raw)) throw new HttpError(400, 'characterId must be a UUID')
+      characterId = raw.toLowerCase()
+      // The character must be the caller's own: the owner comes from the verified token, never the request.
+      const character = await deps.store.get(owner, characterId)
+      if (!character) throw new HttpError(404, 'That character was not found')
+      // A character who died or was otherwise lost can be read but not brought to a Game (VTTER-159).
+      if (character.leftPlay) throw new HttpError(409, 'That character is no longer in play')
+      // Character ids are chosen by the app and seen by the whole table, so someone could make a character with another member's
+      // character id. The live state is keyed by character id (VTTER-87), so two characters with one id at a table is refused.
+      const taken = Object.entries(await games.charactersOf(id, game.memberIds)).some(([m, h]) => m !== owner && h === characterId)
       if (taken) throw new HttpError(409, 'A character with that id is already at this table')
     }
-    await games.setHero(owner, id, heroId)
+    await games.setCharacter(owner, id, characterId)
     await nudge(deps, id, game.memberIds, { type: 'roster' })
     return json(await gameView(game, owner, deps), 200, cors)
   }
@@ -937,7 +937,7 @@ async function gamesRoute(req: Request, parts: string[], owner: string, deps: De
   if (target === game.ownerId) throw new HttpError(400, 'The Game Master cannot leave. Delete the Game instead.')
   if (game.ownerId !== owner && !mine) throw new HttpError(403, 'Only the Game Master can remove other players')
   if (!game.memberIds.includes(target)) throw new HttpError(404, 'That player is not in this Game')
-  // Leaving ends the adventure for that player's heroes: written back first, while the member pointer still stands.
+  // Leaving ends the adventure for that player's characters: written back first, while the member pointer still stands.
   await writeBackMember(game, target, deps)
   await games.removeMember(game.ownerId, id, target)
   // The roster before the removal, so the removed player's open page learns it too (its next read is a 404).
@@ -1240,7 +1240,7 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
 
     const resource = parts[0]
     const maxParts = resource === 'built-ins' ? 2 : resource === 'profile' || resource === 'portraits' || resource === 'presence' || resource === 'players' ? 1 : resource === 'games' || resource === 'friends' ? 4 : resource === 'characters' ? 3 : 2
-    // Three parts is only ever /games/:id/hero (VTTER-77), /games/:id/presence, /games/:id/live (VTTER-87),
+    // Three parts is only ever /games/:id/character (VTTER-77), /games/:id/presence, /games/:id/live (VTTER-87),
     // /characters/:id/portrait (VTTER-55) or /friends/:playerId/adventures (VTTER-73) or /friends/:playerId/sagas (VTTER-236) or /friends/:playerId/mythos (VTTER-239); gamesRoute and friendsRoute
     // reject any other segment.
     if (!['characters', 'profile', 'adventures', 'sagas', 'mythos', 'built-ins', 'maps', 'games', 'friends', 'portraits', 'presence', 'players'].includes(resource) || parts.length > maxParts
@@ -1289,7 +1289,7 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
         },
         remove: async () => {
           const removed = await deps.store.delete(owner, id)
-          if (removed) await deps.portraits.delete(owner, id) // the portrait goes with the hero
+          if (removed) await deps.portraits.delete(owner, id) // the portrait goes with the character
           return removed
         },
       })

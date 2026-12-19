@@ -1,14 +1,14 @@
 import { migrateSheet } from '../../../api/src/migrate.ts'
 import { parseSheet, type CharacterSheet } from '../../../api/src/sheet.ts'
-import type { Hero, HeroSummary } from '../api/types.ts'
+import type { Character, CharacterSummary } from '../api/types.ts'
 import { ApiError } from '../api/request.ts'
 import { storageKey } from '../product.ts'
 
 export type { CharacterSheet }
 export interface CharacterRepository {
-  list(): Promise<HeroSummary[]>
-  get(id: string): Promise<Hero>
-  save(id: string, sheet: CharacterSheet): Promise<Hero>
+  list(): Promise<CharacterSummary[]>
+  get(id: string): Promise<Character>
+  save(id: string, sheet: CharacterSheet): Promise<Character>
   delete(id: string): Promise<void>
 }
 
@@ -26,13 +26,15 @@ export class ApiCharacterRepository implements CharacterRepository {
   private call: Call
   constructor(call: Call) { this.call = call }
   // Renamed here too: the app can be deployed ahead of the API (migrate.ts).
-  async list() { return (await this.call<{ characters: HeroSummary[] }>('GET', '/characters')).characters.map(h => migrateSheet(h)) }
-  async get(id: string) { return migrateSheet(await this.call<Hero>('GET', `/characters/${encodeURIComponent(id)}`)) }
-  async save(id: string, sheet: CharacterSheet) { return migrateSheet(await this.call<Hero>('PUT', `/characters/${encodeURIComponent(id)}`, toRequest(sheet))) }
+  async list() { return (await this.call<{ characters: CharacterSummary[] }>('GET', '/characters')).characters.map(h => migrateSheet(h)) }
+  async get(id: string) { return migrateSheet(await this.call<Character>('GET', `/characters/${encodeURIComponent(id)}`)) }
+  async save(id: string, sheet: CharacterSheet) { return migrateSheet(await this.call<Character>('PUT', `/characters/${encodeURIComponent(id)}`, toRequest(sheet))) }
   delete(id: string) { return this.call<void>('DELETE', `/characters/${encodeURIComponent(id)}`) }
 }
 
-type Entry = { hero: Hero; pending?: 'save' | 'delete' }
+/** As stored on the device: the names stay `heroes.v1` and `hero` (VTTER-253), because an entry may hold an unsynced save. */
+type StoredEntry = { hero: Character; pending?: 'save' | 'delete' }
+type Entry = { character: Character; pending?: 'save' | 'delete' }
 export class LocalCharacterRepository implements CharacterRepository {
   private storage: Pick<Storage, 'getItem' | 'setItem'>
   private key: string
@@ -40,32 +42,34 @@ export class LocalCharacterRepository implements CharacterRepository {
     this.storage = storage
     this.key = storageKey(`heroes.v1.${scope}`)
   }
-  /** Everything stored on this device, with heroes saved under the old names renamed. */
+  /** Everything stored on this device, with characters saved under the old names renamed. */
   entries(): Record<string, Entry> {
     const raw = this.storage.getItem(this.key)
     if (!raw) return {}
     const data = JSON.parse(raw)
     if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('Local character storage is damaged. Export your backup before continuing.')
-    return Object.fromEntries(Object.entries(data as Record<string, Entry>)
-      .map(([id, entry]) => [id, { ...entry, hero: migrateSheet(entry.hero) }]))
+    return Object.fromEntries(Object.entries(data as Record<string, StoredEntry>)
+      .map(([id, { hero, ...rest }]) => [id, { character: migrateSheet(hero), ...rest }]))
   }
   put(id: string, entry?: Entry) {
     const entries = this.entries()
     if (entry) entries[id] = entry
     else delete entries[id]
-    this.storage.setItem(this.key, JSON.stringify(entries))
+    const stored: Record<string, StoredEntry> = Object.fromEntries(Object.entries(entries)
+      .map(([key, { character, ...rest }]) => [key, { hero: character, ...rest }]))
+    this.storage.setItem(this.key, JSON.stringify(stored))
   }
-  async list() { return Object.values(this.entries()).filter(e => e.pending !== 'delete').map(e => e.hero) }
+  async list() { return Object.values(this.entries()).filter(e => e.pending !== 'delete').map(e => e.character) }
   async get(id: string) {
     const entry = this.entries()[id]
     if (!entry || entry.pending === 'delete') throw new ApiError('Character not found', 404)
-    return entry.hero
+    return entry.character
   }
   async save(id: string, sheet: CharacterSheet, pending?: 'save') {
     const now = new Date().toISOString()
-    const hero = { ...parseSheet(sheet), id, createdAt: this.entries()[id]?.hero.createdAt ?? now, updatedAt: now }
-    this.put(id, { hero, ...(pending ? { pending } : {}) })
-    return hero
+    const character = { ...parseSheet(sheet), id, createdAt: this.entries()[id]?.character.createdAt ?? now, updatedAt: now }
+    this.put(id, { character, ...(pending ? { pending } : {}) })
+    return character
   }
   async delete(id: string) { this.put(id) }
 }
@@ -103,18 +107,18 @@ export class OfflineCharacterRepository implements CharacterRepository {
       const remote = await this.remote.list()
       await Promise.all(remote.map(async summary => {
         if (this.local.entries()[summary.id]?.pending) return
-        const cached = this.local.entries()[summary.id]?.hero
+        const cached = this.local.entries()[summary.id]?.character
         if (cached?.updatedAt === summary.updatedAt) return
-        let hero: Hero
-        try { hero = await this.remote!.get(summary.id) }
+        let character: Character
+        try { character = await this.remote!.get(summary.id) }
         catch (e) { if (e instanceof ApiError && e.status === 404) return; throw e }
-        if (!this.local.entries()[summary.id]?.pending) this.local.put(summary.id, { hero })
+        if (!this.local.entries()[summary.id]?.pending) this.local.put(summary.id, { character })
       }))
       const entries = this.local.entries()
       const merged = new Map(remote.map(h => [h.id, h]))
       for (const [id, entry] of Object.entries(entries)) {
         if (entry.pending === 'delete') merged.delete(id)
-        else if (entry.pending === 'save') merged.set(id, entry.hero)
+        else if (entry.pending === 'save') merged.set(id, entry.character)
         else if (!merged.has(id)) this.local.put(id)
       }
       return [...merged.values()]
@@ -126,9 +130,9 @@ export class OfflineCharacterRepository implements CharacterRepository {
   async get(id: string) {
     if (!this.remote || !this.online() || this.local.entries()[id]?.pending) return this.local.get(id)
     try {
-      const hero = await this.remote.get(id)
+      const character = await this.remote.get(id)
       // Do not replace an edit made while the request was in flight.
-      if (!this.local.entries()[id]?.pending) this.local.put(id, { hero })
+      if (!this.local.entries()[id]?.pending) this.local.put(id, { character })
       return this.local.get(id)
     } catch (error) {
       if (!this.fallback(error)) throw error
@@ -143,18 +147,18 @@ export class OfflineCharacterRepository implements CharacterRepository {
     return true
   }
   async save(id: string, sheet: CharacterSheet) {
-    const hero = await this.local.save(id, sheet, this.remote ? 'save' : undefined)
+    const character = await this.local.save(id, sheet, this.remote ? 'save' : undefined)
     if (this.remote) {
       this.revision++
       this.report(this.online() && Date.now() >= this.retryAt ? 'Saving…' : 'Offline, will retry')
       this.schedule(600)
     } else this.report('Saved on this device')
-    return hero
+    return character
   }
   async delete(id: string) {
-    const hero = await this.local.get(id)
+    const character = await this.local.get(id)
     if (!this.remote) return this.local.delete(id)
-    this.local.put(id, { hero, pending: 'delete' }); this.revision++
+    this.local.put(id, { character, pending: 'delete' }); this.revision++
     this.report('Offline, will retry')
     this.schedule(0)
   }
@@ -173,13 +177,13 @@ export class OfflineCharacterRepository implements CharacterRepository {
       if (this.stopped) return
       if (!entry.pending) continue
       try {
-        let saved: Hero | undefined
+        let saved: Character | undefined
         if (entry.pending === 'delete') {
           try { await this.remote.delete(id) }
           catch (e) { if (!(e instanceof ApiError && e.status === 404)) throw e }
-        } else saved = await this.remote.save(id, entry.hero)
+        } else saved = await this.remote.save(id, entry.character)
         if (JSON.stringify(this.local.entries()[id]) === JSON.stringify(entry)) {
-          this.local.put(id, saved ? { hero: saved } : undefined)
+          this.local.put(id, saved ? { character: saved } : undefined)
         }
       } catch (error) {
         if (this.fallback(error)) return
@@ -196,5 +200,5 @@ export class OfflineCharacterRepository implements CharacterRepository {
   }
 }
 
-export function importHero(json: string): CharacterSheet { return parseSheet(JSON.parse(json)) }
-export function exportHero(hero: CharacterSheet): string { return JSON.stringify(parseSheet(hero), null, 2) }
+export function importCharacter(json: string): CharacterSheet { return parseSheet(JSON.parse(json)) }
+export function exportCharacter(character: CharacterSheet): string { return JSON.stringify(parseSheet(character), null, 2) }

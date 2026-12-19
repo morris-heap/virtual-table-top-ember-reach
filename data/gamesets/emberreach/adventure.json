@@ -12,7 +12,7 @@
     "tiers": "adventure.json#enemyTiers",
     "defaultTier": "standard",
     "attributeCaps": "adventure.json#foeAttributes",
-    "help": "Foe stat blocks. Foes have no dice: Defense and Attack DC are numbers the heroes roll against (GM guide §2).",
+    "help": "Foe stat blocks. Foes have no dice: Defense and Attack DC are numbers the characters roll against (GM guide §2).",
     "attributesHelp": "Wits sets a foe's hand",
     "fields": [
       { "id": "defense", "label": "Defense", "type": "number", "min": 1, "max": 200, "default": 12 },

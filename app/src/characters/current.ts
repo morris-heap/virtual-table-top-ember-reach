@@ -27,15 +27,15 @@ export const characters = {
   remove: (id: string) => characterRepository().delete(id),
 }
 
-/** Preserve ids so retrying a partially completed upload cannot duplicate heroes. */
-export async function uploadGuestHeroes() {
+/** Preserve ids so retrying a partially completed upload cannot duplicate characters. */
+export async function uploadGuestCharacters() {
   if (!currentUser()) throw new ApiError('Sign in to upload characters.', 401)
   const guest = new LocalCharacterRepository(localStorage)
   const repo = characterRepository()
-  for (const hero of await guest.list()) {
-    await repo.save(hero.id, hero)
+  for (const character of await guest.list()) {
+    await repo.save(character.id, character)
     // The destination outbox is durable before removing the guest copy.
-    await guest.delete(hero.id)
+    await guest.delete(character.id)
   }
   await repo.flush()
 }

@@ -69,7 +69,7 @@ export class AuthStack extends Stack {
       mfa: Mfa.OPTIONAL,
       mfaSecondFactor: { otp: true, sms: false },
       accountRecovery: AccountRecovery.EMAIL_ONLY,
-      // Accounts own heroes: never delete the pool by accident.
+      // Accounts own characters: never delete the pool by accident.
       deletionProtection: true,
       removalPolicy: RemovalPolicy.RETAIN,
     })

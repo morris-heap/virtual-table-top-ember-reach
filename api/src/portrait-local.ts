@@ -6,11 +6,11 @@ export class LocalPortraitStore implements PortraitStore {
   private images = new Map<string, { type: string; bytes: Buffer }>()
   constructor(private base: string) {}
 
-  async uploadUrl(ownerId: string, heroId: string, _upload: PortraitUpload) {
-    return `${this.base}/_portraits/${portraitKey(ownerId, heroId)}`
+  async uploadUrl(ownerId: string, characterId: string, _upload: PortraitUpload) {
+    return `${this.base}/_portraits/${portraitKey(ownerId, characterId)}`
   }
-  async downloadUrl(ownerId: string, heroId: string) {
-    const key = portraitKey(ownerId, heroId)
+  async downloadUrl(ownerId: string, characterId: string) {
+    const key = portraitKey(ownerId, characterId)
     return this.images.has(key) ? `${this.base}/_portraits/${key}` : null
   }
   async list(ownerId: string) {
@@ -18,8 +18,8 @@ export class LocalPortraitStore implements PortraitStore {
     for (const key of this.images.keys()) if (key.startsWith(`${ownerId}/`)) urls[key.slice(ownerId.length + 1)] = `${this.base}/_portraits/${key}`
     return urls
   }
-  async delete(ownerId: string, heroId: string) {
-    this.images.delete(portraitKey(ownerId, heroId))
+  async delete(ownerId: string, characterId: string) {
+    this.images.delete(portraitKey(ownerId, characterId))
   }
 
   /** The dev server's stand-in for S3. Returns [status, content type, body]. */

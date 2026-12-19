@@ -12,18 +12,18 @@ beforeEach(() => {
   vi.stubGlobal('navigator', { onLine: true })
 })
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals() })
-it('offers guest heroes without automatically uploading them and uploads only on request', async () => {
-  const { characterRepository, uploadGuestHeroes } = await import('./current.ts')
+it('offers guest characters without automatically uploading them and uploads only on request', async () => {
+  const { characterRepository, uploadGuestCharacters } = await import('./current.ts')
   const guest = new LocalCharacterRepository(localStorage)
-  await guest.save('hero-id', parseSheet({ name: 'Guest' }))
+  await guest.save('character-id', parseSheet({ name: 'Guest' }))
   mocks.user = { sub: 'a' }
-  mocks.call.mockImplementation(async (_method, _path, sheet) => ({ ...sheet, id: 'hero-id', createdAt: 'now', updatedAt: 'now' }))
+  mocks.call.mockImplementation(async (_method, _path, sheet) => ({ ...sheet, id: 'character-id', createdAt: 'now', updatedAt: 'now' }))
   characterRepository()
   await vi.advanceTimersByTimeAsync(1000)
   expect(mocks.call).not.toHaveBeenCalled()
-  await uploadGuestHeroes()
+  await uploadGuestCharacters()
   expect(mocks.call).toHaveBeenCalledTimes(1)
-  expect(mocks.call.mock.calls[0][1]).toBe('/characters/hero-id')
+  expect(mocks.call.mock.calls[0][1]).toBe('/characters/character-id')
   expect(await guest.list()).toEqual([])
   expect((await characterRepository().local.list())[0].name).toBe('Guest')
 })
@@ -31,11 +31,11 @@ it('never sends the previous account outbox through a new account', async () => 
   const { characterRepository } = await import('./current.ts')
   mocks.user = { sub: 'a' }
   const old = characterRepository()
-  await old.save('hero-id', parseSheet({ name: 'Private' }))
+  await old.save('character-id', parseSheet({ name: 'Private' }))
   mocks.user = { sub: 'b' }
   const next = characterRepository()
   await vi.advanceTimersByTimeAsync(1000)
   expect(mocks.call).not.toHaveBeenCalled()
   expect(await next.local.list()).toEqual([])
-  expect(old.local.entries()['hero-id'].pending).toBe('save')
+  expect(old.local.entries()['character-id'].pending).toBe('save')
 })

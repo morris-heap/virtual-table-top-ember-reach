@@ -3,12 +3,12 @@ import { describe, expect, it } from 'vitest'
 import { handle, MAX_BODY_BYTES, type CharacterStore } from '../src/handler.ts'
 import { parseSheet, type CharacterRecord, type CharacterSheet } from '../src/sheet.ts'
 import core from '../../data/core.json'
-import emberreach from '../../data/gamesets/emberreach/hero.json'
+import emberreach from '../../data/gamesets/emberreach/character.json'
 
 const ORIGIN = 'https://emberreach.morris-heap.com'
 const A = '11111111-1111-4111-8111-111111111111'
 const B = '22222222-2222-4222-8222-222222222222'
-const HERO = '33333333-3333-4333-8333-333333333333'
+const CHARACTER = '33333333-3333-4333-8333-333333333333'
 
 class MemoryStore implements CharacterStore {
   // Keyed like the DynamoDB table: (owner, id).
@@ -52,7 +52,7 @@ const unusedStores = {
     getForMember: async () => null, listFor: async () => [], countOwned: async () => 0, countJoined: async () => 0,
     save: async () => { throw new Error('unused') }, delete: async () => false, gmOf: async () => null, getByGm: async () => null,
     addMember: async () => null, removeMember: async () => {},
-    heroesOf: async () => ({}), setHero: async () => {}, listPublic: async () => ({ games: [], cursor: null }),
+    charactersOf: async () => ({}), setCharacter: async () => {}, listPublic: async () => ({ games: [], cursor: null }),
   },
   friends: {} as never,
   chat: {} as never, maps: {} as never, presence: { presenceOf: async () => ({}), beat: async () => {} } as never,
@@ -136,7 +136,7 @@ describe('characters', () => {
     expect(bad.status).toBe(401)
     expect(bad.headers.get('WWW-Authenticate')).toContain('invalid_token')
     expect((await call(s, 'GET', '/characters', { auth: `token-${A}` })).status).toBe(401) // no "Bearer"
-    expect((await call(s, 'PUT', `/characters/${HERO}`, { auth: 'Bearer nope', body: kestrel })).status).toBe(401)
+    expect((await call(s, 'PUT', `/characters/${CHARACTER}`, { auth: 'Bearer nope', body: kestrel })).status).toBe(401)
     expect(s.rows.size).toBe(0)
   })
 
@@ -147,47 +147,47 @@ describe('characters', () => {
 
   it('uses the verified user id as the owner', async () => {
     const s = new MemoryStore()
-    await call(s, 'PUT', `/characters/${HERO}`, { auth: `Bearer token-${A.toUpperCase()}`, body: kestrel })
+    await call(s, 'PUT', `/characters/${CHARACTER}`, { auth: `Bearer token-${A.toUpperCase()}`, body: kestrel })
     expect([...s.rows.values()][0].ownerId).toBe(A)
   })
 
   it('creates, reads, lists, updates and deletes', async () => {
     const s = new MemoryStore()
-    const put = await call(s, 'PUT', `/characters/${HERO}`, { owner: A, body: kestrel })
+    const put = await call(s, 'PUT', `/characters/${CHARACTER}`, { owner: A, body: kestrel })
     expect(put.status).toBe(200)
-    expect(await put.json()).toMatchObject({ id: HERO, ownerId: A, name: 'Kestrel Ashvane', rulesVersion: core.version })
+    expect(await put.json()).toMatchObject({ id: CHARACTER, ownerId: A, name: 'Kestrel Ashvane', rulesVersion: core.version })
 
-    const got = await body(call(s, 'GET', `/characters/${HERO}`, { owner: A }))
+    const got = await body(call(s, 'GET', `/characters/${CHARACTER}`, { owner: A }))
     expect(got.attributes.lore).toBe(3)
     expect(got.skills.Arcana).toBe(2)
     expect(got.wounds).toEqual(['Grace'])
 
     expect((await body(call(s, 'GET', '/characters', { owner: A }))).characters).toEqual([
-      expect.objectContaining({ id: HERO, name: 'Kestrel Ashvane', level: 1, calling: 'Rifter' }),
+      expect.objectContaining({ id: CHARACTER, name: 'Kestrel Ashvane', level: 1, calling: 'Rifter' }),
     ])
 
-    await call(s, 'PUT', `/characters/${HERO}`, { owner: A, body: { ...kestrel, name: 'Kestrel', grit: 10 } })
-    expect((await body(call(s, 'GET', `/characters/${HERO}`, { owner: A }))).grit).toBe(10)
+    await call(s, 'PUT', `/characters/${CHARACTER}`, { owner: A, body: { ...kestrel, name: 'Kestrel', grit: 10 } })
+    expect((await body(call(s, 'GET', `/characters/${CHARACTER}`, { owner: A }))).grit).toBe(10)
 
-    expect((await call(s, 'DELETE', `/characters/${HERO}`, { owner: A })).status).toBe(204)
-    expect((await call(s, 'GET', `/characters/${HERO}`, { owner: A })).status).toBe(404)
+    expect((await call(s, 'DELETE', `/characters/${CHARACTER}`, { owner: A })).status).toBe(204)
+    expect((await call(s, 'GET', `/characters/${CHARACTER}`, { owner: A })).status).toBe(404)
   })
 
-  it("keeps owners apart: B can't read, overwrite or delete A's hero", async () => {
+  it("keeps owners apart: B can't read, overwrite or delete A's character", async () => {
     const s = new MemoryStore()
-    await call(s, 'PUT', `/characters/${HERO}`, { owner: A, body: kestrel })
-    expect((await call(s, 'GET', `/characters/${HERO}`, { owner: B })).status).toBe(404)
-    expect((await call(s, 'DELETE', `/characters/${HERO}`, { owner: B })).status).toBe(404)
+    await call(s, 'PUT', `/characters/${CHARACTER}`, { owner: A, body: kestrel })
+    expect((await call(s, 'GET', `/characters/${CHARACTER}`, { owner: B })).status).toBe(404)
+    expect((await call(s, 'DELETE', `/characters/${CHARACTER}`, { owner: B })).status).toBe(404)
     expect((await body(call(s, 'GET', '/characters', { owner: B }))).characters).toHaveLength(0)
-    // Saving under A's id only creates B's own hero; A's is untouched.
-    await call(s, 'PUT', `/characters/${HERO}`, { owner: B, body: { ...kestrel, name: 'Copy' } })
-    expect((await body(call(s, 'GET', `/characters/${HERO}`, { owner: A }))).name).toBe('Kestrel Ashvane')
-    expect((await body(call(s, 'GET', `/characters/${HERO}`, { owner: B }))).name).toBe('Copy')
+    // Saving under A's id only creates B's own character; A's is untouched.
+    await call(s, 'PUT', `/characters/${CHARACTER}`, { owner: B, body: { ...kestrel, name: 'Copy' } })
+    expect((await body(call(s, 'GET', `/characters/${CHARACTER}`, { owner: A }))).name).toBe('Kestrel Ashvane')
+    expect((await body(call(s, 'GET', `/characters/${CHARACTER}`, { owner: B }))).name).toBe('Copy')
   })
 
   it('rejects bad bodies with 400 / 413', async () => {
     const s = new MemoryStore()
-    const status = async (b: unknown) => (await call(s, 'PUT', `/characters/${HERO}`, { owner: A, body: b })).status
+    const status = async (b: unknown) => (await call(s, 'PUT', `/characters/${CHARACTER}`, { owner: A, body: b })).status
     expect(await status('not json')).toBe(400)
     expect(await status([])).toBe(400)
     expect(await status({ ...kestrel, name: '' })).toBe(400)
@@ -208,64 +208,64 @@ describe('a character who has left play', () => {
   const OUT = { cause: CAUSE, at: '2026-12-18T19:00:00.000Z' }
   /** The write-back (VTTER-229) is the only writer of the mark, so the test puts it straight in the store. */
   async function outOfPlay(store: MemoryStore, owner = A) {
-    await MemoryStore.prototype.save.call(store, owner, HERO, { ...parseSheet(kestrel), leftPlay: OUT })
+    await MemoryStore.prototype.save.call(store, owner, CHARACTER, { ...parseSheet(kestrel), leftPlay: OUT })
   }
 
   it('is still read and listed, with the mark', async () => {
     const store = new MemoryStore()
     await outOfPlay(store)
-    expect((await body(call(store, 'GET', `/characters/${HERO}`, { owner: A }))).leftPlay).toEqual(OUT)
+    expect((await body(call(store, 'GET', `/characters/${CHARACTER}`, { owner: A }))).leftPlay).toEqual(OUT)
     expect((await body(call(store, 'GET', '/characters', { owner: A }))).characters[0].leftPlay).toEqual(OUT)
   })
 
   it('keeps the mark when a save leaves the field out', async () => {
     const store = new MemoryStore()
     await outOfPlay(store)
-    const res = await call(store, 'PUT', `/characters/${HERO}`, { owner: A, body: { ...kestrel, notes: 'Remembered' } })
+    const res = await call(store, 'PUT', `/characters/${CHARACTER}`, { owner: A, body: { ...kestrel, notes: 'Remembered' } })
     expect(res.status).toBe(200)
     expect(await res.json()).toMatchObject({ notes: 'Remembered', leftPlay: OUT })
   })
 
   it('never undoes a write-back that lands while a save without the field is in flight', async () => {
     const store = new MemoryStore()
-    await call(store, 'PUT', `/characters/${HERO}`, { owner: A, body: kestrel })
-    // The write-back marks the hero after the owner's save has been read but before it is written.
+    await call(store, 'PUT', `/characters/${CHARACTER}`, { owner: A, body: kestrel })
+    // The write-back marks the character after the owner's save has been read but before it is written.
     const save = store.save.bind(store)
     store.save = async (owner, id, sheet) => { await outOfPlay(store); return save(owner, id, sheet) }
-    expect((await call(store, 'PUT', `/characters/${HERO}`, { owner: A, body: kestrel })).status).toBe(200)
-    expect((await store.get(A, HERO))?.leftPlay).toEqual(OUT)
+    expect((await call(store, 'PUT', `/characters/${CHARACTER}`, { owner: A, body: kestrel })).status).toBe(200)
+    expect((await store.get(A, CHARACTER))?.leftPlay).toEqual(OUT)
   })
 
   it('lets the owner clear it, which puts the character back in play', async () => {
     const store = new MemoryStore()
     await outOfPlay(store)
-    const res = await call(store, 'PUT', `/characters/${HERO}`, { owner: A, body: { ...kestrel, leftPlay: null } })
+    const res = await call(store, 'PUT', `/characters/${CHARACTER}`, { owner: A, body: { ...kestrel, leftPlay: null } })
     expect(res.status).toBe(200)
     expect(await res.json()).not.toHaveProperty('leftPlay')
-    expect((await store.get(A, HERO))?.leftPlay).toBeUndefined()
+    expect((await store.get(A, CHARACTER))?.leftPlay).toBeUndefined()
   })
 
   it('never lets the owner set it, on a new or an existing character', async () => {
     const store = new MemoryStore()
-    expect((await call(store, 'PUT', `/characters/${HERO}`, { owner: A, body: { ...kestrel, leftPlay: OUT } })).status).toBe(400)
-    expect(await store.get(A, HERO)).toBeNull()
-    await call(store, 'PUT', `/characters/${HERO}`, { owner: A, body: kestrel })
-    expect((await call(store, 'PUT', `/characters/${HERO}`, { owner: A, body: { ...kestrel, leftPlay: OUT } })).status).toBe(400)
-    expect((await store.get(A, HERO))?.leftPlay).toBeUndefined()
+    expect((await call(store, 'PUT', `/characters/${CHARACTER}`, { owner: A, body: { ...kestrel, leftPlay: OUT } })).status).toBe(400)
+    expect(await store.get(A, CHARACTER)).toBeNull()
+    await call(store, 'PUT', `/characters/${CHARACTER}`, { owner: A, body: kestrel })
+    expect((await call(store, 'PUT', `/characters/${CHARACTER}`, { owner: A, body: { ...kestrel, leftPlay: OUT } })).status).toBe(400)
+    expect((await store.get(A, CHARACTER))?.leftPlay).toBeUndefined()
   })
 
   it("can't be cleared by anyone but its owner", async () => {
     const store = new MemoryStore()
     await outOfPlay(store)
-    // B's request is keyed to B's own partition, so it makes B a hero and never touches A's.
-    await call(store, 'PUT', `/characters/${HERO}`, { owner: B, body: { ...kestrel, leftPlay: null } })
-    expect((await store.get(A, HERO))?.leftPlay).toEqual(OUT)
+    // B's request is keyed to B's own partition, so it makes B a character and never touches A's.
+    await call(store, 'PUT', `/characters/${CHARACTER}`, { owner: B, body: { ...kestrel, leftPlay: null } })
+    expect((await store.get(A, CHARACTER))?.leftPlay).toEqual(OUT)
   })
 })
 
 describe('parseSheet (values from /data)', () => {
   it('fills defaults for a minimal sheet', () => {
-    const s = parseSheet({ name: 'New hero' })
+    const s = parseSheet({ name: 'New character' })
     expect(s).toMatchObject({ level: 1, armor: 'none', supplyDie: 'd8', rulesVersion: core.version, wounds: [], skills: {}, minerals: [] })
     expect(s.attributes).toEqual({ might: 0, grace: 0, wits: 0, lore: 0, spirit: 0, presence: 0 })
   })

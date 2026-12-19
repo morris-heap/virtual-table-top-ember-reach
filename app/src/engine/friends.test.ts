@@ -7,7 +7,7 @@ import type { FriendLists } from '../api/types.ts'
 import { DISPLAY_NAME_MAX, FRIEND_LIMITS, foundState, invitable, NAME_SEARCH, personName, searchName } from './friends.ts'
 
 const person = (playerId: string, displayName = ''): Person => ({ playerId, displayName })
-const member = (p: Person): GameMember => ({ ...p, role: 'player', hero: null, mine: false })
+const member = (p: Person): GameMember => ({ ...p, role: 'player', character: null, mine: false })
 
 describe('friends helpers', () => {
   it('takes its limits from data/friends.json', () => {

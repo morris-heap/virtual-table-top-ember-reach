@@ -18,7 +18,7 @@ describe('attacks', () => {
     expect(() => attack({ name: 'A', properties: 'x'.repeat(301) })).toThrow(/attacks\[0\]\.properties/)
   })
 
-  describe('heroes saved with a numeric testBonus', () => {
+  describe('characters saved with a numeric testBonus', () => {
     it('turns the bonus into text', () => {
       expect(attack({ name: 'Bolt', testBonus: 5, damage: '1d10', notes: 'Fire, far' }))
         .toEqual({ name: 'Bolt', toHit: '+5', damage: '1d10', properties: '', notes: 'Fire, far' })

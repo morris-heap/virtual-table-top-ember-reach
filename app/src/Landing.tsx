@@ -140,11 +140,11 @@ export default function Landing({ auth, onGuest }: { auth: Auth; onGuest: () => 
         <button type="button" className="lp-btn ghost small" onClick={auth.signIn}>Sign in</button>
       </header>
 
-      <section className="lp-hero" aria-labelledby="lp-title">
+      <section className="lp-banner" aria-labelledby="lp-title">
         <div className="embers" aria-hidden="true">
           {Array.from({ length: 14 }, (_, i) => <span key={i} style={{ '--i': i } as CSSProperties} />)}
         </div>
-        <div className="lp-hero-inner">
+        <div className="lp-banner-inner">
           <div className="lp-copy">
             {landing && <p className="lp-eyebrow">{landing.eyebrow}{rules}</p>}
             <h1 id="lp-title">{landing?.title ?? PRODUCT_NAME}</h1>

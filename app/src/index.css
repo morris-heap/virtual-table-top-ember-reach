@@ -185,7 +185,7 @@ button.brand:hover span, a.brand:hover span { color: var(--accent); }
 .splash .logo { color: var(--accent); animation: glow 1.6s ease-in-out infinite alternate; }
 @keyframes glow { from { opacity: .55; transform: scale(.96); } to { opacity: 1; transform: scale(1); } }
 
-/* Landing page (VTTER-59). The hero is a fixed dark "forge" band in both themes; the rest uses the tokens. */
+/* Landing page (VTTER-59). The character is a fixed dark "forge" band in both themes; the rest uses the tokens. */
 .landing { --forge: #140d0a; --forge-2: #2a160d; --ash: #f6ece3; --ash-muted: #cdbcae; min-height: 100vh; display: flex; flex-direction: column; position: relative; }
 .lp-nav { position: absolute; inset: 0 0 auto; z-index: 2; max-width: 1120px; margin: 0 auto; padding: 16px; display: flex; align-items: center; justify-content: space-between; }
 .lp-nav .brand { color: var(--ash); }
@@ -201,15 +201,15 @@ button.brand:hover span, a.brand:hover span { color: var(--accent); }
 .lp-btn.small { min-height: 38px; padding: 0 16px; font-size: .9rem; }
 .lp-btn:focus-visible, .lp-link:focus-visible { outline: 2px solid #ffb347; outline-offset: 3px; }
 
-.lp-hero { position: relative; overflow: hidden; color: var(--ash); padding: 96px 16px 64px;
+.lp-banner { position: relative; overflow: hidden; color: var(--ash); padding: 96px 16px 64px;
   background:
     radial-gradient(60% 55% at 78% 30%, rgba(255, 122, 61, .28), transparent 70%),
     radial-gradient(50% 60% at 10% 100%, rgba(184, 134, 11, .18), transparent 70%),
     linear-gradient(180deg, var(--forge), var(--forge-2)); }
-.lp-hero-inner { position: relative; z-index: 1; max-width: 1120px; margin: 0 auto; display: grid; gap: 40px; align-items: center; }
+.lp-banner-inner { position: relative; z-index: 1; max-width: 1120px; margin: 0 auto; display: grid; gap: 40px; align-items: center; }
 .lp-eyebrow { margin: 0 0 10px; color: var(--accent); font-weight: 700; text-transform: uppercase; letter-spacing: .12em; font-size: .78rem; }
-.lp-hero .lp-eyebrow { color: #ffb347; }
-.lp-hero h1 { font-size: clamp(2.3rem, 7vw, 4rem); line-height: 1.04; letter-spacing: -.02em; margin: 0 0 18px; font-family: Georgia, 'Iowan Old Style', 'Palatino Linotype', serif; font-weight: 700; }
+.lp-banner .lp-eyebrow { color: #ffb347; }
+.lp-banner h1 { font-size: clamp(2.3rem, 7vw, 4rem); line-height: 1.04; letter-spacing: -.02em; margin: 0 0 18px; font-family: Georgia, 'Iowan Old Style', 'Palatino Linotype', serif; font-weight: 700; }
 .lp-lead { margin: 0 0 24px; font-size: 1.1rem; line-height: 1.6; color: var(--ash-muted); max-width: 36rem; }
 .lp-ctas { display: flex; flex-wrap: wrap; gap: 12px; }
 .lp-social { margin-top: 20px; display: grid; gap: 10px; max-width: 34rem; }
@@ -282,8 +282,8 @@ button.brand:hover span, a.brand:hover span { color: var(--accent); }
   .lp-companion { grid-template-columns: 1.2fr 1fr; }
 }
 @media (min-width: 960px) {
-  .lp-hero { padding: 120px 24px 96px; }
-  .lp-hero-inner { grid-template-columns: 1.25fr 1fr; gap: 64px; }
+  .lp-banner { padding: 120px 24px 96px; }
+  .lp-banner-inner { grid-template-columns: 1.25fr 1fr; gap: 64px; }
   .lp-grid { grid-template-columns: repeat(4, 1fr); }
   .lp-nav { padding: 20px 24px; }
 }
@@ -327,7 +327,7 @@ button.brand:hover span, a.brand:hover span { color: var(--accent); }
 .cs-pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .cs-scroll { overflow-x: auto; }
 
-.cs-hero { grid-template-columns: minmax(0, 1fr) 200px; gap: 16px; align-items: start; }
+.cs-character { grid-template-columns: minmax(0, 1fr) 200px; gap: 16px; align-items: start; }
 .cs-name-row { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
 .cs-name-row h1 { font-size: 1.9rem; overflow-wrap: anywhere; }
 .cs-level { background: var(--accent); color: #fff; border-radius: 999px; padding: 2px 12px; font-weight: 700; font-size: .85rem; }
@@ -439,7 +439,7 @@ textarea.cs-in { resize: vertical; }
 .cs-attrs .cs-help .cs-pop, .cs-vitals .cs-help .cs-pop { left: auto; right: -4px; }
 
 @media (max-width: 760px) {
-  .cs-hero { grid-template-columns: minmax(0, 1fr) 110px; }
+  .cs-character { grid-template-columns: minmax(0, 1fr) 110px; }
   .cs-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .cs-f.wide { grid-column: span 2; }
   .cs-attrs, .cs-vitals { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -448,7 +448,7 @@ textarea.cs-in { resize: vertical; }
   .cs-name-row h1 { font-size: 1.5rem; }
 }
 @media (max-width: 480px) {
-  .cs-hero { grid-template-columns: minmax(0, 1fr); }
+  .cs-character { grid-template-columns: minmax(0, 1fr); }
   .cs-portrait-wrap { display: none; }
 }
 .cs-attack { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); gap: 8px 10px; padding: 10px; border: 1px solid var(--border); border-radius: 10px; align-items: end; }
@@ -690,7 +690,7 @@ main.full { max-width: 1400px; }
 .slice-log { margin: 0; padding-left: 1.2em; max-height: 320px; overflow: auto; display: grid; gap: 2px; font-size: .92rem; }
 
 /* The live table on a Game page (VTTER-87) */
-.live-hero { display: grid; gap: 8px; }
+.live-character { display: grid; gap: 8px; }
 .live-stats, .live-tokens { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
 .live-stat { display: inline-flex; align-items: center; gap: 6px; }
 .live-value { font-weight: 600; font-variant-numeric: tabular-nums; }

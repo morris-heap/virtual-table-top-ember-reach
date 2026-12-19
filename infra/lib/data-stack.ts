@@ -4,7 +4,7 @@ import { BlockPublicAccess, Bucket, BucketEncryption, HttpMethods, ObjectOwnersh
 import type { Construct } from 'constructs'
 
 /**
- * The table holds every item kind (heroes, profiles, adventures, Games, member pointers, name
+ * The table holds every item kind (characters, profiles, adventures, Games, member pointers, name
  * reservations, lookups), not only characters, so it is named for the product (VTTER-94, 2026-11-25).
  * It was `emberreach-characters` until then; the rename replaced the table while it held only test data.
  */
@@ -26,7 +26,7 @@ export interface DataStackProps extends StackProps {
 }
 
 /**
- * One item per hero: partition key ownerId, sort key id. Sheet lists are native lists/maps on the item.
+ * One item per character: partition key ownerId, sort key id. Sheet lists are native lists/maps on the item.
  * The construct id stays `Characters` even though the table is now `vtter-game`: renaming a construct id
  * replaces the table, and the id is invisible outside CloudFormation. Don't "tidy" it. Always `cdk diff`.
  */
@@ -46,7 +46,7 @@ export class DataStack extends Stack {
       // TTL on is an in-place update, not a replacement — confirm with `cdk diff`.
       timeToLiveAttribute: 'ttl',
       // One shared, sparse index (VTTER-76, ADR 0008). Only items that write `gsi1pk` appear in it, so
-      // heroes, profiles and member pointers cost nothing. Today its only writer is a public Game a GM
+      // characters, profiles and member pointers cost nothing. Today its only writer is a public Game a GM
       // opted to list (`gsi1pk = 'game#public'`, `gsi1sk = <updatedAt>`); other kinds add their own
       // prefixes later without a second index.
       // Adding a GSI is an additive update and does not replace the table — confirm with `cdk diff`.
@@ -65,8 +65,8 @@ export class DataStack extends Stack {
       }],
     })
 
-    // Hero portraits (VTTER-55): objects are `<ownerId>/<heroId>`. Nothing is public: the API signs
-    // short-lived URLs, and only for the signed-in owner of the hero.
+    // Character portraits (VTTER-55): objects are `<ownerId>/<characterId>`. Nothing is public: the API signs
+    // short-lived URLs, and only for the signed-in owner of the character.
     new Bucket(this, 'Portraits', {
       bucketName: PORTRAIT_BUCKET_NAME,
       blockPublicAccess: BlockPublicAccess.BLOCK_ALL,

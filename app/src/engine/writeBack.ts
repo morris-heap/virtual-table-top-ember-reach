@@ -1,12 +1,12 @@
 // What the end of an adventure wrote to a character's sheet (VTTER-229), as one line for people. Pure. The words come
-// from the GameSet's live properties (data/gamesets/<id>/hero.json), so this file names none of them.
+// from the GameSet's live properties (data/gamesets/<id>/character.json), so this file names none of them.
 import { liveDefinition } from '../../../api/src/live-props.ts'
 import type { WriteBackChange } from '../../../api/src/write-back.ts'
 
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`
 
 export function describeWriteBack(changes: WriteBackChange[], gameSet?: string): string {
-  const props = liveDefinition(gameSet).hero
+  const props = liveDefinition(gameSet).character
   const parts: string[] = []
   for (const c of changes) {
     const p = props.find(x => x.id === c.property)

@@ -1,5 +1,5 @@
 // The live table page names no game's stats (GameSet alignment, 2026-12-18), as api/test/live-agnostic.test.ts checks
-// for the API. A GameSet lists its live properties in data/gamesets/<id>/hero.json, and the page reads only that list.
+// for the API. A GameSet lists its live properties in data/gamesets/<id>/character.json, and the page reads only that list.
 import { describe, expect, it } from 'vitest'
 import { gameWordsIn } from '../../../api/test/game-words.ts'
 

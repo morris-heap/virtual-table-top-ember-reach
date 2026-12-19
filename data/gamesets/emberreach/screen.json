@@ -254,13 +254,13 @@
     ]
   },
 
-  "$helpComment": "The circled \"?\" help, tailored to the hero. Every GameSet needs the topics `name` and `level`. `for` adds the \"For your ...\" line. A paragraph none of whose texts applies is left out. `math` is a line of sums. `rule` links the rules section: the rules docs are the help docs.",
+  "$helpComment": "The circled \"?\" help, tailored to the character. Every GameSet needs the topics `name` and `level`. `for` adds the \"For your ...\" line. A paragraph none of whose texts applies is left out. `math` is a line of sums. `rule` links the rules section: the rules docs are the help docs.",
   "help": {
     "rules": "https://github.com/morris-heap/virtual-table-top-ember-reach/blob/main/rules/core-rules.md",
     "for": ["For your {ancestry} {calling}", "For your {ancestry}", "For your {calling}"],
     "topics": {
-      "name": { "title": "Name", "paragraphs": ["What the table calls your character."], "rule": { "label": "Core rules §3 Making a hero", "anchor": "3-making-a-hero" } },
-      "player": { "title": "Player", "paragraphs": ["Your name, so the table knows whose character this is."], "rule": { "label": "Core rules §3 Making a hero", "anchor": "3-making-a-hero" } },
+      "name": { "title": "Name", "paragraphs": ["What the table calls your character."], "rule": { "label": "Core rules §3 Making a character", "anchor": "3-making-a-hero" } },
+      "player": { "title": "Player", "paragraphs": ["Your name, so the table knows whose character this is."], "rule": { "label": "Core rules §3 Making a character", "anchor": "3-making-a-hero" } },
       "level": {
         "title": "Level",
         "paragraphs": [

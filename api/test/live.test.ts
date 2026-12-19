@@ -5,10 +5,10 @@ import core from '../../data/core.json'
 import creation from '../../data/creation.json'
 import gameData from '../../data/game.json'
 import { derive } from '../../app/src/engine/fixtures/emberreach.ts'
-import hero from '../../data/gamesets/emberreach/hero.json'
+import characterRules from '../../data/gamesets/emberreach/character.json'
 import {
-  apartElsewhere, applyHeroSet, clampToSheet, describeChange, emptyState, maximaOf, normalizeHero, normalizeTable, parseLiveChange,
-  startingState, startingTable, type HeroLive, type LiveState,
+  apartElsewhere, applyCharacterSet, clampToSheet, describeChange, emptyState, maximaOf, normalizeCharacter, normalizeTable, parseLiveChange,
+  startingState, startingTable, type CharacterLive, type LiveState,
 } from '../src/live.ts'
 import {
   emptyTokens, liveDefinition, readLiveDefinition, registerLiveDefinition, tokenCount, tokenWorth,
@@ -16,7 +16,7 @@ import {
 import { readSheetDefinition, registerSheetDefinition } from '../src/sheet-definition.ts'
 import { parseSheet } from '../src/sheet.ts'
 
-const HERO = '33333333-3333-4333-8333-333333333333'
+const CHARACTER = '33333333-3333-4333-8333-333333333333'
 const rifter = (level = 1) => parseSheet({
   name: 'Ash', level, calling: 'Rifter', ancestry: 'Stoneborn',
   attributes: { might: 2, grace: 1, wits: 0, lore: 3, spirit: 0, presence: 0 },
@@ -51,18 +51,18 @@ describe('maximaOf', () => {
   })
 })
 
-const chipsProp = liveDefinition().hero.find(p => p.id === 'chips')!
+const chipsProp = liveDefinition().character.find(p => p.id === 'chips')!
 const noChips = () => emptyTokens(chipsProp)
-const v = (h: HeroLive) => h.values
+const v = (h: CharacterLive) => h.values
 
-describe('Emberreach’s live properties (data/gamesets/emberreach/hero.json)', () => {
+describe('Emberreach’s live properties (data/gamesets/emberreach/character.json)', () => {
   it('reads every property, with its numbers from /data', () => {
     const def = liveDefinition('emberreach')
-    expect(def.hero.map(p => p.id)).toEqual(hero.live.properties.map(p => p.id))
+    expect(def.character.map(p => p.id)).toEqual(characterRules.live.properties.map(p => p.id))
     expect(def.table.map(p => p.id)).toEqual(['dread'])
-    expect(def.hero.find(p => p.id === 'supplyDie')!.options.map(o => o.id)).toEqual(character.supplyDice)
-    expect(def.hero.find(p => p.id === 'deathFails')!.limit).toBe(character.deathRollFailures)
-    expect(def.hero.find(p => p.id === 'oathbreaks')!.limit).toBe(core.oathbreaks.max)
+    expect(def.character.find(p => p.id === 'supplyDie')!.options.map(o => o.id)).toEqual(character.supplyDice)
+    expect(def.character.find(p => p.id === 'deathFails')!.limit).toBe(character.deathRollFailures)
+    expect(def.character.find(p => p.id === 'oathbreaks')!.limit).toBe(core.oathbreaks.max)
     expect(chipsProp.colours.map(c => [c.id, c.worth])).toEqual(core.chips.colours.map(c => [c.id, c.worth]))
     expect(chipsProp.apart).toMatchObject({ id: 'mythic', tableTotal: core.chips.mythicTotal })
     expect(def.table[0].perPlayer).toBe(core.dread.startPerPlayer)
@@ -70,7 +70,7 @@ describe('Emberreach’s live properties (data/gamesets/emberreach/hero.json)', 
   })
 
   it('refuses a file shared code couldn’t handle', () => {
-    const file = (props: object[]) => ({ leftPlay: hero.leftPlay, live: { properties: props }, table: { properties: [] } }) as never
+    const file = (props: object[]) => ({ leftPlay: characterRules.leftPlay, live: { properties: props }, table: { properties: [] } }) as never
     expect(() => readLiveDefinition('x', file([{ id: 'a', label: 'A', type: 'teleport' }]))).toThrow(/unknown type/)
     expect(() => readLiveDefinition('x', file([{ id: 'start', label: 'S', type: 'flag' }]))).toThrow(/bad id/)
     expect(() => readLiveDefinition('x', file([{ id: 'a', label: 'A', type: 'set' }]))).toThrow(/needs options/)
@@ -80,7 +80,7 @@ describe('Emberreach’s live properties (data/gamesets/emberreach/hero.json)', 
 })
 
 describe('startingState and clampToSheet', () => {
-  it('starts a hero at full Grit and Ember, with the sheet’s Wounds and Supply die, no chips and not Down', () => {
+  it('starts a character at full Grit and Ember, with the sheet’s Wounds and Supply die, no chips and not Down', () => {
     const sheet = rifter()
     const max = maximaOf(sheet)
     expect(startingState(sheet, 'sub-1')).toEqual({
@@ -106,7 +106,7 @@ describe('startingState and clampToSheet', () => {
 
   it('reads an entry stored before values were grouped (VTTER-87), filling what it lacks', () => {
     const old = { grit: 3, ember: 1, wounds: ['Grace'], deathFails: 0, down: true, stable: false, supplyDie: 'd6', chips: { white: 1, red: 0, blue: 0, mythic: 0 } }
-    const h = normalizeHero(old as unknown as HeroLive, 'sub-1')
+    const h = normalizeCharacter(old as unknown as CharacterLive, 'sub-1')
     expect(v(h)).toMatchObject({ grit: 3, down: true, supplyDie: 'd6', conditions: [], oathSpent: false, leftPlay: null })
     expect(h.memberId).toBe('sub-1')
     expect(h.start).toEqual({ wounds: ['Grace'], supplyDie: 'd6' })
@@ -117,7 +117,7 @@ describe('the table’s values (Dread)', () => {
   it('starts at the number of players: everyone but the GM, or the one player in a solo Game (§6.8)', () => {
     expect(startingTable(4, false)).toEqual({ dread: 3 * core.dread.startPerPlayer })
     expect(startingTable(1, true)).toEqual({ dread: core.dread.startPerPlayer })
-    expect(emptyState(5, false)).toEqual({ rev: 0, runId: '', table: { dread: 4 }, stage: { sceneId: null, mapId: null, rev: 0 }, heroes: {}, lastChange: null, updatedAt: '' })
+    expect(emptyState(5, false)).toEqual({ rev: 0, runId: '', table: { dread: 4 }, stage: { sceneId: null, mapId: null, rev: 0 }, characters: {}, lastChange: null, updatedAt: '' })
   })
 
   it('reads an item stored with Dread at its top level (VTTER-87)', () => {
@@ -136,10 +136,10 @@ describe('chips', () => {
 })
 
 describe('parseLiveChange', () => {
-  it('reads a table change and a hero change', () => {
+  it('reads a table change and a character change', () => {
     expect(parseLiveChange({ rev: 3, table: { dread: 5 } })).toEqual({ rev: 3, kind: 'table', set: { dread: 5 } })
-    expect(parseLiveChange({ rev: 0, hero: { id: HERO.toUpperCase(), set: { grit: 4, chips: { red: 1 } } } }))
-      .toEqual({ rev: 0, kind: 'hero', heroId: HERO, set: { grit: 4, chips: { white: 0, red: 1, blue: 0, mythic: 0 } } })
+    expect(parseLiveChange({ rev: 0, character: { id: CHARACTER.toUpperCase(), set: { grit: 4, chips: { red: 1 } } } }))
+      .toEqual({ rev: 0, kind: 'character', characterId: CHARACTER, set: { grit: 4, chips: { white: 0, red: 1, blue: 0, mythic: 0 } } })
   })
 
   it('ignores an owner id, a sub or a GM flag in the body: the caller comes from the token (decision 2026-12-06, #5)', () => {
@@ -147,54 +147,54 @@ describe('parseLiveChange', () => {
   })
 
   it('refuses a request that names a result rather than a value to set (#6), and every malformed shape', () => {
-    expect(() => parseLiveChange({ rev: 1, hero: { id: HERO, set: { damage: 5 } } })).toThrow(/can't change damage/)
-    expect(() => parseLiveChange({ rev: 1, action: 'deal 5 to hero X' })).toThrow(/one of table, hero or stage/)
-    expect(() => parseLiveChange({ rev: 1, table: { dread: 1 }, hero: { id: HERO, set: { grit: 1 } } })).toThrow(/one of table, hero or stage/)
+    expect(() => parseLiveChange({ rev: 1, character: { id: CHARACTER, set: { damage: 5 } } })).toThrow(/can't change damage/)
+    expect(() => parseLiveChange({ rev: 1, action: 'deal 5 to character X' })).toThrow(/one of table, character or stage/)
+    expect(() => parseLiveChange({ rev: 1, table: { dread: 1 }, character: { id: CHARACTER, set: { grit: 1 } } })).toThrow(/one of table, character or stage/)
     expect(() => parseLiveChange({ table: { dread: 1 } })).toThrow(/rev/)
     expect(() => parseLiveChange({ rev: 1, table: { dread: gameData.live.dreadMax + 1 } })).toThrow(/dread/)
     expect(() => parseLiveChange({ rev: 1, table: { dread: -1 } })).toThrow(/dread/)
     expect(() => parseLiveChange({ rev: 1, table: { grit: 1 } })).toThrow(/can't change grit/)
-    expect(() => parseLiveChange({ rev: 1, hero: { id: 'nope', set: { grit: 1 } } })).toThrow(/UUID/)
-    expect(() => parseLiveChange({ rev: 1, hero: { id: HERO, set: {} } })).toThrow(/empty/)
-    expect(() => parseLiveChange({ rev: 1, hero: { id: HERO, set: { supplyDie: 'd20' } } })).toThrow(/supplyDie/)
-    expect(() => parseLiveChange({ rev: 1, hero: { id: HERO, set: { wounds: ['Luck'] } } })).toThrow(/wounds/)
-    expect(() => parseLiveChange({ rev: 1, hero: { id: HERO, set: { chips: { gold: 1 } } } })).toThrow(/gold/)
-    expect(() => parseLiveChange({ rev: 1, hero: { id: HERO, set: { chips: { mythic: core.chips.mythicTotal + 1 } } } })).toThrow(/mythic/)
-    expect(() => parseLiveChange({ rev: 1, hero: { id: HERO, set: { down: 'yes' } } })).toThrow(/down/)
-    expect(() => parseLiveChange({ rev: 1, hero: { id: HERO, set: { deathFails: character.deathRollFailures + 1 } } })).toThrow(/deathFails/)
+    expect(() => parseLiveChange({ rev: 1, character: { id: 'nope', set: { grit: 1 } } })).toThrow(/UUID/)
+    expect(() => parseLiveChange({ rev: 1, character: { id: CHARACTER, set: {} } })).toThrow(/empty/)
+    expect(() => parseLiveChange({ rev: 1, character: { id: CHARACTER, set: { supplyDie: 'd20' } } })).toThrow(/supplyDie/)
+    expect(() => parseLiveChange({ rev: 1, character: { id: CHARACTER, set: { wounds: ['Luck'] } } })).toThrow(/wounds/)
+    expect(() => parseLiveChange({ rev: 1, character: { id: CHARACTER, set: { chips: { gold: 1 } } } })).toThrow(/gold/)
+    expect(() => parseLiveChange({ rev: 1, character: { id: CHARACTER, set: { chips: { mythic: core.chips.mythicTotal + 1 } } } })).toThrow(/mythic/)
+    expect(() => parseLiveChange({ rev: 1, character: { id: CHARACTER, set: { down: 'yes' } } })).toThrow(/down/)
+    expect(() => parseLiveChange({ rev: 1, character: { id: CHARACTER, set: { deathFails: character.deathRollFailures + 1 } } })).toThrow(/deathFails/)
   })
 })
 
-describe('applyHeroSet', () => {
+describe('applyCharacterSet', () => {
   const sheet = rifter()
   const max = maximaOf(sheet)
   const start = startingState(sheet, 'sub-1')
   const none = {}
 
   it('applies the values set and keeps the others', () => {
-    const next = applyHeroSet(start, { grit: 3, down: true }, max, none)
+    const next = applyCharacterSet(start, { grit: 3, down: true }, max, none)
     expect(next).toEqual({ ...start, values: { ...start.values, grit: 3, down: true } })
   })
 
   it('refuses Grit or Ember above the maximum, and more Wounds than slots', () => {
-    expect(() => applyHeroSet(start, { grit: max.grit! + 1 }, max, none)).toThrow(/Grit/)
-    expect(() => applyHeroSet(start, { ember: max.ember! + 1 }, max, none)).toThrow(/Ember/)
-    expect(() => applyHeroSet(start, { wounds: Array(max.wounds! + 1).fill('') }, max, none)).toThrow(/Wounds slots/)
+    expect(() => applyCharacterSet(start, { grit: max.grit! + 1 }, max, none)).toThrow(/Grit/)
+    expect(() => applyCharacterSet(start, { ember: max.ember! + 1 }, max, none)).toThrow(/Ember/)
+    expect(() => applyCharacterSet(start, { wounds: Array(max.wounds! + 1).fill('') }, max, none)).toThrow(/Wounds slots/)
   })
 
   it('holds chips to the cap, with Mythic chips outside it', () => {
     const atCap = { ...noChips(), white: max.chips! }
-    expect(v(applyHeroSet(start, { chips: { ...atCap, mythic: 1 } }, max, none)).chips).toEqual({ ...atCap, mythic: 1 })
-    expect(() => applyHeroSet(start, { chips: { ...atCap, red: 1 } }, max, none)).toThrow(new RegExp(`cap is ${max.chips}`))
+    expect(v(applyCharacterSet(start, { chips: { ...atCap, mythic: 1 } }, max, none)).chips).toEqual({ ...atCap, mythic: 1 })
+    expect(() => applyCharacterSet(start, { chips: { ...atCap, red: 1 } }, max, none)).toThrow(new RegExp(`cap is ${max.chips}`))
   })
 
   it('allows only as many Mythic chips at the table as exist', () => {
     const total = core.chips.mythicTotal
-    expect(() => applyHeroSet(start, { chips: { ...noChips(), mythic: 1 } }, max, { chips: total })).toThrow(/Mythic/)
-    expect((v(applyHeroSet(start, { chips: { ...noChips(), mythic: 1 } }, max, { chips: total - 1 })).chips as Record<string, number>).mythic).toBe(1)
+    expect(() => applyCharacterSet(start, { chips: { ...noChips(), mythic: 1 } }, max, { chips: total })).toThrow(/Mythic/)
+    expect((v(applyCharacterSet(start, { chips: { ...noChips(), mythic: 1 } }, max, { chips: total - 1 })).chips as Record<string, number>).mythic).toBe(1)
   })
 
-  it('counts what the other heroes hold apart', () => {
+  it('counts what the other characters hold apart', () => {
     const other = { ...start, values: { ...start.values, chips: { ...noChips(), mythic: 2 } } }
     expect(apartElsewhere({ a: start, b: other }, 'a')).toEqual({ chips: 2 })
     expect(apartElsewhere({ a: start, b: other }, 'b')).toEqual({ chips: 0 })
@@ -204,12 +204,12 @@ describe('applyHeroSet', () => {
 describe('describeChange', () => {
   it('says what changed, by the GameSet’s labels, never with an id', () => {
     expect(describeChange({ rev: 1, kind: 'table', set: { dread: 4 } })).toBe('Dread set to 4')
-    expect(describeChange({ rev: 1, kind: 'hero', heroId: HERO, set: { grit: 2, chips: noChips() } }, 'Ash')).toBe('Ash: Grit, Chips changed')
+    expect(describeChange({ rev: 1, kind: 'character', characterId: CHARACTER, set: { grit: 2, chips: noChips() } }, 'Ash')).toBe('Ash: Grit, Chips changed')
   })
 })
 
 describe('parseLiveChange: conditions, the Oath, Oathbreaks and leaving play (VTTER-229)', () => {
-  const set = (val: object) => parseLiveChange({ rev: 0, hero: { id: HERO, set: val } })
+  const set = (val: object) => parseLiveChange({ rev: 0, character: { id: CHARACTER, set: val } })
   it('accepts the values /data allows', () => {
     expect(set({ conditions: core.conditions.slice(0, 2), oathSpent: true, oathbreaks: core.oathbreaks.max, leftPlay: null }))
       .toMatchObject({ set: { conditions: core.conditions.slice(0, 2), oathSpent: true, oathbreaks: core.oathbreaks.max, leftPlay: null } })
@@ -221,7 +221,7 @@ describe('parseLiveChange: conditions, the Oath, Oathbreaks and leaving play (VT
     expect(() => set({ oathbreaks: core.oathbreaks.max + 1 })).toThrow(/oathbreaks/)
     expect(() => set({ leftPlay: 'retired' })).toThrow(/leftPlay/)
   })
-  it('never lets a request set who brought the hero or its starting values', () => {
+  it('never lets a request set who brought the character or its starting values', () => {
     expect(() => set({ memberId: 'sub-x' })).toThrow(/memberId/)
     expect(() => set({ start: { wounds: [], supplyDie: 'd8' } })).toThrow(/start/)
   })
@@ -254,12 +254,12 @@ describe('another GameSet brings its own live properties (GameSet alignment, 202
       expect(h.values).toEqual({ hull: 12, heatSinks: { cool: 0 }, damage: [] })
       expect(h.start).toEqual({})
       expect(emptyState(3, false, 'testset').table).toEqual({ turn: 0 })
-      const change = parseLiveChange({ rev: 0, hero: { id: HERO, set: { hull: 4, damage: ['leg'] } } }, 'testset')
+      const change = parseLiveChange({ rev: 0, character: { id: CHARACTER, set: { hull: 4, damage: ['leg'] } } }, 'testset')
       expect(change).toMatchObject({ set: { hull: 4, damage: ['leg'] } })
-      expect(() => parseLiveChange({ rev: 0, hero: { id: HERO, set: { grit: 4 } } }, 'testset')).toThrow(/can't change grit/)
+      expect(() => parseLiveChange({ rev: 0, character: { id: CHARACTER, set: { grit: 4 } } }, 'testset')).toThrow(/can't change grit/)
       const max = maximaOf(rifter(2), 'testset')
       expect(max).toEqual({ hull: 12, heatSinks: 3 })
-      expect(() => applyHeroSet(h, { heatSinks: { cool: 4 } }, max, {}, 'testset')).toThrow(/cap is 3/)
+      expect(() => applyCharacterSet(h, { heatSinks: { cool: 4 } }, max, {}, 'testset')).toThrow(/cap is 3/)
       expect(describeChange(change, 'Kestrel', 'testset')).toBe('Kestrel: Hull, Damage changed')
     } finally {
       teardown()

@@ -1,4 +1,4 @@
-// DynamoDB implementation of CharacterStore. One item per hero (docs/adr/0003-backend-dynamodb-lambda.md):
+// DynamoDB implementation of CharacterStore. One item per character (docs/adr/0003-backend-dynamodb-lambda.md):
 // partition key ownerId, sort key id. Lists (skills, wounds, attacks, talents, spells, minerals) are native
 // DynamoDB lists and maps on the item, not JSON strings. A save replaces the whole sheet in one write.
 import { BatchGetCommand, DeleteCommand, GetCommand, QueryCommand, UpdateCommand, type DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb'
@@ -17,9 +17,12 @@ const SUMMARY_FIELDS = ['id', 'name', 'level', ...allSummaryFields(), 'updatedAt
 export const ADVENTURE_SUMMARY_FIELDS = ['id', 'title', 'summary', 'levelMin', 'levelMax', 'visibility', 'updatedAt', 'gameSet'] as const
 
 // Every kind in the owner's partition is keyed `<kind>#<id>` and carries a `kind` attribute
-// (docs/adr/0005). Heroes were the last exception: a bare UUID, found by the absence of `kind`, which
-// made the hero list read the whole partition and throw most of it away (VTTER-98).
-const HERO_PREFIX = 'hero#'
+// (docs/adr/0005). Characters were the last exception: a bare UUID, found by the absence of `kind`, which
+// made the character list read the whole partition and throw most of it away (VTTER-98).
+//
+// The stored names stay `hero#` and `kind: 'hero'` (VTTER-253): a DynamoDB key can't be renamed in place. Only the store
+// files know them; everything else says character.
+const CHARACTER_PREFIX = 'hero#'
 /** Fields a write-back may never touch: the item's keys and what the store keeps for itself. */
 const WRITE_BACK_FORBIDDEN = ['ownerId', 'id', 'kind', 'name', 'updatedAt', 'createdAt', 'writeBacks', 'lastWriteBack', 'gsi1pk', 'gsi1sk']
 export const ADVENTURE_PREFIX = 'adv#'
@@ -112,16 +115,16 @@ export class DynamoCharacterStore implements CharacterStore {
     let start: Record<string, unknown> | undefined
     do {
       // A range read on the prefix: the profile, adventures, Games and member pointers sharing this
-      // partition are never read, so a hero list costs the heroes and nothing else.
+      // partition are never read, so a character list costs the characters and nothing else.
       const page = await guard(() => this.db.send(new QueryCommand({
         TableName: this.table,
         KeyConditionExpression: 'ownerId = :o AND begins_with(id, :p)',
-        ExpressionAttributeValues: { ':o': ownerId, ':p': HERO_PREFIX },
+        ExpressionAttributeValues: { ':o': ownerId, ':p': CHARACTER_PREFIX },
         ProjectionExpression: SUMMARY_FIELDS.map(f => `#${f}`).join(', '),
         ExpressionAttributeNames: Object.fromEntries(SUMMARY_FIELDS.map(f => [`#${f}`, f])),
         ExclusiveStartKey: start,
       })))
-      for (const it of (page.Items ?? []) as CharacterSummary[]) items.push(toHero(it))
+      for (const it of (page.Items ?? []) as CharacterSummary[]) items.push(toCharacter(it))
       start = page.LastEvaluatedKey
     } while (start)
     return items.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, LIST_LIMIT)
@@ -130,14 +133,14 @@ export class DynamoCharacterStore implements CharacterStore {
   async get(ownerId: string, id: string) {
     // Strongly consistent, so a read right after a save sees it.
     const res = await guard(() => this.db.send(new GetCommand({
-      TableName: this.table, Key: { ownerId, id: HERO_PREFIX + id }, ConsistentRead: true,
+      TableName: this.table, Key: { ownerId, id: CHARACTER_PREFIX + id }, ConsistentRead: true,
     })))
-    return res.Item ? toHero(res.Item as CharacterRecord) : null
+    return res.Item ? toCharacter(res.Item as CharacterRecord) : null
   }
 
   async save(ownerId: string, id: string, sheet: CharacterSheet) {
     const now = new Date().toISOString()
-    // leftPlay (VTTER-159), as the handler decided: a value is set, null removes the attribute (a hero in play has
+    // leftPlay (VTTER-159), as the handler decided: a value is set, null removes the attribute (a character in play has
     // none), and undefined leaves it untouched, so a save never undoes a write-back it didn't see.
     const { leftPlay, ...rest } = sheet
     const { names, values, sets } = setExpression({ ...rest, ...(leftPlay ? { leftPlay } : {}), kind: 'hero', updatedAt: now })
@@ -147,32 +150,32 @@ export class DynamoCharacterStore implements CharacterStore {
     if (leftPlay === null) names['#leftPlay'] = 'leftPlay'
     const res = await guard(() => this.db.send(new UpdateCommand({
       TableName: this.table,
-      Key: { ownerId, id: HERO_PREFIX + id },
+      Key: { ownerId, id: CHARACTER_PREFIX + id },
       UpdateExpression: `SET ${sets.join(', ')}${leftPlay === null ? ' REMOVE #leftPlay' : ''}`,
       ExpressionAttributeNames: names,
       ExpressionAttributeValues: values,
       ReturnValues: 'ALL_NEW',
     })))
-    return toHero(res.Attributes as CharacterRecord)
+    return toCharacter(res.Attributes as CharacterRecord)
   }
 
   /**
-   * The end-of-adventure write-back (VTTER-229): the one write to a hero record that isn't its owner's save. `apply`
+   * The end-of-adventure write-back (VTTER-229): the one write to a character record that isn't its owner's save. `apply`
    * works out the new Wounds, Supply die and left-play mark from the record as it is now. The write is conditional on
    * the record not having changed since that read and not already carrying `key`, so a repeated write-back for the same
    * Game and run changes nothing, and an owner's save in between is read again, not overwritten. The newest
    * `live.writeBacksKept` keys are kept on the item (`writeBacks`), which never leaves the API.
    */
-  async writeBack(ownerId: string, id: string, key: string, apply: (hero: CharacterRecord) => WriteBackPatch) {
+  async writeBack(ownerId: string, id: string, key: string, apply: (character: CharacterRecord) => WriteBackPatch) {
     for (let attempt = 0; attempt < 3; attempt++) {
       const res = await guard(() => this.db.send(new GetCommand({
-        TableName: this.table, Key: { ownerId, id: HERO_PREFIX + id }, ConsistentRead: true,
+        TableName: this.table, Key: { ownerId, id: CHARACTER_PREFIX + id }, ConsistentRead: true,
       })))
       const item = res.Item
       if (!item) return 'missing' as const
       const marks = Array.isArray(item.writeBacks) ? (item.writeBacks as string[]) : []
       if (marks.includes(key)) return 'already' as const
-      const patch = apply(toHero(item as CharacterRecord))
+      const patch = apply(toCharacter(item as CharacterRecord))
       const names: Record<string, string> = { '#last': 'lastWriteBack', '#marks': 'writeBacks', '#upd': 'updatedAt' }
       const values: Record<string, unknown> = {
         ':last': patch.lastWriteBack, ':marks': [...marks, key].slice(-gameData.live.writeBacksKept), ':now': patch.lastWriteBack.at,
@@ -192,7 +195,7 @@ export class DynamoCharacterStore implements CharacterStore {
       try {
         await guard(() => this.db.send(new UpdateCommand({
           TableName: this.table,
-          Key: { ownerId, id: HERO_PREFIX + id },
+          Key: { ownerId, id: CHARACTER_PREFIX + id },
           UpdateExpression: `SET ${sets.join(', ')}${removes.length ? ` REMOVE ${removes.join(', ')}` : ''}`,
           ConditionExpression: read === undefined ? 'attribute_exists(id) AND attribute_not_exists(#upd)' : 'attribute_exists(id) AND #upd = :read',
           ExpressionAttributeNames: names,
@@ -208,7 +211,7 @@ export class DynamoCharacterStore implements CharacterStore {
 
   async delete(ownerId: string, id: string) {
     const res = await guard(() => this.db.send(new DeleteCommand({
-      TableName: this.table, Key: { ownerId, id: HERO_PREFIX + id }, ReturnValues: 'ALL_OLD',
+      TableName: this.table, Key: { ownerId, id: CHARACTER_PREFIX + id }, ReturnValues: 'ALL_OLD',
     })))
     return res.Attributes !== undefined
   }
@@ -475,15 +478,15 @@ export class DynamoAdventureStore implements AdventureStore {
 
 /** Strip the storage prefix and the internal `kind` marker. */
 /**
- * Strip the storage prefix and `kind` so what leaves the API is what it always was: a hero whose `id`
+ * Strip the storage prefix and `kind` so what leaves the API is what it always was: a character whose `id`
  * is the bare UUID. The prefix is a storage detail, and the bare UUID is what the app puts in a URL,
- * what a member pointer stores as `heroId`, and what keys the S3 portrait object. A hero saved under the old names
+ * what a member pointer stores as `heroId`, and what keys the S3 portrait object. A character saved under the old names
  * is renamed on the way out (migrate.ts).
  */
-function toHero<T extends { id: string }>(item: T & { kind?: string; writeBacks?: unknown }): T {
+function toCharacter<T extends { id: string }>(item: T & { kind?: string; writeBacks?: unknown }): T {
   // writeBacks (VTTER-229) name Games: storage only, they never leave the API.
   const { kind: _kind, writeBacks: _writeBacks, ...rest } = item
-  return migrateSheet({ ...rest, id: item.id.startsWith(HERO_PREFIX) ? item.id.slice(HERO_PREFIX.length) : item.id }) as T
+  return migrateSheet({ ...rest, id: item.id.startsWith(CHARACTER_PREFIX) ? item.id.slice(CHARACTER_PREFIX.length) : item.id }) as T
 }
 
 function toAdventure(item: AdventureRecord & { kind?: string }): AdventureRecord {

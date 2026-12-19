@@ -11,7 +11,7 @@ import {
 } from './sheet.ts'
 import creation from '../../../data/creation.json'
 
-// Kestrel Ashvane, the mockup hero (docs/mockups): Emberkin Rifter, level 1.
+// Kestrel Ashvane, the mockup character (docs/mockups): Emberkin Rifter, level 1.
 const kestrel = () => parseSheet({
   name: 'Kestrel Ashvane', ancestry: 'Emberkin', calling: 'Rifter', background: 'Reach scholar',
   attributes: { might: -1, grace: 1, wits: 2, lore: 3, spirit: 2, presence: 0 },
@@ -59,7 +59,7 @@ describe('the starting point-buy (§3.1, VTTER-168)', () => {
     expect(POINTS).toEqual(creation.attributePoints)
   })
 
-  it('starts a blank hero at 0 everywhere with every point to spend', () => {
+  it('starts a blank character at 0 everywhere with every point to spend', () => {
     expect(attributePoints(blank())).toMatchObject({ left: POINTS.points, complete: false, bonus: null })
   })
 
@@ -122,7 +122,7 @@ describe('guided steppers (VTTER-168)', () => {
     expect(canLower(blank('', { attributes: attrs(1, 0, 0, 0, 0, -1) }), 'Might')).toBe(true)
   })
 
-  it('a −1 gives the point that lets a full hero raise again', () => {
+  it('a −1 gives the point that lets a full character raise again', () => {
     const full = blank('', { attributes: attrs(2, 2, 2, 0, 0, -1) })
     expect(canRaise(full, 'Lore')).toBe(true)
   })
@@ -172,7 +172,7 @@ describe('the Ancestry bonus (VTTER-168)', () => {
     }
   })
 
-  it('works out the bonus for a hero saved before it was stored', () => {
+  it('works out the bonus for a character saved before it was stored', () => {
     // A Human with Lore 4 is only a full buy with the +1 on Lore.
     const human = blank('Human', { attributes: attrs(0, 1, 2, 4, 1, -1) })
     expect(ancestryBonus(human)).toBe('Lore')
@@ -184,8 +184,8 @@ describe('the Ancestry bonus (VTTER-168)', () => {
   })
 
   it('above level 1, a new Ancestry leaves the Attributes alone', () => {
-    const hero = blank('Stoneborn', { level: 3, ancestryBonus: 'Might', attributes: attrs(4, 0, 0, 0, 0, 0) })
-    expect(withAncestry(hero, 'Human').attributes).toEqual(hero.attributes)
+    const character = blank('Stoneborn', { level: 3, ancestryBonus: 'Might', attributes: attrs(4, 0, 0, 0, 0, 0) })
+    expect(withAncestry(character, 'Human').attributes).toEqual(character.attributes)
   })
 })
 
@@ -213,15 +213,15 @@ describe('skill ranks', () => {
   })
 
   it('puts the Background ranks on, adding to the Calling ones', () => {
-    const hero = withBackground(withCalling(blank(), 'Anchor'), 'Drift-farmer')
+    const character = withBackground(withCalling(blank(), 'Anchor'), 'Drift-farmer')
     // Anchor: Melee 2, Athletics 1. Drift-farmer: Nature, Athletics.
-    expect(hero.skills).toEqual({ Melee: 2, Athletics: 2, Nature: 1 })
-    expect(withBackground(hero, 'My own story').skills).toEqual(creation.callings.Anchor.skills)
+    expect(character.skills).toEqual({ Melee: 2, Athletics: 2, Nature: 1 })
+    expect(withBackground(character, 'My own story').skills).toEqual(creation.callings.Anchor.skills)
   })
 
   it('leaves only the free ranks to spend once both are on', () => {
-    const hero = withBackground(withCalling(blank(), 'Anchor'), 'Drift-farmer')
-    expect(skillBudget(hero).left).toBe(creation.freeSkillRanks)
+    const character = withBackground(withCalling(blank(), 'Anchor'), 'Drift-farmer')
+    expect(skillBudget(character).left).toBe(creation.freeSkillRanks)
   })
 
   it('locks the skills until a Background is chosen', () => {
@@ -234,24 +234,24 @@ describe('skill ranks', () => {
   })
 
   it("won't raise a skill with no ranks left, or past the max rank", () => {
-    const hero = withBackground(withCalling(blank(), 'Anchor'), 'Drift-farmer')
-    const spent = { ...hero, skills: { ...hero.skills, Stealth: creation.freeSkillRanks } }
+    const sheet = withBackground(withCalling(blank(), 'Anchor'), 'Drift-farmer')
+    const spent = { ...sheet, skills: { ...sheet.skills, Stealth: creation.freeSkillRanks } }
     expect(skillBudget(spent).left).toBe(0)
     expect(canRaiseSkill(spent, 'Notice')).toBe(false)
-    const atMax = { ...hero, skills: { ...hero.skills, Melee: character.skillRank.max } }
+    const atMax = { ...sheet, skills: { ...sheet.skills, Melee: character.skillRank.max } }
     expect(canRaiseSkill(atMax, 'Melee')).toBe(false)
     expect(canRaiseSkill(atMax, 'Notice')).toBe(true)
   })
 
   it("won't lower a skill below the ranks you were given", () => {
-    const hero = withBackground(withCalling(blank(), 'Anchor'), 'Drift-farmer')
-    expect(canLowerSkill(hero, 'Melee')).toBe(false)
-    expect(canLowerSkill({ ...hero, skills: { ...hero.skills, Melee: 3 } }, 'Melee')).toBe(true)
+    const character = withBackground(withCalling(blank(), 'Anchor'), 'Drift-farmer')
+    expect(canLowerSkill(character, 'Melee')).toBe(false)
+    expect(canLowerSkill({ ...character, skills: { ...character.skills, Melee: 3 } }, 'Melee')).toBe(true)
   })
 
   it('above level 1, a new Calling leaves the skills alone', () => {
-    const hero = blank('', { level: 3, calling: 'Anchor', skills: { Melee: 3 } })
-    expect(withCalling(hero, 'Rifter').skills).toEqual({ Melee: 3 })
+    const character = blank('', { level: 3, calling: 'Anchor', skills: { Melee: 3 } })
+    expect(withCalling(character, 'Rifter').skills).toEqual({ Melee: 3 })
   })
 })
 

@@ -1,12 +1,12 @@
-import HeroTools from './characters/HeroTools.tsx'
-import { characters as heroesApi } from './characters/current.ts'
+import CharacterTools from './characters/CharacterTools.tsx'
+import { characters as charactersApi } from './characters/current.ts'
 // Home for a signed-in player (VTTER-71): your Games, then your most recent characters, adventures, Sagas (VTTER-236) and maps, each with
 // its GameSet (VTTER-144). The full lists live on their own screens: /characters, /adventures and /maps.
 import { adventuresApi, gamesApi, mapsApi, profileApi, sagasApi } from './api/client.ts'
 import type { Auth } from './auth/useAuth.ts'
 import { AdventureRows, NO_ADVENTURES, NO_SAGAS, SagaRows } from './Adventures.tsx'
 import { FriendsOnline } from './Friends.tsx'
-import { HeroRows, NO_HEROES } from './Heroes.tsx'
+import { CharacterRows, NO_CHARACTERS } from './Characters.tsx'
 import GameSetTag from './GameSetTag.tsx'
 import Link from './Link.tsx'
 import { MapRow, NO_MAPS } from './maps/Maps.tsx'
@@ -22,7 +22,7 @@ function SeeAll({ to, total, what }: { to: string; total: number; what: string }
 }
 
 export default function Home({ auth, name }: { auth: Auth; name: string }) {
-  const heroes = useLoad(heroesApi.list)
+  const characters = useLoad(charactersApi.list)
   const adventures = useLoad(adventuresApi.list)
   const profile = useLoad(profileApi.get)
   const games = useLoad(gamesApi.list)
@@ -75,19 +75,19 @@ export default function Home({ auth, name }: { auth: Auth; name: string }) {
       <FriendsOnline />
 
       <div className="home-grid">
-        <section className="panel" aria-labelledby="heroes-title">
+        <section className="panel" aria-labelledby="characters-title">
           <div className="panel-head">
-            <h2 id="heroes-title"><Link to="/characters" className="heading-link">Characters</Link></h2>
-            <Link to={{ name: 'hero', id: 'new' }} className="account-btn primary">New character</Link>
+            <h2 id="characters-title"><Link to="/characters" className="heading-link">Characters</Link></h2>
+            <Link to={{ name: 'character', id: 'new' }} className="account-btn primary">New character</Link>
           </div>
-          {heroes.state.status !== 'ready'
-            ? <LoadState state={heroes.state} reload={heroes.reload} what="your characters" />
-            : heroes.state.data.length === 0
-              ? <p className="muted">{NO_HEROES}</p>
+          {characters.state.status !== 'ready'
+            ? <LoadState state={characters.state} reload={characters.reload} what="your characters" />
+            : characters.state.data.length === 0
+              ? <p className="muted">{NO_CHARACTERS}</p>
               : (
                 <>
-                  <HeroRows heroes={recentFirst(heroes.state.data, RECENT)} />
-                  <SeeAll to="/characters" total={heroes.state.data.length} what="characters" />
+                  <CharacterRows characters={recentFirst(characters.state.data, RECENT)} />
+                  <SeeAll to="/characters" total={characters.state.data.length} what="characters" />
                 </>
               )}
           <p className="fine">Rolling a Test? <Link to="/roller">Open the Test roller</Link>.</p>
@@ -145,7 +145,7 @@ export default function Home({ auth, name }: { auth: Auth; name: string }) {
               )}
         </section>
       </div>
-      <HeroTools auth={auth} reload={heroes.reload} />
+      <CharacterTools auth={auth} reload={characters.reload} />
     </Shell>
   )
 }

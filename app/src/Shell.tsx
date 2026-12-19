@@ -9,11 +9,11 @@ import type { Route } from './router.ts'
 import { useUnread } from './useUnread.ts'
 import { PRODUCT_NAME } from './product.ts'
 
-type Section = 'home' | 'heroes' | 'adventures' | 'friends'
+type Section = 'home' | 'characters' | 'adventures' | 'friends'
 
 const SECTIONS: { section: Section; label: string; to: string }[] = [
   { section: 'home', label: 'Home', to: '/' },
-  { section: 'heroes', label: 'Characters', to: '/characters' },
+  { section: 'characters', label: 'Characters', to: '/characters' },
   { section: 'adventures', label: 'Adventures', to: '/adventures' },
   { section: 'friends', label: 'Friends', to: '/friends' },
 ]
@@ -22,7 +22,7 @@ const SECTIONS: { section: Section; label: string; to: string }[] = [
 function sectionOf(route: Route): Section | null {
   switch (route.name) {
     case 'home': case 'game': return 'home'
-    case 'heroes': case 'hero': return 'heroes'
+    case 'characters': case 'character': return 'characters'
     case 'adventures': case 'adventure': case 'builtIn': case 'maps': case 'newMap': case 'map': return 'adventures'
     case 'friends': case 'friendAdventure': case 'chat': return 'friends'
     default: return null

@@ -1,5 +1,5 @@
 // Saved data under today's names. A GameSet says what changed in data/gamesets/<id>/migrations.json (through
-// data/gamesets/shipped.json, VTTER-252): the names and catalogue text a saved hero, foe or map may still hold, and what
+// data/gamesets/shipped.json, VTTER-252): the names and catalogue text a saved character, foe or map may still hold, and what
 // each reads as now. This applies it wherever one is read or saved: parseSheet (API writes, and saves from a tab that
 // still runs the old app), the DynamoDB store and the app's repositories. Nothing rewrites the table in bulk, and this
 // file names no game.
@@ -21,13 +21,13 @@ export interface SheetStep {
   where?: Renames
   /** Change each line of a text on its own. */
   lines?: boolean
-  /** Only a hero whose fields say this, after the steps before it. */
+  /** Only a character whose fields say this, after the steps before it. */
   when?: Renames
   values: Renames
 }
 
 export interface Migrations {
-  /** Today's rules version: a hero saved under an older one reads as this. */
+  /** Today's rules version: a character saved under an older one reads as this. */
   rulesVersion?: string
   /** Run in order. */
   sheet?: SheetStep[]
@@ -81,12 +81,12 @@ function applyStep(step: SheetStep, value: unknown): unknown {
 }
 
 /**
- * A hero, or part of one (a list summary holds only a few fields), under its GameSet's names of today. Fields that
+ * A character, or part of one (a list summary holds only a few fields), under its GameSet's names of today. Fields that
  * aren't there stay that way.
  */
-export function migrateSheet<T extends object>(hero: T, gameSet?: string): T {
+export function migrateSheet<T extends object>(character: T, gameSet?: string): T {
   const { sheet = [], rulesVersion } = migrationsOf(gameSet)
-  const out = { ...hero } as Record<string, unknown>
+  const out = { ...character } as Record<string, unknown>
   for (const step of sheet) {
     if (out[step.field] !== undefined && says(out, step.when)) out[step.field] = applyStep(step, out[step.field])
   }

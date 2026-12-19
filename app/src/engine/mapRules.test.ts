@@ -93,13 +93,13 @@ describe('paper test (c): a river with a bridge', () => {
     { id: 'b', kind: 'portal', type: 'bridge', on: 'rv', links: ['rv'], at: [r1, 1, X, 1] },
   ]
 
-  it('covers deep-water for a hero crossing the bridge, so the hex is open ground', () => {
+  it('covers deep-water for a character crossing the bridge, so the hex is open ground', () => {
     const r = resolveHex(map(objects), X)
     expect(r['deep-water']).toBeUndefined()
     expect(enterCost(map(objects), left, X)).toEqual({ cost: 1 })
   })
 
-  it('leaves deep-water for a hero swimming under it, who stands on the river', () => {
+  it('leaves deep-water for a character swimming under it, who stands on the river', () => {
     expect(resolveHex(map(objects), X, 'rv')['deep-water']).toEqual({ value: 12, sources: ['rv'] })
   })
 

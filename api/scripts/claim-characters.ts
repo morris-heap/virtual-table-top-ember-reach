@@ -1,11 +1,11 @@
-// One-off "claim my local heroes" (VTTER-53): moves every hero saved under an old X-Owner-Id profile UUID
+// One-off "claim my local characters" (VTTER-53): moves every character saved under an old X-Owner-Id profile UUID
 // to a signed-in user's Cognito `sub`. Runs against the real table with your AWS CLI profile.
 //
 //   npm run claim -- <old-profile-uuid> <cognito-sub>            # dry run: lists what would move
-//   npm run claim -- <old-profile-uuid> <cognito-sub> --apply    # copies each hero, then deletes the old item
+//   npm run claim -- <old-profile-uuid> <cognito-sub> --apply    # copies each character, then deletes the old item
 //
 // Find the sub in the Cognito console (Users → the user → "sub") or in the app's ID token.
-// Hero ids are kept. A hero the new owner already has with the same id is skipped, never overwritten.
+// Character ids are kept. A character the new owner already has with the same id is skipped, never overwritten.
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb'
 import { DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb'
 import { parseSheet } from '../src/sheet.ts'
@@ -27,12 +27,12 @@ const store = new DynamoCharacterStore(
   table,
 )
 
-const heroes = await store.list(from)
-console.log(`${heroes.length} hero(es) under ${from} in ${table}${apply ? '' : ' (dry run, add --apply to move)'}`)
+const characters = await store.list(from)
+console.log(`${characters.length} character(es) under ${from} in ${table}${apply ? '' : ' (dry run, add --apply to move)'}`)
 let moved = 0
-for (const h of heroes) {
+for (const h of characters) {
   if (await store.get(to, h.id)) {
-    console.log(`  skip ${h.id} "${h.name}": ${to} already has a hero with this id`)
+    console.log(`  skip ${h.id} "${h.name}": ${to} already has a character with this id`)
     continue
   }
   console.log(`  ${apply ? 'move' : 'would move'} ${h.id} "${h.name}"`)
@@ -44,4 +44,4 @@ for (const h of heroes) {
   await store.delete(from, h.id)
   moved++
 }
-if (apply) console.log(`Moved ${moved} hero(es).`)
+if (apply) console.log(`Moved ${moved} character(es).`)

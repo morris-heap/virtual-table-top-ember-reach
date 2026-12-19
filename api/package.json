@@ -7,7 +7,7 @@
     "dev": "tsx src/dev.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "claim": "tsx scripts/claim-heroes.ts",
+    "claim": "tsx scripts/claim-characters.ts",
     "copy-table": "tsx scripts/copy-table.ts"
   },
   "dependencies": {

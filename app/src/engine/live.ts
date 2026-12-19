@@ -3,7 +3,7 @@
 // Numbers come from /data, so the app and the API agree.
 import gameData from '../../../data/game.json'
 import { apartCount, liveDefinition, tokenCount, type LiveProp } from '../../../api/src/live-props.ts'
-import type { LiveChange, LiveHero, LiveValue, LiveView } from '../api/types.ts'
+import type { LiveChange, LiveCharacter, LiveValue, LiveView } from '../api/types.ts'
 
 export const LIVE = gameData.live
 export { liveDefinition, tokenCount, tokenWorth, type LiveProp } from '../../../api/src/live-props.ts'
@@ -16,13 +16,13 @@ export const tokensOf = (v: LiveValue | undefined): Record<string, number> =>
   v && typeof v === 'object' && !Array.isArray(v) ? v : {}
 
 /** What the table holds apart of a tokens property, so a page can grey out "+" once all of it is out. */
-export const apartHeld = (p: LiveProp, heroes: LiveHero[]) => heroes.reduce((n, h) => n + apartCount(p, h.state[p.id]), 0)
+export const apartHeld = (p: LiveProp, characters: LiveCharacter[]) => characters.reduce((n, h) => n + apartCount(p, h.state[p.id]), 0)
 
-/** Can this hero take one more token of a colour? One held apart is limited by the table's total, the rest by the maximum. */
-export function canTakeToken(p: LiveProp, hero: LiveHero, colour: string, heroes: LiveHero[]): boolean {
-  if (p.apart && colour === p.apart.id) return apartHeld(p, heroes) < p.apart.tableTotal
-  const max = hero.max[p.id]
-  return max === null || max === undefined || tokenCount(p, tokensOf(hero.state[p.id])) < max
+/** Can this character take one more token of a colour? One held apart is limited by the table's total, the rest by the maximum. */
+export function canTakeToken(p: LiveProp, character: LiveCharacter, colour: string, characters: LiveCharacter[]): boolean {
+  if (p.apart && colour === p.apart.id) return apartHeld(p, characters) < p.apart.tableTotal
+  const max = character.max[p.id]
+  return max === null || max === undefined || tokenCount(p, tokensOf(character.state[p.id])) < max
 }
 
 /** The tokens with one more (or one fewer) of a colour, never below zero. */
@@ -30,7 +30,7 @@ export function stepTokens(v: Record<string, number>, colour: string, by: 1 | -1
   return { ...v, [colour]: Math.max(0, (v[colour] ?? 0) + by) }
 }
 
-/** The live properties of the view's GameSet: the hero's, then the table's. */
+/** The live properties of the view's GameSet: the character's, then the table's. */
 export const propsOf = (view: Pick<LiveView, 'gameSet'>) => liveDefinition(view.gameSet)
 
 /**
@@ -46,7 +46,7 @@ export function withChanges(view: LiveView, changes: LiveChange[]): LiveView {
       // Without a map named, the API picks the scene's own map, so only the scene can be shown before it answers.
       const map = c.stage.mapId === undefined ? {} : { mapId: c.stage.mapId, map: c.stage.mapId !== null }
       next = { ...next, stage: { ...next.stage, sceneId: c.stage.sceneId, ...map } }
-    } else next = { ...next, heroes: next.heroes.map(h => (h.heroId === c.hero.id ? { ...h, state: { ...h.state, ...c.hero.set } } : h)) }
+    } else next = { ...next, characters: next.characters.map(h => (h.characterId === c.character.id ? { ...h, state: { ...h.state, ...c.character.set } } : h)) }
   }
   return next
 }

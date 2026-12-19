@@ -1,32 +1,32 @@
-// One hero's sheet: a read-only View and a guided Edit (VTTER-47, docs/mockups/), with durable autosave.
+// One character's sheet: a read-only View and a guided Edit (VTTER-47, docs/mockups/), with durable autosave.
 import { useState, useSyncExternalStore } from 'react'
-import { gameSetOfHero, parseSheet } from '../../../api/src/sheet.ts'
-import type { Hero } from '../api/types.ts'
+import { gameSetOfCharacter, parseSheet } from '../../../api/src/sheet.ts'
+import type { Character } from '../api/types.ts'
 import type { Auth } from '../auth/useAuth.ts'
 import { creationSteps, isGuided, type CharacterSheet } from '../engine/sheet.ts'
 import { findSheetRules, type SheetRules } from '../engine/sheetScreen.ts'
 import { characterRepository } from './current.ts'
-import { exportHero } from './repository.ts'
+import { exportCharacter } from './repository.ts'
 import Portrait from './Portrait.tsx'
 import SheetEdit from './SheetEdit.tsx'
 import SheetView from './SheetView.tsx'
 
 type Mode = 'view' | 'edit'
 
-/** The sheet of a hero, drawn as its GameSet says (data/gamesets/<id>/screen.json, VTTER-255). */
-export default function SheetEditor({ hero, auth }: { hero: Hero; auth: Auth }) {
-  const rules = findSheetRules(gameSetOfHero(hero))
+/** The sheet of a character, drawn as its GameSet says (data/gamesets/<id>/screen.json, VTTER-255). */
+export default function SheetEditor({ character, auth }: { character: Character; auth: Auth }) {
+  const rules = findSheetRules(gameSetOfCharacter(character))
   if (!rules) return <p className="notice" role="status">The app can't show this game's character sheets yet.</p>
-  return <Editor hero={hero} auth={auth} rules={rules} />
+  return <Editor character={character} auth={auth} rules={rules} />
 }
 
-function Editor({ hero, auth, rules }: { hero: Hero; auth: Auth; rules: SheetRules }) {
+function Editor({ character, auth, rules }: { character: Character; auth: Auth; rules: SheetRules }) {
   const { def } = rules
   const repo = characterRepository()
   const state = useSyncExternalStore(repo.subscribe, repo.snapshot)
   // Every rank is listed (0 included) so the steppers always have a value.
   const [draft, setDraft] = useState<CharacterSheet>(() => {
-    const sheet = parseSheet(hero, def.gameSet)
+    const sheet = parseSheet(character, def.gameSet)
     for (const f of def.fields) if (f.type === 'ranks') sheet[f.id] = Object.fromEntries(f.names.map(name => [name, sheet[f.id][name] ?? 0]))
     return sheet
   })
@@ -43,14 +43,14 @@ function Editor({ hero, auth, rules }: { hero: Hero; auth: Auth; rules: SheetRul
       const sheet = parseSheet(next, def.gameSet)
       setError('')
       setValid(next)
-      void repo.save(hero.id, sheet).catch(e => setError(e.message))
+      void repo.save(character.id, sheet).catch(e => setError(e.message))
     } catch (e) { setError((e as Error).message) }
   }
   function download() {
     try {
-      const url = URL.createObjectURL(new Blob([exportHero(valid)], { type: 'application/json' }))
+      const url = URL.createObjectURL(new Blob([exportCharacter(valid)], { type: 'application/json' }))
       const link = document.createElement('a')
-      link.href = url; link.download = `${hero.id}.json`; link.click()
+      link.href = url; link.download = `${character.id}.json`; link.click()
       setTimeout(() => URL.revokeObjectURL(url), 1000)
     } catch (e) { setError((e as Error).message) }
   }
@@ -71,10 +71,10 @@ function Editor({ hero, auth, rules }: { hero: Hero; auth: Auth; rules: SheetRul
     </div>
     {error && <p className="notice error" role="alert">{error}</p>}
     {mode === 'view'
-      ? <SheetView sheet={valid} rules={rules} portrait={<Portrait heroId={hero.id} signedIn={signedIn} editable={false} />} />
+      ? <SheetView sheet={valid} rules={rules} portrait={<Portrait characterId={character.id} signedIn={signedIn} editable={false} />} />
       : <>
         <header className="cs-header"><p className="eyebrow">Level {draft.level} · {def.summary.map(f => draft[f]).join(' ')}</p><h1>{draft.name || 'Your character'}</h1></header>
-        <SheetEdit sheet={draft} rules={rules} change={change} error={message} portrait={<Portrait heroId={hero.id} signedIn={signedIn} editable />} />
+        <SheetEdit sheet={draft} rules={rules} change={change} error={message} portrait={<Portrait characterId={character.id} signedIn={signedIn} editable />} />
       </>}
   </section>
 }

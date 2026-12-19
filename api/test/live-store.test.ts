@@ -18,16 +18,30 @@ const G1 = '11111111-1111-4111-8111-111111111111'
 const NOW = 1_700_000_000_000
 const conditionFailed = () => new ConditionalCheckFailedException({ message: 'no', $metadata: {} })
 
-const state = (rev: number): LiveState => ({ rev, runId: 'run-1', table: { dread: 2 }, stage: { sceneId: null, mapId: null, rev: 0 }, heroes: {}, lastChange: null, updatedAt: 't' })
+const state = (rev: number): LiveState => ({ rev, runId: 'run-1', table: { dread: 2 }, stage: { sceneId: null, mapId: null, rev: 0 }, characters: {}, lastChange: null, updatedAt: 't' })
 
 beforeEach(() => ddb.reset())
 
 describe('DynamoLiveStore', () => {
   it('reads the state from the GM’s partition, strongly consistent', async () => {
     ddb.on(GetCommand).resolves({ Item: { ownerId: GM, id: `${LIVE_PREFIX}${G1}`, kind: 'live', rev: 3, dread: 1, heroes: {}, updatedAt: 't' } })
-    expect(await live.get(GM, G1)).toEqual({ rev: 3, runId: '', table: { dread: 1 }, stage: { sceneId: null, mapId: null, rev: 0 }, heroes: {}, lastChange: null, updatedAt: 't' })
+    expect(await live.get(GM, G1)).toEqual({ rev: 3, runId: '', table: { dread: 1 }, stage: { sceneId: null, mapId: null, rev: 0 }, characters: {}, lastChange: null, updatedAt: 't' })
     const input = ddb.commandCalls(GetCommand)[0].args[0].input
     expect(input).toMatchObject({ Key: { ownerId: GM, id: `live#${G1}` }, ConsistentRead: true })
+  })
+
+  it('keeps the stored name `heroes` for the characters, both ways, so live tables saved before still read (VTTER-253)', async () => {
+    const characters = { c1: { memberId: ANA, values: { grit: 3 } } } as unknown as LiveState['characters']
+    ddb.on(GetCommand).resolves({ Item: { ownerId: GM, id: `${LIVE_PREFIX}${G1}`, kind: 'live', rev: 3, dread: 1, heroes: characters, updatedAt: 't' } })
+    const read = await live.get(GM, G1)
+    expect(read!.characters).toEqual(characters)
+    expect(read!.table).toEqual({ dread: 1 })
+    ddb.on(UpdateCommand).resolves({})
+    await live.save(GM, G1, { ...state(4), characters })
+    const input = ddb.commandCalls(UpdateCommand)[0].args[0].input
+    expect(input.ExpressionAttributeNames?.['#heroes']).toBe('heroes')
+    expect(input.ExpressionAttributeValues?.[':heroes']).toEqual(characters)
+    expect(Object.values(input.ExpressionAttributeNames!)).not.toContain('characters')
   })
 
   it('writes the first change only if no state exists yet', async () => {

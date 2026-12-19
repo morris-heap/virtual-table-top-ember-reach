@@ -257,7 +257,7 @@
       "reads": [
         "left-play"
       ],
-      "note": "The cause (data/gamesets/emberreach/hero.json) and the date. Set by the end-of-adventure write-back; the owner may clear it (VTTER-159)."
+      "note": "The cause (data/gamesets/emberreach/character.json) and the date. Set by the end-of-adventure write-back; the owner may clear it (VTTER-159)."
     },
     {
       "labels": [

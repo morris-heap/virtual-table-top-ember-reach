@@ -12,7 +12,7 @@ export interface CharacterSheet {
   name: string
   level: number
   /**
-   * Set when the hero has left play, and why (VTTER-159). Absent or null: in play. In a parsed request or a save,
+   * Set when the character has left play, and why (VTTER-159). Absent or null: in play. In a parsed request or a save,
    * absent means "leave what's stored" and null means "clear it"; the handler applies `leftPlayOnSave`.
    */
   leftPlay?: LeftPlay | null
@@ -131,14 +131,14 @@ export function parseSheet(body: unknown, gameSet: string = DEFAULT_GAMESET): Ch
   return migrateSheet(sheet, gameSet)
 }
 
-/** The GameSet a hero belongs to. None is stored yet, so today every hero is the default one's (VTTER-143). */
-export const gameSetOfHero = (hero: CharacterSheet): string => (typeof hero.gameSet === 'string' ? hero.gameSet : DEFAULT_GAMESET)
+/** The GameSet a character belongs to. None is stored yet, so today every character is the default one's (VTTER-143). */
+export const gameSetOfCharacter = (character: CharacterSheet): string => (typeof character.gameSet === 'string' ? character.gameSet : DEFAULT_GAMESET)
 
 /**
- * A hero as the whole table sees it (VTTER-77): the header and the fields its GameSet's summary names, taken one by
+ * A character as the whole table sees it (VTTER-77): the header and the fields its GameSet's summary names, taken one by
  * one. Never a spread: the record holds the owner's `sub` and their private notes.
  */
-export function tableHero(hero: CharacterRecord): { id: string; name: string; level: number; [field: string]: unknown } {
-  const { summary } = sheetDefinition(gameSetOfHero(hero))
-  return { id: hero.id, name: hero.name, level: hero.level, ...Object.fromEntries(summary.map(f => [f, hero[f]])) }
+export function tableCharacter(character: CharacterRecord): { id: string; name: string; level: number; [field: string]: unknown } {
+  const { summary } = sheetDefinition(gameSetOfCharacter(character))
+  return { id: character.id, name: character.name, level: character.level, ...Object.fromEntries(summary.map(f => [f, character[f]])) }
 }

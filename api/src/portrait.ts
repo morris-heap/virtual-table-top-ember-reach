@@ -1,5 +1,5 @@
-// Hero portraits (VTTER-55). The image lives in a private S3 bucket under `<ownerId>/<heroId>`; the browser
-// sends and fetches it with short-lived signed URLs that this API only hands to the hero's owner.
+// Character portraits (VTTER-55). The image lives in a private S3 bucket under `<ownerId>/<characterId>`; the browser
+// sends and fetches it with short-lived signed URLs that this API only hands to the character's owner.
 import app from '../../data/app.json'
 import { ValidationError } from './sheet.ts'
 
@@ -12,17 +12,17 @@ export interface PortraitUpload {
 
 export interface PortraitStore {
   /** A signed PUT URL for exactly this content type and size. */
-  uploadUrl(ownerId: string, heroId: string, upload: PortraitUpload): Promise<string>
-  /** A signed GET URL, or null if the hero has no portrait. */
-  downloadUrl(ownerId: string, heroId: string): Promise<string | null>
-  /** Signed read URLs for every hero of this owner that has a portrait, keyed by hero id. */
+  uploadUrl(ownerId: string, characterId: string, upload: PortraitUpload): Promise<string>
+  /** A signed GET URL, or null if the character has no portrait. */
+  downloadUrl(ownerId: string, characterId: string): Promise<string | null>
+  /** Signed read URLs for every character of this owner that has a portrait, keyed by character id. */
   list(ownerId: string): Promise<Record<string, string>>
-  delete(ownerId: string, heroId: string): Promise<void>
+  delete(ownerId: string, characterId: string): Promise<void>
 }
 
 /** The S3 key. The owner id comes from the verified token, so no one can name another player's prefix. */
-export function portraitKey(ownerId: string, heroId: string): string {
-  return `${ownerId}/${heroId}`
+export function portraitKey(ownerId: string, characterId: string): string {
+  return `${ownerId}/${characterId}`
 }
 
 export function parsePortraitUpload(body: unknown): PortraitUpload {

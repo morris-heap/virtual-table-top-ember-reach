@@ -171,7 +171,7 @@ function world() {
   const game = { id: GAME, ownerId: GM, name: 'Friday', adventure: { source: 'own', id: ADV }, visibility: 'private', solo: false, listed: false, memberIds: [GM, ANA], createdAt: 'x', updatedAt: 'x' } as GameRecord
   const gameStore = {
     getForMember: async (u: string, id: string) => (id === GAME && game.memberIds.includes(u) ? game : null),
-    heroesOf: async () => ({}),
+    charactersOf: async () => ({}),
   } as unknown as GameStore
 
   const states = new Map<string, LiveState>()

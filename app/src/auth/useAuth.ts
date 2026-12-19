@@ -1,5 +1,5 @@
 // Sign-in state for the whole app (VTTER-53, VTTER-59). Finishes a pending sign-in on load, then reports
-// whether the visitor is signed in. The Home screen loads the signed-in user's heroes itself (VTTER-71).
+// whether the visitor is signed in. The Home screen loads the signed-in user's characters itself (VTTER-71).
 import { useCallback, useEffect, useState } from 'react'
 import { authConfig } from './config.ts'
 import type { SocialProvider, User } from './oauth.ts'

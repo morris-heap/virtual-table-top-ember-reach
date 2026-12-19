@@ -30,7 +30,7 @@ relevant ones before answering design questions or making edits:
 | [sheets/character-sheet.md](sheets/character-sheet.md) | Character sheet template (must match the rules) |
 | [playtest/v0.32/](playtest/v0.32/README.md) | The paper playtest packet in use (VTTER-174): quickstart, nine pre-made heroes with Sparks, *The Pocketwarden* ready to run, GM cheat sheet, session log and feedback form. Written for core rules v0.32 and GM guide v0.10 (VTTER-206, VTTER-180), in the Storyteller GM style. Must match the rules; nothing checks it automatically |
 | [playtest/](playtest/README.md) | The older v0.9 packet (VTTER-11), with `data/pregens.json`. Kept while the app is v0.9; `app/src/engine/pregens.test.ts` ties it to `/data`, so don't move it to new rules alone |
-| [data/](data/) | Machine-readable game numbers used by the app and API (`core.json`, `character.json`, `creation.json`, `adventure.json`, `game.json`, `friends.json`, `chat.json`, `map.json`, `materials.json`, `saga.json`, `mythos.json`, the playtest heroes in `pregens.json`, and `foe-renames.json`, which translates saved foes renamed in v0.30), Fissionbreak's numbers (`fissionbreak.json`), each GameSet's map rules in `data/gamesets/<id>/map.json` (gathered with its `hero.json`, `adventure.json`, `sheet.json`, `screen.json`, `roller.json`, `about.json`, `library.json` and `migrations.json` into the generated `data/gamesets/shipped.json`), the product's own settings (`app.json`) and published versions in `data/gamesets/<id>/versions/`, and the built-in adventures in `data/adventures/` (gathered into the generated `data/gamesets/built-ins.json`, for the API only). Must match the rules files |
+| [data/](data/) | Machine-readable game numbers used by the app and API (`core.json`, `character.json`, `creation.json`, `adventure.json`, `game.json`, `friends.json`, `chat.json`, `map.json`, `materials.json`, `saga.json`, `mythos.json`, the playtest heroes in `pregens.json`, and `foe-renames.json`, which translates saved foes renamed in v0.30), Fissionbreak's numbers (`fissionbreak.json`), each GameSet's map rules in `data/gamesets/<id>/map.json` (gathered with its `character.json`, `adventure.json`, `sheet.json`, `screen.json`, `roller.json`, `about.json`, `library.json` and `migrations.json` into the generated `data/gamesets/shipped.json`), the product's own settings (`app.json`) and published versions in `data/gamesets/<id>/versions/`, and the built-in adventures in `data/adventures/` (gathered into the generated `data/gamesets/built-ins.json`, for the API only). Must match the rules files |
 | [docs/adr/](docs/adr/) | Architecture decisions: [0001](docs/adr/0001-companion-app-stack.md) app stack, [0003](docs/adr/0003-backend-dynamodb-lambda.md) backend (replaced [0002](docs/adr/0002-backend-postgres.md)), [0004](docs/adr/0004-auth-cognito.md) sign-in, [0005](docs/adr/0005-profile-and-adventures.md) profile, player ID and private adventures, [0006](docs/adr/0006-games.md) Games, [0007](docs/adr/0007-3d-dice-tray.md) 3D dice tray, [0008](docs/adr/0008-public-games-and-unique-names.md) browsing public Games and unique Game names, [0009](docs/adr/0009-friends.md) friends list, [0010](docs/adr/0010-friend-chat.md) chat between friends, [0011](docs/adr/0011-layered-map-objects.md) layered map objects, GM-only data and fog of war, [0012](docs/adr/0012-presence.md) who is online, [0014](docs/adr/0014-gamesets-and-property-tables.md) GameSets and property tables, [0015](docs/adr/0015-rule-format-spike.md) results of the rule format spike (proposed), [0016](docs/adr/0016-stored-map-shapes.md) map objects drawn from stored shapes, [0017](docs/adr/0017-live-shared-table.md) the live shared table, [0018](docs/adr/0018-sagas.md) Sagas, [0019](docs/adr/0019-mythos.md) Mythos |
 | [docs/map-model/](docs/map-model/README.md) | The layered map object model (VTTER-86): vision, glossary, property catalog, data model, paper tests, inventory. Map work (VTTER-74, 84, 85, 90, 91) builds on it |
 | [docs/mockups/](docs/mockups/) | UI mockups: the character sheet (view and guided-creation edit mode) for VTTER-47, the dice tray, and the map editor for VTTER-86 |
@@ -59,13 +59,13 @@ and must support building new GameSets. Emberreach is just one GameSet: write ti
 with no code change ([decision](docs/decisions/2026-12-18-gamesets-not-code.md), VTTER-249).
 
 - Each GameSet lists its own words and the `/data` files that hold its rules in `data/gamesets/<id>/glossary.json`
-  (plus its `hero.json` properties). A new GameSet brings one. `idsFrom` adds its map type and property ids, which count only
+  (plus its `character.json` properties). A new GameSet brings one. `idsFrom` adds its map type and property ids, which count only
   as a quoted string or after a dot; `common` skips a word everywhere and `commonIn` only in the files it names.
-- Shared code reads every GameSet's `map.json`, `hero.json`, `adventure.json`, `sheet.json`, `screen.json`, `roller.json`, `about.json`, `library.json` and `migrations.json` from
+- Shared code reads every GameSet's `map.json`, `character.json`, `adventure.json`, `sheet.json`, `screen.json`, `roller.json`, `about.json`, `library.json` and `migrations.json` from
   `data/gamesets/shipped.json`, never one by name. It is generated: after changing any of them, run `node tools/gameset-guard/shipped.mjs` (the guard fails
   until you do). `adventure.json` (VTTER-248) says what a scene check may name and lists the foe stat block's fields;
-  its `"file.json#path"` pointers are read at any depth, as `hero.json`'s, `sheet.json`'s and `screen.json`'s are.
-- **`sheet.json`** (VTTER-250) is a GameSet's character sheet: its fields by a fixed set of types, the rows a hero picks,
+  its `"file.json#path"` pointers are read at any depth, as `character.json`'s, `sheet.json`'s and `screen.json`'s are.
+- **`sheet.json`** (VTTER-250) is a GameSet's character sheet: its fields by a fixed set of types, the rows a character picks,
   its maximums as formulas, the fields a one-line summary shows (everyone at a Game's table sees those) and what the new
   character form asks for. `api/src/sheet-definition.ts` reads it, and `parseSheet(body, gameSet)` rebuilds a sheet from
   it. A field's `id` is its stored attribute, so never rename one. Its `guide` (point-buy, rank budget, steps, what a pick
@@ -77,15 +77,19 @@ with no code change ([decision](docs/decisions/2026-12-18-gamesets-not-code.md),
 - **`roller.json`** (VTTER-251) is the check the Test roller rolls: its die, inputs, modifier dice, targets, degrees of
   result and shared pool, read by `app/src/engine/roller.ts` and rolled by `dice.ts`. **`about.json`** is the GameSet's
   name, rules version and landing page copy; the landing page shows the default GameSet's. The advice on party size is
-  `party` in `hero.json`.
+  `party` in `character.json`.
 - **`map.json`** (VTTER-141) is a GameSet's map vocabulary: its object types (each of one of the app's six kinds), properties and
   what each does (an effect kind, `modifier` included), what its materials do, its Entity types (`combat`, `ref`) and the
   generators it offers, the Dungeon's room plan included. `typeDef` and the rest take the map's GameSet as an argument: pass it, never assume one.
   Give a type a `texture` or `symbol` the app has, or neither, and it is drawn like its material. **Never remove or rename a type id**, because
   saved maps use it: mark it `retired`. `app/src/engine/mapGolden.test.ts` holds each seed to the map it has always made.
 - **`library.json`** (VTTER-252) is the ready-made foes and NPCs the adventure editor offers, read by `app/src/engine/library.ts`.
-  **`migrations.json`** is what saved heroes, foes and map references read as after a rename, applied by `api/src/migrate.ts`
+  **`migrations.json`** is what saved characters, foes and map references read as after a rename, applied by `api/src/migrate.ts`
   on every read and save. When a catalogue name or text changes, add the old one there, not in code.
+- **Say character, never hero** (VTTER-253, [decision](docs/decisions/2026-12-19-characters-not-heroes.md)): a character is a sheet, a
+  player is a person in a Game who isn't the GM. Code, API fields and what people read in the app all say it. The stored names stay
+  (`hero#<id>`, `kind: hero`, a pointer's `heroId`, the live item's `heroes`, the browser's `heroes.v1`), known only to the
+  files that read storage; `tools/gameset-guard/hero.test.mjs` checks both. Emberreach's rules text still says hero for now.
 - The product's own name, the player-ID prefix, the storage-key slug and origin are in `data/app.json`, read through
   `app/src/product.ts` in the app. They are not a game's. Never change `slug` or `playerIdPrefix`: stored keys and
   player IDs depend on them.
@@ -144,7 +148,7 @@ in `app/`, then `npx wrangler deploy`); `.github/workflows/app.yml` checks pull 
   delete it until Cloudflare fixes preview builds (VTTER-67). Both files need a `previews` block.
 
 - **Screens and routing:** signed-in players get Home (Games, plus their newest characters, adventures and maps, each labeled with its GameSet, VTTER-144), Characters (`/characters`,
-  `/characters/new`, `/characters/<id>`; the UI says Character, while code and API errors may still say hero, and the old `/heroes` addresses still work), Adventures (`/adventures`, the editor, built-ins, Sagas at `/sagas/<id>`, VTTER-236, and Mythos at `/mythos/<id>`, VTTER-239), Maps (`/maps`, and the map editor at `/maps/<id>`, VTTER-74, lazy-loaded from `app/src/maps/` and reached from Home and Adventures; `/maps/new` opens on the new map form), Games, Profile and the Test roller (which also holds the 3D **Dice tray** tab, VTTER-79, lazy-loaded from `app/src/dice/`).
+  `/characters/new`, `/characters/<id>`; the UI says Character, as code and the API do, and the old `/heroes` addresses still work), Adventures (`/adventures`, the editor, built-ins, Sagas at `/sagas/<id>`, VTTER-236, and Mythos at `/mythos/<id>`, VTTER-239), Maps (`/maps`, and the map editor at `/maps/<id>`, VTTER-74, lazy-loaded from `app/src/maps/` and reached from Home and Adventures; `/maps/new` opens on the new map form), Games, Profile and the Test roller (which also holds the 3D **Dice tray** tab, VTTER-79, lazy-loaded from `app/src/dice/`).
   The **Fissionbreak slice** (`/slice/fissionbreak`, VTTER-133, linked from the Test roller, lazy-loaded from `app/src/slice/`)
   plays two Frames on one device with no API: its rules run in the **table engine** (`app/src/engine/gameset/`), which
   loads a published GameSet version, checks it with the importer's own checker (imported, never ported) and refuses
@@ -162,7 +166,7 @@ in `app/`, then `npx wrangler deploy`); `.github/workflows/app.yml` checks pull 
   GameSet's. A Game takes its adventure's GameSet and refuses an adventure of another. A built-in's `summary` is
   what players see, so keep its twist out. Renaming one keeps its old id in its file's
   `formerIds`, because saved Games point at it. Games (VTTER-72, `/games/:id`) are created from an adventure on Home,
-  and each member brings one of their own heroes (VTTER-77). `/games` is the public browse list (VTTER-76): a Game
+  and each member brings one of their own characters (VTTER-77). `/games` is the public browse list (VTTER-76): a Game
   appears there only when its GM made it public **and** ticked listing, which are two separate opt-ins. The
   friends list (VTTER-73, `/friends`) is mutual: a request by player ID that the other player accepts. A friend can read
   an adventure whose visibility is `friends` (`/friends/<playerId>/adventures/<id>`, read-only), and `public` visibility
@@ -180,7 +184,7 @@ in `app/`, then `npx wrangler deploy`); `.github/workflows/app.yml` checks pull 
   in** (amended 2026-11-26): party or per-token vision, the GM's toggle per Game, always filtered by the API, never the
   client ([ADR 0011](docs/adr/0011-layered-map-objects.md)). Joining a
   GM's Game is always free to the player. **Party size has no hard cap**: the GameSet's `party.recommendedMax` (5 in Emberreach's `data/core.json`) is advice, so
-  warn, never block. The warning counts **heroes**, not members, because each hero adds a turn to every round.
+  warn, never block. The warning counts **characters**, not members, because each character adds a turn to every round.
 - Commands (run in `app/`): `npm install`, `npm run dev`, `npm test`, `npm run lint`, `npm run build`.
   **Run test, lint and build before you commit app changes.** `npm run sim` reruns `rules/fissionbreak.md` §10 at full
   size through the table engine (minutes; `SIM_SCALE=0.1` for a tenth) and prints the time per request.
@@ -246,7 +250,7 @@ what it leaves out (movement, most scene mechanics, a cleverer GM: VTTER-205).
 
 ## API (`/api`) and infrastructure (`/infra`)
 
-An AWS Lambda function (Node.js 22) behind an API Gateway HTTP API, storing heroes in the DynamoDB table
+An AWS Lambda function (Node.js 22) behind an API Gateway HTTP API, storing characters in the DynamoDB table
 `vtter-game`. Everything is in the ember-reach project, Region **us-east-2**. See
 [docs/adr/0003-backend-dynamodb-lambda.md](docs/adr/0003-backend-dynamodb-lambda.md).
 The CDK app in `infra/` defines it. `.github/workflows/api.yml` deploys `EmberreachData` and `EmberreachApi` on pushes to `main`
@@ -257,7 +261,7 @@ through GitHub OIDC (role `emberreach-github-deploy`, environment `aws`).
   **Run the API test and typecheck, and the infra typecheck and synth, before you commit API or infra changes.**
 - AWS access is the CLI profile `ember-reach` (`aws login --profile ember-reach`). There are no AWS keys in `.env`,
   GitHub or code, so keep it that way: CI uses OIDC and the function uses its role.
-- One item per hero: key `ownerId` + `id`. Sheet fields are item attributes, and lists are native DynamoDB lists and maps,
+- One item per character: key `ownerId` + `id`. Sheet fields are item attributes, and lists are native DynamoDB lists and maps,
   never JSON strings. The same partition also holds the profile (`id: profile`), adventures (`id: adv#<uuid>`) and the
   player ID lookup (`ownerId: _player`) ([ADR 0005](docs/adr/0005-profile-and-adventures.md)), plus Games (`id: game#<uuid>`
   under the GM), a member pointer per player (`id: gm#<uuid>`, which also holds that member's `heroId`) and a Game lookup (`ownerId: _game`)
@@ -289,15 +293,15 @@ through GitHub OIDC (role `emberreach-github-deploy`, environment `aws`).
   side of each friendship too, so someone who removed you never shows. Name a friend's Game only if the caller is a member
   of it. There is no TTL: a stale `seenAt` reads as offline.
   **The live table** (VTTER-87, [ADR 0017](docs/adr/0017-live-shared-table.md)) is one item per Game in the GM's partition
-  (`id: live#<gameId>`, `kind: live`, `rev`, `table`, `stage`, `heroes` by hero id), written whole with a condition on `rev`, so a
-  change from an older number is a 409 and writes nothing. **What a hero's live state and `table` hold is the Game's
-  GameSet's** (`live` and `table` in `data/gamesets/<id>/hero.json`, read by `api/src/live-props.ts` with a fixed set of
+  (`id: live#<gameId>`, `kind: live`, `rev`, `table`, `stage`, `heroes` by character id), written whole with a condition on `rev`, so a
+  change from an older number is a 409 and writes nothing. **What a character's live state and `table` hold is the Game's
+  GameSet's** (`live` and `table` in `data/gamesets/<id>/character.json`, read by `api/src/live-props.ts` with a fixed set of
   property types): shared live code and the page name no game's stats (`api/test/live-agnostic.test.ts`,
   `app/src/engine/live-agnostic.test.ts`). A Game records its `gameSet`, fixed once made. Only `/games/:id/live` reads or changes it, through the member
-  pointer; a hero's owner or the GM sets that hero, only the GM sets the table's values (Dread) and the stage (VTTER-222: the current scene and
+  pointer; a character's owner or the GM sets that character, only the GM sets the table's values (Dread) and the stage (VTTER-222: the current scene and
   the map on it; only the GM's view names the scene), and a request names values, never a result.
-  `POST /games/:id/live/end` (GM only, VTTER-229) writes each hero back as changes, once per `<gameId>#<runId>` key kept on
-  the hero (`writeBacks`, never sent), and so does a member leaving; an entry's `memberId` (a Cognito id) and `start` never leave the API.
+  `POST /games/:id/live/end` (GM only, VTTER-229) writes each character back as changes, once per `<gameId>#<runId>` key kept on
+  the character (`writeBacks`, never sent), and so does a member leaving; an entry's `memberId` (a Cognito id) and `start` never leave the API.
   A **WebSocket API** (its own function, `api/src/live-lambda.ts`) only nudges: **never send game state over the socket**,
   so audiences stay filtered in the one REST read. A socket opens with a single-use ticket (`ownerId: _ticket`, `kind: ticket`)
   that only a member can get, never a Cognito token in a URL. Socket records are `conn#<gameId>` / `<connectionId>`
@@ -322,15 +326,15 @@ through GitHub OIDC (role `emberreach-github-deploy`, environment `aws`).
   them, no Hidden objects, no Entity that can fight, nothing of a type its GameSet lacks, no `note`; Wildlife stays, VTTER-207). Today that route is `GET /games/:id/stage/map`
   (VTTER-222): the map on the stage, read through the member pointer from the GM's partition, whole for the GM only. A
   scene's stage map is one of the author's own; deleting a map a scene uses is a 409.
-  **Every item is keyed `<kind>#<id>` and carries a `kind` attribute** — heroes included since VTTER-98.
+  **Every item is keyed `<kind>#<id>` and carries a `kind` attribute** — characters included since VTTER-98.
   Give any new kind both, so it can be listed with `begins_with` and no query ever needs a `FilterExpression`
-  over the whole partition. The prefix is storage only: strip it on the way out, as `toHero`/`toAdventure` do,
+  over the whole partition. The prefix is storage only: strip it on the way out, as `toCharacter`/`toAdventure` do,
   because the app, member pointers (`heroId`) and S3 portrait keys all use the bare UUID. Adventures are private to their owner:
   the API accepts only the visibilities in `data/adventure.json` `liveVisibilities`. The player ID is public, and the Cognito
-  `sub` never leaves the API. A hero's allowed values come from its GameSet's `sheet.json`, which points at `/data`. Single-hero reads are
+  `sub` never leaves the API. A character's allowed values come from its GameSet's `sheet.json`, which points at `/data`. Single-character reads are
   strongly consistent (a read right after a save or delete must be fresh), so keep `ConsistentRead`.
 - Portraits are in a private S3 bucket (stack `EmberreachData`), reached only through signed URLs that `/characters/:id/portrait`
-  hands to the hero's owner ([ADR 0003](docs/adr/0003-backend-dynamodb-lambda.md)). Never make the bucket public or return
+  hands to the character's owner ([ADR 0003](docs/adr/0003-backend-dynamodb-lambda.md)). Never make the bucket public or return
   an object key.
 - The function's role gets only the DynamoDB and S3 actions `api/src/store.ts`, `api/src/game-store.ts`, `api/src/live-store.ts` and `api/src/portrait-store.ts` use, plus `execute-api:ManageConnections` on the live stage; the live function gets only `GetItem`, `UpdateItem` and `DeleteItem`. **Read a list of keys with `BatchGetItem`, never a `GetItem` per row**, and cap the batch at 100 keys. If you add a call, add its action in
   `infra/lib/api-stack.ts`.

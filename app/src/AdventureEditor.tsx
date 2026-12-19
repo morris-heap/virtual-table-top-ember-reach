@@ -243,7 +243,7 @@ function EditorForm({ initial, savedId, canShare, maps }: { initial: AdventureDr
 
       <section className="panel" aria-labelledby="npcs-title">
         <h2 id="npcs-title">NPCs</h2>
-        {draft.npcs.length === 0 && <p className="muted">People the heroes meet: allies, rivals, quest-givers.</p>}
+        {draft.npcs.length === 0 && <p className="muted">People the characters meet: allies, rivals, quest-givers.</p>}
         <ul className="scenes">
           {draft.npcs.map((n, i) => (
             <li key={n.id} className="scene">

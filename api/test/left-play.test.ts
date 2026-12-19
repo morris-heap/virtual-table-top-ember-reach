@@ -1,8 +1,8 @@
-// A hero who has left play (VTTER-159, decision 2026-12-18). Causes come from the GameSet's own data, never this file.
+// A character who has left play (VTTER-159, decision 2026-12-18). Causes come from the GameSet's own data, never this file.
 import { describe, expect, it } from 'vitest'
-import emberreach from '../../data/gamesets/emberreach/hero.json'
+import emberreach from '../../data/gamesets/emberreach/character.json'
 import mapData from '../../data/map.json'
-import { HERO_GAMESET, leftPlayCauses, leftPlayOnSave, markLeftPlay, parseLeftPlay } from '../src/left-play.ts'
+import { CHARACTER_GAMESET, leftPlayCauses, leftPlayOnSave, markLeftPlay, parseLeftPlay } from '../src/left-play.ts'
 import { parseSheet, ValidationError } from '../src/sheet.ts'
 
 const CAUSES = emberreach.leftPlay.causes.map(c => c.id)
@@ -11,8 +11,8 @@ const AT = '2026-12-18T19:00:00.000Z'
 const LATER = '2026-12-19T09:30:00.000Z'
 
 describe('the causes', () => {
-  it("are the hero's GameSet's own, and every hero is the default GameSet's for now", () => {
-    expect(HERO_GAMESET).toBe(mapData.defaultGameSet)
+  it("are the character's GameSet's own, and every character is the default GameSet's for now", () => {
+    expect(CHARACTER_GAMESET).toBe(mapData.defaultGameSet)
     expect(leftPlayCauses()).toEqual(CAUSES)
     expect(leftPlayCauses('emberreach')).toEqual(CAUSES)
     // Emberreach has two: death (§6.6) and loss to chaos (§8.3).
@@ -63,7 +63,7 @@ describe("leftPlayOnSave: the owner's save", () => {
     expect(leftPlayOnSave(null, undefined)).toBeUndefined()
   })
 
-  it('lets the owner clear it, which puts the hero back in play', () => {
+  it('lets the owner clear it, which puts the character back in play', () => {
     expect(leftPlayOnSave(out, null)).toBeNull()
     expect(leftPlayOnSave(null, null)).toBeNull()
   })
@@ -80,17 +80,17 @@ describe("leftPlayOnSave: the owner's save", () => {
 })
 
 describe('markLeftPlay: the end-of-adventure write-back', () => {
-  it('sets the cause and time on a hero in play', () => {
+  it('sets the cause and time on a character in play', () => {
     for (const cause of CAUSES) expect(markLeftPlay(null, cause, AT)).toEqual({ cause, at: AT })
   })
 
-  it('is safe to repeat: a hero already out of play keeps its first cause and time', () => {
+  it('is safe to repeat: a character already out of play keeps its first cause and time', () => {
     const first = markLeftPlay(null, FIRST, AT)
     expect(markLeftPlay(first, FIRST, LATER)).toEqual(first)
     expect(markLeftPlay(first, SECOND, LATER)).toEqual(first)
   })
 
-  it("refuses a cause the hero's GameSet does not define", () => {
+  it("refuses a cause the character's GameSet does not define", () => {
     expect(() => markLeftPlay(null, 'retired', AT)).toThrow()
     expect(() => markLeftPlay(null, FIRST, AT, 'no-such-game')).toThrow()
   })

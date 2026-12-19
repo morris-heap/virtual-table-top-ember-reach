@@ -1,10 +1,10 @@
-// The sheet screen draws whatever the hero's GameSet says (VTTER-255): a made-up GameSet here is viewed, edited and saved
+// The sheet screen draws whatever the character's GameSet says (VTTER-255): a made-up GameSet here is viewed, edited and saved
 // with no code change.
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { readSheetDefinition, registerSheetDefinition } from '../../../api/src/sheet-definition.ts'
 import { parseSheet } from '../../../api/src/sheet.ts'
-import type { Hero } from '../api/types.ts'
+import type { Character } from '../api/types.ts'
 import type { Auth } from '../auth/useAuth.ts'
 import { OTHER, otherScreen, otherSheet } from '../engine/fixtures/otherGame.ts'
 import { registerSheetRules } from '../engine/sheetScreen.ts'
@@ -25,7 +25,7 @@ beforeEach(() => {
 afterEach(() => { cleanup(); undo.forEach(u => u()); repo.save.mockClear() })
 
 const open = (body: object = {}, gameSet = OTHER) =>
-  render(<SheetEditor auth={auth} hero={{ ...parseSheet({ name: 'Kite', ...body }, OTHER), id: 'h1', gameSet } as unknown as Hero} />)
+  render(<SheetEditor auth={auth} character={{ ...parseSheet({ name: 'Kite', ...body }, OTHER), id: 'h1', gameSet } as unknown as Character} />)
 const panel = (name: string) => within(screen.getByRole('region', { name }))
 const saved = () => repo.save.mock.lastCall![1] as Record<string, unknown>
 const choose = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } })

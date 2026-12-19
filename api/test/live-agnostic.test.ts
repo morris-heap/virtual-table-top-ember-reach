@@ -1,5 +1,5 @@
 // Shared live-table code names no game's stats (GameSet alignment, 2026-12-18). A GameSet lists its live properties in
-// data/gamesets/<id>/hero.json, and the shared code reads only that list. This fails if a word from Emberreach's list
+// data/gamesets/<id>/character.json, and the shared code reads only that list. This fails if a word from Emberreach's list
 // shows up in the code (comments aside), as app/src/slice/gameset.test.ts does for the table engine.
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'

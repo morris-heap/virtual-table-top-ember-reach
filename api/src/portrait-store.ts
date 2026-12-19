@@ -7,10 +7,10 @@ import { PORTRAIT, portraitKey, type PortraitStore, type PortraitUpload } from '
 export class S3PortraitStore implements PortraitStore {
   constructor(private s3: S3Client, private bucket: string) {}
 
-  async uploadUrl(ownerId: string, heroId: string, { contentType, size }: PortraitUpload) {
+  async uploadUrl(ownerId: string, characterId: string, { contentType, size }: PortraitUpload) {
     // Content-Type and Content-Length are signed, so the upload must match what the API approved.
     const cmd = new PutObjectCommand({
-      Bucket: this.bucket, Key: portraitKey(ownerId, heroId), ContentType: contentType, ContentLength: size,
+      Bucket: this.bucket, Key: portraitKey(ownerId, characterId), ContentType: contentType, ContentLength: size,
     })
     return getSignedUrl(this.s3, cmd, {
       expiresIn: PORTRAIT.urlSeconds,
@@ -18,8 +18,8 @@ export class S3PortraitStore implements PortraitStore {
     })
   }
 
-  async downloadUrl(ownerId: string, heroId: string) {
-    const Key = portraitKey(ownerId, heroId)
+  async downloadUrl(ownerId: string, characterId: string) {
+    const Key = portraitKey(ownerId, characterId)
     try {
       await this.s3.send(new HeadObjectCommand({ Bucket: this.bucket, Key }))
     } catch (err) {
@@ -41,7 +41,7 @@ export class S3PortraitStore implements PortraitStore {
     return urls
   }
 
-  async delete(ownerId: string, heroId: string) {
-    await this.s3.send(new DeleteObjectCommand({ Bucket: this.bucket, Key: portraitKey(ownerId, heroId) }))
+  async delete(ownerId: string, characterId: string) {
+    await this.s3.send(new DeleteObjectCommand({ Bucket: this.bucket, Key: portraitKey(ownerId, characterId) }))
   }
 }

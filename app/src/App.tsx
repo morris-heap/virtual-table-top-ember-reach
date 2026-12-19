@@ -11,8 +11,8 @@ import FriendMythos from './FriendMythos.tsx'
 import FriendSaga from './FriendSaga.tsx'
 import Friends from './Friends.tsx'
 import GamePage from './GamePage.tsx'
-import HeroPage from './HeroPage.tsx'
-import Heroes from './Heroes.tsx'
+import CharacterPage from './CharacterPage.tsx'
+import Characters from './Characters.tsx'
 import Home from './Home.tsx'
 import Landing, { Logo } from './Landing.tsx'
 import Maps from './maps/Maps.tsx'
@@ -63,8 +63,8 @@ function SignedIn({ auth, name }: { auth: Auth; name: string }) {
     case 'home': return <Home auth={auth} name={name} />
     case 'profile': return <Profile auth={auth} name={name} />
     case 'roller': return <Roller auth={auth} onHome={() => navigate('/')} />
-    case 'heroes': return <Heroes auth={auth} />
-    case 'hero': return <HeroPage auth={auth} id={route.id} />
+    case 'characters': return <Characters auth={auth} />
+    case 'character': return <CharacterPage auth={auth} id={route.id} />
     case 'adventures': return <Adventures auth={auth} />
     case 'adventure': return <AdventureEditor auth={auth} id={route.id} />
     case 'saga': return <SagaEditor auth={auth} id={route.id} />
@@ -94,8 +94,8 @@ export default function App() {
   const leaveGuest = () => { writeGuest(false); setGuest(false); window.scrollTo(0, 0) }
 
   if (auth.state.status !== 'loading' && auth.state.status !== 'signedIn') {
-    if (route.name === 'heroes') return <Heroes auth={auth} />
-    if (route.name === 'hero') return <HeroPage auth={auth} id={route.id} />
+    if (route.name === 'characters') return <Characters auth={auth} />
+    if (route.name === 'character') return <CharacterPage auth={auth} id={route.id} />
   }
 
   switch (auth.state.status) {

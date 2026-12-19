@@ -5,7 +5,7 @@ import { useState } from 'react'
 import { ApiError, gamesApi, profileApi } from './api/client.ts'
 import type { PublicGame } from './api/types.ts'
 import type { Auth } from './auth/useAuth.ts'
-import { heroCountWarning, joinBlocker } from './engine/game.ts'
+import { characterCountWarning, joinBlocker } from './engine/game.ts'
 import GameSetTag from './GameSetTag.tsx'
 import Link from './Link.tsx'
 import { navigate } from './nav.ts'
@@ -23,15 +23,15 @@ function adventureName(game: PublicGame): string {
 
 function tableSize(game: PublicGame): string {
   const people = `${game.memberCount} ${game.memberCount === 1 ? 'person' : 'people'}`
-  const heroes = game.heroCount === 1 ? '1 character' : `${game.heroCount} characters`
-  return `${people} · ${heroes}`
+  const characters = game.characterCount === 1 ? '1 character' : `${game.characterCount} characters`
+  return `${people} · ${characters}`
 }
 
 function GameRow({ game, onJoined }: { game: PublicGame; onJoined: () => void }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const blocked = joinBlocker(game)
-  const crowded = heroCountWarning(game.heroCount, game.gameSet)
+  const crowded = characterCountWarning(game.characterCount, game.gameSet)
 
   async function join() {
     setBusy(true)

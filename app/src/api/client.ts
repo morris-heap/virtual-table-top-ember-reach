@@ -127,10 +127,10 @@ export const gamesApi = {
   addMember: (id: string, playerId: string) => call<Game>('PUT', `/games/${id}/members/${encodeURIComponent(playerId)}`),
   /** The GM removes a player, or a player leaves with their own player ID. */
   removeMember: (id: string, playerId: string) => call<void>('DELETE', `/games/${id}/members/${encodeURIComponent(playerId)}`),
-  /** Bring one of your own heroes to a Game (VTTER-77). The API takes the player from the token. */
-  setHero: (id: string, heroId: string) => call<Game>('PUT', `/games/${id}/hero`, { heroId }),
-  /** Withdraw your hero from a Game. */
-  clearHero: (id: string) => call<Game>('DELETE', `/games/${id}/hero`),
+  /** Bring one of your own characters to a Game (VTTER-77). The API takes the player from the token. */
+  setCharacter: (id: string, characterId: string) => call<Game>('PUT', `/games/${id}/character`, { characterId }),
+  /** Withdraw your character from a Game. */
+  clearCharacter: (id: string) => call<Game>('DELETE', `/games/${id}/character`),
   /** Say you have this Game open (VTTER-73). Returns the player IDs of everyone online at it now. */
   heartbeat: (id: string) => call<{ online: string[] }>('PUT', `/games/${id}/presence`),
   /** The Game's live state as you may see it (VTTER-87). */
@@ -138,7 +138,7 @@ export const gamesApi = {
   /** A direct change, sent from change number `rev`. A 409 means someone changed it first: read it again. */
   changeLive: (id: string, rev: number, change: LiveChange) => call<LiveView>('POST', `/games/${id}/live`, { rev, ...change }),
   /**
-   * The GM ends the adventure (VTTER-229), sent from change number `rev`: each hero's Wounds, Supply and leaving play are
+   * The GM ends the adventure (VTTER-229), sent from change number `rev`: each character's Wounds, Supply and leaving play are
    * written to its sheet, and the table starts fresh. 403 for anyone but the GM, 409 when stale.
    */
   endAdventure: (id: string, rev: number) => call<EndResult>('POST', `/games/${id}/live/end`, { rev }),

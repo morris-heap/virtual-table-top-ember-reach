@@ -6,10 +6,10 @@ export type Route =
   | { name: 'home' }
   | { name: 'profile' }
   | { name: 'roller' }
-  /** All your characters. The route names still say hero. */
-  | { name: 'heroes' }
+  /** All your characters. */
+  | { name: 'characters' }
   /** One of your characters, or `new` to make one. */
-  | { name: 'hero'; id: string }
+  | { name: 'character'; id: string }
   /** Built-in adventures and the ones you wrote. */
   | { name: 'adventures' }
   /** A user-written adventure, or `new` for the blank editor. */
@@ -57,8 +57,8 @@ export function parseRoute(pathname: string): Route {
   const [first, second, third] = parts
   if (parts.length === 1 && first === 'profile') return { name: 'profile' }
   if (parts.length === 1 && first === 'roller') return { name: 'roller' }
-  if (parts.length === 1 && first === 'characters') return { name: 'heroes' }
-  if (first === 'characters' && parts.length === 2 && (second === 'new' || UUID.test(second))) return { name: 'hero', id: second.toLowerCase() }
+  if (parts.length === 1 && first === 'characters') return { name: 'characters' }
+  if (first === 'characters' && parts.length === 2 && (second === 'new' || UUID.test(second))) return { name: 'character', id: second.toLowerCase() }
   if (parts.length === 1 && first === 'maps') return { name: 'maps' }
   if (first === 'maps' && parts.length === 2 && second === 'new') return { name: 'newMap' }
   if (first === 'maps' && parts.length === 2 && UUID.test(second)) return { name: 'map', id: second.toLowerCase() }
@@ -93,8 +93,8 @@ export function pathFor(route: Exclude<Route, { name: 'notFound' }>): string {
     case 'home': return '/'
     case 'profile': return '/profile'
     case 'roller': return '/roller'
-    case 'heroes': return '/characters'
-    case 'hero': return `/characters/${route.id}`
+    case 'characters': return '/characters'
+    case 'character': return `/characters/${route.id}`
     case 'adventures': return '/adventures'
     case 'adventure': return `/adventures/${route.id}`
     case 'saga': return `/sagas/${route.id}`

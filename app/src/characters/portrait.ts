@@ -1,4 +1,4 @@
-// Hero portraits (VTTER-55, docs/adr/0003-backend-dynamodb-lambda.md). The image sits in a private bucket: the API
+// Character portraits (VTTER-55, docs/adr/0003-backend-dynamodb-lambda.md). The image sits in a private bucket: the API
 // hands this player short-lived signed URLs, so there is never a public link to keep or to leak. The app shrinks
 // every image to the size in data/app.json before it is sent.
 import app from '../../../data/app.json'
@@ -54,27 +54,27 @@ export async function resizePortrait(file: File): Promise<Blob> {
 interface Upload { url: string; headers: Record<string, string> }
 
 export const portraitApi = {
-  /** A signed read URL, or null when the hero has no portrait. */
-  async url(heroId: string): Promise<string | null> {
+  /** A signed read URL, or null when the character has no portrait. */
+  async url(characterId: string): Promise<string | null> {
     try {
-      return (await call<{ url: string }>('GET', `/characters/${encodeURIComponent(heroId)}/portrait`)).url
+      return (await call<{ url: string }>('GET', `/characters/${encodeURIComponent(characterId)}/portrait`)).url
     } catch (e) {
       if (e instanceof ApiError && e.status === 404) return null
       throw e
     }
   },
-  /** Signed read URLs for all of your heroes that have one, keyed by hero id (for the hero lists). */
+  /** Signed read URLs for all of your characters that have one, keyed by character id (for the character lists). */
   async urls(): Promise<Record<string, string>> {
     return (await call<{ portraits: Record<string, string> }>('GET', '/portraits')).portraits
   },
-  async upload(heroId: string, file: File): Promise<void> {
+  async upload(characterId: string, file: File): Promise<void> {
     const image = await resizePortrait(file)
-    const signed = await call<Upload>('POST', `/characters/${encodeURIComponent(heroId)}/portrait`, { contentType: image.type, size: image.size })
+    const signed = await call<Upload>('POST', `/characters/${encodeURIComponent(characterId)}/portrait`, { contentType: image.type, size: image.size })
     let res: Response
     // The browser sets Content-Length itself, from the body.
     try { res = await fetch(signed.url, { method: 'PUT', headers: { 'Content-Type': image.type }, body: image }) }
     catch { throw new ApiError('Cannot reach the image store. Check your connection.', 0) }
     if (!res.ok) throw new ApiError(`The image was not saved (${res.status}). Try again.`, res.status)
   },
-  remove: (heroId: string) => call<void>('DELETE', `/characters/${encodeURIComponent(heroId)}/portrait`),
+  remove: (characterId: string) => call<void>('DELETE', `/characters/${encodeURIComponent(characterId)}/portrait`),
 }

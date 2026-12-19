@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import core from '../../../data/core.json'
 import type { GameMember } from '../api/types.ts'
-import { cleanPlayerId, GAME_LIMITS, gameLink, heroCount, heroCountWarning, joinBlocker, memberName, newGame, partyAdvice, partyWarning, playerCount } from './game.ts'
+import { cleanPlayerId, GAME_LIMITS, gameLink, characterCount, characterCountWarning, joinBlocker, memberName, newGame, partyAdvice, partyWarning, playerCount } from './game.ts'
 
 const RECOMMENDED_PARTY = core.party.recommendedMax
-const hero = (name: string) => ({ id: name, name, level: 1, ancestry: 'Emberkin', calling: 'Rifter' })
-/** A player with a hero, unless `withHero` says otherwise. */
-const player = (n: number, withHero = true): GameMember => ({
-  playerId: `EMBER-${n}AAAA`, displayName: '', role: 'player', hero: withHero ? hero(`H${n}`) : null, mine: false,
+const character = (name: string) => ({ id: name, name, level: 1, ancestry: 'Emberkin', calling: 'Rifter' })
+/** A player with a character, unless `withCharacter` says otherwise. */
+const player = (n: number, withCharacter = true): GameMember => ({
+  playerId: `EMBER-${n}AAAA`, displayName: '', role: 'player', character: withCharacter ? character(`H${n}`) : null, mine: false,
 })
-const gm: GameMember = { playerId: 'EMBER-GGGGG', displayName: 'Kit', role: 'gm', hero: null, mine: false }
+const gm: GameMember = { playerId: 'EMBER-GGGGG', displayName: 'Kit', role: 'gm', character: null, mine: false }
 const ref = { source: 'builtin' as const, id: 'pocketwarden' }
 
 describe('cleanPlayerId', () => {
@@ -37,25 +37,25 @@ describe('party', () => {
   it('counts players, not the GM', () => {
     expect(playerCount([gm, player(1), player(2)])).toBe(2)
   })
-  it('counts heroes, not people: a member without one adds no turn', () => {
-    expect(heroCount([gm, player(1), player(2, false)])).toBe(1)
-    // A GM who brings a hero is counted too: it takes a turn like any other.
-    expect(heroCount([{ ...gm, hero: hero('Gm') }, player(1)])).toBe(2)
+  it('counts characters, not people: a member without one adds no turn', () => {
+    expect(characterCount([gm, player(1), player(2, false)])).toBe(1)
+    // A GM who brings a character is counted too: it takes a turn like any other.
+    expect(characterCount([{ ...gm, character: character('Gm') }, player(1)])).toBe(2)
   })
-  it('warns only past the recommended number of heroes, and never forbids', () => {
+  it('warns only past the recommended number of characters, and never forbids', () => {
     const table = (n: number) => [gm, ...Array.from({ length: n }, (_, i) => player(i))]
     expect(partyWarning(table(RECOMMENDED_PARTY))).toBeNull()
-    expect(partyWarning(table(RECOMMENDED_PARTY + 1))).toMatch(/Heroes' Phase/)
-    // Past the recommended size in people, but not in heroes: no warning.
-    const heroless = [gm, ...Array.from({ length: RECOMMENDED_PARTY + 3 }, (_, i) => player(i, false))]
-    expect(partyWarning(heroless)).toBeNull()
+    expect(partyWarning(table(RECOMMENDED_PARTY + 1))).toMatch(/a turn to every round/)
+    // Past the recommended size in people, but not in characters: no warning.
+    const characterless = [gm, ...Array.from({ length: RECOMMENDED_PARTY + 3 }, (_, i) => player(i, false))]
+    expect(partyWarning(characterless)).toBeNull()
   })
   it("takes the advice from the Game's own GameSet, and gives none when it has none (VTTER-251)", () => {
     expect(partyAdvice('emberreach')?.recommendedMax).toBe(RECOMMENDED_PARTY)
     const crowd = [gm, ...Array.from({ length: RECOMMENDED_PARTY + 1 }, (_, i) => player(i))]
     expect(partyWarning(crowd, 'emberreach')).not.toBeNull()
     expect(partyWarning(crowd, 'fissionbreak')).toBeNull()
-    expect(heroCountWarning(RECOMMENDED_PARTY + 1, 'fissionbreak')).toBeNull()
+    expect(characterCountWarning(RECOMMENDED_PARTY + 1, 'fissionbreak')).toBeNull()
   })
 })
 
@@ -66,7 +66,7 @@ describe('labels', () => {
   it('names a member by display name, then player ID', () => {
     expect(memberName(gm)).toBe('Kit')
     expect(memberName(player(1))).toBe('EMBER-1AAAA')
-    expect(memberName({ playerId: '', displayName: '', role: 'player', hero: null, mine: false })).toBe('A player')
+    expect(memberName({ playerId: '', displayName: '', role: 'player', character: null, mine: false })).toBe('A player')
   })
 })
 
@@ -84,8 +84,8 @@ describe('browsing public Games (VTTER-76)', () => {
   })
 
   it('warns past the recommended party without blocking', () => {
-    expect(heroCountWarning(RECOMMENDED_PARTY)).toBeNull()
-    const warning = heroCountWarning(RECOMMENDED_PARTY + 1)
+    expect(characterCountWarning(RECOMMENDED_PARTY)).toBeNull()
+    const warning = characterCountWarning(RECOMMENDED_PARTY + 1)
     expect(warning).toMatch(new RegExp(String(RECOMMENDED_PARTY + 1)))
     // Advice, not a block: a crowded table is still joinable.
     expect(joinBlocker({ full: false, joined: false })).toBeNull()

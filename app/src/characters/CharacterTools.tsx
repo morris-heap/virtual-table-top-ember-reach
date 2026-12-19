@@ -1,20 +1,20 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import type { Auth } from '../auth/useAuth.ts'
-import { characterRepository, characters, uploadGuestHeroes } from './current.ts'
-import { importHero, LocalCharacterRepository } from './repository.ts'
+import { characterRepository, characters, uploadGuestCharacters } from './current.ts'
+import { importCharacter, LocalCharacterRepository } from './repository.ts'
 
-export default function HeroTools({ auth, reload }: { auth: Auth; reload: () => void }) {
+export default function CharacterTools({ auth, reload }: { auth: Auth; reload: () => void }) {
   const repo = characterRepository()
   const save = useSyncExternalStore(repo.subscribe, repo.snapshot)
   const [count, setCount] = useState(0)
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
   useEffect(() => {
-    void new LocalCharacterRepository(localStorage).list().then(heroes => setCount(heroes.length)).catch(e => setMessage(e.message))
+    void new LocalCharacterRepository(localStorage).list().then(characters => setCount(characters.length)).catch(e => setMessage(e.message))
   }, [])
   async function upload() {
     setBusy(true)
-    try { await uploadGuestHeroes(); setCount(0); setMessage('Local characters added to your account. Pending uploads will retry automatically.'); reload() }
+    try { await uploadGuestCharacters(); setCount(0); setMessage('Local characters added to your account. Pending uploads will retry automatically.'); reload() }
     catch (e) { setMessage((e as Error).message) }
     finally { setBusy(false) }
   }
@@ -30,7 +30,7 @@ export default function HeroTools({ auth, reload }: { auth: Auth; reload: () => 
       setBusy(true)
       try {
         if (file.size > 256 * 1024) throw new Error('Choose a character backup smaller than 256 KB.')
-        await characters.save(crypto.randomUUID(), importHero(await file.text()))
+        await characters.save(crypto.randomUUID(), importCharacter(await file.text()))
         setMessage('Character imported.'); reload()
       } catch (error) { setMessage((error as Error).message) }
       finally { setBusy(false) }

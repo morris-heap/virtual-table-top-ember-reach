@@ -1,5 +1,5 @@
 {
-  "$comment": "Emberreach's character sheet (VTTER-250; rules/core-rules.md §3, §4, §6.6, §6.7, §7, sheets/character-sheet.md). Shared code (api/src/sheet-definition.ts, sheet.ts, sheet-maxima.ts and the app's character lists, new character form and sheet) reads this through data/gamesets/shipped.json and names none of it, so another GameSet brings its own sheet. A value written \"file.json#path\" is read from /data at any depth, so the numbers stay in one place. Every sheet also has a name, a level, the rules version it was saved under and the left-play mark (hero.json): those are the header, not listed here. A field's `id` is its stored attribute, so never rename one.",
+  "$comment": "Emberreach's character sheet (VTTER-250; rules/core-rules.md §3, §4, §6.6, §6.7, §7, sheets/character-sheet.md). Shared code (api/src/sheet-definition.ts, sheet.ts, sheet-maxima.ts and the app's character lists, new character form and sheet) reads this through data/gamesets/shipped.json and names none of it, so another GameSet brings its own sheet. A value written \"file.json#path\" is read from /data at any depth, so the numbers stay in one place. Every sheet also has a name, a level, the rules version it was saved under and the left-play mark (character.json): those are the header, not listed here. A field's `id` is its stored attribute, so never rename one.",
   "rulesVersion": "core.json#version",
   "levels": "character.json#levels",
 
@@ -77,7 +77,7 @@
     { "id": "notes", "label": "Notes", "type": "text", "max": 10000 }
   ],
 
-  "$maximaComment": "The maximums a live property names (`max` in hero.json), as formulas (docs/object-model/formulas.md). A formula reads constants, `level`, int fields, each of a numbers field's names in lowercase, and a pick's columns. `lookup(self, x)` reads the number x names. One that reads a pick not made yet is no maximum.",
+  "$maximaComment": "The maximums a live property names (`max` in character.json), as formulas (docs/object-model/formulas.md). A formula reads constants, `level`, int fields, each of a numbers field's names in lowercase, and a pick's columns. `lookup(self, x)` reads the number x names. One that reads a pick not made yet is no maximum.",
   "maxima": {
     "grit": "calling.grit.base + might + level * calling.grit.perLevel",
     "ember": "calling.ember.base + lookup(self, calling.ember.attribute)",

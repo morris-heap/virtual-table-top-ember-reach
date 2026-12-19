@@ -49,7 +49,7 @@ const noGames: GameStore = {
   getForMember: async () => null, listFor: async () => [], countOwned: async () => 0, countJoined: async () => 0,
   save: async () => { throw new Error('unused') }, delete: async () => false, gmOf: async () => null, getByGm: async () => null,
   addMember: async () => null, removeMember: async () => {},
-  heroesOf: async () => ({}), setHero: async () => {}, listPublic: async () => ({ games: [], cursor: null }),
+  charactersOf: async () => ({}), setCharacter: async () => {}, listPublic: async () => ({ games: [], cursor: null }),
 }
 
 class MemoryAdventures implements AdventureStore {
@@ -78,7 +78,7 @@ class MemoryAdventures implements AdventureStore {
   }
 }
 
-const noHeroes: CharacterStore = {
+const noCharacters: CharacterStore = {
   ping: async () => {}, list: async () => [], get: async () => null, delete: async () => false,
   save: async () => { throw new Error('unused') },
   writeBack: async () => 'missing',
@@ -98,7 +98,7 @@ function world() {
     if (opts.body !== undefined) headers['Content-Type'] = 'application/json'
     return handle(
       new Request(`https://api.test${path}`, { method, headers, body: opts.body === undefined ? undefined : JSON.stringify(opts.body) }),
-      { store: noHeroes, profiles, adventures, games: noGames, friends: {} as never, chat: {} as never, maps: {} as never, presence: { presenceOf: async () => ({}), beat: async () => {} } as never, portraits: new MemoryPortraits(), allowedOrigins: [ORIGIN], verifyToken },
+      { store: noCharacters, profiles, adventures, games: noGames, friends: {} as never, chat: {} as never, maps: {} as never, presence: { presenceOf: async () => ({}), beat: async () => {} } as never, portraits: new MemoryPortraits(), allowedOrigins: [ORIGIN], verifyToken },
     ) as unknown as Promise<Reply>
   }
   return { profiles, adventures, call }

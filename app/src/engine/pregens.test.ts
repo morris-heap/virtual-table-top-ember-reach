@@ -1,4 +1,4 @@
-// The playtest packet (VTTER-11): its pre-made heroes must be legal level 1 heroes under the rules engine, and the
+// The playtest packet (VTTER-11): its pre-made characters must be legal level 1 characters under the rules engine, and the
 // printed packet must show the same numbers as /data. A rule change that moves a number fails here until the packet
 // follows it.
 import { describe, expect, it } from 'vitest'
@@ -9,7 +9,7 @@ import core from '../../../data/core.json'
 import creation from '../../../data/creation.json'
 import pregens from '../../../data/pregens.json'
 import cheatSheet from '../../../playtest/gm-cheat-sheet.md?raw'
-import heroesPage from '../../../playtest/heroes.md?raw'
+import charactersPage from '../../../playtest/heroes.md?raw'
 import quickstart from '../../../playtest/quickstart.md?raw'
 import packetAdventure from '../../../playtest/v0.32/pocketwarden.md?raw'
 import {
@@ -17,32 +17,32 @@ import {
 } from './fixtures/emberreach.ts'
 import { signed } from './sheet.ts'
 
-const heroes = pregens.heroes.map(h => ({ raw: h, sheet: parseSheet(h) }))
+const characters = pregens.heroes.map(h => ({ raw: h, sheet: parseSheet(h) }))
 
 /** Text with its line breaks, bold and italics flattened, compared without case. */
 const flat = (text: string) => text.replace(/[*_]/g, '').replace(/\s+/g, ' ').toLowerCase()
 
-/** One hero's page in heroes.md: from its heading to the next one. */
+/** One character's page in heroes.md: from its heading to the next one. */
 function page(name: string, calling: string) {
-  const start = heroesPage.indexOf(`## ${name} — ${calling}\n`)
+  const start = charactersPage.indexOf(`## ${name} — ${calling}\n`)
   expect(start, `heroes.md has a page for ${name}`).toBeGreaterThanOrEqual(0)
-  const end = heroesPage.indexOf('\n## ', start + 1)
-  return heroesPage.slice(start, end < 0 ? undefined : end)
+  const end = charactersPage.indexOf('\n## ', start + 1)
+  return charactersPage.slice(start, end < 0 ? undefined : end)
 }
 
-describe('the pre-made heroes (data/pregens.json)', () => {
-  it('has one hero for each Calling', () => {
-    expect(heroes.map(h => h.sheet.calling).sort()).toEqual([...character.callings].sort())
+describe('the pre-made characters (data/pregens.json)', () => {
+  it('has one character for each Calling', () => {
+    expect(characters.map(h => h.sheet.calling).sort()).toEqual([...character.callings].sort())
   })
 
   it('matches the rules version', () => {
     expect(pregens.version).toBe(core.version)
   })
 
-  describe.each(heroes)('$sheet.name', ({ raw, sheet }) => {
+  describe.each(characters)('$sheet.name', ({ raw, sheet }) => {
     const calling = callingInfo(sheet.calling)!
 
-    it('is a level 1 hero the API accepts as it is', () => {
+    it('is a level 1 character the API accepts as it is', () => {
       expect(sheet.level).toBe(1)
       expect(sheet.attributes).toEqual(raw.attributes)
       expect(sheet.skills).toEqual(raw.skills)
@@ -154,8 +154,8 @@ describe('the printed packet', () => {
     expect(quickstart).toContain(`up to **${core.heat.max}** Heat`)
   })
 
-  it('names one hero for each Calling in heroes.md', () => {
-    const headings = [...heroesPage.matchAll(/^## .+ — (\w+)$/gm)].map(m => m[1])
+  it('names one character for each Calling in heroes.md', () => {
+    const headings = [...charactersPage.matchAll(/^## .+ — (\w+)$/gm)].map(m => m[1])
     expect(headings.sort()).toEqual([...character.callings].sort())
   })
 })

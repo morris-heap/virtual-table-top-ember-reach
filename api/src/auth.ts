@@ -1,7 +1,7 @@
 // Token verification for the API (VTTER-53, docs/adr/0004-auth-cognito.md). The app sends the Cognito
 // access token from the OAuth code + PKCE sign-in as `Authorization: Bearer <token>`. aws-jwt-verify checks
 // the signature against the user pool's JWKS (cached per execution environment), the issuer, `exp`,
-// `token_use: access` and `client_id`. The verified `sub` becomes the hero owner id.
+// `token_use: access` and `client_id`. The verified `sub` becomes the character owner id.
 import { CognitoJwtVerifier } from 'aws-jwt-verify'
 import type { VerifyToken } from './handler.ts'
 

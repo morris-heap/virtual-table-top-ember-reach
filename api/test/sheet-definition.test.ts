@@ -8,7 +8,7 @@ import emberreach from '../../data/gamesets/emberreach/sheet.json'
 import { allSummaryFields, HEADER, readSheetDefinition, registerSheetDefinition, sheetDefinition, sheetNumber } from '../src/sheet-definition.ts'
 import { evaluate } from '../src/sheet-formula.ts'
 import { sheetMaxima } from '../src/sheet-maxima.ts'
-import { parseSheet, tableHero, ValidationError, type CharacterRecord } from '../src/sheet.ts'
+import { parseSheet, tableCharacter, ValidationError, type CharacterRecord } from '../src/sheet.ts'
 
 const file = (more: object = {}) => ({
   rulesVersion: '2.1',
@@ -85,7 +85,7 @@ describe('a made-up GameSet’s sheet', () => {
     const record = {
       ...parse({ frame: 'Scout', diary: 'a secret' }), gameSet: 'testset', id: 'h1', ownerId: 'cognito-sub', kind: 'hero', createdAt: 'c', updatedAt: 'u',
     } as CharacterRecord
-    expect(tableHero(record)).toEqual({ id: 'h1', name: 'Kestrel', level: 0, frame: 'Scout', side: 'red' })
+    expect(tableCharacter(record)).toEqual({ id: 'h1', name: 'Kestrel', level: 0, frame: 'Scout', side: 'red' })
   })
 
   it('adds its summary fields to what a character list reads', () => {

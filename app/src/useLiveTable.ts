@@ -17,11 +17,11 @@ export interface LiveTable {
   /** True while this page's changes are still on their way. They already show; the controls stay usable. */
   busy: boolean
   change(change: LiveChange): Promise<void>
-  /** GM only: end the adventure and write each hero back (VTTER-229). Null when it was refused; `error` says why. */
+  /** GM only: end the adventure and write each character back (VTTER-229). Null when it was refused; `error` says why. */
   end(): Promise<EndResult | null>
 }
 
-/** `onRoster` runs when the Game itself changed (someone joined, left or picked a hero), so the page reloads it. */
+/** `onRoster` runs when the Game itself changed (someone joined, left or picked a character), so the page reloads it. */
 export function useLiveTable(gameId: string, onRoster: () => void): LiveTable {
   const [live, setLive] = useState<LiveView | null>(null)
   const [error, setError] = useState<string | null>(null)

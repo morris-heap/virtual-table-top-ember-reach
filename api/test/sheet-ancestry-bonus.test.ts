@@ -9,7 +9,7 @@ describe('ancestryBonus', () => {
       expect(parseSheet({ name: 'Ash', ancestry: 'Human', ancestryBonus: attribute }).ancestryBonus).toBe(attribute)
   })
 
-  it('is blank for heroes saved before it existed', () => {
+  it('is blank for characters saved before it existed', () => {
     expect(parseSheet({ name: 'Ash', ancestry: 'Human' }).ancestryBonus).toBe('')
   })
 

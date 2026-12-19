@@ -7,7 +7,7 @@ import { DynamoProfileStore } from '../src/store.ts'
 
 const doc = DynamoDBDocumentClient.from(new DynamoDBClient({ region: 'us-east-2' }))
 const ddb = mockClient(DynamoDBDocumentClient)
-const profiles = new DynamoProfileStore(doc, 'heroes')
+const profiles = new DynamoProfileStore(doc, 'characters')
 const ANA = 'ana-1'
 const BEN = 'ben-2'
 const conditionFailed = () => Object.assign(new Error('condition'), { name: 'ConditionalCheckFailedException' })
@@ -86,14 +86,14 @@ describe('DynamoProfileStore: being found by name (VTTER-108)', () => {
 
   it('searches the index by the folded name prefix, then reads the profiles in one BatchGetItem', async () => {
     ddb.on(QueryCommand).resolves({ Items: [{ ownerId: BEN }, { ownerId: ANA }] })
-    ddb.on(BatchGetCommand).resolves({ Responses: { heroes: [stored({ ownerId: BEN, playerId: 'EMBER-BBBBBB', displayName: 'Ash', findable: true })] } })
+    ddb.on(BatchGetCommand).resolves({ Responses: { characters: [stored({ ownerId: BEN, playerId: 'EMBER-BBBBBB', displayName: 'Ash', findable: true })] } })
     const found = await profiles.findByName('  ASH ', ANA, 10)
     expect(found).toEqual([{ playerId: 'EMBER-BBBBBB', displayName: 'Ash' }])
     const q = ddb.commandCalls(QueryCommand)[0].args[0].input
     expect(q).toMatchObject({ IndexName: 'gsi1', ExpressionAttributeValues: { ':pk': FIND_PK, ':prefix': 'ash#' }, Limit: 11 })
     expect(q.FilterExpression).toBeUndefined()
     // The caller's own row is dropped before the batch read.
-    const keys = ddb.commandCalls(BatchGetCommand)[0].args[0].input.RequestItems?.heroes.Keys
+    const keys = ddb.commandCalls(BatchGetCommand)[0].args[0].input.RequestItems?.characters.Keys
     expect(keys).toEqual([{ ownerId: BEN, id: 'profile' }])
     expect(ddb.commandCalls(GetCommand)).toHaveLength(0)
   })
@@ -102,7 +102,7 @@ describe('DynamoProfileStore: being found by name (VTTER-108)', () => {
     ddb.on(QueryCommand).resolves({ Items: [{ ownerId: BEN }, { ownerId: 'cal-3' }] })
     ddb.on(BatchGetCommand).resolves({
       Responses: {
-        heroes: [
+        characters: [
           stored({ ownerId: BEN, playerId: 'EMBER-BBBBBB', displayName: 'Bram', findable: true }), // renamed
           stored({ ownerId: 'cal-3', playerId: 'EMBER-CCCCCC', displayName: 'Ash', findable: false }), // opted out
         ],
