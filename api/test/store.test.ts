@@ -148,6 +148,17 @@ describe('DynamoAdventureStore', () => {
     expect(input.ExpressionAttributeValues).toEqual({ ':o': A, ':p': 'adv#' })
   })
 
+  it("reads an adventure or summary saved before VTTER-248 as the default GameSet's, and keeps one that names its own", async () => {
+    ddb.on(GetCommand).resolvesOnce({ Item: { ownerId: A, id: `adv#${ADV}`, kind: 'adventure', title: 'T' } })
+      .resolvesOnce({ Item: { ownerId: A, id: `adv#${ADV}`, kind: 'adventure', title: 'T', gameSet: 'other' } })
+    expect((await adventures.get(A, ADV))?.gameSet).toBe('emberreach')
+    expect((await adventures.get(A, ADV))?.gameSet).toBe('other')
+    ddb.on(QueryCommand).resolves({ Items: [{ id: 'adv#1', title: 'Old', updatedAt: '2026-01-01T00:00:00Z' }] })
+    expect((await adventures.list(A))[0].gameSet).toBe('emberreach')
+    // The list reads gameSet with the summary, in the same one Query.
+    expect(Object.values(ddb.commandCalls(QueryCommand)[0].args[0].input.ExpressionAttributeNames ?? {})).toContain('gameSet')
+  })
+
   it('reports whether a delete removed anything', async () => {
     ddb.on(DeleteCommand).resolvesOnce({ Attributes: { id: `adv#${ADV}` } }).resolvesOnce({})
     expect(await adventures.delete(A, ADV)).toBe(true)

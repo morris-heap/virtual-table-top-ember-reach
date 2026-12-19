@@ -3,7 +3,7 @@ import { useState, type ChangeEvent } from 'react'
 import type { AdventureDraft } from './api/types.ts'
 import { parseImport } from './engine/adventureImport.ts'
 
-export default function AdventureImport({ hasContent, onImport }: { hasContent: boolean; onImport: (d: AdventureDraft) => void }) {
+export default function AdventureImport({ hasContent, gameSet, onImport }: { hasContent: boolean; gameSet: string; onImport: (d: AdventureDraft) => void }) {
   const [errors, setErrors] = useState<string[]>([])
   const [note, setNote] = useState('')
 
@@ -12,7 +12,7 @@ export default function AdventureImport({ hasContent, onImport }: { hasContent: 
     const file = input.files?.[0]
     input.value = ''
     if (!file) return
-    const result = parseImport(await file.text())
+    const result = parseImport(await file.text(), undefined, gameSet)
     if (!result.ok) { setErrors(result.errors); setNote(''); return }
     if (hasContent && !window.confirm('Replace what is in the editor with this adventure?')) return
     setErrors([])

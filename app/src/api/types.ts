@@ -45,6 +45,8 @@ export type Npc = import('../../../api/src/adventure.ts').Npc
 export type FoeAttributes = import('../../../api/src/adventure.ts').FoeAttributes
 
 export interface AdventureDraft {
+  /** The GameSet it is written for (VTTER-248), fixed once made. The API fills the default on one saved before. */
+  gameSet: string
   title: string
   summary: string
   levelMin: number
@@ -65,6 +67,8 @@ export type AdventureInfo = Pick<AdventureDraft, 'title' | 'summary' | 'levelMin
 /** A built-in adventure before anyone opens the spoilers (`GET /built-ins`). */
 export interface BuiltInSummary {
   id: string
+  /** The GameSet it is written for (VTTER-248). */
+  gameSet: string
   title: string
   summary: string
   levelMin: number

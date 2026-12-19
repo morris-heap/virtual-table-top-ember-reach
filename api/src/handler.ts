@@ -800,12 +800,13 @@ async function gamesRoute(req: Request, parts: string[], owner: string, deps: De
         if (!draft.solo && !(await deps.profiles.getOrCreate(owner)).gameMaster) {
           throw new HttpError(403, 'Turn on Game Master in Settings to run a Game with other players')
         }
-        if (draft.adventure.source === 'own' && !(await deps.adventures.get(owner, draft.adventure.id))) {
-          throw new HttpError(400, 'That adventure was not found')
-        }
+        const adventure = draft.adventure.source === 'own' ? await deps.adventures.get(owner, draft.adventure.id) : findBuiltIn(draft.adventure.id)
+        if (!adventure) throw new HttpError(400, 'That adventure was not found')
+        // A Game plays its adventure's GameSet (VTTER-248).
+        draft.gameSet = gameSetOfAdventure(adventure)
         if (existing) {
           // A Game keeps the GameSet it was made for: its live state means nothing in another.
-          if (gameSetOfGame(existing) !== gameSetOfGame(draft)) throw new HttpError(400, "A Game's game can't be changed")
+          if (gameSetOfGame(existing) !== draft.gameSet) throw new HttpError(400, 'That adventure is for a different game than this Game')
           if (draft.solo && existing.memberIds.length > 1) throw new HttpError(400, 'Remove the other players before making this a solo Game')
         } else {
           const taken = await games.gmOf(id)
@@ -1308,6 +1309,9 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
       get: () => deps.adventures.get(owner, id),
       save: async body => {
         const draft = parseAdventure(body)
+        // An adventure keeps the GameSet it was written for: its checks and foes mean nothing in another (VTTER-248).
+        const had = await deps.adventures.get(owner, id)
+        if (had && gameSetOfAdventure(had) !== draft.gameSet) throw new ValidationError("An adventure's game can't be changed")
         await checkStageMaps(draft, owner, deps)
         return deps.adventures.save(owner, id, draft)
       },

@@ -2,7 +2,7 @@
 // partition key ownerId, sort key id. Lists (skills, wounds, attacks, talents, spells, minerals) are native
 // DynamoDB lists and maps on the item, not JSON strings. A save replaces the whole sheet in one write.
 import { BatchGetCommand, DeleteCommand, GetCommand, QueryCommand, UpdateCommand, type DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb'
-import { stageMapId, type AdventureDraft, type AdventureRecord, type AdventureSummary } from './adventure.ts'
+import { gameSetOfAdventure, stageMapId, type AdventureDraft, type AdventureRecord, type AdventureSummary } from './adventure.ts'
 import { DatabaseUnavailable, type AdventureStore, type CharacterStore, type ProfileStore } from './handler.ts'
 import { migrateAdventure, migrateSheet } from './migrate.ts'
 import { FIND_PK, findKey, foldedName, NAME_SEARCH, newPlayerId, type FoundPlayer, type ProfilePatch, type ProfileRecord } from './profile.ts'
@@ -12,7 +12,7 @@ import type { WriteBackPatch } from './write-back.ts'
 
 const LIST_LIMIT = 200
 const SUMMARY_FIELDS = ['id', 'name', 'level', 'ancestry', 'calling', 'updatedAt', 'leftPlay'] as const
-export const ADVENTURE_SUMMARY_FIELDS = ['id', 'title', 'summary', 'levelMin', 'levelMax', 'visibility', 'updatedAt'] as const
+export const ADVENTURE_SUMMARY_FIELDS = ['id', 'title', 'summary', 'levelMin', 'levelMax', 'visibility', 'updatedAt', 'gameSet'] as const
 
 // Every kind in the owner's partition is keyed `<kind>#<id>` and carries a `kind` attribute
 // (docs/adr/0005). Heroes were the last exception: a bare UUID, found by the absence of `kind`, which
@@ -411,7 +411,7 @@ export class DynamoAdventureStore implements AdventureStore {
         ExpressionAttributeNames: Object.fromEntries(ADVENTURE_SUMMARY_FIELDS.map(f => [`#${f}`, f])),
         ExclusiveStartKey: start,
       })))
-      for (const it of (page.Items ?? []) as AdventureSummary[]) items.push({ ...it, id: it.id.slice(ADVENTURE_PREFIX.length) })
+      for (const it of (page.Items ?? []) as AdventureSummary[]) items.push({ ...it, gameSet: gameSetOfAdventure(it), id: it.id.slice(ADVENTURE_PREFIX.length) })
       start = page.LastEvaluatedKey
     } while (start)
     return items.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, LIST_LIMIT)
@@ -486,5 +486,6 @@ function toHero<T extends { id: string }>(item: T & { kind?: string; writeBacks?
 
 function toAdventure(item: AdventureRecord & { kind?: string }): AdventureRecord {
   const { kind: _kind, ...rest } = item
-  return migrateAdventure({ ...rest, id: item.id.slice(ADVENTURE_PREFIX.length) })
+  // An adventure saved before VTTER-248 names no GameSet: it is the default one.
+  return migrateAdventure({ ...rest, gameSet: gameSetOfAdventure(rest), id: item.id.slice(ADVENTURE_PREFIX.length) })
 }

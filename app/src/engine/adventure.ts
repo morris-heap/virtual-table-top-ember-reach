@@ -1,24 +1,41 @@
 // Pure helpers for writing an adventure: the empty draft, editing the scene list, and the checks the form
-// shows before saving. The API repeats every check (api/src/adventure.ts). Numbers come from /data.
+// shows before saving. The API repeats every check (api/src/adventure.ts). Numbers come from /data. What a check may
+// name, the levels and a foe block's fields come from the adventure's GameSet (VTTER-248): this file names no game.
 import adventureData from '../../../data/adventure.json'
-import character from '../../../data/character.json'
-import core from '../../../data/core.json'
+import { attributeCeiling, attributeKeys, DEFAULT_ADVENTURE_GAMESET, gameSetOfAdventure } from '../../../api/src/adventure.ts'
+import { adventureRulesOf, type AdventureRules, type FoeField } from '../../../api/src/gameset.ts'
 import { migrateScene } from '../../../api/src/migrate.ts'
 import type { Adventure, AdventureDraft, Enemy, FoeAttributes, Npc, Scene, SceneCheck, SceneReward, StageItem, Visibility } from '../api/types.ts'
 
+export type { AdventureRules, FoeField }
+export { attributeCeiling, attributeKeys, DEFAULT_ADVENTURE_GAMESET, gameSetOfAdventure }
+
 export const SCENE_TYPES: string[] = adventureData.sceneTypes
-export const ENEMY_TIERS: string[] = adventureData.enemyTiers
 export const NPC_ATTITUDES: string[] = adventureData.npcAttitudes
 export const CHECK_KINDS = adventureData.checkKinds as SceneCheck['kind'][]
 export const REWARD_KINDS = adventureData.rewardKinds as SceneReward['kind'][]
 /** The stage items the editor offers. Image and slides arrive with scene images (VTTER-223). */
 export const EDITOR_STAGE_KINDS = adventureData.editorStageKinds as StageItem['kind'][]
-/** The DCs a check may use, by name (data/core.json `difficulties`). */
-export const DIFFICULTIES = core.difficulties
-/** The skills a check may name: '' is an Attribute-only Test. */
-export const CHECK_SKILLS: string[] = [...character.skills, ...character.weaponSkills]
 export const LIMITS = adventureData.limits
-export const LEVELS = character.levels
+
+/**
+ * The adventure rules of a GameSet (data/gamesets/<id>/adventure.json), or of the default GameSet when the adventure
+ * names none or names one this app can't write adventures for (the API refuses those).
+ */
+export function rulesOf(gameSet?: string): AdventureRules {
+  const rules = adventureRulesOf(gameSet ?? DEFAULT_ADVENTURE_GAMESET) ?? adventureRulesOf(DEFAULT_ADVENTURE_GAMESET)
+  if (!rules) throw new Error('The default GameSet has no adventure rules')
+  return rules
+}
+
+/** The skills a check may name, without the Attribute-only '' (the form offers that itself). */
+export const checkSkillsOf = (rules: AdventureRules): string[] => rules.checks.skillLists.flat()
+
+/** The levels an adventure may be for, lowest first. */
+export function levelsOf(rules: AdventureRules): number[] {
+  const { min, max } = rules.levels
+  return Array.from({ length: max - min + 1 }, (_, i) => min + i)
+}
 /** The visibilities the API accepts right now (data/adventure.json `liveVisibilities`): private and friends. */
 export const LIVE_VISIBILITIES = adventureData.liveVisibilities as Visibility[]
 
@@ -31,28 +48,21 @@ export function visibilityHelp(v: Visibility): string {
   return v === 'friends' ? 'You and your friends can read this adventure. Friends see it read-only.' : 'Only you can see this adventure.'
 }
 
-/** The six Attributes, in order, as stored keys (`might` …) and as shown (`Might` …). */
-export const ATTRIBUTE_NAMES: string[] = core.attributes
-export const ATTRIBUTE_KEYS = core.attributes.map(a => a.toLowerCase()) as (keyof FoeAttributes)[]
-/** Foe and NPC Attribute caps (rules/gm-guide.md §2.1, data/adventure.json `foeAttributes`). */
-export const FOE_ATTRIBUTES = adventureData.foeAttributes
-/** The highest value the API accepts for any foe or NPC: the largest cap. */
-export const ATTRIBUTE_MAX = Math.max(FOE_ATTRIBUTES.npcMax, ...Object.values(FOE_ATTRIBUTES.max))
-
-export function zeroAttributes(): FoeAttributes {
-  return Object.fromEntries(ATTRIBUTE_KEYS.map(k => [k, 0])) as FoeAttributes
+export function zeroAttributes(rules: AdventureRules): FoeAttributes {
+  return Object.fromEntries(attributeKeys(rules).map(k => [k, 0]))
 }
 
 /** Every Attribute present: a foe or NPC saved before VTTER-180 reads as 0 in each. */
-export function withAttributes<T extends { attributes?: Partial<FoeAttributes> }>(x: T): T & { attributes: FoeAttributes } {
+export function withAttributes<T extends { attributes?: Partial<FoeAttributes> }>(x: T, rules: AdventureRules): T & { attributes: FoeAttributes } {
   const have = x.attributes ?? {}
-  return { ...x, attributes: Object.fromEntries(ATTRIBUTE_KEYS.map(k => [k, typeof have[k] === 'number' ? have[k] : 0])) as FoeAttributes }
+  return { ...x, attributes: Object.fromEntries(attributeKeys(rules).map(k => [k, typeof have[k] === 'number' ? have[k] : 0])) }
 }
 
-/** The highest Attribute a foe of this tier, or an NPC, should have (GM guide §2.1). */
-export function attributeCap(tierOrNpc: string): number {
-  const caps = FOE_ATTRIBUTES.max as Record<string, number>
-  return tierOrNpc === 'npc' ? FOE_ATTRIBUTES.npcMax : caps[tierOrNpc] ?? caps.standard
+/** The highest Attribute a foe of this tier, or an NPC, should have (GM guide §2.1). An unknown tier: the default one's. */
+export function attributeCap(rules: AdventureRules, tierOrNpc: string): number {
+  const { max, npcMax } = rules.foe.attributeCaps
+  if (tierOrNpc === 'npc') return npcMax
+  return max[tierOrNpc] ?? max[rules.foe.defaultTier] ?? npcMax
 }
 
 /** An Attribute as the rules write it: +2, 0, −1 (a real minus sign). */
@@ -62,35 +72,42 @@ export function signedAttribute(n: number): string {
 const signed = signedAttribute
 
 /** "Might 0 · Grace +2 · Wits +1 …", as GM guide §3 writes it. Missing Attributes (saved before VTTER-180) read 0. */
-export function attributeLine(a: Partial<FoeAttributes> | undefined): string {
-  return ATTRIBUTE_KEYS.map((k, i) => `${ATTRIBUTE_NAMES[i]} ${signed(a?.[k] ?? 0)}`).join(' · ')
+export function attributeLine(a: Partial<FoeAttributes> | undefined, rules: AdventureRules): string {
+  return attributeKeys(rules).map((k, i) => `${rules.attributes[i]} ${signed(a?.[k] ?? 0)}`).join(' · ')
 }
 
 /**
  * Advice, never a block (decision 2026-12-18): an Attribute above its tier's cap, for each enemy and NPC. The API
- * accepts anything from `min` to ATTRIBUTE_MAX; problems() reports values outside that.
+ * accepts anything from `min` to `attributeCeiling`; problems() reports values outside that.
  */
-export function attributeWarnings(d: Pick<AdventureDraft, 'enemies' | 'npcs'>): string[] {
+export function attributeWarnings(d: Pick<AdventureDraft, 'enemies' | 'npcs'>, rules: AdventureRules): string[] {
   const out: string[] = []
+  const ceiling = attributeCeiling(rules)
   const check = (who: string, attrs: FoeAttributes | undefined, cap: number, what: string) => {
-    ATTRIBUTE_KEYS.forEach((k, i) => {
+    attributeKeys(rules).forEach((k, i) => {
       const v = attrs?.[k]
-      if (typeof v === 'number' && v > cap && v <= ATTRIBUTE_MAX) out.push(`${who}'s ${ATTRIBUTE_NAMES[i]} ${signed(v)} is above the ${signed(cap)} cap for ${what}.`)
+      if (typeof v === 'number' && v > cap && v <= ceiling) out.push(`${who}'s ${rules.attributes[i]} ${signed(v)} is above the ${signed(cap)} cap for ${what}.`)
     })
   }
-  d.enemies.forEach((e, i) => check(e.name.trim() || `Enemy ${i + 1}`, e.attributes, attributeCap(e.tier), `${/^[aeiou]/i.test(e.tier) ? 'an' : 'a'} ${sceneLabel(e.tier)} foe`))
-  d.npcs.forEach((n, i) => check(n.name.trim() || `NPC ${i + 1}`, n.attributes, attributeCap('npc'), 'an NPC'))
+  d.enemies.forEach((e, i) => check(e.name.trim() || `Enemy ${i + 1}`, e.attributes, attributeCap(rules, e.tier), `${/^[aeiou]/i.test(e.tier) ? 'an' : 'a'} ${sceneLabel(e.tier)} foe`))
+  d.npcs.forEach((n, i) => check(n.name.trim() || `NPC ${i + 1}`, n.attributes, attributeCap(rules, 'npc'), 'an NPC'))
   return out
 }
 
-export function emptyAdventure(): AdventureDraft {
-  return { title: '', summary: '', levelMin: LEVELS.min, levelMax: LEVELS.max, visibility: 'private', scenes: [], hooks: [], enemies: [], npcs: [] }
+export function emptyAdventure(gameSet: string = DEFAULT_ADVENTURE_GAMESET): AdventureDraft {
+  const { levels } = rulesOf(gameSet)
+  return { gameSet, title: '', summary: '', levelMin: levels.min, levelMax: levels.max, visibility: 'private', scenes: [], hooks: [], enemies: [], npcs: [] }
 }
 
 /** The editable part of a saved adventure, without the server's own fields. */
 export function draftOf(a: Adventure): AdventureDraft {
   const { title, summary, levelMin, levelMax, visibility, hooks } = a
-  return { title, summary, levelMin, levelMax, visibility, scenes: a.scenes.map(normaliseScene), hooks, enemies: a.enemies.map(withAttributes), npcs: a.npcs.map(withAttributes) }
+  const gameSet = gameSetOfAdventure(a)
+  const rules = rulesOf(gameSet)
+  return {
+    gameSet, title, summary, levelMin, levelMax, visibility, scenes: a.scenes.map(normaliseScene), hooks,
+    enemies: a.enemies.map(e => withAttributes(e, rules)), npcs: a.npcs.map(n => withAttributes(n, rules)),
+  }
 }
 
 /** A scene id that isn't in `existing`. Ids are lowercase letters, digits and dashes (the API checks). */
@@ -119,11 +136,13 @@ export function addScene(d: AdventureDraft, rand?: () => number): AdventureDraft
 
 const sceneOf = (d: AdventureDraft, id: string) => d.scenes.find(s => s.id === id)
 
-/** A new check, Standard Wits + Notice by default: the commonest call at a table. */
+/** A new check, the GameSet's default: the commonest call at its table. */
 export function addCheck(d: AdventureDraft, sceneId: string, rand?: () => number): AdventureDraft {
   const cur = sceneOf(d, sceneId)?.checks ?? []
-  const standard = DIFFICULTIES.find(x => x.name === 'Standard') ?? DIFFICULTIES[0]
-  const check: SceneCheck = { id: newEntryId('check', cur.map(c => c.id), rand), label: '', attribute: core.attributes[2] ?? core.attributes[0], skill: 'Notice', dc: standard.dc, kind: 'single' }
+  const { checks, attributes } = rulesOf(d.gameSet)
+  const dc = (checks.difficulties.find(x => x.name === checks.default.difficulty) ?? checks.difficulties[0]).dc
+  const attribute = attributes.includes(checks.default.attribute) ? checks.default.attribute : attributes[0]
+  const check: SceneCheck = { id: newEntryId('check', cur.map(c => c.id), rand), label: '', attribute, skill: checks.default.skill, dc, kind: 'single' }
   return updateScene(d, sceneId, { checks: [...cur, check] })
 }
 
@@ -158,15 +177,15 @@ export function stageMapOf(s: Pick<Scene, 'stage'>): string | null {
   return s.stage?.kind === 'map' ? s.stage.map.id : null
 }
 
-export function difficultyName(dc: number): string {
-  return DIFFICULTIES.find(x => x.dc === dc)?.name ?? ''
+export function difficultyName(dc: number, rules: AdventureRules): string {
+  return rules.checks.difficulties.find(x => x.dc === dc)?.name ?? ''
 }
 
 /** "Wits + Notice · DC 12 Standard · group", as the GM reads a check. */
-export function checkLine(c: SceneCheck): string {
+export function checkLine(c: SceneCheck, rules: AdventureRules): string {
   const roll = c.skill ? `${c.attribute} + ${c.skill}` : c.attribute
   const kind = c.kind === 'single' ? '' : ` · ${c.kind}`
-  return `${roll} · DC ${c.dc} ${difficultyName(c.dc)}${kind}`
+  return `${roll} · DC ${c.dc} ${difficultyName(c.dc, rules)}${kind}`
 }
 
 /** What the stage shows for a scene, in words. */
@@ -205,17 +224,39 @@ export function newEntryId(prefix: string, existing: string[], rand: () => numbe
   }
 }
 
-/** A new enemy with level-1 numbers from gm-guide §2.2 as a starting point. */
-export function emptyEnemy(existing: string[], rand?: () => number): Enemy {
-  return { id: newEntryId('enemy', existing, rand), name: '', tier: 'standard', attributes: zeroAttributes(), defense: 12, grit: 9, attackDc: 12, damage: '5', willDc: null, resolve: null, moves: '2', traits: [], dread: [] }
+/** The value a new foe starts with in one of the GameSet's fields: its `default`, else blank. */
+export function blankFoeValue(f: FoeField): number | string | string[] | null {
+  if (f.type === 'lines') return []
+  if (f.type === 'text') return typeof f.default === 'string' ? f.default : ''
+  return typeof f.default === 'number' ? f.default : f.optional ? null : f.min ?? 0
 }
 
-export function emptyNpc(existing: string[], rand?: () => number): Npc {
-  return { id: newEntryId('npc', existing, rand), name: '', role: '', attitude: 'neutral', attributes: zeroAttributes(), description: '', secret: '' }
+/** A new enemy with the GameSet's starting numbers (Emberreach's: level 1, gm-guide §2.2). */
+export function emptyEnemy(existing: string[], rules: AdventureRules, rand?: () => number): Enemy {
+  const enemy: Enemy = { id: newEntryId('enemy', existing, rand), name: '', tier: rules.foe.defaultTier, attributes: zeroAttributes(rules) }
+  for (const f of rules.foe.fields) enemy[f.id] = blankFoeValue(f)
+  return enemy
 }
 
-export function updateEnemy(d: AdventureDraft, id: string, patch: Partial<Omit<Enemy, 'id'>>): AdventureDraft {
-  return { ...d, enemies: d.enemies.map(e => (e.id === id ? { ...e, ...patch } : e)) }
+export function emptyNpc(existing: string[], rules: AdventureRules, rand?: () => number): Npc {
+  return { id: newEntryId('npc', existing, rand), name: '', role: '', attitude: 'neutral', attributes: zeroAttributes(rules), description: '', secret: '' }
+}
+
+/** A foe's value in one of the GameSet's fields, as the stat block shows it: '' when blank. */
+export function foeValueText(e: Enemy, f: FoeField): string {
+  const v = e[f.id]
+  if (v === null || v === undefined) return ''
+  return Array.isArray(v) ? v.join(', ') : String(v)
+}
+
+/** A foe's lines in one of the GameSet's `lines` fields. */
+export const foeLines = (e: Enemy, f: FoeField): string[] => (Array.isArray(e[f.id]) ? (e[f.id] as string[]) : [])
+
+/** A change to an enemy: its name, tier, Attributes or any of the GameSet's foe fields. */
+export type EnemyPatch = { [field: string]: Enemy[string] }
+
+export function updateEnemy(d: AdventureDraft, id: string, patch: EnemyPatch): AdventureDraft {
+  return { ...d, enemies: d.enemies.map(e => (e.id === id ? ({ ...e, ...patch } as Enemy) : e)) }
 }
 
 export function updateNpc(d: AdventureDraft, id: string, patch: Partial<Omit<Npc, 'id'>>): AdventureDraft {
@@ -252,6 +293,9 @@ export function toggleSceneNpc(d: AdventureDraft, sceneId: string, npcId: string
 
 /** What stops this draft from saving, in plain words. Empty means it can be saved. */
 export function problems(d: AdventureDraft): string[] {
+  const rules = rulesOf(d.gameSet)
+  const ceiling = attributeCeiling(rules)
+  const { min: attributeMin } = rules.foe.attributeCaps
   const out: string[] = []
   if (!d.title.trim()) out.push('Give the adventure a title.')
   if (d.title.trim().length > LIMITS.titleMax) out.push(`The title can be at most ${LIMITS.titleMax} characters.`)
@@ -265,7 +309,7 @@ export function problems(d: AdventureDraft): string[] {
     if (s.checks.length > LIMITS.maxSceneChecks) out.push(`Scene ${i + 1} can have at most ${LIMITS.maxSceneChecks} checks.`)
     if (s.checks.some(c => !c.label.trim())) out.push(`Scene ${i + 1} has a check with no label.`)
     if (s.checks.some(c => c.label.trim().length > LIMITS.checkLabelMax)) out.push(`Scene ${i + 1}'s check labels can be at most ${LIMITS.checkLabelMax} characters.`)
-    if (s.checks.some(c => !DIFFICULTIES.some(x => x.dc === c.dc))) out.push(`Scene ${i + 1} has a check whose DC isn't one of the difficulties.`)
+    if (s.checks.some(c => !rules.checks.difficulties.some(x => x.dc === c.dc))) out.push(`Scene ${i + 1} has a check whose DC isn't one of the difficulties.`)
     if (s.rewards.length > LIMITS.maxSceneRewards) out.push(`Scene ${i + 1} can have at most ${LIMITS.maxSceneRewards} rewards.`)
     if (s.rewards.some(r => !r.text.trim())) out.push(`Scene ${i + 1} has an empty reward.`)
     if (s.rewards.some(r => r.text.trim().length > LIMITS.lineMax)) out.push(`Scene ${i + 1}'s rewards can be at most ${LIMITS.lineMax} characters each.`)
@@ -279,26 +323,34 @@ export function problems(d: AdventureDraft): string[] {
   if (d.enemies.length > LIMITS.maxEnemies) out.push(`An adventure can have at most ${LIMITS.maxEnemies} enemies.`)
   d.enemies.forEach((e, i) => {
     if (!e.name.trim()) out.push(`Enemy ${i + 1} needs a name.`)
-    for (const [label, n] of [['Defense', e.defense], ['Attack DC', e.attackDc], ['Will DC', e.willDc ?? 1], ['Resolve', e.resolve ?? 1]] as const) {
-      if (!Number.isInteger(n) || n < 1 || n > LIMITS.statMax) out.push(`Enemy ${i + 1}'s ${label} must be a whole number from 1 to ${LIMITS.statMax}.`)
+    for (const f of rules.foe.fields) {
+      const v = e[f.id]
+      if (f.type === 'number') {
+        if (f.optional && (v === null || v === undefined)) continue
+        const lo = f.min ?? 0
+        const hi = f.max ?? Number.MAX_SAFE_INTEGER
+        if (typeof v !== 'number' || !Number.isInteger(v) || v < lo || v > hi) out.push(`Enemy ${i + 1}'s ${f.label} must be a whole number from ${lo} to ${hi}.`)
+      } else if (f.type === 'text') {
+        if (typeof v === 'string' && v.trim().length > (f.max ?? LIMITS.lineMax)) out.push(`Enemy ${i + 1}'s ${f.label} can be at most ${f.max ?? LIMITS.lineMax} characters.`)
+      } else if (foeLines(e, f).length > LIMITS.maxTraits) {
+        out.push(`Enemy ${i + 1} can have at most ${LIMITS.maxTraits} ${f.label}.`)
+      }
     }
-    if (!Number.isInteger(e.grit) || e.grit < 1 || e.grit > LIMITS.statMax * 5) out.push(`Enemy ${i + 1}'s Grit must be a whole number from 1 to ${LIMITS.statMax * 5}.`)
-    if (badAttributes(e.attributes)) out.push(`Enemy ${i + 1}'s Attributes must be whole numbers from ${signed(FOE_ATTRIBUTES.min)} to ${signed(ATTRIBUTE_MAX)}.`)
-    if (e.traits.length > LIMITS.maxTraits || e.dread.length > LIMITS.maxTraits) out.push(`Enemy ${i + 1} can have at most ${LIMITS.maxTraits} traits and ${LIMITS.maxTraits} Dread abilities.`)
+    if (badAttributes(e.attributes)) out.push(`Enemy ${i + 1}'s Attributes must be whole numbers from ${signed(attributeMin)} to ${signed(ceiling)}.`)
   })
   if (d.npcs.length > LIMITS.maxNpcs) out.push(`An adventure can have at most ${LIMITS.maxNpcs} NPCs.`)
   d.npcs.forEach((n, i) => {
     if (!n.name.trim()) out.push(`NPC ${i + 1} needs a name.`)
-    if (badAttributes(n.attributes)) out.push(`NPC ${i + 1}'s Attributes must be whole numbers from ${signed(FOE_ATTRIBUTES.min)} to ${signed(ATTRIBUTE_MAX)}.`)
+    if (badAttributes(n.attributes)) out.push(`NPC ${i + 1}'s Attributes must be whole numbers from ${signed(attributeMin)} to ${signed(ceiling)}.`)
   })
   return out
-}
 
-function badAttributes(a: FoeAttributes | undefined): boolean {
-  return ATTRIBUTE_KEYS.some(k => {
-    const v = a?.[k] ?? 0
-    return !Number.isInteger(v) || v < FOE_ATTRIBUTES.min || v > ATTRIBUTE_MAX
-  })
+  function badAttributes(a: FoeAttributes | undefined): boolean {
+    return attributeKeys(rules).some(k => {
+      const v = a?.[k] ?? 0
+      return !Number.isInteger(v) || v < attributeMin || v > ceiling
+    })
+  }
 }
 
 export function levelRange(a: { levelMin: number; levelMax: number }): string {

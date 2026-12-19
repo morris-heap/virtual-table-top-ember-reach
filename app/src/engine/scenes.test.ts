@@ -5,10 +5,13 @@ import adventureData from '../../../data/adventure.json'
 import core from '../../../data/core.json'
 import type { Scene } from '../api/types.ts'
 import {
-  addCheck, addReward, addScene, checkLine, DIFFICULTIES, emptyAdventure, LIMITS, normaliseScene, problems, removeCheck, removeReward,
+  addCheck, addReward, addScene, checkLine, emptyAdventure, LIMITS, normaliseScene, problems, removeCheck, removeReward, rulesOf,
   setStageMap, stageLabel, stageMapOf, updateCheck, updateReward,
 } from './adventure.ts'
 import { parseImport } from './adventureImport.ts'
+
+const R = rulesOf()
+const DIFFICULTIES = R.checks.difficulties
 
 const MAP = '0b6f6a52-7a51-4f43-9d4c-2f7d1a0c9e11'
 /** A different number each call, so two new ids never collide (a fixed one would make newSceneId loop for ever). */
@@ -46,8 +49,8 @@ describe('checks and rewards in a scene', () => {
 
   it('reads a check as the GM calls it', () => {
     const hard = DIFFICULTIES.find(x => x.name === 'Hard')!
-    expect(checkLine({ id: 'c', label: 'x', attribute: 'Wits', skill: 'Notice', dc: hard.dc, kind: 'group' })).toBe(`Wits + Notice · DC ${hard.dc} Hard · group`)
-    expect(checkLine({ id: 'c', label: 'x', attribute: 'Spirit', skill: '', dc: hard.dc, kind: 'single' })).toBe(`Spirit · DC ${hard.dc} Hard`)
+    expect(checkLine({ id: 'c', label: 'x', attribute: 'Wits', skill: 'Notice', dc: hard.dc, kind: 'group' }, R)).toBe(`Wits + Notice · DC ${hard.dc} Hard · group`)
+    expect(checkLine({ id: 'c', label: 'x', attribute: 'Spirit', skill: '', dc: hard.dc, kind: 'single' }, R)).toBe(`Spirit · DC ${hard.dc} Hard`)
   })
 })
 

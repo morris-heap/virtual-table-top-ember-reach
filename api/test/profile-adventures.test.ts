@@ -1,8 +1,13 @@
 import bestiary from '../../data/bestiary.json'
 import npcLibrary from '../../data/npc-library.json'
 import { MemoryPortraits } from './portraits-helper.ts'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
+import adventureData from '../../data/adventure.json'
+import character from '../../data/character.json'
+import core from '../../data/core.json'
+import pocketwarden from '../../data/adventures/pocketwarden.json'
 import { parseAdventure, stageMapId, type AdventureDraft, type AdventureRecord } from '../src/adventure.ts'
+import { adventureRulesOf, registerAdventureRules, type AdventureRules } from '../src/gameset.ts'
 import { handle, type AdventureStore, type CharacterStore, type GameStore, type ProfileStore } from '../src/handler.ts'
 import { isPlayerId, newPlayerId, parseProfilePatch, type ProfilePatch, type ProfileRecord } from '../src/profile.ts'
 import { findInMemory, searchAllowance } from './profile-search-helper.ts'
@@ -235,7 +240,7 @@ describe('adventures', () => {
 describe('parseAdventure (values from /data)', () => {
   it('fills defaults for a minimal adventure', () => {
     expect(parseAdventure({ title: 'Tiny' })).toEqual({
-      title: 'Tiny', summary: '', levelMin: 1, levelMax: 10, visibility: 'private', scenes: [], hooks: [], enemies: [], npcs: [],
+      gameSet: 'emberreach', title: 'Tiny', summary: '', levelMin: 1, levelMax: 10, visibility: 'private', scenes: [], hooks: [], enemies: [], npcs: [],
     })
   })
 
@@ -294,5 +299,144 @@ describe('parseAdventure (values from /data)', () => {
     const a = parseAdventure({ ...hearth, title: '  Padded  ' })
     expect(a.title).toBe('Padded')
     expect(a.scenes.map(s => s.id)).toEqual(['village', 'vent'])
+  })
+})
+
+// A made-up GameSet with its own Attributes, skills, DCs, tiers and foe fields (VTTER-248). Nothing in it is
+// Emberreach's, so a save that passes proves the checks are read from the GameSet, not from fixed code.
+const SKY = 'skyreach-test'
+const skyRules: AdventureRules = {
+  levels: { min: 1, max: 5 },
+  attributes: ['Brawn', 'Nerve'],
+  checks: {
+    skillLists: [['Piloting'], ['Gunnery']],
+    attributeOnly: false,
+    difficulties: [{ name: 'Routine', dc: 6 }, { name: 'Tough', dc: 11 }],
+    default: { attribute: 'Nerve', skill: 'Piloting', difficulty: 'Routine' },
+  },
+  foe: {
+    tiers: ['grunt', 'ace'],
+    defaultTier: 'grunt',
+    attributeCaps: { min: 0, max: { grunt: 2, ace: 4 }, npcMax: 3 },
+    fields: [
+      { id: 'hull', label: 'Hull', type: 'number', min: 1, max: 50 },
+      { id: 'shields', label: 'Shields', type: 'number', min: 0, max: 9, optional: true },
+      { id: 'callsign', label: 'Callsign', type: 'text', max: 12 },
+      { id: 'quirks', label: 'Quirks', item: 'Quirk', type: 'lines' },
+    ],
+  },
+}
+
+const skyAdventure = (patch: Record<string, unknown> = {}) => ({
+  gameSet: SKY,
+  title: 'Dogfight over the Spire',
+  levelMin: 1,
+  levelMax: 5,
+  scenes: [{ id: 'spire', title: 'The spire', type: 'combat', checks: [{ id: 'roll', label: 'Barrel roll', attribute: 'Nerve', skill: 'Piloting', dc: 11 }], enemies: [{ id: 'ace', count: 1 }] }],
+  enemies: [{ id: 'ace', name: 'Red Kite', tier: 'ace', attributes: { brawn: 1, nerve: 4 }, hull: 30, callsign: 'Kite', quirks: ['Never retreats'] }],
+  npcs: [{ id: 'mech', name: 'Oil', attributes: { nerve: 3 } }],
+  ...patch,
+})
+
+describe('an adventure is written for one GameSet (VTTER-248)', () => {
+  let unregister = () => {}
+  afterEach(() => unregister())
+
+  it("saves an adventure for a made-up GameSet whose checks and foes use its own names", async () => {
+    unregister = registerAdventureRules(SKY, skyRules)
+    const { call } = world()
+    const put = await call('PUT', `/adventures/${ADV}`, { owner: A, body: skyAdventure() })
+    expect(put.status).toBe(200)
+    const saved = await put.json()
+    expect(saved.gameSet).toBe(SKY)
+    expect(saved.scenes[0].checks[0]).toMatchObject({ attribute: 'Nerve', skill: 'Piloting', dc: 11 })
+    // Its own fields, in its own order, and nothing of Emberreach's stat block.
+    expect(saved.enemies[0]).toEqual({
+      id: 'ace', name: 'Red Kite', tier: 'ace', attributes: { brawn: 1, nerve: 4 }, hull: 30, shields: null, callsign: 'Kite', quirks: ['Never retreats'],
+    })
+    expect(saved.npcs[0].attributes).toEqual({ brawn: 0, nerve: 3 })
+    expect((await (await call('GET', '/adventures', { owner: A })).json()).adventures[0]).toMatchObject({ id: ADV })
+  })
+
+  it("refuses what the made-up GameSet doesn't have, even where Emberreach has it", () => {
+    unregister = registerAdventureRules(SKY, skyRules)
+    const check = (c: Record<string, unknown>) => skyAdventure({ scenes: [{ id: 's', title: 'S', type: 'combat', checks: [{ id: 'c', label: 'x', attribute: 'Nerve', skill: 'Piloting', dc: 6, ...c }] }] })
+    expect(() => parseAdventure(check({}))).not.toThrow()
+    expect(() => parseAdventure(check({ attribute: 'Wits' }))).toThrow(/attribute must be one of: Brawn, Nerve/)
+    expect(() => parseAdventure(check({ skill: 'Notice' }))).toThrow(/skill/)
+    expect(() => parseAdventure(check({ skill: '' }))).toThrow(/skill/) // no Attribute-only Tests in this GameSet
+    expect(() => parseAdventure(check({ dc: 7 }))).toThrow(/must be one of 6, 11/)
+    expect(() => parseAdventure(check({ dc: 12 }))).toThrow(/from 6 to 11/)
+    expect(() => parseAdventure(skyAdventure({ levelMax: 6 }))).toThrow(/levelMax/)
+    const foe = (e: Record<string, unknown>) => skyAdventure({ scenes: [], enemies: [{ id: 'x', name: 'X', hull: 5, ...e }] })
+    expect(parseAdventure(foe({})).enemies[0].tier).toBe('grunt')
+    expect(() => parseAdventure(foe({ hull: undefined }))).toThrow(/hull/)
+    expect(() => parseAdventure(foe({ hull: 51 }))).toThrow(/hull/)
+    expect(() => parseAdventure(foe({ tier: 'boss' }))).toThrow(/tier/)
+    expect(() => parseAdventure(foe({ callsign: 'x'.repeat(13) }))).toThrow(/callsign/)
+    expect(() => parseAdventure(foe({ attributes: { nerve: 5 } }))).toThrow(/nerve/)
+    expect(() => parseAdventure(foe({ attributes: { brawn: -1 } }))).toThrow(/brawn/)
+    // Emberreach's foe fields mean nothing here: they are dropped, never stored.
+    expect(parseAdventure(foe({ grit: 9, dread: ['x'] })).enemies[0]).not.toHaveProperty('grit')
+  })
+
+  it('refuses a GameSet it has no adventure rules for', async () => {
+    expect(() => parseAdventure({ title: 'T', gameSet: 'no-such-game' })).toThrow(/not a game you can write adventures for/)
+    // Fissionbreak plays from Scenarios, not Adventures: it ships no adventure.json.
+    expect(adventureRulesOf('fissionbreak')).toBeUndefined()
+    const { call } = world()
+    expect((await call('PUT', `/adventures/${ADV}`, { owner: A, body: { ...hearth, gameSet: 'fissionbreak' } })).status).toBe(400)
+  })
+
+  it("keeps an adventure's GameSet: a save naming another is refused, and one saved before reads as the default", async () => {
+    unregister = registerAdventureRules(SKY, skyRules)
+    const { call, adventures } = world()
+    expect((await (await call('PUT', `/adventures/${ADV}`, { owner: A, body: hearth })).json()).gameSet).toBe('emberreach')
+    const moved = await call('PUT', `/adventures/${ADV}`, { owner: A, body: skyAdventure() })
+    expect(moved.status).toBe(400)
+    expect((await moved.json()).error).toMatch(/can't be changed/)
+    // Saved before VTTER-248: no gameSet at all. It is the default GameSet's, so a save in it goes through.
+    const { gameSet: _g, ...legacy } = adventures.rows.get(`${A}/${ADV}`)!
+    adventures.rows.set(`${A}/${ADV}`, legacy as AdventureRecord)
+    expect((await call('PUT', `/adventures/${ADV}`, { owner: A, body: { ...hearth, title: 'Again' } })).status).toBe(200)
+    expect((await call('PUT', `/adventures/${ADV}`, { owner: A, body: skyAdventure() })).status).toBe(400)
+  })
+
+  it('parses an Emberreach adventure exactly as before: same stat block keys, order and values', () => {
+    const d = parseAdventure({ ...pocketwarden, visibility: 'private' })
+    expect(d.gameSet).toBe('emberreach')
+    expect(d.enemies).toEqual(pocketwarden.enemies)
+    for (const e of d.enemies) {
+      expect(Object.keys(e)).toEqual(['id', 'name', 'tier', 'attributes', 'defense', 'grit', 'attackDc', 'damage', 'willDc', 'resolve', 'moves', 'traits', 'dread'])
+    }
+    expect(d.scenes.flatMap(s => s.checks)).toEqual(pocketwarden.scenes.flatMap(s => (s as { checks?: unknown[] }).checks ?? []))
+    // A minimal foe gets the same blanks it always did, and an old foe name is still renamed (VTTER-200).
+    const rat = parseAdventure(hearth).enemies[0]
+    expect(rat).toEqual({
+      id: 'rat', name: 'Bloatmice', tier: 'minion', attributes: { might: 0, grace: 0, wits: 0, lore: 0, spirit: 0, presence: 0 },
+      defense: 10, grit: 1, attackDc: 11, damage: '3', willDc: null, resolve: null, moves: '2', traits: [], dread: [],
+    })
+  })
+})
+
+describe("Emberreach's adventure rules point at the same /data numbers", () => {
+  const rules = adventureRulesOf('emberreach')!
+  it('names the Attributes, skills, DCs, levels, tiers and caps of /data', () => {
+    expect(rules.attributes).toEqual(core.attributes)
+    expect(rules.checks.skillLists.flat()).toEqual([...character.skills, ...character.weaponSkills])
+    expect(rules.checks.attributeOnly).toBe(true)
+    expect(rules.checks.difficulties).toEqual(core.difficulties)
+    expect(rules.levels).toEqual(character.levels)
+    expect(rules.foe.tiers).toEqual(adventureData.enemyTiers)
+    expect(rules.foe.tiers).toContain(rules.foe.defaultTier)
+    expect(rules.foe.attributeCaps).toEqual(adventureData.foeAttributes)
+    expect(rules.attributes).toContain(rules.checks.default.attribute)
+    expect(rules.checks.skillLists.flat()).toContain(rules.checks.default.skill)
+    expect(rules.checks.difficulties.map(d => d.name)).toContain(rules.checks.default.difficulty)
+  })
+  it("gives each foe field the maximum data/adventure.json's limits gave it (Grit: statMax × 5)", () => {
+    const { statMax, lineMax } = adventureData.limits
+    const max = Object.fromEntries(rules.foe.fields.map(f => [f.id, f.max]))
+    expect(max).toEqual({ defense: statMax, grit: statMax * 5, attackDc: statMax, damage: lineMax, willDc: statMax, resolve: statMax, moves: lineMax, traits: undefined, dread: undefined })
   })
 })

@@ -101,6 +101,23 @@ describe('migrating a hero to the v0.30 spell text (Soulless)', () => {
   })
 })
 
+describe("an adventure of another GameSet keeps its foes as written (VTTER-248)", () => {
+  it("renames and fills Attributes only in the default GameSet's adventures; scenes migrate in every GameSet", () => {
+    const old = foeRenames.foes as Record<string, { name: string }>
+    const oldName = Object.keys(old)[0]
+    const foe = { id: 'x', name: oldName, attributes: { brawn: 2 } }
+    const other = migrateAdventure({ gameSet: 'other', enemies: [foe], npcs: [{ id: 'n', attributes: {} }], scenes: [{ id: 's', text: 'GM only' }] })
+    expect(other.enemies).toEqual([foe])
+    expect(other.npcs).toEqual([{ id: 'n', attributes: {} }])
+    expect(other.scenes[0]).toMatchObject({ gmNotes: 'GM only', readAloud: '' })
+    for (const gameSet of [undefined, 'emberreach']) {
+      const mine = migrateAdventure({ gameSet, enemies: [foe] })
+      expect(mine.enemies[0].name).toBe(old[oldName].name)
+      expect(Object.keys(mine.enemies[0].attributes)).toEqual(expect.arrayContaining(core.attributes.map(a => a.toLowerCase())))
+    }
+  })
+})
+
 describe('migrating saved foes to the v0.30 bestiary (VTTER-200)', () => {
   const bestiaryNames = new Set(bestiary.enemies.map(e => e.name))
   const saved = {

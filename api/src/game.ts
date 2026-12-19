@@ -30,8 +30,8 @@ export interface GameDraft {
   listed: boolean
   /**
    * The GameSet the Game plays (ADR 0014 point 5; GameSet alignment, 2026-12-18). Fixed once made. A Game stored before
-   * it has none and reads as the default GameSet (`gameSetOfGame`). Adventures don't name one yet (VTTER-248), so every
-   * new Game is the default GameSet's.
+   * it has none and reads as the default GameSet (`gameSetOfGame`). The handler sets it from the Game's adventure
+   * (VTTER-248), and a Game only ever plays adventures of its own GameSet.
    */
   gameSet?: string
 }
@@ -90,5 +90,6 @@ export function parseGame(body: unknown): GameDraft {
 
   const name = text(b.name, 'name', { min: 1, max: limits.nameMax })
   if (!nameKey(name)) fail('name must have some text in it')
-  return { name, adventure: { source, id }, visibility, solo, listed, gameSet: DEFAULT_GAMESET }
+  // The adventure decides the GameSet; the handler sets it once it has read the adventure (VTTER-248).
+  return { name, adventure: { source, id }, visibility, solo, listed }
 }

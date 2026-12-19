@@ -2,9 +2,11 @@
 // wherever someone may read the whole adventure (its author, a friend it was shared with, a built-in's spoilers, the
 // GM of a Game). A player at the table never receives a scene: the API sends players only the adventure's summary.
 import type { Scene } from './api/types.ts'
-import { checkLine, normaliseScene, sceneLabel, stageLabel } from './engine/adventure.ts'
+import { checkLine, normaliseScene, sceneLabel, stageLabel, type AdventureRules } from './engine/adventure.ts'
 
-export default function SceneBody({ scene, mapName = () => undefined }: { scene: Scene; mapName?: (id: string) => string | undefined }) {
+export default function SceneBody({ scene, rules, mapName = () => undefined }: {
+  scene: Scene; rules: AdventureRules; mapName?: (id: string) => string | undefined
+}) {
   // An API not yet updated (the app and the API deploy apart) may still send a scene's one `text` field: it is GM notes.
   const s = normaliseScene(scene)
   return (
@@ -13,7 +15,7 @@ export default function SceneBody({ scene, mapName = () => undefined }: { scene:
       {s.gmNotes && <p><span className="muted">GM notes: </span>{s.gmNotes}</p>}
       {s.checks.length > 0 && (
         <ul className="muted" aria-label={`Checks in ${s.title}`}>
-          {s.checks.map(c => <li key={c.id}><b>{c.label}</b> · {checkLine(c)}</li>)}
+          {s.checks.map(c => <li key={c.id}><b>{c.label}</b> · {checkLine(c, rules)}</li>)}
         </ul>
       )}
       {s.rewards.length > 0 && (

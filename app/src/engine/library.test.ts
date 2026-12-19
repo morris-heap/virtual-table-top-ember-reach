@@ -53,7 +53,7 @@ describe('adding to an adventure', () => {
     const copy = enemyFromLibrary(BESTIARY[0])
     expect(copy).not.toHaveProperty('tags')
     expect(copy).not.toHaveProperty('levelMin')
-    copy.traits.push('edited')
+    ;(copy.traits as string[]).push('edited')
     expect(BESTIARY[0].traits).not.toContain('edited')
     expect(npcFromLibrary(NPC_LIBRARY[0])).not.toHaveProperty('tags')
   })

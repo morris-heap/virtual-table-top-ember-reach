@@ -2,7 +2,7 @@
 // their friend, for an adventure that isn't shared, and for one that doesn't exist, so all three read the same here.
 import { friendsApi } from './api/client.ts'
 import type { Auth } from './auth/useAuth.ts'
-import { levelRange, sceneLabel } from './engine/adventure.ts'
+import { levelRange, rulesOf, sceneLabel } from './engine/adventure.ts'
 import AdventureCast, { SceneWho } from './AdventureCast.tsx'
 import SceneBody from './SceneBody.tsx'
 import Link from './Link.tsx'
@@ -36,14 +36,14 @@ export default function FriendAdventure({ auth, playerId, id }: { auth: Auth; pl
           {a.scenes.map(s => (
             <li key={s.id} className="scene">
               <div className="scene-head"><b>{s.title}</b> <span className="chip-tag">{sceneLabel(s.type)}</span></div>
-              <SceneBody scene={s} />
+              <SceneBody scene={s} rules={rulesOf(a.gameSet)} />
               <SceneWho scene={s} enemies={a.enemies} npcs={a.npcs} />
             </li>
           ))}
         </ol>
       </section>
 
-      <AdventureCast enemies={a.enemies} npcs={a.npcs} />
+      <AdventureCast enemies={a.enemies} npcs={a.npcs} rules={rulesOf(a.gameSet)} />
 
       {a.hooks.length > 0 && (
         <section className="panel" aria-labelledby="hooks-title">

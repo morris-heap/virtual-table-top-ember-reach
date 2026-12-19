@@ -99,7 +99,8 @@ export function parseSaga(body: unknown): SagaDraft {
 }
 
 /** The GameSet an adventure belongs to. One saved before adventures named theirs is the default one's. */
-export const gameSetOfAdventure = (a: { gameSet?: string }) => a.gameSet ?? SAGA.defaultGameSet
+/** The GameSet of an adventure: absent on one saved before VTTER-248, which is the default one. */
+export { gameSetOfAdventure } from './adventure.ts'
 
 /** Field by field, so `ownerId`, `kind` and anything stored later never leave the API. */
 export function sagaSummary(r: Pick<SagaRecord, 'id' | 'title' | 'summary' | 'gameSet' | 'visibility' | 'adventures' | 'updatedAt'>): SagaSummary {

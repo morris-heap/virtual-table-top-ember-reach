@@ -2,12 +2,14 @@
 // They used to be bundled into the app, which put every scene and secret in every browser. Add a new file here only:
 // the app reads the list from `GET /built-ins`.
 import pocketwarden from '../../data/adventures/pocketwarden.json'
-import type { Enemy, Npc, Scene } from './adventure.ts'
+import { gameSetOfAdventure, type Enemy, type Npc, type Scene } from './adventure.ts'
 import { builtInId, migrateAdventure } from './migrate.ts'
 
 /** A built-in adventure in full: scenes, foes, NPCs with their secrets. Only a GM, a solo player or the spoiler button gets this. */
 export interface BuiltInAdventure {
   id: string
+  /** The GameSet it is written for (VTTER-248). A file that names none is the default GameSet's. */
+  gameSet: string
   title: string
   summary: string
   levelMin: number
@@ -21,10 +23,12 @@ export interface BuiltInAdventure {
 }
 
 /** What anyone may read of a built-in adventure before choosing it: no scenes, foes, NPCs or hooks. */
-export type BuiltInSummary = Pick<BuiltInAdventure, 'id' | 'title' | 'summary' | 'levelMin' | 'levelMax' | 'hours' | 'soloPlayable'>
+export type BuiltInSummary = Pick<BuiltInAdventure, 'id' | 'gameSet' | 'title' | 'summary' | 'levelMin' | 'levelMax' | 'hours' | 'soloPlayable'>
 
 // A file may still write a scene's one `text` field (VTTER-222): it is read as GM notes, as a saved adventure's is.
-const ALL: BuiltInAdventure[] = [pocketwarden].map(a => migrateAdventure(a as unknown as BuiltInAdventure))
+const ALL: BuiltInAdventure[] = [pocketwarden]
+  .map(a => migrateAdventure(a as unknown as BuiltInAdventure))
+  .map(a => ({ ...a, gameSet: gameSetOfAdventure(a) }))
 
 /** Ids of the built-in adventures. Old ids are in `BUILT_IN_ALIASES` (migrate.ts). */
 export const BUILT_IN_IDS: string[] = ALL.map(a => a.id)
@@ -37,7 +41,7 @@ export function findBuiltIn(slug: string): BuiltInAdventure | undefined {
 
 /** Field by field, so a note in the data file (like `$comment`) or anything added later never rides along. */
 export function builtInSummary(a: BuiltInAdventure): BuiltInSummary {
-  return { id: a.id, title: a.title, summary: a.summary, levelMin: a.levelMin, levelMax: a.levelMax, hours: a.hours, soloPlayable: a.soloPlayable }
+  return { id: a.id, gameSet: a.gameSet, title: a.title, summary: a.summary, levelMin: a.levelMin, levelMax: a.levelMax, hours: a.hours, soloPlayable: a.soloPlayable }
 }
 
 /** The whole adventure, field by field. */

@@ -1,17 +1,6 @@
 {
   "$comment": "Shared code written before the GameSet guard (locked rule 2026-12-18) that still names a game word or imports a game's /data file. Each entry is work to do under its ticket, not permission: CI fails if a file gains a word or file not listed here, and fails on an entry the code no longer needs, so this list only shrinks. Never add to it; read the value from the GameSet instead. Remove stale entries with node tools/gameset-guard/check.mjs --prune.",
   "files": {
-    "api/src/adventure.ts": {
-      "ticket": "VTTER-248",
-      "words": [
-        "Grit",
-        "Dread"
-      ],
-      "data": [
-        "core.json",
-        "character.json"
-      ]
-    },
     "api/src/built-in.ts": {
       "ticket": "VTTER-252",
       "words": [
@@ -117,29 +106,6 @@
       ],
       "data": []
     },
-    "app/src/AdventureCast.tsx": {
-      "ticket": "VTTER-248",
-      "words": [
-        "Grit",
-        "Dread"
-      ],
-      "data": []
-    },
-    "app/src/AdventureEditor.tsx": {
-      "ticket": "VTTER-248",
-      "words": [
-        "Grit",
-        "Dread"
-      ],
-      "data": []
-    },
-    "app/src/AdventureLibrary.tsx": {
-      "ticket": "VTTER-248",
-      "words": [
-        "Soulless"
-      ],
-      "data": []
-    },
     "app/src/api/types.ts": {
       "ticket": "VTTER-250",
       "words": [
@@ -210,25 +176,6 @@
       "data": [
         "character.json"
       ]
-    },
-    "app/src/engine/adventure.ts": {
-      "ticket": "VTTER-248",
-      "words": [
-        "Grit",
-        "Dread"
-      ],
-      "data": [
-        "core.json",
-        "character.json"
-      ]
-    },
-    "app/src/engine/adventureImport.ts": {
-      "ticket": "VTTER-248",
-      "words": [
-        "Grit",
-        "Dread"
-      ],
-      "data": []
     },
     "app/src/engine/dice.ts": {
       "ticket": "VTTER-251",

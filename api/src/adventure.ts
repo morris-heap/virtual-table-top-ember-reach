@@ -1,21 +1,36 @@
 // A user-written adventure (data/adventure.json) and its validation. Adventures are private to their
 // owner for now: only visibilities listed in `liveVisibilities` are accepted (sharing comes with VTTER-72/73).
+// An adventure is written for one GameSet (VTTER-248), fixed once made. What its checks may name and the fields of
+// its foe stat blocks come from that GameSet's adventure rules (data/gamesets/<id>/adventure.json): this file names
+// no game.
 import adventureData from '../../data/adventure.json'
-import character from '../../data/character.json'
-import core from '../../data/core.json'
+import mapData from '../../data/map.json'
+import { adventureRulesOf, type AdventureRules, type FoeField } from './gameset.ts'
 import { migrateAdventure, migrateScene } from './migrate.ts'
-import { ATTRIBUTES, fail, int, list, obj, oneOf, text, type AttributeKey } from './sheet.ts'
+import { fail, int, list, obj, oneOf, text } from './sheet.ts'
 
-const { statMax, lineMax, nameMax, maxTraits } = adventureData.limits
+const { lineMax, nameMax, maxTraits } = adventureData.limits
 
 const { limits } = adventureData
 
-/** A foe's or NPC's six Attributes (rules/gm-guide.md §2.1). Wits sets a foe group's hand (core rules §6.1). */
-export type FoeAttributes = Record<AttributeKey, number>
+/** The GameSet an adventure is for when it names none: every adventure saved before VTTER-248, and the built-ins. */
+export const DEFAULT_ADVENTURE_GAMESET: string = mapData.defaultGameSet
 
-const { min: attributeMin, max: tierMax, npcMax } = adventureData.foeAttributes
+/** The GameSet an adventure is for: its own, or the default for one saved before adventures named one. */
+export const gameSetOfAdventure = (a: { gameSet?: string }) => a.gameSet ?? DEFAULT_ADVENTURE_GAMESET
+
+/** A foe's or NPC's Attributes, keyed by the GameSet's Attribute names in lowercase (rules/gm-guide.md §2.1). */
+export type FoeAttributes = Record<string, number>
+
+/** The value of one of a foe block's GameSet fields: a number (or null when optional and blank), text or lines. */
+export type FoeValue = number | string | string[] | null
+
+/** The stored key of each of a GameSet's Attributes. */
+export const attributeKeys = (rules: Pick<AdventureRules, 'attributes'>) => rules.attributes.map(a => a.toLowerCase())
+
 /** The API takes any value up to the largest tier cap; the editor warns above a tier's own cap (decision 2026-12-18). */
-const attributeMax = Math.max(npcMax, ...Object.values(tierMax))
+export const attributeCeiling = (rules: Pick<AdventureRules, 'foe'>) =>
+  Math.max(rules.foe.attributeCaps.npcMax, ...Object.values(rules.foe.attributeCaps.max))
 
 export interface Scene {
   /** Stable id chosen by the client, unique within the adventure. */
@@ -69,25 +84,16 @@ export function stageMapId(scene: Pick<Scene, 'stage'>): string | null {
   return scene.stage?.kind === 'map' ? scene.stage.map.id : null
 }
 
-/** A foe stat block (rules/gm-guide.md §2). Numbers are DCs the heroes roll against: foes have no dice. */
-export interface Enemy {
+/**
+ * A foe stat block (rules/gm-guide.md §2). Its own fields (the GameSet's `foe.fields`) are stored as top-level keys,
+ * so a block saved before VTTER-248 reads exactly as it did.
+ */
+export type Enemy = {
   id: string
   name: string
   tier: string
   attributes: FoeAttributes
-  defense: number
-  grit: number
-  attackDc: number
-  /** Free text, like "5" or "7 x2" or "8 bite + 4 burning". */
-  damage: string
-  /** Only for foes with mental attacks. */
-  willDc: number | null
-  /** Only when it differs from Defense. */
-  resolve: number | null
-  moves: string
-  traits: string[]
-  dread: string[]
-}
+} & { [field: string]: FoeValue | FoeAttributes }
 
 export interface Npc {
   id: string
@@ -101,6 +107,8 @@ export interface Npc {
 }
 
 export interface AdventureDraft {
+  /** The GameSet it is written for (VTTER-248), fixed once made. */
+  gameSet: string
   title: string
   summary: string
   levelMin: number
@@ -135,7 +143,8 @@ export function playerViewOfAdventure(a: Pick<AdventureDraft, 'title' | 'summary
   return { title: a.title, summary: a.summary, levelMin: a.levelMin, levelMax: a.levelMax }
 }
 
-export type AdventureSummary = Pick<AdventureRecord, 'id' | 'title' | 'summary' | 'levelMin' | 'levelMax' | 'visibility' | 'updatedAt'>
+/** `gameSet` is absent on an adventure saved before VTTER-248: the default one. */
+export type AdventureSummary = Pick<AdventureRecord, 'id' | 'title' | 'summary' | 'levelMin' | 'levelMax' | 'visibility' | 'updatedAt'> & { gameSet?: string }
 
 const SCENE_ID = /^[a-z0-9][a-z0-9-]{0,39}$/
 
@@ -151,43 +160,45 @@ function parseId(v: unknown, field: string): string {
   if (!SCENE_ID.test(id)) fail(`${field} must be lowercase letters, digits and dashes`)
   return id
 }
-function optInt(v: unknown, field: string): number | null {
-  return v === undefined || v === null ? null : int(v, field, 1, statMax)
-}
-/** Six whole numbers; a missing object or Attribute is 0, so blocks saved before VTTER-180 still parse. */
-function parseAttributes(v: unknown, field: string): FoeAttributes {
+/** One whole number per GameSet Attribute; a missing object or Attribute is 0, so blocks saved before VTTER-180 parse. */
+function parseAttributes(v: unknown, field: string, rules: AdventureRules): FoeAttributes {
   const o = v === undefined || v === null ? {} : obj(v, field)
-  const out = {} as FoeAttributes
-  for (const a of ATTRIBUTES) out[a] = int(o[a], `${field}.${a}`, attributeMin, attributeMax, 0)
+  const out: FoeAttributes = {}
+  const ceiling = attributeCeiling(rules)
+  for (const a of attributeKeys(rules)) out[a] = int(o[a], `${field}.${a}`, rules.foe.attributeCaps.min, ceiling, 0)
   return out
 }
 const lines = (v: unknown, field: string) => list(v, field, maxTraits).map((t, i) => text(t, `${field}[${i}]`, { min: 1, max: lineMax }))
 
-function parseEnemies(v: unknown): Enemy[] {
+/** One of the GameSet's foe fields, by its type. A number is required unless it is `optional` (then blank is null). */
+function parseFoeField(v: unknown, field: string, def: FoeField): FoeValue {
+  switch (def.type) {
+    case 'number':
+      if (def.optional && (v === undefined || v === null)) return null
+      return int(v, field, def.min ?? 0, def.max ?? Number.MAX_SAFE_INTEGER)
+    case 'text': return text(v, field, { max: def.max ?? lineMax })
+    case 'lines': return lines(v, field)
+  }
+}
+
+function parseEnemies(v: unknown, rules: AdventureRules): Enemy[] {
   const out = list(v, 'enemies', limits.maxEnemies).map((e, i): Enemy => {
     const f = `enemies[${i}]`
     const o = obj(e, f)
-    return {
+    const enemy: Enemy = {
       id: parseId(o.id, `${f}.id`),
       name: text(o.name, `${f}.name`, { min: 1, max: nameMax }),
-      tier: oneOf(o.tier, `${f}.tier`, adventureData.enemyTiers, 'standard'),
-      attributes: parseAttributes(o.attributes, `${f}.attributes`),
-      defense: int(o.defense, `${f}.defense`, 1, statMax),
-      grit: int(o.grit, `${f}.grit`, 1, statMax * 5),
-      attackDc: int(o.attackDc, `${f}.attackDc`, 1, statMax),
-      damage: text(o.damage, `${f}.damage`, { max: lineMax }),
-      willDc: optInt(o.willDc, `${f}.willDc`),
-      resolve: optInt(o.resolve, `${f}.resolve`),
-      moves: text(o.moves, `${f}.moves`, { max: lineMax }),
-      traits: lines(o.traits, `${f}.traits`),
-      dread: lines(o.dread, `${f}.dread`),
+      tier: oneOf(o.tier, `${f}.tier`, rules.foe.tiers, rules.foe.defaultTier),
+      attributes: parseAttributes(o.attributes, `${f}.attributes`, rules),
     }
+    for (const def of rules.foe.fields) enemy[def.id] = parseFoeField(o[def.id], `${f}.${def.id}`, def)
+    return enemy
   })
   ids('enemies', out)
   return out
 }
 
-function parseNpcs(v: unknown): Npc[] {
+function parseNpcs(v: unknown, rules: AdventureRules): Npc[] {
   const out = list(v, 'npcs', limits.maxNpcs).map((n, i): Npc => {
     const f = `npcs[${i}]`
     const o = obj(n, f)
@@ -196,7 +207,7 @@ function parseNpcs(v: unknown): Npc[] {
       name: text(o.name, `${f}.name`, { min: 1, max: nameMax }),
       role: text(o.role, `${f}.role`, { max: lineMax }),
       attitude: oneOf(o.attitude, `${f}.attitude`, adventureData.npcAttitudes, 'neutral'),
-      attributes: parseAttributes(o.attributes, `${f}.attributes`),
+      attributes: parseAttributes(o.attributes, `${f}.attributes`, rules),
       description: text(o.description, `${f}.description`, { max: limits.textMax }),
       secret: text(o.secret, `${f}.secret`, { max: limits.textMax }),
     }
@@ -228,10 +239,12 @@ function sceneNpcs(v: unknown, field: string, known: Set<string>): string[] {
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
-const DCS = core.difficulties.map(d => d.dc)
-const SKILLS = ['', ...character.skills, ...character.weaponSkills]
+/** The skills a check may name in a GameSet: '' is an Attribute-only Test, when the GameSet has them. */
+export const checkSkills = (rules: AdventureRules) => [...(rules.checks.attributeOnly ? [''] : []), ...rules.checks.skillLists.flat()]
 
-function sceneChecks(v: unknown, field: string): SceneCheck[] {
+function sceneChecks(v: unknown, field: string, rules: AdventureRules): SceneCheck[] {
+  const DCS = rules.checks.difficulties.map(d => d.dc)
+  const skills = checkSkills(rules)
   const out = list(v, field, limits.maxSceneChecks).map((x, i): SceneCheck => {
     const f = `${field}[${i}]`
     const o = obj(x, f)
@@ -240,8 +253,8 @@ function sceneChecks(v: unknown, field: string): SceneCheck[] {
     return {
       id: parseId(o.id, `${f}.id`),
       label: text(o.label, `${f}.label`, { min: 1, max: limits.checkLabelMax }),
-      attribute: oneOf(o.attribute, `${f}.attribute`, core.attributes, core.attributes[0]),
-      skill: oneOf(o.skill, `${f}.skill`, SKILLS, ''),
+      attribute: oneOf(o.attribute, `${f}.attribute`, rules.attributes, rules.attributes[0]),
+      skill: oneOf(o.skill, `${f}.skill`, skills, skills[0]),
       dc,
       kind: oneOf(o.kind, `${f}.kind`, adventureData.checkKinds, 'single') as SceneCheck['kind'],
     }
@@ -289,7 +302,10 @@ function sceneStage(v: unknown, field: string): StageItem {
 
 export function parseAdventure(body: unknown): AdventureDraft {
   const b = obj(body, 'body')
-  const { min, max } = character.levels
+  const gameSet = text(b.gameSet ?? DEFAULT_ADVENTURE_GAMESET, 'gameSet', { min: 1, max: 40 })
+  const rules = adventureRulesOf(gameSet)
+  if (!rules) fail(`gameSet "${gameSet}" is not a game you can write adventures for`)
+  const { min, max } = rules.levels
   const levelMin = int(b.levelMin, 'levelMin', min, max, min)
   const levelMax = int(b.levelMax, 'levelMax', min, max, max)
   if (levelMin > levelMax) fail('levelMin cannot be higher than levelMax')
@@ -298,8 +314,8 @@ export function parseAdventure(body: unknown): AdventureDraft {
   if (!adventureData.liveVisibilities.includes(visibility)) fail(`visibility "${visibility}" is not available yet`)
 
   // A save from a tab that still runs the old app may carry the old foe names (VTTER-200).
-  const enemies = migrateAdventure({ enemies: parseEnemies(b.enemies) }).enemies
-  const npcs = parseNpcs(b.npcs)
+  const enemies = migrateAdventure({ gameSet, enemies: parseEnemies(b.enemies, rules) }).enemies
+  const npcs = parseNpcs(b.npcs, rules)
   const enemyIds = new Set(enemies.map(e => e.id))
   const npcIds = new Set(npcs.map(n => n.id))
 
@@ -317,7 +333,7 @@ export function parseAdventure(body: unknown): AdventureDraft {
       type: oneOf(o.type, `scenes[${i}].type`, adventureData.sceneTypes, adventureData.sceneTypes[0]),
       readAloud: text(o.readAloud, `scenes[${i}].readAloud`, { max: limits.readAloudMax }),
       gmNotes: text(o.gmNotes, `scenes[${i}].gmNotes`, { max: limits.gmNotesMax }),
-      checks: sceneChecks(o.checks, `scenes[${i}].checks`),
+      checks: sceneChecks(o.checks, `scenes[${i}].checks`, rules),
       rewards: sceneRewards(o.rewards, `scenes[${i}].rewards`),
       enemies: sceneEnemies(o.enemies, `scenes[${i}].enemies`, enemyIds),
       npcs: sceneNpcs(o.npcs, `scenes[${i}].npcs`, npcIds),
@@ -326,6 +342,7 @@ export function parseAdventure(body: unknown): AdventureDraft {
   })
 
   return {
+    gameSet,
     title: text(b.title, 'title', { min: 1, max: limits.titleMax }),
     summary: text(b.summary, 'summary', { max: limits.summaryMax }),
     levelMin,

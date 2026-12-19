@@ -56,6 +56,24 @@ describe('foe and NPC Attributes in the editor', () => {
   })
 })
 
+describe("the foe stat block's GameSet fields (VTTER-248)", () => {
+  it('edits a number field and a lines field from the GameSet, and saves them with the adventure\'s GameSet', async () => {
+    render(<AdventureEditor auth={{} as never} id="old" />)
+    const [number, , , , optional] = (await import('./engine/adventure.ts')).rulesOf().foe.fields
+    fireEvent.change(await screen.findByLabelText(number.label), { target: { value: '21' } })
+    fireEvent.change(screen.getByLabelText(`${optional.label} (optional)`), { target: { value: '' } })
+    const lines = (await import('./engine/adventure.ts')).rulesOf().foe.fields.filter(f => f.type === 'lines')
+    fireEvent.change(screen.getByLabelText(`${lines[0].label} (one per line)`), { target: { value: 'One\n \nTwo' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save adventure' }))
+    await waitFor(() => expect(save).toHaveBeenCalledOnce())
+    const draft = save.mock.calls[0][1] as Record<string, unknown> & { enemies: Record<string, unknown>[] }
+    expect(draft.gameSet).toBe('emberreach') // saved before VTTER-248: the default GameSet
+    expect(draft.enemies[0][number.id]).toBe(21)
+    expect(draft.enemies[0][optional.id]).toBeNull()
+    expect(draft.enemies[0][lines[0].id]).toEqual(['One', 'Two'])
+  })
+})
+
 describe('a scene for play in the editor (VTTER-222)', () => {
   const MAP_ID = '0b6f6a52-7a51-4f43-9d4c-2f7d1a0c9e11'
 

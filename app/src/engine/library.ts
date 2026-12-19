@@ -4,7 +4,8 @@ import bestiary from '../../../data/bestiary.json'
 import npcLibrary from '../../../data/npc-library.json'
 import type { Enemy, Npc } from '../api/types.ts'
 
-export interface LibraryEnemy extends Enemy { levelMin: number; levelMax: number; tags: string[] }
+/** A library foe: written in the default GameSet's stat block (VTTER-248), so its lines are known lists. */
+export type LibraryEnemy = Enemy & { levelMin: number; levelMax: number; tags: string[]; traits: string[]; dread: string[] }
 export interface LibraryNpc extends Npc { tags: string[] }
 
 export const BESTIARY = bestiary.enemies as LibraryEnemy[]
