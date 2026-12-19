@@ -55,7 +55,7 @@ export function Editor({ initial, onSave }: { initial: MapDoc; onSave(map: Omit<
   // The grid is hidden for viewing and shows while painting; this keeps it on all the time.
   const [gridOn, setGridOn] = useState(false)
   const [kind, setKind] = useState<Kind>('space')
-  const [type, setType] = useState(typesOfKind('space')[0].id)
+  const [type, setType] = useState(typesOfKind('space', initial.gameSet)[0]?.id ?? '')
   // The material the next object is made of. Null follows the chosen type's own.
   const [material, setMaterial] = useState<string | null>(null)
   // The next object's variant (an oak, a deer) and, for a Static Object, its size (VTTER-207).
@@ -71,7 +71,7 @@ export function Editor({ initial, onSave }: { initial: MapDoc; onSave(map: Omit<
 
   const paint = useMemo(() => paintOf(doc), [doc])
   const selected = doc.objects.find(o => o.id === selectedId) ?? null
-  const edgeTarget = selected ? onEdges(selected) : false
+  const edgeTarget = selected ? onEdges(selected, doc.gameSet) : false
   const shapeTools = selected ? toolsFor(selected) : []
   // A shape tool the selected object can't use goes back to Select.
   const activeTool: Tool = (tool === 'select' || tool === 'paint' || tool === 'erase' || shapeTools.includes(tool)) ? tool : 'select'
@@ -93,7 +93,8 @@ export function Editor({ initial, onSave }: { initial: MapDoc; onSave(map: Omit<
     if (selectedId && !prev.objects.some(o => o.id === selectedId)) setSelectedId(null)
   }
 
-  const ownMaterial = typeDef(type)?.material ?? 'none'
+  const label = (o: MapObject) => objectLabel(o, doc.gameSet)
+  const ownMaterial = typeDef(type, doc.gameSet)?.material ?? 'none'
 
   /** Picking another type goes back to that type's own material. */
   function pickType(id: string) {
@@ -104,7 +105,7 @@ export function Editor({ initial, onSave }: { initial: MapDoc; onSave(map: Omit<
 
   function pickKind(k: Kind) {
     setKind(k)
-    pickType(typesOfKind(k)[0].id)
+    pickType(typesOfKind(k, doc.gameSet)[0]?.id ?? '')
   }
 
   /** New objects sit on the selected Enclosure, or on whatever the selected object sits on. */
@@ -166,13 +167,13 @@ export function Editor({ initial, onSave }: { initial: MapDoc; onSave(map: Omit<
     if (!selected) return
     // Switching between a hex type and an edge type changes what `at` means, so its hexes are cleared.
     const next = { ...selected, ...patch }
-    if (patch.type && onEdges(next) !== onEdges(selected)) patch = { ...patch, at: [] }
+    if (patch.type && onEdges(next, doc.gameSet) !== onEdges(selected, doc.gameSet)) patch = { ...patch, at: [] }
     change(updateObject(doc, selected.id, patch))
   }
 
   function removeSelected() {
     if (!selected) return
-    if (!window.confirm(`Remove “${objectLabel(selected)}”? What sits on it moves down a layer.`)) return
+    if (!window.confirm(`Remove “${label(selected)}”? What sits on it moves down a layer.`)) return
     change(removeObject(doc, selected.id))
     setSelectedId(null)
   }
@@ -224,7 +225,7 @@ export function Editor({ initial, onSave }: { initial: MapDoc; onSave(map: Omit<
           <input value={doc.name} maxLength={MAP_LIMITS.nameMax} onChange={e => change({ ...doc, name: e.target.value }, false)} />
         </label>
         <p className="muted">Game: {gameSetOf(doc.gameSet).label}. A map keeps the game it was made for.</p>
-        <p className="muted">{sizeDef(doc.size)?.label} · {doc.width}×{doc.height} hexes. 1 hex = 1 zone. Difficult costs {difficultCost(gameSetOf(doc.gameSet))} zones to enter.</p>
+        <p className="muted">{sizeDef(doc.size)?.label} · {doc.width}×{doc.height} hexes. {gameSetOf(doc.gameSet).scale?.replace('{cost}', String(difficultCost(gameSetOf(doc.gameSet))))}</p>
         <p className="muted">Select an object in the layers, or tap the map with Select, to edit it.</p>
       </div>
     )
@@ -260,7 +261,7 @@ export function Editor({ initial, onSave }: { initial: MapDoc; onSave(map: Omit<
           <label className="field map-type">
             <span>Type</span>
             <select value={type} onChange={e => pickType(e.target.value)}>
-              {typesOfKind(kind).map(t => <option key={t.id} value={t.id}>{t.label}</option>)}
+              {typesOfKind(kind, doc.gameSet).map(t => <option key={t.id} value={t.id}>{t.label}</option>)}
             </select>
           </label>
           {picksMaterial(kind) && (
@@ -268,15 +269,15 @@ export function Editor({ initial, onSave }: { initial: MapDoc; onSave(map: Omit<
               <span>Material</span>
               <select value={material ?? ownMaterial} onChange={e => { setMaterial(e.target.value); setVariant(undefined) }}>
                 {materialsOf(gameSetOf(doc.gameSet)).map(m => (
-                  <option key={m.id} value={m.id}>{m.label}{m.id === ownMaterial ? ` (${typeDef(type)?.label}'s own)` : ''}</option>
+                  <option key={m.id} value={m.id}>{m.label}{m.id === ownMaterial ? ` (${typeDef(type, doc.gameSet)?.label}'s own)` : ''}</option>
                 ))}
               </select>
             </label>
           )}
-          <VariantSelect object={{ kind, type, material: material ?? undefined }} value={variant} onChange={setVariant} />
+          <VariantSelect gameSet={doc.gameSet} object={{ kind, type, material: material ?? undefined }} value={variant} onChange={setVariant} />
           {kind === 'static' && <SizeSelect value={size} onChange={setSize} />}
-          <button type="button" className="account-btn" onClick={add} disabled={doc.objects.length >= MAP_LIMITS.objects}>
-            Add {typeDef(type)?.label ?? type}
+          <button type="button" className="account-btn" onClick={add} disabled={!type || doc.objects.length >= MAP_LIMITS.objects}>
+            Add {typeDef(type, doc.gameSet)?.label ?? type}
           </button>
           <span className="spacer" />
           <div className="map-row" role="group" aria-label="Tool">
@@ -299,18 +300,18 @@ export function Editor({ initial, onSave }: { initial: MapDoc; onSave(map: Omit<
         {activeTool !== 'select' && !selected && <p className="notice" role="status">Add or select an object first, then paint its hexes.</p>}
         {(activeTool === 'paint' || activeTool === 'erase') && selected && (
           <p className="muted">
-            Painting {objectLabel(selected)}{edgeTarget ? ' on the edges between hexes' : ''}.
-            {selected.type === 'door' ? ' Paint joined edges for a double door.' : ''}
+            Painting {label(selected)}{edgeTarget ? ' on the edges between hexes' : ''}.
+            {typeDef(selected.type, doc.gameSet)?.symbol === 'panel' ? ` Paint joined edges for a double ${typeDef(selected.type, doc.gameSet)!.label.toLowerCase()}.` : ''}
             {selected.shape ? ' It has a drawn shape, which painting removes.' : ''} Two fingers pan and zoom.
           </p>
         )}
         {activeTool in SHAPE_TOOLS && selected && (
           <p className="muted">
-            Drawing {objectLabel(selected)}. {SHAPE_TOOLS[activeTool as ShapeTool].hint} The hexes it covers are worked out for you.
+            Drawing {label(selected)}. {SHAPE_TOOLS[activeTool as ShapeTool].hint} The hexes it covers are worked out for you.
           </p>
         )}
         {activeTool === 'select' && selected?.shape && (
-          <p className="muted">Drag a handle to change {objectLabel(selected)}'s shape. Tinted: what it covers for movement and sight.</p>
+          <p className="muted">Drag a handle to change {label(selected)}'s shape. Tinted: what it covers for movement and sight.</p>
         )}
       </div>
 

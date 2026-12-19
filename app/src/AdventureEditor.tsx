@@ -13,6 +13,7 @@ import { libraryOf } from './engine/library.ts'
 import GameSetTag from './GameSetTag.tsx'
 import { EnemyLibrary, NpcLibrary } from './AdventureLibrary.tsx'
 import AdventureImport from './AdventureImport.tsx'
+import { DEFAULT_GAME_SET } from './engine/gameSets.ts'
 import SceneFields, { type MapChoice } from './SceneFields.tsx'
 import Link from './Link.tsx'
 import { navigate } from './nav.ts'
@@ -203,7 +204,7 @@ function EditorForm({ initial, savedId, canShare, maps }: { initial: AdventureDr
                   </select>
                 </label>
               </div>
-              <SceneFields draft={draft} scene={s} n={i + 1} maps={maps} change={change} />
+              <SceneFields draft={draft} scene={s} n={i + 1} maps={maps?.filter(m => m.gameSet === draft.gameSet) ?? null} change={change} />
               {draft.enemies.length + draft.npcs.length === 0
                 ? <p className="muted">Add NPCs and enemies below, then choose who is in this scene.</p>
                 : (
@@ -357,7 +358,7 @@ export default function AdventureEditor({ auth, id }: { auth: Auth; id: string }
   const canShare = profile.state.status === 'ready' && profile.state.data.gameMaster
   // My maps, for each scene's stage picker (VTTER-222). A failure leaves the picker with what the scenes already name.
   const maps = useLoad(mapsApi.list)
-  const mapChoices = maps.state.status === 'ready' ? maps.state.data.maps.map(m => ({ id: m.id, name: m.name })) : null
+  const mapChoices = maps.state.status === 'ready' ? maps.state.data.maps.map(m => ({ id: m.id, name: m.name, gameSet: m.gameSet ?? DEFAULT_GAME_SET })) : null
 
   return (
     <Shell auth={auth}>

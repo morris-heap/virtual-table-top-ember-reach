@@ -108,7 +108,6 @@ describe('Emberreach coverage', () => {
   const creation = json('../../../data/creation.json')
   const character = json('../../../data/character.json')
   const core = json('../../../data/core.json')
-  const map = json('../../../data/map.json')
   const gameSet = json('../../../data/gamesets/emberreach/map.json')
 
   it('has no problems', () => {
@@ -178,7 +177,7 @@ describe('Emberreach coverage', () => {
       expect(tables[`material-${id}`].rows[id]).toEqual({ ...gives.all, ...gives.ground })
     }
     expect(tables.movement.rows.difficult).toEqual({ cost: core.movement.difficultCost, cap: core.movement.difficultCap })
-    const traps = map.types.filter((type: any) => type.props?.hazard)
+    const traps = gameSet.types.filter((type: any) => type.props?.hazard)
     expect(traps.length).toBeGreaterThan(0)
     for (const trap of traps) {
       const rule = JSON.stringify(area('terrain').items.find((i) => i.id === `trap-${trap.id}`)!.rule)
@@ -186,6 +185,6 @@ describe('Emberreach coverage', () => {
       expect(rule).toContain(`s < ${trap.props.hazard.dodge}`)
       expect(rule).toContain(`"every":"${trap.props.hazard.every}"`)
     }
-    for (const type of map.types.filter((t: any) => t.props)) expect(tables['type-defaults'].rows[type.id]).toEqual(type.props)
+    for (const type of gameSet.types.filter((t: any) => t.props)) expect(tables['type-defaults'].rows[type.id]).toEqual(type.props)
   })
 })

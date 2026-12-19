@@ -159,10 +159,11 @@ async function checkGameSet(filePath, input, cwd) {
   const allow = g.readAllow();
   const words = g.gameWords(root).map((w) => w.word);
   const files = g.gameSets(root).flatMap((s) => s.data);
+  const ids = g.gameIds(root);
   const found = { words: new Set(), data: new Set() };
   for (const [before, after] of pairs) {
-    const o = g.offences(rel, after, allow, words, files);
-    const had = { words: g.wordsIn(before, words), data: g.dataIn(before, files) };
+    const o = g.offences(rel, after, allow, words, files, ids, g.commonIn(root));
+    const had = { words: [...g.wordsIn(before, words), ...g.idsIn(before, ids)], data: g.dataIn(before, files) };
     o.words.filter((w) => !had.words.includes(w)).forEach((w) => found.words.add(w));
     o.data.filter((f) => !had.data.includes(f)).forEach((f) => found.data.add(f));
   }

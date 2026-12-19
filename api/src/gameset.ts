@@ -1,5 +1,5 @@
-// The GameSets a map can be made for (VTTER-127): which map properties each has, and which materials. The API only
-// needs what it validates and what decides a player's view. The app's copy is app/src/engine/gameSets.ts.
+// The GameSets a map can be made for (VTTER-127): which map object types, properties and materials each has
+// (VTTER-141). The API only needs what it validates and what decides a player's view. The app's copy is app/src/engine/gameSets.ts.
 import shipped from '../../data/gamesets/shipped.json'
 import materialData from '../../data/materials.json'
 
@@ -14,8 +14,19 @@ export type ValueSpec = {
 
 export type PropertyDef = { name: string; value: ValueSpec; effect?: string; requires?: string }
 
+/** A map object type: what validation and a player's view need of it. The whole row is `TypeDef` in the app's copy. */
+export type TypeDef = {
+  id: string; kind: string; material?: string; line?: string; placement?: string; marker?: boolean; opens?: boolean
+  props?: Record<string, unknown>; variants?: string; pairs?: boolean
+  /** False for an Entity that never fights, so a player may see it. */
+  combat?: boolean
+  /** The field of `ref` an Entity of this type names what it is in. */
+  ref?: { field: string }
+}
+
 export interface GameSet {
   id: string
+  types: TypeDef[]
   properties: PropertyDef[]
   materials: Record<string, { label?: string; look?: object }>
 }
@@ -40,6 +51,18 @@ export function gameSetOf(id: string): GameSet {
   if (!set) throw new Error(`Unknown GameSet "${id}"`)
   return set
 }
+
+const TYPE_INDEX = new WeakMap<GameSet, Map<string, TypeDef>>()
+
+/** A type of this GameSet, or undefined for one it doesn't have. */
+export function typeOf(set: GameSet, id: string): TypeDef | undefined {
+  let index = TYPE_INDEX.get(set)
+  if (!index) { index = new Map(set.types.map(t => [t.id, t])); TYPE_INDEX.set(set, index) }
+  return index.get(id)
+}
+
+/** Every field an Entity of this GameSet may name what it is in. */
+export const refFields = (set: GameSet) => new Set(set.types.flatMap(t => (t.ref ? [t.ref.field] : [])))
 
 export const propertyOf = (set: GameSet, name: string) => set.properties.find(p => p.name === name)
 

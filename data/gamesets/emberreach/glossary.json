@@ -1,5 +1,5 @@
 {
-  "$comment": "Emberreach's own words and data, for the GameSet guard (tools/gameset-guard, locked rule 2026-12-18): shared code in api/src, app/src and tools/importer/src must name none of them, so another GameSet works with no code change. `terms` are the game's words; `namesFrom` points at lists in /data whose names are game words too (\"file.json#path\"); a GameSet's hero.json live and table properties are read as well. `common` lists words the game uses that are also plain English or plain code, or that name something every GameSet has (`leftPlay`, VTTER-159), which the guard skips. `data` lists the files in /data that hold this GameSet's rules and numbers: shared code must not import them, but read them through the GameSet.",
+  "$comment": "Emberreach's own words and data, for the GameSet guard (tools/gameset-guard, locked rule 2026-12-18): shared code in api/src, app/src and tools/importer/src must name none of them, so another GameSet works with no code change. `terms` are the game's words; `namesFrom` points at lists in /data whose names are game words too (\"file.json#path\"); a GameSet's hero.json live and table properties are read as well. `common` lists words the game uses that are also plain English or plain code, or that name something every GameSet has (`leftPlay`, VTTER-159), which the guard skips. `data` lists the files in /data that hold this GameSet's rules and numbers: shared code must not import them, but read them through the GameSet. `idsFrom` points at tables in /data whose ids are the game's too (map types and properties, VTTER-141); they count only as a whole quoted string or after a dot, because many are ordinary words. `common` skips the ones that are the app's own words everywhere: plain code (floor, table, open), the shared textures (sand, rock, water) and the app's effect kinds and roles (patrol, shelter, start, exit). `commonIn` skips an id only in the files named, where it means something else: the cast of any game's adventure, the dice tray's walls, the parts of a generated layout.",
   "terms": [
     "Emberreach",
     "Grit",
@@ -33,6 +33,10 @@
     "character.json#callings",
     "character.json#ancestries"
   ],
+  "idsFrom": [
+    "gamesets/emberreach/map.json#types",
+    "gamesets/emberreach/map.json#properties"
+  ],
   "common": [
     "Human",
     "Anchor",
@@ -40,7 +44,37 @@
     "stable",
     "conditions",
     "leftPlay",
-    "Left play"
+    "Left play",
+    "floor",
+    "table",
+    "start",
+    "exit",
+    "hidden",
+    "path",
+    "open",
+    "use",
+    "blocks",
+    "sound",
+    "tree",
+    "patrol",
+    "shelter",
+    "earth",
+    "rock",
+    "chasm",
+    "stone",
+    "iron",
+    "glass",
+    "sand",
+    "forest",
+    "swamp",
+    "mud",
+    "rubble",
+    "ice",
+    "snow",
+    "water",
+    "fire",
+    "road",
+    "stairs"
   ],
   "data": [
     "core.json",
@@ -50,5 +84,45 @@
     "bestiary.json",
     "npc-library.json",
     "foe-renames.json"
-  ]
+  ],
+  "commonIn": {
+    "foe": [
+      "api/src/adventure.ts",
+      "api/src/migrate.ts",
+      "app/src/AdventureCast.tsx",
+      "app/src/AdventureEditor.tsx",
+      "app/src/AdventureLibrary.tsx",
+      "app/src/engine/adventure.ts",
+      "app/src/engine/adventureImport.ts",
+      "app/src/engine/library.ts"
+    ],
+    "npc": [
+      "app/src/engine/adventure.ts",
+      "app/src/engine/adventureImport.ts",
+      "app/src/engine/library.ts"
+    ],
+    "locked": [
+      "app/src/engine/sheet.ts",
+      "app/src/engine/sheetScreen.ts"
+    ],
+    "wall": [
+      "app/src/dice/scene.ts",
+      "app/src/engine/diceSound.ts"
+    ],
+    "cavern": [
+      "app/src/engine/dungeon.ts",
+      "tools/importer/src/gameset/schema.ts"
+    ],
+    "room": [
+      "app/src/engine/dungeon.ts",
+      "app/src/engine/mapGen.ts"
+    ],
+    "hall": [
+      "app/src/engine/dungeon.ts"
+    ],
+    "door": [
+      "app/src/engine/dungeon.ts",
+      "tools/importer/src/gameset/schema.ts"
+    ]
+  }
 }

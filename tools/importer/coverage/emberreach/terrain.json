@@ -275,7 +275,7 @@
     },
     {
       "id": "type-defaults",
-      "source": "../../data/map.json types",
+      "source": "../../data/gamesets/emberreach/map.json types",
       "title": "Properties a type brings",
       "status": "rated",
       "coverage": "full",
@@ -581,7 +581,7 @@
     },
     {
       "id": "trap-pressure-plate",
-      "source": "../../data/map.json types.pressure-plate",
+      "source": "../../data/gamesets/emberreach/map.json types.pressure-plate",
       "title": "Trap: Pressure plate",
       "status": "rated",
       "coverage": "full",
@@ -640,7 +640,7 @@
     },
     {
       "id": "trap-spike-pit",
-      "source": "../../data/map.json types.spike-pit",
+      "source": "../../data/gamesets/emberreach/map.json types.spike-pit",
       "title": "Trap: Spike pit",
       "status": "rated",
       "coverage": "full",
@@ -699,7 +699,7 @@
     },
     {
       "id": "trap-snare",
-      "source": "../../data/map.json types.snare",
+      "source": "../../data/gamesets/emberreach/map.json types.snare",
       "title": "Trap: Snare",
       "status": "rated",
       "coverage": "full",
@@ -758,7 +758,7 @@
     },
     {
       "id": "trap-dart-trap",
-      "source": "../../data/map.json types.dart-trap",
+      "source": "../../data/gamesets/emberreach/map.json types.dart-trap",
       "title": "Trap: Dart trap",
       "status": "rated",
       "coverage": "full",
@@ -817,7 +817,7 @@
     },
     {
       "id": "trap-falling-block",
-      "source": "../../data/map.json types.falling-block",
+      "source": "../../data/gamesets/emberreach/map.json types.falling-block",
       "title": "Trap: Falling block",
       "status": "rated",
       "coverage": "full",

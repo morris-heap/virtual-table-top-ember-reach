@@ -1,11 +1,13 @@
-// Map generators (VTTER-74): maze, cave, and dungeon (rooms, doors and a Boss room, VTTER-207; laid out in dungeon.ts,
-// VTTER-213). Pure: the same seed always gives the same map, and there is always a path from the start marker to the
+// Map generators (VTTER-74). The app has three layouts: a maze, chambers joined by passages (a cave), and rooms with
+// doors and a goal room (a dungeon, VTTER-207; laid out in dungeon.ts, VTTER-213). Which of them a game offers, and the
+// types, names and materials each builds with, come from the map's GameSet (`generators`, VTTER-141). Pure: the same seed always gives the same map, and there is always a path from the start marker to the
 // exit marker. Output is ordinary map objects (docs/map-model/), so a generated map is edited exactly like a hand-made
 // one. A cave or a dungeon is chambers (Enclosures) joined by passages (fill Routes that link them), inside walls (edge
 // Routes). A maze is all paths. Nothing is painted where there is only rock.
 
 import type { Rng } from './dice.ts'
 import { dungeon, type DungeonLayout } from './dungeon.ts'
+import { gameSetOf, generatorsOf, propertyDefOf, type Generator } from './gameSets.ts'
 import { colOf, distance, edgeBetween, edgeHexes, indexOf, neighbours, rowOf, type Grid } from './hex.ts'
 import type { Pt, Rect } from './mapArt.ts'
 import {
@@ -15,13 +17,6 @@ import { blockRect, crosses, edgeProbe, lineShape, rectOf, rectShape, rectWalls,
 import { decodeRuns, encodeRuns } from './runs.ts'
 
 export { edgesTouch } from './dungeon.ts'
-
-export const GENERATORS = [
-  { id: 'maze', label: 'Maze' },
-  { id: 'cave', label: 'Cave' },
-  { id: 'rooms', label: 'Dungeon' },
-] as const
-export type GeneratorId = (typeof GENERATORS)[number]['id']
 
 /** A seeded RNG (mulberry32), so a seed typed by the author always gives the same map. */
 export function seededRng(seed: string): Rng {
@@ -274,20 +269,18 @@ function wallEdges(g: Grid, l: Layout): number[] {
   return [...out]
 }
 
-/** What a generator calls the parts of a cave and of a dungeon. */
-const PARTS = {
-  cave: { whole: 'The cave', chamber: 'cavern', label: 'Chamber', passage: 'tunnel' },
-  rooms: { whole: 'The dungeon', chamber: 'room', label: 'Room', passage: 'hallway' },
-} as const
-
 /**
- * Generate a map. The same kind, size and seed always give the same map. A maze is its Path Routes with walls on them.
- * A cave or a dungeon is one Enclosure holding the passages (winding Tunnel Routes, or straight Hallway Routes, each
- * linked to the two chambers it joins), the chambers on them, and the walls around it all. A dungeon is laid out by
- * dungeon.ts (VTTER-213). Each has Start and Exit markers.
+ * Generate a map with one of its GameSet's generators. The same generator, size and seed always give the same map. A
+ * maze is its floor Routes with walls on them. Chambers and rooms are one Enclosure holding the passages (winding, or
+ * straight, each linked to the two chambers it joins), the chambers on them, and the walls around it all. Rooms are laid
+ * out by dungeon.ts (VTTER-213). Each has a start and an exit marker.
  */
-export function generateMap(kind: GeneratorId, name: string, size: string, seed: string, width?: number, height?: number, gameSet?: string): Omit<MapDoc, 'id' | 'updatedAt'> {
+export function generateMap(kind: string, name: string, size: string, seed: string, width?: number, height?: number, gameSet?: string): Omit<MapDoc, 'id' | 'updatedAt'> {
   let map = newMap(name, size, width, height, gameSet)
+  const set = gameSetOf(map.gameSet)
+  const gen: Generator | undefined = generatorsOf(set).find(x => x.id === kind)
+  if (!gen) throw new Error(`${set.label} has no "${kind}" generator`)
+  const label = (type: string) => typeDef(type, map.gameSet)?.label ?? type
   const g: Grid = { width: map.width, height: map.height }
   const rng = seededRng(`${kind}:${g.width}x${g.height}:${seed}`)
 
@@ -302,37 +295,43 @@ export function generateMap(kind: GeneratorId, name: string, size: string, seed:
       add(type, { at, name: parts.length > 1 ? `${label} ${k + 1}` : label, ...(on ? { on } : {}) }))[0]
   /** The walls something holds, in its material, named for it. Returns the first piece's id. */
   const wallsOf = (on: string, label: string, edges: Iterable<number>, material?: string) => {
-    return chunkRuns(encodeRuns(edges)).map((at, j, parts) => add('wall', {
-      at, on, name: parts.length > 1 ? `${label} ${j + 1}` : label, ...(material && material !== 'stone' ? { material } : {}),
+    return chunkRuns(encodeRuns(edges)).map((at, j, parts) => add(gen.types.barrier, {
+      at, on, name: parts.length > 1 ? `${label} ${j + 1}` : label, ...(material && material !== typeDef(gen.types.barrier, map.gameSet)?.material ? { material } : {}),
     }))[0]
   }
 
-  const built = kind === 'rooms' ? dungeon(g, rng) : null
-  if (built) {
+  const built = gen.layout === 'rooms' ? dungeon(g, rng, gen) : null
+  if (built && gen.layout === 'rooms') {
     // It holds the parts and covers no hexes of its own: they are the floor.
-    const whole = add('underground', { name: PARTS.rooms.whole, at: [] })
-    // A secret room is Hidden until found, at the Notice DC of a secret door (data/map.json).
-    const hidden = { props: { hidden: typeDef('secret-door')?.props?.hidden ?? 12 } }
+    const whole = add(gen.types.whole, { name: gen.names.whole, at: [] })
+    // A secret room is hidden until found, just as its secret door is: it takes the door's `secret` properties.
+    const hidden = { props: Object.fromEntries(Object.entries(typeDef(gen.doors.secret, map.gameSet)?.props ?? {})
+      .filter(([prop]) => propertyDefOf(set, prop)?.effect === 'secret')) }
     // Hallways first, so the rooms are drawn over their ends.
     const tunnels = built.halls.filter(h => h.natural).length
     let t = 0
     let w = 0
-    const hallName = built.halls.map(h => (h.natural ? (tunnels > 1 ? `Tunnel to the lake ${++t}` : 'Tunnel to the lake') : `Hallway ${++w}`))
-    const halls = built.halls.map((h, k) => add(h.natural ? 'tunnel' : 'hallway', {
+    const hallName = built.halls.map(h => (h.natural ? (tunnels > 1 ? `${gen.names.natural} ${++t}` : gen.names.natural) : `${gen.names.passage} ${++w}`))
+    const halls = built.halls.map((h, k) => add(h.natural ? gen.types.natural : gen.types.passage, {
       on: whole, name: hallName[k], at: encodeRuns(h.hexes), ends: [h.hexes[0], h.hexes[h.hexes.length - 1]],
     }))
-    const rooms = built.rooms.map((r, k) => add(k === built.boss ? 'boss-room' : r.type === 'grotto' ? 'cavern' : 'room',
+    const rooms = built.rooms.map(r => add(gen.plan.rooms[r.type].type ?? gen.types.chamber,
       { ...(r.secret ? hidden : {}), on: whole, name: r.name, at: encodeRuns(r.hexes) }))
     built.halls.forEach((h, k) => { map = updateObject(map, halls[k], { links: h.joins.map(j => rooms[j]) }) })
-    // An underground lake lies on its grotto's floor. Its liquid is seeded too: water about half the time, otherwise
-    // anything a Lake can hold (VTTER-207).
-    const liquidSet = variantSetOf({ kind: 'space', type: 'lake' })
-    const liquids = variantIds(liquidSet)
-    built.rooms.forEach((r, k) => {
-      if (!r.lake?.length) return
-      const variant = !liquids.length || rng() < 0.5 ? 'water' : liquids[pick(rng, liquids.length)]
-      add('lake', { on: rooms[k], name: `Underground lake (${variantLabel(variant, liquidSet)})`, at: encodeRuns(r.lake), variant })
-    })
+    // A pool lies on its cavern's floor. Its liquid is seeded too: the usual one about half the time, otherwise anything
+    // its type can hold (VTTER-207).
+    const { pool } = gen
+    if (pool) {
+      const liquidSet = variantSetOf({ kind: typeDef(pool.type, map.gameSet)!.kind, type: pool.type }, map.gameSet)
+      const liquids = variantIds(liquidSet)
+      built.rooms.forEach((r, k) => {
+        if (!r.pool?.length) return
+        const variant = !liquids.length || rng() < 0.5 ? pool.usual : liquids[pick(rng, liquids.length)]
+        add(pool.type, {
+          on: rooms[k], name: variant ? `${pool.name} (${variantLabel(variant, liquidSet)})` : pool.name, at: encodeRuns(r.pool), ...(variant ? { variant } : {}),
+        })
+      })
+    }
     // Each room and hallway holds its own walls (VTTER-207); a wall two rooms share belongs to the one its door sits on.
     const owned = new Map<string, number[]>()
     for (const [e, key] of built.walls) { if (!owned.has(key)) owned.set(key, []); owned.get(key)!.push(e) }
@@ -346,44 +345,43 @@ export function generateMap(kind: GeneratorId, name: string, size: string, seed:
       edges.sort((x, y) => x - y)
       const before = map.objects.length
       wallOf.set(key, key[0] === 'h'
-        ? wallsOf(halls[k], `Walls of ${hallName[k]}`, edges, built.halls[k].natural ? 'rock' : undefined)
+        ? wallsOf(halls[k], `Walls of ${hallName[k]}`, edges, built.halls[k].natural ? gen.naturalMaterial : undefined)
         : wallsOf(rooms[k], key[0] === 's' ? `Wall between ${built.rooms[k].name} and ${built.rooms[other].name}` : `Walls of ${built.rooms[k].name}`,
-          edges, built.rooms[k].wall))
+          edges, built.rooms[k].wallMaterial))
       pieces.set(key, map.objects.length - before)
     }
-    map = shapeDungeon(map, g, built, rooms, halls, new Map([...wallOf].filter(([key]) => pieces.get(key) === 1)))
+    map = shapeDungeon(map, g, built, rooms, halls, gen.types.barrier, new Map([...wallOf].filter(([key]) => pieces.get(key) === 1)))
     // A door sits on its room, linked to the wall it is in.
     const wallAt = new Map(built.walls)
     built.doors.forEach((d, k) => {
       const wall = wallOf.get(wallAt.get(d.edges[0]) ?? `r${d.room}`) ?? wallOf.get(`r${d.room}`)
       add(d.type, {
         on: rooms[d.room], at: encodeRuns(d.edges),
-        name: `${d.type === 'secret-door' ? 'Secret door' : d.type === 'gate' ? 'Gate' : d.edges.length > 1 ? 'Double door' : 'Door'} ${k + 1}`,
+        name: `${d.type === gen.doors.plain && d.edges.length > 1 ? `Double ${label(d.type).toLowerCase()}` : label(d.type)} ${k + 1}`,
         ...(wall ? { links: [wall] } : {}),
       })
     })
-    add('start', { at: [built.start, 1], name: 'Start' })
-    add('exit', { at: [built.exit, 1], name: 'Exit' })
+    add(gen.types.start, { at: [built.start, 1], name: label(gen.types.start) })
+    add(gen.types.exit, { at: [built.exit, 1], name: label(gen.types.exit) })
     return map
   }
 
   // A maze, a cave, or a map too small for a dungeon: then one room, crossed from side to side.
-  const layout = kind === 'maze' ? maze(g, rng) : kind === 'cave' ? cave(g, rng) : connect(g, [wholeMap(g)], [], () => [])
-  if (kind === 'maze') {
+  const layout = gen.layout === 'maze' ? maze(g, rng) : gen.layout === 'chambers' ? cave(g, rng) : connect(g, [wholeMap(g)], [], () => [])
+  if (gen.layout === 'maze') {
     const open: number[] = []
     layout.open.forEach((o, i) => { if (o) open.push(i) })
-    const paths = addAll('path', 'Paths', open)
-    addAll('wall', 'Walls', wallEdges(g, layout), paths)
+    const paths = addAll(gen.types.floor, gen.names.floor, open)
+    addAll(gen.types.barrier, gen.names.walls, wallEdges(g, layout), paths)
   } else {
-    const part = PARTS[kind]
-    const whole = add('underground', { name: part.whole, at: [] })
+    const whole = add(gen.types.whole, { name: gen.names.whole, at: [] })
     // Passages first, so the chambers are drawn over their ends.
-    const passageName = (k: number) => `Passage ${k + 1}`
-    const passages = layout.passages.map((p, k) => add('tunnel', {
+    const passageName = (k: number) => `${gen.names.passage} ${k + 1}`
+    const passages = layout.passages.map((p, k) => add(gen.types.passage, {
       on: whole, name: passageName(k), at: encodeRuns(p.hexes), ends: [p.hexes[0], p.hexes[p.hexes.length - 1]],
     }))
-    const chamberName = (k: number) => `${part.label} ${k + 1}`
-    const chambers = layout.chambers.map((c, k) => add(part.chamber, { on: whole, name: chamberName(k), at: encodeRuns(c.hexes) }))
+    const chamberName = (k: number) => `${gen.names.chamber} ${k + 1}`
+    const chambers = layout.chambers.map((c, k) => add(gen.types.chamber, { on: whole, name: chamberName(k), at: encodeRuns(c.hexes) }))
     layout.passages.forEach((p, k) => { map = updateObject(map, passages[k], { links: p.joins.map(j => chambers[j]) }) })
     // Walls belong to the chamber or passage they enclose (VTTER-207): an edge beside a chamber is the chamber's.
     const chamberOf = new Int32Array(g.width * g.height).fill(-1)
@@ -402,11 +400,11 @@ export function generateMap(kind: GeneratorId, name: string, size: string, seed:
     for (const [key, edges] of owned) {
       const k = Number(key.slice(1))
       const room = key.startsWith('c')
-      wallsOf(room ? chambers[k] : passages[k], `Walls of ${room ? chamberName(k) : passageName(k)}`, edges, kind === 'cave' ? 'rock' : undefined)
+      wallsOf(room ? chambers[k] : passages[k], `Walls of ${room ? chamberName(k) : passageName(k)}`, edges, gen.wallMaterial)
     }
   }
-  add('start', { at: [layout.start, 1], name: 'Start' })
-  add('exit', { at: [layout.exit, 1], name: 'Exit' })
+  add(gen.types.start, { at: [layout.start, 1], name: label(gen.types.start) })
+  add(gen.types.exit, { at: [layout.exit, 1], name: label(gen.types.exit) })
   return map
 }
 
@@ -449,7 +447,7 @@ function sharedSides(r: Rect, q: Rect): Pt[][] {
  * anything else, or leave a walled edge open, keeps its hexes' look instead.
  */
 function shapeDungeon(map: Omit<MapDoc, 'id' | 'updatedAt'>, g: Grid, built: DungeonLayout, rooms: string[], halls: string[],
-  wallOf: Map<string, string>): Omit<MapDoc, 'id' | 'updatedAt'> {
+  wallType: string, wallOf: Map<string, string>): Omit<MapDoc, 'id' | 'updatedAt'> {
   const rectFor = (hexes: number[]) => {
     const b = blockOf(g, hexes)
     if (!b) return null
@@ -467,7 +465,7 @@ function shapeDungeon(map: Omit<MapDoc, 'id' | 'updatedAt'>, g: Grid, built: Dun
     parts.push({ key, id, rect: rectOf(shape), hexes })
     set.set(id, { shape })
   }
-  built.rooms.forEach((r, k) => addPart(`r${k}`, rooms[k], r.hexes, r.type === 'grotto'))
+  built.rooms.forEach((r, k) => addPart(`r${k}`, rooms[k], r.hexes, !!r.natural))
   built.halls.forEach((h, k) => addPart(`h${k}`, halls[k], h.hexes, !!h.natural))
   const partOf = new Int32Array(g.width * g.height).fill(-1)
   parts.forEach((p, n) => { for (const i of p.hexes) partOf[i] = n })
@@ -533,7 +531,7 @@ function shapeDungeon(map: Omit<MapDoc, 'id' | 'updatedAt'>, g: Grid, built: Dun
     const { owner, other } = edgeHexes(g, e)
     return other !== null && partOf[owner] >= 0 && partOf[other] >= 0 && partOf[owner] !== partOf[other]
   }
-  const original = new Map(map.objects.filter(o => o.type === 'wall').map(o => [o.id, decodeRuns(o.at)]))
+  const original = new Map(map.objects.filter(o => o.type === wallType).map(o => [o.id, decodeRuns(o.at)]))
   const derived = new Map<string, number[]>()
   for (const [id, pts] of lines) {
     if (!pts.length) continue
@@ -558,7 +556,7 @@ function shapeDungeon(map: Omit<MapDoc, 'id' | 'updatedAt'>, g: Grid, built: Dun
 const OPENING_HALF = 0.25
 
 /** Where the Start and Exit markers are, if the map has them. */
-export function markers(map: Pick<MapDoc, 'objects'>): { start?: number; exit?: number } {
-  const at = (type: string) => map.objects.find(o => o.type === type)?.at[0]
+export function markers(map: Pick<MapDoc, 'objects'> & Partial<Pick<MapDoc, 'gameSet'>>): { start?: number; exit?: number } {
+  const at = (role: 'start' | 'exit') => map.objects.find(o => typeDef(o.type, map.gameSet)?.role === role)?.at[0]
   return { start: at('start'), exit: at('exit') }
 }

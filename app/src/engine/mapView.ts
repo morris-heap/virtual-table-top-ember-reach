@@ -2,7 +2,7 @@
 // canvas component only draws. A 100×100 map is 10,000 hexes; only the visible ones are ever drawn.
 
 import { distance, gridPixels, hexCount, type Grid } from './hex.ts'
-import { effectiveProps, onEdges, staticSizeDef, typeDef, type MapDoc, type MapObject } from './mapModel.ts'
+import { effectiveProps, onEdges, propertyDef, staticSizeDef, typeDef, type GameSetId, type MapDoc, type MapObject } from './mapModel.ts'
 import { decodeRuns } from './runs.ts'
 
 /** Hex circumradius in screen pixels, and where the map's top-left corner sits on screen. */
@@ -55,24 +55,22 @@ export function visibleRange(g: Grid, v: View, width: number, height: number) {
   return { col0, col1, row0, row1 }
 }
 
-/** How a hex is filled. Each key is a CSS colour `--map-<key>` in index.css. */
-export type Fill = 'floor' | 'rock' | 'rough' | 'water' | 'fire' | 'forest' | 'mud' | 'snow' | 'road' | 'room' | 'bridge'
+/** How a hex is filled. The textures are FILL_TEXTURE in mapArt.ts. */
+export type Fill = 'floor' | 'rock' | 'rough' | 'water' | 'fire' | 'forest' | 'mud' | 'snow' | 'road' | 'inside' | 'deck'
 
-const TYPE_FILL: Record<string, Fill> = {
-  forest: 'forest', jungle: 'forest', swamp: 'mud', mud: 'mud', ice: 'snow', 'ice-cap': 'snow', snow: 'snow',
-  'shallow-water': 'water', 'steam-vents': 'fire',
-}
+const FILLS: readonly Fill[] = ['floor', 'rock', 'rough', 'water', 'fire', 'forest', 'mud', 'snow', 'road', 'inside', 'deck']
+const asFill = (id: string | undefined) => FILLS.find(f => f === id)
 
-export function fillOf(o: MapObject, gameSet?: string): Fill {
-  const p = effectiveProps(o, gameSet)
-  if (p.impassable === true) return 'rock'
-  if (TYPE_FILL[o.type]) return TYPE_FILL[o.type]
-  if (p.burning === true) return 'fire'
-  if (p['deep-water'] !== undefined) return 'water'
-  if (p.difficult === true) return 'rough'
+/** What an object's GameSet says it is filled with: what can't be entered, then its type, its properties and its kind. */
+export function fillOf(o: MapObject, gameSet: GameSetId): Fill {
+  const defs = Object.entries(effectiveProps(o, gameSet)).map(([name, value]) => ({ value, def: propertyDef(name, gameSet) }))
+  if (defs.some(p => p.def?.effect === 'blocks-entry' && p.value === true)) return 'rock'
+  const own = asFill(typeDef(o.type, gameSet)?.fill) ?? asFill(defs.find(p => p.def?.fill)?.def?.fill)
+  if (own) return own
+  if (defs.some(p => p.def?.effect === 'enter-cost' && p.value === true)) return 'rough'
   if (o.kind === 'route') return 'road'
-  if (o.kind === 'portal') return 'bridge'
-  if (o.kind === 'enclosure') return 'room'
+  if (o.kind === 'portal') return 'deck'
+  if (o.kind === 'enclosure') return 'inside'
   return 'floor'
 }
 
@@ -91,7 +89,7 @@ export interface Paint {
   edges: { e: number; o: MapObject }[]
 }
 
-export function paintOf(map: Pick<MapDoc, 'width' | 'height' | 'objects'>): Paint {
+export function paintOf(map: Pick<MapDoc, 'width' | 'height' | 'objects'> & Partial<Pick<MapDoc, 'gameSet'>>): Paint {
   const n = hexCount(map)
   const fill = new Int32Array(n).fill(-1)
   const rank = new Int32Array(n).fill(-1)
@@ -115,9 +113,9 @@ export function paintOf(map: Pick<MapDoc, 'width' | 'height' | 'objects'>): Pain
   }
   map.objects.forEach((o, k) => {
     const at = decodeRuns(o.at)
-    if (onEdges(o)) { for (const e of at) edges.push({ e, o }); return }
+    if (onEdges(o, map.gameSet)) { for (const e of at) edges.push({ e, o }); return }
     const isGm = gmOf(o)
-    if (isMark(o)) {
+    if (isMark(o, map.gameSet)) {
       const size = o.kind === 'static' ? staticSizeDef(o.size) : undefined
       if (size) {
         const inside = at.filter(hex => hex < n)
@@ -153,17 +151,13 @@ export function middleHex(g: Grid, hexes: number[]): number | undefined {
 }
 
 /** Whether an object is drawn as a token on its hexes rather than filling them. */
-export const isMark = (o: Pick<MapObject, 'kind' | 'type'>) =>
-  o.kind === 'static' || o.kind === 'entity' || typeDef(o.type)?.marker === true
+export const isMark = (o: Pick<MapObject, 'kind' | 'type'>, gameSet: GameSetId) =>
+  o.kind === 'static' || o.kind === 'entity' || typeDef(o.type, gameSet)?.marker === true
 
-/** A one- or two-letter mark for a Static Object or Entity. */
-export function markOf(o: MapObject): string {
-  if (o.type === 'start') return 'S'
-  if (o.type === 'exit') return 'E'
-  if (typeDef(o.type)?.pairs) return '◎'
-  if (o.kind === 'entity') {
-    if (typeDef(o.type)?.combat === false) return (o.variant ?? 'w').slice(0, 1).toUpperCase()
-    return o.type === 'foe' ? 'F' : 'N'
-  }
-  return (typeDef(o.type)?.label ?? o.type).slice(0, 1).toUpperCase()
+/** The letter or sign on a token: its type's, else the first letter of its variant (an Entity's: a deer) or its type. */
+export function markOf(o: MapObject, gameSet: GameSetId): string {
+  const type = typeDef(o.type, gameSet)
+  if (type?.mark) return type.mark
+  if (type?.pairs) return '◎'
+  return ((o.kind === 'entity' ? o.variant : undefined) ?? type?.label ?? o.type).slice(0, 1).toUpperCase()
 }

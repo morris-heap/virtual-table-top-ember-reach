@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { chunkRuns, GENERATORS, generateMap, markers, seededRng } from './mapGen.ts'
+import { chunkRuns, generateMap, markers, seededRng } from './mapGen.ts'
 import { dungeon } from './dungeon.ts'
+import { DEFAULT_GAME_SET, gameSetOf, generatorsOf, type RoomsGenerator } from './gameSets.ts'
 import { edgeBetween, edgeHexes, neighbours } from './hex.ts'
 import { floorGroups } from './mapArt.ts'
 import { MAP_LIMITS, mapWarnings, onEdges } from './mapModel.ts'
@@ -8,6 +9,8 @@ import { canCross, shortestPath } from './mapRules.ts'
 import { shapeAgrees } from './mapShape.ts'
 import { decodeRuns } from './runs.ts'
 
+const GENERATORS = generatorsOf(gameSetOf(DEFAULT_GAME_SET))
+const ROOMS = GENERATORS.find((x): x is RoomsGenerator => x.layout === 'rooms')!
 const KINDS = GENERATORS.map(g => g.id)
 /** A dungeon's doors start shut (VTTER-207), so every path counts a door as something you could open. */
 const OPENED = { throughDoors: true }
@@ -67,7 +70,7 @@ describe.each(KINDS)('the %s generator', kind => {
 
 describe('walls and paths are Routes', () => {
   const floorOf = (m: ReturnType<typeof generateMap>) =>
-    new Set(m.objects.filter(o => o.kind !== 'static' && !onEdges(o)).flatMap(o => [...decodeRuns(o.at)]))
+    new Set(m.objects.filter(o => o.kind !== 'static' && !onEdges(o, 'emberreach')).flatMap(o => [...decodeRuns(o.at)]))
 
   it.each(KINDS)('walls the %s with edge Routes, never with solid rock', kind => {
     const m = generateMap(kind, 'A', 'small', 'hearth')
@@ -165,7 +168,7 @@ describe('a dungeon drawn from the shapes it is built from (VTTER-216)', () => {
     it(`keeps every hex and wall the layout made, on a ${w}×${h} map (${seed})`, () => {
       const g = { width: w, height: h }
       const map = generateMap('rooms', 'Shapes', size, seed, w, h)
-      const built = dungeon(g, seededRng(`rooms:${w}x${h}:${seed}`))!
+      const built = dungeon(g, seededRng(`rooms:${w}x${h}:${seed}`), ROOMS)!
       // Every shaped object's at is exactly what its shape covers.
       for (const o of map.objects) if (o.shape) expect(shapeAgrees(g, o), `${o.name}`).toBe(true)
       // The walls together block every edge the layout walled. Anything more is a slantwise step between two different

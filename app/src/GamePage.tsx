@@ -12,6 +12,7 @@ import { levelRange, rulesOf, sceneLabel } from './engine/adventure.ts'
 import SceneBody from './SceneBody.tsx'
 import { invitable, personName } from './engine/friends.ts'
 import { cleanPlayerId, gameLink, GAME_LIMITS, memberName, partyWarning } from './engine/game.ts'
+import { DEFAULT_GAME_SET } from './engine/gameSets.ts'
 import { withOnline } from './engine/presence.ts'
 import { navigate } from './nav.ts'
 import Link from './Link.tsx'
@@ -281,9 +282,10 @@ function GameScreen({ game, myPlayerId, onChange, onGone }: {
   }
 
   const warning = partyWarning(game.members, game.gameSet)
-  // The GM's maps, to put one on the stage and to name a scene's map (VTTER-222). Only the GM's own maps can go up.
-  const myMaps = useLoad(() => (isGm ? mapsApi.list().then(r => r.maps.map(m => ({ id: m.id, name: m.name }))) : Promise.resolve(null)), [isGm])
-  const maps = myMaps.state.status === 'ready' ? myMaps.state.data : null
+  // The GM's maps, to put one on the stage and to name a scene's map (VTTER-222). Only the GM's own maps
+  // can go up, and only those made for this Game's GameSet (VTTER-141).
+  const myMaps = useLoad(() => (isGm ? mapsApi.list().then(r => r.maps.map(m => ({ id: m.id, name: m.name, gameSet: m.gameSet ?? DEFAULT_GAME_SET }))) : Promise.resolve(null)), [isGm])
+  const maps = myMaps.state.status === 'ready' ? myMaps.state.data?.filter(m => m.gameSet === (game.gameSet ?? DEFAULT_GAME_SET)) ?? null : null
   const mapName = (mapId: string) => maps?.find(m => m.id === mapId)?.name
 
   return (

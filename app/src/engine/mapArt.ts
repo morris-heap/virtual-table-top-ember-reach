@@ -5,9 +5,9 @@
 
 import { DIRECTIONS, distance, edgeHexes, edgeSegment, hexCenter, hexCorners, hexCount, neighbour, type Direction, type Grid } from './hex.ts'
 import { seededRng } from './mapGen.ts'
-import { gameSetOf, materialOf } from './gameSets.ts'
+import { gameSetOf, materialOf, type SymbolId } from './gameSets.ts'
 import { isMark } from './mapView.ts'
-import { onEdges, picksMaterial, typeDef, variantGroupOf, variantSetOf, VARIANTS, type MapDoc, type MapObject } from './mapModel.ts'
+import { materialIdOf, onEdges, picksMaterial, typeDef, variantGroupOf, variantSetOf, VARIANTS, type GameSetId, type MapDoc, type MapObject } from './mapModel.ts'
 import { fillOf } from './mapView.ts'
 import { areaRing, isArea, lineParts, rectOf } from './mapShape.ts'
 import { decodeRuns } from './runs.ts'
@@ -587,52 +587,54 @@ export function scatterDecor(g: Grid, hexes: Iterable<number>, mapId: string, de
   return out
 }
 
-/** The texture each type is drawn with. Patterns are generated in code (app/src/maps/textures.ts), never image files. */
-export type Texture =
-  | 'land' | 'earth' | 'grass' | 'forest' | 'sand' | 'mud' | 'swamp' | 'rubble' | 'rock' | 'cave' | 'flagstone' | 'wood'
-  | 'iron' | 'glass' | 'snow' | 'ice' | 'shallows' | 'water' | 'deep' | 'fire' | 'steam' | 'chasm' | 'road' | 'dirt' | 'stairs'
+/** The textures the app can draw. Patterns are generated in code (app/src/maps/textures.ts), never image files. */
+export const TEXTURES = [
+  'land', 'earth', 'grass', 'forest', 'sand', 'mud', 'swamp', 'rubble', 'rock', 'cave', 'flagstone', 'wood',
+  'iron', 'glass', 'snow', 'ice', 'shallows', 'water', 'deep', 'fire', 'steam', 'chasm', 'road', 'dirt', 'stairs',
+] as const
+export type Texture = (typeof TEXTURES)[number]
 
-const TYPE_TEXTURE: Record<string, Texture> = {
-  // Surfaces.
-  earth: 'earth', rock: 'rock', 'rock-floor': 'cave', 'solid-rock': 'rock', chasm: 'chasm', stone: 'flagstone', iron: 'iron',
-  'packed-earth': 'earth', glass: 'glass', grassland: 'grass', meadow: 'grass', valley: 'grass', sand: 'sand', desert: 'sand',
-  forest: 'forest', jungle: 'forest', swamp: 'swamp', mud: 'mud', rubble: 'rubble', mountain: 'rock', ice: 'ice', 'ice-cap': 'ice',
-  snow: 'snow', 'shallow-water': 'shallows', water: 'water', pond: 'water', lake: 'water', sea: 'deep', ocean: 'deep',
-  fire: 'fire', 'brush-fire': 'fire', 'steam-vents': 'steam', puddle: 'shallows',
-  // Enclosures.
-  realm: 'land', province: 'land', county: 'land', city: 'earth', village: 'earth', island: 'grass', underground: 'cave',
-  cavern: 'cave', building: 'flagstone', castle: 'flagstone', fortress: 'flagstone', house: 'wood', hut: 'wood', shrine: 'flagstone',
-  floor: 'flagstone', room: 'flagstone', bedroom: 'wood', hall: 'flagstone', 'common-room': 'wood', bathhouse: 'flagstone',
-  kitchen: 'flagstone', corridor: 'flagstone', 'boss-room': 'flagstone',
-  // Fill Routes.
-  hallway: 'flagstone', road: 'road', highroad: 'road', trail: 'dirt', path: 'dirt', stairs: 'stairs', shaft: 'chasm', tunnel: 'cave', canyon: 'rubble',
-  river: 'water', ford: 'shallows',
-  // Portals on a hex.
-  'trap-door': 'wood', bridge: 'wood',
-}
+const asTexture = (id: string | undefined) => TEXTURES.find(t => t === id)
 
 const FILL_TEXTURE: Record<string, Texture> = {
-  floor: 'flagstone', room: 'flagstone', rock: 'rock', rough: 'rubble', water: 'water', fire: 'fire', forest: 'forest', mud: 'mud',
-  snow: 'snow', road: 'road', bridge: 'wood',
+  floor: 'flagstone', inside: 'flagstone', rock: 'rock', rough: 'rubble', water: 'water', fire: 'fire', forest: 'forest', mud: 'mud',
+  snow: 'snow', road: 'road', deck: 'wood',
 }
 
 /** How a material the author picked looks, or undefined while the object is made of its type's own. */
-export function pickedLook(o: MapObject, gameSet?: string): { color: string; texture: Texture } | undefined {
-  if (!picksMaterial(o.kind) || o.material === undefined || o.material === typeDef(o.type)?.material) return undefined
-  const look = materialOf(gameSetOf(gameSet), o.material)?.look
-  return look && { color: look.color, texture: look.texture as Texture }
+export function pickedLook(o: MapObject, gameSet: GameSetId): Look | undefined {
+  if (!picksMaterial(o.kind) || o.material === undefined || o.material === typeDef(o.type, gameSet)?.material) return undefined
+  return lookOfMaterial(o.material, gameSet)
+}
+
+interface Look { color: string; texture: Texture }
+
+function lookOfMaterial(id: string, gameSet: GameSetId): Look | undefined {
+  const look = materialOf(gameSetOf(gameSet), id)?.look
+  return look && { color: look.color, texture: asTexture(look.texture) ?? 'land' }
+}
+
+/** What an object's material looks like, picked or its type's own. A bridge's deck is always drawn in it. */
+export const materialLook = (o: MapObject, gameSet: GameSetId): Look | undefined => lookOfMaterial(materialIdOf(o, gameSet), gameSet)
+
+/**
+ * The look of ground a material decides (VTTER-141): the picked one, or its type's own when the type names no texture,
+ * so a GameSet can add a type with no new art. Undefined where the type's own texture decides.
+ */
+export function groundLook(o: MapObject, gameSet: GameSetId): Look | undefined {
+  const picked = pickedLook(o, gameSet)
+  if (picked) return picked
+  const type = typeDef(o.type, gameSet)
+  return type && !type.texture && type.material && type.material !== 'none' ? lookOfMaterial(type.material, gameSet) : undefined
 }
 
 /**
- * The texture an object is drawn with: its picked material's, else its type's, else (an unknown type) a fallback
+ * The texture an object is drawn with: its picked material's, else its type's, else its type's material's, else a fallback
  * from how its properties fill it (`fillOf`).
  */
-export function textureOf(o: MapObject, gameSet?: string): Texture {
-  return pickedLook(o, gameSet)?.texture ?? TYPE_TEXTURE[o.type] ?? FILL_TEXTURE[fillOf(o, gameSet)] ?? 'land'
+export function textureOf(o: MapObject, gameSet: GameSetId): Texture {
+  return pickedLook(o, gameSet)?.texture ?? asTexture(typeDef(o.type, gameSet)?.texture) ?? groundLook(o, gameSet)?.texture ?? FILL_TEXTURE[fillOf(o, gameSet)] ?? 'land'
 }
-
-/** Whether a type id has its own texture (rather than the fallback). */
-export const hasTexture = (type: string) => type in TYPE_TEXTURE
 
 /** Rocks have their own colours; the rest of a variant set shades its group's colour (VTTER-207). */
 const ROCK_COLOR: Record<string, string> = {
@@ -659,11 +661,11 @@ const GROUP_HSL: Record<string, [number, number, number]> = {
  * The colour an object's variant gives it (a granite boulder, a pine), or undefined with no variant. Looks only: a
  * variant never changes a rule. A material the author picked still wins.
  */
-export function variantColor(o: Pick<MapObject, 'kind' | 'type' | 'material' | 'variant'>): string | undefined {
+export function variantColor(o: Pick<MapObject, 'kind' | 'type' | 'material' | 'variant'>, gameSet: GameSetId): string | undefined {
   if (!o.variant) return undefined
-  if (ROCK_COLOR[o.variant] && variantSetOf(o) === VARIANTS.rock) return ROCK_COLOR[o.variant]
-  if (LIQUID_COLOR[o.variant] && variantSetOf(o) === VARIANTS.liquid) return LIQUID_COLOR[o.variant]
-  const group = variantGroupOf(o)
+  if (ROCK_COLOR[o.variant] && variantSetOf(o, gameSet) === VARIANTS.rock) return ROCK_COLOR[o.variant]
+  if (LIQUID_COLOR[o.variant] && variantSetOf(o, gameSet) === VARIANTS.liquid) return LIQUID_COLOR[o.variant]
+  const group = variantGroupOf(o, gameSet)
   const hsl = group && GROUP_HSL[group.label]
   if (!hsl) return undefined
   const k = group.ids.indexOf(o.variant)
@@ -724,19 +726,19 @@ export function openLeaf(len: number): { hinge: Pt; tip: Pt; arc: { cx: number; 
  * others are at the wall's thickness. Windows and arrow slits are set into the wall, so they are thinner, and an
  * arrow slit is narrow.
  */
-export function portalSize(type: string): { span: number; thick: number; min: number } {
-  switch (type) {
-    case 'door': return { span: 1, thick: DOOR_THICK, min: PASSAGE_WIDTH }
-    case 'secret-door': case 'gate': case 'portcullis': return { span: 1, thick: WALL_WIDTH, min: PASSAGE_WIDTH }
-    case 'window': return { span: 0.9, thick: 0.12, min: 0 }
-    case 'arrow-slit': return { span: 0.35, thick: 0.12, min: 0 }
-    default: return { span: 1, thick: 0.32, min: PASSAGE_WIDTH } // an opening or a hole: jambs at each end
+export function portalSize(symbol: SymbolId | undefined): { span: number; thick: number; min: number } {
+  switch (symbol) {
+    case 'panel': return { span: 1, thick: DOOR_THICK, min: PASSAGE_WIDTH }
+    case 'secret-panel': case 'bars': case 'raised-bars': return { span: 1, thick: WALL_WIDTH, min: PASSAGE_WIDTH }
+    case 'pane': return { span: 0.9, thick: 0.12, min: 0 }
+    case 'slit': return { span: 0.35, thick: 0.12, min: 0 }
+    default: return { span: 1, thick: 0.32, min: PASSAGE_WIDTH } // jambs at each end
   }
 }
 
 /** How long an edge Portal is drawn across a gap `gap` long (see `portalSize`). */
-export const portalLength = (type: string, gap: number) => {
-  const { span, min } = portalSize(type)
+export const portalLength = (symbol: SymbolId | undefined, gap: number) => {
+  const { span, min } = portalSize(symbol)
   return Math.max(gap * span, min)
 }
 
@@ -784,7 +786,7 @@ export function doorSpans(segments: [Pt, Pt][], guides: Guide[]): DoorSpan[] {
     const double = chain.length > 2
     const [a, b] = double ? [curve[0], curve[curve.length - 1]] : snapSegment([chain[0], chain[1]], guides)
     const gap = Math.hypot(b[0] - a[0], b[1] - a[1])
-    const half = (double ? Math.max(gap, 2 * PASSAGE_WIDTH) : portalLength('door', gap)) / 2
+    const half = (double ? Math.max(gap, 2 * PASSAGE_WIDTH) : portalLength('panel', gap)) / 2
     const across = Math.max(DOOR_THICK / 2, ...curve.map(p => offLine([a, b], p) + WALL_WIDTH / 2 + 0.02))
     return { a, b, double, cut: { x0: -half, x1: half, y0: -across, y1: across } }
   })
@@ -917,9 +919,9 @@ export type Art =
   | { kind: 'route'; o: MapObject; texture: Texture; lines: Pt[][]; rings: Ring[] | null; raw: Ring[] | null; exact?: boolean }
   | { kind: 'edges'; o: MapObject; lines: Pt[][]; exact?: boolean }
   | { kind: 'portal'; o: MapObject; segments: [Pt, Pt][] }
-  | { kind: 'bridge'; o: MapObject; bridge: Bridge }
+  | { kind: 'deck'; o: MapObject; deck: Bridge }
   | { kind: 'hatch'; o: MapObject; centres: Pt[] }
-  | { kind: 'trail'; o: MapObject; lines: Pt[][] }
+  | { kind: 'dashes'; o: MapObject; lines: Pt[][] }
 
 /** The hexes of the fill Routes under a hex Portal, so a one-hex bridge can lie across them. */
 function routeHexesUnder(o: MapObject, hexes: number[], others: readonly MapObject[]): Set<number> {
@@ -947,50 +949,50 @@ function isWalled(g: Grid, hexes: number[], others: readonly MapObject[]): boole
  * The straight sides an object is drawn with, if its type is built square: a Route as its straight runs (reaching into
  * the floors in `onto`), anything else as one rectangle when its hexes make one. Empty means it is drawn smooth.
  */
-export function squaresFor(g: Grid, o: MapObject, onto?: ReadonlySet<number>): Rect[] {
-  if (!typeDef(o.type)?.square) return []
+export function squaresFor(g: Grid, o: MapObject, gameSet: GameSetId, onto?: ReadonlySet<number>): Rect[] {
+  if (!typeDef(o.type, gameSet)?.square) return []
   if (o.kind === 'route') return runSquares(g, decodeRuns(o.at), onto)
   const one = squareOf(g, decodeRuns(o.at))
   return one ? [one] : []
 }
 
 /** The drawing for one object, or null for one drawn as a mark (a Static Object, an Entity, Start, Exit). */
-export function artOf(g: Grid, o: MapObject, mapId: string, others: readonly MapObject[] = [], gameSet?: string): Art | null {
-  if (isMark(o)) return null
+export function artOf(g: Grid, o: MapObject, mapId: string, others: readonly MapObject[], gameSet: GameSetId): Art | null {
+  if (isMark(o, gameSet)) return null
   const at = decodeRuns(o.at)
   const seed = `${mapId}|${o.id}`
   // A drawn shape (VTTER-216) is drawn as it is: no tracing, rounding or snapping. `raw` stays empty, so nothing
   // treats it as a traced outline.
-  if (o.shape && !onEdges(o) && isArea(o.shape) && (o.kind === 'space' || o.kind === 'enclosure' || o.kind === 'route')) {
+  if (o.shape && !onEdges(o, gameSet) && isArea(o.shape) && (o.kind === 'space' || o.kind === 'enclosure' || o.kind === 'route')) {
     const rings = [areaRing(o.shape)]
     const texture = textureOf(o, gameSet)
     return o.kind === 'route'
       ? { kind: 'route', o, texture, lines: [], rings, raw: [], exact: true }
       : { kind: 'shape', o, texture, rings, raw: [], exact: true }
   }
-  if (o.shape?.t === 'line' && onEdges(o) && o.kind === 'route') return { kind: 'edges', o, lines: lineParts(o.shape), exact: true }
-  if (onEdges(o)) {
+  if (o.shape?.t === 'line' && onEdges(o, gameSet) && o.kind === 'route') return { kind: 'edges', o, lines: lineParts(o.shape), exact: true }
+  if (onEdges(o, gameSet)) {
     if (o.kind === 'portal') return { kind: 'portal', o, segments: at.filter(e => e >= 0 && e < 3 * hexCount(g)).map(e => edgeSegment(g, e, 1)) }
     return { kind: 'edges', o, lines: edgeChains(g, at) }
   }
   if (o.kind === 'portal') {
     // A bridge is a deck across the water; any other Portal on a hex (a trap door) is a hatch on each hex.
-    if (o.type === 'bridge') {
+    if (typeDef(o.type, gameSet)?.symbol === 'deck') {
       const bridge = bridgeOf(g, at, routeHexesUnder(o, at, others))
-      return bridge ? { kind: 'bridge', o, bridge } : null
+      return bridge ? { kind: 'deck', o, deck: bridge } : null
     }
     return { kind: 'hatch', o, centres: at.filter(i => i >= 0 && i < hexCount(g)).map(i => { const c = hexCenter(g, i, 1); return [c.x, c.y] as Pt }) }
   }
   // A Patrol is a GM's dashed line through its hexes, not ground anyone walks on (VTTER-207).
-  if (o.kind === 'route' && typeDef(o.type)?.material === 'none') return { kind: 'trail', o, lines: routeLines(g, at).map(l => smoothLine(l)) }
+  if (o.kind === 'route' && typeDef(o.type, gameSet)?.material === 'none') return { kind: 'dashes', o, lines: routeLines(g, at).map(l => smoothLine(l)) }
   const texture = textureOf(o, gameSet)
   if (o.kind === 'route') {
     // A route painted as an area (two or more hexes wide), or one with walls along it, is one smooth band that the
     // walls can follow; a thin open one is a path through hex centres.
-    if (isWide(g, at) || isWalled(g, at, others)) return { kind: 'route', o, texture, lines: [], ...shapeParts(g, at, seed, squaresFor(g, o)) }
+    if (isWide(g, at) || isWalled(g, at, others)) return { kind: 'route', o, texture, lines: [], ...shapeParts(g, at, seed, squaresFor(g, o, gameSet)) }
     return { kind: 'route', o, texture, lines: routeLines(g, at).map(l => smoothLine(l)), rings: null, raw: null }
   }
-  const { raw, rings } = shapeParts(g, at, seed, squaresFor(g, o))
+  const { raw, rings } = shapeParts(g, at, seed, squaresFor(g, o, gameSet))
   return { kind: 'shape', o, texture, rings, raw }
 }
 
@@ -998,11 +1000,11 @@ export function artOf(g: Grid, o: MapObject, mapId: string, others: readonly Map
  * What an object's drawing depends on, so the canvas rebuilds it only when this changes. A bridge also depends on
  * the routes under it, so its key carries its placement.
  */
-export function artKey(g: Grid, o: MapObject, mapId: string, others: readonly MapObject[] = []): string {
+export function artKey(g: Grid, o: MapObject, mapId: string, others: readonly MapObject[], gameSet: GameSetId): string {
   const base = `${mapId}|${o.kind}|${o.type}|${o.material ?? ''}|${o.line ?? ''}|${o.at.join(',')}|${o.shape ? JSON.stringify(o.shape) : ''}`
   // A fill Route changes shape when walls are added along it.
   if (o.kind === 'route' && o.line !== 'edge') return `${base}|${isWalled(g, [...decodeRuns(o.at)], others)}`
-  if (o.kind !== 'portal' || o.type !== 'bridge') return base
+  if (o.kind !== 'portal' || typeDef(o.type, gameSet)?.symbol !== 'deck') return base
   const at = decodeRuns(o.at)
   if (at.length !== 1) return base
   return `${base}|${[...routeHexesUnder(o, at, others)].sort((a, b) => a - b).join(',')}`
@@ -1040,17 +1042,17 @@ export interface FloorGroup { id: string; members: string[]; hexes: number[]; sq
  * An object that covers no hexes of its own but holds walls and floors, such as a generated cave: its floors are drawn
  * inside one outline, which the walls follow, so a passage meets a chamber without a pinch.
  */
-export function floorGroups(map: Pick<MapDoc, 'objects' | 'width' | 'height'>): FloorGroup[] {
+export function floorGroups(map: Pick<MapDoc, 'objects' | 'width' | 'height'> & Partial<Pick<MapDoc, 'gameSet'>>): FloorGroup[] {
   return map.objects.filter(p => !p.at.length).flatMap(p => {
     const children = map.objects.filter(o => o.on === p.id)
-    const floors = children.filter(o => !isMark(o) && !onEdges(o) && o.kind !== 'portal' && o.at.length)
+    const floors = children.filter(o => !isMark(o, map.gameSet) && !onEdges(o, map.gameSet) && o.kind !== 'portal' && o.at.length)
     // The walls sit on the holder, or each on the floor it encloses (a dungeon's rooms, VTTER-207).
     const walled = (id: string) => map.objects.some(o => o.on === id && o.kind === 'route' && o.line === 'edge')
     if (!floors.length || !(walled(p.id) || floors.some(f => walled(f.id)))) return []
     const hexes = new Set(floors.flatMap(o => [...decodeRuns(o.at)]))
     const squares = new Map(floors.flatMap(o => {
       // A floor with a stored rectangle (VTTER-216) lays the shared outline onto exactly that rectangle.
-      const r = o.shape?.t === 'rect' ? [rectOf(o.shape)] : squaresFor(map, o, hexes)
+      const r = o.shape?.t === 'rect' ? [rectOf(o.shape)] : squaresFor(map, o, map.gameSet, hexes)
       return r.length ? [[o.id, r] as const] : []
     }))
     return [{ id: p.id, members: floors.map(o => o.id), hexes: [...hexes], squares }]
@@ -1061,7 +1063,7 @@ export function floorGroups(map: Pick<MapDoc, 'objects' | 'width' | 'height'>): 
  * The objects with a drawing, in draw order: lower layers first, and on the same layer the earlier object first,
  * so the one that wins a hex in `paintOf` is also the one drawn on top.
  */
-export function drawOrder(map: Pick<MapDoc, 'objects'>): MapObject[] {
+export function drawOrder(map: Pick<MapDoc, 'objects'> & Partial<Pick<MapDoc, 'gameSet'>>): MapObject[] {
   const byId = new Map(map.objects.map(o => [o.id, o]))
   const depthOf = (o: MapObject) => {
     let d = 0
@@ -1071,7 +1073,7 @@ export function drawOrder(map: Pick<MapDoc, 'objects'>): MapObject[] {
   }
   return map.objects
     .map((o, k) => ({ o, k, d: depthOf(o) }))
-    .filter(({ o }) => !isMark(o))
+    .filter(({ o }) => !isMark(o, map.gameSet))
     .sort((a, b) => a.d - b.d || a.k - b.k)
     .map(({ o }) => o)
 }

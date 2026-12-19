@@ -4,8 +4,8 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { ApiError, mapsApi } from '../api/client.ts'
 import type { Auth } from '../auth/useAuth.ts'
-import { DEFAULT_GAME_SET, gameSets } from '../engine/gameSets.ts'
-import { GENERATORS, generateMap, type GeneratorId } from '../engine/mapGen.ts'
+import { DEFAULT_GAME_SET, gameSetOf, gameSets, generatorsOf } from '../engine/gameSets.ts'
+import { generateMap } from '../engine/mapGen.ts'
 import { ALLOWED_SIZES, MAP_LIMITS, MIN_SIDE, newMap, SIZES, sizeDef, type MapSummary } from '../engine/mapModel.ts'
 import GameSetTag from '../GameSetTag.tsx'
 import Link from '../Link.tsx'
@@ -14,6 +14,9 @@ import Shell, { LoadState } from '../Shell.tsx'
 import { useLoad } from '../useLoad.ts'
 
 export const NO_MAPS = "You haven't made a map yet. Draw one by hand, or generate a maze, a cave or a dungeon to start from."
+
+/** Start from nothing rather than a generator. */
+const BLANK = 'blank'
 
 /** A short random seed an author can read back and type again. */
 const randomSeed = () => Math.random().toString(36).slice(2, 8)
@@ -39,13 +42,19 @@ export function NewMapForm({ atLimit, limit, autoFocus = false }: { atLimit: boo
   const [name, setName] = useState('')
   const [gameSet, setGameSet] = useState(DEFAULT_GAME_SET)
   const [size, setSize] = useState(ALLOWED_SIZES[0])
-  const [start, setStart] = useState<'blank' | GeneratorId>('blank')
+  const [start, setStart] = useState(BLANK)
   const [seed, setSeed] = useState(randomSeed)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const max = sizeDef(size)?.max ?? MIN_SIDE
   const [width, setWidth] = useState(max)
   const [height, setHeight] = useState(max)
+
+  /** Another game may not offer the same generators, so the choice goes back to a blank map. */
+  function pickGameSet(id: string) {
+    setGameSet(id)
+    if (!generatorsOf(gameSetOf(id)).some(g => g.id === start)) setStart(BLANK)
+  }
 
   function pickSize(id: string) {
     setSize(id)
@@ -60,7 +69,7 @@ export function NewMapForm({ atLimit, limit, autoFocus = false }: { atLimit: boo
     setBusy(true)
     setError(null)
     try {
-      const map = start === 'blank'
+      const map = start === BLANK
         ? newMap(title, size, width, height, gameSet)
         : generateMap(start, title, size, seed.trim() || 'map', width, height, gameSet)
       const id = crypto.randomUUID()
@@ -83,10 +92,10 @@ export function NewMapForm({ atLimit, limit, autoFocus = false }: { atLimit: boo
       </label>
       <label className="field">
         <span>Game</span>
-        <select value={gameSet} onChange={e => setGameSet(e.target.value)} aria-describedby="game-help">
+        <select value={gameSet} onChange={e => pickGameSet(e.target.value)} aria-describedby="game-help">
           {gameSets().map(g => <option key={g.id} value={g.id}>{g.label}</option>)}
         </select>
-        <small id="game-help" className="muted">Sets the map's properties and what materials do. It can't be changed later.</small>
+        <small id="game-help" className="muted">Sets what the map can hold and what it does. It can't be changed later.</small>
       </label>
       <label className="field">
         <span>Size</span>
@@ -106,12 +115,12 @@ export function NewMapForm({ atLimit, limit, autoFocus = false }: { atLimit: boo
       </div>
       <label className="field">
         <span>Start from</span>
-        <select value={start} onChange={e => setStart(e.target.value as 'blank' | GeneratorId)}>
-          <option value="blank">A blank map</option>
-          {GENERATORS.map(g => <option key={g.id} value={g.id}>A generated {g.label.toLowerCase()}</option>)}
+        <select value={start} onChange={e => setStart(e.target.value)}>
+          <option value={BLANK}>A blank map</option>
+          {generatorsOf(gameSetOf(gameSet)).map(g => <option key={g.id} value={g.id}>A generated {g.label.toLowerCase()}</option>)}
         </select>
       </label>
-      {start !== 'blank' && (
+      {start !== BLANK && (
         <label className="field">
           <span>Seed</span>
           <span className="map-seed">

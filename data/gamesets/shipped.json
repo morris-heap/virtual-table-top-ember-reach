@@ -3,13 +3,14 @@
   "gameSets": {
     "emberreach": {
       "map": {
-        "$comment": "Emberreach's map rules (VTTER-127, VTTER-207): its map properties, and what each material does in this game. Source of truth: docs/map-model/properties.md. `movement` points at data/core.json `movement` (core rules §6.3), read into data/gamesets/shipped.json. A material may only give a property marked `material`. `reactions` is reserved on a material for handlers (docs/object-model/effects.md); none exist yet. `locked` lists the Attributes of data/core.json and the skills of data/character.json, and its default DC is the Standard DC of data/core.json: a test holds them equal.",
+        "$comment": "Emberreach's map rules (VTTER-127, VTTER-207): its map properties, what each material does in this game, its map object types and its generators (VTTER-141). A type's `texture` and `symbol` are the app's own looks; `retired` keeps a type for saved maps without offering it. Source of truth: docs/map-model/properties.md. `movement` points at data/core.json `movement` (core rules §6.3), read into data/gamesets/shipped.json. A material may only give a property marked `material`. `reactions` is reserved on a material for handlers (docs/object-model/effects.md); none exist yet. `locked` lists the Attributes of data/core.json and the skills of data/character.json, and its default DC is the Standard DC of data/core.json: a test holds them equal.",
         "id": "emberreach",
         "label": "Emberreach",
         "movement": {
           "difficultCost": 2,
           "difficultCap": 2
         },
+        "scale": "1 hex = 1 zone. Difficult costs {cost} zones to enter.",
         "properties": [
           {
             "name": "difficult",
@@ -72,6 +73,7 @@
           {
             "name": "deep-water",
             "label": "Deep water",
+            "fill": "water",
             "group": "movement",
             "material": true,
             "value": {
@@ -159,6 +161,7 @@
           {
             "name": "burning",
             "label": "Aflame",
+            "fill": "fire",
             "group": "danger",
             "material": true,
             "value": {
@@ -186,6 +189,7 @@
             "name": "blocks-sight",
             "label": "Blocks sight",
             "group": "sight",
+            "effect": "stops-sight",
             "material": true,
             "value": {
               "type": "flag"
@@ -457,7 +461,1444 @@
               "burning": true
             }
           }
-        }
+        },
+        "types": [
+          {
+            "id": "earth",
+            "label": "Earth",
+            "kind": "space",
+            "material": "earth",
+            "texture": "earth"
+          },
+          {
+            "id": "rock",
+            "label": "Rock",
+            "kind": "space",
+            "material": "rock",
+            "texture": "rock"
+          },
+          {
+            "id": "rock-floor",
+            "label": "Rock floor",
+            "kind": "space",
+            "material": "rock",
+            "texture": "cave"
+          },
+          {
+            "id": "solid-rock",
+            "label": "Solid rock",
+            "kind": "space",
+            "material": "rock",
+            "props": {
+              "impassable": true,
+              "blocks-sight": true
+            },
+            "texture": "rock"
+          },
+          {
+            "id": "chasm",
+            "label": "Chasm",
+            "kind": "space",
+            "material": "none",
+            "props": {
+              "impassable": true
+            },
+            "texture": "chasm"
+          },
+          {
+            "id": "stone",
+            "label": "Stone",
+            "kind": "space",
+            "material": "stone",
+            "texture": "flagstone"
+          },
+          {
+            "id": "iron",
+            "label": "Iron",
+            "kind": "space",
+            "material": "iron",
+            "texture": "iron"
+          },
+          {
+            "id": "packed-earth",
+            "label": "Packed earth",
+            "kind": "space",
+            "material": "earth",
+            "texture": "earth"
+          },
+          {
+            "id": "glass",
+            "label": "Glass",
+            "kind": "space",
+            "material": "glass",
+            "texture": "glass"
+          },
+          {
+            "id": "grassland",
+            "label": "Grassland",
+            "kind": "space",
+            "material": "grass",
+            "texture": "grass"
+          },
+          {
+            "id": "meadow",
+            "label": "Meadow",
+            "kind": "space",
+            "material": "grass",
+            "texture": "grass"
+          },
+          {
+            "id": "valley",
+            "label": "Valley",
+            "kind": "space",
+            "material": "grass",
+            "texture": "grass"
+          },
+          {
+            "id": "sand",
+            "label": "Sand",
+            "kind": "space",
+            "material": "sand",
+            "texture": "sand"
+          },
+          {
+            "id": "desert",
+            "label": "Desert",
+            "kind": "space",
+            "material": "sand",
+            "texture": "sand"
+          },
+          {
+            "id": "forest",
+            "label": "Forest",
+            "kind": "space",
+            "material": "foliage",
+            "props": {
+              "difficult": true,
+              "cover": true
+            },
+            "texture": "forest",
+            "fill": "forest"
+          },
+          {
+            "id": "jungle",
+            "label": "Jungle",
+            "kind": "space",
+            "material": "foliage",
+            "props": {
+              "difficult": true,
+              "cover": true,
+              "obscured": true
+            },
+            "texture": "forest",
+            "fill": "forest"
+          },
+          {
+            "id": "swamp",
+            "label": "Swamp",
+            "kind": "space",
+            "material": "earth",
+            "props": {
+              "difficult": true
+            },
+            "texture": "swamp",
+            "fill": "mud"
+          },
+          {
+            "id": "mud",
+            "label": "Mud",
+            "kind": "space",
+            "material": "mud",
+            "texture": "mud",
+            "fill": "mud"
+          },
+          {
+            "id": "rubble",
+            "label": "Rubble",
+            "kind": "space",
+            "material": "rubble",
+            "texture": "rubble"
+          },
+          {
+            "id": "mountain",
+            "label": "Mountain",
+            "kind": "space",
+            "material": "rock",
+            "props": {
+              "difficult": true
+            },
+            "texture": "rock"
+          },
+          {
+            "id": "ice",
+            "label": "Ice",
+            "kind": "space",
+            "material": "ice",
+            "texture": "ice",
+            "fill": "snow"
+          },
+          {
+            "id": "ice-cap",
+            "label": "Ice cap",
+            "kind": "space",
+            "material": "ice",
+            "texture": "ice",
+            "fill": "snow"
+          },
+          {
+            "id": "snow",
+            "label": "Snow",
+            "kind": "space",
+            "material": "snow",
+            "texture": "snow",
+            "fill": "snow"
+          },
+          {
+            "id": "shallow-water",
+            "label": "Shallow water",
+            "kind": "space",
+            "material": "shallow-water",
+            "texture": "shallows",
+            "fill": "water"
+          },
+          {
+            "id": "water",
+            "label": "Water",
+            "kind": "space",
+            "material": "liquid",
+            "props": {
+              "deep-water": 12
+            },
+            "texture": "water"
+          },
+          {
+            "id": "pond",
+            "label": "Pond",
+            "kind": "space",
+            "material": "liquid",
+            "props": {
+              "deep-water": 12
+            },
+            "texture": "water"
+          },
+          {
+            "id": "puddle",
+            "label": "Puddle",
+            "kind": "space",
+            "material": "liquid",
+            "texture": "shallows"
+          },
+          {
+            "id": "lake",
+            "label": "Lake",
+            "kind": "space",
+            "material": "liquid",
+            "props": {
+              "deep-water": 12
+            },
+            "texture": "water"
+          },
+          {
+            "id": "sea",
+            "label": "Sea",
+            "kind": "space",
+            "material": "liquid",
+            "props": {
+              "deep-water": 16
+            },
+            "texture": "deep"
+          },
+          {
+            "id": "ocean",
+            "label": "Ocean",
+            "kind": "space",
+            "material": "liquid",
+            "props": {
+              "deep-water": 16
+            },
+            "texture": "deep"
+          },
+          {
+            "id": "fire",
+            "label": "Fire",
+            "kind": "space",
+            "material": "fire",
+            "texture": "fire"
+          },
+          {
+            "id": "brush-fire",
+            "label": "Brush fire",
+            "kind": "space",
+            "material": "fire",
+            "texture": "fire"
+          },
+          {
+            "id": "steam-vents",
+            "label": "Steam vents",
+            "kind": "space",
+            "material": "steam",
+            "texture": "steam",
+            "fill": "fire"
+          },
+          {
+            "id": "realm",
+            "label": "Realm",
+            "kind": "enclosure",
+            "material": "earth",
+            "texture": "land"
+          },
+          {
+            "id": "province",
+            "label": "Province",
+            "kind": "enclosure",
+            "material": "earth",
+            "texture": "land"
+          },
+          {
+            "id": "county",
+            "label": "County",
+            "kind": "enclosure",
+            "material": "earth",
+            "texture": "land"
+          },
+          {
+            "id": "city",
+            "label": "City",
+            "kind": "enclosure",
+            "material": "earth",
+            "texture": "earth"
+          },
+          {
+            "id": "village",
+            "label": "Village",
+            "kind": "enclosure",
+            "material": "earth",
+            "texture": "earth"
+          },
+          {
+            "id": "island",
+            "label": "Island",
+            "kind": "enclosure",
+            "material": "grass",
+            "texture": "grass"
+          },
+          {
+            "id": "underground",
+            "label": "Underground",
+            "kind": "enclosure",
+            "material": "rock",
+            "texture": "cave"
+          },
+          {
+            "id": "cavern",
+            "label": "Cavern",
+            "kind": "enclosure",
+            "material": "rock",
+            "texture": "cave"
+          },
+          {
+            "id": "building",
+            "label": "Building",
+            "kind": "enclosure",
+            "material": "stone",
+            "props": {
+              "shelter": "weather"
+            },
+            "texture": "flagstone"
+          },
+          {
+            "id": "castle",
+            "label": "Castle",
+            "kind": "enclosure",
+            "material": "stone",
+            "props": {
+              "shelter": "weather"
+            },
+            "texture": "flagstone"
+          },
+          {
+            "id": "fortress",
+            "label": "Fortress",
+            "kind": "enclosure",
+            "material": "stone",
+            "props": {
+              "shelter": "weather"
+            },
+            "texture": "flagstone"
+          },
+          {
+            "id": "house",
+            "label": "House",
+            "kind": "enclosure",
+            "material": "wood",
+            "props": {
+              "shelter": "weather"
+            },
+            "texture": "wood"
+          },
+          {
+            "id": "hut",
+            "label": "Hut",
+            "kind": "enclosure",
+            "material": "wood",
+            "props": {
+              "shelter": "weather"
+            },
+            "texture": "wood"
+          },
+          {
+            "id": "shrine",
+            "label": "Shrine",
+            "kind": "enclosure",
+            "material": "stone",
+            "props": {
+              "shelter": "weather"
+            },
+            "texture": "flagstone"
+          },
+          {
+            "id": "floor",
+            "label": "Floor (storey)",
+            "kind": "enclosure",
+            "material": "stone",
+            "texture": "flagstone"
+          },
+          {
+            "id": "room",
+            "label": "Room",
+            "kind": "enclosure",
+            "material": "stone",
+            "square": true,
+            "texture": "flagstone"
+          },
+          {
+            "id": "bedroom",
+            "label": "Bedroom",
+            "kind": "enclosure",
+            "material": "wood",
+            "square": true,
+            "texture": "wood"
+          },
+          {
+            "id": "hall",
+            "label": "Hall",
+            "kind": "enclosure",
+            "material": "stone",
+            "square": true,
+            "texture": "flagstone"
+          },
+          {
+            "id": "common-room",
+            "label": "Common room",
+            "kind": "enclosure",
+            "material": "wood",
+            "square": true,
+            "texture": "wood"
+          },
+          {
+            "id": "bathhouse",
+            "label": "Bathhouse",
+            "kind": "enclosure",
+            "material": "stone",
+            "square": true,
+            "texture": "flagstone"
+          },
+          {
+            "id": "kitchen",
+            "label": "Kitchen",
+            "kind": "enclosure",
+            "material": "stone",
+            "square": true,
+            "texture": "flagstone"
+          },
+          {
+            "id": "corridor",
+            "label": "Corridor",
+            "kind": "enclosure",
+            "material": "stone",
+            "texture": "flagstone"
+          },
+          {
+            "id": "boss-room",
+            "label": "Boss room",
+            "kind": "enclosure",
+            "material": "stone",
+            "square": true,
+            "texture": "flagstone"
+          },
+          {
+            "id": "road",
+            "label": "Road",
+            "kind": "route",
+            "material": "stone",
+            "line": "fill",
+            "texture": "road"
+          },
+          {
+            "id": "trail",
+            "label": "Trail",
+            "kind": "route",
+            "material": "earth",
+            "line": "fill",
+            "texture": "dirt"
+          },
+          {
+            "id": "highroad",
+            "label": "Highroad",
+            "kind": "route",
+            "material": "stone",
+            "line": "fill",
+            "texture": "road"
+          },
+          {
+            "id": "path",
+            "label": "Path",
+            "kind": "route",
+            "material": "earth",
+            "line": "fill",
+            "texture": "dirt"
+          },
+          {
+            "id": "stairs",
+            "label": "Stairs",
+            "kind": "route",
+            "material": "stone",
+            "line": "fill",
+            "texture": "stairs"
+          },
+          {
+            "id": "shaft",
+            "label": "Shaft",
+            "kind": "route",
+            "material": "rock",
+            "line": "fill",
+            "props": {
+              "difficult": true
+            },
+            "texture": "chasm"
+          },
+          {
+            "id": "tunnel",
+            "label": "Tunnel",
+            "kind": "route",
+            "material": "rock",
+            "line": "fill",
+            "texture": "cave"
+          },
+          {
+            "id": "hallway",
+            "label": "Hallway",
+            "kind": "route",
+            "material": "stone",
+            "square": true,
+            "line": "fill",
+            "texture": "flagstone"
+          },
+          {
+            "id": "canyon",
+            "label": "Canyon",
+            "kind": "route",
+            "material": "rock",
+            "line": "fill",
+            "texture": "rubble"
+          },
+          {
+            "id": "river",
+            "label": "River",
+            "kind": "route",
+            "material": "water",
+            "line": "fill",
+            "texture": "water"
+          },
+          {
+            "id": "ford",
+            "label": "Ford",
+            "kind": "route",
+            "material": "shallow-water",
+            "line": "fill",
+            "covers": [
+              "deep-water"
+            ],
+            "texture": "shallows"
+          },
+          {
+            "id": "wall",
+            "label": "Wall",
+            "kind": "route",
+            "material": "stone",
+            "line": "edge",
+            "props": {
+              "blocks": "move+sight"
+            }
+          },
+          {
+            "id": "fence",
+            "label": "Fence",
+            "kind": "route",
+            "material": "wood",
+            "line": "edge",
+            "props": {
+              "blocks": "move"
+            },
+            "symbol": "dashed"
+          },
+          {
+            "id": "patrol",
+            "label": "Patrol",
+            "kind": "route",
+            "material": "none",
+            "line": "fill",
+            "gmOnly": true,
+            "props": {
+              "patrol": "loop"
+            }
+          },
+          {
+            "id": "door",
+            "label": "Door",
+            "kind": "portal",
+            "material": "wood",
+            "placement": "edge",
+            "opens": true,
+            "props": {
+              "blocks": "move+sight"
+            },
+            "whenOpen": {
+              "blocks": false
+            },
+            "symbol": "panel"
+          },
+          {
+            "id": "secret-door",
+            "label": "Secret door",
+            "kind": "portal",
+            "material": "stone",
+            "placement": "edge",
+            "opens": true,
+            "props": {
+              "blocks": "move+sight",
+              "hidden": 12
+            },
+            "whenOpen": {
+              "blocks": false
+            },
+            "symbol": "secret-panel"
+          },
+          {
+            "id": "trap-door",
+            "label": "Trap door",
+            "kind": "portal",
+            "material": "wood",
+            "placement": "hex",
+            "opens": true,
+            "props": {
+              "blocks": "move+sight"
+            },
+            "whenOpen": {
+              "blocks": false
+            },
+            "texture": "wood",
+            "symbol": "hatch"
+          },
+          {
+            "id": "gate",
+            "label": "Gate",
+            "kind": "portal",
+            "material": "iron",
+            "placement": "edge",
+            "opens": true,
+            "props": {
+              "blocks": "move"
+            },
+            "whenOpen": {
+              "blocks": false
+            },
+            "symbol": "bars"
+          },
+          {
+            "id": "portcullis",
+            "label": "Portcullis",
+            "kind": "portal",
+            "material": "iron",
+            "placement": "edge",
+            "opens": true,
+            "props": {
+              "blocks": "move"
+            },
+            "whenOpen": {
+              "blocks": false
+            },
+            "symbol": "raised-bars"
+          },
+          {
+            "id": "opening",
+            "label": "Opening",
+            "kind": "portal",
+            "material": "none",
+            "placement": "edge",
+            "symbol": "jambs"
+          },
+          {
+            "id": "hole",
+            "label": "Hole",
+            "kind": "portal",
+            "material": "none",
+            "placement": "edge",
+            "symbol": "jambs"
+          },
+          {
+            "id": "arrow-slit",
+            "label": "Arrow slit",
+            "kind": "portal",
+            "material": "stone",
+            "placement": "edge",
+            "props": {
+              "blocks": "move"
+            },
+            "symbol": "slit"
+          },
+          {
+            "id": "window",
+            "label": "Window",
+            "kind": "portal",
+            "material": "glass",
+            "placement": "edge",
+            "props": {
+              "blocks": "move"
+            },
+            "symbol": "pane"
+          },
+          {
+            "id": "bridge",
+            "label": "Bridge",
+            "kind": "portal",
+            "material": "wood",
+            "placement": "hex",
+            "covers": [
+              "deep-water"
+            ],
+            "texture": "wood",
+            "symbol": "deck"
+          },
+          {
+            "id": "magic-portal",
+            "label": "Magic portal",
+            "kind": "portal",
+            "material": "none",
+            "placement": "hex",
+            "marker": true,
+            "pairs": true
+          },
+          {
+            "id": "start",
+            "label": "Start",
+            "kind": "portal",
+            "material": "none",
+            "placement": "hex",
+            "marker": true,
+            "role": "start",
+            "mark": "S"
+          },
+          {
+            "id": "exit",
+            "label": "Exit",
+            "kind": "portal",
+            "material": "none",
+            "placement": "hex",
+            "marker": true,
+            "role": "exit",
+            "mark": "E"
+          },
+          {
+            "id": "tree",
+            "label": "Tree",
+            "kind": "static",
+            "material": "wood",
+            "props": {
+              "cover": true
+            }
+          },
+          {
+            "id": "boulder",
+            "label": "Boulder",
+            "kind": "static",
+            "material": "rock",
+            "props": {
+              "impassable": true,
+              "cover": true
+            }
+          },
+          {
+            "id": "pillar",
+            "label": "Pillar",
+            "kind": "static",
+            "material": "stone",
+            "props": {
+              "impassable": true,
+              "cover": true,
+              "blocks-sight": true
+            }
+          },
+          {
+            "id": "statue",
+            "label": "Statue",
+            "kind": "static",
+            "material": "stone",
+            "props": {
+              "impassable": true,
+              "cover": true
+            }
+          },
+          {
+            "id": "altar",
+            "label": "Altar",
+            "kind": "static",
+            "material": "stone"
+          },
+          {
+            "id": "chest",
+            "label": "Chest",
+            "kind": "static",
+            "material": "wood",
+            "opens": true
+          },
+          {
+            "id": "table",
+            "label": "Table",
+            "kind": "static",
+            "material": "wood",
+            "props": {
+              "cover": true
+            }
+          },
+          {
+            "id": "chair",
+            "label": "Chair",
+            "kind": "static",
+            "material": "wood"
+          },
+          {
+            "id": "brazier",
+            "label": "Brazier",
+            "kind": "static",
+            "material": "iron",
+            "props": {
+              "burning": true
+            }
+          },
+          {
+            "id": "lever",
+            "label": "Lever",
+            "kind": "static",
+            "material": "iron"
+          },
+          {
+            "id": "well",
+            "label": "Well",
+            "kind": "static",
+            "material": "stone"
+          },
+          {
+            "id": "pressure-plate",
+            "label": "Pressure plate",
+            "kind": "static",
+            "material": "stone",
+            "props": {
+              "hidden": 12,
+              "hazard": {
+                "name": "Pressure plate",
+                "type": "plain",
+                "damage": "1d6",
+                "dodge": 12,
+                "on": "enter",
+                "every": "each"
+              }
+            }
+          },
+          {
+            "id": "spike-pit",
+            "label": "Spike pit",
+            "kind": "static",
+            "material": "iron",
+            "props": {
+              "hidden": 12,
+              "hazard": {
+                "name": "Spike pit",
+                "type": "plain",
+                "damage": "2d6",
+                "dodge": 12,
+                "on": "enter",
+                "every": "each"
+              }
+            }
+          },
+          {
+            "id": "snare",
+            "label": "Snare",
+            "kind": "static",
+            "material": "rope",
+            "props": {
+              "hidden": 12,
+              "hazard": {
+                "name": "Snare",
+                "type": "plain",
+                "damage": "1d4",
+                "dodge": 12,
+                "on": "enter",
+                "every": "once"
+              }
+            }
+          },
+          {
+            "id": "dart-trap",
+            "label": "Dart trap",
+            "kind": "static",
+            "material": "wood",
+            "props": {
+              "hidden": 12,
+              "hazard": {
+                "name": "Dart trap",
+                "type": "plain",
+                "damage": "1d6",
+                "dodge": 12,
+                "on": "enter",
+                "every": "each"
+              }
+            }
+          },
+          {
+            "id": "falling-block",
+            "label": "Falling block",
+            "kind": "static",
+            "material": "stone",
+            "props": {
+              "hidden": 16,
+              "hazard": {
+                "name": "Falling block",
+                "type": "plain",
+                "damage": "3d6",
+                "dodge": 16,
+                "on": "enter",
+                "every": "once"
+              }
+            }
+          },
+          {
+            "id": "foe",
+            "label": "Foe",
+            "kind": "entity",
+            "mark": "F",
+            "color": "hostile",
+            "ref": {
+              "field": "foe",
+              "label": "Foe from the adventure"
+            }
+          },
+          {
+            "id": "npc",
+            "label": "NPC",
+            "kind": "entity",
+            "mark": "N",
+            "color": "other",
+            "ref": {
+              "field": "npc",
+              "label": "NPC from the adventure"
+            }
+          },
+          {
+            "id": "wildlife",
+            "label": "Wildlife",
+            "kind": "entity",
+            "variants": "animal",
+            "combat": false,
+            "color": "other",
+            "help": "Wildlife has no stats and never joins a fight."
+          }
+        ],
+        "generators": [
+          {
+            "id": "maze",
+            "label": "Maze",
+            "layout": "maze",
+            "types": {
+              "floor": "path",
+              "barrier": "wall",
+              "start": "start",
+              "exit": "exit"
+            },
+            "names": {
+              "floor": "Paths",
+              "walls": "Walls"
+            }
+          },
+          {
+            "id": "cave",
+            "label": "Cave",
+            "layout": "chambers",
+            "types": {
+              "whole": "underground",
+              "chamber": "cavern",
+              "passage": "tunnel",
+              "barrier": "wall",
+              "start": "start",
+              "exit": "exit"
+            },
+            "names": {
+              "whole": "The cave",
+              "chamber": "Chamber",
+              "passage": "Passage"
+            },
+            "wallMaterial": "rock"
+          },
+          {
+            "id": "rooms",
+            "label": "Dungeon",
+            "layout": "rooms",
+            "types": {
+              "whole": "underground",
+              "chamber": "room",
+              "passage": "hallway",
+              "natural": "tunnel",
+              "barrier": "wall",
+              "start": "start",
+              "exit": "exit"
+            },
+            "names": {
+              "whole": "The dungeon",
+              "chamber": "Room",
+              "passage": "Hallway",
+              "natural": "Tunnel to the lake"
+            },
+            "naturalMaterial": "rock",
+            "doors": {
+              "plain": "door",
+              "secret": "secret-door"
+            },
+            "pool": {
+              "type": "lake",
+              "name": "Underground lake",
+              "usual": "water"
+            },
+            "plan": {
+              "roles": {
+                "entrance": "entrance",
+                "goal": "boss",
+                "approach": "antechamber",
+                "hub": "hall",
+                "secret": "secret",
+                "cavern": "grotto"
+              },
+              "wide": [
+                "entrance",
+                "hall",
+                "antechamber"
+              ],
+              "repeatable": [
+                "guard",
+                "store",
+                "cell"
+              ],
+              "trunk": [
+                "shrine",
+                "mess",
+                "barracks",
+                "library",
+                "guard"
+              ],
+              "rooms": {
+                "entrance": {
+                  "label": "Entrance",
+                  "sizes": [
+                    [
+                      6,
+                      5
+                    ]
+                  ],
+                  "attach": [
+                    "guard"
+                  ]
+                },
+                "hall": {
+                  "label": "Hall",
+                  "sizes": [
+                    [
+                      7,
+                      5
+                    ],
+                    [
+                      8,
+                      5
+                    ],
+                    [
+                      8,
+                      6
+                    ],
+                    [
+                      9,
+                      6
+                    ],
+                    [
+                      9,
+                      7
+                    ],
+                    [
+                      7,
+                      6
+                    ]
+                  ],
+                  "attach": [
+                    "mess",
+                    "barracks",
+                    "shrine",
+                    "library",
+                    "guard",
+                    "cells"
+                  ]
+                },
+                "antechamber": {
+                  "label": "Antechamber",
+                  "sizes": [
+                    [
+                      6,
+                      4
+                    ]
+                  ],
+                  "attach": [
+                    "guard",
+                    "armory"
+                  ]
+                },
+                "boss": {
+                  "label": "Boss room",
+                  "type": "boss-room",
+                  "sizes": [],
+                  "attach": [],
+                  "walls": [
+                    "flesh",
+                    "bone",
+                    "iron",
+                    "ice"
+                  ]
+                },
+                "guard": {
+                  "label": "Guard room",
+                  "sizes": [
+                    [
+                      4,
+                      4
+                    ]
+                  ],
+                  "attach": [
+                    "armory",
+                    "barracks",
+                    "store"
+                  ]
+                },
+                "barracks": {
+                  "label": "Barracks",
+                  "sizes": [
+                    [
+                      6,
+                      4
+                    ]
+                  ],
+                  "attach": [
+                    "armory",
+                    "store"
+                  ]
+                },
+                "mess": {
+                  "label": "Mess",
+                  "sizes": [
+                    [
+                      7,
+                      5
+                    ]
+                  ],
+                  "attach": [
+                    "kitchen",
+                    "store"
+                  ]
+                },
+                "kitchen": {
+                  "label": "Kitchen",
+                  "sizes": [
+                    [
+                      5,
+                      4
+                    ]
+                  ],
+                  "attach": [
+                    "store"
+                  ]
+                },
+                "shrine": {
+                  "label": "Shrine",
+                  "sizes": [
+                    [
+                      5,
+                      5
+                    ]
+                  ],
+                  "attach": [
+                    "crypt",
+                    "study"
+                  ]
+                },
+                "library": {
+                  "label": "Library",
+                  "sizes": [
+                    [
+                      6,
+                      5
+                    ]
+                  ],
+                  "attach": [
+                    "study",
+                    "store"
+                  ]
+                },
+                "cells": {
+                  "label": "Cell block",
+                  "sizes": [
+                    [
+                      2,
+                      8
+                    ]
+                  ],
+                  "attach": [],
+                  "lined": "cell"
+                },
+                "cell": {
+                  "label": "Cell",
+                  "sizes": [
+                    [
+                      2,
+                      2
+                    ]
+                  ],
+                  "attach": [],
+                  "small": true,
+                  "door": "gate"
+                },
+                "crypt": {
+                  "label": "Crypt",
+                  "sizes": [
+                    [
+                      5,
+                      4
+                    ]
+                  ],
+                  "attach": []
+                },
+                "store": {
+                  "label": "Store",
+                  "sizes": [
+                    [
+                      2,
+                      3
+                    ],
+                    [
+                      3,
+                      3
+                    ],
+                    [
+                      4,
+                      3
+                    ]
+                  ],
+                  "attach": [],
+                  "small": true
+                },
+                "study": {
+                  "label": "Study",
+                  "sizes": [
+                    [
+                      2,
+                      3
+                    ],
+                    [
+                      3,
+                      3
+                    ],
+                    [
+                      4,
+                      3
+                    ]
+                  ],
+                  "attach": [],
+                  "small": true
+                },
+                "armory": {
+                  "label": "Armory",
+                  "sizes": [
+                    [
+                      2,
+                      3
+                    ],
+                    [
+                      3,
+                      3
+                    ],
+                    [
+                      4,
+                      3
+                    ]
+                  ],
+                  "attach": [],
+                  "small": true
+                },
+                "secret": {
+                  "label": "Secret room",
+                  "sizes": [
+                    [
+                      3,
+                      3
+                    ],
+                    [
+                      3,
+                      2
+                    ],
+                    [
+                      2,
+                      3
+                    ]
+                  ],
+                  "attach": [],
+                  "small": true,
+                  "walls": [
+                    "stone"
+                  ]
+                },
+                "grotto": {
+                  "label": "Grotto",
+                  "type": "cavern",
+                  "sizes": [],
+                  "attach": [],
+                  "walls": [
+                    "rock"
+                  ]
+                }
+              },
+              "walls": [
+                [
+                  "stone",
+                  50
+                ],
+                [
+                  "rock",
+                  12
+                ],
+                [
+                  "ice",
+                  8
+                ],
+                [
+                  "flesh",
+                  8
+                ],
+                [
+                  "bone",
+                  8
+                ],
+                [
+                  "iron",
+                  7
+                ],
+                [
+                  "wood",
+                  7
+                ]
+              ],
+              "sizes": [
+                {
+                  "area": 100,
+                  "rooms": [
+                    3,
+                    5
+                  ],
+                  "hubs": [
+                    0,
+                    0
+                  ],
+                  "goal": [
+                    6,
+                    5
+                  ],
+                  "longest": 6,
+                  "secrets": 0,
+                  "caverns": [
+                    0,
+                    0
+                  ]
+                },
+                {
+                  "area": 900,
+                  "rooms": [
+                    10,
+                    14
+                  ],
+                  "hubs": [
+                    1,
+                    1
+                  ],
+                  "goal": [
+                    11,
+                    8
+                  ],
+                  "longest": 6,
+                  "secrets": 1,
+                  "caverns": [
+                    0,
+                    0
+                  ]
+                },
+                {
+                  "area": 2500,
+                  "rooms": [
+                    26,
+                    34
+                  ],
+                  "hubs": [
+                    3,
+                    3
+                  ],
+                  "goal": [
+                    15,
+                    11
+                  ],
+                  "longest": 10,
+                  "secrets": 2,
+                  "caverns": [
+                    1,
+                    1
+                  ]
+                },
+                {
+                  "area": 10000,
+                  "rooms": [
+                    70,
+                    90
+                  ],
+                  "hubs": [
+                    8,
+                    13
+                  ],
+                  "goal": [
+                    21,
+                    16
+                  ],
+                  "longest": 10,
+                  "secrets": 4,
+                  "caverns": [
+                    1,
+                    2
+                  ]
+                }
+              ]
+            }
+          }
+        ]
       },
       "hero": {
         "$comment": "What Emberreach says about a hero record (VTTER-159) and a hero's live state in a Game (VTTER-229). leftPlay.causes are the ways a hero leaves play: death (core rules §6.6) and being lost to chaos (§8.3). Shared code reads these by GameSet and names none of them.",
@@ -5410,6 +6851,485 @@
       }
     },
     "fissionbreak": {
+      "map": {
+        "$comment": "Fissionbreak's map rules (VTTER-141): its map properties, materials and map object types. Source of truth: rules/fissionbreak.md §11 (map types), §5 (movement) and §6 (cover and sight). `movement` points at data/fissionbreak.json. The properties it shares with the published version file have the same names and effects. `materials` adds looks this game needs; none has a rules effect. It offers no generators yet.",
+        "id": "fissionbreak",
+        "label": "Fissionbreak",
+        "movement": {
+          "difficultCost": 2
+        },
+        "scale": "1 hex = 1 space. A difficult hex costs {cost} hexes of movement.",
+        "properties": [
+          {
+            "name": "difficult",
+            "label": "Difficult",
+            "group": "movement",
+            "effect": "enter-cost",
+            "value": {
+              "type": "flag"
+            },
+            "acts": "now",
+            "stack": "max",
+            "help": "Entering costs 2 hexes of movement (§5)."
+          },
+          {
+            "name": "impassable",
+            "label": "Impassable",
+            "group": "movement",
+            "effect": "blocks-entry",
+            "value": {
+              "type": "flag"
+            },
+            "acts": "now",
+            "stack": "max",
+            "help": "A Frame can't enter the hex (§5)."
+          },
+          {
+            "name": "blocks",
+            "label": "Blocks",
+            "group": "movement",
+            "effect": "blocks-edge",
+            "value": {
+              "type": "enum",
+              "options": [
+                "move",
+                "sight",
+                "move+sight"
+              ]
+            },
+            "acts": "now",
+            "stack": "max",
+            "help": "On an edge Route or a Portal: what can't cross that edge. Blocking sight acts later, with fog of war."
+          },
+          {
+            "name": "open",
+            "label": "Open",
+            "group": "movement",
+            "effect": "starts-open",
+            "value": {
+              "type": "flag"
+            },
+            "acts": "now",
+            "stack": "top",
+            "requires": "opens",
+            "help": "Its state when the battle starts. A shut gate stops movement; an open one doesn't."
+          },
+          {
+            "name": "blocks-sight",
+            "label": "Blocks sight",
+            "group": "sight",
+            "effect": "stops-sight",
+            "value": {
+              "type": "flag"
+            },
+            "acts": "later",
+            "stack": "max",
+            "help": "You can't see through the hex, so only a weapon that doesn't need to see its target can fire past it (§6)."
+          },
+          {
+            "name": "cover",
+            "label": "Cover",
+            "group": "sight",
+            "value": {
+              "type": "flag"
+            },
+            "acts": "later",
+            "stack": "max",
+            "help": "Attacks against a Frame here take −2 (§6)."
+          }
+        ],
+        "materials": {
+          "concrete": {
+            "label": "Concrete",
+            "look": {
+              "color": "#bdbfbe",
+              "texture": "land"
+            }
+          },
+          "asphalt": {
+            "label": "Asphalt",
+            "look": {
+              "color": "#74787c",
+              "texture": "land"
+            }
+          },
+          "steel": {
+            "label": "Steel",
+            "look": {
+              "color": "#9aa3ab",
+              "texture": "iron"
+            }
+          }
+        },
+        "types": [
+          {
+            "id": "concrete",
+            "label": "Concrete",
+            "kind": "space",
+            "material": "concrete"
+          },
+          {
+            "id": "dirt",
+            "label": "Dirt",
+            "kind": "space",
+            "material": "earth"
+          },
+          {
+            "id": "scrub",
+            "label": "Scrub",
+            "kind": "space",
+            "material": "grass"
+          },
+          {
+            "id": "asphalt",
+            "label": "Asphalt",
+            "kind": "space",
+            "material": "asphalt"
+          },
+          {
+            "id": "mud",
+            "label": "Mud",
+            "kind": "space",
+            "material": "mud",
+            "props": {
+              "difficult": true
+            }
+          },
+          {
+            "id": "rubble",
+            "label": "Rubble",
+            "kind": "space",
+            "material": "rubble",
+            "props": {
+              "difficult": true
+            }
+          },
+          {
+            "id": "shallow-water",
+            "label": "Shallow water",
+            "kind": "space",
+            "material": "shallow-water",
+            "props": {
+              "difficult": true
+            }
+          },
+          {
+            "id": "crater",
+            "label": "Crater",
+            "kind": "space",
+            "material": "rubble",
+            "props": {
+              "difficult": true,
+              "cover": true
+            },
+            "texture": "cave"
+          },
+          {
+            "id": "deep-water",
+            "label": "Deep water",
+            "kind": "space",
+            "material": "sea-water",
+            "props": {
+              "impassable": true
+            }
+          },
+          {
+            "id": "chasm",
+            "label": "Chasm",
+            "kind": "space",
+            "material": "none",
+            "props": {
+              "impassable": true
+            },
+            "texture": "chasm"
+          },
+          {
+            "id": "bedrock",
+            "label": "Bedrock",
+            "kind": "space",
+            "material": "rock",
+            "props": {
+              "impassable": true,
+              "blocks-sight": true
+            }
+          },
+          {
+            "id": "compound",
+            "label": "Compound",
+            "kind": "enclosure",
+            "material": "concrete"
+          },
+          {
+            "id": "yard",
+            "label": "Yard",
+            "kind": "enclosure",
+            "material": "earth"
+          },
+          {
+            "id": "district",
+            "label": "District",
+            "kind": "enclosure",
+            "material": "asphalt"
+          },
+          {
+            "id": "factory",
+            "label": "Factory",
+            "kind": "enclosure",
+            "material": "steel",
+            "square": true,
+            "props": {
+              "impassable": true,
+              "blocks-sight": true
+            }
+          },
+          {
+            "id": "refinery",
+            "label": "Refinery",
+            "kind": "enclosure",
+            "material": "steel",
+            "square": true,
+            "props": {
+              "impassable": true,
+              "blocks-sight": true
+            }
+          },
+          {
+            "id": "depot",
+            "label": "Depot",
+            "kind": "enclosure",
+            "material": "concrete",
+            "square": true,
+            "props": {
+              "impassable": true,
+              "blocks-sight": true
+            }
+          },
+          {
+            "id": "pump-house",
+            "label": "Pump house",
+            "kind": "enclosure",
+            "material": "concrete",
+            "square": true,
+            "props": {
+              "impassable": true,
+              "blocks-sight": true
+            }
+          },
+          {
+            "id": "power-plant",
+            "label": "Power plant",
+            "kind": "enclosure",
+            "material": "concrete",
+            "square": true,
+            "props": {
+              "impassable": true,
+              "blocks-sight": true
+            }
+          },
+          {
+            "id": "road",
+            "label": "Road",
+            "kind": "route",
+            "material": "asphalt",
+            "line": "fill"
+          },
+          {
+            "id": "rail-line",
+            "label": "Rail line",
+            "kind": "route",
+            "material": "steel",
+            "line": "fill"
+          },
+          {
+            "id": "river",
+            "label": "River",
+            "kind": "route",
+            "material": "water",
+            "line": "fill",
+            "props": {
+              "impassable": true
+            }
+          },
+          {
+            "id": "pipeline",
+            "label": "Pipeline",
+            "kind": "route",
+            "material": "iron",
+            "line": "fill",
+            "props": {
+              "difficult": true
+            }
+          },
+          {
+            "id": "wall",
+            "label": "Wall",
+            "kind": "route",
+            "material": "concrete",
+            "line": "edge",
+            "props": {
+              "blocks": "move+sight"
+            }
+          },
+          {
+            "id": "fence",
+            "label": "Fence",
+            "kind": "route",
+            "material": "steel",
+            "line": "edge",
+            "props": {
+              "blocks": "move"
+            },
+            "symbol": "dashed"
+          },
+          {
+            "id": "gate",
+            "label": "Gate",
+            "kind": "portal",
+            "material": "steel",
+            "placement": "edge",
+            "opens": true,
+            "props": {
+              "blocks": "move"
+            },
+            "whenOpen": {
+              "blocks": false
+            },
+            "symbol": "bars"
+          },
+          {
+            "id": "gap",
+            "label": "Gap",
+            "kind": "portal",
+            "material": "none",
+            "placement": "edge",
+            "symbol": "jambs"
+          },
+          {
+            "id": "bridge",
+            "label": "Bridge",
+            "kind": "portal",
+            "material": "steel",
+            "placement": "hex",
+            "covers": [
+              "impassable"
+            ],
+            "symbol": "deck"
+          },
+          {
+            "id": "ford",
+            "label": "Ford",
+            "kind": "portal",
+            "material": "shallow-water",
+            "placement": "hex",
+            "covers": [
+              "impassable"
+            ],
+            "props": {
+              "difficult": true
+            },
+            "symbol": "deck"
+          },
+          {
+            "id": "barricade",
+            "label": "Barricade",
+            "kind": "static",
+            "material": "concrete",
+            "props": {
+              "cover": true
+            }
+          },
+          {
+            "id": "wreck",
+            "label": "Wreck",
+            "kind": "static",
+            "material": "steel",
+            "props": {
+              "cover": true
+            }
+          },
+          {
+            "id": "vehicle-wreck",
+            "label": "Vehicle wreck",
+            "kind": "static",
+            "material": "steel",
+            "props": {
+              "cover": true
+            }
+          },
+          {
+            "id": "container",
+            "label": "Container",
+            "kind": "static",
+            "material": "steel",
+            "props": {
+              "impassable": true,
+              "blocks-sight": true
+            }
+          },
+          {
+            "id": "cooling-tower",
+            "label": "Cooling tower",
+            "kind": "static",
+            "material": "concrete",
+            "props": {
+              "impassable": true,
+              "blocks-sight": true
+            }
+          },
+          {
+            "id": "tank",
+            "label": "Tank",
+            "kind": "static",
+            "material": "steel",
+            "props": {
+              "impassable": true,
+              "blocks-sight": true
+            }
+          },
+          {
+            "id": "pylon",
+            "label": "Pylon",
+            "kind": "static",
+            "material": "steel",
+            "props": {
+              "impassable": true
+            }
+          },
+          {
+            "id": "control-marker",
+            "label": "Control marker",
+            "kind": "static",
+            "material": "none"
+          },
+          {
+            "id": "salvage-marker",
+            "label": "Salvage marker",
+            "kind": "static",
+            "material": "none",
+            "mark": "◆"
+          },
+          {
+            "id": "frame",
+            "label": "Frame",
+            "kind": "entity",
+            "mark": "F",
+            "color": "hostile",
+            "ref": {
+              "field": "frame",
+              "label": "Frame from the Roster"
+            }
+          },
+          {
+            "id": "vehicle",
+            "label": "Vehicle",
+            "kind": "entity",
+            "mark": "V",
+            "color": "other",
+            "help": "Vehicles have no stats in the rules yet."
+          }
+        ],
+        "generators": []
+      },
       "about": {
         "$comment": "What Fissionbreak says about itself (VTTER-251). `slice` is the line the Test roller shows after its name when data/app.json `slice` names this GameSet. No landing page yet.",
         "label": "Fissionbreak",

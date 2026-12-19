@@ -94,6 +94,9 @@ undo it, which restores the state from before the trigger. A GM-only trigger is 
 pasted slab (VTTER-91), is validated against `data/map.json` and the limits (kinds, types, property names, ids that
 exist, indexes inside the grid, `on` depth and no loops). Anything malformed is refused with a clear message.
 
+*Update 2026-12-19 ([decision](../decisions/2026-12-19-gameset-map-vocabulary.md), VTTER-141):* the type catalog and the
+generators are the GameSet's too, in `data/gamesets/<id>/map.json`. `data/map.json` keeps the kinds, sizes, limits and shapes.
+
 *Update 2026-11-29 ([decision](../decisions/2026-11-29-materials-and-gameset-maps.md)):* a map names its **GameSet**, and the property catalog lives
 there. Each object also has a **material**, whose properties apply under its type's and its own, and only the top
 ground's material acts. Schema version 2.

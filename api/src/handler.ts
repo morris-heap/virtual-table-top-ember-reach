@@ -607,13 +607,18 @@ function liveView(state: LiveState, game: GameRecord, heroes: TableHero[], userI
   }
 }
 
-/** Every map a scene puts on the stage must be one of the author's own (VTTER-222). An author has a few maps, so one list read. */
+/**
+ * Every map a scene puts on the stage must be one of the author's own (VTTER-222), made for the adventure's game: its
+ * types and properties mean nothing in another (VTTER-141). An author has a few maps, so one list read.
+ */
 async function checkStageMaps(draft: AdventureDraft, owner: string, deps: Deps) {
   const scenes = draft.scenes.filter(sc => stageMapId(sc) !== null)
   if (!scenes.length) return
-  const mine = new Set((await deps.maps.list(owner)).map(m => m.id))
+  const mine = new Map((await deps.maps.list(owner)).map(m => [m.id, m.gameSet]))
   const missing = scenes.find(sc => !mine.has(stageMapId(sc) as string))
   if (missing) throw new ValidationError(`The map for scene "${missing.title}" was not found. Pick one of your maps.`)
+  const other = scenes.find(sc => mine.get(stageMapId(sc) as string) !== draft.gameSet)
+  if (other) throw new ValidationError(`The map for scene "${other.title}" is for a different game than this adventure`)
 }
 
 /** The scenes of a Game's adventure: the GM's own (read from the GM's partition) or a built-in. */
@@ -634,8 +639,10 @@ async function nextStage(change: Extract<LiveChangeRequest, { kind: 'stage' }>, 
     sceneMap = stageMapId(scene)
   }
   if (change.mapId === undefined) return { sceneId: change.sceneId, mapId: sceneMap }
-  if (change.mapId !== null && !(await deps.maps.list(game.ownerId)).some(m => m.id === change.mapId)) {
-    throw new ValidationError('That map was not found')
+  if (change.mapId !== null) {
+    const map = (await deps.maps.list(game.ownerId)).find(m => m.id === change.mapId)
+    if (!map) throw new ValidationError('That map was not found')
+    if (map.gameSet !== gameSetOfGame(game)) throw new ValidationError('That map is for a different game than this Game')
   }
   return { sceneId: change.sceneId, mapId: change.mapId }
 }

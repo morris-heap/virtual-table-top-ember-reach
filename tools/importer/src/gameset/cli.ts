@@ -13,7 +13,7 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { SharedFile } from '../rules/records.ts'
 import { publishVersion } from './publish.ts'
-import { VERSION } from './schema.ts'
+import { checkMap, VERSION } from './schema.ts'
 import { checkStore, lockStore, LOCK_FILE, type VersionFile } from './versions.ts'
 
 const repo = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..')
@@ -62,6 +62,13 @@ if (command === 'publish') {
   }))
   const files = versionFiles()
   const { problems, approved } = checkStore({ files, lock: readLock(), materials: materials(), loops })
+  // The map rules the app runs now (data/gamesets/<id>/map.json), held to the same checks as a version's `map`.
+  for (const gameSet of gameSets()) {
+    const path = join(gameSetsDir, gameSet, 'map.json')
+    if (!existsSync(path)) continue
+    const { $comment: _note, id: _id, label: _label, movement: _movement, scale: _scale, ...map } = json(path) as Record<string, unknown>
+    checkMap(map, { materials: materials() }, (at, message) => problems.push(`${gameSet}/map.json: ${at}: ${message}`))
+  }
   for (const loop of approved) console.log(`approved loop ${loop}`)
   for (const problem of problems) console.error(problem)
   console.log(`${files.length} version file(s), ${problems.length} problem(s)`)

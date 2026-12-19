@@ -25,7 +25,7 @@ relevant ones before answering design questions or making edits:
 | [rules/sparks.md](rules/sparks.md) | Spark Catalogue: how to build a Spark, Threadweave in full, and the provisional Sparks |
 | [docs/lore/primer.md](docs/lore/primer.md) | The world: flavor and setting, not mechanics. The core rules win where they differ. [bestiary-renames.md](docs/lore/bestiary-renames.md) lists the foes' lore names, tags and the one broken rule each is written around |
 | [rules/gm-guide.md](rules/gm-guide.md) | Foe stat blocks, encounter budgets, starter adventure |
-| [rules/fissionbreak.md](rules/fissionbreak.md) | Fissionbreak rules (v0.1 draft). Separate from Emberreach's |
+| [rules/fissionbreak.md](rules/fissionbreak.md) | Fissionbreak rules (v0.2 draft). Separate from Emberreach's |
 | [docs/object-model/](docs/object-model/README.md) | The universal object model (VTTER-130): GameSet, Property, PropertyTable, Adventure, Scenario and the rest, rules as tables ([effects](docs/object-model/effects.md)), the GameSet file [schema](docs/object-model/schema.md) and versions, and paper tests. Keep in step with the *Emberreach VTT Design* whiteboard in Confluence |
 | [sheets/character-sheet.md](sheets/character-sheet.md) | Character sheet template (must match the rules) |
 | [playtest/v0.32/](playtest/v0.32/README.md) | The paper playtest packet in use (VTTER-174): quickstart, nine pre-made heroes with Sparks, *The Pocketwarden* ready to run, GM cheat sheet, session log and feedback form. Written for core rules v0.32 and GM guide v0.10 (VTTER-206, VTTER-180), in the Storyteller GM style. Must match the rules; nothing checks it automatically |
@@ -59,7 +59,8 @@ and must support building new GameSets. Emberreach is just one GameSet: write ti
 with no code change ([decision](docs/decisions/2026-12-18-gamesets-not-code.md), VTTER-249).
 
 - Each GameSet lists its own words and the `/data` files that hold its rules in `data/gamesets/<id>/glossary.json`
-  (plus its `hero.json` properties). A new GameSet brings one.
+  (plus its `hero.json` properties). A new GameSet brings one. `idsFrom` adds its map type and property ids, which count only
+  as a quoted string or after a dot; `common` skips a word everywhere and `commonIn` only in the files it names.
 - Shared code reads every GameSet's `map.json`, `hero.json`, `adventure.json`, `sheet.json`, `screen.json`, `roller.json`, `about.json`, `library.json` and `migrations.json` from
   `data/gamesets/shipped.json`, never one by name. It is generated: after changing any of them, run `node tools/gameset-guard/shipped.mjs` (the guard fails
   until you do). `adventure.json` (VTTER-248) says what a scene check may name and lists the foe stat block's fields;
@@ -77,6 +78,11 @@ with no code change ([decision](docs/decisions/2026-12-18-gamesets-not-code.md),
   result and shared pool, read by `app/src/engine/roller.ts` and rolled by `dice.ts`. **`about.json`** is the GameSet's
   name, rules version and landing page copy; the landing page shows the default GameSet's. The advice on party size is
   `party` in `hero.json`.
+- **`map.json`** (VTTER-141) is a GameSet's map vocabulary: its object types (each of one of the app's six kinds), properties and
+  what each does (an effect kind, `modifier` included), what its materials do, its Entity types (`combat`, `ref`) and the
+  generators it offers, the Dungeon's room plan included. `typeDef` and the rest take the map's GameSet as an argument: pass it, never assume one.
+  Give a type a `texture` or `symbol` the app has, or neither, and it is drawn like its material. **Never remove or rename a type id**, because
+  saved maps use it: mark it `retired`. `app/src/engine/mapGolden.test.ts` holds each seed to the map it has always made.
 - **`library.json`** (VTTER-252) is the ready-made foes and NPCs the adventure editor offers, read by `app/src/engine/library.ts`.
   **`migrations.json`** is what saved heroes, foes and map references read as after a rename, applied by `api/src/migrate.ts`
   on every read and save. When a catalogue name or text changes, add the old one there, not in code.
@@ -310,10 +316,10 @@ through GitHub OIDC (role `emberreach-github-deploy`, environment `aws`).
   ([ADR 0011](docs/adr/0011-layered-map-objects.md), VTTER-74). The counter only increments while below the cap,
   is bumped **before** a create and dropped **after** a delete, and a save that hits the cap recounts the real maps, so
   it can only drift high and then repairs itself. `parseMap` rebuilds every object field by field against
-  `data/map.json` and the map's GameSet: never store a spread of the request. A map's `gameSet` never changes, and a
-  new GameSet is registered in `app/src/engine/gameSets.ts` **and** `api/src/gameset.ts` (VTTER-127). **A player never receives a map unfiltered:** any route that
+  `data/map.json` and the map's GameSet: never store a spread of the request. A map's `gameSet` never changes, and it goes
+  on the stage only in a Game, or a scene, of that GameSet. A new GameSet with a `map.json` needs no code (VTTER-141). **A player never receives a map unfiltered:** any route that
   serves a map to someone other than its author goes through `playerViewOfMap` (no GM-only objects or what sits on
-  them, no Hidden objects, no NPCs or foes, no `note`; Wildlife stays, VTTER-207). Today that route is `GET /games/:id/stage/map`
+  them, no Hidden objects, no Entity that can fight, nothing of a type its GameSet lacks, no `note`; Wildlife stays, VTTER-207). Today that route is `GET /games/:id/stage/map`
   (VTTER-222): the map on the stage, read through the member pointer from the GM's partition, whole for the GM only. A
   scene's stage map is one of the author's own; deleting a map a scene uses is a 409.
   **Every item is keyed `<kind>#<id>` and carries a `kind` attribute** — heroes included since VTTER-98.

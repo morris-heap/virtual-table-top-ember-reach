@@ -7,11 +7,12 @@ function tags(o: MapObject, gameSet?: string) {
   return { gm: !!o.gmOnly, now }
 }
 
-function kindLine(o: MapObject) {
+function kindLine(o: MapObject, gameSet?: string) {
   const kind = KIND_LABELS[o.kind]
+  const type = typeDef(o.type, gameSet)
   if (o.kind === 'route') return `${kind} · ${o.line ?? 'fill'}`
-  if (o.kind === 'entity' || o.kind === 'static' || typeDef(o.type)?.marker) return `${kind} · ${typeDef(o.type)?.label ?? o.type}`
-  return o.name ? `${kind} · ${typeDef(o.type)?.label ?? o.type}` : kind
+  if (o.kind === 'entity' || o.kind === 'static' || type?.marker) return `${kind} · ${type?.label ?? o.type}`
+  return o.name ? `${kind} · ${type?.label ?? o.type}` : kind
 }
 
 type Tree = Pick<MapDoc, 'objects'> & Partial<Pick<MapDoc, 'gameSet'>>
@@ -30,8 +31,8 @@ function Branch({ map, parent, selectedId, onSelect, depth }: {
         return (
           <li key={o.id} role="treeitem" aria-selected={selected}>
             <button type="button" className={`layer${selected ? ' sel' : ''}`} onClick={() => onSelect(o.id)}>
-              <span className="layer-name">{objectLabel(o)}</span>
-              <small>{kindLine(o)}</small>
+              <span className="layer-name">{objectLabel(o, map.gameSet)}</span>
+              <small>{kindLine(o, map.gameSet)}</small>
               {links && <small className="layer-links">{links}</small>}
               {t.now.map(p => <span key={p} className="map-tag now">{p}</span>)}
               {t.gm && <span className="map-tag gm">GM</span>}
@@ -55,7 +56,7 @@ export default function LayerTree({ map, selectedId, onSelect }: { map: Tree; se
       {orphans.length > 0 && (
         <ul aria-label="Not on any layer">
           {orphans.map(o => (
-            <li key={o.id}><button type="button" className="layer" onClick={() => onSelect(o.id)}>{objectLabel(o)} <small>sits on a missing object</small></button></li>
+            <li key={o.id}><button type="button" className="layer" onClick={() => onSelect(o.id)}>{objectLabel(o, map.gameSet)} <small>sits on a missing object</small></button></li>
           ))}
         </ul>
       )}

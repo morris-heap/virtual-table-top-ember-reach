@@ -41,7 +41,7 @@ point 14). The app and API loader imports the same checker.
 | `properties` | no | Game-level Properties, such as a shared pool |
 | `groups` | no | Group types and their Properties ([Groups](README.md#groups)) |
 | `tables` | no | PropertyTables (below) |
-| `map` | no | `{ properties, materials }`, the shape of `data/gamesets/<id>/map.json` |
+| `map` | no | `{ properties, materials, types, generators }`, the shape of `data/gamesets/<id>/map.json` |
 | `events`, `formulas`, `diceChecks`, `effects`, `handlers`, `modifiers`, `conditions`, `actionEconomy`, `actions`, `features` | no | The rules, in [the rule format](rule-format.md) |
 
 Any other key is refused, and so is `uses`: a version is whole and takes nothing from outside. **Editions share no rule
@@ -95,10 +95,22 @@ A table named `areas` is read by every `area`, so it must have the columns `para
 ### Map and Materials
 
 `map.properties` lists the map Properties. A Property's `effect` says what the app does with it: `enter-cost` (entering
-costs its `cost`), `blocks-entry`, `blocks-edge` (its value stops `move`, `sight` or `move+sight`) or `stops-sight`; one
-with no effect is only read by `terrain()` (VTTER-133). `map.materials` says what each material does in this GameSet, by role
-(`all`, `ground`, `barrier`, `thing`). A material must exist in `data/materials.json`, and it may give only a Property
-marked `material: true`.
+costs its `cost`), `blocks-entry`, `blocks-edge` (its value stops `move`, `sight` or `move+sight`), `stops-sight`,
+`shelter`, `starts-open`, `secret`, `trap`, `lock`, `patrol` or `modifier`; one with no effect is only read by `terrain()`
+(VTTER-133). A `modifier` lists what it changes about whoever is there, in the words of a
+[modifier](rule-format.md#modifiers-and-conditions): `{ "on": "cooling", "op": "add", "value": 2 }`, where `on` is a Property
+this GameSet declares, `op` is `set`, `add`, `at-least` or `at-most`, and `value` is a number. `map.materials` says what each material does in this GameSet, by role
+(`all`, `ground`, `barrier`, `thing`). A material must exist in `data/materials.json`, or bring its own `label` and `look`, and it may
+give only a Property marked `material: true`.
+
+`map.types` is the table of map object types (VTTER-141). Each row has an `id`, a `label`, one of the app's six kinds
+(`space`, `enclosure`, `route`, `portal`, `static`, `entity`) and, unless it is an Entity, a `material`. It may have `props`,
+`covers`, `whenOpen`, how it is placed and drawn, and for an Entity `combat: false` (it never fights) and
+`ref: { field, label }` (what it points at). `retired: true` keeps a type for saved maps without offering it.
+
+`map.generators` lists the generators a game offers. Each names one of the app's layouts (`maze`, `chambers` or `rooms`) and
+the types, names and materials to build it with; a `rooms` generator also brings its room `plan`. Types and generators are
+named in patch notes as `type.<id>` and `generator.<id>`, so a patch can't remove one.
 
 ### Names
 

@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { check, dataIn, gameSets, gameWords, inScope, offences, wordsIn } from './guard.mjs'
+import { check, commonIn, dataIn, gameIds, gameSets, gameWords, idsIn, inScope, offences, wordsIn } from './guard.mjs'
 import { build, buildBuiltIns, builtInsText, text, upToDate } from './shipped.mjs'
 
 /** A made-up repo with one made-up GameSet, so the tests don't move when a real one does. */
@@ -39,6 +39,35 @@ test('whole words in any case, in code only', () => {
   assert.deepEqual(wordsIn('// mojo in a comment\n/* armour */ const y = 1', words), [])
   assert.deepEqual(wordsIn('const mojoish = armoured', words), [], 'not part of a longer word')
   assert.deepEqual(wordsIn('const url = "https://x.test/a" // mojo', words), [], 'a URL is not a comment, the tail is')
+})
+
+test("a GameSet's map ids count as a quoted string or after a dot, and nowhere else (VTTER-141)", () => {
+  const ids = ['gate', 'deep-water']
+  assert.deepEqual(idsIn("if (o.type === 'gate') x()", ids), ['gate'])
+  assert.deepEqual(idsIn("props['deep-water'] ?? p.gate", ids), ids)
+  assert.deepEqual(idsIn('const gate = openGate(gate)', ids), [], 'a plain name')
+  assert.deepEqual(idsIn("const t = 'the gate is shut', u = x.gated", ids), [], 'inside a text or a longer name')
+  assert.deepEqual(idsIn("// 'gate'", ids), [])
+})
+
+test('ids come from idsFrom; common skips one everywhere, commonIn only in the files it names (VTTER-141)', () => {
+  const { root } = fakeRepo({
+    'data/gamesets/testset/map.json': { id: 'testset', types: [{ id: 'gate', label: 'Gate' }, { id: 'wall' }, { id: 'floor' }], properties: [{ name: 'soggy' }] },
+    'data/gamesets/testset/glossary.json': { terms: [], common: ['floor'], commonIn: { wall: ['app/src/dice.ts'] },
+      idsFrom: ['gamesets/testset/map.json#types', 'gamesets/testset/map.json#properties'] },
+    'app/src/dice.ts': "export const a = ['wall', 'floor', 'gate']",
+    'app/src/map.ts': "export const b = ['wall', 'floor', x.soggy]",
+  })
+  assert.deepEqual(gameIds(root), ['gate', 'wall', 'soggy'])
+  assert.deepEqual([...commonIn(root)], [['wall', ['app/src/dice.ts']]])
+  assert.deepEqual(check(root, {}).offences, [
+    { file: 'app/src/dice.ts', words: ['gate'], data: [] }, { file: 'app/src/map.ts', words: ['wall', 'soggy'], data: [] },
+  ])
+})
+
+test("this repo's map words are guarded: types, properties and Entity types", () => {
+  const ids = gameIds()
+  for (const id of ['village', 'secret-door', 'impassable', 'deep-water', 'foe', 'npc', 'wildlife', 'factory', 'vehicle', 'frame']) assert.ok(ids.includes(id), id)
 })
 
 test('importing a game data file is caught', () => {

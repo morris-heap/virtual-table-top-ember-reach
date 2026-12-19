@@ -9,7 +9,7 @@
 //   5. ground   only the top ground's material acts: a road over ice isn't icy (VTTER-127)
 //   6. stack    each property combines with its own rule (max, top, each, sum)
 
-import { difficultCost, gameSetOf, materialOf } from './gameSets.ts'
+import { difficultCost, gameSetOf, materialOf, type MapModifier } from './gameSets.ts'
 import { edgeBetween, hexCount, neighbours, type Grid } from './hex.ts'
 import {
   effectiveCovers, effectiveProps, materialIdOf, materialRole, onEdges, propertyDef, sourcedProps, typeDef,
@@ -45,7 +45,7 @@ function indexOf(map: MapLike): MapIndex {
   const atEdge = new Map<number, MapObject[]>()
   for (const o of map.objects) {
     if (o.kind === 'entity') continue
-    const edges = onEdges(o)
+    const edges = onEdges(o, map.gameSet)
     for (const i of decodeRuns(o.at)) {
       if (edges) {
         const list = atEdge.get(i) ?? []
@@ -90,8 +90,8 @@ const propsOf = (ix: MapIndex, o: MapObject) => sourcedOf(ix, o).value
 
 /** Ground that can hide the material under it: a Surface, a fill Route or a hex Portal made of something solid. */
 function solidGround(ix: MapIndex, o: MapObject): boolean {
-  if (materialRole(o) !== 'ground') return false
-  const id = materialIdOf(o)
+  if (materialRole(o, ix.gameSet) !== 'ground') return false
+  const id = materialIdOf(o, ix.gameSet)
   return id !== 'none' && !materialOf(gameSetOf(ix.gameSet), id)?.airy
 }
 
@@ -103,7 +103,7 @@ function topGround(ix: MapIndex, here: MapObject[], standingOn?: string | null):
   const ground = here.filter(o => solidGround(ix, o))
   const stood = ground.find(o => o.id === standingOn)
   if (stood) return stood
-  const rank = (o: MapObject) => chain(ix, o.id).length * 2 + (effectiveCovers(o).length ? 1 : 0)
+  const rank = (o: MapObject) => chain(ix, o.id).length * 2 + (effectiveCovers(o, ix.gameSet).length ? 1 : 0)
   return ground.reduce<MapObject | undefined>((best, o) => (!best || rank(o) >= rank(best) ? o : best), undefined)
 }
 
@@ -121,7 +121,7 @@ function defaultStandingOn(ix: MapIndex, here: MapObject[]): string | null {
   let best: MapObject | null = null
   let bestDepth = -1
   for (const o of here) {
-    if (!effectiveCovers(o).length) continue
+    if (!effectiveCovers(o, ix.gameSet).length) continue
     const d = chain(ix, o.id).length
     if (d >= bestDepth) { best = o; bestDepth = d }
   }
@@ -161,7 +161,7 @@ export function resolveHex(map: MapLike, i: number, standingOn?: string | null):
   // 4. Cover: the object stood on hides the listed properties of everything except itself and what sits on it.
   const standId = standingOn === undefined ? defaultStandingOn(ix, here) : standingOn
   const coverer = standId ? collected.get(standId)?.o : undefined
-  const covered = new Set(coverer ? effectiveCovers(coverer) : [])
+  const covered = new Set(coverer ? effectiveCovers(coverer, ix.gameSet) : [])
   const onTopOfCoverer = (o: MapObject) => coverer !== undefined && chain(ix, o.id).some(x => x.id === coverer.id)
 
   // 5. Ground: the material of any solid ground other than the top one is buried.
@@ -244,7 +244,7 @@ export function canCross(map: MapLike, a: number, b: number, options: CrossOptio
   const onEdge = ix.atEdge.get(e)
   if (!onEdge) return true
   const portals = onEdge.filter(o => o.kind === 'portal')
-  if (portals.some(p => !blocksMove(ix, p) || (options.throughDoors && typeDef(p.type)?.opens))) return true
+  if (portals.some(p => !blocksMove(ix, p) || (options.throughDoors && typeDef(p.type, map.gameSet)?.opens))) return true
   return !onEdge.some(o => blocksMove(ix, o))
 }
 
@@ -252,11 +252,11 @@ export function canCross(map: MapLike, a: number, b: number, options: CrossOptio
  * Where each Magic portal's hex leads: the hex of the magic portal it is linked to. Only a pair that links each other,
  * on one hex each, counts (VTTER-207).
  */
-export function portalJumps(map: Pick<MapDoc, 'objects'>): Map<number, number> {
+export function portalJumps(map: Pick<MapDoc, 'objects'> & Partial<Pick<MapDoc, 'gameSet'>>): Map<number, number> {
   const byId = new Map(map.objects.map(o => [o.id, o]))
   const out = new Map<number, number>()
   for (const o of map.objects) {
-    if (!typeDef(o.type)?.pairs) continue
+    if (!typeDef(o.type, map.gameSet)?.pairs) continue
     const partner = o.links?.length === 1 ? byId.get(o.links[0]) : undefined
     if (!partner || partner.type !== o.type || partner.links?.length !== 1 || partner.links[0] !== o.id) continue
     const from = [...decodeRuns(o.at)]
@@ -264,6 +264,37 @@ export function portalJumps(map: Pick<MapDoc, 'objects'>): Map<number, number> {
     if (from.length === 1 && to.length === 1) out.set(from[0], to[0])
   }
   return out
+}
+
+/** A change the ground makes to a Property of whoever is there, and the map property that makes it. */
+export interface ActiveModifier extends MapModifier { property: string; sources: string[] }
+
+/**
+ * What hex `i` changes about an Entity there (VTTER-141): the `modifiers` of every `modifier` property on it, such as
+ * water that adds 2 to cooling. A property stacks by its own rule first, so one that stacks as `each` counts once per
+ * source, and any other counts once. The code knows how to change a Property and never which one it is.
+ */
+export function modifiersAt(map: MapLike, i: number, standingOn?: string | null): ActiveModifier[] {
+  return Object.entries(resolveHex(map, i, standingOn)).flatMap(([name, r]) => {
+    const def = propertyDef(name, map.gameSet)
+    if (def?.effect !== 'modifier') return []
+    const times = Array.isArray(r.value) ? r.value.filter(v => v !== false).length : 1
+    return Array.from({ length: times }, () => (def.modifiers ?? []).map(m => ({ ...m, property: name, sources: r.sources }))).flat()
+  })
+}
+
+/**
+ * A Property's number after its modifiers, in the rule format's order (docs/object-model/rule-format.md, "Order and
+ * stacking"): `set` (the last wins), then `add`, then `at-least` and `at-most`.
+ */
+export function modified(base: number, on: string, modifiers: readonly MapModifier[]): number {
+  const mine = modifiers.filter(m => m.on === on)
+  const of = (op: MapModifier['op']) => mine.filter(m => m.op === op).map(m => m.value)
+  let n = of('set').at(-1) ?? base
+  for (const v of of('add')) n += v
+  for (const v of of('at-least')) n = Math.max(n, v)
+  for (const v of of('at-most')) n = Math.min(n, v)
+  return n
 }
 
 export type MoveCost = { cost: number } | { impassable: true }

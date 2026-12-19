@@ -92,8 +92,23 @@ export interface Note {
   text: string
 }
 
+/** What the app can do with a map Property. A new kind is added here and in the app, never as a Property's name (VTTER-141). */
+export const MAP_EFFECTS = ['enter-cost', 'blocks-entry', 'blocks-edge', 'stops-sight', 'shelter', 'starts-open', 'secret', 'trap', 'lock', 'patrol', 'modifier'] as const
+const MAP_KINDS = ['space', 'enclosure', 'route', 'portal', 'static', 'entity'] as const
+const MAP_MODIFIER_OPS = ['set', 'add', 'at-least', 'at-most'] as const
+const MAP_LAYOUTS = ['maze', 'chambers', 'rooms'] as const
+/** The parts of each generator layout that are map object types, and the kind each must be. */
+const LAYOUT_TYPES: Record<string, Record<string, (typeof MAP_KINDS)[number]>> = {
+  maze: { floor: 'route', barrier: 'route', start: 'portal', exit: 'portal' },
+  chambers: { whole: 'enclosure', chamber: 'enclosure', passage: 'route', barrier: 'route', start: 'portal', exit: 'portal' },
+  rooms: { whole: 'enclosure', chamber: 'enclosure', passage: 'route', natural: 'route', barrier: 'route', start: 'portal', exit: 'portal' },
+}
+
 export interface MapRules {
   properties: { name: string; material?: boolean }[]
+  /** Map object types: a row each, of one of the app's six kinds. */
+  types?: { id: string; kind: string }[]
+  generators?: { id: string; layout: string }[]
   materials?: Record<string, Partial<Record<(typeof MATERIAL_ROLES)[number], Record<string, unknown>>>>
 }
 
@@ -161,7 +176,7 @@ export function checkDefinition(def: unknown, context: Context): Checked {
   if (!DICE_SOURCES.includes(def.dice as never)) say('dice', `is one of ${DICE_SOURCES.join(', ')}`)
 
   const { tables, groups } = checkDeclarations(def, say)
-  if (def.map !== undefined) checkMap(def.map, context, say)
+  if (def.map !== undefined) checkMap(def.map, context, say, declaredNames(def))
 
   // Rules: the rule format's own checker, on the whole GameSet at once.
   const rule: Obj = {}
@@ -438,28 +453,46 @@ export function valueProblem(decl: PropertyDecl, value: unknown, rowsOf: (table:
   }
 }
 
-function checkMap(map: unknown, context: Context, say: (at: string, message: string) => void) {
+/** Every Property a GameSet declares, for itself, its groups and its tables. */
+function declaredNames(def: Obj): Set<string> {
+  const holders = [def, ...Object.values(isObject(def.groups) ? def.groups : {}), ...Object.values(isObject(def.tables) ? def.tables : {})]
+  return new Set(holders.flatMap((h) => (isObject(h) && isObject(h.properties) ? Object.keys(h.properties) : [])))
+}
+
+/**
+ * A GameSet's map rules: `map` in a version file, or a whole data/gamesets/<id>/map.json. `declared` are the Properties
+ * a modifier may change; left out (a map.json on its own), they aren't checked.
+ */
+export function checkMap(map: unknown, context: Context, say: (at: string, message: string) => void, declared?: Set<string>) {
   if (!isObject(map)) return say('map', 'must be an object')
-  for (const key of Object.keys(map)) if (!['properties', 'materials'].includes(key)) say('map', `unknown key "${key}"`)
+  for (const key of Object.keys(map)) if (!['properties', 'materials', 'types', 'generators'].includes(key)) say('map', `unknown key "${key}"`)
   const properties = new Map<string, Obj>()
   if (!Array.isArray(map.properties)) say('map.properties', 'must be a list')
   else {
     for (const property of map.properties) {
       if (!isObject(property) || typeof property.name !== 'string' || !property.name) say('map.properties', 'each needs a name')
       else if (properties.has(property.name)) say('map.properties', `"${property.name}" is listed twice`)
-      else properties.set(property.name, property)
+      else {
+        properties.set(property.name, property)
+        checkMapEffect(property, say, declared)
+      }
     }
   }
+  const own = isObject(map.materials) ? Object.entries(map.materials).filter(([, m]) => isOwnMaterial(m)).map(([id]) => id) : []
+  const materials = new Set([...context.materials, ...own])
+  const types = checkMapTypes(map.types, properties, materials, say)
+  checkGenerators(map.generators, types, materials, say)
   if (map.materials === undefined) return
   if (!isObject(map.materials)) return say('map.materials', 'must be an object')
   for (const [id, roles] of Object.entries(map.materials)) {
     const at = `map.materials.${id}`
-    if (!context.materials.includes(id)) say(at, 'no such material in data/materials.json')
+    if (!materials.has(id)) say(at, 'no such material in data/materials.json')
     if (!isObject(roles)) {
       say(at, 'must be an object')
       continue
     }
     for (const [role, given] of Object.entries(roles)) {
+      if (isOwnMaterial(roles) && (role === 'label' || role === 'look')) continue
       if (!MATERIAL_ROLES.includes(role as never)) say(at, `"${role}" is one of ${MATERIAL_ROLES.join(', ')}`)
       if (!isObject(given)) {
         say(`${at}.${role}`, 'must be an object')
@@ -474,10 +507,118 @@ function checkMap(map: unknown, context: Context, say: (at: string, message: str
   }
 }
 
+/** A material the GameSet adds itself, with its own label and look, rather than one in data/materials.json. */
+export const isOwnMaterial = (rules: unknown) => isObject(rules) && typeof rules.label === 'string' && isObject(rules.look) &&
+  typeof rules.look.color === 'string' && typeof rules.look.texture === 'string'
+
+type Say = (at: string, message: string) => void
+
+function checkMapEffect(property: Obj, say: Say, declared?: Set<string>) {
+  const at = `map.${String(property.name)}`
+  if (property.effect !== undefined && !MAP_EFFECTS.includes(property.effect as never)) say(at, `effect is one of ${MAP_EFFECTS.join(', ')}`)
+  if (property.effect !== 'modifier') {
+    if (property.modifiers !== undefined) say(at, 'only an effect of "modifier" has modifiers')
+    return
+  }
+  if (!Array.isArray(property.modifiers) || !property.modifiers.length) return say(at, 'a modifier lists what it changes in modifiers')
+  for (const m of property.modifiers) {
+    if (!isObject(m) || typeof m.on !== 'string' || !m.on) say(at, 'each modifier names the Property it changes in "on"')
+    else {
+      if (declared && !declared.has(m.on)) say(at, `changes "${m.on}", which is no Property of this GameSet`)
+      if (!MAP_MODIFIER_OPS.includes(m.op as never)) say(at, `op is one of ${MAP_MODIFIER_OPS.join(', ')}`)
+      if (typeof m.value !== 'number') say(at, 'a modifier\'s value is a number')
+    }
+  }
+}
+
+/** The type table: each row has its own id, one of the app's kinds, and only materials and Properties this GameSet has. */
+function checkMapTypes(rows: unknown, properties: Map<string, Obj>, materials: Set<string>, say: Say): Map<string, Obj> {
+  const types = new Map<string, Obj>()
+  if (rows === undefined) return types
+  if (!Array.isArray(rows)) { say('map.types', 'must be a list'); return types }
+  for (const row of rows) {
+    if (!isObject(row) || typeof row.id !== 'string' || !ID.test(row.id)) { say('map.types', 'each needs an id'); continue }
+    const at = `type.${row.id}`
+    if (types.has(row.id)) say('map.types', `"${row.id}" is listed twice`)
+    types.set(row.id, row)
+    if (typeof row.label !== 'string' || !row.label) say(at, 'needs a label')
+    if (!MAP_KINDS.includes(row.kind as never)) say(at, `kind is one of ${MAP_KINDS.join(', ')}`)
+    if (row.kind === 'entity' ? row.material !== undefined : typeof row.material !== 'string' || !materials.has(row.material)) {
+      say(at, row.kind === 'entity' ? 'an Entity has no material' : `no material "${String(row.material)}"`)
+    }
+    if (row.ref !== undefined) {
+      if (row.kind !== 'entity' || !isObject(row.ref) || typeof row.ref.field !== 'string' || !ID.test(row.ref.field) || !row.ref.label) {
+        say(at, 'ref is { field, label }, on an Entity')
+      }
+    }
+    const given = [row.props, row.whenOpen].flatMap((p) => (isObject(p) ? Object.keys(p) : []))
+    for (const name of [...given, ...(Array.isArray(row.covers) ? row.covers : [])]) {
+      if (!properties.has(String(name))) say(at, `no map property "${String(name)}"`)
+    }
+    for (const name of isObject(row.props) ? Object.keys(row.props) : []) {
+      if (properties.get(name)?.requires === 'opens' && row.opens !== true) say(at, `"${name}" only goes on a type that opens`)
+    }
+  }
+  return types
+}
+
+/** Each generator builds one of the app's layouts with types of this GameSet, each of the kind its part needs. */
+function checkGenerators(rows: unknown, types: Map<string, Obj>, materials: Set<string>, say: Say) {
+  if (rows === undefined) return
+  if (!Array.isArray(rows)) return say('map.generators', 'must be a list')
+  const seen = new Set<string>()
+  for (const row of rows) {
+    if (!isObject(row) || typeof row.id !== 'string' || !ID.test(row.id)) { say('map.generators', 'each needs an id'); continue }
+    const at = `generator.${row.id}`
+    if (seen.has(row.id)) say('map.generators', `"${row.id}" is listed twice`)
+    seen.add(row.id)
+    if (!MAP_LAYOUTS.includes(row.layout as never)) { say(at, `layout is one of ${MAP_LAYOUTS.join(', ')}`); continue }
+    const needType = (id: unknown, what: string, kind?: string) => {
+      const type = types.get(String(id))
+      if (!type) say(at, `${what}: no map type "${String(id)}"`)
+      else if (kind && type.kind !== kind) say(at, `${what}: "${String(id)}" is not of kind ${kind}`)
+      return type
+    }
+    const needMaterial = (id: unknown) => { if (id !== undefined && !materials.has(String(id))) say(at, `no material "${String(id)}"`) }
+    const parts = isObject(row.types) ? row.types : {}
+    for (const [part, kind] of Object.entries(LAYOUT_TYPES[row.layout as string]!)) {
+      const type = needType(parts[part], part, kind)
+      if (type && (part === 'start' || part === 'exit') && type.role !== part) say(at, `${part}: "${String(parts[part])}" has no role "${part}"`)
+    }
+    needMaterial(row.wallMaterial)
+    needMaterial(row.naturalMaterial)
+    if (row.layout !== 'rooms') continue
+    const doors = isObject(row.doors) ? row.doors : {}
+    needType(doors.plain, 'doors.plain', 'portal')
+    needType(doors.secret, 'doors.secret', 'portal')
+    if (isObject(row.pool)) needType(row.pool.type, 'pool', 'space')
+    const plan = isObject(row.plan) ? row.plan : {}
+    const rooms = isObject(plan.rooms) ? plan.rooms : {}
+    const needRoom = (id: unknown, where: string) => { if (!Object.hasOwn(rooms, String(id))) say(at, `${where}: no room "${String(id)}" in the plan`) }
+    const roles = isObject(plan.roles) ? plan.roles : {}
+    for (const role of ['entrance', 'goal', 'approach', 'hub', 'secret', 'cavern']) needRoom(roles[role], `roles.${role}`)
+    for (const list of ['wide', 'repeatable', 'trunk']) for (const id of Array.isArray(plan[list]) ? plan[list] : []) needRoom(id, list)
+    for (const [id, room] of Object.entries(rooms)) {
+      if (!isObject(room)) { say(at, `room "${id}" must be an object`); continue }
+      for (const other of Array.isArray(room.attach) ? room.attach : []) needRoom(other, id)
+      if (room.lined !== undefined) needRoom(room.lined, id)
+      if (room.type !== undefined) needType(room.type, id, 'enclosure')
+      if (room.door !== undefined) needType(room.door, id, 'portal')
+      for (const m of Array.isArray(room.walls) ? room.walls : []) needMaterial(m)
+      // The goal room's size comes from `sizes` and a cavern's from the layout; every other room brings its own.
+      if (id !== roles.goal && id !== roles.cavern && !(Array.isArray(room.sizes) && room.sizes.length)) say(at, `room "${id}" needs sizes`)
+    }
+    if (!Array.isArray(plan.walls) || !plan.walls.length) say(at, 'the plan needs walls')
+    else for (const w of plan.walls) needMaterial(Array.isArray(w) ? w[0] : w)
+    if (!Array.isArray(plan.sizes) || !plan.sizes.length) say(at, 'the plan needs sizes')
+  }
+}
+
 /**
  * Every named thing in a GameSet, by the id a patch note's `about` uses, with its definition. A Property is
  * `<table>.<property>`, `<group>.<property>` or `game.<property>`; a row is `<table>.<row>`; a setting is
- * `settings.<name>`; a map property is `map.<name>` and a material's rules `material.<id>`. The rest take their kind:
+ * `settings.<name>`; a map property is `map.<name>`, a map type `type.<id>`, a
+ * generator `generator.<id>` and a material's rules `material.<id>`. The rest take their kind:
  * `effect.<name>`, `condition.`, `feature.`, `check.` (a DiceCheck), `formula.`, `action.` and `event.`.
  */
 export function definitionIds(def: GameSetDefinition, say?: (at: string, message: string) => void): Map<string, unknown> {
@@ -509,6 +650,9 @@ export function definitionIds(def: GameSetDefinition, say?: (at: string, message
   if (isObject(def.map)) {
     if (Array.isArray(def.map.properties)) {
       for (const property of def.map.properties) if (isObject(property) && typeof property.name === 'string') add(`map.${property.name}`, property)
+    }
+    for (const [prefix, rows] of [['type', def.map.types], ['generator', def.map.generators]] as const) {
+      for (const row of Array.isArray(rows) ? rows : []) if (isObject(row) && typeof row.id === 'string') add(`${prefix}.${row.id}`, row)
     }
     for (const [id, rules] of Object.entries(isObject(def.map.materials) ? def.map.materials : {})) add(`material.${id}`, rules)
   }

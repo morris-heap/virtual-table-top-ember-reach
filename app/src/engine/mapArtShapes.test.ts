@@ -17,7 +17,7 @@ function make(type: string, init: Partial<MapObject> = {}): MapObject {
 describe('drawing stored shapes (VTTER-216)', () => {
   it('draws a shaped room exactly as its shape, not traced from its hexes', () => {
     const room = withShape(g, make('room'), { t: 'ellipse', cx: 8, cy: 8, rx: 3, ry: 2 })
-    const a = artOf(g, room, 'm1')!
+    const a = artOf(g, room, 'm1', [], 'emberreach')!
     expect(a.kind).toBe('shape')
     if (a.kind !== 'shape') return
     expect(a.exact).toBe(true)
@@ -25,20 +25,20 @@ describe('drawing stored shapes (VTTER-216)', () => {
     // No traced outline, so nothing treats it as one.
     expect(a.raw).toEqual([])
     // The same room without its shape is traced from its hexes, as before.
-    const plain = artOf(g, { ...room, shape: undefined }, 'm1')!
+    const plain = artOf(g, { ...room, shape: undefined }, 'm1', [], 'emberreach')!
     expect(plain.kind === 'shape' && plain.exact).toBeFalsy()
     expect(plain.kind === 'shape' && plain.raw.length).toBeGreaterThan(0)
   })
 
   it('draws a shaped fill Route as one band of its shape', () => {
     const hall = withShape(g, make('hallway'), { t: 'rect', x: 3, y: 3, w: 6, h: 1.8 })
-    const a = artOf(g, hall, 'm1')!
+    const a = artOf(g, hall, 'm1', [], 'emberreach')!
     expect(a.kind === 'route' && a.exact && a.rings?.[0]).toEqual([[3, 3], [9, 3], [9, 4.8], [3, 4.8]])
   })
 
   it('draws a shaped wall along its own line, piece by piece', () => {
     const wall = withShape(g, make('wall'), { t: 'line', parts: [[2, 2, 8, 5], [10, 2, 10, 9]] })
-    const a = artOf(g, wall, 'm1')!
+    const a = artOf(g, wall, 'm1', [], 'emberreach')!
     expect(a.kind === 'edges' && a.exact).toBe(true)
     expect(a.kind === 'edges' && a.lines).toEqual(lineParts(wall.shape as Extract<MapObject['shape'], { t: 'line' }>))
   })
@@ -46,7 +46,7 @@ describe('drawing stored shapes (VTTER-216)', () => {
   it('redraws when only the shape changes', () => {
     const room = withShape(g, make('room'), { t: 'rect', x: 3, y: 3, w: 4.5, h: 3.46 })
     const moved = { ...room, shape: { ...(room.shape as { t: 'rect'; x: number; y: number; w: number; h: number }), w: 4.6 } }
-    expect(artKey(g, moved, 'm1')).not.toBe(artKey(g, room, 'm1'))
+    expect(artKey(g, moved, 'm1', [], 'emberreach')).not.toBe(artKey(g, room, 'm1', [], 'emberreach'))
   })
 
   it('lays a door\'s edge onto the drawn wall it sits in', () => {

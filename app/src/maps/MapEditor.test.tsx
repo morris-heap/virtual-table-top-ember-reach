@@ -3,6 +3,7 @@
 // the art drawn over the hexes by mapArt.test.ts (VTTER-119).
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { gameSetOf } from '../engine/gameSets.ts'
 import { newMap, type MapDoc } from '../engine/mapModel.ts'
 import { Editor } from './MapEditor.tsx'
 
@@ -20,7 +21,7 @@ function open(initial = blank(), onSave = vi.fn(async (m: Omit<MapDoc, 'id' | 'u
 }
 
 const addKind = (kind: string, type: string) => {
-  fireEvent.click(screen.getByRole('button', { name: new RegExp(kind) }))
+  fireEvent.click(within(screen.getByRole('toolbar', { name: 'Add object' })).getByRole('button', { name: new RegExp(kind) }))
   fireEvent.change(screen.getByLabelText('Type', { selector: '.map-type select' }), { target: { value: type } })
   fireEvent.click(screen.getByRole('button', { name: /^Add / }))
 }
@@ -37,6 +38,38 @@ describe('the map editor', () => {
     expect(screen.getByText('acts now')).toBeInTheDocument()
     // Painting is the next step, so the tool switches to Paint.
     expect(screen.getByRole('button', { name: 'Paint' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it("offers only the types, properties and Entities of the map's game (VTTER-141)", () => {
+    const { onSave } = open({ ...blank(), gameSet: 'fissionbreak' })
+    expect(screen.getByText(/A difficult hex costs 2 hexes of movement/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Enclosure/ }))
+    const types = [...screen.getByLabelText('Type', { selector: '.map-type select' }).querySelectorAll('option')].map(o => o.textContent)
+    expect(types).toEqual(expect.arrayContaining(['Factory', 'Refinery']))
+    expect(types).not.toContain('Village')
+    addKind('Entity', 'frame')
+    fireEvent.change(screen.getByLabelText('Frame from the Roster'), { target: { value: 'Cadmium' } })
+    expect(screen.queryByRole('option', { name: /Weather/ })).toBeNull()
+    addKind('Entity', 'vehicle')
+    expect(screen.getByText('Vehicles have no stats in the rules yet.')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(onSave.mock.calls[0][0].objects[0]).toMatchObject({ type: 'frame', ref: { frame: 'Cadmium' } })
+  })
+
+  it('shows a type its game has retired on an object that still uses it, marked and not offered elsewhere', () => {
+    const set = gameSetOf('emberreach')
+    const well = set.types.find(t => t.id === 'well')!
+    well.retired = true
+    try {
+      open({ ...blank(), objects: [{ id: 'o1', kind: 'static', type: 'well', at: [0, 1] }] })
+      fireEvent.click(within(screen.getByRole('tree', { name: 'Layers' })).getByRole('button', { name: /Well/ }))
+      expect(screen.getByRole('option', { name: 'Well (no longer offered)' })).toBeInTheDocument()
+      fireEvent.click(within(screen.getByRole('toolbar', { name: 'Add object' })).getByRole('button', { name: /Static Object/ }))
+      expect(within(screen.getByLabelText('Type', { selector: '.map-type select' })).queryByRole('option', { name: /Well/ })).toBeNull()
+      expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled()
+    } finally {
+      delete well.retired
+    }
   })
 
   it('nests a new object under the selected Enclosure', () => {

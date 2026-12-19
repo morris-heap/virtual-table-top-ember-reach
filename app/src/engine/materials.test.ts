@@ -4,9 +4,9 @@ import {
   DEFAULT_GAME_SET, difficultCost, gameSetOf, MATERIALS, materialOf, materialsOf, propertyDefOf, registerGameSet, type GameSet,
 } from './gameSets.ts'
 import { indexOf } from './hex.ts'
-import { pickedLook, hasTexture, textureOf } from './mapArt.ts'
+import { pickedLook, TEXTURES, textureOf } from './mapArt.ts'
 import {
-  effectiveProps, mapWarnings, materialRole, migrateMap, newMap, sourcedProps, TYPES, typeDef, updateObject, type MapDoc, type MapObject,
+  effectiveProps, mapWarnings, materialRole, migrateMap, newMap, sourcedProps, typeDef, updateObject, type MapDoc, type MapObject,
 } from './mapModel.ts'
 import { buriedUnder, enterCost, resolveHex } from './mapRules.ts'
 
@@ -16,10 +16,11 @@ const left = indexOf(grid, 3, 4)
 const map = (objects: MapObject[], gameSet = DEFAULT_GAME_SET): MapDoc =>
   ({ ...newMap('Test', 'small', 10, 10, gameSet), id: 'm', updatedAt: '', objects })
 const obj = (id: string, type: string, patch: Partial<MapObject> = {}): MapObject => {
-  const t = typeDef(type)!
+  const t = typeDef(type, 'emberreach')!
   return { id, type, kind: t.kind, at: [X, 1], ...(t.kind === 'route' ? { line: t.line } : {}), ...patch }
 }
 const emberreach = gameSetOf(DEFAULT_GAME_SET)
+const TYPES = emberreach.types
 
 describe('the materials the cartography app ships', () => {
   it('covers the generic substances, each with a color and a texture that exists', () => {
@@ -78,7 +79,7 @@ const BEFORE: Record<string, Record<string, unknown>> = {
 describe('every type on its own', () => {
   it('has the same rules properties as before materials, with temperature added to describe it', () => {
     for (const t of TYPES) {
-      const { temperature, ...props } = effectiveProps(obj('o', t.id))
+      const { temperature, ...props } = effectiveProps(obj('o', t.id), 'emberreach')
       expect(props, t.id).toEqual(BEFORE[t.id] ?? {})
       expect(temperature, t.id).toBe(['ice', 'ice-cap', 'snow'].includes(t.id) ? 'cold' : undefined)
     }
@@ -87,26 +88,26 @@ describe('every type on its own', () => {
 
 describe('what a material gives depends on how it is used', () => {
   it('makes ice ground Difficult, but not an ice wall, statue or castle', () => {
-    expect(effectiveProps(obj('o', 'road', { material: 'ice' }))).toEqual({ difficult: true, temperature: 'cold' })
-    expect(effectiveProps(obj('o', 'wall', { material: 'ice' }))).toEqual({ blocks: 'move+sight', temperature: 'cold' })
-    expect(effectiveProps(obj('o', 'statue', { material: 'ice' }))).toEqual({ impassable: true, cover: true, temperature: 'cold' })
-    expect(effectiveProps(obj('o', 'castle', { material: 'ice' }))).toEqual({ shelter: 'weather', temperature: 'cold' })
-    expect(materialRole(obj('o', 'foe'))).toBeNull()
+    expect(effectiveProps(obj('o', 'road', { material: 'ice' }), 'emberreach')).toEqual({ difficult: true, temperature: 'cold' })
+    expect(effectiveProps(obj('o', 'wall', { material: 'ice' }), 'emberreach')).toEqual({ blocks: 'move+sight', temperature: 'cold' })
+    expect(effectiveProps(obj('o', 'statue', { material: 'ice' }), 'emberreach')).toEqual({ impassable: true, cover: true, temperature: 'cold' })
+    expect(effectiveProps(obj('o', 'castle', { material: 'ice' }), 'emberreach')).toEqual({ shelter: 'weather', temperature: 'cold' })
+    expect(materialRole(obj('o', 'foe'), 'emberreach')).toBeNull()
   })
 
   it("takes a Surface's from its type alone, and an Entity has none", () => {
-    expect(effectiveProps(obj('o', 'stone', { material: 'ice' }))).toEqual({})
-    expect(pickedLook(obj('o', 'stone', { material: 'ice' }))).toBeUndefined()
+    expect(effectiveProps(obj('o', 'stone', { material: 'ice' }), 'emberreach')).toEqual({})
+    expect(pickedLook(obj('o', 'stone', { material: 'ice' }), 'emberreach')).toBeUndefined()
     const m = map([obj('o', 'stone', { material: 'ice' }), obj('f', 'foe', { material: 'iron' })])
     for (const o of migrateMap(m).objects) expect(o).not.toHaveProperty('material')
   })
 
   it('lets the type override the material, and the object override both', () => {
     const shaft = obj('o', 'shaft', { material: 'mud' })
-    expect(sourcedProps(shaft).difficult).toEqual({ value: true, from: 'type' })
-    expect(sourcedProps(obj('o', 'mud')).difficult).toEqual({ value: true, from: 'material' })
-    expect(effectiveProps(obj('o', 'ice', { props: { difficult: false } }))).toEqual({ temperature: 'cold' })
-    expect(sourcedProps(obj('o', 'water', { props: { 'deep-water': 16 } }))['deep-water']).toEqual({ value: 16, from: 'object' })
+    expect(sourcedProps(shaft, 'emberreach').difficult).toEqual({ value: true, from: 'type' })
+    expect(sourcedProps(obj('o', 'mud'), 'emberreach').difficult).toEqual({ value: true, from: 'material' })
+    expect(effectiveProps(obj('o', 'ice', { props: { difficult: false } }), 'emberreach')).toEqual({ temperature: 'cold' })
+    expect(sourcedProps(obj('o', 'water', { props: { 'deep-water': 16 } }), 'emberreach')['deep-water']).toEqual({ value: 16, from: 'object' })
   })
 })
 
@@ -175,6 +176,7 @@ describe('another GameSet', () => {
       { name: 'slick', label: 'Slick', group: 'movement', value: { type: 'flag' }, acts: 'now', stack: 'max', help: '', effect: 'enter-cost', material: true },
       { name: 'difficult', label: 'Difficult', group: 'movement', value: { type: 'flag' }, acts: 'describes', stack: 'max', help: '', material: true },
     ],
+    types: emberreach.types.filter(t => ['ice', 'mud', 'road'].includes(t.id)),
     materials: {
       ice: { ground: { slick: true } },
       mud: { ground: { difficult: true } },
@@ -221,16 +223,14 @@ describe('the stored map', () => {
 
 describe('the look of a material', () => {
   it("leaves a default material's art alone, and recolors a picked one", () => {
-    expect(pickedLook(obj('o', 'wall'))).toBeUndefined()
-    expect(pickedLook(obj('o', 'wall', { material: 'stone' }))).toBeUndefined()
-    expect(textureOf(obj('o', 'house'))).toBe('wood')
-    expect(pickedLook(obj('o', 'house', { material: 'ice' }))).toEqual({ color: '#d6eaf2', texture: 'ice' })
-    expect(textureOf(obj('o', 'house', { material: 'ice' }))).toBe('ice')
+    expect(pickedLook(obj('o', 'wall'), 'emberreach')).toBeUndefined()
+    expect(pickedLook(obj('o', 'wall', { material: 'stone' }), 'emberreach')).toBeUndefined()
+    expect(textureOf(obj('o', 'house'), 'emberreach')).toBe('wood')
+    expect(pickedLook(obj('o', 'house', { material: 'ice' }), 'emberreach')).toEqual({ color: '#d6eaf2', texture: 'ice' })
+    expect(textureOf(obj('o', 'house', { material: 'ice' }), 'emberreach')).toBe('ice')
   })
 
   it('names a texture the app can draw', () => {
-    const textures = new Set(TYPES.filter(t => hasTexture(t.id)).map(t => textureOf(obj('o', t.id))))
-    // Textures no type uses are still drawn by textures.ts (its Record covers every Texture).
-    for (const m of MATERIALS) expect([...textures, 'dirt', 'land'], m.id).toContain(m.look.texture)
+    for (const m of MATERIALS) expect(TEXTURES, m.id).toContain(m.look.texture)
   })
 })

@@ -47,7 +47,7 @@ interface MapDoc {
 interface MapObject {
   id: string              // short and map-local: "o1", "o2" …
   kind: Kind
-  type: string            // from the type catalog in data/map.json: "forest", "room", "river", "door"
+  type: string            // from the map's GameSet (data/gamesets/<id>/map.json): "forest", "room", "river", "door"
   material?: string       // what it is made of. Not on a Surface (its type says) or an Entity. Left out: its type's
   name?: string           // the author's label: "Forge corridor"
   at: number[]            // runs of hex indexes, or of edge indexes for an edge Route and a Portal in one
@@ -165,7 +165,7 @@ Limits, all in `data/map.json` so they change without code (VTTER-74 adds the fi
 | Whole item | 350 KB | API refuses the save with a clear message, leaving headroom under 400 KB |
 | Points per shape | 64 (`shapePointsMax`; a rectangle or ellipse counts 2) | API, and the editor clamps |
 
-The API also checks: every `kind` and `type` is in `data/map.json`; the `gameSet` is known and isn't changed by a
+The API also checks: every `kind` is in `data/map.json`, and every `type` in the map's GameSet; the `gameSet` is known and isn't changed by a
 save; every material and property name belongs to it; every `on`, `links` id exists in
 the same map; every index is inside the grid; `line` and `ends` only on Routes; `ref` only on Entities; a `shape`
 only of a sort its kind may carry, every number finite and inside the map's frame, and no other fields. The API does
@@ -178,7 +178,8 @@ more, about 85 KB in all.
 - `schemaVersion` is **2**. Version 1 (before VTTER-127) had no `gameSet`, and reads as an Emberreach map.
 - The app and API **migrate on read** with one pure function per step (`1 → 2`), the same way the character sheet
   converts the old `testBonus` field (decisions 2026-11-24). Saves always write the latest version.
-- A new type is a `data/map.json` change, and a new property or material effect a GameSet change, not a schema change. A schema change is only a change to the
+- A new type, property or material effect is a GameSet change (`data/gamesets/<id>/map.json`), not a schema change. A type is
+  never removed: `retired: true` stops offering it, and saved maps that use it still open and save (VTTER-141). A schema change is only a change to the
   shape above.
 - A map saved by a newer app than the one reading it is refused with "update the app", never half-read.
 
