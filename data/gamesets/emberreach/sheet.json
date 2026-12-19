@@ -1,0 +1,85 @@
+{
+  "$comment": "Emberreach's character sheet (VTTER-250; rules/core-rules.md §3, §4, §6.6, §6.7, §7, sheets/character-sheet.md). Shared code (api/src/sheet-definition.ts, sheet.ts, sheet-maxima.ts and the app's character lists and new character form) reads this through data/gamesets/shipped.json and names none of it, so another GameSet brings its own sheet. A value written \"file.json#path\" is read from /data at any depth, so the numbers stay in one place. Every sheet also has a name, a level, the rules version it was saved under and the left-play mark (hero.json): those are the header, not listed here. A field's `id` is its stored attribute, so never rename one.",
+  "rulesVersion": "core.json#version",
+  "levels": "character.json#levels",
+
+  "$picksComment": "A field whose value names a row of a table. A formula reads the row's columns as `field.column`. `defaults` are the columns a row may leave out, and what they are before a row is picked; any other column reads as nothing until then.",
+  "picks": [
+    { "field": "ancestry", "names": "character.json#ancestries", "rows": "creation.json#ancestries", "defaults": { "extraWoundSlots": 0 } },
+    { "field": "calling", "names": "character.json#callings", "rows": "creation.json#callings" }
+  ],
+
+  "$constantsComment": "Numbers from /data that the formulas below name.",
+  "constants": {
+    "baseWoundSlots": "character.json#woundSlots.base",
+    "topRank": "character.json#skillRank.max",
+    "topRankAtLevel7": "character.json#skillRank.maxAtLevel7",
+    "capBase": "core.json#chips.capBase",
+    "capPerLevel": "core.json#chips.capPerLevel"
+  },
+
+  "$fieldsComment": "Types: text (min to max characters), int (min to max), choice (one of options; `blank` allows none), flag, numbers (a whole number for each name, stored under its lowercase name), ranks (a rank for any of the names; `max` is a formula), list (of text or of options) and rows (a list of columns, themselves text or int). A column's `legacy` reads the number an older sheet stored in its place.",
+  "fields": [
+    { "id": "player", "label": "Player", "type": "text", "max": 80 },
+    { "id": "ancestry", "label": "Ancestry", "type": "text", "max": 40 },
+    { "id": "ancestryBonus", "label": "Ancestry bonus", "type": "choice", "options": "core.json#attributes", "blank": true },
+    { "id": "calling", "label": "Calling", "type": "text", "max": 40 },
+    { "id": "background", "label": "Background", "type": "text", "max": 80 },
+    { "id": "oath", "label": "Oath", "type": "text", "max": 500 },
+    { "id": "attributes", "label": "Attributes", "type": "numbers", "names": "core.json#attributes", "min": "character.json#attributeRange.min", "max": "character.json#attributeRange.max" },
+    { "id": "grit", "label": "Grit", "type": "int", "min": 0, "max": 999 },
+    { "id": "ember", "label": "Ember", "type": "int", "min": 0, "max": 999 },
+    { "id": "deathFails", "label": "Death roll failures", "type": "int", "min": 0, "max": "character.json#deathRollFailures" },
+    { "id": "wounds", "label": "Wounds", "type": "list", "options": "core.json#attributes", "maxItems": "character.json#woundSlots.max" },
+    {
+      "id": "skills", "label": "Skills", "type": "ranks", "one": "a skill", "nameLists": ["character.json#skills", "character.json#weaponSkills"],
+      "min": "character.json#skillRank.min", "max": "if(level >= 7, topRankAtLevel7, topRank)"
+    },
+    {
+      "id": "attacks", "label": "Attacks", "type": "rows",
+      "columns": [
+        { "id": "name", "label": "Weapon / Spell", "type": "text", "min": 1, "max": 80 },
+        { "id": "toHit", "label": "To hit", "type": "text", "max": 40, "legacy": { "id": "testBonus", "min": -20, "max": 50 } },
+        { "id": "damage", "label": "Damage", "type": "text", "max": 40 },
+        { "id": "properties", "label": "Properties", "type": "text", "max": 300 },
+        { "id": "notes", "label": "Notes", "type": "text", "max": 300 }
+      ]
+    },
+    { "id": "signature", "label": "Signature", "type": "text", "max": 500 },
+    { "id": "talents", "label": "Talents", "type": "list", "max": 200 },
+    {
+      "id": "spells", "label": "Spells", "type": "rows",
+      "columns": [
+        { "id": "name", "label": "Spell", "type": "text", "min": 1, "max": 80 },
+        { "id": "ember", "label": "Ember", "type": "int", "min": 0, "max": 99 },
+        { "id": "target", "label": "DC / Target", "type": "text", "max": 80 },
+        { "id": "effect", "label": "Effect", "type": "text", "max": 300 }
+      ]
+    },
+    { "id": "minerals", "label": "Minerals", "type": "list", "max": 80 },
+    { "id": "armor", "label": "Armor", "type": "choice", "options": "character.json#armor" },
+    { "id": "shield", "label": "Shield", "type": "flag" },
+    { "id": "silver", "label": "Silver", "type": "int", "min": 0, "max": 1000000 },
+    { "id": "supplyDie", "label": "Supply", "type": "choice", "options": "character.json#supplyDice" },
+    { "id": "gear", "label": "Gear", "type": "text", "max": 2000 },
+    { "id": "contacts", "label": "Contacts", "type": "text", "max": 2000 },
+    { "id": "notes", "label": "Notes", "type": "text", "max": 10000 }
+  ],
+
+  "$maximaComment": "The maximums a live property names (`max` in hero.json), as formulas (docs/object-model/formulas.md). A formula reads constants, `level`, int fields, each of a numbers field's names in lowercase, and a pick's columns. `lookup(self, x)` reads the number x names. One that reads a pick not made yet is no maximum.",
+  "maxima": {
+    "grit": "calling.grit.base + might + level * calling.grit.perLevel",
+    "ember": "calling.ember.base + lookup(self, calling.ember.attribute)",
+    "woundSlots": "baseWoundSlots + ancestry.extraWoundSlots",
+    "chipCap": "capBase + level * capPerLevel"
+  },
+
+  "$summaryComment": "The fields a character's one-line summary shows after its level, in order. Everyone at a Game's table sees them.",
+  "summary": ["ancestry", "calling"],
+
+  "$createComment": "What the new character form asks for besides a name: picks, and what each puts on a level 1 sheet. `copy` copies a column of the row to a field. `lone` acts only when the column lists exactly one name: it writes the name to `to` and adds `by` to that name in the `raise` field (§3.2: a choice waits for the sheet editor).",
+  "create": [
+    { "field": "ancestry", "missing": "Pick an Ancestry.", "gives": [{ "kind": "lone", "column": "bonus.attributes", "to": "ancestryBonus", "raise": "attributes", "by": 1 }] },
+    { "field": "calling", "missing": "Pick a Calling.", "gives": [{ "kind": "copy", "column": "skills", "to": "skills" }] }
+  ]
+}

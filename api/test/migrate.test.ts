@@ -27,7 +27,7 @@ describe('migrating a hero to the v0.29 names', () => {
       rulesVersion: core.version, calling: 'Rifter', background: 'Reach scholar',
       contacts: 'A rival scholar with a competing theory of the Reach (from Reach scholar)\nOswin owes me 3 silver',
     })
-    expect(hero.spells.map(s => s.name)).toEqual(['Reach Lance', 'Mindspike'])
+    expect(hero.spells.map((s: { name: string }) => s.name)).toEqual(['Reach Lance', 'Mindspike'])
     expect(hero.spells[1].effect).toBe(creation.spellLists.Arcane.find(s => s.name === 'Mindspike')!.effect)
     expect(hero.attacks[0].name).toBe('Reach Lance')
   })
@@ -88,8 +88,8 @@ describe('migrating a hero to the v0.30 spell text (Soulless)', () => {
         { name: 'Smite the Dark', effect: '3d6 radiant damage, doubled against undead' },
       ],
     })
-    expect(hero.spells.map(s => s.effect)).toEqual([divine('Radiant Lash').effect, divine('Smite the Dark').effect])
-    expect(hero.spells.every(s => !/undead/i.test(s.effect))).toBe(true)
+    expect(hero.spells.map((s: { name: string; effect: string }) => s.effect)).toEqual([divine('Radiant Lash').effect, divine('Smite the Dark').effect])
+    expect(hero.spells.every((s: { effect: string }) => !/undead/i.test(s.effect))).toBe(true)
     expect(hero.rulesVersion).toBe(core.version)
     expect(migrateSheet({ spells: [{ name: 'Radiant Lash', effect: '1d8 radiant damage. Undead take a Bane next turn' }] })
       .spells[0].effect).toBe(divine('Radiant Lash').effect)

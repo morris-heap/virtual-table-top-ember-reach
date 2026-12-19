@@ -4,6 +4,7 @@ import { lazy, Suspense, useState, type FormEvent } from 'react'
 import { ApiError, friendsApi, gamesApi, mapsApi, profileApi } from './api/client.ts'
 // Heroes come from the offline-capable repository (VTTER-56), so the picker works offline too.
 import { characterRepository, characters } from './characters/current.ts'
+import { heroLine } from './engine/heroLine.ts'
 import { inPlay } from './engine/leftPlay.ts'
 import type { Game, GameDraft, GameMember, HeroSummary } from './api/types.ts'
 import type { Auth } from './auth/useAuth.ts'
@@ -115,7 +116,7 @@ export function StagePanel({ game, table, maps }: { game: Game; table: Live; map
 function HeroLine({ member }: { member: GameMember }) {
   if (!member.hero) return <span className="muted">No character yet</span>
   const h = member.hero
-  return <span className="muted">{h.name} · level {h.level} {h.ancestry} {h.calling}</span>
+  return <span className="muted">{h.name} · level {h.level} {heroLine(h)}</span>
 }
 
 /**
@@ -185,7 +186,7 @@ export function MyHero({ game, onChange }: { game: Game; onChange: (g: Game) => 
                   </option>
                 )}
                 {list.map(h => (
-                  <option key={h.id} value={h.id}>{h.name} — level {h.level} {h.ancestry} {h.calling}</option>
+                  <option key={h.id} value={h.id}>{h.name} — level {h.level} {heroLine(h)}</option>
                 ))}
               </select>
               <small className="muted">Only you can change this. The rest of the table sees it read-only.</small>

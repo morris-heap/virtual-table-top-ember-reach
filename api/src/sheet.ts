@@ -1,55 +1,23 @@
-// The character sheet the API sends and receives (sheets/character-sheet.md), and its validation.
-// Allowed values come from /data, never hard-coded (CLAUDE.md).
-import character from '../../data/character.json'
-import core from '../../data/core.json'
+// The character sheet the API sends and receives, and its validation. What a sheet holds is its GameSet's
+// (data/gamesets/<id>/sheet.json, read by sheet-definition.ts, VTTER-250); this file names none of its fields.
 import { parseLeftPlay, type LeftPlay } from './left-play.ts'
+import { DEFAULT_GAMESET } from './live-props.ts'
 import { migrateSheet } from './migrate.ts'
+import { sheetDefinition, sheetNumber, type Column, type SheetDefinition, type SheetField } from './sheet-definition.ts'
 import type { LastWriteBack } from './write-back.ts'
 
-export const ATTRIBUTES = core.attributes.map(a => a.toLowerCase()) as AttributeKey[]
-export type AttributeKey = 'might' | 'grace' | 'wits' | 'lore' | 'spirit' | 'presence'
-
-/** One weapon or attack spell. To hit and damage are free text, like "+5" and "d6 + 1". */
-export interface Attack { name: string; toHit: string; damage: string; properties: string; notes: string }
-export interface Spell { name: string; ember: number; target: string; effect: string }
-
+/** The header every sheet has, then the GameSet's own fields by id. Only `parseSheet` knows those are the right shape. */
 export interface CharacterSheet {
   rulesVersion: string
   name: string
-  player: string
   level: number
-  ancestry: string
-  /** The Attribute that holds the Ancestry's +1 (§3.2), or blank if not chosen. Already in `attributes`. */
-  ancestryBonus: string
-  calling: string
-  background: string
-  oath: string
-  attributes: Record<AttributeKey, number>
-  grit: number
-  ember: number
-  deathFails: number
-  /** One entry per Wound, in the order taken: the Attribute rolled on the d6. */
-  wounds: string[]
-  /** Skill name → rank. Missing skills are rank 0. */
-  skills: Record<string, number>
-  attacks: Attack[]
-  signature: string
-  talents: string[]
-  spells: Spell[]
-  /** Names of the minerals a Kilnheart knows (§4.7). */
-  minerals: string[]
-  armor: string
-  shield: boolean
-  silver: number
-  supplyDie: string
-  gear: string
-  contacts: string
-  notes: string
   /**
    * Set when the hero has left play, and why (VTTER-159). Absent or null: in play. In a parsed request or a save,
    * absent means "leave what's stored" and null means "clear it"; the handler applies `leftPlayOnSave`.
    */
   leftPlay?: LeftPlay | null
+  // A GameSet's fields are data, so shared code can't type them.
+  [field: string]: any
 }
 
 export interface CharacterRecord extends CharacterSheet {
@@ -61,12 +29,18 @@ export interface CharacterRecord extends CharacterSheet {
   updatedAt: string
 }
 
-export type CharacterSummary = Pick<CharacterRecord, 'id' | 'name' | 'level' | 'ancestry' | 'calling' | 'updatedAt' | 'leftPlay'>
+/** A row of a character list: the header, and the fields its GameSet's summary names. */
+export interface CharacterSummary {
+  id: string
+  name: string
+  level: number
+  updatedAt: string
+  leftPlay?: LeftPlay | null
+  [field: string]: unknown
+}
 
 export class ValidationError extends Error {}
 
-const SKILLS = [...character.skills, ...character.weaponSkills]
-const ARMOR = character.armor.map(a => a.id)
 const MAX_TEXT = 2000
 const MAX_LIST = 50
 
@@ -101,78 +75,71 @@ export function oneOf(v: unknown, field: string, allowed: string[], def: string)
   return v
 }
 
-/** Heroes saved with a numeric testBonus: 5 becomes "+5", -1 becomes "-1", 0 stays blank. */
-function legacyToHit(v: unknown, field: string): string {
-  const n = int(v, field, -20, 50, 0)
+/** A number an older sheet stored where text goes now: 5 becomes "+5", -1 becomes "-1", 0 stays blank. */
+function legacyText(v: unknown, field: string, min: number, max: number): string {
+  const n = int(v, field, min, max, 0)
   return n > 0 ? `+${n}` : n < 0 ? String(n) : ''
 }
 
-export function parseSheet(body: unknown): CharacterSheet {
-  const b = obj(body, 'body')
-  const level = int(b.level, 'level', character.levels.min, character.levels.max, character.levels.min)
-  const { min: aMin, max: aMax } = character.attributeRange
+function parseColumn(c: Column, row: Record<string, unknown>, at: string): string | number {
+  if (c.type === 'int') return int(row[c.id], `${at}.${c.id}`, c.min, c.max, c.min)
+  const own = row[c.id] ?? (c.legacy && legacyText(row[c.legacy.id], `${at}.${c.legacy.id}`, c.legacy.min, c.legacy.max))
+  return text(own, `${at}.${c.id}`, { min: c.min, max: c.max })
+}
 
-  const attrsIn = obj(b.attributes ?? {}, 'attributes')
-  const attributes = {} as Record<AttributeKey, number>
-  for (const a of ATTRIBUTES) attributes[a] = int(attrsIn[a], `attributes.${a}`, aMin, aMax, 0)
-
-  const maxRank = level >= 7 ? character.skillRank.maxAtLevel7 : character.skillRank.max
-  const skillsIn = obj(b.skills ?? {}, 'skills')
-  const skills: Record<string, number> = {}
-  for (const [k, v] of Object.entries(skillsIn)) {
-    if (!SKILLS.includes(k)) fail(`skills.${k} is not a skill (allowed: ${SKILLS.join(', ')})`)
-    skills[k] = int(v, `skills.${k}`, character.skillRank.min, maxRank)
+/** One field of a request, rebuilt by its type. `sheet` holds what is parsed so far, for a formula to read. */
+function parseField(def: SheetDefinition, f: SheetField, v: unknown, sheet: Record<string, unknown>): unknown {
+  switch (f.type) {
+    case 'text': return text(v, f.id, { min: f.min, max: f.max })
+    case 'int': return int(v, f.id, f.min, f.max, f.min)
+    case 'choice': return f.blank ? oneOf(v, f.id, [...f.options, ''], '') : oneOf(v, f.id, f.options, f.options[0])
+    case 'flag': return v === undefined ? false : typeof v === 'boolean' ? v : fail(`${f.id} must be true or false`)
+    case 'numbers': {
+      const given = obj(v ?? {}, f.id)
+      return Object.fromEntries(f.names.map(n => n.toLowerCase()).map(n => [n, int(given[n], `${f.id}.${n}`, f.min, f.max, Math.max(f.min, 0))]))
+    }
+    case 'ranks': {
+      const max = sheetNumber(def, f.maxFormula!, sheet) ?? f.min
+      return Object.fromEntries(Object.entries(obj(v ?? {}, f.id)).map(([name, rank]) => {
+        if (!f.names.includes(name)) fail(`${f.id}.${name} is not ${f.one} (allowed: ${f.names.join(', ')})`)
+        return [name, int(rank, `${f.id}.${name}`, f.min, max)]
+      }))
+    }
+    case 'list':
+      return list(v, f.id, f.maxItems).map((x, i) =>
+        f.options.length ? oneOf(x, `${f.id}[${i}]`, f.options, '') : text(x, `${f.id}[${i}]`, { min: f.min, max: f.max }))
+    case 'rows':
+      return list(v, f.id, f.maxItems).map((x, i) => {
+        const at = `${f.id}[${i}]`
+        const row = obj(x, at)
+        return Object.fromEntries(f.columns.map(c => [c.id, parseColumn(c, row, at)]))
+      })
   }
+}
 
-  const attrNames = core.attributes
-  const wounds = list(b.wounds, 'wounds').map((w, i) => oneOf(w, `wounds[${i}]`, attrNames, ''))
-  if (wounds.length > character.woundSlots.max) fail(`wounds can have at most ${character.woundSlots.max} entries`)
-
-  return migrateSheet<CharacterSheet>({
-    rulesVersion: text(b.rulesVersion, 'rulesVersion', { min: 1, max: 10, def: core.version }),
+/** Rebuilds a sheet from a request, field by field from its GameSet's definition. Anything else sent is dropped. */
+export function parseSheet(body: unknown, gameSet: string = DEFAULT_GAMESET): CharacterSheet {
+  const def = sheetDefinition(gameSet)
+  const b = obj(body, 'body')
+  const sheet: CharacterSheet = {
+    rulesVersion: text(b.rulesVersion, 'rulesVersion', { min: 1, max: 10, def: def.rulesVersion }),
     name: text(b.name, 'name', { min: 1, max: 80 }),
-    player: text(b.player, 'player', { max: 80 }),
-    level,
-    ancestry: text(b.ancestry, 'ancestry', { max: 40 }),
-    ancestryBonus: oneOf(b.ancestryBonus, 'ancestryBonus', [...attrNames, ''], ''),
-    calling: text(b.calling, 'calling', { max: 40 }),
-    background: text(b.background, 'background', { max: 80 }),
-    oath: text(b.oath, 'oath', { max: 500 }),
-    attributes,
-    grit: int(b.grit, 'grit', 0, 999, 0),
-    ember: int(b.ember, 'ember', 0, 999, 0),
-    deathFails: int(b.deathFails, 'deathFails', 0, character.deathRollFailures, 0),
-    wounds,
-    skills,
-    attacks: list(b.attacks, 'attacks').map((a, i) => {
-      const o = obj(a, `attacks[${i}]`)
-      return {
-        name: text(o.name, `attacks[${i}].name`, { min: 1, max: 80 }),
-        toHit: text(o.toHit ?? legacyToHit(o.testBonus, `attacks[${i}].testBonus`), `attacks[${i}].toHit`, { max: 40 }),
-        damage: text(o.damage, `attacks[${i}].damage`, { max: 40 }),
-        properties: text(o.properties, `attacks[${i}].properties`, { max: 300 }),
-        notes: text(o.notes, `attacks[${i}].notes`, { max: 300 }),
-      }
-    }),
-    signature: text(b.signature, 'signature', { max: 500 }),
-    talents: list(b.talents, 'talents').map((t, i) => text(t, `talents[${i}]`, { min: 1, max: 200 })),
-    spells: list(b.spells, 'spells').map((s, i) => {
-      const o = obj(s, `spells[${i}]`)
-      return {
-        name: text(o.name, `spells[${i}].name`, { min: 1, max: 80 }),
-        ember: int(o.ember, `spells[${i}].ember`, 0, 99, 0),
-        target: text(o.target, `spells[${i}].target`, { max: 80 }),
-        effect: text(o.effect, `spells[${i}].effect`, { max: 300 }),
-      }
-    }),
-    minerals: list(b.minerals, 'minerals').map((m, i) => text(m, `minerals[${i}]`, { min: 1, max: 80 })),
-    armor: oneOf(b.armor, 'armor', ARMOR, 'none'),
-    shield: b.shield === undefined ? false : typeof b.shield === 'boolean' ? b.shield : fail('shield must be true or false'),
-    silver: int(b.silver, 'silver', 0, 1_000_000, 0),
-    supplyDie: oneOf(b.supplyDie, 'supplyDie', character.supplyDice, character.supplyDice[0]),
-    gear: text(b.gear, 'gear'),
-    contacts: text(b.contacts, 'contacts'),
-    notes: text(b.notes, 'notes', { max: 10_000 }),
-    leftPlay: parseLeftPlay(b.leftPlay),
-  })
+    level: int(b.level, 'level', def.levels.min, def.levels.max, def.levels.min),
+  }
+  for (const f of def.fields) sheet[f.id] = parseField(def, f, b[f.id], sheet)
+  sheet.leftPlay = parseLeftPlay(b.leftPlay, gameSet)
+  // The old names it renames are the default GameSet's (migrate.ts, VTTER-252).
+  return gameSet === DEFAULT_GAMESET ? migrateSheet(sheet) : sheet
+}
+
+/** The GameSet a hero belongs to. None is stored yet, so today every hero is the default one's (VTTER-143). */
+export const gameSetOfHero = (hero: CharacterSheet): string => (typeof hero.gameSet === 'string' ? hero.gameSet : DEFAULT_GAMESET)
+
+/**
+ * A hero as the whole table sees it (VTTER-77): the header and the fields its GameSet's summary names, taken one by
+ * one. Never a spread: the record holds the owner's `sub` and their private notes.
+ */
+export function tableHero(hero: CharacterRecord): { id: string; name: string; level: number; [field: string]: unknown } {
+  const { summary } = sheetDefinition(gameSetOfHero(hero))
+  return { id: hero.id, name: hero.name, level: hero.level, ...Object.fromEntries(summary.map(f => [f, hero[f]])) }
 }

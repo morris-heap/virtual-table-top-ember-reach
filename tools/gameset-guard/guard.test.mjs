@@ -119,6 +119,18 @@ test('shipped.json reads adventure.json pointers at any depth, in lists too, and
   assert.throws(() => build(fakeRepo({ 'data/gamesets/testset/adventure.json': { foe: { tiers: 'testset.json#nope' } } }).root), /names nothing/)
 })
 
+test('shipped.json reads hero.json and sheet.json pointers too (VTTER-250)', () => {
+  const { root } = fakeRepo({
+    'data/gamesets/testset/hero.json': { live: { properties: [{ id: 'armour', options: 'testset.json#roles' }] } },
+    'data/gamesets/testset/sheet.json': { picks: [{ field: 'role', rows: 'testset.json#roles' }], maxima: { hull: 'role.hull + 1' } },
+  })
+  const { hero, sheet } = build(root).gameSets.testset
+  const roles = [{ name: 'Sapper' }, { name: 'Plain' }]
+  assert.deepEqual(hero.live.properties[0].options, roles)
+  assert.deepEqual(sheet.picks[0].rows, roles)
+  assert.equal(sheet.maxima.hull, 'role.hull + 1', 'a formula is not a pointer')
+})
+
 test('shipped.json refuses a map whose id is not its folder, or a pointer that names nothing', () => {
   assert.throws(() => build(fakeRepo({ 'data/gamesets/testset/map.json': { id: 'wrong' } }).root), /has id "wrong"/)
   assert.throws(() => build(fakeRepo({ 'data/gamesets/testset/map.json': { id: 'testset', m: 'testset.json#nope' } }).root), /names nothing/)

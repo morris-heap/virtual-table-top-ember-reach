@@ -2,10 +2,10 @@ name: API CI and AWS deploy
 
 on:
   pull_request:
-    paths: ['api/**', 'infra/**', 'data/**', '.github/workflows/api.yml']
+    paths: ['api/**', 'infra/**', 'data/**', 'tools/importer/src/**', '.github/workflows/api.yml']
   push:
     branches: [main]
-    paths: ['api/**', 'infra/**', 'data/**', '.github/workflows/api.yml']
+    paths: ['api/**', 'infra/**', 'data/**', 'tools/importer/src/**', '.github/workflows/api.yml']
   workflow_dispatch:
 
 permissions:

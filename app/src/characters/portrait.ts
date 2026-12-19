@@ -1,11 +1,11 @@
 // Hero portraits (VTTER-55, docs/adr/0003-backend-dynamodb-lambda.md). The image sits in a private bucket: the API
 // hands this player short-lived signed URLs, so there is never a public link to keep or to leak. The app shrinks
-// every image to the size in data/character.json before it is sent.
-import character from '../../../data/character.json'
+// every image to the size in data/app.json before it is sent.
+import app from '../../../data/app.json'
 import { call } from '../api/client.ts'
 import { ApiError } from '../api/request.ts'
 
-const P = character.portrait
+const P = app.portrait
 
 export const PORTRAIT_ACCEPT = P.sourceTypes.join(',')
 

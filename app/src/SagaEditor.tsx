@@ -41,7 +41,7 @@ function AddAdventure({ saga, onAdd }: { saga: SagaEditing; onAdd: (entry: Resol
           <option value="">{options.length === 0 ? 'No more adventures to add' : 'Choose…'}</option>
           {options.map(o => (
             <option key={entryKey(o)} value={entryKey(o)}>
-              {o.title} · {isAnyLevel(o) ? 'Any level' : levelRange(o)}{o.source === 'builtin' ? ' · built-in' : ''}
+              {o.title} · {isAnyLevel(o, saga.gameSet) ? 'Any level' : levelRange(o)}{o.source === 'builtin' ? ' · built-in' : ''}
             </option>
           ))}
         </select>
@@ -99,7 +99,7 @@ export function SagaForm({ initial, savedId, canShare }: { initial: SagaEditing;
   const issues = sagaProblems(saga)
   const busy = status.status === 'saving'
   const set = (patch: Partial<SagaEditing>) => { setSaga(s => ({ ...s, ...patch })); setStatus({ status: 'idle' }) }
-  const drops = new Set(levelDrops(saga.adventures))
+  const drops = new Set(levelDrops(saga.adventures, saga.gameSet))
   const unshared = unsharedWithFriends(saga)
 
   async function onSubmit(e: FormEvent) {
@@ -160,7 +160,7 @@ export function SagaForm({ initial, savedId, canShare }: { initial: SagaEditing;
       <section className="panel" aria-labelledby="saga-adventures-title">
         <div className="panel-head">
           <h2 id="saga-adventures-title">Adventures</h2>
-          <button type="button" className="account-btn" disabled={saga.adventures.length < 2} onClick={() => set({ adventures: sortByLevel(saga.adventures) })}>
+          <button type="button" className="account-btn" disabled={saga.adventures.length < 2} onClick={() => set({ adventures: sortByLevel(saga.adventures, saga.gameSet) })}>
             Sort by level
           </button>
         </div>
@@ -179,7 +179,7 @@ export function SagaForm({ initial, savedId, canShare }: { initial: SagaEditing;
                       {e.source === 'own'
                         ? <Link to={{ name: 'adventure', id: e.id }}><b>{e.title}</b></Link>
                         : <Link to={{ name: 'builtIn', slug: e.id }}><b>{e.title}</b></Link>}
-                      {isAnyLevel(e)
+                      {isAnyLevel(e, saga.gameSet)
                         ? <span className="warn-text" title="This adventure covers every level. Set its levels to show where it fits.">Any level</span>
                         : <span className="muted">{levelRange(e)}</span>}
                       {drops.has(i) && <span className="warn-text">Lower level than the one before</span>}

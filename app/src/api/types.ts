@@ -1,16 +1,16 @@
-// Shapes the Emberreach API sends and receives (api/src/sheet.ts, profile.ts, adventure.ts).
+// Shapes the API sends and receives (api/src/sheet.ts, profile.ts, adventure.ts).
 
 export interface HeroSummary {
   id: string
   name: string
   level: number
-  ancestry: string
-  calling: string
   updatedAt: string
   /** Absent means the default GameSet. The API stores none on a character yet (VTTER-143). */
   gameSet?: string
   /** Set when the character has left play: why, and when (VTTER-159). Absent or null: in play. */
   leftPlay?: import('../../../api/src/left-play.ts').LeftPlay | null
+  /** The fields its GameSet's summary names (data/gamesets/<id>/sheet.json), shown by `heroLine`. */
+  [field: string]: unknown
 }
 
 /** The shared API sheet plus public record metadata. Owner identity never leaves the API. */
@@ -245,7 +245,7 @@ export interface GameSummary extends GameDraft {
 }
 
 /** The hero a member brought, as the table sees it: read-only for everyone but its owner (VTTER-77). */
-export type GameHero = Pick<HeroSummary, 'id' | 'name' | 'level' | 'ancestry' | 'calling'>
+export type GameHero = Pick<HeroSummary, 'id' | 'name' | 'level'> & { [field: string]: unknown }
 
 export interface GameMember {
   playerId: string

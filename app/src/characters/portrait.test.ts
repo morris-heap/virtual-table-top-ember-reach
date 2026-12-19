@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import character from '../../../data/character.json'
+import app from '../../../data/app.json'
 import { coverCrop, portraitFileError } from './portrait.ts'
 
-const { sourceMaxBytes, width, height } = character.portrait
+const { sourceMaxBytes, width, height } = app.portrait
 
 describe('portraitFileError', () => {
   it('accepts the source types up to the size limit', () => {
-    for (const type of character.portrait.sourceTypes) expect(portraitFileError({ type, size: sourceMaxBytes })).toBeNull()
+    for (const type of app.portrait.sourceTypes) expect(portraitFileError({ type, size: sourceMaxBytes })).toBeNull()
   })
   it('rejects other types, including SVG and HTML', () => {
     for (const type of ['image/svg+xml', 'text/html', 'image/gif', '']) expect(portraitFileError({ type, size: 10 })).toMatch(/PNG, JPEG or WebP/)

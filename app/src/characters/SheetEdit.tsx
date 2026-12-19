@@ -5,7 +5,7 @@ import character from '../../../data/character.json'
 import creation from '../../../data/creation.json'
 import {
   allowances, ancestryInfo, attributePoints, BACKGROUNDS, bonusOptions, callingInfo, canLower, canRaise, canLowerSkill, canRaiseSkill, creationSteps, derive, signed, skillBudget, skillGrants, skillsLocked,
-  mineralList, SKILLS, spellList, withAncestry, withAncestryBonus, withBackground, withCalling, withFullVitals, withKit, ATTRIBUTE_NAMES, type CharacterSheet,
+  mineralList, SKILLS, spellList, withAncestry, withAncestryBonus, withBackground, withCalling, withFullVitals, withKit, ATTRIBUTE_NAMES, type Attack, type CharacterSheet, type SpellInfo,
 } from '../engine/sheet.ts'
 import { Field } from './GenericField.tsx'
 import Help from './Help.tsx'
@@ -78,12 +78,12 @@ export default function SheetEdit({ sheet, change, error, portrait }: { sheet: C
   const maxRank = sheet.level >= 7 ? character.skillRank.maxAtLevel7 : character.skillRank.max
   const guided = sheet.level === character.levels.min
   const known = new Set(calling?.talents.map(t => t.name))
-  const extraTalents = sheet.talents.filter(t => !known.has(t))
+  const extraTalents = sheet.talents.filter((t: string) => !known.has(t))
   const spells = spellList(sheet.calling)
   const knownSpells = new Set(spells.map(s => s.name))
-  const extraSpells = sheet.spells.filter(s => !knownSpells.has(s.name))
+  const extraSpells = sheet.spells.filter((s: SpellInfo) => !knownSpells.has(s.name))
   const minerals = mineralList(sheet.calling)
-  const extraMinerals = sheet.minerals.filter(name => !minerals.some(m => m.name === name))
+  const extraMinerals = sheet.minerals.filter((name: string) => !minerals.some(m => m.name === name))
   const toggle = (list: string[], name: string, on: boolean) => on ? [...list, name] : list.filter(x => x !== name)
 
   return (
@@ -248,8 +248,8 @@ export default function SheetEdit({ sheet, change, error, portrait }: { sheet: C
 
           <section className="cs-panel" aria-label="Attacks">
             <h2>Attacks <Help topic="attacks" sheet={sheet} label="Attacks" /></h2>
-            {sheet.attacks.map((a, i) => {
-              const patch = (p: Partial<typeof a>) => set({ attacks: sheet.attacks.map((x, j) => (j === i ? { ...x, ...p } : x)) })
+            {sheet.attacks.map((a: Attack, i: number) => {
+              const patch = (p: Partial<typeof a>) => set({ attacks: sheet.attacks.map((x: Attack, j: number) => (j === i ? { ...x, ...p } : x)) })
               return (
                 <div key={i} className="cs-attack">
                   <div className="cs-f"><div className="cs-flabel"><label htmlFor={`cs-atk-name-${i}`}>Weapon / Spell</label><Help topic="attackName" sheet={sheet} label="Weapon / Spell" /></div>
@@ -262,7 +262,7 @@ export default function SheetEdit({ sheet, change, error, portrait }: { sheet: C
                     <input id={`cs-atk-props-${i}`} className="cs-in" placeholder="Throwable (near), fire, range far…" value={a.properties} maxLength={300} onChange={e => patch({ properties: e.target.value })} /></div>
                   <div className="cs-f"><div className="cs-flabel"><label htmlFor={`cs-atk-notes-${i}`}>Notes</label><Help topic="attackNotes" sheet={sheet} label="Notes" /></div>
                     <input id={`cs-atk-notes-${i}`} className="cs-in" value={a.notes} maxLength={300} onChange={e => patch({ notes: e.target.value })} /></div>
-                  <button type="button" className="account-btn" onClick={() => set({ attacks: sheet.attacks.filter((_, j) => j !== i) })}>Remove attack {i + 1}</button>
+                  <button type="button" className="account-btn" onClick={() => set({ attacks: sheet.attacks.filter((_: Attack, j: number) => j !== i) })}>Remove attack {i + 1}</button>
                 </div>
               )
             })}
@@ -299,7 +299,7 @@ export default function SheetEdit({ sheet, change, error, portrait }: { sheet: C
                 ))}
               </>
             ) : <p className="cs-budget">Pick a Calling to see its talents.</p>}
-            {extraTalents.map(t => <Pick key={t} name={t} checked onChange={on => set({ talents: toggle(sheet.talents, t, on) })} />)}
+            {extraTalents.map((t: string) => <Pick key={t} name={t} checked onChange={on => set({ talents: toggle(sheet.talents, t, on) })} />)}
           </section>
 
           <section className="cs-panel" aria-label="Spells">
@@ -308,14 +308,14 @@ export default function SheetEdit({ sheet, change, error, portrait }: { sheet: C
               <>
                 <p className="cs-budget">{sheet.calling} starts with {calling.casting.startingSpells} {calling.casting.list} spells · Picked <b className={sheet.spells.length === allowed.spells ? 'ok' : sheet.spells.length > allowed.spells ? 'bad' : undefined}>{sheet.spells.length} of {allowed.spells}</b> · cast with d20 + {calling.casting.attribute} + Spellcraft</p>
                 {spells.map(s => (
-                  <Pick key={s.name} name={s.name} cost={`${s.ember} Ember`} text={`${s.target}. ${s.effect}`} checked={sheet.spells.some(x => x.name === s.name)}
-                    onChange={on => set({ spells: on ? [...sheet.spells, { ...s }] : sheet.spells.filter(x => x.name !== s.name) })} />
+                  <Pick key={s.name} name={s.name} cost={`${s.ember} Ember`} text={`${s.target}. ${s.effect}`} checked={sheet.spells.some((x: SpellInfo) => x.name === s.name)}
+                    onChange={on => set({ spells: on ? [...sheet.spells, { ...s }] : sheet.spells.filter((x: SpellInfo) => x.name !== s.name) })} />
                 ))}
               </>
             ) : <p className="cs-budget">{calling ? `${sheet.calling}s don't have a spell list.` : 'Pick a Calling to see its spells.'}</p>}
             {extraSpells.length > 0 && (
               <Field name="spells" path="spells" value={extraSpells} error={error}
-                change={next => set({ spells: [...sheet.spells.filter(s => knownSpells.has(s.name)), ...(next as CharacterSheet['spells'])] })} />
+                change={next => set({ spells: [...sheet.spells.filter((s: SpellInfo) => knownSpells.has(s.name)), ...(next as CharacterSheet['spells'])] })} />
             )}
           </section>
 
@@ -327,7 +327,7 @@ export default function SheetEdit({ sheet, change, error, portrait }: { sheet: C
                 <Pick key={m.name} name={m.name} cost={`${m.vein} · ${m.temper}`} text={m.power} checked={sheet.minerals.includes(m.name)}
                   onChange={on => set({ minerals: toggle(sheet.minerals, m.name, on) })} />
               ))}
-              {extraMinerals.map(name => <Pick key={name} name={name} checked onChange={on => set({ minerals: toggle(sheet.minerals, name, on) })} />)}
+              {extraMinerals.map((name: string) => <Pick key={name} name={name} checked onChange={on => set({ minerals: toggle(sheet.minerals, name, on) })} />)}
             </section>
           )}
 

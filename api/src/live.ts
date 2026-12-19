@@ -62,10 +62,8 @@ export interface LiveState {
   updatedAt: string
 }
 
-type SheetPart = Pick<CharacterSheet, 'calling' | 'ancestry' | 'level' | 'attributes'>
-
 /** A hero's maximums by property id: for each live property held to a sheet maximum, that maximum (or null for none). */
-export function maximaOf(sheet: SheetPart, gameSet: string = DEFAULT_GAMESET): Record<string, number | null> {
+export function maximaOf(sheet: CharacterSheet, gameSet: string = DEFAULT_GAMESET): Record<string, number | null> {
   const named: Maxima = sheetMaxima(sheet, gameSet)
   const out: Record<string, number | null> = {}
   for (const p of liveDefinition(gameSet).hero) if (p.max !== undefined) out[p.id] = maxOf(p, named)
