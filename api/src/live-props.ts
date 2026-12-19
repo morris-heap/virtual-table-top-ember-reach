@@ -2,9 +2,6 @@
 // state, are made of. Each GameSet lists its properties in data/gamesets/<id>/hero.json; this file reads that list and
 // knows only a small fixed set of property types, so it names no game's stats (api/test/live-agnostic.test.ts checks).
 // Pure. Shared by the API and the app, so both read the same list the same way.
-import character from '../../data/character.json'
-import core from '../../data/core.json'
-import creation from '../../data/creation.json'
 import gameData from '../../data/game.json'
 import mapData from '../../data/map.json'
 import shipped from '../../data/gamesets/shipped.json'
@@ -55,23 +52,6 @@ export interface LiveDefinition { gameSet: string; hero: LiveProp[]; table: Live
 /** Names an entry keeps for itself, so no property may take them. */
 export const RESERVED = ['memberId', 'start', 'values']
 
-const DATA: Record<string, unknown> = {
-  'core.json': core, 'character.json': character, 'creation.json': creation, 'game.json': gameData,
-}
-
-/** A value written "file.json#a.b" is read from /data; anything else is itself. */
-export function fromData(v: unknown): unknown {
-  if (typeof v !== 'string' || !/^[a-z]+\.json#/.test(v)) return v
-  const [file, path] = v.split('#')
-  let at: unknown = DATA[file]
-  if (at === undefined) throw new Error(`No data file ${file}`)
-  for (const key of path.split('.')) {
-    if (!at || typeof at !== 'object' || !(key in at)) throw new Error(`${v} doesn't point at a value`)
-    at = (at as Record<string, unknown>)[key]
-  }
-  return at
-}
-
 const title = (id: string) => id[0].toUpperCase() + id.slice(1).replace(/-/g, ' ')
 
 interface RawProp {
@@ -89,18 +69,18 @@ function readProp(raw: RawProp, file: RawHeroFile, where: string): LiveProp {
   let options: { id: string; label: string }[] = []
   if (raw.options === 'leftPlay') options = file.leftPlay.causes.map(c => ({ id: c.id, label: c.label }))
   else if (raw.options !== undefined) {
-    const list = fromData(raw.options)
+    const list = raw.options
     if (!Array.isArray(list) || !list.every(x => typeof x === 'string')) throw new Error(`${at}: options must be a list of names`)
     options = (list as string[]).map(id => ({ id, label: title(id) }))
   }
   if (['list', 'set', 'ladder', 'choice'].includes(type) && !options.length) throw new Error(`${at}: needs options`)
   const num = (v: unknown, fallback: number, name: string) => {
-    const n = v === undefined ? fallback : fromData(v)
+    const n = v === undefined ? fallback : v
     if (typeof n !== 'number' || !Number.isInteger(n) || n < 0) throw new Error(`${at}: ${name} must be a whole number`)
     return n
   }
   const colours = type === 'tokens'
-    ? (fromData(raw.colours) as { id: string; worth: number }[]).map(c => ({ id: c.id, label: title(c.id), worth: c.worth }))
+    ? (raw.colours as { id: string; worth: number }[]).map(c => ({ id: c.id, label: title(c.id), worth: c.worth }))
     : []
   if (type === 'tokens' && !colours.length) throw new Error(`${at}: needs colours`)
   if (raw.writeBack && !['list', 'ladder', 'left-play'].includes(raw.writeBack)) throw new Error(`${at}: unknown writeBack ${raw.writeBack}`)
@@ -125,7 +105,10 @@ function readProp(raw: RawProp, file: RawHeroFile, where: string): LiveProp {
   }
 }
 
-/** Reads a GameSet's hero file. Throws on anything shared code couldn't handle, so a bad file fails its tests. */
+/**
+ * Reads a GameSet's hero file, with its "file.json#path" values already read from /data (tools/gameset-guard/shipped.mjs).
+ * Throws on anything shared code couldn't handle, so a bad file fails its tests.
+ */
 export function readLiveDefinition(gameSet: string, file: RawHeroFile): LiveDefinition {
   const hero = file.live.properties.map(p => readProp(p, file, `${gameSet} hero property`))
   const table = file.table.properties.map(p => readProp(p, file, `${gameSet} table property`))

@@ -10,6 +10,16 @@ import foeRenames from '../../data/foe-renames.json'
 import mapData from '../../data/map.json'
 import type { CharacterSheet } from './sheet.ts'
 
+/** The parts of a saved hero these renames touch. */
+interface SavedHero extends Partial<Pick<CharacterSheet, 'rulesVersion'>> {
+  calling?: string
+  background?: string
+  contacts?: string
+  talents?: string[]
+  spells?: { name: string; effect: string }[]
+  attacks?: { name: string }[]
+}
+
 const CALLINGS = new Map([
   ['Warden', 'Anchor'], ['Blade', 'Reachblade'], ['Hexer', 'Rifter'],
   ['Mender', 'Flamekeeper'], ['Pathfinder', 'Driftchaser'],
@@ -72,7 +82,7 @@ export function olderRules(version: string, than: string = core.version): boolea
  * stay that way.
  */
 export function migrateSheet<T extends object>(hero: T): T {
-  const out = { ...hero } as Partial<CharacterSheet>
+  const out = { ...hero } as SavedHero
   if (out.calling !== undefined) out.calling = renamed(CALLINGS, out.calling)
   if (out.background !== undefined) out.background = renamed(BACKGROUND_NAMES, out.background)
   if (out.contacts !== undefined) out.contacts = out.contacts.split('\n').map(line => renamed(CONTACT_LINES, line)).join('\n')

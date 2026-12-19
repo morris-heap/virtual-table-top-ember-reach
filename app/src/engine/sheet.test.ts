@@ -322,7 +322,7 @@ describe('picking a Calling', () => {
   it('keeps a signature the player wrote and adds Mend Wounds for a Flamekeeper', () => {
     const mender = withCalling({ ...kestrel(), signature: 'Mine' }, 'Flamekeeper')
     expect(mender.signature).toBe('Mine')
-    expect(mender.spells.map(s => s.name)).toEqual(['Mend Wounds'])
+    expect(mender.spells.map((s: { name: string }) => s.name)).toEqual(['Mend Wounds'])
   })
 })
 

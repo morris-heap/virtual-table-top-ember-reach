@@ -4,6 +4,7 @@ import { characters as heroesApi } from './characters/current.ts'
 import type { HeroSummary } from './api/types.ts'
 import type { Auth } from './auth/useAuth.ts'
 import GameSetTag from './GameSetTag.tsx'
+import { heroLine } from './engine/heroLine.ts'
 import { leftPlayLabel, splitInPlay } from './engine/leftPlay.ts'
 import { portraitApi } from './characters/portrait.ts'
 import Link from './Link.tsx'
@@ -24,7 +25,7 @@ export function HeroRows({ heroes }: { heroes: HeroSummary[] }) {
         <li key={h.id} className={portraits[h.id] ? 'row has-portrait' : 'row'}>
           {portraits[h.id] && <img className="row-portrait" src={portraits[h.id]} alt="" />}
           <Link to={{ name: 'hero', id: h.id }}><b>{h.name}</b></Link>
-          <span className="muted">Level {h.level}{h.ancestry && ` · ${h.ancestry}`}{h.calling && ` ${h.calling}`}</span>
+          <span className="muted">Level {h.level}{heroLine(h) && ` · ${heroLine(h)}`}</span>
           <GameSetTag id={h.gameSet} />
           {h.leftPlay && <span className="chip-tag left-play">{leftPlayLabel(h.leftPlay, h.gameSet)}</span>}
         </li>

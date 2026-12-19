@@ -1,9 +1,9 @@
 // Hero portraits (VTTER-55). The image lives in a private S3 bucket under `<ownerId>/<heroId>`; the browser
 // sends and fetches it with short-lived signed URLs that this API only hands to the hero's owner.
-import character from '../../data/character.json'
+import app from '../../data/app.json'
 import { ValidationError } from './sheet.ts'
 
-export const PORTRAIT = character.portrait
+export const PORTRAIT = app.portrait
 
 export interface PortraitUpload {
   contentType: string

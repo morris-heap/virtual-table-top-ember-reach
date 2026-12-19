@@ -46,7 +46,7 @@ export default function FriendSaga({ auth, playerId, id }: { auth: Auth; playerI
                     {e.source === 'own'
                       ? <Link to={{ name: 'friendAdventure', playerId, id: e.id }}><b>{e.title}</b></Link>
                       : <Link to={{ name: 'builtIn', slug: e.id }}><b>{e.title}</b></Link>}
-                    <span className="muted">{isAnyLevel(e) ? 'Any level' : levelRange(e)}</span>
+                    <span className="muted">{isAnyLevel(e, s.gameSet) ? 'Any level' : levelRange(e)}</span>
                     {e.source === 'builtin' && <span className="chip-tag">Built-in</span>}
                   </>
                 )}

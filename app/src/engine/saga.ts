@@ -1,6 +1,6 @@
 // Pure helpers for a Saga (VTTER-236, docs/adr/0018-sagas.md): reordering, sorting by level, and the warnings the
 // editor shows. Warnings never block saving. The API repeats every check (api/src/saga.ts). Numbers come from /data.
-import character from '../../../data/character.json'
+import { adventureRulesOf } from '../../../api/src/gameset.ts'
 import sagaData from '../../../data/saga.json'
 import type { AdventureRef, AdventureSummary, BuiltInSummary, MythosSummary, Saga, SagaDraft, SagaEntry, SagaWorld, Visibility } from '../api/types.ts'
 import { DEFAULT_GAME_SET } from './gameSets.ts'
@@ -8,7 +8,6 @@ import { DEFAULT_GAME_SET } from './gameSets.ts'
 export const SAGA_LIMITS = sagaData.limits
 /** The visibilities the API accepts right now: private and friends. */
 export const SAGA_VISIBILITIES = sagaData.liveVisibilities as Visibility[]
-const LEVELS = character.levels
 
 /**
  * What the editor holds: the draft, with each adventure resolved to its title and level for display, and the world
@@ -63,29 +62,31 @@ export function moveEntry<T>(list: T[], from: number, to: number): T[] {
 export const removeAt = <T>(list: T[], i: number): T[] => list.filter((_, j) => j !== i)
 
 /** A range that covers every level (the default for a new adventure) says nothing about when to play it. */
-export function isAnyLevel(e: { levelMin: number; levelMax: number }): boolean {
-  return e.levelMin <= LEVELS.min && e.levelMax >= LEVELS.max
+export function isAnyLevel(e: { levelMin: number; levelMax: number }, gameSet = DEFAULT_GAME_SET): boolean {
+  const levels = adventureRulesOf(gameSet)?.levels
+  return levels !== undefined && e.levelMin <= levels.min && e.levelMax >= levels.max
 }
 
 /** An entry with a real recommended level: not deleted, not "Any level". */
-const ranged = (e: SagaEntry): e is ResolvedEntry => !isMissing(e) && !isAnyLevel(e)
+const ranged = (gameSet: string) => (e: SagaEntry): e is ResolvedEntry => !isMissing(e) && !isAnyLevel(e, gameSet)
 
 /**
  * The author's list sorted by recommended level: lowest `levelMin` first, then lowest `levelMax`. Stable, so equal
  * ranges keep the author's order. "Any level" and deleted entries go to the end, in the order they were in.
  */
-export function sortByLevel(list: SagaEntry[]): SagaEntry[] {
-  const withLevel = list.filter(ranged)
-  const rest = list.filter(e => !ranged(e))
+export function sortByLevel(list: SagaEntry[], gameSet = DEFAULT_GAME_SET): SagaEntry[] {
+  const withLevel = list.filter(ranged(gameSet))
+  const rest = list.filter(e => !ranged(gameSet)(e))
   return [...withLevel.sort((a, b) => a.levelMin - b.levelMin || a.levelMax - b.levelMax), ...rest]
 }
 
 /** Indices of entries whose recommended level starts below the one before them with a level: the order goes down. */
-export function levelDrops(list: SagaEntry[]): number[] {
+export function levelDrops(list: SagaEntry[], gameSet = DEFAULT_GAME_SET): number[] {
   const out: number[] = []
+  const hasLevel = ranged(gameSet)
   let prev: number | null = null
   list.forEach((e, i) => {
-    if (!ranged(e)) return
+    if (!hasLevel(e)) return
     if (prev !== null && e.levelMin < prev) out.push(i)
     prev = e.levelMin
   })

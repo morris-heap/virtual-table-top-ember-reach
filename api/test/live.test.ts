@@ -11,9 +11,9 @@ import {
   startingState, startingTable, type HeroLive, type LiveState,
 } from '../src/live.ts'
 import {
-  emptyTokens, fromData, liveDefinition, readLiveDefinition, registerLiveDefinition, tokenCount, tokenWorth,
+  emptyTokens, liveDefinition, readLiveDefinition, registerLiveDefinition, tokenCount, tokenWorth,
 } from '../src/live-props.ts'
-import { registerSheetMaxima } from '../src/sheet-maxima.ts'
+import { readSheetDefinition, registerSheetDefinition } from '../src/sheet-definition.ts'
 import { parseSheet } from '../src/sheet.ts'
 
 const HERO = '33333333-3333-4333-8333-333333333333'
@@ -67,12 +67,6 @@ describe('Emberreach’s live properties (data/gamesets/emberreach/hero.json)', 
     expect(chipsProp.apart).toMatchObject({ id: 'mythic', tableTotal: core.chips.mythicTotal })
     expect(def.table[0].perPlayer).toBe(core.dread.startPerPlayer)
     expect(def.table[0].limit).toBe(gameData.live.dreadMax)
-  })
-
-  it('points at /data with "file.json#path", and refuses a pointer to nothing', () => {
-    expect(fromData('core.json#chips.mythicTotal')).toBe(core.chips.mythicTotal)
-    expect(fromData(7)).toBe(7)
-    expect(() => fromData('core.json#nope.nothing')).toThrow(/doesn't point/)
   })
 
   it('refuses a file shared code couldn’t handle', () => {
@@ -246,9 +240,10 @@ describe('another GameSet brings its own live properties (GameSet alignment, 202
     },
     table: { properties: [{ id: 'turn', label: 'Turn', type: 'count', limit: 12 }] },
   } as never)
+  const sheetDef = readSheetDefinition('testset', { rulesVersion: '1', levels: { min: 1, max: 5 }, maxima: { hull: '10 + level', sinks: '3' } })
   let undo: (() => void)[] = []
   const setup = () => {
-    undo = [registerLiveDefinition(def), registerSheetMaxima('testset', s => ({ hull: 10 + s.level, sinks: 3 }))]
+    undo = [registerLiveDefinition(def), registerSheetDefinition(sheetDef)]
   }
   const teardown = () => { for (const u of undo) u() }
 

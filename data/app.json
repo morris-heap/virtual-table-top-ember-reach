@@ -8,5 +8,7 @@
   "origin": "https://emberreach.morris-heap.com",
   "devAwsProfile": "ember-reach",
   "$sliceComment": "The GameSet the one-device slice plays (/slice/<id>, VTTER-133). Its code is in app/src/slice/.",
-  "slice": "fissionbreak"
+  "slice": "fissionbreak",
+  "$portraitComment": "Character portraits (VTTER-55, ADR 0003): what the app accepts, the size it shrinks an image to, and what the API signs for. The same for every GameSet.",
+  "portrait": { "contentTypes": ["image/webp", "image/jpeg"], "maxBytes": 204800, "width": 256, "height": 341, "sourceTypes": ["image/png", "image/jpeg", "image/webp"], "sourceMaxBytes": 10485760, "urlSeconds": 300 }
 }

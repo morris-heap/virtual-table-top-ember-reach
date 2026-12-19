@@ -1,48 +1,61 @@
-// Starting a new hero from Home: a name, an Ancestry and a Calling (rules/core-rules.md §3.2, §4).
-// The rest of creation (attributes, skills, gear) is the guided sheet editor, VTTER-47. Names come from /data/character.json.
-import character from '../../../data/character.json'
-import core from '../../../data/core.json'
-import creation from '../../../data/creation.json'
+// Starting a new hero from Home: a name, and what the GameSet's sheet asks for (`create` in
+// data/gamesets/<id>/sheet.json, VTTER-250). The rest of creation is the guided sheet editor, VTTER-47. Pure.
+import { columnOf, pickedRow, sheetDefinition, type SheetDefinition } from '../../../api/src/sheet-definition.ts'
+import { DEFAULT_GAME_SET } from './gameSets.ts'
 
-export const ANCESTRIES: readonly string[] = character.ancestries
-export const CALLINGS: readonly string[] = character.callings
 export const NAME_MAX = 80
 
 export interface NewHero {
   name: string
-  ancestry: string
-  calling: string
+  /** The row picked for each field the GameSet asks for, by field id. Missing or '' is not picked yet. */
+  picks: Record<string, string>
 }
 
-export const emptyHero = (): NewHero => ({ name: '', ancestry: '', calling: '' })
+/** One choice on the form: the field, its label and the names to pick from. */
+export interface HeroChoice { field: string; label: string; names: readonly string[]; missing: string }
+
+/** What the form asks for besides a name. */
+export function heroChoices(def: SheetDefinition = sheetDefinition(DEFAULT_GAME_SET)): HeroChoice[] {
+  return def.create.map(c => ({
+    field: c.field,
+    label: def.fields.find(f => f.id === c.field)!.label,
+    names: def.picks.find(p => p.field === c.field)!.names,
+    missing: c.missing,
+  }))
+}
+
+export const emptyHero = (): NewHero => ({ name: '', picks: {} })
 
 /** What's missing or wrong, as messages for the player. Empty means it can be saved. */
-export function heroProblems(h: NewHero): string[] {
+export function heroProblems(h: NewHero, def?: SheetDefinition): string[] {
   const out: string[] = []
   const name = h.name.trim()
   if (!name) out.push('Give your character a name.')
   else if (name.length > NAME_MAX) out.push(`Keep the name to ${NAME_MAX} characters.`)
-  if (!ANCESTRIES.includes(h.ancestry)) out.push('Pick an Ancestry.')
-  if (!CALLINGS.includes(h.calling)) out.push('Pick a Calling.')
+  for (const c of heroChoices(def)) if (!c.names.includes(h.picks[c.field])) out.push(c.missing)
   return out
 }
 
 /**
- * The sheet the API saves for a new hero: level 1, everything else at its default. An Ancestry with only one
- * bonus Attribute (Stoneborn: Might) has its +1 already on; a choice waits for the sheet editor (§3.1, §3.2).
- * The Calling's skill ranks are on too (§4).
+ * The sheet the API saves for a new hero: the lowest level, the picks and what each one puts on the sheet (a Calling's
+ * skill ranks, the bonus of an Ancestry that offers only one). Everything else is at its default.
  */
-export function newHeroSheet(h: NewHero) {
-  const info = (creation.ancestries as Record<string, { bonus: { attributes?: string[] } }>)[h.ancestry]
-  const only = info?.bonus.attributes?.length === 1 ? info.bonus.attributes[0] : undefined
-  const skills = (creation.callings as Record<string, { skills: Record<string, number> }>)[h.calling]?.skills
-  return {
-    rulesVersion: core.version,
-    name: h.name.trim(),
-    level: character.levels.min,
-    ancestry: h.ancestry,
-    calling: h.calling,
-    ...(only && { ancestryBonus: only, attributes: { [only.toLowerCase()]: 1 } }),
-    ...(skills && { skills: { ...skills } }),
+export function newHeroSheet(h: NewHero, def: SheetDefinition = sheetDefinition(DEFAULT_GAME_SET)): { name: string; [field: string]: unknown } {
+  const sheet: { name: string; [field: string]: unknown } = { rulesVersion: def.rulesVersion, name: h.name.trim(), level: def.levels.min }
+  for (const c of def.create) sheet[c.field] = h.picks[c.field]
+  for (const c of def.create) {
+    const row = pickedRow(def, c.field, h.picks[c.field])
+    for (const g of c.gives) {
+      const value = columnOf(row, g.column)
+      if (g.kind === 'copy') {
+        if (value !== undefined) sheet[g.to] = structuredClone(value)
+      } else if (Array.isArray(value) && value.length === 1) {
+        const numbers = (sheet[g.raise] ?? {}) as Record<string, number>
+        const key = String(value[0]).toLowerCase()
+        sheet[g.to] = value[0]
+        sheet[g.raise] = { ...numbers, [key]: (numbers[key] ?? 0) + g.by }
+      }
+    }
   }
+  return sheet
 }

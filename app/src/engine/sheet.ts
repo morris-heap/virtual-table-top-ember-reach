@@ -11,6 +11,7 @@ export type Attribute = (typeof core.attributes)[number]
 
 export interface Talent { name: string; cost?: string; text: string }
 export interface SpellInfo { name: string; ember: number; target: string; effect: string }
+export interface Attack { name: string; toHit: string; damage: string; properties: string; notes: string }
 interface Casting { attribute: string; list: string; startingSpells: number; perLevel: number; always?: string[] }
 interface Alchemy { startingMinerals: number; emberCost: number; extraMinerals: { talent: string; count: number } }
 export interface Mineral { name: string; vein: string; temper: string; power: string }
@@ -174,7 +175,7 @@ export function skillBudget(sheet: CharacterSheet) {
   const calling = callingInfo(sheet.calling)
   const total = Object.values(calling?.skills ?? {}).reduce((a, b) => a + b, 0)
     + creation.backgroundSkillRanks + creation.freeSkillRanks + (ancestryInfo(sheet.ancestry)?.extraSkillRanks ?? 0)
-  const used = Object.values(sheet.skills).reduce((a, b) => a + b, 0)
+  const used = Object.values(sheet.skills as Record<string, number>).reduce((a, b) => a + b, 0)
   return { used, total, left: total - used }
 }
 
@@ -292,10 +293,10 @@ export function withCalling(sheet: CharacterSheet, name: string): CharacterSheet
   const next = callingInfo(name)
   const oldSpells = new Set(spellList(sheet.calling).map(s => s.name))
   const oldTalents = new Set(previous?.talents.map(t => t.name))
-  const spells = sheet.spells.filter(s => !oldSpells.has(s.name))
+  const spells = sheet.spells.filter((s: SpellInfo) => !oldSpells.has(s.name))
   for (const always of next?.casting?.always ?? []) {
     const spell = spellList(name).find(s => s.name === always)
-    if (spell && !spells.some(s => s.name === always)) spells.push({ ...spell })
+    if (spell && !spells.some((s: SpellInfo) => s.name === always)) spells.push({ ...spell })
   }
   const oldMinerals = new Set(next?.alchemy ? [] : mineralList(sheet.calling).map(m => m.name))
   const ownSignature = sheet.signature && sheet.signature !== previous?.signature
@@ -304,8 +305,8 @@ export function withCalling(sheet: CharacterSheet, name: string): CharacterSheet
     calling: name,
     skills: sheet.level === 1 ? regrant(sheet.skills, grantedSkills(sheet.calling, sheet.background), grantedSkills(name, sheet.background)) : sheet.skills,
     signature: ownSignature ? sheet.signature : next?.signature ?? '',
-    talents: sheet.talents.filter(t => !oldTalents.has(t)),
+    talents: sheet.talents.filter((t: string) => !oldTalents.has(t)),
     spells,
-    minerals: sheet.minerals.filter(m => !oldMinerals.has(m)),
+    minerals: sheet.minerals.filter((m: string) => !oldMinerals.has(m)),
   }
 }

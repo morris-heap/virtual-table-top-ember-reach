@@ -30,7 +30,7 @@ relevant ones before answering design questions or making edits:
 | [sheets/character-sheet.md](sheets/character-sheet.md) | Character sheet template (must match the rules) |
 | [playtest/v0.32/](playtest/v0.32/README.md) | The paper playtest packet in use (VTTER-174): quickstart, nine pre-made heroes with Sparks, *The Pocketwarden* ready to run, GM cheat sheet, session log and feedback form. Written for core rules v0.32 and GM guide v0.10 (VTTER-206, VTTER-180), in the Storyteller GM style. Must match the rules; nothing checks it automatically |
 | [playtest/](playtest/README.md) | The older v0.9 packet (VTTER-11), with `data/pregens.json`. Kept while the app is v0.9; `app/src/engine/pregens.test.ts` ties it to `/data`, so don't move it to new rules alone |
-| [data/](data/) | Machine-readable game numbers used by the app and API (`core.json`, `character.json`, `creation.json`, `adventure.json`, `game.json`, `friends.json`, `chat.json`, `map.json`, `materials.json`, `saga.json`, `mythos.json`, the playtest heroes in `pregens.json`, and `foe-renames.json`, which translates saved foes renamed in v0.30), Fissionbreak's numbers (`fissionbreak.json`), each GameSet's map rules in `data/gamesets/<id>/map.json` (gathered with its `hero.json` into the generated `data/gamesets/shipped.json`), the product's own settings (`app.json`) and published versions in `data/gamesets/<id>/versions/`, and the built-in adventures in `data/adventures/`. Must match the rules files |
+| [data/](data/) | Machine-readable game numbers used by the app and API (`core.json`, `character.json`, `creation.json`, `adventure.json`, `game.json`, `friends.json`, `chat.json`, `map.json`, `materials.json`, `saga.json`, `mythos.json`, the playtest heroes in `pregens.json`, and `foe-renames.json`, which translates saved foes renamed in v0.30), Fissionbreak's numbers (`fissionbreak.json`), each GameSet's map rules in `data/gamesets/<id>/map.json` (gathered with its `hero.json`, `adventure.json` and `sheet.json` into the generated `data/gamesets/shipped.json`), the product's own settings (`app.json`) and published versions in `data/gamesets/<id>/versions/`, and the built-in adventures in `data/adventures/`. Must match the rules files |
 | [docs/adr/](docs/adr/) | Architecture decisions: [0001](docs/adr/0001-companion-app-stack.md) app stack, [0003](docs/adr/0003-backend-dynamodb-lambda.md) backend (replaced [0002](docs/adr/0002-backend-postgres.md)), [0004](docs/adr/0004-auth-cognito.md) sign-in, [0005](docs/adr/0005-profile-and-adventures.md) profile, player ID and private adventures, [0006](docs/adr/0006-games.md) Games, [0007](docs/adr/0007-3d-dice-tray.md) 3D dice tray, [0008](docs/adr/0008-public-games-and-unique-names.md) browsing public Games and unique Game names, [0009](docs/adr/0009-friends.md) friends list, [0010](docs/adr/0010-friend-chat.md) chat between friends, [0011](docs/adr/0011-layered-map-objects.md) layered map objects, GM-only data and fog of war, [0012](docs/adr/0012-presence.md) who is online, [0014](docs/adr/0014-gamesets-and-property-tables.md) GameSets and property tables, [0015](docs/adr/0015-rule-format-spike.md) results of the rule format spike (proposed), [0016](docs/adr/0016-stored-map-shapes.md) map objects drawn from stored shapes, [0017](docs/adr/0017-live-shared-table.md) the live shared table, [0018](docs/adr/0018-sagas.md) Sagas, [0019](docs/adr/0019-mythos.md) Mythos |
 | [docs/map-model/](docs/map-model/README.md) | The layered map object model (VTTER-86): vision, glossary, property catalog, data model, paper tests, inventory. Map work (VTTER-74, 84, 85, 90, 91) builds on it |
 | [docs/mockups/](docs/mockups/) | UI mockups: the character sheet (view and guided-creation edit mode) for VTTER-47, the dice tray, and the map editor for VTTER-86 |
@@ -60,10 +60,15 @@ with no code change ([decision](docs/decisions/2026-12-18-gamesets-not-code.md),
 
 - Each GameSet lists its own words and the `/data` files that hold its rules in `data/gamesets/<id>/glossary.json`
   (plus its `hero.json` properties). A new GameSet brings one.
-- Shared code reads every GameSet's `map.json`, `hero.json` and `adventure.json` from `data/gamesets/shipped.json`, never
-  one by name. It is generated: after changing any of them, run `node tools/gameset-guard/shipped.mjs` (the guard fails
+- Shared code reads every GameSet's `map.json`, `hero.json`, `adventure.json` and `sheet.json` from
+  `data/gamesets/shipped.json`, never one by name. It is generated: after changing any of them, run `node tools/gameset-guard/shipped.mjs` (the guard fails
   until you do). `adventure.json` (VTTER-248) says what a scene check may name and lists the foe stat block's fields;
-  its `"file.json#path"` pointers are read at any depth.
+  its `"file.json#path"` pointers are read at any depth, as `hero.json`'s and `sheet.json`'s are.
+- **`sheet.json`** (VTTER-250) is a GameSet's character sheet: its fields by a fixed set of types, the rows a hero picks,
+  its maximums as formulas, the fields a one-line summary shows (everyone at a Game's table sees those) and what the new
+  character form asks for. `api/src/sheet-definition.ts` reads it, and `parseSheet(body, gameSet)` rebuilds a sheet from
+  it. A field's `id` is its stored attribute, so never rename one. The sheet's editor and view still name Emberreach's
+  fields (VTTER-255).
 - The product's own name, the player-ID prefix, the storage-key slug and origin are in `data/app.json`, read through
   `app/src/product.ts` in the app. They are not a game's. Never change `slug` or `playerIdPrefix`: stored keys and
   player IDs depend on them.
@@ -304,7 +309,7 @@ through GitHub OIDC (role `emberreach-github-deploy`, environment `aws`).
   over the whole partition. The prefix is storage only: strip it on the way out, as `toHero`/`toAdventure` do,
   because the app, member pointers (`heroId`) and S3 portrait keys all use the bare UUID. Adventures are private to their owner:
   the API accepts only the visibilities in `data/adventure.json` `liveVisibilities`. The player ID is public, and the Cognito
-  `sub` never leaves the API. Allowed values come from `/data/character.json` and `/data/core.json`. Single-hero reads are
+  `sub` never leaves the API. A hero's allowed values come from its GameSet's `sheet.json`, which points at `/data`. Single-hero reads are
   strongly consistent (a read right after a save or delete must be fresh), so keep `ConsistentRead`.
 - Portraits are in a private S3 bucket (stack `EmberreachData`), reached only through signed URLs that `/characters/:id/portrait`
   hands to the hero's owner ([ADR 0003](docs/adr/0003-backend-dynamodb-lambda.md)). Never make the bucket public or return

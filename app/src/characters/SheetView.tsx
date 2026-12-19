@@ -1,7 +1,7 @@
 // The read-only character sheet (docs/mockups/character-sheet-ui.html).
 import { Fragment, type ReactNode } from 'react'
 import character from '../../../data/character.json'
-import { callingInfo, derive, MINERALS, signed, woundPerils, type CharacterSheet } from '../engine/sheet.ts'
+import { callingInfo, derive, MINERALS, signed, woundPerils, type Attack, type CharacterSheet, type SpellInfo } from '../engine/sheet.ts'
 
 // Same layout as sheets/character-sheet.md: three Skill / Rank pairs per row, read down each column, weapon skills last.
 const columns = Math.ceil(character.skills.length / 3)
@@ -59,7 +59,7 @@ export default function SheetView({ sheet, portrait }: { sheet: CharacterSheet; 
           <div>
             <h2>Attributes</h2>
             <div className="cs-attrs">
-              {Object.entries(sheet.attributes).map(([key, value]) => {
+              {Object.entries(sheet.attributes as Record<string, number>).map(([key, value]) => {
                 const name = key[0].toUpperCase() + key.slice(1)
                 const peril = perils[name]
                 return (
@@ -142,7 +142,7 @@ export default function SheetView({ sheet, portrait }: { sheet: CharacterSheet; 
               <div className="cs-scroll">
                 <table>
                   <thead><tr><th>Weapon / Spell</th><th className="c">To hit</th><th className="c">Damage</th><th>Properties</th><th>Notes</th></tr></thead>
-                  <tbody>{sheet.attacks.map((a, i) => (
+                  <tbody>{sheet.attacks.map((a: Attack, i: number) => (
                     <tr key={i}><td>{a.name}</td><td className="c">{nb(a.toHit) || '—'}</td><td className="c">{nb(a.damage) || '—'}</td><td>{a.properties}</td><td>{a.notes}</td></tr>
                   ))}</tbody>
                 </table>
@@ -157,7 +157,7 @@ export default function SheetView({ sheet, portrait }: { sheet: CharacterSheet; 
                 <li><b>Signature: {sheet.signature || calling?.signature}.</b>{' '}
                   {sheet.signature && sheet.signature !== calling?.signature ? '' : calling?.signatureText}</li>
               )}
-              {sheet.talents.map(name => {
+              {sheet.talents.map((name: string) => {
                 const talent = calling?.talents.find(t => t.name === name)
                 return (
                   <li key={name}><b>{name}.</b>{talent?.cost && <span className="cs-tag">{talent.cost}</span>} {talent?.text}</li>
@@ -173,7 +173,7 @@ export default function SheetView({ sheet, portrait }: { sheet: CharacterSheet; 
               <div className="cs-scroll">
                 <table>
                   <thead><tr><th>Spell</th><th className="c">Ember</th><th>DC / Target</th><th>Effect</th></tr></thead>
-                  <tbody>{sheet.spells.map((s, i) => (
+                  <tbody>{sheet.spells.map((s: SpellInfo, i: number) => (
                     <tr key={i}><td>{s.name}</td><td className="c">{s.ember}</td><td>{s.target}</td><td>{s.effect}</td></tr>
                   ))}</tbody>
                 </table>
@@ -186,7 +186,7 @@ export default function SheetView({ sheet, portrait }: { sheet: CharacterSheet; 
               <h2>Minerals</h2>
               {sheet.minerals.length === 0 ? <p className="cs-muted">No minerals known.</p> : (
                 <ul className="cs-list">
-                  {sheet.minerals.map(name => {
+                  {sheet.minerals.map((name: string) => {
                     const mineral = MINERALS.find(m => m.name === name)
                     return (
                       <li key={name}><b>{name}.</b>{mineral && <span className="cs-tag">{mineral.vein} · {mineral.temper}</span>} {mineral?.power}</li>

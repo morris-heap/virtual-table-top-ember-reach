@@ -6,7 +6,7 @@
 // list and the steps along a ladder, measured from the values when the hero came into the Game (`HeroLive.start`), are
 // applied to the hero record as it stands at the end. So a hero who also played in another Game keeps that Game's changes.
 // Every other live value is dropped: none of them are on the record to begin with.
-import { markLeftPlay, type LeftPlay } from './left-play.ts'
+import { markLeftPlay } from './left-play.ts'
 import { DEFAULT_GAMESET, liveDefinition, maxOf, type LiveProp } from './live-props.ts'
 import type { HeroLive } from './live.ts'
 import { sheetMaxima } from './sheet-maxima.ts'
@@ -90,14 +90,12 @@ export function isEmpty(d: WriteBackDelta) {
       : !c.cause)
 }
 
-type RecordPart = Pick<CharacterSheet, 'calling' | 'ancestry' | 'level' | 'attributes'> & { leftPlay?: LeftPlay | null }
-
 /**
  * The record's new values after applying the delta to the record as it is now. A lost list item takes the matching
  * one, else a blank (unknown) one, else the newest. A gained one goes on the end, up to its sheet maximum. A ladder
  * steps along and stays on it. A left-play mark is set once and kept.
  */
-export function applyWriteBack(record: RecordPart, delta: WriteBackDelta, game: string, at: string, gameSet: string = DEFAULT_GAMESET): WriteBackPatch {
+export function applyWriteBack(record: CharacterSheet, delta: WriteBackDelta, game: string, at: string, gameSet: string = DEFAULT_GAMESET): WriteBackPatch {
   const set: Record<string, unknown> = {}
   const remove: string[] = []
   const changes: WriteBackChange[] = []

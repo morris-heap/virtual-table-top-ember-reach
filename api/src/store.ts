@@ -7,11 +7,13 @@ import { DatabaseUnavailable, type AdventureStore, type CharacterStore, type Pro
 import { migrateAdventure, migrateSheet } from './migrate.ts'
 import { FIND_PK, findKey, foldedName, NAME_SEARCH, newPlayerId, type FoundPlayer, type ProfilePatch, type ProfileRecord } from './profile.ts'
 import gameData from '../../data/game.json'
+import { allSummaryFields } from './sheet-definition.ts'
 import type { CharacterRecord, CharacterSheet, CharacterSummary } from './sheet.ts'
 import type { WriteBackPatch } from './write-back.ts'
 
 const LIST_LIMIT = 200
-const SUMMARY_FIELDS = ['id', 'name', 'level', 'ancestry', 'calling', 'updatedAt', 'leftPlay'] as const
+/** A character list reads the header and whatever any GameSet's one-line summary shows (VTTER-250). */
+const SUMMARY_FIELDS = ['id', 'name', 'level', ...allSummaryFields(), 'updatedAt', 'leftPlay']
 export const ADVENTURE_SUMMARY_FIELDS = ['id', 'title', 'summary', 'levelMin', 'levelMax', 'visibility', 'updatedAt', 'gameSet'] as const
 
 // Every kind in the owner's partition is keyed `<kind>#<id>` and carries a `kind` attribute

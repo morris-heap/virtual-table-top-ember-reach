@@ -71,7 +71,7 @@ describe('the pre-made heroes (data/pregens.json)', () => {
       expect(new Set(sheet.talents).size).toBe(sheet.talents.length)
       for (const talent of sheet.talents) expect(calling.talents.map(t => t.name)).toContain(talent)
       for (const spell of sheet.spells) expect(spellList(sheet.calling)).toContainEqual(spell)
-      for (const always of calling.casting?.always ?? []) expect(sheet.spells.map(s => s.name)).toContain(always)
+      for (const always of calling.casting?.always ?? []) expect(sheet.spells.map((s: { name: string }) => s.name)).toContain(always)
       for (const mineral of sheet.minerals) expect(mineralList(sheet.calling).map(m => m.name)).toContain(mineral)
       expect(sheet.signature).toBe(calling.signature)
     })
@@ -92,7 +92,7 @@ describe('the pre-made heroes (data/pregens.json)', () => {
 
     it('adds the right Attribute and skill to each attack', () => {
       for (const attack of sheet.attacks) {
-        const spell = sheet.spells.find(s => s.name === attack.name)
+        const spell = sheet.spells.find((s: { name: string }) => s.name === attack.name)
         if (spell) {
           const cast = attributeValue(sheet, calling.casting!.attribute) + (sheet.skills.Spellcraft ?? 0)
           expect(attack.toHit, attack.name).toBe(signed(cast))

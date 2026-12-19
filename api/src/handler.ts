@@ -18,7 +18,7 @@ import { onlineIds, type PresenceRecord } from './presence.ts'
 import { DISPLAY_NAME_MAX, isPlayerId, NAME_SEARCH, parseProfilePatch, type FoundPlayer, type ProfilePatch, type ProfileRecord } from './profile.ts'
 import { friendSagaView, gameSetOfAdventure, parseSaga, sagaView, type OwnAdventure, type SagaDraft, type SagaRecord, type SagaSummary } from './saga.ts'
 import { leftPlayOnSave } from './left-play.ts'
-import { parseSheet, ValidationError, type CharacterRecord, type CharacterSheet, type CharacterSummary } from './sheet.ts'
+import { parseSheet, tableHero, ValidationError, type CharacterRecord, type CharacterSheet, type CharacterSummary } from './sheet.ts'
 import { applyWriteBack, isEmpty, writeBackKey, writeBackOf, type WriteBackChange, type WriteBackPatch } from './write-back.ts'
 
 export interface CharacterStore {
@@ -406,7 +406,7 @@ async function gameView(game: GameRecord, userId: string, deps: Deps) {
       displayName: p?.displayName ?? '',
       role: id === game.ownerId ? 'gm' : 'player',
       // A hero the player deleted leaves the slot empty rather than a dangling id.
-      hero: hero ? { id: hero.id, name: hero.name, level: hero.level, ancestry: hero.ancestry, calling: hero.calling } : null,
+      hero: hero ? tableHero(hero) : null,
       mine: id === userId,
       online: online.has(id),
     }

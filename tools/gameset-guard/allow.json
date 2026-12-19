@@ -8,29 +8,6 @@
       ],
       "data": []
     },
-    "api/src/handler.ts": {
-      "ticket": "VTTER-250",
-      "words": [
-        "Calling"
-      ],
-      "data": []
-    },
-    "api/src/live-props.ts": {
-      "ticket": "VTTER-250",
-      "words": [],
-      "data": [
-        "core.json",
-        "character.json",
-        "creation.json"
-      ]
-    },
-    "api/src/live.ts": {
-      "ticket": "VTTER-250",
-      "words": [
-        "Calling"
-      ],
-      "data": []
-    },
     "api/src/migrate.ts": {
       "ticket": "VTTER-252",
       "words": [
@@ -53,68 +30,8 @@
         "foe-renames.json"
       ]
     },
-    "api/src/portrait.ts": {
-      "ticket": "VTTER-250",
-      "words": [],
-      "data": [
-        "character.json"
-      ]
-    },
-    "api/src/sheet-maxima.ts": {
-      "ticket": "VTTER-250",
-      "words": [
-        "Emberreach",
-        "Grit",
-        "Ember",
-        "Calling",
-        "Callings",
-        "chips"
-      ],
-      "data": [
-        "core.json",
-        "character.json",
-        "creation.json"
-      ]
-    },
-    "api/src/sheet.ts": {
-      "ticket": "VTTER-250",
-      "words": [
-        "Grit",
-        "Ember",
-        "Wounds",
-        "Oath",
-        "Calling",
-        "deathFails",
-        "supplyDie"
-      ],
-      "data": [
-        "core.json",
-        "character.json"
-      ]
-    },
-    "api/src/store.ts": {
-      "ticket": "VTTER-250",
-      "words": [
-        "Calling"
-      ],
-      "data": []
-    },
-    "api/src/write-back.ts": {
-      "ticket": "VTTER-250",
-      "words": [
-        "Calling"
-      ],
-      "data": []
-    },
-    "app/src/api/types.ts": {
-      "ticket": "VTTER-250",
-      "words": [
-        "Calling"
-      ],
-      "data": []
-    },
     "app/src/characters/GenericField.tsx": {
-      "ticket": "VTTER-250",
+      "ticket": "VTTER-255",
       "words": [
         "Ember",
         "Wounds",
@@ -124,18 +41,11 @@
       ],
       "data": [
         "core.json",
-        "character.json"
-      ]
-    },
-    "app/src/characters/portrait.ts": {
-      "ticket": "VTTER-250",
-      "words": [],
-      "data": [
         "character.json"
       ]
     },
     "app/src/characters/SheetEdit.tsx": {
-      "ticket": "VTTER-250",
+      "ticket": "VTTER-255",
       "words": [
         "Grit",
         "Ember",
@@ -154,14 +64,14 @@
       ]
     },
     "app/src/characters/SheetEditor.tsx": {
-      "ticket": "VTTER-250",
+      "ticket": "VTTER-255",
       "words": [
         "Calling"
       ],
       "data": []
     },
     "app/src/characters/SheetView.tsx": {
-      "ticket": "VTTER-250",
+      "ticket": "VTTER-255",
       "words": [
         "Grit",
         "Ember",
@@ -196,7 +106,7 @@
       ]
     },
     "app/src/engine/help.ts": {
-      "ticket": "VTTER-250",
+      "ticket": "VTTER-255",
       "words": [
         "Grit",
         "Ember",
@@ -221,18 +131,6 @@
         "creation.json"
       ]
     },
-    "app/src/engine/hero.ts": {
-      "ticket": "VTTER-250",
-      "words": [
-        "Calling",
-        "Callings"
-      ],
-      "data": [
-        "core.json",
-        "character.json",
-        "creation.json"
-      ]
-    },
     "app/src/engine/library.ts": {
       "ticket": "VTTER-252",
       "words": [
@@ -243,15 +141,8 @@
         "npc-library.json"
       ]
     },
-    "app/src/engine/saga.ts": {
-      "ticket": "VTTER-250",
-      "words": [],
-      "data": [
-        "character.json"
-      ]
-    },
     "app/src/engine/sheet.ts": {
-      "ticket": "VTTER-250",
+      "ticket": "VTTER-255",
       "words": [
         "Grit",
         "Ember",
@@ -268,20 +159,6 @@
         "creation.json"
       ]
     },
-    "app/src/GamePage.tsx": {
-      "ticket": "VTTER-250",
-      "words": [
-        "Calling"
-      ],
-      "data": []
-    },
-    "app/src/Heroes.tsx": {
-      "ticket": "VTTER-250",
-      "words": [
-        "Calling"
-      ],
-      "data": []
-    },
     "app/src/Landing.tsx": {
       "ticket": "VTTER-251",
       "words": [
@@ -294,14 +171,6 @@
       "data": [
         "core.json"
       ]
-    },
-    "app/src/NewHero.tsx": {
-      "ticket": "VTTER-250",
-      "words": [
-        "Calling",
-        "Callings"
-      ],
-      "data": []
     },
     "app/src/Roller.tsx": {
       "ticket": "VTTER-251",
