@@ -742,6 +742,27 @@
                 "skill": "Ranged",
                 "notes": "Range far, reloading takes your Move"
               },
+              "pistol": {
+                "die": "d8",
+                "might": false,
+                "grace": true,
+                "skill": "Ranged",
+                "notes": "Range near, Gunpowder, reloading takes your Action, concealable"
+              },
+              "musket": {
+                "die": "d12",
+                "might": false,
+                "grace": true,
+                "skill": "Ranged",
+                "notes": "Range far, Gunpowder, two-handed, reloading takes your Action"
+              },
+              "blunderbuss": {
+                "die": "d10",
+                "might": false,
+                "grace": true,
+                "skill": "Ranged",
+                "notes": "Hits every foe in one Near zone with one roll, Gunpowder, two-handed, reloading takes your Action"
+              },
               "unarmed": {
                 "die": "",
                 "might": true,

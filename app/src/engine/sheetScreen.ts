@@ -57,8 +57,19 @@ export type Block =
   | { type: 'hint'; text: Text; when?: string; left?: string; live: boolean }
   | { type: 'prose'; field: string; label: string; help: string; lines: number }
   | { type: 'action'; id: string; label: Text }
-  | { type: 'rows'; field: string; one: string; columns: Record<string, { help?: string; placeholder?: string }> }
+  | { type: 'rows'; field: string; one: string; columns: Record<string, { help?: string; placeholder?: string }>; add?: AddFrom }
   | { type: 'offers'; field: string }
+
+/** A table a rows field can be filled in from. Its texts read the sheet, the chosen row as `row.column`, and `numbers`. */
+export interface AddFrom {
+  label: string; button: string; help?: string; rows: Record<string, unknown>[]
+  /** How a row reads in the list. */
+  option: Text
+  /** Formulas worked out in order, each of which may read the ones before it. */
+  numbers: [string, string][]
+  /** What each column is filled with. A column left out, or with no answer, stays blank. */
+  set: Record<string, Text>
+}
 
 export interface Layout { identity: Block[]; columns: Panel[][] }
 export interface Topic { title: string; for: boolean; paragraphs: Text[]; math?: Text; rule: { label: Text; anchor: Text } }
@@ -202,6 +213,29 @@ export function readSheetRules(def: SheetDefinition, sheetFile: unknown, screenF
       pick: i.pick === true, placeholder: i.placeholder,
     }
   }
+  const addFrom = (a: Raw, to: string): AddFrom => {
+    const what = `the table for ${to}`
+    const rows = list(a.rows, what)
+    if (!rows.length || !rows.every(isObject)) bad(`${what} needs rows`)
+    const worked: string[] = []
+    const knows = (name: string) =>
+      worked.includes(name) || (name.startsWith('row.') ? rows.some(r => columnOf(r, name.slice(4)) !== undefined) : known(name))
+    const read = (v: unknown) => readText(v, `${where} ${what}`, knows)
+    const numbers = Object.entries((a.numbers ?? {}) as Raw).map(([name, f]): [string, string] => {
+      if (known(name)) bad(`${what} can't call a number ${name}, which the sheet has`)
+      checkFormula(string(f, what), knows)
+      worked.push(name)
+      return [name, f]
+    })
+    const columns = def.fields.find(f => f.id === to)!.columns
+    return {
+      label: string(a.label, what), button: string(a.button, what), help: maybe(a.help, topic, what), rows, numbers, option: read(a.option),
+      set: Object.fromEntries(Object.entries((a.set ?? {}) as Raw).map(([id, v]) => {
+        if (!columns.some(c => c.id === id)) bad(`${what} fills ${id}, which isn't a column`)
+        return [id, read(v)]
+      })),
+    }
+  }
   type Mode = 'view' | 'edit'
   function block(b: Raw, mode: Mode): Block {
     const view = mode === 'view'
@@ -253,7 +287,8 @@ export function readSheetRules(def: SheetDefinition, sheetFile: unknown, screenF
       case 'action': return { type: 'action', id: action(b.id), label: text(b.label, what) }
       case 'rows': {
         for (const c of Object.values((b.columns ?? {}) as Record<string, Raw>)) maybe(c.help, topic, what)
-        return { type: 'rows', field: field(b.field, what, 'rows'), one: string(b.one, what), columns: b.columns ?? {} }
+        const id = field(b.field, what, 'rows')
+        return { type: 'rows', field: id, one: string(b.one, what), columns: b.columns ?? {}, add: b.add && addFrom(b.add, id) }
       }
       case 'offers': return offered.includes(b.field) ? { type: 'offers', field: b.field } : bad(`nothing is offered for ${String(b.field)}`)
     }

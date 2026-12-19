@@ -134,6 +134,18 @@ describe('a screen shared code can’t draw', () => {
     expect(edit({ type: 'numbers', field: 'stats', nameHelp: 'stat', bonusLabel: 'x', bonusHelp: 'frame' })).toThrow(/no help topic stat:Aim/)
   })
 
+  it('is refused for a table it can’t fill a row from', () => {
+    const from = (add: object) => edit({ type: 'rows', field: 'cargo', one: 'crate', add: { label: 'Depot', button: 'Load', rows: [{ name: 'Ore' }], option: '{row.name}', set: {}, ...add } })
+    expect(from({})).not.toThrow()
+    expect(from({ rows: [] })).toThrow(/needs rows/)
+    expect(from({ option: '{row.nope}' })).toThrow(/reads row\.nope/)
+    expect(from({ set: { nope: 'x' } })).toThrow(/fills nope/)
+    expect(from({ set: { name: '{later}' } })).toThrow(/reads later/)
+    expect(from({ numbers: { first: 'second', second: '1' } })).toThrow(/reads second/)
+    expect(from({ numbers: { level: '1' } })).toThrow(/can't call a number level/)
+    expect(from({ help: 'nope' })).toThrow(/no help topic nope/)
+  })
+
   it('is refused for its texts', () => {
     const hint = (text: unknown) => edit({ type: 'hint', text })
     expect(hint('{armour}')).toThrow(/reads armour/)

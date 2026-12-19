@@ -139,3 +139,22 @@ describe('the Attributes step', () => {
     expect(raiseButton('Grace')).toBeEnabled()
   })
 })
+
+describe('adding an attack from the weapon table (VTTER-178)', () => {
+  it('adds the picked weapon as an attack that can be edited, and keeps free-text attacks', () => {
+    show({ attacks: [{ name: 'Harpoon' }] })
+    const panel = within(screen.getByRole('region', { name: 'Attacks' }))
+    const button = panel.getByRole('button', { name: 'Add weapon' })
+    expect(button).toBeDisabled()
+    const table = panel.getByLabelText('Weapon table')
+    fireEvent.change(table, { target: { value: within(table).getByRole<HTMLOptionElement>('option', { name: /^Pistol/ }).value } })
+    fireEvent.click(button)
+    const names = () => panel.getAllByLabelText('Weapon / Spell').map(i => (i as HTMLInputElement).value)
+    expect(names()).toEqual(['Harpoon', 'Pistol'])
+    expect(button).toBeDisabled()
+    fireEvent.change(panel.getAllByLabelText('Weapon / Spell')[1], { target: { value: 'Old Thunder' } })
+    expect(names()).toEqual(['Harpoon', 'Old Thunder'])
+    fireEvent.click(panel.getByRole('button', { name: 'Add attack' }))
+    expect(names()).toEqual(['Harpoon', 'Old Thunder', ''])
+  })
+})

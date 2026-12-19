@@ -8,7 +8,8 @@
     "buy": "creation.json#attributePoints",
     "attributeCap": "creation.json#ancestryCapAtLevel1",
     "skillRank": "character.json#skillRank",
-    "deathRollFailures": "character.json#deathRollFailures"
+    "deathRollFailures": "character.json#deathRollFailures",
+    "gunpowder": "character.json#gunpowder"
   },
   "columns": {
     "calling": {
@@ -193,6 +194,30 @@
               "damage": { "help": "damage", "placeholder": "1d6 + 1" },
               "properties": { "help": "properties", "placeholder": "Throwable (near), fire, range far…" },
               "notes": { "help": "attackNotes" }
+            },
+            "add": {
+              "label": "Weapon table", "help": "weaponTable", "button": "Add weapon",
+              "rows": "character.json#weapons",
+              "option": [{ "when": "row.die == ''", "text": "{row.name}" }, "{row.name} ({row.examples}), {row.die}", "{row.name}, {row.die}"],
+              "numbers": {
+                "attribute": "if(row.might and row.grace, max(might, grace), if(row.might, might, grace))",
+                "hit": "attribute + lookup(self, row.skill)"
+              },
+              "set": {
+                "name": "{row.name}",
+                "toHit": [{ "when": "hit < 0", "text": "1d20 - {abs(hit)}" }, "1d20 + {hit}"],
+                "damage": [
+                  { "when": "row.die == ''", "text": "{1 + attribute}" },
+                  { "when": "attribute == 0", "text": "1{row.die}" },
+                  { "when": "attribute < 0", "text": "1{row.die} - {abs(attribute)}" },
+                  "1{row.die} + {attribute}"
+                ],
+                "properties": "{row.properties}",
+                "notes": [
+                  { "when": "row.gunpowder", "text": "Loud: {values.gunpowder.loud} Misfire: {values.gunpowder.misfire} Wet powder: {values.gunpowder.wetPowder} {values.gunpowder.shots} shots cost {values.gunpowder.silver} silver." },
+                  ""
+                ]
+              }
             }
           }]
         },
@@ -480,6 +505,17 @@
           "Properties are what the attack does besides damage: range, fire, throwable. Use Notes for anything else."
         ],
         "rule": { "label": "Core rules §6.4 Attacking", "anchor": "64-attacking-heroes-roll" }
+      },
+      "weaponTable": {
+        "title": "Weapon table",
+        "paragraphs": [
+          "Pick a weapon to add it as an attack. To hit and damage are filled in from your Attributes and Melee or Ranged rank now, so change them when those go up. You can edit everything, or use Add attack to write your own.",
+          "Gunpowder weapons are loud: {values.gunpowder.loud}",
+          "Misfire: {values.gunpowder.misfire}",
+          "Wet powder: {values.gunpowder.wetPowder}",
+          "Reloading a pistol, musket, rifle or blunderbuss takes your Action. Powder and shot cost {values.gunpowder.silver} silver per {values.gunpowder.shots} shots."
+        ],
+        "rule": { "label": "Core rules §7.1 Weapons", "anchor": "71-weapons" }
       },
       "attackName": {
         "title": "Weapon / Spell", "paragraphs": ["What you attack with, like Dagger or Fireball. Attack spells you know can be listed here too."],
