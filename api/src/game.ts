@@ -2,8 +2,7 @@
 // The GM owns it. Members join by player ID (invite) or, for a public Game, by its link. Every read checks membership.
 import { DEFAULT_GAMESET } from './live-props.ts'
 import gameData from '../../data/game.json'
-import { BUILT_IN_IDS } from './built-in.ts'
-import { builtInId } from './migrate.ts'
+import { BUILT_IN_IDS, builtInId } from './built-in.ts'
 import { fail, obj, oneOf, text } from './sheet.ts'
 
 const { limits } = gameData

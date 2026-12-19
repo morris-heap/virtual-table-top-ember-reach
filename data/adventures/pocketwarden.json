@@ -1,6 +1,7 @@
 {
-  "$comment": "Built-in adventure, The Pocketwarden. Source of truth: rules/gm-guide.md §5. Change it with the GM guide and playtest/v0.32/pocketwarden.md (see CLAUDE.md). Games saved before VTTER-199 point at its old id, soot-kings-hearth, which api/src/migrate.ts translates (BUILT_IN_ALIASES).",
+  "$comment": "Built-in adventure, The Pocketwarden. Source of truth: rules/gm-guide.md §5. Change it with the GM guide and playtest/v0.32/pocketwarden.md (see CLAUDE.md). Games saved before VTTER-199 point at its old id, soot-kings-hearth, listed in `formerIds`, which still find it.",
   "id": "pocketwarden",
+  "formerIds": ["soot-kings-hearth"],
   "title": "The Pocketwarden",
   "summary": "Brindlecross has gone cold, and nobody can say where its heart has gone. Now the island is drifting toward a Hammerhail, a storm that throws hailstones the size of houses. Get ashore, climb down through loose gravity, and find the island's heart before the Hammerhail tears Brindlecross apart.",
   "levelMin": 1,

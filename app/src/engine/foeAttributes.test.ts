@@ -4,11 +4,15 @@ import { describe, expect, it } from 'vitest'
 import adventureData from '../../../data/adventure.json'
 import type { Adventure, FoeAttributes } from '../api/types.ts'
 import {
-  attributeCap, attributeCeiling, attributeKeys, attributeLine, attributeWarnings, draftOf, emptyAdventure, emptyEnemy, emptyNpc,
+  attributeCap, attributeCeiling, attributeKeys, attributeLine, attributeWarnings, DEFAULT_ADVENTURE_GAMESET, draftOf, emptyAdventure, emptyEnemy, emptyNpc,
   problems, rulesOf, signedAttribute, withAttributes, zeroAttributes,
 } from './adventure.ts'
 import { parseImport } from './adventureImport.ts'
-import { BESTIARY, enemyFromLibrary, NPC_LIBRARY, npcFromLibrary } from './library.ts'
+import { enemyFromLibrary, libraryOf, npcFromLibrary } from './library.ts'
+
+const LIBRARY = libraryOf(DEFAULT_ADVENTURE_GAMESET)!
+const BESTIARY = LIBRARY.enemies.entries
+const NPC_LIBRARY = LIBRARY.npcs.entries
 
 const caps = adventureData.foeAttributes
 /** The default GameSet's adventure rules (VTTER-248). */

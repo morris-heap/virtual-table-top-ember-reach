@@ -128,8 +128,7 @@ export function parseSheet(body: unknown, gameSet: string = DEFAULT_GAMESET): Ch
   }
   for (const f of def.fields) sheet[f.id] = parseField(def, f, b[f.id], sheet)
   sheet.leftPlay = parseLeftPlay(b.leftPlay, gameSet)
-  // The old names it renames are the default GameSet's (migrate.ts, VTTER-252).
-  return gameSet === DEFAULT_GAMESET ? migrateSheet(sheet) : sheet
+  return migrateSheet(sheet, gameSet)
 }
 
 /** The GameSet a hero belongs to. None is stored yet, so today every hero is the default one's (VTTER-143). */

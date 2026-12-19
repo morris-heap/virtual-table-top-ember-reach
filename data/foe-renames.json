@@ -1,5 +1,5 @@
 {
-  "$comment": "Foes renamed for rules v0.30 (VTTER-200, docs/lore/bestiary-renames.md). api/src/migrate.ts reads this to translate saved adventures and maps on read: a foe whose name is still an old one gets its new name, and each of its lines that still equals our old text gets the new line (null: the line is dropped). Exact match only. `anyFoe` lines are translated on any foe, whatever its name.",
+  "$comment": "Foes renamed for rules v0.30 (VTTER-200, docs/lore/bestiary-renames.md). The GameSet's migrations.json points here, and api/src/migrate.ts reads it through that to translate saved adventures and maps on read: a foe whose name is still an old one gets its new name, and each of its lines that still equals our old text gets the new line (null: the line is dropped). Exact match only. `anyFoe` lines are translated on any foe, whatever its name. `texts` gives a text field's old text its new one, by field.",
   "anyFoe": {
     "Undead. Immune to fear and poison.": "Soulless. Immune to fear and poison."
   },
@@ -28,8 +28,10 @@
       "lines": {
         "(1) Fire Pot. Throws a pot at a zone. Every hero there dodges vs DC 12 or starts Aflame.": "(1) Scald Pot. Lobs a teapot of boiling tea at a zone. Every hero there dodges vs DC 12 or is Aflame."
       },
-      "damage": {
-        "5 (spear)": "5 (spoon-handled spear)"
+      "texts": {
+        "damage": {
+          "5 (spear)": "5 (spoon-handled spear)"
+        }
       }
     },
     "Hollow Sentry": {
@@ -56,8 +58,10 @@
       "lines": {
         "(1) Dust in the Eyes. A hero in reach dodges vs DC 12 or takes a Peril on their next Test.": "(1) Salt Spray. A hero in reach dodges vs DC 12 or takes a Peril on their next Test."
       },
-      "damage": {
-        "5 (knife)": "5 (boarding knife)"
+      "texts": {
+        "damage": {
+          "5 (knife)": "5 (boarding knife)"
+        }
       }
     },
     "Bandit Archer": {
@@ -73,8 +77,10 @@
         "(1) Ember Bark. Every hero in Near range dodges vs DC 12 or starts Aflame.": "(1) Happy Landing. It falls up, then comes down hard: every hero in Near range dodges vs DC 12 or is knocked Prone.",
         "Immune to fire.": null
       },
-      "damage": {
-        "5 fire": "5"
+      "texts": {
+        "damage": {
+          "5 fire": "5"
+        }
       }
     },
     "Tomb Shambler": {
@@ -96,8 +102,10 @@
         "Immune to fire.": "Sky-swimmer. It can't be knocked Prone.",
         "(2) Flame Breath. Line attack. Dodge vs DC 14 or take 12 fire damage (half on a success at a cost).": "(2) Falling Sail. Line attack. Dodge vs DC 14 or take 12 damage (half on a success at a cost)."
       },
-      "damage": {
-        "8 bite + 4 burning": "8 sting + 4"
+      "texts": {
+        "damage": {
+          "8 bite + 4 burning": "8 sting + 4"
+        }
       }
     },
     "Glass Wasp Swarm": {
@@ -113,8 +121,10 @@
         "Cinder Plate. Reduce the first hit against it each round by 2.": "Borrowed Plate. Reduce the first hit against it each round by 2.",
         "(1) Shield Bash. The target knocks prone unless they dodge vs DC 13.": "(1) Claw Shove. The target dodges vs DC 13 or is knocked Prone."
       },
-      "damage": {
-        "7 (sword)": "7 (claw)"
+      "texts": {
+        "damage": {
+          "7 (sword)": "7 (claw)"
+        }
       }
     },
     "Bog Lurker": {
@@ -130,8 +140,10 @@
         "Veil. Attacks against her from beyond Reach take a Peril.": "Bent Air. Attacks against them from beyond Reach take a Peril.",
         "(1) Hex Knot. One hero rolls Will vs Will DC 13 or takes a Peril on all Tests until the end of the witch's next turn.": "(1) Twist of Fate. One hero rolls Will vs Will DC 13 or takes a Peril on all Tests until the end of the Will-Reader's next turn."
       },
-      "damage": {
-        "6 (hexbolt, Near)": "6 (Reach-bolt, Near)"
+      "texts": {
+        "damage": {
+          "6 (hexbolt, Near)": "6 (Reach-bolt, Near)"
+        }
       }
     },
     "Mirror Stalker": {
@@ -148,8 +160,10 @@
         "Constructed. Immune to poison.": "Shelled. Immune to poison.",
         "(2) Haul In. Pull a hero next to it. That hero takes a Peril on their next Test.": "(2) Haul In. Pull a hero next to it and Grab them (escape DC 13). At the start of each round a held hero is dragged one zone toward deep water."
       },
-      "damage": {
-        "7 x2 (chains, reach 2 zones)": "7 x2 (bite, reach 2 zones)"
+      "texts": {
+        "damage": {
+          "7 x2 (chains, reach 2 zones)": "7 x2 (bite, reach 2 zones)"
+        }
       }
     },
     "The Hollow Queen": {
@@ -166,8 +180,10 @@
         "Thick Skin. Reduce all damage against it by 1.": "Swelling Hide. Reduce all damage against it by 1. Every hit makes it bigger.",
         "(1) Rockfall. Every hero in a zone dodges vs DC 14 or takes 6 damage.": "(1) Bellyflop. Every hero in a zone dodges vs DC 14 or takes 6 damage."
       },
-      "damage": {
-        "10 (maul)": "10 (slam)"
+      "texts": {
+        "damage": {
+          "10 (maul)": "10 (slam)"
+        }
       }
     },
     "Storm Harrier": {
@@ -175,8 +191,10 @@
       "lines": {
         "(1) Thunderclap. Every hero in Near range dodges vs DC 14 or is Deafened until the end of the scene.": "(1) Thunderclap. Every hero in Near range dodges vs DC 14 or is Deafened until the end of the scene. Deafened is not defined in the rules yet: the GM rules on it."
       },
-      "damage": {
-        "9 (talons)": "9 (beak)"
+      "texts": {
+        "damage": {
+          "9 (talons)": "9 (beak)"
+        }
       }
     },
     "Greywood Stalker": {
@@ -184,8 +202,10 @@
       "lines": {
         "(2) Grasping Roots. Every hero in a zone is Held (escape DC 14).": "(2) Grasping Roots. Every hero in a zone is Grabbed (escape DC 14)."
       },
-      "damage": {
-        "9 x2 (claws)": "9 x2 (branches)"
+      "texts": {
+        "damage": {
+          "9 x2 (claws)": "9 x2 (branches)"
+        }
       }
     },
     "Gloom Priest": {
@@ -194,8 +214,10 @@
         "(2) Dread Litany. Every hero rolls Will vs Will DC 14 or becomes Frightened.": "(2) Litany of the Snuffed. Every hero rolls Will vs Will DC 14 or becomes Frightened.",
         "(1) Shadow Ward. Cancel one hit against an ally.": "(1) Smother Ward. Cancel one hit against an ally."
       },
-      "damage": {
-        "8 shadow (Near)": "8 cold (Near)"
+      "texts": {
+        "damage": {
+          "8 shadow (Near)": "8 cold (Near)"
+        }
       }
     },
     "Deep Rail Crawler": {
@@ -203,8 +225,10 @@
       "lines": {
         "(1) Tunnel Strike. It surfaces next to a hero and attacks with +2 damage.": "(1) Pop Up. It surfaces next to a hero and attacks with +2 damage."
       },
-      "damage": {
-        "9 (mandibles)": "9 (claws)"
+      "texts": {
+        "damage": {
+          "9 (mandibles)": "9 (claws)"
+        }
       }
     },
     "Rift Wisp Swarm": {
@@ -219,8 +243,10 @@
         "Undead. Immune to fear and poison.": "Soulless. Immune to fear and poison.",
         "Relentless. When it drops, roll d6: on a 6 it stands with 1 Grit.": "Relentless. When it drops, roll d6: on a 6 a lantern flares and it stands with 1 Grit."
       },
-      "damage": {
-        "12 (greataxe)": "12 (lantern-axe)"
+      "texts": {
+        "damage": {
+          "12 (greataxe)": "12 (lantern-axe)"
+        }
       }
     },
     "Hollow Duelist": {
@@ -236,8 +262,10 @@
         "Molten Core. Below 20 Grit, everyone in Reach takes 3 fire damage each round.": "Waking Quake. Below 20 Grit, everyone in Reach takes 3 damage each round.",
         "(2) Vent. Every hero in Near range dodges vs DC 15 or takes 12 fire damage (half on a success at a cost).": "(2) Shrug. Every hero in Near range dodges vs DC 15 or takes 12 damage (half on a success at a cost)."
       },
-      "damage": {
-        "13 x2 (fists, fire)": "13 x2 (cliffs)"
+      "texts": {
+        "damage": {
+          "13 x2 (fists, fire)": "13 x2 (cliffs)"
+        }
       }
     },
     "Tidecaller": {
@@ -255,8 +283,10 @@
         "(2) Cinder Breath. Cone attack. Dodge vs DC 16 or take 16 fire damage and start Aflame (half and not Aflame on a success at a cost).": "(2) Forked Lightning. Cone attack. Dodge vs DC 16 or take 16 lightning damage and be knocked Prone (half and not Prone on a success at a cost).",
         "Immune to fire.": "Immune to lightning."
       },
-      "damage": {
-        "16 bite + 6 burning": "16 bite + 6 lightning"
+      "texts": {
+        "damage": {
+          "16 bite + 6 burning": "16 bite + 6 lightning"
+        }
       }
     },
     "Voidglass Seer": {

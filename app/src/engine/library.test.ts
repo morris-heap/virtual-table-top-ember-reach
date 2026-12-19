@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import adventureData from '../../../data/adventure.json'
-import { addScene, emptyAdventure, problems, removeEnemy, removeNpc, setSceneEnemyCount, toggleSceneEnemy, toggleSceneNpc, updateScene } from './adventure.ts'
-import { BESTIARY, enemyFromLibrary, NPC_LIBRARY, npcFromLibrary, searchEnemies, searchNpcs } from './library.ts'
+import {
+  addScene, DEFAULT_ADVENTURE_GAMESET, emptyAdventure, problems, removeEnemy, removeNpc, rulesOf, setSceneEnemyCount, toggleSceneEnemy, toggleSceneNpc, updateScene,
+} from './adventure.ts'
+import { enemyFromLibrary, libraryOf, npcFromLibrary, registerLibrary, searchEnemies, searchNpcs, type LibraryEnemy } from './library.ts'
+
+const LIBRARY = libraryOf(DEFAULT_ADVENTURE_GAMESET)!
+const BESTIARY = LIBRARY.enemies.entries
+const NPC_LIBRARY = LIBRARY.npcs.entries
+const R = rulesOf()
 
 const any = { text: '', tier: '', level: null }
 
@@ -17,7 +24,7 @@ describe('the libraries', () => {
     for (const e of BESTIARY) {
       expect(adventureData.enemyTiers).toContain(e.tier)
       expect(e.levelMin).toBeLessThanOrEqual(e.levelMax)
-      expect(e.traits.length).toBeLessThanOrEqual(adventureData.limits.maxTraits)
+      expect((e.traits as string[]).length).toBeLessThanOrEqual(adventureData.limits.maxTraits)
       expect(e.name.length).toBeLessThanOrEqual(adventureData.limits.nameMax)
     }
     for (const n of NPC_LIBRARY) expect(adventureData.npcAttitudes).toContain(n.attitude)
@@ -27,24 +34,24 @@ describe('the libraries', () => {
     for (const e of BESTIARY.filter(x => x.tier === 'boss')) expect(e.grit).toBeGreaterThanOrEqual(60)
   })
   it('cover every level band and tier', () => {
-    for (let l = 1; l <= 10; l++) expect(searchEnemies({ ...any, level: l }).length).toBeGreaterThan(0)
-    for (const t of adventureData.enemyTiers) expect(searchEnemies({ ...any, tier: t }).length).toBeGreaterThan(0)
+    for (let l = 1; l <= 10; l++) expect(searchEnemies({ ...any, level: l }, BESTIARY, R).length).toBeGreaterThan(0)
+    for (const t of adventureData.enemyTiers) expect(searchEnemies({ ...any, tier: t }, BESTIARY, R).length).toBeGreaterThan(0)
   })
 })
 
 describe('search', () => {
   it('finds by name, tag and ability, ignoring case, needing every word', () => {
-    expect(searchEnemies({ ...any, text: 'HOUND' }).map(e => e.id)).toContain('skiphound')
-    expect(searchEnemies({ ...any, text: 'soulless fear' }).length).toBeGreaterThan(0)
-    expect(searchEnemies({ ...any, text: 'hound zzzz' })).toEqual([])
+    expect(searchEnemies({ ...any, text: 'HOUND' }, BESTIARY, R).map(e => e.id)).toContain('skiphound')
+    expect(searchEnemies({ ...any, text: 'soulless fear' }, BESTIARY, R).length).toBeGreaterThan(0)
+    expect(searchEnemies({ ...any, text: 'hound zzzz' }, BESTIARY, R)).toEqual([])
   })
   it('filters by tier and by level', () => {
-    expect(searchEnemies({ ...any, tier: 'boss' }).every(e => e.tier === 'boss')).toBe(true)
-    expect(searchEnemies({ ...any, level: 10 }).every(e => e.levelMin <= 10 && e.levelMax >= 10)).toBe(true)
+    expect(searchEnemies({ ...any, tier: 'boss' }, BESTIARY, R).every(e => e.tier === 'boss')).toBe(true)
+    expect(searchEnemies({ ...any, level: 10 }, BESTIARY, R).every(e => e.levelMin <= 10 && e.levelMax >= 10)).toBe(true)
   })
   it('finds NPCs by role and attitude', () => {
-    expect(searchNpcs({ text: 'innkeeper', attitude: '' }).length).toBe(1)
-    expect(searchNpcs({ text: '', attitude: 'hostile' }).every(n => n.attitude === 'hostile')).toBe(true)
+    expect(searchNpcs({ text: 'innkeeper', attitude: '' }, NPC_LIBRARY).length).toBe(1)
+    expect(searchNpcs({ text: '', attitude: 'hostile' }, NPC_LIBRARY).every(n => n.attitude === 'hostile')).toBe(true)
   })
 })
 
@@ -82,5 +89,21 @@ describe('adding to an adventure', () => {
     const d = updateScene(addScene({ ...emptyAdventure(), title: 'T' }), 'x', {})
     const bad = { ...d, scenes: [{ ...d.scenes[0], title: 'S', enemies: [{ id: 'ghost', count: 1 }] }] }
     expect(problems(bad).join(' ')).toMatch(/not in the adventure/)
+  })
+})
+
+describe("a library is its GameSet's (VTTER-252)", () => {
+  it('reads a made-up GameSet\'s foes, searches its own line fields, and copies them whole', () => {
+    const foe = { id: 'a', name: 'Crane', tier: 'big', attributes: { brawn: 1 }, quirks: ['Swings wide'], notes: 'secret', levelMin: 1, levelMax: 2, tags: ['yard'] } as LibraryEnemy
+    const rules = { ...R, foe: { ...R.foe, fields: [{ id: 'quirks', label: 'Quirks', type: 'lines' as const }, { id: 'notes', label: 'Notes', type: 'text' as const }] } }
+    const remove = registerLibrary('testset', { enemies: { hint: 'crane', entries: [foe] }, npcs: { hint: '', entries: [] } })
+    const { entries } = libraryOf('testset')!.enemies
+    expect(searchEnemies({ ...any, text: 'yard swings' }, entries, rules)).toEqual([foe])
+    expect(searchEnemies({ ...any, text: 'secret' }, entries, rules)).toEqual([])
+    const copy = enemyFromLibrary(foe)
+    expect(copy).toEqual({ id: 'a', name: 'Crane', tier: 'big', attributes: { brawn: 1 }, quirks: ['Swings wide'], notes: 'secret' })
+    expect(copy.quirks).not.toBe(foe.quirks)
+    remove()
+    expect(libraryOf('testset')).toBeUndefined()
   })
 })

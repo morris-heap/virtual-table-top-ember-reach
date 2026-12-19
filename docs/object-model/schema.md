@@ -21,6 +21,8 @@ point 14). The app and API loader imports the same checker.
 | `data/gamesets/<id>/screen.json` | How the app draws and explains that sheet (VTTER-255): the View and Edit layouts, from a fixed set of blocks, and the help with its rules links. Its texts are templates over the same formulas. Read by `app/src/engine/sheetScreen.ts`, which refuses a file it can't draw. Not part of a version file yet |
 | `data/gamesets/<id>/roller.json` | The check the Test roller rolls (VTTER-251): one die plus inputs against a list of targets, an optional pair of counts that cancel and pick a modifier die, the degrees of result tried in order, and an optional shared pool with its costs. Read by `app/src/engine/roller.ts`, which refuses a file it can't roll. Not part of a version file yet |
 | `data/gamesets/<id>/about.json` | The GameSet's name, its rules version, and the landing page's copy with its example roll (VTTER-251). Read by `app/src/engine/about.ts`. Not part of a version file yet |
+| `data/gamesets/<id>/library.json` | The ready-made foes and NPCs the adventure editor offers, each list with a search hint (VTTER-252). A foe is written in the stat block of `adventure.json`, plus `levelMin`, `levelMax` and `tags`. Read by `app/src/engine/library.ts`; with no file, the editor offers no library. Not part of a version file yet |
+| `data/gamesets/<id>/migrations.json` | What saved data reads as after a rename (VTTER-252): ordered steps over a sheet's fields, foes by old name, and the Attributes a foe may have been saved without. Exact matches only. Read by `api/src/migrate.ts`. Not part of a version file yet |
 
 ## A version file
 

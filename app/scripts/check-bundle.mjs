@@ -1,6 +1,6 @@
 // Fails the build if a built-in adventure's spoilers reached the app bundle (VTTER-237).
 // Built-in adventures are served by the API, which sends scenes only to a GM or behind the spoiler button. If a page
-// imports data/adventures again, every browser would get the whole adventure, so this runs after `vite build`.
+// imports data/adventures or data/gamesets/built-ins.json, every browser would get the whole adventure, so this runs after `vite build`.
 //
 // Usage: node scripts/check-bundle.mjs [dist folder]   (default: dist)
 import { readdirSync, readFileSync, statSync } from 'node:fs'

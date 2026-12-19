@@ -1,44 +1,4 @@
 {
   "$comment": "Shared code written before the GameSet guard (locked rule 2026-12-18) that still names a game word or imports a game's /data file. Each entry is work to do under its ticket, not permission: CI fails if a file gains a word or file not listed here, and fails on an entry the code no longer needs, so this list only shrinks. Never add to it; read the value from the GameSet instead. Remove stale entries with node tools/gameset-guard/check.mjs --prune.",
-  "files": {
-    "api/src/built-in.ts": {
-      "ticket": "VTTER-252",
-      "words": [
-        "Pocketwarden"
-      ],
-      "data": []
-    },
-    "api/src/migrate.ts": {
-      "ticket": "VTTER-252",
-      "words": [
-        "Dread",
-        "Spark",
-        "Plunder",
-        "Peril",
-        "Calling",
-        "Callings",
-        "Soulless",
-        "Kilnheart",
-        "Pocketwarden",
-        "Reachblade",
-        "Rifter",
-        "Flamekeeper",
-        "Driftchaser"
-      ],
-      "data": [
-        "core.json",
-        "foe-renames.json"
-      ]
-    },
-    "app/src/engine/library.ts": {
-      "ticket": "VTTER-252",
-      "words": [
-        "Dread"
-      ],
-      "data": [
-        "bestiary.json",
-        "npc-library.json"
-      ]
-    }
-  }
+  "files": {}
 }

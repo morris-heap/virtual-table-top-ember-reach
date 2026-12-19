@@ -68,7 +68,7 @@ Follow CLAUDE.md and the approved plan. The parts that bite most often:
 - **Infra:** a new DynamoDB or S3 call in `api/src/store.ts` or `api/src/portrait-store.ts` needs its
   action in `infra/lib/api-stack.ts`. Edit infra files **in place** — never rebuild one from a
   remembered copy. Don't rename CDK construct ids, and `cdk diff` before deploying.
-- **One built-in list** for a new built-in adventure: `api/src/built-in.ts`. The app reads it from
+- **A new built-in adventure** is a file in `data/adventures/`, then `node tools/gameset-guard/shipped.mjs`. The app reads it from
   `GET /built-ins` and must never import `data/adventures` (the build's bundle check fails if it does).
 - **Windows:** run Vitest from a path with an **uppercase** drive letter.
 
