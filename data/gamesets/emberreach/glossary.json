@@ -1,0 +1,54 @@
+{
+  "$comment": "Emberreach's own words and data, for the GameSet guard (tools/gameset-guard, locked rule 2026-12-18): shared code in api/src, app/src and tools/importer/src must name none of them, so another GameSet works with no code change. `terms` are the game's words; `namesFrom` points at lists in /data whose names are game words too (\"file.json#path\"); a GameSet's hero.json live and table properties are read as well. `common` lists words the game uses that are also plain English or plain code, or that name something every GameSet has (`leftPlay`, VTTER-159), which the guard skips. `data` lists the files in /data that hold this GameSet's rules and numbers: shared code must not import them, but read them through the GameSet.",
+  "terms": [
+    "Emberreach",
+    "Grit",
+    "Ember",
+    "Wound",
+    "Wounds",
+    "Heat",
+    "Stoke",
+    "Flare",
+    "Dread",
+    "Spark",
+    "Sparks",
+    "Plunder",
+    "Peril",
+    "Oath",
+    "Oaths",
+    "Oathbreak",
+    "Oathbreaks",
+    "Calling",
+    "Callings",
+    "Momentum",
+    "Guttering",
+    "Aflame",
+    "Wayflame",
+    "Soulless",
+    "Threadweave",
+    "Kilnheart",
+    "Pocketwarden"
+  ],
+  "namesFrom": [
+    "character.json#callings",
+    "character.json#ancestries"
+  ],
+  "common": [
+    "Human",
+    "Anchor",
+    "down",
+    "stable",
+    "conditions",
+    "leftPlay",
+    "Left play"
+  ],
+  "data": [
+    "core.json",
+    "character.json",
+    "creation.json",
+    "pregens.json",
+    "bestiary.json",
+    "npc-library.json",
+    "foe-renames.json"
+  ]
+}

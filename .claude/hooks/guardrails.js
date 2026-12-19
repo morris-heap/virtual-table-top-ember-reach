@@ -8,7 +8,9 @@
  * /sc and /cw skills, where a model can actually reason about it. A hook that
  * cries wolf gets switched off, and the real warnings go with it.
  *
- * Wired to PreToolUse (can block) and PostToolUse (warns only).
+ * Wired to PreToolUse (can block) and PostToolUse (warns only). The GameSet guard (tools/gameset-guard, locked rule
+ * 2026-12-18) runs before an Edit or Write and blocks one that adds a game word or a game's /data file to shared code;
+ * CI runs the same check on the whole repo.
  * Exit 2 blocks the call and shows stderr to the model; exit 0 allows it.
  * Anything unrecognized, malformed or unexpected exits 0.
  */
@@ -130,7 +132,46 @@ function checkEdit(filePath, input) {
   return warns;
 }
 
-function main() {
+/**
+ * PreToolUse on Edit/Write: block a change that makes shared code name a game (locked rule 2026-12-18, VTTER-249).
+ * Only what the edit adds counts: a word already in the replaced text, or listed for the file in allow.json, passes.
+ */
+async function checkGameSet(filePath, input, cwd) {
+  if (!filePath) return [];
+  const root = process.env.CLAUDE_PROJECT_DIR || cwd || process.cwd();
+  const url = require('url').pathToFileURL(require('path').join(root, 'tools/gameset-guard/guard.mjs')).href;
+  let g;
+  try {
+    g = await import(url);
+  } catch {
+    return [];
+  }
+  const rel = g.relPath(require('path').resolve(root, String(filePath)), root);
+  if (rel === 'tools/gameset-guard/allow.json') {
+    return [
+      'tools/gameset-guard/allow.json only shrinks, and only through `node tools/gameset-guard/check.mjs --prune`.\n  ' + g.RULE
+    ];
+  }
+  if (!g.inScope(rel)) return [];
+  const pairs = Array.isArray(input.edits)
+    ? input.edits.map((e) => [e.old_string || '', e.new_string || ''])
+    : [[input.old_string || '', typeof input.new_string === 'string' ? input.new_string : input.content || '']];
+  const allow = g.readAllow();
+  const words = g.gameWords(root).map((w) => w.word);
+  const files = g.gameSets(root).flatMap((s) => s.data);
+  const found = { words: new Set(), data: new Set() };
+  for (const [before, after] of pairs) {
+    const o = g.offences(rel, after, allow, words, files);
+    const had = { words: g.wordsIn(before, words), data: g.dataIn(before, files) };
+    o.words.filter((w) => !had.words.includes(w)).forEach((w) => found.words.add(w));
+    o.data.filter((f) => !had.data.includes(f)).forEach((f) => found.data.add(f));
+  }
+  if (!found.words.size && !found.data.size) return [];
+  const what = [...[...found.words].map((w) => `"${w}"`), ...[...found.data].map((f) => `data/${f}`)].join(', ');
+  return [`${rel} would name ${what}.\n  ${g.RULE}`];
+}
+
+async function main() {
   const payload = readPayload();
   if (!payload) process.exit(0);
 
@@ -145,7 +186,8 @@ function main() {
   if (tool === 'Bash') {
     if (isPre) blocking = checkBash(String(input.command || ''), payload.cwd || process.cwd());
   } else if (tool === 'Edit' || tool === 'Write' || tool === 'MultiEdit') {
-    warnings = checkEdit(input.file_path, input);
+    if (isPre) blocking = await checkGameSet(input.file_path, input, payload.cwd);
+    else warnings = checkEdit(input.file_path, input);
   }
 
   if (blocking.length) {
@@ -158,9 +200,7 @@ function main() {
   process.exit(0);
 }
 
-try {
-  main();
-} catch (err) {
+main().catch((err) => {
   console.error('[guardrail] skipped:', err && err.message);
   process.exit(0);
-}
+});

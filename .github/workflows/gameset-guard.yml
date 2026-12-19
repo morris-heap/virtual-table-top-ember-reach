@@ -1,0 +1,41 @@
+name: GameSet guard
+
+# The locked GameSet rule (2026-12-18, VTTER-249): shared code names no game. See tools/gameset-guard/guard.mjs.
+on:
+  pull_request:
+    paths: ['api/**', 'app/**', 'tools/**', 'data/**', '.github/workflows/gameset-guard.yml']
+  push:
+    branches: [main]
+    paths: ['api/**', 'app/**', 'tools/**', 'data/**', '.github/workflows/gameset-guard.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gameset-guard-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: tools/gameset-guard
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm test
+      - name: Shared code names no new game words, and the allow-list only shrinks
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          if [ -n "$BASE_REF" ] && git show "origin/$BASE_REF:tools/gameset-guard/allow.json" > "$RUNNER_TEMP/base-allow.json" 2>/dev/null; then
+            node check.mjs --base "$RUNNER_TEMP/base-allow.json"
+          else
+            node check.mjs
+          fi
