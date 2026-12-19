@@ -170,14 +170,14 @@ switch (command) {
   }
   case 'actions': {
     // npm run rules -- actions <game> [kind=name ...]: builds a character and lists the actions it can take.
-    if (!argument || !/^[a-z0-9][a-z0-9.-]*$/.test(argument)) throw new Error('actions needs a game, such as emberreach')
+    if (!argument || !/^[a-z0-9][a-z0-9.-]*$/.test(argument)) throw new Error('actions needs a game: the id of a file in labels/gamesets/')
     const file = json<GameSetFile>(at('labels', 'gamesets', `${argument}.json`))
     const own = folder<CoverageFile>(at('coverage', argument)).flatMap((f) => f.items)
     const tables: Tables = Object.assign({}, ...own.map((item) => (item.rule?.tables ?? {}) as Tables), file.tables ?? {})
     const given: Record<string, string[]> = {}
     for (const pair of process.argv.slice(4)) {
       const [kind, name] = pair.split('=')
-      if (!kind || !name) throw new Error(`"${pair}" should look like calling=Anchor`)
+      if (!kind || !name) throw new Error(`"${pair}" should look like kind=name`)
       ;(given[kind] ??= []).push(name)
     }
     // An action lives in the record of the rule that grants it, so the records' actions join the game set file's.

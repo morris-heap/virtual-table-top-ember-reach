@@ -1,6 +1,6 @@
 // The GameSets a map can be made for (VTTER-127): which map properties each has, and which materials. The API only
 // needs what it validates and what decides a player's view. The app's copy is app/src/engine/gameSets.ts.
-import emberreach from '../../data/gamesets/emberreach/map.json'
+import shipped from '../../data/gamesets/shipped.json'
 import materialData from '../../data/materials.json'
 
 export type ValueSpec = {
@@ -29,7 +29,8 @@ export function registerGameSet(set: GameSet): () => void {
   return () => { REGISTRY.delete(set.id) }
 }
 
-registerGameSet(emberreach as GameSet)
+// Every shipped GameSet with map rules (data/gamesets/shipped.json, generated from data/gamesets/<id>/map.json).
+for (const entry of Object.values(shipped.gameSets) as { map?: unknown }[]) if (entry.map) registerGameSet(entry.map as GameSet)
 
 export const findGameSet = (id: string) => REGISTRY.get(id)
 

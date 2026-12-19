@@ -18,9 +18,10 @@ import { DynamoMapStore } from './map-store.ts'
 import { DynamoMythosStore } from './mythos-store.ts'
 import { DynamoSagaStore } from './saga-store.ts'
 import { DynamoAdventureStore, DynamoCharacterStore, DynamoProfileStore } from './store.ts'
+import app from '../../data/app.json'
 
 const PORT = Number(process.env.PORT ?? 8787)
-process.env.AWS_PROFILE ??= 'ember-reach'
+process.env.AWS_PROFILE ??= app.devAwsProfile
 process.env.AWS_REGION ??= 'us-east-2'
 
 const db = DynamoDBDocumentClient.from(new DynamoDBClient({}), { marshallOptions: { removeUndefinedValues: true } })
@@ -40,7 +41,7 @@ const live = { store: new DynamoLiveStore(db, table), nudge: async () => {}, soc
 // With PORTRAIT_BUCKET set, portraits go to that S3 bucket. Without it, they stay in memory in this process.
 const local = process.env.PORTRAIT_BUCKET ? null : new LocalPortraitStore(`http://127.0.0.1:${PORT}`)
 const portraits = local ?? new S3PortraitStore(new S3Client({}), process.env.PORTRAIT_BUCKET!)
-const allowedOrigins = ['http://localhost:5173', 'https://emberreach.morris-heap.com']
+const allowedOrigins = ['http://localhost:5173', app.origin]
 const verifyToken = cognitoVerifier(process.env.USER_POOL_ID, process.env.USER_POOL_CLIENT_ID)
 
 createServer(async (req, res) => {
@@ -64,5 +65,5 @@ createServer(async (req, res) => {
   res.writeHead(out.status, Object.fromEntries(out.headers.entries()))
   res.end(Buffer.from(await out.arrayBuffer()))
 }).listen(PORT, '127.0.0.1', () => {
-  console.log(`Emberreach API on http://127.0.0.1:${PORT} (profile ${process.env.AWS_PROFILE}, table ${process.env.TABLE_NAME ?? 'vtter-game'})`)
+  console.log(`${app.name} API on http://127.0.0.1:${PORT} (profile ${process.env.AWS_PROFILE}, table ${process.env.TABLE_NAME ?? 'vtter-game'})`)
 })

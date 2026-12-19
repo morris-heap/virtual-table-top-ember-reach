@@ -12,6 +12,7 @@ import Link from './Link.tsx'
 import PresenceDot from './PresenceDot.tsx'
 import Shell, { LoadState } from './Shell.tsx'
 import { useLoad } from './useLoad.ts'
+import { PLAYER_ID_EXAMPLE } from './product.ts'
 
 /** The Sagas one friend shared (VTTER-236). Shown only when there are some, so the adventures read as before. */
 function SharedSagas({ person }: { person: Person }) {
@@ -206,7 +207,7 @@ export function FriendsView({ lists, onChange }: { lists: FriendLists; onChange:
   function onSubmit(e: FormEvent) {
     e.preventDefault()
     const id = cleanPlayerId(playerId)
-    if (!id) return setError('That is not a player ID. They look like EMBER-7K2Q9F.')
+    if (!id) return setError(`That is not a player ID. They look like ${PLAYER_ID_EXAMPLE}.`)
     void ask(id).then(() => setPlayerId(''))
   }
 
@@ -217,7 +218,7 @@ export function FriendsView({ lists, onChange }: { lists: FriendLists; onChange:
         <form className="form" onSubmit={onSubmit}>
           <label className="field">
             <span>Their player ID</span>
-            <input value={playerId} placeholder="EMBER-7K2Q9F" autoComplete="off" onChange={e => setPlayerId(e.target.value)} />
+            <input value={playerId} placeholder={PLAYER_ID_EXAMPLE} autoComplete="off" onChange={e => setPlayerId(e.target.value)} />
             <small className="muted">
               They find theirs on their Profile page. They have to accept before you are friends.
               You can have {FRIEND_LIMITS.maxOutgoing} requests waiting at once.

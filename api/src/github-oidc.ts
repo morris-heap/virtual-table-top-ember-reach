@@ -8,6 +8,8 @@
 // Pure: fetch and the signer are injected. The GitHub client secret is never stored here: Cognito sends it with
 // each /token call, and it's forwarded to GitHub. The issuer is this API's own URL, taken from the request.
 
+import app from '../../data/app.json'
+
 export const GITHUB = {
   authorize: 'https://github.com/login/oauth/authorize',
   token: 'https://github.com/login/oauth/access_token',
@@ -76,7 +78,7 @@ async function githubApi<T>(deps: GithubOidcDeps, token: string, path: string): 
     headers: {
       Authorization: `Bearer ${token}`,
       Accept: 'application/vnd.github+json',
-      'User-Agent': 'emberreach-github-oidc',
+      'User-Agent': `${app.slug}-github-oidc`,
       'X-GitHub-Api-Version': '2022-11-28',
     },
   })

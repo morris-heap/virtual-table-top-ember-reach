@@ -1,6 +1,7 @@
 // The signed-in user's profile: display name, Game Master flag, and a public player ID.
 // The player ID is what people share to be found (friends, Games). It is NOT the Cognito `sub`, which stays private.
 import { randomInt } from 'node:crypto'
+import app from '../../data/app.json'
 import profileData from '../../data/profile.json'
 import { nameKey } from './game.ts'
 import { fail, obj, text } from './sheet.ts'
@@ -59,12 +60,12 @@ const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
 // New IDs are 6 characters (31^6 = 887 million). The 5-character IDs handed out before stay valid for ever:
 // a player ID never changes, so both lengths are accepted.
 const ID_LENGTH = 6
-const PLAYER_ID = /^EMBER-[A-HJKMNP-Z2-9]{5,6}$/
+const PLAYER_ID = new RegExp(`^${app.playerIdPrefix}-[A-HJKMNP-Z2-9]{5,6}$`)
 
 export function newPlayerId(pick: (max: number) => number = randomInt): string {
   let s = ''
   for (let i = 0; i < ID_LENGTH; i++) s += ALPHABET[pick(ALPHABET.length)]
-  return `EMBER-${s}`
+  return `${app.playerIdPrefix}-${s}`
 }
 
 export function isPlayerId(v: string): boolean {

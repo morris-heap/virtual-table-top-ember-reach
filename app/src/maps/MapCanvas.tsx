@@ -548,7 +548,7 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, edg
     const empty = color('empty', '#f1ebe4')
     const line = color('grid', 'rgba(0,0,0,.08)')
     const gm = color('gm', '#6b4fa3')
-    const sel = css(c, '--ember', '#d9531e')
+    const sel = css(c, '--accent', '#d9531e')
     const wall = color('wall', '#3b302a')
     const portal = color('portal', '#d9531e')
     const ink = css(c, '--text', '#2a2420')

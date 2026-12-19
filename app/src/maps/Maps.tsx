@@ -62,7 +62,7 @@ export function NewMapForm({ atLimit, limit, autoFocus = false }: { atLimit: boo
     try {
       const map = start === 'blank'
         ? newMap(title, size, width, height, gameSet)
-        : generateMap(start, title, size, seed.trim() || 'ember', width, height, gameSet)
+        : generateMap(start, title, size, seed.trim() || 'map', width, height, gameSet)
       const id = crypto.randomUUID()
       await mapsApi.save(id, map)
       navigate(`/maps/${id}`)
