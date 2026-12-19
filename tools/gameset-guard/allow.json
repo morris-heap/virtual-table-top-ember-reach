@@ -30,24 +30,6 @@
         "foe-renames.json"
       ]
     },
-    "app/src/engine/dice.ts": {
-      "ticket": "VTTER-251",
-      "words": [
-        "Heat",
-        "Stoke",
-        "Dread"
-      ],
-      "data": [
-        "core.json"
-      ]
-    },
-    "app/src/engine/game.ts": {
-      "ticket": "VTTER-251",
-      "words": [],
-      "data": [
-        "core.json"
-      ]
-    },
     "app/src/engine/library.ts": {
       "ticket": "VTTER-252",
       "words": [
@@ -56,33 +38,6 @@
       "data": [
         "bestiary.json",
         "npc-library.json"
-      ]
-    },
-    "app/src/Landing.tsx": {
-      "ticket": "VTTER-251",
-      "words": [
-        "Emberreach",
-        "Ember",
-        "Heat",
-        "Stoke",
-        "Flare"
-      ],
-      "data": [
-        "core.json"
-      ]
-    },
-    "app/src/Roller.tsx": {
-      "ticket": "VTTER-251",
-      "words": [
-        "Emberreach",
-        "Ember",
-        "Heat",
-        "Plunder",
-        "Peril",
-        "Fissionbreak"
-      ],
-      "data": [
-        "core.json"
       ]
     }
   }

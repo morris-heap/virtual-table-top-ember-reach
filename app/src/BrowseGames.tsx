@@ -31,7 +31,7 @@ function GameRow({ game, onJoined }: { game: PublicGame; onJoined: () => void })
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const blocked = joinBlocker(game)
-  const crowded = heroCountWarning(game.heroCount)
+  const crowded = heroCountWarning(game.heroCount, game.gameSet)
 
   async function join() {
     setBusy(true)

@@ -1,15 +1,16 @@
 import { lazy, Suspense, useState } from 'react'
-import core from '../../data/core.json'
 import AccountBar from './auth/AccountBar.tsx'
 import type { Auth } from './auth/useAuth.ts'
 import { Logo } from './Landing.tsx'
 import Link from './Link.tsx'
-import { DEGREE_HINT, DEGREE_LABEL, endScene, MAX_STEPS, netModifierDie, rollTest, type TestResult } from './engine/dice'
+import { aboutOf } from './engine/about.ts'
+import { changePool, endScene, netModifierDie, rollCheck, type CheckResult } from './engine/dice.ts'
+import { DEFAULT_GAME_SET } from './engine/gameSets.ts'
+import { rollerOf, rollers, type CheckDef, type RollerDef } from './engine/roller.ts'
+import { PRODUCT_NAME, REPOSITORY, SLICE_GAMESET } from './product.ts'
 
 // The 3D dice tray loads on demand, so the Test roller's first load stays small (VTTER-79).
 const DiceTray = lazy(() => import('./dice/DiceTray.tsx'))
-
-const HEAT_MAX = core.heat.max
 
 type Mode = 'test' | 'tray'
 
@@ -28,136 +29,168 @@ function Stepper({ label, value, min, max, signed = false, onChange }: {
   )
 }
 
-function describeMod(plunders: number, perils: number) {
-  const die = netModifierDie(plunders, perils)
-  if (die === 0) return 'No modifier die'
-  return die > 0 ? `Plunder: +1d${die}` : `Peril: −1d${-die}`
+function describeMod(check: CheckDef, ups: number, downs: number) {
+  const die = netModifierDie(check, ups, downs)
+  if (die === 0 || !check.modifier) return 'No modifier die'
+  return die > 0 ? `${check.modifier.up.one}: +1d${die}` : `${check.modifier.down.one}: −1d${-die}`
 }
 
-/** The Test roller and Heat tracker: the app itself, for signed-in users and guests. */
-export default function Roller({ auth, onHome }: { auth: Auth; onHome?: () => void }) {
-  const [attribute, setAttribute] = useState(2)
-  const [skill, setSkill] = useState(1)
-  const [dc, setDc] = useState(12)
-  const [plunders, setPlunders] = useState(0)
-  const [perils, setPerils] = useState(0)
-  const [heat, setHeat] = useState(0)
-  const [history, setHistory] = useState<TestResult[]>([])
-  const [mode, setMode] = useState<Mode>('test')
+/** One GameSet's check and its shared pool, as its roller.json describes them (VTTER-251). */
+function CheckRoller({ roller }: { roller: RollerDef }) {
+  const { check, pool } = roller
+  const [values, setValues] = useState<Record<string, number>>(() => Object.fromEntries(check.inputs.map(i => [i.id, i.start])))
+  const [target, setTarget] = useState(check.start.dc)
+  const [ups, setUps] = useState(0)
+  const [downs, setDowns] = useState(0)
+  const [held, setHeld] = useState(0)
+  const [history, setHistory] = useState<CheckResult[]>([])
   const last = history[0]
+  const steps = check.modifier?.dice.length ?? 0
 
   function onRoll() {
-    const r = rollTest({ attribute, skill, dc, plunders, perils })
+    const r = rollCheck(check, { values, target, ups, downs })
     setHistory(h => [r, ...h].slice(0, 10))
-    if (r.heatGained) setHeat(m => Math.min(HEAT_MAX, m + r.heatGained))
+    if (pool && r.degree.gives) setHeld(n => changePool(pool, n, r.degree.gives))
   }
 
   return (
-    <main className={mode === 'tray' ? 'wide' : undefined}>
-      <div className="topbar">
-        {onHome
-          ? <button type="button" className="brand" onClick={onHome} aria-label="Emberreach home"><Logo size={26} /><span>Emberreach</span></button>
-          : <span className="brand"><Logo size={26} /><span>Emberreach</span></span>}
-        <AccountBar auth={auth} />
-      </div>
-      <header>
-        <p className="eyebrow">Emberreach · v{core.version}</p>
-        <h1>{mode === 'test' ? 'Test Roller' : 'Dice Tray'}</h1>
-        <p className="sub">
-          {mode === 'test'
-            ? 'd20 + Attribute + Skill vs DC. Plunders and Perils cancel one for one.'
-            : 'Throw any mix of dice and add them up. For the table: no Attributes, DCs or Heat.'}
-        </p>
-        {onHome && <p className="muted">Trying something new: <Link to={{ name: 'slice' }}>Fissionbreak</Link>, a mech battle whose rules run from its GameSet's tables.</p>}
-      </header>
-
-      <div className="tabs" role="tablist" aria-label="Roller mode">
-        <button type="button" role="tab" id="tab-test" aria-selected={mode === 'test'} aria-controls="roller-panel" onClick={() => setMode('test')}>Test</button>
-        <button type="button" role="tab" id="tab-tray" aria-selected={mode === 'tray'} aria-controls="roller-panel" onClick={() => setMode('tray')}>Dice tray</button>
-      </div>
-
-      {mode === 'tray' && (
-        <div id="roller-panel" role="tabpanel" aria-labelledby="tab-tray" className="roller-panel">
-          <Suspense fallback={<p className="muted" role="status">Loading the dice tray…</p>}>
-            <DiceTray />
-          </Suspense>
-        </div>
-      )}
-
-      {mode === 'test' && <div id="roller-panel" role="tabpanel" aria-labelledby="tab-test" className="roller-panel">
-
-      <section className="panel" aria-label="Test setup">
+    <>
+      <section className="panel" aria-label={`${check.name} setup`}>
         <div className="grid">
-          <Stepper label="Attribute" value={attribute} min={-1} max={5} signed onChange={setAttribute} />
-          <Stepper label="Skill rank" value={skill} min={0} max={4} signed onChange={setSkill} />
-          <Stepper label="Plunders" value={plunders} min={0} max={MAX_STEPS} onChange={setPlunders} />
-          <Stepper label="Perils" value={perils} min={0} max={MAX_STEPS} onChange={setPerils} />
+          {check.inputs.map(i => (
+            <Stepper key={i.id} label={i.label} value={values[i.id]} min={i.min} max={i.max} signed
+              onChange={v => setValues(all => ({ ...all, [i.id]: v }))} />
+          ))}
+          {check.modifier && <>
+            <Stepper label={check.modifier.up.many} value={ups} min={0} max={steps} onChange={setUps} />
+            <Stepper label={check.modifier.down.many} value={downs} min={0} max={steps} onChange={setDowns} />
+          </>}
         </div>
 
         <fieldset className="dcs">
-          <legend>Difficulty</legend>
-          {core.difficulties.map(d => (
-            <button key={d.dc} type="button" className={d.dc === dc ? 'chip active' : 'chip'} aria-pressed={d.dc === dc} onClick={() => setDc(d.dc)}>
-              {d.name} <span>{d.dc}</span>
+          <legend>{check.targetsLabel}</legend>
+          {check.targets.map(t => (
+            <button key={t.name} type="button" className={t.dc === target ? 'chip active' : 'chip'} aria-pressed={t.dc === target} onClick={() => setTarget(t.dc)}>
+              {t.name} <span>{t.dc}</span>
             </button>
           ))}
         </fieldset>
 
-        <p className="mod">{describeMod(plunders, perils)}</p>
-        <button type="button" className="roll" onClick={onRoll}>Roll the Test</button>
+        {check.modifier && <p className="mod">{describeMod(check, ups, downs)}</p>}
+        <button type="button" className="roll" onClick={onRoll}>Roll the {check.name}</button>
       </section>
 
       {last && (
-        <section className={`result ${last.degree}`} aria-live="polite" aria-label="Result">
+        <section className={`result ${last.degree.tone}`} aria-live="polite" aria-label="Result">
           <div className="total">{last.total}</div>
           <div>
-            <h2>{DEGREE_LABEL[last.degree]}</h2>
-            <p>{DEGREE_HINT[last.degree]}</p>
+            <h2>{last.degree.label}</h2>
+            <p>{last.degree.hint}</p>
             <p className="math">
-              d20 <b>{last.natural}</b> + {attribute} + {skill}
+              d{check.die} <b>{last.natural}</b>{last.added.map(n => ` + ${n}`).join('')}
               {last.modDie && <> {last.modDie.sign > 0 ? '+' : '−'} d{last.modDie.sides} <b>{last.modDie.roll}</b></>}
-              {' '}vs DC {last.dc} ({last.margin >= 0 ? '+' : ''}{last.margin})
+              {' '}vs {check.targetLabel} {last.target} ({last.margin >= 0 ? '+' : ''}{last.margin})
             </p>
           </div>
         </section>
       )}
 
-      <section className="panel heat" aria-label="Heat">
-        <div className="heat-head">
-          <h2>Party Heat</h2>
-          <div className="pips" aria-label={`${heat} of ${HEAT_MAX}`}>
-            {Array.from({ length: HEAT_MAX }, (_, i) => <span key={i} className={i < heat ? 'pip on' : 'pip'} />)}
+      {pool && (
+        <section className="panel" aria-label={pool.label}>
+          <div className="pool-head">
+            <h2>{pool.title}</h2>
+            <div className="pips" aria-label={`${held} of ${pool.max}`}>
+              {Array.from({ length: pool.max }, (_, i) => <span key={i} className={i < held ? 'pip on' : 'pip'} />)}
+            </div>
           </div>
-        </div>
-        <div className="heat-actions">
-          <button type="button" onClick={() => setHeat(m => Math.min(HEAT_MAX, m + 1))}>+1</button>
-          <button type="button" onClick={() => setHeat(m => Math.max(0, m - 1))}>−1</button>
-          <button type="button" onClick={() => setHeat(endScene)} title="Heat empties at the end of each scene">End scene</button>
-        </div>
-        <ul className="costs">
-          {core.heat.costs.map(c => (
-            <li key={c.effect}>
-              <button type="button" disabled={heat < c.cost} onClick={() => setHeat(m => m - c.cost)}>
-                <span className="cost">{c.cost}</span> {c.effect}
-              </button>
-            </li>
-          ))}
-        </ul>
-      </section>
+          <div className="pool-actions">
+            <button type="button" onClick={() => setHeld(n => changePool(pool, n, 1))}>+1</button>
+            <button type="button" onClick={() => setHeld(n => changePool(pool, n, -1))}>−1</button>
+            <button type="button" onClick={() => setHeld(n => endScene(pool, n))} title={pool.sceneEndHint}>End scene</button>
+          </div>
+          <ul className="costs">
+            {pool.costs.map(c => (
+              <li key={c.effect}>
+                <button type="button" disabled={held < c.cost} onClick={() => setHeld(n => changePool(pool, n, -c.cost))}>
+                  <span className="cost">{c.cost}</span> {c.effect}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {history.length > 1 && (
         <section className="panel" aria-label="Recent rolls">
           <h2>Recent rolls</h2>
           <ol className="history">
             {history.slice(1).map((r, i) => (
-              <li key={i}><b>{r.total}</b> vs {r.dc}: {DEGREE_LABEL[r.degree]} <span>(d20 {r.natural})</span></li>
+              <li key={i}><b>{r.total}</b> vs {r.target}: {r.degree.label} <span>(d{check.die} {r.natural})</span></li>
             ))}
           </ol>
         </section>
       )}
-      </div>}
+    </>
+  )
+}
 
-      <footer>First iteration of the Emberreach companion · <a href="https://github.com/morris-heap/virtual-table-top-ember-reach">GitHub</a></footer>
+/** The Test roller and the dice tray: the app itself, for signed-in users and guests. */
+export default function Roller({ auth, onHome }: { auth: Auth; onHome?: () => void }) {
+  const all = rollers()
+  const [roller, setRoller] = useState<RollerDef | undefined>(() => rollerOf(DEFAULT_GAME_SET) ?? all[0])
+  const [picked, setPicked] = useState<Mode>('test')
+  // With no GameSet to roll for, the tray still works.
+  const mode: Mode = roller ? picked : 'tray'
+  const about = aboutOf(roller?.gameSet ?? DEFAULT_GAME_SET)
+  const slice = aboutOf(SLICE_GAMESET)
+
+  return (
+    <main className={mode === 'tray' ? 'wide' : undefined}>
+      <div className="topbar">
+        {onHome
+          ? <button type="button" className="brand" onClick={onHome} aria-label={`${PRODUCT_NAME} home`}><Logo size={26} /><span>{PRODUCT_NAME}</span></button>
+          : <span className="brand"><Logo size={26} /><span>{PRODUCT_NAME}</span></span>}
+        <AccountBar auth={auth} />
+      </div>
+      <header>
+        <p className="eyebrow">{about.label}{about.rulesVersion && ` · v${about.rulesVersion}`}</p>
+        <h1>{mode === 'test' && roller ? `${roller.check.name} Roller` : 'Dice Tray'}</h1>
+        <p className="sub">{mode === 'test' && roller ? roller.check.summary : roller?.tray ?? 'Throw any mix of dice and add them up.'}</p>
+        {onHome && <p className="muted">Trying something new: <Link to={{ name: 'slice' }}>{slice.label}</Link>{slice.slice && `, ${slice.slice}`}.</p>}
+      </header>
+
+      {all.length > 1 && (
+        <label className="field">
+          <span>Game</span>
+          <select value={roller?.gameSet} onChange={e => setRoller(rollerOf(e.target.value))}>
+            {all.map(r => <option key={r.gameSet} value={r.gameSet}>{aboutOf(r.gameSet).label}</option>)}
+          </select>
+        </label>
+      )}
+
+      {roller && (
+        <div className="tabs" role="tablist" aria-label="Roller mode">
+          <button type="button" role="tab" id="tab-test" aria-selected={mode === 'test'} aria-controls="roller-panel" onClick={() => setPicked('test')}>{roller.check.name}</button>
+          <button type="button" role="tab" id="tab-tray" aria-selected={mode === 'tray'} aria-controls="tray-panel" onClick={() => setPicked('tray')}>Dice tray</button>
+        </div>
+      )}
+
+      {mode === 'tray' && (
+        <div id="tray-panel" role="tabpanel" aria-labelledby="tab-tray" className="roller-panel">
+          <Suspense fallback={<p className="muted" role="status">Loading the dice tray…</p>}>
+            <DiceTray />
+          </Suspense>
+        </div>
+      )}
+
+      {/* Hidden on the tray, not unmounted, so the pool and the recent rolls are still there on the way back. */}
+      {roller && (
+        <div id="roller-panel" role="tabpanel" aria-labelledby="tab-test" className="roller-panel" hidden={mode !== 'test'}>
+          <CheckRoller key={roller.gameSet} roller={roller} />
+        </div>
+      )}
+
+      <footer>First iteration of the {PRODUCT_NAME} companion · <a href={REPOSITORY}>GitHub</a></footer>
     </main>
   )
 }

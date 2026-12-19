@@ -6,6 +6,7 @@
   "$playerIdComment": "A player ID is this prefix, a dash and 5 or 6 characters (ADR 0005, VTTER-82). Never change it: a player ID never changes.",
   "playerIdPrefix": "EMBER",
   "origin": "https://emberreach.morris-heap.com",
+  "repository": "https://github.com/morris-heap/virtual-table-top-ember-reach",
   "devAwsProfile": "ember-reach",
   "$sliceComment": "The GameSet the one-device slice plays (/slice/<id>, VTTER-133). Its code is in app/src/slice/.",
   "slice": "fissionbreak",

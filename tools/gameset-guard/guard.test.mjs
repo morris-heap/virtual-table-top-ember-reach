@@ -134,6 +134,16 @@ test('shipped.json reads hero.json, sheet.json and screen.json pointers too (VTT
   assert.equal(sheet.maxima.hull, 'role.hull + 1', 'a formula is not a pointer')
 })
 
+test('shipped.json gathers roller.json and about.json, reading their pointers (VTTER-251)', () => {
+  const { root } = fakeRepo({
+    'data/gamesets/testset/roller.json': { check: { die: 12, targets: 'testset.json#roles' } },
+    'data/gamesets/testset/about.json': { label: 'Test', landing: { lead: 'See testset.json for more' } },
+  })
+  const { roller, about } = build(root).gameSets.testset
+  assert.deepEqual(roller.check.targets, [{ name: 'Sapper' }, { name: 'Plain' }])
+  assert.equal(about.landing.lead, 'See testset.json for more', 'a text is not a pointer')
+})
+
 test('shipped.json refuses a map whose id is not its folder, or a pointer that names nothing', () => {
   assert.throws(() => build(fakeRepo({ 'data/gamesets/testset/map.json': { id: 'wrong' } }).root), /has id "wrong"/)
   assert.throws(() => build(fakeRepo({ 'data/gamesets/testset/map.json': { id: 'testset', m: 'testset.json#nope' } }).root), /names nothing/)

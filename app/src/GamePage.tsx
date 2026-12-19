@@ -280,7 +280,7 @@ function GameScreen({ game, myPlayerId, onChange, onGone }: {
     }
   }
 
-  const warning = partyWarning(game.members)
+  const warning = partyWarning(game.members, game.gameSet)
   // The GM's maps, to put one on the stage and to name a scene's map (VTTER-222). Only the GM's own maps can go up.
   const myMaps = useLoad(() => (isGm ? mapsApi.list().then(r => r.maps.map(m => ({ id: m.id, name: m.name }))) : Promise.resolve(null)), [isGm])
   const maps = myMaps.state.status === 'ready' ? myMaps.state.data : null

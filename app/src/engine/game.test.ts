@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
+import core from '../../../data/core.json'
 import type { GameMember } from '../api/types.ts'
-import { cleanPlayerId, GAME_LIMITS, gameLink, heroCount, heroCountWarning, joinBlocker, memberName, newGame, partyWarning, playerCount, RECOMMENDED_PARTY } from './game.ts'
+import { cleanPlayerId, GAME_LIMITS, gameLink, heroCount, heroCountWarning, joinBlocker, memberName, newGame, partyAdvice, partyWarning, playerCount } from './game.ts'
 
+const RECOMMENDED_PARTY = core.party.recommendedMax
 const hero = (name: string) => ({ id: name, name, level: 1, ancestry: 'Emberkin', calling: 'Rifter' })
 /** A player with a hero, unless `withHero` says otherwise. */
 const player = (n: number, withHero = true): GameMember => ({
@@ -47,6 +49,13 @@ describe('party', () => {
     // Past the recommended size in people, but not in heroes: no warning.
     const heroless = [gm, ...Array.from({ length: RECOMMENDED_PARTY + 3 }, (_, i) => player(i, false))]
     expect(partyWarning(heroless)).toBeNull()
+  })
+  it("takes the advice from the Game's own GameSet, and gives none when it has none (VTTER-251)", () => {
+    expect(partyAdvice('emberreach')?.recommendedMax).toBe(RECOMMENDED_PARTY)
+    const crowd = [gm, ...Array.from({ length: RECOMMENDED_PARTY + 1 }, (_, i) => player(i))]
+    expect(partyWarning(crowd, 'emberreach')).not.toBeNull()
+    expect(partyWarning(crowd, 'fissionbreak')).toBeNull()
+    expect(heroCountWarning(RECOMMENDED_PARTY + 1, 'fissionbreak')).toBeNull()
   })
 })
 

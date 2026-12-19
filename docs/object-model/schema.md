@@ -19,6 +19,8 @@ point 14). The app and API loader imports the same checker.
 | `data/gamesets/<id>/map.json` | The app's current map rules (VTTER-127). A version file copies them into `map` |
 | `data/gamesets/<id>/sheet.json` | The character sheet: its fields, the rows a hero picks, its maximums as [formulas](formulas.md), what a one-line summary shows what the new character form asks for (VTTER-250), and guided creation and the buttons that fill fields in (VTTER-255). Read by `api/src/sheet-definition.ts`, which refuses a file it can't handle. Not part of a version file yet |
 | `data/gamesets/<id>/screen.json` | How the app draws and explains that sheet (VTTER-255): the View and Edit layouts, from a fixed set of blocks, and the help with its rules links. Its texts are templates over the same formulas. Read by `app/src/engine/sheetScreen.ts`, which refuses a file it can't draw. Not part of a version file yet |
+| `data/gamesets/<id>/roller.json` | The check the Test roller rolls (VTTER-251): one die plus inputs against a list of targets, an optional pair of counts that cancel and pick a modifier die, the degrees of result tried in order, and an optional shared pool with its costs. Read by `app/src/engine/roller.ts`, which refuses a file it can't roll. Not part of a version file yet |
+| `data/gamesets/<id>/about.json` | The GameSet's name, its rules version, and the landing page's copy with its example roll (VTTER-251). Read by `app/src/engine/about.ts`. Not part of a version file yet |
 
 ## A version file
 

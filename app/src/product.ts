@@ -5,6 +5,9 @@ import app from '../../data/app.json'
 /** What the app is called. */
 export const PRODUCT_NAME: string = app.name
 
+/** Where the app's source code is. */
+export const REPOSITORY: string = app.repository
+
 /** The GameSet the one-device slice plays (`/slice/<id>`, VTTER-133). */
 export const SLICE_GAMESET: string = app.slice
 

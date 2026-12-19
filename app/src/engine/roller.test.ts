@@ -1,0 +1,81 @@
+// What a GameSet's roller.json and about.json may say (VTTER-251), and that every shipped one can be used.
+import { describe, expect, it } from 'vitest'
+import core from '../../../data/core.json'
+import shipped from '../../../data/gamesets/shipped.json'
+import { aboutOf, landingProblems, sampleRoll } from './about.ts'
+import { otherRoller } from './fixtures/otherRoller.ts'
+import { DEFAULT_GAME_SET } from './gameSets.ts'
+import { readRoller, rollerOf, rollers } from './roller.ts'
+
+const read = (check?: object, more?: object) => () => readRoller('testset', otherRoller(check, more))
+const degree = (more: object) => ({ id: 'x', label: 'X', hint: 'x', tone: 'success', ...more })
+
+describe('readRoller', () => {
+  it('reads a made-up GameSet, with no modifier and no pool', () => {
+    const r = read()()
+    expect(r.check.start).toEqual({ name: 'Grim', dc: 9 })
+    expect(r.check.modifier).toBeUndefined()
+    expect(r.pool).toBeUndefined()
+  })
+
+  it.each([
+    ['a start that is not a target', { startTarget: 'Nope' }, /startTarget Nope/],
+    ['no targets', { targets: [] }, /targets must be a list/],
+    ['an input that starts outside its range', { inputs: [{ id: 'a', label: 'A', min: 0, max: 2, start: 3 }] }, /outside its range/],
+    ['two inputs with one id', { inputs: [1, 2].map(() => ({ id: 'a', label: 'A', min: 0, max: 2, start: 1 })) }, /share an id/],
+    ['a tone the app has no style for', { degrees: [degree({ tone: 'mauve' })] }, /tone must be one of/],
+    ['a face the die lacks', { degrees: [degree({ natural: 13 }), degree({ id: 'y' })] }, /isn't a face of a d12/],
+    ['no degree that fits everything', { degrees: [degree({ beatBy: 0 })] }, /must fit every roll/],
+    ['a degree no roll could reach', { degrees: [degree({}), degree({ id: 'y' })] }, /only the last/],
+    ['a degree that gives to no pool', { degrees: [degree({ gives: 1 })] }, /pool it doesn't have/],
+  ])('refuses %s', (_, check, message) => {
+    expect(read(check)).toThrow(message)
+  })
+})
+
+describe('the shipped GameSets', () => {
+  it('include a roller and a landing page for the default one', () => {
+    expect(rollerOf(DEFAULT_GAME_SET)).toBeDefined()
+    expect(aboutOf(DEFAULT_GAME_SET).landing).toBeDefined()
+    expect(rollers().map(r => r.gameSet)).toContain(DEFAULT_GAME_SET)
+  })
+
+  it.each(Object.keys(shipped.gameSets))('%s has a landing page the app can draw, if it has one', id => {
+    const { label, landing } = aboutOf(id)
+    expect(label).toBeTruthy()
+    if (landing) expect(landingProblems(landing, rollerOf(id))).toEqual([])
+  })
+
+  it("take Emberreach's numbers from data/core.json", () => {
+    const { check, pool } = rollerOf('emberreach')!
+    expect(check.targets).toEqual(core.difficulties)
+    expect(check.modifier!.dice).toEqual(core.plunderDice)
+    expect(pool!.max).toBe(core.heat.max)
+    expect(pool!.costs).toEqual(core.heat.costs)
+    expect(aboutOf('emberreach').rulesVersion).toBe(core.version)
+  })
+})
+
+describe('the landing page', () => {
+  const roller = rollerOf('emberreach')!
+  const landing = aboutOf('emberreach').landing!
+  const sample = landing.sample!
+
+  it('scores its example with the real engine', () => {
+    // d20 17 + Wits 3 + Notice 1 = 21 vs DC 16: beaten by 5.
+    expect(sampleRoll(sample, roller)).toMatchObject({ total: 21, target: 16, margin: 5, degree: { id: 'strong' } })
+  })
+
+  it('says what is wrong with one the app could not draw', () => {
+    const problems = (s: object) => landingProblems({ ...landing, sample: { ...sample, ...s } }, roller)
+    expect(problems({ target: 'Nope' })).toEqual([expect.stringMatching(/target Nope/)])
+    expect(problems({ natural: 21 })).toEqual([expect.stringMatching(/isn't a face/)])
+    expect(problems({ inputs: {} })).toHaveLength(2)
+    expect(problems({ pool: core.heat.max + 1 })).toEqual([expect.stringMatching(/more pips/)])
+    expect(landingProblems(landing)).toEqual([expect.stringMatching(/roller.json/)])
+  })
+
+  it('names a GameSet with no about.json by its id', () => {
+    expect(aboutOf('no-such-game')).toEqual({ label: 'no-such-game' })
+  })
+})
