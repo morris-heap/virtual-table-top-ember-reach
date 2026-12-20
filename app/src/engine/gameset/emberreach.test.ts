@@ -12,9 +12,10 @@ import character from '../../../../data/character.json'
 import core from '../../../../data/core.json'
 import bestiary from '../../../../data/bestiary.json'
 import materials from '../../../../data/materials.json'
+import creation from '../../../../data/creation.json'
 import { rollCheck } from '../dice.ts'
 import { readRoller } from '../roller.ts'
-import { act, newBattle } from './battle.ts'
+import { act, newBattle, offers, setCondition } from './battle.ts'
 import { drawHand, playable, playCard, beginMember, startCards } from './cards.ts'
 import { loadGameSet } from './load.ts'
 import { openSpace } from './space.ts'
@@ -278,5 +279,54 @@ describe('the table engine', () => {
 
   it.each(Object.entries(engineFiles).filter(([file]) => !file.endsWith('.test.ts')))('%s names no Emberreach term', (_, source) => {
     expect(terms.filter((term) => new RegExp(`(?<![\\w-])${term}(?![\\w-])`, 'i').test(source))).toEqual([])
+  })
+})
+
+describe('effects applied by hand, and the Spark counter', () => {
+  const able = { ember: 2, chips: 3, sparkStage: 3 }
+  const offered = (state: BattleState) => offers(engine, state, openSpace, 'hero').map((o) => o.action)
+  const countered = (state: BattleState) => setCondition(engine, state, openSpace, 'hero', 'countered', true, faces()).state
+  const notes = (state: BattleState) => state.log.flatMap((l) => (l.kind === 'note' ? [l.text] : []))
+  const use = (state: BattleState, action: string, rng: Rng = faces()) =>
+    act(engine, state, openSpace, { entity: 'hero', action, target: 'foe' }, rng).state
+
+  it('shows a Trick and a Technique as notes, and takes the Technique its Ember', () => {
+    const state = fight('hero', { hero: able })
+    expect(notes(use(state, 'tripline'))[0]).toMatch(/^Tripline:/)
+    const bound = use(state, 'bind')
+    expect(notes(bound)[0]).toMatch(/^Bind:/)
+    expect(of(bound, 'hero').values.ember).toBe(1)
+  })
+
+  it('shuts off the Trick and the Technique while countered, and nothing else', () => {
+    const state = fight('hero', { hero: able })
+    expect(offered(state)).toEqual(expect.arrayContaining(['tripline', 'bind', 'bind-the-ember', 'taunt']))
+    const shut = offered(countered(state))
+    expect(shut).not.toContain('tripline')
+    expect(shut).not.toContain('bind')
+    expect(shut).toEqual(expect.arrayContaining(['bind-the-ember', 'taunt']))
+  })
+
+  it('gives the Ignited Feat one more Peril while countered', () => {
+    const state = fight('hero', { hero: able })
+    // Its own Peril is a d4: 15 + 3 (stage) − 1 = 17 against Defense 14.
+    const clean = use(state, 'bind-the-ember', faces([15, 20], [1, 4]))
+    expect(rolls(clean).map((r) => r.dice)).toEqual([[15], [1]])
+    expect(notes(clean)).toEqual(['Bind the Ember hits: you control the foe\'s next Move and Action.'])
+    expect(of(clean, 'hero').values.chips).toBe(0)
+    // Countered, the two Perils make a d6: 15 + 3 − 6 = 12, a Glancing hit.
+    const shut = use(countered(state), 'bind-the-ember', faces([15, 20], [6, 6]))
+    expect(notes(shut)).toEqual(['Bind the Ember glances: its on-hit effect doesn\'t happen.'])
+  })
+
+  it('has the spell and talent of /data at their Ember', () => {
+    const spell = creation.spellLists.Divine.find((s) => s.name === 'Mend Wounds')!
+    expect(draft.actions['mend-wounds'].cost.pay.ember).toBe(spell.ember)
+    expect(JSON.stringify(creation.callings)).toContain(`"Taunt","cost":"Action · ${draft.actions.taunt.cost.pay.ember} Ember"`)
+  })
+
+  it('has the tier budgets of rules/sparks.md, with nothing over', () => {
+    expect(draft.budgets).toEqual({ trick: 1, 'technique-1': 3, 'technique-2': 5, 'technique-3': 7, feat: 10 })
+    expect(checkDefinition(definition(), { materials: materials.materials.map((m) => m.id) }).warnings).toEqual([])
   })
 })

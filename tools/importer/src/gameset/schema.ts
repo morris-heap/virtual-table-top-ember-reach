@@ -34,7 +34,7 @@ export const MAX_NOTE = 500
 
 /** The settings a GameSet chooses (docs/object-model/README.md, "What a GameSet chooses"). */
 export const SETTINGS = ['playedFrom', 'gm', 'sides', 'turnOrder', 'movement', 'dice'] as const
-const HEADER = ['gameSet', 'version', 'notes', 'retired', ...SETTINGS, 'groups', 'properties', 'tables', 'map']
+const HEADER = ['gameSet', 'version', 'notes', 'retired', ...SETTINGS, 'groups', 'properties', 'tables', 'map', 'budgets']
 /** The rule format's sections (docs/object-model/rule-format.md). `uses` is left out: a version is whole. */
 export const RULE_SECTIONS = ['events', 'formulas', 'diceChecks', 'effects', 'handlers', 'modifiers', 'conditions',
   'actionEconomy', 'actions', 'features'] as const
@@ -132,6 +132,8 @@ export interface GameSetDefinition {
   properties?: Record<string, PropertyDecl>
   tables?: Record<string, TableDef>
   map?: MapRules
+  /** What an action's `points` are held to, by name. */
+  budgets?: Record<string, number>
   [section: string]: unknown
 }
 
@@ -144,6 +146,8 @@ export interface Checked {
   problems: string[]
   /** Event loops, for review: data/gamesets/<id>/loops.json approves the ones that end. */
   loops: string[]
+  /** Things worth a look that don't fail the check, such as an action over its budget. */
+  warnings: string[]
 }
 
 type Obj = Record<string, unknown>
@@ -154,7 +158,7 @@ const ID = /^[a-z][a-z0-9-]*$/
 export function checkDefinition(def: unknown, context: Context): Checked {
   const problems: string[] = []
   const say = (at: string, message: string) => problems.push(`${at}: ${message}`)
-  if (!isObject(def)) return { problems: ['GameSet: must be an object'], loops: [] }
+  if (!isObject(def)) return { problems: ['GameSet: must be an object'], loops: [], warnings: [] }
 
   for (const key of Object.keys(def)) {
     if (key === 'uses') say('uses', 'a published version is whole, so it uses nothing from outside: copy the definitions in')
@@ -217,7 +221,36 @@ export function checkDefinition(def: unknown, context: Context): Checked {
     [...storedReads(definitionReads(definition)), ...movementOf(def.actionEconomy)]))
   const ids = definitionIds(definition, say)
   checkNotes(def.notes, ids, say)
-  return { problems, loops: checked.loops }
+  const warnings = checkPoints(definition, say)
+  return { problems, loops: checked.loops, warnings }
+}
+
+/** The GameSet's budgets, and each action's `points` against them. Over budget is a warning: a person decides. */
+function checkPoints(def: GameSetDefinition, say: (at: string, message: string) => void): string[] {
+  const budgets: Obj = def.budgets === undefined ? {} : isObject(def.budgets) ? def.budgets : {}
+  if (def.budgets !== undefined && !isObject(def.budgets)) say('budgets', 'must be an object of numbers by name')
+  for (const [name, worth] of Object.entries(budgets)) {
+    if (!NAME.test(name) || !Number.isInteger(worth) || (worth as number) < 0) say(`budgets.${name}`, 'must be a whole number, 0 or more, under a name')
+  }
+  const lists: [string, unknown][] = [['actions', def.actions]]
+  for (const [name, feature] of Object.entries(isObject(def.features) ? def.features : {})) {
+    if (isObject(feature)) lists.push([`features.${name}.actions`, feature.actions])
+  }
+  const warnings: string[] = []
+  for (const [at, list] of lists) {
+    for (const [name, action] of Object.entries(isObject(list) ? list : {})) {
+      // The rule check reports a badly shaped `points`.
+      const points = isObject(action) ? action.points : undefined
+      if (!isObject(points) || typeof points.budget !== 'string' || !isObject(points.pieces)) continue
+      const budget = budgets[points.budget]
+      if (!Object.hasOwn(budgets, points.budget)) say(`${at}.${name}.points`, `no budget "${points.budget}": name it in budgets`)
+      if (typeof budget !== 'number') continue
+      const spent = Object.values(points.pieces).reduce<number>((sum, worth) => sum + Number(worth), 0)
+      const allowed = budget + Number(points.extra ?? 0)
+      if (spent > allowed) warnings.push(`${at}.${name}: ${spent} points, over the ${allowed} of "${points.budget}"`)
+    }
+  }
+  return warnings
 }
 
 /**

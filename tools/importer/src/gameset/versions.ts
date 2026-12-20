@@ -35,6 +35,8 @@ export interface StoreChecked {
   problems: string[]
   /** Approved loops that are still loops, printed for information. */
   approved: string[]
+  /** The latest patches' warnings, which fail nothing. */
+  warnings: string[]
 }
 
 const KEY = /^([a-z][a-z0-9-]*)@(\d+\.\d+\.\d+)$/
@@ -114,6 +116,7 @@ export function checkStore(store: Store): StoreChecked {
     editions.set(key, [...(editions.get(key) ?? []), entry])
   }
   const found = new Map<string, Set<string>>()
+  const warnings: string[] = []
   for (const patches of editions.values()) {
     patches.sort((a, b) => byVersion(a.version, b.version))
     for (let i = 1; i < patches.length; i++) {
@@ -124,6 +127,7 @@ export function checkStore(store: Store): StoreChecked {
     if (latest.def.retired === true) continue
     const checked = checkDefinition(latest.def, { materials: store.materials })
     problems.push(...checked.problems.map((p) => `${latest.at}: ${p}`))
+    warnings.push(...checked.warnings.map((w) => `${latest.at}: ${w}`))
     const loops = found.get(latest.gameSet) ?? found.set(latest.gameSet, new Set()).get(latest.gameSet)!
     checked.loops.forEach((loop) => loops.add(loop))
   }
@@ -139,7 +143,7 @@ export function checkStore(store: Store): StoreChecked {
     }
     for (const loop of listed.keys()) if (!loops.has(loop)) say(at, `"${loop}" is no longer a loop: remove it`)
   }
-  return { problems, approved }
+  return { problems, approved, warnings }
 }
 
 function approvedLoops(value: unknown, at: string, say: (at: string, message: string) => void): Map<string, string> {
@@ -157,6 +161,12 @@ function approvedLoops(value: unknown, at: string, say: (at: string, message: st
     else listed.set(loop, why)
   })
   return listed
+}
+
+/** An item as players see it: `points` are for whoever writes the rules, so changing them needs no note. */
+function seen(id: string, value: unknown): unknown {
+  if (!/^(action|feature)\./.test(id)) return value
+  return JSON.parse(JSON.stringify(value, (key, v) => (key === 'points' ? undefined : v)))
 }
 
 /**
@@ -191,7 +201,7 @@ export function comparePatches(before: GameSetDefinition, after: GameSetDefiniti
   const covered = (id: string) => (after.notes ?? []).some((note) =>
     (note?.about ?? []).some((about) => id === about || id.startsWith(`${about}.`)))
   for (const [id, value] of now) {
-    const changed = !was.has(id) || stable(was.get(id)) !== stable(value)
+    const changed = !was.has(id) || stable(seen(id, was.get(id))) !== stable(seen(id, value))
     if (changed && !covered(id)) problems.push(`changes "${id}", but no note is about it`)
   }
   return problems

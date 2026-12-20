@@ -1,8 +1,8 @@
 # The rule format (VTTER-103, settled by VTTER-131)
 
 The [effects](effects.md) made precise enough to check by program, and the way rules were rated against it.
-Back to the [object model](README.md). **Nothing here is built into the app.** The checker is in
-`tools/importer/src/rules/`. It reads a rule as data and never runs it. The open points were settled on
+Back to the [object model](README.md). The checker is in `tools/importer/src/rules/`. It reads a rule as data and never
+runs it. The app's table engine (`app/src/engine/gameset/`) runs a published GameSet, and refuses what it hasn't built. The open points were settled on
 [2026-12-03](../decisions/2026-12-03-gameset-effect-rules.md), and the checker enforces them.
 
 ## Words
@@ -63,6 +63,7 @@ The ticket's words map onto it like this:
 | `remove` | `condition` or `feature`, or `property` and `row` | |
 | `move` | `distance`, `toward`, `away` | |
 | `ask` | `who`, `as`, `options` or `from` or `min` and `max`, `count`, `filter` | `who` is `player`, `gm` or `target`. Two or more named options, `count` rows of the table named by `from`, or a whole number from `min` to `max` (VTTER-133). `filter` offers only the rows it is true for, reading each as `row`, as in `row.class != class and row.level <= level - 1`. From a table with live instances, the answer is one instance, read as `<as>.<Property>` ([Live instances](#live-instances)) |
+| `note` | `text` | Shows `text`, at most 500 characters, to whoever runs the table, who applies it by hand. It is logged, never pauses and changes nothing ([2026-12-08](../decisions/2026-12-08-note-action.md)). An effect may be `note` steps only, and gain others later |
 
 Every step may have `target` (`self`, `target`, `side`, `group:<type>`, `game`, `within N`, or `condition` for the
 condition whose handler started the effect) and `when`. `side` is everyone on `self`'s
@@ -100,6 +101,10 @@ Across a whole game, because one rule may start what another defines, it refuses
 Property that is written and that no rule reads, and a name nothing defines ([shared definitions](#shared-definitions)).
 
 The checker refuses an effect that applies or picks itself, directly or through another effect.
+
+**Set by hand.** Whoever runs the table may set or clear any condition of the GameSet, for what no rule can tell, such as
+a weakness that is in play. Rules read it like any other condition, as in `not has(countered)` in an action's `when`. The
+engine's `setCondition` does it, and `changed:` handlers run.
 
 ## Local values
 
@@ -244,6 +249,10 @@ but whoever runs the table only `cardView`'s result.
 | `area` | `{ shape, from, …parameters }`: a row of the game's `areas` table and exactly its parameters ([Areas](#areas)) |
 | `instance` | `{ table, as }`: the action belongs to one live instance of that table, such as a potion, and reads it by `as` |
 | `each` | `{ in, as }`: the action is offered once for each row of the Entity's `table` Property `in`, such as each weapon it carries, and reads that row by `as` (`weapon.charge`). Its `limit` counts per row (VTTER-133) |
+| `points` | `{ budget, pieces, extra? }`: what the action is worth, for whoever writes the rules. `pieces` are whole numbers by name, `budget` names one of the GameSet's `budgets`, and `extra` raises or lowers it. The check warns when the pieces add up to more. Play never reads it (VTTER-176) |
+
+The table engine pays a number or formula in `cost.pay` from the Entity's Property, and offers the action only if it can
+be paid in full. It doesn't yet run `overdraw`, `slots` or a `limit` per anything but a turn.
 
 `has()` takes an Entity first when it asks about another: `has(target, down)`.
 

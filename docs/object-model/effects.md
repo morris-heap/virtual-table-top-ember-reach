@@ -34,7 +34,7 @@ tenth is the only case that needs new code.
 | `remove` | End a condition, take a feature away, or remove a row |
 | `move` | Change an Entity's position |
 | `ask` | Let a Player or the GM choose, and wait for the answer |
-| `note` | Show the GM text to apply by hand, and log it, without waiting ([2026-12-08](../decisions/2026-12-08-note-action.md), not in the checker yet) |
+| `note` | Show the GM text to apply by hand, and log it, without waiting ([2026-12-08](../decisions/2026-12-08-note-action.md)) |
 
 Any step may also have:
 

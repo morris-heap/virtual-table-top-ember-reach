@@ -2,7 +2,7 @@
 // column, and a roll whose dice a name holds.
 
 import { describe, expect, it } from 'vitest'
-import { act, newBattle } from './battle.ts'
+import { act, newBattle, offers, setCondition } from './battle.ts'
 import { loadGameSet } from './load.ts'
 import { openSpace } from './space.ts'
 
@@ -20,12 +20,23 @@ const engine = loadGameSet({
         bag: { type: 'reference', table: 'bags', default: 'big' },
         marks: { type: 'table', table: 'marks', default: [], live: true },
         score: { type: 'int', default: 0, live: true },
+        breath: { type: 'int', min: 0, default: 3, live: true },
         reds: { type: 'formula', value: "count(marks, 'colour', 'red')" },
       },
       rows: { one: {} },
     },
   },
+  conditions: {
+    jinxed: {},
+  },
+  handlers: [{ on: 'changed:jinxed', when: 'has(jinxed)', apply: [{ do: 'add', property: 'score', value: 1 }] }],
   actions: {
+    hum: {
+      grantedBy: 'basic',
+      when: 'not has(jinxed)',
+      cost: { pay: { breath: 2 } },
+      steps: [{ do: 'note', text: 'Hum a tune.' }],
+    },
     shake: {
       grantedBy: 'basic',
       steps: [
@@ -52,5 +63,41 @@ describe('the table engine', () => {
     expect(once.entities[0]!.values).toMatchObject({ marks: [{ colour: 'red' }], score: 124 })
     const twice = act(engine, once, openSpace, { entity: 'red', action: 'shake' }, () => 0).state
     expect(twice.entities[0]!.values).toMatchObject({ marks: [{ colour: 'red' }, { colour: 'blue' }], score: 103 })
+  })
+})
+
+// VTTER-176: effects applied by hand, amounts paid from a Property, and conditions set by whoever runs the table.
+describe('by hand', () => {
+  const hum = (state: ReturnType<typeof start>) => act(engine, state, openSpace, { entity: 'red', action: 'hum' }, () => 0)
+  const red = (state: ReturnType<typeof start>) => state.entities[0]!
+  const offered = (state: ReturnType<typeof start>) => offers(engine, state, openSpace, 'red').map((o) => o.action)
+
+  it('logs a note without pausing, after taking the cost', () => {
+    const out = hum(start())
+    expect(out.pending).toBeUndefined()
+    expect(out.state.log.at(-1)).toEqual({ kind: 'note', entity: 'red', text: 'Hum a tune.' })
+    expect(red(out.state).values).toEqual({ side: 'red', breath: 1 })
+  })
+
+  it('offers no action it cannot pay in full', () => {
+    const once = hum(start()).state
+    expect(offered(once)).toEqual(['shake'])
+    expect(() => hum(once)).toThrow("hum isn't possible now")
+  })
+
+  it('sets and clears a condition, firing its changed handlers', () => {
+    const on = setCondition(engine, start(), openSpace, 'red', 'jinxed', true, () => 0).state
+    expect(red(on).conditions.map((c) => c.name)).toEqual(['jinxed'])
+    expect(red(on).values.score).toBe(1)
+    expect(offered(on)).toEqual(['shake'])
+    // Setting it again changes nothing.
+    expect(setCondition(engine, on, openSpace, 'red', 'jinxed', true, () => 0).state.log).toEqual(on.log)
+    const off = setCondition(engine, on, openSpace, 'red', 'jinxed', false, () => 0).state
+    expect(red(off).conditions).toEqual([])
+    expect(offered(off)).toContain('hum')
+  })
+
+  it('refuses a condition the GameSet does not have', () => {
+    expect(() => setCondition(engine, start(), openSpace, 'red', 'blessed', true, () => 0)).toThrow('No condition "blessed"')
   })
 })

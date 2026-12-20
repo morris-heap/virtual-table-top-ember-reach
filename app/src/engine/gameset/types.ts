@@ -110,6 +110,8 @@ export type LogEntry =
   | { kind: 'change'; entity: string; property: string; from: Value; to: Value }
   | { kind: 'condition'; entity: string; name: string; applied: boolean }
   | { kind: 'pick'; entity: string; outcome: string }
+  /** Text a rule shows whoever runs the table, to apply by hand. */
+  | { kind: 'note'; entity: string; text: string }
   | { kind: 'action'; entity: string; action: string; row?: string; target?: string; die?: number }
   | { kind: 'move'; entity: string; from: number; to: number; facing: number }
   | { kind: 'removed'; entity: string }

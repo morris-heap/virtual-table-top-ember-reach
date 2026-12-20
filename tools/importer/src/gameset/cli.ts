@@ -51,8 +51,9 @@ if (command === 'publish') {
   const target = join(gameSetsDir, id, 'versions', `${version}.json`)
   const draft = json(resolve(draftPath)) as Record<string, unknown>
   if (draft.gameSet !== id || draft.version !== version) throw new Error(`The draft must say "gameSet": "${id}" and "version": "${version}"`)
-  const { definition, problems } = publishVersion(draft, json(sharedPath) as SharedFile, { materials: materials(), exists: existsSync(target) })
+  const { definition, problems, warnings = [] } = publishVersion(draft, json(sharedPath) as SharedFile, { materials: materials(), exists: existsSync(target) })
   for (const problem of problems) console.error(problem)
+  for (const warning of warnings) console.warn(`warning: ${warning}`)
   if (definition) {
     mkdirSync(dirname(target), { recursive: true })
     writeFileSync(target, `${JSON.stringify(definition, null, 2)}\n`)
@@ -64,7 +65,7 @@ if (command === 'publish') {
     return existsSync(path) ? [[gameSet, json(path)]] : []
   }))
   const files = versionFiles()
-  const { problems, approved } = checkStore({ files, lock: readLock(), materials: materials(), loops })
+  const { problems, approved, warnings } = checkStore({ files, lock: readLock(), materials: materials(), loops })
   // The map rules the app runs now (data/gamesets/<id>/map.json), held to the same checks as a version's `map`.
   for (const gameSet of gameSets()) {
     const path = join(gameSetsDir, gameSet, 'map.json')
@@ -86,6 +87,7 @@ if (command === 'publish') {
     if (!existsSync(path)) continue
     const checked = checkDefinition(turnsDefinition(gameSet, json(path) as object), { materials: materials() })
     problems.push(...checked.problems.map((problem) => `${gameSet}/turns.json: ${problem}`))
+    warnings.push(...checked.warnings.map((warning) => `${gameSet}/turns.json: ${warning}`))
   }
   // A GameSet's tokens (data/gamesets/<id>/tokens.json), read with their pointers from the generated shipped.json.
   const shipped = json(join(gameSetsDir, 'shipped.json')) as { gameSets: Record<string, Record<string, unknown>> }
@@ -96,6 +98,7 @@ if (command === 'publish') {
     else checkTokens(set.tokens, set, (at, message) => problems.push(`${gameSet}/tokens.json: ${at}: ${message}`))
   }
   for (const loop of approved) console.log(`approved loop ${loop}`)
+  for (const warning of warnings) console.warn(`warning: ${warning}`)
   for (const problem of problems) console.error(problem)
   console.log(`${files.length} version file(s), ${problems.length} problem(s)`)
   if (problems.length) process.exitCode = 1
