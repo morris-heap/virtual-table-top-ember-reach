@@ -12,6 +12,10 @@
         },
         "pieces": {
           "movement": "hex",
+          "occupancy": {
+            "shared": false,
+            "pass": "allies"
+          },
           "speed": "speed",
           "names": {
             "foe": "enemies",
@@ -21,22 +25,22 @@
             {
               "id": "reach",
               "label": "Reach",
-              "max": 0
+              "max": 1
             },
             {
               "id": "near",
               "label": "Near",
-              "max": 1
+              "max": 2
             },
             {
               "id": "far",
               "label": "Far",
-              "max": 3
+              "max": 4
             },
             {
               "id": "extreme",
               "label": "Extreme",
-              "max": 6
+              "max": 7
             }
           ],
           "marks": [

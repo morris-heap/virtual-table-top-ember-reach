@@ -1,4 +1,4 @@
-# GM Cheat Sheet (rules v0.32)
+# GM Cheat Sheet (rules v0.33)
 
 **You roll nothing** (the Storyteller style). Foes have fixed numbers; the players roll against them, roll their
 damage, and roll your foes' hand Tests. Call for a Test only when failure would matter. On a success at a cost or a
@@ -102,6 +102,9 @@ then it's yours to award again.
 | Hidden | Your first attack gets a Plunder. Foes must find you first (Notice vs your Stealth) |
 
 **Terrain:** a **Difficult** zone costs 2 zones of Speed to enter. An **Impassable** one can't be entered.
+
+**Hex map:** one creature a hex. Reach next hex, Near 2, Far 3–4, Extreme 5–7. Pass through allies, not foes. A zone
+effect covers a hex and the six around it.
 
 ## Ruling on a Spark
 

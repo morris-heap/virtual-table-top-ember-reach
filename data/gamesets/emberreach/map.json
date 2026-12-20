@@ -5,13 +5,14 @@
   "movement": "core.json#movement",
   "pieces": {
     "movement": "hex",
+    "occupancy": { "shared": false, "pass": "allies" },
     "speed": "speed",
     "names": { "foe": "enemies", "npc": "npcs" },
     "ranges": [
-      { "id": "reach", "label": "Reach", "max": 0 },
-      { "id": "near", "label": "Near", "max": 1 },
-      { "id": "far", "label": "Far", "max": 3 },
-      { "id": "extreme", "label": "Extreme", "max": 6 }
+      { "id": "reach", "label": "Reach", "max": 1 },
+      { "id": "near", "label": "Near", "max": 2 },
+      { "id": "far", "label": "Far", "max": 4 },
+      { "id": "extreme", "label": "Extreme", "max": 7 }
     ],
     "marks": [
       { "id": "counter", "label": "Counter active", "type": "flag" },

@@ -4,7 +4,7 @@
 scribe) also keeps the [session log](session-log.md) during play; copy its totals into the GM's form.*
 
 **Date:** __________  **Role:** GM / player  **Hero played:** ____________________  **Heroes at the table:** ___
-**Rules:** v0.32 (Storyteller)
+**Rules:** v0.33 (Storyteller)
 
 ## The night
 
