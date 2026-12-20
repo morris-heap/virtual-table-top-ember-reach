@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest'
 import app from '../../data/app.json'
 import { cleanPlayerId } from './engine/game.ts'
-import { PLAYER_ID, PLAYER_ID_EXAMPLE, PRODUCT_NAME, SLICE_GAMESET, storageKey } from './product.ts'
+import { PLAYER_ID, PLAYER_ID_EXAMPLE, PRODUCT_NAME, SLICE_GAMESETS, storageKey } from './product.ts'
 import { parseRoute, pathFor } from './router.ts'
 
 describe('the player ID', () => {
@@ -49,10 +49,12 @@ describe('the product', () => {
     expect(PRODUCT_NAME).toBe(app.name)
   })
 
-  it('opens the slice at the GameSet data/app.json names', () => {
-    expect(SLICE_GAMESET).toBe(app.slice)
-    expect(pathFor({ name: 'slice' })).toBe(`/slice/${app.slice}`)
-    expect(parseRoute(`/slice/${app.slice}`)).toEqual({ name: 'slice' })
+  it('opens a slice for each GameSet data/app.json names', () => {
+    expect(SLICE_GAMESETS).toEqual(app.slices)
+    for (const gameSet of app.slices) {
+      expect(pathFor({ name: 'slice', gameSet })).toBe(`/slice/${gameSet}`)
+      expect(parseRoute(`/slice/${gameSet}`)).toEqual({ name: 'slice', gameSet })
+    }
     expect(parseRoute('/slice/no-such-game')).toEqual({ name: 'notFound' })
   })
 })

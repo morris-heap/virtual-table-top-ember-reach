@@ -22,6 +22,8 @@ export interface ActionDef {
   limit?: { count: unknown; per: string }
   traits?: string[]
   each?: { in: string; as: string }
+  /** Aimed at any number of targets: the effect runs once for each, its cost paid once. */
+  many?: { before?: string; then?: string }
   timing?: string
 }
 

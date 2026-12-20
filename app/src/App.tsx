@@ -28,7 +28,7 @@ import { storageKey } from './product.ts'
 
 // The editor's canvas code is only needed on a map page, so it loads on demand like the dice tray.
 const MapEditor = lazy(() => import('./maps/MapEditor.tsx'))
-const FissionbreakSlice = lazy(() => import('./slice/FissionbreakSlice.tsx'))
+const Slice = lazy(() => import('./slice/Slice.tsx'))
 
 const GUEST = storageKey('guest')
 
@@ -80,7 +80,7 @@ function SignedIn({ auth, name }: { auth: Auth; name: string }) {
     case 'friendAdventure': return <FriendAdventure auth={auth} playerId={route.playerId} id={route.id} />
     case 'friendSaga': return <FriendSaga auth={auth} playerId={route.playerId} id={route.id} />
     case 'friendMythos': return <FriendMythos auth={auth} playerId={route.playerId} id={route.id} />
-    case 'slice': return <Suspense fallback={<p className="muted">Loading…</p>}><FissionbreakSlice auth={auth} /></Suspense>
+    case 'slice': return <Suspense fallback={<p className="muted">Loading…</p>}><Slice gameSet={route.gameSet} auth={auth} /></Suspense>
     case 'notFound': return <GoHome />
   }
 }

@@ -9,7 +9,7 @@ import { aboutOf } from './engine/about.ts'
 import { betResult, netModifierDie, rollCheck, upgraded, type CheckResult } from './engine/dice.ts'
 import { DEFAULT_GAME_SET } from './engine/gameSets.ts'
 import { rollerOf, rollers, type CheckDef, type RollerDef } from './engine/roller.ts'
-import { PRODUCT_NAME, REPOSITORY, SLICE_GAMESET } from './product.ts'
+import { PRODUCT_NAME, REPOSITORY, SLICE_GAMESETS } from './product.ts'
 
 // The 3D dice tray loads on demand, so the Test roller's first load stays small (VTTER-79).
 const DiceTray = lazy(() => import('./dice/DiceTray.tsx'))
@@ -146,7 +146,6 @@ export default function Roller({ auth, onHome }: { auth: Auth; onHome?: () => vo
   // With no GameSet to roll for, the tray still works.
   const mode: Mode = roller ? picked : 'tray'
   const about = aboutOf(roller?.gameSet ?? DEFAULT_GAME_SET)
-  const slice = aboutOf(SLICE_GAMESET)
 
   return (
     <main className={mode === 'tray' ? 'wide' : undefined}>
@@ -160,7 +159,10 @@ export default function Roller({ auth, onHome }: { auth: Auth; onHome?: () => vo
         <p className="eyebrow">{about.label}{about.rulesVersion && ` · v${about.rulesVersion}`}</p>
         <h1>{mode === 'test' && roller ? `${roller.check.name} Roller` : 'Dice Tray'}</h1>
         <p className="sub">{mode === 'test' && roller ? roller.check.summary : roller?.tray ?? 'Throw any mix of dice and add them up.'}</p>
-        {onHome && <p className="muted">Trying something new: <Link to={{ name: 'slice' }}>{slice.label}</Link>{slice.slice && `, ${slice.slice}`}.</p>}
+        {onHome && SLICE_GAMESETS.map(gameSet => {
+          const slice = aboutOf(gameSet)
+          return <p key={gameSet} className="muted">Trying something new: <Link to={{ name: 'slice', gameSet }}>{slice.label}</Link>{slice.slice && `, ${slice.slice}`}.</p>
+        })}
       </header>
 
       {all.length > 1 && (

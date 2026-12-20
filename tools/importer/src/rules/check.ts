@@ -31,7 +31,7 @@ export const BUILT_INS = ['move', 'attack', 'manual'] as const
 const RULE_KEYS = ['uses', 'events', 'tables', 'formulas', 'diceChecks', 'effects', 'handlers', 'modifiers', 'conditions',
   'actionEconomy', 'actions', 'features']
 const ACTION_KEYS = ['cost', 'effect', 'steps', 'builtIn', 'traits', 'timing', 'trigger', 'when', 'limit', 'grantedBy', 'time',
-  'area', 'instance', 'each', 'points']
+  'area', 'instance', 'each', 'points', 'many']
 /** The longest text a `note` step shows. */
 const MAX_NOTE_TEXT = 500
 /** How a check meets its target: the actor rolls against a defense, or each target rolls against a DC. */
@@ -44,12 +44,12 @@ const COMMON = ['do', 'target', 'when']
 const STEP_KEYS: Record<(typeof ACTIONS)[number], string[]> = {
   set: ['property', 'as', 'value'],
   add: ['property', 'value', 'row'],
-  roll: ['as', 'dice', 'check', 'add', 'by', 'area', 'into', 'explode'],
+  roll: ['as', 'dice', 'check', 'add', 'by', 'area', 'into', 'explode', 'times'],
   pick: ['from', 'bands', 'table'],
   apply: ['effect', 'condition', 'feature', 'until', 'amount', 'with', 'for', 'area'],
   remove: ['condition', 'feature', 'property', 'row'],
   move: ['distance', 'toward', 'away'],
-  ask: ['who', 'as', 'options', 'from', 'count', 'filter', 'min', 'max'],
+  ask: ['who', 'as', 'options', 'offer', 'from', 'count', 'filter', 'min', 'max'],
   note: ['text'],
 }
 const CHECK_KEYS = ['type', 'dice', 'faces', 'add', 'against', 'bands', 'again', 'keep', 'count', 'zero', 'traits', 'resolution']
@@ -58,12 +58,13 @@ const APP_EVENT = /^(changed|rolled):(.+)$/
 
 const NAME = /^[A-Za-z_][\w-]*(\.[\w-]+)*$/
 // "1d20", "d6", or a count that is a name: "rods d6".
-export const DICE = /^(?:(?:\d+|[A-Za-z_][\w.-]* )?d(?:\d+|F))$/
+export const DICE = /^(?:(?:\d+|[A-Za-z_][\w.-]* )?d(?:\d+|F|\{[A-Za-z_][\w.-]*\}))$/
 // A modifier may take dice away: "-1d4".
 const SIGNED_DICE = /^-?(?:(?:\d+|[A-Za-z_][\w.-]* )?d(?:\d+|F))$/
 // `condition`: the condition whose handler started the effect, for the values it carries. `group:<type>`: the group of
 // that type `self` belongs to, such as a crew (docs/object-model/README.md#groups).
-const TARGET = /^(self|target|side|game|condition|group:[A-Za-z_][\w-]*|within (\d+|[A-Za-z_][\w.-]*))$/
+// `@name`: the Entity whose id a name holds.
+const TARGET = /^(self|target|actor|side|game|condition|@[A-Za-z_][\w.-]*|group:[A-Za-z_][\w-]*|within (\d+|[A-Za-z_][\w.-]*))$/
 const GROUP_TARGET = /^group:(.+)$/
 
 type Obj = Record<string, unknown>
@@ -343,6 +344,7 @@ export function checkRule(rule: unknown, outside: Outside = {}): Checked {
         if (group !== undefined && !outside.groups.includes(group)) say(here, `no group type "${group}": the game declares it in groups`)
       }
       if (step.when !== undefined) formula(`${here}.when`, step.when)
+      if (typeof step.target === 'string' && step.target.startsWith('@')) formula(`${here}.target`, step.target.slice(1))
 
       const oneOf = (...keys: string[]) => {
         if (keys.filter((key) => step[key] !== undefined).length !== 1) say(here, `needs exactly one of ${keys.join(', ')}`)
@@ -386,6 +388,11 @@ export function checkRule(rule: unknown, outside: Outside = {}): Checked {
           }
           if (step.add !== undefined) formula(`${here}.add`, step.add)
           if (step.explode !== undefined) formula(`${here}.explode`, step.explode)
+          if (step.times !== undefined) formula(`${here}.times`, step.times)
+          if (typeof step.dice === 'string') {
+            const named = /d\{([A-Za-z_][\w.-]*)\}$/.exec(step.dice)?.[1]
+            if (named) formula(`${here}.dice`, named)
+          }
           if (step.area !== undefined) area(`${here}.area`, step.area)
           if (step.as !== undefined && !isName(step.as)) say(here, '"as" must be a name')
           if (step.by !== undefined && step.by !== 'player' && step.by !== 'gm') say(here, '"by" must be player or gm')
@@ -472,6 +479,15 @@ export function checkRule(rule: unknown, outside: Outside = {}): Checked {
           if (step.options !== undefined &&
             (!Array.isArray(step.options) || step.options.length < 2 || !step.options.every(isName))) {
             say(here, 'needs at least two options')
+          }
+          if (step.offer !== undefined) {
+            if (!isObject(step.offer) || !Array.isArray(step.options)) say(here, '"offer" gives some of "options" a formula each')
+            else {
+              for (const [option, when] of Object.entries(step.offer)) {
+                if (!(step.options as unknown[]).includes(option)) say(here, `"offer" names "${option}", which is no option`)
+                formula(`${here}.offer.${option}`, when)
+              }
+            }
           }
           if (step.from !== undefined && !known(tables, String(step.from), 'tables')) say(here, `no table "${String(step.from)}"`)
           // An answer chosen from a table holds one of its rows, or one live instance of them, such as a clock.
@@ -608,6 +624,18 @@ export function checkRule(rule: unknown, outside: Outside = {}): Checked {
       }
     }
     if (action.area !== undefined) area(`${here}.area`, action.area)
+    // Aimed at any number of targets: `before` runs once, the effect once for each, then `then` with their number as `amount`.
+    if (action.many !== undefined) {
+      const many = action.many
+      if (!isObject(many)) say(here, 'many is { before?, then? }')
+      else {
+        unknown(`${here}.many`, many, ['before', 'then'])
+        for (const effect of Object.values(many)) {
+          effectName(`${here}.many`, effect)
+          startedHere.push(String(effect))
+        }
+      }
+    }
     // What the action is worth against a budget of its GameSet. It is for whoever writes the rules; play never reads it.
     if (action.points !== undefined) {
       const points = action.points

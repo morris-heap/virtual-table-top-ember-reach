@@ -59,7 +59,7 @@ interface Setup {
 /** A hero and a foe, with the turn handed straight to one of them. */
 function fight(active: 'hero' | 'foe', setup: Setup = {}): BattleState {
   const state = newBattle(engine, [
-    { id: 'hero', table: 'hero', row: 'custom', side: sides[0]!, at: 0, facing: 0 },
+    { id: 'hero', table: 'character', row: 'custom', side: sides[0]!, at: 0, facing: 0 },
     { id: 'foe', table: 'foe', row: setup.foeRow ?? 'unwoken-sentry', side: sides[1]!, at: 1, facing: 0 },
   ], sides)
   Object.assign(state.entities[0]!.values, { grit: 20 }, setup.hero)
@@ -104,7 +104,7 @@ describe('the Emberreach draft', () => {
   })
 
   it('has the limits of /data', () => {
-    const hero = draft.tables.hero.properties
+    const hero = draft.tables.character.properties
     expect([hero.might.min, hero.might.max, hero.grace.min, hero.grace.max]).toEqual(
       [character.attributeRange.min, character.attributeRange.max, character.attributeRange.min, character.attributeRange.max])
     expect(hero.melee.max).toBe(character.skillRank.maxAtLevel7)
@@ -326,8 +326,8 @@ describe('Heat from Wounds and legendary moments (core rules §6.6 and §6.11, V
       const cap = tokens.cap.base + level * tokens.cap.perLevel
       expect(read(engine, fight('hero', { hero: { level } }), openSpace, 'hero', 'chipCap')).toBe(cap)
     }
-    const hit = (chips: number) => hero(foeHits(fight('foe', { hero: { grit: 0, chips }, foeRow: 'drift-raider' }),
-      faces([2, 20], [1, 4], [1, 4], [1, 6]))).values.chips
+    const hit = (white: number) => hero(foeHits(fight('foe', { hero: { grit: 0, white }, foeRow: 'drift-raider' }),
+      faces([2, 20], [1, 4], [1, 4], [1, 6]))).values.white ?? 0
     expect(hit(0)).toBe(1)
     expect(hit(5)).toBe(6)
     expect(hit(6)).toBe(6)
@@ -368,7 +368,7 @@ describe('Heat from Wounds and legendary moments (core rules §6.6 and §6.11, V
 
   it('refuses a Surge while carrying an Oathbreak', () => {
     expect(offered(fight('hero', { hero: { oathbreaks: 1 } }))).not.toContain('oath-surge')
-    expect(draft.tables.hero.properties.oathbreaks.max).toBe(core.oathbreaks.max)
+    expect(draft.tables.character.properties.oathbreaks.max).toBe(core.oathbreaks.max)
   })
 })
 
@@ -418,7 +418,7 @@ describe('dice damage (core rules §6.4 and §7.1, VTTER-219)', () => {
 
   it('Stokes a chip on a Strong success, up to the cap', () => {
     const chips = (d20: number, have: number, ...dice: [number, number][]) =>
-      of(attack(faces([d20, 20], ...dice), { hero: { chips: have }, foe: tough }), 'hero').values.chips
+      of(attack(faces([d20, 20], ...dice), { hero: { white: have }, foe: tough }), 'hero').values.white ?? 0
     expect(chips(19, 0, [1, 8], [1, 8])).toBe(1)
     expect(chips(12, 0, [1, 8])).toBe(0)
     expect(chips(19, 6, [1, 8], [1, 8])).toBe(6)
@@ -458,7 +458,7 @@ describe('the table engine', () => {
 })
 
 describe('effects applied by hand, and the Spark counter', () => {
-  const able = { ember: 2, chips: 3, sparkStage: 3 }
+  const able = { ember: 2, white: 3, sparkStage: 3, talents: ['taunt'] }
   const offered = (state: BattleState) => offers(engine, state, openSpace, 'hero').map((o) => o.action)
   const countered = (state: BattleState) => setCondition(engine, state, openSpace, 'hero', 'countered', true, faces()).state
   const notes = (state: BattleState) => state.log.flatMap((l) => (l.kind === 'note' ? [l.text] : []))
@@ -488,7 +488,7 @@ describe('effects applied by hand, and the Spark counter', () => {
     const clean = use(state, 'bind-the-ember', faces([15, 20], [1, 4]))
     expect(rolls(clean).map((r) => r.dice)).toEqual([[15], [1]])
     expect(notes(clean)).toEqual(['Bind the Ember hits: you control the foe\'s next Move and Action.'])
-    expect(of(clean, 'hero').values.chips).toBe(0)
+    expect(of(clean, 'hero').values.white).toBe(0)
     // Countered, the two Perils make a d6: 15 + 3 − 6 = 12, a Glancing hit.
     const shut = use(countered(state), 'bind-the-ember', faces([15, 20], [6, 6]))
     expect(notes(shut)).toEqual(['Bind the Ember glances: its on-hit effect doesn\'t happen.'])
@@ -496,7 +496,7 @@ describe('effects applied by hand, and the Spark counter', () => {
 
   it('has the spell and talent of /data at their Ember', () => {
     const spell = creation.spellLists.Divine.find((s) => s.name === 'Mend Wounds')!
-    expect(draft.actions['mend-wounds'].cost.pay.ember).toBe(spell.ember)
+    expect(draft.actions['mend-wounds'].steps[0]).toMatchObject({ effect: 'spend-ember', with: { cost: spell.ember } })
     expect(JSON.stringify(callings.callings)).toContain(`"Taunt","cost":"Action · ${draft.actions.taunt.cost.pay.ember} Ember"`)
   })
 

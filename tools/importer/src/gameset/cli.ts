@@ -6,7 +6,7 @@
  * lock:    adds a lock entry for each new version file. Run it once, when you publish a version, and commit the file and
  *          its lock entry together. It never rewrites an entry.
  * publish: writes data/gamesets/<id>/versions/<version>.json from a draft and the GameSet's shared definitions
- *          (tools/importer/labels/shared/<id>.json). Then run lock.
+ *          (tools/importer/labels/shared/<id>.json), which `--whole` leaves out. Then run lock.
  */
 import { readPieceRules } from '../../../../app/src/engine/pieceRules.ts'
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -42,16 +42,18 @@ const materials = () => (json(at('data', 'materials.json')) as { materials: { id
 
 const [command, ...args] = process.argv.slice(2)
 if (command === 'publish') {
-  const [id, version, draftPath] = args
+  // `--whole`: the draft already holds everything, so the labeled shared definitions aren't copied in.
+  const whole = args.includes('--whole')
+  const [id, version, draftPath] = args.filter((a) => a !== '--whole')
   if (!id || !/^[a-z][a-z0-9-]*$/.test(id) || !version || !VERSION.test(version) || !draftPath) {
-    throw new Error('usage: npm run gameset -- publish <id> <edition.patch> <draft.json>')
+    throw new Error('usage: npm run gameset -- publish <id> <edition.patch> <draft.json> [--whole]')
   }
   const sharedPath = at('tools', 'importer', 'labels', 'shared', `${id}.json`)
-  if (!existsSync(sharedPath)) throw new Error(`No shared definitions for ${id} in tools/importer/labels/shared/`)
+  if (!whole && !existsSync(sharedPath)) throw new Error(`No shared definitions for ${id} in tools/importer/labels/shared/`)
   const target = join(gameSetsDir, id, 'versions', `${version}.json`)
   const draft = json(resolve(draftPath)) as Record<string, unknown>
   if (draft.gameSet !== id || draft.version !== version) throw new Error(`The draft must say "gameSet": "${id}" and "version": "${version}"`)
-  const { definition, problems, warnings = [] } = publishVersion(draft, json(sharedPath) as SharedFile, { materials: materials(), exists: existsSync(target) })
+  const { definition, problems, warnings = [] } = publishVersion(draft, whole ? null : json(sharedPath) as SharedFile, { materials: materials(), exists: existsSync(target) })
   for (const problem of problems) console.error(problem)
   for (const warning of warnings) console.warn(`warning: ${warning}`)
   if (definition) {

@@ -206,6 +206,11 @@ export class Run {
         const list = this.walk(args[0]!, ctx)
         if (!Array.isArray(list)) throw new RuleError('count() reads a list')
         if (args.length === 1) return list.length
+        // count(list, value): the entries of a list of row ids that are the value.
+        if (args.length === 2) {
+          const value = this.walk(args[1]!, ctx)
+          return list.filter((entry) => entry === value).length
+        }
         // count(list, column, value): the rows of a table Property whose column holds the value.
         const column = String(this.walk(args[1]!, ctx))
         const value = this.walk(args[2]!, ctx)
@@ -324,6 +329,11 @@ export class Run {
       return [ctx.target]
     }
     if (target === 'actor') return ctx.actor ? [ctx.actor] : []
+    // `@name` is the Entity whose id the name holds, such as whoever staked a token on this roll.
+    if (target.startsWith('@')) {
+      const id = this.evaluate(target.slice(1), ctx)
+      return this.state.entities.filter((e) => e.inPlay && e.id === id)
+    }
     if (target === 'side') {
       const side = this.prop(ctx.self, 'side')
       return this.state.entities.filter((e) => e.inPlay && this.prop(e, 'side') === side)
@@ -396,7 +406,18 @@ export class Run {
         return
       }
       case 'remove': {
-        if (step.condition === undefined) throw new RuleError('Not supported yet: removing a feature or a row')
+        if (step.property !== undefined) {
+          // The first row whose columns all hold the values given.
+          const property = String(step.property)
+          const match = Object.entries(step.row as Record<string, unknown>).map(([column, cell]) => [column, this.valueOf(cell, ctx)] as const)
+          for (const e of this.targets(step, ctx)) {
+            const rows = this.stored(e, property) as RowValues[]
+            const at = rows.findIndex((row) => match.every(([column, value]) => row[column] === value))
+            if (at >= 0) this.write(e, property, rows.filter((_, i) => i !== at))
+          }
+          return
+        }
+        if (step.condition === undefined) throw new RuleError('Not supported yet: removing a feature')
         const name = String(step.condition)
         for (const e of this.targets(step, ctx)) this.removeCondition(e, name)
         return
@@ -429,8 +450,13 @@ export class Run {
           }
           ctx.locals.set(as, answer)
         } else if (Array.isArray(step.options)) {
-          const options = step.options as string[]
-          const answer = this.answer({ kind: 'option', entity: ctx.self.id, as, options })
+          // `offer` leaves an option out while its formula is false, such as a colour of token nobody holds.
+          const offer = (step.offer ?? {}) as Record<string, unknown>
+          const options = (step.options as string[]).filter((o) => offer[o] === undefined || this.truthy(offer[o], ctx))
+          if (!options.length) throw new RuleError(`There is nothing to choose for ${as}`)
+          // With `offer`, a single option left is no choice, so nobody is asked.
+          const answer = step.offer !== undefined && options.length === 1 ? options[0]!
+            : this.answer({ kind: 'option', entity: ctx.self.id, as, options })
           if (typeof answer !== 'string' || !options.includes(answer)) throw new RuleError(`${as} is one of ${options.join(', ')}`)
           ctx.locals.set(as, answer)
         } else throw new RuleError('Not supported yet: asking for a row')
@@ -476,12 +502,14 @@ export class Run {
 
   /** `2d6`, `d6` or `n d6`, where a name counts the dice, or a name that holds any of these. */
   private parseDice(spec: string, ctx: Ctx): { count: number; sides: number } {
-    const dice = /^(?:(\d+)|([A-Za-z_][\w.-]*) )?d(\d+)$/
+    const dice = /^(?:(\d+)|([A-Za-z_][\w.-]*) )?d(\d+|\{[A-Za-z_][\w.-]*\})$/
     // Or a name that holds dice, such as a column of the row an Entity refers to.
     const m = dice.exec(spec) ?? (/^[A-Za-z_][\w.-]*$/.test(spec) ? dice.exec(String(this.evaluate(spec, ctx))) : null)
     if (!m) throw new RuleError(`Not supported yet: dice "${spec}"`)
     const count = m[1] !== undefined ? Number(m[1]) : m[2] !== undefined ? this.number(m[2], ctx) : 1
-    return { count, sides: Number(m[3]) }
+    // `d{name}` reads the sides from a value, such as how many tokens are left to draw from.
+    const sides = m[3]!.startsWith('{') ? this.number(m[3]!.slice(1, -1), ctx) : Number(m[3])
+    return { count, sides }
   }
 
   private roll(step: Step, ctx: Ctx) {
@@ -489,6 +517,8 @@ export class Run {
     if (step.check !== undefined && !check) throw new RuleError(`No DiceCheck "${String(step.check)}"`)
     const spec = String(check?.dice ?? step.dice)
     let { count, sides } = this.parseDice(spec, ctx)
+    // `times` rolls the whole of the dice that many times over, such as one more die for each token spent.
+    if (step.times !== undefined) count *= Math.max(0, this.number(step.times, ctx))
 
     // Modifiers on this check, and on every check with one of its traits.
     const ons = check ? [`roll:${String(step.check)}`, ...(check.traits ?? []).map((t) => `trait:${t}`)] : []

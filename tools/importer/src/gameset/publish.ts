@@ -21,18 +21,18 @@ const isObject = (value: unknown): value is Obj => typeof value === 'object' && 
  * The version file a draft and its GameSet's shared definitions make, or the problems that stop it. `exists` says the
  * version is already published, since a published version never changes.
  */
-export function publishVersion(draft: unknown, shared: SharedFile, context: Context & { exists: boolean }): Published {
+export function publishVersion(draft: unknown, shared: SharedFile | null, context: Context & { exists: boolean }): Published {
   const problems: string[] = []
   if (!isObject(draft)) return { problems: ['the draft must be an object'] }
-  if (shared.license !== OWN_WORK) {
+  if (shared && shared.license !== OWN_WORK) {
     problems.push(`${shared.sourceId} is not our own work, so it is never published: only labels are kept for it`)
   }
-  if (shared.sourceId !== draft.gameSet) problems.push(`the shared definitions are ${shared.sourceId}'s, but the draft is ${String(draft.gameSet)}`)
+  if (shared && shared.sourceId !== draft.gameSet) problems.push(`the shared definitions are ${shared.sourceId}'s, but the draft is ${String(draft.gameSet)}`)
   if (context.exists) problems.push(`${String(draft.gameSet)} ${String(draft.version)} is already published, and a version never changes: publish a new one`)
   if (problems.length) return { problems }
 
   const definition: Obj = structuredClone(draft)
-  for (const [section, entries] of Object.entries(sharedDefinition(shared))) {
+  for (const [section, entries] of Object.entries(shared ? sharedDefinition(shared) : {})) {
     if (!isObject(entries)) continue
     const into = isObject(definition[section]) ? definition[section] : {}
     for (const [name, entry] of Object.entries(entries)) {
