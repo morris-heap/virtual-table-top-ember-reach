@@ -2,7 +2,7 @@
 // now, and taking an action. The `card-hands` turn order is in cards.ts and shares the rest. Every function is pure: it takes a state and an injected RNG and returns a new state, or a
 // question to answer first, with the state unchanged. Nothing here names any one game.
 
-import { type ActionDef, type Engine, rowOf } from './load.ts'
+import { type ActionDef, type Engine, gameDecl, rowOf } from './load.ts'
 import { type Ctx, Pause, Run, RuleError } from './run.ts'
 import type { ActionRequest, Answer, BattleState, Entity, Local, Outcome, Rng, Space, Value } from './types.ts'
 
@@ -207,6 +207,21 @@ export function setCondition(engine: Engine, state: BattleState, space: Space, e
   })
 }
 
+/**
+ * Whoever runs the table sets a Property by hand, an Entity's or (with no Entity) the game's, such as a setting chosen
+ * before a battle. `changed:` handlers run as they would for a rule.
+ */
+export function setValue(engine: Engine, state: BattleState, space: Space, entity: string | null, property: string, value: Value,
+  rng: Rng, answers: Answer[] = []): Outcome {
+  return attempt(engine, state, space, rng, answers, (run) => {
+    if (entity !== null) return run.write(run.entity(entity), property, value)
+    const decl = gameDecl(engine, property)
+    if (!decl) throw new RuleError(`No game Property "${property}"`)
+    if (decl.options && !decl.options.includes(String(value))) throw new RuleError(`${property} is one of ${decl.options.join(', ')}`)
+    run.state.game[property] = value
+  })
+}
+
 // --- Actions ---
 
 /** One way to take an action now: for which row of an `each`, who it may target, and which dice of the pool can pay. */
@@ -219,7 +234,9 @@ export interface Offer {
   dice: number[] | null
 }
 
-const readsTarget = (action: ActionDef) => [action.when ?? '', JSON.stringify(action.steps ?? [])].some((text) => /\btarget\b/.test(text))
+const readsTarget = (action: ActionDef) => action.many !== undefined
+  // A step's `target` key is where it lands, not a reason to ask for one: only what names the target does.
+  || [action.when ?? '', JSON.stringify(action.steps ?? []).replaceAll('"target":', '')].some((text) => /\btarget\b/.test(text))
 
 function context(run: Run, action: ActionDef, self: Entity, row?: string): Ctx {
   const locals = new Map<string, Local>()
@@ -234,7 +251,7 @@ function context(run: Run, action: ActionDef, self: Entity, row?: string): Ctx {
 const limitKey = (entity: string, action: string, row?: string) => `${entity}|${action}|${row ?? ''}`
 
 /** The limits counted here. A battle is one scene at most, and a session outlasts it: hand its count to the next battle. */
-const LONG_LIMITS = ['battle', 'scene', 'session']
+const LONG_LIMITS = ['round', 'battle', 'scene', 'session']
 
 /** Whoever runs the table ends a scene or a session: what was limited per that may be used again. */
 export function endLimit(state: BattleState, per: string): BattleState {
@@ -311,9 +328,12 @@ export function act(engine: Engine, state: BattleState, space: Space, request: A
   return attempt(engine, state, space, rng, answers, (run) => {
     const offer = offersIn(run, request.entity).find((o) => o.action === request.action && o.row === request.row)
     if (!offer) throw new RuleError(`${request.action} isn't possible now`)
-    if (offer.targets && !offer.targets.includes(request.target ?? '')) throw new RuleError('That target is out of reach')
-    if (offer.dice && !offer.dice.includes(request.die ?? -1)) throw new RuleError('That die can\'t pay for it')
     const action = engine.actions[request.action]!
+    const aimed = action.many ? request.targets ?? [] : [request.target ?? '']
+    if (offer.targets && (!aimed.length || new Set(aimed).size !== aimed.length || aimed.some((t) => !offer.targets!.includes(t)))) {
+      throw new RuleError('That target is out of reach')
+    }
+    if (offer.dice && !offer.dice.includes(request.die ?? -1)) throw new RuleError('That die can\'t pay for it')
     if (run.state.turn.only && action.timing !== 'any-time') run.state.turn.only.spent = true
     const self = run.entity(request.entity)
     run.log({
@@ -335,10 +355,15 @@ export function act(engine: Engine, state: BattleState, space: Space, request: A
       const counted = per === 'turn' ? run.state.uses : ((run.state.used ??= {})[per] ??= {})
       counted[key] = (counted[key] ?? 0) + 1
     }
-    const ctx = context(run, action, self, request.row)
-    if (offer.targets) ctx.target = run.entity(request.target!)
-    if (action.effect) run.applyEffect(action.effect, ctx)
-    else run.runSteps(action.steps ?? [], ctx)
+    const fresh = () => context(run, action, self, request.row)
+    const perform = (ctx: Ctx) => (action.effect ? run.applyEffect(action.effect, ctx) : run.runSteps(action.steps ?? [], ctx))
+    if (action.many?.before) run.applyEffect(action.many.before, fresh())
+    for (const id of offer.targets ? aimed : [undefined]) {
+      const ctx = fresh()
+      if (id !== undefined) ctx.target = run.entity(id)
+      perform(ctx)
+    }
+    if (action.many?.then) run.applyEffect(action.many.then, { ...fresh(), amount: aimed.length })
   })
 }
 

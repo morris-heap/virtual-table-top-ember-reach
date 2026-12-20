@@ -138,6 +138,7 @@ function outranks(run: Run, sleeved: { hand: Hand; card: string }, other: { hand
 function startRound(run: Run) {
   const cards = run.state.cards!
   cards.hands = dealHands(run, cards.hands)
+  delete run.state.used?.round
   for (const e of run.state.entities) run.emit('start-of-round', e)
   run.settle()
   run.log({ kind: 'round', round: run.state.turn.round })
@@ -515,6 +516,8 @@ export function beginBonus(engine: Engine, state: BattleState, space: Space, ent
     run.state.turn.active = entity
     run.state.turn.only = { trait: config(engine).bonusTrait!, spent: false }
     run.state.uses = {}
+    // So a rule can give the bonus action what a turn would, without the rest of a turn's start.
+    run.emit('start-of-bonus', run.entity(entity))
   })
 }
 

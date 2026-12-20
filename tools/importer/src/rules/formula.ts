@@ -24,7 +24,7 @@ export const FUNCTIONS: Record<string, number[] | 'many'> = {
   abs: [1],
   if: [3],
   lookup: [2, 3],
-  count: [1, 3],
+  count: [1, 2, 3],
   has: [1, 2],
   // Places on the map, worked out by the app's code (ADR 0014, point 11; VTTER-133). Each takes two Entities, except
   // terrain, which takes an Entity and a map Property: is it in the Entity's hex?

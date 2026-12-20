@@ -151,6 +151,8 @@ export interface ActionRequest {
   action: string
   row?: string
   target?: string
+  /** The targets of an action that takes several (`many`). */
+  targets?: string[]
   /** Index into the pool, when the action pays with a die. */
   die?: number
 }
