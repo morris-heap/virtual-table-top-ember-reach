@@ -202,7 +202,7 @@ describe('a made-up GameSet', () => {
       menu: none, villainMenu: none, loot: { label: 'x' }, session: { label: 'Muster' },
     })
     const out = applyTokens(other, { action: 'bet', characterId: A, colour: 'brass', result: 'lost' }, table({ held: { [A]: { brass: 1 } }, atTable: [A], pot: 0 }))
-    expect(out).toMatchObject({ pot: 2, what: 'Wager (brass) lost' })
+    expect(out).toMatchObject({ pot: 2, what: 'Wager (brass) lost to Trouble' })
     expect(liveDefinition('testset').table[0].id).toBe('trouble')
   })
 

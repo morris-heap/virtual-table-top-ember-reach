@@ -1938,6 +1938,7 @@
             },
             {
               "id": "wounds",
+              "logGain": "took a Wound",
               "label": "Wounds",
               "type": "list",
               "options": [

@@ -262,7 +262,8 @@ export function describeChange(change: LiveChangeRequest, characterName?: string
 
 /**
  * What a socket is told: only that something changed, never what. `changed` carries the new change number, so a page
- * that already has it fetches nothing; `roster` means the Game itself changed (a member or a character), so reload it.
+ * that already has it fetches nothing; `roster` means the Game itself changed (a member or a character), so reload it;
+ * `log` means the table log has something new (VTTER-88).
  */
-export type LiveNudge = { type: 'changed'; rev: number } | { type: 'roster' }
+export type LiveNudge = { type: 'changed'; rev: number } | { type: 'roster' } | { type: 'log' }
 

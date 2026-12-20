@@ -8,6 +8,7 @@ import type { APIGatewayProxyEventV2 } from 'aws-lambda'
 import { cognitoVerifier } from './auth.ts'
 import { handle, type Deps } from './handler.ts'
 import { DynamoChatStore } from './chat-store.ts'
+import { DynamoLogStore } from './log-store.ts'
 import { DynamoFriendStore } from './friend-store.ts'
 import { DynamoGameStore } from './game-store.ts'
 import { DynamoConnectionStore, DynamoLiveStore } from './live-store.ts'
@@ -44,6 +45,7 @@ const deps: Deps = {
   games: new DynamoGameStore(db, table),
   friends: new DynamoFriendStore(db, table),
   chat: new DynamoChatStore(db, table),
+  log: new DynamoLogStore(db, table),
   presence: new DynamoPresenceStore(db, table),
   live: {
     store: new DynamoLiveStore(db, table),

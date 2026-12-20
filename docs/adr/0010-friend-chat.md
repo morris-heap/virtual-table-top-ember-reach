@@ -75,12 +75,25 @@ no voice or video (scope lock, 2026-11-25), so this is text between two friends 
   because a Game's members aren't all friends, and it needs its own rules for who can read it. *Chosen on 2026-12-15:
   see below.*
 
-## Update 2026-12-15: chat at a Game's table (not built)
+## Update 2026-12-15: chat at a Game's table
 
 [Decision](../decisions/2026-12-15-game-table-chat.md), VTTER-88. Every member of a Game can chat at its table, friends
 or not. The access rule is **membership**, checked through the caller's member pointer on every call, as for every
-other Game read ([ADR 0006](0006-games.md)); a non-member gets the same 404. One thread per Game, shown in the table log
-with roll cards. It keeps this ADR's limits (plain text, 1000 characters, the per-sender rate limit, expiry by `ttl`,
-numbers in `data/chat.json`) and its shape on the way out (no `sub`, no partition key). The GM can hide a message. The
-thread's key and where it is stored (likely under the Game, keyed by the Game id) are chosen when VTTER-88 is built.
-Friend chat is unchanged.
+other Game read ([ADR 0006](0006-games.md)); a non-member gets the same 404. Friend chat is unchanged.
+
+- **One log per Game**, holding members' messages and table events (token actions, a gain a GameSet words with `logGain`,
+  a stage change, the end of the adventure). Items are `ownerId: table#<gmId>#<gameId>`, `id: log#<ISO time>#<8 hex>`,
+  `kind: log`. The GM's id is in the key so that someone who later makes a Game with a deleted Game's id reads nothing.
+- **Routes:** `GET /games/:id/log[?before=]`, `POST /games/:id/log` (`{ text }`), `PUT /games/:id/log`
+  (`{ id, hidden }`, GM only). Only `Query` and `UpdateItem`, so no new IAM action.
+- **On the way out** an entry is `{ id, type, mine, author, text, createdAt, hidden? }`: no `sub`, no partition key. A
+  hidden message keeps its place, but only the GM gets its text. Events can't be hidden. `author` is the display name
+  (or player ID) as it was when written.
+- **Limits** are friend chat's (`data/chat.json`): 1000 characters, pages of 50, the same per-sender counter (shared, so
+  20 a minute across both), and expiry by `ttl` after 90 days, events included.
+- **Delivery:** the live table's socket sends `{ "type": "log" }` with no content, and each page reads the newest page
+  again. Without a socket it reads at each heartbeat.
+- **Events never name anything GM-only** (a scene's title or id), because every member reads them. An event is written
+  after its change is saved; if that write fails the change stands and the log misses a line.
+- **Roll cards aren't built:** nothing rolls inside a Game yet (VTTER-228).
+- **Known limit:** hiding a message older than the newest page reaches an open page only when it is reloaded.

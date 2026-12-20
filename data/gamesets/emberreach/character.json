@@ -17,7 +17,7 @@
       { "id": "grit", "label": "Grit", "type": "count", "max": "grit", "start": "max" },
       { "id": "ember", "label": "Ember", "type": "count", "max": "ember", "start": "max" },
       {
-        "id": "wounds", "label": "Wounds", "type": "list", "options": "core.json#attributes", "blank": true,
+        "id": "wounds", "logGain": "took a Wound", "label": "Wounds", "type": "list", "options": "core.json#attributes", "blank": true,
         "length": "character.json#woundSlots.max", "max": "woundSlots", "start": "sheet", "writeBack": "list"
       },
       { "id": "deathFails", "label": "Death roll failures", "type": "count", "limit": "character.json#deathRollFailures" },

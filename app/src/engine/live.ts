@@ -55,7 +55,7 @@ export function withChanges(view: LiveView, changes: LiveChange[]): LiveView {
 }
 
 /** What the page does about a message on its socket. A message carries no state, only that something changed. */
-export type SocketAction = 'fetch-live' | 'reload-game' | 'none'
+export type SocketAction = 'fetch-live' | 'reload-game' | 'fetch-log' | 'none'
 
 export function socketAction(data: unknown, rev: number | null): SocketAction {
   if (typeof data !== 'string') return 'none'
@@ -68,6 +68,7 @@ export function socketAction(data: unknown, rev: number | null): SocketAction {
   if (!msg || typeof msg !== 'object') return 'none'
   const m = msg as { type?: unknown; rev?: unknown }
   if (m.type === 'roster') return 'reload-game'
+  if (m.type === 'log') return 'fetch-log'
   // A change this page already has (its own, echoed back) needs no second read.
   if (m.type === 'changed') return typeof m.rev === 'number' && rev !== null && m.rev <= rev ? 'none' : 'fetch-live'
   return 'none'

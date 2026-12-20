@@ -4,8 +4,9 @@ import tokens from '../../data/gamesets/emberreach/tokens.json'
 import { describe, expect, it } from 'vitest'
 import core from '../../data/core.json'
 import type { GameRecord } from '../src/game.ts'
-import { handle, type CharacterStore, type Deps, type GameStore, type LiveStore, type ProfileStore } from '../src/handler.ts'
+import { handle, type CharacterStore, type Deps, type GameStore, type LiveStore, type LogStore, type ProfileStore } from '../src/handler.ts'
 import { maximaOf, type LiveNudge, type LiveState } from '../src/live.ts'
+import type { LogRecord } from '../src/table-log.ts'
 import type { ProfileRecord } from '../src/profile.ts'
 import { parseSheet, type CharacterRecord } from '../src/sheet.ts'
 import type { WriteBackPatch } from '../src/write-back.ts'
@@ -102,10 +103,36 @@ function world({ socketUrl = SOCKET as string | null } = {}) {
   }
   const nudges: { gameId: string; memberIds: string[]; message: LiveNudge }[] = []
 
+  // The table log (VTTER-88), kept like DynamoLogStore: by GM and Game, ids that sort by time.
+  const logged = new Map<string, LogRecord[]>()
+  let logSeq = 0
+  let logFull = false
+  let logBroken = false
+  const entries = (gm: string, id: string) => logged.get(`${gm}/${id}`) ?? []
+  const append = async (gm: string, id: string, type: LogRecord['type'], from: string, author: string, text: string) => {
+    if (logBroken) throw new Error('the log is down')
+    const at = new Date(Date.UTC(2026, 11, 19, 12, 0, logSeq++)).toISOString()
+    const record = { id: `${at}#abcdef01`, type, from, author, text, createdAt: at, hidden: false }
+    logged.set(`${gm}/${id}`, [...entries(gm, id), record])
+    return record
+  }
+  const logStore: LogStore = {
+    list: async (gm, id, before) => ({ entries: entries(gm, id).filter(e => !before || e.id < before), hasMore: false }),
+    send: async (gm, id, from, author, text) => (logFull ? null : append(gm, id, 'message', from, author, text)),
+    add: append,
+    setHidden: async (gm, id, entryId, hidden) => {
+      const found = entries(gm, id).find(e => e.id === entryId && e.type === 'message')
+      if (!found) return null
+      found.hidden = hidden
+      return found
+    },
+  }
+
   const deps: Deps = {
     store, profiles: profileStore, games: gameStore, presence: { beat: async () => {}, presenceOf: async () => ({}) },
     adventures: {} as never, maps: {} as never, friends: {} as never, chat: {} as never, portraits: {} as never,
     live: { store: liveStore, nudge: async (gameId, memberIds, message) => { nudges.push({ gameId, memberIds, message }) }, socketUrl },
+    log: logStore,
     allowedOrigins: [ORIGIN],
     verifyToken: async t => (t.startsWith('token-') ? t.slice(6) : null),
   }
@@ -120,6 +147,8 @@ function world({ socketUrl = SOCKET as string | null } = {}) {
   return {
     call, states, tickets, nudges, characters, pointers, chosen, addGame, writeBacks, profiles,
     characterSaves: () => characterSaves, race: () => { raceOnNextSave = true },
+    logLines: (id = G1) => entries(GM, id).map(e => e.text),
+    fillLog: () => { logFull = true }, breakLog: () => { logBroken = true },
     deps,
   }
 }
@@ -422,7 +451,7 @@ describe('POST /games/:id/live/end: the write-back (decision 2026-12-06, point 7
     expect(r.body.live.rev).toBe(3)
     expect(r.body.live.characters.find((h: { characterId: string }) => h.characterId === ANA_CHARACTER).state)
       .toMatchObject({ grit: anaMax.grit, conditions: [], wounds: ['Might'] })
-    expect(w.nudges.at(-1)!.message).toEqual({ type: 'changed', rev: 3 })
+    expect(w.nudges.map(n => n.message)).toContainEqual({ type: 'changed', rev: 3 })
     expect(w.characterSaves()).toBe(0)
   })
 
@@ -581,7 +610,7 @@ describe('POST /games/:id/live: tokens (VTTER-217)', () => {
     expect(r.status).toBe(200)
     expect(r.body.table.dread).toBe(2 * core.dread.startPerPlayer + 1)
     expect(r.body.tokens.lost.white).toBe(1)
-    expect(r.body.lastChange.what).toBe('Ash: Bet (white) lost')
+    expect(r.body.lastChange.what).toBe('Ash: Bet (white) lost to Dread')
   })
 
   it('refuses what can’t be done with 400, a stranger with 404 and a stale number with 409', async () => {
@@ -590,5 +619,94 @@ describe('POST /games/:id/live: tokens (VTTER-217)', () => {
     expect((await post(w, EVE, 0, { action: 'loot' })).status).toBe(404)
     expect((await post(w, GM, 7, { action: 'session' })).status).toBe(409)
     expect(w.states.size).toBe(0)
+  })
+})
+
+describe('the table log (VTTER-88)', () => {
+  const post = (w: ReturnType<typeof world>, who: string, rev: number, tokens: object) => w.call('POST', `/games/${G1}/live`, who, { rev, tokens })
+  const say = (w: ReturnType<typeof world>, who: string, text: unknown, game = G1) => w.call('POST', `/games/${game}/log`, who, { text })
+  const read = (w: ReturnType<typeof world>, who: string) => w.call('GET', `/games/${G1}/log`, who)
+  const hide = (w: ReturnType<typeof world>, who: string, id: string, hidden: unknown = true) =>
+    w.call('PUT', `/games/${G1}/log`, who, { id, hidden })
+
+  it('lets members read each other’s messages, and says nothing of who they are but their name', async () => {
+    const w = world()
+    expect((await say(w, ANA, '  hello  ')).status).toBe(201)
+    const r = await read(w, BEN)
+    expect(r.body.entries).toEqual([expect.objectContaining({ type: 'message', mine: false, author: 'ana', text: 'hello' })])
+    expect(Object.keys(r.body.entries[0]).sort()).toEqual(['author', 'createdAt', 'id', 'mine', 'text', 'type'])
+    expect(r.text).not.toMatch(/sub-|table#/)
+    expect(w.nudges.at(-1)!.message).toEqual({ type: 'log' })
+  })
+
+  it('answers someone who isn’t a member the same 404 for every log route', async () => {
+    const w = world()
+    const { body } = await say(w, ANA, 'secret plan')
+    for (const res of [await read(w, EVE), await say(w, EVE, 'hi'), await hide(w, EVE, body.id), await say(w, ANA, 'hi', G2)]) {
+      expect(res.status).toBe(404)
+      expect(res.body).toEqual({ error: 'Game not found' })
+    }
+    expect(w.logLines()).toEqual(['secret plan'])
+  })
+
+  it('lets only the GM hide a message, and keeps its text from players', async () => {
+    const w = world()
+    const { body } = await say(w, ANA, 'rude words')
+    expect((await hide(w, ANA, body.id)).status).toBe(403)
+    expect((await hide(w, GM, body.id)).body).toMatchObject({ hidden: true, text: 'rude words' })
+    for (const who of [ANA, BEN]) {
+      const r = await read(w, who)
+      expect(r.body.entries[0]).toMatchObject({ hidden: true, text: '' })
+      expect(r.text).not.toContain('rude words')
+    }
+    expect((await read(w, GM)).body.entries[0].text).toBe('rude words')
+    expect((await hide(w, GM, body.id, false)).status).toBe(200)
+    expect((await read(w, BEN)).body.entries[0].text).toBe('rude words')
+  })
+
+  it('refuses bad text, ids and flags, too many messages and unknown entries', async () => {
+    const w = world()
+    expect((await say(w, ANA, '   ')).status).toBe(400)
+    expect((await say(w, ANA, 7)).status).toBe(400)
+    expect((await hide(w, GM, 'nope')).status).toBe(400)
+    expect((await hide(w, GM, '2026-12-19T12:00:00.000Z#00000000', 'yes')).status).toBe(400)
+    expect((await hide(w, GM, '2026-12-19T12:00:00.000Z#00000000')).status).toBe(404)
+    expect((await w.call('GET', `/games/${G1}/log?before=x`, ANA)).status).toBe(400)
+    expect((await w.call('DELETE', `/games/${G1}/log`, ANA)).status).toBe(405)
+    w.fillLog()
+    expect((await say(w, ANA, 'again')).status).toBe(429)
+  })
+
+  it('records the session’s draw, a lost bet going to Dread, the stage and the end, and names no scene', async () => {
+    const w = world()
+    await post(w, GM, 0, { action: 'session' })
+    expect(w.logLines()[0]).toMatch(/Ash drew \d.*Bryn drew \d/)
+    await post(w, ANA, 1, { action: 'bet', characterId: ANA_CHARACTER, colour: 'white', result: 'lost' })
+    expect(w.logLines()[1]).toBe('Ash: Bet (white) lost to Dread')
+    const staged = await w.call('POST', `/games/${G1}/live`, GM, { rev: 2, stage: { sceneId: 'caught-in-the-drift', mapId: null } })
+    expect(staged.status).toBe(200)
+    expect(w.logLines().at(-1)).toBe('The stage changed')
+    expect(w.logLines().join()).not.toContain('caught-in-the-drift')
+  })
+
+  it('logs a Wound taken, but not one healed or another value changing', async () => {
+    const w = world()
+    const set = (rev: number, values: object) => w.call('POST', `/games/${G1}/live`, ANA, { rev, character: { id: ANA_CHARACTER, set: values } })
+    await set(0, { grit: 1 })
+    await set(1, { wounds: ['Might'] })
+    await set(2, { wounds: [] })
+    expect(w.logLines()).toEqual(['Ash took a Wound'])
+  })
+
+  it('records the end of the adventure', async () => {
+    const w = world()
+    expect((await w.call('POST', `/games/${G1}/live/end`, GM, { rev: 0 })).status).toBe(200)
+    expect(w.logLines()).toEqual(['The adventure ended'])
+  })
+
+  it('keeps a saved change when the log can’t be written', async () => {
+    const w = world()
+    w.breakLog()
+    expect((await post(w, GM, 0, { action: 'session' })).status).toBe(200)
   })
 })

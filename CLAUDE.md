@@ -324,6 +324,11 @@ through GitHub OIDC (role `emberreach-github-deploy`, environment `aws`).
   the map on it; only the GM's view names the scene), and a request names values, never a result.
   `POST /games/:id/live/end` (GM only, VTTER-229) writes each character back as changes, once per `<gameId>#<runId>` key kept on
   the character (`writeBacks`, never sent), and so does a member leaving; an entry's `memberId` (a Cognito id) and `start` never leave the API.
+  **The table log** (VTTER-88, [ADR 0010](docs/adr/0010-friend-chat.md)) is one item per entry (`ownerId: table#<gmId>#<gameId>`,
+  `id: log#<ISO>#<hex>`, `kind: log`, `ttl`): members' messages and what `/games/:id/live` changed. `/games/:id/log` goes
+  through the member pointer; only the GM hides a message, and its text then reaches only the GM. **Every member reads an
+  event, so it never names a scene or anything GM-only.** An entry leaves only through `toLogView`, never its `from`. A
+  GameSet words what a rising value logs with `logGain` on a live property. A failed log write never fails the change.
   A **WebSocket API** (its own function, `api/src/live-lambda.ts`) only nudges: **never send game state over the socket**,
   so audiences stay filtered in the one REST read. A socket opens with a single-use ticket (`ownerId: _ticket`, `kind: ticket`)
   that only a member can get, never a Cognito token in a URL. Socket records are `conn#<gameId>` / `<connectionId>`

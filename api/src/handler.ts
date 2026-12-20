@@ -16,6 +16,7 @@ import { MAPS_PER_USER, parseMap, playerViewOfMap, type MapDraft, type MapRecord
 import { parsePortraitUpload, PORTRAIT, type PortraitStore } from './portrait.ts'
 import { onlineIds, type PresenceRecord } from './presence.ts'
 import { DISPLAY_NAME_MAX, isPlayerId, NAME_SEARCH, parseProfilePatch, type FoundPlayer, type ProfilePatch, type ProfileRecord } from './profile.ts'
+import { drawLine, gainLines, toLogView, type LogEntryType, type LogRecord } from './table-log.ts'
 import { friendSagaView, gameSetOfAdventure, parseSaga, sagaView, type OwnAdventure, type SagaDraft, type SagaRecord, type SagaSummary } from './saga.ts'
 import { leftPlayOnSave } from './left-play.ts'
 import { applyTokens, bagLeft, emptyPot, GM_ACTIONS, tokensDefinition } from './tokens.ts'
@@ -182,6 +183,20 @@ export interface ChatStore {
 }
 
 /**
+ * A Game's table log (VTTER-88, ADR 0010), keyed by the GM and the Game. The handler checks membership through the
+ * member pointer before every call, so the store never decides access.
+ */
+export interface LogStore {
+  /** The newest page, or the page before `before`, oldest first. */
+  list(gmId: string, gameId: string, before?: string): Promise<{ entries: LogRecord[]; hasMore: boolean }>
+  /** A member's message, or null when the sender is over the per-minute cap. */
+  send(gmId: string, gameId: string, from: string, author: string, text: string): Promise<LogRecord | null>
+  add(gmId: string, gameId: string, type: LogEntryType, from: string, author: string, text: string): Promise<LogRecord>
+  /** Null when there is no such message. */
+  setHidden(gmId: string, gameId: string, id: string, hidden: boolean): Promise<LogRecord | null>
+}
+
+/**
  * A Game's live state (VTTER-87, ADR 0017), stored in the GM's partition beside the Game. The handler checks
  * membership and who may change what before every call, so the store never decides access.
  */
@@ -224,6 +239,8 @@ export interface Deps {
   mythos?: MythosStore
   /** The live table (VTTER-87). Absent in tests that don't need it; its routes then answer 503. */
   live?: LiveDeps
+  /** The table log (VTTER-88). Absent in tests that don't need it: its routes answer 503 and nothing is logged. */
+  log?: LogStore
   portraits: PortraitStore
   allowedOrigins: string[]
   verifyToken: VerifyToken
@@ -486,6 +503,55 @@ async function nudge(deps: Deps, gameId: string, memberIds: string[], message: L
   }
 }
 
+/** The name the table log shows: the display name, or the public player ID for someone without one. */
+const logName = (p: ProfileRecord) => p.displayName || p.playerId
+
+/** Record what happened at the table. Like a nudge, a failure never fails the change that was already saved. */
+async function logEvents(deps: Deps, game: GameRecord, userId: string, author: ProfileRecord, lines: string[]) {
+  if (!deps.log || !lines.length) return
+  try {
+    for (const line of lines) await deps.log.add(game.ownerId, game.id, 'event', userId, logName(author), line)
+    await nudge(deps, game.id, game.memberIds, { type: 'log' })
+  } catch (err) {
+    console.error('Table log failed', err)
+  }
+}
+
+/**
+ * `/games/:id/log` (VTTER-88). The caller is already a member, checked through their member pointer. GET reads, POST says
+ * something, and PUT (GM only) hides or shows a message, named in the body: an entry id holds a '#', unsafe in a path.
+ */
+async function logRoute(req: Request, game: GameRecord, owner: string, deps: Deps, cors: Record<string, string>): Promise<Response> {
+  const log = deps.log
+  if (!log) throw new HttpError(503, 'The table log is not available here')
+  const gm = game.ownerId === owner
+
+  if (req.method === 'PUT') {
+    if (!gm) throw new HttpError(403, 'Only the Game Master can hide a message')
+    const body = await readJson(req)
+    const { id, hidden } = (body && typeof body === 'object' ? body : {}) as Record<string, unknown>
+    if (!isMessageId(id)) throw new HttpError(400, 'That is not a message id')
+    if (typeof hidden !== 'boolean') throw new HttpError(400, 'hidden must be true or false')
+    const entry = await log.setHidden(game.ownerId, game.id, id, hidden)
+    if (!entry) throw new HttpError(404, 'That message was not found')
+    await nudge(deps, game.id, game.memberIds, { type: 'log' })
+    return json(toLogView(entry, owner, gm), 200, cors)
+  }
+
+  if (req.method === 'GET') {
+    const before = new URL(req.url).searchParams.get('before')
+    if (before !== null && !isMessageId(before)) throw new HttpError(400, 'That is not a message id')
+    const page = await log.list(game.ownerId, game.id, before ?? undefined)
+    return json({ entries: page.entries.map(e => toLogView(e, owner, gm)), hasMore: page.hasMore }, 200, cors)
+  }
+  if (req.method !== 'POST') throw new HttpError(405, 'Method not allowed')
+  const text = parseMessage(await readJson(req))
+  const sent = await log.send(game.ownerId, game.id, owner, logName(await deps.profiles.getOrCreate(owner)), text)
+  if (!sent) throw new HttpError(429, 'You are sending messages too fast. Wait a moment.', { 'Retry-After': '30' })
+  await nudge(deps, game.id, game.memberIds, { type: 'log' })
+  return json(toLogView(sent, owner, gm), 201, cors)
+}
+
 /**
  * The characters at the table now: who brought each, and the live sheet it is read from. A character id brought by two members
  * (one of them copied the other's id) is left out for both, so neither can reach the other's live state through it.
@@ -714,12 +780,16 @@ async function liveRoute(req: Request, game: GameRecord, sub: 'ticket' | 'end' |
   const next: LiveState = { ...current, characters: { ...current.characters } }
   let characterName: string | undefined
   let tokenLine: string | undefined
+  // What the table log records of this change (VTTER-88).
+  let events: string[] = []
   if (change.kind === 'table') {
     if (!gm) throw new HttpError(403, 'Only the Game Master sets the table\'s values')
     next.table = applyTableSet(current.table, change.set)
   } else if (change.kind === 'stage') {
     if (!gm) throw new HttpError(403, 'Only the Game Master changes the stage')
     next.stage = { ...(await nextStage(change, game, deps)), rev: current.rev + 1 }
+    // Never the scene's title or id: every member reads the log.
+    events = [describeChange(change)]
   } else if (change.kind === 'tokens') {
     const gs = gameSetOfGame(game)
     const def = tokensDefinition(gs)!
@@ -747,6 +817,10 @@ async function liveRoute(req: Request, game: GameRecord, sub: 'ticket' | 'end' |
     next.pot = out.extra
     const name = characters.find(h => h.characterId === out.characterId)?.sheet.name
     tokenLine = name ? `${name}: ${out.what}` : out.what
+    const names = Object.fromEntries(characters.map(h => [h.characterId, h.sheet.name]))
+    const held = Object.fromEntries(Object.entries(current.characters).map(([id, c]) => [id, c.values[def.prop.id] as Record<string, number>]))
+    const drawn = req.action === 'session' ? drawLine(def, held, out.held, names) : ''
+    events = [drawn ? `${tokenLine}: ${drawn}` : tokenLine]
   } else {
     const character = characters.find(h => h.characterId === change.characterId)
     if (!character) throw new HttpError(404, 'That character is not at this table')
@@ -758,6 +832,7 @@ async function liveRoute(req: Request, game: GameRecord, sub: 'ticket' | 'end' |
     if (tokens?.prop.apart) elsewhere[tokens.prop.id] = (elsewhere[tokens.prop.id] ?? 0) + (current.pot?.apart ?? 0)
     next.characters[change.characterId] = applyCharacterSet(current.characters[change.characterId], change.set, maximaOf(character.sheet, gs), elsewhere, gs)
     characterName = character.sheet.name
+    events = gainLines(characterName, current.characters[change.characterId].values, next.characters[change.characterId].values, gs)
   }
   const me = await deps.profiles.getOrCreate(owner)
   const at = new Date().toISOString()
@@ -769,6 +844,7 @@ async function liveRoute(req: Request, game: GameRecord, sub: 'ticket' | 'end' |
     return conflict(currentState(await live.store.get(game.ownerId, game.id), game, characters))
   }
   await nudge(deps, game.id, game.memberIds, { type: 'changed', rev: next.rev })
+  await logEvents(deps, game, owner, me, events)
   return json(liveView(next, game, characters, owner), 200, cors)
 }
 
@@ -806,13 +882,14 @@ async function endRoute(req: Request, game: GameRecord, owner: string, live: Liv
     return conflict(currentState(await live.store.get(game.ownerId, game.id), game, characters))
   }
   await nudge(deps, game.id, game.memberIds, { type: 'changed', rev: next.rev })
+  await logEvents(deps, game, owner, me, ['The adventure ended'])
   // The sheets as the write-back left them, so the fresh table starts from them.
   const fresh = await tableCharacters(game, deps)
   return json({ characters: rows, live: liveView(currentState(next, game, fresh), game, fresh, owner) }, 200, cors)
 }
 
 /**
- * `/games`, `/games/public`, `/games/:id`, `/games/:id/live[/ticket|/end]` and `/games/:id/members/:playerId`. Every read goes
+ * `/games`, `/games/public`, `/games/:id`, `/games/:id/live[/ticket|/end]`, `/games/:id/log` and `/games/:id/members/:playerId`. Every read goes
  * through membership. A change to the Game itself nudges the table (`roster`), so open pages reload it.
  */
 async function gamesRoute(req: Request, parts: string[], owner: string, deps: Deps, cors: Record<string, string>): Promise<Response> {
@@ -892,6 +969,13 @@ async function gamesRoute(req: Request, parts: string[], owner: string, deps: De
     const game = await games.getForMember(owner, id)
     if (!game) throw new HttpError(404, 'Game not found')
     return await liveRoute(req, game, parts.length === 4 ? parts[3] as 'ticket' | 'end' : null, owner, deps, cors)
+  }
+
+  // /games/:id/log — the table log (VTTER-88). Members only, checked first.
+  if (parts[2] === 'log' && parts.length === 3) {
+    const game = await games.getForMember(owner, id)
+    if (!game) throw new HttpError(404, 'Game not found')
+    return await logRoute(req, game, owner, deps, cors)
   }
 
   // /games/:id/stage/map — the map on the stage (VTTER-222). Members only, checked first; a player gets the player view.

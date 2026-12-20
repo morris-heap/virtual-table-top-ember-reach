@@ -226,6 +226,25 @@ export interface ChatPage {
   hasMore: boolean
 }
 
+/** One entry in a Game's table log (VTTER-88): a member's message, or something that happened at the table. */
+export interface LogEntry {
+  /** `<ISO time>#<8 hex>`. Sorts by time, and is the cursor for `before`. */
+  id: string
+  type: 'message' | 'event'
+  mine: boolean
+  author: string
+  /** Empty for a player when the GM has hidden the message. */
+  text: string
+  createdAt: string
+  hidden?: boolean
+}
+
+export interface LogPage {
+  entries: LogEntry[]
+  /** Older entries exist before this page. */
+  hasMore: boolean
+}
+
 /** Your friends, requests that wait on you (`incoming`) and requests that wait on them (`outgoing`) (VTTER-73). */
 export interface FriendLists {
   friends: Friend[]
