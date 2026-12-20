@@ -1,0 +1,146 @@
+{
+  "$comment": "Emberreach's Callings (rules/core-rules.md §4, kits §7.3), in the order the pickers list them. sheet.json points its `calling` pick here. Change them with the rules (see CLAUDE.md).",
+  "callings": {
+    "Anchor": {
+      "grit": { "base": 12, "perLevel": 5 }, "ember": { "base": 2, "attribute": "Spirit" }, "armor": "heavy",
+      "skills": { "Melee": 2, "Athletics": 1 },
+      "signature": "Bulwark",
+      "signatureText": "As a Reaction, when an ally within reach is attacked, you take the hit instead and roll your own dodge with a Plunder.",
+      "talents": [
+        { "name": "Taunt", "cost": "Action · 1 Ember", "text": "One foe must target you on its next turn or take a Peril on every attack." },
+        { "name": "Shield Wall", "text": "Allies adjacent to you get +1 Dodge." },
+        { "name": "Unbreakable", "text": "Once per rest, when you'd take a Wound, take it as 5 Grit damage instead." },
+        { "name": "Shove", "text": "When you hit, also push the target one zone or knock it prone." },
+        { "name": "Sentinel", "text": "Foes that leave your reach provoke a free attack." },
+        { "name": "Iron Oath", "text": "+2 Will, immune to fear while your Oath is active." }
+      ],
+      "kit": "Versatile weapon, shield, heavy armor", "shield": true
+    },
+    "Reachblade": {
+      "grit": { "base": 10, "perLevel": 4 }, "ember": { "base": 2, "attribute": "Grace" }, "armor": "light",
+      "skills": { "Melee": 2, "Athletics": 1 },
+      "signature": "Flurry",
+      "signatureText": "When you hit with a Strong success, make one extra attack right away (no Heat needed).",
+      "talents": [
+        { "name": "Riposte", "text": "When you dodge an attack with a Strong success, deal your weapon die in damage." },
+        { "name": "Twin Fang", "text": "Fight with two light weapons and roll both damage dice, keep the higher." },
+        { "name": "Blooded", "cost": "1 Ember", "text": "+1 weapon die of damage to a foe already below half Grit." },
+        { "name": "Dancer", "text": "Moving through foes' zones never provokes." },
+        { "name": "Executioner", "text": "Your critical range is 19–20." },
+        { "name": "Battle Trance", "cost": "Fast · 2 Ember", "text": "You get +1 Action until the end of the round." }
+      ],
+      "kit": "Two light weapons or one versatile weapon, light armor", "shield": false
+    },
+    "Rifter": {
+      "grit": { "base": 8, "perLevel": 3 }, "ember": { "base": 4, "attribute": "Lore" }, "armor": "none",
+      "skills": { "Spellcraft": 2, "Arcana": 1 },
+      "signature": "Arcane Casting",
+      "signatureText": "Casts Arcane spells with Lore. Starts with 3 spells and learns 1 per level.",
+      "casting": { "attribute": "Lore", "list": "Arcane", "startingSpells": 3, "perLevel": 1 },
+      "talents": [
+        { "name": "Overchannel", "text": "Add +1 spell die to a spell, but take a Peril on the cast." },
+        { "name": "Ember Shield", "cost": "Reaction · 1 Ember", "text": "+3 Dodge against one attack." },
+        { "name": "Twinned", "cost": "+1 Ember", "text": "Single-target spells can hit two targets." },
+        { "name": "Quiet Casting", "text": "Cast without words or gestures." },
+        { "name": "Ward-sense", "text": "Always sense magic within 10 m." },
+        { "name": "Familiar", "text": "A small ember-spirit scouts, carries, and can deliver touch spells." }
+      ],
+      "kit": "A focus (wand or orb), dagger, a spellbook, ink", "shield": false
+    },
+    "Flamekeeper": {
+      "grit": { "base": 9, "perLevel": 4 }, "ember": { "base": 4, "attribute": "Spirit" }, "armor": "medium",
+      "skills": { "Spellcraft": 2, "Medicine": 1 },
+      "signature": "Divine Casting",
+      "signatureText": "Casts Divine spells with Spirit. Starts with 3 spells and learns 1 per level. Always has Mend Wounds.",
+      "casting": { "attribute": "Spirit", "list": "Divine", "startingSpells": 3, "perLevel": 1, "always": ["Mend Wounds"] },
+      "talents": [
+        { "name": "Sanctuary", "cost": "Action · 2 Ember", "text": "Your zone becomes holy ground. Foes there take a Peril until your next turn." },
+        { "name": "Stitch the Soul", "text": "During a rest, remove 1 extra Wound from one ally." },
+        { "name": "Searing Faith", "text": "Your melee hits deal +1d4 fire damage." },
+        { "name": "Last Rites", "cost": "Reaction · 2 Ember", "text": "An ally about to be taken Down stays at 1 Grit instead." },
+        { "name": "Beacon", "text": "Shed holy light. Soulless foes take a Peril against you." },
+        { "name": "Shared Burden", "text": "When you heal someone, you also heal half that amount." }
+      ],
+      "kit": "A mace or staff, shield, medium armor, a holy symbol, bandages (3 uses: +1d6 Grit)", "shield": true
+    },
+    "Driftchaser": {
+      "grit": { "base": 9, "perLevel": 4 }, "ember": { "base": 2, "attribute": "Wits" }, "armor": "light",
+      "skills": { "Ranged": 2, "Survival": 1 },
+      "signature": "Quarry",
+      "signatureText": "Mark one foe per scene. You get a Plunder on all Tests against it and always know where it is.",
+      "talents": [
+        { "name": "Volley", "cost": "Action · 1 Ember", "text": "Attack every foe in one zone with a single roll." },
+        { "name": "Trapper", "text": "During a rest, set 2 traps. Each deals 2d6 and roots its victim in place." },
+        { "name": "Ghost Step", "text": "Stealth in the wilds always gets a Plunder." },
+        { "name": "Animal Companion", "text": "A hawk, hound, or wolf that acts on your turn." },
+        { "name": "Pinning Shot", "text": "When you hit, the target's Speed drops to 0 until its next turn." },
+        { "name": "Dead Reckoning", "text": "The party never gets lost and gains +1 Supply die step when traveling." },
+        { "name": "Wayreader", "text": "A Wayflame in your hands never flickers out in storms, and you can tell roughly how big and how far the island is that it leans toward." },
+        { "name": "Current Rider", "text": "You can read and ride sky currents. Out of combat, you find a safe current route whenever one exists. In combat, your Moves in open air or at sea cover 1 extra zone." },
+        { "name": "Heart-sense", "text": "Once you have touched an island's heart, you always know which way that island lies, as if you held its Tether." }
+      ],
+      "kit": "Bow and 20 arrows, light weapon, light armor, a snare kit, a Wayflame lantern", "shield": false
+    },
+    "Silvertongue": {
+      "grit": { "base": 8, "perLevel": 3 }, "ember": { "base": 3, "attribute": "Presence" }, "armor": "light",
+      "skills": { "Persuade": 2, "Deceive": 1, "Stealth": 1 },
+      "signature": "Opening",
+      "signatureText": "Once per round, when you hit a foe that an ally is next to, or one that hasn't acted yet, add +2d6 damage.",
+      "talents": [
+        { "name": "Inspire", "cost": "Reaction · 1 Ember", "text": "Give an ally a Plunder on any Test." },
+        { "name": "Silver Song", "cost": "Fast · 2 Ember", "text": "All allies in your zone recover 1d6 Grit." },
+        { "name": "Cutpurse", "text": "Sleight Tests to steal or plant items always get a Plunder." },
+        { "name": "Mockery", "cost": "Action · 1 Ember", "text": "One foe takes a Peril on its next attack and must target you." },
+        { "name": "A Friend Everywhere", "text": "In any town, you know someone useful." },
+        { "name": "Vanish", "text": "Once per scene, after an attack, become hidden if any cover is nearby." }
+      ],
+      "kit": "Light weapon, light armor, a disguise kit, lockpicks, 1 vial of poison (+1d6, one hit)", "shield": false
+    },
+    "Kilnheart": {
+      "grit": { "base": 9, "perLevel": 4 }, "ember": { "base": 2, "attribute": "Might" }, "armor": "light",
+      "skills": { "Melee": 2, "Craft": 1 },
+      "signature": "Crucible",
+      "signatureText": "Once on your turn, without using your Action, pay 1 Ember and swallow a mineral you know. Its power lasts until the scene ends. You hold one at a time, so a new one replaces it. You know 3 minerals at level 1.",
+      "alchemy": { "startingMinerals": 3, "emberCost": 1, "extraMinerals": { "talent": "Wide Palate", "count": 2 } },
+      "talents": [
+        { "name": "Twin Draught", "text": "Hold two minerals at once." },
+        { "name": "Wide Palate", "text": "Learn 2 more minerals." },
+        { "name": "Quick Swallow", "text": "Use Crucible as a Reaction." },
+        { "name": "Shared Dose", "cost": "Fast · 2 Ember", "text": "An ally in reach gains one of your minerals until the scene ends." },
+        { "name": "Flashpoint", "text": "End a held mineral to add +2d6 damage to a hit." },
+        { "name": "Tempered Gut", "text": "Immune to poison. Plunder on Tests against disease." }
+      ],
+      "kit": "Versatile weapon, light armor, a mineral pouch, a mortar and pestle", "shield": false
+    },
+    "Riptide": {
+      "grit": { "base": 11, "perLevel": 5 }, "ember": { "base": 2, "attribute": "Might" }, "armor": "light",
+      "skills": { "Melee": 2, "Athletics": 1 },
+      "signature": "Undertow",
+      "signatureText": "Your unarmed strikes deal d8 + Might (d10 from level 5) and use your Melee rank. Once per round, when you hit a foe, you may also Grab it, pull it into your zone, or throw it one zone. A foe you Grab escapes on an Athletics or Grace Test vs 10 + your Might + Athletics.",
+      "talents": [
+        { "name": "Haymaker", "cost": "Action · 1 Ember", "text": "Make an unarmed attack. On a hit, the target falls Prone. On a Strong success, it is also Stunned until the end of its next turn." },
+        { "name": "Suplex", "cost": "Action · 2 Ember", "text": "Slam a foe you are Grabbing. It takes 2d6 + Might damage and falls Prone, and the Grab ends." },
+        { "name": "Rolling with It", "text": "Once per round, when a hit damages you, reduce the damage by your Might." },
+        { "name": "Second Wind", "cost": "Fast · 1 Ember", "text": "Once per scene, recover 1d6 + Might Grit." },
+        { "name": "Barroom Brawler", "text": "Anything you can lift is a weapon. Improvised weapons (a chair, a barrel, an anchor) deal d10 and break on a Strong success." },
+        { "name": "Wrecking Ball", "text": "When you Move into a foe's zone, knock one foe there Prone. Leaving a zone never provokes from a Prone foe." }
+      ],
+      "kit": "Weighted hand wraps, light armor, a flask of grog", "shield": false
+    },
+    "Longshot": {
+      "grit": { "base": 8, "perLevel": 3 }, "ember": { "base": 2, "attribute": "Wits" }, "armor": "light",
+      "skills": { "Ranged": 2, "Notice": 1 },
+      "signature": "Steady Aim",
+      "signatureText": "If you haven't moved this turn, your ranged attacks get a Plunder and can reach Extreme range.",
+      "talents": [
+        { "name": "Ricochet", "cost": "1 Ember", "text": "When you hit, the shot bounces to a second foe within Near of the first. Roll a separate attack against it with a Peril." },
+        { "name": "Called Shot", "text": "On a hit, deal half damage (round down) and instead disarm the target, knock it Prone, or Blind it until the end of its next turn." },
+        { "name": "Overwatch", "cost": "Reaction · 1 Ember", "text": "When a foe moves into a zone you can see, make a ranged attack against it." },
+        { "name": "Read the Wind", "text": "Your ranged attacks ignore Perils from wind, rain, storms and sky currents, and can curve around cover." },
+        { "name": "Deadeye", "cost": "Fast · 2 Ember", "text": "Your next ranged attack this turn deals +1 weapon die of damage and crits on 19–20." },
+        { "name": "Vanishing Point", "text": "After you attack from Extreme range, foes must beat your Stealth with Notice to learn where the shot came from." }
+      ],
+      "kit": "A longbow or crossbow and 20 arrows or bolts, or a rifle and 10 shots of powder; a light weapon, light armor, a spyglass", "shield": false
+    }
+  }
+}

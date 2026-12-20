@@ -166,6 +166,7 @@ describe('the Emberreach game set file', () => {
   // A talent's action lives in the record that grants it, so the game's actions are the file's and its records'.
   const actions = gameActions(ember, (read('../labels/records/emberreach.json') as LabelFile).records)
   const creation = read('../../../data/creation.json')
+  const callings = read('../../../data/gamesets/emberreach/callings.json')
   const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-')
 
   it('has an action to cast each spell, at the Ember cost in /data', () => {
@@ -176,7 +177,7 @@ describe('the Emberreach game set file', () => {
   })
 
   it('takes the Ember costs of talents from /data', () => {
-    for (const calling of Object.values<{ talents: { name: string; cost?: string }[] }>(creation.callings)) {
+    for (const calling of Object.values<{ talents: { name: string; cost?: string }[] }>(callings.callings)) {
       for (const talent of calling.talents) {
         const action = actions[slug(talent.name)] as unknown as { cost?: { pay?: { ember?: number } } } | undefined
         // Quick Swallow uses Crucible, which costs 1 Ember (core rules 4.7).
@@ -189,7 +190,7 @@ describe('the Emberreach game set file', () => {
 
   it('charges each talent the slot its cost in /data names (core rules 4 and 6.2)', () => {
     const slotOf: Record<string, string> = { Action: 'action', Fast: 'fast', Reaction: 'reaction' }
-    for (const calling of Object.values<{ talents: { name: string; cost?: string }[] }>(creation.callings)) {
+    for (const calling of Object.values<{ talents: { name: string; cost?: string }[] }>(callings.callings)) {
       for (const talent of calling.talents) {
         const named = /^(Action|Fast|Reaction) ·/.exec(talent.cost ?? '')?.[1]
         const action = actions[slug(talent.name)] as unknown as { cost?: { slots?: Record<string, number> } } | undefined

@@ -9,6 +9,7 @@ import draft from '../../../../tools/importer/drafts/emberreach.json'
 import turns from '../../../../data/gamesets/emberreach/turns.json'
 import shipped from '../../../../data/gamesets/shipped.json'
 import character from '../../../../data/character.json'
+import callings from '../../../../data/gamesets/emberreach/callings.json'
 import core from '../../../../data/core.json'
 import bestiary from '../../../../data/bestiary.json'
 import materials from '../../../../data/materials.json'
@@ -322,7 +323,7 @@ describe('effects applied by hand, and the Spark counter', () => {
   it('has the spell and talent of /data at their Ember', () => {
     const spell = creation.spellLists.Divine.find((s) => s.name === 'Mend Wounds')!
     expect(draft.actions['mend-wounds'].cost.pay.ember).toBe(spell.ember)
-    expect(JSON.stringify(creation.callings)).toContain(`"Taunt","cost":"Action · ${draft.actions.taunt.cost.pay.ember} Ember"`)
+    expect(JSON.stringify(callings.callings)).toContain(`"Taunt","cost":"Action · ${draft.actions.taunt.cost.pay.ember} Ember"`)
   })
 
   it('has the tier budgets of rules/sparks.md, with nothing over', () => {

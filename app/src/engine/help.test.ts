@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { parseSheet } from '../../../api/src/sheet.ts'
 import character from '../../../data/character.json'
-import creation from '../../../data/creation.json'
+import callings from '../../../data/gamesets/emberreach/callings.json'
 import { derive } from './fixtures/emberreach.ts'
 import { helpFor } from './help.ts'
 import type { CharacterSheet } from './sheet.ts'
@@ -17,7 +17,7 @@ const TOPICS = [
 const sheetOf = (ancestry: string, calling: string, level = 1): CharacterSheet => parseSheet({
   name: 'Test', ancestry, calling, level, attributes: { might: 1, grace: 2, wits: 0, lore: 3, spirit: 1, presence: -1 },
 })
-const pairs = character.ancestries.flatMap(a => character.callings.map(c => [a, c] as const))
+const pairs = character.ancestries.flatMap(a => Object.keys(callings.callings).map(c => [a, c] as const))
 
 describe('help for every Ancestry and Calling', () => {
   it.each(pairs)('%s %s: every topic has text and a rules link', (ancestry, calling) => {
@@ -50,14 +50,14 @@ describe('help for every Ancestry and Calling', () => {
   })
 
   it('links every Calling to its own rules section', () => {
-    const anchors = character.callings.map(c => helpFor('calling', sheetOf('Human', c)).rule.href)
-    expect(new Set(anchors).size).toBe(character.callings.length)
+    const anchors = Object.keys(callings.callings).map(c => helpFor('calling', sheetOf('Human', c)).rule.href)
+    expect(new Set(anchors).size).toBe(Object.keys(callings.callings).length)
   })
 })
 
 describe('derived numbers at levels 1 and 10 for every Calling (§3.5)', () => {
-  it.each(character.callings.flatMap(c => [1, 10].map(level => [c, level] as const)))('%s at level %i', (calling, level) => {
-    const info = creation.callings[calling as keyof typeof creation.callings]
+  it.each(Object.keys(callings.callings).flatMap(c => [1, 10].map(level => [c, level] as const)))('%s at level %i', (calling, level) => {
+    const info = callings.callings[calling as keyof typeof callings.callings]
     const sheet = sheetOf('Human', calling, level)
     const castingAttribute = sheet.attributes[info.ember.attribute.toLowerCase() as keyof CharacterSheet['attributes']]
     const d = derive(sheet)

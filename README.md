@@ -43,7 +43,7 @@ who can carry light into the dark and bring treasure back.
 | [rules/gm-guide.md](rules/gm-guide.md) | Running the game: foes, encounter building, a starter adventure |
 | [rules/fissionbreak.md](rules/fissionbreak.md) | Fissionbreak: the mech battle game's rules (v0.2 draft) |
 | [sheets/character-sheet.md](sheets/character-sheet.md) | Printable/fillable character sheet template |
-| [playtest/v0.32/](playtest/v0.32/README.md) | The playtest packet: quickstart, nine ready-to-play heroes, the one-shot, a GM cheat sheet, a session log and a feedback form. [playtest/](playtest/README.md) holds the older v0.9 packet the app is checked against |
+| [playtest/v0.32/](playtest/v0.32/README.md) | The playtest packet: quickstart, nine ready-to-play heroes, the one-shot, a GM cheat sheet, a session log and a feedback form. The app's pre-made heroes (`data/pregens.json`) are checked against it |
 | [app/](app/) | Online companion app, live at https://emberreach.morris-heap.com/ |
 | [api/](api/) | Companion API (AWS Lambda + DynamoDB, us-east-2) for saved characters |
 | [infra/](infra/) | AWS CDK app that deploys the API and its table |

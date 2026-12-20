@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import character from '../../../data/character.json'
+import callings from '../../../data/gamesets/emberreach/callings.json'
 import core from '../../../data/core.json'
-import creation from '../../../data/creation.json'
 import { emptyCharacter, characterChoices, characterProblems, newCharacterSheet } from './newCharacter.ts'
 
 const draft = (name: string, ancestry: string, calling: string) => ({ name, picks: { ancestry, calling } })
@@ -10,7 +10,7 @@ describe('new character', () => {
   it('asks for the ancestries and callings from the rules, by the GameSet’s own labels', () => {
     expect(characterChoices().map(c => [c.field, c.label, c.names])).toEqual([
       ['ancestry', 'Ancestry', character.ancestries],
-      ['calling', 'Calling', character.callings],
+      ['calling', 'Calling', Object.keys(callings.callings)],
     ])
   })
 
@@ -29,14 +29,14 @@ describe('new character', () => {
 
   it('builds a level 1 sheet with the name trimmed', () => {
     expect(newCharacterSheet(draft('  Ash  ', 'Human', 'Flamekeeper')))
-      .toEqual({ rulesVersion: core.version, name: 'Ash', level: 1, ancestry: 'Human', calling: 'Flamekeeper', skills: creation.callings.Flamekeeper.skills })
+      .toEqual({ rulesVersion: core.version, name: 'Ash', level: 1, ancestry: 'Human', calling: 'Flamekeeper', skills: callings.callings.Flamekeeper.skills })
   })
 
   it("starts with the Calling's skill ranks (§4), as a copy", () => {
     const { skills } = newCharacterSheet(draft('Ash', 'Human', 'Anchor'))
-    expect(skills).toEqual(creation.callings.Anchor.skills)
+    expect(skills).toEqual(callings.callings.Anchor.skills)
     ;(skills as Record<string, number>).Melee = 99
-    expect(newCharacterSheet(draft('Ash', 'Human', 'Anchor')).skills).toEqual(creation.callings.Anchor.skills)
+    expect(newCharacterSheet(draft('Ash', 'Human', 'Anchor')).skills).toEqual(callings.callings.Anchor.skills)
   })
 
   it('puts a single-choice Ancestry bonus on at once (VTTER-168)', () => {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { parseSheet } from '../../../api/src/sheet.ts'
 import character from '../../../data/character.json'
+import callings from '../../../data/gamesets/emberreach/callings.json'
 import {
   allowances, attributePoints, derive, grantedSkills, mineralList, POINTS, skillBudget, skillGrants, spellList, withAncestry, withBackground, withCalling,
   withFullVitals, withKit, woundPerils,
@@ -197,7 +198,7 @@ describe('skill ranks', () => {
   it('names who gives each rank: the Calling from /data, 1 for each Background skill', () => {
     // Rifter: Spellcraft 2, Arcana 1. Reach scholar: Arcana, History.
     expect(skillGrants('Rifter', 'Reach scholar')).toEqual([
-      ...Object.entries(creation.callings.Rifter.skills).map(([skill, ranks]) => ({ from: 'Rifter', skill, ranks })),
+      ...Object.entries(callings.callings.Rifter.skills).map(([skill, ranks]) => ({ from: 'Rifter', skill, ranks })),
       { from: 'Reach scholar', skill: 'Arcana', ranks: 1 },
       { from: 'Reach scholar', skill: 'History', ranks: 1 },
     ])
@@ -207,16 +208,16 @@ describe('skill ranks', () => {
 
   it('puts the Calling ranks on when you pick a Calling, and swaps them for a new one', () => {
     const warden = withCalling(blank(), 'Anchor')
-    expect(warden.skills).toEqual(creation.callings.Anchor.skills)
+    expect(warden.skills).toEqual(callings.callings.Anchor.skills)
     const spent = { ...warden, skills: { ...warden.skills, Stealth: 1 } }
-    expect(withCalling(spent, 'Rifter').skills).toEqual({ ...creation.callings.Rifter.skills, Stealth: 1 })
+    expect(withCalling(spent, 'Rifter').skills).toEqual({ ...callings.callings.Rifter.skills, Stealth: 1 })
   })
 
   it('puts the Background ranks on, adding to the Calling ones', () => {
     const character = withBackground(withCalling(blank(), 'Anchor'), 'Drift-farmer')
     // Anchor: Melee 2, Athletics 1. Drift-farmer: Nature, Athletics.
     expect(character.skills).toEqual({ Melee: 2, Athletics: 2, Nature: 1 })
-    expect(withBackground(character, 'My own story').skills).toEqual(creation.callings.Anchor.skills)
+    expect(withBackground(character, 'My own story').skills).toEqual(callings.callings.Anchor.skills)
   })
 
   it('leaves only the free ranks to spend once both are on', () => {
