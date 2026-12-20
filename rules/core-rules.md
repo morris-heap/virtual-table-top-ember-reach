@@ -1,4 +1,4 @@
-# Emberreach — Core Rules (v0.32)
+# Emberreach — Core Rules (v0.33)
 
 > First pass. All numbers are placeholders until playtesting.
 
@@ -347,7 +347,7 @@ replace your held mineral.
 
 - **Grit** 8 + 3/level · **Ember** 2 + Wits · **Armor** light · **Skills** Ranged 2, Notice 1
 - **Signature: Steady Aim.** If you haven't moved this turn, your ranged attacks get a Plunder and can reach
-  **Extreme** range (4–6 zones).
+  **Extreme** range (§6.3).
 - **Talents**
   - *Ricochet* (1 Ember): when you hit, the shot bounces to a second foe within Near of the first. Roll a
     separate attack against it with a Peril.
@@ -511,7 +511,19 @@ The battlefield is split into **zones** (rooms, a bridge, a balcony).
 - **Impassable** (a solid wall, a chasm): you can't enter the zone.
 - Dash still gives you another Move, so you can cross more Difficult zones in one turn.
 
-*On a hex map: 1 hex = 1 zone.*
+**On a hex map.** Count hexes, and only one creature fits in each:
+
+| Distance | On a hex map |
+|---|---|
+| **Reach** | An adjacent hex |
+| **Near** | 2 hexes: one hex in between |
+| **Far** | 3–4 hexes |
+| **Extreme** | 5–7 hexes |
+
+- Never end a Move in a hex someone else is in. You can pass through an ally's hex, but not a foe's.
+- For Speed, pushes, throws and teleports, read "zone" as **hex**.
+- An effect on a zone covers a hex and the six around it. "Your zone" is you and everyone in Reach.
+- "Into a foe's zone" means into Reach of it, and leaving a foe's Reach is leaving its zone.
 
 ### 6.4 Attacking (heroes roll)
 

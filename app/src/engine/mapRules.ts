@@ -229,6 +229,8 @@ export interface CrossOptions {
    * "can the Exit be reached" check and the generator use this; movement right now doesn't (VTTER-207).
    */
   throughDoors?: boolean
+  /** Hexes that can't be entered at all, such as ones an enemy holds (VTTER-258). */
+  blocked?: ReadonlySet<number>
 }
 
 /**
@@ -346,7 +348,7 @@ function search(map: MapLike, start: number, budget: number, goal: number | null
       if (jump !== undefined) next.push(jump)
       for (const nb of next) {
         const c = costInto(nb)
-        if (c === null) continue
+        if (c === null || options.blocked?.has(nb)) continue
         const nd = d + c
         if (nd <= budget && nd < dist[nb]) {
           dist[nb] = nd
@@ -369,8 +371,8 @@ export function shortestPath(map: MapLike, start: number, goal: number, options:
 }
 
 /** Every hex one can get to from `start` for at most `budget` zones, with what it costs. `start` itself is left out. */
-export function reachable(map: MapLike, start: number, budget: number): Map<number, number> {
-  const { dist } = search(map, start, budget, null, {})
+export function reachable(map: MapLike, start: number, budget: number, options: CrossOptions = {}): Map<number, number> {
+  const { dist } = search(map, start, budget, null, options)
   const out = new Map<number, number>()
   dist.forEach((d, i) => { if (i !== start && Number.isFinite(d)) out.set(i, d) })
   return out

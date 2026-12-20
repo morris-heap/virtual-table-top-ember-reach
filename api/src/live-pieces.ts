@@ -3,7 +3,7 @@
 import { isHex } from '../../app/src/engine/hex.ts'
 import { objectLabel, typeDef } from '../../app/src/engine/mapModel.ts'
 import {
-  canMove, concealed, firstHex, numbered, pieceRulesOf, startHex, tokenEntities, type PieceMap, type PieceRules,
+  canMove, concealed, firstHex, freeHex, numbered, obstacles, pieceRulesOf, startHex, tokenEntities, type PieceMap, type PieceRules,
 } from '../../app/src/engine/pieces.ts'
 import type { LiveChangeRequest, Place } from './live.ts'
 import { findSheetDefinition, sheetNumber } from './sheet-definition.ts'
@@ -78,7 +78,21 @@ export function allPieces(
       shown: !hidden[i] && places[id]?.shown === true, concealed: hidden[i], ...marks(places[id]),
     })
   })
-  return out
+  return rules.occupancy.shared ? out : apart(map, places, out)
+}
+
+/**
+ * Where tokens can't share, one that hasn't moved yet stands on the nearest free hex to where it starts: a party spreads
+ * out around the Start. Tokens already placed keep their hexes.
+ */
+function apart(map: PieceMap, places: Record<string, Place>, pieces: Piece[]): Piece[] {
+  const taken = new Set(pieces.filter(p => p.at !== null && places[p.id]?.at === p.at).map(p => p.at!))
+  return pieces.map(p => {
+    if (p.at === null || places[p.id]?.at === p.at) return p
+    const at = freeHex(map, p.at, taken)
+    if (at !== null) taken.add(at)
+    return { ...p, at }
+  })
 }
 
 /**
@@ -124,11 +138,18 @@ export function applyPieceChange(
     const piece = pieces.find(p => p.id === change.piece)
     if (!gm && piece?.memberId !== userId) throw new NotYours('You can only move your own character')
     const p = find(change.piece)
+    const around = obstacles(rules, pieces, p)
     if (!isHex(map, change.to) || change.to >= map.width * map.height) fail('That is off the map')
+    // A player is only told who is there if they can see them: a hidden token reads like any other blocked way.
+    if (around.taken.has(change.to) && change.to !== p.at && (gm || pieces.some(o => o.at === change.to && o.shown))) {
+      fail('Someone is already in that hex')
+    }
     if (!gm) {
       if (p.at === null) fail('The Game Master places your token first')
-      if (!canMove(rules, map, p.at as number, change.to, p.speed ?? 0)) fail(`That is farther than one Move (Speed ${p.speed ?? 0}), or the way is blocked`)
+      if (!canMove(rules, map, p.at as number, change.to, p.speed ?? 0, around)) fail(`That is farther than one Move (Speed ${p.speed ?? 0}), or the way is blocked`)
     }
+    // Where everyone stands is now settled, so nobody who hasn't moved drifts into a hex this Move leaves free.
+    for (const other of pieces) if (other.at !== null && next[other.id]?.at === undefined) set(other.id, { at: other.at })
     set(p.id, { at: change.to })
     return next
   }

@@ -7,7 +7,14 @@ export const MOVEMENT_KINDS = ['hex'] as const
 export interface RangeBand { id: string; label: string; /** The farthest it reaches, in hexes. 0 is the same hex. */ max: number }
 export interface Mark { id: string; label: string; /** A flag is on or off; a link joins two tokens. */ type: 'flag' | 'link' }
 
+/** Who a Move may pass through: everyone, its own side or nobody. */
+export const PASS = ['any', 'allies', 'none'] as const
+/** Whether two tokens may end in one hex, and who a Move may pass through. */
+export interface Occupancy { shared: boolean; pass: (typeof PASS)[number] }
+
 export interface PieceRules {
+  /** A GameSet that says nothing lets tokens share and pass anywhere. */
+  occupancy: Occupancy
   movement: string
   /** The sheet's derived value that is how far a character moves. */
   speed: string
@@ -48,5 +55,7 @@ export function readPieceRules(raw: unknown): PieceRules {
   })
   const names = (r.names ?? {}) as Record<string, unknown>
   if (Object.values(names).some(v => v !== 'enemies' && v !== 'npcs')) bad('names point at enemies or npcs')
-  return { movement: word(r.movement, 'movement'), speed: word(r.speed, 'speed'), names: names as PieceRules['names'], ranges, marks }
+  const o = (r.occupancy ?? { shared: true, pass: 'any' }) as Record<string, unknown>
+  if (typeof o.shared !== 'boolean' || !PASS.includes(o.pass as never)) bad(`occupancy needs shared (true or false) and pass (${PASS.join(', ')})`)
+  return { occupancy: { shared: o.shared as boolean, pass: o.pass as Occupancy['pass'] }, movement: word(r.movement, 'movement'), speed: word(r.speed, 'speed'), names: names as PieceRules['names'], ranges, marks }
 }

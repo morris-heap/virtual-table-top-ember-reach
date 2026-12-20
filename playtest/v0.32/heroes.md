@@ -1,4 +1,4 @@
-# Emberreach — Ready-to-Play Heroes (rules v0.32)
+# Emberreach — Ready-to-Play Heroes (rules v0.33)
 
 Nine level 1 heroes, one for each Calling, each with a different **Spark**. Print one hero per player. Everything your
 hero can do is on the page; the [quickstart](quickstart.md) explains the rolls.
@@ -453,7 +453,7 @@ Spirit 1.
 | Gutting knife | +4 | d6 + 4 | Light. Throwable (Near) |
 
 - **Signature: Steady Aim.** If you haven't moved this turn, your ranged attacks get a Plunder and can reach
-  **Extreme** range (4–6 zones).
+  **Extreme** range (4–6 zones, or 5–7 hexes on a map).
 - **Deadeye** (Fast action, 2 Ember). Your next ranged attack this turn deals +1 weapon die of damage and crits on
   19–20.
 - **Called Shot.** On a hit, deal half damage (round down) and instead disarm the target, knock it Prone, or Blind it

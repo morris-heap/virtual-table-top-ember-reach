@@ -743,6 +743,8 @@ describe('tokens on the stage map', () => {
     const r = await t.view(ANA)
     expect(r.body.pieces.map((p: { id: string }) => p.id)).toEqual([ANA_PIECE, `c:${BEN_CHARACTER}`])
     expect(piece(r.body, ANA_PIECE)).toMatchObject({ at: START, speed: creation.speed, mine: true, canMove: true })
+    // One creature a hex: the second character starts beside the first.
+    expect(piece(r.body, `c:${BEN_CHARACTER}`)!.at).not.toBe(START)
     expect(piece(r.body, `c:${BEN_CHARACTER}`)).toMatchObject({ mine: false, canMove: false })
     for (const secret of ['Bilge', 'Spy', 'e:rat', 'ambush', GM, ANA, BEN]) expect(r.text).not.toContain(secret)
 
@@ -774,6 +776,26 @@ describe('tokens on the stage map', () => {
     }
   })
 
+  it('refuses a Move into a taken hex, for the player and the GM alike', async () => {
+    const t = await table()
+    const ben = piece((await t.view(ANA)).body, `c:${BEN_CHARACTER}`)!.at
+    for (const who of [ANA, GM]) {
+      const no = await t.send(who, { move: { piece: ANA_PIECE, to: ben } })
+      expect([no.status, no.body.error]).toEqual([400, 'Someone is already in that hex'])
+    }
+    // Ben's character stays put when Ana's leaves the Start.
+    expect((await t.send(ANA, { move: { piece: ANA_PIECE, to: hex(2, 9) } })).status).toBe(200)
+    expect(piece((await t.view(BEN)).body, `c:${BEN_CHARACTER}`)!.at).toBe(ben)
+  })
+
+  it('holds a hidden foe’s hex without telling a player one is there', async () => {
+    const t = await table()
+    await t.send(GM, { move: { piece: 'e:rat', to: hex(2, 9) } })
+    const no = await t.send(ANA, { move: { piece: ANA_PIECE, to: hex(2, 9) } })
+    expect(no.status).toBe(400)
+    expect(no.body.error).toMatch(/farther than one Move/)
+  })
+
   it('lets the GM move anything anywhere, and only on the map', async () => {
     const t = await table()
     expect((await t.send(GM, { move: { piece: 'e:spy', to: hex(0, 0) } })).status).toBe(200)
@@ -802,7 +824,7 @@ describe('tokens on the stage map', () => {
     expect((await t.w.call('POST', `/games/${G1}/live`, GM, { rev: 0, move: { piece: ANA_PIECE, to: 0 } })).status).toBe(409)
     await t.send(GM, { move: { piece: 'e:rat', to: 0 } })
     expect((await t.view(ANA)).body.lastChange.what).toBe('The tokens on the map changed')
-    await t.send(ANA, { move: { piece: ANA_PIECE, to: hex(2, 7) } })
+    await t.send(ANA, { move: { piece: ANA_PIECE, to: hex(2, 9) } })
     expect((await t.view(BEN)).body.lastChange.what).toBe('Ash moved')
     const { rev } = (await t.view(GM)).body
     expect((await t.w.call('POST', `/games/${G1}/live/end`, GM, { rev })).status).toBe(200)

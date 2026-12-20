@@ -2,9 +2,9 @@
 // Pure, shared by the API (which decides) and the app (which shows). Positions are the Game's table state, never
 // written to the map (ADR 0017). Every number and word comes from the map's GameSet (`pieceRules.ts`).
 import { gameSetOf, findGameSet } from './gameSets.ts'
-import { distance, type Grid } from './hex.ts'
+import { distance, neighbours, type Grid } from './hex.ts'
 import { isSecret, joinsCombat, typeDef, type MapDoc, type MapObject } from './mapModel.ts'
-import { shortestPath } from './mapRules.ts'
+import { canCross, hexCost, shortestPath } from './mapRules.ts'
 import { readPieceRules, type PieceRules, type RangeBand } from './pieceRules.ts'
 import { decodeRuns } from './runs.ts'
 
@@ -40,11 +40,42 @@ export function concealed(map: PieceMap, object: MapObject): boolean {
   return false
 }
 
-/** May a player make this one Move: along the cheapest legal path, within their Speed. */
-export function canMove(rules: PieceRules, map: PieceMap, from: number, to: number, speed: number): boolean {
-  if (rules.movement !== 'hex') return false
-  const found = shortestPath(map, from, to)
+/** What occupancy needs of a token. Characters and Entities that aren't hostile are on one side. */
+export interface Standing { id: string; kind: 'character' | 'entity'; at: number | null; tone?: string }
+const hostile = (p: Standing) => p.kind === 'entity' && p.tone === 'hostile'
+
+/** For a token that moves: the hexes it may not end in, and the ones it may not even pass through. */
+export function obstacles(rules: PieceRules, pieces: readonly Standing[], mover: Standing): { taken: Set<number>; blocked: Set<number> } {
+  const others = pieces.filter(p => p.id !== mover.id && p.at !== null)
+  const { shared, pass } = rules.occupancy
+  return {
+    taken: new Set(shared ? [] : others.map(p => p.at!)),
+    blocked: new Set(others.filter(p => pass === 'none' || (pass === 'allies' && hostile(p) !== hostile(mover))).map(p => p.at!)),
+  }
+}
+
+/** May a player make this one Move: along the cheapest legal path, within their Speed, ending somewhere free. */
+export function canMove(
+  rules: PieceRules, map: PieceMap, from: number, to: number, speed: number, around?: { taken: Set<number>; blocked: Set<number> },
+): boolean {
+  if (rules.movement !== 'hex' || around?.taken.has(to)) return false
+  const found = shortestPath(map, from, to, { blocked: around?.blocked })
   return found !== null && found.cost <= speed
+}
+
+/** The nearest hex to `from` that one can walk to and nobody is in, or null if there is none. */
+export function freeHex(map: PieceMap, from: number, taken: ReadonlySet<number>): number | null {
+  const seen = new Set([from])
+  for (const queue = [from]; queue.length;) {
+    const cur = queue.shift()!
+    if (!taken.has(cur)) return cur
+    for (const n of neighbours(map, cur)) {
+      if (seen.has(n) || !canCross(map, cur, n, { throughDoors: false }) || hexCost(map, n) === null) continue
+      seen.add(n)
+      queue.push(n)
+    }
+  }
+  return null
 }
 
 /** The band a distance in hexes falls in, or null past the last. Walls don't matter to range. */

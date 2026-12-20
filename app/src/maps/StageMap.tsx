@@ -8,7 +8,7 @@ import { paintOf } from '../engine/mapView.ts'
 import { distance, hexCount } from '../engine/hex.ts'
 import { joinsCombat, type MapDoc } from '../engine/mapModel.ts'
 import { reachable } from '../engine/mapRules.ts'
-import { initials, pieceRulesOf, rangeBand, rangeBetween } from '../engine/pieces.ts'
+import { initials, obstacles, pieceRulesOf, rangeBand, rangeBetween } from '../engine/pieces.ts'
 import { LoadState } from '../Shell.tsx'
 import { useLoad } from '../useLoad.ts'
 import MapCanvas, { type HexTint, type MapToken } from './MapCanvas.tsx'
@@ -67,10 +67,13 @@ function Board({ doc, paint, gm, pieces = [], change, busy }: {
     return (p: Piece) => (p.kind === 'character' ? COLOURS[characters.indexOf(p.id) % COLOURS.length] : TONES[p.tone ?? ''] ?? TONES.other)
   }, [pieces])
   // How far one Move gets the selected character; the GM isn't held to it.
-  const reach = useMemo(
-    () => (from !== null && selected?.speed !== undefined && rules?.movement === 'hex' ? reachable(doc, from, selected.speed) : null),
-    [doc, from, selected, rules],
-  )
+  const reach = useMemo(() => {
+    if (from === null || !selected || selected.speed === undefined || rules?.movement !== 'hex') return null
+    const { taken, blocked } = obstacles(rules, pieces, selected)
+    const got = reachable(doc, from, selected.speed, { blocked })
+    for (const hex of taken) got.delete(hex)
+    return got
+  }, [doc, from, selected, rules, pieces])
   const tints = useMemo(() => {
     if (from === null || !rules) return undefined
     const out: HexTint[] = []
@@ -91,14 +94,15 @@ function Board({ doc, paint, gm, pieces = [], change, busy }: {
 
   function pick(hex: number) {
     setNotice('')
-    if (selected?.canMove && selected.at !== hex) {
+    const here = pieces.filter(p => p.at === hex)
+    // A tap on a free hex moves the selected token; a tap on a token picks it, where two can't share a hex.
+    if (selected?.canMove && selected.at !== hex && (rules?.occupancy.shared || here.length === 0)) {
       if (!gm && selected.at === null) return setNotice('The Game Master places your token first.')
       if (!gm && !reach?.has(hex)) return setNotice('That is farther than one Move, or the way is blocked.')
       send({ move: { piece: selected.id, to: hex } })
       return
     }
     // Tokens sharing a hex take turns; a tap on nothing lets go.
-    const here = pieces.filter(p => p.at === hex)
     const next = here[(here.findIndex(p => p.id === selectedId) + 1) % (here.length || 1)]
     setSelected(here.length === 1 && next.id === selectedId ? null : next?.id ?? null)
   }
