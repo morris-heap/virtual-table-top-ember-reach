@@ -1,0 +1,282 @@
+// VTTER-134: one Emberreach attack and one dodge run from tables, without changing a rule. The draft GameSet
+// (tools/importer/drafts/emberreach.json) takes its turn order from turns.json, its numbers are held to /data, and its
+// results to today's Test (dice.ts) and to the combat simulator, the independent reference.
+
+import { describe, expect, it } from 'vitest'
+import { checkDefinition } from '../../../../tools/importer/src/gameset/schema.ts'
+import * as sim from '../../../../tools/combat-sim/src/rules.ts'
+import draft from '../../../../tools/importer/drafts/emberreach.json'
+import turns from '../../../../data/gamesets/emberreach/turns.json'
+import shipped from '../../../../data/gamesets/shipped.json'
+import character from '../../../../data/character.json'
+import core from '../../../../data/core.json'
+import bestiary from '../../../../data/bestiary.json'
+import materials from '../../../../data/materials.json'
+import { rollCheck } from '../dice.ts'
+import { readRoller } from '../roller.ts'
+import { act, newBattle } from './battle.ts'
+import { drawHand, playable, playCard, beginMember, startCards } from './cards.ts'
+import { loadGameSet } from './load.ts'
+import { openSpace } from './space.ts'
+import type { BattleState, LogEntry, Rng, Value } from './types.ts'
+
+type Obj = Record<string, unknown>
+
+/** The draft with the turn order's sections folded in, as VTTER-155 will publish them. */
+function definition(): Obj {
+  const out = structuredClone(draft) as unknown as Obj
+  for (const [key, value] of Object.entries(turns)) {
+    if (key.startsWith('$') || key === 'tables') continue
+    const mine = out[key]
+    out[key] = mine && !Array.isArray(mine) && typeof mine === 'object' ? { ...(value as Obj), ...mine } : value
+  }
+  return out
+}
+
+const engine = loadGameSet(definition())
+const sides = turns.sides.fixed
+
+/** A die face as the random number that rolls it. */
+const face = (value: number, die: number) => (value - 0.5) / die
+function faces(...rolls: [number, number][]): Rng {
+  const queue = rolls.map(([value, die]) => face(value, die))
+  return () => {
+    const next = queue.shift()
+    if (next === undefined) throw new Error('More dice were rolled than expected')
+    return next
+  }
+}
+
+interface Setup {
+  hero?: Record<string, Value>
+  foe?: Record<string, Value>
+  foeRow?: 'unwoken-sentry' | 'drift-raider'
+}
+
+/** A hero and a foe, with the turn handed straight to one of them. */
+function fight(active: 'hero' | 'foe', setup: Setup = {}): BattleState {
+  const state = newBattle(engine, [
+    { id: 'hero', table: 'hero', row: 'custom', side: sides[0]!, at: 0, facing: 0 },
+    { id: 'foe', table: 'foe', row: setup.foeRow ?? 'unwoken-sentry', side: sides[1]!, at: 1, facing: 0 },
+  ], sides)
+  Object.assign(state.entities[0]!.values, { grit: 20 }, setup.hero)
+  Object.assign(state.entities[1]!.values, setup.foe)
+  state.turn.active = active
+  return state
+}
+
+const attack = (rng: Rng, setup?: Setup) =>
+  act(engine, fight('hero', setup), openSpace, { entity: 'hero', action: 'attack', target: 'foe' }, rng).state
+const dodge = (rng: Rng, setup?: Setup) =>
+  act(engine, fight('foe', setup), openSpace, { entity: 'foe', action: 'foe-attack', target: 'hero' }, rng).state
+
+const of = (state: BattleState, id: string) => state.entities.find((e) => e.id === id)!
+const rolls = (state: BattleState) => state.log.filter((l): l is Extract<LogEntry, { kind: 'roll' }> => l.kind === 'roll')
+const lost = (state: BattleState, id: string, from: number) => from - Number(of(state, id).values.grit ?? from)
+
+describe('the Emberreach draft', () => {
+  it('passes the GameSet check with its turn order folded in', () => {
+    const ids = materials.materials.map((m) => m.id)
+    expect(checkDefinition(definition(), { materials: ids }).problems).toEqual([])
+  })
+
+  it('has the weapons of /data that roll a die', () => {
+    for (const [id, row] of Object.entries(draft.tables.weapons.rows)) {
+      const weapon = character.weapons.find((w) => w.id === id)!
+      expect(row).toEqual({ die: weapon.die, might: weapon.might, grace: weapon.grace, skill: weapon.skill })
+    }
+  })
+
+  it('has the limits of /data', () => {
+    const hero = draft.tables.hero.properties
+    expect([hero.might.min, hero.might.max, hero.grace.min, hero.grace.max]).toEqual(
+      [character.attributeRange.min, character.attributeRange.max, character.attributeRange.min, character.attributeRange.max])
+    expect(hero.melee.max).toBe(character.skillRank.maxAtLevel7)
+    expect([hero.woundSlots.min, hero.woundSlots.max]).toEqual([character.woundSlots.base, character.woundSlots.max])
+    expect(draft.tables.wounds.properties.attribute.options).toEqual(core.attributes.map((a) => a.toLowerCase()))
+  })
+
+  it.each(Object.entries(draft.tables.foe.rows))('has the bestiary numbers of %s, its damage as dice', (id, row) => {
+    const foe = bestiary.enemies.find((e) => e.id === id)!
+    expect([row.defense, row.grit, row.attackDc]).toEqual([foe.defense, foe.grit, foe.attackDc])
+    const [dice] = sim.foeDamageDice(foe.damage)
+    expect([row.damageDice, row.damageBonus]).toEqual([`${dice!.n}d${dice!.sides}`, dice!.bonus])
+  })
+})
+
+/** The Test roller's degree for a result of the tables, which the attack reads from the same margin. */
+const roll = readRoller('emberreach', shipped.gameSets.emberreach.roller)!.check
+
+describe('the same seed gives the same Test as today (dice.ts)', () => {
+  const cases = [[0, 0], [1, 0], [2, 0], [3, 0], [4, 0], [0, 1], [0, 2], [0, 3], [2, 1]] as const
+
+  it.each(cases)('with %i Plunders and %i Perils', (ups, downs) => {
+    for (let seed = 1; seed <= 200; seed++) {
+      const today = rollCheck(roll, { values: { attribute: 2, skill: 1 }, target: 14, ups, downs }, sim.makeRng(seed))
+      const state = attack(sim.makeRng(seed), { hero: { might: 2, melee: 1, plunders: ups, perils: downs } })
+      const [d20, die] = rolls(state)
+      expect(d20!.dice).toEqual([today.natural])
+      expect(d20!.total).toBe(today.natural + 3)
+      const swung = today.modDie ? die!.dice[0]! * today.modDie.sign : 0
+      if (today.modDie) expect(die!.dice).toEqual([today.modDie.roll])
+      expect(d20!.total + swung).toBe(today.total)
+    }
+  })
+
+  it('reads the degrees the roller has', () => {
+    expect(roll.degrees.map((d) => d.id)).toEqual(['triumph', 'fumble', 'strong', 'success', 'cost', 'failure'])
+    expect([core.degrees.strongMargin, core.degrees.costMissMax, core.plunderDice]).toEqual([5, 3, [4, 6, 8]])
+  })
+})
+
+describe('an attack agrees with the combat simulator on every d20 face', () => {
+  const faces20 = Array.from({ length: 20 }, (_, i) => i + 1)
+
+  it.each(['unwoken-sentry', 'drift-raider'] as const)('against %s', (foeRow) => {
+    const dc = draft.tables.foe.rows[foeRow].defense
+    for (const d20 of faces20) {
+      const toHit = 3
+      const result = sim.attackResult(d20, d20 + toHit, dc, sim.V032)
+      const damage = sim.heroDamage(result, { dice: 1 })
+      const hit = result !== 'miss' && result !== 'fumble'
+      const rng = faces([d20, 20], ...(hit ? Array.from({ length: damage.dice }, () => [5, 8] as [number, number]) : []))
+      const state = attack(rng, { hero: { might: 2, melee: 1 }, foeRow, foe: { grit: 200 } })
+      const expected = hit ? Math.floor((5 * damage.dice + 2) * damage.multiplier) : 0
+      expect([d20, lost(state, 'foe', 200)]).toEqual([d20, expected])
+    }
+  })
+
+  it('halves a Glancing hit, rounding down', () => {
+    // 12 + 2 against Defense 14 meets it; 10 + 2 misses by 2.
+    expect(lost(attack(faces([10, 20], [4, 8]), { hero: { might: 2 }, foe: { grit: 14 } }), 'foe', 14)).toBe(3)
+  })
+
+  it('adds a weapon die on a Strong success, and doubles a critical after it', () => {
+    expect(lost(attack(faces([17, 20], [4, 8], [3, 8]), { hero: { might: 2 }, foe: { grit: 100 } }), 'foe', 100)).toBe(9)
+    expect(lost(attack(faces([20, 20], [4, 8], [3, 8]), { hero: { might: 2 }, foe: { grit: 100 } }), 'foe', 100)).toBe(18)
+  })
+
+  it('uses the better Attribute the weapon allows', () => {
+    expect(lost(attack(faces([12, 20], [4, 8]), { hero: { might: 0, grace: 3 }, foe: { grit: 100 } }), 'foe', 100)).toBe(7)
+    expect(lost(attack(faces([14, 20], [4, 12]), { hero: { might: 0, grace: 3, weapon: 'heavy' }, foe: { grit: 100 } }), 'foe', 100)).toBe(4)
+  })
+
+  it('takes a foe at 0 Grit out of the fight', () => {
+    const state = attack(faces([12, 20], [8, 8]), { hero: { might: 2 }, foe: { grit: 3 } })
+    expect(of(state, 'foe').inPlay).toBe(false)
+    expect(state.over).toEqual({ winner: sides[0] })
+  })
+})
+
+describe('a dodge agrees with the combat simulator on every d20 face', () => {
+  it.each(['unwoken-sentry', 'drift-raider'] as const)('against %s', (foeRow) => {
+    const foe = draft.tables.foe.rows[foeRow]
+    for (let d20 = 1; d20 <= 20; d20++) {
+      const dodgeBonus = 3
+      const result = sim.dodgeResult(d20, d20 + dodgeBonus, foe.attackDc, sim.V032)
+      const hit = result === 'critical' || result === 'half' || result === 'full'
+      const rng = faces([d20, 20], ...(hit ? [[3, 4], [4, 4]] as [number, number][] : []))
+      const state = dodge(rng, { hero: { grace: 2, armorDodge: 1 }, foeRow })
+      const full = 7 + foe.damageBonus
+      const expected = !hit ? 0 : result === 'critical' ? full * 2 : result === 'half' ? Math.floor(full / 2) : full
+      expect([d20, lost(state, 'hero', 20)]).toEqual([d20, expected])
+    }
+  })
+})
+
+describe('the Wounds paper test (core rules §6.6)', () => {
+  // A Drift-raider deals 2d4. A d20 of 2 is a full hit, and 10 a Glancing one.
+  const hit = (grit: number, blow: [number, number], glancing = false, wound?: number) =>
+    dodge(faces([glancing ? 10 : 2, 20], [blow[0], 4], [blow[1], 4], ...(wound ? [[wound, 6] as [number, number]] : [])),
+      { hero: { grit, grace: 0 }, foeRow: 'drift-raider' })
+  const wounds = (state: BattleState) => (of(state, 'hero').values.wounds ?? []) as { attribute: string }[]
+
+  it('5 Grit, 3 damage: Grit 2', () => {
+    const state = hit(5, [1, 2])
+    expect([of(state, 'hero').values.grit, wounds(state).length]).toEqual([2, 0])
+  })
+
+  it('5 Grit, 5 damage: Grit 0, no Wound', () => {
+    const state = hit(5, [2, 3])
+    expect([of(state, 'hero').values.grit, wounds(state).length]).toEqual([0, 0])
+  })
+
+  it('5 Grit, 8 damage: Grit 0 and 1 Wound', () => {
+    const state = hit(5, [4, 4], false, 2)
+    expect([of(state, 'hero').values.grit, wounds(state)]).toEqual([0, [{ attribute: 'grace' }]])
+  })
+
+  it('0 Grit, any damage: 1 Wound', () => {
+    const state = hit(0, [1, 1], true, 1)
+    expect(wounds(state)).toEqual([{ attribute: 'might' }])
+  })
+
+  it('0 Grit, half of 1: nothing', () => {
+    // A Glancing hit from one d4 showing 1.
+    const state = dodge(faces([10, 20], [1, 4]), { hero: { grit: 0 }, foe: { damageDice: '1d4' }, foeRow: 'drift-raider' })
+    expect(rolls(state)).toHaveLength(2)
+    expect(wounds(state)).toEqual([])
+  })
+
+  it.each([[1, 'might'], [2, 'grace'], [3, 'wits'], [4, 'lore'], [5, 'spirit'], [6, 'presence']])('a d6 of %i is a %s Wound', (d6, attribute) => {
+    expect(wounds(hit(0, [1, 1], false, d6))).toEqual([{ attribute }])
+  })
+
+  it('two Grace Wounds make a d6 Peril, and one Plunder leaves a d4', () => {
+    const two = [{ attribute: 'grace' }, { attribute: 'grace' }]
+    const [, peril] = rolls(dodge(faces([20, 20], [6, 6]), { hero: { wounds: two } }))
+    expect(peril!.dice).toEqual([6])
+    const [, lighter] = rolls(dodge(faces([20, 20], [4, 4]), { hero: { wounds: two, plunders: 1 } }))
+    expect(lighter!.dice).toEqual([4])
+  })
+
+  it('a Peril comes off the dodge, and only a Wound on the Test\'s Attribute gives one', () => {
+    // 12 + 0 meets DC 12; a Grace Wound's d4 takes it under by 3: a Glancing hit, floor(7 / 2).
+    const wounded = dodge(faces([12, 20], [3, 4], [3, 4], [4, 4]), { hero: { wounds: [{ attribute: 'grace' }] }, foeRow: 'drift-raider' })
+    expect(lost(wounded, 'hero', 20)).toBe(3)
+    expect(lost(dodge(faces([12, 20]), { hero: { wounds: [{ attribute: 'might' }] } }), 'hero', 20)).toBe(0)
+  })
+
+  it('the third Wound puts the hero Down, who then can\'t attack', () => {
+    const two = [{ attribute: 'might' }, { attribute: 'wits' }]
+    const state = dodge(faces([2, 20], [1, 4], [1, 4], [4, 6]), { hero: { grit: 0, wounds: two }, foeRow: 'drift-raider' })
+    expect(of(state, 'hero').conditions.map((c) => c.name)).toEqual(['down'])
+    state.turn.active = 'hero'
+    expect(() => act(engine, state, openSpace, { entity: 'hero', action: 'attack', target: 'foe' }, faces())).toThrow('possible')
+  })
+
+  it('a hero with 4 Wound slots is not Down at three', () => {
+    const two = [{ attribute: 'might' }, { attribute: 'wits' }]
+    const state = dodge(faces([2, 20], [1, 4], [1, 4], [4, 6]), { hero: { grit: 0, wounds: two, woundSlots: 4 }, foeRow: 'drift-raider' })
+    expect(of(state, 'hero').conditions).toEqual([])
+  })
+})
+
+describe('played through the Ember deck', () => {
+  it('the hero attacks on their own card', () => {
+    const rng = sim.makeRng(7)
+    let state = fight('hero', { hero: { might: 2, wits: 2 }, foe: { grit: 100 } })
+    state.turn.active = null
+    state = startCards(engine, state, openSpace, rng)
+    for (const key of Object.keys(state.cards!.hands)) state = drawHand(engine, state, openSpace, key, rng)
+    const [first] = playable(engine, state, openSpace)
+    const who = state.cards!.hands[first!.hand]!.members[0]!
+    state = playCard(engine, state, openSpace, { hand: first!.hand, card: first!.card })
+    state = beginMember(engine, state, openSpace, who, rng).state
+    const action = who === 'hero' ? { action: 'attack', target: 'foe' } : { action: 'foe-attack', target: 'hero' }
+    const after = act(engine, state, openSpace, { entity: who, ...action }, rng).state
+    expect(after.log.some((l) => l.kind === 'action' && l.entity === who)).toBe(true)
+  })
+})
+
+const engineFiles = import.meta.glob('./*.ts', { query: '?raw', import: 'default', eager: true }) as Record<string, string>
+
+describe('the table engine', () => {
+  const terms = [draft.gameSet, 'weapons', 'wounds', 'grit', 'woundSlots', 'plunders', 'perils', 'might', 'grace', 'dodge',
+    'melee', 'ranged', 'defense', 'attackDc', ...Object.keys(draft.tables.weapons.rows), ...Object.keys(draft.tables.foe.rows)]
+    .filter((t) => t !== 'light' && t !== 'heavy')
+
+  it.each(Object.entries(engineFiles).filter(([file]) => !file.endsWith('.test.ts')))('%s names no Emberreach term', (_, source) => {
+    expect(terms.filter((term) => new RegExp(`(?<![\\w-])${term}(?![\\w-])`, 'i').test(source))).toEqual([])
+  })
+})

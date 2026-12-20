@@ -5,7 +5,7 @@
 import type { Formula } from '../../../../tools/importer/src/rules/formula.ts'
 import { type Engine, declOf, gameDecl, rowOf, type Handler, type Modifier, type Step } from './load.ts'
 import type {
-  Answer, BattleState, ConditionState, Entity, Local, LogEntry, Question, Rng, RollRef, RowRef, Space, Value,
+  Answer, BattleState, ConditionState, Entity, Local, LogEntry, Question, Rng, RollRef, RowRef, RowValues, Scalar, Space, Value,
 } from './types.ts'
 
 /** The most steps one request may run, handlers included, and the most dice one roll may throw (decision 2026-12-03). */
@@ -197,7 +197,14 @@ export class Run {
       case 'count': {
         const list = this.walk(args[0]!, ctx)
         if (!Array.isArray(list)) throw new RuleError('count() reads a list')
-        return list.length
+        if (args.length === 1) return list.length
+        // count(list, column, value): the rows of a table Property whose column holds the value.
+        const column = String(this.walk(args[1]!, ctx))
+        const value = this.walk(args[2]!, ctx)
+        return list.filter((row) => {
+          if (typeof row !== 'object') throw new RuleError('Not supported yet: counting a column of row ids')
+          return row[column] === value
+        }).length
       }
     }
     throw new RuleError(`Not supported yet: the function ${fn}()`)
@@ -343,6 +350,13 @@ export class Run {
           this.state.game[name] = to
           return
         }
+        if (step.row !== undefined) {
+          // A new row of a table Property, its columns worked out now.
+          const row = Object.fromEntries(Object.entries(step.row as Record<string, unknown>)
+            .map(([column, cell]) => [column, this.valueOf(cell, ctx) as Scalar]))
+          for (const e of this.targets(step, ctx)) this.write(e, property, [...(this.stored(e, property) as RowValues[]), row])
+          return
+        }
         const value = this.valueOf(step.value, ctx)
         for (const e of this.targets(step, ctx)) {
           this.write(e, property, step.do === 'add' ? Number(this.stored(e, property)) + Number(value) : value)
@@ -445,9 +459,11 @@ export class Run {
     return Math.floor(this.rng() * sides) + 1
   }
 
-  /** `2d6`, `d6` or `n d6`, where a name counts the dice. */
+  /** `2d6`, `d6` or `n d6`, where a name counts the dice, or a name that holds any of these. */
   private parseDice(spec: string, ctx: Ctx): { count: number; sides: number } {
-    const m = /^(?:(\d+)|([A-Za-z_][\w.-]*) )?d(\d+)$/.exec(spec)
+    const dice = /^(?:(\d+)|([A-Za-z_][\w.-]*) )?d(\d+)$/
+    // Or a name that holds dice, such as a column of the row an Entity refers to.
+    const m = dice.exec(spec) ?? (/^[A-Za-z_][\w.-]*$/.test(spec) ? dice.exec(String(this.evaluate(spec, ctx))) : null)
     if (!m) throw new RuleError(`Not supported yet: dice "${spec}"`)
     const count = m[1] !== undefined ? Number(m[1]) : m[2] !== undefined ? this.number(m[2], ctx) : 1
     return { count, sides: Number(m[3]) }

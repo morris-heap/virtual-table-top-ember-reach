@@ -9,8 +9,10 @@ export type { GameSetDefinition }
 export type Rng = () => number
 
 export type Scalar = number | boolean | string
-/** A stored Property value: a scalar, a pool of die faces, a list of row ids, or nothing yet. */
-export type Value = Scalar | number[] | string[] | null
+/** A row a rule added to a table Property, by column. */
+export type RowValues = Record<string, Scalar>
+/** A stored Property value: a scalar, a pool of die faces, a list of row ids or of added rows, or nothing yet. */
+export type Value = Scalar | number[] | string[] | RowValues[] | null
 
 /** A local holding one row of a table, as an action's `each` binds it. */
 export interface RowRef { kind: 'row'; table: string; id: string }
