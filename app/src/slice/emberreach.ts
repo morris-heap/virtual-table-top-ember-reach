@@ -4,7 +4,6 @@
 import bestiary from '../../../data/bestiary.json'
 import core from '../../../data/core.json'
 import version from '../../../data/gamesets/emberreach/versions/0.33.0.json'
-import pregens from '../../../data/pregens.json'
 import { act, newBattle, setValue, type Placement } from '../engine/gameset/battle.ts'
 import { startCards } from '../engine/gameset/cards.ts'
 import { loadGameSet } from '../engine/gameset/load.ts'
@@ -18,9 +17,9 @@ export const space = openSpace
 
 export const SIDES = ['characters', 'foes']
 
-const slug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-')
-/** The pre-made heroes of the playtest packet, by their row in the GameSet. */
-export const PREGENS = pregens.heroes.map((h) => ({ id: slug(h.name), name: h.name, calling: h.calling }))
+const rows = emberreach.tables.character!.rows as Record<string, { title?: string; calling?: string }>
+/** The pre-made characters of the playtest packet: the rows of the GameSet that carry a name. */
+export const PREGENS = Object.entries(rows).flatMap(([id, row]) => (row.title ? [{ id, name: row.title, calling: row.calling! }] : []))
 
 const foeName = (id: string) => bestiary.enemies.find((e) => e.id === id)?.name ?? id
 export const NAMES: Record<string, string> = {
@@ -31,7 +30,7 @@ export const NAMES: Record<string, string> = {
 }
 
 export interface Setup {
-  heroes: string[]
+  characters: string[]
   gmStyle: 'storyteller' | 'dice'
   grubbin: boolean
   mistmimic: boolean
@@ -45,19 +44,19 @@ const settled = (out: Outcome): BattleState => {
 /** The boss fight of *The Pocketwarden*: hands dealt and still to draw, Dread at one a player, chips drawn. */
 export function newFight(setup: Setup, rng: Rng): BattleState {
   const place = (id: string, table: string, row: string, side: string, at: number): Placement => ({ id, table, row, side, at, facing: 0 })
-  const count = setup.heroes.length
+  const count = setup.characters.length
   const placements = [
-    ...setup.heroes.map((id, at) => place(id, 'hero', id, SIDES[0]!, at)),
-    ...(setup.grubbin && count ? [place('grubbin', 'hero', 'grubbin-ally', SIDES[0]!, count)] : []),
+    ...setup.characters.map((id, at) => place(id, 'character', id, SIDES[0]!, at)),
+    ...(setup.grubbin && count ? [place('grubbin', 'character', 'grubbin-ally', SIDES[0]!, count)] : []),
     place('pocketwarden', 'foe', 'pocketwarden', SIDES[1]!, count + 1),
     ...(setup.mistmimic ? [place('mistmimic', 'foe', 'mistmimic', SIDES[1]!, count + 2)] : []),
   ]
   let state = newBattle(emberreach, placements, SIDES)
   if (state.entities.some((e) => e.id === 'grubbin')) {
-    state = settled(setValue(emberreach, state, space, 'grubbin', 'leader', setup.heroes[0]!, rng))
+    state = settled(setValue(emberreach, state, space, 'grubbin', 'leader', setup.characters[0]!, rng))
   }
   state = settled(setValue(emberreach, state, space, null, 'gmStyle', setup.gmStyle, rng))
   state = settled(setValue(emberreach, state, space, null, 'dread', count * core.dread.startPerPlayer, rng))
-  for (const hero of setup.heroes) state = settled(act(emberreach, state, space, { entity: hero, action: 'session-draw' }, rng))
+  for (const id of setup.characters) state = settled(act(emberreach, state, space, { entity: id, action: 'session-draw' }, rng))
   return startCards(emberreach, state, space, rng)
 }

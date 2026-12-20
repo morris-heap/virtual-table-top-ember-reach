@@ -32,7 +32,7 @@ function definition(): Obj {
 
 const engine = loadGameSet(definition())
 const sides = turns.sides.fixed
-const HEROES = Object.keys(draft.tables.hero.rows)
+const HEROES = Object.keys(draft.tables.character.rows)
 
 const face = (value: number, die: number) => (value - 0.5) / die
 function faces(...rolls: [number, number][]): Rng {
@@ -47,8 +47,8 @@ function faces(...rolls: [number, number][]): Rng {
 /** A character, an ally of theirs and a foe, with the turn handed to one. */
 function fight(active: string, setup: { hero?: Record<string, Value>; ally?: Record<string, Value>; foe?: Record<string, Value>; row?: string; foeRow?: string } = {}) {
   const state = newBattle(engine, [
-    { id: 'hero', table: 'hero', row: setup.row ?? 'custom', side: sides[0]!, at: 0, facing: 0 },
-    { id: 'ally', table: 'hero', row: 'custom', side: sides[0]!, at: 1, facing: 0 },
+    { id: 'hero', table: 'character', row: setup.row ?? 'custom', side: sides[0]!, at: 0, facing: 0 },
+    { id: 'ally', table: 'character', row: 'custom', side: sides[0]!, at: 1, facing: 0 },
     { id: 'foe', table: 'foe', row: setup.foeRow ?? 'drift-raider', side: sides[1]!, at: 2, facing: 0 },
   ], sides)
   if (!setup.row) Object.assign(state.entities[0]!.values, { grit: 20, maxGrit: 20 })

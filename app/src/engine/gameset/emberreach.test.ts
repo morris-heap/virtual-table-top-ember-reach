@@ -59,7 +59,7 @@ interface Setup {
 /** A hero and a foe, with the turn handed straight to one of them. */
 function fight(active: 'hero' | 'foe', setup: Setup = {}): BattleState {
   const state = newBattle(engine, [
-    { id: 'hero', table: 'hero', row: 'custom', side: sides[0]!, at: 0, facing: 0 },
+    { id: 'hero', table: 'character', row: 'custom', side: sides[0]!, at: 0, facing: 0 },
     { id: 'foe', table: 'foe', row: setup.foeRow ?? 'unwoken-sentry', side: sides[1]!, at: 1, facing: 0 },
   ], sides)
   Object.assign(state.entities[0]!.values, { grit: 20 }, setup.hero)
@@ -104,7 +104,7 @@ describe('the Emberreach draft', () => {
   })
 
   it('has the limits of /data', () => {
-    const hero = draft.tables.hero.properties
+    const hero = draft.tables.character.properties
     expect([hero.might.min, hero.might.max, hero.grace.min, hero.grace.max]).toEqual(
       [character.attributeRange.min, character.attributeRange.max, character.attributeRange.min, character.attributeRange.max])
     expect(hero.melee.max).toBe(character.skillRank.maxAtLevel7)
@@ -368,7 +368,7 @@ describe('Heat from Wounds and legendary moments (core rules §6.6 and §6.11, V
 
   it('refuses a Surge while carrying an Oathbreak', () => {
     expect(offered(fight('hero', { hero: { oathbreaks: 1 } }))).not.toContain('oath-surge')
-    expect(draft.tables.hero.properties.oathbreaks.max).toBe(core.oathbreaks.max)
+    expect(draft.tables.character.properties.oathbreaks.max).toBe(core.oathbreaks.max)
   })
 })
 

@@ -150,7 +150,7 @@
       }
     },
     "supply-ladder": {"properties":{"next":{"type":"string"}},"rows":{"d8":{"next":"d6"},"d6":{"next":"d4"},"d4":{"next":"out"}}},
-    "hero": {
+    "character": {
       "object": "entity",
       "removedWhen": "dead or (ally and grit <= 0)",
       "properties": {
@@ -163,6 +163,8 @@
         "packbound": {"type":"boolean","default":false,"live":true},
         "drilled": {"type":"boolean","default":false,"live":true},
         "flame": {"type":"boolean","default":false,"live":true},
+        "title": {"type":"string","default":""},
+        "calling": {"type":"string","default":""},
         "might": {"type":"int","min":-1,"max":5,"default":0},
         "grace": {"type":"int","min":-1,"max":5,"default":0},
         "lore": {"type":"int","min":-1,"max":5,"default":0},
@@ -239,6 +241,8 @@
       "rows": {
         "custom": {},
         "bram-ashguard": {
+          "title": "Bram Ashguard",
+          "calling": "Anchor",
           "might": 4,
           "grace": 1,
           "wits": 1,
@@ -264,6 +268,8 @@
           "supply": "d8"
         },
         "vesh-quickcinder": {
+          "title": "Vesh Quickcinder",
+          "calling": "Reachblade",
           "might": 1,
           "grace": 4,
           "wits": 2,
@@ -289,6 +295,8 @@
           "supply": "d8"
         },
         "tally-brasswick": {
+          "title": "Tally Brasswick",
+          "calling": "Rifter",
           "might": -1,
           "grace": 1,
           "wits": 2,
@@ -315,6 +323,8 @@
           "supply": "d8"
         },
         "tamsin-hale": {
+          "title": "Tamsin Hale",
+          "calling": "Flamekeeper",
           "might": 2,
           "grace": 0,
           "wits": 1,
@@ -343,6 +353,8 @@
           "supply": "d8"
         },
         "corrin-thistlewhit": {
+          "title": "Corrin Thistlewhit",
+          "calling": "Driftchaser",
           "might": 1,
           "grace": 3,
           "wits": 3,
@@ -368,6 +380,8 @@
           "supply": "d8"
         },
         "lark-penhallow": {
+          "title": "Lark Penhallow",
+          "calling": "Silvertongue",
           "might": -1,
           "grace": 2,
           "wits": 1,
@@ -393,6 +407,8 @@
           "supply": "d8"
         },
         "odda-flintmaw": {
+          "title": "Odda Flintmaw",
+          "calling": "Kilnheart",
           "might": 4,
           "grace": 1,
           "wits": 0,
@@ -419,6 +435,8 @@
           "supply": "d8"
         },
         "mako-dunnage": {
+          "title": "Mako Dunnage",
+          "calling": "Riptide",
           "might": 4,
           "grace": 2,
           "wits": 1,
@@ -444,6 +462,8 @@
           "supply": "d8"
         },
         "nim-gale": {
+          "title": "Nim Gale",
+          "calling": "Longshot",
           "might": 0,
           "grace": 4,
           "wits": 2,

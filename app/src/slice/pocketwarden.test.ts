@@ -97,7 +97,7 @@ describe('a whole Pocketwarden fight', () => {
     let insideOut = 0
     let bigAttacks = 0
     for (let seed = 1; seed <= 10; seed++) {
-      const { state } = fight({ heroes: party, gmStyle, grubbin: true, mistmimic: true }, seed)
+      const { state } = fight({ characters: party, gmStyle, grubbin: true, mistmimic: true }, seed)
       expect([seed, state.over !== null]).toEqual([seed, true])
       if (phase(state) === 2) insideOut++
       if (state.log.some((l) => l.kind === 'action' && l.action === 'land-big-attack')) bigAttacks++
@@ -107,15 +107,15 @@ describe('a whole Pocketwarden fight', () => {
   }, 60_000)
 
   it('can end by bringing him back, once the heart is out and Oswin is in Reach', () => {
-    const redeemed = Array.from({ length: 20 }, (_, i) => fight({ heroes: party, gmStyle: 'storyteller', grubbin: false, mistmimic: false }, i + 1, true))
+    const redeemed = Array.from({ length: 20 }, (_, i) => fight({ characters: party, gmStyle: 'storyteller', grubbin: false, mistmimic: false }, i + 1, true))
       .filter(({ state }) => state.log.some((l) => l.kind === 'action' && l.action === 'redeem') && state.over?.winner === 'characters')
     expect(redeemed.length).toBeGreaterThan(0)
   })
 
   it('runs for every pre-made character, alone or all nine', () => {
-    for (const [seed, heroes] of [...PREGENS.map((p) => [p.id]), PREGENS.map((p) => p.id)].entries()) {
-      const { state } = fight({ heroes, gmStyle: 'storyteller', grubbin: false, mistmimic: false }, seed + 1)
-      expect([heroes, state.over !== null]).toEqual([heroes, true])
+    for (const [seed, characters] of [...PREGENS.map((p) => [p.id]), PREGENS.map((p) => p.id)].entries()) {
+      const { state } = fight({ characters, gmStyle: 'storyteller', grubbin: false, mistmimic: false }, seed + 1)
+      expect([characters, state.over !== null]).toEqual([characters, true])
     }
   })
 })

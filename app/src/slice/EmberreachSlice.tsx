@@ -50,14 +50,14 @@ export default function EmberreachSlice({ auth, rng = cryptoRng }: { auth: Auth;
 }
 
 function Muster({ onStart }: { onStart: (setup: Setup) => void }) {
-  const [setup, setSetup] = useState<Setup>({ heroes: PREGENS.slice(0, 4).map((p) => p.id), gmStyle: 'storyteller', grubbin: false, mistmimic: false })
-  const toggle = (id: string) => setSetup((s) => ({ ...s, heroes: s.heroes.includes(id) ? s.heroes.filter((h) => h !== id) : [...s.heroes, id] }))
+  const [setup, setSetup] = useState<Setup>({ characters: PREGENS.slice(0, 4).map((p) => p.id), gmStyle: 'storyteller', grubbin: false, mistmimic: false })
+  const toggle = (id: string) => setSetup((s) => ({ ...s, characters: s.characters.includes(id) ? s.characters.filter((h) => h !== id) : [...s.characters, id] }))
   return (
     <section className="panel" aria-label="Muster">
       <h2>Who is at the table?</h2>
       <div className="chips" role="group" aria-label="Characters">
         {PREGENS.map((p) => (
-          <label key={p.id} className="check"><input type="checkbox" checked={setup.heroes.includes(p.id)} onChange={() => toggle(p.id)} /> {p.name} ({p.calling})</label>
+          <label key={p.id} className="check"><input type="checkbox" checked={setup.characters.includes(p.id)} onChange={() => toggle(p.id)} /> {p.name} ({p.calling})</label>
         ))}
       </div>
       <label className="field">
@@ -69,7 +69,7 @@ function Muster({ onStart }: { onStart: (setup: Setup) => void }) {
       </label>
       <label className="check"><input type="checkbox" checked={setup.grubbin} onChange={(e) => setSetup({ ...setup, grubbin: e.target.checked })} /> A Grubbin ally, at the first character's side</label>
       <label className="check"><input type="checkbox" checked={setup.mistmimic} onChange={(e) => setSetup({ ...setup, mistmimic: e.target.checked })} /> The Mistmimic came back</label>
-      <button type="button" className="btn" disabled={!setup.heroes.length} onClick={() => onStart(setup)}>Start the fight</button>
+      <button type="button" className="btn" disabled={!setup.characters.length} onClick={() => onStart(setup)}>Start the fight</button>
     </section>
   )
 }
@@ -350,15 +350,15 @@ function Actions({ entity, offers: list, take, label }: {
 function Fighter({ battle, e }: { battle: BattleState; e: Entity }) {
   const value = (p: string) => read(engine, battle, space, e.id, p)
   const number = (p: string) => Number(value(p))
-  const hero = e.table === 'hero'
-  const wounds = hero ? (value('wounds') as { attribute: string }[]) : []
-  const mythic = hero && number('mythic') ? `, ${number('mythic')} Mythic` : ''
+  const player = e.table === 'character'
+  const wounds = player ? (value('wounds') as { attribute: string }[]) : []
+  const mythic = player && number('mythic') ? `, ${number('mythic')} Mythic` : ''
   const chips = () => ` · Ember ${number('ember')} · Chips ${number('white')} white, ${number('red')} red, ${number('blue')} blue${mythic}`
   return (
     <div className={`row slice-frame side-${String(e.values.side)}`} role="group" aria-label={name(e.id)}>
       <strong>{name(e.id)}{!e.inPlay && ' · out'}</strong>
       <span>
-        {hero
+        {player
           ? `Grit ${number('grit')} / ${number('maxGrit')}${value('ally') === true ? '' : chips()}`
           : `Grit ${number('grit')} · Defense ${number('defense')}${number('maxGrit') ? ` · Phase ${number('phase')}` : ''}`}
       </span>
