@@ -21,7 +21,7 @@ import { DISPLAY_NAME_MAX, isPlayerId, NAME_SEARCH, parseProfilePatch, type Foun
 import { drawLine, gainLines, toLogView, type LogEntryType, type LogRecord } from './table-log.ts'
 import { friendSagaView, gameSetOfAdventure, parseSaga, sagaView, type OwnAdventure, type SagaDraft, type SagaRecord, type SagaSummary } from './saga.ts'
 import { leftPlayOnSave } from './left-play.ts'
-import { applyTokens, bagLeft, emptyPot, GM_ACTIONS, tokensDefinition } from './tokens.ts'
+import { applyTokens, bagLeft, earnedTokens, emptyPot, GM_ACTIONS, tokensDefinition } from './tokens.ts'
 import { parseSheet, tableCharacter, ValidationError, type CharacterRecord, type CharacterSheet, type CharacterSummary } from './sheet.ts'
 import { applyWriteBack, isEmpty, writeBackKey, writeBackOf, type WriteBackChange, type WriteBackPatch } from './write-back.ts'
 
@@ -863,6 +863,19 @@ async function liveRoute(req: Request, game: GameRecord, sub: 'ticket' | 'end' |
     next.characters[change.characterId] = applyCharacterSet(current.characters[change.characterId], change.set, maximaOf(character.sheet, gs), elsewhere, gs)
     characterName = character.sheet.name
     events = gainLines(characterName, current.characters[change.characterId].values, next.characters[change.characterId].values, gs)
+    if (tokens) {
+      // What the change itself earns, such as a token for a new item in a list.
+      const after = next.characters[change.characterId]
+      const earned = earnedTokens(tokens, current.characters[change.characterId].values, after.values, change.characterId, {
+        held: Object.fromEntries(Object.entries(next.characters).map(([id, c]) => [id, c.values[tokens.prop.id] as Record<string, number>])),
+        caps: { [change.characterId]: maximaOf(character.sheet, gs)[tokens.prop.id] ?? null },
+        extra: current.pot ?? emptyPot(),
+      })
+      if (earned.taken.length) {
+        next.characters[change.characterId] = { ...after, values: { ...after.values, [tokens.prop.id]: earned.held } }
+        events.push(...earned.taken.map(what => `${characterName}: ${what}`))
+      }
+    }
   }
   const me = await deps.profiles.getOrCreate(owner)
   const at = new Date().toISOString()

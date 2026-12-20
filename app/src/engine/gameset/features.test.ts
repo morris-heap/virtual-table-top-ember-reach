@@ -2,7 +2,7 @@
 // column, and a roll whose dice a name holds.
 
 import { describe, expect, it } from 'vitest'
-import { act, newBattle, offers, setCondition } from './battle.ts'
+import { act, endLimit, newBattle, offers, setCondition } from './battle.ts'
 import { loadGameSet } from './load.ts'
 import { openSpace } from './space.ts'
 
@@ -99,5 +99,41 @@ describe('by hand', () => {
 
   it('refuses a condition the GameSet does not have', () => {
     expect(() => setCondition(engine, start(), openSpace, 'red', 'blessed', true, () => 0)).toThrow('No condition "blessed"')
+  })
+})
+
+// VTTER-185: actions limited per scene or session, and ones taken on anyone's turn, on a made-up GameSet.
+describe('longer limits and any-time actions', () => {
+  const rally = (per: string) => ({ grantedBy: 'basic', timing: 'any-time', limit: { count: 1, per }, steps: [{ do: 'note', text: per }] })
+  const made = loadGameSet({
+    gameSet: 'marbles', version: '0.1.0', notes: [{ text: 'A made-up game.' }], playedFrom: ['scenario'], gm: 'none',
+    sides: { fixed: ['red', 'blue'] }, turnOrder: 'alternate-entities', movement: 'hex', dice: 'device',
+    tables: { player: { object: 'entity', properties: { side: { type: 'string', live: true } }, rows: { one: {} } } },
+    actions: { cheer: rally('scene'), vow: rally('session'), hop: { grantedBy: 'basic', steps: [{ do: 'note', text: 'hop' }] } },
+  })
+  const fresh = (used?: Parameters<typeof newBattle>[3]) => {
+    const state = newBattle(made, ['red', 'blue'].map((side, at) => ({ id: side, table: 'player', row: 'one', side, at, facing: 0 })), ['red', 'blue'], used)
+    state.turn.active = 'red'
+    return state
+  }
+  const names = (state: ReturnType<typeof fresh>, id: string) => offers(made, state, openSpace, id).map((o) => o.action)
+  const use = (state: ReturnType<typeof fresh>, entity: string, action: string) => act(made, state, openSpace, { entity, action }, () => 0).state
+
+  it('offers an any-time action off your turn, and an ordinary one only on it', () => {
+    expect(names(fresh(), 'red')).toEqual(['cheer', 'vow', 'hop'])
+    expect(names(fresh(), 'blue')).toEqual(['cheer', 'vow'])
+  })
+
+  it('counts each Entity’s use until whoever runs the table ends the scene or session', () => {
+    const once = use(use(fresh(), 'blue', 'cheer'), 'blue', 'vow')
+    expect(names(once, 'blue')).toEqual([])
+    expect(names(once, 'red')).toContain('cheer')
+    expect(names(endLimit(once, 'scene'), 'blue')).toEqual(['cheer'])
+    expect(names(endLimit(once, 'session'), 'blue')).toEqual(['vow'])
+  })
+
+  it('keeps a session’s count into the next battle', () => {
+    const once = use(fresh(), 'red', 'vow')
+    expect(names(fresh({ session: once.used!.session! }), 'red')).toEqual(['cheer', 'hop'])
   })
 })

@@ -240,10 +240,10 @@ but whoever runs the table only `cardView`'s result.
 | `overdraw` | An effect run for what you can't pay, when the game lets you pay anyway, as Emberreach's Guttering does |
 | `effect`, `steps` or `builtIn` | What it does. `builtIn` is `move` or `attack` the app's way, or `manual`: the app shows the rule and a person resolves it |
 | `traits` | Names other rules can read, such as `attack`, `move`, `spell` or `ritual` |
-| `timing` | `own-turn` (the default), `off-turn`, `downtime` or `exploration` |
+| `timing` | `own-turn` (the default), `off-turn`, `any-time` (on anyone's turn, with no trigger), `downtime` or `exploration` |
 | `trigger` | The event it answers. Required for an action taken off your turn or with an `offTurn` slot |
 | `when` | It is offered only while this is true, as in `has(target, down)` |
-| `limit` | `{ count, per }`, per `turn`, `round`, `battle`, `scene`, `rest`, `day` or an event. This replaces a flag a rule sets and checks by hand |
+| `limit` | `{ count, per }`, per `turn`, `round`, `battle`, `scene`, `session`, `rest`, `day` or an event. This replaces a flag a rule sets and checks by hand |
 | `grantedBy` | `basic` for every creature, or one `{ kind: name }`, such as `{ "talent": "Taunt" }` or `{ "spell": "Bane" }` |
 | `time` | `{ count, unit }` for an activity outside a battle, such as a spell that takes a minute to cast |
 | `area` | `{ shape, from, …parameters }`: a row of the game's `areas` table and exactly its parameters ([Areas](#areas)) |
@@ -252,7 +252,7 @@ but whoever runs the table only `cardView`'s result.
 | `points` | `{ budget, pieces, extra? }`: what the action is worth, for whoever writes the rules. `pieces` are whole numbers by name, `budget` names one of the GameSet's `budgets`, and `extra` raises or lowers it. The check warns when the pieces add up to more. Play never reads it (VTTER-176) |
 
 The table engine pays a number or formula in `cost.pay` from the Entity's Property, and offers the action only if it can
-be paid in full. It doesn't yet run `overdraw`, `slots` or a `limit` per anything but a turn.
+be paid in full. It doesn't yet run `overdraw`, `slots` or a `limit` per anything but a turn, battle, scene or session. A session's count is handed to the next battle (VTTER-185).
 
 `has()` takes an Entity first when it asks about another: `has(target, down)`.
 

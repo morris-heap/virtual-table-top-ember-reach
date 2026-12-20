@@ -30,6 +30,8 @@ export interface TokensDef {
   sessionDraw: number
   cap: { base: number; perLevel: number; levels: { min: number; max: number } }
   gain: { colour: string; label: string }[]
+  /** A token taken by itself, for each one a live property goes up by. */
+  onGain?: { property: string; colour: string; label: string }[]
   spend: { label: string; items: SpendItem[] }
   bet: { label: string; spendLabel: string; results: Record<BetResult, string>; colours: Record<string, { text: string; spendOnly?: boolean }> }
   allIn: { label: string; min: number; text: string; results: Record<'won' | 'lost', string> }
@@ -265,4 +267,27 @@ export function applyTokens(def: TokensDef, req: TokenAction, t: TokenTable, rng
       return done(def.loot.label)
     }
   }
+}
+
+/**
+ * The tokens a character's own change earns by the GameSet's `onGain`: one for each item or point a property went up by,
+ * as far as the cap and the bag allow. `held` includes this character's tokens after the change. Says what was taken.
+ */
+export function earnedTokens(
+  def: TokensDef, before: Record<string, unknown>, after: Record<string, unknown>,
+  id: string, t: Pick<TokenTable, 'held' | 'caps' | 'extra'>,
+): { held: Counts; taken: string[] } {
+  let held = t.held
+  const taken: string[] = []
+  const amount = (v: unknown) => (Array.isArray(v) ? v.length : typeof v === 'number' ? v : 0)
+  for (const rule of def.onGain ?? []) {
+    const gain = def.gain.find(g => g.colour === rule.colour)
+    for (let n = amount(after[rule.property]) - amount(before[rule.property]); n > 0; n--) {
+      const full = tokenCount(def.prop, held[id]) >= (t.caps[id] ?? Infinity)
+      if (full || !bagLeft(def, [...Object.values(held), ...Object.values(t.extra.lost)])[rule.colour]) break
+      held = { ...held, [id]: addCounts(held[id] ?? {}, { [rule.colour]: 1 }) }
+      taken.push(gain?.label ?? rule.label)
+    }
+  }
+  return { held: held[id] ?? {}, taken }
 }

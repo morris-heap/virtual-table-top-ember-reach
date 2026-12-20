@@ -125,6 +125,8 @@ export interface BattleState {
   turn: TurnState
   /** Uses of each limited action this turn, by `<entity>|<action>|<row>`. */
   uses: Record<string, number>
+  /** Uses of actions limited per something longer than a turn, by that word, then as `uses`. */
+  used?: Record<string, Record<string, number>>
   log: LogEntry[]
   /** The deck and hands, under the `card-hands` turn order. */
   cards?: CardState

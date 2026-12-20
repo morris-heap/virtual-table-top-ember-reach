@@ -23,7 +23,7 @@ export interface Placement {
 }
 
 /** A battle before its first round: Entities placed, nothing rolled. */
-export function newBattle(engine: Engine, placements: Placement[], sides: string[]): BattleState {
+export function newBattle(engine: Engine, placements: Placement[], sides: string[], used: BattleState['used'] = {}): BattleState {
   for (const p of placements) {
     if (engine.tables[p.table]?.object !== 'entity' || !rowOf(engine, p.table, p.row)) throw new RuleError(`No ${p.table} "${p.row}"`)
     if (!sides.includes(p.side)) throw new RuleError(`No Side "${p.side}"`)
@@ -35,6 +35,7 @@ export function newBattle(engine: Engine, placements: Placement[], sides: string
     game: {},
     turn: { round: 0, sides, side: null, active: null, acted: [] },
     uses: {},
+    used: structuredClone(used),
     log: [],
     over: null,
   }
@@ -232,6 +233,16 @@ function context(run: Run, action: ActionDef, self: Entity, row?: string): Ctx {
 
 const limitKey = (entity: string, action: string, row?: string) => `${entity}|${action}|${row ?? ''}`
 
+/** The limits counted here. A battle is one scene at most, and a session outlasts it: hand its count to the next battle. */
+const LONG_LIMITS = ['battle', 'scene', 'session']
+
+/** Whoever runs the table ends a scene or a session: what was limited per that may be used again. */
+export function endLimit(state: BattleState, per: string): BattleState {
+  const used = { ...state.used }
+  delete used[per]
+  return { ...state, used }
+}
+
 /** The amounts an action takes from the Entity's Properties: each cost that is a number or a formula. */
 function amounts(run: Run, action: ActionDef, ctx: Ctx): [string, number][] {
   return Object.entries(action.cost?.pay ?? {}).flatMap(([property, amount]) =>
@@ -255,19 +266,24 @@ function payable(run: Run, action: ActionDef, ctx: Ctx): number[] | null {
 function offersIn(run: Run, entity: string): Offer[] {
   const s = run.state
   const self = run.entity(entity)
-  if (s.over || s.turn.active !== entity || !self.inPlay) return []
+  if (s.over || !self.inPlay) return []
   const offers: Offer[] = []
+  const mine = s.turn.active === entity
   const only = s.turn.only
-  if (only?.spent) return []
   for (const [name, action] of Object.entries(run.engine.actions)) {
-    if (action.timing !== undefined && action.timing !== 'own-turn') continue
-    if (only && !action.traits?.includes(only.trait)) continue
+    // An `any-time` action is offered on anyone's turn, and a turn's restrictions don't touch it.
+    if (action.timing !== 'any-time') {
+      if (!mine || (action.timing !== undefined && action.timing !== 'own-turn')) continue
+      if (only && (only.spent || !action.traits?.includes(only.trait))) continue
+    }
     const rows = action.each ? (run.prop(self, action.each.in) as string[] | null) ?? [] : [undefined]
     for (const row of rows) {
       const ctx = context(run, action, self, row)
       if (action.limit) {
-        if (action.limit.per !== 'turn') throw new RuleError(`Not supported yet: a limit per ${action.limit.per}`)
-        if ((s.uses[limitKey(entity, name, row)] ?? 0) >= run.number(action.limit.count, ctx)) continue
+        const { per } = action.limit
+        if (per !== 'turn' && !LONG_LIMITS.includes(per)) throw new RuleError(`Not supported yet: a limit per ${per}`)
+        const counted = per === 'turn' ? s.uses : s.used?.[per]
+        if ((counted?.[limitKey(entity, name, row)] ?? 0) >= run.number(action.limit.count, ctx)) continue
       }
       // What can't be paid in full isn't offered. Paying anyway (`overdraw`) isn't built.
       if (amounts(run, action, ctx).some(([property, amount]) => Number(run.stored(self, property)) < amount)) continue
@@ -298,7 +314,7 @@ export function act(engine: Engine, state: BattleState, space: Space, request: A
     if (offer.targets && !offer.targets.includes(request.target ?? '')) throw new RuleError('That target is out of reach')
     if (offer.dice && !offer.dice.includes(request.die ?? -1)) throw new RuleError('That die can\'t pay for it')
     const action = engine.actions[request.action]!
-    if (run.state.turn.only) run.state.turn.only.spent = true
+    if (run.state.turn.only && action.timing !== 'any-time') run.state.turn.only.spent = true
     const self = run.entity(request.entity)
     run.log({
       kind: 'action', entity: self.id, action: request.action,
@@ -315,7 +331,9 @@ export function act(engine: Engine, state: BattleState, space: Space, request: A
     }
     if (action.limit) {
       const key = limitKey(self.id, request.action, request.row)
-      run.state.uses[key] = (run.state.uses[key] ?? 0) + 1
+      const { per } = action.limit
+      const counted = per === 'turn' ? run.state.uses : ((run.state.used ??= {})[per] ??= {})
+      counted[key] = (counted[key] ?? 0) + 1
     }
     const ctx = context(run, action, self, request.row)
     if (offer.targets) ctx.target = run.entity(request.target!)

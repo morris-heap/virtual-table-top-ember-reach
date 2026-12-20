@@ -23,6 +23,8 @@ describe('checkTokens', () => {
     ['a tint that isn’t a colour', (g) => { g.tokens.colours[1].tint!.text = 'url(x)' }, /#hex/],
     ['a bag with a colour it hasn’t got', (g) => { Object.assign(g.tokens.bag, { iron: 1 }) }, /unknown key "iron"/],
     ['a gain of a colour it hasn’t got', (g) => { g.tokens.gain[0].colour = 'iron' }, /no colour "iron"/],
+    ['a gain on a property that isn’t a live list or count', (g) => { Object.assign(g.tokens, { onGain: [{ property: 'debts', colour: g.tokens.colours[0].id, label: 'A debt' }] }) }, /no live count, list or set "debts"/],
+    ['a gain by itself of a colour it hasn’t got', (g) => { Object.assign(g.tokens, { onGain: [{ property: 'debts', colour: 'iron', label: 'A debt' }] }) }, /onGain\.0\.colour/],
     ['a spend that costs nothing', (g) => { g.tokens.spend.items[0].cost = 0 }, /cost/],
     ['a bet result with no word', (g) => { g.tokens.bet.results.rode = '' }, /bet\.results\.rode/],
     ['a menu with nothing held apart', (g) => { g.tokens.menu.items.push({ id: 'a', label: 'A', text: 'a' }) }, /held apart/],

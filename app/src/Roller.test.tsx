@@ -78,6 +78,15 @@ describe('the Test roller', () => {
     expect(screen.getByRole('region', { name: 'Chips' })).toHaveTextContent('2 of 6')
   })
 
+  it('adds a white chip for a Wound, up to the cap (VTTER-185)', async () => {
+    const user = userEvent.setup()
+    render(<Roller auth={auth} />)
+    for (let n = 0; n < 6; n++) await user.click(chips().getByRole('button', { name: 'Take a Wound' }))
+    expect(screen.getByRole('region', { name: 'Chips' })).toHaveTextContent('6 of 6')
+    expect(screen.getByRole('region', { name: 'Chips' })).toHaveTextContent('6 white')
+    expect(chips().getByRole('button', { name: 'Take a Wound' })).toBeDisabled()
+  })
+
   it('keeps your chips while the dice tray is open', async () => {
     const user = userEvent.setup()
     render(<Roller auth={auth} />)

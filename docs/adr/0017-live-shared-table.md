@@ -116,7 +116,7 @@ Picking the next adventure, sessions and history are VTTER-230.
 `tokens.json`, which also holds their numbers, words and tints (`data/core.json` no longer does). Unlike other changes,
 the server works out the result, since a draw is random; the request still names only the action and what happened at the
 table. The item gains `pot` (tokens lost into it by character, and those held apart), and views send only the bag's and
-pot's counts. A GameSet with no `tokens.json` offers none of this. Results are entered by hand until rolls happen in a Game
+pot's counts. Its `onGain` hands out a token when a live property goes up in a `character` change (VTTER-185: a new Wound earns one), up to the cap and while the bag has one; going down takes nothing back. A GameSet with no `tokens.json` offers none of this. Results are entered by hand until rolls happen in a Game
 ([decision](../decisions/2026-12-19-chips-in-the-app.md)).
 
 ## Alternatives considered
