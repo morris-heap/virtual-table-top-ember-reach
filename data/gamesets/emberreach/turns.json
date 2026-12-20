@@ -1,5 +1,5 @@
 {
-  "$comment": "Emberreach's turn order (core rules §6.1, §6.8, §6.10; VTTER-184): the Ember deck. The keys are a version file's, so VTTER-155 publishes them as they stand and another GameSet can copy the file. The `combatant` table declares what every Entity table in a fight must have for these rules; `actionEconomy.cards` is described in docs/object-model/rule-format.md#card-hands. Ranks and suits run lowest first. The two joker conditions are named here; what a Plunder or a Peril does to a Test comes with the combat tables.",
+  "$comment": "Emberreach's turn order (core rules §6.1, §6.8, §6.10; VTTER-184): the Ember deck. The keys are a version file's, so VTTER-155 publishes them as they stand and another GameSet can copy the file. The `combatant` table declares what every Entity table in a fight must have for these rules; `actionEconomy.cards` is described in docs/object-model/rule-format.md#card-hands. Ranks and suits run lowest first. The two joker conditions are named here; what a Plunder or a Peril does to a Test comes with the combat tables. `combos` is core rules §6.14 (VTTER-218): the suit table is a draft until playtested. A foe combos only while its packbound, drilled or flame is true, and whoever runs the table turns it off when the pack breaks or the officer goes down. Effects the combat tables will resolve are shown as notes to apply by hand, and the combo-* conditions are what their modifiers will hang on.",
   "turnOrder": "card-hands",
   "sides": { "fixed": ["characters", "foes"] },
   "properties": { "dread": { "type": "int", "min": 0, "default": 0 } },
@@ -12,16 +12,37 @@
         "swarm": { "type": "boolean", "default": false },
         "boss": { "type": "boolean", "default": false },
         "slow": { "type": "boolean", "default": false },
-        "leader": { "type": "string", "default": "", "live": true }
+        "leader": { "type": "string", "default": "", "live": true },
+        "packbound": { "type": "boolean", "default": false, "live": true },
+        "drilled": { "type": "boolean", "default": false, "live": true },
+        "flame": { "type": "boolean", "default": false, "live": true }
       },
       "rows": {}
     }
   },
   "diceChecks": { "draw-hand": { "type": "add-and-beat", "dice": "d20", "add": "wits", "against": 12 } },
-  "conditions": { "joker-plunder": {}, "joker-peril": {} },
+  "conditions": { "joker-plunder": {}, "joker-peril": {}, "combo-plunder": {}, "combo-guard": {}, "combo-unwoundable": {}, "combo-exploding": {}, "combo-chaos": {} },
   "effects": {
     "joker-plunder": [{ "do": "apply", "condition": "joker-plunder", "until": "end-of-turn" }],
-    "joker-peril": [{ "do": "apply", "target": "target", "condition": "joker-peril", "until": "end-of-round" }]
+    "joker-peril": [{ "do": "apply", "target": "target", "condition": "joker-peril", "until": "end-of-round" }],
+    "combo-hearts-j": [{"do": "note", "text": "Hearts: your hit gets +1 weapon die."}],
+    "combo-hearts-q": [{"do": "note", "text": "Hearts: your hit gets +2 weapon dice."}],
+    "combo-hearts-k": [{"do": "note", "text": "Hearts: your hit gets +3 weapon dice."}],
+    "combo-hearts-a": [{"do": "note", "text": "Hearts: your hit gets +4 weapon dice."}],
+    "combo-spades-j": [{"do": "note", "text": "Spades: your hit has one rider: Prone, push 1 zone or disarm."}],
+    "combo-spades-q": [{"do": "note", "text": "Spades: your hit has one rider, and it can't be Glancing."}],
+    "combo-spades-k": [{"do": "note", "text": "Spades: your hit has two riders, and it can't be Glancing."}],
+    "combo-spades-a": [{"do": "note", "text": "Spades: your hit has two riders, and the foe is Stunned until the end of its next turn (a Boss loses only one turn)."}],
+    "combo-clubs-plunder": [{"do": "apply", "condition": "combo-plunder", "until": "end-of-turn"}, {"do": "note", "text": "Clubs: your combo roll gets a Plunder."}],
+    "combo-clubs-q": [{"do": "note", "text": "Clubs: the combo may reroll one die."}],
+    "combo-clubs-k": [{"do": "note", "text": "Clubs: the combo may reroll one die. Stoke 1 Heat."}],
+    "combo-clubs-a": [{"do": "note", "text": "Clubs: your roll counts as a natural 20. Stoke 2 Heat."}],
+    "combo-diamonds-guard": [{"do": "apply", "condition": "combo-guard", "until": "start-of-turn"}, {"do": "note", "text": "Diamonds: +2 Dodge until your next turn."}],
+    "combo-diamonds-q": [{"do": "note", "text": "Diamonds: every ally in your zone gets +2 Dodge too."}],
+    "combo-diamonds-k": [{"do": "note", "text": "Diamonds: every ally in your zone gets +2 Dodge and recovers 1d6 Grit."}],
+    "combo-diamonds-a": [{"do": "apply", "condition": "combo-unwoundable", "until": "end-of-round"}, {"do": "note", "text": "Diamonds: until the next round, no one on your Side can take a Wound (damage stops at 0 Grit)."}],
+    "combo-aces": [{"do": "apply", "condition": "combo-exploding", "until": "end-of-turn"}, {"do": "note", "text": "Aces: every damage die in the combo explodes."}],
+    "combo-jokers": [{"do": "apply", "condition": "combo-chaos", "until": "end-of-round"}, {"do": "note", "text": "A pair of Jokers: take an extra Action, and every die you roll explodes until the end of the round."}]
   },
   "actionEconomy": {
     "turnOrder": "card-hands",
@@ -43,7 +64,39 @@
       ],
       "follower": "leader",
       "jokers": { "onPlay": { "characters": "joker-plunder" }, "held": { "foes": "joker-peril" } },
-      "surprise": { "characters": 1 }
+      "surprise": { "characters": 1 },
+      "combos": {
+        "ranks": ["J", "Q", "K", "A"],
+        "sides": { "characters": ["true"], "foes": ["packbound", "drilled", "flame"] },
+        "suits": {
+          "hearts": [
+            {"finisher": "combo-hearts-j"},
+            {"finisher": "combo-hearts-q"},
+            {"finisher": "combo-hearts-k"},
+            {"finisher": "combo-hearts-a"}
+          ],
+          "spades": [
+            {"finisher": "combo-spades-j"},
+            {"finisher": "combo-spades-q"},
+            {"finisher": "combo-spades-k"},
+            {"finisher": "combo-spades-a"}
+          ],
+          "clubs": [
+            {"each": "combo-clubs-plunder"},
+            {"each": "combo-clubs-plunder", "finisher": "combo-clubs-q"},
+            {"each": "combo-clubs-plunder", "finisher": "combo-clubs-k"},
+            {"finisher": "combo-clubs-a"}
+          ],
+          "diamonds": [
+            {"each": "combo-diamonds-guard"},
+            {"each": "combo-diamonds-guard", "finisher": "combo-diamonds-q"},
+            {"each": "combo-diamonds-guard", "finisher": "combo-diamonds-k"},
+            {"each": "combo-diamonds-a"}
+          ]
+        },
+        "rank": {"A": {"each": "combo-aces"}},
+        "jokers": {"each": "combo-jokers"}
+      }
     }
   }
 }

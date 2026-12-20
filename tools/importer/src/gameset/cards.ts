@@ -33,6 +33,38 @@ export interface CardsConfig {
   }
   /** By Side: what a surprised Side's hand draws for the surprise round if its draw check succeeds. Left out, nothing. */
   surprise?: Record<string, number>
+  /** Two cards of one rank, held by two Entities, played together as one turn. */
+  combos?: CombosConfig
+}
+
+/** The effects a combo card brings: `each` for both of the pair, `finisher` for the one who lands it. */
+export interface ComboCell {
+  each?: string
+  finisher?: string
+}
+
+export interface CombosConfig {
+  /** The ranks that pair, lowest first. Jokers pair when `jokers` is given. */
+  ranks: string[]
+  /** By Side: formulas, one of which must hold for both of a pair. A Side left out can't combo. */
+  sides: Record<string, string[]>
+  /** By suit: a cell for each of `ranks`, in order. Each card of a pair adds its suit's. */
+  suits: Record<string, ComboCell[]>
+  /** By rank: a cell the pair adds once, whatever its suits. */
+  rank?: Record<string, ComboCell>
+  /** What a pair of jokers does. */
+  jokers?: ComboCell
+}
+
+/** Every effect the combos name, so the check knows the turn order starts them. */
+export function comboEffects(combos: unknown): string[] {
+  if (!isObject(combos)) return []
+  const cells = [
+    ...Object.values(isObject(combos.suits) ? combos.suits : {}).flatMap((list) => (Array.isArray(list) ? list : [])),
+    ...Object.values(isObject(combos.rank) ? combos.rank : {}),
+    combos.jokers,
+  ]
+  return cells.flatMap((cell) => (isObject(cell) ? [cell.each, cell.finisher].filter(isText) : []))
 }
 
 export interface HandRule {
@@ -76,7 +108,7 @@ export function checkCards(value: unknown, context: CardsContext, say: (at: stri
   const side = (where: string, name: unknown) => {
     if (!isText(name) || (context.sides && !context.sides.includes(name))) say(where, `no Side "${String(name)}"`)
   }
-  keys(at, value, ['deck', 'draw', 'sleeves', 'openSides', 'sharedSides', 'bonusTrait', 'hands', 'follower', 'jokers', 'surprise'])
+  keys(at, value, ['deck', 'draw', 'sleeves', 'openSides', 'sharedSides', 'bonusTrait', 'hands', 'follower', 'jokers', 'surprise', 'combos'])
 
   const { deck, draw } = value
   if (!isObject(deck)) say(`${at}.deck`, 'is { ranks, suits, jokers }')
@@ -151,6 +183,7 @@ export function checkCards(value: unknown, context: CardsContext, say: (at: stri
       }
     }
   }
+  if (value.combos !== undefined) checkCombos(value.combos, isObject(deck) ? deck : {}, context, say)
   if (value.surprise !== undefined) {
     if (!isObject(value.surprise)) say(`${at}.surprise`, 'gives a number of cards for each Side')
     else for (const [name, cards] of Object.entries(value.surprise)) {
@@ -158,6 +191,51 @@ export function checkCards(value: unknown, context: CardsContext, say: (at: stri
       count(`${at}.surprise.${name}`, cards, 1)
     }
   }
+}
+
+function checkCombos(value: unknown, deck: Obj, context: CardsContext, say: (at: string, message: string) => void): void {
+  const at = 'actionEconomy.cards.combos'
+  if (!isObject(value)) return say(at, 'is { ranks, sides, suits, rank, jokers }')
+  for (const key of Object.keys(value)) if (!['ranks', 'sides', 'suits', 'rank', 'jokers'].includes(key)) say(at, `unknown key "${key}"`)
+  const listOf = (name: string): unknown[] => (Array.isArray(deck[name]) ? deck[name] as unknown[] : [])
+  const ranks = Array.isArray(value.ranks) ? value.ranks : []
+  if (!ranks.length || new Set(ranks).size !== ranks.length || !ranks.every((r) => listOf('ranks').includes(r))) {
+    say(`${at}.ranks`, 'lists different ranks of the deck, lowest first')
+  }
+  const cell = (where: string, entry: unknown) => {
+    if (!isObject(entry) || (entry.each === undefined && entry.finisher === undefined)) return say(where, 'is { each, finisher }, one or both')
+    for (const [key, effect] of Object.entries(entry)) {
+      if (key !== 'each' && key !== 'finisher') say(where, `unknown key "${key}"`)
+      else if (!Object.hasOwn(context.effects, String(effect))) say(`${where}.${key}`, `no effect "${String(effect)}"`)
+    }
+  }
+  if (!isObject(value.sides)) say(`${at}.sides`, 'gives the Sides that combo, each a list of formulas')
+  else for (const [name, formulas] of Object.entries(value.sides)) {
+    if (context.sides && !context.sides.includes(name)) say(`${at}.sides`, `no Side "${name}"`)
+    if (!Array.isArray(formulas) || !formulas.length || !formulas.every(isText)) say(`${at}.sides.${name}`, 'lists formulas')
+    else for (const formula of formulas as string[]) {
+      try {
+        parseFormula(formula)
+      } catch (error) {
+        if (!(error instanceof FormulaError)) throw error
+        say(`${at}.sides.${name}`, error.message)
+      }
+    }
+  }
+  if (!isObject(value.suits)) say(`${at}.suits`, 'gives a cell for each rank, by suit')
+  else for (const [suit, cells] of Object.entries(value.suits)) {
+    if (!listOf('suits').includes(suit)) say(`${at}.suits`, `no suit "${suit}"`)
+    if (!Array.isArray(cells) || cells.length !== ranks.length) say(`${at}.suits.${suit}`, 'lists one cell for each of ranks')
+    else cells.forEach((entry, i) => cell(`${at}.suits.${suit}[${i}]`, entry))
+  }
+  if (value.rank !== undefined) {
+    if (!isObject(value.rank)) say(`${at}.rank`, 'gives cells by rank')
+    else for (const [rank, entry] of Object.entries(value.rank)) {
+      if (!ranks.includes(rank)) say(`${at}.rank`, `"${rank}" doesn't pair`)
+      cell(`${at}.rank.${rank}`, entry)
+    }
+  }
+  if (value.jokers !== undefined) cell(`${at}.jokers`, value.jokers)
 }
 
 /**

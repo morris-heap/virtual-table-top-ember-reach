@@ -80,8 +80,10 @@ export interface Hand {
 /** A card being played. The last of a list is the one in play; those under it were interrupted. */
 export interface CardPlay {
   hand: string
-  /** null for a further turn bought at the end of a round. */
+  /** null for a further turn bought at the end of a round. With a combo, the card it is played at. */
   card: string | null
+  /** A pair played together: the finisher first, and each one's card. */
+  combo?: { members: [string, string]; cards: [string, string] }
   sleeved: boolean
   /** Entities still to take their turn on it. */
   waiting: string[]
@@ -104,6 +106,7 @@ export type LogEntry =
   | { kind: 'round'; round: number; first?: string }
   | { kind: 'draw'; hand: string; count: number }
   | { kind: 'card'; hand: string; card: string | null; sleeved?: boolean }
+  | { kind: 'combo'; members: [string, string]; cards: [string, string] }
   | { kind: 'passed'; from: string; to: string; card: string }
   | { kind: 'turn'; entity: string }
   | { kind: 'roll'; entity: string; check?: string; dice: number[]; add: number; total: number; against?: number; margin?: number }

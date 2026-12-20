@@ -6,7 +6,7 @@
  */
 import { checkRule, DICE, TURN_ORDERS, type Facts } from '../rules/check.ts'
 import { FormulaError, namesIn, parseFormula } from '../rules/formula.ts'
-import { cardsOf, checkCards } from './cards.ts'
+import { cardsOf, checkCards, comboEffects } from './cards.ts'
 import { movementOf, paysIn } from '../rules/records.ts'
 import { definitionReads, storedReads, unresolvedNames, unusedProblems } from './resolve.ts'
 
@@ -212,6 +212,7 @@ export function checkDefinition(def: unknown, context: Context): Checked {
     checkCards(cards, { sides, checks: named(def.diceChecks), effects: named(def.effects), game: named(def.properties), entity }, say)
     // The turn order starts the joker effects, as a handler would.
     for (const bySide of Object.values(named(cards?.jokers))) checked.facts.started.push(...Object.values(named(bySide)).map(String))
+    checked.facts.started.push(...comboEffects(cards?.combos))
   } else if (cards) say('actionEconomy.cards', 'only the card-hands turn order reads cards')
   for (const name of unresolvedNames(definition, checked.facts as Facts)) {
     say('names', `"${name}" is read, but no formula, table, Property or local value defines it`)

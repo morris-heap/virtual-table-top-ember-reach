@@ -294,7 +294,7 @@ function describe(entry: LogEntry, name: (id: string) => string): string | null 
   switch (entry.kind) {
     case 'round': return `Round ${entry.round}: ${sideName(entry.first!)} goes first (lowest Flux).`
     // Card turns (`card-hands`), which this GameSet doesn't play.
-    case 'draw': case 'card': case 'passed': return null
+    case 'draw': case 'card': case 'passed': case 'combo': return null
     case 'turn': return `${name(entry.entity)} activates.`
     case 'roll':
       if (entry.check === 'pull') return `${name(entry.entity)} rolls ${entry.dice.join(', ')}.`

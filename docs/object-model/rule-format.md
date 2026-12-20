@@ -220,6 +220,7 @@ first, whatever its Side. `actionEconomy.cards` sets it, and `app/src/engine/gam
 | `follower` | An Entity Property naming another Entity: it draws no cards, and acts once a round on one of that Entity's |
 | `jokers` | `{ onPlay, held }`, an effect for each Side: `onPlay` on an Entity taking a turn on a joker, `held` one use on a target in the round the joker was drawn |
 | `surprise` | For each Side that may still draw when surprised, how many cards a successful draw check gives it in the surprise round (round 0) |
+| `combos` | `{ ranks, sides, suits, rank, jokers }`: two cards of one of `ranks` (or two jokers, with `jokers`), held by two Entities of a Side, played together as one turn with a finisher. `sides` lists formulas for each Side that may, one of which must hold for both. `suits` gives a cell for each rank by suit, `rank` one by rank, `jokers` one. A cell is `{ each, finisher }`: effects run on both, and on the finisher, as each one's turn begins, with `target` the other of the pair. Each card adds its suit's cell |
 
 A GameSet with no published version yet keeps these in `data/gamesets/<id>/turns.json`, under the version file's own
 keys (`turnOrder`, `sides`, `properties`, `tables`, `diceChecks`, `conditions`, `effects`, `actionEconomy`), which

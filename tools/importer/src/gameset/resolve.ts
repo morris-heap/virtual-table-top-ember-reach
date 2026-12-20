@@ -69,6 +69,8 @@ export function definitionReads(def: GameSetDefinition): DefinitionRead[] {
       if (isObject(rule.extraTurn) && typeof rule.extraTurn.property === 'string') found.push({ name: rule.extraTurn.property, own: {} })
     }
     if (typeof cards.follower === 'string') found.push({ name: cards.follower, own: {} })
+    const sides = isObject(cards.combos) && isObject(cards.combos.sides) ? cards.combos.sides : {}
+    for (const formulas of Object.values(sides)) for (const formula of Array.isArray(formulas) ? formulas : []) take(formula)
   }
   // When an Entity leaves play, read from its own Properties.
   for (const table of Object.values(tables)) {
