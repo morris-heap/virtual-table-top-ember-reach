@@ -8,8 +8,8 @@ export const PRODUCT_NAME: string = app.name
 /** Where the app's source code is. */
 export const REPOSITORY: string = app.repository
 
-/** The GameSet the one-device slice plays (`/slice/<id>`, VTTER-133). */
-export const SLICE_GAMESET: string = app.slice
+/** The GameSets with a one-device slice (`/slice/<id>`, VTTER-133). */
+export const SLICE_GAMESETS: string[] = app.slices
 
 /** A key in the browser's storage, or an event name: `<slug>.<name>`. The slug never changes, so stored values stay found. */
 export const storageKey = (name: string, separator = '.') => `${app.slug}${separator}${name}`

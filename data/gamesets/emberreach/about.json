@@ -1,6 +1,7 @@
 {
   "$comment": "What Emberreach says about itself (VTTER-251): its name, its rules version, and the landing page a signed-out visitor sees (copy follows README.md, the pitch and design pillars). The app shows the landing page of the default GameSet (data/map.json defaultGameSet). Shared code (app/src/engine/about.ts, app/src/Landing.tsx) reads this through data/gamesets/shipped.json and names none of it. What the app itself offers (accounts, saved characters) is the product's, so it stays in the page. A pillar's `icon` is one of the fixed set in Landing.tsx. `landing.sample` is the example roll: the face on the die and a named value for each input of roller.json's check, scored by the real engine, with `tokens` pips lit.",
   "label": "Emberreach",
+  "slice": "the Pocketwarden fight, run from its GameSet's tables",
   "rulesVersion": "core.json#version",
   "landing": {
     "eyebrow": "A fantasy tabletop RPG",

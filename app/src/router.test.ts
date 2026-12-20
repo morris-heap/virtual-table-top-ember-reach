@@ -10,7 +10,7 @@ describe('parseRoute', () => {
     ['/profile', { name: 'profile' }],
     ['/profile/', { name: 'profile' }],
     ['/roller', { name: 'roller' }],
-    ['/slice/fissionbreak', { name: 'slice' }],
+    ['/slice/fissionbreak', { name: 'slice', gameSet: 'fissionbreak' }],
     ['/characters', { name: 'characters' }],
     ['/characters/new', { name: 'character', id: 'new' }],
     ['/maps/new', { name: 'newMap' }],

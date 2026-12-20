@@ -1,6 +1,6 @@
 // The app's few screens, as pure functions so they are unit-testable. The browser side is in nav.tsx.
 // The Cognito sign-in returns to the site root, so `/` must stay the home screen (auth/session.ts).
-import { PLAYER_ID as PLAYER_ID_UPPER, SLICE_GAMESET } from './product.ts'
+import { PLAYER_ID as PLAYER_ID_UPPER, SLICE_GAMESETS } from './product.ts'
 
 export type Route =
   | { name: 'home' }
@@ -40,8 +40,8 @@ export type Route =
   | { name: 'friendMythos'; playerId: string; id: string }
   /** Chat with a friend (VTTER-109). `playerId` is theirs, upper-case. */
   | { name: 'chat'; playerId: string }
-  /** The slice: a GameSet's battle run from its tables, on one device (VTTER-133, `SLICE_GAMESET`). */
-  | { name: 'slice' }
+  /** A slice: a GameSet's battle run from its tables, on one device (VTTER-133, `SLICE_GAMESETS`). */
+  | { name: 'slice'; gameSet: string }
   | { name: 'notFound' }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
@@ -65,7 +65,7 @@ export function parseRoute(pathname: string): Route {
   if (parts.length === 1 && first === 'games') return { name: 'games' }
   if (first === 'games' && parts.length === 2 && UUID.test(second)) return { name: 'game', id: second.toLowerCase() }
   if (parts.length === 1 && first === 'friends') return { name: 'friends' }
-  if (parts.length === 2 && first === 'slice' && second === SLICE_GAMESET) return { name: 'slice' }
+  if (parts.length === 2 && first === 'slice' && SLICE_GAMESETS.includes(second!)) return { name: 'slice', gameSet: second! }
   if (first === 'friends' && parts.length === 3 && PLAYER_ID.test(second) && third === 'chat') {
     return { name: 'chat', playerId: second.toUpperCase() }
   }
@@ -110,6 +110,6 @@ export function pathFor(route: Exclude<Route, { name: 'notFound' }>): string {
     case 'friendAdventure': return `/friends/${route.playerId}/adventures/${route.id}`
     case 'friendSaga': return `/friends/${route.playerId}/sagas/${route.id}`
     case 'friendMythos': return `/friends/${route.playerId}/mythos/${route.id}`
-    case 'slice': return `/slice/${SLICE_GAMESET}`
+    case 'slice': return `/slice/${route.gameSet}`
   }
 }

@@ -57,15 +57,16 @@ The ticket's words map onto it like this:
 |---|---|---|
 | `set` | `property` or `as`, `value` | `value` may be `[]` to empty a table. With `as`, it keeps a [local value](#local-values) instead |
 | `add` | `property`, and `value` or `row` | A negative value takes away |
-| `roll` | `dice` or `check`, `add`, `as`, `by`, `area`, `into`, `explode` | `dice` is `2d6`, `rods d6`, or a `dice` Property such as `weapon.damageDie`. `by` is `player` or `gm`. `into` keeps every die in a `pool` Property, to spend one at a time ([dice pools](#dice-pools)). While the `explode` formula is true, a die that shows its highest face adds another die, which can do the same, up to the limit of dice in one roll; a kept roll's `.again` counts them |
+| `roll` | `dice` or `check`, `add`, `as`, `by`, `area`, `into`, `explode`, `times` | `dice` is `2d6`, `rods d6`, `d{left}` (as many sides as a value holds, VTTER-155), or a `dice` Property such as `weapon.damageDie`. `times` rolls all of the dice that many times over. `by` is `player` or `gm`. `into` keeps every die in a `pool` Property, to spend one at a time ([dice pools](#dice-pools)). While the `explode` formula is true, a die that shows its highest face adds another die, which can do the same, up to the limit of dice in one roll; a kept roll's `.again` counts them |
 | `pick` | `from`, and `bands` or `table` | `bands` are `[upTo, effect]` pairs, rising, `upTo` included, the last `null`. A `table` row names an effect |
 | `apply` | `effect`, `condition` or `feature`, `until`, `for`, `amount`, `with`, `area` | `amount` and the named values in `with` are handed to the effect or condition, which reads them by name (an effect) or as `condition.<name>`. `for` is `{ count, unit }`, in rounds, minutes, hours or days |
 | `remove` | `condition` or `feature`, or `property` and `row` | |
 | `move` | `distance`, `toward`, `away` | |
-| `ask` | `who`, `as`, `options` or `from` or `min` and `max`, `count`, `filter` | `who` is `player`, `gm` or `target`. Two or more named options, `count` rows of the table named by `from`, or a whole number from `min` to `max` (VTTER-133). `filter` offers only the rows it is true for, reading each as `row`, as in `row.class != class and row.level <= level - 1`. From a table with live instances, the answer is one instance, read as `<as>.<Property>` ([Live instances](#live-instances)) |
+| `ask` | `who`, `as`, `options` or `from` or `min` and `max`, `offer`, `count`, `filter` | `who` is `player`, `gm` or `target`. `offer` gives some options a formula each and leaves out those that are false; with one left, nobody is asked (VTTER-155). Two or more named options, `count` rows of the table named by `from`, or a whole number from `min` to `max` (VTTER-133). `filter` offers only the rows it is true for, reading each as `row`, as in `row.class != class and row.level <= level - 1`. From a table with live instances, the answer is one instance, read as `<as>.<Property>` ([Live instances](#live-instances)) |
 | `note` | `text` | Shows `text`, at most 500 characters, to whoever runs the table, who applies it by hand. It is logged, never pauses and changes nothing ([2026-12-08](../decisions/2026-12-08-note-action.md)). An effect may be `note` steps only, and gain others later |
 
-Every step may have `target` (`self`, `target`, `side`, `group:<type>`, `game`, `within N`, or `condition` for the
+Every step may have `target` (`self`, `target`, `actor`, `side`, `group:<type>`, `game`, `within N`, `@name` for the
+Entity whose id a name holds (VTTER-155), or `condition` for the
 condition whose handler started the effect) and `when`. `side` is everyone on `self`'s
 Side, `self` included, so one step reaches each of them once. `group:<type>` is the one group of that type `self`
 belongs to, such as `group:crew`, and the step writes to it once ([Groups](README.md#groups)). Give coin to the crew
@@ -230,7 +231,8 @@ The check, effects, Sides, follower Property and game Property it names must exi
 in a version file.
 
 A round runs: every hand draws, cards are played, held or passed, then the round ends. A card's Entities each take a
-turn, with the usual `start-of-turn` and `end-of-turn` events. The state holds every hand and the deck, so send anyone
+turn, with the usual `start-of-turn` and `end-of-turn` events. A bonus action fires `start-of-bonus`, listed in `events`, so a rule can give it what
+a turn's start would (VTTER-155). The state holds every hand and the deck, so send anyone
 but whoever runs the table only `cardView`'s result.
 
 ### An action
@@ -245,6 +247,7 @@ but whoever runs the table only `cardView`'s result.
 | `trigger` | The event it answers. Required for an action taken off your turn or with an `offTurn` slot |
 | `when` | It is offered only while this is true, as in `has(target, down)` |
 | `limit` | `{ count, per }`, per `turn`, `round`, `battle`, `scene`, `session`, `rest`, `day` or an event. This replaces a flag a rule sets and checks by hand |
+| `many` | `{ before, then }`, both optional effects: the action is aimed at any number of targets. `before` runs once, the action's own effect once for each target, then `then` with their number as `amount`. Its cost is paid once (VTTER-155) |
 | `grantedBy` | `basic` for every creature, or one `{ kind: name }`, such as `{ "talent": "Taunt" }` or `{ "spell": "Bane" }` |
 | `time` | `{ count, unit }` for an activity outside a battle, such as a spell that takes a minute to cast |
 | `area` | `{ shape, from, …parameters }`: a row of the game's `areas` table and exactly its parameters ([Areas](#areas)) |
@@ -253,7 +256,7 @@ but whoever runs the table only `cardView`'s result.
 | `points` | `{ budget, pieces, extra? }`: what the action is worth, for whoever writes the rules. `pieces` are whole numbers by name, `budget` names one of the GameSet's `budgets`, and `extra` raises or lowers it. The check warns when the pieces add up to more. Play never reads it (VTTER-176) |
 
 The table engine pays a number or formula in `cost.pay` from the Entity's Property, and offers the action only if it can
-be paid in full. It doesn't yet run `overdraw`, `slots` or a `limit` per anything but a turn, battle, scene or session. A session's count is handed to the next battle (VTTER-185).
+be paid in full. It doesn't yet run `overdraw`, `slots` or a `limit` per anything but a turn, round, battle, scene or session. A session's count is handed to the next battle (VTTER-185).
 
 `has()` takes an Entity first when it asks about another: `has(target, down)`.
 
