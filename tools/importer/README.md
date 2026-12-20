@@ -165,6 +165,10 @@ constants are in `labels/shared/<id>.json`, each number pointing at `/data`. Fis
 which the app's table engine runs (`app/src/engine/gameset/`). `test/dice-pools.test.ts` checks that the draft and the
 published file still agree.
 
+`drafts/emberreach.json` is not published: it holds only one attack and one dodge (VTTER-134), and VTTER-155 publishes
+Emberreach. It takes its turn order from `data/gamesets/emberreach/turns.json`, so it passes the check only with that
+folded in, which `app/src/engine/gameset/emberreach.test.ts` does.
+
 ## Rules the importer enforces
 
 | Rule | Enforced by |

@@ -8,6 +8,9 @@
   Points 6 and 14 stay proposed. The rest of this record stays as written.
   *Update 2026-12-04 (VTTER-133):* the slice runs Fissionbreak 0.1.0 from its tables in the app's table engine
   ([decision](../decisions/2026-12-04-dice-pools-and-hex-facing.md)), and the cost of table rules is measured below.
+  *Update 2026-12-20 (VTTER-134):* one Emberreach attack and one dodge run from a draft of its tables
+  (`tools/importer/drafts/emberreach.json`) and match today's Test and the combat simulator, with no rule changed. The
+  engine gained three generic features: a row added to a table Property, `count` by column, and dice held by a name.
 - **Jira:** VTTER-130. Amends the scope lock (VTTER-92). Touches [ADR 0003](0003-backend-dynamodb-lambda.md) (storage),
   [ADR 0006](0006-games.md) (Games) and [ADR 0011](0011-layered-map-objects.md) (maps, fog of war).
 

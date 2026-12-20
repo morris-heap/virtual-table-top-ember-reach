@@ -1,0 +1,153 @@
+{
+  "gameSet": "emberreach",
+  "version": "0.33.0",
+  "notes": [
+    { "text": "A draft of one attack and one dodge as tables (VTTER-134), from core rules §2 and §6.4 to §6.6. Not published: it is not playable on its own." }
+  ],
+  "playedFrom": ["adventure"],
+  "gm": "required",
+  "movement": "hex",
+  "dice": "device",
+  "tables": {
+    "weapons": {
+      "properties": {
+        "die": { "type": "dice" },
+        "might": { "type": "boolean" },
+        "grace": { "type": "boolean" },
+        "skill": { "type": "string", "options": ["Melee", "Ranged"] }
+      },
+      "rows": {
+        "light": { "die": "d6", "might": true, "grace": true, "skill": "Melee" },
+        "versatile": { "die": "d8", "might": true, "grace": true, "skill": "Melee" },
+        "heavy": { "die": "d12", "might": true, "grace": false, "skill": "Melee" },
+        "bow": { "die": "d8", "might": false, "grace": true, "skill": "Ranged" }
+      }
+    },
+    "wounds": {
+      "properties": { "attribute": { "type": "string", "options": ["might", "grace", "wits", "lore", "spirit", "presence"] } },
+      "rows": {}
+    },
+    "hero": {
+      "object": "entity",
+      "properties": {
+        "side": { "type": "string", "live": true },
+        "wits": { "type": "int", "min": -1, "max": 5, "default": 0 },
+        "swarm": { "type": "boolean", "default": false },
+        "boss": { "type": "boolean", "default": false },
+        "slow": { "type": "boolean", "default": false },
+        "leader": { "type": "string", "default": "", "live": true },
+        "might": { "type": "int", "min": -1, "max": 5, "default": 0 },
+        "grace": { "type": "int", "min": -1, "max": 5, "default": 0 },
+        "melee": { "type": "int", "min": 0, "max": 4, "default": 0 },
+        "ranged": { "type": "int", "min": 0, "max": 4, "default": 0 },
+        "armorDodge": { "type": "int", "min": 0, "default": 0 },
+        "shieldDodge": { "type": "int", "min": 0, "default": 0 },
+        "dodge": { "type": "formula", "value": "grace + armorDodge + shieldDodge" },
+        "weapon": { "type": "reference", "table": "weapons", "default": "versatile", "live": true },
+        "attackAttribute": { "type": "formula", "value": "if(weapon.might and (not weapon.grace or might >= grace), 'might', 'grace')" },
+        "attackValue": { "type": "formula", "value": "if(attackAttribute == 'might', might, grace)" },
+        "attackSkill": { "type": "formula", "value": "if(weapon.skill == 'Melee', melee, ranged)" },
+        "grit": { "type": "int", "min": 0, "default": 0, "live": true },
+        "woundSlots": { "type": "int", "min": 3, "max": 4, "default": 3 },
+        "wounds": { "type": "table", "table": "wounds", "default": [], "live": true },
+        "plunders": { "type": "int", "min": 0, "default": 0, "live": true },
+        "perils": { "type": "int", "min": 0, "default": 0, "live": true }
+      },
+      "rows": { "custom": {} }
+    },
+    "foe": {
+      "object": "entity",
+      "removedWhen": "grit <= 0",
+      "properties": {
+        "side": { "type": "string", "live": true },
+        "wits": { "type": "int", "default": 0 },
+        "swarm": { "type": "boolean", "default": false },
+        "boss": { "type": "boolean", "default": false },
+        "slow": { "type": "boolean", "default": false },
+        "leader": { "type": "string", "default": "", "live": true },
+        "defense": { "type": "int", "min": 0 },
+        "attackDc": { "type": "int", "min": 0 },
+        "damageDice": { "type": "dice" },
+        "damageBonus": { "type": "int", "min": 0, "default": 0 },
+        "grit": { "type": "int", "min": 0, "live": true }
+      },
+      "rows": {
+        "unwoken-sentry": { "defense": 14, "grit": 14, "attackDc": 12, "damageDice": "2d4", "damageBonus": 1 },
+        "drift-raider": { "defense": 12, "grit": 10, "attackDc": 12, "damageDice": "2d4", "damageBonus": 0 }
+      }
+    }
+  },
+  "diceChecks": {
+    "attack": { "type": "add-and-beat", "dice": "d20", "add": "attackValue + attackSkill", "against": "target.defense" },
+    "dodge": { "type": "add-and-beat", "dice": "d20", "add": "dodge", "against": "actor.attackDc" }
+  },
+  "conditions": { "down": {} },
+  "effects": {
+    "attack": [
+      { "do": "set", "as": "net", "value": "plunders - perils - count(wounds, 'attribute', attackAttribute)" },
+      { "do": "set", "as": "die", "value": "if(abs(net) == 1, 'd4', if(abs(net) == 2, 'd6', 'd8'))" },
+      { "do": "roll", "check": "attack", "as": "r", "by": "player" },
+      { "do": "roll", "dice": "die", "as": "swing", "when": "net != 0", "by": "player" },
+      { "do": "set", "as": "margin", "value": "r.margin + if(net == 0, 0, if(net > 0, swing, -swing))" },
+      { "do": "set", "as": "critical", "value": "r.natural == 20" },
+      { "do": "set", "as": "hit", "value": "critical or (r.natural != 1 and margin >= -3)" },
+      { "do": "set", "as": "strong", "value": "critical or (hit and margin >= 5)" },
+      { "do": "set", "as": "glancing", "value": "hit and not critical and margin < 0" },
+      { "do": "set", "as": "dealt", "value": 0 },
+      { "do": "roll", "dice": "weapon.die", "as": "first", "when": "hit", "by": "player" },
+      { "do": "set", "as": "dealt", "value": "first + attackValue", "when": "hit" },
+      { "do": "roll", "dice": "weapon.die", "as": "extra", "when": "strong", "by": "player" },
+      { "do": "set", "as": "dealt", "value": "dealt + extra", "when": "strong" },
+      { "do": "set", "as": "dealt", "value": "dealt * 2", "when": "critical" },
+      { "do": "set", "as": "dealt", "value": "floor(dealt / 2)", "when": "glancing" },
+      { "do": "apply", "effect": "harm", "target": "target", "amount": "max(0, dealt)", "when": "hit" }
+    ],
+    "harm": [
+      { "do": "set", "property": "grit", "value": "max(0, grit - amount)" }
+    ],
+    "dodge": [
+      { "do": "set", "as": "net", "value": "plunders - perils - count(wounds, 'attribute', 'grace')" },
+      { "do": "set", "as": "die", "value": "if(abs(net) == 1, 'd4', if(abs(net) == 2, 'd6', 'd8'))" },
+      { "do": "roll", "check": "dodge", "as": "r", "by": "player" },
+      { "do": "roll", "dice": "die", "as": "swing", "when": "net != 0", "by": "player" },
+      { "do": "set", "as": "margin", "value": "r.margin + if(net == 0, 0, if(net > 0, swing, -swing))" },
+      { "do": "set", "as": "critical", "value": "r.natural == 1" },
+      { "do": "set", "as": "hit", "value": "critical or (r.natural != 20 and margin < 0)" },
+      { "do": "set", "as": "glancing", "value": "hit and not critical and margin >= -3" },
+      { "do": "set", "as": "dealt", "value": 0 },
+      { "do": "roll", "dice": "actor.damageDice", "as": "blow", "when": "hit", "by": "player" },
+      { "do": "set", "as": "dealt", "value": "blow + actor.damageBonus", "when": "hit" },
+      { "do": "set", "as": "dealt", "value": "dealt * 2", "when": "critical" },
+      { "do": "set", "as": "dealt", "value": "floor(dealt / 2)", "when": "glancing" },
+      { "do": "apply", "effect": "damage", "amount": "dealt", "when": "hit" }
+    ],
+    "damage": [
+      { "do": "apply", "effect": "wound", "when": "amount > grit" },
+      { "do": "set", "property": "grit", "value": "max(0, grit - amount)" }
+    ],
+    "wound": [
+      { "do": "roll", "as": "r", "dice": "1d6", "by": "player" },
+      { "do": "add", "property": "wounds", "row": { "attribute": "if(r == 1, 'might', if(r == 2, 'grace', if(r == 3, 'wits', if(r == 4, 'lore', if(r == 5, 'spirit', 'presence')))))" } }
+    ],
+    "down": [
+      { "do": "apply", "condition": "down", "when": "not has(down)" }
+    ]
+  },
+  "handlers": [
+    { "on": "changed:wounds", "when": "count(wounds) >= woundSlots", "apply": "down" }
+  ],
+  "actions": {
+    "attack": {
+      "traits": ["attack"],
+      "grantedBy": "basic",
+      "when": "self.side == 'characters' and target.side == 'foes' and not has(down)",
+      "effect": "attack"
+    },
+    "foe-attack": {
+      "traits": ["attack"],
+      "grantedBy": "basic",
+      "when": "self.side == 'foes' and target.side == 'characters'",
+      "steps": [{ "do": "apply", "effect": "dodge", "target": "target" }]
+    }
+  }
+}
