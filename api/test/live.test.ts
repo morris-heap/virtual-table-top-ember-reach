@@ -2,6 +2,7 @@
 import tokens from '../../data/gamesets/emberreach/tokens.json'
 import { describe, expect, it } from 'vitest'
 import character from '../../data/character.json'
+import callings from '../../data/gamesets/emberreach/callings.json'
 import core from '../../data/core.json'
 import creation from '../../data/creation.json'
 import gameData from '../../data/game.json'
@@ -26,7 +27,7 @@ const rifter = (level = 1) => parseSheet({
 
 describe('maximaOf', () => {
   it('matches the app’s derive() for every calling and ancestry, so the API and the sheet agree', () => {
-    for (const calling of Object.keys(creation.callings)) {
+    for (const calling of Object.keys(callings.callings)) {
       for (const ancestry of Object.keys(creation.ancestries)) {
         for (const level of [1, 4, 10]) {
           const sheet = parseSheet({ name: 'X', level, calling, ancestry, attributes: { might: 1, grace: 2, wits: -1, lore: 3, spirit: 2, presence: 0 } })
@@ -38,7 +39,7 @@ describe('maximaOf', () => {
   })
 
   it('works out a Rifter’s numbers from creation.json, and the chip cap as 5 + level', () => {
-    const r = creation.callings.Rifter
+    const r = callings.callings.Rifter
     const m = maximaOf(rifter(3))
     expect(m.grit).toBe(r.grit.base + 2 + 3 * r.grit.perLevel)
     expect(m.ember).toBe(r.ember.base + 3) // Lore +3 is the Rifter's casting Attribute

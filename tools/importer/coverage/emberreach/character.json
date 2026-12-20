@@ -574,6 +574,34 @@
                 "spells-per-level": 0,
                 "starting-minerals": 3,
                 "spell-list": ""
+              },
+              "Riptide": {
+                "grit-base": 11,
+                "grit-per-level": 5,
+                "ember-base": 2,
+                "ember-attribute": "Might",
+                "armor": "light",
+                "shield": false,
+                "signature": "Undertow",
+                "signature-text": "Your unarmed strikes deal d8 + Might (d10 from level 5) and use your Melee rank. Once per round, when you hit a foe, you may also Grab it, pull it into your zone, or throw it one zone. A foe you Grab escapes on an Athletics or Grace Test vs 10 + your Might + Athletics.",
+                "starting-spells": 0,
+                "spells-per-level": 0,
+                "starting-minerals": 0,
+                "spell-list": ""
+              },
+              "Longshot": {
+                "grit-base": 8,
+                "grit-per-level": 3,
+                "ember-base": 2,
+                "ember-attribute": "Wits",
+                "armor": "light",
+                "shield": false,
+                "signature": "Steady Aim",
+                "signature-text": "If you haven't moved this turn, your ranged attacks get a Plunder and can reach Extreme range.",
+                "starting-spells": 0,
+                "spells-per-level": 0,
+                "starting-minerals": 0,
+                "spell-list": ""
               }
             }
           },
@@ -924,6 +952,21 @@
                 "cost": "",
                 "text": "The party never gets lost and gains +1 Supply die step when traveling."
               },
+              "Wayreader": {
+                "calling": "Driftchaser",
+                "cost": "",
+                "text": "A Wayflame in your hands never flickers out in storms, and you can tell roughly how big and how far the island is that it leans toward."
+              },
+              "Current Rider": {
+                "calling": "Driftchaser",
+                "cost": "",
+                "text": "You can read and ride sky currents. Out of combat, you find a safe current route whenever one exists. In combat, your Moves in open air or at sea cover 1 extra zone."
+              },
+              "Heart-sense": {
+                "calling": "Driftchaser",
+                "cost": "",
+                "text": "Once you have touched an island's heart, you always know which way that island lies, as if you held its Tether."
+              },
               "Inspire": {
                 "calling": "Silvertongue",
                 "cost": "Reaction · 1 Ember",
@@ -983,6 +1026,66 @@
                 "calling": "Kilnheart",
                 "cost": "",
                 "text": "Immune to poison. Plunder on Tests against disease."
+              },
+              "Haymaker": {
+                "calling": "Riptide",
+                "cost": "Action · 1 Ember",
+                "text": "Make an unarmed attack. On a hit, the target falls Prone. On a Strong success, it is also Stunned until the end of its next turn."
+              },
+              "Suplex": {
+                "calling": "Riptide",
+                "cost": "Action · 2 Ember",
+                "text": "Slam a foe you are Grabbing. It takes 2d6 + Might damage and falls Prone, and the Grab ends."
+              },
+              "Rolling with It": {
+                "calling": "Riptide",
+                "cost": "",
+                "text": "Once per round, when a hit damages you, reduce the damage by your Might."
+              },
+              "Second Wind": {
+                "calling": "Riptide",
+                "cost": "Fast · 1 Ember",
+                "text": "Once per scene, recover 1d6 + Might Grit."
+              },
+              "Barroom Brawler": {
+                "calling": "Riptide",
+                "cost": "",
+                "text": "Anything you can lift is a weapon. Improvised weapons (a chair, a barrel, an anchor) deal d10 and break on a Strong success."
+              },
+              "Wrecking Ball": {
+                "calling": "Riptide",
+                "cost": "",
+                "text": "When you Move into a foe's zone, knock one foe there Prone. Leaving a zone never provokes from a Prone foe."
+              },
+              "Ricochet": {
+                "calling": "Longshot",
+                "cost": "1 Ember",
+                "text": "When you hit, the shot bounces to a second foe within Near of the first. Roll a separate attack against it with a Peril."
+              },
+              "Called Shot": {
+                "calling": "Longshot",
+                "cost": "",
+                "text": "On a hit, deal half damage (round down) and instead disarm the target, knock it Prone, or Blind it until the end of its next turn."
+              },
+              "Overwatch": {
+                "calling": "Longshot",
+                "cost": "Reaction · 1 Ember",
+                "text": "When a foe moves into a zone you can see, make a ranged attack against it."
+              },
+              "Read the Wind": {
+                "calling": "Longshot",
+                "cost": "",
+                "text": "Your ranged attacks ignore Perils from wind, rain, storms and sky currents, and can curve around cover."
+              },
+              "Deadeye": {
+                "calling": "Longshot",
+                "cost": "Fast · 2 Ember",
+                "text": "Your next ranged attack this turn deals +1 weapon die of damage and crits on 19–20."
+              },
+              "Vanishing Point": {
+                "calling": "Longshot",
+                "cost": "",
+                "text": "After you attack from Extreme range, foes must beat your Stealth with Notice to learn where the shot came from."
               }
             }
           },
@@ -1172,7 +1275,9 @@
               "Flamekeeper": "calling-flamekeeper",
               "Driftchaser": "calling-driftchaser",
               "Silvertongue": "calling-silvertongue",
-              "Kilnheart": "calling-kilnheart"
+              "Kilnheart": "calling-kilnheart",
+              "Riptide": "calling-riptide",
+              "Longshot": "calling-longshot"
             }
           }
         },
@@ -1361,6 +1466,52 @@
               "property": "skill-ranks",
               "row": {
                 "skill": "'Craft'"
+              }
+            }
+          ],
+          "calling-riptide": [
+            {
+              "do": "add",
+              "property": "skill-ranks",
+              "row": {
+                "skill": "'Melee'"
+              }
+            },
+            {
+              "do": "add",
+              "property": "skill-ranks",
+              "row": {
+                "skill": "'Melee'"
+              }
+            },
+            {
+              "do": "add",
+              "property": "skill-ranks",
+              "row": {
+                "skill": "'Athletics'"
+              }
+            }
+          ],
+          "calling-longshot": [
+            {
+              "do": "add",
+              "property": "skill-ranks",
+              "row": {
+                "skill": "'Ranged'"
+              }
+            },
+            {
+              "do": "add",
+              "property": "skill-ranks",
+              "row": {
+                "skill": "'Ranged'"
+              }
+            },
+            {
+              "do": "add",
+              "property": "skill-ranks",
+              "row": {
+                "skill": "'Notice'"
               }
             }
           ]

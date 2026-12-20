@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import bestiary from '../../data/bestiary.json'
 import core from '../../data/core.json'
 import creation from '../../data/creation.json'
+import callings from '../../data/gamesets/emberreach/callings.json'
 import foeRenames from '../../data/foe-renames.json'
 import { parseAdventure } from '../src/adventure.ts'
 import { migrateAdventure, migrateFoe, migrateFoeRef, migrateSheet, olderRules, registerMigrations, renamedFoe } from '../src/migrate.ts'
@@ -57,7 +58,7 @@ describe('migrating a character to the v0.29 names', () => {
 
   it('gives every renamed Calling and Background a name the data knows', () => {
     for (const calling of ['Warden', 'Blade', 'Hexer', 'Mender', 'Pathfinder']) {
-      expect(Object.keys(creation.callings)).toContain(migrateSheet({ calling }).calling)
+      expect(Object.keys(callings.callings)).toContain(migrateSheet({ calling }).calling)
     }
     for (const background of ['Ash-farmer', 'Forge-scavenger', 'Temple foundling', 'Disgraced noble', 'Caravan guard', 'Street performer', 'Hedge scholar', 'Deserter']) {
       const next = migrateSheet({ background }).background

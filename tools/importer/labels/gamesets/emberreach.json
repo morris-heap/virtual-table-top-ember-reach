@@ -441,6 +441,134 @@
         "talent": "Vanish"
       }
     },
+    "haymaker": {
+      "coverage": "partial",
+      "gaps": [
+        "spatial"
+      ],
+      "note": "Prone, and Stunned on a Strong success.",
+      "builtIn": "manual",
+      "cost": {
+        "slots": {
+          "action": 1
+        },
+        "pay": {
+          "ember": 1
+        }
+      },
+      "traits": [
+        "attack"
+      ],
+      "grantedBy": {
+        "talent": "Haymaker"
+      }
+    },
+    "suplex": {
+      "coverage": "partial",
+      "gaps": [
+        "spatial"
+      ],
+      "note": "Needs a Grabbed foe.",
+      "builtIn": "manual",
+      "cost": {
+        "slots": {
+          "action": 1
+        },
+        "pay": {
+          "ember": 2
+        }
+      },
+      "traits": [
+        "attack"
+      ],
+      "grantedBy": {
+        "talent": "Suplex"
+      }
+    },
+    "second-wind": {
+      "coverage": "partial",
+      "gaps": [
+        "choice"
+      ],
+      "note": "Recover 1d6 + Might Grit.",
+      "builtIn": "manual",
+      "cost": {
+        "slots": {
+          "fast": 1
+        },
+        "pay": {
+          "ember": 1
+        }
+      },
+      "limit": {
+        "count": 1,
+        "per": "scene"
+      },
+      "grantedBy": {
+        "talent": "Second Wind"
+      }
+    },
+    "ricochet": {
+      "coverage": "partial",
+      "gaps": [
+        "repeat",
+        "spatial"
+      ],
+      "note": "A second target.",
+      "builtIn": "manual",
+      "cost": {
+        "pay": {
+          "ember": 1
+        }
+      },
+      "grantedBy": {
+        "talent": "Ricochet"
+      },
+      "trigger": "hit"
+    },
+    "overwatch": {
+      "coverage": "partial",
+      "gaps": [
+        "spatial"
+      ],
+      "note": "A foe moving into sight.",
+      "builtIn": "manual",
+      "cost": {
+        "slots": {
+          "reaction": 1
+        },
+        "pay": {
+          "ember": 1
+        }
+      },
+      "traits": [
+        "attack"
+      ],
+      "grantedBy": {
+        "talent": "Overwatch"
+      },
+      "timing": "off-turn",
+      "trigger": "other-turn"
+    },
+    "deadeye": {
+      "coverage": "partial",
+      "gaps": [
+        "choice"
+      ],
+      "note": "The next ranged attack this turn.",
+      "builtIn": "manual",
+      "cost": {
+        "slots": {
+          "fast": 1
+        },
+        "pay": {
+          "ember": 2
+        }
+      },
+      "grantedBy": {
+        "talent": "Deadeye"
+      }
+    },
     "cast-ember-bolt": {
       "coverage": "full",
       "gaps": [],

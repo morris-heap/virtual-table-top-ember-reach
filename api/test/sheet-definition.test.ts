@@ -3,6 +3,7 @@
 import tokens from '../../data/gamesets/emberreach/tokens.json'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import character from '../../data/character.json'
+import callingsFile from '../../data/gamesets/emberreach/callings.json'
 import core from '../../data/core.json'
 import creation from '../../data/creation.json'
 import emberreach from '../../data/gamesets/emberreach/sheet.json'
@@ -145,7 +146,7 @@ describe('the shipped sheet', () => {
 
   it('gives the rules’ maximums (§3.5) for every Calling, Ancestry and level, and nothing picked', () => {
     const attributes: Record<string, number> = { might: 1, grace: 2, wits: -1, lore: 3, spirit: 4, presence: 5 }
-    const callings: [string, { grit: { base: number; perLevel: number }; ember: { base: number; attribute: string } } | null][] = [...Object.entries(creation.callings), ['', null]]
+    const callings: [string, { grit: { base: number; perLevel: number }; ember: { base: number; attribute: string } } | null][] = [...Object.entries(callingsFile.callings), ['', null]]
     for (const [calling, info] of callings)
       for (const [ancestry, people] of [...Object.entries(creation.ancestries), ['', {}] as const])
         for (let level = character.levels.min; level <= character.levels.max; level++) {

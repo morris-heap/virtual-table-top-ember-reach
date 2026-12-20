@@ -2,6 +2,7 @@
 // values in those tests come from core-rules.md and /data; the code under test names none of this.
 import type { CharacterSheet } from '../../../../api/src/sheet.ts'
 import character from '../../../../data/character.json'
+import callings from '../../../../data/gamesets/emberreach/callings.json'
 import core from '../../../../data/core.json'
 import creation from '../../../../data/creation.json'
 import * as sheets from '../sheet.ts'
@@ -24,7 +25,7 @@ export interface CallingInfo {
 export const POINTS = creation.attributePoints
 export const ATTRIBUTES: readonly string[] = core.attributes
 export const SKILLS: readonly string[] = [...character.skills, ...character.weaponSkills]
-export const callingInfo = (name: string) => (creation.callings as Record<string, CallingInfo>)[name] as CallingInfo | undefined
+export const callingInfo = (name: string) => (callings.callings as Record<string, CallingInfo>)[name] as CallingInfo | undefined
 export const backgroundInfo = (name: string) => creation.backgrounds.find(b => b.name === name)
 export const attributeValue = (sheet: CharacterSheet, name: string): number => sheet.attributes[name.toLowerCase()] ?? 0
 

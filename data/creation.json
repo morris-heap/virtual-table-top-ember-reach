@@ -1,5 +1,5 @@
 {
-  "$comment": "Hero creation data for the character sheet UI (VTTER-47). Source of truth: rules/core-rules.md §3 (making a hero, §3.1 starting points, ancestries, backgrounds, derived numbers), §4 (callings, §4.7 minerals), §5.3 (starting spells), §7.3 (kits). Change both together (see CLAUDE.md).",
+  "$comment": "Hero creation data for the character sheet UI (VTTER-47). Source of truth: rules/core-rules.md §3 (making a hero, §3.1 starting points, ancestries, backgrounds, derived numbers), §4.7 (minerals; the Callings themselves are data/gamesets/emberreach/callings.json), §5.3 (starting spells), §7.3 (kits). Change both together (see CLAUDE.md).",
   "version": "0.30",
   "attributePoints": { "points": 6, "max": 3, "atMax": 1, "low": -1, "atLow": 1 },
   "ancestryCapAtLevel1": 4,
@@ -30,116 +30,6 @@
     { "name": "Drift corsair", "skills": ["Athletics", "Intimidate"], "contact": "Your old captain, who marooned you on an island that drifted off the charts" },
     { "name": "Tether smuggler", "skills": ["Deceive", "Stealth"], "contact": "A forger who owes you, or wants you dead" }
   ],
-  "callings": {
-    "Anchor": {
-      "grit": { "base": 12, "perLevel": 5 }, "ember": { "base": 2, "attribute": "Spirit" }, "armor": "heavy",
-      "skills": { "Melee": 2, "Athletics": 1 },
-      "signature": "Bulwark",
-      "signatureText": "As a Reaction, when an ally within reach is attacked, you take the hit instead and roll your own dodge with a Plunder.",
-      "talents": [
-        { "name": "Taunt", "cost": "Action · 1 Ember", "text": "One foe must target you on its next turn or take a Peril on every attack." },
-        { "name": "Shield Wall", "text": "Allies adjacent to you get +1 Dodge." },
-        { "name": "Unbreakable", "text": "Once per rest, when you'd take a Wound, take it as 5 Grit damage instead." },
-        { "name": "Shove", "text": "When you hit, also push the target one zone or knock it prone." },
-        { "name": "Sentinel", "text": "Foes that leave your reach provoke a free attack." },
-        { "name": "Iron Oath", "text": "+2 Will, immune to fear while your Oath is active." }
-      ],
-      "kit": "Versatile weapon, shield, heavy armor", "shield": true
-    },
-    "Reachblade": {
-      "grit": { "base": 10, "perLevel": 4 }, "ember": { "base": 2, "attribute": "Grace" }, "armor": "light",
-      "skills": { "Melee": 2, "Athletics": 1 },
-      "signature": "Flurry",
-      "signatureText": "When you hit with a Strong success, make one extra attack right away (no Heat needed).",
-      "talents": [
-        { "name": "Riposte", "text": "When you dodge an attack with a Strong success, deal your weapon die in damage." },
-        { "name": "Twin Fang", "text": "Fight with two light weapons and roll both damage dice, keep the higher." },
-        { "name": "Blooded", "cost": "1 Ember", "text": "+1 weapon die of damage to a foe already below half Grit." },
-        { "name": "Dancer", "text": "Moving through foes' zones never provokes." },
-        { "name": "Executioner", "text": "Your critical range is 19–20." },
-        { "name": "Battle Trance", "cost": "Fast · 2 Ember", "text": "You get +1 Action until the end of the round." }
-      ],
-      "kit": "Two light weapons or one versatile weapon, light armor", "shield": false
-    },
-    "Rifter": {
-      "grit": { "base": 8, "perLevel": 3 }, "ember": { "base": 4, "attribute": "Lore" }, "armor": "none",
-      "skills": { "Spellcraft": 2, "Arcana": 1 },
-      "signature": "Arcane Casting",
-      "signatureText": "Casts Arcane spells with Lore. Starts with 3 spells and learns 1 per level.",
-      "casting": { "attribute": "Lore", "list": "Arcane", "startingSpells": 3, "perLevel": 1 },
-      "talents": [
-        { "name": "Overchannel", "text": "Add +1 spell die to a spell, but take a Peril on the cast." },
-        { "name": "Ember Shield", "cost": "Reaction · 1 Ember", "text": "+3 Dodge against one attack." },
-        { "name": "Twinned", "cost": "+1 Ember", "text": "Single-target spells can hit two targets." },
-        { "name": "Quiet Casting", "text": "Cast without words or gestures." },
-        { "name": "Ward-sense", "text": "Always sense magic within 10 m." },
-        { "name": "Familiar", "text": "A small ember-spirit scouts, carries, and can deliver touch spells." }
-      ],
-      "kit": "A focus (wand or orb), dagger, a spellbook, ink", "shield": false
-    },
-    "Flamekeeper": {
-      "grit": { "base": 9, "perLevel": 4 }, "ember": { "base": 4, "attribute": "Spirit" }, "armor": "medium",
-      "skills": { "Spellcraft": 2, "Medicine": 1 },
-      "signature": "Divine Casting",
-      "signatureText": "Casts Divine spells with Spirit. Starts with 3 spells and learns 1 per level. Always has Mend Wounds.",
-      "casting": { "attribute": "Spirit", "list": "Divine", "startingSpells": 3, "perLevel": 1, "always": ["Mend Wounds"] },
-      "talents": [
-        { "name": "Sanctuary", "cost": "Action · 2 Ember", "text": "Your zone becomes holy ground. Foes there take a Peril until your next turn." },
-        { "name": "Stitch the Soul", "text": "During a rest, remove 1 extra Wound from one ally." },
-        { "name": "Searing Faith", "text": "Your melee hits deal +1d4 fire damage." },
-        { "name": "Last Rites", "cost": "Reaction · 2 Ember", "text": "An ally about to be taken Down stays at 1 Grit instead." },
-        { "name": "Beacon", "text": "Shed holy light. Soulless foes take a Peril against you." },
-        { "name": "Shared Burden", "text": "When you heal someone, you also heal half that amount." }
-      ],
-      "kit": "A mace or staff, shield, medium armor, a holy symbol, bandages (3 uses: +1d6 Grit)", "shield": true
-    },
-    "Driftchaser": {
-      "grit": { "base": 9, "perLevel": 4 }, "ember": { "base": 2, "attribute": "Wits" }, "armor": "light",
-      "skills": { "Ranged": 2, "Survival": 1 },
-      "signature": "Quarry",
-      "signatureText": "Mark one foe per scene. You get a Plunder on all Tests against it and always know where it is.",
-      "talents": [
-        { "name": "Volley", "cost": "Action · 1 Ember", "text": "Attack every foe in one zone with a single roll." },
-        { "name": "Trapper", "text": "During a rest, set 2 traps. Each deals 2d6 and roots its victim in place." },
-        { "name": "Ghost Step", "text": "Stealth in the wilds always gets a Plunder." },
-        { "name": "Animal Companion", "text": "A hawk, hound, or wolf that acts on your turn." },
-        { "name": "Pinning Shot", "text": "When you hit, the target's Speed drops to 0 until its next turn." },
-        { "name": "Dead Reckoning", "text": "The party never gets lost and gains +1 Supply die step when traveling." }
-      ],
-      "kit": "Bow and 20 arrows, light weapon, light armor, a snare kit", "shield": false
-    },
-    "Silvertongue": {
-      "grit": { "base": 8, "perLevel": 3 }, "ember": { "base": 3, "attribute": "Presence" }, "armor": "light",
-      "skills": { "Persuade": 2, "Deceive": 1, "Stealth": 1 },
-      "signature": "Opening",
-      "signatureText": "Once per round, when you hit a foe that an ally is next to, or one that hasn't acted yet, add +2d6 damage.",
-      "talents": [
-        { "name": "Inspire", "cost": "Reaction · 1 Ember", "text": "Give an ally a Plunder on any Test." },
-        { "name": "Silver Song", "cost": "Fast · 2 Ember", "text": "All allies in your zone recover 1d6 Grit." },
-        { "name": "Cutpurse", "text": "Sleight Tests to steal or plant items always get a Plunder." },
-        { "name": "Mockery", "cost": "Action · 1 Ember", "text": "One foe takes a Peril on its next attack and must target you." },
-        { "name": "A Friend Everywhere", "text": "In any town, you know someone useful." },
-        { "name": "Vanish", "text": "Once per scene, after an attack, become hidden if any cover is nearby." }
-      ],
-      "kit": "Light weapon, light armor, a disguise kit, lockpicks, 1 vial of poison (+1d6, one hit)", "shield": false
-    },
-    "Kilnheart": {
-      "grit": { "base": 9, "perLevel": 4 }, "ember": { "base": 2, "attribute": "Might" }, "armor": "light",
-      "skills": { "Melee": 2, "Craft": 1 },
-      "signature": "Crucible",
-      "signatureText": "Once on your turn, without using your Action, pay 1 Ember and swallow a mineral you know. Its power lasts until the scene ends. You hold one at a time, so a new one replaces it. You know 3 minerals at level 1.",
-      "alchemy": { "startingMinerals": 3, "emberCost": 1, "extraMinerals": { "talent": "Wide Palate", "count": 2 } },
-      "talents": [
-        { "name": "Twin Draught", "text": "Hold two minerals at once." },
-        { "name": "Wide Palate", "text": "Learn 2 more minerals." },
-        { "name": "Quick Swallow", "text": "Use Crucible as a Reaction." },
-        { "name": "Shared Dose", "cost": "Fast · 2 Ember", "text": "An ally in reach gains one of your minerals until the scene ends." },
-        { "name": "Flashpoint", "text": "End a held mineral to add +2d6 damage to a hit." },
-        { "name": "Tempered Gut", "text": "Immune to poison. Plunder on Tests against disease." }
-      ],
-      "kit": "Versatile weapon, light armor, a mineral pouch, a mortar and pestle", "shield": false
-    }
-  },
   "minerals": {
     "common": [
       { "name": "Sulfur", "vein": "Blood", "temper": "Hot", "power": "Your weapon hits deal +1d4 fire damage." },

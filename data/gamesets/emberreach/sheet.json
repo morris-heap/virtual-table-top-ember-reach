@@ -7,7 +7,7 @@
   "picks": [
     { "field": "ancestry", "names": "character.json#ancestries", "rows": "creation.json#ancestries", "defaults": { "extraWoundSlots": 0, "extraSkillRanks": 0, "extraTalents": 0 } },
     {
-      "field": "calling", "names": "character.json#callings", "rows": "creation.json#callings",
+      "field": "calling", "rows": "./callings.json#callings",
       "defaults": { "casting.startingSpells": 0, "casting.perLevel": 0, "alchemy.startingMinerals": 0, "alchemy.extraMinerals.count": 0 }
     },
     { "field": "background", "rows": "creation.json#backgrounds" }

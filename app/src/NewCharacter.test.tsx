@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { readSheetDefinition, registerSheetDefinition } from '../../api/src/sheet-definition.ts'
-import creation from '../../data/creation.json'
+import callings from '../../data/gamesets/emberreach/callings.json'
 import { DEFAULT_GAME_SET } from './engine/gameSets.ts'
 import NewCharacter from './NewCharacter.tsx'
 
@@ -29,7 +29,7 @@ describe('NewCharacter', () => {
     submit()
     await waitFor(() => expect(created).toHaveBeenCalled())
     expect(save.mock.calls[0][1]).toMatchObject({
-      name: 'Ash', ancestry: 'Stoneborn', calling: 'Anchor', ancestryBonus: 'Might', attributes: { might: 1 }, skills: creation.callings.Anchor.skills,
+      name: 'Ash', ancestry: 'Stoneborn', calling: 'Anchor', ancestryBonus: 'Might', attributes: { might: 1 }, skills: callings.callings.Anchor.skills,
     })
   })
 

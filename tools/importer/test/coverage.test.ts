@@ -106,6 +106,7 @@ describe('Emberreach coverage', () => {
   const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-')
 
   const creation = json('../../../data/creation.json')
+  const callings = json('../../../data/gamesets/emberreach/callings.json')
   const character = json('../../../data/character.json')
   const core = json('../../../data/core.json')
   const gameSet = json('../../../data/gamesets/emberreach/map.json')
@@ -127,7 +128,7 @@ describe('Emberreach coverage', () => {
   })
 
   it('takes the creation tables from /data', () => {
-    for (const [name, calling] of Object.entries<any>(creation.callings)) {
+    for (const [name, calling] of Object.entries<any>(callings.callings)) {
       expect(tables.callings.rows[name]).toMatchObject({
         'grit-base': calling.grit.base, 'grit-per-level': calling.grit.perLevel,
         'ember-base': calling.ember.base, 'ember-attribute': calling.ember.attribute, armor: calling.armor,

@@ -7,10 +7,12 @@ import adventure from '../../../data/adventures/pocketwarden.json'
 import character from '../../../data/character.json'
 import core from '../../../data/core.json'
 import creation from '../../../data/creation.json'
+import callings from '../../../data/gamesets/emberreach/callings.json'
+import tokens from '../../../data/gamesets/emberreach/tokens.json'
 import pregens from '../../../data/pregens.json'
-import cheatSheet from '../../../playtest/gm-cheat-sheet.md?raw'
-import charactersPage from '../../../playtest/heroes.md?raw'
-import quickstart from '../../../playtest/quickstart.md?raw'
+import cheatSheet from '../../../playtest/v0.32/gm-cheat-sheet.md?raw'
+import charactersPage from '../../../playtest/v0.32/heroes.md?raw'
+import quickstart from '../../../playtest/v0.32/quickstart.md?raw'
 import packetAdventure from '../../../playtest/v0.32/pocketwarden.md?raw'
 import {
   allowances, attributePoints, attributeValue, backgroundInfo, callingInfo, derive, mineralList, skillBudget, spellList,
@@ -32,7 +34,7 @@ function page(name: string, calling: string) {
 
 describe('the pre-made characters (data/pregens.json)', () => {
   it('has one character for each Calling', () => {
-    expect(characters.map(h => h.sheet.calling).sort()).toEqual([...character.callings].sort())
+    expect(characters.map(h => h.sheet.calling).sort()).toEqual(Object.keys(callings.callings).sort())
   })
 
   it('matches the rules version', () => {
@@ -129,7 +131,6 @@ describe('the pre-made characters (data/pregens.json)', () => {
 })
 
 describe('the printed packet', () => {
-  // The adventure page is the current packet's (playtest/v0.32/); the other pages are the older packet the app follows.
   it('prints every foe with the adventure\'s numbers', () => {
     for (const foe of adventure.enemies) {
       // Each foe has a "### Name" heading, then a table: Defense | Grit | Attack DC | Damage | (Will DC |) Moves.
@@ -147,15 +148,15 @@ describe('the printed packet', () => {
     }
   })
 
-  it('prints the Difficulties and Heat costs from data/core.json', () => {
+  it('prints the Difficulties from data/core.json and the chip numbers from the GameSet', () => {
     for (const { name, dc } of core.difficulties) expect(quickstart).toContain(`| ${name} | ${dc} |`)
     expect(cheatSheet).toContain(`| ${core.difficulties.map(d => d.dc).join(' | ')} |`)
-    for (const { cost, effect } of core.heat.costs) expect(quickstart).toContain(`| ${cost} | ${effect} |`)
-    expect(quickstart).toContain(`up to **${core.heat.max}** Heat`)
+    expect(quickstart).toContain(`draw **${tokens.sessionDraw} chips** from the bag, stopping at ${tokens.cap.base + tokens.cap.perLevel}.`)
+    for (const { label, worth } of tokens.colours) expect(quickstart).toContain(`| ${label} | ${worth} Heat |`)
   })
 
   it('names one character for each Calling in heroes.md', () => {
     const headings = [...charactersPage.matchAll(/^## .+ — (\w+)$/gm)].map(m => m[1])
-    expect(headings.sort()).toEqual([...character.callings].sort())
+    expect(headings.sort()).toEqual(Object.keys(callings.callings).sort())
   })
 })

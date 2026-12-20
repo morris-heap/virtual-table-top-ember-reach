@@ -2354,15 +2354,6 @@
           },
           {
             "field": "calling",
-            "names": [
-              "Anchor",
-              "Reachblade",
-              "Rifter",
-              "Flamekeeper",
-              "Driftchaser",
-              "Silvertongue",
-              "Kilnheart"
-            ],
             "rows": {
               "Anchor": {
                 "grit": {
@@ -2607,9 +2598,21 @@
                   {
                     "name": "Dead Reckoning",
                     "text": "The party never gets lost and gains +1 Supply die step when traveling."
+                  },
+                  {
+                    "name": "Wayreader",
+                    "text": "A Wayflame in your hands never flickers out in storms, and you can tell roughly how big and how far the island is that it leans toward."
+                  },
+                  {
+                    "name": "Current Rider",
+                    "text": "You can read and ride sky currents. Out of combat, you find a safe current route whenever one exists. In combat, your Moves in open air or at sea cover 1 extra zone."
+                  },
+                  {
+                    "name": "Heart-sense",
+                    "text": "Once you have touched an island's heart, you always know which way that island lies, as if you held its Tether."
                   }
                 ],
-                "kit": "Bow and 20 arrows, light weapon, light armor, a snare kit",
+                "kit": "Bow and 20 arrows, light weapon, light armor, a snare kit, a Wayflame lantern",
                 "shield": false
               },
               "Silvertongue": {
@@ -2713,6 +2716,102 @@
                   }
                 ],
                 "kit": "Versatile weapon, light armor, a mineral pouch, a mortar and pestle",
+                "shield": false
+              },
+              "Riptide": {
+                "grit": {
+                  "base": 11,
+                  "perLevel": 5
+                },
+                "ember": {
+                  "base": 2,
+                  "attribute": "Might"
+                },
+                "armor": "light",
+                "skills": {
+                  "Melee": 2,
+                  "Athletics": 1
+                },
+                "signature": "Undertow",
+                "signatureText": "Your unarmed strikes deal d8 + Might (d10 from level 5) and use your Melee rank. Once per round, when you hit a foe, you may also Grab it, pull it into your zone, or throw it one zone. A foe you Grab escapes on an Athletics or Grace Test vs 10 + your Might + Athletics.",
+                "talents": [
+                  {
+                    "name": "Haymaker",
+                    "cost": "Action · 1 Ember",
+                    "text": "Make an unarmed attack. On a hit, the target falls Prone. On a Strong success, it is also Stunned until the end of its next turn."
+                  },
+                  {
+                    "name": "Suplex",
+                    "cost": "Action · 2 Ember",
+                    "text": "Slam a foe you are Grabbing. It takes 2d6 + Might damage and falls Prone, and the Grab ends."
+                  },
+                  {
+                    "name": "Rolling with It",
+                    "text": "Once per round, when a hit damages you, reduce the damage by your Might."
+                  },
+                  {
+                    "name": "Second Wind",
+                    "cost": "Fast · 1 Ember",
+                    "text": "Once per scene, recover 1d6 + Might Grit."
+                  },
+                  {
+                    "name": "Barroom Brawler",
+                    "text": "Anything you can lift is a weapon. Improvised weapons (a chair, a barrel, an anchor) deal d10 and break on a Strong success."
+                  },
+                  {
+                    "name": "Wrecking Ball",
+                    "text": "When you Move into a foe's zone, knock one foe there Prone. Leaving a zone never provokes from a Prone foe."
+                  }
+                ],
+                "kit": "Weighted hand wraps, light armor, a flask of grog",
+                "shield": false
+              },
+              "Longshot": {
+                "grit": {
+                  "base": 8,
+                  "perLevel": 3
+                },
+                "ember": {
+                  "base": 2,
+                  "attribute": "Wits"
+                },
+                "armor": "light",
+                "skills": {
+                  "Ranged": 2,
+                  "Notice": 1
+                },
+                "signature": "Steady Aim",
+                "signatureText": "If you haven't moved this turn, your ranged attacks get a Plunder and can reach Extreme range.",
+                "talents": [
+                  {
+                    "name": "Ricochet",
+                    "cost": "1 Ember",
+                    "text": "When you hit, the shot bounces to a second foe within Near of the first. Roll a separate attack against it with a Peril."
+                  },
+                  {
+                    "name": "Called Shot",
+                    "text": "On a hit, deal half damage (round down) and instead disarm the target, knock it Prone, or Blind it until the end of its next turn."
+                  },
+                  {
+                    "name": "Overwatch",
+                    "cost": "Reaction · 1 Ember",
+                    "text": "When a foe moves into a zone you can see, make a ranged attack against it."
+                  },
+                  {
+                    "name": "Read the Wind",
+                    "text": "Your ranged attacks ignore Perils from wind, rain, storms and sky currents, and can curve around cover."
+                  },
+                  {
+                    "name": "Deadeye",
+                    "cost": "Fast · 2 Ember",
+                    "text": "Your next ranged attack this turn deals +1 weapon die of damage and crits on 19–20."
+                  },
+                  {
+                    "name": "Vanishing Point",
+                    "text": "After you attack from Extreme range, foes must beat your Stealth with Notice to learn where the shot came from."
+                  }
+                ],
+                "kit": "A longbow or crossbow and 20 arrows or bolts, or a rifle and 10 shots of powder; a light weapon, light armor, a spyglass",
                 "shield": false
               }
             },
@@ -3580,7 +3679,9 @@
               "Flamekeeper": "44-flamekeeper-the-healer-priest",
               "Driftchaser": "45-driftchaser-the-hunter-navigator",
               "Silvertongue": "46-silvertongue-the-rogue-bard",
-              "Kilnheart": "47-kilnheart-the-mineral-alchemist"
+              "Kilnheart": "47-kilnheart-the-mineral-alchemist",
+              "Riptide": "48-riptide-the-brawler",
+              "Longshot": "49-longshot-the-marksman"
             }
           }
         },
