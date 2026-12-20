@@ -498,6 +498,7 @@
         "trick": {"type":"string","default":""},
         "swings": {"type":"int","min":1,"default":1},
         "actions": {"type":"int","min":0,"default":1,"live":true},
+        "moves": {"type":"int","min":0,"default":1,"live":true},
         "grit": {"type":"int","min":0,"live":true},
         "maxGrit": {"type":"int","min":0,"default":0},
         "phase": {"type":"int","min":1,"max":2,"default":1,"live":true},
@@ -709,7 +710,7 @@
       {"do":"ask","who":"player","as":"clean","options":["keep","clean"],"when":"glancing and heat >= 2"},
       {"do":"apply","effect":"pay","with":{"owed":2},"when":"clean == 'clean'"},
       {"do":"set","as":"glancing","value":"glancing and clean != 'clean'"},
-      {"do":"set","as":"doubled","value":"if(hit and bet == 'red', if(critical, 3, 2), if(critical, 2, 1))"},
+      {"do":"set","as":"doubled","value":"if(hit and bet == 'red' and not glancing, if(critical, 3, 2), if(critical, 2, 1))"},
       {"do":"set","as":"dealt","value":0},
       {"do":"set","as":"base","value":"if(twoHanded, weapon.twoHandedDie, weapon.die)"},
       {"do":"set","as":"steps","value":"if(has(sparked), max(0, sparkStage - 1), 0)"},
@@ -764,6 +765,7 @@
     "harm": [{"do":"set","property":"grit","value":"max(0, grit - amount)"}],
     "dodge": [
       {"do":"set","as":"net","value":"plunders + if(called, 1, 0) - perils - if(has(surging), 0, count(wounds, 'attribute', 'grace')) - if(has(stunned), 1, 0) - if(has(blinded), 1, 0) + if(has(actor, shaken), 1, 0)"},
+      {"do":"set","as":"net","value":"net + if(bet == 'white', 1, 0)"},
       {"do":"set","as":"die","value":"if(abs(net) == 1, 'd4', if(abs(net) == 2, 'd6', 'd8'))"},
       {"do":"set","as":"gm","value":"game.gmStyle == 'dice'"},
       {"do":"roll","check":"dodge","as":"r","by":"player","when":"not gm"},
@@ -777,7 +779,16 @@
       {"do":"set","as":"hit","value":"critical or (natural != 20 and margin < 0)"},
       {"do":"set","as":"glancing","value":"hit and not critical and margin >= -3"},
       {"do":"set","as":"strongFoe","value":"critical or (hit and margin <= -6)"},
+      {"do":"set","as":"lift","value":"'keep'"},
+      {"do":"ask","who":"player","as":"lift","options":["keep","blue"],"when":"hit and not critical and not glancing and blue > 0"},
+      {"do":"add","property":"blue","value":-1,"when":"lift == 'blue'"},
+      {"do":"add","property":"game.bagBlue","value":1,"when":"lift == 'blue'"},
+      {"do":"set","as":"glancing","value":"glancing or lift == 'blue'"},
       {"do":"set","as":"clean","value":"'keep'"},
+      {"do":"ask","who":"player","as":"clean","options":["keep","clean"],"when":"glancing and heat >= 2"},
+      {"do":"apply","effect":"pay","with":{"owed":2},"when":"clean == 'clean'"},
+      {"do":"set","as":"hit","value":"hit and clean != 'clean'"},
+      {"do":"set","as":"glancing","value":"glancing and clean != 'clean'"},
       {"do":"set","as":"dealt","value":0},
       {"do":"roll","dice":"actor.blowDice","as":"blow","explode":"actor.dreadGambled","by":"player","when":"hit"},
       {"do":"set","as":"dealt","value":"blow + actor.blowBonus","when":"hit"},
@@ -805,6 +816,7 @@
     ],
     "will": [
       {"do":"set","as":"net","value":"plunders + if(called, 1, 0) - perils - if(has(surging), 0, count(wounds, 'attribute', 'spirit')) - oathbreaks"},
+      {"do":"set","as":"net","value":"net + if(bet == 'white', 1, 0)"},
       {"do":"set","as":"die","value":"if(abs(net) == 1, 'd4', if(abs(net) == 2, 'd6', 'd8'))"},
       {"do":"set","as":"gm","value":"game.gmStyle == 'dice'"},
       {"do":"roll","check":"will-save","as":"r","by":"player","when":"not gm"},
@@ -822,6 +834,7 @@
     ],
     "save": [
       {"do":"set","as":"net","value":"plunders + if(called, 1, 0) - perils - if(has(surging), 0, count(wounds, 'attribute', 'grace')) - if(has(stunned), 1, 0) - if(has(blinded), 1, 0)"},
+      {"do":"set","as":"net","value":"net + if(bet == 'white', 1, 0)"},
       {"do":"set","as":"die","value":"if(abs(net) == 1, 'd4', if(abs(net) == 2, 'd6', 'd8'))"},
       {"do":"roll","check":"save","as":"r","by":"player"},
       {"do":"roll","dice":"die","as":"swing","by":"player","when":"net != 0"},
@@ -876,10 +889,12 @@
     "down": [{"do":"apply","condition":"down","when":"not has(down)"}],
     "death-roll": [
       {"do":"set","as":"net","value":"plunders - perils - if(has(surging), 0, count(wounds, 'attribute', 'spirit')) - oathbreaks"},
+      {"do":"set","as":"net","value":"net + if(bet == 'white', 1, 0)"},
       {"do":"set","as":"die","value":"if(abs(net) == 1, 'd4', if(abs(net) == 2, 'd6', 'd8'))"},
       {"do":"roll","check":"death","as":"r","by":"player"},
       {"do":"roll","dice":"die","as":"swing","by":"player","when":"net != 0"},
       {"do":"set","as":"margin","value":"r.margin + if(net == 0, 0, if(net > 0, swing, -swing))"},
+      {"do":"apply","effect":"settle","with":{"won":"r.natural == 20 or (r.natural != 1 and margin >= 0)","ride":"r.natural == 20 or margin >= 5"},"when":"bet != ''"},
       {"do":"set","as":"up","value":"r.natural == 20"},
       {"do":"set","property":"grit","value":1,"when":"up"},
       {"do":"remove","condition":"down","when":"up"},
@@ -916,7 +931,7 @@
     "foe-turn-start": [
       {"do":"set","property":"actions","value":"if(has(stunned), 0, swings)"},
       {"do":"set","property":"bigState","value":"'ready'","when":"bigState == 'shown'"},
-      {"do":"remove","condition":"prone","when":"has(prone)"},
+      {"do":"set","property":"moves","value":1},
       {"do":"roll","dice":"1d6","as":"burn","by":"gm","when":"has(aflame)"},
       {"do":"apply","effect":"harm","amount":"burn","when":"has(aflame)"}
     ],
@@ -1068,6 +1083,12 @@
       {"do":"apply","effect":"save","with":{"dc":12}},
       {"do":"roll","dice":"2d6","as":"r","by":"player","when":"result < 2"},
       {"do":"apply","effect":"damage","amount":"if(result == 1, floor(r / 2), r)","when":"result < 2"}
+    ],
+    "not-yet": [
+      {"do":"ask","who":"gm","as":"choice","options":["fall","rise"]},
+      {"do":"set","property":"grit","value":"floor(maxGrit / 2)","when":"choice == 'rise'"},
+      {"do":"add","property":"game.gmMythic","value":-1,"when":"choice == 'rise'"},
+      {"do":"add","property":"game.mythicOut","value":-1,"when":"choice == 'rise'"}
     ]
   },
   "handlers": [
@@ -1078,7 +1099,8 @@
     {"on":"start-of-turn","when":"side == 'foes'","apply":"foe-turn-start"},
     {"on":"start-of-bonus","apply":[{"do":"set","property":"actions","value":1}]},
     {"on":"start-of-round","when":"side == 'characters'","apply":[{"do":"set","property":"reactions","value":1}]},
-    {"on":"end-of-turn","when":"side == 'characters' and has(last-stand)","apply":"last-stand-over"}
+    {"on":"end-of-turn","when":"side == 'characters' and has(last-stand)","apply":"last-stand-over"},
+    {"on":"changed:grit","when":"side == 'foes' and boss and grit <= 0 and game.gmMythic > 0","apply":"not-yet"}
   ],
   "actions": {
     "attack": {
@@ -2266,17 +2288,6 @@
         {"do":"set","property":"big","value":false},
         {"do":"set","property":"bigState","value":"''"},
         {"do":"remove","target":"target","condition":"marked"}
-      ]
-    },
-    "villain-not-yet": {
-      "timing": "any-time",
-      "grantedBy": "basic",
-      "when": "self.side == 'foes' and boss and game.gmMythic > 0",
-      "steps": [
-        {"do":"add","property":"game.gmMythic","value":-1},
-        {"do":"add","property":"game.mythicOut","value":-1},
-        {"do":"set","property":"grit","value":"floor(maxGrit / 2)","when":"maxGrit > 0"},
-        {"do":"note","text":"At 0 Grit the villain rises with half its Grit, or jumps to its next Boss phase."}
       ]
     },
     "villain-seize": {
