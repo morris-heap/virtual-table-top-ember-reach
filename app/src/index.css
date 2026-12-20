@@ -703,3 +703,12 @@ main.full { max-width: 1400px; }
 /* The live table's token actions (VTTER-217). */
 .token-actions button, .token-table button { margin: 0 .35rem .35rem 0; }
 .token-actions .fine { display: block; }
+
+/* Tokens on the stage map (VTTER-112). */
+.stage-map { margin: 0; }
+.piece-key { list-style: none; margin: .5rem 0; padding: 0; display: grid; gap: .35rem; }
+.piece-key li { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.piece-pick { display: inline-flex; align-items: center; gap: .4rem; }
+.piece-pick[aria-pressed='true'] { outline: 2px solid var(--accent); }
+.piece-chip { display: inline-grid; place-items: center; min-width: 1.7rem; height: 1.7rem; border-radius: 999px; color: #fff; font-size: .75rem; font-weight: 700; }
+.piece-chip.square { border-radius: 4px; }

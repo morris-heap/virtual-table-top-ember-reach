@@ -339,6 +339,8 @@ export interface LiveView {
   /** What is left in the bag, what the pot holds by colour, and how many the GM holds apart (VTTER-217). Only with tokens. */
   tokens?: { bag: Record<string, number>; lost: Record<string, number>; apart: number }
   lastChange: { playerId: string; what: string; at: string } | null
+  /** The tokens on the stage map (VTTER-112), as you may see them. Only with a map up. */
+  pieces?: import('../../../api/src/live-pieces.ts').PieceView[]
 }
 
 /** What ending the adventure wrote back to one character (VTTER-229), by property. */
@@ -358,6 +360,10 @@ export type LiveChange =
   | { tokens: import('../../../api/src/tokens.ts').TokenAction }
   /** GM only. Without `mapId` the stage shows the scene's own map; null clears it; a map id is the GM's pick. */
   | { stage: { sceneId: string | null; mapId?: string | null } }
+  /** Tokens on the stage map (VTTER-112): the GM moves any, a player their own character. */
+  | { move: { piece: string; to: number } }
+  | { show: { pieces: string[]; shown: boolean } }
+  | { mark: { piece: string; mark: string; value: boolean | string | null } }
 
 export interface Game extends GameDraft {
   id: string

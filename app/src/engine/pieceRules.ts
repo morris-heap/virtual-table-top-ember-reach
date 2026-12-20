@@ -1,0 +1,52 @@
+// What a GameSet says about tokens on a Game's stage map (VTTER-112): the `pieces` block of its map.json. It imports
+// nothing, so the app, the API and the importer's `gameset check` read it the same way.
+
+/** The movement kinds the app can measure. Another kind reads fine, but only the GM can move tokens with it. */
+export const MOVEMENT_KINDS = ['hex'] as const
+
+export interface RangeBand { id: string; label: string; /** The farthest it reaches, in hexes. 0 is the same hex. */ max: number }
+export interface Mark { id: string; label: string; /** A flag is on or off; a link joins two tokens. */ type: 'flag' | 'link' }
+
+export interface PieceRules {
+  movement: string
+  /** The sheet's derived value that is how far a character moves. */
+  speed: string
+  /** Which list of the adventure holds the name an Entity's `ref` points into, by the `ref` field. */
+  names: Record<string, 'enemies' | 'npcs'>
+  /** Nearest first. */
+  ranges: RangeBand[]
+  marks: Mark[]
+}
+
+const ID = /^[a-z0-9][a-z0-9-]{0,39}$/
+
+/** Reads the block, throwing on anything the app couldn't use. */
+export function readPieceRules(raw: unknown): PieceRules {
+  const bad = (why: string): never => { throw new Error(`pieces: ${why}`) }
+  if (!raw || typeof raw !== 'object') bad('must be an object')
+  const r = raw as Record<string, unknown>
+  const word = (v: unknown, at: string) => (typeof v === 'string' && v ? v : bad(`${at} must be a word`)) as string
+  const rows = (v: unknown, at: string) => {
+    if (!Array.isArray(v)) return bad(`${at} must be a list`)
+    const ids = new Set<string>()
+    return (v as Record<string, unknown>[]).map(row => {
+      if (typeof row?.id !== 'string' || !ID.test(row.id) || ids.has(row.id)) bad(`${at} needs a different id on each row`)
+      ids.add(row.id as string)
+      return { ...row, id: row.id as string, label: word(row.label, `${at}.${String(row.id)}.label`) }
+    })
+  }
+  const ranges = rows(r.ranges, 'ranges').map((row) => {
+    const max = (row as Record<string, unknown>).max
+    if (typeof max !== 'number' || !Number.isInteger(max) || max < 0) bad(`ranges.${row.id}.max must be a whole number`)
+    return { id: row.id, label: row.label, max: max as number }
+  })
+  if (ranges.some((b, i) => i > 0 && b.max <= ranges[i - 1].max)) bad('ranges must run from nearest to farthest')
+  const marks = rows(r.marks ?? [], 'marks').map((row) => {
+    const type = (row as Record<string, unknown>).type
+    if (type !== 'flag' && type !== 'link') bad(`marks.${row.id}.type is flag or link`)
+    return { id: row.id, label: row.label, type: type as Mark['type'] }
+  })
+  const names = (r.names ?? {}) as Record<string, unknown>
+  if (Object.values(names).some(v => v !== 'enemies' && v !== 'npcs')) bad('names point at enemies or npcs')
+  return { movement: word(r.movement, 'movement'), speed: word(r.speed, 'speed'), names: names as PieceRules['names'], ranges, marks }
+}

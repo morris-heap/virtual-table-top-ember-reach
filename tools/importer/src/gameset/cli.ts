@@ -8,6 +8,7 @@
  * publish: writes data/gamesets/<id>/versions/<version>.json from a draft and the GameSet's shared definitions
  *          (tools/importer/labels/shared/<id>.json). Then run lock.
  */
+import { readPieceRules } from '../../../../app/src/engine/pieceRules.ts'
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -68,7 +69,15 @@ if (command === 'publish') {
   for (const gameSet of gameSets()) {
     const path = join(gameSetsDir, gameSet, 'map.json')
     if (!existsSync(path)) continue
-    const { $comment: _note, id: _id, label: _label, movement: _movement, scale: _scale, ...map } = json(path) as Record<string, unknown>
+    const { $comment: _note, id: _id, label: _label, movement: _movement, scale: _scale, pieces, ...map } = json(path) as Record<string, unknown>
+    // Tokens on the stage map (VTTER-112), read by the same code as the app and the API.
+    if (pieces !== undefined) {
+      try {
+        readPieceRules(pieces)
+      } catch (e) {
+        problems.push(`${gameSet}/map.json: ${(e as Error).message}`)
+      }
+    }
     checkMap(map, { materials: materials() }, (at, message) => problems.push(`${gameSet}/map.json: ${at}: ${message}`))
   }
   // A GameSet's turn order (data/gamesets/<id>/turns.json), where it has one, held to the same checks as a version.

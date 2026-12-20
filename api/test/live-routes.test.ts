@@ -3,6 +3,7 @@
 import tokens from '../../data/gamesets/emberreach/tokens.json'
 import { describe, expect, it } from 'vitest'
 import core from '../../data/core.json'
+import creation from '../../data/creation.json'
 import type { GameRecord } from '../src/game.ts'
 import { handle, type CharacterStore, type Deps, type GameStore, type LiveStore, type LogStore, type ProfileStore } from '../src/handler.ts'
 import { maximaOf, type LiveNudge, type LiveState } from '../src/live.ts'
@@ -708,5 +709,103 @@ describe('the table log (VTTER-88)', () => {
     const w = world()
     w.breakLog()
     expect((await post(w, GM, 0, { action: 'session' })).status).toBe(200)
+  })
+})
+
+// Tokens on the stage map (VTTER-112): who may move, show and mark them, and what each member is sent.
+describe('tokens on the stage map', () => {
+  const MAP = '33333333-3333-4333-8333-333333333333'
+  const hex = (col: number, row: number) => row * 12 + col
+  const START = hex(2, 8)
+  const object = (id: string, kind: string, type: string, at: number, extra: object = {}) => ({ id, kind, type, at: [at, 1], ...extra })
+  const table = async () => {
+    const w = world()
+    const map = {
+      id: MAP, schemaVersion: 2, gameSet: 'emberreach', name: 'Vent', size: 'small', width: 12, height: 12, createdAt: 'x', updatedAt: 'x',
+      objects: [
+        object('s', 'portal', 'start', START),
+        object('rat', 'entity', 'foe', hex(8, 2), { name: 'Bilge Rat', note: 'ambush' }),
+        object('rat2', 'entity', 'foe', hex(9, 2), { name: 'Bilge Rat' }),
+        object('spy', 'entity', 'foe', hex(5, 5), { name: 'The Spy', gmOnly: true }),
+      ],
+    }
+    w.deps.maps = { get: async (o: string, id: string) => (o === GM && id === MAP ? map : null), list: async () => [map] } as never
+    await w.call('POST', `/games/${G1}/live`, GM, { rev: 0, stage: { sceneId: null, mapId: MAP } })
+    const view = async (who: string) => (await w.call('GET', `/games/${G1}/live`, who))
+    const send = async (who: string, change: object) => w.call('POST', `/games/${G1}/live`, who, { rev: (await view(who)).body.rev, ...change })
+    return { w, view, send }
+  }
+  const ANA_PIECE = `c:${ANA_CHARACTER}`
+  const piece = (body: { pieces: { id: string }[] }, id: string) => body.pieces.find(p => p.id === id) as Record<string, unknown> | undefined
+
+  it('sends a player the characters on the Start hex and no foe until the GM shows it', async () => {
+    const t = await table()
+    const r = await t.view(ANA)
+    expect(r.body.pieces.map((p: { id: string }) => p.id)).toEqual([ANA_PIECE, `c:${BEN_CHARACTER}`])
+    expect(piece(r.body, ANA_PIECE)).toMatchObject({ at: START, speed: creation.speed, mine: true, canMove: true })
+    expect(piece(r.body, `c:${BEN_CHARACTER}`)).toMatchObject({ mine: false, canMove: false })
+    for (const secret of ['Bilge', 'Spy', 'e:rat', 'ambush', GM, ANA, BEN]) expect(r.text).not.toContain(secret)
+
+    expect((await t.send(GM, { show: { pieces: ['e:rat'], shown: true } })).status).toBe(200)
+    const after = await t.view(ANA)
+    expect(piece(after.body, 'e:rat')).toMatchObject({ name: 'Bilge Rat 1', canMove: false })
+    expect(piece(after.body, 'e:rat2')).toBeUndefined()
+    expect(after.text).not.toContain('Spy')
+  })
+
+  it('never shows a GM-only Entity', async () => {
+    const t = await table()
+    expect((await t.send(GM, { show: { pieces: ['e:spy'], shown: true } })).status).toBe(400)
+    expect(piece((await t.view(GM)).body, 'e:spy')).toMatchObject({ concealed: true, shown: false })
+  })
+
+  it('lets a player move only their own character, and only within Speed', async () => {
+    const t = await table()
+    const two = hex(2, 8 - creation.speed)
+    expect((await t.send(ANA, { move: { piece: ANA_PIECE, to: hex(2, 8 - creation.speed - 1) } })).status).toBe(400)
+    const moved = await t.send(ANA, { move: { piece: ANA_PIECE, to: two } })
+    expect(moved.status).toBe(200)
+    expect(piece(moved.body, ANA_PIECE)!.at).toBe(two)
+    expect(piece((await t.view(BEN)).body, ANA_PIECE)!.at).toBe(two)
+    // Another's character, a foe and a token that doesn't exist are all refused alike.
+    for (const id of [`c:${BEN_CHARACTER}`, 'e:rat', 'e:spy', 'e:nothing']) {
+      const no = await t.send(ANA, { move: { piece: id, to: two } })
+      expect([no.status, no.body.error]).toEqual([403, 'You can only move your own character'])
+    }
+  })
+
+  it('lets the GM move anything anywhere, and only on the map', async () => {
+    const t = await table()
+    expect((await t.send(GM, { move: { piece: 'e:spy', to: hex(0, 0) } })).status).toBe(200)
+    expect((await t.send(GM, { move: { piece: ANA_PIECE, to: hex(11, 11) } })).status).toBe(200)
+    expect((await t.send(GM, { move: { piece: ANA_PIECE, to: 144 } })).status).toBe(400)
+  })
+
+  it('keeps show and marks for the GM, and drops a link to a hidden token from a player', async () => {
+    const t = await table()
+    for (const change of [{ show: { pieces: ['e:rat'], shown: true } }, { mark: { piece: ANA_PIECE, mark: 'counter', value: true } }]) {
+      expect((await t.send(ANA, change)).status).toBe(403)
+    }
+    expect((await t.send(GM, { mark: { piece: ANA_PIECE, mark: 'clash', value: 'e:rat' } })).status).toBe(200)
+    expect(piece((await t.view(GM)).body, 'e:rat')!.links).toEqual({ clash: ANA_PIECE })
+    const hidden = await t.view(ANA)
+    expect(piece(hidden.body, ANA_PIECE)!.links).toEqual({})
+    expect(hidden.text).not.toContain('e:rat')
+    // Linking another lets the first go.
+    await t.send(GM, { mark: { piece: ANA_PIECE, mark: 'clash', value: `c:${BEN_CHARACTER}` } })
+    expect(piece((await t.view(GM)).body, 'e:rat')!.links).toEqual({})
+    expect((await t.send(GM, { mark: { piece: ANA_PIECE, mark: 'nothing', value: true } })).status).toBe(400)
+  })
+
+  it('refuses a stale change, names no hidden token to the table, and clears places at the end', async () => {
+    const t = await table()
+    expect((await t.w.call('POST', `/games/${G1}/live`, GM, { rev: 0, move: { piece: ANA_PIECE, to: 0 } })).status).toBe(409)
+    await t.send(GM, { move: { piece: 'e:rat', to: 0 } })
+    expect((await t.view(ANA)).body.lastChange.what).toBe('The tokens on the map changed')
+    await t.send(ANA, { move: { piece: ANA_PIECE, to: hex(2, 7) } })
+    expect((await t.view(BEN)).body.lastChange.what).toBe('Ash moved')
+    const { rev } = (await t.view(GM)).body
+    expect((await t.w.call('POST', `/games/${G1}/live/end`, GM, { rev })).status).toBe(200)
+    expect(t.w.states.get(`${GM}/${G1}`)!.places).toEqual({})
   })
 })

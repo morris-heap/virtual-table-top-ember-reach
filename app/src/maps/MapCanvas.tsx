@@ -440,7 +440,22 @@ function drawPortal(ctx: CanvasRenderingContext2D, [a, b]: [Pt, Pt], symbol: Sym
   ctx.restore()
 }
 
+/** A token on a Game's stage (VTTER-112), already coloured. */
+export interface MapToken {
+  id: string; hex: number; label: string; colour: string
+  /** A square for an Entity, a disc for a character. */
+  square?: boolean
+  /** Ringed: yours. */
+  mine?: boolean
+  /** Drawn faint and dashed: players can't see it. */
+  faint?: boolean
+}
+/** A hex washed with the selection colour: how strongly, and whether one Move reaches it. */
+export interface HexTint { hex: number; alpha: number; reach: boolean }
+
 interface Props {
+  tokens?: MapToken[]
+  tints?: HexTint[]
   map: Pick<MapDoc, 'width' | 'height' | 'objects'> & Partial<Pick<MapDoc, 'gameSet'>>
   /** Seeds the outlines' noise and the decoration, so every map looks its own way and always the same way. */
   mapId: string
@@ -473,7 +488,7 @@ function css(el: Element, name: string, fallback: string) {
   return getComputedStyle(el).getPropertyValue(name).trim() || fallback
 }
 
-export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, edgeTarget, tool, onStroke, onStrokeEnd, onPick, onShape }: Props) {
+export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, edgeTarget, tool, onStroke, onStrokeEnd, onPick, onShape, tokens, tints }: Props) {
   const wrap = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const [box, setBox] = useState({ width: 600, height: 420 })
@@ -972,6 +987,67 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, edg
       }
     }
 
+    // Tokens on a Game's stage (VTTER-112): the range wash first, then the tokens, spread out where they share a hex.
+    if (tints?.length || tokens?.length) {
+      screen()
+      ctx.save()
+      for (const t of tints ?? []) {
+        const { x, y } = hexCenter(grid, t.hex, s)
+        const pts = hexCorners(x + view.x, y + view.y, s * 0.92)
+        ctx.beginPath()
+        pts.forEach(([px, py], k) => (k ? ctx.lineTo(px, py) : ctx.moveTo(px, py)))
+        ctx.closePath()
+        ctx.globalAlpha = t.alpha
+        ctx.fillStyle = sel
+        ctx.fill()
+        if (t.reach) {
+          ctx.globalAlpha = 0.9
+          ctx.strokeStyle = sel
+          ctx.lineWidth = 1.5
+          ctx.stroke()
+        }
+      }
+      const shared = new Map<number, number>()
+      for (const t of tokens ?? []) shared.set(t.hex, (shared.get(t.hex) ?? 0) + 1)
+      const placed = new Map<number, number>()
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'middle'
+      for (const t of tokens ?? []) {
+        const n = shared.get(t.hex)!
+        const k = placed.get(t.hex) ?? 0
+        placed.set(t.hex, k + 1)
+        const c = hexCenter(grid, t.hex, s)
+        const turn = (k / n) * Math.PI * 2
+        const away = n > 1 ? s * 0.42 : 0
+        const x = c.x + view.x + Math.cos(turn) * away
+        const y = c.y + view.y + Math.sin(turn) * away
+        const rad = Math.max(5, s * (n > 1 ? 0.44 : 0.62))
+        const shape = () => { ctx.beginPath(); if (t.square) ctx.rect(x - rad * 0.86, y - rad * 0.86, rad * 1.72, rad * 1.72); else ctx.arc(x, y, rad, 0, Math.PI * 2) }
+        ctx.globalAlpha = t.faint ? 0.45 : 1
+        shape()
+        ctx.fillStyle = t.colour
+        ctx.fill()
+        ctx.strokeStyle = '#fff'
+        ctx.lineWidth = 1.5
+        if (t.faint) ctx.setLineDash([3, 3])
+        ctx.stroke()
+        ctx.setLineDash([])
+        if (t.mine) {
+          ctx.beginPath()
+          ctx.arc(x, y, rad + 3, 0, Math.PI * 2)
+          ctx.strokeStyle = ink
+          ctx.lineWidth = 2
+          ctx.stroke()
+        }
+        if (rad >= 8) {
+          ctx.font = `700 ${Math.round(rad * 0.85)}px system-ui, sans-serif`
+          ctx.fillStyle = '#fff'
+          ctx.fillText(t.label, x, y + 1)
+        }
+      }
+      ctx.restore()
+    }
+
     // Drawn shapes (VTTER-216): what the selected shape covers for the rules, its handles, and a shape being drawn.
     screen()
     const toScreen = ([x, y]: Pt): Pt => [x * s + view.x, y * s + view.y]
@@ -1037,7 +1113,7 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, edg
       for (const p of draft.pts ?? []) { const [x, y] = toScreen(p); ctx.fillRect(x - 3, y - 3, 6, 6) }
       ctx.restore()
     }
-  }, [map, paint, view, box, selectedId, edgeTarget, order, gmShape, gridAlpha, mapId, draft, selectedObj, tool])
+  }, [map, paint, view, box, selectedId, edgeTarget, order, gmShape, gridAlpha, mapId, draft, selectedObj, tool, tokens, tints])
 
   // Pointers: one paints or pans, two pinch.
   const pointers = useRef(new Map<number, { x: number; y: number }>())
