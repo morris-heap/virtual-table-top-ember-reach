@@ -4,6 +4,7 @@ import bestiary from '../../data/bestiary.json'
 import core from '../../data/core.json'
 import creation from '../../data/creation.json'
 import callings from '../../data/gamesets/emberreach/callings.json'
+import migrations from '../../data/gamesets/emberreach/migrations.json'
 import foeRenames from '../../data/foe-renames.json'
 import { parseAdventure } from '../src/adventure.ts'
 import { migrateAdventure, migrateFoe, migrateFoeRef, migrateSheet, olderRules, registerMigrations, renamedFoe } from '../src/migrate.ts'
@@ -121,6 +122,7 @@ describe("an adventure of another GameSet keeps its foes as written (VTTER-248)"
 
 describe('migrating saved foes to the v0.30 bestiary (VTTER-200)', () => {
   const bestiaryNames = new Set(bestiary.enemies.map(e => e.name))
+  const today = (field: string, text: string) => (migrations.anyFoeTexts as unknown as Record<string, Record<string, string>>)[field]?.[text] ?? text
   const saved = {
     id: 'cinder-goblin', name: 'Cinder Goblin', tier: 'standard', defense: 12, grit: 9, attackDc: 12, damage: '5 (spear)',
     willDc: null, resolve: null, moves: '2', traits: ['Skulk. Gains Hidden when in darkness.', 'Loves shiny things.'],
@@ -134,22 +136,27 @@ describe('migrating saved foes to the v0.30 bestiary (VTTER-200)', () => {
       const now = bestiary.enemies.find(e => e.name === name)!
       for (const line of Object.values(lines)) if (line !== null) expect([...now.traits, ...now.dread], `${old}: ${line}`).toContain(line)
       for (const [field, values] of Object.entries(texts)) {
-        for (const text of Object.values(values)) expect(text, `${old}: ${field}`).toBe((now as Record<string, unknown>)[field])
+        for (const text of Object.values(values)) expect(today(field, text), `${old}: ${field}`).toBe((now as Record<string, unknown>)[field])
       }
     }
   })
 
   it('drops a line the new block no longer has, and translates the damage text with the same numbers', () => {
     const hound = migrateFoe({ name: 'Slag Hound', damage: '5 fire', traits: ['Immune to fire.'], dread: [] })
-    expect(hound).toEqual({ name: 'Thudpup', damage: '5', traits: [], dread: [] })
+    expect(hound).toEqual({ name: 'Thudpup', damage: '2d4', traits: [], dread: [] })
     expect(migrateFoe({ name: 'Slag Hound', damage: '5 fire, and more', traits: [], dread: [] }).damage).toBe('5 fire, and more')
   })
 
   it('renames a saved foe and its catalogue lines, and keeps its numbers and what the author wrote', () => {
     const foe = migrateFoe(saved)
-    expect(foe).toMatchObject({ id: 'cinder-goblin', name: 'Grubbin', defense: 12, grit: 9, attackDc: 12, damage: '5 (spoon-handled spear)' })
+    expect(foe).toMatchObject({ id: 'cinder-goblin', name: 'Grubbin', defense: 12, grit: 9, attackDc: 12, damage: '2d4 (spoon-handled spear)' })
     expect(foe.traits).toEqual(['Skulk. Gains Hidden when in darkness.', 'Loves shiny things.'])
     expect(foe.dread[0]).toMatch(/^\(1\) Scald Pot\./)
+  })
+
+  it('reads a flat damage of our old catalogue as dice, and leaves any other number as typed (VTTER-219)', () => {
+    expect(migrateFoe({ name: 'Uncle Bones', damage: '8 sting + 4' }).damage).toBe('2d6 + 1 sting + 1d4 + 2')
+    for (const typed of ['13', '8 sting + 5', '2d6 + 1']) expect(migrateFoe({ name: 'Uncle Bones', damage: typed }).damage).toBe(typed)
   })
 
   it('turns "Undead" into Soulless on any foe, even one the author renamed', () => {

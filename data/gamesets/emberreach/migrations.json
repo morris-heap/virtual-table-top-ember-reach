@@ -114,6 +114,41 @@
     }
   ],
   "foes": "foe-renames.json#foes",
+  "anyFoeTexts": {
+    "damage": {
+      "3 (one attack per swarm)": "1d4 + 1 (one attack per swarm)",
+      "4 (one attack per swarm)": "1d4 + 2 (one attack per swarm)",
+      "5 (spoon-handled spear)": "2d4 (spoon-handled spear)",
+      "6": "2d4 + 1",
+      "5": "2d4",
+      "5 cold": "2d4 cold",
+      "5 (boarding knife)": "2d4 (boarding knife)",
+      "5 (bow)": "2d4 (bow)",
+      "6 (fists)": "2d4 + 1 (fists)",
+      "7 x2": "2d6 x2",
+      "8 sting + 4": "2d6 + 1 sting + 1d4 + 2",
+      "11": "2d8 + 2",
+      "7 (claw)": "2d6 (claw)",
+      "7": "2d6",
+      "6 (Reach-bolt, Near)": "2d4 + 1 (Reach-bolt, Near)",
+      "7 x2 (bite, reach 2 zones)": "2d6 x2 (bite, reach 2 zones)",
+      "8": "2d6 + 1",
+      "10 (slam)": "2d6 + 3 (slam)",
+      "9 (beak)": "2d6 + 2 (beak)",
+      "9 x2 (branches)": "2d6 + 2 x2 (branches)",
+      "8 cold (Near)": "2d6 + 1 cold (Near)",
+      "9 (claws)": "2d6 + 2 (claws)",
+      "6 (one attack per swarm)": "2d4 + 1 (one attack per swarm)",
+      "12 (lantern-axe)": "2d8 + 3 (lantern-axe)",
+      "12 x2 (rapier)": "2d8 + 3 x2 (rapier)",
+      "13 x2 (cliffs)": "2d8 + 4 x2 (cliffs)",
+      "12 cold (Near)": "2d8 + 3 cold (Near)",
+      "16 bite + 6 lightning": "3d8 + 3 bite + 2d4 + 1 lightning",
+      "14 force (Far)": "3d8 force (Far)",
+      "16": "3d8 + 3",
+      "17": "3d8 + 4"
+    }
+  },
   "anyFoe": "foe-renames.json#anyFoe",
   "foeAttributes": "core.json#attributes"
 }

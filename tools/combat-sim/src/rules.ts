@@ -193,12 +193,12 @@ export function dodgeOdds(dodge: number, dc: number, rules: Rules): Record<Dodge
   return out;
 }
 
-/** Parse a bestiary damage string: "7 x2" → 7 per attack, 2 attacks; "8 sting + 4" → 12. Dice ("2d6+1") give their average, rounded. */
+/** Parse a bestiary damage string: "7 x2" → 7 per attack, 2 attacks; "8 sting + 4" → 12. Dice ("2d6+1") give their average, rounded down, as the flat number they came from. */
 export function parseDamage(text: string): { damage: number; attacks: number } {
   const head = text.split('(')[0];
   const mult = /x\s*(\d+)/i.exec(head);
   const attacks = mult ? Number(mult[1]) : 1;
-  if (/\d+d\d+/.test(head)) return { damage: Math.round(averageDice(foeDamageDice(text))), attacks };
+  if (/\d+d\d+/.test(head)) return { damage: Math.floor(averageDice(foeDamageDice(text))), attacks };
   const nums = head.replace(/x\s*\d+/i, '').match(/\d+/g) ?? ['0'];
   return { damage: nums.reduce((s, n) => s + Number(n), 0), attacks };
 }

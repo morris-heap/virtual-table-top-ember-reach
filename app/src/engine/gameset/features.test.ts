@@ -137,3 +137,56 @@ describe('longer limits and any-time actions', () => {
     expect(names(fresh({ session: once.used!.session! }), 'red')).toEqual(['cheer', 'hop'])
   })
 })
+
+// VTTER-219: a roll whose dice explode while a formula is true.
+describe('exploding dice', () => {
+  const bang = loadGameSet({
+    gameSet: 'sparklers', version: '0.1.0', notes: [{ text: 'A made-up game.' }], playedFrom: ['scenario'], gm: 'none',
+    sides: { fixed: ['red', 'blue'] }, turnOrder: 'alternate-entities', movement: 'hex', dice: 'device',
+    tables: {
+      player: {
+        object: 'entity',
+        properties: {
+          side: { type: 'string', live: true },
+          lit: { type: 'boolean', default: false, live: true },
+          score: { type: 'int', default: 0, live: true },
+          more: { type: 'int', default: 0, live: true },
+          both: { type: 'formula', value: 'score + more' },
+        },
+        rows: { one: {} },
+      },
+    },
+    actions: {
+      light: {
+        grantedBy: 'basic',
+        steps: [
+          { do: 'roll', dice: '1d6', as: 'r', explode: 'lit' },
+          { do: 'set', property: 'score', value: 'r' },
+          { do: 'set', property: 'more', value: 'r.again' },
+        ],
+      },
+      coin: { grantedBy: 'basic', steps: [{ do: 'roll', dice: '1d1', as: 'r', explode: 'lit' }] },
+    },
+  })
+  const play = (lit: boolean, action: string, faces: number[]) => {
+    const state = newBattle(bang, ['red', 'blue'].map((side, at) => ({ id: side, table: 'player', row: 'one', side, at, facing: 0 })), ['red', 'blue'])
+    state.turn.active = 'red'
+    state.entities[0]!.values.lit = lit
+    const queue = faces.map((f) => (f - 0.5) / 6)
+    return act(bang, state, openSpace, { entity: 'red', action }, () => queue.shift() ?? 0.999).state
+  }
+
+  it('rolls a highest face again and adds, for as long as it comes up', () => {
+    expect(play(true, 'light', [6, 6, 2]).entities[0]!.values).toMatchObject({ score: 14, more: 2 })
+  })
+
+  it('leaves a highest face alone while the formula is false', () => {
+    expect(play(false, 'light', [6]).entities[0]!.values).toMatchObject({ score: 6 })
+    expect(play(false, 'light', [6]).entities[0]!.values.more ?? 0).toBe(0)
+  })
+
+  it('never explodes a one-sided die, and stops any other at the dice limit', () => {
+    expect(() => play(true, 'coin', [1])).not.toThrow()
+    expect(() => play(true, 'light', [])).toThrow(/More than 100 dice/)
+  })
+})

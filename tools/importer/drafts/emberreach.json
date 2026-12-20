@@ -2,7 +2,7 @@
   "gameSet": "emberreach",
   "version": "0.33.0",
   "notes": [
-    { "text": "A draft of one attack and one dodge as tables (VTTER-134), from core rules §2 and §6.4 to §6.6, with one effect of each kind applied by hand (VTTER-176): a spell, a talent and a Threadweave Trick, Technique and Ignited Feat. Also Heat from a Wound (§6.6) and the legendary moments (§6.11, VTTER-185). Not published: it is not playable on its own." }
+    { "text": "A draft of one attack and one dodge as tables (VTTER-134), from core rules §2 and §6.4 to §6.6, with one effect of each kind applied by hand (VTTER-176): a spell, a talent and a Threadweave Trick, Technique and Ignited Feat. Also Heat from a Wound (§6.6), the legendary moments (§6.11, VTTER-185) and dice damage (§6.4, §7.1). Not published: it is not playable on its own." }
   ],
   "playedFrom": ["adventure"],
   "gm": "required",
@@ -13,15 +13,33 @@
     "weapons": {
       "properties": {
         "die": { "type": "dice" },
+        "twoHandedDie": { "type": "dice" },
         "might": { "type": "boolean" },
         "grace": { "type": "boolean" },
         "skill": { "type": "string", "options": ["Melee", "Ranged"] }
       },
       "rows": {
-        "light": { "die": "d6", "might": true, "grace": true, "skill": "Melee" },
-        "versatile": { "die": "d8", "might": true, "grace": true, "skill": "Melee" },
-        "heavy": { "die": "d12", "might": true, "grace": false, "skill": "Melee" },
-        "bow": { "die": "d8", "might": false, "grace": true, "skill": "Ranged" }
+        "light": { "die": "d6", "twoHandedDie": "d6", "might": true, "grace": true, "skill": "Melee" },
+        "versatile": { "die": "d8", "twoHandedDie": "d10", "might": true, "grace": true, "skill": "Melee" },
+        "heavy": { "die": "d12", "twoHandedDie": "d12", "might": true, "grace": false, "skill": "Melee" },
+        "bow": { "die": "d8", "twoHandedDie": "d8", "might": false, "grace": true, "skill": "Ranged" },
+        "sling": { "die": "d6", "twoHandedDie": "d6", "might": false, "grace": true, "skill": "Ranged" },
+        "crossbow": { "die": "d10", "twoHandedDie": "d10", "might": false, "grace": true, "skill": "Ranged" },
+        "pistol": { "die": "d8", "twoHandedDie": "d8", "might": false, "grace": true, "skill": "Ranged" },
+        "musket": { "die": "d12", "twoHandedDie": "d12", "might": false, "grace": true, "skill": "Ranged" },
+        "blunderbuss": { "die": "d10", "twoHandedDie": "d10", "might": false, "grace": true, "skill": "Ranged" },
+        "unarmed": { "die": "d1", "twoHandedDie": "d1", "might": true, "grace": false, "skill": "Melee" }
+      }
+    },
+    "die-ladder": {
+      "properties": { "one": { "type": "dice" }, "two": { "type": "dice" } },
+      "rows": {
+        "d1": { "one": "d1", "two": "d1" },
+        "d4": { "one": "d6", "two": "d8" },
+        "d6": { "one": "d8", "two": "d10" },
+        "d8": { "one": "d10", "two": "d12" },
+        "d10": { "one": "d12", "two": "2d6" },
+        "d12": { "one": "2d6", "two": "2d8" }
       }
     },
     "wounds": {
@@ -48,6 +66,8 @@
         "shieldDodge": { "type": "int", "min": 0, "default": 0 },
         "dodge": { "type": "formula", "value": "grace + armorDodge + shieldDodge" },
         "weapon": { "type": "reference", "table": "weapons", "default": "versatile", "live": true },
+        "twoHanded": { "type": "boolean", "default": false, "live": true },
+        "exploding": { "type": "boolean", "default": false, "live": true },
         "attackAttribute": { "type": "formula", "value": "if(weapon.might and (not weapon.grace or might >= grace), 'might', 'grace')" },
         "attackValue": { "type": "formula", "value": "if(attackAttribute == 'might', might, grace)" },
         "attackSkill": { "type": "formula", "value": "if(weapon.skill == 'Melee', melee, ranged)" },
@@ -83,6 +103,7 @@
         "attackDc": { "type": "int", "min": 0 },
         "damageDice": { "type": "dice" },
         "damageBonus": { "type": "int", "min": 0, "default": 0 },
+        "dreadGambled": { "type": "boolean", "default": false, "live": true },
         "grit": { "type": "int", "min": 0, "live": true }
       },
       "rows": {
@@ -97,7 +118,7 @@
     "dodge": { "type": "add-and-beat", "dice": "d20", "add": "dodge", "against": "actor.attackDc" },
     "threadweave": { "type": "add-and-beat", "dice": "d20", "add": "grace + sparkStage", "against": "target.defense" }
   },
-  "conditions": { "down": {}, "countered": {}, "surging": {} },
+  "conditions": { "down": {}, "countered": {}, "surging": {}, "sparked": {} },
   "effects": {
     "call-your-shot": [
       { "do": "set", "property": "called", "value": true },
@@ -144,14 +165,28 @@
       { "do": "set", "as": "strong", "value": "critical or (hit and margin >= 5)" },
       { "do": "set", "as": "glancing", "value": "hit and not critical and margin < 0" },
       { "do": "set", "as": "dealt", "value": 0 },
-      { "do": "roll", "dice": "weapon.die", "as": "first", "when": "hit", "by": "player" },
+      { "do": "set", "as": "base", "value": "if(twoHanded, weapon.twoHandedDie, weapon.die)" },
+      { "do": "set", "as": "steps", "value": "if(has(sparked), max(0, sparkStage - 1), 0)" },
+      { "do": "set", "as": "weaponDie", "value": "if(steps == 0, base, lookup(die-ladder, base, if(steps == 1, 'one', 'two')))" },
+      { "do": "set", "as": "explodes", "value": "exploding or has(combo-exploding) or has(combo-chaos)" },
+      { "do": "set", "as": "hearts", "value": "if(has(combo-hearts-a), 4, if(has(combo-hearts-k), 3, if(has(combo-hearts-q), 2, if(has(combo-hearts-j), 1, 0))))" },
+      { "do": "roll", "dice": "weaponDie", "as": "first", "when": "hit", "explode": "explodes", "by": "player" },
       { "do": "set", "as": "dealt", "value": "first + attackValue", "when": "hit" },
-      { "do": "roll", "dice": "weapon.die", "as": "extra", "when": "strong", "by": "player" },
+      { "do": "roll", "dice": "weaponDie", "as": "extra", "when": "strong", "explode": "explodes", "by": "player" },
       { "do": "set", "as": "dealt", "value": "dealt + extra", "when": "strong" },
+      { "do": "roll", "dice": "weaponDie", "as": "heart1", "when": "hit and hearts >= 1", "explode": "explodes", "by": "player" },
+      { "do": "set", "as": "dealt", "value": "dealt + heart1", "when": "hit and hearts >= 1" },
+      { "do": "roll", "dice": "weaponDie", "as": "heart2", "when": "hit and hearts >= 2", "explode": "explodes", "by": "player" },
+      { "do": "set", "as": "dealt", "value": "dealt + heart2", "when": "hit and hearts >= 2" },
+      { "do": "roll", "dice": "weaponDie", "as": "heart3", "when": "hit and hearts >= 3", "explode": "explodes", "by": "player" },
+      { "do": "set", "as": "dealt", "value": "dealt + heart3", "when": "hit and hearts >= 3" },
+      { "do": "roll", "dice": "weaponDie", "as": "heart4", "when": "hit and hearts >= 4", "explode": "explodes", "by": "player" },
+      { "do": "set", "as": "dealt", "value": "dealt + heart4", "when": "hit and hearts >= 4" },
       { "do": "set", "as": "dealt", "value": "dealt * 2", "when": "critical" },
       { "do": "set", "as": "dealt", "value": "floor(dealt / 2)", "when": "glancing" },
       { "do": "apply", "effect": "harm", "target": "target", "amount": "max(0, dealt)", "when": "hit and not target.swarm" },
-      { "do": "apply", "effect": "harm", "target": "target", "amount": "if(dealt >= 1, 1, 0) + if(strong, 1, 0)", "when": "hit and target.swarm" }
+      { "do": "apply", "effect": "harm", "target": "target", "amount": "if(dealt >= 1, 1, 0) + if(strong, 1, 0)", "when": "hit and target.swarm" },
+      { "do": "add", "property": "chips", "value": 1, "when": "strong and chips < chipCap" }
     ],
     "harm": [
       { "do": "set", "property": "grit", "value": "max(0, grit - amount)" }
@@ -167,7 +202,7 @@
       { "do": "set", "as": "hit", "value": "critical or (r.natural != 20 and margin < 0)" },
       { "do": "set", "as": "glancing", "value": "hit and not critical and margin >= -3" },
       { "do": "set", "as": "dealt", "value": 0 },
-      { "do": "roll", "dice": "actor.damageDice", "as": "blow", "when": "hit", "by": "player" },
+      { "do": "roll", "dice": "actor.damageDice", "as": "blow", "when": "hit", "explode": "actor.dreadGambled", "by": "player" },
       { "do": "set", "as": "dealt", "value": "blow + actor.damageBonus", "when": "hit" },
       { "do": "set", "as": "dealt", "value": "dealt * 2", "when": "critical" },
       { "do": "set", "as": "dealt", "value": "floor(dealt / 2)", "when": "glancing" },
@@ -195,6 +230,16 @@
       "grantedBy": "basic",
       "when": "self.side == 'characters' and target.side == 'foes' and not has(down)",
       "effect": "attack"
+    },
+    "spark-attack": {
+      "traits": ["attack"],
+      "grantedBy": "basic",
+      "when": "self.side == 'characters' and target.side == 'foes' and sparkStage >= 1 and not has(down) and not has(countered)",
+      "steps": [
+        { "do": "apply", "condition": "sparked" },
+        { "do": "apply", "effect": "attack" },
+        { "do": "remove", "condition": "sparked" }
+      ]
     },
     "foe-attack": {
       "traits": ["attack"],

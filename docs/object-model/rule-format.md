@@ -57,7 +57,7 @@ The ticket's words map onto it like this:
 |---|---|---|
 | `set` | `property` or `as`, `value` | `value` may be `[]` to empty a table. With `as`, it keeps a [local value](#local-values) instead |
 | `add` | `property`, and `value` or `row` | A negative value takes away |
-| `roll` | `dice` or `check`, `add`, `as`, `by`, `area`, `into` | `dice` is `2d6`, `rods d6`, or a `dice` Property such as `weapon.damageDie`. `by` is `player` or `gm`. `into` keeps every die in a `pool` Property, to spend one at a time ([dice pools](#dice-pools)) |
+| `roll` | `dice` or `check`, `add`, `as`, `by`, `area`, `into`, `explode` | `dice` is `2d6`, `rods d6`, or a `dice` Property such as `weapon.damageDie`. `by` is `player` or `gm`. `into` keeps every die in a `pool` Property, to spend one at a time ([dice pools](#dice-pools)). While the `explode` formula is true, a die that shows its highest face adds another die, which can do the same, up to the limit of dice in one roll; a kept roll's `.again` counts them |
 | `pick` | `from`, and `bands` or `table` | `bands` are `[upTo, effect]` pairs, rising, `upTo` included, the last `null`. A `table` row names an effect |
 | `apply` | `effect`, `condition` or `feature`, `until`, `for`, `amount`, `with`, `area` | `amount` and the named values in `with` are handed to the effect or condition, which reads them by name (an effect) or as `condition.<name>`. `for` is `{ count, unit }`, in rounds, minutes, hours or days |
 | `remove` | `condition` or `feature`, or `property` and `row` | |
