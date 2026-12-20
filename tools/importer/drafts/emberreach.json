@@ -77,7 +77,8 @@
       },
       "rows": {
         "unwoken-sentry": { "defense": 14, "grit": 14, "attackDc": 12, "damageDice": "2d4", "damageBonus": 1 },
-        "drift-raider": { "defense": 12, "grit": 10, "attackDc": 12, "damageDice": "2d4", "damageBonus": 0 }
+        "drift-raider": { "defense": 12, "grit": 10, "attackDc": 12, "damageDice": "2d4", "damageBonus": 0 },
+        "bloatmice": { "swarm": true, "defense": 10, "grit": 5, "attackDc": 11, "damageDice": "1d4", "damageBonus": 1 }
       }
     }
   },
@@ -129,7 +130,8 @@
       { "do": "set", "as": "dealt", "value": "dealt + extra", "when": "strong" },
       { "do": "set", "as": "dealt", "value": "dealt * 2", "when": "critical" },
       { "do": "set", "as": "dealt", "value": "floor(dealt / 2)", "when": "glancing" },
-      { "do": "apply", "effect": "harm", "target": "target", "amount": "max(0, dealt)", "when": "hit" }
+      { "do": "apply", "effect": "harm", "target": "target", "amount": "max(0, dealt)", "when": "hit and not target.swarm" },
+      { "do": "apply", "effect": "harm", "target": "target", "amount": "if(dealt >= 1, 1, 0) + if(strong, 1, 0)", "when": "hit and target.swarm" }
     ],
     "harm": [
       { "do": "set", "property": "grit", "value": "max(0, grit - amount)" }

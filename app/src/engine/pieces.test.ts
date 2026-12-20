@@ -83,6 +83,12 @@ describe('range', () => {
     expect([1, 2, 3, 4, 5, 7, 8].map(label)).toEqual(['Reach', 'Near', 'Far', 'Far', 'Extreme', 'Extreme', null])
   })
 
+  it('carries a band’s note, and refuses one that isn’t a word', () => {
+    expect(rules.ranges.filter(b => b.note).map(b => b.id)).toEqual(['extreme'])
+    const bad = { movement: 'hex', speed: 'pace', ranges: [{ id: 'hug', label: 'Hugging', max: 0, note: 3 }] }
+    expect(() => readPieceRules(bad)).toThrow('ranges.hug.note')
+  })
+
   it('uses whatever bands another GameSet names', () => {
     const made = { ...findGameSet('emberreach')!, id: 'made-up', pieces: { movement: 'hex', speed: 'pace', ranges: [{ id: 'hug', label: 'Hugging', max: 0 }, { id: 'yell', label: 'Shouting', max: 5 }] } }
     const off = registerGameSet(made)

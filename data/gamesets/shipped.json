@@ -40,7 +40,8 @@
             {
               "id": "extreme",
               "label": "Extreme",
-              "max": 7
+              "max": 7,
+              "note": "Longshot's Steady Aim only"
             }
           ],
           "marks": [

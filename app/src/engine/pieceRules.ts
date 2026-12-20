@@ -4,7 +4,7 @@
 /** The movement kinds the app can measure. Another kind reads fine, but only the GM can move tokens with it. */
 export const MOVEMENT_KINDS = ['hex'] as const
 
-export interface RangeBand { id: string; label: string; /** The farthest it reaches, in hexes. 0 is the same hex. */ max: number }
+export interface RangeBand { id: string; label: string; /** The farthest it reaches, in hexes. 0 is the same hex. */ max: number; /** Shown beside the label, such as who can reach that far. */ note?: string }
 export interface Mark { id: string; label: string; /** A flag is on or off; a link joins two tokens. */ type: 'flag' | 'link' }
 
 /** Who a Move may pass through: everyone, its own side or nobody. */
@@ -45,7 +45,8 @@ export function readPieceRules(raw: unknown): PieceRules {
   const ranges = rows(r.ranges, 'ranges').map((row) => {
     const max = (row as Record<string, unknown>).max
     if (typeof max !== 'number' || !Number.isInteger(max) || max < 0) bad(`ranges.${row.id}.max must be a whole number`)
-    return { id: row.id, label: row.label, max: max as number }
+    const note = (row as Record<string, unknown>).note
+    return { id: row.id, label: row.label, max: max as number, ...(note === undefined ? {} : { note: word(note, `ranges.${row.id}.note`) }) }
   })
   if (ranges.some((b, i) => i > 0 && b.max <= ranges[i - 1].max)) bad('ranges must run from nearest to farthest')
   const marks = rows(r.marks ?? [], 'marks').map((row) => {

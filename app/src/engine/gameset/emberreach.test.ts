@@ -52,7 +52,7 @@ function faces(...rolls: [number, number][]): Rng {
 interface Setup {
   hero?: Record<string, Value>
   foe?: Record<string, Value>
-  foeRow?: 'unwoken-sentry' | 'drift-raider'
+  foeRow?: 'unwoken-sentry' | 'drift-raider' | 'bloatmice'
 }
 
 /** A hero and a foe, with the turn handed straight to one of them. */
@@ -100,7 +100,13 @@ describe('the Emberreach draft', () => {
 
   it.each(Object.entries(draft.tables.foe.rows))('has the bestiary numbers of %s, its damage as dice', (id, row) => {
     const foe = bestiary.enemies.find((e) => e.id === id)!
-    expect([row.defense, row.grit, row.attackDc]).toEqual([foe.defense, foe.grit, foe.attackDc])
+    expect([row.defense, row.attackDc]).toEqual([foe.defense, foe.attackDc])
+    // A swarm's Grit counts its Minions, 3 to 6 of them (GM guide §2.3).
+    if ('swarm' in row) {
+      expect(foe.tags).toContain('swarm')
+      expect(row.grit / foe.grit).toBeGreaterThanOrEqual(3)
+      expect(row.grit / foe.grit).toBeLessThanOrEqual(6)
+    } else expect(row.grit).toBe(foe.grit)
     const [dice] = sim.foeDamageDice(foe.damage)
     expect([row.damageDice, row.damageBonus]).toEqual([`${dice!.n}d${dice!.sides}`, dice!.bonus])
   })
@@ -167,6 +173,27 @@ describe('an attack agrees with the combat simulator on every d20 face', () => {
     const state = attack(faces([12, 20], [8, 8]), { hero: { might: 2 }, foe: { grit: 3 } })
     expect(of(state, 'foe').inPlay).toBe(false)
     expect(state.over).toEqual({ winner: sides[0] })
+  })
+})
+
+describe('a swarm loses Minions, not damage (core rules §6.4, GM guide §2.3)', () => {
+  const standing = draft.tables.foe.rows.bloatmice.grit
+  // Against Defense 10 with +3: a d20 of 17 or 20 is a Strong success, 7 meets it, 5 misses by 2 and 2 misses by 5.
+  it.each([
+    ['a Strong success', 17, 2, 2],
+    ['a natural 20', 20, 2, 2],
+    ['a hit', 7, 1, 1],
+    ['a Glancing hit', 5, 1, 1],
+    ['a miss', 2, 0, 0],
+  ] as const)('%s', (_, d20, dice, dropped) => {
+    const rng = faces([d20, 20], ...Array.from({ length: dice }, () => [8, 8] as [number, number]))
+    const state = attack(rng, { hero: { might: 2, melee: 1 }, foeRow: 'bloatmice' })
+    expect(lost(state, 'foe', standing)).toBe(dropped)
+  })
+
+  it('is out of the fight when its last Minion drops', () => {
+    const state = attack(faces([17, 20], [8, 8], [8, 8]), { hero: { might: 2, melee: 1 }, foeRow: 'bloatmice', foe: { grit: 2 } })
+    expect(of(state, 'foe').inPlay).toBe(false)
   })
 })
 

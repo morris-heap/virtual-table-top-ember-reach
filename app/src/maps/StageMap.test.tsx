@@ -34,6 +34,12 @@ describe('tokens on the stage', () => {
     expect(change).toHaveBeenCalledWith({ move: { piece: 'c:a', to: hex(2, 6) } })
   })
 
+  it('shows a band’s note beside its name', async () => {
+    show({ pieces: [mine, { ...rat, at: hex(2, 2) }] })
+    fireEvent.click(await screen.findByRole('button', { name: /Mara Vell/ }))
+    expect(screen.getByText('Extreme (Longshot\'s Steady Aim only)')).toBeInTheDocument()
+  })
+
   it('does not send a player a move farther than their Speed', async () => {
     const change = show({})
     fireEvent.click(await screen.findByRole('button', { name: /Mara Vell/ }))
