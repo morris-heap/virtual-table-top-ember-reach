@@ -43,6 +43,7 @@ point 14). The app and API loader imports the same checker.
 | `groups` | no | Group types and their Properties ([Groups](README.md#groups)) |
 | `tables` | no | PropertyTables (below) |
 | `map` | no | `{ properties, materials, types, generators }`, the shape of `data/gamesets/<id>/map.json` |
+| `budgets` | no | Name → a whole number that an action's [`points`](rule-format.md#an-action) are held to. An action over its budget is a warning, never a failure (VTTER-176). A patch needs no note for a change to `points` |
 | `events`, `formulas`, `diceChecks`, `effects`, `handlers`, `modifiers`, `conditions`, `actionEconomy`, `actions`, `features` | no | The rules, in [the rule format](rule-format.md) |
 
 Any other key is refused, and so is `uses`: a version is whole and takes nothing from outside. **Editions share no rule

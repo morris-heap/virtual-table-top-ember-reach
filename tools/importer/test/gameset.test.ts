@@ -426,3 +426,49 @@ describe('approved loops', () => {
     expect(storeProblems(storeOf([looping()], { loops: { pebblefall: [{ loop, why: '' }] } }))).toMatch(/"why": why it always ends/)
   })
 })
+
+describe('points and budgets', () => {
+  const worth = (points: unknown, budgets: Record<string, number> | null = { small: 2 }) => edit((d) => {
+    if (budgets) d.budgets = budgets
+    ;(d.actions as any).throw.points = points
+  })
+  const check = (def: GameSetDefinition) => checkDefinition(def, { materials: MATERIALS })
+
+  it('passes an action within its budget, its extra included', () => {
+    for (const points of [{ budget: 'small', pieces: { reach: 2 } }, { budget: 'small', extra: 1, pieces: { reach: 2, daze: 1 } }]) {
+      expect(check(worth(points))).toMatchObject({ problems: [], warnings: [] })
+    }
+  })
+
+  it('warns, without failing, when an action is over its budget', () => {
+    const checked = check(worth({ budget: 'small', extra: -1, pieces: { reach: 2 } }))
+    expect(checked.problems).toEqual([])
+    expect(checked.warnings).toEqual(['actions.throw: 2 points, over the 1 of "small"'])
+  })
+
+  it.each([
+    ['a budget nothing names', worth({ budget: 'large', pieces: {} }), /no budget "large"/],
+    ['no budgets at all', worth({ budget: 'small', pieces: {} }, null), /no budget "small"/],
+    ['pieces that are not numbers', worth({ budget: 'small', pieces: { reach: 'far' } }), /pieces\.reach: must be a whole number/],
+    ['an extra that is not a whole number', worth({ budget: 'small', extra: 0.5, pieces: {} }), /extra: must be a whole number/],
+    ['an unknown key', worth({ budget: 'small', pieces: {}, tier: 1 }), /unknown key "tier"/],
+    ['a budget that is not a number', worth(undefined, { small: -1 }), /budgets\.small/],
+  ])('refuses %s', (_name, def, message) => {
+    expect(check(def).problems.join('\n')).toMatch(message)
+  })
+
+  it('passes a warning through the version check, without failing it', () => {
+    const def = worth({ budget: 'small', pieces: { reach: 3 } })
+    const checked = checkStore(storeOf([def]))
+    expect(checked.problems).toEqual([])
+    expect(checked.warnings).toEqual([expect.stringMatching(/actions\.throw: 3 points, over the 2/)])
+  })
+
+  it('needs no patch note for points, which players never see', () => {
+    const before = pebblefall()
+    const after = nextPatch(before)
+    ;(after.actions as any).throw.points = { budget: 'small', pieces: { reach: 1 } }
+    after.notes = [{ text: 'Nothing changes in play.' }]
+    expect(comparePatches(before, after)).toEqual([])
+  })
+})

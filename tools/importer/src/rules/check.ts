@@ -5,7 +5,7 @@
  */
 import { FormulaError, lookedUp, namesIn, parseFormula } from './formula.ts'
 
-export const ACTIONS = ['set', 'add', 'roll', 'pick', 'apply', 'remove', 'move', 'ask'] as const
+export const ACTIONS = ['set', 'add', 'roll', 'pick', 'apply', 'remove', 'move', 'ask', 'note'] as const
 export const FREQUENCIES = ['each', 'once', 'once-per-entity', 'once-per-round'] as const
 /** The triggers the app supplies (data/map.json). A rule names any other event it listens for in `events`. */
 export const APP_EVENTS = ['enter', 'leave', 'start-of-turn', 'touch'] as const
@@ -31,7 +31,9 @@ export const BUILT_INS = ['move', 'attack', 'manual'] as const
 const RULE_KEYS = ['uses', 'events', 'tables', 'formulas', 'diceChecks', 'effects', 'handlers', 'modifiers', 'conditions',
   'actionEconomy', 'actions', 'features']
 const ACTION_KEYS = ['cost', 'effect', 'steps', 'builtIn', 'traits', 'timing', 'trigger', 'when', 'limit', 'grantedBy', 'time',
-  'area', 'instance', 'each']
+  'area', 'instance', 'each', 'points']
+/** The longest text a `note` step shows. */
+const MAX_NOTE_TEXT = 500
 /** How a check meets its target: the actor rolls against a defense, or each target rolls against a DC. */
 export const RESOLUTIONS = ['attack-roll', 'save'] as const
 /** Traits that say how the check resolves, so a check with one of them names its `resolution`. */
@@ -48,6 +50,7 @@ const STEP_KEYS: Record<(typeof ACTIONS)[number], string[]> = {
   remove: ['condition', 'feature', 'property', 'row'],
   move: ['distance', 'toward', 'away'],
   ask: ['who', 'as', 'options', 'from', 'count', 'filter', 'min', 'max'],
+  note: ['text'],
 }
 const CHECK_KEYS = ['type', 'dice', 'faces', 'add', 'against', 'bands', 'again', 'keep', 'count', 'zero', 'traits', 'resolution']
 /** The app's own events: `changed:x` when a Property or condition x changes, `rolled:x` before a roll of x is used. */
@@ -481,6 +484,12 @@ export function checkRule(rule: unknown, outside: Outside = {}): Checked {
             reads.splice(before).filter((name) => name !== 'row' && !name.startsWith('row.')).forEach((name) => reads.push(name))
           }
           break
+        // Text for whoever runs the table to apply by hand. It reads nothing and changes nothing.
+        case 'note':
+          if (typeof step.text !== 'string' || !step.text.trim() || step.text.length > MAX_NOTE_TEXT) {
+            say(here, `needs "text", of at most ${MAX_NOTE_TEXT} characters`)
+          }
+          break
       }
       // Spending a slot or a resource is an action's cost, never a step (design round 2, section 2.2). The economy
       // also refreshes the slots, so a step never writes one at all.
@@ -598,6 +607,19 @@ export function checkRule(rule: unknown, outside: Outside = {}): Checked {
       }
     }
     if (action.area !== undefined) area(`${here}.area`, action.area)
+    // What the action is worth against a budget of its GameSet. It is for whoever writes the rules; play never reads it.
+    if (action.points !== undefined) {
+      const points = action.points
+      if (!isObject(points) || !isName(points.budget) || !isObject(points.pieces)) {
+        say(`${here}.points`, 'is { budget, pieces, extra? }')
+      } else {
+        unknown(`${here}.points`, points, ['budget', 'pieces', 'extra'])
+        for (const [piece, worth] of Object.entries(points.pieces)) {
+          if (!Number.isInteger(worth) || (worth as number) < 0) say(`${here}.points.pieces.${piece}`, 'must be a whole number, 0 or more')
+        }
+        if (points.extra !== undefined && !Number.isInteger(points.extra)) say(`${here}.points.extra`, 'must be a whole number')
+      }
+    }
     if (['effect', 'steps', 'builtIn'].filter((key) => action[key] !== undefined).length !== 1) {
       say(here, 'needs exactly one of effect, steps, builtIn')
     }

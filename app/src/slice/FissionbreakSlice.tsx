@@ -307,6 +307,7 @@ function describe(entry: LogEntry, name: (id: string) => string): string | null 
       if (entry.property === 'dice') return null
       return `${name(entry.entity)}: ${entry.property === 'flux' ? 'Flux' : entry.property === 'hull' ? 'Hull' : entry.property} ${String(entry.from)} → ${String(entry.to)}.`
     case 'condition': return `${name(entry.entity)} ${entry.applied ? 'is' : 'is no longer'} ${(CONDITION_LABEL[entry.name] ?? entry.name).toLowerCase()}.`
+    case 'note': return entry.text
     case 'pick': return `${name(entry.entity)}: ${OUTCOME_LABEL[entry.outcome] ?? entry.outcome}`
     case 'action': return `${name(entry.entity)} spends a ${entry.die} on ${ACTION_LABEL[entry.action] ?? entry.action}${entry.row ? ` (${String(weaponRows[entry.row]!.name)})` : ''}${entry.target ? ` at ${name(entry.target)}` : ''}.`
     case 'move': return `${name(entry.entity)} drives to a new hex, facing ${FACING_LABEL[entry.facing]}.`

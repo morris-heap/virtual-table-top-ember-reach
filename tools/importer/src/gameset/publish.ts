@@ -10,6 +10,8 @@ import { checkDefinition, type Context, type GameSetDefinition } from './schema.
 export interface Published {
   definition?: GameSetDefinition
   problems: string[]
+  /** The check's warnings, which don't stop publishing. */
+  warnings?: string[]
 }
 
 type Obj = Record<string, unknown>
@@ -42,5 +44,5 @@ export function publishVersion(draft: unknown, shared: SharedFile, context: Cont
   if (problems.length) return { problems }
   const checked = checkDefinition(definition, context)
   if (checked.problems.length) return { problems: checked.problems }
-  return { definition: definition as GameSetDefinition, problems: [] }
+  return { definition: definition as GameSetDefinition, problems: [], warnings: checked.warnings }
 }

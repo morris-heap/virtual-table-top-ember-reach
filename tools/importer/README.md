@@ -152,7 +152,7 @@ It takes parsed objects, so the app and API loader can import it.
 
 | Command | Does | When |
 |---|---|---|
-| `npm run gameset -- check` | Checks every file in `data/gamesets/<id>/versions/` against `data/gamesets/versions.lock.json`, the patch before it, `data/materials.json` and `data/gamesets/<id>/loops.json`, and the latest patch of each edition against the schema. Exits 1 on a problem. CI runs it | After any change to `data/gamesets/` or `data/materials.json` |
+| `npm run gameset -- check` | Checks every file in `data/gamesets/<id>/versions/` against `data/gamesets/versions.lock.json`, the patch before it, `data/materials.json` and `data/gamesets/<id>/loops.json`, and the latest patch of each edition against the schema. Exits 1 on a problem. It also prints warnings, which fail nothing, such as an action whose `points` are over its budget. CI runs it | After any change to `data/gamesets/` or `data/materials.json` |
 | `npm run gameset -- publish <id> <edition.patch> <draft.json>` | Writes `data/gamesets/<id>/versions/<edition>.<patch>.json` from a draft and `labels/shared/<id>.json`, without the labels. Refuses a third-party source, a name in both, an existing version and a result that fails the check | When you publish a version of our own GameSet; then `lock` |
 | `npm run gameset -- lock` | Adds a lock entry for each new version file. Never rewrites one | Once, when you publish a version: commit the file and its entry together |
 
@@ -165,8 +165,8 @@ constants are in `labels/shared/<id>.json`, each number pointing at `/data`. Fis
 which the app's table engine runs (`app/src/engine/gameset/`). `test/dice-pools.test.ts` checks that the draft and the
 published file still agree.
 
-`drafts/emberreach.json` is not published: it holds only one attack and one dodge (VTTER-134), and VTTER-155 publishes
-Emberreach. It takes its turn order from `data/gamesets/emberreach/turns.json`, so it passes the check only with that
+`drafts/emberreach.json` is not published: it holds only one attack and one dodge (VTTER-134) and a few effects applied by hand
+(VTTER-176), and VTTER-155 publishes Emberreach. It takes its turn order from `data/gamesets/emberreach/turns.json`, so it passes the check only with that
 folded in, which `app/src/engine/gameset/emberreach.test.ts` does.
 
 ## Rules the importer enforces

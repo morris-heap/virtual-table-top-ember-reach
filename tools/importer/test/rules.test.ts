@@ -111,6 +111,7 @@ describe('a rule', () => {
     remove: { do: 'remove', property: 'wounds', row: { attribute: "'might'" } },
     move: { do: 'move', distance: 1, away: 'self' },
     ask: { do: 'ask', who: 'gm', as: 'a', options: ['yes', 'no'] },
+    note: { do: 'note', text: 'Decide what the rope holds.', target: 'target' },
   }
   it.each(ACTIONS)('accepts the basic action %s', (action) => {
     expect(problems({ uses: ['prone'], ...step(good[action]) })).toBe('')
@@ -118,6 +119,8 @@ describe('a rule', () => {
 
   it.each([
     ['an unknown action', step({ do: 'run' }), /unknown action "run"/],
+    ['a note with no text', step({ do: 'note', text: ' ' }), /needs "text"/],
+    ['a note that is too long', step({ do: 'note', text: 'x'.repeat(501) }), /needs "text"/],
     ['an unknown field', step({ ...good.set, script: 'x' }), /unknown key "script"/],
     ['an unknown top key', { code: 'x' }, /unknown key "code"/],
     ['a bad formula', step({ do: 'set', property: 'a', value: 'a +' }), /Unexpected end/],

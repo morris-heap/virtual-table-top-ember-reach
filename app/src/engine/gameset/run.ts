@@ -1,4 +1,4 @@
-// Running a GameSet's rules (VTTER-133): formulas, modifiers, dice, the eight steps, handlers and `changed` events, as
+// Running a GameSet's rules (VTTER-133): formulas, modifiers, dice, the nine steps, handlers and `changed` events, as
 // docs/object-model/rule-format.md and the 2026-12-03 decision on effect rules describe them. A Run works on its own
 // copy of the state, so every function that uses one stays pure. Nothing here names any one game.
 
@@ -382,10 +382,7 @@ export class Run {
             this.applyEffect(String(step.effect), { self: e, target: ctx.target, actor: ctx.actor, locals: new Map(), amount, given })
           } else if (step.condition !== undefined) {
             const name = String(step.condition)
-            e.conditions = e.conditions.filter((c) => c.name !== name)
-            e.conditions.push({ name, carried: given ?? {}, ...(step.until ? { until: String(step.until) } : {}) })
-            this.log({ kind: 'condition', entity: e.id, name, applied: true })
-            this.changed(e.id, name)
+            this.addCondition(e, name, given, step.until === undefined ? undefined : String(step.until))
           } else throw new RuleError('Not supported yet: applying a feature')
         }
         return
@@ -410,6 +407,9 @@ export class Run {
         }
         return
       }
+      case 'note':
+        for (const e of this.targets(step, ctx)) this.log({ kind: 'note', entity: e.id, text: String(step.text) })
+        return
       case 'ask': {
         const as = String(step.as)
         if (step.min !== undefined) {
@@ -438,6 +438,13 @@ export class Run {
     const v = this.evaluate(String(value), ctx)
     if (typeof v === 'object' && v !== null && !Array.isArray(v)) return (v as Entity).id
     return v
+  }
+
+  addCondition(e: Entity, name: string, carried: Record<string, Value> = {}, until?: string) {
+    e.conditions = e.conditions.filter((c) => c.name !== name)
+    e.conditions.push({ name, carried, ...(until ? { until } : {}) })
+    this.log({ kind: 'condition', entity: e.id, name, applied: true })
+    this.changed(e.id, name)
   }
 
   removeCondition(e: Entity, name: string) {

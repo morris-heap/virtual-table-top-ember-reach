@@ -2,12 +2,13 @@
   "gameSet": "emberreach",
   "version": "0.33.0",
   "notes": [
-    { "text": "A draft of one attack and one dodge as tables (VTTER-134), from core rules §2 and §6.4 to §6.6. Not published: it is not playable on its own." }
+    { "text": "A draft of one attack and one dodge as tables (VTTER-134), from core rules §2 and §6.4 to §6.6, with one effect of each kind applied by hand (VTTER-176): a spell, a talent and a Threadweave Trick, Technique and Ignited Feat. Not published: it is not playable on its own." }
   ],
   "playedFrom": ["adventure"],
   "gm": "required",
   "movement": "hex",
   "dice": "device",
+  "budgets": { "trick": 1, "technique-1": 3, "technique-2": 5, "technique-3": 7, "feat": 10 },
   "tables": {
     "weapons": {
       "properties": {
@@ -51,7 +52,10 @@
         "woundSlots": { "type": "int", "min": 3, "max": 4, "default": 3 },
         "wounds": { "type": "table", "table": "wounds", "default": [], "live": true },
         "plunders": { "type": "int", "min": 0, "default": 0, "live": true },
-        "perils": { "type": "int", "min": 0, "default": 0, "live": true }
+        "perils": { "type": "int", "min": 0, "default": 0, "live": true },
+        "ember": { "type": "int", "min": 0, "default": 0, "live": true },
+        "chips": { "type": "int", "min": 0, "default": 0, "live": true },
+        "sparkStage": { "type": "int", "min": 0, "max": 3, "default": 0 }
       },
       "rows": { "custom": {} }
     },
@@ -79,10 +83,35 @@
   },
   "diceChecks": {
     "attack": { "type": "add-and-beat", "dice": "d20", "add": "attackValue + attackSkill", "against": "target.defense" },
-    "dodge": { "type": "add-and-beat", "dice": "d20", "add": "dodge", "against": "actor.attackDc" }
+    "dodge": { "type": "add-and-beat", "dice": "d20", "add": "dodge", "against": "actor.attackDc" },
+    "threadweave": { "type": "add-and-beat", "dice": "d20", "add": "grace + sparkStage", "against": "target.defense" }
   },
-  "conditions": { "down": {} },
+  "conditions": { "down": {}, "countered": {} },
   "effects": {
+    "mend-wounds": [
+      { "do": "note", "text": "Mend Wounds: an ally in reach recovers 2d6 + your Spirit in Grit." }
+    ],
+    "taunt": [
+      { "do": "note", "text": "Taunt: the foe must target you on its next turn or take a Peril on every attack." }
+    ],
+    "tripline": [
+      { "do": "note", "text": "Tripline: make a Spark Test against the Defense of a foe in Near. On a hit it falls Prone." }
+    ],
+    "bind": [
+      { "do": "note", "text": "Bind: make a Spark Test against the Resolve of a foe in Near. On a hit it is Grabbed in threads (escape DC 10 + your Grace + stage). You take a Peril from Numbness." }
+    ],
+    "bind-the-ember": [
+      { "do": "set", "as": "net", "value": "plunders - perils - count(wounds, 'attribute', 'grace') - 1 - if(has(countered), 1, 0)" },
+      { "do": "set", "as": "die", "value": "if(abs(net) == 1, 'd4', if(abs(net) == 2, 'd6', 'd8'))" },
+      { "do": "roll", "check": "threadweave", "as": "r", "by": "player" },
+      { "do": "roll", "dice": "die", "as": "swing", "when": "net != 0", "by": "player" },
+      { "do": "set", "as": "margin", "value": "r.margin + if(net == 0, 0, if(net > 0, swing, -swing))" },
+      { "do": "set", "as": "clean", "value": "r.natural == 20 or (r.natural != 1 and margin >= 0)" },
+      { "do": "set", "as": "glancing", "value": "not clean and r.natural != 1 and margin >= -3" },
+      { "do": "note", "text": "Bind the Ember hits: you control the foe's next Move and Action.", "when": "clean" },
+      { "do": "note", "text": "Bind the Ember glances: its on-hit effect doesn't happen.", "when": "glancing" },
+      { "do": "note", "text": "Bind the Ember misses: the foe is Rooted until the end of its next turn.", "when": "not clean and not glancing" }
+    ],
     "attack": [
       { "do": "set", "as": "net", "value": "plunders - perils - count(wounds, 'attribute', attackAttribute)" },
       { "do": "set", "as": "die", "value": "if(abs(net) == 1, 'd4', if(abs(net) == 2, 'd6', 'd8'))" },
@@ -148,6 +177,42 @@
       "grantedBy": "basic",
       "when": "self.side == 'foes' and target.side == 'characters'",
       "steps": [{ "do": "apply", "effect": "dodge", "target": "target" }]
+    },
+    "mend-wounds": {
+      "traits": ["spell"],
+      "grantedBy": { "spell": "Mend Wounds" },
+      "when": "self.side == 'characters' and target.side == 'characters' and not has(down)",
+      "cost": { "pay": { "ember": 1 } },
+      "effect": "mend-wounds"
+    },
+    "taunt": {
+      "grantedBy": { "talent": "Taunt" },
+      "when": "self.side == 'characters' and target.side == 'foes' and not has(down)",
+      "cost": { "pay": { "ember": 1 } },
+      "effect": "taunt"
+    },
+    "tripline": {
+      "traits": ["attack"],
+      "grantedBy": { "spark": "Threadweave" },
+      "when": "self.side == 'characters' and target.side == 'foes' and sparkStage >= 1 and not has(down) and not has(countered)",
+      "points": { "budget": "trick", "pieces": { "conditions": 1 } },
+      "effect": "tripline"
+    },
+    "bind": {
+      "traits": ["attack"],
+      "grantedBy": { "spark": "Threadweave" },
+      "when": "self.side == 'characters' and target.side == 'foes' and sparkStage >= 2 and not has(down) and not has(countered)",
+      "cost": { "pay": { "ember": 1 } },
+      "points": { "budget": "technique-1", "extra": 2, "pieces": { "conditions": 2 } },
+      "effect": "bind"
+    },
+    "bind-the-ember": {
+      "traits": ["attack"],
+      "grantedBy": { "spark": "Threadweave" },
+      "when": "self.side == 'characters' and target.side == 'foes' and sparkStage >= 3 and not has(down)",
+      "cost": { "pay": { "chips": 3 } },
+      "points": { "budget": "feat", "pieces": { "range": 1, "conditions": 4 } },
+      "effect": "bind-the-ember"
     }
   }
 }

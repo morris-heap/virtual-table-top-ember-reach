@@ -191,6 +191,21 @@ export function pass(engine: Engine, state: BattleState, space: Space, rng: Rng)
   }).state
 }
 
+/**
+ * Whoever runs the table sets or clears a condition by hand, for what no rule can tell, such as a weakness in play.
+ * `changed:` handlers run as they would for a rule.
+ */
+export function setCondition(engine: Engine, state: BattleState, space: Space, entity: string, condition: string, on: boolean,
+  rng: Rng, answers: Answer[] = []): Outcome {
+  if (!Object.hasOwn(engine.conditions, condition)) throw new RuleError(`No condition "${condition}"`)
+  return attempt(engine, state, space, rng, answers, (run) => {
+    const e = run.entity(entity)
+    if (!e.inPlay) throw new RuleError(`${entity} is out of play`)
+    if (!on) run.removeCondition(e, condition)
+    else if (!e.conditions.some((c) => c.name === condition)) run.addCondition(e, condition)
+  })
+}
+
 // --- Actions ---
 
 /** One way to take an action now: for which row of an `each`, who it may target, and which dice of the pool can pay. */
@@ -217,14 +232,20 @@ function context(run: Run, action: ActionDef, self: Entity, row?: string): Ctx {
 
 const limitKey = (entity: string, action: string, row?: string) => `${entity}|${action}|${row ?? ''}`
 
+/** The amounts an action takes from the Entity's Properties: each cost that is a number or a formula. */
+function amounts(run: Run, action: ActionDef, ctx: Ctx): [string, number][] {
+  return Object.entries(action.cost?.pay ?? {}).flatMap(([property, amount]) =>
+    (typeof amount === 'object' ? [] : [[property, run.number(amount, ctx)] as [string, number]]))
+}
+
 /** The pool dice an action can pay with, or null if it pays with none. */
 function payable(run: Run, action: ActionDef, ctx: Ctx): number[] | null {
   const pool = run.engine.pool
-  const pay = action.cost?.pay as Record<string, { atLeast?: unknown }> | undefined
-  if (!pay) return null
-  const entries = Object.entries(pay)
+  const pay = action.cost?.pay as Record<string, unknown> | undefined
+  const entries = Object.entries(pay ?? {}).filter(([, amount]) => typeof amount === 'object') as [string, { atLeast?: unknown }][]
+  if (!entries.length) return null
   if (entries.length !== 1 || !pool || entries[0]![0] !== pool.property || entries[0]![1]?.atLeast === undefined) {
-    throw new RuleError('Not supported yet: a cost other than one die of the pool')
+    throw new RuleError('Not supported yet: a cost other than amounts and one die of the pool')
   }
   const least = run.number(entries[0]![1].atLeast, ctx)
   const dice = run.prop(ctx.self, pool.property) as number[]
@@ -248,6 +269,8 @@ function offersIn(run: Run, entity: string): Offer[] {
         if (action.limit.per !== 'turn') throw new RuleError(`Not supported yet: a limit per ${action.limit.per}`)
         if ((s.uses[limitKey(entity, name, row)] ?? 0) >= run.number(action.limit.count, ctx)) continue
       }
+      // What can't be paid in full isn't offered. Paying anyway (`overdraw`) isn't built.
+      if (amounts(run, action, ctx).some(([property, amount]) => Number(run.stored(self, property)) < amount)) continue
       const dice = payable(run, action, ctx)
       if (dice && !dice.length) continue
       let targets: string[] | null = null
@@ -282,6 +305,9 @@ export function act(engine: Engine, state: BattleState, space: Space, request: A
       ...(request.row !== undefined ? { row: request.row } : {}), ...(request.target !== undefined ? { target: request.target } : {}),
       ...(offer.dice ? { die: (run.prop(self, engine.pool!.property) as number[])[request.die!] } : {}),
     })
+    for (const [property, amount] of amounts(run, action, context(run, action, self, request.row))) {
+      run.write(self, property, Number(run.stored(self, property)) - amount)
+    }
     if (offer.dice) {
       const pool = [...(run.prop(self, engine.pool!.property) as number[])]
       pool.splice(request.die!, 1)
