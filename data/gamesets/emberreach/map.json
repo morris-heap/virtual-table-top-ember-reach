@@ -12,7 +12,7 @@
       { "id": "reach", "label": "Reach", "max": 1 },
       { "id": "near", "label": "Near", "max": 2 },
       { "id": "far", "label": "Far", "max": 4 },
-      { "id": "extreme", "label": "Extreme", "max": 7 }
+      { "id": "extreme", "label": "Extreme", "max": 7, "note": "Longshot's Steady Aim only" }
     ],
     "marks": [
       { "id": "counter", "label": "Counter active", "type": "flag" },

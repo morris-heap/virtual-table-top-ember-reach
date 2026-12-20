@@ -109,6 +109,10 @@ function Board({ doc, paint, gm, pieces = [], change, busy }: {
 
   const hidden = pieces.filter(p => p.shown === false && !p.concealed)
   const nameOf = (id: string) => pieces.find(p => p.id === id)?.name ?? ''
+  const rangeText = (to: number) => {
+    const band = rules && from !== null ? rangeBetween(rules, doc, from, to) : null
+    return band ? band.label + (band.note ? ` (${band.note})` : '') : 'Out of range'
+  }
 
   return (
     <>
@@ -134,7 +138,7 @@ function Board({ doc, paint, gm, pieces = [], change, busy }: {
                 </button>
                 {p.at === null && <span className="muted">not placed</span>}
                 {rules && selected && p.id !== selected.id && from !== null && p.at !== null && (
-                  <span className="muted">{rangeBetween(rules, doc, from, p.at)?.label ?? 'Out of range'}</span>
+                  <span className="muted">{rangeText(p.at)}</span>
                 )}
                 {rules?.marks.filter(m => p.flags.includes(m.id)).map(m => <span key={m.id} className="map-tag">{m.label}</span>)}
                 {rules?.marks.filter(m => p.links[m.id]).map(m => <span key={m.id} className="map-tag">{m.label}: {nameOf(p.links[m.id])}</span>)}
