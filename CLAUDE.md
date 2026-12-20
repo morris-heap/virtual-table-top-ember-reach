@@ -85,7 +85,8 @@ with no code change ([decision](docs/decisions/2026-12-18-gamesets-not-code.md),
   `party` in `character.json`.
 - **`map.json`** (VTTER-141) is a GameSet's map vocabulary: its object types (each of one of the app's six kinds), properties and
   what each does (an effect kind, `modifier` included), what its materials do, its Entity types (`combat`, `ref`) and the
-  generators it offers, the Dungeon's room plan included. `typeDef` and the rest take the map's GameSet as an argument: pass it, never assume one.
+  generators it offers, the Dungeon's room plan included, and its `pieces` (VTTER-112: range bands, the sheet value a
+  character moves by and the marks a token can carry; without it a stage map shows no tokens). `typeDef` and the rest take the map's GameSet as an argument: pass it, never assume one.
   Give a type a `texture` or `symbol` the app has, or neither, and it is drawn like its material. **Never remove or rename a type id**, because
   saved maps use it: mark it `retired`. `app/src/engine/mapGolden.test.ts` holds each seed to the map it has always made.
 - **`turns.json`** (VTTER-184) is a GameSet's turn order where the app runs it apart from a version file: `turnOrder`, and
@@ -329,6 +330,10 @@ through GitHub OIDC (role `emberreach-github-deploy`, environment `aws`).
   through the member pointer; only the GM hides a message, and its text then reaches only the GM. **Every member reads an
   event, so it never names a scene or anything GM-only.** An entry leaves only through `toLogView`, never its `from`. A
   GameSet words what a rising value logs with `logGain` on a live property. A failed log write never fails the change.
+  **Tokens** on the stage map (VTTER-112) are the item's `places`, by map id (`api/src/live-pieces.ts`, shared movement
+  and range in `app/src/engine/pieces.ts`, which the API imports, so `api.yml` watches `app/src/engine`). A player moves
+  only their own character within Speed, and **is never sent an Entity the GM hasn't shown**, nor a link to one; the
+  table's `lastChange` and log never name a token that isn't a character.
   A **WebSocket API** (its own function, `api/src/live-lambda.ts`) only nudges: **never send game state over the socket**,
   so audiences stay filtered in the one REST read. A socket opens with a single-use ticket (`ownerId: _ticket`, `kind: ticket`)
   that only a member can get, never a Cognito token in a URL. Socket records are `conn#<gameId>` / `<connectionId>`

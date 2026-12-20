@@ -1,0 +1,73 @@
+// Tokens on a Game's stage map (VTTER-112): where they start, how far they may move and what range lies between two.
+// Pure, shared by the API (which decides) and the app (which shows). Positions are the Game's table state, never
+// written to the map (ADR 0017). Every number and word comes from the map's GameSet (`pieceRules.ts`).
+import { gameSetOf, findGameSet } from './gameSets.ts'
+import { distance, type Grid } from './hex.ts'
+import { isSecret, joinsCombat, typeDef, type MapDoc, type MapObject } from './mapModel.ts'
+import { shortestPath } from './mapRules.ts'
+import { readPieceRules, type PieceRules, type RangeBand } from './pieceRules.ts'
+import { decodeRuns } from './runs.ts'
+
+export * from './pieceRules.ts'
+
+export type PieceMap = Pick<MapDoc, 'width' | 'height' | 'objects' | 'gameSet'>
+
+/** The GameSet's token rules, or null if it has none (its stage maps then show no tokens). */
+export function pieceRulesOf(gameSet: string): PieceRules | null {
+  const raw = findGameSet(gameSet)?.pieces
+  return raw === undefined ? null : readPieceRules(raw)
+}
+
+/** The Entities that stand on the map as tokens: the ones that can fight. The rest stay part of the map. */
+export const tokenEntities = (map: PieceMap): MapObject[] => map.objects.filter(o => joinsCombat(o, map.gameSet) && o.at.length > 0)
+
+export const firstHex = (o: MapObject): number | null => [...decodeRuns(o.at)][0] ?? null
+
+/** Where a character starts: the first object with the Start role, if the map has one. */
+export function startHex(map: PieceMap): number | null {
+  const start = map.objects.find(o => typeDef(o.type, map.gameSet)?.role === 'start')
+  return start ? firstHex(start) : null
+}
+
+/** An object players must never learn of: GM-only or Hidden, or sitting on something that is, or of an unknown type. */
+export function concealed(map: PieceMap, object: MapObject): boolean {
+  const byId = new Map(map.objects.map(o => [o.id, o]))
+  const seen = new Set<string>()
+  for (let cur: MapObject | undefined = object; cur && !seen.has(cur.id); cur = cur.on ? byId.get(cur.on) : undefined) {
+    if (cur.gmOnly || !gameSetOf(map.gameSet).types.some(t => t.id === cur!.type) || isSecret(cur, map.gameSet)) return true
+    seen.add(cur.id)
+  }
+  return false
+}
+
+/** May a player make this one Move: along the cheapest legal path, within their Speed. */
+export function canMove(rules: PieceRules, map: PieceMap, from: number, to: number, speed: number): boolean {
+  if (rules.movement !== 'hex') return false
+  const found = shortestPath(map, from, to)
+  return found !== null && found.cost <= speed
+}
+
+/** The band a distance in hexes falls in, or null past the last. Walls don't matter to range. */
+export const rangeBand = (rules: PieceRules, hexes: number): RangeBand | null => rules.ranges.find(b => hexes <= b.max) ?? null
+
+export const rangeBetween = (rules: PieceRules, g: Grid, a: number, b: number) => rangeBand(rules, distance(g, a, b))
+
+/** Tokens with the same name get 1, 2, 3 after it, in order. */
+export function numbered(names: string[]): string[] {
+  const total = new Map<string, number>()
+  for (const n of names) total.set(n, (total.get(n) ?? 0) + 1)
+  const used = new Map<string, number>()
+  return names.map(n => {
+    if (total.get(n) === 1) return n
+    used.set(n, (used.get(n) ?? 0) + 1)
+    return `${n} ${used.get(n)}`
+  })
+}
+
+/** Two letters for a token: the first of its first two words, keeping a number that tells twins apart. */
+export function initials(name: string): string {
+  const words = name.split(/\s+/).filter(Boolean)
+  const num = words.length > 1 && /^\d+$/.test(words[words.length - 1]) ? words.pop()! : ''
+  const letters = words.length > 1 ? words[0][0] + words[1][0] : (words[0] ?? '?').slice(0, num ? 1 : 2)
+  return letters.toUpperCase() + num
+}

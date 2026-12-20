@@ -320,10 +320,10 @@ export function enterCost(map: MapLike, from: number, to: number, standingOn?: s
 }
 
 /**
- * The cheapest path from `start` to `goal`, in zones, or null if there is none. Proves a generated map can be crossed.
- * Stepping onto a Magic portal also lets you step out at its partner.
+ * The cheapest cost in zones from `start` to every hex within `budget`, stopping early at `goal`. Stepping onto a Magic
+ * portal also lets you step out at its partner.
  */
-export function shortestPath(map: MapLike, start: number, goal: number, options: CrossOptions = {}): { cost: number; path: number[] } | null {
+function search(map: MapLike, start: number, budget: number, goal: number | null, options: CrossOptions) {
   const grid: Grid = { width: map.width, height: map.height }
   const n = hexCount(grid)
   const dist = new Float64Array(n).fill(Infinity)
@@ -335,16 +335,12 @@ export function shortestPath(map: MapLike, start: number, goal: number, options:
   }
   const jumps = portalJumps(map)
   dist[start] = 0
-  // Step costs are 1 or 2, so a bucket queue (Dial's algorithm) is enough.
+  // Step costs are small whole numbers, so a bucket queue (Dial's algorithm) is enough.
   const buckets: number[][] = [[start]]
   for (let d = 0; d < buckets.length; d++) {
     for (const cur of buckets[d] ?? []) {
       if (dist[cur] !== d) continue
-      if (cur === goal) {
-        const path = [goal]
-        while (path[0] !== start) path.unshift(prev[path[0]])
-        return { cost: d, path }
-      }
+      if (cur === goal) return { dist, prev }
       const next = neighbours(grid, cur).filter(nb => canCross(map, cur, nb, options))
       const jump = jumps.get(cur)
       if (jump !== undefined) next.push(jump)
@@ -352,7 +348,7 @@ export function shortestPath(map: MapLike, start: number, goal: number, options:
         const c = costInto(nb)
         if (c === null) continue
         const nd = d + c
-        if (nd < dist[nb]) {
+        if (nd <= budget && nd < dist[nb]) {
           dist[nb] = nd
           prev[nb] = cur
           ;(buckets[nd] ??= []).push(nb)
@@ -360,7 +356,24 @@ export function shortestPath(map: MapLike, start: number, goal: number, options:
       }
     }
   }
-  return null
+  return { dist, prev }
+}
+
+/** The cheapest path from `start` to `goal`, in zones, or null if there is none. Proves a generated map can be crossed. */
+export function shortestPath(map: MapLike, start: number, goal: number, options: CrossOptions = {}): { cost: number; path: number[] } | null {
+  const { dist, prev } = search(map, start, Infinity, goal, options)
+  if (!Number.isFinite(dist[goal])) return null
+  const path = [goal]
+  while (path[0] !== start) path.unshift(prev[path[0]])
+  return { cost: dist[goal], path }
+}
+
+/** Every hex one can get to from `start` for at most `budget` zones, with what it costs. `start` itself is left out. */
+export function reachable(map: MapLike, start: number, budget: number): Map<number, number> {
+  const { dist } = search(map, start, budget, null, {})
+  const out = new Map<number, number>()
+  dist.forEach((d, i) => { if (i !== start && Number.isFinite(d)) out.set(i, d) })
+  return out
 }
 
 /**

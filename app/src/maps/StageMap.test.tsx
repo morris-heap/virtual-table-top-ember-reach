@@ -1,0 +1,61 @@
+// Tokens on the stage (VTTER-112): selecting one, moving it with a tap, and what only the GM gets.
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { LiveView } from '../api/types.ts'
+import { newMap } from '../engine/mapModel.ts'
+
+const doc = { ...newMap('The vent', 'small', 12, 12, 'emberreach'), id: 'm1', updatedAt: '' }
+const hex = (col: number, row: number) => row * 12 + col
+let tap = 0
+
+vi.mock('../api/client.ts', () => ({ gamesApi: { stageMap: async () => doc } }))
+vi.mock('./MapCanvas.tsx', () => ({ default: ({ onPick }: { onPick: (i: number) => void }) => <button type="button" onClick={() => onPick(tap)}>board</button> }))
+
+const { default: StageMap } = await import('./StageMap.tsx')
+afterEach(() => cleanup())
+
+type Piece = NonNullable<LiveView['pieces']>[number]
+const mine: Piece = { id: 'c:a', kind: 'character', name: 'Mara Vell', at: hex(2, 8), speed: 2, mine: true, canMove: true, flags: [], links: {} }
+const rat: Piece = { id: 'e:rat', kind: 'entity', name: 'Bilge Rat', at: hex(2, 5), mine: false, canMove: false, flags: [], links: {} }
+
+const show = (props: Partial<Parameters<typeof StageMap>[0]>) => {
+  const change = vi.fn(async () => {})
+  render(<StageMap gameId="g" rev={1} pieces={[mine, rat]} change={change} {...props} />)
+  return change
+}
+
+describe('tokens on the stage', () => {
+  it('measures range from a selected token and moves it with a tap', async () => {
+    const change = show({})
+    fireEvent.click(await screen.findByRole('button', { name: /Mara Vell/ }))
+    expect(screen.getByText('Far')).toBeInTheDocument()
+    tap = hex(2, 6)
+    fireEvent.click(screen.getByRole('button', { name: 'board' }))
+    expect(change).toHaveBeenCalledWith({ move: { piece: 'c:a', to: hex(2, 6) } })
+  })
+
+  it('does not send a player a move farther than their Speed', async () => {
+    const change = show({})
+    fireEvent.click(await screen.findByRole('button', { name: /Mara Vell/ }))
+    tap = hex(2, 1)
+    fireEvent.click(screen.getByRole('button', { name: 'board' }))
+    expect(change).not.toHaveBeenCalled()
+    expect(screen.getByRole('status')).toHaveTextContent('farther than one Move')
+  })
+
+  it('gives a player no show or mark controls', async () => {
+    show({})
+    fireEvent.click(await screen.findByRole('button', { name: /Bilge Rat/ }))
+    expect(screen.queryByRole('button', { name: /^Show/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
+  })
+
+  it('lets the GM show a foe and set a mark', async () => {
+    const change = show({ gm: true, pieces: [{ ...mine, mine: false }, { ...rat, canMove: true, shown: false, concealed: false }] })
+    fireEvent.click(await screen.findByRole('button', { name: 'Show Bilge Rat' }))
+    expect(change).toHaveBeenCalledWith({ show: { pieces: ['e:rat'], shown: true } })
+    fireEvent.click(screen.getByRole('button', { name: /Mara Vell/ }))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Counter active' }))
+    expect(change).toHaveBeenCalledWith({ mark: { piece: 'c:a', mark: 'counter', value: true } })
+  })
+})

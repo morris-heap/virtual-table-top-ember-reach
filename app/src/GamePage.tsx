@@ -108,7 +108,7 @@ export function StagePanel({ game, table, maps }: { game: Game; table: Live; map
         </label>
       )}
       {stage.map
-        ? <Suspense fallback={<p className="muted">Loading the map…</p>}><StageMap gameId={game.id} rev={stage.rev} /></Suspense>
+        ? <Suspense fallback={<p className="muted">Loading the map…</p>}><StageMap gameId={game.id} rev={stage.rev} gm={isGm} pieces={table.live?.pieces} change={table.change} busy={table.busy} error={table.error} /></Suspense>
         : <p className="muted">Nothing is on the stage.</p>}
     </section>
   )

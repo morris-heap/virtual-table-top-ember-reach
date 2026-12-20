@@ -49,6 +49,15 @@ export function withChanges(view: LiveView, changes: LiveChange[]): LiveView {
       // Without a map named, the API picks the scene's own map, so only the scene can be shown before it answers.
       const map = c.stage.mapId === undefined ? {} : { mapId: c.stage.mapId, map: c.stage.mapId !== null }
       next = { ...next, stage: { ...next.stage, sceneId: c.stage.sceneId, ...map } }
+    } else if ('move' in c) {
+      next = { ...next, pieces: next.pieces?.map(p => (p.id === c.move.piece ? { ...p, at: c.move.to } : p)) }
+    } else if ('show' in c) {
+      next = { ...next, pieces: next.pieces?.map(p => (c.show.pieces.includes(p.id) ? { ...p, shown: c.show.shown } : p)) }
+    } else if ('mark' in c) {
+      // Links let go of other tokens, which is the API's to work out, so only a flag shows before it answers.
+      const { piece, mark, value } = c.mark
+      if (typeof value !== 'boolean') continue
+      next = { ...next, pieces: next.pieces?.map(p => (p.id === piece ? { ...p, flags: [...p.flags.filter(f => f !== mark), ...(value ? [mark] : [])] } : p)) }
     } else next = { ...next, characters: next.characters.map(h => (h.characterId === c.character.id ? { ...h, state: { ...h.state, ...c.character.set } } : h)) }
   }
   return next

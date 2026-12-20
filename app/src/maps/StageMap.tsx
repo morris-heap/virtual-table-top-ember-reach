@@ -1,27 +1,166 @@
-// The map on a Game's stage (VTTER-222), read-only. Lazy-loaded from the Game page so the canvas code stays out of the
-// main bundle. The API decides what this member may see: the GM gets the whole map, everyone else the player view
-// (playerViewOfMap), so nothing here filters anything.
-import { useMemo } from 'react'
+// The map on a Game's stage (VTTER-222) and the tokens on it (VTTER-112). Lazy-loaded from the Game page so the canvas
+// code stays out of the main bundle. The API decides what this member may see and do: the GM gets the whole map and every
+// token, everyone else the player view (playerViewOfMap) and the tokens shown to them, so nothing here filters secrets.
+import { useMemo, useState } from 'react'
 import { gamesApi } from '../api/client.ts'
+import type { LiveChange, LiveView } from '../api/types.ts'
 import { paintOf } from '../engine/mapView.ts'
+import { distance, hexCount } from '../engine/hex.ts'
+import { joinsCombat, type MapDoc } from '../engine/mapModel.ts'
+import { reachable } from '../engine/mapRules.ts'
+import { initials, pieceRulesOf, rangeBand, rangeBetween } from '../engine/pieces.ts'
 import { LoadState } from '../Shell.tsx'
 import { useLoad } from '../useLoad.ts'
-import MapCanvas from './MapCanvas.tsx'
+import MapCanvas, { type HexTint, type MapToken } from './MapCanvas.tsx'
 
 const noop = () => {}
 
-/** `rev` is the change number that last set the stage: a new one reads the map again, so the stage follows the GM. */
-export default function StageMap({ gameId, rev }: { gameId: string; rev: number }) {
+/** A character's colour, by its place at the table. Past the last they repeat; initials and names still tell them apart. */
+const COLOURS = ['#1f77b4', '#b8620a', '#7a4fb5', '#1a7f5a', '#b03060', '#5b6b00', '#00707a', '#6d4c33']
+const TONES: Record<string, string> = { hostile: '#a3322a', other: '#4a5560' }
+
+type Piece = NonNullable<LiveView['pieces']>[number]
+
+interface Props {
+  gameId: string
+  /** The change number that last set the stage: a new one reads the map again, so the stage follows the GM. */
+  rev: number
+  gm?: boolean
+  pieces?: Piece[]
+  change?: (change: LiveChange) => Promise<void>
+  busy?: boolean
+  error?: string | null
+}
+
+export default function StageMap({ gameId, rev, gm = false, pieces, change, busy, error }: Props) {
   const map = useLoad(() => gamesApi.stageMap(gameId), [gameId, rev])
   const doc = map.state.status === 'ready' ? map.state.data : null
-  const paint = useMemo(() => (doc ? paintOf(doc) : null), [doc])
+  // With tokens, the Entities that fight are drawn as tokens, not as the map's own marks.
+  const drawn = useMemo(
+    () => (doc && pieces ? { ...doc, objects: doc.objects.filter(o => !joinsCombat(o, doc.gameSet)) } : doc),
+    // Only whether there are tokens matters here, not where they are.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [doc, pieces !== undefined],
+  )
+  const paint = useMemo(() => (drawn ? paintOf(drawn) : null), [drawn])
   if (map.state.status !== 'ready') return <LoadState state={map.state} reload={map.reload} what="the map" />
-  if (!doc || !paint) return null
+  if (!drawn || !paint) return null
   return (
     <figure className="stage-map">
-      <MapCanvas map={doc} mapId={doc.id} showGrid={false} paint={paint} selectedId={null} edgeTarget={false} tool="select"
-        onStroke={noop} onStrokeEnd={noop} onPick={noop} />
-      <figcaption className="muted">{doc.name}</figcaption>
+      <Board doc={drawn} paint={paint} gm={gm} pieces={pieces} change={change} busy={busy} />
+      <figcaption className="muted">{drawn.name}</figcaption>
+      {pieces && error && <p className="notice error" role="alert">{error}</p>}
     </figure>
+  )
+}
+
+function Board({ doc, paint, gm, pieces = [], change, busy }: {
+  doc: MapDoc; paint: ReturnType<typeof paintOf>; gm: boolean; pieces?: Piece[]; change?: Props['change']; busy?: boolean
+}) {
+  const [selectedId, setSelected] = useState<string | null>(null)
+  const [notice, setNotice] = useState('')
+  const rules = useMemo(() => pieceRulesOf(doc.gameSet ?? ''), [doc.gameSet])
+  const selected = pieces.find(p => p.id === selectedId)
+  const from = selected?.at ?? null
+  const colourOf = useMemo(() => {
+    const characters = pieces.filter(p => p.kind === 'character').map(p => p.id)
+    return (p: Piece) => (p.kind === 'character' ? COLOURS[characters.indexOf(p.id) % COLOURS.length] : TONES[p.tone ?? ''] ?? TONES.other)
+  }, [pieces])
+  // How far one Move gets the selected character; the GM isn't held to it.
+  const reach = useMemo(
+    () => (from !== null && selected?.speed !== undefined && rules?.movement === 'hex' ? reachable(doc, from, selected.speed) : null),
+    [doc, from, selected, rules],
+  )
+  const tints = useMemo(() => {
+    if (from === null || !rules) return undefined
+    const out: HexTint[] = []
+    for (let hex = 0; hex < hexCount(doc); hex++) {
+      const band = rangeBand(rules, distance(doc, from, hex))
+      if (!band) continue
+      const k = rules.ranges.indexOf(band)
+      out.push({ hex, alpha: 0.3 * (1 - k / rules.ranges.length), reach: reach?.has(hex) ?? false })
+    }
+    return out
+  }, [doc, from, reach, rules])
+  const tokens = useMemo<MapToken[]>(() => pieces.filter(p => p.at !== null).map(p => ({
+    id: p.id, hex: p.at!, label: initials(p.name), colour: colourOf(p), square: p.kind === 'entity',
+    mine: p.mine, faint: p.shown === false,
+  })), [pieces, colourOf])
+
+  const send = (c: LiveChange) => { setNotice(''); void change?.(c) }
+
+  function pick(hex: number) {
+    setNotice('')
+    if (selected?.canMove && selected.at !== hex) {
+      if (!gm && selected.at === null) return setNotice('The Game Master places your token first.')
+      if (!gm && !reach?.has(hex)) return setNotice('That is farther than one Move, or the way is blocked.')
+      send({ move: { piece: selected.id, to: hex } })
+      return
+    }
+    // Tokens sharing a hex take turns; a tap on nothing lets go.
+    const here = pieces.filter(p => p.at === hex)
+    const next = here[(here.findIndex(p => p.id === selectedId) + 1) % (here.length || 1)]
+    setSelected(here.length === 1 && next.id === selectedId ? null : next?.id ?? null)
+  }
+
+  const hidden = pieces.filter(p => p.shown === false && !p.concealed)
+  const nameOf = (id: string) => pieces.find(p => p.id === id)?.name ?? ''
+
+  return (
+    <>
+      <MapCanvas map={doc} mapId={doc.id} showGrid={selected !== undefined} paint={paint} selectedId={null} edgeTarget={false}
+        tool="select" onStroke={noop} onStrokeEnd={noop} onPick={pick} tokens={tokens} tints={tints} />
+      {notice && <p className="notice" role="status">{notice}</p>}
+      {pieces.length > 0 && (
+        <>
+          <p className="fine">
+            {selected?.canMove ? `Tap a hex to move ${selected.name}.` : 'Tap a token, on the map or below, to measure from it.'}
+          </p>
+          {gm && hidden.length > 0 && (
+            <button type="button" disabled={busy} onClick={() => send({ show: { pieces: hidden.map(p => p.id), shown: true } })}>
+              Show all to players
+            </button>
+          )}
+          <ul className="piece-key" aria-label="Tokens">
+            {pieces.map(p => (
+              <li key={p.id}>
+                <button type="button" className="piece-pick" aria-pressed={p.id === selectedId} onClick={() => { setNotice(''); setSelected(p.id === selectedId ? null : p.id) }}>
+                  <span className={p.kind === 'entity' ? 'piece-chip square' : 'piece-chip'} style={{ background: colourOf(p) }} aria-hidden="true">{initials(p.name)}</span>
+                  {p.name}{p.mine && ' (you)'}
+                </button>
+                {p.at === null && <span className="muted">not placed</span>}
+                {rules && selected && p.id !== selected.id && from !== null && p.at !== null && (
+                  <span className="muted">{rangeBetween(rules, doc, from, p.at)?.label ?? 'Out of range'}</span>
+                )}
+                {rules?.marks.filter(m => p.flags.includes(m.id)).map(m => <span key={m.id} className="map-tag">{m.label}</span>)}
+                {rules?.marks.filter(m => p.links[m.id]).map(m => <span key={m.id} className="map-tag">{m.label}: {nameOf(p.links[m.id])}</span>)}
+                {gm && p.concealed === true && <span className="map-tag gm">GM only</span>}
+                {gm && p.shown !== undefined && !p.concealed && (
+                  <button type="button" disabled={busy} aria-label={`${p.shown ? 'Hide' : 'Show'} ${p.name}`} onClick={() => send({ show: { pieces: [p.id], shown: !p.shown } })}>
+                    {p.shown ? 'Hide' : 'Show'}
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+          {gm && selected && rules?.marks.map(m => (m.type === 'flag'
+            ? (
+              <label key={m.id} className="check">
+                <input type="checkbox" checked={selected.flags.includes(m.id)} disabled={busy} onChange={e => send({ mark: { piece: selected.id, mark: m.id, value: e.target.checked } })} />
+                <span>{m.label}</span>
+              </label>
+            )
+            : (
+              <label key={m.id} className="field">
+                <span>{m.label}</span>
+                <select value={selected.links[m.id] ?? ''} disabled={busy} onChange={e => send({ mark: { piece: selected.id, mark: m.id, value: e.target.value || null } })}>
+                  <option value="">Nobody</option>
+                  {pieces.filter(p => p.id !== selected.id).map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+                </select>
+              </label>
+            )))}
+        </>
+      )}
+    </>
   )
 }

@@ -11,6 +11,8 @@ import {
   normalizeTable, parseLiveChange, startingState, startingTable, type CharacterLive, type LiveChangeRequest, type LiveNudge, type LiveState, type Stage,
 } from './live.ts'
 import { liveDefinition } from './live-props.ts'
+import { allPieces, applyPieceChange, NotYours, pieceRulesOf, piecesView } from './live-pieces.ts'
+import type { PieceMap } from '../../app/src/engine/pieces.ts'
 import { friendMythosView, mythosView, parseMythos, type MythosDraft, type MythosRecord, type MythosRef, type MythosSummary } from './mythos.ts'
 import { MAPS_PER_USER, parseMap, playerViewOfMap, type MapDraft, type MapRecord, type MapSummary } from './map.ts'
 import { parsePortraitUpload, PORTRAIT, type PortraitStore } from './portrait.ts'
@@ -589,6 +591,7 @@ function currentState(stored: LiveState | null, game: GameRecord, characters: Ta
   // A run id names this run of the adventure for the write-back (VTTER-229); an item stored before it gets one now.
   return {
     rev: base.rev, runId: base.runId || crypto.randomUUID(), table: normalizeTable(base, gs), stage: base.stage ?? emptyStage(),
+    ...(base.places ? { places: base.places } : {}),
     characters: states, lastChange: base.lastChange, updatedAt: base.updatedAt,
   }
 }
@@ -647,7 +650,7 @@ async function writeBackMember(game: GameRecord, memberId: string, deps: Deps) {
  * their own character's, or every row for the GM. Today every member sees the same values; when hidden state arrives
  * (foe sleeves, VTTER-36), it is filtered here, by role, before it leaves (ADR 0014, point 9).
  */
-function liveView(state: LiveState, game: GameRecord, characters: TableCharacter[], userId: string) {
+async function liveView(state: LiveState, game: GameRecord, characters: TableCharacter[], userId: string, deps: Deps) {
   const gm = game.ownerId === userId
   const gs = gameSetOfGame(game)
   const def = liveDefinition(gs)
@@ -665,7 +668,9 @@ function liveView(state: LiveState, game: GameRecord, characters: TableCharacter
     lost: Object.fromEntries(tokens.prop.colours.map(c => [c.id, Object.values(extra.lost).reduce((n, l) => n + (l[c.id] ?? 0), 0)])),
     apart: extra.apart,
   }
+  const on = await stagePieces(state, game, characters, deps)
   return {
+    ...(on ? { pieces: piecesView(on.pieces, gm, userId) } : {}),
     ...(tokenView ? { tokens: tokenView } : {}),
     rev: state.rev,
     gameSet: gs,
@@ -728,6 +733,19 @@ async function nextStage(change: Extract<LiveChangeRequest, { kind: 'stage' }>, 
   return { sceneId: change.sceneId, mapId: change.mapId }
 }
 
+/** The tokens on the stage map (VTTER-112), or null with no map up or a GameSet that has no tokens. */
+async function stagePieces(state: LiveState, game: GameRecord, characters: TableCharacter[], deps: Deps) {
+  const gs = gameSetOfGame(game)
+  const rules = pieceRulesOf(gs)
+  const mapId = state.stage.mapId
+  if (!rules || mapId === null) return null
+  const map = await deps.maps.get(game.ownerId, mapId)
+  if (!map) return null
+  const cast = game.adventure.source === 'own' ? await deps.adventures.get(game.ownerId, game.adventure.id) : findBuiltIn(game.adventure.id)
+  const places = state.places?.[mapId] ?? {}
+  return { rules, map, mapId, places, pieces: allPieces(rules, map as PieceMap, places, characters, cast ?? null, gs) }
+}
+
 /**
  * `GET /games/:id/stage/map` (VTTER-222): the map on the stage. The caller is already a member (checked through the
  * member pointer). The map is read from the GM's partition, because only the GM's maps go on the stage. The GM gets the
@@ -765,15 +783,15 @@ async function liveRoute(req: Request, game: GameRecord, sub: 'ticket' | 'end' |
 
   if (req.method === 'GET') {
     const characters = await tableCharacters(game, deps)
-    return json(liveView(currentState(await live.store.get(game.ownerId, game.id), game, characters), game, characters, owner), 200, cors)
+    return json(await liveView(currentState(await live.store.get(game.ownerId, game.id), game, characters), game, characters, owner, deps), 200, cors)
   }
   if (req.method !== 'POST') throw new HttpError(405, 'Method not allowed')
 
   const change = parseLiveChange(await readJson(req), gameSetOfGame(game))
   const characters = await tableCharacters(game, deps)
   const current = currentState(await live.store.get(game.ownerId, game.id), game, characters)
-  const conflict = (latest: LiveState) =>
-    json({ error: 'Someone changed the table first. Here is the latest.', live: liveView(latest, game, characters, owner) }, 409, cors)
+  const conflict = async (latest: LiveState) =>
+    json({ error: 'Someone changed the table first. Here is the latest.', live: await liveView(latest, game, characters, owner, deps) }, 409, cors)
   if (change.rev !== current.rev) return conflict(current)
 
   const gm = game.ownerId === owner
@@ -790,6 +808,18 @@ async function liveRoute(req: Request, game: GameRecord, sub: 'ticket' | 'end' |
     next.stage = { ...(await nextStage(change, game, deps)), rev: current.rev + 1 }
     // Never the scene's title or id: every member reads the log.
     events = [describeChange(change)]
+  } else if (change.kind === 'move' || change.kind === 'show' || change.kind === 'mark') {
+    const on = await stagePieces(current, game, characters, deps)
+    if (!on) throw new ValidationError('There is no map with tokens on the stage')
+    try {
+      const places = applyPieceChange(on.rules, on.map as PieceMap, on.places, on.pieces, change, gm, owner)
+      next.places = { ...current.places, [on.mapId]: places }
+    } catch (e) {
+      if (e instanceof NotYours) throw new HttpError(403, e.message)
+      throw e
+    }
+    // Only a character's own name may be read by the whole table.
+    if (change.kind === 'move') characterName = characters.find(h => change.piece === `c:${h.characterId}`)?.sheet.name
   } else if (change.kind === 'tokens') {
     const gs = gameSetOfGame(game)
     const def = tokensDefinition(gs)!
@@ -845,7 +875,7 @@ async function liveRoute(req: Request, game: GameRecord, sub: 'ticket' | 'end' |
   }
   await nudge(deps, game.id, game.memberIds, { type: 'changed', rev: next.rev })
   await logEvents(deps, game, owner, me, events)
-  return json(liveView(next, game, characters, owner), 200, cors)
+  return json(await liveView(next, game, characters, owner, deps), 200, cors)
 }
 
 /**
@@ -862,8 +892,8 @@ async function endRoute(req: Request, game: GameRecord, owner: string, live: Liv
   if (game.ownerId !== owner) throw new HttpError(403, 'Only the Game Master can end the adventure')
   const characters = await tableCharacters(game, deps)
   const current = currentState(await live.store.get(game.ownerId, game.id), game, characters)
-  const conflict = (latest: LiveState) =>
-    json({ error: 'Someone changed the table first. Here is the latest.', live: liveView(latest, game, characters, owner) }, 409, cors)
+  const conflict = async (latest: LiveState) =>
+    json({ error: 'Someone changed the table first. Here is the latest.', live: await liveView(latest, game, characters, owner, deps) }, 409, cors)
   if (rawRev !== current.rev) return conflict(current)
 
   const rows: WriteBackRow[] = []
@@ -874,7 +904,7 @@ async function endRoute(req: Request, game: GameRecord, owner: string, live: Liv
   const me = await deps.profiles.getOrCreate(owner)
   const at = new Date().toISOString()
   const next: LiveState = {
-    ...current, rev: current.rev + 1, runId: crypto.randomUUID(), stage: { ...emptyStage(), rev: current.rev + 1 }, characters: {}, pot: emptyPot(),
+    ...current, rev: current.rev + 1, runId: crypto.randomUUID(), stage: { ...emptyStage(), rev: current.rev + 1 }, characters: {}, pot: emptyPot(), places: {},
     lastChange: { playerId: me.playerId, what: 'The adventure ended', at }, updatedAt: at,
   }
   if (!(await live.store.save(game.ownerId, game.id, next))) {
@@ -885,7 +915,7 @@ async function endRoute(req: Request, game: GameRecord, owner: string, live: Liv
   await logEvents(deps, game, owner, me, ['The adventure ended'])
   // The sheets as the write-back left them, so the fresh table starts from them.
   const fresh = await tableCharacters(game, deps)
-  return json({ characters: rows, live: liveView(currentState(next, game, fresh), game, fresh, owner) }, 200, cors)
+  return json({ characters: rows, live: await liveView(currentState(next, game, fresh), game, fresh, owner, deps) }, 200, cors)
 }
 
 /**

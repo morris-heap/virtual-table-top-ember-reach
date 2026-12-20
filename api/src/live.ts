@@ -5,6 +5,7 @@
 // character's id, that starts from the sheet at its maximums. Every change is numbered (`rev`), and a change sent from an
 // older number is refused, so two people at the table can never overwrite each other unseen (ADR 0014, point 10).
 import gameData from '../../data/game.json'
+import mapData from '../../data/map.json'
 import {
   apartCount, checkValue, clampValue, DEFAULT_GAMESET, liveDefinition, maxOf, parseValue, startValue, storedValue,
   type LiveProp, type LiveValue,
@@ -45,6 +46,18 @@ export interface Stage {
   /** The change number that last set the stage, so a page reads the map again only when the stage itself changes. */
   rev: number
 }
+/**
+ * What the table knows of one token (VTTER-112): `c:<character id>` or `e:<map object id>`. `at` unset means it is where
+ * it starts. An Entity is hidden from players until the GM shows it.
+ */
+export interface Place {
+  at?: number
+  shown?: boolean
+  flags?: string[]
+  /** By mark id, the token it is linked to. */
+  links?: Record<string, string>
+}
+
 export const emptyStage = (): Stage => ({ sceneId: null, mapId: null, rev: 0 })
 
 export interface LiveState {
@@ -59,6 +72,8 @@ export interface LiveState {
   stage: Stage
   /** What the pot holds beyond its number (VTTER-217). Absent means empty. */
   pot?: Pot
+  /** Tokens on each map that has been on the stage, by map id then token id (VTTER-112). Absent means none moved yet. */
+  places?: Record<string, Record<string, Place>>
   /** By character id. Includes characters no longer at the table: a swapped-out character keeps its state (decision 2026-12-06, point 6). */
   characters: Record<string, CharacterLive>
   lastChange: LiveChange | null
@@ -140,9 +155,16 @@ export type LiveChangeRequest =
   /** `mapId` undefined means the scene's own stage map; null clears the stage; a UUID is the GM's choice off-script. */
   | { rev: number; kind: 'stage'; sceneId: string | null; mapId?: string | null }
   | { rev: number; kind: 'tokens'; tokens: TokenAction }
+  | { rev: number; kind: 'move'; piece: string; to: number }
+  | { rev: number; kind: 'show'; pieces: string[]; shown: boolean }
+  | { rev: number; kind: 'mark'; piece: string; mark: string; value: boolean | string | null }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 const SCENE_ID = /^[a-z0-9][a-z0-9-]{0,39}$/
+
+const PIECE_ID = /^(c:[0-9a-f-]{36}|e:[A-Za-z0-9][A-Za-z0-9_-]{0,23})$/
+const MAX_PIECES = mapData.limits.objects
+const pieceId = (v: unknown, field: string) => (typeof v === 'string' && PIECE_ID.test(v) ? v : fail(`${field} must be a token id`)) as string
 
 /** Reads `set`: only properties the GameSet lists, each checked by its type. */
 function parseSet(raw: Record<string, unknown>, props: LiveProp[], field: string): Record<string, LiveValue> {
@@ -163,10 +185,26 @@ export function parseLiveChange(body: unknown, gameSet: string = DEFAULT_GAMESET
   const def = liveDefinition(gameSet)
   const b = obj(body, 'body')
   const rev = int(b.rev, 'rev', 0, Number.MAX_SAFE_INTEGER)
-  const sent = (['table', 'character', 'stage', 'tokens'] as const).filter(k => b[k] !== undefined)
-  if (sent.length !== 1) fail('Send one of table, character, stage or tokens')
+  const sent = (['table', 'character', 'stage', 'tokens', 'move', 'show', 'mark'] as const).filter(k => b[k] !== undefined)
+  if (sent.length !== 1) fail('Send one of table, character, stage or tokens, or a move, show or mark')
   if (sent[0] === 'table') return { rev, kind: 'table', set: parseSet(obj(b.table, 'table'), def.table, 'table') }
   if (sent[0] === 'tokens') return { rev, kind: 'tokens', tokens: parseTokenAction(obj(b.tokens, 'tokens'), gameSet) }
+  if (sent[0] === 'move') {
+    const m = obj(b.move, 'move')
+    return { rev, kind: 'move', piece: pieceId(m.piece, 'move.piece'), to: int(m.to, 'move.to', 0, Number.MAX_SAFE_INTEGER) }
+  }
+  if (sent[0] === 'show') {
+    const s = obj(b.show, 'show')
+    if (typeof s.shown !== 'boolean') fail('show.shown must be true or false')
+    if (!Array.isArray(s.pieces) || !s.pieces.length || s.pieces.length > MAX_PIECES) fail('show.pieces must list tokens')
+    return { rev, kind: 'show', pieces: (s.pieces as unknown[]).map(p => pieceId(p, 'show.pieces')), shown: s.shown as boolean }
+  }
+  if (sent[0] === 'mark') {
+    const m = obj(b.mark, 'mark')
+    if (typeof m.mark !== 'string' || !SCENE_ID.test(m.mark)) fail('mark.mark must be a name')
+    const value = m.value === null || typeof m.value === 'boolean' ? m.value : pieceId(m.value, 'mark.value')
+    return { rev, kind: 'mark', piece: pieceId(m.piece, 'mark.piece'), mark: m.mark as string, value }
+  }
   if (sent[0] === 'stage') {
     const st = obj(b.stage, 'stage')
     let sceneId: string | null = null
@@ -257,6 +295,9 @@ export function describeChange(change: LiveChangeRequest, characterName?: string
   if (change.kind === 'tokens') return characterName ?? ''
   // Never the scene's title or id: every member reads this line.
   if (change.kind === 'stage') return 'The stage changed'
+  // Never a token's name: every member reads this line, and a token may be hidden from them.
+  if (change.kind === 'move') return characterName ? `${characterName} moved` : 'The tokens on the map changed'
+  if (change.kind === 'show' || change.kind === 'mark') return 'The tokens on the map changed'
   return `${characterName ?? 'A character'}: ${labels(def.character, change.set).join(', ')} changed`
 }
 

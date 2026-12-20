@@ -131,3 +131,9 @@ pot's counts. A GameSet with no `tokens.json` offers none of this. Results are e
   a second or so of delay, for nothing the REST function can't do after its write.
 - **Cloudflare Durable Objects** next to the app. Good at this, but it would split the backend across two clouds and two
   auth checks ([ADR 0003](0003-backend-dynamodb-lambda.md) chose one place).
+
+## Addendum: tokens on the stage map (2026-12-19, VTTER-112)
+
+The live item gained `places`, by map id then token id: where a token is, whether players see it, and its marks. The changes
+`move`, `show` and `mark` are numbered like every other. The live view now reads the stage map (one `GetItem`, only while a
+map is up) and builds each token field by field for the caller, so audiences are still filtered in the one REST read.

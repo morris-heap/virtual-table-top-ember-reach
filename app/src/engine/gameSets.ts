@@ -217,6 +217,8 @@ export interface GameSet {
   materials: Record<string, MaterialRules>
   types: TypeDef[]
   generators?: Generator[]
+  /** Tokens on a Game's stage map (VTTER-112), read by pieceRules.ts. */
+  pieces?: unknown
 }
 
 export const MATERIALS = materialData.materials as Material[]
