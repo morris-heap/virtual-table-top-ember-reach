@@ -1120,7 +1120,7 @@
     "foe-attack": {
       "traits": ["attack"],
       "grantedBy": "basic",
-      "when": "self.side == 'foes' and target.side == 'characters'",
+      "when": "self.side == 'foes' and target.side == 'characters' and not has(target, pocketed)",
       "cost": {"pay":{"actions":1}},
       "steps": [{"do":"apply","effect":"dodge","target":"target"}]
     },
@@ -2210,7 +2210,7 @@
     "add-peril": {
       "timing": "any-time",
       "grantedBy": "basic",
-      "when": "self.side == 'foes' and game.dread >= 1 and target.side == 'characters'",
+      "when": "self.side == 'foes' and game.dread >= 1 and target.side == 'characters' and not has(target, pocketed)",
       "steps": [
         {"do":"add","property":"game.dread","value":-1},
         {"do":"add","target":"target","property":"perils","value":1},
@@ -2241,28 +2241,28 @@
     "scald-pot": {
       "timing": "any-time",
       "grantedBy": "basic",
-      "when": "self.side == 'foes' and game.dread >= 1 and trick == 'scald-pot' and target.side == 'characters'",
+      "when": "self.side == 'foes' and game.dread >= 1 and trick == 'scald-pot' and target.side == 'characters' and not has(target, pocketed)",
       "many": {"before":"one-dread"},
       "steps": [{"do":"apply","effect":"scalded","target":"target"}]
     },
     "dread-wail": {
       "timing": "any-time",
       "grantedBy": "basic",
-      "when": "self.side == 'foes' and game.dread >= 1 and trick == 'dread-wail' and target.side == 'characters'",
+      "when": "self.side == 'foes' and game.dread >= 1 and trick == 'dread-wail' and target.side == 'characters' and not has(target, pocketed)",
       "many": {"before":"one-dread"},
       "steps": [{"do":"apply","effect":"will","target":"target"}]
     },
     "foe-will": {
       "traits": ["attack"],
       "grantedBy": "basic",
-      "when": "self.side == 'foes' and willDc > 0 and target.side == 'characters'",
+      "when": "self.side == 'foes' and willDc > 0 and target.side == 'characters' and not has(target, pocketed)",
       "cost": {"pay":{"actions":1}},
       "steps": [{"do":"apply","effect":"will","target":"target"}]
     },
     "hail": {
       "timing": "any-time",
       "grantedBy": "basic",
-      "when": "self.side == 'foes' and trick == 'pockets' and target.side == 'characters'",
+      "when": "self.side == 'foes' and trick == 'pockets' and target.side == 'characters' and not has(target, pocketed)",
       "limit": {"count":1,"per":"round"},
       "many": {},
       "steps": [{"do":"apply","effect":"hail","target":"target"}]
@@ -2270,7 +2270,7 @@
     "show-big-attack": {
       "grantedBy": "basic",
       "timing": "own-turn",
-      "when": "self.side == 'foes' and phase == 2 and bigState != 'shown' and target.side == 'characters'",
+      "when": "self.side == 'foes' and phase == 2 and bigState != 'shown' and target.side == 'characters' and not has(target, pocketed)",
       "limit": {"count":1,"per":"round"},
       "steps": [
         {"do":"apply","condition":"marked","target":"target"},
@@ -2281,7 +2281,7 @@
     "land-big-attack": {
       "traits": ["attack"],
       "grantedBy": "basic",
-      "when": "self.side == 'foes' and bigState == 'ready' and target.side == 'characters' and has(target, marked)",
+      "when": "self.side == 'foes' and bigState == 'ready' and target.side == 'characters' and has(target, marked) and not has(target, pocketed)",
       "steps": [
         {"do":"set","property":"big","value":true},
         {"do":"apply","effect":"dodge","target":"target"},

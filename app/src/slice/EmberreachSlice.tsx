@@ -29,6 +29,7 @@ const cardName = (card: string | null) => {
 const words = (id: string) => (id.charAt(0).toUpperCase() + id.slice(1)).replace(/-/g, ' ')
 const name = (id: string) => NAMES[id] ?? id
 const who = (ids: string[]) => ids.map(name).join(', ')
+const bossTurn = engine.cards!.hands!.find((rule) => rule.extraTurn)!.extraTurn!
 const conditions = Object.keys(engine.conditions).filter((c) => !c.startsWith('combo-') && !c.startsWith('joker-')).sort()
 
 export default function EmberreachSlice({ auth, rng = cryptoRng }: { auth: Auth; rng?: Rng }) {
@@ -195,7 +196,7 @@ function Fight({ battle, setBattle, rng }: { battle: BattleState; setBattle: (b:
               )}
               {roundOver && view.hands.filter((h) => !cards.hands[h.key]!.extraUsed && h.members.includes('pocketwarden') && present('pocketwarden')).map((h) => (
                 <button key={h.key} type="button" className="btn" onClick={() => step(() => extraTurn(engine, battle, space, h.key))}>
-                  Buy a Boss turn (3 Dread)
+                  Buy a Boss turn ({bossTurn.cost} Dread)
                 </button>
               ))}
               {roundOver && (

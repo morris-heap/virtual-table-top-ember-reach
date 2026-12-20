@@ -2,6 +2,7 @@
 // names Emberreach; the engine in engine/gameset/ reads the file and knows no game.
 
 import bestiary from '../../../data/bestiary.json'
+import core from '../../../data/core.json'
 import version from '../../../data/gamesets/emberreach/versions/0.33.0.json'
 import pregens from '../../../data/pregens.json'
 import { act, newBattle, setValue, type Placement } from '../engine/gameset/battle.ts'
@@ -56,7 +57,7 @@ export function newFight(setup: Setup, rng: Rng): BattleState {
     state = settled(setValue(emberreach, state, space, 'grubbin', 'leader', setup.heroes[0]!, rng))
   }
   state = settled(setValue(emberreach, state, space, null, 'gmStyle', setup.gmStyle, rng))
-  state = settled(setValue(emberreach, state, space, null, 'dread', count, rng))
+  state = settled(setValue(emberreach, state, space, null, 'dread', count * core.dread.startPerPlayer, rng))
   for (const hero of setup.heroes) state = settled(act(emberreach, state, space, { entity: hero, action: 'session-draw' }, rng))
   return startCards(emberreach, state, space, rng)
 }

@@ -504,6 +504,12 @@ describe('the Pocketwarden (GM guide §3 and §5)', () => {
     expect([of(state, 'foe').inPlay, state.over]).toEqual([false, { winner: sides[0] }])
   })
 
+  it('can\'t reach a pocketed character', () => {
+    const state = setCondition(engine, fight('foe', { foeRow: 'pocketwarden' }), openSpace, 'hero', 'pocketed', true, faces()).state
+    const aimed = offers(engine, state, openSpace, 'foe').find((o) => o.action === 'foe-attack')!.targets
+    expect(aimed).toEqual(['ally'])
+  })
+
   it('pockets a character, who climbs out', () => {
     let state = setValue(engine, boss(), openSpace, null, 'dread', 2, faces()).state
     state = take(state, 'foe', 'pocket-a-hero', { target: 'hero', rng: faces([2, 20]) })

@@ -4495,7 +4495,7 @@
         "attack"
       ],
       "grantedBy": "basic",
-      "when": "self.side == 'foes' and target.side == 'characters'",
+      "when": "self.side == 'foes' and target.side == 'characters' and not has(target, pocketed)",
       "cost": {
         "pay": {
           "actions": 1
@@ -7301,7 +7301,7 @@
     "add-peril": {
       "timing": "any-time",
       "grantedBy": "basic",
-      "when": "self.side == 'foes' and game.dread >= 1 and target.side == 'characters'",
+      "when": "self.side == 'foes' and game.dread >= 1 and target.side == 'characters' and not has(target, pocketed)",
       "steps": [
         {
           "do": "add",
@@ -7372,7 +7372,7 @@
     "scald-pot": {
       "timing": "any-time",
       "grantedBy": "basic",
-      "when": "self.side == 'foes' and game.dread >= 1 and trick == 'scald-pot' and target.side == 'characters'",
+      "when": "self.side == 'foes' and game.dread >= 1 and trick == 'scald-pot' and target.side == 'characters' and not has(target, pocketed)",
       "many": {
         "before": "one-dread"
       },
@@ -7387,7 +7387,7 @@
     "dread-wail": {
       "timing": "any-time",
       "grantedBy": "basic",
-      "when": "self.side == 'foes' and game.dread >= 1 and trick == 'dread-wail' and target.side == 'characters'",
+      "when": "self.side == 'foes' and game.dread >= 1 and trick == 'dread-wail' and target.side == 'characters' and not has(target, pocketed)",
       "many": {
         "before": "one-dread"
       },
@@ -7404,7 +7404,7 @@
         "attack"
       ],
       "grantedBy": "basic",
-      "when": "self.side == 'foes' and willDc > 0 and target.side == 'characters'",
+      "when": "self.side == 'foes' and willDc > 0 and target.side == 'characters' and not has(target, pocketed)",
       "cost": {
         "pay": {
           "actions": 1
@@ -7421,7 +7421,7 @@
     "hail": {
       "timing": "any-time",
       "grantedBy": "basic",
-      "when": "self.side == 'foes' and trick == 'pockets' and target.side == 'characters'",
+      "when": "self.side == 'foes' and trick == 'pockets' and target.side == 'characters' and not has(target, pocketed)",
       "limit": {
         "count": 1,
         "per": "round"
@@ -7438,7 +7438,7 @@
     "show-big-attack": {
       "grantedBy": "basic",
       "timing": "own-turn",
-      "when": "self.side == 'foes' and phase == 2 and bigState != 'shown' and target.side == 'characters'",
+      "when": "self.side == 'foes' and phase == 2 and bigState != 'shown' and target.side == 'characters' and not has(target, pocketed)",
       "limit": {
         "count": 1,
         "per": "round"
@@ -7465,7 +7465,7 @@
         "attack"
       ],
       "grantedBy": "basic",
-      "when": "self.side == 'foes' and bigState == 'ready' and target.side == 'characters' and has(target, marked)",
+      "when": "self.side == 'foes' and bigState == 'ready' and target.side == 'characters' and has(target, marked) and not has(target, pocketed)",
       "steps": [
         {
           "do": "set",
