@@ -6,7 +6,7 @@ import { currentUser, getAccessToken } from '../auth/session.ts'
 import { ApiError, request } from './request.ts'
 import type { MapDoc, MapSummary } from '../engine/mapModel.ts'
 import type {
-  Adventure, AdventureDraft, AdventureSummary, BuiltInAdventure, BuiltInSummary, ChatMessage, ChatPage, EndResult, FriendLists, Game, GameDraft, GameSummary, LiveChange, LiveView,
+  Adventure, AdventureDraft, AdventureSummary, BuiltInAdventure, BuiltInSummary, ChatMessage, ChatPage, EndResult, FriendLists, Game, GameDraft, GameSummary, LiveChange, LiveView, LogEntry, LogPage,
   FriendMythos, FriendSaga, Mythos, MythosDraft, MythosSummary, Person, Profile, PublicGamePage, Saga, SagaDraft, SagaSummary,
 } from './types.ts'
 
@@ -142,6 +142,12 @@ export const gamesApi = {
    * written to its sheet, and the table starts fresh. 403 for anyone but the GM, 409 when stale.
    */
   endAdventure: (id: string, rev: number) => call<EndResult>('POST', `/games/${id}/live/end`, { rev }),
+  /** The table log (VTTER-88): the newest page, or the page before an entry id. */
+  log: (id: string, before?: string) => call<LogPage>('GET', `/games/${id}/log${before ? `?before=${encodeURIComponent(before)}` : ''}`),
+  say: (id: string, text: string) => call<LogEntry>('POST', `/games/${id}/log`, { text }),
+  /** The GM hides or shows a message. */
+  setHidden: (id: string, entryId: string, hidden: boolean) =>
+    call<LogEntry>('PUT', `/games/${id}/log`, { id: entryId, hidden }),
   /** The map on the stage (VTTER-222): the whole map for the GM, the player view for everyone else. 404 when none. */
   stageMap: (id: string) => call<MapDoc>('GET', `/games/${id}/stage/map`),
   /** A single-use ticket to open the Game's socket, and the socket's address. */

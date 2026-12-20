@@ -17,6 +17,7 @@ import { withOnline } from './engine/presence.ts'
 import { navigate } from './nav.ts'
 import Link from './Link.tsx'
 import LiveTable from './LiveTable.tsx'
+import TableLog from './TableLog.tsx'
 import PresenceDot from './PresenceDot.tsx'
 import Shell, { LoadState } from './Shell.tsx'
 import { useLoad } from './useLoad.ts'
@@ -306,6 +307,7 @@ function GameScreen({ game, myPlayerId, onChange, onGone }: {
 
       <StagePanel game={game} table={table} maps={maps} />
       <LiveTable game={game} table={table} />
+      <TableLog gameId={game.id} isGm={isGm} tick={table.logTick} />
       {!game.solo && (
         <section className="panel" aria-labelledby="table-title">
           <h2 id="table-title">At the table</h2>

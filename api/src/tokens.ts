@@ -215,7 +215,7 @@ export function applyTokens(def: TokensDef, req: TokenAction, t: TokenTable, rng
       if (req.result === 'won') return done(bet.spendOnly ? `${said} spent` : `${said} won`, req.characterId)
       if (req.colour === apart) extra = { ...extra, apart: extra.apart + 1 }
       else toPot(req.characterId, { [req.colour]: 1 })
-      return done(`${said} lost`, req.characterId)
+      return done(`${said} lost to ${def.pot.label}`, req.characterId)
     }
     case 'allIn': {
       const now = mine(req.characterId)
@@ -223,7 +223,7 @@ export function applyTokens(def: TokensDef, req: TokenAction, t: TokenTable, rng
       const all = Object.fromEntries(prop.colours.map(c => [c.id, now[c.id] ?? 0]))
       held[req.characterId] = addCounts(now, all, -1)
       if (req.result === 'lost') toPot(req.characterId, all)
-      return done(`${def.allIn.label} ${req.result}`, req.characterId)
+      return done(`${def.allIn.label} ${req.result}${req.result === 'lost' ? ` to ${def.pot.label}` : ''}`, req.characterId)
     }
     case 'menu': {
       const item = def.menu.items.find(x => x.id === req.id) ?? no('No such choice')

@@ -16,6 +16,8 @@ export interface LiveTable {
   connected: boolean
   /** True while this page's changes are still on their way. They already show; the controls stay usable. */
   busy: boolean
+  /** Goes up whenever the table log may have something new, so it is read again (VTTER-88). */
+  logTick: number
   change(change: LiveChange): Promise<void>
   /** GM only: end the adventure and write each character back (VTTER-229). Null when it was refused; `error` says why. */
   end(): Promise<EndResult | null>
@@ -27,6 +29,7 @@ export function useLiveTable(gameId: string, onRoster: () => void): LiveTable {
   const [error, setError] = useState<string | null>(null)
   const [connected, setConnected] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [logTick, setLogTick] = useState(0)
   const rev = useRef<number | null>(null)
   const roster = useRef(onRoster)
   useEffect(() => { roster.current = onRoster })
@@ -84,11 +87,13 @@ export function useLiveTable(gameId: string, onRoster: () => void): LiveTable {
         setConnected(true)
         // Anything that changed while the socket was closed.
         void refresh()
+        setLogTick(n => n + 1)
         ping = setInterval(() => { if (ws.readyState === WebSocket.OPEN) ws.send('ping') }, PING_MS)
       }
       ws.onmessage = event => {
         const action = socketAction(event.data, rev.current)
         if (action === 'fetch-live') void refresh()
+        if (action === 'fetch-log') setLogTick(n => n + 1)
         if (action === 'reload-game') { roster.current(); void refresh() }
       }
       ws.onclose = () => {
@@ -111,10 +116,15 @@ export function useLiveTable(gameId: string, onRoster: () => void): LiveTable {
     }
     void start()
     // The fallback: while there is no socket, re-read every heartbeat.
-    const poll = setInterval(() => { if (!socket && document.visibilityState === 'visible') void refresh() }, HEARTBEAT_MS)
+    const poll = setInterval(() => {
+      if (socket || document.visibilityState !== 'visible') return
+      void refresh()
+      setLogTick(n => n + 1)
+    }, HEARTBEAT_MS)
     const onVisible = () => {
       if (document.visibilityState !== 'visible') return
       void refresh()
+      setLogTick(n => n + 1)
       attempt = 0
       void open()
     }
@@ -186,5 +196,5 @@ export function useLiveTable(gameId: string, onRoster: () => void): LiveTable {
     }
   }, [gameId, refresh, show])
 
-  return { live, error, connected, busy, change, end }
+  return { live, error, connected, busy, logTick, change, end }
 }

@@ -73,6 +73,7 @@ describe('socketAction', () => {
 
   it('reloads the Game on a roster change, and ignores anything else', () => {
     expect(socketAction('{"type":"roster"}', 3)).toBe('reload-game')
+    expect(socketAction('{"type":"log"}', 3)).toBe('fetch-log')
     for (const junk of ['pong', '{', 'null', '{"type":"other"}', 5]) expect(socketAction(junk, 3)).toBe('none')
   })
 })

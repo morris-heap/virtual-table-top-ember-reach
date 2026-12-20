@@ -26,7 +26,7 @@ describe('the live table page', () => {
         characters: [{ characterId: 'h1', canEdit: true, max: { armour: 9 }, state: { armour: 4, heatsinks: [] } }],
       }
       const game = { id: 'g1', gameSet: 'testset', members: [{ playerId: 'P', displayName: 'Ana', role: 'player', mine: true, character: { id: 'h1', name: 'Rook' } }] } as unknown as Game
-      render(<LiveTable game={game} table={{ live, error: null, connected: true, busy: false, change, end: vi.fn(async () => null) }} />)
+      render(<LiveTable game={game} table={{ live, error: null, connected: true, busy: false, logTick: 0, change, end: vi.fn(async () => null) }} />)
       expect(screen.getByLabelText('Rook Armour 4').textContent).toBe('4 / 9')
       fireEvent.click(screen.getByRole('button', { name: 'Raise Turn' }))
       expect(change).toHaveBeenCalledWith({ table: { turn: 4 } })

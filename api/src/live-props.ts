@@ -45,6 +45,8 @@ export interface LiveProp {
   colours: { id: string; label: string; worth: number; tint?: Tint }[]
   apart?: { id: string; label: string; tableTotal: number; tint?: Tint }
   worthLabel?: string
+  /** What the table log says of a character when this goes up, after their name (VTTER-88). Unset logs nothing. */
+  logGain?: string
 }
 
 /** How the app colours a token. The GameSet's, so the app's styles name none. */
@@ -60,7 +62,7 @@ const title = (id: string) => id[0].toUpperCase() + id.slice(1).replace(/-/g, ' 
 interface RawProp {
   id: string; label: string; type: string; max?: string; limit?: unknown; length?: unknown; options?: unknown; blank?: boolean
   start?: string; perPlayer?: unknown; writeBack?: string; colours?: unknown; apart?: { id: string; label: string; tableTotal: unknown; tint?: Tint }
-  worthLabel?: string
+  worthLabel?: string; logGain?: unknown
 }
 interface RawCharacterFile { leftPlay: { causes: { id: string; label: string }[] }; live: { properties: RawProp[] }; table: { properties: RawProp[] } }
 
@@ -92,6 +94,9 @@ function readProp(raw: RawProp, file: RawCharacterFile, where: string): LiveProp
   if (raw.writeBack === 'left-play' && raw.options !== 'leftPlay') throw new Error(`${at}: a left-play write-back takes the left-play causes`)
   if (raw.writeBack === 'tokens' && type !== 'tokens') throw new Error(`${at}: a tokens write-back needs tokens`)
   if (raw.start === 'carried' && raw.writeBack !== 'tokens') throw new Error(`${at}: only what is written back is carried`)
+  if (raw.logGain !== undefined && (typeof raw.logGain !== 'string' || !['count', 'list', 'set', 'flag'].includes(type))) {
+    throw new Error(`${at}: logGain is a line of words, on a count, list, set or flag`)
+  }
   return {
     id: raw.id,
     label: raw.label,
@@ -107,6 +112,7 @@ function readProp(raw: RawProp, file: RawCharacterFile, where: string): LiveProp
     colours,
     apart: raw.apart ? { id: raw.apart.id, label: raw.apart.label, tableTotal: num(raw.apart.tableTotal, 0, 'apart.tableTotal'), tint: raw.apart.tint } : undefined,
     worthLabel: raw.worthLabel,
+    logGain: raw.logGain as string | undefined,
   }
 }
 

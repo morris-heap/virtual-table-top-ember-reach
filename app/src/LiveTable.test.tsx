@@ -33,7 +33,7 @@ const game = {
     { playerId: 'EMBER-BBBBB', displayName: 'Ben', role: 'player', mine: false, character: { id: BEN_CHARACTER, name: 'Bryn', level: 1, ancestry: 'Human', calling: 'Anchor' } },
   ],
 } as unknown as Game
-const table = (live: LiveView, change = vi.fn(async () => {})): Live => ({ live, error: null, connected: true, busy: false, change, end: vi.fn(async () => null) })
+const table = (live: LiveView, change = vi.fn(async () => {})): Live => ({ live, error: null, connected: true, busy: false, logTick: 0, change, end: vi.fn(async () => null) })
 
 afterEach(cleanup)
 

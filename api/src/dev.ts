@@ -7,6 +7,7 @@ import { S3Client } from '@aws-sdk/client-s3'
 import { DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb'
 import { cognitoVerifier } from './auth.ts'
 import { DynamoChatStore } from './chat-store.ts'
+import { DynamoLogStore } from './log-store.ts'
 import { DynamoFriendStore } from './friend-store.ts'
 import { DynamoGameStore } from './game-store.ts'
 import { DynamoLiveStore } from './live-store.ts'
@@ -35,6 +36,7 @@ const mythos = new DynamoMythosStore(db, table)
 const games = new DynamoGameStore(db, table)
 const friends = new DynamoFriendStore(db, table)
 const chat = new DynamoChatStore(db, table)
+const log = new DynamoLogStore(db, table)
 const presence = new DynamoPresenceStore(db, table)
 // No WebSocket locally: the live state works over REST, and the app falls back to re-reading it every heartbeat.
 const live = { store: new DynamoLiveStore(db, table), nudge: async () => {}, socketUrl: null }
@@ -60,7 +62,7 @@ createServer(async (req, res) => {
   const hasBody = req.method !== 'GET' && req.method !== 'HEAD' && chunks.length > 0
   const out = await handle(
     new Request(`http://127.0.0.1:${PORT}${req.url}`, { method: req.method, headers, body: hasBody ? Buffer.concat(chunks) : undefined }),
-    { store, profiles, adventures, maps, sagas, mythos, games, friends, chat, presence, live, portraits, allowedOrigins, verifyToken },
+    { store, profiles, adventures, maps, sagas, mythos, games, friends, chat, presence, live, log, portraits, allowedOrigins, verifyToken },
   )
   res.writeHead(out.status, Object.fromEntries(out.headers.entries()))
   res.end(Buffer.from(await out.arrayBuffer()))

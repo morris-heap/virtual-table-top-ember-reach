@@ -18,7 +18,28 @@ export function threadKey(a: string, b: string): string {
   return `chat#${[a, b].sort().join('#')}`
 }
 
-const expiry = (now: Date, days: number) => Math.floor(now.getTime() / 1000) + days * DAY_SECONDS
+export const expiry = (now: Date, days: number) => Math.floor(now.getTime() / 1000) + days * DAY_SECONDS
+
+/**
+ * Count one message against the sender's cap for this minute, shared by friend chat and every Game's log. False once
+ * the cap is reached: the condition refuses the increment.
+ */
+export async function countSend(db: DynamoDBDocumentClient, table: string, from: string, now: Date): Promise<boolean> {
+  try {
+    await guard(() => db.send(new UpdateCommand({
+      TableName: table,
+      Key: { ownerId: `ratelimit#${from}`, id: `min#${Math.floor(now.getTime() / 60000)}` },
+      UpdateExpression: 'SET #kind = :k, #ttl = :ttl ADD #n :one',
+      ConditionExpression: 'attribute_not_exists(#n) OR #n < :max',
+      ExpressionAttributeNames: { '#kind': 'kind', '#ttl': 'ttl', '#n': 'count' },
+      ExpressionAttributeValues: { ':k': 'ratelimit', ':ttl': expiry(now, 1), ':one': 1, ':max': CHAT_LIMITS.maxPerMinute },
+    })))
+    return true
+  } catch (err) {
+    if (isConditionFailure(err)) return false
+    throw err
+  }
+}
 
 export class DynamoChatStore implements ChatStore {
   constructor(private db: DynamoDBDocumentClient, private table: string, private clock: () => Date = () => new Date()) {}
@@ -52,20 +73,7 @@ export class DynamoChatStore implements ChatStore {
     const now = this.clock()
     const at = now.toISOString()
 
-    // A sender's messages this minute. The condition refuses the increment once the cap is reached.
-    try {
-      await guard(() => this.db.send(new UpdateCommand({
-        TableName: this.table,
-        Key: { ownerId: `ratelimit#${from}`, id: `min#${Math.floor(now.getTime() / 60000)}` },
-        UpdateExpression: 'SET #kind = :k, #ttl = :ttl ADD #n :one',
-        ConditionExpression: 'attribute_not_exists(#n) OR #n < :max',
-        ExpressionAttributeNames: { '#kind': 'kind', '#ttl': 'ttl', '#n': 'count' },
-        ExpressionAttributeValues: { ':k': 'ratelimit', ':ttl': expiry(now, 1), ':one': 1, ':max': CHAT_LIMITS.maxPerMinute },
-      })))
-    } catch (err) {
-      if (isConditionFailure(err)) return null
-      throw err
-    }
+    if (!(await countSend(this.db, this.table, from, now))) return null
 
     const record: ChatMessageRecord = { id: newMessageId(now), from, text, createdAt: at }
     await guard(() => this.db.send(new UpdateCommand({
