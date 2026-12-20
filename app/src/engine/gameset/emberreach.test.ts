@@ -16,9 +16,10 @@ import materials from '../../../../data/materials.json'
 import creation from '../../../../data/creation.json'
 import { rollCheck } from '../dice.ts'
 import { readRoller } from '../roller.ts'
-import { act, newBattle, offers, setCondition } from './battle.ts'
+import { act, endLimit, newBattle, offers, read, setCondition } from './battle.ts'
 import { drawHand, playable, playCard, beginMember, startCards } from './cards.ts'
 import { loadGameSet } from './load.ts'
+import { Run } from './run.ts'
 import { openSpace } from './space.ts'
 import type { BattleState, LogEntry, Rng, Value } from './types.ts'
 
@@ -295,6 +296,66 @@ describe('played through the Ember deck', () => {
     const action = who === 'hero' ? { action: 'attack', target: 'foe' } : { action: 'foe-attack', target: 'hero' }
     const after = act(engine, state, openSpace, { entity: who, ...action }, rng).state
     expect(after.log.some((l) => l.kind === 'action' && l.entity === who)).toBe(true)
+  })
+})
+
+describe('Heat from Wounds and legendary moments (core rules §6.6 and §6.11, VTTER-185)', () => {
+  const offered = (state: BattleState) => offers(engine, state, openSpace, 'hero').map((o) => o.action)
+  const use = (state: BattleState, action: string) => act(engine, state, openSpace, { entity: 'hero', action }, faces()).state
+  const hero = (state: BattleState) => of(state, 'hero')
+  const foeHits = (state: BattleState, rng: Rng) =>
+    act(engine, state, openSpace, { entity: 'foe', action: 'foe-attack', target: 'hero' }, rng).state
+  const wounded = [{ attribute: 'grace' }]
+
+  it('takes a chip for a Wound, up to the cap in tokens.json', () => {
+    const tokens = shipped.gameSets.emberreach.tokens
+    for (let level = 1; level <= 10; level++) {
+      const cap = tokens.cap.base + level * tokens.cap.perLevel
+      expect(read(engine, fight('hero', { hero: { level } }), openSpace, 'hero', 'chipCap')).toBe(cap)
+    }
+    const hit = (chips: number) => hero(foeHits(fight('foe', { hero: { grit: 0, chips }, foeRow: 'drift-raider' }),
+      faces([2, 20], [1, 4], [1, 4], [1, 6]))).values.chips
+    expect(hit(0)).toBe(1)
+    expect(hit(5)).toBe(6)
+    expect(hit(6)).toBe(6)
+  })
+
+  it('gives the called shot a Plunder, once per scene, on the next Test only', () => {
+    const called = use(fight('hero', { foe: { grit: 200 } }), 'call-your-shot')
+    expect(hero(called).values.called).toBe(true)
+    const swung = act(engine, called, openSpace, { entity: 'hero', action: 'attack', target: 'foe' }, faces([5, 20], [3, 4])).state
+    expect(rolls(swung).map((r) => r.dice)).toEqual([[5], [3]])
+    expect(hero(swung).values.called).toBe(false)
+    expect(offered(swung)).not.toContain('call-your-shot')
+    expect(offered(endLimit(swung, 'scene'))).toContain('call-your-shot')
+  })
+
+  it('can be called for a dodge, on the foe’s turn', () => {
+    const called = use(fight('foe', { foeRow: 'drift-raider' }), 'call-your-shot')
+    const after = foeHits(called, faces([12, 20], [1, 4]))
+    expect(rolls(after)).toHaveLength(2)
+    expect(hero(after).values.called).toBe(false)
+  })
+
+  it('ignores Wound Perils on an Oath Surge, once per session', () => {
+    const surged = use(fight('foe', { hero: { wounds: wounded }, foeRow: 'drift-raider' }), 'oath-surge')
+    // Only the d20 rolls: the Grace Wound gives no Peril.
+    expect(rolls(foeHits(surged, faces([12, 20])))).toHaveLength(1)
+    expect(offered(endLimit(surged, 'scene'))).not.toContain('oath-surge')
+    expect(draft.actions['oath-surge'].limit).toEqual({ count: 1, per: 'session' })
+  })
+
+  it('ends the Surge with the round', () => {
+    const state = use(fight('hero', { hero: { wounds: wounded } }), 'oath-surge')
+    expect(hero(state).conditions).toEqual([{ name: 'surging', carried: {}, until: 'end-of-round' }])
+    const run = new Run(engine, state, openSpace, faces())
+    run.emit('end-of-round', run.entity('hero'))
+    expect(hero(run.state).conditions).toEqual([])
+  })
+
+  it('refuses a Surge while carrying an Oathbreak', () => {
+    expect(offered(fight('hero', { hero: { oathbreaks: 1 } }))).not.toContain('oath-surge')
+    expect(draft.tables.hero.properties.oathbreaks.max).toBe(core.oathbreaks.max)
   })
 })
 

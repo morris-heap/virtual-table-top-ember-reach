@@ -18,9 +18,9 @@ export const ROLL_TYPES = ['add-and-beat', 'result-bands', 'dice-pool', 'roll-un
 export const MODIFIER_OPS = ['add', 'set', 'at-least', 'at-most', 'extra-dice', 'keep', 'die-floor'] as const
 export const TIME_UNITS = ['round', 'minute', 'hour', 'day'] as const
 /** When an action can be taken. Left out, it is taken on your own turn. */
-export const TIMINGS = ['own-turn', 'off-turn', 'downtime', 'exploration'] as const
+export const TIMINGS = ['own-turn', 'off-turn', 'any-time', 'downtime', 'exploration'] as const
 /** What a use limit counts per. Any other value must be an event the rule lists. */
-export const LIMIT_PER = ['turn', 'round', 'battle', 'scene', 'rest', 'day'] as const
+export const LIMIT_PER = ['turn', 'round', 'battle', 'scene', 'session', 'rest', 'day'] as const
 /** Turn orders the app has built, or will. */
 export const TURN_ORDERS = ['side-phases', 'initiative', 'free'] as const
 /** Events an action economy refreshes on, beyond the ones a rule lists. */

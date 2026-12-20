@@ -1,7 +1,7 @@
 // The state behind the Test roller's tokens (VTTER-217): one character's, on this device only, run by the same token
 // rules as the live table (api/src/tokens.ts).
 import { useState } from 'react'
-import { applyTokens, bagLeft, emptyPot, type Counts, type TokenAction, type TokenTable, type TokensDef } from '../../api/src/tokens.ts'
+import { applyTokens, bagLeft, earnedTokens, emptyPot, type Counts, type TokenAction, type TokenTable, type TokensDef } from '../../api/src/tokens.ts'
 import { tokenCount } from './engine/live.ts'
 
 /** The one hand on this device. */
@@ -35,8 +35,14 @@ export function useTokens(def: TokensDef | undefined) {
       if (tokenCount(def.prop, mine) >= cap || !left[colour]) return t
       return { ...t, held: { [ME]: { ...mine, [colour]: (mine[colour] ?? 0) + 1 } } }
     })
+  /** What a rise in a property earns, such as one more Wound. */
+  const earn = (property: string) =>
+    setTable(t => {
+      const out = earnedTokens(def, {}, { [property]: 1 }, ME, { held: t.held, caps: full.caps, extra: t.extra })
+      return { ...t, held: { [ME]: out.held } }
+    })
   return {
-    def, id: ME, held, bag, cap, level, setLevel, act, gain, error, pot: table.pot,
+    def, id: ME, earn, held, bag, cap, level, setLevel, act, gain, error, pot: table.pot,
     // A bet on a colour you no longer hold is off.
     betting: (held[betting] ?? 0) > 0 ? betting : '', setBetting,
   }

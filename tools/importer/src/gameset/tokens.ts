@@ -41,7 +41,7 @@ export function checkTokens(file: unknown, context: TokensContext, say: Say): vo
   }
   const unique = (ids: unknown[], at: string) => { if (new Set(ids).size !== ids.length) say(at, 'an id is listed twice') }
 
-  keys('', file, ['property', 'pot', 'colours', 'apart', 'bag', 'sessionDraw', 'cap', 'gain', 'spend', 'bet', 'allIn', 'gamble', 'menu', 'villainMenu', 'loot', 'session'])
+  keys('', file, ['property', 'pot', 'colours', 'apart', 'bag', 'sessionDraw', 'cap', 'gain', 'onGain', 'spend', 'bet', 'allIn', 'gamble', 'menu', 'villainMenu', 'loot', 'session'])
 
   const colours = list(file.colours, 'colours').map((v, n) => {
     const c = object(v, `colours.${n}`, ['id', 'label', 'worth', 'tint'])
@@ -80,6 +80,14 @@ export function checkTokens(file: unknown, context: TokensContext, say: Say): vo
     colour(g.colour, `gain.${n}.colour`)
     text(g.label, `gain.${n}.label`)
   })
+  const onGain = file.onGain === undefined ? [] : list(file.onGain, 'onGain').map((v, n) => {
+    const g = object(v, `onGain.${n}`, ['property', 'colour', 'label'])
+    text(g.property, `onGain.${n}.property`)
+    colour(g.colour, `onGain.${n}.colour`)
+    text(g.label, `onGain.${n}.label`)
+    return g.property
+  })
+  unique(onGain, 'onGain')
   const spend = object(file.spend, 'spend', ['label', 'items'])
   text(spend.label, 'spend.label')
   unique(list(spend.items, 'spend.items').map((v, n) => {
@@ -142,6 +150,12 @@ export function checkTokens(file: unknown, context: TokensContext, say: Say): vo
     if ((isObject(prop.apart) ? prop.apart.id : undefined) !== apart) say('property', 'the property\'s "apart" isn\'t this one: point it at "./tokens.json#apart"')
     const sheet = isObject(context.sheet) && isObject(context.sheet.maxima) ? context.sheet.maxima : undefined
     if (sheet && prop.max !== undefined && sheet[prop.max as string] === undefined) say('property', `sheet.json has no maximum "${String(prop.max)}"`)
+  }
+
+  for (const id of onGain) {
+    if (!properties('live').some((p) => p.id === id && ['count', 'list', 'set'].includes(String(p.type)))) {
+      say('onGain', `no live count, list or set "${String(id)}" in character.json`)
+    }
   }
 
   const roller = isObject(context.roller) ? context.roller : {}

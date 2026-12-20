@@ -29,6 +29,9 @@ export default function TokenPanel({ tokens, bets }: { tokens: RollerTokens; bet
         {def.gain.map(g => (
           <button key={g.colour} type="button" disabled={count >= cap || !tokens.bag[g.colour]} onClick={() => act({ action: 'gain', characterId, colour: g.colour })}>{g.label}</button>
         ))}
+        {def.onGain?.map(g => (
+          <button key={g.property} type="button" disabled={count >= cap || !tokens.bag[g.colour]} onClick={() => tokens.earn(g.property)}>{g.label}</button>
+        ))}
       </div>
       {stakes.length > 0 && (
         <fieldset className="dcs">

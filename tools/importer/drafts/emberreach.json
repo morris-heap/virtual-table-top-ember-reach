@@ -2,7 +2,7 @@
   "gameSet": "emberreach",
   "version": "0.33.0",
   "notes": [
-    { "text": "A draft of one attack and one dodge as tables (VTTER-134), from core rules §2 and §6.4 to §6.6, with one effect of each kind applied by hand (VTTER-176): a spell, a talent and a Threadweave Trick, Technique and Ignited Feat. Not published: it is not playable on its own." }
+    { "text": "A draft of one attack and one dodge as tables (VTTER-134), from core rules §2 and §6.4 to §6.6, with one effect of each kind applied by hand (VTTER-176): a spell, a talent and a Threadweave Trick, Technique and Ignited Feat. Also Heat from a Wound (§6.6) and the legendary moments (§6.11, VTTER-185). Not published: it is not playable on its own." }
   ],
   "playedFrom": ["adventure"],
   "gm": "required",
@@ -55,6 +55,10 @@
         "perils": { "type": "int", "min": 0, "default": 0, "live": true },
         "ember": { "type": "int", "min": 0, "default": 0, "live": true },
         "chips": { "type": "int", "min": 0, "default": 0, "live": true },
+        "level": { "type": "int", "min": 1, "max": 10, "default": 1 },
+        "chipCap": { "type": "formula", "value": "5 + level" },
+        "oathbreaks": { "type": "int", "min": 0, "max": 3, "default": 0, "live": true },
+        "called": { "type": "boolean", "default": false, "live": true },
         "sparkStage": { "type": "int", "min": 0, "max": 3, "default": 0 }
       },
       "rows": { "custom": {} }
@@ -87,8 +91,16 @@
     "dodge": { "type": "add-and-beat", "dice": "d20", "add": "dodge", "against": "actor.attackDc" },
     "threadweave": { "type": "add-and-beat", "dice": "d20", "add": "grace + sparkStage", "against": "target.defense" }
   },
-  "conditions": { "down": {}, "countered": {} },
+  "conditions": { "down": {}, "countered": {}, "surging": {} },
   "effects": {
+    "call-your-shot": [
+      { "do": "set", "property": "called", "value": true },
+      { "do": "note", "text": "Call your shot: name your technique and describe it. Your next Test gets a Plunder." }
+    ],
+    "oath-surge": [
+      { "do": "apply", "condition": "surging", "until": "end-of-round" },
+      { "do": "note", "text": "Oath Surge: your Oath is on the line. Ignore the Perils from your Wounds until the end of the round." }
+    ],
     "mend-wounds": [
       { "do": "note", "text": "Mend Wounds: an ally in reach recovers 2d6 + your Spirit in Grit." }
     ],
@@ -102,9 +114,10 @@
       { "do": "note", "text": "Bind: make a Spark Test against the Resolve of a foe in Near. On a hit it is Grabbed in threads (escape DC 10 + your Grace + stage). You take a Peril from Numbness." }
     ],
     "bind-the-ember": [
-      { "do": "set", "as": "net", "value": "plunders - perils - count(wounds, 'attribute', 'grace') - 1 - if(has(countered), 1, 0)" },
+      { "do": "set", "as": "net", "value": "plunders + if(called, 1, 0) - perils - if(has(surging), 0, count(wounds, 'attribute', 'grace')) - 1 - if(has(countered), 1, 0)" },
       { "do": "set", "as": "die", "value": "if(abs(net) == 1, 'd4', if(abs(net) == 2, 'd6', 'd8'))" },
       { "do": "roll", "check": "threadweave", "as": "r", "by": "player" },
+      { "do": "set", "property": "called", "value": false, "when": "called" },
       { "do": "roll", "dice": "die", "as": "swing", "when": "net != 0", "by": "player" },
       { "do": "set", "as": "margin", "value": "r.margin + if(net == 0, 0, if(net > 0, swing, -swing))" },
       { "do": "set", "as": "clean", "value": "r.natural == 20 or (r.natural != 1 and margin >= 0)" },
@@ -114,9 +127,10 @@
       { "do": "note", "text": "Bind the Ember misses: the foe is Rooted until the end of its next turn.", "when": "not clean and not glancing" }
     ],
     "attack": [
-      { "do": "set", "as": "net", "value": "plunders - perils - count(wounds, 'attribute', attackAttribute)" },
+      { "do": "set", "as": "net", "value": "plunders + if(called, 1, 0) - perils - if(has(surging), 0, count(wounds, 'attribute', attackAttribute))" },
       { "do": "set", "as": "die", "value": "if(abs(net) == 1, 'd4', if(abs(net) == 2, 'd6', 'd8'))" },
       { "do": "roll", "check": "attack", "as": "r", "by": "player" },
+      { "do": "set", "property": "called", "value": false, "when": "called" },
       { "do": "roll", "dice": "die", "as": "swing", "when": "net != 0", "by": "player" },
       { "do": "set", "as": "margin", "value": "r.margin + if(net == 0, 0, if(net > 0, swing, -swing))" },
       { "do": "set", "as": "critical", "value": "r.natural == 20" },
@@ -137,9 +151,10 @@
       { "do": "set", "property": "grit", "value": "max(0, grit - amount)" }
     ],
     "dodge": [
-      { "do": "set", "as": "net", "value": "plunders - perils - count(wounds, 'attribute', 'grace')" },
+      { "do": "set", "as": "net", "value": "plunders + if(called, 1, 0) - perils - if(has(surging), 0, count(wounds, 'attribute', 'grace'))" },
       { "do": "set", "as": "die", "value": "if(abs(net) == 1, 'd4', if(abs(net) == 2, 'd6', 'd8'))" },
       { "do": "roll", "check": "dodge", "as": "r", "by": "player" },
+      { "do": "set", "property": "called", "value": false, "when": "called" },
       { "do": "roll", "dice": "die", "as": "swing", "when": "net != 0", "by": "player" },
       { "do": "set", "as": "margin", "value": "r.margin + if(net == 0, 0, if(net > 0, swing, -swing))" },
       { "do": "set", "as": "critical", "value": "r.natural == 1" },
@@ -158,7 +173,8 @@
     ],
     "wound": [
       { "do": "roll", "as": "r", "dice": "1d6", "by": "player" },
-      { "do": "add", "property": "wounds", "row": { "attribute": "if(r == 1, 'might', if(r == 2, 'grace', if(r == 3, 'wits', if(r == 4, 'lore', if(r == 5, 'spirit', 'presence')))))" } }
+      { "do": "add", "property": "wounds", "row": { "attribute": "if(r == 1, 'might', if(r == 2, 'grace', if(r == 3, 'wits', if(r == 4, 'lore', if(r == 5, 'spirit', 'presence')))))" } },
+      { "do": "add", "property": "chips", "value": 1, "when": "chips < chipCap" }
     ],
     "down": [
       { "do": "apply", "condition": "down", "when": "not has(down)" }
@@ -179,6 +195,20 @@
       "grantedBy": "basic",
       "when": "self.side == 'foes' and target.side == 'characters'",
       "steps": [{ "do": "apply", "effect": "dodge", "target": "target" }]
+    },
+    "call-your-shot": {
+      "grantedBy": "basic",
+      "timing": "any-time",
+      "when": "self.side == 'characters' and not called and not has(down)",
+      "limit": { "count": 1, "per": "scene" },
+      "effect": "call-your-shot"
+    },
+    "oath-surge": {
+      "grantedBy": "basic",
+      "timing": "any-time",
+      "when": "self.side == 'characters' and oathbreaks == 0 and not has(surging) and not has(down)",
+      "limit": { "count": 1, "per": "session" },
+      "effect": "oath-surge"
     },
     "mend-wounds": {
       "traits": ["spell"],

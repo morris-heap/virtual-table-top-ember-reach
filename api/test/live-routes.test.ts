@@ -440,13 +440,13 @@ describe('POST /games/:id/live/end: the write-back (decision 2026-12-06, point 7
     const r = await w.call('POST', `/games/${G1}/live/end`, GM, { rev: 2 })
     expect(r.status).toBe(200)
     expect(r.body.characters).toEqual([
-      { characterId: ANA_CHARACTER, name: 'Ash', changes: [{ property: 'wounds', gained: 1, lost: 0 }, { property: 'supplyDie', steps: 1 }] },
+      { characterId: ANA_CHARACTER, name: 'Ash', changes: [{ property: 'wounds', gained: 1, lost: 0 }, { property: 'supplyDie', steps: 1 }, { property: 'chips', gained: 1, lost: 0 }] },
       { characterId: BEN_CHARACTER, name: 'Bryn', changes: [{ property: 'leftPlay', leftPlay: 'lost-to-chaos' }] },
     ])
     const ash = w.characters.get(`${ANA}/${ANA_CHARACTER}`)!
     expect(ash.wounds).toEqual(['Might'])
     expect(ash.supplyDie).toBe('d6')
-    expect(ash.lastWriteBack).toMatchObject({ game: G1, changes: [{ property: 'wounds', gained: 1 }, { property: 'supplyDie', steps: 1 }] })
+    expect(ash.lastWriteBack).toMatchObject({ game: G1, changes: [{ property: 'wounds', gained: 1 }, { property: 'supplyDie', steps: 1 }, { property: 'chips', gained: 1 }] })
     expect(w.characters.get(`${BEN}/${BEN_CHARACTER}`)!.leftPlay).toMatchObject({ cause: 'lost-to-chaos' })
     // The table starts again from the sheets: Grit back to its maximum, conditions gone, the Wound carried on the sheet.
     expect(r.body.live.rev).toBe(3)
@@ -623,6 +623,34 @@ describe('POST /games/:id/live: tokens (VTTER-217)', () => {
   })
 })
 
+describe('a Wound Stokes Heat at the table (VTTER-185, §6.6)', () => {
+  const set = (w: ReturnType<typeof world>, rev: number, values: object) =>
+    w.call('POST', `/games/${G1}/live`, ANA, { rev, character: { id: ANA_CHARACTER, set: values } })
+  const chips = (body: { characters: { characterId: string; state: { chips: Record<string, number> } }[] }) =>
+    body.characters.find(h => h.characterId === ANA_CHARACTER)!.state.chips
+  const [rule] = tokens.onGain
+
+  it('gives one token of the GameSet’s colour for each Wound taken, a blank one included, and logs it', async () => {
+    const w = world()
+    const r = await set(w, 0, { wounds: ['', 'Might'] })
+    expect(chips(r.body)[rule!.colour]).toBe(2)
+    expect(w.logLines()).toEqual(['Ash took a Wound', 'Ash: Stoke 1', 'Ash: Stoke 1'])
+    // Filling in the blank is no new Wound, and healing takes nothing back.
+    expect(chips((await set(w, 1, { wounds: ['Grace', 'Might'] })).body)[rule!.colour]).toBe(2)
+    expect(chips((await set(w, 2, { wounds: [] })).body)[rule!.colour]).toBe(2)
+  })
+
+  it('stops at the chip cap', async () => {
+    const w = world()
+    const cap = tokens.cap.base + tokens.cap.perLevel
+    await set(w, 0, { chips: { [rule!.colour]: cap } })
+    const r = await set(w, 1, { wounds: ['Might'] })
+    expect(r.status).toBe(200)
+    expect(chips(r.body)[rule!.colour]).toBe(cap)
+    expect(w.logLines()).toEqual(['Ash took a Wound'])
+  })
+})
+
 describe('the table log (VTTER-88)', () => {
   const post = (w: ReturnType<typeof world>, who: string, rev: number, tokens: object) => w.call('POST', `/games/${G1}/live`, who, { rev, tokens })
   const say = (w: ReturnType<typeof world>, who: string, text: unknown, game = G1) => w.call('POST', `/games/${game}/log`, who, { text })
@@ -696,7 +724,7 @@ describe('the table log (VTTER-88)', () => {
     await set(0, { grit: 1 })
     await set(1, { wounds: ['Might'] })
     await set(2, { wounds: [] })
-    expect(w.logLines()).toEqual(['Ash took a Wound'])
+    expect(w.logLines()).toEqual(['Ash took a Wound', 'Ash: Stoke 1'])
   })
 
   it('records the end of the adventure', async () => {
