@@ -710,9 +710,11 @@ describe('the table log (VTTER-88)', () => {
     const w = world()
     await post(w, GM, 0, { action: 'session' })
     expect(w.logLines()[0]).toMatch(/Ash drew \d.*Bryn drew \d/)
-    await post(w, ANA, 1, { action: 'bet', characterId: ANA_CHARACTER, colour: 'white', result: 'lost' })
+    // The draw is random and may deal Ash no white, so hand Ash the one to bet.
+    await w.call('POST', `/games/${G1}/live`, ANA, { rev: 1, character: { id: ANA_CHARACTER, set: { chips: { white: 1 } } } })
+    await post(w, ANA, 2, { action: 'bet', characterId: ANA_CHARACTER, colour: 'white', result: 'lost' })
     expect(w.logLines()[1]).toBe('Ash: Bet (white) lost to Dread')
-    const staged = await w.call('POST', `/games/${G1}/live`, GM, { rev: 2, stage: { sceneId: 'caught-in-the-drift', mapId: null } })
+    const staged = await w.call('POST', `/games/${G1}/live`, GM, { rev: 3, stage: { sceneId: 'caught-in-the-drift', mapId: null } })
     expect(staged.status).toBe(200)
     expect(w.logLines().at(-1)).toBe('The stage changed')
     expect(w.logLines().join()).not.toContain('caught-in-the-drift')
