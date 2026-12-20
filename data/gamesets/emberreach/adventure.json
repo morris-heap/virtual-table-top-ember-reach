@@ -18,7 +18,7 @@
       { "id": "defense", "label": "Defense", "type": "number", "min": 1, "max": 200, "default": 12 },
       { "id": "grit", "label": "Grit", "type": "number", "min": 1, "max": 1000, "default": 9 },
       { "id": "attackDc", "label": "Attack DC", "type": "number", "min": 1, "max": 200, "default": 12 },
-      { "id": "damage", "label": "Damage", "type": "text", "max": 200, "default": "5" },
+      { "id": "damage", "label": "Damage", "type": "text", "max": 200, "default": "2d4" },
       { "id": "willDc", "label": "Will DC", "type": "number", "min": 1, "max": 200, "optional": true },
       { "id": "resolve", "label": "Resolve", "type": "number", "min": 1, "max": 200, "optional": true },
       { "id": "moves", "label": "Moves", "type": "text", "max": 200, "default": "2" },

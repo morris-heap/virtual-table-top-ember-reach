@@ -83,10 +83,23 @@ describe('the Emberreach draft', () => {
     expect(checkDefinition(definition(), { materials: ids }).problems).toEqual([])
   })
 
-  it('has the weapons of /data that roll a die', () => {
-    for (const [id, row] of Object.entries(draft.tables.weapons.rows)) {
+  it('has every weapon of /data, its two-handed die with it', () => {
+    const rows = Object.entries(draft.tables.weapons.rows)
+    expect(rows.map(([id]) => id).sort()).toEqual(character.weapons.map((w) => w.id).sort())
+    for (const [id, row] of rows) {
       const weapon = character.weapons.find((w) => w.id === id)!
-      expect(row).toEqual({ die: weapon.die, might: weapon.might, grace: weapon.grace, skill: weapon.skill })
+      // Unarmed has no die in /data: it deals 1 + Might, which a one-sided die says.
+      const die = weapon.die || 'd1'
+      expect(row).toEqual({ die, twoHandedDie: weapon.twoHandedDie ?? die, might: weapon.might, grace: weapon.grace, skill: weapon.skill })
+    }
+  })
+
+  it('has the die ladder of the combat simulator', () => {
+    const name = (d: { n: number; sides: number }) => `${d.n === 1 ? '' : d.n}d${d.sides}`
+    for (const [die, row] of Object.entries(draft.tables['die-ladder'].rows)) {
+      if (die === 'd1') continue
+      const sides = Number(die.slice(1))
+      expect([die, row.one, row.two]).toEqual([die, name(sim.stepDie(sides, 1)), name(sim.stepDie(sides, 2))])
     }
   })
 
@@ -356,6 +369,79 @@ describe('Heat from Wounds and legendary moments (core rules §6.6 and §6.11, V
   it('refuses a Surge while carrying an Oathbreak', () => {
     expect(offered(fight('hero', { hero: { oathbreaks: 1 } }))).not.toContain('oath-surge')
     expect(draft.tables.hero.properties.oathbreaks.max).toBe(core.oathbreaks.max)
+  })
+})
+
+describe('dice damage (core rules §6.4 and §7.1, VTTER-219)', () => {
+  const tough = { grit: 500 }
+  const holding = (names: string[], state: BattleState) =>
+    names.reduce((at, name) => setCondition(engine, at, openSpace, 'hero', name, true, faces()).state, state)
+  const swing = (state: BattleState, rng: Rng, action = 'attack') =>
+    lost(act(engine, state, openSpace, { entity: 'hero', action, target: 'foe' }, rng).state, 'foe', tough.grit)
+  const armed = (hero: Record<string, Value> = {}) => fight('hero', { hero: { might: 2, ...hero }, foe: tough })
+
+  it('explodes a chain of highest faces when something says so', () => {
+    expect(swing(armed({ exploding: true }), faces([12, 20], [8, 8], [8, 8], [3, 8]))).toBe(21)
+    expect(swing(armed(), faces([12, 20], [8, 8]))).toBe(10)
+    for (const condition of ['combo-exploding', 'combo-chaos']) {
+      expect(swing(holding([condition], armed()), faces([12, 20], [8, 8], [1, 8]))).toBe(11)
+    }
+  })
+
+  it('doubles a critical after the Strong success die, explosions and all', () => {
+    // (8 + 1 + 4 + 2) × 2
+    expect(swing(armed({ exploding: true }), faces([20, 20], [8, 8], [1, 8], [4, 8]))).toBe(30)
+  })
+
+  it.each([
+    ['Kindled', 1, [[5, 8]], 7],
+    ['Burning', 2, [[9, 10]], 11],
+    ['Ignited', 3, [[11, 12]], 13],
+  ] as [string, number, [number, number][], number][])('steps the die for a %s Spark in the attack', (_, sparkStage, dice, dealt) => {
+    expect(swing(armed({ sparkStage }), faces([12, 20], ...dice), 'spark-attack')).toBe(dealt)
+  })
+
+  it('steps the die only when the Spark is part of the attack', () => {
+    expect(swing(armed({ sparkStage: 3 }), faces([12, 20], [5, 8]))).toBe(7)
+    const after = act(engine, armed({ sparkStage: 3 }), openSpace, { entity: 'hero', action: 'spark-attack', target: 'foe' }, faces([12, 20], [1, 12])).state
+    expect(of(after, 'hero').conditions).toEqual([])
+  })
+
+  it('rolls two dice once the ladder reaches them', () => {
+    expect(swing(armed({ weapon: 'heavy', sparkStage: 2 }), faces([12, 20], [5, 6], [4, 6]), 'spark-attack')).toBe(11)
+  })
+
+  it('uses the two-handed die of a versatile weapon, and 1 + Might unarmed', () => {
+    expect(swing(armed({ twoHanded: true }), faces([12, 20], [10, 10]))).toBe(12)
+    expect(swing(armed({ weapon: 'unarmed' }), faces([12, 20], [1, 1]))).toBe(3)
+  })
+
+  it('Stokes a chip on a Strong success, up to the cap', () => {
+    const chips = (d20: number, have: number, ...dice: [number, number][]) =>
+      of(attack(faces([d20, 20], ...dice), { hero: { chips: have }, foe: tough }), 'hero').values.chips
+    expect(chips(19, 0, [1, 8], [1, 8])).toBe(1)
+    expect(chips(12, 0, [1, 8])).toBe(0)
+    expect(chips(19, 6, [1, 8], [1, 8])).toBe(6)
+  })
+
+  it('averages about 66 on the §6.14 Aces combo of Hearts and Clubs', () => {
+    const state = holding(['combo-hearts-a', 'combo-exploding'], armed())
+    const rng = sim.makeRng(7)
+    let total = 0
+    const runs = 4000
+    for (let i = 0; i < runs; i++) {
+      let first = true
+      // The Clubs row makes the roll a natural 20.
+      total += swing(state, () => (first ? ((first = false), face(20, 20)) : rng()))
+    }
+    expect(Math.abs(total / runs - 66)).toBeLessThan(2)
+  })
+
+  it('explodes a foe’s blow only on a Dread gamble', () => {
+    const taken = (foe: Record<string, Value>, ...dice: [number, number][]) =>
+      lost(dodge(faces([2, 20], ...dice), { hero: { grit: 100 }, foeRow: 'drift-raider', foe }), 'hero', 100)
+    expect(taken({}, [4, 4], [4, 4])).toBe(8)
+    expect(taken({ dreadGambled: true }, [4, 4], [4, 4], [4, 4], [1, 4], [2, 4])).toBe(15)
   })
 })
 

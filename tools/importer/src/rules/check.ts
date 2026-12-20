@@ -44,7 +44,7 @@ const COMMON = ['do', 'target', 'when']
 const STEP_KEYS: Record<(typeof ACTIONS)[number], string[]> = {
   set: ['property', 'as', 'value'],
   add: ['property', 'value', 'row'],
-  roll: ['as', 'dice', 'check', 'add', 'by', 'area', 'into'],
+  roll: ['as', 'dice', 'check', 'add', 'by', 'area', 'into', 'explode'],
   pick: ['from', 'bands', 'table'],
   apply: ['effect', 'condition', 'feature', 'until', 'amount', 'with', 'for', 'area'],
   remove: ['condition', 'feature', 'property', 'row'],
@@ -385,6 +385,7 @@ export function checkRule(rule: unknown, outside: Outside = {}): Checked {
             if (!known(checks, name) && !outside.checks?.includes(name)) say(here, `no DiceCheck "${name}"`)
           }
           if (step.add !== undefined) formula(`${here}.add`, step.add)
+          if (step.explode !== undefined) formula(`${here}.explode`, step.explode)
           if (step.area !== undefined) area(`${here}.area`, step.area)
           if (step.as !== undefined && !isName(step.as)) say(here, '"as" must be a name')
           if (step.by !== undefined && step.by !== 'player' && step.by !== 'gm') say(here, '"by" must be player or gm')

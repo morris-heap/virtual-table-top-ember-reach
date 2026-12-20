@@ -194,6 +194,14 @@ export class Run {
       case 'arc': return this.space.arc(this.state, entityArg(args[0]!), entityArg(args[1]!))
       case 'sees': return this.space.sees(this.state, entityArg(args[0]!), entityArg(args[1]!))
       case 'terrain': return this.space.terrain(this.state, entityArg(args[0]!), String(this.walk(args[1]!, ctx)))
+      case 'lookup': {
+        const [table, row, column] = args
+        // lookup(table, row, column): one cell. A column the row leaves out reads as its default.
+        if (column && table!.kind === 'name' && this.engine.tables[table!.name]) {
+          return this.cell(table!.name, String(this.walk(row!, ctx)), String(this.walk(column, ctx)))
+        }
+        break
+      }
       case 'count': {
         const list = this.walk(args[0]!, ctx)
         if (!Array.isArray(list)) throw new RuleError('count() reads a list')
@@ -495,6 +503,8 @@ export class Run {
     }
     count = Math.max(0, count)
 
+    // A die on its highest face adds another when the step says it explodes. A one-sided die always would.
+    const explodes = step.explode !== undefined && sides > 1 && this.truthy(String(step.explode), ctx)
     const dice: number[] = []
     let again = 0
     for (let i = 0; i < count; i++) {
@@ -502,7 +512,7 @@ export class Run {
       const face = this.die(sides)
       dice.push(face)
       // A die showing `again` adds another die, which can do the same.
-      if (check?.again !== undefined && face >= check.again) {
+      if ((check?.again !== undefined && face >= check.again) || (explodes && face === sides)) {
         again++
         count++
       }

@@ -35,6 +35,8 @@ export interface Migrations {
   foes?: Record<string, { name: string; lines: Record<string, string | null>; texts?: Record<string, Renames> }>
   /** Lines translated on any foe, whatever its name. */
   anyFoe?: Renames
+  /** Text fields translated on any foe, by field, after its own block's: exact matches only (VTTER-219). */
+  anyFoeTexts?: Record<string, Renames>
   /** The Attributes a foe or NPC may have been saved without: each missing one is 0 (VTTER-180). */
   foeAttributes?: string[]
 }
@@ -104,7 +106,7 @@ export function renamedFoe(name: string, gameSet?: unknown): string {
  * equal our old text. A line the new block no longer has is dropped.
  */
 export function migrateFoe<T extends object>(foe: T, gameSet?: unknown): T {
-  const { foes, anyFoe } = migrationsOf(gameSet)
+  const { foes, anyFoe, anyFoeTexts } = migrationsOf(gameSet)
   const out = { ...foe } as Record<string, unknown>
   const entry = typeof out.name === 'string' ? lookup(foes, out.name) : undefined
   const line = (text: unknown) => {
@@ -118,6 +120,10 @@ export function migrateFoe<T extends object>(foe: T, gameSet?: unknown): T {
   }
   if (entry) out.name = entry.name
   for (const [field, values] of Object.entries(entry?.texts ?? {})) {
+    const text = out[field]
+    if (typeof text === 'string') out[field] = lookup(values, text) ?? text
+  }
+  for (const [field, values] of Object.entries(anyFoeTexts ?? {})) {
     const text = out[field]
     if (typeof text === 'string') out[field] = lookup(values, text) ?? text
   }

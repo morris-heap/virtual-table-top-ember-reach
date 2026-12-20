@@ -146,3 +146,27 @@ describe('trayScale', () => {
     expect(trayScale(500)).toBe(TRAY_MAX_SCALE)
   })
 })
+
+describe('exploding dice in the tray (VTTER-219)', () => {
+  const dice = expandPool({ ...emptyPool(), d8: 1 })
+  const shows = (value: number) => new Map([[dice[0].id, { value, cocked: false }]])
+
+  it('marks a die on its highest face', () => {
+    expect(summarize(dice, shows(8)).entries[0].highest).toBe(dice[0].id)
+    expect(summarize(dice, shows(7)).entries[0].highest).toBeUndefined()
+  })
+
+  it('adds what the die showed before to what it shows now', () => {
+    const out = summarize(dice, shows(3), new Map([[dice[0].id, [8, 8]]]))
+    expect(out.total).toBe(19)
+    expect(out.entries[0].detail).toBe('8 + 8 + 3')
+  })
+
+  it('counts a d10 showing 0 as its highest face, and never marks a d100', () => {
+    const ten = expandPool({ ...emptyPool(), d10: 1 })
+    expect(summarize(ten, new Map([[ten[0].id, { value: 0, cocked: false }]])).entries[0].highest).toBe(ten[0].id)
+    const hundred = expandPool({ ...emptyPool(), d100: 1 })
+    const results = new Map(hundred.map(d => [d.id, { value: 0, cocked: false }]))
+    expect(summarize(hundred, results).entries[0].highest).toBeUndefined()
+  })
+})

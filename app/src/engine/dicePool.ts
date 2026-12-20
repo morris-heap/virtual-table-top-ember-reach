@@ -92,6 +92,8 @@ export interface Entry {
   cocked: boolean
   /** Ids of the cocked dice, for re-throwing. */
   cockedIds: string[]
+  /** The die's id when it rests on its highest face, so it can be rolled again and added. A d100 never does. */
+  highest?: string
 }
 
 export interface Summary {
@@ -102,8 +104,13 @@ export interface Summary {
   complete: boolean
 }
 
-/** Turn what each die showed into entries and a total. */
-export function summarize(dice: PoolDie[], results: ReadonlyMap<string, DieResult>): Summary {
+/**
+ * Turn what each die showed into entries and a total. `earlier` holds what an exploding die showed before it was
+ * rolled again, by die id: they add to what it shows now.
+ */
+export function summarize(
+  dice: PoolDie[], results: ReadonlyMap<string, DieResult>, earlier: ReadonlyMap<string, readonly number[]> = new Map(),
+): Summary {
   const groups = new Map<string, PoolDie[]>()
   for (const die of dice) groups.set(die.group, [...(groups.get(die.group) ?? []), die])
   const entries: Entry[] = []
@@ -120,7 +127,13 @@ export function summarize(dice: PoolDie[], results: ReadonlyMap<string, DieResul
       const units = counted[members.findIndex(d => d.role === 'units')]
       entries.push({ key, kind, value: percentile(tens, units), detail: `${tens === 0 ? '00' : tens} + ${units}`, cocked: false, cockedIds: [] })
     } else {
-      entries.push({ key, kind, value: counted[0], cocked: false, cockedIds: [] })
+      const { id } = members[0]
+      const rolls = [...(earlier.get(id) ?? []), counted[0]]
+      entries.push({
+        key, kind, value: rolls.reduce((sum, n) => sum + n, 0), cocked: false, cockedIds: [],
+        ...(rolls.length > 1 ? { detail: rolls.join(' + ') } : {}),
+        ...(counted[0] === Number(kind.slice(1)) ? { highest: id } : {}),
+      })
     }
   }
   return {

@@ -2,7 +2,7 @@
 // This file holds the controls and the result. The 3D scene itself loads lazily from ./scene.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
-  addDie, canAdd, emptyPool, expandPool, formatPool, MAX_PHYSICAL_DICE, removeDie, rollPool, summarize,
+  addDie, canAdd, emptyPool, expandPool, faceToValue, formatPool, MAX_PHYSICAL_DICE, removeDie, rollPool, summarize,
   type DieResult, type Pool, type PoolDie, type Summary,
 } from '../engine/dicePool'
 import {
@@ -92,6 +92,7 @@ export default function DiceTray() {
   const [phase, setPhase] = useState<Phase>('idle')
   const [current, setCurrent] = useState<Roll | null>(null)
   const [history, setHistory] = useState<Roll[]>([])
+  const [exploding, setExploding] = useState(false)
   const [expanded, setExpanded] = useState(false)
   const expandRef = useRef<HTMLButtonElement>(null)
   const exitRef = useRef<HTMLButtonElement>(null)
@@ -100,6 +101,8 @@ export default function DiceTray() {
   const sceneRef = useRef<DiceScene | null>(null)
   const currentRef = useRef<Roll | null>(null)
   const resultsRef = useRef<Map<string, DieResult>>(new Map())
+  // What each exploding die showed before it was rolled again.
+  const earlierRef = useRef<Map<string, number[]>>(new Map())
 
   const dice = useMemo(() => expandPool(pool), [pool])
   // The scene's callbacks are made once, so they read the latest values through these refs.
@@ -117,7 +120,9 @@ export default function DiceTray() {
     const merged = full ? new Map<string, DieResult>() : new Map(resultsRef.current)
     results.forEach((v, k) => merged.set(k, v))
     resultsRef.current = merged
-    const next: Roll = { formula: formatPool(live.current.pool), summary: summarize(live.current.dice, merged), dice: live.current.dice }
+    if (full) earlierRef.current = new Map()
+    const summary = summarize(live.current.dice, merged, earlierRef.current)
+    const next: Roll = { formula: formatPool(live.current.pool), summary, dice: live.current.dice }
     currentRef.current = next
     setCurrent(next)
   }, [])
@@ -209,11 +214,23 @@ export default function DiceTray() {
   function resetTray() {
     archive()
     resultsRef.current = new Map()
+    earlierRef.current = new Map()
     sceneRef.current?.reset()
   }
 
   function rethrow(ids: string[]) {
     ids.forEach(id => sceneRef.current?.rethrow(id))
+  }
+
+  /** Rolls a die on its highest face again, keeping what it shows to add to the new face. */
+  function explode(id: string) {
+    const die = live.current.dice.find(d => d.id === id)
+    const result = resultsRef.current.get(id)
+    if (!die || !result) return
+    const shown = faceToValue(die.kind, die.role, result.value)
+    earlierRef.current.set(id, [...(earlierRef.current.get(id) ?? []), shown])
+    if (sceneRef.current) sceneRef.current.rethrow(id)
+    else record(rollPool([die]), false)
   }
 
   const target = settings.perType ? styleFor(settings, editKind) : settings.all
@@ -227,6 +244,7 @@ export default function DiceTray() {
   const summary = current?.summary
   const resolved = summary?.entries.filter(e => e.value !== null) ?? []
   const canRethrow = !!current && current.dice === dice && mode === '3d'
+  const canExplode = exploding && !!current && current.dice === dice && phase !== 'rolling' && phase !== 'held'
   const chipFor = (e: Summary['entries'][number]) => e.cocked ? (
     <span key={e.key} className="dice-chip warn">
       <i>{e.kind}</i> cocked
@@ -237,12 +255,17 @@ export default function DiceTray() {
   ) : (
     <span key={e.key} className="dice-chip">
       <i>{e.kind}</i> <b>{e.value}</b>{e.detail && <span className="muted"> ({e.detail})</span>}
+      {canExplode && e.highest && (
+        <button type="button" className="link-btn" onClick={() => explode(e.highest!)}>roll again</button>
+      )}
     </span>
   )
   const chipList = summary?.entries.map(chipFor)
   // The expanded tray shows only the total and the dice that need a re-throw, so the readout leaves the tray clear.
   const cocked = summary?.entries.filter(e => e.cocked) ?? []
-  const cockedChips = cocked.length > 0 ? cocked.map(chipFor) : null
+  const waiting = canExplode ? summary?.entries.filter(e => e.highest) ?? [] : []
+  const actionable = [...cocked, ...waiting]
+  const actionChips = actionable.length > 0 ? actionable.map(chipFor) : null
 
   return (
     <>
@@ -269,6 +292,10 @@ export default function DiceTray() {
             <button type="button" className="roll dice-roll" disabled={empty || mode === 'loading'} onClick={roll}>Roll <kbd>Space</kbd></button>
           </span>
         </div>
+        <label className="dice-row">
+          <input type="checkbox" checked={exploding} onChange={e => setExploding(e.target.checked)} />
+          Exploding dice: a die on its highest face can be rolled again and added (not a d100)
+        </label>
         <p className="mod">
           A d100 throws a tens die (00–90) and a units d10 (0–9); 00 + 0 counts as 100. A d4 reads the number at its top corner.
           {' '}Up to {MAX_PHYSICAL_DICE} dice per throw (a d100 is two).
@@ -324,7 +351,7 @@ export default function DiceTray() {
             {summary
               ? <>
                 <span className="tray-readout-total"><small>{summary.complete ? 'Total' : 'So far'}</small>{summary.total}</span>
-                <span className="pills">{cockedChips ?? <span className="muted">{summary.entries.length} {summary.entries.length === 1 ? 'die' : 'dice'}</span>}</span>
+                <span className="pills">{actionChips ?? <span className="muted">{summary.entries.length} {summary.entries.length === 1 ? 'die' : 'dice'}</span>}</span>
               </>
               : <span className="muted">{phase === 'rolling' ? 'Rolling…' : 'Throw the dice to see the total'}</span>}
           </div>
