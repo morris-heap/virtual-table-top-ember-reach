@@ -3,10 +3,11 @@
 // (tools/importer/src/gameset/cards.ts). Every function is pure, as in battle.ts, and nothing here names any one game.
 //
 // A round: every hand draws (`drawHand`), then cards are played (`playable`, `playCard`, then `beginMember`, actions and
-// `endMember` for each Entity on the card, then `finishCard`), then `endRound`. The raw state holds every hand and the
+// `endMember` for each Entity on the card, then `finishCard`), then `endRound`. Two Entities holding a pair (`pairs`) may
+// play both as one combined turn instead (`playCombo`). The raw state holds every hand and the
 // deck, so anyone but whoever runs the table gets `cardView` instead.
 
-import type { HandRule } from '../../../../tools/importer/src/gameset/cards.ts'
+import type { ComboCell, HandRule } from '../../../../tools/importer/src/gameset/cards.ts'
 import { attempt, closeTurn, openTurn } from './battle.ts'
 import type { Engine } from './load.ts'
 import { type Ctx, RuleError, type Run } from './run.ts'
@@ -220,7 +221,8 @@ function playableIn(run: Run, cards: CardState): Playable[] {
     // An interrupt: a sleeved card of another hand that outranks the card being played.
     if (playing.card === null) return []
     const current = { hand: handOf(cards, playing.hand), card: playing.card, sleeved: playing.sleeved }
-    return as(sleeved.filter((s) => s.hand.key !== playing.hand && outranks(run, s, current)), true)
+    const own = [playing.hand, ...(playing.combo?.members.map((id) => Object.values(cards.hands).find((h) => h.members.includes(id))?.key) ?? [])]
+    return as(sleeved.filter((s) => !own.includes(s.hand.key) && outranks(run, s, current)), true)
   }
   const [top] = held.flatMap((hand) => hand.cards.map((card) => ({ hand, card }))).sort((a, b) => compare(run, a, b))
   if (!top) return as(sleeved, true)
@@ -281,6 +283,175 @@ export function playCard(engine: Engine, state: BattleState, space: Space,
   })
 }
 
+// --- Combos ---
+
+/** What a card pairs as: its rank, or `joker`. Nothing for a card that doesn't pair. */
+function pairRank(engine: Engine, card: string): string | undefined {
+  const combos = config(engine).combos
+  if (!combos) return undefined
+  if (isJoker(card)) return combos.jokers ? JOKER : undefined
+  const rank = card.split(':')[0]!
+  return combos.ranks.includes(rank) ? rank : undefined
+}
+
+/** The cells a pair brings: each card's suit at the rank, then the rank's own; or the jokers'. */
+function comboCells(engine: Engine, pair: [string, string]): ComboCell[] {
+  const { ranks, suits, rank: byRank, jokers } = config(engine).combos!
+  const rank = pairRank(engine, pair[0])!
+  if (rank === JOKER) return jokers ? [jokers] : []
+  const at = ranks.indexOf(rank)
+  return [...pair.map((card) => suits[card.split(':')[1]!]?.[at]), byRank?.[rank]].filter((cell) => cell !== undefined)
+}
+
+export interface ComboCard {
+  hand: string
+  card: string
+  /** Who takes the turn with this card. */
+  member: string
+}
+
+/** The Entities of a hand who still have a turn to spend on one of its cards. */
+function due(run: Run, hand: Hand): string[] {
+  const own = members(run, hand)
+  return isShared(run.engine, hand) && !ruleOf(run, hand).fullTurns ? own.filter((id) => !hand.acted.includes(id)) : own
+}
+
+const holds = (hand: Hand, card: string) => hand.cards.includes(card) || hand.sleeved.includes(card)
+
+/** Why these two can't be a pair, or nothing when they can. It doesn't ask whether their turn has come. */
+function pairProblem(run: Run, cards: CardState, a: ComboCard, b: ComboCard): string | undefined {
+  const first = handOf(cards, a.hand)
+  const second = handOf(cards, b.hand)
+  if (a.card === b.card || !holds(first, a.card) || !holds(second, b.card)) return 'A pair is two cards held'
+  const rank = pairRank(run.engine, a.card)
+  if (rank === undefined || rank !== pairRank(run.engine, b.card)) return 'Those cards are no pair'
+  if (a.member === b.member) return 'A pair takes two Entities'
+  if (first.side !== second.side) return 'A pair is on one Side'
+  if (!due(run, first).includes(a.member) || !due(run, second).includes(b.member)) return 'That card\'s hand has no such turn to take'
+  if (cards.plays.some((play) => play.waiting.includes(a.member) || play.waiting.includes(b.member))) {
+    return 'One of them is already taking a turn'
+  }
+  const both = [a.member, b.member].map((id) => run.entity(id))
+  const formulas = config(run.engine).combos!.sides[first.side] ?? []
+  if (!formulas.some((formula) => both.every((e) => run.truthy(formula, { self: e, locals: new Map() })))) return 'Those two can\'t combo'
+  // A shared hand keeps a card for any of its Entities still to act.
+  for (const hand of new Set([first, second])) {
+    if (!isShared(run.engine, hand) || ruleOf(run, hand).fullTurns) continue
+    const used = [a, b].filter((c) => c.hand === hand.key && hand.cards.includes(c.card)).length
+    if (used && used === hand.cards.length && due(run, hand).some((id) => id !== a.member && id !== b.member)) {
+      return 'Everyone left in this hand acts on its last card'
+    }
+  }
+  return undefined
+}
+
+/** The pair's card it is played at: the one that goes first. */
+function lead(run: Run, cards: CardState, a: ComboCard, b: ComboCard): ComboCard {
+  return compare(run, { hand: handOf(cards, a.hand), card: a.card }, { hand: handOf(cards, b.hand), card: b.card }) <= 0 ? a : b
+}
+
+export interface Pair {
+  /** The rank they share, or `joker`. */
+  rank: string
+  /** Each card, with who could take the turn on it beside one who could on the other. */
+  cards: [PairCard, PairCard]
+  /** Its turn has come, so it can be played now. */
+  playable: boolean
+}
+
+export interface PairCard {
+  hand: string
+  card: string
+  sleeved: boolean
+  members: string[]
+}
+
+/** The pairs held now, as `viewer` may know them: see `cardView`. Passing a card can make one. */
+export function pairs(engine: Engine, state: BattleState, space: Space, viewer: string): Pair[] {
+  const run = reader(engine, state, space)
+  const cards = cardState(run.state)
+  if (!config(engine).combos) return []
+  const open = config(engine).openSides ?? []
+  const held = Object.values(cards.hands)
+    .filter((h) => viewer === 'all' || viewer === h.side || open.includes(h.side))
+    .flatMap((hand) => [
+      ...hand.cards.map((card) => ({ hand, card, sleeved: false })),
+      ...hand.sleeved.map((card) => ({ hand, card, sleeved: true })),
+    ])
+    .filter((h) => pairRank(engine, h.card) !== undefined)
+  const offers = playableIn(run, cards)
+  const found: Pair[] = []
+  held.forEach((x, i) => held.slice(i + 1).forEach((y) => {
+    const first = new Set<string>()
+    const second = new Set<string>()
+    for (const m of members(run, x.hand)) for (const n of members(run, y.hand)) {
+      if (pairProblem(run, cards, { hand: x.hand.key, card: x.card, member: m }, { hand: y.hand.key, card: y.card, member: n })) continue
+      first.add(m)
+      second.add(n)
+    }
+    if (!first.size) return
+    const top = lead(run, cards, { hand: x.hand.key, card: x.card, member: '' }, { hand: y.hand.key, card: y.card, member: '' })
+    found.push({
+      rank: pairRank(engine, x.card)!,
+      cards: [
+        { hand: x.hand.key, card: x.card, sleeved: x.sleeved, members: [...first] },
+        { hand: y.hand.key, card: y.card, sleeved: y.sleeved, members: [...second] },
+      ],
+      playable: offers.some((o) => o.hand === top.hand && o.card === top.card),
+    })
+  }))
+  return found
+}
+
+/**
+ * Plays a pair as one combined turn: the finisher's card first, then the partner's, with any followers of the two. The
+ * higher card must be playable now; the other comes from a hand or a sleeve. Both then take their turns, in either
+ * order, and each gets its combo effects as its turn begins.
+ */
+export function playCombo(engine: Engine, state: BattleState, space: Space,
+  request: { cards: [ComboCard, ComboCard]; followers?: string[] }): BattleState {
+  return change(engine, state, space, noDice, (run, cards) => {
+    if (!config(engine).combos) throw new RuleError('This GameSet has no combos')
+    const [finisher, partner] = request.cards
+    const problem = pairProblem(run, cards, finisher, partner)
+    if (problem) throw new RuleError(problem)
+    const top = lead(run, cards, finisher, partner)
+    const offer = playableIn(run, cards).find((p) => p.hand === top.hand && p.card === top.card)
+    if (!offer) throw new RuleError('That card can\'t be played now')
+    const pair: [string, string] = [finisher.member, partner.member]
+    const followers = request.followers ?? []
+    if (new Set(followers).size !== followers.length) throw new RuleError('Each Entity acts once on a card')
+    for (const id of followers) {
+      const e = run.state.entities.find((other) => other.id === id)
+      const leader = e?.inPlay ? leaderOf(run, e) : undefined
+      const home = Object.values(cards.hands).find((h) => leader !== undefined && h.members.includes(leader))
+      if (!leader || !pair.includes(leader) || home!.acted.includes(id)) throw new RuleError(`${id} can't act on this card`)
+    }
+
+    const leading = handOf(cards, top.hand)
+    const twice = finisher.hand === partner.hand
+    const bonus = isShared(engine, leading) && !ruleOf(run, leading).fullTurns && (leading.played > 0 || twice)
+      && config(engine).bonusTrait !== undefined
+    for (const { hand: key, card } of request.cards) {
+      const hand = handOf(cards, key)
+      const from = hand.cards.includes(card) ? hand.cards : hand.sleeved
+      from.splice(from.indexOf(card), 1)
+      cards.discard.push(card)
+      hand.played++
+    }
+    cards.plays.push({
+      hand: top.hand, card: top.card, sleeved: offer.sleeved, waiting: [...pair, ...followers], bonus,
+      combo: { members: pair, cards: [finisher.card, partner.card] },
+      paused: { active: run.state.turn.active, uses: run.state.uses, ...(run.state.turn.only ? { only: run.state.turn.only } : {}) },
+    })
+    run.state.turn.active = null
+    run.state.uses = {}
+    delete run.state.turn.only
+    run.log({ kind: 'card', hand: top.hand, card: top.card, ...(offer.sleeved ? { sleeved: true } : {}) })
+    run.log({ kind: 'combo', members: pair, cards: [finisher.card, partner.card] })
+  })
+}
+
 function playOf(cards: CardState): CardPlay {
   const current = cards.plays.at(-1)
   if (!current) throw new RuleError('No card is being played')
@@ -296,11 +467,20 @@ export function beginMember(engine: Engine, state: BattleState, space: Space, en
     const cards = cardState(run.state)
     const e = run.entity(entity)
     if (!e.inPlay) throw new RuleError(`${entity} is out of play`)
-    const card = playOf(cards).card
+    const { card: played, combo } = playOf(cards)
+    const at = combo?.members.indexOf(entity) ?? -1
+    const card = combo && at >= 0 ? combo.cards[at]! : played
     const effect = card !== null && isJoker(card) ? config(engine).jokers?.onPlay?.[sideOf(run, e)] : undefined
     openTurn(run, entity, () => {
       if (effect) run.applyEffect(effect, { self: e, actor: e, locals: new Map() })
     })
+    // After `start-of-turn`, so a condition that lasts until the Entity's next turn isn't ended at once.
+    if (!combo || at < 0) return
+    const partner = run.entity(combo.members[1 - at]!)
+    const ctx = () => ({ self: e, actor: e, target: partner, locals: new Map() })
+    const cells = comboCells(engine, combo.cards)
+    for (const cell of cells) if (cell.each) run.applyEffect(cell.each, ctx())
+    if (at === 0) for (const cell of cells) if (cell.finisher) run.applyEffect(cell.finisher, ctx())
   })
 }
 
@@ -314,7 +494,10 @@ export function endMember(engine: Engine, state: BattleState, space: Space, rng:
     else {
       closeTurn(run, active)
       current.waiting = current.waiting.filter((id) => id !== active)
-      handOf(cards, current.hand).acted.push(active)
+      // A combo takes turns from two hands: each Entity's is noted in its own, a follower's in its leader's.
+      const holder = leaderOf(run, run.entity(active)) ?? active
+      const home = current.combo ? Object.values(cards.hands).find((hand) => hand.members.includes(holder)) : undefined
+      ;(home ?? handOf(cards, current.hand)).acted.push(active)
     }
     run.state.turn.active = null
     run.state.uses = {}
@@ -453,7 +636,7 @@ export interface HandView {
  * The hands as `viewer` may see them: a Side's name, or `all` for whoever runs the table. An open Side's hands show to
  * everyone; any other hand shows only to its own Side. The deck and discards never show. A card being played is public.
  */
-export function cardView(engine: Engine, state: BattleState, viewer: string): { hands: HandView[]; playing: { hand: string; card: string | null }[]; deck: number } {
+export function cardView(engine: Engine, state: BattleState, viewer: string): { hands: HandView[]; playing: { hand: string; card: string | null; combo?: CardPlay['combo'] }[]; deck: number } {
   const cards = cardState(state)
   const open = config(engine).openSides ?? []
   return {
@@ -462,7 +645,7 @@ export function cardView(engine: Engine, state: BattleState, viewer: string): { 
       const face = (card: string) => (seen ? card : null)
       return { key: h.key, side: h.side, members: [...h.members], drawn: h.drawn, cards: h.cards.map(face), sleeved: h.sleeved.map(face) }
     }),
-    playing: cards.plays.map(({ hand, card }) => ({ hand, card })),
+    playing: cards.plays.map(({ hand, card, combo }) => ({ hand, card, ...(combo ? { combo } : {}) })),
     deck: cards.deck.length,
   }
 }
