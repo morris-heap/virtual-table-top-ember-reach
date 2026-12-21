@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { check, commonIn, dataIn, gameIds, gameSets, gameWords, idsIn, inScope, offences, wordsIn } from './guard.mjs'
-import { build, buildBuiltIns, builtInsText, text, upToDate } from './shipped.mjs'
+import { build, buildBuiltIns, buildFights, builtInsText, fightsText, text, upToDate } from './shipped.mjs'
 
 /** A made-up repo with one made-up GameSet, so the tests don't move when a real one does. */
 function fakeRepo(files, allow = {}) {
@@ -184,9 +184,24 @@ test('shipped.json is out of date until it is written again', () => {
   writeFileSync(join(root, 'data/gamesets/shipped.json'), text(root))
   assert.equal(upToDate(root), false, 'built-ins.json is missing')
   writeFileSync(join(root, 'data/gamesets/built-ins.json'), builtInsText(root))
+  assert.equal(upToDate(root), false, 'fights.json is missing')
+  writeFileSync(join(root, 'data/gamesets/fights.json'), fightsText(root))
   assert.equal(upToDate(root), true)
   writeFileSync(join(root, 'data/gamesets/testset/character.json'), JSON.stringify({ live: { properties: [] } }))
   assert.equal(upToDate(root), false, 'a character.json changed')
+})
+
+test('fights.json gathers each combat.json, its pointers read, with the version it names whole (VTTER-36)', () => {
+  const { root } = fakeRepo({
+    'data/gamesets/testset/combat.json': { version: './versions/1.0.json', setup: [{ options: 'testset.json#roles' }] },
+    'data/gamesets/testset/versions/1.0.json': { gameSet: 'testset', version: '1.0', note: 'see testset.json#roles' },
+  })
+  const { combat, version } = buildFights(root).gameSets.testset
+  assert.deepEqual(combat.setup[0].options, [{ name: 'Sapper' }, { name: 'Plain' }])
+  assert.equal(combat.version, undefined, 'the version is gathered whole, not named')
+  assert.deepEqual(version, { gameSet: 'testset', version: '1.0', note: 'see testset.json#roles' })
+  assert.deepEqual(buildFights(fakeRepo({}).root).gameSets, {}, 'a GameSet without combat.json has no fights')
+  assert.throws(() => buildFights(fakeRepo({ 'data/gamesets/testset/combat.json': { version: '../other.json' } }).root), /version must name a file/)
 })
 
 test('shipped.json gathers library.json and migrations.json, and never an adventure (VTTER-252)', () => {
