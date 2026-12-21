@@ -14,6 +14,7 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { SharedFile } from '../rules/records.ts'
 import { turnsDefinition } from './cards.ts'
+import { checkCombat } from './combat.ts'
 import { checkTokens } from './tokens.ts'
 import { publishVersion } from './publish.ts'
 import { checkDefinition, checkMap, VERSION } from './schema.ts'
@@ -98,6 +99,19 @@ if (command === 'publish') {
     const set = shipped.gameSets[gameSet]
     if (!set?.tokens) problems.push(`${gameSet}/tokens.json: not in shipped.json: run node tools/gameset-guard/shipped.mjs`)
     else checkTokens(set.tokens, set, (at, message) => problems.push(`${gameSet}/tokens.json: ${at}: ${message}`))
+  }
+  // A GameSet's fights (data/gamesets/<id>/combat.json, VTTER-36), read with their pointers and version from fights.json.
+  const fights = json(join(gameSetsDir, 'fights.json')) as { gameSets: Record<string, { combat: unknown; version: unknown }> }
+  for (const gameSet of gameSets()) {
+    if (!existsSync(join(gameSetsDir, gameSet, 'combat.json'))) continue
+    const fight = fights.gameSets[gameSet]
+    if (!fight) { problems.push(`${gameSet}/combat.json: not in fights.json: run node tools/gameset-guard/shipped.mjs`); continue }
+    const character = shipped.gameSets[gameSet]?.character as { live?: { properties?: { id: string }[] }; table?: { properties?: { id: string }[] } } | undefined
+    const live = {
+      character: (character?.live?.properties ?? []).map((p) => p.id),
+      table: (character?.table?.properties ?? []).map((p) => p.id),
+    }
+    checkCombat(fight.combat, { version: fight.version, live }, (at, message) => problems.push(`${gameSet}/combat.json: ${at}: ${message}`))
   }
   for (const loop of approved) console.log(`approved loop ${loop}`)
   for (const warning of warnings) console.warn(`warning: ${warning}`)

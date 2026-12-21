@@ -1,0 +1,105 @@
+{
+  "$comment": "How a Game's characters and an adventure's foes become a fight run by the table engine (VTTER-36, ADR 0020). Shared code (app/src/engine/gameset/fight.ts, api/src/fight.ts) reads this through data/gamesets/fights.json and names none of it, so another GameSet brings its own. `version` is the published GameSet version the fight runs. `characters.fields` and `foes.fields` fill an Entity's row: `sheet` reads the saved sheet by path, `field` the adventure's foe stat block, `max` a sheet maximum (sheet.json `maxima`); then `lookup` finds the value in a list or object of rows and `path` reads a column, `slug` turns names into row ids (kept only where the property's table has the row), `equals` tests it, `then`/`else` pick a value for a flag, `contains` tests attack text, `match` picks a row of a list (each with an id and examples) named by an item's text, and `dice` reads `NdM + K` text as `dice` or `bonus`. A foe whose id is a row of the foe table keeps that row's values, and the stat block fills only what the row leaves out. `mirror` is each live property (character.json `live`) and the Entity value it follows, both ways: in at the start, back after every change. Option ids match without case. `table`, `bag`, `pot` and `apart` do the same for the table's values and the tokens. `setup` is the game values the GM picks when the fight starts; `byHand` the ones the GM may change during it. `targetRolls` says when an attack on a character waits for its player to roll. `show` is what the tracker shows of each table; `gmOnly` values never reach a player.",
+  "version": "./versions/0.33.0.json",
+  "sides": ["characters", "foes"],
+  "characters": {
+    "table": "character",
+    "row": "custom",
+    "fields": {
+      "title": { "sheet": "name" },
+      "calling": { "sheet": "calling" },
+      "level": { "sheet": "level", "default": 1 },
+      "might": { "sheet": "attributes.might", "default": 0 },
+      "grace": { "sheet": "attributes.grace", "default": 0 },
+      "wits": { "sheet": "attributes.wits", "default": 0 },
+      "lore": { "sheet": "attributes.lore", "default": 0 },
+      "spirit": { "sheet": "attributes.spirit", "default": 0 },
+      "presence": { "sheet": "attributes.presence", "default": 0 },
+      "melee": { "sheet": "skills.Melee", "default": 0 },
+      "ranged": { "sheet": "skills.Ranged", "default": 0 },
+      "athletics": { "sheet": "skills.Athletics", "default": 0 },
+      "medicine": { "sheet": "skills.Medicine", "default": 0 },
+      "spellcraft": { "sheet": "skills.Spellcraft", "default": 0 },
+      "signature": { "sheet": "signature", "slug": true, "default": "" },
+      "casting": { "sheet": "calling", "lookup": "./callings.json#callings", "path": "casting.attribute", "lower": true, "default": "none" },
+      "talents": { "sheet": "talents", "slug": true, "default": [] },
+      "spells": { "sheet": "spells", "path": "name", "slug": true, "default": [] },
+      "armorDodge": { "sheet": "armor", "lookup": "character.json#armor", "path": "dodge", "default": 0 },
+      "shieldDodge": { "sheet": "shield", "then": "character.json#shieldDodge", "else": 0 },
+      "weapon": { "sheet": "attacks", "match": "character.json#weapons", "skip": "spell", "default": "versatile" },
+      "twoHanded": { "sheet": "attacks", "contains": "two-handed" },
+      "hollow": { "sheet": "ancestry", "equals": "Hollowborn" },
+      "emberkin": { "sheet": "ancestry", "equals": "Emberkin" },
+      "maxGrit": { "max": "grit" },
+      "maxEmber": { "max": "ember" },
+      "woundSlots": { "max": "woundSlots" }
+    }
+  },
+  "foes": {
+    "table": "foe",
+    "fields": {
+      "defense": { "field": "defense" },
+      "grit": { "field": "grit" },
+      "maxGrit": { "field": "grit" },
+      "attackDc": { "field": "attackDc" },
+      "willDc": { "field": "willDc" },
+      "resolve": { "field": "resolve" },
+      "wits": { "field": "attributes.wits", "default": 0 },
+      "damageDice": { "field": "damage", "dice": "dice" },
+      "damageBonus": { "field": "damage", "dice": "bonus" },
+      "swarm": { "field": "tier", "equals": "minion" },
+      "boss": { "field": "tier", "equals": "boss" }
+    }
+  },
+  "mirror": [
+    { "live": "grit", "value": "grit" },
+    { "live": "ember", "value": "ember" },
+    { "live": "wounds", "value": "wounds", "column": "attribute" },
+    { "live": "deathFails", "value": "deathFails" },
+    { "live": "down", "condition": "down" },
+    { "live": "stable", "condition": "stable" },
+    { "live": "supplyDie", "value": "supply" },
+    { "live": "chips", "colours": { "white": "white", "red": "red", "blue": "blue" }, "apart": "mythic" },
+    { "live": "conditions", "conditions": true },
+    { "live": "oathSpent", "value": "oathSpent" },
+    { "live": "oathbreaks", "value": "oathbreaks" },
+    { "live": "leftPlay", "when": "dead", "set": "died" }
+  ],
+  "table": [{ "live": "dread", "game": "dread" }],
+  "bag": { "white": "bagWhite", "red": "bagRed", "blue": "bagBlue" },
+  "pot": { "white": "potWhite", "red": "potRed", "blue": "potBlue" },
+  "apart": { "held": "mythicOut", "pot": "gmMythic" },
+  "setup": [
+    {
+      "game": "gmStyle",
+      "label": "GM style",
+      "options": { "storyteller": "Storyteller: characters dodge", "dice": "Dice-rolling: the GM rolls" }
+    }
+  ],
+  "byHand": [
+    { "game": "heartOut", "label": "The heart is out" },
+    { "game": "oswinNear", "label": "Oswin is in Reach" }
+  ],
+  "targetRolls": { "game": "gmStyle", "is": "storyteller", "label": "Dodge" },
+  "show": {
+    "character": [
+      { "value": "grit", "of": "maxGrit", "label": "Grit" },
+      { "value": "ember", "of": "maxEmber", "label": "Ember" },
+      { "value": "chips", "label": "Chips" },
+      { "value": "wounds", "column": "attribute", "label": "Wounds" },
+      { "value": "dodge", "label": "Dodge" }
+    ],
+    "foe": [
+      { "value": "grit", "of": "maxGrit", "label": "Grit", "gmOnly": true },
+      { "value": "defense", "label": "Defense", "gmOnly": true },
+      { "value": "phase", "label": "Phase", "gmOnly": true }
+    ]
+  },
+  "labels": {
+    "suits": { "clubs": "♣", "diamonds": "♦", "hearts": "♥", "spades": "♠" },
+    "joker": "Joker",
+    "extraTurn": "Extra turn",
+    "draw": "Draw your cards",
+    "won": { "characters": "The characters win", "foes": "The foes win" }
+  }
+}

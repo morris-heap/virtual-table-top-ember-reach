@@ -1,0 +1,281 @@
+// A fight at a Game's live table (VTTER-36, ADR 0020). The table engine runs here, on the API, from the Game's GameSet:
+// its combat.json and the version it names, gathered into data/gamesets/fights.json. The fight is stored on the live item
+// and every change to it is numbered like any other. Dice are rolled here, never sent. Each member's view is built by
+// `fightView`, field by field, for what they may see. Nothing here names any one game.
+import fights from '../../data/gamesets/fights.json'
+import {
+  applyFight, buildFight, type Fight, FightError, type FightFoe, fightLive, type FightRequest, type FightRules, fightTakesLive, fightView,
+  loadFightRules, type LiveShapes, type Viewer,
+} from '../../app/src/engine/gameset/fight.ts'
+import { RuleError } from '../../app/src/engine/gameset/run.ts'
+import type { Enemy, Scene } from './adventure.ts'
+import { liveDefinition, type LiveValue } from './live-props.ts'
+import { maximaOf, type CharacterLive, type LiveState } from './live.ts'
+import { fail, obj, type CharacterSheet } from './sheet.ts'
+import { addCounts, bagLeft, emptyPot, tokensDefinition, type Counts, type Pot } from './tokens.ts'
+
+export { FightError, RuleError }
+export type { Fight }
+
+const FILES = (fights as { gameSets: Record<string, { combat: unknown; version: unknown }> }).gameSets
+const RULES = new Map<string, FightRules>()
+
+/** A GameSet's fight rules, loaded once, or undefined for a GameSet that has no fights. */
+export function fightRulesOf(gameSet: string): FightRules | undefined {
+  const file = FILES[gameSet]
+  if (!file) return undefined
+  let rules = RULES.get(gameSet)
+  if (!rules) RULES.set(gameSet, (rules = loadFightRules(file)))
+  return rules
+}
+
+// --- Reading a request ---
+
+/** What a fight change asks: start one, end it, or one of the engine's requests. */
+export type FightBody =
+  | { do: 'start'; foes: { id: string; count: number }[]; setup: Record<string, string> }
+  | { do: 'end' }
+  | FightRequest
+
+const KEY = /^[A-Za-z0-9][A-Za-z0-9:|_.-]{0,119}$/
+const NAME = /^[a-z0-9][a-z0-9-]{0,59}$/
+/** A game property's name, which may be camelCase. */
+const PROP = /^[A-Za-z][A-Za-z0-9-]{0,59}$/
+const MAX_TARGETS = 20
+const MAX_FOES = 20
+const MAX_COUNT = 20
+/** The most foes one fight may hold, so the live item stays well inside DynamoDB's item size. */
+const MAX_FOES_IN_ALL = 40
+
+const key = (v: unknown, field: string) => (typeof v === 'string' && KEY.test(v) ? v : fail(`fight.${field} must be an id`)) as string
+const name = (v: unknown, field: string) => (typeof v === 'string' && NAME.test(v) ? v : fail(`fight.${field} must be a name`)) as string
+const prop = (v: unknown, field: string) => (typeof v === 'string' && PROP.test(v) ? v : fail(`fight.${field} must be a property name`)) as string
+const flag = (v: unknown, field: string) => (typeof v === 'boolean' ? v : fail(`fight.${field} must be true or false`)) as boolean
+const whole = (v: unknown, field: string, min: number, max: number) =>
+  (Number.isInteger(v) && (v as number) >= min && (v as number) <= max ? v : fail(`fight.${field} must be a whole number from ${min} to ${max}`)) as number
+
+/** Reads a fight change field by field. Anything else in it is ignored: who asks comes only from the token. */
+export function parseFightBody(raw: unknown): FightBody {
+  const b = obj(raw, 'fight')
+  const card = (v: unknown, field: string) => {
+    const c = obj(v, `fight.${field}`)
+    return { hand: key(c.hand, `${field}.hand`), card: key(c.card, `${field}.card`), member: key(c.member, `${field}.member`) }
+  }
+  switch (b.do) {
+    case 'start': {
+      if (!Array.isArray(b.foes) || b.foes.length > MAX_FOES) fail(`fight.foes must list at most ${MAX_FOES} foes`)
+      const setup = b.setup === undefined ? {} : obj(b.setup, 'fight.setup')
+      const foes = (b.foes as unknown[]).map((f, i) => {
+        const o = obj(f, `fight.foes[${i}]`)
+        return { id: name(o.id, `foes[${i}].id`), count: whole(o.count, `foes[${i}].count`, 1, MAX_COUNT) }
+      })
+      if (foes.reduce((n, f) => n + f.count, 0) > MAX_FOES_IN_ALL) fail(`A fight holds at most ${MAX_FOES_IN_ALL} foes`)
+      return {
+        do: 'start',
+        foes,
+        setup: Object.fromEntries(Object.entries(setup).slice(0, 10).map(([k, v]) => [prop(k, 'setup'), prop(v, `setup.${k}`)])),
+      }
+    }
+    case 'end': case 'endTurn': case 'finish': case 'endRound': case 'roll': case 'cancel': return { do: b.do }
+    case 'draw': case 'extra': return { do: b.do, hand: key(b.hand, 'hand') }
+    case 'play': return { do: 'play', hand: key(b.hand, 'hand'), card: key(b.card, 'card') }
+    case 'hold': return { do: 'hold', hand: key(b.hand, 'hand'), card: key(b.card, 'card'), ...(b.replace === undefined ? {} : { replace: key(b.replace, 'replace') }) }
+    case 'pass': return { do: 'pass', hand: key(b.hand, 'hand'), card: key(b.card, 'card'), to: key(b.to, 'to') }
+    case 'joker': return { do: 'joker', hand: key(b.hand, 'hand'), target: key(b.target, 'target') }
+    case 'combo': {
+      if (!Array.isArray(b.cards) || b.cards.length !== 2) fail('fight.cards must be two cards')
+      const [a, c] = b.cards as unknown[]
+      return { do: 'combo', cards: [card(a, 'cards[0]'), card(c, 'cards[1]')] }
+    }
+    case 'begin': case 'bonus': return { do: b.do, entity: key(b.entity, 'entity') }
+    case 'act': {
+      if (b.targets !== undefined && (!Array.isArray(b.targets) || b.targets.length > MAX_TARGETS)) fail(`fight.targets must list at most ${MAX_TARGETS}`)
+      return {
+        do: 'act', entity: key(b.entity, 'entity'), action: name(b.action, 'action'),
+        ...(b.row === undefined ? {} : { row: name(b.row, 'row') }),
+        ...(b.target === undefined ? {} : { target: key(b.target, 'target') }),
+        ...(b.targets === undefined ? {} : { targets: (b.targets as unknown[]).map((t, i) => key(t, `targets[${i}]`)) }),
+        ...(b.die === undefined ? {} : { die: whole(b.die, 'die', 0, 99) }),
+      }
+    }
+    case 'answer': {
+      const v = b.value
+      if (Number.isInteger(v) && Math.abs(v as number) <= 10_000) return { do: 'answer', value: v as number }
+      return { do: 'answer', value: name(v, 'value') }
+    }
+    case 'condition': return { do: 'condition', entity: key(b.entity, 'entity'), condition: name(b.condition, 'condition'), on: flag(b.on, 'on') }
+    case 'set': {
+      const v = b.value
+      const value = typeof v === 'boolean' ? v : Number.isInteger(v) && Math.abs(v as number) <= 10_000 ? v as number : prop(v, 'value')
+      return { do: 'set', game: prop(b.game, 'game'), value }
+    }
+    default: return fail('fight.do is unknown') as never
+  }
+}
+
+// --- Running a change ---
+
+/** A character at the table, as the handler reads it. */
+export interface FightSeat { characterId: string; memberId: string; sheet: CharacterSheet }
+
+/** How the live table spells each live property: its option ids and the id of the tokens held apart. */
+export function liveShapes(gameSet: string): LiveShapes {
+  return Object.fromEntries(liveDefinition(gameSet).character.map(p => [p.id, {
+    ...(p.options.length ? { options: p.options.map(o => o.id) } : {}),
+    ...(p.apart ? { apart: p.apart.id } : {}),
+  }]))
+}
+
+/** What the table holds as a fight starts: its values, what is left in the bag and what lies in the pot. */
+function tableNow(state: LiveState, gameSet: string) {
+  const tokens = tokensDefinition(gameSet)
+  const pot = state.pot ?? emptyPot()
+  const held = tokens ? Object.values(state.characters).map(c => c.values[tokens.prop.id] as Counts) : []
+  const lost = tokens ? Object.values(pot.lost).reduce((sum, l) => addCounts(sum, l), {} as Counts) : {}
+  const apart = tokens?.prop.apart?.id
+  return {
+    live: state.table,
+    bag: tokens ? bagLeft(tokens, [...held, ...Object.values(pot.lost)]) : {},
+    pot: lost,
+    apartHeld: apart ? held.reduce((n, h) => n + (h?.[apart] ?? 0), 0) : 0,
+    apartPot: pot.apart,
+  }
+}
+
+/**
+ * Who lost the tokens the pot gained (the pot keeps them by character, for looting): those whose tokens of that colour went
+ * down in this change, most first. Tokens taken out of the pot come off whoever lost the most.
+ */
+export function settlePot(pot: Pot, enginePot: Counts, apartPot: number, before: Record<string, Counts>, after: Record<string, Counts>): Pot {
+  const lost: Record<string, Counts> = structuredClone(pot.lost)
+  for (const [colour, total] of Object.entries(enginePot)) {
+    let gap = total - Object.values(lost).reduce((n, l) => n + (l[colour] ?? 0), 0)
+    const ids = Object.keys(after)
+    const dropped = ids.map(id => ({ id, by: (before[id]?.[colour] ?? 0) - (after[id]?.[colour] ?? 0) })).sort((a, b) => b.by - a.by)
+    while (gap > 0 && ids.length) {
+      const who = dropped.find(d => d.by > 0) ?? dropped[0]!
+      lost[who.id] = { ...lost[who.id], [colour]: (lost[who.id]?.[colour] ?? 0) + 1 }
+      who.by--
+      gap--
+    }
+    while (gap < 0) {
+      const most = Object.entries(lost).sort(([, a], [, b]) => (b[colour] ?? 0) - (a[colour] ?? 0))[0]
+      if (!most || !(most[1][colour] ?? 0)) break
+      lost[most[0]] = { ...most[1], [colour]: most[1][colour]! - 1 }
+      gap++
+    }
+  }
+  return { lost, apart: apartPot }
+}
+
+/** The live table after the fight changed: each character's mirrored values, the table's, and the pot. */
+function mirror(rules: FightRules, fight: Fight, state: LiveState, gameSet: string): LiveState {
+  const out = fightLive(rules, fight, liveShapes(gameSet))
+  const characters: Record<string, CharacterLive> = { ...state.characters }
+  for (const [id, values] of Object.entries(out.characters)) {
+    // A character whose member has left keeps its own values: it was written back as they left.
+    if (!characters[id]) continue
+    characters[id] = { ...characters[id], values: { ...characters[id].values, ...values } }
+  }
+  const tokens = tokensDefinition(gameSet)
+  const pick = (s: Record<string, CharacterLive>) =>
+    Object.fromEntries(Object.entries(s).map(([id, c]) => [id, (tokens ? c.values[tokens.prop.id] : {}) as Counts]))
+  return {
+    ...state,
+    characters,
+    table: { ...state.table, ...out.table },
+    ...(tokens ? { pot: settlePot(state.pot ?? emptyPot(), out.pot, out.apartPot, pick(state.characters), pick(characters)) } : {}),
+    fight,
+  }
+}
+
+/** A live change made beside the fight (a value set by hand, a token action) is taken into it, so the two agree. */
+export function fightFollowsTable(state: LiveState, gameSet: string, characterIds: string[]): LiveState {
+  const rules = fightRulesOf(gameSet)
+  if (!rules || !state.fight) return state
+  const characters = Object.fromEntries(characterIds.filter(id => state.characters[id]).map(id => [id, state.characters[id].values]))
+  return { ...state, fight: fightTakesLive(rules, state.fight, { characters, table: tableNow(state, gameSet) }, liveShapes(gameSet)) }
+}
+
+/** The lines the table log gets from a fight change: what any player may read, new since `before`. */
+function newLines(rules: FightRules, before: Fight | undefined, after: Fight | undefined): string[] {
+  if (!after) return []
+  const reader: Viewer = { id: '', gm: false }
+  const seen = before ? Math.max(-1, ...fightView(rules, before, reader).log.map(l => l.n)) : -1
+  const lines = fightView(rules, after, reader).log.filter(l => l.n > seen).map(l => l.text)
+  if (!lines.length) return []
+  // One entry per change, within what the log holds.
+  const text = lines.join(' · ')
+  return [text.length > 900 ? `${text.slice(0, 897)}...` : text]
+}
+
+/** Where the foes of a Game's adventure come from: its stat blocks, and its scenes. */
+export interface FightCast { enemies: Enemy[]; scenes: Scene[] }
+
+/**
+ * Applies a fight change to the live state. Throws FightError (403, 400, 409) or RuleError (400) when it can't be
+ * made; the handler turns them into answers.
+ */
+export function runFightChange(body: FightBody, ctx: {
+  gameSet: string
+  gm: boolean
+  owner: string
+  seats: FightSeat[]
+  state: LiveState
+  cast: FightCast | null
+  rng: () => number
+}): { state: LiveState; events: string[]; what: string } {
+  const rules = fightRulesOf(ctx.gameSet)
+  if (!rules) throw new FightError(400, 'This game has no fights')
+  const viewer: Viewer = { id: ctx.owner, gm: ctx.gm }
+  const current = ctx.state.fight
+  if (body.do === 'start') {
+    if (!ctx.gm) throw new FightError(403, 'Only the Game Master starts a fight')
+    if (current && !current.state.over) throw new FightError(409, 'A fight is already under way')
+    const enemies = ctx.cast?.enemies ?? []
+    const foes: FightFoe[] = body.foes.map(f => {
+      const block = enemies.find(e => e.id === f.id)
+      if (!block) throw new FightError(400, `"${f.id}" isn't one of this adventure's foes`)
+      return { id: f.id, name: block.name, count: f.count, block: block as unknown as Record<string, unknown> }
+    })
+    const fight = buildFight(rules, {
+      characters: ctx.seats.map(s => ({
+        id: s.characterId, name: s.sheet.name, owner: s.memberId, sheet: s.sheet as unknown as Record<string, unknown>,
+        maxima: maximaOf(s.sheet, ctx.gameSet),
+        live: (ctx.state.characters[s.characterId]?.values ?? {}) as Record<string, LiveValue>,
+      })),
+      foes,
+      table: tableNow(ctx.state, ctx.gameSet),
+      setup: body.setup,
+    }, ctx.rng)
+    return { state: { ...ctx.state, fight }, events: ['A fight starts', ...newLines(rules, undefined, fight)], what: 'A fight started' }
+  }
+  if (!current) throw new FightError(400, 'There is no fight')
+  if (body.do === 'end') {
+    if (!ctx.gm) throw new FightError(403, 'Only the Game Master ends a fight')
+    const settled = mirror(rules, current, ctx.state, ctx.gameSet)
+    const { fight: _ended, ...rest } = settled
+    return { state: rest, events: ['The fight ended'], what: 'The fight ended' }
+  }
+  const next = applyFight(rules, current, body, viewer, ctx.rng)
+  return { state: mirror(rules, next, ctx.state, ctx.gameSet), events: newLines(rules, current, next), what: 'The fight moved on' }
+}
+
+/** What the GM may start a fight with: the setup choices, the adventure's foes, and the current scene's. */
+export function fightSetupView(gameSet: string, cast: FightCast | null, sceneId: string | null) {
+  const rules = fightRulesOf(gameSet)
+  if (!rules) return null
+  const scene = sceneId ? cast?.scenes.find(s => s.id === sceneId) : undefined
+  return {
+    setup: rules.def.setup.map(s => ({ game: s.game, label: s.label, options: Object.entries(s.options).map(([id, label]) => ({ id, label })) })),
+    foes: (cast?.enemies ?? []).map(e => ({ id: e.id, name: e.name })),
+    scene: (scene?.enemies ?? []).map(e => ({ id: e.id, count: e.count })),
+  }
+}
+
+/** The fight as this member may see it, or null with none under way. */
+export function fightViewFor(gameSet: string, state: LiveState, owner: string, gm: boolean) {
+  const rules = fightRulesOf(gameSet)
+  if (!rules || !state.fight) return null
+  return fightView(rules, state.fight, { id: owner, gm })
+}

@@ -24,7 +24,7 @@ export const CONNECTION_LOOKUP_OWNER = '_conn'
 const ttlFrom = (nowMs: number, seconds: number) => Math.floor(nowMs / 1000) + seconds
 
 /** The live item's own attributes, apart from the table's values. */
-const ITEM_FIELDS = ['ownerId', 'id', 'kind', 'rev', 'runId', 'stage', 'pot', 'places', 'heroes', 'lastChange', 'updatedAt', 'table']
+const ITEM_FIELDS = ['ownerId', 'id', 'kind', 'rev', 'runId', 'stage', 'pot', 'places', 'heroes', 'lastChange', 'updatedAt', 'table', 'fight']
 
 export class DynamoLiveStore implements LiveStore {
   constructor(private db: DynamoDBDocumentClient, private table: string) {}
@@ -50,6 +50,8 @@ export class DynamoLiveStore implements LiveStore {
       ...(it.pot ? { pot: { lost: (it.pot.lost ?? {}) as NonNullable<LiveState['pot']>['lost'], apart: Number(it.pot.apart ?? 0) } } : {}),
       ...(it.places ? { places: it.places as NonNullable<LiveState['places']> } : {}),
       characters: (it.heroes ?? {}) as LiveState['characters'],
+      // The fight under way (VTTER-36), stored as the engine keeps it.
+      ...(it.fight ? { fight: it.fight as NonNullable<LiveState['fight']> } : {}),
       lastChange: (it.lastChange ?? null) as LiveState['lastChange'],
       updatedAt: String(it.updatedAt ?? ''),
     }
@@ -65,15 +67,17 @@ export class DynamoLiveStore implements LiveStore {
       await guard(() => this.db.send(new UpdateCommand({
         TableName: this.table,
         Key: { ownerId: gmId, id: LIVE_PREFIX + gameId },
-        UpdateExpression: 'SET #kind = :k, #rev = :rev, #run = :run, #table = :table, #stage = :stage, #pot = :pot, #places = :places, #heroes = :heroes, #last = :last, #upd = :upd',
+        // A fight is written whole with the rest, or removed once it ends (VTTER-36).
+        UpdateExpression: 'SET #kind = :k, #rev = :rev, #run = :run, #table = :table, #stage = :stage, #pot = :pot, #places = :places, #heroes = :heroes, #last = :last, #upd = :upd'
+          + (state.fight ? ', #fight = :fight' : ' REMOVE #fight'),
         ConditionExpression: first ? 'attribute_not_exists(#id)' : '#rev = :prev',
         ExpressionAttributeNames: {
-          '#kind': 'kind', '#rev': 'rev', '#run': 'runId', '#table': 'table', '#stage': 'stage', '#pot': 'pot', '#places': 'places', '#heroes': 'heroes', '#last': 'lastChange', '#upd': 'updatedAt',
+          '#kind': 'kind', '#rev': 'rev', '#run': 'runId', '#table': 'table', '#stage': 'stage', '#pot': 'pot', '#places': 'places', '#heroes': 'heroes', '#last': 'lastChange', '#upd': 'updatedAt', '#fight': 'fight',
           ...(first ? { '#id': 'id' } : {}),
         },
         ExpressionAttributeValues: {
           ':k': 'live', ':rev': state.rev, ':run': state.runId, ':table': state.table, ':stage': { sceneId: state.stage.sceneId, mapId: state.stage.mapId, rev: state.stage.rev }, ':pot': state.pot ?? emptyPot(), ':places': state.places ?? {}, ':heroes': state.characters,
-          ':last': state.lastChange, ':upd': state.updatedAt, ...(first ? {} : { ':prev': state.rev - 1 }),
+          ':last': state.lastChange, ':upd': state.updatedAt, ...(state.fight ? { ':fight': state.fight } : {}), ...(first ? {} : { ':prev': state.rev - 1 }),
         },
       })))
       return true

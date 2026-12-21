@@ -712,3 +712,19 @@ main.full { max-width: 1400px; }
 .piece-pick[aria-pressed='true'] { outline: 2px solid var(--accent); }
 .piece-chip { display: inline-grid; place-items: center; min-width: 1.7rem; height: 1.7rem; border-radius: 999px; color: #fff; font-size: .75rem; font-weight: 700; }
 .piece-chip.square { border-radius: 4px; }
+
+/* The fight tracker (VTTER-36). */
+.fight-buttons { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.fight { display: grid; gap: 12px; }
+.fight-status { margin: 0; }
+.fight-waiting { display: grid; gap: 8px; border-color: var(--accent); background: var(--accent-soft); }
+.fight-waiting p { margin: 0; }
+.fight-turn { display: grid; gap: 8px; }
+.fight-turn p { margin: 0; }
+.fight-hand, .fight-entity { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+.fight-entity.active { border-color: var(--accent); }
+.fight-any-time, .fight-by-hand { display: grid; gap: 8px; }
+.fight-any-time summary, .fight-by-hand summary { cursor: pointer; font-weight: 600; }
+.fight-start { display: grid; gap: 12px; }
+.fight-start fieldset { border: 0; padding: 0; margin: 0; }
+.btn.ghost { background: transparent; color: var(--text); border: 1px solid var(--border); }

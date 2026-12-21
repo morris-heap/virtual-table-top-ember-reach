@@ -1,0 +1,73 @@
+// The check of a GameSet's combat.json (VTTER-36): a made-up GameSet, and every shipped one that has fights.
+import { describe, expect, it } from 'vitest'
+import fights from '../../../data/gamesets/fights.json' with { type: 'json' }
+import shipped from '../../../data/gamesets/shipped.json' with { type: 'json' }
+import { checkCombat } from '../src/gameset/combat.ts'
+
+/** A made-up GameSet's version and combat file: two Sides, a crew and some drones. */
+function madeUp() {
+  const version = {
+    sides: { fixed: ['crew', 'drones'] },
+    properties: { alarm: { type: 'int', default: 0 }, mode: { type: 'string', options: ['calm', 'loud'], default: 'calm' } },
+    conditions: { dazed: {} },
+    tables: {
+      crew: { object: 'entity', properties: { hull: { type: 'int' }, maxHull: { type: 'int' }, nerve: { type: 'int' }, broken: { type: 'boolean' } }, rows: { blank: {} } },
+      drone: { object: 'entity', properties: { hull: { type: 'int' }, armour: { type: 'int' } }, rows: {} },
+    },
+  }
+  const combat = {
+    sides: ['crew', 'drones'],
+    characters: { table: 'crew', row: 'blank', fields: { nerve: { sheet: 'stats.nerve', default: 0 }, maxHull: { max: 'hull' } } },
+    foes: { table: 'drone', fields: { armour: { field: 'armour' }, hull: { field: 'hull' } } },
+    mirror: [{ live: 'hull', value: 'hull' }, { live: 'dazed', condition: 'dazed' }, { live: 'gone', when: 'broken', set: 'wrecked' }],
+    table: [{ live: 'alarm', game: 'alarm' }],
+    setup: [{ game: 'mode', label: 'Mode', options: { calm: 'Calm', loud: 'Loud' } }],
+    byHand: [{ game: 'alarm', label: 'Alarm' }],
+    targetRolls: { game: 'mode', is: 'calm', label: 'Brace' },
+    show: { crew: [{ value: 'hull', of: 'maxHull', label: 'Hull' }], drone: [{ value: 'armour', label: 'Armour', gmOnly: true }] },
+    labels: { suits: { stars: '*' }, joker: 'Wild', extraTurn: 'Overdrive', draw: 'Deal me in', won: { crew: 'The crew win', drones: 'The drones win' } },
+  }
+  return { version, combat, live: { character: ['hull', 'dazed', 'gone'], table: ['alarm'] } }
+}
+
+type Made = ReturnType<typeof madeUp>
+const problems = (change: (g: Made) => void = () => {}) => {
+  const g = madeUp()
+  change(g)
+  const found: string[] = []
+  checkCombat(g.combat, { version: g.version, live: g.live }, (at, message) => found.push(`${at}: ${message}`))
+  return found
+}
+
+describe('checkCombat', () => {
+  it('passes a made-up GameSet', () => {
+    expect(problems()).toEqual([])
+  })
+
+  it.each<[string, (g: Made) => void, RegExp]>([
+    ['Sides other than the version\'s', (g) => { g.combat.sides = ['drones', 'crew'] }, /^sides/],
+    ['a base row the table hasn\'t got', (g) => { g.combat.characters.row = 'nobody' }, /characters\.row/],
+    ['a field for a property the table hasn\'t got', (g) => { Object.assign(g.combat.foes.fields, { speed: { field: 'speed' } }) }, /no property of drone/],
+    ['a field read from two places', (g) => { Object.assign(g.combat.characters.fields, { nerve: { sheet: 'a', max: 'b' } }) }, /one of sheet, field or max/],
+    ['a live property the character hasn\'t got', (g) => { g.combat.mirror[0]!.live = 'shields' }, /no live property of a character/],
+    ['a condition the version hasn\'t got', (g) => { g.combat.mirror[1] = { live: 'dazed', condition: 'stunned' } }, /no condition/],
+    ['a table value for a game property it hasn\'t got', (g) => { g.combat.table[0]!.game = 'heat' }, /no game property/],
+    ['a setup option the property can\'t take', (g) => { Object.assign(g.combat.setup[0]!.options, { silent: 'Silent' }) }, /options\.silent/],
+    ['an unknown key', (g) => { Object.assign(g.combat, { extra: 1 }) }, /unknown key "extra"/],
+    ['no words for a Side winning', (g) => { g.combat.labels.won = { crew: 'The crew win' } as typeof g.combat.labels.won }, /labels\.won\.drones/],
+  ])('refuses %s', (_name, change, found) => {
+    expect(problems(change).join('\n')).toMatch(found)
+  })
+
+  it('passes every shipped GameSet that has fights', () => {
+    const sets = (fights as { gameSets: Record<string, { combat: unknown; version: unknown }> }).gameSets
+    const all = shipped.gameSets as Record<string, { character?: { live?: { properties?: { id: string }[] }; table?: { properties?: { id: string }[] } } }>
+    for (const [id, fight] of Object.entries(sets)) {
+      const character = all[id]?.character
+      const live = { character: (character?.live?.properties ?? []).map((p) => p.id), table: (character?.table?.properties ?? []).map((p) => p.id) }
+      const found: string[] = []
+      checkCombat(fight.combat, { version: fight.version, live }, (at, message) => found.push(`${at}: ${message}`))
+      expect(found, id).toEqual([])
+    }
+  })
+})

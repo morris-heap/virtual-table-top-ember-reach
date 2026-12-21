@@ -16,6 +16,7 @@ import { DEFAULT_GAME_SET } from './engine/gameSets.ts'
 import { withOnline } from './engine/presence.ts'
 import { navigate } from './nav.ts'
 import Link from './Link.tsx'
+import FightTracker from './FightTracker.tsx'
 import LiveTable from './LiveTable.tsx'
 import TableLog from './TableLog.tsx'
 import PresenceDot from './PresenceDot.tsx'
@@ -307,6 +308,7 @@ function GameScreen({ game, myPlayerId, onChange, onGone }: {
 
       <StagePanel game={game} table={table} maps={maps} />
       <LiveTable game={game} table={table} />
+      <FightTracker table={table} isGm={isGm} />
       <TableLog gameId={game.id} isGm={isGm} tick={table.logTick} />
       {!game.solo && (
         <section className="panel" aria-labelledby="table-title">

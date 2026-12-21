@@ -1,0 +1,120 @@
+// The fight tracker on a Game page (VTTER-36): what a player and the GM are offered, and what each click sends. The views
+// are real ones, built by the table engine from Emberreach's fight rules, as the API builds them.
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import fights from '../../data/gamesets/fights.json'
+import pocketwarden from '../../data/adventures/pocketwarden.json'
+import pregens from '../../data/pregens.json'
+import { parseSheet } from '../../api/src/sheet.ts'
+import { sheetMaxima } from '../../api/src/sheet-maxima.ts'
+import type { FightView, LiveView } from './api/types.ts'
+import { applyFight, buildFight, type Fight, fightView, loadFightRules, type Viewer } from './engine/gameset/fight.ts'
+import FightTracker from './FightTracker.tsx'
+import type { LiveTable as Live } from './useLiveTable.ts'
+
+const rules = loadFightRules(fights.gameSets.emberreach)
+const GM: Viewer = { id: 'gm', gm: true }
+const ANA: Viewer = { id: 'ana', gm: false }
+
+function seeded(seed: number) {
+  let s = seed
+  return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 2 ** 32)
+}
+
+function newFight(gmStyle = 'storyteller'): Fight {
+  const s = parseSheet(pregens.heroes.find(h => h.name === 'Bram Ashguard')) as unknown as Record<string, unknown>
+  const maxima = sheetMaxima(s)
+  const block = pocketwarden.enemies.find(e => e.id === 'grubbin') as unknown as Record<string, unknown>
+  return buildFight(rules, {
+    characters: [{ id: 'bram', name: 'Bram Ashguard', owner: 'ana', sheet: s, maxima, live: { grit: maxima.grit ?? 0, ember: maxima.ember ?? 0 } }],
+    foes: [{ id: 'grubbin', name: 'Grubbin', count: 2, block }],
+    table: { live: { dread: 1 }, bag: { white: 10, red: 5, blue: 2 }, pot: {}, apartHeld: 0, apartPot: 0 },
+    setup: { gmStyle },
+  }, seeded(3))
+}
+
+const live = (patch: Partial<LiveView>): LiveView => ({
+  rev: 1, gameSet: 'emberreach', table: { dread: 1 }, canSetTable: false, stage: { map: false, rev: 0 }, characters: [], lastChange: null, ...patch,
+})
+const table = (view: LiveView, change = vi.fn(async () => {})): Live => ({ live: view, error: null, connected: true, busy: false, logTick: 0, change, end: vi.fn(async () => null) })
+
+afterEach(cleanup)
+
+describe('FightTracker', () => {
+  it('shows nothing for a game with no fights', () => {
+    const { container } = render(<FightTracker table={table(live({}))} isGm={false} />)
+    expect(container.innerHTML).toBe('')
+  })
+
+  it('lets the GM start a fight with the scene\'s foes and a setup choice', () => {
+    const change = vi.fn(async () => {})
+    const setup = {
+      setup: [{ game: 'gmStyle', label: 'GM style', options: [{ id: 'storyteller', label: 'Storyteller' }, { id: 'dice', label: 'Dice' }] }],
+      foes: [{ id: 'grubbin', name: 'Grubbin' }, { id: 'bloatmice', name: 'Bloatmice' }],
+      scene: [{ id: 'grubbin', count: 4 }],
+    }
+    render(<FightTracker table={table(live({ fight: null, fightSetup: setup }), change)} isGm />)
+    expect((screen.getByLabelText('How many: Grubbin') as HTMLInputElement).value).toBe('4')
+    fireEvent.change(screen.getByLabelText('How many: Bloatmice'), { target: { value: '1' } })
+    fireEvent.change(screen.getByLabelText('GM style'), { target: { value: 'dice' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Start the fight' }))
+    expect(change).toHaveBeenCalledWith({ fight: { do: 'start', foes: [{ id: 'grubbin', count: 4 }, { id: 'bloatmice', count: 1 }], setup: { gmStyle: 'dice' } } })
+  })
+
+  it('tells a player the GM starts a fight', () => {
+    render(<FightTracker table={table(live({ fight: null }))} isGm={false} />)
+    expect(screen.getByText(/The Game Master starts one/)).toBeTruthy()
+  })
+
+  it('offers a player their own draw, and shows the foes\' cards face down and no foe values', () => {
+    let fight = newFight()
+    const foeHand = Object.values(fight.state.cards!.hands).find(h => h.side === rules.def.sides[1])!.key
+    fight = applyFight(rules, fight, { do: 'draw', hand: foeHand }, GM, seeded(4))
+    const change = vi.fn(async () => {})
+    render(<FightTracker table={table(live({ fight: fightView(rules, fight, ANA) }), change)} isGm={false} />)
+    const hands = screen.getByRole('list', { name: 'Hands' })
+    expect(within(hands).getByText(/Grubbin 1, Grubbin 2/).closest('li')!.textContent).toMatch(/a face-down card/)
+    const grubbin = screen.getByRole('listitem', { name: 'Grubbin 1' })
+    expect(grubbin.textContent).not.toMatch(/Grit|Defense/)
+    expect(screen.queryByRole('button', { name: 'End the round' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: rules.def.labels.draw }))
+    expect(change).toHaveBeenCalledWith({ fight: { do: 'draw', hand: 'bram' } })
+  })
+
+  it('asks the target\'s player to roll a foe\'s attack, and only them', () => {
+    let fight = newFight()
+    for (const hand of Object.keys(fight.state.cards!.hands)) fight = applyFight(rules, fight, { do: 'draw', hand }, GM, seeded(5))
+    // Play cards until a Grubbin's turn comes, then have it attack Bram.
+    for (let i = 0; i < 20 && !fight.pending; i++) {
+      const gm = fightView(rules, fight, GM)
+      const attack = gm.can.actions.find(a => a.entity.startsWith('grubbin') && !a.anyTime && a.targets?.includes('bram') && /attack/.test(a.action))
+      const step = attack ? { do: 'act' as const, entity: attack.entity, action: attack.action, target: 'bram' }
+        : gm.can.play[0] ? { do: 'play' as const, hand: gm.can.play[0].hand, card: gm.can.play[0].card }
+          : gm.can.begin[0] ? { do: 'begin' as const, entity: gm.can.begin[0] }
+            : gm.can.endTurn ? { do: 'endTurn' as const } : gm.can.finish ? { do: 'finish' as const } : { do: 'endRound' as const }
+      fight = applyFight(rules, fight, step, GM, seeded(6 + i))
+    }
+    expect(fight.pending?.kind).toBe('roll')
+    const change = vi.fn(async () => {})
+    render(<FightTracker table={table(live({ fight: fightView(rules, fight, ANA) }), change)} isGm={false} />)
+    fireEvent.click(screen.getByRole('button', { name: rules.def.targetRolls!.label }))
+    expect(change).toHaveBeenCalledWith({ fight: { do: 'roll' } })
+    cleanup()
+    render(<FightTracker table={table(live({ fight: fightView(rules, fight, GM) }))} isGm />)
+    expect(screen.queryByRole('button', { name: rules.def.targetRolls!.label })).toBeNull()
+    expect(screen.getByText('Waiting for Bram Ashguard')).toBeTruthy()
+  })
+
+  it('aims an action at a target before sending it', () => {
+    const view: FightView = {
+      ...fightView(rules, newFight(), ANA),
+      active: 'bram',
+    }
+    view.can = { ...view.can, actions: [{ entity: 'bram', action: 'attack', label: 'Attack', targets: ['grubbin-1', 'grubbin-2'], many: false, anyTime: false }] }
+    const change = vi.fn(async () => {})
+    render(<FightTracker table={table(live({ fight: view }), change)} isGm={false} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Attack' }))
+    fireEvent.click(within(screen.getByRole('group', { name: 'Aim Attack' })).getByRole('button', { name: 'Grubbin 2' }))
+    expect(change).toHaveBeenCalledWith({ fight: { do: 'act', entity: 'bram', action: 'attack', target: 'grubbin-2' } })
+  })
+})
