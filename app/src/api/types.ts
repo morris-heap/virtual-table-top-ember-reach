@@ -341,6 +341,22 @@ export interface LiveView {
   lastChange: { playerId: string; what: string; at: string } | null
   /** The tokens on the stage map (VTTER-112), as you may see them. Only with a map up. */
   pieces?: import('../../../api/src/live-pieces.ts').PieceView[]
+  /** The fight under way as you may see it (VTTER-36), or null. Absent for a GameSet with no fights. */
+  fight?: FightView | null
+  /** GM only, with no fight under way: what a fight may start with. */
+  fightSetup?: FightSetup
+}
+
+/** A fight as one member sees it (app/src/engine/gameset/fight.ts, built by the API). */
+export type FightView = import('./../engine/gameset/fight.ts').FightView
+/** A fight change: start or end one, or a request the table engine runs (api/src/fight.ts). */
+export type FightBody = import('../../../api/src/fight.ts').FightBody
+
+/** What the GM may start a fight with: the setup choices, the adventure's foes, and the foes of the scene on the stage. */
+export interface FightSetup {
+  setup: { game: string; label: string; options: { id: string; label: string }[] }[]
+  foes: { id: string; name: string }[]
+  scene: { id: string; count: number }[]
 }
 
 /** What ending the adventure wrote back to one character (VTTER-229), by property. */
@@ -364,6 +380,8 @@ export type LiveChange =
   | { move: { piece: string; to: number } }
   | { show: { pieces: string[]; shown: boolean } }
   | { mark: { piece: string; mark: string; value: boolean | string | null } }
+  /** A fight change (VTTER-36). What it does is the API's to say. */
+  | { fight: FightBody }
 
 export interface Game extends GameDraft {
   id: string

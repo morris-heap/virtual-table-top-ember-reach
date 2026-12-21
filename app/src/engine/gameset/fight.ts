@@ -1,0 +1,800 @@
+// A fight at a Game's live table (VTTER-36, ADR 0020): the table engine run for every member, with the GameSet's
+// combat.json saying how a Game's characters and an adventure's foes become Entities and which live values follow them.
+// The API keeps a `Fight` on the live item and calls `applyFight` for each request; each member gets `fightView`, built
+// field by field for what they may see. Pure, with an injected RNG. Nothing here names any one game.
+
+import type { CombatDef, FieldRule } from '../../../../tools/importer/src/gameset/combat.ts'
+import { act, newBattle, offers, read, resume, setCondition, setValue, type Placement } from './battle.ts'
+import {
+  beginBonus, beginMember, cardView, drawHand, endMember, endRound, extraTurn, finishCard, holdCard, isJoker, pairs,
+  passCard, playable, playCard, playCombo, startCards, useJoker as playJoker, type ComboCard,
+} from './cards.ts'
+import { declOf, type Engine, gameDecl, GameSetError, loadGameSet, rowOf } from './load.ts'
+import { RuleError } from './run.ts'
+import { openSpace } from './space.ts'
+import type { Answer, BattleState, Entity, LogEntry, Outcome, Question, Rng, RowValues, Value } from './types.ts'
+
+export type { CombatDef }
+
+/** A live value as the live table stores it (api/src/live-props.ts). */
+export type LiveValue = number | boolean | string | null | string[] | Record<string, number>
+export type Counts = Record<string, number>
+
+/** Zones are narrated, so no rule of a fight reads the map yet. */
+const space = openSpace
+
+/** A GameSet's fight rules and the engine for the version it names. */
+export interface FightRules { def: CombatDef; engine: Engine }
+
+/** Reads a GameSet's fight file (data/gamesets/fights.json): its combat.json and its version, loaded and checked. */
+export function loadFightRules(file: { combat: unknown; version: unknown }): FightRules {
+  return { def: file.combat as CombatDef, engine: loadGameSet(file.version) }
+}
+
+/** The engine with rows added to Entity tables: the Game's characters and the adventure's foes. The version never changes. */
+export function withRows(engine: Engine, rows: Record<string, Record<string, Record<string, unknown>>>): Engine {
+  const tables = { ...engine.tables }
+  for (const [table, added] of Object.entries(rows)) {
+    const def = tables[table]
+    if (!def) throw new GameSetError(`No table "${table}"`)
+    tables[table] = { ...def, rows: { ...(def.rows ?? {}), ...added } }
+  }
+  return { ...engine, tables }
+}
+
+// --- Who is at the fight ---
+
+export interface FightCharacter {
+  id: string
+  name: string
+  /** Who controls it: an id the API keeps to itself. */
+  owner: string
+  sheet: Record<string, unknown>
+  /** The sheet's maximums by name (sheet.json `maxima`). */
+  maxima: Record<string, number | null>
+  /** Its live values (character.json `live`). */
+  live: Record<string, LiveValue>
+}
+
+export interface FightFoe {
+  /** The adventure's foe id. */
+  id: string
+  name: string
+  count: number
+  /** Its stat block, as the adventure stores it. */
+  block: Record<string, unknown>
+}
+
+/** The table's live values and tokens as the fight starts. */
+export interface FightTable {
+  live: Record<string, LiveValue>
+  bag: Counts
+  pot: Counts
+  apartHeld: number
+  apartPot: number
+}
+
+/** A request waiting on someone: an answer to a rule's question, or the target's roll. */
+export type Pending =
+  | { kind: 'question'; request: PausableRequest; by: string; draws: number[]; answers: Answer[]; question: Question }
+  | { kind: 'roll'; request: ActRequest; by: string; target: string }
+
+export interface Fight {
+  state: BattleState
+  /** The rows added to the engine's tables. */
+  rows: Record<string, Record<string, Record<string, unknown>>>
+  names: Record<string, string>
+  /** Character Entity → who controls it. Foes are the GM's. */
+  owners: Record<string, string>
+  pending?: Pending
+  /** How many log entries have been dropped from the front, so a line keeps its number. */
+  logStart: number
+}
+
+/** The most log entries a fight keeps: the table log holds the rest of its history. */
+export const FIGHT_LOG = 200
+
+// --- Filling a row ---
+
+const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
+
+function pathGet(from: unknown, path: string): unknown {
+  let v = from
+  for (const key of path.split('.')) {
+    if (Array.isArray(v) && /^\d+$/.test(key)) v = v[Number(key)]
+    else if (isObject(v)) v = v[key]
+    else return undefined
+  }
+  return v
+}
+
+const slug = (v: unknown) => String(v).toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+const words = (text: string) => text.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean)
+const textOf = (v: unknown): string => (isObject(v) ? Object.values(v).map(textOf).join(' ') : Array.isArray(v) ? v.map(textOf).join(' ') : v == null ? '' : String(v))
+
+function lookup(rows: unknown, key: unknown): unknown {
+  if (Array.isArray(rows)) return rows.find((r) => isObject(r) && (r.id === key || r.name === key))
+  if (isObject(rows) && typeof key === 'string') return rows[key]
+  return undefined
+}
+
+/** The first item that names a row: by the row's id, then by one of its examples. */
+function matchRow(rows: { id: string; examples?: string }[], items: unknown, skip?: string): string | undefined {
+  for (const item of Array.isArray(items) ? items : [items]) {
+    const text = textOf(item).toLowerCase()
+    if (skip && text.includes(skip.toLowerCase())) continue
+    const said = words(text)
+    const byId = rows.find((w) => said.includes(w.id))
+    if (byId) return byId.id
+    const byExample = rows.find((w) => words(w.examples ?? '').some((e) => said.includes(e)))
+    if (byExample) return byExample.id
+  }
+  return undefined
+}
+
+function readDice(text: unknown): { dice?: string; bonus?: number } {
+  const m = /(\d*)d(\d+)(?:\s*\+\s*(\d+))?/i.exec(String(text ?? ''))
+  return m ? { dice: `${m[1] || 1}d${m[2]}`, bonus: Number(m[3] ?? 0) } : {}
+}
+
+/** One value of a row, by its rule. Undefined leaves the row's own value or the property's default. */
+export function fieldValue(engine: Engine, table: string, name: string, rule: FieldRule,
+  source: { sheet?: unknown; block?: unknown; maxima?: Record<string, number | null> }): unknown {
+  let v: unknown = rule.sheet !== undefined ? pathGet(source.sheet, rule.sheet)
+    : rule.field !== undefined ? pathGet(source.block, rule.field)
+      : source.maxima?.[rule.max ?? ''] ?? undefined
+  if (rule.lookup !== undefined) v = lookup(rule.lookup, v)
+  if (rule.path !== undefined) v = Array.isArray(v) && rule.lookup === undefined ? v.map((x) => pathGet(x, rule.path!)) : pathGet(v, rule.path)
+  if (rule.lower && typeof v === 'string') v = v.toLowerCase()
+  if (rule.slug && v != null) {
+    const decl = declOf(engine, table, name)
+    if (Array.isArray(v)) {
+      const rows = decl?.table ? engine.tables[decl.table]?.rows ?? {} : undefined
+      v = v.map(slug).filter((id) => !rows || Object.hasOwn(rows, id))
+    } else v = slug(v)
+  }
+  if (rule.equals !== undefined) v = v === rule.equals
+  if (rule.then !== undefined) v = v ? rule.then : rule.else
+  if (rule.contains !== undefined) v = textOf(v).toLowerCase().includes(rule.contains.toLowerCase())
+  if (rule.match !== undefined) {
+    const decl = declOf(engine, table, name)
+    const rows = decl?.table ? engine.tables[decl.table]?.rows ?? {} : {}
+    v = matchRow(rule.match.filter((w) => Object.hasOwn(rows, w.id)), v, rule.skip)
+  }
+  if (rule.dice !== undefined) v = readDice(v)[rule.dice]
+  if (v === undefined || v === null || v === '') v = rule.default
+  return v
+}
+
+/** An option of a list matched without case, as the live table and the engine spell the same ids differently. */
+const matchOption = (options: readonly string[] | undefined, v: unknown) =>
+  options ? options.find((o) => o.toLowerCase() === String(v).toLowerCase()) : String(v)
+
+/** The live values a character brings in, written into its row. Conditions come back separately. */
+function liveIn(rules: FightRules, live: Record<string, LiveValue>): { values: Record<string, unknown>; conditions: string[] } {
+  const { def, engine } = rules
+  const table = def.characters.table
+  const values: Record<string, unknown> = {}
+  const conditions: string[] = []
+  for (const m of def.mirror) {
+    const v = live[m.live]
+    if (v === undefined || m.when !== undefined) continue
+    if (m.value !== undefined && m.column !== undefined) {
+      const decl = declOf(engine, table, m.value)
+      const column = decl?.table ? engine.tables[decl.table]?.properties?.[m.column] : undefined
+      values[m.value] = (Array.isArray(v) ? v : []).filter((x) => x !== '')
+        .flatMap((x) => { const o = matchOption(column?.options, x); return o === undefined ? [] : [{ [m.column!]: o }] })
+    } else if (m.value !== undefined) {
+      const decl = declOf(engine, table, m.value)
+      values[m.value] = typeof v === 'string' ? matchOption(decl?.options, v) ?? decl?.default : v
+    } else if (m.condition !== undefined) {
+      if (v === true) conditions.push(m.condition)
+    } else if (m.conditions) {
+      for (const c of Array.isArray(v) ? v : []) {
+        const name = matchOption(Object.keys(engine.conditions), c)
+        if (name) conditions.push(name)
+      }
+    } else if (m.colours !== undefined && isObject(v)) {
+      for (const [colour, property] of Object.entries(m.colours)) values[property] = Number(v[colour] ?? 0)
+    }
+    if (m.apart !== undefined && isObject(v)) {
+      const apartId = Object.keys(v).find((k) => !Object.hasOwn(m.colours ?? {}, k))
+      values[m.apart] = apartId ? Number(v[apartId] ?? 0) : 0
+    }
+  }
+  return { values, conditions: [...new Set(conditions)] }
+}
+
+/** Names a foe Entity: the foe's name, numbered when there are several. */
+const foeEntities = (foe: FightFoe) =>
+  Array.from({ length: foe.count }, (_, i) => ({ id: foe.count > 1 ? `${foe.id}-${i + 1}` : foe.id, name: foe.count > 1 ? `${foe.name} ${i + 1}` : foe.name }))
+
+/**
+ * A new fight: each character's row from its sheet and live values, each foe's from the GameSet's row of that id (which
+ * wins) and its stat block, the table's values and tokens, the GM's setup choices, then the deck shuffled and the hands
+ * dealt, still to draw.
+ */
+export function buildFight(rules: FightRules, input: {
+  characters: FightCharacter[]
+  foes: FightFoe[]
+  table: FightTable
+  setup: Record<string, string>
+}, rng: Rng): Fight {
+  const { def, engine: base } = rules
+  if (!input.characters.length) throw new RuleError('A fight needs a character')
+  if (!input.foes.some((f) => f.count > 0)) throw new RuleError('A fight needs a foe')
+  const ct = def.characters.table
+  const ft = def.foes.table
+  const baseRow = rowOf(base, ct, def.characters.row) ?? {}
+  const rows: Fight['rows'] = { [ct]: {}, [ft]: {} }
+  const names: Record<string, string> = {}
+  const owners: Record<string, string> = {}
+  const conditions: Record<string, string[]> = {}
+  const placements: Placement[] = []
+  for (const c of input.characters) {
+    if (rowOf(base, ct, c.id)) throw new RuleError(`"${c.id}" is taken`)
+    const row: Record<string, unknown> = { ...baseRow }
+    for (const [name, rule] of Object.entries(def.characters.fields)) {
+      const v = fieldValue(base, ct, name, rule, { sheet: c.sheet, maxima: c.maxima })
+      if (v !== undefined) row[name] = v
+    }
+    const fromLive = liveIn(rules, c.live)
+    Object.assign(row, fromLive.values)
+    rows[ct]![c.id] = row
+    conditions[c.id] = fromLive.conditions
+    names[c.id] = c.name
+    owners[c.id] = c.owner
+    placements.push({ id: c.id, table: ct, row: c.id, side: def.sides[0], at: placements.length, facing: 0 })
+  }
+  for (const foe of input.foes) {
+    if (foe.count < 1) continue
+    if (rows[ft]![foe.id]) throw new RuleError(`The foe "${foe.id}" is listed twice`)
+    const own = rowOf(base, ft, foe.id) ?? {}
+    const row: Record<string, unknown> = {}
+    for (const [name, rule] of Object.entries(def.foes.fields)) {
+      const v = fieldValue(base, ft, name, rule, { block: foe.block })
+      if (v !== undefined) row[name] = v
+    }
+    rows[ft]![foe.id] = { ...row, ...own }
+    for (const e of foeEntities(foe)) {
+      if (names[e.id]) throw new RuleError(`"${e.id}" is taken`)
+      names[e.id] = e.name
+      placements.push({ id: e.id, table: ft, row: foe.id, side: def.sides[1], at: placements.length, facing: 0 })
+    }
+  }
+  const engine = withRows(base, rows)
+  let state = newBattle(engine, placements, def.sides)
+  for (const e of state.entities) e.conditions = (conditions[e.id] ?? []).map((name) => ({ name, carried: {} }))
+  const game: Record<string, Value> = {}
+  for (const t of def.table) {
+    const v = input.table.live[t.live]
+    if (typeof v === 'number' || typeof v === 'boolean' || typeof v === 'string') game[t.game] = v
+  }
+  for (const [colour, property] of Object.entries(def.bag ?? {})) game[property] = input.table.bag[colour] ?? 0
+  for (const [colour, property] of Object.entries(def.pot ?? {})) game[property] = input.table.pot[colour] ?? 0
+  if (def.apart) {
+    game[def.apart.held] = input.table.apartHeld
+    game[def.apart.pot] = input.table.apartPot
+  }
+  for (const s of def.setup) {
+    const chosen = input.setup[s.game]
+    if (chosen === undefined) continue
+    if (!Object.hasOwn(s.options, chosen)) throw new RuleError(`${s.label} is one of ${Object.keys(s.options).join(', ')}`)
+    game[s.game] = chosen
+  }
+  state = { ...state, game: { ...state.game, ...game } }
+  state = startCards(engine, state, space, rng)
+  return { state, rows, names, owners, logStart: 0 }
+}
+
+/** The engine a stored fight runs on. */
+export const fightEngine = (rules: FightRules, fight: Fight) => withRows(rules.engine, fight.rows)
+
+// --- What follows the fight back to the live table ---
+
+export interface FightLive {
+  /** By character id, the live values the fight changed. */
+  characters: Record<string, Record<string, LiveValue>>
+  table: Record<string, LiveValue>
+  bag: Counts
+  pot: Counts
+  apartPot: number
+}
+
+/** What the live table says of a live property: its option ids, and the id of the tokens held apart. */
+export type LiveShapes = Record<string, { options?: string[]; apart?: string }>
+
+/**
+ * The live values as the fight has them now, for the live table. `shapes` gives each live property's option ids, so
+ * a value is written the way the live table spells it.
+ */
+export function fightLive(rules: FightRules, fight: Fight, shapes: LiveShapes): FightLive {
+  const { def } = rules
+  const engine = fightEngine(rules, fight)
+  const state = fight.state
+  const value = (e: Entity, name: string) => read(engine, state, space, e.id, name)
+  const game = (name: string): Value => (Object.hasOwn(state.game, name) ? state.game[name]! : (gameDecl(engine, name)?.default ?? null) as Value)
+  const characters: FightLive['characters'] = {}
+  for (const e of state.entities) {
+    if (e.table !== def.characters.table || !Object.hasOwn(fight.owners, e.id)) continue
+    const out: Record<string, LiveValue> = {}
+    const has = (c: string) => e.conditions.some((x) => x.name === c)
+    for (const m of def.mirror) {
+      const opts = shapes[m.live]?.options
+      if (m.when !== undefined) {
+        if (value(e, m.when) === true) out[m.live] = matchOption(opts, m.set) ?? m.set!
+      } else if (m.value !== undefined && m.column !== undefined) {
+        const rows = value(e, m.value)
+        out[m.live] = (Array.isArray(rows) ? rows : []).flatMap((r) => {
+          const o = matchOption(opts, (r as RowValues)[m.column!])
+          return o === undefined ? [] : [o]
+        })
+      } else if (m.value !== undefined) {
+        const v = value(e, m.value)
+        out[m.live] = typeof v === 'string' ? matchOption(opts, v) ?? v : (v as LiveValue)
+      } else if (m.condition !== undefined) out[m.live] = has(m.condition)
+      else if (m.conditions) {
+        out[m.live] = e.conditions.flatMap((c) => { const o = opts ? matchOption(opts, c.name) : undefined; return o ? [o] : [] })
+      } else if (m.colours !== undefined) {
+        const tokens: Counts = {}
+        for (const [colour, property] of Object.entries(m.colours)) tokens[colour] = Number(value(e, property) ?? 0)
+        const apartId = shapes[m.live]?.apart
+        if (m.apart !== undefined && apartId !== undefined) tokens[apartId] = Number(value(e, m.apart) ?? 0)
+        out[m.live] = tokens
+      }
+    }
+    characters[e.id] = out
+  }
+  const table: Record<string, LiveValue> = {}
+  for (const t of def.table) table[t.live] = game(t.game) as LiveValue
+  const counts = (map?: Record<string, string>) => Object.fromEntries(Object.entries(map ?? {}).map(([c, p]) => [c, Number(game(p) ?? 0)]))
+  return { characters, table, bag: counts(def.bag), pot: counts(def.pot), apartPot: def.apart ? Number(game(def.apart.pot) ?? 0) : 0 }
+}
+
+/**
+ * A change made at the live table beside the fight (a value set by hand, a token action) taken into it, so the two agree:
+ * each character's mirrored values and the conditions the live table follows, and the table's values and tokens.
+ */
+export function fightTakesLive(rules: FightRules, fight: Fight, live: { characters: Record<string, Record<string, LiveValue>>; table?: FightTable },
+  shapes: LiveShapes): Fight {
+  const { def, engine } = rules
+  // The conditions the live table follows: a flag's, and those a live set can name.
+  const followed = new Set<string>()
+  for (const m of def.mirror) {
+    if (m.condition !== undefined) followed.add(m.condition)
+    if (m.conditions) for (const c of Object.keys(engine.conditions)) if (matchOption(shapes[m.live]?.options, c)) followed.add(c)
+  }
+  const state = structuredClone(fight.state)
+  for (const e of state.entities) {
+    const values = live.characters[e.id]
+    if (!values || !Object.hasOwn(fight.owners, e.id)) continue
+    const taken = liveIn(rules, values)
+    e.values = { ...e.values, ...(taken.values as Record<string, Value>) }
+    e.conditions = [
+      ...e.conditions.filter((c) => !followed.has(c.name)),
+      ...taken.conditions.filter((c) => followed.has(c)).map((name) => ({ name, carried: {} })),
+    ]
+  }
+  if (live.table) {
+    for (const t of def.table) {
+      const v = live.table.live[t.live]
+      if (typeof v === 'number' || typeof v === 'boolean' || typeof v === 'string') state.game[t.game] = v
+    }
+    for (const [colour, property] of Object.entries(def.bag ?? {})) state.game[property] = live.table.bag[colour] ?? 0
+    for (const [colour, property] of Object.entries(def.pot ?? {})) state.game[property] = live.table.pot[colour] ?? 0
+    if (def.apart) {
+      state.game[def.apart.held] = live.table.apartHeld
+      state.game[def.apart.pot] = live.table.apartPot
+    }
+  }
+  return { ...fight, state }
+}
+
+// --- Requests ---
+
+export type ActRequest = { do: 'act'; entity: string; action: string; row?: string; target?: string; targets?: string[]; die?: number }
+export type PausableRequest =
+  | ActRequest
+  | { do: 'begin'; entity: string }
+  | { do: 'condition'; entity: string; condition: string; on: boolean }
+  | { do: 'set'; game: string; value: Value }
+
+export type FightRequest =
+  | PausableRequest
+  | { do: 'draw'; hand: string }
+  | { do: 'play'; hand: string; card: string }
+  | { do: 'combo'; cards: [ComboCard, ComboCard] }
+  | { do: 'bonus'; entity: string }
+  | { do: 'endTurn' }
+  | { do: 'finish' }
+  | { do: 'hold'; hand: string; card: string; replace?: string }
+  | { do: 'pass'; hand: string; card: string; to: string }
+  | { do: 'joker'; hand: string; target: string }
+  | { do: 'extra'; hand: string }
+  | { do: 'endRound' }
+  | { do: 'answer'; value: Answer }
+  | { do: 'roll' }
+  | { do: 'cancel' }
+
+/** Who asks: the GM controls every foe and may act for anyone; a player controls their own characters. */
+export interface Viewer { id: string; gm: boolean }
+
+/** A request that may not be made by this member (403), or can't be made now (400). */
+export class FightError extends Error {
+  readonly status: 403 | 400 | 409
+  constructor(status: 403 | 400 | 409, message: string) {
+    super(message)
+    this.status = status
+  }
+}
+
+const controls = (fight: Fight, viewer: Viewer, entity: string) => viewer.gm || fight.owners[entity] === viewer.id
+
+function handOf(fight: Fight, key: string) {
+  const hand = fight.state.cards?.hands[key]
+  if (!hand) throw new FightError(400, `No hand "${key}"`)
+  return hand
+}
+const controlsHand = (fight: Fight, viewer: Viewer, key: string) => handOf(fight, key).members.some((m) => controls(fight, viewer, m))
+const forbid = (allowed: boolean) => { if (!allowed) throw new FightError(403, 'That isn\'t yours to do') }
+
+/** Whether this member may make the request. Throws a 403 FightError if not. */
+export function checkAllowed(fight: Fight, request: FightRequest, viewer: Viewer): void {
+  const pending = fight.pending
+  if (pending && !['answer', 'roll', 'cancel'].includes(request.do)) {
+    throw new FightError(409, `Waiting for ${fight.names[pending.kind === 'roll' ? pending.target : pending.question.entity] ?? 'an answer'}`)
+  }
+  switch (request.do) {
+    case 'act': case 'begin': case 'bonus': return forbid(controls(fight, viewer, request.entity))
+    case 'condition': case 'set': return forbid(viewer.gm)
+    case 'draw': case 'play': case 'hold': case 'pass': case 'joker': case 'extra': return forbid(controlsHand(fight, viewer, request.hand))
+    case 'combo': return forbid(request.cards.some((c) => controls(fight, viewer, c.member)))
+    case 'endTurn': return forbid(fight.state.turn.active !== null && controls(fight, viewer, fight.state.turn.active))
+    case 'finish': {
+      const play = fight.state.cards?.plays.at(-1)
+      return forbid(viewer.gm || (!!play && (handOf(fight, play.hand).members.some((m) => controls(fight, viewer, m))
+        || (play.combo?.members ?? []).some((m) => controls(fight, viewer, m)))))
+    }
+    case 'endRound': return forbid(viewer.gm)
+    case 'answer':
+      if (pending?.kind !== 'question') throw new FightError(400, 'Nothing is asked')
+      return forbid(controls(fight, viewer, pending.question.entity))
+    case 'roll':
+      if (pending?.kind !== 'roll') throw new FightError(400, 'Nobody is to roll')
+      return forbid(controls(fight, viewer, pending.target))
+    case 'cancel':
+      if (!pending) throw new FightError(400, 'Nothing is waiting')
+      return forbid(viewer.gm || pending.by === viewer.id)
+  }
+}
+
+function runPausable(engine: Engine, state: BattleState, request: PausableRequest, rng: Rng, answers: Answer[]): Outcome {
+  switch (request.do) {
+    case 'act': {
+      const { do: _do, ...rest } = request
+      return act(engine, state, space, rest, rng, answers)
+    }
+    case 'begin': return beginMember(engine, state, space, request.entity, rng, answers)
+    case 'condition': return setCondition(engine, state, space, request.entity, request.condition, request.on, rng, answers)
+    case 'set': return setValue(engine, state, space, null, request.game, request.value, rng, answers)
+  }
+}
+
+/** Runs a request that may stop for an answer: the fight with its new state, or waiting for that answer. */
+function pausable(engine: Engine, fight: Fight, request: PausableRequest, by: string, rng: Rng, answers: Answer[] = [], draws: number[] = []): Fight {
+  const out = runPausable(engine, fight.state, request, resume(rng, draws), answers)
+  if (out.pending) return { ...fight, pending: { kind: 'question', request, by, draws: out.draws, answers, question: out.pending } }
+  const { pending: _done, ...rest } = fight
+  return { ...rest, state: out.state }
+}
+
+/** An action a foe aims at a character waits for its player to roll, under the GameSet's `targetRolls`. */
+function waitsForTarget(rules: FightRules, fight: Fight, request: ActRequest, viewer: Viewer): string | undefined {
+  const rolls = rules.def.targetRolls
+  if (!rolls || request.target === undefined || request.targets?.length) return undefined
+  const style = fight.state.game[rolls.game] ?? gameDecl(rules.engine, rolls.game)?.default
+  if (style !== rolls.is) return undefined
+  const owner = fight.owners[request.target]
+  if (owner === undefined || owner === viewer.id || fight.owners[request.entity] !== undefined) return undefined
+  // Only what the engine would take: an action not offered is refused now, not when the player rolls.
+  const engine = fightEngine(rules, fight)
+  const offer = offers(engine, fight.state, space, request.entity).find((o) => o.action === request.action && o.row === request.row)
+  if (!offer?.targets?.includes(request.target)) throw new FightError(400, `${request.action} isn't possible now`)
+  return request.target
+}
+
+/** Who acts on a card: its holders in play, and any follower of theirs yet to act this round. */
+function cardMembers(fight: Fight, key: string): string[] | undefined {
+  const hand = handOf(fight, key)
+  const present = (id: string) => fight.state.entities.some((e) => e.id === id && e.inPlay)
+  const holders = hand.members.filter(present)
+  const followers = fight.state.entities.filter((e) => e.inPlay && holders.includes(String(e.values.leader ?? '')) && !hand.acted.includes(e.id)).map((e) => e.id)
+  return followers.length ? [...holders, ...followers] : undefined
+}
+
+const trimLog = (fight: Fight): Fight => {
+  const over = fight.state.log.length - FIGHT_LOG
+  if (over <= 0) return fight
+  return { ...fight, state: { ...fight.state, log: fight.state.log.slice(over) }, logStart: fight.logStart + over }
+}
+
+/**
+ * Applies one request for one member. Throws a FightError (403 not theirs, 400 refused, 409 waiting) or the engine's
+ * RuleError (400). Dice come from `rng`, never from the request.
+ */
+export function applyFight(rules: FightRules, fight: Fight, request: FightRequest, viewer: Viewer, rng: Rng): Fight {
+  checkAllowed(fight, request, viewer)
+  const engine = fightEngine(rules, fight)
+  const s = fight.state
+  const step = (state: BattleState): Fight => trimLog({ ...fight, state })
+  if (s.over && !['cancel'].includes(request.do)) throw new FightError(400, 'The fight is over')
+  switch (request.do) {
+    case 'act': {
+      const target = waitsForTarget(rules, fight, request, viewer)
+      if (target !== undefined) return { ...fight, pending: { kind: 'roll', request, by: viewer.id, target } }
+      return trimLog(pausable(engine, fight, request, viewer.id, rng))
+    }
+    case 'begin': case 'condition': case 'set': {
+      if (request.do === 'set' && !rules.def.byHand.some((b) => b.game === request.game)) throw new FightError(400, `${request.game} isn't set by hand`)
+      return trimLog(pausable(engine, fight, request, viewer.id, rng))
+    }
+    case 'answer': {
+      const p = fight.pending as Extract<Pending, { kind: 'question' }>
+      return trimLog(pausable(engine, { ...fight, pending: undefined }, p.request, p.by, rng, [...p.answers, request.value], p.draws))
+    }
+    case 'roll': {
+      const p = fight.pending as Extract<Pending, { kind: 'roll' }>
+      return trimLog(pausable(engine, { ...fight, pending: undefined }, p.request, p.by, rng))
+    }
+    case 'cancel': {
+      const { pending: _dropped, ...rest } = fight
+      return rest
+    }
+    case 'draw': return step(drawHand(engine, s, space, request.hand, rng))
+    case 'play': return step(playCard(engine, s, space, { hand: request.hand, card: request.card, members: cardMembers(fight, request.hand) }))
+    case 'combo': return step(playCombo(engine, s, space, { cards: request.cards }))
+    case 'bonus': return step(beginBonus(engine, s, space, request.entity))
+    case 'endTurn': return step(endMember(engine, s, space, rng))
+    case 'finish': return step(finishCard(engine, s, space))
+    case 'hold': return step(holdCard(engine, s, space, request.hand, request.card, request.replace))
+    case 'pass': return step(passCard(engine, s, space, request.hand, request.card, request.to))
+    case 'joker': return step(playJoker(engine, s, space, request.hand, request.target, rng))
+    case 'extra': return step(extraTurn(engine, s, space, request.hand))
+    case 'endRound': return step(endRound(engine, s, space, rng))
+  }
+}
+
+// --- What each member sees ---
+
+export interface FightView {
+  round: number
+  over: { winner: string | null; text: string } | null
+  /** The Side a player is on: the first of the GameSet's two. */
+  sides: [string, string]
+  entities: {
+    id: string; name: string; side: string; inPlay: boolean; mine: boolean; active: boolean
+    conditions: string[]
+    values: { label: string; text: string }[]
+  }[]
+  hands: { key: string; side: string; names: string; mine: boolean; drawn: boolean; cards: (string | null)[]; sleeved: (string | null)[]; jokers: number }[]
+  /** The card being played, and those it interrupted beneath it. */
+  playing: { hand: string; card: string | null; names: string; combo?: string; waiting: string[]; bonus: boolean }[]
+  active: string | null
+  /** What this member can do now. */
+  can: {
+    draw: string[]
+    play: { hand: string; card: string; sleeved: boolean }[]
+    combos: { cards: [ComboCard, ComboCard]; text: string }[]
+    begin: string[]
+    bonus: string[]
+    endTurn: boolean
+    finish: boolean
+    extra: { hand: string; text: string }[]
+    endRound: boolean
+    actions: { entity: string; action: string; label: string; row?: string; targets: string[] | null; many: boolean; anyTime: boolean }[]
+    pass: { hand: string; card: string; to: string[] }[]
+    hold: { hand: string; card: string }[]
+    joker: { hand: string; targets: string[] }[]
+  }
+  /** A question or a roll waiting on this member, or who it waits on. */
+  waiting:
+    | { kind: 'question'; entity: string; label: string; options?: string[]; min?: number; max?: number; cancel: boolean }
+    | { kind: 'roll'; label: string; text: string; cancel: boolean }
+    | { kind: 'other'; text: string; cancel: boolean }
+    | null
+  game: { label: string; value: string }[]
+  /** Only the GM: values to set by hand, and conditions. */
+  byHand: { game: string; label: string; value: boolean | string | number | null }[]
+  conditions: string[]
+  log: { n: number; text: string }[]
+  labels: CombatDef['labels']
+}
+
+const label = (id: string) => (id.charAt(0).toUpperCase() + id.slice(1)).replace(/-/g, ' ')
+
+/** A card as people read it: its rank and suit's mark, or a joker. */
+export function cardText(def: CombatDef, card: string | null): string {
+  if (card === null) return def.labels.extraTurn
+  if (isJoker(card)) return def.labels.joker
+  const [rank, suit] = card.split(':')
+  return `${rank}${def.labels.suits[suit!] ?? ` ${suit}`}`
+}
+
+/** Tries a step on a copy, to say whether it can be taken now. */
+function can(work: () => unknown): boolean {
+  try {
+    work()
+    return true
+  } catch (e) {
+    if (e instanceof RuleError || e instanceof FightError) return false
+    throw e
+  }
+}
+
+const noDice: Rng = () => 0.5
+
+/**
+ * The fight as one member may see it, built field by field. A player never gets a foe's hand or sleeve faces, a foe's
+ * values the GameSet marks GM only, a roll's target number or margin, a note on a foe, or anyone else's question.
+ */
+export function fightView(rules: FightRules, fight: Fight, viewer: Viewer): FightView {
+  const { def } = rules
+  const engine = fightEngine(rules, fight)
+  const s = fight.state
+  const name = (id: string) => fight.names[id] ?? id
+  const names = (ids: string[]) => ids.map(name).join(', ')
+  const mine = (id: string) => controls(fight, viewer, id)
+  const isFoe = (id: string) => s.entities.find((e) => e.id === id)?.table === def.foes.table
+  const present = (id: string) => s.entities.some((e) => e.id === id && e.inPlay)
+  const seen = viewer.gm ? 'all' : def.sides[0]
+  const cards = s.cards!
+  const view = cardView(engine, s, seen)
+  const busy = fight.pending !== undefined || s.over !== null
+  const play = cards.plays.at(-1)
+
+  const shown = (e: Entity) => (def.show[e.table] ?? []).filter((r) => viewer.gm || !r.gmOnly).map((r) => {
+    const v = read(engine, s, space, e.id, r.value)
+    let text: string
+    if (r.column !== undefined) text = (Array.isArray(v) ? v : []).map((x) => label(String((x as RowValues)[r.column!]))).join(', ') || '—'
+    else text = r.of !== undefined ? `${String(v)} / ${String(read(engine, s, space, e.id, r.of))}` : String(v)
+    return { label: r.label, text }
+  })
+
+  const entities = s.entities.map((e) => ({
+    id: e.id, name: name(e.id), side: String(e.values.side), inPlay: e.inPlay, mine: mine(e.id), active: s.turn.active === e.id,
+    conditions: e.conditions.map((c) => label(c.name)), values: shown(e),
+  }))
+
+  const hands = view.hands.map((h) => ({
+    key: h.key, side: h.side, names: names(h.members), mine: h.members.some(mine), drawn: h.drawn, cards: h.cards, sleeved: h.sleeved,
+    jokers: viewer.gm || h.side === def.sides[0] ? cards.hands[h.key]!.jokers : 0,
+  }))
+
+  const playing = cards.plays.map((p) => ({
+    hand: p.hand, card: p.card, names: names(p.combo?.members ?? cards.hands[p.hand]?.members ?? []),
+    ...(p.combo ? { combo: p.combo.cards.map((c) => cardText(def, c)).join(' + ') } : {}),
+    waiting: p.waiting.filter(present), bonus: p.bonus,
+  }))
+
+  const myHands = Object.values(cards.hands).filter((h) => h.members.some(mine) && h.members.some(present))
+  const canView: FightView['can'] = {
+    draw: [], play: [], combos: [], begin: [], bonus: [], endTurn: false, finish: false, extra: [], endRound: false,
+    actions: [], pass: [], hold: [], joker: [],
+  }
+  if (!busy) {
+    canView.draw = myHands.filter((h) => !h.drawn).map((h) => h.key)
+    if (!s.turn.active) {
+      canView.play = playable(engine, s, space).filter((p) => myHands.some((h) => h.key === p.hand))
+      canView.combos = pairs(engine, s, space, seen).filter((p) => p.playable).flatMap((p) => {
+        const [a, b] = p.cards
+        const first = a.members.find(mine) ?? (viewer.gm ? a.members[0] : undefined)
+        const partner = b.members.find((m) => m !== first) ?? b.members[0]
+        if (first === undefined || partner === undefined) return []
+        const combo: [ComboCard, ComboCard] = [{ hand: a.hand, card: a.card, member: first }, { hand: b.hand, card: b.card, member: partner }]
+        return [{ cards: combo, text: `${cardText(def, a.card)} ${name(first)} + ${cardText(def, b.card)} ${name(partner)}` }]
+      })
+      if (play) {
+        canView.begin = play.waiting.filter((id) => present(id) && mine(id))
+        if (play.bonus) canView.bonus = cards.hands[play.hand]!.members.filter((id) => present(id) && mine(id))
+        canView.finish = can(() => checkAllowed(fight, { do: 'finish' }, viewer)) && can(() => finishCard(engine, s, space))
+      }
+      canView.extra = myHands.filter((h) => can(() => extraTurn(engine, s, space, h.key))).map((h) => {
+        const rule = engine.cards?.hands?.find((r) => r.extraTurn)?.extraTurn
+        const cost = rule ? def.table.find((t) => t.game === rule.property) : undefined
+        return { hand: h.key, text: rule ? `${def.labels.extraTurn} (${rule.cost} ${cost ? label(cost.live) : label(rule.property)})` : def.labels.extraTurn }
+      })
+      canView.endRound = viewer.gm && can(() => endRound(engine, s, space, noDice))
+    }
+    canView.endTurn = s.turn.active !== null && mine(s.turn.active)
+    for (const e of s.entities) {
+      if (!e.inPlay || !mine(e.id)) continue
+      for (const o of offers(engine, s, space, e.id)) {
+        const action = engine.actions[o.action]!
+        const anyTime = action.timing === 'any-time'
+        if (!anyTime && s.turn.active !== e.id) continue
+        canView.actions.push({
+          entity: e.id, action: o.action, label: label(o.action), ...(o.row !== undefined ? { row: o.row } : {}),
+          targets: o.targets, many: action.many !== undefined, anyTime,
+        })
+      }
+    }
+    for (const h of myHands) {
+      for (const card of h.cards) {
+        canView.hold.push({ hand: h.key, card })
+        if ((engine.cards?.openSides ?? []).includes(h.side)) {
+          const to = Object.values(cards.hands).filter((t) => t.key !== h.key && t.side === h.side && t.drawn && t.members.some(present)).map((t) => t.key)
+          if (to.length) canView.pass.push({ hand: h.key, card, to })
+        }
+      }
+      if (h.jokers > 0) canView.joker.push({ hand: h.key, targets: s.entities.filter((e) => e.inPlay).map((e) => e.id) })
+    }
+  }
+
+  let waiting: FightView['waiting'] = null
+  const p = fight.pending
+  if (p) {
+    const cancel = viewer.gm || p.by === viewer.id
+    if (p.kind === 'question' && mine(p.question.entity) && (viewer.gm || !isFoe(p.question.entity))) {
+      const q = p.question
+      waiting = {
+        kind: 'question', entity: name(q.entity), label: label('as' in q ? q.as : 'choose'), cancel,
+        ...(q.kind === 'option' ? { options: q.options } : {}), ...(q.kind === 'number' ? { min: q.min, max: q.max } : {}),
+      }
+    } else if (p.kind === 'roll' && mine(p.target) && fight.owners[p.target] === viewer.id) {
+      waiting = { kind: 'roll', label: def.targetRolls?.label ?? 'Roll', text: `${name(p.request.entity)}: ${label(p.request.action)} → ${name(p.target)}`, cancel }
+    } else {
+      const who = p.kind === 'roll' ? p.target : p.question.entity
+      waiting = { kind: 'other', text: `Waiting for ${isFoe(who) && !viewer.gm ? 'the GM' : name(who)}`, cancel }
+    }
+  }
+
+  // What a player's log tells of a change: only the values the GameSet shows or the live table follows.
+  const told = new Set([
+    ...Object.values(def.show).flat().filter((r) => !r.gmOnly).map((r) => r.value),
+    ...def.mirror.flatMap((m) => [m.value, ...Object.values(m.colours ?? {}), m.apart].filter((v): v is string => v !== undefined)),
+  ])
+  const gameValue = (g: string) => (Object.hasOwn(s.game, g) ? s.game[g]! : (gameDecl(engine, g)?.default ?? null) as Value)
+  const game = [
+    ...def.table.map((t) => ({ label: label(t.live), value: String(gameValue(t.game)) })),
+    ...def.setup.map((x) => ({ label: x.label, value: x.options[String(gameValue(x.game))] ?? String(gameValue(x.game)) })),
+  ]
+
+  return {
+    round: s.turn.round,
+    over: s.over ? { winner: s.over.winner, text: s.over.winner ? def.labels.won[s.over.winner] ?? label(s.over.winner) : 'Nobody is left standing' } : null,
+    sides: def.sides,
+    entities, hands, playing, active: s.turn.active, can: canView, waiting, game,
+    byHand: viewer.gm ? def.byHand.map((b) => ({ game: b.game, label: b.label, value: gameValue(b.game) as boolean | string | number | null })) : [],
+    conditions: viewer.gm ? Object.keys(engine.conditions).sort() : [],
+    log: s.log.flatMap((entry, i) => {
+      const text = describe(def, entry, name, viewer.gm, isFoe, told)
+      return text ? [{ n: fight.logStart + i, text }] : []
+    }),
+    labels: def.labels,
+  }
+}
+
+/** One log line as this member may read it, or nothing. A player never reads a target number, a margin or a foe's note. */
+function describe(def: CombatDef, entry: LogEntry, name: (id: string) => string, gm: boolean, isFoe: (id: string) => boolean,
+  told: Set<string>): string | null {
+  switch (entry.kind) {
+    case 'round': return `Round ${entry.round}`
+    case 'draw': return `A hand draws ${entry.count}`
+    case 'card': return `${cardText(def, entry.card)} is played${entry.sleeved ? ' from a sleeve' : ''}`
+    case 'combo': return `Combo: ${entry.members.map(name).join(' + ')}`
+    case 'passed': return `${cardText(def, entry.card)} is passed`
+    case 'turn': return `${name(entry.entity)}'s turn`
+    case 'roll':
+      if (!gm && isFoe(entry.entity)) return null
+      return `${name(entry.entity)} rolls ${entry.dice.join(', ')}: ${entry.total}${gm && entry.against !== undefined ? ` against ${entry.against}` : ''}`
+    case 'change':
+      if (typeof entry.to === 'object' || (!gm && (isFoe(entry.entity) || !told.has(entry.property)))) return null
+      return `${name(entry.entity)}: ${label(entry.property)} ${String(entry.to)}`
+    case 'condition': return `${name(entry.entity)} ${entry.applied ? 'is' : 'is no longer'} ${label(entry.name)}`
+    case 'note': return !gm && isFoe(entry.entity) ? null : entry.text
+    case 'action': return `${name(entry.entity)}: ${label(entry.action)}${entry.target ? ` → ${name(entry.target)}` : ''}`
+    case 'removed': return `${name(entry.entity)} is out of the fight`
+    case 'over': return 'The fight is over'
+    default: return null
+  }
+}

@@ -44,6 +44,8 @@ export function withChanges(view: LiveView, changes: LiveChange[]): LiveView {
   for (const c of changes) {
     // What a token action does is the API's to say (it may draw at random), so nothing shows until it answers.
     if ('tokens' in c) continue
+    // So is what a fight change does: it rolls dice and runs the GameSet's rules.
+    if ('fight' in c) continue
     if ('table' in c) next = { ...next, table: { ...next.table, ...c.table } }
     else if ('stage' in c) {
       // Without a map named, the API picks the scene's own map, so only the scene can be shown before it answers.

@@ -137,3 +137,10 @@ pot's counts. Its `onGain` hands out a token when a live property goes up in a `
 The live item gained `places`, by map id then token id: where a token is, whether players see it, and its marks. The changes
 `move`, `show` and `mark` are numbered like every other. The live view now reads the stage map (one `GetItem`, only while a
 map is up) and builds each token field by field for the caller, so audiences are still filtered in the one REST read.
+
+## Amendment 2026-12-20: fights (VTTER-36)
+
+The state item may also hold `fight`: a fight run by the table engine in the API, written whole with the rest and
+removed when it ends. Its changes are a fifth kind, `fight`, numbered and nudged like the others. Its view is filtered by
+role, as point 9 of ADR 0014 asks, and the live values it changes are written to the characters and the table after every
+change. See [ADR 0020](0020-fights-on-the-live-table.md).

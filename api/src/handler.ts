@@ -11,6 +11,7 @@ import {
   normalizeTable, parseLiveChange, startingState, startingTable, type CharacterLive, type LiveChangeRequest, type LiveNudge, type LiveState, type Stage,
 } from './live.ts'
 import { liveDefinition } from './live-props.ts'
+import { fightFollowsTable, FightError, fightSetupView, fightViewFor, RuleError, runFightChange, type FightCast } from './fight.ts'
 import { allPieces, applyPieceChange, NotYours, pieceRulesOf, piecesView } from './live-pieces.ts'
 import type { PieceMap } from '../../app/src/engine/pieces.ts'
 import { friendMythosView, mythosView, parseMythos, type MythosDraft, type MythosRecord, type MythosRef, type MythosSummary } from './mythos.ts'
@@ -505,6 +506,9 @@ async function nudge(deps: Deps, gameId: string, memberIds: string[], message: L
   }
 }
 
+/** A fight's dice (VTTER-36): rolled here from the platform's crypto source, never sent by a page. */
+const cryptoRng = () => crypto.getRandomValues(new Uint32Array(1))[0]! / 2 ** 32
+
 /** The name the table log shows: the display name, or the public player ID for someone without one. */
 const logName = (p: ProfileRecord) => p.displayName || p.playerId
 
@@ -592,8 +596,15 @@ function currentState(stored: LiveState | null, game: GameRecord, characters: Ta
   return {
     rev: base.rev, runId: base.runId || crypto.randomUUID(), table: normalizeTable(base, gs), stage: base.stage ?? emptyStage(),
     ...(base.places ? { places: base.places } : {}),
+    ...(base.fight ? { fight: base.fight } : {}),
     characters: states, lastChange: base.lastChange, updatedAt: base.updatedAt,
   }
+}
+
+/** Where a Game's foes come from (VTTER-36): its adventure's stat blocks and scenes, the GM's own or a built-in. */
+async function gameCast(game: GameRecord, deps: Deps): Promise<FightCast | null> {
+  const adventure = game.adventure.source === 'own' ? await deps.adventures.get(game.ownerId, game.adventure.id) : findBuiltIn(game.adventure.id)
+  return adventure ? { enemies: adventure.enemies ?? [], scenes: adventure.scenes ?? [] } : null
 }
 
 /** What the end of an adventure did to one character, for the GM's page: character id and name only, never a member id. */
@@ -669,8 +680,13 @@ async function liveView(state: LiveState, game: GameRecord, characters: TableCha
     apart: extra.apart,
   }
   const on = await stagePieces(state, game, characters, deps)
+  // The fight under way, as this member may see it (VTTER-36); with none, what the GM may start one with.
+  const fight = fightViewFor(gs, state, userId, gm)
+  const fightSetup = !fight && gm ? fightSetupView(gs, await gameCast(game, deps), state.stage.sceneId) : null
   return {
     ...(on ? { pieces: piecesView(on.pieces, gm, userId) } : {}),
+    fight,
+    ...(fightSetup ? { fightSetup } : {}),
     ...(tokenView ? { tokens: tokenView } : {}),
     rev: state.rev,
     gameSet: gs,
@@ -800,7 +816,24 @@ async function liveRoute(req: Request, game: GameRecord, sub: 'ticket' | 'end' |
   let tokenLine: string | undefined
   // What the table log records of this change (VTTER-88).
   let events: string[] = []
-  if (change.kind === 'table') {
+  let fightWhat: string | undefined
+  if (change.kind === 'fight') {
+    try {
+      const out = runFightChange(change.fight, {
+        gameSet: gameSetOfGame(game), gm, owner, state: current, rng: live.rng ?? cryptoRng,
+        seats: characters.map(h => ({ characterId: h.characterId, memberId: h.memberId, sheet: h.sheet })),
+        cast: change.fight.do === 'start' ? await gameCast(game, deps) : null,
+      })
+      Object.assign(next, out.state)
+      if (!out.state.fight) delete next.fight
+      events = out.events
+      fightWhat = out.what
+    } catch (e) {
+      if (e instanceof FightError) throw new HttpError(e.status, e.message)
+      if (e instanceof RuleError) throw new ValidationError(e.message)
+      throw e
+    }
+  } else if (change.kind === 'table') {
     if (!gm) throw new HttpError(403, 'Only the Game Master sets the table\'s values')
     next.table = applyTableSet(current.table, change.set)
   } else if (change.kind === 'stage') {
@@ -877,10 +910,14 @@ async function liveRoute(req: Request, game: GameRecord, sub: 'ticket' | 'end' |
       }
     }
   }
+  // A value set beside a fight is taken into it, so the fight and the table agree (VTTER-36).
+  if (next.fight && (change.kind === 'table' || change.kind === 'character' || change.kind === 'tokens')) {
+    Object.assign(next, fightFollowsTable(next, gameSetOfGame(game), characters.map(h => h.characterId)))
+  }
   const me = await deps.profiles.getOrCreate(owner)
   const at = new Date().toISOString()
   next.rev = current.rev + 1
-  next.lastChange = { playerId: me.playerId, what: tokenLine ?? describeChange(change, characterName, gameSetOfGame(game)), at }
+  next.lastChange = { playerId: me.playerId, what: fightWhat ?? tokenLine ?? describeChange(change, characterName, gameSetOfGame(game)), at }
   next.updatedAt = at
   if (!(await live.store.save(game.ownerId, game.id, next))) {
     // Someone else's change landed between our read and our write. Show them the state as it is now.
@@ -920,6 +957,8 @@ async function endRoute(req: Request, game: GameRecord, owner: string, live: Liv
     ...current, rev: current.rev + 1, runId: crypto.randomUUID(), stage: { ...emptyStage(), rev: current.rev + 1 }, characters: {}, pot: emptyPot(), places: {},
     lastChange: { playerId: me.playerId, what: 'The adventure ended', at }, updatedAt: at,
   }
+  // A fight left running ends with the adventure (VTTER-36): its values were already on the table and are written back.
+  delete next.fight
   if (!(await live.store.save(game.ownerId, game.id, next))) {
     // Someone changed the table during the write-back. What was written stays written, once: ending again is safe.
     return conflict(currentState(await live.store.get(game.ownerId, game.id), game, characters))

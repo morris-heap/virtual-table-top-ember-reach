@@ -1,0 +1,70 @@
+# ADR 0020: Fights on the live table
+
+- **Status:** Accepted (2026-12-20)
+- **Jira:** VTTER-36 (VTTER-157 folded in), in VTTER-140. Builds on [ADR 0014](0014-gamesets-and-property-tables.md)
+  (points 9–10: audiences, numbered live state), [ADR 0017](0017-live-shared-table.md) (the live table) and the table
+  engine (VTTER-133, VTTER-155).
+
+## Context
+
+The table engine (`app/src/engine/gameset/`) runs a whole fight from a GameSet: turns from cards, hands and sleeves,
+combos, attacks and dodges, Grit, Wounds, chips and Dread. Until now it only ran on one device, in the slices, with the
+playtest characters. The live table syncs each character's values between devices but runs no rules. A Game needs a
+fight that the GM and every player run from their own devices, saved so it resumes where it stopped, with each member
+seeing only what is theirs to see: never a foe's hand, a foe's numbers or a target number.
+
+## Decision
+
+- **The engine runs in the API.** `api/src/fight.ts` imports the engine (as the API already imports `app/src/engine`) and
+  runs each request there. **Dice are rolled in the API** from the platform's crypto source. A page never sends a die,
+  a result or a draw. This follows the 2026-11-29 decision (battles use server-rolled dice). Emberreach's published
+  version says `dice: "device"`, which the engine doesn't read; the version file isn't changed.
+- **A GameSet says how its people become a fight:** `data/gamesets/<id>/combat.json`. It covers how a saved sheet and an
+  adventure's stat block fill an Entity's row, which live values follow which Entity values (both ways), the table's
+  values and tokens, the GM's setup choices, what the GM may set by hand, when an attack on a character waits for its
+  player, and what the tracker shows. It names the published version to run. `tools/gameset-guard/shipped.mjs`
+  gathers each file and its version into `data/gamesets/fights.json`, which only the API imports. `npm run gameset --
+  check` holds it to `tools/importer/src/gameset/combat.ts`. A GameSet without one offers no fight. Shared code names
+  none of it.
+- **The fight lives on the live item** as `fight`, written whole with the rest under the same numbered condition, and
+  removed when it ends. A change is the live route's fifth kind, `fight`: the GM starts one (the characters at the
+  table, foes from the adventure with counts, the setup choices) or ends one; everything else is an engine request.
+  The Game's characters and the adventure's foes are added as rows to a copy of the engine, and those rows are stored with
+  the fight, so the published version never changes. A foe whose id is a row of the GameSet keeps that row; its stat
+  block fills only what the row leaves out. The fight keeps its newest 200 log entries; the table log holds the rest.
+- **Who may do what** is checked in one function (`checkAllowed`):
+  - A player acts only for their own character, and plays only their own hand.
+  - The GM plays the foes, may act for anyone, and alone starts and ends a fight, ends a round, and sets values or
+    conditions by hand.
+  - A rule's question is answered only by whoever controls the Entity it asks about.
+  - An attack the GM declares on a character waits for that character's player to roll, under the GameSet's
+    `targetRolls` (Emberreach: in the Storyteller style). Nobody else can roll it.
+  - While a request waits, only its answer, its roll or a cancel goes through.
+  - Not a member gets the same 404 as ever. Not yours gets 403. Refused by the rules gets 400. Stale or waiting gets 409.
+- **A paused request replays exactly.** The engine reports the draws a request made before its question, and the API
+  stores them with the request and its asker. The answer reruns it with those draws, so an answer can't reroll anything.
+- **Every member's view is built field by field** (`fightView`). A player never gets:
+  - a foe's hand or sleeved cards (they show face down, as a count);
+  - a foe's values the GameSet marks `gmOnly` (Emberreach: Grit, Defense and phase, so foe Grit is the GM's alone);
+  - a roll's target number or margin;
+  - a foe's rolls or a rule's note on a foe;
+  - a change to a value the GameSet doesn't show or follow;
+  - anyone else's question;
+  - a Cognito id (`owners` and `pending.by` stay in the item).
+
+  The table log gets the same player-safe lines, one entry per change.
+- **The live table follows the fight.** After every fight change the mirrored values (Grit, Ember, Wounds, conditions,
+  chips and the rest) are written to each character's live state, and Dread to the table, so the party strip, chips and
+  the end-of-adventure write-back (VTTER-229) need no change. Tokens that go into the pot are recorded against the
+  character whose tokens went down. A value set by hand during a fight, or a token action, is taken into the fight, so
+  the two always agree. Ending the adventure ends any fight left running.
+
+## Consequences
+
+- One fight change is one conditional write of the live item, now a few tens of KB with a fight: a four-character
+  Pocketwarden fight stays well under 200 KB, inside DynamoDB's 400 KB item limit. No new item kind, index or IAM action.
+- The engine and the published version (about 120 KB) are in the API's bundle. A view takes about 2 ms to build.
+- Zones are narrated, so a fight runs in open space. Tokens on the map (VTTER-112) and range in hexes (VTTER-240) aren't
+  joined to the fight yet.
+- The GM style is chosen when a fight starts. It becomes a Game setting with VTTER-220. The Pocketwarden's own counters
+  and prompts are VTTER-231. Sessions and resuming an adventure are VTTER-230; a fight already resumes from the live item.
