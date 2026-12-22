@@ -8,8 +8,8 @@ import { ADVENTURE_PREFIX, ADVENTURE_SUMMARY_FIELDS, batchGetConsistent, guard, 
 
 const SAGA_PREFIX = 'saga#'
 const SUMMARY_FIELDS = ['id', 'title', 'summary', 'gameSet', 'visibility', 'adventures', 'updatedAt'] as const
-/** What a Saga reads of each of its author's adventures: the summary, plus its GameSet. */
-const OWN_FIELDS = [...ADVENTURE_SUMMARY_FIELDS, 'gameSet'] as const
+/** What a Saga reads of each of its author's adventures: the summary, which has its GameSet. DynamoDB refuses a field named twice. */
+const OWN_FIELDS = ADVENTURE_SUMMARY_FIELDS
 
 const projection = (fields: readonly string[]) => ({
   expression: fields.map(f => `#${f}`).join(', '),
