@@ -54,7 +54,7 @@ describe('the Test roller', () => {
     land(2)
     await user.click(screen.getByRole('button', { name: 'Roll the Test' }))
     expect(screen.getByRole('region', { name: 'Chips' })).toHaveTextContent('0 of 6')
-    expect(screen.getByRole('region', { name: 'Chips' })).toHaveTextContent('Lost on bets: 2 to Dread.')
+    expect(screen.getByRole('region', { name: 'Chips' })).toHaveTextContent('Lost on bets: 1 red to Dread.')
 
     await user.click(chips().getByRole('button', { name: 'Stoke 2' }))
     await user.click(chips().getByRole('button', { name: 'Bet red' }))

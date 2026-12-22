@@ -60,7 +60,7 @@
         - list:
           - listitem: "Trait: Skulk. Gains Hidden when in darkness."
         - list:
-          - listitem: "Dread: (1) Scald Pot. Lobs a teapot of boiling tea at a zone. Every hero there dodges vs DC 12 or is Aflame."
+          - listitem: "Dread: (white) Scald Pot. Lobs a teapot of boiling tea at a zone. Every hero there dodges vs DC 12 or is Aflame."
       - listitem:
         - text: Mistmimic Standard
         - paragraph: Defense 13 · Grit 12 · Attack DC 13 · Damage 2d4 cold · Will DC 12 · Moves 2, flies
@@ -71,7 +71,7 @@
           - listitem: "Trait: Reach Leak, Soulless."
           - listitem: "Trait: It can be dispersed, never killed."
         - list:
-          - listitem: "Dread: (1) Dread Wail. Every hero in Near rolls Will vs Will DC 12 or becomes Frightened."
+          - listitem: "Dread: (white) Dread Wail. Every hero in Near rolls Will vs Will DC 12 or becomes Frightened."
       - listitem:
         - text: Unwoken Sentry Standard
         - paragraph: Defense 14 · Grit 14 · Attack DC 12 · Damage 2d4 + 1 · Moves 1
@@ -95,8 +95,8 @@
           - listitem: "Trait: Climb out: an Athletics or Grace Test, DC 13."
           - listitem: "Trait: Rummage: a Wits Test, DC 12."
         - list:
-          - listitem: "Dread: (2) Pocket It. Cancel one arrow or spell that hit him. He throws it back with his next attack."
-          - listitem: "Dread: (2) Pocket a hero. A hero in Reach dodges vs DC 13 or goes in. One at a time. No damage."
+          - listitem: "Dread: (red) Pocket It. Cancel one arrow or spell that hit him. He throws it back with his next attack."
+          - listitem: "Dread: (red) Pocket a hero. A hero in Reach dodges vs DC 13 or goes in. One at a time. No damage."
   - region "Follow-up hooks":
     - heading "Follow-up hooks" [level=2]
     - list:

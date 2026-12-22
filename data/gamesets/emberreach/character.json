@@ -36,7 +36,7 @@
   },
   "table": {
     "properties": [
-      { "id": "dread", "label": "Dread", "type": "count", "limit": "game.json#live.dreadMax", "start": "perPlayer", "perPlayer": "core.json#dread.startPerPlayer" }
+      { "id": "dread", "label": "Dread", "type": "tokens", "colours": "./tokens.json#colours" }
     ]
   }
 }

@@ -22,7 +22,7 @@ const game = (role: 'gm' | 'player'): Game => ({
   adventure: { source: 'own', id: 'a' }, adventureInfo: info,
   adventureContent: role === 'gm' ? { ...info, scenes: [scene('vent', 'The vent'), scene('village', 'The village')], hooks: [], enemies: [], npcs: [] } : null,
 } as unknown as Game)
-const live = (stage: LiveView['stage']): LiveView => ({ rev: 4, gameSet: 'emberreach', table: { dread: 2 }, canSetTable: true, stage, characters: [], lastChange: null })
+const live = (stage: LiveView['stage']): LiveView => ({ rev: 4, gameSet: 'emberreach', table: { dread: { white: 2, red: 0, blue: 0 } }, canSetTable: true, stage, characters: [], lastChange: null })
 const table = (stage: LiveView['stage']): LiveTable => ({ live: live(stage), error: null, connected: true, busy: false, logTick: 0, change: vi.fn(async () => {}), end: vi.fn(async () => null) })
 
 describe("the GM's scenes", () => {

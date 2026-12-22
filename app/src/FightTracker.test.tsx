@@ -29,13 +29,13 @@ function newFight(gmStyle = 'storyteller'): Fight {
   return buildFight(rules, {
     characters: [{ id: 'bram', name: 'Bram Ashguard', owner: 'ana', sheet: s, maxima, live: { grit: maxima.grit ?? 0, ember: maxima.ember ?? 0 } }],
     foes: [{ id: 'grubbin', name: 'Grubbin', count: 2, block }],
-    table: { live: { dread: 1 }, bag: { white: 10, red: 5, blue: 2 }, pot: {}, apartHeld: 0, apartPot: 0 },
+    table: { live: { dread: { white: 1, red: 0, blue: 0 } }, bag: { white: 10, red: 5, blue: 2 }, pot: { white: 1, red: 0, blue: 0 }, apartHeld: 0, apartPot: 0 },
     setup: { gmStyle },
   }, seeded(3))
 }
 
 const live = (patch: Partial<LiveView>): LiveView => ({
-  rev: 1, gameSet: 'emberreach', table: { dread: 1 }, canSetTable: false, stage: { map: false, rev: 0 }, characters: [], lastChange: null, ...patch,
+  rev: 1, gameSet: 'emberreach', table: { dread: { white: 1, red: 0, blue: 0 } }, canSetTable: false, stage: { map: false, rev: 0 }, characters: [], lastChange: null, ...patch,
 })
 const table = (view: LiveView, change = vi.fn(async () => {})): Live => ({ live: view, error: null, connected: true, busy: false, logTick: 0, change, end: vi.fn(async () => null) })
 

@@ -4,7 +4,7 @@
 each scene and each combat round starts, and tick the tallies as things happen. The players fill in the
 [feedback form](feedback.md) afterwards; this log holds the numbers nobody remembers by then.*
 
-**Date:** __________  **GM:** ____________________  **Scribe:** ____________________  **Rules:** v0.34 (Storyteller)
+**Date:** __________  **GM:** ____________________  **Scribe:** ____________________  **Rules:** v0.35 (Storyteller)
 
 **Heroes** (name, Calling, Spark): ____________________ · ____________________ · ____________________ ·
 ____________________ · ____________________
@@ -30,7 +30,9 @@ One row per scene. **Chips held** is the total across the party when the scene e
 **Drift track** at the start of Scene 5: ___ (0–6) · Boat wrecked? ___ · Leak sealed or dispersed? ___ ·
 Mistmimic back in round 3? ___
 
-**Dread at the start:** ______ (the number of players)  **Dread left at the end:** ______
+**Dread chips drawn at the start:** white ___ · red ___ · blue ___ (one for every two players, rounded up)
+
+**Dread chips left at the end:** white ___ · red ___ · blue ___
 
 ## 2. Combat rounds
 
@@ -62,7 +64,7 @@ Rounds: ___ · Minutes: ___ · **Minutes per round: ___** · Allies fighting: __
 
 Rounds: ___ · Minutes: ___ · **Minutes per round: ___** · Heart Tests made ___, succeeded ___ · Times shaken ___ · Heroes pocketed ___ (climbed out ___, rummaged ___)
 
-**How it ended:** brought back / dropped to 0 Grit / the party lost · Clash called? ___ · Pot won back as loot: ___ chips
+**How it ended:** brought back / dropped to 0 Grit / the party lost · Clash called? ___ · The GM's chips won as loot: ___
 
 *Any other fight:* scene ___ · rounds ___ · minutes ___ · minutes per round ___
 
@@ -112,7 +114,7 @@ Tick each time it happens.
 | A Strong success or Triumph | | | 1: a Plunder on a Test | |
 | A Wound | | | 1: +1 weapon die of damage | |
 | An Oath | | | 1: learn a foe's weakness or Grit | |
-| A GM award (combo, great play) | | | 1: steady a Wayflame | |
+| A GM award, a random chip (combo, great play) | | | 1: steady a Wayflame | |
 | A won Dread gamble | | | 2: an extra Move | |
 | | | | 2: success at a cost → Success | |
 | | | | 3: an extra Action | |
@@ -125,20 +127,20 @@ Tick each time it happens.
 | Red | | | |
 | Blue (spent) | | — | — |
 
-All in: ___ times (hit ___ / missed ___, chips pushed in ___) · Mythic chips awarded ___ (spent on: Legend's moment ___ ·
+All in: ___ times (hit ___ / missed ___, chips pushed in ___) · **Crew all in:** round ___, hit / missed, chips pushed in ___ · Mythic chips awarded ___ (spent on: Legend's moment ___ ·
 Unbreakable ___ · Everything explodes ___ · lost on a bet ___)
 
 | Dread gained from | Tally | | Dread spent on | Tally |
 |---|---|---|---|---|
-| A Fumble | | | 1: a Peril on a hero's Test | |
-| A success at a cost (instead of a Complication) | | | 1: a white gamble (kept / back to the bag / to the hero) | |
-| Backlash | | | 2: a red gamble (kept / back to the bag / to the hero) | |
-| A chip lost on a bet | | | 3: a blue chip, a miss into a hit | |
-| | | | 2: Reinforcements | |
-| | | | 3: an extra Boss turn | |
+| A Fumble (white) | | | White: a Peril on a hero's Test | |
+| A success at a cost, instead of a Complication (white) | | | White: a gamble (kept / back to the bag / to the hero) | |
+| Backlash, *Scar* (red) | | | Red: a gamble (kept / back to the bag / to the hero) | |
+| A chip lost on a bet or an all in | | | Blue: a miss into a hit | |
+| An award to yourself (random) | | | Red: Reinforcements | |
+| | | | Blue: an extra Boss turn | |
 | | | | A foe's Dread ability (Pocket It, Pocket a hero, others) | |
 
-**Success at a cost:** Complications chosen ___ · Dread taken instead ___
+**Success at a cost:** Complications chosen ___ · a Dread chip taken instead ___
 
 ## 6. Spark rulings
 

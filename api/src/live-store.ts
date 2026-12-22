@@ -47,7 +47,7 @@ export class DynamoLiveStore implements LiveStore {
         mapId: (it.stage?.mapId ?? null) as string | null,
         rev: Number(it.stage?.rev ?? 0),
       },
-      ...(it.pot ? { pot: { lost: (it.pot.lost ?? {}) as NonNullable<LiveState['pot']>['lost'], apart: Number(it.pot.apart ?? 0) } } : {}),
+      ...(it.pot ? { pot: { lost: (it.pot.lost ?? {}) as NonNullable<LiveState['pot']>['lost'], apart: Number(it.pot.apart ?? 0), ...(Array.isArray(it.pot.used) ? { used: it.pot.used as NonNullable<LiveState['pot']>['used'] } : {}) } } : {}),
       ...(it.places ? { places: it.places as NonNullable<LiveState['places']> } : {}),
       characters: (it.heroes ?? {}) as LiveState['characters'],
       // The fight under way (VTTER-36), stored as the engine keeps it.

@@ -4,7 +4,7 @@
 import { type Rng, type Rules, roll, rollDice, plunderRoll } from './rules.ts';
 import {
   type Attr, type BeastData, type EncounterFoe, type Hero, type HeroData, type Tally, type FightOptions, type Dread,
-  fight, newParty, newDread, newTally, fumbleDread, startSession,
+  fight, newParty, startDread, newTally, fumbleDread, startSession,
 } from './sim.ts';
 
 export type Scene =
@@ -55,7 +55,7 @@ export function runAdventure(
   rules: Rules, rng: Rng, opts: FightOptions, tally: Tally = newTally(),
 ): AdventureResult {
   const party = newParty(heroData);
-  const dread = newDread(heroData.length);
+  const dread = startDread(heroData.length, rules, rng, opts);
   // v0.31: chips carry from scene to scene, so the party draws once, at the start of the session (§6.7).
   if (rules.ruleset === 'v0.31') startSession(party, dread, rng, tally);
   const lastFight = adv.scenes.map((s) => s.kind).lastIndexOf('fight');

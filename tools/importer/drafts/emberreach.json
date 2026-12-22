@@ -1,9 +1,11 @@
 {
   "gameSet": "emberreach",
-  "version": "0.33.1",
+  "version": "0.35.0",
   "notes": [
-    {"about":["action.gamble","action.gamble-red","foe.redGambled","effect.dodge"],"text":"The GM now gambles a chip by its colour. White costs 1 Dread and makes the foe's damage dice explode. Red costs 2 and makes its hit a critical, or a critical triple. If the foe misses, you win that chip."},
-    {"about":["effect.dodge","effect.press","foe.pressed"],"text":"After a foe misses, the GM can spend a blue chip, for 3 Dread, to turn the miss into a hit. Nobody wins that chip."}
+    {"about":["effect.gain-dread","effect.settle","effect.all-in-lost"],"text":"Dread is real chips now, and everyone can see them. The GM draws one for every two players when an adventure starts, rounded up. A Fumble gives the GM a white chip, and a Scar a red one."},
+    {"about":["effect.spend-dread","action.gamble","action.gamble-red","action.add-peril","action.reinforcements"],"text":"One chip pays for one thing. What cost 1 Dread takes a white chip, 2 a red and 3 a blue. A higher colour can pay for a lower one, with no change. The GM gambles the very chip they push in."},
+    {"about":["action.crew-all-in","effect.crew-chip-in"],"text":"New: the crew all in. Once per adventure, everyone pushes in every chip, at least 3 each, on one attack. On a hit, every chip adds an exploding damage die. On a miss, the GM takes them all."},
+    {"about":["action.take-loot"],"text":"Beat the villain and you share out every chip the GM holds."}
   ],
   "playedFrom": ["adventure"],
   "gm": "required",
@@ -20,6 +22,7 @@
     "potWhite": {"type":"int","min":0,"default":0},
     "potRed": {"type":"int","min":0,"default":0},
     "potBlue": {"type":"int","min":0,"default":0},
+    "crewUsed": {"type":"boolean","default":false},
     "mythicOut": {"type":"int","min":0,"max":2,"default":0},
     "gmMythic": {"type":"int","min":0,"max":2,"default":0},
     "heartOut": {"type":"boolean","default":false},
@@ -668,17 +671,41 @@
       {"do":"set","as":"back","value":"won and ride"},
       {"do":"add","property":"white","value":1,"when":"back and colour == 'white'","target":"@bettor"},
       {"do":"add","property":"game.bagWhite","value":1,"when":"won and not ride and colour == 'white'"},
-      {"do":"add","property":"game.dread","value":1,"when":"not won and colour == 'white'"},
       {"do":"add","property":"game.potWhite","value":1,"when":"not won and colour == 'white'"},
       {"do":"add","property":"red","value":1,"when":"back and colour == 'red'","target":"@bettor"},
       {"do":"add","property":"game.bagRed","value":1,"when":"won and not ride and colour == 'red'"},
-      {"do":"add","property":"game.dread","value":2,"when":"not won and colour == 'red'"},
       {"do":"add","property":"game.potRed","value":1,"when":"not won and colour == 'red'"},
       {"do":"add","target":"@bettor","property":"mythic","value":1,"when":"back and colour == 'mythic'"},
       {"do":"add","property":"game.mythicOut","value":-1,"when":"won and not ride and colour == 'mythic'"},
       {"do":"add","property":"game.gmMythic","value":1,"when":"not won and colour == 'mythic'"},
       {"do":"set","property":"bet","value":"''"},
       {"do":"set","property":"bettor","value":"''"}
+    ],
+    "crew-chip-in": [
+      {"do":"add","target":"actor","property":"allInWhite","value":"white","when":"white > 0"},
+      {"do":"set","property":"white","value":0,"when":"white > 0"},
+      {"do":"add","target":"actor","property":"allInRed","value":"red","when":"red > 0"},
+      {"do":"set","property":"red","value":0,"when":"red > 0"},
+      {"do":"add","target":"actor","property":"allInBlue","value":"blue","when":"blue > 0"},
+      {"do":"set","property":"blue","value":0,"when":"blue > 0"}
+    ],
+    "gain-dread": [
+      {"do":"set","as":"c","value":"if(want == 'red' and game.bagRed > 0, 'red', if(game.bagWhite > 0, 'white', if(game.bagRed > 0, 'red', if(game.bagBlue > 0, 'blue', ''))))"},
+      {"do":"add","property":"game.bagWhite","value":-1,"when":"c == 'white'"},
+      {"do":"add","property":"game.potWhite","value":1,"when":"c == 'white'"},
+      {"do":"add","property":"game.bagRed","value":-1,"when":"c == 'red'"},
+      {"do":"add","property":"game.potRed","value":1,"when":"c == 'red'"},
+      {"do":"add","property":"game.bagBlue","value":-1,"when":"c == 'blue'"},
+      {"do":"add","property":"game.potBlue","value":1,"when":"c == 'blue'"}
+    ],
+    "spend-dread": [
+      {"do":"set","as":"c","value":"if(price == 'white' and game.potWhite > 0, 'white', if(price != 'blue' and game.potRed > 0, 'red', 'blue'))"},
+      {"do":"add","property":"game.potWhite","value":-1,"when":"c == 'white'"},
+      {"do":"add","property":"game.bagWhite","value":1,"when":"c == 'white'"},
+      {"do":"add","property":"game.potRed","value":-1,"when":"c == 'red'"},
+      {"do":"add","property":"game.bagRed","value":1,"when":"c == 'red'"},
+      {"do":"add","property":"game.potBlue","value":-1,"when":"c == 'blue'"},
+      {"do":"add","property":"game.bagBlue","value":1,"when":"c == 'blue'"}
     ],
     "all-in": [
       {"do":"set","property":"allInWhite","value":"white"},
@@ -689,11 +716,8 @@
       {"do":"set","property":"blue","value":0}
     ],
     "all-in-lost": [
-      {"do":"add","property":"game.dread","value":"allInWhite * 1","when":"allInWhite > 0"},
       {"do":"add","property":"game.potWhite","value":"allInWhite","when":"allInWhite > 0"},
-      {"do":"add","property":"game.dread","value":"allInRed * 2","when":"allInRed > 0"},
       {"do":"add","property":"game.potRed","value":"allInRed","when":"allInRed > 0"},
-      {"do":"add","property":"game.dread","value":"allInBlue * 3","when":"allInBlue > 0"},
       {"do":"add","property":"game.potBlue","value":"allInBlue","when":"allInBlue > 0"},
       {"do":"apply","effect":"all-in-clear"}
     ],
@@ -772,7 +796,7 @@
       {"do":"apply","effect":"stoke","with":{"want":"'white'"},"when":"strong"},
       {"do":"add","property":"actions","value":1,"when":"strong and signature == 'flurry' and not has(flurried)"},
       {"do":"apply","condition":"flurried","until":"end-of-turn","when":"strong and signature == 'flurry'"},
-      {"do":"add","property":"game.dread","value":1,"when":"natural == 1"},
+      {"do":"apply","effect":"gain-dread","with":{"want":"'white'"},"when":"natural == 1"},
       {"do":"set","property":"extraDice","value":0,"when":"extraDice > 0"},
       {"do":"set","property":"bonusDice","value":0,"when":"bonusDice > 0"},
       {"do":"set","property":"critFrom","value":20,"when":"critFrom < 20"},
@@ -788,7 +812,7 @@
     "harm": [{"do":"set","property":"grit","value":"max(0, grit - amount)"}],
     "press": [
       {"do":"ask","who":"gm","as":"miss","options":["keep","blue"]},
-      {"do":"add","property":"game.dread","value":-3,"when":"miss == 'blue'"},
+      {"do":"apply","effect":"spend-dread","with":{"price":"'blue'"},"when":"miss == 'blue'"},
       {"do":"set","property":"pressed","value":true,"when":"miss == 'blue'"}
     ],
     "dodge": [
@@ -805,7 +829,7 @@
       {"do":"set","as":"margin","value":"if(gm, 0 - r.margin - 1, r.margin) + swung"},
       {"do":"set","as":"critical","value":"natural == 1"},
       {"do":"set","as":"hit","value":"critical or (natural != 20 and margin < 0)"},
-      {"do":"apply","effect":"press","target":"actor","when":"not hit and actor.side == 'foes' and game.dread >= 3"},
+      {"do":"apply","effect":"press","target":"actor","when":"not hit and actor.side == 'foes' and game.potBlue > 0"},
       {"do":"set","as":"hit","value":"hit or actor.pressed"},
       {"do":"set","as":"glancing","value":"hit and not critical and margin >= -3 and not actor.pressed"},
       {"do":"set","as":"strongFoe","value":"critical or (hit and margin <= -6)"},
@@ -826,7 +850,10 @@
       {"do":"set","as":"dealt","value":"floor(dealt / 2)","when":"glancing"},
       {"do":"set","as":"dealt","value":"floor(dealt / 2)","when":"emberkin and actor.cold"},
       {"do":"apply","effect":"damage","amount":"dealt","when":"hit"},
-      {"do":"add","property":"game.dread","value":"if(actor.redGambled, 2, 1)","when":"actor.dreadGambled and strongFoe"},
+      {"do":"add","property":"game.bagWhite","value":-1,"when":"actor.dreadGambled and strongFoe and not actor.redGambled"},
+      {"do":"add","property":"game.potWhite","value":1,"when":"actor.dreadGambled and strongFoe and not actor.redGambled"},
+      {"do":"add","property":"game.bagRed","value":-1,"when":"actor.redGambled and strongFoe"},
+      {"do":"add","property":"game.potRed","value":1,"when":"actor.redGambled and strongFoe"},
       {"do":"apply","effect":"stoke","with":{"want":"if(actor.redGambled, 'red', 'white')"},"when":"actor.dreadGambled and not hit"},
       {"do":"set","target":"actor","property":"dreadGambled","value":false,"when":"actor.dreadGambled"},
       {"do":"set","target":"actor","property":"redGambled","value":false,"when":"actor.redGambled"},
@@ -900,8 +927,8 @@
       {"do":"set","property":"degree","value":"'success'","when":"clean == 'clean'"},
       {"do":"apply","effect":"settle","with":{"won":"degree != 'failure' and degree != 'fumble'","ride":"degree == 'strong' or degree == 'triumph'"},"when":"bet != ''"},
       {"do":"apply","effect":"stoke","with":{"want":"'white'"},"when":"degree == 'strong' or degree == 'triumph'"},
-      {"do":"add","property":"game.dread","value":1,"when":"degree == 'fumble'"},
-      {"do":"note","text":"Success at a cost: the GM adds a Complication, or takes 1 Dread.","when":"degree == 'cost'"},
+      {"do":"apply","effect":"gain-dread","with":{"want":"'white'"},"when":"degree == 'fumble'"},
+      {"do":"note","text":"Success at a cost: the GM adds a Complication, or takes a white chip.","when":"degree == 'cost'"},
       {"do":"remove","condition":"legend"},
       {"do":"set","property":"plunders","value":0,"when":"plunders > 0"},
       {"do":"set","property":"perils","value":0,"when":"perils > 0"},
@@ -1046,7 +1073,7 @@
       {"do":"note","text":"Backlash, Drain: your Ember is gone.","when":"r == 2"},
       {"do":"note","text":"Backlash, Wild: the spell hits a random target.","when":"r == 3"},
       {"do":"note","text":"Backlash, Echo: everything nearby knows where you are.","when":"r == 4"},
-      {"do":"add","property":"game.dread","value":2,"when":"r == 5"},
+      {"do":"apply","effect":"gain-dread","with":{"want":"'red'"},"when":"r == 5"},
       {"do":"note","text":"Backlash, Scar: a cosmetic ember-scar.","when":"r == 5"},
       {"do":"note","text":"Backlash, Surge: the spell works anyway, at double effect.","when":"r == 6"},
       {"do":"set","property":"result","value":2,"when":"r == 6"},
@@ -1110,7 +1137,7 @@
     ],
     "pocketed": [{"do":"apply","effect":"save","with":{"dc":13}},{"do":"apply","condition":"pocketed","when":"result == 0"}],
     "scalded": [{"do":"apply","effect":"save","with":{"dc":12}},{"do":"apply","condition":"aflame","when":"result == 0"}],
-    "one-dread": [{"do":"add","property":"game.dread","value":-1}],
+    "one-dread": [{"do":"apply","effect":"spend-dread","with":{"price":"'white'"}}],
     "hail": [
       {"do":"apply","effect":"save","with":{"dc":12}},
       {"do":"roll","dice":"2d6","as":"r","by":"player","when":"result < 2"},
@@ -1387,6 +1414,18 @@
       "when": "self.side == 'characters' and target.side == 'foes' and chips >= 3 and canAct",
       "cost": {"pay":{"actions":1}},
       "steps": [{"do":"apply","effect":"all-in"},{"do":"apply","effect":"attack"}]
+    },
+    "crew-all-in": {
+      "traits": ["attack"],
+      "grantedBy": "basic",
+      "when": "self.side == 'characters' and target.side == 'foes' and canAct and not ally and bet == '' and not game.crewUsed and lowest(if(ally, 3, chips)) >= 3",
+      "cost": {"pay":{"actions":1}},
+      "steps": [
+        {"do":"set","property":"game.crewUsed","value":true},
+        {"do":"note","text":"Crew all in: everyone pushes in every chip on this one attack. No foe's ability can cancel it."},
+        {"do":"apply","effect":"crew-chip-in","target":"side"},
+        {"do":"apply","effect":"attack"}
+      ]
     },
     "mythic-legend": {
       "timing": "any-time",
@@ -2236,21 +2275,21 @@
     "gamble": {
       "timing": "any-time",
       "grantedBy": "basic",
-      "when": "self.side == 'foes' and game.dread >= 1 and not dreadGambled",
-      "steps": [{"do":"add","property":"game.dread","value":-1},{"do":"set","property":"dreadGambled","value":true}]
+      "when": "self.side == 'foes' and game.potWhite > 0 and not dreadGambled",
+      "steps": [{"do":"add","property":"game.potWhite","value":-1},{"do":"add","property":"game.bagWhite","value":1},{"do":"set","property":"dreadGambled","value":true}]
     },
     "gamble-red": {
       "timing": "any-time",
       "grantedBy": "basic",
-      "when": "self.side == 'foes' and game.dread >= 2 and not dreadGambled",
-      "steps": [{"do":"add","property":"game.dread","value":-2},{"do":"set","property":"dreadGambled","value":true},{"do":"set","property":"redGambled","value":true}]
+      "when": "self.side == 'foes' and game.potRed > 0 and not dreadGambled",
+      "steps": [{"do":"add","property":"game.potRed","value":-1},{"do":"add","property":"game.bagRed","value":1},{"do":"set","property":"dreadGambled","value":true},{"do":"set","property":"redGambled","value":true}]
     },
     "add-peril": {
       "timing": "any-time",
       "grantedBy": "basic",
-      "when": "self.side == 'foes' and game.dread >= 1 and target.side == 'characters' and not has(target, pocketed)",
+      "when": "self.side == 'foes' and game.potWhite + game.potRed + game.potBlue > 0 and target.side == 'characters' and not has(target, pocketed)",
       "steps": [
-        {"do":"add","property":"game.dread","value":-1},
+        {"do":"apply","effect":"spend-dread","with":{"price":"'white'"}},
         {"do":"add","target":"target","property":"perils","value":1},
         {"do":"note","text":"Dread: say why this Test has a Peril."}
       ]
@@ -2258,35 +2297,35 @@
     "reinforcements": {
       "timing": "any-time",
       "grantedBy": "basic",
-      "when": "self.side == 'foes' and game.dread >= 2",
-      "steps": [{"do":"add","property":"game.dread","value":-2},{"do":"note","text":"Reinforcements arrive."}]
+      "when": "self.side == 'foes' and game.potRed + game.potBlue > 0",
+      "steps": [{"do":"apply","effect":"spend-dread","with":{"price":"'red'"}},{"do":"note","text":"Reinforcements arrive."}]
     },
     "pocket-it": {
       "timing": "any-time",
       "grantedBy": "basic",
-      "when": "self.side == 'foes' and game.dread >= 2 and trick == 'pockets'",
+      "when": "self.side == 'foes' and game.potRed + game.potBlue > 0 and trick == 'pockets'",
       "steps": [
-        {"do":"add","property":"game.dread","value":-2},
-        {"do":"note","text":"Pocket It: cancel one arrow or spell that hit him. He throws it back with his next attack."}
+        {"do":"apply","effect":"spend-dread","with":{"price":"'red'"}},
+        {"do":"note","text":"Pocket It: cancel one arrow or spell that hit him, but never a crew all in. He throws it back with his next attack."}
       ]
     },
     "pocket-a-hero": {
       "timing": "any-time",
       "grantedBy": "basic",
-      "when": "self.side == 'foes' and game.dread >= 2 and trick == 'pockets' and target.side == 'characters' and not has(emptied)",
-      "steps": [{"do":"add","property":"game.dread","value":-2},{"do":"apply","effect":"pocketed","target":"target"}]
+      "when": "self.side == 'foes' and game.potRed + game.potBlue > 0 and trick == 'pockets' and target.side == 'characters' and not has(emptied)",
+      "steps": [{"do":"apply","effect":"spend-dread","with":{"price":"'red'"}},{"do":"apply","effect":"pocketed","target":"target"}]
     },
     "scald-pot": {
       "timing": "any-time",
       "grantedBy": "basic",
-      "when": "self.side == 'foes' and game.dread >= 1 and trick == 'scald-pot' and target.side == 'characters' and not has(target, pocketed)",
+      "when": "self.side == 'foes' and game.potWhite + game.potRed + game.potBlue > 0 and trick == 'scald-pot' and target.side == 'characters' and not has(target, pocketed)",
       "many": {"before":"one-dread"},
       "steps": [{"do":"apply","effect":"scalded","target":"target"}]
     },
     "dread-wail": {
       "timing": "any-time",
       "grantedBy": "basic",
-      "when": "self.side == 'foes' and game.dread >= 1 and trick == 'dread-wail' and target.side == 'characters' and not has(target, pocketed)",
+      "when": "self.side == 'foes' and game.potWhite + game.potRed + game.potBlue > 0 and trick == 'dread-wail' and target.side == 'characters' and not has(target, pocketed)",
       "many": {"before":"one-dread"},
       "steps": [{"do":"apply","effect":"will","target":"target"}]
     },

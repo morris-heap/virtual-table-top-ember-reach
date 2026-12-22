@@ -98,3 +98,8 @@
     - 'button "Red: 0"'
     - 'button "Blue: 0"'
     - 'button "Mythic: 0"'
+  - group "Dread":
+    - text: Dread
+    - 'button "White: 0" [disabled]'
+    - 'button "Red: 0" [disabled]'
+    - 'button "Blue: 0" [disabled]'

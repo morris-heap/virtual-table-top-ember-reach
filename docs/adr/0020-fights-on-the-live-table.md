@@ -43,6 +43,8 @@ seeing only what is theirs to see: never a foe's hand, a foe's numbers or a targ
   - Not a member gets the same 404 as ever. Not yours gets 403. Refused by the rules gets 400. Stale or waiting gets 409.
 - **A paused request replays exactly.** The engine reports the draws a request made before its question, and the API
   stores them with the request and its asker. The answer reruns it with those draws, so an answer can't reroll anything.
+- **Some actions are the GM's alone** (`gmActions` in `combat.json`, VTTER-281): a player isn't offered them, and gets a
+  403 for asking. Emberreach's are the crew all in and the loot.
 - **Every member's view is built field by field** (`fightView`). A player never gets:
   - a foe's hand or sleeved cards (they show face down, as a count);
   - a foe's values the GameSet marks `gmOnly` (Emberreach: Grit, Defense and phase, so foe Grit is the GM's alone);
@@ -55,8 +57,9 @@ seeing only what is theirs to see: never a foe's hand, a foe's numbers or a targ
   The table log gets the same player-safe lines, one entry per change.
 - **The live table follows the fight.** After every fight change the mirrored values (Grit, Ember, Wounds, conditions,
   chips and the rest) are written to each character's live state, and Dread to the table, so the party strip, chips and
-  the end-of-adventure write-back (VTTER-229) need no change. Tokens that go into the pot are recorded against the
-  character whose tokens went down. A value set by hand during a fight, or a token action, is taken into the fight, so
+  the end-of-adventure write-back (VTTER-229) need no change. A pot of tokens is the table's own (VTTER-281); for a pot that is a
+  number, tokens that go into it are recorded against the character whose tokens went down. `once` in `combat.json` ties what
+  can be done once an adventure to a flag in the fight. A value set by hand during a fight, or a token action, is taken into the fight, so
   the two always agree. Ending the adventure ends any fight left running.
 
 ## Consequences

@@ -142,7 +142,7 @@
             "Skulk. Gains Hidden when in darkness."
           ],
           "dread": [
-            "(1) Scald Pot. Lobs a teapot of boiling tea at a zone. Every hero there dodges vs DC 12 or is Aflame."
+            "(white) Scald Pot. Lobs a teapot of boiling tea at a zone. Every hero there dodges vs DC 12 or is Aflame."
           ]
         },
         {
@@ -171,7 +171,7 @@
             "It can be dispersed, never killed."
           ],
           "dread": [
-            "(1) Dread Wail. Every hero in Near rolls Will vs Will DC 12 or becomes Frightened."
+            "(white) Dread Wail. Every hero in Near rolls Will vs Will DC 12 or becomes Frightened."
           ]
         },
         {
@@ -231,8 +231,8 @@
             "Rummage: a Wits Test, DC 12."
           ],
           "dread": [
-            "(2) Pocket It. Cancel one arrow or spell that hit him. He throws it back with his next attack.",
-            "(2) Pocket a hero. A hero in Reach dodges vs DC 13 or goes in. One at a time. No damage."
+            "(red) Pocket It. Cancel one arrow or spell that hit him. He throws it back with his next attack.",
+            "(red) Pocket a hero. A hero in Reach dodges vs DC 13 or goes in. One at a time. No damage."
           ]
         }
       ],

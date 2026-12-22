@@ -22,7 +22,7 @@
       { "id": "fumble", "label": "Fumble", "hint": "Failure plus a Complication.", "tone": "fumble", "natural": 1 },
       { "id": "strong", "label": "Strong success", "hint": "You succeed and Stoke 1 Heat.", "tone": "strong", "beatBy": "core.json#degrees.strongMargin", "gives": "white" },
       { "id": "success", "label": "Success", "hint": "You do it.", "tone": "success", "beatBy": 0 },
-      { "id": "cost", "label": "Success at a cost", "hint": "You succeed, but the GM adds a Complication (or gains 1 Dread).", "tone": "cost", "missBy": "core.json#degrees.costMissMax" },
+      { "id": "cost", "label": "Success at a cost", "hint": "You succeed, but the GM adds a Complication (or gains a white Dread chip).", "tone": "cost", "missBy": "core.json#degrees.costMissMax" },
       { "id": "failure", "label": "Failure", "hint": "It doesn't work, and the situation changes.", "tone": "failure" }
     ]
   },

@@ -45,4 +45,6 @@
       - button "Send" [disabled]
   - group "Your Dread":
     - text: Dread
-    - 'button "Dread: 1"'
+    - 'button "White: 0"'
+    - 'button "Red: 0"'
+    - 'button "Blue: 0"'

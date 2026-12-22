@@ -5,7 +5,7 @@
   - link "Game settings":
     - /url: /games/00000000-0000-4000-8000-000000000009/settings
   - button
-  - group "Turn": "Round 1 · Dread: 1 · GM style: Storyteller: characters dodge"
+  - group "Turn": "Round 1 · GM style: Storyteller: characters dodge"
   - region "Stage":
     - figure "The first map":
       - img "Hex map, 30 by 30"
@@ -92,6 +92,11 @@
     - 'button "Red: 1"'
     - 'button "Blue: 0"'
     - 'button "Mythic: 0"'
+  - group "Dread":
+    - text: Dread
+    - 'button "White: 1" [disabled]'
+    - 'button "Red: 1" [disabled]'
+    - 'button "Blue: 0" [disabled]'
   - group "Your hand":
     - list "Your cards":
       - listitem:

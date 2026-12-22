@@ -57,7 +57,7 @@ export default function TokenPanel({ tokens, bets }: { tokens: RollerTokens; bet
           </li>
         ))}
       </ul>
-      {tokens.pot > 0 && <p className="fine">Lost on bets: {tokens.pot} to {def.pot.label}.</p>}
+      {tokens.lost && def.pot && <p className="fine">Lost on bets: {tokens.lost} to {def.pot.label}.</p>}
       {tokens.error && <p className="notice error" role="alert">{tokens.error}</p>}
     </section>
   )

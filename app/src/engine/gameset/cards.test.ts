@@ -287,6 +287,31 @@ describe('a hand with full turns', () => {
   })
 })
 
+describe('what an extra turn costs', () => {
+  const KEY = 'wild|unit|alpha'
+  const paying = (back: string) => loadGameSet({
+    ...fixture,
+    properties: { ...fixture.properties, bank: { type: 'int', min: 0, default: 7 } },
+    tables: { unit: { ...fixture.tables.unit, properties: { ...fixture.tables.unit.properties, dice: { type: 'pool', default: [], live: true } } } },
+    actionEconomy: {
+      turnOrder: 'card-hands', pool: { property: 'dice', clears: 'end-of-turn' },
+      cards: { ...cards, hands: [{ when: 'chief', fullTurns: true, extraTurn: { property: 'alarm', cost: 3, back } }] },
+    },
+  })
+
+  it('goes into the Property the GameSet names', () => {
+    let s = deal(start([['ada', 'hand', 'crew'], ['boss', 'alpha', 'wild']]), ['9:bolts', '2:bolts'], [[KEY, 1], ['ada', 1]])
+    while (s.cards!.hands[KEY]!.cards.length) s = play(s, KEY, s.cards!.hands[KEY]!.cards[0]!)
+    if (s.cards!.hands.ada!.cards.length) s = play(s, 'ada', s.cards!.hands.ada!.cards[0]!)
+    s = extraTurn(paying('bank'), s, space, KEY)
+    expect([s.game.alarm, s.game.bank]).toEqual([1, 10])
+  })
+
+  it('is refused when it names no Property', () => {
+    expect(() => paying('attic')).toThrow(/extraTurn\.back/)
+  })
+})
+
 describe('followers', () => {
   const units: Unit[] = [['ada', 'hand', 'crew'], ['dog', 'pup', 'crew'], ['pup-1', 'pup', 'wild']]
   const following = () => {

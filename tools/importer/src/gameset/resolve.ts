@@ -66,7 +66,10 @@ export function definitionReads(def: GameSetDefinition): DefinitionRead[] {
     for (const rule of Array.isArray(cards.hands) ? cards.hands : []) {
       if (!isObject(rule)) continue
       take(rule.when)
-      if (isObject(rule.extraTurn) && typeof rule.extraTurn.property === 'string') found.push({ name: rule.extraTurn.property, own: {} })
+      if (isObject(rule.extraTurn) && typeof rule.extraTurn.property === 'string') {
+        found.push({ name: rule.extraTurn.property, own: {} })
+        if (typeof rule.extraTurn.back === 'string') found.push({ name: rule.extraTurn.back, own: {} })
+      }
     }
     if (typeof cards.follower === 'string') found.push({ name: cards.follower, own: {} })
     const sides = isObject(cards.combos) && isObject(cards.combos.sides) ? cards.combos.sides : {}

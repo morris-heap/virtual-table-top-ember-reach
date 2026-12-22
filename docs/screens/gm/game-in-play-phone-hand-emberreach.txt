@@ -5,7 +5,7 @@
   - link "Game settings":
     - /url: /games/00000000-0000-4000-8000-000000000009/settings
   - button
-  - group "Turn": "Your move Round 1 · Dread: 1 · GM style: Storyteller: characters dodge"
+  - group "Turn": "Your move Round 1 · GM style: Storyteller: characters dodge"
   - region "Stage":
     - combobox "On the stage":
       - option "Nothing"
@@ -27,7 +27,9 @@
   - group "Your sleeve": Empty
   - group "Your Dread":
     - text: Dread
-    - 'button "Dread: 1"'
+    - 'button "White: 1"'
+    - 'button "Red: 1"'
+    - 'button "Blue: 0"'
   - group "Your hand":
     - combobox "Whose cards":
       - option "Bloatmice 1, Bloatmice 2"

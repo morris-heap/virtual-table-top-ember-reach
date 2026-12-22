@@ -1,7 +1,7 @@
 # The Pocketwarden
 
 *An Emberreach one-shot for 3–5 level 1 heroes, 3–4 hours. **For the GM only.*** It follows
-[GM guide v0.11 §5](../../rules/gm-guide.md) and core rules v0.34 and ships in the app as a built-in adventure; change them together.
+[GM guide v0.12 §5](../../rules/gm-guide.md) and core rules v0.35 and ships in the app as a built-in adventure; change them together.
 
 ---
 
@@ -31,8 +31,9 @@ Hollis is still alive, only chaos-addled. He is **not Soulless**.
 - Call for a Test only when failure would matter. On a success at a cost or a failure, change the situation.
 - **You roll nothing** (the Storyteller style). Foes have fixed numbers, and the players roll against them, roll
   their damage, and roll your foes' hand Tests.
-- **Start** with Dread equal to the number of players. Each hero draws **3 chips** from the bag (cap 6). Chips carry
-  over from scene to scene, so a party that saves them arrives at the boss with a stack.
+- **Start** by drawing your **Dread**: one chip for every two players, rounded up, at random from the bag. Keep them in
+  plain sight. Then each hero draws **3 chips** from the same bag (cap 6). Chips carry over from scene to scene, so a party that saves them
+  arrives at the boss with a stack.
 - **The shape:** an arrival, a talking scene, a strange climb and a skirmish, a Reach Leak, a choice, and a boss.
 - **The Ember deck:** shuffle it, Jokers in, when a fight starts. Each round every hero draws a hand, and so does each
   group of identical foes (1 card, then a player rolls a Wits Test, DC 12, with the group's Wits: +1 card on a
@@ -43,15 +44,18 @@ Hollis is still alive, only chaos-addled. He is **not Soulless**.
 - **Soulless** foes have no living soul. *Radiant Lash* gives them a Peril next turn, *Smite the Dark* does double
   damage to them, and they take a Peril against a Flamekeeper with *Beacon*.
 
-| Dread | Spend it on |
+| Chip | Spend it on |
 |:---:|---|
 | as listed | A foe's Dread ability |
-| 1 | A Peril on a hero's Test (once per Test, and say why) |
-| 1 | Gamble a **white** chip on a foe's attack: its damage dice explode. If the hero dodges it, they win the chip |
-| 2 | Gamble a **red** chip on a foe's attack: a hit is a critical, and a critical is triple. If the hero dodges it, they win the chip |
-| 3 | Spend a **blue** chip after a foe misses: it hits. Nobody wins the chip |
-| 2 | Reinforcements |
-| 3 | One extra turn for a Boss, at the end of the round |
+| White | A Peril on a hero's Test (once per Test, and say why) |
+| White | Gamble it on a foe's attack: its damage dice explode. If the hero dodges it, they win the chip |
+| Red | Gamble it on a foe's attack: a hit is a critical, and a critical is triple. If the hero dodges it, they win the chip |
+| Red | Reinforcements |
+| Blue | Spend it after a foe misses: it hits. Nobody wins the chip |
+| Blue | One extra turn for a Boss, at the end of the round |
+
+One chip pays for one thing. A higher colour can pay for a lower one, but a gamble uses that very colour. Two chips never
+add up.
 
 ### The Drift track
 
@@ -226,7 +230,7 @@ Hidden).
 | 0 | +2 | +1 | −1 | −1 | 0 |
 
 - **Skulk.** Gains Hidden when in darkness. Small enough to hide under its own hat.
-- **Scald Pot** (1 Dread). Lobs a teapot of boiling tea at a zone. Every hero there dodges vs DC 12 or is
+- **Scald Pot** (white Dread chip). Lobs a teapot of boiling tea at a zone. Every hero there dodges vs DC 12 or is
   **Aflame** (1d6 at the start of their turn until they spend an Action to mop it off).
 
 ---
@@ -287,7 +291,7 @@ saw. It can be dispersed, never killed.
 - **Borrowed Shape.** It looks like Hollis. Until a hero hits it or passes a DC 12 Notice Test, they can't tell it
   from the real thing.
 - **Fog-bodied.** Ordinary weapons pass through it for half damage. Spells, Sparks and holy fire hit it normally.
-- **Dread Wail** (1 Dread). Every hero in Near rolls Will vs Will DC 12 or becomes Frightened.
+- **Dread Wail** (white Dread chip). Every hero in Near rolls Will vs Will DC 12 or becomes Frightened.
 
 ### Unwoken Sentry
 
@@ -378,8 +382,9 @@ Roll a d4 for the zone it lands in (1 ledge, 2–3 junk drifts, 4 hollow). Every
 - **Two attacks.** On each of his turns he can Move and attack twice. Every card he plays is a turn. His attacks are whatever he pulls out (roll a
   d6, or pick): **1** an anchor, **2** a rowboat, **3** a very angry goose, **4** a church bell, **5** a chimney pot,
   **6** forty spoons.
-- **Pocket It** (2 Dread). Cancel one arrow or spell that hit him. He throws it back with his next attack.
-- **Pocket a hero** (2 Dread). A hero in Reach dodges vs DC 13 or goes in. One at a time. No damage.
+- **Pocket It** (red Dread chip). Cancel one arrow or spell that hit him. He throws it back with his next attack. It
+  can't stop a crew all in.
+- **Pocket a hero** (red Dread chip). A hero in Reach dodges vs DC 13 or goes in. One at a time. No damage.
 - **Inside Out.** At half Grit (52) every zone becomes Difficult, and once a round he shows a big attack that lands on
   his next turn, on top of his two attacks: 3d8 + 2 damage. See *Inside Out* below.
 - **Clash.** A hero who holds a Grudge against him can call one.
@@ -391,7 +396,7 @@ Roll a d4 for the zone it lands in (1 ledge, 2–3 junk drifts, 4 hollow). Every
 he takes his extra cards. Allies and Oswin don't count as heroes. He has no 3-card limit, and each turn is a Move and
 two attacks.
 
-| Heroes | Extra cards | Cards a round | Attacks a round | 3 Dread |
+| Heroes | Extra cards | Cards a round | Attacks a round | A blue Dread chip |
 |:---:|:---:|:---:|:---:|:---:|
 | 3 or 4 | 2 | 3–5, about 4 | 2 per card | One more turn at the end of the round |
 | 5 | 3 | 4–6, about 5 | 2 per card | One more turn at the end of the round |
@@ -462,7 +467,7 @@ him or bring Oswin close. A level 1 hero will very likely lose. Yielding is a fr
   *Inside Out*, slow down: describe the big attack coming out and let the table plan around it.
 - **Gamble a chip** on his attacks when the fight needs a scare. White makes the dice explode. Red doubles the hit, about
   22 damage, which can empty any level 1 hero's Grit. A dodge wins the hero the chip, which keeps the risk fair.
-- **Beat him and win the pot:** the chips the heroes lost on bets come back to them as loot.
+- **Beat him and win your chips:** the heroes share out every chip you hold, up to each hero's cap.
 
 ---
 

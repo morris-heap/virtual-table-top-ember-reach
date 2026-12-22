@@ -108,8 +108,6 @@
       "difficulties",
       "difficulties[].dc",
       "difficulties[].name",
-      "dread",
-      "dread.startPerPlayer",
       "heat",
       "heat.costs",
       "heat.costs[].cost",
@@ -311,9 +309,6 @@
       "weapons.slag-mortar.range"
     ],
     "foe-renames.json": [
-      "anyFoe",
-      "anyFoe.Slow. Acts last in the Foes' Phase.",
-      "anyFoe.Undead. Immune to fear and poison.",
       "foes",
       "foes.Ash Rat Swarm",
       "foes.Ash Rat Swarm.lines",
@@ -534,7 +529,6 @@
       "listedKey",
       "live",
       "live.connectionTtlSeconds",
-      "live.dreadMax",
       "live.pingSeconds",
       "live.ticketSeconds",
       "live.valueMax",

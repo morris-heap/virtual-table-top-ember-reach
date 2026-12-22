@@ -1,4 +1,4 @@
-# Emberreach — Playtest Packet (rules v0.34)
+# Emberreach — Playtest Packet (rules v0.35)
 
 Everything a new group needs to play *The Pocketwarden*, a level 1 one-shot for 1 GM and 3–5 players
 (3–4 hours). Nobody needs to have read the full rules. It's a **paper** packet: the companion app still follows the
@@ -26,7 +26,7 @@ older rules, so don't use it at this table.
   - the **Ember deck**: a standard 52-card deck **with both Jokers**
   - a **chip bag** (any bag you can't see into) with **25 white, 15 red and 8 blue** poker chips, plus **2 Mythic
     chips** in another colour for the GM to keep. Coins or beads work if you mark the colours
-  - about 10 tokens for the GM's **Dread** pot
+  - a spot everyone can see for the GM's chips, their **Dread**
   - scrap paper for zones. No grid is needed
 
 ## Which GM style
@@ -53,7 +53,7 @@ The adventure says how to scale its fights to the number of heroes.
 
 | Time | What happens |
 |---|---|
-| 15 min | Players read their heroes. The GM explains the Test and the degrees of result (quickstart, page 1). Everyone draws 3 chips from the bag |
+| 15 min | Players read their heroes. The GM explains the Test and the degrees of result (quickstart, page 1). The GM draws their Dread from the bag (one chip for every two players, rounded up), then everyone draws 3 chips |
 | 2.5–3.5 h | Play the six scenes, from the arrival to the boss. Keep the session log as you go |
 | 15 min | Everyone fills in the feedback form |
 
@@ -65,5 +65,5 @@ hand and the turn first; leave combos and sleeves until someone holds a pair or 
 This is a **playtest**: every number is provisional, and we want to hear where it breaks. The cards, chips, combos
 and the Pocketwarden's *Inside Out* phase are new and have only been played by the
 [combat simulator](../../tools/combat-sim/README.md), so they need your table most. The packet follows
-[core rules v0.34](../../rules/core-rules.md), the [Spark Catalogue v0.4](../../rules/sparks.md) and
-[GM guide v0.11](../../rules/gm-guide.md). When those change, this packet changes with them.
+[core rules v0.35](../../rules/core-rules.md), the [Spark Catalogue v0.4](../../rules/sparks.md) and
+[GM guide v0.12](../../rules/gm-guide.md). When those change, this packet changes with them.

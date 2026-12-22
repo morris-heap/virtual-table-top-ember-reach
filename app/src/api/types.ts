@@ -336,8 +336,8 @@ export interface LiveView {
    */
   stage: { map: boolean; rev: number; sceneId?: string | null; mapId?: string | null }
   characters: LiveCharacter[]
-  /** What is left in the bag, what the pot holds by colour, and how many the GM holds apart (VTTER-217). Only with tokens. */
-  tokens?: { bag: Record<string, number>; lost: Record<string, number>; apart: number }
+  /** What is left in the bag, what the pot holds by colour, and how many the GM holds apart (VTTER-217), and what was used this adventure (VTTER-281). Only with tokens. */
+  tokens?: { bag: Record<string, number>; lost: Record<string, number>; apart: number; used?: import('../../../api/src/tokens.ts').Once[] }
   lastChange: { playerId: string; what: string; at: string } | null
   /** The tokens on the stage map (VTTER-112), as you may see them. Only with a map up. */
   pieces?: import('../../../api/src/live-pieces.ts').PieceView[]

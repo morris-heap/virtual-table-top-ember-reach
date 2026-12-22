@@ -14,7 +14,7 @@ import {
 import { type Card, Deck, cardValue, handSize, isFace, shuffle, ACE, JOKER, HAND_MAX } from './deck.ts';
 import {
   type Chip, type ChipTally, Bag, newChipTally, sessionDraw, stoke as stokeChip, settleBet, removeChip, canTake,
-  ALL_IN_MIN,
+  ALL_IN_MIN, CREW_ALL_IN_MIN, PLAYERS_PER_DREAD_CHIP,
 } from './chips.ts';
 
 export type Attr = 'might' | 'grace' | 'wits' | 'lore' | 'spirit' | 'presence';
@@ -65,7 +65,31 @@ interface Group {
 }
 
 /** The GM's Dread pool (§6.8). It lasts the whole session. In v0.31 the chip bag sits beside it. */
-export interface Dread { pool: number; gained: number; spent: Record<string, number>; bag: Bag; lostChips: Chip[] }
+export interface Dread {
+  pool: number; gained: number; spent: Record<string, number>; bag: Bag; lostChips: Chip[];
+  /** v0.35: the GM's chips. `pool` is then what they are worth. */
+  chips?: Chip[];
+  /** The crew goes all in together once an adventure (§6.7). */
+  crewUsed?: boolean;
+}
+
+/** The GM takes a chip into the pot: as chips in v0.35, as its worth before. */
+export function takeDread(dread: Dread, c: Chip) {
+  dread.pool += c;
+  dread.chips?.push(c);
+}
+
+/** v0.35: the GM gives up one chip of this colour. */
+function dropDread(dread: Dread, c: Chip): boolean {
+  const i = dread.chips!.indexOf(c);
+  if (i < 0) return false;
+  dread.chips!.splice(i, 1);
+  dread.pool -= c;
+  return true;
+}
+
+/** v0.35: the cheapest one chip that covers a cost. Two never add up, and there is no change. */
+export const chipFor = (dread: Dread, cost: number): Chip | undefined => [...dread.chips!].sort().find((c) => c >= cost);
 
 /** v0.31 counters for the open questions (VTTER-202). */
 export interface CardTally {
@@ -131,6 +155,20 @@ export function newParty(data: HeroData[]): Hero[] {
 
 export const newDread = (players: number): Dread => ({ pool: players, gained: 0, spent: {}, bag: new Bag(), lostChips: [] });
 
+/** v0.35: the GM draws a chip for every two players as an adventure starts, and one for each award (§6.8). */
+export function newDreadChips(players: number, rng: Rng, awards = 0): Dread {
+  const dread: Dread = { ...newDread(players), pool: 0, chips: [], crewUsed: false };
+  for (let i = 0; i < Math.ceil(players / PLAYERS_PER_DREAD_CHIP) + awards; i++) {
+    const c = dread.bag.drawRandom(rng);
+    if (c !== undefined) takeDread(dread, c);
+  }
+  return dread;
+}
+
+/** The pot a session or an adventure starts with, under these rules. */
+export const startDread = (players: number, rules: Rules, rng: Rng, opts: FightOptions): Dread =>
+  (rules.dreadChips ? newDreadChips(players, rng, opts.gmAwards) : newDread(players));
+
 /** v0.31: at the start of a session each hero below the cap draws 3 chips from the bag (§6.7). */
 export function startSession(heroes: Hero[], dread: Dread, rng: Rng, tally: Tally) {
   for (const h of heroes) if (!h.dead) sessionDraw(h, dread.bag, rng, tally.chips);
@@ -138,7 +176,12 @@ export function startSession(heroes: Hero[], dread: Dread, rng: Rng, tally: Tall
 
 /** A Natural 1 on any hero Test gives the GM 1 Dread (§6.8). */
 export function fumbleDread(dread: Dread, tally: Tally) {
-  dread.pool++; dread.gained++; tally.dreadGained++;
+  if (dread.chips) {
+    const c = dread.bag.take(1);
+    if (c === undefined) return;
+    takeDread(dread, c);
+  } else dread.pool++;
+  dread.gained++; tally.dreadGained++;
 }
 
 const MAX_ROUNDS = 40;
@@ -156,6 +199,10 @@ export interface FightOptions {
   bets?: BetPolicy;
   /** v0.34: what the GM gambles on a Boss's or an Elite's attack (§6.8). white: white chips. red: red, or white when the pot can't pay for red. all: as red, and a blue chip to turn a miss into a hit. */
   gambles?: GamblePolicy;
+  /** v0.35: random chips the GM awards themselves in an adventure, on top of the draw (§6.8). */
+  gmAwards?: number;
+  /** v0.35: whether the crew goes all in together, on a Boss, as soon as every hero holds enough (§6.7). */
+  crewAllIn?: 'never' | 'early';
   /** Foes attack a random standing hero, or focus the one with the least Grit plus Wounds left. */
   targeting?: 'random' | 'focus';
 }
@@ -169,7 +216,7 @@ export function runFight(
   opts: FightOptions = DEFAULT_OPTIONS, tally: Tally = newTally(),
 ): FightResult {
   const party = newParty(heroData);
-  const dread = newDread(heroData.length);
+  const dread = startDread(heroData.length, rules, rng, opts);
   if (rules.ruleset === 'v0.31') startSession(party, dread, rng, tally);
   return fight(party, foeSpec, bestiary, rules, rng, opts, dread, tally);
 }
@@ -185,8 +232,16 @@ export function fight(
   const spendDread = (what: string, cost: number, isBoss: boolean) => {
     if (opts.dreadPolicy !== 'spend') return false;
     const floor = isBoss ? 0 : opts.dreadReserve;
-    if (dread.pool - cost < floor) return false;
-    dread.pool -= cost;
+    if (dread.chips) {
+      // One chip pays, and what is left must still be worth what the GM keeps back.
+      const c = chipFor(dread, cost);
+      if (c === undefined || dread.pool - c < floor) return false;
+      dropDread(dread, c);
+      dread.bag.put(c);
+    } else {
+      if (dread.pool - cost < floor) return false;
+      dread.pool -= cost;
+    }
     dread.spent[what] = (dread.spent[what] ?? 0) + cost;
     tally.dreadSpent[what] = (tally.dreadSpent[what] ?? 0) + cost;
     return true;
@@ -455,9 +510,16 @@ export function fight(
     if (has(h, 'quarry') && target.quarry) plunders++;
     if (h.jokerPlunder > 0) { plunders++; h.jokerPlunder = 0; }
     if (target.prone) plunders += a.ranged || isSpell ? -1 : 1; // Prone (§6.9)
-    const bet = chooseBet(h, target);
-    const allInChips = bet.allIn ? [...h.chips] : [];
-    if (bet.allIn) { h.chips = []; tally.chips.allIns++; }
+    // The crew all in: once an adventure, every hero pushes in every chip on this one attack (§6.7).
+    const living = heroes.filter((o) => !o.dead);
+    const crew = opts.crewAllIn === 'early' && dread.crewUsed === false && target.boss && living.every((o) => o.chips.length >= CREW_ALL_IN_MIN);
+    const bet = crew ? { allIn: true } as { chip?: Chip; allIn?: boolean } : chooseBet(h, target);
+    const allInChips = crew ? living.flatMap((o) => o.chips) : bet.allIn ? [...h.chips] : [];
+    if (crew) {
+      dread.crewUsed = true;
+      for (const o of living) o.chips = [];
+      tally.chips.crewAllIns++; tally.chips.crewChips += allInChips.length;
+    } else if (bet.allIn) { h.chips = []; tally.chips.allIns++; }
     const dc = isSpell && target.b.resolve != null ? target.b.resolve + rules.resolveBonus : target.b.defense + rules.defenseBonus;
     const rollOnce = () => {
       const d20 = ctx.natural20 ? 20 : roll(rng, 20);
@@ -488,15 +550,16 @@ export function fight(
     if (bet.chip) {
       tally.heatSpent += bet.chip;
       const toDread = settleBet(h, dread.bag, bet.chip, !missed, strong, tally.chips);
-      if (toDread) { dread.pool += toDread; dread.gained += toDread; tally.dreadGained += toDread; dread.lostChips.push(bet.chip); }
+      if (toDread) { takeDread(dread, bet.chip); dread.gained += toDread; tally.dreadGained += toDread; dread.lostChips.push(bet.chip); }
     }
     if (bet.allIn) {
       tally.heatSpent += allInChips.reduce((s, c) => s + c, 0);
       if (missed) {
         const worth = allInChips.reduce((s, c) => s + c, 0);
-        dread.pool += worth; dread.gained += worth; tally.dreadGained += worth; tally.chips.dreadFromBets += worth;
+        for (const c of allInChips) takeDread(dread, c);
+        dread.gained += worth; tally.dreadGained += worth; tally.chips.dreadFromBets += worth;
         dread.lostChips.push(...allInChips);
-      } else { tally.chips.allInsWon++; for (const c of allInChips) dread.bag.put(c); }
+      } else { if (crew) tally.chips.crewAllInsWon++; else tally.chips.allInsWon++; for (const c of allInChips) dread.bag.put(c); }
     }
     if (missed) { h.deadeye = false; return; }
 
@@ -520,7 +583,8 @@ export function fight(
     for (const _ of allInChips) dmg += rollDie(rng, a.die, true);
 
     if (target.key === 'paper-admiral' && dmg >= 6 && spendDread('Parry', 2, false)) dmg = 0;
-    if (target.key === 'pocketwarden' && !target.pocketBlocked && (a.ranged || isSpell) && dmg >= 8 && spendDread('Pocket It', 2, true)) dmg = 0;
+    // A foe's ability can't cancel a crew all in.
+    if (!crew && target.key === 'pocketwarden' && !target.pocketBlocked && (a.ranged || isSpell) && dmg >= 8 && spendDread('Pocket It', 2, true)) dmg = 0;
 
     damageFoe(target, dmg, strong && dmg > 0, a.magic);
     if (strong) {
@@ -655,13 +719,18 @@ export function fight(
       return;
     }
 
-    // The GM gambles a chip on a Boss's or an Elite's attack, keeping 3 Dread back for a Boss's extra turn (§6.8).
+    // The GM gambles a chip on a Boss's or an Elite's attack, keeping 3 Dread back for a Boss's extra turn (§6.8). With
+    // Dread as chips it must be that very chip, and only a blue buys the turn, so white and red are free to gamble.
     ct.foeAttacks++;
     if (f.boss) ct.bossAttacks++;
     const keep = isBossFight ? 3 : 0;
     const gambles = opts.gambles ?? 'white';
     const canGamble = f.boss || f.b.tier === 'elite';
-    const pays = (c: Chip, what: string) => canGamble && dread.pool - c >= keep && spendDread(what, c, f.boss);
+    const pays = (c: Chip, what: string) => (dread.chips
+      ? canGamble && dread.chips.includes(c) && spendDread(what, c, f.boss)
+      : canGamble && dread.pool - c >= keep && spendDread(what, c, f.boss));
+    // A gambled chip is on the table until the attack is settled, but spending it put it back in the bag.
+    const back = (c: Chip) => (dread.chips ? dread.bag.takeOnly(c) : true);
     let gamble: Chip | 0 = 0;
     if (gambles !== 'white' && pays(2, 'Red gamble')) gamble = 2;
     else if (pays(1, 'Gamble')) gamble = 1;
@@ -674,6 +743,7 @@ export function fight(
       // A missed gamble: the targeted hero wins the chip, else a teammate below the cap, else the bag.
       tally.chips.gmGamblesToHero++;
       const who = canTake(h) ? h : heroes.find((o) => !o.dead && canTake(o));
+      if (dread.chips) { if (who && back(gamble)) who.chips.push(gamble); return; }
       if (who) who.chips.push(gamble); else dread.bag.put(gamble);
     };
     if (res === 'strong' || res === 'triumph') {
@@ -691,7 +761,7 @@ export function fight(
     if (has(h, 'rollingWithIt') && h.reaction && dmg > 0) { h.reaction = false; dmg = Math.max(0, dmg - h.d.attrs.might); }
     if (gamble) {
       // A Strong success or natural 20 keeps the chip; any other hit sends it back to the bag.
-      if (!pressed && (lastFoeStrong || critical)) { dread.pool += gamble; tally.chips.gmGamblesKept++; } else dread.bag.put(gamble);
+      if (!pressed && (lastFoeStrong || critical)) { if (back(gamble)) takeDread(dread, gamble); tally.chips.gmGamblesKept++; } else if (!dread.chips) dread.bag.put(gamble);
     }
     if (dmg >= h.d.grit / 2) ct.bigHits++;
     if (big && dmg > 0) { ct.bigLanded++; ct.bigDamage += dmg; }
@@ -1039,11 +1109,13 @@ export function fight(
     if (phase2Round) ct.phase2Rounds += round - phase2Round + 1;
     // Beating the villain wins the pot: the chips lost into it come back as loot, up to each hero's cap (§6.8).
     if (win && isBossFight) {
-      for (const c of dread.lostChips) {
+      // v0.35: every chip the GM holds is loot.
+      for (const c of dread.chips ?? dread.lostChips) {
         const who = heroes.find((h) => !h.dead && canTake(h));
         if (who) who.chips.push(c); else dread.bag.put(c);
       }
       dread.lostChips = [];
+      if (dread.chips) { dread.chips = []; dread.pool = 0; }
     }
     for (const h of heroes) {
       if (h.dead) continue;

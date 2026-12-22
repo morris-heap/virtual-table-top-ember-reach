@@ -26,6 +26,8 @@ export const FUNCTIONS: Record<string, number[] | 'many'> = {
   lookup: [2, 3],
   count: [1, 2, 3],
   has: [1, 2],
+  // The least of a value among the Entities in play on this one's Side, such as whoever holds the fewest tokens.
+  lowest: [1],
   // Places on the map, worked out by the app's code (ADR 0014, point 11; VTTER-133). Each takes two Entities, except
   // terrain, which takes an Entity and a map Property: is it in the Entity's hex?
   distance: [2],

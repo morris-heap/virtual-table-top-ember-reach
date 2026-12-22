@@ -4,7 +4,7 @@
 scribe) also keeps the [session log](session-log.md) during play; copy its totals into the GM's form.*
 
 **Date:** __________  **Role:** GM / player  **Hero played:** ____________________  **Heroes at the table:** ___
-**Rules:** v0.34 (Storyteller)
+**Rules:** v0.35 (Storyteller)
 
 ## The night
 
@@ -36,13 +36,15 @@ scribe) also keeps the [session log](session-log.md) during play; copy its total
 ## Chips (Heat)
 
 13. How often did you Flare a chip? Often / Sometimes / Rarely. What did you spend them on most? __________
-14. Did you **bet** a chip? Yes / No. Did a bet **ride** (you kept the chip)? Yes / No. Did losing a bet to the GM's
-    pot feel **fair / harsh / didn't happen**?
-15. Did you save chips for the boss? Yes / No. Did anyone go **all in**? What happened? __________________
+14. Did you **bet** a chip? Yes / No. Did a bet **ride** (you kept the chip)? Yes / No. Did losing a bet to the
+    GM feel **fair / harsh / didn't happen**?
+15. Did you save chips for the boss? Yes / No. Did anyone go **all in**? Did the whole **crew** go all in?
+    What happened? ______________________________
 16. How many chips did you hold at the end? ___ Did the cap of 6 ever stop you? Yes / No
 17. Did anyone want a hero to take a Wound for the chip? Yes / No. What happened? ______________________________
 18. Did the GM's Dread spending (and gambles on foe attacks) feel **exciting / fair / unfair / unnoticed**? ________
-    *GM only:* did you have too much Dread, too little, or about right? ______________________________
+    Did you watch the GM's chips, and did seeing them change what you did? ______________________________
+    *GM only:* did you have too many Dread chips, too few, or about right? How many did you award yourself? __________
 
 ## Damage dice
 
@@ -80,7 +82,7 @@ scribe) also keeps the [session log](session-log.md) during play; copy its total
 | Criticals and exploding dice | | | | | | |
 | Going Down and death rolls | | | | | | |
 | Chips: Stoking and Flaring | | | | | | |
-| Betting chips, letting it ride, all in | | | | | | |
+| Betting chips, letting it ride, all in, the crew all in | | | | | | |
 | Dread | | | | | | |
 | Ember and spells | | | | | | |
 | Your Spark and Resonance | | | | | | |

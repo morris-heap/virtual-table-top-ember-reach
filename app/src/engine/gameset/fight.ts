@@ -72,6 +72,8 @@ export interface FightTable {
   pot: Counts
   apartHeld: number
   apartPot: number
+  /** What was used that can be only once an adventure, by the live table's names. */
+  used?: string[]
 }
 
 /** A request waiting on someone: an answer to a rule's question, or the target's roll. */
@@ -276,6 +278,7 @@ export function buildFight(rules: FightRules, input: {
     game[def.apart.held] = input.table.apartHeld
     game[def.apart.pot] = input.table.apartPot
   }
+  for (const [what, property] of Object.entries(def.once ?? {})) game[property] = input.table.used?.includes(what) ?? false
   for (const s of def.setup) {
     const chosen = input.setup[s.game]
     if (chosen === undefined) continue
@@ -299,6 +302,7 @@ export interface FightLive {
   bag: Counts
   pot: Counts
   apartPot: number
+  used: string[]
 }
 
 /** What the live table says of a live property: its option ids, and the id of the tokens held apart. */
@@ -348,7 +352,10 @@ export function fightLive(rules: FightRules, fight: Fight, shapes: LiveShapes): 
   const table: Record<string, LiveValue> = {}
   for (const t of def.table) table[t.live] = game(t.game) as LiveValue
   const counts = (map?: Record<string, string>) => Object.fromEntries(Object.entries(map ?? {}).map(([c, p]) => [c, Number(game(p) ?? 0)]))
-  return { characters, table, bag: counts(def.bag), pot: counts(def.pot), apartPot: def.apart ? Number(game(def.apart.pot) ?? 0) : 0 }
+  return {
+    characters, table, bag: counts(def.bag), pot: counts(def.pot), apartPot: def.apart ? Number(game(def.apart.pot) ?? 0) : 0,
+    used: Object.entries(def.once ?? {}).filter(([, p]) => game(p) === true).map(([what]) => what),
+  }
 }
 
 /**
@@ -386,6 +393,7 @@ export function fightTakesLive(rules: FightRules, fight: Fight, live: { characte
       state.game[def.apart.held] = live.table.apartHeld
       state.game[def.apart.pot] = live.table.apartPot
     }
+    for (const [what, property] of Object.entries(def.once ?? {})) state.game[property] = live.table.used?.includes(what) ?? false
   }
   return { ...fight, state }
 }
@@ -524,6 +532,7 @@ const trimLog = (fight: Fight): Fight => {
  */
 export function applyFight(rules: FightRules, fight: Fight, request: FightRequest, viewer: Viewer, rng: Rng): Fight {
   checkAllowed(fight, request, viewer)
+  if (request.do === 'act') forbid(viewer.gm || !rules.def.gmActions?.includes(request.action))
   const engine = fightEngine(rules, fight)
   const s = fight.state
   const step = (state: BattleState): Fight => trimLog({ ...fight, state })
@@ -702,8 +711,8 @@ export function fightView(rules: FightRules, fight: Fight, viewer: Viewer): Figh
       }
       canView.extra = myHands.filter((h) => can(() => extraTurn(engine, s, space, h.key))).map((h) => {
         const rule = engine.cards?.hands?.find((r) => r.extraTurn)?.extraTurn
-        const cost = rule ? def.table.find((t) => t.game === rule.property) : undefined
-        return { hand: h.key, text: rule ? `${def.labels.extraTurn} (${rule.cost} ${cost ? label(cost.live) : label(rule.property)})` : def.labels.extraTurn }
+        const cost = rule && (def.table.find((t) => t.game === rule.property)?.live ?? Object.entries(def.pot ?? {}).find(([, p]) => p === rule.property)?.[0] ?? rule.property)
+        return { hand: h.key, text: rule ? `${def.labels.extraTurn} (${rule.cost} ${label(cost!)})` : def.labels.extraTurn }
       })
       canView.endRound = viewer.gm && can(() => endRound(engine, s, space, noDice))
     }
@@ -714,6 +723,7 @@ export function fightView(rules: FightRules, fight: Fight, viewer: Viewer): Figh
         const action = engine.actions[o.action]!
         const anyTime = action.timing === 'any-time'
         if (!anyTime && s.turn.active !== e.id) continue
+        if (!viewer.gm && def.gmActions?.includes(o.action)) continue
         canView.actions.push({
           entity: e.id, action: o.action, label: label(o.action), ...(o.row !== undefined ? { row: o.row } : {}),
           targets: o.targets, many: action.many !== undefined, anyTime,

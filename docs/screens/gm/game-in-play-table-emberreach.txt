@@ -17,7 +17,7 @@
   - link "Game settings":
     - /url: /games/00000000-0000-4000-8000-000000000009/settings
   - button "Morgan Vale"
-  - group "Turn": "Your move Round 1 · Dread: 1 · GM style: Storyteller: characters dodge"
+  - group "Turn": "Your move Round 1 · GM style: Storyteller: characters dodge"
   - region "Stage":
     - combobox "On the stage":
       - option "Nothing"
@@ -66,10 +66,19 @@
       - heading "The table" [level=2]
       - status: Catching up every few seconds
       - paragraph:
-        - text: Dread
-        - button "Lower Dread": −
+        - text: White
+        - button "Lower Dread white": −
         - text: "1"
-        - button "Raise Dread": +
+        - button "Raise Dread white": +
+        - text: Red
+        - button "Lower Dread red": −
+        - text: "1"
+        - button "Raise Dread red": +
+        - text: Blue
+        - button "Lower Dread blue" [disabled]: −
+        - text: "0"
+        - button "Raise Dread blue": +
+        - text: 2 dread
       - list:
         - listitem:
           - text: Bram Ashguard Grit
@@ -141,7 +150,7 @@
           - checkbox "Hidden"
           - text: Hidden
           - group: "Bram Ashguard: chips actions"
-      - paragraph: "In the bag: 22 white, 14 red, 8 blue."
+      - paragraph: "In the bag: 21 white, 13 red, 8 blue."
       - paragraph: "Last change: The fight moved on (by Robin Hart)"
       - button "End the adventure…"
     - region "Adventure":
@@ -163,7 +172,9 @@
   - group "Your sleeve": Empty
   - group "Your Dread":
     - text: Dread
-    - 'button "Dread: 1"'
+    - 'button "White: 1"'
+    - 'button "Red: 1"'
+    - 'button "Blue: 0"'
   - group "Your hand":
     - combobox "Whose cards":
       - option "Bloatmice 1, Bloatmice 2"

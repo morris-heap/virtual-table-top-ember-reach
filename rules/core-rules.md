@@ -1,4 +1,4 @@
-# Emberreach — Core Rules (v0.34)
+# Emberreach — Core Rules (v0.35)
 
 > First pass. All numbers are placeholders until playtesting.
 
@@ -12,7 +12,7 @@
   round, so play slows down above 5. A single hero can play the built-in adventures solo.
 - The **Ember deck**: a standard 52-card deck plus 2 Jokers (§6.1)
 - A **chip bag** for **Heat** *(draft: 25 white, 15 red, 8 blue)*, plus the 2 **Mythic chips**, which the GM keeps (§6.7)
-- ~10 tokens for the GM's **Dread** pot
+- A spot in plain sight for the GM's chips, their **Dread** (§6.8)
 - Optional: a grid map and minis. The rules work fine without them using zones (see §6.3)
 
 ---
@@ -37,7 +37,7 @@ When the outcome is uncertain and failure would matter, roll a **Test**:
 |---|---|
 | Beat DC by **5+** | **Strong success**: you succeed and **Stoke 1 Heat** (take a white chip, §6.7) |
 | Meet or beat DC | **Success** |
-| Miss by **1–3** | **Success at a cost**: you succeed, but the GM adds a Complication (or the GM gains 1 Dread) |
+| Miss by **1–3** | **Success at a cost**: you succeed, but the GM adds a Complication (or gains a white Dread chip, §6.8) |
 | Miss by **4+** | **Failure**: it doesn't work, and the situation changes |
 | Natural **20** | **Triumph**: strong success plus something extra, whatever the total. The player narrates the extra, within limits the GM sets |
 | Natural **1** | **Fumble**: failure plus a Complication, whatever the total |
@@ -415,7 +415,7 @@ replace your held mineral.
 2. **Drain:** lose all remaining Ember
 3. **Wild:** the spell hits a random target
 4. **Echo:** a loud boom. Everything nearby knows where you are
-5. **Scar:** gain a cosmetic ember-scar, and the GM gains 2 Dread
+5. **Scar:** gain a cosmetic ember-scar, and the GM gains a red Dread chip
 6. **Surge:** the spell works *anyway*, at double effect, and you take a Wound
 
 ---
@@ -631,7 +631,8 @@ Gaining Heat is called **Stoking**; spending it is a **Flare**.
   Heat takes a white chip from the bag, and Stoke 2 a red one.
 - **The chip bag.** At the start of every session, each hero below the cap draws **3 chips** from the bag, stopping at
   the cap. *(Draft bag of 48 chips: 25 white, 15 red, 8 blue.)*
-- The GM can also award chips for great play: a combo, honoring an Oath, making the table laugh.
+- **Awards.** When a moment is worth it (a combo, honoring an Oath, making the table laugh), the GM can award a **random
+  chip**: you draw one from the bag. The GM can award one to themselves the same way (§6.8).
 - Spent chips go back to the bag.
 
 **Flare.** Pay with chips worth at least the cost. You get no change.
@@ -660,14 +661,22 @@ a sky current). The chip's colour sets the payoff.
 
 - **Win the bet** and the payoff lands. The chip goes back to the bag, **unless** the roll was a Strong success or a
   natural 20: then you **let it ride** and keep it.
-- **Lose the bet** and the chip goes to the GM's pot, as Dread equal to its worth (§6.8). A crew that bets every swing
-  can gamble its chips away and arm the villain.
+- **Lose the bet** and that chip goes to the GM, as Dread (§6.8). A crew that bets every swing can gamble its chips away
+  and arm the villain.
 
 **All in.** Push in **every chip you hold** (at least 3) on one attack. Mythic chips are never part of an all in.
 
 - **On a hit:** add **+1 exploding damage die per chip**. A critical doesn't double them.
-- **On a miss:** every chip goes to the GM's pot as Dread.
+- **On a miss:** every chip goes to the GM, as Dread.
 - **In a Clash** (§6.13), you and the GM agree before the roll whether a failed all in also takes you Down.
+
+**Crew all in.** **Once per adventure,** the whole crew can go all in together, on **one attack by one of you**. Every
+player pushes in **every chip they hold**, and each needs **at least 3**, a hero who is Down included. Agree before the roll.
+
+- **On a hit:** add **+1 exploding damage die per chip**, the attacker's weapon die. A critical doesn't double them.
+- **On a miss:** the GM takes every chip.
+- A foe's ability can't cancel this attack.
+- It is one attack, never a combo (§6.14), and Mythic chips are never part of it.
 
 **Mythic chips.** Only **2** exist, like the deck's 2 Jokers, so at most 2 heroes hold one at a time.
 
@@ -675,7 +684,7 @@ a sky current). The chip's colour sets the payoff.
   ignites a Spark. It is never in the bag.
 - It sits **outside your chip cap**.
 - Spend it for one line of the menu below. A used Mythic chip goes back to the GM to award again.
-- **Bet one and lose,** and it goes to the GM's pot instead. The GM can spend it once on a villain, then it goes back to
+- **Bet one and lose,** and it goes to the GM instead. The GM can spend it once on a villain, then it goes back to
   the GM to award again.
 
 | Hero | Villain (only from a Mythic chip lost on a bet) |
@@ -684,35 +693,56 @@ a sky current). The chip's colour sets the payoff.
 | **Unbreakable:** clear all your Wounds, and stand back up if you're Down | **Seize the moment:** the villain takes an extra turn right now, interrupting whoever is acting |
 | **Everything explodes:** every die in your next action explodes | **Turn the tables:** one hero's success becomes an outright failure |
 
-### 6.8 Dread (the GM's pot)
+### 6.8 Dread (the GM's chips)
 
-Dread is the GM's pot. The GM starts each session with **Dread equal to the number of players**. The GM gains Dread
-from fumbles, Successes at a cost (if the GM chooses that instead of a Complication), Backlash, and **every chip a hero
-loses on a bet** (its worth in Dread). The GM spends it to:
+**Dread is chips.** It is whatever chips the GM holds, from the same bag as yours. Keep them in plain sight: **everyone
+can see how many there are, and what colours**. Dread has no cap.
 
-- Activate a foe's **Dread abilities** (listed in its stat block)
-- Bring in **reinforcements** (2 Dread)
-- Give a Boss **one extra turn** this round, at the end of the round (3 Dread)
-- Add a Peril to a hero's Test (1 Dread, once per Test, but the GM must narrate why)
-- **Gamble a chip** on a foe's attack (below)
+**The draw.** When an adventure starts, the GM draws **half as many chips as there are players, rounded up**, at random
+from the bag. What is left carries over from session to session, with no new draw. When the adventure ends, the GM's
+chips go back to the bag.
 
-**The GM's gamble.** The GM names a colour and pays that chip's worth in Dread. One white or red chip an attack, named
-before the roll.
+**The GM gains:**
 
-| Chip | Dread | On a foe's attack |
-|---|:---:|---|
-| White | 1 | The hit's damage dice explode (§6.4) |
-| Red | 2 | A hit becomes a critical (double damage), and a critical deals triple. A Glancing hit stays half |
-| Blue | 3 | *(spend, don't gamble)* After a miss, turn it into a hit. Nobody wins this chip |
+| What happened | Chip |
+|---|---|
+| A hero fumbles | White |
+| A Success at a cost, if the GM chooses that instead of a Complication | White |
+| Backlash: *Scar* (§5.4) | Red |
+| A hero loses a bet or an all in (§6.7) | **Those very chips** |
+| The GM finds a moment worth it | One drawn **at random** |
 
-- **A Strong success or a natural 20:** the GM keeps the chip, and its Dread. In Storyteller style, a foe's Strong
-  success is the hero missing the dodge by 6 or more (§6.5).
+If the bag has none of that colour, take the nearest colour it has.
+
+**One chip pays for one thing.** The price is a colour. A higher colour can pay for a lower one, with no change. **Two
+chips never add up:** no number of whites makes a red.
+
+| Price | What the GM buys |
+|---|---|
+| White | A foe's white **Dread ability** (listed in its stat block) |
+| White | A Peril on a hero's Test (once per Test, and the GM must narrate why) |
+| Red | A foe's red **Dread ability** |
+| Red | **Reinforcements** |
+| Red | A **Hostage**, in a Clash (§6.13) |
+| Blue | **One extra turn** for a Boss this round, at the end of the round |
+
+**The GM's gamble.** The GM can also put a chip on a foe's attack: that very chip, not a better one in its place. One
+white or red chip an attack, named before the roll.
+
+| Chip | On a foe's attack |
+|---|---|
+| White | The hit's damage dice explode (§6.4) |
+| Red | A hit becomes a critical (double damage), and a critical deals triple. A Glancing hit stays half |
+| Blue | *(spend, don't gamble)* After a miss, turn it into a hit. Nobody wins this chip |
+
+- **A Strong success or a natural 20:** the GM keeps the chip. In Storyteller style, a foe's Strong success is the hero
+  missing the dodge by 6 or more (§6.5).
 - **Any other hit:** the chip goes back to the bag.
 - **A miss:** the targeted hero wins **that chip**. At their cap, it goes to a teammate below the cap; if the whole crew
   is capped, back to the bag.
 
-**Beating a villain wins the pot.** When the heroes defeat the villain of an adventure, the chips they lost into the pot
-come back as loot. Share them out, up to each hero's cap, and return the rest to the bag.
+**Beating the villain wins the GM's chips.** When the heroes defeat the villain of an adventure, they share out **every
+chip the GM holds**, up to each hero's cap, and return the rest to the bag.
 
 ### 6.9 Conditions
 
@@ -839,7 +869,7 @@ The two duelists and the zone they stand in are sealed inside a ring of Reach-fi
   Stokes 1 Heat. Each supporter can Cry once per round. The enemy's crew can Cry for their duelist
   the same way.
 - **Taking a hostage.** If a foe outside the Ring has one of the duelist's allies Grabbed, Down, or bound,
-  the GM may spend **2 Dread** to make it a **Hostage**. The foe threatens the hostage, and the hero duelist
+  the GM may spend a **red Dread chip** to make it a **Hostage**. The foe threatens the hostage, and the hero duelist
   takes a Peril on every Test until the hostage is freed or the duelist goes **all in**. The
   party outside can free a hostage by breaking the Grab, reviving them, or downing their captor. Villains'
   hostages work the same way when heroes take them.
@@ -1150,7 +1180,7 @@ Full Spark entries are in the Spark Catalogue ([sparks](sparks.md)).
   in a fight come from a critical, depending on the fight.)*
 - **Foe hands in the app:** a later app setting could let a Dice-rolling GM have their foes' hands rolled automatically
   too, so they aren't stuck setting up the table.
-- **Bosses:** should the 3-Dread extra Boss turn stack with the bigger Boss hand? *(Simulator, VTTER-202: the
+- **Bosses:** should the extra Boss turn (a blue Dread chip) stack with the bigger Boss hand? *(Simulator, VTTER-202: the
   Pocketwarden makes about 5 attacks a round against 4 heroes, not 8, because he falls mid-round, and a GM who
   gambles Dread on his attacks can rarely afford the extra turn: 0.03–0.09 a round.)*
 - **A longer phase 2:** the Pocketwarden's *Inside Out* lasts about 1.5 rounds, so its big attack is shown about once
@@ -1163,10 +1193,11 @@ Full Spark entries are in the Spark Catalogue ([sparks](sparks.md)).
 - **Chips:** confirm the bag mix and 3 draws a session. Can a blue chip also turn a foe's hit into a miss? Can heroes
   bet on dodges, with their own payoffs? Do chips also feed Spark growth or experience?
 - **Cash-in:** what saved chips buy (removing a Wound, gear upgrades, an extra talent), and when you can cash in.
-- **Dread:** can the GM gamble Dread on more than attacks (a villain's Spark, a foe's Will attack)? What else can the
-  GM buy with the pot?
+- **Dread:** can the GM gamble chips on more than attacks (a villain's Spark, a foe's Will attack)? What else can the
+  GM buy? How many awards should the GM take for themselves in an adventure? *(Simulator, VTTER-281: two bring the
+  Pocketwarden back to v0.34's difficulty.)*
 - **Mythic chips:** playtest the menus, especially *Not yet!* and *Unbreakable*.
-- **All in on a combo:** can the whole crew go all in on one combo?
+- **Crew all in:** can the Ace steal or *Turn the tables* spoil it, or do they count as a foe's ability?
 - **Oaths:** how to handle a player who swears an Oath and then deliberately ignores it. Do heroic acts make an Ember
   grow?
 - **Loot and Sparks:** how loot ties into Sparks (Spark-reactive relics, minerals, Tethers, ship upgrades).

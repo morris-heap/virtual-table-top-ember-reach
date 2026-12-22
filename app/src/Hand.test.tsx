@@ -36,7 +36,7 @@ function dealt(hands: Record<string, { cards: string[]; sleeved?: string[] }>): 
   let fight = buildFight(rules, {
     characters: [character('bram', 'Bram Ashguard', 'ana'), character('tally', 'Tally Brasswick', 'ben')],
     foes: [{ id: 'grubbin', name: 'Grubbin', count: 2, block }],
-    table: { live: { dread: 1 }, bag: { white: 10, red: 5, blue: 2 }, pot: {}, apartHeld: 0, apartPot: 0 },
+    table: { live: { dread: { white: 1, red: 0, blue: 0 } }, bag: { white: 10, red: 5, blue: 2 }, pot: { white: 1, red: 0, blue: 0 }, apartHeld: 0, apartPot: 0 },
     setup: { gmStyle: 'storyteller' },
   }, seeded(3))
   for (const hand of Object.keys(fight.state.cards!.hands)) fight = applyFight(rules, fight, { do: 'draw', hand }, GM, seeded(5))

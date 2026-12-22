@@ -2,7 +2,7 @@
   "$comment": "Emberreach's turn order (core rules §6.1, §6.8, §6.10; VTTER-184): the Ember deck. The keys are a version file's, so VTTER-155 publishes them as they stand and another GameSet can copy the file. The `combatant` table declares what every Entity table in a fight must have for these rules; `actionEconomy.cards` is described in docs/object-model/rule-format.md#card-hands. Ranks and suits run lowest first. The two joker conditions are named here; what a Plunder or a Peril does to a Test comes with the combat tables. `combos` is core rules §6.14 (VTTER-218): the suit table is a draft until playtested. A foe combos only while its packbound, drilled or flame is true, and whoever runs the table turns it off when the pack breaks or the officer goes down. Effects the combat tables will resolve are shown as notes to apply by hand, and the combo-* conditions are what their modifiers will hang on.",
   "turnOrder": "card-hands",
   "sides": { "fixed": ["characters", "foes"] },
-  "properties": { "dread": { "type": "int", "min": 0, "default": 0 } },
+  "properties": { "potBlue": { "type": "int", "min": 0, "default": 0 }, "bagBlue": { "type": "int", "min": 0, "default": 8 } },
   "tables": {
     "combatant": {
       "object": "entity",
@@ -59,7 +59,7 @@
       "bonusTrait": "attack",
       "hands": [
         { "when": "swarm", "fixed": 1 },
-        { "when": "boss", "fullTurns": true, "perOpposing": 2, "extraTurn": { "property": "dread", "cost": 3 } },
+        { "when": "boss", "fullTurns": true, "perOpposing": 2, "extraTurn": { "property": "potBlue", "cost": 1, "back": "bagBlue" } },
         { "when": "slow", "last": true }
       ],
       "follower": "leader",

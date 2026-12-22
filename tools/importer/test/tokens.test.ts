@@ -29,13 +29,45 @@ describe('checkTokens', () => {
     ['a bet result with no word', (g) => { g.tokens.bet.results.rode = '' }, /bet\.results\.rode/],
     ['a menu with nothing held apart', (g) => { g.tokens.menu.items.push({ id: 'a', label: 'A', text: 'a' }) }, /held apart/],
     ['a property that isn’t there', (g) => { g.tokens.property = 'debts' }, /no live tokens property/],
-    ['a pot that isn’t there', (g) => { g.tokens.pot = 'doom' }, /no table count/],
+    ['a pot that isn’t there', (g) => { g.tokens.pot = 'doom' }, /no table count or tokens/],
     ['a property with other colours', (g) => { g.character.live.properties[0].colours.pop() }, /colours aren't these/],
     ['a cap the sheet lacks', (g) => { g.sheet.maxima = {} as never }, /no maximum "favourCap"/],
     ['a roller that gives what isn’t there', (g) => { g.roller.check.degrees[0].gives = 'iron' }, /gives: no colour/],
     ['a roller bet on what can’t be bet', (g) => { Object.assign(g.roller.bets.colours, { jade: {} }) }, /can't be bet/],
   ])('refuses %s', (_, change, message) => {
     expect(problems(change)).toEqual(expect.arrayContaining([expect.stringMatching(message)]))
+  })
+
+  /** The pot as tokens, with rules for what it draws, gains and pays. */
+  const potOfTokens = (g: Made) => {
+    g.character.table.properties[0] = { id: 'trouble', label: 'Trouble', type: 'tokens', colours: [{ id: 'brass' }, { id: 'jade' }] } as never
+    Object.assign(g.tokens, {
+      potRules: { draw: { perPlayers: 3, label: 'Brew' }, gain: [{ colour: 'jade', label: 'Worse' }], spend: { label: 'Stir', items: [{ id: 'storm', colour: 'brass', label: 'A storm' }] } },
+      award: { label: 'Gift', potLabel: 'Their gift' },
+      crewAllIn: { label: 'Together', min: 2, text: 'All of it', results: { won: 'yes', lost: 'no' } },
+    })
+  }
+  const rulesOf = (g: Made) => (g.tokens as unknown as { potRules: { draw: { perPlayers: number }; gain: { colour: string }[]; spend: { items: { colour: string }[] } } }).potRules
+
+  it('passes a pot of tokens, and no pot at all', () => {
+    expect(problems(potOfTokens)).toEqual([])
+    expect(problems((g) => {
+      const { tokens } = g as unknown as { tokens: Record<string, unknown> }
+      for (const key of ['pot', 'gamble', 'loot']) delete tokens[key]
+    })).toEqual([])
+  })
+
+  it.each<[string, (g: Made) => void, RegExp]>([
+    ['a pot with other colours', (g) => { (g.character.table.properties[0] as unknown as { colours: unknown[] }).colours.pop() }, /pot's colours aren't these/],
+    ['a pot that holds some apart', (g) => { Object.assign(g.character.table.properties[0]!, { apart: { id: 'seal' } }) }, /leave out its "apart"/],
+    ['a draw for no players', (g) => { rulesOf(g).draw.perPlayers = 0 }, /perPlayers/],
+    ['a gain of a colour it hasn’t got', (g) => { rulesOf(g).gain[0]!.colour = 'iron' }, /no colour "iron"/],
+    ['a price of a colour it hasn’t got', (g) => { rulesOf(g).spend.items[0]!.colour = 'iron' }, /no colour "iron"/],
+    ['those rules for a pot that is a number', (g) => { g.character.table.properties[0] = { id: 'trouble', label: 'Trouble', type: 'count' } }, /needs a pot that holds tokens/],
+    ['gambles with no pot', (g) => { delete (g.tokens as { pot?: string }).pot }, /gamble: needs a pot/],
+    ['a crew’s stake of nothing', (g) => { Object.assign((g.tokens as unknown as { crewAllIn: object }).crewAllIn, { min: 0 }) }, /crewAllIn\.min/],
+  ])('refuses %s', (_, change, message) => {
+    expect(problems((g) => { potOfTokens(g); change(g) })).toEqual(expect.arrayContaining([expect.stringMatching(message)]))
   })
 
   it.each(Object.entries(shipped.gameSets as Record<string, { tokens?: unknown }>).filter(([, g]) => g.tokens))(

@@ -12,7 +12,7 @@ import {
   type LiveProp, type LiveValue,
 } from './live-props.ts'
 import { sheetMaxima, type Maxima } from './sheet-maxima.ts'
-import { BET_RESULTS, GAMBLE_RESULTS, tokensDefinition, type Pot, type TokenAction } from './tokens.ts'
+import { BET_RESULTS, GAMBLE_RESULTS, potFromNumber, tokensDefinition, type Counts, type Pot, type TokenAction } from './tokens.ts'
 import { fail, int, obj, type CharacterSheet } from './sheet.ts'
 
 export const LIVE = gameData.live
@@ -71,7 +71,7 @@ export interface LiveState {
   /** The table's own values (the GameSet's table properties), set by the GM. */
   table: Record<string, LiveValue>
   stage: Stage
-  /** What the pot holds beyond its number (VTTER-217). Absent means empty. */
+  /** What is kept beside the pot's value (VTTER-217), and what was used this adventure (VTTER-281). Absent means nothing. */
   pot?: Pot
   /** Tokens on each map that has been on the stage, by map id then token id (VTTER-112). Absent means none moved yet. */
   places?: Record<string, Record<string, Place>>
@@ -130,9 +130,12 @@ export function clampToSheet(h: CharacterLive, max: Record<string, number | null
   return { ...h, values }
 }
 
+/** How many players a Game has: everyone but the GM, or the one player solo. */
+export const playerCount = (memberCount: number, solo: boolean) => (solo ? 1 : Math.max(memberCount - 1, 0))
+
 /** The table's values at the start: each from its `start` (a number per player: everyone but the GM, or the one player solo). */
 export function startingTable(memberCount: number, solo: boolean, gameSet: string = DEFAULT_GAMESET): Record<string, LiveValue> {
-  const players = solo ? 1 : Math.max(memberCount - 1, 0)
+  const players = playerCount(memberCount, solo)
   const table: Record<string, LiveValue> = {}
   for (const p of liveDefinition(gameSet).table) table[p.id] = p.start === 'perPlayer' ? p.perPlayer * players : storedValue(p, undefined)
   return table
@@ -145,6 +148,23 @@ export function normalizeTable(state: LiveState, gameSet: string = DEFAULT_GAMES
   const table: Record<string, LiveValue> = {}
   for (const p of liveDefinition(gameSet).table) table[p.id] = storedValue(p, source[p.id])
   return table
+}
+
+/**
+ * A table whose pot was saved as a number, before its GameSet kept tokens in it (VTTER-281): the number read as tokens,
+ * counted as already drawn. Before the adventure's first character there is nothing to keep, so it starts fresh.
+ */
+export function potAsTokens(state: LiveState, table: Record<string, LiveValue>, gameSet: string = DEFAULT_GAMESET): Pick<LiveState, 'table' | 'pot'> {
+  const tokens = tokensDefinition(gameSet)
+  const pot = tokens?.pot
+  const stored = pot && (((state.table ?? state) as unknown as Record<string, unknown>)[pot.id])
+  if (!tokens || pot?.type !== 'tokens' || typeof stored !== 'number') return { table, pot: state.pot }
+  const hands = Object.values(state.characters).map(c => (c.values?.[tokens.prop.id] ?? {}) as Counts)
+  if (!hands.length) return { table, pot: state.pot }
+  return {
+    table: { ...table, [pot.id]: potFromNumber(tokens, stored, hands) },
+    pot: { lost: {}, apart: state.pot?.apart ?? 0, used: ['draw'] },
+  }
 }
 
 export function emptyState(memberCount: number, solo: boolean, gameSet: string = DEFAULT_GAMESET): LiveState {
@@ -240,13 +260,16 @@ function parseTokenAction(t: Record<string, unknown>, gameSet: string): TokenAct
     (list.includes(v as T) ? v : fail(`${field} must be one of: ${list.join(', ')}`)) as T
   switch (t.action) {
     case 'session': case 'loot': return { action: t.action }
+    case 'award': return { action: t.action, ...(t.characterId === undefined || t.characterId === null ? {} : { characterId: uuid(t.characterId) }) }
+    case 'potGain': return { action: t.action, colour: word(t.colour, 'tokens.colour') }
+    case 'potSpend': return { action: t.action, id: word(t.id, 'tokens.id') }
     case 'gain': return { action: t.action, characterId: uuid(t.characterId), colour: word(t.colour, 'tokens.colour') }
     case 'spend': case 'menu': return { action: t.action, characterId: uuid(t.characterId), id: word(t.id, 'tokens.id') }
     case 'bet': return {
       action: t.action, characterId: uuid(t.characterId), colour: word(t.colour, 'tokens.colour'),
       result: one(t.result, BET_RESULTS, 'tokens.result'),
     }
-    case 'allIn': return { action: t.action, characterId: uuid(t.characterId), result: one(t.result, ['won', 'lost'] as const, 'tokens.result') }
+    case 'allIn': case 'crewAllIn': return { action: t.action, characterId: uuid(t.characterId), result: one(t.result, ['won', 'lost'] as const, 'tokens.result') }
     case 'gamble': return {
       action: t.action, colour: word(t.colour, 'tokens.colour'), result: one(t.result, GAMBLE_RESULTS, 'tokens.result'),
       ...(t.characterId === undefined || t.characterId === null ? {} : { characterId: uuid(t.characterId) }),
@@ -295,7 +318,7 @@ export function describeChange(change: LiveChangeRequest, characterName?: string
   const labels = (props: LiveProp[], set: Record<string, LiveValue>) =>
     Object.keys(set).map(id => props.find(p => p.id === id)?.label ?? id)
   if (change.kind === 'table') {
-    return Object.entries(change.set).map(([id, v]) => `${def.table.find(p => p.id === id)?.label ?? id} set to ${String(v)}`).join(', ')
+    return Object.entries(change.set).map(([id, v]) => `${def.table.find(p => p.id === id)?.label ?? id} ${v !== null && typeof v === 'object' ? 'changed' : `set to ${String(v)}`}`).join(', ')
   }
   // A token action's line says what happened, so the handler writes it from the outcome.
   if (change.kind === 'tokens') return characterName ?? ''

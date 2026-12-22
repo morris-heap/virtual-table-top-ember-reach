@@ -602,6 +602,8 @@ export function extraTurn(engine: Engine, state: BattleState, space: Space, key:
     const have = Number(run.gameProp(extra.property))
     if (have < extra.cost) throw new RuleError('Not enough to pay for it')
     run.state.game[extra.property] = have - extra.cost
+    // What was paid goes somewhere, such as a token back to its bag.
+    if (extra.back) run.state.game[extra.back] = Number(run.gameProp(extra.back)) + extra.cost
     hand.extraUsed = true
     cards.plays.push({ hand: key, card: null, sleeved: false, waiting: members(run, hand), bonus: false, paused: { active: null, uses: {} } })
     run.log({ kind: 'card', hand: key, card: null })

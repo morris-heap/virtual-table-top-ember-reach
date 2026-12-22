@@ -31,9 +31,12 @@ export function Step({ label, value, show, canLower, canRaise, editable, onChang
 }
 
 /** One live property's control, by its type. `who` names the row ("Ash", or nothing for the table's own values). */
-function Prop({ p, value, max, who, edit, characters, character, inPot, set }: {
+function Prop({ p, value, max, who, edit, characters, character, inPot, bag, set }: {
   p: LiveProp; value: LiveValue | undefined; max: number | null; who: string; edit: boolean
-  characters: LiveCharacter[]; character?: LiveCharacter; inPot?: number; set: (v: LiveValue) => void
+  characters: LiveCharacter[]; character?: LiveCharacter; inPot?: number
+  /** What is left in the bag, for tokens nobody holds. */
+  bag?: Record<string, number>
+  set: (v: LiveValue) => void
 }) {
   const name = who ? `${who} ${p.label}` : p.label
   const top = (n: number) => Math.min(p.limit, max ?? p.limit, n)
@@ -119,7 +122,7 @@ function Prop({ p, value, max, who, edit, characters, character, inPot, set }: {
               {c.label}{' '}
               <Step
                 label={`${name} ${c.id}`} value={t[c.id] ?? 0}
-                canLower={(t[c.id] ?? 0) > 0} canRaise={character ? canTakeToken(p, character, c.id, characters, inPot) : true} editable={edit}
+                canLower={(t[c.id] ?? 0) > 0} canRaise={character ? canTakeToken(p, character, c.id, characters, inPot) : !bag || (bag[c.id] ?? 0) > 0} editable={edit}
                 onChange={n => set(stepTokens(t, c.id, n > (t[c.id] ?? 0) ? 1 : -1))}
               />
             </span>
@@ -232,7 +235,7 @@ export default function LiveTable({ game, table, others = false }: { game: Game;
               <p key={p.id} className="live-stat-line">
                 <Prop
                   p={p} value={live.table[p.id]} max={null} who="" edit={live.canSetTable} characters={live.characters}
-                  set={v => void change({ table: { [p.id]: v } })}
+                  bag={live.tokens?.bag} set={v => void change({ table: { [p.id]: v } })}
                 />
               </p>
             ))}

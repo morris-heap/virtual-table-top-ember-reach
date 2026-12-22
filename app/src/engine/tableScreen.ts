@@ -27,13 +27,15 @@ export const tabsOf = (layout: Layout) => PANELS.filter(p => layout !== 'wide' |
 /** The panel open before anyone picks one: a phone starts with the whole stage in view. */
 export const firstPanel = (layout: Layout): PanelId | null => ({ wide: 'chat', side: 'sheet', phone: null } as const)[layout]
 
-/** What goes along the bottom: your part of the fight, your character's tokens, and the GM's pot. */
+/** What goes along the bottom: your part of the fight, your character's tokens, and the pot. */
 export function bottomOf(game: Pick<Game, 'members'>, live: LiveView | null): { fight: boolean; tokens: boolean; pot: boolean } {
-  const tokens = !!live && !!tokensDefinition(live.gameSet)
+  const def = live ? tokensDefinition(live.gameSet) : undefined
+  const tokens = !!def
   return {
     fight: !!live?.fight,
     tokens: tokens && !!myLiveCharacter(game, live),
-    pot: tokens && live.canSetTable,
+    // A pot of tokens is for everyone to see. One that is a number is the GM's own.
+    pot: !!live && (live.canSetTable ? tokens : def?.pot?.type === 'tokens'),
   }
 }
 

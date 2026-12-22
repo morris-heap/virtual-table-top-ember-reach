@@ -8,9 +8,9 @@ import { FRIEND_LIMITS, toFriendLists, type FriendEdge, type FriendIdentity, typ
 import { gameSetOfGame, parseGame, type GameDraft, type GameRecord } from './game.ts'
 import {
   apartElsewhere, applyCharacterSet, applyTableSet, clampToSheet, describeChange, emptyStage, emptyState, LIVE, maximaOf, normalizeCharacter,
-  normalizeTable, parseLiveChange, startingState, startingTable, type CharacterLive, type LiveChangeRequest, type LiveNudge, type LiveState, type Stage,
+  normalizeTable, parseLiveChange, playerCount, potAsTokens, startingState, startingTable, type CharacterLive, type LiveChangeRequest, type LiveNudge, type LiveState, type Stage,
 } from './live.ts'
-import { liveDefinition } from './live-props.ts'
+import { emptyValue, liveDefinition } from './live-props.ts'
 import { fightFollowsTable, FightError, fightSetupView, fightViewFor, RuleError, runFightChange, type FightCast } from './fight.ts'
 import { allPieces, applyPieceChange, NotYours, pieceRulesOf, piecesView } from './live-pieces.ts'
 import type { PieceMap } from '../../app/src/engine/pieces.ts'
@@ -22,7 +22,7 @@ import { DISPLAY_NAME_MAX, isPlayerId, NAME_SEARCH, parseProfilePatch, type Foun
 import { drawLine, gainLines, toLogView, type LogEntryType, type LogRecord } from './table-log.ts'
 import { friendSagaView, gameSetOfAdventure, parseSaga, sagaView, type OwnAdventure, type SagaDraft, type SagaRecord, type SagaSummary } from './saga.ts'
 import { leftPlayOnSave } from './left-play.ts'
-import { applyTokens, bagLeft, earnedTokens, emptyPot, GM_ACTIONS, tokensDefinition } from './tokens.ts'
+import { applyTokens, bagLeft, checkPot, earnedTokens, emptyPot, GM_ACTIONS, ONCE, potHolds, tokensDefinition, type Counts } from './tokens.ts'
 import { parseSheet, tableCharacter, ValidationError, type CharacterRecord, type CharacterSheet, type CharacterSummary } from './sheet.ts'
 import { applyWriteBack, isEmpty, writeBackKey, writeBackOf, type WriteBackChange, type WriteBackPatch } from './write-back.ts'
 
@@ -592,14 +592,21 @@ function currentState(stored: LiveState | null, game: GameRecord, characters: Ta
     const known = base.characters[h.characterId]
     states[h.characterId] = clampToSheet(known ? normalizeCharacter(known, h.memberId, gs) : startingState(h.sheet, h.memberId, gs), maximaOf(h.sheet, gs), gs)
   }
+  const { table, pot } = potAsTokens(base, normalizeTable(base, gs), gs)
   // A run id names this run of the adventure for the write-back (VTTER-229); an item stored before it gets one now.
-  return {
-    rev: base.rev, runId: base.runId || crypto.randomUUID(), table: normalizeTable(base, gs), stage: base.stage ?? emptyStage(),
+  const state: LiveState = {
+    rev: base.rev, runId: base.runId || crypto.randomUUID(), table, stage: base.stage ?? emptyStage(),
+    ...(pot ? { pot } : {}),
     ...(base.places ? { places: base.places } : {}),
     ...(base.fight ? { fight: base.fight } : {}),
     characters: states, lastChange: base.lastChange, updatedAt: base.updatedAt,
   }
+  // A fight under way takes a pot just read as tokens too, or it would put its own back.
+  return pot !== base.pot && state.fight ? fightFollowsTable(state, gs, characters.map(h => h.characterId)) : state
 }
+
+/** The pot's value: its tokens, or its number. A game with no pot has nothing in it. */
+const potValue = (def: { pot?: { id: string } }, state: LiveState) => (def.pot ? state.table[def.pot.id] as number | Counts : 0)
 
 /** Where a Game's foes come from (VTTER-36): its adventure's stat blocks and scenes, the GM's own or a built-in. */
 async function gameCast(game: GameRecord, deps: Deps): Promise<FightCast | null> {
@@ -674,8 +681,10 @@ async function liveView(state: LiveState, game: GameRecord, characters: TableCha
   const tokenView = tokens && {
     bag: bagLeft(tokens, [
       ...Object.values(state.characters).map(c => c.values[tokens.prop.id] as Record<string, number>),
-      ...Object.values(extra.lost),
+      ...potHolds(potValue(tokens, state), extra),
     ]),
+    // What was used this adventure, by the token rules' own names.
+    used: ONCE.filter(x => extra.used?.includes(x)),
     lost: Object.fromEntries(tokens.prop.colours.map(c => [c.id, Object.values(extra.lost).reduce((n, l) => n + (l[c.id] ?? 0), 0)])),
     apart: extra.apart,
   }
@@ -836,6 +845,12 @@ async function liveRoute(req: Request, game: GameRecord, sub: 'ticket' | 'end' |
   } else if (change.kind === 'table') {
     if (!gm) throw new HttpError(403, 'Only the Game Master sets the table\'s values')
     next.table = applyTableSet(current.table, change.set)
+    const tokens = tokensDefinition(gameSetOfGame(game))
+    if (tokens?.pot?.type === 'tokens' && change.set[tokens.pot.id] !== undefined) {
+      const hands = Object.values(current.characters).map(c => c.values[tokens.prop.id] as Counts)
+      const problem = checkPot(tokens, change.set[tokens.pot.id] as Counts, hands)
+      if (problem) throw new ValidationError(problem)
+    }
   } else if (change.kind === 'stage') {
     if (!gm) throw new HttpError(403, 'Only the Game Master changes the stage')
     next.stage = { ...(await nextStage(change, game, deps)), rev: current.rev + 1 }
@@ -868,15 +883,16 @@ async function liveRoute(req: Request, game: GameRecord, sub: 'ticket' | 'end' |
       held: Object.fromEntries(Object.entries(current.characters).map(([id, c]) => [id, c.values[def.prop.id] as Record<string, number>])),
       atTable: characters.map(h => h.characterId),
       caps: Object.fromEntries(characters.map(h => [h.characterId, maximaOf(h.sheet, gs)[def.prop.id] ?? null])),
-      pot: current.table[def.pot.id] as number,
+      pot: potValue(def, current),
       extra: current.pot ?? emptyPot(),
-      potStart: startingTable(game.memberIds.length, game.solo, gs)[def.pot.id] as number,
+      potStart: def.pot?.type === 'count' ? startingTable(game.memberIds.length, game.solo, gs)[def.pot.id] as number : 0,
+      players: playerCount(game.memberIds.length, game.solo),
     }, live.rng)
     for (const [id, held] of Object.entries(out.held)) {
       const c = next.characters[id]
       next.characters[id] = { ...c, values: { ...c.values, [def.prop.id]: held } }
     }
-    next.table = { ...current.table, [def.pot.id]: out.pot }
+    if (def.pot) next.table = { ...current.table, [def.pot.id]: out.pot }
     next.pot = out.extra
     const name = characters.find(h => h.characterId === out.characterId)?.sheet.name
     tokenLine = name ? `${name}: ${out.what}` : out.what
@@ -903,6 +919,7 @@ async function liveRoute(req: Request, game: GameRecord, sub: 'ticket' | 'end' |
         held: Object.fromEntries(Object.entries(next.characters).map(([id, c]) => [id, c.values[tokens.prop.id] as Record<string, number>])),
         caps: { [change.characterId]: maximaOf(character.sheet, gs)[tokens.prop.id] ?? null },
         extra: current.pot ?? emptyPot(),
+        pot: potValue(tokens, current),
       })
       if (earned.taken.length) {
         next.characters[change.characterId] = { ...after, values: { ...after.values, [tokens.prop.id]: earned.held } }
@@ -931,7 +948,7 @@ async function liveRoute(req: Request, game: GameRecord, sub: 'ticket' | 'end' |
 /**
  * `POST /games/:id/live/end` (VTTER-229): the GM ends the adventure (in a solo Game its one player, who owns it). Every
  * character in the live state is written back, swapped-out ones too (decision 2026-12-06, point 7), then the table starts a
- * new run: no characters (each starts again from its sheet), the stage cleared, Dread kept. Numbered like every change, so
+ * new run: no characters (each starts again from its sheet), the stage cleared, the pot's tokens back in the bag. Numbered like every change, so
  * a stale one is a 409 and writes nothing. Ending again finds no characters and writes nothing.
  */
 async function endRoute(req: Request, game: GameRecord, owner: string, live: LiveDeps, deps: Deps, cors: Record<string, string>): Promise<Response> {
@@ -953,8 +970,11 @@ async function endRoute(req: Request, game: GameRecord, owner: string, live: Liv
   }
   const me = await deps.profiles.getOrCreate(owner)
   const at = new Date().toISOString()
+  // Tokens in the pot go back to the bag with the adventure. A pot that is a number is kept.
+  const pot = tokensDefinition(gameSetOfGame(game))?.pot
   const next: LiveState = {
-    ...current, rev: current.rev + 1, runId: crypto.randomUUID(), stage: { ...emptyStage(), rev: current.rev + 1 }, characters: {}, pot: emptyPot(), places: {},
+    ...current, ...(pot?.type === 'tokens' ? { table: { ...current.table, [pot.id]: emptyValue(pot) } } : {}),
+    rev: current.rev + 1, runId: crypto.randomUUID(), stage: { ...emptyStage(), rev: current.rev + 1 }, characters: {}, pot: emptyPot(), places: {},
     lastChange: { playerId: me.playerId, what: 'The adventure ended', at }, updatedAt: at,
   }
   // A fight left running ends with the adventure (VTTER-36): its values were already on the table and are written back.

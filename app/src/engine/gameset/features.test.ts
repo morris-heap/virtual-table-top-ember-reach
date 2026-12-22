@@ -21,6 +21,7 @@ const engine = loadGameSet({
         marks: { type: 'table', table: 'marks', default: [], live: true },
         score: { type: 'int', default: 0, live: true },
         breath: { type: 'int', min: 0, default: 3, live: true },
+        resting: { type: 'boolean', default: false, live: true },
         reds: { type: 'formula', value: "count(marks, 'colour', 'red')" },
       },
       rows: { one: {} },
@@ -36,6 +37,11 @@ const engine = loadGameSet({
       when: 'not has(jinxed)',
       cost: { pay: { breath: 2 } },
       steps: [{ do: 'note', text: 'Hum a tune.' }],
+    },
+    parade: {
+      grantedBy: 'basic',
+      when: 'lowest(if(resting, 9, breath)) >= 2',
+      steps: [{ do: 'set', property: 'score', value: 'lowest(breath)' }],
     },
     shake: {
       grantedBy: 'basic',
@@ -66,6 +72,31 @@ describe('the table engine', () => {
   })
 })
 
+describe('the least on a Side: lowest()', () => {
+  // Two reds and a blue. The blue never counts for the reds.
+  const side = (red: object, blue: object = {}) => {
+    const state = newBattle(engine, [['a', 'red'], ['b', 'red'], ['c', 'blue']].map(([id, side], at) => ({ id: id!, table: 'player', row: 'one', side: side!, at, facing: 0 })), ['red', 'blue'])
+    Object.assign(state.entities[1]!.values, red)
+    Object.assign(state.entities[2]!.values, blue)
+    state.turn.active = 'a'
+    return state
+  }
+  const offered = (state: ReturnType<typeof side>) => offers(engine, state, openSpace, 'a').some((o) => o.action === 'parade')
+
+  it('is the smallest of a value on the asker\'s own Side', () => {
+    const after = act(engine, side({ breath: 2 }, { breath: 0 }), openSpace, { entity: 'a', action: 'parade' }, () => 0).state
+    expect(after.entities[0]!.values.score).toBe(2)
+  })
+
+  it('works each one\'s value out as itself, and skips those out of play', () => {
+    expect(offered(side({ breath: 1 }))).toBe(false)
+    expect(offered(side({ breath: 1, resting: true }))).toBe(true)
+    const gone = side({ breath: 1 })
+    gone.entities[1]!.inPlay = false
+    expect(offered(gone)).toBe(true)
+  })
+})
+
 // VTTER-176: effects applied by hand, amounts paid from a Property, and conditions set by whoever runs the table.
 describe('by hand', () => {
   const hum = (state: ReturnType<typeof start>) => act(engine, state, openSpace, { entity: 'red', action: 'hum' }, () => 0)
@@ -89,7 +120,7 @@ describe('by hand', () => {
     const on = setCondition(engine, start(), openSpace, 'red', 'jinxed', true, () => 0).state
     expect(red(on).conditions.map((c) => c.name)).toEqual(['jinxed'])
     expect(red(on).values.score).toBe(1)
-    expect(offered(on)).toEqual(['shake'])
+    expect(offered(on)).toEqual(['parade', 'shake'])
     // Setting it again changes nothing.
     expect(setCondition(engine, on, openSpace, 'red', 'jinxed', true, () => 0).state.log).toEqual(on.log)
     const off = setCondition(engine, on, openSpace, 'red', 'jinxed', false, () => 0).state

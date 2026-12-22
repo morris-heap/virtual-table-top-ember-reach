@@ -1,5 +1,5 @@
-// The tokens your character holds, as a stack for each colour beside your hand (VTTER-263), and the GM's pot as a stack of
-// its own (VTTER-280), where the Game's GameSet has token rules. Colours, words, the most you may hold and the actions all come from those rules (tokens.json).
+// The tokens your character holds, as a stack for each colour beside your hand (VTTER-263), and the pot beside them
+// (VTTER-280), a stack for each colour that everyone sees where the pot holds tokens (VTTER-281), where the Game's GameSet has token rules. Colours, words, the most you may hold and the actions all come from those rules (tokens.json).
 import { useId, useRef, useState, type CSSProperties } from 'react'
 import { tokensDefinition } from '../../api/src/tokens.ts'
 import type { Game } from './api/types.ts'
@@ -31,48 +31,63 @@ const Discs = ({ n }: { n: number }) => (
   </span>
 )
 
-/** The pot of a GM, who is the only one that may change it. Null for everyone else. */
+/**
+ * The pot, as this member may see it: a pot of tokens is everyone's to see and the GM's to change, and one that is a
+ * number is the GM's alone. A number is one stack with no colour of its own.
+ */
 function potOf(table: Live) {
   const { live } = table
-  const def = live?.canSetTable ? tokensDefinition(live.gameSet) : undefined
-  const value = def && live!.table[def.pot.id]
-  return def ? { def, live: live!, value: typeof value === 'number' ? value : 0 } : null
+  const def = live ? tokensDefinition(live.gameSet) : undefined
+  const prop = def?.pot
+  if (!live || !def || !prop || (prop.type !== 'tokens' && !live.canSetTable)) return null
+  const value = live.table[prop.id]
+  const held = prop.type === 'tokens' ? tokensOf(value) : undefined
+  const stacks = held
+    ? prop.colours.map(c => ({ id: c.id, label: c.label, tint: c.tint, n: held[c.id] ?? 0 }))
+    : [{ id: '', label: prop.label, tint: undefined, n: typeof value === 'number' ? value : 0 }]
+  return { def, prop, live, held, stacks, total: stacks.reduce((n, s) => n + s.n, 0), edit: live.canSetTable }
 }
 
 export function PotStack({ game, table }: { game: Game; table: Live }) {
   const pot = potOf(table)
-  const [open, setOpen] = useState(false)
+  const [picked, setPicked] = useState<string | null>(null)
   const area = useRef<HTMLDivElement>(null)
-  const button = useRef<HTMLButtonElement>(null)
+  const buttons = useRef<Record<string, HTMLButtonElement | null>>({})
   const id = useId()
   const close = () => {
-    if (holdsFocus(area.current)) button.current?.focus({ preventScroll: true })
-    setOpen(false)
+    if (picked !== null && holdsFocus(area.current)) buttons.current[picked]?.focus({ preventScroll: true })
+    setPicked(null)
   }
-  const onKeyDown = useDismiss(area, open, close)
+  const onKeyDown = useDismiss(area, picked !== null, close)
   if (!pot) return null
-  const { def, live, value } = pot
-  const { id: property, label, limit } = def.pot
+  const { def, prop, live, held, stacks, edit } = pot
+  const { label } = prop
+  const open = edit ? stacks.find(s => s.id === picked) : undefined
   const names = new Map(game.members.filter(m => m.character).map(m => [m.character!.id, m.character!.name]))
+  const step = (s: (typeof stacks)[number], n: number) => (held ? stepTokens(held, s.id, n > s.n ? 1 : -1) : n)
   return (
-    <div ref={area} className="stacks pot" role="group" aria-label={`Your ${label}`} onKeyDown={onKeyDown}>
+    <div ref={area} className="stacks pot" role="group" aria-label={edit ? `Your ${label}` : label} onKeyDown={onKeyDown}>
       <span className="tray-label">{label}</span>
       <div className="stack-row">
-        <button
-          ref={button} type="button" className="stack" aria-label={`${label}: ${value}`} aria-expanded={open}
-          aria-controls={open ? `${id}-pop` : undefined} onClick={() => setOpen(!open)}
-        >
-          <Discs n={value} />
-          <b aria-hidden="true">{value}</b>
-        </button>
+        {stacks.map(s => (
+          <button
+            key={s.id} ref={el => { buttons.current[s.id] = el }} type="button" className="stack" style={held && tint(s)} disabled={!edit}
+            aria-label={`${s.label}: ${s.n}`} aria-expanded={open?.id === s.id} aria-controls={open?.id === s.id ? `${id}-pop` : undefined}
+            onClick={() => setPicked(picked === s.id ? null : s.id)}
+          >
+            <Discs n={s.n} />
+            <span aria-hidden="true"><b>{s.n}</b>{held && ` ${s.label}`}</span>
+          </button>
+        ))}
       </div>
       {open && (
         <div id={`${id}-pop`} className="tray-pop token-actions" role="group" aria-label={`${label} actions`}>
           <p className="pop-head">
-            <b>{label}</b>
+            <b>{label}{held && `: ${open.label.toLowerCase()}`}</b>
             <Step
-              label={label} value={value} canLower={value > 0} canRaise={value < limit} editable
-              onChange={n => void table.change({ table: { [property]: n } })}
+              label={held ? `${label} ${open.id}` : label} value={open.n} canLower={open.n > 0} editable
+              canRaise={held ? (live.tokens?.bag[open.id] ?? 0) > 0 : open.n < prop.limit}
+              onChange={n => void table.change({ table: { [prop.id]: step(open, n) } })}
             />
             <button type="button" className="pop-close" aria-label="Close" onClick={close}>×</button>
           </p>
@@ -149,15 +164,18 @@ export function TokenPeek({ game, table }: { game: Game; table: Live }) {
   )
 }
 
-/** The GM's pot, small, for the closed hand on a small screen. */
+/** The pot, small, for the closed hand on a small screen. */
 export function PotPeek({ table }: { table: Live }) {
   const pot = potOf(table)
   if (!pot) return null
+  const some = pot.stacks.filter(s => s.n > 0)
   return (
     <span className="peek-tokens pot">
-      <span className="sr-only">{pot.def.pot.label}: {pot.value}</span>
-      <span className="discs" aria-hidden="true"><i className={pot.value ? undefined : 'none'} /></span>
-      <b aria-hidden="true">{pot.value}</b>
+      <span className="sr-only">
+        {pot.prop.label}: {pot.held ? some.map(s => `${s.n} ${s.label.toLowerCase()}`).join(', ') || 'none' : pot.total}
+      </span>
+      <span className="discs" aria-hidden="true">{some.length ? some.map(s => <i key={s.id} style={pot.held && tint(s)} />) : <i className="none" />}</span>
+      <b aria-hidden="true">{pot.total}</b>
     </span>
   )
 }

@@ -6,8 +6,8 @@ and reports hit rates, fight length, damage taken, Wounds, cards, combos, chips 
 adventures with one party, so damage, Ember, chips and Dread carry from scene to scene. Use it to check a balance
 change before a playtest.
 
-It models core rules **v0.32** and GM guide v0.9 (the default), and keeps **v0.31**'s foe groups and **v0.30** as
-variants to compare against. A test checks that the v0.30 path still plays exactly as it did
+It models core rules **v0.35** and GM guide v0.12 (the default), and keeps **v0.32**, **v0.31**'s foe groups and **v0.30**
+as variants to compare against. A test checks that the v0.30 path still plays exactly as it did
 ([test/fingerprint.ts](test/fingerprint.ts)).
 
 Needs Node 23.6 or later (it runs the TypeScript directly) and has no dependencies. CI runs `npm test` on pull requests
@@ -20,6 +20,7 @@ npm run sim
 npm run sim -- --party lark,odda,mako,nim --bets every --runs 5000 --out results/my-run.md
 npm run sim -- --custom "gmStyle=dice,combos=false"
 npm run sim -- --variants v0.32 --foes "pocketwarden.grit=120,pocketwarden.damage=2d8+3" --encounters boss
+npm run sim -- --encounters boss --gambles all --awards 2 --crew early
 npm run sim -- --variants v0.30 --heat none --custom "glancingAttacks=false,defenseBonus=1" --ruleset v0.30
 npm run sim -- --help
 ```
@@ -42,7 +43,9 @@ npm run sim -- --help
 
 | Variant | What it plays |
 |---|---|
-| `v0.32` | Core rules v0.32 and GM guide v0.9, Storyteller style: the Ember deck, combos, sleeves, the Ace steal, chips, dice damage, every foe acting once a round with bonus attacks, the Pocketwarden's counters and *Inside Out* |
+| `v0.35` | v0.32 with Dread as chips: the GM draws one for every two heroes, and one chip pays for one thing ([report](results/2026-12-22-v0.35-dread-chips.md)) |
+| `v0.35-dice` | The same with the Dice-rolling GM style |
+| `v0.32` | Core rules v0.32 and GM guide v0.9 (with `--gambles all`, v0.34), Storyteller style: the Ember deck, combos, sleeves, the Ace steal, chips, dice damage, every foe acting once a round with bonus attacks, the Pocketwarden's counters and *Inside Out* |
 | `v0.32-dice` | The same with the Dice-rolling GM style. The odds are identical by design, and a test checks it |
 | `v0.32-no-combos` | No face-card combos |
 | `v0.32-no-inside-out` | The Pocketwarden without his phase 2 |
@@ -52,8 +55,8 @@ npm run sim -- --help
 | `v0.30` | Core rules v0.30: initiative, party Heat capped at 6, flat foe damage, Glancing hits |
 | `no-glancing`, `no-glancing-def2`, `no-glancing-def2-grit80`, `def3` | v0.30 without Glancing hits, with foe Defense up, or Grit down |
 
-`--custom` changes any field of `Rules` in [src/rules.ts](src/rules.ts), on top of `--ruleset` (v0.32 by default):
-`gmStyle`, `foeCardActs`, `groupsDrawOne`, `combos`, `sleeves`, `aceSteal`, `bossCounters`, `insideOut`,
+`--custom` changes any field of `Rules` in [src/rules.ts](src/rules.ts), on top of `--ruleset` (v0.35 by default):
+`dreadChips`, `gmStyle`, `foeCardActs`, `groupsDrawOne`, `combos`, `sleeves`, `aceSteal`, `bossCounters`, `insideOut`,
 `insideOutDamage`, `insideOutUpendDc`, `insideOutExtra`, `insideOutAt`, `insideOutBar`, `glancingAttacks`, `spellsSucceedAtCost`, `glancingDodges`,
 `strongMargin`, `defenseBonus`, `resolveBonus`, `attackDcBonus`, `dodgeBonus`, `foeGritScale`.
 
@@ -69,7 +72,7 @@ number), so a rebalance can be tried before it goes into `/data`.
   action, Move), highest card first, heroes and foes interleaved. Reactions and once-a-round talents (Opening,
   Bulwark) stay once a round. A Down hero draws 1 card and makes one death roll a round.
 - **Foe hands:** one hand per group with the group's Wits, a swarm exactly 1 card, a Boss +1 card per two living heroes
-  with no limit, and 3 Dread for an extra Boss turn at the end of the round. **Every foe acts once a round**: the
+  with no limit, and a blue Dread chip for an extra Boss turn at the end of the round. **Every foe acts once a round**: the
   group's members are split evenly across its cards, everyone still waiting acts on its last card, and each card after
   the first adds one bonus attack by the first member standing. A Boss takes a full turn on every card, and the
   Pocketwarden attacks twice on each.
@@ -88,7 +91,7 @@ number), so a rebalance can be tried before it goes into `/data`.
   pot.
 - **Damage:** foe damage dice from the GM guide's table (or dice notation), exploding only on a white GM gamble; every
   critical doubles; a Strong success adds a weapon die. The GM gambles a chip on each Boss or Elite attack while it
-  can keep 3 Dread back for an extra Boss turn. `--gambles white | red | all` sets the colours it uses. The Spark die ladder is built and tested, but level 1 Sparks are Kindled, so
+  can keep a blue chip back for an extra Boss turn. `--gambles white | red | all` sets the colours it uses. The Spark die ladder is built and tested, but level 1 Sparks are Kindled, so
   it never steps in these fights.
 - **Both GM styles** (§6.5), with matching odds, Glancing hits and foe Strong successes.
 - **The Pocketwarden's counters:** the party's best athlete with Might +2 or better tries to upend him (DC 14) while a
@@ -101,16 +104,22 @@ number), so a rebalance can be tried before it goes into `/data`.
   starts), `insideOutBar` (a second bar of Grit instead), `insideOutUpendDc`.
 - `--targeting focus` has foes attack the hero with the least Grit plus Wounds left.
 
+**v0.35** adds, on top of v0.32 (§6.7, §6.8):
+
+- **Dread is chips** from the heroes' bag: one for every two heroes to start, and `--awards N` more for the GM. A price takes
+  the cheapest one chip that covers it, a gamble that very chip. Beating the Boss shares out every chip the GM holds.
+- **The crew all in:** `--crew early` has every hero push in everything on the first attack on a Boss once each holds 3.
+
 **v0.30** (kept as a variant): initiative (d20 + Wits, heroes win ties, a Boss acts every 10 lower), party Heat
 capped at 6 that empties each scene (`--heat plunder` spends 1 for a Plunder on each attack), flat foe damage, the
 old critical (the maximum on one die, then roll it again).
 
 **Both:** attacks, Strong successes, Glancing hits, dodges with half and full damage, Plunder and Peril dice. Grit,
 Wounds with their Peril on a random Attribute, going Down, death rolls (§6.6). Minion swarms: one attack per round, a
-hit drops one Minion and a Strong success drops another, Deflate. **Dread** (`--dread spend`, the default): the pool
+hit drops one Minion and a Strong success drops another, Deflate. **Dread** (`--dread spend`, the default): before v0.35 the pool
 starts at the number of heroes and lasts the whole adventure; the GM gains it from hero Natural 1s, Successes at a cost
 on a scene Test and (v0.31) lost bets, and spends it on the foes' Dread abilities and on a Boss's extra turn, keeping
-`--reserve` Dread (3) back for an adventure's last fight. **Adventures:** scene Tests deal their damage, short rests
+`--reserve` (3, or from v0.35 a chip that covers it) back for an adventure's last fight. **Adventures:** scene Tests deal their damage, short rests
 recover half your Grit and Ember, Tamsin Mends anyone Down after a fight, *Seal the Breach* after the leak, and the
 Mistmimic re-forms on round 3 of the boss fight if the leak isn't sealed. Talents on the hero pages: Bulwark, Flurry,
 Twin Fang, Riposte, Ember Shield, Shatter and Volley on swarms, Mend Wounds, Quarry, Opening, Sulfur, Rolling with It,
