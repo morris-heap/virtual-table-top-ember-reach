@@ -31,11 +31,12 @@ async function fence(context, stack) {
   })
 }
 
-/** Takes pictures until two in a row are the same, so a map that is still being drawn is never caught halfway. */
+/** Takes pictures until two in a row are the same, so a map that is still being drawn is never caught halfway.
+ * Now and then Chromium repeats the top of a long page further down, and that goes with the next picture too. */
 async function steadyPicture(page) {
   let last = null
   for (let tries = 0; tries < 20; tries++) {
-    const now = await page.screenshot({ animations: 'disabled', caret: 'hide' })
+    const now = await page.screenshot({ fullPage: true, animations: 'disabled', caret: 'hide' })
     if (last?.equals(now)) return now
     last = now
     await page.waitForTimeout(150)
@@ -81,14 +82,7 @@ export async function capture({ root, stack, dir }) {
             await settle(page)
           }
           await writeFile(join(dir, `${job.id}.txt`), `${await page.locator('body').ariaSnapshot()}\n`)
-          // The window grows to the page's height, because Chromium's own full-page picture sometimes repeats its top part.
-          let picture = await steadyPicture(page)
-          const height = await page.evaluate(() => document.documentElement.scrollHeight)
-          if (height > VIEW.height) {
-            await page.setViewportSize({ width: VIEW.width, height })
-            picture = await steadyPicture(page)
-          }
-          await writeFile(join(dir, `${job.id}.png`), picture)
+          await writeFile(join(dir, `${job.id}.png`), await steadyPicture(page))
         } catch (err) {
           record.failed = err.message.split('\n')[0]
         }

@@ -30,6 +30,9 @@ Know what the change was meant to do first: the Jira item, or what the user aske
 - **Check both sides of the table.** A GM-facing change should leave the player's screens alone, and the other way
   round. Anything GM-only that now shows on a player's screen blocks shipping.
 
+- **A change in looks alone that nothing in the diff explains:** run the check once more. If it doesn't come back, it was the
+  browser, so leave it out.
+
 Give each one a verdict:
 
 | Verdict | When |
