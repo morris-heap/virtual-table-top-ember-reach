@@ -6,7 +6,7 @@ import { gamesApi } from '../api/client.ts'
 import type { LiveChange, LiveView } from '../api/types.ts'
 import { paintOf } from '../engine/mapView.ts'
 import { distance, hexCount } from '../engine/hex.ts'
-import { joinsCombat, type MapDoc } from '../engine/mapModel.ts'
+import { joinsCombat, type StageDoc } from '../engine/mapModel.ts'
 import { reachable } from '../engine/mapRules.ts'
 import CastFace from '../CastFace.tsx'
 import { initials, TONES, obstacles, pieceRulesOf, rangeBand, rangeBetween } from '../engine/pieces.ts'
@@ -75,7 +75,7 @@ export default function StageMap({ gameId, rev, gm = false, pieces, change, busy
 }
 
 function Board({ doc, paint, gm, pieces = [], change, busy, portraits }: {
-  doc: MapDoc; paint: ReturnType<typeof paintOf>; gm: boolean; pieces?: Piece[]; change?: Props['change']; busy?: boolean; portraits: Portraits
+  doc: StageDoc; paint: ReturnType<typeof paintOf>; gm: boolean; pieces?: Piece[]; change?: Props['change']; busy?: boolean; portraits: Portraits
 }) {
   const [selectedId, setSelected] = useState<string | null>(null)
   const [notice, setNotice] = useState('')

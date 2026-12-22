@@ -6,7 +6,7 @@
   "rewardKinds": ["treasure", "item", "note"],
   "stageKinds": ["none", "map", "image", "slides"],
   "editorStageKinds": ["none", "map"],
-  "mapSources": ["own"],
+  "mapSources": ["own", "builtin"],
   "enemyTiers": ["minion", "standard", "elite", "boss"],
   "$foeAttributesComment": "A foe's or NPC's six Attributes (rules/gm-guide.md §2.1, decision 2026-12-08 and 2026-12-18). The highest is capped by tier (max), NPCs by npcMax; the lowest is min. The API accepts min to the largest cap for any tier, and the editor warns above a tier's cap, never blocks. Missing Attributes are 0.",
   "foeAttributes": { "min": -1, "max": { "minion": 1, "standard": 2, "elite": 3, "boss": 4 }, "npcMax": 2 },

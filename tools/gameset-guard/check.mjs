@@ -6,7 +6,7 @@
 //                                                also fails if allow.json lists anything the base branch's didn't
 //   node tools/gameset-guard/check.mjs --base-data <data-keys.json from the base branch>
 //                                                also fails if data-keys.json lists anything the base branch's didn't
-// It also fails when data/gamesets/shipped.json or built-ins.json is out of date (shipped.mjs writes them), and when a
+// It also fails when a file shipped.mjs generates in data/gamesets/ is out of date, and when a
 // shared data file (data/*.json, outside data/gamesets/) gains a key data-keys.json doesn't list (data-keys.mjs).
 
 import { readFileSync, writeFileSync } from 'node:fs'
@@ -86,7 +86,7 @@ for (const s of result.stale) {
 }
 if (!upToDate()) {
   failed = true
-  console.error('data/gamesets/shipped.json or built-ins.json is out of date with data/gamesets/<id>/ or data/adventures/. Run `node tools/gameset-guard/shipped.mjs`.')
+  console.error('A generated file in data/gamesets/ is out of date with data/gamesets/<id>/, data/adventures/ or data/maps/. Run `node tools/gameset-guard/shipped.mjs`.')
 }
 for (const b of result.bad) {
   failed = true

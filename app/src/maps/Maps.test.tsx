@@ -4,16 +4,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import mapData from '../../../data/map.json'
 
 const save = vi.fn()
+const copyBuiltIn = vi.fn()
 vi.mock('../api/client.ts', () => ({
   ApiError: class extends Error {},
-  mapsApi: { save: (...a: unknown[]) => save(...a), list: vi.fn(), get: vi.fn(), remove: vi.fn() },
+  mapsApi: { save: (...a: unknown[]) => save(...a), copyBuiltIn: (...a: unknown[]) => copyBuiltIn(...a), list: vi.fn(), get: vi.fn(), remove: vi.fn() },
 }))
 vi.mock('../nav.ts', () => ({ navigate: vi.fn() }))
 
-const { NewMapForm } = await import('./Maps.tsx')
+const { BuiltInMaps, NewMapForm } = await import('./Maps.tsx')
 const { navigate } = await import('../nav.ts')
 
-beforeEach(() => { save.mockReset(); vi.mocked(navigate).mockReset() })
+beforeEach(() => { save.mockReset(); copyBuiltIn.mockReset(); vi.mocked(navigate).mockReset() })
 afterEach(cleanup)
 
 describe('a new map', () => {
@@ -74,5 +75,36 @@ describe('a new map', () => {
     render(<NewMapForm atLimit limit={mapData.limits.mapsPerUser} />)
     expect(screen.getByRole('status')).toHaveTextContent(`You have ${mapData.limits.mapsPerUser} maps`)
     expect(screen.queryByRole('button', { name: 'Make the map' })).toBeNull()
+  })
+})
+
+describe('the built-in maps (VTTER-225)', () => {
+  const maps = [{ id: 'old-forge', name: 'The old forge', size: 'small', width: 20, height: 18, gameSet: 'emberreach' }]
+  const copyButton = () => screen.getByRole('button', { name: 'Copy The old forge to my maps' })
+
+  it('copies one under a new id and opens the copy', async () => {
+    copyBuiltIn.mockResolvedValue({})
+    render(<BuiltInMaps maps={maps} atLimit={false} limit={3} />)
+    fireEvent.click(copyButton())
+    await vi.waitFor(() => expect(navigate).toHaveBeenCalled())
+    const [id, from] = copyBuiltIn.mock.calls[0]
+    expect(id).toMatch(/^[0-9a-f-]{36}$/)
+    expect(from).toBe('old-forge')
+    expect(navigate).toHaveBeenCalledWith(`/maps/${id}`)
+  })
+
+  it('says why a copy was refused, and can be tried again', async () => {
+    copyBuiltIn.mockRejectedValue(new Error('You can have 3 maps.'))
+    render(<BuiltInMaps maps={maps} atLimit={false} limit={3} />)
+    fireEvent.click(copyButton())
+    expect(await screen.findByRole('alert')).toHaveTextContent('You can have 3 maps.')
+    expect(copyButton()).toBeEnabled()
+    expect(navigate).not.toHaveBeenCalled()
+  })
+
+  it('has no copy to offer someone with no room for one', () => {
+    render(<BuiltInMaps maps={maps} atLimit limit={3} />)
+    expect(copyButton()).toBeDisabled()
+    expect(screen.getByText(/no room for a copy/)).toBeInTheDocument()
   })
 })

@@ -1,6 +1,7 @@
 // HTTP routing and validation for the Emberreach API. Pure: storage is injected, so it's unit-testable.
 
 import { parseAdventure, playerViewOfAdventure, stageMapId, type AdventureDraft, type AdventureRecord, type AdventureSummary, type Scene } from './adventure.ts'
+import { builtInMapDraft, builtInMapId, findBuiltInMap, fullBuiltInMap, listBuiltInMaps, withMapIds, type StagedMap } from './built-in-map.ts'
 import { builtInSummary, findBuiltIn, fullBuiltIn, listBuiltIns } from './built-in.ts'
 import { castOf, droppedCast, isCastList, refKey, type CastRef } from './cast.ts'
 import { builtInPortrait, personKey, type GameAdventure } from './cast-portrait.ts'
@@ -834,17 +835,26 @@ async function liveView(state: LiveState, game: GameRecord, characters: TableCha
 }
 
 /**
- * Every map a scene puts on the stage must be one of the author's own (VTTER-222), made for the adventure's game: its
- * types and properties mean nothing in another (VTTER-141). An author has a few maps, so one list read.
+ * Every map a scene puts on the stage must be one of the author's own (VTTER-222) or a built-in (VTTER-225), made for the
+ * adventure's game: its types and properties mean nothing in another (VTTER-141). An author has a few maps, so one list read.
  */
 async function checkStageMaps(draft: AdventureDraft, owner: string, deps: Deps) {
   const scenes = draft.scenes.filter(sc => stageMapId(sc) !== null)
   if (!scenes.length) return
-  const mine = new Map((await deps.maps.list(owner)).map(m => [m.id, m.gameSet]))
+  const own = scenes.some(sc => !findBuiltInMap(stageMapId(sc) as string)) ? await deps.maps.list(owner) : []
+  const mine = new Map([...own, ...listBuiltInMaps()].map(m => [m.id, m.gameSet]))
   const missing = scenes.find(sc => !mine.has(stageMapId(sc) as string))
-  if (missing) throw new ValidationError(`The map for scene "${missing.title}" was not found. Pick one of your maps.`)
+  if (missing) throw new ValidationError(`The map for scene "${missing.title}" was not found. Pick one of your maps, or a built-in one.`)
   const other = scenes.find(sc => mine.get(stageMapId(sc) as string) !== draft.gameSet)
   if (other) throw new ValidationError(`The map for scene "${other.title}" is for a different game than this adventure`)
+}
+
+/** `PUT /maps/:id` with `{ copyOf }` makes that built-in map one of the author's own (VTTER-225): its id, or null for any other body. */
+function copiedMapId(body: unknown): string | null {
+  const copyOf = body && typeof body === 'object' && !Array.isArray(body) ? (body as { copyOf?: unknown }).copyOf : undefined
+  if (copyOf === undefined) return null
+  if (typeof copyOf !== 'string') throw new ValidationError('copyOf must be the id of a built-in map')
+  return copyOf.toLowerCase()
 }
 
 /** The scenes of a Game's adventure: the GM's own (read from the GM's partition) or a built-in. */
@@ -855,7 +865,8 @@ async function gameScenes(game: GameRecord, deps: Deps): Promise<Scene[]> {
 
 /**
  * The stage after a GM's change (VTTER-222). Moving to a scene puts up that scene's stage map, or clears the stage if it
- * has none; a map named outright must be one of the GM's own, and is the GM's choice off-script.
+ * has none; a map named outright must be one of the GM's own, and is the GM's choice off-script, or the scene's own
+ * built-in map: players get a built-in map only with a scene that uses it (VTTER-225).
  */
 async function nextStage(change: Extract<LiveChangeRequest, { kind: 'stage' }>, game: GameRecord, deps: Deps): Promise<Omit<Stage, 'rev'>> {
   let sceneMap: string | null = null
@@ -866,11 +877,21 @@ async function nextStage(change: Extract<LiveChangeRequest, { kind: 'stage' }>, 
   }
   if (change.mapId === undefined) return { sceneId: change.sceneId, mapId: sceneMap }
   if (change.mapId !== null) {
-    const map = (await deps.maps.list(game.ownerId)).find(m => m.id === change.mapId)
+    const builtIn = findBuiltInMap(change.mapId)
+    if (builtIn && builtIn.id !== sceneMap) throw new ValidationError('A built-in map goes on the stage only with a scene that uses it. Copy it to your maps to show it any time.')
+    const map = builtIn ?? (await deps.maps.list(game.ownerId)).find(m => m.id === change.mapId)
     if (!map) throw new ValidationError('That map was not found')
     if (map.gameSet !== gameSetOfGame(game)) throw new ValidationError('That map is for a different game than this Game')
   }
-  return { sceneId: change.sceneId, mapId: change.mapId }
+  return { sceneId: change.sceneId, mapId: change.mapId === null ? null : builtInMapId(change.mapId) }
+}
+
+/** The map on a Game's stage: one of the GM's own, from their partition, or a built-in (VTTER-225). */
+async function stagedMap(game: GameRecord, mapId: string, deps: Deps): Promise<StagedMap | null> {
+  const builtIn = findBuiltInMap(mapId)
+  if (builtIn) return fullBuiltInMap(builtIn)
+  // Only an own map's id is a UUID: a built-in map since taken out is simply gone.
+  return UUID.test(mapId) ? await deps.maps.get(game.ownerId, mapId) : null
 }
 
 /** The tokens on the stage map (VTTER-112), or null with no map up or a GameSet that has no tokens. */
@@ -879,7 +900,7 @@ async function stagePieces(state: LiveState, game: GameRecord, characters: Table
   const rules = pieceRulesOf(gs)
   const mapId = state.stage.mapId
   if (!rules || mapId === null) return null
-  const map = await deps.maps.get(game.ownerId, mapId)
+  const map = await stagedMap(game, mapId, deps)
   if (!map) return null
   const cast = game.adventure.source === 'own' ? await deps.adventures.get(game.ownerId, game.adventure.id) : findBuiltIn(game.adventure.id)
   const places = state.places?.[mapId] ?? {}
@@ -888,7 +909,7 @@ async function stagePieces(state: LiveState, game: GameRecord, characters: Table
 
 /**
  * `GET /games/:id/stage/map` (VTTER-222): the map on the stage. The caller is already a member (checked through the
- * member pointer). The map is read from the GM's partition, because only the GM's maps go on the stage. The GM gets the
+ * member pointer). It is one of the GM's own maps, read from their partition, or a built-in (VTTER-225). The GM gets the
  * whole map; every other member gets `playerViewOfMap` (ADR 0011): no GM-only or Hidden objects, no NPCs or foes, no
  * `note`. No map on the stage, or a map since deleted, is the same 404. A map's background image (VTTER-121) will be
  * signed here, through the same membership check.
@@ -897,7 +918,7 @@ async function stageMapRoute(req: Request, game: GameRecord, owner: string, deps
   if (req.method !== 'GET') throw new HttpError(405, 'Method not allowed')
   const stored = deps.live ? await deps.live.store.get(game.ownerId, game.id) : null
   const mapId = stored?.stage?.mapId ?? null
-  const map = mapId ? await deps.maps.get(game.ownerId, mapId) : null
+  const map = mapId ? await stagedMap(game, mapId, deps) : null
   if (!map) throw new HttpError(404, 'There is no map on the stage')
   return json(game.ownerId === owner ? map : playerViewOfMap(map), 200, cors)
 }
@@ -1666,7 +1687,7 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
 
     if (parts.length === 1) {
       if (req.method !== 'GET') throw new HttpError(405, 'Method not allowed')
-      if (resource === 'maps') return json({ maps: await deps.maps.list(owner), limit: MAPS_PER_USER }, 200, cors)
+      if (resource === 'maps') return json({ maps: await deps.maps.list(owner), limit: MAPS_PER_USER, builtIns: listBuiltInMaps() }, 200, cors)
       return resource === 'characters'
         ? json({ characters: await deps.store.list(owner) }, 200, cors)
         : json({ adventures: await deps.adventures.list(owner) }, 200, cors)
@@ -1698,9 +1719,17 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
       return await itemRoute(req, label, cors, {
         get: () => deps.maps.get(owner, id),
         save: async body => {
+          const copyOf = copiedMapId(body)
+          const had = await deps.maps.get(owner, id)
+          if (copyOf !== null) {
+            const builtIn = findBuiltInMap(copyOf)
+            if (!builtIn) throw new ValidationError('That built-in map was not found')
+            if (had) throw new HttpError(409, 'There is already a map with that id')
+            // Through parseMap like any map, and the store holds it to the author's cap.
+            return deps.maps.save(owner, id, parseMap(builtInMapDraft(builtIn)))
+          }
           const draft = parseMap(body)
           // A map keeps the GameSet it was made for: its materials and properties mean nothing in another.
-          const had = await deps.maps.get(owner, id)
           if (had && had.gameSet !== draft.gameSet) throw new ValidationError("A map's game can't be changed")
           return deps.maps.save(owner, id, draft)
         },
@@ -1714,7 +1743,8 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
     return await itemRoute(req, label, cors, {
       get: () => deps.adventures.get(owner, id),
       save: async body => {
-        const draft = parseAdventure(body)
+        // A tab or a file from before a built-in map was renamed may still name its old id (VTTER-225).
+        const draft = withMapIds(parseAdventure(body))
         // An adventure keeps the GameSet it was written for: its checks and foes mean nothing in another (VTTER-248).
         const had = await deps.adventures.get(owner, id)
         if (had && gameSetOfAdventure(had) !== draft.gameSet) throw new ValidationError("An adventure's game can't be changed")

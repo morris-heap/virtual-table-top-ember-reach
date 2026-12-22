@@ -51,6 +51,21 @@ describe('the stage', () => {
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
   })
 
+  it('offers the GM a built-in map only while the scene that uses it is current (VTTER-225)', () => {
+    const g = game('gm')
+    g.adventureContent!.scenes[0].stage = { kind: 'map', map: { source: 'builtin', id: 'old-forge' } }
+    const maps = [{ id: 'm1', name: 'Mine' }, { id: 'old-forge', name: 'The old forge', builtIn: true }, { id: 'mill', name: 'The mill', builtIn: true }]
+    const options = () => screen.getAllByRole('option').map(o => o.textContent)
+    const t = table({ map: false, rev: 3, sceneId: 'vent', mapId: null })
+    render(<Stage game={g} table={t} maps={maps} />)
+    expect(options()).toEqual(['Nothing', 'Map: Mine', 'Built-in map: The old forge'])
+    fireEvent.change(screen.getByLabelText('On the stage'), { target: { value: 'old-forge' } })
+    expect(t.change).toHaveBeenCalledWith({ stage: { sceneId: 'vent', mapId: 'old-forge' } })
+    cleanup()
+    render(<Stage game={g} table={table({ map: false, rev: 4, sceneId: 'village', mapId: null })} maps={maps} />)
+    expect(options()).toEqual(['Nothing', 'Map: Mine'])
+  })
+
   it('says so while the stage is empty, with no picker for a player', () => {
     render(<Stage game={game('player')} table={table({ map: false, rev: 0 })} maps={null} />)
     expect(screen.getByText('Nothing is on the stage.')).toBeInTheDocument()

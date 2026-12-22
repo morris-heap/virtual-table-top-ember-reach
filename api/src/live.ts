@@ -4,6 +4,7 @@
 // The state belongs to the Game, never to a character record: each character brought to the table has its own entry, keyed by the
 // character's id, that starts from the sheet at its maximums. Every change is numbered (`rev`), and a change sent from an
 // older number is refused, so two people at the table can never overwrite each other unseen (ADR 0014, point 10).
+import { isBuiltInMapId } from './adventure.ts'
 import { parseFightBody, type Fight, type FightBody } from './fight.ts'
 import { parseDice, type DiceRequest, type FreeThrow } from './free-throws.ts'
 import gameData from '../../data/game.json'
@@ -38,8 +39,9 @@ export interface CharacterLive {
 export interface LiveChange { playerId: string; what: string; at: string }
 
 /**
- * What the stage shows (VTTER-222): the scene the GM moved to, and the map on the stage, a bare UUID of one of the GM's
- * own maps. Moving to a scene puts that scene's stage map up; the GM can put another of their maps, or none, off-script.
+ * What the stage shows (VTTER-222): the scene the GM moved to, and the map on the stage: a bare UUID of one of the GM's
+ * own maps, or a built-in map's id (VTTER-225). Moving to a scene puts that scene's stage map up; the GM can put another of
+ * their own maps, or none, off-script. A built-in map goes up only with a scene that uses it.
  * Only the GM sees the scene id, since a scene's id can give the story away.
  */
 export interface Stage {
@@ -180,7 +182,7 @@ export function emptyState(memberCount: number, solo: boolean, gameSet: string =
 export type LiveChangeRequest =
   | { rev: number; kind: 'table'; set: Record<string, LiveValue> }
   | { rev: number; kind: 'character'; characterId: string; set: Record<string, LiveValue> }
-  /** `mapId` undefined means the scene's own stage map; null clears the stage; a UUID is the GM's choice off-script. */
+  /** `mapId` undefined means the scene's own stage map; null clears the stage; an id is the GM's choice. */
   | { rev: number; kind: 'stage'; sceneId: string | null; mapId?: string | null }
   /** Shows an NPC of the current scene to the players, or hides them again (VTTER-224). */
   | { rev: number; kind: 'person'; personId: string; shown: boolean }
@@ -258,7 +260,7 @@ export function parseLiveChange(body: unknown, gameSet: string = DEFAULT_GAMESET
       if (sceneId === null) fail('Name a scene or a map for the stage')
       return { rev, kind: 'stage', sceneId }
     }
-    if (st.mapId !== null && (typeof st.mapId !== 'string' || !UUID.test(st.mapId))) fail('stage.mapId must be a UUID')
+    if (st.mapId !== null && (typeof st.mapId !== 'string' || !(UUID.test(st.mapId) || isBuiltInMapId(st.mapId)))) fail('stage.mapId must be a map id')
     return { rev, kind: 'stage', sceneId, mapId: st.mapId === null ? null : (st.mapId as string).toLowerCase() }
   }
 

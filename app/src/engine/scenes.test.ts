@@ -57,7 +57,7 @@ describe('checks and rewards in a scene', () => {
 describe("a scene's stage item", () => {
   it('puts one of my maps on the stage, or nothing', () => {
     let d = withScene()
-    d = setStageMap(d, firstId(d), MAP)
+    d = setStageMap(d, firstId(d), { id: MAP })
     expect(d.scenes[0].stage).toEqual({ kind: 'map', map: { source: 'own', id: MAP } })
     expect(stageMapOf(d.scenes[0])).toBe(MAP)
     expect(stageLabel(d.scenes[0], () => 'The vent')).toBe('Map: The vent')
@@ -65,6 +65,13 @@ describe("a scene's stage item", () => {
     d = setStageMap(d, firstId(d), null)
     expect(d.scenes[0].stage).toEqual({ kind: 'none' })
     expect(stageMapOf(d.scenes[0])).toBeNull()
+  })
+
+  it('puts a built-in map on the stage, and says so where its name is not known (VTTER-225)', () => {
+    let d = withScene()
+    d = setStageMap(d, firstId(d), { id: 'old-forge', builtIn: true })
+    expect(d.scenes[0].stage).toEqual({ kind: 'map', map: { source: 'builtin', id: 'old-forge' } })
+    expect(stageLabel(d.scenes[0], () => undefined)).toBe('Map: a built-in map')
   })
 })
 

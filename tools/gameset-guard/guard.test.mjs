@@ -7,7 +7,7 @@ import { test } from 'node:test'
 import { check, commonIn, dataIn, gameIds, gameSets, gameWords, idsIn, inScope, offences, wordsIn } from './guard.mjs'
 import { readFileSync } from 'node:fs'
 import { gather, latestVersion, SECTIONS, unpublished } from './sections.mjs'
-import { build, buildBuiltIns, buildFights, builtInsText, fightsText, text, upToDate } from './shipped.mjs'
+import { build, buildBuiltInMaps, buildBuiltIns, buildFights, builtInMapsText, builtInsText, fightsText, text, upToDate } from './shipped.mjs'
 
 /** A made-up repo with one made-up GameSet, so the tests don't move when a real one does. */
 function fakeRepo(files, allow = {}) {
@@ -198,6 +198,8 @@ test('shipped.json is out of date until it is written again', () => {
   writeFileSync(join(root, 'data/gamesets/shipped.json'), text(root))
   assert.equal(upToDate(root), false, 'built-ins.json is missing')
   writeFileSync(join(root, 'data/gamesets/built-ins.json'), builtInsText(root))
+  assert.equal(upToDate(root), false, 'built-in-maps.json is missing')
+  writeFileSync(join(root, 'data/gamesets/built-in-maps.json'), builtInMapsText(root))
   assert.equal(upToDate(root), false, 'fights.json is missing')
   writeFileSync(join(root, 'data/gamesets/fights.json'), fightsText(root))
   assert.equal(upToDate(root), true)
@@ -213,6 +215,18 @@ test('built-ins.json gathers every adventure in file order without its note, and
   assert.deepEqual(buildBuiltIns(fakeRepo(files).root).adventures, [{ id: 'a' }, { id: 'b', formerIds: ['old-b'] }])
   assert.throws(() => buildBuiltIns(fakeRepo({ 'data/adventures/a.json': { id: 'z' } }).root), /not its file's name/)
   assert.throws(() => buildBuiltIns(fakeRepo({ ...files, 'data/adventures/a.json': { id: 'a', formerIds: ['b'] } }).root), /another built-in/)
+})
+
+test('built-in-maps.json gathers every map the same way, apart from the adventures (VTTER-225)', () => {
+  const files = {
+    'data/maps/forge.json': { $comment: 'note', id: 'forge', formerIds: ['old-forge'], objects: [] },
+    'data/maps/cave.json': { id: 'cave', objects: [] },
+    // An adventure may share a map's id: they are never looked up together.
+    'data/adventures/cave.json': { id: 'cave' },
+  }
+  assert.deepEqual(buildBuiltInMaps(fakeRepo(files).root).maps, [{ id: 'cave', objects: [] }, { id: 'forge', formerIds: ['old-forge'], objects: [] }])
+  assert.deepEqual(buildBuiltInMaps(fakeRepo({}).root).maps, [])
+  assert.throws(() => buildBuiltInMaps(fakeRepo({ ...files, 'data/maps/old-forge.json': { id: 'old-forge' } }).root), /another built-in map/)
 })
 
 test("this repo's shipped.json is up to date", () => {

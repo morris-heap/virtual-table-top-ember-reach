@@ -13,10 +13,10 @@ import { libraryOf } from './engine/library.ts'
 import GameSetTag from './GameSetTag.tsx'
 import { EnemyLibrary, NpcLibrary } from './AdventureLibrary.tsx'
 import AdventureImport from './AdventureImport.tsx'
-import { DEFAULT_GAME_SET } from './engine/gameSets.ts'
+import { mapChoices, type MapChoice } from './engine/mapModel.ts'
 import CastPortrait from './CastPortrait.tsx'
 import { castPortraitApi } from './characters/portrait.ts'
-import SceneFields, { type MapChoice } from './SceneFields.tsx'
+import SceneFields from './SceneFields.tsx'
 import Link from './Link.tsx'
 import { navigate } from './nav.ts'
 import Shell, { LoadState } from './Shell.tsx'
@@ -375,9 +375,9 @@ export default function AdventureEditor({ auth, id }: { auth: Auth; id: string }
   // Only a Game Master sees the (not yet working) Share control.
   const profile = useLoad(profileApi.get)
   const canShare = profile.state.status === 'ready' && profile.state.data.gameMaster
-  // My maps, for each scene's stage picker (VTTER-222). A failure leaves the picker with what the scenes already name.
+  // My maps and the built-in ones, for each scene's stage picker (VTTER-222). A failure leaves the picker with what the scenes already name.
   const maps = useLoad(mapsApi.list)
-  const mapChoices = maps.state.status === 'ready' ? maps.state.data.maps.map(m => ({ id: m.id, name: m.name, gameSet: m.gameSet ?? DEFAULT_GAME_SET })) : null
+  const choices = maps.state.status === 'ready' ? mapChoices(maps.state.data) : null
 
   return (
     <Shell auth={auth}>
@@ -392,7 +392,7 @@ export default function AdventureEditor({ auth, id }: { auth: Auth; id: string }
             initial={adventure.state.data ? draftOf(adventure.state.data) : emptyAdventure()}
             savedId={isNew ? null : id}
             canShare={canShare}
-            maps={mapChoices}
+            maps={choices}
           />}
     </Shell>
   )

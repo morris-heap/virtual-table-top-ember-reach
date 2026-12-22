@@ -17,7 +17,8 @@
 4. **A reward** is a kind (treasure, item, note) and a line of text, GM-only until handed out (VTTER-156).
 5. **One stage item per scene**, the author's pick: one map, one image, a slide deck, or nothing. Nothing requires a
    combat scene to have a map. The editor offers a map or nothing until scene images arrive (VTTER-223); the API already
-   accepts the image and slide shapes. A map is one of the author's **own** maps by bare UUID (built-in maps: VTTER-225).
+   accepts the image and slide shapes. A map is one of the author's **own** maps by bare UUID, or a built-in one
+   (*amended 2026-12-22, VTTER-225:* [built-in maps](2026-12-22-built-in-maps.md)).
 6. **A map a scene uses can't be deleted** (409, naming the adventures). Pick another stage item there first.
 7. **The stage is part of the live table** (ADR 0017): the scene the GM moved to and the map on the stage. Only the GM
    changes it. Moving to a scene puts up that scene's map, or clears the stage; the GM can put up another of their own

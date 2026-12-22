@@ -4,15 +4,14 @@ import type { AdventureDraft, Scene } from './api/types.ts'
 import {
   addCheck, addReward, CHECK_KINDS, checkSkillsOf, EDITOR_STAGE_KINDS, LIMITS, removeCheck, removeReward, REWARD_KINDS, rulesOf, sceneLabel, setStageMap, stageMapOf, updateCheck, updateReward, updateScene,
 } from './engine/adventure.ts'
-
-export interface MapChoice { id: string; name: string; gameSet: string }
+import { mapChoiceLabel, type MapChoice } from './engine/mapModel.ts'
 
 export default function SceneFields({ draft, scene: s, n, maps, change }: {
   draft: AdventureDraft
   scene: Scene
   /** The scene's place in the list, from 1, for labels. */
   n: number
-  /** My maps, for the stage picker; null while they load or if they failed to. */
+  /** My maps and the built-in ones, for the stage picker; null while they load or if they failed to. */
   maps: MapChoice[] | null
   change: (next: AdventureDraft) => void
 }) {
@@ -93,10 +92,10 @@ export default function SceneFields({ draft, scene: s, n, maps, change }: {
       {EDITOR_STAGE_KINDS.includes('map') && (
         <label className="field">
           <span>On the stage</span>
-          <select value={stageMap ?? ''} aria-label={`Scene ${n} stage`} onChange={e => change(setStageMap(draft, s.id, e.target.value || null))}>
+          <select value={stageMap ?? ''} aria-label={`Scene ${n} stage`} onChange={e => change(setStageMap(draft, s.id, maps?.find(m => m.id === e.target.value) ?? null))}>
             <option value="">Nothing</option>
             {stageMap && !known && <option value={stageMap}>{maps ? 'A map no longer available' : 'Loading your maps…'}</option>}
-            {(maps ?? []).map(m => <option key={m.id} value={m.id}>Map: {m.name || 'Untitled map'}</option>)}
+            {(maps ?? []).map(m => <option key={m.id} value={m.id}>{mapChoiceLabel(m)}</option>)}
           </select>
         </label>
       )}
