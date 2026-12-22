@@ -51,7 +51,7 @@ while one says something its GameSet's newest version doesn't.
 | `tables` | no | PropertyTables (below) |
 | `map`, `about` | yes | The map's vocabulary, and what the GameSet says about itself ([sections](#sections)) |
 | `character`, `adventure`, `sheet`, `screen` | from an adventure | Required when `playedFrom` has `adventure` ([sections](#sections)) |
-| `roller`, `library`, `migrations`, `tokens`, `combat` | no | [Sections](#sections) a game may do without. A live property that holds tokens needs `tokens` |
+| `roller`, `library`, `migrations`, `tokens`, `combat`, `table` | no | [Sections](#sections) a game may do without. A live property that holds tokens needs `tokens` |
 | `budgets` | no | Name → a whole number that an action's [`points`](rule-format.md#an-action) are held to. An action over its budget is a warning, never a failure (VTTER-176). A patch needs no note for a change to `points` |
 | `events`, `formulas`, `diceChecks`, `effects`, `handlers`, `modifiers`, `conditions`, `actionEconomy`, `actions`, `features` | no | The rules, in [the rule format](rule-format.md) |
 
@@ -83,6 +83,7 @@ reader that uses it, in `tools/importer/src/gameset/sections.ts`:
 | `migrations` | Its own shape. Every field it changes is one the sheet or the stat block has |
 | `tokens` | `tools/importer/src/gameset/tokens.ts` |
 | `combat` | `tools/importer/src/gameset/combat.ts`, against the version's own rules |
+| `table` | `api/src/free-throws.ts`: the dice in the table's tray (VTTER-266) |
 
 Only the newest version of a GameSet is held to this, because it is the one that runs.
 

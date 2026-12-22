@@ -20,7 +20,7 @@ describe('the live table page', () => {
       table: { properties: [{ id: 'turn', label: 'Turn', type: 'count', limit: 20 }] },
     }))
     try {
-      const change = vi.fn(async () => {})
+      const change = vi.fn(async () => true)
       const live: LiveView = {
         rev: 1, gameSet: 'testset', table: { turn: 3 }, canSetTable: true, stage: { map: false, rev: 0 }, lastChange: null,
         characters: [{ characterId: 'h1', canEdit: true, max: { armour: 9 }, state: { armour: 4, heatsinks: [] } }],

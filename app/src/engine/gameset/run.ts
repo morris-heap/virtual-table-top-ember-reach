@@ -6,7 +6,7 @@ import { NOTE_HOLE } from '../../../../tools/importer/src/rules/check.ts'
 import type { Formula } from '../../../../tools/importer/src/rules/formula.ts'
 import { type Engine, declOf, gameDecl, rowOf, type Handler, type Modifier, type Step } from './load.ts'
 import type {
-  Answer, BattleState, ConditionState, Entity, Local, LogEntry, Question, Rng, RollRef, RowRef, RowValues, Scalar, Space, Value,
+  Answer, BattleState, ByHand, ConditionState, Entity, Local, LogEntry, Question, Rng, RollRef, RowRef, RowValues, Scalar, Space, ThrownDice, Value,
 } from './types.ts'
 
 /** The most steps one request may run, handlers included, and the most dice one roll may throw (decision 2026-12-03). */
@@ -41,6 +41,10 @@ export interface Ctx {
 const isRow = (v: unknown): v is RowRef => typeof v === 'object' && v !== null && !Array.isArray(v) && (v as RowRef).kind === 'row'
 const isRoll = (v: unknown): v is RollRef => typeof v === 'object' && v !== null && !Array.isArray(v) && (v as RollRef).kind === 'roll'
 
+/** Whether a roll is the one a throw allowed. */
+export const sameDice = (a: ThrownDice | undefined, b: ThrownDice) =>
+  !!a && a.sides === b.sides && a.count === b.count && a.look === b.look && a.check === b.check
+
 export class Run {
   readonly state: BattleState
   private steps = 0
@@ -52,12 +56,15 @@ export class Run {
   readonly space: Space
   readonly rng: Rng
   private readonly answers: Answer[]
+  private readonly hand?: ByHand
+  private throwAt = 0
 
-  constructor(engine: Engine, state: BattleState, space: Space, rng: Rng, answers: Answer[] = []) {
+  constructor(engine: Engine, state: BattleState, space: Space, rng: Rng, answers: Answer[] = [], hand?: ByHand) {
     this.engine = engine
     this.space = space
     this.rng = rng
     this.answers = answers
+    this.hand = hand
     this.state = structuredClone(state)
   }
 
@@ -506,6 +513,15 @@ export class Run {
 
   // --- Dice ---
 
+  /** Stops for whoever throws these dice by hand, unless they have thrown them. */
+  private waitForThrow(entity: string, by: 'gm' | undefined, dice: ThrownDice) {
+    const hand = this.hand
+    if (!hand || dice.count === 0 || !hand.theirs(entity, by)) return
+    if (hand.only) { hand.only.push(dice); return }
+    if (!sameDice(hand.thrown[this.throwAt], dice)) throw new Pause({ kind: 'throw', entity, dice })
+    this.throwAt++
+  }
+
   private die(sides: number): number {
     return Math.floor(this.rng() * sides) + 1
   }
@@ -546,6 +562,14 @@ export class Run {
     }
     count = Math.max(0, count)
 
+    const look = step.look === undefined ? undefined : String(this.evaluate(String(step.look), ctx))
+    // A pick out of so many things is no die to throw.
+    if (!parsed.pick) {
+      this.waitForThrow(ctx.self.id, step.by === 'gm' ? 'gm' : undefined, {
+        sides, count, ...(look !== undefined ? { look } : {}), ...(step.check !== undefined ? { check: String(step.check) } : {}),
+      })
+    }
+
     // A die on its highest face adds another when the step says it explodes. A one-sided die always would.
     const explodes = step.explode !== undefined && sides > 1 && this.truthy(String(step.explode), ctx)
     const dice: number[] = []
@@ -571,7 +595,7 @@ export class Run {
     this.log({
       kind: 'roll', entity: ctx.self.id, ...(step.by === 'gm' ? { by: 'gm' as const } : {}), ...(step.check !== undefined ? { check: String(step.check) } : {}), dice, add: extra + add, total,
       ...(against !== undefined ? { against, margin: total - against } : {}),
-      ...(parsed.pick ? {} : { sides }), ...(step.look !== undefined ? { look: String(this.evaluate(String(step.look), ctx)) } : {}), ...(again ? { waves } : {}),
+      ...(parsed.pick ? {} : { sides }), ...(look !== undefined ? { look } : {}), ...(again ? { waves } : {}),
     })
     if (step.as !== undefined) ctx.locals.set(String(step.as), result)
     if (step.into !== undefined) this.write(ctx.self, String(step.into), dice)

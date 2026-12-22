@@ -6,7 +6,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 /** The sections of a version. Kept the same as SECTIONS in tools/importer/src/gameset/schema.ts, which a test checks. */
-export const SECTIONS = ['map', 'character', 'adventure', 'sheet', 'screen', 'roller', 'about', 'library', 'migrations', 'tokens', 'combat']
+export const SECTIONS = ['map', 'character', 'adventure', 'sheet', 'screen', 'roller', 'about', 'library', 'migrations', 'tokens', 'combat', 'table']
 export const POINTER = /^(\.\/)?[\w.-]+\.json#[\w.]+$/
 
 export const read = (path) => JSON.parse(readFileSync(path, 'utf8').replace(/^\uFEFF/, ''))

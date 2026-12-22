@@ -151,6 +151,21 @@ export type Question =
   | { kind: 'number'; entity: string; as: string; min: number; max: number }
   | { kind: 'option'; entity: string; as: string; options: string[] }
   | { kind: 'move'; entity: string; distance: number; reach: Record<number, number> }
+  /** Dice to throw by hand (VTTER-301). It takes no answer: a throw is allowed, and the dice are then rolled. */
+  | { kind: 'throw'; entity: string; dice: ThrownDice }
+
+/** The dice of one roll, as they are picked up. Dice rolled again come later and aren't counted. */
+export interface ThrownDice { sides: number; count: number; look?: string; check?: string }
+
+/**
+ * Someone throws their own dice (VTTER-301): the run stops at each roll of theirs until `thrown` allows it. A roll that turns
+ * out not to be the one allowed stops it too. `only` lists instead: nothing stops, and the dice of each roll go in there.
+ */
+export interface ByHand {
+  theirs: (entity: string, by: 'gm' | undefined) => boolean
+  thrown: readonly ThrownDice[]
+  only?: ThrownDice[]
+}
 
 export type Answer = number | string | { to: number; facing: number }
 
@@ -183,4 +198,5 @@ export interface Space {
 /** The outcome of a request: the new state, or a question to answer first (the state is then unchanged). */
 export type Outcome =
   | { state: BattleState; pending?: undefined }
-  | { state: BattleState; pending: Question; draws: number[] }
+  /** `log` is what the request has logged so far, which its state doesn't hold yet. */
+  | { state: BattleState; pending: Question; draws: number[]; log: LogEntry[] }

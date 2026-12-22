@@ -5,17 +5,13 @@ import {
   addDie, canAdd, emptyPool, expandPool, faceToValue, formatPool, MAX_PHYSICAL_DICE, removeDie, rollPool, summarize,
   type DieResult, type Pool, type PoolDie, type Summary,
 } from '../engine/dicePool'
-import {
-  BODY_PRESETS, defaultSettings, FINISHES, lowContrast, NUMBER_PRESETS, styleFor,
-  type DiceStyle, type Finish, type StyleSettings,
-} from '../engine/diceStyle'
-import { DIE_KINDS, type DieKind } from '../engine/polyhedra'
+import { styleFor, type StyleSettings } from '../engine/diceStyle'
+import { DIE_KINDS } from '../engine/polyhedra'
+import DiceColors from './DiceColors'
 import DieIcon from './DieIcon'
 import type { DiceScene, Phase } from './scene'
-import { loadStyles, STYLE_KEY } from './styles'
-import { storageKey } from '../product.ts'
+import { loadMuted, loadStyles, saveMuted, saveStyles } from './styles'
 
-const MUTE_KEY = storageKey('dice.muted')
 const HISTORY_MAX = 10
 
 type Mode = 'loading' | '3d' | 'fallback'
@@ -25,29 +21,6 @@ interface Roll {
   summary: Summary
   /** The dice that were thrown. When the pool changes these are no longer in the tray. */
   dice: PoolDie[]
-}
-
-function loadMuted(): boolean {
-  try { return localStorage.getItem(MUTE_KEY) === '1' } catch { return false }
-}
-
-function save(key: string, value: string) {
-  try { localStorage.setItem(key, value) } catch { /* private mode: the choice just isn't remembered */ }
-}
-
-function Swatches({ label, colors, value, onPick }: { label: string; colors: readonly string[]; value: string; onPick: (c: string) => void }) {
-  return (
-    <div className="dice-row">
-      <span className="dice-row-label">{label}</span>
-      <div className="swatches">
-        {colors.map(c => (
-          <button key={c} type="button" className="swatch" style={{ background: c }} aria-label={`${label} ${c}`}
-            aria-pressed={c === value} onClick={() => onPick(c)} />
-        ))}
-        <input type="color" value={value} aria-label={`Custom ${label.toLowerCase()}`} onChange={e => onPick(e.target.value)} />
-      </div>
-    </div>
-  )
 }
 
 const PHASE_HINT: Record<Phase, string> = {
@@ -61,7 +34,6 @@ const PHASE_HINT: Record<Phase, string> = {
 export default function DiceTray({ active = true }: { active?: boolean }) {
   const [pool, setPool] = useState<Pool>(() => ({ ...emptyPool(), d20: 1 }))
   const [settings, setSettings] = useState<StyleSettings>(loadStyles)
-  const [editKind, setEditKind] = useState<DieKind>('d20')
   const [muted, setMuted] = useState(loadMuted)
   const [mode, setMode] = useState<Mode>('loading')
   const [phase, setPhase] = useState<Phase>('idle')
@@ -136,12 +108,12 @@ export default function DiceTray({ active = true }: { active?: boolean }) {
 
   useEffect(() => {
     sceneRef.current?.setStyles(kind => styleFor(settings, kind))
-    save(STYLE_KEY, JSON.stringify(settings))
+    saveStyles(settings)
   }, [settings, mode])
 
   useEffect(() => {
     sceneRef.current?.setMuted(muted)
-    save(MUTE_KEY, muted ? '1' : '0')
+    saveMuted(muted)
   }, [muted, mode])
 
   const roll = useCallback(() => {
@@ -209,13 +181,6 @@ export default function DiceTray({ active = true }: { active?: boolean }) {
     else record(rollPool([die]), false)
   }
 
-  const target = settings.perType ? styleFor(settings, editKind) : settings.all
-  function restyle(patch: Partial<DiceStyle>) {
-    setSettings(s => (s.perType
-      ? { ...s, types: { ...s.types, [editKind]: { ...styleFor(s, editKind), ...patch } } }
-      : { ...s, all: { ...s.all, ...patch } }))
-  }
-
   const empty = dice.length === 0
   const summary = current?.summary
   const resolved = summary?.entries.filter(e => e.value !== null) ?? []
@@ -278,34 +243,7 @@ export default function DiceTray({ active = true }: { active?: boolean }) {
         </p>
       </section>
 
-      <section className="panel" aria-label="Dice colors">
-        <h2>Dice colors</h2>
-        <div className="dice-row">
-          <span className="dice-row-label">Apply to</span>
-          <div className="seg" role="group" aria-label="Apply colors to">
-            <button type="button" aria-pressed={!settings.perType} onClick={() => setSettings(s => ({ ...s, perType: false }))}>All dice</button>
-            <button type="button" aria-pressed={settings.perType} onClick={() => setSettings(s => ({ ...s, perType: true }))}>Per die type</button>
-          </div>
-          {settings.perType && (
-            <select aria-label="Die type to color" value={editKind} onChange={e => setEditKind(e.target.value as DieKind)}>
-              {DIE_KINDS.map(k => <option key={k} value={k}>{k}</option>)}
-            </select>
-          )}
-        </div>
-        <Swatches label="Dice body" colors={BODY_PRESETS} value={target.body} onPick={body => restyle({ body })} />
-        <Swatches label="Numbers" colors={NUMBER_PRESETS} value={target.number} onPick={number => restyle({ number })} />
-        <div className="dice-row">
-          <span className="dice-row-label">Finish</span>
-          <div className="seg" role="group" aria-label="Finish">
-            {FINISHES.map((f: Finish) => (
-              <button key={f} type="button" aria-pressed={target.finish === f} onClick={() => restyle({ finish: f })}>{f[0].toUpperCase() + f.slice(1)}</button>
-            ))}
-          </div>
-          <button type="button" className="link-btn" onClick={() => setSettings(defaultSettings())}>Reset colors</button>
-        </div>
-        {lowContrast(target) && <p className="dice-warn" role="status">These numbers will be hard to read on this body color. Pick a lighter or darker number color.</p>}
-        <p className="mod">Colors are saved on this device only.{mode === 'fallback' ? ' They do not apply to the plain roller.' : ''}</p>
-      </section>
+      <DiceColors settings={settings} onChange={setSettings} note={mode === 'fallback' ? ' They do not apply to the plain roller.' : ''} />
 
       <section className={expanded ? 'tray expanded' : 'tray'} aria-label="Dice tray" hidden={mode === 'fallback'}>
         <canvas ref={canvasRef} className="tray-canvas" role="img"

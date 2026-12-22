@@ -3,7 +3,7 @@ import * as CANNON from 'cannon-es'
 import { describe, expect, it } from 'vitest'
 import { readDie, type Quat } from '../engine/diceReading'
 import { solidFor, type SolidKind } from '../engine/polyhedra'
-import type { StageDie } from '../engine/sharedDice'
+import { faceTurn, type StageDie } from '../engine/sharedDice'
 import { landDice, type Area, type Landing } from './landing'
 
 const AREA: Area = { hx: 13, hz: 9 }
@@ -56,5 +56,40 @@ describe('landDice', () => {
     expect(paths[1].from).toBe(paths[0].at.length / 7)
     expect(paths[2].from).toBe(paths[1].from + paths[1].at.length / 7)
     expect(steps).toBe(paths[2].from + paths[2].at.length / 7)
+  })
+
+  it('follows a throw made by hand from where it left the hand, and says what the physics rolled (VTTER-301)', () => {
+    const dice = [die('d20', 1, 0), die('d6', 1, 1)]
+    const from = [-8, 4, 0, 0, 0, 0, 1]
+    const launch = (vx: number) => dice.map((_, i) => ({ at: [from[0], from[1], i * 3, ...from.slice(3)], velocity: [vx, 5, 0] as const, spin: [6, 2, 9] as const }))
+    const fly = (vx: number) => {
+      const work = landDice(dice, AREA, seeded(3), { launch: launch(vx) })
+      const first = work.next().value
+      // The page plays it from its first steps, while the rest is worked out.
+      expect(first.paths[0].at.length).toBeGreaterThan(0)
+      let next = work.next()
+      while (!next.done) next = work.next()
+      expect(next.value).toBe(first)
+      return next.value
+    }
+    const right = fly(40)
+    expect(right.paths[0].at[0]).toBeCloseTo(-8 + 40 / 75, 0)
+    expect(right.paths[0].at.at(-7)!).toBeGreaterThan(fly(-4).paths[0].at.at(-7)!)
+    expect(right.hits.length).toBeGreaterThan(0)
+    right.paths.forEach((p, i) => {
+      // Told later what to show, it is turned from what it rolled.
+      const turn = faceTurn(solidFor(dice[i].solid), p.landed, 5)
+      expect(shown(dice[i], { ...p, turn })).toMatchObject({ value: 5, cocked: false })
+    })
+  })
+
+  it('drops later dice in clear of those already lying there', () => {
+    const lying = { solid: 'd20' as const, at: [0, solidFor('d20').radius, 0, 0, 0, 0, 1] }
+    const work = landDice([die('d6', 3, 0)], AREA, seeded(8), { on: [lying] })
+    let next = work.next()
+    while (!next.done) next = work.next()
+    const [x, , z] = next.value.paths[0].at.slice(-7)
+    expect(Math.hypot(x, z)).toBeGreaterThan(solidFor('d20').radius)
+    expect(shown(die('d6', 3, 0), next.value.paths[0]).value).toBe(3)
   })
 })

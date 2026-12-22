@@ -19,7 +19,7 @@ const mine: Piece = { id: 'c:a', kind: 'character', name: 'Mara Vell', at: hex(2
 const rat: Piece = { id: 'e:rat', kind: 'entity', name: 'Bilge Rat', at: hex(2, 5), mine: false, canMove: false, flags: [], links: {} }
 
 const show = (props: Partial<Parameters<typeof StageMap>[0]>) => {
-  const change = vi.fn(async () => {})
+  const change = vi.fn(async () => true)
   render(<StageMap gameId="g" rev={1} pieces={[mine, rat]} change={change} {...props} />)
   return change
 }

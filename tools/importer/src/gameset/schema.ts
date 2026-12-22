@@ -36,10 +36,10 @@ export const MAX_NOTE = 500
 export const SETTINGS = ['playedFrom', 'gm', 'sides', 'turnOrder', 'movement', 'dice'] as const
 /**
  * The parts of a game beside its rules (VTTER-285): map, character record, adventure rules, sheet and screen, roller,
- * library, migrations, tokens, how a fight is set up, and what the GameSet says about itself. sections.ts checks what is
+ * library, migrations, tokens, how a fight is set up, the table screen's dice, and what the GameSet says about itself. sections.ts checks what is
  * in each with the app's and the API's own readers, so this file, which the app loads, only knows their names.
  */
-export const SECTIONS = ['map', 'character', 'adventure', 'sheet', 'screen', 'roller', 'about', 'library', 'migrations', 'tokens', 'combat'] as const
+export const SECTIONS = ['map', 'character', 'adventure', 'sheet', 'screen', 'roller', 'about', 'library', 'migrations', 'tokens', 'combat', 'table'] as const
 /** Sections that are layout, wording or upkeep of saved data, so changing one needs no patch note. */
 const UNNOTED: readonly string[] = ['screen', 'about', 'migrations']
 /** A value read from another file. A settings file may hold one; a published version is whole, so it may not. */

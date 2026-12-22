@@ -352,6 +352,8 @@ export interface LiveView {
   people?: { key: string; name: string; personId?: string; shown?: boolean }[]
   /** The fight under way as you may see it (VTTER-36), or null. Absent for a GameSet with no fights. */
   fight?: FightView | null
+  /** The newest dice thrown freely that you may see (VTTER-266). Absent from an API older than this. */
+  throws?: import('../../../api/src/free-throws.ts').ThrowView[]
   /** GM only, with no fight under way: what a fight may start with. */
   fightSetup?: FightSetup
 }
@@ -401,6 +403,8 @@ export type LiveChange =
   | { person: { id: string; shown: boolean } }
   /** A fight change (VTTER-36). What it does is the API's to say. */
   | { fight: FightBody }
+  /** Dice thrown freely (VTTER-266): which dice, never what they show. `share` is the GM showing one of theirs. */
+  | { dice: { throw: import('../../../api/src/free-throws.ts').Picked } | { share: number } }
 
 export interface Game extends GameDraft {
   id: string

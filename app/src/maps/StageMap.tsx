@@ -29,7 +29,7 @@ interface Props {
   rev: number
   gm?: boolean
   pieces?: Piece[]
-  change?: (change: LiveChange) => Promise<void>
+  change?: (change: LiveChange) => Promise<boolean>
   busy?: boolean
   portraits?: Portraits
 }

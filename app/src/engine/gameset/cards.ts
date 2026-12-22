@@ -11,7 +11,7 @@ import type { ComboCell, HandRule } from '../../../../tools/importer/src/gameset
 import { attempt, closeTurn, openTurn } from './battle.ts'
 import type { Engine } from './load.ts'
 import { type Ctx, RuleError, type Run } from './run.ts'
-import type { Answer, BattleState, CardPlay, CardState, Entity, Hand, Outcome, Rng, Space } from './types.ts'
+import type { Answer, BattleState, ByHand, CardPlay, CardState, Entity, Hand, Outcome, Rng, Space } from './types.ts'
 
 const JOKER = 'joker'
 
@@ -460,7 +460,7 @@ function playOf(cards: CardState): CardPlay {
 }
 
 /** Starts the turn of an Entity on the card. A joker's effect for its Side comes first, then `start-of-turn`. */
-export function beginMember(engine: Engine, state: BattleState, space: Space, entity: string, rng: Rng, answers: Answer[] = []): Outcome {
+export function beginMember(engine: Engine, state: BattleState, space: Space, entity: string, rng: Rng, answers: Answer[] = [], hand?: ByHand): Outcome {
   if (state.over) throw new RuleError('The battle is over')
   const current = playOf(cardState(state))
   if (state.turn.active || !current.waiting.includes(entity)) throw new RuleError(`${entity} can't start a turn now`)
@@ -482,7 +482,7 @@ export function beginMember(engine: Engine, state: BattleState, space: Space, en
     const cells = comboCells(engine, combo.cards)
     for (const cell of cells) if (cell.each) run.applyEffect(cell.each, ctx())
     if (at === 0) for (const cell of cells) if (cell.finisher) run.applyEffect(cell.finisher, ctx())
-  })
+  }, hand)
 }
 
 /** Ends the turn under way: a whole turn, or a bonus action. */

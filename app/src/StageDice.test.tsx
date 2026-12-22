@@ -2,15 +2,25 @@
 // 3D scene is a stand-in that says which faces it was asked to land on.
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { FightView } from './api/types.ts'
+import type { FightView, LiveView } from './api/types.ts'
 import type { StageDie } from './engine/sharedDice.ts'
-import StageDice, { STAY_MS } from './StageDice.tsx'
+import StageDice, { STAY_MS, type DiceInHand } from './StageDice.tsx'
 
-const thrown = vi.hoisted(() => ({ all: [] as { dice: readonly StageDie[]; land: () => void }[], webgl: true }))
+const thrown = vi.hoisted(() => ({
+  all: [] as { dice: readonly StageDie[]; land: () => void }[], webgl: true,
+  /** The dice lying in the hand, and what lets go of them. */
+  held: null as null | { dice: readonly StageDie[]; release: () => void }, flown: [] as { dice: readonly StageDie[]; land: () => void }[],
+}))
 vi.mock('./dice/stageScene.ts', () => ({
   createStageScene: () => {
     if (!thrown.webgl) throw new Error('no WebGL')
-    return { throwDice: (dice: readonly StageDie[], _style: unknown, land: () => void) => { thrown.all.push({ dice, land }) }, clear: () => {}, dispose: () => {} }
+    return {
+      throwDice: (dice: readonly StageDie[], _style: unknown, land: () => void) => { thrown.all.push({ dice, land }) },
+      hold: (dice: readonly StageDie[], _style: unknown, release: () => void) => { thrown.held = { dice, release: () => { thrown.held = null; release() } } },
+      toss: () => thrown.held?.release(),
+      land: (dice: readonly StageDie[], _style: unknown, land: () => void) => { thrown.flown.push({ dice, land }) },
+      clear: () => { thrown.held = null }, dispose: () => {},
+    }
   },
 }))
 
@@ -33,7 +43,7 @@ async function page(rolls: Roll[], props: Partial<Parameters<typeof StageDice>[0
   return r
 }
 
-beforeEach(() => { thrown.all = []; thrown.webgl = true })
+beforeEach(() => { thrown.all = []; thrown.flown = []; thrown.held = null; thrown.webgl = true })
 afterEach(() => { cleanup(); vi.useRealTimers(); localStorage.clear() })
 
 describe('StageDice', () => {
@@ -103,5 +113,108 @@ describe('StageDice', () => {
     cleanup()
     await page([roll(3)], { onShare })
     expect(screen.queryByRole('button', { name: 'Show the table' })).toBeNull()
+  })
+})
+
+describe('dice in your hand (VTTER-266, VTTER-301)', () => {
+  type Throws = NonNullable<LiveView['throws']>
+  const throwOf = (n: number, over: Partial<Throws[number]> = {}): Throws[number] => ({
+    n, mine: true, total: 13, rolls: [
+      { n, who: 'Ash', label: '', sides: 6, dice: [{ face: 4, wave: 0 }, { face: 2, wave: 0 }], total: 6 },
+      { n, who: 'Ash', label: '', sides: 20, dice: [{ face: 7, wave: 0 }], total: 7 },
+    ], ...over,
+  })
+  const hand = (over: Partial<DiceInHand> = {}): DiceInHand => ({
+    key: 'free 1', free: true, label: 'Your dice.', dice: [{ sides: 6, count: 2 }, { sides: 20, count: 1 }], onThrow: vi.fn(async () => true), ...over,
+  })
+  const letGo = () => act(async () => thrown.held!.release())
+  const inHand = () => screen.queryByRole('group', { name: 'Dice in your hand' })
+
+  it('waits on the stage until thrown, then lands on what the API rolled', async () => {
+    const h = hand()
+    const r = render(<StageDice fight={null} throws={[]} motion hand={h} />)
+    await settle()
+    expect(thrown.held!.dice.map(d => d.kind)).toEqual(['d6', 'd6', 'd20'])
+    expect(h.onThrow).not.toHaveBeenCalled()
+    await letGo()
+    expect(h.onThrow).toHaveBeenCalledTimes(1)
+    expect(inHand()).toBeNull()
+    r.rerender(<StageDice fight={null} throws={[throwOf(5)]} motion hand={null} />)
+    await settle()
+    expect(thrown.all).toEqual([])
+    expect(thrown.flown[0].dice.map(d => d.face)).toEqual([4, 2, 7])
+    expect(faces()).toEqual([])
+    await act(async () => thrown.flown[0].land())
+    expect(faces()).toEqual(['d6: 4', 'd6: 2', 'd20: 7'])
+    // Different kinds add up together, once.
+    screen.getByText('= 13')
+    expect(screen.queryByText('= 6')).toBeNull()
+  })
+
+  it('puts the dice back in the hand when the API refuses the throw', async () => {
+    render(<StageDice fight={null} throws={[]} motion hand={hand({ onThrow: async () => false })} />)
+    await settle()
+    await letGo()
+    await settle()
+    expect(thrown.held).not.toBeNull()
+    expect(inHand()).not.toBeNull()
+  })
+
+  it('leaves the dice in the hand while someone else\'s roll shows its faces', async () => {
+    const h = hand()
+    const r = render(<StageDice fight={null} throws={[]} motion hand={h} />)
+    await settle()
+    r.rerender(<StageDice fight={null} throws={[throwOf(5, { mine: false })]} motion hand={h} />)
+    await settle()
+    expect(faces()).toHaveLength(3)
+    expect(thrown.all).toEqual([])
+    expect(thrown.held).not.toBeNull()
+  })
+
+  it('takes only the fight\'s dice for a roll in the fight, and holds the next ones after they land', async () => {
+    vi.useFakeTimers()
+    const swing = hand({ key: 'a', free: false, dice: [{ sides: 20, count: 1 }] })
+    const r = render(<StageDice fight={view()} throws={[]} motion hand={swing} />)
+    await settle()
+    await letGo()
+    const damage = hand({ key: 'b', free: false, dice: [{ sides: 6, count: 1, look: 'hot' }] })
+    r.rerender(<StageDice fight={view(roll(3))} throws={[throwOf(5, { mine: false })]} motion hand={damage} />)
+    await settle()
+    expect(thrown.flown[0].dice.map(d => d.face)).toEqual([17])
+    expect(thrown.held).toBeNull()
+    await act(async () => thrown.flown[0].land())
+    await act(async () => { vi.advanceTimersByTime(2000) })
+    // The other member's throw had waited its turn.
+    await settle()
+    expect(thrown.all[0].dice).toHaveLength(3)
+    await land()
+    await act(async () => { vi.advanceTimersByTime(2000) })
+    await settle()
+    expect(thrown.held!.dice).toMatchObject([{ kind: 'd6', look: 'hot' }])
+  })
+
+  it('throws with a button too, and with no 3D or motion', async () => {
+    for (const motion of [true, false]) {
+      const h = hand()
+      render(<StageDice fight={null} throws={[]} motion={motion} hand={h} />)
+      await settle()
+      await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Roll' })))
+      expect(h.onThrow).toHaveBeenCalledTimes(1)
+      cleanup()
+    }
+    const onPutBack = vi.fn()
+    render(<StageDice fight={null} throws={[]} motion hand={hand({ onPutBack })} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Put back' }))
+    expect(onPutBack).toHaveBeenCalled()
+  })
+
+  it('lets the GM show the table a free throw only they saw', async () => {
+    const onShare = vi.fn()
+    const r = render(<StageDice fight={null} throws={[]} motion={false} onShare={onShare} />)
+    r.rerender(<StageDice fight={null} throws={[throwOf(5, { secret: true })]} motion={false} onShare={onShare} />)
+    await settle()
+    fireEvent.click(screen.getByRole('button', { name: 'Show the table' }))
+    // Negative, so it is never one of the fight's.
+    expect(onShare).toHaveBeenCalledWith([-5])
   })
 })

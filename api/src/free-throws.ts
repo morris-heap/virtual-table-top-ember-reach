@@ -1,0 +1,101 @@
+// Dice thrown freely at a Game's table (VTTER-266): any mix from the GameSet's tray, for whatever the table wants. A free
+// throw applies no rule and changes no value. The dice are rolled here, never sent, and every page plays the same faces
+// (decision 2026-12-22, shared dice). Pure, with an injected RNG. Nothing here names any one game.
+import shipped from '../../data/gamesets/shipped.json'
+import { MAX_PHYSICAL_DICE } from '../../app/src/engine/dicePool.ts'
+import type { RollView } from '../../app/src/engine/gameset/fight.ts'
+import { DIE_KINDS, type DieKind } from '../../app/src/engine/polyhedra.ts'
+import { fail, int, obj } from './sheet.ts'
+
+/** Reads a GameSet's `table` section (data/gamesets/<id>/table.json). Throws on dice the app can't draw. */
+export function readTableDice(raw: unknown): DieKind[] {
+  if (raw === undefined) return []
+  const dice = (raw as { dice?: unknown }).dice
+  if (!Array.isArray(dice) || !dice.length) throw new Error('dice must list at least one kind')
+  dice.forEach((kind, i) => {
+    if (!DIE_KINDS.includes(kind)) throw new Error(`dice: "${String(kind)}" is not one of ${DIE_KINDS.join(', ')}`)
+    if (dice.indexOf(kind) !== i) throw new Error(`dice: "${String(kind)}" is listed twice`)
+  })
+  return dice as DieKind[]
+}
+
+const TRAYS = new Map<string, DieKind[]>()
+
+/** Adds a GameSet's tray, and returns the way to take it out again. Shipped ones are added below; tests add their own. */
+export function registerTableDice(id: string, dice: DieKind[]): () => void {
+  TRAYS.set(id, dice)
+  return () => { TRAYS.delete(id) }
+}
+for (const [id, set] of Object.entries(shipped.gameSets) as [string, { table?: unknown }][]) registerTableDice(id, readTableDice(set.table))
+
+/** The dice in a GameSet's tray, in the order shown. None means it has no tray. */
+export const tableDice = (gameSet: string): readonly DieKind[] => TRAYS.get(gameSet) ?? []
+
+/** Dice picked for a throw, by kind. */
+export type Picked = Partial<Record<DieKind, number>>
+export type DiceRequest =
+  | { do: 'throw'; dice: Picked }
+  /** The GM shows the table a throw only they saw. */
+  | { do: 'share'; n: number }
+
+/** Reads a request to throw. It says which dice, never what they show. */
+export function parseDice(raw: unknown, gameSet: string): DiceRequest {
+  const b = obj(raw, 'dice')
+  if (b.share !== undefined) return { do: 'share', n: int(b.share, 'dice.share', 0, Number.MAX_SAFE_INTEGER) }
+  const kinds = tableDice(gameSet)
+  if (!kinds.length) fail('This game has no dice tray')
+  const asked = obj(b.throw, 'dice.throw')
+  for (const kind of Object.keys(asked)) if (!kinds.includes(kind as DieKind)) fail(`dice.throw can hold ${kinds.join(', ')}`)
+  const dice: Picked = {}
+  let physical = 0
+  for (const kind of kinds) {
+    if (asked[kind] === undefined) continue
+    const n = int(asked[kind], `dice.throw.${kind}`, 0, MAX_PHYSICAL_DICE)
+    if (n) dice[kind] = n
+    physical += n * (kind === 'd100' ? 2 : 1)
+  }
+  if (!physical) fail('Pick some dice to throw')
+  if (physical > MAX_PHYSICAL_DICE) fail(`One throw is at most ${MAX_PHYSICAL_DICE} dice`)
+  return { do: 'throw', dice }
+}
+
+/** A throw as the live table keeps it. */
+export interface FreeThrow {
+  /** The change it came with, so each has its own. */
+  n: number
+  /** A Cognito id: storage only, never sent. */
+  by: string
+  who: string
+  dice: { kind: DieKind; faces: number[] }[]
+  /** Thrown by the GM, who alone sees it until they show the table (decision 2026-12-22). */
+  secret?: true
+}
+
+/** The live table keeps the newest throws only: long enough for every page to have played them. */
+export const KEPT_THROWS = 5
+
+export function throwDice(n: number, by: string, who: string, picked: Picked, secret: boolean, rng: () => number): FreeThrow {
+  const dice = (Object.entries(picked) as [DieKind, number][])
+    .map(([kind, count]) => ({ kind, faces: Array.from({ length: count }, () => Math.floor(rng() * Number(kind.slice(1))) + 1) }))
+  return { n, by, who, dice, ...(secret ? { secret: true as const } : {}) }
+}
+
+const sum = (faces: number[]) => faces.reduce((a, b) => a + b, 0)
+
+/** What the table log says of a throw: "Free roll, 2d6 + 1d20: 3, 5, 17 = 25". */
+export function throwLine(t: FreeThrow): string {
+  const faces = t.dice.flatMap(d => d.faces)
+  return `Free roll, ${t.dice.map(d => `${d.faces.length}${d.kind}`).join(' + ')}: ${faces.join(', ')}${faces.length > 1 ? ` = ${sum(faces)}` : ''}`
+}
+
+/** A free throw as a member may see it, in the shape a fight's rolls have. */
+export interface ThrowView { n: number; mine: boolean; rolls: RollView[]; total: number; secret?: true }
+
+/** The throws this member may see, built field by field: never who by, and never one the GM keeps. */
+export const throwsView = (throws: FreeThrow[], me: string, gm: boolean): ThrowView[] =>
+  throws.filter(t => gm || !t.secret).map(t => ({
+    n: t.n, mine: t.by === me, total: sum(t.dice.flatMap(d => d.faces)), ...(t.secret ? { secret: true as const } : {}),
+    rolls: t.dice.map(d => ({
+      n: t.n, who: t.who, label: '', sides: Number(d.kind.slice(1)), dice: d.faces.map(face => ({ face, wave: 0 })), total: sum(d.faces),
+    })),
+  }))

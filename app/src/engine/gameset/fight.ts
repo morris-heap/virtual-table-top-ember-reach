@@ -11,9 +11,9 @@ import {
   passCard, playable, playCard, playCombo, startCards, useJoker as playJoker, type ComboCard,
 } from './cards.ts'
 import { declOf, type Engine, gameDecl, GameSetError, loadGameSet, rowOf } from './load.ts'
-import { RuleError } from './run.ts'
+import { RuleError, sameDice } from './run.ts'
 import { openSpace } from './space.ts'
-import type { Answer, BattleState, Entity, LogEntry, Outcome, Question, Rng, RowValues, Value } from './types.ts'
+import type { Answer, BattleState, ByHand, Entity, LogEntry, Outcome, Question, Rng, RowValues, ThrownDice, Value } from './types.ts'
 
 export type { AttackLine, CombatDef }
 
@@ -79,8 +79,18 @@ export interface FightTable {
 
 /** A request waiting on someone: an answer to a rule's question, or the target's roll. */
 export type Pending =
-  | { kind: 'question'; request: PausableRequest; by: string; draws: number[]; answers: Answer[]; question: Question }
+  | { kind: 'question'; request: PausableRequest; by: string; draws: number[]; answers: Answer[]; question: Question; hand?: Hand }
   | { kind: 'roll'; request: ActRequest; by: string; target: string }
+
+/** Whoever throws their dice by hand in the request under way (VTTER-301), what they have thrown, and what they throw next. */
+export interface Hand {
+  id: string
+  gm: boolean
+  thrown: ThrownDice[]
+  next?: ThrownDice[]
+  /** The rolls already made, by how far past the fight's log they are. The table sees each as it lands. */
+  rolls: { at: number; entry: RollEntry }[]
+}
 
 export interface Fight {
   state: BattleState
@@ -409,10 +419,11 @@ export function fightTakesLive(rules: FightRules, fight: Fight, live: { characte
 
 // --- Requests ---
 
-export type ActRequest = { do: 'act'; entity: string; action: string; row?: string; target?: string; targets?: string[]; die?: number }
+/** `byHand`: whoever asks throws their own dice for it (VTTER-301), so it stops at each of their rolls. */
+export type ActRequest = { do: 'act'; entity: string; action: string; row?: string; target?: string; targets?: string[]; die?: number; byHand?: true }
 export type PausableRequest =
   | ActRequest
-  | { do: 'begin'; entity: string }
+  | { do: 'begin'; entity: string; byHand?: true }
   | { do: 'condition'; entity: string; condition: string; on: boolean }
   | { do: 'set'; game: string; value: Value }
   | { do: 'correct'; entity: string; property: string; value: number }
@@ -431,7 +442,9 @@ export type FightRequest =
   | { do: 'extra'; hand: string }
   | { do: 'endRound' }
   | { do: 'answer'; value: Answer }
-  | { do: 'roll' }
+  | { do: 'roll'; byHand?: true }
+  /** The dice waiting to be thrown by hand are thrown (VTTER-301). It never says how they land. */
+  | { do: 'throw' }
   | { do: 'cancel' }
   /** The GM shows the table rolls only they saw, by their lines in the log. */
   | { do: 'share'; rolls: number[] }
@@ -461,7 +474,7 @@ const forbid = (allowed: boolean) => { if (!allowed) throw new FightError(403, '
 /** Whether this member may make the request. Throws a 403 FightError if not. */
 export function checkAllowed(fight: Fight, request: FightRequest, viewer: Viewer): void {
   const pending = fight.pending
-  if (pending && !['answer', 'roll', 'cancel', 'share'].includes(request.do)) {
+  if (pending && !['answer', 'roll', 'throw', 'cancel', 'share'].includes(request.do)) {
     throw new FightError(409, `Waiting for ${fight.names[pending.kind === 'roll' ? pending.target : pending.question.entity] ?? 'an answer'}`)
   }
   switch (request.do) {
@@ -477,24 +490,31 @@ export function checkAllowed(fight: Fight, request: FightRequest, viewer: Viewer
     }
     case 'endRound': return forbid(viewer.gm)
     case 'answer':
-      if (pending?.kind !== 'question') throw new FightError(400, 'Nothing is asked')
+      if (pending?.kind !== 'question' || pending.question.kind === 'throw') throw new FightError(400, 'Nothing is asked')
       return forbid(controls(fight, viewer, pending.question.entity))
     case 'roll':
       if (pending?.kind !== 'roll') throw new FightError(400, 'Nobody is to roll')
       return forbid(controls(fight, viewer, pending.target))
+    case 'throw':
+      if (pending?.kind !== 'question' || pending.question.kind !== 'throw') throw new FightError(400, 'There are no dice to throw')
+      return forbid(viewer.gm || pending.hand?.id === viewer.id)
     case 'cancel':
       if (!pending) throw new FightError(400, 'Nothing is waiting')
+      // The table has seen those dice.
+      if (hasThrown(pending)) throw new FightError(400, 'The dice are thrown')
       return forbid(viewer.gm || pending.by === viewer.id)
   }
 }
 
-function runPausable(engine: Engine, state: BattleState, request: PausableRequest, rng: Rng, answers: Answer[]): Outcome {
+const hasThrown = (p: Pending) => p.kind === 'question' && !!p.hand?.rolls.length
+
+function runPausable(engine: Engine, state: BattleState, request: PausableRequest, rng: Rng, answers: Answer[], hand?: ByHand): Outcome {
   switch (request.do) {
     case 'act': {
-      const { do: _do, ...rest } = request
-      return act(engine, state, space, rest, rng, answers)
+      const { do: _do, byHand: _byHand, ...rest } = request
+      return act(engine, state, space, rest, rng, answers, hand)
     }
-    case 'begin': return beginMember(engine, state, space, request.entity, rng, answers)
+    case 'begin': return beginMember(engine, state, space, request.entity, rng, answers, hand)
     case 'condition': return setCondition(engine, state, space, request.entity, request.condition, request.on, rng, answers)
     case 'set': return setValue(engine, state, space, null, request.game, request.value, rng, answers)
     case 'correct': return correctValue(engine, state, space, request.entity, request.property, request.value, rng, answers)
@@ -502,11 +522,50 @@ function runPausable(engine: Engine, state: BattleState, request: PausableReques
 }
 
 /** Runs a request that may stop for an answer: the fight with its new state, or waiting for that answer. */
-function pausable(engine: Engine, fight: Fight, request: PausableRequest, by: string, rng: Rng, answers: Answer[] = [], draws: number[] = []): Fight {
-  const out = runPausable(engine, fight.state, request, resume(rng, draws), answers)
-  if (out.pending) return { ...fight, pending: { kind: 'question', request, by, draws: out.draws, answers, question: out.pending } }
+function pausable(engine: Engine, fight: Fight, request: PausableRequest, by: string, rng: Rng, answers: Answer[] = [], draws: number[] = [], hand?: Hand): Fight {
+  const theirs = theirRolls(fight, hand)
+  const out = runPausable(engine, fight.state, request, resume(rng, draws), answers, hand && { theirs, thrown: hand.thrown })
+  if (out.pending) {
+    const { next: _thrown, ...kept } = hand ?? { id: '', gm: false, thrown: [], rolls: [] }
+    const next = out.pending.kind === 'throw' && hand ? together(engine, fight.state, request, answers, out.draws, { theirs, thrown: hand.thrown }) : []
+    const rolls = out.log.flatMap((entry, at) => (entry.kind === 'roll' ? [{ at, entry }] : []))
+    return {
+      ...fight,
+      pending: {
+        kind: 'question', request, by, draws: out.draws, answers, question: out.pending,
+        ...(hand ? { hand: { ...kept, rolls, ...(next.length ? { next } : {}) } } : {}),
+      },
+    }
+  }
   const { pending: _done, ...rest } = fight
   return { ...rest, state: out.state }
+}
+
+/** The rolls someone throws themselves: their own characters', or for the GM every one their request makes. */
+const theirRolls = (fight: Fight, hand: Hand | undefined): ByHand['theirs'] => (entity, by) =>
+  !!hand && (hand.gm || (by !== 'gm' && fight.owners[entity] === hand.id))
+
+/** The rolls tried to see which dice go together: everything low, everything middling, and high and low by turns. */
+const TRIALS = [() => 0, () => 0.5, (n: number) => (n % 2 ? 0 : 0.95)]
+
+/**
+ * The dice thrown together from here (VTTER-301): the rolls that come next however the dice fall, such as a check's die and
+ * its extra dice, but not damage, which waits for the hit. If it is ever wrong, the run stops again and nothing is lost.
+ */
+function together(engine: Engine, state: BattleState, request: PausableRequest, answers: Answer[], draws: number[], hand: ByHand): ThrownDice[] {
+  const lists = TRIALS.map((trial) => {
+    let n = 0
+    const only: ThrownDice[] = []
+    try {
+      runPausable(engine, state, request, resume(() => trial(n++), draws), answers, { ...hand, only })
+    } catch (error) {
+      if (!(error instanceof RuleError)) throw error
+    }
+    return only.slice(hand.thrown.length)
+  })
+  const first = lists[0]!
+  const same = first.findIndex((dice, i) => !lists.every((l) => sameDice(l[i], dice)))
+  return same < 0 ? first : first.slice(0, same)
 }
 
 /** Whether a game value is what a line of combat.json asks. */
@@ -547,6 +606,7 @@ const trimLog = (fight: Fight): Fight => {
  * RuleError (400). Dice come from `rng`, never from the request.
  */
 export function applyFight(rules: FightRules, fight: Fight, request: FightRequest, viewer: Viewer, rng: Rng): Fight {
+  const hand: Hand | undefined = 'byHand' in request && request.byHand ? { id: viewer.id, gm: viewer.gm, thrown: [], rolls: [] } : undefined
   checkAllowed(fight, request, viewer)
   if (request.do === 'act') forbid(viewer.gm || !rules.def.gmActions?.includes(request.action))
   const engine = fightEngine(rules, fight)
@@ -558,11 +618,11 @@ export function applyFight(rules: FightRules, fight: Fight, request: FightReques
     case 'act': {
       const target = waitsForTarget(rules, fight, request, viewer)
       if (target !== undefined) return { ...fight, pending: { kind: 'roll', request, by: viewer.id, target } }
-      return trimLog(pausable(engine, fight, request, viewer.id, rng))
+      return trimLog(pausable(engine, fight, request, viewer.id, rng, [], [], hand))
     }
     case 'begin': case 'condition': case 'set': {
       if (request.do === 'set' && !rules.def.byHand.some((b) => b.game === request.game)) throw new FightError(400, `${request.game} isn't set by hand`)
-      return trimLog(pausable(engine, fight, request, viewer.id, rng))
+      return trimLog(pausable(engine, fight, request, viewer.id, rng, [], [], hand))
     }
     case 'correct': {
       const e = s.entities.find((x) => x.id === request.entity)
@@ -574,11 +634,16 @@ export function applyFight(rules: FightRules, fight: Fight, request: FightReques
     }
     case 'answer': {
       const p = fight.pending as Extract<Pending, { kind: 'question' }>
-      return trimLog(pausable(engine, { ...fight, pending: undefined }, p.request, p.by, rng, [...p.answers, request.value], p.draws))
+      return trimLog(pausable(engine, { ...fight, pending: undefined }, p.request, p.by, rng, [...p.answers, request.value], p.draws, p.hand))
+    }
+    case 'throw': {
+      const p = fight.pending as Extract<Pending, { kind: 'question' }>
+      const waiting = p.hand!
+      return trimLog(pausable(engine, { ...fight, pending: undefined }, p.request, p.by, rng, p.answers, p.draws, { ...waiting, thrown: [...waiting.thrown, ...waiting.next ?? []] }))
     }
     case 'roll': {
       const p = fight.pending as Extract<Pending, { kind: 'roll' }>
-      return trimLog(pausable(engine, { ...fight, pending: undefined }, p.request, p.by, rng))
+      return trimLog(pausable(engine, { ...fight, pending: undefined }, p.request, p.by, rng, [], [], hand))
     }
     case 'cancel': {
       const { pending: _dropped, ...rest } = fight
@@ -673,7 +738,10 @@ export interface FightView {
   waiting:
     | { kind: 'question'; entity: string; label: string; options?: string[]; min?: number; max?: number; cancel: boolean }
     | { kind: 'roll'; label: string; text: string; cancel: boolean }
-    | { kind: 'other'; text: string; cancel: boolean }
+    /** Your dice to throw by hand, with the GameSet's look for them. */
+    | { kind: 'throw'; entity: string; label: string; dice: { sides: number; count: number; look?: string }[]; cancel: boolean }
+    /** `roll`: the GM may throw the dice for whoever it waits on. */
+    | { kind: 'other'; text: string; cancel: boolean; roll?: true }
     | null
   game: { label: string; value: string }[]
   /** Only the GM: values to set by hand, and conditions. */
@@ -829,8 +897,18 @@ export function fightView(rules: FightRules, fight: Fight, viewer: Viewer): Figh
   let waiting: FightView['waiting'] = null
   const p = fight.pending
   if (p) {
-    const cancel = viewer.gm || p.by === viewer.id
-    if (p.kind === 'question' && mine(p.question.entity) && (viewer.gm || !isFoe(p.question.entity))) {
+    const cancel = (viewer.gm || p.by === viewer.id) && !hasThrown(p)
+    if (p.kind === 'question' && p.question.kind === 'throw') {
+      const { entity, dice } = p.question
+      if (p.hand?.id === viewer.id) {
+        waiting = {
+          kind: 'throw', entity: name(entity), label: dice.check === undefined ? '' : label(dice.check), cancel,
+          dice: (p.hand.next ?? []).map(({ sides, count, look }) => ({ sides, count, ...(look !== undefined ? { look } : {}) })),
+        }
+      } else {
+        waiting = { kind: 'other', text: p.hand?.gm ? 'Waiting for the GM to roll' : `Waiting for ${name(entity)} to roll`, cancel, ...(viewer.gm ? { roll: true as const } : {}) }
+      }
+    } else if (p.kind === 'question' && mine(p.question.entity) && (viewer.gm || !isFoe(p.question.entity))) {
       const q = p.question
       waiting = {
         kind: 'question', entity: name(q.entity), label: label('as' in q ? q.as : 'choose'), cancel,
@@ -856,6 +934,18 @@ export function fightView(rules: FightRules, fight: Fight, viewer: Viewer): Figh
     ...def.setup.map((x) => ({ label: x.label, value: x.options[String(gameValue(x.game))] ?? String(gameValue(x.game)) })),
   ]
 
+  const rollView = (entry: LogEntry, n: number): RollView[] => {
+    if (entry.kind !== 'roll' || entry.sides === undefined) return []
+    const secret = gmOnlyRoll(entry, isFoe)
+    if (secret && !viewer.gm) return []
+    return [{
+      n, who: entry.by === 'gm' ? 'The GM' : name(entry.entity), label: entry.check !== undefined ? label(entry.check) : '', sides: entry.sides,
+      dice: entry.dice.map((face, d) => ({ face, wave: entry.waves?.[d] ?? 0 })), ...(entry.look !== undefined ? { look: entry.look } : {}),
+      // One still being thrown can be shown once the request is done.
+      total: entry.total, ...(secret && n < fight.logStart + s.log.length ? { secret: true as const } : {}),
+    }]
+  }
+
   return {
     round: s.turn.round,
     over: s.over ? { winner: s.over.winner, text: s.over.winner ? def.labels.won[s.over.winner] ?? label(s.over.winner) : 'Nobody is left standing' } : null,
@@ -871,16 +961,11 @@ export function fightView(rules: FightRules, fight: Fight, viewer: Viewer): Figh
       const text = describe(def, entry, name, viewer.gm, isFoe, told, lineName)
       return text ? [{ n: fight.logStart + i, text }] : []
     }),
-    rolls: s.log.flatMap((entry, i): RollView[] => {
-      if (entry.kind !== 'roll' || entry.sides === undefined) return []
-      const secret = gmOnlyRoll(entry, isFoe)
-      if (secret && !viewer.gm) return []
-      return [{
-        n: fight.logStart + i, who: entry.by === 'gm' ? 'The GM' : name(entry.entity), label: entry.check !== undefined ? label(entry.check) : '', sides: entry.sides,
-        dice: entry.dice.map((face, d) => ({ face, wave: entry.waves?.[d] ?? 0 })), ...(entry.look !== undefined ? { look: entry.look } : {}),
-        total: entry.total, ...(secret ? { secret: true as const } : {}),
-      }]
-    }).slice(-VIEW_ROLLS),
+    rolls: [
+      ...s.log.flatMap((entry, i) => rollView(entry, fight.logStart + i)),
+      // Dice thrown by hand land as they are thrown, before the rest of what they are for is known. They keep these numbers.
+      ...(p?.kind === 'question' ? p.hand?.rolls ?? [] : []).flatMap(({ at, entry }) => rollView(entry, fight.logStart + s.log.length + at)),
+    ].slice(-VIEW_ROLLS),
     sleeves: engine.cards?.sleeves ?? 0,
     labels: def.labels,
   }

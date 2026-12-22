@@ -1,10 +1,10 @@
 {
   "gameSet": "emberreach",
-  "version": "0.35.5",
+  "version": "0.35.6",
   "notes": [
     {
-      "about": ["effect.attack", "effect.dodge", "effect.will", "effect.save", "effect.test", "effect.death-roll", "effect.bind-the-ember", "section.combat"],
-      "text": "Plunder dice are green and Peril dice are red when a roll's dice land on the stage. The rolls haven't changed."
+      "about": ["section.table"],
+      "text": "Every die is in the dice tray at the table, to pick up and throw whenever you like. No rule has changed."
     }
   ],
   "playedFrom": ["adventure"],

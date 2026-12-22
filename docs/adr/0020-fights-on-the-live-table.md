@@ -89,5 +89,6 @@ seeing only what is theirs to see: never a foe's hand, a foe's numbers or a targ
 - *Built 2026-12-22 (VTTER-234):* **a view carries the dice** of the rolls its member may see (`rolls`), so each page can show
   them landing on the stage. The GM's own rolls and the foes' are in the GM's view only, until the GM's `share` request marks
   them as shown to the table.
+- *Built 2026-12-22 (VTTER-301):* **a roll can wait for its dice to be thrown by hand**. See [ADR 0023](0023-dice-thrown-at-the-table.md).
 - The Pocketwarden's own counters
   and prompts are VTTER-231. Sessions and resuming an adventure are VTTER-230; a fight already resumes from the live item.

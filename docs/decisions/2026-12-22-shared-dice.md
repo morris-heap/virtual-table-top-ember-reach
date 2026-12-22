@@ -23,5 +23,5 @@ be shared, and a number decided first can come from the API with no change to wh
 
 **Affects:** `app/src/StageDice.tsx`, `app/src/dice/`, `app/src/engine/sharedDice.ts`, `app/src/engine/gameset/` (the roll's log
 entry and `rolls` in the fight view), `api/src/fight.ts` (`share`), `data/gamesets/emberreach/combat.json` and Emberreach
-**0.35.5**, the rule format and the importer's checks. Still to come: checks the GM calls for (VTTER-228) and dice thrown
-from the tray at the table (VTTER-266), which use the same dice.
+**0.35.5**, the rule format and the importer's checks. Still to come: checks the GM calls for (VTTER-228), which use the same
+dice. Dice thrown from the tray at the table came with [free throws](2026-12-22-dice-thrown-by-hand.md) (VTTER-266).
