@@ -519,6 +519,39 @@ textarea.cs-in { resize: vertical; }
 .dice-chip i { font-style: normal; color: var(--muted); }
 .dice-chip.warn { background: var(--warn-soft); border-color: var(--warn); }
 
+/* Quick picks: a coin, rock paper scissors, straws, cards and two wheels (VTTER-300) */
+.quick-picks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+@media (max-width: 760px) { .quick-picks { grid-template-columns: minmax(0, 1fr); } }
+.qp-result { display: flex; align-items: center; gap: 16px; min-height: 84px; overflow-wrap: anywhere; }
+.qp-result > div { min-width: 0; }
+.qp-result p { margin: 4px 0 0; }
+.qp-say { font-size: 1.5rem; line-height: 1.2; }
+.qp-hands { font-size: 2.4rem; line-height: 1; white-space: nowrap; }
+.qp-throws { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.qp-throws .btn { padding: 8px 4px; font-weight: 600; }
+.qp-cards { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.qp-shuffle { align-self: end; }
+.coin { flex: none; display: grid; place-items: center; width: 72px; height: 72px; border-radius: 50%; border: 4px double #7a5a08; background: #e3b341; color: #4a3605; font: 800 2rem/1 Georgia, 'Times New Roman', serif; animation: coin-spin .6s ease-out; }
+.coin.tails { background: #c9ccd1; border-color: #6b7078; color: #33373d; }
+@keyframes coin-spin { from { transform: translateY(-24px) rotateX(1080deg); } to { transform: none; } }
+.straws { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.straws li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 12px; }
+.straws input { font: inherit; min-width: 0; min-height: 44px; padding: 6px 10px; color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: 10px; }
+.straws .short input { border-color: var(--accent); background: var(--accent-soft); font-weight: 700; }
+.straw { display: block; height: 10px; border-radius: 5px; background: #d9b45b; transform-origin: left; animation: straw-pull .4s ease-out; }
+.straws .short .straw { width: 35%; background: var(--accent); }
+@keyframes straw-pull { from { transform: scaleX(0); } to { transform: none; } }
+.card.own { display: grid; place-items: center; padding: 6px; border-width: 3px; font-size: .8rem; font-weight: 700; line-height: 1.15; text-align: center; overflow: hidden; overflow-wrap: anywhere; }
+.wheel { position: relative; width: min(100%, 340px); margin: 0 auto; }
+.wheel svg { display: block; width: 100%; }
+.wheel-turn { transform-box: fill-box; transform-origin: center; }
+.wheel path { stroke: #e3c98a; stroke-width: .6; }
+.wheel text { fill: #fff; font-weight: 700; text-anchor: middle; dominant-baseline: central; }
+.wheel-rim { fill: none; stroke: #5b3a24; stroke-width: 5; }
+.wheel-hub { fill: #5b3a24; stroke: #e3c98a; stroke-width: 1; }
+.wheel-pointer { fill: #f2c14e; stroke: #2a2420; stroke-width: .8; }
+@media (prefers-reduced-motion: reduce) { .coin, .straw { animation: none; } }
+
 /* Expanded tray: fills the window (VTTER-79) */
 .tray.expanded { position: fixed; inset: 0; z-index: 100; border: 0; border-radius: 0; background: #2b1d13; }
 .tray.expanded .tray-canvas { width: 100%; height: 100vh; height: 100dvh; aspect-ratio: auto; }

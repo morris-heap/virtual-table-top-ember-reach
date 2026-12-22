@@ -3,7 +3,9 @@ import AccountBar from './auth/AccountBar.tsx'
 import type { Auth } from './auth/useAuth.ts'
 import { Logo } from './Landing.tsx'
 import Link from './Link.tsx'
+import QuickPicks from './QuickPicks.tsx'
 import TokenPanel from './RollerTokens.tsx'
+import Stepper from './Stepper.tsx'
 import { useTokens } from './useRollerTokens.ts'
 import { aboutOf } from './engine/about.ts'
 import { betResult, netModifierDie, rollCheck, upgraded, type CheckResult } from './engine/dice.ts'
@@ -14,22 +16,7 @@ import { PRODUCT_NAME, REPOSITORY, SLICE_GAMESETS } from './product.ts'
 // The 3D dice tray loads on demand, so the Test roller's first load stays small (VTTER-79).
 const DiceTray = lazy(() => import('./dice/DiceTray.tsx'))
 
-type Mode = 'test' | 'tray'
-
-function Stepper({ label, value, min, max, signed = false, onChange }: {
-  label: string; value: number; min: number; max: number; signed?: boolean; onChange: (v: number) => void
-}) {
-  return (
-    <div className="stepper">
-      <span className="stepper-label">{label}</span>
-      <div className="stepper-controls">
-        <button type="button" aria-label={`Decrease ${label}`} onClick={() => onChange(Math.max(min, value - 1))} disabled={value <= min}>−</button>
-        <output aria-live="polite">{signed && value > 0 ? `+${value}` : value}</output>
-        <button type="button" aria-label={`Increase ${label}`} onClick={() => onChange(Math.min(max, value + 1))} disabled={value >= max}>+</button>
-      </div>
-    </div>
-  )
-}
+type Mode = 'test' | 'tray' | 'quick'
 
 function describeMod(check: CheckDef, ups: number, downs: number) {
   const die = netModifierDie(check, ups, downs)
@@ -138,17 +125,17 @@ function CheckRoller({ roller }: { roller: RollerDef }) {
   )
 }
 
-/** The Test roller and the dice tray: the app itself, for signed-in users and guests. */
+/** The Test roller, the dice tray and the quick picks: the app itself, for signed-in users and guests. */
 export default function Roller({ auth, onHome }: { auth: Auth; onHome?: () => void }) {
   const all = rollers()
   const [roller, setRoller] = useState<RollerDef | undefined>(() => rollerOf(DEFAULT_GAME_SET) ?? all[0])
   const [picked, setPicked] = useState<Mode>('test')
-  // With no GameSet to roll for, the tray still works.
-  const mode: Mode = roller ? picked : 'tray'
+  // With no GameSet to roll for, the tray and the quick picks still work.
+  const mode: Mode = picked === 'test' && !roller ? 'tray' : picked
   const about = aboutOf(roller?.gameSet ?? DEFAULT_GAME_SET)
 
   return (
-    <main className={mode === 'tray' ? 'wide' : undefined}>
+    <main className={mode === 'test' ? undefined : 'wide'}>
       <div className="topbar">
         {onHome
           ? <button type="button" className="brand" onClick={onHome} aria-label={`${PRODUCT_NAME} home`}><Logo size={26} /><span>{PRODUCT_NAME}</span></button>
@@ -157,8 +144,11 @@ export default function Roller({ auth, onHome }: { auth: Auth; onHome?: () => vo
       </div>
       <header>
         <p className="eyebrow">{about.label}{about.rulesVersion && ` · v${about.rulesVersion}`}</p>
-        <h1>{mode === 'test' && roller ? `${roller.check.name} Roller` : 'Dice Tray'}</h1>
-        <p className="sub">{mode === 'test' && roller ? roller.check.summary : roller?.tray ?? 'Throw any mix of dice and add them up.'}</p>
+        <h1>{mode === 'quick' ? 'Quick Picks' : mode === 'test' && roller ? `${roller.check.name} Roller` : 'Dice Tray'}</h1>
+        <p className="sub">
+          {mode === 'quick' ? 'Toss a coin, throw a hand, draw straws or cards, or spin a wheel.'
+            : mode === 'test' && roller ? roller.check.summary : roller?.tray ?? 'Throw any mix of dice and add them up.'}
+        </p>
         {onHome && SLICE_GAMESETS.map(gameSet => {
           const slice = aboutOf(gameSet)
           return <p key={gameSet} className="muted">Trying something new: <Link to={{ name: 'slice', gameSet }}>{slice.label}</Link>{slice.slice && `, ${slice.slice}`}.</p>
@@ -174,12 +164,11 @@ export default function Roller({ auth, onHome }: { auth: Auth; onHome?: () => vo
         </label>
       )}
 
-      {roller && (
-        <div className="tabs" role="tablist" aria-label="Roller mode">
-          <button type="button" role="tab" id="tab-test" aria-selected={mode === 'test'} aria-controls="roller-panel" onClick={() => setPicked('test')}>{roller.check.name}</button>
-          <button type="button" role="tab" id="tab-tray" aria-selected={mode === 'tray'} aria-controls="tray-panel" onClick={() => setPicked('tray')}>Dice tray</button>
-        </div>
-      )}
+      <div className="tabs" role="tablist" aria-label="Roller mode">
+        {roller && <button type="button" role="tab" id="tab-test" aria-selected={mode === 'test'} aria-controls="roller-panel" onClick={() => setPicked('test')}>{roller.check.name}</button>}
+        <button type="button" role="tab" id="tab-tray" aria-selected={mode === 'tray'} aria-controls="tray-panel" onClick={() => setPicked('tray')}>Dice tray</button>
+        <button type="button" role="tab" id="tab-quick" aria-selected={mode === 'quick'} aria-controls="quick-panel" onClick={() => setPicked('quick')}>Quick picks</button>
+      </div>
 
       {mode === 'tray' && (
         <div id="tray-panel" role="tabpanel" aria-labelledby="tab-tray" className="roller-panel">
@@ -195,6 +184,11 @@ export default function Roller({ auth, onHome }: { auth: Auth; onHome?: () => vo
           <CheckRoller key={roller.gameSet} roller={roller} />
         </div>
       )}
+
+      {/* Kept mounted too, so the deck keeps its drawn cards out and the names stay typed. */}
+      <div id="quick-panel" role="tabpanel" aria-labelledby="tab-quick" className="roller-panel" hidden={mode !== 'quick'}>
+        <QuickPicks />
+      </div>
 
       <footer>First iteration of the {PRODUCT_NAME} companion · <a href={REPOSITORY}>GitHub</a></footer>
     </main>

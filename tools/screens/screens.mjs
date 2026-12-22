@@ -33,6 +33,7 @@ export function screens(ids) {
     { name: 'home', route: 'home', path: '/', who: BOTH },
     { name: 'profile', route: 'profile', path: '/profile', who: BOTH },
     { name: 'roller', route: 'roller', path: '/roller', who: ['player'] },
+    { name: 'roller-quick-picks', route: 'roller', path: '/roller', who: ['player'], click: ['Quick picks'] },
     { name: 'characters', route: 'characters', path: '/characters', who: ['player', 'visitor'] },
     { name: 'character-new', route: 'character', path: '/characters/new', who: ['player'] },
     { name: 'character', route: 'character', path: `/characters/${characters.player[0]}`, who: ['player'] },
