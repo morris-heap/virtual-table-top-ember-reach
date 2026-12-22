@@ -1,0 +1,47 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+    - text: Emberreach
+  - navigation "Main":
+    - link "Home":
+      - /url: /
+    - link "Characters":
+      - /url: /characters
+    - link "Adventures":
+      - /url: /adventures
+    - link "Friends":
+      - /url: /friends
+  - button "Robin Hart"
+  - paragraph: Play together
+  - heading "Friends" [level=1]
+  - region "Add a friend":
+    - heading "Add a friend" [level=2]
+    - text: Their player ID
+    - textbox "Their player ID They find theirs on their Profile page. They have to accept before you are friends. You can have 20 requests waiting at once.":
+      - /placeholder: EMBER-7K2Q9F
+    - text: They find theirs on their Profile page. They have to accept before you are friends. You can have 20 requests waiting at once.
+    - button "Send request" [disabled]
+    - form "Find by name":
+      - text: Or find them by display name
+      - textbox "Or find them by display name Type their whole display name. You only find players who allow it on their Profile, and you see up to 10 matches."
+      - text: Type their whole display name. You only find players who allow it on their Profile, and you see up to 10 matches.
+      - button "Search" [disabled]
+      - status
+  - region "Requests for you":
+    - heading "Requests for you" [level=2]
+    - list:
+      - listitem:
+        - text: Sam Ortega EMBER-CM428A
+        - button "Accept Sam Ortega": Accept
+        - button "Decline Sam Ortega": Decline
+  - region "Friends":
+    - heading "Friends" [level=2]
+    - list:
+      - listitem:
+        - img "Online now"
+        - text: Morgan Vale EMBER-VTQZHK Online
+        - link "Chat with Morgan Vale":
+          - /url: /friends/EMBER-VTQZHK/chat
+          - text: Chat
+        - button "Adventures"
+        - button "Remove Morgan Vale": Remove

@@ -1,0 +1,453 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+    - text: Emberreach
+  - navigation "Main":
+    - link "Home":
+      - /url: /
+    - link "Characters":
+      - /url: /characters
+    - link "Adventures":
+      - /url: /adventures
+    - link "Friends New messages":
+      - /url: /friends
+      - text: Friends
+      - img "New messages"
+  - button "Morgan Vale"
+  - paragraph: Your adventure
+  - heading "Edit adventure" [level=1]
+  - region "Import":
+    - heading "Import" [level=2]
+    - text: Adventure file (.json)
+    - button "Adventure file (.json)"
+    - status
+  - region "About":
+    - heading "About" [level=2]
+    - text: Emberreach Title
+    - textbox "Title": The first adventure
+    - text: Summary
+    - textbox "Summary": What the players hear before they start.
+    - text: Lowest level
+    - combobox "Lowest level":
+      - option "1" [selected]
+      - option "2"
+      - option "3"
+      - option "4"
+      - option "5"
+      - option "6"
+      - option "7"
+      - option "8"
+      - option "9"
+      - option "10"
+    - text: Highest level
+    - combobox "Highest level":
+      - option "1"
+      - option "2"
+      - option "3"
+      - option "4"
+      - option "5"
+      - option "6"
+      - option "7"
+      - option "8"
+      - option "9"
+      - option "10" [selected]
+    - text: Who can read it
+    - combobox "Who can read it You and your friends can read this adventure. Friends see it read-only.":
+      - option "Private"
+      - option "Friends" [selected]
+    - text: You and your friends can read this adventure. Friends see it read-only.
+  - region "Scenes":
+    - heading "Scenes" [level=2]
+    - list:
+      - listitem:
+        - text: Scene 1
+        - button "Move scene 1 up" [disabled]: ↑
+        - button "Move scene 1 down": ↓
+        - button "Remove scene 1": Remove
+        - text: Title
+        - textbox "Title": Arrival
+        - text: Kind of scene
+        - combobox "Kind of scene":
+          - option "Social" [selected]
+          - option "Exploration"
+          - option "Puzzle"
+          - option "Trap"
+          - option "Choice"
+          - option "Combat"
+          - option "Boss"
+        - text: Read-aloud text (players hear it when you share it)
+        - textbox "Read-aloud text (players hear it when you share it)": What the GM reads out.
+        - text: GM notes (only you see these)
+        - textbox "GM notes (only you see these)": What only the GM knows.
+        - group "Checks (players never see the DC)":
+          - text: Checks (players never see the DC)
+          - button "Add check"
+        - group "Rewards (hidden until you hand them out)":
+          - text: Rewards (hidden until you hand them out)
+          - combobox "Scene 1 reward 1 kind":
+            - option "Treasure" [selected]
+            - option "Item"
+            - option "Note"
+          - textbox "Scene 1 reward 1":
+            - /placeholder: 50 silver each
+            - text: A small purse.
+          - button "Remove scene 1 reward 1": Remove
+          - button "Add reward"
+        - text: On the stage
+        - combobox "Scene 1 stage":
+          - option "Nothing"
+          - 'option "Map: The first map" [selected]'
+        - group "Who is in this scene":
+          - text: Who is in this scene
+          - checkbox "Maren (NPC)" [checked]
+          - text: Maren (NPC)
+          - checkbox "Oswin (NPC)"
+          - text: Oswin (NPC)
+          - checkbox "Bloatmice" [checked]
+          - text: Bloatmice How many
+          - spinbutton "How many Bloatmice in scene 1": "2"
+          - checkbox "Grubbin" [checked]
+          - text: Grubbin How many
+          - spinbutton "How many Grubbin in scene 1": "2"
+          - checkbox "Mistmimic"
+          - text: Mistmimic
+          - checkbox "Unwoken Sentry"
+          - text: Unwoken Sentry
+          - checkbox "The Pocketwarden"
+          - text: The Pocketwarden
+      - listitem:
+        - text: Scene 2
+        - button "Move scene 2 up": ↑
+        - button "Move scene 2 down" [disabled]: ↓
+        - button "Remove scene 2": Remove
+        - text: Title
+        - textbox "Title": The end
+        - text: Kind of scene
+        - combobox "Kind of scene":
+          - option "Social" [selected]
+          - option "Exploration"
+          - option "Puzzle"
+          - option "Trap"
+          - option "Choice"
+          - option "Combat"
+          - option "Boss"
+        - text: Read-aloud text (players hear it when you share it)
+        - textbox "Read-aloud text (players hear it when you share it)": How it ends.
+        - text: GM notes (only you see these)
+        - textbox "GM notes (only you see these)"
+        - group "Checks (players never see the DC)":
+          - text: Checks (players never see the DC)
+          - button "Add check"
+        - group "Rewards (hidden until you hand them out)":
+          - text: Rewards (hidden until you hand them out)
+          - button "Add reward"
+        - text: On the stage
+        - combobox "Scene 2 stage":
+          - option "Nothing" [selected]
+          - 'option "Map: The first map"'
+        - group "Who is in this scene":
+          - text: Who is in this scene
+          - checkbox "Maren (NPC)"
+          - text: Maren (NPC)
+          - checkbox "Oswin (NPC)"
+          - text: Oswin (NPC)
+          - checkbox "Bloatmice"
+          - text: Bloatmice
+          - checkbox "Grubbin"
+          - text: Grubbin
+          - checkbox "Mistmimic"
+          - text: Mistmimic
+          - checkbox "Unwoken Sentry"
+          - text: Unwoken Sentry
+          - checkbox "The Pocketwarden"
+          - text: The Pocketwarden
+    - button "Add scene"
+  - region "NPCs":
+    - heading "NPCs" [level=2]
+    - list:
+      - listitem:
+        - text: NPC 1
+        - button "Remove NPC 1": Remove
+        - text: Name
+        - textbox "Name": Maren
+        - text: Role
+        - textbox "Role": Village elder
+        - text: Attitude
+        - combobox "Attitude":
+          - option "Hostile"
+          - option "Wary"
+          - option "Neutral"
+          - option "Friendly" [selected]
+        - group "Attributes (Wits sets a foe's hand)":
+          - text: Attributes (Wits sets a foe's hand) Might
+          - spinbutton "NPC 1 Might": "-1"
+          - text: Grace
+          - spinbutton "NPC 1 Grace": "0"
+          - text: Wits
+          - spinbutton "NPC 1 Wits": "1"
+          - text: Lore
+          - spinbutton "NPC 1 Lore": "1"
+          - text: Spirit
+          - spinbutton "NPC 1 Spirit": "2"
+          - text: Presence
+          - spinbutton "NPC 1 Presence": "1"
+        - text: Description
+        - textbox "Description": Leads Brindlecross and wants the heart warm again before the cold, or the hail, takes the old and the sick. Lends the party the shrine's Wayflame.
+        - text: Secret (GM only)
+        - textbox "Secret (GM only)"
+      - listitem:
+        - text: NPC 2
+        - button "Remove NPC 2": Remove
+        - text: Name
+        - textbox "Name": Oswin
+        - text: Role
+        - textbox "Role": Shrine-keeper, a Flamekeeper
+        - text: Attitude
+        - combobox "Attitude":
+          - option "Hostile"
+          - option "Wary" [selected]
+          - option "Neutral"
+          - option "Friendly"
+        - group "Attributes (Wits sets a foe's hand)":
+          - text: Attributes (Wits sets a foe's hand) Might
+          - spinbutton "NPC 2 Might": "-1"
+          - text: Grace
+          - spinbutton "NPC 2 Grace": "0"
+          - text: Wits
+          - spinbutton "NPC 2 Wits": "0"
+          - text: Lore
+          - spinbutton "NPC 2 Lore": "2"
+          - text: Spirit
+          - spinbutton "NPC 2 Spirit": "-1"
+          - text: Presence
+          - spinbutton "NPC 2 Presence": "0"
+        - text: Description
+        - textbox "Description": Nervous and quick to change the subject.
+        - text: Secret (GM only)
+        - textbox "Secret (GM only)": Was the child Hollis left the heart to save. Wears Hollis's Tether and keeps his warden's seal. A DC 12 Insight Test spots the lie, and Persuade or Intimidate gets the story.
+    - button "Create NPC"
+    - group: Add from the NPC library
+  - region "Enemies":
+    - heading "Enemies" [level=2]
+    - list:
+      - listitem:
+        - text: Enemy 1
+        - button "Remove enemy 1": Remove
+        - text: Name
+        - textbox "Name": Bloatmice
+        - text: Tier
+        - combobox "Tier":
+          - option "Minion" [selected]
+          - option "Standard"
+          - option "Elite"
+          - option "Boss"
+        - text: Defense
+        - spinbutton "Defense": "10"
+        - text: Grit
+        - spinbutton "Grit": "1"
+        - text: Attack DC
+        - spinbutton "Attack DC": "11"
+        - text: Damage
+        - textbox "Damage": 1d4 + 1 (one attack per swarm)
+        - text: Will DC (optional)
+        - spinbutton "Will DC (optional)"
+        - text: Resolve (optional)
+        - spinbutton "Resolve (optional)"
+        - text: Moves
+        - textbox "Moves": "2"
+        - group "Attributes (Wits sets a foe's hand)":
+          - text: Attributes (Wits sets a foe's hand) Might
+          - spinbutton "Enemy 1 Might": "-1"
+          - text: Grace
+          - spinbutton "Enemy 1 Grace": "1"
+          - text: Wits
+          - spinbutton "Enemy 1 Wits": "1"
+          - text: Lore
+          - spinbutton "Enemy 1 Lore": "-1"
+          - text: Spirit
+          - spinbutton "Enemy 1 Spirit": "0"
+          - text: Presence
+          - spinbutton "Enemy 1 Presence": "-1"
+        - text: Traits (one per line)
+        - textbox "Traits (one per line)": Deflate. Each mouse that drops lowers the swarm's damage by 1. A hit drops one mouse, and a Strong success drops a second.
+        - text: Dread abilities (one per line)
+        - textbox "Dread abilities (one per line)"
+      - listitem:
+        - text: Enemy 2
+        - button "Remove enemy 2": Remove
+        - text: Name
+        - textbox "Name": Grubbin
+        - text: Tier
+        - combobox "Tier":
+          - option "Minion"
+          - option "Standard" [selected]
+          - option "Elite"
+          - option "Boss"
+        - text: Defense
+        - spinbutton "Defense": "12"
+        - text: Grit
+        - spinbutton "Grit": "9"
+        - text: Attack DC
+        - spinbutton "Attack DC": "12"
+        - text: Damage
+        - textbox "Damage": 2d4 (spoon-handled spear)
+        - text: Will DC (optional)
+        - spinbutton "Will DC (optional)"
+        - text: Resolve (optional)
+        - spinbutton "Resolve (optional)"
+        - text: Moves
+        - textbox "Moves": "2"
+        - group "Attributes (Wits sets a foe's hand)":
+          - text: Attributes (Wits sets a foe's hand) Might
+          - spinbutton "Enemy 2 Might": "0"
+          - text: Grace
+          - spinbutton "Enemy 2 Grace": "2"
+          - text: Wits
+          - spinbutton "Enemy 2 Wits": "1"
+          - text: Lore
+          - spinbutton "Enemy 2 Lore": "-1"
+          - text: Spirit
+          - spinbutton "Enemy 2 Spirit": "-1"
+          - text: Presence
+          - spinbutton "Enemy 2 Presence": "0"
+        - text: Traits (one per line)
+        - textbox "Traits (one per line)": Skulk. Gains Hidden when in darkness.
+        - text: Dread abilities (one per line)
+        - textbox "Dread abilities (one per line)": (1) Scald Pot. Lobs a teapot of boiling tea at a zone. Every hero there dodges vs DC 12 or is Aflame.
+      - listitem:
+        - text: Enemy 3
+        - button "Remove enemy 3": Remove
+        - text: Name
+        - textbox "Name": Mistmimic
+        - text: Tier
+        - combobox "Tier":
+          - option "Minion"
+          - option "Standard" [selected]
+          - option "Elite"
+          - option "Boss"
+        - text: Defense
+        - spinbutton "Defense": "13"
+        - text: Grit
+        - spinbutton "Grit": "12"
+        - text: Attack DC
+        - spinbutton "Attack DC": "13"
+        - text: Damage
+        - textbox "Damage": 2d4 cold
+        - text: Will DC (optional)
+        - spinbutton "Will DC (optional)": "12"
+        - text: Resolve (optional)
+        - spinbutton "Resolve (optional)"
+        - text: Moves
+        - textbox "Moves": 2, flies
+        - group "Attributes (Wits sets a foe's hand)":
+          - text: Attributes (Wits sets a foe's hand) Might
+          - spinbutton "Enemy 3 Might": "-1"
+          - text: Grace
+          - spinbutton "Enemy 3 Grace": "1"
+          - text: Wits
+          - spinbutton "Enemy 3 Wits": "1"
+          - text: Lore
+          - spinbutton "Enemy 3 Lore": "0"
+          - text: Spirit
+          - spinbutton "Enemy 3 Spirit": "1"
+          - text: Presence
+          - spinbutton "Enemy 3 Presence": "2"
+        - text: Traits (one per line)
+        - textbox "Traits (one per line)": Borrowed Shape. It looks like Hollis. Fog-bodied. Ordinary weapons pass through it for half damage. Reach Leak, Soulless. It can be dispersed, never killed.
+        - text: Dread abilities (one per line)
+        - textbox "Dread abilities (one per line)": (1) Dread Wail. Every hero in Near rolls Will vs Will DC 12 or becomes Frightened.
+      - listitem:
+        - text: Enemy 4
+        - button "Remove enemy 4": Remove
+        - text: Name
+        - textbox "Name": Unwoken Sentry
+        - text: Tier
+        - combobox "Tier":
+          - option "Minion"
+          - option "Standard" [selected]
+          - option "Elite"
+          - option "Boss"
+        - text: Defense
+        - spinbutton "Defense": "14"
+        - text: Grit
+        - spinbutton "Grit": "14"
+        - text: Attack DC
+        - spinbutton "Attack DC": "12"
+        - text: Damage
+        - textbox "Damage": 2d4 + 1
+        - text: Will DC (optional)
+        - spinbutton "Will DC (optional)"
+        - text: Resolve (optional)
+        - spinbutton "Resolve (optional)"
+        - text: Moves
+        - textbox "Moves": "1"
+        - group "Attributes (Wits sets a foe's hand)":
+          - text: Attributes (Wits sets a foe's hand) Might
+          - spinbutton "Enemy 4 Might": "2"
+          - text: Grace
+          - spinbutton "Enemy 4 Grace": "-1"
+          - text: Wits
+          - spinbutton "Enemy 4 Wits": "0"
+          - text: Lore
+          - spinbutton "Enemy 4 Lore": "0"
+          - text: Spirit
+          - spinbutton "Enemy 4 Spirit": "1"
+          - text: Presence
+          - spinbutton "Enemy 4 Presence": "-1"
+        - text: Traits (one per line)
+        - textbox "Traits (one per line)": Last Order. Immune to poison and fear. Ringing Shell. Takes double damage from Shatter and other thunder effects.
+        - text: Dread abilities (one per line)
+        - textbox "Dread abilities (one per line)"
+      - listitem:
+        - text: Enemy 5
+        - button "Remove enemy 5": Remove
+        - text: Name
+        - textbox "Name": The Pocketwarden
+        - text: Tier
+        - combobox "Tier":
+          - option "Minion"
+          - option "Standard"
+          - option "Elite"
+          - option "Boss" [selected]
+        - text: Defense
+        - spinbutton "Defense": "14"
+        - text: Grit
+        - spinbutton "Grit": "105"
+        - text: Attack DC
+        - spinbutton "Attack DC": "13"
+        - text: Damage
+        - textbox "Damage": 2d8 + 2
+        - text: Will DC (optional)
+        - spinbutton "Will DC (optional)": "13"
+        - text: Resolve (optional)
+        - spinbutton "Resolve (optional)"
+        - text: Moves
+        - textbox "Moves": "2"
+        - group "Attributes (Wits sets a foe's hand)":
+          - text: Attributes (Wits sets a foe's hand) Might
+          - spinbutton "Enemy 5 Might": "3"
+          - text: Grace
+          - spinbutton "Enemy 5 Grace": "1"
+          - text: Wits
+          - spinbutton "Enemy 5 Wits": "2"
+          - text: Lore
+          - spinbutton "Enemy 5 Lore": "1"
+          - text: Spirit
+          - spinbutton "Enemy 5 Spirit": "4"
+          - text: Presence
+          - spinbutton "Enemy 5 Presence": "3"
+        - text: Traits (one per line)
+        - textbox "Traits (one per line)": "Ember-bearer with a broken Oath. Not Soulless. He draws his hand plus 1 card for every two heroes, rounded up, and every card is a full turn. Two attacks. On each of his turns he can Move and attack twice. Inside Out. At half Grit (52) every zone becomes Difficult, and once a round he shows a big attack that lands on his next turn, on top of his two attacks: 3d8 + 2 damage. Clash. A hero who holds a Grudge against him can call one. Knock him Prone. Any hero can try with an Action: Athletics, DC 14 (DC 16 Inside Out). Shake him. Before he stands, a hero in Reach spends an Action. No Test. He can't pocket anything until the end of his next turn. Climb out: an Athletics or Grace Test, DC 13. Rummage: a Wits Test, DC 12."
+        - text: Dread abilities (one per line)
+        - textbox "Dread abilities (one per line)": (2) Pocket It. Cancel one arrow or spell that hit him. He throws it back with his next attack. (2) Pocket a hero. A hero in Reach dodges vs DC 13 or goes in. One at a time. No damage.
+    - button "Create enemy"
+    - group: Add from the enemy library
+  - region "Follow-up hooks":
+    - heading "Follow-up hooks" [level=2]
+    - text: Ideas for what comes next (one per line)
+    - textbox "Ideas for what comes next (one per line)": A reason to go.
+  - button "Save adventure"
+  - link "Back":
+    - /url: /
+  - button "Delete"
+  - status

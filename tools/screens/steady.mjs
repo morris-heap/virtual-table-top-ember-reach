@@ -1,0 +1,48 @@
+// Loaded before the API's own dev server (api/src/dev.ts) when it runs for pictures. It changes nothing in api/:
+// - sign-in is a stand-in that trusts the token's `sub`. This only ever faces a throwaway database on this machine;
+// - the clock and the random numbers are the same on every run, so two runs of the same code give the same pictures.
+import crypto from 'node:crypto'
+import { registerHooks, syncBuiltinESMExports } from 'node:module'
+import { CLOCK } from './people.mjs'
+
+const db = new URL(process.env.AWS_ENDPOINT_URL_DYNAMODB ?? 'http://unset.invalid')
+if (db.hostname !== '127.0.0.1') throw new Error('The screen check only runs on its own throwaway database')
+
+registerHooks({
+  resolve(specifier, context, next) {
+    if (specifier === './auth.ts' && context.parentURL?.includes('/api/src/dev.ts')) {
+      return { url: new URL('./auth-stand-in.mjs', import.meta.url).href, shortCircuit: true }
+    }
+    return next(specifier, context)
+  },
+})
+
+// One second passes at every reading while the data is made, so things keep their order.
+const RealDate = Date
+let ticks = 0
+const now = () => CLOCK + (process.env.SCREENS_TICK_MS ? ticks++ * Number(process.env.SCREENS_TICK_MS) : 0)
+globalThis.Date = class extends RealDate {
+  constructor(...args) { super(...(args.length ? args : [now()])) }
+  static now() { return now() }
+}
+
+let seed = 20261222
+const random = () => {
+  seed = (seed + 0x6d2b79f5) | 0
+  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed)
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+  return ((t ^ (t >>> 14)) >>> 0) / 2 ** 32
+}
+Math.random = random
+const fill = a => { const b = new Uint8Array(a.buffer, a.byteOffset, a.byteLength); for (let i = 0; i < b.length; i++) b[i] = Math.floor(random() * 256); return a }
+const uuid = () => {
+  const b = fill(new Uint8Array(16))
+  b[6] = (b[6] & 15) | 64
+  b[8] = (b[8] & 63) | 128
+  return Buffer.from(b).toString('hex').replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5')
+}
+Object.defineProperty(globalThis.crypto, 'getRandomValues', { value: fill })
+Object.defineProperty(globalThis.crypto, 'randomUUID', { value: uuid })
+crypto.randomInt = (min, max) => (max === undefined ? Math.floor(random() * min) : min + Math.floor(random() * (max - min)))
+crypto.randomBytes = n => Buffer.from(fill(new Uint8Array(n)))
+syncBuiltinESMExports()

@@ -1,0 +1,88 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+    - text: Emberreach
+  - navigation "Main":
+    - link "Home":
+      - /url: /
+    - link "Characters":
+      - /url: /characters
+    - link "Adventures":
+      - /url: /adventures
+    - link "Friends":
+      - /url: /friends
+  - button "Robin Hart"
+  - paragraph: Your table
+  - heading "Welcome, Robin Hart" [level=1]
+  - region "Games":
+    - heading "Games" [level=2]
+    - link "Browse games":
+      - /url: /games
+    - list:
+      - listitem:
+        - link "Game in play (Emberreach)":
+          - /url: /games/00000000-0000-4000-8000-000000000009
+        - text: You play · 2 people · Public Emberreach
+      - listitem:
+        - link "New Game (Emberreach)":
+          - /url: /games/00000000-0000-4000-8000-000000000008
+        - text: You play · 2 people · Public Emberreach
+  - region "Friends online":
+    - heading "Friends online" [level=2]
+    - link "All friends":
+      - /url: /friends
+    - list:
+      - listitem:
+        - img "Online now"
+        - text: Morgan Vale Online
+        - link "Chat":
+          - /url: /friends/EMBER-VTQZHK/chat
+  - region "Characters":
+    - heading "Characters" [level=2]:
+      - link "Characters":
+        - /url: /characters
+    - link "New character":
+      - /url: /characters/new
+    - list:
+      - listitem:
+        - link "Vesh Quickcinder":
+          - /url: /characters/00000000-0000-4000-8000-000000000002
+        - text: Level 1 · Wildkin Reachblade Emberreach
+      - listitem:
+        - link "Bram Ashguard":
+          - /url: /characters/00000000-0000-4000-8000-000000000001
+        - text: Level 1 · Stoneborn Anchor Emberreach
+    - paragraph:
+      - text: Rolling a Test?
+      - link "Open the Test roller":
+        - /url: /roller
+      - text: .
+  - region "Adventures":
+    - heading "Adventures" [level=2]:
+      - link "Adventures":
+        - /url: /adventures
+    - link "New adventure":
+      - /url: /adventures/new
+    - paragraph: You haven't written an adventure yet. Only you can see the ones you write, until you share one with friends.
+    - paragraph:
+      - text: Want something ready to play?
+      - link "Browse the built-in adventures":
+        - /url: /adventures
+      - text: .
+  - region "Sagas":
+    - heading "Sagas" [level=2]:
+      - link "Sagas":
+        - /url: /adventures
+    - link "New Saga":
+      - /url: /sagas/new
+    - paragraph: No Sagas yet. A Saga strings adventures into one long story, in the order they are played.
+  - region "Maps":
+    - heading "Maps" [level=2]:
+      - link "Maps":
+        - /url: /maps
+    - link "New map":
+      - /url: /maps/new
+    - paragraph: You haven't made a map yet. Draw one by hand, or generate a maze, a cave or a dungeon to start from.
+  - status: Saved
+  - text: Import character backup (JSON)
+  - button "Import character backup (JSON)"

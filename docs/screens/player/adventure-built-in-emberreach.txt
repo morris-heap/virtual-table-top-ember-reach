@@ -1,0 +1,27 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+    - text: Emberreach
+  - navigation "Main":
+    - link "Home":
+      - /url: /
+    - link "Characters":
+      - /url: /characters
+    - link "Adventures":
+      - /url: /adventures
+    - link "Friends":
+      - /url: /friends
+  - button "Robin Hart"
+  - paragraph: Built-in adventure
+  - heading "The Pocketwarden" [level=1]
+  - paragraph: Level 1 · 3-4 hours · can be played solo, no Game Master needed
+  - region "Summary":
+    - paragraph: Brindlecross has gone cold, and nobody can say where its heart has gone. Now the island is drifting toward a Hammerhail, a storm that throws hailstones the size of houses. Get ashore, climb down through loose gravity, and find the island's heart before the Hammerhail tears Brindlecross apart.
+    - paragraph:
+      - button "Play solo"
+    - paragraph:
+      - button "Show the full adventure (spoilers)"
+    - paragraph: For anyone planning to run it. If you are going to play it, leave the scenes as a surprise.
+  - paragraph:
+    - link "Back":
+      - /url: /

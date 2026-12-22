@@ -1,0 +1,372 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+    - text: Emberreach
+  - navigation "Main":
+    - link "Home":
+      - /url: /
+    - link "Characters":
+      - /url: /characters
+    - link "Adventures":
+      - /url: /adventures
+    - link "Friends":
+      - /url: /friends
+  - button "Robin Hart"
+  - group "Sheet mode":
+    - button "View"
+    - button "Edit" [pressed]
+  - status: Saved
+  - button "Export JSON"
+  - button "Done"
+  - paragraph: Level 1 · Stoneborn Anchor
+  - heading "Bram Ashguard" [level=1]
+  - navigation "Character creation steps":
+    - button "1 Ancestry (done) ✓ Stoneborn"
+    - button "2 Calling (done) ✓ Anchor"
+    - button "3 Attributes (done) ✓ 0 points left"
+    - button "4 Background (done) ✓ Convoy marine"
+    - button "5 Skills (done) ✓ 7 of 7 ranks"
+    - button "6 Gear (done) ✓ Versatile weapon"
+    - button "7 Numbers (done) ✓ fill Grit & Ember"
+    - button "8 Oath (done) ✓ written"
+  - region "Character":
+    - text: Name
+    - 'button "Help: Name"': "?"
+    - textbox "Name": Bram Ashguard
+    - text: Level
+    - 'button "Help: Level"': "?"
+    - combobox "Level":
+      - option "1" [selected]
+      - option "2"
+      - option "3"
+      - option "4"
+      - option "5"
+      - option "6"
+      - option "7"
+      - option "8"
+      - option "9"
+      - option "10"
+    - text: Player
+    - 'button "Help: Player"': "?"
+    - textbox "Player"
+    - text: Ancestry
+    - 'button "Help: Ancestry"': "?"
+    - combobox "Ancestry":
+      - option "Choose…"
+      - option "Human"
+      - option "Stoneborn" [selected]
+      - option "Wildkin"
+      - option "Emberkin"
+      - option "Hollowborn"
+    - text: Calling
+    - 'button "Help: Calling"': "?"
+    - combobox "Calling":
+      - option "Choose…"
+      - option "Anchor" [selected]
+      - option "Reachblade"
+      - option "Rifter"
+      - option "Flamekeeper"
+      - option "Driftchaser"
+      - option "Silvertongue"
+      - option "Kilnheart"
+      - option "Riptide"
+      - option "Longshot"
+    - text: Background
+    - 'button "Help: Background"': "?"
+    - combobox "Background": Convoy marine
+    - text: Oath
+    - 'button "Help: Oath"': "?"
+    - textbox "Oath":
+      - /placeholder: Something your character has sworn to do…
+      - text: I will stand between Brindlecross and whatever climbs out of the dark.
+    - 'heading "Attributes Help: Attributes" [level=2]':
+      - text: Attributes
+      - 'button "Help: Attributes"': "?"
+    - button "Lower Might": −
+    - text: "+4"
+    - button "Raise Might" [disabled]: +
+    - text: Might
+    - 'button "Help: Might"': "?"
+    - text: +1 Stoneborn
+    - button "Lower Grace": −
+    - text: "+1"
+    - button "Raise Grace" [disabled]: +
+    - text: Grace
+    - 'button "Help: Grace"': "?"
+    - button "Lower Wits": −
+    - text: "+1"
+    - button "Raise Wits" [disabled]: +
+    - text: Wits
+    - 'button "Help: Wits"': "?"
+    - button "Lower Lore" [disabled]: −
+    - text: −1
+    - button "Raise Lore" [disabled]: +
+    - text: Lore
+    - 'button "Help: Lore"': "?"
+    - button "Lower Spirit": −
+    - text: "+2"
+    - button "Raise Spirit" [disabled]: +
+    - text: Spirit
+    - 'button "Help: Spirit"': "?"
+    - button "Lower Presence" [disabled]: −
+    - text: "0"
+    - button "Raise Presence" [disabled]: +
+    - text: Presence
+    - 'button "Help: Presence"': "?"
+    - paragraph: "Points left: 0"
+    - heading "Vital numbers · worked out for you" [level=2]
+    - text: Max Grit
+    - 'button "Help: Max Grit"': "?"
+    - text: 21 12 + Might + 5/level Max Ember
+    - 'button "Help: Max Ember"': "?"
+    - text: 4 2 + Spirit Dodge
+    - 'button "Help: Dodge"': "?"
+    - text: +5 Grace + armor + shield Will
+    - 'button "Help: Will"': "?"
+    - text: +2 Spirit Speed
+    - 'button "Help: Speed"': "?"
+    - text: 2 zones / move Current Grit
+    - 'button "Help: Current Grit"': "?"
+    - spinbutton "Current Grit": "21"
+    - text: Current Ember
+    - 'button "Help: Current Ember"': "?"
+    - spinbutton "Current Ember": "4"
+    - text: Death roll failures
+    - 'button "Help: Death roll failures"': "?"
+    - combobox "Death roll failures":
+      - option "0" [selected]
+      - option "1"
+      - option "2"
+      - option "3"
+    - button "Fill Grit and Ember to full"
+    - text: No portrait yet
+    - button "Upload portrait"
+    - text: Any PNG, JPEG or WebP. It is shrunk to fit. Only you can see it.
+  - region "Skills":
+    - 'heading "Skills Help: Skills" [level=2]':
+      - text: Skills
+      - 'button "Help: Skills"': "?"
+    - paragraph: "Ranks left: 0 · Max rank 3"
+    - text: Athletics+1 Anchor
+    - button "Lower Athletics": −
+    - text: "2"
+    - button "Raise Athletics" [disabled]: +
+    - text: Stealth
+    - button "Lower Stealth" [disabled]: −
+    - text: "0"
+    - button "Raise Stealth" [disabled]: +
+    - text: Sleight
+    - button "Lower Sleight" [disabled]: −
+    - text: "0"
+    - button "Raise Sleight" [disabled]: +
+    - text: Survival+1 Convoy marine
+    - button "Lower Survival" [disabled]: −
+    - text: "1"
+    - button "Raise Survival" [disabled]: +
+    - text: Notice
+    - button "Lower Notice": −
+    - text: "1"
+    - button "Raise Notice" [disabled]: +
+    - text: Arcana
+    - button "Lower Arcana" [disabled]: −
+    - text: "0"
+    - button "Raise Arcana" [disabled]: +
+    - text: History
+    - button "Lower History" [disabled]: −
+    - text: "0"
+    - button "Raise History" [disabled]: +
+    - text: Nature
+    - button "Lower Nature" [disabled]: −
+    - text: "0"
+    - button "Raise Nature" [disabled]: +
+    - text: Medicine
+    - button "Lower Medicine" [disabled]: −
+    - text: "0"
+    - button "Raise Medicine" [disabled]: +
+    - text: Craft
+    - button "Lower Craft" [disabled]: −
+    - text: "0"
+    - button "Raise Craft" [disabled]: +
+    - text: Insight
+    - button "Lower Insight" [disabled]: −
+    - text: "0"
+    - button "Raise Insight" [disabled]: +
+    - text: Persuade
+    - button "Lower Persuade" [disabled]: −
+    - text: "0"
+    - button "Raise Persuade" [disabled]: +
+    - text: Deceive
+    - button "Lower Deceive" [disabled]: −
+    - text: "0"
+    - button "Raise Deceive" [disabled]: +
+    - text: Intimidate+1 Convoy marine
+    - button "Lower Intimidate" [disabled]: −
+    - text: "1"
+    - button "Raise Intimidate" [disabled]: +
+    - text: Perform
+    - button "Lower Perform" [disabled]: −
+    - text: "0"
+    - button "Raise Perform" [disabled]: +
+    - text: Melee+2 Anchor
+    - button "Lower Melee" [disabled]: −
+    - text: "2"
+    - button "Raise Melee" [disabled]: +
+    - text: Ranged
+    - button "Lower Ranged" [disabled]: −
+    - text: "0"
+    - button "Raise Ranged" [disabled]: +
+    - text: Spellcraft
+    - button "Lower Spellcraft" [disabled]: −
+    - text: "0"
+    - button "Raise Spellcraft" [disabled]: +
+  - region "Gear":
+    - 'heading "Gear Help: Gear" [level=2]':
+      - text: Gear
+      - 'button "Help: Gear"': "?"
+    - paragraph: "Anchor kit: Versatile weapon, shield, heavy armor."
+    - text: Armor
+    - 'button "Help: Armor"': "?"
+    - combobox "Armor":
+      - option "None"
+      - option "Light (leather)"
+      - option "Medium (chain, scale)"
+      - option "Heavy (plate)" [selected]
+    - text: Shield
+    - 'button "Help: Shield"': "?"
+    - combobox "Shield":
+      - option "No"
+      - option "Yes" [selected]
+    - text: Silver
+    - 'button "Help: Silver"': "?"
+    - spinbutton "Silver": "20"
+    - text: Supply
+    - 'button "Help: Supply"': "?"
+    - combobox "Supply":
+      - option "d8" [selected]
+      - option "d6"
+      - option "d4"
+      - option "out"
+    - text: Gear list
+    - 'button "Help: Gear list"': "?"
+    - textbox "Gear list": Sword, shield, plate armor. Backpack, bedroll, rope, torches.
+    - button "Use the Anchor kit"
+  - region "Attacks":
+    - 'heading "Attacks Help: Attacks" [level=2]':
+      - text: Attacks
+      - 'button "Help: Attacks"': "?"
+    - text: Weapon / Spell
+    - 'button "Help: Weapon / Spell"': "?"
+    - textbox "Weapon / Spell":
+      - /placeholder: Dagger or Fireball
+      - text: Sword
+    - text: To hit
+    - 'button "Help: To hit"': "?"
+    - textbox "To hit":
+      - /placeholder: 1d20 + 1
+      - text: "+6"
+    - text: Damage
+    - 'button "Help: Damage"': "?"
+    - textbox "Damage":
+      - /placeholder: 1d6 + 1
+      - text: d8 + 4
+    - text: Properties
+    - 'button "Help: Properties"': "?"
+    - textbox "Properties":
+      - /placeholder: Throwable (near), fire, range far…
+      - text: Versatile, one-handed with your shield
+    - text: Notes
+    - 'button "Help: Notes"': "?"
+    - textbox "Notes"
+    - button "Remove attack 1"
+    - button "Add attack"
+    - text: Weapon table
+    - 'button "Help: Weapon table"': "?"
+    - combobox "Weapon table":
+      - option "Choose…" [selected]
+      - option "Light weapon (dagger, short sword), d6"
+      - option "Versatile weapon (sword, axe, spear), d8"
+      - option "Heavy weapon (greatsword, maul), d12"
+      - option "Bow (shortbow, longbow), d8"
+      - option "Sling, d6"
+      - option "Crossbow, d10"
+      - option "Pistol, d8"
+      - option "Musket / rifle, d12"
+      - option "Blunderbuss, d10"
+      - option "Unarmed"
+    - button "Add weapon" [disabled]
+  - region "Wounds":
+    - 'heading "Wounds Help: Wounds" [level=2]':
+      - text: Wounds
+      - 'button "Help: Wounds"': "?"
+    - paragraph: "4 slots. Roll a d6 for each Wound: 1 Might, 2 Grace, 3 Wits, 4 Lore, 5 Spirit, 6 Presence."
+    - text: Wound 1
+    - combobox "Wound 1":
+      - option "Empty" [selected]
+      - option "Might"
+      - option "Grace"
+      - option "Wits"
+      - option "Lore"
+      - option "Spirit"
+      - option "Presence"
+    - text: Wound 2
+    - combobox "Wound 2":
+      - option "Empty" [selected]
+      - option "Might"
+      - option "Grace"
+      - option "Wits"
+      - option "Lore"
+      - option "Spirit"
+      - option "Presence"
+    - text: Wound 3
+    - combobox "Wound 3":
+      - option "Empty" [selected]
+      - option "Might"
+      - option "Grace"
+      - option "Wits"
+      - option "Lore"
+      - option "Spirit"
+      - option "Presence"
+    - text: Wound 4
+    - combobox "Wound 4":
+      - option "Empty" [selected]
+      - option "Might"
+      - option "Grace"
+      - option "Wits"
+      - option "Lore"
+      - option "Spirit"
+      - option "Presence"
+  - region "Talents":
+    - 'heading "Signature & talents Help: Talents" [level=2]':
+      - text: Signature & talents
+      - 'button "Help: Talents"': "?"
+    - paragraph: "Signature: Bulwark · Picked 2 of 2 talents"
+    - checkbox "Taunt One foe must target you on its next turn or take a Peril on every attack. Action · 1 Ember" [checked]
+    - text: Taunt One foe must target you on its next turn or take a Peril on every attack. Action · 1 Ember
+    - checkbox "Shield Wall Allies adjacent to you get +1 Dodge." [checked]
+    - text: Shield Wall Allies adjacent to you get +1 Dodge.
+    - checkbox "Unbreakable Once per rest, when you'd take a Wound, take it as 5 Grit damage instead."
+    - text: Unbreakable Once per rest, when you'd take a Wound, take it as 5 Grit damage instead.
+    - checkbox "Shove When you hit, also push the target one zone or knock it prone."
+    - text: Shove When you hit, also push the target one zone or knock it prone.
+    - checkbox "Sentinel Foes that leave your reach provoke a free attack."
+    - text: Sentinel Foes that leave your reach provoke a free attack.
+    - checkbox "Iron Oath +2 Will, immune to fear while your Oath is active."
+    - text: Iron Oath +2 Will, immune to fear while your Oath is active.
+  - region "Spells":
+    - 'heading "Spells Help: Spells" [level=2]':
+      - text: Spells
+      - 'button "Help: Spells"': "?"
+    - paragraph: Anchors don't have a spell list.
+  - region "Contacts and notes":
+    - 'heading "Contacts & notes Help: Contacts and notes" [level=2]':
+      - text: Contacts & notes
+      - 'button "Help: Contacts and notes"': "?"
+    - text: Contacts
+    - 'button "Help: Contacts"': "?"
+    - textbox "Contacts": A Tether merchant who trusts you (from Convoy marine)
+    - text: Notes
+    - 'button "Help: Notes"': "?"
+    - textbox "Notes": Plate gives a Peril on Stealth and on Athletics to climb or swim.
+  - link "All characters":
+    - /url: /characters
+  - button "Delete character"

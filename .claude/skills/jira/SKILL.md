@@ -14,7 +14,7 @@ The whole loop for one work item. `/jira` sequences the skills below and decides
       implement  ──  /change-rule  when a game rule or number changes
 /create-tests    tests
 /security-check  security check                      (any api/, infra/ or auth change)
-/close-work      commit, push, PR, Jira In Review
+/close-work      screen check, commit, push, PR, Jira In Review
 ```
 
 Each of those skills is the source of truth for its own step. Invoke it with the Skill tool and

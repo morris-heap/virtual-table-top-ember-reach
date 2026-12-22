@@ -1,0 +1,15 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+    - text: Emberreach
+  - text: Browsing as a guest
+  - button "Sign in"
+  - paragraph: Your characters
+  - heading "Characters" [level=1]
+  - link "New character":
+    - /url: /characters/new
+  - region "Characters":
+    - paragraph: No characters yet. Choose New character to make your first.
+  - status: Saved
+  - text: Import character backup (JSON)
+  - button "Import character backup (JSON)"

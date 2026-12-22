@@ -1,0 +1,36 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+    - text: Emberreach
+  - navigation "Main":
+    - link "Home":
+      - /url: /
+    - link "Characters":
+      - /url: /characters
+    - link "Adventures":
+      - /url: /adventures
+    - link "Friends New messages":
+      - /url: /friends
+      - text: Friends
+      - img "New messages"
+  - button "Morgan Vale"
+  - paragraph:
+    - link "Friends":
+      - /url: /friends
+    - text: · EMBER-EJW369
+  - heading "Chat with Robin Hart" [level=1]
+  - region "Chat with Robin Hart":
+    - log:
+      - list:
+        - listitem:
+          - text: You
+          - paragraph: Ready for tonight?
+          - time: Jan 15, 6:00 PM
+        - listitem:
+          - text: Robin Hart
+          - paragraph: Yes. Bringing snacks.
+          - time: Jan 15, 6:00 PM
+    - textbox "Message to Robin Hart":
+      - /placeholder: Message Robin Hart
+    - button "Send" [disabled]
+    - paragraph: Enter sends, Shift+Enter adds a line.

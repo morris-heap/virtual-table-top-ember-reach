@@ -1,0 +1,44 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+    - text: Emberreach
+  - navigation "Main":
+    - link "Home":
+      - /url: /
+    - link "Characters":
+      - /url: /characters
+    - link "Adventures":
+      - /url: /adventures
+    - link "Friends":
+      - /url: /friends
+  - button "Robin Hart"
+  - paragraph: New character
+  - heading "Make a character" [level=1]
+  - form "New character":
+    - text: Game
+    - combobox "Game":
+      - option "Emberreach" [selected]
+    - text: Name
+    - textbox "Name"
+    - text: Ancestry
+    - combobox "Ancestry":
+      - option "Choose…" [selected]
+      - option "Human"
+      - option "Stoneborn"
+      - option "Wildkin"
+      - option "Emberkin"
+      - option "Hollowborn"
+    - text: Calling
+    - combobox "Calling":
+      - option "Choose…" [selected]
+      - option "Anchor"
+      - option "Reachblade"
+      - option "Rifter"
+      - option "Flamekeeper"
+      - option "Driftchaser"
+      - option "Silvertongue"
+      - option "Kilnheart"
+      - option "Riptide"
+      - option "Longshot"
+    - button "Create character"
+    - button "Cancel"

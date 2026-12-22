@@ -1,0 +1,106 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+    - text: Emberreach
+  - navigation "Main":
+    - link "Home":
+      - /url: /
+    - link "Characters":
+      - /url: /characters
+    - link "Adventures":
+      - /url: /adventures
+    - link "Friends":
+      - /url: /friends
+  - button "Robin Hart"
+  - paragraph: Shared by a friend · EMBER-VTQZHK
+  - heading "The first adventure" [level=1]
+  - paragraph: Levels 1–10
+  - region "Summary":
+    - paragraph: What the players hear before they start.
+  - region "Scenes":
+    - heading "Scenes" [level=2]
+    - list:
+      - listitem:
+        - text: Arrival Social
+        - blockquote: "Read aloud: What the GM reads out."
+        - paragraph: "GM notes: What only the GM knows."
+        - paragraph: "Rewards: A small purse. (Treasure)"
+        - paragraph: "Stage: Map: a map no longer available"
+        - paragraph: "NPCs: Maren"
+        - paragraph: "Enemies: 2 × Bloatmice, 2 × Grubbin"
+      - listitem:
+        - text: The end Social
+        - blockquote: "Read aloud: How it ends."
+  - region "NPCs":
+    - heading "NPCs" [level=2]
+    - list:
+      - listitem:
+        - text: Maren Friendly Village elder
+        - paragraph: "Attributes: Might −1 · Grace 0 · Wits +1 · Lore +1 · Spirit +2 · Presence +1"
+        - paragraph: Leads Brindlecross and wants the heart warm again before the cold, or the hail, takes the old and the sick. Lends the party the shrine's Wayflame.
+      - listitem:
+        - text: Oswin Wary Shrine-keeper, a Flamekeeper
+        - paragraph: "Attributes: Might −1 · Grace 0 · Wits 0 · Lore +2 · Spirit −1 · Presence 0"
+        - paragraph: Nervous and quick to change the subject.
+        - paragraph: "GM only: Was the child Hollis left the heart to save. Wears Hollis's Tether and keeps his warden's seal. A DC 12 Insight Test spots the lie, and Persuade or Intimidate gets the story."
+  - region "Enemies":
+    - heading "Enemies" [level=2]
+    - list:
+      - listitem:
+        - text: Bloatmice Minion
+        - paragraph: Defense 10 · Grit 1 · Attack DC 11 · Damage 1d4 + 1 (one attack per swarm) · Moves 2
+        - paragraph: "Attributes: Might −1 · Grace +1 · Wits +1 · Lore −1 · Spirit 0 · Presence −1"
+        - list:
+          - listitem: "Trait: Deflate. Each mouse that drops lowers the swarm's damage by 1."
+          - listitem: "Trait: A hit drops one mouse, and a Strong success drops a second."
+      - listitem:
+        - text: Grubbin Standard
+        - paragraph: Defense 12 · Grit 9 · Attack DC 12 · Damage 2d4 (spoon-handled spear) · Moves 2
+        - paragraph: "Attributes: Might 0 · Grace +2 · Wits +1 · Lore −1 · Spirit −1 · Presence 0"
+        - list:
+          - listitem: "Trait: Skulk. Gains Hidden when in darkness."
+        - list:
+          - listitem: "Dread: (1) Scald Pot. Lobs a teapot of boiling tea at a zone. Every hero there dodges vs DC 12 or is Aflame."
+      - listitem:
+        - text: Mistmimic Standard
+        - paragraph: Defense 13 · Grit 12 · Attack DC 13 · Damage 2d4 cold · Will DC 12 · Moves 2, flies
+        - paragraph: "Attributes: Might −1 · Grace +1 · Wits +1 · Lore 0 · Spirit +1 · Presence +2"
+        - list:
+          - listitem: "Trait: Borrowed Shape. It looks like Hollis."
+          - listitem: "Trait: Fog-bodied. Ordinary weapons pass through it for half damage."
+          - listitem: "Trait: Reach Leak, Soulless."
+          - listitem: "Trait: It can be dispersed, never killed."
+        - list:
+          - listitem: "Dread: (1) Dread Wail. Every hero in Near rolls Will vs Will DC 12 or becomes Frightened."
+      - listitem:
+        - text: Unwoken Sentry Standard
+        - paragraph: Defense 14 · Grit 14 · Attack DC 12 · Damage 2d4 + 1 · Moves 1
+        - paragraph: "Attributes: Might +2 · Grace −1 · Wits 0 · Lore 0 · Spirit +1 · Presence −1"
+        - list:
+          - listitem: "Trait: Last Order. Immune to poison and fear."
+          - listitem: "Trait: Ringing Shell. Takes double damage from Shatter and other thunder effects."
+      - listitem:
+        - text: The Pocketwarden Boss
+        - paragraph: Defense 14 · Grit 105 · Attack DC 13 · Damage 2d8 + 2 · Will DC 13 · Moves 2
+        - paragraph: "Attributes: Might +3 · Grace +1 · Wits +2 · Lore +1 · Spirit +4 · Presence +3"
+        - list:
+          - listitem: "Trait: Ember-bearer with a broken Oath. Not Soulless."
+          - listitem: "Trait: He draws his hand plus 1 card for every two heroes, rounded up, and every card is a full turn."
+          - listitem: "Trait: Two attacks. On each of his turns he can Move and attack twice."
+          - listitem: "Trait: Inside Out. At half Grit (52) every zone becomes Difficult, and once a round he shows a big attack that lands on his next turn, on top of his two attacks: 3d8 + 2 damage."
+          - listitem: "Trait: Clash. A hero who holds a Grudge against him can call one."
+          - listitem: "Trait: Knock him Prone. Any hero can try with an Action: Athletics, DC 14 (DC 16 Inside Out)."
+          - listitem: "Trait: Shake him. Before he stands, a hero in Reach spends an Action. No Test."
+          - listitem: "Trait: He can't pocket anything until the end of his next turn."
+          - listitem: "Trait: Climb out: an Athletics or Grace Test, DC 13."
+          - listitem: "Trait: Rummage: a Wits Test, DC 12."
+        - list:
+          - listitem: "Dread: (2) Pocket It. Cancel one arrow or spell that hit him. He throws it back with his next attack."
+          - listitem: "Dread: (2) Pocket a hero. A hero in Reach dodges vs DC 13 or goes in. One at a time. No damage."
+  - region "Follow-up hooks":
+    - heading "Follow-up hooks" [level=2]
+    - list:
+      - listitem: A reason to go.
+  - paragraph:
+    - link "Back to friends":
+      - /url: /friends

@@ -1,0 +1,67 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+    - text: Emberreach
+  - navigation "Main":
+    - link "Home":
+      - /url: /
+    - link "Characters":
+      - /url: /characters
+    - link "Adventures":
+      - /url: /adventures
+    - link "Friends New messages":
+      - /url: /friends
+      - text: Friends
+      - img "New messages"
+  - button "Morgan Vale"
+  - paragraph: Map
+  - heading "The first map" [level=1]
+  - link "All maps":
+    - /url: /maps
+  - textbox "Map name": The first map
+  - status: Saved
+  - button "Undo" [disabled]
+  - button "Save"
+  - toolbar "Add object":
+    - button "Surface" [pressed]
+    - button "Enclosure"
+    - button "Route"
+    - button "Portal"
+    - button "Static Object"
+    - button "Entity"
+  - text: Type
+  - combobox "Type":
+    - option "Concrete" [selected]
+    - option "Dirt"
+    - option "Scrub"
+    - option "Asphalt"
+    - option "Mud"
+    - option "Rubble"
+    - option "Shallow water"
+    - option "Crater"
+    - option "Deep water"
+    - option "Chasm"
+    - option "Bedrock"
+  - button "Add Concrete"
+  - group "Tool":
+    - button "Select" [pressed]
+    - button "Paint"
+    - button "Erase"
+  - button "Grid"
+  - complementary "Layers":
+    - heading "Layers" [level=2]
+    - paragraph: No objects yet. Pick a kind and a type, then press Add.
+  - region "Map":
+    - img "Hex map, 30 by 30"
+    - group "Zoom":
+      - button "Zoom in": +
+      - button "Zoom out": −
+      - button "Fit"
+    - paragraph: 0 of 500 objects · 1 KB of 350 KB
+  - complementary "Properties":
+    - heading "The map" [level=2]
+    - text: Name
+    - textbox "Name": The first map
+    - paragraph: "Game: Fissionbreak. A map keeps the game it was made for."
+    - paragraph: Small · 30×30 hexes. 1 hex = 1 space. A difficult hex costs 2 hexes of movement.
+    - paragraph: Select an object in the layers, or tap the map with Select, to edit it.
