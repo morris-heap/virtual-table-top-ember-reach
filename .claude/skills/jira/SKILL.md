@@ -51,7 +51,7 @@ is the user's call, not a problem to design around.
 
 ## 3. Implement
 
-Follow CLAUDE.md and the approved plan. The parts that bite most often:
+Follow CLAUDE.md, the area's own CLAUDE.md, and the approved plan. The parts that bite most often:
 
 - **GameSets, not code** (locked). A game's rules, stats, names and numbers live in `data/gamesets/<id>/`, never in shared
   code or as new keys in a shared `data/*.json` file. Another GameSet must work with no code change. If the GameSet can't

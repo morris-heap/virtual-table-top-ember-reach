@@ -1,5 +1,7 @@
 ### 2026-12-18 — Every foe and NPC has six Attributes; Boss phases, rivals and swarms (VTTER-180)
 
+**In short:** GM guide **v0.10**. Every foe and NPC has six Attributes within the 12-08 tier caps (`data/adventure.json` `foeAttributes`; saved ones without them use 0; the editor warns, never blocks). A Boss changes phase at half Grit, at once, no turn, no Grit unless its block says so, once unless listed. A rival is an Elite a level above the party (Boss for the finale) and escapes its first 0 Grit unless cornered, returning a tier step up. A swarm is one creature (1 card, one attack); an area hit (*Shatter*, *Volley*) drops every Minion in it, as already written.
+
 **Decision:** GM guide **v0.10**. The core rules stay at **v0.32** (two *Open questions* are settled and removed).
 
 1. **Every foe and NPC has the six Attributes** (Might, Grace, Wits, Lore, Spirit, Presence), within the tier caps

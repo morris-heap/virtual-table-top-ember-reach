@@ -12,8 +12,8 @@ ADRs and its locked decisions. Work through the applicable sections against the 
 findings with file and line. Read the code — never conclude from a file name that a rule is followed.
 
 The list covers what was known when it was written, so it isn't the limit. If the diff exposes something it doesn't name,
-report that too. For a route or item kind the list doesn't cover, check it against that area's ADR and the API section of
-CLAUDE.md.
+report that too. For a route or item kind the list doesn't cover, check it against that area's ADR and
+[api/CLAUDE.md](../../../api/CLAUDE.md), which you read first.
 
 Scope: `git diff origin/main...HEAD` plus uncommitted changes, or the path in `$ARGUMENTS`, or a
 whole package if the user names one. Establish the diff first:

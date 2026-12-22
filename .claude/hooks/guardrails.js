@@ -113,7 +113,7 @@ function checkEdit(filePath, input) {
   // Renaming a gsi1 key replaces the one shared index (ADR 0008).
   if (rel.includes('infra/lib/') && /gsi1(pk|sk)/.test(before) && !/gsi1(pk|sk)/.test(after)) {
     warns.push(
-      'A `gsi1pk`/`gsi1sk` key looks renamed. CLAUDE.md and ADR 0008: `gsi1` is the ' +
+      'A `gsi1pk`/`gsi1sk` key looks renamed. api/CLAUDE.md and ADR 0008: `gsi1` is the ' +
         "table's one general-purpose index, and renaming its keys replaces the index."
     );
   }
@@ -121,7 +121,7 @@ function checkEdit(filePath, input) {
   // Single-item reads are strongly consistent on purpose.
   if (/\bapi\/src\//.test(rel) && /ConsistentRead/.test(before) && !/ConsistentRead/.test(after)) {
     warns.push(
-      '`ConsistentRead` looks removed. CLAUDE.md: single-character reads are strongly ' +
+      '`ConsistentRead` looks removed. api/CLAUDE.md: single-character reads are strongly ' +
         'consistent so a read right after a save or delete is fresh. Keep it.'
     );
   }

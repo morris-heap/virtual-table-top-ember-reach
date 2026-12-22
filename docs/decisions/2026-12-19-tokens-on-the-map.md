@@ -1,5 +1,7 @@
 ### 2026-12-19 — Tokens on the stage map (VTTER-112)
 
+**In short:** Rules unchanged. Characters and fighting Entities are tokens; positions are live table state per map. The GM moves anything; a player their own character, within Speed. Foes and NPCs are hidden from players until the GM shows them (never a GM-only or Hidden one), then carry their real name. Colour and initials tell tokens apart. Range bands and marks are the GameSet's (`map.json` `pieces`).
+
 **Decision.** Rules unchanged. During a Game the stage map shows a token for each character at the table and for each
 map Entity that can fight. Positions are live table state, kept per map, never written to the map, and cleared when the
 adventure ends.

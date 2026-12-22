@@ -1,5 +1,7 @@
 ### 2026-11-25 — The table is named for the game, not for characters (VTTER-94)
 
+**In short:** The DynamoDB table is `vtter-game`. The CDK construct id stays `Characters`. Never rename a construct id: it replaces the table.
+
 **Decision:** Infrastructure, not a game rule. The rules stay at **v0.2**.
 
 1. **The DynamoDB table is `vtter-game`**, renamed from `emberreach-characters`. It holds every item kind —

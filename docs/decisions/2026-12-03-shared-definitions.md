@@ -1,5 +1,7 @@
 ### 2026-12-03 — Shared definitions, named checks and live instances (VTTER-132)
 
+**In short:** Each labeled game defines once what its rules read (`labels/shared/`), copied into a version on publish. Derived stats are creature formula Properties (`actor.spellDc`). Checks carry `traits` and a `resolution`; `trait:<name>` matches them. Areas, weapons, hazards and items are tables; clocks and item uses are live instances, campaign state. Unresolved names, unstarted effects and unread Properties are errors; `readBy` only in third-party labels, stale fails. Our own shared numbers point at `/data`. No game's rules change.
+
 **Decision:** Format and checker design for GameSets and the labeled rules. No game's rules change: Emberreach stays at
 v0.6. This builds design round 2, sections 3.1 to 3.4 and 3.9 to 3.11 ([design-round2.md](../object-model/design-round2.md)),
 on the [GameSet schema](2026-12-03-gameset-schema.md) and [versions](2026-12-03-gameset-versions.md). The details are in

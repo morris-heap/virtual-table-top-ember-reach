@@ -1,5 +1,7 @@
 ### 2026-11-24 — The character sheet UI (VTTER-47)
 
+**In short:** View and guided Edit. Derived numbers are shown, not stored. The guide warns and never blocks. Calling data lives in `data/creation.json`.
+
 **Decision:** Product rules for the companion app. No change to the d20 rules, so the rules stay at **v0.2**.
 
 1. **Two modes.** The sheet has a read-only **View** and a guided **Edit**, both from `docs/mockups/`. A hero that

@@ -1,5 +1,7 @@
 ### 2026-12-18 — GameSets, not code: shared code names no game (VTTER-249)
 
+**In short:** Locked. No change or ticket hardcodes a game's rules, stats, names or numbers in code: they live in `data/gamesets/<id>/` (and the `/data` it points at), work with the importer, and another GameSet must run with no code change. Each GameSet lists its words and data files in `glossary.json`; `tools/gameset-guard` fails CI when shared code (`api/src`, `app/src`, `tools/importer/src`; tests and `app/src/slice/` exempt) names one or imports one, and the Claude hook blocks the edit. Older code is in `allow.json` against a ticket, and that list only shrinks.
+
 **Decision:** A product rule, locked by Cameron. No change to any game's rules, so the core rules stay at **v0.32**.
 
 1. **No change or new ticket may hardcode a game system's rules, stats, names or numbers in code.** They live in the

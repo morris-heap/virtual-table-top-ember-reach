@@ -1,5 +1,7 @@
 ### 2026-12-08 — Initiative replaces side-based turns, and how Bosses act (VTTER-172)
 
+**In short:** *Replaced 2026-12-14 by the Ember deck.* Core rules **v0.29**, GM guide v0.5. Replaces side-based turns. d20 + Wits, heroes win ties. The GM rolls foe initiative and nothing else. A Boss takes one turn per two heroes (round up), each 10 below the last; 3 Dread adds one at the end of the round; a phase change uses no turn.
+
 **Decision:** Core rules **v0.29**, GM guide **v0.5**. This replaces two parts of the
 [v0.1 foundation](2026-11-19-v0-1-foundation.md): side-based turns (#6), and the GM never rolling (#4).
 

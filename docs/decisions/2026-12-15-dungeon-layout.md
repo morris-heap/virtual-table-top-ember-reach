@@ -1,5 +1,7 @@
 ### 2026-12-15 — The Dungeon generator grows its dungeon from its rooms (VTTER-213)
 
+**In short:** Rules unchanged. Boss room and antechamber at one end, entrance at the other, a trunk of Halls between, side Halls as districts, then rooms that belong with each (table), sharing a wall or down a straight hallway lined up on the middle of a side. Plan by area: small 10–14 rooms, 1 Hall, boss 11 × 8, hallways ≤ 6; medium 26–34, 3, 15 × 11, ≤ 10; large 70–90, 8–13, 21 × 16, ≤ 10. Hallways 1 wide (2 between hubs), ≥ 3 long, one door at the room served, an archway at the other end. A hex of rock between anything not joined (replaces VTTER-212's 3-hex gap). Secret rooms behind a secret door in a shared wall; no secret passages or winding tunnels. Cells behind gates.
+
 **Decision:** Product rules for the companion app's Dungeon generator. No change to the d20 rules, so the core rules
 stay at **v0.32** and the GM guide at **v0.9**. *Amends* 2026-12-15 [Map editor refinements](2026-12-15-map-editor-refinements.md)
 #7 (room sizes, hallway widths, winding tunnels, secret passages, doors at both ends) and its VTTER-212 note (rooms 3

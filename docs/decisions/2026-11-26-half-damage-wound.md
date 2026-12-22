@@ -1,5 +1,7 @@
 ### 2026-11-26 — Half-damage hits at 0 Grit still cause a Wound (VTTER-48)
 
+**In short:** Every hit that deals damage at 0 Grit is a Wound, including half damage. Half rounds down, so 0 damage is no Wound.
+
 **Decision:** Settles the VTTER-5 follow-up. The rules stay at **v0.3** (core rules) and **v0.2** (GM guide).
 
 1. At 0 Grit, **every hit that deals damage is a Wound**, including a **half-damage** hit: a dodge that succeeds

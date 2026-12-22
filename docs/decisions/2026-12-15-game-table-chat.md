@@ -1,5 +1,7 @@
 ### 2026-12-15 — Table chat for every member of a Game (VTTER-88)
 
+**In short:** Amends 11-26 *Chat between friends*. One thread per Game in the table log, members only (through the member pointer, one 404 otherwise), friends or not. Friend chat's limits: plain text, 1000 characters, rate limited, expires by `ttl`. The GM can hide a message. Leaves the API as id, mine, author name, text, time. Friend chat unchanged. No voice or video.
+
 **Decision:** Product rules for the companion app. No change to the d20 rules. This **amends
 [Chat between friends](2026-11-26-chat-between-friends.md)** (2026-11-26), where only two friends could chat.
 

@@ -1,5 +1,7 @@
 ### 2026-12-08 — The Soot King's turns, foe Attributes, and the cold heart (VTTER-174)
 
+**In short:** GM guide **v0.6**. Each Soot King turn is 1 Move and 2 attacks; numbers unchanged. A foe's highest Attribute is capped by tier (Minion +1, Standard +2, Elite +3, Boss +4), lowest −1, NPCs as Standard. The starter adventure is about the island's heart going cold; Oswin's sliver is a Tether.
+
 **Decision:** GM guide **v0.6**. The core rules stay at **v0.29**.
 
 1. **Each of the Soot King's turns is 1 Move and 2 attacks**, including a turn bought with 3 Dread. Defense 14,

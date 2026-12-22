@@ -1,5 +1,7 @@
 ### 2026-12-15 — Players roll checks blind: no DC, only their total (VTTER-228)
 
+**In short:** Rules unchanged. The GM calls for a check; the player is only asked to roll ("Roll Insight"), with no DC, difficulty or purpose. After rolling a player sees their total (and a natural 20 or 1, and their own chip changes), never the degree; the GM sees DC, totals and degree and narrates. All kinds: single, group, help, contest. The API never sends a DC or degree to a player.
+
 **Decision:** Product rules for the companion app. No change to the d20 rules, so the core rules stay at **v0.32**.
 
 1. **The GM calls for a check; the player is only asked to roll.** The prompt names what to roll, for example

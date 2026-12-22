@@ -1,5 +1,7 @@
 ### 2026-11-26 — Forge Lance no longer says "ignores armor" (VTTER-49)
 
+**In short:** Effect is "3d8 fire damage". No "ignores armor": no rule gives damage reduction.
+
 **Decision:** A wording fix, not a balance change. The rules stay at **v0.3**.
 
 1. **Forge Lance's effect is now "3d8 fire damage".** The words "ignores armor" are deleted.

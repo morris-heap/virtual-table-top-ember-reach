@@ -52,8 +52,8 @@ Nothing below happens until the user says yes.
 ## 3. Write it, in this order
 
 **a. The decisions entry.** A new file `docs/decisions/YYYY-MM-DD-slug.md` in the established format, plus a
-one-line row at the **top** of the "Everything else" table in `docs/decisions.md` (date, title, the locked rule in
-one line, link). A rule every task needs (a core mechanic) also goes into the index's locked sections in full:
+one-line row at the **top** of the "Everything else" table in `docs/decisions.md` (date, title linked to the
+file, the locked rule in one sentence of about 150 characters). A rule every task needs (a core mechanic) also goes into the index's locked sections in full:
 
 ```
 ### YYYY-MM-DD — Title (VTTER-<n>)

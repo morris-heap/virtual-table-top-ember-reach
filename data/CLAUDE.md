@@ -1,0 +1,84 @@
+# Game data (`/data`) and GameSets
+
+*Claude Code loads this file when it works with files in this folder. The rules for the whole repo are in the root
+[CLAUDE.md](../CLAUDE.md).*
+
+The locked rule itself, *GameSets, not code*, is in the root file. This is how each GameSet file works, and what the guard
+and the shared files allow.
+
+## What is where
+
+Machine-readable game numbers used by the app and API (`core.json`, `character.json`, `creation.json`, `adventure.json`, `game.json`, `friends.json`, `chat.json`, `map.json`, `materials.json`, `saga.json`, `mythos.json`, the playtest heroes in `pregens.json`, and `foe-renames.json`, which translates saved foes renamed in v0.30), Fissionbreak's numbers (`fissionbreak.json`), each GameSet's map rules in `data/gamesets/<id>/map.json` (gathered with its `character.json`, `adventure.json`, `sheet.json`, `screen.json`, `roller.json`, `about.json`, `library.json`, `migrations.json`, `turns.json` and `tokens.json` into the generated `data/gamesets/shipped.json`), the product's own settings (`app.json`) and published versions in `data/gamesets/<id>/versions/`, and the built-in adventures in `data/adventures/` (gathered into the generated `data/gamesets/built-ins.json`, for the API only). Must match the rules files
+
+## GameSet files and the guard
+
+- Each GameSet lists its own words and the `/data` files that hold its rules in `data/gamesets/<id>/glossary.json`
+  (plus its `character.json` properties). A new GameSet brings one. `idsFrom` adds its map type and property ids, which count only
+  as a quoted string or after a dot; `common` skips a word everywhere and `commonIn` only in the files it names.
+- Shared code reads every GameSet's `map.json`, `character.json`, `adventure.json`, `sheet.json`, `screen.json`, `roller.json`, `about.json`, `library.json`, `migrations.json`, `turns.json` and `tokens.json` from
+  `data/gamesets/shipped.json`, never one by name. It is generated: after changing any of them, run `node tools/gameset-guard/shipped.mjs` (the guard fails
+  until you do). `adventure.json` (VTTER-248) says what a scene check may name and lists the foe stat block's fields;
+  its `"file.json#path"` pointers are read at any depth, as `character.json`'s, `sheet.json`'s and `screen.json`'s are.
+- **`callings.json`** (VTTER-177) is Emberreach's Callings; its `sheet.json` points the pick at it ("./callings.json#callings").
+- **`sheet.json`** (VTTER-250) is a GameSet's character sheet: its fields by a fixed set of types, the rows a character picks,
+  its maximums as formulas, the fields a one-line summary shows (everyone at a Game's table sees those) and what the new
+  character form asks for. `api/src/sheet-definition.ts` reads it, and `parseSheet(body, gameSet)` rebuilds a sheet from
+  it. A field's `id` is its stored attribute, so never rename one. Its `guide` (point-buy, rank budget, steps, what a pick
+  changes and offers) and `actions` (buttons that fill fields in) are read by the app only.
+- **`screen.json`** (VTTER-255) is how that sheet looks and explains itself: the View and Edit layouts from a fixed set of
+  blocks, and the "?" help with its rules links. `app/src/engine/sheetScreen.ts` reads and checks both files when they
+  load. Change the sheet's wording, layout or help there, not in `app/src/characters/`, which names no field. A `rows` block's `add` fills a new entry in from a table (Emberreach's weapons, VTTER-178). A new kind of
+  block is a code change that every GameSet can then use.
+- **`tokens.json`** (VTTER-217) is the rules of a live `tokens` property, with all their numbers, words and tints: the colours, cap, bag, session draw, gaining, spending, bets, All
+  in, the pot and its gambles, and the menus of tokens held apart. A value written `"./file.json#path"` is read from the same GameSet folder, so `character.json`
+  and `sheet.json` point here. `npm run gameset -- check` checks the file. `api/src/tokens.ts` runs them for the live table and the
+  Test roller. What a bet does on the roller's check is `bets` in `roller.json`. A carried value is on the character record
+  under `carried`, set only by the write-back.
+- **`roller.json`** (VTTER-251) is the check the Test roller rolls: its die, inputs, modifier dice, targets, degrees of
+  result and what a bet does, read by `app/src/engine/roller.ts` and rolled by `dice.ts`. **`about.json`** is the GameSet's
+  name, rules version and landing page copy; the landing page shows the default GameSet's. The advice on party size is
+  `party` in `character.json`.
+- **`map.json`** (VTTER-141) is a GameSet's map vocabulary: its object types (each of one of the app's six kinds), properties and
+  what each does (an effect kind, `modifier` included), what its materials do, its Entity types (`combat`, `ref`) and the
+  generators it offers, the Dungeon's room plan included, and its `pieces` (VTTER-112: range bands, whether tokens share a hex, the sheet value a
+  character moves by and the marks a token can carry; without it a stage map shows no tokens). `typeDef` and the rest take the map's GameSet as an argument: pass it, never assume one.
+  Give a type a `texture` or `symbol` the app has, or neither, and it is drawn like its material. **Never remove or rename a type id**, because
+  saved maps use it: mark it `retired`. `app/src/engine/mapGolden.test.ts` holds each seed to the map it has always made.
+- **`turns.json`** (VTTER-184) is a GameSet's turn order where the app runs it apart from a version file: `turnOrder`, and
+  for `card-hands` the deck, draw, sleeves, shared hands and hand rules, under the version file's own keys. The table
+  engine takes the turn order from it, never from the GameSet's id, and a GameSet needn't have one.
+  `npm run gameset -- check` holds it to the version checks.
+- **`combat.json`** (VTTER-36, [ADR 0020](../docs/adr/0020-fights-on-the-live-table.md)) is how a Game's characters and an
+  adventure's foes become a fight the table engine runs in the API. It covers the published version to run, how a sheet
+  and a stat block fill a row, which live values follow which Entity values, the setup, what the GM sets by hand, when an
+  attack waits for its target's player, and what the tracker shows. `shipped.mjs` gathers it, with its version, into
+  `data/gamesets/fights.json`, which only the API imports. `npm run gameset -- check` checks it. A GameSet without one
+  has no fights.
+- **`library.json`** (VTTER-252) is the ready-made foes and NPCs the adventure editor offers, read by `app/src/engine/library.ts`.
+  **`migrations.json`** is what saved characters, foes and map references read as after a rename, applied by `api/src/migrate.ts`
+  on every read and save. When a catalogue name or text changes, add the old one there, not in code.
+- **Say character, never hero** (VTTER-253, [decision](../docs/decisions/2026-12-19-characters-not-heroes.md)): a character is a sheet, a
+  player is a person in a Game who isn't the GM. Code, API fields and what people read in the app all say it. The stored names stay
+  (`hero#<id>`, `kind: hero`, a pointer's `heroId`, the live item's `heroes`, the browser's `heroes.v1`), known only to the
+  files that read storage; `tools/gameset-guard/hero.test.mjs` checks both. Emberreach's rules text still says hero for now.
+- The product's own name, the player-ID prefix, the storage-key slug and origin are in `data/app.json`, read through
+  `app/src/product.ts` in the app. They are not a game's. Never change `slug` or `playerIdPrefix`: stored keys and
+  player IDs depend on them.
+- **The GameSet guard** (`tools/gameset-guard`, `node tools/gameset-guard/check.mjs`, CI `gameset-guard.yml`) fails when
+  shared code (`api/src`, `app/src`, `tools/importer/src`; tests, fixtures and `app/src/slice/` aside) names one of
+  those words in code or imports one of those files. The guardrail hook blocks such an edit. Read the value from the
+  GameSet instead; if the GameSet can't say it yet, extend the GameSet (and the importer's schema), not the code.
+- `tools/gameset-guard/allow.json` lists code from before the rule, against a ticket. **Never add to it**: it only
+  shrinks, and CI fails if it grows. When you remove a game word from a listed file, run `--prune` to drop the entry.
+- **Shared data files get no new game keys.** The files directly in `data/` (`core.json`, `game.json`, `adventure.json`,
+  `character.json`, `map.json` and the rest; not `data/gamesets/` or `data/adventures/`) are shared. Never add a key to
+  one, at any depth, and never add a new file there: new game rules and numbers go in the GameSet's own folder
+  (`data/gamesets/<id>/`, as `turns.json` did for VTTER-184), are read through it, and pass `npm run gameset -- check`.
+  This holds even where a ticket says "numbers from `/data`" or "in `core.json`": read it as the GameSet folder. The
+  Emberreach keys still in the shared files are older data that VTTER-256 moves out. `tools/gameset-guard/data-keys.json`
+  lists them; the guard (`data-keys.mjs`) and the hook fail on any key it doesn't list. **Never add to it**: it only
+  shrinks, and `--prune` drops keys that have moved. Changing a listed value is fine. Only the product's own settings
+  files (`app.json`, `chat.json`, `friends.json`, `profile.json`, `saga.json`, `mythos.json`, `PRODUCT` in
+  `data-keys.mjs`) may gain keys, and so may the product limits inside `limits` in `adventure.json`, `game.json` and
+  `map.json` (`PRODUCT_PARTS`). Widening either list needs the user's approval.
+- A ticket that touches game rules says where in the GameSet they live, not which code names them.

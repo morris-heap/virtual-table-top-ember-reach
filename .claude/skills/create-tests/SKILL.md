@@ -6,7 +6,7 @@ argument-hint: "[VTTER-<n> | path | what to test]"
 
 # /create-tests: write the tests for a change
 
-Two rules from CLAUDE.md decide most of the work here, and both are easy to get wrong in a way that
+Two rules from [app/CLAUDE.md](../../../app/CLAUDE.md) decide most of the work here, and both are easy to get wrong in a way that
 still looks like it passes:
 
 1. **Every rule gets a unit test**, and game logic lives in `app/src/engine/` as **pure functions

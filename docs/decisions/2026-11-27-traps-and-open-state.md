@@ -1,5 +1,7 @@
 ### 2026-11-27 — Traps as Static Objects, and a starting open or closed state (VTTER-129)
 
+**In short:** Five trap Static Objects bring `hazard` + `hidden` defaults (fire with VTTER-110). Starts open goes only on things that open; it changes sight (open door stops blocking it, bars never block it) and the drawing, never movement. A player never receives a Hidden object.
+
 **Decision:** Product rules for the companion app's maps. No change to the d20 rules, so the rules stay at **v0.4**.
 
 1. **Five trap Static Object types:** Pressure plate, Spike pit, Snare, Dart trap and Falling block. Each brings

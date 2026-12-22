@@ -1,5 +1,7 @@
 ### 2026-12-15 — A Game moves on to the next adventure (VTTER-230)
 
+**In short:** Amends 11-22 *Games*. One adventure at a time; when one ends, the GM picks the next for the same Game. Members, heroes (after write-back), settings and the table log carry over; adventure state and hero live state start fresh. The Game keeps a history. Only the GM moves it on; a solo Game only to a built-in.
+
 **Decision:** Product rules for the companion app. No change to the d20 rules. This **amends
 [Games: the table people play from](2026-11-22-games.md)** (2026-11-22), where a Game had exactly one adventure.
 

@@ -1,5 +1,7 @@
 ### 2026-11-26 — Chat between friends (VTTER-109)
 
+**In short:** Friends only (amended 12-15: a Game's members also chat at its table), plain text, 1000 chars, 90 days, polled, no push. One 404 for every refusal. Not a chat platform.
+
 **Decision:** Product rules for the companion app. No change to the d20 rules, so the rules stay at **v0.3**.
 
 1. **Friends can chat.** Two players who are friends (both sides accepted, [ADR 0009](../adr/0009-friends.md)) can send each

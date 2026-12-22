@@ -1,5 +1,7 @@
 ### 2026-12-06 — Fixes the playtest packet needed (VTTER-11)
 
+**In short:** Core rules **v0.8**, GM guide v0.4. Soot pits are Difficult terrain (no more "Bane on movement"). The Soot King is a Boss for a level 1–2 party, numbers unchanged. Ash Crown blinds every hero beyond Reach unless they see in darkness (Stoneborn, Wildkin night eyes); no "darkvision". A kit gives your Supply die at d8, not "3 Supply".
+
 **Decision:** Core rules go to **v0.8**; the GM guide goes to **v0.4**.
 
 1. **Soot pits are Difficult terrain.** In *The Soot King's Hearth* (GM guide §5, Scene 5), entering a soot pit

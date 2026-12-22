@@ -1,5 +1,7 @@
 ### 2026-11-26 — The Kilnheart, a seventh Calling (VTTER-105)
 
+**In short:** Grit 9 + 4/level, Ember 2 + Might. Crucible swallows one of eight minerals (four Veins, one held at a time). Two Deep minerals are GM treasure. Core rules v0.3.
+
 **Decision:** A new Calling, the mineral alchemist. Core rules go to **v0.3**; the GM guide stays at **v0.2**.
 
 1. **Kilnheart:** Grit **9 + 4/level**, Ember **2 + Might**, light armor, Melee 2 and Craft 1. Kit: versatile

@@ -24,10 +24,12 @@ no criteria, write the ones you plan against and say you are inferring them.
 
 ## 2. What the repo already decides
 
-`docs/decisions.md` and CLAUDE.md are already in context, so **don't re-read them**. Read only what the area needs:
+`docs/decisions.md` and the root CLAUDE.md are already in context, so **don't re-read them**. Read only what the area needs:
 
-- **Decisions:** find the index row for the area, and open that file in `docs/decisions/` only if the row touches the
-  work. A locked decision **outranks the ticket**: if the work would contradict one, that is a finding. Name the entry
+- **Area rules:** read the `CLAUDE.md` of each area the work touches (`app/`, `api/`, `infra/`, `data/`, `tools/importer/`,
+  `tools/combat-sim/`). A plan is made before any file there is opened, so they haven't loaded yet.
+- **Decisions:** find the index rows for the area, and open the file in `docs/decisions/` for each row that touches the
+  work: the row is a pointer, and the numbers and limits are only in the file. A locked decision **outranks the ticket**: if the work would contradict one, that is a finding. Name the entry
   and what the ticket would have to change.
 - **Scope lock** (in the index): no dynamic lighting, 3D terrain, scripting language, GameSet editor for users, marketplace or
   built-in video or voice. If the ticket asks for one, stop and raise it.

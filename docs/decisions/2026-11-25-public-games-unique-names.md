@@ -1,5 +1,7 @@
 ### 2026-11-25 — Browsing public Games, and unique Game names (VTTER-76)
 
+**In short:** Game names are unique per GM (case and spacing fold). Listing is a second opt-in after public. One shared sparse `gsi1` index.
+
 **Decision:** Product rules for the companion app. No change to the d20 rules, so the rules stay at **v0.2**.
 
 1. **A Game's name is unique per GM, not globally.** One GM cannot have two Games called *Friday Night*;

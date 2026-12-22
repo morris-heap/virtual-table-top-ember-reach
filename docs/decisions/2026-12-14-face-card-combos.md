@@ -1,5 +1,7 @@
 ### 2026-12-14 — Face-card combos (VTTER-204)
 
+**In short:** Two heroes holding the same J/Q/K/A play them as one combo turn; each card adds its suit's effect (draft table); Aces explode every damage die. Two Jokers: an extra Action each and every die explodes. Foes combo only with *Packbound*, *Drilled* or a villain's Flame.
+
 **Decision:** Core rules **v0.31** (new §6.14), GM guide **v0.8**.
 
 1. **A combo** is anything two heroes cook up together, not a move from a fixed list. One hero might launch another
