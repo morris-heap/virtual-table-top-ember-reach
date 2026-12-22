@@ -23,7 +23,7 @@ export default function SceneFields({ draft, scene: s, n, maps, change }: {
   return (
     <>
       <label className="field">
-        <span>Read-aloud text <span className="muted">(players hear it when you share it)</span></span>
+        <span>Read-aloud text <span className="muted">(you read it out; only a solo player sees it)</span></span>
         <textarea rows={3} value={s.readAloud} maxLength={LIMITS.readAloudMax} onChange={e => change(updateScene(draft, s.id, { readAloud: e.target.value }))} />
       </label>
       <label className="field">

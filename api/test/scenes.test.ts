@@ -200,7 +200,7 @@ function world() {
     const text = await res.text()
     return { status: res.status, text, body: text ? JSON.parse(text) : null }
   }
-  return { call, adventures, maps, states, nudges }
+  return { call, adventures, maps, states, nudges, game }
 }
 
 const mapStage = (id: string) => ({ kind: 'map', map: { source: 'own', id } })
@@ -301,6 +301,67 @@ describe('the stage on the live table (VTTER-222)', () => {
     await w.call('POST', `/games/${GAME}/live`, GM, { rev: 0, stage: { sceneId: 'the-vent' } })
     expect((await w.call('POST', `/games/${GAME}/live`, GM, { rev: 0, stage: { sceneId: 'cold-village' } })).status).toBe(409)
     expect(w.states.get(`${GM}/${GAME}`)?.stage.sceneId).toBe('the-vent')
+  })
+})
+
+describe('players see the stage, never the scene (VTTER-221)', () => {
+  /** Move to every scene in turn, and gather all a member is sent of the Game and its live table after each move. */
+  const playThrough = async (w: ReturnType<typeof world>, sceneIds: string[], who: string) => {
+    const sent: string[] = []
+    for (const [rev, sceneId] of sceneIds.entries()) {
+      expect((await w.call('POST', `/games/${GAME}/live`, GM, { rev, stage: { sceneId } })).status).toBe(200)
+      for (const path of [`/games/${GAME}`, `/games/${GAME}/live`]) {
+        const r = await w.call('GET', path, who)
+        expect(r.status).toBe(200)
+        sent.push(r.text)
+      }
+    }
+    return sent.join('\n')
+  }
+
+  it("sends a player no scene's title, id, text, check, reward or stage item, whatever scene the GM moves to", async () => {
+    const w = world()
+    const full = (id: string, stage: object) => scene({
+      id: `id-${id}`, title: `TITLE-${id}`, readAloud: `ALOUD-${id}`, gmNotes: `NOTES-${id}`, stage,
+      checks: [{ id: 'spot', label: `CHECK-${id}`, attribute: 'Wits', skill: '', dc: 16, kind: 'single' }],
+      rewards: [{ id: 'purse', kind: 'treasure', text: `REWARD-${id}` }],
+    })
+    const scenes = [
+      full('map', mapStage(VENT)), full('image', { kind: 'image', imageId: 'picture-one' }),
+      full('slides', { kind: 'slides', imageIds: ['picture-two', 'picture-three'] }), full('nothing', { kind: 'none' }),
+    ]
+    expect((await w.call('PUT', `/adventures/${ADV}`, GM, adventure(scenes))).status).toBe(200)
+    const player = await playThrough(w, scenes.map(s => String((s as { id: string }).id)), ANA)
+    expect(player).not.toMatch(/TITLE-|ALOUD-|NOTES-|CHECK-|REWARD-|id-(map|image|slides|nothing)|picture-|"dc"|"scenes"|"sceneId"/)
+    expect(player).not.toContain(VENT)
+    // The GM has it all.
+    const gm = (await w.call('GET', `/games/${GAME}`, GM)).text
+    for (const id of ['map', 'image', 'slides', 'nothing']) for (const k of ['TITLE', 'ALOUD', 'NOTES', 'CHECK', 'REWARD']) expect(gm).toContain(`${k}-${id}`)
+  })
+
+  it('sends a player of the Pocketwarden no secret and no DC, and the GM the full adventure', async () => {
+    const w = world()
+    w.game.adventure = { source: 'builtin', id: 'pocketwarden' }
+    const full = fullBuiltIn(findBuiltIn('pocketwarden')!)
+    const player = await playThrough(w, full.scenes.map(s => s.id), ANA)
+    expect(player).not.toMatch(/\bDC\b|"(dc|gmNotes|readAloud|checks|rewards|enemies|npcs|secret|scenes|hooks)"/)
+    // The last scene is named for the adventure, whose own title players do see.
+    const titles = full.scenes.map(s => s.title).filter(t => t !== full.title)
+    expect(titles.length).toBeGreaterThan(0)
+    const secrets = [...titles, ...full.scenes.map(s => s.gmNotes), ...full.npcs.flatMap(n => [n.name, n.secret]), ...full.enemies.map(e => e.name).filter(n => n !== full.title), ...full.hooks]
+    for (const text of secrets.filter(Boolean)) expect(player).not.toContain(JSON.stringify(text).slice(1, -1))
+
+    const gm = await w.call('GET', `/games/${GAME}`, GM)
+    expect(gm.body.adventureContent.scenes).toEqual(JSON.parse(JSON.stringify(full.scenes)))
+    expect(gm.body.adventureContent.npcs[0].secret).toBe(full.npcs[0].secret)
+  })
+
+  it('sends a solo player the read-aloud text, since no GM is there to read it', async () => {
+    const w = world()
+    await w.call('PUT', `/adventures/${ADV}`, GM, adventure([scene({ readAloud: 'Steam hisses.' })]))
+    w.game.solo = true
+    w.game.memberIds = [GM]
+    expect((await w.call('GET', `/games/${GAME}`, GM)).body.adventureContent.scenes[0].readAloud).toBe('Steam hisses.')
   })
 })
 

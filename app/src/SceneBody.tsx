@@ -1,6 +1,7 @@
 // A scene as the GM reads it (VTTER-222): read-aloud text, GM notes, checks, rewards and what the stage shows. Used
 // wherever someone may read the whole adventure (its author, a friend it was shared with, a built-in's spoilers, the
-// GM of a Game). A player at the table never receives a scene: the API sends players only the adventure's summary.
+// GM of a Game). A player at the table never receives a scene, not even its title: they see what the GM
+// puts on the stage (VTTER-221), and the API sends them only the adventure's summary.
 import type { Scene } from './api/types.ts'
 import { checkLine, normaliseScene, sceneLabel, stageLabel, type AdventureRules } from './engine/adventure.ts'
 

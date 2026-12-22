@@ -87,6 +87,7 @@ Emberreach rules above apply to Emberreach only.
 
 | Date | Decision (ticket), linked to its entry | Locked rule in one line |
 |---|---|---|
+| 12-22 | [Players see the stage, never the scene (VTTER-221)](decisions/2026-12-22-players-see-the-stage.md) | A player is never sent a scene's title or read-aloud text; the GM reads it out. Moving scene shows them only what is on the stage. A solo player reads the text. |
 | 12-22 | [Shared dice on the stage (VTTER-234)](decisions/2026-12-22-shared-dice.md) | A roll's result is fixed in the API, then every member who may see it watches dice land on it. A GM's roll shows only to the GM until they show the table. |
 | 12-22 | [Starting Dread counts characters (VTTER-230)](decisions/2026-12-22-dread-counts-characters.md) | The GM draws one chip for every two characters at the table, rounded up, once an adventure. A player with no character doesn't count. |
 | 12-22 | [An audio property on map layers (VTTER-290)](decisions/2026-12-22-audio-property.md) | A property's value type can be `audio`, an https link. The author plays it in the editor; the API never sends it to a player yet. |
