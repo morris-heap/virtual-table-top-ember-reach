@@ -59,6 +59,9 @@ Nothing in this step writes anything.
 session still counts if nothing that row covers has changed since. A failing check blocks shipping: fix it, or report it and
 stop.
 
+**Screens.** Run `/check-screens` through its step 3. It stops at once when nothing in the change can show on a screen.
+Put its verdict in the plan. A Problem blocks shipping like a failing check. Its result counts until the code changes.
+
 **Rules ripple check.** When `rules/`, `sheets/`, `data/`, or `docs/decisions.md` changed, check these
 (CLAUDE.md › How we establish rules):
 
@@ -90,6 +93,7 @@ Show it once, briefly:
 VTTER-<n> <summary>                 Jira: In Progress → In Review
 Branch   VTTER-<n>-<slug>  (2 commits ahead, 0 behind origin/main)
 Checks   app: test ✓ lint ✓ build ✓ · api: n/a · infra: n/a
+Screens  3 changed, all wanted  (or the Problems; n/a if nothing on screen could change)
 Ripple   ✓  (or the gaps)
 AC       3/3 met  (or which aren't)
 Commit   "VTTER-<n>: <imperative subject>"  — files: …
@@ -103,11 +107,11 @@ and don't offer to ship until it's fixed or the user explicitly accepts it.
 
 ## 3. Act (only after approval)
 
-1. **Commit** the agreed files. Write the message in the imperative, as `VTTER-<n>: <subject>`. If rules changed,
+1. **Commit** the agreed files. If any screen changed, save the accepted pictures first (`/check-screens` step 4) and include them. Write the message in the imperative, as `VTTER-<n>: <subject>`. If rules changed,
    say which in the body (for example "Rebalance Rifter Grit to 8 + 3/level"). End with the attribution line from
    the system reminder. Use a heredoc for the message.
 2. **Rebase** onto `origin/main` if it's behind. On a conflict, go to
-   [conflicts.md](../fix-conflicts/conflicts.md). A rebase that brought in new commits changes the files, so run the checks again.
+   [conflicts.md](../fix-conflicts/conflicts.md). A rebase that brought in new commits changes the files, so run the checks again, the screens included.
 3. **Push:** `git -C "$WT" push -u origin "$BRANCH"`. Use `--force-with-lease` only when the plan said to.
 4. **PR.** If there's none yet, run `gh pr create --base main --head "$BRANCH" --title "VTTER-<n>: <subject>"` with a
    body that has these parts: *Summary* (what and why), *Rules changed* (or "none"), *Checks* (what ran and passed),

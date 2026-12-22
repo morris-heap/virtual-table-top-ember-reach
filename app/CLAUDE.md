@@ -58,6 +58,8 @@ in `app/`, then `npx wrangler deploy`); `.github/workflows/app.yml` checks pull 
 - Commands (run in `app/`): `npm install`, `npm run dev`, `npm test`, `npm run lint`, `npm run build`.
   **Run test, lint and build before you commit app changes.** `npm run sim` reruns `rules/fissionbreak.md` §10 at full
   size through the table engine (minutes; `SIM_SCALE=0.1` for a tenth) and prints the time per request.
+- **Screen check:** `/check-screens` pictures every screen of a branch next to `main` before it ships
+  ([tools/screens](../tools/screens/README.md)). A new route needs a line in `tools/screens/screens.mjs`, or its test fails.
 - **End-to-end tests** (`app/e2e/`, Playwright) run against the **deployed** app with `npm run e2e`, not on pull
   requests: they sign a throwaway user up through the real Cognito managed login, so they need the `ember-reach`
   AWS profile. `e2e/throwaway-user.ts` deletes the Cognito user **and** its profile and `_player` rows afterwards;

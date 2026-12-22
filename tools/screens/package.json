@@ -1,0 +1,21 @@
+{
+  "name": "screens",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Before-and-after pictures of every screen, taken from a branch before it ships",
+  "type": "module",
+  "engines": {
+    "node": ">=22.15"
+  },
+  "scripts": {
+    "check": "node check.mjs",
+    "test": "node --test screens.test.mjs"
+  },
+  "dependencies": {
+    "dynalite": "^4.0.0",
+    "pixelmatch": "^8.0.0",
+    "pngjs": "^7.0.0",
+    "tsx": "^4.23.15",
+    "upng-js": "^2.1.0"
+  }
+}

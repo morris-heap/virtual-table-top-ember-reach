@@ -1,0 +1,39 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+    - text: Emberreach
+  - navigation "Main":
+    - link "Home":
+      - /url: /
+    - link "Characters":
+      - /url: /characters
+    - link "Adventures":
+      - /url: /adventures
+    - link "Friends":
+      - /url: /friends
+  - button "Robin Hart"
+  - paragraph: Saga shared by a friend · EMBER-VTQZHK
+  - heading "The first saga" [level=1]
+  - text: Emberreach
+  - paragraph:
+    - text: Set in
+    - link "The first world":
+      - /url: /friends/EMBER-VTQZHK/mythos/00000000-0000-4000-8000-000000000006
+  - region "Summary":
+    - paragraph: Adventures in order.
+  - region "Adventures":
+    - heading "Adventures" [level=2]
+    - list:
+      - listitem:
+        - text: "1."
+        - link "The Pocketwarden":
+          - /url: /adventures/built-in/pocketwarden
+        - text: Level 1 Built-in
+      - listitem:
+        - text: "2."
+        - link "The first adventure":
+          - /url: /friends/EMBER-VTQZHK/adventures/00000000-0000-4000-8000-000000000005
+        - text: Any level
+  - paragraph:
+    - link "Back to friends":
+      - /url: /friends

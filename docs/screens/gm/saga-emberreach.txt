@@ -1,0 +1,66 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+    - text: Emberreach
+  - navigation "Main":
+    - link "Home":
+      - /url: /
+    - link "Characters":
+      - /url: /characters
+    - link "Adventures":
+      - /url: /adventures
+    - link "Friends New messages":
+      - /url: /friends
+      - text: Friends
+      - img "New messages"
+  - button "Morgan Vale"
+  - paragraph: Your Saga
+  - heading "Edit Saga" [level=1]
+  - paragraph: A series of adventures that tells one long story, in the order it is played.
+  - region "About":
+    - heading "About" [level=2]
+    - text: Emberreach Title
+    - textbox "Title": The first saga
+    - text: Summary
+    - textbox "Summary": Adventures in order.
+    - text: World
+    - combobox "World":
+      - option "None"
+      - option "The first world" [selected]
+    - text: The Mythos this Saga takes place in.
+    - link "Open it":
+      - /url: /mythos/00000000-0000-4000-8000-000000000006
+    - text: Who can read it
+    - combobox "Who can read it You and your friends can read this Saga. Friends see it read-only, and only the adventures you share with them.":
+      - option "Private"
+      - option "Friends" [selected]
+    - text: You and your friends can read this Saga. Friends see it read-only, and only the adventures you share with them.
+  - region "Adventures":
+    - heading "Adventures" [level=2]
+    - button "Sort by level"
+    - list:
+      - listitem:
+        - text: "1."
+        - link "The Pocketwarden":
+          - /url: /adventures/built-in/pocketwarden
+        - text: Level 1 Built-in
+        - button "Move The Pocketwarden up" [disabled]: ↑
+        - button "Move The Pocketwarden down": ↓
+        - button "Remove The Pocketwarden": Remove
+      - listitem:
+        - text: "2."
+        - link "The first adventure":
+          - /url: /adventures/00000000-0000-4000-8000-000000000005
+        - text: Any level
+        - button "Move The first adventure up": ↑
+        - button "Move The first adventure down" [disabled]: ↓
+        - button "Remove The first adventure": Remove
+    - text: Add an adventure
+    - combobox "Add an adventure" [disabled]:
+      - option "No more adventures to add" [selected]
+    - button "Add" [disabled]
+  - button "Save Saga"
+  - link "Back":
+    - /url: /adventures
+  - button "Delete"
+  - status

@@ -1,0 +1,34 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+    - text: Emberreach
+  - navigation "Main":
+    - link "Home":
+      - /url: /
+    - link "Characters":
+      - /url: /characters
+    - link "Adventures":
+      - /url: /adventures
+    - link "Friends":
+      - /url: /friends
+  - button "Robin Hart"
+  - paragraph: Mythos shared by a friend · EMBER-VTQZHK
+  - heading "The first world" [level=1]
+  - text: Emberreach
+  - region "Summary":
+    - paragraph: Where it all takes place.
+  - region "The world":
+    - heading "The world" [level=2]
+    - heading "Region" [level=3]
+    - list:
+      - listitem:
+        - text: The harbor
+        - paragraph: Where ships come in.
+    - heading "Figure" [level=3]
+    - list:
+      - listitem:
+        - text: The keeper
+        - paragraph: Minds the harbor.
+  - paragraph:
+    - link "Back to friends":
+      - /url: /friends

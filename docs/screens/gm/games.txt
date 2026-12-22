@@ -1,0 +1,30 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+    - text: Emberreach
+  - navigation "Main":
+    - link "Home":
+      - /url: /
+    - link "Characters":
+      - /url: /characters
+    - link "Adventures":
+      - /url: /adventures
+    - link "Friends New messages":
+      - /url: /friends
+      - text: Friends
+      - img "New messages"
+  - button "Morgan Vale"
+  - paragraph: Open tables
+  - heading "Browse games" [level=1]
+  - button "Refresh"
+  - region "Public Games":
+    - list:
+      - listitem:
+        - text: New Game (Emberreach) Emberreach The Game Master's own adventure · 2 people · 1 character · Run by Morgan Vale
+        - link "Open":
+          - /url: /games/00000000-0000-4000-8000-000000000008
+    - paragraph:
+      - text: Running a Game? Make it public and list it from its own page to see it here. Your own Games are on
+      - link "Home":
+        - /url: /
+      - text: .

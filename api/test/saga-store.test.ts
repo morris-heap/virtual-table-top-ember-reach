@@ -54,6 +54,10 @@ describe('DynamoSagaStore', () => {
     const calls = ddb.commandCalls(BatchGetCommand)
     expect(calls).toHaveLength(1)
     expect(calls[0].args[0].input.RequestItems?.['vtter-game'].Keys).toHaveLength(2)
+    // DynamoDB refuses a read that names a field twice ("Two document paths overlap").
+    const fields = calls[0].args[0].input.RequestItems!['vtter-game'].ProjectionExpression!.split(', ')
+    expect(fields).toContain('#gameSet')
+    expect(new Set(fields).size).toBe(fields.length)
   })
 
   it('reads nothing for no adventures', async () => {

@@ -1,0 +1,138 @@
+// Fills the throwaway database through the API, the way the app would, so what it makes is always what this version of
+// the API accepts. It names no game: characters, adventures, maps and foes come from whichever GameSets are shipped, so a
+// new GameSet gets its own pictures with no change here. Prints the ids the screen list needs, as JSON.
+//   node --import tsx seed.mjs <repo root> <API url>
+import { readFileSync, existsSync } from 'node:fs'
+import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { PEOPLE, tokenFor } from './people.mjs'
+
+const [root, api] = process.argv.slice(2)
+const load = path => import(pathToFileURL(join(root, path)).href)
+const data = path => JSON.parse(readFileSync(join(root, 'data', path), 'utf8'))
+
+async function send(who, method, path, body) {
+  const res = await fetch(api + path, {
+    method, body: body === undefined ? undefined : JSON.stringify(body),
+    headers: { Authorization: `Bearer ${tokenFor(PEOPLE[who])}`, ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
+  })
+  const text = await res.text()
+  if (!res.ok) throw new Error(`${method} ${path} as ${who}: ${res.status} ${text}`)
+  return text ? JSON.parse(text) : null
+}
+
+/** What this version of the app refused. Its screens are left out and named in the report, and the rest still get pictures. */
+const problems = []
+async function make(out, field, build) {
+  const id = uuid()
+  try {
+    await build(id)
+    out[field] = id
+  } catch (err) {
+    problems.push(err.message)
+  }
+}
+
+let made = 0
+/** The same ids on every run. */
+const uuid = () => `00000000-0000-4000-8000-${String(++made).padStart(12, '0')}`
+
+// People, and who knows whom.
+const ids = {}
+for (const [who, p] of Object.entries(PEOPLE)) {
+  ids[who] = (await send(who, 'PUT', '/profile', { displayName: p.name, gameMaster: who === 'gm', findable: true })).playerId
+}
+await send('gm', 'PUT', `/friends/${ids.player}`)
+await send('player', 'PUT', `/friends/${ids.gm}`)
+for (const who of ['gm', 'player']) await send('guest', 'PUT', `/friends/${ids[who]}`)
+await send('gm', 'POST', `/friends/${ids.player}/messages`, { text: 'Ready for tonight?' })
+await send('player', 'POST', `/friends/${ids.gm}/messages`, { text: 'Yes. Bringing snacks.' })
+
+// Characters: the ready-made ones, two for the player and one for the GM.
+const readyMade = existsSync(join(root, 'data/pregens.json')) ? Object.values(data('pregens.json')).find(Array.isArray) : []
+const sheets = readyMade.length ? readyMade : [{ name: 'Test Character' }]
+const characters = {}
+for (const [who, some] of [['player', sheets.slice(0, 2)], ['gm', sheets.slice(2, 3)]]) {
+  characters[who] = []
+  for (const sheet of some) {
+    const id = uuid()
+    await send(who, 'PUT', `/characters/${id}`, sheet)
+    characters[who].push(id)
+  }
+}
+
+const { gameSets } = await load('app/src/engine/gameSets.ts')
+const { generateMap } = await load('app/src/engine/mapGen.ts')
+const { newMap } = await load('app/src/engine/mapModel.ts')
+const shipped = data('gamesets/shipped.json').gameSets
+const builtIns = data('gamesets/built-ins.json').adventures
+const defaultSet = data('map.json').defaultGameSet
+const { mapsPerUser } = data('map.json').limits
+
+const sets = []
+for (const [index, set] of gameSets().entries()) {
+  const out = { id: set.id }
+  sets.push(out)
+  // A map: the last of the GameSet's generators, which is its fullest, or a blank one.
+  if (index < mapsPerUser) {
+    const generator = set.generators?.at(-1)
+    const map = generator ? generateMap(generator.id, 'The first map', 'small', 'screens', undefined, undefined, set.id) : newMap('The first map', 'small', undefined, undefined, set.id)
+    await make(out, 'map', id => send('gm', 'PUT', `/maps/${id}`, map))
+  }
+  if (!shipped[set.id]?.adventure) continue
+
+  // An adventure of the GM's own, shared with friends. A built-in of this GameSet lends its foes and people.
+  const source = builtIns.find(a => (a.gameSet ?? defaultSet) === set.id)
+  out.builtIn = source?.id
+  const foes = source?.enemies ?? []
+  const npcs = source?.npcs ?? []
+  await make(out, 'adventure', id => send('gm', 'PUT', `/adventures/${id}`, {
+    gameSet: set.id, title: 'The first adventure', summary: 'What the players hear before they start.', visibility: 'friends',
+    hooks: ['A reason to go.'], enemies: foes, npcs,
+    scenes: [
+      {
+        id: 'arrival', title: 'Arrival', type: 'social', readAloud: 'What the GM reads out.', gmNotes: 'What only the GM knows.',
+        checks: [], rewards: [{ id: 'purse', kind: 'treasure', text: 'A small purse.' }],
+        enemies: foes.slice(0, 2).map(f => ({ id: f.id, count: 2 })), npcs: npcs.slice(0, 1).map(n => n.id),
+        stage: out.map ? { kind: 'map', map: { source: 'own', id: out.map } } : { kind: 'none' },
+      },
+      { id: 'the-end', title: 'The end', type: 'social', readAloud: 'How it ends.', gmNotes: '' },
+    ],
+  }))
+  await make(out, 'mythos', id => send('gm', 'PUT', `/mythos/${id}`, {
+    gameSet: set.id, title: 'The first world', summary: 'Where it all takes place.', visibility: 'friends',
+    entries: [
+      { id: 'harbor', type: 'region', name: 'The harbor', text: 'Where ships come in.', gmNotes: 'What is under it.' },
+      { id: 'keeper', type: 'figure', name: 'The keeper', text: 'Minds the harbor.', gmNotes: '' },
+    ],
+  }))
+  await make(out, 'saga', id => send('gm', 'PUT', `/sagas/${id}`, {
+    gameSet: set.id, title: 'The first saga', summary: 'Adventures in order.', visibility: 'friends', mythosId: out.mythos ?? null,
+    adventures: [...(source ? [{ source: 'builtin', id: source.id }] : []), ...(out.adventure ? [{ source: 'own', id: out.adventure }] : [])],
+  }))
+  if (!out.adventure) continue
+
+  // Two Games of it: one as it starts, and one in play, with a scene on the stage and a fight where the GameSet has them.
+  const game = async (id, name, listed) => {
+    await send('gm', 'PUT', `/games/${id}`, { name: `${name} (${set.label})`, adventure: { source: 'own', id: out.adventure }, visibility: 'public', solo: false, listed })
+    await send('gm', 'PUT', `/games/${id}/members/${ids.player}`)
+    // A character doesn't name its GameSet yet, so each one is the default GameSet's (VTTER-143).
+    if (set.id === defaultSet) await send('player', 'PUT', `/games/${id}/character`, { characterId: characters.player[0] })
+  }
+  await make(out, 'game', id => game(id, 'New Game', true))
+  await make(out, 'play', async id => {
+    await game(id, 'Game in play', false)
+    const live = `/games/${id}/live`
+    const { rev } = await send('gm', 'GET', live)
+    const table = await send('gm', 'POST', live, { rev, stage: { sceneId: 'arrival' } })
+    await send('player', 'POST', `/games/${id}/log`, { text: 'I look around.' })
+    const setup = table.fightSetup
+    if (!setup?.scene.length) return
+    await send('gm', 'POST', live, {
+      rev: table.rev, fight: { do: 'start', foes: setup.scene, setup: Object.fromEntries(setup.setup.map(s => [s.game, s.options[0].id])) },
+    })
+  })
+}
+for (const who of ['gm', 'player']) await send(who, 'PUT', '/presence')
+
+console.log(JSON.stringify({ playerIds: ids, characters, sets, problems, slices: data('app.json').slices }))

@@ -1,0 +1,34 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+    - text: Emberreach
+  - navigation "Main":
+    - link "Home":
+      - /url: /
+    - link "Characters":
+      - /url: /characters
+    - link "Adventures":
+      - /url: /adventures
+    - link "Friends":
+      - /url: /friends
+  - button "Robin Hart"
+  - paragraph:
+    - link "Friends":
+      - /url: /friends
+    - text: · EMBER-VTQZHK
+  - heading "Chat with Morgan Vale" [level=1]
+  - region "Chat with Morgan Vale":
+    - log:
+      - list:
+        - listitem:
+          - text: Morgan Vale
+          - paragraph: Ready for tonight?
+          - time: Jan 15, 6:00 PM
+        - listitem:
+          - text: You
+          - paragraph: Yes. Bringing snacks.
+          - time: Jan 15, 6:00 PM
+    - textbox "Message to Morgan Vale":
+      - /placeholder: Message Morgan Vale
+    - button "Send" [disabled]
+    - paragraph: Enter sends, Shift+Enter adds a line.

@@ -1,0 +1,33 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+    - text: Emberreach
+  - navigation "Main":
+    - link "Home":
+      - /url: /
+    - link "Characters":
+      - /url: /characters
+    - link "Adventures":
+      - /url: /adventures
+    - link "Friends":
+      - /url: /friends
+  - button "Robin Hart"
+  - paragraph: Fissionbreak · a first slice
+  - heading "Two Cadmium Frames" [level=1]
+  - paragraph: Every rule here runs from Fissionbreak's GameSet tables. One device, both crews take turns, and nothing is saved.
+  - region "Map":
+    - img "Battle map":
+      - button "Red crew Cadmium, facing SE"
+      - button "Blue crew Cadmium, facing NW"
+    - paragraph: Difficult Impassable Cover Blocks sight Wall
+  - region "Turn":
+    - heading "Round 1 · Red crew" [level=2]
+    - button "Activate Red crew Cadmium"
+    - strong: Red crew Cadmium
+    - text: Flux 0 / 6 · Hull 16 / 16 · Guard 7 · Armor 2 Rivet gun, Arc cutter
+    - strong: Blue crew Cadmium
+    - text: Flux 0 / 6 · Hull 16 / 16 · Guard 7 · Armor 2 Rivet gun, Arc cutter
+  - region "Log":
+    - heading "Log" [level=2]
+    - list:
+      - listitem: "Round 1: Red crew goes first (lowest Flux)."

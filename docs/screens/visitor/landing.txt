@@ -1,0 +1,48 @@
+- banner:
+  - link "Emberreach home":
+    - /url: /
+    - text: Emberreach
+  - button "Sign in"
+- region "Carry light into the Reach.":
+  - paragraph: A fantasy tabletop RPG · Rules v0.30
+  - heading "Carry light into the Reach." [level=1]
+  - paragraph: A hundred years ago the Sun Forge cracked. Now embers fall from the sky, and wherever one lands it can grow into a town’s hearth or a monster’s heart. Gather three to five friends, build your Ember-bearers, and bring treasure back from the dark.
+  - button "Create free account"
+  - button "Sign in"
+  - paragraph: Free while the game is in development. Sign in with your email address.
+  - button "Just want to roll? Try the Test roller without an account"
+  - 'figure "Example Test: 21 against DC 16, Strong success"': Test · Notice DC 16 · Hard 21 d20 17 + Wits 3 + Notice 1 Strong success Beat the DC by 5. You succeed and Stoke 1 Heat. Your chips
+- region "Fast to learn, deep to master":
+  - paragraph: Built for the table
+  - heading "Fast to learn, deep to master" [level=2]
+  - article:
+    - heading "One roll for everything" [level=3]
+    - paragraph: d20 + Attribute + Skill against a fixed DC. New players are rolling dice within fifteen minutes.
+  - article:
+    - heading "Players roll every die" [level=3]
+    - paragraph: The GM never rolls in combat. Characters roll to hit and to dodge, so every roll is a player’s moment.
+  - article:
+    - heading "Fail forward" [level=3]
+    - paragraph: Miss by a hair and you succeed at a cost. The story keeps moving, and “nothing happens” is rare.
+  - article:
+    - heading "Your characters, on every device" [level=3]
+    - paragraph: Sign in and your saved characters follow you from your laptop at home to your phone at the table.
+- region "Everything you need at the table":
+  - paragraph: The companion app
+  - heading "Everything you need at the table" [level=2]
+  - list:
+    - listitem: Test roller. Plunders and Perils, every DC, and the degree of result spelled out.
+    - listitem: Your chips. Stoke your own chips, Flare them and bet them on a roll.
+    - listitem: Saved characters. Your sheets, kept safe in your account.
+    - listitem: Character sheets. Guided character creation is coming soon.
+  - heading "Ready to light the first ember?" [level=3]
+  - button "Create free account"
+  - button "I already have an account"
+- paragraph: Secure sign-in by Amazon Cognito. Your password never reaches Emberreach servers.
+- contentinfo:
+  - text: Emberreach (working title) · Rules v0.30
+  - link "GitHub":
+    - /url: https://github.com/morris-heap/virtual-table-top-ember-reach
+- paragraph:
+  - link "Create or open local characters without signing in":
+    - /url: /characters

@@ -19,9 +19,9 @@ export const SCREENS = {
 /** The browser that Claude's cloud containers come with, for when Playwright's own isn't installed. */
 const CLOUD_CHROMIUM = '/opt/pw-browsers/chromium'
 
-export function launchBrowser() {
+export function launchBrowser(options = {}) {
   const executablePath = !existsSync(chromium.executablePath()) && existsSync(CLOUD_CHROMIUM) ? CLOUD_CHROMIUM : undefined
-  return chromium.launch({ executablePath })
+  return chromium.launch({ executablePath, ...options })
 }
 
 /** Waits until the page has its data. A page that keeps polling never goes idle, so that wait has a limit. */

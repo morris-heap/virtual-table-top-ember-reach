@@ -1,0 +1,42 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+    - text: Emberreach
+  - navigation "Main":
+    - link "Home":
+      - /url: /
+    - link "Characters":
+      - /url: /characters
+    - link "Adventures":
+      - /url: /adventures
+    - link "Friends":
+      - /url: /friends
+  - button "Robin Hart"
+  - paragraph: Play or write
+  - heading "Adventures" [level=1]
+  - link "Maps":
+    - /url: /maps
+  - link "New Mythos":
+    - /url: /mythos/new
+  - link "New Saga":
+    - /url: /sagas/new
+  - link "New adventure":
+    - /url: /adventures/new
+  - region "Built-in":
+    - heading "Built-in" [level=2]
+    - list:
+      - listitem:
+        - link "The Pocketwarden":
+          - /url: /adventures/built-in/pocketwarden
+        - text: Level 1 · 3-4 hours · solo or with a GM Emberreach
+        - button "Play solo"
+  - region "Mythos":
+    - heading "Mythos" [level=2]
+    - paragraph: "Mythos: the world your Sagas take place in."
+    - paragraph: No Mythos yet. Write the world once, its regions, peoples and history, and set any number of Sagas in it.
+  - region "Sagas":
+    - heading "Sagas" [level=2]
+    - paragraph: No Sagas yet. A Saga strings adventures into one long story, in the order they are played.
+  - region "Yours":
+    - heading "Yours" [level=2]
+    - paragraph: You haven't written an adventure yet. Only you can see the ones you write, until you share one with friends.

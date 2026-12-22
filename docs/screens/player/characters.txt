@@ -1,0 +1,31 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+    - text: Emberreach
+  - navigation "Main":
+    - link "Home":
+      - /url: /
+    - link "Characters":
+      - /url: /characters
+    - link "Adventures":
+      - /url: /adventures
+    - link "Friends":
+      - /url: /friends
+  - button "Robin Hart"
+  - paragraph: Your characters
+  - heading "Characters" [level=1]
+  - link "New character":
+    - /url: /characters/new
+  - region "Characters":
+    - list:
+      - listitem:
+        - link "Bram Ashguard":
+          - /url: /characters/00000000-0000-4000-8000-000000000001
+        - text: Level 1 · Stoneborn Anchor Emberreach
+      - listitem:
+        - link "Vesh Quickcinder":
+          - /url: /characters/00000000-0000-4000-8000-000000000002
+        - text: Level 1 · Wildkin Reachblade Emberreach
+  - status: Saved
+  - text: Import character backup (JSON)
+  - button "Import character backup (JSON)"

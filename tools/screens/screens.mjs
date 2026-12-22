@@ -1,0 +1,53 @@
+import { posix } from 'node:path'
+
+const UNSEEN = /\.(test|spec)\.[jt]sx?$|\.md$|^(app\/(e2e|scripts)|api\/(test|scripts))\//
+
+/** False for the files in app/, api/ and data/ that never reach a screen: tests, scripts and notes. */
+export const canReachScreen = file => !UNSEEN.test(file)
+
+/** The files a source file imports as text (`?raw`), as paths from the top of the repo. */
+export const rawImports = (path, code) =>
+  [...code.matchAll(/['"](\.[^'"]+)\?raw['"]/g)].map(m => posix.join(posix.dirname(path), m[1]))
+
+// Every screen the check pictures. A new screen in app/src/router.ts needs a line here: screens.test.mjs fails until it
+// has one. `who` is the people whose view of it is pictured, or 'visitor' for someone who isn't signed in. `route` is the
+// screen's name in the router. `click` presses tabs or buttons, by their visible name, before the picture.
+const BOTH = ['gm', 'player']
+
+export function screens(ids) {
+  const { playerIds, characters, sets, slices } = ids
+  const other = { gm: playerIds.player, player: playerIds.gm }
+  const list = [
+    { name: 'landing', route: 'home', path: '/', who: ['visitor'] },
+    { name: 'home', route: 'home', path: '/', who: BOTH },
+    { name: 'profile', route: 'profile', path: '/profile', who: BOTH },
+    { name: 'roller', route: 'roller', path: '/roller', who: ['player'] },
+    { name: 'characters', route: 'characters', path: '/characters', who: ['player', 'visitor'] },
+    { name: 'character-new', route: 'character', path: '/characters/new', who: ['player'] },
+    { name: 'character', route: 'character', path: `/characters/${characters.player[0]}`, who: ['player'] },
+    { name: 'character-edit', route: 'character', path: `/characters/${characters.player[0]}`, who: ['player'], click: ['Edit'] },
+    { name: 'adventures', route: 'adventures', path: '/adventures', who: BOTH },
+    { name: 'adventure-new', route: 'adventure', path: '/adventures/new', who: ['gm'] },
+    { name: 'maps', route: 'maps', path: '/maps', who: ['gm'] },
+    { name: 'map-new', route: 'newMap', path: '/maps/new', who: ['gm'] },
+    { name: 'games', route: 'games', path: '/games', who: BOTH },
+    { name: 'friends', route: 'friends', path: '/friends', who: BOTH },
+    { name: 'chat', route: 'chat', path: p => `/friends/${other[p]}/chat`, who: BOTH },
+    ...slices.map(id => ({ name: `slice-${id}`, route: 'slice', path: `/slice/${id}`, who: ['player'] })),
+  ]
+  for (const s of sets) {
+    const add = (name, route, id, path, who) => { if (id) list.push({ name: `${name}-${s.id}`, route, path, who }) }
+    const shared = `/friends/${playerIds.gm}`
+    add('map', 'map', s.map, `/maps/${s.map}`, ['gm'])
+    add('adventure', 'adventure', s.adventure, `/adventures/${s.adventure}`, ['gm'])
+    add('adventure-built-in', 'builtIn', s.builtIn, `/adventures/built-in/${s.builtIn}`, ['player'])
+    add('adventure-shared', 'friendAdventure', s.adventure, `${shared}/adventures/${s.adventure}`, ['player'])
+    add('saga', 'saga', s.saga, `/sagas/${s.saga}`, ['gm'])
+    add('saga-shared', 'friendSaga', s.saga, `${shared}/sagas/${s.saga}`, ['player'])
+    add('mythos', 'mythos', s.mythos, `/mythos/${s.mythos}`, ['gm'])
+    add('mythos-shared', 'friendMythos', s.mythos, `${shared}/mythos/${s.mythos}`, ['player'])
+    add('game', 'game', s.game, `/games/${s.game}`, BOTH)
+    add('game-in-play', 'game', s.play, `/games/${s.play}`, BOTH)
+  }
+  return list
+}

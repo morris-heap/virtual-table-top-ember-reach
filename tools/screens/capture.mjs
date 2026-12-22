@@ -1,0 +1,116 @@
+// Takes the pictures. Each screen gets a PNG and an outline: the headings, buttons, fields and words on it, as a screen
+// reader would find them. The outline is what shows that something was removed, whatever the picture looks like.
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import { launchBrowser, openScreen, settle } from '../../app/scripts/screens.mjs'
+import { CLOCK, PEOPLE, tokenFor } from './people.mjs'
+import { screens } from './screens.mjs'
+
+const AT_ONCE = 6
+const CLICK_MS = 5000
+const VIEW = { width: 1280, height: 800 }
+
+/** Signs in without Cognito: puts the made-up person's tokens where the app keeps its own (app/src/auth/session.ts). */
+async function signIn(context, person, slug) {
+  const token = tokenFor(person)
+  const tokens = { accessToken: token, idToken: token, expiresAt: 4102444800000 }
+  await context.addInitScript(([key, value]) => sessionStorage.setItem(key, value), [`${slug}.auth.tokens`, JSON.stringify(tokens)])
+}
+
+/** The page's own requests only. A picture never changes the data, so every write is answered here, and nothing leaves this machine. */
+async function fence(context, stack) {
+  const everyone = [stack.ids.playerIds.gm, stack.ids.playerIds.player]
+  await context.route('**/*', route => {
+    const req = route.request()
+    const url = req.url()
+    if (/^(data|blob):/.test(url)) return route.continue()
+    if (!url.startsWith(stack.site + '/')) return route.abort()
+    if (req.method() === 'GET' || !url.startsWith(stack.api)) return route.continue()
+    if (/\/games\/[^/]+\/presence$/.test(url)) return route.fulfill({ json: { online: everyone } })
+    if (url.endsWith('/live/ticket')) return route.fulfill({ status: 503, json: { error: 'No socket here' } })
+    return route.fulfill({ status: 204 })
+  })
+}
+
+/** Takes pictures until two in a row are the same, so a map that is still being drawn is never caught halfway.
+ * Now and then Chromium repeats the top of a long page further down, and that goes with the next picture too. */
+async function steadyPicture(page) {
+  let last = null
+  for (let tries = 0; tries < 20; tries++) {
+    const now = await page.screenshot({ fullPage: true, animations: 'disabled', caret: 'hide' })
+    if (last?.equals(now)) return now
+    last = now
+    await page.waitForTimeout(150)
+  }
+  throw new Error('the screen never stopped moving')
+}
+
+/** Writes down how the page looks now: its outline and its picture. */
+async function record(page, file) {
+  await writeFile(`${file}.txt`, `${await page.locator('body').ariaSnapshot()}\n`)
+  await writeFile(`${file}.png`, await steadyPicture(page))
+}
+
+/** Presses each button or tab in turn. Returns the first one that isn't there, if any. */
+async function press(page, names) {
+  for (const name of names) {
+    const target = page.getByRole('button', { name, exact: true }).or(page.getByRole('tab', { name, exact: true })).first()
+    try {
+      await target.click({ timeout: CLICK_MS })
+    } catch {
+      return name
+    }
+    await settle(page)
+  }
+  return null
+}
+
+/** Pictures of every screen of a running stack, into `dir`. Returns one record per picture. */
+export async function capture({ root, stack, dir }) {
+  const { slug } = JSON.parse(await readFile(join(root, 'data/app.json'), 'utf8'))
+  await mkdir(dir, { recursive: true })
+  // Every version is seen at the same address, whatever port it runs on, because some screens show their own link.
+  const browser = await launchBrowser({ args: [`--host-resolver-rules=MAP ${new URL(stack.site).host}:80 127.0.0.1:${stack.port}`] })
+  const jobs = screens(stack.ids).flatMap(s => s.who.map(who => ({ ...s, who, id: `${who}/${s.name}`, path: typeof s.path === 'function' ? s.path(who) : s.path })))
+  const taken = []
+  try {
+    const contexts = {}
+    for (const who of new Set(jobs.map(j => j.who))) {
+      await mkdir(join(dir, who), { recursive: true })
+      const context = contexts[who] = await browser.newContext({ viewport: VIEW, reducedMotion: 'reduce', colorScheme: 'dark', locale: 'en-US', timezoneId: 'UTC', serviceWorkers: 'block' })
+      context.setDefaultTimeout(15_000)
+      await context.clock.setFixedTime(CLOCK + 60_000)
+      await fence(context, stack)
+      await context.addInitScript(() => {
+        let s = 1
+        const random = () => ((s = (s * 16807) % 2147483647) / 2147483647)
+        Math.random = random
+        crypto.getRandomValues = a => { for (let i = 0; i < a.length; i++) a[i] = Math.floor(random() * 2 ** 32); return a }
+      })
+      if (PEOPLE[who]) await signIn(context, PEOPLE[who], slug)
+    }
+    const queue = [...jobs]
+    await Promise.all(Array.from({ length: AT_ONCE }, async () => {
+      for (let job; (job = queue.shift());) {
+        const page = await contexts[job.who].newPage()
+        const errors = []
+        page.on('pageerror', e => errors.push(e.message))
+        const row = { id: job.id, who: job.who, path: job.path, errors }
+        try {
+          await openScreen(page, stack.site + job.path)
+          const missing = await press(page, job.click ?? [])
+          await record(page, join(dir, job.id))
+          // The picture still shows how far it got: on main, how the app looks before this branch adds the button.
+          if (missing) Object.assign(row, { failed: `there is no "${missing}" to press`, pictured: true })
+        } catch (err) {
+          row.failed = err.message.split('\n')[0]
+        }
+        taken.push(row)
+        await page.close()
+      }
+    }))
+  } finally {
+    await browser.close()
+  }
+  return taken.sort((a, b) => a.id.localeCompare(b.id))
+}

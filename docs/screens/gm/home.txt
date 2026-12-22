@@ -1,0 +1,103 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+    - text: Emberreach
+  - navigation "Main":
+    - link "Home":
+      - /url: /
+    - link "Characters":
+      - /url: /characters
+    - link "Adventures":
+      - /url: /adventures
+    - link "Friends New messages":
+      - /url: /friends
+      - text: Friends
+      - img "New messages"
+  - button "Morgan Vale"
+  - paragraph: Your table
+  - heading "Welcome, Morgan Vale" [level=1]
+  - region "Games":
+    - heading "Games" [level=2]
+    - link "Browse games":
+      - /url: /games
+    - list:
+      - listitem:
+        - link "Game in play (Emberreach)":
+          - /url: /games/00000000-0000-4000-8000-000000000009
+        - text: You run it · 2 people · Public Emberreach
+      - listitem:
+        - link "New Game (Emberreach)":
+          - /url: /games/00000000-0000-4000-8000-000000000008
+        - text: You run it · 2 people · Public Emberreach
+  - region "Friends online":
+    - heading "Friends online" [level=2]
+    - link "All friends":
+      - /url: /friends
+    - list:
+      - listitem:
+        - img "Online now"
+        - text: Robin Hart Online
+        - link "Chat":
+          - /url: /friends/EMBER-EJW369/chat
+  - region "Characters":
+    - heading "Characters" [level=2]:
+      - link "Characters":
+        - /url: /characters
+    - link "New character":
+      - /url: /characters/new
+    - list:
+      - listitem:
+        - link "Tally Brasswick":
+          - /url: /characters/00000000-0000-4000-8000-000000000003
+        - text: Level 1 · Hollowborn Rifter Emberreach
+    - paragraph:
+      - text: Rolling a Test?
+      - link "Open the Test roller":
+        - /url: /roller
+      - text: .
+  - region "Adventures":
+    - heading "Adventures" [level=2]:
+      - link "Adventures":
+        - /url: /adventures
+    - link "New adventure":
+      - /url: /adventures/new
+    - list:
+      - listitem:
+        - link "The first adventure":
+          - /url: /adventures/00000000-0000-4000-8000-000000000005
+        - text: Levels 1–10 Friends Emberreach
+        - button "Create game"
+    - paragraph:
+      - text: Want something ready to play?
+      - link "Browse the built-in adventures":
+        - /url: /adventures
+      - text: .
+  - region "Sagas":
+    - heading "Sagas" [level=2]:
+      - link "Sagas":
+        - /url: /adventures
+    - link "New Saga":
+      - /url: /sagas/new
+    - list:
+      - listitem:
+        - link "The first saga":
+          - /url: /sagas/00000000-0000-4000-8000-000000000007
+        - text: 2 adventures Friends Emberreach
+  - region "Maps":
+    - heading "Maps" [level=2]:
+      - link "Maps":
+        - /url: /maps
+    - link "New map":
+      - /url: /maps/new
+    - list:
+      - listitem:
+        - link "The first map":
+          - /url: /maps/00000000-0000-4000-8000-000000000010
+        - text: Small · 30×30 hexes Fissionbreak
+      - listitem:
+        - link "The first map":
+          - /url: /maps/00000000-0000-4000-8000-000000000004
+        - text: Small · 30×30 hexes Emberreach
+  - status: Saved
+  - text: Import character backup (JSON)
+  - button "Import character backup (JSON)"

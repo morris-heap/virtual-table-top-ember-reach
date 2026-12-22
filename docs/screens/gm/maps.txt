@@ -1,0 +1,64 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+    - text: Emberreach
+  - navigation "Main":
+    - link "Home":
+      - /url: /
+    - link "Characters":
+      - /url: /characters
+    - link "Adventures":
+      - /url: /adventures
+    - link "Friends New messages":
+      - /url: /friends
+      - text: Friends
+      - img "New messages"
+  - button "Morgan Vale"
+  - paragraph: Write
+  - heading "Maps" [level=1]
+  - link "Adventures":
+    - /url: /adventures
+  - region "Yours":
+    - heading "Yours" [level=2]
+    - list:
+      - listitem:
+        - link "The first map":
+          - /url: /maps/00000000-0000-4000-8000-000000000010
+        - text: Small · 30×30 hexes Fissionbreak
+        - link "Edit":
+          - /url: /maps/00000000-0000-4000-8000-000000000010
+        - button "Delete"
+      - listitem:
+        - link "The first map":
+          - /url: /maps/00000000-0000-4000-8000-000000000004
+        - text: Small · 30×30 hexes Emberreach
+        - link "Edit":
+          - /url: /maps/00000000-0000-4000-8000-000000000004
+        - button "Delete"
+    - paragraph: 2 of 3 maps. A map attaches to a chapter once chapters arrive.
+  - region "New map":
+    - heading "New map" [level=2]
+    - form "New map":
+      - text: Name
+      - textbox "Name":
+        - /placeholder: The Forge vent
+      - text: Game
+      - combobox "Game Sets what the map can hold and what it does. It can't be changed later.":
+        - option "Emberreach" [selected]
+        - option "Fissionbreak"
+      - text: Sets what the map can hold and what it does. It can't be changed later. Size
+      - combobox "Size":
+        - option "Small (up to 30×30)" [selected]
+        - option "Medium (up to 50×50)"
+        - option "Large (up to 100×100)"
+      - text: Width
+      - spinbutton "Width": "30"
+      - text: Height
+      - spinbutton "Height": "30"
+      - text: Start from
+      - combobox "Start from":
+        - option "A blank map" [selected]
+        - option "A generated maze"
+        - option "A generated cave"
+        - option "A generated dungeon"
+      - button "Make the map"

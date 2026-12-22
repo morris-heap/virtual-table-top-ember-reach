@@ -1,0 +1,46 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+    - text: Emberreach
+  - navigation "Main":
+    - link "Home":
+      - /url: /
+    - link "Characters":
+      - /url: /characters
+    - link "Adventures":
+      - /url: /adventures
+    - link "Friends":
+      - /url: /friends
+  - button "Robin Hart"
+  - paragraph: Settings
+  - heading "Profile" [level=1]
+  - region "You":
+    - heading "You" [level=2]
+    - text: Display name
+    - textbox "Display name Shown to other players. Leave it empty to use “Robin Hart”.":
+      - /placeholder: Robin Hart
+      - text: Robin Hart
+    - text: Shown to other players. Leave it empty to use “Robin Hart”.
+    - button "Save name" [disabled]
+    - status
+    - text: Player ID
+    - code: EMBER-EJW369
+    - button "Copy"
+    - text: Share this so friends can find you. It never changes.
+    - checkbox "Let people find me by my display name" [checked]
+    - text: Let people find me by my display name
+    - paragraph: Off by default. When it is on, another player who types your whole display name in Add a friend sees it and your player ID, and nothing else.
+  - region "Game Master":
+    - heading "Game Master" [level=2]
+    - checkbox "I'm a Game Master"
+    - text: I'm a Game Master
+    - paragraph:
+      - text: "Turns on GM tools: sharing the adventures you write and creating Games from them. Everyone can write adventures; they stay private until you share them."
+      - link "Back to your adventures":
+        - /url: /
+  - region "Friends":
+    - heading "Friends" [level=2]
+    - paragraph:
+      - text: Friends find you by your player ID (or, if you allow it above, your display name), and can read the adventures you share with them.
+      - link "Open your friends list":
+        - /url: /friends

@@ -1,0 +1,91 @@
+- main:
+  - button "Emberreach home": Emberreach
+  - button "Robin Hart"
+  - paragraph: Emberreach · v0.30
+  - heading "Test Roller" [level=1]
+  - paragraph: d20 + Attribute + Skill vs DC. Plunders and Perils cancel one for one.
+  - paragraph:
+    - text: "Trying something new:"
+    - link "Fissionbreak":
+      - /url: /slice/fissionbreak
+    - text: ", a mech battle whose rules run from its GameSet's tables."
+  - paragraph:
+    - text: "Trying something new:"
+    - link "Emberreach":
+      - /url: /slice/emberreach
+    - text: ", the Pocketwarden fight, run from its GameSet's tables."
+  - tablist "Roller mode":
+    - tab "Test" [selected]
+    - tab "Dice tray"
+  - tabpanel "Test":
+    - region "Test setup":
+      - text: Attribute
+      - button "Decrease Attribute": −
+      - status: "+2"
+      - button "Increase Attribute": +
+      - text: Skill rank
+      - button "Decrease Skill rank": −
+      - status: "+1"
+      - button "Increase Skill rank": +
+      - text: Plunders
+      - button "Decrease Plunders" [disabled]: −
+      - status: "0"
+      - button "Increase Plunders": +
+      - text: Perils
+      - button "Decrease Perils" [disabled]: −
+      - status: "0"
+      - button "Increase Perils": +
+      - group "Difficulty":
+        - text: Difficulty
+        - button "Easy 8"
+        - button "Standard 12" [pressed]
+        - button "Hard 16"
+        - button "Heroic 20"
+        - button "Legendary 24"
+      - paragraph: No modifier die
+      - button "Roll the Test"
+    - region "Chips":
+      - heading "Your chips" [level=2]
+      - text: 0 of 6 · worth 0 Heat
+      - paragraph: 0 white 0 red 0 blue
+      - text: Level
+      - combobox "Level":
+        - option "1" [selected]
+        - option "2"
+        - option "3"
+        - option "4"
+        - option "5"
+        - option "6"
+        - option "7"
+        - option "8"
+        - option "9"
+        - option "10"
+      - button "Start a session"
+      - button "Stoke 1"
+      - button "Stoke 2"
+      - button "Take a Wound"
+      - group "Bet on the next roll":
+        - text: Bet on the next roll
+        - button "No bet" [pressed]
+        - button "Bet white" [disabled]
+        - button "Bet red" [disabled]
+      - list:
+        - listitem:
+          - button "1 Add a Plunder to any Test (declare before rolling)" [disabled]
+        - listitem:
+          - button "1 +1 weapon die of damage on a hit" [disabled]
+        - listitem:
+          - button "1 Learn a foe's weakness or remaining Grit" [disabled]
+        - listitem:
+          - button "1 Steady a Wayflame when a storm makes it flicker" [disabled]
+        - listitem:
+          - button "2 Take an extra Move" [disabled]
+        - listitem:
+          - button "2 Turn a Success-at-a-cost into a clean Success" [disabled]
+        - listitem:
+          - button "3 Take an extra Action" [disabled]
+        - listitem:
+          - button "3 Instantly recover 1d8 + level Grit" [disabled]
+  - text: First iteration of the Emberreach companion ·
+  - link "GitHub":
+    - /url: https://github.com/morris-heap/virtual-table-top-ember-reach
