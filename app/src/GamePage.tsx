@@ -62,7 +62,7 @@ function draftOf(g: Game, patch: Partial<GameDraft> = {}): GameDraft {
 
 /**
  * The Game's adventure. The API sends the scenes only to the GM (and the player of a solo Game); every other member
- * gets the title, level range and summary (VTTER-237). Showing scenes as the GM reaches them is VTTER-221.
+ * gets the title, level range and summary (VTTER-237), and sees of a scene only what the GM puts on the stage (VTTER-221).
  */
 export function AdventureBlock({ game, table, mapName }: { game: Game; table: Live; mapName: (id: string) => string | undefined }) {
   const info = game.adventureInfo
@@ -95,7 +95,7 @@ export function AdventureBlock({ game, table, mapName }: { game: Game; table: Li
             ))}
           </ol>
         )
-        : <p className="muted">Your Game Master reveals the scenes as you play.</p>}
+        : <p className="muted">Your Game Master tells the story and shows you things on the stage.</p>}
     </>
   )
 }

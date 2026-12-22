@@ -37,7 +37,7 @@ export interface Scene {
   id: string
   title: string
   type: string
-  /** What the GM reads out. Players see it only when the GM shares it (VTTER-221). */
+  /** What the GM reads out. Never sent to a player at a GM's table; a solo player reads it themselves (VTTER-221). */
   readAloud: string
   /** Never sent to a player. A scene saved with one `text` field has it here (migrateScene). */
   gmNotes: string
