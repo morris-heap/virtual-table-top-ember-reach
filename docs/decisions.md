@@ -87,6 +87,7 @@ Emberreach rules above apply to Emberreach only.
 
 | Date | Decision (ticket), linked to its entry | Locked rule in one line |
 |---|---|---|
+| 12-22 | [The GM gambles a chip by its colour (VTTER-280)](decisions/2026-12-22-gm-gambles-by-colour.md) | Costs its worth in Dread: white explodes, red is a critical, blue is spent to turn a miss into a hit. A dodge wins that white or red chip. |
 | 12-21 | [The table screen (VTTER-259)](decisions/2026-12-21-table-screen.md) | The stage fills the screen: panels docked on a computer, four tabs on a phone. A piece shows only if the GameSet has it. Members and Delete Game are in Game settings. |
 | 12-20 | [The combo example doubles its critical (VTTER-218)](decisions/2026-12-20-combo-example-doubles.md) | Critical doubling applies to combos: §6.14's finisher hit averages about 66, not 35. |
 | 12-20 | [One creature per hex (VTTER-258)](decisions/2026-12-20-one-creature-per-hex.md) | On a hex map one creature fits a hex; pass through allies, not foes. Reach 1 hex, Near 2, Far 3–4, Extreme 5–7. Zones are unchanged without a map. |

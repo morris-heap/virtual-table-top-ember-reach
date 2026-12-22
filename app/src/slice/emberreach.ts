@@ -3,7 +3,7 @@
 
 import bestiary from '../../../data/bestiary.json'
 import core from '../../../data/core.json'
-import version from '../../../data/gamesets/emberreach/versions/0.33.0.json'
+import version from '../../../data/gamesets/emberreach/versions/0.33.1.json'
 import { act, newBattle, setValue, type Placement } from '../engine/gameset/battle.ts'
 import { startCards } from '../engine/gameset/cards.ts'
 import { loadGameSet } from '../engine/gameset/load.ts'

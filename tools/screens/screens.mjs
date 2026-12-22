@@ -11,9 +11,14 @@ export const rawImports = (path, code) =>
 
 // Every screen the check pictures. A new screen in app/src/router.ts needs a line here: screens.test.mjs fails until it
 // has one. `who` is the people whose view of it is pictured, or 'visitor' for someone who isn't signed in. `route` is the
-// screen's name in the router. `click` presses tabs or buttons, by their visible name, before the picture. `view` is the
+// screen's name in the router. `click` presses tabs or buttons, by their visible name, before the picture, or by
+// `{ css, name }` where the name comes from a GameSet, such as a card's. `view` is the
 // window's size, for a screen laid out another way on a phone.
 const BOTH = ['gm', 'player']
+const PEEK = { css: '.ts-peek', name: 'peeking hand' }
+const CARD = { css: '.fan button', name: 'card in the hand' }
+const SLEEVE = { css: '.sleeve button', name: 'card up the sleeve' }
+const STACK = { css: '.stack', name: 'stack of tokens' }
 const PHONE = { width: 390, height: 844 }
 const SIDEWAYS = { width: 844, height: 390 }
 
@@ -57,6 +62,13 @@ export function screens(ids) {
     add('game-in-play-phone-sheet', 'game', s.play, `/games/${s.play}`, ['player'], { view: PHONE, click: ['Sheet'] })
     add('game-in-play-phone-chat', 'game', s.play, `/games/${s.play}`, ['player'], { view: PHONE, click: ['Chat'] })
     add('game-in-play-sideways', 'game', s.play, `/games/${s.play}`, BOTH, { view: SIDEWAYS })
+    add('game-in-play-card', 'game', s.play, `/games/${s.play}`, BOTH, { click: [CARD] })
+    add('game-in-play-sleeve', 'game', s.play, `/games/${s.play}`, ['player'], { click: [SLEEVE] })
+    add('game-in-play-tokens', 'game', s.play, `/games/${s.play}`, BOTH, { click: [STACK] })
+    add('game-in-play-phone-hand', 'game', s.play, `/games/${s.play}`, BOTH, { view: PHONE, click: [PEEK] })
+    add('game-in-play-phone-card', 'game', s.play, `/games/${s.play}`, ['player'], { view: PHONE, click: [PEEK, CARD] })
+    add('game-in-play-phone-tokens', 'game', s.play, `/games/${s.play}`, BOTH, { view: PHONE, click: [PEEK, STACK] })
+    add('game-in-play-sideways-hand', 'game', s.play, `/games/${s.play}`, ['player'], { view: SIDEWAYS, click: [PEEK] })
     add('game-settings', 'gameSettings', s.game, `/games/${s.game}/settings`, BOTH)
   }
   return list

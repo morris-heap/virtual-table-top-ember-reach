@@ -4,22 +4,16 @@
 // refuses what isn't yours, so the page only offers what the view says you can do. Every word of a game comes from the
 // view (its GameSet's labels), so this page names none.
 //
-// It comes in three parts, one for each place on the table screen (VTTER-259): FightBar across the top, FightMoves (your
-// cards and what you can do) along the bottom, and FightTracker (everyone else, and the GM's controls) in the Table panel.
+// It comes in three parts, one for each place on the table screen (VTTER-259): FightBar across the top, FightMoves (what
+// you can do besides your cards, which are Hand.tsx) along the bottom, and FightTracker (everyone else, and the GM's
+// controls) in the Table panel.
 import { useState } from 'react'
 import type { FightBody, FightSetup, FightView } from './api/types.ts'
+import { shortCard } from './engine/cardFace.ts'
 import { yourMove } from './engine/tableScreen.ts'
 import type { LiveTable as Live } from './useLiveTable.ts'
 
 type Action = FightView['can']['actions'][number]
-
-/** A card as people read it: rank and suit mark, a joker, or a face-down card. */
-function cardName(view: Pick<FightView, 'labels'>, card: string | null): string {
-  if (card === null) return 'a face-down card'
-  const [rank, suit] = card.split(':')
-  if (rank === 'joker') return view.labels.joker
-  return `${rank}${view.labels.suits[suit!] ?? ` ${suit}`}`
-}
 
 export default function FightTracker({ table, isGm }: { table: Live; isGm: boolean }) {
   const live = table.live
@@ -89,7 +83,7 @@ export function FightBar({ view }: { view: FightView }) {
       </span>
       {!view.over && play && (
         <span>
-          Playing {cardName(view, play.card)}{play.combo ? ` (combo ${play.combo})` : ''}: {play.names}
+          Playing {shortCard(view.labels, play.card)}{play.combo ? ` (combo ${play.combo})` : ''}: {play.names}
           {view.active && <> · <b>{nameIn(view)(view.active)}'s turn</b></>}
         </span>
       )}
@@ -98,33 +92,21 @@ export function FightBar({ view }: { view: FightView }) {
   )
 }
 
-/** Your cards in a few words, for the closed hand on a small screen. A fight without cards still has your moves. */
-export function HandSummary({ view }: { view: FightView }) {
-  const mine = view.hands.filter(h => h.mine)
-  const cards = mine.flatMap(h => [...h.cards, ...h.sleeved])
-  return (
-    <>
-      {mine.length > 0
-        ? <span>Cards: {cards.length ? cards.map(c => cardName(view, c)).join(', ') : 'none yet'}</span>
-        : <span>Your moves</span>}
-      {yourMove(view) && <b className="chip-tag">Your move</b>}
-    </>
-  )
-}
-
-/** What the fight asks of you and offers you now, and the hands you play. */
+/** What the fight asks of you and offers you now, besides what your cards do. */
 export function FightMoves({ view, table }: { view: FightView; table: Live }) {
   const send = (fight: FightBody) => void table.change({ fight })
   const busy = table.busy
   const name = nameIn(view)
-  const handNames = (key: string) => view.hands.find(h => h.key === key)?.names ?? key
   const can = view.can
-  const play = view.playing.at(-1)
   const w = view.waiting
-  const mine = view.hands.filter(h => h.mine)
+  const asked = w && (w.kind !== 'other' || w.cancel)
+  const offered = !view.over && (can.begin.length > 0 || can.bonus.length > 0 || can.extra.length > 0 || can.joker.length > 0
+    || can.actions.length > 0 || can.finish || can.endRound || can.endTurn)
+  // With nothing asked or offered it takes no room beside the cards.
+  if (!asked && !offered) return null
   return (
     <div className="fight">
-      {w && (w.kind !== 'other' || w.cancel) && (
+      {asked && (
         <div className="notice fight-waiting" role="status">
           {w.kind === 'question' && (
             <>
@@ -144,24 +126,9 @@ export function FightMoves({ view, table }: { view: FightView; table: Live }) {
         </div>
       )}
 
-      {!view.over && (
+      {offered && (
         <div className="fight-turn">
           <div className="fight-buttons" role="group" aria-label="Your moves">
-            {can.draw.map(hand => (
-              <button key={`draw-${hand}`} type="button" className="btn" disabled={busy} onClick={() => send({ do: 'draw', hand })}>
-                {view.labels.draw}{view.hands.length > 1 && can.draw.length > 1 ? ` (${handNames(hand)})` : ''}
-              </button>
-            ))}
-            {can.play.map(p => (
-              <button key={`play-${p.hand}-${p.card}`} type="button" className="btn" disabled={busy} onClick={() => send({ do: 'play', hand: p.hand, card: p.card })}>
-                {p.sleeved && play ? 'Interrupt with' : 'Play'} {cardName(view, p.card)} ({handNames(p.hand)})
-              </button>
-            ))}
-            {can.combos.map(c => (
-              <button key={`combo-${c.text}`} type="button" className="btn" disabled={busy} onClick={() => send({ do: 'combo', cards: c.cards })}>
-                Combo: {c.text}
-              </button>
-            ))}
             {can.begin.map(id => (
               <button key={`begin-${id}`} type="button" className="btn" disabled={busy} onClick={() => send({ do: 'begin', entity: id })}>
                 Start {name(id)}'s turn
@@ -178,6 +145,11 @@ export function FightMoves({ view, table }: { view: FightView; table: Live }) {
             ))}
             {can.endRound && <button type="button" className="btn" disabled={busy} onClick={() => send({ do: 'endRound' })}>End the round</button>}
             {can.endTurn && <button type="button" className="btn" disabled={busy} onClick={() => send({ do: 'endTurn' })}>End the turn</button>}
+            {can.joker.flatMap(x => x.targets.map(t => (
+              <button key={`joker-${x.hand}-${t}`} type="button" className="chip" disabled={busy} onClick={() => send({ do: 'joker', hand: x.hand, target: t })}>
+                {view.labels.joker} on {name(t)}
+              </button>
+            )))}
           </div>
           {view.active && (
             <Actions
@@ -188,46 +160,20 @@ export function FightMoves({ view, table }: { view: FightView; table: Live }) {
           <AnyTime view={view} name={name} busy={busy} send={send} />
         </div>
       )}
-
-      {mine.length > 0 && <Hands view={view} hands={mine} label="Your cards" busy={busy} send={send} />}
     </div>
   )
 }
 
-function Hands({ view, hands, label, busy, send }: {
-  view: FightView; hands: FightView['hands']; label: string; busy: boolean; send: (f: FightBody) => void
-}) {
-  const can = view.can
-  const name = nameIn(view)
-  const handNames = (key: string) => view.hands.find(h => h.key === key)?.names ?? key
+/** The hands others play, in words. */
+function Hands({ view, hands }: { view: FightView; hands: FightView['hands'] }) {
   return (
     <>
-      <h3>{label}</h3>
-      <ul className="rows" aria-label={label}>
+      <h3>Hands</h3>
+      <ul className="rows" aria-label="Hands">
         {hands.map(h => (
           <li key={h.key} className="row fight-hand">
-            <span><b>{h.names}</b>: {h.drawn ? (h.cards.length ? h.cards.map(c => cardName(view, c)).join(', ') : 'no cards') : 'not drawn yet'}</span>
-            {h.sleeved.length > 0 && <span className="muted"> · sleeve: {h.sleeved.map(c => cardName(view, c)).join(', ')}</span>}
-            {h.mine && !view.over && (
-              <span className="fight-buttons">
-                {can.hold.filter(x => x.hand === h.key).map(x => (
-                  <button key={`hold-${x.card}`} type="button" className="chip" disabled={busy}
-                    onClick={() => send({ do: 'hold', hand: h.key, card: x.card, ...(h.sleeved[0] ? { replace: h.sleeved[0] } : {}) })}>
-                    Sleeve {cardName(view, x.card)}
-                  </button>
-                ))}
-                {can.pass.filter(x => x.hand === h.key).flatMap(x => x.to.map(to => (
-                  <button key={`pass-${x.card}-${to}`} type="button" className="chip" disabled={busy} onClick={() => send({ do: 'pass', hand: h.key, card: x.card, to })}>
-                    Pass {cardName(view, x.card)} to {handNames(to)}
-                  </button>
-                )))}
-                {can.joker.filter(x => x.hand === h.key).flatMap(x => x.targets.map(t => (
-                  <button key={`joker-${t}`} type="button" className="chip" disabled={busy} onClick={() => send({ do: 'joker', hand: h.key, target: t })}>
-                    {view.labels.joker} on {name(t)}
-                  </button>
-                )))}
-              </span>
-            )}
+            <span><b>{h.names}</b>: {h.drawn ? (h.cards.length ? h.cards.map(c => shortCard(view.labels, c)).join(', ') : 'no cards') : 'not drawn yet'}</span>
+            {h.sleeved.length > 0 && <span className="muted"> · sleeve: {h.sleeved.map(c => shortCard(view.labels, c)).join(', ')}</span>}
           </li>
         ))}
       </ul>
@@ -239,7 +185,7 @@ function Fight({ view, send, busy, isGm }: { view: FightView; send: (f: FightBod
   const theirs = view.hands.filter(h => !h.mine)
   return (
     <div className="fight">
-      {theirs.length > 0 && <Hands view={view} hands={theirs} label="Hands" busy={busy} send={send} />}
+      {theirs.length > 0 && <Hands view={view} hands={theirs} />}
 
       <h3>Fighters</h3>
       <ul className="rows" aria-label="Fighters">

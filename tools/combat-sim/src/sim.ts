@@ -145,6 +145,7 @@ const MAX_ROUNDS = 40;
 const HEAT_CAP = 6;
 
 export type BetPolicy = 'never' | 'big' | 'every';
+export type GamblePolicy = 'white' | 'red' | 'all';
 
 export interface FightOptions {
   heatPolicy: 'plunder' | 'none';
@@ -153,6 +154,8 @@ export interface FightOptions {
   dreadReserve: number;
   /** v0.31: how heroes bet chips (§6.7). never: no bets. big: red on a Boss or an Elite, or on a hit that could drop a foe; white on a Boss; blue to turn a missed attack on a Boss into a hit; all in on a Boss below half Grit with 4+ chips. every: white on every attack. */
   bets?: BetPolicy;
+  /** v0.34: what the GM gambles on a Boss's or an Elite's attack (§6.8). white: white chips. red: red, or white when the pot can't pay for red. all: as red, and a blue chip to turn a miss into a hit. */
+  gambles?: GamblePolicy;
   /** Foes attack a random standing hero, or focus the one with the least Grit plus Wounds left. */
   targeting?: 'random' | 'focus';
 }
@@ -652,19 +655,26 @@ export function fight(
       return;
     }
 
-    // v0.31: the GM gambles 1 Dread on a Boss's or an Elite's attack, keeping 3 back for a Boss's extra turn (§6.8).
+    // The GM gambles a chip on a Boss's or an Elite's attack, keeping 3 Dread back for a Boss's extra turn (§6.8).
     ct.foeAttacks++;
     if (f.boss) ct.bossAttacks++;
     const keep = isBossFight ? 3 : 0;
-    const gamble = (f.boss || f.b.tier === 'elite') && dread.pool - 1 >= keep && spendDread('Gamble', 1, f.boss);
+    const gambles = opts.gambles ?? 'white';
+    const canGamble = f.boss || f.b.tier === 'elite';
+    const pays = (c: Chip, what: string) => canGamble && dread.pool - c >= keep && spendDread(what, c, f.boss);
+    let gamble: Chip | 0 = 0;
+    if (gambles !== 'white' && pays(2, 'Red gamble')) gamble = 2;
+    else if (pays(1, 'Gamble')) gamble = 1;
     if (gamble) tally.chips.gmGambles++;
-    const res = dodge(h, f.b.attackDc, plunders);
+    let res = dodge(h, f.b.attackDc, plunders);
+    const pressed = gambles === 'all' && (res === 'avoid' || res === 'strong' || res === 'triumph') && pays(3, 'Blue chip');
+    if (pressed) res = 'full';
     const lose = () => {
       if (!gamble) return;
       // A missed gamble: the targeted hero wins the chip, else a teammate below the cap, else the bag.
       tally.chips.gmGamblesToHero++;
       const who = canTake(h) ? h : heroes.find((o) => !o.dead && canTake(o));
-      if (who) who.chips.push(1); else dread.bag.put(1);
+      if (who) who.chips.push(gamble); else dread.bag.put(gamble);
     };
     if (res === 'strong' || res === 'triumph') {
       if (has(h, 'riposte')) damageFoe(f, roll(rng, h.d.attack.die), false, false);
@@ -673,13 +683,15 @@ export function fight(
     }
     if (res === 'avoid') { lose(); return; }
     const critical = res === 'critical';
-    let dmg = rollDiceSpec(rng, big ? big.dice : f.dice, gamble) + flat;
-    if (critical) { dmg *= 2; ct.foeCrits++; }
+    let dmg = rollDiceSpec(rng, big ? big.dice : f.dice, gamble === 1) + flat;
+    if (critical) ct.foeCrits++;
+    const red = gamble === 2 && res !== 'half';
+    dmg *= critical ? (red ? 3 : 2) : (red ? 2 : 1);
     if (res === 'half') dmg = Math.floor(dmg / 2);
     if (has(h, 'rollingWithIt') && h.reaction && dmg > 0) { h.reaction = false; dmg = Math.max(0, dmg - h.d.attrs.might); }
     if (gamble) {
       // A Strong success or natural 20 keeps the chip; any other hit sends it back to the bag.
-      if (lastFoeStrong || critical) { dread.pool++; tally.chips.gmGamblesKept++; } else dread.bag.put(1);
+      if (!pressed && (lastFoeStrong || critical)) { dread.pool += gamble; tally.chips.gmGamblesKept++; } else dread.bag.put(gamble);
     }
     if (dmg >= h.d.grit / 2) ct.bigHits++;
     if (big && dmg > 0) { ct.bigLanded++; ct.bigDamage += dmg; }

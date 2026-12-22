@@ -72,7 +72,16 @@ export interface CombatDef {
   byHand: ByHandRule[]
   targetRolls?: { game: string; is: string; label: string }
   show: Record<string, ShowRule[]>
-  labels: { suits: Record<string, string>; joker: string; extraTurn: string; draw: string; won: Record<string, string> }
+  labels: { suits: Record<string, string>; cards?: CardLabels; joker: string; extraTurn: string; draw: string; won: Record<string, string> }
+}
+
+/** How a card is said and drawn. A rank with no name of its own is said as it is written. */
+export interface CardLabels {
+  /** With `{rank}` and `{suit}` in it. */
+  name: string
+  ranks?: Record<string, string>
+  /** `ink` is the suit's colour on the card's light face, as #rrggbb. */
+  suits: Record<string, { name: string; ink: string }>
 }
 
 /** What the check reads the file against: the version it runs and the GameSet's live properties. */
@@ -201,8 +210,28 @@ export function checkCombat(file: unknown, context: CombatContext, say: Say): vo
       text(r.label, `show.${table}.${n}.label`)
     })
   }
-  const labels = object(file.labels, 'labels', ['suits', 'joker', 'extraTurn', 'draw', 'won'])
+  const labels = object(file.labels, 'labels', ['suits', 'cards', 'joker', 'extraTurn', 'draw', 'won'])
   object(labels.suits, 'labels.suits')
+  if (labels.cards !== undefined) {
+    const cards = object(labels.cards, 'labels.cards', ['name', 'ranks', 'suits'])
+    if (typeof cards.name !== 'string' || !cards.name.includes('{rank}') || !cards.name.includes('{suit}')) say('labels.cards.name', 'is text with {rank} and {suit} in it')
+    const economy = isObject(version.actionEconomy) ? version.actionEconomy : {}
+    const rules = isObject(economy.cards) ? economy.cards : {}
+    const deck = isObject(rules.deck) ? rules.deck : {}
+    const has = (list: 'ranks' | 'suits', id: string) => Array.isArray(deck[list]) && deck[list].includes(id)
+    for (const [rank, name] of Object.entries(object(cards.ranks ?? {}, 'labels.cards.ranks'))) {
+      if (!has('ranks', rank)) say(`labels.cards.ranks.${rank}`, `the deck has no rank "${rank}"`)
+      text(name, `labels.cards.ranks.${rank}`)
+    }
+    const suits = object(cards.suits, 'labels.cards.suits')
+    for (const [suit, raw] of Object.entries(suits)) {
+      if (!has('suits', suit)) say(`labels.cards.suits.${suit}`, `the deck has no suit "${suit}"`)
+      const s = object(raw, `labels.cards.suits.${suit}`, ['name', 'ink'])
+      text(s.name, `labels.cards.suits.${suit}.name`)
+      if (typeof s.ink !== 'string' || !/^#[0-9a-f]{6}$/i.test(s.ink)) say(`labels.cards.suits.${suit}.ink`, 'is a colour, #rrggbb')
+    }
+    for (const suit of Array.isArray(deck.suits) ? deck.suits : []) if (!Object.hasOwn(suits, String(suit))) say(`labels.cards.suits.${String(suit)}`, 'is missing')
+  }
   for (const k of ['joker', 'extraTurn', 'draw']) text(labels[k], `labels.${k}`)
   const won = object(labels.won, 'labels.won')
   for (const side of sides) text(won[String(side)], `labels.won.${String(side)}`)

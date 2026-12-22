@@ -20,9 +20,11 @@ import { navigate } from './nav.ts'
 import { pathFor } from './router.ts'
 import Link from './Link.tsx'
 import { bottomOf } from './engine/tableScreen.ts'
-import FightTracker, { FightBar, FightMoves, HandSummary } from './FightTracker.tsx'
-import LiveTable, { MyLiveRow, MyTokens, TokenSummary } from './LiveTable.tsx'
+import FightTracker, { FightBar, FightMoves } from './FightTracker.tsx'
+import Hand, { HandPeek } from './Hand.tsx'
+import LiveTable, { MyLiveRow } from './LiveTable.tsx'
 import TableScreen from './TableScreen.tsx'
+import { PotPeek, PotStack, TokenPeek, TokenStacks } from './TokenStacks.tsx'
 import TableLog from './TableLog.tsx'
 import PresenceDot from './PresenceDot.tsx'
 import Shell, { LoadState } from './Shell.tsx'
@@ -128,6 +130,7 @@ export function PlayView({ game, table, maps, onChange }: {
   const [unread, setUnread] = useState(false)
   const fight = table.live?.fight
   const has = bottomOf(game, table.live)
+  const own = game.members.find(m => m.mine)?.character?.id
   const mapName = (mapId: string) => maps?.find(m => m.id === mapId)?.name
   return (
     <TableScreen
@@ -150,9 +153,14 @@ export function PlayView({ game, table, maps, onChange }: {
           </>
         ),
       }}
-      bottom={has.fight || has.tokens ? {
-        summary: <>{has.tokens && <TokenSummary game={game} table={table} />}{fight && <HandSummary view={fight} />}</>,
-        content: <>{has.tokens && <MyTokens game={game} table={table} />}{fight && <FightMoves view={fight} table={table} />}</>,
+      bottom={has.fight || has.tokens || has.pot ? {
+        summary: <HandPeek view={fight ?? null} own={own}>{has.tokens && <TokenPeek game={game} table={table} />}{has.pot && <PotPeek table={table} />}</HandPeek>,
+        content: (
+          <>
+            <Hand view={fight ?? null} table={table} own={own}>{has.tokens && <TokenStacks game={game} table={table} />}{has.pot && <PotStack game={game} table={table} />}</Hand>
+            {fight && <FightMoves view={fight} table={table} />}
+          </>
+        ),
       } : undefined}
     />
   )

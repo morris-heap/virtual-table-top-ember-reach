@@ -63,6 +63,7 @@ for (const [who, some] of [['player', sheets.slice(0, 2)], ['gm', sheets.slice(2
 
 const { gameSets } = await load('app/src/engine/gameSets.ts')
 const { generateMap } = await load('app/src/engine/mapGen.ts')
+const { liveDefinition } = await load('api/src/live-props.ts')
 const { newMap } = await load('app/src/engine/mapModel.ts')
 const shipped = data('gamesets/shipped.json').gameSets
 const builtIns = data('gamesets/built-ins.json').adventures
@@ -128,9 +129,18 @@ for (const [index, set] of gameSets().entries()) {
     await send('player', 'POST', `/games/${id}/log`, { text: 'I look around.' })
     const setup = table.fightSetup
     if (!setup?.scene.length) return
-    await send('gm', 'POST', live, {
+    let now = await send('gm', 'POST', live, {
       rev: table.rev, fight: { do: 'start', foes: setup.scene, setup: Object.fromEntries(setup.setup.map(s => [s.game, s.options[0].id])) },
     })
+    const change = async (who, body) => { now = await send(who, 'POST', live, { rev: now.rev, ...body }) }
+    // Everyone holds cards, and the player a card up their sleeve and some tokens, where the GameSet has them.
+    for (const hand of now.fight.can.draw) await change('gm', { fight: { do: 'draw', hand } })
+    const tokens = liveDefinition(set.id).character.find(p => p.type === 'tokens')
+    const id0 = characters.player[0]
+    if (tokens) await change('player', { character: { id: id0, set: { [tokens.id]: Object.fromEntries(tokens.colours.map((c, i) => [c.id, Math.max(0, 3 - i * 2)])) } } })
+    now = await send('player', 'GET', live)
+    const spare = now.fight.can.hold.at(-1)
+    if (spare && now.fight.can.hold.length > 1) await change('player', { fight: { do: 'hold', hand: spare.hand, card: spare.card } })
   })
 }
 for (const who of ['gm', 'player']) await send(who, 'PUT', '/presence')

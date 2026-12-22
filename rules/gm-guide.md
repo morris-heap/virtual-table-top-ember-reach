@@ -1,4 +1,4 @@
-# Emberreach — GM Guide (v0.10)
+# Emberreach — GM Guide (v0.11)
 
 ## 1. The GM's job
 
@@ -21,7 +21,7 @@ make an enemy · hurt yourself (1d6) · give the GM 1 Dread · a foe appears · 
 ## 2. Foe stat blocks
 
 Foes use a small, fixed block. Their numbers are DCs the heroes roll against. **Their damage is dice**, which the
-targeted hero rolls in Storyteller style. It explodes only when you gamble a Dread chip on the attack (core rules §6.8).
+targeted hero rolls in Storyteller style. It explodes only when you gamble a white chip on the attack (core rules §6.8).
 
 ```
 NAME  (Tier: Minion / Standard / Elite / Boss)

@@ -43,3 +43,6 @@
       - textbox "Message to the table":
         - /placeholder: Message the table
       - button "Send" [disabled]
+  - group "Your Dread":
+    - text: Dread
+    - 'button "Dread: 1"'

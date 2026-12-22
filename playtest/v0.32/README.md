@@ -1,4 +1,4 @@
-# Emberreach — Playtest Packet (rules v0.33)
+# Emberreach — Playtest Packet (rules v0.34)
 
 Everything a new group needs to play *The Pocketwarden*, a level 1 one-shot for 1 GM and 3–5 players
 (3–4 hours). Nobody needs to have read the full rules. It's a **paper** packet: the companion app still follows the
@@ -65,5 +65,5 @@ hand and the turn first; leave combos and sleeves until someone holds a pair or 
 This is a **playtest**: every number is provisional, and we want to hear where it breaks. The cards, chips, combos
 and the Pocketwarden's *Inside Out* phase are new and have only been played by the
 [combat simulator](../../tools/combat-sim/README.md), so they need your table most. The packet follows
-[core rules v0.33](../../rules/core-rules.md), the [Spark Catalogue v0.4](../../rules/sparks.md) and
-[GM guide v0.10](../../rules/gm-guide.md). When those change, this packet changes with them.
+[core rules v0.34](../../rules/core-rules.md), the [Spark Catalogue v0.4](../../rules/sparks.md) and
+[GM guide v0.11](../../rules/gm-guide.md). When those change, this packet changes with them.

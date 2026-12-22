@@ -61,16 +61,31 @@
           - listitem:
             - paragraph: Round 1
             - time: Jan 15, 6:00 PM
+          - listitem:
+            - paragraph: "Bram Ashguard rolls 17: 18 · A hand draws 3"
+            - time: Jan 15, 6:00 PM
+          - listitem:
+            - paragraph: A hand draws 1
+            - time: Jan 15, 6:00 PM
+          - listitem:
+            - paragraph: A hand draws 2
+            - time: Jan 15, 6:00 PM
       - textbox "Message to the table":
         - /placeholder: Message the table
       - button "Send" [disabled]
-  - group "Your moves":
-    - button "Draw your cards (Bram Ashguard)"
-    - button "Draw your cards (Bloatmice 1, Bloatmice 2)"
-    - button "Draw your cards (Grubbin 1, Grubbin 2)"
+  - group "Your sleeve": Empty
+  - group "Your Dread":
+    - text: Dread
+    - 'button "Dread: 1"'
+  - group "Your hand":
+    - combobox "Whose cards":
+      - option "Bloatmice 1, Bloatmice 2"
+      - option "Grubbin 1, Grubbin 2 · can play" [selected]
+      - option "Bram Ashguard · can play"
+    - list "Your cards":
+      - listitem:
+        - button "10 of Hearts, ready to play"
+      - listitem:
+        - button "8 of Hearts"
+  - group "Your moves"
   - group: Any time
-  - heading "Your cards" [level=3]
-  - list "Your cards":
-    - listitem: "Bram Ashguard: not drawn yet"
-    - listitem: "Bloatmice 1, Bloatmice 2: not drawn yet"
-    - listitem: "Grubbin 1, Grubbin 2: not drawn yet"

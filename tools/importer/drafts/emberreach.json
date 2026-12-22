@@ -1,8 +1,9 @@
 {
   "gameSet": "emberreach",
-  "version": "0.33.0",
+  "version": "0.33.1",
   "notes": [
-    {"text":"First release of this edition: core rules v0.33, sections 2, 5, 6 and 8, and the Pocketwarden fight. Sparks, Clashes and Oath stories stay with the GM."}
+    {"about":["action.gamble","action.gamble-red","foe.redGambled","effect.dodge"],"text":"The GM now gambles a chip by its colour. White costs 1 Dread and makes the foe's damage dice explode. Red costs 2 and makes its hit a critical, or a critical triple. If the foe misses, you win that chip."},
+    {"about":["effect.dodge","effect.press","foe.pressed"],"text":"After a foe misses, the GM can spend a blue chip, for 3 Dread, to turn the miss into a hit. Nobody wins that chip."}
   ],
   "playedFrom": ["adventure"],
   "gm": "required",
@@ -527,6 +528,8 @@
         "blowDice": {"type":"formula","value":"if(big, '3d8', damageDice)"},
         "blowBonus": {"type":"formula","value":"if(big, 2, damageBonus)"},
         "dreadGambled": {"type":"boolean","default":false,"live":true},
+        "redGambled": {"type":"boolean","default":false,"live":true},
+        "pressed": {"type":"boolean","default":false,"live":true},
         "redeemed": {"type":"boolean","default":false,"live":true}
       },
       "rows": {
@@ -783,6 +786,11 @@
       {"do":"remove","condition":"joker-peril"}
     ],
     "harm": [{"do":"set","property":"grit","value":"max(0, grit - amount)"}],
+    "press": [
+      {"do":"ask","who":"gm","as":"miss","options":["keep","blue"]},
+      {"do":"add","property":"game.dread","value":-3,"when":"miss == 'blue'"},
+      {"do":"set","property":"pressed","value":true,"when":"miss == 'blue'"}
+    ],
     "dodge": [
       {"do":"set","as":"net","value":"plunders + if(called, 1, 0) - perils - if(has(surging), 0, count(wounds, 'attribute', 'grace')) - if(has(stunned), 1, 0) - if(has(blinded), 1, 0) + if(has(actor, shaken), 1, 0)"},
       {"do":"set","as":"net","value":"net + if(bet == 'white', 1, 0)"},
@@ -797,7 +805,9 @@
       {"do":"set","as":"margin","value":"if(gm, 0 - r.margin - 1, r.margin) + swung"},
       {"do":"set","as":"critical","value":"natural == 1"},
       {"do":"set","as":"hit","value":"critical or (natural != 20 and margin < 0)"},
-      {"do":"set","as":"glancing","value":"hit and not critical and margin >= -3"},
+      {"do":"apply","effect":"press","target":"actor","when":"not hit and actor.side == 'foes' and game.dread >= 3"},
+      {"do":"set","as":"hit","value":"hit or actor.pressed"},
+      {"do":"set","as":"glancing","value":"hit and not critical and margin >= -3 and not actor.pressed"},
       {"do":"set","as":"strongFoe","value":"critical or (hit and margin <= -6)"},
       {"do":"set","as":"lift","value":"'keep'"},
       {"do":"ask","who":"player","as":"lift","options":["keep","blue"],"when":"hit and not critical and not glancing and blue > 0"},
@@ -810,15 +820,17 @@
       {"do":"set","as":"hit","value":"hit and clean != 'clean'"},
       {"do":"set","as":"glancing","value":"glancing and clean != 'clean'"},
       {"do":"set","as":"dealt","value":0},
-      {"do":"roll","dice":"actor.blowDice","as":"blow","explode":"actor.dreadGambled","by":"player","when":"hit"},
+      {"do":"roll","dice":"actor.blowDice","as":"blow","explode":"actor.dreadGambled and not actor.redGambled","by":"player","when":"hit"},
       {"do":"set","as":"dealt","value":"blow + actor.blowBonus","when":"hit"},
-      {"do":"set","as":"dealt","value":"dealt * 2","when":"critical"},
+      {"do":"set","as":"dealt","value":"dealt * if(actor.redGambled and not glancing, if(critical, 3, 2), if(critical, 2, 1))","when":"hit"},
       {"do":"set","as":"dealt","value":"floor(dealt / 2)","when":"glancing"},
       {"do":"set","as":"dealt","value":"floor(dealt / 2)","when":"emberkin and actor.cold"},
       {"do":"apply","effect":"damage","amount":"dealt","when":"hit"},
-      {"do":"add","property":"game.dread","value":1,"when":"actor.dreadGambled and strongFoe"},
-      {"do":"apply","effect":"stoke","with":{"want":"'white'"},"when":"actor.dreadGambled and not hit"},
+      {"do":"add","property":"game.dread","value":"if(actor.redGambled, 2, 1)","when":"actor.dreadGambled and strongFoe"},
+      {"do":"apply","effect":"stoke","with":{"want":"if(actor.redGambled, 'red', 'white')"},"when":"actor.dreadGambled and not hit"},
       {"do":"set","target":"actor","property":"dreadGambled","value":false,"when":"actor.dreadGambled"},
+      {"do":"set","target":"actor","property":"redGambled","value":false,"when":"actor.redGambled"},
+      {"do":"set","target":"actor","property":"pressed","value":false,"when":"actor.pressed"},
       {"do":"set","as":"dodged","value":"not hit"},
       {"do":"set","as":"clear","value":"natural == 20 or margin >= 5"},
       {"do":"set","as":"base","value":"if(twoHanded, weapon.twoHandedDie, weapon.die)"},
@@ -2226,6 +2238,12 @@
       "grantedBy": "basic",
       "when": "self.side == 'foes' and game.dread >= 1 and not dreadGambled",
       "steps": [{"do":"add","property":"game.dread","value":-1},{"do":"set","property":"dreadGambled","value":true}]
+    },
+    "gamble-red": {
+      "timing": "any-time",
+      "grantedBy": "basic",
+      "when": "self.side == 'foes' and game.dread >= 2 and not dreadGambled",
+      "steps": [{"do":"add","property":"game.dread","value":-2},{"do":"set","property":"dreadGambled","value":true},{"do":"set","property":"redGambled","value":true}]
     },
     "add-peril": {
       "timing": "any-time",

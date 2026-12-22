@@ -10,7 +10,7 @@ import tokens from '../../../../data/gamesets/emberreach/tokens.json'
 import callings from '../../../../data/gamesets/emberreach/callings.json'
 import creation from '../../../../data/creation.json'
 import pregens from '../../../../data/pregens.json'
-import published from '../../../../data/gamesets/emberreach/versions/0.33.0.json'
+import published from '../../../../data/gamesets/emberreach/versions/0.33.1.json'
 import bestiary from '../../../../data/bestiary.json'
 import { act, newBattle, offers, read, setCondition, setValue } from './battle.ts'
 import { loadGameSet } from './load.ts'
@@ -368,6 +368,42 @@ describe('Dread (§6.8)', () => {
     // A natural 20 on the dodge takes the chip, and Stokes one of its own as a Strong success.
     const missed = gambled(20)
     expect([missed.game.dread, value(missed, 'hero', 'white')]).toEqual([2, 2])
+  })
+
+  const reds = (d20: number, answers: Answer[] = [], ...dice: [number, number][]) => {
+    const state = setValue(engine, fight('foe', { hero: { grit: 100, maxGrit: 100 } }), openSpace, null, 'dread', 5, faces()).state
+    return take(take(state, 'foe', 'gamble-red'), 'foe', 'foe-attack', { target: 'hero', rng: faces([d20, 20], ...dice), answers })
+  }
+
+  it('doubles a hit on a red gamble, triples a critical, and leaves a Glancing hit at half', () => {
+    // A foe that deals 2d4, with both dice on 4: neither explodes.
+    expect(value(reds(2, [], [4, 4], [4, 4]), 'hero', 'grit')).toBe(100 - 16)
+    expect(value(reds(1, [], [4, 4], [4, 4]), 'hero', 'grit')).toBe(100 - 24)
+    expect(value(reds(10, [], [4, 4], [4, 4]), 'hero', 'grit')).toBe(100 - 4)
+    expect(reds(2, [], [4, 4], [4, 4]).game.dread).toBe(5)
+    const missed = reds(20, ['keep'])
+    expect([missed.game.dread, value(missed, 'hero', 'red'), value(missed, 'foe', 'redGambled')]).toEqual([3, 1, false])
+  })
+
+  it('plays on in a fight saved before the red gamble and the blue chip were there', () => {
+    const state = fight('foe', { hero: { grit: 100, maxGrit: 100 } })
+    for (const k of ['redGambled', 'pressed']) delete state.entities[2]!.values[k]
+    expect(value(take(state, 'foe', 'foe-attack', { target: 'hero', rng: faces([2, 20], [3, 4], [3, 4]) }), 'hero', 'grit')).toBe(94)
+  })
+
+  it('asks the GM, after a miss, to spend 3 Dread for a hit', () => {
+    const pressed = (press: string, ...dice: [number, number][]) => {
+      const state = setValue(engine, fight('foe', { hero: { grit: 100, maxGrit: 100 } }), openSpace, null, 'dread', 4, faces()).state
+      return take(state, 'foe', 'foe-attack', { target: 'hero', rng: faces([19, 20], ...dice), answers: [press] })
+    }
+    const hit = pressed('blue', [4, 4], [4, 4])
+    expect([hit.game.dread, value(hit, 'hero', 'grit')]).toEqual([1, 92])
+    expect(value(hit, 'foe', 'pressed')).toBe(false)
+    // The GM is asked, as the foe, never the character's player.
+    const state = setValue(engine, fight('foe'), openSpace, null, 'dread', 3, faces()).state
+    expect(asks(state, 'foe', 'foe-attack', { target: 'hero', rng: faces([19, 20]) })).toMatchObject({ entity: 'foe', options: ['keep', 'blue'] })
+    const kept = pressed('keep')
+    expect([kept.game.dread, value(kept, 'hero', 'grit')]).toEqual([4, 100])
   })
 
   it('gains Dread from a fumble and from Backlash', () => {

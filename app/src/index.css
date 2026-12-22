@@ -755,10 +755,12 @@ main.table .account { flex-wrap: nowrap; }
 .ts-tabs { display: flex; gap: 6px; }
 .ts-tabs button { flex: 1; min-height: 44px; border: 1px solid var(--border); border-radius: 10px; background: var(--panel); color: var(--muted); font-weight: 600; }
 .ts-tabs button[aria-expanded="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
-.ts-hand { max-height: 30vh; overflow: auto; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; display: grid; gap: 12px; }
-.ts-peek { width: 100%; min-height: 44px; display: flex; align-items: center; gap: 12px; padding: 4px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--panel); text-align: left; }
+/* Nothing here clips on a computer, so a card can lift and its menu can open over the stage. */
+.ts-hand { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; display: flex; gap: 12px 20px; }
+.ts-peek { width: 100%; height: 52px; overflow: hidden; touch-action: none; display: flex; align-items: center; gap: 12px; padding: 4px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--panel); text-align: left; }
 .ts-peek > span:not(.caret) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ts-peek .chip-tag, .ts-peek .peek-tokens { flex: none; }
+.ts-peek .chip-tag { align-self: center; }
 .ts-peek .caret { margin-left: auto; }
 /* The log fills its panel instead of having a height of its own. */
 .ts-chat { grid-template-rows: minmax(0, 1fr); align-content: stretch; }
@@ -768,13 +770,8 @@ main.table .account { flex-wrap: nowrap; }
 .ts-dice .dice-result { flex-wrap: wrap; }
 
 .fight-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 20px; padding: 8px 12px; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; }
-.my-tokens { display: grid; gap: 8px; align-content: start; }
 .ts-hand h3 { margin: 0; font-size: .95rem; }
-/* On a computer your tokens sit beside your cards, so both are in view. */
-.ts-wide .ts-hand { display: flex; align-items: flex-start; }
-.ts-wide .ts-hand[hidden] { display: none; }
-.ts-wide .ts-hand > * { flex: 1 1 0; min-width: 0; }
-.ts-wide .ts-hand > .fight { flex-grow: 2; }
+.ts-hand > .fight { flex: 1 1 0; min-width: 0; max-width: 34%; max-height: calc(30vh - 26px); overflow: auto; align-content: start; }
 /* The docked sheet gets the larger share of its column. The tab already names the chat, so the log gets its heading's room. */
 .ts-wide .ts-sheet { flex-grow: 1.3; }
 .ts-wide .ts-chat .panel { padding: 10px; }
@@ -784,7 +781,7 @@ main.table .account { flex-wrap: nowrap; }
 
 /* Small screens: the hand opens upward over the stage from a one-line bar. */
 .ts-side, .ts-phone { gap: 4px; }
-:is(.ts-side, .ts-phone) .ts-hand { position: absolute; left: 0; right: 0; bottom: calc(100% + 4px); max-height: 50vh; max-height: 50dvh; box-shadow: 0 -6px 18px rgba(0, 0, 0, .25); }
+:is(.ts-side, .ts-phone) .ts-hand { position: absolute; left: 0; right: 0; bottom: calc(100% + 4px); max-height: 50vh; max-height: 50dvh; overflow: auto; flex-wrap: wrap; box-shadow: 0 -6px 18px rgba(0, 0, 0, .25); }
 :is(.ts-side, .ts-phone) .fight-bar { flex-wrap: nowrap; overflow-x: auto; white-space: nowrap; padding: 4px 12px; font-size: .9rem; }
 :is(.ts-side, .ts-phone) .panel { padding: 10px; }
 :is(.ts-side, .ts-phone) .chat-foot { display: none; }
@@ -822,3 +819,87 @@ main.table .account { flex-wrap: nowrap; }
 .stage-pieces { position: absolute; z-index: 1; left: 8px; bottom: 8px; max-width: calc(100% - 76px); max-height: calc(100% - 68px); overflow: auto; padding: 0 12px; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; }
 .stage-pieces summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; }
 .stage-pieces[open] { padding-bottom: 12px; }
+
+/* The hand, the sleeve and the token stacks (VTTER-263). A card's face is light in both themes, like a printed one. */
+.card { --w: var(--card-w, 84px); position: relative; display: block; width: var(--w); height: calc(var(--w) * 1.4); border: 1px solid #b9ada0; border-radius: calc(var(--w) * .08); background: #fdfaf4; color: var(--ink, #1d2330); box-shadow: 0 1px 4px rgba(0, 0, 0, .35); line-height: 1; user-select: none; }
+.card.back { border: calc(var(--w) * .05) solid #fdfaf4; background: repeating-linear-gradient(45deg, #7a3216 0 5px, #93401f 5px 10px); }
+.card-corner { position: absolute; top: 5%; left: 6%; min-width: 15%; display: grid; justify-items: center; gap: 1px; font-size: calc(var(--w) * .17); }
+.card-corner b { font-size: 1.15em; letter-spacing: -.05em; }
+.card-corner.end { top: auto; left: auto; bottom: 5%; right: 6%; rotate: 180deg; }
+.card .long { font-size: .7em; }
+.card-pips { position: absolute; inset: 18% 38%; font-size: calc(var(--w) * .19); }
+.card-pips > span { position: absolute; translate: -50% -50%; }
+.card-court { position: absolute; inset: 13% 25%; display: grid; place-content: center; justify-items: center; gap: 4px; border: 1px solid; border-radius: 4px; background: color-mix(in srgb, currentColor 9%, transparent); font-size: calc(var(--w) * .24); }
+.card-court b { font-family: Georgia, 'Times New Roman', serif; font-size: 1.7em; }
+.card.joker .card-court span { font-size: .6em; }
+.card.mini { --w: 32px; height: 40px; border-radius: 4px 4px 0 0; }
+.card.mini .card-corner { position: static; grid-auto-flow: column; justify-content: center; align-items: center; padding-top: 4px; font-size: .82rem; }
+.card.mini.back { border-width: 2px; }
+.card-btn { display: block; padding: 0; border: 0; background: none; border-radius: 8px; }
+
+.tray-label { font-size: .85rem; font-weight: 600; white-space: nowrap; }
+.tray-label .muted { font-weight: 400; }
+.sleeves, .stacks { position: relative; flex: none; display: grid; gap: 6px; align-content: start; }
+.sleeve-row { display: flex; gap: 8px; }
+/* A sleeved card hangs from the edge of the stage with its top out of sight, and drops into view when it can be played. */
+.sleeve { --card-w: 72px; position: relative; width: 76px; height: 104px; padding: 0 2px; overflow: hidden; border-top: 3px solid var(--border); }
+.sleeve .card { translate: 0 -34px; transition: translate .18s ease-out; }
+.sleeve.ready, .sleeve.up { border-color: var(--accent); }
+.sleeve.ready .card, .sleeve.up .card, .sleeve .card-btn:is(:hover, :focus-visible) .card { translate: 0 1px; }
+.sleeve.ready .card { box-shadow: 0 0 0 3px var(--accent); }
+.sleeve.empty { border: 1px dashed var(--border); border-radius: 8px; }
+.sleeve .play-now { position: absolute; left: 0; right: 0; bottom: 0; padding: 0; font-size: .85rem; }
+.play-now, .card-menu .main { background: var(--accent); border-color: var(--accent); color: #1a0d06; font-weight: 700; }
+
+.stack-row { display: flex; gap: 4px; }
+.stack { min-width: 56px; min-height: 80px; display: grid; align-content: end; justify-items: center; gap: 4px; padding: 4px; border: 1px solid transparent; border-radius: 10px; background: none; font-size: .8rem; }
+.stack[aria-expanded="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.stack:disabled { opacity: 1; }
+/* The pot is a number, not colours, so its discs are the app's own. */
+.pot { --disc: var(--accent); --disc-ink: #1a0d06; }
+.discs { display: flex; flex-direction: column-reverse; align-items: center; }
+.discs i { width: 36px; height: 20px; border-radius: 50%; background: radial-gradient(closest-side, var(--disc) 62%, transparent 64%), repeating-conic-gradient(var(--disc-ink) 0 14deg, var(--disc) 14deg 60deg); border: 1px solid var(--disc-ink); box-shadow: 0 3px 0 -1px var(--disc-ink); }
+.discs i + i { margin-bottom: -12px; }
+.discs i.none { background: none; border: 1px dashed var(--muted); box-shadow: none; }
+
+.fan-area { position: relative; flex: 2 1 0; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 20px; }
+.fan-area:focus { outline: none; }
+.fan-area > p { margin: 0; }
+.hand-pick { max-width: 180px; min-height: 44px; font: inherit; color: inherit; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 0 8px; }
+.fan { list-style: none; margin: 0; padding: 0 0 8px; display: flex; justify-content: center; max-width: 100%; min-width: 0; }
+.fan li { flex: 0 1 calc(var(--card-w, 84px) * .8); min-width: 34px; translate: 0 var(--drop); rotate: var(--turn); transform-origin: 50% 130%; transition: translate .15s ease-out; }
+.fan li:last-child { flex: none; }
+.fan li:is(:hover, :focus-within, .up) { translate: 0 calc(var(--drop) - 12px); z-index: 1; }
+.fan li.ready .card { box-shadow: 0 0 0 3px var(--accent), 0 1px 6px rgba(0, 0, 0, .4); }
+.draw-pile { display: flex; align-items: center; gap: 14px; padding: 4px 16px 4px 4px; border: 1px solid var(--accent); border-radius: 12px; background: var(--accent-soft); font-weight: 600; }
+
+/* What opens from a card or a stack: over the stage's edge on a computer, at the top of the hand on a small screen. */
+.tray-pop { position: absolute; z-index: 5; bottom: calc(100% + 16px); display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 14px; background: var(--panel); border: 1px solid var(--accent); border-radius: 12px; box-shadow: 0 4px 18px rgba(0, 0, 0, .4); }
+.tray-pop:focus { outline: none; }
+.card-menu { width: max-content; max-width: min(640px, 70vw); }
+.fan-area .card-menu { left: 50%; translate: -50% 0; }
+.stacks .tray-pop { left: 0; width: 380px; max-height: 55vh; overflow: auto; }
+.token-actions.tray-pop p { width: 100%; margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.token-actions.tray-pop :is(button, select) { margin: 0; min-height: 44px; max-width: 100%; padding: 6px 12px; font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; }
+.token-actions.tray-pop .pop-close { margin-left: auto; width: 44px; padding: 0; border: 0; background: none; font-size: 1.4rem; line-height: 1; }
+
+.peek-cards, .peek-tokens { display: flex; gap: 3px; align-items: center; }
+.ts-peek .peek-cards { align-self: flex-end; overflow: visible; translate: 0 6px; }
+.peek-cards.ready { translate: 0 0; }
+.peek-cards.ready .card { box-shadow: 0 0 0 2px var(--accent); }
+.peek-tokens .discs { flex-direction: row; }
+.peek-tokens .discs i { width: 20px; height: 20px; }
+.peek-tokens .discs i + i { margin: 0 0 0 -10px; }
+
+/* On a small screen the hand scrolls, so what opens takes a line of its own at its top. */
+:is(.ts-side, .ts-phone) .ts-hand { padding: 14px 10px 10px; }
+:is(.ts-side, .ts-phone) .ts-hand > .fight { flex: 1 1 100%; max-width: none; max-height: none; }
+:is(.ts-side, .ts-phone) .tray-pop { position: static; flex: 1 1 100%; width: 100%; max-width: none; max-height: none; translate: none; box-shadow: none; }
+:is(.ts-side, .ts-phone) :is(.sleeves, .stacks):has(.tray-pop) { flex: 1 1 100%; }
+.ts-side { --card-w: 72px; }
+/* An upright phone: the fan has the full width, with the sleeve and stacks under it and your moves last. */
+.ts-phone { --card-w: 92px; }
+.ts-phone .fan-area { order: -1; flex: 1 1 100%; }
+.ts-phone .stacks { flex: 1; }
+.ts-phone .stack-row { justify-content: space-around; }
+@media (prefers-reduced-motion: reduce) { .sleeve .card, .fan li { transition: none; } }

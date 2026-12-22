@@ -1,0 +1,65 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+  - heading "Game in play (Emberreach)" [level=1]
+  - link "Game settings":
+    - /url: /games/00000000-0000-4000-8000-000000000009/settings
+  - button
+  - group "Turn": "Your move Round 1 · Dread: 1 · GM style: Storyteller: characters dodge"
+  - region "Stage":
+    - combobox "On the stage":
+      - option "Nothing"
+      - 'option "Map: The first map" [selected]'
+    - figure "The first map":
+      - img "Hex map, 30 by 30"
+      - group "Zoom":
+        - button "Zoom in": +
+        - button "Zoom out": −
+        - button "Fit"
+      - group: Tokens (1)
+      - text: The first map
+  - group "Panels":
+    - button "Sheet"
+    - button "Chat"
+    - button "Dice"
+    - button "Table"
+  - button "Put away" [expanded]
+  - group "Your sleeve": Empty
+  - group "Your Dread":
+    - text: Dread
+    - 'button "Dread: 1" [expanded]'
+    - group "Dread actions":
+      - paragraph:
+        - text: Dread
+        - button "Lower Dread": −
+        - text: "1"
+        - button "Raise Dread": +
+        - button "Close": ×
+      - paragraph:
+        - text: Gamble on a foe's attack
+        - combobox "Gamble on a foe's attack":
+          - 'option "White: 1 Dread" [selected]'
+          - 'option "Red: 2 Dread"'
+          - 'option "Blue: 3 Dread"'
+        - 'combobox "Gamble on a foe''s attack: target"':
+          - 'option "Target: no one" [selected]'
+          - 'option "Target: Bram Ashguard"'
+        - 'button "Foe hit strongly: keep it"'
+        - 'button "Foe hit: back to the bag"'
+        - button "Foe missed"
+        - text: The attack's damage dice explode. If the foe misses, the targeted character wins this chip.
+      - paragraph:
+        - button "Start a session"
+        - 'button "Villain beaten: win the pot" [disabled]'
+  - group "Your hand":
+    - combobox "Whose cards":
+      - option "Bloatmice 1, Bloatmice 2"
+      - option "Grubbin 1, Grubbin 2 · can play" [selected]
+      - option "Bram Ashguard · can play"
+    - list "Your cards":
+      - listitem:
+        - button "10 of Hearts, ready to play"
+      - listitem:
+        - button "8 of Hearts"
+  - group "Your moves"
+  - group: Any time

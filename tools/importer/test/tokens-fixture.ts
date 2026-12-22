@@ -8,7 +8,7 @@ export const madeUp = () => ({
     spend: { label: 'Call in', items: [{ id: 'aid', cost: 2, effect: 'Someone helps' }] },
     bet: { label: 'Wager', spendLabel: 'use', results: { won: 'Paid', rode: 'Paid twice', lost: 'Gone' }, colours: { brass: { text: 'Double it' } } },
     allIn: { label: 'Everything', min: 2, text: 'All of it', results: { won: 'yes', lost: 'no' } },
-    gamble: { label: 'Press', cost: 1, colour: 'brass', text: 'Push it', results: { kept: 'kept', hit: 'back', missed: 'given' } },
+    gamble: { label: 'Press', spendLabel: 'use', results: { kept: 'kept', hit: 'back', missed: 'given' }, colours: { jade: { text: 'Push it' }, brass: { text: 'Undo a dodge', spendOnly: true } } },
     menu: { label: 'Seal', items: [] as { id: string; label: string; text: string }[] },
     villainMenu: { label: 'Their seal', items: [] },
     loot: { label: 'Collect' }, session: { label: 'Muster' },

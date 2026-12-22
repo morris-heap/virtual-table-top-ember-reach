@@ -52,9 +52,10 @@ async function record(page, file) {
 }
 
 /** Presses each button or tab in turn. Returns the first one that isn't there, if any. */
-async function press(page, names) {
-  for (const name of names) {
-    const target = page.getByRole('button', { name, exact: true }).or(page.getByRole('tab', { name, exact: true })).first()
+async function press(page, clicks) {
+  for (const click of clicks) {
+    const { css, name } = typeof click === 'string' ? { name: click } : click
+    const target = css ? page.locator(css).first() : page.getByRole('button', { name, exact: true }).or(page.getByRole('tab', { name, exact: true })).first()
     try {
       await target.click({ timeout: CLICK_MS })
     } catch {

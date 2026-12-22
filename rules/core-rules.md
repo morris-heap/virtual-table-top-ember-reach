@@ -1,4 +1,4 @@
-# Emberreach — Core Rules (v0.33)
+# Emberreach — Core Rules (v0.34)
 
 > First pass. All numbers are placeholders until playtesting.
 
@@ -589,7 +589,7 @@ Mental attacks roll **d20 + (Will DC − 10)** vs **12 + Will**.
   An area attack makes **one roll for every hero in the area**.
 - **Swarms:** Minions act in groups of 3–6 as a single **swarm** that makes **one attack per round**
   (see the GM guide). A swarm attacks you once, not once per Minion.
-- **Foe damage is dice** (the GM guide converts it). It explodes only when the GM gambles Dread on the attack (§6.8).
+- **Foe damage is dice** (the GM guide converts it). It explodes only when the GM gambles a white chip on the attack (§6.8).
   In Storyteller style, the targeted hero rolls it.
 
 ### 6.6 Grit, Wounds, and going Down
@@ -694,10 +694,22 @@ loses on a bet** (its worth in Dread). The GM spends it to:
 - Bring in **reinforcements** (2 Dread)
 - Give a Boss **one extra turn** this round, at the end of the round (3 Dread)
 - Add a Peril to a hero's Test (1 Dread, once per Test, but the GM must narrate why)
-- **Gamble** 1 Dread on a foe's attack: its damage dice explode. If the attack hits with a Strong success or a natural 20,
-  the GM keeps the chip; any other hit returns it to the bag. In Storyteller style, a foe's Strong success is the hero
-  missing the dodge by 6 or more (§6.5). **If it misses,** the targeted hero wins the chip. At their
-  cap, it goes to a teammate below the cap; if the whole crew is capped, back to the bag.
+- **Gamble a chip** on a foe's attack (below)
+
+**The GM's gamble.** The GM names a colour and pays that chip's worth in Dread. One white or red chip an attack, named
+before the roll.
+
+| Chip | Dread | On a foe's attack |
+|---|:---:|---|
+| White | 1 | The hit's damage dice explode (§6.4) |
+| Red | 2 | A hit becomes a critical (double damage), and a critical deals triple. A Glancing hit stays half |
+| Blue | 3 | *(spend, don't gamble)* After a miss, turn it into a hit. Nobody wins this chip |
+
+- **A Strong success or a natural 20:** the GM keeps the chip, and its Dread. In Storyteller style, a foe's Strong
+  success is the hero missing the dodge by 6 or more (§6.5).
+- **Any other hit:** the chip goes back to the bag.
+- **A miss:** the targeted hero wins **that chip**. At their cap, it goes to a teammate below the cap; if the whole crew
+  is capped, back to the bag.
 
 **Beating a villain wins the pot.** When the heroes defeat the villain of an adventure, the chips they lost into the pot
 come back as loot. Share them out, up to each hero's cap, and return the rest to the bag.

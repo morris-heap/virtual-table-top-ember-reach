@@ -211,3 +211,17 @@ test('betting every swing loses chips to the GM; never betting loses none', () =
   const cost = every.chipsLostToBets / every.bets;
   assert.ok(cost > 0.4 && cost < 0.8, `${cost}`);
 });
+
+test('the GM gambles only the colours it is told to, paying each one\'s worth (§6.8)', () => {
+  const spent = (gambles: 'white' | 'red' | 'all') => {
+    const rng = makeRng(3); const tally = newTally();
+    for (let i = 0; i < 200; i++) {
+      runFight(pick('bram', 'vesh', 'tally', 'tamsin'), [{ id: 'pocketwarden', count: 1 }], bestiary, V032, rng, { heatPolicy: 'none', dreadPolicy: 'spend', dreadReserve: 0, gambles } as FightOptions, tally);
+    }
+    return tally.dreadSpent;
+  };
+  const white = spent('white'); const red = spent('red'); const all = spent('all');
+  assert.ok(white.Gamble > 0 && white['Red gamble'] === undefined);
+  assert.ok(red['Red gamble'] > 0 && red['Red gamble'] % 2 === 0 && red['Blue chip'] === undefined);
+  assert.ok(all['Blue chip'] > 0 && all['Blue chip'] % 3 === 0);
+});

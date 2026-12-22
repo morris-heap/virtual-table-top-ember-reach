@@ -15,7 +15,7 @@
   - link "Game settings":
     - /url: /games/00000000-0000-4000-8000-000000000009/settings
   - button "Robin Hart"
-  - group "Turn": "Your move Round 1 · Dread: 1 · GM style: Storyteller: characters dodge"
+  - group "Turn": "Round 1 · Dread: 1 · GM style: Storyteller: characters dodge"
   - region "Stage":
     - figure "The first map":
       - img "Hex map, 30 by 30"
@@ -166,27 +166,20 @@
       - button "Expand the tray to fill the window": Expand
     - region "Dice result":
       - paragraph: Throw the dice to see each result and the total.
-  - text: White
-  - button "Lower Bram Ashguard Chips white" [disabled]: −
-  - text: "0"
-  - button "Raise Bram Ashguard Chips white": +
-  - text: Red
-  - button "Lower Bram Ashguard Chips red" [disabled]: −
-  - text: "0"
-  - button "Raise Bram Ashguard Chips red": +
-  - text: Blue
-  - button "Lower Bram Ashguard Chips blue" [disabled]: −
-  - text: "0"
-  - button "Raise Bram Ashguard Chips blue": +
-  - text: Mythic
-  - button "Lower Bram Ashguard Chips mythic" [disabled]: −
-  - text: "0"
-  - button "Raise Bram Ashguard Chips mythic": +
-  - text: 0 of 6 chips · worth 0 Heat
-  - group: "Bram Ashguard: chips actions"
-  - group "Your moves":
-    - button "Draw your cards"
+  - group "Your sleeve":
+    - button "Peek at the card up your sleeve"
+    - button "Play now"
+  - group "Your chips":
+    - text: Chips 4 / 6 · 5 Heat
+    - 'button "White: 3"'
+    - 'button "Red: 1"'
+    - 'button "Blue: 0"'
+    - 'button "Mythic: 0"'
+  - group "Your hand":
+    - list "Your cards":
+      - listitem:
+        - button "7 of Hearts"
+      - listitem:
+        - button "3 of Hearts"
+  - group "Your moves"
   - group: Any time
-  - heading "Your cards" [level=3]
-  - list "Your cards":
-    - listitem: "Bram Ashguard: not drawn yet"

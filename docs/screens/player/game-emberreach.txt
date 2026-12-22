@@ -92,21 +92,9 @@
       - textbox "Message to the table":
         - /placeholder: Message the table
       - button "Send" [disabled]
-  - text: White
-  - button "Lower Bram Ashguard Chips white" [disabled]: −
-  - text: "0"
-  - button "Raise Bram Ashguard Chips white": +
-  - text: Red
-  - button "Lower Bram Ashguard Chips red" [disabled]: −
-  - text: "0"
-  - button "Raise Bram Ashguard Chips red": +
-  - text: Blue
-  - button "Lower Bram Ashguard Chips blue" [disabled]: −
-  - text: "0"
-  - button "Raise Bram Ashguard Chips blue": +
-  - text: Mythic
-  - button "Lower Bram Ashguard Chips mythic" [disabled]: −
-  - text: "0"
-  - button "Raise Bram Ashguard Chips mythic": +
-  - text: 0 of 6 chips · worth 0 Heat
-  - group: "Bram Ashguard: chips actions"
+  - group "Your chips":
+    - text: Chips 0 / 6 · 0 Heat
+    - 'button "White: 0"'
+    - 'button "Red: 0"'
+    - 'button "Blue: 0"'
+    - 'button "Mythic: 0"'

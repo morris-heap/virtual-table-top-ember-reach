@@ -22,7 +22,7 @@ in `app/`, then `npx wrangler deploy`); `.github/workflows/app.yml` checks pull 
   what it hasn't built. **The engine names no game**: `app/src/slice/gameset.test.ts` fails if a word of Fissionbreak's
   GameSet appears in it, so keep game words in `app/src/slice/` and the GameSet file.
   The **Emberreach slice** (`/slice/emberreach`, VTTER-155, also linked from the Test roller) plays the Pocketwarden boss
-  fight the same way, from `data/gamesets/emberreach/versions/0.33.0.json`, made from `tools/importer/drafts/emberreach.json`
+  fight the same way, from `data/gamesets/emberreach/versions/0.33.1.json`, made from `tools/importer/drafts/emberreach.json`
   with `turns.json` folded in. Which GameSets have a slice is `slices` in `data/app.json`.
   The top bar links Home, Characters, Adventures and Friends. Routes are a pure table in `app/src/router.ts` (hand-rolled, no router library), and `/` must stay Home because
   it is the Cognito redirect. Calls to the API go through `app/src/api/client.ts` and never send a user id.
@@ -59,6 +59,8 @@ in `app/`, then `npx wrangler deploy`); `.github/workflows/app.yml` checks pull 
   has its rules (three layouts: `wide`, `side`, `phone`), and `PlayView` in `GamePage.tsx` fills it. It fills the window and the
   page never scrolls, only panels do. A piece the Game's GameSet doesn't have isn't rendered. Whatever is staged fills `.stage`.
   Members, invites and Delete Game are at `/games/<id>/settings`, the same page component, so the live connection carries over.
+  Along the bottom, `Hand.tsx` (sleeve and fanned cards) and `TokenStacks.tsx` (VTTER-263) offer only what the API's view allows. A
+  rule about what a card may do goes in the table engine, never there. `Card.tsx` draws any deck from the GameSet's ranks, suits and `labels.cards`.
 - Commands (run in `app/`): `npm install`, `npm run dev`, `npm test`, `npm run lint`, `npm run build`.
   **Run test, lint and build before you commit app changes.** `npm run sim` reruns `rules/fissionbreak.md` §10 at full
   size through the table engine (minutes; `SIM_SCALE=0.1` for a tenth) and prints the time per request.

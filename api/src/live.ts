@@ -248,7 +248,7 @@ function parseTokenAction(t: Record<string, unknown>, gameSet: string): TokenAct
     }
     case 'allIn': return { action: t.action, characterId: uuid(t.characterId), result: one(t.result, ['won', 'lost'] as const, 'tokens.result') }
     case 'gamble': return {
-      action: t.action, result: one(t.result, GAMBLE_RESULTS, 'tokens.result'),
+      action: t.action, colour: word(t.colour, 'tokens.colour'), result: one(t.result, GAMBLE_RESULTS, 'tokens.result'),
       ...(t.characterId === undefined || t.characterId === null ? {} : { characterId: uuid(t.characterId) }),
     }
     case 'villain': return { action: t.action, id: word(t.id, 'tokens.id') }
