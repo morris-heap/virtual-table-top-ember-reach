@@ -154,6 +154,8 @@ export function useLiveTable(gameId: string, onRoster: () => void): LiveTable {
       while (pending.current.length > 0 && rev.current !== null) {
         try {
           show(await gamesApi.changeLive(gameId, rev.current, pending.current[0]))
+          // Your own throw is in the log by now: read it without waiting to be told, which needs the socket.
+          if ('dice' in pending.current[0]) setLogTick(n => n + 1)
           pending.current = pending.current.slice(1)
           tries = 0
           setError(null)

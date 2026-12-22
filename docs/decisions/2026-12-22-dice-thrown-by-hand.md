@@ -6,7 +6,8 @@
 1. **Any member may throw dice freely** at any time, in a fight or out of one. A free throw applies no rule and changes no
    value. It lands on every member's stage and is written in the table log as a free roll, with its dice and their total.
 2. **Which dice there are is the GameSet's**, in its `table` section. A GameSet with none has no tray.
-3. **The GM's free throw is the GM's alone** until they show the table, like the GM's other dice. It is logged when shown. A solo
+3. **The GM's free throw is the GM's alone** until they show the table, like the GM's other dice. It is in the GM's own log at once,
+   marked as only theirs, and in everyone's when shown (amended 2026-12-22, VTTER-303). A solo
    Game has nobody to keep it from.
 4. **Dice can be thrown by hand:** grab them on the stage with a mouse or a finger and fling them. They leave the hand the way it
    was moving, as hard as it was moving.

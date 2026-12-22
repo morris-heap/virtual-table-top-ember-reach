@@ -17,6 +17,8 @@ export interface LogRecord {
   text: string
   createdAt: string
   hidden: boolean
+  /** For the GM alone, such as dice they haven't shown. The handler never sends one to anyone else. */
+  gmOnly?: true
 }
 
 export interface LogEntryView {
@@ -27,6 +29,7 @@ export interface LogEntryView {
   text: string
   createdAt: string
   hidden?: true
+  gmOnly?: true
 }
 
 /** Built field by field so no Cognito id rides along. A hidden message's text reaches only the GM. */
@@ -34,6 +37,7 @@ export function toLogView(e: LogRecord, me: string, gm: boolean): LogEntryView {
   return {
     id: e.id, type: e.type, mine: e.from === me, author: e.author, text: e.hidden && !gm ? '' : e.text, createdAt: e.createdAt,
     ...(e.hidden ? { hidden: true as const } : {}),
+    ...(e.gmOnly ? { gmOnly: true as const } : {}),
   }
 }
 

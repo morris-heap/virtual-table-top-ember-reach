@@ -360,6 +360,15 @@ describe('useLiveTable', () => {
     expect(result.current.error).toMatch(/same moment/)
   })
 
+  it('reads the log again after your own throw, without waiting for the socket', async () => {
+    const { result } = renderHook(() => useLiveTable('g1', () => {}))
+    await settle()
+    const before = result.current.logTick
+    api.changeLive.mockResolvedValue(view({ rev: 2 }))
+    await act(async () => { await result.current.change({ dice: { throw: { d6: 1 } } }) })
+    expect(result.current.logTick).toBe(before + 1)
+  })
+
   it('shows a change at once, before the API answers', async () => {
     const { result } = renderHook(() => useLiveTable('g1', () => {}))
     await settle()

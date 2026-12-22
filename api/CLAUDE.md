@@ -58,7 +58,8 @@ through GitHub OIDC (role `emberreach-github-deploy`, environment `aws`).
   **The table log** (VTTER-88, [ADR 0010](../docs/adr/0010-friend-chat.md)) is one item per entry (`ownerId: table#<gmId>#<gameId>`,
   `id: log#<ISO>#<hex>`, `kind: log`, `ttl`): members' messages and what `/games/:id/live` changed. `/games/:id/log` goes
   through the member pointer; only the GM hides a message, and its text then reaches only the GM. **Every member reads an
-  event, so it never names a scene or anything GM-only.** An entry leaves only through `toLogView`, never its `from`. A
+  event, so it never names a scene or anything GM-only**, except one stored as `gmOnly` (the GM's own dice), which the route
+  sends to the GM alone. An entry leaves only through `toLogView`, never its `from`. A
   GameSet words what a rising value logs with `logGain` on a live property. A failed log write never fails the change.
   **Tokens** on the stage map (VTTER-112) are the item's `places`, by map id (`api/src/live-pieces.ts`, shared movement
   and range in `app/src/engine/pieces.ts`, which the API imports, so `api.yml` watches `app/src/engine`). A player moves

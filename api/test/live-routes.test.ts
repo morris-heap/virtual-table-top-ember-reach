@@ -111,16 +111,20 @@ function world({ socketUrl = SOCKET as string | null } = {}) {
   let logSeq = 0
   let logFull = false
   let logBroken = false
+  let logPage = 50
   const entries = (gm: string, id: string) => logged.get(`${gm}/${id}`) ?? []
-  const append = async (gm: string, id: string, type: LogRecord['type'], from: string, author: string, text: string) => {
+  const append = async (gm: string, id: string, type: LogRecord['type'], from: string, author: string, text: string, gmOnly = false) => {
     if (logBroken) throw new Error('the log is down')
     const at = new Date(Date.UTC(2026, 11, 19, 12, 0, logSeq++)).toISOString()
-    const record = { id: `${at}#abcdef01`, type, from, author, text, createdAt: at, hidden: false }
+    const record = { id: `${at}#abcdef01`, type, from, author, text, createdAt: at, hidden: false, ...(gmOnly ? { gmOnly: true as const } : {}) }
     logged.set(`${gm}/${id}`, [...entries(gm, id), record])
     return record
   }
   const logStore: LogStore = {
-    list: async (gm, id, before) => ({ entries: entries(gm, id).filter(e => !before || e.id < before), hasMore: false }),
+    list: async (gm, id, before) => {
+      const all = entries(gm, id).filter(e => !before || e.id < before)
+      return { entries: all.slice(-logPage), hasMore: all.length > logPage }
+    },
     send: async (gm, id, from, author, text) => (logFull ? null : append(gm, id, 'message', from, author, text)),
     add: append,
     setHidden: async (gm, id, entryId, hidden) => {
@@ -151,7 +155,7 @@ function world({ socketUrl = SOCKET as string | null } = {}) {
     call, games, states, tickets, nudges, characters, pointers, chosen, addGame, writeBacks, profiles,
     characterSaves: () => characterSaves, race: () => { raceOnNextSave = true },
     logLines: (id = G1) => entries(GM, id).map(e => e.text),
-    fillLog: () => { logFull = true }, breakLog: () => { logBroken = true },
+    pageLog: (size: number) => { logPage = size }, fillLog: () => { logFull = true }, breakLog: () => { logBroken = true },
     deps,
   }
 }
@@ -973,12 +977,28 @@ describe('POST /games/:id/live: dice thrown freely (VTTER-266)', () => {
     const ana = await w.call('GET', `/games/${G1}/live`, ANA)
     expect(ana.body.throws).toEqual([])
     expect(ana.body.lastChange.what).toBe('Dice were thrown')
-    expect(w.logLines()).toEqual([])
+    // It is in the GM's own log at once, and nobody else is sent it or told that the log changed.
+    const log = async (who: string) => (await w.call('GET', `/games/${G1}/log`, who)).body.entries
+    expect(await log(GM)).toMatchObject([{ text: 'The GM: free roll, 1d20: 1', gmOnly: true }])
+    for (const who of [ANA, BEN]) expect(await log(who)).toEqual([])
+    expect(w.nudges.filter(n => n.message.type === 'log').map(n => n.memberIds)).toEqual([[GM]])
     expect((await post(w, ANA, 1, { share: 1 })).status).toBe(403)
     expect((await post(w, GM, 1, { share: 1 })).status).toBe(200)
     expect(await throws(w, ANA)).toMatchObject([{ n: 1, total: 1, rolls: [{ who: 'The GM' }] }])
-    expect(w.logLines()).toEqual(['The GM: free roll, 1d20: 1'])
+    for (const who of [ANA, BEN]) expect(await log(who)).toMatchObject([{ text: 'The GM: free roll, 1d20: 1' }])
+    expect((await log(ANA))[0].gmOnly).toBeUndefined()
     expect((await post(w, GM, 2, { share: 1 })).status).toBe(400)
+  })
+
+  it('gives a player the page before when the newest holds only the GM\'s own rolls', async () => {
+    const w = world()
+    w.pageLog(2)
+    await w.call('POST', `/games/${G1}/log`, ANA, { text: 'hello' })
+    for (let rev = 0; rev < 5; rev++) await post(w, GM, rev, { throw: { d6: 1 } })
+    const { body } = await w.call('GET', `/games/${G1}/log`, ANA)
+    expect(body.entries.map((e: { text: string }) => e.text)).toEqual(['hello'])
+    expect(body.hasMore).toBe(false)
+    expect((await w.call('GET', `/games/${G1}/log`, GM)).body.entries).toHaveLength(2)
   })
 
   it('keeps only the newest throws, through changes that have nothing to do with them', async () => {

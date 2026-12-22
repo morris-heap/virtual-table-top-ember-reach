@@ -124,6 +124,7 @@ export default function TableLog({ gameId, isGm, tick, open = true, onUnread }: 
             >
               {m.type === 'message' && <span className="chat-who">{m.mine ? 'You' : m.author}</span>}
               <p className="chat-text">{m.hidden && !m.text ? 'Hidden by the Game Master' : m.text}</p>
+              {m.gmOnly && <span className="muted">Only you see this </span>}
               <time dateTime={m.createdAt}>{when(m.createdAt)}</time>
               {isGm && m.type === 'message' && (
                 <span>

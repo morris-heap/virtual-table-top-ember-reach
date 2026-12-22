@@ -239,6 +239,8 @@ export interface LogEntry {
   text: string
   createdAt: string
   hidden?: boolean
+  /** Only the GM is sent this entry, such as a roll they haven't shown. */
+  gmOnly?: boolean
 }
 
 export interface LogPage {

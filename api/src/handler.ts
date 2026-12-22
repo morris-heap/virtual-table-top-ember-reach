@@ -198,7 +198,7 @@ export interface LogStore {
   list(gmId: string, gameId: string, before?: string): Promise<{ entries: LogRecord[]; hasMore: boolean }>
   /** A member's message, or null when the sender is over the per-minute cap. */
   send(gmId: string, gameId: string, from: string, author: string, text: string): Promise<LogRecord | null>
-  add(gmId: string, gameId: string, type: LogEntryType, from: string, author: string, text: string): Promise<LogRecord>
+  add(gmId: string, gameId: string, type: LogEntryType, from: string, author: string, text: string, gmOnly?: boolean): Promise<LogRecord>
   /** Null when there is no such message. */
   setHidden(gmId: string, gameId: string, id: string, hidden: boolean): Promise<LogRecord | null>
 }
@@ -555,12 +555,15 @@ const cryptoRng = () => crypto.getRandomValues(new Uint32Array(1))[0]! / 2 ** 32
 /** The name the table log shows: the display name, or the public player ID for someone without one. */
 const logName = (p: ProfileRecord) => p.displayName || p.playerId
 
-/** Record what happened at the table. Like a nudge, a failure never fails the change that was already saved. */
-async function logEvents(deps: Deps, game: GameRecord, userId: string, author: ProfileRecord, lines: string[]) {
+/**
+ * Record what happened at the table. Like a nudge, a failure never fails the change that was already saved. `gmOnly` lines
+ * are for the GM alone, and nobody else is told that the log changed.
+ */
+async function logEvents(deps: Deps, game: GameRecord, userId: string, author: ProfileRecord, lines: string[], gmOnly = false) {
   if (!deps.log || !lines.length) return
   try {
-    for (const line of lines) await deps.log.add(game.ownerId, game.id, 'event', userId, logName(author), line)
-    await nudge(deps, game.id, game.memberIds, { type: 'log' })
+    for (const line of lines) await deps.log.add(game.ownerId, game.id, 'event', userId, logName(author), line, gmOnly)
+    await nudge(deps, game.id, gmOnly ? [game.ownerId] : game.memberIds, { type: 'log' })
   } catch (err) {
     console.error('Table log failed', err)
   }
@@ -590,8 +593,14 @@ async function logRoute(req: Request, game: GameRecord, owner: string, deps: Dep
   if (req.method === 'GET') {
     const before = new URL(req.url).searchParams.get('before')
     if (before !== null && !isMessageId(before)) throw new HttpError(400, 'That is not a message id')
-    const page = await log.list(game.ownerId, game.id, before ?? undefined)
-    return json({ entries: page.entries.map(e => toLogView(e, owner, gm)), hasMore: page.hasMore }, 200, cors)
+    let page = await log.list(game.ownerId, game.id, before ?? undefined)
+    let entries = gm ? page.entries : page.entries.filter(e => !e.gmOnly)
+    // A page that held nothing but the GM's own lines gives a player no entry to page back from, so read on past it.
+    while (!entries.length && page.hasMore) {
+      page = await log.list(game.ownerId, game.id, page.entries[0]!.id)
+      entries = page.entries.filter(e => !e.gmOnly)
+    }
+    return json({ entries: entries.map(e => toLogView(e, owner, gm)), hasMore: page.hasMore }, 200, cors)
   }
   if (req.method !== 'POST') throw new HttpError(405, 'Method not allowed')
   const text = parseMessage(await readJson(req))
@@ -931,6 +940,8 @@ async function liveRoute(req: Request, game: GameRecord, sub: 'ticket' | 'end' |
   let tokenLine: string | undefined
   // What the table log records of this change (VTTER-88).
   let events: string[] = []
+  // The same, for the GM's log alone.
+  let gmEvents: string[] = []
   let fightWhat: string | undefined
   if (change.kind === 'fight') {
     try {
@@ -964,8 +975,9 @@ async function liveRoute(req: Request, game: GameRecord, sub: 'ticket' | 'end' |
       const who = characters.find(h => h.memberId === owner)?.sheet.name ?? (secret ? 'The GM' : logName(await deps.profiles.getOrCreate(owner)))
       const thrown = throwDice(current.rev + 1, owner, who, dice.dice, secret, live.rng ?? cryptoRng)
       next.throws = [...kept, thrown].slice(-KEPT_THROWS)
-      // The GM's goes in the log once they show it.
-      if (!secret) events = [throwLine(thrown)]
+      // The GM's is in their own log at once, and in everyone's when they show it.
+      if (secret) gmEvents = [throwLine(thrown)]
+      else events = [throwLine(thrown)]
     }
   } else if (change.kind === 'table') {
     if (!gm) throw new HttpError(403, 'Only the Game Master sets the table\'s values')
@@ -1074,6 +1086,7 @@ async function liveRoute(req: Request, game: GameRecord, sub: 'ticket' | 'end' |
   }
   await nudge(deps, game.id, game.memberIds, { type: 'changed', rev: next.rev })
   await logEvents(deps, game, owner, me, events)
+  await logEvents(deps, game, owner, me, gmEvents, true)
   return json(await liveView(next, game, characters, owner, deps), 200, cors)
 }
 
