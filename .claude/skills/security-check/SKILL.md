@@ -71,7 +71,7 @@ new field added to one without a decision about who sees it, is a finding.
 | Live table | `live.ts`, `/games/:id/live` | The scene's name, an entry's `memberId` or `start` |
 | Dice thrown freely | `throwsView` | Who by (`by`), the GM's throw before they show it |
 | Fight | `fightViewFor` | A foe's cards or GM-only values, a target number or margin, someone else's question, `owners`, a request's `by` |
-| Table log | `toLogView` | `from`, a hidden message's text, a scene or anything GM-only |
+| Table log | `toLogView` | `from`, a hidden message's text, a `gmOnly` entry, a scene or anything GM-only |
 | Chat message | `{ id, mine, text, createdAt }` | `from`, the partition key |
 | Saga | the friend view in `saga.ts` | An unshared or deleted adventure's id or title; a `mythosId` whose Mythos isn't shared |
 | Mythos | `friendMythosView` | An entry's `gmNotes` |

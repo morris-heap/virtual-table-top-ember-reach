@@ -27,6 +27,14 @@ describe('TableLog', () => {
     expect(screen.queryByRole('button', { name: 'Hide' })).toBeNull()
   })
 
+  it('marks an entry only the GM is sent', async () => {
+    api.log.mockResolvedValue({ entries: [entry(1, { type: 'event', text: 'A roll', gmOnly: true }), entry(2, { type: 'event', text: 'Another' })], hasMore: false })
+    render(<TableLog gameId="g1" isGm tick={0} />)
+    await settle()
+    expect(screen.getAllByText(/Only you see this/)).toHaveLength(1)
+    expect(screen.getByText('A roll').parentElement).toHaveTextContent('Only you see this')
+  })
+
   it('reads again when the tick moves, and tells a player a message was hidden', async () => {
     api.log.mockResolvedValueOnce({ entries: [entry(1)], hasMore: false })
       .mockResolvedValue({ entries: [entry(1, { text: '', hidden: true })], hasMore: false })

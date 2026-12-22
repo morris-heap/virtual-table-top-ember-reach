@@ -26,6 +26,17 @@ describe('DynamoLogStore', () => {
     })
   })
 
+  it('keeps an entry that is for the GM alone marked, and marks no other', async () => {
+    ddb.on(UpdateCommand).resolves({})
+    expect(await log.add('gm', 'g1', 'event', 'gm', 'Gil', 'A roll', true)).toMatchObject({ gmOnly: true })
+    const input = ddb.commandCalls(UpdateCommand)[0].args[0].input
+    expect(input.UpdateExpression).toContain('#gmOnly = :g')
+    expect(input.ExpressionAttributeNames!['#gmOnly']).toBe('gmOnly')
+    expect(input.ExpressionAttributeValues![':g']).toBe(true)
+    ddb.on(QueryCommand).resolves({ Items: [{ id: 'log#2', entry: 'event', from: 'gm', text: 'A roll', gmOnly: true }, { id: 'log#1', entry: 'event', from: 'ana', text: 't' }] })
+    expect((await log.list('gm', 'g1')).entries.map(e => e.gmOnly)).toEqual([undefined, true])
+  })
+
   it('writes no message once the sender is over the cap', async () => {
     ddb.on(UpdateCommand).rejects(conditionFailed())
     expect(await log.send('gm', 'g1', 'ana', 'Ana', 'hi')).toBeNull()
