@@ -1,6 +1,7 @@
 // The Quick picks tab (VTTER-300): settle something without dice. It works on this device only, and changes no character
-// or Game. The rules are in engine/quickPicks.ts.
-import { useState } from 'react'
+// or Game. The rules are in engine/quickPicks.ts. A result is fixed at once and the page says it to a screen reader; the
+// animations are only CSS (index.css), which hides it from sight until they end.
+import { useState, type CSSProperties } from 'react'
 import { CardFace } from './Card.tsx'
 import { Choice, OwnList } from './QuickOwn.tsx'
 import { Roulette, Spinner } from './QuickWheel.tsx'
@@ -10,6 +11,9 @@ import {
   throwHand, tossCoin, type CoinSide, type DeckKind, type HandSign, type Outcome, type QuickCard,
 } from './engine/quickPicks.ts'
 import { useSavedText } from './useSavedText.ts'
+
+/** When a thing starts to move, and when its result shows. */
+const after = (ms: number) => ({ '--after': `${ms}ms` }) as CSSProperties
 
 const capital = (word: string) => word[0]!.toUpperCase() + word.slice(1)
 
@@ -30,8 +34,10 @@ function CoinToss() {
       <div className="qp-result" role="status" aria-label="Coin result">
         {/* The key makes each toss a new coin, so it spins again when it lands the same way up. */}
         {last
-          ? <><span key={tosses} className={`coin ${last}`} aria-hidden="true">{last[0]!.toUpperCase()}</span>
-            <div><b className="qp-say">{capital(last)}</b><p className="muted">Heads {count.heads} · Tails {count.tails}</p></div></>
+          ? <><span key={tosses} className="coin" aria-hidden="true">
+            <span className={`coin-turn ${last}`}><span className="coin-face heads">H</span><span className="coin-face tails">T</span></span>
+          </span>
+            <div key={`say-${tosses}`} className="qp-reveal" style={after(1100)}><b className="qp-say">{capital(last)}</b><p className="muted">Heads {count.heads} · Tails {count.tails}</p></div></>
           : <p className="muted">Call it, then toss.</p>}
       </div>
       <button type="button" className="roll" onClick={toss}>Toss the coin</button>
@@ -45,6 +51,7 @@ const SAY: Record<Outcome, string> = { win: 'You win', lose: 'You lose', draw: '
 function RockPaperScissors() {
   const [round, setRound] = useState<{ mine: HandSign; theirs: HandSign; outcome: Outcome } | null>(null)
   const [score, setScore] = useState({ win: 0, lose: 0, draw: 0 })
+  const rounds = score.win + score.lose + score.draw
 
   function play(mine: HandSign) {
     const theirs = throwHand()
@@ -58,8 +65,12 @@ function RockPaperScissors() {
       <h2>Rock paper scissors</h2>
       <div className="qp-result" role="status" aria-label="Hands result">
         {round
-          ? <><span className="qp-hands" aria-hidden="true">{SIGNS[round.mine]} {SIGNS[round.theirs]}</span>
-            <div>
+          ? <><span key={rounds} className="qp-hands" aria-hidden="true">
+            {[round.mine, round.theirs].map((hand, i) => (
+              <span key={i} className="qp-hand"><span className="qp-fist">{SIGNS.rock}</span><span className="qp-reveal" style={after(1000)}>{SIGNS[hand]}</span></span>
+            ))}
+          </span>
+            <div key={`say-${rounds}`} className="qp-reveal" style={after(1100)}>
               <b className="qp-say">{SAY[round.outcome]}</b>
               <p>You threw {round.mine}, the app threw {round.theirs}.
                 {round.outcome !== 'draw' && ` ${BEATS[round.outcome === 'win' ? round.mine : round.theirs].how}.`}</p>
@@ -76,12 +87,16 @@ function RockPaperScissors() {
   )
 }
 
+/** Between one straw being pulled and the next. */
+const PULL_MS = 150
+
 function Straws() {
   // Every name typed is kept, so lowering the count and raising it again loses none.
   const [names, setNames] = useState<string[]>(() => Array<string>(MAX_PEOPLE).fill(''))
   const [people, setPeople] = useState(4)
   const [short, setShort] = useState(1)
   const [straws, setStraws] = useState<boolean[] | null>(null)
+  const [draws, setDraws] = useState(0)
   const nameOf = (i: number) => names[i]!.trim() || `Person ${i + 1}`
   const picked = straws?.flatMap((s, i) => (s ? [nameOf(i)] : [])) ?? []
 
@@ -100,24 +115,26 @@ function Straws() {
       </div>
       <ul className="straws">
         {names.slice(0, people).map((name, i) => (
-          <li key={i} className={straws?.[i] ? 'short' : undefined}>
+          <li key={i} className={straws?.[i] ? 'short' : undefined} style={after(i * PULL_MS)}>
             <input value={name} maxLength={40} placeholder={`Person ${i + 1}`} aria-label={`Name of person ${i + 1}`}
               onChange={e => setNames(all => all.map((n, at) => (at === i ? e.target.value : n)))} />
-            <span className="straw-slot" aria-hidden="true">{straws && <span className="straw" />}</span>
+            <span className="straw-slot" aria-hidden="true">{straws && <span key={draws} className="straw" />}</span>
           </li>
         ))}
       </ul>
       <div className="qp-result" role="status" aria-label="Straws result">
         {straws
-          ? <div><b className="qp-say">{picked.join(', ')}</b><p className="muted">drew {picked.length === 1 ? 'the short straw' : 'the short straws'}.</p></div>
+          ? <div key={draws} className="qp-reveal" style={after(people * PULL_MS + 400)}><b className="qp-say">{picked.join(', ')}</b><p className="muted">drew {picked.length === 1 ? 'the short straw' : 'the short straws'}.</p></div>
           : <p className="muted">Names are optional. Everyone is as likely to draw short.</p>}
       </div>
-      <button type="button" className="roll" onClick={() => setStraws(drawStraws(people, short))}>Draw straws</button>
+      <button type="button" className="roll" onClick={() => { setStraws(drawStraws(people, short)); setDraws(d => d + 1) }}>Draw straws</button>
     </section>
   )
 }
 
 const MAX_DRAW = 10
+/** Between one card being dealt and the next. */
+const DEAL_MS = 180
 const DECKS: Record<DeckKind, string> = { 52: '52 cards', 54: '54, with jokers', own: 'Your own' }
 
 function Cards() {
@@ -151,11 +168,16 @@ function Cards() {
         <div>
           {drawn.length > 0 && <>
             <div className="qp-cards">
-              {drawn.map(card => (card.own
-                ? <span key={card.id} className="card own" aria-hidden="true">{card.name}</span>
-                : <CardFace key={card.id} labels={PLAIN_DECK} card={card.id} />))}
+              {drawn.map((card, i) => (
+                <span key={card.id} className="dealt" style={after(i * DEAL_MS)} aria-hidden="true">
+                  <span className="dealt-front">
+                    {card.own ? <span className="card own">{card.name}</span> : <CardFace labels={PLAIN_DECK} card={card.id} />}
+                  </span>
+                  <span className="dealt-back"><CardFace labels={PLAIN_DECK} card={null} /></span>
+                </span>
+              ))}
             </div>
-            <p><b>{drawn.map(card => card.name).join(', ')}</b></p>
+            <p key={deck.length} className="qp-reveal" style={after(drawn.length * DEAL_MS + 500)}><b>{drawn.map(card => card.name).join(', ')}</b></p>
           </>}
           <p className="muted">
             {unwritten ? 'Write some cards to draw from.'

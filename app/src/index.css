@@ -531,14 +531,36 @@ textarea.cs-in { resize: vertical; }
 .qp-throws .btn { padding: 8px 4px; font-weight: 600; }
 .qp-cards { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
 .qp-shuffle { align-self: end; }
-.coin { flex: none; display: grid; place-items: center; width: 72px; height: 72px; border-radius: 50%; border: 4px double #7a5a08; background: #e3b341; color: #4a3605; font: 800 2rem/1 Georgia, 'Times New Roman', serif; animation: coin-spin .6s ease-out; }
-.coin.tails { background: #c9ccd1; border-color: #6b7078; color: #33373d; }
-@keyframes coin-spin { from { transform: translateY(-24px) rotateX(1080deg); } to { transform: none; } }
+.qp-reveal { animation: qp-reveal .25s ease-out var(--after, 0s) backwards; }
+@keyframes qp-reveal { from { opacity: 0; } }
+/* A coin has both faces and turns over in the air, so what shows on the way is real. */
+.coin { flex: none; width: 72px; height: 72px; perspective: 500px; animation: coin-throw 1.1s; }
+.coin-turn { position: relative; display: block; width: 100%; height: 100%; transform-style: preserve-3d; --end: 0deg; transform: rotateX(var(--end)); animation: coin-turn 1.1s cubic-bezier(.25, .5, .5, 1); }
+.coin-turn.tails { --end: 180deg; }
+.coin-face { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 50%; border: 4px double #7a5a08; background: #e3b341; color: #4a3605; font: 800 2rem/1 Georgia, 'Times New Roman', serif; backface-visibility: hidden; }
+.coin-face.tails { background: #c9ccd1; border-color: #6b7078; color: #33373d; transform: rotateX(180deg); }
+@keyframes coin-turn { from { transform: rotateX(calc(var(--end) - 1800deg)); } }
+@keyframes coin-throw { 0% { transform: none; animation-timing-function: ease-out; } 40% { transform: translateY(-46px) scale(1.25); animation-timing-function: ease-in; } 88% { transform: none; } 94% { transform: translateY(-5px); } }
+/* Two fists shake three times, then open. */
+.qp-hand { position: relative; display: inline-block; }
+.qp-hand + .qp-hand { margin-left: 10px; }
+.qp-hand > span { display: inline-block; }
+.qp-fist { position: absolute; inset: 0; opacity: 0; transform-origin: 50% 100%; animation: fist 1s ease-in-out; }
+@keyframes fist { 0%, 33%, 66%, 99% { opacity: 1; transform: none; } 16%, 50%, 83% { opacity: 1; transform: translateY(-16px) rotate(-14deg); } 100% { opacity: 0; } }
+/* A card slides in face down, then turns over. */
+.dealt { position: relative; display: block; perspective: 700px; animation: deal .3s ease-out var(--after) backwards; }
+.dealt-front, .dealt-back { display: block; backface-visibility: hidden; }
+.dealt-front { animation: card-front .4s ease-in-out calc(var(--after) + .2s) backwards; }
+.dealt-back { position: absolute; inset: 0; transform: rotateY(180deg); animation: card-back .4s ease-in-out calc(var(--after) + .2s) backwards; }
+@keyframes deal { from { opacity: 0; transform: translate(60px, -40px) rotate(12deg); } }
+@keyframes card-front { from { transform: rotateY(-180deg); } }
+@keyframes card-back { from { transform: rotateY(0deg); } }
 .straws { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .straws li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 12px; }
 .straws input { font: inherit; min-width: 0; min-height: 44px; padding: 6px 10px; color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: 10px; }
-.straws .short input { border-color: var(--accent); background: var(--accent-soft); font-weight: 700; }
-.straw { display: block; height: 10px; border-radius: 5px; background: #d9b45b; transform-origin: left; animation: straw-pull .4s ease-out; }
+.straws .short input { border-color: var(--accent); background: var(--accent-soft); animation: short-name .2s calc(var(--after) + .4s) backwards; }
+@keyframes short-name { from { border-color: var(--border); background: var(--bg); } }
+.straw { display: block; height: 10px; border-radius: 5px; background: #d9b45b; transform-origin: left; animation: straw-pull .4s ease-out var(--after) backwards; }
 .straws .short .straw { width: 35%; background: var(--accent); }
 @keyframes straw-pull { from { transform: scaleX(0); } to { transform: none; } }
 .card.own { display: grid; place-items: center; padding: 6px; border-width: 3px; font-size: .8rem; font-weight: 700; line-height: 1.15; text-align: center; overflow: hidden; overflow-wrap: anywhere; }
@@ -550,7 +572,7 @@ textarea.cs-in { resize: vertical; }
 .wheel-rim { fill: none; stroke: #5b3a24; stroke-width: 5; }
 .wheel-hub { fill: #5b3a24; stroke: #e3c98a; stroke-width: 1; }
 .wheel-pointer { fill: #f2c14e; stroke: #2a2420; stroke-width: .8; }
-@media (prefers-reduced-motion: reduce) { .coin, .straw { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .quick-picks * { animation: none !important; } }
 
 /* Expanded tray: fills the window (VTTER-79) */
 .tray.expanded { position: fixed; inset: 0; z-index: 100; border: 0; border-radius: 0; background: #2b1d13; }
