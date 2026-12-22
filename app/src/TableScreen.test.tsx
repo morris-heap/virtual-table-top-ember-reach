@@ -1,0 +1,234 @@
+// A Game's table screen (VTTER-259): what is where in each mode, for a player and the GM, how panels open and close, and
+// that a GameSet with no cards, tokens or fights leaves nothing behind.
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { readLiveDefinition, registerLiveDefinition } from '../../api/src/live-props.ts'
+import { tokensDefinition } from '../../api/src/tokens.ts'
+import { gamesApi } from './api/client.ts'
+import type { FightView, Game, LiveView, LogEntry } from './api/types.ts'
+import { DEFAULT_GAME_SET } from './engine/gameSets.ts'
+import { PHONE, SHORT } from './engine/tableScreen.ts'
+import type { LiveTable } from './useLiveTable.ts'
+
+vi.mock('./maps/StageMap.tsx', () => ({ default: () => <p>The staged map</p> }))
+vi.mock('./dice/DiceTray.tsx', () => ({ default: ({ active }: { active: boolean }) => <p>Dice {active ? 'on' : 'off'}</p> }))
+vi.mock('./api/client.ts', () => ({
+  gamesApi: { log: vi.fn() }, friendsApi: { list: vi.fn(async () => ({ friends: [] })) }, mapsApi: {}, profileApi: {}, ApiError: class extends Error {},
+}))
+vi.mock('./characters/current.ts', () => ({ characters: { list: vi.fn(async () => []) }, characterRepository: () => ({}) }))
+
+const { GameSettings, PlayView } = await import('./GamePage.tsx')
+const log = vi.mocked(gamesApi.log)
+
+/** Which media queries match: an upright phone, a phone on its side, or neither. */
+let matching: string[] = []
+const listeners = new Set<() => void>()
+const resize = (...queries: string[]) => act(() => { matching = queries; listeners.forEach(f => f()) })
+
+beforeEach(() => {
+  matching = []
+  log.mockResolvedValue({ entries: [], hasMore: false })
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    get matches() { return matching.includes(query) },
+    addEventListener: (_: string, f: () => void) => listeners.add(f), removeEventListener: (_: string, f: () => void) => listeners.delete(f),
+  }))
+})
+afterEach(() => { cleanup(); listeners.clear(); vi.unstubAllGlobals() })
+
+const info = { title: 'The Cold Bell', summary: 'A bell rings.', levelMin: 1, levelMax: 2 }
+const game = (role: 'gm' | 'player', gameSet = DEFAULT_GAME_SET): Game => ({
+  id: 'g1', name: 'Friday', gameSet, role, solo: false, visibility: 'private', listed: false, adventure: { source: 'own', id: 'a' }, adventureInfo: info,
+  adventureContent: null, members: [
+    { playerId: 'P1', displayName: 'Ana', role, mine: true, character: role === 'player' ? { id: 'c1', name: 'Ash', level: 1 } : null },
+    { playerId: 'P2', displayName: 'Ben', role: 'player', mine: false, character: { id: 'c2', name: 'Bryn', level: 1 } },
+  ],
+} as unknown as Game)
+const live = (patch: Partial<LiveView> = {}): LiveView => ({
+  rev: 1, gameSet: DEFAULT_GAME_SET, table: {}, canSetTable: false, stage: { map: false, rev: 0 }, lastChange: null, fight: null,
+  characters: [{ characterId: 'c1', canEdit: true, max: {}, state: {} }, { characterId: 'c2', canEdit: false, max: {}, state: {} }], ...patch,
+})
+const fight: FightView = {
+  round: 2, over: null, sides: ['us', 'them'], entities: [{ id: 'c1', name: 'Ash', side: 'us', inPlay: true, mine: true, active: false, conditions: [], values: [] }],
+  hands: [
+    { key: 'c1', side: 'us', names: 'Ash', mine: true, drawn: true, cards: ['7:x'], sleeved: [], jokers: 0 },
+    { key: 'foe', side: 'them', names: 'Wolf', mine: false, drawn: true, cards: [null], sleeved: [], jokers: 0 },
+  ],
+  playing: [], active: null, waiting: null, game: [], byHand: [], conditions: [], log: [],
+  can: { draw: [], play: [{ hand: 'c1', card: '7:x', sleeved: false }], combos: [], begin: [], bonus: [], endTurn: false, finish: false, extra: [], endRound: false, actions: [], pass: [], hold: [], joker: [] },
+  labels: { joker: 'Joker', draw: 'Draw', suits: { x: '×' } } as unknown as FightView['labels'],
+}
+const table = (view: LiveView, patch: Partial<LiveTable> = {}): LiveTable => ({ live: view, error: null, connected: true, busy: false, logTick: 0, change: vi.fn(async () => {}), end: vi.fn(async () => null), ...patch })
+const view = (g: Game, t: LiveTable) => <PlayView game={g} table={t} maps={null} onChange={() => {}} />
+const settle = () => act(async () => {})
+async function open(g: Game, l: LiveView) {
+  const r = render(view(g, table(l)))
+  await settle()
+  return { ...r, show: async (next: LiveView, patch?: Partial<LiveTable>) => { r.rerender(view(g, table(next, patch))); await settle() } }
+}
+const tab = (name: string) => within(screen.getByRole('group', { name: 'Panels' })).getByRole('button', { name: new RegExp(`^${name}`) })
+const panel = (name: string) => screen.queryByRole('group', { name })
+const turn = () => screen.queryByRole('group', { name: 'Turn' })
+const tokens = tokensDefinition(DEFAULT_GAME_SET)!.prop
+
+describe.each(['player', 'gm'] as const)('each mode, for a %s', role => {
+  it('exploring: the map, the docked sheet and the chat, with no turn bar or hand', async () => {
+    await open(game(role), live({ stage: { map: true, rev: 1 } }))
+    expect(screen.getByRole('region', { name: 'Stage' })).toHaveTextContent('The staged map')
+    expect(panel('Sheet')).toBeVisible()
+    expect(panel('Chat')).toBeVisible()
+    expect(turn()).toBeNull()
+    expect(screen.queryByText('Your cards')).toBeNull()
+  })
+
+  it('nothing staged: the same, with the placeholder', async () => {
+    await open(game(role), live())
+    expect(screen.getByRole('region', { name: 'Stage' })).toHaveTextContent('Nothing is on the stage.')
+    expect(panel('Sheet')).toBeVisible()
+  })
+
+  it('a fight adds the turn bar and the hand, and they go when it ends', async () => {
+    const { show } = await open(game(role), live())
+    fireEvent.click(tab('Table'))
+    await show(live({ fight }))
+    expect(turn()).toHaveTextContent('Round 2')
+    expect(screen.getByRole('button', { name: /^Play 7×/ })).toBeVisible()
+    expect(panel('Table')).toHaveTextContent('Wolf: a face-down card')
+    expect(panel('Table')).toBeVisible()
+    await show(live())
+    expect(turn()).toBeNull()
+    expect(panel('Table')).toBeVisible()
+  })
+})
+
+describe('who gets what', () => {
+  it("puts a player's own character in Sheet and everyone else's in Table", async () => {
+    await open(game('player'), live())
+    fireEvent.click(tab('Table'))
+    expect(panel('Sheet')).toHaveTextContent('Ash')
+    expect(panel('Table')).toHaveTextContent('Bryn')
+    expect(within(panel('Table')!).queryByText('Ash')).toBeNull()
+  })
+
+  it('gives only the GM the picker for the stage', async () => {
+    await open(game('player'), live())
+    expect(screen.queryByRole('combobox', { name: 'On the stage' })).toBeNull()
+    cleanup()
+    await open(game('gm'), live())
+    expect(screen.getByRole('combobox', { name: 'On the stage' })).toBeVisible()
+  })
+
+  it('keeps your tokens along the bottom outside a fight, and gives none to someone with no character', async () => {
+    const { container } = await open(game('player'), live())
+    expect(container.querySelector('.ts-bottom')).toHaveTextContent(tokens.colours[0].label)
+    cleanup()
+    expect((await open(game('gm'), live())).container.querySelector('.ts-bottom')).toBeNull()
+  })
+
+  it('moves members, invites and Delete Game to the settings', async () => {
+    await open(game('gm'), live())
+    expect(screen.queryByRole('button', { name: 'Delete Game' })).toBeNull()
+    cleanup()
+    render(<GameSettings game={game('gm')} myPlayerId="P1" onChange={() => {}} onGone={() => {}} />)
+    await settle()
+    for (const name of ['Delete Game', 'Invite', 'Remove']) expect(screen.getByRole('button', { name })).toBeVisible()
+    cleanup()
+    render(<GameSettings game={game('player')} myPlayerId="P1" onChange={() => {}} onGone={() => {}} />)
+    expect(screen.getByRole('button', { name: 'Leave' })).toBeVisible()
+    expect(screen.queryByRole('button', { name: 'Delete Game' })).toBeNull()
+  })
+})
+
+describe('an upright phone', () => {
+  it('starts with no panel, and has one open at a time', async () => {
+    matching = [PHONE]
+    await open(game('player'), live())
+    for (const p of ['Sheet', 'Chat', 'Dice', 'Table']) expect(panel(p)).toBeNull()
+    fireEvent.click(tab('Sheet'))
+    expect(panel('Sheet')).toBeVisible()
+    fireEvent.click(tab('Dice'))
+    expect(await screen.findByText('Dice on')).toBeVisible()
+    expect(panel('Sheet')).toBeNull()
+    fireEvent.click(tab('Dice'))
+    expect(panel('Dice')).toBeNull()
+    expect(screen.getByText('Dice off')).not.toBeVisible()
+  })
+
+  it('moves the focus into a panel, and back to its tab on Escape or Close', async () => {
+    matching = [PHONE]
+    await open(game('player'), live())
+    fireEvent.click(tab('Chat'))
+    expect(panel('Chat')).toHaveFocus()
+    expect(tab('Chat')).toHaveAttribute('aria-expanded', 'true')
+    fireEvent.keyDown(panel('Chat')!, { key: 'Escape' })
+    expect(panel('Chat')).toBeNull()
+    expect(tab('Chat')).toHaveFocus()
+    fireEvent.click(tab('Table'))
+    fireEvent.click(screen.getByRole('button', { name: 'Close panel' }))
+    expect(tab('Table')).toHaveFocus()
+  })
+
+  it('opens the hand from a bar that says when it is your move, in place of a panel', async () => {
+    matching = [PHONE]
+    await open(game('player'), live({ fight }))
+    const peek = screen.getByRole('button', { name: /Cards: 7×.*Your move/ })
+    expect(screen.queryByRole('button', { name: /^Play 7×/ })).toBeNull()
+    expect(turn()).toHaveTextContent('Your move')
+    fireEvent.click(tab('Chat'))
+    fireEvent.click(peek)
+    expect(screen.getByRole('button', { name: /^Play 7×/ })).toBeVisible()
+    expect(panel('Chat')).toBeNull()
+  })
+
+  it('keeps the open panel and its draft when the phone turns on its side', async () => {
+    matching = [PHONE]
+    await open(game('player'), live())
+    fireEvent.click(tab('Chat'))
+    fireEvent.change(screen.getByLabelText('Message to the table'), { target: { value: 'half a tho' } })
+    resize(SHORT)
+    expect(panel('Chat')).toBeVisible()
+    expect(screen.getByLabelText('Message to the table')).toHaveValue('half a tho')
+    expect(tab('Sheet')).toBeVisible()
+  })
+})
+
+describe('unread chat', () => {
+  const said = (second: number, patch: Partial<LogEntry> = {}): LogEntry => ({ id: `2026-12-19T12:00:0${second}.000Z#a`, type: 'message', mine: false, author: 'Ben', text: 'hi', createdAt: '2026-12-19T12:00:00.000Z', ...patch })
+  const dot = () => screen.queryByRole('img', { name: 'New messages' })
+
+  it("marks the Chat tab for someone else's message while it is closed, until it opens", async () => {
+    matching = [PHONE]
+    log.mockResolvedValue({ entries: [said(1)], hasMore: false })
+    const { show } = await open(game('player'), live())
+    expect(dot()).toBeNull()
+    log.mockResolvedValue({ entries: [said(1), said(2, { mine: true }), said(3, { type: 'event' })], hasMore: false })
+    await show(live(), { logTick: 1 })
+    expect(dot()).toBeNull()
+    log.mockResolvedValue({ entries: [said(1), said(4)], hasMore: false })
+    await show(live(), { logTick: 2 })
+    expect(tab('Chat')).toContainElement(dot())
+    fireEvent.click(tab('Chat'))
+    expect(dot()).toBeNull()
+    fireEvent.click(tab('Chat'))
+    expect(dot()).toBeNull()
+  })
+})
+
+describe('a made-up GameSet with no cards, tokens or fights', () => {
+  it.each([[[] as string[]], [[PHONE]], [[SHORT]]])('leaves out the turn bar, the hand and the tokens (%s)', async queries => {
+    const undo = registerLiveDefinition(readLiveDefinition('plainset', {
+      leftPlay: { causes: [] }, live: { properties: [{ id: 'hull', label: 'Hull', type: 'count' }] }, table: { properties: [] },
+    }))
+    try {
+      matching = queries
+      const plain = live({ gameSet: 'plainset', fight: undefined, characters: [{ characterId: 'c1', canEdit: true, max: {}, state: { hull: 2 } }] })
+      const { container } = await open(game('player', 'plainset'), plain)
+      expect(container.querySelector('.ts-top, .ts-bottom')).toBeNull()
+      if (queries[0] === PHONE) fireEvent.click(tab('Sheet'))
+      expect(screen.getByLabelText('Ash Hull 2')).toBeVisible()
+      fireEvent.click(tab('Table'))
+      expect(within(panel('Table')!).queryByRole('heading', { name: 'Fight' })).toBeNull()
+    } finally {
+      undo()
+    }
+  })
+})

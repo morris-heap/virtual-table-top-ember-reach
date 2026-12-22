@@ -16,6 +16,7 @@ import { encodeRuns, runsContain } from '../engine/runs.ts'
 import Link from '../Link.tsx'
 import Shell, { LoadState } from '../Shell.tsx'
 import { useLoad } from '../useLoad.ts'
+import { useMedia } from '../useMedia.ts'
 import LayerTree from './LayerTree.tsx'
 import MapCanvas, { type Tool } from './MapCanvas.tsx'
 import PropertyPanel, { SizeSelect, VariantSelect } from './PropertyPanel.tsx'
@@ -31,19 +32,6 @@ const SHAPE_TOOLS: Record<ShapeTool, { label: string; hint: string }> = {
 /** What painting hexes does to a drawn shape, asked before the first stroke. */
 export const DROP_SHAPE = 'Painting hexes removes this object\'s drawn shape. It will be drawn from its hexes. Go on?'
 const HISTORY = 50
-
-function useNarrow(query = '(max-width: 900px)') {
-  const get = () => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia(query).matches
-  const [narrow, setNarrow] = useState(get)
-  useEffect(() => {
-    if (typeof window.matchMedia !== 'function') return
-    const m = window.matchMedia(query)
-    const on = () => setNarrow(m.matches)
-    m.addEventListener?.('change', on)
-    return () => m.removeEventListener?.('change', on)
-  }, [query])
-  return narrow
-}
 
 type SaveState = { status: 'saved' } | { status: 'dirty' } | { status: 'saving' } | { status: 'error'; message: string }
 
@@ -63,7 +51,7 @@ export function Editor({ initial, onSave }: { initial: MapDoc; onSave(map: Omit<
   const [size, setSize] = useState<string | undefined>(undefined)
   const [save, setSave] = useState<SaveState>({ status: 'saved' })
   const [tab, setTab] = useState<'layers' | 'properties'>('layers')
-  const narrow = useNarrow()
+  const narrow = useMedia('(max-width: 900px)')
   // A stroke is many small paints; it goes into the history once, as the map before it started.
   const strokeStart = useRef<MapDoc | null>(null)
   // A stroke the author chose not to make over a drawn shape is ignored until it ends.

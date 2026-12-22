@@ -1,0 +1,50 @@
+// What the table screen shows and where (VTTER-259).
+import { describe, expect, it } from 'vitest'
+import type { FightView } from '../api/types.ts'
+import { firstPanel, layoutOf, tabsOf, yourMove } from './tableScreen.ts'
+
+const nothing: FightView['can'] = {
+  draw: [], play: [], combos: [], begin: [], bonus: [], endTurn: false, finish: false, extra: [], endRound: false,
+  actions: [], pass: [], hold: [], joker: [],
+}
+const fight = (patch: Partial<Pick<FightView, 'over' | 'waiting'>> & { can?: Partial<FightView['can']> }) =>
+  yourMove({ over: null, waiting: null, ...patch, can: { ...nothing, ...patch.can } })
+
+describe('the layout', () => {
+  it('goes by width first, then height', () => {
+    expect([layoutOf(false, false), layoutOf(false, true), layoutOf(true, false), layoutOf(true, true)]).toEqual(['wide', 'side', 'phone', 'phone'])
+  })
+
+  it('docks the sheet on a computer, and gives it a tab anywhere smaller', () => {
+    expect(tabsOf('wide').map(t => t.id)).toEqual(['chat', 'dice', 'table'])
+    expect(tabsOf('side').map(t => t.id)).toEqual(['sheet', 'chat', 'dice', 'table'])
+    expect(tabsOf('phone')).toEqual(tabsOf('side'))
+  })
+
+  it('starts an upright phone with nothing over the stage', () => {
+    expect([firstPanel('wide'), firstPanel('side'), firstPanel('phone')]).toEqual(['chat', 'sheet', null])
+  })
+})
+
+describe('yourMove', () => {
+  const act = (anyTime: boolean) => ({ actions: [{ entity: 'a', action: 'x', label: 'X', targets: null, many: false, anyTime }] })
+
+  it('is true when there is a card to draw or play, or a turn to take or end', () => {
+    expect(fight({ can: { draw: ['a'] } })).toBe(true)
+    expect(fight({ can: { play: [{ hand: 'a', card: '1:x', sleeved: false }] } })).toBe(true)
+    expect(fight({ can: { endTurn: true } })).toBe(true)
+    expect(fight({ can: act(false) })).toBe(true)
+  })
+
+  it('is false for what can be done on anyone\'s turn, and once the fight is over', () => {
+    expect(fight({})).toBe(false)
+    expect(fight({ can: act(true) })).toBe(false)
+    expect(fight({ can: { play: [{ hand: 'a', card: '1:x', sleeved: true }] } })).toBe(false)
+    expect(fight({ over: { winner: null, text: 'Over' }, can: { draw: ['a'] } })).toBe(false)
+  })
+
+  it('follows who the table is waiting for', () => {
+    expect(fight({ waiting: { kind: 'roll', label: 'Roll', text: '', cancel: false } })).toBe(true)
+    expect(fight({ waiting: { kind: 'other', text: 'Waiting for Ben', cancel: false }, can: { draw: ['a'] } })).toBe(false)
+  })
+})

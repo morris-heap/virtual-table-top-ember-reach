@@ -1,4 +1,6 @@
-// One Game (VTTER-72): its adventure, who is at the table, and the GM's controls (invite, public or private, delete).
+// One Game (VTTER-72), in two views on one live connection. The table (VTTER-259) is what people play on: the stage in the
+// middle, with the sheet, chat, dice, fight and live table around it (TableScreen.tsx). The settings view, at
+// /games/<id>/settings, has who is at the table and the GM's controls (invite, public or private, delete).
 // Anyone who is not in the Game sees a Join button: it works for a public Game and is refused for a private one.
 import { lazy, Suspense, useState, type FormEvent } from 'react'
 import { ApiError, friendsApi, gamesApi, mapsApi, profileApi } from './api/client.ts'
@@ -15,9 +17,12 @@ import { cleanPlayerId, gameLink, GAME_LIMITS, memberName, partyWarning } from '
 import { DEFAULT_GAME_SET } from './engine/gameSets.ts'
 import { withOnline } from './engine/presence.ts'
 import { navigate } from './nav.ts'
+import { pathFor } from './router.ts'
 import Link from './Link.tsx'
-import FightTracker from './FightTracker.tsx'
-import LiveTable from './LiveTable.tsx'
+import { bottomOf } from './engine/tableScreen.ts'
+import FightTracker, { FightBar, FightMoves, HandSummary } from './FightTracker.tsx'
+import LiveTable, { MyLiveRow, MyTokens, TokenSummary } from './LiveTable.tsx'
+import TableScreen from './TableScreen.tsx'
 import TableLog from './TableLog.tsx'
 import PresenceDot from './PresenceDot.tsx'
 import Shell, { LoadState } from './Shell.tsx'
@@ -28,6 +33,7 @@ import { PLAYER_ID_EXAMPLE } from './product.ts'
 
 // The canvas is only needed once a map is on the stage, so it stays out of the Game page's own bundle.
 const StageMap = lazy(() => import('./maps/StageMap.tsx'))
+const DiceTray = lazy(() => import('./dice/DiceTray.tsx'))
 
 type Found = { kind: 'game'; game: Game } | { kind: 'outsider' }
 
@@ -87,31 +93,68 @@ export function AdventureBlock({ game, table, mapName }: { game: Game; table: Li
 }
 
 /**
- * The stage (VTTER-222): the map the GM put up, for every member. Moving to a scene puts up that scene's map; the GM can
- * put up another of their maps, or none. The API sends each member the view they may see.
+ * The stage (VTTER-222): what the GM put up, for every member, filling the middle of the table screen. It takes a map now;
+ * an image or slide deck (VTTER-223) fills the same space. Moving to a scene puts up that scene's map; the GM can put up
+ * another of their maps, or none. The API sends each member the view they may see.
  */
-export function StagePanel({ game, table, maps }: { game: Game; table: Live; maps: { id: string; name: string }[] | null }) {
+export function Stage({ game, table, maps }: { game: Game; table: Live; maps: { id: string; name: string }[] | null }) {
   const stage = table.live?.stage
-  if (!stage) return null
   const isGm = game.role === 'gm'
-  if (!isGm && !stage.map) return null
   return (
-    <section className="panel" aria-labelledby="stage-title">
-      <h2 id="stage-title">Stage</h2>
-      {isGm && (
-        <label className="field">
-          <span>On the stage</span>
-          <select value={stage.mapId ?? ''} disabled={table.busy} onChange={e => void table.change({ stage: { sceneId: stage.sceneId ?? null, mapId: e.target.value || null } })}>
-            <option value="">Nothing</option>
-            {stage.mapId && !maps?.some(m => m.id === stage.mapId) && <option value={stage.mapId}>The scene's map</option>}
-            {(maps ?? []).map(m => <option key={m.id} value={m.id}>Map: {m.name || 'Untitled map'}</option>)}
-          </select>
-        </label>
+    <section className="stage" aria-label="Stage">
+      {isGm && stage && (
+        <select
+          className="stage-pick" aria-label="On the stage" value={stage.mapId ?? ''} disabled={table.busy}
+          onChange={e => void table.change({ stage: { sceneId: stage.sceneId ?? null, mapId: e.target.value || null } })}
+        >
+          <option value="">Nothing</option>
+          {stage.mapId && !maps?.some(m => m.id === stage.mapId) && <option value={stage.mapId}>The scene's map</option>}
+          {(maps ?? []).map(m => <option key={m.id} value={m.id}>Map: {m.name || 'Untitled map'}</option>)}
+        </select>
       )}
-      {stage.map
-        ? <Suspense fallback={<p className="muted">Loading the map…</p>}><StageMap gameId={game.id} rev={stage.rev} gm={isGm} pieces={table.live?.pieces} change={table.change} busy={table.busy} error={table.error} /></Suspense>
-        : <p className="muted">Nothing is on the stage.</p>}
+      {stage?.map
+        ? <Suspense fallback={<p className="stage-empty muted">Loading the map…</p>}><StageMap gameId={game.id} rev={stage.rev} gm={isGm} pieces={table.live?.pieces} change={table.change} busy={table.busy} /></Suspense>
+        : <p className="stage-empty muted">{stage ? 'Nothing is on the stage.' : 'Loading the table…'}</p>}
+      {table.error && <p className="notice error stage-error" role="alert">{table.error}</p>}
     </section>
+  )
+}
+
+/** The table people play on. Each piece comes from the Game's GameSet, and one it doesn't have leaves no gap. */
+export function PlayView({ game, table, maps, onChange }: {
+  game: Game; table: Live; maps: { id: string; name: string }[] | null; onChange: (g: Game) => void
+}) {
+  const isGm = game.role === 'gm'
+  const [unread, setUnread] = useState(false)
+  const fight = table.live?.fight
+  const has = bottomOf(game, table.live)
+  const mapName = (mapId: string) => maps?.find(m => m.id === mapId)?.name
+  return (
+    <TableScreen
+      top={fight && <FightBar view={fight} />}
+      stage={<Stage game={game} table={table} maps={maps} />}
+      unread={unread}
+      panels={{
+        sheet: () => <><MyLiveRow game={game} table={table} /><MyCharacter game={game} onChange={onChange} /></>,
+        chat: open => <TableLog gameId={game.id} isGm={isGm} tick={table.logTick} open={open} onUnread={setUnread} />,
+        dice: open => <Suspense fallback={<p className="muted">Loading the dice…</p>}><DiceTray active={open} /></Suspense>,
+        table: () => (
+          <>
+            <FightTracker table={table} isGm={isGm} />
+            <LiveTable game={game} table={table} others />
+            <section className="panel" aria-labelledby="adv-title">
+              <h2 id="adv-title">Adventure</h2>
+              <AdventureBlock game={game} table={table} mapName={mapName} />
+              <p className="muted">Playing the scenes, with Tests, turns and your character, comes in a later release.</p>
+            </section>
+          </>
+        ),
+      }}
+      bottom={has.fight || has.tokens ? {
+        summary: <>{has.tokens && <TokenSummary game={game} table={table} />}{fight && <HandSummary view={fight} />}</>,
+        content: <>{has.tokens && <MyTokens game={game} table={table} />}{fight && <FightMoves view={fight} table={table} />}</>,
+      } : undefined}
+    />
   )
 }
 
@@ -229,7 +272,8 @@ export function InviteFriend({ members, busy, onInvite }: { members: GameMember[
   )
 }
 
-function GameScreen({ game, myPlayerId, onChange, onGone }: {
+/** Everything about a Game that isn't play: who is in it, inviting people, who may join, its name, and deleting it. */
+export function GameSettings({ game, myPlayerId, onChange, onGone }: {
   game: Game; myPlayerId: string; onChange: (g: Game) => void; onGone: () => void
 }) {
   const isGm = game.role === 'gm'
@@ -238,15 +282,6 @@ function GameScreen({ game, myPlayerId, onChange, onGone }: {
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [copied, setCopied] = useState(false)
-
-  // Tell the table this player is here, and keep the dots current (VTTER-73).
-  usePresence(game.id, online => onChange({ ...game, members: withOnline(game.members, online) }))
-
-  // The live table (VTTER-87). When the Game itself changes (someone joins, leaves or picks a character), read it again; a 404
-  // then means this player was removed or the Game was deleted.
-  const table = useLiveTable(game.id, () => {
-    gamesApi.get(game.id).then(onChange).catch(e => { if (e instanceof ApiError && e.status === 404) onGone() })
-  })
 
   async function run(work: () => Promise<void>) {
     setBusy(true)
@@ -284,32 +319,15 @@ function GameScreen({ game, myPlayerId, onChange, onGone }: {
   }
 
   const warning = partyWarning(game.members, game.gameSet)
-  // The GM's maps, to put one on the stage and to name a scene's map (VTTER-222). Only the GM's own maps
-  // can go up, and only those made for this Game's GameSet (VTTER-141).
-  const myMaps = useLoad(() => (isGm ? mapsApi.list().then(r => r.maps.map(m => ({ id: m.id, name: m.name, gameSet: m.gameSet ?? DEFAULT_GAME_SET }))) : Promise.resolve(null)), [isGm])
-  const maps = myMaps.state.status === 'ready' ? myMaps.state.data?.filter(m => m.gameSet === (game.gameSet ?? DEFAULT_GAME_SET)) ?? null : null
-  const mapName = (mapId: string) => maps?.find(m => m.id === mapId)?.name
 
   return (
     <>
       <header>
         <p className="eyebrow">{game.solo ? 'Solo Game' : isGm ? 'Game · you are the Game Master' : 'Game · you are a player'}</p>
-        <h1>{game.name}</h1>
+        <h1>{game.name}: settings</h1>
+        <p><Link to={pathFor({ name: 'game', id: game.id })} className="account-btn">Back to the table</Link></p>
       </header>
 
-      <section className="panel" aria-labelledby="adv-title">
-        <h2 id="adv-title">Adventure</h2>
-        <AdventureBlock game={game} table={table} mapName={mapName} />
-        <p className="muted">Playing the scenes, with Tests, turns and your character, comes in a later release.</p>
-      </section>
-
-      {/* Outside the roster, so a solo Game can bring a character too. */}
-      <MyCharacter game={game} onChange={onChange} />
-
-      <StagePanel game={game} table={table} maps={maps} />
-      <LiveTable game={game} table={table} />
-      <FightTracker table={table} isGm={isGm} />
-      <TableLog gameId={game.id} isGm={isGm} tick={table.logTick} />
       {!game.solo && (
         <section className="panel" aria-labelledby="table-title">
           <h2 id="table-title">At the table</h2>
@@ -424,6 +442,47 @@ function GameScreen({ game, myPlayerId, onChange, onGone }: {
   )
 }
 
+function GameScreen({ auth, settings, game, myPlayerId, onChange, onGone }: {
+  auth: Auth; settings: boolean; game: Game; myPlayerId: string; onChange: (g: Game) => void; onGone: () => void
+}) {
+  const isGm = game.role === 'gm'
+
+  // Tell the table this player is here, and keep the dots current (VTTER-73).
+  usePresence(game.id, online => onChange({ ...game, members: withOnline(game.members, online) }))
+
+  // The live table (VTTER-87). When the Game itself changes (someone joins, leaves or picks a character), read it again; a 404
+  // then means this player was removed or the Game was deleted.
+  const table = useLiveTable(game.id, () => {
+    gamesApi.get(game.id).then(onChange).catch(e => { if (e instanceof ApiError && e.status === 404) onGone() })
+  })
+
+  // The GM's maps, to put one on the stage and to name a scene's map (VTTER-222). Only the GM's own maps
+  // can go up, and only those made for this Game's GameSet (VTTER-141).
+  const myMaps = useLoad(() => (isGm ? mapsApi.list().then(r => r.maps.map(m => ({ id: m.id, name: m.name, gameSet: m.gameSet ?? DEFAULT_GAME_SET }))) : Promise.resolve(null)), [isGm])
+  const maps = myMaps.state.status === 'ready' ? myMaps.state.data?.filter(m => m.gameSet === (game.gameSet ?? DEFAULT_GAME_SET)) ?? null : null
+
+  if (settings) {
+    return (
+      <Shell auth={auth}>
+        <GameSettings game={game} myPlayerId={myPlayerId} onChange={onChange} onGone={onGone} />
+      </Shell>
+    )
+  }
+  return (
+    <Shell
+      auth={auth}
+      bar={(
+        <div className="table-bar">
+          <h1>{game.name}</h1>
+          <Link to={pathFor({ name: 'gameSettings', id: game.id })} className="account-btn">Game settings</Link>
+        </div>
+      )}
+    >
+      <PlayView game={game} table={table} maps={maps} onChange={onChange} />
+    </Shell>
+  )
+}
+
 function Outsider({ id, onJoined }: { id: string; onJoined: () => void }) {
   const [state, setState] = useState<'idle' | 'joining' | 'refused'>('idle')
   const [message, setMessage] = useState('')
@@ -454,24 +513,27 @@ function Outsider({ id, onJoined }: { id: string; onJoined: () => void }) {
   )
 }
 
-export default function GamePage({ auth, id }: { auth: Auth; id: string }) {
+export default function GamePage({ auth, id, settings = false }: { auth: Auth; id: string; settings?: boolean }) {
   const found = useLoad(() => load(id), [id])
   const profile = useLoad(profileApi.get)
 
+  if (found.state.status === 'ready' && profile.state.status === 'ready' && found.state.data.kind === 'game') {
+    return (
+      <GameScreen
+        auth={auth}
+        settings={settings}
+        game={found.state.data.game}
+        myPlayerId={profile.state.data.playerId}
+        onChange={game => found.set({ kind: 'game', game })}
+        onGone={() => navigate('/')}
+      />
+    )
+  }
   return (
     <Shell auth={auth}>
       {found.state.status !== 'ready' || profile.state.status !== 'ready'
         ? <LoadState state={found.state.status !== 'ready' ? found.state : (profile.state as { status: 'loading' } | { status: 'error'; message: string })} reload={() => { found.reload(); profile.reload() }} what="the Game" />
-        : found.state.data.kind === 'outsider'
-          ? <Outsider id={id} onJoined={found.reload} />
-          : (
-            <GameScreen
-              game={found.state.data.game}
-              myPlayerId={profile.state.data.playerId}
-              onChange={game => found.set({ kind: 'game', game })}
-              onGone={() => navigate('/')}
-            />
-          )}
+        : <Outsider id={id} onJoined={found.reload} />}
       <p><Link to="/" className="account-btn">Back to Home</Link></p>
     </Shell>
   )

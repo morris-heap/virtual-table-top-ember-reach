@@ -21,7 +21,7 @@ const SECTIONS: { section: Section; label: string; to: string }[] = [
 /** Which top-bar link a screen belongs under, if any. */
 function sectionOf(route: Route): Section | null {
   switch (route.name) {
-    case 'home': case 'game': return 'home'
+    case 'home': case 'game': case 'gameSettings': return 'home'
     case 'characters': case 'character': return 'characters'
     case 'adventures': case 'adventure': case 'builtIn': case 'maps': case 'newMap': case 'map': return 'adventures'
     case 'friends': case 'friendAdventure': case 'chat': return 'friends'
@@ -45,13 +45,17 @@ function TopNav() {
   )
 }
 
-/** `wide` for a two-column screen, `full` for the map editor, which needs the whole window. */
-export default function Shell({ auth, wide = false, full = false, children }: { auth: Auth; wide?: boolean; full?: boolean; children: ReactNode }) {
+/**
+ * `wide` for a two-column screen, `full` for the map editor, which needs the whole window. `bar` is for a Game's table
+ * (VTTER-259): the page fills the window without scrolling, and this goes in the one-line top bar.
+ */
+export default function Shell({ auth, wide = false, full = false, bar, children }: { auth: Auth; wide?: boolean; full?: boolean; bar?: ReactNode; children: ReactNode }) {
   return (
-    <main className={full ? 'full' : wide ? 'wide' : undefined}>
+    <main className={bar ? 'table' : full ? 'full' : wide ? 'wide' : undefined}>
       <div className="topbar">
         <Link to="/" className="brand" aria-label={`${PRODUCT_NAME} home`}><Logo size={26} /><span>{PRODUCT_NAME}</span></Link>
         {auth.state.status === 'signedIn' && <TopNav />}
+        {bar}
         <AccountBar auth={auth} />
       </div>
       {children}

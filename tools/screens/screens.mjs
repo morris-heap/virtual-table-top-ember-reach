@@ -11,8 +11,11 @@ export const rawImports = (path, code) =>
 
 // Every screen the check pictures. A new screen in app/src/router.ts needs a line here: screens.test.mjs fails until it
 // has one. `who` is the people whose view of it is pictured, or 'visitor' for someone who isn't signed in. `route` is the
-// screen's name in the router. `click` presses tabs or buttons, by their visible name, before the picture.
+// screen's name in the router. `click` presses tabs or buttons, by their visible name, before the picture. `view` is the
+// window's size, for a screen laid out another way on a phone.
 const BOTH = ['gm', 'player']
+const PHONE = { width: 390, height: 844 }
+const SIDEWAYS = { width: 844, height: 390 }
 
 export function screens(ids) {
   const { playerIds, characters, sets, slices } = ids
@@ -36,7 +39,7 @@ export function screens(ids) {
     ...slices.map(id => ({ name: `slice-${id}`, route: 'slice', path: `/slice/${id}`, who: ['player'] })),
   ]
   for (const s of sets) {
-    const add = (name, route, id, path, who) => { if (id) list.push({ name: `${name}-${s.id}`, route, path, who }) }
+    const add = (name, route, id, path, who, more) => { if (id) list.push({ name: `${name}-${s.id}`, route, path, who, ...more }) }
     const shared = `/friends/${playerIds.gm}`
     add('map', 'map', s.map, `/maps/${s.map}`, ['gm'])
     add('adventure', 'adventure', s.adventure, `/adventures/${s.adventure}`, ['gm'])
@@ -48,6 +51,13 @@ export function screens(ids) {
     add('mythos-shared', 'friendMythos', s.mythos, `${shared}/mythos/${s.mythos}`, ['player'])
     add('game', 'game', s.game, `/games/${s.game}`, BOTH)
     add('game-in-play', 'game', s.play, `/games/${s.play}`, BOTH)
+    add('game-in-play-table', 'game', s.play, `/games/${s.play}`, BOTH, { click: ['Table'] })
+    add('game-in-play-dice', 'game', s.play, `/games/${s.play}`, ['player'], { click: ['Dice'] })
+    add('game-in-play-phone', 'game', s.play, `/games/${s.play}`, BOTH, { view: PHONE })
+    add('game-in-play-phone-sheet', 'game', s.play, `/games/${s.play}`, ['player'], { view: PHONE, click: ['Sheet'] })
+    add('game-in-play-phone-chat', 'game', s.play, `/games/${s.play}`, ['player'], { view: PHONE, click: ['Chat'] })
+    add('game-in-play-sideways', 'game', s.play, `/games/${s.play}`, BOTH, { view: SIDEWAYS })
+    add('game-settings', 'gameSettings', s.game, `/games/${s.game}/settings`, BOTH)
   }
   return list
 }

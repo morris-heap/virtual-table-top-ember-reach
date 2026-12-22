@@ -13,8 +13,18 @@ const COUNTER_FROM = 100
 const when = (iso: string) =>
   new Date(iso).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
 
-/** `tick` goes up when the log may have changed (see useLiveTable). */
-export default function TableLog({ gameId, isGm, tick }: { gameId: string; isGm: boolean; tick: number }) {
+interface Props {
+  gameId: string
+  isGm: boolean
+  /** Goes up when the log may have changed (see useLiveTable). */
+  tick: number
+  /** False while the log is mounted but not on screen. */
+  open?: boolean
+  /** Told whether someone else's message came in while the log was closed. */
+  onUnread?: (unread: boolean) => void
+}
+
+export default function TableLog({ gameId, isGm, tick, open = true, onUnread }: Props) {
   const [log, setLog] = useState(EMPTY_LOG)
   const [loaded, setLoaded] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -42,7 +52,16 @@ export default function TableLog({ gameId, isGm, tick }: { gameId: string; isGm:
   useLayoutEffect(() => {
     const el = list.current
     if (el && stickToBottom.current) el.scrollTop = el.scrollHeight
-  }, [log])
+  }, [log, open])
+
+  // The newest message from someone else. What was there on the first read counts as seen.
+  const newest = log.entries.findLast(e => e.type === 'message' && !e.mine)?.id ?? ''
+  const seen = useRef<string | null>(null)
+  useEffect(() => {
+    if (!loaded) return
+    if (open || seen.current === null) seen.current = newest
+    onUnread?.(newest > seen.current)
+  }, [loaded, newest, open, onUnread])
 
   function onScroll() {
     const el = list.current

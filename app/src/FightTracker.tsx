@@ -3,8 +3,12 @@
 // dodges; the GM plays the foes. Every request goes to the API, which rolls the dice, applies the GameSet's rules and
 // refuses what isn't yours, so the page only offers what the view says you can do. Every word of a game comes from the
 // view (its GameSet's labels), so this page names none.
+//
+// It comes in three parts, one for each place on the table screen (VTTER-259): FightBar across the top, FightMoves (your
+// cards and what you can do) along the bottom, and FightTracker (everyone else, and the GM's controls) in the Table panel.
 import { useState } from 'react'
 import type { FightBody, FightSetup, FightView } from './api/types.ts'
+import { yourMove } from './engine/tableScreen.ts'
 import type { LiveTable as Live } from './useLiveTable.ts'
 
 type Action = FightView['can']['actions'][number]
@@ -70,21 +74,57 @@ function StartFight({ setup, send, busy }: { setup: FightSetup; send: (f: FightB
   )
 }
 
-function Fight({ view, send, busy, isGm }: { view: FightView; send: (f: FightBody) => void; busy: boolean; isGm: boolean }) {
-  const name = (id: string) => view.entities.find(e => e.id === id)?.name ?? id
+const nameIn = (view: FightView) => (id: string) => view.entities.find(e => e.id === id)?.name ?? id
+
+/** The round, whose turn it is and who the table is waiting for, on one line. */
+export function FightBar({ view }: { view: FightView }) {
+  const play = view.playing.at(-1)
+  return (
+    <div className="fight-bar" role="group" aria-label="Turn">
+      {/* Here too, because a panel open on a phone covers the hand. First, so a narrow screen never cuts it off. */}
+      {yourMove(view) && <b className="chip-tag">Your move</b>}
+      <span>
+        {view.over ? <b>{view.over.text}</b> : <b>Round {view.round}</b>}
+        {view.game.map(g => <span key={g.label}> · {g.label}: {g.value}</span>)}
+      </span>
+      {!view.over && play && (
+        <span>
+          Playing {cardName(view, play.card)}{play.combo ? ` (combo ${play.combo})` : ''}: {play.names}
+          {view.active && <> · <b>{nameIn(view)(view.active)}'s turn</b></>}
+        </span>
+      )}
+      {view.waiting?.kind === 'other' && <span role="status">{view.waiting.text}</span>}
+    </div>
+  )
+}
+
+/** Your cards in a few words, for the closed hand on a small screen. A fight without cards still has your moves. */
+export function HandSummary({ view }: { view: FightView }) {
+  const mine = view.hands.filter(h => h.mine)
+  const cards = mine.flatMap(h => [...h.cards, ...h.sleeved])
+  return (
+    <>
+      {mine.length > 0
+        ? <span>Cards: {cards.length ? cards.map(c => cardName(view, c)).join(', ') : 'none yet'}</span>
+        : <span>Your moves</span>}
+      {yourMove(view) && <b className="chip-tag">Your move</b>}
+    </>
+  )
+}
+
+/** What the fight asks of you and offers you now, and the hands you play. */
+export function FightMoves({ view, table }: { view: FightView; table: Live }) {
+  const send = (fight: FightBody) => void table.change({ fight })
+  const busy = table.busy
+  const name = nameIn(view)
   const handNames = (key: string) => view.hands.find(h => h.key === key)?.names ?? key
   const can = view.can
   const play = view.playing.at(-1)
   const w = view.waiting
-
+  const mine = view.hands.filter(h => h.mine)
   return (
     <div className="fight">
-      <p className="fight-status">
-        {view.over ? <b>{view.over.text}</b> : <b>Round {view.round}</b>}
-        {view.game.map(g => <span key={g.label}> · {g.label}: {g.value}</span>)}
-      </p>
-
-      {w && (
+      {w && (w.kind !== 'other' || w.cancel) && (
         <div className="notice fight-waiting" role="status">
           {w.kind === 'question' && (
             <>
@@ -100,19 +140,12 @@ function Fight({ view, send, busy, isGm }: { view: FightView; send: (f: FightBod
           {w.kind === 'roll' && (
             <p>{w.text} <button type="button" className="btn" disabled={busy} onClick={() => send({ do: 'roll' })}>{w.label}</button></p>
           )}
-          {w.kind === 'other' && <p>{w.text}</p>}
           {w.cancel && <button type="button" className="btn ghost" disabled={busy} onClick={() => send({ do: 'cancel' })}>Cancel</button>}
         </div>
       )}
 
       {!view.over && (
         <div className="fight-turn">
-          {play && (
-            <p>
-              Playing {cardName(view, play.card)}{play.combo ? ` (combo ${play.combo})` : ''}: {play.names}
-              {view.active && <> · <b>{name(view.active)}'s turn</b></>}
-            </p>
-          )}
           <div className="fight-buttons" role="group" aria-label="Your moves">
             {can.draw.map(hand => (
               <button key={`draw-${hand}`} type="button" className="btn" disabled={busy} onClick={() => send({ do: 'draw', hand })}>
@@ -156,9 +189,22 @@ function Fight({ view, send, busy, isGm }: { view: FightView; send: (f: FightBod
         </div>
       )}
 
-      <h3>Hands</h3>
-      <ul className="rows" aria-label="Hands">
-        {view.hands.map(h => (
+      {mine.length > 0 && <Hands view={view} hands={mine} label="Your cards" busy={busy} send={send} />}
+    </div>
+  )
+}
+
+function Hands({ view, hands, label, busy, send }: {
+  view: FightView; hands: FightView['hands']; label: string; busy: boolean; send: (f: FightBody) => void
+}) {
+  const can = view.can
+  const name = nameIn(view)
+  const handNames = (key: string) => view.hands.find(h => h.key === key)?.names ?? key
+  return (
+    <>
+      <h3>{label}</h3>
+      <ul className="rows" aria-label={label}>
+        {hands.map(h => (
           <li key={h.key} className="row fight-hand">
             <span><b>{h.names}</b>: {h.drawn ? (h.cards.length ? h.cards.map(c => cardName(view, c)).join(', ') : 'no cards') : 'not drawn yet'}</span>
             {h.sleeved.length > 0 && <span className="muted"> · sleeve: {h.sleeved.map(c => cardName(view, c)).join(', ')}</span>}
@@ -185,6 +231,15 @@ function Fight({ view, send, busy, isGm }: { view: FightView; send: (f: FightBod
           </li>
         ))}
       </ul>
+    </>
+  )
+}
+
+function Fight({ view, send, busy, isGm }: { view: FightView; send: (f: FightBody) => void; busy: boolean; isGm: boolean }) {
+  const theirs = view.hands.filter(h => !h.mine)
+  return (
+    <div className="fight">
+      {theirs.length > 0 && <Hands view={view} hands={theirs} label="Hands" busy={busy} send={send} />}
 
       <h3>Fighters</h3>
       <ul className="rows" aria-label="Fighters">

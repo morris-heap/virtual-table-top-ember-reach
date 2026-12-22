@@ -9,7 +9,7 @@ vi.mock('./maps/StageMap.tsx', () => ({ default: ({ rev }: { rev: number }) => <
 vi.mock('./api/client.ts', () => ({ gamesApi: {}, friendsApi: {}, mapsApi: {}, profileApi: {}, ApiError: class extends Error {} }))
 vi.mock('./characters/current.ts', () => ({ characters: {}, characterRepository: () => ({}) }))
 
-const { AdventureBlock, StagePanel } = await import('./GamePage.tsx')
+const { AdventureBlock, Stage } = await import('./GamePage.tsx')
 
 afterEach(() => cleanup())
 
@@ -42,21 +42,27 @@ describe("the GM's scenes", () => {
   })
 })
 
-describe('the Stage panel', () => {
+describe('the stage', () => {
   it("shows a player the map once one is up, read again at the stage's change number", async () => {
-    render(<StagePanel game={game('player')} table={table({ map: true, rev: 3 })} maps={null} />)
+    render(<Stage game={game('player')} table={table({ map: true, rev: 3 })} maps={null} />)
     expect(await screen.findByText('Stage map at 3')).toBeInTheDocument()
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
   })
 
-  it('shows a player nothing while the stage is empty', () => {
-    const { container } = render(<StagePanel game={game('player')} table={table({ map: false, rev: 0 })} maps={null} />)
-    expect(container).toBeEmptyDOMElement()
+  it('says so while the stage is empty, with no picker for a player', () => {
+    render(<Stage game={game('player')} table={table({ map: false, rev: 0 })} maps={null} />)
+    expect(screen.getByText('Nothing is on the stage.')).toBeInTheDocument()
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
+  })
+
+  it('says over the stage why a change was refused', () => {
+    render(<Stage game={game('player')} table={{ ...table({ map: false, rev: 0 }), error: 'Not yours' }} maps={null} />)
+    expect(screen.getByRole('alert')).toHaveTextContent('Not yours')
   })
 
   it('lets the GM put another of their maps up, or none, without losing the scene', () => {
     const t = table({ map: false, rev: 0, sceneId: 'village', mapId: null })
-    render(<StagePanel game={game('gm')} table={t} maps={[{ id: 'm2', name: 'The lair' }]} />)
+    render(<Stage game={game('gm')} table={t} maps={[{ id: 'm2', name: 'The lair' }]} />)
     expect(screen.getByText('Nothing is on the stage.')).toBeInTheDocument()
     fireEvent.change(screen.getByRole('combobox'), { target: { value: 'm2' } })
     expect(t.change).toHaveBeenCalledWith({ stage: { sceneId: 'village', mapId: 'm2' } })

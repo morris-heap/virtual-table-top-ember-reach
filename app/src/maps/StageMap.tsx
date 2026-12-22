@@ -29,10 +29,9 @@ interface Props {
   pieces?: Piece[]
   change?: (change: LiveChange) => Promise<void>
   busy?: boolean
-  error?: string | null
 }
 
-export default function StageMap({ gameId, rev, gm = false, pieces, change, busy, error }: Props) {
+export default function StageMap({ gameId, rev, gm = false, pieces, change, busy }: Props) {
   const map = useLoad(() => gamesApi.stageMap(gameId), [gameId, rev])
   const doc = map.state.status === 'ready' ? map.state.data : null
   // With tokens, the Entities that fight are drawn as tokens, not as the map's own marks.
@@ -48,8 +47,8 @@ export default function StageMap({ gameId, rev, gm = false, pieces, change, busy
   return (
     <figure className="stage-map">
       <Board doc={drawn} paint={paint} gm={gm} pieces={pieces} change={change} busy={busy} />
-      <figcaption className="muted">{drawn.name}</figcaption>
-      {pieces && error && <p className="notice error" role="alert">{error}</p>}
+      {/* The GM sees the name in the stage's own picker. */}
+      <figcaption className={gm ? 'sr-only' : undefined}>{drawn.name}</figcaption>
     </figure>
   )
 }
@@ -118,12 +117,15 @@ function Board({ doc, paint, gm, pieces = [], change, busy }: {
     <>
       <MapCanvas map={doc} mapId={doc.id} showGrid={selected !== undefined} paint={paint} selectedId={null} edgeTarget={false}
         tool="select" onStroke={noop} onStrokeEnd={noop} onPick={pick} tokens={tokens} tints={tints} />
-      {notice && <p className="notice" role="status">{notice}</p>}
+      {(notice || selected) && (
+        <p className="notice stage-notice" role="status">
+          {notice || (selected?.canMove ? `Tap a hex to move ${selected.name}.` : `Measuring from ${selected?.name}.`)}
+        </p>
+      )}
       {pieces.length > 0 && (
-        <>
-          <p className="fine">
-            {selected?.canMove ? `Tap a hex to move ${selected.name}.` : 'Tap a token, on the map or below, to measure from it.'}
-          </p>
+        <details className="stage-pieces">
+          <summary>Tokens ({pieces.length})</summary>
+          <p className="fine">Tap a token, on the map or here, to measure from it.</p>
           {gm && hidden.length > 0 && (
             <button type="button" disabled={busy} onClick={() => send({ show: { pieces: hidden.map(p => p.id), shown: true } })}>
               Show all to players
@@ -167,7 +169,7 @@ function Board({ doc, paint, gm, pieces = [], change, busy }: {
                 </select>
               </label>
             )))}
-        </>
+        </details>
       )}
     </>
   )

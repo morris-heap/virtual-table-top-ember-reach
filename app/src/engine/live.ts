@@ -3,7 +3,7 @@
 // Numbers come from /data, so the app and the API agree.
 import gameData from '../../../data/game.json'
 import { apartCount, liveDefinition, tokenCount, type LiveProp } from '../../../api/src/live-props.ts'
-import type { LiveChange, LiveCharacter, LiveValue, LiveView } from '../api/types.ts'
+import type { Game, LiveChange, LiveCharacter, LiveValue, LiveView } from '../api/types.ts'
 
 export const LIVE = gameData.live
 export { liveDefinition, tokenCount, tokenWorth, type LiveProp } from '../../../api/src/live-props.ts'
@@ -29,6 +29,13 @@ export function canTakeToken(p: LiveProp, character: LiveCharacter, colour: stri
 /** The tokens with one more (or one fewer) of a colour, never below zero. */
 export function stepTokens(v: Record<string, number>, colour: string, by: 1 | -1): Record<string, number> {
   return { ...v, [colour]: Math.max(0, (v[colour] ?? 0) + by) }
+}
+
+/** The character you brought to this Game, with its live state, once the table has it. */
+export function myLiveCharacter(game: Pick<Game, 'members'>, live: LiveView | null): { row: LiveCharacter; name: string } | null {
+  const mine = game.members.find(m => m.mine)?.character
+  const row = mine && live?.characters.find(c => c.characterId === mine.id)
+  return row ? { row, name: mine.name } : null
 }
 
 /** The live properties of the view's GameSet: the character's, then the table's. */

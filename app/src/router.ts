@@ -30,6 +30,8 @@ export type Route =
   | { name: 'games' }
   /** A Game you are in, or one you were sent the link to (VTTER-72). */
   | { name: 'game'; id: string }
+  /** That Game's members, invites and settings, off its table (VTTER-259). */
+  | { name: 'gameSettings'; id: string }
   /** Your friends and their requests (VTTER-73). */
   | { name: 'friends' }
   /** An adventure a friend shared with you, read-only (VTTER-73). `playerId` is theirs, upper-case. */
@@ -64,6 +66,7 @@ export function parseRoute(pathname: string): Route {
   if (first === 'maps' && parts.length === 2 && UUID.test(second)) return { name: 'map', id: second.toLowerCase() }
   if (parts.length === 1 && first === 'games') return { name: 'games' }
   if (first === 'games' && parts.length === 2 && UUID.test(second)) return { name: 'game', id: second.toLowerCase() }
+  if (first === 'games' && parts.length === 3 && UUID.test(second) && third === 'settings') return { name: 'gameSettings', id: second.toLowerCase() }
   if (parts.length === 1 && first === 'friends') return { name: 'friends' }
   if (parts.length === 2 && first === 'slice' && SLICE_GAMESETS.includes(second!)) return { name: 'slice', gameSet: second! }
   if (first === 'friends' && parts.length === 3 && PLAYER_ID.test(second) && third === 'chat') {
@@ -105,6 +108,7 @@ export function pathFor(route: Exclude<Route, { name: 'notFound' }>): string {
     case 'map': return `/maps/${route.id}`
     case 'games': return '/games'
     case 'game': return `/games/${route.id}`
+    case 'gameSettings': return `/games/${route.id}/settings`
     case 'friends': return '/friends'
     case 'chat': return `/friends/${route.playerId}/chat`
     case 'friendAdventure': return `/friends/${route.playerId}/adventures/${route.id}`

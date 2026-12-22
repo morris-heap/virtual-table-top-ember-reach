@@ -58,7 +58,7 @@ function GoHome() {
 /** The screens for a signed-in player (VTTER-71). */
 function SignedIn({ auth, name }: { auth: Auth; name: string }) {
   const route = useRoute()
-  useAppPresence(route.name !== 'game')
+  useAppPresence(route.name !== 'game' && route.name !== 'gameSettings')
   switch (route.name) {
     case 'home': return <Home auth={auth} name={name} />
     case 'profile': return <Profile auth={auth} name={name} />
@@ -74,7 +74,9 @@ function SignedIn({ auth, name }: { auth: Auth; name: string }) {
     case 'newMap': return <Maps auth={auth} startNew={route.name === 'newMap'} />
     case 'map': return <Suspense fallback={<p className="muted">Loading the map editor…</p>}><MapEditor auth={auth} id={route.id} /></Suspense>
     case 'games': return <BrowseGames auth={auth} />
-    case 'game': return <GamePage auth={auth} id={route.id} />
+    // One page for both, so going to the settings and back keeps the table's connection.
+    case 'game':
+    case 'gameSettings': return <GamePage auth={auth} id={route.id} settings={route.name === 'gameSettings'} />
     case 'friends': return <Friends auth={auth} />
     case 'chat': return <Chat auth={auth} playerId={route.playerId} />
     case 'friendAdventure': return <FriendAdventure auth={auth} playerId={route.playerId} id={route.id} />

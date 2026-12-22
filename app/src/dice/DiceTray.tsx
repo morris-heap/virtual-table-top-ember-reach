@@ -83,7 +83,8 @@ const PHASE_HINT: Record<Phase, string> = {
   settled: 'Move over the tray to pick the dice up again',
 }
 
-export default function DiceTray() {
+/** `active` is false while the tray is mounted but not on screen, so Space doesn't throw dice nobody can see. */
+export default function DiceTray({ active = true }: { active?: boolean }) {
   const [pool, setPool] = useState<Pool>(() => ({ ...emptyPool(), d20: 1 }))
   const [settings, setSettings] = useState<StyleSettings>(loadSettings)
   const [editKind, setEditKind] = useState<DieKind>('d20')
@@ -185,6 +186,7 @@ export default function DiceTray() {
   const rollRef = useRef(roll)
   useEffect(() => { rollRef.current = roll })
   useEffect(() => {
+    if (!active) return
     const onKey = (e: KeyboardEvent) => {
       if (e.code !== 'Space' || e.repeat) return
       if ((e.target as HTMLElement | null)?.closest('button, input, select, textarea, a, [role="tab"]')) return
@@ -193,7 +195,7 @@ export default function DiceTray() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [])
+  }, [active])
 
   // Expanded: the tray fills the window. Esc closes it, the page behind doesn't scroll, and focus follows.
   useEffect(() => {

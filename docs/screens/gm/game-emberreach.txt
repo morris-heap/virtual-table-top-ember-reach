@@ -13,193 +13,33 @@
       - /url: /friends
       - text: Friends
       - img "New messages"
-  - button "Morgan Vale"
-  - paragraph: Game · you are the Game Master
   - heading "New Game (Emberreach)" [level=1]
-  - region "Adventure":
-    - heading "Adventure" [level=2]
-    - paragraph: The first adventure Levels 1–10
-    - paragraph: What the players hear before they start.
-    - list:
-      - listitem:
-        - text: Arrival Social
-        - button "Move here"
-        - blockquote: "Read aloud: What the GM reads out."
-        - paragraph: "GM notes: What only the GM knows."
-        - paragraph: "Rewards: A small purse. (Treasure)"
-        - paragraph: "Stage: Map: The first map"
-      - listitem:
-        - text: The end Social
-        - button "Move here"
-        - blockquote: "Read aloud: How it ends."
-    - paragraph: Playing the scenes, with Tests, turns and your character, comes in a later release.
-  - region "Your character":
-    - heading "Your character" [level=2]
-    - text: Bring a character to this Game
-    - combobox "Bring a character to this Game Only you can change this. The rest of the table sees it read-only.":
-      - option "No character" [selected]
-      - option "Tally Brasswick — level 1 Hollowborn Rifter"
-    - text: Only you can change this. The rest of the table sees it read-only.
+  - link "Game settings":
+    - /url: /games/00000000-0000-4000-8000-000000000008/settings
+  - button "Morgan Vale"
   - region "Stage":
-    - heading "Stage" [level=2]
-    - text: On the stage
     - combobox "On the stage":
       - option "Nothing" [selected]
       - 'option "Map: The first map"'
     - paragraph: Nothing is on the stage.
-  - region "The table":
-    - heading "The table" [level=2]
-    - status: Catching up every few seconds
-    - paragraph:
-      - text: Dread
-      - button "Lower Dread": −
-      - text: "1"
-      - button "Raise Dread": +
-    - list:
-      - listitem:
-        - text: Bram Ashguard Grit
-        - button "Lower Bram Ashguard Grit": −
-        - text: 21 / 21
-        - button "Raise Bram Ashguard Grit" [disabled]: +
-        - text: Ember
-        - button "Lower Bram Ashguard Ember": −
-        - text: 4 / 4
-        - button "Raise Bram Ashguard Ember" [disabled]: +
-        - text: Wounds
-        - button "Lower Bram Ashguard Wounds" [disabled]: −
-        - text: 0 / 4
-        - button "Raise Bram Ashguard Wounds": +
-        - text: Death roll failures
-        - button "Lower Bram Ashguard Death roll failures" [disabled]: −
-        - text: "0"
-        - button "Raise Bram Ashguard Death roll failures": +
-        - checkbox "Down"
-        - text: Down
-        - checkbox "Stable"
-        - text: Stable Supply die
-        - combobox "Bram Ashguard Supply die":
-          - option "D8" [selected]
-          - option "D6"
-          - option "D4"
-          - option "Out"
-        - checkbox "Oath spent"
-        - text: Oath spent Oathbreaks
-        - button "Lower Bram Ashguard Oathbreaks" [disabled]: −
-        - text: "0"
-        - button "Raise Bram Ashguard Oathbreaks": +
-        - text: Left play
-        - combobox "Bram Ashguard Left play":
-          - option "No" [selected]
-          - option "Died"
-          - option "Lost to chaos"
-        - text: White
-        - button "Lower Bram Ashguard Chips white" [disabled]: −
-        - text: "0"
-        - button "Raise Bram Ashguard Chips white": +
-        - text: Red
-        - button "Lower Bram Ashguard Chips red" [disabled]: −
-        - text: "0"
-        - button "Raise Bram Ashguard Chips red": +
-        - text: Blue
-        - button "Lower Bram Ashguard Chips blue" [disabled]: −
-        - text: "0"
-        - button "Raise Bram Ashguard Chips blue": +
-        - text: Mythic
-        - button "Lower Bram Ashguard Chips mythic" [disabled]: −
-        - text: "0"
-        - button "Raise Bram Ashguard Chips mythic": +
-        - text: 0 of 6 chips · worth 0 Heat
-        - checkbox "Prone"
-        - text: Prone
-        - checkbox "Grabbed"
-        - text: Grabbed
-        - checkbox "Blinded"
-        - text: Blinded
-        - checkbox "Frightened"
-        - text: Frightened
-        - checkbox "Aflame"
-        - text: Aflame
-        - checkbox "Rooted"
-        - text: Rooted
-        - checkbox "Stunned"
-        - text: Stunned
-        - checkbox "Hidden"
-        - text: Hidden
-        - group: "Bram Ashguard: chips actions"
-    - paragraph: "In the bag: 25 white, 15 red, 8 blue."
-    - group: "GM: chips and dread"
-    - button "End the adventure…"
-  - region "Fight":
-    - heading "Fight" [level=2]
-    - group "Foes":
-      - text: Foes
-      - list:
-        - listitem:
-          - text: Bloatmice
-          - 'spinbutton "How many: Bloatmice"': "0"
-        - listitem:
-          - text: Grubbin
-          - 'spinbutton "How many: Grubbin"': "0"
-        - listitem:
-          - text: Mistmimic
-          - 'spinbutton "How many: Mistmimic"': "0"
-        - listitem:
-          - text: Unwoken Sentry
-          - 'spinbutton "How many: Unwoken Sentry"': "0"
-        - listitem:
-          - text: The Pocketwarden
-          - 'spinbutton "How many: The Pocketwarden"': "0"
-    - text: GM style
-    - combobox "GM style":
-      - 'option "Storyteller: characters dodge" [selected]'
-      - 'option "Dice-rolling: the GM rolls"'
-    - button "Start the fight" [disabled]
-  - region "Table log":
-    - heading "Table log" [level=2]
-    - log:
-      - paragraph: Nothing yet. Say hello to the table.
-      - list
-    - textbox "Message to the table":
-      - /placeholder: Message the table
-    - button "Send" [disabled]
-    - paragraph: Enter sends, Shift+Enter adds a line.
-  - region "At the table":
-    - heading "At the table" [level=2]
-    - list:
-      - listitem:
-        - img "Online now"
-        - text: Morgan Vale Game Master · EMBER-VTQZHK No character yet
-      - listitem:
-        - img "Online now"
-        - text: Robin Hart here now Player · EMBER-EJW369 Bram Ashguard · level 1 Stoneborn Anchor
-        - button "Remove"
-    - paragraph: Up to 20 people can join one Game.
-  - region "Game Master":
-    - heading "Game Master" [level=2]
-    - text: Game name
-    - textbox "Game name": New Game (Emberreach)
-    - button "Save name" [disabled]
-    - text: Invite a player
-    - textbox "Invite a player Ask them for the player ID on their Profile page. They are added right away.":
-      - /placeholder: EMBER-7K2Q9F
-    - text: Ask them for the player ID on their Profile page. They are added right away.
-    - button "Invite" [disabled]
-    - text: Invite a friend
-    - combobox "Invite a friend" [disabled]:
-      - option "All your friends are at the table" [selected]
-    - button "Invite friend" [disabled]
-    - 'checkbox "Public: anyone with the link can join" [checked]'
-    - text: "Public: anyone with the link can join"
-    - code: http://screens.localhost/games/00000000-0000-4000-8000-000000000008
-    - button "Copy"
-    - checkbox "List it on Browse games so anyone can find it"
-    - text: List it on
-    - link "Browse games":
-      - /url: /games
-    - text: so anyone can find it
-    - paragraph: Private Games can only be joined by invitation. A public Game can be joined with its link; listing it as well puts it on the public browse list.
-  - paragraph:
-    - button "Delete Game"
-  - paragraph:
-    - link "Back to Home":
-      - /url: /
+  - group "Sheet":
+    - region "Your character":
+      - heading "Your character" [level=2]
+      - text: Bring a character to this Game
+      - combobox "Bring a character to this Game Only you can change this. The rest of the table sees it read-only.":
+        - option "No character" [selected]
+        - option "Tally Brasswick — level 1 Hollowborn Rifter"
+      - text: Only you can change this. The rest of the table sees it read-only.
+  - group "Panels":
+    - button "Chat" [expanded]
+    - button "Dice"
+    - button "Table"
+  - group "Chat":
+    - region "Table log":
+      - heading "Table log" [level=2]
+      - log:
+        - paragraph: Nothing yet. Say hello to the table.
+        - list
+      - textbox "Message to the table":
+        - /placeholder: Message the table
+      - button "Send" [disabled]

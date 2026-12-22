@@ -494,9 +494,10 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, edg
   const [box, setBox] = useState({ width: 600, height: 420 })
   const grid: Grid = { width: map.width, height: map.height }
   const [view, setView] = useState<View>(() => fitView(grid, 600, 420))
-  const fitted = useRef(false)
+  // The last view that fitted the whole map, to tell whether the person has moved it since.
+  const fitted = useRef<View | null>(null)
 
-  // Track the container's size; fit the map the first time it is known.
+  // Track the container's size; keep the whole map in it until the person pans or zooms.
   useEffect(() => {
     const el = wrap.current
     if (!el || typeof ResizeObserver === 'undefined') return
@@ -504,7 +505,10 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, edg
       const { width, height } = entry.contentRect
       if (width < 10 || height < 10) return
       setBox({ width, height })
-      if (!fitted.current) { fitted.current = true; setView(fitView({ width: map.width, height: map.height }, width, height)) }
+      const last = fitted.current
+      const next = fitView({ width: map.width, height: map.height }, width, height)
+      fitted.current = next
+      setView(v => (last === null || v === last ? next : v))
     })
     ro.observe(el)
     return () => ro.disconnect()
@@ -1262,7 +1266,7 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, edg
       <div className="map-zoom" role="group" aria-label="Zoom">
         <button type="button" className="account-btn" onClick={() => zoomBy(1.4)} aria-label="Zoom in">+</button>
         <button type="button" className="account-btn" onClick={() => zoomBy(1 / 1.4)} aria-label="Zoom out">−</button>
-        <button type="button" className="account-btn" onClick={() => setView(fitView(grid, box.width, box.height))}>Fit</button>
+        <button type="button" className="account-btn" onClick={() => { fitted.current = fitView(grid, box.width, box.height); setView(fitted.current) }}>Fit</button>
       </div>
     </div>
   )

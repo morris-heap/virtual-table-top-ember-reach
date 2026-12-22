@@ -55,6 +55,10 @@ in `app/`, then `npx wrangler deploy`); `.github/workflows/app.yml` checks pull 
   client ([ADR 0011](../docs/adr/0011-layered-map-objects.md)). Joining a
   GM's Game is always free to the player. **Party size has no hard cap**: the GameSet's `party.recommendedMax` (5 in Emberreach's `data/core.json`) is advice, so
   warn, never block. The warning counts **characters**, not members, because each character adds a turn to every round.
+- **A Game's table screen** (`/games/<id>`, VTTER-259): `TableScreen.tsx` places the pieces and names no game, `engine/tableScreen.ts`
+  has its rules (three layouts: `wide`, `side`, `phone`), and `PlayView` in `GamePage.tsx` fills it. It fills the window and the
+  page never scrolls, only panels do. A piece the Game's GameSet doesn't have isn't rendered. Whatever is staged fills `.stage`.
+  Members, invites and Delete Game are at `/games/<id>/settings`, the same page component, so the live connection carries over.
 - Commands (run in `app/`): `npm install`, `npm run dev`, `npm test`, `npm run lint`, `npm run build`.
   **Run test, lint and build before you commit app changes.** `npm run sim` reruns `rules/fissionbreak.md` §10 at full
   size through the table engine (minutes; `SIM_SCALE=0.1` for a tenth) and prints the time per request.
