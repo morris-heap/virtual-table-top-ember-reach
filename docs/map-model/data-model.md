@@ -204,7 +204,7 @@ more, about 85 KB in all.
 |---|---|
 | The author, in the editor | The whole map, including `gmOnly` objects and notes |
 | The GM of a Game | The whole map, plus the Game's table state |
-| A player in a Game | **Only** hexes the party (or, in per-token vision, their own hero) can see now or has explored, and only objects in them that are not `gmOnly` (unless revealed in table state). Entities only where the party can see them **now**. No `note` fields. Until fog of war (VTTER-111), NPCs and foes are left out entirely and Wildlife is kept unless GM-only or Hidden (decisions 2026-12-15, VTTER-207) |
+| A player in a Game | **Only** hexes the party (or, in per-token vision, their own hero) can see now or has explored, and only objects in them that are not `gmOnly` (unless revealed in table state). Entities only where the party can see them **now**. No `note` fields and no audio links. Until fog of war (VTTER-111), NPCs and foes are left out entirely and Wildlife is kept unless GM-only or Hidden (decisions 2026-12-15, VTTER-207) |
 | A friend reading a `friends`-visible adventure ([ADR 0009](../adr/0009-friends.md)) | The chapter's map read-only, behind the same both-sides-`accepted` check and the same single 404 for every refusal. Like the adventure text, it is the author's material, so GM-only objects are included. An author who also runs a Game for that friend keeps the adventure `private` |
 | Anyone else | Nothing |
 

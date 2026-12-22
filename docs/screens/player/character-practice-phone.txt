@@ -1,0 +1,189 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+    - text: Emberreach
+  - navigation "Main":
+    - link "Home":
+      - /url: /
+    - link "Characters":
+      - /url: /characters
+    - link "Adventures":
+      - /url: /adventures
+    - link "Friends":
+      - /url: /friends
+  - button "Robin Hart"
+  - group "Sheet mode":
+    - button "View" [pressed]
+    - button "Edit"
+  - status: Saved
+  - button "Export JSON"
+  - region "Character":
+    - heading "Bram Ashguard" [level=1]
+    - text: Level 1 Player — Ancestry Stoneborn Calling Anchor Background Convoy marine Oath “I will stand between Brindlecross and whatever climbs out of the dark.”
+    - heading "Attributes" [level=2]
+    - text: +4 Might +1 Grace +1 Wits −1 Lore +2 Spirit 0 Presence
+    - heading "Vital numbers" [level=2]
+    - text: Grit 21 / 21 Ember 4 / 4 Dodge +5 Grace + armor + shield Will +2 Spirit Speed 2 zones / move
+  - region "Wounds":
+    - heading "Wounds · 0 of 4 slots" [level=2]
+    - text: "○ Empty, roll d6 when you take a Wound ○ Empty ○ Empty ○ Empty Death rolls:"
+    - img "open"
+    - img "open"
+    - img "open"
+  - region "Skills":
+    - heading "Skills (rank 0–3)" [level=2]
+    - table:
+      - rowgroup:
+        - row "Skill Rank Skill Rank Skill Rank":
+          - columnheader "Skill"
+          - columnheader "Rank"
+          - columnheader "Skill"
+          - columnheader "Rank"
+          - columnheader "Skill"
+          - columnheader "Rank"
+      - rowgroup:
+        - row "Athletics rank 2 of 3 2 Arcana rank 0 of 3 0 Insight rank 0 of 3 0":
+          - cell "Athletics"
+          - cell "rank 2 of 3 2":
+            - img "rank 2 of 3": ●●●
+            - text: "2"
+          - cell "Arcana"
+          - cell "rank 0 of 3 0":
+            - img "rank 0 of 3": ●●●
+            - text: "0"
+          - cell "Insight"
+          - cell "rank 0 of 3 0":
+            - img "rank 0 of 3": ●●●
+            - text: "0"
+        - row "Stealth rank 0 of 3 0 History rank 0 of 3 0 Persuade rank 0 of 3 0":
+          - cell "Stealth"
+          - cell "rank 0 of 3 0":
+            - img "rank 0 of 3": ●●●
+            - text: "0"
+          - cell "History"
+          - cell "rank 0 of 3 0":
+            - img "rank 0 of 3": ●●●
+            - text: "0"
+          - cell "Persuade"
+          - cell "rank 0 of 3 0":
+            - img "rank 0 of 3": ●●●
+            - text: "0"
+        - row "Sleight rank 0 of 3 0 Nature rank 0 of 3 0 Deceive rank 0 of 3 0":
+          - cell "Sleight"
+          - cell "rank 0 of 3 0":
+            - img "rank 0 of 3": ●●●
+            - text: "0"
+          - cell "Nature"
+          - cell "rank 0 of 3 0":
+            - img "rank 0 of 3": ●●●
+            - text: "0"
+          - cell "Deceive"
+          - cell "rank 0 of 3 0":
+            - img "rank 0 of 3": ●●●
+            - text: "0"
+        - row "Survival rank 1 of 3 1 Medicine rank 0 of 3 0 Intimidate rank 1 of 3 1":
+          - cell "Survival"
+          - cell "rank 1 of 3 1":
+            - img "rank 1 of 3": ●●●
+            - text: "1"
+          - cell "Medicine"
+          - cell "rank 0 of 3 0":
+            - img "rank 0 of 3": ●●●
+            - text: "0"
+          - cell "Intimidate"
+          - cell "rank 1 of 3 1":
+            - img "rank 1 of 3": ●●●
+            - text: "1"
+        - row "Notice rank 1 of 3 1 Craft rank 0 of 3 0 Perform rank 0 of 3 0":
+          - cell "Notice"
+          - cell "rank 1 of 3 1":
+            - img "rank 1 of 3": ●●●
+            - text: "1"
+          - cell "Craft"
+          - cell "rank 0 of 3 0":
+            - img "rank 0 of 3": ●●●
+            - text: "0"
+          - cell "Perform"
+          - cell "rank 0 of 3 0":
+            - img "rank 0 of 3": ●●●
+            - text: "0"
+        - row "Melee rank 2 of 3 2 Ranged rank 0 of 3 0 Spellcraft rank 0 of 3 0":
+          - cell "Melee"
+          - cell "rank 2 of 3 2":
+            - img "rank 2 of 3": ●●●
+            - text: "2"
+          - cell "Ranged"
+          - cell "rank 0 of 3 0":
+            - img "rank 0 of 3": ●●●
+            - text: "0"
+          - cell "Spellcraft"
+          - cell "rank 0 of 3 0":
+            - img "rank 0 of 3": ●●●
+            - text: "0"
+  - region "Gear":
+    - heading "Gear" [level=2]
+    - text: "Armor: Heavy (plate) Shield: Yes Silver: 20 Supply: d8"
+    - paragraph: Sword, shield, plate armor. Backpack, bedroll, rope, torches.
+  - region "Attacks":
+    - heading "Attacks" [level=2]
+    - table:
+      - rowgroup:
+        - row "Try it Weapon / Spell To hit Damage Properties Notes":
+          - columnheader "Try it"
+          - columnheader "Weapon / Spell"
+          - columnheader "To hit"
+          - columnheader "Damage"
+          - columnheader "Properties"
+          - columnheader "Notes"
+      - rowgroup:
+        - row "Roll Sword Sword +6 d8 + 4 Versatile, one-handed with your shield":
+          - cell "Roll Sword":
+            - button "Roll Sword" [expanded]: Roll
+          - cell "Sword"
+          - cell "+6"
+          - cell "d8 + 4"
+          - cell "Versatile, one-handed with your shield"
+          - cell
+    - 'region "Practice roll: Sword"':
+      - text: Sword d20 + 6 to hit, d8 + 4 damage
+      - button "Close practice roll": ✕
+      - paragraph: A practice roll. It changes nothing on the sheet.
+      - text: Defense
+      - spinbutton "Defense": "12"
+      - text: Plunder
+      - combobox "Plunder":
+        - option "0" [selected]
+        - option "1"
+        - option "2"
+        - option "3"
+      - text: Peril
+      - combobox "Peril":
+        - option "0" [selected]
+        - option "1"
+        - option "2"
+        - option "3"
+      - text: Chip
+      - combobox "Chip":
+        - option "No chip" [selected]
+        - option "Bet a white chip"
+        - option "Bet a red chip"
+        - option "Hold a blue chip"
+        - option "All in with 3 white chips"
+      - button "Roll"
+      - status
+  - region "Signature and talents":
+    - heading "Signature feature & talents" [level=2]
+    - list:
+      - listitem: "Signature: Bulwark. As a Reaction, when an ally within reach is attacked, you take the hit instead and roll your own dodge with a Plunder."
+      - listitem: Taunt.Action · 1 Ember One foe must target you on its next turn or take a Peril on every attack.
+      - listitem: Shield Wall. Allies adjacent to you get +1 Dodge.
+  - region "Spells":
+    - heading "Spells" [level=2]
+    - paragraph: No spells.
+  - region "Contacts and notes":
+    - heading "Contacts & notes" [level=2]
+    - paragraph: A Tether merchant who trusts you (from Convoy marine)
+    - paragraph: Plate gives a Peril on Stealth and on Athletics to climb or swim.
+  - link "All characters":
+    - /url: /characters
+  - button "Delete character"

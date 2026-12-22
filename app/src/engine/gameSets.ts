@@ -10,7 +10,8 @@ export type PropScalar = boolean | number | string
 export type PropValue = PropScalar | { [k: string]: PropScalar }
 
 export interface ValueSpec {
-  type: 'flag' | 'number' | 'text' | 'enum' | 'object'
+  /** `audio` is an https link to an audio file (VTTER-290). The API never sends one to a player. */
+  type: 'flag' | 'number' | 'text' | 'enum' | 'object' | 'audio'
   min?: number
   max?: number
   options?: string[]

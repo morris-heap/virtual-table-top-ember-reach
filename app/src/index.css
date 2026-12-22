@@ -645,6 +645,7 @@ main.full { max-width: 1400px; }
 .map-prop.off { opacity: .6; }
 .map-prop header { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-weight: 600; }
 .map-prop p { font-size: .85rem; }
+.map-audio { width: 100%; }
 .map-fields { display: grid; gap: 8px; }
 .map-check { display: flex; align-items: center; gap: 8px; min-height: 36px; }
 .map-check input { width: 18px; height: 18px; }

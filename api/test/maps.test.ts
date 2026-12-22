@@ -405,6 +405,46 @@ describe('traps and a starting open or closed state (VTTER-129)', () => {
   })
 })
 
+describe('audio links (VTTER-290)', () => {
+  // A made-up game, so nothing here depends on what a shipped one calls its property.
+  const SET = {
+    id: 'loud', materials: {}, types: [{ id: 'hall', kind: 'enclosure' }],
+    properties: [
+      { name: 'theme', value: { type: 'audio', max: 60 } },
+      { name: 'cue', value: { type: 'object', fields: { file: { type: 'audio', max: 60 }, label: { type: 'text' } } } },
+      { name: 'dim', value: { type: 'flag' } },
+    ],
+  }
+  let remove = () => {}
+  beforeEach(() => { remove = registerGameSet(SET) })
+  afterEach(() => remove())
+  const map = (props: Record<string, unknown>) =>
+    ({ schemaVersion: 2, gameSet: 'loud', name: 'Hall', size: 'small', width: 10, height: 10, objects: [{ id: 'h', kind: 'enclosure', type: 'hall', at: [0, 4], props }] })
+
+  it('keeps an https link, trimmed, or a blank one', () => {
+    expect(parseMap(map({ theme: ' https://example.com/rain.mp3 ' })).objects[0].props).toEqual({ theme: 'https://example.com/rain.mp3' })
+    expect(parseMap(map({ theme: '' })).objects[0].props).toEqual({ theme: '' })
+  })
+
+  it.each(['http://example.com/a.mp3', 'javascript:alert(1)', 'data:audio/mp3;base64,AAAA', 'rain.mp3', 'https://me:secret@example.com/a.mp3', `https://example.com/${'a'.repeat(60)}`, 7, true])(
+    'refuses %s', v => { expect(() => parseMap(map({ theme: v }))).toThrow(/theme/) })
+
+  it('never sends one to a player, and leaves the other properties', () => {
+    const link = 'https://example.com/boss.mp3'
+    const view = playerViewOfMap(parseMap(map({ theme: link, cue: { file: link, label: 'Reveal' }, dim: true })))
+    expect(view.objects[0].props).toEqual({ dim: true })
+    expect(playerViewOfMap(parseMap(map({ theme: link }))).objects[0]).not.toHaveProperty('props')
+  })
+
+  it.each([['emberreach', 'village'], ['fissionbreak', 'factory']])('%s has one, and its players never receive it', (gameSet, type) => {
+    const m = parseMap({ ...map({ 'audio-file': 'https://example.com/boss.mp3' }), gameSet, objects: [{ id: 'd', kind: 'enclosure', type, at: [0, 4], props: { 'audio-file': 'https://example.com/boss.mp3' } }] })
+    expect(m.objects[0].props).toEqual({ 'audio-file': 'https://example.com/boss.mp3' })
+    const view = playerViewOfMap(m)
+    expect(view.objects).toHaveLength(1)
+    expect(JSON.stringify(view)).not.toContain('boss.mp3')
+  })
+})
+
 describe("each GameSet's own types (VTTER-141)", () => {
   // A made-up game: what a map can hold, what fights and what is secret are its own.
   const TUGS = {
