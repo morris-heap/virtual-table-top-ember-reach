@@ -85,8 +85,8 @@ a game that doesn't match its own rules.
 - **A new rule or number:** it goes in `data/gamesets/<id>/`. Never add a key to a shared `data/*.json` file; the GameSet
   guard fails on it.
 - **A changed catalogue name or text:** add the old one to the GameSet's `migrations.json`.
-- **A published version** in `versions/` never changes. If the change has to reach one, tell the user it needs a new patch
-  or edition.
+- **A published version** in `versions/` never changes, and Games run the newest one. Publish the change as a patch ("To change
+  a settings file" in `tools/importer/README.md`), or tell the user it needs a new edition if a patch may not make it.
 - Then run `node tools/gameset-guard/shipped.mjs`.
 
 **e. Open questions.** Remove any question this settles from the list at the end of

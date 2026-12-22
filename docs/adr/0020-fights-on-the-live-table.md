@@ -22,8 +22,8 @@ seeing only what is theirs to see: never a foe's hand, a foe's numbers or a targ
 - **A GameSet says how its people become a fight:** `data/gamesets/<id>/combat.json`. It covers how a saved sheet and an
   adventure's stat block fill an Entity's row, which live values follow which Entity values (both ways), the table's
   values and tokens, the GM's setup choices, what the GM may set by hand, when an attack on a character waits for its
-  player, and what the tracker shows. It names the published version to run. `tools/gameset-guard/shipped.mjs`
-  gathers each file and its version into `data/gamesets/fights.json`, which the API imports (and since VTTER-89 the app, for a practice roll only). `npm run gameset --
+  player, and what the tracker shows. It is published as the `combat` section of the version it runs with
+  ([ADR 0021](0021-a-version-holds-the-whole-game.md)). `tools/gameset-guard/shipped.mjs` puts that section and the version's rules into `data/gamesets/fights.json`, which the API imports (and since VTTER-89 the app, for a practice roll only). `npm run gameset --
   check` holds it to `tools/importer/src/gameset/combat.ts`. A GameSet without one offers no fight. Shared code names
   none of it.
 - **The fight lives on the live item** as `fight`, written whole with the rest under the same numbered condition, and

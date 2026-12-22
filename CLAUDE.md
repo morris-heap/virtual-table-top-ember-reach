@@ -78,7 +78,8 @@ with no code change ([decision](docs/decisions/2026-12-18-gamesets-not-code.md),
 - **The guard** (`node tools/gameset-guard/check.mjs`, in CI and in the Claude hook) fails on a game's word or data file in
   shared code (`api/src`, `app/src`, `tools/importer/src`) and on a new key in a shared data file. Never add to its lists
   `allow.json` and `data-keys.json`: they only shrink. A new exemption needs the user's approval.
-- After changing a GameSet's files or `data/adventures/`, run `node tools/gameset-guard/shipped.mjs`.
+- **Games run a GameSet's newest published version.** After changing a GameSet's files, publish a patch ([how](tools/importer/README.md)).
+  Then, and after changing `data/adventures/`, run `node tools/gameset-guard/shipped.mjs`.
 - **Never rename or remove a stored id:** a sheet field's `id`, a map type id (mark it `retired`), or `slug` and
   `playerIdPrefix` in `data/app.json`. When a catalogue name or text changes, add the old one to `migrations.json`.
 - **Say character, never hero** (VTTER-253, [decision](docs/decisions/2026-12-19-characters-not-heroes.md)): a character is a

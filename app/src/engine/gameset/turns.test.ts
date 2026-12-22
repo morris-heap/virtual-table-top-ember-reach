@@ -3,7 +3,6 @@
 
 import { describe, expect, it } from 'vitest'
 import { turnsDefinition } from '../../../../tools/importer/src/gameset/cards.ts'
-import shipped from '../../../../data/gamesets/shipped.json'
 import { newBattle } from './battle.ts'
 import { drawHand, playable, startCards } from './cards.ts'
 import { loadGameSet } from './load.ts'
@@ -11,7 +10,8 @@ import { openSpace } from './space.ts'
 
 type Turns = { sides: { fixed: string[] }; tables: Record<string, { rows: object }> }
 
-const gameSets = shipped.gameSets as unknown as Record<string, { turns?: Turns }>
+const files = import.meta.glob('../../../../data/gamesets/*/turns.json', { eager: true, import: 'default' }) as Record<string, Turns>
+const gameSets: Record<string, { turns?: Turns }> = Object.fromEntries(Object.entries(files).map(([path, turns]) => [path.split('/').at(-2)!, { turns }]))
 const versions = import.meta.glob('../../../../data/gamesets/*/versions/*.json', { eager: true, import: 'default' }) as Record<string, object>
 const withTurns = Object.entries(gameSets).filter(([, set]) => set.turns)
 

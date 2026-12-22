@@ -5,6 +5,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { check, commonIn, dataIn, gameIds, gameSets, gameWords, idsIn, inScope, offences, wordsIn } from './guard.mjs'
+import { readFileSync } from 'node:fs'
+import { gather, latestVersion, SECTIONS, unpublished } from './sections.mjs'
 import { build, buildBuiltIns, buildFights, builtInsText, fightsText, text, upToDate } from './shipped.mjs'
 
 /** A made-up repo with one made-up GameSet, so the tests don't move when a real one does. */
@@ -117,69 +119,81 @@ test('this repo passes', () => {
   assert.deepEqual(r.bad, [])
 })
 
-test('shipped.json gathers every GameSet folder by id, reading map.json pointers from /data', () => {
-  const { root } = fakeRepo({
-    'data/gamesets/testset/map.json': { id: 'testset', label: 'Test', movement: 'testset.json#roles', properties: [] },
-    'data/gamesets/other/glossary.json': { terms: [] },
-  })
-  const { gameSets: sets } = build(root)
-  assert.deepEqual(Object.keys(sets), ['other', 'testset'])
-  assert.deepEqual(sets.other, {}, 'a GameSet with no map or character rules is listed empty')
-  assert.deepEqual(sets.testset.map.movement, [{ name: 'Sapper' }, { name: 'Plain' }])
-  assert.equal(sets.testset.character.live.properties[0].id, 'armour')
+const ROLES = [{ name: 'Sapper' }, { name: 'Plain' }]
+
+test('the sections named here are the ones the importer checks (VTTER-285)', () => {
+  const schema = readFileSync(new URL('../importer/src/gameset/schema.ts', import.meta.url), 'utf8')
+  const [, names] = /export const SECTIONS = \[([^\]]+)\]/.exec(schema)
+  assert.deepEqual(names.split(',').map((n) => n.trim().replaceAll("'", '')), SECTIONS)
 })
 
-test('shipped.json reads adventure.json pointers at any depth, in lists too, and leaves notes as written (VTTER-248)', () => {
+test('a GameSet is gathered from its settings files: pointers read at any depth, notes to the editor left out (VTTER-285)', () => {
   const { root } = fakeRepo({
+    'data/gamesets/testset/map.json': { $comment: 'x', id: 'testset', label: 'Test', movement: 'testset.json#roles', properties: [] },
     'data/gamesets/testset/adventure.json': {
       $comment: 'see testset.json#roles',
-      attributes: 'testset.json#roles',
-      checks: { skillLists: ['testset.json#roles', 'testset.json#roles'], default: { skill: 'Sapper' } },
-      foe: { fields: [{ id: 'hull', label: 'Hull', type: 'number' }] },
+      checks: { $note: 'x', skillLists: ['testset.json#roles', './extra.json#more'], default: { skill: 'Sapper' } },
     },
+    'data/gamesets/testset/extra.json': { more: 'testset.json#roles' },
+    'data/gamesets/testset/screen.json': { title: 'See rules.json#1 for more', lead: 'See testset.json for more' },
   })
-  const { adventure } = build(root).gameSets.testset
-  const roles = [{ name: 'Sapper' }, { name: 'Plain' }]
-  assert.deepEqual(adventure.attributes, roles)
-  assert.deepEqual(adventure.checks.skillLists, [roles, roles])
-  assert.deepEqual(adventure.checks.default, { skill: 'Sapper' })
-  assert.deepEqual(adventure.foe.fields, [{ id: 'hull', label: 'Hull', type: 'number' }])
-  assert.equal(adventure.$comment, 'see testset.json#roles')
-  assert.throws(() => build(fakeRepo({ 'data/gamesets/testset/adventure.json': { foe: { tiers: 'testset.json#nope' } } }).root), /names nothing/)
+  const { map, character, adventure, screen, ...rest } = gather(root, 'testset')
+  assert.deepEqual(map, { label: 'Test', movement: ROLES, properties: [] }, 'the version says which GameSet it is')
+  assert.equal(character.live.properties[0].id, 'armour')
+  assert.deepEqual(adventure, { checks: { skillLists: [ROLES, ROLES], default: { skill: 'Sapper' } } })
+  assert.deepEqual(screen, { title: 'See rules.json#1 for more', lead: 'See testset.json for more' }, 'a text is not a pointer')
+  assert.deepEqual(rest, {}, 'glossary.json and extra.json are not sections')
 })
 
-test('shipped.json reads character.json, sheet.json and screen.json pointers too (VTTER-250, VTTER-255)', () => {
+test('gathering refuses a map whose id is not its folder, or a pointer that names nothing', () => {
+  const gathers = (files) => () => gather(fakeRepo(files).root, 'testset')
+  assert.throws(gathers({ 'data/gamesets/testset/map.json': { id: 'wrong' } }), /has id "wrong"/)
+  assert.throws(gathers({ 'data/gamesets/testset/adventure.json': { foe: { tiers: 'testset.json#nope' } } }), /names nothing/)
+})
+
+const V = 'data/gamesets/testset/versions'
+
+test('the newest version is the one that runs, by number, leaving out a retired edition', () => {
   const { root } = fakeRepo({
-    'data/gamesets/testset/character.json': { live: { properties: [{ id: 'armour', options: 'testset.json#roles' }] } },
-    'data/gamesets/testset/screen.json': { help: { crew: 'testset.json#roles' }, title: 'See rules.json#1 for more' },
-    'data/gamesets/testset/sheet.json': { picks: [{ field: 'role', rows: 'testset.json#roles' }], maxima: { hull: 'role.hull + 1' } },
+    [`${V}/0.9.0.json`]: { version: '0.9.0' }, [`${V}/0.10.2.json`]: { version: '0.10.2' }, [`${V}/0.10.10.json`]: { version: '0.10.10' },
+    [`${V}/0.11.0.json`]: { version: '0.11.0', retired: true },
   })
-  const { character, sheet, screen } = build(root).gameSets.testset
-  const roles = [{ name: 'Sapper' }, { name: 'Plain' }]
-  assert.deepEqual(character.live.properties[0].options, roles)
-  assert.deepEqual(sheet.picks[0].rows, roles)
-  assert.deepEqual(screen.help.crew, roles)
-  assert.equal(screen.title, 'See rules.json#1 for more', 'a text is not a pointer')
-  assert.equal(sheet.maxima.hull, 'role.hull + 1', 'a formula is not a pointer')
+  assert.equal(latestVersion(root, 'testset').version, '0.10.10')
+  assert.equal(latestVersion(fakeRepo({}).root, 'testset'), null)
 })
 
-test('shipped.json gathers roller.json and about.json, reading their pointers (VTTER-251)', () => {
+test('shipped.json and fights.json are built from the newest version, never from a settings file (VTTER-285)', () => {
   const { root } = fakeRepo({
-    'data/gamesets/testset/roller.json': { check: { die: 12, targets: 'testset.json#roles' } },
-    'data/gamesets/testset/about.json': { label: 'Test', landing: { lead: 'See testset.json for more' } },
+    [`${V}/0.1.0.json`]: {
+      gameSet: 'testset', version: '0.1.0', notes: [{ about: ['section.map'], text: 'First.' }], tables: { crew: {} },
+      map: { label: 'Published' }, sheet: { fields: [] }, combat: { sides: ['a'] },
+    },
+    'data/gamesets/testset/map.json': { id: 'testset', label: 'Edited' },
+    'data/gamesets/other/glossary.json': { terms: [] },
+    'data/adventures/cave.json': { id: 'cave', scenes: [{ text: 'a secret door' }] },
   })
-  const { roller, about } = build(root).gameSets.testset
-  assert.deepEqual(roller.check.targets, [{ name: 'Sapper' }, { name: 'Plain' }])
-  assert.equal(about.landing.lead, 'See testset.json for more', 'a text is not a pointer')
+  assert.deepEqual(build(root).gameSets, { other: {}, testset: { map: { id: 'testset', label: 'Published' }, sheet: { fields: [] } } })
+  assert.deepEqual(buildFights(root).gameSets, {
+    testset: { combat: { sides: ['a'] }, version: { gameSet: 'testset', version: '0.1.0', notes: [{ text: 'First.' }], tables: { crew: {} } } },
+  })
+  assert.ok(!text(root).includes('a secret door'), 'shipped.json is in the app bundle, so no scene may be in it')
+  assert.deepEqual(buildFights(fakeRepo({}).root).gameSets, {}, 'a GameSet with no version has no fights')
 })
 
-test('shipped.json refuses a map whose id is not its folder, or a pointer that names nothing', () => {
-  assert.throws(() => build(fakeRepo({ 'data/gamesets/testset/map.json': { id: 'wrong' } }).root), /has id "wrong"/)
-  assert.throws(() => build(fakeRepo({ 'data/gamesets/testset/map.json': { id: 'testset', m: 'testset.json#nope' } }).root), /names nothing/)
+test('a settings file the newest version disagrees with is unpublished, whatever the order of its keys (VTTER-285)', () => {
+  const files = { [`${V}/0.1.0.json`]: { version: '0.1.0', character: { live: { properties: [{ label: 'Armour plates', id: 'armour' }, { id: 'plain', label: 'Plain' }] } }, about: { label: 'Test' } } }
+  const about = 'data/gamesets/testset/about.json'
+  const of = (more) => unpublished(fakeRepo({ ...files, ...more }).root, 'testset')
+  assert.deepEqual(of({ [about]: { $comment: 'x', label: 'Test' } }), [])
+  assert.deepEqual(of({ [about]: { label: 'Best' } }), ['about'])
+  assert.deepEqual(unpublished(fakeRepo({}).root, 'testset'), ['character'], 'a GameSet with no version yet')
+  assert.deepEqual(of({}), ['about'], 'a removed file')
+  assert.deepEqual(of({ [about]: { label: 'Test' }, 'data/gamesets/testset/roller.json': {} }), ['roller'], 'a new file')
 })
 
 test('shipped.json is out of date until it is written again', () => {
-  const { root } = fakeRepo({})
+  const version = (label) => JSON.stringify({ version: '0.1.0', notes: [], about: { label } })
+  const { root } = fakeRepo({ [`${V}/0.1.0.json`]: version('One') })
   assert.equal(upToDate(root), false, 'missing')
   writeFileSync(join(root, 'data/gamesets/shipped.json'), text(root))
   assert.equal(upToDate(root), false, 'built-ins.json is missing')
@@ -187,35 +201,8 @@ test('shipped.json is out of date until it is written again', () => {
   assert.equal(upToDate(root), false, 'fights.json is missing')
   writeFileSync(join(root, 'data/gamesets/fights.json'), fightsText(root))
   assert.equal(upToDate(root), true)
-  writeFileSync(join(root, 'data/gamesets/testset/character.json'), JSON.stringify({ live: { properties: [] } }))
-  assert.equal(upToDate(root), false, 'a character.json changed')
-})
-
-test('fights.json gathers each combat.json, its pointers read, with the version it names whole (VTTER-36)', () => {
-  const { root } = fakeRepo({
-    'data/gamesets/testset/combat.json': { version: './versions/1.0.json', setup: [{ options: 'testset.json#roles' }] },
-    'data/gamesets/testset/versions/1.0.json': { gameSet: 'testset', version: '1.0', note: 'see testset.json#roles' },
-  })
-  const { combat, version } = buildFights(root).gameSets.testset
-  assert.deepEqual(combat.setup[0].options, [{ name: 'Sapper' }, { name: 'Plain' }])
-  assert.equal(combat.version, undefined, 'the version is gathered whole, not named')
-  assert.deepEqual(version, { gameSet: 'testset', version: '1.0', note: 'see testset.json#roles' })
-  assert.deepEqual(buildFights(fakeRepo({}).root).gameSets, {}, 'a GameSet without combat.json has no fights')
-  assert.throws(() => buildFights(fakeRepo({ 'data/gamesets/testset/combat.json': { version: '../other.json' } }).root), /version must name a file/)
-})
-
-test('shipped.json gathers library.json and migrations.json, and never an adventure (VTTER-252)', () => {
-  const { root } = fakeRepo({
-    'data/gamesets/testset/library.json': { enemies: { hint: 'x', entries: 'testset.json#roles' } },
-    'data/gamesets/testset/migrations.json': { sheet: [{ field: 'role', values: { Digger: 'Sapper' } }], foes: 'testset.json#roles' },
-    'data/adventures/cave.json': { id: 'cave', scenes: [{ text: 'a secret door' }] },
-  })
-  const { library, migrations } = build(root).gameSets.testset
-  const roles = [{ name: 'Sapper' }, { name: 'Plain' }]
-  assert.deepEqual(library.enemies, { hint: 'x', entries: roles })
-  assert.deepEqual(migrations.foes, roles)
-  assert.deepEqual(migrations.sheet[0].values, { Digger: 'Sapper' })
-  assert.ok(!text(root).includes('a secret door'), 'shipped.json is in the app bundle, so no scene may be in it')
+  writeFileSync(join(root, V, '0.1.0.json'), version('Two'))
+  assert.equal(upToDate(root), false, 'the newest version changed')
 })
 
 test('built-ins.json gathers every adventure in file order without its note, and refuses a clashing id (VTTER-252)', () => {

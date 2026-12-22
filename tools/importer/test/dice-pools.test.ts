@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { publishVersion } from '../src/gameset/publish.ts'
+import { gather } from '../../gameset-guard/sections.mjs'
 import { checkDefinition, type GameSetDefinition } from '../src/gameset/schema.ts'
 import { checkEconomy, checkRoll } from '../src/rules/check.ts'
 import type { SharedFile } from '../src/rules/records.ts'
@@ -15,9 +16,11 @@ const materials = (read('../../../data/materials.json') as { materials: { id: st
 const draft = read('../drafts/fissionbreak.json') as GameSetDefinition
 const shared = read('../labels/shared/fissionbreak.json') as SharedFile
 
-/** Fissionbreak as a version holds it: the draft with its shared definitions copied in. */
+const sections = gather(fileURLToPath(new URL('../../../', import.meta.url)), 'fissionbreak')
+
+/** Fissionbreak as a version holds it: the draft with its shared definitions and its settings files copied in. */
 function whole(): GameSetDefinition {
-  const { definition, problems } = publishVersion(structuredClone(draft), shared, { materials, exists: false })
+  const { definition, problems } = publishVersion(structuredClone(draft), shared, { materials, exists: false }, { sections })
   if (!definition) throw new Error(problems.join('\n'))
   return definition
 }
@@ -25,17 +28,17 @@ function whole(): GameSetDefinition {
 const problems = (change: (def: any) => void) => {
   const def = structuredClone(draft)
   change(def)
-  const merged = publishVersion(def, shared, { materials, exists: false })
+  const merged = publishVersion(def, shared, { materials, exists: false }, { sections })
   return merged.problems.join('\n')
 }
 
-describe('Fissionbreak 0.1.0', () => {
+describe('Fissionbreak 0.1.2', () => {
   it('publishes: its draft and shared definitions pass the check', () => {
     expect(checkDefinition(whole(), { materials }).problems).toEqual([])
   })
 
   it('matches the published version file', () => {
-    expect(whole()).toEqual(read('../../../data/gamesets/fissionbreak/versions/0.1.0.json'))
+    expect(whole()).toEqual(read('../../../data/gamesets/fissionbreak/versions/0.1.2.json'))
   })
 })
 

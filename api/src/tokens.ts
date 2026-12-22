@@ -6,7 +6,7 @@
 // Dice aren't rolled here. A bet's result is said by the person who rolled, and this moves the tokens to match.
 import shipped from '../../data/gamesets/shipped.json'
 import { checkTokens } from '../../tools/importer/src/gameset/tokens.ts'
-import { emptyTokens, liveDefinition, tokenCount, tokenWorth, DEFAULT_GAMESET, type LiveProp } from './live-props.ts'
+import { emptyTokens, liveDefinition, tokenCount, tokenWorth, DEFAULT_GAMESET, type LiveDefinition, type LiveProp } from './live-props.ts'
 import { fail } from './sheet.ts'
 
 export type Counts = Record<string, number>
@@ -64,8 +64,7 @@ export interface TokensDef {
  * Reads a GameSet's tokens.json against its live properties. Throws on anything the importer's check refuses
  * (`npm run gameset -- check` runs the same one), so a bad file fails its tests.
  */
-export function readTokens(gameSet: string, file: unknown): TokensDef {
-  const live = liveDefinition(gameSet)
+export function readTokens(gameSet: string, file: unknown, live: LiveDefinition = liveDefinition(gameSet)): TokensDef {
   const problems: string[] = []
   const character = { live: { properties: live.character }, table: { properties: live.table } }
   checkTokens(file, { character }, (at, message) => problems.push(`${at}: ${message}`))

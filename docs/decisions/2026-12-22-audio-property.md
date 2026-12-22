@@ -16,5 +16,6 @@ to the table, need private storage and a shared play button, which VTTER-283 pla
 ("boss-reveal.mp3"), and a link makes each player's browser contact someone else's server, so players get nothing until the GM
 can choose to play it.
 
-**Affects:** `data/gamesets/emberreach/map.json`, `data/gamesets/fissionbreak/map.json`, `api/src/map.ts`,
+**Affects:** `data/gamesets/emberreach/map.json`, `data/gamesets/fissionbreak/map.json` (published in
+Emberreach 0.35.3 and Fissionbreak 0.1.2), `api/src/map.ts`,
 `app/src/engine/gameSets.ts`, `app/src/engine/mapModel.ts`, `app/src/maps/PropertyPanel.tsx`, `docs/map-model/`.

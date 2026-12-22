@@ -16,14 +16,21 @@ point 14). The app and API loader imports the same checker.
 | `data/gamesets/<id>/versions/<edition>.<patch>.json` | One published version, whole: everything below |
 | `data/gamesets/versions.lock.json` | `"<id>@<edition>.<patch>": "<SHA-256>"` for every published version |
 | `data/gamesets/<id>/loops.json` | Event loops someone checked always end: `[{ "loop": "…", "why": "…" }]` |
-| `data/gamesets/<id>/map.json` | The app's current map rules (VTTER-127). A version file copies them into `map` |
-| `data/gamesets/<id>/sheet.json` | The character sheet: its fields, the rows a hero picks, its maximums as [formulas](formulas.md), what a one-line summary shows what the new character form asks for (VTTER-250), and guided creation and the buttons that fill fields in (VTTER-255). Read by `api/src/sheet-definition.ts`, which refuses a file it can't handle. Not part of a version file yet |
-| `data/gamesets/<id>/screen.json` | How the app draws and explains that sheet (VTTER-255): the View and Edit layouts, from a fixed set of blocks, and the help with its rules links. Its texts are templates over the same formulas. Read by `app/src/engine/sheetScreen.ts`, which refuses a file it can't draw. Not part of a version file yet |
-| `data/gamesets/<id>/roller.json` | The check the Test roller rolls (VTTER-251): one die plus inputs against a list of targets, an optional pair of counts that cancel and pick a modifier die, the degrees of result tried in order, and an optional shared pool with its costs. Read by `app/src/engine/roller.ts`, which refuses a file it can't roll. Not part of a version file yet |
-| `data/gamesets/<id>/about.json` | The GameSet's name, its rules version, and the landing page's copy with its example roll (VTTER-251). Read by `app/src/engine/about.ts`. Not part of a version file yet |
-| `data/gamesets/<id>/library.json` | The ready-made foes and NPCs the adventure editor offers, each list with a search hint (VTTER-252). A foe is written in the stat block of `adventure.json`, plus `levelMin`, `levelMax` and `tags`. Read by `app/src/engine/library.ts`; with no file, the editor offers no library. Not part of a version file yet |
-| `data/gamesets/<id>/turns.json` | The turn order of a GameSet with no version yet (VTTER-184), under a version file's keys ([card hands](rule-format.md#card-hands)) |
-| `data/gamesets/<id>/migrations.json` | What saved data reads as after a rename (VTTER-252): ordered steps over a sheet's fields, foes by old name, and the Attributes a foe may have been saved without. Exact matches only. Read by `api/src/migrate.ts`. Not part of a version file yet |
+| `data/gamesets/<id>/map.json` | The map's vocabulary (VTTER-127, VTTER-141) |
+| `data/gamesets/<id>/sheet.json` | The character sheet: its fields, the rows a hero picks, its maximums as [formulas](formulas.md), what a one-line summary shows what the new character form asks for (VTTER-250), and guided creation and the buttons that fill fields in (VTTER-255). Read by `api/src/sheet-definition.ts`, which refuses a file it can't handle. |
+| `data/gamesets/<id>/screen.json` | How the app draws and explains that sheet (VTTER-255): the View and Edit layouts, from a fixed set of blocks, and the help with its rules links. Its texts are templates over the same formulas. Read by `app/src/engine/sheetScreen.ts`, which refuses a file it can't draw. |
+| `data/gamesets/<id>/roller.json` | The check the Test roller rolls (VTTER-251): one die plus inputs against a list of targets, an optional pair of counts that cancel and pick a modifier die, the degrees of result tried in order, and an optional shared pool with its costs. Read by `app/src/engine/roller.ts`, which refuses a file it can't roll. |
+| `data/gamesets/<id>/about.json` | The GameSet's name, its rules version, and the landing page's copy with its example roll (VTTER-251). Read by `app/src/engine/about.ts`. |
+| `data/gamesets/<id>/library.json` | The ready-made foes and NPCs the adventure editor offers, each list with a search hint (VTTER-252). A foe is written in the stat block of `adventure.json`, plus `levelMin`, `levelMax` and `tags`. Read by `app/src/engine/library.ts`; with no file, the editor offers no library. |
+| `data/gamesets/<id>/turns.json` | The turn order (VTTER-184), under a version file's keys ([card hands](rule-format.md#card-hands)). Publishing folds it into the rules |
+| `data/gamesets/<id>/migrations.json` | What saved data reads as after a rename (VTTER-252): ordered steps over a sheet's fields, foes by old name, and the Attributes a foe may have been saved without. Exact matches only. Read by `api/src/migrate.ts`. |
+
+**The settings files** (every file above but the first three) are where those parts of a game are edited. Publishing
+copies each into the version as a section of the same name (`character.json`, `adventure.json`, `tokens.json` and
+`combat.json` too, [data/CLAUDE.md](../../data/CLAUDE.md)), and the app and the API read only the version
+([ADR 0021](../adr/0021-a-version-holds-the-whole-game.md)). A settings file may point at a value elsewhere
+(`"core.json#attributes"` in `data/`, `"./tokens.json#cap"` in its own folder) and may hold `$comment` notes. `check` fails
+while one says something its GameSet's newest version doesn't.
 
 ## A version file
 
@@ -42,7 +49,9 @@ point 14). The app and API loader imports the same checker.
 | `properties` | no | Game-level Properties, such as a shared pool |
 | `groups` | no | Group types and their Properties ([Groups](README.md#groups)) |
 | `tables` | no | PropertyTables (below) |
-| `map` | no | `{ properties, materials, types, generators }`, the shape of `data/gamesets/<id>/map.json` |
+| `map`, `about` | yes | The map's vocabulary, and what the GameSet says about itself ([sections](#sections)) |
+| `character`, `adventure`, `sheet`, `screen` | from an adventure | Required when `playedFrom` has `adventure` ([sections](#sections)) |
+| `roller`, `library`, `migrations`, `tokens`, `combat` | no | [Sections](#sections) a game may do without. A live property that holds tokens needs `tokens` |
 | `budgets` | no | Name → a whole number that an action's [`points`](rule-format.md#an-action) are held to. An action over its budget is a warning, never a failure (VTTER-176). A patch needs no note for a change to `points` |
 | `events`, `formulas`, `diceChecks`, `effects`, `handlers`, `modifiers`, `conditions`, `actionEconomy`, `actions`, `features` | no | The rules, in [the rule format](rule-format.md) |
 
@@ -52,9 +61,30 @@ published, never shared across editions or GameSets.
 
 **Publishing.** `npm run gameset -- publish <id> <edition.patch> <draft.json>` takes a draft version file (the header,
 settings, notes and the GameSet's own rules) and copies in `tools/importer/labels/shared/<id>.json`, without its
-labels ([shared definitions](rule-format.md#shared-definitions)). It refuses a name in both, a source that isn't our own
-work, a version that is already published, and a result that fails the check. It writes
-`data/gamesets/<id>/versions/<edition>.<patch>.json`; then run `lock`.
+labels ([shared definitions](rule-format.md#shared-definitions)), the turn order in `turns.json`, and every settings file
+with what it points at. It refuses a name in two of them, a source that isn't our own work, a version that is already
+published, and a result that fails the check. It writes `data/gamesets/<id>/versions/<edition>.<patch>.json`; then run
+`lock`, and `node tools/gameset-guard/shipped.mjs` from the repo root.
+
+### Sections
+
+A section is a part of the game beside its rules, in the shape the app reads (VTTER-285). Each one is checked by the
+reader that uses it, in `tools/importer/src/gameset/sections.ts`:
+
+| Section | Checked with |
+|---|---|
+| `map` | `checkMap` (below), and `app/src/engine/pieceRules.ts` for `pieces` |
+| `character` | `api/src/live-props.ts`. A live property's `max` is one of the sheet's maximums |
+| `adventure` | Its own shape: levels, what a check may name, and the stat block |
+| `sheet`, `screen` | `api/src/sheet-definition.ts` and `app/src/engine/sheetScreen.ts` |
+| `roller` | `app/src/engine/roller.ts` |
+| `about` | Its own shape, and `app/src/engine/about.ts` for the landing page |
+| `library` | The adventure section's stat block |
+| `migrations` | Its own shape. Every field it changes is one the sheet or the stat block has |
+| `tokens` | `tools/importer/src/gameset/tokens.ts` |
+| `combat` | `tools/importer/src/gameset/combat.ts`, against the version's own rules |
+
+Only the newest version of a GameSet is held to this, because it is the one that runs.
 
 ### Properties
 
@@ -96,6 +126,7 @@ A table named `areas` is read by every `area`, so it must have the columns `para
 
 ### Map and Materials
 
+`map` also has a `label`, a `scale`, what slow ground costs (`movement`) and how tokens move (`pieces`).
 `map.properties` lists the map Properties. A Property's `value.type` is `flag`, `number`, `text`, `enum`, `object` or
 `audio` (an https link to an audio file, VTTER-290). A Property's `effect` says what the app does with it: `enter-cost` (entering
 costs its `cost`), `blocks-entry`, `blocks-edge` (its value stops `move`, `sight` or `move+sight`), `stops-sight`,
@@ -146,6 +177,8 @@ Property of its group: `weapon.aim`, `crew.heat`. A formula Property also reads 
 | A Property nothing reads | A rule writes `wear`, and no rule, formula or DiceCheck reads it. `readBy` is refused here: only labels may name a reader outside the sample |
 | A bad trait or area | A check with the trait `attack` and no `resolution`; `trait:frost` when no check has it; an `area` whose shape isn't a row of `areas`, or with a missing or extra parameter |
 | A bad instance | An instance Property whose formula bound reads no column, or named like a column |
+| A missing or broken section | No `sheet` in a GameSet played from an adventure, or a screen that shows a field the sheet hasn't got |
+| A pointer to another file | `"label": "core.json#name"` in a version |
 | An unknown key or setting | `"gm": "sometimes"`, `"lighting": …`, `uses` |
 | A bad material | An id not in `data/materials.json`, or one that gives a Property not marked `material` |
 | An unapproved event loop | A `changed:x` handler whose effect can change `x`, not listed in `loops.json` |
@@ -163,7 +196,8 @@ when the session opens. So a patch must never break a saved game.
 A patch may fix values and formulas, and add rows, Properties, tables and effects. It may not:
 
 - **remove or rename** anything a version names: a table, row, Property, group, effect, condition, feature, DiceCheck,
-  formula, action, event, setting, map Property or material rule. A rename is a removal and an addition;
+  formula, action, event, setting, map Property, material rule or section, or a sheet field, live property, token colour or
+  stat block field in one. A rename is a removal and an addition;
 - **retype** a Property, or **retarget** a `reference` or `table` Property to another table or group;
 - **narrow** a Property: a lower `max`, a higher `min`, a removed `options` entry, or `options` added where there were
   none;
@@ -202,7 +236,9 @@ never removed from `data/materials.json`.
 Ids: a table or group by its name; a Property `<table>.<property>`, `<group>.<property>` or `game.<property>`; a row
 `<table>.<row>`; a setting `settings.<name>`; `effect.<name>`, `condition.<name>`, `feature.<name>`, `check.<name>` (a
 DiceCheck), `formula.<name>`, `action.<name>`, `event.<name>`; `actionEconomy`, `handlers`, `modifiers`; a map Property
-`map.<name>` and a material's rules `material.<id>`. Two things may not share an id.
+`map.<name>` and a material's rules `material.<id>`; a section `section.<name>`, and what saved data keeps by id in it, such
+as `section.sheet.<field>` and `section.character.live.<property>`. A note about `section.map` covers everything on the map.
+`screen`, `about` and `migrations` need no note. Two things may not share an id.
 
 ## Example
 

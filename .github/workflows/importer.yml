@@ -1,12 +1,13 @@
 name: Importer CI
 
-# The game set importer is an internal tool (tools/importer/README.md). Nothing here deploys.
+# The game set importer is an internal tool (tools/importer/README.md). Nothing here deploys. It checks a GameSet with the
+# app's and the API's own readers, so a change to those runs it too (VTTER-285).
 on:
   pull_request:
-    paths: ['tools/**', 'data/**', 'docs/object-model/**', 'sheets/**', '.github/workflows/importer.yml']
+    paths: ['tools/**', 'data/**', 'api/src/**', 'app/src/engine/**', 'docs/object-model/**', 'sheets/**', '.github/workflows/importer.yml']
   push:
     branches: [main]
-    paths: ['tools/**', 'data/**', 'docs/object-model/**', 'sheets/**', '.github/workflows/importer.yml']
+    paths: ['tools/**', 'data/**', 'api/src/**', 'app/src/engine/**', 'docs/object-model/**', 'sheets/**', '.github/workflows/importer.yml']
   workflow_dispatch:
 
 permissions:

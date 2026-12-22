@@ -5,7 +5,7 @@
   "movement": "fissionbreak.json#movement",
   "scale": "1 hex = 1 space. A difficult hex costs {cost} hexes of movement.",
   "properties": [
-    { "name": "difficult", "label": "Difficult", "group": "movement", "effect": "enter-cost", "value": { "type": "flag" }, "acts": "now", "stack": "max",
+    { "name": "difficult", "label": "Difficult", "group": "movement", "effect": "enter-cost", "cost": "fissionbreak.json#movement.difficultCost", "value": { "type": "flag" }, "acts": "now", "stack": "max",
       "help": "Entering costs 2 hexes of movement (§5)." },
     { "name": "impassable", "label": "Impassable", "group": "movement", "effect": "blocks-entry", "value": { "type": "flag" }, "acts": "now", "stack": "max",
       "help": "A Frame can't enter the hex (§5)." },

@@ -152,8 +152,8 @@ It takes parsed objects, so the app and API loader can import it.
 
 | Command | Does | When |
 |---|---|---|
-| `npm run gameset -- check` | Checks every file in `data/gamesets/<id>/versions/` against `data/gamesets/versions.lock.json`, the patch before it, `data/materials.json` and `data/gamesets/<id>/loops.json`, and the latest patch of each edition against the schema. Exits 1 on a problem. It also prints warnings, which fail nothing, such as an action whose `points` are over its budget. CI runs it | After any change to `data/gamesets/` or `data/materials.json` |
-| `npm run gameset -- publish <id> <edition.patch> <draft.json> [--whole]` | Writes `data/gamesets/<id>/versions/<edition>.<patch>.json` from a draft and `labels/shared/<id>.json`, without the labels. Refuses a third-party source, a name in both, an existing version and a result that fails the check | When you publish a version of our own GameSet; then `lock` |
+| `npm run gameset -- check` | Checks every file in `data/gamesets/<id>/versions/` against `data/gamesets/versions.lock.json`, the patch before it, `data/materials.json` and `data/gamesets/<id>/loops.json`, the latest patch of each edition against the schema, and every section of each GameSet's newest version with the app's and API's own readers. Fails while a settings file isn't published. Exits 1 on a problem. It also prints warnings, which fail nothing, such as an action whose `points` are over its budget. CI runs it | After any change to `data/gamesets/` or `data/materials.json` |
+| `npm run gameset -- publish <id> <edition.patch> <draft.json> [--whole]` | Writes `data/gamesets/<id>/versions/<edition>.<patch>.json`, the whole game: a draft, `labels/shared/<id>.json` without the labels, `turns.json` and every settings file (`sheet.json`, `map.json` and the rest) with what they point at copied in. Refuses a third-party source, a name in two of them, an existing version and a result that fails the check | When you publish a version of our own GameSet; then `lock`, and `node tools/gameset-guard/shipped.mjs` from the repo root |
 | `npm run gameset -- lock` | Adds a lock entry for each new version file. Never rewrites one | Once, when you publish a version: commit the file and its entry together |
 
 The same name resolution and dead-end checks run on the labels (`npm run rules -- validate`), across each game with its
@@ -166,10 +166,19 @@ which the app's table engine runs (`app/src/engine/gameset/`). `test/dice-pools.
 published file still agree.
 
 `drafts/emberreach.json` holds Emberreach's combat (VTTER-155): every rule of core rules §2, §5, §6 and §8 that the MVP
-plays, but Sparks, Clashes and Oath stories. It is whole, so `data/gamesets/emberreach/versions/0.35.1.json` was made with
-`publish … --whole`, which copies in no labeled shared definitions, from the draft with
-`data/gamesets/emberreach/turns.json` folded in. It passes the check only with that folded in, which
+plays, but Sparks, Clashes and Oath stories. It needs no labeled shared definitions, so it is published with `--whole`:
+
+```
+npm run gameset -- publish emberreach 0.35.3 drafts/emberreach.json --whole
+```
+
+It passes the check only with `data/gamesets/emberreach/turns.json` folded in, as publishing does and
 `app/src/engine/gameset/emberreach.test.ts` does, and `emberreach-rules.test.ts` holds the published file to the two.
+
+**To change a settings file** (a sheet, a screen, chips): edit it, set the draft's `version` to the next patch and its
+`notes` to what changed ([patch notes](../../docs/object-model/schema.md#patch-notes)), then `publish`, `lock` and
+`node tools/gameset-guard/shipped.mjs`. Until then the app doesn't have the change and `check` fails. If `main` published
+that number first, delete your version file and its lock entry, take `main`'s, and publish the next one.
 
 ## Rules the importer enforces
 
