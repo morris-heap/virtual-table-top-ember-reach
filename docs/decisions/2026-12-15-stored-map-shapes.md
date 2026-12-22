@@ -2,6 +2,9 @@
 
 **In short:** Rules unchanged. An object may store its drawn shape (rect, ellipse, polygon on a Surface, Enclosure or fill Route; a wall line on a wall or fence), drawn exactly. `at` stays the rules layer, worked out from the shape: hexes whose centres are inside; edges a wall's line crosses an odd number of times between the two hex centres. Fog and sight follow hexes. Painting hexes drops the shape after a warning. No angle snapping; doors on whole edges. The Dungeon generator stores its rooms', hallways' and walls' shapes. ≤ 64 points per shape. [ADR 0016](../adr/0016-stored-map-shapes.md).
 
+**Amended 2026-12-22 (VTTER-269):** a layer holds many drawn shapes, with one limit of 256 points for all of them
+([decision](2026-12-22-many-shapes-per-layer.md)). That replaces §1's one shape per object and the limit in §6.
+
 **Decision:** Product rules for the companion app's maps ([ADR 0016](../adr/0016-stored-map-shapes.md)). No change to
 the d20 rules, so the core rules and GM guide keep their versions. *Amends* [Maps drawn as art](2026-11-27-maps-drawn-as-art.md)
 §2 (each object traced from its hexes) for objects with a stored shape.

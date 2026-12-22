@@ -16,7 +16,7 @@ const uuid = (n: number) => `55555555-5555-4555-8555-${String(n).padStart(12, '0
 type RawObject = {
   id: string; kind: string; type: string; at: number[]; name?: string; on?: string; line?: string; ends?: number[]
   links?: string[]; covers?: string[]; props?: Record<string, unknown>; gmOnly?: boolean; note?: string; ref?: object
-  variant?: unknown; size?: unknown; shape?: unknown
+  variant?: unknown; size?: unknown; shape?: unknown; shapes?: unknown
 }
 type RawMap = { schemaVersion?: number; name: string; size: string; width: number; height: number; objects: RawObject[] }
 
@@ -98,7 +98,7 @@ describe('/maps', () => {
     const saved = await call('PUT', `/maps/${MAP}`, { owner: A, body: forge() })
     expect(saved.status).toBe(200)
     const m = await saved.json()
-    expect(m).toMatchObject({ id: MAP, name: 'Forge corridor', schemaVersion: 2, gameSet: 'emberreach', width: 30 })
+    expect(m).toMatchObject({ id: MAP, name: 'Forge corridor', schemaVersion: 3, gameSet: 'emberreach', width: 30 })
     expect(m.objects).toHaveLength(7)
 
     const got = await (await call('GET', `/maps/${MAP}`, { owner: A })).json()
@@ -239,9 +239,9 @@ describe('parseMap: every kind, type and property is checked against data/map.js
 
 describe('migrate on read', () => {
   it('brings schema version 1, and a map with no version, up to date as an Emberreach map', () => {
-    expect(migrateMap({ schemaVersion: 1 })).toMatchObject({ schemaVersion: 2, gameSet: 'emberreach' })
+    expect(migrateMap({ schemaVersion: 1 })).toMatchObject({ schemaVersion: 3, gameSet: 'emberreach' })
     const { schemaVersion: _v, ...unversioned } = forge()
-    expect(parseMap(unversioned)).toMatchObject({ schemaVersion: 2, gameSet: 'emberreach' })
+    expect(parseMap(unversioned)).toMatchObject({ schemaVersion: 3, gameSet: 'emberreach' })
   })
 
   it('makes the Start and Exit of an older map Portals', () => {
@@ -547,8 +547,9 @@ describe('map editor refinements (VTTER-207)', () => {
 describe('drawn shapes (VTTER-216)', () => {
   const withShape = (k: number, shape: unknown) => {
     const m = forge()
-    m.objects[k].shape = shape
-    return m
+    m.schemaVersion = 3
+    m.objects[k].shapes = Array.isArray(shape) ? shape : [shape]
+    return { ...m, gameSet: 'emberreach' }
   }
   const ROOM = 2 // the corridor Enclosure
   const WALL = 3
@@ -556,11 +557,11 @@ describe('drawn shapes (VTTER-216)', () => {
   const line = { t: 'line', parts: [[15.25, 17.84, 27.25, 17.84], [27.25, 17.84, 27.25, 23.04]] }
 
   it('keeps an area on an Enclosure and a wall line on a wall, rebuilt field by field and rounded', () => {
-    expect(parseMap(withShape(ROOM, rect)).objects[ROOM].shape).toEqual(rect)
-    expect(parseMap(withShape(ROOM, { t: 'ellipse', cx: 20.123, cy: 20, rx: 3, ry: 2 })).objects[ROOM].shape)
-      .toEqual({ t: 'ellipse', cx: 20.12, cy: 20, rx: 3, ry: 2 })
-    expect(parseMap(withShape(ROOM, { t: 'poly', pts: [10, 10, 20, 10, 20, 20, 15, 25] })).objects[ROOM].shape?.t).toBe('poly')
-    expect(parseMap(withShape(WALL, line)).objects[WALL].shape).toEqual(line)
+    expect(parseMap(withShape(ROOM, rect)).objects[ROOM].shapes).toEqual([rect])
+    expect(parseMap(withShape(ROOM, { t: 'ellipse', cx: 20.123, cy: 20, rx: 3, ry: 2 })).objects[ROOM].shapes)
+      .toEqual([{ t: 'ellipse', cx: 20.12, cy: 20, rx: 3, ry: 2 }])
+    expect(parseMap(withShape(ROOM, { t: 'poly', pts: [10, 10, 20, 10, 20, 20, 15, 25] })).objects[ROOM].shapes?.[0].t).toBe('poly')
+    expect(parseMap(withShape(WALL, line)).objects[WALL].shapes).toEqual([line])
   })
 
   it('refuses a shape on a kind that cannot carry it', () => {
@@ -598,9 +599,44 @@ describe('drawn shapes (VTTER-216)', () => {
 
   it("passes a shape to a player only on an object they may see", () => {
     const m = parseMap(withShape(ROOM, rect))
-    m.objects[5] = { ...m.objects[5], shape: { t: 'rect', x: 20, y: 20, w: 2, h: 2 } } // the GM-only steam vents
+    m.objects[5] = { ...m.objects[5], shapes: [{ t: 'rect', x: 20, y: 20, w: 2, h: 2 }] } // the GM-only steam vents
     const view = playerViewOfMap(m)
-    expect(view.objects.find(o => o.id === 'o3')?.shape).toEqual(rect)
+    expect(view.objects.find(o => o.id === 'o3')?.shapes).toEqual([rect])
     expect(view.objects.some(o => o.id === 'o6')).toBe(false)
+  })
+
+  it('keeps several shapes on a layer, in order, and checks each one (VTTER-269)', () => {
+    const more = [rect, { t: 'ellipse', cx: 20, cy: 20, rx: 3, ry: 2 }, { t: 'poly', pts: [10, 10, 20, 10, 20, 20] }]
+    expect(parseMap(withShape(ROOM, more)).objects[ROOM].shapes).toEqual(more)
+    expect(() => parseMap(withShape(ROOM, [rect, line]))).toThrow(/shapes\[1\]: a line shape doesn't go on this object/)
+    expect(() => parseMap(withShape(ROOM, [rect, { ...rect, ownerId: 'x' }]))).toThrow(/shapes\[1\] has an unknown field "ownerId"/)
+    expect(() => parseMap(withShape(ROOM, [rect, null]))).toThrow(/shapes\[1\]/)
+    expect(() => parseMap(withShape(ROOM, [rect, { ...rect, x: 40, w: 6 }]))).toThrow(/shapes\[1\] reaches outside the map/)
+    // No shapes is the same as leaving the field out.
+    expect(parseMap(withShape(ROOM, [])).objects[ROOM]).not.toHaveProperty('shapes')
+  })
+
+  it('counts the points of every shape on a layer against one limit (VTTER-269)', () => {
+    const max = mapData.limits.shapePointsMax
+    const rects = (n: number) => Array.from({ length: n }, () => rect)
+    const triangle = { t: 'poly', pts: [10, 10, 20, 10, 20, 20] }
+    expect(parseMap(withShape(ROOM, rects(max / 2))).objects[ROOM].shapes).toHaveLength(max / 2)
+    expect(() => parseMap(withShape(ROOM, rects(max / 2 + 1)))).toThrow(/at most/)
+    expect(() => parseMap(withShape(ROOM, [...rects(max / 2 - 1), triangle]))).toThrow(/at most/)
+    expect(() => parseMap(withShape(ROOM, [triangle, ...rects(max / 2 - 1)]))).toThrow(/at most/)
+    expect(() => parseMap(withShape(ROOM, [triangle, ...rects(max / 2 - 2)]))).not.toThrow()
+  })
+
+  it('reads a map saved with one shape per object as layers of one shape (v2 to v3, VTTER-269)', () => {
+    const old = { ...forge(), schemaVersion: 2, gameSet: 'emberreach' }
+    old.objects[ROOM].shape = rect
+    const m = parseMap(old)
+    expect(m.schemaVersion).toBe(3)
+    expect(m.objects[ROOM].shapes).toEqual([rect])
+    expect(m.objects[ROOM]).not.toHaveProperty('shape')
+    expect(m.objects[WALL]).not.toHaveProperty('shapes')
+    // Still checked after it is converted.
+    old.objects[ROOM].shape = line
+    expect(() => parseMap(old)).toThrow(/doesn't go on this object/)
   })
 })

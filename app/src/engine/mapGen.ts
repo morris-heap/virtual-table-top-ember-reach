@@ -463,7 +463,7 @@ function shapeDungeon(map: Omit<MapDoc, 'id' | 'updatedAt'>, g: Grid, built: Dun
     const shape = natural ? null : rectFor(hexes)
     if (!shape) return
     parts.push({ key, id, rect: rectOf(shape), hexes })
-    set.set(id, { shape })
+    set.set(id, { shapes: [shape] })
   }
   built.rooms.forEach((r, k) => addPart(`r${k}`, rooms[k], r.hexes, !!r.natural))
   built.halls.forEach((h, k) => addPart(`h${k}`, halls[k], h.hexes, !!h.natural))
@@ -548,7 +548,7 @@ function shapeDungeon(map: Omit<MapDoc, 'id' | 'updatedAt'>, g: Grid, built: Dun
       if (!covered.has(e) && id && derived.delete(id)) changed = true
     }
   }
-  for (const [id, edges] of derived) set.set(id, { shape: lineShape(lines.get(id)!), at: encodeRuns(edges) })
+  for (const [id, edges] of derived) set.set(id, { shapes: [lineShape(lines.get(id)!)], at: encodeRuns(edges) })
   return set.size ? { ...map, objects: map.objects.map(o => (set.has(o.id) ? { ...o, ...set.get(o.id) } : o)) } : map
 }
 

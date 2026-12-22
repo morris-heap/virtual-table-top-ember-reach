@@ -46,8 +46,8 @@ export interface MapObject {
   variant?: string
   /** A Static Object's size, which set its footprint (VTTER-207). */
   size?: string
-  /** The shape it is drawn as, in hex units (VTTER-216, ADR 0016). `at` is worked out from it by the app. */
-  shape?: Shape
+  /** The shapes it is drawn as, in hex units (VTTER-216, VTTER-269, ADR 0016). `at` is worked out from them by the app. */
+  shapes?: Shape[]
 }
 
 /** A drawn shape (VTTER-216). The app's copy is `Shape` in app/src/engine/mapModel.ts. */
@@ -86,10 +86,10 @@ const SHAPE_FIELDS: Record<string, string[]> = { rect: ['t', 'x', 'y', 'w', 'h']
 
 /**
  * A drawn shape, rebuilt field by field (VTTER-216): a known sort, on a kind that may carry it, every number finite and
- * inside the map's frame (`frame`, in hex units), at most `shapePointsMax` points, and no other fields. Rounded to 0.01.
+ * inside the map's frame (`frame`, in hex units), at most `max` points, and no other fields. Rounded to 0.01.
  * The app works out `at` from it; the API checks `at` on its own, and the rules read only `at`.
  */
-function shapeOf(v: unknown, where: string, carrier: string, frame: { width: number; height: number }): Shape {
+function shapeOf(v: unknown, where: string, carrier: string, frame: { width: number; height: number }, max: number): Shape {
   const s = obj(v, where)
   const t = oneOf(s.t, `${where}.t`, Object.keys(SHAPES), '') || fail(`${where}.t is required`)
   if (!(SHAPE_KINDS[SHAPES[t]] ?? []).includes(carrier)) fail(`${where}: a ${t} shape doesn't go on this object`)
@@ -106,7 +106,6 @@ function shapeOf(v: unknown, where: string, carrier: string, frame: { width: num
     if (xs.length % 2 || xs.length < 2 * min) fail(`${field} must be at least ${min} points, as x, y pairs`)
     return xs.map((x, k) => num(x, `${field}[${k}]`, k % 2 ? H : W))
   }
-  const max = L.shapePointsMax
   switch (t) {
     case 'rect': {
       const out: Shape = { t, x: num(s.x, `${where}.x`, W), y: num(s.y, `${where}.y`, H), w: num(s.w, `${where}.w`, W, true), h: num(s.h, `${where}.h`, H, true) }
@@ -133,6 +132,24 @@ function shapeOf(v: unknown, where: string, carrier: string, frame: { width: num
   }
 }
 
+/** How many points a shape is stored with, counted as the app does: a rectangle or an ellipse is 2. */
+function pointsOf(s: Shape): number {
+  if (s.t === 'poly') return s.pts.length / 2
+  return s.t === 'line' ? s.parts.reduce((n, p) => n + p.length / 2, 0) : 2
+}
+
+/** A layer's drawn shapes (VTTER-269), each checked by `shapeOf`, with at most `shapePointsMax` points between them. */
+function shapesOf(v: unknown, where: string, carrier: string, frame: { width: number; height: number }): Shape[] {
+  let left = L.shapePointsMax
+  // Every shape has at least 2 points, so this many is already too many.
+  return list(v, where, Math.floor(left / 2)).map((raw, k) => {
+    const s = shapeOf(raw, `${where}[${k}]`, carrier, frame, left)
+    left -= pointsOf(s)
+    if (left < 0) fail(`${where} can have at most ${L.shapePointsMax} points in all`)
+    return s
+  })
+}
+
 /** A map saved by a newer app is refused, never half-read (data-model.md, "Versioning"). */
 export function migrateMap<T extends { schemaVersion?: number }>(raw: T): T & { schemaVersion: number } {
   const v = raw.schemaVersion ?? 1
@@ -142,7 +159,14 @@ export function migrateMap<T extends { schemaVersion?: number }>(raw: T): T & { 
   const out = v < 2 ? { ...raw, gameSet: mapData.defaultGameSet, schemaVersion: SCHEMA_VERSION } : { ...raw, schemaVersion: SCHEMA_VERSION }
   const { objects } = out as { objects?: unknown }
   const { gameSet } = out as { gameSet?: unknown }
-  return Array.isArray(objects) ? { ...out, objects: objects.map(o => toCurrentKind(o, gameSet)) } : out
+  return Array.isArray(objects) ? { ...out, objects: objects.map(o => toCurrentKind(v < 3 ? toShapes(o) : o, gameSet)) } : out
+}
+
+/** v2 → v3 (VTTER-269): an object's one `shape` is the first of its `shapes`. */
+function toShapes(raw: unknown): unknown {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return raw
+  const { shape, ...rest } = raw as { shape?: unknown }
+  return shape === undefined ? rest : { ...rest, shapes: [shape] }
 }
 
 /**
@@ -290,10 +314,12 @@ function objectOf(raw: unknown, i: number, grid: { width: number; height: number
     const named = [...refFields(gameSet)].filter(f => Object.hasOwn(ref, f) && ref[f] !== undefined)
     out.ref = Object.fromEntries(named.map(f => [f, text(ref[f], `${where}.ref.${f}`, { max: L.nameMax })]))
   }
-  if (o.shape !== undefined) {
+  if (o.shapes !== undefined) {
     // The art frame in hex units, as the app's gridPixels(g, 1): every shape stays inside it.
     const frame = { width: 1.5 * grid.width + 0.5, height: Math.sqrt(3) * (grid.height + 0.5) }
-    out.shape = shapeOf(o.shape, `${where}.shape`, kind === 'route' ? `route:${out.line}` : kind, frame)
+    const shapes = shapesOf(o.shapes, `${where}.shapes`, kind === 'route' ? `route:${out.line}` : kind, frame)
+    // Never stored empty: an object with no shapes is drawn from its hexes.
+    if (shapes.length) out.shapes = shapes
   }
   return out
 }

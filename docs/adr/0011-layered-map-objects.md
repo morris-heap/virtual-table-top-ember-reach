@@ -1,6 +1,6 @@
 # ADR 0011: The layered map object model, GM-only data and fog of war
 
-- **Status:** Accepted (2026-11-26). *Amended 2026-12-15 by [ADR 0016](0016-stored-map-shapes.md):* an object may also store the shape it is drawn as; `at` stays the rules layer.
+- **Status:** Accepted (2026-11-26). *Amended 2026-12-15 by [ADR 0016](0016-stored-map-shapes.md):* an object may also store the shapes it is drawn as (many since VTTER-269); `at` stays the rules layer.
 - **Jira:** VTTER-86 (in VTTER-46, UI / UX). Shapes VTTER-74, VTTER-84, VTTER-85, VTTER-87, VTTER-90 and VTTER-91.
 
 ## Context

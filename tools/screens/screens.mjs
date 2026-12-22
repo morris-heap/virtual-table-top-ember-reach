@@ -19,6 +19,7 @@ const PEEK = { css: '.ts-peek', name: 'peeking hand' }
 const CARD = { css: '.fan button', name: 'card in the hand' }
 const SLEEVE = { css: '.sleeve button', name: 'card up the sleeve' }
 const STACK = { css: '.stack', name: 'stack of tokens' }
+const LAYER = { css: '.map-tree ul ul .layer', name: 'layer on a map' }
 const PHONE = { width: 390, height: 844 }
 const SIDEWAYS = { width: 844, height: 390 }
 
@@ -47,6 +48,8 @@ export function screens(ids) {
     const add = (name, route, id, path, who, more) => { if (id) list.push({ name: `${name}-${s.id}`, route, path, who, ...more }) }
     const shared = `/friends/${playerIds.gm}`
     add('map', 'map', s.map, `/maps/${s.map}`, ['gm'])
+    // The current layer, picked in the Layers panel (VTTER-269), on a map that has any.
+    if (s.layers) add('map-layer', 'map', s.map, `/maps/${s.map}`, ['gm'], { click: [LAYER] })
     add('adventure', 'adventure', s.adventure, `/adventures/${s.adventure}`, ['gm'])
     add('adventure-built-in', 'builtIn', s.builtIn, `/adventures/built-in/${s.builtIn}`, ['player'])
     add('adventure-shared', 'friendAdventure', s.adventure, `${shared}/adventures/${s.adventure}`, ['player'])
