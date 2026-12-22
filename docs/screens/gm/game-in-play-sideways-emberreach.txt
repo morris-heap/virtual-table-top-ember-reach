@@ -1,0 +1,34 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+  - heading "Game in play (Emberreach)" [level=1]
+  - link "Game settings":
+    - /url: /games/00000000-0000-4000-8000-000000000009/settings
+  - button
+  - group "Turn": "Your move Round 1 · Dread: 1 · GM style: Storyteller: characters dodge"
+  - region "Stage":
+    - combobox "On the stage":
+      - option "Nothing"
+      - 'option "Map: The first map" [selected]'
+    - figure "The first map":
+      - img "Hex map, 30 by 30"
+      - group "Zoom":
+        - button "Zoom in": +
+        - button "Zoom out": −
+        - button "Fit"
+      - group: Tokens (1)
+      - text: The first map
+  - group "Sheet":
+    - region "Your character":
+      - heading "Your character" [level=2]
+      - text: Bring a character to this Game
+      - combobox "Bring a character to this Game Only you can change this. The rest of the table sees it read-only.":
+        - option "No character" [selected]
+        - option "Tally Brasswick — level 1 Hollowborn Rifter"
+      - text: Only you can change this. The rest of the table sees it read-only.
+  - group "Panels":
+    - button "Sheet" [expanded]
+    - button "Chat"
+    - button "Dice"
+    - button "Table"
+  - 'button "Cards: none yet Your move"'

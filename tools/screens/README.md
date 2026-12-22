@@ -20,6 +20,7 @@ the words and controls that went or came, and a before-and-after picture.
 - **The data is made up** (`seed.mjs`), saved through the API, and names no game: it comes from the shipped GameSets, so a
   new GameSet gets pictures with no change here.
 - **Two runs of the same code match**: the clock, the ids, the dice and who is online are fixed.
+- **Phone sizes** are pictured only for screens laid out another way there (`view` in `screens.mjs`), such as a Game's table.
 - **A new screen** needs a line in `screens.mjs`. `npm test` fails until every route has one. So does a feature no picture
   shows, such as a dialog. The check pictures `main` with the same list, so a new line also gets a picture of how the app
   looked before. Where `main` has no such button yet, that is the screen the button is added to.

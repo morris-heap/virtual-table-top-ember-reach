@@ -487,10 +487,13 @@ export function createScene(canvas: HTMLCanvasElement, cb: SceneCallbacks, muted
     renderer.setPixelRatio(Math.min(quality, Math.sqrt(MAX_RENDER_PIXELS / (w * h))))
     renderer.setSize(w, h, false)
   }
+  // False while the tray is in a closed panel (VTTER-259): nothing moves or is drawn until it opens again.
+  let shown = true
   function resize() {
     const w = canvas.clientWidth
     const h = canvas.clientHeight
-    if (w === 0 || h === 0) return
+    shown = w > 0 && h > 0
+    if (!shown) return
     applyQuality(w, h)
     camera.aspect = w / h
     const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([sx, sz]) => new THREE.Vector3(sx * (HX + 1.2), 0, sz * (HZ + 1.2)))
@@ -576,6 +579,7 @@ export function createScene(canvas: HTMLCanvasElement, cb: SceneCallbacks, muted
     const raw = (now - last) / 1000
     const dt = Math.min(0.05, raw)
     last = now
+    if (!shown) return
     // Smoothed frame time; after a second of frames slower than ~35 fps, draw fewer pixels.
     frameTime = frameTime * 0.95 + Math.min(raw, 0.2) * 0.05
     if (now - qualityCheck > 1000) {

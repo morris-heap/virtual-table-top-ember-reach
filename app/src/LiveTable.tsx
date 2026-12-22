@@ -8,7 +8,7 @@
 import { useState, type ReactNode } from 'react'
 import { tokensDefinition } from '../../api/src/tokens.ts'
 import type { EndResult, Game, LiveCharacter, LiveValue } from './api/types.ts'
-import { canTakeToken, liveDefinition, stepTokens, tokenCount, tokensOf, tokenWorth, type LiveProp } from './engine/live.ts'
+import { canTakeToken, liveDefinition, myLiveCharacter, stepTokens, tokenCount, tokensOf, tokenWorth, type LiveProp } from './engine/live.ts'
 import { memberName } from './engine/game.ts'
 import { describeWriteBack } from './engine/writeBack.ts'
 import { CharacterActions, TableActions } from './TokenActions.tsx'
@@ -191,10 +191,54 @@ function EndAdventure({ end, gameSet }: { end: Live['end']; gameSet?: string }) 
   )
 }
 
-export default function LiveTable({ game, table }: { game: Game; table: Live }) {
+/** The live values of the character you brought, for your sheet's place at the table. Its tokens have their own (MyTokens). */
+export function MyLiveRow({ game, table }: { game: Game; table: Live }) {
+  const mine = myLiveCharacter(game, table.live)
+  if (!table.live || !mine) return null
+  const { row, name } = mine
+  const tokens = tokensDefinition(table.live.gameSet)
+  return (
+    <ul className="rows" aria-label="Your live values">
+      <CharacterRow
+        props={liveDefinition(table.live.gameSet).character.filter(p => p.id !== tokens?.prop.id)} character={row} name={name}
+        characters={table.live.characters} set={patch => void table.change({ character: { id: row.characterId, set: patch } })}
+      />
+    </ul>
+  )
+}
+
+/** The tokens your character holds, and what you can do with them, where the Game's GameSet has token rules. */
+export function MyTokens({ game, table }: { game: Game; table: Live }) {
+  const mine = myLiveCharacter(game, table.live)
+  const tokens = table.live && tokensDefinition(table.live.gameSet)
+  if (!table.live || !mine || !tokens) return null
+  const { row, name } = mine
+  return (
+    <div className="my-tokens">
+      <Prop
+        p={tokens.prop} value={row.state[tokens.prop.id]} max={row.max[tokens.prop.id] ?? null} who={name} edit={row.canEdit}
+        characters={table.live.characters} character={row} inPot={table.live.tokens?.apart}
+        set={v => void table.change({ character: { id: row.characterId, set: { [tokens.prop.id]: v } } })}
+      />
+      {row.canEdit && <CharacterActions def={tokens} character={row} name={name} busy={table.busy} act={a => void table.change({ tokens: a })} />}
+    </div>
+  )
+}
+
+/** How many tokens your character holds, in the GameSet's words, for the closed hand on a small screen. */
+export function TokenSummary({ game, table }: { game: Game; table: Live }) {
+  const mine = myLiveCharacter(game, table.live)
+  const tokens = table.live && tokensDefinition(table.live.gameSet)
+  if (!mine || !tokens) return null
+  return <span className="peek-tokens">{tokens.prop.label}: {tokenCount(tokens.prop, tokensOf(mine.row.state[tokens.prop.id]))}</span>
+}
+
+/** `others` leaves out your own character, which has its own place on the table screen. */
+export default function LiveTable({ game, table, others = false }: { game: Game; table: Live; others?: boolean }) {
   const { live, error, connected, change } = table
   const def = liveDefinition(live?.gameSet ?? game.gameSet)
   const tokens = tokensDefinition(live?.gameSet ?? game.gameSet)
+  const mineId = others ? myLiveCharacter(game, live)?.row.characterId : undefined
   const names = new Map(game.members.filter(m => m.character).map(m => [m.character!.id, m.character!.name]))
   const who = (playerId: string) => {
     const m = game.members.find(x => x.playerId === playerId)
@@ -218,11 +262,11 @@ export default function LiveTable({ game, table }: { game: Game; table: Live }) 
                 />
               </p>
             ))}
-            {live.characters.length === 0
-              ? <p className="muted">No characters at the table yet.</p>
+            {live.characters.every(h => h.characterId === mineId)
+              ? <p className="muted">{mineId ? 'No other characters at the table yet.' : 'No characters at the table yet.'}</p>
               : (
                 <ul className="rows">
-                  {live.characters.map(h => {
+                  {live.characters.filter(h => h.characterId !== mineId).map(h => {
                     const name = names.get(h.characterId) ?? 'A character'
                     return (
                       <CharacterRow
@@ -245,7 +289,6 @@ export default function LiveTable({ game, table }: { game: Game; table: Live }) 
               </p>
             )}
             {live.canSetTable && <EndAdventure end={table.end} gameSet={live.gameSet} />}
-            {error && <p className="notice error" role="alert">{error}</p>}
           </>
         )}
     </section>

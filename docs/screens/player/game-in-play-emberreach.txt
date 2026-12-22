@@ -11,41 +11,22 @@
       - /url: /adventures
     - link "Friends":
       - /url: /friends
-  - button "Robin Hart"
-  - paragraph: Game · you are a player
   - heading "Game in play (Emberreach)" [level=1]
-  - region "Adventure":
-    - heading "Adventure" [level=2]
-    - paragraph: The first adventure Levels 1–10
-    - paragraph: What the players hear before they start.
-    - paragraph: Your Game Master reveals the scenes as you play.
-    - paragraph: Playing the scenes, with Tests, turns and your character, comes in a later release.
-  - region "Your character":
-    - heading "Your character" [level=2]
-    - text: Bring a character to this Game
-    - combobox "Bring a character to this Game Only you can change this. The rest of the table sees it read-only.":
-      - option "No character"
-      - option "Vesh Quickcinder — level 1 Wildkin Reachblade"
-      - option "Bram Ashguard — level 1 Stoneborn Anchor" [selected]
-    - text: Only you can change this. The rest of the table sees it read-only.
+  - link "Game settings":
+    - /url: /games/00000000-0000-4000-8000-000000000009/settings
+  - button "Robin Hart"
+  - group "Turn": "Your move Round 1 · Dread: 1 · GM style: Storyteller: characters dodge"
   - region "Stage":
-    - heading "Stage" [level=2]
     - figure "The first map":
       - img "Hex map, 30 by 30"
       - group "Zoom":
         - button "Zoom in": +
         - button "Zoom out": −
         - button "Fit"
-      - paragraph: Tap a token, on the map or below, to measure from it.
-      - list "Tokens":
-        - listitem:
-          - button "Bram Ashguard (you)"
+      - group: Tokens (1)
       - text: The first map
-  - region "The table":
-    - heading "The table" [level=2]
-    - status: Catching up every few seconds
-    - paragraph: Dread 1
-    - list:
+  - group "Sheet":
+    - list "Your live values":
       - listitem:
         - text: Bram Ashguard Grit
         - button "Lower Bram Ashguard Grit": −
@@ -82,23 +63,6 @@
           - option "No" [selected]
           - option "Died"
           - option "Lost to chaos"
-        - text: White
-        - button "Lower Bram Ashguard Chips white" [disabled]: −
-        - text: "0"
-        - button "Raise Bram Ashguard Chips white": +
-        - text: Red
-        - button "Lower Bram Ashguard Chips red" [disabled]: −
-        - text: "0"
-        - button "Raise Bram Ashguard Chips red": +
-        - text: Blue
-        - button "Lower Bram Ashguard Chips blue" [disabled]: −
-        - text: "0"
-        - button "Raise Bram Ashguard Chips blue": +
-        - text: Mythic
-        - button "Lower Bram Ashguard Chips mythic" [disabled]: −
-        - text: "0"
-        - button "Raise Bram Ashguard Chips mythic": +
-        - text: 0 of 6 chips · worth 0 Heat
         - checkbox "Prone"
         - text: Prone
         - checkbox "Grabbed"
@@ -115,62 +79,60 @@
         - text: Stunned
         - checkbox "Hidden"
         - text: Hidden
-        - group: "Bram Ashguard: chips actions"
-    - paragraph: "In the bag: 25 white, 15 red, 8 blue."
-    - paragraph: "Last change: A fight started (by Morgan Vale)"
-  - region "Fight":
-    - heading "Fight" [level=2]
-    - paragraph: "Round 1 · Dread: 1 · GM style: Storyteller: characters dodge"
-    - group "Your moves":
-      - button "Draw your cards"
-    - group: Any time
-    - heading "Hands" [level=3]
-    - list "Hands":
-      - listitem: "Bram Ashguard: not drawn yet"
-      - listitem: "Bloatmice 1, Bloatmice 2: not drawn yet"
-      - listitem: "Grubbin 1, Grubbin 2: not drawn yet"
-    - heading "Fighters" [level=3]
-    - list "Fighters":
-      - listitem "Bram Ashguard": Bram Ashguard Grit 21 / 21 Ember 4 / 4 Chips 0 Wounds — Dodge 5
-      - listitem "Bloatmice 1"
-      - listitem "Bloatmice 2"
-      - listitem "Grubbin 1"
-      - listitem "Grubbin 2"
-    - heading "What happened" [level=3]
-    - list "What happened":
-      - listitem: Round 1
-  - region "Table log":
-    - heading "Table log" [level=2]
-    - log:
-      - list:
-        - listitem:
-          - paragraph: The stage changed
-          - time: Jan 15, 6:00 PM
-        - listitem:
-          - text: You
-          - paragraph: I look around.
-          - time: Jan 15, 6:00 PM
-        - listitem:
-          - paragraph: A fight starts
-          - time: Jan 15, 6:00 PM
-        - listitem:
-          - paragraph: Round 1
-          - time: Jan 15, 6:00 PM
-    - textbox "Message to the table":
-      - /placeholder: Message the table
-    - button "Send" [disabled]
-    - paragraph: Enter sends, Shift+Enter adds a line.
-  - region "At the table":
-    - heading "At the table" [level=2]
-    - list:
-      - listitem:
-        - img "Online now"
-        - text: Morgan Vale here now Game Master · EMBER-VTQZHK No character yet
-      - listitem:
-        - img "Online now"
-        - text: Robin Hart Player · EMBER-EJW369 Bram Ashguard · level 1 Stoneborn Anchor
-        - button "Leave"
-    - paragraph: Up to 20 people can join one Game.
-  - paragraph:
-    - link "Back to Home":
-      - /url: /
+    - region "Your character":
+      - heading "Your character" [level=2]
+      - text: Bring a character to this Game
+      - combobox "Bring a character to this Game Only you can change this. The rest of the table sees it read-only.":
+        - option "No character"
+        - option "Vesh Quickcinder — level 1 Wildkin Reachblade"
+        - option "Bram Ashguard — level 1 Stoneborn Anchor" [selected]
+      - text: Only you can change this. The rest of the table sees it read-only.
+  - group "Panels":
+    - button "Chat" [expanded]
+    - button "Dice"
+    - button "Table"
+  - group "Chat":
+    - region "Table log":
+      - heading "Table log" [level=2]
+      - log:
+        - list:
+          - listitem:
+            - paragraph: The stage changed
+            - time: Jan 15, 6:00 PM
+          - listitem:
+            - text: You
+            - paragraph: I look around.
+            - time: Jan 15, 6:00 PM
+          - listitem:
+            - paragraph: A fight starts
+            - time: Jan 15, 6:00 PM
+          - listitem:
+            - paragraph: Round 1
+            - time: Jan 15, 6:00 PM
+      - textbox "Message to the table":
+        - /placeholder: Message the table
+      - button "Send" [disabled]
+  - text: White
+  - button "Lower Bram Ashguard Chips white" [disabled]: −
+  - text: "0"
+  - button "Raise Bram Ashguard Chips white": +
+  - text: Red
+  - button "Lower Bram Ashguard Chips red" [disabled]: −
+  - text: "0"
+  - button "Raise Bram Ashguard Chips red": +
+  - text: Blue
+  - button "Lower Bram Ashguard Chips blue" [disabled]: −
+  - text: "0"
+  - button "Raise Bram Ashguard Chips blue": +
+  - text: Mythic
+  - button "Lower Bram Ashguard Chips mythic" [disabled]: −
+  - text: "0"
+  - button "Raise Bram Ashguard Chips mythic": +
+  - text: 0 of 6 chips · worth 0 Heat
+  - group: "Bram Ashguard: chips actions"
+  - group "Your moves":
+    - button "Draw your cards"
+  - group: Any time
+  - heading "Your cards" [level=3]
+  - list "Your cards":
+    - listitem: "Bram Ashguard: not drawn yet"

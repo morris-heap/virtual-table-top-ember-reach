@@ -1,0 +1,168 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+    - text: Emberreach
+  - navigation "Main":
+    - link "Home":
+      - /url: /
+    - link "Characters":
+      - /url: /characters
+    - link "Adventures":
+      - /url: /adventures
+    - link "Friends New messages":
+      - /url: /friends
+      - text: Friends
+      - img "New messages"
+  - heading "Game in play (Emberreach)" [level=1]
+  - link "Game settings":
+    - /url: /games/00000000-0000-4000-8000-000000000009/settings
+  - button "Morgan Vale"
+  - group "Turn": "Your move Round 1 · Dread: 1 · GM style: Storyteller: characters dodge"
+  - region "Stage":
+    - combobox "On the stage":
+      - option "Nothing"
+      - 'option "Map: The first map" [selected]'
+    - figure "The first map":
+      - img "Hex map, 30 by 30"
+      - group "Zoom":
+        - button "Zoom in": +
+        - button "Zoom out": −
+        - button "Fit"
+      - group: Tokens (1)
+      - text: The first map
+  - group "Sheet":
+    - region "Your character":
+      - heading "Your character" [level=2]
+      - text: Bring a character to this Game
+      - combobox "Bring a character to this Game Only you can change this. The rest of the table sees it read-only.":
+        - option "No character" [selected]
+        - option "Tally Brasswick — level 1 Hollowborn Rifter"
+      - text: Only you can change this. The rest of the table sees it read-only.
+  - group "Panels":
+    - button "Chat"
+    - button "Dice"
+    - button "Table" [expanded]
+  - group "Table":
+    - region "Fight":
+      - heading "Fight" [level=2]
+      - heading "Fighters" [level=3]
+      - list "Fighters":
+        - listitem "Bram Ashguard": Bram Ashguard Grit 21 / 21 Ember 4 / 4 Chips 0 Wounds — Dodge 5
+        - listitem "Bloatmice 1": Bloatmice 1 Grit 5 / 1 Defense 10 Phase 1
+        - listitem "Bloatmice 2": Bloatmice 2 Grit 5 / 1 Defense 10 Phase 1
+        - listitem "Grubbin 1": Grubbin 1 Grit 9 / 9 Defense 12 Phase 1
+        - listitem "Grubbin 2": Grubbin 2 Grit 9 / 9 Defense 12 Phase 1
+      - group: By hand
+      - heading "What happened" [level=3]
+      - list "What happened":
+        - listitem: Round 1
+      - button "End the fight"
+    - region "The table":
+      - heading "The table" [level=2]
+      - status: Catching up every few seconds
+      - paragraph:
+        - text: Dread
+        - button "Lower Dread": −
+        - text: "1"
+        - button "Raise Dread": +
+      - list:
+        - listitem:
+          - text: Bram Ashguard Grit
+          - button "Lower Bram Ashguard Grit": −
+          - text: 21 / 21
+          - button "Raise Bram Ashguard Grit" [disabled]: +
+          - text: Ember
+          - button "Lower Bram Ashguard Ember": −
+          - text: 4 / 4
+          - button "Raise Bram Ashguard Ember" [disabled]: +
+          - text: Wounds
+          - button "Lower Bram Ashguard Wounds" [disabled]: −
+          - text: 0 / 4
+          - button "Raise Bram Ashguard Wounds": +
+          - text: Death roll failures
+          - button "Lower Bram Ashguard Death roll failures" [disabled]: −
+          - text: "0"
+          - button "Raise Bram Ashguard Death roll failures": +
+          - checkbox "Down"
+          - text: Down
+          - checkbox "Stable"
+          - text: Stable Supply die
+          - combobox "Bram Ashguard Supply die":
+            - option "D8" [selected]
+            - option "D6"
+            - option "D4"
+            - option "Out"
+          - checkbox "Oath spent"
+          - text: Oath spent Oathbreaks
+          - button "Lower Bram Ashguard Oathbreaks" [disabled]: −
+          - text: "0"
+          - button "Raise Bram Ashguard Oathbreaks": +
+          - text: Left play
+          - combobox "Bram Ashguard Left play":
+            - option "No" [selected]
+            - option "Died"
+            - option "Lost to chaos"
+          - text: White
+          - button "Lower Bram Ashguard Chips white" [disabled]: −
+          - text: "0"
+          - button "Raise Bram Ashguard Chips white": +
+          - text: Red
+          - button "Lower Bram Ashguard Chips red" [disabled]: −
+          - text: "0"
+          - button "Raise Bram Ashguard Chips red": +
+          - text: Blue
+          - button "Lower Bram Ashguard Chips blue" [disabled]: −
+          - text: "0"
+          - button "Raise Bram Ashguard Chips blue": +
+          - text: Mythic
+          - button "Lower Bram Ashguard Chips mythic" [disabled]: −
+          - text: "0"
+          - button "Raise Bram Ashguard Chips mythic": +
+          - text: 0 of 6 chips · worth 0 Heat
+          - checkbox "Prone"
+          - text: Prone
+          - checkbox "Grabbed"
+          - text: Grabbed
+          - checkbox "Blinded"
+          - text: Blinded
+          - checkbox "Frightened"
+          - text: Frightened
+          - checkbox "Aflame"
+          - text: Aflame
+          - checkbox "Rooted"
+          - text: Rooted
+          - checkbox "Stunned"
+          - text: Stunned
+          - checkbox "Hidden"
+          - text: Hidden
+          - group: "Bram Ashguard: chips actions"
+      - paragraph: "In the bag: 25 white, 15 red, 8 blue."
+      - group: "GM: chips and dread"
+      - paragraph: "Last change: A fight started (by Morgan Vale)"
+      - button "End the adventure…"
+    - region "Adventure":
+      - heading "Adventure" [level=2]
+      - paragraph: The first adventure Levels 1–10
+      - paragraph: What the players hear before they start.
+      - list:
+        - listitem:
+          - text: Arrival Social Now
+          - blockquote: "Read aloud: What the GM reads out."
+          - paragraph: "GM notes: What only the GM knows."
+          - paragraph: "Rewards: A small purse. (Treasure)"
+          - paragraph: "Stage: Map: The first map"
+        - listitem:
+          - text: The end Social
+          - button "Move here"
+          - blockquote: "Read aloud: How it ends."
+      - paragraph: Playing the scenes, with Tests, turns and your character, comes in a later release.
+  - group "Your moves":
+    - button "Draw your cards (Bram Ashguard)"
+    - button "Draw your cards (Bloatmice 1, Bloatmice 2)"
+    - button "Draw your cards (Grubbin 1, Grubbin 2)"
+  - group: Any time
+  - heading "Your cards" [level=3]
+  - list "Your cards":
+    - listitem: "Bram Ashguard: not drawn yet"
+    - listitem: "Bloatmice 1, Bloatmice 2: not drawn yet"
+    - listitem: "Grubbin 1, Grubbin 2: not drawn yet"

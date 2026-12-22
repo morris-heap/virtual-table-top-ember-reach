@@ -699,6 +699,8 @@ main.full { max-width: 1400px; }
 .live-stat { display: inline-flex; align-items: center; gap: 6px; }
 .live-value { font-weight: 600; font-variant-numeric: tabular-nums; }
 .live-token { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border); }
+/* The buttons take the token's own colours, so the signs stay readable on any of them. */
+.live-token button { background: transparent; border-color: currentColor; }
 
 /* The live table's token actions (VTTER-217). */
 .token-actions button, .token-table button { margin: 0 .35rem .35rem 0; }
@@ -728,3 +730,95 @@ main.full { max-width: 1400px; }
 .fight-start { display: grid; gap: 12px; }
 .fight-start fieldset { border: 0; padding: 0; margin: 0; }
 .btn.ghost { background: transparent; color: var(--text); border: 1px solid var(--border); }
+
+/* A Game's table screen (VTTER-259). It fills the window; only panels scroll. The layout is picked in engine/tableScreen.ts. */
+main.table { max-width: none; height: 100vh; height: 100dvh; padding: 8px; gap: 8px; grid-template-rows: auto minmax(0, 1fr); grid-template-columns: minmax(0, 1fr); overflow: hidden; }
+main.table .topbar { flex-wrap: nowrap; }
+main.table .topnav { flex-wrap: nowrap; margin-right: 0; }
+main.table .account { flex-wrap: nowrap; }
+.table-bar { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: flex-end; gap: 12px; }
+.table-bar h1 { flex: 1; min-width: 0; font-size: 1.05rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.table-bar .account-btn { flex: none; }
+@media (max-width: 1000px), (max-height: 500px) {
+  main.table { padding: 4px; gap: 4px; }
+  main.table .topnav, main.table .brand span, main.table .account-name-text { display: none; }
+}
+
+.ts { display: grid; min-height: 0; gap: 8px; grid-template-columns: minmax(0, 1fr) 380px; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "top top" "stage dock" "bottom bottom"; }
+.ts-top { grid-area: top; }
+.ts-stage { grid-area: stage; min-height: 0; min-width: 0; isolation: isolate; }
+.ts-dock { grid-area: dock; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+.ts-bottom { grid-area: bottom; min-width: 0; position: relative; }
+.ts-panel { flex: 1 1 0; min-height: 0; overflow: auto; overscroll-behavior: contain; display: grid; gap: 8px; align-content: start; }
+.ts-panel[hidden], .ts-hand[hidden] { display: none; }
+.ts-panel:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.ts-tabs { display: flex; gap: 6px; }
+.ts-tabs button { flex: 1; min-height: 44px; border: 1px solid var(--border); border-radius: 10px; background: var(--panel); color: var(--muted); font-weight: 600; }
+.ts-tabs button[aria-expanded="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.ts-hand { max-height: 30vh; overflow: auto; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; display: grid; gap: 12px; }
+.ts-peek { width: 100%; min-height: 44px; display: flex; align-items: center; gap: 12px; padding: 4px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--panel); text-align: left; }
+.ts-peek > span:not(.caret) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ts-peek .chip-tag, .ts-peek .peek-tokens { flex: none; }
+.ts-peek .caret { margin-left: auto; }
+/* The log fills its panel instead of having a height of its own. */
+.ts-chat { grid-template-rows: minmax(0, 1fr); align-content: stretch; }
+.ts-chat .chat { min-height: 0; grid-template-rows: auto minmax(0, 1fr); }
+.ts-chat .chat-log { height: auto; min-height: 0; }
+.ts-dice .dice-picker { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); }
+.ts-dice .dice-result { flex-wrap: wrap; }
+
+.fight-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 20px; padding: 8px 12px; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; }
+.my-tokens { display: grid; gap: 8px; align-content: start; }
+.ts-hand h3 { margin: 0; font-size: .95rem; }
+/* On a computer your tokens sit beside your cards, so both are in view. */
+.ts-wide .ts-hand { display: flex; align-items: flex-start; }
+.ts-wide .ts-hand[hidden] { display: none; }
+.ts-wide .ts-hand > * { flex: 1 1 0; min-width: 0; }
+.ts-wide .ts-hand > .fight { flex-grow: 2; }
+/* The docked sheet gets the larger share of its column. The tab already names the chat, so the log gets its heading's room. */
+.ts-wide .ts-sheet { flex-grow: 1.3; }
+.ts-wide .ts-chat .panel { padding: 10px; }
+.ts-wide .ts-chat .chat { grid-template-rows: minmax(0, 1fr); }
+.ts-wide .ts-chat .chat h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.ts-wide .ts-chat .chat-foot { display: none; }
+
+/* Small screens: the hand opens upward over the stage from a one-line bar. */
+.ts-side, .ts-phone { gap: 4px; }
+:is(.ts-side, .ts-phone) .ts-hand { position: absolute; left: 0; right: 0; bottom: calc(100% + 4px); max-height: 50vh; max-height: 50dvh; box-shadow: 0 -6px 18px rgba(0, 0, 0, .25); }
+:is(.ts-side, .ts-phone) .fight-bar { flex-wrap: nowrap; overflow-x: auto; white-space: nowrap; padding: 4px 12px; font-size: .9rem; }
+:is(.ts-side, .ts-phone) .panel { padding: 10px; }
+:is(.ts-side, .ts-phone) .chat-foot { display: none; }
+
+/* A phone on its side: one narrow drawer, its tabs at its top. Closed, only the tabs are left, in a column. */
+.ts-side { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "top dock" "stage dock" "bottom dock"; }
+.ts-side .ts-dock { gap: 4px; }
+.ts-side.ts-open .ts-dock { width: 300px; }
+.ts-side:not(.ts-open) .ts-tabs { flex-direction: column; }
+.ts-side:not(.ts-open) .ts-tabs button { flex: none; padding: 0 12px; }
+.ts-side .ts-tabs { order: -1; gap: 4px; }
+
+/* An upright phone: tabs along the bottom, and the open panel slides up over the lower half of the stage. */
+.ts-phone { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto auto; grid-template-areas: "top" "stage" "bottom" "tabs"; }
+.ts-phone .ts-dock { display: contents; }
+/* An open panel takes the hand's place as well, and dims the stage behind it. */
+.ts-phone.ts-open .ts-bottom { display: none; }
+.ts-phone .ts-stage { position: relative; }
+.ts-phone.ts-open .ts-stage::after { content: ''; position: absolute; inset: 0; z-index: 4; border-radius: var(--radius); background: rgba(0, 0, 0, .5); pointer-events: none; }
+.ts-phone .ts-tabs { grid-area: tabs; gap: 4px; }
+.ts-phone .ts-panel { grid-area: stage; align-self: end; position: relative; height: min(50vh, 100%); height: min(50dvh, 100%); background: var(--bg); border: 1px solid var(--border); border-radius: 18px 18px 0 0; padding: 8px; box-shadow: 0 -6px 18px rgba(0, 0, 0, .25); animation: ts-up .18s ease-out; }
+.ts-close { position: sticky; top: 0; z-index: 1; justify-self: end; width: 44px; height: 44px; margin-bottom: -52px; border: 0; border-radius: 999px; background: none; font-size: 1.4rem; line-height: 1; }
+.ts-phone .ts-chat { grid-template-rows: auto minmax(0, 1fr); }
+@keyframes ts-up { from { transform: translateY(24px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .ts-phone .ts-panel { animation: none; } }
+
+/* What is on the stage fills it, whatever it is; its controls lie over it. */
+.stage { position: relative; height: 100%; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; background: var(--map-empty); }
+.stage-empty { position: absolute; inset: 0; display: grid; place-content: center; padding: 16px; text-align: center; }
+.stage-map, .stage .map-canvas { position: absolute; inset: 0; height: auto; min-height: 0; border-radius: 0; }
+.stage-map figcaption { position: absolute; top: 8px; left: 8px; padding: 4px 10px; border-radius: 999px; background: var(--panel); color: var(--muted); font-size: .85rem; pointer-events: none; }
+.stage-pick { position: absolute; z-index: 2; top: 8px; left: 8px; max-width: min(260px, calc(100% - 16px)); min-height: 44px; padding: 6px 10px; font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--border); border-radius: 10px; }
+.stage-notice { position: absolute; z-index: 1; top: 60px; left: 8px; max-width: calc(100% - 16px); padding: 6px 12px; pointer-events: none; }
+.stage-error { position: absolute; z-index: 3; top: 60px; left: 8px; right: 8px; }
+.stage-pieces { position: absolute; z-index: 1; left: 8px; bottom: 8px; max-width: calc(100% - 76px); max-height: calc(100% - 68px); overflow: auto; padding: 0 12px; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; }
+.stage-pieces summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; }
+.stage-pieces[open] { padding-bottom: 12px; }

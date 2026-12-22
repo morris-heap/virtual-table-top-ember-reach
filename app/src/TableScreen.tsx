@@ -1,0 +1,113 @@
+// The frame of a Game's table screen (VTTER-259): the stage fills the middle and everything else sits around it, all in
+// one window with no scrolling between panels. What goes in each place is the Game page's; this only places it. On a
+// computer the sheet is docked with one other panel under it. A phone on its side has one narrow drawer, and an upright
+// phone slides one panel at a time over the stage (layoutOf in engine/tableScreen.ts).
+//
+// A panel stays mounted once it has been opened, so a half-written message or a roll is still there when it opens again.
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { firstPanel, layoutOf, PANELS, PHONE, SHORT, tabsOf, type PanelId } from './engine/tableScreen.ts'
+import { useMedia } from './useMedia.ts'
+
+interface Props {
+  /** Across the top, only while there is something to show, such as a fight's turn. */
+  top?: ReactNode
+  stage: ReactNode
+  /** Each panel's content, told whether it is on screen. */
+  panels: Record<PanelId, (open: boolean) => ReactNode>
+  /** Along the bottom, only when the game has something to put there. `summary` stands for it while it is closed on a small screen. */
+  bottom?: { summary: ReactNode; content: ReactNode }
+  /** Is there something new in the chat since it was last open? */
+  unread?: boolean
+}
+
+export default function TableScreen({ top, stage, panels, bottom, unread = false }: Props) {
+  const layout = layoutOf(useMedia(PHONE), useMedia(SHORT))
+  // Undefined until someone picks, so each layout starts its own way; null when they closed it.
+  const [picked, setPicked] = useState<PanelId | null | undefined>(undefined)
+  const [handOpen, setHandOpen] = useState(false)
+  const id = useId()
+  const tabs = tabsOf(layout)
+  const first = firstPanel(layout)
+  // The sheet has no tab where it is docked, so having it picked means nothing there.
+  const open = picked === undefined || (picked !== null && !tabs.some(t => t.id === picked)) ? first : picked
+  const compact = layout !== 'wide'
+  const shown = (p: PanelId) => p === open || (p === 'sheet' && !compact)
+
+  // Panels that have been on screen, which stay mounted. The chat always is: it says when something new comes in.
+  const [seen, setSeen] = useState<PanelId[]>(['chat'])
+  const fresh = PANELS.map(p => p.id).filter(p => shown(p) && !seen.includes(p))
+  if (fresh.length) setSeen([...seen, ...fresh])
+
+  // The focus follows a panel its person opened, and goes back to its tab when they close it.
+  const panelRefs = useRef<Partial<Record<PanelId, HTMLElement | null>>>({})
+  const tabRefs = useRef<Partial<Record<PanelId, HTMLElement | null>>>({})
+  const moveTo = useRef<PanelId | null>(null)
+  useEffect(() => {
+    if (moveTo.current) panelRefs.current[moveTo.current]?.focus({ preventScroll: true })
+    moveTo.current = null
+  }, [open])
+
+  function pick(p: PanelId | null) {
+    if (p === null && open) tabRefs.current[open]?.focus()
+    moveTo.current = p
+    setPicked(p)
+    // An upright phone has room for one thing over the stage.
+    if (p && layout === 'phone') setHandOpen(false)
+  }
+
+  function toggleHand() {
+    if (!handOpen && layout === 'phone') setPicked(null)
+    setHandOpen(!handOpen)
+  }
+
+  function onKeyDown(e: KeyboardEvent) {
+    // Escape in the full-window dice tray only leaves the tray.
+    if (e.key !== 'Escape' || !compact || e.nativeEvent.isComposing || (e.target as Element).closest('.tray.expanded')) return
+    pick(null)
+  }
+
+  const panel = (p: PanelId) => (seen.includes(p) || shown(p)) && (
+    <div
+      key={p} id={`${id}-${p}`} ref={el => { panelRefs.current[p] = el }} className={`ts-panel ts-${p}`} hidden={!shown(p)}
+      role="group" aria-label={PANELS.find(x => x.id === p)!.label} tabIndex={-1} onKeyDown={onKeyDown}
+    >
+      {layout === 'phone' && <button type="button" className="ts-close" aria-label="Close panel" onClick={() => pick(null)}>×</button>}
+      {panels[p](shown(p))}
+    </div>
+  )
+
+  return (
+    <div className={`ts ts-${layout}${open ? ' ts-open' : ''}`}>
+      {top && <div className="ts-top">{top}</div>}
+      <div className="ts-stage">{stage}</div>
+      <div className="ts-dock">
+        {panel('sheet')}
+        <div className="ts-tabs" role="group" aria-label="Panels">
+          {tabs.map(t => {
+            const news = t.id === 'chat' && unread && open !== 'chat'
+            return (
+              <button
+                key={t.id} type="button" ref={el => { tabRefs.current[t.id] = el }} aria-expanded={open === t.id} aria-controls={seen.includes(t.id) ? `${id}-${t.id}` : undefined}
+                onClick={() => pick(open === t.id ? null : t.id)}
+              >
+                {t.label}
+                {news && <span className="unread-dot" role="img" aria-label="New messages" />}
+              </button>
+            )
+          })}
+        </div>
+        {PANELS.filter(p => p.id !== 'sheet').map(p => panel(p.id))}
+      </div>
+      {bottom && (
+        <div className="ts-bottom">
+          {compact && (
+            <button type="button" className="ts-peek" aria-expanded={handOpen} aria-controls={`${id}-hand`} onClick={toggleHand}>
+              {bottom.summary}<span className="caret" aria-hidden="true">{handOpen ? '▾' : '▴'}</span>
+            </button>
+          )}
+          <div id={`${id}-hand`} className="ts-hand" hidden={compact && !handOpen}>{bottom.content}</div>
+        </div>
+      )}
+    </div>
+  )
+}

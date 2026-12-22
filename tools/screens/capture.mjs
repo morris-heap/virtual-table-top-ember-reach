@@ -97,6 +97,7 @@ export async function capture({ root, stack, dir }) {
         page.on('pageerror', e => errors.push(e.message))
         const row = { id: job.id, who: job.who, path: job.path, errors }
         try {
+          if (job.view) await page.setViewportSize(job.view)
           await openScreen(page, stack.site + job.path)
           const missing = await press(page, job.click ?? [])
           await record(page, join(dir, job.id))
