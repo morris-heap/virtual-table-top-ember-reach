@@ -53,7 +53,7 @@ const fight: FightView = {
     { key: 'c1', side: 'us', names: 'Ash', mine: true, drawn: true, cards: ['7:x'], sleeved: [], jokers: 0 },
     { key: 'foe', side: 'them', names: 'Wolf', mine: false, drawn: true, cards: [null], sleeved: [], jokers: 0 },
   ],
-  playing: [], active: null, waiting: null, game: [], byHand: [], conditions: [], correct: [], attacks: [], log: [],
+  playing: [], active: null, waiting: null, game: [], byHand: [], conditions: [], correct: [], attacks: [], log: [], rolls: [],
   can: { draw: [], play: [{ hand: 'c1', card: '7:x', sleeved: false }], combos: [], begin: [], bonus: [], endTurn: false, finish: false, extra: [], endRound: false, actions: [], pass: [], hold: [], joker: [] },
   sleeves: 1, labels: { joker: 'Joker', draw: 'Draw', suits: { x: '×' } } as unknown as FightView['labels'],
 }

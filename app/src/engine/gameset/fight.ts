@@ -433,6 +433,8 @@ export type FightRequest =
   | { do: 'answer'; value: Answer }
   | { do: 'roll' }
   | { do: 'cancel' }
+  /** The GM shows the table rolls only they saw, by their lines in the log. */
+  | { do: 'share'; rolls: number[] }
 
 /** Who asks: the GM controls every foe and may act for anyone; a player controls their own characters. */
 export interface Viewer { id: string; gm: boolean }
@@ -459,12 +461,12 @@ const forbid = (allowed: boolean) => { if (!allowed) throw new FightError(403, '
 /** Whether this member may make the request. Throws a 403 FightError if not. */
 export function checkAllowed(fight: Fight, request: FightRequest, viewer: Viewer): void {
   const pending = fight.pending
-  if (pending && !['answer', 'roll', 'cancel'].includes(request.do)) {
+  if (pending && !['answer', 'roll', 'cancel', 'share'].includes(request.do)) {
     throw new FightError(409, `Waiting for ${fight.names[pending.kind === 'roll' ? pending.target : pending.question.entity] ?? 'an answer'}`)
   }
   switch (request.do) {
     case 'act': case 'begin': case 'bonus': return forbid(controls(fight, viewer, request.entity))
-    case 'condition': case 'set': case 'correct': return forbid(viewer.gm)
+    case 'condition': case 'set': case 'correct': case 'share': return forbid(viewer.gm)
     case 'draw': case 'play': case 'hold': case 'pass': case 'joker': case 'extra': return forbid(controlsHand(fight, viewer, request.hand))
     case 'combo': return forbid(request.cards.some((c) => controls(fight, viewer, c.member)))
     case 'endTurn': return forbid(fight.state.turn.active !== null && controls(fight, viewer, fight.state.turn.active))
@@ -551,7 +553,7 @@ export function applyFight(rules: FightRules, fight: Fight, request: FightReques
   const s = fight.state
   const step = (state: BattleState): Fight => trimLog({ ...fight, state })
   // A foe taken out by mistake can be put right, even when the fight ended with it.
-  if (s.over && !['cancel', 'answer', 'correct'].includes(request.do)) throw new FightError(400, 'The fight is over')
+  if (s.over && !['cancel', 'answer', 'correct', 'share'].includes(request.do)) throw new FightError(400, 'The fight is over')
   switch (request.do) {
     case 'act': {
       const target = waitsForTarget(rules, fight, request, viewer)
@@ -582,6 +584,16 @@ export function applyFight(rules: FightRules, fight: Fight, request: FightReques
       const { pending: _dropped, ...rest } = fight
       return rest
     }
+    case 'share': {
+      const isFoe = (id: string) => s.entities.find((e) => e.id === id)?.table === rules.def.foes.table
+      const log = [...s.log]
+      for (const n of request.rolls) {
+        const entry = log[n - fight.logStart]
+        if (entry?.kind !== 'roll' || !gmOnlyRoll(entry, isFoe)) throw new FightError(400, 'That roll can\'t be shown')
+        log[n - fight.logStart] = { ...entry, shared: true }
+      }
+      return step({ ...s, log })
+    }
     case 'draw': return step(drawHand(engine, s, space, request.hand, rng))
     case 'play': return step(playCard(engine, s, space, { hand: request.hand, card: request.card, members: cardMembers(fight, request.hand) }))
     case 'combo': return step(playCombo(engine, s, space, { cards: request.cards }))
@@ -601,6 +613,31 @@ const highest = (engine: Engine, s: BattleState, e: Entity, rule: { value: strin
   Math.max(Number(read(engine, s, space, e.id, rule.of)), Number(rowOf(engine, e.table, e.row)?.[rule.value] ?? 0))
 
 // --- What each member sees ---
+
+type RollEntry = Extract<LogEntry, { kind: 'roll' }>
+/** Whether only the GM sees this roll's dice: a foe's, or one the rules have the GM make, until the GM shows it. */
+const gmOnlyRoll = (r: RollEntry, isFoe: (id: string) => boolean) => !r.shared && (r.by === 'gm' || isFoe(r.entity))
+
+/** The most rolls a view holds: enough for everything one request rolls. */
+const VIEW_ROLLS = 40
+
+/** A roll whose dice this member may see (VTTER-234). The result is fixed here; a page only shows dice landing on it. */
+export interface RollView {
+  /** Its line in the log. */
+  n: number
+  /** Who rolled. */
+  who: string
+  /** What for, when the rules name it. */
+  label: string
+  sides: number
+  /** Each die's face, the roll it came in (0, or more for one rolled again), in the order rolled. */
+  dice: { face: number; wave: number }[]
+  /** The GameSet's look for these dice, by its key in `labels.dice`. */
+  look?: string
+  total: number
+  /** True for the GM while no player sees it. */
+  secret?: true
+}
 
 export interface FightView {
   round: number
@@ -647,6 +684,8 @@ export interface FightView {
   /** The attacks on your own characters' sheets, which one is in hand and which can be picked up now. */
   attacks: (AttackLine & { entity: string; action: string; inHand: boolean; can: boolean })[]
   log: { n: number; text: string }[]
+  /** The newest rolls whose dice you may see, oldest first. */
+  rolls: RollView[]
   /** How many cards each sleeve holds, none in a game without sleeves. */
   sleeves: number
   labels: CombatDef['labels']
@@ -832,6 +871,16 @@ export function fightView(rules: FightRules, fight: Fight, viewer: Viewer): Figh
       const text = describe(def, entry, name, viewer.gm, isFoe, told, lineName)
       return text ? [{ n: fight.logStart + i, text }] : []
     }),
+    rolls: s.log.flatMap((entry, i): RollView[] => {
+      if (entry.kind !== 'roll' || entry.sides === undefined) return []
+      const secret = gmOnlyRoll(entry, isFoe)
+      if (secret && !viewer.gm) return []
+      return [{
+        n: fight.logStart + i, who: entry.by === 'gm' ? 'The GM' : name(entry.entity), label: entry.check !== undefined ? label(entry.check) : '', sides: entry.sides,
+        dice: entry.dice.map((face, d) => ({ face, wave: entry.waves?.[d] ?? 0 })), ...(entry.look !== undefined ? { look: entry.look } : {}),
+        total: entry.total, ...(secret ? { secret: true as const } : {}),
+      }]
+    }).slice(-VIEW_ROLLS),
     sleeves: engine.cards?.sleeves ?? 0,
     labels: def.labels,
   }
@@ -848,9 +897,9 @@ function describe(def: CombatDef, entry: LogEntry, name: (id: string) => string,
     case 'passed': return `${cardText(def, entry.card)} is passed`
     case 'turn': return `${name(entry.entity)}'s turn`
     case 'roll':
-      if (!gm && isFoe(entry.entity)) return null
+      if (!gm && !entry.shared && isFoe(entry.entity)) return null
       // A player hears what the GM rolled in all, as at a table: the die beside it would give away what the foe adds.
-      if (entry.by === 'gm') return gm ? `The GM rolls ${entry.dice.join(', ')}: ${entry.total}${entry.against !== undefined ? ` against ${entry.against}` : ''}` : `The GM rolls ${entry.total}`
+      if (entry.by === 'gm') return gm || entry.shared ? `The GM rolls ${entry.dice.join(', ')}: ${entry.total}${gm && entry.against !== undefined ? ` against ${entry.against}` : ''}` : `The GM rolls ${entry.total}`
       return `${name(entry.entity)} rolls ${entry.dice.join(', ')}: ${entry.total}${gm && entry.against !== undefined ? ` against ${entry.against}` : ''}`
     case 'change':
       if (typeof entry.to === 'object' || (!gm && (isFoe(entry.entity) || !told.has(entry.property)))) return null

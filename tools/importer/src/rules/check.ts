@@ -46,7 +46,7 @@ const COMMON = ['do', 'target', 'when']
 const STEP_KEYS: Record<(typeof ACTIONS)[number], string[]> = {
   set: ['property', 'as', 'value'],
   add: ['property', 'value', 'row'],
-  roll: ['as', 'dice', 'check', 'add', 'by', 'area', 'into', 'explode', 'times'],
+  roll: ['as', 'dice', 'check', 'add', 'by', 'area', 'into', 'explode', 'times', 'look'],
   pick: ['from', 'bands', 'table'],
   apply: ['effect', 'condition', 'feature', 'until', 'amount', 'with', 'for', 'area'],
   remove: ['condition', 'feature', 'property', 'row'],
@@ -391,6 +391,7 @@ export function checkRule(rule: unknown, outside: Outside = {}): Checked {
           if (step.add !== undefined) formula(`${here}.add`, step.add)
           if (step.explode !== undefined) formula(`${here}.explode`, step.explode)
           if (step.times !== undefined) formula(`${here}.times`, step.times)
+          if (step.look !== undefined) formula(`${here}.look`, step.look)
           if (typeof step.dice === 'string') {
             const named = /d\{([A-Za-z_][\w.-]*)\}$/.exec(step.dice)?.[1]
             if (named) formula(`${here}.dice`, named)

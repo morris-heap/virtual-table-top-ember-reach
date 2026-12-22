@@ -67,7 +67,7 @@ through GitHub OIDC (role `emberreach-github-deploy`, environment `aws`).
   **A fight** (VTTER-36, [ADR 0020](../docs/adr/0020-fights-on-the-live-table.md)) is the live item's `fight`, run by the
   table engine in `api/src/fight.ts` with dice rolled there, never sent. **A player never gets a foe's cards, a foe's
   GM-only values, a target number or margin, or anyone else's question**: `fightView` builds each member's view field by
-  field, and the table log gets the same lines. `owners` and a waiting request's `by` are Cognito ids, so they never
+  field, and the table log gets the same lines. A foe's or the GM's dice are the GM's alone until a `share` request shows them (VTTER-234). `owners` and a waiting request's `by` are Cognito ids, so they never
   leave the API. After every fight change its mirrored values are written to the characters and the table.
   A **WebSocket API** (its own function, `api/src/live-lambda.ts`) only nudges: **never send game state over the socket**,
   so audiences stay filtered in the one REST read. A socket opens with a single-use ticket (`ownerId: _ticket`, `kind: ticket`)

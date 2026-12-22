@@ -22,7 +22,7 @@ describe('impactParams', () => {
 
   it('makes dice clack higher and sharper than the walls knock', () => {
     const clack = impactParams('dice', 10, () => 0.5)!
-    const knock = impactParams('wall', 10, () => 0.5)!
+    const knock = impactParams('side', 10, () => 0.5)!
     expect(clack.freq).toBeGreaterThan(knock.freq)
     expect(clack.duration).toBeLessThan(knock.duration)
     expect(knock.gain).toBeLessThan(impactParams('floor', 10, () => 0.5)!.gain)

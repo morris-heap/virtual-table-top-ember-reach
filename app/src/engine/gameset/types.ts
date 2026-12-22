@@ -109,8 +109,15 @@ export type LogEntry =
   | { kind: 'combo'; members: [string, string]; cards: [string, string] }
   | { kind: 'passed'; from: string; to: string; card: string }
   | { kind: 'turn'; entity: string }
-  /** `by` is there when the rule has the GM roll it, not the Entity's player. */
-  | { kind: 'roll'; entity: string; by?: 'gm'; check?: string; dice: number[]; add: number; total: number; against?: number; margin?: number }
+  /**
+   * `by` is there when the rule has the GM roll it, not the Entity's player. `sides` is there when real dice were rolled, not
+   * a pick out of so many things. `look` is the GameSet's name for dice that should stand out. `waves` is there when a die
+   * was rolled again: for each die, how many rolls came before it. `shared` is a GM's roll shown to the table.
+   */
+  | {
+    kind: 'roll'; entity: string; by?: 'gm'; check?: string; dice: number[]; add: number; total: number; against?: number; margin?: number
+    sides?: number; look?: string; waves?: number[]; shared?: true
+  }
   | { kind: 'change'; entity: string; property: string; from: Value; to: Value }
   | { kind: 'condition'; entity: string; name: string; applied: boolean }
   | { kind: 'pick'; entity: string; outcome: string }

@@ -86,5 +86,8 @@ seeing only what is theirs to see: never a foe's hand, a foe's numbers or a targ
   defaults. A character's number that only one option uses (Emberreach: Defense, in the Dice-rolling style) is worked out on
   read, never stored, and `when` on a row of `show` keeps it out of the other style's tracker. A roll the rules mark
   `by: gm` is logged as the GM's: the GM sees the dice and the number to meet, and a player only the total.
+- *Built 2026-12-22 (VTTER-234):* **a view carries the dice** of the rolls its member may see (`rolls`), so each page can show
+  them landing on the stage. The GM's own rolls and the foes' are in the GM's view only, until the GM's `share` request marks
+  them as shown to the table.
 - The Pocketwarden's own counters
   and prompts are VTTER-231. Sessions and resuming an adventure are VTTER-230; a fight already resumes from the live item.

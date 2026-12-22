@@ -25,11 +25,13 @@ import FightTracker, { FightBar, FightMoves } from './FightTracker.tsx'
 import GameSettingFields, { GameSettingLines } from './GameSettingFields.tsx'
 import Hand, { HandPeek } from './Hand.tsx'
 import LiveTable, { MyLiveRow } from './LiveTable.tsx'
+import StageDice from './StageDice.tsx'
 import TableScreen from './TableScreen.tsx'
 import { PotPeek, PotStack, TokenPeek, TokenStacks } from './TokenStacks.tsx'
 import TableLog from './TableLog.tsx'
 import PresenceDot from './PresenceDot.tsx'
 import Shell, { LoadState } from './Shell.tsx'
+import { useDiceMotion } from './useDiceMotion.ts'
 import { useLoad } from './useLoad.ts'
 import { useLiveTable, type LiveTable as Live } from './useLiveTable.ts'
 import { usePresence } from './usePresence.ts'
@@ -101,7 +103,7 @@ export function AdventureBlock({ game, table, mapName }: { game: Game; table: Li
  * an image or slide deck (VTTER-223) fills the same space. Moving to a scene puts up that scene's map; the GM can put up
  * another of their maps, or none. The API sends each member the view they may see.
  */
-export function Stage({ game, table, maps }: { game: Game; table: Live; maps: { id: string; name: string }[] | null }) {
+export function Stage({ game, table, maps, diceMotion = false }: { game: Game; table: Live; maps: { id: string; name: string }[] | null; /** Dice roll across it. */ diceMotion?: boolean }) {
   const stage = table.live?.stage
   const isGm = game.role === 'gm'
   return (
@@ -119,6 +121,10 @@ export function Stage({ game, table, maps }: { game: Game; table: Live; maps: { 
       {stage?.map
         ? <Suspense fallback={<p className="stage-empty muted">Loading the map…</p>}><StageMap gameId={game.id} rev={stage.rev} gm={isGm} pieces={table.live?.pieces} change={table.change} busy={table.busy} /></Suspense>
         : <p className="stage-empty muted">{stage ? 'Nothing is on the stage.' : 'Loading the table…'}</p>}
+      <StageDice
+        fight={table.live ? table.live.fight ?? null : undefined} motion={diceMotion} busy={table.busy}
+        onShare={isGm && !game.solo ? rolls => void table.change({ fight: { do: 'share', rolls } }) : undefined}
+      />
       {table.error && <p className="notice error stage-error" role="alert">{table.error}</p>}
     </section>
   )
@@ -134,15 +140,24 @@ export function PlayView({ game, table, maps, onChange }: {
   const has = bottomOf(game, table.live)
   const own = game.members.find(m => m.mine)?.character?.id
   const mapName = (mapId: string) => maps?.find(m => m.id === mapId)?.name
+  const [diceMotion, setDiceMotion] = useDiceMotion()
   return (
     <TableScreen
       top={fight && <FightBar view={fight} />}
-      stage={<Stage game={game} table={table} maps={maps} />}
+      stage={<Stage game={game} table={table} maps={maps} diceMotion={diceMotion} />}
       unread={unread}
       panels={{
         sheet: () => <><MyLiveRow game={game} table={table} /><MyCharacter game={game} onChange={onChange} /></>,
         chat: open => <TableLog gameId={game.id} isGm={isGm} tick={table.logTick} open={open} onUnread={setUnread} />,
-        dice: open => <Suspense fallback={<p className="muted">Loading the dice…</p>}><DiceTray active={open} /></Suspense>,
+        dice: open => (
+          <>
+            <label className="check">
+              <input type="checkbox" checked={diceMotion} onChange={e => setDiceMotion(e.target.checked)} />
+              <span>Roll dice across the stage. Off, they show their faces at once.</span>
+            </label>
+            <Suspense fallback={<p className="muted">Loading the dice…</p>}><DiceTray active={open} /></Suspense>
+          </>
+        ),
         table: () => (
           <>
             <GameSettingLines game={game} />

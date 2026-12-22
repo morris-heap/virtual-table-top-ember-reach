@@ -63,6 +63,9 @@ in `app/`, then `npx wrangler deploy`); `.github/workflows/app.yml` checks pull 
   Along the bottom, `Hand.tsx` (sleeve and fanned cards) and `TokenStacks.tsx` (VTTER-263) offer only what the API's view allows. A pot
   of tokens shows to everyone, and only the GM can open it (VTTER-281). A
   rule about what a card may do goes in the table engine, never there. `Card.tsx` draws any deck from the GameSet's ranks, suits and `labels.cards`.
+- **Dice on the stage** (VTTER-234, `StageDice.tsx`): the fight view's `rolls` hold results that are already fixed, and
+  `dice/landing.ts` throws dice that land on them. Never decide or change a result in the app. Anything else that rolls at the table
+  should send its dice in that shape. The tray (`DiceTray.tsx`) is the other way round and shares only the solids, looks and physics.
 - Commands (run in `app/`): `npm install`, `npm run dev`, `npm test`, `npm run lint`, `npm run build`.
   **Run test, lint and build before you commit app changes.** `npm run sim` reruns `rules/fissionbreak.md` §10 at full
   size through the table engine (minutes; `SIM_SCALE=0.1` for a tenth) and prints the time per request.

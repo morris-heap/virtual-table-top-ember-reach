@@ -6,14 +6,15 @@ import {
   type DieResult, type Pool, type PoolDie, type Summary,
 } from '../engine/dicePool'
 import {
-  BODY_PRESETS, defaultSettings, FINISHES, lowContrast, NUMBER_PRESETS, sanitizeSettings, shade, styleFor,
+  BODY_PRESETS, defaultSettings, FINISHES, lowContrast, NUMBER_PRESETS, styleFor,
   type DiceStyle, type Finish, type StyleSettings,
 } from '../engine/diceStyle'
 import { DIE_KINDS, type DieKind } from '../engine/polyhedra'
+import DieIcon from './DieIcon'
 import type { DiceScene, Phase } from './scene'
+import { loadStyles, STYLE_KEY } from './styles'
 import { storageKey } from '../product.ts'
 
-const STYLE_KEY = storageKey('dice.style')
 const MUTE_KEY = storageKey('dice.muted')
 const HISTORY_MAX = 10
 
@@ -26,39 +27,12 @@ interface Roll {
   dice: PoolDie[]
 }
 
-function loadSettings(): StyleSettings {
-  try {
-    return sanitizeSettings(JSON.parse(localStorage.getItem(STYLE_KEY) ?? 'null'))
-  } catch {
-    return defaultSettings()
-  }
-}
-
 function loadMuted(): boolean {
   try { return localStorage.getItem(MUTE_KEY) === '1' } catch { return false }
 }
 
 function save(key: string, value: string) {
   try { localStorage.setItem(key, value) } catch { /* private mode: the choice just isn't remembered */ }
-}
-
-const SHAPES: Record<DieKind, string> = {
-  d4: '22,5 40,37 4,37',
-  d6: '8,8 36,8 36,36 8,36',
-  d8: '22,3 39,22 22,41 5,22',
-  d10: '22,3 39,16 33,40 11,40 5,16',
-  d12: '22,3 38,14 33,36 11,36 6,14',
-  d20: '22,3 40,12 40,32 22,41 4,32 4,12',
-  d100: '14,5 29,11 27,30 11,31 6,15',
-}
-
-function DieIcon({ kind, style }: { kind: DieKind; style: DiceStyle }) {
-  return (
-    <svg viewBox="0 0 44 44" width="40" height="40" aria-hidden="true">
-      <polygon points={SHAPES[kind]} fill={style.body} stroke={shade(style.body, 0.55)} strokeWidth="2" strokeLinejoin="round" />
-      {kind === 'd100' && <polygon points="33,15 41,25 36,40 24,36 26,22" fill={shade(style.body, 0.8)} stroke={shade(style.body, 0.55)} strokeWidth="2" strokeLinejoin="round" />}
-    </svg>
-  )
 }
 
 function Swatches({ label, colors, value, onPick }: { label: string; colors: readonly string[]; value: string; onPick: (c: string) => void }) {
@@ -86,7 +60,7 @@ const PHASE_HINT: Record<Phase, string> = {
 /** `active` is false while the tray is mounted but not on screen, so Space doesn't throw dice nobody can see. */
 export default function DiceTray({ active = true }: { active?: boolean }) {
   const [pool, setPool] = useState<Pool>(() => ({ ...emptyPool(), d20: 1 }))
-  const [settings, setSettings] = useState<StyleSettings>(loadSettings)
+  const [settings, setSettings] = useState<StyleSettings>(loadStyles)
   const [editKind, setEditKind] = useState<DieKind>('d20')
   const [muted, setMuted] = useState(loadMuted)
   const [mode, setMode] = useState<Mode>('loading')

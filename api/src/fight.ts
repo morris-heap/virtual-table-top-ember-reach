@@ -43,6 +43,8 @@ const NAME = /^[a-z0-9][a-z0-9-]{0,59}$/
 /** A game property's name, which may be camelCase. */
 const PROP = /^[A-Za-z][A-Za-z0-9-]{0,59}$/
 const MAX_TARGETS = 20
+/** The most rolls the GM shows the table at once: as many as a view holds. */
+const MAX_SHARED = 40
 const MAX_FOES = 20
 const MAX_COUNT = 20
 /** The most foes one fight may hold, so the live item stays well inside DynamoDB's item size. */
@@ -78,6 +80,10 @@ export function parseFightBody(raw: unknown): FightBody {
       }
     }
     case 'end': case 'endTurn': case 'finish': case 'endRound': case 'roll': case 'cancel': return { do: b.do }
+    case 'share': {
+      if (!Array.isArray(b.rolls) || !b.rolls.length || b.rolls.length > MAX_SHARED) fail(`fight.rolls must list 1 to ${MAX_SHARED} rolls`)
+      return { do: 'share', rolls: (b.rolls as unknown[]).map((n, i) => whole(n, `rolls[${i}]`, 0, Number.MAX_SAFE_INTEGER)) }
+    }
     case 'draw': case 'extra': return { do: b.do, hand: key(b.hand, 'hand') }
     case 'play': return { do: 'play', hand: key(b.hand, 'hand'), card: key(b.card, 'card') }
     case 'hold': return { do: 'hold', hand: key(b.hand, 'hand'), card: key(b.card, 'card'), ...(b.replace === undefined ? {} : { replace: key(b.replace, 'replace') }) }

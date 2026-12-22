@@ -196,6 +196,8 @@ describe('exploding dice', () => {
           { do: 'set', property: 'more', value: 'r.again' },
         ],
       },
+      dip: { grantedBy: 'basic', steps: [{ do: 'roll', dice: '1d{score}', as: 'r' }] },
+      glow: { grantedBy: 'basic', steps: [{ do: 'roll', dice: '2d6', as: 'r', look: "if(lit, 'bright', 'dull')" }] },
       coin: { grantedBy: 'basic', steps: [{ do: 'roll', dice: '1d1', as: 'r', explode: 'lit' }] },
     },
   })
@@ -209,6 +211,14 @@ describe('exploding dice', () => {
 
   it('rolls a highest face again and adds, for as long as it comes up', () => {
     expect(play(true, 'light', [6, 6, 2]).entities[0]!.values).toMatchObject({ score: 14, more: 2 })
+  })
+
+  it('logs what a page needs to show the dice: their sides, look and which came from another (VTTER-234)', () => {
+    const logged = (lit: boolean, action: string, faces: number[]) => play(lit, action, faces).log.find((l) => l.kind === 'roll')
+    expect(logged(true, 'light', [6, 6, 2])).toMatchObject({ sides: 6, dice: [6, 6, 2], waves: [0, 1, 2] })
+    expect(logged(true, 'light', [2])).not.toHaveProperty('waves')
+    expect(logged(true, 'glow', [1, 2])).toMatchObject({ sides: 6, look: 'bright' })
+    expect(logged(false, 'glow', [1, 2])).toMatchObject({ look: 'dull' })
   })
 
   it('leaves a highest face alone while the formula is false', () => {

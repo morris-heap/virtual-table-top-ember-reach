@@ -227,6 +227,39 @@ describe('putting a foe\'s value right (VTTER-89)', () => {
   })
 })
 
+describe('showing the table the GM\'s dice (VTTER-234)', () => {
+  /** A fight whose newest line is a foe's roll, and that line's number. */
+  const rolled = async () => {
+    const w = world()
+    await w.fight(GM, START)
+    const fight = w.states.get(`${GM}/${G1}`)!.fight!
+    fight.state.log.push({ kind: 'roll', entity: 'pocketwarden', dice: [13], sides: 20, add: 4, total: 17, against: 15, margin: 2 })
+    return { w, n: fight.logStart + fight.state.log.length - 1 }
+  }
+
+  it('sends a player none of it until the GM shows it, then the dice without the target', async () => {
+    const { w, n } = await rolled()
+    expect((await w.live(GM)).body.fight.rolls.at(-1)).toMatchObject({ n, dice: [{ face: 13 }], secret: true })
+    for (const who of [ANA, BEN]) expect((await w.live(who)).body.fight.rolls).toEqual([])
+    const r = await w.fight(GM, { do: 'share', rolls: [n] })
+    expect(r.status, r.text).toBe(200)
+    for (const who of [ANA, BEN]) {
+      const [seen] = (await w.live(who)).body.fight.rolls
+      expect(seen).toEqual({ n, who: 'The Pocketwarden', label: '', sides: 20, dice: [{ face: 13, wave: 0 }], total: 17 })
+    }
+  })
+
+  it('takes it from the GM alone, and only a list of rolls it can read', async () => {
+    const { w, n } = await rolled()
+    expect((await w.fight(ANA, { do: 'share', rolls: [n] })).status).toBe(403)
+    expect((await w.fight(EVE, { do: 'share', rolls: [n] })).status).toBe(404)
+    for (const rolls of [undefined, [], n, [-1], [1.5], ['1'], [n + 1], Array(41).fill(n)]) {
+      expect((await w.fight(GM, { do: 'share', rolls })).status).toBe(400)
+    }
+    expect((await w.live(ANA)).body.fight.rolls).toEqual([])
+  })
+})
+
 describe('the GM\'s chips in a fight (VTTER-281)', () => {
   const chips = (white = 0, red = 0, blue = 0) => ({ white, red, blue })
   const set = async (w: ReturnType<typeof world>, body: object) => {

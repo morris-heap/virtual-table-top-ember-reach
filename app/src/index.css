@@ -832,6 +832,14 @@ main.table .account { flex-wrap: nowrap; }
 .stage-pick { position: absolute; z-index: 2; top: 8px; left: 8px; max-width: min(260px, calc(100% - 16px)); min-height: 44px; padding: 6px 10px; font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--border); border-radius: 10px; }
 .stage-notice { position: absolute; z-index: 1; top: 60px; left: 8px; max-width: calc(100% - 16px); padding: 6px 12px; pointer-events: none; }
 .stage-error { position: absolute; z-index: 3; top: 60px; left: 8px; right: 8px; }
+.stage-dice { position: absolute; z-index: 2; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.stage-roll { position: absolute; z-index: 3; top: 8px; left: 50%; transform: translateX(-50%); display: flex; align-items: flex-start; gap: 10px; width: max-content; max-width: calc(100% - 16px); max-height: calc(100% - 68px); overflow: auto; padding: 6px 6px 6px 14px; background: var(--panel); border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 4px 14px rgba(0, 0, 0, .25); }
+.stage-pick ~ .stage-roll { top: 60px; }
+.stage-roll ul { list-style: none; margin: 0; padding: 4px 0; display: grid; gap: 6px; }
+.stage-roll li, .stage-roll-one { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.stage-roll-one { gap: 4px; }
+.stage-roll-die { display: inline-flex; }
+.stage-roll-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 .stage-pieces { position: absolute; z-index: 1; left: 8px; bottom: 8px; max-width: calc(100% - 76px); max-height: calc(100% - 68px); overflow: auto; padding: 0 12px; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; }
 .stage-pieces summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; }
 .stage-pieces[open] { padding-bottom: 12px; }

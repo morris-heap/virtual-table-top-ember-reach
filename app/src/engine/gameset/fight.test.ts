@@ -384,3 +384,52 @@ describe('putting a value right by hand (VTTER-89)', () => {
     expect(fightView(rules, back, ANNA).log.at(-1)!.text).toMatch(/Grubbin is back in the fight/)
   })
 })
+
+describe('the dice each member sees (VTTER-234)', () => {
+  const rollOf = (fight: Fight, entry: object) => ({ ...fight, state: { ...fight.state, log: [...fight.state.log, { kind: 'roll', add: 0, total: 9, sides: 20, dice: [9], ...entry }] } }) as Fight
+  const seen = (fight: Fight, viewer: Viewer) => fightView(rules, fight, viewer).rolls
+  const lastOf = (fight: Fight) => fight.logStart + fight.state.log.length - 1
+
+  it('gives everyone a character\'s roll, die for die, and never what it was against', () => {
+    const fight = rollOf(newFight(), { entity: 'bram', dice: [6, 4], sides: 6, waves: [0, 1], look: 'x', total: 10, against: 14, margin: -4 })
+    const mine = seen(fight, ANNA)
+    expect(mine).toEqual([{ n: lastOf(fight), who: 'Bram Ashguard', label: '', sides: 6, dice: [{ face: 6, wave: 0 }, { face: 4, wave: 1 }], look: 'x', total: 10 }])
+    expect(seen(fight, BEN)).toEqual(mine)
+    expect(seen(fight, GM)).toEqual(mine)
+  })
+
+  it.each([['a foe\'s', { entity: 'pocketwarden' }], ['the GM\'s', { entity: 'bram', by: 'gm' }]])('keeps %s roll for the GM until they show it, still without its target', (_what, entry) => {
+    const fight = rollOf(newFight(), { ...entry, against: 14, margin: -5 })
+    expect(seen(fight, ANNA)).toEqual([])
+    expect(seen(fight, GM)).toMatchObject([{ secret: true, dice: [{ face: 9 }] }])
+    const shown = applyFight(rules, fight, { do: 'share', rolls: [lastOf(fight)] }, GM, seeded(1))
+    expect(seen(shown, ANNA)).toEqual(seen(shown, GM))
+    expect(seen(shown, ANNA)).toMatchObject([{ dice: [{ face: 9 }], total: 9 }])
+    expect(JSON.stringify(seen(shown, ANNA))).not.toMatch(/secret|against|margin/)
+    const line = (viewer: Viewer) => fightView(rules, shown, viewer).log.at(-1)!.text
+    expect(line(GM)).toMatch(/9: 9 against 14$/)
+    expect(line(ANNA)).toMatch(/9: 9$/)
+  })
+
+  it('lets only the GM show a roll, at any time, and only one that was theirs alone', () => {
+    const fight = rollOf(newFight(), { entity: 'pocketwarden' })
+    const share: FightRequest = { do: 'share', rolls: [lastOf(fight)] }
+    expect(() => applyFight(rules, fight, share, ANNA, seeded(1))).toThrow(expect.objectContaining({ status: 403 }))
+    const over = { ...fight, state: { ...fight.state, over: { winner: null } } } as Fight
+    expect(seen(applyFight(rules, over, share, GM, seeded(1)), ANNA)).toHaveLength(1)
+    const shown = applyFight(rules, fight, share, GM, seeded(1))
+    for (const rolls of [[0], [lastOf(fight) + 1], share.rolls]) {
+      expect(() => applyFight(rules, shown, { do: 'share', rolls }, GM, seeded(1))).toThrow(expect.objectContaining({ status: 400 }))
+    }
+  })
+
+  it('shows no dice for a pick that isn\'t a die, such as a chip from the bag', () => {
+    expect(seen(rollOf(newFight(), { entity: 'bram', sides: undefined }), GM)).toEqual([])
+  })
+
+  it('names a look for every one a fight rolls', () => {
+    const played = playOut(newFight(15), 15).fight
+    const looks = seen(played, GM).flatMap((r) => r.look ?? [])
+    for (const look of looks) expect(def.labels.dice).toHaveProperty(look)
+  }, 60_000)
+})
