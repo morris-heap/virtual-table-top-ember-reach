@@ -75,7 +75,7 @@ export function newFight(setup: Setup, rng: Rng): BattleState {
   }
   state = settled(setValue(emberreach, state, space, null, 'gmStyle', setup.gmStyle, rng))
   // The GM draws first, from the same bag (core rules §6.8).
-  for (let n = Math.ceil(count / tokens.potRules.draw.perPlayers); n > 0; n--) state = drawForGm(state, rng)
+  for (let n = Math.ceil(count / tokens.potRules.draw.per); n > 0; n--) state = drawForGm(state, rng)
   for (const id of setup.characters) state = settled(act(emberreach, state, space, { entity: id, action: 'session-draw' }, rng))
   return startCards(emberreach, state, space, rng)
 }

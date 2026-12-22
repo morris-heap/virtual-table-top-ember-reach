@@ -1,4 +1,4 @@
-# GM Cheat Sheet (rules v0.35)
+# GM Cheat Sheet (rules v0.36)
 
 **You roll nothing** (the Storyteller style). Foes have fixed numbers; the players roll against them, roll their
 damage, and roll your foes' hand Tests. Call for a Test only when failure would matter. On a success at a cost or a
@@ -49,7 +49,7 @@ runs out.
 
 **Your Dread is chips,** from the same bag as the heroes'. Keep them where everyone can see them.
 
-- **Draw** half as many chips as there are players, rounded up, when the adventure starts (3 or 4 players: **2**; 5: **3**).
+- **Draw** one chip for every two characters, rounded up, when the adventure starts (3 or 4 characters: **2**; 5: **3**).
 - **Gain a white chip** from a Fumble, or a success at a cost when you take it instead of a Complication. *Scar* (Backlash)
   gives you a **red**. **Every chip a hero loses on a bet** comes to you as it is.
 - **Award** a random chip when a moment is worth it: a hero draws one from the bag, or you do. Two for yourself in this

@@ -10,8 +10,8 @@ export const CHIP_NAMES: Record<Chip, string> = { 1: 'white', 2: 'red', 3: 'blue
 export const BAG_MIX: Record<Chip, number> = { 1: 25, 2: 15, 3: 8 };
 export const SESSION_DRAW = 3;
 export const ALL_IN_MIN = 3;
-/** v0.35: the GM draws one chip for every two players, rounded up, as an adventure starts (§6.8). */
-export const PLAYERS_PER_DREAD_CHIP = 2;
+/** v0.35: the GM draws one chip for every two heroes (players before v0.36), rounded up, as an adventure starts (§6.8). */
+export const HEROES_PER_DREAD_CHIP = 2;
 /** v0.35: each hero needs this many for a crew all in (§6.7). */
 export const CREW_ALL_IN_MIN = 3;
 

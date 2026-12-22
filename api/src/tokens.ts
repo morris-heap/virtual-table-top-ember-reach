@@ -35,7 +35,8 @@ export interface TokensDef {
   /** The table's property the pot is: a `count`, or `tokens` of these colours. None: what is lost goes back to the bag. */
   pot?: LiveProp
   potRules?: {
-    draw?: { perPlayers: number; label: string }
+    /** One token for every `per` of these at the table, rounded up. */
+    draw?: { of: 'characters' | 'players'; per: number; label: string }
     gain?: { colour: string; label: string }[]
     spend?: { label: string; items: PotSpend[] }
   }
@@ -251,8 +252,10 @@ export function applyTokens(def: TokensDef, req: TokenAction, t: TokenTable, rng
       let drew = ''
       // The pot draws first, once an adventure, from the same bag.
       const draw = def.potRules?.draw
-      if (draw && typeof pot !== 'number' && !used('draw')) {
-        const drawn = drawFrom(def, bag(), Math.ceil(t.players / draw.perPlayers), rng)
+      const counted = draw?.of === 'players' ? t.players : t.atTable.length
+      // With nobody to count yet, the draw waits for the next session start.
+      if (draw && counted > 0 && typeof pot !== 'number' && !used('draw')) {
+        const drawn = drawFrom(def, bag(), Math.ceil(counted / draw.per), rng)
         pot = addCounts(pot, drawn)
         use('draw')
         drew = `. ${draw.label}: ${list(drawn) || 'none left'}`

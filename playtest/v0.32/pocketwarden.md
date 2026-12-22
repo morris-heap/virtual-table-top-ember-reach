@@ -1,7 +1,7 @@
 # The Pocketwarden
 
 *An Emberreach one-shot for 3–5 level 1 heroes, 3–4 hours. **For the GM only.*** It follows
-[GM guide v0.12 §5](../../rules/gm-guide.md) and core rules v0.35 and ships in the app as a built-in adventure; change them together.
+[GM guide v0.12 §5](../../rules/gm-guide.md) and core rules v0.36 and ships in the app as a built-in adventure; change them together.
 
 ---
 
@@ -31,7 +31,7 @@ Hollis is still alive, only chaos-addled. He is **not Soulless**.
 - Call for a Test only when failure would matter. On a success at a cost or a failure, change the situation.
 - **You roll nothing** (the Storyteller style). Foes have fixed numbers, and the players roll against them, roll
   their damage, and roll your foes' hand Tests.
-- **Start** by drawing your **Dread**: one chip for every two players, rounded up, at random from the bag. Keep them in
+- **Start** by drawing your **Dread**: one chip for every two characters, rounded up, at random from the bag. Keep them in
   plain sight. Then each hero draws **3 chips** from the same bag (cap 6). Chips carry over from scene to scene, so a party that saves them
   arrives at the boss with a stack.
 - **The shape:** an arrival, a talking scene, a strange climb and a skirmish, a Reach Leak, a choice, and a boss.

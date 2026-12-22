@@ -1,4 +1,4 @@
-# Emberreach Quickstart (rules v0.35)
+# Emberreach Quickstart (rules v0.36)
 
 *The Reach is pure chaos: islands drift, rivers run through the sky, and sea beasts swallow fleets. A rare few are
 born with an **Ember**, a soul that burns brighter than other people's. You are one of them. When Embers gather, they
@@ -254,7 +254,7 @@ Once per scene, name your technique out loud and describe it before you roll. Ga
 ### Dread: the GM's chips
 
 The GM holds chips too, from the same bag. They're called **Dread**, and **you can always see them**. The GM draws one for
-every two players when the adventure starts, and gains more when you fumble, when a spell backfires, instead of a
+every two characters when the adventure starts, and gains more when you fumble, when a spell backfires, instead of a
 Complication when you succeed at a cost, and from **every chip you lose on a bet**.
 
 One chip buys one nasty thing: **white** for a small one or a Peril on your Test, **red** for a worse one or

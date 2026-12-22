@@ -14,7 +14,7 @@ import {
 import { type Card, Deck, cardValue, handSize, isFace, shuffle, ACE, JOKER, HAND_MAX } from './deck.ts';
 import {
   type Chip, type ChipTally, Bag, newChipTally, sessionDraw, stoke as stokeChip, settleBet, removeChip, canTake,
-  ALL_IN_MIN, CREW_ALL_IN_MIN, PLAYERS_PER_DREAD_CHIP,
+  ALL_IN_MIN, CREW_ALL_IN_MIN, HEROES_PER_DREAD_CHIP,
 } from './chips.ts';
 
 export type Attr = 'might' | 'grace' | 'wits' | 'lore' | 'spirit' | 'presence';
@@ -155,10 +155,10 @@ export function newParty(data: HeroData[]): Hero[] {
 
 export const newDread = (players: number): Dread => ({ pool: players, gained: 0, spent: {}, bag: new Bag(), lostChips: [] });
 
-/** v0.35: the GM draws a chip for every two players as an adventure starts, and one for each award (§6.8). */
-export function newDreadChips(players: number, rng: Rng, awards = 0): Dread {
-  const dread: Dread = { ...newDread(players), pool: 0, chips: [], crewUsed: false };
-  for (let i = 0; i < Math.ceil(players / PLAYERS_PER_DREAD_CHIP) + awards; i++) {
+/** v0.35: the GM draws a chip for every two heroes as an adventure starts, and one for each award (§6.8). */
+export function newDreadChips(heroes: number, rng: Rng, awards = 0): Dread {
+  const dread: Dread = { ...newDread(heroes), pool: 0, chips: [], crewUsed: false };
+  for (let i = 0; i < Math.ceil(heroes / HEROES_PER_DREAD_CHIP) + awards; i++) {
     const c = dread.bag.drawRandom(rng);
     if (c !== undefined) takeDread(dread, c);
   }

@@ -4,7 +4,7 @@
 each scene and each combat round starts, and tick the tallies as things happen. The players fill in the
 [feedback form](feedback.md) afterwards; this log holds the numbers nobody remembers by then.*
 
-**Date:** __________  **GM:** ____________________  **Scribe:** ____________________  **Rules:** v0.35 (Storyteller)
+**Date:** __________  **GM:** ____________________  **Scribe:** ____________________  **Rules:** v0.36 (Storyteller)
 
 **Heroes** (name, Calling, Spark): ____________________ · ____________________ · ____________________ ·
 ____________________ · ____________________
@@ -30,7 +30,7 @@ One row per scene. **Chips held** is the total across the party when the scene e
 **Drift track** at the start of Scene 5: ___ (0–6) · Boat wrecked? ___ · Leak sealed or dispersed? ___ ·
 Mistmimic back in round 3? ___
 
-**Dread chips drawn at the start:** white ___ · red ___ · blue ___ (one for every two players, rounded up)
+**Dread chips drawn at the start:** white ___ · red ___ · blue ___ (one for every two characters, rounded up)
 
 **Dread chips left at the end:** white ___ · red ___ · blue ___
 
