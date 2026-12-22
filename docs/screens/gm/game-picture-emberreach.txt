@@ -1,0 +1,59 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+    - text: Emberreach
+  - navigation "Main":
+    - link "Home":
+      - /url: /
+    - link "Characters":
+      - /url: /characters
+    - link "Adventures":
+      - /url: /adventures
+    - link "Friends New messages":
+      - /url: /friends
+      - text: Friends
+      - img "New messages"
+  - heading "A picture on the stage (Emberreach)" [level=1]
+  - link "Game settings":
+    - /url: /games/00000000-0000-4000-8000-000000000012/settings
+  - button "Morgan Vale"
+  - region "Stage":
+    - combobox "On the stage":
+      - option "Nothing"
+      - option "The scene's images" [selected]
+      - 'option "Map: The first map"'
+    - img "Slide 1 on the stage"
+    - group "The scene's images":
+      - button "Previous slide" [disabled]: ‹
+      - text: 1 of 2
+      - button "Next slide": ›
+      - button "Hide from players"
+      - status: Everyone sees it
+  - group "Sheet":
+    - region "Your character":
+      - heading "Your character" [level=2]
+      - text: Bring a character to this Game
+      - combobox "Bring a character to this Game Only you can change this. The rest of the table sees it read-only.":
+        - option "No character" [selected]
+        - option "Tally Brasswick — level 1 Hollowborn Rifter"
+      - text: Only you can change this. The rest of the table sees it read-only.
+  - group "Panels":
+    - button "Chat" [expanded]
+    - button "Dice"
+    - button "Table"
+  - group "Chat":
+    - region "Table log":
+      - heading "Table log" [level=2]
+      - log:
+        - list:
+          - listitem:
+            - paragraph: The stage changed
+            - time: Jan 15, 6:00 PM
+      - textbox "Message to the table":
+        - /placeholder: Message the table
+      - button "Send" [disabled]
+  - group "Your Dread":
+    - text: Dread
+    - 'button "White: 0"'
+    - 'button "Red: 0"'
+    - 'button "Blue: 0"'

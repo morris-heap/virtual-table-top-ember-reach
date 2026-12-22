@@ -56,6 +56,14 @@
       - option "Private"
       - option "Friends" [selected]
     - text: You and your friends can read this adventure. Friends see it read-only.
+  - region "Images":
+    - heading "Images" [level=2]
+    - paragraph: Pictures to put on a scene's stage, one at a time or as a slide deck. Players see one only once you show it in a Game.
+    - list:
+      - listitem: The way in In scene 2
+      - listitem: The way out In scene 2
+    - button "Upload images"
+    - text: "2 of 40 PNG, JPEG or WebP. Upload only images you have the right to use: their licensing is your responsibility."
   - region "Scenes":
     - heading "Scenes" [level=2]
     - list:
@@ -96,6 +104,8 @@
         - text: On the stage
         - combobox "Scene 1 stage":
           - option "Nothing"
+          - option "One image"
+          - option "A slide deck"
           - 'option "Map: The first map" [selected]'
         - group "Who is in this scene":
           - text: Who is in this scene
@@ -143,8 +153,28 @@
           - button "Add reward"
         - text: On the stage
         - combobox "Scene 2 stage":
-          - option "Nothing" [selected]
+          - option "Nothing"
+          - option "One image"
+          - option "A slide deck" [selected]
           - 'option "Map: The first map"'
+        - group "Slides (shown in this order)":
+          - text: Slides (shown in this order)
+          - list:
+            - listitem:
+              - combobox "Scene 2 slide 1":
+                - option "The way in" [selected]
+                - option "The way out"
+              - button "Move scene 2 slide 1 up" [disabled]: ↑
+              - button "Move scene 2 slide 1 down": ↓
+              - button "Remove scene 2 slide 1": Remove
+            - listitem:
+              - combobox "Scene 2 slide 2":
+                - option "The way in"
+                - option "The way out" [selected]
+              - button "Move scene 2 slide 2 up": ↑
+              - button "Move scene 2 slide 2 down" [disabled]: ↓
+              - button "Remove scene 2 slide 2": Remove
+          - button "Add a slide to scene 2": Add slide
         - group "Who is in this scene":
           - text: Who is in this scene
           - checkbox "Maren (NPC)"
