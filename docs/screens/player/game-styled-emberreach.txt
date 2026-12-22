@@ -121,7 +121,7 @@
       - heading "Adventure" [level=2]
       - paragraph: The first adventure Levels 1–10
       - paragraph: What the players hear before they start.
-      - paragraph: Your Game Master reveals the scenes as you play.
+      - paragraph: Your Game Master tells the story and shows you things on the stage.
       - paragraph: Playing the scenes, with Tests, turns and your character, comes in a later release.
   - group "Your sleeve": Empty
   - group "Your chips":
