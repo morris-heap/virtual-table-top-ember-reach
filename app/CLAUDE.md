@@ -32,7 +32,7 @@ in `app/`, then `npx wrangler deploy`); `.github/workflows/app.yml` checks pull 
   them from `GET /built-ins` (summaries; the full text only with `?spoilers=1`, behind the spoiler button) and
   **never imports `data/adventures` or `built-ins.json`**: `npm run build` fails (`app/scripts/check-bundle.mjs`) if scene text, a secret or
   a hook reaches the bundle. A Game sends the full adventure only to its GM (a solo player owns their Game); every other
-  member gets `playerViewOfAdventure` (title, level range, summary), built field by field. An adventure names its
+  member gets `playerViewOfAdventure` (title, level range, summary), built field by field: never a scene's title or read-aloud text, since players see only the stage (VTTER-221). An adventure names its
   **GameSet** (`gameSet`, VTTER-248), fixed once made; one saved before, and a built-in that names none, is the default
   GameSet's. A Game takes its adventure's GameSet and refuses an adventure of another. A built-in's `summary` is
   what players see, so keep its twist out. Renaming one keeps its old id in its file's

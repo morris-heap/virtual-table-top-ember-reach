@@ -75,8 +75,8 @@
           - option "Choice"
           - option "Combat"
           - option "Boss"
-        - text: Read-aloud text (players hear it when you share it)
-        - textbox "Read-aloud text (players hear it when you share it)": What the GM reads out.
+        - text: Read-aloud text (you read it out; only a solo player sees it)
+        - textbox "Read-aloud text (you read it out; only a solo player sees it)": What the GM reads out.
         - text: GM notes (only you see these)
         - textbox "GM notes (only you see these)": What only the GM knows.
         - group "Checks (players never see the DC)":
@@ -131,8 +131,8 @@
           - option "Choice"
           - option "Combat"
           - option "Boss"
-        - text: Read-aloud text (players hear it when you share it)
-        - textbox "Read-aloud text (players hear it when you share it)": How it ends.
+        - text: Read-aloud text (you read it out; only a solo player sees it)
+        - textbox "Read-aloud text (you read it out; only a solo player sees it)": How it ends.
         - text: GM notes (only you see these)
         - textbox "GM notes (only you see these)"
         - group "Checks (players never see the DC)":

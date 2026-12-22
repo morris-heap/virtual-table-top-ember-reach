@@ -39,6 +39,8 @@ describe("the GM's scenes", () => {
     render(<AdventureBlock game={game('player')} table={table({ map: true, rev: 3 })} mapName={() => undefined} />)
     expect(screen.queryByRole('button', { name: 'Move here' })).not.toBeInTheDocument()
     expect(screen.queryByText(/notes/)).not.toBeInTheDocument()
+    expect(screen.queryByText('The vent')).not.toBeInTheDocument()
+    expect(screen.getByText('Your Game Master tells the story and shows you things on the stage.')).toBeInTheDocument()
   })
 })
 

@@ -65,7 +65,7 @@ new field added to one without a decision about who sees it, is a finding.
 
 | Surface | Must go through | Never reaches the other person |
 |---|---|---|
-| Adventure in a Game | `playerViewOfAdventure` | Scene text, secrets, hooks |
+| Adventure in a Game | `playerViewOfAdventure` | A scene's title or any of its text (read-aloud included), secrets, hooks |
 | Map | `playerViewOfMap` | GM-only or Hidden objects and what sits on them, Entities that can fight, `note` |
 | Tokens on the stage | `live-pieces.ts` | An Entity the GM hasn't shown, or any link to one |
 | Live table | `live.ts`, `/games/:id/live` | The scene's name, an entry's `memberId` or `start` |

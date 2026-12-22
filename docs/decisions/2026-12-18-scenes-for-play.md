@@ -1,10 +1,12 @@
 ### 2026-12-18 — Scenes for play, and the stage (VTTER-222)
 
+*Amended 2026-12-22: read-aloud text is never shared with players on screen ([entry](2026-12-22-players-see-the-stage.md)).*
+
 **In short:** Rules unchanged. A scene has read-aloud text, GM notes (never to a player), checks (Attribute, skill, a listed DC, single/group/contest, label), rewards (treasure, item, note), foes and NPCs by id, and one stage item: a map, an image, slides or nothing (editor: map or nothing until VTTER-223). An old scene's `text` reads as GM notes. A map a scene uses can't be deleted. The stage is on the live table: only the GM moves it; a scene puts up its map, or the GM picks another own map or none. Players don't learn the scene. `GET /games/:id/stage/map` gives the GM the whole map, everyone else `playerViewOfMap`.
 
 **Decision:** Product rules for the companion app. No change to the d20 rules.
 
-1. **A scene holds what the GM plays it from:** read-aloud text (players hear it only when the GM shares it, VTTER-221),
+1. **A scene holds what the GM plays it from:** read-aloud text (the GM reads it out, VTTER-221),
    GM notes (never sent to a player), checks, rewards, its foes and NPCs by id (as before), and one stage item. Limits are
    in `data/adventure.json`.
 2. **A scene saved with one `text` field reads it as GM notes**, never as read-aloud text, so nothing written for the GM

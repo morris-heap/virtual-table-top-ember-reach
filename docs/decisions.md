@@ -88,6 +88,7 @@ Emberreach rules above apply to Emberreach only.
 | Date | Decision (ticket), linked to its entry | Locked rule in one line |
 |---|---|---|
 | 12-22 | [Free throws, and dice thrown by hand (VTTER-266, VTTER-301)](decisions/2026-12-22-dice-thrown-by-hand.md) | Any member may throw dice freely; it is logged and changes nothing. A fling changes how dice tumble, never what they show: the API rolls. |
+| 12-22 | [Players see the stage, never the scene (VTTER-221)](decisions/2026-12-22-players-see-the-stage.md) | A player is never sent a scene's title or read-aloud text; the GM reads it out. Moving scene shows them only what is on the stage. A solo player reads the text. |
 | 12-22 | [Shared dice on the stage (VTTER-234)](decisions/2026-12-22-shared-dice.md) | A roll's result is fixed in the API, then every member who may see it watches dice land on it. A GM's roll shows only to the GM until they show the table. |
 | 12-22 | [Portraits for NPCs and foes (VTTER-224)](decisions/2026-12-22-npc-and-foe-portraits.md) | A player gets a portrait only while its token, fighter or scene NPC is shown to them. The image's address is a one-way code, never an id. |
 | 12-22 | [Starting Dread counts characters (VTTER-230)](decisions/2026-12-22-dread-counts-characters.md) | The GM draws one chip for every two characters at the table, rounded up, once an adventure. A player with no character doesn't count. |
