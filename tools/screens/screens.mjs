@@ -64,10 +64,10 @@ export function screens(ids) {
     add('game-in-play-sideways', 'game', s.play, `/games/${s.play}`, BOTH, { view: SIDEWAYS })
     add('game-in-play-card', 'game', s.play, `/games/${s.play}`, BOTH, { click: [CARD] })
     add('game-in-play-sleeve', 'game', s.play, `/games/${s.play}`, ['player'], { click: [SLEEVE] })
-    add('game-in-play-tokens', 'game', s.play, `/games/${s.play}`, ['player'], { click: [STACK] })
+    add('game-in-play-tokens', 'game', s.play, `/games/${s.play}`, BOTH, { click: [STACK] })
     add('game-in-play-phone-hand', 'game', s.play, `/games/${s.play}`, BOTH, { view: PHONE, click: [PEEK] })
     add('game-in-play-phone-card', 'game', s.play, `/games/${s.play}`, ['player'], { view: PHONE, click: [PEEK, CARD] })
-    add('game-in-play-phone-tokens', 'game', s.play, `/games/${s.play}`, ['player'], { view: PHONE, click: [PEEK, STACK] })
+    add('game-in-play-phone-tokens', 'game', s.play, `/games/${s.play}`, BOTH, { view: PHONE, click: [PEEK, STACK] })
     add('game-in-play-sideways-hand', 'game', s.play, `/games/${s.play}`, ['player'], { view: SIDEWAYS, click: [PEEK] })
     add('game-settings', 'gameSettings', s.game, `/games/${s.game}/settings`, BOTH)
   }

@@ -115,11 +115,16 @@ export function checkTokens(file: unknown, context: TokensContext, say: Say): vo
   text(allIn.text, 'allIn.text')
   words(allIn.results, 'allIn.results', ['won', 'lost'])
 
-  const gamble = object(file.gamble, 'gamble', ['label', 'cost', 'colour', 'text', 'results'])
+  // A gamble costs the pot its colour's worth, so the one held apart, which has none, can't be gambled.
+  const gamble = object(file.gamble, 'gamble', ['label', 'spendLabel', 'results', 'colours'])
   text(gamble.label, 'gamble.label')
-  whole(gamble.cost, 'gamble.cost', 1)
-  colour(gamble.colour, 'gamble.colour')
-  text(gamble.text, 'gamble.text')
+  text(gamble.spendLabel, 'gamble.spendLabel')
+  const gambled = object(gamble.colours, 'gamble.colours', colours)
+  for (const [c, v] of Object.entries(gambled)) {
+    const g = object(v, `gamble.colours.${c}`, ['text', 'spendOnly'])
+    text(g.text, `gamble.colours.${c}.text`)
+    if (g.spendOnly !== undefined && typeof g.spendOnly !== 'boolean') say(`gamble.colours.${c}.spendOnly`, 'is true or false')
+  }
   words(gamble.results, 'gamble.results', ['kept', 'hit', 'missed'])
 
   for (const name of ['menu', 'villainMenu']) {

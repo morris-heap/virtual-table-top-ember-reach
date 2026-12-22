@@ -7646,7 +7646,7 @@
         }
       },
       "tokens": {
-        "$comment": "Emberreach's chips (core rules v0.32 §6.7 and §6.8; VTTER-217): the rules of the live `tokens` property named by `property` (character.json), and of the table's pot named by `pot`. Shared code (api/src/tokens.ts, the live table and the Test roller) reads this through data/gamesets/shipped.json and names none of it, so another GameSet brings its own. This file holds every one of their numbers and words: `colours` (id, label, worth, tint) and `apart` (the one held outside the cap, `tableTotal` of them across the table), which character.json's live property points at; `cap`, which sheet.json points at; `bag`, how many of each colour there are. Another GameSet copies this file and points its own at it with \"./tokens.json#path\". `npm run gameset -- check` checks it (tools/importer/src/gameset/tokens.ts). `spendOnly` colours are spent, never bet and lost. `onGain` hands out a token for each item or point a live property of character.json goes up by (a Wound Stokes 1 Heat, §6.6), and its `label` is the Test roller's button for it. A value written \"file.json#path\" is read from /data, and \"./file.json#path\" from this folder.",
+        "$comment": "Emberreach's chips (core rules v0.34 §6.7 and §6.8; VTTER-217, VTTER-280): the rules of the live `tokens` property named by `property` (character.json), and of the table's pot named by `pot`. Shared code (api/src/tokens.ts, the live table and the Test roller) reads this through data/gamesets/shipped.json and names none of it, so another GameSet brings its own. This file holds every one of their numbers and words: `colours` (id, label, worth, tint) and `apart` (the one held outside the cap, `tableTotal` of them across the table), which character.json's live property points at; `cap`, which sheet.json points at; `bag`, how many of each colour there are. Another GameSet copies this file and points its own at it with \"./tokens.json#path\". `npm run gameset -- check` checks it (tools/importer/src/gameset/tokens.ts). `spendOnly` colours are spent, never bet and lost. `onGain` hands out a token for each item or point a live property of character.json goes up by (a Wound Stokes 1 Heat, §6.6), and its `label` is the Test roller's button for it. A value written \"file.json#path\" is read from /data, and \"./file.json#path\" from this folder.",
         "property": "chips",
         "pot": "dread",
         "colours": [
@@ -7798,14 +7798,24 @@
         },
         "gamble": {
           "label": "Gamble on a foe's attack",
-          "cost": 1,
+          "spendLabel": "spend",
           "results": {
             "kept": "Foe hit strongly: keep it",
             "hit": "Foe hit: back to the bag",
             "missed": "Foe missed"
           },
-          "colour": "white",
-          "text": "The attack's damage dice explode. If the foe misses, the targeted character wins the chip."
+          "colours": {
+            "white": {
+              "text": "The attack's damage dice explode. If the foe misses, the targeted character wins this chip."
+            },
+            "red": {
+              "text": "A hit is a critical, and a critical deals triple. If the foe misses, the targeted character wins this chip."
+            },
+            "blue": {
+              "text": "Spend it after a foe misses: the miss becomes a hit. Nobody wins this chip.",
+              "spendOnly": true
+            }
+          }
         },
         "menu": {
           "label": "Mythic",

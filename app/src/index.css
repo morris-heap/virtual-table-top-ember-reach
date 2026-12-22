@@ -855,6 +855,8 @@ main.table .account { flex-wrap: nowrap; }
 .stack { min-width: 56px; min-height: 80px; display: grid; align-content: end; justify-items: center; gap: 4px; padding: 4px; border: 1px solid transparent; border-radius: 10px; background: none; font-size: .8rem; }
 .stack[aria-expanded="true"] { border-color: var(--accent); background: var(--accent-soft); }
 .stack:disabled { opacity: 1; }
+/* The pot is a number, not colours, so its discs are the app's own. */
+.pot { --disc: var(--accent); --disc-ink: #1a0d06; }
 .discs { display: flex; flex-direction: column-reverse; align-items: center; }
 .discs i { width: 36px; height: 20px; border-radius: 50%; background: radial-gradient(closest-side, var(--disc) 62%, transparent 64%), repeating-conic-gradient(var(--disc-ink) 0 14deg, var(--disc) 14deg 60deg); border: 1px solid var(--disc-ink); box-shadow: 0 3px 0 -1px var(--disc-ink); }
 .discs i + i { margin-bottom: -12px; }

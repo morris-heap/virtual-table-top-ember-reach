@@ -74,6 +74,9 @@
         - /placeholder: Message the table
       - button "Send" [disabled]
   - group "Your sleeve": Empty
+  - group "Your Dread":
+    - text: Dread
+    - 'button "Dread: 1"'
   - group "Your hand":
     - combobox "Whose cards":
       - option "Bloatmice 1, Bloatmice 2"

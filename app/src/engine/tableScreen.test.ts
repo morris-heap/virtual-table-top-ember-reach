@@ -1,7 +1,7 @@
 // What the table screen shows and where (VTTER-259).
 import { describe, expect, it } from 'vitest'
-import type { FightView } from '../api/types.ts'
-import { firstPanel, handsOf, handToShow, layoutOf, tabsOf, yourMove } from './tableScreen.ts'
+import type { FightView, LiveView } from '../api/types.ts'
+import { bottomOf, firstPanel, handsOf, handToShow, layoutOf, tabsOf, yourMove } from './tableScreen.ts'
 
 const nothing: FightView['can'] = {
   draw: [], play: [], combos: [], begin: [], bonus: [], endTurn: false, finish: false, extra: [], endRound: false,
@@ -46,6 +46,14 @@ describe('yourMove', () => {
   it('follows who the table is waiting for', () => {
     expect(fight({ waiting: { kind: 'roll', label: 'Roll', text: '', cancel: false } })).toBe(true)
     expect(fight({ waiting: { kind: 'other', text: 'Waiting for Ben', cancel: false }, can: { draw: ['a'] } })).toBe(false)
+  })
+})
+
+describe('the bottom of the screen', () => {
+  it('has the pot for the GM alone, and only where the GameSet has tokens', () => {
+    const live = (gameSet: string, canSetTable: boolean) => ({ gameSet, canSetTable, characters: [] }) as unknown as LiveView
+    const pot = (l: LiveView | null) => bottomOf({ members: [] }, l).pot
+    expect([pot(live('emberreach', true)), pot(live('emberreach', false)), pot(live('no-tokens', true)), pot(null)]).toEqual([true, false, false, false])
   })
 })
 

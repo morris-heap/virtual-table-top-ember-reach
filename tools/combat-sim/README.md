@@ -86,9 +86,9 @@ number), so a rebalance can be tried before it goes into `/data`.
   or an adventure), Stoke takes a white or red chip, bets with *let it ride*, lost bets to Dread, all in, a blue chip
   spent to turn a miss into a hit. `--bets never | big | every` sets the heroes' policy. Beating the Boss pays out the
   pot.
-- **Damage:** foe damage dice from the GM guide's table (or dice notation), exploding only on a GM Dread gamble; every
-  critical doubles; a Strong success adds a weapon die. The GM gambles 1 Dread on each Boss or Elite attack while it
-  can keep 3 back for an extra Boss turn. The Spark die ladder is built and tested, but level 1 Sparks are Kindled, so
+- **Damage:** foe damage dice from the GM guide's table (or dice notation), exploding only on a white GM gamble; every
+  critical doubles; a Strong success adds a weapon die. The GM gambles a chip on each Boss or Elite attack while it
+  can keep 3 Dread back for an extra Boss turn. `--gambles white | red | all` sets the colours it uses. The Spark die ladder is built and tested, but level 1 Sparks are Kindled, so
   it never steps in these fights.
 - **Both GM styles** (§6.5), with matching odds, Glancing hits and foe Strong successes.
 - **The Pocketwarden's counters:** the party's best athlete with Might +2 or better tries to upend him (DC 14) while a

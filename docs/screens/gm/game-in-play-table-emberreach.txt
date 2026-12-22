@@ -142,7 +142,6 @@
           - text: Hidden
           - group: "Bram Ashguard: chips actions"
       - paragraph: "In the bag: 22 white, 14 red, 8 blue."
-      - group: "GM: chips and dread"
       - paragraph: "Last change: The fight moved on (by Robin Hart)"
       - button "End the adventure…"
     - region "Adventure":
@@ -162,6 +161,9 @@
           - blockquote: "Read aloud: How it ends."
       - paragraph: Playing the scenes, with Tests, turns and your character, comes in a later release.
   - group "Your sleeve": Empty
+  - group "Your Dread":
+    - text: Dread
+    - 'button "Dread: 1"'
   - group "Your hand":
     - combobox "Whose cards":
       - option "Bloatmice 1, Bloatmice 2"

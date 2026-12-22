@@ -1,4 +1,4 @@
-# Emberreach Quickstart (rules v0.33)
+# Emberreach Quickstart (rules v0.34)
 
 *The Reach is pure chaos: islands drift, rivers run through the sky, and sea beasts swallow fleets. A rare few are
 born with an **Ember**, a soul that burns brighter than other people's. You are one of them. When Embers gather, they
@@ -253,8 +253,9 @@ Once per scene, name your technique out loud and describe it before you roll. Ga
 The GM has **Dread** and spends it to make foes do nasty things. The GM gains Dread when you fumble, when a spell
 backfires, instead of a Complication when you succeed at a cost, and from **every chip you lose on a bet**.
 
-The GM can also **gamble** a Dread chip on a foe's attack: its damage dice explode. **If you dodge it, you win the
-chip.** Beat the adventure's villain and the chips the party lost into the pot come back to you as loot.
+The GM can also **gamble** a chip on a foe's attack, paying its worth in Dread. White makes its damage dice explode, and
+red doubles the hit. **If you dodge it, you win that chip.** For 3 Dread the GM can spend a blue chip to turn a foe's miss
+into a hit. Beat the adventure's villain and the chips the party lost into the pot come back to you as loot.
 
 ### Resting
 

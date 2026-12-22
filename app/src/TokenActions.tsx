@@ -2,7 +2,7 @@
 // pot. Every word comes from the GameSet's token rules (api/src/tokens.ts), so this names no game's. Dice are rolled at
 // the table: these buttons say what happened, and the API moves the tokens to match.
 import { useState } from 'react'
-import { BET_RESULTS, type TokenAction, type TokensDef } from '../../api/src/tokens.ts'
+import { BET_RESULTS, GAMBLE_RESULTS, type TokenAction, type TokensDef } from '../../api/src/tokens.ts'
 import type { LiveCharacter, LiveView } from './api/types.ts'
 import { tokenCount, tokensOf } from './engine/live.ts'
 
@@ -85,55 +85,73 @@ export function ActionList({ def, character, name, busy, act, from = '' }: Actio
   )
 }
 
-/** The bag and the pot for everyone, and the GM's actions with them. */
-export function TableActions({ def, live, names, busy, act }: {
-  def: TokensDef; live: LiveView; names: Map<string, string>; busy: boolean; act: Act
-}) {
-  const [target, setTarget] = useState('')
+/** What is in the bag and the pot, for everyone. */
+export function TableTokens({ def, live }: { def: TokensDef; live: LiveView }) {
   const state = live.tokens
   if (!state) return null
   const list = (counts: Record<string, number>) => def.prop.colours.map(c => `${counts[c.id] ?? 0} ${c.label.toLowerCase()}`).join(', ')
-  const lost = Object.values(state.lost).reduce((n, x) => n + x, 0)
+  return (
+    <p className="fine">
+      In the bag: {list(state.bag)}.{lostToPot(live) > 0 && ` Lost to the pot: ${list(state.lost)}.`}
+      {state.apart > 0 && def.prop.apart && ` The GM holds ${state.apart} ${def.prop.apart.label.toLowerCase()}.`}
+    </p>
+  )
+}
+
+const lostToPot = (live: LiveView) => Object.values(live.tokens?.lost ?? {}).reduce((n, x) => n + x, 0)
+
+/** What the GM does with the pot: gamble a colour on a roll, start a session, pay the pot out. */
+export function PotActions({ def, live, names, busy, act }: {
+  def: TokensDef; live: LiveView; names: Map<string, string>; busy: boolean; act: Act
+}) {
+  const [target, setTarget] = useState('')
+  const [picked, setPicked] = useState('')
+  const { gamble } = def
   const pot = live.table[def.pot.id]
+  const colours = def.prop.colours.filter(c => gamble.colours[c.id])
+  const colour = colours.find(c => c.id === picked) ?? colours[0]
+  const rule = colour && gamble.colours[colour.id]
+  const tooSmall = !colour || typeof pot !== 'number' || pot < colour.worth
   const characterId = live.characters.some(c => c.characterId === target) ? target : undefined
-  const gamble = (result: 'kept' | 'hit' | 'missed') => act({ action: 'gamble', result, ...(characterId ? { characterId } : {}) })
-  const tooSmall = typeof pot !== 'number' || pot < def.gamble.cost
 
   return (
-    <div className="token-table">
-      <p className="fine">
-        In the bag: {list(state.bag)}.{lost > 0 && ` Lost to the pot: ${list(state.lost)}.`}
-        {state.apart > 0 && def.prop.apart && ` The GM holds ${state.apart} ${def.prop.apart.label.toLowerCase()}.`}
-      </p>
-      {live.canSetTable && (
-        <details className="token-actions">
-          <summary>GM: {def.prop.label.toLowerCase()} and {def.pot.label.toLowerCase()}</summary>
-          <p>
-            <button type="button" disabled={busy} onClick={() => act({ action: 'session' })}>{def.session.label}</button>
-            <button type="button" disabled={busy || lost === 0} onClick={() => act({ action: 'loot' })}>{def.loot.label}</button>
-          </p>
-          <p>
-            {def.gamble.label}, targeting{' '}
-            <select aria-label={`${def.gamble.label} target`} value={target} onChange={e => setTarget(e.target.value)}>
-              <option value="">no one</option>
-              {live.characters.map(c => <option key={c.characterId} value={c.characterId}>{names.get(c.characterId) ?? 'A character'}</option>)}
-            </select>{' '}
-            <button type="button" disabled={busy || tooSmall} onClick={() => gamble('kept')}>{def.gamble.results.kept}</button>
-            <button type="button" disabled={busy || tooSmall} onClick={() => gamble('hit')}>{def.gamble.results.hit}</button>
-            <button type="button" disabled={busy || tooSmall} onClick={() => gamble('missed')}>{def.gamble.results.missed}</button>
-            <span className="fine">{def.gamble.text}</span>
-          </p>
-          {state.apart > 0 && (
-            <p>
-              {def.villainMenu.items.map(i => (
-                <button key={i.id} type="button" title={i.text} disabled={busy} onClick={() => act({ action: 'villain', id: i.id })}>
-                  {def.villainMenu.label}: {i.label}
-                </button>
-              ))}
-            </p>
+    <>
+      {colour && rule && (
+        <p>
+          <span>{gamble.label}</span>
+          <select aria-label={gamble.label} value={colour.id} onChange={e => setPicked(e.target.value)}>
+            {colours.map(c => <option key={c.id} value={c.id}>{c.label}: {c.worth} {def.pot.label}</option>)}
+          </select>
+          {!rule.spendOnly && (
+            <select aria-label={`${gamble.label}: target`} value={characterId ?? ''} onChange={e => setTarget(e.target.value)}>
+              <option value="">Target: no one</option>
+              {live.characters.map(c => <option key={c.characterId} value={c.characterId}>Target: {names.get(c.characterId) ?? 'A character'}</option>)}
+            </select>
           )}
-        </details>
+          {GAMBLE_RESULTS.filter(r => !rule.spendOnly || r === 'hit').map(result => (
+            <button
+              key={result} type="button" disabled={busy || tooSmall}
+              onClick={() => act({ action: 'gamble', colour: colour.id, result, ...(characterId && !rule.spendOnly ? { characterId } : {}) })}
+            >
+              {rule.spendOnly ? `${colour.label}: ${gamble.spendLabel}` : gamble.results[result]}
+            </button>
+          ))}
+          <span className="fine">{rule.text}</span>
+        </p>
       )}
-    </div>
+      <p>
+        <button type="button" disabled={busy} onClick={() => act({ action: 'session' })}>{def.session.label}</button>
+        <button type="button" disabled={busy || lostToPot(live) === 0} onClick={() => act({ action: 'loot' })}>{def.loot.label}</button>
+      </p>
+      {(live.tokens?.apart ?? 0) > 0 && (
+        <p>
+          {def.villainMenu.items.map(i => (
+            <button key={i.id} type="button" title={i.text} disabled={busy} onClick={() => act({ action: 'villain', id: i.id })}>
+              {def.villainMenu.label}: {i.label}
+            </button>
+          ))}
+        </p>
+      )}
+    </>
   )
 }

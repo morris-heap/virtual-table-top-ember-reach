@@ -1,7 +1,7 @@
 # The Pocketwarden
 
 *An Emberreach one-shot for 3–5 level 1 heroes, 3–4 hours. **For the GM only.*** It follows
-[GM guide v0.10 §5](../../rules/gm-guide.md) and core rules v0.33 and ships in the app as a built-in adventure; change them together.
+[GM guide v0.11 §5](../../rules/gm-guide.md) and core rules v0.34 and ships in the app as a built-in adventure; change them together.
 
 ---
 
@@ -39,7 +39,7 @@ Hollis is still alive, only chaos-addled. He is **not Soulless**.
   success, +1 more on a Strong success). A swarm always draws 1 card. Every foe acts once a round, and each card after
   a group's first gives it one bonus attack. Foes that arrive later draw at the start of the next round.
 - **Foe damage is dice.** Each stat block gives the dice and, in brackets, the average. The targeted hero rolls it,
-  and it explodes only when you gamble a Dread chip on the attack.
+  and it explodes only when you gamble a white chip on the attack.
 - **Soulless** foes have no living soul. *Radiant Lash* gives them a Peril next turn, *Smite the Dark* does double
   damage to them, and they take a Peril against a Flamekeeper with *Beacon*.
 
@@ -47,7 +47,9 @@ Hollis is still alive, only chaos-addled. He is **not Soulless**.
 |:---:|---|
 | as listed | A foe's Dread ability |
 | 1 | A Peril on a hero's Test (once per Test, and say why) |
-| 1 | Gamble on a foe's attack: its damage dice explode. If the hero dodges it, they win the chip |
+| 1 | Gamble a **white** chip on a foe's attack: its damage dice explode. If the hero dodges it, they win the chip |
+| 2 | Gamble a **red** chip on a foe's attack: a hit is a critical, and a critical is triple. If the hero dodges it, they win the chip |
+| 3 | Spend a **blue** chip after a foe misses: it hits. Nobody wins the chip |
 | 2 | Reinforcements |
 | 3 | One extra turn for a Boss, at the end of the round |
 
@@ -458,8 +460,8 @@ him or bring Oswin close. A level 1 hero will very likely lose. Yielding is a fr
 - Expect a short, brutal fight: the simulator has four heroes beating him in about **2 rounds**, losing two thirds of
   their Grit. Heroes who saved their chips, built a combo or upended him early do much better. When he turns
   *Inside Out*, slow down: describe the big attack coming out and let the table plan around it.
-- **Gamble Dread** on his attacks when a hero is low: the damage dice explode. A dodge wins the hero the chip, which
-  keeps the risk fair.
+- **Gamble a chip** on his attacks when the fight needs a scare. White makes the dice explode. Red doubles the hit, about
+  22 damage, which can empty any level 1 hero's Grit. A dodge wins the hero the chip, which keeps the risk fair.
 - **Beat him and win the pot:** the chips the heroes lost on bets come back to them as loot.
 
 ---

@@ -11,7 +11,7 @@ import type { EndResult, Game, LiveCharacter, LiveValue } from './api/types.ts'
 import { canTakeToken, liveDefinition, myLiveCharacter, stepTokens, tokenCount, tokensOf, tokenWorth, type LiveProp } from './engine/live.ts'
 import { memberName } from './engine/game.ts'
 import { describeWriteBack } from './engine/writeBack.ts'
-import { CharacterActions, TableActions } from './TokenActions.tsx'
+import { CharacterActions, TableTokens } from './TokenActions.tsx'
 import type { LiveTable as Live } from './useLiveTable.ts'
 
 const label = (p: LiveProp, id: string) => p.options.find(o => o.id === id)?.label ?? id
@@ -255,7 +255,7 @@ export default function LiveTable({ game, table, others = false }: { game: Game;
                   })}
                 </ul>
               )}
-            {tokens && <TableActions def={tokens} live={live} names={names} busy={table.busy} act={a => void change({ tokens: a })} />}
+            {tokens && <TableTokens def={tokens} live={live} />}
             {live.lastChange && (
               <p className="fine">
                 Last change: {live.lastChange.what}

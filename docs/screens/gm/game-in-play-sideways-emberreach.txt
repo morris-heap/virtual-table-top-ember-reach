@@ -31,4 +31,4 @@
     - button "Chat"
     - button "Dice"
     - button "Table"
-  - 'button "Cards: 10♥, 8♥ Your move"'
+  - 'button "Dread: 1 Cards: 10♥, 8♥ Your move"'

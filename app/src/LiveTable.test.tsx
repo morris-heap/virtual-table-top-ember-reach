@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError, gamesApi } from './api/client.ts'
 import type { Game, LiveCharacter, LiveView } from './api/types.ts'
 import LiveTable from './LiveTable.tsx'
+import { PotStack } from './TokenStacks.tsx'
+import { tokensDefinition } from '../../api/src/tokens.ts'
 import { readLiveDefinition, registerLiveDefinition } from '../../api/src/live-props.ts'
 import { HEARTBEAT_MS } from './engine/presence.ts'
 import { useLiveTable, type LiveTable as Live } from './useLiveTable.ts'
@@ -101,16 +103,40 @@ describe('token actions (VTTER-217)', () => {
     expect(change).toHaveBeenLastCalledWith({ tokens: { action: 'gain', characterId: ANA_CHARACTER, colour: 'red' } })
   })
 
-  it('gives the GM the session, the gamble and the loot', () => {
+  it('shows everyone the bag, and keeps the pot’s actions out of the table', () => {
+    render(<LiveTable game={game} table={table(view({ canSetTable: true, tokens: bag }))} />)
+    expect(screen.getByText(/In the bag: 20 white, 15 red, 8 blue/)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Start a session' })).toBeNull()
+  })
+
+  it('gives only the GM the pot, with the session, the gambles and the loot', () => {
     const change = vi.fn(async () => {})
     const live = view({ canSetTable: true, tokens: { ...bag, lost: { white: 1, red: 0, blue: 0 }, apart: 1 } })
-    render(<LiveTable game={game} table={table(live, change)} />)
-    expect(screen.getByText(/In the bag: 20 white, 15 red, 8 blue/)).toBeTruthy()
+    const { container } = render(<PotStack game={game} table={table({ ...live, canSetTable: false })} />)
+    expect(container.innerHTML).toBe('')
+    cleanup()
+    render(<PotStack game={game} table={table(live, change)} />)
+    click('Dread: 2')
+    click('Raise Dread')
+    expect(change).toHaveBeenLastCalledWith({ table: { dread: 3 } })
     click('Start a session')
     expect(change).toHaveBeenLastCalledWith({ tokens: { action: 'session' } })
+    const { gamble } = tokensDefinition('emberreach')!
+    const pick = (colour: string) => fireEvent.change(screen.getByRole('combobox', { name: gamble.label }), { target: { value: colour } })
     fireEvent.change(screen.getByRole('combobox', { name: /target/ }), { target: { value: ANA_CHARACTER } })
+    pick('red')
     click('Foe missed')
-    expect(change).toHaveBeenLastCalledWith({ tokens: { action: 'gamble', result: 'missed', characterId: ANA_CHARACTER } })
+    expect(change).toHaveBeenLastCalledWith({ tokens: { action: 'gamble', colour: 'red', result: 'missed', characterId: ANA_CHARACTER } })
+    // Blue costs more than the pot holds, and is only ever spent.
+    pick('blue')
+    expect(screen.queryByRole('button', { name: 'Foe missed' })).toBeNull()
+    expect((screen.getByRole('button', { name: `Blue: ${gamble.spendLabel}` }) as HTMLButtonElement).disabled).toBe(true)
+    // Escape closes it even when the focus was lost to a button that greyed out, and puts the focus back.
+    ;(document.activeElement as HTMLElement | null)?.blur()
+    fireEvent.keyDown(document.body, { key: 'Escape' })
+    expect(screen.queryByRole('combobox', { name: gamble.label })).toBeNull()
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Dread: 2' }))
+    click('Dread: 2')
     click("Villain's Mythic: Seize the moment")
     expect(change).toHaveBeenLastCalledWith({ tokens: { action: 'villain', id: 'seize' } })
     click('Villain beaten: win the pot')

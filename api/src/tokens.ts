@@ -35,7 +35,8 @@ export interface TokensDef {
   spend: { label: string; items: SpendItem[] }
   bet: { label: string; spendLabel: string; results: Record<BetResult, string>; colours: Record<string, { text: string; spendOnly?: boolean }> }
   allIn: { label: string; min: number; text: string; results: Record<'won' | 'lost', string> }
-  gamble: { label: string; cost: number; colour: string; text: string; results: Record<GambleResult, string> }
+  /** What the pot may stake on a foe's roll. Each costs its colour's worth; one that is only spent is never won or kept. */
+  gamble: { label: string; spendLabel: string; results: Record<GambleResult, string>; colours: Record<string, { text: string; spendOnly?: boolean }> }
   menu: { label: string; items: MenuItem[] }
   villainMenu: { label: string; items: MenuItem[] }
   loot: { label: string }
@@ -130,7 +131,7 @@ export type TokenAction =
   | { action: 'bet'; characterId: string; colour: string; result: BetResult }
   | { action: 'allIn'; characterId: string; result: 'won' | 'lost' }
   | { action: 'menu'; characterId: string; id: string }
-  | { action: 'gamble'; result: GambleResult; characterId?: string }
+  | { action: 'gamble'; colour: string; result: GambleResult; characterId?: string }
   | { action: 'villain'; id: string }
   | { action: 'loot' }
 
@@ -234,14 +235,18 @@ export function applyTokens(def: TokensDef, req: TokenAction, t: TokenTable, rng
       return done(item.label, req.characterId)
     }
     case 'gamble': {
-      if (pot < def.gamble.cost) no('The pot is too small')
-      const said = def.gamble.label
+      const gamble = Object.hasOwn(def.gamble.colours, req.colour) ? def.gamble.colours[req.colour] : no('That colour can\'t be gambled')
+      if (gamble.spendOnly && req.result !== 'hit') no('That one is spent, not gambled')
+      const cost = tokenWorth(prop, { [req.colour]: 1 })
+      if (pot < cost) no('The pot is too small')
+      const said = `${def.gamble.label} (${label(req.colour)})`
       if (req.result === 'kept') return done(`${said}: kept`)
-      pot -= def.gamble.cost
+      pot -= cost
+      if (gamble.spendOnly) return done(`${said}: ${def.gamble.spendLabel}`)
       if (req.result === 'hit' || req.characterId === undefined) return done(`${said}: back to the bag`)
       mine(req.characterId)
       if (room(req.characterId) < 1) no('Already at the cap: pick someone below it, or the bag')
-      held[req.characterId] = addCounts(held[req.characterId], { [def.gamble.colour]: 1 })
+      held[req.characterId] = addCounts(held[req.characterId], { [req.colour]: 1 })
       return done(`${said}: won by the target`, req.characterId)
     }
     case 'villain': {

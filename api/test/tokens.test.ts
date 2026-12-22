@@ -113,13 +113,27 @@ describe('Emberreach’s tokens', () => {
   })
 
   it('a gamble is kept, returned to the bag or won by the target', () => {
-    expect(run({ action: 'gamble', result: 'kept' }).pot).toBe(2)
-    expect(run({ action: 'gamble', result: 'hit' }).pot).toBe(1)
-    const won = run({ action: 'gamble', result: 'missed', characterId: B })
-    expect(won.pot).toBe(1)
-    expect(won.held[B]).toEqual(hand(1))
-    expect(() => run({ action: 'gamble', result: 'missed', characterId: B }, table({ caps: { [B]: 0 } }))).toThrow(/cap/)
-    expect(() => run({ action: 'gamble', result: 'hit' }, table({ pot: 0 }))).toThrow(/too small/)
+    for (const colour of ['white', 'red']) {
+      const worth = def.prop.colours.find(c => c.id === colour)!.worth
+      const t = table({ pot: 5 })
+      expect(run({ action: 'gamble', colour, result: 'kept' }, t).pot).toBe(5)
+      expect(run({ action: 'gamble', colour, result: 'hit' }, t).pot).toBe(5 - worth)
+      const won = run({ action: 'gamble', colour, result: 'missed', characterId: B }, t)
+      expect(won.pot).toBe(5 - worth)
+      expect(won.held[B]).toEqual({ ...hand(), [colour]: 1 })
+      expect(() => run({ action: 'gamble', colour, result: 'missed', characterId: B }, table({ caps: { [B]: 0 } }))).toThrow(/cap/)
+      expect(() => run({ action: 'gamble', colour, result: 'hit' }, table({ pot: worth - 1 }))).toThrow(/too small/)
+    }
+  })
+
+  it('spends a blue from the pot, which nobody keeps or wins', () => {
+    const t = table({ pot: 4 })
+    const spent = run({ action: 'gamble', colour: 'blue', result: 'hit', characterId: B }, t)
+    expect([spent.pot, spent.held[B]]).toEqual([1, hand()])
+    for (const result of ['kept', 'missed'] as const) {
+      expect(() => run({ action: 'gamble', colour: 'blue', result, characterId: B }, t)).toThrow(/spent/)
+    }
+    for (const colour of ['mythic', 'constructor']) expect(() => run({ action: 'gamble', colour, result: 'hit' }, t)).toThrow(/gambled/)
   })
 
   it('returns the lost ones to their losers first, then to whoever has room', () => {
@@ -140,7 +154,7 @@ describe('Emberreach’s tokens', () => {
   it('reads a request field by field', () => {
     expect(parseLiveChange({ rev: 1, tokens: { action: 'bet', characterId: A, colour: 'red', result: 'lost', pot: 99 } }))
       .toEqual({ rev: 1, kind: 'tokens', tokens: { action: 'bet', characterId: A, colour: 'red', result: 'lost' } })
-    for (const tokens of [{ action: 'steal' }, { action: 'bet', characterId: 'x', colour: 'red', result: 'lost' }, { action: 'gamble', result: 'maybe' }]) {
+    for (const tokens of [{ action: 'steal' }, { action: 'bet', characterId: 'x', colour: 'red', result: 'lost' }, { action: 'gamble', colour: 'red', result: 'maybe' }, { action: 'gamble', result: 'hit' }]) {
       expect(() => parseLiveChange({ rev: 1, tokens })).toThrow()
     }
   })
@@ -198,11 +212,13 @@ describe('a made-up GameSet', () => {
       gain: [], spend: { label: 'Call in', items: [] },
       bet: { label: 'Wager', spendLabel: 'use', results: { won: 'w', rode: 'r', lost: 'l' }, colours: { brass: { text: 'x' } } },
       allIn: { label: 'Everything', min: 1, text: 'x', results: { won: 'w', lost: 'l' } },
-      gamble: { label: 'Press', cost: 1, colour: 'brass', text: 'x', results: { kept: 'k', hit: 'h', missed: 'm' } },
+      gamble: { label: 'Press', spendLabel: 'use', results: { kept: 'k', hit: 'h', missed: 'm' }, colours: { brass: { text: 'x' } } },
       menu: none, villainMenu: none, loot: { label: 'x' }, session: { label: 'Muster' },
     })
     const out = applyTokens(other, { action: 'bet', characterId: A, colour: 'brass', result: 'lost' }, table({ held: { [A]: { brass: 1 } }, atTable: [A], pot: 0 }))
     expect(out).toMatchObject({ pot: 2, what: 'Wager (brass) lost to Trouble' })
+    const won = applyTokens(other, { action: 'gamble', colour: 'brass', result: 'missed', characterId: A }, table({ held: { [A]: { brass: 1 } }, atTable: [A], pot: 5 }))
+    expect(won).toMatchObject({ pot: 3, held: { [A]: { brass: 2 } } })
     expect(liveDefinition('testset').table[0].id).toBe('trouble')
   })
 

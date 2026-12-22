@@ -4,7 +4,7 @@
 each scene and each combat round starts, and tick the tallies as things happen. The players fill in the
 [feedback form](feedback.md) afterwards; this log holds the numbers nobody remembers by then.*
 
-**Date:** __________  **GM:** ____________________  **Scribe:** ____________________  **Rules:** v0.33 (Storyteller)
+**Date:** __________  **GM:** ____________________  **Scribe:** ____________________  **Rules:** v0.34 (Storyteller)
 
 **Heroes** (name, Calling, Spark): ____________________ · ____________________ · ____________________ ·
 ____________________ · ____________________
@@ -131,9 +131,11 @@ Unbreakable ___ · Everything explodes ___ · lost on a bet ___)
 | Dread gained from | Tally | | Dread spent on | Tally |
 |---|---|---|---|---|
 | A Fumble | | | 1: a Peril on a hero's Test | |
-| A success at a cost (instead of a Complication) | | | 1: a gamble on a foe's attack (kept / back to the bag / to the hero) | |
-| Backlash | | | 2: Reinforcements | |
-| A chip lost on a bet | | | 3: an extra Boss turn | |
+| A success at a cost (instead of a Complication) | | | 1: a white gamble (kept / back to the bag / to the hero) | |
+| Backlash | | | 2: a red gamble (kept / back to the bag / to the hero) | |
+| A chip lost on a bet | | | 3: a blue chip, a miss into a hit | |
+| | | | 2: Reinforcements | |
+| | | | 3: an extra Boss turn | |
 | | | | A foe's Dread ability (Pocket It, Pocket a hero, others) | |
 
 **Success at a cost:** Complications chosen ___ · Dread taken instead ___

@@ -24,7 +24,7 @@ import FightTracker, { FightBar, FightMoves } from './FightTracker.tsx'
 import Hand, { HandPeek } from './Hand.tsx'
 import LiveTable, { MyLiveRow } from './LiveTable.tsx'
 import TableScreen from './TableScreen.tsx'
-import { TokenPeek, TokenStacks } from './TokenStacks.tsx'
+import { PotPeek, PotStack, TokenPeek, TokenStacks } from './TokenStacks.tsx'
 import TableLog from './TableLog.tsx'
 import PresenceDot from './PresenceDot.tsx'
 import Shell, { LoadState } from './Shell.tsx'
@@ -153,11 +153,11 @@ export function PlayView({ game, table, maps, onChange }: {
           </>
         ),
       }}
-      bottom={has.fight || has.tokens ? {
-        summary: <HandPeek view={fight ?? null} own={own}>{has.tokens && <TokenPeek game={game} table={table} />}</HandPeek>,
+      bottom={has.fight || has.tokens || has.pot ? {
+        summary: <HandPeek view={fight ?? null} own={own}>{has.tokens && <TokenPeek game={game} table={table} />}{has.pot && <PotPeek table={table} />}</HandPeek>,
         content: (
           <>
-            <Hand view={fight ?? null} table={table} own={own}>{has.tokens && <TokenStacks game={game} table={table} />}</Hand>
+            <Hand view={fight ?? null} table={table} own={own}>{has.tokens && <TokenStacks game={game} table={table} />}{has.pot && <PotStack game={game} table={table} />}</Hand>
             {fight && <FightMoves view={fight} table={table} />}
           </>
         ),

@@ -1,4 +1,4 @@
-# GM Cheat Sheet (rules v0.33)
+# GM Cheat Sheet (rules v0.34)
 
 **You roll nothing** (the Storyteller style). Foes have fixed numbers; the players roll against them, roll their
 damage, and roll your foes' hand Tests. Call for a Test only when failure would matter. On a success at a cost or a
@@ -54,9 +54,14 @@ Dread instead of a Complication, and **every chip a hero loses on a bet** (its w
 |:---:|---|
 | as listed | A foe's Dread ability |
 | 1 | A Peril on a hero's Test (once per Test, and say why) |
-| 1 | **Gamble** on a foe's attack: its damage dice explode. A Strong success or natural 20 (the hero misses the dodge by 6+, or rolls a 1) keeps the chip; another hit returns it to the bag; **a miss gives it to the targeted hero** (or a teammate below the cap) |
+| 1 | **Gamble a white chip** on a foe's attack: its damage dice explode |
+| 2 | **Gamble a red chip** on a foe's attack: a hit is a critical (double), and a critical is triple |
+| 3 | **Spend a blue chip** after a foe misses: it hits. Nobody wins this chip |
 | 2 | Reinforcements |
 | 3 | One extra turn for a Boss, at the end of the round |
+
+**After a white or red gamble:** a Strong success or natural 20 (the hero misses the dodge by 6+, or rolls a 1) keeps the
+chip; another hit returns it to the bag; **a miss gives that chip to the targeted hero** (or a teammate below the cap).
 
 **The villain's pot is loot.** When the heroes beat the villain, the chips they lost into your pot go back to them,
 up to each hero's cap.

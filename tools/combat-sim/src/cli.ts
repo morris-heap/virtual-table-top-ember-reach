@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 import { makeRng, VARIANTS, BASE, V032, customRules, attackOdds, dodgeOdds, type Rules, type AttackResult } from './rules.ts';
-import { runFight, newTally, type HeroData, type BeastData, type EncounterFoe, type Tally, type FightOptions, type BetPolicy } from './sim.ts';
+import { runFight, newTally, type HeroData, type BeastData, type EncounterFoe, type Tally, type FightOptions, type BetPolicy, type GamblePolicy } from './sim.ts';
 import { runAdventure, type Adventure } from './adventure.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -27,6 +27,7 @@ const HELP = `Emberreach combat simulator
   --encounters a,b  encounter ids from encounters.json (default all)
   --heat plunder|none   v0.30: how heroes spend Heat (default plunder: 1 Heat for a Plunder on each attack)
   --bets never|big|every  v0.31: how heroes bet chips (default big; see src/sim.ts FightOptions)
+  --gambles white|red|all  what the GM gambles on Boss and Elite attacks (default white; see src/sim.ts FightOptions)
   --targeting random|focus  foes attack a random hero, or the one with the least Grit plus Wounds left (default random)
   --dread spend|none    whether the GM spends Dread (default spend). The pool starts at the number of heroes
   --reserve N       Dread the GM keeps back for an adventure's last fight (default 3)
@@ -44,8 +45,9 @@ const heatPolicy = opt('heat', 'plunder') as 'plunder' | 'none';
 const dreadPolicy = opt('dread', 'spend') as 'spend' | 'none';
 const reserve = Number(opt('reserve', '3'));
 const bets = opt('bets', 'big') as BetPolicy;
+const gambles = opt('gambles', 'white') as GamblePolicy;
 const targeting = opt('targeting', 'random') as 'random' | 'focus';
-const fightOpts: FightOptions = { heatPolicy, dreadPolicy, dreadReserve: 0, bets, targeting };
+const fightOpts: FightOptions = { heatPolicy, dreadPolicy, dreadReserve: 0, bets, gambles, targeting };
 const allHeroes: HeroData[] = readJson(resolve(root, 'heroes.v0.30.json')).heroes;
 const bestiaryList: BeastData[] = readJson(resolve(root, '../../data/bestiary.json')).enemies;
 const bestiary = new Map(bestiaryList.map((b) => [b.id, b]));
@@ -111,7 +113,7 @@ function cardRow(name: string, t: Tally): (string | number)[] {
 
 out(`# Emberreach combat simulation`);
 out();
-out(`Party: ${party.map((h) => `${h.name} (${h.calling})`).join(', ')}. ${runs} fights per encounter and variant, seed ${seed}, Dread policy "${dreadPolicy}" (the GM starts each fight or adventure with ${party.length} Dread), foes target "${targeting}". v0.30: Heat policy "${heatPolicy}". v0.31: betting policy "${bets}".`);
+out(`Party: ${party.map((h) => `${h.name} (${h.calling})`).join(', ')}. ${runs} fights per encounter and variant, seed ${seed}, Dread policy "${dreadPolicy}" (the GM starts each fight or adventure with ${party.length} Dread), foes target "${targeting}". v0.30: Heat policy "${heatPolicy}". v0.31: betting policy "${bets}", GM gambles "${gambles}".`);
 out();
 if (foePatch) { out(`Foe changes for this run: \`${foePatch}\`.`); out(); }
 
