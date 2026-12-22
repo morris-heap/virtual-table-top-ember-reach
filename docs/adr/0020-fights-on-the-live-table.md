@@ -79,5 +79,12 @@ seeing only what is theirs to see: never a foe's hand, a foe's numbers or a targ
 - The engine and the published version (about 120 KB) are in the API's bundle. A view takes about 2 ms to build.
 - Zones are narrated, so a fight runs in open space. Tokens on the map (VTTER-112) and range in hexes (VTTER-240) aren't
   joined to the fight yet.
-- The GM style is chosen when a fight starts. It becomes a Game setting with VTTER-220. The Pocketwarden's own counters
+- *Built 2026-12-22 (VTTER-220):* **the GM style is a setting of the Game**, not a choice made at each fight. A GameSet lists
+  such settings under `gameSettings` in its `character.json`, with their options and default; a setup choice in `combat.json` with
+  the same name takes the Game's value and isn't asked for again. Only the GM changes one, through `PUT /games/:id`, and the
+  API refuses (409) while a fight is under way, because a fight keeps the style it started with. A solo Game always has the
+  defaults. A character's number that only one option uses (Emberreach: Defense, in the Dice-rolling style) is worked out on
+  read, never stored, and `when` on a row of `show` keeps it out of the other style's tracker. A roll the rules mark
+  `by: gm` is logged as the GM's: the GM sees the dice and the number to meet, and a player only the total.
+- The Pocketwarden's own counters
   and prompts are VTTER-231. Sessions and resuming an adventure are VTTER-230; a fight already resumes from the live item.

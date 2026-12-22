@@ -182,3 +182,18 @@ it('gathers what the newest version holds for each GameSet', () => {
 it('leaves the rules check to checkDefinition, which the app loads without the sections\' readers', () => {
   expect(checkDefinition(change(full, (d) => { d.library = {} }), { materials }).problems).toEqual([])
 })
+
+describe('a Game\'s settings (VTTER-220)', () => {
+  const [id, setting] = Object.entries(section('character').gameSettings as Obj)[0]!
+  const first = Object.keys(setting.options)[0]!
+
+  it.each([
+    ['a default that is no option', (d: Obj) => { d.character.gameSettings[id].default = 'gone' }, 'default must be one of its options'],
+    ['a number the sheet does not have', (d: Obj) => { d.character.gameSettings[id].shows = { [first]: [{ label: 'X', value: 'gone' }] } }, 'the sheet has no derived number "gone"'],
+    ['options the fight does not have', (d: Obj) => { d.character.gameSettings[id].options.more = 'More' }, 'are not those of the Game setting'],
+    ['another default than the rules', (d: Obj) => { d.properties[id].default = Object.keys(setting.options)[1] }, 'has a different default'],
+    ['a tracker line that asks about no game value', (d: Obj) => { Object.values(d.combat.show as Record<string, Obj[]>)[0]![0]!.when = { game: 'gone', is: 'x' } }, 'is no game property'],
+  ])('refuses %s', (_what, edit, says) => {
+    expect(check(change(full, edit)).join('\n')).toContain(says)
+  })
+})

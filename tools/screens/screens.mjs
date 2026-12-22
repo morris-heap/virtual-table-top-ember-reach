@@ -40,6 +40,7 @@ export function screens(ids) {
     { name: 'character-practice', route: 'character', path: `/characters/${characters.player[0]}`, who: ['player'], click: [PRACTICE] },
     { name: 'character-practice-phone', route: 'character', path: `/characters/${characters.player[0]}`, who: ['player'], view: PHONE, click: [PRACTICE] },
     { name: 'adventures', route: 'adventures', path: '/adventures', who: BOTH },
+    { name: 'adventures-create-game', route: 'adventures', path: '/adventures', who: ['gm'], click: ['Create game'] },
     { name: 'adventure-new', route: 'adventure', path: '/adventures/new', who: ['gm'] },
     { name: 'maps', route: 'maps', path: '/maps', who: ['gm'] },
     { name: 'map-new', route: 'newMap', path: '/maps/new', who: ['gm'] },
@@ -78,6 +79,9 @@ export function screens(ids) {
     add('game-in-play-phone-tokens', 'game', s.play, `/games/${s.play}`, BOTH, { view: PHONE, click: [PEEK, STACK] })
     add('game-in-play-sideways-hand', 'game', s.play, `/games/${s.play}`, ['player'], { view: SIDEWAYS, click: [PEEK] })
     add('game-settings', 'gameSettings', s.game, `/games/${s.game}/settings`, BOTH)
+    // A Game that isn't on the GameSet's default settings, with a fight under way (VTTER-220).
+    add('game-styled', 'game', s.styled, `/games/${s.styled}`, BOTH, { click: ['Table'] })
+    add('game-styled-settings', 'gameSettings', s.styled, `/games/${s.styled}/settings`, BOTH)
   }
   return list
 }

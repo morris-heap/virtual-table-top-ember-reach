@@ -109,7 +109,8 @@ export type LogEntry =
   | { kind: 'combo'; members: [string, string]; cards: [string, string] }
   | { kind: 'passed'; from: string; to: string; card: string }
   | { kind: 'turn'; entity: string }
-  | { kind: 'roll'; entity: string; check?: string; dice: number[]; add: number; total: number; against?: number; margin?: number }
+  /** `by` is there when the rule has the GM roll it, not the Entity's player. */
+  | { kind: 'roll'; entity: string; by?: 'gm'; check?: string; dice: number[]; add: number; total: number; against?: number; margin?: number }
   | { kind: 'change'; entity: string; property: string; from: Value; to: Value }
   | { kind: 'condition'; entity: string; name: string; applied: boolean }
   | { kind: 'pick'; entity: string; outcome: string }

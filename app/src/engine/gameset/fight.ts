@@ -507,12 +507,15 @@ function pausable(engine: Engine, fight: Fight, request: PausableRequest, by: st
   return { ...rest, state: out.state }
 }
 
+/** Whether a game value is what a line of combat.json asks. */
+const holds = (engine: Engine, state: BattleState, when: { game: string; is: string }) =>
+  (state.game[when.game] ?? gameDecl(engine, when.game)?.default) === when.is
+
 /** An action a foe aims at a character waits for its player to roll, under the GameSet's `targetRolls`. */
 function waitsForTarget(rules: FightRules, fight: Fight, request: ActRequest, viewer: Viewer): string | undefined {
   const rolls = rules.def.targetRolls
   if (!rolls || request.target === undefined || request.targets?.length) return undefined
-  const style = fight.state.game[rolls.game] ?? gameDecl(rules.engine, rolls.game)?.default
-  if (style !== rolls.is) return undefined
+  if (!holds(rules.engine, fight.state, rolls)) return undefined
   const owner = fight.owners[request.target]
   if (owner === undefined || owner === viewer.id || fight.owners[request.entity] !== undefined) return undefined
   // Only what the engine would take: an action not offered is refused now, not when the player rolls.
@@ -691,7 +694,7 @@ export function fightView(rules: FightRules, fight: Fight, viewer: Viewer): Figh
   const busy = fight.pending !== undefined || s.over !== null
   const play = cards.plays.at(-1)
 
-  const shown = (e: Entity) => (def.show[e.table] ?? []).filter((r) => viewer.gm || !r.gmOnly).map((r) => {
+  const shown = (e: Entity) => (def.show[e.table] ?? []).filter((r) => (viewer.gm || !r.gmOnly) && (!r.when || holds(engine, s, r.when))).map((r) => {
     const v = read(engine, s, space, e.id, r.value)
     let text: string
     if (r.column !== undefined) text = (Array.isArray(v) ? v : []).map((x) => label(String((x as RowValues)[r.column!]))).join(', ') || '—'
@@ -846,6 +849,8 @@ function describe(def: CombatDef, entry: LogEntry, name: (id: string) => string,
     case 'turn': return `${name(entry.entity)}'s turn`
     case 'roll':
       if (!gm && isFoe(entry.entity)) return null
+      // A player hears what the GM rolled in all, as at a table: the die beside it would give away what the foe adds.
+      if (entry.by === 'gm') return gm ? `The GM rolls ${entry.dice.join(', ')}: ${entry.total}${entry.against !== undefined ? ` against ${entry.against}` : ''}` : `The GM rolls ${entry.total}`
       return `${name(entry.entity)} rolls ${entry.dice.join(', ')}: ${entry.total}${gm && entry.against !== undefined ? ` against ${entry.against}` : ''}`
     case 'change':
       if (typeof entry.to === 'object' || (!gm && (isFoe(entry.entity) || !told.has(entry.property)))) return null

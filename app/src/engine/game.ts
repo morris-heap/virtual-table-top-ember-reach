@@ -19,9 +19,9 @@ export function cleanPlayerId(input: string): string | null {
   return PLAYER_ID.test(id) ? id : null
 }
 
-export function newGame(name: string, adventure: AdventureRef, solo: boolean): GameDraft {
+export function newGame(name: string, adventure: AdventureRef, solo: boolean, settings?: Record<string, string>): GameDraft {
   // Private and unlisted to start with: listing a Game is always the GM's own choice (VTTER-76).
-  return { name: name.trim().slice(0, GAME_LIMITS.nameMax) || 'New Game', adventure, visibility: 'private', solo, listed: false }
+  return { name: name.trim().slice(0, GAME_LIMITS.nameMax) || 'New Game', adventure, visibility: 'private', solo, listed: false, ...(settings && { settings }) }
 }
 
 /**

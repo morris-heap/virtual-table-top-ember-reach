@@ -1,10 +1,22 @@
 {
   "gameSet": "emberreach",
-  "version": "0.35.3",
+  "version": "0.35.4",
   "notes": [
     {
-      "about": ["map.audio-file"],
-      "text": "Anything on a map can have an Audio property: a link to an audio file, which its author can play in the map editor."
+      "about": ["section.character", "section.combat"],
+      "text": "The GM picks a GM style for the whole Game: Storyteller, where characters dodge, or Dice-rolling, where the GM rolls. It can change between fights. The odds are the same."
+    },
+    {
+      "about": ["character.defense", "section.sheet"],
+      "text": "In a Game with the Dice-rolling style, each character's Defense (12 + Dodge) shows at the table."
+    },
+    {
+      "about": ["effect.dodge", "effect.will", "check.strike"],
+      "text": "In the Dice-rolling style, the GM rolls a foe's damage and the extra dice of its mental attacks. The numbers haven't changed."
+    },
+    {
+      "about": ["section.screen", "section.about"],
+      "text": "The help for Dodge, Will and To hit, and the landing page, now cover both GM styles."
     }
   ],
   "playedFrom": ["adventure"],
@@ -193,6 +205,7 @@
         "shieldDodge": {"type":"int","min":0,"default":0},
         "dodge": {"type":"formula","value":"grace + armorDodge + shieldDodge"},
         "will": {"type":"formula","value":"spirit"},
+        "defense": {"type":"formula","value":"12 + dodge"},
         "weapon": {"type":"reference","table":"weapons","default":"versatile","live":true},
         "attackLines": {"type":"table","table":"weapons","default":[]},
         "twoHanded": {"type":"boolean","default":false,"live":true},
@@ -553,7 +566,7 @@
   "diceChecks": {
     "attack": {"type":"add-and-beat","dice":"d20","add":"attackValue + attackSkill + if(ally, 0, weapon.hitAdjust)","against":"target.defense"},
     "dodge": {"type":"add-and-beat","dice":"d20","add":"dodge","against":"actor.attackDc"},
-    "strike": {"type":"add-and-beat","dice":"d20","add":"actor.attackDc - 10","against":"12 + dodge"},
+    "strike": {"type":"add-and-beat","dice":"d20","add":"actor.attackDc - 10","against":"defense"},
     "will-save": {"type":"add-and-beat","dice":"d20","add":"will","against":"actor.willDc"},
     "will-strike": {"type":"add-and-beat","dice":"d20","add":"actor.willDc - 10","against":"12 + will"},
     "save": {"type":"add-and-beat","dice":"d20","add":"dodge","against":"dc"},
@@ -856,7 +869,8 @@
       {"do":"set","as":"hit","value":"hit and clean != 'clean'"},
       {"do":"set","as":"glancing","value":"glancing and clean != 'clean'"},
       {"do":"set","as":"dealt","value":0},
-      {"do":"roll","dice":"actor.blowDice","as":"blow","explode":"actor.dreadGambled and not actor.redGambled","by":"player","when":"hit"},
+      {"do":"roll","dice":"actor.blowDice","as":"blow","explode":"actor.dreadGambled and not actor.redGambled","by":"player","when":"hit and not gm"},
+      {"do":"roll","dice":"actor.blowDice","as":"blow","explode":"actor.dreadGambled and not actor.redGambled","by":"gm","when":"hit and gm"},
       {"do":"set","as":"dealt","value":"blow + actor.blowBonus","when":"hit"},
       {"do":"set","as":"dealt","value":"dealt * if(actor.redGambled and not glancing, if(critical, 3, 2), if(critical, 2, 1))","when":"hit"},
       {"do":"set","as":"dealt","value":"floor(dealt / 2)","when":"glancing"},
@@ -892,7 +906,8 @@
       {"do":"set","as":"gm","value":"game.gmStyle == 'dice'"},
       {"do":"roll","check":"will-save","as":"r","by":"player","when":"not gm"},
       {"do":"roll","check":"will-strike","as":"r","by":"gm","when":"gm"},
-      {"do":"roll","dice":"die","as":"swing","by":"player","when":"net != 0"},
+      {"do":"roll","dice":"die","as":"swing","by":"player","when":"net != 0 and not gm"},
+      {"do":"roll","dice":"die","as":"swing","by":"gm","when":"net != 0 and gm"},
       {"do":"set","as":"natural","value":"if(gm, 21 - r.natural, r.natural)"},
       {"do":"set","as":"margin","value":"if(gm, 0 - r.margin - 1, r.margin) + if(net == 0, 0, if(net > 0, swing, -swing))"},
       {"do":"apply","condition":"frightened","when":"natural == 1 or (natural != 20 and margin < -3)"},

@@ -74,7 +74,7 @@ reader that uses it, in `tools/importer/src/gameset/sections.ts`:
 | Section | Checked with |
 |---|---|
 | `map` | `checkMap` (below), and `app/src/engine/pieceRules.ts` for `pieces` |
-| `character` | `api/src/live-props.ts`. A live property's `max` is one of the sheet's maximums |
+| `character` | `api/src/live-props.ts`, and `api/src/game-settings.ts` for `gameSettings` (VTTER-220). A live property's `max` is one of the sheet's maximums, and a setting with the name of a `combat` setup choice has the same options and default |
 | `adventure` | Its own shape: levels, what a check may name, and the stat block |
 | `sheet`, `screen` | `api/src/sheet-definition.ts` and `app/src/engine/sheetScreen.ts` |
 | `roller` | `app/src/engine/roller.ts` |

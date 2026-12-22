@@ -130,7 +130,7 @@ describe('the landing page', () => {
     expect(card).toHaveTextContent('d20 17 + Wits 3 + Notice 1')
     expect(card).toHaveTextContent('Beat the DC by 5.')
     expect(card).toHaveTextContent('Your chips')
-    for (const title of ['One roll for everything', 'Players roll every die', 'Fail forward', 'Your characters, on every device']) {
+    for (const title of ['One roll for everything', 'Players roll the dice', 'Fail forward', 'Your characters, on every device']) {
       expect(screen.getByRole('heading', { name: title })).toBeInTheDocument()
     }
   })

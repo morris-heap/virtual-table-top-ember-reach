@@ -9,6 +9,7 @@ import { landingProblems, type LandingDef } from '../../../../app/src/engine/abo
 import { readPieceRules } from '../../../../app/src/engine/pieceRules.ts'
 import { readRoller, type RollerDef } from '../../../../app/src/engine/roller.ts'
 import { readSheetRules } from '../../../../app/src/engine/sheetScreen.ts'
+import { readSettingsDefinition, type GameSetting } from '../../../../api/src/game-settings.ts'
 import { readLiveDefinition, type LiveDefinition } from '../../../../api/src/live-props.ts'
 import { readSheetDefinition, type SheetDefinition } from '../../../../api/src/sheet-definition.ts'
 import { readTokens, type TokensDef } from '../../../../api/src/tokens.ts'
@@ -74,7 +75,7 @@ const ABOUT = shape({
 /** The keys each reader takes. What is in them is the reader's to check. */
 const CHARACTER = shape({
   'leftPlay?': shape({ causes: list(shape({ id: text, label: text }), 1) }), 'party?': shape({ recommendedMax: whole, why: text }),
-  live: shape({ properties: list(any) }), table: shape({ properties: list(any) }),
+  'gameSettings?': byName(any), live: shape({ properties: list(any) }), table: shape({ properties: list(any) }),
 })
 const SHEET = shape({
   rulesVersion: text, levels, fields: list(any, 1), 'picks?': list(any), 'constants?': byName(any), 'maxima?': byName(text), 'derived?': byName(text),
@@ -213,11 +214,18 @@ export function checkSections(def: GameSetDefinition): string[] {
   }
 
   let live: LiveDefinition | undefined
+  let settings: GameSetting[] = []
   if (character) {
     CHARACTER(character, 'character', say)
     live = using('character', () => readLiveDefinition(id, character as unknown as Parameters<typeof readLiveDefinition>[1]))
     for (const p of live?.character ?? []) {
       if (p.max !== undefined && !(sheetDef && Object.hasOwn(sheetDef.maxima, p.max))) say(`character.live.${p.id}`, `the sheet has no maximum "${p.max}"`)
+    }
+    settings = using('character', () => readSettingsDefinition(character.gameSettings)) ?? []
+    for (const s of settings) {
+      for (const { value } of Object.values(s.shows).flat()) {
+        if (!(sheetDef && Object.hasOwn(sheetDef.derived, value))) say(`character.gameSettings.${s.id}`, `the sheet has no derived number "${value}"`)
+      }
     }
     if (!tokens && [...(live?.character ?? []), ...(live?.table ?? [])].some((p) => p.type === 'tokens')) say('tokens', 'is missing: a live property holds tokens')
   }
@@ -249,6 +257,15 @@ export function checkSections(def: GameSetDefinition): string[] {
   if (combat) {
     const ids = { character: (live?.character ?? []).map((p) => p.id), table: (live?.table ?? []).map((p) => p.id) }
     checkCombat(combat, { version: def, live: ids }, (at, message) => say(at ? `combat.${at}` : 'combat', message))
+    // A fight takes a Game setting's value as it is, so the two offer the same and start at the same.
+    for (const [n, setup] of (Array.isArray(combat.setup) ? combat.setup : []).entries()) {
+      const setting = isObject(setup) ? settings.find((s) => s.id === setup.game) : undefined
+      if (!setting) continue
+      const options = isObject((setup as Obj).options) ? Object.keys((setup as Obj).options as Obj) : []
+      if (setting.options.length !== options.length || !setting.options.every((o) => options.includes(o.id))) say(`combat.setup.${n}.options`, `are not those of the Game setting "${setting.id}"`)
+      const decl = isObject(def.properties) ? def.properties[setting.id] : undefined
+      if (!isObject(decl) || decl.default !== setting.default) say(`character.gameSettings.${setting.id}`, 'has a different default from the game property it sets')
+    }
   }
   return problems
 }

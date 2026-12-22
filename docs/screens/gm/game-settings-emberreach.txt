@@ -35,7 +35,11 @@
     - text: Game name
     - textbox "Game name": New Game (Emberreach)
     - button "Save name" [disabled]
-    - text: Invite a player
+    - text: GM style
+    - combobox "GM style Who rolls when a foe attacks. The odds are the same either way.":
+      - option "Storyteller (characters dodge)" [selected]
+      - option "Dice-rolling (the GM rolls)"
+    - text: Who rolls when a foe attacks. The odds are the same either way. Invite a player
     - textbox "Invite a player Ask them for the player ID on their Profile page. They are added right away.":
       - /placeholder: EMBER-7K2Q9F
     - text: Ask them for the player ID on their Profile page. They are added right away.

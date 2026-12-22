@@ -194,6 +194,8 @@ export interface GameDraft {
    * public: a private Game is never listed, whatever this says.
    */
   listed: boolean
+  /** What the GM picked of the GameSet's settings, by id (VTTER-220). Left out of a save, they stay as they are. */
+  settings?: Record<string, string>
 }
 
 /** Another player as you may see them: the public player ID and display name, never an account id. */
@@ -320,6 +322,8 @@ export interface LiveCharacter {
   /** The sheet maximum of each property held to one, by property id (null: none). */
   max: Record<string, number | null>
   state: Record<string, LiveValue>
+  /** Numbers the Game's settings add, from the sheet (VTTER-220): shown, never set. Null until the sheet says enough. */
+  numbers?: { label: string; value: number | null }[]
 }
 
 /** A Game's live state as one member sees it (`GET /games/:id/live`, ADR 0017). `rev` numbers every change. */

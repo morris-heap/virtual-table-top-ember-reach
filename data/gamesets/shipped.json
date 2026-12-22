@@ -1975,6 +1975,25 @@
           "recommendedMax": 5,
           "why": "Each one adds a turn to every round, so consider splitting the table."
         },
+        "gameSettings": {
+          "gmStyle": {
+            "label": "GM style",
+            "help": "Who rolls when a foe attacks. The odds are the same either way.",
+            "default": "storyteller",
+            "options": {
+              "storyteller": "Storyteller (characters dodge)",
+              "dice": "Dice-rolling (the GM rolls)"
+            },
+            "shows": {
+              "dice": [
+                {
+                  "label": "Defense",
+                  "value": "defense"
+                }
+              ]
+            }
+          }
+        },
         "live": {
           "properties": [
             {
@@ -3269,6 +3288,7 @@
         "derived": {
           "dodge": "grace + armor.dodge + if(shield, shieldDodge, 0)",
           "will": "spirit",
+          "defense": "12 + grace + armor.dodge + if(shield, shieldDodge, 0)",
           "speed": "zonesPerMove"
         },
         "summary": [
@@ -4716,7 +4736,7 @@
               "title": "Dodge",
               "for": true,
               "paragraphs": [
-                "Added to your dodge rolls: the GM never rolls, so you do."
+                "Added to your roll when you dodge an attack. In a Game where the GM rolls the dice, it raises your Defense instead."
               ],
               "math": "Grace ({grace|signed}) + armor + shield = {derived.dodge|signed}",
               "rule": {
@@ -4728,7 +4748,7 @@
               "title": "Will",
               "for": true,
               "paragraphs": [
-                "Added to your rolls against mental attacks."
+                "Protects you against mental attacks: added to your roll or, in a Game where the GM rolls the dice, to the number the GM must meet."
               ],
               "math": "Spirit = {derived.will|signed}",
               "rule": {
@@ -4891,7 +4911,7 @@
               "title": "Attacks",
               "for": true,
               "paragraphs": [
-                "To hit is what you roll to hit, like 1d20 + 1. If the total meets the foe's Defense, the attack hits. The GM never rolls.",
+                "To hit is what you roll to hit, like 1d20 + 1. If the total meets the foe's Defense, the attack hits.",
                 "It is the Attribute you attack with plus your Melee, Ranged or Spellcraft rank. Might for heavy weapons, Grace for finesse and ranged ones.",
                 "Properties are what the attack does besides damage: range, fire, throwable. Use Notes for anything else."
               ],
@@ -5169,8 +5189,8 @@
             },
             {
               "icon": "pips",
-              "title": "Players roll every die",
-              "body": "The GM never rolls in combat. Characters roll to hit and to dodge, so every roll is a player’s moment."
+              "title": "Players roll the dice",
+              "body": "Characters roll to hit and to dodge, so every roll is a player’s moment. A GM who likes to roll can roll for the foes instead, at the same odds."
             },
             {
               "icon": "arrow",

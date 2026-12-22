@@ -33,6 +33,8 @@ export interface GameDraft {
    * (VTTER-248), and a Game only ever plays adventures of its own GameSet.
    */
   gameSet?: string
+  /** What the GM picked of the GameSet's settings (VTTER-220), by id. Read it through `settingValues`: a Game stored before a setting has none. */
+  settings?: Record<string, string>
 }
 
 /** The GameSet a Game plays: its own, or the default for a Game stored before Games named one. */

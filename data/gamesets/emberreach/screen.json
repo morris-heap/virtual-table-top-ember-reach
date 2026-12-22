@@ -407,12 +407,12 @@
         "rule": { "label": "Core rules §3.5 Derived numbers", "anchor": "35-derived-numbers" }
       },
       "dodge": {
-        "title": "Dodge", "for": true, "paragraphs": ["Added to your dodge rolls: the GM never rolls, so you do."],
+        "title": "Dodge", "for": true, "paragraphs": ["Added to your roll when you dodge an attack. In a Game where the GM rolls the dice, it raises your Defense instead."],
         "math": "Grace ({grace|signed}) + armor + shield = {derived.dodge|signed}",
         "rule": { "label": "Core rules §6.5 Dodging", "anchor": "65-dodging-heroes-roll-here-too" }
       },
       "will": {
-        "title": "Will", "for": true, "paragraphs": ["Added to your rolls against mental attacks."],
+        "title": "Will", "for": true, "paragraphs": ["Protects you against mental attacks: added to your roll or, in a Game where the GM rolls the dice, to the number the GM must meet."],
         "math": "Spirit = {derived.will|signed}",
         "rule": { "label": "Core rules §3.5 Derived numbers", "anchor": "35-derived-numbers" }
       },
@@ -502,7 +502,7 @@
       "attacks": {
         "title": "Attacks", "for": true,
         "paragraphs": [
-          "To hit is what you roll to hit, like 1d20 + 1. If the total meets the foe's Defense, the attack hits. The GM never rolls.",
+          "To hit is what you roll to hit, like 1d20 + 1. If the total meets the foe's Defense, the attack hits.",
           "It is the Attribute you attack with plus your Melee, Ranged or Spellcraft rank. Might for heavy weapons, Grace for finesse and ranged ones.",
           "Properties are what the attack does besides damage: range, fire, throwable. Use Notes for anything else."
         ],

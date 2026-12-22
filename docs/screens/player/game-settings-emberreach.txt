@@ -28,3 +28,4 @@
         - text: Robin Hart Player · EMBER-EJW369 Bram Ashguard · level 1 Stoneborn Anchor
         - button "Leave"
     - paragraph: Up to 20 people can join one Game.
+  - paragraph: "GM style: Storyteller (characters dodge)"

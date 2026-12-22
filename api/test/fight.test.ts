@@ -2,7 +2,9 @@
 // re-reading the table between changes as a reload would. Who may do what, what each sees, and the live values the fight
 // keeps in step are checked on the way.
 import { describe, expect, it } from 'vitest'
+import characterData from '../../data/character.json'
 import pregens from '../../data/pregens.json'
+import { gameSettingsOf } from '../src/game-settings.ts'
 import type { GameRecord } from '../src/game.ts'
 import { handle, type CharacterStore, type Deps, type GameStore, type LiveStore, type LogStore, type ProfileStore } from '../src/handler.ts'
 import type { LiveState } from '../src/live.ts'
@@ -61,6 +63,7 @@ function world(seed = 1, { four = false } = {}) {
   const gameStore = {
     getForMember: async (u: string, id: string) => (id === G1 && game.memberIds.includes(u) ? game : null),
     charactersOf: async (_g: string, memberIds: string[]) => Object.fromEntries(memberIds.filter(m => chosen[m]).map(m => [m, chosen[m]])),
+    save: async (_gm: string, _id: string, draft: object) => Object.assign(game, draft),
   } as unknown as GameStore
   const states = new Map<string, LiveState>()
   const liveStore: LiveStore = {
@@ -108,12 +111,12 @@ function world(seed = 1, { four = false } = {}) {
 const START = { do: 'start', foes: [{ id: 'pocketwarden', count: 1 }], setup: { gmStyle: 'storyteller' } }
 
 describe('starting a fight', () => {
-  it('offers the GM the adventure\'s foes and the setup choices, and nobody else', async () => {
+  it('offers the GM the adventure\'s foes, and nobody else; the GM style is the Game\'s (VTTER-220)', async () => {
     const w = world()
     const gm = await w.live(GM)
     expect(gm.body.fight).toBeNull()
     expect(gm.body.fightSetup.foes.map((f: { id: string }) => f.id)).toContain('pocketwarden')
-    expect(gm.body.fightSetup.setup[0].options.length).toBeGreaterThan(1)
+    expect(gm.body.fightSetup.setup).toEqual([])
     expect((await w.live(ANA)).body.fightSetup).toBeUndefined()
   })
 
@@ -142,6 +145,46 @@ describe('starting a fight', () => {
     await w.fight(GM, START)
     const r = await w.call('POST', `/games/${G1}/live`, GM, { rev: 0, fight: { do: 'endRound' } })
     expect(r.status).toBe(409)
+  })
+})
+
+describe('the GM style (VTTER-220)', () => {
+  const style = (body: any) => body.fight.game.find((g: { label: string }) => g.label === setting.label).value
+  const setting = gameSettingsOf()[0]
+  const other = setting.options.find(o => o.id !== setting.default)!
+
+  it('is the Game\'s in every fight, whatever the request says', async () => {
+    const w = world()
+    const plain = await w.fight(GM, { ...START, setup: { [setting.id]: other.id } })
+    expect(style(plain.body)).toBe(setting.options.find(o => o.id === setting.default)!.label)
+    const w2 = world()
+    w2.game.settings = { [setting.id]: other.id }
+    expect(style((await w2.fight(GM, START)).body)).toBe(other.label)
+    expect(style((await w2.live(ANA)).body)).toBe(other.label)
+  })
+
+  it('adds Defense, worked out from the sheet, to each character only where the GM rolls', async () => {
+    const w = world()
+    expect((await w.live(ANA)).body.characters.map((c: any) => c.numbers)).toEqual([[], []])
+    w.game.settings = { gmStyle: 'dice' }
+    const bram = pregens.heroes.find(h => h.name === 'Bram Ashguard')!
+    const defense = 12 + bram.attributes.grace + characterData.armor.find(a => a.id === bram.armor)!.dodge + (bram.shield ? characterData.shieldDodge : 0)
+    expect((await w.live(ANA)).body.characters[0].numbers).toEqual([{ label: 'Defense', value: defense }])
+  })
+
+  it('can\'t change while a fight is under way, and can once it ends', async () => {
+    const w = world()
+    await w.fight(GM, START)
+    const save = (over = {}) => w.call('PUT', `/games/${G1}`, GM, { name: 'Table', adventure: w.game.adventure, visibility: 'private', solo: false, listed: false, ...over })
+    const refused = await save({ settings: { [setting.id]: other.id } })
+    expect(refused.status, refused.text).toBe(409)
+    expect(w.game.settings).toBeUndefined()
+    // Anything else about the Game still saves, from a page that sends the settings back and from one that doesn't.
+    expect((await save({ settings: { [setting.id]: setting.default } })).status).toBe(200)
+    expect((await save()).status).toBe(200)
+    await w.fight(GM, { do: 'end' })
+    const changed = await save({ settings: { [setting.id]: other.id } })
+    expect(changed.body.settings).toEqual({ [setting.id]: other.id })
   })
 })
 

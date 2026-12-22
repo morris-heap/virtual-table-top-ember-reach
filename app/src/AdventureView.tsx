@@ -87,7 +87,7 @@ export default function AdventureView({ auth, slug }: { auth: Auth; slug: string
 
       <section className="panel" aria-label="Summary">
         <p>{a.summary}</p>
-        <p><StartGame adventure={{ source: 'builtin', id: a.id }} title={a.title} canSolo={a.soloPlayable} isGm={isGm} /></p>
+        <p><StartGame adventure={{ source: 'builtin', id: a.id }} gameSet={a.gameSet} title={a.title} canSolo={a.soloPlayable} isGm={isGm} /></p>
         {!full && (
           <>
             <p><button type="button" className="account-btn" onClick={showFull} disabled={busy}>Show the full adventure (spoilers)</button></p>
