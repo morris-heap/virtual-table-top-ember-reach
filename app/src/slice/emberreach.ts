@@ -2,8 +2,9 @@
 // names Emberreach; the engine in engine/gameset/ reads the file and knows no game.
 
 import bestiary from '../../../data/bestiary.json'
-import core from '../../../data/core.json'
-import version from '../../../data/gamesets/emberreach/versions/0.33.1.json'
+import combat from '../../../data/gamesets/emberreach/combat.json'
+import tokens from '../../../data/gamesets/emberreach/tokens.json'
+import version from '../../../data/gamesets/emberreach/versions/0.35.0.json'
 import { act, newBattle, setValue, type Placement } from '../engine/gameset/battle.ts'
 import { startCards } from '../engine/gameset/cards.ts'
 import { loadGameSet } from '../engine/gameset/load.ts'
@@ -41,7 +42,24 @@ const settled = (out: Outcome): BattleState => {
   return out.state
 }
 
-/** The boss fight of *The Pocketwarden*: hands dealt and still to draw, Dread at one a player, chips drawn. */
+/** The game Properties that hold each colour of chip: in the bag, and with the GM. */
+export const CHIPS = Object.keys(combat.pot).map((colour) => ({
+  colour, bag: combat.bag[colour as keyof typeof combat.bag], pot: combat.pot[colour as keyof typeof combat.pot],
+}))
+/** A game value, or its default before anything has set it. */
+export const gameNumber = (state: BattleState, name: string) =>
+  Number(state.game[name] ?? (emberreach.def.properties as Record<string, { default?: number }>)[name]?.default ?? 0)
+
+/** One chip drawn at random from the bag for the GM. */
+function drawForGm(state: BattleState, rng: Rng): BattleState {
+  const left = CHIPS.map((c) => gameNumber(state, c.bag))
+  let at = Math.floor(rng() * left.reduce((a, b) => a + b, 0))
+  const { bag, pot } = CHIPS[left.findIndex((n) => (at -= n) < 0)]!
+  const less = settled(setValue(emberreach, state, space, null, bag, gameNumber(state, bag) - 1, rng))
+  return settled(setValue(emberreach, less, space, null, pot, gameNumber(less, pot) + 1, rng))
+}
+
+/** The boss fight of *The Pocketwarden*: hands dealt and still to draw, the GM's chips and everyone's drawn. */
 export function newFight(setup: Setup, rng: Rng): BattleState {
   const place = (id: string, table: string, row: string, side: string, at: number): Placement => ({ id, table, row, side, at, facing: 0 })
   const count = setup.characters.length
@@ -56,7 +74,8 @@ export function newFight(setup: Setup, rng: Rng): BattleState {
     state = settled(setValue(emberreach, state, space, 'grubbin', 'leader', setup.characters[0]!, rng))
   }
   state = settled(setValue(emberreach, state, space, null, 'gmStyle', setup.gmStyle, rng))
-  state = settled(setValue(emberreach, state, space, null, 'dread', count * core.dread.startPerPlayer, rng))
+  // The GM draws first, from the same bag (core rules §6.8).
+  for (let n = Math.ceil(count / tokens.potRules.draw.perPlayers); n > 0; n--) state = drawForGm(state, rng)
   for (const id of setup.characters) state = settled(act(emberreach, state, space, { entity: id, action: 'session-draw' }, rng))
   return startCards(emberreach, state, space, rng)
 }

@@ -30,7 +30,8 @@ Machine-readable game numbers used by the app and API (`core.json`, `character.j
   load. Change the sheet's wording, layout or help there, not in `app/src/characters/`, which names no field. A `rows` block's `add` fills a new entry in from a table (Emberreach's weapons, VTTER-178). A new kind of
   block is a code change that every GameSet can then use.
 - **`tokens.json`** (VTTER-217) is the rules of a live `tokens` property, with all their numbers, words and tints: the colours, cap, bag, session draw, gaining, spending, bets, All
-  in, the pot and its gambles, and the menus of tokens held apart. A value written `"./file.json#path"` is read from the same GameSet folder, so `character.json`
+  in, the pot and its gambles, and the menus of tokens held apart. The pot (`pot`) is a table `count`, `tokens`, or absent. `potRules` says
+  what a pot of tokens draws, gains and pays for by colour; `award` and `crewAllIn` are optional (VTTER-281). A value written `"./file.json#path"` is read from the same GameSet folder, so `character.json`
   and `sheet.json` point here. `npm run gameset -- check` checks the file. `api/src/tokens.ts` runs them for the live table and the
   Test roller. What a bet does on the roller's check is `bets` in `roller.json`. A carried value is on the character record
   under `carried`, set only by the write-back.
@@ -51,7 +52,7 @@ Machine-readable game numbers used by the app and API (`core.json`, `character.j
 - **`combat.json`** (VTTER-36, [ADR 0020](../docs/adr/0020-fights-on-the-live-table.md)) is how a Game's characters and an
   adventure's foes become a fight the table engine runs in the API. It covers the published version to run, how a sheet
   and a stat block fill a row, which live values follow which Entity values, the setup, what the GM sets by hand, when an
-  attack waits for its target's player, what the tracker shows, and how a card is said and drawn (`labels.cards`). `shipped.mjs` gathers it, with its version, into
+  attack waits for its target's player, which actions are the GM's alone (`gmActions`), what can be used `once` an adventure, what the tracker shows, and how a card is said and drawn (`labels.cards`). `shipped.mjs` gathers it, with its version, into
   `data/gamesets/fights.json`, which only the API imports. `npm run gameset -- check` checks it. A GameSet without one
   has no fights.
 - **`library.json`** (VTTER-252) is the ready-made foes and NPCs the adventure editor offers, read by `app/src/engine/library.ts`.

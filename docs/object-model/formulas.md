@@ -15,7 +15,7 @@ Values only: a formula reads Properties and never changes one. It has no loops, 
 | Arithmetic | `+ - * /`, a leading `-` |
 | Comparisons | `== != < <= > >=`, not chained |
 | Logic | `and`, `or`, `not` |
-| Functions | `min`, `max` (two or more), `floor(x)`, `ceil(x)`, `abs(x)`, `if(test, then, else)`, `lookup(table, row)` or `lookup(table, row, column)`, `count(table)`, `count(table, value)` (the entries of a list of row ids that are the value) or `count(table, column, value)`, `has(condition)` |
+| Functions | `min`, `max` (two or more), `floor(x)`, `ceil(x)`, `abs(x)`, `if(test, then, else)`, `lookup(table, row)` or `lookup(table, row, column)`, `count(table)`, `count(table, value)` (the entries of a list of row ids that are the value) or `count(table, column, value)`, `has(condition)`, `lowest(value)` (the least of a value among the Entities in play on this one's Side, each worked out as itself, as in `lowest(chips) >= 3`) |
 | Places on the map | `distance(a, b)` in hexes, `arc(a, b)` (`'front'` or `'rear'`: b as seen from a's facing), `sees(a, b)`, `terrain(a, 'cover')` (a map Property in a's hex). Each takes Entities (`self`, `target`, `actor`), and the app's code works them out (VTTER-133) |
 
 Loosest binding first: `or`, `and`, comparisons, `+ -`, `* /`, leading `-` and `not`.

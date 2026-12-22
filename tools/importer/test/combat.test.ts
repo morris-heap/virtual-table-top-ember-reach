@@ -10,6 +10,7 @@ function madeUp() {
     sides: { fixed: ['crew', 'drones'] },
     properties: { alarm: { type: 'int', default: 0 }, mode: { type: 'string', options: ['calm', 'loud'], default: 'calm' } },
     conditions: { dazed: {} },
+    actions: { rally: {}, scuttle: {} },
     actionEconomy: { cards: { deck: { ranks: ['1', '2', 'C'], suits: ['stars'] } } },
     tables: {
       crew: { object: 'entity', properties: { hull: { type: 'int' }, maxHull: { type: 'int' }, nerve: { type: 'int' }, broken: { type: 'boolean' } }, rows: { blank: {} } },
@@ -59,9 +60,19 @@ describe('checkCombat', () => {
     ['a name for a rank the deck hasn\'t got', (g) => { Object.assign(g.combat.labels.cards.ranks, { Z: 'Zed' }) }, /no rank "Z"/],
     ['a suit of the deck with no name', (g) => { g.combat.labels.cards.suits = {} as typeof g.combat.labels.cards.suits }, /cards\.suits\.stars: is missing/],
     ['an ink that is no colour', (g) => { g.combat.labels.cards.suits.stars.ink = 'red' }, /#rrggbb/],
+    ['something used once that nothing flags', (g) => { Object.assign(g.combat, { once: { crewAllIn: 'alarm' } }) }, /once\.crewAllIn: is a boolean/],
+    ['something used once that the live table doesn\'t know', (g) => { Object.assign(g.combat, { once: { feast: 'spent' } }) }, /unknown key "feast"/],
+    ['a GM action the version hasn\'t got', (g) => { Object.assign(g.combat, { gmActions: ['rally', 'flee'] }) }, /no action "flee"/],
     ['no words for a Side winning', (g) => { g.combat.labels.won = { crew: 'The crew win' } as typeof g.combat.labels.won }, /labels\.won\.drones/],
   ])('refuses %s', (_name, change, found) => {
     expect(problems(change).join('\n')).toMatch(found)
+  })
+
+  it('takes what can be used once an adventure and the actions that are the GM\'s alone', () => {
+    expect(problems((g) => {
+      Object.assign(g.version.properties, { rallied: { type: 'boolean', default: false } })
+      Object.assign(g.combat, { once: { crewAllIn: 'rallied' }, gmActions: ['rally'] })
+    })).toEqual([])
   })
 
   it('passes every shipped GameSet that has fights', () => {

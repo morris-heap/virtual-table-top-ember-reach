@@ -10,6 +10,10 @@ export const CHIP_NAMES: Record<Chip, string> = { 1: 'white', 2: 'red', 3: 'blue
 export const BAG_MIX: Record<Chip, number> = { 1: 25, 2: 15, 3: 8 };
 export const SESSION_DRAW = 3;
 export const ALL_IN_MIN = 3;
+/** v0.35: the GM draws one chip for every two players, rounded up, as an adventure starts (§6.8). */
+export const PLAYERS_PER_DREAD_CHIP = 2;
+/** v0.35: each hero needs this many for a crew all in (§6.7). */
+export const CREW_ALL_IN_MIN = 3;
 
 /** You hold at most 5 + your level chips. */
 export const chipCap = (level: number) => 5 + level;
@@ -32,6 +36,12 @@ export class Bag {
     for (const x of [c, 1, 2, 3] as Chip[]) if (this.counts[x] > 0) { this.counts[x]--; return x; }
     return undefined;
   }
+  /** A chip of exactly this colour, if there is one. */
+  takeOnly(c: Chip): boolean {
+    if (this.counts[c] < 1) return false;
+    this.counts[c]--;
+    return true;
+  }
   put(c: Chip) { this.counts[c]++; }
 }
 
@@ -43,11 +53,13 @@ export interface ChipTally {
   chipsLostToBets: number;
   dreadFromBets: number; allIns: number; allInsWon: number; blueSpent: number;
   gmGambles: number; gmGamblesKept: number; gmGamblesToHero: number;
+  crewAllIns: number; crewAllInsWon: number; crewChips: number;
 }
 
 export const newChipTally = (): ChipTally => ({
   stoked: 0, wasted: 0, drawn: 0, bets: 0, betsWon: 0, betsLost: 0, betsLetRide: 0, chipsLostToBets: 0,
   dreadFromBets: 0, allIns: 0, allInsWon: 0, blueSpent: 0, gmGambles: 0, gmGamblesKept: 0, gmGamblesToHero: 0,
+  crewAllIns: 0, crewAllInsWon: 0, crewChips: 0,
 });
 
 /** A hero's stack. */

@@ -50,10 +50,10 @@ describe('yourMove', () => {
 })
 
 describe('the bottom of the screen', () => {
-  it('has the pot for the GM alone, and only where the GameSet has tokens', () => {
+  it('has a pot of tokens for everyone, and only where the GameSet has tokens', () => {
     const live = (gameSet: string, canSetTable: boolean) => ({ gameSet, canSetTable, characters: [] }) as unknown as LiveView
     const pot = (l: LiveView | null) => bottomOf({ members: [] }, l).pot
-    expect([pot(live('emberreach', true)), pot(live('emberreach', false)), pot(live('no-tokens', true)), pot(null)]).toEqual([true, false, false, false])
+    expect([pot(live('emberreach', true)), pot(live('emberreach', false)), pot(live('no-tokens', true)), pot(null)]).toEqual([true, true, false, false])
   })
 })
 

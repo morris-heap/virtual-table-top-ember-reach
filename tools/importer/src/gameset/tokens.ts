@@ -41,7 +41,8 @@ export function checkTokens(file: unknown, context: TokensContext, say: Say): vo
   }
   const unique = (ids: unknown[], at: string) => { if (new Set(ids).size !== ids.length) say(at, 'an id is listed twice') }
 
-  keys('', file, ['property', 'pot', 'colours', 'apart', 'bag', 'sessionDraw', 'cap', 'gain', 'onGain', 'spend', 'bet', 'allIn', 'gamble', 'menu', 'villainMenu', 'loot', 'session'])
+  keys('', file, ['property', 'pot', 'colours', 'apart', 'bag', 'sessionDraw', 'cap', 'gain', 'onGain', 'spend', 'bet', 'allIn', 'gamble', 'menu', 'villainMenu', 'loot', 'session',
+    'potRules', 'award', 'crewAllIn'])
 
   const colours = list(file.colours, 'colours').map((v, n) => {
     const c = object(v, `colours.${n}`, ['id', 'label', 'worth', 'tint'])
@@ -116,16 +117,56 @@ export function checkTokens(file: unknown, context: TokensContext, say: Say): vo
   words(allIn.results, 'allIn.results', ['won', 'lost'])
 
   // A gamble costs the pot its colour's worth, so the one held apart, which has none, can't be gambled.
-  const gamble = object(file.gamble, 'gamble', ['label', 'spendLabel', 'results', 'colours'])
-  text(gamble.label, 'gamble.label')
-  text(gamble.spendLabel, 'gamble.spendLabel')
-  const gambled = object(gamble.colours, 'gamble.colours', colours)
-  for (const [c, v] of Object.entries(gambled)) {
-    const g = object(v, `gamble.colours.${c}`, ['text', 'spendOnly'])
-    text(g.text, `gamble.colours.${c}.text`)
-    if (g.spendOnly !== undefined && typeof g.spendOnly !== 'boolean') say(`gamble.colours.${c}.spendOnly`, 'is true or false')
+  // Only a pot has anything to gamble.
+  if (file.gamble !== undefined && file.pot === undefined) say('gamble', 'needs a pot')
+  if (file.gamble !== undefined || file.pot !== undefined) {
+    const gamble = object(file.gamble, 'gamble', ['label', 'spendLabel', 'results', 'colours'])
+    text(gamble.label, 'gamble.label')
+    text(gamble.spendLabel, 'gamble.spendLabel')
+    const gambled = object(gamble.colours, 'gamble.colours', colours)
+    for (const [c, v] of Object.entries(gambled)) {
+      const g = object(v, `gamble.colours.${c}`, ['text', 'spendOnly'])
+      text(g.text, `gamble.colours.${c}.text`)
+      if (g.spendOnly !== undefined && typeof g.spendOnly !== 'boolean') say(`gamble.colours.${c}.spendOnly`, 'is true or false')
+    }
+    words(gamble.results, 'gamble.results', ['kept', 'hit', 'missed'])
   }
-  words(gamble.results, 'gamble.results', ['kept', 'hit', 'missed'])
+
+  // Everyone at the table stakes everything on one attack, once an adventure (VTTER-281).
+  if (file.crewAllIn !== undefined) {
+    const crew = object(file.crewAllIn, 'crewAllIn', ['label', 'min', 'text', 'results'])
+    text(crew.label, 'crewAllIn.label')
+    whole(crew.min, 'crewAllIn.min', 1)
+    text(crew.text, 'crewAllIn.text')
+    words(crew.results, 'crewAllIn.results', ['won', 'lost'])
+  }
+  // A random token for a moment worth one: to a character, or to the pot where the pot holds tokens.
+  if (file.award !== undefined) words(file.award, 'award', ['label', 'potLabel'])
+  // What a pot of tokens draws, gains and pays with. One token pays for one thing: its colour's, or a dearer one.
+  const potRules = file.potRules === undefined ? undefined : object(file.potRules, 'potRules', ['draw', 'gain', 'spend'])
+  if (potRules?.draw !== undefined) {
+    const d = object(potRules.draw, 'potRules.draw', ['perPlayers', 'label'])
+    whole(d.perPlayers, 'potRules.draw.perPlayers', 1)
+    text(d.label, 'potRules.draw.label')
+  }
+  if (potRules?.gain !== undefined) {
+    list(potRules.gain, 'potRules.gain').forEach((v, n) => {
+      const g = object(v, `potRules.gain.${n}`, ['colour', 'label'])
+      colour(g.colour, `potRules.gain.${n}.colour`)
+      text(g.label, `potRules.gain.${n}.label`)
+    })
+  }
+  if (potRules?.spend !== undefined) {
+    const s = object(potRules.spend, 'potRules.spend', ['label', 'items'])
+    text(s.label, 'potRules.spend.label')
+    unique(list(s.items, 'potRules.spend.items').map((v, n) => {
+      const i = object(v, `potRules.spend.items.${n}`, ['id', 'colour', 'label'])
+      text(i.id, `potRules.spend.items.${n}.id`)
+      colour(i.colour, `potRules.spend.items.${n}.colour`)
+      text(i.label, `potRules.spend.items.${n}.label`)
+      return i.id
+    }), 'potRules.spend.items')
+  }
 
   for (const name of ['menu', 'villainMenu']) {
     const m = object(file[name], name, ['label', 'items'])
@@ -138,7 +179,8 @@ export function checkTokens(file: unknown, context: TokensContext, say: Say): vo
     unique(items, `${name}.items`)
     if (items.length && apart === undefined) say(name, 'a menu needs a token held apart')
   }
-  for (const name of ['loot', 'session']) words(file[name], name, ['label'])
+  words(file.session, 'session', ['label'])
+  if (file.loot !== undefined || file.pot !== undefined) words(file.loot, 'loot', ['label'])
 
   // What it names in the GameSet's other files.
   const character = isObject(context.character) ? context.character : {}
@@ -148,7 +190,15 @@ export function checkTokens(file: unknown, context: TokensContext, say: Say): vo
   }
   const prop = properties('live').find((p) => p.id === file.property && p.type === 'tokens')
   if (!prop) say('property', `no live tokens property "${String(file.property)}" in character.json`)
-  if (!properties('table').some((p) => p.id === file.pot && p.type === 'count')) say('pot', `no table count "${String(file.pot)}" in character.json`)
+  // The pot is a number, tokens of these same colours, or nothing at all: what is lost then goes back to the bag.
+  const pot = properties('table').find((p) => p.id === file.pot && (p.type === 'count' || p.type === 'tokens'))
+  if (file.pot !== undefined && !pot) say('pot', `no table count or tokens "${String(file.pot)}" in character.json`)
+  if (pot?.type === 'tokens') {
+    const ids = (Array.isArray(pot.colours) ? pot.colours : []).map((c) => (isObject(c) ? c.id : c))
+    if (ids.join() !== colours.join()) say('pot', 'the pot\'s colours aren\'t these: point them at "./tokens.json#colours"')
+    if (pot.apart !== undefined) say('pot', 'a pot keeps the ones held apart by itself: leave out its "apart"')
+  }
+  if (potRules && pot?.type !== 'tokens') say('potRules', 'needs a pot that holds tokens')
   if (prop) {
     const ids = (Array.isArray(prop.colours) ? prop.colours : []).map((c) => (isObject(c) ? c.id : c))
     if (ids.join() !== colours.join()) say('property', 'the property\'s colours aren\'t these: point them at "./tokens.json#colours"')

@@ -5,11 +5,10 @@ import character from '../../data/character.json'
 import callings from '../../data/gamesets/emberreach/callings.json'
 import core from '../../data/core.json'
 import creation from '../../data/creation.json'
-import gameData from '../../data/game.json'
 import { derive } from '../../app/src/engine/fixtures/emberreach.ts'
 import characterRules from '../../data/gamesets/emberreach/character.json'
 import {
-  apartElsewhere, applyCharacterSet, clampToSheet, describeChange, emptyState, maximaOf, normalizeCharacter, normalizeTable, parseLiveChange,
+  apartElsewhere, applyCharacterSet, clampToSheet, describeChange, emptyState, maximaOf, normalizeCharacter, normalizeTable, parseLiveChange, potAsTokens,
   startingState, startingTable, type CharacterLive, type LiveState,
 } from '../src/live.ts'
 import {
@@ -54,6 +53,7 @@ describe('maximaOf', () => {
 })
 
 const chipsProp = liveDefinition().character.find(p => p.id === 'chips')!
+const pile = (white = 0, red = 0, blue = 0) => ({ white, red, blue })
 const noChips = () => emptyTokens(chipsProp)
 const v = (h: CharacterLive) => h.values
 
@@ -67,8 +67,8 @@ describe('Emberreach’s live properties (data/gamesets/emberreach/character.jso
     expect(def.character.find(p => p.id === 'oathbreaks')!.limit).toBe(core.oathbreaks.max)
     expect(chipsProp.colours.map(c => [c.id, c.worth])).toEqual(tokens.colours.map(c => [c.id, c.worth]))
     expect(chipsProp.apart).toMatchObject({ id: 'mythic', tableTotal: tokens.apart.tableTotal })
-    expect(def.table[0].perPlayer).toBe(core.dread.startPerPlayer)
-    expect(def.table[0].limit).toBe(gameData.live.dreadMax)
+    expect(def.table[0]).toMatchObject({ type: 'tokens' })
+    expect(def.table[0].colours.map(c => [c.id, c.worth])).toEqual(tokens.colours.map(c => [c.id, c.worth]))
   })
 
   it('refuses a file shared code couldn’t handle', () => {
@@ -116,14 +116,26 @@ describe('startingState and clampToSheet', () => {
 })
 
 describe('the table’s values (Dread)', () => {
-  it('starts at the number of players: everyone but the GM, or the one player in a solo Game (§6.8)', () => {
-    expect(startingTable(4, false)).toEqual({ dread: 3 * core.dread.startPerPlayer })
-    expect(startingTable(1, true)).toEqual({ dread: core.dread.startPerPlayer })
-    expect(emptyState(5, false)).toEqual({ rev: 0, runId: '', table: { dread: 4 }, stage: { sceneId: null, mapId: null, rev: 0 }, characters: {}, lastChange: null, updatedAt: '' })
+  it('starts with no chips: the GM draws them at the first session (§6.8, VTTER-281)', () => {
+    expect(startingTable(4, false)).toEqual({ dread: pile() })
+    expect(emptyState(5, false)).toEqual({ rev: 0, runId: '', table: { dread: pile() }, stage: { sceneId: null, mapId: null, rev: 0 }, characters: {}, lastChange: null, updatedAt: '' })
   })
 
   it('reads an item stored with Dread at its top level (VTTER-87)', () => {
-    expect(normalizeTable({ dread: 5 } as unknown as LiveState)).toEqual({ dread: 5 })
+    expect(normalizeTable({ dread: pile(1, 1) } as unknown as LiveState)).toEqual({ dread: pile(1, 1) })
+  })
+
+  it('reads Dread saved as a number as chips, already drawn (VTTER-281)', () => {
+    const held = { [CHARACTER]: { values: { chips: { ...noChips(), blue: 8 } } } }
+    const old = (patch: object) => ({ characters: held, ...patch }) as unknown as LiveState
+    const read = (state: LiveState) => potAsTokens(state, normalizeTable(state))
+    // No blue is left in the bag, so 5 is two reds and a white, wherever the number was kept.
+    for (const state of [old({ dread: 5 }), old({ table: { dread: 5 } })]) {
+      expect(read(state)).toEqual({ table: { dread: pile(1, 2) }, pot: { lost: {}, apart: 0, used: ['draw'] } })
+    }
+    // Before anyone has played there is nothing to keep, and chips are left as they are.
+    expect(read(old({ table: { dread: 5 }, characters: {} }))).toEqual({ table: { dread: pile() }, pot: undefined })
+    expect(read(old({ table: { dread: pile(2) } }))).toEqual({ table: { dread: pile(2) }, pot: undefined })
   })
 })
 
@@ -139,22 +151,22 @@ describe('chips', () => {
 
 describe('parseLiveChange', () => {
   it('reads a table change and a character change', () => {
-    expect(parseLiveChange({ rev: 3, table: { dread: 5 } })).toEqual({ rev: 3, kind: 'table', set: { dread: 5 } })
+    expect(parseLiveChange({ rev: 3, table: { dread: pile(5) } })).toEqual({ rev: 3, kind: 'table', set: { dread: pile(5) } })
     expect(parseLiveChange({ rev: 0, character: { id: CHARACTER.toUpperCase(), set: { grit: 4, chips: { red: 1 } } } }))
       .toEqual({ rev: 0, kind: 'character', characterId: CHARACTER, set: { grit: 4, chips: { white: 0, red: 1, blue: 0, mythic: 0 } } })
   })
 
   it('ignores an owner id, a sub or a GM flag in the body: the caller comes from the token (decision 2026-12-06, #5)', () => {
-    expect(parseLiveChange({ rev: 1, table: { dread: 2 }, ownerId: 'x', sub: 'y', gm: true, role: 'gm' })).toEqual({ rev: 1, kind: 'table', set: { dread: 2 } })
+    expect(parseLiveChange({ rev: 1, table: { dread: pile(2) }, ownerId: 'x', sub: 'y', gm: true, role: 'gm' })).toEqual({ rev: 1, kind: 'table', set: { dread: pile(2) } })
   })
 
   it('refuses a request that names a result rather than a value to set (#6), and every malformed shape', () => {
     expect(() => parseLiveChange({ rev: 1, character: { id: CHARACTER, set: { damage: 5 } } })).toThrow(/can't change damage/)
     expect(() => parseLiveChange({ rev: 1, action: 'deal 5 to character X' })).toThrow(/one of table, character, stage or tokens/)
-    expect(() => parseLiveChange({ rev: 1, table: { dread: 1 }, character: { id: CHARACTER, set: { grit: 1 } } })).toThrow(/one of table, character, stage or tokens/)
-    expect(() => parseLiveChange({ table: { dread: 1 } })).toThrow(/rev/)
-    expect(() => parseLiveChange({ rev: 1, table: { dread: gameData.live.dreadMax + 1 } })).toThrow(/dread/)
-    expect(() => parseLiveChange({ rev: 1, table: { dread: -1 } })).toThrow(/dread/)
+    expect(() => parseLiveChange({ rev: 1, table: { dread: pile(1) }, character: { id: CHARACTER, set: { grit: 1 } } })).toThrow(/one of table, character, stage or tokens/)
+    expect(() => parseLiveChange({ table: { dread: pile(1) } })).toThrow(/rev/)
+    expect(() => parseLiveChange({ rev: 1, table: { dread: 5 } })).toThrow(/dread/)
+    expect(() => parseLiveChange({ rev: 1, table: { dread: pile(-1) } })).toThrow(/dread/)
     expect(() => parseLiveChange({ rev: 1, table: { grit: 1 } })).toThrow(/can't change grit/)
     expect(() => parseLiveChange({ rev: 1, character: { id: 'nope', set: { grit: 1 } } })).toThrow(/UUID/)
     expect(() => parseLiveChange({ rev: 1, character: { id: CHARACTER, set: {} } })).toThrow(/empty/)
@@ -205,7 +217,7 @@ describe('applyCharacterSet', () => {
 
 describe('describeChange', () => {
   it('says what changed, by the GameSet’s labels, never with an id', () => {
-    expect(describeChange({ rev: 1, kind: 'table', set: { dread: 4 } })).toBe('Dread set to 4')
+    expect(describeChange({ rev: 1, kind: 'table', set: { dread: pile(4) } })).toBe('Dread changed')
     expect(describeChange({ rev: 1, kind: 'character', characterId: CHARACTER, set: { grit: 2, chips: noChips() } }, 'Ash')).toBe('Ash: Grit, Chips changed')
   })
 })

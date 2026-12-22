@@ -138,6 +138,9 @@ for (const [index, set] of gameSets().entries()) {
     const tokens = liveDefinition(set.id).character.find(p => p.type === 'tokens')
     const id0 = characters.player[0]
     if (tokens) await change('player', { character: { id: id0, set: { [tokens.id]: Object.fromEntries(tokens.colours.map((c, i) => [c.id, Math.max(0, 3 - i * 2)])) } } })
+    // And the table's own tokens, such as a pot everyone sees, where the GameSet has any.
+    const pot = liveDefinition(set.id).table.find(p => p.type === 'tokens')
+    if (pot) await change('gm', { table: { [pot.id]: Object.fromEntries(pot.colours.map((c, i) => [c.id, i < 2 ? 1 : 0])) } })
     now = await send('player', 'GET', live)
     const spare = now.fight.can.hold.at(-1)
     if (spare && now.fight.can.hold.length > 1) await change('player', { fight: { do: 'hold', hand: spare.hand, card: spare.card } })

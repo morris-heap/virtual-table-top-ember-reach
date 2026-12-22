@@ -10,7 +10,7 @@ what it leaves out (movement, most scene mechanics, a cleverer GM: VTTER-205).
 
 - Commands (run in `tools/combat-sim/`, Node 23.6+, no dependencies): `npm test`, `npm run sim -- --help`.
   `.github/workflows/combat-sim.yml` runs the tests on pull requests.
-- It models core rules **v0.32** by default and keeps **v0.31**'s foe groups and **v0.30** as variants.
+- It models core rules **v0.35** by default (Dread as chips) and keeps **v0.32**, **v0.31**'s foe groups and **v0.30** as variants.
   `test/fingerprint.ts` pins the v0.30 results, so a later change that moves them touched v0.30.
 - Use it to **show the math** for balance proposals (`--foes` tries new foe numbers before they go into `/data`). Its
   `heroes.v0.30.json` must match `playtest/v0.32/heroes.md` (`test/heroes.test.ts` checks it), and its rules must match

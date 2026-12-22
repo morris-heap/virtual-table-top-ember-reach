@@ -31,6 +31,8 @@ export interface Rules {
   name: string;
   ruleset: Ruleset;
   gmStyle: GmStyle;
+  /** v0.35: Dread is chips from the bag, one chip pays for one thing, and the pot isn't a number (§6.8). */
+  dreadChips: boolean;
   /**
    * v0.31: what a foe group's card buys. 'group': every foe in the group takes a turn on each card (rule A). 'one': one
    * foe per card. 'split' (rule C, proposed): every foe acts exactly once a round, split across the group's cards,
@@ -80,6 +82,7 @@ export const BASE: Rules = {
   name: 'v0.30',
   ruleset: 'v0.30',
   gmStyle: 'storyteller',
+  dreadChips: false,
   foeCardActs: 'group',
   groupsDrawOne: false,
   combos: false,
@@ -116,7 +119,12 @@ export const V032: Rules = {
 /** Core rules v0.31's foe groups: every foe in the group takes a turn on each of its cards (rule A). */
 export const V031: Rules = { ...V032, name: 'v0.31', foeCardActs: 'group' };
 
+/** Core rules v0.35: v0.32's fights, with Dread as real chips (§6.8). */
+export const V035: Rules = { ...V032, name: 'v0.35', dreadChips: true };
+
 export const VARIANTS: Record<string, Rules> = {
+  'v0.35': V035,
+  'v0.35-dice': { ...V035, name: 'v0.35-dice', gmStyle: 'dice' },
   'v0.32': V032,
   'v0.32-dice': { ...V032, name: 'v0.32-dice', gmStyle: 'dice' },
   'v0.32-no-combos': { ...V032, name: 'v0.32-no-combos', combos: false },

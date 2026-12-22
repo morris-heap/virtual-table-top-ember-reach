@@ -11,7 +11,7 @@ import {
 } from '../engine/gameset/cards.ts'
 import type { Answer, BattleState, Entity, LogEntry, Outcome, Question, Rng } from '../engine/gameset/types.ts'
 import Shell from '../Shell.tsx'
-import { emberreach as engine, NAMES, newFight, PREGENS, SIDES, space, type Setup } from './emberreach.ts'
+import { CHIPS, emberreach as engine, gameNumber, NAMES, newFight, PREGENS, SIDES, space, type Setup } from './emberreach.ts'
 
 /** A fresh random number from the browser's crypto source. */
 const cryptoRng: Rng = () => crypto.getRandomValues(new Uint32Array(1))[0]! / 2 ** 32
@@ -138,7 +138,7 @@ function Fight({ battle, setBattle, rng }: { battle: BattleState; setBattle: (b:
                 <h2>{battle.over.winner === SIDES[0] ? 'The characters win' : battle.over.winner ? 'The Pocketwarden wins' : 'Nobody is left standing'}</h2>
                 <button type="button" className="btn" onClick={() => setBattle(null)}>New fight</button>
               </>
-            : <h2>Round {battle.turn.round} · Dread {Number(battle.game.dread ?? 0)}</h2>}
+            : <h2>Round {battle.turn.round} · Dread: {CHIPS.map((c) => `${gameNumber(battle, c.pot)} ${c.colour}`).join(', ')}</h2>}
           {error && <p className="notice error" role="alert">{error}</p>}
 
           {waiting && (
@@ -196,7 +196,7 @@ function Fight({ battle, setBattle, rng }: { battle: BattleState; setBattle: (b:
               )}
               {roundOver && view.hands.filter((h) => !cards.hands[h.key]!.extraUsed && h.members.includes('pocketwarden') && present('pocketwarden')).map((h) => (
                 <button key={h.key} type="button" className="btn" onClick={() => step(() => extraTurn(engine, battle, space, h.key))}>
-                  Buy a Boss turn ({bossTurn.cost} Dread)
+                  Buy a Boss turn ({bossTurn.cost} {CHIPS.find((c) => c.pot === bossTurn.property)?.colour} chip)
                 </button>
               ))}
               {roundOver && (

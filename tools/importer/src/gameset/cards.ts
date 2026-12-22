@@ -78,7 +78,8 @@ export interface HandRule {
   /** Its cards are played after every other card. */
   last?: boolean
   /** Once a round, after the last card, a further turn bought from a game Property. */
-  extraTurn?: { property: string; cost: number }
+  /** Paid from a game Property, and with `back`, into another. */
+  extraTurn?: { property: string; cost: number; back?: string }
 }
 
 type Obj = Record<string, unknown>
@@ -166,7 +167,11 @@ export function checkCards(value: unknown, context: CardsContext, say: (at: stri
       const extra = rule.extraTurn
       if (extra !== undefined) {
         if (!isObject(extra) || !Object.hasOwn(context.game, String(extra.property))) say(`${here}.extraTurn`, 'is { property: <game Property>, cost }')
-        else count(`${here}.extraTurn.cost`, extra.cost, 1)
+        else {
+          keys(`${here}.extraTurn`, extra, ['property', 'cost', 'back'])
+          count(`${here}.extraTurn.cost`, extra.cost, 1)
+          if (extra.back !== undefined && !Object.hasOwn(context.game, String(extra.back))) say(`${here}.extraTurn.back`, 'is a game Property')
+        }
       }
     })
   }

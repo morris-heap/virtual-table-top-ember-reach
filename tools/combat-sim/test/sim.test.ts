@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { makeRng, BASE, VARIANTS, V032, foeDamageDice } from '../src/rules.ts';
-import { runFight, newTally, type HeroData, type BeastData, type FightOptions } from '../src/sim.ts';
+import { makeRng, BASE, VARIANTS, V032, V035, foeDamageDice } from '../src/rules.ts';
+import { chipFor, fight, newDreadChips, newParty, runFight, startSession, takeDread, newTally, type HeroData, type BeastData, type FightOptions } from '../src/sim.ts';
 import { v030Fingerprint } from './fingerprint.ts';
 
 const load = (p: string) => JSON.parse(readFileSync(new URL(p, import.meta.url), 'utf8'));
@@ -224,4 +224,44 @@ test('the GM gambles only the colours it is told to, paying each one\'s worth (�
   assert.ok(white.Gamble > 0 && white['Red gamble'] === undefined);
   assert.ok(red['Red gamble'] > 0 && red['Red gamble'] % 2 === 0 && red['Blue chip'] === undefined);
   assert.ok(all['Blue chip'] > 0 && all['Blue chip'] % 3 === 0);
+});
+
+const POCKETWARDEN = [{ id: 'pocketwarden', count: 1 }];
+
+test('v0.35: the GM draws a chip for every two players, rounded up, from the bag the heroes use (§6.8)', () => {
+  for (const [players, chips] of [[1, 1], [2, 1], [3, 2], [4, 2], [5, 3]]) {
+    const dread = newDreadChips(players, makeRng(players));
+    assert.equal(dread.chips!.length, chips);
+    assert.equal(dread.bag.size, 48 - chips);
+    assert.equal(dread.pool, dread.chips!.reduce((n: number, c) => n + c, 0));
+  }
+  assert.equal(newDreadChips(4, makeRng(1), 2).chips!.length, 4);
+});
+
+test('v0.35: one chip pays, the cheapest that covers it, and two never add up (§6.8)', () => {
+  const dread = newDreadChips(0, makeRng(1));
+  takeDread(dread, 1); takeDread(dread, 1); takeDread(dread, 3);
+  assert.equal(chipFor(dread, 1), 1);
+  assert.equal(chipFor(dread, 2), 3);
+  dread.chips!.pop();
+  assert.equal(chipFor(dread, 2), undefined);
+});
+
+test('v0.35: no chip is made or lost in a fight, and beating the Boss empties the pot', () => {
+  for (const crewAllIn of ['never', 'early'] as const) {
+    let crews = 0;
+    for (let seed = 1; seed <= 60; seed++) {
+      const rng = makeRng(seed); const tally = newTally();
+      const party = newParty(pick(...PARTY));
+      const dread = newDreadChips(party.length, rng, 2);
+      startSession(party, dread, rng, tally);
+      const result = fight(party, POCKETWARDEN, bestiary, V035, rng, { ...V31_OPTS, bets: 'every', gambles: 'all', crewAllIn }, dread, tally);
+      const held = party.reduce((n, h) => n + h.chips.length, 0);
+      assert.equal(dread.bag.size + held + dread.chips!.length, 48, `seed ${seed}`);
+      if (result.win) assert.equal(dread.chips!.length, 0);
+      assert.ok(tally.chips.crewAllIns <= 1);
+      crews += tally.chips.crewAllIns;
+    }
+    assert.equal(crews > 0, crewAllIn === 'early');
+  }
 });

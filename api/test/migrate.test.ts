@@ -151,7 +151,7 @@ describe('migrating saved foes to the v0.30 bestiary (VTTER-200)', () => {
     const foe = migrateFoe(saved)
     expect(foe).toMatchObject({ id: 'cinder-goblin', name: 'Grubbin', defense: 12, grit: 9, attackDc: 12, damage: '2d4 (spoon-handled spear)' })
     expect(foe.traits).toEqual(['Skulk. Gains Hidden when in darkness.', 'Loves shiny things.'])
-    expect(foe.dread[0]).toMatch(/^\(1\) Scald Pot\./)
+    expect(foe.dread[0]).toMatch(/^\(white\) Scald Pot\./)
   })
 
   it('reads a flat damage of our old catalogue as dice, and leaves any other number as typed (VTTER-219)', () => {
@@ -162,6 +162,17 @@ describe('migrating saved foes to the v0.30 bestiary (VTTER-200)', () => {
   it('turns "Undead" into Soulless on any foe, even one the author renamed', () => {
     const own = migrateFoe({ name: 'Uncle Bones', traits: ['Undead. Immune to fear and poison.'], dread: [] })
     expect(own).toEqual({ name: 'Uncle Bones', traits: ['Soulless. Immune to fear and poison.'], dread: [] })
+  })
+
+  it('reads a Dread price saved as a number as the chip it takes, on any foe, and leaves the author\'s own (VTTER-281)', () => {
+    const priced = Object.entries(migrations.anyFoe as Record<string, string>).filter(([old]) => /^\([12]\) /.test(old))
+    const today = new Set(bestiary.enemies.flatMap(e => e.dread))
+    // Every ability in the bestiary can be read from its old price, a white for 1 and a red for 2.
+    const reached = new Set(priced.map(([old]) => migrateFoe({ name: 'Uncle Bones', dread: [old] }).dread[0]))
+    for (const line of today) expect(reached, line).toContain(line)
+    for (const [old, now] of priced) expect(now).toBe(old.replace(/^\(1\)/, '(white)').replace(/^\(2\)/, '(red)'))
+    const own = { name: 'Uncle Bones', dread: ['(1) Rattle. My own idea.'] }
+    expect(migrateFoe(own)).toEqual(own)
   })
 
   it('changes nothing the second time, and nothing on a foe it does not know', () => {

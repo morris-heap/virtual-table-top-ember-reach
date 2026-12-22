@@ -157,6 +157,82 @@ describe('the live table beside a fight', () => {
   })
 })
 
+describe('the GM\'s chips in a fight (VTTER-281)', () => {
+  const chips = (white = 0, red = 0, blue = 0) => ({ white, red, blue })
+  const set = async (w: ReturnType<typeof world>, body: object) => {
+    const rev = (await w.live(GM)).body.rev
+    const r = await w.call('POST', `/games/${G1}/live`, GM, { rev, ...body })
+    expect(r.status, r.text).toBe(200)
+    return r
+  }
+  /** Plays on until a player\'s character is acting, and says who. */
+  const untilCharacterActs = async (w: ReturnType<typeof world>) => {
+    for (let i = 0; i < 200; i++) {
+      const gm = (await w.live(GM)).body.fight
+      if ([ANA_CHARACTER, BEN_CHARACTER].includes(gm.active) && !gm.waiting) return gm.active as string
+      let moved = false
+      for (const who of [GM, ANA, BEN]) {
+        const move = nextMove((await w.live(who)).body.fight)
+        if (!move) continue
+        expect((await w.fight(who, move)).status).toBe(200)
+        moved = true
+        break
+      }
+      expect(moved).toBe(true)
+    }
+    throw new Error('No character ever acted')
+  }
+
+  it('shows everyone the same chips on the table as the fight pays with', async () => {
+    const w = world()
+    await set(w, { table: { dread: chips(1, 1) } })
+    await w.fight(GM, START)
+    const state = w.states.get(`${GM}/${G1}`)!
+    expect(state.fight!.state.game).toMatchObject({ potWhite: 1, potRed: 1, potBlue: 0 })
+    await set(w, { tokens: { action: 'potSpend', id: 'peril' } })
+    expect(w.states.get(`${GM}/${G1}`)!.fight!.state.game).toMatchObject({ potWhite: 0, potRed: 1 })
+    for (const who of [GM, ANA, BEN]) expect((await w.live(who)).body.table.dread).toEqual(chips(0, 1))
+  })
+
+  it('has the GM alone set off the crew all in, and only once an adventure', async () => {
+    const w = world(7)
+    await w.fight(GM, START)
+    const hero = await untilCharacterActs(w)
+    const player = hero === ANA_CHARACTER ? ANA : BEN
+    const hand = { white: 3, red: 0, blue: 0, mythic: 0 }
+    for (const id of [ANA_CHARACTER, BEN_CHARACTER]) await set(w, { character: { id, set: { chips: hand } } })
+    const act = { do: 'act', entity: hero, action: 'crew-all-in', target: 'pocketwarden' }
+    const names = async (who: string) => (await w.live(who)).body.fight.can.actions.map((a: { action: string }) => a.action)
+    expect(await names(GM)).toContain('crew-all-in')
+    expect(await names(player)).not.toContain('crew-all-in')
+    expect((await w.fight(player, act)).status).toBe(403)
+    const r = await w.fight(GM, act)
+    expect(r.status, r.text).toBe(200)
+    expect(r.body.tokens.used).toContain('crewAllIn')
+    // The table's own button is spent with it.
+    const rev = (await w.live(GM)).body.rev
+    const again = await w.call('POST', `/games/${G1}/live`, GM, { rev, tokens: { action: 'crewAllIn', characterId: hero, result: 'won' } })
+    expect(again.status).toBe(400)
+  })
+
+  it('plays on in a fight saved with Dread as a number', async () => {
+    const w = world()
+    await w.fight(GM, START)
+    const key = `${GM}/${G1}`
+    const saved = w.states.get(key)!
+    const game = { ...saved.fight!.state.game, dread: 5, potWhite: 0, potRed: 0, potBlue: 0 } as Record<string, unknown>
+    delete game.crewUsed
+    w.states.set(key, { ...saved, table: { dread: 5 }, fight: { ...saved.fight!, state: { ...saved.fight!.state, game } } } as LiveState)
+    expect((await w.live(ANA)).body.table.dread).toEqual(chips(0, 1, 1))
+    const hand = (await w.live(ANA)).body.fight.can.draw[0]
+    const r = await w.fight(ANA, { do: 'draw', hand })
+    expect(r.status, r.text).toBe(200)
+    expect(r.body.table.dread).toEqual(chips(0, 1, 1))
+    expect(w.states.get(key)!.fight!.state.game).toMatchObject({ potWhite: 0, potRed: 1, potBlue: 1 })
+    await untilCharacterActs(w)
+  })
+})
+
 describe('what each member sees', () => {
   it('never sends a player the foe\'s cards, values or target numbers, nor anyone a Cognito id', async () => {
     const w = world()

@@ -42,7 +42,7 @@ const foe = (id: string, count = 1): FightFoe => {
   const block = pocketwarden.enemies.find((e) => e.id === id)! as unknown as Record<string, unknown>
   return { id, name: String(block.name), count, block }
 }
-const table = { live: { dread: 2 }, bag: { white: 20, red: 12, blue: 8 }, pot: { white: 0, red: 0, blue: 0 }, apartHeld: 0, apartPot: 0 }
+const table = { live: { dread: { white: 2, red: 0, blue: 1 } }, bag: { white: 20, red: 12, blue: 8 }, pot: { white: 2, red: 0, blue: 1 }, apartHeld: 0, apartPot: 0, used: [] as string[] }
 
 const GM: Viewer = { id: 'gm', gm: true }
 const ANNA: Viewer = { id: 'anna', gm: false }
@@ -90,7 +90,7 @@ describe('a saved character in a fight', () => {
     expect(out.characters.bram!.down).toBe(true)
     expect(out.characters.bram!.conditions).toEqual(['prone'])
     expect(out.characters.bram!.chips).toEqual({ white: 3, red: 1, blue: 0, mythic: 0 })
-    expect(out.table.dread).toBe(2)
+    expect(out.pot).toEqual(table.pot)
     expect(out.bag).toEqual(table.bag)
   })
 

@@ -1,4 +1,4 @@
-# GM Cheat Sheet (rules v0.34)
+# GM Cheat Sheet (rules v0.35)
 
 **You roll nothing** (the Storyteller style). Foes have fixed numbers; the players roll against them, roll their
 damage, and roll your foes' hand Tests. Call for a Test only when failure would matter. On a success at a cost or a
@@ -11,7 +11,7 @@ failure, change the situation; never stop the story.
 | 8 | 12 | 16 | 20 | 24 |
 
 - **Degrees:** beat by 5+ Strong success (Stoke 1 Heat: a white chip) · meet it Success · miss by 1–3 Success at a
-  cost (a Complication, or you gain 1 Dread) · miss by 4+ Failure · natural 20 Triumph · natural 1 Fumble
+  cost (a Complication, or you gain a white Dread chip) · miss by 4+ Failure · natural 20 Triumph · natural 1 Fumble
   (+ a Complication).
 - **Contest** against an NPC: the hero rolls against **10 + the NPC's Attribute**.
 - **Group Test:** everyone rolls; at least half succeed and the group succeeds.
@@ -19,7 +19,7 @@ failure, change the situation; never stop the story.
 ## Complications
 
 Lose time · lose gear · make noise · split the party · reveal the wrong thing · make an enemy · hurt yourself (1d6) ·
-you gain 1 Dread · a foe appears · the ground gives way
+you gain a white Dread chip · a foe appears · the ground gives way
 
 ## The Ember deck
 
@@ -47,31 +47,40 @@ runs out.
 
 ## Dread
 
-Start the session with **Dread = number of players**. Gain it from Fumbles, Backlash, a success at a cost when you take
-Dread instead of a Complication, and **every chip a hero loses on a bet** (its worth). Spend it on:
+**Your Dread is chips,** from the same bag as the heroes'. Keep them where everyone can see them.
 
-| Cost | Effect |
+- **Draw** half as many chips as there are players, rounded up, when the adventure starts (3 or 4 players: **2**; 5: **3**).
+- **Gain a white chip** from a Fumble, or a success at a cost when you take it instead of a Complication. *Scar* (Backlash)
+  gives you a **red**. **Every chip a hero loses on a bet** comes to you as it is.
+- **Award** a random chip when a moment is worth it: a hero draws one from the bag, or you do. Two for yourself in this
+  adventure keeps the Pocketwarden as hard as he was tested.
+- **One chip pays for one thing.** A higher colour can pay for a lower one, with no change. Two chips never add up.
+
+| Chip | What it buys |
 |:---:|---|
-| as listed | A foe's Dread ability |
-| 1 | A Peril on a hero's Test (once per Test, and say why) |
-| 1 | **Gamble a white chip** on a foe's attack: its damage dice explode |
-| 2 | **Gamble a red chip** on a foe's attack: a hit is a critical (double), and a critical is triple |
-| 3 | **Spend a blue chip** after a foe misses: it hits. Nobody wins this chip |
-| 2 | Reinforcements |
-| 3 | One extra turn for a Boss, at the end of the round |
+| as listed | A foe's Dread ability (white or red) |
+| White | A Peril on a hero's Test (once per Test, and say why) |
+| White | **Gamble it** on a foe's attack: its damage dice explode |
+| Red | **Gamble it** on a foe's attack: a hit is a critical (double), and a critical is triple |
+| Red | Reinforcements |
+| Blue | **Spend it** after a foe misses: it hits. Nobody wins this chip |
+| Blue | One extra turn for a Boss, at the end of the round |
+
+A gamble uses that very colour, never a better one in its place.
 
 **After a white or red gamble:** a Strong success or natural 20 (the hero misses the dodge by 6+, or rolls a 1) keeps the
 chip; another hit returns it to the bag; **a miss gives that chip to the targeted hero** (or a teammate below the cap).
 
-**The villain's pot is loot.** When the heroes beat the villain, the chips they lost into your pot go back to them,
-up to each hero's cap.
+**Your chips are loot.** When the heroes beat the villain, they share out every chip you hold, up to each hero's cap.
 
 ## Chips
 
 Each hero holds their own chips: **cap 6** at level 1, kept between scenes and sessions, and **3 drawn from the bag**
 at the start of each session. White 1, red 2, blue 3. They Flare them, bet them (a won bet's chip goes back to the
 bag unless it was a Strong success or natural 20; a lost one comes to you), or go **all in** (every chip, at least 3,
-on one attack). You hold the **2 Mythic chips**: award one for a legendary moment, usually in roleplay. A Mythic chip
+on one attack). **Once per adventure the whole crew can go all in** on one hero's attack: everyone pushes in every chip (at
+least 3 each), each adds an exploding damage die on a hit, and you take them all on a miss. No foe's ability can cancel it.
+ You hold the **2 Mythic chips**: award one for a legendary moment, usually in roleplay. A Mythic chip
 lost on a bet comes to you; spend it once on the Pocketwarden (*Not yet!*, *Seize the moment* or *Turn the tables*),
 then it's yours to award again.
 
@@ -168,7 +177,7 @@ Note these as they happen in the [session log](session-log.md); your answers go 
   and how did the table take it?
 - **Combos:** how many, at which rank and suits? Did players build pairs on purpose? Did a combo feel special, or too
   strong?
-- **Chips:** did players bet, and did any bet ride? Did anyone go all in? Did lost bets fill your pot? Were chips
+- **Chips:** did players bet, and did any bet ride? Did anyone go all in, or the whole crew? Did lost bets arm you? Were chips
   hoarded for the boss? Did you award a Mythic chip?
 - **Damage dice:** did rolling foe damage slow the table? Did any critical feel unfair?
 - **The Pocketwarden:** count the rounds, his cards each round, and how many heroes go Down. Did they work out how to
@@ -182,7 +191,7 @@ Note these as they happen in the [session log](session-log.md); your answers go 
 - **Spark moments:** did every hero get one?
 - **Heat from Wounds:** did anyone want to get hit, or let a friend get hit, to earn a chip?
 - **Sparks:** which Tricks came up, which were hard to rule, and did anyone use Resonance?
-- **Success at a cost:** did you take Complications or Dread? Did either feel fair?
+- **Success at a cost:** did you take Complications or a Dread chip? Did either feel fair?
 - **Allies:** if the Grubbins joined, did rolling for them slow the table?
 - **Riptide and Longshot** are new. Did Undertow and Steady Aim work as written?
 - **Anything you had to make up**, because the packet didn't say.

@@ -313,7 +313,7 @@
         - text: Traits (one per line)
         - textbox "Traits (one per line)": Skulk. Gains Hidden when in darkness.
         - text: Dread abilities (one per line)
-        - textbox "Dread abilities (one per line)": (1) Scald Pot. Lobs a teapot of boiling tea at a zone. Every hero there dodges vs DC 12 or is Aflame.
+        - textbox "Dread abilities (one per line)": (white) Scald Pot. Lobs a teapot of boiling tea at a zone. Every hero there dodges vs DC 12 or is Aflame.
       - listitem:
         - text: Enemy 3
         - button "Remove enemy 3": Remove
@@ -355,7 +355,7 @@
         - text: Traits (one per line)
         - textbox "Traits (one per line)": Borrowed Shape. It looks like Hollis. Fog-bodied. Ordinary weapons pass through it for half damage. Reach Leak, Soulless. It can be dispersed, never killed.
         - text: Dread abilities (one per line)
-        - textbox "Dread abilities (one per line)": (1) Dread Wail. Every hero in Near rolls Will vs Will DC 12 or becomes Frightened.
+        - textbox "Dread abilities (one per line)": (white) Dread Wail. Every hero in Near rolls Will vs Will DC 12 or becomes Frightened.
       - listitem:
         - text: Enemy 4
         - button "Remove enemy 4": Remove
@@ -439,7 +439,7 @@
         - text: Traits (one per line)
         - textbox "Traits (one per line)": "Ember-bearer with a broken Oath. Not Soulless. He draws his hand plus 1 card for every two heroes, rounded up, and every card is a full turn. Two attacks. On each of his turns he can Move and attack twice. Inside Out. At half Grit (52) every zone becomes Difficult, and once a round he shows a big attack that lands on his next turn, on top of his two attacks: 3d8 + 2 damage. Clash. A hero who holds a Grudge against him can call one. Knock him Prone. Any hero can try with an Action: Athletics, DC 14 (DC 16 Inside Out). Shake him. Before he stands, a hero in Reach spends an Action. No Test. He can't pocket anything until the end of his next turn. Climb out: an Athletics or Grace Test, DC 13. Rummage: a Wits Test, DC 12."
         - text: Dread abilities (one per line)
-        - textbox "Dread abilities (one per line)": (2) Pocket It. Cancel one arrow or spell that hit him. He throws it back with his next attack. (2) Pocket a hero. A hero in Reach dodges vs DC 13 or goes in. One at a time. No damage.
+        - textbox "Dread abilities (one per line)": (red) Pocket It. Cancel one arrow or spell that hit him. He throws it back with his next attack. (red) Pocket a hero. A hero in Reach dodges vs DC 13 or goes in. One at a time. No damage.
     - button "Create enemy"
     - group: Add from the enemy library
   - region "Follow-up hooks":

@@ -36,8 +36,8 @@ Entry format: `### YYYY-MM-DD — Title` · **Decision** · **Why** · **Affects
 not more turns: every foe acts once a round ([foe groups](decisions/2026-12-15-foe-groups-act-once.md)). #4 holds in the Storyteller GM style; a Dice-rolling GM style
 with identical odds is a per-Game option ([two GM styles](decisions/2026-12-14-two-gm-styles.md)). Damage dice explode
 on a gamble, and every critical doubles damage ([dice damage](decisions/2026-12-14-dice-damage.md)).
-Under #7, Heat is no longer a shared pool: each hero holds their own chips, and the GM's pot is Dread
-([chips are Heat](decisions/2026-12-14-chips-are-heat.md)).
+Under #7, Heat is no longer a shared pool: each hero holds their own chips, and the GM's chips are Dread
+([chips are Heat](decisions/2026-12-14-chips-are-heat.md), [Dread is chips](decisions/2026-12-22-dread-is-chips.md)).
 
 **Changed 2026-12-08 (v0.28):** #6 is replaced by [initiative](decisions/2026-12-08-initiative-and-boss-turns.md),
 and under #4 the GM now rolls foe initiative. Boons, Banes and Momentum are now Plunder, Peril and Heat, and the
@@ -87,7 +87,8 @@ Emberreach rules above apply to Emberreach only.
 
 | Date | Decision (ticket), linked to its entry | Locked rule in one line |
 |---|---|---|
-| 12-22 | [The GM gambles a chip by its colour (VTTER-280)](decisions/2026-12-22-gm-gambles-by-colour.md) | Costs its worth in Dread: white explodes, red is a critical, blue is spent to turn a miss into a hit. A dodge wins that white or red chip. |
+| 12-22 | [Dread is real chips, and the crew all in (VTTER-281)](decisions/2026-12-22-dread-is-chips.md) | The GM's chips come from the players' bag, and everyone sees them. One chip pays for one thing by colour; two never add up. The crew goes all in once an adventure. |
+| 12-22 | [The GM gambles a chip by its colour (VTTER-280)](decisions/2026-12-22-gm-gambles-by-colour.md) | Costs that very Dread chip: white explodes, red is a critical, blue is spent to turn a miss into a hit. A dodge wins that white or red chip. |
 | 12-21 | [The table screen (VTTER-259)](decisions/2026-12-21-table-screen.md) | The stage fills the screen: panels docked on a computer, four tabs on a phone. A piece shows only if the GameSet has it. Members and Delete Game are in Game settings. |
 | 12-20 | [The combo example doubles its critical (VTTER-218)](decisions/2026-12-20-combo-example-doubles.md) | Critical doubling applies to combos: §6.14's finisher hit averages about 66, not 35. |
 | 12-20 | [One creature per hex (VTTER-258)](decisions/2026-12-20-one-creature-per-hex.md) | On a hex map one creature fits a hex; pass through allies, not foes. Reach 1 hex, Near 2, Far 3–4, Extreme 5–7. Zones are unchanged without a map. |

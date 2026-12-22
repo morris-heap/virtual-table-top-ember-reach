@@ -5,7 +5,7 @@ import { ApiError, gamesApi } from './api/client.ts'
 import type { Game, LiveCharacter, LiveView } from './api/types.ts'
 import LiveTable from './LiveTable.tsx'
 import { PotStack } from './TokenStacks.tsx'
-import { tokensDefinition } from '../../api/src/tokens.ts'
+import { readTokens, registerTokensDefinition, tokensDefinition } from '../../api/src/tokens.ts'
 import { readLiveDefinition, registerLiveDefinition } from '../../api/src/live-props.ts'
 import { HEARTBEAT_MS } from './engine/presence.ts'
 import { useLiveTable, type LiveTable as Live } from './useLiveTable.ts'
@@ -20,6 +20,8 @@ vi.mock('./api/client.ts', () => ({
 }))
 const api = vi.mocked(gamesApi)
 
+/** The GM's chips. */
+const pile = (white = 0, red = 0, blue = 0) => ({ white, red, blue })
 const ANA_CHARACTER = 'h-ana'
 const BEN_CHARACTER = 'h-ben'
 const row = (characterId: string, canEdit: boolean, chips = { white: 0, red: 0, blue: 0, mythic: 0 }): LiveCharacter => ({
@@ -27,7 +29,7 @@ const row = (characterId: string, canEdit: boolean, chips = { white: 0, red: 0, 
   state: { grit: 12, ember: 3, wounds: [], deathFails: 0, down: false, stable: false, supplyDie: 'd8', chips, conditions: [], oathSpent: false, oathbreaks: 0, leftPlay: null },
 })
 const view = (patch: Partial<LiveView> = {}): LiveView => ({
-  rev: 1, gameSet: 'emberreach', table: { dread: 2 }, canSetTable: false, stage: { map: false, rev: 0 }, characters: [row(ANA_CHARACTER, true), row(BEN_CHARACTER, false)], lastChange: null, ...patch,
+  rev: 1, gameSet: 'emberreach', table: { dread: pile(2) }, canSetTable: false, stage: { map: false, rev: 0 }, characters: [row(ANA_CHARACTER, true), row(BEN_CHARACTER, false)], lastChange: null, ...patch,
 })
 const game = {
   id: 'g1', members: [
@@ -45,16 +47,18 @@ describe('LiveTable', () => {
     expect(screen.getByRole('button', { name: 'Raise Ash Grit' })).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Raise Bryn Grit' })).toBeNull()
     expect(screen.getByLabelText('Bryn Grit 12')).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'Raise Dread' })).toBeNull()
-    expect(screen.getByLabelText('Dread 2')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /^Raise Dread/ })).toBeNull()
+    expect(screen.getByLabelText('Dread white 2')).toBeTruthy()
   })
 
   it('gives the GM Dread controls and every character', () => {
-    const gm = view({ canSetTable: true, characters: [row(ANA_CHARACTER, true), row(BEN_CHARACTER, true)] })
+    const gm = view({ canSetTable: true, tokens: { bag: { white: 20, red: 0, blue: 8 }, lost: pile(), apart: 0 }, characters: [row(ANA_CHARACTER, true), row(BEN_CHARACTER, true)] })
     const change = vi.fn(async () => {})
     render(<LiveTable game={game} table={table(gm, change)} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Raise Dread' }))
-    expect(change).toHaveBeenCalledWith({ table: { dread: 3 } })
+    fireEvent.click(screen.getByRole('button', { name: 'Raise Dread white' }))
+    expect(change).toHaveBeenCalledWith({ table: { dread: pile(3) } })
+    // None is left in the bag to take.
+    expect((screen.getByRole('button', { name: 'Raise Dread red' }) as HTMLButtonElement).disabled).toBe(true)
     expect(screen.getByRole('button', { name: 'Raise Bryn Grit' })).toBeTruthy()
   })
 
@@ -109,38 +113,144 @@ describe('token actions (VTTER-217)', () => {
     expect(screen.queryByRole('button', { name: 'Start a session' })).toBeNull()
   })
 
-  it('gives only the GM the pot, with the session, the gambles and the loot', () => {
+  const rules = tokensDefinition('emberreach')!
+  const crew = rules.crewAllIn!
+  const gmView = (patch: Partial<LiveView> = {}) => view({ canSetTable: true, table: { dread: pile(2, 1) }, tokens: { ...bag, apart: 1 }, ...patch })
+  const disabled = (name: string) => (screen.getByRole('button', { name }) as HTMLButtonElement).disabled
+  const choose = (name: string | RegExp, value: string) => fireEvent.change(screen.getByRole('combobox', { name }), { target: { value } })
+
+  it('shows a player the GM’s chips by colour, and nothing to change them with (VTTER-281)', () => {
     const change = vi.fn(async () => {})
-    const live = view({ canSetTable: true, tokens: { ...bag, lost: { white: 1, red: 0, blue: 0 }, apart: 1 } })
-    const { container } = render(<PotStack game={game} table={table({ ...live, canSetTable: false })} />)
-    expect(container.innerHTML).toBe('')
-    cleanup()
-    render(<PotStack game={game} table={table(live, change)} />)
-    click('Dread: 2')
-    click('Raise Dread')
-    expect(change).toHaveBeenLastCalledWith({ table: { dread: 3 } })
+    render(<PotStack game={game} table={table(gmView({ canSetTable: false }), change)} />)
+    const pot = screen.getByRole('group', { name: 'Dread' })
+    const stacks = [...pot.querySelectorAll('button')]
+    expect(stacks.map(b => b.getAttribute('aria-label'))).toEqual(['White: 2', 'Red: 1', 'Blue: 0'])
+    expect(stacks.every(b => b.disabled)).toBe(true)
+    stacks.forEach(b => fireEvent.click(b))
+    expect(screen.queryByRole('group', { name: 'Dread actions' })).toBeNull()
+    expect(change).not.toHaveBeenCalled()
+  })
+
+  it('gives the GM the chips, with the session, the gambles and the loot', () => {
+    const change = vi.fn(async () => {})
+    render(<PotStack game={game} table={table(gmView(), change)} />)
+    click('White: 2')
+    click('Raise Dread white')
+    expect(change).toHaveBeenLastCalledWith({ table: { dread: pile(3, 1) } })
     click('Start a session')
     expect(change).toHaveBeenLastCalledWith({ tokens: { action: 'session' } })
-    const { gamble } = tokensDefinition('emberreach')!
-    const pick = (colour: string) => fireEvent.change(screen.getByRole('combobox', { name: gamble.label }), { target: { value: colour } })
-    fireEvent.change(screen.getByRole('combobox', { name: /target/ }), { target: { value: ANA_CHARACTER } })
-    pick('red')
+    const gamble = rules.gamble!
+    choose(/target/, ANA_CHARACTER)
+    choose(gamble.label, 'red')
     click('Foe missed')
     expect(change).toHaveBeenLastCalledWith({ tokens: { action: 'gamble', colour: 'red', result: 'missed', characterId: ANA_CHARACTER } })
-    // Blue costs more than the pot holds, and is only ever spent.
-    pick('blue')
+    // The GM holds no blue, which is only ever spent.
+    choose(gamble.label, 'blue')
     expect(screen.queryByRole('button', { name: 'Foe missed' })).toBeNull()
-    expect((screen.getByRole('button', { name: `Blue: ${gamble.spendLabel}` }) as HTMLButtonElement).disabled).toBe(true)
+    expect(disabled(`Blue: ${gamble.spendLabel}`)).toBe(true)
     // Escape closes it even when the focus was lost to a button that greyed out, and puts the focus back.
     ;(document.activeElement as HTMLElement | null)?.blur()
     fireEvent.keyDown(document.body, { key: 'Escape' })
     expect(screen.queryByRole('combobox', { name: gamble.label })).toBeNull()
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Dread: 2' }))
-    click('Dread: 2')
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'White: 2' }))
+    click('White: 2')
     click("Villain's Mythic: Seize the moment")
     expect(change).toHaveBeenLastCalledWith({ tokens: { action: 'villain', id: 'seize' } })
-    click('Villain beaten: win the pot')
+    click(rules.loot!.label)
     expect(change).toHaveBeenLastCalledWith({ tokens: { action: 'loot' } })
+  })
+
+  it('has the GM spend by colour, gain and award', () => {
+    const change = vi.fn(async () => {})
+    render(<PotStack game={game} table={table(gmView(), change)} />)
+    click('Red: 1')
+    const { spend, gain } = rules.potRules!
+    const of = (colour: string) => spend!.items.find(i => i.colour === colour)!.id
+    choose(spend!.label, of('red'))
+    click('Spend')
+    expect(change).toHaveBeenLastCalledWith({ tokens: { action: 'potSpend', id: of('red') } })
+    // Two whites and a red never add up to a blue.
+    choose(spend!.label, of('blue'))
+    expect(disabled('Spend')).toBe(true)
+    click(gain![1]!.label)
+    expect(change).toHaveBeenLastCalledWith({ tokens: { action: 'potGain', colour: gain![1]!.colour } })
+    choose(rules.award!.label, BEN_CHARACTER)
+    click(rules.award!.label)
+    expect(change).toHaveBeenLastCalledWith({ tokens: { action: 'award', characterId: BEN_CHARACTER } })
+    click(rules.award!.potLabel)
+    expect(change).toHaveBeenLastCalledWith({ tokens: { action: 'award' } })
+  })
+
+  it('has the GM set off the crew all in: whoever attacks, if everyone has enough, once an adventure', () => {
+    const change = vi.fn(async () => {})
+    const hands = (ben: number) => [row(ANA_CHARACTER, true, { white: 3, red: 0, blue: 0, mythic: 0 }), row(BEN_CHARACTER, true, { white: ben, red: 0, blue: 0, mythic: 1 })]
+    const show = (patch: Partial<LiveView>) => { cleanup(); render(<PotStack game={game} table={table(gmView(patch), change)} />); click('White: 2') }
+    const hit = `${crew.label}: ${crew.results.won}`
+    show({ characters: hands(crew.min) })
+    choose(`${crew.label}: who attacks`, BEN_CHARACTER)
+    click(hit)
+    expect(change).toHaveBeenLastCalledWith({ tokens: { action: 'crewAllIn', characterId: BEN_CHARACTER, result: 'won' } })
+    show({ characters: hands(crew.min - 1) })
+    expect(disabled(hit)).toBe(true)
+    expect(screen.getByText('Too few chips: Bryn.')).toBeTruthy()
+    show({ characters: hands(crew.min), tokens: { ...bag, used: ['crewAllIn'] } })
+    expect(disabled(hit)).toBe(true)
+    cleanup()
+    render(<LiveTable game={game} table={table(gmView({ canSetTable: false, tokens: { ...bag, used: ['crewAllIn'] } }))} />)
+    expect(screen.getByText(new RegExp(`${crew.label}: already used this adventure`))).toBeTruthy()
+  })
+})
+
+describe('a made-up GameSet’s pot', () => {
+  const colours = [{ id: 'brass', label: 'Brass', worth: 2 }]
+  /** A game whose pot is a number, or that has none, with nothing of Emberreach's. */
+  function made(pot: boolean) {
+    const live = registerLiveDefinition(readLiveDefinition('potset', {
+      leftPlay: { causes: [] },
+      live: { properties: [{ id: 'favours', label: 'Favours', type: 'tokens', colours, max: 'cap' }] },
+      table: { properties: pot ? [{ id: 'trouble', label: 'Trouble', type: 'count', limit: 10 }] : [] },
+    }))
+    const none = { label: 'x', items: [] }
+    const rules = registerTokensDefinition(readTokens('potset', {
+      property: 'favours', colours, bag: { brass: 6 }, sessionDraw: 1, cap: { base: 4, perLevel: 0, levels: { min: 1, max: 1 } },
+      gain: [], spend: none, menu: none, villainMenu: none, session: { label: 'Muster' },
+      bet: { label: 'Wager', spendLabel: 'use', results: { won: 'w', rode: 'r', lost: 'l' }, colours: { brass: { text: 'x' } } },
+      allIn: { label: 'Everything', min: 1, text: 'x', results: { won: 'w', lost: 'l' } },
+      ...(pot ? { pot: 'trouble', loot: { label: 'Collect' }, gamble: { label: 'Press', spendLabel: 'use', results: { kept: 'k', hit: 'h', missed: 'm' }, colours: { brass: { text: 'x' } } } } : {}),
+    }))
+    return () => { rules(); live() }
+  }
+  const at = (over: Partial<LiveView>) => view({
+    gameSet: 'potset', characters: [{ characterId: ANA_CHARACTER, canEdit: true, max: { favours: 4 }, state: { favours: { brass: 1 } } }],
+    tokens: { bag: { brass: 5 }, lost: { brass: 0 }, apart: 0 }, ...over,
+  })
+
+  it('that is a number stays the GM’s alone, one stack that costs a gamble its worth', () => {
+    const undo = made(true)
+    try {
+      const change = vi.fn(async () => {})
+      const { container } = render(<PotStack game={game} table={table(at({ table: { trouble: 1 } }))} />)
+      expect(container.innerHTML).toBe('')
+      cleanup()
+      render(<PotStack game={game} table={table(at({ table: { trouble: 1 }, canSetTable: true }), change)} />)
+      fireEvent.click(screen.getByRole('button', { name: 'Trouble: 1' }))
+      expect((screen.getByRole('button', { name: 'k' }) as HTMLButtonElement).disabled).toBe(true)
+      expect(screen.queryByRole('button', { name: 'Spend' })).toBeNull()
+      fireEvent.click(screen.getByRole('button', { name: 'Raise Trouble' }))
+      expect(change).toHaveBeenLastCalledWith({ table: { trouble: 2 } })
+    } finally {
+      undo()
+    }
+  })
+
+  it('that isn’t there shows nothing', () => {
+    const undo = made(false)
+    try {
+      const { container } = render(<PotStack game={game} table={table(at({ table: {}, canSetTable: true }))} />)
+      expect(container.innerHTML).toBe('')
+    } finally {
+      undo()
+    }
   })
 })
 
@@ -213,7 +323,7 @@ describe('useLiveTable', () => {
     act(() => FakeSocket.all[0].open())
     await settle()
     api.live.mockClear()
-    api.live.mockResolvedValue(view({ rev: 2, table: { dread: 5 } }))
+    api.live.mockResolvedValue(view({ rev: 2, table: { dread: pile(5) } }))
     act(() => FakeSocket.all[0].message({ type: 'changed', rev: 1 }))
     await settle()
     expect(api.live).not.toHaveBeenCalled()
@@ -244,8 +354,8 @@ describe('useLiveTable', () => {
     await settle()
     api.changeLive.mockRejectedValueOnce(new ApiError('conflict', 409))
     api.live.mockResolvedValue(view({ rev: 4 }))
-    await act(async () => { await result.current.change({ table: { dread: 3 } }) })
-    expect(api.changeLive).toHaveBeenCalledWith('g1', 1, { table: { dread: 3 } })
+    await act(async () => { await result.current.change({ table: { dread: pile(3) } }) })
+    expect(api.changeLive).toHaveBeenCalledWith('g1', 1, { table: { dread: pile(3) } })
     expect(result.current.live?.rev).toBe(4)
     expect(result.current.error).toMatch(/same moment/)
   })
@@ -255,11 +365,11 @@ describe('useLiveTable', () => {
     await settle()
     let answer!: (v: LiveView) => void
     api.changeLive.mockReturnValueOnce(new Promise(r => { answer = r }))
-    act(() => { void result.current.change({ table: { dread: 3 } }) })
-    expect(result.current.live?.table.dread).toBe(3)
+    act(() => { void result.current.change({ table: { dread: pile(3) } }) })
+    expect(result.current.live?.table.dread).toEqual(pile(3))
     expect(result.current.busy).toBe(true)
-    await act(async () => { answer(view({ rev: 2, table: { dread: 3 } })) })
-    expect(result.current.live).toMatchObject({ rev: 2, table: { dread: 3 } })
+    await act(async () => { answer(view({ rev: 2, table: { dread: pile(3) } })) })
+    expect(result.current.live).toMatchObject({ rev: 2, table: { dread: pile(3) } })
     expect(result.current.busy).toBe(false)
   })
 
@@ -296,20 +406,20 @@ describe('useLiveTable', () => {
     act(() => FakeSocket.all[0].open())
     await settle()
     api.changeLive.mockReturnValueOnce(new Promise(() => {}))
-    act(() => { void result.current.change({ table: { dread: 3 } }) })
+    act(() => { void result.current.change({ table: { dread: pile(3) } }) })
     api.live.mockResolvedValue(view({ rev: 2, characters: [row(ANA_CHARACTER, true), row(BEN_CHARACTER, false, { white: 1, red: 0, blue: 0, mythic: 0 })] }))
     act(() => FakeSocket.all[0].message({ type: 'changed', rev: 2 }))
     await settle()
     expect((result.current.live!.characters[1].state.chips as Record<string, number>).white).toBe(1)
-    expect(result.current.live?.table.dread).toBe(3)
+    expect(result.current.live?.table.dread).toEqual(pile(3))
   })
 
   it('puts a refused change back as the API holds it, with the reason', async () => {
     const { result } = renderHook(() => useLiveTable('g1', () => {}))
     await settle()
     api.changeLive.mockRejectedValueOnce(new ApiError('Grit is above the maximum', 400))
-    await act(async () => { await result.current.change({ table: { dread: 9 } }) })
-    expect(result.current.live?.table.dread).toBe(2)
+    await act(async () => { await result.current.change({ table: { dread: pile(9) } }) })
+    expect(result.current.live?.table.dread).toEqual(pile(2))
     expect(result.current.error).toBe('Grit is above the maximum')
     expect(result.current.busy).toBe(false)
   })

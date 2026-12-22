@@ -34,7 +34,7 @@ The whole HTTP API is throttled to 10 requests a second. The choice was a WebSoc
   hold is the Game's GameSet's (`data/gamesets/<id>/character.json`), so this code names none of them. It is never on the hero record or the member pointer
   (decision 2026-12-06). It is written whole, with a condition on `rev`, so **every change is numbered**: one sent from an
   older number gets a 409 with the fresh state, and nothing is written. Before the first change nothing is stored; a read
-  builds the state from the sheets (Grit and Ember at their maximums) and Dread at the number of players. Values above a
+  builds the state from the sheets (Grit and Ember at their maximums) and an empty table value (Dread began at the number of players before VTTER-281). Values above a
   new sheet maximum are held to it on every read.
 - **Who may change what** follows the decision: a hero's owner or the GM sets that hero's values, only the GM sets Dread,
   anyone else gets a 403, and a non-member gets the same 404 as for a Game that doesn't exist. A request names values, never
@@ -102,7 +102,7 @@ hero record as it stands, with one conditional `UpdateItem`. The condition is th
 (an owner's save in between is read again) and doesn't already hold the key `<gameId>#<runId>` in `writeBacks`, where the newest
 `live.writeBacksKept` keys are kept. So a repeated write-back changes nothing. `writeBacks` never leaves the API.
 `lastWriteBack` (the Game's name, when, and the counts) is shown to the owner on the sheet. Then the table starts a new run:
-no heroes, a new `runId`, the stage cleared, Dread kept. Ending again finds no heroes and writes nothing. A member who
+no heroes, a new `runId`, the stage cleared, and a pot of tokens back in the bag (a pot that is a number is kept). Ending again finds no heroes and writes nothing. A member who
 **leaves or is removed** is written back the same way before their pointer goes, and their entries leave the state. Deleting a
 Game writes nothing back. No new IAM action: the write-back is a `GetItem` and an `UpdateItem`.
 
@@ -118,6 +118,21 @@ the server works out the result, since a draw is random; the request still names
 table. The item gains `pot` (tokens lost into it by character, and those held apart), and views send only the bag's and
 pot's counts. Its `onGain` hands out a token when a live property goes up in a `character` change (VTTER-185: a new Wound earns one), up to the cap and while the bag has one; going down takes nothing back. A GameSet with no `tokens.json` offers none of this. Results are entered by hand until rolls happen in a Game
 ([decision](../decisions/2026-12-19-chips-in-the-app.md)).
+
+## Amendment 2026-12-22: a pot of tokens (VTTER-281)
+
+The table's pot may be a `tokens` property as well as a `count`, or there may be none; the GameSet's `character.json` and
+`tokens.json` decide. A pot of tokens is the table's own value (`table`), so **every member is sent it, and only the GM may
+change it**. The item's `pot` then keeps only the tokens held apart and `used`: what can be done once an adventure (`draw`,
+`crewAllIn`) and has been. Ending the adventure clears both.
+
+- New actions, all the GM's: `award` (a random token to a character or to the pot), `potGain`, `potSpend` and `crewAllIn`.
+  As before, a request names the action, never the tokens that result. `potSpend` pays with one token of the price's colour
+  or the cheapest better one, and is a 400 without.
+- The GM may still correct the pot by hand (`table`), up to what the bag has of each colour.
+- **A Game saved with a number** is read as tokens, the most valuable first, as far as the number and the bag go, and
+  counts as already drawn. The same number gives the same tokens on every read, and the next change saves them. Nothing is
+  migrated in bulk. A fight under way takes them as it takes any change made at the table.
 
 ## Alternatives considered
 

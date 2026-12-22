@@ -1,4 +1,4 @@
-# Emberreach Quickstart (rules v0.34)
+# Emberreach Quickstart (rules v0.35)
 
 *The Reach is pure chaos: islands drift, rivers run through the sky, and sea beasts swallow fleets. A rare few are
 born with an **Ember**, a soul that burns brighter than other people's. You are one of them. When Embers gather, they
@@ -31,7 +31,7 @@ Your hero's page lists every Attribute and Skill. The GM says which pair fits, o
 |---|---|
 | Beat the DC by **5 or more** | **Strong success:** it works, and you **Stoke 1 Heat** (take a white chip) |
 | Meet or beat the DC | **Success** |
-| Miss by **1–3** | **Success at a cost:** it works, but the GM adds a Complication or gains 1 Dread |
+| Miss by **1–3** | **Success at a cost:** it works, but the GM adds a Complication or gains a white Dread chip |
 | Miss by **4 or more** | **Failure:** it doesn't work, and the situation changes |
 | A natural **20** | **Triumph:** a Strong success and something extra, which you describe |
 | A natural **1** | **Fumble:** a failure and a Complication |
@@ -194,8 +194,8 @@ Each hero holds their own **Heat** as **chips**. Gaining it is **Stoking**; spen
 - **Your chips are yours.** They carry over from scene to scene and session to session.
 - **You hold at most 6** (5 + your level). At 6 you can't take more.
 - **At the start of every session,** draw **3 chips** from the bag, stopping at 6.
-- **Stoke 1** takes a white chip, **Stoke 2** a red one. You Stoke from Strong successes, Triumphs, Wounds, your Oath,
-  and great play the GM rewards (a combo, making the table laugh).
+- **Stoke 1** takes a white chip, **Stoke 2** a red one. You Stoke from Strong successes, Triumphs, Wounds and your Oath.
+- **Awards:** for a moment worth it (a combo, making the table laugh), the GM can have you draw a random chip.
 - Spent chips go back to the bag.
 
 **Flare:** pay with chips worth at least the cost. You get no change.
@@ -222,9 +222,12 @@ Each hero holds their own **Heat** as **chips**. Gaining it is **Stoking**; spen
 - An **exploding** die that rolls its highest face is rolled again and added, for as long as it keeps rolling highest.
 - **Win the bet** and the chip goes back to the bag, **unless** you rolled a Strong success or a natural 20: then you
   **let it ride** and keep it.
-- **Lose the bet** and the chip goes to the GM as **Dread**. Bet every swing and you can arm the villain.
+- **Lose the bet** and the chip goes to the GM, as **Dread**. Bet every swing and you can arm the villain.
 - **All in:** push in **every chip you hold** (at least 3) on one attack. On a hit, add **+1 exploding damage die per
-  chip** (a critical doesn't double them). On a miss, they all go to the GM as Dread.
+  chip** (a critical doesn't double them). On a miss, the GM takes them all.
+- **Crew all in:** once per adventure, **every player** pushes in every chip they hold (at least 3 each) on **one attack by
+  one of you**. On a hit, every chip adds an exploding damage die. On a miss, the GM takes them all. No foe's ability can
+  cancel it.
 
 **Mythic chips.** The GM holds two and awards them for legendary moments. A Mythic chip doesn't count toward your 6.
 Spend it for one of: **Legend's moment** (your roll becomes a Triumph), **Unbreakable** (clear all your Wounds and get
@@ -248,14 +251,18 @@ Your Ember carries a **Spark**, a strange power that's yours alone. At level 1 i
 
 Once per scene, name your technique out loud and describe it before you roll. Gain a Plunder on that Test.
 
-### Dread: the GM's pot
+### Dread: the GM's chips
 
-The GM has **Dread** and spends it to make foes do nasty things. The GM gains Dread when you fumble, when a spell
-backfires, instead of a Complication when you succeed at a cost, and from **every chip you lose on a bet**.
+The GM holds chips too, from the same bag. They're called **Dread**, and **you can always see them**. The GM draws one for
+every two players when the adventure starts, and gains more when you fumble, when a spell backfires, instead of a
+Complication when you succeed at a cost, and from **every chip you lose on a bet**.
 
-The GM can also **gamble** a chip on a foe's attack, paying its worth in Dread. White makes its damage dice explode, and
-red doubles the hit. **If you dodge it, you win that chip.** For 3 Dread the GM can spend a blue chip to turn a foe's miss
-into a hit. Beat the adventure's villain and the chips the party lost into the pot come back to you as loot.
+One chip buys one nasty thing: **white** for a small one or a Peril on your Test, **red** for a worse one or
+reinforcements, **blue** for an extra turn for a Boss.
+
+The GM can also **gamble** a chip on a foe's attack. White makes its damage dice explode, and red doubles the hit. **If you
+dodge it, you win that chip.** A blue chip turns a foe's miss into a hit. Beat the adventure's villain and you share out
+**every chip the GM holds**.
 
 ### Resting
 

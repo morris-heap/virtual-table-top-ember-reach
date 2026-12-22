@@ -10,7 +10,7 @@ import tokens from '../../../../data/gamesets/emberreach/tokens.json'
 import callings from '../../../../data/gamesets/emberreach/callings.json'
 import creation from '../../../../data/creation.json'
 import pregens from '../../../../data/pregens.json'
-import published from '../../../../data/gamesets/emberreach/versions/0.33.1.json'
+import published from '../../../../data/gamesets/emberreach/versions/0.35.0.json'
 import bestiary from '../../../../data/bestiary.json'
 import { act, newBattle, offers, read, setCondition, setValue } from './battle.ts'
 import { loadGameSet } from './load.ts'
@@ -56,6 +56,14 @@ function fight(active: string, setup: { hero?: Record<string, Value>; ally?: Rec
   Object.assign(state.entities[1]!.values, { grit: 20, maxGrit: 20 }, setup.ally)
   Object.assign(state.entities[2]!.values, setup.foe)
   state.turn.active = active
+  return state
+}
+
+/** The chips the GM holds and what the bag has, as [white, red, blue]. */
+const pot = (state: BattleState) => [state.game.potWhite ?? 0, state.game.potRed ?? 0, state.game.potBlue ?? 0]
+const bag = (state: BattleState) => [state.game.bagWhite ?? tokens.bag.white, state.game.bagRed ?? tokens.bag.red, state.game.bagBlue ?? tokens.bag.blue]
+function withPot(state: BattleState, white = 0, red = 0, blue = 0): BattleState {
+  Object.assign(state.game, { potWhite: white, potRed: red, potBlue: blue })
   return state
 }
 
@@ -314,9 +322,9 @@ describe('chips (§6.7)', () => {
     expect(value(bet('red', 20, [5, 8], [5, 8]), 'foe', 'grit')).toBe(70)
   })
 
-  it('loses a bet to the pot, as Dread equal to its worth', () => {
+  it('loses a bet to the GM, as that very chip', () => {
     const state = bet('red', 2)
-    expect([state.game.dread, state.game.potRed, value(state, 'hero', 'red')]).toEqual([2, 1, 0])
+    expect([pot(state), value(state, 'hero', 'red')]).toEqual([[0, 1, 0], 0])
   })
 
   it('backs a teammate\'s roll, and the chip rides home to whoever staked it', () => {
@@ -333,7 +341,52 @@ describe('chips (§6.7)', () => {
     // (4 + 4) × 2 for the critical, then three more dice.
     expect(value(hit, 'foe', 'grit')).toBe(100 - 16 - 6)
     const miss = take(state(), 'hero', 'all-in', { target: 'foe', rng: faces([2, 20]) })
-    expect([miss.game.dread, value(miss, 'hero', 'chips')]).toEqual([4, 0])
+    expect([pot(miss), value(miss, 'hero', 'chips')]).toEqual([[2, 1, 0], 0])
+  })
+
+  describe('the crew all in (VTTER-281)', () => {
+    const crew = (over: Record<string, Value> = {}, foe: Record<string, Value> = {}) =>
+      fight('hero', { hero: { white: 2, red: 1 }, ally: { white: 1, red: 1, blue: 1, ...over }, foe: { grit: 100, ...foe } })
+    const push = (d20: number, ...dice: [number, number][]) => take(crew(), 'hero', 'crew-all-in', { target: 'foe', rng: faces([d20, 20], ...dice) })
+    const twos = (n: number): [number, number][] => Array.from({ length: n }, () => [2, 8])
+
+    it('adds a die for every chip of everyone\'s, which a critical doesn\'t double', () => {
+      const plain = push(12, [5, 8], ...twos(6))
+      expect(value(plain, 'foe', 'grit')).toBe(100 - 5 - 12)
+      const critical = push(20, [4, 8], [4, 8], ...twos(6))
+      expect(value(critical, 'foe', 'grit')).toBe(100 - 16 - 12)
+      expect([value(plain, 'hero', 'chips'), value(plain, 'ally', 'chips'), pot(plain)]).toEqual([0, 0, [0, 0, 0]])
+      // What was staked goes back to the bag.
+      expect(bag(plain)).toEqual([25 + 3, 15 + 2, 8 + 1])
+    })
+
+    it('explodes on a chip\'s highest face', () => {
+      expect(value(push(12, [5, 8], [8, 8], [3, 8], ...twos(5)), 'foe', 'grit')).toBe(100 - 5 - 11 - 10)
+    })
+
+    it('gives the GM every chip on a miss', () => {
+      const missed = push(2)
+      expect([value(missed, 'foe', 'grit'), pot(missed), value(missed, 'hero', 'chips'), value(missed, 'ally', 'chips')]).toEqual([100, [3, 2, 1], 0, 0])
+    })
+
+    it('needs enough chips from everyone, a Downed character included, and is offered once', () => {
+      expect(offered(crew(), 'hero')).toContain('crew-all-in')
+      const min = tokens.crewAllIn.min
+      expect(offered(crew({ white: min - 1, red: 0, blue: 0 }), 'hero')).not.toContain('crew-all-in')
+      const down = crew({ white: 0, red: 0, blue: 0 })
+      Object.assign(of(down, 'ally').values, { down: true })
+      expect(offered(down, 'hero')).not.toContain('crew-all-in')
+      const after = push(2)
+      Object.assign(of(after, 'hero').values, { white: 3, actions: 2 })
+      Object.assign(of(after, 'ally').values, { white: 3 })
+      expect(offered(after, 'hero')).not.toContain('crew-all-in')
+    })
+
+    it('leaves Mythic chips out of it', () => {
+      const state = crew({ mythic: 1 })
+      const after = take(state, 'hero', 'crew-all-in', { target: 'foe', rng: faces([2, 20]) })
+      expect(value(after, 'ally', 'mythic')).toBe(1)
+    })
   })
 
   it('takes loot from the pot when the villain is beaten', () => {
@@ -356,64 +409,84 @@ describe('chips (§6.7)', () => {
 })
 
 describe('Dread (§6.8)', () => {
-  const with3 = (state: BattleState) => setValue(engine, state, openSpace, null, 'dread', 3, faces()).state
+  const strong = { hero: { grit: 100, maxGrit: 100 } }
   const gambled = (d20: number, ...dice: [number, number][]) => {
-    const state = take(with3(fight('foe', { hero: { grit: 100, maxGrit: 100 } })), 'foe', 'gamble')
+    const state = take(withPot(fight('foe', strong), 3), 'foe', 'gamble')
     return take(state, 'foe', 'foe-attack', { target: 'hero', rng: faces([d20, 20], ...dice) })
   }
 
   it('keeps a gambled chip on a Strong hit, returns it on a hit, and gives it up on a miss', () => {
-    expect(gambled(2, [1, 4], [1, 4]).game.dread).toBe(3)
-    expect(gambled(10, [1, 4], [1, 4]).game.dread).toBe(2)
+    expect(pot(gambled(2, [1, 4], [1, 4]))).toEqual([3, 0, 0])
+    expect(pot(gambled(10, [1, 4], [1, 4]))).toEqual([2, 0, 0])
     // A natural 20 on the dodge takes the chip, and Stokes one of its own as a Strong success.
     const missed = gambled(20)
-    expect([missed.game.dread, value(missed, 'hero', 'white')]).toEqual([2, 2])
+    expect([pot(missed), value(missed, 'hero', 'white')]).toEqual([[2, 0, 0], 2])
   })
 
-  const reds = (d20: number, answers: Answer[] = [], ...dice: [number, number][]) => {
-    const state = setValue(engine, fight('foe', { hero: { grit: 100, maxGrit: 100 } }), openSpace, null, 'dread', 5, faces()).state
-    return take(take(state, 'foe', 'gamble-red'), 'foe', 'foe-attack', { target: 'hero', rng: faces([d20, 20], ...dice), answers })
-  }
+  const reds = (d20: number, answers: Answer[] = [], ...dice: [number, number][]) =>
+    take(take(withPot(fight('foe', strong), 0, 1, 1), 'foe', 'gamble-red'), 'foe', 'foe-attack', { target: 'hero', rng: faces([d20, 20], ...dice), answers })
 
   it('doubles a hit on a red gamble, triples a critical, and leaves a Glancing hit at half', () => {
     // A foe that deals 2d4, with both dice on 4: neither explodes.
     expect(value(reds(2, [], [4, 4], [4, 4]), 'hero', 'grit')).toBe(100 - 16)
     expect(value(reds(1, [], [4, 4], [4, 4]), 'hero', 'grit')).toBe(100 - 24)
     expect(value(reds(10, [], [4, 4], [4, 4]), 'hero', 'grit')).toBe(100 - 4)
-    expect(reds(2, [], [4, 4], [4, 4]).game.dread).toBe(5)
+    expect(pot(reds(2, [], [4, 4], [4, 4]))).toEqual([0, 1, 1])
     const missed = reds(20, ['keep'])
-    expect([missed.game.dread, value(missed, 'hero', 'red'), value(missed, 'foe', 'redGambled')]).toEqual([3, 1, false])
+    expect([pot(missed), value(missed, 'hero', 'red'), value(missed, 'foe', 'redGambled')]).toEqual([[0, 0, 1], 1, false])
+  })
+
+  it('gambles that very chip, never a better one', () => {
+    expect(offered(withPot(fight('foe'), 0, 1, 1), 'foe')).not.toContain('gamble')
+    expect(offered(withPot(fight('foe'), 9, 0, 1), 'foe')).not.toContain('gamble-red')
   })
 
   it('plays on in a fight saved before the red gamble and the blue chip were there', () => {
-    const state = fight('foe', { hero: { grit: 100, maxGrit: 100 } })
+    const state = fight('foe', strong)
     for (const k of ['redGambled', 'pressed']) delete state.entities[2]!.values[k]
     expect(value(take(state, 'foe', 'foe-attack', { target: 'hero', rng: faces([2, 20], [3, 4], [3, 4]) }), 'hero', 'grit')).toBe(94)
   })
 
-  it('asks the GM, after a miss, to spend 3 Dread for a hit', () => {
-    const pressed = (press: string, ...dice: [number, number][]) => {
-      const state = setValue(engine, fight('foe', { hero: { grit: 100, maxGrit: 100 } }), openSpace, null, 'dread', 4, faces()).state
-      return take(state, 'foe', 'foe-attack', { target: 'hero', rng: faces([19, 20], ...dice), answers: [press] })
-    }
+  it('asks the GM, after a miss, to spend a blue chip for a hit', () => {
+    const pressed = (press: string, ...dice: [number, number][]) =>
+      take(withPot(fight('foe', strong), 1, 0, 1), 'foe', 'foe-attack', { target: 'hero', rng: faces([19, 20], ...dice), answers: [press] })
     const hit = pressed('blue', [4, 4], [4, 4])
-    expect([hit.game.dread, value(hit, 'hero', 'grit')]).toEqual([1, 92])
+    expect([pot(hit), value(hit, 'hero', 'grit')]).toEqual([[1, 0, 0], 92])
     expect(value(hit, 'foe', 'pressed')).toBe(false)
     // The GM is asked, as the foe, never the character's player.
-    const state = setValue(engine, fight('foe'), openSpace, null, 'dread', 3, faces()).state
-    expect(asks(state, 'foe', 'foe-attack', { target: 'hero', rng: faces([19, 20]) })).toMatchObject({ entity: 'foe', options: ['keep', 'blue'] })
+    expect(asks(withPot(fight('foe'), 0, 0, 1), 'foe', 'foe-attack', { target: 'hero', rng: faces([19, 20]) })).toMatchObject({ entity: 'foe', options: ['keep', 'blue'] })
     const kept = pressed('keep')
-    expect([kept.game.dread, value(kept, 'hero', 'grit')]).toEqual([4, 100])
+    expect([pot(kept), value(kept, 'hero', 'grit')]).toEqual([[1, 0, 1], 100])
+    // Reds and whites worth as much aren't a blue: nobody is asked.
+    expect(asks(withPot(fight('foe', strong), 9, 9), 'foe', 'foe-attack', { target: 'hero', rng: faces([19, 20]) })).toBeUndefined()
   })
 
-  it('gains Dread from a fumble and from Backlash', () => {
-    expect(take(fight('hero'), 'hero', 'attack', { target: 'foe', rng: faces([1, 20]) }).game.dread).toBe(1)
+  it('gains a white chip from a fumble, or the nearest the bag has', () => {
+    const fumble = (state: BattleState) => take(state, 'hero', 'attack', { target: 'foe', rng: faces([1, 20]) })
+    const after = fumble(fight('hero'))
+    expect([pot(after), bag(after)]).toEqual([[1, 0, 0], [24, 15, 8]])
+    const noWhite = fight('hero')
+    noWhite.game.bagWhite = 0
+    expect(pot(fumble(noWhite))).toEqual([0, 1, 0])
+    const empty = fight('hero')
+    Object.assign(empty.game, { bagWhite: 0, bagRed: 0, bagBlue: 0 })
+    expect(pot(fumble(empty))).toEqual([0, 0, 0])
   })
 
-  it('spends Dread for a Peril, and offers nothing it can\'t pay for', () => {
+  it('spends the cheapest chip that covers a Peril, and offers nothing it can\'t pay for', () => {
     expect(offered(fight('foe'), 'foe')).not.toContain('add-peril')
-    const after = take(with3(fight('foe')), 'foe', 'add-peril', { target: 'hero' })
-    expect([after.game.dread, value(after, 'hero', 'perils')]).toEqual([2, 1])
+    const peril = (...chips: [number, number, number]) => take(withPot(fight('foe'), ...chips), 'foe', 'add-peril', { target: 'hero' })
+    const after = peril(1, 1, 1)
+    expect([pot(after), bag(after), value(after, 'hero', 'perils')]).toEqual([[0, 1, 1], [26, 15, 8], 1])
+    expect(pot(peril(0, 1, 1))).toEqual([0, 0, 1])
+    expect(pot(peril(0, 0, 1))).toEqual([0, 0, 0])
+  })
+
+  it('never offers an ability of a higher colour for any number of lower ones', () => {
+    const red = (...chips: [number, number, number]) => offered(withPot(fight('foe', { foeRow: 'pocketwarden' }), ...chips), 'foe')
+    expect(red(9, 0, 0)).not.toContain('pocket-a-hero')
+    expect(red(0, 1, 0)).toContain('pocket-a-hero')
+    expect(red(0, 0, 1)).toContain('pocket-a-hero')
   })
 })
 
@@ -441,7 +514,7 @@ describe('casting (§5)', () => {
 
   it('rolls Backlash on a fumble', () => {
     const state = take(caster(), 'hero', 'ember-bolt', { target: 'foe', rng: faces([1, 20], [2, 6]) })
-    expect([value(state, 'hero', 'ember'), state.game.dread]).toEqual([0, 1])
+    expect([value(state, 'hero', 'ember'), pot(state)]).toEqual([0, [1, 0, 0]])
   })
 
   it('pays once for a spell on a zone, and rolls against each foe in it', () => {
@@ -547,9 +620,8 @@ describe('the Pocketwarden (GM guide §3 and §5)', () => {
   })
 
   it('pockets a character, who climbs out', () => {
-    let state = setValue(engine, boss(), openSpace, null, 'dread', 2, faces()).state
-    state = take(state, 'foe', 'pocket-a-hero', { target: 'hero', rng: faces([2, 20]) })
-    expect(has(state, 'hero', 'pocketed')).toBe(true)
+    let state = take(withPot(boss(), 0, 1), 'foe', 'pocket-a-hero', { target: 'hero', rng: faces([2, 20]) })
+    expect([has(state, 'hero', 'pocketed'), pot(state)]).toEqual([true, [0, 0, 0]])
     state = emit(state, 'start-of-turn', 'hero')
     state.turn.active = 'hero'
     expect(offered(state, 'hero')).not.toContain('attack')

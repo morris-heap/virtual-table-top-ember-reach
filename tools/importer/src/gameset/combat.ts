@@ -68,6 +68,10 @@ export interface CombatDef {
   bag?: Record<string, string>
   pot?: Record<string, string>
   apart?: { held: string; pot: string }
+  /** What can be used once an adventure, by the live table's name for it (tokens.json), and the game flag that says it was. */
+  once?: Record<string, string>
+  /** Actions only whoever runs the table may set off, for anyone. */
+  gmActions?: string[]
   setup: SetupRule[]
   byHand: ByHandRule[]
   targetRolls?: { game: string; is: string; label: string }
@@ -108,7 +112,7 @@ export function checkCombat(file: unknown, context: CombatContext, say: Say): vo
   const list = (v: unknown, at: string): unknown[] => (Array.isArray(v) ? v : (say(at, 'is a list'), []))
   const text = (v: unknown, at: string) => { if (typeof v !== 'string' || !v) say(at, 'is text') }
 
-  keys('', file, ['sides', 'characters', 'foes', 'mirror', 'table', 'bag', 'pot', 'apart', 'setup', 'byHand', 'targetRolls', 'show', 'labels'])
+  keys('', file, ['sides', 'characters', 'foes', 'mirror', 'table', 'bag', 'pot', 'apart', 'once', 'gmActions', 'setup', 'byHand', 'targetRolls', 'show', 'labels'])
   const version = isObject(context.version) ? context.version : {}
   const tables = (isObject(version.tables) ? version.tables : {}) as Record<string, Obj>
   const gameProps = (isObject(version.properties) ? version.properties : {}) as Obj
@@ -180,6 +184,16 @@ export function checkCombat(file: unknown, context: CombatContext, say: Say): vo
     const a = object(file.apart, 'apart', ['held', 'pot'])
     game(a.held, 'apart.held')
     game(a.pot, 'apart.pot')
+  }
+  if (file.once !== undefined) {
+    for (const [what, name] of Object.entries(object(file.once, 'once', ['draw', 'crewAllIn']))) {
+      game(name, `once.${what}`)
+      if ((gameProps[String(name)] as Obj | undefined)?.type !== 'boolean') say(`once.${what}`, 'is a boolean')
+    }
+  }
+  if (file.gmActions !== undefined) {
+    const actions = isObject(version.actions) ? version.actions : {}
+    for (const action of list(file.gmActions, 'gmActions')) if (!Object.hasOwn(actions, String(action))) say('gmActions', `no action "${String(action)}" in the version`)
   }
   list(file.setup, 'setup').forEach((raw, n) => {
     const s = object(raw, `setup.${n}`, ['game', 'label', 'options'])

@@ -103,7 +103,7 @@
         "Skulk. Gains Hidden when in darkness."
       ],
       "dread": [
-        "(1) Scald Pot. Lobs a teapot of boiling tea at a zone. Every hero there dodges vs DC 12 or is Aflame."
+        "(white) Scald Pot. Lobs a teapot of boiling tea at a zone. Every hero there dodges vs DC 12 or is Aflame."
       ]
     },
     {
@@ -156,7 +156,7 @@
         "Pack. +2 damage if another Skiphound is next to the target."
       ],
       "dread": [
-        "(1) Last Bounce. A hit knocks the target Prone."
+        "(white) Last Bounce. A hit knocks the target Prone."
       ]
     },
     {
@@ -186,7 +186,7 @@
         "Fog-bodied. Takes half damage from non-magic weapons."
       ],
       "dread": [
-        "(1) Dread Wail. Every hero in Near range rolls Will vs Will DC 12 or becomes Frightened."
+        "(white) Dread Wail. Every hero in Near range rolls Will vs Will DC 12 or becomes Frightened."
       ]
     },
     {
@@ -213,7 +213,7 @@
         "Dirty Fighter. +1 damage against a hero who has a Peril."
       ],
       "dread": [
-        "(1) Salt Spray. A hero in reach dodges vs DC 12 or takes a Peril on their next Test."
+        "(white) Salt Spray. A hero in reach dodges vs DC 12 or takes a Peril on their next Test."
       ]
     },
     {
@@ -242,7 +242,7 @@
         "Riding the Current. Attacks at Far range without a Peril."
       ],
       "dread": [
-        "(1) Pin Down. A hit means the target cannot move on their next turn."
+        "(white) Pin Down. A hit means the target cannot move on their next turn."
       ]
     },
     {
@@ -269,7 +269,7 @@
         "Anvil Hide. A hero who hits it in melee takes 1 damage."
       ],
       "dread": [
-        "(1) Happy Landing. It falls up, then comes down hard: every hero in Near range dodges vs DC 12 or is knocked Prone."
+        "(white) Happy Landing. It falls up, then comes down hard: every hero in Near range dodges vs DC 12 or is knocked Prone."
       ]
     },
     {
@@ -323,7 +323,7 @@
         "Commander. Allied raiders get +1 damage."
       ],
       "dread": [
-        "(2) Parry. Cancel one hit against the admiral."
+        "(red) Parry. Cancel one hit against the admiral."
       ]
     },
     {
@@ -350,7 +350,7 @@
         "Sky-swimmer. It can't be knocked Prone."
       ],
       "dread": [
-        "(2) Falling Sail. Line attack. Dodge vs DC 14 or take 12 damage (half on a success at a cost)."
+        "(red) Falling Sail. Line attack. Dodge vs DC 14 or take 12 damage (half on a success at a cost)."
       ]
     },
     {
@@ -385,8 +385,8 @@
         "Clash. A hero who holds a Grudge against him can call one."
       ],
       "dread": [
-        "(2) Pocket It. Cancel one arrow or spell that hit him. He throws it back with his next attack.",
-        "(2) Pocket a hero. A hero in Reach dodges vs DC 13 or goes in. One at a time. No damage."
+        "(red) Pocket It. Cancel one arrow or spell that hit him. He throws it back with his next attack.",
+        "(red) Pocket a hero. A hero in Reach dodges vs DC 13 or goes in. One at a time. No damage."
       ]
     },
     {
@@ -441,7 +441,7 @@
         "Borrowed Plate. Reduce the first hit against it each round by 2."
       ],
       "dread": [
-        "(1) Claw Shove. The target dodges vs DC 13 or is knocked Prone."
+        "(white) Claw Shove. The target dodges vs DC 13 or is knocked Prone."
       ]
     },
     {
@@ -468,7 +468,7 @@
         "Ambush. It is Hidden while it looks like a puddle. Its first attack from hiding adds +2 to its Attack DC."
       ],
       "dread": [
-        "(1) Swallow. Grab a hero (escape DC 13). A held hero takes 3 damage at the start of each round."
+        "(white) Swallow. Grab a hero (escape DC 13). A held hero takes 3 damage at the start of each round."
       ]
     },
     {
@@ -496,7 +496,7 @@
         "Bent Air. Attacks against them from beyond Reach take a Peril."
       ],
       "dread": [
-        "(1) Twist of Fate. One hero rolls Will vs Will DC 13 or takes a Peril on all Tests until the end of the Will-Reader's next turn."
+        "(white) Twist of Fate. One hero rolls Will vs Will DC 13 or takes a Peril on all Tests until the end of the Will-Reader's next turn."
       ]
     },
     {
@@ -525,7 +525,7 @@
         "Reach Leak. At 0 Grit it is dispersed for the scene, not killed. It re-forms later unless a Flamekeeper casts Seal the Breach."
       ],
       "dread": [
-        "(1) Your Face, Late. It looks like one hero until it attacks or is hit."
+        "(white) Your Face, Late. It looks like one hero until it attacks or is hit."
       ]
     },
     {
@@ -553,7 +553,7 @@
         "Shelled. Immune to poison."
       ],
       "dread": [
-        "(2) Haul In. Pull a hero next to it and Grab them (escape DC 13). At the start of each round a held hero is dragged one zone toward deep water."
+        "(red) Haul In. Pull a hero next to it and Grab them (escape DC 13). At the start of each round a held hero is dragged one zone toward deep water."
       ]
     },
     {
@@ -582,8 +582,8 @@
         "Soulless. Immune to fear and poison."
       ],
       "dread": [
-        "(1) Call the Bell. Every hero rolls Will vs Will DC 14 or loses their next Action.",
-        "(2) Raise the Drowned. Summon 4 Afterwalkers."
+        "(white) Call the Bell. Every hero rolls Will vs Will DC 14 or loses their next Action.",
+        "(red) Raise the Drowned. Summon 4 Afterwalkers."
       ]
     },
     {
@@ -609,7 +609,7 @@
         "Swelling Hide. Reduce all damage against it by 1. Every hit makes it bigger."
       ],
       "dread": [
-        "(1) Bellyflop. Every hero in a zone dodges vs DC 14 or takes 6 damage."
+        "(white) Bellyflop. Every hero in a zone dodges vs DC 14 or takes 6 damage."
       ]
     },
     {
@@ -637,7 +637,7 @@
         "Stormcharged. A hero who hits it with a metal weapon takes 2 lightning damage."
       ],
       "dread": [
-        "(1) Thunderclap. Every hero in Near range dodges vs DC 14 or is Deafened until the end of the scene. Deafened is not defined in the rules yet: the GM rules on it."
+        "(white) Thunderclap. Every hero in Near range dodges vs DC 14 or is Deafened until the end of the scene. Deafened is not defined in the rules yet: the GM rules on it."
       ]
     },
     {
@@ -665,7 +665,7 @@
         "Rooted. Cannot be pushed or knocked prone."
       ],
       "dread": [
-        "(2) Grasping Roots. Every hero in a zone is Grabbed (escape DC 14)."
+        "(red) Grasping Roots. Every hero in a zone is Grabbed (escape DC 14)."
       ]
     },
     {
@@ -694,8 +694,8 @@
         "Shroud. Allies in Near range get +1 to their Defense."
       ],
       "dread": [
-        "(2) Litany of the Snuffed. Every hero rolls Will vs Will DC 14 or becomes Frightened.",
-        "(1) Smother Ward. Cancel one hit against an ally."
+        "(red) Litany of the Snuffed. Every hero rolls Will vs Will DC 14 or becomes Frightened.",
+        "(white) Smother Ward. Cancel one hit against an ally."
       ]
     },
     {
@@ -722,7 +722,7 @@
         "Burrower. It can come up under any zone in the scene."
       ],
       "dread": [
-        "(1) Pop Up. It surfaces next to a hero and attacks with +2 damage."
+        "(white) Pop Up. It surfaces next to a hero and attacks with +2 damage."
       ]
     },
     {
@@ -776,7 +776,7 @@
         "Relentless. When it drops, roll d6: on a 6 a lantern flares and it stands with 1 Grit."
       ],
       "dread": [
-        "(1) Cleave. A second hero next to the target takes half the damage."
+        "(white) Cleave. A second hero next to the target takes half the damage."
       ]
     },
     {
@@ -804,8 +804,8 @@
         "On the Beat. It can move before and after its attacks."
       ],
       "dread": [
-        "(1) Riposte. When a hero misses it by 5 or more, it attacks that hero at once.",
-        "(2) Disarm. A hero drops their weapon unless they dodge vs DC 15."
+        "(white) Riposte. When a hero misses it by 5 or more, it attacks that hero at once.",
+        "(red) Disarm. A hero drops their weapon unless they dodge vs DC 15."
       ]
     },
     {
@@ -833,7 +833,7 @@
         "Waking Quake. Below 20 Grit, everyone in Reach takes 3 damage each round."
       ],
       "dread": [
-        "(2) Shrug. Every hero in Near range dodges vs DC 15 or takes 12 damage (half on a success at a cost)."
+        "(red) Shrug. Every hero in Near range dodges vs DC 15 or takes 12 damage (half on a success at a cost)."
       ]
     },
     {
@@ -862,8 +862,8 @@
         "Immune to cold."
       ],
       "dread": [
-        "(2) Sky Tide. The current pours through: all heroes dodge vs DC 15 or are Knocked prone and swept one zone.",
-        "(1) Undertow. A hero is pulled one zone toward the Current-Singer."
+        "(red) Sky Tide. The current pours through: all heroes dodge vs DC 15 or are Knocked prone and swept one zone.",
+        "(white) Undertow. A hero is pulled one zone toward the Current-Singer."
       ]
     },
     {
@@ -892,7 +892,7 @@
         "Live Skin. A hero who hits it in melee takes 3 lightning damage."
       ],
       "dread": [
-        "(2) Forked Lightning. Cone attack. Dodge vs DC 16 or take 16 lightning damage and be knocked Prone (half and not Prone on a success at a cost)."
+        "(red) Forked Lightning. Cone attack. Dodge vs DC 16 or take 16 lightning damage and be knocked Prone (half and not Prone on a success at a cost)."
       ]
     },
     {
@@ -919,8 +919,8 @@
         "Seen It. It gets a Plunder on dodge Tests it makes against Attack DCs of 16 or less."
       ],
       "dread": [
-        "(2) The Ending. Every hero rolls Will vs Will DC 16 or loses their next Action.",
-        "(1) Saw That Coming. Send a spell back at its caster."
+        "(red) The Ending. Every hero rolls Will vs Will DC 16 or loses their next Action.",
+        "(white) Saw That Coming. Send a spell back at its caster."
       ]
     },
     {
@@ -949,8 +949,8 @@
         "Reach Leak. At 0 Grit it is dispersed for the scene, not killed. It re-forms later unless a Flamekeeper casts Seal the Breach."
       ],
       "dread": [
-        "(1) Call the Court. Summon 4 Will-Readers.",
-        "(2) Final Rule. Every hero dodges vs DC 16 or takes 14 damage (half on a success at a cost)."
+        "(white) Call the Court. Summon 4 Will-Readers.",
+        "(red) Final Rule. Every hero dodges vs DC 16 or takes 14 damage (half on a success at a cost)."
       ]
     },
     {
@@ -980,8 +980,8 @@
         "Soulless. Immune to fear and poison."
       ],
       "dread": [
-        "(1) Royal Command. One hero rolls Will vs Will DC 16 or attacks an ally.",
-        "(2) Grave Chill. Every hero takes 8 cold damage and a Peril on Grace Tests until the end of the scene."
+        "(white) Royal Command. One hero rolls Will vs Will DC 16 or attacks an ally.",
+        "(red) Grave Chill. Every hero takes 8 cold damage and a Peril on Grace Tests until the end of the scene."
       ]
     }
   ]

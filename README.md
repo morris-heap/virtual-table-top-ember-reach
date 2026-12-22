@@ -7,7 +7,7 @@ A fantasy tabletop roleplaying game in the classic dungeon-crawl structure:
 a Game Master (the **Warden of Tales**, or just GM) runs the world, 3–5 players run heroes,
 and the group explores ruins, fights monsters, and levels up over a campaign.
 
-**Status:** v0.34 rules. The app still follows v0.9. Nothing has been playtested yet; the [v0.32 playtest packet](playtest/v0.32/README.md) is ready.
+**Status:** v0.35 rules. The app still follows v0.9. Nothing has been playtested yet; the [v0.32 playtest packet](playtest/v0.32/README.md) is ready.
 
 ## The pitch
 
@@ -74,6 +74,8 @@ who can carry light into the dark and bring treasure back.
 - **v0.31:** the Ember deck sets turns, face-card combos, chips are personal Heat with bets, Mythic chips and All in,
   damage dice that explode on a gamble, doubled criticals, and two GM styles (rules written, and the
   [combat simulator](tools/combat-sim/README.md) plays them; the [v0.32 playtest packet](playtest/v0.32/README.md) teaches them; `/data` and app to follow).
+- **v0.35:** Dread is real chips that everyone can see, one chip pays for one thing by its colour, and the crew can go all in
+  together once an adventure.
 - **v0.34:** the GM gambles a chip by its colour, and a player who dodges wins that chip.
 - **v0.33:** on a hex map one creature fits a hex, Reach is the next hex, and the other range bands move out one.
 - **v0.32:** every foe acts once a round, and a foe group's extra cards buy bonus attacks; a Hard encounter costs

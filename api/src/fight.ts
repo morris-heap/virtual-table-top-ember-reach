@@ -12,7 +12,7 @@ import type { Enemy, Scene } from './adventure.ts'
 import { liveDefinition, type LiveValue } from './live-props.ts'
 import { maximaOf, type CharacterLive, type LiveState } from './live.ts'
 import { fail, obj, type CharacterSheet } from './sheet.ts'
-import { addCounts, bagLeft, emptyPot, tokensDefinition, type Counts, type Pot } from './tokens.ts'
+import { addCounts, bagLeft, emptyPot, potHolds, tokensDefinition, type Counts, type Once, type Pot } from './tokens.ts'
 
 export { FightError, RuleError }
 export type { Fight }
@@ -131,14 +131,16 @@ function tableNow(state: LiveState, gameSet: string) {
   const tokens = tokensDefinition(gameSet)
   const pot = state.pot ?? emptyPot()
   const held = tokens ? Object.values(state.characters).map(c => c.values[tokens.prop.id] as Counts) : []
-  const lost = tokens ? Object.values(pot.lost).reduce((sum, l) => addCounts(sum, l), {} as Counts) : {}
+  // A pot of tokens is the table's own value; beside a number, it is what the characters lost into it.
+  const holds = tokens ? potHolds(tokens.pot ? state.table[tokens.pot.id] as number | Counts : 0, pot) : []
   const apart = tokens?.prop.apart?.id
   return {
     live: state.table,
-    bag: tokens ? bagLeft(tokens, [...held, ...Object.values(pot.lost)]) : {},
-    pot: lost,
+    bag: tokens ? bagLeft(tokens, [...held, ...holds]) : {},
+    pot: holds.reduce((sum, l) => addCounts(sum, l), {} as Counts),
     apartHeld: apart ? held.reduce((n, h) => n + (h?.[apart] ?? 0), 0) : 0,
     apartPot: pot.apart,
+    used: pot.used ?? [],
   }
 }
 
@@ -180,11 +182,17 @@ function mirror(rules: FightRules, fight: Fight, state: LiveState, gameSet: stri
   const tokens = tokensDefinition(gameSet)
   const pick = (s: Record<string, CharacterLive>) =>
     Object.fromEntries(Object.entries(s).map(([id, c]) => [id, (tokens ? c.values[tokens.prop.id] : {}) as Counts]))
+  const potIn = tokens?.pot?.type === 'tokens' ? tokens.pot.id : undefined
+  const before = state.pot ?? emptyPot()
+  const settled = !tokens ? undefined : potIn !== undefined ? { ...before, apart: out.apartPot }
+    : { ...settlePot(before, out.pot, out.apartPot, pick(state.characters), pick(characters)), ...(before.used ? { used: before.used } : {}) }
+  // What the fight can use once an adventure stays used at the table.
+  const used = [...new Set([...before.used ?? [], ...out.used as Once[]])]
   return {
     ...state,
     characters,
-    table: { ...state.table, ...out.table },
-    ...(tokens ? { pot: settlePot(state.pot ?? emptyPot(), out.pot, out.apartPot, pick(state.characters), pick(characters)) } : {}),
+    table: { ...state.table, ...out.table, ...(potIn !== undefined ? { [potIn]: { ...state.table[potIn] as Counts, ...out.pot } } : {}) },
+    ...(settled ? { pot: { ...settled, ...(used.length ? { used } : {}) } } : {}),
     fight,
   }
 }

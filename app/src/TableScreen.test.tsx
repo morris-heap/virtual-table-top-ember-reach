@@ -117,11 +117,13 @@ describe('who gets what', () => {
     expect(screen.getByRole('combobox', { name: 'On the stage' })).toBeVisible()
   })
 
-  it('keeps your tokens along the bottom outside a fight, and gives none to someone with no character', async () => {
+  it('keeps your tokens along the bottom outside a fight, and shows someone with no character only the GM’s', async () => {
     const { container } = await open(game('player'), live())
     expect(container.querySelector('.ts-bottom')).toHaveTextContent(tokens.colours[0].label)
     cleanup()
-    expect((await open(game('gm'), live())).container.querySelector('.ts-bottom')).toBeNull()
+    const gm = (await open(game('gm'), live())).container.querySelector('.ts-bottom')
+    expect(gm?.querySelectorAll('.stacks')).toHaveLength(1)
+    expect(gm?.querySelector('.stacks.pot')).not.toBeNull()
   })
 
   it('moves members, invites and Delete Game to the settings', async () => {

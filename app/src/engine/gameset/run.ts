@@ -182,6 +182,12 @@ export class Run {
       case 'floor': return Math.floor(nums()[0]!)
       case 'ceil': return Math.ceil(nums()[0]!)
       case 'abs': return Math.abs(nums()[0]!)
+      // lowest(value): the least of a value among the Entities in play on this one's Side, itself included.
+      case 'lowest': {
+        const side = this.prop(ctx.self, 'side')
+        const on = this.state.entities.filter((e) => e.inPlay && this.prop(e, 'side') === side)
+        return Math.min(...on.map((e) => Number(this.walk(args[0]!, { self: e, locals: new Map() }))))
+      }
       case 'if': return this.walk(args[0]!, ctx) ? this.walk(args[1]!, ctx) as Value : this.walk(args[2]!, ctx) as Value
       case 'has': {
         const [first, second] = args

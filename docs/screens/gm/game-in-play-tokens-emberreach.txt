@@ -17,7 +17,7 @@
   - link "Game settings":
     - /url: /games/00000000-0000-4000-8000-000000000009/settings
   - button "Morgan Vale"
-  - group "Turn": "Your move Round 1 · Dread: 1 · GM style: Storyteller: characters dodge"
+  - group "Turn": "Your move Round 1 · GM style: Storyteller: characters dodge"
   - region "Stage":
     - combobox "On the stage":
       - option "Nothing"
@@ -76,20 +76,22 @@
   - group "Your sleeve": Empty
   - group "Your Dread":
     - text: Dread
-    - 'button "Dread: 1" [expanded]'
+    - 'button "White: 1" [expanded]'
+    - 'button "Red: 1"'
+    - 'button "Blue: 0"'
     - group "Dread actions":
       - paragraph:
-        - text: Dread
-        - button "Lower Dread": −
+        - text: "Dread: white"
+        - button "Lower Dread white": −
         - text: "1"
-        - button "Raise Dread": +
+        - button "Raise Dread white": +
         - button "Close": ×
       - paragraph:
         - text: Gamble on a foe's attack
         - combobox "Gamble on a foe's attack":
-          - 'option "White: 1 Dread" [selected]'
-          - 'option "Red: 2 Dread"'
-          - 'option "Blue: 3 Dread"'
+          - option "White" [selected]
+          - option "Red"
+          - option "Blue"
         - 'combobox "Gamble on a foe''s attack: target"':
           - 'option "Target: no one" [selected]'
           - 'option "Target: Bram Ashguard"'
@@ -98,8 +100,31 @@
         - button "Foe missed"
         - text: The attack's damage dice explode. If the foe misses, the targeted character wins this chip.
       - paragraph:
+        - combobox "Dread":
+          - 'option "White: Add a Peril to a character''s Test" [selected]'
+          - 'option "White: Use a foe''s Dread (white) ability"'
+          - 'option "Red: Use a foe''s Dread (red) ability"'
+          - 'option "Red: Bring in reinforcements"'
+          - 'option "Red: A villain takes a hostage"'
+          - 'option "Blue: A Boss takes an extra turn"'
+        - button "Spend"
+      - paragraph:
+        - button "Gain a white (Fumble, or a Success at a cost)"
+        - button "Gain a red (Backlash Scar)"
+      - paragraph:
+        - combobox "Award a random chip":
+          - option "Bram Ashguard" [selected]
+        - button "Award a random chip"
+        - button "Award the GM a random chip"
+      - paragraph:
+        - 'combobox "Crew all in: who attacks"':
+          - option "Bram Ashguard attacks" [selected]
+        - 'button "Crew all in: hit"'
+        - 'button "Crew all in: miss"'
+        - text: "Once per adventure: everyone pushes in every chip on one attack. On a hit add +1 exploding damage die per chip, never doubled. On a miss the GM takes them all."
+      - paragraph:
         - button "Start a session"
-        - 'button "Villain beaten: win the pot" [disabled]'
+        - 'button "Villain beaten: win every chip the GM holds"'
   - group "Your hand":
     - combobox "Whose cards":
       - option "Bloatmice 1, Bloatmice 2"

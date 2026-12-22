@@ -1,4 +1,4 @@
-# Emberreach — GM Guide (v0.11)
+# Emberreach — GM Guide (v0.12)
 
 ## 1. The GM's job
 
@@ -7,14 +7,14 @@
 - **Pick your style for each Game** (core rules §6.5). As a **Storyteller** you roll nothing: foes have fixed numbers,
   heroes roll against them, and a foe's hand Test is rolled by the app or any player. As a **Dice-rolling GM** you roll
   your foes' hands and attacks, d20 + (Attack DC − 10) vs a hero's Defense (12 + Dodge). The odds are the same.
-  Either way, spend your attention on narration, on your foes' cards, and on your **Dread** pot.
+  Either way, spend your attention on narration, on your foes' cards, and on your chips, your **Dread** (core rules §6.8).
 - **Complications, not dead ends.** When a hero succeeds at a cost or fails, change the situation:
   an alarm, a broken tool, a new threat, a hard choice.
 
 ### 1.1 Complication ideas
 
 Lose time · lose gear · make noise · split the party · reveal the wrong thing ·
-make an enemy · hurt yourself (1d6) · give the GM 1 Dread · a foe appears · the ground gives way
+make an enemy · hurt yourself (1d6) · give the GM a white Dread chip · a foe appears · the ground gives way
 
 ---
 
@@ -33,7 +33,7 @@ Resolve  X   (spells that target Resolve roll vs this; if not listed, use Defens
 Moves    X zones
 Attributes  Might, Grace, Wits, Lore, Spirit, Presence (Wits sets the hand, core rules §6.1)
 Traits   passive abilities
-Dread    abilities that cost the GM's Dread
+Dread    abilities that cost the GM a chip: (white) or (red). A higher colour can pay, and two chips never add up
 ```
 
 **A foe that becomes an ally** (core rules §6.10) keeps its block. The player it is attached to rolls for it, with
@@ -46,7 +46,7 @@ each DC as a bonus of DC − 10, and it acts on that hero's turn. Its Dread abil
 | **Minion** | 1 hit | Act in groups of 3–6 as a single **swarm** that draws 1 card and makes one attack per round |
 | **Standard** | 8–20 | One attack per turn. All identical foes are one group with one hand; each foe takes one turn a round, and each card after the first gives the group one bonus attack (core rules §6.1) |
 | **Elite** | 25–45 | Two attacks per turn, or one attack plus a Dread ability. A lone Elite is a group of one: one turn a round, plus a bonus attack for each extra card |
-| **Boss** | 60+ | Draws its hand plus 1 card for every two heroes, rounded up, with no 3-card limit (core rules §6.1); 3 Dread adds a turn at the end of the round (§6.8). New phase at half Grit, at once and without using a turn |
+| **Boss** | 60+ | Draws its hand plus 1 card for every two heroes, rounded up, with no 3-card limit (core rules §6.1); a blue Dread chip adds a turn at the end of the round (§6.8). New phase at half Grit, at once and without using a turn |
 
 **Attributes.** A foe's highest Attribute depends on its tier: **Minion +1, Standard +2, Elite +3, Boss +4**. Its
 lowest is −1. An NPC uses the Standard cap. A foe or NPC with none listed uses 0. **Wits matters most:** a group's hand
@@ -97,7 +97,7 @@ a Success at a cost *(provisional)*.
 **Bosses.** A Boss is the whole encounter (§4).
 
 - **Turns.** A Boss draws its hand, plus **1 card for every two heroes** (round up). It ignores the 3-card limit and
-  takes a full turn on every card. Spend **3 Dread** to give it one more turn at the end of the round (core rules §6.1,
+  takes a full turn on every card. Spend a **blue Dread chip** to give it one more turn at the end of the round (core rules §6.1,
   §6.8).
 - **Phases.** At **half Grit** the Boss enters a new phase: it transforms, changes the battlefield, or reveals its Spark.
   The change happens **at once** and uses no turn. It gains no Grit unless its block says so, and it changes phase
@@ -138,7 +138,7 @@ Defense 10 · Grit 1 each · Attack DC 11, 1d4 + 1 damage (one attack per swarm)
 Defense 12 · Grit 9 · Attack DC 12, 2d4 damage (spoon-handled spear) · Moves 2
 *Attributes:* Might 0 · Grace +2 · Wits +1 · Lore −1 · Spirit −1 · Presence 0
 *Traits:* **Skulk.** Gains Hidden when in darkness.
-*Dread (1):* **Scald Pot.** Lobs a teapot of boiling tea at a zone. Every hero there dodges vs DC 12 or is **Aflame**.
+*Dread (white):* **Scald Pot.** Lobs a teapot of boiling tea at a zone. Every hero there dodges vs DC 12 or is **Aflame**.
 
 **Unwoken Sentry** (Standard, Soulless) — an automaton the Reach never gave a soul
 Defense 14 · Grit 14 · Attack DC 12, 2d4 + 1 damage · Moves 1
@@ -150,26 +150,26 @@ thunder effects.
 Defense 12 · Grit 10 · Attack DC 12, 2d4 damage · Moves 3
 *Attributes:* Might 0 · Grace +2 · Wits +1 · Lore −1 · Spirit 0 · Presence −1
 *Traits:* **Pack.** +2 damage if another Skiphound is next to the target.
-*Dread (1):* **Last Bounce.** A hit knocks the target Prone.
+*Dread (white):* **Last Bounce.** A hit knocks the target Prone.
 
 **Mistmimic** (Standard, Reach Leak, Soulless) — fog that takes the shape of the last thing it saw
 Defense 13 · Grit 12 · Attack DC 13, 2d4 cold damage · Will DC 12 · Moves 2, flies
 *Attributes:* Might −1 · Grace +1 · Wits +1 · Lore 0 · Spirit +1 · Presence +2
 *Traits:* **Reach Leak.** At 0 Grit it is dispersed for the scene, not killed. It re-forms later unless a Flamekeeper
 casts *Seal the Breach*. **Fog-bodied.** Takes half damage from non-magic weapons.
-*Dread (1):* **Dread Wail.** Every hero in Near range rolls Will vs Will DC 12 or becomes Frightened.
+*Dread (white):* **Dread Wail.** Every hero in Near range rolls Will vs Will DC 12 or becomes Frightened.
 
 **Paper Admiral** (Elite) — a raider in a huge hat folded from stolen, out-of-date charts
 Defense 14 · Grit 30 · Attack DC 13, 2d6 damage ×2 · Moves 2
 *Attributes:* Might 0 · Grace +2 · Wits +3 · Lore +1 · Spirit 0 · Presence +2
 *Traits:* **Commander.** Allied raiders get +1 damage.
-*Dread (2):* **Parry.** Cancel one hit against the admiral.
+*Dread (red):* **Parry.** Cancel one hit against the admiral.
 
 **Gale Ray** (Elite) — a manta ray that swims the sky currents and dives like a falling sail
 Defense 14 · Grit 40 · Attack DC 14, 2d6 + 1 sting + 1d4 + 2 · Moves 2, flies
 *Attributes:* Might +2 · Grace +3 · Wits +1 · Lore −1 · Spirit 0 · Presence 0
 *Traits:* **Sky-swimmer.** It can't be knocked Prone.
-*Dread (2):* **Falling Sail.** Line attack. Dodge vs DC 14 or take 2d8 + 3 damage (half on a success at a cost).
+*Dread (red):* **Falling Sail.** Line attack. Dodge vs DC 14 or take 2d8 + 3 damage (half on a success at a cost).
 
 **The Pocketwarden** (Boss, level 1–2 party; a Flamekeeper and Ember-bearer with a broken Oath)
 Defense 14 · Grit 105 · Attack DC 13, 2d8 + 2 damage · Will DC 13 · Moves 2
@@ -196,8 +196,9 @@ Defense 14 · Grit 105 · Attack DC 13, 2d8 + 2 damage · Will DC 13 · Moves 2
   rummage (Wits Test, DC 12) for something useful the GM chooses: a rope, a lantern, a goat.
 - **Clash.** As an Ember-bearer he can be Clashed (core rules §6.13) by a hero who holds a Grudge against him.
 
-*Dread (2):* **Pocket It.** Cancel one arrow or spell that hit him. He throws it back with his next attack.
-*Dread (2):* **Pocket a hero.** A hero in Reach dodges vs DC 13 or goes in. One at a time.
+*Dread (red):* **Pocket It.** Cancel one arrow or spell that hit him. He throws it back with his next attack.
+It can't stop a crew all in (core rules §6.7).
+*Dread (red):* **Pocket a hero.** A hero in Reach dodges vs DC 13 or goes in. One at a time.
 
 ---
 
