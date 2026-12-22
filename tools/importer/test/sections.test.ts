@@ -59,7 +59,7 @@ describe('every section', () => {
 
   describe.each(SECTIONS)('%s', (name) => {
     it('can\'t be renamed', () => {
-      expect(check(change(full, (d) => { d[`${name}s`] = d[name]; delete d[name] })).join('\n')).toContain(`unknown key "${name}s"`)
+      expect(check(change(full, (d) => { d[`${name}-x`] = d[name]; delete d[name] })).join('\n')).toContain(`unknown key "${name}-x"`)
     })
 
     it('can\'t be removed by a patch', () => {
@@ -93,6 +93,7 @@ describe('what is in a section', () => {
     ['tokens on a map the app can\'t measure', (d) => { d.map.pieces.ranges = 'far' }, /map: pieces: ranges must be a list/],
     ['a live property of no known type', (d) => { d.character.live.properties[0].type = 'mood' }, /character: .*unknown type mood/],
     ['a live property held to a maximum the sheet hasn\'t got', (d) => { d.character.live.properties[0].max = 'luck' }, /the sheet has no maximum "luck"/],
+    ['a die the app can\'t draw in the tray', (d) => { d.table.dice = ['d7'] }, /table: .*"d7" is not one of/],
     ['live tokens with no tokens section', (d) => { delete d.tokens }, /tokens: is missing: a live property holds tokens/],
     ['a sheet formula that names nothing', (d) => { d.sheet.maxima[Object.keys(d.sheet.maxima)[0]!] = 'luck + 1' }, /sheet: .*luck/],
     ['a screen that shows no such field', (d) => { d.screen.marks.field = 'luck' }, /screen: .*names luck/],

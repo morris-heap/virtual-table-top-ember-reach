@@ -1,6 +1,6 @@
 /**
  * What is in a version's sections (VTTER-285): the map, the character record, the adventure rules, the sheet and its
- * screen, the roller, the library, migrations, tokens, fights and what the GameSet says about itself. Wherever the app or
+ * screen, the roller, the library, migrations, tokens, fights, the table screen's dice and what the GameSet says about itself. Wherever the app or
  * the API reads a section with checks of its own, this runs that same reader, so the check refuses exactly what they
  * would. `npm run gameset -- check` and `publish` run it. It isn't part of checkDefinition, which the app loads and the
  * readers import from. Nothing here names any one game.
@@ -12,6 +12,7 @@ import { readSheetRules } from '../../../../app/src/engine/sheetScreen.ts'
 import { readSettingsDefinition, type GameSetting } from '../../../../api/src/game-settings.ts'
 import { readLiveDefinition, type LiveDefinition } from '../../../../api/src/live-props.ts'
 import { readSheetDefinition, type SheetDefinition } from '../../../../api/src/sheet-definition.ts'
+import { readTableDice } from '../../../../api/src/free-throws.ts'
 import { readTokens, type TokensDef } from '../../../../api/src/tokens.ts'
 import adventureData from '../../../../data/adventure.json' with { type: 'json' }
 import { checkCombat } from './combat.ts'
@@ -249,6 +250,12 @@ export function checkSections(def: GameSetDefinition): string[] {
     if (about.landing !== undefined && problems.length === before) {
       for (const problem of landingProblems(about.landing as LandingDef, rollerDef)) say('about.landing', problem)
     }
+  }
+
+  const table = part('table')
+  if (table) {
+    shape({ dice: any })(table, 'table', say)
+    using('table', () => readTableDice(table))
   }
 
   if (part('adventure')) adventure(part('adventure')!, say)

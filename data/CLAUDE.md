@@ -54,6 +54,8 @@ Machine-readable game numbers used by the app and API (`core.json`, `character.j
   for `card-hands` the deck, draw, sleeves, shared hands and hand rules, under the version file's own keys. The table
   engine takes the turn order from it, never from the GameSet's id, and a GameSet needn't have one.
   `npm run gameset -- check` holds it to the version checks.
+- **`table.json`** (VTTER-266) is what the game puts on the table screen: `dice`, the kinds in the tray members throw freely. Leave it out
+  and a Game has no tray.
 - **`combat.json`** (VTTER-36, [ADR 0020](../docs/adr/0020-fights-on-the-live-table.md)) is how a Game's characters and an
   adventure's foes become a fight the table engine runs in the API. It covers how a sheet
   and a stat block fill a row, which live values follow which Entity values, the setup, what the GM sets by hand, when an

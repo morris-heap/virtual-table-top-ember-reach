@@ -3,7 +3,7 @@ import { faceToValue, MAX_PHYSICAL_DICE, percentile } from './dicePool'
 import { rotate } from './diceReading'
 import type { RollView } from './gameset/fight'
 import { dot, solidFor, type SolidKind } from './polyhedra'
-import { faceTurn, freshRolls, stageDice } from './sharedDice'
+import { faceTurn, freshRolls, stageDice, heldDice, matchHeld } from './sharedDice'
 
 const roll = (n: number, sides = 20, faces = [7]): RollView => ({ n, who: 'Ana', label: '', sides, dice: faces.map(face => ({ face, wave: 0 })), total: 0 })
 const ids = (rolls: RollView[]) => rolls.map(r => r.n)
@@ -59,5 +59,22 @@ describe('faceTurn', () => {
         expect(Math.min(...solid.vertices.map(w => Math.hypot(w[0] - to[0], w[1] - to[1], w[2] - to[2])))).toBeLessThan(1e-6)
       }
     }
+  })
+})
+
+describe('dice thrown by hand', () => {
+  const rolls = (dice: { face: number; wave: number }[], sides = 6, look?: string) =>
+    ({ n: 1, who: '', label: '', sides, dice, total: 0, ...(look ? { look } : {}) })
+
+  it('gives each held die one of the result, and throws the rest after', () => {
+    const held = heldDice([{ sides: 20, count: 1 }, { sides: 6, count: 1, look: 'hot' }, { sides: 6, count: 1 }, { sides: 8, count: 1 }])
+    const result = stageDice([rolls([{ face: 3, wave: 0 }]), rolls([{ face: 6, wave: 0 }, { face: 2, wave: 1 }], 6, 'hot'), rolls([{ face: 17, wave: 0 }], 20)])
+    const { wanted, extra } = matchHeld(held, result)
+    expect(wanted.map(d => d?.face)).toEqual([17, 6, 3, undefined])
+    expect(extra.map(d => d.face)).toEqual([2])
+  })
+
+  it('holds a d100 as its two dice', () => {
+    expect(heldDice([{ sides: 100, count: 1 }]).map(d => d.role)).toEqual(['tens', 'units'])
   })
 })

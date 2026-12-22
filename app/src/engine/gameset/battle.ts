@@ -4,7 +4,7 @@
 
 import { type ActionDef, type Engine, gameDecl, rowOf } from './load.ts'
 import { type Ctx, Pause, Run, RuleError } from './run.ts'
-import type { ActionRequest, Answer, BattleState, Entity, Local, Outcome, Rng, Space, Value } from './types.ts'
+import type { ActionRequest, Answer, BattleState, ByHand, Entity, Local, Outcome, Rng, Space, Value } from './types.ts'
 
 /** Records every draw of an RNG, replaying `replay` first, so a request paused for an answer reruns exactly. */
 export function tape(base: Rng, replay: number[] = []): { rng: Rng; draws: number[] } {
@@ -42,14 +42,14 @@ export function newBattle(engine: Engine, placements: Placement[], sides: string
 }
 
 /** Runs `work` on a copy of the state. A question pauses it, and the state is left as it was. */
-export function attempt(engine: Engine, state: BattleState, space: Space, rng: Rng, answers: Answer[], work: (run: Run) => void): Outcome {
+export function attempt(engine: Engine, state: BattleState, space: Space, rng: Rng, answers: Answer[], work: (run: Run) => void, hand?: ByHand): Outcome {
   const recorded = tape(rng)
-  const run = new Run(engine, state, space, recorded.rng, answers)
+  const run = new Run(engine, state, space, recorded.rng, answers, hand)
   try {
     work(run)
     run.settle()
   } catch (error) {
-    if (error instanceof Pause) return { state, pending: error.question, draws: recorded.draws }
+    if (error instanceof Pause) return { state, pending: error.question, draws: recorded.draws, log: run.state.log.slice(state.log.length) }
     throw error
   }
   return { state: run.state }
@@ -341,7 +341,7 @@ export function offers(engine: Engine, state: BattleState, space: Space, entity:
 }
 
 /** Takes an action: checks it is offered, pays its cost, counts its limit, and runs it. */
-export function act(engine: Engine, state: BattleState, space: Space, request: ActionRequest, rng: Rng, answers: Answer[] = []): Outcome {
+export function act(engine: Engine, state: BattleState, space: Space, request: ActionRequest, rng: Rng, answers: Answer[] = [], hand?: ByHand): Outcome {
   return attempt(engine, state, space, rng, answers, (run) => {
     const offer = offersIn(run, request.entity).find((o) => o.action === request.action && o.row === request.row)
     if (!offer) throw new RuleError(`${request.action} isn't possible now`)
@@ -381,7 +381,7 @@ export function act(engine: Engine, state: BattleState, space: Space, request: A
       perform(ctx)
     }
     if (action.many?.then) run.applyEffect(action.many.then, { ...fresh(), amount: aimed.length })
-  })
+  }, hand)
 }
 
 /** A Property of an Entity as the rules see it now, its modifiers included. */

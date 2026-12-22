@@ -5,6 +5,7 @@
 // character's id, that starts from the sheet at its maximums. Every change is numbered (`rev`), and a change sent from an
 // older number is refused, so two people at the table can never overwrite each other unseen (ADR 0014, point 10).
 import { parseFightBody, type Fight, type FightBody } from './fight.ts'
+import { parseDice, type DiceRequest, type FreeThrow } from './free-throws.ts'
 import gameData from '../../data/game.json'
 import mapData from '../../data/map.json'
 import {
@@ -81,6 +82,8 @@ export interface LiveState {
   characters: Record<string, CharacterLive>
   /** The fight under way (VTTER-36, ADR 0020), run by the table engine. Absent when there is none. Never sent as it is: see `fightView`. */
   fight?: Fight
+  /** The newest dice thrown freely (VTTER-266), oldest first. Never sent as they are: see `throwsView`. */
+  throws?: FreeThrow[]
   lastChange: LiveChange | null
   updatedAt: string
 }
@@ -187,6 +190,8 @@ export type LiveChangeRequest =
   | { rev: number; kind: 'mark'; piece: string; mark: string; value: boolean | string | null }
   /** A fight change (VTTER-36): start or end one, or a request the table engine runs. */
   | { rev: number; kind: 'fight'; fight: FightBody }
+  /** Dice thrown freely (VTTER-266): which, never what they show. */
+  | { rev: number; kind: 'dice'; dice: DiceRequest }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 const SCENE_ID = /^[a-z0-9][a-z0-9-]{0,39}$/
@@ -214,9 +219,10 @@ export function parseLiveChange(body: unknown, gameSet: string = DEFAULT_GAMESET
   const def = liveDefinition(gameSet)
   const b = obj(body, 'body')
   const rev = int(b.rev, 'rev', 0, Number.MAX_SAFE_INTEGER)
-  const sent = (['table', 'character', 'stage', 'tokens', 'move', 'show', 'mark', 'person', 'fight'] as const).filter(k => b[k] !== undefined)
-  if (sent.length !== 1) fail('Send one of table, character, stage or tokens, a move, show or mark, a person to show, or a fight change')
+  const sent = (['table', 'character', 'stage', 'tokens', 'move', 'show', 'mark', 'person', 'fight', 'dice'] as const).filter(k => b[k] !== undefined)
+  if (sent.length !== 1) fail('Send one of table, character, stage or tokens, a move, show or mark, a person to show, a fight change, or dice to throw')
   if (sent[0] === 'fight') return { rev, kind: 'fight', fight: parseFightBody(b.fight) }
+  if (sent[0] === 'dice') return { rev, kind: 'dice', dice: parseDice(b.dice, gameSet) }
   if (sent[0] === 'table') return { rev, kind: 'table', set: parseSet(obj(b.table, 'table'), def.table, 'table') }
   if (sent[0] === 'tokens') return { rev, kind: 'tokens', tokens: parseTokenAction(obj(b.tokens, 'tokens'), gameSet) }
   if (sent[0] === 'move') {
@@ -340,6 +346,8 @@ export function describeChange(change: LiveChangeRequest, characterName?: string
   if (change.kind === 'move') return characterName ? `${characterName} moved` : 'The tokens on the map changed'
   if (change.kind === 'show' || change.kind === 'mark') return 'The tokens on the map changed'
   if (change.kind === 'fight') return 'The fight moved on'
+  // Never what they show: a throw may be the GM's alone.
+  if (change.kind === 'dice') return 'Dice were thrown'
   return `${characterName ?? 'A character'}: ${labels(def.character, change.set).join(', ')} changed`
 }
 

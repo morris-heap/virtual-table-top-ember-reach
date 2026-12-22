@@ -1,0 +1,4 @@
+{
+  "$comment": "What Fissionbreak puts on the table screen (VTTER-266): `dice` lists the kinds in the dice tray. Its rules roll only d6s and d10s.",
+  "dice": ["d6", "d10"]
+}

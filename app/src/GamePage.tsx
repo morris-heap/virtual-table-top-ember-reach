@@ -26,13 +26,16 @@ import FightTracker, { FightBar, FightMoves } from './FightTracker.tsx'
 import GameSettingFields, { GameSettingLines } from './GameSettingFields.tsx'
 import Hand, { HandPeek } from './Hand.tsx'
 import LiveTable, { MyLiveRow } from './LiveTable.tsx'
-import StageDice from './StageDice.tsx'
+import type { Picked } from '../../api/src/free-throws.ts'
+import StageDice, { type DiceInHand } from './StageDice.tsx'
+import TableDice from './TableDice.tsx'
 import TableScreen from './TableScreen.tsx'
 import { PotPeek, PotStack, TokenPeek, TokenStacks } from './TokenStacks.tsx'
 import TableLog from './TableLog.tsx'
 import PresenceDot from './PresenceDot.tsx'
 import Shell, { LoadState } from './Shell.tsx'
 import { useDiceMotion } from './useDiceMotion.ts'
+import { useHandThrows } from './useHandThrows.ts'
 import { useLoad } from './useLoad.ts'
 import { useLiveTable, type LiveTable as Live } from './useLiveTable.ts'
 import { NO_PORTRAITS, usePortraits, type Portraits } from './usePortraits.ts'
@@ -41,7 +44,6 @@ import { PLAYER_ID_EXAMPLE } from './product.ts'
 
 // The canvas is only needed once a map is on the stage, so it stays out of the Game page's own bundle.
 const StageMap = lazy(() => import('./maps/StageMap.tsx'))
-const DiceTray = lazy(() => import('./dice/DiceTray.tsx'))
 
 type Found = { kind: 'game'; game: Game } | { kind: 'outsider' }
 
@@ -105,10 +107,12 @@ export function AdventureBlock({ game, table, mapName }: { game: Game; table: Li
  * an image or slide deck (VTTER-223) fills the same space. Moving to a scene puts up that scene's map; the GM can put up
  * another of their maps, or none. The API sends each member the view they may see.
  */
-export function Stage({ game, table, maps, diceMotion = false, portraits = NO_PORTRAITS }: {
+export function Stage({ game, table, maps, diceMotion = false, hand = null, portraits = NO_PORTRAITS }: {
   game: Game; table: Live; maps: { id: string; name: string }[] | null
   /** Dice roll across it. */
   diceMotion?: boolean
+  /** The dice you are about to throw onto it. */
+  hand?: DiceInHand | null
   portraits?: Portraits
 }) {
   const stage = table.live?.stage
@@ -129,8 +133,12 @@ export function Stage({ game, table, maps, diceMotion = false, portraits = NO_PO
         ? <Suspense fallback={<p className="stage-empty muted">Loading the map…</p>}><StageMap gameId={game.id} rev={stage.rev} gm={isGm} pieces={table.live?.pieces} change={table.change} busy={table.busy} portraits={portraits} /></Suspense>
         : <p className="stage-empty muted">{stage ? 'Nothing is on the stage.' : 'Loading the table…'}</p>}
       <StageDice
-        fight={table.live ? table.live.fight ?? null : undefined} motion={diceMotion} busy={table.busy}
-        onShare={isGm && !game.solo ? rolls => void table.change({ fight: { do: 'share', rolls } }) : undefined}
+        fight={table.live ? table.live.fight ?? null : undefined} throws={table.live?.throws} motion={diceMotion} hand={hand} busy={table.busy}
+        onShare={isGm && !game.solo ? rolls => {
+          const inFight = rolls.filter(n => n >= 0)
+          if (inFight.length) void table.change({ fight: { do: 'share', rolls: inFight } })
+          for (const n of rolls) if (n < 0) void table.change({ dice: { share: -n } })
+        } : undefined}
       />
       {table.error && <p className="notice error stage-error" role="alert">{table.error}</p>}
     </section>
@@ -149,22 +157,43 @@ export function PlayView({ game, table, maps, onChange }: {
   const own = game.members.find(m => m.mine)?.character?.id
   const mapName = (mapId: string) => maps?.find(m => m.id === mapId)?.name
   const [diceMotion, setDiceMotion] = useDiceMotion()
+  const [byHand, setByHand] = useHandThrows()
+  // Dice from the tray to throw freely. Each time they are picked up is a throw of its own.
+  const [picked, setPicked] = useState<{ dice: Picked; n: number } | null>(null)
+  const w = fight?.waiting
+  const hand: DiceInHand | null = picked
+    ? {
+      key: `free ${picked.n}`, free: true, label: 'Your dice.',
+      dice: Object.entries(picked.dice).map(([kind, count]) => ({ sides: Number(kind.slice(1)), count })),
+      onThrow: async () => {
+        const took = await table.change({ dice: { throw: picked.dice } })
+        if (took) setPicked(null)
+        return took
+      },
+      onPutBack: () => setPicked(null),
+    }
+    : w?.kind === 'throw'
+      ? {
+        // The last roll's number tells this throw from the same dice thrown just before.
+        key: `fight ${fight!.rolls.at(-1)?.n} ${JSON.stringify(w.dice)}`, free: false, label: `${[w.entity, w.label].filter(Boolean).join(': ')}.`, dice: w.dice,
+        onThrow: () => table.change({ fight: { do: 'throw' } }),
+      }
+      : null
   return (
     <TableScreen
       top={fight && <FightBar view={fight} />}
-      stage={<Stage game={game} table={table} maps={maps} diceMotion={diceMotion} portraits={portraits} />}
+      stage={<Stage game={game} table={table} maps={maps} diceMotion={diceMotion} hand={hand} portraits={portraits} />}
+      clearStage={hand?.key}
       unread={unread}
       panels={{
         sheet: () => <><MyLiveRow game={game} table={table} /><MyCharacter game={game} onChange={onChange} /></>,
         chat: open => <TableLog gameId={game.id} isGm={isGm} tick={table.logTick} open={open} onUnread={setUnread} />,
-        dice: open => (
-          <>
-            <label className="check">
-              <input type="checkbox" checked={diceMotion} onChange={e => setDiceMotion(e.target.checked)} />
-              <span>Roll dice across the stage. Off, they show their faces at once.</span>
-            </label>
-            <Suspense fallback={<p className="muted">Loading the dice…</p>}><DiceTray active={open} /></Suspense>
-          </>
+        dice: () => table.live && (
+          <TableDice
+            gameSet={table.live.gameSet} busy={table.busy} motion={diceMotion} onMotion={setDiceMotion}
+            byHand={byHand} onByHand={setByHand} fights={table.live.fight !== undefined}
+            onRoll={dice => void table.change({ dice: { throw: dice } })} onPickUp={dice => setPicked(p => ({ dice, n: (p?.n ?? 0) + 1 }))}
+          />
         ),
         table: () => (
           <>
@@ -185,7 +214,7 @@ export function PlayView({ game, table, maps, onChange }: {
         content: (
           <>
             <Hand view={fight ?? null} table={table} own={own}>{has.tokens && <TokenStacks game={game} table={table} />}{has.pot && <PotStack game={game} table={table} />}</Hand>
-            {fight && <FightMoves view={fight} table={table} />}
+            {fight && <FightMoves view={fight} table={table} byHand={byHand && diceMotion} />}
           </>
         ),
       } : undefined}

@@ -148,7 +148,7 @@ function world({ socketUrl = SOCKET as string | null } = {}) {
     return { status: res.status, text, body: text ? JSON.parse(text) : null }
   }
   return {
-    call, states, tickets, nudges, characters, pointers, chosen, addGame, writeBacks, profiles,
+    call, games, states, tickets, nudges, characters, pointers, chosen, addGame, writeBacks, profiles,
     characterSaves: () => characterSaves, race: () => { raceOnNextSave = true },
     logLines: (id = G1) => entries(GM, id).map(e => e.text),
     fillLog: () => { logFull = true }, breakLog: () => { logBroken = true },
@@ -943,5 +943,55 @@ describe('tokens on the stage map', () => {
     const { rev } = (await t.view(GM)).body
     expect((await t.w.call('POST', `/games/${G1}/live/end`, GM, { rev })).status).toBe(200)
     expect(t.w.states.get(`${GM}/${G1}`)!.places).toEqual({})
+  })
+})
+
+describe('POST /games/:id/live: dice thrown freely (VTTER-266)', () => {
+  const post = (w: ReturnType<typeof world>, who: string, rev: number, dice: object) => w.call('POST', `/games/${G1}/live`, who, { rev, dice })
+  const throws = async (w: ReturnType<typeof world>, who: string) => (await w.call('GET', `/games/${G1}/live`, who)).body.throws
+
+  it('rolls here, shows every member the same faces and writes the throw in the log', async () => {
+    const w = world()
+    w.deps.live!.rng = () => 0.5
+    // What a page says they show is never read.
+    const r = await post(w, ANA, 0, { throw: { d6: 2 }, faces: [6, 6], total: 12 })
+    expect(r.status, r.text).toBe(200)
+    const rolls = [{ n: 1, who: 'Ash', label: '', sides: 6, dice: [{ face: 4, wave: 0 }, { face: 4, wave: 0 }], total: 8 }]
+    expect(await throws(w, ANA)).toEqual([{ n: 1, mine: true, total: 8, rolls }])
+    for (const who of [BEN, GM]) expect(await throws(w, who)).toEqual([{ n: 1, mine: false, total: 8, rolls }])
+    expect(w.logLines()).toEqual(['Ash: free roll, 2d6: 4, 4 = 8'])
+    expect(r.body.characters).toEqual((await w.call('GET', `/games/${G1}/live`, ANA)).body.characters)
+    for (const id of [GM, ANA, BEN]) expect(r.text).not.toContain(id)
+    expect((await post(w, EVE, 1, { throw: { d6: 1 } })).status).toBe(404)
+    expect((await post(w, ANA, 1, { throw: { d7: 1 } })).status).toBe(400)
+  })
+
+  it('keeps the GM\'s throw to the GM, with no word to the players, until the GM shows it', async () => {
+    const w = world()
+    w.deps.live!.rng = () => 0
+    expect((await post(w, GM, 0, { throw: { d20: 1 } })).body.throws).toMatchObject([{ n: 1, secret: true, mine: true }])
+    const ana = await w.call('GET', `/games/${G1}/live`, ANA)
+    expect(ana.body.throws).toEqual([])
+    expect(ana.body.lastChange.what).toBe('Dice were thrown')
+    expect(w.logLines()).toEqual([])
+    expect((await post(w, ANA, 1, { share: 1 })).status).toBe(403)
+    expect((await post(w, GM, 1, { share: 1 })).status).toBe(200)
+    expect(await throws(w, ANA)).toMatchObject([{ n: 1, total: 1, rolls: [{ who: 'The GM' }] }])
+    expect(w.logLines()).toEqual(['The GM: free roll, 1d20: 1'])
+    expect((await post(w, GM, 2, { share: 1 })).status).toBe(400)
+  })
+
+  it('keeps only the newest throws, through changes that have nothing to do with them', async () => {
+    const w = world()
+    for (let rev = 0; rev < 7; rev++) expect((await post(w, ANA, rev, { throw: { d6: 1 } })).status).toBe(200)
+    await w.call('POST', `/games/${G1}/live`, ANA, { rev: 7, character: { id: ANA_CHARACTER, set: { grit: 1 } } })
+    expect((await throws(w, BEN)).map((t: { n: number }) => t.n)).toEqual([3, 4, 5, 6, 7])
+  })
+
+  it('has no secrets from the one player of a solo Game', async () => {
+    const w = world()
+    w.games.set(G1, { ...w.games.get(G1)!, solo: true, memberIds: [GM] })
+    expect((await post(w, GM, 0, { throw: { d6: 1 } })).body.throws[0].secret).toBeUndefined()
+    expect(w.logLines()).toHaveLength(1)
   })
 })

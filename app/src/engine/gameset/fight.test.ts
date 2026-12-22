@@ -191,7 +191,8 @@ describe('what each member sees', () => {
  * Plays a whole fight as its table would: every hand drawn by its own member, the top card played, each turn spent on an
  * attack (a foe's waits for its target's player to roll), questions answered with their first choice.
  */
-function playOut(start: Fight, seed: number, limit = 3000): { fight: Fight; rolledByPlayers: number } {
+function playOut(start: Fight, seed: number, limit = 3000, byHand?: true): { fight: Fight; rolledByPlayers: number; throws: number } {
+  let throws = 0
   const rng = seeded(seed)
   let fight = start
   let rolledByPlayers = 0
@@ -203,14 +204,15 @@ function playOut(start: Fight, seed: number, limit = 3000): { fight: Fight; roll
       const w = view.waiting
       let request: FightRequest | undefined
       if (w?.kind === 'question') request = { do: 'answer', value: w.options ? w.options[0]! : w.min! }
-      else if (w?.kind === 'roll') { request = { do: 'roll' }; rolledByPlayers++ }
+      else if (w?.kind === 'roll') { request = { do: 'roll', byHand }; rolledByPlayers++ }
+      else if (w?.kind === 'throw') { request = { do: 'throw' }; throws++ }
       else if (w) continue
       else if (view.can.draw.length) request = { do: 'draw', hand: view.can.draw[0]! }
       else if (view.can.play.length) request = { do: 'play', hand: view.can.play[0]!.hand, card: view.can.play[0]!.card }
-      else if (view.can.begin.length) request = { do: 'begin', entity: view.can.begin[0]! }
+      else if (view.can.begin.length) request = { do: 'begin', entity: view.can.begin[0]!, byHand }
       else if (view.active && view.can.endTurn) {
         const attack = view.can.actions.find((a) => a.entity === view.active && !a.anyTime && a.targets?.length && /attack/.test(a.action) && !/spark|all-in|land/.test(a.action))
-        request = attack ? { do: 'act', entity: attack.entity, action: attack.action, target: attack.targets![0]! } : { do: 'endTurn' }
+        request = attack ? { do: 'act', entity: attack.entity, action: attack.action, target: attack.targets![0]!, byHand } : { do: 'endTurn' }
       } else if (view.can.finish) request = { do: 'finish' }
       else if (view.can.endRound) request = { do: 'endRound' }
       if (!request) continue
@@ -220,7 +222,7 @@ function playOut(start: Fight, seed: number, limit = 3000): { fight: Fight; roll
     }
     if (!moved) throw new Error(`Nobody can move: ${JSON.stringify(fightView(rules, fight, GM).can)}`)
   }
-  return { fight, rolledByPlayers }
+  return { fight, rolledByPlayers, throws }
 }
 
 describe('what a card may do', () => {
@@ -288,6 +290,70 @@ describe('a whole fight', () => {
     expect(fightView(rules, stored, GM)).toEqual(fightView(rules, half, GM))
     expect(playOut(stored, 14).fight.state.over).not.toBeNull()
  }, 60_000)
+})
+
+describe('dice thrown by hand (VTTER-301)', () => {
+  const ready = (gmStyle = 'storyteller') => {
+    const fight = newFight(1, { gmStyle })
+    fight.state.turn.active = 'bram'
+    return fight
+  }
+  const strike = { do: 'act', entity: 'bram', action: 'attack', target: 'pocketwarden', byHand: true } as const
+  /** Dice that land on these faces, in this order. */
+  const faces = (...rolls: [number, number][]) => () => { const [face, sides] = rolls.shift()!; return (face - 0.5) / sides }
+  const none: Rng = () => { throw new Error('Nothing is rolled yet') }
+
+  it('rolls nothing until the throw, then the damage only once the hit is known', () => {
+    let fight = applyFight(rules, ready(), strike, ANNA, none)
+    expect(fightView(rules, fight, ANNA).waiting).toMatchObject({ kind: 'throw', dice: [{ sides: 20, count: 1 }], cancel: true })
+    fight = applyFight(rules, fight, { do: 'throw' }, ANNA, faces([19, 20]))
+    // Everyone sees that die land before the damage is thrown, and there is no going back.
+    for (const v of [ANNA, BEN, GM]) expect(fightView(rules, fight, v).rolls.at(-1)).toMatchObject({ sides: 20, dice: [{ face: 19 }] })
+    const next = fightView(rules, fight, ANNA).waiting
+    expect(next).toMatchObject({ kind: 'throw', cancel: false })
+    expect(next!.kind === 'throw' && next!.dice[0]!.sides).not.toBe(20)
+    expect(() => applyFight(rules, fight, { do: 'cancel' }, ANNA, none)).toThrow(FightError)
+    const n = fightView(rules, fight, BEN).rolls.at(-1)!.n
+    while (fightView(rules, fight, ANNA).waiting?.kind === 'throw') fight = applyFight(rules, JSON.parse(JSON.stringify(fight)) as Fight, { do: 'throw' }, ANNA, () => 0.4)
+    expect(fight.pending).toBeUndefined()
+    expect(fightView(rules, fight, BEN).rolls.find((r) => r.n === n)).toMatchObject({ sides: 20, dice: [{ face: 19 }] })
+  })
+
+  it('throws a check\'s extra dice with it', () => {
+    const fight = ready()
+    fight.state.entities.find((e) => e.id === 'bram')!.conditions.push({ name: 'blinded', carried: {} })
+    expect(fightView(rules, applyFight(rules, fight, strike, ANNA, none), ANNA).waiting)
+      .toMatchObject({ kind: 'throw', dice: [{ sides: 20, count: 1 }, { sides: 4, count: 1, look: 'peril' }] })
+  })
+
+  it('is thrown by its owner, or the GM for them, and by nobody else', () => {
+    const fight = applyFight(rules, ready(), strike, ANNA, none)
+    expect(fightView(rules, fight, BEN).waiting).toEqual({ kind: 'other', text: 'Waiting for Bram Ashguard to roll', cancel: false })
+    expect(fightView(rules, fight, GM).waiting).toMatchObject({ kind: 'other', roll: true })
+    expect(() => applyFight(rules, fight, { do: 'throw' }, BEN, seeded(1))).toThrow(expect.objectContaining({ status: 403 }))
+    expect(() => applyFight(rules, fight, { do: 'answer', value: 20 }, ANNA, seeded(1))).toThrow(FightError)
+    expect(() => applyFight(rules, fight, { do: 'throw' }, GM, seeded(1))).not.toThrow()
+    expect(() => applyFight(rules, ready(), { do: 'throw' }, ANNA, seeded(1))).toThrow(FightError)
+  })
+
+  it('keeps the dice the GM throws for a foe from the players', () => {
+    let fight = ready('dice')
+    fight.state.turn.active = 'pocketwarden'
+    const attack = fightView(rules, fight, GM).can.actions.find((a) => a.entity === 'pocketwarden' && a.targets?.includes('bram') && /attack/.test(a.action))!
+    fight = applyFight(rules, fight, { do: 'act', entity: attack.entity, action: attack.action, target: 'bram', byHand: true }, GM, none)
+    fight = applyFight(rules, fight, { do: 'throw' }, GM, () => 0.9)
+    expect(fight.pending).toBeDefined()
+    expect(fightView(rules, fight, GM).rolls).not.toEqual([])
+    expect(fightView(rules, fight, ANNA).rolls).toEqual([])
+    expect(fightView(rules, fight, ANNA).waiting).toMatchObject({ kind: 'other', text: 'Waiting for the GM to roll' })
+  })
+
+  it.each(['storyteller', 'dice'])('comes out just as the app rolling it would, a whole fight long (%s)', (gmStyle) => {
+    const app = playOut(newFight(21, { gmStyle }), 21)
+    const hand = playOut(newFight(21, { gmStyle }), 21, 3000, true)
+    expect(hand.throws).toBeGreaterThan(app.rolledByPlayers)
+    expect(hand.fight.state).toEqual(app.fight.state)
+  }, 60_000)
 })
 
 describe('attacks from the sheet in a fight (VTTER-89)', () => {

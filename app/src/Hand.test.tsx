@@ -48,13 +48,13 @@ function dealt(hands: Record<string, { cards: string[]; sleeved?: string[] }>): 
   return fight
 }
 
-const table = (change = vi.fn(async () => {}), live: LiveView | null = null): Live =>
+const table = (change = vi.fn(async () => true), live: LiveView | null = null): Live =>
   ({ live, error: null, connected: true, busy: false, logTick: 0, change, end: vi.fn(async () => null) })
 const card = (name: string) => screen.getByRole('button', { name: new RegExp(`^${name}`) })
 const menu = (name: string) => screen.getByRole('group', { name })
 
 function show(view: FightView, own?: string) {
-  const change = vi.fn<(change: { fight: FightBody }) => Promise<void>>(async () => {})
+  const change = vi.fn<(change: { fight: FightBody }) => Promise<boolean>>(async () => true)
   render(<Hand view={view} table={table(change as never)} own={own} />)
   return { sent: () => change.mock.calls.map(c => c[0].fight) }
 }
@@ -196,7 +196,7 @@ describe('your token stacks', () => {
   })
 
   it('opens a colour\'s actions from its stack, with the bet on that colour', () => {
-    const change = vi.fn(async () => {})
+    const change = vi.fn(async () => true)
     render(<TokenStacks game={game} table={table(change, live())} />)
     const stack = screen.getByRole('button', { name: `${second!.label}: 1` })
     fireEvent.click(stack)

@@ -95,13 +95,18 @@ export function FightBar({ view }: { view: FightView }) {
 }
 
 /** What the fight asks of you and offers you now, besides what your cards do. */
-export function FightMoves({ view, table }: { view: FightView; table: Live }) {
-  const send = (fight: FightBody) => void table.change({ fight })
+export function FightMoves({ view, table, byHand = false }: {
+  view: FightView; table: Live
+  /** You throw your own dice, so what you do waits for them (VTTER-301). */
+  byHand?: boolean
+}) {
+  const send = (fight: FightBody) =>
+    void table.change({ fight: byHand && (fight.do === 'act' || fight.do === 'begin' || fight.do === 'roll') ? { ...fight, byHand } : fight })
   const busy = table.busy
   const name = nameIn(view)
   const can = view.can
   const w = view.waiting
-  const asked = w && (w.kind !== 'other' || w.cancel)
+  const asked = w && (w.kind !== 'other' || w.cancel || w.roll)
   const offered = !view.over && (can.begin.length > 0 || can.bonus.length > 0 || can.extra.length > 0 || can.joker.length > 0
     || can.actions.length > 0 || can.finish || can.endRound || can.endTurn)
   // With nothing asked or offered it takes no room beside the cards.
@@ -123,6 +128,10 @@ export function FightMoves({ view, table }: { view: FightView; table: Live }) {
           )}
           {w.kind === 'roll' && (
             <p>{w.text} <button type="button" className="btn" disabled={busy} onClick={() => send({ do: 'roll' })}>{w.label}</button></p>
+          )}
+          {w.kind === 'throw' && <p>Throw your dice on the stage.</p>}
+          {w.kind === 'other' && w.roll && (
+            <p>{w.text} <button type="button" className="btn" disabled={busy} onClick={() => send({ do: 'throw' })}>Roll for them</button></p>
           )}
           {w.cancel && <button type="button" className="btn ghost" disabled={busy} onClick={() => send({ do: 'cancel' })}>Cancel</button>}
         </div>

@@ -37,7 +37,7 @@ const game = {
     { playerId: 'EMBER-BBBBB', displayName: 'Ben', role: 'player', mine: false, character: { id: BEN_CHARACTER, name: 'Bryn', level: 1, ancestry: 'Human', calling: 'Anchor' } },
   ],
 } as unknown as Game
-const table = (live: LiveView, change = vi.fn(async () => {})): Live => ({ live, error: null, connected: true, busy: false, logTick: 0, change, end: vi.fn(async () => null) })
+const table = (live: LiveView, change = vi.fn(async () => true)): Live => ({ live, error: null, connected: true, busy: false, logTick: 0, change, end: vi.fn(async () => null) })
 
 afterEach(cleanup)
 
@@ -53,7 +53,7 @@ describe('LiveTable', () => {
 
   it('gives the GM Dread controls and every character', () => {
     const gm = view({ canSetTable: true, tokens: { bag: { white: 20, red: 0, blue: 8 }, lost: pile(), apart: 0 }, characters: [row(ANA_CHARACTER, true), row(BEN_CHARACTER, true)] })
-    const change = vi.fn(async () => {})
+    const change = vi.fn(async () => true)
     render(<LiveTable game={game} table={table(gm, change)} />)
     fireEvent.click(screen.getByRole('button', { name: 'Raise Dread white' }))
     expect(change).toHaveBeenCalledWith({ table: { dread: pile(3) } })
@@ -63,7 +63,7 @@ describe('LiveTable', () => {
   })
 
   it('sends a chip change for the character, and greys out a chip at the cap', () => {
-    const change = vi.fn(async () => {})
+    const change = vi.fn(async () => true)
     const full = view({ characters: [row(ANA_CHARACTER, true, { white: 6, red: 0, blue: 0, mythic: 0 })] })
     render(<LiveTable game={game} table={table(full, change)} />)
     expect((screen.getByRole('button', { name: 'Raise Ash Chips red' }) as HTMLButtonElement).disabled).toBe(true)
@@ -94,7 +94,7 @@ describe('token actions (VTTER-217)', () => {
   const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
 
   it('lets a player act for their own character only, saying what happened', () => {
-    const change = vi.fn(async () => {})
+    const change = vi.fn(async () => true)
     const live = view({ tokens: bag, characters: [row(ANA_CHARACTER, true, { white: 3, red: 0, blue: 0, mythic: 0 }), row(BEN_CHARACTER, false)] })
     render(<LiveTable game={game} table={table(live, change)} />)
     expect(screen.queryByText(/Bryn: chips actions/)).toBeNull()
@@ -120,7 +120,7 @@ describe('token actions (VTTER-217)', () => {
   const choose = (name: string | RegExp, value: string) => fireEvent.change(screen.getByRole('combobox', { name }), { target: { value } })
 
   it('shows a player the GM’s chips by colour, and nothing to change them with (VTTER-281)', () => {
-    const change = vi.fn(async () => {})
+    const change = vi.fn(async () => true)
     render(<PotStack game={game} table={table(gmView({ canSetTable: false }), change)} />)
     const pot = screen.getByRole('group', { name: 'Dread' })
     const stacks = [...pot.querySelectorAll('button')]
@@ -132,7 +132,7 @@ describe('token actions (VTTER-217)', () => {
   })
 
   it('gives the GM the chips, with the session, the gambles and the loot', () => {
-    const change = vi.fn(async () => {})
+    const change = vi.fn(async () => true)
     render(<PotStack game={game} table={table(gmView(), change)} />)
     click('White: 2')
     click('Raise Dread white')
@@ -161,7 +161,7 @@ describe('token actions (VTTER-217)', () => {
   })
 
   it('has the GM spend by colour, gain and award', () => {
-    const change = vi.fn(async () => {})
+    const change = vi.fn(async () => true)
     render(<PotStack game={game} table={table(gmView(), change)} />)
     click('Red: 1')
     const { spend, gain } = rules.potRules!
@@ -182,7 +182,7 @@ describe('token actions (VTTER-217)', () => {
   })
 
   it('has the GM set off the crew all in: whoever attacks, if everyone has enough, once an adventure', () => {
-    const change = vi.fn(async () => {})
+    const change = vi.fn(async () => true)
     const hands = (ben: number) => [row(ANA_CHARACTER, true, { white: 3, red: 0, blue: 0, mythic: 0 }), row(BEN_CHARACTER, true, { white: ben, red: 0, blue: 0, mythic: 1 })]
     const show = (patch: Partial<LiveView>) => { cleanup(); render(<PotStack game={game} table={table(gmView(patch), change)} />); click('White: 2') }
     const hit = `${crew.label}: ${crew.results.won}`
@@ -228,7 +228,7 @@ describe('a made-up GameSet’s pot', () => {
   it('that is a number stays the GM’s alone, one stack that costs a gamble its worth', () => {
     const undo = made(true)
     try {
-      const change = vi.fn(async () => {})
+      const change = vi.fn(async () => true)
       const { container } = render(<PotStack game={game} table={table(at({ table: { trouble: 1 } }))} />)
       expect(container.innerHTML).toBe('')
       cleanup()
@@ -441,7 +441,7 @@ describe('LiveTable: conditions, the Oath and the end of the adventure (VTTER-22
   const cap = (id: string) => id[0].toUpperCase() + id.slice(1)
 
   it('lets the owner toggle a condition and set Oathbreaks up to the maximum in /data', () => {
-    const change = vi.fn(async () => {})
+    const change = vi.fn(async () => true)
     const broken = view({ characters: [{ ...row(ANA_CHARACTER, true), state: { ...row(ANA_CHARACTER, true).state, oathbreaks: core.oathbreaks.max } }] })
     render(<LiveTable game={game} table={table(broken, change)} />)
     fireEvent.click(screen.getByRole('checkbox', { name: cap(core.conditions[0]) }))

@@ -61,6 +61,25 @@ export function stageDice(rolls: readonly RollView[]): StageDie[] {
   return out
 }
 
+/** The dice in someone's hand, to be drawn before anyone knows what they will show. */
+export const heldDice = (dice: readonly { sides: number; count: number; look?: string }[]): StageDie[] =>
+  stageDice(dice.map(({ sides, count, look }, n) => ({
+    n, who: '', label: '', sides, dice: Array.from({ length: count }, () => ({ face: 1, wave: 0 })), total: 0, ...(look !== undefined ? { look } : {}),
+  })))
+
+/**
+ * Which die of the result each die thrown by hand is (none if the result has no such die), and the dice that weren't in the
+ * hand, such as one rolled again, which are thrown after.
+ */
+export function matchHeld(held: readonly StageDie[], result: readonly StageDie[]): { wanted: (StageDie | undefined)[]; extra: StageDie[] } {
+  const left = [...result]
+  const wanted = held.map(h => {
+    const i = left.findIndex(d => d.wave === 0 && d.kind === h.kind && d.role === h.role && d.look === h.look)
+    return i < 0 ? undefined : left.splice(i, 1)[0]
+  })
+  return { wanted, extra: left }
+}
+
 // ---------------------------------------------------------------- landing on a given face
 
 /** The rotation with these images of the x, y and z axes. */

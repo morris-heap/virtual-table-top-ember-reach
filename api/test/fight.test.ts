@@ -449,3 +449,42 @@ describe('the pot', () => {
     expect(taken.apart).toBe(1)
   })
 })
+
+describe('dice thrown by hand (VTTER-301)', () => {
+  it('waits for the player to throw, shows everyone the dice as they land, and reads no result from the page', async () => {
+    const w = world()
+    await w.fight(GM, START)
+    let sent = { do: 'none' }
+    // Ana's hand is drawn and played until her character may act.
+    for (let i = 0; i < 40; i++) {
+      const gm = (await w.live(GM)).body.fight
+      const ana = (await w.live(ANA)).body.fight
+      if (ana.waiting?.kind === 'throw') break
+      const act = ana.can.actions.find((a: { action: string }) => a.action === 'attack')
+      const [who, change] = gm.waiting?.kind === 'question' ? [GM, { do: 'answer', value: gm.waiting.options?.[0] ?? gm.waiting.min }]
+        : gm.waiting?.kind === 'roll' ? [GM, { do: 'roll' }]
+        : act ? [ANA, { do: 'act', entity: act.entity, action: act.action, target: act.targets[0], byHand: true }]
+        : ana.can.begin.length ? [ANA, { do: 'begin', entity: ana.can.begin[0] }]
+        : gm.can.draw.length ? [GM, { do: 'draw', hand: gm.can.draw[0] }]
+        : gm.can.begin.length ? [GM, { do: 'begin', entity: gm.can.begin[0] }]
+        : gm.can.play.length ? [GM, { do: 'play', hand: gm.can.play[0].hand, card: gm.can.play[0].card }]
+        : gm.can.finish ? [GM, { do: 'finish' }]
+        : gm.can.endTurn ? [GM, { do: 'endTurn' }] : [GM, { do: 'endRound' }]
+      sent = change as typeof sent
+      const r = await w.fight(who as string, change)
+      expect(r.status, `${JSON.stringify(change)}: ${r.text}`).toBe(200)
+    }
+    const waits = await w.live(ANA)
+    expect(waits.body.fight.waiting, JSON.stringify(sent)).toMatchObject({ kind: 'throw', cancel: true })
+    const before = waits.body.fight.rolls.length
+    expect((await w.live(BEN)).body.fight.waiting).toMatchObject({ kind: 'other', cancel: false })
+    expect((await w.live(GM)).body.fight.waiting).toMatchObject({ kind: 'other', roll: true })
+    expect((await w.fight(BEN, { do: 'throw' })).status).toBe(403)
+    const thrown = await w.fight(ANA, { do: 'throw', faces: [20] })
+    expect(thrown.status, thrown.text).toBe(200)
+    const mine = thrown.body.fight.rolls
+    expect(mine.length).toBeGreaterThan(before)
+    expect((await w.live(BEN)).body.fight.rolls).toEqual(mine)
+    for (const who of [ANA, BEN, GM]) expect((await w.live(who)).text).not.toMatch(/sub-/)
+  })
+})

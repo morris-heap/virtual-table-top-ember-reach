@@ -6,6 +6,7 @@ import { castOf, droppedCast, isCastList, refKey, type CastRef } from './cast.ts
 import { builtInPortrait, personKey, type GameAdventure } from './cast-portrait.ts'
 import gameData from '../../data/game.json'
 import { isMessageId, parseMessage, toMessageView, type ChatMessageRecord } from './chat.ts'
+import { KEPT_THROWS, throwDice, throwLine, throwsView } from './free-throws.ts'
 import { FRIEND_LIMITS, toFriendLists, type FriendEdge, type FriendIdentity, type FriendPresence } from './friend.ts'
 import { parseSettings, settingNumbers, settingValues } from './game-settings.ts'
 import { gameSetOfGame, parseGame, type GameDraft, type GameRecord } from './game.ts'
@@ -641,6 +642,7 @@ function currentState(stored: LiveState | null, game: GameRecord, characters: Ta
     ...(pot ? { pot } : {}),
     ...(base.places ? { places: base.places } : {}),
     ...(base.fight ? { fight: base.fight } : {}),
+    ...(base.throws ? { throws: base.throws } : {}),
     characters: states, lastChange: base.lastChange, updatedAt: base.updatedAt,
   }
   // A fight under way takes a pot just read as tokens too, or it would put its own back.
@@ -795,6 +797,8 @@ async function liveView(state: LiveState, game: GameRecord, characters: TableCha
     ...(on ? { pieces: piecesView(on.pieces, gm, userId) } : {}),
     people,
     fight,
+    // Dice thrown freely, each built for this member: the GM's own reach nobody else until shown.
+    throws: throwsView(state.throws ?? [], userId, gm),
     ...(fightSetup ? { fightSetup } : {}),
     ...(tokenView ? { tokens: tokenView } : {}),
     rev: state.rev,
@@ -943,6 +947,25 @@ async function liveRoute(req: Request, game: GameRecord, sub: 'ticket' | 'end' |
       if (e instanceof FightError) throw new HttpError(e.status, e.message)
       if (e instanceof RuleError) throw new ValidationError(e.message)
       throw e
+    }
+  } else if (change.kind === 'dice') {
+    const { dice } = change
+    const kept = current.throws ?? []
+    if (dice.do === 'share') {
+      if (!gm) throw new HttpError(403, 'Only the Game Master shows the table a roll')
+      const found = kept.find(t => t.n === dice.n && t.secret)
+      if (!found) throw new ValidationError("That roll can't be shown")
+      const { secret: _shown, ...shown } = found
+      next.throws = kept.map(t => (t === found ? shown : t))
+      events = [throwLine(shown)]
+    } else {
+      // A solo Game's one player has nobody to keep a roll from.
+      const secret = gm && !game.solo
+      const who = characters.find(h => h.memberId === owner)?.sheet.name ?? (secret ? 'The GM' : logName(await deps.profiles.getOrCreate(owner)))
+      const thrown = throwDice(current.rev + 1, owner, who, dice.dice, secret, live.rng ?? cryptoRng)
+      next.throws = [...kept, thrown].slice(-KEPT_THROWS)
+      // The GM's goes in the log once they show it.
+      if (!secret) events = [throwLine(thrown)]
     }
   } else if (change.kind === 'table') {
     if (!gm) throw new HttpError(403, 'Only the Game Master sets the table\'s values')

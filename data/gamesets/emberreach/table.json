@@ -1,0 +1,4 @@
+{
+  "$comment": "What Emberreach puts on the table screen (VTTER-266). `dice` lists the kinds in the dice tray that members throw freely across the stage, from the solids the app can draw (DIE_KINDS in app/src/engine/polyhedra.ts), in the order shown. Shared code (api/src/free-throws.ts) reads this through data/gamesets/shipped.json. Leave the file out and a Game has no tray.",
+  "dice": ["d4", "d6", "d8", "d10", "d12", "d20", "d100"]
+}

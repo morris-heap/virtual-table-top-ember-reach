@@ -19,16 +19,26 @@ interface Props {
   panels: Record<PanelId, (open: boolean) => ReactNode>
   /** Along the bottom, only when the game has something to put there. `summary` peeks up in its place while it is closed on a small screen. */
   bottom?: { summary: ReactNode; content: ReactNode }
+  /** While this names something, such as dice in your hand, the stage is needed: it changes, and a small screen puts away what covers it. */
+  clearStage?: string
   /** Is there something new in the chat since it was last open? */
   unread?: boolean
 }
 
-export default function TableScreen({ top, stage, panels, bottom, unread = false }: Props) {
+export default function TableScreen({ top, stage, panels, bottom, clearStage, unread = false }: Props) {
   const layout = layoutOf(useMedia(PHONE), useMedia(SHORT))
   // Undefined until someone picks, so each layout starts its own way; null when they closed it.
   const [picked, setPicked] = useState<PanelId | null | undefined>(undefined)
   const [handOpen, setHandOpen] = useState(false)
   const id = useId()
+  const [cleared, setCleared] = useState(clearStage)
+  if (clearStage !== cleared) {
+    setCleared(clearStage)
+    if (clearStage && layout !== 'wide') {
+      setHandOpen(false)
+      if (layout === 'phone') setPicked(null)
+    }
+  }
   const tabs = tabsOf(layout)
   const first = firstPanel(layout)
   // The sheet has no tab where it is docked, so having it picked means nothing there.

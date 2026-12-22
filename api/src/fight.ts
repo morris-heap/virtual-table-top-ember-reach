@@ -64,6 +64,8 @@ export function parseFightBody(raw: unknown): FightBody {
     const c = obj(v, `fight.${field}`)
     return { hand: key(c.hand, `${field}.hand`), card: key(c.card, `${field}.card`), member: key(c.member, `${field}.member`) }
   }
+  // Only that they throw their dice themselves (VTTER-301): what the dice show is never read from a request.
+  const byHand = b.byHand !== undefined && flag(b.byHand, 'byHand') ? { byHand: true as const } : {}
   switch (b.do) {
     case 'start': {
       if (!Array.isArray(b.foes) || b.foes.length > MAX_FOES) fail(`fight.foes must list at most ${MAX_FOES} foes`)
@@ -79,7 +81,8 @@ export function parseFightBody(raw: unknown): FightBody {
         setup: Object.fromEntries(Object.entries(setup).slice(0, 10).map(([k, v]) => [prop(k, 'setup'), prop(v, `setup.${k}`)])),
       }
     }
-    case 'end': case 'endTurn': case 'finish': case 'endRound': case 'roll': case 'cancel': return { do: b.do }
+    case 'end': case 'endTurn': case 'finish': case 'endRound': case 'throw': case 'cancel': return { do: b.do }
+    case 'roll': return { do: b.do, ...byHand }
     case 'share': {
       if (!Array.isArray(b.rolls) || !b.rolls.length || b.rolls.length > MAX_SHARED) fail(`fight.rolls must list 1 to ${MAX_SHARED} rolls`)
       return { do: 'share', rolls: (b.rolls as unknown[]).map((n, i) => whole(n, `rolls[${i}]`, 0, Number.MAX_SAFE_INTEGER)) }
@@ -94,7 +97,8 @@ export function parseFightBody(raw: unknown): FightBody {
       const [a, c] = b.cards as unknown[]
       return { do: 'combo', cards: [card(a, 'cards[0]'), card(c, 'cards[1]')] }
     }
-    case 'begin': case 'bonus': return { do: b.do, entity: key(b.entity, 'entity') }
+    case 'begin': return { do: b.do, entity: key(b.entity, 'entity'), ...byHand }
+    case 'bonus': return { do: b.do, entity: key(b.entity, 'entity') }
     case 'act': {
       if (b.targets !== undefined && (!Array.isArray(b.targets) || b.targets.length > MAX_TARGETS)) fail(`fight.targets must list at most ${MAX_TARGETS}`)
       return {
@@ -103,6 +107,7 @@ export function parseFightBody(raw: unknown): FightBody {
         ...(b.target === undefined ? {} : { target: key(b.target, 'target') }),
         ...(b.targets === undefined ? {} : { targets: (b.targets as unknown[]).map((t, i) => key(t, `targets[${i}]`)) }),
         ...(b.die === undefined ? {} : { die: whole(b.die, 'die', 0, 99) }),
+        ...byHand,
       }
     }
     case 'answer': {

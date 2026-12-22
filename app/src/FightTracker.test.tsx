@@ -37,7 +37,7 @@ function newFight(gmStyle = 'storyteller'): Fight {
 const live = (patch: Partial<LiveView>): LiveView => ({
   rev: 1, gameSet: 'emberreach', table: { dread: { white: 1, red: 0, blue: 0 } }, canSetTable: false, stage: { map: false, rev: 0 }, characters: [], lastChange: null, ...patch,
 })
-const table = (view: LiveView, change = vi.fn(async () => {})): Live => ({ live: view, error: null, connected: true, busy: false, logTick: 0, change, end: vi.fn(async () => null) })
+const table = (view: LiveView, change = vi.fn(async () => true)): Live => ({ live: view, error: null, connected: true, busy: false, logTick: 0, change, end: vi.fn(async () => null) })
 
 afterEach(cleanup)
 
@@ -47,6 +47,32 @@ const Whole = (p: { table: Live; isGm: boolean }) => {
   return <>{view && <FightBar view={view} />}{view && <Hand view={view} table={p.table} />}{view && <FightMoves view={view} table={p.table} />}<FightTracker {...p} /></>
 }
 
+describe('dice thrown by hand (VTTER-301)', () => {
+  const view = fightView(rules, newFight(), GM)
+
+  it('asks for them only on what makes a roll, and only when it is on', () => {
+    const open = { ...view, waiting: { kind: 'roll' as const, label: 'Dodge', text: 'Dodge it', cancel: false } }
+    for (const byHand of [false, true]) {
+      const change = vi.fn(async () => true)
+      render(<FightMoves view={open} table={table(live({ fight: open }), change)} byHand={byHand} />)
+      fireEvent.click(screen.getByRole('button', { name: 'Dodge' }))
+      expect(change).toHaveBeenCalledWith({ fight: { do: 'roll', ...(byHand ? { byHand } : {}) } })
+      cleanup()
+    }
+  })
+
+  it('lets the GM roll for someone who is away, and nobody else', () => {
+    const waits = (roll?: true) => ({ ...view, can: { ...view.can, begin: [] }, waiting: { kind: 'other' as const, text: 'Waiting for Bram to roll', cancel: false, ...(roll ? { roll } : {}) } })
+    const change = vi.fn(async () => true)
+    render(<FightMoves view={waits(true)} table={table(live({}), change)} byHand />)
+    fireEvent.click(screen.getByRole('button', { name: 'Roll for them' }))
+    expect(change).toHaveBeenCalledWith({ fight: { do: 'throw' } })
+    cleanup()
+    render(<FightMoves view={waits()} table={table(live({}), change)} />)
+    expect(screen.queryByRole('button', { name: 'Roll for them' })).toBeNull()
+  })
+})
+
 describe('FightTracker', () => {
   it('shows nothing for a game with no fights', () => {
     const { container } = render(<Whole table={table(live({}))} isGm={false} />)
@@ -54,7 +80,7 @@ describe('FightTracker', () => {
   })
 
   it('lets the GM start a fight with the scene\'s foes and a setup choice', () => {
-    const change = vi.fn(async () => {})
+    const change = vi.fn(async () => true)
     const setup = {
       setup: [{ game: 'gmStyle', label: 'GM style', options: [{ id: 'storyteller', label: 'Storyteller' }, { id: 'dice', label: 'Dice' }] }],
       foes: [{ id: 'grubbin', name: 'Grubbin' }, { id: 'bloatmice', name: 'Bloatmice' }],
@@ -77,7 +103,7 @@ describe('FightTracker', () => {
     let fight = newFight()
     const foeHand = Object.values(fight.state.cards!.hands).find(h => h.side === rules.def.sides[1])!.key
     fight = applyFight(rules, fight, { do: 'draw', hand: foeHand }, GM, seeded(4))
-    const change = vi.fn(async () => {})
+    const change = vi.fn(async () => true)
     render(<Whole table={table(live({ fight: fightView(rules, fight, ANA) }), change)} isGm={false} />)
     const hands = screen.getByRole('list', { name: 'Hands' })
     expect(within(hands).getByText(/Grubbin 1, Grubbin 2/).closest('li')!.textContent).toMatch(/a face-down card/)
@@ -102,7 +128,7 @@ describe('FightTracker', () => {
       fight = applyFight(rules, fight, step, GM, seeded(6 + i))
     }
     expect(fight.pending?.kind).toBe('roll')
-    const change = vi.fn(async () => {})
+    const change = vi.fn(async () => true)
     render(<Whole table={table(live({ fight: fightView(rules, fight, ANA) }), change)} isGm={false} />)
     fireEvent.click(screen.getByRole('button', { name: rules.def.targetRolls!.label }))
     expect(change).toHaveBeenCalledWith({ fight: { do: 'roll' } })
@@ -118,7 +144,7 @@ describe('FightTracker', () => {
       active: 'bram',
     }
     view.can = { ...view.can, actions: [{ entity: 'bram', action: 'attack', label: 'Attack', targets: ['grubbin-1', 'grubbin-2'], many: false, anyTime: false }] }
-    const change = vi.fn(async () => {})
+    const change = vi.fn(async () => true)
     render(<Whole table={table(live({ fight: view }), change)} isGm={false} />)
     fireEvent.click(screen.getByRole('button', { name: 'Attack' }))
     fireEvent.click(within(screen.getByRole('group', { name: 'Aim Attack' })).getByRole('button', { name: 'Grubbin 2' }))
@@ -130,7 +156,7 @@ describe('FightTracker', () => {
     const [sword] = view.attacks
     view.attacks = [{ ...sword, warnings: ['Damage: check it.'] }, { ...sword, row: 'bram-2', name: 'Bow', inHand: false, can: true }]
     view.can = { ...view.can, extra: [{ hand: 'bram', text: 'Another turn' }] }
-    const change = vi.fn(async () => {})
+    const change = vi.fn(async () => true)
     render(<Whole table={table(live({ fight: view }), change)} isGm={false} />)
     const group = within(screen.getByRole('group', { name: 'Bram Ashguard\'s attacks' }))
     expect(group.getByRole('button', { name: /Sword · d20 \+ 6 · d8 \+ 4/ }).getAttribute('aria-pressed')).toBe('true')
@@ -140,7 +166,7 @@ describe('FightTracker', () => {
   })
 
   it('lets the GM put a foe\'s value right, even once the fight is over, and never a player (VTTER-89)', () => {
-    const change = vi.fn(async () => {})
+    const change = vi.fn(async () => true)
     const view = { ...fightView(rules, newFight(), GM), over: { winner: 'characters', text: 'Won' } }
     render(<Whole table={table(live({ fight: view }), change)} isGm />)
     fireEvent.change(screen.getByLabelText('Correct a value'), { target: { value: 'grubbin-2 grit' } })

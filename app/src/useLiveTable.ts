@@ -18,10 +18,15 @@ export interface LiveTable {
   busy: boolean
   /** Goes up whenever the table log may have something new, so it is read again (VTTER-88). */
   logTick: number
-  change(change: LiveChange): Promise<void>
+  /** Says whether the API took it. */
+  change(change: LiveChange): Promise<boolean>
   /** GM only: end the adventure and write each character back (VTTER-229). Null when it was refused; `error` says why. */
   end(): Promise<EndResult | null>
 }
+
+/** Throws of dice go again when someone else changed the table first: they name no value that could be out of date. */
+const again = (c: LiveChange) => 'dice' in c || ('fight' in c && (c.fight.do === 'throw' || c.fight.do === 'roll'))
+const TRIES = 4
 
 /** `onRoster` runs when the Game itself changed (someone joined, left or picked a character), so the page reloads it. */
 export function useLiveTable(gameId: string, onRoster: () => void): LiveTable {
@@ -38,6 +43,7 @@ export function useLiveTable(gameId: string, onRoster: () => void): LiveTable {
   const base = useRef<LiveView | null>(null)
   const pending = useRef<LiveChange[]>([])
   const sending = useRef<Promise<void> | null>(null)
+  const refused = useRef(new WeakSet<LiveChange>())
 
   const render = useCallback(() => {
     setLive(base.current && withChanges(base.current, pending.current))
@@ -143,14 +149,21 @@ export function useLiveTable(gameId: string, onRoster: () => void): LiveTable {
   // race each other into a 409.
   const send = useCallback(async () => {
     setBusy(true)
+    let tries = 0
     try {
       while (pending.current.length > 0 && rev.current !== null) {
         try {
           show(await gamesApi.changeLive(gameId, rev.current, pending.current[0]))
           pending.current = pending.current.slice(1)
+          tries = 0
           setError(null)
         } catch (e) {
+          if (e instanceof ApiError && e.status === 409 && again(pending.current[0]) && ++tries < TRIES) {
+            await refresh()
+            continue
+          }
           // Refused: drop what this page hasn't saved and show the table as the API holds it.
+          for (const c of pending.current) refused.current.add(c)
           pending.current = []
           if (e instanceof ApiError && e.status === 409) {
             // Someone else changed it first: let them try again on fresh numbers.
@@ -169,11 +182,11 @@ export function useLiveTable(gameId: string, onRoster: () => void): LiveTable {
   }, [gameId, refresh, render, show])
 
   const change = useCallback((c: LiveChange) => {
-    if (rev.current === null) return Promise.resolve()
+    if (rev.current === null) return Promise.resolve(false)
     pending.current = [...pending.current, c]
     render()
     sending.current ??= send()
-    return sending.current
+    return sending.current.then(() => !refused.current.has(c))
   }, [render, send])
 
   const end = useCallback(async () => {

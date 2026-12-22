@@ -11,7 +11,6 @@ import { PHONE, SHORT } from './engine/tableScreen.ts'
 import type { LiveTable } from './useLiveTable.ts'
 
 vi.mock('./maps/StageMap.tsx', () => ({ default: () => <p>The staged map</p> }))
-vi.mock('./dice/DiceTray.tsx', () => ({ default: ({ active }: { active: boolean }) => <p>Dice {active ? 'on' : 'off'}</p> }))
 vi.mock('./api/client.ts', () => ({
   gamesApi: { log: vi.fn() }, friendsApi: { list: vi.fn(async () => ({ friends: [] })) }, mapsApi: {}, profileApi: {}, ApiError: class extends Error {},
 }))
@@ -57,7 +56,7 @@ const fight: FightView = {
   can: { draw: [], play: [{ hand: 'c1', card: '7:x', sleeved: false }], combos: [], begin: [], bonus: [], endTurn: false, finish: false, extra: [], endRound: false, actions: [], pass: [], hold: [], joker: [] },
   sleeves: 1, labels: { joker: 'Joker', draw: 'Draw', suits: { x: '×' } } as unknown as FightView['labels'],
 }
-const table = (view: LiveView, patch: Partial<LiveTable> = {}): LiveTable => ({ live: view, error: null, connected: true, busy: false, logTick: 0, change: vi.fn(async () => {}), end: vi.fn(async () => null), ...patch })
+const table = (view: LiveView, patch: Partial<LiveTable> = {}): LiveTable => ({ live: view, error: null, connected: true, busy: false, logTick: 0, change: vi.fn(async () => true), end: vi.fn(async () => null), ...patch })
 const view = (g: Game, t: LiveTable) => <PlayView game={g} table={t} maps={null} onChange={() => {}} />
 const settle = () => act(async () => {})
 async function open(g: Game, l: LiveView) {
@@ -148,11 +147,23 @@ describe('an upright phone', () => {
     fireEvent.click(tab('Sheet'))
     expect(panel('Sheet')).toBeVisible()
     fireEvent.click(tab('Dice'))
-    expect(await screen.findByText('Dice on')).toBeVisible()
+    expect(screen.getByText(/Roll dice across the stage/)).toBeVisible()
     expect(panel('Sheet')).toBeNull()
     fireEvent.click(tab('Dice'))
     expect(panel('Dice')).toBeNull()
-    expect(screen.getByText('Dice off')).not.toBeVisible()
+    expect(screen.getByText(/Roll dice across the stage/)).not.toBeVisible()
+  })
+
+  it('puts the panel away when you pick up dice, so the stage is clear (VTTER-266)', async () => {
+    matching = [PHONE]
+    await open(game('player'), live())
+    fireEvent.click(tab('Dice'))
+    fireEvent.click(screen.getAllByRole('button', { name: /^Add a / })[0]!)
+    fireEvent.click(screen.getByRole('button', { name: 'Throw by hand' }))
+    expect(panel('Dice')).toBeNull()
+    expect(panel('Dice in your hand')).toBeVisible()
+    fireEvent.click(screen.getByRole('button', { name: 'Put back' }))
+    expect(panel('Dice in your hand')).toBeNull()
   })
 
   it('moves the focus into a panel, and back to its tab on Escape or Close', async () => {

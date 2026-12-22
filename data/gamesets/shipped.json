@@ -7574,6 +7574,17 @@
         "session": {
           "label": "Start a session"
         }
+      },
+      "table": {
+        "dice": [
+          "d4",
+          "d6",
+          "d8",
+          "d10",
+          "d12",
+          "d20",
+          "d100"
+        ]
       }
     },
     "fissionbreak": {
@@ -8071,6 +8082,12 @@
       "about": {
         "label": "Fissionbreak",
         "slice": "a mech battle whose rules run from its GameSet's tables"
+      },
+      "table": {
+        "dice": [
+          "d6",
+          "d10"
+        ]
       }
     }
   }
