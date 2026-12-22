@@ -150,6 +150,27 @@ describe('the map editor', () => {
     expect(screen.getByRole('spinbutton', { name: 'Value' })).toHaveValue(12)
   })
 
+  it('plays an audio link, and says so when it does not play (VTTER-290)', () => {
+    open()
+    addKind('Surface', 'steam-vents')
+    fireEvent.change(screen.getByLabelText('Add a property'), { target: { value: 'audio-file' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }))
+    const link = screen.getByRole('textbox', { name: /link to an audio file/ })
+    expect(screen.queryByLabelText('Play Value')).toBeNull()
+    fireEvent.change(link, { target: { value: 'http://example.com/rain.mp3' } })
+    expect(screen.queryByLabelText('Play Value')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
+    fireEvent.change(link, { target: { value: 'https://example.com/rain.mp3' } })
+    const player = screen.getByLabelText('Play Value')
+    expect(player).toHaveAttribute('src', 'https://example.com/rain.mp3')
+    expect(player).toHaveAttribute('preload', 'none')
+    expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled()
+    fireEvent.error(player)
+    expect(screen.getByRole('alert')).toHaveTextContent("didn't play")
+    fireEvent.change(link, { target: { value: 'https://example.com/wind.mp3' } })
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
   it('marks an object GM-only in the layers', () => {
     open()
     addKind('Surface', 'steam-vents')

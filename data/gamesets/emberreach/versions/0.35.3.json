@@ -4,32 +4,9 @@
   "notes": [
     {
       "about": [
-        "section.character",
-        "section.combat"
+        "map.audio-file"
       ],
-      "text": "The GM picks a GM style for the whole Game: Storyteller, where characters dodge, or Dice-rolling, where the GM rolls. It can change between fights. The odds are the same."
-    },
-    {
-      "about": [
-        "character.defense",
-        "section.sheet"
-      ],
-      "text": "In a Game with the Dice-rolling style, each character's Defense (12 + Dodge) shows at the table."
-    },
-    {
-      "about": [
-        "effect.dodge",
-        "effect.will",
-        "check.strike"
-      ],
-      "text": "In the Dice-rolling style, the GM rolls a foe's damage and the extra dice of its mental attacks. The numbers haven't changed."
-    },
-    {
-      "about": [
-        "section.screen",
-        "section.about"
-      ],
-      "text": "The help for Dodge, Will and To hit, and the landing page, now cover both GM styles."
+      "text": "Anything on a map can have an Audio property: a link to an audio file, which its author can play in the map editor."
     }
   ],
   "playedFrom": [
@@ -728,10 +705,6 @@
         "will": {
           "type": "formula",
           "value": "spirit"
-        },
-        "defense": {
-          "type": "formula",
-          "value": "12 + dodge"
         },
         "weapon": {
           "type": "reference",
@@ -1576,7 +1549,7 @@
       "type": "add-and-beat",
       "dice": "d20",
       "add": "actor.attackDc - 10",
-      "against": "defense"
+      "against": "12 + dodge"
     },
     "will-save": {
       "type": "add-and-beat",
@@ -3332,15 +3305,7 @@
         "as": "blow",
         "explode": "actor.dreadGambled and not actor.redGambled",
         "by": "player",
-        "when": "hit and not gm"
-      },
-      {
-        "do": "roll",
-        "dice": "actor.blowDice",
-        "as": "blow",
-        "explode": "actor.dreadGambled and not actor.redGambled",
-        "by": "gm",
-        "when": "hit and gm"
+        "when": "hit"
       },
       {
         "do": "set",
@@ -3548,14 +3513,7 @@
         "dice": "die",
         "as": "swing",
         "by": "player",
-        "when": "net != 0 and not gm"
-      },
-      {
-        "do": "roll",
-        "dice": "die",
-        "as": "swing",
-        "by": "gm",
-        "when": "net != 0 and gm"
+        "when": "net != 0"
       },
       {
         "do": "set",
@@ -8771,6 +8729,18 @@
         "acts": "describes",
         "stack": "top",
         "help": "Shown only."
+      },
+      {
+        "name": "audio-file",
+        "label": "Audio",
+        "group": "describing",
+        "value": {
+          "type": "audio",
+          "max": 500
+        },
+        "acts": "describes",
+        "stack": "top",
+        "help": "A link to an audio file (https) that goes with this layer. You can play it here. Players don't hear it or receive the link yet."
       }
     ],
     "materials": {
@@ -10281,25 +10251,6 @@
       "recommendedMax": 5,
       "why": "Each one adds a turn to every round, so consider splitting the table."
     },
-    "gameSettings": {
-      "gmStyle": {
-        "label": "GM style",
-        "help": "Who rolls when a foe attacks. The odds are the same either way.",
-        "default": "storyteller",
-        "options": {
-          "storyteller": "Storyteller (characters dodge)",
-          "dice": "Dice-rolling (the GM rolls)"
-        },
-        "shows": {
-          "dice": [
-            {
-              "label": "Defense",
-              "value": "defense"
-            }
-          ]
-        }
-      }
-    },
     "live": {
       "properties": [
         {
@@ -11594,7 +11545,6 @@
     "derived": {
       "dodge": "grace + armor.dodge + if(shield, shieldDodge, 0)",
       "will": "spirit",
-      "defense": "12 + grace + armor.dodge + if(shield, shieldDodge, 0)",
       "speed": "zonesPerMove"
     },
     "summary": [
@@ -13042,7 +12992,7 @@
           "title": "Dodge",
           "for": true,
           "paragraphs": [
-            "Added to your roll when you dodge an attack. In a Game where the GM rolls the dice, it raises your Defense instead."
+            "Added to your dodge rolls: the GM never rolls, so you do."
           ],
           "math": "Grace ({grace|signed}) + armor + shield = {derived.dodge|signed}",
           "rule": {
@@ -13054,7 +13004,7 @@
           "title": "Will",
           "for": true,
           "paragraphs": [
-            "Protects you against mental attacks: added to your roll or, in a Game where the GM rolls the dice, to the number the GM must meet."
+            "Added to your rolls against mental attacks."
           ],
           "math": "Spirit = {derived.will|signed}",
           "rule": {
@@ -13217,7 +13167,7 @@
           "title": "Attacks",
           "for": true,
           "paragraphs": [
-            "To hit is what you roll to hit, like 1d20 + 1. If the total meets the foe's Defense, the attack hits.",
+            "To hit is what you roll to hit, like 1d20 + 1. If the total meets the foe's Defense, the attack hits. The GM never rolls.",
             "It is the Attribute you attack with plus your Melee, Ranged or Spellcraft rank. Might for heavy weapons, Grace for finesse and ranged ones.",
             "Properties are what the attack does besides damage: range, fire, throwable. Use Notes for anything else."
           ],
@@ -13495,8 +13445,8 @@
         },
         {
           "icon": "pips",
-          "title": "Players roll the dice",
-          "body": "Characters roll to hit and to dodge, so every roll is a player’s moment. A GM who likes to roll can roll for the foes instead, at the same odds."
+          "title": "Players roll every die",
+          "body": "The GM never rolls in combat. Characters roll to hit and to dodge, so every roll is a player’s moment."
         },
         {
           "icon": "arrow",
@@ -16857,8 +16807,8 @@
         "game": "gmStyle",
         "label": "GM style",
         "options": {
-          "storyteller": "Storyteller (characters dodge)",
-          "dice": "Dice-rolling (the GM rolls)"
+          "storyteller": "Storyteller: characters dodge",
+          "dice": "Dice-rolling: the GM rolls"
         }
       }
     ],
@@ -16971,14 +16921,6 @@
         {
           "value": "dodge",
           "label": "Dodge"
-        },
-        {
-          "value": "defense",
-          "label": "Defense",
-          "when": {
-            "game": "gmStyle",
-            "is": "dice"
-          }
         }
       ],
       "foe": [

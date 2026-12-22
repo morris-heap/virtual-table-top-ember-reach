@@ -1,6 +1,6 @@
 {
   "gameSet": "emberreach",
-  "version": "0.35.3",
+  "version": "0.35.4",
   "notes": [
     {
       "about": ["section.character", "section.combat"],

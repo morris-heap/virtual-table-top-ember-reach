@@ -32,13 +32,13 @@ const problems = (change: (def: any) => void) => {
   return merged.problems.join('\n')
 }
 
-describe('Fissionbreak 0.1.1', () => {
+describe('Fissionbreak 0.1.2', () => {
   it('publishes: its draft and shared definitions pass the check', () => {
     expect(checkDefinition(whole(), { materials }).problems).toEqual([])
   })
 
   it('matches the published version file', () => {
-    expect(whole()).toEqual(read('../../../data/gamesets/fissionbreak/versions/0.1.1.json'))
+    expect(whole()).toEqual(read('../../../data/gamesets/fissionbreak/versions/0.1.2.json'))
   })
 })
 

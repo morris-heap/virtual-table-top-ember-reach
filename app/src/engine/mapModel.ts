@@ -373,6 +373,13 @@ export function chainOf(map: Pick<MapDoc, 'objects'>, id: string): MapObject[] {
   return out
 }
 
+/** Whether an `audio` value can be played: an https link with no sign-in in it. The API's copy is in api/src/map.ts. */
+export function isAudioLink(v: string): boolean {
+  if (!URL.canParse(v)) return false
+  const url = new URL(v)
+  return url.protocol === 'https:' && !url.username && !url.password
+}
+
 function checkValue(spec: ValueSpec, v: unknown, where: string, out: string[]) {
   switch (spec.type) {
     case 'flag':
@@ -386,6 +393,13 @@ function checkValue(spec: ValueSpec, v: unknown, where: string, out: string[]) {
     case 'text':
       if (typeof v !== 'string' || v.length > (spec.max ?? MAP_LIMITS.textMax)) out.push(`${where} must be text up to ${spec.max ?? MAP_LIMITS.textMax} characters.`)
       return
+    case 'audio': {
+      const max = spec.max ?? MAP_LIMITS.textMax
+      if (typeof v !== 'string' || v.trim().length > max) out.push(`${where} must be a link up to ${max} characters.`)
+      // Blank is a link not filled in yet.
+      else if (v.trim() && !isAudioLink(v.trim())) out.push(`${where} must be a link to an audio file, starting with https://.`)
+      return
+    }
     case 'enum':
       if (typeof v !== 'string' || !spec.options?.includes(v)) out.push(`${where} must be one of: ${spec.options?.join(', ')}.`)
       return

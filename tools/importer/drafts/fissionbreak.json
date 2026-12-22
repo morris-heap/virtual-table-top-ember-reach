@@ -1,13 +1,10 @@
 {
   "gameSet": "fissionbreak",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "notes": [
     {
-      "about": [
-        "section.map",
-        "section.about"
-      ],
-      "text": "The map's grounds, buildings and pieces are now part of the game's version. Nothing plays differently."
+      "about": ["map.audio-file"],
+      "text": "Anything on a map can have an Audio property: a link to an audio file, which its author can play in the map editor."
     }
   ],
   "playedFrom": ["scenario"],

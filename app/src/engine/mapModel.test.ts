@@ -138,6 +138,14 @@ describe('warnings (same rules as the API)', () => {
     expect(bad(many).join()).toMatch(/at most 500 objects/)
   })
 
+  it('takes an https audio link or a blank one, and nothing else (VTTER-290)', () => {
+    const audio = (v: string) => mapWarnings({ ...doc(), objects: [{ id: 'o1', kind: 'space', type: 'mud', at: [], props: { 'audio-file': v } }] }).join()
+    expect(audio('https://example.com/rain.mp3')).toBe('')
+    expect(audio('')).toBe('')
+    for (const bad of ['http://example.com/a.mp3', 'javascript:alert(1)', 'rain.mp3', 'https://me:secret@example.com/a.mp3']) expect(audio(bad)).toMatch(/starting with https/)
+    expect(audio(`https://example.com/${'a'.repeat(500)}`)).toMatch(/up to 500/)
+  })
+
   it('stops an on chain deeper than the limit', () => {
     let m = doc()
     for (let k = 0; k <= MAP_LIMITS.onDepth; k++) m = addObject(m, 'room', k ? { on: `o${k}` } : {}).map

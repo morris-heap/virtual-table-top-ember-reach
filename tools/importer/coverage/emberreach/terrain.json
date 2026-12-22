@@ -1100,6 +1100,15 @@
       "note": "Shown only.",
       "app": "later",
       "rule": null
+    },
+    {
+      "id": "audio-file",
+      "source": "../../docs/map-model/properties.md",
+      "title": "Describing: audio",
+      "status": "no-mechanic",
+      "note": "A link to an audio file (VTTER-290). The author plays it in the map editor.",
+      "app": "later",
+      "rule": null
     }
   ]
 }

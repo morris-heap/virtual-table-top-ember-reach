@@ -88,6 +88,7 @@ Emberreach rules above apply to Emberreach only.
 | Date | Decision (ticket), linked to its entry | Locked rule in one line |
 |---|---|---|
 | 12-22 | [Starting Dread counts characters (VTTER-230)](decisions/2026-12-22-dread-counts-characters.md) | The GM draws one chip for every two characters at the table, rounded up, once an adventure. A player with no character doesn't count. |
+| 12-22 | [An audio property on map layers (VTTER-290)](decisions/2026-12-22-audio-property.md) | A property's value type can be `audio`, an https link. The author plays it in the editor; the API never sends it to a player yet. |
 | 12-22 | [Many drawn shapes on one map layer (VTTER-269)](decisions/2026-12-22-many-shapes-per-layer.md) | A layer is one map object. Everything drawn joins the current layer until another is added; overlaps draw as one. ≤ 256 points a layer. |
 | 12-22 | [Rolling an attack from the sheet (VTTER-89)](decisions/2026-12-22-roll-from-the-sheet.md) | On the sheet page a roll is practice and changes nothing. The sheet's own numbers win over the rules', with a warning. The table sees degree and damage only. |
 | 12-22 | [Dread is real chips, and the crew all in (VTTER-281)](decisions/2026-12-22-dread-is-chips.md) | The GM's chips come from the players' bag, and everyone sees them. One chip pays for one thing by colour; two never add up. The crew goes all in once an adventure. |
