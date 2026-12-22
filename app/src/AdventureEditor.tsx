@@ -14,6 +14,8 @@ import GameSetTag from './GameSetTag.tsx'
 import { EnemyLibrary, NpcLibrary } from './AdventureLibrary.tsx'
 import AdventureImport from './AdventureImport.tsx'
 import { DEFAULT_GAME_SET } from './engine/gameSets.ts'
+import CastPortrait from './CastPortrait.tsx'
+import { castPortraitApi } from './characters/portrait.ts'
 import SceneFields, { type MapChoice } from './SceneFields.tsx'
 import Link from './Link.tsx'
 import { navigate } from './nav.ts'
@@ -92,12 +94,20 @@ function clean(d: AdventureDraft): AdventureDraft {
   }
 }
 
+const castIds = (a: Pick<AdventureDraft, 'npcs' | 'enemies'>) => new Set([...a.npcs.map(n => `npcs/${n.id}`), ...a.enemies.map(e => `enemies/${e.id}`)])
+
 type Status = { status: 'idle' } | { status: 'saving' } | { status: 'saved' } | { status: 'error'; message: string }
 
 function EditorForm({ initial, savedId, canShare, maps }: { initial: AdventureDraft; savedId: string | null; canShare: boolean; maps: MapChoice[] | null }) {
   const [draft, setDraft] = useState(initial)
   const [status, setStatus] = useState<Status>({ status: 'idle' })
   const [showProblems, setShowProblems] = useState(false)
+  // Portraits belong to the NPCs and foes of the saved adventure (VTTER-224), so one added since has none to set yet.
+  const [savedCast, setSavedCast] = useState(() => castIds(initial))
+  const portraits = useLoad(() => (savedId ? castPortraitApi.urls(savedId) : Promise.resolve({})), [savedId])
+  const [urls, setUrls] = useState<Record<string, string>>({})
+  const loadedUrls = portraits.state.status === 'ready' ? portraits.state.data : null
+  if (loadedUrls && loadedUrls !== urls) setUrls(loadedUrls) // kept while they are read again, so no portrait blinks
   const issues = problems(clean(draft))
   const rules = rulesOf(draft.gameSet)
   const library = libraryOf(draft.gameSet)
@@ -115,6 +125,7 @@ function EditorForm({ initial, savedId, canShare, maps }: { initial: AdventureDr
       const saved = await adventuresApi.save(id, clean(draft))
       if (savedId === null) return navigate(`/adventures/${id}`, { replace: true })
       setDraft(draftOf(saved))
+      setSavedCast(castIds(saved))
       setStatus({ status: 'saved' })
     } catch (err) {
       setStatus({ status: 'error', message: (err as Error).message })
@@ -251,6 +262,10 @@ function EditorForm({ initial, savedId, canShare, maps }: { initial: AdventureDr
                 <b>NPC {i + 1}</b>
                 <button type="button" className="account-btn" aria-label={`Remove NPC ${i + 1}`} onClick={() => change(removeNpc(draft, n.id))}>Remove</button>
               </div>
+              <CastPortrait
+                adventureId={savedId} list="npcs" id={n.id} label={`NPC ${i + 1}`} name={n.name} url={urls[`npcs/${n.id}`]}
+                saved={savedCast.has(`npcs/${n.id}`)} onChange={portraits.reload}
+              />
               <div className="grid">
                 <label className="field"><span>Name</span><input value={n.name} maxLength={LIMITS.nameMax} onChange={e => change(updateNpc(draft, n.id, { name: e.target.value }))} /></label>
                 <label className="field"><span>Role</span><input value={n.role} maxLength={LIMITS.lineMax} onChange={e => change(updateNpc(draft, n.id, { role: e.target.value }))} /></label>
@@ -289,6 +304,10 @@ function EditorForm({ initial, savedId, canShare, maps }: { initial: AdventureDr
                   <b>Enemy {i + 1}</b>
                   <button type="button" className="account-btn" aria-label={`Remove enemy ${i + 1}`} onClick={() => change(removeEnemy(draft, en.id))}>Remove</button>
                 </div>
+                <CastPortrait
+                  adventureId={savedId} list="enemies" id={en.id} label={`Enemy ${i + 1}`} name={en.name} url={urls[`enemies/${en.id}`]}
+                  saved={savedCast.has(`enemies/${en.id}`)} onChange={portraits.reload}
+                />
                 <div className="grid">
                   <label className="field"><span>Name</span><input value={en.name} maxLength={LIMITS.nameMax} onChange={e => set({ name: e.target.value })} /></label>
                   <label className="field">

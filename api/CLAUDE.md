@@ -103,6 +103,9 @@ through GitHub OIDC (role `emberreach-github-deploy`, environment `aws`).
 - Portraits are in a private S3 bucket (stack `EmberreachData`), reached only through signed URLs that `/characters/:id/portrait`
   hands to the character's owner ([ADR 0003](../docs/adr/0003-backend-dynamodb-lambda.md)). Never make the bucket public or return
   an object key.
+  **An NPC's or foe's portrait** (VTTER-224, [ADR 0022](../docs/adr/0022-npc-and-foe-portraits.md)) is under a one-way key (`cast-portrait.ts`),
+  because a signed link shows its key to the table: never build one from a plain id. `GET /games/:id/portraits` gives a player only those of
+  shown tokens, fighters and shown scene NPCs (`stage.npcs`), keyed by the live view's own ids.
 - The function's role gets only the DynamoDB and S3 actions `api/src/store.ts`, `api/src/game-store.ts`, `api/src/live-store.ts` and `api/src/portrait-store.ts` use, plus `execute-api:ManageConnections` on the live stage; the live function gets only `GetItem`, `UpdateItem` and `DeleteItem`. **Read a list of keys with `BatchGetItem`, never a `GetItem` per row**, and cap the batch at 100 keys. If you add a call, add its action in
   `infra/lib/api-stack.ts`.
 - Sign-in is Cognito (stack `EmberreachAuth`, [ADR 0004](../docs/adr/0004-auth-cognito.md)): OAuth 2.0 code + PKCE from the app,

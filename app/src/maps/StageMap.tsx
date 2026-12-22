@@ -1,23 +1,25 @@
 // The map on a Game's stage (VTTER-222) and the tokens on it (VTTER-112). Lazy-loaded from the Game page so the canvas
 // code stays out of the main bundle. The API decides what this member may see and do: the GM gets the whole map and every
 // token, everyone else the player view (playerViewOfMap) and the tokens shown to them, so nothing here filters secrets.
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { gamesApi } from '../api/client.ts'
 import type { LiveChange, LiveView } from '../api/types.ts'
 import { paintOf } from '../engine/mapView.ts'
 import { distance, hexCount } from '../engine/hex.ts'
 import { joinsCombat, type MapDoc } from '../engine/mapModel.ts'
 import { reachable } from '../engine/mapRules.ts'
-import { initials, obstacles, pieceRulesOf, rangeBand, rangeBetween } from '../engine/pieces.ts'
+import CastFace from '../CastFace.tsx'
+import { initials, TONES, obstacles, pieceRulesOf, rangeBand, rangeBetween } from '../engine/pieces.ts'
 import { LoadState } from '../Shell.tsx'
+import { portraitSrc } from '../portraitSrc.ts'
 import { useLoad } from '../useLoad.ts'
+import { NO_PORTRAITS, type Portraits } from '../usePortraits.ts'
 import MapCanvas, { type HexTint, type MapToken } from './MapCanvas.tsx'
 
 const noop = () => {}
 
 /** A character's colour, by its place at the table. Past the last they repeat; initials and names still tell them apart. */
 const COLOURS = ['#1f77b4', '#b8620a', '#7a4fb5', '#1a7f5a', '#b03060', '#5b6b00', '#00707a', '#6d4c33']
-const TONES: Record<string, string> = { hostile: '#a3322a', other: '#4a5560' }
 
 type Piece = NonNullable<LiveView['pieces']>[number]
 
@@ -29,9 +31,28 @@ interface Props {
   pieces?: Piece[]
   change?: (change: LiveChange) => Promise<void>
   busy?: boolean
+  portraits?: Portraits
 }
 
-export default function StageMap({ gameId, rev, gm = false, pieces, change, busy }: Props) {
+/** The portraits as pictures the canvas can draw, by address, each once it has loaded. */
+function usePictures(urls: string[], onStale: () => void): Record<string, HTMLImageElement> {
+  const [ready, setReady] = useState<Record<string, HTMLImageElement>>({})
+  const wanted = [...new Set(urls)].sort().join('\n')
+  useEffect(() => {
+    let on = true
+    for (const url of wanted ? wanted.split('\n') : []) {
+      const img = new Image()
+      img.onload = () => { if (on) setReady(r => ({ ...r, [url]: img })) }
+      img.onerror = () => { if (on) onStale() }
+      img.src = portraitSrc(url)
+    }
+    // A new set of links starts afresh, so pictures of tokens since hidden aren't kept.
+    return () => { on = false; setReady({}) }
+  }, [wanted, onStale])
+  return ready
+}
+
+export default function StageMap({ gameId, rev, gm = false, pieces, change, busy, portraits = NO_PORTRAITS }: Props) {
   const map = useLoad(() => gamesApi.stageMap(gameId), [gameId, rev])
   const doc = map.state.status === 'ready' ? map.state.data : null
   // With tokens, the Entities that fight are drawn as tokens, not as the map's own marks.
@@ -46,15 +67,15 @@ export default function StageMap({ gameId, rev, gm = false, pieces, change, busy
   if (!drawn || !paint) return null
   return (
     <figure className="stage-map">
-      <Board doc={drawn} paint={paint} gm={gm} pieces={pieces} change={change} busy={busy} />
+      <Board doc={drawn} paint={paint} gm={gm} pieces={pieces} change={change} busy={busy} portraits={portraits} />
       {/* The GM sees the name in the stage's own picker. */}
       <figcaption className={gm ? 'sr-only' : undefined}>{drawn.name}</figcaption>
     </figure>
   )
 }
 
-function Board({ doc, paint, gm, pieces = [], change, busy }: {
-  doc: MapDoc; paint: ReturnType<typeof paintOf>; gm: boolean; pieces?: Piece[]; change?: Props['change']; busy?: boolean
+function Board({ doc, paint, gm, pieces = [], change, busy, portraits }: {
+  doc: MapDoc; paint: ReturnType<typeof paintOf>; gm: boolean; pieces?: Piece[]; change?: Props['change']; busy?: boolean; portraits: Portraits
 }) {
   const [selectedId, setSelected] = useState<string | null>(null)
   const [notice, setNotice] = useState('')
@@ -84,10 +105,12 @@ function Board({ doc, paint, gm, pieces = [], change, busy }: {
     }
     return out
   }, [doc, from, reach, rules])
+  const pictures = usePictures(pieces.flatMap(p => portraits.pieces[p.id] ?? []), portraits.stale)
   const tokens = useMemo<MapToken[]>(() => pieces.filter(p => p.at !== null).map(p => ({
     id: p.id, hex: p.at!, label: initials(p.name), colour: colourOf(p), square: p.kind === 'entity',
     mine: p.mine, faint: p.shown === false,
-  })), [pieces, colourOf])
+    picture: pictures[portraits.pieces[p.id] ?? ''],
+  })), [pieces, colourOf, pictures, portraits.pieces])
 
   const send = (c: LiveChange) => { setNotice(''); void change?.(c) }
 
@@ -135,7 +158,9 @@ function Board({ doc, paint, gm, pieces = [], change, busy }: {
             {pieces.map(p => (
               <li key={p.id}>
                 <button type="button" className="piece-pick" aria-pressed={p.id === selectedId} onClick={() => { setNotice(''); setSelected(p.id === selectedId ? null : p.id) }}>
-                  <span className={p.kind === 'entity' ? 'piece-chip square' : 'piece-chip'} style={{ background: colourOf(p) }} aria-hidden="true">{initials(p.name)}</span>
+                  {p.kind === 'entity'
+                    ? <CastFace name={p.name} url={portraits.pieces[p.id]} tone={p.tone} onStale={portraits.stale} />
+                    : <span className="piece-chip" style={{ background: colourOf(p) }} aria-hidden="true">{initials(p.name)}</span>}
                   {p.name}{p.mine && ' (you)'}
                 </button>
                 {p.at === null && <span className="muted">not placed</span>}

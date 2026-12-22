@@ -345,10 +345,23 @@ export interface LiveView {
   lastChange: { playerId: string; what: string; at: string } | null
   /** The tokens on the stage map (VTTER-112), as you may see them. Only with a map up. */
   pieces?: import('../../../api/src/live-pieces.ts').PieceView[]
+  /**
+   * The NPCs in the current scene that you may see (VTTER-224): a player only those the GM has shown. Only the GM gets `personId`
+   * and `shown`. Absent from an API older than this.
+   */
+  people?: { key: string; name: string; personId?: string; shown?: boolean }[]
   /** The fight under way as you may see it (VTTER-36), or null. Absent for a GameSet with no fights. */
   fight?: FightView | null
   /** GM only, with no fight under way: what a fight may start with. */
   fightSetup?: FightSetup
+}
+
+/** Links to the portraits you can see at the table (VTTER-224), by the token's, fighter's or person's id in `LiveView`. */
+export interface TablePortraits {
+  pieces: Record<string, string>
+  fighters: Record<string, string>
+  people: Record<string, string>
+  expiresIn: number
 }
 
 /** A fight as one member sees it (app/src/engine/gameset/fight.ts, built by the API). */
@@ -384,6 +397,8 @@ export type LiveChange =
   | { move: { piece: string; to: number } }
   | { show: { pieces: string[]; shown: boolean } }
   | { mark: { piece: string; mark: string; value: boolean | string | null } }
+  /** GM only: show an NPC of the current scene to the players, or hide them (VTTER-224). */
+  | { person: { id: string; shown: boolean } }
   /** A fight change (VTTER-36). What it does is the API's to say. */
   | { fight: FightBody }
 

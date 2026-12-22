@@ -46,6 +46,8 @@ export interface Stage {
   mapId: string | null
   /** The change number that last set the stage, so a page reads the map again only when the stage itself changes. */
   rev: number
+  /** NPCs of this scene the GM has shown to the players, by id (VTTER-224). Moving to another scene starts with none. */
+  npcs?: string[]
 }
 /**
  * What the table knows of one token (VTTER-112): `c:<character id>` or `e:<map object id>`. `at` unset means it is where
@@ -177,6 +179,8 @@ export type LiveChangeRequest =
   | { rev: number; kind: 'character'; characterId: string; set: Record<string, LiveValue> }
   /** `mapId` undefined means the scene's own stage map; null clears the stage; a UUID is the GM's choice off-script. */
   | { rev: number; kind: 'stage'; sceneId: string | null; mapId?: string | null }
+  /** Shows an NPC of the current scene to the players, or hides them again (VTTER-224). */
+  | { rev: number; kind: 'person'; personId: string; shown: boolean }
   | { rev: number; kind: 'tokens'; tokens: TokenAction }
   | { rev: number; kind: 'move'; piece: string; to: number }
   | { rev: number; kind: 'show'; pieces: string[]; shown: boolean }
@@ -210,8 +214,8 @@ export function parseLiveChange(body: unknown, gameSet: string = DEFAULT_GAMESET
   const def = liveDefinition(gameSet)
   const b = obj(body, 'body')
   const rev = int(b.rev, 'rev', 0, Number.MAX_SAFE_INTEGER)
-  const sent = (['table', 'character', 'stage', 'tokens', 'move', 'show', 'mark', 'fight'] as const).filter(k => b[k] !== undefined)
-  if (sent.length !== 1) fail('Send one of table, character, stage or tokens, a move, show or mark, or a fight change')
+  const sent = (['table', 'character', 'stage', 'tokens', 'move', 'show', 'mark', 'person', 'fight'] as const).filter(k => b[k] !== undefined)
+  if (sent.length !== 1) fail('Send one of table, character, stage or tokens, a move, show or mark, a person to show, or a fight change')
   if (sent[0] === 'fight') return { rev, kind: 'fight', fight: parseFightBody(b.fight) }
   if (sent[0] === 'table') return { rev, kind: 'table', set: parseSet(obj(b.table, 'table'), def.table, 'table') }
   if (sent[0] === 'tokens') return { rev, kind: 'tokens', tokens: parseTokenAction(obj(b.tokens, 'tokens'), gameSet) }
@@ -230,6 +234,12 @@ export function parseLiveChange(body: unknown, gameSet: string = DEFAULT_GAMESET
     if (typeof m.mark !== 'string' || !SCENE_ID.test(m.mark)) fail('mark.mark must be a name')
     const value = m.value === null || typeof m.value === 'boolean' ? m.value : pieceId(m.value, 'mark.value')
     return { rev, kind: 'mark', piece: pieceId(m.piece, 'mark.piece'), mark: m.mark as string, value }
+  }
+  if (sent[0] === 'person') {
+    const n = obj(b.person, 'person')
+    if (typeof n.id !== 'string' || !SCENE_ID.test(n.id)) fail('person.id must be an id from the adventure')
+    if (typeof n.shown !== 'boolean') fail('person.shown must be true or false')
+    return { rev, kind: 'person', personId: n.id as string, shown: n.shown as boolean }
   }
   if (sent[0] === 'stage') {
     const st = obj(b.stage, 'stage')
@@ -324,6 +334,8 @@ export function describeChange(change: LiveChangeRequest, characterName?: string
   if (change.kind === 'tokens') return characterName ?? ''
   // Never the scene's title or id: every member reads this line.
   if (change.kind === 'stage') return 'The stage changed'
+  // Never who: every member reads this line, and an NPC may just have been hidden.
+  if (change.kind === 'person') return 'Who is in the scene changed'
   // Never a token's name: every member reads this line, and a token may be hidden from them.
   if (change.kind === 'move') return characterName ? `${characterName} moved` : 'The tokens on the map changed'
   if (change.kind === 'show' || change.kind === 'mark') return 'The tokens on the map changed'

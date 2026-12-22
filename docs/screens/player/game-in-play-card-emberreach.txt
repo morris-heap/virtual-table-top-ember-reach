@@ -15,7 +15,7 @@
   - link "Game settings":
     - /url: /games/00000000-0000-4000-8000-000000000009/settings
   - button "Robin Hart"
-  - group "Turn": "Round 1 · GM style: Storyteller (characters dodge)"
+  - group "Turn": "Your move Round 1 · GM style: Storyteller (characters dodge)"
   - region "Stage":
     - figure "The first map":
       - img "Hex map, 30 by 30"
@@ -23,7 +23,7 @@
         - button "Zoom in": +
         - button "Zoom out": −
         - button "Fit"
-      - group: Tokens (1)
+      - group: Tokens (2)
       - text: The first map
   - group "Sheet":
     - list "Your live values":
@@ -110,20 +110,19 @@
             - paragraph: Round 1
             - time: Jan 15, 6:00 PM
           - listitem:
-            - paragraph: "Bram Ashguard rolls 17: 18 · A hand draws 3"
+            - paragraph: "Bram Ashguard rolls 19: 20 · A hand draws 3"
             - time: Jan 15, 6:00 PM
           - listitem:
             - paragraph: A hand draws 1
             - time: Jan 15, 6:00 PM
           - listitem:
-            - paragraph: A hand draws 2
+            - paragraph: A hand draws 1
             - time: Jan 15, 6:00 PM
       - textbox "Message to the table":
         - /placeholder: Message the table
       - button "Send" [disabled]
   - group "Your sleeve":
     - button "Peek at the card up your sleeve"
-    - button "Play now"
   - group "Your chips":
     - text: Chips 4 / 6 · 5 Heat
     - 'button "White: 3"'
@@ -136,15 +135,16 @@
     - 'button "Red: 1" [disabled]'
     - 'button "Blue: 0" [disabled]'
   - group "Your hand":
-    - group "7 of Hearts":
-      - text: 7 of Hearts
-      - button "Put it up your sleeve and discard Q♠"
+    - group "Ace of Clubs":
+      - text: Ace of Clubs
+      - button "Play"
+      - button "Put it up your sleeve and discard 7♠"
       - button "Put it back"
     - list "Your cards":
       - listitem:
-        - button "7 of Hearts" [expanded]
+        - button "Ace of Clubs, ready to play" [expanded]
       - listitem:
-        - button "3 of Hearts"
+        - button "2 of Diamonds"
   - group "Your moves"
   - group "Bram Ashguard's attacks":
     - text: In hand

@@ -8,6 +8,7 @@ import { pathToFileURL } from 'node:url'
 import { PEOPLE, tokenFor } from './people.mjs'
 
 const [root, api] = process.argv.slice(2)
+const face = readFileSync(new URL('./face.webp', import.meta.url))
 const load = path => import(pathToFileURL(join(root, path)).href)
 const data = path => JSON.parse(readFileSync(join(root, 'data', path), 'utf8'))
 
@@ -32,6 +33,20 @@ async function make(out, field, build) {
     problems.push(err.message)
   }
 }
+
+/** Uploads the made-up portrait of an NPC or foe (VTTER-224). A version of the API from before portraits just has none. */
+async function portrait(adventure, list, id) {
+  try {
+    const { url } = await send('gm', 'POST', `/adventures/${adventure}/portraits/${list}/${id}`, { contentType: 'image/webp', size: face.length })
+    await fetch(url, { method: 'PUT', headers: { 'Content-Type': 'image/webp' }, body: face })
+  } catch { /* the picture of that version shows how it looked without */ }
+}
+
+/**
+ * What only this version can do, done after everything else. The dice and cards come from one fixed run of random numbers,
+ * so one more request in the middle would deal the two versions different cards.
+ */
+const last = []
 
 let made = 0
 /** The same ids on every run. */
@@ -78,6 +93,15 @@ for (const [index, set] of gameSets().entries()) {
   if (index < mapsPerUser) {
     const generator = set.generators?.at(-1)
     const map = generator ? generateMap(generator.id, 'The first map', 'small', 'screens', undefined, undefined, set.id) : newMap('The first map', 'small', undefined, undefined, set.id)
+    // A foe on it for the stage, near the start, where the GameSet has a type that names one of the adventure's (VTTER-112).
+    const rules = shipped[set.id]?.map
+    const foe = builtIns.find(a => (a.gameSet ?? defaultSet) === set.id)?.enemies[0]
+    const type = rules?.types?.find(t => t.ref && rules.pieces?.names[t.ref.field] === 'enemies')
+    const start = map.objects.find(o => o.type === 'start')?.at[0]
+    if (foe && type && start !== undefined) {
+      const ground = map.objects.find(o => o.kind === 'space')
+      map.objects.push({ id: 'screens-foe', kind: 'entity', type: type.id, name: '', ...(ground ? { on: ground.id } : {}), at: [start + 2, 1], ref: { [type.ref.field]: foe.id } })
+    }
     out.layers = map.objects.some(o => o.on)
     await make(out, 'map', id => send('gm', 'PUT', `/maps/${id}`, map))
   }
@@ -101,6 +125,9 @@ for (const [index, set] of gameSets().entries()) {
       { id: 'the-end', title: 'The end', type: 'social', readAloud: 'How it ends.', gmNotes: '' },
     ],
   }))
+  // The first of each has a portrait and the rest don't, so both looks are pictured.
+  if (out.adventure && foes[0]) last.push(() => portrait(out.adventure, 'enemies', foes[0].id))
+  if (out.adventure && npcs[0]) last.push(() => portrait(out.adventure, 'npcs', npcs[0].id))
   await make(out, 'mythos', id => send('gm', 'PUT', `/mythos/${id}`, {
     gameSet: set.id, title: 'The first world', summary: 'Where it all takes place.', visibility: 'friends',
     entries: [
@@ -126,7 +153,14 @@ for (const [index, set] of gameSets().entries()) {
     await game(id, 'Game in play', false)
     const live = `/games/${id}/live`
     const { rev } = await send('gm', 'GET', live)
-    const table = await send('gm', 'POST', live, { rev, stage: { sceneId: 'arrival' } })
+    let table = await send('gm', 'POST', live, { rev, stage: { sceneId: 'arrival' } })
+    // The foe on the map and the NPC in the scene, shown to the player.
+    const token = table.pieces?.find(p => p.shown === false && !p.concealed)
+    if (token) table = await send('gm', 'POST', live, { rev: table.rev, show: { pieces: [token.id], shown: true } })
+    last.push(async () => {
+      const { rev, people } = await send('gm', 'GET', live)
+      if (people?.[0]) await send('gm', 'POST', live, { rev, person: { id: people[0].personId, shown: true } })
+    })
     await send('player', 'POST', `/games/${id}/log`, { text: 'I look around.' })
     const setup = table.fightSetup
     if (!setup?.scene.length) return
@@ -157,5 +191,6 @@ for (const [index, set] of gameSets().entries()) {
   })
 }
 for (const who of ['gm', 'player']) await send(who, 'PUT', '/presence')
+for (const step of last) await step()
 
 console.log(JSON.stringify({ playerIds: ids, characters, sets, problems, slices: data('app.json').slices }))

@@ -1,6 +1,7 @@
 // Character portraits (VTTER-55). The image lives in a private S3 bucket under `<ownerId>/<characterId>`; the browser
 // sends and fetches it with short-lived signed URLs that this API only hands to the character's owner.
 import app from '../../data/app.json'
+import type { CastRef } from './cast.ts'
 import { ValidationError } from './sheet.ts'
 
 export const PORTRAIT = app.portrait
@@ -18,6 +19,13 @@ export interface PortraitStore {
   /** Signed read URLs for every character of this owner that has a portrait, keyed by character id. */
   list(ownerId: string): Promise<Record<string, string>>
   delete(ownerId: string, characterId: string): Promise<void>
+  /** A signed PUT URL for the portrait of one of the owner's NPCs or foes (VTTER-224, cast-portrait.ts). */
+  castUploadUrl(ownerId: string, adventureId: string, ref: CastRef, upload: PortraitUpload): Promise<string>
+  /** Signed read URLs for these NPCs and foes, keyed by `refKey`. One with no portrait is absent. */
+  castUrls(ownerId: string, adventureId: string, refs: CastRef[]): Promise<Record<string, string>>
+  castDelete(ownerId: string, adventureId: string, refs: CastRef[]): Promise<void>
+  /** The adventure is gone: every portrait it had goes too. */
+  castClear(ownerId: string, adventureId: string): Promise<void>
 }
 
 /** The S3 key. The owner id comes from the verified token, so no one can name another player's prefix. */

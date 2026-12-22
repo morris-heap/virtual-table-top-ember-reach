@@ -1,5 +1,7 @@
 // Local-only PortraitStore for `npm run dev` when no PORTRAIT_BUCKET is set (VTTER-55). Images are kept in memory
 // and served by the dev server itself, so the upload UI can be tried with no S3 bucket. Never used in the Lambda.
+import { castKey, castPrefix } from './cast-portrait.ts'
+import { refKey, type CastRef } from './cast.ts'
 import { PORTRAIT, portraitKey, type PortraitStore, type PortraitUpload } from './portrait.ts'
 
 export class LocalPortraitStore implements PortraitStore {
@@ -20,6 +22,19 @@ export class LocalPortraitStore implements PortraitStore {
   }
   async delete(ownerId: string, characterId: string) {
     this.images.delete(portraitKey(ownerId, characterId))
+  }
+  async castUploadUrl(ownerId: string, adventureId: string, ref: CastRef, _upload: PortraitUpload) {
+    return `${this.base}/_portraits/${castKey(ownerId, adventureId, ref)}`
+  }
+  async castUrls(ownerId: string, adventureId: string, refs: CastRef[]) {
+    return Object.fromEntries(refs.map(ref => [refKey(ref), castKey(ownerId, adventureId, ref)] as const)
+      .filter(([, key]) => this.images.has(key)).map(([ref, key]) => [ref, `${this.base}/_portraits/${key}`]))
+  }
+  async castDelete(ownerId: string, adventureId: string, refs: CastRef[]) {
+    for (const ref of refs) this.images.delete(castKey(ownerId, adventureId, ref))
+  }
+  async castClear(ownerId: string, adventureId: string) {
+    for (const key of [...this.images.keys()]) if (key.startsWith(castPrefix(ownerId, adventureId))) this.images.delete(key)
   }
 
   /** The dev server's stand-in for S3. Returns [status, content type, body]. */

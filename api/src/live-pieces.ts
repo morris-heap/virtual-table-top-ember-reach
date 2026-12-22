@@ -5,6 +5,7 @@ import { objectLabel, typeDef } from '../../app/src/engine/mapModel.ts'
 import {
   canMove, concealed, firstHex, freeHex, numbered, obstacles, pieceRulesOf, startHex, tokenEntities, type PieceMap, type PieceRules,
 } from '../../app/src/engine/pieces.ts'
+import type { CastRef } from './cast.ts'
 import type { LiveChangeRequest, Place } from './live.ts'
 import { findSheetDefinition, sheetNumber } from './sheet-definition.ts'
 import { fail, type CharacterSheet } from './sheet.ts'
@@ -29,6 +30,8 @@ export interface Piece {
   concealed: boolean
   /** Entities only: the colour its type names (hostile, other). */
   tone?: string
+  /** Entities only: who in the adventure it is, for its portrait (VTTER-224). Never sent: the id can give it away. */
+  cast?: CastRef
   flags: string[]
   links: Record<string, string>
 }
@@ -61,10 +64,21 @@ export function allPieces(
   })
   const entities = tokenEntities(map)
   const hidden = entities.map(o => concealed(map, o))
-  const plain = entities.map(o => {
+  const refOf = (o: typeof entities[number]) => {
     const field = typeDef(o.type, map.gameSet)?.ref?.field
-    const ref = field ? o.ref?.[field] : undefined
-    const list = field && cast ? cast[rules.names[field]] : undefined
+    return { ref: field ? o.ref?.[field] : undefined, list: field ? rules.names[field] : undefined }
+  }
+  // An author types who a token is, by id or by name.
+  const castRef = (o: typeof entities[number]): CastRef | undefined => {
+    const { ref, list } = refOf(o)
+    if (!ref || !list || !cast) return undefined
+    const name = ref.trim().toLowerCase()
+    const found = cast[list].find(x => x.id === ref) ?? cast[list].find(x => x.name?.trim().toLowerCase() === name)
+    return found && { list, id: found.id }
+  }
+  const plain = entities.map(o => {
+    const { ref, list: from } = refOf(o)
+    const list = from && cast ? cast[from] : undefined
     return o.name || list?.find(x => x.id === ref)?.name || objectLabel(o, map.gameSet)
   })
   // Twins are numbered among those that can be shown, so a concealed one leaves no gap for a player to notice.
@@ -73,9 +87,10 @@ export function allPieces(
   const names = plain.map((n, i) => (hidden[i] ? n : open[next++]))
   entities.forEach((o, i) => {
     const id = `e:${o.id}`
+    const who = castRef(o)
     out.push({
       id, kind: 'entity', tone: typeDef(o.type, map.gameSet)?.color, name: names[i], at: at(places[id], firstHex(o)),
-      shown: !hidden[i] && places[id]?.shown === true, concealed: hidden[i], ...marks(places[id]),
+      shown: !hidden[i] && places[id]?.shown === true, concealed: hidden[i], ...(who ? { cast: who } : {}), ...marks(places[id]),
     })
   })
   return rules.occupancy.shared ? out : apart(map, places, out)

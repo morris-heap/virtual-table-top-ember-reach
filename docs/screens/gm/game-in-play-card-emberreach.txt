@@ -28,7 +28,7 @@
         - button "Zoom in": +
         - button "Zoom out": −
         - button "Fit"
-      - group: Tokens (1)
+      - group: Tokens (2)
       - text: The first map
   - group "Sheet":
     - region "Your character":
@@ -62,13 +62,13 @@
             - paragraph: Round 1
             - time: Jan 15, 6:00 PM
           - listitem:
-            - paragraph: "Bram Ashguard rolls 17: 18 · A hand draws 3"
+            - paragraph: "Bram Ashguard rolls 19: 20 · A hand draws 3"
             - time: Jan 15, 6:00 PM
           - listitem:
             - paragraph: A hand draws 1
             - time: Jan 15, 6:00 PM
           - listitem:
-            - paragraph: A hand draws 2
+            - paragraph: A hand draws 1
             - time: Jan 15, 6:00 PM
       - textbox "Message to the table":
         - /placeholder: Message the table
@@ -80,20 +80,16 @@
     - 'button "Red: 1"'
     - 'button "Blue: 0"'
   - group "Your hand":
-    - group "10 of Hearts":
-      - text: 10 of Hearts
-      - button "Play"
-      - button "Put it up your sleeve"
+    - group "9 of Hearts":
+      - text: 9 of Hearts Nothing to do with it right now.
       - button "Put it back"
     - combobox "Whose cards":
-      - option "Bloatmice 1, Bloatmice 2"
-      - option "Grubbin 1, Grubbin 2 · can play" [selected]
+      - option "Bloatmice 1, Bloatmice 2" [selected]
+      - option "Grubbin 1, Grubbin 2"
       - option "Bram Ashguard · can play"
     - list "Your cards":
       - listitem:
-        - button "10 of Hearts, ready to play" [expanded]
-      - listitem:
-        - button "8 of Hearts"
+        - button "9 of Hearts" [expanded]
   - group "Your moves"
   - group "Bram Ashguard's attacks":
     - text: In hand
