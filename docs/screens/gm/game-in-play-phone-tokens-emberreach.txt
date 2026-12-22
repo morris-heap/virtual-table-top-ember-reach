@@ -5,7 +5,7 @@
   - link "Game settings":
     - /url: /games/00000000-0000-4000-8000-000000000009/settings
   - button
-  - group "Turn": "Your move Round 1 · GM style: Storyteller: characters dodge"
+  - group "Turn": "Your move Round 1 · GM style: Storyteller (characters dodge)"
   - region "Stage":
     - combobox "On the stage":
       - option "Nothing"
@@ -87,4 +87,7 @@
       - listitem:
         - button "8 of Hearts"
   - group "Your moves"
+  - group "Bram Ashguard's attacks":
+    - text: In hand
+    - button "Sword · d20 + 6 · d8 + 4" [pressed]
   - group: Any time
