@@ -1,4 +1,4 @@
-# Emberreach — Core Rules (v0.35)
+# Emberreach — Core Rules (v0.36)
 
 > First pass. All numbers are placeholders until playtesting.
 
@@ -698,9 +698,9 @@ player pushes in **every chip they hold**, and each needs **at least 3**, a hero
 **Dread is chips.** It is whatever chips the GM holds, from the same bag as yours. Keep them in plain sight: **everyone
 can see how many there are, and what colours**. Dread has no cap.
 
-**The draw.** When an adventure starts, the GM draws **half as many chips as there are players, rounded up**, at random
-from the bag. What is left carries over from session to session, with no new draw. When the adventure ends, the GM's
-chips go back to the bag.
+**The draw.** When an adventure starts, the GM draws **one chip for every two characters at the table, rounded up**, at
+random from the bag. A player with no character doesn't count. What is left carries over from session to session, with
+no new draw. When the adventure ends, the GM's chips go back to the bag.
 
 **The GM gains:**
 

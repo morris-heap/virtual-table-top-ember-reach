@@ -228,9 +228,9 @@ test('the GM gambles only the colours it is told to, paying each one\'s worth (�
 
 const POCKETWARDEN = [{ id: 'pocketwarden', count: 1 }];
 
-test('v0.35: the GM draws a chip for every two players, rounded up, from the bag the heroes use (§6.8)', () => {
-  for (const [players, chips] of [[1, 1], [2, 1], [3, 2], [4, 2], [5, 3]]) {
-    const dread = newDreadChips(players, makeRng(players));
+test('v0.35: the GM draws a chip for every two heroes, rounded up, from the bag the heroes use (§6.8)', () => {
+  for (const [heroes, chips] of [[1, 1], [2, 1], [3, 2], [4, 2], [5, 3]]) {
+    const dread = newDreadChips(heroes, makeRng(heroes));
     assert.equal(dread.chips!.length, chips);
     assert.equal(dread.bag.size, 48 - chips);
     assert.equal(dread.pool, dread.chips!.reduce((n: number, c) => n + c, 0));

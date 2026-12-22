@@ -55,16 +55,25 @@ describe('Emberreach’s tokens', () => {
     expect(out.held[B]).toEqual(hand(tokens.sessionDraw))
   })
 
-  it('draws the GM half as many as there are players, rounded up, once an adventure and from the same bag (VTTER-281)', () => {
-    const { perPlayers } = tokens.potRules.draw
-    for (const players of [1, 2, 3, 4, 5]) {
-      const out = run({ action: 'session' }, table({ pot: pile(), players }))
-      expect(out.pot).toEqual(pile(Math.ceil(players / perPlayers)))
+  it('draws the GM one for every two characters, rounded up, once an adventure and from the same bag (VTTER-281)', () => {
+    const { per } = tokens.potRules.draw
+    for (const count of [1, 2, 3, 4, 5]) {
+      const atTable = Array.from({ length: count }, (_, i) => `c${i}`)
+      const held = Object.fromEntries(atTable.map(id => [id, hand()]))
+      // Nine players: those without a character don't count.
+      const out = run({ action: 'session' }, table({ held, atTable, caps: {}, pot: pile(), players: 9 }))
+      expect(out.pot).toEqual(pile(Math.ceil(count / per)))
       expect(out.extra.used).toEqual(['draw'])
       expect(out.what).toContain(tokens.potRules.draw.label)
       // The next session leaves what the GM holds as it is.
-      expect(run({ action: 'session' }, table({ ...out, players })).pot).toEqual(out.pot)
+      expect(run({ action: 'session' }, table({ ...out, atTable, caps: {}, players: 9 })).pot).toEqual(out.pot)
     }
+  })
+
+  it('keeps the GM’s draw for later while nobody has brought a character', () => {
+    const none = run({ action: 'session' }, table({ held: {}, atTable: [], pot: pile() }))
+    expect([none.pot, none.extra.used ?? []]).toEqual([pile(), []])
+    expect(run({ action: 'session' }, table({ pot: none.pot, extra: none.extra })).pot).toEqual(pile(1))
   })
 
   it('draws the GM what is left when the bag runs short', () => {
@@ -354,7 +363,7 @@ describe('a made-up GameSet', () => {
         gamble: { label: 'Press', spendLabel: 'use', results: { kept: 'k', hit: 'h', missed: 'm' }, colours: { brass: { text: 'x' } } },
       }),
       ...(pot === 'tokens' ? { potRules: {
-        draw: { perPlayers: 3, label: 'Trouble brews' }, gain: [{ colour: 'jade', label: 'Worse' }],
+        draw: { of: 'players', per: 3, label: 'Trouble brews' }, gain: [{ colour: 'jade', label: 'Worse' }],
         spend: { label: 'Stir', items: [{ id: 'storm', colour: 'brass', label: 'A storm' }] },
       } } : {}),
     })

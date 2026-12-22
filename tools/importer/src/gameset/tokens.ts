@@ -145,8 +145,9 @@ export function checkTokens(file: unknown, context: TokensContext, say: Say): vo
   // What a pot of tokens draws, gains and pays with. One token pays for one thing: its colour's, or a dearer one.
   const potRules = file.potRules === undefined ? undefined : object(file.potRules, 'potRules', ['draw', 'gain', 'spend'])
   if (potRules?.draw !== undefined) {
-    const d = object(potRules.draw, 'potRules.draw', ['perPlayers', 'label'])
-    whole(d.perPlayers, 'potRules.draw.perPlayers', 1)
+    const d = object(potRules.draw, 'potRules.draw', ['of', 'per', 'label'])
+    if (d.of !== 'characters' && d.of !== 'players') say('potRules.draw.of', 'is characters or players')
+    whole(d.per, 'potRules.draw.per', 1)
     text(d.label, 'potRules.draw.label')
   }
   if (potRules?.gain !== undefined) {

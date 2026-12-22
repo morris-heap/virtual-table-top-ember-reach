@@ -601,7 +601,7 @@ describe('POST /games/:id/live: tokens (VTTER-217)', () => {
     expect(r.status).toBe(200)
     expect(stateOf(r.body, ANA_CHARACTER).white).toBe(tokens.sessionDraw)
     expect(r.body.tokens.bag.white).toBe(tokens.bag.white - 2 * tokens.sessionDraw - 1)
-    // Two players: the GM draws one chip, which everyone sees (VTTER-281).
+    // Two characters: the GM draws one chip, which everyone sees (VTTER-281).
     expect(r.body.table.dread).toEqual(pile(1))
     expect((await w.call('GET', `/games/${G1}/live`, ANA)).body.table.dread).toEqual(pile(1))
     for (const id of [GM, ANA, BEN]) expect(r.text).not.toContain(id)

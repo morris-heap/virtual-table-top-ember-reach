@@ -42,12 +42,12 @@ describe('checkTokens', () => {
   const potOfTokens = (g: Made) => {
     g.character.table.properties[0] = { id: 'trouble', label: 'Trouble', type: 'tokens', colours: [{ id: 'brass' }, { id: 'jade' }] } as never
     Object.assign(g.tokens, {
-      potRules: { draw: { perPlayers: 3, label: 'Brew' }, gain: [{ colour: 'jade', label: 'Worse' }], spend: { label: 'Stir', items: [{ id: 'storm', colour: 'brass', label: 'A storm' }] } },
+      potRules: { draw: { of: 'players', per: 3, label: 'Brew' }, gain: [{ colour: 'jade', label: 'Worse' }], spend: { label: 'Stir', items: [{ id: 'storm', colour: 'brass', label: 'A storm' }] } },
       award: { label: 'Gift', potLabel: 'Their gift' },
       crewAllIn: { label: 'Together', min: 2, text: 'All of it', results: { won: 'yes', lost: 'no' } },
     })
   }
-  const rulesOf = (g: Made) => (g.tokens as unknown as { potRules: { draw: { perPlayers: number }; gain: { colour: string }[]; spend: { items: { colour: string }[] } } }).potRules
+  const rulesOf = (g: Made) => (g.tokens as unknown as { potRules: { draw: { of: string; per: number }; gain: { colour: string }[]; spend: { items: { colour: string }[] } } }).potRules
 
   it('passes a pot of tokens, and no pot at all', () => {
     expect(problems(potOfTokens)).toEqual([])
@@ -60,7 +60,8 @@ describe('checkTokens', () => {
   it.each<[string, (g: Made) => void, RegExp]>([
     ['a pot with other colours', (g) => { (g.character.table.properties[0] as unknown as { colours: unknown[] }).colours.pop() }, /pot's colours aren't these/],
     ['a pot that holds some apart', (g) => { Object.assign(g.character.table.properties[0]!, { apart: { id: 'seal' } }) }, /leave out its "apart"/],
-    ['a draw for no players', (g) => { rulesOf(g).draw.perPlayers = 0 }, /perPlayers/],
+    ['a draw for every zero', (g) => { rulesOf(g).draw.per = 0 }, /draw\.per/],
+    ['a draw that counts something else', (g) => { rulesOf(g).draw.of = 'dragons' }, /draw\.of/],
     ['a gain of a colour it hasn’t got', (g) => { rulesOf(g).gain[0]!.colour = 'iron' }, /no colour "iron"/],
     ['a price of a colour it hasn’t got', (g) => { rulesOf(g).spend.items[0]!.colour = 'iron' }, /no colour "iron"/],
     ['those rules for a pot that is a number', (g) => { g.character.table.properties[0] = { id: 'trouble', label: 'Trouble', type: 'count' } }, /needs a pot that holds tokens/],
