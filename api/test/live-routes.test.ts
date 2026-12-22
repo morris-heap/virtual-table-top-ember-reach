@@ -959,7 +959,7 @@ describe('POST /games/:id/live: dice thrown freely (VTTER-266)', () => {
     const rolls = [{ n: 1, who: 'Ash', label: '', sides: 6, dice: [{ face: 4, wave: 0 }, { face: 4, wave: 0 }], total: 8 }]
     expect(await throws(w, ANA)).toEqual([{ n: 1, mine: true, total: 8, rolls }])
     for (const who of [BEN, GM]) expect(await throws(w, who)).toEqual([{ n: 1, mine: false, total: 8, rolls }])
-    expect(w.logLines()).toEqual(['Free roll, 2d6: 4, 4 = 8'])
+    expect(w.logLines()).toEqual(['Ash: free roll, 2d6: 4, 4 = 8'])
     expect(r.body.characters).toEqual((await w.call('GET', `/games/${G1}/live`, ANA)).body.characters)
     for (const id of [GM, ANA, BEN]) expect(r.text).not.toContain(id)
     expect((await post(w, EVE, 1, { throw: { d6: 1 } })).status).toBe(404)
@@ -977,7 +977,7 @@ describe('POST /games/:id/live: dice thrown freely (VTTER-266)', () => {
     expect((await post(w, ANA, 1, { share: 1 })).status).toBe(403)
     expect((await post(w, GM, 1, { share: 1 })).status).toBe(200)
     expect(await throws(w, ANA)).toMatchObject([{ n: 1, total: 1, rolls: [{ who: 'The GM' }] }])
-    expect(w.logLines()).toEqual(['Free roll, 1d20: 1'])
+    expect(w.logLines()).toEqual(['The GM: free roll, 1d20: 1'])
     expect((await post(w, GM, 2, { share: 1 })).status).toBe(400)
   })
 

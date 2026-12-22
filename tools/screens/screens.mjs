@@ -68,7 +68,6 @@ export function screens(ids) {
     add('game-in-play-table', 'game', s.play, `/games/${s.play}`, BOTH, { click: ['Table'] })
     add('game-in-play-by-hand', 'game', s.play, `/games/${s.play}`, ['gm'], { click: ['Table', BY_HAND] })
     add('game-in-play-dice', 'game', s.play, `/games/${s.play}`, ['player'], { click: ['Dice'] })
-    add('game-in-play-dice-held', 'game', s.play, `/games/${s.play}`, ['player'], { click: ['Dice', DIE, 'Throw by hand'] })
     add('game-in-play-phone-dice', 'game', s.play, `/games/${s.play}`, ['player'], { view: PHONE, click: ['Dice', DIE] })
     add('game-in-play-phone', 'game', s.play, `/games/${s.play}`, BOTH, { view: PHONE })
     add('game-in-play-phone-sheet', 'game', s.play, `/games/${s.play}`, ['player'], { view: PHONE, click: ['Sheet'] })

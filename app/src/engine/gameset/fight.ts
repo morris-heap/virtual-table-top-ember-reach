@@ -550,7 +550,7 @@ const TRIALS = [() => 0, () => 0.5, (n: number) => (n % 2 ? 0 : 0.95)]
 
 /**
  * The dice thrown together from here (VTTER-301): the rolls that come next however the dice fall, such as a check's die and
- * its extra dice, but not damage, which waits for the hit. If it is ever wrong, the run stops again and nothing is lost.
+ * its extra dice, but not one that waits for how those fall. If it is ever wrong, the run stops again and nothing is lost.
  */
 function together(engine: Engine, state: BattleState, request: PausableRequest, answers: Answer[], draws: number[], hand: ByHand): ThrownDice[] {
   const lists = TRIALS.map((trial) => {

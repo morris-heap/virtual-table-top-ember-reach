@@ -82,10 +82,10 @@ export function throwDice(n: number, by: string, who: string, picked: Picked, se
 
 const sum = (faces: number[]) => faces.reduce((a, b) => a + b, 0)
 
-/** What the table log says of a throw: "Free roll, 2d6 + 1d20: 3, 5, 17 = 25". */
+/** What the table log says of a throw: "Ana: free roll, 2d6 + 1d20: 3, 5, 17 = 25". */
 export function throwLine(t: FreeThrow): string {
   const faces = t.dice.flatMap(d => d.faces)
-  return `Free roll, ${t.dice.map(d => `${d.faces.length}${d.kind}`).join(' + ')}: ${faces.join(', ')}${faces.length > 1 ? ` = ${sum(faces)}` : ''}`
+  return `${t.who}: free roll, ${t.dice.map(d => `${d.faces.length}${d.kind}`).join(' + ')}: ${faces.join(', ')}${faces.length > 1 ? ` = ${sum(faces)}` : ''}`
 }
 
 /** A free throw as a member may see it, in the shape a fight's rolls have. */

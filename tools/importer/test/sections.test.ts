@@ -59,7 +59,7 @@ describe('every section', () => {
 
   describe.each(SECTIONS)('%s', (name) => {
     it('can\'t be renamed', () => {
-      expect(check(change(full, (d) => { d[`${name}s`] = d[name]; delete d[name] })).join('\n')).toContain(`unknown key "${name}s"`)
+      expect(check(change(full, (d) => { d[`${name}-x`] = d[name]; delete d[name] })).join('\n')).toContain(`unknown key "${name}-x"`)
     })
 
     it('can\'t be removed by a patch', () => {
