@@ -23,7 +23,7 @@ seeing only what is theirs to see: never a foe's hand, a foe's numbers or a targ
   adventure's stat block fill an Entity's row, which live values follow which Entity values (both ways), the table's
   values and tokens, the GM's setup choices, what the GM may set by hand, when an attack on a character waits for its
   player, and what the tracker shows. It names the published version to run. `tools/gameset-guard/shipped.mjs`
-  gathers each file and its version into `data/gamesets/fights.json`, which only the API imports. `npm run gameset --
+  gathers each file and its version into `data/gamesets/fights.json`, which the API imports (and since VTTER-89 the app, for a practice roll only). `npm run gameset --
   check` holds it to `tools/importer/src/gameset/combat.ts`. A GameSet without one offers no fight. Shared code names
   none of it.
 - **The fight lives on the live item** as `fight`, written whole with the rest under the same numbered condition, and
@@ -43,6 +43,16 @@ seeing only what is theirs to see: never a foe's hand, a foe's numbers or a targ
   - Not a member gets the same 404 as ever. Not yours gets 403. Refused by the rules gets 400. Stale or waiting gets 409.
 - **A paused request replays exactly.** The engine reports the draws a request made before its question, and the API
   stores them with the request and its asker. The answer reruns it with those draws, so an answer can't reroll anything.
+- **A character fights with the attacks on its sheet** (`characters.attacks`, VTTER-89). Each line becomes a weapon row of its
+  own when the fight starts, and picking one is an action of the GameSet. The sheet's To hit and damage are rolled as
+  written, with a warning to its player when the rules give another number. A sheet edited later counts from the next fight.
+- **Everyone sees how an attack came out** (VTTER-89): the rules' `note` steps on the attacker say the degree and the damage
+  rolled, never the target number, the margin or what a foe has left.
+- **The GM can put a value right** (`correct`, VTTER-89), such as a foe's Grit. It may bring back an Entity that was taken
+  out, and a fight that ended because of it goes on. Nobody else may ask for it, and only the GM is sent the values.
+- **A practice roll never touches the API** (`practice`, VTTER-89). It is the one place the app itself runs a GameSet's fight rules:
+  one attack from the sheet at a made-up foe, with dice rolled on the device, because nothing is saved and nobody else
+  sees it.
 - **Some actions are the GM's alone** (`gmActions` in `combat.json`, VTTER-281): a player isn't offered them, and gets a
   403 for asking. Emberreach's are the crew all in and the loot.
 - **Every member's view is built field by field** (`fightView`). A player never gets:

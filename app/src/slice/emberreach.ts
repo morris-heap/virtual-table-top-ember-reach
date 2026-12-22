@@ -4,7 +4,7 @@
 import bestiary from '../../../data/bestiary.json'
 import combat from '../../../data/gamesets/emberreach/combat.json'
 import tokens from '../../../data/gamesets/emberreach/tokens.json'
-import version from '../../../data/gamesets/emberreach/versions/0.35.0.json'
+import version from '../../../data/gamesets/emberreach/versions/0.35.1.json'
 import { act, newBattle, setValue, type Placement } from '../engine/gameset/battle.ts'
 import { startCards } from '../engine/gameset/cards.ts'
 import { loadGameSet } from '../engine/gameset/load.ts'

@@ -7,6 +7,7 @@ import { checkDefinition } from '../../../../tools/importer/src/gameset/schema.t
 import * as sim from '../../../../tools/combat-sim/src/rules.ts'
 import draft from '../../../../tools/importer/drafts/emberreach.json'
 import turns from '../../../../data/gamesets/emberreach/turns.json'
+import combat from '../../../../data/gamesets/emberreach/combat.json'
 import shipped from '../../../../data/gamesets/shipped.json'
 import character from '../../../../data/character.json'
 import callings from '../../../../data/gamesets/emberreach/callings.json'
@@ -84,7 +85,9 @@ describe('the Emberreach draft', () => {
   })
 
   it('has every weapon of /data, its two-handed die with it', () => {
-    const rows = Object.entries(draft.tables.weapons.rows)
+    // The rows a Calling's own strikes use in a fight (combat.json `swap`) are no weapon anyone can buy.
+    const own = new Set(combat.characters.attacks.swap.map((s) => s.to))
+    const rows = Object.entries(draft.tables.weapons.rows).filter(([id]) => !own.has(id))
     expect(rows.map(([id]) => id).sort()).toEqual(character.weapons.map((w) => w.id).sort())
     for (const [id, row] of rows) {
       const weapon = character.weapons.find((w) => w.id === id)!

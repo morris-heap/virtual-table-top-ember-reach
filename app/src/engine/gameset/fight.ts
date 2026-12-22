@@ -4,7 +4,8 @@
 // field by field for what they may see. Pure, with an injected RNG. Nothing here names any one game.
 
 import type { CombatDef, FieldRule } from '../../../../tools/importer/src/gameset/combat.ts'
-import { act, newBattle, offers, read, resume, setCondition, setValue, type Placement } from './battle.ts'
+import { attackRows, type AttackLine, matchRow, textOf, armsTable } from './attacks.ts'
+import { act, correctValue, newBattle, offers, read, resume, setCondition, setValue, type Placement } from './battle.ts'
 import {
   beginBonus, beginMember, cardView, drawHand, endMember, endRound, extraTurn, finishCard, holdCard, isJoker, pairs,
   passCard, playable, playCard, playCombo, startCards, useJoker as playJoker, type ComboCard,
@@ -14,7 +15,7 @@ import { RuleError } from './run.ts'
 import { openSpace } from './space.ts'
 import type { Answer, BattleState, Entity, LogEntry, Outcome, Question, Rng, RowValues, Value } from './types.ts'
 
-export type { CombatDef }
+export type { AttackLine, CombatDef }
 
 /** A live value as the live table stores it (api/src/live-props.ts). */
 export type LiveValue = number | boolean | string | null | string[] | Record<string, number>
@@ -88,6 +89,8 @@ export interface Fight {
   names: Record<string, string>
   /** Character Entity → who controls it. Foes are the GM's. */
   owners: Record<string, string>
+  /** Character Entity → the attacks on its sheet, each a row of its own (VTTER-89). */
+  attacks?: Record<string, AttackLine[]>
   pending?: Pending
   /** How many log entries have been dropped from the front, so a line keeps its number. */
   logStart: number
@@ -111,26 +114,9 @@ function pathGet(from: unknown, path: string): unknown {
 }
 
 const slug = (v: unknown) => String(v).toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
-const words = (text: string) => text.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean)
-const textOf = (v: unknown): string => (isObject(v) ? Object.values(v).map(textOf).join(' ') : Array.isArray(v) ? v.map(textOf).join(' ') : v == null ? '' : String(v))
-
 function lookup(rows: unknown, key: unknown): unknown {
   if (Array.isArray(rows)) return rows.find((r) => isObject(r) && (r.id === key || r.name === key))
   if (isObject(rows) && typeof key === 'string') return rows[key]
-  return undefined
-}
-
-/** The first item that names a row: by the row's id, then by one of its examples. */
-function matchRow(rows: { id: string; examples?: string }[], items: unknown, skip?: string): string | undefined {
-  for (const item of Array.isArray(items) ? items : [items]) {
-    const text = textOf(item).toLowerCase()
-    if (skip && text.includes(skip.toLowerCase())) continue
-    const said = words(text)
-    const byId = rows.find((w) => said.includes(w.id))
-    if (byId) return byId.id
-    const byExample = rows.find((w) => words(w.examples ?? '').some((e) => said.includes(e)))
-    if (byExample) return byExample.id
-  }
   return undefined
 }
 
@@ -207,6 +193,31 @@ function liveIn(rules: FightRules, live: Record<string, LiveValue>): { values: R
   return { values, conditions: [...new Set(conditions)] }
 }
 
+/** A character's row, from its sheet and live values, and the conditions it comes with. */
+export function characterRow(rules: FightRules, c: Pick<FightCharacter, 'sheet' | 'maxima' | 'live'>): { row: Record<string, unknown>; conditions: string[] } {
+  const { def, engine } = rules
+  const { table, fields } = def.characters
+  const row: Record<string, unknown> = { ...rowOf(engine, table, def.characters.row) }
+  for (const [name, rule] of Object.entries(fields)) {
+    const v = fieldValue(engine, table, name, rule, { sheet: c.sheet, maxima: c.maxima })
+    if (v !== undefined) row[name] = v
+  }
+  const fromLive = liveIn(rules, c.live)
+  return { row: { ...row, ...fromLive.values }, conditions: fromLive.conditions }
+}
+
+/** Gives a character placed in a battle the attacks on its sheet: their rows, and the first one in hand. */
+export function takeAttacks(rules: FightRules, rows: Fight['rows'], state: BattleState, id: string, sheet: Record<string, unknown>): AttackLine[] {
+  const { table, attacks } = rules.def.characters
+  if (!attacks) return []
+  const arms = armsTable(rules.engine, table, attacks)
+  const made = attackRows(withRows(rules.engine, rows), state, id, table, attacks, sheet)
+  if (!made.lines.length) return []
+  rows[arms] = { ...rows[arms], ...made.rows }
+  Object.assign(rows[table]![id]!, { [attacks.lines]: made.lines.map((l) => l.row), [attacks.held]: made.lines[0]!.row })
+  return made.lines
+}
+
 /** Names a foe Entity: the foe's name, numbered when there are several. */
 const foeEntities = (foe: FightFoe) =>
   Array.from({ length: foe.count }, (_, i) => ({ id: foe.count > 1 ? `${foe.id}-${i + 1}` : foe.id, name: foe.count > 1 ? `${foe.name} ${i + 1}` : foe.name }))
@@ -227,7 +238,6 @@ export function buildFight(rules: FightRules, input: {
   if (!input.foes.some((f) => f.count > 0)) throw new RuleError('A fight needs a foe')
   const ct = def.characters.table
   const ft = def.foes.table
-  const baseRow = rowOf(base, ct, def.characters.row) ?? {}
   const rows: Fight['rows'] = { [ct]: {}, [ft]: {} }
   const names: Record<string, string> = {}
   const owners: Record<string, string> = {}
@@ -235,15 +245,9 @@ export function buildFight(rules: FightRules, input: {
   const placements: Placement[] = []
   for (const c of input.characters) {
     if (rowOf(base, ct, c.id)) throw new RuleError(`"${c.id}" is taken`)
-    const row: Record<string, unknown> = { ...baseRow }
-    for (const [name, rule] of Object.entries(def.characters.fields)) {
-      const v = fieldValue(base, ct, name, rule, { sheet: c.sheet, maxima: c.maxima })
-      if (v !== undefined) row[name] = v
-    }
-    const fromLive = liveIn(rules, c.live)
-    Object.assign(row, fromLive.values)
-    rows[ct]![c.id] = row
-    conditions[c.id] = fromLive.conditions
+    const made = characterRow(rules, c)
+    rows[ct]![c.id] = made.row
+    conditions[c.id] = made.conditions
     names[c.id] = c.name
     owners[c.id] = c.owner
     placements.push({ id: c.id, table: ct, row: c.id, side: def.sides[0], at: placements.length, facing: 0 })
@@ -264,8 +268,13 @@ export function buildFight(rules: FightRules, input: {
       placements.push({ id: e.id, table: ft, row: foe.id, side: def.sides[1], at: placements.length, facing: 0 })
     }
   }
+  let state = newBattle(withRows(base, rows), placements, def.sides)
+  const attacks: Record<string, AttackLine[]> = {}
+  for (const c of input.characters) {
+    const lines = takeAttacks(rules, rows, state, c.id, c.sheet)
+    if (lines.length) attacks[c.id] = lines
+  }
   const engine = withRows(base, rows)
-  let state = newBattle(engine, placements, def.sides)
   for (const e of state.entities) e.conditions = (conditions[e.id] ?? []).map((name) => ({ name, carried: {} }))
   const game: Record<string, Value> = {}
   for (const t of def.table) {
@@ -287,7 +296,7 @@ export function buildFight(rules: FightRules, input: {
   }
   state = { ...state, game: { ...state.game, ...game } }
   state = startCards(engine, state, space, rng)
-  return { state, rows, names, owners, logStart: 0 }
+  return { state, rows, names, owners, attacks, logStart: 0 }
 }
 
 /** The engine a stored fight runs on. */
@@ -406,6 +415,7 @@ export type PausableRequest =
   | { do: 'begin'; entity: string }
   | { do: 'condition'; entity: string; condition: string; on: boolean }
   | { do: 'set'; game: string; value: Value }
+  | { do: 'correct'; entity: string; property: string; value: number }
 
 export type FightRequest =
   | PausableRequest
@@ -454,7 +464,7 @@ export function checkAllowed(fight: Fight, request: FightRequest, viewer: Viewer
   }
   switch (request.do) {
     case 'act': case 'begin': case 'bonus': return forbid(controls(fight, viewer, request.entity))
-    case 'condition': case 'set': return forbid(viewer.gm)
+    case 'condition': case 'set': case 'correct': return forbid(viewer.gm)
     case 'draw': case 'play': case 'hold': case 'pass': case 'joker': case 'extra': return forbid(controlsHand(fight, viewer, request.hand))
     case 'combo': return forbid(request.cards.some((c) => controls(fight, viewer, c.member)))
     case 'endTurn': return forbid(fight.state.turn.active !== null && controls(fight, viewer, fight.state.turn.active))
@@ -485,6 +495,7 @@ function runPausable(engine: Engine, state: BattleState, request: PausableReques
     case 'begin': return beginMember(engine, state, space, request.entity, rng, answers)
     case 'condition': return setCondition(engine, state, space, request.entity, request.condition, request.on, rng, answers)
     case 'set': return setValue(engine, state, space, null, request.game, request.value, rng, answers)
+    case 'correct': return correctValue(engine, state, space, request.entity, request.property, request.value, rng, answers)
   }
 }
 
@@ -536,7 +547,8 @@ export function applyFight(rules: FightRules, fight: Fight, request: FightReques
   const engine = fightEngine(rules, fight)
   const s = fight.state
   const step = (state: BattleState): Fight => trimLog({ ...fight, state })
-  if (s.over && !['cancel'].includes(request.do)) throw new FightError(400, 'The fight is over')
+  // A foe taken out by mistake can be put right, even when the fight ended with it.
+  if (s.over && !['cancel', 'answer', 'correct'].includes(request.do)) throw new FightError(400, 'The fight is over')
   switch (request.do) {
     case 'act': {
       const target = waitsForTarget(rules, fight, request, viewer)
@@ -545,6 +557,14 @@ export function applyFight(rules: FightRules, fight: Fight, request: FightReques
     }
     case 'begin': case 'condition': case 'set': {
       if (request.do === 'set' && !rules.def.byHand.some((b) => b.game === request.game)) throw new FightError(400, `${request.game} isn't set by hand`)
+      return trimLog(pausable(engine, fight, request, viewer.id, rng))
+    }
+    case 'correct': {
+      const e = s.entities.find((x) => x.id === request.entity)
+      const rule = e && rules.def.correct?.[e.table]?.find((r) => r.value === request.property)
+      if (!rule) throw new FightError(400, `${request.property} isn't put right by hand here`)
+      const most = highest(engine, s, e, rule)
+      if (request.value < 0 || request.value > most) throw new FightError(400, `${rule.label} is a whole number from 0 to ${most}`)
       return trimLog(pausable(engine, fight, request, viewer.id, rng))
     }
     case 'answer': {
@@ -572,6 +592,10 @@ export function applyFight(rules: FightRules, fight: Fight, request: FightReques
     case 'endRound': return step(endRound(engine, s, space, rng))
   }
 }
+
+/** The most a value can be put right to: its maximum, or what its row starts with where that is more (a pack counted as one). */
+const highest = (engine: Engine, s: BattleState, e: Entity, rule: { value: string; of: string }) =>
+  Math.max(Number(read(engine, s, space, e.id, rule.of)), Number(rowOf(engine, e.table, e.row)?.[rule.value] ?? 0))
 
 // --- What each member sees ---
 
@@ -615,6 +639,10 @@ export interface FightView {
   /** Only the GM: values to set by hand, and conditions. */
   byHand: { game: string; label: string; value: boolean | string | number | null }[]
   conditions: string[]
+  /** Only the GM: values of an Entity to put right by hand, in play or out of it. */
+  correct: { entity: string; property: string; label: string; value: number; max: number }[]
+  /** The attacks on your own characters' sheets, which one is in hand and which can be picked up now. */
+  attacks: (AttackLine & { entity: string; action: string; inHand: boolean; can: boolean })[]
   log: { n: number; text: string }[]
   /** How many cards each sleeve holds, none in a game without sleeves. */
   sleeves: number
@@ -744,6 +772,18 @@ export function fightView(rules: FightRules, fight: Fight, viewer: Viewer): Figh
     }
   }
 
+  // Picking what to hold is shown with the attacks themselves, not among the actions.
+  const pick = def.characters.attacks
+  const picks = canView.actions.filter((a) => a.action === pick?.action)
+  if (pick) canView.actions = canView.actions.filter((a) => a.action !== pick.action)
+  const attacks = !pick ? [] : s.entities.filter((e) => e.inPlay && mine(e.id)).flatMap((e) => {
+    const held = read(engine, s, space, e.id, pick.held)
+    return (fight.attacks?.[e.id] ?? []).map((l) => ({
+      entity: e.id, row: l.row, name: l.name, hit: l.hit, deals: l.deals, warnings: l.warnings, action: pick.action,
+      inHand: held === l.row, can: picks.some((a) => a.entity === e.id && a.row === l.row),
+    }))
+  })
+
   let waiting: FightView['waiting'] = null
   const p = fight.pending
   if (p) {
@@ -767,6 +807,7 @@ export function fightView(rules: FightRules, fight: Fight, viewer: Viewer): Figh
     ...Object.values(def.show).flat().filter((r) => !r.gmOnly).map((r) => r.value),
     ...def.mirror.flatMap((m) => [m.value, ...Object.values(m.colours ?? {}), m.apart].filter((v): v is string => v !== undefined)),
   ])
+  const lineName = (row: string) => Object.values(fight.attacks ?? {}).flat().find((l) => l.row === row)?.name
   const gameValue = (g: string) => (Object.hasOwn(s.game, g) ? s.game[g]! : (gameDecl(engine, g)?.default ?? null) as Value)
   const game = [
     ...def.table.map((t) => ({ label: label(t.live), value: String(gameValue(t.game)) })),
@@ -780,8 +821,12 @@ export function fightView(rules: FightRules, fight: Fight, viewer: Viewer): Figh
     entities, hands, playing, active: s.turn.active, can: canView, waiting, game,
     byHand: viewer.gm ? def.byHand.map((b) => ({ game: b.game, label: b.label, value: gameValue(b.game) as boolean | string | number | null })) : [],
     conditions: viewer.gm ? Object.keys(engine.conditions).sort() : [],
+    correct: !viewer.gm ? [] : s.entities.flatMap((e) => (def.correct?.[e.table] ?? []).map((r) => ({
+      entity: e.id, property: r.value, label: r.label, value: Number(read(engine, s, space, e.id, r.value)), max: highest(engine, s, e, r),
+    }))),
+    attacks,
     log: s.log.flatMap((entry, i) => {
-      const text = describe(def, entry, name, viewer.gm, isFoe, told)
+      const text = describe(def, entry, name, viewer.gm, isFoe, told, lineName)
       return text ? [{ n: fight.logStart + i, text }] : []
     }),
     sleeves: engine.cards?.sleeves ?? 0,
@@ -791,7 +836,7 @@ export function fightView(rules: FightRules, fight: Fight, viewer: Viewer): Figh
 
 /** One log line as this member may read it, or nothing. A player never reads a target number, a margin or a foe's note. */
 function describe(def: CombatDef, entry: LogEntry, name: (id: string) => string, gm: boolean, isFoe: (id: string) => boolean,
-  told: Set<string>): string | null {
+  told: Set<string>, lineName: (row: string) => string | undefined): string | null {
   switch (entry.kind) {
     case 'round': return `Round ${entry.round}`
     case 'draw': return `A hand draws ${entry.count}`
@@ -804,11 +849,14 @@ function describe(def: CombatDef, entry: LogEntry, name: (id: string) => string,
       return `${name(entry.entity)} rolls ${entry.dice.join(', ')}: ${entry.total}${gm && entry.against !== undefined ? ` against ${entry.against}` : ''}`
     case 'change':
       if (typeof entry.to === 'object' || (!gm && (isFoe(entry.entity) || !told.has(entry.property)))) return null
+      // The action that picked it says its name already.
+      if (entry.property === def.characters.attacks?.held) return null
       return `${name(entry.entity)}: ${label(entry.property)} ${String(entry.to)}`
     case 'condition': return `${name(entry.entity)} ${entry.applied ? 'is' : 'is no longer'} ${label(entry.name)}`
-    case 'note': return !gm && isFoe(entry.entity) ? null : entry.text
-    case 'action': return `${name(entry.entity)}: ${label(entry.action)}${entry.target ? ` → ${name(entry.target)}` : ''}`
+    case 'note': return !gm && isFoe(entry.entity) ? null : `${name(entry.entity)}: ${entry.text}`
+    case 'action': return `${name(entry.entity)}: ${label(entry.action)}${entry.row && lineName(entry.row) ? ` (${lineName(entry.row)})` : ''}${entry.target ? ` → ${name(entry.target)}` : ''}`
     case 'removed': return `${name(entry.entity)} is out of the fight`
+    case 'returned': return `${name(entry.entity)} is back in the fight`
     case 'over': return 'The fight is over'
     default: return null
   }

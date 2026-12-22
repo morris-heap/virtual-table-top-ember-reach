@@ -10,7 +10,7 @@ import tokens from '../../../../data/gamesets/emberreach/tokens.json'
 import callings from '../../../../data/gamesets/emberreach/callings.json'
 import creation from '../../../../data/creation.json'
 import pregens from '../../../../data/pregens.json'
-import published from '../../../../data/gamesets/emberreach/versions/0.35.0.json'
+import published from '../../../../data/gamesets/emberreach/versions/0.35.1.json'
 import bestiary from '../../../../data/bestiary.json'
 import { act, newBattle, offers, read, setCondition, setValue } from './battle.ts'
 import { loadGameSet } from './load.ts'
@@ -473,6 +473,21 @@ describe('Dread (§6.8)', () => {
     expect(pot(fumble(empty))).toEqual([0, 0, 0])
   })
 
+  it('gives a Wound with a rolled Attribute, which is a Peril after, and a white chip for a hit at 0 Grit', () => {
+    // A 2 on the dodge is a hit for 1 + 1, and a d6 of 3 is Wits (VTTER-89).
+    const after = take(fight('foe', { hero: { grit: 0 } }), 'foe', 'foe-attack', { target: 'hero', rng: faces([2, 20], [1, 4], [1, 4], [3, 6]) })
+    expect([value(after, 'hero', 'wounds'), value(after, 'hero', 'white')]).toEqual([[{ attribute: 'wits' }], 1])
+  })
+
+  it('adds poison and Searing Faith to a hit, and not to a Glancing one (§6.4)', () => {
+    const strike = (d20: number, ...dice: [number, number][]) => {
+      const state = fight('hero', { hero: { searing: true, bonusDice: 1 }, foe: { grit: 100 } })
+      return 100 - Number(value(take(state, 'hero', 'attack', { target: 'foe', rng: faces([d20, 20], ...dice) }), 'foe', 'grit'))
+    }
+    expect(strike(15, [6, 8], [5, 6], [3, 4])).toBe(6 + 5 + 3)
+    expect(strike(10, [6, 8])).toBe(3)
+  })
+
   it('spends the cheapest chip that covers a Peril, and offers nothing it can\'t pay for', () => {
     expect(offered(fight('foe'), 'foe')).not.toContain('add-peril')
     const peril = (...chips: [number, number, number]) => take(withPot(fight('foe'), ...chips), 'foe', 'add-peril', { target: 'hero' })
@@ -578,7 +593,7 @@ describe('the Pocketwarden (GM guide §3 and §5)', () => {
   it('turns Inside Out at half Grit, once', () => {
     const state = take(boss(55), 'hero', 'attack', { target: 'foe', rng: faces([14, 20], [2, 8]) })
     expect([value(state, 'foe', 'phase'), value(state, 'foe', 'grit')]).toEqual([2, 50])
-    expect(state.log.filter((l) => l.kind === 'note')).toHaveLength(1)
+    expect(state.log.filter((l) => l.kind === 'note' && l.entity === 'foe')).toHaveLength(1)
   })
 
   it('shows a big attack, which lands on his next turn for 3d8 + 2', () => {

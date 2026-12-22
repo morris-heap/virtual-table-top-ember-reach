@@ -1,11 +1,11 @@
 {
   "gameSet": "emberreach",
-  "version": "0.35.0",
+  "version": "0.35.1",
   "notes": [
-    {"about":["effect.gain-dread","effect.settle","effect.all-in-lost"],"text":"Dread is real chips now, and everyone can see them. The GM draws one for every two players when an adventure starts, rounded up. A Fumble gives the GM a white chip, and a Scar a red one."},
-    {"about":["effect.spend-dread","action.gamble","action.gamble-red","action.add-peril","action.reinforcements"],"text":"One chip pays for one thing. What cost 1 Dread takes a white chip, 2 a red and 3 a blue. A higher colour can pay for a lower one, with no change. The GM gambles the very chip they push in."},
-    {"about":["action.crew-all-in","effect.crew-chip-in"],"text":"New: the crew all in. Once per adventure, everyone pushes in every chip, at least 3 each, on one attack. On a hit, every chip adds an exploding damage die. On a miss, the GM takes them all."},
-    {"about":["action.take-loot"],"text":"Beat the villain and you share out every chip the GM holds."}
+    {"about":["action.use-weapon","check.attack","character.attackLines","weapons.hitAdjust","weapons.damageAdjust"],"text":"Fight with any weapon on your sheet, and switch between them. Your own To hit and Damage are rolled as you wrote them, with a warning when the rules give another number."},
+    {"about":["effect.attack","effect.cast","effect.spell-damage"],"text":"Everyone now sees how an attack came out: its degree and its damage."},
+    {"about":["effect.attack"],"text":"Fixed: on a Glancing hit, on-hit effects such as poison, Opening and Searing Faith no longer add damage."},
+    {"about":["weapons.undertow","weapons.undertow-5"],"text":"A Riptide's unarmed strikes hit for d8 in a fight, and d10 from level 5, as Undertow says."}
   ],
   "playedFrom": ["adventure"],
   "gm": "required",
@@ -39,7 +39,9 @@
         "twoHandedDie": {"type":"dice"},
         "might": {"type":"boolean"},
         "grace": {"type":"boolean"},
-        "skill": {"type":"string","options":["Melee","Ranged"]}
+        "skill": {"type":"string","options":["Melee","Ranged"]},
+        "hitAdjust": {"type":"int","default":0},
+        "damageAdjust": {"type":"int","default":0}
       },
       "rows": {
         "light": {"die":"d6","twoHandedDie":"d6","might":true,"grace":true,"skill":"Melee"},
@@ -51,7 +53,9 @@
         "pistol": {"die":"d8","twoHandedDie":"d8","might":false,"grace":true,"skill":"Ranged"},
         "musket": {"die":"d12","twoHandedDie":"d12","might":false,"grace":true,"skill":"Ranged"},
         "blunderbuss": {"die":"d10","twoHandedDie":"d10","might":false,"grace":true,"skill":"Ranged"},
-        "unarmed": {"die":"d1","twoHandedDie":"d1","might":true,"grace":false,"skill":"Melee"}
+        "unarmed": {"die":"d1","twoHandedDie":"d1","might":true,"grace":false,"skill":"Melee"},
+        "undertow": {"die":"d8","twoHandedDie":"d8","might":true,"grace":false,"skill":"Melee"},
+        "undertow-5": {"die":"d10","twoHandedDie":"d10","might":true,"grace":false,"skill":"Melee"}
       }
     },
     "die-ladder": {
@@ -190,6 +194,7 @@
         "dodge": {"type":"formula","value":"grace + armorDodge + shieldDodge"},
         "will": {"type":"formula","value":"spirit"},
         "weapon": {"type":"reference","table":"weapons","default":"versatile","live":true},
+        "attackLines": {"type":"table","table":"weapons","default":[]},
         "twoHanded": {"type":"boolean","default":false,"live":true},
         "exploding": {"type":"boolean","default":false,"live":true},
         "attackAttribute": {"type":"formula","value":"if(weapon.might and (not weapon.grace or might >= grace), 'might', 'grace')"},
@@ -546,7 +551,7 @@
     }
   },
   "diceChecks": {
-    "attack": {"type":"add-and-beat","dice":"d20","add":"attackValue + attackSkill","against":"target.defense"},
+    "attack": {"type":"add-and-beat","dice":"d20","add":"attackValue + attackSkill + if(ally, 0, weapon.hitAdjust)","against":"target.defense"},
     "dodge": {"type":"add-and-beat","dice":"d20","add":"dodge","against":"actor.attackDc"},
     "strike": {"type":"add-and-beat","dice":"d20","add":"actor.attackDc - 10","against":"12 + dodge"},
     "will-save": {"type":"add-and-beat","dice":"d20","add":"will","against":"actor.willDc"},
@@ -765,7 +770,7 @@
       {"do":"set","as":"explodes","value":"exploding or has(combo-exploding) or has(combo-chaos) or has(mythic-explodes) or bet == 'white'"},
       {"do":"set","as":"hearts","value":"if(has(combo-hearts-a), 4, if(has(combo-hearts-k), 3, if(has(combo-hearts-q), 2, if(has(combo-hearts-j), 1, 0))))"},
       {"do":"roll","dice":"weaponDie","as":"first","explode":"explodes","by":"player","when":"hit"},
-      {"do":"set","as":"dealt","value":"first + if(ally, damageBonus, attackValue)","when":"hit"},
+      {"do":"set","as":"dealt","value":"first + if(ally, damageBonus, attackValue + weapon.damageAdjust)","when":"hit"},
       {"do":"roll","dice":"weaponDie","as":"extra","explode":"explodes","by":"player","when":"strong and not ally"},
       {"do":"set","as":"dealt","value":"dealt + extra","when":"strong and not ally"},
       {"do":"roll","dice":"weaponDie","as":"heart1","explode":"explodes","by":"player","when":"hit and hearts >= 1"},
@@ -778,17 +783,24 @@
       {"do":"set","as":"dealt","value":"dealt + heart4","when":"hit and hearts >= 4"},
       {"do":"roll","dice":"weaponDie","as":"flared","explode":"explodes","times":"extraDice","by":"player","when":"hit and extraDice > 0"},
       {"do":"set","as":"dealt","value":"dealt + flared","when":"hit and extraDice > 0"},
-      {"do":"roll","dice":"d6","as":"sixes","explode":"explodes","times":"bonusDice","by":"player","when":"hit and bonusDice > 0"},
-      {"do":"set","as":"dealt","value":"dealt + sixes","when":"hit and bonusDice > 0"},
-      {"do":"roll","dice":"d4","as":"fire","explode":"explodes","by":"player","when":"hit and searing and weapon.skill == 'Melee'"},
-      {"do":"set","as":"dealt","value":"dealt + fire","when":"hit and searing and weapon.skill == 'Melee'"},
+      {"do":"roll","dice":"d6","as":"sixes","explode":"explodes","times":"bonusDice","by":"player","when":"hit and not glancing and bonusDice > 0"},
+      {"do":"set","as":"dealt","value":"dealt + sixes","when":"hit and not glancing and bonusDice > 0"},
+      {"do":"roll","dice":"d4","as":"fire","explode":"explodes","by":"player","when":"hit and not glancing and searing and weapon.skill == 'Melee'"},
+      {"do":"set","as":"dealt","value":"dealt + fire","when":"hit and not glancing and searing and weapon.skill == 'Melee'"},
       {"do":"set","as":"dealt","value":"dealt * doubled","when":"doubled > 1"},
       {"do":"set","as":"staked","value":"allInWhite + allInRed + allInBlue"},
       {"do":"roll","dice":"weaponDie","as":"allDice","explode":"true","times":"staked","by":"player","when":"hit and staked > 0"},
       {"do":"set","as":"dealt","value":"dealt + allDice","when":"hit and staked > 0"},
-      {"do":"set","as":"dealt","value":"floor(dealt / 2)","when":"glancing"},
+      {"do":"set","as":"dealt","value":"max(0, floor(dealt / 2))","when":"glancing"},
+      {"do":"set","as":"dealt","value":"max(0, dealt)"},
+      {"do":"note","text":"Critical hit: {dealt} damage.","when":"doubled > 1"},
+      {"do":"note","text":"Strong success: {dealt} damage.","when":"strong and doubled == 1"},
+      {"do":"note","text":"Hit: {dealt} damage.","when":"hit and not strong and not glancing and doubled == 1"},
+      {"do":"note","text":"Glancing hit: {dealt} damage, and no on-hit effects.","when":"glancing"},
+      {"do":"note","text":"Fumble: a miss.","when":"not hit and natural == 1"},
+      {"do":"note","text":"Miss.","when":"not hit and natural != 1"},
       {"do":"set","as":"dealt","value":"floor(dealt / 2)","when":"target.fogBodied and not has(sparked)"},
-      {"do":"apply","effect":"harm","target":"target","amount":"max(0, dealt)","when":"hit and not target.swarm"},
+      {"do":"apply","effect":"harm","target":"target","amount":"dealt","when":"hit and not target.swarm"},
       {"do":"apply","effect":"harm","target":"target","amount":"if(dealt >= 1, 1, 0) + if(strong, 1, 0)","when":"hit and target.swarm"},
       {"do":"apply","effect":"all-in-won","when":"hit and staked > 0"},
       {"do":"apply","effect":"all-in-lost","when":"not hit and staked > 0"},
@@ -1083,11 +1095,13 @@
       {"do":"apply","effect":"test","with":{"bonus":"castValue + spellcraft","dc":"dc","attribute":"casting"}},
       {"do":"set","property":"result","value":"if(degree != 'failure' and degree != 'fumble', 1, 0)"},
       {"do":"set","property":"grit","value":"max(0, grit - cost)","when":"degree == 'cost'"},
+      {"do":"note","text":"The spell fails.","when":"degree == 'failure'"},
       {"do":"apply","effect":"backlash","when":"degree == 'fumble'"}
     ],
     "spell-damage": [
       {"do":"roll","dice":"spellDice","as":"r","explode":"has(mythic-explodes) or has(combo-exploding)","by":"player"},
       {"do":"set","as":"dealt","value":"r * times"},
+      {"do":"note","text":"The spell hits for {r} damage."},
       {"do":"apply","effect":"harm","target":"target","amount":"dealt","when":"not target.swarm"},
       {"do":"apply","effect":"harm","target":"target","amount":"2","when":"target.swarm"}
     ],
@@ -1168,6 +1182,13 @@
       "when": "self.side == 'characters' and target.side == 'foes' and canAct",
       "cost": {"pay":{"actions":1}},
       "effect": "attack"
+    },
+    "use-weapon": {
+      "grantedBy": "basic",
+      "timing": "any-time",
+      "each": {"in":"attackLines","as":"line"},
+      "when": "self.side == 'characters' and weapon != line and canAct",
+      "steps": [{"do":"set","property":"weapon","value":"line"}]
     },
     "spark-attack": {
       "traits": ["attack"],

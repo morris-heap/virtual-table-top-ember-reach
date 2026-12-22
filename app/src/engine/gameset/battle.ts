@@ -222,6 +222,23 @@ export function setValue(engine: Engine, state: BattleState, space: Space, entit
   })
 }
 
+/**
+ * Whoever runs the table puts an Entity's value right by hand, in play or out of it. An Entity taken out of play by
+ * mistake comes back when what removed it is no longer true, and so does a battle that ended with it.
+ */
+export function correctValue(engine: Engine, state: BattleState, space: Space, entity: string, property: string, value: Value,
+  rng: Rng, answers: Answer[] = []): Outcome {
+  return attempt(engine, state, space, rng, answers, (run) => {
+    const e = run.entity(entity)
+    run.write(e, property, value)
+    const when = engine.tables[e.table]?.removedWhen
+    if (e.inPlay || (when !== undefined && run.truthy(when, { self: e, locals: new Map() }))) return
+    e.inPlay = true
+    run.log({ kind: 'returned', entity: e.id })
+    run.state.over = null
+  })
+}
+
 // --- Actions ---
 
 /** One way to take an action now: for which row of an `each`, who it may target, and which dice of the pool can pay. */
@@ -371,6 +388,12 @@ export function act(engine: Engine, state: BattleState, space: Space, request: A
 export function read(engine: Engine, state: BattleState, space: Space, entity: string, name: string): Value {
   const run = new Run(engine, state, space, () => { throw new RuleError('Reading rolls no dice') })
   return run.prop(run.entity(entity), name)
+}
+
+/** What a formula gives for an Entity now, such as the number a sheet's own is held against. */
+export function reckon(engine: Engine, state: BattleState, space: Space, entity: string, formula: string): Value {
+  const run = new Run(engine, state, space, () => { throw new RuleError('Reading rolls no dice') })
+  return run.evaluate(formula, { self: run.entity(entity), locals: new Map() }) as Value
 }
 
 /** Replays a paused request: the draws it made before its question, then fresh ones. */

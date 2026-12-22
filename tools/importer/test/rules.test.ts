@@ -113,6 +113,10 @@ describe('a rule', () => {
     ask: { do: 'ask', who: 'gm', as: 'a', options: ['yes', 'no'] },
     note: { do: 'note', text: 'Decide what the rope holds.', target: 'target' },
   }
+  it('takes a formula in the text of a note', () => {
+    expect(problems(step({ do: 'note', text: 'It has {max(0, grit - 1)} left.' }))).toBe('')
+  })
+
   it.each(ACTIONS)('accepts the basic action %s', (action) => {
     expect(problems({ uses: ['prone'], ...step(good[action]) })).toBe('')
   })
@@ -120,6 +124,8 @@ describe('a rule', () => {
   it.each([
     ['an unknown action', step({ do: 'run' }), /unknown action "run"/],
     ['a note with no text', step({ do: 'note', text: ' ' }), /needs "text"/],
+    ['a note with a formula that can\'t be read', step({ do: 'note', text: 'It takes {1 +} damage.' }), /./],
+    ['a note with a stray brace', step({ do: 'note', text: 'It takes {grit damage.' }), /brace|\{/],
     ['a note that is too long', step({ do: 'note', text: 'x'.repeat(501) }), /needs "text"/],
     ['an unknown field', step({ ...good.set, script: 'x' }), /unknown key "script"/],
     ['an unknown top key', { code: 'x' }, /unknown key "code"/],
