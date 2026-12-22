@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { test } from 'node:test'
-import { outlineDiff, pixelDiff, reportText } from './compare.mjs'
-import { screens } from './screens.mjs'
+import { compareAll, outlineDiff, pixelDiff, reportText } from './compare.mjs'
+import { canReachScreen, rawImports, screens } from './screens.mjs'
 import { PNG } from 'pngjs'
 
 const ids = {
@@ -53,4 +55,38 @@ test('the report puts broken and missing screens first', () => {
     total: 3, base: 'main', problems: { before: [], after: [] },
   })
   assert.ok(text.indexOf('FAILED') < text.indexOf('GONE') && text.indexOf('GONE') < text.indexOf('NEW'))
+})
+
+test('tests, scripts and notes are not worth a picture, and anything else is', () => {
+  const files = ['app/src/Home.test.tsx', 'app/e2e/a.spec.ts', 'app/CLAUDE.md', 'app/scripts/x.mjs', 'api/test/helper.ts',
+    'app/src/Home.tsx', 'app/src/index.css', 'api/src/saga-store.ts', 'data/core.json']
+  assert.deepEqual(files.filter(canReachScreen), files.slice(5))
+})
+
+test('a text file that a page shows counts as a source of its screen', () => {
+  assert.deepEqual(rawImports('app/src/a/page.ts', "import t from '../../../rules/a-game.md?raw'\nimport x from './x.ts'"), ['rules/a-game.md'])
+})
+
+test('a feature the old version lacks is shown next to how the old version looked', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'screens-'))
+  try {
+    for (const [side, shade, words] of [['old', 255, '- button "Edit"'], ['now', 0, '- button "Edit"\n- dialog "Share"']]) {
+      const png = new PNG({ width: 4, height: 4 })
+      png.data.fill(shade)
+      for (let i = 3; i < png.data.length; i += 4) png.data[i] = 255
+      mkdirSync(join(dir, side, 'gm'), { recursive: true })
+      writeFileSync(join(dir, side, 'gm/share.png'), PNG.sync.write(png))
+      writeFileSync(join(dir, side, 'gm/share.txt'), words)
+    }
+    const share = { id: 'gm/share', path: '/', errors: [] }
+    const [row] = await compareAll({
+      before: [{ ...share, failed: 'there is no "Share" to press', pictured: true }], after: [share],
+      beforeDir: join(dir, 'old'), afterDir: join(dir, 'now'), outDir: join(dir, 'out'),
+    })
+    assert.equal(row.kind, 'new')
+    assert.deepEqual(row.added, ['dialog "Share"'])
+    assert.equal(PNG.sync.read(readFileSync(row.picture)).width, 4 * 2 + 16)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
 })

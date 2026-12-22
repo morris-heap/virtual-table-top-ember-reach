@@ -59,8 +59,8 @@ Nothing in this step writes anything.
 session still counts if nothing that row covers has changed since. A failing check blocks shipping: fix it, or report it and
 stop.
 
-**Screens.** When `app/`, `api/` or `data/` changed, run `/check-screens` through its step 3. Put its verdict in the plan. A
-Problem blocks shipping like a failing check. Its result counts until the code changes.
+**Screens.** Run `/check-screens` through its step 3. It stops at once when nothing in the change can show on a screen.
+Put its verdict in the plan. A Problem blocks shipping like a failing check. Its result counts until the code changes.
 
 **Rules ripple check.** When `rules/`, `sheets/`, `data/`, or `docs/decisions.md` changed, check these
 (CLAUDE.md › How we establish rules):

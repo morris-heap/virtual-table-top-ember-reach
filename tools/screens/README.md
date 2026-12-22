@@ -13,12 +13,16 @@ it started from. Each has its own API and a database in memory. It signs in as a
 a picture of every screen, and compares the two versions. The report (`out/report.txt`) names each screen that changed,
 the words and controls that went or came, and a before-and-after picture.
 
+- **It skips itself** when the branch changes nothing that can show on a screen: only tests, docs, infra or tools, or
+  rules text that no page shows.
 - **It never touches the live site, AWS or Cognito**, and costs nothing. So it doesn't test real sign-in, the live
   updates' socket or real portraits. `npm run screenshots` in `app/` pictures the live site.
 - **The data is made up** (`seed.mjs`), saved through the API, and names no game: it comes from the shipped GameSets, so a
   new GameSet gets pictures with no change here.
 - **Two runs of the same code match**: the clock, the ids, the dice and who is online are fixed.
-- **A new screen** needs a line in `screens.mjs`. `npm test` fails until every route has one.
+- **A new screen** needs a line in `screens.mjs`. `npm test` fails until every route has one. So does a feature no picture
+  shows, such as a dialog. The check pictures `main` with the same list, so a new line also gets a picture of how the app
+  looked before. Where `main` has no such button yet, that is the screen the button is added to.
 
 ## The saved pictures
 

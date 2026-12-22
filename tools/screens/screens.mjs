@@ -1,3 +1,14 @@
+import { posix } from 'node:path'
+
+const UNSEEN = /\.(test|spec)\.[jt]sx?$|\.md$|^(app\/(e2e|scripts)|api\/(test|scripts))\//
+
+/** False for the files in app/, api/ and data/ that never reach a screen: tests, scripts and notes. */
+export const canReachScreen = file => !UNSEEN.test(file)
+
+/** The files a source file imports as text (`?raw`), as paths from the top of the repo. */
+export const rawImports = (path, code) =>
+  [...code.matchAll(/['"](\.[^'"]+)\?raw['"]/g)].map(m => posix.join(posix.dirname(path), m[1]))
+
 // Every screen the check pictures. A new screen in app/src/router.ts needs a line here: screens.test.mjs fails until it
 // has one. `who` is the people whose view of it is pictured, or 'visitor' for someone who isn't signed in. `route` is the
 // screen's name in the router. `click` presses tabs or buttons, by their visible name, before the picture.

@@ -57,7 +57,8 @@ function sideBySide({ a, b, top, bottom }) {
   return PNG.sync.write(out)
 }
 
-/** One row for each screen that isn't the same: `changed`, `new`, `gone` or `failed`. */
+/** One row for each screen that isn't the same: `changed`, `new`, `gone` or `failed`. A new one is shown next to how far the
+ * old version got, when that was pictured. */
 export async function compareAll({ before, after, beforeDir, afterDir, outDir }) {
   const was = new Map(before.map(r => [r.id, r]))
   const rows = []
@@ -66,14 +67,14 @@ export async function compareAll({ before, after, beforeDir, afterDir, outDir })
     was.delete(now.id)
     if (now.failed) { rows.push({ id: now.id, path: now.path, kind: 'failed', why: now.failed, before: old?.failed ? 'failed too' : 'worked' }); continue }
     const errors = now.errors.filter(e => !old?.errors.includes(e))
-    if (!old || old.failed) { rows.push({ id: now.id, path: now.path, kind: 'new', errors }); continue }
+    if (!old || (old.failed && !old.pictured)) { rows.push({ id: now.id, path: now.path, kind: 'new', errors }); continue }
     const read = (dir, ext) => readFile(join(dir, `${now.id}.${ext}`))
     const [pngA, pngB, textA, textB] = await Promise.all([read(beforeDir, 'png'), read(afterDir, 'png'), read(beforeDir, 'txt'), read(afterDir, 'txt')])
     const words = outlineDiff(String(textA), String(textB))
     const diff = pngA.equals(pngB) ? { pixels: 0 } : pixelDiff(PNG.sync.read(pngA), PNG.sync.read(pngB))
     if (diff.pixels < NOISE) diff.pixels = 0
-    if (!diff.pixels && !words.removed.length && !words.added.length && !errors.length) continue
-    const row = { id: now.id, path: now.path, kind: 'changed', pixels: diff.pixels, ...words, errors }
+    if (!old.failed && !diff.pixels && !words.removed.length && !words.added.length && !errors.length) continue
+    const row = { id: now.id, path: now.path, kind: old.failed ? 'new' : 'changed', pixels: diff.pixels, ...words, errors }
     if (diff.pixels) {
       row.picture = join(outDir, `${now.id}.png`)
       await mkdir(dirname(row.picture), { recursive: true })

@@ -7,6 +7,7 @@ import { CLOCK, PEOPLE, tokenFor } from './people.mjs'
 import { screens } from './screens.mjs'
 
 const AT_ONCE = 6
+const CLICK_MS = 5000
 const VIEW = { width: 1280, height: 800 }
 
 /** Signs in without Cognito: puts the made-up person's tokens where the app keeps its own (app/src/auth/session.ts). */
@@ -44,6 +45,26 @@ async function steadyPicture(page) {
   throw new Error('the screen never stopped moving')
 }
 
+/** Writes down how the page looks now: its outline and its picture. */
+async function record(page, file) {
+  await writeFile(`${file}.txt`, `${await page.locator('body').ariaSnapshot()}\n`)
+  await writeFile(`${file}.png`, await steadyPicture(page))
+}
+
+/** Presses each button or tab in turn. Returns the first one that isn't there, if any. */
+async function press(page, names) {
+  for (const name of names) {
+    const target = page.getByRole('button', { name, exact: true }).or(page.getByRole('tab', { name, exact: true })).first()
+    try {
+      await target.click({ timeout: CLICK_MS })
+    } catch {
+      return name
+    }
+    await settle(page)
+  }
+  return null
+}
+
 /** Pictures of every screen of a running stack, into `dir`. Returns one record per picture. */
 export async function capture({ root, stack, dir }) {
   const { slug } = JSON.parse(await readFile(join(root, 'data/app.json'), 'utf8'))
@@ -74,19 +95,17 @@ export async function capture({ root, stack, dir }) {
         const page = await contexts[job.who].newPage()
         const errors = []
         page.on('pageerror', e => errors.push(e.message))
-        const record = { id: job.id, who: job.who, path: job.path, errors }
+        const row = { id: job.id, who: job.who, path: job.path, errors }
         try {
           await openScreen(page, stack.site + job.path)
-          for (const name of job.click ?? []) {
-            await page.getByRole('button', { name, exact: true }).or(page.getByRole('tab', { name, exact: true })).first().click()
-            await settle(page)
-          }
-          await writeFile(join(dir, `${job.id}.txt`), `${await page.locator('body').ariaSnapshot()}\n`)
-          await writeFile(join(dir, `${job.id}.png`), await steadyPicture(page))
+          const missing = await press(page, job.click ?? [])
+          await record(page, join(dir, job.id))
+          // The picture still shows how far it got: on main, how the app looks before this branch adds the button.
+          if (missing) Object.assign(row, { failed: `there is no "${missing}" to press`, pictured: true })
         } catch (err) {
-          record.failed = err.message.split('\n')[0]
+          row.failed = err.message.split('\n')[0]
         }
-        taken.push(record)
+        taken.push(row)
         await page.close()
       }
     }))
