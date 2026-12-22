@@ -167,9 +167,9 @@ export function removeReward(d: AdventureDraft, sceneId: string, rewardId: strin
   return updateScene(d, sceneId, { rewards: (sceneOf(d, sceneId)?.rewards ?? []).filter(r => r.id !== rewardId) })
 }
 
-/** The scene's stage: one of my maps by id, or nothing (null). */
-export function setStageMap(d: AdventureDraft, sceneId: string, mapId: string | null): AdventureDraft {
-  return updateScene(d, sceneId, { stage: mapId ? { kind: 'map', map: { source: 'own', id: mapId } } : { kind: 'none' } })
+/** The scene's stage: one of my maps or a built-in one (VTTER-225), or nothing (null). */
+export function setStageMap(d: AdventureDraft, sceneId: string, map: { id: string; builtIn?: boolean } | null): AdventureDraft {
+  return updateScene(d, sceneId, { stage: map ? { kind: 'map', map: { source: map.builtIn ? 'builtin' : 'own', id: map.id } } : { kind: 'none' } })
 }
 
 /** The scene's stage: one of the adventure's images, or a slide deck of them in order (VTTER-223). An empty list is nothing. */
@@ -204,7 +204,7 @@ export function checkLine(c: SceneCheck, rules: AdventureRules): string {
 /** What the stage shows for a scene, in words. */
 export function stageLabel(s: Scene, mapName: (id: string) => string | undefined): string {
   switch (s.stage?.kind) {
-    case 'map': return `Map: ${mapName(s.stage.map.id) ?? 'a map no longer available'}`
+    case 'map': return `Map: ${mapName(s.stage.map.id) ?? (s.stage.map.source === 'builtin' ? 'a built-in map' : 'a map no longer available')}`
     case 'image': return 'An image'
     case 'slides': return `Slides (${s.stage.imageIds.length})`
     default: return 'Nothing'

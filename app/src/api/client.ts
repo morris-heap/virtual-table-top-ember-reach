@@ -4,7 +4,7 @@ import { migrateAdventure } from '../../../api/src/migrate.ts'
 import { apiUrl, authConfig } from '../auth/config.ts'
 import { currentUser, getAccessToken } from '../auth/session.ts'
 import { ApiError, request } from './request.ts'
-import type { MapDoc, MapSummary } from '../engine/mapModel.ts'
+import type { MapDoc, MapList, StageDoc } from '../engine/mapModel.ts'
 import type {
   Adventure, AdventureDraft, AdventureSummary, BuiltInAdventure, BuiltInSummary, ChatMessage, ChatPage, EndResult, FriendLists, Game, GameDraft, GameSummary, LiveChange, LiveView, LogEntry, LogPage,
   FriendMythos, FriendSaga, Mythos, MythosDraft, MythosSummary, Person, Profile, PublicGamePage, Saga, SagaDraft, SagaSummary, TablePortraits,
@@ -75,9 +75,12 @@ export const presenceApi = {
 
 /** Maps (VTTER-74). PUT creates or replaces; a new map past the cap is a 409 with the message to show. */
 export const mapsApi = {
-  list: () => call<{ maps: MapSummary[]; limit: number }>('GET', '/maps'),
+  /** Your maps, and the built-in ones by name and size (VTTER-225). */
+  list: () => call<MapList>('GET', '/maps'),
   get: (id: string) => call<MapDoc>('GET', `/maps/${id}`),
   save: (id: string, map: Omit<MapDoc, 'id' | 'updatedAt'>) => call<MapDoc>('PUT', `/maps/${id}`, map),
+  /** Make a built-in map one of yours, under a new id. It counts toward your maps, so a full list is the same 409. */
+  copyBuiltIn: (id: string, builtInId: string) => call<MapDoc>('PUT', `/maps/${id}`, { copyOf: builtInId }),
   remove: (id: string) => call<void>('DELETE', `/maps/${id}`),
 }
 
@@ -149,7 +152,7 @@ export const gamesApi = {
   setHidden: (id: string, entryId: string, hidden: boolean) =>
     call<LogEntry>('PUT', `/games/${id}/log`, { id: entryId, hidden }),
   /** The map on the stage (VTTER-222): the whole map for the GM, the player view for everyone else. 404 when none. */
-  stageMap: (id: string) => call<MapDoc>('GET', `/games/${id}/stage/map`),
+  stageMap: (id: string) => call<StageDoc>('GET', `/games/${id}/stage/map`),
   /** A link to the image on the stage (VTTER-223). 404 when there is none you may see. */
   stageImage: (id: string) => call<{ url: string; expiresIn: number }>('GET', `/games/${id}/stage/image`),
   /** The portraits of the NPCs and foes you can see at the table now (VTTER-224). */

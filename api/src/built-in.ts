@@ -4,6 +4,7 @@
 // changes, and the app reads the list from `GET /built-ins`. Never import this file in the app.
 import builtIns from '../../data/gamesets/built-ins.json'
 import { gameSetOfAdventure, type Enemy, type Npc, type Scene } from './adventure.ts'
+import { withMapIds } from './built-in-map.ts'
 import { migrateAdventure } from './migrate.ts'
 
 /** A built-in adventure in full: scenes, foes, NPCs with their secrets. Only a GM, a solo player or the spoiler button gets this. */
@@ -32,7 +33,7 @@ export type BuiltInSummary = Pick<BuiltInAdventure, 'id' | 'gameSet' | 'title' |
 
 // A file may still write a scene's one `text` field (VTTER-222): it is read as GM notes, as a saved adventure's is.
 const ALL: BuiltInAdventure[] = (builtIns.adventures as unknown as BuiltInAdventure[])
-  .map(a => migrateAdventure(a))
+  .map(a => withMapIds(migrateAdventure(a)))
   .map(a => ({ ...a, gameSet: gameSetOfAdventure(a) }))
 
 /** Ids of the built-in adventures. An id one had before is in its file's `formerIds`. */

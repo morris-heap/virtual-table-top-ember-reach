@@ -6,7 +6,7 @@ import { ApiError, mapsApi } from '../api/client.ts'
 import type { Auth } from '../auth/useAuth.ts'
 import { DEFAULT_GAME_SET, gameSetOf, gameSets, generatorsOf } from '../engine/gameSets.ts'
 import { generateMap } from '../engine/mapGen.ts'
-import { ALLOWED_SIZES, MAP_LIMITS, MIN_SIDE, newMap, SIZES, sizeDef, type MapSummary } from '../engine/mapModel.ts'
+import { ALLOWED_SIZES, MAP_LIMITS, MIN_SIDE, newMap, SIZES, sizeDef, type BuiltInMapSummary, type MapSummary } from '../engine/mapModel.ts'
 import GameSetTag from '../GameSetTag.tsx'
 import Link from '../Link.tsx'
 import { navigate } from '../nav.ts'
@@ -136,6 +136,51 @@ export function NewMapForm({ atLimit, limit, autoFocus = false }: { atLimit: boo
   )
 }
 
+/** The maps that ship with the game (VTTER-225): only their names and sizes, until you copy one to open and change it. */
+export function BuiltInMaps({ maps, atLimit, limit }: { maps: BuiltInMapSummary[]; atLimit: boolean; limit: number }) {
+  const [copying, setCopying] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  async function copy(builtInId: string) {
+    setCopying(builtInId)
+    setError(null)
+    try {
+      const id = crypto.randomUUID()
+      await mapsApi.copyBuiltIn(id, builtInId)
+      navigate(`/maps/${id}`)
+    } catch (err) {
+      setError((err as Error).message)
+      setCopying(null)
+    }
+  }
+
+  return (
+    <section className="panel" aria-labelledby="built-in-maps-title">
+      <h2 id="built-in-maps-title">Built-in</h2>
+      <p className="muted">
+        These come with the built-in adventures, and any scene can use one. Copy one to open and change it: a copy shows everything on the map, its
+        secrets too, and counts toward your {limit}.
+        {atLimit && ' You have no room for a copy. Delete a map first.'}
+      </p>
+      {error && <p className="notice error" role="alert">{error}</p>}
+      <ul className="rows">
+        {maps.map(m => (
+          <li key={m.id} className="row">
+            <b>{m.name}</b>
+            <span className="muted">{sizeDef(m.size)?.label ?? m.size} · {m.width}×{m.height} hexes</span>
+            <GameSetTag id={m.gameSet} />
+            <div className="row-actions">
+              <button type="button" className="account-btn" aria-label={`Copy ${m.name} to my maps`} disabled={atLimit || copying !== null} onClick={() => void copy(m.id)}>
+                {copying === m.id ? 'Copying…' : 'Copy to my maps'}
+              </button>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
 export default function Maps({ auth, startNew = false }: { auth: Auth; startNew?: boolean }) {
   const maps = useLoad(mapsApi.list)
   const [deleting, setDeleting] = useState<string | null>(null)
@@ -198,6 +243,10 @@ export default function Maps({ auth, startNew = false }: { auth: Auth; startNew?
             : <p className="muted">Loading…</p>}
         </section>
       </div>
+
+      {maps.state.status === 'ready' && !!maps.state.data.builtIns?.length && (
+        <BuiltInMaps maps={maps.state.data.builtIns} atLimit={maps.state.data.maps.length >= maps.state.data.limit} limit={maps.state.data.limit} />
+      )}
     </Shell>
   )
 }

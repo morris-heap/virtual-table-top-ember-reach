@@ -193,6 +193,7 @@ more, about 85 KB in all.
   `map#<uuid>`, with `kind: "map"` (api/CLAUDE.md: every item is keyed `<kind>#<id>` and carries `kind`).
   The prefix is storage only: the app, chapters and Games use the bare UUID.
 - Lists are native DynamoDB lists and maps, never JSON strings. `heights` is a native binary attribute.
+- Built-in maps (VTTER-225) are files in `data/maps/`, not items: the API reads them from a generated file.
 - A user's own maps are listed with `begins_with(id, "map#")` in their partition. No `gsi1` entry: maps are never
   listed across partitions.
 - Members read a Game's map **through the Game**, the same as its adventure (ADR 0006). The map item's key never

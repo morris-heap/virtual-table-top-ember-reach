@@ -6,15 +6,14 @@ import type { AdventureImages } from './useAdventureImages.ts'
 import {
   addCheck, addReward, CHECK_KINDS, checkSkillsOf, EDITOR_STAGE_KINDS, LIMITS, moveSlide, removeCheck, removeReward, REWARD_KINDS, rulesOf, sceneLabel, setStageImages, setStageMap, stageImageIds, stageMapOf, updateCheck, updateReward, updateScene,
 } from './engine/adventure.ts'
-
-export interface MapChoice { id: string; name: string; gameSet: string }
+import { mapChoiceLabel, type MapChoice } from './engine/mapModel.ts'
 
 export default function SceneFields({ draft, scene: s, n, maps, images, change }: {
   draft: AdventureDraft
   scene: Scene
   /** The scene's place in the list, from 1, for labels. */
   n: number
-  /** My maps, for the stage picker; null while they load or if they failed to. */
+  /** My maps and the built-in ones, for the stage picker; null while they load or if they failed to. */
   maps: MapChoice[] | null
   /** The adventure's own images (VTTER-223). */
   images: AdventureImages
@@ -104,14 +103,14 @@ export default function SceneFields({ draft, scene: s, n, maps, images, change }
             onChange={e => {
               const v = e.target.value
               if (isImages(v)) change(setStageImages(draft, s.id, v, slides.length ? slides : images.list.slice(0, 1).map(x => x.id)))
-              else change(setStageMap(draft, s.id, v || null))
+              else change(setStageMap(draft, s.id, maps?.find(m => m.id === v) ?? null))
             }}
           >
             <option value="">Nothing</option>
             {stageMap && !known && <option value={stageMap}>{maps ? 'A map no longer available' : 'Loading your maps…'}</option>}
             <option value="image" disabled={!images.list.length && s.stage.kind !== 'image'}>One image</option>
             <option value="slides" disabled={!images.list.length && s.stage.kind !== 'slides'}>A slide deck</option>
-            {(maps ?? []).map(m => <option key={m.id} value={m.id}>Map: {m.name || 'Untitled map'}</option>)}
+            {(maps ?? []).map(m => <option key={m.id} value={m.id}>{mapChoiceLabel(m)}</option>)}
           </select>
           {!images.list.length && <small className="muted">To show a picture, upload one under Images first.</small>}
         </label>

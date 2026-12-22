@@ -3,6 +3,7 @@
 // DynamoDB lists and maps on the item, not JSON strings. A save replaces the whole sheet in one write.
 import { BatchGetCommand, DeleteCommand, GetCommand, QueryCommand, UpdateCommand, type DynamoDBDocumentClient, type UpdateCommandInput } from '@aws-sdk/lib-dynamodb'
 import { gameSetOfAdventure, stageMapId, type AdventureDraft, type AdventureImage, type AdventureRecord, type AdventureSummary } from './adventure.ts'
+import { withMapIds } from './built-in-map.ts'
 import { DatabaseUnavailable, type AdventureStore, type CharacterStore, type ProfileStore } from './handler.ts'
 import { migrateAdventure, migrateSheet } from './migrate.ts'
 import { FIND_PK, findKey, foldedName, NAME_SEARCH, newPlayerId, type FoundPlayer, type ProfilePatch, type ProfileRecord } from './profile.ts'
@@ -528,5 +529,5 @@ function toCharacter<T extends { id: string }>(item: T & { kind?: string; writeB
 function toAdventure(item: AdventureRecord & { kind?: string }): AdventureRecord {
   const { kind: _kind, ...rest } = item
   // An adventure saved before VTTER-248 names no GameSet: it is the default one.
-  return migrateAdventure({ ...rest, gameSet: gameSetOfAdventure(rest), id: item.id.slice(ADVENTURE_PREFIX.length) })
+  return withMapIds(migrateAdventure({ ...rest, gameSet: gameSetOfAdventure(rest), id: item.id.slice(ADVENTURE_PREFIX.length) }))
 }

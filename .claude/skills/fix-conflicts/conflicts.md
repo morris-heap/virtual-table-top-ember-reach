@@ -39,7 +39,7 @@ replayed **onto**, and `--theirs` is your own commit. This is the opposite of a 
 `--theirs` here would silently discard everything `main` gained. `npm ci` at the end proves the
 regenerated lockfile still installs.
 
-**A generated file** (`data/gamesets/shipped.json`, `built-ins.json`, `fights.json`). Resolve the source files, then run
+**A generated file** (`data/gamesets/shipped.json`, `built-ins.json`, `built-in-maps.json`, `fights.json`). Resolve the source files, then run
 `node tools/gameset-guard/shipped.mjs` instead of merging the generated ones.
 
 **A GameSet version that both sides published** (`data/gamesets/<id>/versions/`, `versions.lock.json`). Keep `main`'s file and

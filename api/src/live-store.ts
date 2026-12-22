@@ -9,6 +9,7 @@
 //                                     kind 'connection-lookup', `gameId`, `ttl`.
 // Get, Query, Update and Delete are used; the Lambda roles grant exactly those (infra/lib/api-stack.ts).
 // Member ids here are Cognito ids: storage only, they never leave the API or go over a socket.
+import { builtInMapId } from './built-in-map.ts'
 import { randomBytes } from 'node:crypto'
 import { DeleteCommand, GetCommand, QueryCommand, UpdateCommand, type DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb'
 import type { LiveStore } from './handler.ts'
@@ -44,13 +45,14 @@ export class DynamoLiveStore implements LiveStore {
       // An item written before VTTER-222 has no stage: nothing is on it.
       stage: {
         sceneId: (it.stage?.sceneId ?? null) as string | null,
-        mapId: (it.stage?.mapId ?? null) as string | null,
+        // A built-in map renamed since is under its id of today (VTTER-225), and so are its tokens.
+        mapId: it.stage?.mapId ? builtInMapId(String(it.stage.mapId)) : null,
         rev: Number(it.stage?.rev ?? 0),
         ...(it.stage?.npcs?.length ? { npcs: it.stage.npcs as string[] } : {}),
         ...(it.stage?.slides ? { slides: it.stage.slides as LiveState['stage']['slides'] } : {}),
       },
       ...(it.pot ? { pot: { lost: (it.pot.lost ?? {}) as NonNullable<LiveState['pot']>['lost'], apart: Number(it.pot.apart ?? 0), ...(Array.isArray(it.pot.used) ? { used: it.pot.used as NonNullable<LiveState['pot']>['used'] } : {}) } } : {}),
-      ...(it.places ? { places: it.places as NonNullable<LiveState['places']> } : {}),
+      ...(it.places ? { places: Object.fromEntries(Object.entries(it.places as NonNullable<LiveState['places']>).map(([id, p]) => [builtInMapId(id), p])) } : {}),
       characters: (it.heroes ?? {}) as LiveState['characters'],
       // The fight under way (VTTER-36), stored as the engine keeps it.
       ...(it.fight ? { fight: it.fight as NonNullable<LiveState['fight']> } : {}),

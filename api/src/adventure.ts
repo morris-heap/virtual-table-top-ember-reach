@@ -70,8 +70,11 @@ export interface SceneCheck {
 
 export interface SceneReward { id: string; kind: 'treasure' | 'item' | 'note'; text: string }
 
-/** A map by bare UUID. Only the author's own maps for now; built-in maps come with VTTER-225. */
-export interface MapRef { source: 'own'; id: string }
+/** A map: one of the author's own by bare UUID, or one that ships with the game by its id (VTTER-225). */
+export interface MapRef { source: 'own' | 'builtin'; id: string }
+
+/** The shape of a built-in map's id, never a UUID, so an id alone says which sort it is. Which exist is the API's to check. */
+export const isBuiltInMapId = (id: string): boolean => /^[a-z0-9][a-z0-9-]{0,39}$/.test(id) && !UUID.test(id)
 
 export type StageItem =
   | { kind: 'none' }
@@ -302,7 +305,8 @@ function sceneStage(v: unknown, field: string): StageItem {
     const m = obj(o.map, `${field}.map`)
     const source = oneOf(m.source, `${field}.map.source`, adventureData.mapSources, 'own') as MapRef['source']
     const id = text(m.id, `${field}.map.id`, { min: 1, max: 40 }).toLowerCase()
-    if (!UUID.test(id)) fail(`${field}.map.id must be a UUID`)
+    if (source === 'own' && !UUID.test(id)) fail(`${field}.map.id must be a UUID`)
+    if (source === 'builtin' && !isBuiltInMapId(id)) fail(`${field}.map.id must be a built-in map's id`)
     return { kind: 'map', map: { source, id } }
   }
   if (kind === 'image') return { kind: 'image', imageId: imageId(o.imageId, `${field}.imageId`) }

@@ -95,7 +95,11 @@ through GitHub OIDC (role `emberreach-github-deploy`, environment `aws`).
   serves a map to someone other than its author goes through `playerViewOfMap` (no GM-only objects or what sits on
   them, no Hidden objects, no Entity that can fight, nothing of a type its GameSet lacks, no `note`; Wildlife stays, VTTER-207). Today that route is `GET /games/:id/stage/map`
   (VTTER-222): the map on the stage, read through the member pointer from the GM's partition, whole for the GM only. A
-  scene's stage map is one of the author's own; deleting a map a scene uses is a 409.
+  scene's stage map is one of the author's own or a built-in; deleting a map a scene uses is a 409.
+  **Built-in maps** (VTTER-225) are `data/maps/*.json`, read through `api/src/built-in-map.ts`. A map id that isn't a UUID is one of
+  these. `GET /maps` lists names and sizes only, `PUT /maps/:id` with `{ copyOf }` copies one, and one goes on the stage only
+  with a scene that uses it: **no other route may send one**. The app imports `adventure.ts` and `migrate.ts`, so never import
+  `built-in-map.ts` or `built-in.ts` from those.
   **Every item is keyed `<kind>#<id>` and carries a `kind` attribute** — characters included since VTTER-98.
   Give any new kind both, so it can be listed with `begins_with` and no query ever needs a `FilterExpression`
   over the whole partition. The prefix is storage only: strip it on the way out, as `toCharacter`/`toAdventure` do,

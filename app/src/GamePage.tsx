@@ -10,12 +10,13 @@ import { characterLine } from './engine/characterLine.ts'
 import { inPlay } from './engine/leftPlay.ts'
 import type { Game, GameDraft, GameMember, CharacterSummary } from './api/types.ts'
 import type { Auth } from './auth/useAuth.ts'
-import { levelRange, normaliseScene, rulesOf, sceneLabel, stageImageIds } from './engine/adventure.ts'
+import { levelRange, normaliseScene, rulesOf, sceneLabel, stageImageIds, stageMapOf } from './engine/adventure.ts'
 import SceneBody from './SceneBody.tsx'
 import { settingValues } from '../../api/src/game-settings.ts'
 import { invitable, personName } from './engine/friends.ts'
 import { cleanPlayerId, gameLink, GAME_LIMITS, memberName, partyWarning } from './engine/game.ts'
 import { DEFAULT_GAME_SET } from './engine/gameSets.ts'
+import { mapChoiceLabel, mapChoices, type MapChoice } from './engine/mapModel.ts'
 import { withOnline } from './engine/presence.ts'
 import { navigate } from './nav.ts'
 import { pathFor } from './router.ts'
@@ -112,7 +113,7 @@ export function AdventureBlock({ game, table, mapName }: { game: Game; table: Li
  * up another of their maps, or none. The API sends each member the view they may see.
  */
 export function Stage({ game, table, maps, diceMotion = false, hand = null, portraits = NO_PORTRAITS }: {
-  game: Game; table: Live; maps: { id: string; name: string }[] | null
+  game: Game; table: Live; maps: Omit<MapChoice, 'gameSet'>[] | null
   /** Dice roll across it. */
   diceMotion?: boolean
   /** The dice you are about to throw onto it. */
@@ -123,6 +124,9 @@ export function Stage({ game, table, maps, diceMotion = false, hand = null, port
   const isGm = game.role === 'gm'
   const scene = isGm ? game.adventureContent?.scenes.find(s => s.id === stage?.sceneId) : undefined
   const sceneImages = Boolean(stage?.slides || (scene && stageImageIds(normaliseScene(scene)).length))
+  // A built-in map is offered only while the scene that uses it is current; the API refuses it otherwise.
+  const sceneMap = scene ? stageMapOf(scene) : null
+  const offered = (maps ?? []).filter(m => !m.builtIn || m.id === sceneMap)
   return (
     <section className="stage" aria-label="Stage">
       {isGm && stage && (
@@ -132,8 +136,8 @@ export function Stage({ game, table, maps, diceMotion = false, hand = null, port
         >
           <option value="">Nothing</option>
           {sceneImages && <option value={SCENE_IMAGES}>The scene's images</option>}
-          {stage.mapId && !maps?.some(m => m.id === stage.mapId) && <option value={stage.mapId}>The scene's map</option>}
-          {(maps ?? []).map(m => <option key={m.id} value={m.id}>Map: {m.name || 'Untitled map'}</option>)}
+          {stage.mapId && !offered.some(m => m.id === stage.mapId) && <option value={stage.mapId}>The scene's map</option>}
+          {offered.map(m => <option key={m.id} value={m.id}>{mapChoiceLabel(m)}</option>)}
         </select>
       )}
       {stage?.map
@@ -156,7 +160,7 @@ export function Stage({ game, table, maps, diceMotion = false, hand = null, port
 
 /** The table people play on. Each piece comes from the Game's GameSet, and one it doesn't have leaves no gap. */
 export function PlayView({ game, table, maps, onChange }: {
-  game: Game; table: Live; maps: { id: string; name: string }[] | null; onChange: (g: Game) => void
+  game: Game; table: Live; maps: Omit<MapChoice, 'gameSet'>[] | null; onChange: (g: Game) => void
 }) {
   const isGm = game.role === 'gm'
   const [unread, setUnread] = useState(false)
@@ -537,9 +541,9 @@ function GameScreen({ auth, settings, game, myPlayerId, onChange, onGone }: {
     gamesApi.get(game.id).then(onChange).catch(e => { if (e instanceof ApiError && e.status === 404) onGone() })
   })
 
-  // The GM's maps, to put one on the stage and to name a scene's map (VTTER-222). Only the GM's own maps
-  // can go up, and only those made for this Game's GameSet (VTTER-141).
-  const myMaps = useLoad(() => (isGm ? mapsApi.list().then(r => r.maps.map(m => ({ id: m.id, name: m.name, gameSet: m.gameSet ?? DEFAULT_GAME_SET }))) : Promise.resolve(null)), [isGm])
+  // The GM's maps, to put one on the stage and to name a scene's map (VTTER-222), and the built-in ones, which go up only
+  // with a scene that uses them (VTTER-225). Only those made for this Game's GameSet (VTTER-141).
+  const myMaps = useLoad(() => (isGm ? mapsApi.list().then(mapChoices) : Promise.resolve(null)), [isGm])
   const maps = myMaps.state.status === 'ready' ? myMaps.state.data?.filter(m => m.gameSet === (game.gameSet ?? DEFAULT_GAME_SET)) ?? null : null
 
   if (settings) {

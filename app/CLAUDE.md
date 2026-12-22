@@ -31,7 +31,8 @@ in `app/`, then `npx wrangler deploy`); `.github/workflows/app.yml` checks pull 
   `node tools/gameset-guard/shipped.mjs`, which gathers them into `data/gamesets/built-ins.json` for `api/src/built-in.ts` (VTTER-237, VTTER-252). The app reads
   them from `GET /built-ins` (summaries; the full text only with `?spoilers=1`, behind the spoiler button) and
   **never imports `data/adventures` or `built-ins.json`**: `npm run build` fails (`app/scripts/check-bundle.mjs`) if scene text, a secret or
-  a hook reaches the bundle. A Game sends the full adventure only to its GM (a solo player owns their Game); every other
+  a hook reaches the bundle. The same goes for the built-in maps (`data/maps/*.json`, `built-in-maps.json`, VTTER-225): the app gets
+  their names from `GET /maps`, and one whole only as a copy or on the GM's stage. A Game sends the full adventure only to its GM (a solo player owns their Game); every other
   member gets `playerViewOfAdventure` (title, level range, summary), built field by field: never a scene's title or read-aloud text, since players see only the stage (VTTER-221). An adventure names its
   **GameSet** (`gameSet`, VTTER-248), fixed once made; one saved before, and a built-in that names none, is the default
   GameSet's. A Game takes its adventure's GameSet and refuses an adventure of another. A built-in's `summary` is

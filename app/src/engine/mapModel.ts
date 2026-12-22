@@ -75,6 +75,27 @@ export interface MapDoc {
 /** What a map list shows. */
 export interface MapSummary { id: string; name: string; size: string; width: number; height: number; updatedAt: string; gameSet?: string }
 
+/** The map on a Game's stage: a built-in one has no date (VTTER-225). */
+export type StageDoc = Omit<MapDoc, 'updatedAt'>
+
+/** A map that ships with the game (VTTER-225), as `GET /maps` lists it: its name and size, never its objects. */
+export type BuiltInMapSummary = Omit<MapSummary, 'updatedAt'>
+
+/** What `GET /maps` sends. An API not yet updated (the app and the API deploy apart) sends no `builtIns`. */
+export interface MapList { maps: MapSummary[]; limit: number; builtIns?: BuiltInMapSummary[] }
+
+/** A map a scene or the stage can show, in a picker. */
+export interface MapChoice { id: string; name: string; gameSet: string; builtIn?: boolean }
+
+/** Every map there is to choose from: your own, then the built-in ones. */
+export function mapChoices(list: MapList): MapChoice[] {
+  const choice = (m: BuiltInMapSummary): MapChoice => ({ id: m.id, name: m.name, gameSet: m.gameSet ?? DEFAULT_GAME_SET })
+  return [...list.maps.map(choice), ...(list.builtIns ?? []).map(m => ({ ...choice(m), builtIn: true }))]
+}
+
+/** How a picker names one. */
+export const mapChoiceLabel = (m: Pick<MapChoice, 'name' | 'builtIn'>) => `${m.builtIn ? 'Built-in map' : 'Map'}: ${m.name || 'Untitled map'}`
+
 export interface SizeDef { id: string; label: string; max: number; paidLater?: boolean }
 
 /** A Static Object's size: the radius of its footprint in hexes around its centre, and how big a one-hex one is drawn. */
