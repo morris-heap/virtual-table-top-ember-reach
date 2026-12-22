@@ -71,6 +71,8 @@ class MemoryAdventures implements AdventureStore {
   async delete(ownerId: string, id: string) {
     return this.rows.delete(this.key(ownerId, id))
   }
+  async addImage() { return false }
+  async removeImage() {}
   async usingMap(ownerId: string, mapId: string) {
     return [...this.rows.values()]
       .filter(r => r.ownerId === ownerId && r.scenes.some(s => stageMapId(s) === mapId))

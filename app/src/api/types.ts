@@ -338,9 +338,10 @@ export interface LiveView {
   canSetTable: boolean
   /**
    * What the stage shows (VTTER-222). Every member learns whether there is a map to open; only the GM gets the scene and
-   * map ids.
+   * map ids. `image` is there with an image to open (VTTER-223): for a player only once the GM shows it. Only the GM gets
+   * `slides`: how many the scene has, which one is up (from 0), and whether the players see it.
    */
-  stage: { map: boolean; rev: number; sceneId?: string | null; mapId?: string | null }
+  stage: { map: boolean; rev: number; sceneId?: string | null; mapId?: string | null; image?: boolean; slides?: { count: number; at: number; shown: boolean } }
   characters: LiveCharacter[]
   /** What is left in the bag, what the pot holds by colour, and how many the GM holds apart (VTTER-217), and what was used this adventure (VTTER-281). Only with tokens. */
   tokens?: { bag: Record<string, number>; lost: Record<string, number>; apart: number; used?: import('../../../api/src/tokens.ts').Once[] }
@@ -397,6 +398,8 @@ export type LiveChange =
   | { tokens: import('../../../api/src/tokens.ts').TokenAction }
   /** GM only. Without `mapId` the stage shows the scene's own map; null clears it; a map id is the GM's pick. */
   | { stage: { sceneId: string | null; mapId?: string | null } }
+  /** GM only: show or hide the scene's image, or put up another slide, counted from 0 (VTTER-223). */
+  | { slide: { at?: number; shown?: boolean } }
   /** Tokens on the stage map (VTTER-112): the GM moves any, a player their own character. */
   | { move: { piece: string; to: number } }
   | { show: { pieces: string[]; shown: boolean } }

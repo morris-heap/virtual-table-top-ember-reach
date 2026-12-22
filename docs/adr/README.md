@@ -27,3 +27,4 @@ Read the one for the area you work in.
 | [0021: A published version holds the whole game](0021-a-version-holds-the-whole-game.md) | Accepted |
 | [0022: NPC and foe portraits](0022-npc-and-foe-portraits.md) | Accepted |
 | [0023: Dice thrown at the table](0023-dice-thrown-at-the-table.md) | Accepted |
+| [0024: Scene images](0024-scene-images.md) | Accepted |

@@ -21,6 +21,8 @@ export interface BuiltInAdventure {
   hooks: string[]
   enemies: Enemy[]
   npcs: Npc[]
+  /** What its scenes' stages may show (VTTER-223): files in app/public/scenes/<id>/. */
+  images?: { id: string; name: string; file: string }[]
   /** Ids it had before a rename, which saved Games and links may still hold. Never sent. */
   formerIds?: string[]
 }

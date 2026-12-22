@@ -42,6 +42,19 @@ async function portrait(adventure, list, id) {
   } catch { /* the picture of that version shows how it looked without */ }
 }
 
+/** Uploads two made-up scene images to an adventure (VTTER-223), and gives their ids. An API from before them gives none. */
+async function sceneImages(adventure) {
+  const ids = []
+  try {
+    for (const name of ['The way in', 'The way out']) {
+      const { url, image } = await send('gm', 'POST', `/adventures/${adventure}/images`, { contentType: 'image/webp', size: face.length, name })
+      await fetch(url, { method: 'PUT', headers: { 'Content-Type': 'image/webp' }, body: face })
+      ids.push(image.id)
+    }
+  } catch { /* the picture of that version shows how it looked without */ }
+  return ids
+}
+
 /**
  * What only this version can do, done after everything else. The dice and cards come from one fixed run of random numbers,
  * so one more request in the middle would deal the two versions different cards.
@@ -112,7 +125,7 @@ for (const [index, set] of gameSets().entries()) {
   out.builtIn = source?.id
   const foes = source?.enemies ?? []
   const npcs = source?.npcs ?? []
-  await make(out, 'adventure', id => send('gm', 'PUT', `/adventures/${id}`, {
+  const story = {
     gameSet: set.id, title: 'The first adventure', summary: 'What the players hear before they start.', visibility: 'friends',
     hooks: ['A reason to go.'], enemies: foes, npcs,
     scenes: [
@@ -124,7 +137,8 @@ for (const [index, set] of gameSets().entries()) {
       },
       { id: 'the-end', title: 'The end', type: 'social', readAloud: 'How it ends.', gmNotes: '' },
     ],
-  }))
+  }
+  await make(out, 'adventure', id => send('gm', 'PUT', `/adventures/${id}`, story))
   // The first of each has a portrait and the rest don't, so both looks are pictured.
   if (out.adventure && foes[0]) last.push(() => portrait(out.adventure, 'enemies', foes[0].id))
   if (out.adventure && npcs[0]) last.push(() => portrait(out.adventure, 'npcs', npcs[0].id))
@@ -188,6 +202,18 @@ for (const [index, set] of gameSets().entries()) {
     const { rev } = await send('gm', 'GET', live)
     const table = await send('gm', 'POST', live, { rev, stage: { sceneId: 'arrival' } })
     if (table.fightSetup?.scene.length) await send('gm', 'POST', live, { rev: table.rev, fight: { do: 'start', foes: table.fightSetup.scene, setup: {} } })
+  })
+  // And a slide deck on the last scene, shown to the players in a Game of its own (VTTER-223).
+  last.push(async () => {
+    const imageIds = await sceneImages(out.adventure)
+    if (imageIds.length) await send('gm', 'PUT', `/adventures/${out.adventure}`, { ...story, scenes: story.scenes.map((s, i, all) => (i === all.length - 1 ? { ...s, stage: { kind: 'slides', imageIds } } : s)) })
+    await make(out, 'pictures', async id => {
+      await game(id, 'A picture on the stage', false)
+      const live = `/games/${id}/live`
+      const { rev } = await send('gm', 'GET', live)
+      const table = await send('gm', 'POST', live, { rev, stage: { sceneId: 'the-end' } })
+      if (table.stage.slides) await send('gm', 'POST', live, { rev: table.rev, slide: { shown: true } })
+    })
   })
 }
 for (const who of ['gm', 'player']) await send(who, 'PUT', '/presence')

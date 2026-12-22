@@ -15,6 +15,11 @@ export const castPrefix = (ownerId: string, adventureId: string) => `cast/${dige
 export const castKey = (ownerId: string, adventureId: string, ref: CastRef) =>
   castPrefix(ownerId, adventureId) + digest(ownerId, adventureId, ref.list, ref.id)
 
+/** Where all of one adventure's scene images are (VTTER-223, ADR 0024): the same one-way keys, apart from its portraits. */
+export const imagePrefix = (ownerId: string, adventureId: string) => `scene/${digest(ownerId, adventureId)}/`
+export const imageKey = (ownerId: string, adventureId: string, imageId: string) =>
+  imagePrefix(ownerId, adventureId) + digest(ownerId, adventureId, 'images', imageId)
+
 const FILE = /^[a-z0-9][a-z0-9-]{0,60}\.(webp|jpg|png)$/
 
 /**
@@ -24,6 +29,15 @@ const FILE = /^[a-z0-9][a-z0-9-]{0,60}\.(webp|jpg|png)$/
 export function builtInPortrait(a: Pick<BuiltInAdventure, 'id' | CastList>, ref: CastRef): string | null {
   const entry = a[ref.list].find(x => x.id === ref.id) as { portrait?: unknown } | undefined
   return typeof entry?.portrait === 'string' && FILE.test(entry.portrait) ? `portraits/${a.id}/${entry.portrait}` : null
+}
+
+/**
+ * A built-in adventure's scene image: its `images` name each one's `file`, which ships with the app in
+ * app/public/scenes/<adventure id>/. The path is relative to the app's own address.
+ */
+export function builtInImage(a: Pick<BuiltInAdventure, 'id' | 'images'>, imageId: string): string | null {
+  const file = a.images?.find(x => x.id === imageId)?.file
+  return typeof file === 'string' && FILE.test(file) ? `scenes/${a.id}/${file}` : null
 }
 
 /** A Game's adventure, and whose it is. */

@@ -170,6 +170,7 @@
           - text: The end Social
           - button "Move here"
           - blockquote: "Read aloud: How it ends."
+          - paragraph: "Stage: Slides (2)"
       - paragraph: Playing the scenes, with Tests, turns and your character, comes in a later release.
   - group "Your sleeve": Empty
   - group "Your Dread":

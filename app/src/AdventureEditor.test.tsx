@@ -19,6 +19,11 @@ vi.mock('./api/client.ts', () => ({
   profileApi: { get: () => Promise.resolve({ displayName: 'Kit', gameMaster: false }) },
   mapsApi: { list: () => Promise.resolve({ maps: [{ id: '0b6f6a52-7a51-4f43-9d4c-2f7d1a0c9e11', name: 'The vent', size: 'small', width: 10, height: 10, updatedAt: 't', gameSet: 'emberreach' }], limit: 3 }) },
 }))
+const sceneImages = {
+  list: vi.fn(async () => [{ id: 'img-1', name: 'The dock', url: 'https://bucket.test/1' }, { id: 'img-2', name: 'The lake' }]),
+  upload: vi.fn(async (_id: string, _file: File) => {}), remove: vi.fn(async (_id: string, _image: string) => {}),
+}
+vi.mock('./sceneImages.ts', () => ({ sceneImageApi: sceneImages }))
 vi.mock('./AdventureLibrary.tsx', () => ({ EnemyLibrary: () => null, NpcLibrary: () => null }))
 vi.mock('./AdventureImport.tsx', () => ({ default: () => null }))
 vi.mock('./Shell.tsx', () => ({
@@ -106,5 +111,60 @@ describe('a scene for play in the editor (VTTER-222)', () => {
       rewards: [{ kind: adventureData.rewardKinds[0], text: 'A bronze clapper' }],
       stage: { kind: 'map', map: { source: 'own', id: MAP_ID } },
     })
+  })
+})
+
+describe("an adventure's images in the editor (VTTER-223)", () => {
+  const stage = () => (save.mock.calls[0][1] as { scenes: { stage: unknown }[] }).scenes[0].stage
+  const open = async () => {
+    render(<AdventureEditor auth={{} as never} id="old" />)
+    await screen.findByText('2 of ' + adventureData.limits.maxImages)
+  }
+  const pick = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } })
+  const saveIt = async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Save adventure' }))
+    await waitFor(() => expect(save).toHaveBeenCalledOnce())
+  }
+
+  it('puts one image on a scene', async () => {
+    await open()
+    pick('Scene 1 stage', 'image')
+    pick('Scene 1 image', 'img-2')
+    await saveIt()
+    expect(stage()).toEqual({ kind: 'image', imageId: 'img-2' })
+  })
+
+  it('puts a slide deck on a scene, in the order the author picks', async () => {
+    await open()
+    pick('Scene 1 stage', 'slides')
+    expect(screen.getByRole('button', { name: 'Remove scene 1 slide 1' })).toBeDisabled() // a deck is never empty
+    fireEvent.click(screen.getByRole('button', { name: 'Add a slide to scene 1' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Move scene 1 slide 2 up' }))
+    await saveIt()
+    expect(stage()).toEqual({ kind: 'slides', imageIds: ['img-2', 'img-1'] })
+  })
+
+  it('uploads images, says whose licensing it is, and removes only one no scene shows', async () => {
+    await open()
+    expect(screen.getByText(/their licensing is your responsibility/)).toBeInTheDocument()
+    const files = [new File(['x'], 'a.png'), new File(['y'], 'b.png')]
+    fireEvent.change(screen.getByLabelText('Images to upload'), { target: { files } })
+    await waitFor(() => expect(sceneImages.list).toHaveBeenCalledTimes(2))
+    expect(sceneImages.upload.mock.calls).toEqual([['old', files[0]], ['old', files[1]]])
+    pick('Scene 1 stage', 'image')
+    expect(screen.queryByRole('button', { name: 'Remove the image The dock' })).not.toBeInTheDocument()
+    expect(screen.getByText('In scene 1')).toBeInTheDocument()
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove the image The lake' }))
+    await waitFor(() => expect(sceneImages.remove).toHaveBeenCalledWith('old', 'img-2'))
+  })
+
+  it('says why an upload failed, and asks for a save first in a new adventure', async () => {
+    sceneImages.upload.mockRejectedValueOnce(new Error('Too big'))
+    await open()
+    fireEvent.change(screen.getByLabelText('Images to upload'), { target: { files: [new File(['x'], 'a.png')] } })
+    expect(await screen.findByRole('alert')).toHaveTextContent('Too big')
+    cleanup()
+    render(<AdventureEditor auth={{} as never} id="new" />)
+    expect(await screen.findByText('Save the adventure to add images.')).toBeInTheDocument()
   })
 })

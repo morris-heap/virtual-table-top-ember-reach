@@ -2,19 +2,19 @@
 // shows before saving. The API repeats every check (api/src/adventure.ts). Numbers come from /data. What a check may
 // name, the levels and a foe block's fields come from the adventure's GameSet (VTTER-248): this file names no game.
 import adventureData from '../../../data/adventure.json'
-import { attributeCeiling, attributeKeys, DEFAULT_ADVENTURE_GAMESET, gameSetOfAdventure } from '../../../api/src/adventure.ts'
+import { attributeCeiling, attributeKeys, DEFAULT_ADVENTURE_GAMESET, gameSetOfAdventure, stageImageIds } from '../../../api/src/adventure.ts'
 import { adventureRulesOf, type AdventureRules, type FoeField } from '../../../api/src/gameset.ts'
 import { migrateScene } from '../../../api/src/migrate.ts'
 import type { Adventure, AdventureDraft, Enemy, FoeAttributes, Npc, Scene, SceneCheck, SceneReward, StageItem, Visibility } from '../api/types.ts'
 
 export type { AdventureRules, FoeField }
-export { attributeCeiling, attributeKeys, DEFAULT_ADVENTURE_GAMESET, gameSetOfAdventure }
+export { attributeCeiling, attributeKeys, DEFAULT_ADVENTURE_GAMESET, gameSetOfAdventure, stageImageIds }
 
 export const SCENE_TYPES: string[] = adventureData.sceneTypes
 export const NPC_ATTITUDES: string[] = adventureData.npcAttitudes
 export const CHECK_KINDS = adventureData.checkKinds as SceneCheck['kind'][]
 export const REWARD_KINDS = adventureData.rewardKinds as SceneReward['kind'][]
-/** The stage items the editor offers. Image and slides arrive with scene images (VTTER-223). */
+/** The stage items the editor offers. */
 export const EDITOR_STAGE_KINDS = adventureData.editorStageKinds as StageItem['kind'][]
 export const LIMITS = adventureData.limits
 
@@ -170,6 +170,19 @@ export function removeReward(d: AdventureDraft, sceneId: string, rewardId: strin
 /** The scene's stage: one of my maps by id, or nothing (null). */
 export function setStageMap(d: AdventureDraft, sceneId: string, mapId: string | null): AdventureDraft {
   return updateScene(d, sceneId, { stage: mapId ? { kind: 'map', map: { source: 'own', id: mapId } } : { kind: 'none' } })
+}
+
+/** The scene's stage: one of the adventure's images, or a slide deck of them in order (VTTER-223). An empty list is nothing. */
+export function setStageImages(d: AdventureDraft, sceneId: string, kind: 'image' | 'slides', ids: string[]): AdventureDraft {
+  const stage: StageItem = !ids.length ? { kind: 'none' } : kind === 'image' ? { kind, imageId: ids[0] } : { kind, imageIds: ids.slice(0, LIMITS.maxSlides) }
+  return updateScene(d, sceneId, { stage })
+}
+
+/** The list with the slide at `i` one place earlier or later. */
+export function moveSlide(ids: string[], i: number, by: 1 | -1): string[] {
+  const out = [...ids]
+  if (out[i + by] !== undefined) [out[i], out[i + by]] = [out[i + by], out[i]]
+  return out
 }
 
 /** The map a scene's stage shows, or null. */

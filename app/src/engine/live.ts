@@ -61,7 +61,11 @@ export function withChanges(view: LiveView, changes: LiveChange[]): LiveView {
       const map = c.stage.mapId === undefined ? {} : { mapId: c.stage.mapId, map: c.stage.mapId !== null }
       // Another scene has its own people, who come with the answer.
       const people = c.stage.sceneId === next.stage.sceneId ? {} : { people: [] }
-      next = { ...next, stage: { ...next.stage, sceneId: c.stage.sceneId, ...map }, ...people }
+      // An image waits for the API too: which one, and that nobody sees it yet (VTTER-223).
+      const { image: _image, slides: _slides, ...stage } = next.stage
+      next = { ...next, stage: { ...stage, sceneId: c.stage.sceneId, ...map }, ...people }
+    } else if ('slide' in c) {
+      if (next.stage.slides) next = { ...next, stage: { ...next.stage, slides: { ...next.stage.slides, ...c.slide } } }
     } else if ('person' in c) {
       next = { ...next, people: next.people?.map(p => (p.personId === c.person.id ? { ...p, shown: c.person.shown } : p)) }
     } else if ('move' in c) {

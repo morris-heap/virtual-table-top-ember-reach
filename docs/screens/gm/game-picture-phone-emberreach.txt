@@ -1,0 +1,25 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+  - heading "A picture on the stage (Emberreach)" [level=1]
+  - link "Game settings":
+    - /url: /games/00000000-0000-4000-8000-000000000012/settings
+  - button
+  - region "Stage":
+    - combobox "On the stage":
+      - option "Nothing"
+      - option "The scene's images" [selected]
+      - 'option "Map: The first map"'
+    - img "Slide 1 on the stage"
+    - group "The scene's images":
+      - button "Previous slide" [disabled]: ‹
+      - text: 1 of 2
+      - button "Next slide": ›
+      - button "Hide from players"
+      - status: Everyone sees it
+  - group "Panels":
+    - button "Sheet"
+    - button "Chat"
+    - button "Dice"
+    - button "Table"
+  - 'button "Dread: none"'

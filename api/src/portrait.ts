@@ -26,6 +26,13 @@ export interface PortraitStore {
   castDelete(ownerId: string, adventureId: string, refs: CastRef[]): Promise<void>
   /** The adventure is gone: every portrait it had goes too. */
   castClear(ownerId: string, adventureId: string): Promise<void>
+  /** A signed PUT URL for one of an adventure's scene images (VTTER-223). */
+  imageUploadUrl(ownerId: string, adventureId: string, imageId: string, upload: PortraitUpload): Promise<string>
+  /** Signed read URLs by image id. One that never arrived is absent. */
+  imageUrls(ownerId: string, adventureId: string, imageIds: string[]): Promise<Record<string, string>>
+  imageDelete(ownerId: string, adventureId: string, imageId: string): Promise<void>
+  /** The adventure is gone: every scene image it had goes too. */
+  imageClear(ownerId: string, adventureId: string): Promise<void>
 }
 
 /** The S3 key. The owner id comes from the verified token, so no one can name another player's prefix. */
