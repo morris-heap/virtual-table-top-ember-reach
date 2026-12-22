@@ -16,7 +16,7 @@
         - button "Zoom in": +
         - button "Zoom out": −
         - button "Fit"
-      - group: Tokens (1)
+      - group: Tokens (2)
       - text: The first map
   - group "Sheet":
     - region "Your character":
@@ -31,4 +31,4 @@
     - button "Chat"
     - button "Dice"
     - button "Table"
-  - 'button "Dread: 1 white, 1 red Cards: 10♥, 8♥ Your move"'
+  - 'button "Dread: 1 white, 1 red Cards: 9♥ Your move"'

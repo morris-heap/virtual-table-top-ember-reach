@@ -8,14 +8,16 @@
 // you can do besides your cards, which are Hand.tsx) along the bottom, and FightTracker (everyone else, and the GM's
 // controls) in the Table panel.
 import { useState } from 'react'
+import CastFace from './CastFace.tsx'
 import type { FightBody, FightSetup, FightView } from './api/types.ts'
 import { shortCard } from './engine/cardFace.ts'
 import { yourMove } from './engine/tableScreen.ts'
 import type { LiveTable as Live } from './useLiveTable.ts'
+import { NO_PORTRAITS, type Portraits } from './usePortraits.ts'
 
 type Action = FightView['can']['actions'][number]
 
-export default function FightTracker({ table, isGm }: { table: Live; isGm: boolean }) {
+export default function FightTracker({ table, isGm, portraits = NO_PORTRAITS }: { table: Live; isGm: boolean; portraits?: Portraits }) {
   const live = table.live
   if (!live || live.fight === undefined) return null
   const send = (fight: FightBody) => void table.change({ fight })
@@ -23,7 +25,7 @@ export default function FightTracker({ table, isGm }: { table: Live; isGm: boole
     <section className="panel" aria-labelledby="fight-title">
       <h2 id="fight-title">Fight</h2>
       {live.fight
-        ? <Fight view={live.fight} send={send} busy={table.busy} isGm={isGm} />
+        ? <Fight view={live.fight} send={send} busy={table.busy} isGm={isGm} portraits={portraits} />
         : isGm && live.fightSetup
           ? <StartFight setup={live.fightSetup} send={send} busy={table.busy} />
           : <p className="muted">No fight under way. The Game Master starts one.</p>}
@@ -208,7 +210,7 @@ function Hands({ view, hands }: { view: FightView; hands: FightView['hands'] }) 
   )
 }
 
-function Fight({ view, send, busy, isGm }: { view: FightView; send: (f: FightBody) => void; busy: boolean; isGm: boolean }) {
+function Fight({ view, send, busy, isGm, portraits }: { view: FightView; send: (f: FightBody) => void; busy: boolean; isGm: boolean; portraits: Portraits }) {
   const theirs = view.hands.filter(h => !h.mine)
   return (
     <div className="fight">
@@ -218,6 +220,7 @@ function Fight({ view, send, busy, isGm }: { view: FightView; send: (f: FightBod
       <ul className="rows" aria-label="Fighters">
         {view.entities.map(e => (
           <li key={e.id} className={`row fight-entity${e.active ? ' active' : ''}`} aria-label={e.name}>
+            {e.side !== view.sides[0] && <CastFace name={e.name} url={portraits.fighters[e.id]} tone="hostile" onStale={portraits.stale} />}
             <b>{e.name}</b>{!e.inPlay && <span className="muted"> · out of the fight</span>}
             {e.values.map(v => <span key={v.label} className="live-stat">{v.label} {v.text}</span>)}
             {e.conditions.length > 0 && <span className="muted">{e.conditions.join(', ')}</span>}

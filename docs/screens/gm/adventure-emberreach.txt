@@ -168,7 +168,9 @@
       - listitem:
         - text: NPC 1
         - button "Remove NPC 1": Remove
-        - text: Name
+        - button "Replace the portrait of NPC 1": Replace portrait
+        - button "Remove the portrait of NPC 1": Remove
+        - text: Any PNG, JPEG or WebP you have the right to use. Players see it only once you show it in a Game. Name
         - textbox "Name": Maren
         - text: Role
         - textbox "Role": Village elder
@@ -198,7 +200,8 @@
       - listitem:
         - text: NPC 2
         - button "Remove NPC 2": Remove
-        - text: Name
+        - button "Upload the portrait of NPC 2": Upload portrait
+        - text: Any PNG, JPEG or WebP you have the right to use. Players see it only once you show it in a Game. Name
         - textbox "Name": Oswin
         - text: Role
         - textbox "Role": Shrine-keeper, a Flamekeeper
@@ -233,7 +236,9 @@
       - listitem:
         - text: Enemy 1
         - button "Remove enemy 1": Remove
-        - text: Name
+        - button "Replace the portrait of Enemy 1": Replace portrait
+        - button "Remove the portrait of Enemy 1": Remove
+        - text: Any PNG, JPEG or WebP you have the right to use. Players see it only once you show it in a Game. Name
         - textbox "Name": Bloatmice
         - text: Tier
         - combobox "Tier":
@@ -275,7 +280,8 @@
       - listitem:
         - text: Enemy 2
         - button "Remove enemy 2": Remove
-        - text: Name
+        - button "Upload the portrait of Enemy 2": Upload portrait
+        - text: Any PNG, JPEG or WebP you have the right to use. Players see it only once you show it in a Game. Name
         - textbox "Name": Grubbin
         - text: Tier
         - combobox "Tier":
@@ -317,7 +323,8 @@
       - listitem:
         - text: Enemy 3
         - button "Remove enemy 3": Remove
-        - text: Name
+        - button "Upload the portrait of Enemy 3": Upload portrait
+        - text: Any PNG, JPEG or WebP you have the right to use. Players see it only once you show it in a Game. Name
         - textbox "Name": Mistmimic
         - text: Tier
         - combobox "Tier":
@@ -359,7 +366,8 @@
       - listitem:
         - text: Enemy 4
         - button "Remove enemy 4": Remove
-        - text: Name
+        - button "Upload the portrait of Enemy 4": Upload portrait
+        - text: Any PNG, JPEG or WebP you have the right to use. Players see it only once you show it in a Game. Name
         - textbox "Name": Unwoken Sentry
         - text: Tier
         - combobox "Tier":
@@ -401,7 +409,8 @@
       - listitem:
         - text: Enemy 5
         - button "Remove enemy 5": Remove
-        - text: Name
+        - button "Upload the portrait of Enemy 5": Upload portrait
+        - text: Any PNG, JPEG or WebP you have the right to use. Players see it only once you show it in a Game. Name
         - textbox "Name": The Pocketwarden
         - text: Tier
         - combobox "Tier":

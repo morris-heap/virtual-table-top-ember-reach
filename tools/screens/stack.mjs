@@ -79,7 +79,7 @@ export async function startStack(root, work) {
       preview: { port: appPort, strictPort: true, host: '127.0.0.1', proxy: { [API]: { target: url, rewrite: p => p.slice(API.length) } } },
     })
     stops.push(() => server.close())
-    return { site: SITE, api: SITE + API, port: appPort, ids, stop }
+    return { site: SITE, api: SITE + API, portraits: `${url}/_portraits/`, port: appPort, ids, stop }
   } catch (err) {
     await stop()
     throw err

@@ -26,23 +26,27 @@ globalThis.Date = class extends RealDate {
   static now() { return now() }
 }
 
-let seed = 20261222
-const random = () => {
+const numbers = seed => () => {
   seed = (seed + 0x6d2b79f5) | 0
   let t = Math.imul(seed ^ (seed >>> 15), 1 | seed)
   t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
   return ((t ^ (t >>> 14)) >>> 0) / 2 ** 32
 }
-Math.random = random
-const fill = a => { const b = new Uint8Array(a.buffer, a.byteOffset, a.byteLength); for (let i = 0; i < b.length; i++) b[i] = Math.floor(random() * 256); return a }
+// What the table draws has its own run of numbers. Ids use the other, and every database call takes one, so a change that
+// only reads more would otherwise deal other cards than main did.
+// This one leaves the player with a card up their sleeve and two in hand, which the screens need.
+const drawn = numbers(20261225)
+const random = numbers(20261222)
+Math.random = drawn
+const fill = (a, random) => { const b = new Uint8Array(a.buffer, a.byteOffset, a.byteLength); for (let i = 0; i < b.length; i++) b[i] = Math.floor(random() * 256); return a }
 const uuid = () => {
-  const b = fill(new Uint8Array(16))
+  const b = fill(new Uint8Array(16), random)
   b[6] = (b[6] & 15) | 64
   b[8] = (b[8] & 63) | 128
   return Buffer.from(b).toString('hex').replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5')
 }
-Object.defineProperty(globalThis.crypto, 'getRandomValues', { value: fill })
+Object.defineProperty(globalThis.crypto, 'getRandomValues', { value: a => fill(a, drawn) })
 Object.defineProperty(globalThis.crypto, 'randomUUID', { value: uuid })
 crypto.randomInt = (min, max) => (max === undefined ? Math.floor(random() * min) : min + Math.floor(random() * (max - min)))
-crypto.randomBytes = n => Buffer.from(fill(new Uint8Array(n)))
+crypto.randomBytes = n => Buffer.from(fill(new Uint8Array(n), random))
 syncBuiltinESMExports()

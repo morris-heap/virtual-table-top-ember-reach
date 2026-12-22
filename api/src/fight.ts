@@ -292,6 +292,12 @@ export function fightSetupView(gameSet: string, cast: FightCast | null, sceneId:
   }
 }
 
+/** The foes in the fight, each with the adventure's id for it. Everyone at the table sees every one of them in the tracker. */
+export function fightFoes(gameSet: string, state: LiveState): { id: string; entry: string }[] {
+  const table = fightRulesOf(gameSet)?.def.foes.table
+  return (state.fight?.state.entities ?? []).filter(e => e.table === table).map(e => ({ id: e.id, entry: e.row }))
+}
+
 /** The fight as this member may see it, or null with none under way. */
 export function fightViewFor(gameSet: string, state: LiveState, owner: string, gm: boolean) {
   const rules = fightRulesOf(gameSet)

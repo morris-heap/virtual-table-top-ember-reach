@@ -25,3 +25,4 @@ Read the one for the area you work in.
 | [0019: Mythos](0019-mythos.md) | Accepted |
 | [0020: Fights on the live table](0020-fights-on-the-live-table.md) | Accepted |
 | [0021: A published version holds the whole game](0021-a-version-holds-the-whole-game.md) | Accepted |
+| [0022: NPC and foe portraits](0022-npc-and-foe-portraits.md) | Accepted |

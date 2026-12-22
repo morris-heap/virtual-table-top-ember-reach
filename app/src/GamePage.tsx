@@ -21,6 +21,7 @@ import { navigate } from './nav.ts'
 import { pathFor } from './router.ts'
 import Link from './Link.tsx'
 import { bottomOf } from './engine/tableScreen.ts'
+import ScenePeople from './ScenePeople.tsx'
 import FightTracker, { FightBar, FightMoves } from './FightTracker.tsx'
 import GameSettingFields, { GameSettingLines } from './GameSettingFields.tsx'
 import Hand, { HandPeek } from './Hand.tsx'
@@ -34,6 +35,7 @@ import Shell, { LoadState } from './Shell.tsx'
 import { useDiceMotion } from './useDiceMotion.ts'
 import { useLoad } from './useLoad.ts'
 import { useLiveTable, type LiveTable as Live } from './useLiveTable.ts'
+import { NO_PORTRAITS, usePortraits, type Portraits } from './usePortraits.ts'
 import { usePresence } from './usePresence.ts'
 import { PLAYER_ID_EXAMPLE } from './product.ts'
 
@@ -103,7 +105,12 @@ export function AdventureBlock({ game, table, mapName }: { game: Game; table: Li
  * an image or slide deck (VTTER-223) fills the same space. Moving to a scene puts up that scene's map; the GM can put up
  * another of their maps, or none. The API sends each member the view they may see.
  */
-export function Stage({ game, table, maps, diceMotion = false }: { game: Game; table: Live; maps: { id: string; name: string }[] | null; /** Dice roll across it. */ diceMotion?: boolean }) {
+export function Stage({ game, table, maps, diceMotion = false, portraits = NO_PORTRAITS }: {
+  game: Game; table: Live; maps: { id: string; name: string }[] | null
+  /** Dice roll across it. */
+  diceMotion?: boolean
+  portraits?: Portraits
+}) {
   const stage = table.live?.stage
   const isGm = game.role === 'gm'
   return (
@@ -119,7 +126,7 @@ export function Stage({ game, table, maps, diceMotion = false }: { game: Game; t
         </select>
       )}
       {stage?.map
-        ? <Suspense fallback={<p className="stage-empty muted">Loading the map…</p>}><StageMap gameId={game.id} rev={stage.rev} gm={isGm} pieces={table.live?.pieces} change={table.change} busy={table.busy} /></Suspense>
+        ? <Suspense fallback={<p className="stage-empty muted">Loading the map…</p>}><StageMap gameId={game.id} rev={stage.rev} gm={isGm} pieces={table.live?.pieces} change={table.change} busy={table.busy} portraits={portraits} /></Suspense>
         : <p className="stage-empty muted">{stage ? 'Nothing is on the stage.' : 'Loading the table…'}</p>}
       <StageDice
         fight={table.live ? table.live.fight ?? null : undefined} motion={diceMotion} busy={table.busy}
@@ -136,6 +143,7 @@ export function PlayView({ game, table, maps, onChange }: {
 }) {
   const isGm = game.role === 'gm'
   const [unread, setUnread] = useState(false)
+  const portraits = usePortraits(game.id, table.live)
   const fight = table.live?.fight
   const has = bottomOf(game, table.live)
   const own = game.members.find(m => m.mine)?.character?.id
@@ -144,7 +152,7 @@ export function PlayView({ game, table, maps, onChange }: {
   return (
     <TableScreen
       top={fight && <FightBar view={fight} />}
-      stage={<Stage game={game} table={table} maps={maps} diceMotion={diceMotion} />}
+      stage={<Stage game={game} table={table} maps={maps} diceMotion={diceMotion} portraits={portraits} />}
       unread={unread}
       panels={{
         sheet: () => <><MyLiveRow game={game} table={table} /><MyCharacter game={game} onChange={onChange} /></>,
@@ -161,7 +169,8 @@ export function PlayView({ game, table, maps, onChange }: {
         table: () => (
           <>
             <GameSettingLines game={game} />
-            <FightTracker table={table} isGm={isGm} />
+            <ScenePeople table={table} portraits={portraits} />
+            <FightTracker table={table} isGm={isGm} portraits={portraits} />
             <LiveTable game={game} table={table} others />
             <section className="panel" aria-labelledby="adv-title">
               <h2 id="adv-title">Adventure</h2>

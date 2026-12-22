@@ -89,6 +89,7 @@ Emberreach rules above apply to Emberreach only.
 |---|---|---|
 | 12-22 | [Players see the stage, never the scene (VTTER-221)](decisions/2026-12-22-players-see-the-stage.md) | A player is never sent a scene's title or read-aloud text; the GM reads it out. Moving scene shows them only what is on the stage. A solo player reads the text. |
 | 12-22 | [Shared dice on the stage (VTTER-234)](decisions/2026-12-22-shared-dice.md) | A roll's result is fixed in the API, then every member who may see it watches dice land on it. A GM's roll shows only to the GM until they show the table. |
+| 12-22 | [Portraits for NPCs and foes (VTTER-224)](decisions/2026-12-22-npc-and-foe-portraits.md) | A player gets a portrait only while its token, fighter or scene NPC is shown to them. The image's address is a one-way code, never an id. |
 | 12-22 | [Starting Dread counts characters (VTTER-230)](decisions/2026-12-22-dread-counts-characters.md) | The GM draws one chip for every two characters at the table, rounded up, once an adventure. A player with no character doesn't count. |
 | 12-22 | [An audio property on map layers (VTTER-290)](decisions/2026-12-22-audio-property.md) | A property's value type can be `audio`, an https link. The author plays it in the editor; the API never sends it to a player yet. |
 | 12-22 | [Many drawn shapes on one map layer (VTTER-269)](decisions/2026-12-22-many-shapes-per-layer.md) | A layer is one map object. Everything drawn joins the current layer until another is added; overlaps draw as one. ≤ 256 points a layer. |
