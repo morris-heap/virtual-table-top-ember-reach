@@ -1,15 +1,14 @@
 ---
 name: create-plan
-description: Create a plan for a VTTER work item before writing code. Reads the Jira item, the locked decisions, the rules and the code, finds the conflicts and the ripple, then gives the user a plan to approve. Use when the user types "create-plan", "/create-plan", "cpl" or "/cpl" (optionally with a VTTER key or a description), says "plan this", "make a plan for VTTER-n", or asks what it would take to build something.
+description: Create a plan for a VTTER work item before writing code. Reads the Jira item, the locked decisions, the rules and the code, finds the conflicts and the ripple, then gives the user a plan to approve. Use when the user types "create-plan" or "cpl", asks for a plan, or asks what it would take to build something.
 argument-hint: "[VTTER-<n> | description of the work]"
-model: sonnet
 ---
 
 # /create-plan: plan a VTTER work item
 
 A plan answers four questions, in order: **what does done look like**, **what does the repo already decide**,
 **what does the change ripple into**, and **what is genuinely uncertain, and whose call is it**. Most of the value is
-in the second and third: rules live in Markdown and numbers in `/data`, so a change that looks like one file is
+in the second and third: rules live in Markdown and numbers in the GameSet and `/data`, so a change that looks like one file is
 usually five. This skill only reads and plans. `/start-work` makes the worktree and `/close-work` ships.
 
 ## 1. Scope
@@ -32,9 +31,12 @@ no criteria, write the ones you plan against and say you are inferring them.
   and what the ticket would have to change.
 - **Scope lock** (in the index): no dynamic lighting, 3D terrain, scripting language, GameSet editor for users, marketplace or
   built-in video or voice. If the ticket asks for one, stop and raise it.
+- **GameSets, not code** (locked): anything specific to one game goes in `data/gamesets/<id>/`, never in shared code or as a
+  new key in a shared `data/*.json` file, even if the ticket says "in `core.json`". Plan it so that another GameSet works
+  with no code change. If the GameSet can't say it yet, plan the extension to its format and to the importer's schema.
 - **Rules, ADRs, `/data`:** Grep for the section or number the change uses, then read just that part of
   `rules/core-rules.md`, `rules/gm-guide.md`, `sheets/character-sheet.md`, the ADR for the area in `docs/adr/`,
-  and `data/*.json`. If the plan departs from an ADR, say so and plan a new one, numbered from `origin/main`.
+  `data/gamesets/<id>/` and `data/*.json`. If the plan departs from an ADR, say so and plan a new one, numbered from `origin/main`.
 - **Code:** Grep for the existing shape before assuming it. Don't spawn an agent for this.
 
 ## 3. Ripple
@@ -43,7 +45,8 @@ Name every file touched and why. The pairs that get missed:
 
 | If the change touches | It also touches |
 |---|---|
-| A game number or formula | `rules/*.md` **and** `/data/*.json`, plus the sheet and `README.md` wherever it appears |
+| A game number or formula | `rules/*.md` **and** the GameSet value the code reads, plus everywhere else `/change-rule` §4 lists |
+| A GameSet file | `node tools/gameset-guard/shipped.mjs`, and `npm run gameset -- check` in `tools/importer/` |
 | A rule, not just a number | A decisions file and index row, the rules file's minor version, any settled *Open question* |
 | A new DynamoDB or S3 call in `api/src/*store.ts` | Its IAM action in `infra/lib/api-stack.ts` |
 | A new item kind | Its `<kind>#<id>` key and `kind` attribute, and `gsi1pk`/`gsi1sk` only if it lists across partitions |
@@ -52,7 +55,7 @@ Name every file touched and why. The pairs that get missed:
 | Engine logic | A unit test (`.test.ts`); component behaviour needs `.test.tsx` |
 | `infra/lib/data-stack.ts` or `auth-stack.ts` | A `cdk diff` in the plan, and stop if it says **replace** |
 
-Grep each number or name that changes across `rules/ sheets/ data/ README.md app/ api/`.
+Grep each number or name that changes across `rules/ sheets/ data/ playtest/ README.md app/ api/ tools/`.
 
 ## 4. Size it
 

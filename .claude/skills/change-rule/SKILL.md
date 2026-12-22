@@ -1,15 +1,17 @@
 ---
 name: change-rule
-description: Change an Emberreach game rule properly. Gets the user's approval, logs a dated entry in docs/decisions.md, updates the rules file and its version, updates /data to match, removes any settled open question, and runs the ripple check so every number agrees everywhere. Use when the user types "change-rule", "/change-rule", "rule" or "/rule", approves a rule or balance change, settles an open question, or asks to change a game number (Grit, DCs, Heat, damage, costs).
+description: Change a GameSet's rule (Emberreach, Fissionbreak or another) properly. Gets the user's approval, logs a dated decision, updates the rules file and its version, updates the GameSet's data to match, removes any settled open question, and runs the ripple check so every number agrees everywhere. Use when the user types "change-rule" or "rule", approves a rule or balance change, settles an open question, or asks to change a game number.
 argument-hint: "[the rule or number to change]"
 ---
 
 # /change-rule: change a game rule, all the way through
 
 A rule change in this repo is never one file. The rules text, the decisions log, the machine-readable
-numbers in `/data`, the character sheet, the GM guide and the README all have to agree, and the app
-and API read `/data` at runtime. This skill is the CLAUDE.md "How we establish rules" workflow, done
-in order and with nothing skipped.
+numbers in the GameSet, the character sheet, the GM guide, the playtest packet and the README all have to agree, and the
+app and API read the data at runtime. This skill is the CLAUDE.md "How we establish rules" workflow.
+
+The files and terms named below are Emberreach's. Each GameSet keeps its own: Fissionbreak's rules are in
+`rules/fissionbreak.md` and its numbers in `data/fissionbreak.json`. Never carry a rule from one GameSet to another.
 
 **The user approves the rule before anything is written.** A proposal is not a decision. Never write
 a `docs/decisions.md` entry for a rule the user hasn't explicitly approved — that log is the record
@@ -22,19 +24,19 @@ number change, **show the expected numbers** — CLAUDE.md requires it:
 
 - Hit chance at level 1 against a typical Defense, before and after.
 - Rounds to go Down, for the Calling affected, before and after.
-- Heat generated per round for a party of four, if Heat is in play.
+- Chips gained and spent per round for a party of four, if Heat is in play.
 - How often the die lands in each band, for a Plunder/Peril change.
 
-A change argued without numbers gets approved on vibes and gets reverted two sessions later.
+For an Emberreach combat change, get the numbers from the simulator (`npm run sim -- --help` in `tools/combat-sim/`,
+`--foes` to try new foe numbers). Say what it leaves out when that matters to the change. For Fissionbreak, use
+`npm run sim` in `app/`.
 
 Check it against what's already locked:
 
 - **`docs/decisions.md`** (the index, then the full file in `docs/decisions/`) — if an entry already decides this, say which, and treat the change as
   reopening a locked decision. That needs the user's explicit agreement to overturn it.
-- **The v0.1 foundation entry** — the nine items there are the game's identity (core roll, degrees of
-  result, Plunders/Perils, players roll all dice, Grit + Wounds, initiative, shared pools, flat
-  attributes, original IP). Changing one of those is a much bigger conversation than a number tweak;
-  flag it as such.
+- **The Game identity section** at the top of that index, with its later amendments. Changing one of its nine items is a
+  much bigger conversation than a number tweak, so flag it as such.
 - **The design pillars** in README.md — players roll to hit and to dodge (in the Storyteller GM style the GM rolls nothing), fail
   forward, one core roll, tactical but not fiddly.
 - **Open questions** at the end of `rules/core-rules.md` — if this settles one, note which.
@@ -65,19 +67,27 @@ one line, link). A rule every task needs (a core mechanic) also goes into the in
 
 Use today's date. Number the decision points when there's more than one. Say which version the rules
 move to, or say explicitly that the rules stay at their current version when the change isn't a game
-rule (infrastructure and product decisions say "the rules stay at **v0.2**").
+rule.
 
 **b. The rules file.** Update the section, keeping the text short, imperative and addressed to the
 player as "you". Keep the game terms capitalised — Test, Plunder, Peril, Grit, Wound, Ember, Heat,
 Dread, Calling, Strong success — and introduce no synonyms.
 
-**c. The version.** Bump the **minor** version in the rules file's title (`# Emberreach — Core Rules
-(v0.2)`) for a batch of rule changes, and bump the GM guide's title too if its numbers moved. The
-decision entry has to mention the new version. Both files are at **v0.2** as of 2026-11-25.
+**c. The version.** Bump the **minor** version in the rules file's title for a batch of rule changes, and
+the GM guide's title too if its numbers moved. Read the current version from the title. The decision entry has to mention
+the new one.
 
-**d. `/data/*.json`.** The app and API read these, never the Markdown, so a number that changes in
-`rules/` and not in `/data` ships a game that doesn't match its own rules. The files are `core.json`,
-`character.json`, `creation.json`, `adventure.json`, `game.json` and `data/adventures/*.json`.
+**d. The data.** The app and API read the data, never the Markdown, so a number that changes in `rules/` and not there ships
+a game that doesn't match its own rules.
+
+- **A value that already exists:** change it where it is. That's `data/gamesets/<id>/`, or the shared `data/*.json` file
+  that folder points at.
+- **A new rule or number:** it goes in `data/gamesets/<id>/`. Never add a key to a shared `data/*.json` file; the GameSet
+  guard fails on it.
+- **A changed catalogue name or text:** add the old one to the GameSet's `migrations.json`.
+- **A published version** in `versions/` never changes. If the change has to reach one, tell the user it needs a new patch
+  or edition.
+- Then run `node tools/gameset-guard/shipped.mjs`.
 
 **e. Open questions.** Remove any question this settles from the list at the end of
 `rules/core-rules.md`. A decided question left in the list gets re-answered differently later.
@@ -87,7 +97,7 @@ decision entry has to mention the new version. Both files are at **v0.2** as of 
 For **each** number, name or formula that changed, grep the whole repo and fix every occurrence:
 
 ```bash
-grep -rn "<the old number or term>" rules/ sheets/ data/ README.md app/src/ api/src/ docs/
+grep -rn "<the old number or term>" rules/ sheets/ data/ playtest/ README.md app/src/ api/src/ docs/ tools/ --exclude-dir=node_modules
 ```
 
 The places that hold game numbers:
@@ -95,29 +105,31 @@ The places that hold game numbers:
 | File | Holds |
 |---|---|
 | `rules/core-rules.md` | The rule itself, and the derived-number formulas in §3.5 |
+| `rules/sparks.md` | Spark effects and costs |
 | `rules/gm-guide.md` | Foe stat blocks, encounter budgets, number tables |
 | `sheets/character-sheet.md` | The sheet template — must match the rules |
 | `README.md` | The pitch and any headline numbers |
-| `data/*.json` | Everything the code reads |
-| `app/src/engine/` | The formulas, which must read from `/data` and never hard-code |
+| `data/gamesets/<id>/` and the `data/*.json` it points at | Everything the code reads |
+| `playtest/v0.32/` and `data/pregens.json` | The packet in use and its heroes. No check covers the packet's text |
+| `tools/combat-sim/` | The combat rules as the simulator plays them, and `heroes.v0.30.json` |
+| `app/src/engine/`, `api/src/` | Formulas, which must read from the GameSet |
 | `tools/importer/coverage/emberreach/` and `tools/importer/labels/shared/emberreach.json` | The rules in the rule format. The shared file's numbers point at `/data` (`data`), and its formulas cite the rules section: `npm test` in `tools/importer` fails until they agree |
 
-Then check the code: a game number hard-coded in `app/` or `api/` is a bug regardless of this change,
-so move it to `/data` while you're there.
+Past decision entries in `docs/decisions/` are history: leave their numbers alone.
+
+If you find this rule's number hard-coded in `app/` or `api/`, move it into the GameSet. Report any other hard-coded
+number you notice instead of fixing it here.
 
 ## 5. Test and check
 
 - Every rule gets a unit test in `app/src/engine/` as a pure function with an injectable RNG. Update
   the tests for the changed numbers, and add one for the new behaviour.
-- Run the checks for the packages touched: `app/` needs `npm test`, `npm run lint`, `npm run build`;
-  `api/` needs `npm test`, `npm run typecheck`. A `/data` change touches both.
-- On Windows, run Vitest from a path starting with an **uppercase** drive letter.
+- Run the rows of [checks.md](../close-work/checks.md) that match what you changed. A data change touches several packages.
 
 ## 6. Report
 
 Say what changed, in one short block: the rule before and after, the new rules version, the files
-updated, the numbers the ripple check moved, and the tests that now cover it. Then `/close-work` ships it —
-its own ripple check will verify this work independently, which is the point.
+updated, the numbers the ripple check moved, and the tests that now cover it. Then `/close-work` ships it.
 
 ## When the rule isn't approved
 
