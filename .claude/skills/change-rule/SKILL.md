@@ -19,6 +19,9 @@ of what's locked, and a speculative entry corrupts it for every future session.
 
 ## 1. Pin down the change, and show the math
 
+**Read only what the change touches.** Run `grep -n "^#" rules/core-rules.md`, then read that section and the ones it
+cites, not the whole file. Do the same for the GM guide and the packet. Don't reopen a file you've already read.
+
 State the rule as it is now and as it would be, with the section reference. Then, for any balance or
 number change, **show the expected numbers** — CLAUDE.md requires it:
 
@@ -33,8 +36,8 @@ For an Emberreach combat change, get the numbers from the simulator (`npm run si
 
 Check it against what's already locked:
 
-- **`docs/decisions.md`** (the index, then the full file in `docs/decisions/`) — if an entry already decides this, say which, and treat the change as
-  reopening a locked decision. That needs the user's explicit agreement to overturn it.
+- **The decisions index**, already loaded with CLAUDE.md. Open a full entry in `docs/decisions/` only if its row touches
+  this change. If an entry already decides this, say which, and treat the change as reopening a locked decision. That needs the user's explicit agreement to overturn it.
 - **The Game identity section** at the top of that index, with its later amendments. Changing one of its nine items is a
   much bigger conversation than a number tweak, so flag it as such.
 - **The design pillars** in README.md — players roll to hit and to dodge (in the Storyteller GM style the GM rolls nothing), fail
@@ -97,8 +100,12 @@ a game that doesn't match its own rules.
 For **each** number, name or formula that changed, grep the whole repo and fix every occurrence:
 
 ```bash
-grep -rn "<the old number or term>" rules/ sheets/ data/ playtest/ README.md app/src/ api/src/ docs/ tools/ --exclude-dir=node_modules
+grep -rn "<the old number or term>" rules/ sheets/ data/ playtest/ README.md app/src/ api/src/ docs/ tools/ \
+  --exclude-dir={node_modules,dist,decisions,versions} --exclude={fights,shipped,built-ins}.json | cut -c1-240
 ```
+
+Search for the number with its term (`Grit 105`, not `105`), and put every term in one grep with `-e`. The skipped files
+are generated, locked or history. `shipped.mjs` rewrites the generated ones.
 
 The places that hold game numbers:
 
@@ -124,7 +131,8 @@ number you notice instead of fixing it here.
 
 - Every rule gets a unit test in `app/src/engine/` as a pure function with an injectable RNG. Update
   the tests for the changed numbers, and add one for the new behaviour.
-- Run the rows of [checks.md](../close-work/checks.md) that match what you changed. A data change touches several packages.
+- Run the rows of [checks.md](../close-work/checks.md) that match what you changed, once, after every edit is done. A data
+  change touches several packages. Show only failures and the summary: `set -o pipefail; npm test 2>&1 | tail -n 40`.
 
 ## 6. Report
 
