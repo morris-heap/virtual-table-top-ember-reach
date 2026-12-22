@@ -63,6 +63,9 @@ in `app/`, then `npx wrangler deploy`); `.github/workflows/app.yml` checks pull 
   AWS profile. `e2e/throwaway-user.ts` deletes the Cognito user **and** its profile and `_player` rows afterwards;
   deleting only the user would leave an orphaned player ID holding its slot. Override the target with
   `E2E_BASE_URL`. Keep them serial (`workers: 1`): each one writes to the real table.
+- **Screenshots of the signed-in app:** `npm run screenshots` signs in as a test GM and a test player (VTTER-276). Options
+  and the accounts it needs are in [README.md](README.md#screenshots). It opens pages one at a time on purpose: the live
+  API's request limit is shared with real players.
 - **Tests split by environment.** `npm test` runs two Vitest projects: `unit` (`src/**/*.test.ts`, Node) and
   `component` (`src/**/*.test.tsx`, jsdom + Testing Library, set up in `src/test-setup.ts`). Put a component test
   in a `.tsx` file or it runs without a DOM. Keep pure logic in `.test.ts` so it stays in the fast Node project.

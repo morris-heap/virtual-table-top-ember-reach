@@ -10,6 +10,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "e2e": "playwright test",
+    "screenshots": "node scripts/screenshots.mjs",
     "sim": "vitest run --config vitest.sim.config.ts"
   },
   "dependencies": {

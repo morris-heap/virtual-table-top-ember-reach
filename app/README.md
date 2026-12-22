@@ -14,6 +14,30 @@ A static web app (Vite + React + TypeScript), deployed to Cloudflare by Workers 
 | `npm test` | Unit tests (Vitest) |
 | `npm run lint` | Lint (oxlint) |
 | `npm run build` | Type-check and production build to `dist/` |
+| `npm run screenshots` | Sign in as a test account and save a picture of each screen (below) |
+
+## Screenshots
+
+`npm run screenshots` signs in to the live site as a test GM and a test player and saves `<role>-<screen>.png` for each
+screen. It only opens pages, and it exits with an error if a sign-in or a screen fails.
+
+```
+npm run screenshots -- --role player --screens home,game,/adventures/new --out /tmp/screens
+```
+
+| Option | Default | What it takes |
+|---|---|---|
+| `--role` | `gm,player` | One or both |
+| `--screens` | Every named screen but `game` | Names (`home`, `characters`, `adventures`, `maps`, `games`, `friends`, `profile`, `roller`, `game`) or paths that start with `/` |
+| `--game` | `Screenshot test Game` | The Game that the `game` screen opens, by its name on Home |
+| `--base-url` | `E2E_BASE_URL`, or the live site | `http://localhost:5173` (`npm run dev`) works too, against the live API. A pull request's preview doesn't, because sign-in doesn't work there |
+| `--out` | `test-results/screens` | A folder |
+
+The accounts come from `E2E_GM_EMAIL`, `E2E_GM_PASSWORD`, `E2E_PLAYER_EMAIL` and `E2E_PLAYER_PASSWORD`. Never put them in
+a file in the repo. The pictures show the account's name, so don't commit those either.
+
+[scripts/screens.mjs](scripts/screens.mjs) takes the pictures and leaves signing in to its caller, so another script can
+use it with its own way in.
 
 ## Structure
 
