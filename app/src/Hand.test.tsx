@@ -141,7 +141,7 @@ describe('your hand, with Emberreach\'s deck', () => {
 const CAN: FightView['can'] = { draw: [], play: [], combos: [], begin: [], bonus: [], endTurn: false, finish: false, extra: [], endRound: false, actions: [], pass: [], hold: [], joker: [] }
 /** A deck of another game: its own suits and ranks, no sleeves, no jokers held. */
 const other = (hand: Partial<FightView['hands'][number]>, can: Partial<FightView['can']> = {}): FightView => ({
-  round: 1, over: null, sides: ['crew', 'drones'], entities: [], playing: [], active: null, waiting: null, game: [], byHand: [], conditions: [], log: [],
+  round: 1, over: null, sides: ['crew', 'drones'], entities: [], playing: [], active: null, waiting: null, game: [], byHand: [], conditions: [], correct: [], attacks: [], log: [],
   hands: [{ key: 'c1', side: 'crew', names: 'Ash', mine: true, drawn: true, cards: [], sleeved: [], jokers: 0, ...hand }],
   can: { ...CAN, ...can }, sleeves: 0,
   labels: {

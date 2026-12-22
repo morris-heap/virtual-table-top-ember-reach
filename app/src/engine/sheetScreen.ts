@@ -46,7 +46,8 @@ export type Block =
   | { type: 'pips'; field: string; label: string; on: string; off: string }
   | { type: 'line'; items: { label: string; text: Text }[] }
   | { type: 'text'; fields: string[]; quiet: boolean; empty: string }
-  | { type: 'table'; field: string; centre: string[]; empty: string }
+  /** `rolls` offers a practice roll on each row (VTTER-89), but not on one whose text holds `skip`. */
+  | { type: 'table'; field: string; centre: string[]; empty: string; rolls?: { skip?: string } }
   | { type: 'items'; field: string; empty: string; lead?: { title: Text; text: Text } }
   // To read and to fill in.
   | { type: 'numbers'; field: string; nameHelp?: string; chip?: Text; left: string; tooHigh?: Text; bonusLabel?: Text; bonusHelp?: string }
@@ -271,7 +272,7 @@ export function readSheetRules(def: SheetDefinition, sheetFile: unknown, screenF
       case 'pips': return { type: 'pips', field: field(b.field, what, 'int'), label: string(b.label, what), on: string(b.on, what), off: string(b.off, what) }
       case 'line': return { type: 'line', items: list(b.items, what).map(i => ({ label: string(i.label, what), text: text(i.text, what) })) }
       case 'text': return { type: 'text', fields: list(b.fields, what).map(f => field(f, what, 'text')), quiet: b.quiet === true, empty: empty() }
-      case 'table': return { type: 'table', field: field(b.field, what, 'rows'), centre: b.centre ?? [], empty: empty() }
+      case 'table': return { type: 'table', field: field(b.field, what, 'rows'), centre: b.centre ?? [], empty: empty(), rolls: b.rolls && { skip: maybe(b.rolls.skip, string, what) } }
       case 'items': return {
         type: 'items', field: field(b.field, what, 'list'), empty: empty(),
         lead: b.lead && { title: text(b.lead.title, what), text: text(b.lead.text, what) },

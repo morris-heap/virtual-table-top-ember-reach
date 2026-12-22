@@ -34,6 +34,8 @@ const ACTION_KEYS = ['cost', 'effect', 'steps', 'builtIn', 'traits', 'timing', '
   'area', 'instance', 'each', 'points', 'many']
 /** The longest text a `note` step shows. */
 const MAX_NOTE_TEXT = 500
+/** A value shown in a `note`'s text: `{dealt} damage` (VTTER-89). */
+export const NOTE_HOLE = /\{([^{}]+)\}/g
 /** How a check meets its target: the actor rolls against a defense, or each target rolls against a DC. */
 export const RESOLUTIONS = ['attack-roll', 'save'] as const
 /** Traits that say how the check resolves, so a check with one of them names its `resolution`. */
@@ -501,11 +503,14 @@ export function checkRule(rule: unknown, outside: Outside = {}): Checked {
             reads.splice(before).filter((name) => name !== 'row' && !name.startsWith('row.')).forEach((name) => reads.push(name))
           }
           break
-        // Text for whoever runs the table to apply by hand. It reads nothing and changes nothing.
+        // Text for whoever runs the table to apply by hand. `{formula}` in it shows a value; it changes nothing.
         case 'note':
           if (typeof step.text !== 'string' || !step.text.trim() || step.text.length > MAX_NOTE_TEXT) {
             say(here, `needs "text", of at most ${MAX_NOTE_TEXT} characters`)
+            break
           }
+          for (const [, hole] of step.text.matchAll(NOTE_HOLE)) formula(`${here}.text`, hole)
+          if (/[{}]/.test(step.text.replace(NOTE_HOLE, ''))) say(here, 'a brace in "text" isn\'t closed: write a value as {formula}')
           break
       }
       // Spending a slot or a resource is an action's cost, never a step (design round 2, section 2.2). The economy

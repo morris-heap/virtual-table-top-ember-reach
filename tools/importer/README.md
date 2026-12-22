@@ -166,7 +166,7 @@ which the app's table engine runs (`app/src/engine/gameset/`). `test/dice-pools.
 published file still agree.
 
 `drafts/emberreach.json` holds Emberreach's combat (VTTER-155): every rule of core rules §2, §5, §6 and §8 that the MVP
-plays, but Sparks, Clashes and Oath stories. It is whole, so `data/gamesets/emberreach/versions/0.35.0.json` was made with
+plays, but Sparks, Clashes and Oath stories. It is whole, so `data/gamesets/emberreach/versions/0.35.1.json` was made with
 `publish … --whole`, which copies in no labeled shared definitions, from the draft with
 `data/gamesets/emberreach/turns.json` folded in. It passes the check only with that folded in, which
 `app/src/engine/gameset/emberreach.test.ts` does, and `emberreach-rules.test.ts` holds the published file to the two.

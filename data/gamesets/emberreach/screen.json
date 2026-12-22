@@ -87,7 +87,7 @@
         }
       ],
       [
-        { "label": "Attacks", "title": "Attacks", "blocks": [{ "type": "table", "field": "attacks", "centre": ["toHit", "damage"], "empty": "No attacks yet." }] },
+        { "label": "Attacks", "title": "Attacks", "blocks": [{ "type": "table", "field": "attacks", "centre": ["toHit", "damage"], "empty": "No attacks yet.", "rolls": { "skip": "spell" } }] },
         {
           "label": "Signature and talents", "title": "Signature feature & talents",
           "blocks": [{

@@ -63,7 +63,7 @@ The ticket's words map onto it like this:
 | `remove` | `condition` or `feature`, or `property` and `row` | |
 | `move` | `distance`, `toward`, `away` | |
 | `ask` | `who`, `as`, `options` or `from` or `min` and `max`, `offer`, `count`, `filter` | `who` is `player`, `gm` or `target`. `offer` gives some options a formula each and leaves out those that are false; with one left, nobody is asked (VTTER-155). Two or more named options, `count` rows of the table named by `from`, or a whole number from `min` to `max` (VTTER-133). `filter` offers only the rows it is true for, reading each as `row`, as in `row.class != class and row.level <= level - 1`. From a table with live instances, the answer is one instance, read as `<as>.<Property>` ([Live instances](#live-instances)) |
-| `note` | `text` | Shows `text`, at most 500 characters, to whoever runs the table, who applies it by hand. It is logged, never pauses and changes nothing ([2026-12-08](../decisions/2026-12-08-note-action.md)). An effect may be `note` steps only, and gain others later |
+| `note` | `text` | Shows `text`, at most 500 characters, to whoever runs the table, who applies it by hand. `{formula}` in it shows a value, as in `{dealt} damage` (VTTER-89). It is logged, never pauses and changes nothing ([2026-12-08](../decisions/2026-12-08-note-action.md)). An effect may be `note` steps only, and gain others later |
 
 Every step may have `target` (`self`, `target`, `actor`, `side`, `group:<type>`, `game`, `within N`, `@name` for the
 Entity whose id a name holds (VTTER-155), or `condition` for the

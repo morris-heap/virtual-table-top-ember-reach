@@ -733,6 +733,15 @@ main.full { max-width: 1400px; }
 .fight-entity.active { border-color: var(--accent); }
 .fight-any-time, .fight-by-hand { display: grid; gap: 8px; }
 .fight-any-time summary, .fight-by-hand summary { cursor: pointer; font-weight: 600; }
+/* The attacks on a sheet, in a fight and as a practice roll (VTTER-89). */
+.fight-attacks { display: grid; gap: 6px; }
+.fight-attacks p { margin: 0; font-size: .85rem; }
+.fight-correct { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
+.cs-practice { display: grid; gap: 10px; margin-top: 10px; padding: 12px; border: 1px solid var(--accent); border-radius: 12px; background: var(--accent-soft); }
+.cs-practice p { margin: 0; }
+.cs-practice-head { display: flex; align-items: center; gap: 4px 10px; }
+.cs-practice-head button { margin-left: auto; min-width: 32px; min-height: 32px; }
+.cs-practice form { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; align-items: end; }
 .fight-start { display: grid; gap: 12px; }
 .fight-start fieldset { border: 0; padding: 0; margin: 0; }
 .btn.ghost { background: transparent; color: var(--text); border: 1px solid var(--border); }

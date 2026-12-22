@@ -88,6 +88,7 @@ Emberreach rules above apply to Emberreach only.
 | Date | Decision (ticket), linked to its entry | Locked rule in one line |
 |---|---|---|
 | 12-22 | [Many drawn shapes on one map layer (VTTER-269)](decisions/2026-12-22-many-shapes-per-layer.md) | A layer is one map object. Everything drawn joins the current layer until another is added; overlaps draw as one. ≤ 256 points a layer. |
+| 12-22 | [Rolling an attack from the sheet (VTTER-89)](decisions/2026-12-22-roll-from-the-sheet.md) | On the sheet page a roll is practice and changes nothing. The sheet's own numbers win over the rules', with a warning. The table sees degree and damage only. |
 | 12-22 | [Dread is real chips, and the crew all in (VTTER-281)](decisions/2026-12-22-dread-is-chips.md) | The GM's chips come from the players' bag, and everyone sees them. One chip pays for one thing by colour; two never add up. The crew goes all in once an adventure. |
 | 12-22 | [The GM gambles a chip by its colour (VTTER-280)](decisions/2026-12-22-gm-gambles-by-colour.md) | Costs that very Dread chip: white explodes, red is a critical, blue is spent to turn a miss into a hit. A dodge wins that white or red chip. |
 | 12-21 | [The table screen (VTTER-259)](decisions/2026-12-21-table-screen.md) | The stage fills the screen: panels docked on a computer, four tabs on a phone. A piece shows only if the GameSet has it. Members and Delete Game are in Game settings. |

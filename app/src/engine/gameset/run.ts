@@ -2,6 +2,7 @@
 // docs/object-model/rule-format.md and the 2026-12-03 decision on effect rules describe them. A Run works on its own
 // copy of the state, so every function that uses one stays pure. Nothing here names any one game.
 
+import { NOTE_HOLE } from '../../../../tools/importer/src/rules/check.ts'
 import type { Formula } from '../../../../tools/importer/src/rules/formula.ts'
 import { type Engine, declOf, gameDecl, rowOf, type Handler, type Modifier, type Step } from './load.ts'
 import type {
@@ -442,9 +443,12 @@ export class Run {
         }
         return
       }
-      case 'note':
-        for (const e of this.targets(step, ctx)) this.log({ kind: 'note', entity: e.id, text: String(step.text) })
+      case 'note': {
+        // `{formula}` in the text shows its value (rule-format.md, "note").
+        const text = String(step.text).replace(NOTE_HOLE, (_, hole: string) => String(this.valueOf(hole, ctx)))
+        for (const e of this.targets(step, ctx)) this.log({ kind: 'note', entity: e.id, text })
         return
+      }
       case 'ask': {
         const as = String(step.as)
         if (step.min !== undefined) {

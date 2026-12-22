@@ -124,4 +124,31 @@ describe('FightTracker', () => {
     fireEvent.click(within(screen.getByRole('group', { name: 'Aim Attack' })).getByRole('button', { name: 'Grubbin 2' }))
     expect(change).toHaveBeenCalledWith({ fight: { do: 'act', entity: 'bram', action: 'attack', target: 'grubbin-2' } })
   })
+
+  it('shows a player their attacks, and changes weapon with a tap (VTTER-89)', () => {
+    const view = fightView(rules, newFight(), ANA)
+    const [sword] = view.attacks
+    view.attacks = [{ ...sword, warnings: ['Damage: check it.'] }, { ...sword, row: 'bram-2', name: 'Bow', inHand: false, can: true }]
+    view.can = { ...view.can, extra: [{ hand: 'bram', text: 'Another turn' }] }
+    const change = vi.fn(async () => {})
+    render(<Whole table={table(live({ fight: view }), change)} isGm={false} />)
+    const group = within(screen.getByRole('group', { name: 'Bram Ashguard\'s attacks' }))
+    expect(group.getByRole('button', { name: /Sword · d20 \+ 6 · d8 \+ 4/ }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByText('Damage: check it.')).toBeTruthy()
+    fireEvent.click(group.getByRole('button', { name: /Bow/ }))
+    expect(change).toHaveBeenCalledWith({ fight: { do: 'act', entity: 'bram', action: sword.action, row: 'bram-2' } })
+  })
+
+  it('lets the GM put a foe\'s value right, even once the fight is over, and never a player (VTTER-89)', () => {
+    const change = vi.fn(async () => {})
+    const view = { ...fightView(rules, newFight(), GM), over: { winner: 'characters', text: 'Won' } }
+    render(<Whole table={table(live({ fight: view }), change)} isGm />)
+    fireEvent.change(screen.getByLabelText('Correct a value'), { target: { value: 'grubbin-2 grit' } })
+    fireEvent.change(screen.getByLabelText(/^Grit now/), { target: { value: '2' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Set Grit' }))
+    expect(change).toHaveBeenCalledWith({ fight: { do: 'correct', entity: 'grubbin-2', property: 'grit', value: 2 } })
+    cleanup()
+    render(<Whole table={table(live({ fight: fightView(rules, newFight(), ANA) }))} isGm={false} />)
+    expect(screen.queryByLabelText('Correct a value')).toBeNull()
+  })
 })

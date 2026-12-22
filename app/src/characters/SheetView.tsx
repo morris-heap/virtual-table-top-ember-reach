@@ -1,6 +1,6 @@
 // The read-only character sheet (docs/mockups/character-sheet-ui.html). The GameSet lays it out (`view` in
 // data/gamesets/<id>/screen.json, VTTER-255); this draws each kind of block and names no game's fields.
-import { Fragment, type ReactNode } from 'react'
+import { Fragment, useState, type ReactNode } from 'react'
 import { evaluate } from '../../../api/src/sheet-formula.ts'
 import { itemNamed, marksOf, scopeOf, signed, topRank, type CharacterSheet } from '../engine/sheet.ts'
 import { fieldOf, sheetRules, type Block, type SheetRules } from '../engine/sheetScreen.ts'
@@ -40,11 +40,56 @@ function rankRows([first = [], ...others]: string[][], perRow: number): string[]
   ]
 }
 
-interface Drawn { sheet: CharacterSheet; rules: SheetRules; scope: Scope }
+/** Draws a practice roll of one row of a table (VTTER-89): its place in the list, what it is called and how to close it. */
+export type Practice = (row: number, name: string, close: () => void) => ReactNode
+
+interface Drawn { sheet: CharacterSheet; rules: SheetRules; scope: Scope; practice?: Practice }
 
 const numberOf = (formula: string, scope: Scope) => {
   const value = evaluate(formula, scope.value)
   return typeof value === 'number' ? value : null
+}
+
+function Table({ block: b, sheet, rules, practice }: { block: Extract<Block, { type: 'table' }> } & Drawn) {
+  const [trying, setTrying] = useState<number | null>(null)
+  const { columns } = fieldOf(rules, b.field)
+  const rows = sheet[b.field] as Record<string, string | number>[]
+  const centred = (id: string) => (b.centre.includes(id) ? 'c' : undefined)
+  if (rows.length === 0) return <p className="cs-muted">{b.empty}</p>
+  const skip = b.rolls?.skip?.toLowerCase()
+  const rolls = (row: Record<string, string | number>) =>
+    !!b.rolls && !!practice && !(skip && Object.values(row).join(' ').toLowerCase().includes(skip))
+  const name = (i: number) => String(rows[i][columns[0].id] || `row ${i + 1}`)
+  const any = rows.some(rolls)
+  return (
+    <>
+      <div className="cs-scroll">
+        <table>
+          <thead><tr>
+            {any && <th><span className="sr-only">Try it</span></th>}
+            {columns.map(c => <th key={c.id} className={centred(c.id)}>{c.label}</th>)}
+          </tr></thead>
+          <tbody>{rows.map((row, i) => (
+            <tr key={i}>
+              {any && (
+                <td className="c">
+                  {rolls(row) && (
+                    <button type="button" className={`chip${trying === i ? ' active' : ''}`} aria-expanded={trying === i} aria-label={`Roll ${name(i)}`}
+                      onClick={() => setTrying(trying === i ? null : i)}>Roll</button>
+                  )}
+                </td>
+              )}
+              {columns.map(c => {
+                const value = row[c.id]
+                return <td key={c.id} className={centred(c.id)}>{centred(c.id) && typeof value === 'string' ? nb(value) || '—' : value}</td>
+              })}
+            </tr>
+          ))}</tbody>
+        </table>
+      </div>
+      {trying !== null && rows[trying] && rolls(rows[trying]) && <Fragment key={trying}>{practice!(trying, name(trying), () => setTrying(null))}</Fragment>}
+    </>
+  )
 }
 
 function ViewBlock({ block: b, ...at }: { block: Block } & Drawn) {
@@ -152,25 +197,7 @@ function ViewBlock({ block: b, ...at }: { block: Block } & Drawn) {
       if (written.length === 0) return <p className="cs-muted">{b.empty}</p>
       return <>{written.map(f => <p key={f} className={b.quiet ? 'cs-muted' : 'cs-pre'}>{sheet[f]}</p>)}</>
     }
-    case 'table': {
-      const { columns } = fieldOf(rules, b.field)
-      const rows = sheet[b.field] as Record<string, string | number>[]
-      const centred = (id: string) => (b.centre.includes(id) ? 'c' : undefined)
-      if (rows.length === 0) return <p className="cs-muted">{b.empty}</p>
-      return (
-        <div className="cs-scroll">
-          <table>
-            <thead><tr>{columns.map(c => <th key={c.id} className={centred(c.id)}>{c.label}</th>)}</tr></thead>
-            <tbody>{rows.map((row, i) => (
-              <tr key={i}>{columns.map(c => {
-                const value = row[c.id]
-                return <td key={c.id} className={centred(c.id)}>{centred(c.id) && typeof value === 'string' ? nb(value) || '—' : value}</td>
-              })}</tr>
-            ))}</tbody>
-          </table>
-        </div>
-      )
-    }
+    case 'table': return <Table block={b} {...at} />
     case 'items': {
       const names = sheet[b.field] as string[]
       const about = rules.items[b.field]
@@ -192,9 +219,11 @@ function ViewBlock({ block: b, ...at }: { block: Block } & Drawn) {
   return null // The rest fill a sheet in, and sheetScreen.ts refuses them here.
 }
 
-export default function SheetView({ sheet, portrait, rules = sheetRules() }: { sheet: CharacterSheet; portrait: ReactNode; rules?: SheetRules }) {
+export default function SheetView({ sheet, portrait, rules = sheetRules(), practice }: {
+  sheet: CharacterSheet; portrait: ReactNode; rules?: SheetRules; practice?: Practice
+}) {
   const scope = scopeOf(sheet, rules)
-  const at = { sheet, rules, scope }
+  const at = { sheet, rules, scope, practice }
   return (
     <div className="cs">
       <section className="cs-panel cs-character" aria-label="Character">

@@ -157,6 +157,33 @@ describe('the live table beside a fight', () => {
   })
 })
 
+describe('putting a foe\'s value right (VTTER-89)', () => {
+  const grit = { do: 'correct', entity: 'pocketwarden', property: 'grit', value: 7 }
+
+  it('takes it from the GM alone, and tells no player the number', async () => {
+    const w = world()
+    await w.fight(GM, START)
+    expect((await w.fight(ANA, grit)).status).toBe(403)
+    const r = await w.fight(GM, grit)
+    expect(r.status, r.text).toBe(200)
+    expect(r.body.fight.correct).toContainEqual(expect.objectContaining({ entity: 'pocketwarden', property: 'grit', value: 7 }))
+    const player = (await w.live(ANA)).body.fight
+    expect(player.correct).toEqual([])
+    expect(JSON.stringify(player.log)).not.toMatch(/Grit/)
+    // Each player is sent the attacks of their own character only.
+    expect([...new Set(player.attacks.map((x: { entity: string }) => x.entity))]).toEqual([ANA_CHARACTER])
+    expect(w.logged.map(l => l.text).join()).not.toMatch(/Grit/)
+  })
+
+  it('refuses a number that is no whole number, one too high, and a value the game doesn\'t list', async () => {
+    const w = world()
+    await w.fight(GM, START)
+    for (const over of [{ value: -1 }, { value: 1.5 }, { value: '7' }, { value: 9999 }, { property: 'defense' }, { property: '__proto__' }, { entity: 'nobody' }]) {
+      expect((await w.fight(GM, { ...grit, ...over })).status).toBe(400)
+    }
+  })
+})
+
 describe('the GM\'s chips in a fight (VTTER-281)', () => {
   const chips = (white = 0, red = 0, blue = 0) => ({ white, red, blue })
   const set = async (w: ReturnType<typeof world>, body: object) => {
