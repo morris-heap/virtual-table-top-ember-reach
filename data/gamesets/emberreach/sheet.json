@@ -89,6 +89,7 @@
   "derived": {
     "dodge": "grace + armor.dodge + if(shield, shieldDodge, 0)",
     "will": "spirit",
+    "defense": "12 + grace + armor.dodge + if(shield, shieldDodge, 0)",
     "speed": "zonesPerMove"
   },
 

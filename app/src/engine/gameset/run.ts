@@ -564,7 +564,7 @@ export class Run {
     const against = check?.against !== undefined ? this.number(check.against, ctx) : undefined
     const result: RollRef = { kind: 'roll', total, natural, margin: against === undefined ? 0 : total - against, again, dice }
     this.log({
-      kind: 'roll', entity: ctx.self.id, ...(step.check !== undefined ? { check: String(step.check) } : {}), dice, add: extra + add, total,
+      kind: 'roll', entity: ctx.self.id, ...(step.by === 'gm' ? { by: 'gm' as const } : {}), ...(step.check !== undefined ? { check: String(step.check) } : {}), dice, add: extra + add, total,
       ...(against !== undefined ? { against, margin: total - against } : {}),
     })
     if (step.as !== undefined) ctx.locals.set(String(step.as), result)

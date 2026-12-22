@@ -47,6 +47,9 @@ Machine-readable game numbers used by the app and API (`core.json`, `character.j
   character moves by and the marks a token can carry; without it a stage map shows no tokens). `typeDef` and the rest take the map's GameSet as an argument: pass it, never assume one.
   Give a type a `texture` or `symbol` the app has, or neither, and it is drawn like its material. **Never remove or rename a type id**, because
   saved maps use it: mark it `retired`. `app/src/engine/mapGolden.test.ts` holds each seed to the map it has always made.
+- **`gameSettings` in `character.json`** (VTTER-220) is what the GM picks for a whole Game, such as Emberreach's GM style: a label, help,
+  options, a default, and `shows`, the sheet's derived numbers an option adds at the table. `api/src/game-settings.ts` reads it. A
+  `combat.json` setup choice with the same name uses the Game's value. Leave it out and a Game of that GameSet has no settings.
 - **`turns.json`** (VTTER-184) is a GameSet's turn order, which publishing folds into the version's rules: `turnOrder`, and
   for `card-hands` the deck, draw, sleeves, shared hands and hand rules, under the version file's own keys. The table
   engine takes the turn order from it, never from the GameSet's id, and a GameSet needn't have one.

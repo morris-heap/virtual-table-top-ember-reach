@@ -115,8 +115,8 @@ for (const [index, set] of gameSets().entries()) {
   if (!out.adventure) continue
 
   // Two Games of it: one as it starts, and one in play, with a scene on the stage and a fight where the GameSet has them.
-  const game = async (id, name, listed) => {
-    await send('gm', 'PUT', `/games/${id}`, { name: `${name} (${set.label})`, adventure: { source: 'own', id: out.adventure }, visibility: 'public', solo: false, listed })
+  const game = async (id, name, listed, settings) => {
+    await send('gm', 'PUT', `/games/${id}`, { name: `${name} (${set.label})`, adventure: { source: 'own', id: out.adventure }, visibility: 'public', solo: false, listed, settings })
     await send('gm', 'PUT', `/games/${id}/members/${ids.player}`)
     // A character doesn't name its GameSet yet, so each one is the default GameSet's (VTTER-143).
     if (set.id === defaultSet) await send('player', 'PUT', `/games/${id}/character`, { characterId: characters.player[0] })
@@ -145,6 +145,15 @@ for (const [index, set] of gameSets().entries()) {
     now = await send('player', 'GET', live)
     const spare = now.fight.can.hold.at(-1)
     if (spare && now.fight.can.hold.length > 1) await change('player', { fight: { do: 'hold', hand: spare.hand, card: spare.card } })
+  })
+  // And a fight in a Game with the last option of each of the GameSet's settings, not the default (VTTER-220).
+  const settings = Object.entries(shipped[set.id].character?.gameSettings ?? {}).map(([id, s]) => [id, Object.keys(s.options).at(-1)])
+  if (settings.length) await make(out, 'styled', async id => {
+    await game(id, 'Another way to play', false, Object.fromEntries(settings))
+    const live = `/games/${id}/live`
+    const { rev } = await send('gm', 'GET', live)
+    const table = await send('gm', 'POST', live, { rev, stage: { sceneId: 'arrival' } })
+    if (table.fightSetup?.scene.length) await send('gm', 'POST', live, { rev: table.rev, fight: { do: 'start', foes: table.fightSetup.scene, setup: {} } })
   })
 }
 for (const who of ['gm', 'player']) await send(who, 'PUT', '/presence')

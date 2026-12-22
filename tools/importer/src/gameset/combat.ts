@@ -59,7 +59,10 @@ export interface MirrorRule {
 
 export interface SetupRule { game: string; label: string; options: Record<string, string> }
 export interface ByHandRule { game: string; label: string }
-export interface ShowRule { value: string; of?: string; label: string; column?: string; gmOnly?: boolean }
+/** Holds while a game value is this. */
+export interface WhenGame { game: string; is: string }
+/** `when` shows the value only while that game value is so. */
+export interface ShowRule { value: string; of?: string; label: string; column?: string; gmOnly?: boolean; when?: WhenGame }
 
 
 /** One number an attack line writes, such as `1d8 + 2`: the column it is in and the formula for what the rules give. */
@@ -118,7 +121,7 @@ export interface CombatDef {
   /** By Entity table, the values whoever runs the table may put right by hand, from 0 to the value `of`. */
   correct?: Record<string, { value: string; of: string; label: string }[]>
   practice?: PracticeRule
-  targetRolls?: { game: string; is: string; label: string }
+  targetRolls?: WhenGame & { label: string }
   show: Record<string, ShowRule[]>
   labels: { suits: Record<string, string>; cards?: CardLabels; joker: string; extraTurn: string; draw: string; won: Record<string, string> }
 }
@@ -338,10 +341,15 @@ export function checkCombat(file: unknown, context: CombatContext, say: Say): vo
   for (const [table, rules] of Object.entries(object(file.show, 'show'))) {
     if (tables[table]?.object !== 'entity') say(`show.${table}`, `"${table}" is no Entity table of the version`)
     list(rules, `show.${table}`).forEach((raw, n) => {
-      const r = object(raw, `show.${table}.${n}`, ['value', 'of', 'label', 'column', 'gmOnly'])
+      const r = object(raw, `show.${table}.${n}`, ['value', 'of', 'label', 'column', 'gmOnly', 'when'])
       prop(table, r.value, `show.${table}.${n}.value`)
       if (r.of !== undefined) prop(table, r.of, `show.${table}.${n}.of`)
       text(r.label, `show.${table}.${n}.label`)
+      if (r.when !== undefined) {
+        const w = object(r.when, `show.${table}.${n}.when`, ['game', 'is'])
+        game(w.game, `show.${table}.${n}.when.game`)
+        text(w.is, `show.${table}.${n}.when.is`)
+      }
     })
   }
   const labels = object(file.labels, 'labels', ['suits', 'cards', 'joker', 'extraTurn', 'draw', 'won'])

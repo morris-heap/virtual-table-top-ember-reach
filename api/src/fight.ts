@@ -9,6 +9,7 @@ import {
 } from '../../app/src/engine/gameset/fight.ts'
 import { RuleError } from '../../app/src/engine/gameset/run.ts'
 import type { Enemy, Scene } from './adventure.ts'
+import { gameSettingsOf } from './game-settings.ts'
 import { liveDefinition, type LiveValue } from './live-props.ts'
 import { maximaOf, type CharacterLive, type LiveState } from './live.ts'
 import { fail, obj, type CharacterSheet } from './sheet.ts'
@@ -227,6 +228,8 @@ export interface FightCast { enemies: Enemy[]; scenes: Scene[] }
  */
 export function runFightChange(body: FightBody, ctx: {
   gameSet: string
+  /** The Game's settings, every one with its value: they win over what the request says. */
+  settings: Record<string, string>
   gm: boolean
   owner: string
   seats: FightSeat[]
@@ -255,7 +258,7 @@ export function runFightChange(body: FightBody, ctx: {
       })),
       foes,
       table: tableNow(ctx.state, ctx.gameSet),
-      setup: body.setup,
+      setup: { ...body.setup, ...Object.fromEntries(rules.def.setup.filter(s => Object.hasOwn(ctx.settings, s.game)).map(s => [s.game, ctx.settings[s.game]])) },
     }, ctx.rng)
     return { state: { ...ctx.state, fight }, events: ['A fight starts', ...newLines(rules, undefined, fight)], what: 'A fight started' }
   }
@@ -270,13 +273,14 @@ export function runFightChange(body: FightBody, ctx: {
   return { state: mirror(rules, next, ctx.state, ctx.gameSet), events: newLines(rules, current, next), what: 'The fight moved on' }
 }
 
-/** What the GM may start a fight with: the setup choices, the adventure's foes, and the current scene's. */
+/** What the GM may start a fight with: the setup choices that aren't the Game's own settings, the adventure's foes, and the current scene's. */
 export function fightSetupView(gameSet: string, cast: FightCast | null, sceneId: string | null) {
   const rules = fightRulesOf(gameSet)
   if (!rules) return null
+  const settled = new Set(gameSettingsOf(gameSet).map(s => s.id))
   const scene = sceneId ? cast?.scenes.find(s => s.id === sceneId) : undefined
   return {
-    setup: rules.def.setup.map(s => ({ game: s.game, label: s.label, options: Object.entries(s.options).map(([id, label]) => ({ id, label })) })),
+    setup: rules.def.setup.filter(s => !settled.has(s.game)).map(s => ({ game: s.game, label: s.label, options: Object.entries(s.options).map(([id, label]) => ({ id, label })) })),
     foes: (cast?.enemies ?? []).map(e => ({ id: e.id, name: e.name })),
     scene: (scene?.enemies ?? []).map(e => ({ id: e.id, count: e.count })),
   }

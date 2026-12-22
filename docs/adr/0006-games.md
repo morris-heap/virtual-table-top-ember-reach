@@ -93,6 +93,10 @@ Choosing a hero was added by VTTER-77 (below). Playing the scenes themselves com
   table log carry over, and the adventure state and each hero's live state start fresh. Only the GM moves a Game on, and
   a solo Game only to a built-in adventure. The item layout comes with VTTER-230.
 
+- *Update 2026-12-22 (VTTER-220):* **a Game has `settings`**, the GM's picks from what its GameSet offers (`gameSettings`), such as
+  Emberreach's GM style. They are saved with the Game and sent to every member. A Game stored before a setting existed, one
+  whose option has gone, and every solo Game read as the default, so nothing is migrated.
+
 ## Alternatives considered
 
 - **A roster item per member under the Game** (`ownerId: game#<uuid>`): lets us list members with one Query, but then the

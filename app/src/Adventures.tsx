@@ -21,7 +21,7 @@ export function AdventureRows({ adventures, isGm }: { adventures: AdventureSumma
           <span className="muted">{levelRange(a)}</span>
           <span className="chip-tag">{visibilityLabel(a.visibility)}</span>
           <GameSetTag id={a.gameSet} />
-          <StartGame adventure={{ source: 'own', id: a.id }} title={a.title} canSolo={false} isGm={isGm} />
+          <StartGame adventure={{ source: 'own', id: a.id }} gameSet={a.gameSet} title={a.title} canSolo={false} isGm={isGm} />
         </li>
       ))}
     </ul>
@@ -101,7 +101,7 @@ export default function Adventures({ auth }: { auth: Auth }) {
                   <Link to={{ name: 'builtIn', slug: a.id }}><b>{a.title}</b></Link>
                   <span className="muted">{levelRange(a)} · {a.hours} hours{a.soloPlayable && ' · solo or with a GM'}</span>
                   <GameSetTag />
-                  <StartGame adventure={{ source: 'builtin', id: a.id }} title={a.title} canSolo={a.soloPlayable} isGm={isGm} />
+                  <StartGame adventure={{ source: 'builtin', id: a.id }} gameSet={a.gameSet} title={a.title} canSolo={a.soloPlayable} isGm={isGm} />
                 </li>
               ))}
             </ul>

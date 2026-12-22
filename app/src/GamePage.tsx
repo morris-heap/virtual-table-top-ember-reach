@@ -12,6 +12,7 @@ import type { Game, GameDraft, GameMember, CharacterSummary } from './api/types.
 import type { Auth } from './auth/useAuth.ts'
 import { levelRange, rulesOf, sceneLabel } from './engine/adventure.ts'
 import SceneBody from './SceneBody.tsx'
+import { settingValues } from '../../api/src/game-settings.ts'
 import { invitable, personName } from './engine/friends.ts'
 import { cleanPlayerId, gameLink, GAME_LIMITS, memberName, partyWarning } from './engine/game.ts'
 import { DEFAULT_GAME_SET } from './engine/gameSets.ts'
@@ -21,6 +22,7 @@ import { pathFor } from './router.ts'
 import Link from './Link.tsx'
 import { bottomOf } from './engine/tableScreen.ts'
 import FightTracker, { FightBar, FightMoves } from './FightTracker.tsx'
+import GameSettingFields, { GameSettingLines } from './GameSettingFields.tsx'
 import Hand, { HandPeek } from './Hand.tsx'
 import LiveTable, { MyLiveRow } from './LiveTable.tsx'
 import TableScreen from './TableScreen.tsx'
@@ -143,6 +145,7 @@ export function PlayView({ game, table, maps, onChange }: {
         dice: open => <Suspense fallback={<p className="muted">Loading the dice…</p>}><DiceTray active={open} /></Suspense>,
         table: () => (
           <>
+            <GameSettingLines game={game} />
             <FightTracker table={table} isGm={isGm} />
             <LiveTable game={game} table={table} others />
             <section className="panel" aria-labelledby="adv-title">
@@ -281,8 +284,8 @@ export function InviteFriend({ members, busy, onInvite }: { members: GameMember[
 }
 
 /** Everything about a Game that isn't play: who is in it, inviting people, who may join, its name, and deleting it. */
-export function GameSettings({ game, myPlayerId, onChange, onGone }: {
-  game: Game; myPlayerId: string; onChange: (g: Game) => void; onGone: () => void
+export function GameSettings({ game, myPlayerId, fighting = false, onChange, onGone }: {
+  game: Game; myPlayerId: string; /** A fight is under way, so its settings can't change. */ fighting?: boolean; onChange: (g: Game) => void; onGone: () => void
 }) {
   const isGm = game.role === 'gm'
   const [name, setName] = useState(game.name)
@@ -371,6 +374,8 @@ export function GameSettings({ game, myPlayerId, onChange, onGone }: {
         </section>
       )}
 
+      {(!isGm || game.solo) && <GameSettingLines game={game} />}
+
       {isGm && !game.solo && (
         <section className="panel" aria-labelledby="gm-title">
           <h2 id="gm-title">Game Master</h2>
@@ -383,6 +388,12 @@ export function GameSettings({ game, myPlayerId, onChange, onGone }: {
               <button type="submit" className="account-btn" disabled={busy || name.trim() === game.name || name.trim() === ''}>Save name</button>
             </div>
           </form>
+
+          <GameSettingFields
+            gameSet={game.gameSet} values={settingValues(game, game.gameSet)} disabled={busy || fighting}
+            note={fighting ? 'A fight is under way. You can change this once it ends.' : undefined}
+            onChange={settings => void save({ settings })}
+          />
 
           <form className="form" onSubmit={onInvite}>
             <label className="field">
@@ -472,7 +483,7 @@ function GameScreen({ auth, settings, game, myPlayerId, onChange, onGone }: {
   if (settings) {
     return (
       <Shell auth={auth}>
-        <GameSettings game={game} myPlayerId={myPlayerId} onChange={onChange} onGone={onGone} />
+        <GameSettings game={game} myPlayerId={myPlayerId} fighting={!!table.live?.fight && !table.live.fight.over} onChange={onChange} onGone={onGone} />
       </Shell>
     )
   }

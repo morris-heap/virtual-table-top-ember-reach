@@ -152,7 +152,10 @@ function CharacterRow({ props, character, name, characters, inPot, set, children
   return (
     <li className="row live-character">
       <b>{name}</b>
-      <div className="live-stats">{props.filter(p => !wide(p)).map(one)}</div>
+      <div className="live-stats">
+        {props.filter(p => !wide(p)).map(one)}
+        {character.numbers?.map(n => <span key={n.label} className="live-stat">{n.label} <span className="live-value">{n.value ?? '—'}</span></span>)}
+      </div>
       {props.filter(wide).map(one)}
       {children}
     </li>

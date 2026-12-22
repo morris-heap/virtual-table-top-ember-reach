@@ -267,6 +267,21 @@ describe('a whole fight', () => {
     expect(rolledByPlayers).toBe(0)
  }, 60_000)
 
+  it('shows Defense, 12 + Dodge, only in Dice-rolling style, and tells a player the GM\'s total but no die or target', () => {
+    const shown = (fight: Fight) => fightView(rules, fight, GM).entities[0]!.values
+    const at = (fight: Fight, label: string) => shown(fight).find((v) => v.label === label)?.text
+    const dice = newFight(12, { gmStyle: 'dice' })
+    expect(Number(at(dice, 'Defense'))).toBe(12 + Number(at(dice, 'Dodge')))
+    expect(at(newFight(12), 'Defense')).toBeUndefined()
+    const lines = (viewer: typeof GM, fight: Fight) => fightView(rules, fight, viewer).log.map((l) => l.text).filter((t) => t.startsWith('The GM rolls'))
+    const played = playOut(dice, 12, 60).fight
+    expect(lines(GM, played).some((t) => / against \d+$/.test(t))).toBe(true)
+    const heard = lines({ id: 'ana', gm: false }, played)
+    expect(heard.length).toBeGreaterThan(0)
+    for (const line of heard) expect(line).toMatch(/^The GM rolls -?\d+$/)
+    expect(lines(GM, playOut(newFight(12), 12, 60).fight)).toEqual([])
+  })
+
   it('stores as JSON and goes on the same: a fight resumes where it stopped', () => {
     const half = playOut(newFight(13), 13, 40).fight
     const stored = JSON.parse(JSON.stringify(half)) as Fight

@@ -268,7 +268,7 @@
         "dodge",
         "will"
       ],
-      "note": "12 + Dodge (12 + Will against mental attacks), used only in the Dice-rolling GM style. Core rules v0.31; no /data Property yet."
+      "note": "12 + Dodge (12 + Will against mental attacks), used only in the Dice-rolling GM style, and shown at the table only there. The sheet's `derived.defense` (data/gamesets/emberreach/sheet.json, VTTER-220)."
     },
     {
       "labels": [

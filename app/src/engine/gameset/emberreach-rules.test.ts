@@ -10,7 +10,7 @@ import tokens from '../../../../data/gamesets/emberreach/tokens.json'
 import callings from '../../../../data/gamesets/emberreach/callings.json'
 import creation from '../../../../data/creation.json'
 import pregens from '../../../../data/pregens.json'
-import published from '../../../../data/gamesets/emberreach/versions/0.35.2.json'
+import published from '../../../../data/gamesets/emberreach/versions/0.35.3.json'
 import bestiary from '../../../../data/bestiary.json'
 import { act, newBattle, offers, read, setCondition, setValue } from './battle.ts'
 import { publishVersion } from '../../../../tools/importer/src/gameset/publish.ts'
@@ -177,6 +177,51 @@ describe('the two GM styles (§6.5) have the same odds, as the combat simulator 
         }
       }
     }
+  })
+
+  it('agree on a foe\'s Strong success, which wins its gambled chip back', () => {
+    for (let d20 = 1; d20 <= 20; d20++) {
+      for (const net of [-1, 0, 1]) {
+        const die = net === 0 ? 0 : 2
+        const run = (style: string) => {
+          let state = withPot(fight('foe', { hero: { grit: 100, maxGrit: 100, grace: 2, armorDodge: 1, plunders: Math.max(0, net), perils: Math.max(0, -net) }, foe: { dreadGambled: true } }))
+          state = setValue(engine, state, openSpace, null, 'gmStyle', style, faces()).state
+          const first = style === 'dice' ? 21 - d20 : d20
+          return take(state, 'foe', 'foe-attack', { target: 'hero', rng: faces([first, 20], ...(net ? [[die, 4] as [number, number]] : []), [3, 4], [2, 4]) })
+        }
+        const [story, dice] = [run('storyteller'), run('dice')]
+        expect([d20, net, value(dice, 'hero', 'grit'), pot(dice)]).toEqual([d20, net, value(story, 'hero', 'grit'), pot(story)])
+        const strong = sim.storytellerAttack(d20, d20 + dodge + net * die, dc, sim.V032).foeStrong
+        expect([d20, net, pot(story)[0]]).toEqual([d20, net, strong ? 1 : 0])
+      }
+    }
+  })
+
+  it('agree on a mental attack, on every d20 face with every die', () => {
+    const { willDc } = draft.tables.foe.rows.mistmimic
+    for (let d20 = 1; d20 <= 20; d20++) {
+      for (const net of [-1, 0, 1]) {
+        for (const die of net === 0 ? [0] : [1, 4]) {
+          const run = (style: string) => {
+            const state = setValue(engine, fight('foe', { foeRow: 'mistmimic', hero: { spirit: 2, plunders: Math.max(0, net), perils: Math.max(0, -net) } }), openSpace, null, 'gmStyle', style, faces()).state
+            return has(take(state, 'foe', 'foe-will', { target: 'hero', rng: faces([style === 'dice' ? 21 - d20 : d20, 20], ...(net ? [[die, 4] as [number, number]] : [])) }), 'hero', 'frightened')
+          }
+          // Missing by 1 to 3 is a success at a cost (§2.2).
+          const fails = d20 === 1 || (d20 !== 20 && d20 + 2 + net * die < willDc - 3)
+          expect([d20, net, die, run('storyteller'), run('dice')]).toEqual([d20, net, die, fails, fails])
+        }
+      }
+    }
+  })
+
+  it('has the GM roll every die of a foe\'s attack in Dice-rolling style, and none in Storyteller style', () => {
+    const by = (style: string, action: string) => {
+      const state = setValue(engine, fight('foe', { foeRow: 'mistmimic', hero: { grit: 100, maxGrit: 100, perils: 1 } }), openSpace, null, 'gmStyle', style, faces()).state
+      const d20 = style === 'dice' ? 18 : 3
+      return rolls(take(state, 'foe', action, { target: 'hero', rng: faces([d20, 20], [2, 4], [2, 4], [2, 4]) })).map((r) => r.by)
+    }
+    expect([by('dice', 'foe-attack'), by('dice', 'foe-will')]).toEqual([['gm', 'gm', 'gm'], ['gm', 'gm']])
+    expect([by('storyteller', 'foe-attack'), by('storyteller', 'foe-will')]).toEqual([[undefined, undefined, undefined], [undefined, undefined]])
   })
 
   it('rolls a mental attack against Will, and Frightens on a failure', () => {

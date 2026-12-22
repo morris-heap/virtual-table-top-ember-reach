@@ -5,6 +5,7 @@ import { builtInSummary, findBuiltIn, fullBuiltIn, listBuiltIns } from './built-
 import gameData from '../../data/game.json'
 import { isMessageId, parseMessage, toMessageView, type ChatMessageRecord } from './chat.ts'
 import { FRIEND_LIMITS, toFriendLists, type FriendEdge, type FriendIdentity, type FriendPresence } from './friend.ts'
+import { parseSettings, settingNumbers, settingValues } from './game-settings.ts'
 import { gameSetOfGame, parseGame, type GameDraft, type GameRecord } from './game.ts'
 import {
   apartElsewhere, applyCharacterSet, applyTableSet, clampToSheet, describeChange, emptyStage, emptyState, LIVE, maximaOf, normalizeCharacter,
@@ -447,6 +448,7 @@ async function gameView(game: GameRecord, userId: string, deps: Deps) {
     visibility: game.visibility,
     solo: game.solo,
     gameSet: gameSetOfGame(game),
+    settings: settingValues(game, gameSetOfGame(game)),
     role,
     members,
     adventureInfo: found ? playerViewOfAdventure(found) : null,
@@ -672,6 +674,7 @@ async function liveView(state: LiveState, game: GameRecord, characters: TableCha
   const gm = game.ownerId === userId
   const gs = gameSetOfGame(game)
   const def = liveDefinition(gs)
+  const settings = settingValues(game, gs)
   // Only the properties the GameSet lists, each copied: never a spread of what is stored.
   const pick = (from: Record<string, unknown>, props: { id: string }[]) =>
     Object.fromEntries(props.map(p => [p.id, structuredClone(from[p.id])]))
@@ -709,6 +712,8 @@ async function liveView(state: LiveState, game: GameRecord, characters: TableCha
       characterId: h.characterId,
       canEdit: gm || h.memberId === userId,
       max: maximaOf(h.sheet, gs),
+      // What the Game's settings add, such as a number only one GM style uses (VTTER-220).
+      numbers: settingNumbers(settings, h.sheet, gs),
       // Values only: `memberId` (a Cognito id) and `start` stay behind.
       state: pick(state.characters[h.characterId].values, def.character),
     })),
@@ -829,7 +834,7 @@ async function liveRoute(req: Request, game: GameRecord, sub: 'ticket' | 'end' |
   if (change.kind === 'fight') {
     try {
       const out = runFightChange(change.fight, {
-        gameSet: gameSetOfGame(game), gm, owner, state: current, rng: live.rng ?? cryptoRng,
+        gameSet: gameSetOfGame(game), settings: settingValues(game, gameSetOfGame(game)), gm, owner, state: current, rng: live.rng ?? cryptoRng,
         seats: characters.map(h => ({ characterId: h.characterId, memberId: h.memberId, sheet: h.sheet })),
         cast: change.fight.do === 'start' ? await gameCast(game, deps) : null,
       })
@@ -1026,7 +1031,8 @@ async function gamesRoute(req: Request, parts: string[], owner: string, deps: De
         return json(await gameView(game, owner, deps), 200, cors)
       }
       case 'PUT': {
-        const draft = parseGame(await readJson(req))
+        const body = await readJson(req)
+        const draft = parseGame(body)
         const existing = await games.getForMember(owner, id)
         if (existing && existing.ownerId !== owner) throw new HttpError(403, 'Only the Game Master can change a Game')
         if (!draft.solo && !(await deps.profiles.getOrCreate(owner)).gameMaster) {
@@ -1045,6 +1051,16 @@ async function gamesRoute(req: Request, parts: string[], owner: string, deps: De
           if (taken && taken !== owner) throw new HttpError(409, 'That Game id is already in use')
           if ((await games.countOwned(owner)) >= gameData.limits.maxGamesPerGm) {
             throw new HttpError(400, `You can run at most ${gameData.limits.maxGamesPerGm} Games. Delete one first.`)
+          }
+        }
+        // The settings are the GameSet's, and the GM's to pick (VTTER-220). A fight runs on the ones it started with.
+        draft.settings = parseSettings((body as { settings?: unknown }).settings, { settings: existing?.settings, solo: draft.solo }, draft.gameSet)
+        if (existing && deps.live) {
+          const before = settingValues(existing, draft.gameSet)
+          const after = draft.settings
+          if (Object.keys(after).some(k => after[k] !== before[k])) {
+            const fight = (await deps.live.store.get(owner, id))?.fight
+            if (fight && !fight.state.over) throw new HttpError(409, 'A fight is under way. Change this once it ends.')
           }
         }
         const saved = await games.save(owner, id, draft)
