@@ -51,6 +51,17 @@ export async function resizePortrait(file: File): Promise<Blob> {
   throw new ApiError('That image could not be made small enough. Try a simpler one.', 400)
 }
 
+/** Shrinks an image and sends it to the store, through the signed URL the API gives for it at `path`. */
+async function send(path: string, file: File): Promise<void> {
+  const image = await resizePortrait(file)
+  const signed = await call<Upload>('POST', path, { contentType: image.type, size: image.size })
+  let res: Response
+  // The browser sets Content-Length itself, from the body.
+  try { res = await fetch(signed.url, { method: 'PUT', headers: { 'Content-Type': image.type }, body: image }) }
+  catch { throw new ApiError('Cannot reach the image store. Check your connection.', 0) }
+  if (!res.ok) throw new ApiError(`The image was not saved (${res.status}). Try again.`, res.status)
+}
+
 interface Upload { url: string; headers: Record<string, string> }
 
 export const portraitApi = {
@@ -67,14 +78,20 @@ export const portraitApi = {
   async urls(): Promise<Record<string, string>> {
     return (await call<{ portraits: Record<string, string> }>('GET', '/portraits')).portraits
   },
-  async upload(characterId: string, file: File): Promise<void> {
-    const image = await resizePortrait(file)
-    const signed = await call<Upload>('POST', `/characters/${encodeURIComponent(characterId)}/portrait`, { contentType: image.type, size: image.size })
-    let res: Response
-    // The browser sets Content-Length itself, from the body.
-    try { res = await fetch(signed.url, { method: 'PUT', headers: { 'Content-Type': image.type }, body: image }) }
-    catch { throw new ApiError('Cannot reach the image store. Check your connection.', 0) }
-    if (!res.ok) throw new ApiError(`The image was not saved (${res.status}). Try again.`, res.status)
-  },
+  upload: (characterId: string, file: File) => send(`/characters/${encodeURIComponent(characterId)}/portrait`, file),
   remove: (characterId: string) => call<void>('DELETE', `/characters/${encodeURIComponent(characterId)}/portrait`),
 }
+
+/** The adventure's two lists whose entries can have a portrait. */
+export type CastList = import('../../../api/src/cast.ts').CastList
+
+/** Portraits of the NPCs and foes in one of your adventures (VTTER-224). */
+export const castPortraitApi = {
+  /** Signed read URLs for those that have one, keyed `<list>/<id>`. */
+  urls: async (adventureId: string) =>
+    (await call<{ portraits: Record<string, string> }>('GET', `/adventures/${encodeURIComponent(adventureId)}/portraits`)).portraits,
+  upload: (adventureId: string, list: CastList, id: string, file: File) => send(castPath(adventureId, list, id), file),
+  remove: (adventureId: string, list: CastList, id: string) => call<void>('DELETE', castPath(adventureId, list, id)),
+}
+const castPath = (adventureId: string, list: CastList, id: string) =>
+  `/adventures/${encodeURIComponent(adventureId)}/portraits/${list}/${encodeURIComponent(id)}`

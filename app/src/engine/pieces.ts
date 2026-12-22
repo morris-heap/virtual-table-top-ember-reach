@@ -95,6 +95,9 @@ export function numbered(names: string[]): string[] {
   })
 }
 
+/** The colour of a token that isn't a character, by the tone its type names. */
+export const TONES: Record<string, string> = { hostile: '#a3322a', other: '#4a5560' }
+
 /** Two letters for a token: the first of its first two words, keeping a number that tells twins apart. */
 export function initials(name: string): string {
   const words = name.split(/\s+/).filter(Boolean)

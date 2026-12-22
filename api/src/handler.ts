@@ -2,6 +2,8 @@
 
 import { parseAdventure, playerViewOfAdventure, stageMapId, type AdventureDraft, type AdventureRecord, type AdventureSummary, type Scene } from './adventure.ts'
 import { builtInSummary, findBuiltIn, fullBuiltIn, listBuiltIns } from './built-in.ts'
+import { castOf, droppedCast, isCastList, refKey, type CastRef } from './cast.ts'
+import { builtInPortrait, personKey, type GameAdventure } from './cast-portrait.ts'
 import gameData from '../../data/game.json'
 import { isMessageId, parseMessage, toMessageView, type ChatMessageRecord } from './chat.ts'
 import { FRIEND_LIMITS, toFriendLists, type FriendEdge, type FriendIdentity, type FriendPresence } from './friend.ts'
@@ -12,7 +14,7 @@ import {
   normalizeTable, parseLiveChange, playerCount, potAsTokens, startingState, startingTable, type CharacterLive, type LiveChangeRequest, type LiveNudge, type LiveState, type Stage,
 } from './live.ts'
 import { emptyValue, liveDefinition } from './live-props.ts'
-import { fightFollowsTable, FightError, fightSetupView, fightViewFor, RuleError, runFightChange, type FightCast } from './fight.ts'
+import { fightFollowsTable, FightError, fightFoes, fightSetupView, fightViewFor, RuleError, runFightChange, type FightCast } from './fight.ts'
 import { allPieces, applyPieceChange, NotYours, pieceRulesOf, piecesView } from './live-pieces.ts'
 import type { PieceMap } from '../../app/src/engine/pieces.ts'
 import { friendMythosView, mythosView, parseMythos, type MythosDraft, type MythosRecord, type MythosRef, type MythosSummary } from './mythos.ts'
@@ -366,6 +368,44 @@ async function portraitRoute(req: Request, characterId: string, owner: string, d
   return json({ url, expiresIn: PORTRAIT.urlSeconds }, 200, cors)
 }
 
+/**
+ * `/adventures/:id/portraits` and `/adventures/:id/portraits/:list/:entryId` (VTTER-224): the author's portraits of their
+ * adventure's NPCs and foes. The adventure is read under the caller's own id, so anyone else's is a 404. The list and the
+ * entry must be in the saved adventure; the key is built from the token's `sub`.
+ */
+async function castRoute(req: Request, parts: string[], owner: string, deps: Deps, cors: Record<string, string>): Promise<Response> {
+  const { portraits } = deps
+  const id = parts[1].toLowerCase()
+  if (!UUID.test(id)) throw new HttpError(400, 'Adventure id must be a UUID')
+  const adventure = await deps.adventures.get(owner, id)
+  if (!adventure) throw new HttpError(404, 'Adventure not found')
+  if (parts.length === 3) {
+    if (req.method !== 'GET') throw new HttpError(405, 'Method not allowed')
+    return json({ portraits: await portraits.castUrls(owner, id, castOf(adventure)), expiresIn: PORTRAIT.urlSeconds }, 200, cors)
+  }
+  if (req.method !== 'POST' && req.method !== 'DELETE') throw new HttpError(405, 'Method not allowed')
+  const ref = castOf(adventure).find(r => r.list === parts[3] && r.id === parts[4])
+  if (!ref) throw new HttpError(404, 'Save the adventure first: that entry is not in it yet')
+  if (req.method === 'DELETE') {
+    await portraits.castDelete(owner, id, [ref])
+    return json(null, 204, cors)
+  }
+  const upload = parsePortraitUpload(await readJson(req))
+  return json({
+    url: await portraits.castUploadUrl(owner, id, ref, upload), method: 'PUT', expiresIn: PORTRAIT.urlSeconds,
+    headers: { 'Content-Type': upload.contentType, 'Content-Length': String(upload.size) },
+  }, 200, cors)
+}
+
+/** The images of NPCs and foes that are gone go too. The save or delete already happened, so a failure never undoes it. */
+async function dropCast(work: () => Promise<void>) {
+  try {
+    await work()
+  } catch (err) {
+    console.error('Removing portraits failed', err)
+  }
+}
+
 /** `GET /portraits`: signed read URLs for all of the caller's character portraits, in one call for the character lists. */
 async function portraitsRoute(req: Request, owner: string, deps: Deps, cors: Record<string, string>): Promise<Response> {
   if (req.method !== 'GET') throw new HttpError(405, 'Method not allowed')
@@ -616,6 +656,60 @@ async function gameCast(game: GameRecord, deps: Deps): Promise<FightCast | null>
   return adventure ? { enemies: adventure.enemies ?? [], scenes: adventure.scenes ?? [] } : null
 }
 
+/** A Game's adventure, the GM's own or a built-in, or null when it is gone. */
+async function gameAdventure(game: GameRecord, deps: Deps): Promise<GameAdventure | null> {
+  if (game.adventure.source === 'own') {
+    const adventure = await deps.adventures.get(game.ownerId, game.adventure.id)
+    return adventure ? { source: 'own', adventure } : null
+  }
+  const adventure = findBuiltIn(game.adventure.id)
+  return adventure ? { source: 'builtin', adventure } : null
+}
+
+/**
+ * The NPCs of the current scene (VTTER-224), as this member may see them: a player only those the GM has shown, by name and
+ * `key`; the GM all of them, with the id to show one by. A player never learns that there is anyone else.
+ */
+async function scenePeople(state: LiveState, game: GameRecord, gm: boolean, deps: Deps) {
+  const { sceneId, npcs: shown = [] } = state.stage
+  if (sceneId === null || (!gm && !shown.length)) return []
+  const adventure = (await gameAdventure(game, deps))?.adventure
+  const scene = adventure?.scenes.find(s => s.id === sceneId)
+  return (scene?.npcs ?? []).flatMap(id => {
+    const who = adventure?.npcs.find(n => n.id === id)
+    return who && (gm || shown.includes(id)) ? [{ personId: id, key: personKey(state.runId, id), name: who.name, shown: shown.includes(id) }] : []
+  })
+}
+
+/**
+ * `GET /games/:id/portraits` (VTTER-224, ADR 0022): the portraits of the NPCs and foes this member can see right now. The
+ * caller is already a member, checked through their member pointer. A player gets one only for a token shown on the stage map,
+ * a foe in the fight, or an NPC the GM has shown in the scene, worked out from the same live state as their view of the
+ * table, so hiding one takes it away. Each is keyed by what that view already calls it, never by the adventure's id.
+ */
+async function gamePortraitsRoute(req: Request, game: GameRecord, owner: string, deps: Deps, cors: Record<string, string>): Promise<Response> {
+  if (req.method !== 'GET') throw new HttpError(405, 'Method not allowed')
+  if (!deps.live) throw new HttpError(503, 'The live table is not available here')
+  const gm = game.ownerId === owner
+  const [found, stored, characters] = await Promise.all([gameAdventure(game, deps), deps.live.store.get(game.ownerId, game.id), tableCharacters(game, deps)])
+  const state = currentState(stored, game, characters)
+  const seen: { group: 'pieces' | 'fighters' | 'people'; key: string; ref: CastRef }[] = []
+  if (found) {
+    const on = await stagePieces(state, game, characters, deps)
+    for (const p of on?.pieces ?? []) if (p.cast && (gm || p.shown)) seen.push({ group: 'pieces', key: p.id, ref: p.cast })
+    for (const f of fightFoes(gameSetOfGame(game), state)) seen.push({ group: 'fighters', key: f.id, ref: { list: 'enemies', id: f.entry } })
+    for (const p of await scenePeople(state, game, gm, deps)) seen.push({ group: 'people', key: p.key, ref: { list: 'npcs', id: p.personId } })
+  }
+  const out: Record<'pieces' | 'fighters' | 'people', Record<string, string>> = { pieces: {}, fighters: {}, people: {} }
+  const refs = [...new Map(seen.map(s => [refKey(s.ref), s.ref])).values()]
+  const signed = found?.source === 'own' ? await deps.portraits.castUrls(game.ownerId, found.adventure.id, refs) : {}
+  for (const s of seen) {
+    const url = found?.source === 'builtin' ? builtInPortrait(found.adventure, s.ref) : signed[refKey(s.ref)]
+    if (url) out[s.group][s.key] = url
+  }
+  return json({ ...out, expiresIn: PORTRAIT.urlSeconds }, 200, cors)
+}
+
 /** What the end of an adventure did to one character, for the GM's page: character id and name only, never a member id. */
 interface WriteBackRow { characterId: string; name: string; changes: WriteBackChange[] }
 
@@ -695,8 +789,11 @@ async function liveView(state: LiveState, game: GameRecord, characters: TableCha
   // The fight under way, as this member may see it (VTTER-36); with none, what the GM may start one with.
   const fight = fightViewFor(gs, state, userId, gm)
   const fightSetup = !fight && gm ? fightSetupView(gs, await gameCast(game, deps), state.stage.sceneId) : null
+  // The NPCs in the scene that this member may see (VTTER-224). Only the GM's have the adventure's id and who is still hidden.
+  const people = (await scenePeople(state, game, gm, deps)).map(p => ({ key: p.key, name: p.name, ...(gm ? { personId: p.personId, shown: p.shown } : {}) }))
   return {
     ...(on ? { pieces: piecesView(on.pieces, gm, userId) } : {}),
+    people,
     fight,
     ...(fightSetup ? { fightSetup } : {}),
     ...(tokenView ? { tokens: tokenView } : {}),
@@ -859,8 +956,15 @@ async function liveRoute(req: Request, game: GameRecord, sub: 'ticket' | 'end' |
   } else if (change.kind === 'stage') {
     if (!gm) throw new HttpError(403, 'Only the Game Master changes the stage')
     next.stage = { ...(await nextStage(change, game, deps)), rev: current.rev + 1 }
+    // Another map in the same scene: whoever the GM has shown is still there.
+    if (next.stage.sceneId === current.stage.sceneId && current.stage.npcs) next.stage.npcs = current.stage.npcs
     // Never the scene's title or id: every member reads the log.
     events = [describeChange(change)]
+  } else if (change.kind === 'person') {
+    if (!gm) throw new HttpError(403, 'Only the Game Master shows who is in the scene')
+    if (!(await scenePeople(current, game, true, deps)).some(p => p.personId === change.personId)) throw new ValidationError("They aren't in the current scene")
+    const others = (current.stage.npcs ?? []).filter(n => n !== change.personId)
+    next.stage = { ...current.stage, npcs: change.shown ? [...others, change.personId] : others }
   } else if (change.kind === 'move' || change.kind === 'show' || change.kind === 'mark') {
     const on = await stagePieces(current, game, characters, deps)
     if (!on) throw new ValidationError('There is no map with tokens on the stage')
@@ -1101,6 +1205,13 @@ async function gamesRoute(req: Request, parts: string[], owner: string, deps: De
     const game = await games.getForMember(owner, id)
     if (!game) throw new HttpError(404, 'Game not found')
     return await stageMapRoute(req, game, owner, deps, cors)
+  }
+
+  // /games/:id/portraits — the NPCs and foes the caller can see (VTTER-224). Members only, checked first.
+  if (parts[2] === 'portraits' && parts.length === 3) {
+    const game = await games.getForMember(owner, id)
+    if (!game) throw new HttpError(404, 'Game not found')
+    return await gamePortraitsRoute(req, game, owner, deps, cors)
   }
 
   // /games/:id/presence — a heartbeat while the caller has this Game open (VTTER-73, ADR 0012). Members only, and it
@@ -1487,12 +1598,15 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
     }
 
     const resource = parts[0]
-    const maxParts = resource === 'built-ins' ? 2 : resource === 'profile' || resource === 'portraits' || resource === 'presence' || resource === 'players' ? 1 : resource === 'games' || resource === 'friends' ? 4 : resource === 'characters' ? 3 : 2
+    const maxParts = resource === 'built-ins' ? 2 : resource === 'profile' || resource === 'portraits' || resource === 'presence' || resource === 'players' ? 1 : resource === 'games' || resource === 'friends' ? 4 : resource === 'characters' ? 3 : resource === 'adventures' ? 5 : 2
+    // /adventures/:id/portraits and /adventures/:id/portraits/:list/:entryId (VTTER-224) are the only longer adventure routes.
+    const cast = resource === 'adventures' && parts[2] === 'portraits' && (parts.length === 3 || (parts.length === 5 && isCastList(parts[3])))
     // Three parts is only ever /games/:id/character (VTTER-77), /games/:id/presence, /games/:id/live (VTTER-87),
     // /characters/:id/portrait (VTTER-55) or /friends/:playerId/adventures (VTTER-73) or /friends/:playerId/sagas (VTTER-236) or /friends/:playerId/mythos (VTTER-239); gamesRoute and friendsRoute
     // reject any other segment.
     if (!['characters', 'profile', 'adventures', 'sagas', 'mythos', 'built-ins', 'maps', 'games', 'friends', 'portraits', 'presence', 'players'].includes(resource) || parts.length > maxParts
-      || (parts.length === 3 && resource !== 'games' && resource !== 'friends' && !(resource === 'characters' && parts[2] === 'portrait'))) {
+      || (parts.length > 2 && resource === 'adventures' && !cast)
+      || (parts.length === 3 && !cast && resource !== 'games' && resource !== 'friends' && !(resource === 'characters' && parts[2] === 'portrait'))) {
       throw new HttpError(404, 'Not found')
     }
     const owner = await ownerOf(req, deps.verifyToken)
@@ -1512,6 +1626,7 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
     if (resource === 'friends') return await friendsRoute(req, parts, owner, deps, cors)
     if (resource === 'sagas') return await sagasRoute(req, parts, owner, deps, cors)
     if (resource === 'mythos') return await mythosRoute(req, parts, owner, deps, cors)
+    if (cast) return await castRoute(req, parts, owner, deps, cors)
 
     if (parts.length === 1) {
       if (req.method !== 'GET') throw new HttpError(405, 'Method not allowed')
@@ -1568,9 +1683,16 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
         const had = await deps.adventures.get(owner, id)
         if (had && gameSetOfAdventure(had) !== draft.gameSet) throw new ValidationError("An adventure's game can't be changed")
         await checkStageMaps(draft, owner, deps)
-        return deps.adventures.save(owner, id, draft)
+        const saved = await deps.adventures.save(owner, id, draft)
+        const gone = had ? droppedCast(had, draft) : []
+        if (gone.length) await dropCast(() => deps.portraits.castDelete(owner, id, gone))
+        return saved
       },
-      remove: () => deps.adventures.delete(owner, id),
+      remove: async () => {
+        const removed = await deps.adventures.delete(owner, id)
+        if (removed) await dropCast(() => deps.portraits.castClear(owner, id))
+        return removed
+      },
     })
   } catch (err) {
     if (err instanceof HttpError) return json({ error: err.message }, err.status, { ...cors, ...err.headers })

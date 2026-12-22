@@ -720,7 +720,13 @@ main.full { max-width: 1400px; }
 .piece-pick { display: inline-flex; align-items: center; gap: .4rem; }
 .piece-pick[aria-pressed='true'] { outline: 2px solid var(--accent); }
 .piece-chip { display: inline-grid; place-items: center; min-width: 1.7rem; height: 1.7rem; border-radius: 999px; color: #fff; font-size: .75rem; font-weight: 700; }
-.piece-chip.square { border-radius: 4px; }
+/* The face of an NPC or foe (VTTER-224): a portrait, or initials on a colour. */
+.cast-face { display: inline-grid; place-items: center; flex: none; width: 1.9rem; height: 1.9rem; border-radius: 4px; object-fit: cover; object-position: 50% 20%; color: #fff; font-size: .75rem; font-weight: 700; }
+.cast-face.large { width: 72px; height: 96px; border-radius: 8px; font-size: 1.4rem; }
+.cast-portrait { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 8px; }
+.cast-portrait .cs-portrait-actions { flex: 1 1 220px; }
+.people { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 12px; }
+.people li { display: grid; justify-items: center; align-content: start; gap: 6px; max-width: 9rem; text-align: center; }
 
 /* The fight tracker (VTTER-36). */
 .fight-buttons { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }

@@ -449,6 +449,8 @@ export interface MapToken {
   mine?: boolean
   /** Drawn faint and dashed: players can't see it. */
   faint?: boolean
+  /** A portrait, loaded, drawn in place of the label (VTTER-224). */
+  picture?: HTMLImageElement
 }
 /** A hex washed with the selection colour: how strongly, and whether one Move reaches it. */
 export interface HexTint { hex: number; alpha: number; reach: boolean }
@@ -1035,6 +1037,15 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, sel
         shape()
         ctx.fillStyle = t.colour
         ctx.fill()
+        if (t.picture) {
+          // The widest square of the portrait, from near its top, where the face is.
+          const side = Math.min(t.picture.naturalWidth, t.picture.naturalHeight)
+          ctx.save()
+          ctx.clip()
+          ctx.drawImage(t.picture, (t.picture.naturalWidth - side) / 2, (t.picture.naturalHeight - side) * 0.2, side, side, x - rad, y - rad, rad * 2, rad * 2)
+          ctx.restore()
+          shape()
+        }
         ctx.strokeStyle = '#fff'
         ctx.lineWidth = 1.5
         if (t.faint) ctx.setLineDash([3, 3])
@@ -1047,7 +1058,7 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, sel
           ctx.lineWidth = 2
           ctx.stroke()
         }
-        if (rad >= 8) {
+        if (rad >= 8 && !t.picture) {
           ctx.font = `700 ${Math.round(rad * 0.85)}px system-ui, sans-serif`
           ctx.fillStyle = '#fff'
           ctx.fillText(t.label, x, y + 1)

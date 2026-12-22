@@ -46,6 +46,7 @@ export class DynamoLiveStore implements LiveStore {
         sceneId: (it.stage?.sceneId ?? null) as string | null,
         mapId: (it.stage?.mapId ?? null) as string | null,
         rev: Number(it.stage?.rev ?? 0),
+        ...(it.stage?.npcs?.length ? { npcs: it.stage.npcs as string[] } : {}),
       },
       ...(it.pot ? { pot: { lost: (it.pot.lost ?? {}) as NonNullable<LiveState['pot']>['lost'], apart: Number(it.pot.apart ?? 0), ...(Array.isArray(it.pot.used) ? { used: it.pot.used as NonNullable<LiveState['pot']>['used'] } : {}) } } : {}),
       ...(it.places ? { places: it.places as NonNullable<LiveState['places']> } : {}),
@@ -76,7 +77,7 @@ export class DynamoLiveStore implements LiveStore {
           ...(first ? { '#id': 'id' } : {}),
         },
         ExpressionAttributeValues: {
-          ':k': 'live', ':rev': state.rev, ':run': state.runId, ':table': state.table, ':stage': { sceneId: state.stage.sceneId, mapId: state.stage.mapId, rev: state.stage.rev }, ':pot': state.pot ?? emptyPot(), ':places': state.places ?? {}, ':heroes': state.characters,
+          ':k': 'live', ':rev': state.rev, ':run': state.runId, ':table': state.table, ':stage': { sceneId: state.stage.sceneId, mapId: state.stage.mapId, rev: state.stage.rev, ...(state.stage.npcs?.length ? { npcs: state.stage.npcs } : {}) }, ':pot': state.pot ?? emptyPot(), ':places': state.places ?? {}, ':heroes': state.characters,
           ':last': state.lastChange, ':upd': state.updatedAt, ...(state.fight ? { ':fight': state.fight } : {}), ...(first ? {} : { ':prev': state.rev - 1 }),
         },
       })))

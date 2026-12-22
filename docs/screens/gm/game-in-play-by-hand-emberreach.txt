@@ -28,7 +28,7 @@
         - button "Zoom in": +
         - button "Zoom out": −
         - button "Fit"
-      - group: Tokens (1)
+      - group: Tokens (2)
       - text: The first map
   - group "Sheet":
     - region "Your character":
@@ -44,6 +44,12 @@
     - button "Table" [expanded]
   - group "Table":
     - paragraph: "GM style: Storyteller (characters dodge)"
+    - region "In this scene":
+      - heading "In this scene" [level=2]
+      - list:
+        - listitem:
+          - text: Maren
+          - button "Hide Maren": Hide from players
     - region "Fight":
       - heading "Fight" [level=2]
       - heading "Fighters" [level=3]
@@ -75,11 +81,11 @@
           - 'option "Grubbin 2: Grit 9/9"'
       - heading "What happened" [level=3]
       - list "What happened":
-        - listitem: A hand draws 2
-        - listitem: "Grubbin 1 rolls 11: 12 against 12"
+        - listitem: A hand draws 1
+        - listitem: "Grubbin 1 rolls 6: 7 against 12"
         - listitem: A hand draws 1
         - listitem: A hand draws 3
-        - listitem: "Bram Ashguard rolls 17: 18 against 12"
+        - listitem: "Bram Ashguard rolls 19: 20 against 12"
         - listitem: Round 1
       - button "End the fight"
     - region "The table":
@@ -171,7 +177,7 @@
           - text: Hidden
           - group: "Bram Ashguard: chips actions"
       - paragraph: "In the bag: 21 white, 13 red, 8 blue."
-      - paragraph: "Last change: The fight moved on (by Robin Hart)"
+      - paragraph: "Last change: Who is in the scene changed (by Morgan Vale)"
       - button "End the adventure…"
     - region "Adventure":
       - heading "Adventure" [level=2]
@@ -197,14 +203,12 @@
     - 'button "Blue: 0"'
   - group "Your hand":
     - combobox "Whose cards":
-      - option "Bloatmice 1, Bloatmice 2"
-      - option "Grubbin 1, Grubbin 2 · can play" [selected]
+      - option "Bloatmice 1, Bloatmice 2" [selected]
+      - option "Grubbin 1, Grubbin 2"
       - option "Bram Ashguard · can play"
     - list "Your cards":
       - listitem:
-        - button "10 of Hearts, ready to play"
-      - listitem:
-        - button "8 of Hearts"
+        - button "9 of Hearts"
   - group "Your moves"
   - group "Bram Ashguard's attacks":
     - text: In hand

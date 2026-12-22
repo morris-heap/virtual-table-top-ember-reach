@@ -24,6 +24,8 @@ async function fence(context, stack) {
     const req = route.request()
     const url = req.url()
     if (/^(data|blob):/.test(url)) return route.continue()
+    // The API on this machine also stands in for the private bucket the portraits are in.
+    if (req.method() === 'GET' && url.startsWith(stack.portraits)) return route.continue()
     if (!url.startsWith(stack.site + '/')) return route.abort()
     if (req.method() === 'GET' || !url.startsWith(stack.api)) return route.continue()
     if (/\/games\/[^/]+\/presence$/.test(url)) return route.fulfill({ json: { online: everyone } })

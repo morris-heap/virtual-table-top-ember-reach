@@ -57,7 +57,11 @@ export function withChanges(view: LiveView, changes: LiveChange[]): LiveView {
     else if ('stage' in c) {
       // Without a map named, the API picks the scene's own map, so only the scene can be shown before it answers.
       const map = c.stage.mapId === undefined ? {} : { mapId: c.stage.mapId, map: c.stage.mapId !== null }
-      next = { ...next, stage: { ...next.stage, sceneId: c.stage.sceneId, ...map } }
+      // Another scene has its own people, who come with the answer.
+      const people = c.stage.sceneId === next.stage.sceneId ? {} : { people: [] }
+      next = { ...next, stage: { ...next.stage, sceneId: c.stage.sceneId, ...map }, ...people }
+    } else if ('person' in c) {
+      next = { ...next, people: next.people?.map(p => (p.personId === c.person.id ? { ...p, shown: c.person.shown } : p)) }
     } else if ('move' in c) {
       next = { ...next, pieces: next.pieces?.map(p => (p.id === c.move.piece ? { ...p, at: c.move.to } : p)) }
     } else if ('show' in c) {
@@ -71,6 +75,16 @@ export function withChanges(view: LiveView, changes: LiveChange[]): LiveView {
   }
   return next
 }
+
+/**
+ * Who with a portrait this view holds, as one string: the tokens that aren't characters, the fighters and the people in the
+ * scene. It changes only when who is in view does, which is when their portraits are read again. Empty with nobody.
+ */
+export const inView = (view: LiveView): string => [
+  ...(view.pieces ?? []).filter(p => p.kind === 'entity').map(p => p.id),
+  ...(view.fight?.entities ?? []).filter(e => e.side !== view.fight!.sides[0]).map(e => `f:${e.id}`),
+  ...(view.people ?? []).map(p => `p:${p.key}`),
+].sort().join(' ')
 
 /** What the page does about a message on its socket. A message carries no state, only that something changed. */
 export type SocketAction = 'fetch-live' | 'reload-game' | 'fetch-log' | 'none'

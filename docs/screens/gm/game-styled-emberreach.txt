@@ -28,7 +28,7 @@
         - button "Zoom in": +
         - button "Zoom out": −
         - button "Fit"
-      - group: Tokens (1)
+      - group: Tokens (2)
       - text: The first map
   - group "Sheet":
     - region "Your character":
@@ -44,6 +44,12 @@
     - button "Table" [expanded]
   - group "Table":
     - paragraph: "GM style: Dice-rolling (the GM rolls)"
+    - region "In this scene":
+      - heading "In this scene" [level=2]
+      - list:
+        - listitem:
+          - text: Maren
+          - button "Show Maren": Show to players
     - region "Fight":
       - heading "Fight" [level=2]
       - heading "Fighters" [level=3]

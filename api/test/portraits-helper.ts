@@ -1,3 +1,5 @@
+import { castKey, castPrefix } from '../src/cast-portrait.ts'
+import { refKey, type CastRef } from '../src/cast.ts'
 import type { PortraitStore, PortraitUpload } from '../src/portrait.ts'
 
 /** In-memory PortraitStore. `urls` records what was signed, so tests can check keys and sizes. */
@@ -17,5 +19,21 @@ export class MemoryPortraits implements PortraitStore {
   }
   async delete(ownerId: string, characterId: string) {
     this.objects.delete(`${ownerId}/${characterId}`)
+  }
+  async castUploadUrl(ownerId: string, adventureId: string, ref: CastRef, upload: PortraitUpload) {
+    const key = castKey(ownerId, adventureId, ref)
+    this.uploads.push({ ownerId, characterId: refKey(ref), ...upload })
+    this.objects.add(key)
+    return `https://bucket.test/${key}?sig=put`
+  }
+  async castUrls(ownerId: string, adventureId: string, refs: CastRef[]) {
+    return Object.fromEntries(refs.map(r => [refKey(r), castKey(ownerId, adventureId, r)] as const)
+      .filter(([, key]) => this.objects.has(key)).map(([r, key]) => [r, `https://bucket.test/${key}?sig=get`]))
+  }
+  async castDelete(ownerId: string, adventureId: string, refs: CastRef[]) {
+    for (const r of refs) this.objects.delete(castKey(ownerId, adventureId, r))
+  }
+  async castClear(ownerId: string, adventureId: string) {
+    for (const k of [...this.objects]) if (k.startsWith(castPrefix(ownerId, adventureId))) this.objects.delete(k)
   }
 }
