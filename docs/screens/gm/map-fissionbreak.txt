@@ -44,13 +44,14 @@
     - option "Bedrock"
   - button "Add Concrete"
   - group "Tool":
+    - text: No current layer
     - button "Select" [pressed]
     - button "Paint"
     - button "Erase"
   - button "Grid"
   - complementary "Layers":
     - heading "Layers" [level=2]
-    - paragraph: No objects yet. Pick a kind and a type, then press Add.
+    - paragraph: No layers yet. Pick a kind and a type, then press Add.
   - region "Map":
     - img "Hex map, 30 by 30"
     - group "Zoom":

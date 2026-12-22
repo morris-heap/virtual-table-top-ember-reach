@@ -1,0 +1,353 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+    - text: Emberreach
+  - navigation "Main":
+    - link "Home":
+      - /url: /
+    - link "Characters":
+      - /url: /characters
+    - link "Adventures":
+      - /url: /adventures
+    - link "Friends New messages":
+      - /url: /friends
+      - text: Friends
+      - img "New messages"
+  - button "Morgan Vale"
+  - paragraph: Map
+  - heading "The first map" [level=1]
+  - link "All maps":
+    - /url: /maps
+  - textbox "Map name": The first map
+  - status: Saved
+  - button "Undo" [disabled]
+  - button "Save"
+  - toolbar "Add object":
+    - button "Surface" [pressed]
+    - button "Enclosure"
+    - button "Route"
+    - button "Portal"
+    - button "Static Object"
+    - button "Entity"
+  - text: Type
+  - combobox "Type":
+    - option "Earth" [selected]
+    - option "Rock"
+    - option "Rock floor"
+    - option "Solid rock"
+    - option "Chasm"
+    - option "Stone"
+    - option "Iron"
+    - option "Packed earth"
+    - option "Glass"
+    - option "Grassland"
+    - option "Meadow"
+    - option "Valley"
+    - option "Sand"
+    - option "Desert"
+    - option "Forest"
+    - option "Jungle"
+    - option "Swamp"
+    - option "Mud"
+    - option "Rubble"
+    - option "Mountain"
+    - option "Ice"
+    - option "Ice cap"
+    - option "Snow"
+    - option "Shallow water"
+    - option "Water"
+    - option "Pond"
+    - option "Puddle"
+    - option "Lake"
+    - option "Sea"
+    - option "Ocean"
+    - option "Fire"
+    - option "Brush fire"
+    - option "Steam vents"
+  - button "Add Earth"
+  - group "Tool":
+    - text: "Current layer: Hallway 1"
+    - button "Select" [pressed]
+    - button "Paint"
+    - button "Erase"
+    - button "Rectangle"
+    - button "Ellipse"
+    - button "Polygon"
+  - button "Grid"
+  - paragraph: "Drag a handle to change this shape. Tinted: what the layer covers for movement and sight."
+  - button "Delete shape"
+  - complementary "Layers":
+    - heading "Layers" [level=2]
+    - tree "Layers":
+      - treeitem "The dungeon Enclosure · Underground":
+        - button "The dungeon Enclosure · Underground"
+        - group:
+          - treeitem "Hallway 1 Route · fill Current Connects Entrance ↔ Hall" [selected]:
+            - button "Hallway 1 Route · fill Current Connects Entrance ↔ Hall"
+            - group:
+              - treeitem "Walls of Hallway 1 Route · edge blocks":
+                - button "Walls of Hallway 1 Route · edge blocks"
+          - treeitem "Hallway 2 Route · fill Connects Hall ↔ Antechamber":
+            - button "Hallway 2 Route · fill Connects Hall ↔ Antechamber"
+            - group:
+              - treeitem "Walls of Hallway 2 Route · edge blocks":
+                - button "Walls of Hallway 2 Route · edge blocks"
+          - treeitem "Hallway 3 Route · fill Connects Hall ↔ Barracks":
+            - button "Hallway 3 Route · fill Connects Hall ↔ Barracks"
+            - group:
+              - treeitem "Walls of Hallway 3 Route · edge blocks":
+                - button "Walls of Hallway 3 Route · edge blocks"
+          - treeitem "Hallway 4 Route · fill Connects Entrance ↔ Guard room 2":
+            - button "Hallway 4 Route · fill Connects Entrance ↔ Guard room 2"
+            - group:
+              - treeitem "Walls of Hallway 4 Route · edge blocks":
+                - button "Walls of Hallway 4 Route · edge blocks"
+          - treeitem "Hallway 5 Route · fill Connects Entrance ↔ Guard room 3":
+            - button "Hallway 5 Route · fill Connects Entrance ↔ Guard room 3"
+            - group:
+              - treeitem "Walls of Hallway 5 Route · edge blocks":
+                - button "Walls of Hallway 5 Route · edge blocks"
+          - treeitem "Hallway 6 Route · fill Connects Barracks ↔ Guard room 3":
+            - button "Hallway 6 Route · fill Connects Barracks ↔ Guard room 3"
+            - group:
+              - treeitem "Walls of Hallway 6 Route · edge blocks":
+                - button "Walls of Hallway 6 Route · edge blocks"
+          - treeitem "Boss room Enclosure · Boss room":
+            - button "Boss room Enclosure · Boss room"
+            - group:
+              - treeitem "Walls of Boss room Route · edge blocks":
+                - button "Walls of Boss room Route · edge blocks"
+              - treeitem "Wall between Boss room and Antechamber Route · edge blocks":
+                - button "Wall between Boss room and Antechamber Route · edge blocks"
+              - treeitem "Double door 1 Portal · Door blocks":
+                - button "Double door 1 Portal · Door blocks"
+          - treeitem "Antechamber Enclosure · Room":
+            - button "Antechamber Enclosure · Room"
+            - group:
+              - treeitem "Walls of Antechamber Route · edge blocks":
+                - button "Walls of Antechamber Route · edge blocks"
+              - treeitem "Double door 3 Portal · Door blocks":
+                - button "Double door 3 Portal · Door blocks"
+          - treeitem "Entrance Enclosure · Room":
+            - button "Entrance Enclosure · Room"
+            - group:
+              - treeitem "Walls of Entrance Route · edge blocks":
+                - button "Walls of Entrance Route · edge blocks"
+          - treeitem "Hall Enclosure · Room":
+            - button "Hall Enclosure · Room"
+            - group:
+              - treeitem "Walls of Hall Route · edge blocks":
+                - button "Walls of Hall Route · edge blocks"
+              - treeitem "Double door 2 Portal · Door blocks":
+                - button "Double door 2 Portal · Door blocks"
+          - treeitem "Barracks Enclosure · Room":
+            - button "Barracks Enclosure · Room"
+            - group:
+              - treeitem "Walls of Barracks Route · edge blocks":
+                - button "Walls of Barracks Route · edge blocks"
+              - treeitem "Door 4 Portal · Door blocks":
+                - button "Door 4 Portal · Door blocks"
+          - treeitem "Armory Enclosure · Room":
+            - button "Armory Enclosure · Room"
+            - group:
+              - treeitem "Walls of Armory Route · edge blocks":
+                - button "Walls of Armory Route · edge blocks"
+              - treeitem "Wall between Armory and Antechamber Route · edge blocks":
+                - button "Wall between Armory and Antechamber Route · edge blocks"
+              - treeitem "Door 5 Portal · Door blocks":
+                - button "Door 5 Portal · Door blocks"
+          - treeitem "Guard room 1 Enclosure · Room":
+            - button "Guard room 1 Enclosure · Room"
+            - group:
+              - treeitem "Walls of Guard room 1 Route · edge blocks":
+                - button "Walls of Guard room 1 Route · edge blocks"
+              - treeitem "Wall between Guard room 1 and Antechamber Route · edge blocks":
+                - button "Wall between Guard room 1 and Antechamber Route · edge blocks"
+              - treeitem "Door 6 Portal · Door blocks":
+                - button "Door 6 Portal · Door blocks"
+          - treeitem "Store Enclosure · Room":
+            - button "Store Enclosure · Room"
+            - group:
+              - treeitem "Walls of Store Route · edge blocks":
+                - button "Walls of Store Route · edge blocks"
+              - treeitem "Wall between Store and Guard room 1 Route · edge blocks":
+                - button "Wall between Store and Guard room 1 Route · edge blocks"
+              - treeitem "Wall between Store and Secret room Route · edge blocks":
+                - button "Wall between Store and Secret room Route · edge blocks"
+              - treeitem "Door 7 Portal · Door blocks":
+                - button "Door 7 Portal · Door blocks"
+              - treeitem "Secret door 11 Portal · Secret door blocks":
+                - button "Secret door 11 Portal · Secret door blocks"
+          - treeitem "Guard room 2 Enclosure · Room":
+            - button "Guard room 2 Enclosure · Room"
+            - group:
+              - treeitem "Walls of Guard room 2 Route · edge blocks":
+                - button "Walls of Guard room 2 Route · edge blocks"
+              - treeitem "Door 8 Portal · Door blocks":
+                - button "Door 8 Portal · Door blocks"
+          - treeitem "Guard room 3 Enclosure · Room":
+            - button "Guard room 3 Enclosure · Room"
+            - group:
+              - treeitem "Walls of Guard room 3 Route · edge blocks":
+                - button "Walls of Guard room 3 Route · edge blocks"
+              - treeitem "Door 9 Portal · Door blocks":
+                - button "Door 9 Portal · Door blocks"
+              - treeitem "Door 10 Portal · Door blocks":
+                - button "Door 10 Portal · Door blocks"
+          - treeitem "Secret room Enclosure · Room":
+            - button "Secret room Enclosure · Room"
+            - group:
+              - treeitem "Walls of Secret room Route · edge blocks":
+                - button "Walls of Secret room Route · edge blocks"
+      - treeitem "Start Portal · Start":
+        - button "Start Portal · Start"
+      - treeitem "Exit Portal · Exit":
+        - button "Exit Portal · Exit"
+  - region "Map":
+    - img "Hex map, 30 by 30"
+    - group "Zoom":
+      - button "Zoom in": +
+      - button "Zoom out": −
+      - button "Fit"
+    - paragraph: 53 of 500 objects · 12 KB of 350 KB
+  - complementary "Properties":
+    - heading "Hallway 1" [level=2]
+    - text: "Route type: hallway on: The dungeon Name"
+    - textbox "Name":
+      - /placeholder: Hallway
+      - text: Hallway 1
+    - text: Type
+    - combobox "Type":
+      - option "Road"
+      - option "Trail"
+      - option "Highroad"
+      - option "Path"
+      - option "Stairs"
+      - option "Shaft"
+      - option "Tunnel"
+      - option "Hallway" [selected]
+      - option "Canyon"
+      - option "River"
+      - option "Ford"
+      - option "Wall"
+      - option "Fence"
+      - option "Patrol"
+    - text: Material
+    - combobox "Material":
+      - option "None"
+      - option "Earth"
+      - option "Stone (Hallway's own)" [selected]
+      - option "Rock"
+      - option "Sand"
+      - option "Mud"
+      - option "Rubble"
+      - option "Snow"
+      - option "Ice"
+      - option "Shallow water"
+      - option "Water"
+      - option "Sea water"
+      - option "Liquid"
+      - option "Fire"
+      - option "Steam"
+      - option "Grass"
+      - option "Foliage"
+      - option "Wood"
+      - option "Iron"
+      - option "Glass"
+      - option "Rope"
+      - option "Cloth"
+      - option "Bone"
+      - option "Flesh"
+      - option "Space"
+    - text: Sits on
+    - combobox "Sits on":
+      - option "Nothing (top layer)"
+      - option "The dungeon (Enclosure)" [selected]
+      - option "Hallway 2 (Route)"
+      - option "Hallway 3 (Route)"
+      - option "Hallway 4 (Route)"
+      - option "Hallway 5 (Route)"
+      - option "Hallway 6 (Route)"
+      - option "Boss room (Enclosure)"
+      - option "Antechamber (Enclosure)"
+      - option "Entrance (Enclosure)"
+      - option "Hall (Enclosure)"
+      - option "Barracks (Enclosure)"
+      - option "Armory (Enclosure)"
+      - option "Guard room 1 (Enclosure)"
+      - option "Store (Enclosure)"
+      - option "Guard room 2 (Enclosure)"
+      - option "Guard room 3 (Enclosure)"
+      - option "Secret room (Enclosure)"
+      - option "Walls of Boss room (Route)"
+      - option "Walls of Antechamber (Route)"
+      - option "Walls of Entrance (Route)"
+      - option "Walls of Hall (Route)"
+      - option "Walls of Barracks (Route)"
+      - option "Walls of Armory (Route)"
+      - option "Walls of Guard room 1 (Route)"
+      - option "Walls of Store (Route)"
+      - option "Walls of Guard room 2 (Route)"
+      - option "Walls of Guard room 3 (Route)"
+      - option "Walls of Secret room (Route)"
+      - option "Wall between Boss room and Antechamber (Route)"
+      - option "Wall between Armory and Antechamber (Route)"
+      - option "Wall between Guard room 1 and Antechamber (Route)"
+      - option "Wall between Store and Guard room 1 (Route)"
+      - option "Wall between Store and Secret room (Route)"
+      - option "Walls of Hallway 2 (Route)"
+      - option "Walls of Hallway 3 (Route)"
+      - option "Walls of Hallway 4 (Route)"
+      - option "Walls of Hallway 5 (Route)"
+      - option "Walls of Hallway 6 (Route)"
+      - option "Double door 1 (Portal)"
+      - option "Double door 2 (Portal)"
+      - option "Double door 3 (Portal)"
+      - option "Door 4 (Portal)"
+      - option "Door 5 (Portal)"
+      - option "Door 6 (Portal)"
+      - option "Door 7 (Portal)"
+      - option "Door 8 (Portal)"
+      - option "Door 9 (Portal)"
+      - option "Door 10 (Portal)"
+      - option "Secret door 11 (Portal)"
+      - option "Start (Portal)"
+      - option "Exit (Portal)"
+    - text: Line
+    - combobox "Line":
+      - 'option "Fill: it occupies hexes (a river, a road)" [selected]'
+      - 'option "Edge: it lies between hexes (a wall, a fence)"'
+    - text: Variant
+    - combobox "Variant":
+      - option "Any" [selected]
+    - checkbox "GM-only · players never receive it, or anything on it"
+    - text: GM-only · players never receive it, or anything on it
+    - heading "Properties" [level=3]
+    - paragraph: None.
+    - text: Add a property
+    - combobox "Add a property":
+      - option "Choose…" [selected]
+      - option "Difficult (acts now)"
+      - option "Impassable (acts now)"
+      - option "Icy (acts now)"
+      - option "Blocks (acts now)"
+      - option "Deep water (acts later)"
+      - option "Patrol (acts later)"
+      - option "Hazard (acts later)"
+      - option "Aflame (acts later)"
+      - option "Hidden (acts later)"
+      - option "Blocks sight (acts later)"
+      - option "Obscured (acts later)"
+      - option "Cover (acts later)"
+      - option "Weather (acts later)"
+      - option "Shelter (acts later)"
+      - option "Use (acts later)"
+      - option "Height (describes)"
+      - option "Gravity (describes)"
+      - option "Temperature (describes)"
+      - option "Sound (describes)"
+    - button "Add" [disabled]
+    - text: GM note
+    - textbox "GM note":
+      - /placeholder: Only the GM sees this.
+    - button "Remove Hallway 1"
