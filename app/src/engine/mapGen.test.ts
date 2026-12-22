@@ -170,7 +170,7 @@ describe('a dungeon drawn from the shapes it is built from (VTTER-216)', () => {
       const map = generateMap('rooms', 'Shapes', size, seed, w, h)
       const built = dungeon(g, seededRng(`rooms:${w}x${h}:${seed}`), ROOMS)!
       // Every shaped object's at is exactly what its shape covers.
-      for (const o of map.objects) if (o.shape) expect(shapeAgrees(g, o), `${o.name}`).toBe(true)
+      for (const o of map.objects) if (o.shapes) expect(shapeAgrees(g, o), `${o.name}`).toBe(true)
       // The walls together block every edge the layout walled. Anything more is a slantwise step between two different
       // rooms or hallways, where the drawn walls meet.
       const blocked = new Set(map.objects.filter(o => o.type === 'wall').flatMap(o => decodeRuns(o.at)))
@@ -194,9 +194,9 @@ describe('a dungeon drawn from the shapes it is built from (VTTER-216)', () => {
       }
       // Rooms (not grottos) and hallways are rectangles, and their walls are lines along them.
       const parts = map.objects.filter(o => o.type === 'room' || o.type === 'boss-room' || o.type === 'hallway')
-      expect(parts.every(o => o.shape?.t === 'rect')).toBe(true)
+      expect(parts.every(o => o.shapes?.[0].t === 'rect')).toBe(true)
       const walls = map.objects.filter(o => o.type === 'wall' && o.on && parts.some(r => r.id === o.on))
-      const plain = walls.filter(o => o.shape?.t !== 'line').map(o => o.name)
+      const plain = walls.filter(o => o.shapes?.[0].t !== 'line').map(o => o.name)
       expect(plain, 'walls drawn from their hexes').toEqual([])
       // It stays well inside the item limit.
       expect(new TextEncoder().encode(JSON.stringify(map)).length).toBeLessThan(MAP_LIMITS.itemBytesMax)
@@ -206,12 +206,12 @@ describe('a dungeon drawn from the shapes it is built from (VTTER-216)', () => {
   it('gives the same shapes for the same seed', () => {
     const a = generateMap('rooms', 'Shapes', 'medium', 'ember', 50, 50)
     const b = generateMap('rooms', 'Shapes', 'medium', 'ember', 50, 50)
-    expect(a.objects.map(o => o.shape)).toEqual(b.objects.map(o => o.shape))
+    expect(a.objects.map(o => o.shapes)).toEqual(b.objects.map(o => o.shapes))
   })
 
   it('leaves caves and mazes drawn from their hexes', () => {
     for (const kind of ['cave', 'maze'] as const) {
-      expect(generateMap(kind, 'Natural', 'small', 'ember').objects.some(o => o.shape)).toBe(false)
+      expect(generateMap(kind, 'Natural', 'small', 'ember').objects.some(o => o.shapes)).toBe(false)
     }
   })
 })

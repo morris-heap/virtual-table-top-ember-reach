@@ -18,7 +18,7 @@ GameSet chooses its movement type. The pillars and movement rules on this page a
 | [paper-tests.md](paper-tests.md) | Five worked examples that prove the model needs no special cases |
 | [inventory.md](inventory.md) | Every place type and material from the cartography program, marked keep, fix, later or drop |
 | [../adr/0011-layered-map-objects.md](../adr/0011-layered-map-objects.md) | The architecture decision: storage, GM-only data and fog of war |
-| [../adr/0016-stored-map-shapes.md](../adr/0016-stored-map-shapes.md) | Drawn shapes: an object drawn exactly as stored, with its hexes worked out under it |
+| [../adr/0016-stored-map-shapes.md](../adr/0016-stored-map-shapes.md) | Drawn shapes: a layer drawn exactly as stored, with its hexes worked out under it |
 | [../mockups/map-editor.html](../mockups/map-editor.html) | The editor mockup, desktop and phone |
 
 ---
@@ -94,7 +94,7 @@ Capitalised terms are game terms. Use them exactly. Don't add synonyms.
 | **Map** | One saved hex grid and the objects on it. Attached to one chapter. | *scene*, a story beat |
 | **Hex** | One cell of the map. **1 hex = 1 zone.** Written as axial coordinates `q,r`. | *square* (the rules' "1 zone ≈ 6 squares" is for battle mats, not maps) |
 | **Edge** | The side shared by two neighbouring hexes. An `edge` Route (a wall, a fence) lies on edges. | |
-| **Object** | Anything on a map. Has a kind, a type, properties, a location and links. | |
+| **Object** | Anything on a map, shown to authors as a **layer**. Has a kind, a type, properties, a location and links. | |
 | **Kind** | One of the six: Surface, Enclosure, Route, Portal, Static Object, Entity. Fixed by the model. | *type* |
 | **Type** | The author-facing label from the type catalog: Forest, Room, River, Door. Picks a kind and default properties. | *kind* |
 | **Material** | What an object is made of. The app ships each one's look; the map's GameSet says what it does. | *type* |
@@ -102,7 +102,9 @@ Capitalised terms are game terms. Use them exactly. Don't add synonyms.
 | **Acts** | A property the app applies as a rule (movement cost, a trap's dodge). | |
 | **Describes** | A property that is only shown to the GM and players (gravity, temperature). | |
 | **Trigger** | When an acting property fires: `enter`, `leave`, `start-of-turn`, `touch`. | |
-| **Layer** | An object's place in the stack, given by `on` (the object it sits on). | *Map* |
+| **Layer** | One Surface, Enclosure, Route, Portal, Static Object or Entity: everything drawn or painted on it, and the one type, material, name, notes and set of properties they share. In the stored map, a layer is one object. Its place in the stack is given by `on` (the layer it sits on). | *Map*; a **drawn shape**, one of the things on a layer |
+| **Current layer** | The layer picked in the editor's Layers panel. Whatever is drawn joins it, until the author adds or picks another. | |
+| **Drawn shape** | One rectangle, ellipse, polygon or wall line on a layer. A layer can hold many. | *layer* |
 | **Stack** | How the same property from several layers combines: `sum`, `max` or `top`. Each property names its rule. | |
 | **Cover** | A Portal or upper storey hiding the properties beneath it (a bridge covers the river's `deep-water`). | the `cover` property (protection from attacks) |
 | **Shelter** | An Enclosure property that stops weather from the layers above reaching inside. | |

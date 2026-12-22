@@ -211,7 +211,7 @@ describe('another GameSet', () => {
 describe('the stored map', () => {
   it('makes a version 1 map an Emberreach map', () => {
     const old = { ...map([]), schemaVersion: 1, gameSet: undefined as unknown as string }
-    expect(migrateMap(old)).toMatchObject({ schemaVersion: 2, gameSet: 'emberreach' })
+    expect(migrateMap(old)).toMatchObject({ schemaVersion: 3, gameSet: 'emberreach' })
   })
 
   it("doesn't store the type's own material", () => {

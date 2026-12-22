@@ -78,6 +78,7 @@ for (const [index, set] of gameSets().entries()) {
   if (index < mapsPerUser) {
     const generator = set.generators?.at(-1)
     const map = generator ? generateMap(generator.id, 'The first map', 'small', 'screens', undefined, undefined, set.id) : newMap('The first map', 'small', undefined, undefined, set.id)
+    out.layers = map.objects.some(o => o.on)
     await make(out, 'map', id => send('gm', 'PUT', `/maps/${id}`, map))
   }
   if (!shipped[set.id]?.adventure) continue

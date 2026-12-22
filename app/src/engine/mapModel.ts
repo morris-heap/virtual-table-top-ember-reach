@@ -41,10 +41,11 @@ export interface MapObject {
   /** A Static Object's size (`staticSizes`): it sets the footprint the editor paints. VTTER-207. */
   size?: string
   /**
-   * The shape it is drawn as, in hex units (VTTER-216, ADR 0016). Left out, it is drawn from its hexes. `at` is
-   * always worked out from it (`mapShape.ts`), and the rules read only `at`.
+   * The shapes it is drawn as, in hex units, in the order they were drawn (VTTER-216, VTTER-269, ADR 0016). Never
+   * empty: left out, it is drawn from its hexes. `at` is always worked out from all of them together (`mapShape.ts`),
+   * and the rules read only `at`.
    */
-  shape?: Shape
+  shapes?: Shape[]
 }
 
 /**
@@ -234,13 +235,19 @@ export class MapTooNewError extends Error {
 
 /**
  * Bring a stored map up to the current schema, one step per version, and refuse maps from a newer app, never
- * half-reading them (data-model.md, "Versioning"). v1 → v2: maps made before GameSets are Emberreach's.
+ * half-reading them (data-model.md, "Versioning"). v1 → v2: maps made before GameSets are Emberreach's. v2 → v3: an
+ * object's one `shape` is the first of its `shapes` (VTTER-269).
  */
 export function migrateMap(raw: MapDoc): MapDoc {
   const v = raw.schemaVersion ?? 1
   if (v > MAP_SCHEMA_VERSION) throw new MapTooNewError()
   if (v < 2) raw = { ...raw, gameSet: DEFAULT_GAME_SET }
-  return { ...raw, schemaVersion: MAP_SCHEMA_VERSION, objects: (raw.objects ?? []).map(o => toCurrentKind(o, raw.gameSet)) }
+  return { ...raw, schemaVersion: MAP_SCHEMA_VERSION, objects: (raw.objects ?? []).map(o => toCurrentKind(v < 3 ? toShapes(o) : o, raw.gameSet)) }
+}
+
+function toShapes(o: MapObject & { shape?: Shape }): MapObject {
+  const { shape, ...rest } = o
+  return shape ? { ...rest, shapes: [shape] } : rest
 }
 
 /**
@@ -302,7 +309,8 @@ function clean(o: MapObject, gameSet: GameSetId): MapObject {
   // A variant belongs to what the object is made of: a new material or type it doesn't fit drops it (VTTER-207).
   if (!out.variant || !variantIds(variantSetOf(out, gameSet)).includes(out.variant)) delete out.variant
   if (!out.size) delete out.size
-  if (out.shape && !shapeAllowed(out, out.shape)) delete out.shape
+  if (out.shapes?.some(s => !shapeAllowed(out, s))) out.shapes = out.shapes.filter(s => shapeAllowed(out, s))
+  if (!out.shapes?.length) delete out.shapes
   return out
 }
 
@@ -332,8 +340,8 @@ export function removeObject<M extends Editable>(map: M, id: string): M {
 }
 
 /**
- * Paint (add) or erase indexes on an object's location. A drawn shape goes (VTTER-216): its hexes no longer follow
- * it, and hexes and shape must never disagree, so the object is drawn from its hexes from then on.
+ * Paint (add) or erase indexes on an object's location. Its drawn shapes go (VTTER-216): its hexes no longer follow
+ * them, and hexes and shapes must never disagree, so the object is drawn from its hexes from then on.
  */
 export function paint<M extends Pick<MapDoc, 'objects'>>(map: M, id: string, indexes: number[], erase = false): M {
   return {
@@ -341,7 +349,7 @@ export function paint<M extends Pick<MapDoc, 'objects'>>(map: M, id: string, ind
     objects: map.objects.map(o => {
       if (o.id !== id) return o
       const out = { ...o, at: erase ? removeFromRuns(o.at, indexes) : addToRuns(o.at, indexes) }
-      delete out.shape
+      delete out.shapes
       return out
     }),
   }

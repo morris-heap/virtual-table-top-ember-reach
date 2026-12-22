@@ -87,6 +87,7 @@ Emberreach rules above apply to Emberreach only.
 
 | Date | Decision (ticket), linked to its entry | Locked rule in one line |
 |---|---|---|
+| 12-22 | [Many drawn shapes on one map layer (VTTER-269)](decisions/2026-12-22-many-shapes-per-layer.md) | A layer is one map object. Everything drawn joins the current layer until another is added; overlaps draw as one. ≤ 256 points a layer. |
 | 12-22 | [Dread is real chips, and the crew all in (VTTER-281)](decisions/2026-12-22-dread-is-chips.md) | The GM's chips come from the players' bag, and everyone sees them. One chip pays for one thing by colour; two never add up. The crew goes all in once an adventure. |
 | 12-22 | [The GM gambles a chip by its colour (VTTER-280)](decisions/2026-12-22-gm-gambles-by-colour.md) | Costs that very Dread chip: white explodes, red is a critical, blue is spent to turn a miss into a hit. A dodge wins that white or red chip. |
 | 12-21 | [The table screen (VTTER-259)](decisions/2026-12-21-table-screen.md) | The stage fills the screen: panels docked on a computer, four tabs on a phone. A piece shows only if the GameSet has it. Members and Delete Game are in Game settings. |
@@ -108,7 +109,7 @@ Emberreach rules above apply to Emberreach only.
 | 12-15 | [Players roll checks blind (VTTER-228)](decisions/2026-12-15-hidden-checks.md) | A player never learns a check's DC, difficulty, purpose or degree, only their own total. The API never sends them. |
 | 12-15 | [A Game moves on to the next adventure (VTTER-230)](decisions/2026-12-15-game-moves-on.md) | One adventure at a time; when it ends, the GM picks the next. Members, characters, settings and the log carry over; adventure state starts fresh. |
 | 12-15 | [Table chat for every member of a Game (VTTER-88)](decisions/2026-12-15-game-table-chat.md) | One thread per Game, members only, plain text, 1000 characters. The GM can hide a message. No voice or video. |
-| 12-15 | [Map objects drawn from stored shapes (VTTER-216)](decisions/2026-12-15-stored-map-shapes.md) | An object may store its drawn shape (≤ 64 points). The hexes in `at` stay the rules layer, worked out from the shape; fog and sight follow hexes. |
+| 12-15 | [Map objects drawn from stored shapes (VTTER-216)](decisions/2026-12-15-stored-map-shapes.md) | An object may store the shapes it is drawn as. The hexes in `at` stay the rules layer, worked out from the shape; fog and sight follow hexes. |
 | 12-15 | [The Dungeon generator grows from its rooms (VTTER-213)](decisions/2026-12-15-dungeon-layout.md) | Boss room at one end, entrance at the other, a trunk of Halls between. The entry has the room counts, sizes and hallway rules. |
 | 12-15 | [How doors are drawn (VTTER-208)](decisions/2026-12-15-door-look.md) | A door is a light panel above the walls, a double door two panels, a locked door has a keyhole. Looks only. |
 | 12-15 | [Map editor refinements (VTTER-207)](decisions/2026-12-15-map-editor-refinements.md) | A shut door blocks movement. Locks, linked portals, hazards, patrol Routes and stat-less Wildlife. Variants are looks only. |

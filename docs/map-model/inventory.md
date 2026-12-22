@@ -209,8 +209,10 @@ Not from the cartography program, which drew every place from its hexes ([decisi
 
 | Field | Kind | What it is |
 |---|---|---|
-| `shape` `rect`, `ellipse`, `poly` | Surface, Enclosure, fill Route | An area drawn exactly: a rectangle, a circle or ellipse, an L-shaped room or an octagonal shrine. It covers the hexes whose centres are inside it |
-| `shape` `line` | edge Route (wall, fence) | A wall drawn exactly, at any angle, in one or more pieces. It blocks the hex edges it crosses |
+| `shapes` `rect`, `ellipse`, `poly` | Surface, Enclosure, fill Route | An area drawn exactly: a rectangle, a circle or ellipse, an L-shaped room or an octagonal shrine. It covers the hexes whose centres are inside it |
+| `shapes` `line` | edge Route (wall, fence) | A wall drawn exactly, at any angle, in one or more pieces. It blocks the hex edges it crosses |
+
+A layer holds as many as its points allow since VTTER-269, and overlapping areas draw as one.
 
 The **Dungeon** generator stores the rectangle of each room and straight hallway, and each of their walls as a line
 along it. Grottos, their tunnels, caves and mazes keep their hexes' natural look.

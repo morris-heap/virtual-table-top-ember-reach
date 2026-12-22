@@ -1,5 +1,5 @@
-// Drawn shapes (VTTER-216, ADR 0016). An object may carry the shape it is drawn as, in hex units (a hex's
-// circumradius is 1, as `hexCenter(g, i, 1)`). The hexes or edges under the shape are worked out here, the same way
+// Drawn shapes (VTTER-216, VTTER-269, ADR 0016). An object (a layer) may carry the shapes it is drawn as, in hex units (a
+// hex's circumradius is 1, as `hexCenter(g, i, 1)`). The hexes or edges under them are worked out here, the same way
 // every time, and stored in the object's `at`: the rules only ever read `at`. Pure.
 
 import mapData from '../../../data/map.json'
@@ -8,6 +8,7 @@ import { shapeAllowed, type MapObject, type Shape } from './mapModel.ts'
 import type { Pt, Rect, Ring } from './mapArt.ts'
 import { encodeRuns } from './runs.ts'
 
+/** The most points a layer's shapes may have, all together. */
 export const SHAPE_POINTS_MAX = mapData.limits.shapePointsMax
 
 /** Shapes are stored to 0.01 of a hex, so a saved map stays small and reads back the same. */
@@ -142,9 +143,6 @@ export function shapeEdges(g: Grid, s: Extract<Shape, { t: 'line' }>): number[] 
   return out
 }
 
-/** The hexes (an area) or edges (a wall line) a shape covers, as `at` runs. */
-export const shapeAt = (g: Grid, s: Shape): number[] => encodeRuns(isArea(s) ? shapeHexes(g, s) : shapeEdges(g, s))
-
 /** The art frame, in hex units: shapes stay inside it. */
 export function frameOfGrid(g: Grid): { width: number; height: number } {
   return gridPixels(g, 1)
@@ -193,21 +191,57 @@ export function clampShape(g: Grid, s: Shape): Shape | null {
   return parts.length ? { t: 'line', parts } : null
 }
 
+/** The hexes or edges a layer covers: every one that any of its shapes covers, as `at` runs. */
+export const shapesCover = (g: Grid, shapes: readonly Shape[]): number[] =>
+  encodeRuns([...new Set(shapes.flatMap(s => (isArea(s) ? shapeHexes(g, s) : shapeEdges(g, s))))].sort((a, b) => a - b))
+
+/** How many points a layer's shapes are stored with, all together. At most `SHAPE_POINTS_MAX`. */
+export const layerPoints = (o: Pick<MapObject, 'shapes'>): number => (o.shapes ?? []).reduce((n, s) => n + shapePoints(s), 0)
+
+const withShapes = (g: Grid, o: MapObject, shapes: Shape[]): MapObject => ({ ...o, shapes, at: shapesCover(g, shapes) })
+
 /**
- * An object with a drawn shape, and its `at` worked out from it. A shape it may not carry (`shapeKinds`) or one with
- * nothing left inside the map leaves the object as it was.
+ * A layer with one more drawn shape, joining those it has (VTTER-269), and its `at` worked out from them all. A shape it
+ * may not carry (`shapeKinds`), one with nothing left inside the map, or one that would take the layer past its points
+ * leaves it as it was. Hexes painted by hand go: a layer is either painted or drawn, never both.
  */
-export function withShape(g: Grid, o: MapObject, shape: Shape): MapObject {
-  if (!shapeAllowed(o, shape)) return o
-  const kept = clampShape(g, shape)
-  if (!kept) return o
-  return { ...o, shape: kept, at: shapeAt(g, kept) }
+export function addShape(g: Grid, o: MapObject, shape: Shape): MapObject {
+  const kept = shapeAllowed(o, shape) ? clampShape(g, shape) : null
+  if (!kept || !hasRoom(o, kept)) return o
+  return withShapes(g, o, [...(o.shapes ?? []), kept])
 }
 
-/** True when an object's `at` is exactly what its shape covers. */
+/** True when a layer has points left for one more shape. */
+export const hasRoom = (o: Pick<MapObject, 'shapes'>, shape: Shape): boolean => layerPoints(o) + shapePoints(shape) <= SHAPE_POINTS_MAX
+
+/** A layer with its shape `k` changed (a handle moved), the others left alone. */
+export function changeShape(g: Grid, o: MapObject, k: number, shape: Shape): MapObject {
+  const kept = shapeAllowed(o, shape) ? clampShape(g, shape) : null
+  if (!kept || !o.shapes?.[k]) return o
+  return withShapes(g, o, o.shapes.map((s, n) => (n === k ? kept : s)))
+}
+
+/** A layer without its shape `k`. Without its last one it covers nothing, ready to be drawn on again. */
+export function removeShape(g: Grid, o: MapObject, k: number): MapObject {
+  if (!o.shapes?.[k]) return o
+  const left = o.shapes.filter((_, n) => n !== k)
+  if (left.length) return withShapes(g, o, left)
+  const { shapes: _gone, ...rest } = o
+  return { ...rest, at: [] }
+}
+
+/** Which of a layer's shapes are at a point, the last drawn first: areas it is inside, and wall lines within `reach`. */
+export function shapesAt(o: Pick<MapObject, 'shapes'>, at: Pt, reach: number): number[] {
+  const hit = (s: Shape) => (isArea(s)
+    ? pointInShape(s, at[0], at[1])
+    : lineParts(s).some(piece => piece.slice(1).some((p, k) => distToSegment(at, piece[k], p) <= reach)))
+  return (o.shapes ?? []).flatMap((s, k) => (hit(s) ? [k] : [])).reverse()
+}
+
+/** True when an object's `at` is exactly what its shapes cover. */
 export function shapeAgrees(g: Grid, o: MapObject): boolean {
-  if (!o.shape) return true
-  const want = shapeAt(g, o.shape)
+  if (!o.shapes) return true
+  const want = shapesCover(g, o.shapes)
   return want.length === o.at.length && want.every((v, k) => v === o.at[k])
 }
 

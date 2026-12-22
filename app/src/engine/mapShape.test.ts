@@ -5,8 +5,8 @@ import { squareOf } from './mapArt.ts'
 import { addObject, paint, shapeAllowed, type MapObject, type Shape } from './mapModel.ts'
 import {
   areaRing, blockRect, clampShape, edgeProbe, isClosed, lineParts, lineShape, moveHandle, pointInShape, rectOf, rectShape, rectWalls,
-  shapeAgrees, shapeAt, shapeEdges, shapeFromDrag, shapeFromPoints, shapeHandles, shapeHexes, shapePoints, SHAPE_POINTS_MAX, toolsFor,
-  withShape,
+  shapeAgrees, shapeEdges, shapeFromDrag, shapeFromPoints, shapeHandles, shapeHexes, shapePoints, SHAPE_POINTS_MAX, toolsFor,
+  addShape, changeShape, layerPoints, removeShape, shapesAt, shapesCover,
 } from './mapShape.ts'
 import { decodeRuns } from './runs.ts'
 
@@ -142,12 +142,12 @@ describe('shapes on the map (VTTER-216)', () => {
     const { map, id } = addObject({ objects: [] as MapObject[] }, 'room')
     const room = map.objects.find(o => o.id === id)!
     const hexes = block(2, 2, 4, 3)
-    const shaped = withShape(g, room, rectShape(squareOf(g, hexes)!))
+    const shaped = addShape(g, room, rectShape(squareOf(g, hexes)!))
     expect(decodeRuns(shaped.at)).toEqual(hexes)
     expect(shapeAgrees(g, shaped)).toBe(true)
-    expect(withShape(g, room, { t: 'line', parts: [[0, 0, 3, 3]] })).toBe(room)
-    expect(shapeAt(g, shaped.shape!)).toEqual(shaped.at)
-    expect(areaRing(shaped.shape as Exclude<Shape, { t: 'line' }>)).toHaveLength(4)
+    expect(addShape(g, room, { t: 'line', parts: [[0, 0, 3, 3]] })).toBe(room)
+    expect(shapesCover(g, shaped.shapes!)).toEqual(shaped.at)
+    expect(areaRing(shaped.shapes![0] as Exclude<Shape, { t: 'line' }>)).toHaveLength(4)
   })
 
   it('draws a rectangle or ellipse from a drag in any direction, and a circle with Shift', () => {
@@ -195,11 +195,73 @@ describe('shapes on the map (VTTER-216)', () => {
 
   it('drops the shape when hexes are painted or erased by hand', () => {
     const { map, id } = addObject({ objects: [] as MapObject[] }, 'room')
-    const shaped = { objects: map.objects.map(o => withShape(g, o, { t: 'rect', x: 2, y: 2, w: 4, h: 3 })) }
-    expect(shaped.objects[0].shape).toBeDefined()
+    const shaped = { objects: map.objects.map(o => addShape(g, o, { t: 'rect', x: 2, y: 2, w: 4, h: 3 })) }
+    expect(shaped.objects[0].shapes).toBeDefined()
     for (const erase of [false, true]) {
       const after = paint(shaped, id, [indexOf(g, 0, 0)], erase).objects[0]
-      expect(after.shape).toBeUndefined()
+      expect(after.shapes).toBeUndefined()
     }
+  })
+})
+
+describe('several shapes on one layer (VTTER-269)', () => {
+  const make = (type: string) => addObject({ objects: [] as MapObject[] }, type).map.objects[0]
+  const a: Shape = { t: 'rect', x: 2, y: 2, w: 6, h: 5 }
+  const b: Shape = { t: 'ellipse', cx: 9, cy: 5, rx: 3, ry: 3 }
+  const c: Shape = { t: 'poly', pts: [15, 10, 22, 10, 18, 16] }
+  const draw = (o: MapObject, ...shapes: Shape[]) => shapes.reduce((x, s) => addShape(g, x, s), o)
+
+  it('keeps every shape drawn, in order, and covers each hex that any of them covers, once', () => {
+    const room = draw(make('room'), a, b, c)
+    expect(room.shapes).toEqual([a, b, c])
+    const each = [a, b, c].flatMap(s => shapeHexes(g, s as Exclude<Shape, { t: 'line' }>))
+    expect(new Set(each).size).toBeLessThan(each.length) // a and b overlap
+    expect(decodeRuns(room.at)).toEqual([...new Set(each)].sort((x, y) => x - y))
+    expect(shapeAgrees(g, room)).toBe(true)
+  })
+
+  it('blocks each edge that any wall line on the layer blocks, even where two lines cross the same one', () => {
+    const l1: Shape = { t: 'line', parts: [[2, 6, 14, 6]] }
+    const l2: Shape = { t: 'line', parts: [[2, 6.1, 14, 6.1]] }
+    const l3: Shape = { t: 'line', parts: [[8, 2, 8, 12]] }
+    const wall = draw(make('wall'), l1, l2, l3)
+    const each = [l1, l2, l3].flatMap(s => shapeEdges(g, s as Extract<Shape, { t: 'line' }>))
+    expect(new Set(each).size).toBeLessThan(each.length)
+    expect(decodeRuns(wall.at)).toEqual([...new Set(each)].sort((x, y) => x - y))
+  })
+
+  it('changes or removes one shape and leaves the others alone', () => {
+    const room = draw(make('room'), a, b, c)
+    const moved = changeShape(g, room, 1, moveHandle(b, 0, [20, 20]))
+    expect(moved.shapes).toEqual([a, { ...b, cx: 20, cy: 20 }, c])
+    expect(shapeAgrees(g, moved)).toBe(true)
+    const fewer = removeShape(g, room, 0)
+    expect(fewer.shapes).toEqual([b, c])
+    expect(shapeAgrees(g, fewer)).toBe(true)
+    expect(removeShape(g, room, 7)).toBe(room)
+    expect(changeShape(g, room, 7, a)).toBe(room)
+  })
+
+  it('leaves an empty layer when its last shape goes', () => {
+    const empty = removeShape(g, draw(make('room'), a), 0)
+    expect(empty.at).toEqual([])
+    expect(empty).not.toHaveProperty('shapes')
+  })
+
+  it('refuses a shape past the layer\'s points, and adds one that just fits', () => {
+    const full = { ...make('room'), shapes: Array.from({ length: SHAPE_POINTS_MAX / 2 - 1 }, () => a) }
+    expect(layerPoints(full)).toBe(SHAPE_POINTS_MAX - 2)
+    expect(addShape(g, full, c)).toBe(full)
+    expect(layerPoints(addShape(g, full, b))).toBe(SHAPE_POINTS_MAX)
+  })
+
+  it('finds the shapes at a point, the last drawn first, and a wall line only when near it', () => {
+    const room = draw(make('room'), a, b, c)
+    expect(shapesAt(room, [7, 5], 0.2)).toEqual([1, 0])
+    expect(shapesAt(room, [3, 3], 0.2)).toEqual([0])
+    expect(shapesAt(room, [25, 25], 0.2)).toEqual([])
+    const wall = draw(make('wall'), { t: 'line', parts: [[2, 6, 14, 6]] })
+    expect(shapesAt(wall, [5, 6.15], 0.2)).toEqual([0])
+    expect(shapesAt(wall, [5, 6.5], 0.2)).toEqual([])
   })
 })

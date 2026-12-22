@@ -1,4 +1,5 @@
-// The layer tree (docs/mockups/map-editor.html): every object nested under the one it sits on (`on`).
+// The layer tree (docs/mockups/map-editor.html): every layer (one object) nested under the one it sits on (`on`). The
+// selected row is the current layer, which everything drawn joins (VTTER-269).
 import { childrenOf, effectiveProps, KIND_LABELS, linksLine, objectLabel, propertyDef, typeDef, type MapDoc, type MapObject } from '../engine/mapModel.ts'
 
 /** The tags a row shows: GM-only, and the properties that act now. */
@@ -30,9 +31,10 @@ function Branch({ map, parent, selectedId, onSelect, depth }: {
         const links = linksLine(map, o)
         return (
           <li key={o.id} role="treeitem" aria-selected={selected}>
-            <button type="button" className={`layer${selected ? ' sel' : ''}`} onClick={() => onSelect(o.id)}>
+            <button type="button" className={`layer${selected ? ' sel' : ''}`} aria-current={selected || undefined} onClick={() => onSelect(o.id)}>
               <span className="layer-name">{objectLabel(o, map.gameSet)}</span>
               <small>{kindLine(o, map.gameSet)}</small>
+              {selected && <span className="map-tag current">Current</span>}
               {links && <small className="layer-links">{links}</small>}
               {t.now.map(p => <span key={p} className="map-tag now">{p}</span>)}
               {t.gm && <span className="map-tag gm">GM</span>}
@@ -46,7 +48,7 @@ function Branch({ map, parent, selectedId, onSelect, depth }: {
 }
 
 export default function LayerTree({ map, selectedId, onSelect }: { map: Tree; selectedId: string | null; onSelect(id: string): void }) {
-  if (!map.objects.length) return <p className="muted">No objects yet. Pick a kind and a type, then press Add.</p>
+  if (!map.objects.length) return <p className="muted">No layers yet. Pick a kind and a type, then press Add.</p>
   // Objects whose `on` points at nothing on the map still show, at the top level.
   const ids = new Set(map.objects.map(o => o.id))
   const orphans = map.objects.filter(o => o.on && !ids.has(o.on))

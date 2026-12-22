@@ -66,6 +66,7 @@
     - option "Steam vents"
   - button "Add Earth"
   - group "Tool":
+    - text: No current layer
     - button "Select" [pressed]
     - button "Paint"
     - button "Erase"

@@ -10,6 +10,7 @@ import { isMark } from './mapView.ts'
 import { materialIdOf, onEdges, picksMaterial, typeDef, variantGroupOf, variantSetOf, VARIANTS, type GameSetId, type MapDoc, type MapObject } from './mapModel.ts'
 import { fillOf } from './mapView.ts'
 import { areaRing, isArea, lineParts, rectOf } from './mapShape.ts'
+import { unionRings } from './mapUnion.ts'
 import { decodeRuns } from './runs.ts'
 
 export type Pt = [number, number]
@@ -961,16 +962,18 @@ export function artOf(g: Grid, o: MapObject, mapId: string, others: readonly Map
   if (isMark(o, gameSet)) return null
   const at = decodeRuns(o.at)
   const seed = `${mapId}|${o.id}`
-  // A drawn shape (VTTER-216) is drawn as it is: no tracing, rounding or snapping. `raw` stays empty, so nothing
-  // treats it as a traced outline.
-  if (o.shape && !onEdges(o, gameSet) && isArea(o.shape) && (o.kind === 'space' || o.kind === 'enclosure' || o.kind === 'route')) {
-    const rings = [areaRing(o.shape)]
+  // Drawn shapes (VTTER-216) are drawn as they are: no tracing, rounding or snapping, and one outline round those that
+  // overlap (VTTER-269). `raw` stays empty, so nothing treats it as a traced outline.
+  const areas = (o.shapes ?? []).filter(isArea)
+  if (areas.length && !onEdges(o, gameSet) && (o.kind === 'space' || o.kind === 'enclosure' || o.kind === 'route')) {
+    const rings = unionRings(areas.map(areaRing))
     const texture = textureOf(o, gameSet)
     return o.kind === 'route'
       ? { kind: 'route', o, texture, lines: [], rings, raw: [], exact: true }
       : { kind: 'shape', o, texture, rings, raw: [], exact: true }
   }
-  if (o.shape?.t === 'line' && onEdges(o, gameSet) && o.kind === 'route') return { kind: 'edges', o, lines: lineParts(o.shape), exact: true }
+  const drawn = (o.shapes ?? []).flatMap(s => (s.t === 'line' ? lineParts(s) : []))
+  if (drawn.length && onEdges(o, gameSet) && o.kind === 'route') return { kind: 'edges', o, lines: drawn, exact: true }
   if (onEdges(o, gameSet)) {
     if (o.kind === 'portal') return { kind: 'portal', o, segments: at.filter(e => e >= 0 && e < 3 * hexCount(g)).map(e => edgeSegment(g, e, 1)) }
     return { kind: 'edges', o, lines: edgeChains(g, at) }
@@ -1001,7 +1004,7 @@ export function artOf(g: Grid, o: MapObject, mapId: string, others: readonly Map
  * the routes under it, so its key carries its placement.
  */
 export function artKey(g: Grid, o: MapObject, mapId: string, others: readonly MapObject[], gameSet: GameSetId): string {
-  const base = `${mapId}|${o.kind}|${o.type}|${o.material ?? ''}|${o.line ?? ''}|${o.at.join(',')}|${o.shape ? JSON.stringify(o.shape) : ''}`
+  const base = `${mapId}|${o.kind}|${o.type}|${o.material ?? ''}|${o.line ?? ''}|${o.at.join(',')}|${o.shapes ? JSON.stringify(o.shapes) : ''}`
   // A fill Route changes shape when walls are added along it.
   if (o.kind === 'route' && o.line !== 'edge') return `${base}|${isWalled(g, [...decodeRuns(o.at)], others)}`
   if (o.kind !== 'portal' || typeDef(o.type, gameSet)?.symbol !== 'deck') return base
@@ -1051,8 +1054,9 @@ export function floorGroups(map: Pick<MapDoc, 'objects' | 'width' | 'height'> & 
     if (!floors.length || !(walled(p.id) || floors.some(f => walled(f.id)))) return []
     const hexes = new Set(floors.flatMap(o => [...decodeRuns(o.at)]))
     const squares = new Map(floors.flatMap(o => {
-      // A floor with a stored rectangle (VTTER-216) lays the shared outline onto exactly that rectangle.
-      const r = o.shape?.t === 'rect' ? [rectOf(o.shape)] : squaresFor(map, o, map.gameSet, hexes)
+      // A floor drawn as rectangles (VTTER-216) lays the shared outline onto exactly those rectangles.
+      const drawn = (o.shapes ?? []).flatMap(s => (s.t === 'rect' ? [rectOf(s)] : []))
+      const r = drawn.length && drawn.length === o.shapes?.length ? drawn : squaresFor(map, o, map.gameSet, hexes)
       return r.length ? [[o.id, r] as const] : []
     }))
     return [{ id: p.id, members: floors.map(o => o.id), hexes: [...hexes], squares }]

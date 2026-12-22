@@ -247,7 +247,7 @@ describe('drawing a dungeon (VTTER-213)', () => {
       // The Boss room stands alone at the top: all four of its corners are corners of the outline, exactly. Since
       // VTTER-216 that is the rectangle it is stored with.
       const room = m.objects.find(o => o.type === 'boss-room')!
-      const boss = room.shape?.t === 'rect' ? rectOf(room.shape) : squareOf(m, hexes(room))!
+      const boss = room.shapes?.[0].t === 'rect' ? rectOf(room.shapes[0]) : squareOf(m, hexes(room))!
       for (const [x, y] of rectRing(boss)) expect(points.has(`${x.toFixed(6)},${y.toFixed(6)}`), `${seed} ${x},${y}`).toBe(true)
     }
   })

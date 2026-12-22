@@ -54,6 +54,12 @@ describe('migrate on read', () => {
     expect(mapWarnings(m)).toEqual([])
   })
 
+  it('opens a map saved with one shape per object as layers of one shape (v2 to v3, VTTER-269)', () => {
+    const shape = { t: 'rect' as const, x: 2, y: 2, w: 4, h: 3 }
+    const old = { ...doc(), schemaVersion: 2, objects: [{ id: 'o1', kind: 'enclosure' as const, type: 'room', at: [0, 1], shape }, { id: 'o2', kind: 'enclosure' as const, type: 'room', at: [3, 1] }] }
+    expect(migrateMap(old).objects).toEqual([{ id: 'o1', kind: 'enclosure', type: 'room', at: [0, 1], shapes: [shape] }, { id: 'o2', kind: 'enclosure', type: 'room', at: [3, 1] }])
+  })
+
   it('refuses a map from a newer app rather than half-reading it', () => {
     expect(() => migrateMap({ ...doc(), schemaVersion: MAP_SCHEMA_VERSION + 1 })).toThrow(MapTooNewError)
   })

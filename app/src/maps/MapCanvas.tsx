@@ -463,6 +463,8 @@ interface Props {
   showGrid: boolean
   paint: Paint
   selectedId: string | null
+  /** Which of the selected object's drawn shapes is being worked on: its handles show, and a drag changes only it. */
+  selectedShape?: number | null
   /** True when the selected object lives on edges (a wall, a door), so strokes pick edges, not hexes. */
   edgeTarget: boolean
   tool: Tool
@@ -470,10 +472,10 @@ interface Props {
   onStroke(index: number): void
   /** The end of a stroke, so the editor can record one change for the whole stroke. */
   onStrokeEnd(): void
-  /** A tap with the Select tool. */
-  onPick(hex: number): void
-  /** A shape drawn with a shape tool, or the selected object's shape with a handle dragged (VTTER-216). */
-  onShape?(shape: Shape): void
+  /** A tap with the Select tool: its hex, the exact point, and how near a line must be to be under it, in hex units. */
+  onPick(hex: number, at: Pt, reach: number): void
+  /** A shape drawn with a shape tool, or, with `index`, one of the selected object's with a handle dragged (VTTER-216). */
+  onShape?(shape: Shape, index?: number): void
 }
 
 /** How near, in screen pixels, a press must be to a handle or to a polygon's first point to take it. */
@@ -488,7 +490,7 @@ function css(el: Element, name: string, fallback: string) {
   return getComputedStyle(el).getPropertyValue(name).trim() || fallback
 }
 
-export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, edgeTarget, tool, onStroke, onStrokeEnd, onPick, onShape, tokens, tints }: Props) {
+export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, selectedShape = null, edgeTarget, tool, onStroke, onStrokeEnd, onPick, onShape, tokens, tints }: Props) {
   const wrap = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const [box, setBox] = useState({ width: 600, height: 420 })
@@ -540,11 +542,12 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, edg
     objects: unknown; mapId: string; lines: Map<string, Path2D>; segs: Map<string, [Pt, Pt][]>
     /** Each door's panels as laid on its wall (VTTER-208). */
     doors: Map<string, DoorSpan[]>
-    floors: Map<string, { group: string; outline: Path2D; own: Path2D; square: boolean }>
+    floors: Map<string, { group: string; outline: Path2D; own: Path2D; square: boolean; rule: CanvasFillRule }>
   }>({ objects: null, mapId: '', lines: new Map(), segs: new Map(), doors: new Map(), floors: new Map() })
   const textures = useRef(new TextureBank())
   const [draft, setDraft] = useState<Draft | null>(null)
   const selectedObj = selectedId ? map.objects.find(o => o.id === selectedId) : undefined
+  const editing = selectedShape === null ? undefined : selectedObj?.shapes?.[selectedShape]
   // Clicked points belong to the tool and the object they were clicked for.
   const [draftFor, setDraftFor] = useState(`${tool}|${selectedId}`)
   if (draftFor !== `${tool}|${selectedId}`) { setDraftFor(`${tool}|${selectedId}`); setDraft(null) }
@@ -625,7 +628,7 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, edg
         if (a?.kind === 'route' && a.raw && a.rings) byId.set(o.id, { raw: a.raw, rings: a.rings })
       }
       // Floors sharing an outline: the walls on their holder follow it.
-      const floors = new Map<string, { group: string; outline: Path2D; own: Path2D; square: boolean }>()
+      const floors = new Map<string, { group: string; outline: Path2D; own: Path2D; square: boolean; rule: CanvasFillRule }>()
       for (const group of floorGroups(map)) {
         const parts = shapeParts(grid, group.hexes, `${mapId}|${group.id}`, [...group.squares.values()].flat())
         byId.set(group.id, parts)
@@ -636,11 +639,13 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, edg
           const raw = a?.kind === 'shape' || a?.kind === 'route' ? a.raw : null
           if (!raw) continue
           const mine = new Path2D()
-          // A drawn shape (VTTER-216) fills exactly itself, as a square room fills its rectangle.
+          // Drawn shapes (VTTER-216) fill exactly themselves, as a square room fills its rectangle.
           const exact = (a?.kind === 'shape' || a?.kind === 'route') && a.exact && a.rings ? a.rings : null
           const square = group.squares.get(id)
           addRings(mine, exact ?? (square ? square.map(rectRing) : raw))
-          floors.set(id, { group: group.id, outline, own: mine, square: !!square || !!exact })
+          // A square floor's rectangles may overlap, so they fill as their union. Drawn shapes are one already, with any
+          // hole between them left open.
+          floors.set(id, { group: group.id, outline, own: mine, square: !!square || !!exact, rule: square && !exact ? 'nonzero' : 'evenodd' })
         }
       }
       const own = new Map<string, Guide>()
@@ -731,8 +736,7 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, edg
         ctx.fillStyle = fill
         // The first floor of the group also backs the whole of it, so no sliver is left along the outline.
         if (!filled.has(shared.group)) { filled.add(shared.group); ctx.fill(shared.outline, 'evenodd') }
-        // A square floor's rectangles may overlap, so they fill as their union.
-        ctx.fill(shared.own, shared.square ? 'nonzero' : 'evenodd')
+        ctx.fill(shared.own, shared.rule)
         // A square room is exactly its rectangle; other floors spread to reach the outline.
         if (!shared.square) {
           ctx.strokeStyle = fill
@@ -1052,16 +1056,24 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, edg
       ctx.restore()
     }
 
-    // Drawn shapes (VTTER-216): what the selected shape covers for the rules, its handles, and a shape being drawn.
+    // Drawn shapes (VTTER-216): what the selected layer covers for the rules, the picked shape's outline and handles, and
+    // a shape being drawn.
     screen()
     const toScreen = ([x, y]: Pt): Pt => [x * s + view.x, y * s + view.y]
-    const shaped = selectedObj?.shape
-    if (selectedObj && shaped) {
+    const trace = (pts: Pt[], close: boolean) => {
+      pts.map(toScreen).forEach(([x, y], k) => (k ? ctx.lineTo(x, y) : ctx.moveTo(x, y)))
+      if (close) ctx.closePath()
+    }
+    const traceShape = (sh: Shape) => {
+      if (isArea(sh)) trace(areaRing(sh), true)
+      else for (const piece of lineParts(sh)) trace(piece, false)
+    }
+    if (selectedObj?.shapes?.length) {
       ctx.save()
       ctx.globalAlpha = 0.22
       ctx.fillStyle = sel
       ctx.strokeStyle = sel
-      if (isArea(shaped)) {
+      if (selectedObj.shapes.some(isArea)) {
         ctx.beginPath()
         for (const i of decodeRuns(selectedObj.at)) {
           const { x, y } = hexCenter(grid, i, s)
@@ -1084,11 +1096,13 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, edg
         ctx.stroke()
       }
       ctx.restore()
-      if (tool === 'select' && !draft) {
+      if (tool === 'select' && !draft && editing) {
         ctx.fillStyle = '#fff'
         ctx.strokeStyle = sel
         ctx.lineWidth = 1.5
-        for (const h of shapeHandles(shaped)) {
+        // Among several shapes, its own outline shows which one the handles belong to (VTTER-269).
+        if (selectedObj.shapes.length > 1) { ctx.beginPath(); traceShape(editing); ctx.stroke() }
+        for (const h of shapeHandles(editing)) {
           const [x, y] = toScreen(h)
           ctx.fillRect(x - 4, y - 4, 8, 8)
           ctx.strokeRect(x - 4, y - 4, 8, 8)
@@ -1101,14 +1115,8 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, edg
       ctx.lineWidth = 2
       ctx.setLineDash([6, 4])
       ctx.beginPath()
-      const trace = (pts: Pt[], close: boolean) => {
-        pts.map(toScreen).forEach(([x, y], k) => (k ? ctx.lineTo(x, y) : ctx.moveTo(x, y)))
-        if (close) ctx.closePath()
-      }
-      if (draft.shape) {
-        if (isArea(draft.shape)) trace(areaRing(draft.shape), true)
-        else for (const piece of lineParts(draft.shape)) trace(piece, false)
-      } else if (draft.pts?.length) {
+      if (draft.shape) traceShape(draft.shape)
+      else if (draft.pts?.length) {
         trace(draft.hover ? [...draft.pts, draft.hover] : draft.pts, false)
       }
       ctx.stroke()
@@ -1117,7 +1125,7 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, edg
       for (const p of draft.pts ?? []) { const [x, y] = toScreen(p); ctx.fillRect(x - 3, y - 3, 6, 6) }
       ctx.restore()
     }
-  }, [map, paint, view, box, selectedId, edgeTarget, order, gmShape, gridAlpha, mapId, draft, selectedObj, tool, tokens, tints])
+  }, [map, paint, view, box, selectedId, edgeTarget, order, gmShape, gridAlpha, mapId, draft, selectedObj, editing, tool, tokens, tints])
 
   // Pointers: one paints or pans, two pinch.
   const pointers = useRef(new Map<number, { x: number; y: number }>())
@@ -1176,13 +1184,13 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, edg
       gesture.current = { kind: 'pinch', startX: 0, startY: 0, moved: true, last: null }
       return
     }
-    // A shape tool drags out a rectangle or ellipse; with Select, a press on the selected shape's handle drags it.
+    // A shape tool drags out a rectangle or ellipse; with Select, a press on the picked shape's handle drags it.
     if ((tool === 'rect' || tool === 'ellipse') && e.button === 0 && selectedId !== null && onShape) {
       gesture.current = { kind: 'shape', startX: p.x, startY: p.y, moved: false, last: null, from: toWorld(p) }
       return
     }
-    if (tool === 'select' && e.button === 0 && selectedObj?.shape && onShape) {
-      const k = shapeHandles(selectedObj.shape).findIndex(h => near(h, p))
+    if (tool === 'select' && e.button === 0 && editing && onShape) {
+      const k = shapeHandles(editing).findIndex(h => near(h, p))
       if (k >= 0) { gesture.current = { kind: 'handle', startX: p.x, startY: p.y, moved: false, last: null, handle: k }; return }
     }
     const painting = (tool === 'paint' || tool === 'erase') && e.button === 0 && selectedId !== null
@@ -1210,7 +1218,7 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, edg
     if (g.kind === 'pan') setView(v => panBy(v, p.x - prev.x, p.y - prev.y))
     else if (g.kind === 'paint') stroke(p.x, p.y)
     else if (g.kind === 'shape' && g.from && (tool === 'rect' || tool === 'ellipse')) setDraft({ shape: shapeFromDrag(tool, g.from, toWorld(p), e.shiftKey) })
-    else if (g.kind === 'handle' && g.handle !== undefined && selectedObj?.shape) setDraft({ shape: moveHandle(selectedObj.shape, g.handle, toWorld(p)) })
+    else if (g.kind === 'handle' && g.handle !== undefined && editing) setDraft({ shape: moveHandle(editing, g.handle, toWorld(p)) })
   }
 
   function onPointerUp(e: ReactPointerEvent<HTMLCanvasElement>) {
@@ -1221,9 +1229,10 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, edg
     if (g.kind === 'paint') onStrokeEnd()
     if (g.kind === 'pan' && !g.moved && tool === 'select' && p) {
       const hex = hexAt(grid, p.x - view.x, p.y - view.y, view.size)
-      if (hex !== null) onPick(hex)
+      if (hex !== null) onPick(hex, toWorld(p), HANDLE_REACH / view.size)
     }
-    if ((g.kind === 'shape' || g.kind === 'handle') && draft?.shape) { onShape?.(draft.shape); setDraft(null) }
+    if (g.kind === 'shape' && draft?.shape) { onShape?.(draft.shape); setDraft(null) }
+    if (g.kind === 'handle' && draft?.shape) { if (selectedShape !== null) onShape?.(draft.shape, selectedShape); setDraft(null) }
     // A tap with the polygon or wall line tool adds a point; a tap on the first point closes the shape.
     if (g.kind === 'pan' && !g.moved && (tool === 'poly' || tool === 'line') && p && selectedId !== null && onShape) {
       const pts = draft?.pts ?? []

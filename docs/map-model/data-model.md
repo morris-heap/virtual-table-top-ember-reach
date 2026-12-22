@@ -65,7 +65,8 @@ interface MapObject {
   variant?: string        // which one, from the set its material names (data/materials.json `variants`): a stone
                           // altar's "marble", a wooden table's "oak"; Wildlife's "deer" from its type. Looks only (VTTER-207)
   size?: string           // Static Objects only, from `staticSizes`: sets the footprint the editor paints, drawn as one
-  shape?: Shape           // optional: the shape it is drawn as (VTTER-216). `at` is worked out from it
+  shapes?: Shape[]        // optional, never empty: the shapes it is drawn as (VTTER-216, VTTER-269). `at` is worked
+                          // out from all of them
 }
 
 type PropValue = boolean | number | string | { [k: string]: boolean | number | string }
@@ -84,23 +85,25 @@ table state. `variant` and `size` are optional, so maps saved before VTTER-207 l
 
 ### Drawn shapes (VTTER-216)
 
-An object may carry the **shape it is drawn as** ([ADR 0016](../adr/0016-stored-map-shapes.md)): a rectangle, an
-ellipse or a polygon on a Surface, an Enclosure or a fill Route, or a wall line on an edge Route (`shapes` and
-`shapeKinds` in `data/map.json`). It is drawn exactly, at any zoom, with no tracing or rounding. An object without one
+A layer (one object) may carry the **shapes it is drawn as** ([ADR 0016](../adr/0016-stored-map-shapes.md)), as many as
+its points allow (VTTER-269): rectangles, ellipses and polygons on a Surface, an Enclosure or a fill Route, or wall lines
+on an edge Route (`shapes` and `shapeKinds` in `data/map.json`). They are drawn exactly, at any zoom, with no tracing or
+rounding, and areas that overlap are drawn as one, with no line between them. An object without any
 is drawn from its hexes, as before.
 
-**`at` stays the rules layer.** The app works out `at` from the shape whenever the shape changes, the same way every
-time, and stores both. Movement, walls, doors, fog of war and triggers read only `at`:
+**`at` stays the rules layer.** The app works out `at` from the shapes whenever one changes, the same way every
+time, and stores both: every hex or edge that any of them covers. Movement, walls, doors, fog of war and triggers read only `at`:
 
 - **An area** covers each hex whose centre is inside it or on its outline.
 - **A wall line** blocks each hex edge whose *probe* it crosses an odd number of times. The probe runs from the centre
   of the hex that owns the edge to the centre of the hex across it (on the map's border, to where that centre would be).
   Once puts the two hexes on opposite sides of the wall; twice, the wall only clips past a corner. For a closed piece
   this is exactly "one hex inside, the other outside".
-- Painting or erasing hexes by hand drops the shape (the editor asks first), so hexes and shape never disagree.
+- Painting or erasing hexes by hand drops every shape on the layer, and drawing on a painted layer drops its painted hexes
+  (the editor asks first, both ways), so hexes and shapes never disagree.
 
 A diagonal wall blocks a staircase of edges, so it can block a little more or less than it looks; the editor tints the
-hexes and edges a selected shape covers. A door stays on whole hex edges and is drawn on the wall line.
+hexes and edges the current layer covers. A door stays on whole hex edges and is drawn on the wall line.
 
 ## Example: the Forge corridor
 
@@ -111,7 +114,7 @@ open. The door is in the east wall. The full walk-through is paper test (d) in [
 
 ```json
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "gameSet": "emberreach",
   "id": "7d1f…",
   "name": "Forge corridor",
@@ -163,20 +166,21 @@ Limits, all in `data/map.json` so they change without code (VTTER-74 adds the fi
 | `name` / `note` length | 80 / 1,000 characters | API |
 | Runs per object | 2,000 numbers | API |
 | Whole item | 350 KB | API refuses the save with a clear message, leaving headroom under 400 KB |
-| Points per shape | 64 (`shapePointsMax`; a rectangle or ellipse counts 2) | API, and the editor clamps |
+| Points per layer, all its shapes together | 256 (`shapePointsMax`; a rectangle or ellipse counts 2), 3 to 6 KB | API, and the editor refuses a shape that doesn't fit |
 
 The API also checks: every `kind` is in `data/map.json`, and every `type` in the map's GameSet; the `gameSet` is known and isn't changed by a
 save; every material and property name belongs to it; every `on`, `links` id exists in
-the same map; every index is inside the grid; `line` and `ends` only on Routes; `ref` only on Entities; a `shape`
-only of a sort its kind may carry, every number finite and inside the map's frame, and no other fields. The API does
-not work `at` out from the shape again: a mismatch would only spoil the author's own drawing, since the rules read
+the same map; every index is inside the grid; `line` and `ends` only on Routes; `ref` only on Entities; every
+one of `shapes` only of a sort its kind may carry, every number finite and inside the map's frame, and no other fields. The API does
+not work `at` out from the shapes again: a mismatch would only spoil the author's own drawing, since the rules read
 `at`, which it checks as always. A generated Large dungeon with every room, hallway and wall shaped is about 22 KB
 more, about 85 KB in all.
 
 ## Versioning
 
-- `schemaVersion` is **2**. Version 1 (before VTTER-127) had no `gameSet`, and reads as an Emberreach map.
-- The app and API **migrate on read** with one pure function per step (`1 → 2`), the same way the character sheet
+- `schemaVersion` is **3**. Version 1 (before VTTER-127) had no `gameSet`, and reads as an Emberreach map. Version 2 (before
+  VTTER-269) held one `shape` per object, which reads as `shapes` with that one in it.
+- The app and API **migrate on read** with one pure function per step (`1 → 2`, `2 → 3`), the same way the character sheet
   converts the old `testBonus` field (decisions 2026-11-24). Saves always write the latest version.
 - A new type, property or material effect is a GameSet change (`data/gamesets/<id>/map.json`), not a schema change. A type is
   never removed: `retired: true` stops offering it, and saved maps that use it still open and save (VTTER-141). A schema change is only a change to the
