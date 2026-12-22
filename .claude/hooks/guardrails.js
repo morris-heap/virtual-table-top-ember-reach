@@ -5,18 +5,20 @@
  *
  * Deliberately narrow. Anything needing dataflow or intent (does this response
  * leak `ownerId`? do the rule numbers agree across five files?) stays in the
- * /sc and /cw skills, where a model can actually reason about it. A hook that
+ * /security-check and /close-work skills, where a model can actually reason about it. A hook that
  * cries wolf gets switched off, and the real warnings go with it.
  *
  * Wired to PreToolUse (can block) and PostToolUse (warns only). The GameSet guard (tools/gameset-guard, locked rule
  * 2026-12-18) runs before an Edit or Write and blocks one that adds a game word or a game's /data file to shared code;
  * It also blocks an edit that adds a key to a shared data file (data/*.json, outside data/gamesets/): new game data goes
  * in the GameSet folder (tools/gameset-guard/data-keys.mjs, VTTER-256). CI runs the same checks on the whole repo.
- * Exit 2 blocks the call and shows stderr to the model; exit 0 allows it.
+ * Exit 2 blocks the call and shows stderr to the model; exit 0 allows it. A warning goes out as JSON `additionalContext`,
+ * because the model never sees the stderr of a hook that exits 0.
  * Anything unrecognized, malformed or unexpected exits 0.
  */
 
 const fs = require('fs');
+const path = require('path');
 
 function readPayload() {
   try {
@@ -119,7 +121,7 @@ function checkEdit(filePath, input) {
   // Single-item reads are strongly consistent on purpose.
   if (/\bapi\/src\//.test(rel) && /ConsistentRead/.test(before) && !/ConsistentRead/.test(after)) {
     warns.push(
-      '`ConsistentRead` looks removed. CLAUDE.md: single-hero reads are strongly ' +
+      '`ConsistentRead` looks removed. CLAUDE.md: single-character reads are strongly ' +
         'consistent so a read right after a save or delete is fresh. Keep it.'
     );
   }
@@ -134,20 +136,33 @@ function checkEdit(filePath, input) {
 }
 
 /**
+ * The checkout a file is in: the nearest folder above it with a `.git`. CLAUDE_PROJECT_DIR stays on the folder the
+ * session started in after it enters a worktree, so a path measured from there would put every worktree file out of scope.
+ */
+function checkoutOf(abs) {
+  for (let dir = path.dirname(abs); ; dir = path.dirname(dir)) {
+    if (fs.existsSync(path.join(dir, '.git'))) return dir;
+    if (dir === path.dirname(dir)) return null;
+  }
+}
+
+/**
  * PreToolUse on Edit/Write: block a change that makes shared code name a game (locked rule 2026-12-18, VTTER-249).
  * Only what the edit adds counts: a word already in the replaced text, or listed for the file in allow.json, passes.
  */
 async function checkGameSet(filePath, input, cwd) {
   if (!filePath) return [];
-  const root = process.env.CLAUDE_PROJECT_DIR || cwd || process.cwd();
-  const url = require('url').pathToFileURL(require('path').join(root, 'tools/gameset-guard/guard.mjs')).href;
+  const start = process.env.CLAUDE_PROJECT_DIR || cwd || process.cwd();
+  const abs = path.resolve(cwd || start, String(filePath));
+  const root = checkoutOf(abs) || start;
+  const url = require('url').pathToFileURL(path.join(root, 'tools/gameset-guard/guard.mjs')).href;
   let g;
   try {
     g = await import(url);
   } catch {
     return [];
   }
-  const rel = g.relPath(require('path').resolve(root, String(filePath)), root);
+  const rel = g.relPath(abs, root);
   if (rel === 'tools/gameset-guard/allow.json') {
     return [
       'tools/gameset-guard/allow.json only shrinks, and only through `node tools/gameset-guard/check.mjs --prune`.\n  ' + g.RULE
@@ -181,7 +196,7 @@ async function checkGameSet(filePath, input, cwd) {
 }
 
 async function importData(root) {
-  const url = require('url').pathToFileURL(require('path').join(root, 'tools/gameset-guard/data-keys.mjs')).href;
+  const url = require('url').pathToFileURL(path.join(root, 'tools/gameset-guard/data-keys.mjs')).href;
   try {
     return await import(url);
   } catch {
@@ -213,7 +228,7 @@ function afterEdit(abs, input) {
 
 /** Block an edit that adds a key to a shared data file. A key already there (in the file or data-keys.json) passes. */
 function checkSharedData(d, rel, input, root) {
-  const abs = require('path').resolve(root, rel);
+  const abs = path.resolve(root, rel);
   const after = afterEdit(abs, input);
   if (after === null) return [];
   const file = rel.slice('data/'.length);
@@ -252,7 +267,8 @@ async function main() {
     process.exit(2);
   }
   if (warnings.length) {
-    console.error('[guardrail] ' + warnings.join('\n[guardrail] '));
+    const additionalContext = '[guardrail] ' + warnings.join('\n[guardrail] ');
+    process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'PostToolUse', additionalContext } }));
   }
   process.exit(0);
 }
