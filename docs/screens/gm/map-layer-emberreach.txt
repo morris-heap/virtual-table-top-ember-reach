@@ -346,6 +346,7 @@
       - option "Gravity (describes)"
       - option "Temperature (describes)"
       - option "Sound (describes)"
+      - option "Audio (describes)"
     - button "Add" [disabled]
     - text: GM note
     - textbox "GM note":

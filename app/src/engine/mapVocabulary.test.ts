@@ -3,7 +3,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import fission from '../../../data/fissionbreak.json'
 import mapData from '../../../data/map.json'
-import version from '../../../data/gamesets/fissionbreak/versions/0.1.1.json'
+import version from '../../../data/gamesets/fissionbreak/versions/0.1.2.json'
 import {
   findGameSet, gameSets, generatorsOf, materialsOf, propertyDefOf, registerGameSet, SYMBOLS, typeDefOf, type GameSet, type TypeDef,
 } from './gameSets.ts'

@@ -82,7 +82,9 @@
     { "name": "temperature", "label": "Temperature", "group": "describing", "material": true, "value": { "type": "text", "max": 40 }, "acts": "describes", "stack": "top",
       "help": "Shown only." },
     { "name": "sound", "label": "Sound", "group": "describing", "material": true, "value": { "type": "text", "max": 40 }, "acts": "describes", "stack": "top",
-      "help": "Shown only." }
+      "help": "Shown only." },
+    { "name": "audio-file", "label": "Audio", "group": "describing", "value": { "type": "audio", "max": 500 }, "acts": "describes", "stack": "top",
+      "help": "A link to an audio file (https) that goes with this layer. You can play it here. Players don't hear it or receive the link yet." }
   ],
   "materials": {
     "sand": { "ground": { "difficult": true } },

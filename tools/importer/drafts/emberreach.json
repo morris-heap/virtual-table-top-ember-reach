@@ -1,28 +1,10 @@
 {
   "gameSet": "emberreach",
-  "version": "0.35.2",
+  "version": "0.35.3",
   "notes": [
     {
-      "about": [
-        "section.map",
-        "section.character",
-        "section.adventure",
-        "section.sheet",
-        "section.screen",
-        "section.roller",
-        "section.about",
-        "section.library",
-        "section.migrations",
-        "section.tokens",
-        "section.combat"
-      ],
-      "text": "The character sheet, chips, map pieces, foes and everything else the game runs on are now part of its version. They play as before."
-    },
-    {
-      "about": [
-        "section.tokens"
-      ],
-      "text": "The GM now starts an adventure with one Dread chip for every two characters at the table, rounded up. A player with no character no longer counts."
+      "about": ["map.audio-file"],
+      "text": "Anything on a map can have an Audio property: a link to an audio file, which its author can play in the map editor."
     }
   ],
   "playedFrom": ["adventure"],

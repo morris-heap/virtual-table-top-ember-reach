@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { gameSetOf, materialOf, materialsOf, type MapModifier } from '../engine/gameSets.ts'
 import {
-  chainOf, effectiveCovers, footprint, isPatrol, KIND_LABELS, linkPortals, MAP_LIMITS, materialIdOf, objectLabel, patrolOf, picksMaterial,
+  chainOf, effectiveCovers, footprint, isAudioLink, isPatrol, KIND_LABELS, linkPortals, MAP_LIMITS, materialIdOf, objectLabel, patrolOf, picksMaterial,
   propertyAllowed, propertyDef, setPatrol, sourcedProps, STATIC_SIZES, typeDef, typesOfKind, variantLabel, variantSetOf,
   type MapDoc, type MapObject, type PropertyDef, type PropScalar, type PropValue, type ValueSpec,
 } from '../engine/mapModel.ts'
@@ -76,7 +76,7 @@ function blank(spec: ValueSpec): PropValue {
   switch (spec.type) {
     case 'flag': return true
     case 'number': return Math.max(spec.min ?? 0, Math.min(spec.max ?? 12, 12))
-    case 'text': return ''
+    case 'text': case 'audio': return ''
     case 'enum': return spec.options?.[0] ?? ''
     case 'object': {
       const out: Record<string, PropScalar> = {}
@@ -84,6 +84,24 @@ function blank(spec: ValueSpec): PropValue {
       return out
     }
   }
+}
+
+/** An audio link and a player for it (VTTER-290). Nothing is fetched from the link until the author presses play. */
+function AudioInput({ value, max, label, onChange }: { value: string; max: number | undefined; label: string; onChange(v: string): void }) {
+  const [failed, setFailed] = useState('')
+  const link = value.trim()
+  return (
+    <>
+      <label className="field">
+        <span>{label} (link to an audio file)</span>
+        <input type="url" value={value} maxLength={max} placeholder="https://…/rain.mp3" onChange={e => onChange(e.target.value)} />
+      </label>
+      {isAudioLink(link) && <audio key={link} className="map-audio" aria-label={`Play ${label}`} controls preload="none" src={link} onError={() => setFailed(link)} />}
+      {link !== '' && failed === link && (
+        <p className="notice error" role="alert">This link didn't play. It must go straight to an audio file, such as an .mp3, not to a web page.</p>
+      )}
+    </>
+  )
 }
 
 function ValueInput({ spec, value, label, onChange }: { spec: ValueSpec; value: PropValue | undefined; label: string; onChange(v: PropValue): void }) {
@@ -109,6 +127,8 @@ function ValueInput({ spec, value, label, onChange }: { spec: ValueSpec; value: 
           <input value={typeof value === 'string' ? value : ''} maxLength={spec.max} onChange={e => onChange(e.target.value)} />
         </label>
       )
+    case 'audio':
+      return <AudioInput value={typeof value === 'string' ? value : ''} max={spec.max} label={label} onChange={onChange} />
     case 'enum':
       return (
         <label className="field">

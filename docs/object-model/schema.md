@@ -127,7 +127,8 @@ A table named `areas` is read by every `area`, so it must have the columns `para
 ### Map and Materials
 
 `map` also has a `label`, a `scale`, what slow ground costs (`movement`) and how tokens move (`pieces`).
-`map.properties` lists the map Properties. A Property's `effect` says what the app does with it: `enter-cost` (entering
+`map.properties` lists the map Properties. A Property's `value.type` is `flag`, `number`, `text`, `enum`, `object` or
+`audio` (an https link to an audio file, VTTER-290). A Property's `effect` says what the app does with it: `enter-cost` (entering
 costs its `cost`), `blocks-entry`, `blocks-edge` (its value stops `move`, `sight` or `move+sight`), `stops-sight`,
 `shelter`, `starts-open`, `secret`, `trap`, `lock`, `patrol` or `modifier`; one with no effect is only read by `terrain()`
 (VTTER-133). A `modifier` lists what it changes about whoever is there, in the words of a

@@ -184,6 +184,13 @@ function toCurrentKind(raw: unknown, gameSet: unknown): unknown {
   return migrateFoeRef(o, gameSet)
 }
 
+/** An https link with no sign-in in it (VTTER-290). The app's copy is in app/src/engine/mapModel.ts. */
+function isAudioLink(v: string): boolean {
+  if (!URL.canParse(v)) return false
+  const url = new URL(v)
+  return url.protocol === 'https:' && !url.username && !url.password
+}
+
 function value(spec: ValueSpec, v: unknown, where: string): PropValue {
   switch (spec.type) {
     case 'flag':
@@ -194,6 +201,13 @@ function value(spec: ValueSpec, v: unknown, where: string): PropValue {
     case 'text':
       if (typeof v !== 'string') fail(`${where} must be a string`)
       return text(v, where, { max: spec.max ?? L.textMax })
+    case 'audio': {
+      if (typeof v !== 'string') fail(`${where} must be a string`)
+      const link = text(v, where, { max: spec.max ?? L.textMax })
+      // Blank is a link not filled in yet.
+      if (link && !isAudioLink(link)) fail(`${where} must be a link to an audio file, starting with https://`)
+      return link
+    }
     case 'enum':
       return oneOf(v, where, spec.options ?? [], '') || fail(`${where} must be one of: ${(spec.options ?? []).join(', ')}`)
     case 'object': {
@@ -368,6 +382,10 @@ export function parseMap(body: unknown): MapDraft {
   return draft
 }
 
+/** Whether a kind of value is an audio link, or a group with one in it. */
+const hasAudio = (spec?: ValueSpec): boolean =>
+  spec?.type === 'audio' || Object.values(spec?.fields ?? {}).some(hasAudio)
+
 /** True when an object carries Hidden (a `secret` property), set on it or given by its type. No material may give one. */
 function isHiddenProp(o: MapObject, gameSet: GameSet): boolean {
   const props: Record<string, unknown> = { ...typeOf(gameSet, o.type)?.props, ...o.props }
@@ -385,7 +403,9 @@ function isHiddenProp(o: MapObject, gameSet: GameSet): boolean {
  * - every Entity that can fight (its type says which can't, `combat: false`), because those are shown only where the
  *   party can see them now, and sight is fog of war (VTTER-111). One that can't stays: a deer gives nothing away
  *   (VTTER-207, decision 2026-12-15). With fog of war it is filtered by sight like everything else;
- * - every `note`.
+ * - every `note`;
+ * - every property that is an audio link: a player receives one only once the GM plays it (VTTER-283), which isn't
+ *   built, and a file's name can give a scene away (VTTER-290).
  * Links to removed objects are dropped. No remaining object sits on a removed one, because a removed
  * object takes everything layered on it with it.
  * `GET /games/:id/stage/map` serves it to every member but the GM (VTTER-222).
@@ -414,6 +434,10 @@ export function playerViewOfMap<T extends MapDraft>(map: T): T {
       const out: MapObject = { ...rest }
       if (links) out.links = links
       if (!links?.length) delete out.links
+      if (out.props) {
+        out.props = Object.fromEntries(Object.entries(out.props).filter(([name]) => !hasAudio(propertyOf(gameSet, name)?.value)))
+        if (!Object.keys(out.props).length) delete out.props
+      }
       return out
     })
   return { ...map, objects }

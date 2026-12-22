@@ -123,6 +123,7 @@ GM-only objects still act. A hidden trap fires on a hero who hasn't spotted it. 
 | `gravity` | text (*low*, *none*, *crushing*) | From Heath's list. Shown to the GM; no rule |
 | `temperature` | text or a number | From VTTER-84. Shown only |
 | `sound` | text (*echoing*, *muffled*) | From VTTER-84. Shown only. A later Stealth or Notice rule could use it |
+| `audio-file` (Audio) | an `https` link to an audio file, up to 500 characters | VTTER-290. Its value has the type `audio`. The author plays it in the editor. A player never receives the link until playing it at the table is built (VTTER-283). Both GameSets have it. Unlike `sound`, which is words |
 | `object-height` (Height) | feet, 1–1000 | VTTER-207. How tall a thing is (a giant tree). Shown only; fog of war may use it for sight. Not the map grid's `height` above |
 
 ## Where each kind gets its properties
@@ -135,7 +136,7 @@ GM-only objects still act. A hidden trap fires on a hero who hasn't spotted it. 
 | Portal | `covers`, `hidden` (a secret door), `hazard` (a trapped door), `blocks` while shut, `open` (starts open) |
 | Static Object | `use`, `cover`, `impassable`, `blocks-sight`, `hidden`, `hazard`, `open` (a Chest). The trap types (Pressure plate, Spike pit, Snare, Dart trap, Falling block) bring `hazard` and `hidden` |
 
-**What a player receives** (`playerViewOfMap`, the API): no GM-only object, no Entity, no note, and **no Hidden object**
+**What a player receives** (`playerViewOfMap`, the API): no GM-only object, no Entity, no note, no audio link, and **no Hidden object**
 (its own `hidden` or its type's, such as a trap or a secret door), nor anything layered on one. Spotting is table
 state (VTTER-87); until it exists, a Hidden object never reaches a player.
 | Entity | none from this catalog. An Entity has its own sheet or stat block, plus `sight` (zones) for fog of war |
