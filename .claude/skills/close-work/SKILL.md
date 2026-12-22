@@ -95,7 +95,7 @@ AC       3/3 met  (or which aren't)
 Commit   "VTTER-<n>: <imperative subject>"  — files: …
 Leave out  <files and why>, or none
 PR       new: "VTTER-<n>: <subject>" → main   (or: update #12)
-Worktree remove after push  (the branch stays on GitHub; /start-work VTTER-<n> resumes it)
+Worktree remove after push  (the branch stays on GitHub until the merge; /start-work VTTER-<n> resumes it)
 ```
 
 Then wait for approval. If anything failed (a check, the ripple check, an unmet criterion), say so at the top,
@@ -126,15 +126,33 @@ Report the commit, the PR link, the Jira status, and whether the worktree was re
 
 ## 4. Tidy mode (PR already merged)
 
-No plan is needed beyond one line, because nothing here can lose work: the branch is merged.
+No plan is needed beyond one line, because nothing here can lose work: the branch is merged. Running tidy mode is the
+approval to delete that one branch, here and on GitHub.
 
 1. If the worktree still exists: `ExitWorktree(action="keep")` if you're inside it, then `git -C "$MAIN" worktree remove "$WT"`.
    If it refuses because of uncommitted changes, show them and ask. They exist nowhere else.
 2. `git -C "$MAIN" branch -d "$BRANCH"`. A squash merge makes `-d` refuse. Then check that the PR is merged
    (`gh pr view --json state`), and only then use `-D`.
-3. `git -C "$MAIN" fetch --prune origin`, and `git -C "$MAIN" worktree prune`.
-4. Move the Jira item to **Done** (`targetStatus: {name: "Done"}`) if it isn't already, and add a comment with the merged PR link.
-5. Mention the deploy: `gh run list --branch main --limit 3`. Report it if a run failed. Don't fix it here.
-6. **Prompt the user to run `/clear`.** End the report with one line, for example "VTTER-<n> is done: run `/clear`
+3. **Delete the branch on GitHub**, if it's still there. Only when its tip is the commit that was merged:
+   ```bash
+   TIP=$(gh pr view <n> --json state,headRefOid --jq 'select(.state == "MERGED") | .headRefOid')
+   git -C "$MAIN" ls-remote --heads origin "refs/heads/$BRANCH"     # nothing: already deleted, so go to step 4
+   git -C "$MAIN" push --force-with-lease="refs/heads/$BRANCH:$TIP" origin ":refs/heads/$BRANCH"
+   ```
+   If `TIP` is empty, the PR isn't merged, so don't run the push. If the push is refused, the branch has commits that never
+   reached `main`: show them and ask.
+4. `git -C "$MAIN" fetch --prune origin`, and `git -C "$MAIN" worktree prune`.
+5. **Look for other merged branches left on GitHub.** This lists those whose tip is exactly what was merged:
+   ```bash
+   comm -12 <(git -C "$MAIN" ls-remote --heads origin | sort) \
+     <(gh pr list --state merged --limit 500 --json headRefName,headRefOid \
+       --jq '.[] | "\(.headRefOid)\trefs/heads/\(.headRefName)"' | sort -u)
+   ```
+   Drop any branch that an open PR comes from or merges into (`gh pr list --json headRefName,baseRefName`). List the rest
+   in the report and ask once whether to delete them, with the same push as step 3. Never delete them unasked: they belong
+   to other work.
+6. Move the Jira item to **Done** (`targetStatus: {name: "Done"}`) if it isn't already, and add a comment with the merged PR link.
+7. Mention the deploy: `gh run list --branch main --limit 3`. Report it if a run failed. Don't fix it here.
+8. **Prompt the user to run `/clear`.** End the report with one line, for example "VTTER-<n> is done: run `/clear`
    before the next ticket." Say it only here, once the PR is merged and the item is Done, not after In Review.
    You can't run `/clear` yourself.
