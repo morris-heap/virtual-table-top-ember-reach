@@ -29,18 +29,15 @@ function toBlob(canvas: HTMLCanvasElement, type: string, quality: number) {
   return new Promise<Blob | null>(resolve => canvas.toBlob(resolve, type, quality))
 }
 
-/** Crops to the portrait frame, scales down, and encodes as WebP (JPEG where the browser cannot) under the size limit. */
-export async function resizePortrait(file: File): Promise<Blob> {
+/** Opens a chosen image, or says what is wrong with it. */
+export async function openImage(file: File): Promise<ImageBitmap> {
   const bad = portraitFileError(file)
   if (bad) throw new ApiError(bad, 400)
-  let bitmap: ImageBitmap
-  try { bitmap = await createImageBitmap(file) } catch { throw new ApiError('That file is not an image this browser can open.', 400) }
-  const canvas = document.createElement('canvas')
-  canvas.width = P.width
-  canvas.height = P.height
-  const crop = coverCrop(bitmap.width, bitmap.height, P.width, P.height)
-  canvas.getContext('2d')!.drawImage(bitmap, crop.x, crop.y, crop.w, crop.h, 0, 0, P.width, P.height)
-  bitmap.close()
+  try { return await createImageBitmap(file) } catch { throw new ApiError('That file is not an image this browser can open.', 400) }
+}
+
+/** Encodes as WebP (JPEG where the browser cannot) at the best quality under the size limit, or null when none fits. */
+export async function encodeImage(canvas: HTMLCanvasElement): Promise<Blob | null> {
   for (const type of P.contentTypes) {
     for (const quality of [0.9, 0.8, 0.7, 0.55, 0.4]) {
       const blob = await toBlob(canvas, type, quality)
@@ -48,13 +45,33 @@ export async function resizePortrait(file: File): Promise<Blob> {
       if (blob.size <= P.maxBytes) return blob
     }
   }
-  throw new ApiError('That image could not be made small enough. Try a simpler one.', 400)
+  return null
+}
+
+export const tooDetailed = () => new ApiError('That image could not be made small enough. Try a simpler one.', 400)
+
+/** Crops to the portrait frame, scales down, and encodes under the size limit. */
+export async function resizePortrait(file: File): Promise<Blob> {
+  const bitmap = await openImage(file)
+  const canvas = document.createElement('canvas')
+  canvas.width = P.width
+  canvas.height = P.height
+  const crop = coverCrop(bitmap.width, bitmap.height, P.width, P.height)
+  canvas.getContext('2d')!.drawImage(bitmap, crop.x, crop.y, crop.w, crop.h, 0, 0, P.width, P.height)
+  bitmap.close()
+  const blob = await encodeImage(canvas)
+  if (!blob) throw tooDetailed()
+  return blob
 }
 
 /** Shrinks an image and sends it to the store, through the signed URL the API gives for it at `path`. */
 async function send(path: string, file: File): Promise<void> {
   const image = await resizePortrait(file)
-  const signed = await call<Upload>('POST', path, { contentType: image.type, size: image.size })
+  await putImage(await call<Upload>('POST', path, { contentType: image.type, size: image.size }), image)
+}
+
+/** Sends an image to the store, through the signed URL the API gave for it. */
+export async function putImage(signed: Upload, image: Blob): Promise<void> {
   let res: Response
   // The browser sets Content-Length itself, from the body.
   try { res = await fetch(signed.url, { method: 'PUT', headers: { 'Content-Type': image.type }, body: image }) }
@@ -62,7 +79,7 @@ async function send(path: string, file: File): Promise<void> {
   if (!res.ok) throw new ApiError(`The image was not saved (${res.status}). Try again.`, res.status)
 }
 
-interface Upload { url: string; headers: Record<string, string> }
+export interface Upload { url: string; headers: Record<string, string> }
 
 export const portraitApi = {
   /** A signed read URL, or null when the character has no portrait. */

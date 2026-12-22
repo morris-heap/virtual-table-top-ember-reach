@@ -1,9 +1,10 @@
 // HTTP routing and validation for the Emberreach API. Pure: storage is injected, so it's unit-testable.
 
-import { parseAdventure, playerViewOfAdventure, stageMapId, type AdventureDraft, type AdventureRecord, type AdventureSummary, type Scene } from './adventure.ts'
+import { parseAdventure, parseImageName, playerViewOfAdventure, stageImageIds, stageMapId, type AdventureDraft, type AdventureImage, type AdventureRecord, type AdventureSummary, type Scene } from './adventure.ts'
 import { builtInSummary, findBuiltIn, fullBuiltIn, listBuiltIns } from './built-in.ts'
 import { castOf, droppedCast, isCastList, refKey, type CastRef } from './cast.ts'
-import { builtInPortrait, personKey, type GameAdventure } from './cast-portrait.ts'
+import { builtInImage, builtInPortrait, personKey, type GameAdventure } from './cast-portrait.ts'
+import adventureData from '../../data/adventure.json'
 import gameData from '../../data/game.json'
 import { isMessageId, parseMessage, toMessageView, type ChatMessageRecord } from './chat.ts'
 import { KEPT_THROWS, throwDice, throwLine, throwsView } from './free-throws.ts'
@@ -106,6 +107,9 @@ export interface AdventureStore {
   delete(ownerId: string, id: string): Promise<boolean>
   /** Titles of the owner's adventures with a scene whose stage shows this map (VTTER-222), so the map can't be deleted. */
   usingMap(ownerId: string, mapId: string): Promise<string[]>
+  /** Adds an image to an adventure (VTTER-223). False when it is gone or already has `max` of them: nothing is written. */
+  addImage(ownerId: string, id: string, image: AdventureImage, max: number): Promise<boolean>
+  removeImage(ownerId: string, id: string, imageId: string): Promise<void>
 }
 
 /**
@@ -398,12 +402,50 @@ async function castRoute(req: Request, parts: string[], owner: string, deps: Dep
   }, 200, cors)
 }
 
-/** The images of NPCs and foes that are gone go too. The save or delete already happened, so a failure never undoes it. */
-async function dropCast(work: () => Promise<void>) {
+/**
+ * `/adventures/:id/images` and `/adventures/:id/images/:imageId` (VTTER-223, ADR 0024): the images the author may put on
+ * their scenes' stages. The adventure is read under the caller's own id, so anyone else's is a 404. The API makes the id, and
+ * the key is built from the token's `sub`. An image is on the record before its upload is signed, which is what holds an
+ * adventure to its limit.
+ */
+async function adventureImagesRoute(req: Request, parts: string[], owner: string, deps: Deps, cors: Record<string, string>): Promise<Response> {
+  const id = parts[1].toLowerCase()
+  if (!UUID.test(id)) throw new HttpError(400, 'Adventure id must be a UUID')
+  const adventure = await deps.adventures.get(owner, id)
+  if (!adventure) throw new HttpError(404, 'Adventure not found')
+  const images = adventure.images ?? []
+  if (parts.length === 4) {
+    if (req.method !== 'DELETE') throw new HttpError(405, 'Method not allowed')
+    const image = images.find(x => x.id === parts[3])
+    if (!image) throw new HttpError(404, 'Image not found')
+    const usedBy = adventure.scenes.filter(s => stageImageIds(s).includes(image.id))
+    if (usedBy.length) throw new HttpError(409, `The stage shows this image in ${usedBy.map(s => `"${s.title}"`).join(', ')}. Take it off there and save first.`)
+    await deps.adventures.removeImage(owner, id, image.id)
+    await dropImages(() => deps.portraits.imageDelete(owner, id, image.id))
+    return json(null, 204, cors)
+  }
+  if (req.method === 'GET') {
+    const urls = await deps.portraits.imageUrls(owner, id, images.map(x => x.id))
+    return json({ images: images.map(x => ({ id: x.id, name: x.name, ...(urls[x.id] ? { url: urls[x.id] } : {}) })), expiresIn: PORTRAIT.urlSeconds }, 200, cors)
+  }
+  if (req.method !== 'POST') throw new HttpError(405, 'Method not allowed')
+  const body = await readJson(req)
+  const upload = parsePortraitUpload(body)
+  const image = { id: `img-${crypto.randomUUID().slice(0, 13)}`, name: parseImageName(body) }
+  const { maxImages } = adventureData.limits
+  if (!(await deps.adventures.addImage(owner, id, image, maxImages))) throw new HttpError(409, `An adventure holds up to ${maxImages} images. Remove one first.`)
+  return json({
+    image, url: await deps.portraits.imageUploadUrl(owner, id, image.id, upload), method: 'PUT', expiresIn: PORTRAIT.urlSeconds,
+    headers: { 'Content-Type': upload.contentType, 'Content-Length': String(upload.size) },
+  }, 200, cors)
+}
+
+/** The images of what is gone go too. The save or delete already happened, so a failure never undoes it. */
+async function dropImages(work: () => Promise<void>) {
   try {
     await work()
   } catch (err) {
-    console.error('Removing portraits failed', err)
+    console.error('Removing images failed', err)
   }
 }
 
@@ -799,6 +841,7 @@ async function liveView(state: LiveState, game: GameRecord, characters: TableCha
   const on = await stagePieces(state, game, characters, deps)
   // The fight under way, as this member may see it (VTTER-36); with none, what the GM may start one with.
   const fight = fightViewFor(gs, state, userId, gm)
+  const { slides } = state.stage
   const fightSetup = !fight && gm ? fightSetupView(gs, await gameCast(game, deps), state.stage.sceneId) : null
   // The NPCs in the scene that this member may see (VTTER-224). Only the GM's have the adventure's id and who is still hidden.
   const people = (await scenePeople(state, game, gm, deps)).map(p => ({ key: p.key, name: p.name, ...(gm ? { personId: p.personId, shown: p.shown } : {}) }))
@@ -814,10 +857,11 @@ async function liveView(state: LiveState, game: GameRecord, characters: TableCha
     gameSet: gs,
     table: pick(state.table, def.table),
     canSetTable: gm,
-    // The GM sees which scene and map are up; a player only learns whether there is a map to open (VTTER-222).
+    // The GM sees which scene and map are up; a player only learns whether there is a map to open (VTTER-222), or an image
+    // the GM has shown, never that one waits or how many slides there are (VTTER-223).
     stage: gm
-      ? { map: state.stage.mapId !== null, rev: state.stage.rev, sceneId: state.stage.sceneId, mapId: state.stage.mapId }
-      : { map: state.stage.mapId !== null, rev: state.stage.rev },
+      ? { map: state.stage.mapId !== null, rev: state.stage.rev, sceneId: state.stage.sceneId, mapId: state.stage.mapId, ...(slides ? { image: true, slides: { count: slides.ids.length, at: slides.at, shown: slides.shown } } : {}) }
+      : { map: state.stage.mapId !== null, rev: state.stage.rev, ...(slides?.shown ? { image: true } : {}) },
     characters: characters.map(h => ({
       characterId: h.characterId,
       canEdit: gm || h.memberId === userId,
@@ -847,6 +891,13 @@ async function checkStageMaps(draft: AdventureDraft, owner: string, deps: Deps) 
   if (other) throw new ValidationError(`The map for scene "${other.title}" is for a different game than this adventure`)
 }
 
+/** Every image a scene puts on the stage must be one uploaded to this adventure (VTTER-223). */
+function checkStageImages(draft: AdventureDraft, had: AdventureRecord | null) {
+  const mine = new Set((had?.images ?? []).map(x => x.id))
+  const missing = draft.scenes.find(sc => stageImageIds(sc).some(id => !mine.has(id)))
+  if (missing) throw new ValidationError(`An image for scene "${missing.title}" was not found. Pick one of this adventure's images.`)
+}
+
 /** The scenes of a Game's adventure: the GM's own (read from the GM's partition) or a built-in. */
 async function gameScenes(game: GameRecord, deps: Deps): Promise<Scene[]> {
   if (game.adventure.source === 'own') return (await deps.adventures.get(game.ownerId, game.adventure.id))?.scenes ?? []
@@ -854,17 +905,19 @@ async function gameScenes(game: GameRecord, deps: Deps): Promise<Scene[]> {
 }
 
 /**
- * The stage after a GM's change (VTTER-222). Moving to a scene puts up that scene's stage map, or clears the stage if it
- * has none; a map named outright must be one of the GM's own, and is the GM's choice off-script.
+ * The stage after a GM's change (VTTER-222). Moving to a scene puts up that scene's stage map, or its image or slides ready
+ * for the GM to show (VTTER-223; a solo player has nobody to keep them from), or clears the stage if it has none; a map named outright must be one of the GM's own, and is the GM's choice off-script.
  */
 async function nextStage(change: Extract<LiveChangeRequest, { kind: 'stage' }>, game: GameRecord, deps: Deps): Promise<Omit<Stage, 'rev'>> {
   let sceneMap: string | null = null
+  let ids: string[] = []
   if (change.sceneId !== null) {
     const scene = (await gameScenes(game, deps)).find(sc => sc.id === change.sceneId)
     if (!scene) throw new ValidationError("That scene isn't in this Game's adventure")
     sceneMap = stageMapId(scene)
+    ids = stageImageIds(scene)
   }
-  if (change.mapId === undefined) return { sceneId: change.sceneId, mapId: sceneMap }
+  if (change.mapId === undefined) return { sceneId: change.sceneId, mapId: sceneMap, ...(ids.length ? { slides: { ids, at: 0, shown: game.solo } } : {}) }
   if (change.mapId !== null) {
     const map = (await deps.maps.list(game.ownerId)).find(m => m.id === change.mapId)
     if (!map) throw new ValidationError('That map was not found')
@@ -900,6 +953,22 @@ async function stageMapRoute(req: Request, game: GameRecord, owner: string, deps
   const map = mapId ? await deps.maps.get(game.ownerId, mapId) : null
   if (!map) throw new HttpError(404, 'There is no map on the stage')
   return json(game.ownerId === owner ? map : playerViewOfMap(map), 200, cors)
+}
+
+/**
+ * `GET /games/:id/stage/image` (VTTER-223, ADR 0024): a link to the image on the stage. The caller is already a member
+ * (checked through the member pointer). The GM gets the one that is up; every other member only once the GM has shown it,
+ * and until then the same 404 as with none, so nobody learns there is one, or how many slides there are.
+ */
+async function stageImageRoute(req: Request, game: GameRecord, owner: string, deps: Deps, cors: Record<string, string>): Promise<Response> {
+  if (req.method !== 'GET') throw new HttpError(405, 'Method not allowed')
+  const slides = (deps.live ? await deps.live.store.get(game.ownerId, game.id) : null)?.stage?.slides
+  const id = slides && (slides.shown || game.ownerId === owner) ? slides.ids[slides.at] : undefined
+  const found = id === undefined ? null : await gameAdventure(game, deps)
+  const url = id === undefined || !found ? null
+    : found.source === 'builtin' ? builtInImage(found.adventure, id) : (await deps.portraits.imageUrls(game.ownerId, found.adventure.id, [id]))[id]
+  if (!url) throw new HttpError(404, 'There is no image on the stage')
+  return json({ url, expiresIn: PORTRAIT.urlSeconds }, 200, cors)
 }
 
 /**
@@ -943,6 +1012,8 @@ async function liveRoute(req: Request, game: GameRecord, sub: 'ticket' | 'end' |
   // The same, for the GM's log alone.
   let gmEvents: string[] = []
   let fightWhat: string | undefined
+  /** Only the GM can see that anything changed, so the table's last change stays what it was. */
+  let unseen = false
   if (change.kind === 'fight') {
     try {
       const out = runFightChange(change.fight, {
@@ -1000,6 +1071,16 @@ async function liveRoute(req: Request, game: GameRecord, sub: 'ticket' | 'end' |
     if (!(await scenePeople(current, game, true, deps)).some(p => p.personId === change.personId)) throw new ValidationError("They aren't in the current scene")
     const others = (current.stage.npcs ?? []).filter(n => n !== change.personId)
     next.stage = { ...current.stage, npcs: change.shown ? [...others, change.personId] : others }
+  } else if (change.kind === 'slide') {
+    if (!gm) throw new HttpError(403, 'Only the Game Master changes the stage')
+    const { slides } = current.stage
+    if (!slides) throw new ValidationError('There is no image on the stage')
+    const at = change.at ?? slides.at
+    if (at >= slides.ids.length) throw new ValidationError('There is no such slide')
+    const shown = change.shown ?? slides.shown
+    // What the players see is new, so every page reads it again. The GM looking ahead changes nothing for them, and says nothing.
+    next.stage = { ...current.stage, slides: { ...slides, at, shown }, ...(shown ? { rev: current.rev + 1 } : {}) }
+    unseen = !shown && !slides.shown
   } else if (change.kind === 'move' || change.kind === 'show' || change.kind === 'mark') {
     const on = await stagePieces(current, game, characters, deps)
     if (!on) throw new ValidationError('There is no map with tokens on the stage')
@@ -1078,7 +1159,7 @@ async function liveRoute(req: Request, game: GameRecord, sub: 'ticket' | 'end' |
   const me = await deps.profiles.getOrCreate(owner)
   const at = new Date().toISOString()
   next.rev = current.rev + 1
-  next.lastChange = { playerId: me.playerId, what: fightWhat ?? tokenLine ?? describeChange(change, characterName, gameSetOfGame(game)), at }
+  if (!unseen) next.lastChange = { playerId: me.playerId, what: fightWhat ?? tokenLine ?? describeChange(change, characterName, gameSetOfGame(game)), at }
   next.updatedAt = at
   if (!(await live.store.save(game.ownerId, game.id, next))) {
     // Someone else's change landed between our read and our write. Show them the state as it is now.
@@ -1241,6 +1322,13 @@ async function gamesRoute(req: Request, parts: string[], owner: string, deps: De
     const game = await games.getForMember(owner, id)
     if (!game) throw new HttpError(404, 'Game not found')
     return await stageMapRoute(req, game, owner, deps, cors)
+  }
+
+  // /games/:id/stage/image — the image on the stage (VTTER-223). Members only, checked first; a player's only once it is shown.
+  if (parts[2] === 'stage' && parts[3] === 'image' && parts.length === 4) {
+    const game = await games.getForMember(owner, id)
+    if (!game) throw new HttpError(404, 'Game not found')
+    return await stageImageRoute(req, game, owner, deps, cors)
   }
 
   // /games/:id/portraits — the NPCs and foes the caller can see (VTTER-224). Members only, checked first.
@@ -1449,7 +1537,8 @@ async function friendsRoute(req: Request, parts: string[], owner: string, deps: 
   const adventure = await deps.adventures.get(target, id)
   if (!adventure || adventure.visibility !== 'friends') throw new HttpError(404, 'Not found')
   // The record carries its owner's Cognito id; it must never leave the API.
-  const { ownerId: _o, ...shared } = adventure
+  // The names of its images are for the author (VTTER-223).
+  const { ownerId: _o, images: _i, ...shared } = adventure
   return json(shared, 200, cors)
 }
 
@@ -1635,14 +1724,16 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
 
     const resource = parts[0]
     const maxParts = resource === 'built-ins' ? 2 : resource === 'profile' || resource === 'portraits' || resource === 'presence' || resource === 'players' ? 1 : resource === 'games' || resource === 'friends' ? 4 : resource === 'characters' ? 3 : resource === 'adventures' ? 5 : 2
-    // /adventures/:id/portraits and /adventures/:id/portraits/:list/:entryId (VTTER-224) are the only longer adventure routes.
+    // The longer adventure routes are /adventures/:id/portraits, /adventures/:id/portraits/:list/:entryId (VTTER-224),
+    // /adventures/:id/images and /adventures/:id/images/:imageId (VTTER-223).
     const cast = resource === 'adventures' && parts[2] === 'portraits' && (parts.length === 3 || (parts.length === 5 && isCastList(parts[3])))
+    const images = resource === 'adventures' && parts[2] === 'images' && (parts.length === 3 || parts.length === 4)
     // Three parts is only ever /games/:id/character (VTTER-77), /games/:id/presence, /games/:id/live (VTTER-87),
     // /characters/:id/portrait (VTTER-55) or /friends/:playerId/adventures (VTTER-73) or /friends/:playerId/sagas (VTTER-236) or /friends/:playerId/mythos (VTTER-239); gamesRoute and friendsRoute
     // reject any other segment.
     if (!['characters', 'profile', 'adventures', 'sagas', 'mythos', 'built-ins', 'maps', 'games', 'friends', 'portraits', 'presence', 'players'].includes(resource) || parts.length > maxParts
-      || (parts.length > 2 && resource === 'adventures' && !cast)
-      || (parts.length === 3 && !cast && resource !== 'games' && resource !== 'friends' && !(resource === 'characters' && parts[2] === 'portrait'))) {
+      || (parts.length > 2 && resource === 'adventures' && !cast && !images)
+      || (parts.length === 3 && !cast && !images && resource !== 'games' && resource !== 'friends' && !(resource === 'characters' && parts[2] === 'portrait'))) {
       throw new HttpError(404, 'Not found')
     }
     const owner = await ownerOf(req, deps.verifyToken)
@@ -1663,6 +1754,7 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
     if (resource === 'sagas') return await sagasRoute(req, parts, owner, deps, cors)
     if (resource === 'mythos') return await mythosRoute(req, parts, owner, deps, cors)
     if (cast) return await castRoute(req, parts, owner, deps, cors)
+    if (images) return await adventureImagesRoute(req, parts, owner, deps, cors)
 
     if (parts.length === 1) {
       if (req.method !== 'GET') throw new HttpError(405, 'Method not allowed')
@@ -1719,14 +1811,18 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
         const had = await deps.adventures.get(owner, id)
         if (had && gameSetOfAdventure(had) !== draft.gameSet) throw new ValidationError("An adventure's game can't be changed")
         await checkStageMaps(draft, owner, deps)
+        checkStageImages(draft, had)
         const saved = await deps.adventures.save(owner, id, draft)
         const gone = had ? droppedCast(had, draft) : []
-        if (gone.length) await dropCast(() => deps.portraits.castDelete(owner, id, gone))
+        if (gone.length) await dropImages(() => deps.portraits.castDelete(owner, id, gone))
         return saved
       },
       remove: async () => {
         const removed = await deps.adventures.delete(owner, id)
-        if (removed) await dropCast(() => deps.portraits.castClear(owner, id))
+        if (removed) {
+          await dropImages(() => deps.portraits.castClear(owner, id))
+          await dropImages(() => deps.portraits.imageClear(owner, id))
+        }
         return removed
       },
     })

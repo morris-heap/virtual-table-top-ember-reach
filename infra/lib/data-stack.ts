@@ -68,6 +68,7 @@ export class DataStack extends Stack {
     // Character portraits (VTTER-55): objects are `<ownerId>/<characterId>`. Nothing is public: the API signs
     // short-lived URLs, and only for the signed-in owner of the character. NPC and foe portraits (VTTER-224, ADR 0022) are
     // under `cast/`, by a one-way digest, signed for their author and for players at the table who can see them.
+    // An adventure's scene images (VTTER-223, ADR 0024) are the same way under `scene/`.
     new Bucket(this, 'Portraits', {
       bucketName: PORTRAIT_BUCKET_NAME,
       blockPublicAccess: BlockPublicAccess.BLOCK_ALL,

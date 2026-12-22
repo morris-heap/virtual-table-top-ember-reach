@@ -106,3 +106,20 @@ describe('withChanges and the stage (VTTER-222)', () => {
     expect(withChanges(view, [{ stage: { sceneId: null, mapId: null } }]).stage).toMatchObject({ sceneId: null, mapId: null, map: false })
   })
 })
+
+describe("withChanges and the scene's images (VTTER-223)", () => {
+  const slides = { count: 3, at: 0, shown: true }
+  const view: LiveView = { rev: 3, gameSet: 'emberreach', table: {}, canSetTable: true, stage: { map: false, rev: 2, sceneId: 'a', mapId: null, image: true, slides }, characters: [], lastChange: null }
+
+  it('shows a step, or hiding it, at once', () => {
+    expect(withChanges(view, [{ slide: { at: 1 } }, { slide: { shown: false } }]).stage.slides).toEqual({ count: 3, at: 1, shown: false })
+  })
+
+  it('takes the images down with another scene or map, and leaves the next to the API', () => {
+    for (const stage of [{ sceneId: 'b' }, { sceneId: 'a', mapId: 'm1' }]) {
+      const next = withChanges(view, [{ stage }]).stage
+      expect(next).not.toHaveProperty('slides')
+      expect(next).not.toHaveProperty('image')
+    }
+  })
+})

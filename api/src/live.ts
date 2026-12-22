@@ -6,6 +6,7 @@
 // older number is refused, so two people at the table can never overwrite each other unseen (ADR 0014, point 10).
 import { parseFightBody, type Fight, type FightBody } from './fight.ts'
 import { parseDice, type DiceRequest, type FreeThrow } from './free-throws.ts'
+import adventureData from '../../data/adventure.json'
 import gameData from '../../data/game.json'
 import mapData from '../../data/map.json'
 import {
@@ -49,7 +50,11 @@ export interface Stage {
   rev: number
   /** NPCs of this scene the GM has shown to the players, by id (VTTER-224). Moving to another scene starts with none. */
   npcs?: string[]
+  /** The scene's image or slide deck (VTTER-223), while it is what the stage holds. */
+  slides?: Slides
 }
+/** The images the GM may show, as the scene had them when the GM moved there: which one is up, and whether players see it. */
+export interface Slides { ids: string[]; at: number; shown: boolean }
 /**
  * What the table knows of one token (VTTER-112): `c:<character id>` or `e:<map object id>`. `at` unset means it is where
  * it starts. An Entity is hidden from players until the GM shows it.
@@ -184,6 +189,8 @@ export type LiveChangeRequest =
   | { rev: number; kind: 'stage'; sceneId: string | null; mapId?: string | null }
   /** Shows an NPC of the current scene to the players, or hides them again (VTTER-224). */
   | { rev: number; kind: 'person'; personId: string; shown: boolean }
+  /** Shows the image on the stage or hides it, or puts up another slide, counted from 0 (VTTER-223). */
+  | { rev: number; kind: 'slide'; at?: number; shown?: boolean }
   | { rev: number; kind: 'tokens'; tokens: TokenAction }
   | { rev: number; kind: 'move'; piece: string; to: number }
   | { rev: number; kind: 'show'; pieces: string[]; shown: boolean }
@@ -219,8 +226,8 @@ export function parseLiveChange(body: unknown, gameSet: string = DEFAULT_GAMESET
   const def = liveDefinition(gameSet)
   const b = obj(body, 'body')
   const rev = int(b.rev, 'rev', 0, Number.MAX_SAFE_INTEGER)
-  const sent = (['table', 'character', 'stage', 'tokens', 'move', 'show', 'mark', 'person', 'fight', 'dice'] as const).filter(k => b[k] !== undefined)
-  if (sent.length !== 1) fail('Send one of table, character, stage or tokens, a move, show or mark, a person to show, a fight change, or dice to throw')
+  const sent = (['table', 'character', 'stage', 'tokens', 'move', 'show', 'mark', 'person', 'slide', 'fight', 'dice'] as const).filter(k => b[k] !== undefined)
+  if (sent.length !== 1) fail('Send one of table, character, stage or tokens, a move, show or mark, a person or slide to show, a fight change, or dice to throw')
   if (sent[0] === 'fight') return { rev, kind: 'fight', fight: parseFightBody(b.fight) }
   if (sent[0] === 'dice') return { rev, kind: 'dice', dice: parseDice(b.dice, gameSet) }
   if (sent[0] === 'table') return { rev, kind: 'table', set: parseSet(obj(b.table, 'table'), def.table, 'table') }
@@ -246,6 +253,16 @@ export function parseLiveChange(body: unknown, gameSet: string = DEFAULT_GAMESET
     if (typeof n.id !== 'string' || !SCENE_ID.test(n.id)) fail('person.id must be an id from the adventure')
     if (typeof n.shown !== 'boolean') fail('person.shown must be true or false')
     return { rev, kind: 'person', personId: n.id as string, shown: n.shown as boolean }
+  }
+  if (sent[0] === 'slide') {
+    const sl = obj(b.slide, 'slide')
+    if (sl.at === undefined && sl.shown === undefined) fail('slide needs at or shown')
+    if (sl.shown !== undefined && typeof sl.shown !== 'boolean') fail('slide.shown must be true or false')
+    return {
+      rev, kind: 'slide',
+      ...(sl.at === undefined ? {} : { at: int(sl.at, 'slide.at', 0, adventureData.limits.maxSlides - 1) }),
+      ...(sl.shown === undefined ? {} : { shown: sl.shown as boolean }),
+    }
   }
   if (sent[0] === 'stage') {
     const st = obj(b.stage, 'stage')
@@ -339,7 +356,7 @@ export function describeChange(change: LiveChangeRequest, characterName?: string
   // A token action's line says what happened, so the handler writes it from the outcome.
   if (change.kind === 'tokens') return characterName ?? ''
   // Never the scene's title or id: every member reads this line.
-  if (change.kind === 'stage') return 'The stage changed'
+  if (change.kind === 'stage' || change.kind === 'slide') return 'The stage changed'
   // Never who: every member reads this line, and an NPC may just have been hidden.
   if (change.kind === 'person') return 'Who is in the scene changed'
   // Never a token's name: every member reads this line, and a token may be hidden from them.
