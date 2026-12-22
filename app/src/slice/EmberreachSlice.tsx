@@ -382,6 +382,7 @@ function describe(entry: LogEntry): string | null {
     case 'note': return entry.text
     case 'action': return `${name(entry.entity)}: ${words(entry.action)}${entry.target ? ` → ${name(entry.target)}` : ''}`
     case 'removed': return `${name(entry.entity)} is out of the fight`
+    case 'returned': return `${name(entry.entity)} is back in the fight`
     case 'over': return 'The fight is over'
     default: return null
   }

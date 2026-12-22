@@ -157,9 +157,36 @@ export function FightMoves({ view, table }: { view: FightView; table: Live }) {
               actions={can.actions.filter(a => a.entity === view.active && !a.anyTime)}
             />
           )}
+          <Attacks view={view} name={name} busy={busy} send={send} />
           <AnyTime view={view} name={name} busy={busy} send={send} />
         </div>
       )}
+    </div>
+  )
+}
+
+/**
+ * The attacks on a character's sheet: the one in hand, and a tap to change to another (VTTER-89). It is whoever's turn it is,
+ * when they are yours, or else your only character.
+ */
+function Attacks({ view, name, busy, send }: { view: FightView; name: (id: string) => string; busy: boolean; send: (f: FightBody) => void }) {
+  const armed = [...new Set(view.attacks.map(a => a.entity))]
+  const who = armed.find(id => id === view.active) ?? (armed.length === 1 ? armed[0] : undefined)
+  const lines = view.attacks.filter(a => a.entity === who)
+  if (!who || !lines.length) return null
+  const warnings = lines.find(a => a.inHand)?.warnings ?? []
+  return (
+    <div className="fight-attacks">
+      <div className="fight-buttons" role="group" aria-label={`${name(who)}'s attacks`}>
+        <span className="muted">{armed.length > 1 ? `${name(who)}, in hand` : 'In hand'}</span>
+        {lines.map(a => (
+          <button key={a.row} type="button" className={`chip${a.inHand ? ' active' : ''}`} aria-pressed={a.inHand} disabled={busy || (!a.inHand && !a.can)}
+            onClick={() => { if (!a.inHand) send({ do: 'act', entity: a.entity, action: a.action, row: a.row }) }}>
+            {a.name || 'Attack'} · {a.hit} · {a.deals}
+          </button>
+        ))}
+      </div>
+      {warnings.map(w => <p key={w} className="cs-warn">{w}</p>)}
     </div>
   )
 }
@@ -281,10 +308,52 @@ function AnyTime({ view, name, busy, send }: { view: FightView; name: (id: strin
   )
 }
 
-/** The GM's hand on the fight: game values the GameSet lets the GM set, and conditions. */
+/** Puts an Entity's value right, such as a foe's after damage went wrong. A fight that ended by mistake goes on (VTTER-89). */
+function Correct({ view, busy, send }: { view: FightView; busy: boolean; send: (f: FightBody) => void }) {
+  const [picked, setPicked] = useState('')
+  const [typed, setTyped] = useState('')
+  const key = (c: FightView['correct'][number]) => `${c.entity} ${c.property}`
+  const current = view.correct.find(c => key(c) === picked)
+  if (!view.correct.length) return null
+  const name = nameIn(view)
+  return (
+    <form className="fight-correct" onSubmit={e => {
+      e.preventDefault()
+      if (current && typed !== '') send({ do: 'correct', entity: current.entity, property: current.property, value: Number(typed) })
+    }}>
+      <label className="field">
+        <span>Correct a value</span>
+        <select value={picked} onChange={e => {
+          setPicked(e.target.value)
+          setTyped(String(view.correct.find(c => key(c) === e.target.value)?.value ?? ''))
+        }}>
+          <option value="">Choose</option>
+          {view.correct.map(c => <option key={key(c)} value={key(c)}>{name(c.entity)}: {c.label} {c.value}/{c.max}</option>)}
+        </select>
+      </label>
+      {current && (
+        <>
+          <label className="field">
+            <span>{current.label} now (0 to {current.max})</span>
+            <input type="number" required min={0} max={current.max} step={1} value={typed} onChange={e => setTyped(e.target.value)} />
+          </label>
+          <button type="submit" className="btn" disabled={busy || typed === ''}>Set {current.label}</button>
+        </>
+      )}
+    </form>
+  )
+}
+
+/** The GM's hand on the fight: game values the GameSet lets the GM set, conditions, and values to put right. */
 function ByHand({ view, busy, send }: { view: FightView; busy: boolean; send: (f: FightBody) => void }) {
   const [entity, setEntity] = useState('')
-  if (view.over) return null
+  // Once it's over, the one thing left to do by hand is to put right what ended it.
+  if (view.over) return !view.correct.length ? null : (
+    <details className="fight-by-hand">
+      <summary>By hand</summary>
+      <Correct view={view} busy={busy} send={send} />
+    </details>
+  )
   const target = view.entities.find(e => e.id === entity && e.inPlay)
   return (
     <details className="fight-by-hand">
@@ -316,6 +385,7 @@ function ByHand({ view, busy, send }: { view: FightView; busy: boolean; send: (f
           </select>
         </label>
       )}
+      <Correct view={view} busy={busy} send={send} />
     </details>
   )
 }

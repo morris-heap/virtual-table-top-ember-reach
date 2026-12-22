@@ -75,6 +75,43 @@ describe('checkCombat', () => {
     })).toEqual([])
   })
 
+  /** Attacks from the sheet, a value to put right and a practice roll, each as this made-up GameSet has them. */
+  const withAttacks = (g: Made) => {
+    Object.assign(g.version.tables, { tools: { properties: { die: { type: 'dice' }, aimMore: { type: 'int' }, hurtMore: { type: 'int' } }, rows: { fist: {}, glove: {}, wrench: {} } } })
+    Object.assign(g.version.tables.crew.properties, { tool: { type: 'reference', table: 'tools' }, kit: { type: 'table', table: 'tools' } })
+    const attacks = {
+      sheet: 'moves', name: 'what', lines: 'kit', held: 'tool', action: 'rally', match: [{ id: 'wrench' }], skip: 'song', default: 'fist',
+      swap: [{ row: 'fist', when: 'nerve > 2', to: 'glove' }],
+      hit: { column: 'aim', label: 'Aim', rules: 'nerve', die: 'd10', into: 'aimMore' },
+      deals: { column: 'hurt', label: 'Harm', rules: 'nerve', dice: ['die'], into: 'hurtMore', extra: 'broken' },
+    }
+    const practice = {
+      action: 'scuttle', dummy: { hull: 9 }, target: { value: 'armour', label: 'Armour', default: 3, min: 1, max: 9 },
+      amounts: [{ value: 'nerve', label: 'Nerve', max: 2 }], choices: [{ label: 'Push', options: [{ label: 'No', set: {} }, { label: 'Yes', set: { broken: true } }] }],
+    }
+    Object.assign(g.combat.characters, { attacks })
+    Object.assign(g.combat, { practice, correct: { drone: [{ value: 'hull', of: 'armour', label: 'Hull' }] } })
+    return { attacks, practice }
+  }
+
+  it('takes attacks from the sheet, values to put right and a practice roll', () => {
+    expect(problems((g) => { withAttacks(g) })).toEqual([])
+  })
+
+  it.each<[string, (a: ReturnType<typeof withAttacks>, g: Made) => void, RegExp]>([
+    ['a row to start from that isn\'t there', ({ attacks }) => { attacks.default = 'spoon' }, /attacks\.default: "spoon" is no row/],
+    ['a swap to a row that isn\'t there', ({ attacks }) => { attacks.swap[0]!.to = 'spoon' }, /swap\.0\.to: "spoon" is no row/],
+    ['a swap whose formula names nothing', ({ attacks }) => { attacks.swap[0]!.when = 'luck > 2' }, /swap\.0\.when/],
+    ['a To hit of several dice', ({ attacks }) => { attacks.hit.die = '2d10' }, /hit\.die: is one die/],
+    ['a number that goes nowhere', ({ attacks }) => { attacks.deals.into = 'ouch' }, /deals\.into/],
+    ['an action the version hasn\'t got', ({ attacks }) => { attacks.action = 'flee' }, /no action "flee"/],
+    ['a practice target the foe hasn\'t got', ({ practice }) => { practice.target.value = 'luck' }, /practice\.target\.value/],
+    ['a made-up foe with a value it can\'t have', ({ practice }) => { Object.assign(practice.dummy, { luck: 1 }) }, /practice\.dummy\.luck/],
+    ['a value to put right that isn\'t there', (_, g) => { Object.assign(g.combat, { correct: { drone: [{ value: 'luck', of: 'hull', label: 'Luck' }] } }) }, /correct/],
+  ])('refuses %s', (_name, change, found) => {
+    expect(problems((g) => change(withAttacks(g), g)).join('\n')).toMatch(found)
+  })
+
   it('passes every shipped GameSet that has fights', () => {
     const sets = (fights as { gameSets: Record<string, { combat: unknown; version: unknown }> }).gameSets
     const all = shipped.gameSets as Record<string, { character?: { live?: { properties?: { id: string }[] }; table?: { properties?: { id: string }[] } } }>

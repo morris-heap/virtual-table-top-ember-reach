@@ -312,6 +312,7 @@ function describe(entry: LogEntry, name: (id: string) => string): string | null 
     case 'action': return `${name(entry.entity)} spends a ${entry.die} on ${ACTION_LABEL[entry.action] ?? entry.action}${entry.row ? ` (${String(weaponRows[entry.row]!.name)})` : ''}${entry.target ? ` at ${name(entry.target)}` : ''}.`
     case 'move': return `${name(entry.entity)} drives to a new hex, facing ${FACING_LABEL[entry.facing]}.`
     case 'removed': return `${name(entry.entity)} is wrecked.`
+    case 'returned': return `${name(entry.entity)} is back in the fight.`
     case 'pass': return `${sideName(entry.side)} passes.`
     case 'over': return entry.winner ? `${sideName(entry.winner)} wins the battle.` : 'The battle ends in a draw.'
   }

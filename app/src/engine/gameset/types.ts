@@ -118,6 +118,7 @@ export type LogEntry =
   | { kind: 'action'; entity: string; action: string; row?: string; target?: string; die?: number }
   | { kind: 'move'; entity: string; from: number; to: number; facing: number }
   | { kind: 'removed'; entity: string }
+  | { kind: 'returned'; entity: string }
   | { kind: 'pass'; side: string }
   | { kind: 'over'; winner: string | null }
 

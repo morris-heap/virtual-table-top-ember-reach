@@ -1,5 +1,5 @@
 // One character's sheet: a read-only View and a guided Edit (VTTER-47, docs/mockups/), with durable autosave.
-import { useState, useSyncExternalStore } from 'react'
+import { lazy, Suspense, useState, useSyncExternalStore } from 'react'
 import { gameSetOfCharacter, parseSheet } from '../../../api/src/sheet.ts'
 import type { Character } from '../api/types.ts'
 import type { Auth } from '../auth/useAuth.ts'
@@ -10,6 +10,9 @@ import { exportCharacter } from './repository.ts'
 import Portrait from './Portrait.tsx'
 import SheetEdit from './SheetEdit.tsx'
 import SheetView from './SheetView.tsx'
+
+// Fetched on the first roll: it brings the table engine and the GameSet's fight rules, which no other sheet page needs.
+const PracticeRoll = lazy(() => import('./PracticeRoll.tsx'))
 
 type Mode = 'view' | 'edit'
 
@@ -71,7 +74,14 @@ function Editor({ character, auth, rules }: { character: Character; auth: Auth; 
     </div>
     {error && <p className="notice error" role="alert">{error}</p>}
     {mode === 'view'
-      ? <SheetView sheet={valid} rules={rules} portrait={<Portrait characterId={character.id} signedIn={signedIn} editable={false} />} />
+      ? <SheetView
+        sheet={valid} rules={rules} portrait={<Portrait characterId={character.id} signedIn={signedIn} editable={false} />}
+        practice={(row, name, close) => (
+          <Suspense fallback={<p className="cs-muted" role="status">Loading the dice…</p>}>
+            <PracticeRoll sheet={valid} gameSet={def.gameSet} row={row} name={name} close={close} />
+          </Suspense>
+        )}
+      />
       : <>
         <header className="cs-header"><p className="eyebrow">Level {draft.level} · {def.summary.map(f => draft[f]).join(' ')}</p><h1>{draft.name || 'Your character'}</h1></header>
         <SheetEdit sheet={draft} rules={rules} change={change} error={message} portrait={<Portrait characterId={character.id} signedIn={signedIn} editable />} />

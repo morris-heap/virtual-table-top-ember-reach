@@ -4,6 +4,8 @@
  * the version it names, and the app's engine (app/src/engine/gameset/fight.ts) reads it with these types. It reads the
  * file with its pointers already read (data/gamesets/fights.json). Nothing here names any one game.
  */
+import { FormulaError, namesIn, parseFormula } from '../rules/formula.ts'
+
 type Obj = Record<string, unknown>
 type Say = (at: string, message: string) => void
 const isObject = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v)
@@ -59,9 +61,48 @@ export interface SetupRule { game: string; label: string; options: Record<string
 export interface ByHandRule { game: string; label: string }
 export interface ShowRule { value: string; of?: string; label: string; column?: string; gmOnly?: boolean }
 
+
+/** One number an attack line writes, such as `1d8 + 2`: the column it is in and the formula for what the rules give. */
+export interface WrittenRule {
+  column: string
+  label: string
+  rules: string
+  /** The weapon column that takes what the sheet adds to the rules' number. */
+  into: string
+}
+/** How each attack a character has written on its sheet becomes a weapon of its own (VTTER-89). */
+export interface AttacksRule {
+  /** The sheet's list of attacks, and the column that names one. */
+  sheet: string
+  name: string
+  /** The Entity's table Property that lists its attacks' rows, and the reference to the one in use. */
+  lines: string
+  held: string
+  /** The action that picks another, offered for each of `lines`. */
+  action: string
+  match: { id: string; examples?: string }[]
+  skip?: string
+  default: string
+  /** Rows a character's own rules put in place of the one matched, such as a fighter whose bare hands hit harder. The first that holds. */
+  swap?: { row: string; when: string; to: string }[]
+  /** `die` is the die the check rolls, so any other is no number the app can read. */
+  hit: WrittenRule & { die: string }
+  /** `dice` are the weapon's dice columns. `extra` is a flag: the rules already roll what is written after a comma. */
+  deals: WrittenRule & { dice: string[]; extra?: string }
+}
+/** An attack tried from the sheet, outside a Game (VTTER-89). */
+export interface PracticeRule {
+  action: string
+  /** The values of the made-up target. */
+  dummy: Record<string, unknown>
+  target: { value: string; label: string; default: number; min: number; max: number }
+  amounts: { value: string; label: string; max: number }[]
+  choices: { label: string; options: { label: string; set: Record<string, unknown> }[] }[]
+}
+
 export interface CombatDef {
   sides: [string, string]
-  characters: { table: string; row: string; fields: Record<string, FieldRule> }
+  characters: { table: string; row: string; fields: Record<string, FieldRule>; attacks?: AttacksRule }
   foes: { table: string; fields: Record<string, FieldRule> }
   mirror: MirrorRule[]
   table: { live: string; game: string }[]
@@ -74,6 +115,9 @@ export interface CombatDef {
   gmActions?: string[]
   setup: SetupRule[]
   byHand: ByHandRule[]
+  /** By Entity table, the values whoever runs the table may put right by hand, from 0 to the value `of`. */
+  correct?: Record<string, { value: string; of: string; label: string }[]>
+  practice?: PracticeRule
   targetRolls?: { game: string; is: string; label: string }
   show: Record<string, ShowRule[]>
   labels: { suits: Record<string, string>; cards?: CardLabels; joker: string; extraTurn: string; draw: string; won: Record<string, string> }
@@ -112,7 +156,7 @@ export function checkCombat(file: unknown, context: CombatContext, say: Say): vo
   const list = (v: unknown, at: string): unknown[] => (Array.isArray(v) ? v : (say(at, 'is a list'), []))
   const text = (v: unknown, at: string) => { if (typeof v !== 'string' || !v) say(at, 'is text') }
 
-  keys('', file, ['sides', 'characters', 'foes', 'mirror', 'table', 'bag', 'pot', 'apart', 'once', 'gmActions', 'setup', 'byHand', 'targetRolls', 'show', 'labels'])
+  keys('', file, ['sides', 'characters', 'foes', 'mirror', 'table', 'bag', 'pot', 'apart', 'once', 'gmActions', 'setup', 'byHand', 'correct', 'practice', 'targetRolls', 'show', 'labels'])
   const version = isObject(context.version) ? context.version : {}
   const tables = (isObject(version.tables) ? version.tables : {}) as Record<string, Obj>
   const gameProps = (isObject(version.properties) ? version.properties : {}) as Obj
@@ -144,7 +188,7 @@ export function checkCombat(file: unknown, context: CombatContext, say: Say): vo
     }
   }
 
-  const characters = object(file.characters, 'characters', ['table', 'row', 'fields'])
+  const characters = object(file.characters, 'characters', ['table', 'row', 'fields', 'attacks'])
   entityTable(characters.table, 'characters.table')
   const characterTable = String(characters.table)
   text(characters.row, 'characters.row')
@@ -152,6 +196,50 @@ export function checkCombat(file: unknown, context: CombatContext, say: Say): vo
     say('characters.row', `"${characters.row}" is no row of ${characterTable}`)
   }
   fields(characters.fields, 'characters.fields', characterTable)
+
+  const actions = isObject(version.actions) ? version.actions : {}
+  const action = (v: unknown, at: string) => { if (typeof v !== 'string' || !Object.hasOwn(actions, v)) say(at, `no action "${String(v)}" in the version`) }
+  const whole = (v: unknown, at: string) => { if (!Number.isInteger(v) || (v as number) < 0) say(at, 'is a whole number from 0') }
+  const formula = (v: unknown, at: string) => {
+    try {
+      for (const name of namesIn(parseFormula(String(v))).names) prop(characterTable, name.split('.')[0], at)
+    } catch (e) {
+      if (!(e instanceof FormulaError)) throw e
+      say(at, e.message)
+    }
+  }
+  if (characters.attacks !== undefined) {
+    const at = 'characters.attacks'
+    const a = object(characters.attacks, at, ['sheet', 'name', 'lines', 'held', 'action', 'match', 'skip', 'default', 'swap', 'hit', 'deals'])
+    for (const k of ['sheet', 'name']) text(a[k], `${at}.${k}`)
+    prop(characterTable, a.lines, `${at}.lines`)
+    prop(characterTable, a.held, `${at}.held`)
+    action(a.action, `${at}.action`)
+    const weapons = (propsOf(characterTable)[String(a.held)] as Obj | undefined)?.table
+    if ((propsOf(characterTable)[String(a.lines)] as Obj | undefined)?.table !== weapons) say(`${at}.lines`, 'lists rows of the table that held refers to')
+    const rows = isObject(tables[String(weapons)]?.rows) ? tables[String(weapons)]!.rows as Obj : {}
+    if (!Object.hasOwn(rows, String(a.default))) say(`${at}.default`, `"${String(a.default)}" is no row of ${String(weapons)}`)
+    list(a.swap ?? [], `${at}.swap`).forEach((raw, n) => {
+      const s = object(raw, `${at}.swap.${n}`, ['row', 'when', 'to'])
+      for (const k of ['row', 'to']) if (!Object.hasOwn(rows, String(s[k]))) say(`${at}.swap.${n}.${k}`, `"${String(s[k])}" is no row of ${String(weapons)}`)
+      formula(s.when, `${at}.swap.${n}.when`)
+    })
+    if (!Array.isArray(a.match)) say(`${at}.match`, 'is a list of rows')
+    const written = (k: 'hit' | 'deals', more: string[]) => {
+      const w = object(a[k], `${at}.${k}`, ['column', 'label', 'rules', 'into', ...more])
+      text(w.column, `${at}.${k}.column`)
+      text(w.label, `${at}.${k}.label`)
+      formula(w.rules, `${at}.${k}.rules`)
+      prop(String(weapons), w.into, `${at}.${k}.into`)
+      return w
+    }
+    if (!/^d\d+$/.test(String(written('hit', ['die']).die))) say(`${at}.hit.die`, 'is one die, such as d20')
+    const deals = written('deals', ['dice', 'extra'])
+    const dice = list(deals.dice, `${at}.deals.dice`)
+    if (!dice.length) say(`${at}.deals.dice`, 'names at least one column')
+    for (const column of dice) prop(String(weapons), column, `${at}.deals.dice`)
+    if (deals.extra !== undefined) prop(characterTable, deals.extra, `${at}.deals.extra`)
+  }
 
   const foes = object(file.foes, 'foes', ['table', 'fields'])
   entityTable(foes.table, 'foes.table')
@@ -192,8 +280,7 @@ export function checkCombat(file: unknown, context: CombatContext, say: Say): vo
     }
   }
   if (file.gmActions !== undefined) {
-    const actions = isObject(version.actions) ? version.actions : {}
-    for (const action of list(file.gmActions, 'gmActions')) if (!Object.hasOwn(actions, String(action))) say('gmActions', `no action "${String(action)}" in the version`)
+    for (const name of list(file.gmActions, 'gmActions')) action(name, 'gmActions')
   }
   list(file.setup, 'setup').forEach((raw, n) => {
     const s = object(raw, `setup.${n}`, ['game', 'label', 'options'])
@@ -209,6 +296,39 @@ export function checkCombat(file: unknown, context: CombatContext, say: Say): vo
     game(b.game, `byHand.${n}.game`)
     text(b.label, `byHand.${n}.label`)
   })
+  for (const [table, rules] of Object.entries(object(file.correct ?? {}, 'correct'))) {
+    if (tables[table]?.object !== 'entity') say(`correct.${table}`, `"${table}" is no Entity table of the version`)
+    list(rules, `correct.${table}`).forEach((raw, n) => {
+      const r = object(raw, `correct.${table}.${n}`, ['value', 'of', 'label'])
+      prop(table, r.value, `correct.${table}.${n}.value`)
+      prop(table, r.of, `correct.${table}.${n}.of`)
+      text(r.label, `correct.${table}.${n}.label`)
+    })
+  }
+  if (file.practice !== undefined) {
+    const p = object(file.practice, 'practice', ['action', 'dummy', 'target', 'amounts', 'choices'])
+    action(p.action, 'practice.action')
+    for (const name of Object.keys(object(p.dummy, 'practice.dummy'))) prop(String(foes.table), name, `practice.dummy.${name}`)
+    const t = object(p.target, 'practice.target', ['value', 'label', 'default', 'min', 'max'])
+    prop(String(foes.table), t.value, 'practice.target.value')
+    text(t.label, 'practice.target.label')
+    for (const k of ['default', 'min', 'max']) whole(t[k], `practice.target.${k}`)
+    list(p.amounts, 'practice.amounts').forEach((raw, n) => {
+      const m = object(raw, `practice.amounts.${n}`, ['value', 'label', 'max'])
+      prop(characterTable, m.value, `practice.amounts.${n}.value`)
+      text(m.label, `practice.amounts.${n}.label`)
+      whole(m.max, `practice.amounts.${n}.max`)
+    })
+    list(p.choices, 'practice.choices').forEach((raw, n) => {
+      const c = object(raw, `practice.choices.${n}`, ['label', 'options'])
+      text(c.label, `practice.choices.${n}.label`)
+      list(c.options, `practice.choices.${n}.options`).forEach((option, k) => {
+        const o = object(option, `practice.choices.${n}.options.${k}`, ['label', 'set'])
+        text(o.label, `practice.choices.${n}.options.${k}.label`)
+        for (const name of Object.keys(object(o.set, `practice.choices.${n}.options.${k}.set`))) prop(characterTable, name, `practice.choices.${n}.options.${k}.set.${name}`)
+      })
+    })
+  }
   if (file.targetRolls !== undefined) {
     const t = object(file.targetRolls, 'targetRolls', ['game', 'is', 'label'])
     game(t.game, 'targetRolls.game')

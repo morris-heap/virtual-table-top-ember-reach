@@ -10,7 +10,7 @@ import {
   applyFight, buildFight, type Fight, FightError, type FightFoe, type FightRequest, type FightRules, fightEngine, fightLive,
   fightView, type LiveValue, loadFightRules, type Viewer,
 } from './fight.ts'
-import { rowOf } from './load.ts'
+import { type Engine, rowOf } from './load.ts'
 import type { Rng } from './types.ts'
 
 const rules: FightRules = loadFightRules(fights.gameSets.emberreach)
@@ -57,15 +57,20 @@ function newFight(seed = 1, setup: Record<string, string> = { gmStyle: 'storytel
   }, seeded(seed))
 }
 
+/** The row of what a character has in hand. */
+const weapon = (engine: Engine, row: Record<string, unknown>) => rowOf(engine, 'weapons', String(row[def.characters.attacks!.held]))
+
 describe('a saved character in a fight', () => {
   it('fills the same row as the playtest packet gives that character', () => {
     const fight = newFight()
     const engine = fightEngine(rules, fight)
     const mine = rowOf(engine, def.characters.table, 'bram')!
     const packet = rowOf(rules.engine, def.characters.table, 'bram-ashguard')!
-    for (const k of ['might', 'grace', 'wits', 'lore', 'spirit', 'presence', 'melee', 'athletics', 'signature', 'casting', 'talents', 'armorDodge', 'shieldDodge', 'weapon', 'maxGrit', 'maxEmber']) {
+    for (const k of ['might', 'grace', 'wits', 'lore', 'spirit', 'presence', 'melee', 'athletics', 'signature', 'casting', 'talents', 'armorDodge', 'shieldDodge', 'maxGrit', 'maxEmber']) {
       expect(mine[k], k).toEqual(packet[k])
     }
+    // The weapon is the sheet's own attack, which the rules agree with.
+    expect(weapon(engine, mine)).toEqual(weapon(engine, packet))
   })
 
   it('reads a caster\'s spells, casting Attribute and Ancestry', () => {
@@ -73,7 +78,8 @@ describe('a saved character in a fight', () => {
     const engine = fightEngine(rules, fight)
     const mine = rowOf(engine, def.characters.table, 'tally')!
     const packet = rowOf(rules.engine, def.characters.table, 'tally-brasswick')!
-    for (const k of ['casting', 'spells', 'weapon', 'hollow']) expect(mine[k], k).toEqual(packet[k])
+    for (const k of ['casting', 'spells', 'hollow']) expect(mine[k], k).toEqual(packet[k])
+    expect(weapon(engine, mine)).toEqual(weapon(engine, packet))
   })
 
   it('brings its live values in and sends them back the way the live table spells them', () => {
@@ -267,4 +273,99 @@ describe('a whole fight', () => {
     expect(fightView(rules, stored, GM)).toEqual(fightView(rules, half, GM))
     expect(playOut(stored, 14).fight.state.over).not.toBeNull()
  }, 60_000)
+})
+
+describe('attacks from the sheet in a fight (VTTER-89)', () => {
+  const armed = () => {
+    const c = character('bram', 'Bram Ashguard', 'anna')
+    const lines = c.sheet.attacks as Record<string, string>[]
+    c.sheet = { ...c.sheet, attacks: [lines[0], { ...lines[0]!, name: 'Dagger', damage: 'd6 + 9' }] }
+    const fight = buildFight(rules, { characters: [c, character('tally', 'Tally Brasswick', 'ben')], foes: [foe('grubbin', 2)], table, setup: { gmStyle: 'storyteller' } }, seeded(1))
+    fight.state.turn.active = 'bram'
+    return fight
+  }
+  const swap = (view: ReturnType<typeof fightView>, name: string) => {
+    const a = view.attacks.find((x) => x.name === name)!
+    return { do: 'act', entity: a.entity, action: a.action, row: a.row } as FightRequest
+  }
+
+  it('lists a player\'s own, the first in hand, and changes to another when they pick it', () => {
+    const fight = armed()
+    const view = fightView(rules, fight, ANNA)
+    expect(view.attacks.map((a) => [a.entity, a.name, a.inHand, a.can])).toEqual([['bram', 'Sword', true, false], ['bram', 'Dagger', false, true]])
+    expect(view.attacks[1]!.warnings).toHaveLength(1)
+    expect(view.can.actions.map((a) => a.action)).not.toContain(def.characters.attacks!.action)
+    const after = fightView(rules, applyFight(rules, fight, swap(view, 'Dagger'), ANNA, seeded(2)), ANNA)
+    expect(after.attacks.map((a) => a.inHand)).toEqual([false, true])
+    expect(after.log.at(-1)!.text).toMatch(/Dagger/)
+  })
+
+  it('shows nobody another player\'s attacks, and lets nobody else change them', () => {
+    const fight = armed()
+    expect(fightView(rules, fight, BEN).attacks.every((a) => a.entity === 'tally')).toBe(true)
+    expect(() => applyFight(rules, fight, swap(fightView(rules, fight, ANNA), 'Dagger'), BEN, seeded(2))).toThrow(expect.objectContaining({ status: 403 }))
+  })
+
+  it('rolls the weapon in hand, and tells every player the degree and the damage but never the target number', () => {
+    let fight = armed()
+    fight = applyFight(rules, fight, swap(fightView(rules, fight, ANNA), 'Dagger'), ANNA, seeded(2))
+    // A d20 of 11, then d6s of 4: a Strong success.
+    const dice = [10.5 / 20, 3.5 / 6, 3.5 / 6]
+    fight = applyFight(rules, fight, { do: 'act', entity: 'bram', action: 'attack', target: 'grubbin-1' }, ANNA, () => dice.shift()!)
+    for (const v of [ANNA, BEN]) {
+      const log = fightView(rules, fight, v).log.map((l) => l.text)
+      expect(log).toContain(`Bram Ashguard: Strong success: ${4 + 4 + 9} damage.`)
+      expect(log.join()).not.toMatch(/against|Defense|Grit/)
+    }
+  })
+
+  it('resumes a fight saved before attacks were read from the sheet', () => {
+    const old = armed()
+    delete old.attacks
+    expect(fightView(rules, old, ANNA).attacks).toEqual([])
+  })
+})
+
+describe('putting a value right by hand (VTTER-89)', () => {
+  const start = () => buildFight(rules, { characters: [character('bram', 'Bram Ashguard', 'anna')], foes: [foe('grubbin')], table, setup: {} }, seeded(1))
+  const grit = (fight: Fight) => fightView(rules, fight, GM).correct.find((c) => c.entity === 'grubbin')!
+  const set = (fight: Fight, value: number, who = GM, over: object = {}) =>
+    applyFight(rules, fight, { do: 'correct', entity: 'grubbin', property: 'grit', value, ...over } as FightRequest, who, seeded(2))
+
+  it('is the GM\'s alone, and only the GM is sent the values', () => {
+    const fight = start()
+    expect(() => set(fight, 1, ANNA)).toThrow(expect.objectContaining({ status: 403 }))
+    expect(fightView(rules, fight, ANNA).correct).toEqual([])
+    const after = set(fight, 1)
+    expect(grit(after).value).toBe(1)
+    expect(JSON.stringify(fightView(rules, after, ANNA))).not.toMatch(/Grit":|grit/)
+  })
+
+  it('takes a whole number from 0 to its maximum, of a value the GameSet lists', () => {
+    const fight = start()
+    const { max } = grit(fight)
+    expect(() => set(fight, max + 1)).toThrow(FightError)
+    expect(() => set(fight, -1)).toThrow(FightError)
+    expect(() => set(fight, 1, GM, { property: 'defense' })).toThrow(FightError)
+    expect(() => set(fight, 1, GM, { entity: 'bram' })).toThrow(FightError)
+    expect(() => set(fight, 1, GM, { entity: 'nobody' })).toThrow(FightError)
+  })
+
+  it('lets a foe go back to all it started with, even over the maximum its adventure gives', () => {
+    const fight = buildFight(rules, { characters: [character('bram', 'Bram Ashguard', 'anna')], foes: [foe('bloatmice')], table, setup: {} }, seeded(1))
+    const { value, max } = fightView(rules, fight, GM).correct[0]!
+    expect(max).toBe(value)
+    expect(() => set(fight, value, GM, { entity: 'bloatmice' })).not.toThrow()
+  })
+
+  it('takes a foe out at 0, and brings it and the fight back', () => {
+    const ended = set(start(), 0)
+    expect(ended.state.over).not.toBeNull()
+    expect(ended.state.entities.find((e) => e.id === 'grubbin')!.inPlay).toBe(false)
+    const back = set(ended, 3)
+    expect(back.state.over).toBeNull()
+    expect(back.state.entities.find((e) => e.id === 'grubbin')!.inPlay).toBe(true)
+    expect(grit(back).value).toBe(3)
+    expect(fightView(rules, back, ANNA).log.at(-1)!.text).toMatch(/Grubbin is back in the fight/)
+  })
 })

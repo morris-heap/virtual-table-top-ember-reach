@@ -20,6 +20,8 @@ const CARD = { css: '.fan button', name: 'card in the hand' }
 const SLEEVE = { css: '.sleeve button', name: 'card up the sleeve' }
 const STACK = { css: '.stack', name: 'stack of tokens' }
 const LAYER = { css: '.map-tree ul ul .layer', name: 'layer on a map' }
+const PRACTICE = { css: '.cs-scroll button.chip', name: 'Roll beside an attack' }
+const BY_HAND = { css: '.fight-by-hand summary', name: 'By hand' }
 const PHONE = { width: 390, height: 844 }
 const SIDEWAYS = { width: 844, height: 390 }
 
@@ -35,6 +37,8 @@ export function screens(ids) {
     { name: 'character-new', route: 'character', path: '/characters/new', who: ['player'] },
     { name: 'character', route: 'character', path: `/characters/${characters.player[0]}`, who: ['player'] },
     { name: 'character-edit', route: 'character', path: `/characters/${characters.player[0]}`, who: ['player'], click: ['Edit'] },
+    { name: 'character-practice', route: 'character', path: `/characters/${characters.player[0]}`, who: ['player'], click: [PRACTICE] },
+    { name: 'character-practice-phone', route: 'character', path: `/characters/${characters.player[0]}`, who: ['player'], view: PHONE, click: [PRACTICE] },
     { name: 'adventures', route: 'adventures', path: '/adventures', who: BOTH },
     { name: 'adventure-new', route: 'adventure', path: '/adventures/new', who: ['gm'] },
     { name: 'maps', route: 'maps', path: '/maps', who: ['gm'] },
@@ -60,6 +64,7 @@ export function screens(ids) {
     add('game', 'game', s.game, `/games/${s.game}`, BOTH)
     add('game-in-play', 'game', s.play, `/games/${s.play}`, BOTH)
     add('game-in-play-table', 'game', s.play, `/games/${s.play}`, BOTH, { click: ['Table'] })
+    add('game-in-play-by-hand', 'game', s.play, `/games/${s.play}`, ['gm'], { click: ['Table', BY_HAND] })
     add('game-in-play-dice', 'game', s.play, `/games/${s.play}`, ['player'], { click: ['Dice'] })
     add('game-in-play-phone', 'game', s.play, `/games/${s.play}`, BOTH, { view: PHONE })
     add('game-in-play-phone-sheet', 'game', s.play, `/games/${s.play}`, ['player'], { view: PHONE, click: ['Sheet'] })

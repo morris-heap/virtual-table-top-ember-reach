@@ -104,6 +104,7 @@ export function parseFightBody(raw: unknown): FightBody {
       return { do: 'answer', value: name(v, 'value') }
     }
     case 'condition': return { do: 'condition', entity: key(b.entity, 'entity'), condition: name(b.condition, 'condition'), on: flag(b.on, 'on') }
+    case 'correct': return { do: 'correct', entity: key(b.entity, 'entity'), property: prop(b.property, 'property'), value: whole(b.value, 'value', 0, 10_000) }
     case 'set': {
       const v = b.value
       const value = typeof v === 'boolean' ? v : Number.isInteger(v) && Math.abs(v as number) <= 10_000 ? v as number : prop(v, 'value')

@@ -3895,7 +3895,10 @@
                       "toHit",
                       "damage"
                     ],
-                    "empty": "No attacks yet."
+                    "empty": "No attacks yet.",
+                    "rolls": {
+                      "skip": "spell"
+                    }
                   }
                 ]
               },
