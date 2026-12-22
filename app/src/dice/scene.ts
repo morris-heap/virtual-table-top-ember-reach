@@ -6,10 +6,11 @@ import * as THREE from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { readDie, type Quat } from '../engine/diceReading'
 import { trayScale, type DieResult, type PoolDie } from '../engine/dicePool'
-import type { DiceStyle } from '../engine/diceStyle'
+import { DEFAULT_STYLE, type DiceStyle } from '../engine/diceStyle'
 import { freeSpot, mouseVelocity, throwFromSamples, THROW, type MouseSample } from '../engine/diceThrow'
-import { atlasLayout, faceUV, solidFor, type Solid } from '../engine/polyhedra'
-import { drawAtlas } from './diceTexture'
+import { solidFor, type Solid } from '../engine/polyhedra'
+import { createLook } from './look'
+import { CEILING, createWorld, feltDrag, isStill, STEP } from './physics'
 import { DiceSound } from './sound'
 
 /** idle: dice on the table. held: gathered under the cursor. rolling: in flight. settled: result read. */
@@ -41,15 +42,11 @@ export interface DiceScene {
 // Dice are 2.6-3.1 units across.
 const BASE_HX = 11
 const BASE_HZ = 6.8
-const CEILING = 16
-const GRAVITY = -55
 const GATHER_MARGIN = 2.4
 const COOLDOWN_MS = 700
 const MAX_ROLL_MS = 10000
 const MAX_RENDER_PIXELS = 1_500_000
 const MIN_QUALITY = 0.6
-
-type Wall = 'floor' | 'wall'
 
 interface Die {
   spec: PoolDie
@@ -109,29 +106,7 @@ export function createScene(canvas: HTMLCanvasElement, cb: SceneCallbacks, muted
   let HZ = BASE_HZ
   let tableScale = 1
 
-  // Physics world and materials.
-  const world = new CANNON.World({ gravity: new CANNON.Vec3(0, GRAVITY, 0) })
-  world.allowSleep = true
-  world.broadphase = new CANNON.SAPBroadphase(world)
-  world.defaultContactMaterial.friction = 0.35
-  const dieMat = new CANNON.Material('die')
-  const floorMat = new CANNON.Material('floor')
-  const wallMat = new CANNON.Material('wall')
-  world.addContactMaterial(new CANNON.ContactMaterial(dieMat, floorMat, { friction: 0.42, restitution: 0.32 }))
-  world.addContactMaterial(new CANNON.ContactMaterial(dieMat, wallMat, { friction: 0.12, restitution: 0.55 }))
-  world.addContactMaterial(new CANNON.ContactMaterial(dieMat, dieMat, { friction: 0.3, restitution: 0.4 }))
-  const fixed = new Map<CANNON.Body, Wall>()
-  let wallBodies: CANNON.Body[] = []
-  const addPlane = (kind: Wall, material: CANNON.Material, at: [number, number, number], euler: [number, number, number]) => {
-    const b = new CANNON.Body({ mass: 0, material, shape: new CANNON.Plane() })
-    b.position.set(...at)
-    b.quaternion.setFromEuler(...euler)
-    world.addBody(b)
-    fixed.set(b, kind)
-    return b
-  }
-  addPlane('floor', floorMat, [0, 0, 0], [-Math.PI / 2, 0, 0])
-  addPlane('wall', wallMat, [0, CEILING, 0], [Math.PI / 2, 0, 0])
+  const { world, fixed, setWalls, createBody } = createWorld()
 
   // Table: felt floor and a wooden frame around it, rebuilt whenever the tray changes size.
   const felt = feltTexture()
@@ -168,78 +143,16 @@ export function createScene(canvas: HTMLCanvasElement, cb: SceneCallbacks, muted
     Object.assign(sun.shadow.camera, { left: -HX - 3, right: HX + 3, top: HZ + 3, bottom: -HZ - 3, near: 2, far: 70 })
     sun.shadow.camera.updateProjectionMatrix()
 
-    for (const b of wallBodies) { world.removeBody(b); fixed.delete(b) }
-    wallBodies = [
-      addPlane('wall', wallMat, [-HX, 0, 0], [0, Math.PI / 2, 0]),
-      addPlane('wall', wallMat, [HX, 0, 0], [0, -Math.PI / 2, 0]),
-      addPlane('wall', wallMat, [0, 0, -HZ], [0, 0, 0]),
-      addPlane('wall', wallMat, [0, 0, HZ], [0, Math.PI, 0]),
-    ]
+    setWalls(HX, HZ)
     resize()
   }
 
   const sound = new DiceSound(muted)
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-  // Shared drawing resources.
-  const geometries = new Map<string, THREE.BufferGeometry>()
-  const textures = new Map<string, THREE.CanvasTexture>()
-  const materials = new Map<string, THREE.MeshStandardMaterial>()
-  let resolveStyle: (kind: PoolDie['kind']) => DiceStyle = () => ({ body: '#7a4fb5', number: '#ffffff', finish: 'opaque' })
-
-  function geometryFor(solid: Solid): THREE.BufferGeometry {
-    const hit = geometries.get(solid.kind)
-    if (hit) return hit
-    const layout = atlasLayout(solid)
-    const pos: number[] = []
-    const nor: number[] = []
-    const uv: number[] = []
-    solid.faces.forEach((face, fi) => {
-      const pts = layout.frames[fi].points
-      for (let k = 1; k < face.indices.length - 1; k++) {
-        for (const idx of [0, k, k + 1]) {
-          pos.push(...solid.vertices[face.indices[idx]])
-          nor.push(...face.normal)
-          uv.push(...faceUV(layout, fi, pts[idx]))
-        }
-      }
-    })
-    const g = new THREE.BufferGeometry()
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
-    g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3))
-    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
-    geometries.set(solid.kind, g)
-    return g
-  }
-
-  function materialFor(die: PoolDie): THREE.MeshStandardMaterial {
-    const style = resolveStyle(die.kind)
-    const mode = die.role === 'tens' ? 'tens' : 'plain'
-    const texKey = `${die.solid}|${mode}|${style.body}|${style.number}`
-    let tex = textures.get(texKey)
-    if (!tex) {
-      tex = new THREE.CanvasTexture(drawAtlas(solidFor(die.solid), style, mode).canvas)
-      tex.colorSpace = THREE.SRGBColorSpace
-      tex.anisotropy = renderer.capabilities.getMaxAnisotropy()
-      textures.set(texKey, tex)
-    }
-    const matKey = `${texKey}|${style.finish}`
-    let mat = materials.get(matKey)
-    if (!mat) {
-      mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.38, metalness: 0.05 })
-      if (style.finish === 'translucent') Object.assign(mat, { transparent: true, opacity: 0.8, roughness: 0.15 })
-      if (style.finish === 'metallic') Object.assign(mat, { metalness: 0.8, roughness: 0.28 })
-      materials.set(matKey, mat)
-    }
-    return mat
-  }
-
-  function clearStyleCache() {
-    textures.forEach(t => t.dispose())
-    materials.forEach(m => m.dispose())
-    textures.clear()
-    materials.clear()
-  }
+  let resolveStyle: (kind: PoolDie['kind']) => DiceStyle = () => ({ ...DEFAULT_STYLE })
+  const look = createLook(renderer)
+  const materialFor = (die: PoolDie) => look.material(die.solid, die.role === 'tens' ? 'tens' : 'plain', resolveStyle(die.kind))
 
   // The dice.
   let dice: Die[] = []
@@ -262,26 +175,13 @@ export function createScene(canvas: HTMLCanvasElement, cb: SceneCallbacks, muted
 
   function createDie(spec: PoolDie): Die {
     const solid = solidFor(spec.solid)
-    const shape = new CANNON.ConvexPolyhedron({
-      vertices: solid.vertices.map(v => new CANNON.Vec3(...v)),
-      faces: solid.faces.map(f => [...f.indices]),
-    })
-    const body = new CANNON.Body({
-      mass: solid.radius ** 3 * 0.5,
-      material: dieMat,
-      shape,
-      allowSleep: true,
-      sleepSpeedLimit: 0.8,
-      sleepTimeLimit: 0.4,
-      linearDamping: 0.2,
-      angularDamping: 0.4,
-    })
+    const body = createBody(solid)
     body.addEventListener('collide', (e: { body: CANNON.Body; contact: CANNON.ContactEquation }) => {
       const other = fixed.get(e.body)
       if (!other && body.id > e.body.id) return // count a pair of dice once
       sound.impact(other ?? 'dice', Math.abs(e.contact.getImpactVelocityAlongNormal()))
     })
-    const mesh = new THREE.Mesh(geometryFor(solid), materialFor(spec))
+    const mesh = new THREE.Mesh(look.geometry(solid), materialFor(spec))
     mesh.castShadow = true
     scene.add(mesh)
     world.addBody(body)
@@ -397,8 +297,7 @@ export function createScene(canvas: HTMLCanvasElement, cb: SceneCallbacks, muted
   function checkSettled(dt: number) {
     rollTime += dt
     const active = dice.filter(d => !rolling || rolling.has(d.spec.id))
-    const still = active.every(d => d.body.sleepState === CANNON.Body.SLEEPING
-      || (d.body.velocity.length() < 0.35 && d.body.angularVelocity.length() < 0.5))
+    const still = active.every(d => isStill(d.body))
     stillTime = still ? stillTime + dt : 0
     // Wall-clock cap: on a slow machine the simulation runs slower than real time, and the roll must still end.
     if ((rollTime > 0.4 && stillTime > 0.4) || performance.now() - rollStartedAt > MAX_ROLL_MS) {
@@ -529,21 +428,10 @@ export function createScene(canvas: HTMLCanvasElement, cb: SceneCallbacks, muted
       }
     }
     if (phase === 'rolling') {
-      // Rolling friction: felt stops a die that has slowed down on the table (a round d20 would roll for far too long).
-      // A fast die is left alone, so a hard throw carries across the tray before it starts to settle.
-      for (const d of dice) {
-        if (d.body.position.y > d.solid.radius * 1.05) continue
-        const v = Math.hypot(d.body.velocity.x, d.body.velocity.z)
-        const w = Math.min(1, Math.max(0, (9 - v) / 4)) // none above 9 units/s, full below 5
-        if (w === 0) continue
-        d.body.angularVelocity.scale(Math.pow(0.02, dt * w), d.body.angularVelocity)
-        const slide = Math.pow(0.12, dt * w)
-        d.body.velocity.x *= slide
-        d.body.velocity.z *= slide
-      }
+      for (const d of dice) feltDrag(d.body, d.solid.radius, dt)
     }
     // At most 3 steps a frame: when the frame rate drops the dice slow down a little instead of the page stalling.
-    world.step(1 / 75, dt, 3)
+    world.step(STEP, dt, 3)
 
     for (const d of dice) {
       const p = d.body.position
@@ -604,7 +492,7 @@ export function createScene(canvas: HTMLCanvasElement, cb: SceneCallbacks, muted
     },
     setStyles(resolve) {
       resolveStyle = resolve
-      clearStyleCache()
+      look.clearStyles()
       for (const d of dice) d.mesh.material = materialFor(d.spec)
     },
     rollAll,
@@ -626,8 +514,7 @@ export function createScene(canvas: HTMLCanvasElement, cb: SceneCallbacks, muted
       canvas.removeEventListener('pointerleave', onLeave)
       canvas.removeEventListener('pointercancel', onCancel)
       removeDice()
-      geometries.forEach(g => g.dispose())
-      clearStyleCache()
+      look.dispose()
       felt.dispose()
       feltMat.dispose()
       wood.dispose()

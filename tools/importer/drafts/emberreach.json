@@ -1,22 +1,10 @@
 {
   "gameSet": "emberreach",
-  "version": "0.35.4",
+  "version": "0.35.5",
   "notes": [
     {
-      "about": ["section.character", "section.combat"],
-      "text": "The GM picks a GM style for the whole Game: Storyteller, where characters dodge, or Dice-rolling, where the GM rolls. It can change between fights. The odds are the same."
-    },
-    {
-      "about": ["character.defense", "section.sheet"],
-      "text": "In a Game with the Dice-rolling style, each character's Defense (12 + Dodge) shows at the table."
-    },
-    {
-      "about": ["effect.dodge", "effect.will", "check.strike"],
-      "text": "In the Dice-rolling style, the GM rolls a foe's damage and the extra dice of its mental attacks. The numbers haven't changed."
-    },
-    {
-      "about": ["section.screen", "section.about"],
-      "text": "The help for Dodge, Will and To hit, and the landing page, now cover both GM styles."
+      "about": ["effect.attack", "effect.dodge", "effect.will", "effect.save", "effect.test", "effect.death-roll", "effect.bind-the-ember", "section.combat"],
+      "text": "Plunder dice are green and Peril dice are red when a roll's dice land on the stage. The rolls haven't changed."
     }
   ],
   "playedFrom": ["adventure"],
@@ -755,7 +743,7 @@
       {"do":"set","as":"net","value":"net + if(has(target, prone), if(weapon.skill == 'Melee', 1, -1), 0) + if(has(hidden), 1, 0) - if(has(blinded), 1, 0) + if(has(target, quarry) and signature == 'quarry', 1, 0)"},
       {"do":"set","as":"die","value":"if(abs(net) == 1, 'd4', if(abs(net) == 2, 'd6', 'd8'))"},
       {"do":"roll","check":"attack","as":"r","by":"player"},
-      {"do":"roll","dice":"die","as":"swing","by":"player","when":"net != 0"},
+      {"do":"roll","dice":"die","as":"swing","look":"if(net > 0, 'plunder', 'peril')","by":"player","when":"net != 0"},
       {"do":"set","as":"again","value":"'keep'"},
       {"do":"ask","who":"player","as":"again","options":["keep","reroll"],"when":"has(combo-reroll)"},
       {"do":"roll","check":"attack","as":"r2","by":"player","when":"again == 'reroll'"},
@@ -847,8 +835,8 @@
       {"do":"set","as":"gm","value":"game.gmStyle == 'dice'"},
       {"do":"roll","check":"dodge","as":"r","by":"player","when":"not gm"},
       {"do":"roll","check":"strike","as":"r","by":"gm","when":"gm"},
-      {"do":"roll","dice":"die","as":"swing","by":"player","when":"net != 0 and not gm"},
-      {"do":"roll","dice":"die","as":"swing","by":"gm","when":"net != 0 and gm"},
+      {"do":"roll","dice":"die","as":"swing","look":"if(net > 0, 'plunder', 'peril')","by":"player","when":"net != 0 and not gm"},
+      {"do":"roll","dice":"die","as":"swing","look":"if(net > 0, 'plunder', 'peril')","by":"gm","when":"net != 0 and gm"},
       {"do":"set","as":"swung","value":"if(net == 0, 0, if(net > 0, swing, -swing))"},
       {"do":"set","as":"natural","value":"if(gm, 21 - r.natural, r.natural)"},
       {"do":"set","as":"margin","value":"if(gm, 0 - r.margin - 1, r.margin) + swung"},
@@ -906,8 +894,8 @@
       {"do":"set","as":"gm","value":"game.gmStyle == 'dice'"},
       {"do":"roll","check":"will-save","as":"r","by":"player","when":"not gm"},
       {"do":"roll","check":"will-strike","as":"r","by":"gm","when":"gm"},
-      {"do":"roll","dice":"die","as":"swing","by":"player","when":"net != 0 and not gm"},
-      {"do":"roll","dice":"die","as":"swing","by":"gm","when":"net != 0 and gm"},
+      {"do":"roll","dice":"die","as":"swing","look":"if(net > 0, 'plunder', 'peril')","by":"player","when":"net != 0 and not gm"},
+      {"do":"roll","dice":"die","as":"swing","look":"if(net > 0, 'plunder', 'peril')","by":"gm","when":"net != 0 and gm"},
       {"do":"set","as":"natural","value":"if(gm, 21 - r.natural, r.natural)"},
       {"do":"set","as":"margin","value":"if(gm, 0 - r.margin - 1, r.margin) + if(net == 0, 0, if(net > 0, swing, -swing))"},
       {"do":"apply","condition":"frightened","when":"natural == 1 or (natural != 20 and margin < -3)"},
@@ -923,7 +911,7 @@
       {"do":"set","as":"net","value":"net + if(bet == 'white', 1, 0)"},
       {"do":"set","as":"die","value":"if(abs(net) == 1, 'd4', if(abs(net) == 2, 'd6', 'd8'))"},
       {"do":"roll","check":"save","as":"r","by":"player"},
-      {"do":"roll","dice":"die","as":"swing","by":"player","when":"net != 0"},
+      {"do":"roll","dice":"die","as":"swing","look":"if(net > 0, 'plunder', 'peril')","by":"player","when":"net != 0"},
       {"do":"set","as":"margin","value":"r.margin + if(net == 0, 0, if(net > 0, swing, -swing))"},
       {"do":"set","property":"result","value":"if(r.natural == 20, 2, if(r.natural == 1, 0, if(margin >= 0, 2, if(margin >= -3, 1, 0))))"},
       {"do":"apply","effect":"settle","with":{"won":"result >= 1","ride":"r.natural == 20 or margin >= 5"},"when":"bet != ''"},
@@ -937,7 +925,7 @@
       {"do":"set","as":"net","value":"plunders + if(called, 1, 0) + if(bet == 'white', 1, 0) - perils - if(has(surging), 0, count(wounds, 'attribute', attribute)) - if(attribute == 'spirit', oathbreaks, 0)"},
       {"do":"set","as":"die","value":"if(abs(net) == 1, 'd4', if(abs(net) == 2, 'd6', 'd8'))"},
       {"do":"roll","check":"test","as":"r","by":"player"},
-      {"do":"roll","dice":"die","as":"swing","by":"player","when":"net != 0"},
+      {"do":"roll","dice":"die","as":"swing","look":"if(net > 0, 'plunder', 'peril')","by":"player","when":"net != 0"},
       {"do":"set","as":"margin","value":"r.margin + if(net == 0, 0, if(net > 0, swing, -swing))"},
       {"do":"set","as":"natural","value":"r.natural"},
       {"do":"set","property":"degree","value":"if(natural == 20 or has(legend), 'triumph', if(natural == 1, 'fumble', if(margin >= 5, 'strong', if(margin >= 0, 'success', if(margin >= -3, 'cost', 'failure')))))"},
@@ -978,7 +966,7 @@
       {"do":"set","as":"net","value":"net + if(bet == 'white', 1, 0)"},
       {"do":"set","as":"die","value":"if(abs(net) == 1, 'd4', if(abs(net) == 2, 'd6', 'd8'))"},
       {"do":"roll","check":"death","as":"r","by":"player"},
-      {"do":"roll","dice":"die","as":"swing","by":"player","when":"net != 0"},
+      {"do":"roll","dice":"die","as":"swing","look":"if(net > 0, 'plunder', 'peril')","by":"player","when":"net != 0"},
       {"do":"set","as":"margin","value":"r.margin + if(net == 0, 0, if(net > 0, swing, -swing))"},
       {"do":"apply","effect":"settle","with":{"won":"r.natural == 20 or (r.natural != 1 and margin >= 0)","ride":"r.natural == 20 or margin >= 5"},"when":"bet != ''"},
       {"do":"set","as":"up","value":"r.natural == 20"},
@@ -1148,7 +1136,7 @@
       {"do":"set","as":"die","value":"if(abs(net) == 1, 'd4', if(abs(net) == 2, 'd6', 'd8'))"},
       {"do":"roll","check":"threadweave","as":"r","by":"player"},
       {"do":"set","property":"called","value":false,"when":"called"},
-      {"do":"roll","dice":"die","as":"swing","when":"net != 0","by":"player"},
+      {"do":"roll","dice":"die","as":"swing","look":"if(net > 0, 'plunder', 'peril')","when":"net != 0","by":"player"},
       {"do":"set","as":"margin","value":"r.margin + if(net == 0, 0, if(net > 0, swing, -swing))"},
       {"do":"set","as":"clean","value":"r.natural == 20 or (r.natural != 1 and margin >= 0)"},
       {"do":"set","as":"glancing","value":"not clean and r.natural != 1 and margin >= -3"},

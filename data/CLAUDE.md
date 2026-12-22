@@ -57,7 +57,7 @@ Machine-readable game numbers used by the app and API (`core.json`, `character.j
 - **`combat.json`** (VTTER-36, [ADR 0020](../docs/adr/0020-fights-on-the-live-table.md)) is how a Game's characters and an
   adventure's foes become a fight the table engine runs in the API. It covers how a sheet
   and a stat block fill a row, which live values follow which Entity values, the setup, what the GM sets by hand, when an
-  attack waits for its target's player, which actions are the GM's alone (`gmActions`), what can be used `once` an adventure, what the tracker shows, and how a card is said and drawn (`labels.cards`). `shipped.mjs` puts it, with its version's rules, into
+  attack waits for its target's player, which actions are the GM's alone (`gmActions`), what can be used `once` an adventure, what the tracker shows, how a card is said and drawn (`labels.cards`), and the names and colours of dice that stand out (`labels.dice`, for a roll step's `look`). `shipped.mjs` puts it, with its version's rules, into
   `data/gamesets/fights.json`, which the API imports, and the app only as a lazy chunk for the sheet's practice roll. VTTER-89 added three parts:
   `characters.attacks` (how each attack written on a sheet becomes a weapon row; the sheet's numbers win, with a warning), `correct` (values
   the GM may put right) and `practice` (the roll a player tries from the sheet). `npm run gameset -- check` checks it. A GameSet without one

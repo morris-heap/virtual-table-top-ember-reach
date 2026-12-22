@@ -1,6 +1,6 @@
 // Sound parameters for dice impacts (VTTER-79). The tray turns these into Web Audio.
 
-export type ImpactKind = 'floor' | 'dice' | 'wall'
+export type ImpactKind = 'floor' | 'dice' | 'side'
 
 export interface ImpactParams {
   /** 0-1 */
@@ -21,7 +21,7 @@ export const LOUD_IMPACT_SPEED = 22
 const BASE: Record<ImpactKind, { freq: number; duration: number; noise: number; gain: number }> = {
   floor: { freq: 520, duration: 0.09, noise: 0.55, gain: 0.9 },
   dice: { freq: 1900, duration: 0.05, noise: 0.85, gain: 0.7 },
-  wall: { freq: 320, duration: 0.11, noise: 0.35, gain: 0.55 },
+  side: { freq: 320, duration: 0.11, noise: 0.35, gain: 0.55 },
 }
 
 /** Volume and pitch scale with how hard the dice hit. `rand` adds a little variety. */

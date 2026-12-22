@@ -123,7 +123,7 @@ export interface CombatDef {
   practice?: PracticeRule
   targetRolls?: WhenGame & { label: string }
   show: Record<string, ShowRule[]>
-  labels: { suits: Record<string, string>; cards?: CardLabels; joker: string; extraTurn: string; draw: string; won: Record<string, string> }
+  labels: { suits: Record<string, string>; cards?: CardLabels; dice?: Record<string, DiceLook>; joker: string; extraTurn: string; draw: string; won: Record<string, string> }
 }
 
 /** How a card is said and drawn. A rank with no name of its own is said as it is written. */
@@ -134,6 +134,9 @@ export interface CardLabels {
   /** `ink` is the suit's colour on the card's light face, as #rrggbb. */
   suits: Record<string, { name: string; ink: string }>
 }
+
+/** How dice a roll step gives a `look` are named and coloured, both as #rrggbb. */
+export interface DiceLook { name: string; body: string; number: string }
 
 /** What the check reads the file against: the version it runs and the GameSet's live properties. */
 export interface CombatContext {
@@ -352,7 +355,7 @@ export function checkCombat(file: unknown, context: CombatContext, say: Say): vo
       }
     })
   }
-  const labels = object(file.labels, 'labels', ['suits', 'cards', 'joker', 'extraTurn', 'draw', 'won'])
+  const labels = object(file.labels, 'labels', ['suits', 'cards', 'dice', 'joker', 'extraTurn', 'draw', 'won'])
   object(labels.suits, 'labels.suits')
   if (labels.cards !== undefined) {
     const cards = object(labels.cards, 'labels.cards', ['name', 'ranks', 'suits'])
@@ -373,6 +376,12 @@ export function checkCombat(file: unknown, context: CombatContext, say: Say): vo
       if (typeof s.ink !== 'string' || !/^#[0-9a-f]{6}$/i.test(s.ink)) say(`labels.cards.suits.${suit}.ink`, 'is a colour, #rrggbb')
     }
     for (const suit of Array.isArray(deck.suits) ? deck.suits : []) if (!Object.hasOwn(suits, String(suit))) say(`labels.cards.suits.${String(suit)}`, 'is missing')
+  }
+  for (const [look, raw] of Object.entries(object(labels.dice ?? {}, 'labels.dice'))) {
+    const at = `labels.dice.${look}`
+    const l = object(raw, at, ['name', 'body', 'number'])
+    text(l.name, `${at}.name`)
+    for (const k of ['body', 'number']) if (typeof l[k] !== 'string' || !/^#[0-9a-f]{6}$/i.test(l[k])) say(`${at}.${k}`, 'is a colour, #rrggbb')
   }
   for (const k of ['joker', 'extraTurn', 'draw']) text(labels[k], `labels.${k}`)
   const won = object(labels.won, 'labels.won')

@@ -50,4 +50,6 @@ d10's kite faces), and don't weigh down the app's first load.
 - **Mouse speed is read from each event's own timestamp.** A busy page handles queued events in one batch, and timing them
   when handled would read a hard flick as a still mouse and throw the dice weakly.
 - **Colors stay on the device** and are never sent to the API.
-- Multiplayer synchronization of rolls is out of scope.
+- Multiplayer synchronization of rolls is out of scope for the tray. *Built 2026-12-22 (VTTER-234):* a Game's rolls work the other
+  way round. The result is fixed first and `dice/landing.ts` throws dice that land on it, with the same solids and physics
+  (`dice/physics.ts`, `dice/look.ts`). See the [decision](../decisions/2026-12-22-shared-dice.md).

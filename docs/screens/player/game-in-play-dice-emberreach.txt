@@ -92,6 +92,8 @@
     - button "Dice" [expanded]
     - button "Table"
   - group "Dice":
+    - checkbox "Roll dice across the stage. Off, they show their faces at once."
+    - text: Roll dice across the stage. Off, they show their faces at once.
     - region "Choose dice":
       - heading "Choose dice (any mix)" [level=2]
       - text: d4

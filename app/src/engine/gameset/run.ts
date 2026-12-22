@@ -511,22 +511,25 @@ export class Run {
   }
 
   /** `2d6`, `d6` or `n d6`, where a name counts the dice, or a name that holds any of these. */
-  private parseDice(spec: string, ctx: Ctx): { count: number; sides: number } {
+  private parseDice(spec: string, ctx: Ctx): { count: number; sides: number; pick: boolean } {
     const dice = /^(?:(\d+)|([A-Za-z_][\w.-]*) )?d(\d+|\{[A-Za-z_][\w.-]*\})$/
     // Or a name that holds dice, such as a column of the row an Entity refers to.
     const m = dice.exec(spec) ?? (/^[A-Za-z_][\w.-]*$/.test(spec) ? dice.exec(String(this.evaluate(spec, ctx))) : null)
     if (!m) throw new RuleError(`Not supported yet: dice "${spec}"`)
     const count = m[1] !== undefined ? Number(m[1]) : m[2] !== undefined ? this.number(m[2], ctx) : 1
     // `d{name}` reads the sides from a value, such as how many tokens are left to draw from.
-    const sides = m[3]!.startsWith('{') ? this.number(m[3]!.slice(1, -1), ctx) : Number(m[3])
-    return { count, sides }
+    const pick = m[3]!.startsWith('{')
+    const sides = pick ? this.number(m[3]!.slice(1, -1), ctx) : Number(m[3])
+    return { count, sides, pick }
   }
 
   private roll(step: Step, ctx: Ctx) {
     const check = step.check === undefined ? undefined : this.engine.checks[String(step.check)]
     if (step.check !== undefined && !check) throw new RuleError(`No DiceCheck "${String(step.check)}"`)
     const spec = String(check?.dice ?? step.dice)
-    let { count, sides } = this.parseDice(spec, ctx)
+    const parsed = this.parseDice(spec, ctx)
+    const { sides } = parsed
+    let { count } = parsed
     // `times` rolls the whole of the dice that many times over, such as one more die for each token spent.
     if (step.times !== undefined) count *= Math.max(0, this.number(step.times, ctx))
 
@@ -546,6 +549,7 @@ export class Run {
     // A die on its highest face adds another when the step says it explodes. A one-sided die always would.
     const explodes = step.explode !== undefined && sides > 1 && this.truthy(String(step.explode), ctx)
     const dice: number[] = []
+    const waves: number[] = Array.from({ length: count }, () => 0)
     let again = 0
     for (let i = 0; i < count; i++) {
       if (dice.length >= MAX_DICE) throw new RuleError(`More than ${MAX_DICE} dice in one roll`)
@@ -555,6 +559,7 @@ export class Run {
       if ((check?.again !== undefined && face >= check.again) || (explodes && face === sides)) {
         again++
         count++
+        waves.push(waves[i]! + 1)
       }
     }
     const keep = check?.keep
@@ -566,6 +571,7 @@ export class Run {
     this.log({
       kind: 'roll', entity: ctx.self.id, ...(step.by === 'gm' ? { by: 'gm' as const } : {}), ...(step.check !== undefined ? { check: String(step.check) } : {}), dice, add: extra + add, total,
       ...(against !== undefined ? { against, margin: total - against } : {}),
+      ...(parsed.pick ? {} : { sides }), ...(step.look !== undefined ? { look: String(this.evaluate(String(step.look), ctx)) } : {}), ...(again ? { waves } : {}),
     })
     if (step.as !== undefined) ctx.locals.set(String(step.as), result)
     if (step.into !== undefined) this.write(ctx.self, String(step.into), dice)

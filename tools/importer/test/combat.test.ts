@@ -27,7 +27,7 @@ function madeUp() {
     byHand: [{ game: 'alarm', label: 'Alarm' }],
     targetRolls: { game: 'mode', is: 'calm', label: 'Brace' },
     show: { crew: [{ value: 'hull', of: 'maxHull', label: 'Hull' }], drone: [{ value: 'armour', label: 'Armour', gmOnly: true }] },
-    labels: { suits: { stars: '*' }, cards: { name: '{rank} in {suit}', ranks: { C: 'Captain' }, suits: { stars: { name: 'Stars', ink: '#334455' } } }, joker: 'Wild', extraTurn: 'Overdrive', draw: 'Deal me in', won: { crew: 'The crew win', drones: 'The drones win' } },
+    labels: { suits: { stars: '*' }, cards: { name: '{rank} in {suit}', ranks: { C: 'Captain' }, suits: { stars: { name: 'Stars', ink: '#334455' } } }, dice: { hot: { name: 'Hot', body: '#aa2200', number: '#ffffff' } }, joker: 'Wild', extraTurn: 'Overdrive', draw: 'Deal me in', won: { crew: 'The crew win', drones: 'The drones win' } },
   }
   return { version, combat, live: { character: ['hull', 'dazed', 'gone'], table: ['alarm'] } }
 }
@@ -59,6 +59,8 @@ describe('checkCombat', () => {
     ['a card name with no suit in it', (g) => { g.combat.labels.cards.name = '{rank}' }, /labels\.cards\.name/],
     ['a name for a rank the deck hasn\'t got', (g) => { Object.assign(g.combat.labels.cards.ranks, { Z: 'Zed' }) }, /no rank "Z"/],
     ['a suit of the deck with no name', (g) => { g.combat.labels.cards.suits = {} as typeof g.combat.labels.cards.suits }, /cards\.suits\.stars: is missing/],
+    ['dice in no colour', (g) => { g.combat.labels.dice.hot.body = 'red' }, /labels\.dice\.hot\.body: is a colour/],
+    ['a look for dice with no name', (g) => { g.combat.labels.dice.hot.name = '' }, /labels\.dice\.hot\.name/],
     ['an ink that is no colour', (g) => { g.combat.labels.cards.suits.stars.ink = 'red' }, /#rrggbb/],
     ['something used once that nothing flags', (g) => { Object.assign(g.combat, { once: { crewAllIn: 'alarm' } }) }, /once\.crewAllIn: is a boolean/],
     ['something used once that the live table doesn\'t know', (g) => { Object.assign(g.combat, { once: { feast: 'spent' } }) }, /unknown key "feast"/],
