@@ -5,19 +5,19 @@
  *          schema (docs/object-model/schema.md). Exits 1 on any problem. CI runs it.
  * lock:    adds a lock entry for each new version file. Run it once, when you publish a version, and commit the file and
  *          its lock entry together. It never rewrites an entry.
- * publish: writes data/gamesets/<id>/versions/<version>.json from a draft and the GameSet's shared definitions
- *          (tools/importer/labels/shared/<id>.json), which `--whole` leaves out. Then run lock.
+ * publish: writes data/gamesets/<id>/versions/<version>.json, the whole game in one file: a draft, the GameSet's shared
+ *          definitions (tools/importer/labels/shared/<id>.json), which `--whole` leaves out, its turn order (turns.json) and
+ *          its settings files (sheet.json, map.json and the rest), with everything they point at copied in. Then run lock.
  */
-import { readPieceRules } from '../../../../app/src/engine/pieceRules.ts'
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { gameSetIds, gather, unpublished } from '../../../gameset-guard/sections.mjs'
 import type { SharedFile } from '../rules/records.ts'
 import { turnsDefinition } from './cards.ts'
-import { checkCombat } from './combat.ts'
-import { checkTokens } from './tokens.ts'
 import { publishVersion } from './publish.ts'
-import { checkDefinition, checkMap, VERSION } from './schema.ts'
+import { checkDefinition, VERSION } from './schema.ts'
+import { checkSections } from './sections.ts'
 import { checkStore, lockStore, LOCK_FILE, type VersionFile } from './versions.ts'
 
 const repo = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..')
@@ -26,7 +26,7 @@ const text = (path: string) => readFileSync(path, 'utf8')
 const json = (path: string): unknown => JSON.parse(text(path).replace(/^﻿/, ''))
 
 const gameSetsDir = at('data', 'gamesets')
-const gameSets = () => readdirSync(gameSetsDir, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort()
+const gameSets = () => gameSetIds(repo)
 
 function versionFiles(): VersionFile[] {
   return gameSets().flatMap((gameSet) => {
@@ -54,13 +54,16 @@ if (command === 'publish') {
   const target = join(gameSetsDir, id, 'versions', `${version}.json`)
   const draft = json(resolve(draftPath)) as Record<string, unknown>
   if (draft.gameSet !== id || draft.version !== version) throw new Error(`The draft must say "gameSet": "${id}" and "version": "${version}"`)
-  const { definition, problems, warnings = [] } = publishVersion(draft, whole ? null : json(sharedPath) as SharedFile, { materials: materials(), exists: existsSync(target) })
+  const turnsPath = join(gameSetsDir, id, 'turns.json')
+  const { definition, problems, warnings = [] } = publishVersion(draft, whole ? null : json(sharedPath) as SharedFile,
+    { materials: materials(), exists: existsSync(target) },
+    { turns: existsSync(turnsPath) ? json(turnsPath) as Record<string, unknown> : undefined, sections: gather(repo, id), check: checkSections })
   for (const problem of problems) console.error(problem)
   for (const warning of warnings) console.warn(`warning: ${warning}`)
   if (definition) {
     mkdirSync(dirname(target), { recursive: true })
     writeFileSync(target, `${JSON.stringify(definition, null, 2)}\n`)
-    console.log(`Wrote ${target}. Check it, then run: npm run gameset -- lock`)
+    console.log(`Wrote ${target}. Check it, then run: npm run gameset -- lock, and node tools/gameset-guard/shipped.mjs from the repo root`)
   } else process.exitCode = 1
 } else if (command === 'check') {
   const loops = Object.fromEntries(gameSets().flatMap((gameSet) => {
@@ -68,21 +71,10 @@ if (command === 'publish') {
     return existsSync(path) ? [[gameSet, json(path)]] : []
   }))
   const files = versionFiles()
-  const { problems, approved, warnings } = checkStore({ files, lock: readLock(), materials: materials(), loops })
-  // The map rules the app runs now (data/gamesets/<id>/map.json), held to the same checks as a version's `map`.
+  const { problems, approved, warnings } = checkStore({ files, lock: readLock(), materials: materials(), loops, sections: checkSections })
+  // The settings files are where a section is edited, so a change to one is published before it is merged.
   for (const gameSet of gameSets()) {
-    const path = join(gameSetsDir, gameSet, 'map.json')
-    if (!existsSync(path)) continue
-    const { $comment: _note, id: _id, label: _label, movement: _movement, scale: _scale, pieces, ...map } = json(path) as Record<string, unknown>
-    // Tokens on the stage map (VTTER-112), read by the same code as the app and the API.
-    if (pieces !== undefined) {
-      try {
-        readPieceRules(pieces)
-      } catch (e) {
-        problems.push(`${gameSet}/map.json: ${(e as Error).message}`)
-      }
-    }
-    checkMap(map, { materials: materials() }, (at, message) => problems.push(`${gameSet}/map.json: ${at}: ${message}`))
+    for (const name of unpublished(repo, gameSet)) problems.push(`${gameSet}/${name}.json: not what the newest version says, so no Game has it: publish a patch`)
   }
   // A GameSet's turn order (data/gamesets/<id>/turns.json), where it has one, held to the same checks as a version.
   for (const gameSet of gameSets()) {
@@ -91,27 +83,6 @@ if (command === 'publish') {
     const checked = checkDefinition(turnsDefinition(gameSet, json(path) as object), { materials: materials() })
     problems.push(...checked.problems.map((problem) => `${gameSet}/turns.json: ${problem}`))
     warnings.push(...checked.warnings.map((warning) => `${gameSet}/turns.json: ${warning}`))
-  }
-  // A GameSet's tokens (data/gamesets/<id>/tokens.json), read with their pointers from the generated shipped.json.
-  const shipped = json(join(gameSetsDir, 'shipped.json')) as { gameSets: Record<string, Record<string, unknown>> }
-  for (const gameSet of gameSets()) {
-    if (!existsSync(join(gameSetsDir, gameSet, 'tokens.json'))) continue
-    const set = shipped.gameSets[gameSet]
-    if (!set?.tokens) problems.push(`${gameSet}/tokens.json: not in shipped.json: run node tools/gameset-guard/shipped.mjs`)
-    else checkTokens(set.tokens, set, (at, message) => problems.push(`${gameSet}/tokens.json: ${at}: ${message}`))
-  }
-  // A GameSet's fights (data/gamesets/<id>/combat.json, VTTER-36), read with their pointers and version from fights.json.
-  const fights = json(join(gameSetsDir, 'fights.json')) as { gameSets: Record<string, { combat: unknown; version: unknown }> }
-  for (const gameSet of gameSets()) {
-    if (!existsSync(join(gameSetsDir, gameSet, 'combat.json'))) continue
-    const fight = fights.gameSets[gameSet]
-    if (!fight) { problems.push(`${gameSet}/combat.json: not in fights.json: run node tools/gameset-guard/shipped.mjs`); continue }
-    const character = shipped.gameSets[gameSet]?.character as { live?: { properties?: { id: string }[] }; table?: { properties?: { id: string }[] } } | undefined
-    const live = {
-      character: (character?.live?.properties ?? []).map((p) => p.id),
-      table: (character?.table?.properties ?? []).map((p) => p.id),
-    }
-    checkCombat(fight.combat, { version: fight.version, live }, (at, message) => problems.push(`${gameSet}/combat.json: ${at}: ${message}`))
   }
   for (const loop of approved) console.log(`approved loop ${loop}`)
   for (const warning of warnings) console.warn(`warning: ${warning}`)

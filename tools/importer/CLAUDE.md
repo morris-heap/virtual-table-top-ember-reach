@@ -17,6 +17,10 @@ See [tools/importer/README.md](../../tools/importer/README.md). `.github/workflo
   once when you publish one, and commit the file and its lock entry together. A patch never removes, renames, retypes or
   narrows anything, and needs player-facing notes `about` what it changes; anything else is a new edition. Never remove
   a material id from `data/materials.json` that a locked version uses.
+- **A version holds the whole game** (VTTER-285, [ADR 0021](../../docs/adr/0021-a-version-holds-the-whole-game.md)): its rules and
+  a section for each settings file. `src/gameset/sections.ts` checks the sections with the app's and the API's own readers, so
+  give a new part of a section its check in the reader. A new section goes in `SECTIONS` in `schema.ts` and in
+  `tools/gameset-guard/sections.mjs`.
 - Read only sources marked `approved` in `data-sources.json`. Never commit third-party data (`sources/` and `out/` are
   ignored), and keep it out of the rules, `/data` and the app. Test fixtures are made up.
 - The committed labels (`labels/records/`) hold **no third-party rule text**: only our rating and structured rule, with

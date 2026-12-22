@@ -1,11 +1,29 @@
 {
   "gameSet": "emberreach",
-  "version": "0.35.1",
+  "version": "0.35.2",
   "notes": [
-    {"about":["action.use-weapon","check.attack","character.attackLines","weapons.hitAdjust","weapons.damageAdjust"],"text":"Fight with any weapon on your sheet, and switch between them. Your own To hit and Damage are rolled as you wrote them, with a warning when the rules give another number."},
-    {"about":["effect.attack","effect.cast","effect.spell-damage"],"text":"Everyone now sees how an attack came out: its degree and its damage."},
-    {"about":["effect.attack"],"text":"Fixed: on a Glancing hit, on-hit effects such as poison, Opening and Searing Faith no longer add damage."},
-    {"about":["weapons.undertow","weapons.undertow-5"],"text":"A Riptide's unarmed strikes hit for d8 in a fight, and d10 from level 5, as Undertow says."}
+    {
+      "about": [
+        "section.map",
+        "section.character",
+        "section.adventure",
+        "section.sheet",
+        "section.screen",
+        "section.roller",
+        "section.about",
+        "section.library",
+        "section.migrations",
+        "section.tokens",
+        "section.combat"
+      ],
+      "text": "The character sheet, chips, map pieces, foes and everything else the game runs on are now part of its version. They play as before."
+    },
+    {
+      "about": [
+        "section.tokens"
+      ],
+      "text": "The GM now starts an adventure with one Dread chip for every two characters at the table, rounded up. A player with no character no longer counts."
+    }
   ],
   "playedFrom": ["adventure"],
   "gm": "required",

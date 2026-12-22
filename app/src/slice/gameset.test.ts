@@ -7,8 +7,8 @@ import { fissionbreak } from './fissionbreak.ts'
 
 const engineFiles = import.meta.glob('../engine/gameset/*.ts', { query: '?raw', import: 'default', eager: true }) as Record<string, string>
 
-/** Words of the object model and the rule format that a game may also use as a name. */
-const FORMAT_WORDS = new Set(['side', 'name', 'dice'])
+/** Words of the object model, the rule format and the app's map that a game may also use as a name. */
+const FORMAT_WORDS = new Set(['side', 'name', 'dice', 'open'])
 
 function gameSetTerms(): string[] {
   const def = fissionbreak.def

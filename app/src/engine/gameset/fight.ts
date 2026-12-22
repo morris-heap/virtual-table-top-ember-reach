@@ -27,7 +27,7 @@ const space = openSpace
 /** A GameSet's fight rules and the engine for the version it names. */
 export interface FightRules { def: CombatDef; engine: Engine }
 
-/** Reads a GameSet's fight file (data/gamesets/fights.json): its combat.json and its version, loaded and checked. */
+/** Reads a GameSet's fight file (data/gamesets/fights.json): its `combat` section and its version's rules, loaded and checked. */
 export function loadFightRules(file: { combat: unknown; version: unknown }): FightRules {
   return { def: file.combat as CombatDef, engine: loadGameSet(file.version) }
 }

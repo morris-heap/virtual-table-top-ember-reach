@@ -47,8 +47,12 @@ export interface BetsDef {
 }
 export interface RollerDef { gameSet: string; check: CheckDef; tokens?: TokensDef; bets?: BetsDef; tray: string }
 
-/** Reads a GameSet's roller. Throws on anything the roller couldn't roll or draw, so a bad file fails its tests. */
-export function readRoller(gameSet: string, file: unknown, tokens = tokensDefinition(gameSet)): RollerDef {
+/**
+ * Reads a GameSet's roller. Throws on anything the roller couldn't roll or draw, so a bad file fails its tests. `held` is
+ * the GameSet's tokens, null for none: left out, the shipped ones.
+ */
+export function readRoller(gameSet: string, file: unknown, held: TokensDef | null = tokensDefinition(gameSet) ?? null): RollerDef {
+  const tokens = held ?? undefined
   const bad = (message: string): never => { throw new Error(`${gameSet} roller: ${message}`) }
   const object = (v: unknown, what: string): Record<string, unknown> => (isObject(v) ? v : bad(`${what} must be an object`))
   const text = (v: unknown, what: string): string => (typeof v === 'string' && v ? v : bad(`${what} must be text`))

@@ -3,7 +3,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import fission from '../../../data/fissionbreak.json'
 import mapData from '../../../data/map.json'
-import version from '../../../data/gamesets/fissionbreak/versions/0.1.0.json'
+import version from '../../../data/gamesets/fissionbreak/versions/0.1.1.json'
 import {
   findGameSet, gameSets, generatorsOf, materialsOf, propertyDefOf, registerGameSet, SYMBOLS, typeDefOf, type GameSet, type TypeDef,
 } from './gameSets.ts'
@@ -169,7 +169,7 @@ describe("Fissionbreak's map types (rules/fissionbreak.md §11)", () => {
     expect(portalSize(typeDefOf(set, 'gate')!.symbol).span).toBe(1)
   })
 
-  it('agrees with the published version on every property they share', () => {
+  it('reads the published version\'s properties, whose cost is the one the map charges', () => {
     for (const p of version.map.properties as { name: string; effect?: string; cost?: number }[]) {
       expect(propertyDefOf(set, p.name)?.effect, p.name).toBe(p.effect)
       if (p.cost) expect(set.movement.difficultCost).toBe(p.cost)

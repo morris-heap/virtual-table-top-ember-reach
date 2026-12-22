@@ -2,15 +2,16 @@
 // names Emberreach; the engine in engine/gameset/ reads the file and knows no game.
 
 import bestiary from '../../../data/bestiary.json'
-import combat from '../../../data/gamesets/emberreach/combat.json'
+import fights from '../../../data/gamesets/fights.json'
 import tokens from '../../../data/gamesets/emberreach/tokens.json'
-import version from '../../../data/gamesets/emberreach/versions/0.35.1.json'
 import { act, newBattle, setValue, type Placement } from '../engine/gameset/battle.ts'
 import { startCards } from '../engine/gameset/cards.ts'
 import { loadGameSet } from '../engine/gameset/load.ts'
 import { openSpace } from '../engine/gameset/space.ts'
 import type { BattleState, Outcome, Rng } from '../engine/gameset/types.ts'
 
+/** Its newest version, as the live table runs it. */
+const { combat, version } = fights.gameSets.emberreach
 export const emberreach = loadGameSet(version)
 
 /** Zones are narrated (core rules §6.3), so no rule here reads the map. */

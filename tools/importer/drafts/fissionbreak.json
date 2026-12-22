@@ -1,8 +1,14 @@
 {
   "gameSet": "fissionbreak",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "notes": [
-    { "text": "First release of this edition: Frames and their weapons, pulling Rods, the five Systems, attacks and Break checks, as in the v0.1 draft rules." }
+    {
+      "about": [
+        "section.map",
+        "section.about"
+      ],
+      "text": "The map's grounds, buildings and pieces are now part of the game's version. Nothing plays differently."
+    }
   ],
   "playedFrom": ["scenario"],
   "gm": "none",
@@ -10,15 +16,6 @@
   "turnOrder": "alternate-entities",
   "movement": "hex-facing",
   "dice": "server",
-  "map": {
-    "properties": [
-      { "name": "difficult", "effect": "enter-cost", "cost": 2 },
-      { "name": "impassable", "effect": "blocks-entry" },
-      { "name": "blocks", "effect": "blocks-edge" },
-      { "name": "blocks-sight", "effect": "stops-sight" },
-      { "name": "cover" }
-    ]
-  },
   "actionEconomy": {
     "turnOrder": "alternate-entities",
     "pool": { "property": "dice", "clears": "end-of-turn" },

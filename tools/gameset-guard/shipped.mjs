@@ -1,74 +1,41 @@
 #!/usr/bin/env node
-// The GameSets the app ships (VTTER-249), gathered into one file so shared code reads every GameSet without importing
-// one by name: data/gamesets/shipped.json holds each GameSet's map.json, character.json, adventure.json, sheet.json,
-// screen.json, roller.json, about.json, library.json, migrations.json, turns.json and tokens.json, keyed by its id.
-// The API's bundler can't list a folder, so the file is generated here and the guard fails when it is out of date.
+// What the app and the API read, built from each GameSet's newest published version (VTTER-249, VTTER-285), so shared code
+// reads every GameSet without importing one by name and a version says everything a Game runs on. The API's bundler can't
+// list a folder, so the files are generated here and the guard fails when one is out of date:
 //
-// It writes data/gamesets/fights.json as well (VTTER-36): each GameSet's combat.json and the version file it names, for the
-// API only.
+// - data/gamesets/shipped.json: each version's sections but `combat` (sections.mjs), keyed by GameSet id. The app's
+//   bundle holds it.
+// - data/gamesets/fights.json (VTTER-36): each version's `combat` section and its rules, for the API and a lazy chunk.
+// - data/gamesets/built-ins.json (VTTER-252): every data/adventures/*.json, so a new built-in adventure needs no code
+//   change. That is a file of its own because it holds every scene and secret: only the API may import it
+//   (app/scripts/check-bundle.mjs fails the build if a spoiler gets into the app).
 //
-// It writes data/gamesets/built-ins.json too (VTTER-252): every data/adventures/*.json, so a new built-in adventure needs
-// no code change. That is a file of its own because it holds every scene and secret: only the API may import it, while
-// shipped.json is in the app's bundle (app/scripts/check-bundle.mjs fails the build if a spoiler gets there).
-//   node tools/gameset-guard/shipped.mjs           writes both files
-//   node tools/gameset-guard/shipped.mjs --check   fails if either is out of date
+//   node tools/gameset-guard/shipped.mjs           writes them
+//   node tools/gameset-guard/shipped.mjs --check   fails if one is out of date
 //
-// A top-level value in map.json, or any value in the other files, written "file.json#path" is read from /data here, and
-// "./file.json#path" from the same GameSet folder, so the numbers stay in one place.
+// A settings file (data/gamesets/<id>/sheet.json and the rest) reaches the app once it is published in a version
+// (`npm run gameset -- publish` in tools/importer), never from here.
 
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve as resolvePath } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { gameSetIds, latestVersion, read, SECTIONS, unpublished } from './sections.mjs'
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url))
-const PARTS = ['map', 'character', 'adventure', 'sheet', 'screen', 'roller', 'about', 'library', 'migrations', 'turns', 'tokens']
-const POINTER = /^(\.\/)?[\w.-]+\.json#[\w.]+$/
 
-const read = (path) => JSON.parse(readFileSync(path, 'utf8'))
-
-function resolve(root, pointer, own) {
-  const [file, path] = pointer.split('#')
-  // "./" is a file of the same GameSet folder, so a copied GameSet points at its own.
-  let value = read(file.startsWith('./') ? join(own, file) : join(root, 'data', file))
-  for (const key of path.split('.')) {
-    value = value?.[key]
-    if (value === undefined) throw new Error(`${pointer} names nothing in ${file}`)
-  }
-  return value
-}
-
-/** Read every pointer in a value, at any depth: an adventure.json nests them (VTTER-248). */
-function resolveDeep(root, value, own) {
-  // What is pointed at may point on (a GameSet's file at /data).
-  if (typeof value === 'string') return POINTER.test(value) ? resolveDeep(root, resolve(root, value, own), own) : value
-  if (Array.isArray(value)) return value.map((v) => resolveDeep(root, v, own))
-  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, k.startsWith('$') ? v : resolveDeep(root, v, own)]))
-  return value
-}
-
-/** Every GameSet folder's map.json (top-level pointers read), and its other PARTS (every pointer read), by id. */
+/** Every GameSet's newest version, by id: its sections but `combat`. A GameSet with no version is listed empty. */
 export function build(root = ROOT) {
-  const dir = join(root, 'data', 'gamesets')
   const gameSets = {}
-  for (const id of readdirSync(dir, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort()) {
-    const entry = {}
-    for (const part of PARTS) {
-      const path = join(dir, id, `${part}.json`)
-      if (!existsSync(path)) continue
-      const value = read(path)
-      if (part === 'map') {
-        if (value.id !== id) throw new Error(`data/gamesets/${id}/map.json has id "${value.id}", not "${id}"`)
-        for (const [k, v] of Object.entries(value)) if (typeof v === 'string' && POINTER.test(v)) value[k] = resolve(root, v, join(dir, id))
-      }
-      entry[part] = part === 'map' ? value : resolveDeep(root, value, join(dir, id))
-    }
-    gameSets[id] = entry
+  for (const id of gameSetIds(root)) {
+    const version = latestVersion(root, id) ?? {}
+    gameSets[id] = Object.fromEntries(SECTIONS.filter((name) => name !== 'combat' && version[name] !== undefined)
+      .map((name) => [name, name === 'map' ? { id, ...version.map } : version[name]]))
   }
   return {
     $comment:
-      'Generated by tools/gameset-guard/shipped.mjs from data/gamesets/<id>/map.json, character.json, adventure.json, ' +
-      'sheet.json, screen.json, roller.json, about.json, library.json, migrations.json, turns.json and tokens.json. Do not edit: change those files and run `node tools/gameset-guard/shipped.mjs`. Shared code reads every GameSet from here, so it ' +
-      'names none (VTTER-249).',
+      'Generated by tools/gameset-guard/shipped.mjs from the newest version in each data/gamesets/<id>/versions/. Do not ' +
+      'edit: change the settings files, publish a patch (`npm run gameset -- publish` in tools/importer) and run ' +
+      '`node tools/gameset-guard/shipped.mjs`. Shared code reads every GameSet from here, so it names none (VTTER-249, VTTER-285).',
     gameSets,
   }
 }
@@ -102,26 +69,23 @@ export function buildBuiltIns(root = ROOT) {
 export const BUILT_INS_PATH = join(ROOT, 'data', 'gamesets', 'built-ins.json')
 
 /**
- * Every GameSet's fights (VTTER-36): its combat.json (every pointer read) and the published version file it names, whole.
- * The version files are large, so the app loads it only when a player rolls an attack from their sheet (VTTER-89): it reads
- * a fight through the API's view.
+ * Every GameSet's fights (VTTER-36): its newest version's `combat` section, and that version's rules without the other
+ * sections, which the table engine doesn't read. A note keeps its text only, since what it is about may be in one of them.
+ * The rules are large, so the app loads them only when a player rolls an attack from their sheet (VTTER-89): it reads a
+ * fight through the API's view.
  */
 export function buildFights(root = ROOT) {
-  const dir = join(root, 'data', 'gamesets')
   const gameSets = {}
-  for (const id of readdirSync(dir, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort()) {
-    const path = join(dir, id, 'combat.json')
-    if (!existsSync(path)) continue
-    const { version, ...rest } = read(path)
-    if (typeof version !== 'string' || !/^\.\/versions\/[\w.-]+\.json$/.test(version)) {
-      throw new Error(`data/gamesets/${id}/combat.json: version must name a file in ./versions/`)
-    }
-    gameSets[id] = { combat: resolveDeep(root, rest, join(dir, id)), version: read(join(dir, id, version)) }
+  for (const id of gameSetIds(root)) {
+    const version = latestVersion(root, id)
+    if (!version?.combat) continue
+    const rules = Object.fromEntries(Object.entries(version).filter(([key]) => !SECTIONS.includes(key)))
+    gameSets[id] = { combat: version.combat, version: { ...rules, notes: rules.notes.map(({ text }) => ({ text })) } }
   }
   return {
     $comment:
-      'Generated by tools/gameset-guard/shipped.mjs from data/gamesets/<id>/combat.json and the version file each names. ' +
-      'Do not edit: change those files and run `node tools/gameset-guard/shipped.mjs`. The API runs fights from it, and the app loads it only for a practice roll (VTTER-36, VTTER-89).',
+      'Generated by tools/gameset-guard/shipped.mjs from the newest version in each data/gamesets/<id>/versions/. Do not ' +
+      'edit: publish a patch and run `node tools/gameset-guard/shipped.mjs`. The API runs fights from it, and the app loads it only for a practice roll (VTTER-36, VTTER-89).',
     gameSets,
   }
 }
@@ -132,7 +96,7 @@ export const builtInsText = (root = ROOT) => JSON.stringify(buildBuiltIns(root),
 
 const says = (path, want) => existsSync(path) && readFileSync(path, 'utf8').replace(/\r\n/g, '\n') === want
 
-/** True when the generated files say what the GameSet folders and data/adventures say. */
+/** True when the generated files say what the newest versions and data/adventures say. */
 export const upToDate = (root = ROOT) =>
   says(join(root, 'data', 'gamesets', 'shipped.json'), text(root)) &&
   says(join(root, 'data', 'gamesets', 'built-ins.json'), builtInsText(root)) &&
@@ -150,5 +114,9 @@ if (process.argv[1] && fileURLToPath(import.meta.url).toLowerCase() === resolveP
     writeFileSync(BUILT_INS_PATH, builtInsText())
     writeFileSync(FIGHTS_PATH, fightsText())
     console.log('Wrote data/gamesets/shipped.json, built-ins.json and fights.json.')
+    for (const id of gameSetIds(ROOT)) {
+      const waiting = unpublished(ROOT, id)
+      if (waiting.length) console.warn(`${id}: ${waiting.map((name) => `${name}.json`).join(', ')} changed since its newest version, so the app doesn't have it yet: publish a patch (tools/importer/README.md)`)
+    }
   }
 }
