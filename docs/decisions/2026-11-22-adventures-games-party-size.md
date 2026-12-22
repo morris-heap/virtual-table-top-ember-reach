@@ -1,5 +1,7 @@
 ### 2026-11-22 — Adventures, Games and party size (VTTER-71)
 
+**In short:** Everyone writes adventures, private until shared. The Game Master switch gates sharing, not authoring. Built-ins play solo or with a GM. Player ID is public.
+
 **Decision:** Product rules for the companion app. No change to the d20 rules, so the rules stay at **v0.2**.
 
 1. **Everyone writes adventures.** They are **private** until the author shares them. The **Game Master** switch on

@@ -1,5 +1,7 @@
 ### 2026-11-26 — A friends list, and sharing adventures with friends (VTTER-73)
 
+**In short:** Mutual, needs acceptance. Adventure visibility `friends` is live, `public` stays refused. Access needs both sides accepted. Caps are in `data/friends.json`.
+
 **Decision:** Product rules for the companion app. No change to the d20 rules, so the rules stay at **v0.3**.
 
 1. **A friendship is mutual and needs an answer.** One player asks by player ID, the other accepts or declines. Asking

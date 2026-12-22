@@ -1,5 +1,7 @@
 ### 2026-11-25 — Player IDs grow to 6 characters (VTTER-82)
 
+**In short:** New IDs are 6 characters. The 5-character IDs stay valid for ever. Both are accepted, nothing longer.
+
 **Decision:** Product rule for the companion app. No change to the d20 rules, so the rules stay at **v0.2**.
 
 1. **New player IDs are 6 characters** from the same unambiguous alphabet (31 characters, no `0 O 1 I L`):

@@ -1,5 +1,7 @@
 ### 2026-12-03 — GameSet versions: editions, patches and patch notes (VTTER-132)
 
+**In short:** Versions are `edition.patch`, one locked file each, never changed. A campaign always runs its edition's latest patch from its next session, no opt-out. A patch adds and fixes but never removes, renames, retypes or narrows, and a new Property needs a default. Player-facing notes, `about` each change from `.1` on. Only the latest patch is held to the current schema; a retired edition is exempt. Editions share no definitions. Material ids are never removed.
+
 **Decision:** Product design for GameSets. No game's rules change. This settles ADR 0014's point 5 (Games pin a
 version) and makes point 11 (versions are immutable) checkable. The details are in
 [schema.md](../object-model/schema.md#versions).

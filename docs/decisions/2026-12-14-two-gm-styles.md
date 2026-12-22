@@ -1,5 +1,7 @@
 ### 2026-12-14 — Two GM styles with identical odds (VTTER-204)
 
+**In short:** Storyteller (heroes dodge, the GM rolls nothing) or Dice-rolling (d20 + Attack DC − 10 vs 12 + Dodge, a Glancing hit by 0–2), per Game, identical odds. A foe crits 5% either way: its natural 20, or the hero's natural 1 on a dodge.
+
 **Decision:** Core rules **v0.31**, GM guide **v0.8**. This amends v0.1 #4 (players roll all dice,
 [entry](2026-11-19-v0-1-foundation.md)): the Storyteller style keeps it, and the Dice-rolling style is an option.
 It also amends v0.2 #7 ([entry](2026-11-21-v0-2-open-questions.md)): in the Dice-rolling style only, a hero has a

@@ -1,5 +1,7 @@
 ### 2026-11-26 — Friends show when they are online (VTTER-73)
 
+**In short:** Heartbeat every 25 s from any page (a Game page also names its Game), online for 70 s. Mutual friends only, never a pending request. A friend's Game is named only if you are at that table too.
+
 **Decision:** Product rules for the companion app. No change to the d20 rules, so the rules stay as they are.
 
 1. **A friend shows as online while they have the app open and visible** (amended 2026-11-27: it first meant a Game page

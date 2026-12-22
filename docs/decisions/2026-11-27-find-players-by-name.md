@@ -1,5 +1,7 @@
 ### 2026-11-27 — Finding a player by display name (VTTER-108)
 
+**In short:** Opt-in, off by default. Whole-name match only, never a prefix. A result is a display name and player ID, nothing else. At most 10 matches, 12 searches a minute.
+
 **Decision:** Product rules for the companion app. No change to the d20 rules, so the rules stay as they are.
 
 1. **Players can be found by display name only if they opt in.** *Let people find me by my display name* is on the

@@ -1,5 +1,7 @@
 ### 2026-12-18 — A hero who has left play (VTTER-159)
 
+**In short:** Rules unchanged. A hero record has `leftPlay` (`{ cause, at }`, absent while in play), the same for every GameSet; the causes are the GameSet's own (`data/gamesets/<id>/hero.json`; Emberreach: Died, Lost to chaos). Not called Fallen. Only the end-of-adventure write-back sets it (repeat keeps the first); a save that leaves it out keeps it. The owner may clear it after a confirm, which makes the hero playable again: a stopgap until sealing (VTTER-244), with the rule in one API function. Such heroes stay on the Characters list under **No longer in play** (hidden when empty), tagged with the cause, readable; left out of the Game hero picker and refused by the API.
+
 **Decision:** Product rules for the companion app. No change to the d20 rules, so the core rules stay at **v0.32**.
 This fills the gap in point 7 of [a hero's live state](2026-12-06-hero-live-state.md) ("Death needs a field"), as
 amended by [write-back carries v0.28 state](2026-12-08-write-back-v0-28.md).

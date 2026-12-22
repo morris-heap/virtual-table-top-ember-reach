@@ -1,5 +1,7 @@
 ### 2026-12-15 — The Pocketwarden's numbers, and his phase 2, *Inside Out* (VTTER-202)
 
+**In short:** GM guide **v0.9**. Grit 105, 2d8 + 2 damage. Phase 2 *Inside Out* at half Grit (no extra Grit, replaces the Lighthouse): every zone Difficult; once a round a big attack shown face up lands on his next turn for 3d8 + 2, on top of his two attacks; Prone takes Athletics DC 16; Oswin's redemption Test gets a Plunder. A longer phase 2 is an open question.
+
 **Decision:** GM guide **v0.9**. The core rules stay at **v0.31**; only their combo example and Open questions change.
 
 1. **The Pocketwarden** is **Grit 105** (was 70) and deals **2d8 + 2** damage (average 11; was 2d6 + 1, average 8).

@@ -1,5 +1,7 @@
 ### 2026-11-26 — The layered map object model (VTTER-86)
 
+**In short:** Six object kinds, properties flow down `on`, one DynamoDB item per map (350 KB, 500 objects). The API filters GM-only objects, never the client.
+
 **Decision:** Product rules for the companion app's maps. The only game-rule change is the Terrain entry below, so
 the rules are at **v0.4**. Details in [docs/map-model/](../map-model/README.md) and [ADR 0011](../adr/0011-layered-map-objects.md).
 

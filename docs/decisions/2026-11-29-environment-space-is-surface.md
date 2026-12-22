@@ -1,5 +1,7 @@
 ### 2026-11-29 — Environment space is now Surface (VTTER-127)
 
+**In short:** The map kind Environment space is called **Surface** everywhere people read it. The stored kind id stays `space`, so saved maps are unchanged.
+
 **Decision:** A naming change for maps. No change to the d20 rules, so the rules stay at **v0.4**.
 
 1. The map kind **Environment space** is called **Surface** in the app, the docs and the *Emberreach VTT Design*

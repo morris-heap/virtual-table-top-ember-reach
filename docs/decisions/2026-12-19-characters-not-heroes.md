@@ -1,5 +1,7 @@
 ### 2026-12-19 — Characters, not heroes, in code, the API and the app (VTTER-253)
 
+**In short:** Rules unchanged. A character is a sheet; a player is a person in a Game who isn't the GM. Nothing people read in the app says hero, in any GameSet; code, API paths, fields and errors say character, and a GameSet's `hero.json` is `character.json`. Stored names stay (`hero#<id>`, `kind: hero`, `heroId`, the live item's `heroes`, the browser's `heroes.v1`), known only to the storage files, with no migration. `/heroes` addresses still work. Rules, adventure, foe and NPC text is a separate ticket. `tools/gameset-guard/hero.test.mjs` checks it.
+
 **Decision:** A naming change. No game's rules change, so no rules version moves.
 
 1. A **character** is a character sheet: the record a person owns and brings to a Game. A **player** is a person playing

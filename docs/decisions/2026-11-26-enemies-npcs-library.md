@@ -1,5 +1,7 @@
 ### 2026-11-26 — Enemies and NPCs in an adventure, and a library to pick from
 
+**In short:** An adventure has `enemies` and `npcs` lists that scenes point at by id. Libraries are `data/bestiary.json` and `data/npc-library.json`, copied in on add.
+
 **Decision:** Product rule for the companion app. No change to the d20 rules, so the rules stay at **v0.2** (core v0.3).
 
 1. **An adventure carries two lists, `enemies` and `npcs`**, and a scene points at them by id: `enemies` (an id and a count)

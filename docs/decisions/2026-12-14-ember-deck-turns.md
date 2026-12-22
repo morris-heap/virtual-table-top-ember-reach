@@ -1,5 +1,7 @@
 ### 2026-12-14 — The Ember deck sets turns (VTTER-204)
 
+**In short:** Core rules **v0.31**, GM guide v0.8. Replaces initiative. 52 cards + 2 Jokers; draw 1, a DC 12 Wits Test adds 1 and a Strong success 1 more (max 3). One card = one turn (Action, Fast action, Move) at its rank, interleaved, suit breaks ties. One sleeve slot; a sleeved card interrupts between actions if it outranks. Foe groups draw the same hand, a swarm 1 card; a Boss adds 1 per two heroes and has no limit. The GM rolls nothing in Storyteller style.
+
 **Decision:** Core rules **v0.31**, GM guide **v0.8**. This replaces
 [initiative and Boss turns](2026-12-08-initiative-and-boss-turns.md) (and with it v0.1 #6). The
 [Fast action](2026-12-03-fast-action-and-talent-costs.md) stays: a card buys a whole turn.

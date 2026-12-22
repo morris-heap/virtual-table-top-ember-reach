@@ -1,5 +1,7 @@
 ### 2026-11-23 — A hero in a Game (VTTER-77)
 
+**In short:** Each member brings one hero, as a reference not a copy. The party warning counts heroes.
+
 **Decision:** Product rules for the companion app. No change to the d20 rules, so the rules stay at **v0.2**.
 
 1. **Each member brings one hero** to a Game and can change it or withdraw it at any time. It must be one of their own.

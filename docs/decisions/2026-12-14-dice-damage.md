@@ -1,5 +1,7 @@
 ### 2026-12-14 — Damage dice, criticals and the Spark die ladder (VTTER-204)
 
+**In short:** Damage dice explode only on a gamble. Every critical doubles damage. A Strong success adds +1 weapon die. A Spark steps the weapon die up 1 at Burning, 2 at Ignited (d4 … d12, 2d6, 2d8). Foe damage is dice by average (8 → 2d6 + 1).
+
 **Decision:** Core rules **v0.31**, GM guide **v0.8**.
 
 1. **The d20 stays** for Tests and attacks, against fixed targets. Heroes roll to hit a foe's Defense, and roll to dodge

@@ -1,5 +1,7 @@
 ### 2026-12-08 — The bestiary takes the lore's creatures (VTTER-200)
 
+**In short:** Every bestiary foe renamed from the lore list, one broken rule each; numbers unchanged. The Sinkerjaw's Haul In Grabs and drags toward deep water; no creature deals fire damage (plain damage or lightning, Prone instead of Aflame). `soulless` and `reach-leak` replace `undead`. Saved foes and map Entity references are translated on read (`data/foe-renames.json`), exact match only.
+
 **Decision:** GM guide **v0.7** and core rules **v0.30** stay where they are. Names, descriptions and ability flavor
 change, from [the bestiary list](../lore/bestiary-renames.md). No number changes; point 2 lists the effects that do.
 

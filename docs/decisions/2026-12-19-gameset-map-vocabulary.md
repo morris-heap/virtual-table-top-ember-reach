@@ -1,5 +1,7 @@
 ### 2026-12-19 — Each GameSet has its own map types; Fissionbreak's first ones (VTTER-141)
 
+**In short:** Emberreach's rules unchanged; Fissionbreak **v0.2 draft** (§11). Map types, properties, Entity types, materials and generators live in `data/gamesets/<id>/map.json`; a type only one game has is refused on another's map. Code knows effect kinds only, `modifier` (changes another Property) included. A type is retired, never removed. An object of an unknown type never reaches a player. A map goes on the stage only in its own GameSet. The guard reads the ids (`idsFrom`, `commonIn`). Fissionbreak: buildings are solid (Impassable, block sight), a River is crossed by a Bridge or a difficult Ford, no generators yet, Vehicles have no numbers yet.
+
 **Decision:** Approved by Cameron. Emberreach's rules don't change (core rules stay at **v0.32**). Fissionbreak's rules
 go to **v0.2 draft**, with a new §11 *Map types*.
 

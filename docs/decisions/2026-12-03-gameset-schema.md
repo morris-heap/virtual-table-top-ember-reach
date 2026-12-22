@@ -1,5 +1,7 @@
 ### 2026-12-03 — The GameSet schema, and checking GameSets in CI (VTTER-132)
 
+**In short:** A version file is whole (no `uses`). New settings `turnOrder: alternate-entities` and `dice: server \| device`. The checker refuses missing rows, tables, effects and events, wrong types, unreadable formulas, self-applying effects and bad materials. Every name must resolve. Event loops need an approval with why. The loader imports the checker.
+
 **Decision:** Product design for GameSets. No game's rules change: Emberreach stays at **v0.6** and Fissionbreak at
 **v0.1**. The draft JSON shape of [ADR 0014](../adr/0014-gamesets-and-property-tables.md) becomes a schema, written in
 [schema.md](../object-model/schema.md), with a checker in `tools/importer/src/gameset/` that CI runs

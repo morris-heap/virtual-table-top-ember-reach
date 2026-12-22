@@ -2,15 +2,15 @@
 /**
  * Strategic compact suggester.
  *
- * Counts Edit/Write calls in a session and prints a note to stderr at a
- * threshold, so you can choose a `/compact` at a phase boundary instead of
+ * Counts Edit/Write calls in a session and shows you a note at a threshold, so you can choose a `/compact` at a phase boundary instead of
  * letting auto-compact fire mid-task.
  *
  * Adapted from the MIT-licensed `everything-claude-code` collection
  * (github.com/affaan-m/everything-claude-code), rewritten to drop its
  * scripts/lib dependency and to key the counter on the real session id.
  *
- * Never blocks: it always exits 0 and passes stdin through untouched.
+ * Never blocks: it always exits 0. The note is JSON `systemMessage` on stdout,
+ * because nobody sees the stderr of a hook that exits 0.
  *
  * Config: COMPACT_THRESHOLD (default 60), COMPACT_INTERVAL (default 25).
  */
@@ -63,17 +63,18 @@ function main() {
     /* a counter we cannot persist is not worth failing a tool call over */
   }
 
+  let note = '';
   if (count === threshold) {
-    console.error(
+    note = (
       `[StrategicCompact] ${threshold} edits this session - consider /compact if you are between phases.`
     );
   } else if (count > threshold && (count - threshold) % interval === 0) {
-    console.error(
+    note = (
       `[StrategicCompact] ${count} edits - a good checkpoint for /compact if the context is stale.`
     );
   }
 
-  if (stdin) process.stdout.write(stdin);
+  if (note) process.stdout.write(JSON.stringify({ systemMessage: note }));
   process.exit(0);
 }
 

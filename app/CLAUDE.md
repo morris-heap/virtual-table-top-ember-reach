@@ -1,0 +1,74 @@
+# Companion app (`/app`)
+
+*Claude Code loads this file when it works with files in this folder. The rules for the whole repo are in the root
+[CLAUDE.md](../CLAUDE.md).*
+
+Vite + React + TypeScript static site, served at https://emberreach.morris-heap.com/ by a Cloudflare Worker with static
+assets (`app/wrangler.jsonc`). Cloudflare Workers Builds deploys it from `main` (build `npm ci && npm test && npm run build`
+in `app/`, then `npx wrangler deploy`); `.github/workflows/app.yml` checks pull requests. The domain `morris-heap.com` and its DNS are at Cloudflare. See [docs/adr/0001-companion-app-stack.md](../docs/adr/0001-companion-app-stack.md).
+
+- **PR previews:** each pull request gets a Cloudflare preview build (`npx wrangler preview`), which posts a `*.workers.dev`
+  Preview URL on the PR. Sign-in doesn't work there (the preview origin isn't a Cognito callback URL).
+- **Root `wrangler.toml` is a workaround, not a duplicate:** Cloudflare's preview builds ignore the dashboard's root
+  directory, build command and Preview command, and run from the repo root. The root file builds `app/` and uploads
+  `app/dist`. Keep its `name`, `compatibility_date` and assets settings in step with `app/wrangler.jsonc`, and don't
+  delete it until Cloudflare fixes preview builds (VTTER-67). Both files need a `previews` block.
+
+- **Screens and routing:** signed-in players get Home (Games, plus their newest characters, adventures and maps, each labeled with its GameSet, VTTER-144), Characters (`/characters`,
+  `/characters/new`, `/characters/<id>`; the UI says Character, as code and the API do, and the old `/heroes` addresses still work), Adventures (`/adventures`, the editor, built-ins, Sagas at `/sagas/<id>`, VTTER-236, and Mythos at `/mythos/<id>`, VTTER-239), Maps (`/maps`, and the map editor at `/maps/<id>`, VTTER-74, lazy-loaded from `app/src/maps/` and reached from Home and Adventures; `/maps/new` opens on the new map form), Games, Profile and the Test roller (which also holds the 3D **Dice tray** tab, VTTER-79, lazy-loaded from `app/src/dice/`).
+  The **Fissionbreak slice** (`/slice/fissionbreak`, VTTER-133, linked from the Test roller, lazy-loaded from `app/src/slice/`)
+  plays two Frames on one device with no API: its rules run in the **table engine** (`app/src/engine/gameset/`), which
+  loads a published GameSet version, checks it with the importer's own checker (imported, never ported) and refuses
+  what it hasn't built. **The engine names no game**: `app/src/slice/gameset.test.ts` fails if a word of Fissionbreak's
+  GameSet appears in it, so keep game words in `app/src/slice/` and the GameSet file.
+  The **Emberreach slice** (`/slice/emberreach`, VTTER-155, also linked from the Test roller) plays the Pocketwarden boss
+  fight the same way, from `data/gamesets/emberreach/versions/0.33.0.json`, made from `tools/importer/drafts/emberreach.json`
+  with `turns.json` folded in. Which GameSets have a slice is `slices` in `data/app.json`.
+  The top bar links Home, Characters, Adventures and Friends. Routes are a pure table in `app/src/router.ts` (hand-rolled, no router library), and `/` must stay Home because
+  it is the Cognito redirect. Calls to the API go through `app/src/api/client.ts` and never send a user id.
+  Built-in adventures are `data/adventures/*.json`, each file named for its id. A new one needs no code: run
+  `node tools/gameset-guard/shipped.mjs`, which gathers them into `data/gamesets/built-ins.json` for `api/src/built-in.ts` (VTTER-237, VTTER-252). The app reads
+  them from `GET /built-ins` (summaries; the full text only with `?spoilers=1`, behind the spoiler button) and
+  **never imports `data/adventures` or `built-ins.json`**: `npm run build` fails (`app/scripts/check-bundle.mjs`) if scene text, a secret or
+  a hook reaches the bundle. A Game sends the full adventure only to its GM (a solo player owns their Game); every other
+  member gets `playerViewOfAdventure` (title, level range, summary), built field by field. An adventure names its
+  **GameSet** (`gameSet`, VTTER-248), fixed once made; one saved before, and a built-in that names none, is the default
+  GameSet's. A Game takes its adventure's GameSet and refuses an adventure of another. A built-in's `summary` is
+  what players see, so keep its twist out. Renaming one keeps its old id in its file's
+  `formerIds`, because saved Games point at it. Games (VTTER-72, `/games/:id`) are created from an adventure on Home,
+  and each member brings one of their own characters (VTTER-77). `/games` is the public browse list (VTTER-76): a Game
+  appears there only when its GM made it public **and** ticked listing, which are two separate opt-ins. The
+  friends list (VTTER-73, `/friends`) is mutual: a request by player ID that the other player accepts. A friend can read
+  an adventure whose visibility is `friends` (`/friends/<playerId>/adventures/<id>`, read-only), and `public` visibility
+  stays refused ([ADR 0009](../docs/adr/0009-friends.md)). A **Saga** (VTTER-236, [ADR 0018](../docs/adr/0018-sagas.md)) is an
+  ordered list of references to built-in or the author's own adventures; each row shows the adventure's own level
+  range, and the warnings (Any level, a drop in level, adventures friends can't open) never block. A friend reads a
+  `friends` Saga at `/friends/<playerId>/sagas/<id>`, where an adventure that isn't shared is a placeholder. A **Mythos**
+  (VTTER-239, [ADR 0019](../docs/adr/0019-mythos.md)) is the world a Saga is set in: prose entries grouped by type, each with
+  player-safe text and author-only GM notes. A Saga may name one of its author's Mythoi in the same GameSet; a Mythos never
+  lists its Sagas, and play never writes to it. A friend reads a `friends` Mythos at `/friends/<playerId>/mythos/<id>`. Friends can also chat (VTTER-109,
+  `/friends/<playerId>/chat`): plain text, polled, never push, and **not** a chat platform ([ADR 0010](../docs/adr/0010-friend-chat.md)). A friend shows **online** while the app is open and visible
+  (VTTER-73, a heartbeat from every page, mutual friends only: [ADR 0012](../docs/adr/0012-presence.md)). **Scope is locked** (2026-11-25, VTTER-92; amended 2026-11-29, VTTER-130): the app
+  runs **GameSets that we make** ([ADR 0014](../docs/adr/0014-gamesets-and-property-tables.md)) and automates their rules. Don't add dynamic lighting (light sources, bright/dim light), 3D terrain, a user
+  scripting language, a GameSet editor for users (for now), a content marketplace or built-in video/voice. **Fog of war is
+  in** (amended 2026-11-26): party or per-token vision, the GM's toggle per Game, always filtered by the API, never the
+  client ([ADR 0011](../docs/adr/0011-layered-map-objects.md)). Joining a
+  GM's Game is always free to the player. **Party size has no hard cap**: the GameSet's `party.recommendedMax` (5 in Emberreach's `data/core.json`) is advice, so
+  warn, never block. The warning counts **characters**, not members, because each character adds a turn to every round.
+- Commands (run in `app/`): `npm install`, `npm run dev`, `npm test`, `npm run lint`, `npm run build`.
+  **Run test, lint and build before you commit app changes.** `npm run sim` reruns `rules/fissionbreak.md` §10 at full
+  size through the table engine (minutes; `SIM_SCALE=0.1` for a tenth) and prints the time per request.
+- **End-to-end tests** (`app/e2e/`, Playwright) run against the **deployed** app with `npm run e2e`, not on pull
+  requests: they sign a throwaway user up through the real Cognito managed login, so they need the `ember-reach`
+  AWS profile. `e2e/throwaway-user.ts` deletes the Cognito user **and** its profile and `_player` rows afterwards;
+  deleting only the user would leave an orphaned player ID holding its slot. Override the target with
+  `E2E_BASE_URL`. Keep them serial (`workers: 1`): each one writes to the real table.
+- **Tests split by environment.** `npm test` runs two Vitest projects: `unit` (`src/**/*.test.ts`, Node) and
+  `component` (`src/**/*.test.tsx`, jsdom + Testing Library, set up in `src/test-setup.ts`). Put a component test
+  in a `.tsx` file or it runs without a DOM. Keep pure logic in `.test.ts` so it stays in the fast Node project.
+- Game logic goes in `app/src/engine/` as pure functions with an injectable RNG, and every rule gets unit tests.
+- **Game numbers come from the GameSet, never hard-coded** (see *GameSets, not code* in the root file): `data/gamesets/<id>/` and the
+  `/data` values it already points at. A new number goes in the GameSet folder, never as a new key in a shared
+  `data/*.json` file. When a rule's numbers change, update `rules/*.md` **and** the data in the same change (this is
+  part of the ripple check in the root file).
+- Vite `base` is `/`. Still use relative or base-aware paths (`import.meta.env.BASE_URL`) for assets.

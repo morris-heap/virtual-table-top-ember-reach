@@ -186,7 +186,7 @@ more, about 85 KB in all.
 ## Storage
 
 - **One item per map** in `vtter-game`, under the author: key `ownerId` (the author's Cognito `sub`) + `id` =
-  `map#<uuid>`, with `kind: "map"` (CLAUDE.md: every item is keyed `<kind>#<id>` and carries `kind`).
+  `map#<uuid>`, with `kind: "map"` (api/CLAUDE.md: every item is keyed `<kind>#<id>` and carries `kind`).
   The prefix is storage only: the app, chapters and Games use the bare UUID.
 - Lists are native DynamoDB lists and maps, never JSON strings. `heights` is a native binary attribute.
 - A user's own maps are listed with `begins_with(id, "map#")` in their partition. No `gsi1` entry: maps are never

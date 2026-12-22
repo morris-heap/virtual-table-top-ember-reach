@@ -1,5 +1,7 @@
 ### 2026-12-19 — Chips in the app: results by hand, carried on the record (VTTER-217)
 
+**In short:** Rules unchanged. Until the app rolls in a Game, bets, All in and Dread gambles are marked by hand and the API moves the chips. Chips carry over in the record's `carried`, set only by the write-back. The GM starts a session (draws, Dread = players). Lost chips stay out of the bag until looted. A Success at a cost wins a bet; red raises only a Success or Strong success. The Test roller's party Heat pool is replaced by your chips.
+
 **Decision:** Product rules for the companion app. No change to the d20 rules.
 
 1. **Results are entered by hand** until the app rolls in a Game (VTTER-89, VTTER-228) and rolls damage (VTTER-219). A bet

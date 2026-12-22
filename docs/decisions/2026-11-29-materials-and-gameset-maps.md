@@ -1,5 +1,7 @@
 ### 2026-11-29 — Materials, and maps that belong to a GameSet (VTTER-127)
 
+**In short:** A map is made for one GameSet and takes its properties from it. Enclosures, Routes, Portals and Static Objects have a picked material (default from the type); a Surface's follows its type, Entities have none; the app ships looks, the GameSet says what it does. Later wins: material, type, object. The top ground hides materials under it (a road over ice isn't icy); fire and steam don't.
+
 **Decision:** Product rules for the companion app's maps. No change to the d20 rules, so the rules stay at **v0.4**.
 
 1. **A map is made for one GameSet**, chosen when it is made and never changed. It isn't tied to one Game: many Games

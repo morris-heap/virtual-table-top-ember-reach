@@ -1,5 +1,7 @@
 ### 2026-11-29 — Universal GameSets, and Fissionbreak (amends 2026-11-25) (VTTER-130)
 
+**In short:** See the scope lock above. Adventure and Scenario are different objects. A Side is a Property of an Entity, not an object. Only we make GameSets, and they are only PropertyTables, effects included. Battles use server-rolled dice. Emberreach's rules are unchanged. Fissionbreak v0.1 is provisional. Nothing is built.
+
 **Decision:** Product scope for the companion app. Emberreach's rules don't change, so they stay at **v0.4**.
 
 1. **The app runs more than one game.** A **GameSet** holds all the data, logic and elements of one game. This reverses

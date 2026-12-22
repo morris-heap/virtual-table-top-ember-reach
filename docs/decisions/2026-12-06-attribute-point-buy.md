@@ -1,5 +1,7 @@
 ### 2026-12-06 — Starting Attributes are a point-buy (VTTER-168)
 
+**In short:** Core rules **v0.9**. Every Attribute starts at 0 with 6 points, 1 point = +1. Max +3 before Ancestry, on one Attribute only; one may drop to −1 for a 7th point. Then the Ancestry bonus (+4 cap at level 1). Same total (+6) and peak as the old array, which stays legal. The sheet stores `ancestryBonus`. Calling and Background skill ranks go on for you; skills stay locked until a Background is chosen. Guided steppers (Attributes and skills) stop at the limits; saving is never blocked.
+
 **Decision:** Core rules go to **v0.9**. This amends Game identity #8 ([v0.1 foundation](2026-11-19-v0-1-foundation.md)):
 Attributes are still flat modifiers, but the starting array is gone.
 

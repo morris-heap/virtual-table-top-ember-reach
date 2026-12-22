@@ -1,5 +1,7 @@
 ### 2026-12-03 — GameSet effect rules: events, stacking, pausing and undo (VTTER-131)
 
+**In short:** Eight basic actions; granting a feature is `apply feature`. Limits 200 steps, 100 dice. Our own formula parser, plus `ceil`. Every roll fires `rolled:<check>` before it is used, so a rule can change it. `changed` fires once per Entity and Property. Stacking is per Property; `set`, `add`, then limits. Pauses never time out; the GM or Host answers. With no GM, you undo only your own latest action, or else every other Side agrees. New Property types `boolean` and `reference`. No game's rules change.
+
 **Decision:** Product design for GameSets. No game's rules change: Emberreach stays at **v0.5** and Fissionbreak at
 **v0.1**. Nothing is built yet. This settles the [effects](../object-model/effects.md) draft and the
 [rule format](../object-model/rule-format.md) before the GameSet schema (VTTER-132) is built.

@@ -1,13 +1,12 @@
 ---
 name: jira
-description: Take a VTTER work item from start to finish in one go. Chains /start-work (worktree) → /create-plan (plan) → implement → /create-tests (tests) → /security-check (security check) → /close-work (ship), invoking /change-rule when a game rule changes. Takes a VTTER key, a Jira URL, or a description of the work; with nothing at all it asks for an idea or a description and creates the Jira item first. Use when the user types "jira" or "/jira", with or without a key, or says "do VTTER-n end to end", "take this ticket all the way", "pick up VTTER-n and ship it", or asks to build something without naming a ticket.
+description: Take a VTTER work item from start to finish in one go. Chains /start-work (worktree) → /create-plan (plan) → implement → /create-tests (tests) → /security-check (security check) → /close-work (ship), invoking /change-rule when a game rule changes. Takes a VTTER key, a Jira URL, or a description of the work; with nothing at all it asks for an idea or a description and creates the Jira item first. Use when the user types "jira", asks to take a ticket all the way, or asks to build something without naming a ticket.
 argument-hint: "[VTTER-<n> | description of the work | nothing to be asked for an idea]"
 ---
 
 # /jira: get a VTTER work item done, start to finish
 
-The whole loop for one work item. `/jira` owns almost no mechanics itself — it sequences the skills
-that do, and decides which of them a given ticket actually needs.
+The whole loop for one work item. `/jira` sequences the skills below and decides which of them a given ticket needs.
 
 ```
 /start-work      worktree + Jira In Progress
@@ -30,13 +29,8 @@ below, it wins.**
 worktree from `origin/main`, and enters it.
 
 **With no arguments at all**, `/start-work` asks the user for a VTTER key or a description of the
-work, then creates the Jira item from the answer. That is the intended way to start something new:
-`/jira` on its own is a valid call, not a mistake. Pass the empty arguments through and let it ask —
-**never invent a work item, and never pick an unrelated open ticket to attach the work to.** Stop
-there and wait for the answer; the run resumes once there's a key.
-
-A free-text description works the same way, without the question: `/jira add portrait cropping`
-creates the item and starts on it.
+work, then creates the Jira item from the answer. Pass the empty arguments through and let it ask. Don't invent a work item or attach the work to an unrelated open ticket. The run
+resumes once there's a key. A free-text description (`/jira add portrait cropping`) creates the item without the question.
 
 Carry the key, summary, acceptance criteria, branch and worktree path through the rest of the run.
 
@@ -57,26 +51,28 @@ is the user's call, not a problem to design around.
 
 ## 3. Implement
 
-Follow CLAUDE.md and the approved plan. The parts that bite most often:
+Follow CLAUDE.md, the area's own CLAUDE.md, and the approved plan. The parts that bite most often:
 
-- **Game numbers come from `/data/*.json`, never hard-coded.**
+- **GameSets, not code** (locked). A game's rules, stats, names and numbers live in `data/gamesets/<id>/`, never in shared
+  code or as new keys in a shared `data/*.json` file. Another GameSet must work with no code change. If the GameSet can't
+  say something yet, extend its format and the importer's schema.
 - **Original content only**, game terms capitalised and consistent, no synonyms.
 - **App logic** goes in `app/src/engine/` as pure functions with an injectable RNG.
-- **API:** owner id from the token `sub` and never the request; single-hero reads stay
-  `ConsistentRead`; every new non-hero item kind gets a `kind`; Game reads go through the caller's
+- **API:** owner id from the token `sub` and never the request; single-character reads stay
+  `ConsistentRead`; every item is keyed `<kind>#<id>` and carries a `kind`; Game reads go through the caller's
   member pointer; never return a `sub` or an S3 object key.
-- **Infra:** a new DynamoDB or S3 call in `api/src/store.ts` or `api/src/portrait-store.ts` needs its
+- **Infra:** a new DynamoDB or S3 call in an `api/src/*-store.ts` or `store.ts` needs its
   action in `infra/lib/api-stack.ts`. Edit infra files **in place** — never rebuild one from a
   remembered copy. Don't rename CDK construct ids, and `cdk diff` before deploying.
 - **A new built-in adventure** is a file in `data/adventures/`, then `node tools/gameset-guard/shipped.mjs`. The app reads it from
   `GET /built-ins` and must never import `data/adventures` (the build's bundle check fails if it does).
-- **Windows:** run Vitest from a path with an **uppercase** drive letter.
+- **Checks** and the Windows path rule for Vitest are in [checks.md](../close-work/checks.md).
 
 ### If a game rule or number changes — `/change-rule`
 
 `Skill(skill: "change-rule", args: "<the change>")`. Don't do it by hand. `/change-rule` gets the user's approval
 first, then logs the dated `docs/decisions.md` entry, updates the rules file and its minor version,
-updates `/data` to match, removes any settled *Open question*, and runs the ripple check.
+updates the GameSet's data to match, removes any settled *Open question*, and runs the ripple check.
 
 **The user approves the rule itself**, separately from approving the plan. Never write a decisions
 entry for a rule they haven't approved.
@@ -85,14 +81,15 @@ entry for a rule they haven't approved.
 
 A locked decision is in the way; the ticket needs an unapproved rule; the work turns out much larger
 than the ticket describes; or an acceptance criterion is ambiguous enough that two readings give
-different software. Otherwise make the routine calls yourself and keep going.
+different software. Otherwise make the routine calls yourself, say which ones you made, and keep going
+until the work is ready for `/close-work`.
 
 ## 4. Tests — `/create-tests`
 
 `Skill(skill: "create-tests", args: "VTTER-<n>")`.
 
 Every rule gets a unit test, and `/create-tests` keeps each test in the right Vitest project (`.test.ts` in
-Node, `.test.tsx` in jsdom), drives expected values from `/data`, and covers the authorization
+Node, `.test.tsx` in jsdom), drives expected values from the GameSet, and covers the authorization
 invariants. Run it for any behaviour change. A docs- or rules-text-only change needs no new test.
 
 ## 5. Security check — `/security-check`
@@ -114,9 +111,9 @@ one into `/close-work`.
 self-review, then **shows one plan and waits for the user's approval** before it commits, pushes,
 opens the PR, comments in Jira, moves the item to In Review and removes the worktree.
 
-Let it ask. Don't pre-approve its plan on the user's behalf, and don't do its steps by hand. Its
-checks deliberately re-verify what `/create-tests`, `/security-check` and `/change-rule` already did — that independence is the
-point, so a failure there is a real finding, not a duplicate.
+Let it ask. Don't pre-approve its plan on the user's behalf, and don't do its steps by hand. Its self-review and ripple
+check look at the whole diff afresh, so treat what they find as real. Test, lint and build runs aren't repeated when
+nothing they cover has changed since they passed.
 
 **Never merge the PR.** Merging to `main` deploys the app to Cloudflare and the API to AWS, so that's
 the user's call. `/jira` ends at In Review.

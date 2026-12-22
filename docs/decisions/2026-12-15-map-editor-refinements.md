@@ -1,5 +1,7 @@
 ### 2026-12-15 — Map editor refinements: shut doors, locks, magic portals, Wildlife and more (VTTER-207)
 
+**In short:** Rules unchanged. A shut door blocks movement (amends 11-27 ×2). Locks: Attribute + skill + DC, default Grace + Sleight DC 12. Magic portals in linked pairs. Hazards on any Static Object, an Interact trigger, a name and a damage type the rules name. Patrol Routes linked from Entities. Dungeon generator: doors (secret doors only into Hidden secret rooms), a Boss room, walls layered on each room with a seeded material, tunnels and grottos with underground lakes. Variants are looks only and follow the material (a stone altar: marble; a wooden table: oak; a Liquid lake: lava), Wildlife its Animal list. Ocean, Sea, Lake, Pond, Water and Puddle are Liquid, with their depth on the type. Double doors onto wide hallways. Static sizes set the footprint; height is shown only. Wildlife: an Entity with no stats, never in combat, in the player view unless GM-only or Hidden.
+
 **Decision:** Product rules for the companion app's maps. No change to the d20 rules, so the core rules stay at
 **v0.32** and the GM guide at **v0.9**. What happens in play (opening, unlocking, travel, patrols, spotting and firing
 traps) comes with the live table, triggers, fog of war and tokens (VTTER-87, 110, 111, 112); this decides what the

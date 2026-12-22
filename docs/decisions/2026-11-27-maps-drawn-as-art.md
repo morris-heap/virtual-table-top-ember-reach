@@ -1,5 +1,7 @@
 ### 2026-11-27 — Maps are drawn as art over an invisible hex rules layer (VTTER-119)
 
+**In short:** Hexes are the invisible rules layer; each object is drawn as one smooth, textured shape. Textures are generated in code per type id, decoration is seeded and never stored, and the grid shows while painting or on demand.
+
 **Decision:** Product rules for the companion app's maps. No change to the d20 rules, so the rules stay at **v0.4**.
 
 1. **The hexes are the rules layer and are never drawn as the map.** Movement, terrain, triggers and hit testing

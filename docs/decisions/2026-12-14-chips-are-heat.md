@@ -1,5 +1,7 @@
 ### 2026-12-14 — Chips are Heat, bets, Mythic chips and All in (VTTER-204)
 
+**In short:** Personal chips, cap 5 + level, carry over; 3 draws from the bag a session. Bets by colour; let it ride (a won bet's chip returns to the bag unless Strong success or natural 20; a lost one becomes Dread). Dread gambles, 2 Mythic chips, and All in (at least 3 chips) replaces the Last Resort.
+
 **Decision:** Core rules **v0.31**, GM guide **v0.8**, Spark Catalogue **v0.4**. This replaces v0.2 #3 (a Heat cap
 of 6 that empties each scene, [entry](2026-11-21-v0-2-open-questions.md)) and the Clash Last Resort
 ([v0.28](2026-12-08-rules-v0-28.md)).

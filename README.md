@@ -95,8 +95,8 @@ who can carry light into the dark and bring treasure back.
 
 ## Working with AI agents
 
-Agent instructions live in one file, [CLAUDE.md](CLAUDE.md), which imports the
-decisions log. [AGENTS.md](AGENTS.md) is a stub pointing at it, so agents that look
+Agent instructions live in [CLAUDE.md](CLAUDE.md), which imports the decisions log. Each area
+(`app/`, `api/`, `infra/`, `data/`, two of the tools) has its own `CLAUDE.md` for the rules only it needs. [AGENTS.md](AGENTS.md) is a stub pointing at it, so agents that look
 for that conventional path still find the rules. When we agree on a rule, it goes into
 [docs/decisions.md](docs/decisions.md) and the matching rules file in the same commit.
 Agents are told to read those files before making changes.

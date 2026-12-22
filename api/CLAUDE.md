@@ -1,0 +1,114 @@
+# API (`/api`) and infrastructure (`/infra`)
+
+*Claude Code loads this file when it works with files in this folder. The rules for the whole repo are in the root
+[CLAUDE.md](../CLAUDE.md).*
+
+An AWS Lambda function (Node.js 22) behind an API Gateway HTTP API, storing characters in the DynamoDB table
+`vtter-game`. Everything is in the ember-reach project, Region **us-east-2**. See
+[docs/adr/0003-backend-dynamodb-lambda.md](../docs/adr/0003-backend-dynamodb-lambda.md).
+The CDK app in `infra/` defines it. `.github/workflows/api.yml` deploys `EmberreachData` and `EmberreachApi` on pushes to `main`
+through GitHub OIDC (role `emberreach-github-deploy`, environment `aws`).
+
+- Commands in `api/`: `npm test`, `npm run typecheck`, `npm run dev` (local server on the real table).
+  Commands in `infra/`: `npm run typecheck`, `npm run synth`, `npm run diff`, `npx cdk deploy <Stack>`.
+  **Run the API test and typecheck, and the infra typecheck and synth, before you commit API or infra changes.**
+- AWS access is the CLI profile `ember-reach` (`aws login --profile ember-reach`). There are no AWS keys in `.env`,
+  GitHub or code, so keep it that way: CI uses OIDC and the function uses its role.
+- One item per character: key `ownerId` + `id`. Sheet fields are item attributes, and lists are native DynamoDB lists and maps,
+  never JSON strings. The same partition also holds the profile (`id: profile`), adventures (`id: adv#<uuid>`) and the
+  player ID lookup (`ownerId: _player`) ([ADR 0005](../docs/adr/0005-profile-and-adventures.md)), plus Games (`id: game#<uuid>`
+  under the GM), a member pointer per player (`id: gm#<uuid>`, which also holds that member's `heroId`) and a Game lookup (`ownerId: _game`)
+  ([ADR 0006](../docs/adr/0006-games.md)), a per-GM Game-name reservation (`id: name#<normalized>`) and the shared
+  sparse `gsi1` index ([ADR 0008](../docs/adr/0008-public-games-and-unique-names.md)).
+  A profile with `findable: true` and a name also writes `gsi1pk: player#name` so friends can be found by name
+  ([ADR 0013](../docs/adr/0013-find-players-by-name.md)). `GET /players` returns only a player ID and display name, so
+  never spread an index row there either, and it is rate limited like chat.
+  **`gsi1` is the table's one general-purpose index**, keyed `gsi1pk` / `gsi1sk`. A kind that needs listing
+  across partitions writes its own namespaced value there (`game#public` and `player#name` today) instead of getting its own
+  index: a table allows 20 GSIs and each charges write capacity on every indexed write. Items that write no
+  `gsi1pk` are absent from it and cost nothing. Widening its projection costs every indexed write, so don't.
+  **Every Game read goes through the caller's member pointer**, so keep it that way and
+  never return Cognito ids. `GET /games/public` is the one Game read with no membership check, so build its rows
+  field by field and never spread an index row: a GSI row carries `ownerId`, the GM's Cognito `sub`. For the same
+  reason its page cursor holds **only** `updatedAt`; a GSI `LastEvaluatedKey` would publish that `sub`.
+  Game names are unique **per GM**, not globally (a campaign can run for years), and a clash is a 409.
+  **Friends** are one item per side (`id: friend#<other sub>`, `kind: friend`, `status` incoming / outgoing / accepted),
+  each in its own player's partition ([ADR 0009](../docs/adr/0009-friends.md)). **Reading a friend's adventure needs both
+  sides `accepted`**, and every refusal there is the same 404. The adventure record carries its owner's `sub`, so strip
+  `ownerId` before it leaves, and build friend rows field by field (player ID and display name only, plus `unread`).
+  **Chat** messages live in a pair partition (`ownerId: chat#<lowSub>#<highSub>`, `id: msg#<ISO>#<hex>`, `kind: message`,
+  `ttl`), and the unread markers (`lastMessageAt`, `lastReadAt`) sit on each side's `friend#` item
+  ([ADR 0010](../docs/adr/0010-friend-chat.md)). **Check `areFriends` before every chat call**, return the same 404 for every
+  refusal, and never return `from` or the partition key: a message leaves only as `{ id, mine, text, createdAt }`.
+  Chat items and rate-limit counters carry a `ttl` (epoch seconds) that the table expires.
+  **Presence** is one item per player (`id: presence#current`, `kind: presence`, `gameId`, `seenAt`), written only by that
+  player's own heartbeat ([ADR 0012](../docs/adr/0012-presence.md)). **Show it only for mutual friends**: `mutualWith` reads THEIR
+  side of each friendship too, so someone who removed you never shows. Name a friend's Game only if the caller is a member
+  of it. There is no TTL: a stale `seenAt` reads as offline.
+  **The live table** (VTTER-87, [ADR 0017](../docs/adr/0017-live-shared-table.md)) is one item per Game in the GM's partition
+  (`id: live#<gameId>`, `kind: live`, `rev`, `table`, `stage`, `heroes` by character id), written whole with a condition on `rev`, so a
+  change from an older number is a 409 and writes nothing. **What a character's live state and `table` hold is the Game's
+  GameSet's** (`live` and `table` in `data/gamesets/<id>/character.json`, read by `api/src/live-props.ts` with a fixed set of
+  property types): shared live code and the page name no game's stats (`api/test/live-agnostic.test.ts`,
+  `app/src/engine/live-agnostic.test.ts`). A Game records its `gameSet`, fixed once made. Only `/games/:id/live` reads or changes it, through the member
+  pointer; a character's owner or the GM sets that character (and takes its token actions), only the GM sets the table's values (Dread) and the stage (VTTER-222: the current scene and
+  the map on it; only the GM's view names the scene), and a request names values, never a result.
+  `POST /games/:id/live/end` (GM only, VTTER-229) writes each character back as changes, once per `<gameId>#<runId>` key kept on
+  the character (`writeBacks`, never sent), and so does a member leaving; an entry's `memberId` (a Cognito id) and `start` never leave the API.
+  **The table log** (VTTER-88, [ADR 0010](../docs/adr/0010-friend-chat.md)) is one item per entry (`ownerId: table#<gmId>#<gameId>`,
+  `id: log#<ISO>#<hex>`, `kind: log`, `ttl`): members' messages and what `/games/:id/live` changed. `/games/:id/log` goes
+  through the member pointer; only the GM hides a message, and its text then reaches only the GM. **Every member reads an
+  event, so it never names a scene or anything GM-only.** An entry leaves only through `toLogView`, never its `from`. A
+  GameSet words what a rising value logs with `logGain` on a live property. A failed log write never fails the change.
+  **Tokens** on the stage map (VTTER-112) are the item's `places`, by map id (`api/src/live-pieces.ts`, shared movement
+  and range in `app/src/engine/pieces.ts`, which the API imports, so `api.yml` watches `app/src/engine`). A player moves
+  only their own character within Speed, and **is never sent an Entity the GM hasn't shown**, nor a link to one; the
+  table's `lastChange` and log never name a token that isn't a character.
+  **A fight** (VTTER-36, [ADR 0020](../docs/adr/0020-fights-on-the-live-table.md)) is the live item's `fight`, run by the
+  table engine in `api/src/fight.ts` with dice rolled there, never sent. **A player never gets a foe's cards, a foe's
+  GM-only values, a target number or margin, or anyone else's question**: `fightView` builds each member's view field by
+  field, and the table log gets the same lines. `owners` and a waiting request's `by` are Cognito ids, so they never
+  leave the API. After every fight change its mirrored values are written to the characters and the table.
+  A **WebSocket API** (its own function, `api/src/live-lambda.ts`) only nudges: **never send game state over the socket**,
+  so audiences stay filtered in the one REST read. A socket opens with a single-use ticket (`ownerId: _ticket`, `kind: ticket`)
+  that only a member can get, never a Cognito token in a URL. Socket records are `conn#<gameId>` / `<connectionId>`
+  (`kind: connection`) plus a `_conn` lookup (`kind: connection-lookup`), all with a `ttl`. A failed nudge never fails the change.
+  **Sagas** are one item per Saga under the author (`id: saga#<uuid>`, `kind: saga`, adventure references as a native
+  list, no `gsi1`, [ADR 0018](../docs/adr/0018-sagas.md)). A read resolves the author's own adventures with **one
+  `BatchGetItem`**, and a save checks only the newly added ones, so a deleted adventure stays as a missing row and never
+  stops a save. A friend's view sends an unshared or deleted adventure as `{ hidden: true }`, never its id or title.
+  **Mythoi** are one item per Mythos under the author (`id: mythos#<uuid>`, `kind: mythos`, entries as a native list, no
+  `gsi1`, [ADR 0019](../docs/adr/0019-mythos.md)). **An entry's `gmNotes` leave the API only in the author's own view**:
+  `friendMythosView` builds a friend's view field by field without them, so never spread an entry there. A Saga's
+  `mythosId` is checked (own, same GameSet) only when it changes, so a deleted Mythos reads as `missing` and never stops a
+  save. A friend gets a Saga's `mythosId` only when that Mythos is itself `friends`; otherwise `null`.
+  **Maps** are one item per map under the author (`id: map#<uuid>`, `kind: map`, objects as a native list), plus one
+  counter per author (`id: count#map`, `kind: count`) that enforces `data/map.json` `limits.mapsPerUser`
+  ([ADR 0011](../docs/adr/0011-layered-map-objects.md), VTTER-74). The counter only increments while below the cap,
+  is bumped **before** a create and dropped **after** a delete, and a save that hits the cap recounts the real maps, so
+  it can only drift high and then repairs itself. `parseMap` rebuilds every object field by field against
+  `data/map.json` and the map's GameSet: never store a spread of the request. A map's `gameSet` never changes, and it goes
+  on the stage only in a Game, or a scene, of that GameSet. A new GameSet with a `map.json` needs no code (VTTER-141). **A player never receives a map unfiltered:** any route that
+  serves a map to someone other than its author goes through `playerViewOfMap` (no GM-only objects or what sits on
+  them, no Hidden objects, no Entity that can fight, nothing of a type its GameSet lacks, no `note`; Wildlife stays, VTTER-207). Today that route is `GET /games/:id/stage/map`
+  (VTTER-222): the map on the stage, read through the member pointer from the GM's partition, whole for the GM only. A
+  scene's stage map is one of the author's own; deleting a map a scene uses is a 409.
+  **Every item is keyed `<kind>#<id>` and carries a `kind` attribute** — characters included since VTTER-98.
+  Give any new kind both, so it can be listed with `begins_with` and no query ever needs a `FilterExpression`
+  over the whole partition. The prefix is storage only: strip it on the way out, as `toCharacter`/`toAdventure` do,
+  because the app, member pointers (`heroId`) and S3 portrait keys all use the bare UUID. Adventures are private to their owner:
+  the API accepts only the visibilities in `data/adventure.json` `liveVisibilities`. The player ID is public, and the Cognito
+  `sub` never leaves the API. A character's allowed values come from its GameSet's `sheet.json`, which points at `/data`. Single-character reads are
+  strongly consistent (a read right after a save or delete must be fresh), so keep `ConsistentRead`.
+- Portraits are in a private S3 bucket (stack `EmberreachData`), reached only through signed URLs that `/characters/:id/portrait`
+  hands to the character's owner ([ADR 0003](../docs/adr/0003-backend-dynamodb-lambda.md)). Never make the bucket public or return
+  an object key.
+- The function's role gets only the DynamoDB and S3 actions `api/src/store.ts`, `api/src/game-store.ts`, `api/src/live-store.ts` and `api/src/portrait-store.ts` use, plus `execute-api:ManageConnections` on the live stage; the live function gets only `GetItem`, `UpdateItem` and `DeleteItem`. **Read a list of keys with `BatchGetItem`, never a `GetItem` per row**, and cap the batch at 100 keys. If you add a call, add its action in
+  `infra/lib/api-stack.ts`.
+- Sign-in is Cognito (stack `EmberreachAuth`, [ADR 0004](../docs/adr/0004-auth-cognito.md)): OAuth 2.0 code + PKCE from the app,
+  and the API verifies the access token (`api/src/auth.ts`) and uses its `sub` as `ownerId`. Never trust an owner id from the
+  request. Keep the app client public (no secret), and keep `/health` and CORS preflights unauthenticated.
+- Keep only test data in the table and test users in the pool, and clean up anything you create when testing.
+- On Windows, run Vitest from a path that starts with an uppercase drive letter (`C:\…`). A lowercase `c:\…`
+  working directory makes every test file that imports a local module fail with
+  "Cannot read properties of undefined (reading 'config')". CI (Linux) isn't affected.

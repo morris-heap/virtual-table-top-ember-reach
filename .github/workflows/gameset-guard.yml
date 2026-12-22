@@ -4,10 +4,10 @@ name: GameSet guard
 # shared data files gain no game keys (tools/gameset-guard/data-keys.mjs, VTTER-256).
 on:
   pull_request:
-    paths: ['api/**', 'app/**', 'tools/**', 'data/**', '.github/workflows/gameset-guard.yml']
+    paths: ['api/**', 'app/**', 'tools/**', 'data/**', '.claude/**', '.github/workflows/gameset-guard.yml']
   push:
     branches: [main]
-    paths: ['api/**', 'app/**', 'tools/**', 'data/**', '.github/workflows/gameset-guard.yml']
+    paths: ['api/**', 'app/**', 'tools/**', 'data/**', '.claude/**', '.github/workflows/gameset-guard.yml']
   workflow_dispatch:
 
 permissions:

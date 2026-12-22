@@ -1,5 +1,7 @@
 ### 2026-12-06 — Where a hero's live state lives during a Game (VTTER-158)
 
+**In short:** Current Grit, Ember, Wounds, conditions, Down and the Supply die are the Game's table state, keyed by hero and never stored on the hero record. They start from the sheet at maximum. The owner and GM set values directly, the engine changes them through rules, and nobody else can. A hero in two Games has two states, and a swapped-out hero keeps its own. When the GM ends the adventure, the API writes Wounds, Supply, a spent Oath and death back as changes; Grit and Ember go back to maximum.
+
 **Decision:** Product rules for the companion app. No change to the d20 rules, so the core rules stay at **v0.6**.
 Nothing is built yet: this unblocks VTTER-87's shared state, VTTER-36, VTTER-89 and VTTER-157.
 

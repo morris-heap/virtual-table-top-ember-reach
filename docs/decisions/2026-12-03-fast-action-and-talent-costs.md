@@ -1,5 +1,7 @@
 ### 2026-12-03 — A Fast action, and what talents and items cost (VTTER-149)
 
+**In short:** Core rules **v0.5**. Each turn adds a **Fast action** (your turn only); an Action can be traded for a second one. Items cost a Fast action, Deep minerals included. A talent costs your Fast action, or your **Action** if it attacks or harms a foe (Taunt, Mockery, Sanctuary, Volley); Reactions are unchanged. Battle Trance: Fast + 2 Ember, +1 Action to the end of the round. Stunned also takes the Fast action.
+
 **Decision:** A change to core rules §4, §4.7, §6.2 and §6.9. Core rules go to **v0.5**; the GM guide stays at **v0.2**.
 
 1. **Each turn you get a Fast action**, as well as your Action, your Move and your Reaction. You can use it on your

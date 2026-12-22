@@ -1,5 +1,7 @@
 ### 2026-12-15 — Every foe acts once a round, and a cheaper Hard budget (VTTER-202)
 
+**In short:** Core rules **v0.32**, GM guide v0.9. A group of identical foes still draws one hand (all identical foes are one group), but every foe acts exactly once a round, split across the group's cards; each card after the first adds one bonus attack by any member. Swarms and Bosses unchanged; a lone foe is a group of one. A Hard encounter costs budget × 1.25 (was × 1.5).
+
 **Decision:** Core rules **v0.32**, GM guide **v0.9**. This amends the foe half of
 [the Ember deck](2026-12-14-ember-deck-turns.md) (#6).
 

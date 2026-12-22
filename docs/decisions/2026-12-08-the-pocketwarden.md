@@ -1,5 +1,7 @@
 ### 2026-12-08 — The Pocketwarden replaces the Soot King (VTTER-199)
 
+**In short:** GM guide **v0.7**. Hollis, a Flamekeeper heart-warden and Ember-bearer (not Soulless) with a broken Oath and the Spark Bottomless, pockets the island's heart; Oswin is the child he saved. Same Defense, Grit, DC and damage. Pocket It and Pocket a hero cost 2 Dread; knock him Prone and shake him to empty him; a DC 14 Presence Test with Oswin in Reach redeems him. A Drift track (0–6) counts down to a hail front.
+
 **Decision:** GM guide **v0.7**. The starter adventure is ***The Pocketwarden***, in the user's revised version. It
 replaces the Soot King, his abilities (Summon Soot, Smother, Ash Crown) and the story points of
 [VTTER-174](2026-12-08-soot-king-turns-and-foe-attributes.md). Its tier caps, Attributes and two attacks a turn stand.

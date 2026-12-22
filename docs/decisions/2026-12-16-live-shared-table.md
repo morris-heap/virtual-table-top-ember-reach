@@ -1,5 +1,7 @@
 ### 2026-12-16 — The live shared table (VTTER-87)
 
+**In short:** Rules unchanged. Every member sees the same live state within a second: Dread, and per hero Grit, Ember, Wounds, death roll failures, Down, stable, Supply die and chips by colour. A WebSocket only nudges ("the Game changed"); each page reads its own view over REST, so no state goes over the socket. A single-use ticket opens it. Every change is numbered; a stale one is refused. Owner or GM per hero, GM only for Dread. Chips held to the cap, 2 Mythic chips across the table; Dread starts at the number of players (`chips`, `dread` in `data/core.json`). Deck, scene, foe Grit, conditions and write-back come later. [ADR 0017](../adr/0017-live-shared-table.md).
+
 **Decision:** Product rules for the companion app. No change to the d20 rules: the core rules stay at **v0.32**. Builds
 [ADR 0017](../adr/0017-live-shared-table.md) on the [hero live state decision](2026-12-06-hero-live-state.md).
 

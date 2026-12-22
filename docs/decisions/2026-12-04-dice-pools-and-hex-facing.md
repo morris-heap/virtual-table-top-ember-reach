@@ -1,5 +1,7 @@
 ### 2026-12-04 — Dice pools, numbers asked for, hex facing, and the table engine (VTTER-133)
 
+**In short:** No game's rules change. New: a `pool` Property, `roll … into`, `keep: all`, `.again`, a pool economy paid `atLeast` a face, `ask` for a number, an action `each` row of a table Property, map functions `distance`, `arc`, `sees`, `terrain`, movement `hex-facing`, `removedWhen`, turn and round events, `firstSide`. The app's table engine refuses what it hasn't built. Fissionbreak 0.1.0 is published, its numbers in `data/fissionbreak.json`. §10's battle tables aren't reproduced (open question).
+
 **Decision:** Product design for GameSets. No game's rules change: Emberreach stays at **v0.6** and Fissionbreak at
 **v0.1**. The rule format and the schema widen just enough to write Fissionbreak's activation, and the app gains its
 first **table engine** (`app/src/engine/gameset/`), which runs a GameSet's rules with no code for any game. Fissionbreak

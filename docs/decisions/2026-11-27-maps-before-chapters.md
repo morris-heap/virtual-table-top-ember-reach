@@ -1,5 +1,7 @@
 ### 2026-11-27 — Maps ship before chapters (VTTER-74)
 
+**In short:** Maps are made, generated, saved and deleted on their own; the chapter link and the Game map route come with VTTER-75. 3 maps per author. A player's view drops GM-only objects (and what sits on them), Entities and notes. Doors let you through walls; windows don't.
+
 **Decision:** Product rules for the companion app's maps. No change to the d20 rules, so the rules stay at **v0.4**.
 
 1. **Maps are their own thing first.** An author can make, generate, save, rename and delete maps now, from

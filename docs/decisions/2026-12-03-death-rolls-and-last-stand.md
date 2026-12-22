@@ -1,5 +1,7 @@
 ### 2026-12-03 — Death rolls, stabilizing and the Last Stand (VTTER-131)
 
+**In short:** Core rules **v0.6**. A death roll is a Spirit Test, so Spirit Wounds give it a Bane. Stabilizing is a DC 12 Wits + Medicine Test costing the ally's Action. A stable hero stays Down until the battle ends or someone heals them, then gets up. The Last Stand's turn has three Actions plus your Fast action and Move.
+
 **Decision:** A change to core rules §6.6. Core rules go to **v0.6**; the GM guide stays at **v0.2**.
 
 1. **A death roll is a Spirit Test** (d20 + Spirit), so every Spirit Wound gives it a Bane, as for any other Test.
