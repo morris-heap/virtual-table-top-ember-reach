@@ -60,6 +60,8 @@ class MemoryAdventures implements AdventureStore {
   }
   async delete() { return false }
   async usingMap() { return [] }
+  async addImage() { return false }
+  async removeImage() {}
 }
 
 /** Mirrors the DynamoDB layout: games under the GM, pointers from members, a lookup by game id. */

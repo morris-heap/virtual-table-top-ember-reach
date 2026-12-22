@@ -51,7 +51,7 @@ export function useLiveTable(gameId: string, onRoster: () => void): LiveTable {
 
   const show = useCallback((view: LiveView) => {
     // Never step backwards: a slow read can land after a newer change.
-    if (rev.current !== null && view.rev < rev.current) return
+    if (rev.current !== null && view.rev < rev.current) return render()
     rev.current = view.rev
     base.current = view
     render()
@@ -153,10 +153,13 @@ export function useLiveTable(gameId: string, onRoster: () => void): LiveTable {
     try {
       while (pending.current.length > 0 && rev.current !== null) {
         try {
-          show(await gamesApi.changeLive(gameId, rev.current, pending.current[0]))
-          // Your own throw is in the log by now: read it without waiting to be told, which needs the socket.
-          if ('dice' in pending.current[0]) setLogTick(n => n + 1)
+          const sent = pending.current[0]
+          const answer = await gamesApi.changeLive(gameId, rev.current, sent)
+          // Confirmed first, then shown: applying it again would hide what only the API could add, such as a scene's image.
           pending.current = pending.current.slice(1)
+          show(answer)
+          // Your own throw is in the log by now: read it without waiting to be told, which needs the socket.
+          if ('dice' in sent) setLogTick(n => n + 1)
           tries = 0
           setError(null)
         } catch (e) {

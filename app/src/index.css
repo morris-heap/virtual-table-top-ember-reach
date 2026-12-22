@@ -785,6 +785,13 @@ main.full { max-width: 1400px; }
 /* The face of an NPC or foe (VTTER-224): a portrait, or initials on a colour. */
 .cast-face { display: inline-grid; place-items: center; flex: none; width: 1.9rem; height: 1.9rem; border-radius: 4px; object-fit: cover; object-position: 50% 20%; color: #fff; font-size: .75rem; font-weight: 700; }
 .cast-face.large { width: 72px; height: 96px; border-radius: 8px; font-size: 1.4rem; }
+/* An adventure's images in its editor, and the ones a scene's stage shows (VTTER-223). */
+.scene-image { display: block; flex: none; width: 120px; height: 80px; border-radius: 8px; border: 1px solid var(--border); background: var(--map-empty); object-fit: contain; }
+.scene-images { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
+.scene-images li { display: grid; gap: 6px; justify-items: start; align-content: start; }
+.scene-image-name { max-width: 100%; overflow-wrap: anywhere; }
+.slides { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.slide { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .cast-portrait { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 8px; }
 .cast-portrait .cs-portrait-actions { flex: 1 1 220px; }
 .people { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 12px; }
@@ -898,6 +905,9 @@ main.table .account { flex-wrap: nowrap; }
 .stage-map, .stage .map-canvas { position: absolute; inset: 0; height: auto; min-height: 0; border-radius: 0; }
 .stage-map figcaption { position: absolute; top: 8px; left: 8px; padding: 4px 10px; border-radius: 999px; background: var(--panel); color: var(--muted); font-size: .85rem; pointer-events: none; }
 .stage-pick { position: absolute; z-index: 2; top: 8px; left: 8px; max-width: min(260px, calc(100% - 16px)); min-height: 44px; padding: 6px 10px; font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--border); border-radius: 10px; }
+/* An image on the stage (VTTER-223): whole, whatever its shape, with the GM's controls along the bottom. */
+.stage-image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.stage-slides { position: absolute; z-index: 1; bottom: 8px; left: 50%; transform: translateX(-50%); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 10px; width: max-content; max-width: calc(100% - 16px); padding: 6px 12px; background: var(--panel); border: 1px solid var(--border); border-radius: 14px; }
 .stage-notice { position: absolute; z-index: 1; top: 60px; left: 8px; max-width: calc(100% - 16px); padding: 6px 12px; pointer-events: none; }
 .stage-error { position: absolute; z-index: 3; top: 60px; left: 8px; right: 8px; }
 .stage-dice { position: absolute; z-index: 2; inset: 0; width: 100%; height: 100%; pointer-events: none; }

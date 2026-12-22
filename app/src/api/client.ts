@@ -153,6 +153,8 @@ export const gamesApi = {
     call<LogEntry>('PUT', `/games/${id}/log`, { id: entryId, hidden }),
   /** The map on the stage (VTTER-222): the whole map for the GM, the player view for everyone else. 404 when none. */
   stageMap: (id: string) => call<StageDoc>('GET', `/games/${id}/stage/map`),
+  /** A link to the image on the stage (VTTER-223). 404 when there is none you may see. */
+  stageImage: (id: string) => call<{ url: string; expiresIn: number }>('GET', `/games/${id}/stage/image`),
   /** The portraits of the NPCs and foes you can see at the table now (VTTER-224). */
   portraits: (id: string) => call<TablePortraits>('GET', `/games/${id}/portraits`),
   /** A single-use ticket to open the Game's socket, and the socket's address. */

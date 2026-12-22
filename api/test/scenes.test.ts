@@ -148,12 +148,14 @@ function world() {
     list: async () => [],
     get: async (o, id) => adventures.get(`${o}/${id}`) ?? null,
     save: async (o, id, d: AdventureDraft) => {
-      const r = { ...d, id, ownerId: o, createdAt: 'x', updatedAt: 'x' }
+      const r = { ...d, images: adventures.get(`${o}/${id}`)?.images, id, ownerId: o, createdAt: 'x', updatedAt: 'x' }
       adventures.set(`${o}/${id}`, r)
       return r
     },
     delete: async (o, id) => adventures.delete(`${o}/${id}`),
     usingMap: async (o, mapId) => [...adventures.values()].filter(a => a.ownerId === o && a.scenes.some(s => stageMapId(s) === mapId)).map(a => a.title),
+    addImage: async () => false,
+    removeImage: async () => {},
   }
   const maps = new Map<string, MapRecord>()
   const addMap = (o: string, id: string, name: string) => maps.set(`${o}/${id}`, { ...ventMap(name), id, createdAt: 'x', updatedAt: 'x' })
@@ -331,6 +333,8 @@ describe('players see the stage, never the scene (VTTER-221)', () => {
       full('map', mapStage(VENT)), full('image', { kind: 'image', imageId: 'picture-one' }),
       full('slides', { kind: 'slides', imageIds: ['picture-two', 'picture-three'] }), full('nothing', { kind: 'none' }),
     ]
+    await w.call('PUT', `/adventures/${ADV}`, GM, adventure([]))
+    w.adventures.get(`${GM}/${ADV}`)!.images = ['picture-one', 'picture-two', 'picture-three'].map(id => ({ id, name: id }))
     expect((await w.call('PUT', `/adventures/${ADV}`, GM, adventure(scenes))).status).toBe(200)
     const player = await playThrough(w, scenes.map(s => String((s as { id: string }).id)), ANA)
     expect(player).not.toMatch(/TITLE-|ALOUD-|NOTES-|CHECK-|REWARD-|id-(map|image|slides|nothing)|picture-|"dc"|"scenes"|"sceneId"/)

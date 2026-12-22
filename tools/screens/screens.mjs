@@ -81,6 +81,8 @@ export function screens(ids) {
     add('game-in-play-phone-card', 'game', s.play, `/games/${s.play}`, ['player'], { view: PHONE, click: [PEEK, CARD] })
     add('game-in-play-phone-tokens', 'game', s.play, `/games/${s.play}`, BOTH, { view: PHONE, click: [PEEK, STACK] })
     add('game-in-play-sideways-hand', 'game', s.play, `/games/${s.play}`, ['player'], { view: SIDEWAYS, click: [PEEK] })
+    add('game-picture', 'game', s.pictures, `/games/${s.pictures}`, BOTH)
+    add('game-picture-phone', 'game', s.pictures, `/games/${s.pictures}`, BOTH, { view: PHONE })
     add('game-settings', 'gameSettings', s.game, `/games/${s.game}/settings`, BOTH)
     // A Game that isn't on the GameSet's default settings, with a fight under way (VTTER-220).
     add('game-styled', 'game', s.styled, `/games/${s.styled}`, BOTH, { click: ['Table'] })

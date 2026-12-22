@@ -423,6 +423,15 @@ describe('useLiveTable', () => {
     expect(result.current.live?.table.dread).toEqual(pile(3))
   })
 
+  it("shows a scene's image as soon as the API answers a move to that scene (VTTER-223)", async () => {
+    const { result } = renderHook(() => useLiveTable('g1', () => {}))
+    await act(async () => { await vi.advanceTimersByTimeAsync(0) })
+    const stage = { map: false, rev: 6, sceneId: 's1', mapId: null, image: true, slides: { count: 2, at: 0, shown: false } }
+    api.changeLive.mockResolvedValueOnce(view({ rev: 6, stage }))
+    await act(async () => { await result.current.change({ stage: { sceneId: 's1' } }) })
+    expect(result.current.live?.stage).toEqual(stage)
+  })
+
   it('puts a refused change back as the API holds it, with the reason', async () => {
     const { result } = renderHook(() => useLiveTable('g1', () => {}))
     await settle()

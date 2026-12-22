@@ -31,6 +31,7 @@
       - listitem:
         - text: The end Social
         - blockquote: "Read aloud: How it ends."
+        - paragraph: "Stage: Slides (2)"
   - region "NPCs":
     - heading "NPCs" [level=2]
     - list:

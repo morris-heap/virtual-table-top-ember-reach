@@ -10,7 +10,7 @@ import { characterLine } from './engine/characterLine.ts'
 import { inPlay } from './engine/leftPlay.ts'
 import type { Game, GameDraft, GameMember, CharacterSummary } from './api/types.ts'
 import type { Auth } from './auth/useAuth.ts'
-import { levelRange, rulesOf, sceneLabel, stageMapOf } from './engine/adventure.ts'
+import { levelRange, normaliseScene, rulesOf, sceneLabel, stageImageIds, stageMapOf } from './engine/adventure.ts'
 import SceneBody from './SceneBody.tsx'
 import { settingValues } from '../../api/src/game-settings.ts'
 import { invitable, personName } from './engine/friends.ts'
@@ -28,6 +28,7 @@ import GameSettingFields, { GameSettingLines } from './GameSettingFields.tsx'
 import Hand, { HandPeek } from './Hand.tsx'
 import LiveTable, { MyLiveRow } from './LiveTable.tsx'
 import type { Picked } from '../../api/src/free-throws.ts'
+import StageImage from './StageImage.tsx'
 import StageDice, { type DiceInHand } from './StageDice.tsx'
 import TableDice from './TableDice.tsx'
 import TableScreen from './TableScreen.tsx'
@@ -45,6 +46,9 @@ import { PLAYER_ID_EXAMPLE } from './product.ts'
 
 // The canvas is only needed once a map is on the stage, so it stays out of the Game page's own bundle.
 const StageMap = lazy(() => import('./maps/StageMap.tsx'))
+
+/** The stage picker's choice for the current scene's own images. No map has this id. */
+const SCENE_IMAGES = 'images'
 
 type Found = { kind: 'game'; game: Game } | { kind: 'outsider' }
 
@@ -104,9 +108,9 @@ export function AdventureBlock({ game, table, mapName }: { game: Game; table: Li
 }
 
 /**
- * The stage (VTTER-222): what the GM put up, for every member, filling the middle of the table screen. It takes a map now;
- * an image or slide deck (VTTER-223) fills the same space. Moving to a scene puts up that scene's map; the GM can put up
- * another of their maps, or none. The API sends each member the view they may see.
+ * The stage (VTTER-222): what the GM put up, for every member, filling the middle of the table screen: a map, an image or a
+ * slide deck (VTTER-223). Moving to a scene puts up that scene's map, or its images ready for the GM to show; the GM can put
+ * up another of their maps, or none. The API sends each member the view they may see.
  */
 export function Stage({ game, table, maps, diceMotion = false, hand = null, portraits = NO_PORTRAITS }: {
   game: Game; table: Live; maps: Omit<MapChoice, 'gameSet'>[] | null
@@ -118,24 +122,28 @@ export function Stage({ game, table, maps, diceMotion = false, hand = null, port
 }) {
   const stage = table.live?.stage
   const isGm = game.role === 'gm'
+  const scene = isGm ? game.adventureContent?.scenes.find(s => s.id === stage?.sceneId) : undefined
+  const sceneImages = Boolean(stage?.slides || (scene && stageImageIds(normaliseScene(scene)).length))
   // A built-in map is offered only while the scene that uses it is current; the API refuses it otherwise.
-  const scene = game.adventureContent?.scenes.find(s => s.id === stage?.sceneId)
   const sceneMap = scene ? stageMapOf(scene) : null
   const offered = (maps ?? []).filter(m => !m.builtIn || m.id === sceneMap)
   return (
     <section className="stage" aria-label="Stage">
       {isGm && stage && (
         <select
-          className="stage-pick" aria-label="On the stage" value={stage.mapId ?? ''} disabled={table.busy}
-          onChange={e => void table.change({ stage: { sceneId: stage.sceneId ?? null, mapId: e.target.value || null } })}
+          className="stage-pick" aria-label="On the stage" value={stage.slides ? SCENE_IMAGES : stage.mapId ?? ''} disabled={table.busy}
+          onChange={e => void table.change({ stage: { sceneId: stage.sceneId ?? null, ...(e.target.value === SCENE_IMAGES ? {} : { mapId: e.target.value || null }) } })}
         >
           <option value="">Nothing</option>
+          {sceneImages && <option value={SCENE_IMAGES}>The scene's images</option>}
           {stage.mapId && !offered.some(m => m.id === stage.mapId) && <option value={stage.mapId}>The scene's map</option>}
           {offered.map(m => <option key={m.id} value={m.id}>{mapChoiceLabel(m)}</option>)}
         </select>
       )}
       {stage?.map
         ? <Suspense fallback={<p className="stage-empty muted">Loading the map…</p>}><StageMap gameId={game.id} rev={stage.rev} gm={isGm} pieces={table.live?.pieces} change={table.change} busy={table.busy} portraits={portraits} /></Suspense>
+        : stage?.image
+        ? <StageImage gameId={game.id} rev={stage.rev} slides={stage.slides} solo={game.solo} change={table.change} busy={table.busy} />
         : <p className="stage-empty muted">{stage ? 'Nothing is on the stage.' : 'Loading the table…'}</p>}
       <StageDice
         fight={table.live ? table.live.fight ?? null : undefined} throws={table.live?.throws} motion={diceMotion} hand={hand} busy={table.busy}

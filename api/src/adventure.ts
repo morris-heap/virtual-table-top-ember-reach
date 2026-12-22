@@ -82,6 +82,12 @@ export type StageItem =
   | { kind: 'image'; imageId: string }
   | { kind: 'slides'; imageIds: string[] }
 
+/** The images a scene's stage shows, in order: one image is a deck of one (VTTER-223). Empty for a map or nothing. */
+export function stageImageIds(scene: Pick<Scene, 'stage'>): string[] {
+  const s = scene.stage
+  return s?.kind === 'image' ? [s.imageId] : s?.kind === 'slides' ? s.imageIds : []
+}
+
 /** The map a scene's stage shows, or null. */
 export function stageMapId(scene: Pick<Scene, 'stage'>): string | null {
   return scene.stage?.kind === 'map' ? scene.stage.map.id : null
@@ -123,8 +129,13 @@ export interface AdventureDraft {
   npcs: Npc[]
 }
 
+/** An image of an adventure (VTTER-223). The API makes the id; the name is for the author alone, since it can give a secret away. */
+export interface AdventureImage { id: string; name: string }
+
 export interface AdventureRecord extends AdventureDraft {
   id: string
+  /** Changed only by the image routes, never by a save of the adventure. Absent means none. */
+  images?: AdventureImage[]
   ownerId: string
   createdAt: string
   updatedAt: string
@@ -280,7 +291,10 @@ function sceneRewards(v: unknown, field: string): SceneReward[] {
   return out
 }
 
-/** Image ids arrive with VTTER-223; until then only their shape is checked. */
+/** The name of an image being uploaded, from a request body. */
+export const parseImageName = (body: unknown) => text((body as { name?: unknown } | null)?.name, 'name', { min: 1, max: limits.nameMax })
+
+/** Only the shape is checked here; that the adventure has the image is checked on save (`checkStageImages`). */
 const imageId = (v: unknown, field: string) => parseId(v, field)
 
 function sceneStage(v: unknown, field: string): StageItem {

@@ -1,5 +1,5 @@
 // DynamoDB storage for the live shared table (VTTER-87, docs/adr/0017-live-shared-table.md). Same table as everything else:
-//   (gmId,           live#<gameId>)   the Game's live state: kind 'live', `rev`, `runId` (VTTER-229), `dread`, `stage` (sceneId, mapId: VTTER-222), `places` (tokens by map id: VTTER-112),
+//   (gmId,           live#<gameId>)   the Game's live state: kind 'live', `rev`, `runId` (VTTER-229), `dread`, `stage` (sceneId, mapId: VTTER-222; slides: VTTER-223), `places` (tokens by map id: VTTER-112),
 //                                     `heroes` (a map by character id; the stored name stays, VTTER-253),
 //                                     `lastChange`, `updatedAt`. In the GM's partition, beside the Game (decision 2026-12-06).
 //   ('_ticket',      <32 hex>)        a single-use ticket to open the socket: kind 'ticket', `memberId`, `gameId`,
@@ -49,6 +49,7 @@ export class DynamoLiveStore implements LiveStore {
         mapId: it.stage?.mapId ? builtInMapId(String(it.stage.mapId)) : null,
         rev: Number(it.stage?.rev ?? 0),
         ...(it.stage?.npcs?.length ? { npcs: it.stage.npcs as string[] } : {}),
+        ...(it.stage?.slides ? { slides: it.stage.slides as LiveState['stage']['slides'] } : {}),
       },
       ...(it.pot ? { pot: { lost: (it.pot.lost ?? {}) as NonNullable<LiveState['pot']>['lost'], apart: Number(it.pot.apart ?? 0), ...(Array.isArray(it.pot.used) ? { used: it.pot.used as NonNullable<LiveState['pot']>['used'] } : {}) } } : {}),
       ...(it.places ? { places: Object.fromEntries(Object.entries(it.places as NonNullable<LiveState['places']>).map(([id, p]) => [builtInMapId(id), p])) } : {}),
@@ -79,7 +80,7 @@ export class DynamoLiveStore implements LiveStore {
           ...(first ? { '#id': 'id' } : {}),
         },
         ExpressionAttributeValues: {
-          ':k': 'live', ':rev': state.rev, ':run': state.runId, ':table': state.table, ':stage': { sceneId: state.stage.sceneId, mapId: state.stage.mapId, rev: state.stage.rev, ...(state.stage.npcs?.length ? { npcs: state.stage.npcs } : {}) }, ':pot': state.pot ?? emptyPot(), ':places': state.places ?? {}, ':heroes': state.characters,
+          ':k': 'live', ':rev': state.rev, ':run': state.runId, ':table': state.table, ':stage': { sceneId: state.stage.sceneId, mapId: state.stage.mapId, rev: state.stage.rev, ...(state.stage.npcs?.length ? { npcs: state.stage.npcs } : {}), ...(state.stage.slides ? { slides: state.stage.slides } : {}) }, ':pot': state.pot ?? emptyPot(), ':places': state.places ?? {}, ':heroes': state.characters,
           ':last': state.lastChange, ':upd': state.updatedAt, ...(state.fight ? { ':fight': state.fight } : {}), ...(first ? {} : { ':prev': state.rev - 1 }),
         },
       })))

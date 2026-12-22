@@ -1,8 +1,8 @@
 // DynamoDB implementation of CharacterStore. One item per character (docs/adr/0003-backend-dynamodb-lambda.md):
 // partition key ownerId, sort key id. Lists (skills, wounds, attacks, talents, spells, minerals) are native
 // DynamoDB lists and maps on the item, not JSON strings. A save replaces the whole sheet in one write.
-import { BatchGetCommand, DeleteCommand, GetCommand, QueryCommand, UpdateCommand, type DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb'
-import { gameSetOfAdventure, stageMapId, type AdventureDraft, type AdventureRecord, type AdventureSummary } from './adventure.ts'
+import { BatchGetCommand, DeleteCommand, GetCommand, QueryCommand, UpdateCommand, type DynamoDBDocumentClient, type UpdateCommandInput } from '@aws-sdk/lib-dynamodb'
+import { gameSetOfAdventure, stageMapId, type AdventureDraft, type AdventureImage, type AdventureRecord, type AdventureSummary } from './adventure.ts'
 import { withMapIds } from './built-in-map.ts'
 import { DatabaseUnavailable, type AdventureStore, type CharacterStore, type ProfileStore } from './handler.ts'
 import { migrateAdventure, migrateSheet } from './migrate.ts'
@@ -467,6 +467,42 @@ export class DynamoAdventureStore implements AdventureStore {
       ReturnValues: 'ALL_NEW',
     })))
     return toAdventure(res.Attributes as AdventureRecord)
+  }
+
+  // A save never sets `images`, so an editor opened before an upload can't undo it.
+  async addImage(ownerId: string, id: string, image: AdventureImage, max: number) {
+    return this.tryUpdate(ownerId, id, {
+      UpdateExpression: 'SET #images = list_append(if_not_exists(#images, :none), :one)',
+      ConditionExpression: 'attribute_exists(id) AND (attribute_not_exists(#images) OR size(#images) < :max)',
+      ExpressionAttributeNames: { '#images': 'images' },
+      ExpressionAttributeValues: { ':none': [], ':one': [image], ':max': max },
+    })
+  }
+
+  async removeImage(ownerId: string, id: string, imageId: string) {
+    // Another image may be removed between the read and the write, which moves this one: look again.
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const at = (await this.get(ownerId, id))?.images?.findIndex(x => x.id === imageId) ?? -1
+      if (at < 0) return
+      if (await this.tryUpdate(ownerId, id, {
+        UpdateExpression: `REMOVE #images[${at}]`,
+        ConditionExpression: `#images[${at}].#id = :id`,
+        ExpressionAttributeNames: { '#images': 'images', '#id': 'id' },
+        ExpressionAttributeValues: { ':id': imageId },
+      })) return
+    }
+    throw new DatabaseUnavailable()
+  }
+
+  /** False when the condition fails: nothing is written. */
+  private async tryUpdate(ownerId: string, id: string, update: Pick<UpdateCommandInput, 'UpdateExpression' | 'ConditionExpression' | 'ExpressionAttributeNames' | 'ExpressionAttributeValues'>) {
+    try {
+      await guard(() => this.db.send(new UpdateCommand({ TableName: this.table, Key: { ownerId, id: ADVENTURE_PREFIX + id }, ...update })))
+      return true
+    } catch (err) {
+      if (isConditionFailure(err)) return false
+      throw err
+    }
   }
 
   async delete(ownerId: string, id: string) {

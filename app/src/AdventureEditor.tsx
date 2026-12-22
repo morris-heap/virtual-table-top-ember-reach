@@ -12,6 +12,7 @@ import {
 import { libraryOf } from './engine/library.ts'
 import GameSetTag from './GameSetTag.tsx'
 import { EnemyLibrary, NpcLibrary } from './AdventureLibrary.tsx'
+import AdventureImages from './AdventureImages.tsx'
 import AdventureImport from './AdventureImport.tsx'
 import { mapChoices, type MapChoice } from './engine/mapModel.ts'
 import CastPortrait from './CastPortrait.tsx'
@@ -20,6 +21,7 @@ import SceneFields from './SceneFields.tsx'
 import Link from './Link.tsx'
 import { navigate } from './nav.ts'
 import Shell, { LoadState } from './Shell.tsx'
+import { useAdventureImages } from './useAdventureImages.ts'
 import { useLoad } from './useLoad.ts'
 
 /**
@@ -108,6 +110,7 @@ function EditorForm({ initial, savedId, canShare, maps }: { initial: AdventureDr
   const [urls, setUrls] = useState<Record<string, string>>({})
   const loadedUrls = portraits.state.status === 'ready' ? portraits.state.data : null
   if (loadedUrls && loadedUrls !== urls) setUrls(loadedUrls) // kept while they are read again, so no portrait blinks
+  const images = useAdventureImages(savedId)
   const issues = problems(clean(draft))
   const rules = rulesOf(draft.gameSet)
   const library = libraryOf(draft.gameSet)
@@ -189,6 +192,8 @@ function EditorForm({ initial, savedId, canShare, maps }: { initial: AdventureDr
         </label>
       </section>
 
+      <AdventureImages adventureId={savedId} images={images} draft={draft} />
+
       <section className="panel" aria-labelledby="scenes-title">
         <h2 id="scenes-title">Scenes</h2>
         {draft.scenes.length === 0 && <p className="muted">No scenes yet. A scene is one step of the story: a talk, a climb, a trap, a fight.</p>}
@@ -215,7 +220,7 @@ function EditorForm({ initial, savedId, canShare, maps }: { initial: AdventureDr
                   </select>
                 </label>
               </div>
-              <SceneFields draft={draft} scene={s} n={i + 1} maps={maps?.filter(m => m.gameSet === draft.gameSet) ?? null} change={change} />
+              <SceneFields draft={draft} scene={s} n={i + 1} maps={maps?.filter(m => m.gameSet === draft.gameSet) ?? null} images={images} change={change} />
               {draft.enemies.length + draft.npcs.length === 0
                 ? <p className="muted">Add NPCs and enemies below, then choose who is in this scene.</p>
                 : (

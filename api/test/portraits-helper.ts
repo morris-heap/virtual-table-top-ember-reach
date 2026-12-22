@@ -1,4 +1,4 @@
-import { castKey, castPrefix } from '../src/cast-portrait.ts'
+import { castKey, castPrefix, imageKey, imagePrefix } from '../src/cast-portrait.ts'
 import { refKey, type CastRef } from '../src/cast.ts'
 import type { PortraitStore, PortraitUpload } from '../src/portrait.ts'
 
@@ -35,5 +35,21 @@ export class MemoryPortraits implements PortraitStore {
   }
   async castClear(ownerId: string, adventureId: string) {
     for (const k of [...this.objects]) if (k.startsWith(castPrefix(ownerId, adventureId))) this.objects.delete(k)
+  }
+  async imageUploadUrl(ownerId: string, adventureId: string, imageId: string, upload: PortraitUpload) {
+    const key = imageKey(ownerId, adventureId, imageId)
+    this.uploads.push({ ownerId, characterId: imageId, ...upload })
+    this.objects.add(key)
+    return `https://bucket.test/${key}?sig=put`
+  }
+  async imageUrls(ownerId: string, adventureId: string, imageIds: string[]) {
+    return Object.fromEntries(imageIds.map(id => [id, imageKey(ownerId, adventureId, id)] as const)
+      .filter(([, key]) => this.objects.has(key)).map(([id, key]) => [id, `https://bucket.test/${key}?sig=get`]))
+  }
+  async imageDelete(ownerId: string, adventureId: string, imageId: string) {
+    this.objects.delete(imageKey(ownerId, adventureId, imageId))
+  }
+  async imageClear(ownerId: string, adventureId: string) {
+    for (const k of [...this.objects]) if (k.startsWith(imagePrefix(ownerId, adventureId))) this.objects.delete(k)
   }
 }

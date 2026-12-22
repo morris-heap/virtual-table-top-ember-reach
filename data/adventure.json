@@ -1,11 +1,11 @@
 {
   "$comment": "Adventure authoring data used by the app and API. Scene types follow rules/gm-guide.md §5. Enemy stat blocks follow rules/gm-guide.md §2. Change both together (see CLAUDE.md). What a scene check may name, the levels and a foe stat block's own fields are each GameSet's (data/gamesets/<id>/adventure.json, VTTER-248), which points at enemyTiers and foeAttributes here.",
   "sceneTypes": ["social", "exploration", "puzzle", "trap", "choice", "combat", "boss"],
-  "$sceneComment": "What a scene holds for play (VTTER-222): read-aloud text (the GM reads it out; only a solo player is sent it), GM notes, checks (Attribute, skill, a DC from data/core.json difficulties, a kind, a GM label), rewards, foes and NPCs by id, and one stage item. A scene saved with one `text` field reads it as GM notes. editorStageKinds are the ones the editor offers until images arrive (VTTER-223).",
+  "$sceneComment": "What a scene holds for play (VTTER-222): read-aloud text (the GM reads it out; only a solo player is sent it), GM notes, checks (Attribute, skill, a DC from data/core.json difficulties, a kind, a GM label), rewards, foes and NPCs by id, and one stage item. A scene saved with one `text` field reads it as GM notes. editorStageKinds are the ones the editor offers. A scene's image or slides are ids from the adventure's own images (VTTER-223): at most limits.maxImages of them, and limits.maxSlides in a deck.",
   "checkKinds": ["single", "group", "contest"],
   "rewardKinds": ["treasure", "item", "note"],
   "stageKinds": ["none", "map", "image", "slides"],
-  "editorStageKinds": ["none", "map"],
+  "editorStageKinds": ["none", "map", "image", "slides"],
   "mapSources": ["own", "builtin"],
   "enemyTiers": ["minion", "standard", "elite", "boss"],
   "$foeAttributesComment": "A foe's or NPC's six Attributes (rules/gm-guide.md §2.1, decision 2026-12-08 and 2026-12-18). The highest is capped by tier (max), NPCs by npcMax; the lowest is min. The API accepts min to the largest cap for any tier, and the editor warns above a tier's cap, never blocks. Missing Attributes are 0.",
@@ -33,6 +33,7 @@
     "maxSceneChecks": 10,
     "maxSceneRewards": 10,
     "checkLabelMax": 80,
-    "maxSlides": 20
+    "maxSlides": 20,
+    "maxImages": 40
   }
 }

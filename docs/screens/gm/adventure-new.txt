@@ -56,6 +56,10 @@
       - option "Private" [selected]
       - option "Friends"
     - text: Only you can see this adventure.
+  - region "Images":
+    - heading "Images" [level=2]
+    - paragraph: Pictures to put on a scene's stage, one at a time or as a slide deck. Players see one only once you show it in a Game.
+    - paragraph: Save the adventure to add images.
   - region "Scenes":
     - heading "Scenes" [level=2]
     - paragraph: "No scenes yet. A scene is one step of the story: a talk, a climb, a trap, a fight."

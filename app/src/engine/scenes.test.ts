@@ -5,8 +5,8 @@ import adventureData from '../../../data/adventure.json'
 import core from '../../../data/core.json'
 import type { Scene } from '../api/types.ts'
 import {
-  addCheck, addReward, addScene, checkLine, emptyAdventure, LIMITS, normaliseScene, problems, removeCheck, removeReward, rulesOf,
-  setStageMap, stageLabel, stageMapOf, updateCheck, updateReward,
+  addCheck, addReward, addScene, checkLine, emptyAdventure, LIMITS, moveSlide, normaliseScene, problems, removeCheck, removeReward, rulesOf,
+  setStageImages, setStageMap, stageImageIds, stageLabel, stageMapOf, updateCheck, updateReward,
 } from './adventure.ts'
 import { parseImport } from './adventureImport.ts'
 
@@ -122,5 +122,24 @@ describe("an old scene's one text field in the app", () => {
       checks: [{ label: 'Spot the lie', attribute: 'Wits', skill: 'Insight', dc: 12, kind: 'contest' }],
       rewards: [{ kind: 'item', text: 'A key' }], stage: { kind: 'none' },
     })
+  })
+})
+
+describe("a scene's images (VTTER-223)", () => {
+  it('are one image or a deck in order, up to the limit, and nothing when there are none', () => {
+    const d = withScene()
+    const stage = (kind: 'image' | 'slides', ids: string[]) => setStageImages(d, firstId(d), kind, ids).scenes[0]
+    expect(stage('image', ['a', 'b']).stage).toEqual({ kind: 'image', imageId: 'a' })
+    expect(stageImageIds(stage('image', ['a']))).toEqual(['a'])
+    expect(stageImageIds(stage('slides', ['b', 'a']))).toEqual(['b', 'a'])
+    expect(stageImageIds(stage('slides', Array(LIMITS.maxSlides + 1).fill('a')))).toHaveLength(LIMITS.maxSlides)
+    expect(stage('slides', []).stage).toEqual({ kind: 'none' })
+    expect(stageImageIds(d.scenes[0])).toEqual([])
+  })
+
+  it('move one place at a time, and stay put at the ends', () => {
+    expect(moveSlide(['a', 'b', 'c'], 0, 1)).toEqual(['b', 'a', 'c'])
+    expect(moveSlide(['a', 'b'], 0, -1)).toEqual(['a', 'b'])
+    expect(moveSlide(['a', 'b'], 1, 1)).toEqual(['a', 'b'])
   })
 })
