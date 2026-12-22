@@ -55,7 +55,7 @@ const fight: FightView = {
   ],
   playing: [], active: null, waiting: null, game: [], byHand: [], conditions: [], log: [],
   can: { draw: [], play: [{ hand: 'c1', card: '7:x', sleeved: false }], combos: [], begin: [], bonus: [], endTurn: false, finish: false, extra: [], endRound: false, actions: [], pass: [], hold: [], joker: [] },
-  labels: { joker: 'Joker', draw: 'Draw', suits: { x: '×' } } as unknown as FightView['labels'],
+  sleeves: 1, labels: { joker: 'Joker', draw: 'Draw', suits: { x: '×' } } as unknown as FightView['labels'],
 }
 const table = (view: LiveView, patch: Partial<LiveTable> = {}): LiveTable => ({ live: view, error: null, connected: true, busy: false, logTick: 0, change: vi.fn(async () => {}), end: vi.fn(async () => null), ...patch })
 const view = (g: Game, t: LiveTable) => <PlayView game={g} table={t} maps={null} onChange={() => {}} />
@@ -91,7 +91,7 @@ describe.each(['player', 'gm'] as const)('each mode, for a %s', role => {
     fireEvent.click(tab('Table'))
     await show(live({ fight }))
     expect(turn()).toHaveTextContent('Round 2')
-    expect(screen.getByRole('button', { name: /^Play 7×/ })).toBeVisible()
+    expect(screen.getByRole('button', { name: '7×, ready to play' })).toBeVisible()
     expect(panel('Table')).toHaveTextContent('Wolf: a face-down card')
     expect(panel('Table')).toBeVisible()
     await show(live())
@@ -170,13 +170,39 @@ describe('an upright phone', () => {
   it('opens the hand from a bar that says when it is your move, in place of a panel', async () => {
     matching = [PHONE]
     await open(game('player'), live({ fight }))
-    const peek = screen.getByRole('button', { name: /Cards: 7×.*Your move/ })
-    expect(screen.queryByRole('button', { name: /^Play 7×/ })).toBeNull()
+    const peek = () => screen.getByRole('button', { name: /Cards: 7×.*Your move/ })
+    expect(screen.queryByRole('button', { name: '7×, ready to play' })).toBeNull()
     expect(turn()).toHaveTextContent('Your move')
     fireEvent.click(tab('Chat'))
-    fireEvent.click(peek)
-    expect(screen.getByRole('button', { name: /^Play 7×/ })).toBeVisible()
+    fireEvent.click(peek())
+    expect(screen.getByRole('button', { name: '7×, ready to play' })).toBeVisible()
     expect(panel('Chat')).toBeNull()
+    fireEvent.keyDown(screen.getByRole('button', { name: '7×, ready to play' }), { key: 'Escape' })
+    expect(peek()).toHaveFocus()
+    expect(screen.queryByRole('button', { name: '7×, ready to play' })).toBeNull()
+  })
+
+  it('opens the hand by dragging it up and puts it away by dragging it down, and a tap still works', async () => {
+    matching = [PHONE]
+    await open(game('player'), live({ fight }))
+    const bar = document.querySelector('.ts-peek')!
+    const drag = (from: number, to: number) => {
+      fireEvent.pointerDown(bar, { clientY: from })
+      fireEvent.pointerMove(bar, { clientY: to })
+      fireEvent.pointerUp(bar, { clientY: to })
+      fireEvent.click(bar, { detail: 1 })
+    }
+    const isOpen = () => bar.getAttribute('aria-expanded')
+    drag(700, 690)
+    expect(isOpen()).toBe('true')
+    drag(700, 690)
+    expect(isOpen()).toBe('false')
+    drag(700, 640)
+    expect(isOpen()).toBe('true')
+    drag(640, 580)
+    expect(isOpen()).toBe('true')
+    drag(640, 700)
+    expect(isOpen()).toBe('false')
   })
 
   it('keeps the open panel and its draft when the phone turns on its side', async () => {

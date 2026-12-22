@@ -10,6 +10,7 @@ function madeUp() {
     sides: { fixed: ['crew', 'drones'] },
     properties: { alarm: { type: 'int', default: 0 }, mode: { type: 'string', options: ['calm', 'loud'], default: 'calm' } },
     conditions: { dazed: {} },
+    actionEconomy: { cards: { deck: { ranks: ['1', '2', 'C'], suits: ['stars'] } } },
     tables: {
       crew: { object: 'entity', properties: { hull: { type: 'int' }, maxHull: { type: 'int' }, nerve: { type: 'int' }, broken: { type: 'boolean' } }, rows: { blank: {} } },
       drone: { object: 'entity', properties: { hull: { type: 'int' }, armour: { type: 'int' } }, rows: {} },
@@ -25,7 +26,7 @@ function madeUp() {
     byHand: [{ game: 'alarm', label: 'Alarm' }],
     targetRolls: { game: 'mode', is: 'calm', label: 'Brace' },
     show: { crew: [{ value: 'hull', of: 'maxHull', label: 'Hull' }], drone: [{ value: 'armour', label: 'Armour', gmOnly: true }] },
-    labels: { suits: { stars: '*' }, joker: 'Wild', extraTurn: 'Overdrive', draw: 'Deal me in', won: { crew: 'The crew win', drones: 'The drones win' } },
+    labels: { suits: { stars: '*' }, cards: { name: '{rank} in {suit}', ranks: { C: 'Captain' }, suits: { stars: { name: 'Stars', ink: '#334455' } } }, joker: 'Wild', extraTurn: 'Overdrive', draw: 'Deal me in', won: { crew: 'The crew win', drones: 'The drones win' } },
   }
   return { version, combat, live: { character: ['hull', 'dazed', 'gone'], table: ['alarm'] } }
 }
@@ -54,6 +55,10 @@ describe('checkCombat', () => {
     ['a table value for a game property it hasn\'t got', (g) => { g.combat.table[0]!.game = 'heat' }, /no game property/],
     ['a setup option the property can\'t take', (g) => { Object.assign(g.combat.setup[0]!.options, { silent: 'Silent' }) }, /options\.silent/],
     ['an unknown key', (g) => { Object.assign(g.combat, { extra: 1 }) }, /unknown key "extra"/],
+    ['a card name with no suit in it', (g) => { g.combat.labels.cards.name = '{rank}' }, /labels\.cards\.name/],
+    ['a name for a rank the deck hasn\'t got', (g) => { Object.assign(g.combat.labels.cards.ranks, { Z: 'Zed' }) }, /no rank "Z"/],
+    ['a suit of the deck with no name', (g) => { g.combat.labels.cards.suits = {} as typeof g.combat.labels.cards.suits }, /cards\.suits\.stars: is missing/],
+    ['an ink that is no colour', (g) => { g.combat.labels.cards.suits.stars.ink = 'red' }, /#rrggbb/],
     ['no words for a Side winning', (g) => { g.combat.labels.won = { crew: 'The crew win' } as typeof g.combat.labels.won }, /labels\.won\.drones/],
   ])('refuses %s', (_name, change, found) => {
     expect(problems(change).join('\n')).toMatch(found)

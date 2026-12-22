@@ -15,7 +15,7 @@
   - link "Game settings":
     - /url: /games/00000000-0000-4000-8000-000000000009/settings
   - button "Robin Hart"
-  - group "Turn": "Your move Round 1 · Dread: 1 · GM style: Storyteller: characters dodge"
+  - group "Turn": "Round 1 · Dread: 1 · GM style: Storyteller: characters dodge"
   - region "Stage":
     - figure "The first map":
       - img "Hex map, 30 by 30"
@@ -96,52 +96,49 @@
       - heading "Fight" [level=2]
       - heading "Hands" [level=3]
       - list "Hands":
-        - listitem: "Bloatmice 1, Bloatmice 2: not drawn yet"
-        - listitem: "Grubbin 1, Grubbin 2: not drawn yet"
+        - listitem: "Bloatmice 1, Bloatmice 2: a face-down card"
+        - listitem: "Grubbin 1, Grubbin 2: a face-down card, a face-down card"
       - heading "Fighters" [level=3]
       - list "Fighters":
-        - listitem "Bram Ashguard": Bram Ashguard Grit 21 / 21 Ember 4 / 4 Chips 0 Wounds — Dodge 5
+        - listitem "Bram Ashguard": Bram Ashguard Grit 21 / 21 Ember 4 / 4 Chips 4 Wounds — Dodge 5
         - listitem "Bloatmice 1"
         - listitem "Bloatmice 2"
         - listitem "Grubbin 1"
         - listitem "Grubbin 2"
       - heading "What happened" [level=3]
       - list "What happened":
+        - listitem: A hand draws 2
+        - listitem: A hand draws 1
+        - listitem: A hand draws 3
+        - listitem: "Bram Ashguard rolls 17: 18"
         - listitem: Round 1
     - region "The table":
       - heading "The table" [level=2]
       - status: Catching up every few seconds
       - paragraph: Dread 1
       - paragraph: No other characters at the table yet.
-      - paragraph: "In the bag: 25 white, 15 red, 8 blue."
-      - paragraph: "Last change: A fight started (by Morgan Vale)"
+      - paragraph: "In the bag: 22 white, 14 red, 8 blue."
+      - paragraph: "Last change: The fight moved on (by Robin Hart)"
     - region "Adventure":
       - heading "Adventure" [level=2]
       - paragraph: The first adventure Levels 1–10
       - paragraph: What the players hear before they start.
       - paragraph: Your Game Master reveals the scenes as you play.
       - paragraph: Playing the scenes, with Tests, turns and your character, comes in a later release.
-  - text: White
-  - button "Lower Bram Ashguard Chips white" [disabled]: −
-  - text: "0"
-  - button "Raise Bram Ashguard Chips white": +
-  - text: Red
-  - button "Lower Bram Ashguard Chips red" [disabled]: −
-  - text: "0"
-  - button "Raise Bram Ashguard Chips red": +
-  - text: Blue
-  - button "Lower Bram Ashguard Chips blue" [disabled]: −
-  - text: "0"
-  - button "Raise Bram Ashguard Chips blue": +
-  - text: Mythic
-  - button "Lower Bram Ashguard Chips mythic" [disabled]: −
-  - text: "0"
-  - button "Raise Bram Ashguard Chips mythic": +
-  - text: 0 of 6 chips · worth 0 Heat
-  - group: "Bram Ashguard: chips actions"
-  - group "Your moves":
-    - button "Draw your cards"
+  - group "Your sleeve":
+    - button "Peek at the card up your sleeve"
+    - button "Play now"
+  - group "Your chips":
+    - text: Chips 4 / 6 · 5 Heat
+    - 'button "White: 3"'
+    - 'button "Red: 1"'
+    - 'button "Blue: 0"'
+    - 'button "Mythic: 0"'
+  - group "Your hand":
+    - list "Your cards":
+      - listitem:
+        - button "7 of Hearts"
+      - listitem:
+        - button "3 of Hearts"
+  - group "Your moves"
   - group: Any time
-  - heading "Your cards" [level=3]
-  - list "Your cards":
-    - listitem: "Bram Ashguard: not drawn yet"

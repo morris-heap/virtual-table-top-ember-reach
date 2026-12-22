@@ -51,7 +51,7 @@ Machine-readable game numbers used by the app and API (`core.json`, `character.j
 - **`combat.json`** (VTTER-36, [ADR 0020](../docs/adr/0020-fights-on-the-live-table.md)) is how a Game's characters and an
   adventure's foes become a fight the table engine runs in the API. It covers the published version to run, how a sheet
   and a stat block fill a row, which live values follow which Entity values, the setup, what the GM sets by hand, when an
-  attack waits for its target's player, and what the tracker shows. `shipped.mjs` gathers it, with its version, into
+  attack waits for its target's player, what the tracker shows, and how a card is said and drawn (`labels.cards`). `shipped.mjs` gathers it, with its version, into
   `data/gamesets/fights.json`, which only the API imports. `npm run gameset -- check` checks it. A GameSet without one
   has no fights.
 - **`library.json`** (VTTER-252) is the ready-made foes and NPCs the adventure editor offers, read by `app/src/engine/library.ts`.

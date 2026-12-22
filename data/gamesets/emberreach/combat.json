@@ -1,5 +1,5 @@
 {
-  "$comment": "How a Game's characters and an adventure's foes become a fight run by the table engine (VTTER-36, ADR 0020). Shared code (app/src/engine/gameset/fight.ts, api/src/fight.ts) reads this through data/gamesets/fights.json and names none of it, so another GameSet brings its own. `version` is the published GameSet version the fight runs. `characters.fields` and `foes.fields` fill an Entity's row: `sheet` reads the saved sheet by path, `field` the adventure's foe stat block, `max` a sheet maximum (sheet.json `maxima`); then `lookup` finds the value in a list or object of rows and `path` reads a column, `slug` turns names into row ids (kept only where the property's table has the row), `equals` tests it, `then`/`else` pick a value for a flag, `contains` tests attack text, `match` picks a row of a list (each with an id and examples) named by an item's text, and `dice` reads `NdM + K` text as `dice` or `bonus`. A foe whose id is a row of the foe table keeps that row's values, and the stat block fills only what the row leaves out. `mirror` is each live property (character.json `live`) and the Entity value it follows, both ways: in at the start, back after every change. Option ids match without case. `table`, `bag`, `pot` and `apart` do the same for the table's values and the tokens. `setup` is the game values the GM picks when the fight starts; `byHand` the ones the GM may change during it. `targetRolls` says when an attack on a character waits for its player to roll. `show` is what the tracker shows of each table; `gmOnly` values never reach a player.",
+  "$comment": "How a Game's characters and an adventure's foes become a fight run by the table engine (VTTER-36, ADR 0020). Shared code (app/src/engine/gameset/fight.ts, api/src/fight.ts) reads this through data/gamesets/fights.json and names none of it, so another GameSet brings its own. `version` is the published GameSet version the fight runs. `characters.fields` and `foes.fields` fill an Entity's row: `sheet` reads the saved sheet by path, `field` the adventure's foe stat block, `max` a sheet maximum (sheet.json `maxima`); then `lookup` finds the value in a list or object of rows and `path` reads a column, `slug` turns names into row ids (kept only where the property's table has the row), `equals` tests it, `then`/`else` pick a value for a flag, `contains` tests attack text, `match` picks a row of a list (each with an id and examples) named by an item's text, and `dice` reads `NdM + K` text as `dice` or `bonus`. A foe whose id is a row of the foe table keeps that row's values, and the stat block fills only what the row leaves out. `mirror` is each live property (character.json `live`) and the Entity value it follows, both ways: in at the start, back after every change. Option ids match without case. `table`, `bag`, `pot` and `apart` do the same for the table's values and the tokens. `setup` is the game values the GM picks when the fight starts; `byHand` the ones the GM may change during it. `targetRolls` says when an attack on a character waits for its player to roll. `show` is what the tracker shows of each table; `gmOnly` values never reach a player. `labels.suits` is each suit's mark, and `labels.cards` how a card is said and drawn: `name` with {rank} and {suit} in it, the ranks that have a name of their own, and each suit's name and ink.",
   "version": "./versions/0.33.0.json",
   "sides": ["characters", "foes"],
   "characters": {
@@ -97,6 +97,16 @@
   },
   "labels": {
     "suits": { "clubs": "♣", "diamonds": "♦", "hearts": "♥", "spades": "♠" },
+    "cards": {
+      "name": "{rank} of {suit}",
+      "ranks": { "J": "Jack", "Q": "Queen", "K": "King", "A": "Ace" },
+      "suits": {
+        "clubs": { "name": "Clubs", "ink": "#1d2330" },
+        "diamonds": { "name": "Diamonds", "ink": "#b3261e" },
+        "hearts": { "name": "Hearts", "ink": "#b3261e" },
+        "spades": { "name": "Spades", "ink": "#1d2330" }
+      }
+    },
     "joker": "Joker",
     "extraTurn": "Extra turn",
     "draw": "Draw your cards",

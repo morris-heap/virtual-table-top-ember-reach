@@ -4,9 +4,12 @@
 // phone slides one panel at a time over the stage (layoutOf in engine/tableScreen.ts).
 //
 // A panel stays mounted once it has been opened, so a half-written message or a roll is still there when it opens again.
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
 import { firstPanel, layoutOf, PANELS, PHONE, SHORT, tabsOf, type PanelId } from './engine/tableScreen.ts'
 import { useMedia } from './useMedia.ts'
+
+/** How far a finger moves, in pixels, before it is a drag and not a tap. */
+const DRAG = 24
 
 interface Props {
   /** Across the top, only while there is something to show, such as a fight's turn. */
@@ -14,7 +17,7 @@ interface Props {
   stage: ReactNode
   /** Each panel's content, told whether it is on screen. */
   panels: Record<PanelId, (open: boolean) => ReactNode>
-  /** Along the bottom, only when the game has something to put there. `summary` stands for it while it is closed on a small screen. */
+  /** Along the bottom, only when the game has something to put there. `summary` peeks up in its place while it is closed on a small screen. */
   bottom?: { summary: ReactNode; content: ReactNode }
   /** Is there something new in the chat since it was last open? */
   unread?: boolean
@@ -66,6 +69,28 @@ export default function TableScreen({ top, stage, panels, bottom, unread = false
     pick(null)
   }
 
+  // The peeking hand opens and closes by a tap or a key, or by dragging it up or down. The click a drag ends in is not a tap.
+  const drag = useRef<{ y: number; done: boolean } | null>(null)
+  const peekRef = useRef<HTMLButtonElement>(null)
+  function onDrag(e: PointerEvent) {
+    const d = drag.current
+    if (!d || d.done || Math.abs(e.clientY - d.y) < DRAG) return
+    d.done = true
+    if (e.clientY < d.y !== handOpen) toggleHand()
+  }
+  function onPeekClick(e: MouseEvent) {
+    // A key press counts no clicks, so it is never the end of a drag.
+    const dragged = e.detail > 0 && drag.current?.done
+    drag.current = null
+    if (!dragged) toggleHand()
+  }
+  function onHandKeyDown(e: KeyboardEvent) {
+    // What is open inside the hand closes first, and says so by stopping the key.
+    if (e.key !== 'Escape' || !compact) return
+    setHandOpen(false)
+    peekRef.current?.focus()
+  }
+
   const panel = (p: PanelId) => (seen.includes(p) || shown(p)) && (
     <div
       key={p} id={`${id}-${p}`} ref={el => { panelRefs.current[p] = el }} className={`ts-panel ts-${p}`} hidden={!shown(p)}
@@ -101,11 +126,15 @@ export default function TableScreen({ top, stage, panels, bottom, unread = false
       {bottom && (
         <div className="ts-bottom">
           {compact && (
-            <button type="button" className="ts-peek" aria-expanded={handOpen} aria-controls={`${id}-hand`} onClick={toggleHand}>
-              {bottom.summary}<span className="caret" aria-hidden="true">{handOpen ? '▾' : '▴'}</span>
+            <button
+              type="button" ref={peekRef} className="ts-peek" aria-expanded={handOpen} aria-controls={`${id}-hand`} onClick={onPeekClick}
+              onPointerDown={e => { drag.current = { y: e.clientY, done: false }; e.currentTarget.setPointerCapture?.(e.pointerId) }}
+              onPointerMove={onDrag} onPointerCancel={() => { drag.current = null }}
+            >
+              {handOpen ? <span>Put away</span> : bottom.summary}<span className="caret" aria-hidden="true">{handOpen ? '▾' : '▴'}</span>
             </button>
           )}
-          <div id={`${id}-hand`} className="ts-hand" hidden={compact && !handOpen}>{bottom.content}</div>
+          <div id={`${id}-hand`} className="ts-hand" hidden={compact && !handOpen} onKeyDown={onHandKeyDown}>{bottom.content}</div>
         </div>
       )}
     </div>

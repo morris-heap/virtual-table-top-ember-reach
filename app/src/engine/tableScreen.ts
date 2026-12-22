@@ -35,6 +35,31 @@ export function bottomOf(game: Pick<Game, 'members'>, live: LiveView | null): { 
   }
 }
 
+type Hands = Pick<FightView, 'hands' | 'can' | 'playing' | 'sides'>
+
+/** Can this hand draw, or play a card, now? */
+export const handHasMove = (view: Hands, key: string) => view.can.draw.includes(key) || view.can.play.some(p => p.hand === key)
+
+/**
+ * The hands a member may play, their own first. The GM may play anyone's, for a player who is away, so the hands of the
+ * other characters come after the foes' and never come up by themselves. `own` is the character they brought.
+ */
+export function handsOf(view: Hands, own?: string): { mine: FightView['hands']; others: FightView['hands'] } {
+  const all = view.hands.filter(h => h.mine)
+  const mine = all.some(h => h.side !== view.sides[0]) ? all.filter(h => h.side !== view.sides[0] || h.key === own) : all
+  return { mine, others: all.filter(h => !mine.includes(h)) }
+}
+
+/**
+ * The one hand on screen: the one they picked, else one of their own with a card to draw or play, else the one whose
+ * card is being played, else their first.
+ */
+export function handToShow(view: Hands, picked: string | null, own?: string): FightView['hands'][number] | undefined {
+  const { mine, others } = handsOf(view, own)
+  const playing = view.playing.at(-1)?.hand
+  return [...mine, ...others].find(h => h.key === picked) ?? mine.find(h => handHasMove(view, h.key)) ?? mine.find(h => h.key === playing) ?? mine[0]
+}
+
 /** Is the fight waiting for this member to do something? What they may do on anyone's turn doesn't count. */
 export function yourMove(view: Pick<FightView, 'over' | 'waiting' | 'can'>): boolean {
   if (view.over) return false

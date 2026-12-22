@@ -12,13 +12,23 @@ type Act = (action: TokenAction) => void
 const coloursOf = (def: TokensDef) =>
   [...def.prop.colours.map(c => ({ id: c.id, label: c.label })), ...(def.prop.apart ? [{ id: def.prop.apart.id, label: def.prop.apart.label }] : [])]
 
-export function CharacterActions({ def, character, name, busy, act }: {
-  def: TokensDef; character: LiveCharacter; name: string; busy: boolean; act: Act
-}) {
+interface ActionProps { def: TokensDef; character: LiveCharacter; name: string; busy: boolean; act: Act }
+
+export function CharacterActions(props: ActionProps) {
+  return (
+    <details className="token-actions">
+      <summary>{props.name}: {props.def.prop.label.toLowerCase()} actions</summary>
+      <ActionList {...props} />
+    </details>
+  )
+}
+
+/** `from` is the colour the list was opened from, which a bet starts on. */
+export function ActionList({ def, character, name, busy, act, from = '' }: ActionProps & { from?: string }) {
   const held = tokensOf(character.state[def.prop.id])
   const characterId = character.characterId
   const [spend, setSpend] = useState(def.spend.items[0]?.id ?? '')
-  const [picked, setPicked] = useState('')
+  const [picked, setPicked] = useState(from)
   const bettable = coloursOf(def).filter(c => def.bet.colours[c.id] && (held[c.id] ?? 0) > 0)
   const colour = bettable.find(c => c.id === picked)?.id ?? bettable[0]?.id
   const bet = colour ? def.bet.colours[colour] : undefined
@@ -28,8 +38,7 @@ export function CharacterActions({ def, character, name, busy, act }: {
   const holdsApart = def.prop.apart !== undefined && (held[def.prop.apart.id] ?? 0) > 0
 
   return (
-    <details className="token-actions">
-      <summary>{name}: {def.prop.label.toLowerCase()} actions</summary>
+    <>
       {def.gain.length > 0 && (
         <p>
           {def.gain.map(g => (
@@ -72,7 +81,7 @@ export function CharacterActions({ def, character, name, busy, act }: {
           ))}
         </p>
       )}
-    </details>
+    </>
   )
 }
 

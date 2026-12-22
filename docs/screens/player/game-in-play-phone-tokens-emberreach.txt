@@ -1,0 +1,73 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+  - heading "Game in play (Emberreach)" [level=1]
+  - link "Game settings":
+    - /url: /games/00000000-0000-4000-8000-000000000009/settings
+  - button
+  - group "Turn": "Round 1 · Dread: 1 · GM style: Storyteller: characters dodge"
+  - region "Stage":
+    - figure "The first map":
+      - img "Hex map, 30 by 30"
+      - group "Zoom":
+        - button "Zoom in": +
+        - button "Zoom out": −
+        - button "Fit"
+      - group: Tokens (1)
+      - text: The first map
+  - group "Panels":
+    - button "Sheet"
+    - button "Chat"
+    - button "Dice"
+    - button "Table"
+  - button "Put away" [expanded]
+  - group "Your sleeve":
+    - button "Peek at the card up your sleeve"
+    - button "Play now"
+  - group "Your chips":
+    - text: Chips 4 / 6 · 5 Heat
+    - 'button "White: 3" [expanded]'
+    - 'button "Red: 1"'
+    - 'button "Blue: 0"'
+    - 'button "Mythic: 0"'
+    - group "White chips":
+      - paragraph:
+        - text: White
+        - button "Lower Bram Ashguard Chips white": −
+        - text: "3"
+        - button "Raise Bram Ashguard Chips white": +
+        - button "Close": ×
+      - paragraph:
+        - button "Stoke 1"
+        - button "Stoke 2"
+      - paragraph:
+        - combobox "Bram Ashguard Flare":
+          - 'option "1: Add a Plunder to any Test (declare before rolling)" [selected]'
+          - 'option "1: +1 weapon die of damage on a hit"'
+          - 'option "1: Learn a foe''s weakness or remaining Grit"'
+          - 'option "1: Steady a Wayflame when a storm makes it flicker"'
+          - 'option "2: Take an extra Move"'
+          - 'option "2: Turn a Success-at-a-cost into a clean Success"'
+          - 'option "3: Take an extra Action"'
+          - 'option "3: Instantly recover 1d8 + level Grit"'
+        - button "Flare"
+      - paragraph:
+        - combobox "Bram Ashguard Bet":
+          - option "White" [selected]
+          - option "Red"
+        - 'button "Bet: Won"'
+        - 'button "Bet: Won, keep it"'
+        - 'button "Bet: Lost"'
+        - text: "Attack: the damage dice explode. Other Test: add a Plunder."
+      - paragraph:
+        - 'button "All in: hit"'
+        - 'button "All in: miss"'
+        - text: On a hit add +1 exploding damage die per chip. On a miss every chip goes to the pot.
+  - group "Your hand":
+    - list "Your cards":
+      - listitem:
+        - button "7 of Hearts"
+      - listitem:
+        - button "3 of Hearts"
+  - group "Your moves"
+  - group: Any time

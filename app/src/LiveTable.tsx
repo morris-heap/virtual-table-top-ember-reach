@@ -16,7 +16,7 @@ import type { LiveTable as Live } from './useLiveTable.ts'
 
 const label = (p: LiveProp, id: string) => p.options.find(o => o.id === id)?.label ?? id
 
-function Step({ label, value, show, canLower, canRaise, editable, onChange }: {
+export function Step({ label, value, show, canLower, canRaise, editable, onChange }: {
   label: string; value: number; show?: string; canLower: boolean; canRaise: boolean; editable: boolean
   onChange: (n: number) => void
 }) {
@@ -191,7 +191,7 @@ function EndAdventure({ end, gameSet }: { end: Live['end']; gameSet?: string }) 
   )
 }
 
-/** The live values of the character you brought, for your sheet's place at the table. Its tokens have their own (MyTokens). */
+/** The live values of the character you brought, for your sheet's place at the table. Its tokens have their own (TokenStacks.tsx). */
 export function MyLiveRow({ game, table }: { game: Game; table: Live }) {
   const mine = myLiveCharacter(game, table.live)
   if (!table.live || !mine) return null
@@ -205,32 +205,6 @@ export function MyLiveRow({ game, table }: { game: Game; table: Live }) {
       />
     </ul>
   )
-}
-
-/** The tokens your character holds, and what you can do with them, where the Game's GameSet has token rules. */
-export function MyTokens({ game, table }: { game: Game; table: Live }) {
-  const mine = myLiveCharacter(game, table.live)
-  const tokens = table.live && tokensDefinition(table.live.gameSet)
-  if (!table.live || !mine || !tokens) return null
-  const { row, name } = mine
-  return (
-    <div className="my-tokens">
-      <Prop
-        p={tokens.prop} value={row.state[tokens.prop.id]} max={row.max[tokens.prop.id] ?? null} who={name} edit={row.canEdit}
-        characters={table.live.characters} character={row} inPot={table.live.tokens?.apart}
-        set={v => void table.change({ character: { id: row.characterId, set: { [tokens.prop.id]: v } } })}
-      />
-      {row.canEdit && <CharacterActions def={tokens} character={row} name={name} busy={table.busy} act={a => void table.change({ tokens: a })} />}
-    </div>
-  )
-}
-
-/** How many tokens your character holds, in the GameSet's words, for the closed hand on a small screen. */
-export function TokenSummary({ game, table }: { game: Game; table: Live }) {
-  const mine = myLiveCharacter(game, table.live)
-  const tokens = table.live && tokensDefinition(table.live.gameSet)
-  if (!mine || !tokens) return null
-  return <span className="peek-tokens">{tokens.prop.label}: {tokenCount(tokens.prop, tokensOf(mine.row.state[tokens.prop.id]))}</span>
 }
 
 /** `others` leaves out your own character, which has its own place on the table screen. */

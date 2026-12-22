@@ -607,6 +607,8 @@ export interface FightView {
   byHand: { game: string; label: string; value: boolean | string | number | null }[]
   conditions: string[]
   log: { n: number; text: string }[]
+  /** How many cards each sleeve holds, none in a game without sleeves. */
+  sleeves: number
   labels: CombatDef['labels']
 }
 
@@ -719,10 +721,12 @@ export function fightView(rules: FightRules, fight: Fight, viewer: Viewer): Figh
       }
     }
     for (const h of myHands) {
+      const full = h.sleeved.length >= (engine.cards?.sleeves ?? 0)
       for (const card of h.cards) {
-        canView.hold.push({ hand: h.key, card })
+        if (can(() => holdCard(engine, s, space, h.key, card, full ? h.sleeved[0] : undefined))) canView.hold.push({ hand: h.key, card })
         if ((engine.cards?.openSides ?? []).includes(h.side)) {
           const to = Object.values(cards.hands).filter((t) => t.key !== h.key && t.side === h.side && t.drawn && t.members.some(present)).map((t) => t.key)
+            .filter((to) => can(() => passCard(engine, s, space, h.key, card, to)))
           if (to.length) canView.pass.push({ hand: h.key, card, to })
         }
       }
@@ -770,6 +774,7 @@ export function fightView(rules: FightRules, fight: Fight, viewer: Viewer): Figh
       const text = describe(def, entry, name, viewer.gm, isFoe, told)
       return text ? [{ n: fight.logStart + i, text }] : []
     }),
+    sleeves: engine.cards?.sleeves ?? 0,
     labels: def.labels,
   }
 }

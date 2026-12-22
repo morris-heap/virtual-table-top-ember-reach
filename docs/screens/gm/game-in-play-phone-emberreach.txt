@@ -23,4 +23,4 @@
     - button "Chat"
     - button "Dice"
     - button "Table"
-  - 'button "Cards: none yet Your move"'
+  - 'button "Cards: 10♥, 8♥ Your move"'

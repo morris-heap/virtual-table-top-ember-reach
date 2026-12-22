@@ -217,6 +217,36 @@ function playOut(start: Fight, seed: number, limit = 3000): { fight: Fight; roll
   return { fight, rolledByPlayers }
 }
 
+describe('what a card may do', () => {
+  /** Every hand drawn, then the hands set as the test needs. */
+  function dealt(hands: Record<string, { cards: string[]; sleeved?: string[] }>, own = rules) {
+    let fight = newFight()
+    for (const hand of Object.keys(fight.state.cards!.hands)) fight = applyFight(own, fight, { do: 'draw', hand }, GM, seeded(5))
+    fight = structuredClone(fight)
+    for (const [key, h] of Object.entries(hands)) Object.assign(fight.state.cards!.hands[key]!, { cards: h.cards, sleeved: h.sleeved ?? [] })
+    return fight
+  }
+  const max = rules.engine.cards!.draw.max
+  const cards = rules.engine.cards!.deck.ranks.map((r) => `${r}:${rules.engine.cards!.deck.suits[0]}`)
+
+  it('offers only what the engine would take: no pass to a full hand', () => {
+    const room = fightView(rules, dealt({ bram: { cards: [cards[0]!] }, tally: { cards: cards.slice(1, max) } }), ANNA)
+    expect(room.can.pass).toEqual([{ hand: 'bram', card: cards[0], to: ['tally'] }])
+    const full = fightView(rules, dealt({ bram: { cards: [cards[0]!] }, tally: { cards: cards.slice(1, max + 1) } }), ANNA)
+    expect(full.can.pass).toEqual([])
+  })
+
+  it('offers a sleeve while a card can go there, a full one by swapping, and none in a game without sleeves', () => {
+    const fight = dealt({ bram: { cards: [cards[0]!], sleeved: [cards[1]!] } })
+    const view = fightView(rules, fight, ANNA)
+    expect(view.sleeves).toBe(rules.engine.cards!.sleeves)
+    expect(view.can.hold).toEqual([{ hand: 'bram', card: cards[0] }])
+    const bare: FightRules = { ...rules, engine: { ...rules.engine, cards: { ...rules.engine.cards!, sleeves: 0 } } }
+    const none = fightView(bare, dealt({ bram: { cards: [cards[0]!] } }), ANNA)
+    expect([none.sleeves, none.can.hold]).toEqual([0, []])
+  })
+})
+
 describe('a whole fight', () => {
   it('plays the boss fight to its end, the players rolling the dodges', () => {
     const { fight, rolledByPlayers } = playOut(newFight(11), 11)

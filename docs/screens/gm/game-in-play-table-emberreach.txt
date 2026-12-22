@@ -47,7 +47,7 @@
       - heading "Fight" [level=2]
       - heading "Fighters" [level=3]
       - list "Fighters":
-        - listitem "Bram Ashguard": Bram Ashguard Grit 21 / 21 Ember 4 / 4 Chips 0 Wounds — Dodge 5
+        - listitem "Bram Ashguard": Bram Ashguard Grit 21 / 21 Ember 4 / 4 Chips 4 Wounds — Dodge 5
         - listitem "Bloatmice 1": Bloatmice 1 Grit 5 / 1 Defense 10 Phase 1
         - listitem "Bloatmice 2": Bloatmice 2 Grit 5 / 1 Defense 10 Phase 1
         - listitem "Grubbin 1": Grubbin 1 Grit 9 / 9 Defense 12 Phase 1
@@ -55,6 +55,11 @@
       - group: By hand
       - heading "What happened" [level=3]
       - list "What happened":
+        - listitem: A hand draws 2
+        - listitem: "Grubbin 1 rolls 11: 12 against 12"
+        - listitem: A hand draws 1
+        - listitem: A hand draws 3
+        - listitem: "Bram Ashguard rolls 17: 18 against 12"
         - listitem: Round 1
       - button "End the fight"
     - region "The table":
@@ -103,12 +108,12 @@
             - option "Died"
             - option "Lost to chaos"
           - text: White
-          - button "Lower Bram Ashguard Chips white" [disabled]: −
-          - text: "0"
+          - button "Lower Bram Ashguard Chips white": −
+          - text: "3"
           - button "Raise Bram Ashguard Chips white": +
           - text: Red
-          - button "Lower Bram Ashguard Chips red" [disabled]: −
-          - text: "0"
+          - button "Lower Bram Ashguard Chips red": −
+          - text: "1"
           - button "Raise Bram Ashguard Chips red": +
           - text: Blue
           - button "Lower Bram Ashguard Chips blue" [disabled]: −
@@ -118,7 +123,7 @@
           - button "Lower Bram Ashguard Chips mythic" [disabled]: −
           - text: "0"
           - button "Raise Bram Ashguard Chips mythic": +
-          - text: 0 of 6 chips · worth 0 Heat
+          - text: 4 of 6 chips · worth 5 Heat
           - checkbox "Prone"
           - text: Prone
           - checkbox "Grabbed"
@@ -136,9 +141,9 @@
           - checkbox "Hidden"
           - text: Hidden
           - group: "Bram Ashguard: chips actions"
-      - paragraph: "In the bag: 25 white, 15 red, 8 blue."
+      - paragraph: "In the bag: 22 white, 14 red, 8 blue."
       - group: "GM: chips and dread"
-      - paragraph: "Last change: A fight started (by Morgan Vale)"
+      - paragraph: "Last change: The fight moved on (by Robin Hart)"
       - button "End the adventure…"
     - region "Adventure":
       - heading "Adventure" [level=2]
@@ -156,13 +161,16 @@
           - button "Move here"
           - blockquote: "Read aloud: How it ends."
       - paragraph: Playing the scenes, with Tests, turns and your character, comes in a later release.
-  - group "Your moves":
-    - button "Draw your cards (Bram Ashguard)"
-    - button "Draw your cards (Bloatmice 1, Bloatmice 2)"
-    - button "Draw your cards (Grubbin 1, Grubbin 2)"
+  - group "Your sleeve": Empty
+  - group "Your hand":
+    - combobox "Whose cards":
+      - option "Bloatmice 1, Bloatmice 2"
+      - option "Grubbin 1, Grubbin 2 · can play" [selected]
+      - option "Bram Ashguard · can play"
+    - list "Your cards":
+      - listitem:
+        - button "10 of Hearts, ready to play"
+      - listitem:
+        - button "8 of Hearts"
+  - group "Your moves"
   - group: Any time
-  - heading "Your cards" [level=3]
-  - list "Your cards":
-    - listitem: "Bram Ashguard: not drawn yet"
-    - listitem: "Bloatmice 1, Bloatmice 2: not drawn yet"
-    - listitem: "Grubbin 1, Grubbin 2: not drawn yet"
