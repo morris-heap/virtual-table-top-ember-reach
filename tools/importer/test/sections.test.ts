@@ -1,0 +1,184 @@
+/**
+ * A version's sections (VTTER-285): every part of a game beside its rules is checked, locked and held to the patch rules.
+ * Each case takes the newest version of a shipped GameSet and breaks one thing.
+ */
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { describe, expect, it } from 'vitest'
+import { gameSetIds, gather, latestVersion, unpublished } from '../../gameset-guard/sections.mjs'
+import { publishVersion } from '../src/gameset/publish.ts'
+import { checkDefinition, SECTIONS, type GameSetDefinition } from '../src/gameset/schema.ts'
+import { checkSections } from '../src/gameset/sections.ts'
+import { checkStore, comparePatches, hashText, type Store } from '../src/gameset/versions.ts'
+import { MATERIALS, pebblefall } from './fixtures/pebblefall.ts'
+
+type Obj = Record<string, any>
+const root = fileURLToPath(new URL('../../../', import.meta.url))
+const materials = (JSON.parse(readFileSync(`${root}data/materials.json`, 'utf8')) as { materials: { id: string }[] }).materials.map((m) => m.id)
+const shipped = gameSetIds(root).map((id) => [id, latestVersion(root, id) as GameSetDefinition] as const)
+const loops = Object.fromEntries(shipped.map(([id]) => [id, JSON.parse(readFileSync(`${root}data/gamesets/${id}/loops.json`, 'utf8'))]))
+
+const change = (def: GameSetDefinition, edit: (def: Obj) => void) => {
+  const out = structuredClone(def)
+  edit(out)
+  return out
+}
+/** What `npm run gameset -- check` says of one version, published as it is. */
+const check = (def: GameSetDefinition, over: Partial<Store> = {}) => {
+  const text = JSON.stringify(def)
+  return checkStore({
+    files: [{ gameSet: def.gameSet, file: `${def.version}.json`, text }], lock: { [`${def.gameSet}@${def.version}`]: hashText(text) },
+    materials, loops: { [def.gameSet]: loops[def.gameSet] }, sections: checkSections, ...over,
+  }).problems
+}
+/** The shipped GameSet with the most sections, which every kind of section is tried on. */
+const [, full] = shipped.toSorted(([, a], [, b]) => SECTIONS.filter((s) => b[s]).length - SECTIONS.filter((s) => a[s]).length)[0]!
+const section = (name: string) => full[name] as Obj
+
+describe.each(shipped)('%s', (id, def) => {
+  it('passes, and holds everything its settings files say', () => {
+    expect(check(def)).toEqual([])
+    expect(unpublished(root, id)).toEqual([])
+  })
+
+  it('points at nothing outside itself', () => {
+    expect(JSON.stringify(def)).not.toMatch(/"[^" ]*\.json#[^" ]*"/)
+  })
+
+  it('needs the sections its kind of play needs', () => {
+    for (const name of ['map', 'about', ...(def.playedFrom.includes('adventure') ? ['character', 'adventure', 'sheet', 'screen'] : [])]) {
+      expect(check(change(def, (d) => { delete d[name] })).join('\n'), name).toContain(`${name}: is missing`)
+    }
+  })
+})
+
+describe('every section', () => {
+  it('is tried here', () => {
+    expect(SECTIONS.filter((name) => !full[name])).toEqual([])
+  })
+
+  describe.each(SECTIONS)('%s', (name) => {
+    it('can\'t be renamed', () => {
+      expect(check(change(full, (d) => { d[`${name}s`] = d[name]; delete d[name] })).join('\n')).toContain(`unknown key "${name}s"`)
+    })
+
+    it('can\'t be removed by a patch', () => {
+      const next = change(full, (d) => { delete d[name] })
+      expect(comparePatches(full, next).join('\n')).toContain(`removes "section.${name}"`)
+    })
+
+    it('can\'t have a part of it renamed', () => {
+      for (const key of Object.keys(section(name))) {
+        const broken = change(full, (d) => { d[name][`${key}X`] = d[name][key]; delete d[name][key] })
+        expect(check(broken).filter((p) => p.includes(name)), `${name}.${key}`).not.toEqual([])
+      }
+    })
+
+    it('can\'t be anything but an object', () => {
+      expect(check(change(full, (d) => { d[name] = [] })).join('\n')).toContain(`${name}: must be an object`)
+    })
+
+    it('is locked once published', () => {
+      const lock = { [`${full.gameSet}@${full.version}`]: hashText(JSON.stringify(full)) }
+      const edited = change(full, (d) => { d[name] = { ...d[name], extra: 1 } })
+      expect(check(edited, { lock }).join('\n')).toMatch(/changed after it was published/)
+    })
+  })
+})
+
+describe('what is in a section', () => {
+  const cases: [string, (d: Obj) => void, RegExp][] = [
+    ['a value left in another file', (d) => { d.about.label = 'other.json#name' }, /about\.label: points at other\.json#name/],
+    ['a map with a cost that is no number', (d) => { d.map.movement.difficultCost = 'two' }, /map\.movement\.difficultCost: must be a whole number/],
+    ['tokens on a map the app can\'t measure', (d) => { d.map.pieces.ranges = 'far' }, /map: pieces: ranges must be a list/],
+    ['a live property of no known type', (d) => { d.character.live.properties[0].type = 'mood' }, /character: .*unknown type mood/],
+    ['a live property held to a maximum the sheet hasn\'t got', (d) => { d.character.live.properties[0].max = 'luck' }, /the sheet has no maximum "luck"/],
+    ['live tokens with no tokens section', (d) => { delete d.tokens }, /tokens: is missing: a live property holds tokens/],
+    ['a sheet formula that names nothing', (d) => { d.sheet.maxima[Object.keys(d.sheet.maxima)[0]!] = 'luck + 1' }, /sheet: .*luck/],
+    ['a screen that shows no such field', (d) => { d.screen.marks.field = 'luck' }, /screen: .*names luck/],
+    ['a roller with a tone the app hasn\'t got', (d) => { d.roller.check.degrees[0].tone = 'loud' }, /roller: .*tone must be one of/],
+    ['a landing page whose example hits no target', (d) => { d.about.landing.sample.target = 'Soft' }, /about\.landing: the sample's target Soft/],
+    ['a stat block starting at no tier', (d) => { d.adventure.foe.defaultTier = 'huge' }, /defaultTier: is not one of tiers/],
+    ['a tier with no Attribute cap', (d) => { d.adventure.foe.tiers.push('huge') }, /attributeCaps\.max: has one number for each tier: see "huge"/],
+    ['a check that starts on a skill nobody has', (d) => { d.adventure.checks.default.skill = 'Napping' }, /default\.skill: is not in skillLists/],
+    ['a library foe of no tier', (d) => { d.library.enemies.entries[0].tier = 'huge' }, /library\.enemies\.entries\[0\]\.tier: is one of/],
+    ['a library foe missing a number', (d) => {
+      delete d.library.enemies.entries[0][d.adventure.foe.fields.find((f: Obj) => f.type === 'number' && !f.optional).id]
+    }, /library\.enemies\.entries\[0\]: needs/],
+    ['two library foes with one id', (d) => { d.library.enemies.entries[1].id = d.library.enemies.entries[0].id }, /is listed twice/],
+    ['a migration of a field the sheet hasn\'t got', (d) => { d.migrations.sheet[0].field = 'luck' }, /migrations\.sheet\[0\]: the sheet has no field "luck"/],
+    ['a migration to nothing', (d) => { d.migrations.sheet[0].values = { Old: 3 } }, /migrations\.sheet\[0\]\.values\.Old: must be text/],
+    ['a fight whose Sides the rules haven\'t got', (d) => { d.combat.sides = ['x', 'y'] }, /combat\./],
+  ]
+  it.each(cases)('refuses %s', (_what, edit, found) => {
+    expect(check(change(full, edit)).join('\n')).toMatch(found)
+  })
+})
+
+describe('patches', () => {
+  it('need a note for a section that changed, but not for layout, wording or upkeep', () => {
+    const next = change(full, (d) => { d.notes = [{ text: 'x' }]; d.about.label = 'New'; d.screen.help.rules = 'x'; d.migrations.rulesVersion = '9'; d.roller.tray = 'New' })
+    expect(comparePatches(full, next)).toEqual(['changes "section.roller", but no note is about it'])
+    next.notes = [{ about: ['section.roller'], text: 'x' }]
+    expect(comparePatches(full, next)).toEqual([])
+  })
+
+  it('take a note about the map for everything on it', () => {
+    const next = change(full, (d) => { d.notes = [{ text: 'x' }]; d.map.types[0].label = 'New'; d.map.scale = 'New' })
+    expect(comparePatches(full, next)).toHaveLength(2)
+    next.notes = [{ about: ['section.map'], text: 'x' }]
+    expect(comparePatches(full, next)).toEqual([])
+  })
+
+  it('never remove or retype what saved data keeps by its id', () => {
+    const field = section('sheet').fields[0].id as string
+    const live = section('character').live.properties[0].id as string
+    const next = change(full, (d) => {
+      d.sheet.fields.shift()
+      d.character.live.properties[0].type = 'choice'
+      d.tokens.colours.shift()
+      d.adventure.foe.fields.shift()
+    })
+    const found = comparePatches(full, next).join('\n')
+    expect(found).toContain(`removes "section.sheet.${field}"`)
+    expect(found).toContain(`changes the type of "section.character.live.${live}"`)
+    expect(found).toMatch(/removes "section\.tokens\./)
+    expect(found).toMatch(/removes "section\.adventure\.field\./)
+  })
+
+  it('check the sections of the newest version only, the one that runs', () => {
+    const old = change(full, (d) => { d.version = '0.0.1'; for (const name of SECTIONS) delete d[name]; d.notes = [{ text: 'x' }] })
+    const files = [old, full].map((d) => ({ gameSet: d.gameSet, file: `${d.version}.json`, text: JSON.stringify(d) }))
+    const lock = Object.fromEntries(files.map((f) => [`${f.gameSet}@${f.file.replace('.json', '')}`, hashText(f.text)]))
+    expect(check(full, { files, lock })).toEqual([])
+  })
+})
+
+describe('publishing', () => {
+  const publish = (draft: GameSetDefinition, parts: Parameters<typeof publishVersion>[3]) => publishVersion(draft, null, { materials: MATERIALS, exists: false }, parts)
+
+  it('copies the settings files in whole', () => {
+    const sections = { about: { label: 'Pebblefall' } }
+    expect(publish(pebblefall(), { sections }).definition).toEqual({ ...pebblefall(), ...sections })
+  })
+
+  it('refuses a section in both the draft and a settings file, and one its check refuses', () => {
+    const sections = { about: { label: 'Pebblefall' } }
+    expect(publish({ ...pebblefall(), ...sections }, { sections }).problems.join('\n')).toMatch(/about is in the draft and in its settings file/)
+    expect(publish(pebblefall(), { sections, check: checkSections }).problems.join('\n')).toMatch(/map: needs "label"/)
+  })
+
+  it('folds in the turn order, where the draft\'s own entry wins and a stand-in table is left out', () => {
+    const turns = { $comment: 'x', turnOrder: 'card-hands', formulas: { a: '1', b: '2' }, tables: { stand: {} } }
+    const { problems } = publish({ ...pebblefall(), turnOrder: undefined } as unknown as GameSetDefinition, { turns })
+    expect(problems.join('\n')).not.toMatch(/stand|\$comment/)
+  })
+})
+
+it('gathers what the newest version holds for each GameSet', () => {
+  for (const [id, def] of shipped) for (const [name, value] of Object.entries(gather(root, id))) expect(def[name], `${id} ${name}`).toEqual(value)
+})
+
+it('leaves the rules check to checkDefinition, which the app loads without the sections\' readers', () => {
+  expect(checkDefinition(change(full, (d) => { d.library = {} }), { materials }).problems).toEqual([])
+})

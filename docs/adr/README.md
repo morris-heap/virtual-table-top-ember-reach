@@ -24,3 +24,4 @@ Read the one for the area you work in.
 | [0018: Sagas](0018-sagas.md) | Accepted |
 | [0019: Mythos](0019-mythos.md) | Accepted |
 | [0020: Fights on the live table](0020-fights-on-the-live-table.md) | Accepted |
+| [0021: A published version holds the whole game](0021-a-version-holds-the-whole-game.md) | Accepted |

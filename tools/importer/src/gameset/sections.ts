@@ -1,0 +1,254 @@
+/**
+ * What is in a version's sections (VTTER-285): the map, the character record, the adventure rules, the sheet and its
+ * screen, the roller, the library, migrations, tokens, fights and what the GameSet says about itself. Wherever the app or
+ * the API reads a section with checks of its own, this runs that same reader, so the check refuses exactly what they
+ * would. `npm run gameset -- check` and `publish` run it. It isn't part of checkDefinition, which the app loads and the
+ * readers import from. Nothing here names any one game.
+ */
+import { landingProblems, type LandingDef } from '../../../../app/src/engine/about.ts'
+import { readPieceRules } from '../../../../app/src/engine/pieceRules.ts'
+import { readRoller, type RollerDef } from '../../../../app/src/engine/roller.ts'
+import { readSheetRules } from '../../../../app/src/engine/sheetScreen.ts'
+import { readLiveDefinition, type LiveDefinition } from '../../../../api/src/live-props.ts'
+import { readSheetDefinition, type SheetDefinition } from '../../../../api/src/sheet-definition.ts'
+import { readTokens, type TokensDef } from '../../../../api/src/tokens.ts'
+import adventureData from '../../../../data/adventure.json' with { type: 'json' }
+import { checkCombat } from './combat.ts'
+import { SECTIONS, type GameSetDefinition } from './schema.ts'
+import { checkTokens } from './tokens.ts'
+
+type Obj = Record<string, unknown>
+const isObject = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v)
+
+/** The sections every GameSet has, and the ones a game played from an adventure needs as well. */
+export const REQUIRED = ['map', 'about'] as const
+export const REQUIRED_FOR_ADVENTURES = ['character', 'adventure', 'sheet', 'screen'] as const
+
+/** What is wrong with a value, by where it is. */
+type Say = (at: string, message: string) => void
+type Check = (value: unknown, at: string, say: Say) => void
+
+const text: Check = (v, at, say) => { if (typeof v !== 'string' || !v) say(at, 'must be text') }
+/** Text that may be blank. */
+const words: Check = (v, at, say) => { if (typeof v !== 'string') say(at, 'must be text') }
+const whole: Check = (v, at, say) => { if (!Number.isInteger(v)) say(at, 'must be a whole number') }
+const flag: Check = (v, at, say) => { if (typeof v !== 'boolean') say(at, 'must be true or false') }
+const any: Check = () => {}
+const oneOf = (options: readonly string[]): Check => (v, at, say) => {
+  if (!options.includes(v as string)) say(at, `is one of ${options.join(', ')}`)
+}
+const list = (each: Check, least = 0): Check => (v, at, say) => {
+  if (!Array.isArray(v) || v.length < least) return say(at, `must be a list${least ? ` of ${least} or more` : ''}`)
+  v.forEach((entry, n) => each(entry, `${at}[${n}]`, say))
+}
+const byName = (each: Check): Check => (v, at, say) => {
+  if (!isObject(v)) return say(at, 'must be an object')
+  for (const [name, entry] of Object.entries(v)) each(entry, `${at}.${name}`, say)
+}
+/** An object with these keys and no others. A key written `name?` may be left out. */
+const shape = (keys: Record<string, Check>): Check => (v, at, say) => {
+  if (!isObject(v)) return say(at, 'must be an object')
+  for (const key of Object.keys(v)) if (!Object.hasOwn(keys, key) && !Object.hasOwn(keys, `${key}?`)) say(at, `unknown key "${key}"`)
+  for (const [name, check] of Object.entries(keys)) {
+    const key = name.replace(/\?$/, '')
+    if (v[key] !== undefined) check(v[key], `${at}.${key}`, say)
+    else if (name === key) say(at, `needs "${key}"`)
+  }
+}
+const differentIds = (rows: unknown, at: string, say: Say) => {
+  const ids = (Array.isArray(rows) ? rows : []).map((row) => (isObject(row) ? row.id : undefined))
+  ids.forEach((id, n) => { if (ids.indexOf(id) !== n) say(at, `"${String(id)}" is listed twice`) })
+}
+
+const levels = shape({ min: whole, max: whole })
+const point = shape({ title: text, body: text })
+
+const ABOUT = shape({
+  label: text, 'rulesVersion?': text, 'slice?': text,
+  'landing?': shape({
+    eyebrow: text, title: text, lead: text, callToAction: text, pillars: list(shape({ icon: text, title: text, body: text })), features: list(point),
+    'sample?': shape({ title: text, natural: whole, inputs: byName(shape({ label: text, value: whole })), target: text, 'tokens?': whole }),
+  }),
+})
+
+/** The keys each reader takes. What is in them is the reader's to check. */
+const CHARACTER = shape({
+  'leftPlay?': shape({ causes: list(shape({ id: text, label: text }), 1) }), 'party?': shape({ recommendedMax: whole, why: text }),
+  live: shape({ properties: list(any) }), table: shape({ properties: list(any) }),
+})
+const SHEET = shape({
+  rulesVersion: text, levels, fields: list(any, 1), 'picks?': list(any), 'constants?': byName(any), 'maxima?': byName(text), 'derived?': byName(text),
+  'summary?': list(text), 'create?': list(any), 'guide?': byName(any), 'actions?': byName(any),
+})
+const SCREEN = shape({
+  view: shape({ identity: any, columns: any }), edit: shape({ identity: any, columns: any }), help: shape({ rules: text, 'for?': any, topics: byName(any) }),
+  'values?': byName(any), 'columns?': byName(any), 'marks?': any, 'items?': byName(any),
+})
+const ROLLER = shape({ check: byName(any), 'bets?': shape({ wins: any, rides: any, colours: any }), tray: text })
+
+const NUMBERS = byName(whole)
+const RENAMES = byName(text)
+
+/** A foe's stat block: its tiers, its Attribute caps by tier, and the fields the GameSet gives it. */
+const STAT_BLOCK: Check = (block, at, say) => {
+  shape({
+    tiers: list(text, 1), defaultTier: text, attributeCaps: shape({ min: whole, max: NUMBERS, npcMax: whole }), 'help?': text, 'attributesHelp?': text,
+    fields: list(shape({
+      id: text, label: text, type: oneOf(['number', 'text', 'lines']), 'min?': whole, 'max?': whole, 'optional?': flag, 'default?': any, 'item?': text,
+    })),
+  })(block, at, say)
+  if (!isObject(block)) return
+  const tiers = Array.isArray(block.tiers) ? block.tiers as string[] : []
+  if (!tiers.includes(block.defaultTier as string)) say(`${at}.defaultTier`, 'is not one of tiers')
+  const caps = isObject(block.attributeCaps) && isObject(block.attributeCaps.max) ? block.attributeCaps.max : {}
+  for (const tier of new Set([...tiers, ...Object.keys(caps)])) {
+    if (!tiers.includes(tier) || !Object.hasOwn(caps, tier)) say(`${at}.attributeCaps.max`, `has one number for each tier: see "${tier}"`)
+  }
+  differentIds(block.fields, `${at}.fields`, say)
+}
+
+function adventure(section: Obj, say: Say) {
+  const attributes = Array.isArray(section.attributes) ? section.attributes as string[] : []
+  shape({
+    levels, attributes: list(text),
+    checks: shape({
+      skillLists: list(list(text)), 'attributeOnly?': flag, difficulties: list(shape({ name: text, dc: whole }), 1),
+      default: shape({ attribute: oneOf(attributes), skill: text, difficulty: text }),
+    }),
+    foe: STAT_BLOCK,
+  })(section, 'adventure', say)
+  const { checks } = section
+  if (!isObject(checks) || !isObject(checks.default)) return
+  const skills = [checks.skillLists].flat(2)
+  const difficulties = (Array.isArray(checks.difficulties) ? checks.difficulties : []).map((d: unknown) => (isObject(d) ? d.name : d))
+  if (!skills.includes(checks.default.skill)) say('adventure.checks.default.skill', 'is not in skillLists')
+  if (!difficulties.includes(checks.default.difficulty)) say('adventure.checks.default.difficulty', 'is not one of difficulties')
+}
+
+type StatField = { id: string; type: string; optional?: boolean }
+/** The adventure section's stat block, as far as it can be read. */
+function statBlock(def: GameSetDefinition): { tiers: string[]; fields: StatField[] } {
+  const { foe: block } = (isObject(def.adventure) ? def.adventure : {}) as { foe?: unknown }
+  const rows = (key: string) => (isObject(block) && Array.isArray(block[key]) ? block[key] as unknown[] : [])
+  return { tiers: rows('tiers') as string[], fields: rows('fields').filter(isObject) as unknown as StatField[] }
+}
+
+/** Ready-made foes in the adventure section's own stat block, and NPCs. */
+function library(section: Obj, def: GameSetDefinition, say: Say) {
+  const rules = isObject(def.adventure) ? def.adventure : undefined
+  if (!rules) return say('library', 'needs the adventure section, whose stat block its foes are written in')
+  const attributes = shape(Object.fromEntries((Array.isArray(rules.attributes) ? rules.attributes : []).map((name) => [String(name).toLowerCase(), whole])))
+  const { tiers, fields } = statBlock(def)
+  const field = ({ type, optional }: StatField): Check => {
+    const check = type === 'number' ? whole : type === 'lines' ? list(text) : text
+    return (v, at, s) => { if (!(optional && v === null)) check(v, at, s) }
+  }
+  const entries = (each: Check) => shape({ hint: text, entries: list(each) })
+  shape({
+    enemies: entries(shape({
+      id: text, name: text, tier: oneOf(tiers), attributes, levelMin: whole, levelMax: whole, tags: list(text),
+      ...Object.fromEntries(fields.map((f) => [f.id, field(f)])),
+    })),
+    npcs: entries(shape({
+      id: text, name: text, role: words, attitude: oneOf(adventureData.npcAttitudes), attributes, description: words, secret: words, tags: list(text),
+    })),
+  })(section, 'library', say)
+  for (const key of ['enemies', 'npcs']) if (isObject(section[key])) differentIds(section[key].entries, `library.${key}.entries`, say)
+}
+
+/** What saved data reads as after a rename. Every field it names is one the sheet or the stat block has. */
+function migrations(section: Obj, def: GameSetDefinition, sheet: SheetDefinition | undefined, say: Say) {
+  const texts = shape(Object.fromEntries(statBlock(def).fields.filter((f) => f.type === 'text').map((f) => [`${f.id}?`, RENAMES])))
+  const line: Check = (v, at, s) => { if (v !== null) text(v, at, s) }
+  shape({
+    'rulesVersion?': text,
+    'sheet?': list(shape({ field: text, 'column?': text, 'where?': RENAMES, 'lines?': flag, 'when?': RENAMES, values: RENAMES })),
+    'foes?': byName(shape({ name: text, lines: byName(line), 'texts?': texts })),
+    'anyFoe?': RENAMES, 'anyFoeTexts?': texts, 'foeAttributes?': list(text),
+  })(section, 'migrations', say)
+  const steps = Array.isArray(section.sheet) ? section.sheet.filter(isObject) : []
+  steps.forEach((step, n) => {
+    const field = sheet?.fields.find((f) => f.id === step.field)
+    if (!field) say(`migrations.sheet[${n}]`, `the sheet has no field "${String(step.field)}"`)
+    else if (step.column !== undefined && !field.columns.some((c) => c.id === step.column)) say(`migrations.sheet[${n}]`, `${field.id} has no column "${String(step.column)}"`)
+  })
+}
+
+/** What is wrong with a version's sections, or nothing. The version's rules are checkDefinition's. */
+export function checkSections(def: GameSetDefinition): string[] {
+  const problems: string[] = []
+  const say: Say = (at, message) => problems.push(at ? `${at}: ${message}` : message)
+  const id = def.gameSet
+  const part = (name: (typeof SECTIONS)[number]) => (isObject(def[name]) ? def[name] : undefined)
+  /** Runs one of the app's or API's readers, which throw at what they can't use. */
+  const using = <T>(name: string, read: () => T): T | undefined => {
+    try {
+      return read()
+    } catch (error) {
+      say(name, (error as Error).message)
+      return undefined
+    }
+  }
+
+  const needed: readonly string[] = [...REQUIRED, ...(def.playedFrom?.includes('adventure') ? REQUIRED_FOR_ADVENTURES : [])]
+  for (const name of needed) if (def[name] === undefined) say(name, 'is missing: every GameSet played this way has one')
+
+  const [map, about, character, sheet, screen, roller, tokens, combat] =
+    [part('map'), part('about'), part('character'), part('sheet'), part('screen'), part('roller'), part('tokens'), part('combat')]
+
+  if (map) {
+    for (const key of ['label', 'movement', 'types']) if (map[key] === undefined) say('map', `needs "${key}", so a map can be made for it`)
+    if (map.pieces !== undefined) using('map', () => readPieceRules(map.pieces))
+  }
+
+  let sheetDef: SheetDefinition | undefined
+  if (sheet) {
+    SHEET(sheet, 'sheet', say)
+    sheetDef = using('sheet', () => readSheetDefinition(id, sheet))
+  }
+  if (screen) {
+    SCREEN(screen, 'screen', say)
+    if (!sheet) say('screen', 'needs the sheet section it draws')
+    else if (sheetDef) using('screen', () => readSheetRules(sheetDef, sheet, screen))
+  }
+
+  let live: LiveDefinition | undefined
+  if (character) {
+    CHARACTER(character, 'character', say)
+    live = using('character', () => readLiveDefinition(id, character as unknown as Parameters<typeof readLiveDefinition>[1]))
+    for (const p of live?.character ?? []) {
+      if (p.max !== undefined && !(sheetDef && Object.hasOwn(sheetDef.maxima, p.max))) say(`character.live.${p.id}`, `the sheet has no maximum "${p.max}"`)
+    }
+    if (!tokens && [...(live?.character ?? []), ...(live?.table ?? [])].some((p) => p.type === 'tokens')) say('tokens', 'is missing: a live property holds tokens')
+  }
+
+  let tokensDef: TokensDef | undefined
+  if (tokens) {
+    const before = problems.length
+    checkTokens(tokens, { character, sheet, roller }, (at, message) => say(at ? `tokens.${at}` : 'tokens', message))
+    if (problems.length === before && live) tokensDef = using('tokens', () => readTokens(id, tokens, live))
+  }
+
+  let rollerDef: RollerDef | undefined
+  if (roller) {
+    ROLLER(roller, 'roller', say)
+    // With no tokens the reader must be told so, or it would look for the running version's.
+    rollerDef = using('roller', () => readRoller(id, roller, tokensDef ?? null))
+  }
+  if (about) {
+    const before = problems.length
+    ABOUT(about, 'about', say)
+    if (about.landing !== undefined && problems.length === before) {
+      for (const problem of landingProblems(about.landing as LandingDef, rollerDef)) say('about.landing', problem)
+    }
+  }
+
+  if (part('adventure')) adventure(part('adventure')!, say)
+  if (part('library')) library(part('library')!, def, say)
+  if (part('migrations')) migrations(part('migrations')!, def, sheetDef, say)
+  if (combat) {
+    const ids = { character: (live?.character ?? []).map((p) => p.id), table: (live?.table ?? []).map((p) => p.id) }
+    checkCombat(combat, { version: def, live: ids }, (at, message) => say(at ? `combat.${at}` : 'combat', message))
+  }
+  return problems
+}

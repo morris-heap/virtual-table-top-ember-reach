@@ -22,10 +22,9 @@ in `app/`, then `npx wrangler deploy`); `.github/workflows/app.yml` checks pull 
   what it hasn't built. **The engine names no game**: `app/src/slice/gameset.test.ts` fails if a word of Fissionbreak's
   GameSet appears in it, so keep game words in `app/src/slice/` and the GameSet file.
   The **Emberreach slice** (`/slice/emberreach`, VTTER-155, also linked from the Test roller) plays the Pocketwarden boss
-  fight the same way, from `data/gamesets/emberreach/versions/0.35.1.json`, made from `tools/importer/drafts/emberreach.json`
-  with `turns.json` folded in. Which GameSets have a slice is `slices` in `data/app.json`.
+  fight the same way, from Emberreach's newest version (through `data/gamesets/fights.json`). Which GameSets have a slice is `slices` in `data/app.json`.
   The sheet page's **practice roll** (VTTER-89, `characters/PracticeRoll.tsx`, lazy) runs one attack through the same engine from
-  `data/gamesets/fights.json` and saves nothing. Nothing else in the app may import that file: a fight is read through the API's view.
+  `data/gamesets/fights.json` and saves nothing. Nothing else in the app but the slice may import that file: a fight is read through the API's view.
   The top bar links Home, Characters, Adventures and Friends. Routes are a pure table in `app/src/router.ts` (hand-rolled, no router library), and `/` must stay Home because
   it is the Cognito redirect. Calls to the API go through `app/src/api/client.ts` and never send a user id.
   Built-in adventures are `data/adventures/*.json`, each file named for its id. A new one needs no code: run

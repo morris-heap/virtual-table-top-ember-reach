@@ -8,16 +8,18 @@ and the shared files allow.
 
 ## What is where
 
-Machine-readable game numbers used by the app and API (`core.json`, `character.json`, `creation.json`, `adventure.json`, `game.json`, `friends.json`, `chat.json`, `map.json`, `materials.json`, `saga.json`, `mythos.json`, the playtest heroes in `pregens.json`, and `foe-renames.json`, which translates saved foes renamed in v0.30), Fissionbreak's numbers (`fissionbreak.json`), each GameSet's map rules in `data/gamesets/<id>/map.json` (gathered with its `character.json`, `adventure.json`, `sheet.json`, `screen.json`, `roller.json`, `about.json`, `library.json`, `migrations.json`, `turns.json` and `tokens.json` into the generated `data/gamesets/shipped.json`), the product's own settings (`app.json`) and published versions in `data/gamesets/<id>/versions/`, and the built-in adventures in `data/adventures/` (gathered into the generated `data/gamesets/built-ins.json`, for the API only). Must match the rules files
+Machine-readable game numbers used by the app and API (`core.json`, `character.json`, `creation.json`, `adventure.json`, `game.json`, `friends.json`, `chat.json`, `map.json`, `materials.json`, `saga.json`, `mythos.json`, the playtest heroes in `pregens.json`, and `foe-renames.json`, which translates saved foes renamed in v0.30), Fissionbreak's numbers (`fissionbreak.json`), each GameSet's settings files in `data/gamesets/<id>/` (published whole in its versions, from which `data/gamesets/shipped.json` and `fights.json` are generated), the product's own settings (`app.json`) and published versions in `data/gamesets/<id>/versions/`, and the built-in adventures in `data/adventures/` (gathered into the generated `data/gamesets/built-ins.json`, for the API only). Must match the rules files
 
 ## GameSet files and the guard
 
 - Each GameSet lists its own words and the `/data` files that hold its rules in `data/gamesets/<id>/glossary.json`
   (plus its `character.json` properties). A new GameSet brings one. `idsFrom` adds its map type and property ids, which count only
   as a quoted string or after a dot; `common` skips a word everywhere and `commonIn` only in the files it names.
-- Shared code reads every GameSet's `map.json`, `character.json`, `adventure.json`, `sheet.json`, `screen.json`, `roller.json`, `about.json`, `library.json`, `migrations.json`, `turns.json` and `tokens.json` from
-  `data/gamesets/shipped.json`, never one by name. It is generated: after changing any of them, run `node tools/gameset-guard/shipped.mjs` (the guard fails
-  until you do). `adventure.json` (VTTER-248) says what a scene check may name and lists the foe stat block's fields;
+- **The app and the API read a GameSet only from its newest published version** (VTTER-285, [ADR 0021](../docs/adr/0021-a-version-holds-the-whole-game.md)),
+  through the generated `data/gamesets/shipped.json` and `fights.json`, never one by name. The settings files below are where a
+  section is edited. **After changing one, publish a patch:** the steps are under "To change a settings file" in
+  [tools/importer/README.md](../tools/importer/README.md). `npm run gameset -- check` fails until you do.
+- `adventure.json` (VTTER-248) says what a scene check may name and lists the foe stat block's fields;
   its `"file.json#path"` pointers are read at any depth, as `character.json`'s, `sheet.json`'s and `screen.json`'s are.
 - **`callings.json`** (VTTER-177) is Emberreach's Callings; its `sheet.json` points the pick at it ("./callings.json#callings").
 - **`sheet.json`** (VTTER-250) is a GameSet's character sheet: its fields by a fixed set of types, the rows a character picks,
@@ -45,14 +47,14 @@ Machine-readable game numbers used by the app and API (`core.json`, `character.j
   character moves by and the marks a token can carry; without it a stage map shows no tokens). `typeDef` and the rest take the map's GameSet as an argument: pass it, never assume one.
   Give a type a `texture` or `symbol` the app has, or neither, and it is drawn like its material. **Never remove or rename a type id**, because
   saved maps use it: mark it `retired`. `app/src/engine/mapGolden.test.ts` holds each seed to the map it has always made.
-- **`turns.json`** (VTTER-184) is a GameSet's turn order where the app runs it apart from a version file: `turnOrder`, and
+- **`turns.json`** (VTTER-184) is a GameSet's turn order, which publishing folds into the version's rules: `turnOrder`, and
   for `card-hands` the deck, draw, sleeves, shared hands and hand rules, under the version file's own keys. The table
   engine takes the turn order from it, never from the GameSet's id, and a GameSet needn't have one.
   `npm run gameset -- check` holds it to the version checks.
 - **`combat.json`** (VTTER-36, [ADR 0020](../docs/adr/0020-fights-on-the-live-table.md)) is how a Game's characters and an
-  adventure's foes become a fight the table engine runs in the API. It covers the published version to run, how a sheet
+  adventure's foes become a fight the table engine runs in the API. It covers how a sheet
   and a stat block fill a row, which live values follow which Entity values, the setup, what the GM sets by hand, when an
-  attack waits for its target's player, which actions are the GM's alone (`gmActions`), what can be used `once` an adventure, what the tracker shows, and how a card is said and drawn (`labels.cards`). `shipped.mjs` gathers it, with its version, into
+  attack waits for its target's player, which actions are the GM's alone (`gmActions`), what can be used `once` an adventure, what the tracker shows, and how a card is said and drawn (`labels.cards`). `shipped.mjs` puts it, with its version's rules, into
   `data/gamesets/fights.json`, which the API imports, and the app only as a lazy chunk for the sheet's practice roll. VTTER-89 added three parts:
   `characters.attacks` (how each attack written on a sheet becomes a weapon row; the sheet's numbers win, with a warning), `correct` (values
   the GM may put right) and `practice` (the roll a player tries from the sheet). `npm run gameset -- check` checks it. A GameSet without one

@@ -48,7 +48,7 @@ Name every file touched and why. The pairs that get missed:
 | If the change touches | It also touches |
 |---|---|
 | A game number or formula | `rules/*.md` **and** the GameSet value the code reads, plus everywhere else `/change-rule` §4 lists |
-| A GameSet file | `node tools/gameset-guard/shipped.mjs`, and `npm run gameset -- check` in `tools/importer/` |
+| A GameSet file | A new patch of its version (`npm run gameset -- publish`, then `lock`), `node tools/gameset-guard/shipped.mjs`, and `npm run gameset -- check` in `tools/importer/` |
 | A rule, not just a number | A decisions file and index row, the rules file's minor version, any settled *Open question* |
 | A new DynamoDB or S3 call in `api/src/*store.ts` | Its IAM action in `infra/lib/api-stack.ts` |
 | A new item kind | Its `<kind>#<id>` key and `kind` attribute, and `gsi1pk`/`gsi1sk` only if it lists across partitions |

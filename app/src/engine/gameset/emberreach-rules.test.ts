@@ -10,9 +10,13 @@ import tokens from '../../../../data/gamesets/emberreach/tokens.json'
 import callings from '../../../../data/gamesets/emberreach/callings.json'
 import creation from '../../../../data/creation.json'
 import pregens from '../../../../data/pregens.json'
-import published from '../../../../data/gamesets/emberreach/versions/0.35.1.json'
+import published from '../../../../data/gamesets/emberreach/versions/0.35.2.json'
 import bestiary from '../../../../data/bestiary.json'
 import { act, newBattle, offers, read, setCondition, setValue } from './battle.ts'
+import { publishVersion } from '../../../../tools/importer/src/gameset/publish.ts'
+import fights from '../../../../data/gamesets/fights.json'
+import shipped from '../../../../data/gamesets/shipped.json'
+import materialData from '../../../../data/materials.json'
 import { loadGameSet } from './load.ts'
 import { Run } from './run.ts'
 import { openSpace } from './space.ts'
@@ -22,6 +26,8 @@ type Obj = Record<string, unknown>
 
 function definition(): Obj {
   const out = structuredClone(draft) as unknown as Obj
+  // The engine runs the rules without the version's sections, which the notes may be about.
+  out.notes = draft.notes.map(({ text }) => ({ text }))
   for (const [key, value] of Object.entries(turns)) {
     if (key.startsWith('$') || key === 'tables') continue
     const mine = out[key]
@@ -89,8 +95,13 @@ function emit(state: BattleState, event: string, id: string, rng: Rng = faces())
 }
 
 describe('the numbers come from the GameSet\'s files', () => {
-  it('publishes the draft with its turn order folded in, unchanged', () => {
-    expect(published).toEqual(definition())
+  it('publishes the draft with its turn order and its sections, unchanged', () => {
+    const { map, ...rest } = shipped.gameSets.emberreach
+    const { id: _id, ...section } = map
+    const { definition: made, problems } = publishVersion(structuredClone(draft), null, { materials: materialData.materials.map((m) => m.id), exists: false },
+      { turns: structuredClone(turns) as Obj, sections: { ...rest, map: section, combat: fights.gameSets.emberreach.combat } })
+    expect(problems).toEqual([])
+    expect(published).toEqual(made)
   })
 
   it('holds the bag, the cap and the Mythic chips of tokens.json', () => {

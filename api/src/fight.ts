@@ -1,5 +1,5 @@
 // A fight at a Game's live table (VTTER-36, ADR 0020). The table engine runs here, on the API, from the Game's GameSet:
-// its combat.json and the version it names, gathered into data/gamesets/fights.json. The fight is stored on the live item
+// its newest version's rules and `combat` section, from data/gamesets/fights.json. The fight is stored on the live item
 // and every change to it is numbered like any other. Dice are rolled here, never sent. Each member's view is built by
 // `fightView`, field by field, for what they may see. Nothing here names any one game.
 import fights from '../../data/gamesets/fights.json'

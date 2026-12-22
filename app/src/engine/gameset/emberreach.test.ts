@@ -26,9 +26,11 @@ import type { BattleState, LogEntry, Rng, Value } from './types.ts'
 
 type Obj = Record<string, unknown>
 
-/** The draft with the turn order's sections folded in, as VTTER-155 will publish them. */
+/** The draft with the turn order's sections folded in, as publishing does. */
 function definition(): Obj {
   const out = structuredClone(draft) as unknown as Obj
+  // The engine runs the rules without the version's sections, which the notes may be about.
+  out.notes = draft.notes.map(({ text }) => ({ text }))
   for (const [key, value] of Object.entries(turns)) {
     if (key.startsWith('$') || key === 'tables') continue
     const mine = out[key]

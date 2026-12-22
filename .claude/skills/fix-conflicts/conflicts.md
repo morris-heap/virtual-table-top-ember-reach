@@ -42,6 +42,10 @@ regenerated lockfile still installs.
 **A generated file** (`data/gamesets/shipped.json`, `built-ins.json`, `fights.json`). Resolve the source files, then run
 `node tools/gameset-guard/shipped.mjs` instead of merging the generated ones.
 
+**A GameSet version that both sides published** (`data/gamesets/<id>/versions/`, `versions.lock.json`). Keep `main`'s file and
+its lock entry, merge the settings files and the draft, then publish yours again as the next patch ("To change a settings
+file" in `tools/importer/README.md`). Never edit a published file.
+
 **An import block, or two functions added to the same file in different places.** Keep both sides.
 
 ## Stop and ask on these

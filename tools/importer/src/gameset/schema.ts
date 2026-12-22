@@ -34,7 +34,17 @@ export const MAX_NOTE = 500
 
 /** The settings a GameSet chooses (docs/object-model/README.md, "What a GameSet chooses"). */
 export const SETTINGS = ['playedFrom', 'gm', 'sides', 'turnOrder', 'movement', 'dice'] as const
-const HEADER = ['gameSet', 'version', 'notes', 'retired', ...SETTINGS, 'groups', 'properties', 'tables', 'map', 'budgets']
+/**
+ * The parts of a game beside its rules (VTTER-285): map, character record, adventure rules, sheet and screen, roller,
+ * library, migrations, tokens, how a fight is set up, and what the GameSet says about itself. sections.ts checks what is
+ * in each with the app's and the API's own readers, so this file, which the app loads, only knows their names.
+ */
+export const SECTIONS = ['map', 'character', 'adventure', 'sheet', 'screen', 'roller', 'about', 'library', 'migrations', 'tokens', 'combat'] as const
+/** Sections that are layout, wording or upkeep of saved data, so changing one needs no patch note. */
+const UNNOTED: readonly string[] = ['screen', 'about', 'migrations']
+/** A value read from another file. A settings file may hold one; a published version is whole, so it may not. */
+const POINTER = /^(\.\/)?[\w.-]+\.json#[\w.]+$/
+const HEADER = ['gameSet', 'version', 'notes', 'retired', ...SETTINGS, 'groups', 'properties', 'tables', 'budgets', ...SECTIONS]
 /** The rule format's sections (docs/object-model/rule-format.md). `uses` is left out: a version is whole. */
 export const RULE_SECTIONS = ['events', 'formulas', 'diceChecks', 'effects', 'handlers', 'modifiers', 'conditions',
   'actionEconomy', 'actions', 'features'] as const
@@ -109,6 +119,11 @@ const LAYOUT_TYPES: Record<string, Record<string, (typeof MAP_KINDS)[number]>> =
 }
 
 export interface MapRules {
+  /** What the app calls it, what a hex is in the game's words, what slow ground costs and how tokens move on it. */
+  label?: string
+  scale?: string
+  movement?: Record<string, unknown>
+  pieces?: unknown
   properties: { name: string; material?: boolean }[]
   /** Map object types: a row each, of one of the app's six kinds. */
   types?: { id: string; kind: string }[]
@@ -164,6 +179,9 @@ export function checkDefinition(def: unknown, context: Context): Checked {
     if (key === 'uses') say('uses', 'a published version is whole, so it uses nothing from outside: copy the definitions in')
     else if (!HEADER.includes(key) && !(RULE_SECTIONS as readonly string[]).includes(key)) say('GameSet', `unknown key "${key}"`)
   }
+
+  for (const name of SECTIONS) if (def[name] !== undefined && !isObject(def[name])) say(name, 'must be an object')
+  for (const { at, pointer } of pointersIn(def)) say(at, `points at ${pointer}: a published version is whole, so copy the value in`)
 
   // Header and settings.
   if (typeof def.gameSet !== 'string' || !ID.test(def.gameSet)) say('gameSet', 'must be an id: a lower case letter, then lower case letters, digits and dashes')
@@ -513,7 +531,16 @@ function declaredNames(def: Obj): Set<string> {
  */
 export function checkMap(map: unknown, context: Context, say: (at: string, message: string) => void, declared?: Set<string>) {
   if (!isObject(map)) return say('map', 'must be an object')
-  for (const key of Object.keys(map)) if (!['properties', 'materials', 'types', 'generators'].includes(key)) say('map', `unknown key "${key}"`)
+  for (const key of Object.keys(map)) if (!['label', 'scale', 'movement', 'pieces', 'properties', 'materials', 'types', 'generators'].includes(key)) say('map', `unknown key "${key}"`)
+  for (const key of ['label', 'scale']) if (map[key] !== undefined && (typeof map[key] !== 'string' || !map[key])) say(`map.${key}`, 'must be text')
+  if (map.movement !== undefined) {
+    const movement = isObject(map.movement) ? map.movement : {}
+    for (const [key, cost] of Object.entries(movement)) {
+      if (!['difficultCost', 'difficultCap'].includes(key)) say('map.movement', `unknown key "${key}"`)
+      else if (!Number.isInteger(cost) || (cost as number) < 1) say(`map.movement.${key}`, 'must be a whole number, 1 or more')
+    }
+    if (movement.difficultCost === undefined) say('map.movement', 'needs difficultCost')
+  }
   const properties = new Map<string, Obj>()
   if (!Array.isArray(map.properties)) say('map.properties', 'must be a list')
   else {
@@ -662,12 +689,53 @@ function checkGenerators(rows: unknown, types: Map<string, Obj>, materials: Set<
   }
 }
 
+/** Every pointer in a value, with where it is. */
+function pointersIn(value: unknown, at = ''): { at: string; pointer: string }[] {
+  if (typeof value === 'string') return POINTER.test(value) ? [{ at, pointer: value }] : []
+  if (typeof value !== 'object' || value === null) return []
+  return Object.entries(value).flatMap(([key, v]) => pointersIn(v, at ? `${at}.${key}` : key))
+}
+
+/** The map's own ids, which a note about `section.map` covers. */
+const MAP_IDS = /^(map|type|generator|material)\./
+export const inSection = (id: string, section: string) =>
+  id === section || id.startsWith(`${section}.`) || (section === 'section.map' && MAP_IDS.test(id))
+
+/**
+ * The ids of a section: `section.<name>`, which holds everything in it that has no id of its own, and one for each thing
+ * a saved character, adventure or Game keeps by its id, so a patch can't remove it: a sheet field, a live property, a
+ * token colour, a foe's field. A section with no patch notes has a fixed value.
+ */
+function sectionIds(name: string, section: Obj): [string, unknown][] {
+  const id = `section.${name}`
+  if (UNNOTED.includes(name)) return [[id, true]]
+  const stored = (kind: string, rows: unknown): [string, unknown][] =>
+    (Array.isArray(rows) ? rows : []).flatMap((row) => (isObject(row) && typeof row.id === 'string' ? [[`${id}.${kind}${row.id}`, row]] : []))
+  const at = (key: string) => (isObject(section[key]) ? section[key] as Obj : {})
+  if (name === 'map') {
+    const { properties: _properties, types: _types, generators: _generators, materials: _materials, ...rest } = section
+    return [[id, rest]]
+  }
+  if (name === 'sheet') return [[id, { ...section, fields: null }], ...stored('', section.fields)]
+  if (name === 'character') {
+    return [[id, { ...section, live: null, table: null }], ...stored('live.', at('live').properties), ...stored('table.', at('table').properties)]
+  }
+  if (name === 'tokens') return [[id, { ...section, colours: null }], ...stored('', section.colours)]
+  if (name === 'adventure') {
+    const { foe: block, ...rest } = section
+    const { fields, ...caps } = isObject(block) ? block : {}
+    return [[id, { ...rest, caps }], ...stored('field.', fields)]
+  }
+  return [[id, section]]
+}
+
 /**
  * Every named thing in a GameSet, by the id a patch note's `about` uses, with its definition. A Property is
  * `<table>.<property>`, `<group>.<property>` or `game.<property>`; a row is `<table>.<row>`; a setting is
  * `settings.<name>`; a map property is `map.<name>`, a map type `type.<id>`, a
  * generator `generator.<id>` and a material's rules `material.<id>`. The rest take their kind:
- * `effect.<name>`, `condition.`, `feature.`, `check.` (a DiceCheck), `formula.`, `action.` and `event.`.
+ * `effect.<name>`, `condition.`, `feature.`, `check.` (a DiceCheck), `formula.`, `action.` and `event.`. A section is
+ * `section.<name>`, and what saved data keeps by id in it `section.<name>.<id>`.
  */
 export function definitionIds(def: GameSetDefinition, say?: (at: string, message: string) => void): Map<string, unknown> {
   const ids = new Map<string, unknown>()
@@ -695,6 +763,7 @@ export function definitionIds(def: GameSetDefinition, say?: (at: string, message
   }
   if (Array.isArray(def.events)) for (const event of def.events) if (typeof event === 'string') add(`event.${event}`, true)
   for (const key of ['actionEconomy', 'handlers', 'modifiers'] as const) if (def[key] !== undefined) add(key, def[key])
+  for (const name of SECTIONS) if (isObject(def[name])) for (const [id, value] of sectionIds(name, def[name])) add(id, value)
   if (isObject(def.map)) {
     if (Array.isArray(def.map.properties)) {
       for (const property of def.map.properties) if (isObject(property) && typeof property.name === 'string') add(`map.${property.name}`, property)

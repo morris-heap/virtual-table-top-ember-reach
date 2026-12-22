@@ -6,7 +6,7 @@
  * need only keep their hash. Everything here is pure: the CLI reads the files.
  */
 import { createHash } from 'node:crypto'
-import { checkDefinition, definitionIds, isOwnMaterial, propertyDecls, VERSION, type GameSetDefinition, type PropertyDecl } from './schema.ts'
+import { checkDefinition, definitionIds, inSection, isOwnMaterial, propertyDecls, VERSION, type GameSetDefinition, type PropertyDecl } from './schema.ts'
 
 export interface VersionFile {
   /** The GameSet's folder name, data/gamesets/<gameSet>. */
@@ -29,6 +29,11 @@ export interface Store {
   materials: string[]
   /** Each GameSet's data/gamesets/<id>/loops.json, where there is one. */
   loops: Record<string, unknown>
+  /**
+   * What is wrong with a version's sections (sections.ts), asked of each GameSet's newest version, the one the app and
+   * the API run. Left out, only their names are checked.
+   */
+  sections?: (def: GameSetDefinition) => string[]
 }
 
 export interface StoreChecked {
@@ -115,6 +120,10 @@ export function checkStore(store: Store): StoreChecked {
     const key = `${entry.gameSet}@${major}.${minor}`
     editions.set(key, [...(editions.get(key) ?? []), entry])
   }
+  const newest = new Map<string, string>()
+  for (const { gameSet, version, def } of parsed) {
+    if (def.retired !== true && (!newest.has(gameSet) || byVersion(version, newest.get(gameSet)!) > 0)) newest.set(gameSet, version)
+  }
   const found = new Map<string, Set<string>>()
   const warnings: string[] = []
   for (const patches of editions.values()) {
@@ -127,6 +136,7 @@ export function checkStore(store: Store): StoreChecked {
     if (latest.def.retired === true) continue
     const checked = checkDefinition(latest.def, { materials: store.materials })
     problems.push(...checked.problems.map((p) => `${latest.at}: ${p}`))
+    if (store.sections && newest.get(latest.gameSet) === latest.version) problems.push(...store.sections(latest.def).map((p) => `${latest.at}: ${p}`))
     warnings.push(...checked.warnings.map((w) => `${latest.at}: ${w}`))
     const loops = found.get(latest.gameSet) ?? found.set(latest.gameSet, new Set()).get(latest.gameSet)!
     checked.loops.forEach((loop) => loops.add(loop))
@@ -198,8 +208,15 @@ export function comparePatches(before: GameSetDefinition, after: GameSetDefiniti
     }
     problems.push(...narrowed(id, old, decl))
   }
+  // What saved data keeps by its id in a section can't become another type of thing either.
+  for (const [id, value] of now) {
+    const [old, next] = [was.get(id), value] as { type?: unknown }[]
+    if (id.startsWith('section.') && old?.type !== undefined && old.type !== next?.type) {
+      problems.push(`changes the type of "${id}" from ${String(old.type)} to ${String(next?.type)}, so publish a new edition`)
+    }
+  }
   const covered = (id: string) => (after.notes ?? []).some((note) =>
-    (note?.about ?? []).some((about) => id === about || id.startsWith(`${about}.`)))
+    (note?.about ?? []).some((about) => inSection(id, about)))
   for (const [id, value] of now) {
     const changed = !was.has(id) || stable(seen(id, was.get(id))) !== stable(seen(id, value))
     if (changed && !covered(id)) problems.push(`changes "${id}", but no note is about it`)
