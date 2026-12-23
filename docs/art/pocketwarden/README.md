@@ -1,30 +1,43 @@
 # The Pocketwarden's pictures
 
-The portraits and scene images of the built-in adventure *The Pocketwarden* (VTTER-226). [draw.mjs](draw.mjs) draws every one.
+The portraits and scene images of the built-in adventure *The Pocketwarden* (VTTER-226). Style: painted fantasy, whimsical, with chaos
+as the theme.
 
-**Source and licence, the same for every file below:** original art made for Emberreach on 2026-12-22 by Claude (Anthropic),
-at Cameron Morris's request. Each picture is drawn from shapes written out in `draw.mjs`. No photo, font, stock art, texture pack or
-image generator was used, and nothing was copied from another game or artist. There is no third-party licence to keep to or
-credit to give, so they ship under the same terms as the rest of this repo.
+**Portraits:** painted for Emberreach on 2026-12-22 with the image generator
+[Z-Image-Turbo](https://huggingface.co/Tongyi-MAI/Z-Image-Turbo) (Tongyi-MAI, **Apache 2.0**), in its Hugging Face Space, from the
+descriptions below, written by Claude at Cameron Morris's request. No artist, existing game or reference picture was named or uploaded.
+Each was cropped or scaled to 512 × 512.
+
+**Scene images:** *placeholders, to be repainted the same way.* [draw.mjs](draw.mjs) draws them from shapes written out in the
+code, so they have no third-party licence.
 
 | File | Shows | Used by |
 |---|---|---|
 | `app/public/portraits/pocketwarden/pocketwarden.webp` | Warden Hollis, the Pocketwarden | Foe `pocketwarden` |
-| `app/public/portraits/pocketwarden/oswin.webp` | Oswin, holding what hangs round his neck | NPC `oswin` |
-| `app/public/portraits/pocketwarden/maren.webp` | Elder Maren with the Wayflame, which leans down | NPC `maren` |
+| `app/public/portraits/pocketwarden/oswin.webp` | Oswin, hiding what hangs round his neck | NPC `oswin` |
+| `app/public/portraits/pocketwarden/maren.webp` | Elder Maren in her coats, with a lantern | NPC `maren` |
 | `app/public/portraits/pocketwarden/children.webp` | Two of the village children | NPC `children` |
 | `app/public/portraits/pocketwarden/grubbin.webp` | A Grubbin | Foe `grubbin` |
 | `app/public/portraits/pocketwarden/bloatmice.webp` | A Bloatmice swarm | Foe `bloatmice` |
-| `app/public/portraits/pocketwarden/man-in-a-long-coat.webp` | The Mistmimic in Hollis's shape: his drawing, with nothing in its pockets | Foe `mistmimic` |
+| `app/public/portraits/pocketwarden/man-in-a-long-coat.webp` | The Mistmimic in Hollis's shape, copied wrongly out of fog | Foe `mistmimic` |
 | `app/public/portraits/pocketwarden/unwoken-sentry.webp` | The Unwoken Sentry | Foe `unwoken-sentry` |
 | `app/public/scenes/pocketwarden/caught-in-the-drift.webp` | The island, its wake and the Hammerhail | Scene 0 |
 | `app/public/scenes/pocketwarden/cold-village.webp` | Brindlecross and its shrine under snow | Scene 1 |
 
-**Draw them again** (needs Node and Playwright with its Chromium; add names to draw only those):
+## What each portrait was asked for
 
-```
-NODE_PATH=$(npm root -g) node docs/art/pocketwarden/draw.mjs oswin cold-village
-```
+Each description also asked for rich oil and gouache brushwork, dramatic warm light, a cold blue rim light and a dark, loose background.
+
+| File | Seed | Description |
+|---|---|---|
+| `pocketwarden.webp` | 257381 | A gaunt old man with kind, faraway eyes in an enormous patched coat of overstuffed pockets, with a goose, a rusty anchor, spoons in his beard, and one pocket glowing gold |
+| `oswin.webp` | not noted | A nervous, gangly shrine-keeper in a scorched ochre hood, hair on end, hiding something in his fists and terrible at lying |
+| `maren.webp` | 818976 | A sharp-eyed, unimpressed village elder in stacked coats, with candles melted onto her fur cap and a brass lantern |
+| `children.webp` | 640754 | Two children pretending to be one grown-up in a long coat, with a top hat and a charcoal moustache |
+| `grubbin.webp` | 240668 | A scrawny cave scavenger with bat ears, lamp-like eyes, a steaming teapot for a helmet and a soup-spoon spear |
+| `bloatmice.webp` | 238057 | Three mice inflated like offended pufferfish, floating in a cellar |
+| `man-in-a-long-coat.webp` | 989773 | A careless copy of an old man in a long coat, made of pale fog |
+| `unwoken-sentry.webp` | 86336 | A huge clockwork guardian of green brass, slumped asleep, with a bird's nest in its open chest |
 
 **Replacing one with other art:** keep the file name, keep it under 200 KB, and change its row here to say who made it, where it came from
 and what licence lets us ship it. A picture may be seen by a player as soon as the GM shows it, so keep secrets out of it: Oswin's

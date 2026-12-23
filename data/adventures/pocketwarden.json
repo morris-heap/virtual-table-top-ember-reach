@@ -1,5 +1,5 @@
 {
-  "$comment": "Built-in adventure, The Pocketwarden. Source of truth: rules/gm-guide.md §5. Change it with the GM guide and playtest/v0.32/pocketwarden.md (see CLAUDE.md). Its maps are data/maps/brindlecross-*.json, and its pictures are drawn by docs/art/pocketwarden/draw.mjs. A DC the editor doesn't offer (13, 14) is in the GM notes, not in a scene's checks. Games saved before VTTER-199 point at its old id, soot-kings-hearth, listed in `formerIds`, which still find it.",
+  "$comment": "Built-in adventure, The Pocketwarden. Source of truth: rules/gm-guide.md §5. Change it with the GM guide and playtest/v0.32/pocketwarden.md (see CLAUDE.md). Its maps are data/maps/brindlecross-*.json, and docs/art/pocketwarden/README.md records where its pictures come from. A DC the editor doesn't offer (13, 14) is in the GM notes, not in a scene's checks. Games saved before VTTER-199 point at its old id, soot-kings-hearth, listed in `formerIds`, which still find it.",
   "id": "pocketwarden",
   "formerIds": [
     "soot-kings-hearth"
