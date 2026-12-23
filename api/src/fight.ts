@@ -6,7 +6,7 @@ import fights from '../../data/gamesets/fights.json'
 import type { Field } from '../../app/src/engine/reach.ts'
 import {
   applyFight, buildFight, enterFight, type Fight, type FightAlly, FightError, type FightFoe, fightLive, type FightRequest, type FightRules, fightTakesLive, fightView,
-  loadFightRules, type LiveShapes, removeFoes, type Viewer,
+  loadFightRules, type LiveShapes, mayMove, moveFighter, removeFoes, type Viewer,
 } from '../../app/src/engine/gameset/fight.ts'
 import { RuleError } from '../../app/src/engine/gameset/run.ts'
 import { hexCount, type Grid } from '../../app/src/engine/hex.ts'
@@ -102,6 +102,7 @@ export function parseFightBody(raw: unknown): FightBody {
     }
     case 'end': case 'endTurn': case 'finish': case 'endRound': case 'throw': case 'cancel': return { do: b.do }
     case 'roll': return { do: b.do, ...byHand }
+    case 'skip': return { do: 'skip', property: prop(b.property, 'property') }
     case 'share': {
       if (!Array.isArray(b.rolls) || !b.rolls.length || b.rolls.length > MAX_SHARED) fail(`fight.rolls must list 1 to ${MAX_SHARED} rolls`)
       return { do: 'share', rolls: (b.rolls as unknown[]).map((n, i) => whole(n, `rolls[${i}]`, 0, Number.MAX_SAFE_INTEGER)) }
@@ -447,6 +448,32 @@ export function fightFoes(gameSet: string, state: LiveState): { id: string; entr
 
 /** The tokens on the stage map, and which map it is, with its size and the rules for tokens on it. */
 export interface FightStage { mapId: string; pieces: Piece[]; map?: Grid; rules?: PieceRules }
+
+/** The fighter in play a token is on this map, or undefined. */
+function fighterOf(fight: Fight | undefined, mapId: string, token: string): string | undefined {
+  if (!fight || fight.state.over) return undefined
+  return fight.state.entities.find(e => e.inPlay && (token === `c:${e.id}` || fight.tokens?.[mapId]?.[e.id] === token))?.id
+}
+
+/**
+ * A player's token moved on the map (VTTER-307): in a fight, that takes the action the GameSet's `turns` name for it. Gives the
+ * state with it taken, or null when a move costs nothing. Throws when the fighter can't, and then the token stays too.
+ */
+export function moveInFight(state: LiveState, mapId: string, token: string, ctx: { gameSet: string; owner: string; rng: () => number }): ReturnType<typeof runFightChange> | null {
+  const rules = fightRulesOf(ctx.gameSet)
+  const id = fighterOf(state.fight, mapId, token)
+  if (!rules || !state.fight || id === undefined) return null
+  const next = moveFighter(rules, state.fight, id, { id: ctx.owner, gm: false }, ctx.rng)
+  if (next === state.fight) return null
+  return { state: mirror(rules, next, state, ctx.gameSet), events: newLines(rules, state.fight, next), what: 'The fight moved on' }
+}
+
+/** Whether a player's token could move now, as far as a fight goes. */
+export function canMoveInFight(gameSet: string, state: LiveState, mapId: string, token: string): boolean {
+  const rules = fightRulesOf(gameSet)
+  const id = fighterOf(state.fight, mapId, token)
+  return !rules || !state.fight || id === undefined || mayMove(rules, state.fight, id)
+}
 
 /** Which token each fighter is, as far as this member may know. */
 const theirTokens = (fight: Fight, state: LiveState, gm: boolean, on: FightStage) =>

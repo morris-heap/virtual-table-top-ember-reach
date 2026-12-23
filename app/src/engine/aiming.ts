@@ -37,7 +37,7 @@ export function reached(field: Field, action: ActionView): number[] {
 /** What whoever is acting could do to a fighter: each action it may be aimed at with, and those it is out of range of, with why. */
 export function against(view: Pick<FightView, 'active' | 'can'>, target: string): { action: ActionView; why?: string }[] {
   if (target === view.active) return []
-  return view.can.actions.filter(a => a.entity === view.active && !a.anyTime).flatMap(action => {
+  return view.can.actions.filter(a => a.entity === view.active && (!a.anyTime || a.now)).flatMap(action => {
     const why = action.far?.find(f => f.id === target)?.why
     return why !== undefined ? [{ action, why }] : action.targets?.includes(target) ? [{ action }] : []
   })

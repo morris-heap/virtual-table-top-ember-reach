@@ -20,7 +20,7 @@ async function table(at = [NEXT, FAR]) {
   const foe = (id: string, hex: number) => ({ id, kind: 'entity', type: 'foe', at: [hex, 1], ref: { foe: 'grubbin' } })
   const map = {
     id: MAP, schemaVersion: 2, gameSet: 'emberreach', name: 'Vent', size: 'small', ...grid, createdAt: 'x', updatedAt: 'x',
-    objects: [{ id: 's', kind: 'portal', type: 'start', at: [98, 1] }, foe('one', at[0]!), foe('two', at[1]!)],
+    objects: [{ id: 'floor', kind: 'space', type: 'rock-floor', at: [0, grid.width * grid.height] }, { id: 's', kind: 'portal', type: 'start', at: [98, 1] }, foe('one', at[0]!), foe('two', at[1]!)],
   }
   w.deps.maps = { get: async (o: string, id: string) => (o === GM && id === MAP ? map : null), list: async () => [map] } as never
   const view = async (who: string) => w.call('GET', `/games/${G1}/live`, who)
@@ -42,14 +42,14 @@ async function table(at = [NEXT, FAR]) {
       const { can } = fight
       const next = can.draw.length ? { do: 'draw', hand: can.draw[0] }
         : can.begin.length ? { do: 'begin', entity: can.begin.includes(entity) ? entity : can.begin[0] }
-          : can.endTurn ? { do: 'endTurn' } : can.finish ? { do: 'finish' }
+          : fight.active ? { do: 'endTurn' } : can.finish ? { do: 'finish' }
             : can.play.length ? { do: 'play', hand: can.play[0].hand, card: can.play[0].card } : { do: 'endRound' }
       await send(GM, { fight: next })
     }
     throw new Error(`${entity} never had a turn`)
   }
   const act = (who: string, fight: object) => post(who, { fight: { do: 'act', ...fight } })
-  return { view, send, act, turnOf }
+  return { view, post, send, act, turnOf }
 }
 const strike = (target: string) => ({ entity: ANA_CHARACTER, action: 'attack', target })
 type Offered = { action: string; targets: string[]; far?: { id: string; why: string }[]; unsure?: string[] }
@@ -100,6 +100,81 @@ describe('an attack at the table', () => {
     // It waits for Ana to dodge, and already shows whom it is aimed at.
     expect((await t.view(ANA)).body.fight.waiting.kind).toBe('roll')
     for (const who of [ANA, BEN]) expect((await t.view(who)).body.fight).toMatchObject({ aimed: { entity: 'grubbin-1', targets: [ANA_CHARACTER] }, tokens: { 'grubbin-1': 'e:one' } })
+  })
+})
+
+describe('a player moving their token in a fight (VTTER-307)', () => {
+  const piece = `c:${ANA_CHARACTER}`
+  const move = (to: number) => ({ move: { piece, to } })
+  const mine = (r: { body: { pieces: { id: string; at: number; canMove: boolean }[] } }) => r.body.pieces.find(p => p.id === piece)!
+  const spends = (r: { body: { fight: { turn: { spends: { id: string; left: number }[] } | null } } }) => Object.fromEntries((r.body.fight.turn?.spends ?? []).map(s => [s.id, s.left]))
+
+  it('uses their Move and saves both at once, and the next attack is measured from there', async () => {
+    const t = await table()
+    await t.send(GM, { show: { pieces: ['e:one', 'e:two'], shown: true } })
+    await t.turnOf(ANA_CHARACTER)
+    expect(mine(await t.view(ANA)).canMove).toBe(true)
+    const before = spends(await t.view(ANA))
+    const to = HERE + 1 - grid.width
+    const moved = await t.send(ANA, move(to))
+    expect(mine(moved)).toMatchObject({ at: to, canMove: false })
+    expect(spends(moved)).toEqual({ ...before, moves: before.moves! - 1 })
+    expect(attackOf(moved).far).not.toContainEqual(expect.objectContaining({ id: 'grubbin-1' }))
+    // Everyone sees where it is, and only whoever may act what is left.
+    expect(mine(await t.view(BEN)).at).toBe(to)
+    expect((await t.view(BEN)).body.fight.turn).toBeNull()
+
+    const again = await t.post(ANA, move(HERE))
+    expect(again.status).toBe(400)
+    expect(again.body.error).toBe('You have no Move left this turn')
+    expect(mine(await t.view(ANA)).at).toBe(to)
+    // The GM moves it for them, and nobody pays.
+    await t.send(GM, move(HERE))
+    expect(spends(await t.view(ANA))).toEqual({ ...before, moves: before.moves! - 1 })
+    await t.send(ANA, { fight: { do: 'act', entity: ANA_CHARACTER, action: 'dash' } })
+    await t.send(ANA, move(to))
+  })
+
+  it('costs nothing when the map refuses it, and is refused on another\'s turn', async () => {
+    const t = await table()
+    await t.turnOf(ANA_CHARACTER)
+    const before = spends(await t.view(ANA))
+    // A hidden foe's hex reads like any other blocked way.
+    for (const to of [NEXT, HERE - 6 * grid.width]) {
+      const no = await t.post(ANA, move(to))
+      expect(no.status).toBe(400)
+      expect(no.body.error).toMatch(/farther than one Move/)
+    }
+    expect(spends(await t.view(ANA))).toEqual(before)
+    await t.turnOf('grubbin-1')
+    expect(mine(await t.view(ANA)).canMove).toBe(false)
+    const early = await t.post(ANA, move(HERE + 1))
+    expect([early.status, early.body.error]).toEqual([400, 'You can move on your turn'])
+    expect(mine(await t.view(ANA)).at).toBe(HERE)
+    expect(mine(await t.view(GM)).canMove).toBe(true)
+  })
+
+  it('costs nothing outside a fight', async () => {
+    const t = await table()
+    await t.send(GM, { fight: { do: 'end' } })
+    await t.send(ANA, move(HERE + 1))
+    await t.send(ANA, move(HERE))
+  })
+})
+
+describe('skipping what is left of a turn (VTTER-310)', () => {
+  it('is for its player and the GM, and the last of it ends the turn for everyone', async () => {
+    const t = await table()
+    await t.turnOf(ANA_CHARACTER)
+    const skip = (property: unknown) => ({ fight: { do: 'skip', property } })
+    expect((await t.post(BEN, skip('fast'))).status).toBe(403)
+    expect((await t.post(ANA, skip('grit'))).status).toBe(400)
+    expect((await t.post(ANA, skip({ a: 1 }))).status).toBe(400)
+    await t.send(ANA, skip('fast'))
+    expect((await t.post(ANA, skip('fast'))).status).toBe(400)
+    await t.send(GM, skip('moves'))
+    await t.send(ANA, skip('actions'))
+    for (const who of [ANA, BEN, GM]) expect((await t.view(who)).body.fight).toMatchObject({ active: null, playing: [], turn: null })
   })
 })
 

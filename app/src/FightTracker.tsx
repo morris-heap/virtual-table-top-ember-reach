@@ -15,6 +15,7 @@ import { besidesMap, firstChoices, startOf, tickedAtFirst, type OnMap } from './
 import { outMark, pieceRulesOf } from './engine/pieces.ts'
 import { libraryOf } from './engine/library.ts'
 import { yourMove } from './engine/tableScreen.ts'
+import { nameIn } from './engine/turnOptions.ts'
 import { needsHex } from './engine/reach.ts'
 import { type Aiming, reaches, sender, useAim } from './useAim.ts'
 import type { LiveTable as Live } from './useLiveTable.ts'
@@ -173,7 +174,6 @@ function outLabel(gameSet: string) {
   return (rules && outMark(rules)?.label) ?? 'Out'
 }
 
-const nameIn = (view: FightView) => (id: string) => view.entities.find(e => e.id === id)?.name ?? id
 
 /** The round, whose turn it is and who the table is waiting for, then a card for each turn to come (TurnBar.tsx). */
 export function FightBar(props: TurnBarProps) {
@@ -183,13 +183,13 @@ export function FightBar(props: TurnBarProps) {
     <div className="fight-bar" role="group" aria-label="Turn">
       <div className="fight-now">
         {/* Here too, because a panel open on a phone covers the hand. First, so a narrow screen never cuts it off. */}
-        {yourMove(view) && <b className="chip-tag">Your move</b>}
+        {yourMove(view) && !view.turn && <b className="chip-tag">Your move</b>}
         <span>
           {view.over ? <b>{view.over.text}</b> : <b>Round {view.round}</b>}
-          {view.game.map(g => <span key={g.label}> · {g.label}: {g.value}</span>)}
+          {view.game.filter(g => g.setting === undefined).map(g => <span key={g.label}> · {g.label}: {g.value}</span>)}
         </span>
         {/* Always here, so a screen reader hears each turn begin. */}
-        <b role="status">{view.over ? '' : view.active ? `${nameIn(view)(view.active)}'s turn` : play ? `Playing: ${play.names}` : ''}</b>
+        <b role="status" className={view.turn ? 'sr-only' : undefined}>{view.over ? '' : view.active ? `${nameIn(view)(view.active)}'s turn` : play ? `Playing: ${play.names}` : ''}</b>
         {view.waiting?.kind === 'other' && <span role="status">{view.waiting.text}</span>}
       </div>
       <TurnBar {...props} />
@@ -197,77 +197,97 @@ export function FightBar(props: TurnBarProps) {
   )
 }
 
+interface Part { view: FightView; busy: boolean; send: (f: FightBody) => void }
+
+/** What the fight waits for you to answer, roll or throw. */
+export function Asked({ view, busy, send }: Part) {
+  const w = view.waiting
+  if (!w || (w.kind === 'other' && !w.cancel && !w.roll)) return null
+  return (
+    <div className="notice fight-waiting" role="status">
+      {w.kind === 'question' && (
+        <>
+          <p><b>{w.entity}</b>: {w.label}?</p>
+          <div className="fight-buttons" role="group" aria-label="Answer">
+            {w.options?.map(o => <button key={o} type="button" className="chip" disabled={busy} onClick={() => send({ do: 'answer', value: o })}>{o}</button>)}
+            {w.min !== undefined && w.max !== undefined && Array.from({ length: w.max - w.min + 1 }, (_, i) => w.min! + i).map(n => (
+              <button key={n} type="button" className="chip" disabled={busy} onClick={() => send({ do: 'answer', value: n })}>{n}</button>
+            ))}
+          </div>
+        </>
+      )}
+      {w.kind === 'roll' && (
+        <p>{w.text} <button type="button" className="btn" disabled={busy} onClick={() => send({ do: 'roll' })}>{w.label}</button></p>
+      )}
+      {w.kind === 'throw' && <p>Throw your dice on the stage.</p>}
+      {w.kind === 'other' && w.roll && (
+        <p>{w.text} <button type="button" className="btn" disabled={busy} onClick={() => send({ do: 'throw' })}>Roll for them</button></p>
+      )}
+      {w.cancel && <button type="button" className="btn ghost" disabled={busy} onClick={() => send({ do: 'cancel' })}>Cancel</button>}
+    </div>
+  )
+}
+
+const opens = ({ can }: FightView) => can.begin.length > 0 || can.bonus.length > 0 || can.extra.length > 0 || can.joker.length > 0 || can.finish || can.endRound || can.endTurn
+
+/** The buttons that set a turn going, move the round on, or play a card that is nobody's turn. */
+export function Openers({ view, busy, send }: Part) {
+  const name = nameIn(view)
+  const can = view.can
+  if (view.over || !opens(view)) return null
+  return (
+    <div className="fight-buttons" role="group" aria-label="Your moves">
+      {can.begin.map(id => (
+        <button key={`begin-${id}`} type="button" className="btn" disabled={busy} onClick={() => send({ do: 'begin', entity: id })}>
+          Start {name(id)}'s turn
+        </button>
+      ))}
+      {can.bonus.map(id => (
+        <button key={`bonus-${id}`} type="button" className="btn" disabled={busy} onClick={() => send({ do: 'bonus', entity: id })}>
+          Bonus action: {name(id)}
+        </button>
+      ))}
+      {can.finish && <button type="button" className="btn" disabled={busy} onClick={() => send({ do: 'finish' })}>Finish the card</button>}
+      {can.extra.map(x => (
+        <button key={`extra-${x.hand}`} type="button" className="btn" disabled={busy} onClick={() => send({ do: 'extra', hand: x.hand })}>{x.text}</button>
+      ))}
+      {can.endRound && <button type="button" className="btn" disabled={busy} onClick={() => send({ do: 'endRound' })}>End the round</button>}
+      {can.endTurn && <button type="button" className="btn" disabled={busy} onClick={() => send({ do: 'endTurn' })}>{view.turn ? 'Done' : 'End the turn'}</button>}
+      {can.joker.flatMap(x => x.targets.map(t => (
+        <button key={`joker-${x.hand}-${t}`} type="button" className="chip" disabled={busy} onClick={() => send({ do: 'joker', hand: x.hand, target: t })}>
+          {view.labels.joker} on {name(t)}
+        </button>
+      )))}
+    </div>
+  )
+}
+
 /** What the fight asks of you and offers you now, besides what your cards do. */
-export function FightMoves({ view, table, byHand = false, aim }: {
+export function FightMoves({ view, table, byHand = false, aim, listed = true }: {
   view: FightView; table: Live
   /** You throw your own dice, so what you do waits for them (VTTER-301). */
   byHand?: boolean
   /** The aim shared with the map (VTTER-240). */
   aim?: Aiming
+  /** False where what is asked of you and the buttons that move the fight on are in the strip already (TurnStrip.tsx). */
+  listed?: boolean
 }) {
   const send = sender(table, byHand)
   const own = useAim(view, table, send)
   const aiming = aim ?? own
   const busy = table.busy
   const name = nameIn(view)
-  const can = view.can
-  const w = view.waiting
-  const asked = w && (w.kind !== 'other' || w.cancel || w.roll)
-  const offered = !view.over && (can.begin.length > 0 || can.bonus.length > 0 || can.extra.length > 0 || can.joker.length > 0
-    || can.actions.length > 0 || can.finish || can.endRound || can.endTurn)
+  const { can, waiting: w } = view
+  const asked = listed && w && (w.kind !== 'other' || w.cancel || w.roll)
+  const offered = !view.over && ((listed && opens(view)) || can.actions.length > 0)
   // With nothing asked or offered it takes no room beside the cards.
   if (!asked && !offered) return null
   return (
     <div className="fight">
-      {asked && (
-        <div className="notice fight-waiting" role="status">
-          {w.kind === 'question' && (
-            <>
-              <p><b>{w.entity}</b>: {w.label}?</p>
-              <div className="fight-buttons" role="group" aria-label="Answer">
-                {w.options?.map(o => <button key={o} type="button" className="chip" disabled={busy} onClick={() => send({ do: 'answer', value: o })}>{o}</button>)}
-                {w.min !== undefined && w.max !== undefined && Array.from({ length: w.max - w.min + 1 }, (_, i) => w.min! + i).map(n => (
-                  <button key={n} type="button" className="chip" disabled={busy} onClick={() => send({ do: 'answer', value: n })}>{n}</button>
-                ))}
-              </div>
-            </>
-          )}
-          {w.kind === 'roll' && (
-            <p>{w.text} <button type="button" className="btn" disabled={busy} onClick={() => send({ do: 'roll' })}>{w.label}</button></p>
-          )}
-          {w.kind === 'throw' && <p>Throw your dice on the stage.</p>}
-          {w.kind === 'other' && w.roll && (
-            <p>{w.text} <button type="button" className="btn" disabled={busy} onClick={() => send({ do: 'throw' })}>Roll for them</button></p>
-          )}
-          {w.cancel && <button type="button" className="btn ghost" disabled={busy} onClick={() => send({ do: 'cancel' })}>Cancel</button>}
-        </div>
-      )}
-
+      {asked && <Asked view={view} busy={busy} send={send} />}
       {offered && (
         <div className="fight-turn">
-          <div className="fight-buttons" role="group" aria-label="Your moves">
-            {can.begin.map(id => (
-              <button key={`begin-${id}`} type="button" className="btn" disabled={busy} onClick={() => send({ do: 'begin', entity: id })}>
-                Start {name(id)}'s turn
-              </button>
-            ))}
-            {can.bonus.map(id => (
-              <button key={`bonus-${id}`} type="button" className="btn" disabled={busy} onClick={() => send({ do: 'bonus', entity: id })}>
-                Bonus action: {name(id)}
-              </button>
-            ))}
-            {can.finish && <button type="button" className="btn" disabled={busy} onClick={() => send({ do: 'finish' })}>Finish the card</button>}
-            {can.extra.map(x => (
-              <button key={`extra-${x.hand}`} type="button" className="btn" disabled={busy} onClick={() => send({ do: 'extra', hand: x.hand })}>{x.text}</button>
-            ))}
-            {can.endRound && <button type="button" className="btn" disabled={busy} onClick={() => send({ do: 'endRound' })}>End the round</button>}
-            {can.endTurn && <button type="button" className="btn" disabled={busy} onClick={() => send({ do: 'endTurn' })}>End the turn</button>}
-            {can.joker.flatMap(x => x.targets.map(t => (
-              <button key={`joker-${x.hand}-${t}`} type="button" className="chip" disabled={busy} onClick={() => send({ do: 'joker', hand: x.hand, target: t })}>
-                {view.labels.joker} on {name(t)}
-              </button>
-            )))}
-          </div>
+          {listed && <Openers view={view} busy={busy} send={send} />}
           {view.active && (
             <Actions
               label={`${name(view.active)}'s actions`} name={name} busy={busy} aiming={aiming}
@@ -286,7 +306,7 @@ export function FightMoves({ view, table, byHand = false, aim }: {
  * The attacks on a character's sheet: the one in hand, and a tap to change to another (VTTER-89). It is whoever's turn it is,
  * when they are yours, or else your only character.
  */
-function Attacks({ view, name, busy, send }: { view: FightView; name: (id: string) => string; busy: boolean; send: (f: FightBody) => void }) {
+export function Attacks({ view, name, busy, send }: { view: FightView; name: (id: string) => string; busy: boolean; send: (f: FightBody) => void }) {
   const armed = [...new Set(view.attacks.map(a => a.entity))]
   const who = armed.find(id => id === view.active) ?? (armed.length === 1 ? armed[0] : undefined)
   const lines = view.attacks.filter(a => a.entity === who)
@@ -328,10 +348,45 @@ function Fight({ view, portraits }: { view: FightView; portraits: Portraits }) {
     <div className="fight">
       <h3>Fighters</h3>
       <Fighters label="Fighters" entities={view.entities} view={view} portraits={portraits} />
+      {view.game.some(g => g.setting !== undefined) && <p className="fine">{view.game.filter(g => g.setting !== undefined).map(g => `${g.label}: ${g.value}`).join(' · ')}</p>}
       <h3>What happened</h3>
       <ol className="slice-log fight-log" aria-label="What happened">
         {view.log.slice(-30).reverse().map(l => <li key={l.n}>{l.text}</li>)}
       </ol>
+    </div>
+  )
+}
+
+/** Who the action being aimed can be aimed at: the same pick the map makes. */
+export function AimList({ action: current, name, busy, aiming }: { action: Action; name: (id: string) => string; busy: boolean; aiming: Aiming }) {
+  const { picked, area, at } = aiming
+  if (!current.targets) return null
+  // An area is centred on, or runs through, whoever is picked here.
+  const placing = current.area && needsHex(current.area)
+  const others = placing || !current.area ? [] : current.unsure ?? []
+  return (
+    <div className="fight-aim">
+      {current.rangeName !== undefined && <p className="fine">{reaches(current).trim()}</p>}
+      <div className="fight-buttons" role="group" aria-label={`Aim ${current.label}`}>
+        {placing && <span className="muted">{current.area!.kind === 'line' ? 'Through' : 'Centred on'}</span>}
+        {(current.area && !placing ? others : current.targets).map(t => {
+          const on = placing ? at[t] : undefined
+          return (
+            <button key={t} type="button" className={`chip${picked.includes(t) ? ' active' : ''}`} aria-pressed={picked.includes(t)} disabled={busy}
+              onClick={() => (on !== undefined ? aiming.place(on) : aiming.pick(t))}>
+              {name(t)}{current.rangeName && current.unsure?.includes(t) ? <span> · range not known</span> : null}
+            </button>
+          )
+        })}
+        {current.far?.map(f => <button key={f.id} type="button" className="chip" disabled>{name(f.id)}<span> · {f.why}</span></button>)}
+        {current.many && <button type="button" className="btn" disabled={busy || !aiming.go} onClick={aiming.go}>Go</button>}
+        <button type="button" className="btn ghost" onClick={aiming.cancel}>Cancel</button>
+      </div>
+      {(aiming.refused || area) && (
+        <p className="fine" role="status">
+          {aiming.refused || (area && ('why' in area ? `${area.why}.` : area.caught.length ? `Catches ${area.caught.map(name).join(', ')}.` : 'Nobody is in that area.'))}
+        </p>
+      )}
     </div>
   )
 }
@@ -341,39 +396,12 @@ function Actions({ label, actions, name, busy, aiming }: {
   label: string; actions: Action[]; name: (id: string) => string; busy: boolean; aiming: Aiming
 }) {
   if (!actions.length) return null
-  const { action, picked, area, at } = aiming
+  const { action } = aiming
   const current = action && actions.includes(action) ? action : null
-  // An area is centred on, or runs through, whoever is picked here.
-  const placing = current?.area && needsHex(current.area)
-  const others = placing || !current?.area ? [] : current.unsure ?? []
   return (
     <>
       {/* First, so choosing one never leaves who to aim it at out of sight below. */}
-      {current?.targets && (
-        <div className="fight-aim">
-          {current.rangeName !== undefined && <p className="fine">{reaches(current).trim()}</p>}
-          <div className="fight-buttons" role="group" aria-label={`Aim ${current.label}`}>
-            {placing && <span className="muted">{current.area!.kind === 'line' ? 'Through' : 'Centred on'}</span>}
-            {(current.area && !placing ? others : current.targets).map(t => {
-              const on = placing ? at[t] : undefined
-              return (
-                <button key={t} type="button" className={`chip${picked.includes(t) ? ' active' : ''}`} aria-pressed={picked.includes(t)} disabled={busy}
-                  onClick={() => (on !== undefined ? aiming.place(on) : aiming.pick(t))}>
-                  {name(t)}{current.rangeName && current.unsure?.includes(t) ? <span> · range not known</span> : null}
-                </button>
-              )
-            })}
-            {current.far?.map(f => <button key={f.id} type="button" className="chip" disabled>{name(f.id)}<span> · {f.why}</span></button>)}
-            {current.many && <button type="button" className="btn" disabled={busy || !aiming.go} onClick={aiming.go}>Go</button>}
-            <button type="button" className="btn ghost" onClick={aiming.cancel}>Cancel</button>
-          </div>
-          {(aiming.refused || area) && (
-            <p className="fine" role="status">
-              {aiming.refused || (area && ('why' in area ? `${area.why}.` : area.caught.length ? `Catches ${area.caught.map(name).join(', ')}.` : 'Nobody is in that area.'))}
-            </p>
-          )}
-        </div>
-      )}
+      {current && <AimList action={current} name={name} busy={busy} aiming={aiming} />}
       <div className="fight-buttons" role="group" aria-label={label}>
         {actions.map(a => (
           <button key={`${a.entity}-${a.action}-${a.row ?? ''}`} type="button" className={`chip${current === a ? ' active' : ''}`} disabled={busy} onClick={() => aiming.choose(a)}>

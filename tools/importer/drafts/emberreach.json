@@ -1,10 +1,10 @@
 {
   "gameSet": "emberreach",
-  "version": "0.35.18",
+  "version": "0.35.19",
   "notes": [
     {
-      "about": ["effect.attack", "effect.volley-hit", "action.pinning-shot", "section.sheet", "section.combat"],
-      "text": "Pinning Shot now lasts until the end of the foe's next turn, so a pinned foe can't move on it."
+      "about": ["section.combat"],
+      "text": "A turn ends by itself once your Action, Fast action and Move are spent. Skip what you don't want. Moving your token in a fight uses your Move."
     }
   ],
   "playedFrom": ["adventure"],

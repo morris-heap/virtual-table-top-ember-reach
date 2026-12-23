@@ -155,7 +155,11 @@ function apart(rules: PieceRules, map: PieceMap, places: Record<string, Place>, 
  * What one member is sent, built field by field. A player gets no Entity that isn't shown, nor a link to one, and never
  * another member's id: only whether a token is theirs to move.
  */
-export function piecesView(pieces: Piece[], gm: boolean, userId: string, open = true, tags: Record<string, string[]> = {}) {
+export function piecesView(
+  pieces: Piece[], gm: boolean, userId: string, open = true, tags: Record<string, string[]> = {},
+  /** Whether a player's own token may move now, such as only on their turn in a fight (VTTER-307). */
+  mayMove: (piece: string) => boolean = () => true,
+) {
   const sent = gm ? pieces : pieces.filter(p => p.shown)
   const ids = new Set(sent.map(p => p.id))
   return sent.map(p => ({
@@ -166,7 +170,7 @@ export function piecesView(pieces: Piece[], gm: boolean, userId: string, open = 
     ...(p.speed === undefined ? {} : { speed: p.speed }),
     ...(p.tone ? { tone: p.tone } : {}),
     mine: p.memberId === userId,
-    canMove: open && (gm || p.memberId === userId),
+    canMove: open && (gm || (p.memberId === userId && mayMove(p.id))),
     ...(gm && p.kind === 'entity' ? { shown: p.shown, concealed: p.concealed } : {}),
     flags: [...p.flags],
     // What the adventure says of a character now (VTTER-231): never of an Entity.

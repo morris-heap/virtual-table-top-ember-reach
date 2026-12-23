@@ -6,7 +6,7 @@
 import type { CombatDef, FieldRule } from '../../../../tools/importer/src/gameset/combat.ts'
 import { type Extent, covered, type Field, needsHex, type Shape, standing, within } from '../reach.ts'
 import { attackRows, type AttackLine, matchRow, textOf, armsTable } from './attacks.ts'
-import { act, correctValue, newBattle, type Offer, offers, read, reckon, resume, setCondition, setValue, type Placement } from './battle.ts'
+import { act, correctValue, costs, newBattle, type Offer, offers, read, reckon, resume, setCondition, setValue, type Placement } from './battle.ts'
 import {
   beginBonus, beginMember, cardView, drawHand, endMember, endRound, extraTurn, finishCard, holdCard, isJoker, pairs,
   passCard, playable, playCard, playCombo, startCards, useJoker as playJoker, type ComboCard,
@@ -577,6 +577,8 @@ export type FightRequest =
   | { do: 'combo'; cards: [ComboCard, ComboCard] }
   | { do: 'bonus'; entity: string }
   | { do: 'endTurn' }
+  /** Gives up what is left of one thing the turn has to spend (VTTER-310). */
+  | { do: 'skip'; property: string }
   | { do: 'finish' }
   | { do: 'hold'; hand: string; card: string; replace?: string }
   | { do: 'pass'; hand: string; card: string; to: string }
@@ -637,7 +639,7 @@ export function checkAllowed(fight: Fight, request: FightRequest, viewer: Viewer
       return forbid(controlsHand(fight, viewer, request.hand) && mayName(fight, viewer, request.hand, request.card)
         && (request.replace === undefined || ownsSleeve(fight, viewer, request.hand)))
     case 'combo': return forbid(request.cards.some((c) => controls(fight, viewer, c.member)) && request.cards.every((c) => mayName(fight, viewer, c.hand, c.card)))
-    case 'endTurn': return forbid(fight.state.turn.active !== null && controls(fight, viewer, fight.state.turn.active))
+    case 'endTurn': case 'skip': return forbid(fight.state.turn.active !== null && controls(fight, viewer, fight.state.turn.active))
     case 'finish': {
       const play = fight.state.cards?.plays.at(-1)
       return forbid(viewer.gm || (!!play && (handOf(fight, play.hand).members.some((m) => controls(fight, viewer, m))
@@ -784,8 +786,94 @@ function takeAim(rules: FightRules, fight: Fight, request: ActRequest, field: Fi
   return plain
 }
 
+// --- A turn that ends by itself (VTTER-310) ---
+
+/** One thing the turn under way has to spend: how much is left, and whether anything can use it now. */
+export interface SpendView { id: string; label: string; left: number; usable: boolean }
+
+const turnRule = (rules: FightRules, s: BattleState, entity: string | null) => {
+  const table = s.entities.find((e) => e.id === entity)?.table
+  return table === undefined ? undefined : rules.def.turns?.[table]
+}
+
+/** What the turn under way has left, by the GameSet's `turns`, or undefined where the GameSet says nothing of it. */
+function spendsOf(rules: FightRules, engine: Engine, s: BattleState): SpendView[] | undefined {
+  const active = s.turn.active
+  const rule = turnRule(rules, s, active)
+  if (!rule || active === null) return undefined
+  const paid = new Set(offers(engine, s, space, active).filter((o) => engine.actions[o.action]!.timing !== 'any-time')
+    .flatMap((o) => costs(engine, s, space, active, o).map(([property]) => property)))
+  return rule.spend.map(({ value, label }) => {
+    const left = Number(read(engine, s, space, active, value))
+    return { id: value, label, left, usable: left > 0 && paid.has(value) }
+  })
+}
+
+/** Whether the turn under way has nothing more to give: what nothing can use counts as spent. */
+function turnIsSpent(rules: FightRules, engine: Engine, s: BattleState): boolean {
+  const spends = spendsOf(rules, engine, s)
+  if (!spends || spends.some((x) => x.usable)) return false
+  const wait = turnRule(rules, s, s.turn.active)?.waitFor ?? []
+  return !offers(engine, s, space, s.turn.active!).some((o) => wait.includes(o.action))
+}
+
+/** Puts the card away once everyone on it has acted, so whatever it interrupted goes on. A bonus action still to take keeps it. */
+function putAway(engine: Engine, s: BattleState): BattleState {
+  const play = s.cards?.plays.at(-1)
+  if (!play || s.over || s.turn.active || play.bonus || play.waiting.some((id) => s.entities.some((e) => e.id === id && e.inPlay))) return s
+  return finishCard(engine, s, space)
+}
+
+/** Ends the turn under way, and its card with it where the GameSet's turns end by themselves. */
+function endsTurn(rules: FightRules, engine: Engine, s: BattleState, rng: Rng): BattleState {
+  const byItself = turnRule(rules, s, s.turn.active) !== undefined
+  const ended = endMember(engine, s, space, rng)
+  return byItself ? putAway(engine, ended) : ended
+}
+
+/** The fight once whoever acts has done something: over to the next when that was the last of their turn. */
+function afterAct(rules: FightRules, fight: Fight, request: PausableRequest, rng: Rng): Fight {
+  if (request.do !== 'act' || fight.pending || fight.state.over || fight.state.turn.active !== request.entity) return fight
+  const engine = fightEngine(rules, fight)
+  // What can be done at any time never ends a turn, unless the turn stayed open for it.
+  if (engine.actions[request.action]?.timing === 'any-time' && !turnRule(rules, fight.state, request.entity)?.waitFor?.includes(request.action)) return fight
+  return turnIsSpent(rules, engine, fight.state) ? { ...fight, state: endsTurn(rules, engine, fight.state, rng) } : fight
+}
+
+/** The action a player's token takes by moving in this fight (VTTER-307), or undefined when a move costs nothing. */
+export const moveOf = (rules: FightRules, fight: Fight, entity: string): string | undefined =>
+  (fight.state.over ? undefined : turnRule(rules, fight.state, fight.state.entities.find((e) => e.id === entity && e.inPlay)?.id ?? null)?.move)
+
+/** Whether a fighter's token could move now, with the action that takes. */
+export function mayMove(rules: FightRules, fight: Fight, entity: string): boolean {
+  const move = moveOf(rules, fight, entity)
+  return move === undefined || (!fight.pending && fight.state.turn.active === entity
+    && offers(fightEngine(rules, fight), fight.state, space, entity).some((o) => o.action === move))
+}
+
+/** A fighter's token moved: the fight takes the action that is. Throws a FightError when it can't, so neither happens. */
+export function moveFighter(rules: FightRules, fight: Fight, entity: string, viewer: Viewer, rng: Rng): Fight {
+  const move = moveOf(rules, fight, entity)
+  if (move === undefined) return fight
+  checkAllowed(fight, { do: 'act', entity, action: move }, viewer)
+  if (fight.state.turn.active !== entity) throw new FightError(400, 'You can move on your turn')
+  if (!mayMove(rules, fight, entity)) {
+    const engine = fightEngine(rules, fight)
+    const pay = Object.keys(engine.actions[move]?.cost?.pay ?? {})
+    const none = spendsOf(rules, engine, fight.state)?.find((x) => pay.includes(x.id) && x.left <= 0)
+    throw new FightError(400, none ? `You have no ${none.label} left this turn` : 'You can\'t move now')
+  }
+  const { aimed: _aimed, ...rest } = fight
+  const moved = pausable(fightEngine(rules, fight), rest, { do: 'act', entity, action: move }, viewer.id, rng)
+  if (moved.pending) throw new FightError(400, 'That move asks something first. Take it from your actions.')
+  // The token has gone there, so what the action says to do by hand is done.
+  const before = fight.state.log.length
+  const log = moved.state.log.filter((entry, i) => i < before || entry.kind !== 'note')
+  return trimLog(afterAct(rules, { ...moved, state: { ...moved.state, log } }, { do: 'act', entity, action: move }, rng))
+}
+
 /** The requests that move the turn on, so what the last action was aimed at is over. */
-const MOVES_ON = ['begin', 'play', 'combo', 'bonus', 'endTurn', 'finish', 'extra', 'endRound', 'cancel']
+const MOVES_ON = ['begin', 'play', 'combo', 'bonus', 'endTurn', 'skip', 'finish', 'extra', 'endRound', 'cancel']
 
 /** Who acts on a card: its holders in play, and any follower of theirs yet to act this round. */
 function cardMembers(fight: Fight, key: string): string[] | undefined {
@@ -825,7 +913,7 @@ export function applyFight(rules: FightRules, was: Fight, request: FightRequest,
       const shows: Fight = targets.length && rules.def.aims?.actions[sent.action] ? { ...fight, aimed: { entity: sent.entity, targets } } : fight
       const target = waitsForTarget(rules, fight, sent, viewer)
       if (target !== undefined) return { ...shows, pending: { kind: 'roll', request: sent, by: viewer.id, target } }
-      return trimLog(pausable(engine, shows, sent, viewer.id, rng, [], [], hand))
+      return trimLog(afterAct(rules, pausable(engine, shows, sent, viewer.id, rng, [], [], hand), sent, rng))
     }
     case 'begin': case 'condition': case 'set': {
       if (request.do === 'set' && !rules.def.byHand.some((b) => b.game === request.game)) throw new FightError(400, `${request.game} isn't set by hand`)
@@ -841,16 +929,17 @@ export function applyFight(rules: FightRules, was: Fight, request: FightRequest,
     }
     case 'answer': {
       const p = fight.pending as Extract<Pending, { kind: 'question' }>
-      return trimLog(pausable(engine, { ...fight, pending: undefined }, p.request, p.by, rng, [...p.answers, request.value], p.draws, p.hand))
+      return trimLog(afterAct(rules, pausable(engine, { ...fight, pending: undefined }, p.request, p.by, rng, [...p.answers, request.value], p.draws, p.hand), p.request, rng))
     }
     case 'throw': {
       const p = fight.pending as Extract<Pending, { kind: 'question' }>
       const waiting = p.hand!
-      return trimLog(pausable(engine, { ...fight, pending: undefined }, p.request, p.by, rng, p.answers, p.draws, { ...waiting, thrown: [...waiting.thrown, ...waiting.next ?? []] }))
+      const thrown = { ...waiting, thrown: [...waiting.thrown, ...waiting.next ?? []] }
+      return trimLog(afterAct(rules, pausable(engine, { ...fight, pending: undefined }, p.request, p.by, rng, p.answers, p.draws, thrown), p.request, rng))
     }
     case 'roll': {
       const p = fight.pending as Extract<Pending, { kind: 'roll' }>
-      return trimLog(pausable(engine, { ...fight, pending: undefined }, p.request, p.by, rng, [], [], hand))
+      return trimLog(afterAct(rules, pausable(engine, { ...fight, pending: undefined }, p.request, p.by, rng, [], [], hand), p.request, rng))
     }
     case 'cancel': {
       const { pending: _dropped, ...rest } = fight
@@ -870,7 +959,15 @@ export function applyFight(rules: FightRules, was: Fight, request: FightRequest,
     case 'play': return step(playCard(engine, s, space, { hand: request.hand, card: request.card, members: cardMembers(fight, request.hand) }))
     case 'combo': return step(playCombo(engine, s, space, { cards: request.cards }))
     case 'bonus': return step(beginBonus(engine, s, space, request.entity))
-    case 'endTurn': return step(endMember(engine, s, space, rng))
+    case 'endTurn': return step(endsTurn(rules, engine, s, rng))
+    case 'skip': {
+      const spend = spendsOf(rules, engine, s)?.find((x) => x.id === request.property)
+      if (!spend) throw new FightError(400, 'A turn has no such thing to skip here')
+      if (spend.left <= 0) throw new FightError(400, `${spend.label} is already spent`)
+      const { state, pending } = setValue(engine, s, space, s.turn.active, request.property, 0, rng)
+      if (pending) throw new FightError(400, `${spend.label} can't be skipped now`)
+      return step(turnIsSpent(rules, engine, state) ? endsTurn(rules, engine, state, rng) : state)
+    }
     case 'finish': return step(finishCard(engine, s, space))
     case 'hold': return step(holdCard(engine, s, space, request.hand, request.card, request.replace))
     case 'pass': return step(passCard(engine, s, space, request.hand, request.card, request.to))
@@ -917,6 +1014,14 @@ export interface ActionView {
   /** Who it may be aimed at. For an area, everyone it could catch wherever it goes. */
   targets: string[] | null
   many: boolean; anyTime: boolean
+  /** What it costs, in the GameSet's words, such as "Action, 1 Ember". Absent when it costs nothing. */
+  cost?: string
+  /** Which of the turn's spends it uses (VTTER-311), by the ids in `turn`. */
+  spends?: string[]
+  /** An any-time action that only counts during this turn, which stays open for it (VTTER-310). */
+  now?: true
+  /** What the rules say of it, when they do. */
+  about?: string
   /** With a map up (VTTER-240): how far it goes, by the GameSet's name for it, or null when the app can't tell. */
   rangeName?: string | null
   /** Who is too far away, and why. */
@@ -942,6 +1047,14 @@ export interface FightView {
   /** The card being played, and those it interrupted beneath it. */
   playing: { hand: string; card: string | null; names: string; combo?: string; waiting: string[]; bonus: boolean }[]
   active: string | null
+  /** What the turn under way has to spend, for whoever may take it (VTTER-310). Null in a game whose turns end by hand, absent from an API older than this. */
+  turn?: {
+    entity: string; spends: SpendView[]
+    /** The action a player's token takes by moving on the map (VTTER-307). */
+    move?: string
+    /** Any-time actions to show beside what a target can be hit with: whether each is on, and whether it can be put on now. */
+    beside?: { label: string; options: { action: string; label: string; is: string; on: boolean; can: boolean }[] }
+  } | null
   /** The turns left in the round, and who has still to draw (VTTER-262). A sleeved card is never among them. */
   order: TurnOrder
   /** Who the last action was aimed at (VTTER-240): the map draws a line to each this member sees a token of. */
@@ -975,7 +1088,8 @@ export interface FightView {
     /** `roll`: the GM may throw the dice for whoever it waits on. */
     | { kind: 'other'; text: string; cancel: boolean; roll?: true }
     | null
-  game: { label: string; value: string }[]
+  /** `setting`: the choice made before the fight it says, by its id. */
+  game: { label: string; value: string; setting?: string }[]
   /** Only the GM: values to set by hand, and conditions. */
   byHand: { game: string; label: string; value: boolean | string | number | null }[]
   conditions: string[]
@@ -1034,6 +1148,8 @@ export function fightView(rules: FightRules, fight: Fight, viewer: Viewer, field
   const view = cardView(engine, s, seen)
   const busy = fight.pending !== undefined || s.over !== null
   const play = cards.plays.at(-1)
+  const spends = s.over || s.turn.active === null || !mine(s.turn.active) ? undefined : spendsOf(rules, engine, s)
+  const moves = s.turn.active === null ? undefined : moveOf(rules, fight, s.turn.active)
 
   const shown = (e: Entity) => (def.show[e.table] ?? []).filter((r) => (viewer.gm || !r.gmOnly) && (!r.when || holds(engine, s, r.when))).map((r) => {
     const v = read(engine, s, space, e.id, r.value)
@@ -1089,7 +1205,8 @@ export function fightView(rules: FightRules, fight: Fight, viewer: Viewer, field
       })
       canView.endRound = viewer.gm && can(() => endRound(engine, s, space, noDice))
     }
-    canView.endTurn = s.turn.active !== null && mine(s.turn.active)
+    // Where turns end by themselves, only one with nothing to spend is passed by hand.
+    canView.endTurn = s.turn.active !== null && mine(s.turn.active) && !spends?.some((x) => x.usable)
     for (const e of s.entities) {
       if (!e.inPlay || !mine(e.id)) continue
       for (const o of offers(engine, s, space, e.id)) {
@@ -1099,7 +1216,7 @@ export function fightView(rules: FightRules, fight: Fight, viewer: Viewer, field
         if (!viewer.gm && def.gmActions?.includes(o.action)) continue
         canView.actions.push({
           entity: e.id, action: o.action, label: label(o.action), ...(o.row !== undefined ? { row: o.row } : {}),
-          many: action.many !== undefined, anyTime, ...aimView(rules, engine, s, field, e.id, o),
+          many: action.many !== undefined, anyTime, ...costView(def, engine, s, e, o), ...aimView(rules, engine, s, field, e.id, o),
         })
       }
     }
@@ -1159,6 +1276,15 @@ export function fightView(rules: FightRules, fight: Fight, viewer: Viewer, field
     }
   }
 
+  const extra = spends && turnRule(rules, s, s.turn.active)?.beside
+  const beside = extra && {
+    label: extra.label,
+    options: extra.options.map((o) => ({
+      action: o.action, label: o.label, is: o.is, on: read(engine, s, space, s.turn.active!, extra.value) === o.is,
+      can: canView.actions.some((a) => a.entity === s.turn.active && a.action === o.action),
+    })),
+  }
+
   // What a player's log tells of a change: only the values the GameSet shows or the live table follows.
   const told = new Set([
     ...Object.values(def.show).flat().filter((r) => !r.gmOnly).map((r) => r.value),
@@ -1168,7 +1294,7 @@ export function fightView(rules: FightRules, fight: Fight, viewer: Viewer, field
   const gameValue = (g: string) => (Object.hasOwn(s.game, g) ? s.game[g]! : (gameDecl(engine, g)?.default ?? null) as Value)
   const game = [
     ...def.table.map((t) => ({ label: label(t.live), value: String(gameValue(t.game)) })),
-    ...def.setup.map((x) => ({ label: x.label, value: x.options[String(gameValue(x.game))] ?? String(gameValue(x.game)) })),
+    ...def.setup.map((x) => ({ setting: x.game, label: x.label, value: x.options[String(gameValue(x.game))] ?? String(gameValue(x.game)) })),
   ]
 
   const rollView = (entry: LogEntry, n: number): RollView[] => {
@@ -1188,7 +1314,8 @@ export function fightView(rules: FightRules, fight: Fight, viewer: Viewer, field
     over: s.over ? { winner: s.over.winner, text: s.over.winner ? def.labels.won[s.over.winner] ?? label(s.over.winner) : 'Nobody is left standing' } : null,
     sides: def.sides,
     entities, hands, playing, ...(fight.aimed ? { aimed: { entity: fight.aimed.entity, targets: [...fight.aimed.targets] } } : {}),
-    ...(field ? { grid: { width: field.grid.width, height: field.grid.height } } : {}), active: s.turn.active, order: turnOrder(engine, s, space, seen), can: canView, waiting, game,
+    ...(field ? { grid: { width: field.grid.width, height: field.grid.height } } : {}), active: s.turn.active,
+    turn: spends ? { entity: s.turn.active!, spends, ...(moves === undefined ? {} : { move: moves }), ...(beside ? { beside } : {}) } : null, order: turnOrder(engine, s, space, seen), can: canView, waiting, game,
     byHand: viewer.gm ? def.byHand.map((b) => ({ game: b.game, label: b.label, value: gameValue(b.game) as boolean | string | number | null })) : [],
     conditions: viewer.gm ? Object.keys(engine.conditions).sort() : [],
     correct: !viewer.gm ? [] : s.entities.flatMap((e) => (def.correct?.[e.table] ?? []).map((r) => ({
@@ -1207,6 +1334,20 @@ export function fightView(rules: FightRules, fight: Fight, viewer: Viewer, field
     sleeves: engine.cards?.sleeves ?? 0,
     labels: def.labels,
   }
+}
+
+/** What an action costs and does, in words. */
+function costView(def: CombatDef, engine: Engine, s: BattleState, e: Entity, o: Offer): Pick<ActionView, 'cost' | 'spends' | 'about' | 'now'> {
+  const pays = costs(engine, s, space, e.id, o)
+  const { spend = [], also = [], waitFor = [] } = def.turns?.[e.table] ?? {}
+  const named = (id: string) => [...spend, ...also].find((x) => x.value === id)?.label
+  const other = (id: string) => def.show[e.table]?.find((x) => x.value === id)?.label ?? label(id)
+  const cost = pays.map(([id, n]) => { const own = named(id); return own === undefined ? `${n} ${other(id)}` : n === 1 ? own : `${n} × ${own}` }).join(', ')
+  const spends = pays.map(([id]) => id).filter((id) => spend.some((x) => x.value === id))
+  const action = engine.actions[o.action]!
+  // Only what always holds: a note with a condition or a number in it is what a roll came to.
+  const note = action.steps?.find((x) => x.do === 'note' && x.when === undefined && typeof x.text === 'string' && !x.text.includes('{'))?.text
+  return { ...(cost ? { cost } : {}), ...(spends.length ? { spends } : {}), ...(typeof note === 'string' ? { about: note } : {}), ...(waitFor.includes(o.action) && s.turn.active === e.id ? { now: true as const } : {}) }
 }
 
 /** Who an action may be aimed at from where whoever acts stands, and what the map needs to show it. */

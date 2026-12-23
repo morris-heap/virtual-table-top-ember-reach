@@ -429,7 +429,7 @@ function nextMove(view: Record<string, any>): unknown | undefined {
   if (can.draw.length) return { do: 'draw', hand: can.draw[0] }
   if (can.play.length) return { do: 'play', hand: can.play[0].hand, card: can.play[0].card }
   if (can.begin.length) return { do: 'begin', entity: can.begin[0] }
-  if (view.active && can.endTurn) {
+  if (view.turn) {
     const attack = can.actions.find((a: any) => a.entity === view.active && !a.anyTime && a.targets?.length && /attack/.test(a.action) && !/spark|all-in|land/.test(a.action))
     return attack ? { do: 'act', entity: attack.entity, action: attack.action, target: attack.targets[0] } : { do: 'endTurn' }
   }
@@ -524,7 +524,7 @@ describe('dice thrown by hand (VTTER-301)', () => {
         : gm.can.begin.length ? [GM, { do: 'begin', entity: gm.can.begin[0] }]
         : gm.can.play.length ? [GM, { do: 'play', hand: gm.can.play[0].hand, card: gm.can.play[0].card }]
         : gm.can.finish ? [GM, { do: 'finish' }]
-        : gm.can.endTurn ? [GM, { do: 'endTurn' }] : [GM, { do: 'endRound' }]
+        : gm.active ? [GM, { do: 'endTurn' }] : [GM, { do: 'endRound' }]
       sent = change as typeof sent
       const r = await w.fight(who as string, change)
       expect(r.status, `${JSON.stringify(change)}: ${r.text}`).toBe(200)

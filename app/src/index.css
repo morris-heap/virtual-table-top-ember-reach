@@ -1196,3 +1196,56 @@ main.table .account { flex-wrap: nowrap; }
 .ts-phone .stacks { flex: 1; }
 .ts-phone .stack-row { justify-content: space-around; }
 @media (prefers-reduced-motion: reduce) { .sleeve .card, .fan li { transition: none; } }
+
+/* Your turn (VTTER-311): what is left to spend along the bottom, and what you can do to whoever you tap, over the map. */
+.turn-now { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 10px 14px; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); }
+.turn-now:empty { display: none; }
+.turn-now > .notice { flex: 1 1 100%; }
+.turn-hint { margin: 0; }
+.turn-hint b { color: var(--accent); }
+.turn-pips { display: flex; gap: 8px; }
+.turn-pip { min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 6px 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); }
+.turn-pip .dot { width: 10px; height: 10px; border-radius: 999px; background: var(--good); }
+.turn-pip.spent { text-decoration: line-through; }
+.turn-pip.spent .dot { background: none; border: 2px solid var(--muted); }
+.turn-holds { margin-left: auto; min-height: 44px; display: flex; align-items: center; gap: 12px; padding: 2px 10px; border: 1px solid var(--border); border-radius: 10px; background: none; }
+.turn-holds .peek-cards .card { height: 34px; }
+.ts-phone .turn-now { padding: 8px; gap: 8px; }
+.ts-phone .turn-hint { flex: 1; font-size: .92rem; }
+.ts-phone .turn-options { padding: 4px 12px; font-size: .92rem; }
+.ts-phone .turn-pips { order: 1; flex: 1 1 100%; }
+.ts-phone .turn-pip { flex: 1; padding: 6px 4px; }
+.ts-side .turn-now { padding: 4px 8px; }
+.ts-side .turn-hint .muted { display: none; }
+.turn-now + .ts-peek, .turn-now ~ .ts-peek { margin-top: 4px; }
+.turn-sheet { position: absolute; z-index: 7; left: 0; right: 0; bottom: 0; max-height: 58vh; max-height: 58dvh; overflow: auto; overscroll-behavior: contain; display: grid; gap: 10px; padding: 14px; background: var(--panel); border: 1px solid var(--border); border-radius: 18px; box-shadow: 0 -6px 18px rgba(0, 0, 0, .3); }
+.turn-sheet:focus { outline: none; }
+.ts-wide .turn-sheet { left: auto; width: 380px; bottom: calc(100% + 8px); }
+.ts-wide .turn-sheet.beside { position: fixed; bottom: auto; right: auto; max-height: calc(100vh - 16px); }
+.turn-sheet p { margin: 0; }
+.turn-sheet [role="group"]:not(.fight-buttons, .turn-beside) { display: grid; gap: 6px; }
+.turn-sheet .chip { min-height: 44px; }
+.turn-sheet-head { display: flex; align-items: center; gap: 12px; }
+.turn-sheet-head > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.turn-sheet-head p:empty { display: none; }
+.turn-sheet-head .turn-face, .turn-sheet-head .cast-face { flex: none; width: 44px; height: 44px; font-size: .95rem; }
+.turn-close { flex: none; width: 44px; height: 44px; border: 0; background: none; font-size: 1.6rem; line-height: 1; }
+.turn-option { width: 100%; min-height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg); text-align: left; }
+.turn-option > span:first-child { display: grid; min-width: 0; }
+.turn-option small { opacity: .85; }
+.turn-option.main { border-color: var(--accent); background: var(--accent); color: #1d120c; }
+.turn-cost { flex: none; max-width: 45%; font-size: .85rem; text-align: right; }
+.turn-beside { display: flex; align-items: center; gap: 8px; }
+.turn-beside > .muted { flex: 1; }
+.beside-option { min-width: 48px; height: 48px; display: grid; place-items: center; border: 2px solid var(--border); border-radius: 12px; background: var(--bg); }
+.beside-option.on { border-color: var(--accent); opacity: 1; }
+.beside-option .discs i { width: 26px; height: 26px; }
+/* The list of tokens gives up its place on a small screen, so who the sheet is about stays in sight. */
+:is(.ts-side, .ts-phone):has(.turn-sheet) .stage-pieces { display: none; }
+.turn-hand { min-height: 44px; justify-self: start; }
+.turn-any-time summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; }
+/* One slim row across the top of a phone: who goes when, then the round. */
+.ts-phone .fight-bar { flex-direction: row; align-items: center; gap: 8px; }
+.ts-phone .turn-strip { flex: 1 1 0; }
+.ts-phone .fight-now { order: 1; flex: 0 1 auto; max-width: 45%; flex-direction: column; align-items: flex-end; gap: 0; overflow: hidden; }
+.ts-phone .fight-now > * { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }

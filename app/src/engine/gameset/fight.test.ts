@@ -210,9 +210,11 @@ function playOut(start: Fight, seed: number, limit = 3000, byHand?: true): { fig
       else if (view.can.draw.length) request = { do: 'draw', hand: view.can.draw[0]! }
       else if (view.can.play.length) request = { do: 'play', hand: view.can.play[0]!.hand, card: view.can.play[0]!.card }
       else if (view.can.begin.length) request = { do: 'begin', entity: view.can.begin[0]!, byHand }
-      else if (view.active && view.can.endTurn) {
+      else if (view.turn) {
         const attack = view.can.actions.find((a) => a.entity === view.active && !a.anyTime && a.targets?.length && /attack/.test(a.action) && !/spark|all-in|land/.test(a.action))
-        request = attack ? { do: 'act', entity: attack.entity, action: attack.action, target: attack.targets![0]!, byHand } : { do: 'endTurn' }
+        const left = view.turn.spends.find((x) => x.usable)
+        request = attack ? { do: 'act', entity: attack.entity, action: attack.action, target: attack.targets![0]!, byHand }
+          : left ? { do: 'skip', property: left.id } : { do: 'endTurn' }
       } else if (view.can.finish) request = { do: 'finish' }
       else if (view.can.endRound) request = { do: 'endRound' }
       if (!request) continue

@@ -55,6 +55,10 @@ seeing only what is theirs to see: never a foe's hand, a foe's numbers or a targ
   sees it.
 - **Some actions are the GM's alone** (`gmActions` in `combat.json`, VTTER-281): a player isn't offered them, and gets a
   403 for asking. Emberreach's are the crew all in and the loot.
+- **A turn ends when it is spent** (`turns` in `combat.json`, VTTER-310). After each request the engine asks whether anything the turn has can
+  still be used, and if not ends it and puts the card away in the same change. `skip` gives up one thing. The view's `turn` says what is left, and
+  goes only to whoever may take the turn. A player's token move in a fight takes the action the GameSet names for it, and both are saved
+  together or not at all (VTTER-307).
 - **Every member's view is built field by field** (`fightView`). A player never gets:
   - a foe's hand (it shows face down, as a count), or a sleeved card that isn't theirs. The GM isn't sent a player's either (VTTER-264);
   - a foe's values the GameSet marks `gmOnly` (Emberreach: Grit, Defense and phase, so foe Grit is the GM's alone);

@@ -47,6 +47,9 @@ import StageImage from './StageImage.tsx'
 import StageDice, { type DiceInHand } from './StageDice.tsx'
 import TableDice from './TableDice.tsx'
 import TableScreen, { type GoTo } from './TableScreen.tsx'
+import TurnStrip, { type Anchor, TurnSheet, type TurnSheetFor } from './TurnStrip.tsx'
+import { stripOf } from './engine/turnOptions.ts'
+import { tokensDefinition } from '../../api/src/tokens.ts'
 import { PotPeek, PotStack, TokenPeek, TokenStacks } from './TokenStacks.tsx'
 import { Allies, RestPrompt, SheetRests } from './Rests.tsx'
 import TableLog from './TableLog.tsx'
@@ -243,7 +246,10 @@ export function PlayView({ game, table, maps, onChange }: {
   const fighting = Object.values(seenFight?.tokens ?? {}).join('\n')
   // An action is aimed from the moves along the bottom or on the map (VTTER-240). Everyone sees who the last one was aimed at.
   const throwsOwn = byHand && diceMotion
-  const aiming = useAim(fight ?? null, held, sender(held, throwsOwn))
+  const sendMove = sender(held, throwsOwn)
+  const aiming = useAim(fight ?? null, held, sendMove)
+  const holds = table.live && tokensDefinition(table.live.gameSet)
+  const handLabel = `Your ${[has.tokens && holds && holds.prop.label.toLowerCase(), 'cards'].filter(Boolean).join(' and ')}`
   const live = seen.table.live
   const aim = asPlayer || !live?.pieces ? undefined : mapAim(fight ?? null, aiming, pieceRulesOf(live.gameSet)?.ranges ?? [], live.pieces)
   const line = seenFight ? aimedTokens(seenFight).join('\n') : ''
@@ -251,8 +257,33 @@ export function PlayView({ game, table, maps, onChange }: {
     acting: acting ? acting.split('\n') : [], fighting: fighting ? fighting.split('\n') : [], lit, onPicked: setPickedToken,
     aimed: line ? line.split('\n') : [],
   }), [acting, fighting, lit, line, setPickedToken])
-  const facing = asPlayer ? undefined : mapAgainst(fight ?? null, aiming, pickedToken)
-  const turn: TurnLights = { ...lights, ...(aim ? { aim } : {}), ...(facing ? { against: facing } : {}) }
+  // Your turn, along the bottom, and what opens over the map for whoever you tap (VTTER-311).
+  const [sheetFor, setSheetFor] = useState<TurnSheetFor | null>(null)
+  const [closed, setClosed] = useState<string | null>(null)
+  const [release, setRelease] = useState(0)
+  const [cover, setCover] = useState<HTMLElement | null>(null)
+  const [anchor, setAnchor] = useState<Anchor | null>(null)
+  const strip = asPlayer || status !== 'running' ? null : stripOf(fight)
+  const taking = strip === 'turn' ? fight!.turn! : null
+  const [takenBy, setTakenBy] = useState(taking?.entity)
+  const letGo = () => { setSheetFor(null); setClosed(null); setAnchor(null); setPickedToken(null); setRelease(n => n + 1) }
+  if (taking?.entity !== takenBy) {
+    setTakenBy(taking?.entity)
+    letGo()
+  }
+  if (closed !== null && closed !== pickedToken) setClosed(null)
+  const tokens = fight?.tokens ?? {}
+  const pickedFighter = pickedToken !== null && pickedToken !== closed ? Object.keys(tokens).find(id => tokens[id] === pickedToken) : undefined
+  const about: TurnSheetFor | null = !taking || fight!.waiting || aiming.action ? null : sheetFor ?? (pickedFighter === undefined ? null : { fighter: pickedFighter })
+  // The GM keeps hold of the token, to mark it or move it.
+  const closeSheet = () => { if (isGm && pickedToken !== null && !sheetFor) setClosed(pickedToken); else letGo() }
+  const openSheet = (next: TurnSheetFor) => { letGo(); setSheetFor(next) }
+  const spot = about && 'fighter' in about ? { tokens: [taking!.entity, about.fighter].flatMap(id => tokens[id] ?? []), lid: small ? cover : null, ...(small ? {} : { onAt: setAnchor }) } : undefined
+  const facing = asPlayer || taking ? undefined : mapAgainst(fight ?? null, aiming, pickedToken)
+  const turn: TurnLights = {
+    ...lights, ...(aim ? { aim } : {}), ...(facing ? { against: facing } : {}),
+    ...(taking ? { taking: { token: tokens[taking.entity], open: about !== null, release, ...(spot ? { spot } : {}) } } : {}),
+  }
   // Enemies the GM is about to put on the map (VTTER-305): the next tap says where. A map taken down ends it.
   const [toPlace, setToPlace] = useState<{ what: Placing; n: number } | null>(null)
   if (toPlace && !table.live?.enemies) setToPlace(null)
@@ -288,7 +319,7 @@ export function PlayView({ game, table, maps, onChange }: {
         {running && !asPlayer && !hand && !prompt && !calls?.helps.length && <RestPrompt view={running} own={own} busy={table.busy} change={table.change} />}
       </Stage>}
       beside={othersOn && rows.length > 0 ? others : undefined}
-      clearStage={hand?.key ?? (placing ? `placing ${toPlace!.n}` : prompt ? `asked ${prompt.n}` : calls?.helps[0] ? `help ${calls.helps[0].n}` : restFor !== undefined ? `rest ${restFor}` : aim?.whole ? `aim ${aiming.action!.action}` : undefined)}
+      clearStage={hand?.key ?? (placing ? `placing ${toPlace!.n}` : prompt ? `asked ${prompt.n}` : calls?.helps[0] ? `help ${calls.helps[0].n}` : restFor !== undefined ? `rest ${restFor}` : about ? `turn ${JSON.stringify(about)}` : aim?.whole ? `aim ${aiming.action!.action}` : undefined)}
       unread={unread}
       panels={{
         sheet: open => <><PlaySheet game={game} table={table} open={open} who={who} onWho={setWho} faces={faces} running={!!running} byHand={byHand && diceMotion} onRoll={rollCheck} />{running && <SheetRests view={running} own={own} busy={table.busy} change={table.change} />}<MyCharacter game={game} onChange={onChange} /></>,
@@ -338,10 +369,27 @@ export function PlayView({ game, table, maps, onChange }: {
         content: (
           <>
             <Hand view={fight ?? null} table={held} own={own}>{has.tokens && <TokenStacks game={game} table={table} />}{has.pot && <PotStack game={game} table={table} />}</Hand>
-            {fight && <FightMoves view={fight} table={held} byHand={throwsOwn} aim={aiming} />}
+            {fight && !taking && <FightMoves view={fight} table={held} byHand={throwsOwn} aim={aiming} listed={!(small && strip)} />}
           </>
         ),
       } : undefined}
+      strip={fight && (taking || (small && strip)) ? openHand => (
+        <>
+          <TurnStrip
+            view={fight} busy={held.busy} send={sendMove} own={own} aiming={aiming} aimsOnMap={!!aim?.whole} onMap={taking !== null && tokens[taking.entity] !== undefined}
+            onOpen={openSheet} onHand={openHand}
+            peek={small ? undefined : <HandPeek view={fight} own={own} tag={false}>{has.tokens && <TokenPeek game={game} table={table} />}{has.pot && <PotPeek table={table} />}</HandPeek>}
+          />
+          {about && (
+            <TurnSheet
+              view={fight} live={table.live!} about={about} busy={held.busy} send={sendMove} own={own} aiming={aiming} portraits={portraits}
+              anchor={!small && 'fighter' in about && anchor ? anchor : undefined} onCover={setCover} onOpen={openSheet} onClose={closeSheet} onDone={letGo}
+              hand={{ label: handLabel, open: () => { letGo(); openHand() } }}
+            />
+          )}
+        </>
+      ) : undefined}
+      tuck={taking !== null}
     />
   )
 }
