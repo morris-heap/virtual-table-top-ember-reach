@@ -68,7 +68,7 @@ new field added to one without a decision about who sees it, is a finding.
 | Adventure in a Game | `playerViewOfAdventure` | A scene's title or any of its text (read-aloud included), secrets, hooks |
 | Map | `playerViewOfMap` | GM-only or Hidden objects and what sits on them, Entities that can fight, `note` |
 | Tokens on the stage | `live-pieces.ts` | An Entity the GM hasn't shown, or any link to one |
-| Live table | `live.ts`, `/games/:id/live` | The scene's name, an entry's `memberId` or `start` |
+| Live table | `live.ts`, `/games/:id/live` | The scene's name, an entry's `memberId`, `start` or `entered` |
 | Dice thrown freely | `throwsView` | Who by (`by`), the GM's throw before they show it |
 | Fight | `fightViewFor` | A foe's cards or GM-only values, a target number or margin, someone else's question, `owners`, a request's `by` |
 | Table log | `toLogView` | `from`, a hidden message's text, a `gmOnly` entry, a scene or anything GM-only |

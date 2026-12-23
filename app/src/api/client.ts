@@ -6,7 +6,7 @@ import { currentUser, getAccessToken } from '../auth/session.ts'
 import { ApiError, request } from './request.ts'
 import type { MapDoc, MapList, StageDoc } from '../engine/mapModel.ts'
 import type {
-  Adventure, AdventureDraft, AdventureSummary, BuiltInAdventure, BuiltInSummary, ChatMessage, ChatPage, EndResult, FriendLists, Game, GameDraft, GameSummary, LiveChange, LiveView, LogEntry, LogPage,
+  Adventure, AdventureDraft, AdventureRef, AdventureSummary, TableStep, BuiltInAdventure, BuiltInSummary, ChatMessage, ChatPage, EndResult, FriendLists, Game, GameDraft, GameSummary, LiveChange, LiveView, LogEntry, LogPage,
   FriendMythos, FriendSaga, Mythos, MythosDraft, MythosSummary, Person, Profile, PublicGamePage, Saga, SagaDraft, SagaSummary, TablePortraits,
 } from './types.ts'
 
@@ -145,6 +145,11 @@ export const gamesApi = {
    * written to its sheet, and the table starts fresh. 403 for anyone but the GM, 409 when stale.
    */
   endAdventure: (id: string, rev: number) => call<EndResult>('POST', `/games/${id}/live/end`, { rev }),
+  /** GM only (VTTER-230): start the adventure, end or start a session, or choose the next adventure. Numbered like every change. */
+  play: (id: string, step: TableStep, rev: number, adventure?: AdventureRef) =>
+    call<LiveView>('POST', `/games/${id}/live/${step}`, { rev, ...(adventure && { adventure }) }),
+  /** GM only: what comes next in each of your Sagas that has this Game's adventure. */
+  upNext: (id: string) => call<{ sagas: { saga: string; adventure: AdventureRef; title: string }[] }>('GET', `/games/${id}/live/next`),
   /** The table log (VTTER-88): the newest page, or the page before an entry id. */
   log: (id: string, before?: string) => call<LogPage>('GET', `/games/${id}/log${before ? `?before=${encodeURIComponent(before)}` : ''}`),
   say: (id: string, text: string) => call<LogEntry>('POST', `/games/${id}/log`, { text }),

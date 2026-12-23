@@ -6,6 +6,7 @@ import characterData from '../../data/character.json'
 import pregens from '../../data/pregens.json'
 import { gameSettingsOf } from '../src/game-settings.ts'
 import type { GameRecord } from '../src/game.ts'
+import { playing } from './playing.ts'
 import { handle, type CharacterStore, type Deps, type GameStore, type LiveStore, type LogStore, type ProfileStore } from '../src/handler.ts'
 import type { LiveState } from '../src/live.ts'
 import { settlePot } from '../src/fight.ts'
@@ -67,7 +68,7 @@ function world(seed = 1, { four = false } = {}) {
   } as unknown as GameStore
   const states = new Map<string, LiveState>()
   const liveStore: LiveStore = {
-    get: async (gm, id) => structuredClone(states.get(`${gm}/${id}`) ?? null),
+    get: async (gm, id) => structuredClone(states.get(`${gm}/${id}`) ?? playing()),
     save: async (gm, id, state) => {
       if ((states.get(`${gm}/${id}`)?.rev ?? 0) !== state.rev - 1) return false
       states.set(`${gm}/${id}`, structuredClone(state))

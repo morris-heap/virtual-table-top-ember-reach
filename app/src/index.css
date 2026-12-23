@@ -867,6 +867,13 @@ main.table .account { flex-wrap: nowrap; }
 .ts-dice .dice-picker { grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); }
 .ts-dice .dice-result { flex-wrap: wrap; }
 
+/* Where the adventure is, and the GM's next step (VTTER-230). A form in it scrolls rather than push the stage away. */
+.play-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 8px 12px; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; max-height: 50vh; overflow: auto; }
+.play-bar p { margin: 0; }
+.play-bar + .fight-bar { margin-top: 8px; }
+.play-form { flex: 1 0 100%; display: grid; gap: 8px; }
+.play-party { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 4px 20px; }
+.play-controls { display: grid; gap: 8px; justify-items: start; margin: 8px 0; }
 .fight-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 20px; padding: 8px 12px; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; }
 .ts-hand h3 { margin: 0; font-size: .95rem; }
 .ts-hand > .fight { flex: 1 1 0; min-width: 0; max-width: 34%; max-height: calc(30vh - 26px); overflow: auto; align-content: start; }

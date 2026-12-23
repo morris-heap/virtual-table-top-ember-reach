@@ -1,0 +1,93 @@
+- main:
+  - button "Emberreach home": Emberreach
+  - button "Robin Hart"
+  - paragraph: Emberreach · v0.30
+  - heading "Quick Picks" [level=1]
+  - paragraph: Toss a coin, throw a hand, draw straws or cards, or spin a wheel.
+  - paragraph:
+    - text: "Trying something new:"
+    - link "Fissionbreak":
+      - /url: /slice/fissionbreak
+    - text: ", a mech battle whose rules run from its GameSet's tables."
+  - paragraph:
+    - text: "Trying something new:"
+    - link "Emberreach":
+      - /url: /slice/emberreach
+    - text: ", the Pocketwarden fight, run from its GameSet's tables."
+  - tablist "Roller mode":
+    - tab "Test"
+    - tab "Dice tray"
+    - tab "Quick picks" [selected]
+  - tabpanel "Quick picks":
+    - region "Coin toss":
+      - heading "Coin toss" [level=2]
+      - status "Coin result":
+        - paragraph: Call it, then toss.
+      - button "Toss the coin"
+    - region "Rock paper scissors":
+      - heading "Rock paper scissors" [level=2]
+      - status "Hands result":
+        - paragraph: Pick a hand. The app throws one at random.
+      - group "Your hand":
+        - button "Rock"
+        - button "Paper"
+        - button "Scissors"
+    - region "Straws or lots":
+      - heading "Straws or lots" [level=2]
+      - text: People
+      - button "Decrease People": −
+      - status: "4"
+      - button "Increase People": +
+      - text: Short straws
+      - button "Decrease Short straws" [disabled]: −
+      - status: "1"
+      - button "Increase Short straws": +
+      - list:
+        - listitem:
+          - textbox "Name of person 1":
+            - /placeholder: Person 1
+        - listitem:
+          - textbox "Name of person 2":
+            - /placeholder: Person 2
+        - listitem:
+          - textbox "Name of person 3":
+            - /placeholder: Person 3
+        - listitem:
+          - textbox "Name of person 4":
+            - /placeholder: Person 4
+      - status "Straws result":
+        - paragraph: Names are optional. Everyone is as likely to draw short.
+      - button "Draw straws"
+    - region "Draw cards":
+      - heading "Draw cards" [level=2]
+      - group "Deck":
+        - button "52 cards" [pressed]
+        - button "54, with jokers"
+        - button "Your own"
+      - status "Cards result":
+        - paragraph: 52 cards left. Drawn cards stay out until you shuffle.
+      - text: Cards to draw
+      - button "Decrease Cards to draw" [disabled]: −
+      - status: "1"
+      - button "Increase Cards to draw": +
+      - button "Shuffle"
+      - button "Draw a card"
+    - region "Roulette wheel":
+      - heading "Roulette wheel" [level=2]
+      - group "Wheel":
+        - button "One zero" [pressed]
+        - button "Two zeros"
+      - status "Roulette result":
+        - paragraph: Every number is as likely as the next.
+      - button "Spin the roulette wheel"
+    - region "Spinner wheel":
+      - heading "Spinner wheel" [level=2]
+      - text: Slots, one per line
+      - textbox "Slots, one per line 2 to 40. Repeat a line to make it more likely. Saved on this device only."
+      - text: 2 to 40. Repeat a line to make it more likely. Saved on this device only.
+      - status "Spinner result":
+        - paragraph: Write at least 2 slots to spin.
+      - button "Spin the spinner" [disabled]
+  - text: First iteration of the Emberreach companion ·
+  - link "GitHub":
+    - /url: https://github.com/morris-heap/virtual-table-top-ember-reach

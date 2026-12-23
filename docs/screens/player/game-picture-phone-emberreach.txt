@@ -12,4 +12,4 @@
     - button "Chat"
     - button "Dice"
     - button "Table"
-  - 'button "Chips: 0 Dread: none"'
+  - 'button "Chips: 3 Dread: 1 white"'

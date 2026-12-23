@@ -1,0 +1,58 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+    - text: Emberreach
+  - navigation "Main":
+    - link "Home":
+      - /url: /
+    - link "Characters":
+      - /url: /characters
+    - link "Adventures":
+      - /url: /adventures
+    - link "Friends New messages":
+      - /url: /friends
+      - text: Friends
+      - img "New messages"
+  - heading "New Game (Emberreach)" [level=1]
+  - link "Game settings":
+    - /url: /games/00000000-0000-4000-8000-000000000008/settings
+  - button "Morgan Vale"
+  - region "Adventure progress":
+    - status: The adventure hasn't started.
+    - group "Start the adventure":
+      - list:
+        - listitem: Robin Hart Bram Ashguard
+      - paragraph: Each character starts from its sheet, the first scene opens and the first session begins.
+      - button "Start"
+      - button "Cancel"
+  - region "Stage":
+    - combobox "On the stage":
+      - option "Nothing" [selected]
+      - 'option "Map: The first map"'
+    - paragraph: Nothing is on the stage.
+  - group "Sheet":
+    - region "Your character":
+      - heading "Your character" [level=2]
+      - text: Bring a character to this Game
+      - combobox "Bring a character to this Game Only you can change this. The rest of the table sees it read-only.":
+        - option "No character" [selected]
+        - option "Tally Brasswick — level 1 Hollowborn Rifter"
+      - text: Only you can change this. The rest of the table sees it read-only.
+  - group "Panels":
+    - button "Chat" [expanded]
+    - button "Dice"
+    - button "Table"
+  - group "Chat":
+    - region "Table log":
+      - heading "Table log" [level=2]
+      - log:
+        - paragraph: Nothing yet. Say hello to the table.
+        - list
+      - textbox "Message to the table":
+        - /placeholder: Message the table
+      - button "Send" [disabled]
+  - group "Dread":
+    - text: Dread
+    - 'button "White: 0" [disabled]'
+    - 'button "Red: 0" [disabled]'
+    - 'button "Blue: 0" [disabled]'

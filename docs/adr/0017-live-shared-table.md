@@ -108,7 +108,7 @@ Game writes nothing back. No new IAM action: the write-back is a `GetItem` and a
 
 A spent Oath, Oathbreaks, a Spark's stage, the Grudge and Bad Blood are table state now, but they are written back only once
 the hero record has a field for each (VTTER-181, VTTER-186, VTTER-193; [decision 2026-12-08](../decisions/2026-12-08-write-back-v0-28.md)).
-Picking the next adventure, sessions and history are VTTER-230.
+Picking the next adventure, sessions and history came with VTTER-230 (amendment below).
 
 ## Amendment 2026-12-19: token actions (VTTER-217)
 
@@ -133,6 +133,25 @@ change it**. The item's `pot` then keeps only the tokens held apart and `used`: 
 - **A Game saved with a number** is read as tokens, the most valuable first, as far as the number and the bag go, and
   counts as already drawn. The same number gives the same tokens on every read, and the next change saves them. Nothing is
   migrated in bulk. A fight under way takes them as it takes any change made at the table.
+
+## Amendment 2026-12-22: sessions, and moving on (VTTER-230)
+
+The item gains `play`: `{ status, session, startedAt, played }`, where `status` is `new`, `running`, `paused` or `finished`
+(`api/src/play.ts`). An item saved before reads as `running` in session 1 if it has characters, and as `new` if not.
+
+- **The steps are routes:** `POST /games/:id/live/start|pause|resume|end|next`, each with `{ rev }` (`next` also names the
+  `adventure`), the GM's alone, numbered and nudged like every change. One that doesn't fit the status is a 400. `start` and
+  `resume` begin a session and run the GameSet's `session` token action, which a change may no longer ask for.
+- **`next` writes the Game, then the table.** If the second write loses a race, the Game is still between adventures and the GM
+  picks again. `GET /games/:id/live/next` gives the GM what follows this adventure in their own Sagas.
+- **The lock is in the API** (`lockedReason`): unless a session is running, a player's change is a 403, except free dice. The
+  GM may correct a paused table but not act in a fight, and may only set up the stage before the start and after the end.
+- **`entered`** on a character's entry is the change number it came in at. It is part of the write-back key, so one who leaves
+  and comes back in the same run is written back both times. Like `memberId`, it is never sent.
+- **Fixed:** the store now keeps `throws` ([ADR 0023](0023-dice-thrown-at-the-table.md)). It dropped them before, so other
+  pages never got the dice to play.
+
+[Decision](../decisions/2026-12-22-sessions-and-pausing.md).
 
 ## Alternatives considered
 

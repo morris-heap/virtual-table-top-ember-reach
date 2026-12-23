@@ -54,7 +54,10 @@ through GitHub OIDC (role `emberreach-github-deploy`, environment `aws`).
   pointer; a character's owner or the GM sets that character (and takes its token actions), only the GM sets the table's values (Dread, which every member sees), takes the pot's actions (`GM_ACTIONS` in `tokens.ts`) and sets the stage (VTTER-222: the current scene and
   the map on it; only the GM's view names the scene), and a request names values, never a result.
   `POST /games/:id/live/end` (GM only, VTTER-229) writes each character back as changes, once per `<gameId>#<runId>` key kept on
-  the character (`writeBacks`, never sent), and so does a member leaving; an entry's `memberId` (a Cognito id) and `start` never leave the API.
+  the character (`writeBacks`, never sent), and so does a member leaving; an entry's `memberId` (a Cognito id), `start` and `entered` never leave the API.
+  **Where the adventure is** (VTTER-230) is the item's `play` (`api/src/play.ts`): the GM's steps are `/live/start|pause|resume|end|next`,
+  and `lockedReason` refuses every other change outside a session, so **a new change kind must be placed there**. A new field on the
+  live item must also be written and read in `live-store.ts`, or it is lost without an error.
   **The table log** (VTTER-88, [ADR 0010](../docs/adr/0010-friend-chat.md)) is one item per entry (`ownerId: table#<gmId>#<gameId>`,
   `id: log#<ISO>#<hex>`, `kind: log`, `ttl`): members' messages and what `/games/:id/live` changed. `/games/:id/log` goes
   through the member pointer; only the GM hides a message, and its text then reaches only the GM. **Every member reads an

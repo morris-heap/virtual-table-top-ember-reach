@@ -49,6 +49,17 @@ export interface SagaSummary {
   updatedAt: string
 }
 
+/** A Saga as a Game reads it to find what comes next (VTTER-230). */
+export type SagaOrder = Pick<SagaRecord, 'title' | 'gameSet' | 'adventures'>
+
+/** The adventures after this one in each Saga that has it, in the author's order. */
+export const afterInSagas = (sagas: SagaOrder[], now: AdventureRef, gameSet: string) => sagas
+  .filter(s => s.gameSet === gameSet)
+  .flatMap(s => {
+    const at = s.adventures.findIndex(a => a.source === now.source && a.id === now.id)
+    return at < 0 ? [] : [{ saga: s.title, after: s.adventures.slice(at + 1) }]
+  })
+
 /** What an adventure in a Saga shows: its title and recommended level. */
 export interface EntryInfo {
   title: string

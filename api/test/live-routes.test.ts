@@ -1,166 +1,15 @@
 // The live table's routes (VTTER-87, ADR 0017). The numbered tests are the API tests the 2026-12-06 character live state
-// decision lists; #10 and #11 (the write-back) are tested with the end route (VTTER-229).
+// decision lists; #10 and #11 (the write-back) are tested with the end route (VTTER-229). Starting, pausing, resuming and
+// moving on are in play-routes.test.ts.
 import tokens from '../../data/gamesets/emberreach/tokens.json'
 import { describe, expect, it } from 'vitest'
 import core from '../../data/core.json'
 import creation from '../../data/creation.json'
-import type { GameRecord } from '../src/game.ts'
-import { handle, type CharacterStore, type Deps, type GameStore, type LiveStore, type LogStore, type ProfileStore } from '../src/handler.ts'
-import { maximaOf, type LiveNudge, type LiveState } from '../src/live.ts'
-import type { LogRecord } from '../src/table-log.ts'
-import type { ProfileRecord } from '../src/profile.ts'
-import { parseSheet, type CharacterRecord } from '../src/sheet.ts'
-import type { WriteBackPatch } from '../src/write-back.ts'
+import { maximaOf, type LiveState } from '../src/live.ts'
+import { ANA, ANA_CHARACTER, anaMax, BEN, BEN_CHARACTER, character, EVE, G1, G2, GM, pile, SOCKET, world } from './live-world.ts'
 
-const ORIGIN = 'https://emberreach.morris-heap.com'
-// Cognito-style ids, so a test can assert none of them ever appears in a response.
-const GM = 'sub-gm-0001'
-const ANA = 'sub-ana-0002'
-const BEN = 'sub-ben-0003'
-const EVE = 'sub-eve-0004' // never a member
-const G1 = '11111111-1111-4111-8111-111111111111'
-const G2 = '22222222-2222-4222-8222-222222222222'
-const ANA_CHARACTER = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
-const BEN_CHARACTER = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
-const SOCKET = 'wss://live.example/live'
-/** The GM's chips. */
-const pile = (white = 0, red = 0, blue = 0) => ({ white, red, blue })
-
-function character(ownerId: string, id: string, name: string, level = 1): CharacterRecord {
-  const sheet = parseSheet({ name, level, calling: 'Anchor', ancestry: 'Human', attributes: { might: 2, grace: 0, wits: 0, lore: 0, spirit: 1, presence: 0 } })
-  return { ...sheet, id, ownerId, createdAt: 'x', updatedAt: 'x' }
-}
-
-function world({ socketUrl = SOCKET as string | null } = {}) {
-  const characters = new Map<string, CharacterRecord>([
-    [`${ANA}/${ANA_CHARACTER}`, character(ANA, ANA_CHARACTER, 'Ash')],
-    [`${BEN}/${BEN_CHARACTER}`, character(BEN, BEN_CHARACTER, 'Bryn')],
-  ])
-  let characterSaves = 0
-  // The write-back (VTTER-229), like DynamoCharacterStore.writeBack: once per key, applied to the record as it is now.
-  const marks = new Map<string, string[]>()
-  const writeBacks: { ownerId: string; characterId: string; key: string }[] = []
-  const store = {
-    ping: async () => {}, list: async () => [], delete: async () => false,
-    get: async (o: string, id: string) => characters.get(`${o}/${id}`) ?? null,
-    save: async () => { characterSaves++; throw new Error('the live table never writes a character record') },
-    writeBack: async (o: string, id: string, key: string, apply: (h: CharacterRecord) => WriteBackPatch) => {
-      const rec = characters.get(`${o}/${id}`)
-      if (!rec) return 'missing'
-      const had = marks.get(`${o}/${id}`) ?? []
-      if (had.includes(key)) return 'already'
-      const p = apply(structuredClone(rec))
-      const next = { ...rec, ...p.set, lastWriteBack: p.lastWriteBack } as Record<string, unknown>
-      for (const f of p.remove) delete next[f]
-      characters.set(`${o}/${id}`, next as unknown as CharacterRecord)
-      marks.set(`${o}/${id}`, [...had, key])
-      writeBacks.push({ ownerId: o, characterId: id, key })
-      return 'written'
-    },
-  } as unknown as CharacterStore
-
-  const profiles: Record<string, ProfileRecord> = Object.fromEntries([GM, ANA, BEN, EVE].map((id, i) => [
-    id, { displayName: id.split('-')[1], gameMaster: id === GM, playerId: `EMBER-${'ABCD'[i]}AAA2`, createdAt: 'x', updatedAt: 'x' },
-  ]))
-  const profileStore = {
-    getOrCreate: async (o: string) => profiles[o], peek: async (o: string) => profiles[o] ?? null,
-    ownerOfPlayer: async (playerId: string) => Object.entries(profiles).find(([, p]) => p.playerId === playerId)?.[0] ?? null,
-  } as unknown as ProfileStore
-
-  const games = new Map<string, GameRecord>()
-  const pointers = new Map<string, string>() // `${member}/${game}` → gm
-  const chosen = new Map<string, string>() // `${member}/${game}` → characterId
-  const addGame = (id: string, members: string[]) => {
-    games.set(id, { id, ownerId: GM, name: id, adventure: { source: 'builtin', id: 'pocketwarden' }, visibility: 'private', solo: false, listed: false, memberIds: [GM, ...members], createdAt: 'x', updatedAt: 'x' } as GameRecord)
-    for (const m of [GM, ...members]) pointers.set(`${m}/${id}`, GM)
-  }
-  addGame(G1, [ANA, BEN])
-  chosen.set(`${ANA}/${G1}`, ANA_CHARACTER)
-  chosen.set(`${BEN}/${G1}`, BEN_CHARACTER)
-  const gameStore = {
-    getForMember: async (u: string, id: string) => (pointers.has(`${u}/${id}`) ? games.get(id) ?? null : null),
-    charactersOf: async (gameId: string, memberIds: string[]) =>
-      Object.fromEntries(memberIds.filter(m => chosen.has(`${m}/${gameId}`)).map(m => [m, chosen.get(`${m}/${gameId}`)!])),
-    setCharacter: async (u: string, gameId: string, characterId: string | null) => { if (characterId) chosen.set(`${u}/${gameId}`, characterId); else chosen.delete(`${u}/${gameId}`) },
-    removeMember: async (_gm: string, gameId: string, u: string) => {
-      pointers.delete(`${u}/${gameId}`)
-      chosen.delete(`${u}/${gameId}`)
-      const g = games.get(gameId)!
-      games.set(gameId, { ...g, memberIds: g.memberIds.filter(m => m !== u) })
-    },
-  } as unknown as GameStore
-
-  const states = new Map<string, LiveState>() // `${gm}/${game}`
-  const tickets: { memberId: string; gameId: string }[] = []
-  let raceOnNextSave = false
-  const liveStore: LiveStore = {
-    get: async (gm, id) => structuredClone(states.get(`${gm}/${id}`) ?? null),
-    save: async (gm, id, state) => {
-      const had = states.get(`${gm}/${id}`)
-      if (raceOnNextSave) { raceOnNextSave = false; states.set(`${gm}/${id}`, { ...state, rev: state.rev, table: { dread: pile(0, 0, 3) } }); return false }
-      if ((had?.rev ?? 0) !== state.rev - 1) return false
-      states.set(`${gm}/${id}`, structuredClone(state))
-      return true
-    },
-    issueTicket: async (memberId, gameId) => { tickets.push({ memberId, gameId }); return 'f'.repeat(32) },
-  }
-  const nudges: { gameId: string; memberIds: string[]; message: LiveNudge }[] = []
-
-  // The table log (VTTER-88), kept like DynamoLogStore: by GM and Game, ids that sort by time.
-  const logged = new Map<string, LogRecord[]>()
-  let logSeq = 0
-  let logFull = false
-  let logBroken = false
-  let logPage = 50
-  const entries = (gm: string, id: string) => logged.get(`${gm}/${id}`) ?? []
-  const append = async (gm: string, id: string, type: LogRecord['type'], from: string, author: string, text: string, gmOnly = false) => {
-    if (logBroken) throw new Error('the log is down')
-    const at = new Date(Date.UTC(2026, 11, 19, 12, 0, logSeq++)).toISOString()
-    const record = { id: `${at}#abcdef01`, type, from, author, text, createdAt: at, hidden: false, ...(gmOnly ? { gmOnly: true as const } : {}) }
-    logged.set(`${gm}/${id}`, [...entries(gm, id), record])
-    return record
-  }
-  const logStore: LogStore = {
-    list: async (gm, id, before) => {
-      const all = entries(gm, id).filter(e => !before || e.id < before)
-      return { entries: all.slice(-logPage), hasMore: all.length > logPage }
-    },
-    send: async (gm, id, from, author, text) => (logFull ? null : append(gm, id, 'message', from, author, text)),
-    add: append,
-    setHidden: async (gm, id, entryId, hidden) => {
-      const found = entries(gm, id).find(e => e.id === entryId && e.type === 'message')
-      if (!found) return null
-      found.hidden = hidden
-      return found
-    },
-  }
-
-  const deps: Deps = {
-    store, profiles: profileStore, games: gameStore, presence: { beat: async () => {}, presenceOf: async () => ({}) },
-    adventures: {} as never, maps: {} as never, friends: {} as never, chat: {} as never, portraits: {} as never,
-    live: { store: liveStore, nudge: async (gameId, memberIds, message) => { nudges.push({ gameId, memberIds, message }) }, socketUrl },
-    log: logStore,
-    allowedOrigins: [ORIGIN],
-    verifyToken: async t => (t.startsWith('token-') ? t.slice(6) : null),
-  }
-  const call = async (method: string, path: string, who: string, body?: unknown) => {
-    const res = await handle(new Request(`https://api.test${path}`, {
-      method, headers: { Origin: ORIGIN, Authorization: `Bearer token-${who}`, 'Content-Type': 'application/json' },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    }), deps)
-    const text = await res.text()
-    return { status: res.status, text, body: text ? JSON.parse(text) : null }
-  }
-  return {
-    call, games, states, tickets, nudges, characters, pointers, chosen, addGame, writeBacks, profiles,
-    characterSaves: () => characterSaves, race: () => { raceOnNextSave = true },
-    logLines: (id = G1) => entries(GM, id).map(e => e.text),
-    pageLog: (size: number) => { logPage = size }, fillLog: () => { logFull = true }, breakLog: () => { logBroken = true },
-    deps,
-  }
-}
-
-const anaMax = maximaOf(character(ANA, ANA_CHARACTER, 'Ash'))
+/** The GM starts the next session, from a table that is paused. */
+const resume = (w: ReturnType<typeof world>, rev: number, who = GM) => w.call('POST', `/games/${G1}/live/resume`, who, { rev })
 
 describe('GET /games/:id/live', () => {
   it('shows each character at the table starting from its sheet at maximum, and no Dread before the first session', async () => {
@@ -492,8 +341,7 @@ describe('POST /games/:id/live/end: the write-back (decision 2026-12-06, point 7
     await w.call('POST', `/games/${G1}/live/end`, GM, { rev: 2 })
     const after = structuredClone(w.characters.get(`${ANA}/${ANA_CHARACTER}`))
     const again = await w.call('POST', `/games/${G1}/live/end`, GM, { rev: 3 })
-    expect(again.status).toBe(200)
-    expect(again.body.characters).toEqual([])
+    expect([again.status, again.body.error]).toEqual([400, 'The adventure is over.'])
     expect(w.writeBacks).toHaveLength(2)
     expect(w.characters.get(`${ANA}/${ANA_CHARACTER}`)).toEqual(after)
   })
@@ -598,10 +446,10 @@ describe('POST /games/:id/live: tokens (VTTER-217)', () => {
   const post = (w: ReturnType<typeof world>, who: string, rev: number, tokens: object) => w.call('POST', `/games/${G1}/live`, who, { rev, tokens })
 
   it('draws for the whole table at a session start, by the GM only', async () => {
-    const w = world()
+    const w = world({ status: 'paused' })
     w.deps.live!.rng = () => 0
-    expect((await post(w, ANA, 0, { action: 'session' })).status).toBe(403)
-    const r = await post(w, GM, 0, { action: 'session' })
+    expect((await resume(w, 0, ANA)).status).toBe(403)
+    const r = await resume(w, 0)
     expect(r.status).toBe(200)
     expect(stateOf(r.body, ANA_CHARACTER).white).toBe(tokens.sessionDraw)
     expect(r.body.tokens.bag.white).toBe(tokens.bag.white - 2 * tokens.sessionDraw - 1)
@@ -624,9 +472,9 @@ describe('POST /games/:id/live: tokens (VTTER-217)', () => {
   })
 
   it('lets a player bet their own and not another’s, and shows the pot by colour', async () => {
-    const w = world()
+    const w = world({ status: 'paused' })
     w.deps.live!.rng = () => 0
-    await post(w, GM, 0, { action: 'session' })
+    await resume(w, 0)
     expect((await post(w, BEN, 1, { action: 'bet', characterId: ANA_CHARACTER, colour: 'white', result: 'lost' })).status).toBe(403)
     const r = await post(w, ANA, 1, { action: 'bet', characterId: ANA_CHARACTER, colour: 'white', result: 'lost' })
     expect(r.status).toBe(200)
@@ -640,7 +488,7 @@ describe('POST /games/:id/live: tokens (VTTER-217)', () => {
     for (const action of [
       { action: 'award' }, { action: 'award', characterId: ANA_CHARACTER }, { action: 'potGain', colour: 'white' },
       { action: 'potSpend', id: tokens.potRules.spend.items[0]!.id }, { action: 'crewAllIn', characterId: ANA_CHARACTER, result: 'won' },
-      { action: 'gamble', colour: 'white', result: 'missed', characterId: ANA_CHARACTER }, { action: 'loot' }, { action: 'session' },
+      { action: 'gamble', colour: 'white', result: 'missed', characterId: ANA_CHARACTER }, { action: 'loot' },
     ]) expect((await post(w, ANA, 1, action)).status, action.action).toBe(403)
     expect((await w.call('POST', `/games/${G1}/live`, ANA, { rev: 1, table: { dread: pile() } })).status).toBe(403)
     const seen = await w.call('GET', `/games/${G1}/live`, ANA)
@@ -661,23 +509,25 @@ describe('POST /games/:id/live: tokens (VTTER-217)', () => {
   })
 
   it('has the crew go all in once an adventure, and draws and allows it again in the next', async () => {
-    const w = world()
+    const w = world({ status: 'paused' })
     w.deps.live!.rng = () => 0
     const crew = { action: 'crewAllIn', characterId: ANA_CHARACTER, result: 'lost' }
     expect((await post(w, GM, 0, crew)).status).toBe(400)
-    await post(w, GM, 0, { action: 'session' })
+    await resume(w, 0)
     const lost = await post(w, GM, 1, crew)
     expect(lost.body.table.dread).toEqual(pile(1 + 2 * tokens.sessionDraw))
     expect(lost.body.tokens.used).toEqual(['draw', 'crewAllIn'])
     // A second session draws for the players only.
-    const again = await post(w, GM, 2, { action: 'session' })
+    await w.call('POST', `/games/${G1}/live/pause`, GM, { rev: 2 })
+    const again = await resume(w, 3)
     expect(again.body.table.dread).toEqual(lost.body.table.dread)
-    expect((await post(w, GM, 3, crew)).status).toBe(400)
+    expect((await post(w, GM, 4, crew)).status).toBe(400)
     // The end sends the GM's chips back to the bag.
-    const end = await w.call('POST', `/games/${G1}/live/end`, GM, { rev: 3 })
+    const end = await w.call('POST', `/games/${G1}/live/end`, GM, { rev: 4 })
     expect(end.body.live.table.dread).toEqual(pile())
     expect(end.body.live.tokens.used ?? []).toEqual([])
-    const next = await post(w, GM, 4, { action: 'session' })
+    await w.call('POST', `/games/${G1}/live/next`, GM, { rev: 5, adventure: { source: 'builtin', id: 'pocketwarden' } })
+    const next = await w.call('POST', `/games/${G1}/live/start`, GM, { rev: 6 })
     expect(next.body.table.dread).toEqual(pile(1))
   })
 
@@ -693,10 +543,10 @@ describe('POST /games/:id/live: tokens (VTTER-217)', () => {
     await w.call('POST', `/games/${G1}/live`, ANA, { rev: 0, character: { id: ANA_CHARACTER, set: { grit: 1 } } })
     const key = `${GM}/${G1}`
     const saved = w.states.get(key)!
-    w.states.set(key, { ...saved, table: { dread: 5 }, pot: { lost: { [ANA_CHARACTER]: { red: 1 } }, apart: 1 } } as LiveState)
+    w.states.set(key, { ...saved, table: { dread: 5 }, pot: { lost: { [ANA_CHARACTER]: { red: 1 } }, apart: 1 }, play: { ...saved.play!, status: 'paused' } } as LiveState)
     const seen = await w.call('GET', `/games/${G1}/live`, BEN)
     expect(seen.body).toMatchObject({ table: { dread: pile(0, 1, 1) }, tokens: { apart: 1, used: ['draw'] } })
-    const r = await post(w, GM, 1, { action: 'session' })
+    const r = await resume(w, 1)
     expect(r.status).toBe(200)
     expect(r.body.table.dread).toEqual(pile(0, 1, 1))
     expect(w.states.get(key)!.table.dread).toEqual(pile(0, 1, 1))
@@ -706,7 +556,9 @@ describe('POST /games/:id/live: tokens (VTTER-217)', () => {
     const w = world()
     expect((await post(w, ANA, 0, { action: 'allIn', characterId: ANA_CHARACTER, result: 'won' })).status).toBe(400)
     expect((await post(w, EVE, 0, { action: 'loot' })).status).toBe(404)
-    expect((await post(w, GM, 7, { action: 'session' })).status).toBe(409)
+    expect((await post(w, GM, 7, { action: 'loot' })).status).toBe(409)
+    // A session starts only by starting the adventure or resuming it, so nobody can draw twice.
+    expect((await post(w, GM, 0, { action: 'session' })).status).toBe(400)
     expect(w.states.size).toBe(0)
   })
 })
@@ -795,8 +647,8 @@ describe('the table log (VTTER-88)', () => {
   })
 
   it('records the session’s draw, a lost bet going to Dread, the stage and the end, and names no scene', async () => {
-    const w = world()
-    await post(w, GM, 0, { action: 'session' })
+    const w = world({ status: 'paused' })
+    await resume(w, 0)
     expect(w.logLines()[0]).toMatch(/Ash drew \d.*Bryn drew \d/)
     // The draw is random and may deal Ash no white, so hand Ash the one to bet.
     await w.call('POST', `/games/${G1}/live`, ANA, { rev: 1, character: { id: ANA_CHARACTER, set: { chips: { white: 1 } } } })
@@ -824,9 +676,9 @@ describe('the table log (VTTER-88)', () => {
   })
 
   it('keeps a saved change when the log can’t be written', async () => {
-    const w = world()
+    const w = world({ status: 'paused' })
     w.breakLog()
-    expect((await post(w, GM, 0, { action: 'session' })).status).toBe(200)
+    expect((await resume(w, 0)).status).toBe(200)
   })
 })
 

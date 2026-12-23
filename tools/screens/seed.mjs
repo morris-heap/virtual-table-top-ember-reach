@@ -61,6 +61,17 @@ async function sceneImages(adventure) {
  */
 const last = []
 
+/** The GM starts the Game's adventure (VTTER-230), which opens its first scene. A version from before that is brought to the same place by hand. */
+async function begin(live, sceneId) {
+  const { rev } = await send('gm', 'GET', live)
+  try {
+    return await send('gm', 'POST', `${live}/start`, { rev })
+  } catch {
+    const table = await send('gm', 'POST', live, { rev, stage: { sceneId } })
+    return table.tokens ? await send('gm', 'POST', live, { rev: table.rev, tokens: { action: 'session' } }) : table
+  }
+}
+
 let made = 0
 /** The same ids on every run. */
 const uuid = () => `00000000-0000-4000-8000-${String(++made).padStart(12, '0')}`
@@ -166,8 +177,7 @@ for (const [index, set] of gameSets().entries()) {
   await make(out, 'play', async id => {
     await game(id, 'Game in play', false)
     const live = `/games/${id}/live`
-    const { rev } = await send('gm', 'GET', live)
-    let table = await send('gm', 'POST', live, { rev, stage: { sceneId: 'arrival' } })
+    let table = await begin(live, 'arrival')
     // The foe on the map and the NPC in the scene, shown to the player.
     const token = table.pieces?.find(p => p.shown === false && !p.concealed)
     if (token) table = await send('gm', 'POST', live, { rev: table.rev, show: { pieces: [token.id], shown: true } })
@@ -178,12 +188,17 @@ for (const [index, set] of gameSets().entries()) {
     await send('player', 'POST', `/games/${id}/log`, { text: 'I look around.' })
     const setup = table.fightSetup
     if (!setup?.scene.length) return
-    let now = await send('gm', 'POST', live, {
-      rev: table.rev, fight: { do: 'start', foes: setup.scene, setup: Object.fromEntries(setup.setup.map(s => [s.game, s.options[0].id])) },
-    })
+    let now = table
     const change = async (who, body) => { now = await send(who, 'POST', live, { rev: now.rev, ...body }) }
-    // Everyone holds cards, and the player a card up their sleeve and some tokens, where the GameSet has them.
-    for (const hand of now.fight.can.draw) await change('gm', { fight: { do: 'draw', hand } })
+    // Everyone holds cards, and the player a card up their sleeve and some tokens, where the GameSet has them. A player dealt
+    // too few cards to put one there starts the fight again: how many come is chance.
+    for (let tries = 0; tries < 5; tries++) {
+      if (tries) await change('gm', { fight: { do: 'end' } })
+      await change('gm', { fight: { do: 'start', foes: setup.scene, setup: Object.fromEntries(setup.setup.map(s => [s.game, s.options[0].id])) } })
+      const { draw } = now.fight.can
+      for (const hand of draw) await change('gm', { fight: { do: 'draw', hand } })
+      if (!draw.length || (await send('player', 'GET', live)).fight.can.hold.length > 1) break
+    }
     const tokens = liveDefinition(set.id).character.find(p => p.type === 'tokens')
     const id0 = characters.player[0]
     if (tokens) await change('player', { character: { id: id0, set: { [tokens.id]: Object.fromEntries(tokens.colours.map((c, i) => [c.id, Math.max(0, 3 - i * 2)])) } } })
@@ -199,8 +214,7 @@ for (const [index, set] of gameSets().entries()) {
   if (settings.length) await make(out, 'styled', async id => {
     await game(id, 'Another way to play', false, Object.fromEntries(settings))
     const live = `/games/${id}/live`
-    const { rev } = await send('gm', 'GET', live)
-    const table = await send('gm', 'POST', live, { rev, stage: { sceneId: 'arrival' } })
+    const table = await begin(live, 'arrival')
     if (table.fightSetup?.scene.length) await send('gm', 'POST', live, { rev: table.rev, fight: { do: 'start', foes: table.fightSetup.scene, setup: {} } })
   })
   // And a slide deck on the last scene, shown to the players in a Game of its own (VTTER-223).
@@ -210,10 +224,20 @@ for (const [index, set] of gameSets().entries()) {
     await make(out, 'pictures', async id => {
       await game(id, 'A picture on the stage', false)
       const live = `/games/${id}/live`
-      const { rev } = await send('gm', 'GET', live)
+      const { rev } = await begin(live, 'arrival')
       const table = await send('gm', 'POST', live, { rev, stage: { sceneId: 'the-end' } })
       if (table.stage.slides) await send('gm', 'POST', live, { rev: table.rev, slide: { shown: true } })
     })
+  })
+  // And one Game between sessions, and one whose adventure is over (VTTER-230).
+  last.push(async () => {
+    for (const [field, name, step] of [['paused', 'Between sessions', 'pause'], ['finished', 'All done', 'end']]) {
+      await make(out, field, async id => {
+        await game(id, name, false)
+        const { rev } = await begin(`/games/${id}/live`, 'arrival')
+        await send('gm', 'POST', `/games/${id}/live/${step}`, { rev })
+      })
+    }
   })
 }
 for (const who of ['gm', 'player']) await send(who, 'PUT', '/presence')

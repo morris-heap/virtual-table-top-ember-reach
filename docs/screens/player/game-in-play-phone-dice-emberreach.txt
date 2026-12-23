@@ -1,0 +1,58 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+  - heading "Game in play (Emberreach)" [level=1]
+  - link "Game settings":
+    - /url: /games/00000000-0000-4000-8000-000000000009/settings
+  - button
+  - group "Turn": "Your move Round 1 · GM style: Storyteller (characters dodge)"
+  - region "Stage":
+    - figure "The first map":
+      - img "Hex map, 30 by 30"
+      - group "Zoom":
+        - button "Zoom in": +
+        - button "Zoom out": −
+        - button "Fit"
+      - group: Tokens (2)
+      - text: The first map
+  - group "Panels":
+    - button "Sheet"
+    - button "Chat"
+    - button "Dice" [expanded]
+    - button "Table"
+  - group "Dice":
+    - button "Close panel": ×
+    - region "Dice":
+      - heading "Dice" [level=2]
+      - button "Add a d4": d4
+      - button "Remove a d4": −
+      - status "d4 count": "1"
+      - button "Add a d6": d6
+      - button "Remove a d6" [disabled]: −
+      - status "d6 count": "0"
+      - button "Add a d8": d8
+      - button "Remove a d8" [disabled]: −
+      - status "d8 count": "0"
+      - button "Add a d10": d10
+      - button "Remove a d10" [disabled]: −
+      - status "d10 count": "0"
+      - button "Add a d12": d12
+      - button "Remove a d12" [disabled]: −
+      - status "d12 count": "0"
+      - button "Add a d20": d20
+      - button "Remove a d20" [disabled]: −
+      - status "d20 count": "0"
+      - button "Add a d100": d100
+      - button "Remove a d100" [disabled]: −
+      - status "d100 count": "0"
+      - status: 1d4
+      - button "Roll"
+      - button "Clear"
+    - region "How dice roll":
+      - checkbox "Throw my own dice by hand in a fight. Off, they roll when I press the button." [disabled]
+      - text: Throw my own dice by hand in a fight. Off, they roll when I press the button.
+      - checkbox "Roll dice across the stage. Off, they show their faces at once."
+      - text: Roll dice across the stage. Off, they show their faces at once.
+      - checkbox "Sound when I throw by hand" [checked]
+      - text: Sound when I throw by hand
+    - group: Dice colors

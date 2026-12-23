@@ -82,10 +82,10 @@
       - heading "What happened" [level=3]
       - list "What happened":
         - listitem: A hand draws 1
-        - listitem: "Grubbin 1 rolls 6: 7 against 12"
+        - listitem: "Grubbin 1 rolls 9: 10 against 12"
         - listitem: A hand draws 1
         - listitem: A hand draws 3
-        - listitem: "Bram Ashguard rolls 19: 20 against 12"
+        - listitem: "Bram Ashguard rolls 16: 17 against 12"
         - listitem: Round 1
       - button "End the fight"
     - region "The table":
@@ -178,9 +178,11 @@
           - group: "Bram Ashguard: chips actions"
       - paragraph: "In the bag: 21 white, 13 red, 8 blue."
       - paragraph: "Last change: Who is in the scene changed (by Morgan Vale)"
-      - button "End the adventure…"
     - region "Adventure":
       - heading "Adventure" [level=2]
+      - paragraph: Session 1
+      - button "End session"
+      - button "End the adventure…"
       - paragraph: The first adventure Levels 1–10
       - paragraph: What the players hear before they start.
       - list:
@@ -209,7 +211,7 @@
       - option "Bram Ashguard · can play"
     - list "Your cards":
       - listitem:
-        - button "9 of Hearts"
+        - button "6 of Diamonds"
   - group "Your moves"
   - group "Bram Ashguard's attacks":
     - text: In hand

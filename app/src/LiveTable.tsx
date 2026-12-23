@@ -1,16 +1,15 @@
 // The live table on a Game page (VTTER-87): the table's own values (Dread, in Emberreach) and each character's live state, the
 // same for every member and updated as anyone changes them. You can change your own character; the GM can change every character
 // and the table's values. Everyone else's rows are read-only. The API enforces all of this; the page only hides controls
-// you can't use. The GM can end the adventure, which writes back what the GameSet says (VTTER-229).
+// you can't use. Starting, pausing and ending the adventure are in AdventurePlay.tsx.
 //
 // What a row shows comes from the Game's GameSet (data/gamesets/<id>/character.json; GameSet alignment, 2026-12-18): one
 // control per live property, by its type. So this page names no game's stats, and another GameSet needs no change here.
-import { useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { tokensDefinition } from '../../api/src/tokens.ts'
-import type { EndResult, Game, LiveCharacter, LiveValue } from './api/types.ts'
+import type { Game, LiveCharacter, LiveValue } from './api/types.ts'
 import { canTakeToken, liveDefinition, myLiveCharacter, stepTokens, tokenCount, tokensOf, tokenWorth, type LiveProp } from './engine/live.ts'
 import { memberName } from './engine/game.ts'
-import { describeWriteBack } from './engine/writeBack.ts'
 import { CharacterActions, TableTokens } from './TokenActions.tsx'
 import type { LiveTable as Live } from './useLiveTable.ts'
 
@@ -162,41 +161,6 @@ function CharacterRow({ props, character, name, characters, inPot, set, children
   )
 }
 
-/** The GM's control to end the adventure: asks once, then shows what was written back. */
-function EndAdventure({ end, gameSet }: { end: Live['end']; gameSet?: string }) {
-  const written = liveDefinition(gameSet).character.filter(p => p.writeBack).map(p => p.label).join(', ')
-  const [asking, setAsking] = useState(false)
-  const [working, setWorking] = useState(false)
-  const [result, setResult] = useState<EndResult | null>(null)
-  const confirm = async () => {
-    setWorking(true)
-    const r = await end()
-    setWorking(false)
-    setAsking(false)
-    if (r) setResult(r)
-  }
-  return (
-    <div className="live-end">
-      {!asking
-        ? <button type="button" onClick={() => { setAsking(true); setResult(null) }}>End the adventure…</button>
-        : (
-          <p className="notice">
-            Ending the adventure writes each character's {written} to their sheet. Everything else goes back to the
-            start, and the table starts fresh.{' '}
-            <button type="button" disabled={working} onClick={() => void confirm()}>End it and write back</button>{' '}
-            <button type="button" disabled={working} onClick={() => setAsking(false)}>Cancel</button>
-          </p>
-        )}
-      {result && (
-        <div role="status">
-          <p>The adventure ended.</p>
-          {result.characters.length > 0 && <ul>{result.characters.map(r => <li key={r.characterId}>{r.name}: {describeWriteBack(r.changes, gameSet)}</li>)}</ul>}
-        </div>
-      )}
-    </div>
-  )
-}
-
 /** The live values of the character you brought, for your sheet's place at the table. Its tokens have their own (TokenStacks.tsx). */
 export function MyLiveRow({ game, table }: { game: Game; table: Live }) {
   const mine = myLiveCharacter(game, table.live)
@@ -268,7 +232,6 @@ export default function LiveTable({ game, table, others = false }: { game: Game;
                 {who(live.lastChange.playerId) && ` (by ${who(live.lastChange.playerId)})`}
               </p>
             )}
-            {live.canSetTable && <EndAdventure end={table.end} gameSet={live.gameSet} />}
           </>
         )}
     </section>

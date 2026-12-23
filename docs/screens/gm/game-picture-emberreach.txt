@@ -47,6 +47,12 @@
       - log:
         - list:
           - listitem:
+            - paragraph: The adventure started
+            - time: Jan 15, 6:00 PM
+          - listitem:
+            - paragraph: "Session 1 started. The GM draws: 1 white. Bram Ashguard drew 1 white, 2 blue"
+            - time: Jan 15, 6:00 PM
+          - listitem:
             - paragraph: The stage changed
             - time: Jan 15, 6:00 PM
       - textbox "Message to the table":
@@ -54,6 +60,6 @@
       - button "Send" [disabled]
   - group "Your Dread":
     - text: Dread
-    - 'button "White: 0"'
+    - 'button "White: 1"'
     - 'button "Red: 0"'
     - 'button "Blue: 0"'

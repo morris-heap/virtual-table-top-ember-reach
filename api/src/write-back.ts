@@ -168,5 +168,5 @@ export function applyWriteBack(record: CharacterSheet, delta: WriteBackDelta, ga
   return { set, remove, lastWriteBack: { game, at, changes } }
 }
 
-/** The key that makes a write-back safe to repeat: one per Game and run of an adventure. */
-export const writeBackKey = (gameId: string, runId: string) => `${gameId}#${runId}`
+/** The key that makes a write-back safe to repeat: one per Game, run of an adventure and stay in it (`entered`). */
+export const writeBackKey = (gameId: string, runId: string, entered = 0) => `${gameId}#${runId}${entered ? `#${entered}` : ''}`

@@ -9,6 +9,7 @@ import { stageImageIds } from '../src/adventure.ts'
 import { findBuiltIn, listBuiltIns } from '../src/built-in.ts'
 import { builtInImage, castPrefix, imageKey, imagePrefix } from '../src/cast-portrait.ts'
 import type { GameRecord } from '../src/game.ts'
+import { playing } from './playing.ts'
 import { handle, type AdventureStore, type Deps, type GameStore, type LiveStore, type MapStore, type ProfileStore } from '../src/handler.ts'
 import type { LiveState } from '../src/live.ts'
 import { DynamoLiveStore } from '../src/live-store.ts'
@@ -56,7 +57,7 @@ function world() {
     getForMember: async (u: string, id: string) => (id === GAME && game.memberIds.includes(u) ? game : null),
     charactersOf: async () => ({}),
   } as unknown as GameStore
-  let state: LiveState | null = null
+  let state: LiveState | null = playing()
   const live = {
     get: async () => structuredClone(state),
     save: async (_gm: string, _id: string, next: LiveState) => { state = structuredClone(next); return true },
