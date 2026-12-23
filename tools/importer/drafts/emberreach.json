@@ -1,10 +1,10 @@
 {
   "gameSet": "emberreach",
-  "version": "0.35.19",
+  "version": "0.35.20",
   "notes": [
     {
-      "about": ["section.combat"],
-      "text": "A turn ends by itself once your Action, Fast action and Move are spent. Skip what you don't want. Moving your token in a fight uses your Move."
+      "about": ["action.dead-reckoning", "section.sheet", "section.combat"],
+      "text": "Dead Reckoning now says exactly what it does on a journey: the party is never lost, so a failed Travel Test becomes a success at a cost, and you skip the first Supply roll of each leg."
     }
   ],
   "playedFrom": ["adventure"],
@@ -2212,7 +2212,7 @@
       "timing": "any-time",
       "when": "self.side == 'characters' and count(talents, 'dead-reckoning') > 0 and canAct",
       "steps": [
-        {"do":"note","text":"Dead Reckoning (Driftchaser): The party never gets lost and gains +1 Supply die step when traveling."}
+        {"do":"note","text":"Dead Reckoning (Driftchaser): The party is never lost: a failed Travel Test becomes a success at a cost. You also skip the first Supply roll of each leg."}
       ]
     },
     "wayreader": {

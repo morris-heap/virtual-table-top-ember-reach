@@ -74,7 +74,7 @@
         { "name": "Ghost Step", "text": "Stealth in the wilds always gets a Plunder." },
         { "name": "Animal Companion", "text": "A hawk, hound, or wolf that acts on your turn." },
         { "name": "Pinning Shot", "text": "When you hit, the target's Speed drops to 0 until the end of its next turn." },
-        { "name": "Dead Reckoning", "text": "The party never gets lost and gains +1 Supply die step when traveling." },
+        { "name": "Dead Reckoning", "text": "The party is never lost: a failed Travel Test becomes a success at a cost. You also skip the first Supply roll of each leg." },
         { "name": "Wayreader", "text": "A Wayflame in your hands never flickers out in storms, and you can tell roughly how big and how far the island is that it leans toward." },
         { "name": "Current Rider", "text": "You can read and ride sky currents. Out of combat, you find a safe current route whenever one exists. In combat, your Moves in open air or at sea cover 1 extra zone." },
         { "name": "Heart-sense", "text": "Once you have touched an island's heart, you always know which way that island lies, as if you held its Tether." }
