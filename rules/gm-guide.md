@@ -1,4 +1,4 @@
-# Emberreach — GM Guide (v0.13)
+# Emberreach — GM Guide (v0.14)
 
 ## 1. The GM's job
 
@@ -325,3 +325,51 @@ hailstone, Null pockets something from the Pocketwarden. A Spark moment needs no
 - A creased letter in one pocket, signed **"the Snuffers,"** offers to take off Hollis's hands "anything you can't bear
   to put down. A light that never goes out, for instance." Who else have they written to?
 - An adventurer climbs out of another pocket, very cross, who thinks it's still the year they went in.
+
+---
+
+## 6. Between adventures
+
+The rules are §8.5–§8.7. This is how to run them.
+
+### 6.1 Running a journey
+
+Plan a journey as **legs**, not a map. Three to five legs is a journey that matters; one leg is a trip.
+For each leg decide one thing only: what is interesting about it. Then let the party pick a pace and roll
+one Travel Test (§8.5).
+
+- **Say the cost before they choose.** "Forced gets you there before the tide turns, but you'll arrive
+  tired." A pace is a real decision only when they know what it buys.
+- **Keep a leg to a few minutes.** One roll, one outcome, one image of the road. If you want a scene on
+  the way, that is a scene, not a Test.
+- **"Lost" is a day, not a dead end** — it costs the party Supply and time, so never let it stall the story.
+- **Spend a Success at a cost.** An encounter costs them Grit and Ember; an extra Supply roll costs them
+  food. Pick the one the party can least afford right now.
+- A fresh **d8 Supply die lasts about 9 days** of travel, so a journey over a week long is a genuine threat
+  to a party that did not Restock.
+- A **Driftchaser with *Dead Reckoning*** (§4.5) is never lost — their failed Travel Test is a success at a
+  cost instead, so they still arrive — and skips the first Supply roll of each leg. Expect that player to
+  carry the journey, and give them the spotlight for it.
+
+### 6.2 Running a downtime turn
+
+Say how much time passes before you ask what anyone does. "Three weeks until the thaw" is a budget, and the
+table plans against it.
+
+- Go **round the table once per week** and have each hero name one activity (§8.6). Resolve them together,
+  not one hero at a time, so nobody waits.
+- **Work earns about 7 silver a week.** That is the floor the economy sits on: it makes a 100-silver Upgrade
+  about fourteen hero-weeks, so towns get built out of adventure loot, not wages.
+- **Carouse is your hook.** An Attitude step is also a reason for that NPC to appear next adventure.
+- **Pursue your Oath is the one to say yes to.** Ask what the hero does, then give them a real step forward
+  or a real obstacle. An Oath nobody can advance stops meaning anything.
+
+### 6.3 Growing the hearth-town
+
+Keep the town's Upgrade list where the players can see it; an unseen goal is not a goal.
+
+- **Offer the town early**, around level 2–3, once the party has somewhere they return to.
+- **Shrine and Stores pay off during play** (Wounds and Supply), so parties take them first. **Walls** pays
+  off only when you threaten the town, so threaten it.
+- **Wayhouse shortens every later journey** by a leg. Give it to a party whose campaign has spread out.
+- A town the party built is a thing to lose. Putting it in danger is the strongest hook you have.

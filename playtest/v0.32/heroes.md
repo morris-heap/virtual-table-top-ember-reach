@@ -1,4 +1,4 @@
-# Emberreach — Ready-to-Play Heroes (rules v0.37)
+# Emberreach — Ready-to-Play Heroes (rules v0.38)
 
 Nine level 1 heroes, one for each Calling, each with a different **Spark**. Print one hero per player. Everything your
 hero can do is on the page; the [quickstart](quickstart.md) explains the rolls.
@@ -254,7 +254,7 @@ Spirit 1.
 
 - **Signature: Quarry.** Mark one foe per scene. You get a Plunder on every Test against it, and always know where it is.
 - **Volley** (Action, 1 Ember). Attack every foe in one zone with a single roll.
-- **Pinning Shot.** When you hit, the target's Speed drops to 0 until its next turn.
+- **Pinning Shot.** When you hit, the target's Speed drops to 0 until the end of its next turn.
 - **Instinct** (Wildkin). You can never be surprised. Beast perk: **night eyes**, so you can see in darkness.
 
 ### Spark: Idle

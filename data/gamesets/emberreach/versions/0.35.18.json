@@ -4,9 +4,13 @@
   "notes": [
     {
       "about": [
+        "effect.attack",
+        "effect.volley-hit",
+        "action.pinning-shot",
+        "section.sheet",
         "section.combat"
       ],
-      "text": "A turn ends by itself once your Action, Fast action and Move are spent. Skip what you don't want. Moving your token in a fight uses your Move."
+      "text": "Pinning Shot now lasts until the end of the foe's next turn, so a pinned foe can't move on it."
     }
   ],
   "playedFrom": [
@@ -3190,7 +3194,7 @@
         "do": "apply",
         "condition": "pinned",
         "target": "target",
-        "until": "start-of-turn",
+        "until": "end-of-turn",
         "when": "hit and not glancing and count(talents, 'pinning-shot') > 0"
       },
       {
@@ -5428,7 +5432,7 @@
         "do": "apply",
         "condition": "pinned",
         "target": "target",
-        "until": "start-of-turn",
+        "until": "end-of-turn",
         "when": "clear and count(talents, 'pinning-shot') > 0"
       },
       {
@@ -7983,7 +7987,7 @@
       "steps": [
         {
           "do": "note",
-          "text": "Pinning Shot (Driftchaser): When you hit, the foe's Speed drops to 0 until its next turn. The app does this for you."
+          "text": "Pinning Shot (Driftchaser): When you hit, the foe's Speed drops to 0 until the end of its next turn. The app does this for you."
         }
       ]
     },
@@ -12227,7 +12231,7 @@
               },
               {
                 "name": "Pinning Shot",
-                "text": "When you hit, the target's Speed drops to 0 until its next turn."
+                "text": "When you hit, the target's Speed drops to 0 until the end of its next turn."
               },
               {
                 "name": "Dead Reckoning",
@@ -17608,7 +17612,7 @@
                 },
                 {
                   "name": "Pinning Shot",
-                  "text": "When you hit, the target's Speed drops to 0 until its next turn."
+                  "text": "When you hit, the target's Speed drops to 0 until the end of its next turn."
                 },
                 {
                   "name": "Dead Reckoning",
@@ -18269,64 +18273,6 @@
           ],
           "default": "reach"
         }
-      }
-    },
-    "turns": {
-      "character": {
-        "spend": [
-          {
-            "value": "actions",
-            "label": "Action"
-          },
-          {
-            "value": "fast",
-            "label": "Fast action"
-          },
-          {
-            "value": "moves",
-            "label": "Move"
-          }
-        ],
-        "also": [
-          {
-            "value": "reactions",
-            "label": "Reaction"
-          }
-        ],
-        "waitFor": [
-          "twinned",
-          "ricochet"
-        ],
-        "beside": {
-          "label": "Bet a chip on it",
-          "value": "bet",
-          "options": [
-            {
-              "action": "bet-white",
-              "label": "White",
-              "is": "white"
-            },
-            {
-              "action": "bet-red",
-              "label": "Red",
-              "is": "red"
-            },
-            {
-              "action": "bet-mythic",
-              "label": "Mythic",
-              "is": "mythic"
-            }
-          ]
-        },
-        "move": "move"
-      },
-      "foe": {
-        "spend": [
-          {
-            "value": "actions",
-            "label": "Action"
-          }
-        ]
       }
     },
     "aims": {

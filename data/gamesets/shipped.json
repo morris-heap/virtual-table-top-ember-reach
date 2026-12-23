@@ -2735,7 +2735,7 @@
                   },
                   {
                     "name": "Pinning Shot",
-                    "text": "When you hit, the target's Speed drops to 0 until its next turn."
+                    "text": "When you hit, the target's Speed drops to 0 until the end of its next turn."
                   },
                   {
                     "name": "Dead Reckoning",

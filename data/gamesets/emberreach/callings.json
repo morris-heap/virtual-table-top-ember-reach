@@ -73,7 +73,7 @@
         { "name": "Trapper", "text": "During a rest, set 2 traps. Each deals 2d6 and roots its victim in place." },
         { "name": "Ghost Step", "text": "Stealth in the wilds always gets a Plunder." },
         { "name": "Animal Companion", "text": "A hawk, hound, or wolf that acts on your turn." },
-        { "name": "Pinning Shot", "text": "When you hit, the target's Speed drops to 0 until its next turn." },
+        { "name": "Pinning Shot", "text": "When you hit, the target's Speed drops to 0 until the end of its next turn." },
         { "name": "Dead Reckoning", "text": "The party never gets lost and gains +1 Supply die step when traveling." },
         { "name": "Wayreader", "text": "A Wayflame in your hands never flickers out in storms, and you can tell roughly how big and how far the island is that it leans toward." },
         { "name": "Current Rider", "text": "You can read and ride sky currents. Out of combat, you find a safe current route whenever one exists. In combat, your Moves in open air or at sea cover 1 extra zone." },

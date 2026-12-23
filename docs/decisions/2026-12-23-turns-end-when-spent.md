@@ -25,6 +25,6 @@ target. Cameron approved the design on 2026-12-23. Points 3 to 6 are choices mad
 - With every action listed at once, a player couldn't see what their move was.
 - A turn that ends by itself could cut off something still wanted, so only what can't be used is taken as spent.
 
-**Affects:** `data/gamesets/emberreach/combat.json` and version 0.35.18, `tools/importer/src/gameset/combat.ts`,
+**Affects:** `data/gamesets/emberreach/combat.json` and version 0.35.19, `tools/importer/src/gameset/combat.ts`,
 `app/src/engine/gameset/fight.ts`, `app/src/engine/turnOptions.ts`, `app/src/TurnStrip.tsx`, `TableScreen.tsx`, `GamePage.tsx` and
 `maps/`, `api/src/fight.ts` and `handler.ts`, `data/CLAUDE.md`, [ADR 0020](../adr/0020-fights-on-the-live-table.md).

@@ -945,7 +945,7 @@
               "Pinning Shot": {
                 "calling": "Driftchaser",
                 "cost": "",
-                "text": "When you hit, the target's Speed drops to 0 until its next turn."
+                "text": "When you hit, the target's Speed drops to 0 until the end of its next turn."
               },
               "Dead Reckoning": {
                 "calling": "Driftchaser",

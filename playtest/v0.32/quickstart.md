@@ -1,4 +1,4 @@
-# Emberreach Quickstart (rules v0.37)
+# Emberreach Quickstart (rules v0.38)
 
 *The Reach is pure chaos: islands drift, rivers run through the sky, and sea beasts swallow fleets. A rare few are
 born with an **Ember**, a soul that burns brighter than other people's. You are one of them. When Embers gather, they

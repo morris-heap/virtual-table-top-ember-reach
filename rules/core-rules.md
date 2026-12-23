@@ -1,4 +1,4 @@
-# Emberreach — Core Rules (v0.37)
+# Emberreach — Core Rules (v0.38)
 
 > First pass. All numbers are placeholders until playtesting.
 
@@ -256,8 +256,9 @@ to an attack or a spell, or that works on its own, costs nothing more.
   - *Trapper*: during a rest, set 2 traps. Each deals 2d6 and roots its victim in place.
   - *Ghost Step*: Stealth in the wilds always gets a Plunder.
   - *Animal Companion*: a hawk, hound, or wolf that acts on your turn.
-  - *Pinning Shot*: when you hit, the target's Speed drops to 0 until its next turn.
-  - *Dead Reckoning*: the party never gets lost and gains +1 Supply die step when traveling.
+  - *Pinning Shot*: when you hit, the target's Speed drops to 0 until the end of its next turn.
+  - *Dead Reckoning*: the party is never lost — a failed Travel Test (§8.5) becomes a success at a cost —
+    and you skip the first Supply roll of each leg.
   - *Wayreader*: a Wayflame in your hands never flickers out in storms, and you can tell roughly how big and how far
     the island is that it leans toward.
   - *Current Rider*: you can read and ride sky currents. Out of combat, you find a safe current route whenever
@@ -1051,6 +1052,62 @@ A successful Persuade, Deceive, or Intimidate Test (with a reasonable pitch) shi
 the NPC one step. A strong success shifts two. Failure may shift it the wrong way.
 **No roll can make someone act against their core nature.** Roleplay sets the Plunders and Perils.
 An NPC at Friendly or better can fight at your side as an ally (§6.10).
+
+### 8.5 Travel
+
+A journey is a chain of **legs**: island to island, landmark to landmark. There is no grid and no counting
+of hexes. The GM says how many legs a journey takes and how many days each one is.
+
+For each leg, pick a **pace**, then **one of you** rolls a single **Travel Test** (Survival + Wits).
+The rest of you may Help (§2.3).
+
+| Pace | Travel Test | Supply rolls per day | Also |
+|---|---|---|---|
+| **Careful** | DC 12, with a Plunder | 1 | You arrive later. Notice Tests on the way get a Plunder |
+| **Steady** | DC 12 | 1 | The default |
+| **Forced** | DC 16, with a Peril | 2 | You arrive sooner. Each hero ends the leg with 1 Peril until a long rest |
+
+Then read the result:
+
+| Result | What happens |
+|---|---|
+| **Strong success** | You arrive early. No Supply roll that day |
+| **Success** | You arrive |
+| **Success at a cost** | You arrive, but the GM picks one: an encounter, or one extra Supply roll |
+| **Failure** | You are lost. The leg takes an extra day |
+| **Fumble** | You are lost, and something finds you |
+
+Roll your **Supply die** (§8.1) once per day of travel, or twice at a Forced pace.
+
+### 8.6 Downtime
+
+Between adventures, the GM says how much time passes. Each **week**, each hero takes **one** downtime
+activity.
+
+| Activity | Cost | What you get |
+|---|---|---|
+| **Recover** | — | Remove 1 Wound, on top of what rest removes |
+| **Restock** | 10 silver per step | Step your Supply die back up, to d8 |
+| **Craft or Study** | the GM sets it | A Craft or Arcana Test. The GM says what it makes or teaches you |
+| **Carouse** | 10 silver | One NPC's Attitude goes up a step (§8.4) |
+| **Work** | — | Earn **2d6 silver** |
+| **Pursue your Oath** | — | Advance your Oath (§8.3). The GM says what it needs |
+
+### 8.7 The hearth-town
+
+Your **hearth-town** is where you come back to. It grows when you pay for it: an **Upgrade** costs silver
+and takes a week of someone's downtime to arrange.
+
+| Upgrade | Silver | What the town gains |
+|---|---|---|
+| **Smithy** | 100 | Buy and repair weapons and armor here |
+| **Stores** | 100 | A Supply step costs 5 silver, not 10 |
+| **Shrine** | 150 | A long rest in town removes **3** Wounds, not 2 |
+| **Walls** | 200 | The town survives an attack while you are away |
+| **Wayhouse** | 250 | Every journey from the town starts one leg along |
+
+The GM keeps the town's list. An Upgrade is a goal for a campaign, not a shopping trip: Work earns about
+7 silver a week, so a town is built out of what you bring home from adventures.
 
 ---
 
