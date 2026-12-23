@@ -3835,6 +3835,82 @@
             "text": "{power}"
           }
         },
+        "play": [
+          {
+            "type": "numbers",
+            "field": "attributes"
+          },
+          {
+            "type": "totals",
+            "items": [
+              {
+                "label": "Dodge",
+                "value": "derived.dodge",
+                "signed": true
+              },
+              {
+                "label": "Will",
+                "value": "derived.will",
+                "signed": true
+              },
+              {
+                "label": "Speed",
+                "value": "derived.speed"
+              }
+            ]
+          },
+          {
+            "type": "live",
+            "properties": [
+              "grit",
+              "ember",
+              "wounds"
+            ]
+          },
+          {
+            "type": "live",
+            "properties": [
+              "conditions"
+            ]
+          },
+          {
+            "type": "group",
+            "title": "Attacks",
+            "blocks": [
+              {
+                "type": "table",
+                "field": "attacks",
+                "centre": [
+                  "toHit",
+                  "damage"
+                ],
+                "empty": "No attacks yet.",
+                "rolls": {
+                  "skip": "spell"
+                }
+              }
+            ]
+          },
+          {
+            "type": "group",
+            "title": "Also",
+            "blocks": [
+              {
+                "type": "live",
+                "properties": [
+                  "down",
+                  "stable",
+                  "oathSpent",
+                  "deathFails",
+                  "oathbreaks",
+                  "supplyDie",
+                  "leftPlay",
+                  "chips"
+                ]
+              }
+            ]
+          }
+        ],
         "view": {
           "identity": [
             {

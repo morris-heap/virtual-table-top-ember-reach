@@ -16,92 +16,51 @@
       - group: Tokens (2)
       - text: The first map
   - group "Sheet":
-    - list "Your live values":
-      - listitem:
-        - text: Bram Ashguard Grit
-        - button "Lower Bram Ashguard Grit": −
-        - text: 21 / 21
-        - button "Raise Bram Ashguard Grit" [disabled]: +
-        - text: Ember
-        - button "Lower Bram Ashguard Ember": −
-        - text: 4 / 4
-        - button "Raise Bram Ashguard Ember" [disabled]: +
-        - text: Wounds
-        - button "Lower Bram Ashguard Wounds" [disabled]: −
-        - text: 0 / 4
-        - button "Raise Bram Ashguard Wounds": +
-        - text: Death roll failures
-        - button "Lower Bram Ashguard Death roll failures" [disabled]: −
-        - text: "0"
-        - button "Raise Bram Ashguard Death roll failures": +
-        - checkbox "Down"
-        - text: Down
-        - checkbox "Stable"
-        - text: Stable Supply die
-        - combobox "Bram Ashguard Supply die":
-          - option "D8" [selected]
-          - option "D6"
-          - option "D4"
-          - option "Out"
-        - checkbox "Oath spent"
-        - text: Oath spent Oathbreaks
-        - button "Lower Bram Ashguard Oathbreaks" [disabled]: −
-        - text: "0"
-        - button "Raise Bram Ashguard Oathbreaks": +
-        - text: Left play
-        - combobox "Bram Ashguard Left play":
-          - option "No" [selected]
-          - option "Died"
-          - option "Lost to chaos"
-        - checkbox "Prone"
-        - text: Prone
-        - checkbox "Grabbed"
-        - text: Grabbed
-        - checkbox "Blinded"
-        - text: Blinded
-        - checkbox "Frightened"
-        - text: Frightened
-        - checkbox "Aflame"
-        - text: Aflame
-        - checkbox "Rooted"
-        - text: Rooted
-        - checkbox "Stunned"
-        - text: Stunned
-        - checkbox "Hidden"
-        - text: Hidden
-    - region "Roll a Test":
-      - heading "Roll a Test" [level=2]
-      - text: Attribute
-      - combobox "Attribute":
-        - option "Might"
-        - option "Grace"
-        - option "Wits" [selected]
-        - option "Lore"
-        - option "Spirit"
-        - option "Presence"
-      - text: Skill
-      - combobox "Skill":
-        - option "None" [selected]
-        - option "Athletics"
-        - option "Stealth"
-        - option "Sleight"
-        - option "Survival"
-        - option "Notice"
-        - option "Arcana"
-        - option "History"
-        - option "Nature"
-        - option "Medicine"
-        - option "Craft"
-        - option "Insight"
-        - option "Persuade"
-        - option "Deceive"
-        - option "Intimidate"
-        - option "Perform"
-        - option "Melee"
-        - option "Ranged"
-        - option "Spellcraft"
-      - button "Roll"
-      - paragraph: Everyone at the table sees your total.
+    - region "Bram Ashguard's sheet":
+      - heading "Bram Ashguard" [level=2]
+      - button "Full sheet"
+      - button "Roll Might, +4": +4 Might
+      - button "Roll Grace, +1": +1 Grace
+      - button "Roll Wits, +1": +1 Wits
+      - button "Roll Lore, −1": −1 Lore
+      - button "Roll Spirit, +2": +2 Spirit
+      - button "Roll Presence, 0": 0 Presence
+      - text: +5 Dodge +2 Will 2 Speed
+      - button "Lower Bram Ashguard Grit": −
+      - img "Bram Ashguard Grit 21 of 21": 21 / 21
+      - button "Raise Bram Ashguard Grit" [disabled]: +
+      - button "Lower Bram Ashguard Ember": −
+      - img "Bram Ashguard Ember 4 of 4": 4 / 4
+      - button "Raise Bram Ashguard Ember" [disabled]: +
+      - button "Lower Bram Ashguard Wounds" [disabled]: −
+      - img "Bram Ashguard Wounds 0 of 4": 0 / 4
+      - button "Raise Bram Ashguard Wounds": +
+      - group "Bram Ashguard Conditions":
+        - text: No conditions
+        - button "Add to Bram Ashguard Conditions": Add
+      - heading "Attacks" [level=3]
+      - text: Sword To hit +6 Damage d8 + 4
+      - heading "Also" [level=3]
+      - button "Bram Ashguard Down": Down
+      - button "Bram Ashguard Stable": Stable
+      - button "Bram Ashguard Oath spent": Oath spent
+      - button "Lower Bram Ashguard Death roll failures" [disabled]: −
+      - img "Bram Ashguard Death roll failures 0": "0"
+      - button "Raise Bram Ashguard Death roll failures": +
+      - button "Lower Bram Ashguard Oathbreaks" [disabled]: −
+      - img "Bram Ashguard Oathbreaks 0": "0"
+      - button "Raise Bram Ashguard Oathbreaks": +
+      - text: Supply die
+      - combobox "Bram Ashguard Supply die":
+        - option "D8" [selected]
+        - option "D6"
+        - option "D4"
+        - option "Out"
+      - text: Left play
+      - combobox "Bram Ashguard Left play":
+        - option "No" [selected]
+        - option "Died"
+        - option "Lost to chaos"
     - region "Your character":
       - heading "Your character" [level=2]
       - text: Bring a character to this Game

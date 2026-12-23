@@ -11,12 +11,14 @@ import { useMedia } from './useMedia.ts'
 /** How far a finger moves, in pixels, before it is a drag and not a tap. */
 const DRAG = 24
 
+type PanelBody = (open: boolean, goTo: (p: PanelId) => void) => ReactNode
+
 interface Props {
   /** Across the top, only while there is something to show, such as a fight's turn. */
   top?: ReactNode
   stage: ReactNode
-  /** Each panel's content, told whether it is on screen. */
-  panels: Record<Exclude<PanelId, 'gm'>, (open: boolean) => ReactNode> & { gm?: (open: boolean) => ReactNode }
+  /** Each panel's content, told whether it is on screen and how to go to another. */
+  panels: Record<Exclude<PanelId, 'gm'>, PanelBody> & { gm?: PanelBody }
   /** Along the bottom, only when the game has something to put there. `summary` peeks up in its place while it is closed on a small screen. */
   bottom?: { summary: ReactNode; content: ReactNode }
   /** While this names something, such as dice in your hand, the stage is needed: it changes, and a small screen puts away what covers it. */
@@ -60,12 +62,25 @@ export default function TableScreen({ top, stage, panels, bottom, clearStage, un
     moveTo.current = null
   }, [open])
 
+  // Where a button inside a panel sent its person. A fresh object each time, so going to the same one twice works.
+  const [sent, setSent] = useState<{ to: PanelId } | null>(null)
+  useEffect(() => { if (sent) panelRefs.current[sent.to]?.focus({ preventScroll: true }) }, [sent])
+
   function pick(p: PanelId | null) {
     if (p === null && open) tabRefs.current[open]?.focus()
     moveTo.current = p
     setPicked(p)
     // An upright phone has room for one thing over the stage.
     if (p && layout === 'phone') setHandOpen(false)
+  }
+
+  /** For a button inside one panel that opens another. The docked sheet is always there, so it only takes the focus. */
+  function goTo(p: PanelId) {
+    if (tabs.some(t => t.id === p)) {
+      setPicked(p)
+      if (layout === 'phone') setHandOpen(false)
+    }
+    setSent({ to: p })
   }
 
   function toggleHand() {
@@ -107,7 +122,7 @@ export default function TableScreen({ top, stage, panels, bottom, clearStage, un
       role="group" aria-label={PANELS.find(x => x.id === p)!.label} tabIndex={-1} onKeyDown={onKeyDown}
     >
       {layout === 'phone' && <button type="button" className="ts-close" aria-label="Close panel" onClick={() => pick(null)}>×</button>}
-      {panels[p]?.(shown(p))}
+      {panels[p]?.(shown(p), goTo)}
     </div>
   )
 

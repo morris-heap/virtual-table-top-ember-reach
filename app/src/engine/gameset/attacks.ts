@@ -4,6 +4,7 @@
 // nothing here names any one game.
 
 import type { AttacksRule } from '../../../../tools/importer/src/gameset/combat.ts'
+import { lineRow } from './attackRow.ts'
 import { reckon } from './battle.ts'
 import { declOf, type Engine, rowOf } from './load.ts'
 import { openSpace } from './space.ts'
@@ -77,9 +78,6 @@ export function heldLines(rule: AttacksRule, sheet: Record<string, unknown>): { 
   return (Array.isArray(lines) ? lines as Record<string, unknown>[] : []).map((line, at) => ({ at, line }))
     .filter(({ line }) => !rule.skip || !textOf(line).toLowerCase().includes(rule.skip.toLowerCase()))
 }
-
-/** The row one of a sheet's attacks gets: its character and its place on the sheet. */
-export const lineRow = (character: string, at: number) => `${character}-${at + 1}`
 
 /**
  * A character's attacks as rows. `state` has the character placed, so what the rules give is worked out by the

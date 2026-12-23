@@ -173,6 +173,17 @@ describe('the GM style (VTTER-220)', () => {
     expect((await w.live(ANA)).body.characters[0].numbers).toEqual([{ label: 'Defense', value: defense }])
   })
 
+  it('sends every member the numbers of the play layout, and nothing else of a sheet (VTTER-261)', async () => {
+    const w = world()
+    const bram = pregens.heroes.find(h => h.name === 'Bram Ashguard')!
+    const dodge = bram.attributes.grace + characterData.armor.find(a => a.id === bram.armor)!.dodge + (bram.shield ? characterData.shieldDodge : 0)
+    for (const who of [ANA, BEN, GM]) {
+      const [first] = (await w.live(who)).body.characters
+      expect(Object.keys(first).sort()).toEqual(['canEdit', 'characterId', 'max', 'numbers', 'state', 'stats'])
+      expect(first.stats).toEqual({ numbers: { attributes: bram.attributes }, totals: { Dodge: dodge, Will: bram.attributes.spirit, Speed: expect.any(Number) } })
+    }
+  })
+
   it('can\'t change while a fight is under way, and can once it ends', async () => {
     const w = world()
     await w.fight(GM, START)

@@ -15,7 +15,7 @@ vi.mock('./maps/StageMap.tsx', () => ({ default: () => <p>The staged map</p> }))
 vi.mock('./api/client.ts', () => ({
   gamesApi: { log: vi.fn(), characterPortrait: vi.fn(async () => null), characterSheet: vi.fn(), live: vi.fn(), portraits: vi.fn(async () => ({ pieces: {}, fighters: {}, people: {}, expiresIn: 300 })), stageImage: vi.fn(async () => ({ url: 'https://bucket.test/a', expiresIn: 300 })) }, friendsApi: { list: vi.fn(async () => ({ friends: [] })) }, mapsApi: {}, profileApi: {}, ApiError: class extends Error {},
 }))
-vi.mock('./characters/current.ts', () => ({ characters: { list: vi.fn(async () => []) }, characterRepository: () => ({}) }))
+vi.mock('./characters/current.ts', () => ({ characters: { list: vi.fn(async () => []), get: vi.fn(async () => { throw new Error('No sheet here.') }) }, characterRepository: () => ({}) }))
 
 const { GameSettings, PlayView } = await import('./GamePage.tsx')
 const log = vi.mocked(gamesApi.log)
@@ -166,6 +166,24 @@ describe('an upright phone', () => {
     expect(panel('Dice in your hand')).toBeVisible()
     fireEvent.click(screen.getByRole('button', { name: 'Put back' }))
     expect(panel('Dice in your hand')).toBeNull()
+  })
+
+  it("opens someone's sheet from the table in the Sheet panel (VTTER-261)", async () => {
+    matching = [PHONE]
+    await open(game('player'), live())
+    fireEvent.click(tab('Table'))
+    fireEvent.click(screen.getByRole('button', { name: 'Bryn: open the sheet' }))
+    expect(panel('Table')).toBeNull()
+    expect(panel('Sheet')).toHaveFocus()
+    expect(within(panel('Sheet')!).getByRole('region', { name: "Bryn's sheet" })).toBeVisible()
+    // On a computer the sheet is always there, so what was open stays open.
+    cleanup()
+    matching = []
+    await open(game('player'), live())
+    fireEvent.click(tab('Table'))
+    fireEvent.click(screen.getByRole('button', { name: 'Bryn: open the sheet' }))
+    expect(panel('Table')).toBeVisible()
+    expect(within(panel('Sheet')!).getByRole('region', { name: "Bryn's sheet" })).toBeVisible()
   })
 
   it('moves the focus into a panel, and back to its tab on Escape or Close', async () => {

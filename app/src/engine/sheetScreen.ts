@@ -60,6 +60,9 @@ export type Block =
   | { type: 'action'; id: string; label: Text }
   | { type: 'rows'; field: string; one: string; columns: Record<string, { help?: string; placeholder?: string }>; add?: AddFrom }
   | { type: 'offers'; field: string }
+  // To play with.
+  /** Live values of the character (character.json `live`), each drawn by its type: a tracker, tags, a switch or a pick. */
+  | { type: 'live'; properties: string[] }
 
 /** A table a rows field can be filled in from. Its texts read the sheet, the chosen row as `row.column`, and `numbers`. */
 export interface AddFrom {
@@ -91,6 +94,8 @@ export interface SheetRules {
   items: Record<string, { tag?: string; text?: string }>
   view: Layout
   edit: Layout
+  /** What the docked sheet at the table shows, in order (VTTER-261). Without it, every live value in its own order. */
+  play?: Block[]
   help: { rules: string; for: Text; topics: Record<string, Topic> }
 }
 
@@ -237,22 +242,28 @@ export function readSheetRules(def: SheetDefinition, sheetFile: unknown, screenF
       })),
     }
   }
-  type Mode = 'view' | 'edit'
+  type Mode = 'view' | 'edit' | 'play'
   function block(b: Raw, mode: Mode): Block {
     const view = mode === 'view'
+    const play = mode === 'play'
     const what = `a ${String(b.type)} block`
     const empty = () => string(b.empty, what)
     switch (b.type) {
       case 'group': return { type: 'group', ...section(b, mode, what) }
-      case 'totals': return {
-        type: 'totals',
-        items: list(b.items, what).map(t => ({
-          label: string(t.label, what), help: maybe(t.help, topic, what), value: formula(t.value, what), max: maybe(t.max, formula, what),
-          signed: t.signed === true, note: maybe(t.note, text, what),
-        })),
+      case 'totals': {
+        const items = list(b.items, what)
+        // At the table a value with a maximum is a live one, and there is no room for a note.
+        if (play && items.some(t => t.max !== undefined || t.note !== undefined)) bad(`the play layout can't draw a max or a note in ${what}`)
+        return {
+          type: 'totals',
+          items: items.map(t => ({
+            label: string(t.label, what), help: maybe(t.help, topic, what), value: formula(t.value, what), max: maybe(t.max, formula, what),
+            signed: t.signed === true, note: maybe(t.note, text, what),
+          })),
+        }
       }
       case 'numbers': {
-        const guided = !view && points?.field === b.field
+        const guided = mode === 'edit' && points?.field === b.field
         if (guided && points!.bonus && (!b.bonusLabel || !b.bonusHelp)) bad(`${what} needs a bonusLabel and bonusHelp`)
         const f = field(b.field, what, 'numbers')
         if (b.nameHelp) for (const n of def.fields.find(x => x.id === f)!.names) topic(`${b.nameHelp}:${n}`, what)
@@ -261,12 +272,23 @@ export function readSheetRules(def: SheetDefinition, sheetFile: unknown, screenF
           tooHigh: maybe(b.tooHigh, text, what), bonusLabel: maybe(b.bonusLabel, text, what), bonusHelp: maybe(b.bonusHelp, topic, what),
         }
       }
+    }
+    // The table's own blocks, and the attacks. What else is on the sheet is in the full one.
+    if (play) {
+      if (b.type === 'live') {
+        const ids = list(b.properties, what)
+        if (!ids.length || !ids.every(p => typeof p === 'string')) bad(`${what} needs the ids of live properties`)
+        return { type: 'live', properties: ids as unknown as string[] }
+      }
+      if (b.type !== 'table') return bad(`the play layout can't draw ${what}`)
+    }
+    switch (b.type) {
       case 'slots': return {
         type: 'slots', field: field(b.field, what, 'list'), count: formula(b.count, what), empty: b.empty ?? '', next: b.next ?? '', one: b.one ?? labelOf(b.field),
       }
       case 'ranks': return { type: 'ranks', field: field(b.field, what, 'ranks'), perRow: b.perRow ?? 3, heads: b.heads ?? [labelOf(b.field), ''] }
     }
-    if (view) switch (b.type) {
+    if (view || play) switch (b.type) {
       case 'facts': return { type: 'facts', fields: list(b.fields, what).map(f => field(f, what, 'text', 'int', 'choice')) }
       case 'quote': return { type: 'quote', field: field(b.field, what, 'text') }
       case 'pips': return { type: 'pips', field: field(b.field, what, 'int'), label: string(b.label, what), on: string(b.on, what), off: string(b.off, what) }
@@ -303,6 +325,29 @@ export function readSheetRules(def: SheetDefinition, sheetFile: unknown, screenF
   })
   const view = layout('view')
   const edit = layout('edit')
+  const play = raw.play === undefined ? undefined : list(raw.play, 'play').map(b => block(b, 'play'))
+  // The table is sent each number by its field or its label, so none may stand for two.
+  const shown = playBlocks(play ?? [])
+  const once = (what: string, names: string[]) => {
+    const twice = names.find((n, i) => names.indexOf(n) !== i)
+    if (twice !== undefined) bad(`the play layout shows the ${what} ${twice} twice`)
+  }
+  once('numbers', shown.flatMap(b => (b.type === 'numbers' ? [b.field] : [])))
+  once('total', shown.flatMap(b => (b.type === 'totals' ? b.items.map(t => t.label) : [])))
+  once('live property', shown.flatMap(b => (b.type === 'live' ? b.properties : [])))
+  // Everyone at the table sees it, so it may name nothing that is its player's alone, nor a number worked out from one.
+  const kept = new Set(def.fields.filter(f => f.private).flatMap(f => [f.id, ...f.names.map(n => n.toLowerCase())]))
+  const open = (name: string): boolean => {
+    const [head, id] = name.split('.')
+    if (kept.has(head)) return bad(`the play layout shows ${head}, which is private`)
+    const worked = head === 'derived' ? def.derived[id] : head === 'max' ? def.maxima[id] : undefined
+    if (worked !== undefined) checkFormula(worked, open)
+    return true
+  }
+  for (const b of shown) {
+    if (b.type === 'numbers' || b.type === 'table') open(b.field)
+    if (b.type === 'totals') for (const t of b.items) checkFormula(t.value, open)
+  }
 
   // A step takes the player to the part of the editor that carries its id.
   const places: unknown[] = []
@@ -327,7 +372,7 @@ export function readSheetRules(def: SheetDefinition, sheetFile: unknown, screenF
   }
   for (const id of ['name', 'level']) topic(id, 'the header')
   return {
-    def, points, ranks, offers, actions, steps, values, columns, marks, view, edit,
+    def, points, ranks, offers, actions, steps, values, columns, marks, view, edit, play,
     follows: list(guide.follows ?? [], 'follows').map(f => ({ pick: pick(f.pick, 'follows'), to: field(f.to, 'follows', 'text'), text: text(f.text, 'follows') })),
     items: raw.items ?? {},
     help: {
@@ -339,6 +384,9 @@ export function readSheetRules(def: SheetDefinition, sheetFile: unknown, screenF
     },
   }
 }
+
+/** A play layout's blocks with its groups opened up. */
+export const playBlocks = (blocks: Block[]): Block[] => blocks.flatMap(b => (b.type === 'group' ? playBlocks(b.blocks) : [b]))
 
 export const fieldOf = (rules: SheetRules, id: string): SheetField => rules.def.fields.find(f => f.id === id)!
 

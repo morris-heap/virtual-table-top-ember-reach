@@ -66,6 +66,9 @@ in `app/`, then `npx wrangler deploy`); `.github/workflows/app.yml` checks pull 
   Along the bottom, `Hand.tsx` (sleeve and fanned cards) and `TokenStacks.tsx` (VTTER-263) offer only what the API's view allows. A pot
   of tokens shows to everyone, and only the GM can open it (VTTER-281). A
   rule about what a card may do goes in the table engine, never there. `Card.tsx` draws any deck from the GameSet's ranks, suits and `labels.cards`.
+- **The docked sheet** (VTTER-261): `PlaySheet.tsx` draws the GameSet's play layout (`play` in `screen.json`, rules in `engine/playSheet.ts`) for
+  your own character or anyone's. Its numbers are the live view's `stats`, never worked out here; a table's rows and the full sheet
+  (`TableSheet.tsx`) are the sheet the API lets this member read. To show something else there, change the layout, not the component.
 - **Starting, pausing and ending an adventure** (VTTER-230): `AdventurePlay.tsx`. What a member may do outside a session comes from
   the API's view (`canEdit`, `canSetTable`, `canMove`, `play.status`), so hide a control by those, never by a rule of its own.
 - **Dice on the stage** (VTTER-234, `StageDice.tsx`): the fight view's `rolls` hold results that are already fixed, and

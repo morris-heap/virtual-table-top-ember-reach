@@ -10,7 +10,7 @@ import { readEmptyStage } from '../../../../app/src/engine/emptyStage.ts'
 import { readPieceRules } from '../../../../app/src/engine/pieceRules.ts'
 import { readPremade } from '../../../../app/src/engine/premade.ts'
 import { readRoller, type RollerDef } from '../../../../app/src/engine/roller.ts'
-import { readSheetRules } from '../../../../app/src/engine/sheetScreen.ts'
+import { playBlocks, readSheetRules, type SheetRules } from '../../../../app/src/engine/sheetScreen.ts'
 import { readSettingsDefinition, type GameSetting } from '../../../../api/src/game-settings.ts'
 import { readLiveDefinition, type LiveDefinition } from '../../../../api/src/live-props.ts'
 import { readSheetDefinition, type SheetDefinition } from '../../../../api/src/sheet-definition.ts'
@@ -85,7 +85,7 @@ const SHEET = shape({
 })
 const SCREEN = shape({
   view: shape({ identity: any, columns: any }), edit: shape({ identity: any, columns: any }), help: shape({ rules: text, 'for?': any, topics: byName(any) }),
-  'values?': byName(any), 'columns?': byName(any), 'marks?': any, 'items?': byName(any),
+  'values?': byName(any), 'columns?': byName(any), 'marks?': any, 'items?': byName(any), 'play?': list(any, 1),
 })
 const ROLLER = shape({ check: byName(any), 'bets?': shape({ wins: any, rides: any, colours: any }), 'table?': byName(any), tray: text })
 
@@ -273,10 +273,11 @@ export function checkSections(def: GameSetDefinition): string[] {
     SHEET(sheet, 'sheet', say)
     sheetDef = using('sheet', () => readSheetDefinition(id, sheet))
   }
+  let screenRules: SheetRules | undefined
   if (screen) {
     SCREEN(screen, 'screen', say)
     if (!sheet) say('screen', 'needs the sheet section it draws')
-    else if (sheetDef) using('screen', () => readSheetRules(sheetDef, sheet, screen))
+    else if (sheetDef) screenRules = using('screen', () => readSheetRules(sheetDef, sheet, screen))
   }
 
   let live: LiveDefinition | undefined
@@ -286,6 +287,11 @@ export function checkSections(def: GameSetDefinition): string[] {
     live = using('character', () => readLiveDefinition(id, character as unknown as Parameters<typeof readLiveDefinition>[1]))
     for (const p of live?.character ?? []) {
       if (p.max !== undefined && !(sheetDef && Object.hasOwn(sheetDef.maxima, p.max))) say(`character.live.${p.id}`, `the sheet has no maximum "${p.max}"`)
+    }
+    // The docked sheet draws live values by id, and one that isn't there would leave a hole at the table.
+    for (const b of playBlocks(screenRules?.play ?? [])) {
+      if (b.type !== 'live') continue
+      for (const p of b.properties) if (live && !live.character.some((x) => x.id === p)) say('screen.play', `there is no live property "${p}"`)
     }
     settings = using('character', () => readSettingsDefinition(character.gameSettings)) ?? []
     for (const s of settings) {

@@ -786,6 +786,46 @@ main.full { max-width: 1400px; }
 /* The buttons take the token's own colours, so the signs stay readable on any of them. */
 .live-token button { background: transparent; border-color: currentColor; }
 
+/* The docked character sheet (VTTER-261). Every control is a finger wide, and it is tight, to fit half a phone. */
+.play { gap: 8px; }
+.play :is(h2, h3) { margin: 0; font-size: 1rem; }
+.play-head { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.play-head > :first-child { flex: 0 1 auto; min-width: 0; }
+.play-head .account-btn, .play-who { min-height: 44px; }
+.play-head h2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* It stays in view beside the close button, which would lie over the stats otherwise. */
+.ts-phone .play-head { position: sticky; top: 0; z-index: 1; padding-right: 44px; background: var(--panel); }
+.play-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(50px, 1fr)); gap: 4px; }
+.play-stat { display: grid; justify-items: center; align-content: center; min-width: 0; min-height: 46px; padding: 2px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); color: var(--text); }
+.play-stat b { font-size: 1.15rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.play-stat small { font-size: .64rem; line-height: 1.2; color: var(--muted); }
+.play-stat.marked { border-color: var(--bad); background: var(--bad-soft); }
+button.play-stat { border-color: var(--accent); }
+button.play-stat[aria-expanded="true"] { background: var(--accent-soft); }
+.play-live { display: grid; grid-template-columns: repeat(auto-fit, minmax(148px, 1fr)); gap: 4px 8px; align-items: center; }
+.play-track { display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 44px; border-radius: 10px; background: var(--bg); }
+.play-track button { flex: none; width: 44px; height: 44px; padding: 0; border: 1px solid var(--border); border-radius: 10px; background: var(--panel); color: var(--text); font-size: 1.3rem; line-height: 1; }
+.play-value { flex: 1; min-width: 0; display: grid; justify-items: center; text-align: center; }
+.play-value small { font-size: .68rem; line-height: 1.15; color: var(--muted); }
+.play-value b { font-size: 1.05rem; line-height: 1.2; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.play-tags { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; min-height: 44px; }
+.play-wide { grid-column: 1 / -1; }
+.play :is(button.chip, .btn, .roll, select) { min-height: 44px; min-width: 44px; }
+.play .live-token button { min-width: 44px; min-height: 44px; }
+.play-tags .play-open { flex-basis: 100%; }
+.play-pick { display: flex; flex-wrap: wrap; gap: 6px; }
+.play-pickone .live-stat { width: 100%; font-size: .85rem; }
+.play-pickone select { flex: 1; min-width: 0; }
+.play-group { display: grid; gap: 6px; }
+.play-rows { display: grid; gap: 4px; }
+.play-row { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; width: 100%; min-height: 44px; padding: 4px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); color: var(--text); text-align: left; }
+.play-row b { flex: 1 1 6em; }
+button.play-row { border-color: var(--accent); }
+button.play-row[aria-expanded="true"] { background: var(--accent-soft); }
+.play-open { display: grid; }
+.play-roll { display: grid; gap: 8px; padding: 10px; border: 1px solid var(--accent); border-radius: 12px; background: var(--accent-soft); }
+.play-roll p { margin: 0; }
+
 /* The live table's token actions (VTTER-217). */
 .token-actions button, .token-table button { margin: 0 .35rem .35rem 0; }
 .token-actions .fine { display: block; }
@@ -895,6 +935,7 @@ main.table .account { flex-wrap: nowrap; }
 .party-name { min-height: 32px; padding: 0; border: 0; background: none; color: var(--accent); font: inherit; font-weight: 700; text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; overflow-wrap: anywhere; }
 .table-sheet { width: min(1100px, calc(100vw - 16px)); max-width: none; height: calc(100vh - 16px); height: calc(100dvh - 16px); max-height: none; margin: auto; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg); color: var(--text); overflow: auto; }
 .table-sheet::backdrop { background: rgba(0, 0, 0, .5); }
+.table-sheet-head button { flex: none; min-height: 44px; }
 .table-sheet-head { position: sticky; top: -12px; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: -12px -12px 8px; padding: 8px 12px; background: var(--bg); border-bottom: 1px solid var(--border); }
 
 /* Where the adventure is, and the GM's next step (VTTER-230). A form in it scrolls rather than push the stage away. */

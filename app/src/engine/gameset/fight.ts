@@ -822,7 +822,7 @@ export interface FightView {
   /** Only the GM: values of an Entity to put right by hand, in play or out of it. */
   correct: { entity: string; property: string; label: string; value: number; max: number }[]
   /** The attacks on your own characters' sheets, which one is in hand and which can be picked up now. */
-  attacks: (AttackLine & { entity: string; action: string; inHand: boolean; can: boolean })[]
+  attacks: (AttackLine & { entity: string; action: string; inHand: boolean; can: boolean; /** The action that attacks with the one in hand, when the GameSet names it. */ strike?: string })[]
   log: { n: number; text: string }[]
   /** The newest rolls whose dice you may see, oldest first. */
   rolls: RollView[]
@@ -963,6 +963,7 @@ export function fightView(rules: FightRules, fight: Fight, viewer: Viewer): Figh
     return (fight.attacks?.[e.id] ?? []).map((l) => ({
       entity: e.id, row: l.row, name: l.name, hit: l.hit, deals: l.deals, warnings: l.warnings, action: pick.action,
       inHand: held === l.row, can: picks.some((a) => a.entity === e.id && a.row === l.row),
+      ...(def.practice ? { strike: def.practice.action } : {}),
     }))
   })
 

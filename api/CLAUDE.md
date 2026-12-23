@@ -58,6 +58,7 @@ through GitHub OIDC (role `emberreach-github-deploy`, environment `aws`).
   **Where the adventure is** (VTTER-230) is the item's `play` (`api/src/play.ts`): the GM's steps are `/live/start|pause|resume|end|next`,
   and `lockedReason` refuses every other change outside a session, so **a new change kind must be placed there**. A new field on the
   live item must also be written and read in `live-store.ts`, or it is lost without an error.
+  Each character's `stats` there (VTTER-261) are the numbers the GameSet's `play` layout names, worked out here. It may name no private field.
   **The table log** (VTTER-88, [ADR 0010](../docs/adr/0010-friend-chat.md)) is one item per entry (`ownerId: table#<gmId>#<gameId>`,
   `id: log#<ISO>#<hex>`, `kind: log`, `ttl`): members' messages and what `/games/:id/live` changed. `/games/:id/log` goes
   through the member pointer; only the GM hides a message, and its text then reaches only the GM. **Every member reads an

@@ -335,6 +335,8 @@ export interface LiveCharacter {
   state: Record<string, LiveValue>
   /** Numbers the Game's settings add, from the sheet (VTTER-220): shown, never set. Null until the sheet says enough. */
   numbers?: { label: string; value: number | null }[]
+  /** The numbers the GameSet's play layout shows (VTTER-261). Absent with no layout, or from an API older than this. */
+  stats?: import('../engine/playSheet.ts').PlayStats
 }
 
 /** A Game's live state as one member sees it (`GET /games/:id/live`, ADR 0017). `rev` numbers every change. */

@@ -15,7 +15,7 @@ import AdventureBlock from './AdventureBlock.tsx'
 import { AdventureProgress, PlayBar } from './AdventurePlay.tsx'
 import { rollerOf } from './engine/roller.ts'
 import { checkLooks } from './engine/tableCheck.ts'
-import { CheckPrompts, SheetRoll, type ReadyRoll } from './CheckRoll.tsx'
+import { CheckPrompts, type ReadyRoll } from './CheckRoll.tsx'
 import { settingValues } from '../../api/src/game-settings.ts'
 import { invitable, personName } from './engine/friends.ts'
 import { cleanPlayerId, gameLink, GAME_LIMITS, memberName, partyWarning } from './engine/game.ts'
@@ -26,13 +26,13 @@ import { navigate } from './nav.ts'
 import { pathFor } from './router.ts'
 import Link from './Link.tsx'
 import { bottomOf } from './engine/tableScreen.ts'
+import PlaySheet from './PlaySheet.tsx'
 import Prompts from './Prompts.tsx'
 import ScenePeople from './ScenePeople.tsx'
 import FightTracker, { FightBar, FightMoves } from './FightTracker.tsx'
 import GmPanel from './GmPanel.tsx'
 import GameSettingFields, { GameSettingLines } from './GameSettingFields.tsx'
 import Hand, { HandPeek } from './Hand.tsx'
-import { MyLiveRow } from './LiveTable.tsx'
 import type { Picked } from '../../api/src/free-throws.ts'
 import EmptyStage from './EmptyStage.tsx'
 import StageImage from './StageImage.tsx'
@@ -59,7 +59,6 @@ import { PLAYER_ID_EXAMPLE } from './product.ts'
 // The canvas is only needed once a map is on the stage, so it stays out of the Game page's own bundle.
 const StageMap = lazy(() => import('./maps/StageMap.tsx'))
 // So is the sheet, until someone opens one.
-const TableSheet = lazy(() => import('./TableSheet.tsx'))
 
 /** The stage picker's choice for the current scene's own images. No map has this id. */
 const SCENE_IMAGES = 'images'
@@ -146,9 +145,10 @@ export function PlayView({ game, table, maps, onChange }: {
 }) {
   const isGm = game.role === 'gm'
   const [unread, setUnread] = useState(false)
+  // Whose sheet is in the drawer: your own until you open another (VTTER-261).
+  const [who, setWho] = useState<string | null>(null)
   const portraits = usePortraits(game.id, table.live)
   const faces = usePartyFaces(game.id, table.live)
-  const [reading, setReading] = useState<string | null>(null)
   const fight = table.live?.fight
   // Between sessions the fight stays as it was left, and nobody plays on in it (VTTER-230).
   const status = table.live?.play?.status ?? 'running'
@@ -217,9 +217,7 @@ export function PlayView({ game, table, maps, onChange }: {
   const seen = asPlayer ? { game: asPlayerSees(game), table: theirTable, portraits: theirPortraits } : { game, table, portraits }
   const seenFight = seen.table.live?.fight
   const seenPrompts = asPlayer ? (status === 'running' ? theirTable.live?.prompts ?? [] : []) : prompts
-  const opened = reading === null ? undefined : game.members.find(m => m.character?.id === reading)?.character
   return (
-    <>
     <TableScreen
       top={status !== 'running' || seenFight || seenPrompts.length ? <><PlayBar game={seen.game} table={seen.table} />{seenFight && <FightBar view={seenFight} />}<Prompts prompts={seenPrompts} gm={isGm && !asPlayer} solo={game.solo} /></> : undefined}
       stage={<Stage key={asPlayer ? 'players' : 'own'} {...seen} maps={maps} diceMotion={diceMotion} hand={hand} asPlayer={asPlayer}>
@@ -235,7 +233,7 @@ export function PlayView({ game, table, maps, onChange }: {
       clearStage={hand?.key ?? (prompt ? `asked ${prompt.n}` : calls?.helps[0] ? `help ${calls.helps[0].n}` : restFor === undefined ? undefined : `rest ${restFor}`)}
       unread={unread}
       panels={{
-        sheet: () => <><MyLiveRow game={game} table={table} />{running && <SheetRoll view={running} own={own} busy={table.busy} onRoll={rollCheck} />}{running && <SheetRests view={running} own={own} busy={table.busy} change={table.change} />}<MyCharacter game={game} onChange={onChange} /></>,
+        sheet: open => <><PlaySheet game={game} table={table} open={open} who={who} onWho={setWho} faces={faces} running={!!running} byHand={byHand && diceMotion} onRoll={rollCheck} />{running && <SheetRests view={running} own={own} busy={table.busy} change={table.change} />}<MyCharacter game={game} onChange={onChange} /></>,
         chat: open => <TableLog gameId={game.id} isGm={isGm} tick={table.logTick} open={open} onUnread={setUnread} />,
         dice: () => table.live && (
           <TableDice
@@ -244,11 +242,11 @@ export function PlayView({ game, table, maps, onChange }: {
             onRoll={dice => void table.change({ dice: { throw: dice } })} onPickUp={dice => setPicked(p => ({ dice, n: (p?.n ?? 0) + 1 }))}
           />
         ),
-        table: () => (
+        table: (_, goTo) => (
           <>
             <GameSettingLines game={game} />
             {seen.game.role !== 'gm' && <ScenePeople table={seen.table} portraits={seen.portraits} />}
-            <PartyStrip game={seen.game} table={seen.table} faces={faces} onOpen={setReading} />
+            <PartyStrip game={seen.game} table={seen.table} faces={faces} onOpen={id => { setWho(id); goTo('sheet') }} />
             {seen.game.role !== 'gm' && status === 'running' && seen.table.live && <Allies game={game} view={seen.table.live} />}
             {(seenFight || status === 'running') && <FightTracker table={seen.table} isGm={seen.game.role === 'gm'} portraits={seen.portraits} />}
             {seen.game.role !== 'gm' && (
@@ -277,12 +275,6 @@ export function PlayView({ game, table, maps, onChange }: {
         ),
       } : undefined}
     />
-    {opened && (
-      <Suspense fallback={null}>
-        <TableSheet key={opened.id} gameId={game.id} characterId={opened.id} name={opened.name} face={faces[opened.id]} onClose={() => setReading(null)} />
-      </Suspense>
-    )}
-    </>
   )
 }
 

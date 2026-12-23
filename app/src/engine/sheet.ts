@@ -4,7 +4,7 @@
 // file names none of them.
 import { columnOf, isObject, pickedRow, sheetNumber, sheetResolver, type Column } from '../../../api/src/sheet-definition.ts'
 import { evaluate, type SheetValue } from '../../../api/src/sheet-formula.ts'
-import type { CharacterSheet } from '../../../api/src/sheet.ts'
+import { parseSheet, type CharacterSheet } from '../../../api/src/sheet.ts'
 import { fieldOf, sheetRules, type Action, type AddFrom, type Item, type Offer, type SheetRules } from './sheetScreen.ts'
 import { holds, say, signed, type Scope } from './sheetText.ts'
 
@@ -14,6 +14,13 @@ export type { CharacterSheet }
 type Numbers = Record<string, number>
 const key = (name: string) => name.toLowerCase()
 const sum = (values: number[]) => values.reduce((a, b) => a + b, 0)
+
+/** A saved character as its GameSet's sheet. Every rank is listed (0 included), so each always has a value. */
+export function openSheet(character: CharacterSheet, { def }: SheetRules): CharacterSheet {
+  const sheet = parseSheet(character, def.gameSet)
+  for (const f of def.fields) if (f.type === 'ranks') sheet[f.id] = Object.fromEntries(f.names.map(name => [name, sheet[f.id][name] ?? 0]))
+  return sheet
+}
 
 /** Guided creation is for a character still at the lowest level. */
 export const isGuided = (sheet: CharacterSheet, rules: SheetRules = sheetRules()) => sheet.level === rules.def.levels.min

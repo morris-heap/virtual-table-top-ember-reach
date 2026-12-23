@@ -1,10 +1,10 @@
 {
   "gameSet": "emberreach",
-  "version": "0.35.12",
+  "version": "0.35.13",
   "notes": [
     {
-      "about": ["section.sheet.notes"],
-      "text": "Everyone at a Game's table can open a character's sheet. Its Notes stay with the player who owns it. No rule has changed."
+      "about": ["section.screen"],
+      "text": "At the table, your character sheet now shows what you need in a turn: your Attributes, Dodge, Will and Speed, big buttons for Grit, Ember and Wounds, your conditions and your attacks. No rule has changed."
     }
   ],
   "playedFrom": ["adventure"],
