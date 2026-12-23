@@ -1,4 +1,4 @@
-# Emberreach Quickstart (rules v0.36)
+# Emberreach Quickstart (rules v0.37)
 
 *The Reach is pure chaos: islands drift, rivers run through the sky, and sea beasts swallow fleets. A rare few are
 born with an **Ember**, a soul that burns brighter than other people's. You are one of them. When Embers gather, they
@@ -129,7 +129,7 @@ The GM sketches the fight as **zones**: a room, a bridge, a ledge.
 - **Reach:** next to it, in the same zone. **Near:** 1 zone away. **Far:** 2–3 zones away (bows and most spells).
   **Extreme:** 4–6 zones away (only a Longshot's Steady Aim).
 - **On a hex map** one creature fits in a hex. Reach is the next hex, Near 2 hexes, Far 3–4, Extreme 5–7. Pass through
-  allies, not foes. An effect on a zone covers a hex and the six around it.
+  allies, not foes; a defeated foe's hex is free. An effect on a zone covers a hex and the six around it.
 - Leaving a zone that has a foe in it lets that foe make a free attack on you, unless you **Disengage** (your Action).
 - **Difficult** zones (rubble, junk, mud) cost 2 zones of your Move to enter.
 

@@ -230,6 +230,26 @@ for (const [index, set] of gameSets().entries()) {
       break
     }
   })
+  // And a fighter out of play on the map, in a fight started from the tokens on it, and one not started yet (VTTER-306). An API
+  // from before that starts it from the scene's list.
+  if (set.id === defaultSet && out.map) last.push(async () => {
+    const onMap = async (id, name) => {
+      await game(id, name, false)
+      const live = `/games/${id}/live`
+      const table = await begin(live, 'arrival')
+      return { live, table, token: table.pieces?.find(p => p.shown === false && !p.concealed) }
+    }
+    await make(out, 'ready', id => onMap(id, 'Before the fight'))
+    await make(out, 'beaten', async id => {
+      const { live, table, token } = await onMap(id, 'One is out of the fight')
+      if (!token || !table.fightSetup) return
+      let now = await send('gm', 'POST', live, { rev: table.rev, show: { pieces: [token.id], shown: true } })
+      const who = now.fightSetup.tokens ? { foes: now.fightSetup.scene.slice(1), tokens: now.fightSetup.tokens.map(t => t.id) } : { foes: now.fightSetup.scene }
+      now = await send('gm', 'POST', live, { rev: now.rev, fight: { do: 'start', ...who, setup: {} } })
+      const theirs = now.fight.correct.find(c => now.fight.tokens?.[c.entity] === token.id)
+      if (theirs) await send('gm', 'POST', live, { rev: now.rev, fight: { do: 'correct', entity: theirs.entity, property: theirs.property, value: 0 } })
+    })
+  })
   // And a slide deck on the last scene, shown to the players in a Game of its own (VTTER-223).
   last.push(async () => {
     const imageIds = await sceneImages(out.adventure)

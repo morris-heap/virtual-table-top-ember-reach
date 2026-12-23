@@ -3,7 +3,7 @@
     - /url: /
   - heading "A check at the table (Emberreach)" [level=1]
   - link "Game settings":
-    - /url: /games/00000000-0000-4000-8000-000000000015/settings
+    - /url: /games/00000000-0000-4000-8000-000000000017/settings
   - button
   - region "Stage":
     - combobox "On the stage":
@@ -84,12 +84,19 @@
     - group "Fight":
       - region "Fight":
         - heading "Fight" [level=2]
-        - group "Foes":
-          - text: Foes
+        - group "On the map":
+          - text: On the map
+          - paragraph: Everyone at the table sees who is in a fight, even someone whose token you haven't shown.
+          - list:
+            - listitem:
+              - checkbox "Bloatmice" [checked]
+              - text: Bloatmice Not shown yet
+        - group "Not on the map":
+          - text: Not on the map
           - list:
             - listitem:
               - text: Bloatmice
-              - 'spinbutton "How many: Bloatmice"': "2"
+              - 'spinbutton "How many: Bloatmice"': "1"
             - listitem:
               - text: Grubbin
               - 'spinbutton "How many: Grubbin"': "2"
@@ -141,16 +148,16 @@
         - heading "Live values" [level=2]
         - paragraph:
           - text: White
-          - button "Lower Dread white" [disabled]: −
-          - text: "0"
+          - button "Lower Dread white": −
+          - text: "1"
           - button "Raise Dread white": +
           - text: Red
           - button "Lower Dread red" [disabled]: −
           - text: "0"
           - button "Raise Dread red": +
           - text: Blue
-          - button "Lower Dread blue": −
-          - text: "1"
+          - button "Lower Dread blue" [disabled]: −
+          - text: "0"
           - button "Raise Dread blue": +
           - text: 1 dread
         - list:

@@ -457,6 +457,8 @@ export interface MapToken {
   acting?: boolean
   /** Ringed with dashes: the turn bar points at it. */
   lit?: boolean
+  /** Greyed, with a cross over it: it is out of play (VTTER-306). */
+  out?: boolean
 }
 /** A hex washed with the selection colour: how strongly, and whether one Move reaches it. */
 export interface HexTint { hex: number; alpha: number; reach: boolean }
@@ -493,6 +495,8 @@ const HANDLE_REACH = 12
 interface Draft { shape?: Shape; pts?: Pt[]; hover?: Pt }
 
 const TAP_SLOP = 6
+/** A token that is out of play. */
+const OUT_GREY = '#7b7f87'
 
 function css(el: Element, name: string, fallback: string) {
   return getComputedStyle(el).getPropertyValue(name).trim() || fallback
@@ -1028,7 +1032,8 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, sel
       const placed = new Map<number, number>()
       ctx.textAlign = 'center'
       ctx.textBaseline = 'middle'
-      for (const t of tokens ?? []) {
+      // Those that are out lie under whoever stands there now.
+      for (const t of [...tokens ?? []].sort((a, b) => Number(b.out ?? false) - Number(a.out ?? false))) {
         const n = shared.get(t.hex)!
         const k = placed.get(t.hex) ?? 0
         placed.set(t.hex, k + 1)
@@ -1053,7 +1058,7 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, sel
         }
         ctx.globalAlpha = t.faint ? 0.45 : 1
         shape()
-        ctx.fillStyle = t.colour
+        ctx.fillStyle = t.out ? OUT_GREY : t.colour
         ctx.fill()
         if (t.picture) {
           // The widest square of the portrait, from near its top, where the face is.
@@ -1061,6 +1066,11 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, sel
           ctx.save()
           ctx.clip()
           ctx.drawImage(t.picture, (t.picture.naturalWidth - side) / 2, (t.picture.naturalHeight - side) * 0.2, side, side, x - rad, y - rad, rad * 2, rad * 2)
+          if (t.out) {
+            ctx.globalAlpha *= 0.65
+            ctx.fillStyle = OUT_GREY
+            ctx.fillRect(x - rad, y - rad, rad * 2, rad * 2)
+          }
           ctx.restore()
           shape()
         }
@@ -1107,6 +1117,22 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, sel
           ctx.font = `700 ${Math.round(rad * 0.85)}px system-ui, sans-serif`
           ctx.fillStyle = '#fff'
           ctx.fillText(t.label, x, y + 1)
+        }
+        if (t.out) {
+          // A light cross with a dark edge, so it reads over any portrait and without colour.
+          const arm = rad * 0.72
+          ctx.lineCap = 'round'
+          for (const [colour, width] of [['#1d2330', Math.max(5, rad * 0.34)], ['#fff', Math.max(2.5, rad * 0.17)]] as const) {
+            ctx.beginPath()
+            ctx.moveTo(x - arm, y - arm)
+            ctx.lineTo(x + arm, y + arm)
+            ctx.moveTo(x + arm, y - arm)
+            ctx.lineTo(x - arm, y + arm)
+            ctx.strokeStyle = colour
+            ctx.lineWidth = width
+            ctx.stroke()
+          }
+          ctx.lineCap = 'butt'
         }
         if (t.note) {
           // On a plate of its own, so it reads over any ground and over a portrait.

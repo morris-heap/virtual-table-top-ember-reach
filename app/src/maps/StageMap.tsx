@@ -1,14 +1,14 @@
 // The map on a Game's stage (VTTER-222) and the tokens on it (VTTER-112). Lazy-loaded from the Game page so the canvas
 // code stays out of the main bundle. The API decides what this member may see and do: the GM gets the whole map and every
 // token, everyone else the player view (playerViewOfMap) and the tokens shown to them, so nothing here filters secrets.
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { gamesApi } from '../api/client.ts'
 import type { LiveChange, LiveView } from '../api/types.ts'
 import { paintOf } from '../engine/mapView.ts'
 import { distance, hexCount } from '../engine/hex.ts'
 import { joinsCombat, type StageDoc } from '../engine/mapModel.ts'
 import CastFace from '../CastFace.tsx'
-import { characterColour, initials, moves, TONES, obstacles, pieceRulesOf, rangeBand, rangeBetween } from '../engine/pieces.ts'
+import { characterColour, fillsHex, initials, isOut, moves, TONES, outMark, obstacles, pieceRulesOf, rangeBand, rangeBetween } from '../engine/pieces.ts'
 import { LoadState } from '../Shell.tsx'
 import { portraitSrc } from '../portraitSrc.ts'
 import { useLoad } from '../useLoad.ts'
@@ -16,7 +16,7 @@ import { NO_PORTRAITS, type Portraits } from '../usePortraits.ts'
 import MapCanvas, { type HexTint, type MapToken } from './MapCanvas.tsx'
 
 const noop = () => {}
-const NO_LIGHTS = { acting: [] as string[], lit: [] as string[] }
+const NO_LIGHTS = { acting: [] as string[], lit: [] as string[], fighting: [] as string[] }
 
 type Piece = NonNullable<LiveView['pieces']>[number]
 
@@ -38,8 +38,25 @@ interface Props {
 export interface TurnLights {
   acting: string[]
   lit: string[]
+  /** The tokens of a fight's fighters: the fight says which of them are out, not the GM's hand (VTTER-306). */
+  fighting?: string[]
   /** The token someone picked here, or null. */
   onPicked: (token: string | null) => void
+}
+
+/** What to read out when a token goes out of play or comes back, for someone who can't see the mark (VTTER-306). */
+function useOutNews(pieces: Piece[], out: (p: Piece) => boolean, label: string): string {
+  const now = pieces.filter(out).map(p => p.id).join('\n')
+  const before = useRef(now)
+  const [news, setNews] = useState('')
+  useEffect(() => {
+    if (before.current === now) return
+    const [was, is] = [before.current, now].map(ids => new Set(ids ? ids.split('\n') : []))
+    before.current = now
+    // One that was shown, hidden or taken away meanwhile only says what it is now.
+    setNews(pieces.filter(p => was.has(p.id) !== is.has(p.id)).map(p => `${p.name}: ${is.has(p.id) ? label : `no longer ${label}`}`).join('. '))
+  }, [now, pieces, label])
+  return news
 }
 
 /** The portraits as pictures the canvas can draw, by address, each once it has loaded. */
@@ -95,7 +112,9 @@ function Board({ doc, paint, gm, pieces = [], change, busy, portraits, turn }: {
     onPicked?.(pickedId)
     return () => onPicked?.(null)
   }, [pickedId, onPicked])
-  const { acting, lit } = turn ?? NO_LIGHTS
+  const { acting, lit, fighting = [] } = turn ?? NO_LIGHTS
+  const out = (p: Piece) => rules !== null && isOut(rules, p)
+  const news = useOutNews(pieces, out, (rules && outMark(rules)?.label) ?? '')
   const from = selected?.at ?? null
   const colourOf = useMemo(() => {
     const characters = pieces.filter(p => p.kind === 'character').map(p => p.id)
@@ -122,16 +141,18 @@ function Board({ doc, paint, gm, pieces = [], change, busy, portraits, turn }: {
     id: p.id, hex: p.at!, label: initials(p.name), colour: colourOf(p), square: p.kind === 'entity',
     mine: p.mine, faint: p.shown === false,
     picture: pictures[portraits.pieces[p.id] ?? ''], note: p.tags?.join(', '),
-    acting: acting.includes(p.id), lit: lit.includes(p.id),
-  })), [pieces, colourOf, pictures, portraits.pieces, acting, lit])
+    acting: acting.includes(p.id), lit: lit.includes(p.id), out: rules !== null && isOut(rules, p),
+  })), [pieces, colourOf, pictures, portraits.pieces, acting, lit, rules])
 
   const send = (c: LiveChange) => { setNotice(''); void change?.(c) }
 
   function pick(hex: number) {
     setNotice('')
     const here = pieces.filter(p => p.at === hex)
-    // A tap on a free hex moves the selected token; a tap on a token picks it, where two can't share a hex.
-    if (selected?.canMove && selected.at !== hex && (rules?.occupancy.shared || here.length === 0)) {
+    // A tap on a free hex moves the selected token; a tap on a token picks it, where two can't share a hex. One that is out
+    // may leave its hex free: a tap there is a Move if one reaches it, and otherwise picks the token.
+    const empty = here.length === 0 || (rules !== null && here.every(p => !fillsHex(rules, p)) && (gm || reach?.has(hex)))
+    if (selected?.canMove && selected.at !== hex && (rules?.occupancy.shared || empty)) {
       if (!gm && selected.at === null) return setNotice('The Game Master places your token first.')
       if (!gm && !reach?.has(hex)) return setNotice('That is farther than one Move, or the way is blocked.')
       send({ move: { piece: selected.id, to: hex } })
@@ -158,6 +179,7 @@ function Board({ doc, paint, gm, pieces = [], change, busy, portraits, turn }: {
           {notice || (selected?.canMove ? `Tap a hex to move ${selected.name}.` : `Measuring from ${selected?.name}.`)}
         </p>
       )}
+      <div className="sr-only" aria-live="polite">{news}</div>
       {pieces.length > 0 && (
         <details className="stage-pieces">
           <summary>Tokens ({pieces.length})</summary>
@@ -169,7 +191,7 @@ function Board({ doc, paint, gm, pieces = [], change, busy, portraits, turn }: {
           )}
           <ul className="piece-key" aria-label="Tokens">
             {pieces.map(p => (
-              <li key={p.id} className={lit.includes(p.id) ? 'lit' : undefined}>
+              <li key={p.id} className={[lit.includes(p.id) && 'lit', out(p) && 'out'].filter(Boolean).join(' ') || undefined}>
                 <button type="button" className="piece-pick" aria-pressed={p.id === selectedId} onClick={() => { setNotice(''); setSelected(p.id === selectedId ? null : p.id) }}>
                   {p.kind === 'entity'
                     ? <CastFace name={p.name} url={portraits.pieces[p.id]} tone={p.tone} onStale={portraits.stale} />
@@ -196,8 +218,8 @@ function Board({ doc, paint, gm, pieces = [], change, busy, portraits, turn }: {
           {gm && selected && rules?.marks.map(m => (m.type === 'flag'
             ? (
               <label key={m.id} className="check">
-                <input type="checkbox" checked={selected.flags.includes(m.id)} disabled={busy} onChange={e => send({ mark: { piece: selected.id, mark: m.id, value: e.target.checked } })} />
-                <span>{m.label}</span>
+                <input type="checkbox" checked={selected.flags.includes(m.id)} disabled={busy || (m.out && fighting.includes(selected.id))} onChange={e => send({ mark: { piece: selected.id, mark: m.id, value: e.target.checked } })} />
+                <span>{m.label}{m.out && fighting.includes(selected.id) && ' (the fight sets this)'}</span>
               </label>
             )
             : (

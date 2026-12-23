@@ -13,7 +13,8 @@
           "movement": "hex",
           "occupancy": {
             "shared": false,
-            "pass": "allies"
+            "pass": "allies",
+            "out": "free"
           },
           "enterBlank": false,
           "speed": "speed",
@@ -54,6 +55,12 @@
               "id": "clash",
               "label": "Clash Ring",
               "type": "link"
+            },
+            {
+              "id": "defeated",
+              "label": "Defeated",
+              "type": "flag",
+              "out": true
             }
           ]
         },

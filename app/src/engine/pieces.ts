@@ -60,16 +60,26 @@ export function closedHexes(rules: PieceRules, map: PieceMap): Set<number> {
 }
 
 /** What occupancy needs of a token. Characters and Entities that aren't hostile are on one side. */
-export interface Standing { id: string; kind: 'character' | 'entity'; at: number | null; tone?: string }
+export interface Standing { id: string; kind: 'character' | 'entity'; at: number | null; tone?: string; flags?: readonly string[] }
+/** The mark that says a token is out of play, if the GameSet has one (VTTER-306). */
+export const outMark = (rules: PieceRules) => rules.marks.find(m => m.out)
+export const isOut = (rules: PieceRules, p: Pick<Standing, 'flags'>): boolean => {
+  const mark = outMark(rules)
+  return mark !== undefined && (p.flags?.includes(mark.id) ?? false)
+}
+/** Whether nobody else may end in this token's hex: not one that is out, where the GameSet says that leaves it free. */
+export const fillsHex = (rules: PieceRules, p: Pick<Standing, 'flags'>): boolean =>
+  !rules.occupancy.shared && !(rules.occupancy.out === 'free' && isOut(rules, p))
 const hostile = (p: Standing) => p.kind === 'entity' && p.tone === 'hostile'
 
 /** For a token that moves: the hexes it may not end in, and the ones it may not even pass through. */
 export function obstacles(rules: PieceRules, pieces: readonly Standing[], mover: Standing): { taken: Set<number>; blocked: Set<number> } {
   const others = pieces.filter(p => p.id !== mover.id && p.at !== null)
-  const { shared, pass } = rules.occupancy
+  const { pass, out } = rules.occupancy
+  const standing = others.filter(p => out === 'fills' || !isOut(rules, p))
   return {
-    taken: new Set(shared ? [] : others.map(p => p.at!)),
-    blocked: new Set(others.filter(p => pass === 'none' || (pass === 'allies' && hostile(p) !== hostile(mover))).map(p => p.at!)),
+    taken: new Set(others.filter(p => fillsHex(rules, p)).map(p => p.at!)),
+    blocked: new Set(standing.filter(p => pass === 'none' || (pass === 'allies' && hostile(p) !== hostile(mover))).map(p => p.at!)),
   }
 }
 

@@ -5,12 +5,21 @@
 export const MOVEMENT_KINDS = ['hex'] as const
 
 export interface RangeBand { id: string; label: string; /** The farthest it reaches, in hexes. 0 is the same hex. */ max: number; /** Shown beside the label, such as who can reach that far. */ note?: string }
-export interface Mark { id: string; label: string; /** A flag is on or off; a link joins two tokens. */ type: 'flag' | 'link' }
+export interface Mark {
+  id: string
+  label: string
+  /** A flag is on or off; a link joins two tokens. */
+  type: 'flag' | 'link'
+  /** The flag that says its token is out of play (VTTER-306): a fight sets and clears it for those in it. One mark at most. */
+  out?: true
+}
 
 /** Who a Move may pass through: everyone, its own side or nobody. */
 export const PASS = ['any', 'allies', 'none'] as const
-/** Whether two tokens may end in one hex, and who a Move may pass through. */
-export interface Occupancy { shared: boolean; pass: (typeof PASS)[number] }
+/** What a token that is out of play does to its hex (VTTER-306): fills it as before, lets a Move pass through, or leaves it free. */
+export const OUT = ['fills', 'pass', 'free'] as const
+/** Whether two tokens may end in one hex, who a Move may pass through, and what one that is out of play still fills. */
+export interface Occupancy { shared: boolean; pass: (typeof PASS)[number]; out: (typeof OUT)[number] }
 
 export interface PieceRules {
   /** A GameSet that says nothing lets tokens share and pass anywhere. */
@@ -54,13 +63,18 @@ export function readPieceRules(raw: unknown): PieceRules {
   const marks = rows(r.marks ?? [], 'marks').map((row) => {
     const type = (row as Record<string, unknown>).type
     if (type !== 'flag' && type !== 'link') bad(`marks.${row.id}.type is flag or link`)
-    return { id: row.id, label: row.label, type: type as Mark['type'] }
+    const out = (row as Record<string, unknown>).out
+    if (out !== undefined && (out !== true || type !== 'flag')) bad(`marks.${row.id}.out is true, on a flag`)
+    return { id: row.id, label: row.label, type: type as Mark['type'], ...(out ? { out: true as const } : {}) }
   })
+  if (marks.filter(m => m.out).length > 1) bad('only one mark says a token is out')
   const names = (r.names ?? {}) as Record<string, unknown>
   if (Object.values(names).some(v => v !== 'enemies' && v !== 'npcs')) bad('names point at enemies or npcs')
   const o = (r.occupancy ?? { shared: true, pass: 'any' }) as Record<string, unknown>
   if (typeof o.shared !== 'boolean' || !PASS.includes(o.pass as never)) bad(`occupancy needs shared (true or false) and pass (${PASS.join(', ')})`)
+  const out = o.out ?? 'fills'
+  if (!OUT.includes(out as never)) bad(`occupancy.out is one of ${OUT.join(', ')}`)
   const enterBlank = r.enterBlank ?? true
   if (typeof enterBlank !== 'boolean') bad('enterBlank must be true or false')
-  return { enterBlank: enterBlank as boolean, occupancy: { shared: o.shared as boolean, pass: o.pass as Occupancy['pass'] }, movement: word(r.movement, 'movement'), speed: word(r.speed, 'speed'), names: names as PieceRules['names'], ranges, marks }
+  return { enterBlank: enterBlank as boolean, occupancy: { shared: o.shared as boolean, pass: o.pass as Occupancy['pass'], out: out as Occupancy['out'] }, movement: word(r.movement, 'movement'), speed: word(r.speed, 'speed'), names: names as PieceRules['names'], ranges, marks }
 }

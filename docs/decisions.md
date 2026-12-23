@@ -87,6 +87,7 @@ Emberreach rules above apply to Emberreach only.
 
 | Date | Decision (ticket), linked to its entry | Locked rule in one line |
 |---|---|---|
+| 12-23 | [Defeated fighters on the map (VTTER-306)](decisions/2026-12-23-defeated-on-the-map.md) | A fighter out of play is marked on its own token, by the GameSet's own rule and word, and its hex is free. A player never learns of one whose token isn't shown. |
 | 12-23 | [Players' tokens stay on the map (VTTER-304)](decisions/2026-12-23-players-stay-on-the-map.md) | A player can't enter a hex with nothing drawn on it, if the GameSet says so (`enterBlank`). The GM moves any token anywhere on the map. |
 | 12-23 | [Everyone's cards and chips (VTTER-264)](decisions/2026-12-23-everyones-cards.md) | Others shows what everyone holds, by each member's own choice. A sleeved card's face goes to its holder alone, not even to the GM for a player's. |
 | 12-23 | [The turn bar (VTTER-262)](decisions/2026-12-23-turn-bar.md) | The API sends the order of turns and which token each fighter is, never one the GM hasn't shown. A hidden card is face down; a sleeved one is never listed. |

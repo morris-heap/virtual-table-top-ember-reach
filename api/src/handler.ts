@@ -18,7 +18,7 @@ import {
 } from './live.ts'
 import { emptyValue, liveDefinition } from './live-props.ts'
 import { endScene, IMPROVISED_ID, runScene, scenesView, setStage, type ImprovisedScene, type SceneContext } from './scenes.ts'
-import { fightFollowsTable, FightError, fightFoes, fightSetupView, fightViewFor, joinFightTokens, RuleError, runFightChange, type FightCast } from './fight.ts'
+import { fightFollowsTable, FightError, fightFoes, fightMarks, fightSetupView, fightViewFor, joinFightTokens, markFightTokens, RuleError, runFightChange, type FightCast } from './fight.ts'
 import { allPieces, applyPieceChange, NotYours, pieceRulesOf, piecesView } from './live-pieces.ts'
 import type { PieceMap } from '../../app/src/engine/pieces.ts'
 import { playStats } from '../../app/src/engine/playSheet.ts'
@@ -895,7 +895,7 @@ async function liveView(state: LiveState, game: GameRecord, characters: TableCha
   const prompts = activePrompts(adventure?.prompts, gs, state)
   const calls = open('check') && checksView(state.checks ?? [], userId, gm, gs, characters, id => state.characters[id]?.values ?? {})
   const { slides } = state.stage
-  const fightSetup = !fight && gm ? fightSetupView(gs, await gameCast(game, deps), state.stage.sceneId) : null
+  const fightSetup = !fight && gm ? fightSetupView(gs, await gameCast(game, deps), state, on) : null
   // The NPCs in the scene that this member may see (VTTER-224). Only the GM's have the adventure's id and who is still hidden.
   const people = (await scenePeople(state, game, gm, deps)).map(p => ({ key: p.key, name: p.name, ...(p.attitude === undefined ? {} : { attitude: p.attitude }), ...(gm ? { personId: p.personId, shown: p.shown } : {}) }))
   // Rests, allies and, for the GM alone, attitudes and counters (VTTER-232).
@@ -1123,6 +1123,7 @@ async function liveRoute(req: Request, game: GameRecord, sub: 'ticket' | PlaySte
         gameSet: gameSetOfGame(game), settings: settingValues(game, gameSetOfGame(game)), gm, owner, state: current, rng: live.rng ?? cryptoRng,
         seats: characters.map(h => ({ characterId: h.characterId, memberId: h.memberId, sheet: h.sheet })),
         cast: fightCast,
+        on: change.fight.do === 'start' && change.fight.tokens ? await stagePieces(current, game, characters, deps) : null,
         allies: state => fightAllies(gameSetOfGame(game), state, characters, fightCast ?? { enemies: [] }),
       })
       put(out.state)
@@ -1241,6 +1242,9 @@ async function liveRoute(req: Request, game: GameRecord, sub: 'ticket' | PlaySte
   } else if (change.kind === 'move' || change.kind === 'show' || change.kind === 'mark') {
     const on = await stagePieces(current, game, characters, deps)
     if (!on) throw new ValidationError('There is no map with tokens on the stage')
+    if (gm && change.kind === 'mark' && fightMarks(gameSetOfGame(game), current, on.mapId, change.piece, change.mark)) {
+      throw new ValidationError("While a fight is on, it says which of its fighters are out. Correct the fighter's value instead.")
+    }
     try {
       const places = applyPieceChange(on.rules, on.map as PieceMap, on.places, on.pieces, change, gm, owner)
       next.places = { ...current.places, [on.mapId]: places }
@@ -1296,6 +1300,8 @@ async function liveRoute(req: Request, game: GameRecord, sub: 'ticket' | PlaySte
   if (next.fight && ((change.kind === 'fight' && change.fight.do === 'start') || change.kind === 'stage' || change.kind === 'cast' || (change.kind === 'show' && change.shown))) {
     Object.assign(next, joinFightTokens(gameSetOfGame(game), next, await stagePieces(next, game, characters, deps)))
   }
+  // Whoever the change took out of the fight, or brought back, shows it on their token (VTTER-306).
+  if (next.fight) Object.assign(next, await markFightTokens(gameSetOfGame(game), next, () => stagePieces(next, game, characters, deps)))
   const me = await deps.profiles.getOrCreate(owner)
   const at = new Date().toISOString()
   next.rev = current.rev + 1

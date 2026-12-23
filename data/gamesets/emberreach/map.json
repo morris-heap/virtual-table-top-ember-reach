@@ -1,11 +1,11 @@
 {
-  "$comment": "Emberreach's map rules (VTTER-127, VTTER-207): its map properties, what each material does in this game, its map object types and its generators (VTTER-141). A type's `texture` and `symbol` are the app's own looks; `retired` keeps a type for saved maps without offering it. Source of truth: docs/map-model/properties.md. `movement` points at data/core.json `movement` (core rules §6.3), read into data/gamesets/shipped.json. A material may only give a property marked `material`. `reactions` is reserved on a material for handlers (docs/object-model/effects.md); none exist yet. `pieces` is tokens on a Game's stage map (VTTER-112): range bands are core rules §6.3, `speed` is the derived value of sheet.json a character moves by, `enterBlank` is whether a player's move may enter a hex with nothing drawn on it (VTTER-304; allowed if left out), and `marks` are what the GM can put on a token (the counter toggle §10.3, the Clash Ring §6.13; their rules come later). `locked` lists the Attributes of data/core.json and the skills of data/character.json, and its default DC is the Standard DC of data/core.json: a test holds them equal.",
+  "$comment": "Emberreach's map rules (VTTER-127, VTTER-207): its map properties, what each material does in this game, its map object types and its generators (VTTER-141). A type's `texture` and `symbol` are the app's own looks; `retired` keeps a type for saved maps without offering it. Source of truth: docs/map-model/properties.md. `movement` points at data/core.json `movement` (core rules §6.3), read into data/gamesets/shipped.json. A material may only give a property marked `material`. `reactions` is reserved on a material for handlers (docs/object-model/effects.md); none exist yet. `pieces` is tokens on a Game's stage map (VTTER-112): range bands are core rules §6.3, `speed` is the derived value of sheet.json a character moves by, `enterBlank` is whether a player's move may enter a hex with nothing drawn on it (VTTER-304; allowed if left out), and `marks` are what the GM can put on a token (the counter toggle §10.3, the Clash Ring §6.13; their rules come later). The mark with `out` is the one a fight sets on a token whose fighter is out of play, and clears if it comes back; `occupancy.out` is what such a token does to its hex (`fills` it, lets others `pass`, or leaves it `free`, core rules §6.3) (VTTER-306). `locked` lists the Attributes of data/core.json and the skills of data/character.json, and its default DC is the Standard DC of data/core.json: a test holds them equal.",
   "id": "emberreach",
   "label": "Emberreach",
   "movement": "core.json#movement",
   "pieces": {
     "movement": "hex",
-    "occupancy": { "shared": false, "pass": "allies" },
+    "occupancy": { "shared": false, "pass": "allies", "out": "free" },
     "enterBlank": false,
     "speed": "speed",
     "names": { "foe": "enemies", "npc": "npcs" },
@@ -17,7 +17,8 @@
     ],
     "marks": [
       { "id": "counter", "label": "Counter active", "type": "flag" },
-      { "id": "clash", "label": "Clash Ring", "type": "link" }
+      { "id": "clash", "label": "Clash Ring", "type": "link" },
+      { "id": "defeated", "label": "Defeated", "type": "flag", "out": true }
     ]
   },
   "scale": "1 hex = 1 zone. Difficult costs {cost} zones to enter.",

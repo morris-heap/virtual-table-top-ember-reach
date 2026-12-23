@@ -102,6 +102,13 @@ describe('the scene panel', () => {
     expect(p.change).toHaveBeenCalledWith({ fight: { do: 'start', foes: scene, setup: { mood: 'calm' } } })
   })
 
+  it('starts it from the tokens on the map, and counts only the rest (VTTER-306)', () => {
+    const token = (id: string, entry: string) => ({ id, entry, name: id, shown: true })
+    const p = show({ fightSetup: { setup: [], foes: [{ id: 'rat', name: 'Dock rat' }], scene: [{ id: 'rat', count: 3 }], tokens: [token('e:a', 'rat'), token('e:b', 'rat'), token('e:x', 'eel')] } })
+    click('Start the fight')
+    expect(p.change).toHaveBeenCalledWith({ fight: { do: 'start', foes: [{ id: 'rat', count: 1 }], tokens: ['e:a', 'e:b'], setup: {} } })
+  })
+
   it('offers the adventure\'s end with its last scene, and nothing before it starts', () => {
     show()
     expect(screen.queryByRole('button', { name: 'End the adventure…' })).not.toBeInTheDocument()

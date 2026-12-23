@@ -84,6 +84,10 @@ seeing only what is theirs to see: never a foe's hand, a foe's numbers or a targ
   tokens on the stage map** (`api/src/fight-tokens.ts`), kept in the fight by map and joined again when a fight starts, the
   stage or cast changes, or a token is shown. A view's `tokens` holds only those its member may see. No rule reads them. A fight
   that was under way before this has its foes joined at the next such change.
+- *Built 2026-12-23 (VTTER-306):* **the GM starts a fight from the tokens on the stage map**. The request names them (`tokens`), each
+  becomes one foe joined to that token, and on that map no other token is joined to a foe (`picked`). **A fighter out of play is marked
+  on its token** after every change that touches the fight, by the mark whose GameSet says `out`. The mark is kept with the tokens
+  (`places`), not in the fight, so it stays when the fight ends, and it goes to nobody who isn't sent the token.
 - *Built 2026-12-22 (VTTER-220):* **the GM style is a setting of the Game**, not a choice made at each fight. A GameSet lists
   such settings under `gameSettings` in its `character.json`, with their options and default; a setup choice in `combat.json` with
   the same name takes the Game's value and isn't asked for again. Only the GM changes one, through `PUT /games/:id`, and the

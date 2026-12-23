@@ -233,7 +233,11 @@ export function PlayView({ game, table, maps, onChange }: {
   const [lit, setLit] = useState<string[]>([])
   const [pickedToken, setPickedToken] = useState<string | null>(null)
   const acting = seenFight ? tokensOfFighters(seenFight, actingNow(seenFight)).join('\n') : ''
-  const turn = useMemo<TurnLights>(() => ({ acting: acting ? acting.split('\n') : [], lit, onPicked: setPickedToken }), [acting, lit, setPickedToken])
+  // The fight's own tokens: it says which of them are out (VTTER-306).
+  const fighting = Object.values(seenFight?.tokens ?? {}).join('\n')
+  const turn = useMemo<TurnLights>(() => ({
+    acting: acting ? acting.split('\n') : [], fighting: fighting ? fighting.split('\n') : [], lit, onPicked: setPickedToken,
+  }), [acting, fighting, lit, setPickedToken])
   const others = (goTo: GoTo) => <Others rows={rows} fight={seenFight} onOpen={id => { setWho(id); goTo('sheet') }} />
   const seenPrompts = asPlayer ? (status === 'running' ? theirTable.live?.prompts ?? [] : []) : prompts
   return (

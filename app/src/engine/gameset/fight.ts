@@ -116,6 +116,8 @@ export interface Fight {
   logStart: number
   /** By map: Entity → the token it is on that map (VTTER-262). The API joins them (api/src/fight-tokens.ts); no rule reads it. */
   tokens?: Record<string, Record<string, string>>
+  /** The maps whose tokens the GM picked as the fight started (VTTER-306): no other token there is joined to a foe. */
+  picked?: string[]
 }
 
 /** The most log entries a fight keeps: the table log holds the rest of its history. */
@@ -295,7 +297,9 @@ export function leaveFight(fight: Fight, id: string): Fight {
   e.inPlay = false
   e.conditions = []
   state.log.push({ kind: 'removed', entity: id })
-  return trimLog({ ...fight, state })
+  // They walked away, so the token they were isn't marked as out (VTTER-306).
+  const tokens = fight.tokens && Object.fromEntries(Object.entries(fight.tokens).map(([map, { [id]: _gone, ...rest }]) => [map, rest]))
+  return trimLog({ ...fight, ...(tokens ? { tokens } : {}), state })
 }
 
 /** Names a foe Entity: the foe's name, numbered when there are several. */

@@ -15,7 +15,7 @@
       - img "New messages"
   - heading "A check at the table (Emberreach)" [level=1]
   - link "Game settings":
-    - /url: /games/00000000-0000-4000-8000-000000000015/settings
+    - /url: /games/00000000-0000-4000-8000-000000000017/settings
   - button "Morgan Vale"
   - region "Stage":
     - combobox "On the stage":
@@ -73,7 +73,7 @@
         - option "Lost to chaos"
       - text: White
       - button "Lower Bram Ashguard Chips white": −
-      - text: "1"
+      - text: "2"
       - button "Raise Bram Ashguard Chips white": +
       - text: Red
       - button "Lower Bram Ashguard Chips red": −
@@ -87,7 +87,7 @@
       - button "Lower Bram Ashguard Chips mythic" [disabled]: −
       - text: "0"
       - button "Raise Bram Ashguard Chips mythic": +
-      - text: 3 of 6 chips · worth 6 Heat
+      - text: 4 of 6 chips · worth 7 Heat
     - region "Your character":
       - heading "Your character" [level=2]
       - text: Bring a character to this Game
@@ -159,12 +159,19 @@
     - group "Fight":
       - region "Fight":
         - heading "Fight" [level=2]
-        - group "Foes":
-          - text: Foes
+        - group "On the map":
+          - text: On the map
+          - paragraph: Everyone at the table sees who is in a fight, even someone whose token you haven't shown.
+          - list:
+            - listitem:
+              - checkbox "Bloatmice" [checked]
+              - text: Bloatmice Not shown yet
+        - group "Not on the map":
+          - text: Not on the map
           - list:
             - listitem:
               - text: Bloatmice
-              - 'spinbutton "How many: Bloatmice"': "2"
+              - 'spinbutton "How many: Bloatmice"': "1"
             - listitem:
               - text: Grubbin
               - 'spinbutton "How many: Grubbin"': "2"
@@ -217,7 +224,7 @@
         - paragraph:
           - text: White
           - button "Lower Dread white": −
-          - text: "2"
+          - text: "1"
           - button "Raise Dread white": +
           - text: Red
           - button "Lower Dread red" [disabled]: −
@@ -227,7 +234,7 @@
           - button "Lower Dread blue" [disabled]: −
           - text: "0"
           - button "Raise Dread blue": +
-          - text: 2 dread
+          - text: 1 dread
         - list:
           - listitem:
             - text: Bram Ashguard Grit
@@ -267,7 +274,7 @@
               - option "Lost to chaos"
             - text: White
             - button "Lower Bram Ashguard Chips white": −
-            - text: "1"
+            - text: "2"
             - button "Raise Bram Ashguard Chips white": +
             - text: Red
             - button "Lower Bram Ashguard Chips red": −
@@ -281,7 +288,7 @@
             - button "Lower Bram Ashguard Chips mythic" [disabled]: −
             - text: "0"
             - button "Raise Bram Ashguard Chips mythic": +
-            - text: 3 of 6 chips · worth 6 Heat
+            - text: 4 of 6 chips · worth 7 Heat
             - checkbox "Prone"
             - text: Prone
             - checkbox "Grabbed"
@@ -422,6 +429,6 @@
             - paragraph: "Stage: Slides (2)"
   - group "Your Dread":
     - text: Dread
-    - 'button "White: 2"'
+    - 'button "White: 1"'
     - 'button "Red: 0"'
     - 'button "Blue: 0"'

@@ -1,4 +1,4 @@
-# Emberreach — Core Rules (v0.36)
+# Emberreach — Core Rules (v0.37)
 
 > First pass. All numbers are placeholders until playtesting.
 
@@ -521,6 +521,7 @@ The battlefield is split into **zones** (rooms, a bridge, a balcony).
 | **Extreme** | 5–7 hexes |
 
 - Never end a Move in a hex someone else is in. You can pass through an ally's hex, but not a foe's.
+- A foe at 0 Grit or a dead hero doesn't fill its hex: anyone can pass through it or stop there. A Down hero still fills theirs.
 - For Speed, pushes, throws and teleports, read "zone" as **hex**.
 - An effect on a zone covers a hex and the six around it. "Your zone" is you and everyone in Reach.
 - "Into a foe's zone" means into Reach of it, and leaving a foe's Reach is leaving its zone.

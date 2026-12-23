@@ -397,6 +397,11 @@ export interface FightSetup {
   setup: { game: string; label: string; options: { id: string; label: string }[] }[]
   foes: { id: string; name: string }[]
   scene: { id: string; count: number }[]
+  /**
+   * The foes standing on the stage map, each by its token, with its id in the adventure (VTTER-306). Absent with no map up. `skip` is why one isn't
+   * ticked at first: it is out already, GM-only on the map, or fights for a character.
+   */
+  tokens?: { id: string; entry: string; name: string; shown: boolean; skip?: 'out' | 'concealed' | 'ally' }[]
 }
 
 /** What ending the adventure wrote back to one character (VTTER-229), by property. */
