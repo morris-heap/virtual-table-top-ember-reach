@@ -1,0 +1,168 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+    - text: Emberreach
+  - navigation "Main":
+    - link "Home":
+      - /url: /
+    - link "Characters":
+      - /url: /characters
+    - link "Adventures":
+      - /url: /adventures
+    - link "Friends":
+      - /url: /friends
+  - heading "A rest between scenes (Emberreach)" [level=1]
+  - link "Game settings":
+    - /url: /games/00000000-0000-4000-8000-000000000016/settings
+  - button "Robin Hart"
+  - region "Stage":
+    - figure "The first map":
+      - img "Hex map, 30 by 30"
+      - group "Zoom":
+        - button "Zoom in": +
+        - button "Zoom out": −
+        - button "Fit"
+      - group: Tokens (1)
+      - text: The first map
+    - group "A rest is on offer":
+      - paragraph: Short rest
+      - paragraph: About an hour. Half your Grit and half your Ember.
+      - button "Take the rest"
+      - button "Not now"
+  - group "Sheet":
+    - list "Your live values":
+      - listitem:
+        - text: Bram Ashguard Grit
+        - button "Lower Bram Ashguard Grit": −
+        - text: 21 / 21
+        - button "Raise Bram Ashguard Grit" [disabled]: +
+        - text: Ember
+        - button "Lower Bram Ashguard Ember": −
+        - text: 4 / 4
+        - button "Raise Bram Ashguard Ember" [disabled]: +
+        - text: Wounds
+        - button "Lower Bram Ashguard Wounds" [disabled]: −
+        - text: 0 / 4
+        - button "Raise Bram Ashguard Wounds": +
+        - text: Death roll failures
+        - button "Lower Bram Ashguard Death roll failures" [disabled]: −
+        - text: "0"
+        - button "Raise Bram Ashguard Death roll failures": +
+        - checkbox "Down"
+        - text: Down
+        - checkbox "Stable"
+        - text: Stable Supply die
+        - combobox "Bram Ashguard Supply die":
+          - option "D8" [selected]
+          - option "D6"
+          - option "D4"
+          - option "Out"
+        - checkbox "Oath spent"
+        - text: Oath spent Oathbreaks
+        - button "Lower Bram Ashguard Oathbreaks" [disabled]: −
+        - text: "0"
+        - button "Raise Bram Ashguard Oathbreaks": +
+        - text: Left play
+        - combobox "Bram Ashguard Left play":
+          - option "No" [selected]
+          - option "Died"
+          - option "Lost to chaos"
+        - checkbox "Prone"
+        - text: Prone
+        - checkbox "Grabbed"
+        - text: Grabbed
+        - checkbox "Blinded"
+        - text: Blinded
+        - checkbox "Frightened"
+        - text: Frightened
+        - checkbox "Aflame"
+        - text: Aflame
+        - checkbox "Rooted"
+        - text: Rooted
+        - checkbox "Stunned"
+        - text: Stunned
+        - checkbox "Hidden"
+        - text: Hidden
+    - region "Roll a Test":
+      - heading "Roll a Test" [level=2]
+      - text: Attribute
+      - combobox "Attribute":
+        - option "Might"
+        - option "Grace"
+        - option "Wits" [selected]
+        - option "Lore"
+        - option "Spirit"
+        - option "Presence"
+      - text: Skill
+      - combobox "Skill":
+        - option "None" [selected]
+        - option "Athletics"
+        - option "Stealth"
+        - option "Sleight"
+        - option "Survival"
+        - option "Notice"
+        - option "Arcana"
+        - option "History"
+        - option "Nature"
+        - option "Medicine"
+        - option "Craft"
+        - option "Insight"
+        - option "Persuade"
+        - option "Deceive"
+        - option "Intimidate"
+        - option "Perform"
+        - option "Melee"
+        - option "Ranged"
+        - option "Spellcraft"
+      - button "Roll"
+      - paragraph: Everyone at the table sees your total.
+    - region "Between fights":
+      - heading "Between fights" [level=2]
+      - paragraph: Bloatmice is with you and fights beside you.
+      - text: Short rest About an hour. Half your Grit and half your Ember.
+      - button "Take the rest"
+      - text: Supply roll For each day of travel. On a 1 or 2 it steps down.
+      - button "Roll"
+    - region "Your character":
+      - heading "Your character" [level=2]
+      - text: Bring a character to this Game
+      - combobox "Bring a character to this Game Only you can change this. The rest of the table sees it read-only.":
+        - option "No character"
+        - option "Bram Ashguard — level 1 Stoneborn Anchor" [selected]
+        - option "Vesh Quickcinder — level 1 Wildkin Reachblade"
+      - text: Only you can change this. The rest of the table sees it read-only.
+  - group "Panels":
+    - button "Chat" [expanded]
+    - button "Dice"
+    - button "Table"
+  - group "Chat":
+    - region "Table log":
+      - heading "Table log" [level=2]
+      - log:
+        - list:
+          - listitem:
+            - paragraph: The adventure started
+            - time: Jan 15, 6:00 PM
+          - listitem:
+            - paragraph: "Session 1 started. The GM draws: 1 red. Bram Ashguard drew 1 white, 2 red"
+            - time: Jan 15, 6:00 PM
+          - listitem:
+            - paragraph: Bloatmice joins Bram Ashguard
+            - time: Jan 15, 6:00 PM
+          - listitem:
+            - paragraph: "The Game Master offers a rest: Short rest"
+            - time: Jan 15, 6:00 PM
+      - textbox "Message to the table":
+        - /placeholder: Message the table
+      - button "Send" [disabled]
+  - group "Your chips":
+    - text: Chips 6 / 6 · 10 Heat
+    - 'button "White: 3"'
+    - 'button "Red: 2"'
+    - 'button "Blue: 1"'
+    - 'button "Mythic: 0"'
+  - group "Dread":
+    - text: Dread
+    - 'button "White: 0" [disabled]'
+    - 'button "Red: 1" [disabled]'
+    - 'button "Blue: 0" [disabled]'

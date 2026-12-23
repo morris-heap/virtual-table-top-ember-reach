@@ -20,6 +20,26 @@
       - /url: /games
     - list:
       - listitem:
+        - link "A rest between scenes (Emberreach)":
+          - /url: /games/00000000-0000-4000-8000-000000000016
+        - text: You play · 2 people · Public Emberreach
+      - listitem:
+        - link "A check at the table (Emberreach)":
+          - /url: /games/00000000-0000-4000-8000-000000000015
+        - text: You play · 2 people · Public Emberreach
+      - listitem:
+        - link "All done (Emberreach)":
+          - /url: /games/00000000-0000-4000-8000-000000000014
+        - text: You play · 2 people · Public Emberreach
+      - listitem:
+        - link "Between sessions (Emberreach)":
+          - /url: /games/00000000-0000-4000-8000-000000000013
+        - text: You play · 2 people · Public Emberreach
+      - listitem:
+        - link "A picture on the stage (Emberreach)":
+          - /url: /games/00000000-0000-4000-8000-000000000012
+        - text: You play · 2 people · Public Emberreach
+      - listitem:
         - link "Another way to play (Emberreach)":
           - /url: /games/00000000-0000-4000-8000-000000000010
         - text: You play · 2 people · Public Emberreach
@@ -49,13 +69,13 @@
       - /url: /characters/new
     - list:
       - listitem:
-        - link "Vesh Quickcinder":
-          - /url: /characters/00000000-0000-4000-8000-000000000002
-        - text: Level 1 · Wildkin Reachblade Emberreach
-      - listitem:
         - link "Bram Ashguard":
           - /url: /characters/00000000-0000-4000-8000-000000000001
         - text: Level 1 · Stoneborn Anchor Emberreach
+      - listitem:
+        - link "Vesh Quickcinder":
+          - /url: /characters/00000000-0000-4000-8000-000000000002
+        - text: Level 1 · Wildkin Reachblade Emberreach
     - paragraph:
       - text: Rolling a Test?
       - link "Open the Test roller":

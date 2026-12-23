@@ -59,8 +59,84 @@
       - heading "In this scene" [level=2]
       - list:
         - listitem:
-          - text: Maren
+          - text: Maren Friendly
           - button "Show Maren": Show to players
+    - region "Rests":
+      - heading "Rests" [level=2]
+      - paragraph: Nobody can rest during a fight.
+    - region "Counters":
+      - heading "Counters" [level=2]
+      - paragraph: Only you see these.
+      - text: The storm
+      - button "Lower The storm" [disabled]: −
+      - status: 0 of 4
+      - button "Raise The storm": +
+    - region "Attitudes":
+      - heading "Attitudes" [level=2]
+      - list:
+        - listitem:
+          - text: Maren
+          - combobox "Attitude of Maren":
+            - option "Hostile"
+            - option "Wary"
+            - option "Neutral"
+            - option "Friendly" [selected]
+            - option "Devoted"
+          - checkbox "Players know how Maren feels"
+          - text: Players know how Maren feels
+          - combobox "Maren joins":
+            - option "Joins a character…" [disabled] [selected]
+            - option "Bram Ashguard"
+        - listitem:
+          - text: Oswin
+          - combobox "Attitude of Oswin":
+            - option "Hostile"
+            - option "Wary" [selected]
+            - option "Neutral"
+            - option "Friendly"
+            - option "Devoted"
+          - checkbox "Players know how Oswin feels"
+          - text: Players know how Oswin feels
+        - listitem:
+          - text: Bloatmice
+          - combobox "Attitude of Bloatmice":
+            - option "Hostile" [selected]
+            - option "Wary"
+            - option "Neutral"
+            - option "Friendly"
+            - option "Devoted"
+        - listitem:
+          - text: Grubbin
+          - combobox "Attitude of Grubbin":
+            - option "Hostile" [selected]
+            - option "Wary"
+            - option "Neutral"
+            - option "Friendly"
+            - option "Devoted"
+        - listitem:
+          - text: Mistmimic
+          - combobox "Attitude of Mistmimic":
+            - option "Hostile" [selected]
+            - option "Wary"
+            - option "Neutral"
+            - option "Friendly"
+            - option "Devoted"
+        - listitem:
+          - text: Unwoken Sentry
+          - combobox "Attitude of Unwoken Sentry":
+            - option "Hostile" [selected]
+            - option "Wary"
+            - option "Neutral"
+            - option "Friendly"
+            - option "Devoted"
+        - listitem:
+          - text: The Pocketwarden
+          - combobox "Attitude of The Pocketwarden":
+            - option "Hostile" [selected]
+            - option "Wary"
+            - option "Neutral"
+            - option "Friendly"
+            - option "Devoted"
     - region "Fight":
       - heading "Fight" [level=2]
       - heading "Fighters" [level=3]

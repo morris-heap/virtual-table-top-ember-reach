@@ -50,8 +50,81 @@
       - heading "In this scene" [level=2]
       - list:
         - listitem:
-          - text: Maren
+          - text: Maren Friendly
           - button "Show Maren": Show to players
+    - region "Counters":
+      - heading "Counters" [level=2]
+      - paragraph: Only you see these.
+      - text: The storm
+      - button "Lower The storm" [disabled]: −
+      - status: 0 of 4
+      - button "Raise The storm": +
+    - region "Attitudes":
+      - heading "Attitudes" [level=2]
+      - list:
+        - listitem:
+          - text: Maren
+          - combobox "Attitude of Maren":
+            - option "Hostile"
+            - option "Wary"
+            - option "Neutral"
+            - option "Friendly" [selected]
+            - option "Devoted"
+          - checkbox "Players know how Maren feels"
+          - text: Players know how Maren feels
+          - combobox "Maren joins":
+            - option "Joins a character…" [disabled] [selected]
+            - option "Bram Ashguard"
+        - listitem:
+          - text: Oswin
+          - combobox "Attitude of Oswin":
+            - option "Hostile"
+            - option "Wary" [selected]
+            - option "Neutral"
+            - option "Friendly"
+            - option "Devoted"
+          - checkbox "Players know how Oswin feels"
+          - text: Players know how Oswin feels
+        - listitem:
+          - text: Bloatmice
+          - combobox "Attitude of Bloatmice":
+            - option "Hostile" [selected]
+            - option "Wary"
+            - option "Neutral"
+            - option "Friendly"
+            - option "Devoted"
+        - listitem:
+          - text: Grubbin
+          - combobox "Attitude of Grubbin":
+            - option "Hostile" [selected]
+            - option "Wary"
+            - option "Neutral"
+            - option "Friendly"
+            - option "Devoted"
+        - listitem:
+          - text: Mistmimic
+          - combobox "Attitude of Mistmimic":
+            - option "Hostile" [selected]
+            - option "Wary"
+            - option "Neutral"
+            - option "Friendly"
+            - option "Devoted"
+        - listitem:
+          - text: Unwoken Sentry
+          - combobox "Attitude of Unwoken Sentry":
+            - option "Hostile" [selected]
+            - option "Wary"
+            - option "Neutral"
+            - option "Friendly"
+            - option "Devoted"
+        - listitem:
+          - text: The Pocketwarden
+          - combobox "Attitude of The Pocketwarden":
+            - option "Hostile" [selected]
+            - option "Wary"
+            - option "Neutral"
+            - option "Friendly"
+            - option "Devoted"
     - region "The table":
       - heading "The table" [level=2]
       - status: Catching up every few seconds
@@ -153,6 +226,8 @@
           - text: Arrival Social Now
           - blockquote: "Read aloud: What the GM reads out."
           - paragraph: "GM notes: What only the GM knows."
+          - list "Checks in Arrival":
+            - listitem: Notice what is wrong · Wits + Notice · DC 12 Standard · group
           - paragraph: "Rewards: A small purse. (Treasure)"
           - paragraph: "Stage: Map: The first map"
         - listitem:

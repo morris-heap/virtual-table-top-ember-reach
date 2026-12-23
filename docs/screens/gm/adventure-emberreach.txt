@@ -88,7 +88,52 @@
         - text: GM notes (only you see these)
         - textbox "GM notes (only you see these)": What only the GM knows.
         - group "Checks (players never see the DC)":
-          - text: Checks (players never see the DC)
+          - text: Checks (players never see the DC) Label
+          - textbox "Scene 1 check 1 label":
+            - /placeholder: Spot the loose plank
+            - text: Notice what is wrong
+          - text: Attribute
+          - combobox "Scene 1 check 1 Attribute":
+            - option "Might"
+            - option "Grace"
+            - option "Wits" [selected]
+            - option "Lore"
+            - option "Spirit"
+            - option "Presence"
+          - text: Skill
+          - combobox "Scene 1 check 1 skill":
+            - option "No skill"
+            - option "Athletics"
+            - option "Stealth"
+            - option "Sleight"
+            - option "Survival"
+            - option "Notice" [selected]
+            - option "Arcana"
+            - option "History"
+            - option "Nature"
+            - option "Medicine"
+            - option "Craft"
+            - option "Insight"
+            - option "Persuade"
+            - option "Deceive"
+            - option "Intimidate"
+            - option "Perform"
+            - option "Melee"
+            - option "Ranged"
+            - option "Spellcraft"
+          - text: DC
+          - combobox "Scene 1 check 1 DC":
+            - option "8 Easy"
+            - option "12 Standard" [selected]
+            - option "16 Hard"
+            - option "20 Heroic"
+            - option "24 Legendary"
+          - text: Kind
+          - combobox "Scene 1 check 1 kind":
+            - option "Single"
+            - option "Group" [selected]
+            - option "Contest"
+          - button "Remove scene 1 check 1": Remove
           - button "Add check"
         - group "Rewards (hidden until you hand them out)":
           - text: Rewards (hidden until you hand them out)
@@ -210,6 +255,7 @@
           - option "Wary"
           - option "Neutral"
           - option "Friendly" [selected]
+          - option "Devoted"
         - group "Attributes (Wits sets a foe's hand)":
           - text: Attributes (Wits sets a foe's hand) Might
           - spinbutton "NPC 1 Might": "-1"
@@ -241,6 +287,7 @@
           - option "Wary" [selected]
           - option "Neutral"
           - option "Friendly"
+          - option "Devoted"
         - group "Attributes (Wits sets a foe's hand)":
           - text: Attributes (Wits sets a foe's hand) Might
           - spinbutton "NPC 2 Might": "-1"

@@ -1,0 +1,54 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+  - heading "A rest between scenes (Emberreach)" [level=1]
+  - link "Game settings":
+    - /url: /games/00000000-0000-4000-8000-000000000016/settings
+  - button
+  - region "Stage":
+    - figure "The first map":
+      - img "Hex map, 30 by 30"
+      - group "Zoom":
+        - button "Zoom in": +
+        - button "Zoom out": −
+        - button "Fit"
+      - group: Tokens (1)
+      - text: The first map
+    - group "A rest is on offer":
+      - paragraph: Short rest
+      - paragraph: About an hour. Half your Grit and half your Ember.
+      - button "Take the rest"
+      - button "Not now"
+  - group "Panels":
+    - button "Sheet"
+    - button "Chat"
+    - button "Dice"
+    - button "Table" [expanded]
+  - group "Table":
+    - button "Close panel": ×
+    - paragraph: "GM style: Storyteller (characters dodge)"
+    - region "In this scene":
+      - heading "In this scene" [level=2]
+      - list:
+        - listitem: Maren Friendly
+    - region "Allies":
+      - heading "Allies" [level=2]
+      - list:
+        - listitem: Bloatmice is with Bram Ashguard
+    - region "Fight":
+      - heading "Fight" [level=2]
+      - paragraph: No fight under way. The Game Master starts one.
+    - region "The table":
+      - heading "The table" [level=2]
+      - status: Catching up every few seconds
+      - paragraph: White 0 Red 1 Blue 0 1 dread
+      - paragraph: No other characters at the table yet.
+      - paragraph: "In the bag: 22 white, 12 red, 7 blue."
+      - paragraph: "Last change: The Game Master offers a rest: Short rest (by Morgan Vale)"
+    - region "Adventure":
+      - heading "Adventure" [level=2]
+      - paragraph: Session 1
+      - paragraph: The first adventure Levels 1–10
+      - paragraph: What the players hear before they start.
+      - paragraph: Your Game Master tells the story and shows you things on the stage.
+      - paragraph: Playing the scenes, with Tests, turns and your character, comes in a later release.

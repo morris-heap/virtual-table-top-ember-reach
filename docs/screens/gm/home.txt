@@ -22,6 +22,26 @@
       - /url: /games
     - list:
       - listitem:
+        - link "A rest between scenes (Emberreach)":
+          - /url: /games/00000000-0000-4000-8000-000000000016
+        - text: You run it · 2 people · Public Emberreach
+      - listitem:
+        - link "A check at the table (Emberreach)":
+          - /url: /games/00000000-0000-4000-8000-000000000015
+        - text: You run it · 2 people · Public Emberreach
+      - listitem:
+        - link "All done (Emberreach)":
+          - /url: /games/00000000-0000-4000-8000-000000000014
+        - text: You run it · 2 people · Public Emberreach
+      - listitem:
+        - link "Between sessions (Emberreach)":
+          - /url: /games/00000000-0000-4000-8000-000000000013
+        - text: You run it · 2 people · Public Emberreach
+      - listitem:
+        - link "A picture on the stage (Emberreach)":
+          - /url: /games/00000000-0000-4000-8000-000000000012
+        - text: You run it · 2 people · Public Emberreach
+      - listitem:
         - link "Another way to play (Emberreach)":
           - /url: /games/00000000-0000-4000-8000-000000000010
         - text: You run it · 2 people · Public Emberreach
