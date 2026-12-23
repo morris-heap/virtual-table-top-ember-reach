@@ -107,21 +107,26 @@ export function CheckPrompts({ view, own, busy, change, onRoll }: {
 }
 
 /** On your sheet's place at the table: a roll nobody called for. The table sees your total. */
-export function SheetRoll({ view, own, busy, onRoll }: { view: LiveView; own?: string; busy: boolean; onRoll: (roll: ReadyRoll) => void }) {
+export function SheetRoll({ view, own, busy, onRoll, attribute: tapped, onClose }: {
+  view: LiveView; own?: string; busy: boolean; onRoll: (roll: ReadyRoll) => void
+  /** The one tapped on the docked sheet, so only the skill is left to pick (VTTER-261), and how to put this away. */
+  attribute?: string; onClose?: () => void
+}) {
   const roller: RollerDef | undefined = rollerOf(view.gameSet)
   const rules = rulesOf(view.gameSet)
-  const [attribute, setAttribute] = useState(rules.checks.default.attribute)
+  const [picked, setAttribute] = useState(rules.checks.default.attribute)
+  const attribute = tapped ?? picked
   const [skill, setSkill] = useState('')
   const me = view.characters.find(c => c.characterId === own)
   if (!roller?.table || !view.calls || !me) return null
   const downs = weighsOn(roller.table, me.state, attribute).reduce((n, w) => n + w.count, 0)
   return (
-    <section className="panel" aria-labelledby="sheet-roll">
-      <h2 id="sheet-roll">Roll a {roller.check.name}</h2>
+    <section className={tapped ? 'play-roll' : 'panel'} aria-labelledby="sheet-roll">
+      {tapped ? <h3 id="sheet-roll">Roll {tapped}</h3> : <h2 id="sheet-roll">Roll a {roller.check.name}</h2>}
       <div className="check-pair">
-        <label className="field"><span>Attribute</span>
+        {!tapped && <label className="field"><span>Attribute</span>
           <select value={attribute} onChange={e => setAttribute(e.target.value)}>{rules.attributes.map(a => <option key={a}>{a}</option>)}</select>
-        </label>
+        </label>}
         <label className="field"><span>Skill</span>
           <select value={skill} onChange={e => setSkill(e.target.value)}>
             <option value="">None</option>
@@ -139,6 +144,7 @@ export function SheetRoll({ view, own, busy, onRoll }: { view: LiveView; own?: s
         >
           Roll
         </button>
+        {onClose && <button type="button" className="btn ghost" onClick={onClose}>Cancel</button>}
         {downs > 0 && roller.check.modifier && <span className="muted">{plural(downs, roller.check.modifier.down)}</span>}
       </div>
       <p className="fine">Everyone at the table sees your total.</p>

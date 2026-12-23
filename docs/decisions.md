@@ -87,6 +87,7 @@ Emberreach rules above apply to Emberreach only.
 
 | Date | Decision (ticket), linked to its entry | Locked rule in one line |
 |---|---|---|
+| 12-23 | [The docked character sheet (VTTER-261)](decisions/2026-12-23-docked-play-sheet.md) | Anyone's character opens in one drawer, laid out by the GameSet's `play` layout, with its live values. What `play` names is public to the table, so no private field. |
 | 12-23 | [The GM panel, the party and the players' view (VTTER-233)](decisions/2026-12-23-gm-panel-and-party.md) | The GM's own controls are in the GM panel. Anyone at a table may read its characters' sheets, but a private field is its player's alone, not the GM's. |
 | 12-23 | [An adventure's own prompts (VTTER-231)](decisions/2026-12-23-adventure-prompts.md) | An adventure's file holds rules shown when they matter. The GM's alone unless written for players; a prompt never rolls or changes anything. |
 | 12-23 | [Running an adventure scene by scene (VTTER-156)](decisions/2026-12-23-running-scenes.md) | The GM goes to any scene or improvises one; nothing refuses it. Ending a scene ends what lasted it and moves a track once. Players see only the stage. |

@@ -375,6 +375,8 @@ describe('attacks from the sheet in a fight (VTTER-89)', () => {
     const view = fightView(rules, fight, ANNA)
     expect(view.attacks.map((a) => [a.entity, a.name, a.inHand, a.can])).toEqual([['bram', 'Sword', true, false], ['bram', 'Dagger', false, true]])
     expect(view.attacks[1]!.warnings).toHaveLength(1)
+    // The action that attacks with it is one of those on offer.
+    expect(view.can.actions.map((a) => a.action)).toContain(view.attacks[0]!.strike)
     expect(view.can.actions.map((a) => a.action)).not.toContain(def.characters.attacks!.action)
     const after = fightView(rules, applyFight(rules, fight, swap(view, 'Dagger'), ANNA, seeded(2)), ANNA)
     expect(after.attacks.map((a) => a.inHand)).toEqual([false, true])

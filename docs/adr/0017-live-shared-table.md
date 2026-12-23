@@ -185,3 +185,10 @@ The state item may also hold `fight`: a fight run by the table engine in the API
 removed when it ends. Its changes are a fifth kind, `fight`, numbered and nudged like the others. Its view is filtered by
 role, as point 9 of ADR 0014 asks, and the live values it changes are written to the characters and the table after every
 change. See [ADR 0020](0020-fights-on-the-live-table.md).
+
+## Amendment 2026-12-23: a character's play numbers (VTTER-261)
+
+Each character in the live view may carry `stats`: `{ numbers, totals }`, the numbers its GameSet's `play` layout names
+(`screen.json`), worked out from the live sheet on every read as `max` is, and never stored. Every member gets them for
+every character, so the docked sheet draws anyone's without their sheet. The rest of a sheet
+is read on its own, without its private fields ([ADR 0025](0025-characters-at-the-table.md)), and a layout may name none of those.

@@ -21,6 +21,8 @@ import { endScene, IMPROVISED_ID, runScene, scenesView, setStage, type Improvise
 import { fightFollowsTable, FightError, fightFoes, fightSetupView, fightViewFor, RuleError, runFightChange, type FightCast } from './fight.ts'
 import { allPieces, applyPieceChange, NotYours, pieceRulesOf, piecesView } from './live-pieces.ts'
 import type { PieceMap } from '../../app/src/engine/pieces.ts'
+import { playStats } from '../../app/src/engine/playSheet.ts'
+import { findSheetRules } from '../../app/src/engine/sheetScreen.ts'
 import { friendMythosView, mythosView, parseMythos, type MythosDraft, type MythosRecord, type MythosRef, type MythosSummary } from './mythos.ts'
 import { finished, isPlayStep, lockedReason, playOf, playView, stepProblem, type PlayStep } from './play.ts'
 import { MAPS_PER_USER, parseMap, playerViewOfMap, type MapDraft, type MapRecord, type MapSummary } from './map.ts'
@@ -864,6 +866,9 @@ async function liveView(state: LiveState, game: GameRecord, characters: TableCha
   const def = liveDefinition(gs)
   const settings = settingValues(game, gs)
   const play = playOf(state)
+  const rules = findSheetRules(gs)
+  // A record from before a field was added still has every field to work the numbers out from.
+  const blank = rules?.play && parseSheet({ name: '-' }, gs)
   /** Whether the table takes such a change now: between sessions a player's controls are put away (VTTER-230). */
   const open = (kind: LiveChangeRequest['kind']) => lockedReason(play, kind, gm) === null
   // Only the properties the GameSet lists, each copied: never a spread of what is stored.
@@ -927,6 +932,8 @@ async function liveView(state: LiveState, game: GameRecord, characters: TableCha
       max: maximaOf(h.sheet, gs),
       // What the Game's settings add, such as a number only one GM style uses (VTTER-220).
       numbers: settingNumbers(settings, h.sheet, gs),
+      // The few numbers the GameSet's play layout names (VTTER-261), never the sheet they come from.
+      ...(rules?.play ? { stats: playStats({ ...blank, ...h.sheet }, rules) } : {}),
       // Values only: `memberId` (a Cognito id) and `start` stay behind.
       state: pick(state.characters[h.characterId].values, def.character),
     })),

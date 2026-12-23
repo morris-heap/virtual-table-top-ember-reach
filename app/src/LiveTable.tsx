@@ -7,7 +7,7 @@
 import type { ReactNode } from 'react'
 import { tokensDefinition } from '../../api/src/tokens.ts'
 import type { Game, LiveCharacter, LiveValue } from './api/types.ts'
-import { canTakeToken, liveDefinition, myLiveCharacter, stepTokens, tokenCount, tokensOf, tokenWorth, type LiveProp } from './engine/live.ts'
+import { canTakeToken, liveDefinition, stepTokens, tokenCount, tokensOf, tokenWorth, type LiveProp } from './engine/live.ts'
 import { CharacterActions } from './TokenActions.tsx'
 import type { LiveTable as Live } from './useLiveTable.ts'
 
@@ -156,22 +156,6 @@ function CharacterRow({ props, character, name, characters, inPot, set, children
       {props.filter(wide).map(one)}
       {children}
     </li>
-  )
-}
-
-/** The live values of the character you brought, for your sheet's place at the table. Its tokens have their own (TokenStacks.tsx). */
-export function MyLiveRow({ game, table }: { game: Game; table: Live }) {
-  const mine = myLiveCharacter(game, table.live)
-  if (!table.live || !mine) return null
-  const { row, name } = mine
-  const tokens = tokensDefinition(table.live.gameSet)
-  return (
-    <ul className="rows" aria-label="Your live values">
-      <CharacterRow
-        props={liveDefinition(table.live.gameSet).character.filter(p => p.id !== tokens?.prop.id)} character={row} name={name}
-        characters={table.live.characters} set={patch => void table.change({ character: { id: row.characterId, set: patch } })}
-      />
-    </ul>
   )
 }
 

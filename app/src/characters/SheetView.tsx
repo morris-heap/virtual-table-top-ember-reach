@@ -2,6 +2,7 @@
 // data/gamesets/<id>/screen.json, VTTER-255); this draws each kind of block and names no game's fields.
 import { Fragment, useState, type ReactNode } from 'react'
 import { evaluate } from '../../../api/src/sheet-formula.ts'
+import { rowRolls } from '../engine/playSheet.ts'
 import { itemNamed, marksOf, scopeOf, signed, topRank, type CharacterSheet } from '../engine/sheet.ts'
 import { fieldOf, sheetRules, type Block, type SheetRules } from '../engine/sheetScreen.ts'
 import { holds, say, sayRow, type Scope } from '../engine/sheetText.ts'
@@ -56,9 +57,7 @@ function Table({ block: b, sheet, rules, practice }: { block: Extract<Block, { t
   const rows = sheet[b.field] as Record<string, string | number>[]
   const centred = (id: string) => (b.centre.includes(id) ? 'c' : undefined)
   if (rows.length === 0) return <p className="cs-muted">{b.empty}</p>
-  const skip = b.rolls?.skip?.toLowerCase()
-  const rolls = (row: Record<string, string | number>) =>
-    !!b.rolls && !!practice && !(skip && Object.values(row).join(' ').toLowerCase().includes(skip))
+  const rolls = (row: Record<string, string | number>) => !!practice && rowRolls(b, row)
   const name = (i: number) => String(rows[i][columns[0].id] || `row ${i + 1}`)
   const any = rows.some(rolls)
   return (
@@ -147,8 +146,9 @@ function ViewBlock({ block: b, ...at }: { block: Block } & Drawn) {
         <div className="cs-slots">
           {Array.from({ length: Math.max(numberOf(b.count, scope) ?? 0, filled.length) }, (_, i) => {
             const name = filled[i]
-            return name
-              ? <div key={i} className="cs-slot on">✕ <b>{name}</b>{Object.hasOwn(marks, name) && ` · ${marks[name].text}`}</div>
+            // At the table one can be taken before it is known which it is.
+            return name !== undefined
+              ? <div key={i} className="cs-slot on">✕ <b>{name || '?'}</b>{Object.hasOwn(marks, name) && ` · ${marks[name].text}`}</div>
               : <div key={i} className="cs-slot">○ {b.empty}{i === filled.length ? b.next : ''}</div>
           })}
         </div>

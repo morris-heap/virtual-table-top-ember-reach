@@ -1,18 +1,16 @@
 // One character's sheet: a read-only View and a guided Edit (VTTER-47, docs/mockups/), with durable autosave.
-import { lazy, Suspense, useState, useSyncExternalStore } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 import { gameSetOfCharacter, parseSheet } from '../../../api/src/sheet.ts'
 import type { Character } from '../api/types.ts'
 import type { Auth } from '../auth/useAuth.ts'
-import { creationSteps, isGuided, type CharacterSheet } from '../engine/sheet.ts'
+import { creationSteps, isGuided, openSheet, type CharacterSheet } from '../engine/sheet.ts'
 import { findSheetRules, type SheetRules } from '../engine/sheetScreen.ts'
 import { characterRepository } from './current.ts'
 import { exportCharacter } from './repository.ts'
+import LazyPractice from './LazyPractice.tsx'
 import Portrait from './Portrait.tsx'
 import SheetEdit from './SheetEdit.tsx'
 import SheetView from './SheetView.tsx'
-
-// Fetched on the first roll: it brings the table engine and the GameSet's fight rules, which no other sheet page needs.
-const PracticeRoll = lazy(() => import('./PracticeRoll.tsx'))
 
 type Mode = 'view' | 'edit'
 
@@ -27,12 +25,7 @@ function Editor({ character, auth, rules }: { character: Character; auth: Auth; 
   const { def } = rules
   const repo = characterRepository()
   const state = useSyncExternalStore(repo.subscribe, repo.snapshot)
-  // Every rank is listed (0 included) so the steppers always have a value.
-  const [draft, setDraft] = useState<CharacterSheet>(() => {
-    const sheet = parseSheet(character, def.gameSet)
-    for (const f of def.fields) if (f.type === 'ranks') sheet[f.id] = Object.fromEntries(f.names.map(name => [name, sheet[f.id][name] ?? 0]))
-    return sheet
-  })
+  const [draft, setDraft] = useState<CharacterSheet>(() => openSheet(character, rules))
   // The last draft that passed validation: the View shows this, never a half-typed value.
   const [valid, setValid] = useState(draft)
   const [error, setError] = useState('')
@@ -76,11 +69,7 @@ function Editor({ character, auth, rules }: { character: Character; auth: Auth; 
     {mode === 'view'
       ? <SheetView
         sheet={valid} rules={rules} portrait={<Portrait characterId={character.id} signedIn={signedIn} editable={false} />}
-        practice={(row, name, close) => (
-          <Suspense fallback={<p className="cs-muted" role="status">Loading the dice…</p>}>
-            <PracticeRoll sheet={valid} gameSet={def.gameSet} row={row} name={name} close={close} />
-          </Suspense>
-        )}
+        practice={(row, name, close) => <LazyPractice sheet={valid} gameSet={def.gameSet} row={row} name={name} close={close} />}
       />
       : <>
         <header className="cs-header"><p className="eyebrow">Level {draft.level} · {def.summary.map(f => draft[f]).join(' ')}</p><h1>{draft.name || 'Your character'}</h1></header>

@@ -24,6 +24,8 @@ const PRACTICE = { css: '.cs-scroll button.chip', name: 'Roll beside an attack' 
 const DIE = { css: '.die-tap', name: 'die in the tray' }
 const BY_HAND = { css: '.fight-by-hand summary', name: 'By hand' }
 const PARTY = { css: '.party-name', name: 'character in the party' }
+const STAT = { css: 'button.play-stat', name: 'stat on the sheet' }
+const ADD = { css: '.play-tags button[aria-expanded]', name: 'Add beside what applies' }
 const PREMADE = { css: '.premade summary', name: 'Start from a pre-made character' }
 const PHONE = { width: 390, height: 844 }
 const SIDEWAYS = { width: 844, height: 390 }
@@ -83,6 +85,12 @@ export function screens(ids) {
     add('game-in-play-phone-dice', 'game', s.play, `/games/${s.play}`, ['player'], { view: PHONE, click: ['Dice', DIE] })
     add('game-in-play-phone', 'game', s.play, `/games/${s.play}`, BOTH, { view: PHONE })
     add('game-in-play-phone-sheet', 'game', s.play, `/games/${s.play}`, ['player'], { view: PHONE, click: ['Sheet'] })
+    // The docked sheet (VTTER-261): a stat to roll, a value to add to those that apply, and the whole sheet.
+    add('game-in-play-phone-sheet-gm', 'game', s.play, `/games/${s.play}`, ['gm'], { view: PHONE, click: ['Sheet'] })
+    add('game-in-play-sheet-roll', 'game', s.play, `/games/${s.play}`, ['player'], { click: [STAT] })
+    add('game-in-play-phone-sheet-add', 'game', s.play, `/games/${s.play}`, ['player'], { view: PHONE, click: ['Sheet', ADD] })
+    add('game-in-play-sheet-full', 'game', s.play, `/games/${s.play}`, ['player'], { click: ['Full sheet'] })
+    add('game-in-play-phone-sheet-full', 'game', s.play, `/games/${s.play}`, ['player'], { view: PHONE, click: ['Sheet', 'Full sheet'] })
     add('game-in-play-phone-chat', 'game', s.play, `/games/${s.play}`, ['player'], { view: PHONE, click: ['Chat'] })
     add('game-in-play-sideways', 'game', s.play, `/games/${s.play}`, BOTH, { view: SIDEWAYS })
     add('game-in-play-card', 'game', s.play, `/games/${s.play}`, BOTH, { click: [CARD] })
@@ -111,7 +119,7 @@ export function screens(ids) {
     add('game-prompts', 'game', s.prompts, `/games/${s.prompts}`, BOTH)
     add('game-prompts-open', 'game', s.prompts, `/games/${s.prompts}`, ['gm'], { click: ['What falls each round'] })
     add('game-prompts-phone', 'game', s.prompts, `/games/${s.prompts}`, BOTH, { view: PHONE })
-    // The GM's panel, a part of it on a phone, the party with a sheet opened from it, and the GM's look at the players' view (VTTER-233).
+    // The GM's panel, a part of it on a phone, the party with a sheet opened from it, its whole sheet, and the GM's look at the players' view (VTTER-233).
     add('game-in-play-gm', 'game', s.play, `/games/${s.play}`, ['gm'], { click: ['GM'] })
     add('game-in-play-gm-fight', 'game', s.play, `/games/${s.play}`, ['gm'], { click: ['GM', 'Fight'] })
     add('game-in-play-gm-values', 'game', s.play, `/games/${s.play}`, ['gm'], { click: ['GM', 'Values'] })
@@ -120,6 +128,7 @@ export function screens(ids) {
     add('game-in-play-sideways-gm', 'game', s.play, `/games/${s.play}`, ['gm'], { view: SIDEWAYS, click: ['GM'] })
     add('game-in-play-party-sheet', 'game', s.play, `/games/${s.play}`, BOTH, { click: ['Table', PARTY] })
     add('game-in-play-phone-party-sheet', 'game', s.play, `/games/${s.play}`, ['player'], { view: PHONE, click: ['Table', PARTY] })
+    add('game-in-play-party-sheet-full', 'game', s.play, `/games/${s.play}`, ['gm'], { click: ['Table', PARTY, 'Full sheet'] })
     add('game-in-play-players-view', 'game', s.play, `/games/${s.play}`, ['gm'], { click: ["Players' view", 'Table'] })
     add('game-in-play-phone-players-view', 'game', s.play, `/games/${s.play}`, ['gm'], { view: PHONE, click: ["Players' view"] })
     add('game-paused-gm', 'game', s.paused, `/games/${s.paused}`, ['gm'], { click: ['GM', 'Adventure'] })

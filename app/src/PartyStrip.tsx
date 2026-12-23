@@ -1,5 +1,5 @@
 // The party, for everyone at the table (VTTER-233): the table's own values and a row for each character with its portrait,
-// its main live values and what is on it, in a fight or out of one. A name opens that character's sheet to read. Every
+// its main live values and what is on it, in a fight or out of one. A name opens that character's sheet in its panel. Every
 // value and its name come from the GameSet's live properties, so another GameSet's rows need no change here. The GM
 // changes them in the GM panel, and each player their own beside their sheet.
 import { tokensDefinition } from '../../api/src/tokens.ts'
@@ -49,7 +49,7 @@ export default function PartyStrip({ game, table, faces = {}, onOpen }: {
                         <CastFace name={name} url={faces[c.characterId]} />
                         <div className="party-what">
                           <p>
-                            <button type="button" className="party-name" aria-haspopup="dialog" aria-label={`${name}: open the sheet`} onClick={() => onOpen(c.characterId)}>{name}</button>
+                            <button type="button" className="party-name" aria-label={`${name}: open the sheet`} onClick={() => onOpen(c.characterId)}>{name}</button>
                             <span className="muted">{c.characterId === mine ? 'you' : from && memberName(from)}</span>
                           </p>
                           <p className="party-values">
