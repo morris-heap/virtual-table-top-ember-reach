@@ -3,7 +3,7 @@
     - /url: /
   - heading "One is out of the fight (Emberreach)" [level=1]
   - link "Game settings":
-    - /url: /games/00000000-0000-4000-8000-000000000013/settings
+    - /url: /games/00000000-0000-4000-8000-000000000015/settings
   - button
   - group "Turn":
     - text: "Your move Round 1 · GM style: Storyteller (characters dodge)"
@@ -15,6 +15,7 @@
   - region "Stage":
     - combobox "On the stage":
       - option "Nothing"
+      - 'option "Map: Foes on every side"'
       - 'option "Map: The first map" [selected]'
     - figure "The first map":
       - img "Hex map, 30 by 30"
@@ -24,7 +25,7 @@
         - button "Fit"
       - group:
         - text: Tokens (2)
-        - paragraph: Tap a token, on the map or here, to measure from it.
+        - paragraph: Tap a token, on the map or here, to measure from it, mark it or take it off.
         - list "Tokens":
           - listitem:
             - button "Bram Ashguard"
@@ -40,4 +41,4 @@
     - button "Dice"
     - button "Table"
     - button "GM"
-  - 'button "Dread: 1 red Cards: none yet Your move"'
+  - 'button "Dread: 1 white Cards: none yet Your move"'
