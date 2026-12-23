@@ -42,3 +42,35 @@
       - option "Longshot"
     - button "Create character"
     - button "Cancel"
+  - region "Pre-made characters":
+    - group:
+      - text: Start from a pre-made character
+      - paragraph: Choose one to add a copy to your characters. It's yours to change.
+      - list:
+        - listitem:
+          - text: "Bram Ashguard Level 1 · Stoneborn Anchor A squat, grey-skinned shield-bearer who has guarded a hundred merchant ships through the drifting islands and lost nobody yet. Spark: Gnaw"
+          - button "Choose Bram Ashguard": Choose
+        - listitem:
+          - text: "Vesh Quickcinder Level 1 · Wildkin Reachblade A red-furred duelist who walked away from a war, and hasn't stopped looking over one shoulder since. Spark: Overdrive"
+          - button "Choose Vesh Quickcinder": Choose
+        - listitem:
+          - text: "Tally Brasswick Level 1 · Hollowborn Rifter An automaton built by mortal hands, who woke up with a soul and a library card, and treats the Reach's raw physics as a puzzle to solve. Spark: Null"
+          - button "Choose Tally Brasswick": Choose
+        - listitem:
+          - text: "Tamsin Hale Level 1 · Emberkin Flamekeeper Raised on the steps of a Flamekeeper temple, with glowing veins and warm hands that the sick queue up for. Spark: Rebirth"
+          - button "Choose Tamsin Hale": Choose
+        - listitem:
+          - text: "Corrin Thistlewhit Level 1 · Wildkin Driftchaser A soft-spoken hunter with huge amber eyes, who reads the wind before the weather and never misses supper. Spark: Idle"
+          - button "Choose Corrin Thistlewhit": Choose
+        - listitem:
+          - text: "Lark Penhallow Level 1 · Human Silvertongue A grinning busker with a quick blade and quicker lies, who can talk a Grubbin out of its own teacup. Spark: Foulwind"
+          - button "Choose Lark Penhallow": Choose
+        - listitem:
+          - text: "Odda Flintmaw Level 1 · Human Kilnheart A broad, soot-smudged miner who chews strange stones from the old Reach-scars and fires them in her gut. Spark: Soup"
+          - button "Choose Odda Flintmaw": Choose
+        - listitem:
+          - text: "Mako Dunnage Level 1 · Human Riptide A wide-grinning deck brawler who was marooned once, swam for it, and has been picking fights with bigger things ever since. Spark: Shrimpfist"
+          - button "Choose Mako Dunnage": Choose
+        - listitem:
+          - text: "Nim Gale Level 1 · Wildkin Longshot A long-eared harpooner turned archer, who can curve an arrow round a mast in a gale and has the patience to wait for the shot. Spark: Threadweave"
+          - button "Choose Nim Gale": Choose

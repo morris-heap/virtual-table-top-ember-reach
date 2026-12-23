@@ -7585,6 +7585,621 @@
           "d20",
           "d100"
         ]
+      },
+      "premade": {
+        "characters": [
+          {
+            "id": "bram",
+            "pitch": "A squat, grey-skinned shield-bearer who has guarded a hundred merchant ships through the drifting islands and lost nobody yet.",
+            "tag": "Spark: Gnaw",
+            "sheet": {
+              "name": "Bram Ashguard",
+              "ancestry": "Stoneborn",
+              "calling": "Anchor",
+              "background": "Convoy marine",
+              "oath": "I will stand between Brindlecross and whatever climbs out of the dark.",
+              "attributes": {
+                "might": 4,
+                "grace": 1,
+                "wits": 1,
+                "lore": -1,
+                "spirit": 2,
+                "presence": 0
+              },
+              "grit": 21,
+              "ember": 4,
+              "skills": {
+                "Melee": 2,
+                "Athletics": 2,
+                "Survival": 1,
+                "Intimidate": 1,
+                "Notice": 1
+              },
+              "attacks": [
+                {
+                  "name": "Sword",
+                  "toHit": "+6",
+                  "damage": "d8 + 4",
+                  "properties": "Versatile, one-handed with your shield",
+                  "notes": ""
+                }
+              ],
+              "signature": "Bulwark",
+              "talents": [
+                "Taunt",
+                "Shield Wall"
+              ],
+              "armor": "heavy",
+              "shield": true,
+              "silver": 20,
+              "supplyDie": "d8",
+              "gear": "Sword, shield, plate armor. Backpack, bedroll, rope, torches.",
+              "contacts": "A Tether merchant who trusts you (from Convoy marine)",
+              "notes": "Plate gives a Peril on Stealth and on Athletics to climb or swim."
+            },
+            "adds": {
+              "notes": [
+                "Spark: Gnaw (Kindled)",
+                "Skinfire · Attribute: Might · Spark Test +5",
+                "Trick: chew through wood in seconds, and eat wood to heal a little.",
+                "Cost: your teeth keep growing. You take a Peril on Presence Tests until you've gnawed something today.",
+                "Counter: ironwood or chew-proofed materials."
+              ]
+            }
+          },
+          {
+            "id": "vesh",
+            "pitch": "A red-furred duelist who walked away from a war, and hasn't stopped looking over one shoulder since.",
+            "tag": "Spark: Overdrive",
+            "sheet": {
+              "name": "Vesh Quickcinder",
+              "ancestry": "Wildkin",
+              "calling": "Reachblade",
+              "background": "Node-war deserter",
+              "oath": "I will make my old captain answer for the village we left to burn.",
+              "attributes": {
+                "might": 1,
+                "grace": 4,
+                "wits": 2,
+                "lore": -1,
+                "spirit": 0,
+                "presence": 1
+              },
+              "grit": 15,
+              "ember": 6,
+              "skills": {
+                "Melee": 3,
+                "Athletics": 2,
+                "Stealth": 1,
+                "Notice": 1
+              },
+              "attacks": [
+                {
+                  "name": "Twin short swords",
+                  "toHit": "+7",
+                  "damage": "d6 + 4",
+                  "properties": "Light. Twin Fang: roll two d6, keep the higher",
+                  "notes": "Throwable (Near)"
+                }
+              ],
+              "signature": "Flurry",
+              "talents": [
+                "Twin Fang",
+                "Riposte"
+              ],
+              "armor": "light",
+              "shield": false,
+              "silver": 20,
+              "supplyDie": "d8",
+              "gear": "Two short swords, leather armor. Backpack, bedroll, rope, torches.",
+              "contacts": "An old squad-mate, still fighting for the node (from Node-war deserter)",
+              "notes": "Fox Wildkin. Beast perk: keen nose."
+            },
+            "adds": {
+              "notes": [
+                "Spark: Overdrive (Kindled)",
+                "Oddmark · Attribute: Grace · Spark Test +5",
+                "Trick: a surge when you're hurt: for a round you're faster and ignore the pain.",
+                "Cost: you crash afterward and lose your next Action.",
+                "Counter: sedatives, sleep, calming poisons."
+              ]
+            }
+          },
+          {
+            "id": "tally",
+            "pitch": "An automaton built by mortal hands, who woke up with a soul and a library card, and treats the Reach's raw physics as a puzzle to solve.",
+            "tag": "Spark: Null",
+            "sheet": {
+              "name": "Tally Brasswick",
+              "ancestry": "Hollowborn",
+              "calling": "Rifter",
+              "background": "Reach scholar",
+              "oath": "I will find whoever built me, and learn why.",
+              "attributes": {
+                "might": -1,
+                "grace": 1,
+                "wits": 2,
+                "lore": 4,
+                "spirit": 1,
+                "presence": 0
+              },
+              "grit": 10,
+              "ember": 8,
+              "skills": {
+                "Spellcraft": 2,
+                "Arcana": 2,
+                "History": 1,
+                "Notice": 1,
+                "Craft": 1
+              },
+              "attacks": [
+                {
+                  "name": "Ember Bolt",
+                  "toHit": "+6",
+                  "damage": "1d10 fire",
+                  "properties": "Spell, 0 Ember, range Far",
+                  "notes": ""
+                },
+                {
+                  "name": "Dagger",
+                  "toHit": "+1",
+                  "damage": "d6 + 1",
+                  "properties": "Light, Grace",
+                  "notes": "Throwable (Near)"
+                }
+              ],
+              "signature": "Arcane Casting",
+              "talents": [
+                "Ember Shield",
+                "Familiar"
+              ],
+              "spells": [
+                {
+                  "name": "Ember Bolt",
+                  "ember": 0,
+                  "target": "1 foe, Defense",
+                  "effect": "1d10 fire damage, range far"
+                },
+                {
+                  "name": "Shatter",
+                  "ember": 1,
+                  "target": "1 zone, Defense",
+                  "effect": "2d6 thunder damage to all, objects crack"
+                },
+                {
+                  "name": "Binding Glyph",
+                  "ember": 1,
+                  "target": "1 foe, Resolve",
+                  "effect": "Target cannot move until it passes DC 12 at the end of its turn"
+                }
+              ],
+              "armor": "none",
+              "shield": false,
+              "silver": 20,
+              "supplyDie": "d8",
+              "gear": "A brass orb (focus), dagger, a spellbook, ink. Backpack, bedroll, rope, torches.",
+              "contacts": "A rival scholar with a competing theory of the Reach (from Reach scholar)",
+              "notes": "Hollowborn: healing magic heals you for half; a Craft Test during a rest repairs you fully. Your familiar is a moth-shaped Reach-spirit."
+            },
+            "adds": {
+              "notes": [
+                "Spark: Null (Kindled)",
+                "Wildflux · Attribute: Lore · Spark Test +5",
+                "Trick: hide small things in a pocket of void.",
+                "Cost: the void takes your warmth or your voice for the scene.",
+                "Counter: bright, holy light."
+              ]
+            }
+          },
+          {
+            "id": "tamsin",
+            "pitch": "Raised on the steps of a Flamekeeper temple, with glowing veins and warm hands that the sick queue up for.",
+            "tag": "Spark: Rebirth",
+            "sheet": {
+              "name": "Tamsin Hale",
+              "ancestry": "Emberkin",
+              "calling": "Flamekeeper",
+              "background": "Flamekeeper foundling",
+              "oath": "I will see a Flamekeeper flame lit in every hearth of the Reach.",
+              "attributes": {
+                "might": 2,
+                "grace": 0,
+                "wits": 1,
+                "lore": -1,
+                "spirit": 4,
+                "presence": 1
+              },
+              "grit": 15,
+              "ember": 8,
+              "skills": {
+                "Spellcraft": 2,
+                "Medicine": 2,
+                "Insight": 1,
+                "Melee": 1,
+                "Persuade": 1
+              },
+              "attacks": [
+                {
+                  "name": "Mace",
+                  "toHit": "+3",
+                  "damage": "d8 + 2, +1d4 fire",
+                  "properties": "Versatile, one-handed with your shield",
+                  "notes": "Searing Faith adds the fire"
+                },
+                {
+                  "name": "Radiant Lash",
+                  "toHit": "+6",
+                  "damage": "1d8 radiant",
+                  "properties": "Spell, 0 Ember",
+                  "notes": "Soulless foes take a Peril next turn"
+                }
+              ],
+              "signature": "Divine Casting",
+              "talents": [
+                "Searing Faith",
+                "Last Rites"
+              ],
+              "spells": [
+                {
+                  "name": "Mend Wounds",
+                  "ember": 1,
+                  "target": "Ally in reach, auto",
+                  "effect": "Heal 2d6 + Spirit Grit"
+                },
+                {
+                  "name": "Radiant Lash",
+                  "ember": 0,
+                  "target": "1 foe, Defense",
+                  "effect": "1d8 radiant damage. Soulless foes take a Peril next turn"
+                },
+                {
+                  "name": "Seal the Breach",
+                  "ember": 2,
+                  "target": "1 Reach Leak within Near (or where one was dispersed this scene), DC 14",
+                  "effect": "Seal it for good. Only a Flamekeeper can seal a Leak"
+                }
+              ],
+              "armor": "medium",
+              "shield": true,
+              "silver": 20,
+              "supplyDie": "d8",
+              "gear": "Mace, shield, chain armor, a holy symbol, bandages (3 uses: +1d6 Grit). Backpack, bedroll, rope, torches.",
+              "contacts": "A Flamekeeper priest (from Flamekeeper foundling)",
+              "notes": "Chain gives a Peril on Stealth. Emberkin: halve fire and cold damage; once per rest, shed light or ignite something you touch."
+            },
+            "adds": {
+              "notes": [
+                "Spark: Rebirth (Kindled)",
+                "Skinfire · Attribute: Spirit · Spark Test +5",
+                "Trick: flames pour from your wounds and slowly heal you or an ally.",
+                "Cost: each rebirth changes you, such as losing a memory.",
+                "Counter: water, or no fire to rise from."
+              ]
+            }
+          },
+          {
+            "id": "corrin",
+            "pitch": "A soft-spoken hunter with huge amber eyes, who reads the wind before the weather and never misses supper.",
+            "tag": "Spark: Idle",
+            "sheet": {
+              "name": "Corrin Thistlewhit",
+              "ancestry": "Wildkin",
+              "calling": "Driftchaser",
+              "background": "Drift-farmer",
+              "oath": "I will find what drove the Reach wolves out of the high woods.",
+              "attributes": {
+                "might": 1,
+                "grace": 3,
+                "wits": 3,
+                "lore": -1,
+                "spirit": 1,
+                "presence": 0
+              },
+              "grit": 14,
+              "ember": 5,
+              "skills": {
+                "Ranged": 2,
+                "Survival": 1,
+                "Nature": 1,
+                "Athletics": 1,
+                "Notice": 1,
+                "Stealth": 1
+              },
+              "attacks": [
+                {
+                  "name": "Bow",
+                  "toHit": "+5",
+                  "damage": "d8 + 3",
+                  "properties": "Range Far, 20 arrows",
+                  "notes": ""
+                },
+                {
+                  "name": "Hunting knife",
+                  "toHit": "+3",
+                  "damage": "d6 + 3",
+                  "properties": "Light, Grace",
+                  "notes": "Throwable (Near)"
+                }
+              ],
+              "signature": "Quarry",
+              "talents": [
+                "Volley",
+                "Pinning Shot"
+              ],
+              "armor": "light",
+              "shield": false,
+              "silver": 20,
+              "supplyDie": "d8",
+              "gear": "Bow and 20 arrows, hunting knife, leather armor, a snare kit, a Wayflame lantern. Backpack, bedroll, rope, torches.",
+              "contacts": "Your home island's elder, if you can find the island again (from Drift-farmer)",
+              "notes": "Owl Wildkin. Beast perk: night eyes, so you can see in darkness."
+            },
+            "adds": {
+              "notes": [
+                "Spark: Idle (Kindled)",
+                "Oddmark · Attribute: Wits · Spark Test +4",
+                "Trick: slow anything you touch, as if it moved through honey.",
+                "Cost: drowsiness. After a Technique, roll a d6; on a 1 you lose your next turn.",
+                "Counter: loud noise or sudden shock."
+              ]
+            }
+          },
+          {
+            "id": "lark",
+            "pitch": "A grinning busker with a quick blade and quicker lies, who can talk a Grubbin out of its own teacup.",
+            "tag": "Spark: Foulwind",
+            "sheet": {
+              "name": "Lark Penhallow",
+              "ancestry": "Human",
+              "calling": "Silvertongue",
+              "background": "Harbor busker",
+              "oath": "I will win back the song a Lanthorn lordling stole from my mother.",
+              "attributes": {
+                "might": -1,
+                "grace": 2,
+                "wits": 1,
+                "lore": 1,
+                "spirit": 0,
+                "presence": 4
+              },
+              "grit": 10,
+              "ember": 7,
+              "skills": {
+                "Persuade": 3,
+                "Deceive": 1,
+                "Stealth": 1,
+                "Perform": 1,
+                "Sleight": 1,
+                "Insight": 1,
+                "Melee": 1
+              },
+              "attacks": [
+                {
+                  "name": "Rapier",
+                  "toHit": "+3",
+                  "damage": "d6 + 2",
+                  "properties": "Light, Grace",
+                  "notes": "Opening: +2d6 once a round"
+                }
+              ],
+              "signature": "Opening",
+              "talents": [
+                "Inspire",
+                "Silver Song",
+                "Mockery"
+              ],
+              "armor": "light",
+              "shield": false,
+              "silver": 20,
+              "supplyDie": "d8",
+              "gear": "Rapier, leather armor, a disguise kit, lockpicks, 1 vial of poison (+1d6, one hit). Backpack, bedroll, rope, torches.",
+              "contacts": "A gossip who hears every sailor's tale (from Harbor busker)",
+              "notes": "Human: +1 to Presence, plus 1 skill rank and 1 talent."
+            },
+            "adds": {
+              "notes": [
+                "Spark: Foulwind (Kindled)",
+                "Wildflux · Attribute: Presence · Spark Test +5",
+                "Trick: a stench that clears a room; foes gag.",
+                "Cost: everyone smells you. After a Technique, you take a Peril on Presence Tests and can't Hide for the scene.",
+                "Counter: strong wind or rain."
+              ]
+            }
+          },
+          {
+            "id": "odda",
+            "pitch": "A broad, soot-smudged miner who chews strange stones from the old Reach-scars and fires them in her gut.",
+            "tag": "Spark: Soup",
+            "sheet": {
+              "name": "Odda Flintmaw",
+              "ancestry": "Human",
+              "calling": "Kilnheart",
+              "background": "Scar-miner",
+              "oath": "I will taste a Deep mineral no Kilnheart has named.",
+              "attributes": {
+                "might": 4,
+                "grace": 1,
+                "wits": 0,
+                "lore": 2,
+                "spirit": 1,
+                "presence": -1
+              },
+              "grit": 17,
+              "ember": 6,
+              "skills": {
+                "Melee": 3,
+                "Craft": 2,
+                "Notice": 1,
+                "Athletics": 1,
+                "Survival": 1
+              },
+              "attacks": [
+                {
+                  "name": "Axe, two-handed",
+                  "toHit": "+7",
+                  "damage": "d10 + 4",
+                  "properties": "Versatile",
+                  "notes": "Sulfur adds +1d4 fire; Flashpoint adds +2d6"
+                }
+              ],
+              "signature": "Crucible",
+              "talents": [
+                "Twin Draught",
+                "Flashpoint",
+                "Tempered Gut"
+              ],
+              "minerals": [
+                "Sulfur",
+                "Rootstone",
+                "Marrowsalt"
+              ],
+              "armor": "light",
+              "shield": false,
+              "silver": 20,
+              "supplyDie": "d8",
+              "gear": "Axe, leather armor, a mineral pouch, a mortar and pestle. Backpack, bedroll, rope, torches.",
+              "contacts": "A fence in the Scar Market who buys strange stones, no questions asked (from Scar-miner)",
+              "notes": "Human: +1 to Might, plus 1 skill rank and 1 talent."
+            },
+            "adds": {
+              "notes": [
+                "Spark: Soup (Kindled)",
+                "Wildflux · Attribute: Lore · Spark Test +3",
+                "Trick: turn small things you touch into soup.",
+                "Cost: you're always hungry. You take a Peril on Tests while your Supply die is below d8.",
+                "Counter: salt."
+              ]
+            }
+          },
+          {
+            "id": "mako",
+            "pitch": "A wide-grinning deck brawler who was marooned once, swam for it, and has been picking fights with bigger things ever since.",
+            "tag": "Spark: Shrimpfist",
+            "sheet": {
+              "name": "Mako Dunnage",
+              "ancestry": "Human",
+              "calling": "Riptide",
+              "background": "Drift corsair",
+              "oath": "I will never again leave a crewmate behind.",
+              "attributes": {
+                "might": 4,
+                "grace": 2,
+                "wits": 1,
+                "lore": -1,
+                "spirit": 1,
+                "presence": 0
+              },
+              "grit": 20,
+              "ember": 6,
+              "skills": {
+                "Melee": 3,
+                "Athletics": 2,
+                "Intimidate": 1,
+                "Notice": 1,
+                "Survival": 1
+              },
+              "attacks": [
+                {
+                  "name": "Unarmed strike",
+                  "toHit": "+7",
+                  "damage": "d8 + 4",
+                  "properties": "Unarmed, Melee",
+                  "notes": "Undertow: once a round, also Grab, pull or throw"
+                }
+              ],
+              "signature": "Undertow",
+              "talents": [
+                "Haymaker",
+                "Second Wind",
+                "Rolling with It"
+              ],
+              "armor": "light",
+              "shield": false,
+              "silver": 20,
+              "supplyDie": "d8",
+              "gear": "Weighted hand wraps, leather armor, a flask of grog. Backpack, bedroll, rope, torches.",
+              "contacts": "Your old captain, who marooned you on an island that drifted off the charts (from Drift corsair)",
+              "notes": "Human: +1 to Might, plus 1 skill rank and 1 talent. A foe you Grab escapes on an Athletics or Grace Test vs DC 16."
+            },
+            "adds": {
+              "notes": [
+                "Spark: Shrimpfist (Kindled)",
+                "Skinfire · Attribute: Might · Spark Test +5",
+                "Trick: your arms become armored claws that crack stone.",
+                "Cost: your hands crack. Take 1d4 Grit after each Technique.",
+                "Counter: cold."
+              ]
+            }
+          },
+          {
+            "id": "nim",
+            "pitch": "A long-eared harpooner turned archer, who can curve an arrow round a mast in a gale and has the patience to wait for the shot.",
+            "tag": "Spark: Threadweave",
+            "sheet": {
+              "name": "Nim Gale",
+              "ancestry": "Wildkin",
+              "calling": "Longshot",
+              "background": "Leviathan whaler",
+              "oath": "I will put an arrow in the beast that sank our ship.",
+              "attributes": {
+                "might": 0,
+                "grace": 4,
+                "wits": 2,
+                "lore": 0,
+                "spirit": 1,
+                "presence": 0
+              },
+              "grit": 11,
+              "ember": 4,
+              "skills": {
+                "Ranged": 3,
+                "Notice": 1,
+                "Survival": 1,
+                "Stealth": 1,
+                "Athletics": 1
+              },
+              "attacks": [
+                {
+                  "name": "Longbow",
+                  "toHit": "+7",
+                  "damage": "d8 + 4",
+                  "properties": "Range Far, or Extreme with Steady Aim. 20 arrows",
+                  "notes": ""
+                },
+                {
+                  "name": "Gutting knife",
+                  "toHit": "+4",
+                  "damage": "d6 + 4",
+                  "properties": "Light, Grace",
+                  "notes": "Throwable (Near)"
+                }
+              ],
+              "signature": "Steady Aim",
+              "talents": [
+                "Deadeye",
+                "Called Shot"
+              ],
+              "armor": "light",
+              "shield": false,
+              "silver": 20,
+              "supplyDie": "d8",
+              "gear": "Longbow and 20 arrows, gutting knife, leather armor, a spyglass. Backpack, bedroll, rope, torches.",
+              "contacts": "A harpoon captain chasing the beast that sank her last ship (from Leviathan whaler)",
+              "notes": "Hare Wildkin. Beast perk: +2 to jumping."
+            },
+            "adds": {
+              "notes": [
+                "Spark: Threadweave (Kindled)",
+                "Oddmark · Attribute: Grace · Spark Test +5",
+                "Trick: Tug (Fast action): yank a loose object (up to about 5 kg) from Near into your hand, or pull a lever, rope or latch.",
+                "Trick: Tripline (Action): Spark Test vs the Defense of a foe in Near. On a hit, it falls Prone.",
+                "Trick: Lifeline (Reaction): when an ally within Near falls or is pushed, catch them. They stay where they are and don't fall Prone.",
+                "Cost: Numbness. Each Technique gives you a Peril on fine hand work (Sleight, Ranged, Craft) until the end of your next turn, and more of them in a scene stack it.",
+                "Counter: fire and oil. While you're Aflame, or in a zone with open fire, your Tricks and Techniques don't work."
+              ]
+            }
+          }
+        ]
       }
     },
     "fissionbreak": {

@@ -26,6 +26,7 @@
         - link "Vesh Quickcinder":
           - /url: /characters/00000000-0000-4000-8000-000000000002
         - text: Level 1 · Wildkin Reachblade Emberreach
+    - group: Start from a pre-made character
   - status: Saved
   - text: Import character backup (JSON)
   - button "Import character backup (JSON)"

@@ -23,6 +23,7 @@ const LAYER = { css: '.map-tree ul ul .layer', name: 'layer on a map' }
 const PRACTICE = { css: '.cs-scroll button.chip', name: 'Roll beside an attack' }
 const DIE = { css: '.die-tap', name: 'die in the tray' }
 const BY_HAND = { css: '.fight-by-hand summary', name: 'By hand' }
+const PREMADE = { css: '.premade summary', name: 'Start from a pre-made character' }
 const PHONE = { width: 390, height: 844 }
 const SIDEWAYS = { width: 844, height: 390 }
 
@@ -36,6 +37,7 @@ export function screens(ids) {
     { name: 'roller', route: 'roller', path: '/roller', who: ['player'] },
     { name: 'roller-quick-picks', route: 'roller', path: '/roller', who: ['player'], click: ['Quick picks'] },
     { name: 'characters', route: 'characters', path: '/characters', who: ['player', 'visitor'] },
+    { name: 'characters-premade', route: 'characters', path: '/characters', who: ['player'], click: [PREMADE] },
     { name: 'character-new', route: 'character', path: '/characters/new', who: ['player'] },
     { name: 'character', route: 'character', path: `/characters/${characters.player[0]}`, who: ['player'] },
     { name: 'character-edit', route: 'character', path: `/characters/${characters.player[0]}`, who: ['player'], click: ['Edit'] },

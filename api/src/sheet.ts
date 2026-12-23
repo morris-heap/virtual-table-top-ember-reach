@@ -119,9 +119,8 @@ function parseField(def: SheetDefinition, f: SheetField, v: unknown, sheet: Reco
   }
 }
 
-/** Rebuilds a sheet from a request, field by field from its GameSet's definition. Anything else sent is dropped. */
-export function parseSheet(body: unknown, gameSet: string = DEFAULT_GAMESET): CharacterSheet {
-  const def = sheetDefinition(gameSet)
+/** Rebuilds a sheet field by field from a definition: its header and the GameSet's own fields. Anything else is dropped. */
+export function buildSheet(body: unknown, def: SheetDefinition): CharacterSheet {
   const b = obj(body, 'body')
   const sheet: CharacterSheet = {
     rulesVersion: text(b.rulesVersion, 'rulesVersion', { min: 1, max: 10, def: def.rulesVersion }),
@@ -129,7 +128,13 @@ export function parseSheet(body: unknown, gameSet: string = DEFAULT_GAMESET): Ch
     level: int(b.level, 'level', def.levels.min, def.levels.max, def.levels.min),
   }
   for (const f of def.fields) sheet[f.id] = parseField(def, f, b[f.id], sheet)
-  sheet.leftPlay = parseLeftPlay(b.leftPlay, gameSet)
+  return sheet
+}
+
+/** A sheet from a request, rebuilt from its GameSet's definition. */
+export function parseSheet(body: unknown, gameSet: string = DEFAULT_GAMESET): CharacterSheet {
+  const sheet = buildSheet(body, sheetDefinition(gameSet))
+  sheet.leftPlay = parseLeftPlay((body as Record<string, unknown>).leftPlay, gameSet)
   return migrateSheet(sheet, gameSet)
 }
 

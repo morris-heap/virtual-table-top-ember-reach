@@ -1,12 +1,13 @@
 /**
  * What is in a version's sections (VTTER-285): the map, the character record, the adventure rules, the sheet and its
- * screen, the roller, the library, migrations, tokens, fights, the table screen's dice and what the GameSet says about itself. Wherever the app or
+ * screen, the roller, the library, migrations, tokens, fights, the table screen's dice, the pre-made characters and what the GameSet says about itself. Wherever the app or
  * the API reads a section with checks of its own, this runs that same reader, so the check refuses exactly what they
  * would. `npm run gameset -- check` and `publish` run it. It isn't part of checkDefinition, which the app loads and the
  * readers import from. Nothing here names any one game.
  */
 import { landingProblems, type LandingDef } from '../../../../app/src/engine/about.ts'
 import { readPieceRules } from '../../../../app/src/engine/pieceRules.ts'
+import { readPremade } from '../../../../app/src/engine/premade.ts'
 import { readRoller, type RollerDef } from '../../../../app/src/engine/roller.ts'
 import { readSheetRules } from '../../../../app/src/engine/sheetScreen.ts'
 import { readSettingsDefinition, type GameSetting } from '../../../../api/src/game-settings.ts'
@@ -87,6 +88,10 @@ const SCREEN = shape({
   'values?': byName(any), 'columns?': byName(any), 'marks?': any, 'items?': byName(any),
 })
 const ROLLER = shape({ check: byName(any), 'bets?': shape({ wins: any, rides: any, colours: any }), tray: text })
+
+const PREMADE = shape({
+  characters: list(shape({ id: text, pitch: text, 'tag?': text, 'portrait?': text, sheet: byName(any), 'adds?': byName(list(words, 1)) }), 1),
+})
 
 const NUMBERS = byName(whole)
 const RENAMES = byName(text)
@@ -256,6 +261,15 @@ export function checkSections(def: GameSetDefinition): string[] {
   if (table) {
     shape({ dice: any })(table, 'table', say)
     using('table', () => readTableDice(table))
+  }
+
+  const premade = part('premade')
+  if (premade) {
+    const before = problems.length
+    PREMADE(premade, 'premade', say)
+    differentIds(premade.characters, 'premade.characters', say)
+    if (!sheet) say('premade', 'needs the sheet section its characters are written in')
+    else if (sheetDef && problems.length === before) using('premade', () => readPremade(premade, sheetDef))
   }
 
   if (part('adventure')) adventure(part('adventure')!, say)

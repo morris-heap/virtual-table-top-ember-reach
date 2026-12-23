@@ -109,6 +109,9 @@ describe('what is in a section', () => {
     ['two library foes with one id', (d) => { d.library.enemies.entries[1].id = d.library.enemies.entries[0].id }, /is listed twice/],
     ['a migration of a field the sheet hasn\'t got', (d) => { d.migrations.sheet[0].field = 'luck' }, /migrations\.sheet\[0\]: the sheet has no field "luck"/],
     ['a migration to nothing', (d) => { d.migrations.sheet[0].values = { Old: 3 } }, /migrations\.sheet\[0\]\.values\.Old: must be text/],
+    ['a pre-made character the sheet wouldn\'t keep', (d) => { d.premade.characters[0].sheet.luck = 3 }, /premade: .*keep luck/],
+    ['a pre-made character with no pitch', (d) => { delete d.premade.characters[0].pitch }, /premade\.characters\[0\]: needs "pitch"/],
+    ['two pre-made characters with one id', (d) => { d.premade.characters[1].id = d.premade.characters[0].id }, /premade\.characters: .* is listed twice/],
     ['a fight whose Sides the rules haven\'t got', (d) => { d.combat.sides = ['x', 'y'] }, /combat\./],
   ]
   it.each(cases)('refuses %s', (_what, edit, found) => {

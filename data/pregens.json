@@ -1,5 +1,5 @@
 {
-  "$comment": "The playtest packet's pre-made level 1 heroes, one per Calling (VTTER-11, VTTER-177). Sparks are on the paper pages only: the sheet has no field for them yet. Each is a character sheet the API accepts (api/src/sheet.ts). Source of truth: rules/core-rules.md §3 (making a hero), §4 (Callings), §5.3 (spells), §7 (gear). playtest/v0.32/heroes.md prints them: change both together. app/src/engine/pregens.test.ts checks every number against the rules engine and the packet.",
+  "$comment": "The playtest packet's pre-made level 1 heroes, one per Calling (VTTER-11, VTTER-177). Emberreach's premade.json points here and adds each one's pitch and Spark, which the sheet has no field for yet (VTTER-227). Each is a character sheet the API accepts (api/src/sheet.ts). Source of truth: rules/core-rules.md §3 (making a hero), §4 (Callings), §5.3 (spells), §7 (gear). playtest/v0.32/heroes.md prints them: change both together. app/src/engine/pregens.test.ts checks every number against the rules engine and the packet.",
   "version": "0.30",
   "heroes": [
     {

@@ -57,6 +57,8 @@ in `app/`, then `npx wrangler deploy`); `.github/workflows/app.yml` checks pull 
   client ([ADR 0011](../docs/adr/0011-layered-map-objects.md)). Joining a
   GM's Game is always free to the player. **Party size has no hard cap**: the GameSet's `party.recommendedMax` (5 in Emberreach's `data/core.json`) is advice, so
   warn, never block. The warning counts **characters**, not members, because each character adds a turn to every round.
+- **Pre-made characters** (VTTER-227): `PremadeCharacters.tsx` lists a GameSet's (`premadeOf` in `engine/premade.ts`) on Characters, the new
+  character page and a Game's character picker, and saves a copy like any other character. It draws nothing for a GameSet with none.
 - **A Game's table screen** (`/games/<id>`, VTTER-259): `TableScreen.tsx` places the pieces and names no game, `engine/tableScreen.ts`
   has its rules (three layouts: `wide`, `side`, `phone`), and `PlayView` in `GamePage.tsx` fills it. It fills the window and the
   page never scrolls, only panels do. A piece the Game's GameSet doesn't have isn't rendered. Whatever is staged fills `.stage`.

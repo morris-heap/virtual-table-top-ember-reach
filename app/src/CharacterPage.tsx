@@ -4,11 +4,14 @@ import { useState } from 'react'
 import { characters as charactersApi } from './characters/current.ts'
 import type { Character } from './api/types.ts'
 import type { Auth } from './auth/useAuth.ts'
+import { DEFAULT_GAME_SET } from './engine/gameSets.ts'
 import { leftPlayLabel } from './engine/leftPlay.ts'
+import { premadeOf } from './engine/premade.ts'
 import { describeWriteBack } from './engine/writeBack.ts'
 import Link from './Link.tsx'
 import { navigate } from './nav.ts'
 import NewCharacter from './NewCharacter.tsx'
+import PremadeCharacters from './PremadeCharacters.tsx'
 import Shell, { LoadState } from './Shell.tsx'
 import { useLoad } from './useLoad.ts'
 
@@ -81,6 +84,7 @@ function CharacterView({ character, auth, reload }: { character: Character; auth
 
 export default function CharacterPage({ auth, id }: { auth: Auth; id: string }) {
   const isNew = id === 'new'
+  const hasPremade = isNew && premadeOf(DEFAULT_GAME_SET).length > 0
   const character = useLoad(() => (isNew ? Promise.resolve(null) : charactersApi.get(id)), [id])
 
   return (
@@ -95,6 +99,11 @@ export default function CharacterPage({ auth, id }: { auth: Auth; id: string }) 
             <section className="panel">
               <NewCharacter onCreated={h => navigate(`/characters/${h.id}`, { replace: true })} onCancel={() => navigate('/characters')} />
             </section>
+            {hasPremade && (
+              <section className="panel" aria-label="Pre-made characters">
+                <PremadeCharacters gameSet={DEFAULT_GAME_SET} open onCreated={h => navigate(`/characters/${h.id}`, { replace: true })} />
+              </section>
+            )}
           </>
         )
         : character.state.status !== 'ready'
