@@ -61,7 +61,7 @@ in `app/`, then `npx wrangler deploy`); `.github/workflows/app.yml` checks pull 
   character page and a Game's character picker, and saves a copy like any other character. It draws nothing for a GameSet with none.
 - **A Game's table screen** (`/games/<id>`, VTTER-259): `TableScreen.tsx` places the pieces and names no game, `engine/tableScreen.ts`
   has its rules (three layouts: `wide`, `side`, `phone`), and `PlayView` in `GamePage.tsx` fills it. It fills the window and the
-  page never scrolls, only panels do. A piece the Game's GameSet doesn't have isn't rendered. Whatever is staged fills `.stage`.
+  page never scrolls, only panels do. A piece the Game's GameSet doesn't have isn't rendered. Whatever is staged fills `.stage`; with nothing staged, `EmptyStage.tsx` shows the GameSet's logo (VTTER-260).
   Members, invites and Delete Game are at `/games/<id>/settings`, the same page component, so the live connection carries over.
   Along the bottom, `Hand.tsx` (sleeve and fanned cards) and `TokenStacks.tsx` (VTTER-263) offer only what the API's view allows. A pot
   of tokens shows to everyone, and only the GM can open it (VTTER-281). A

@@ -7,6 +7,7 @@ import { tokensDefinition } from '../../api/src/tokens.ts'
 import { gamesApi } from './api/client.ts'
 import type { FightView, Game, LiveView, LogEntry } from './api/types.ts'
 import { DEFAULT_GAME_SET } from './engine/gameSets.ts'
+import { emptyStageOf } from './engine/emptyStage.ts'
 import { PHONE, SHORT } from './engine/tableScreen.ts'
 import type { LiveTable } from './useLiveTable.ts'
 
@@ -81,7 +82,7 @@ describe.each(['player', 'gm'] as const)('each mode, for a %s', role => {
 
   it('nothing staged: the same, with the placeholder', async () => {
     await open(game(role), live())
-    expect(screen.getByRole('region', { name: 'Stage' })).toHaveTextContent('Nothing is on the stage.')
+    expect(within(screen.getByRole('region', { name: 'Stage' })).getByRole('img', { name: emptyStageOf(DEFAULT_GAME_SET).logo.alt })).toBeVisible()
     expect(panel('Sheet')).toBeVisible()
   })
 

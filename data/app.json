@@ -13,5 +13,10 @@
   "$portraitComment": "Character portraits (VTTER-55, ADR 0003): what the app accepts, the size it shrinks an image to, and what the API signs for. The same for every GameSet.",
   "portrait": { "contentTypes": ["image/webp", "image/jpeg"], "maxBytes": 204800, "width": 256, "height": 341, "sourceTypes": ["image/png", "image/jpeg", "image/webp"], "sourceMaxBytes": 10485760, "urlSeconds": 300 },
   "$sceneImageComment": "Images for an adventure's scenes (VTTER-223, ADR 0024): the longest side the app shrinks one to, trying each until it fits. The types, the size cap and how long a link works are the portrait's.",
-  "sceneImage": { "maxSides": [1600, 1280, 960] }
+  "sceneImage": { "maxSides": [1600, 1280, 960] },
+  "$emptyStageComment": "What a Game's stage shows while nothing is on it, for whatever its GameSet's table.json leaves out (VTTER-260): a picture in app/public, its alt text, and backdrop colours from the middle outward.",
+  "emptyStage": {
+    "logo": { "image": "stage/table.svg", "alt": "An empty table" },
+    "backdrop": { "light": ["#f1ebe4"], "dark": ["#1d1714"] }
+  }
 }

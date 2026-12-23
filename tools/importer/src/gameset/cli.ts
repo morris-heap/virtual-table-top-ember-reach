@@ -12,12 +12,12 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { gameSetIds, gather, unpublished } from '../../../gameset-guard/sections.mjs'
+import { gameSetIds, gather, latestVersion, unpublished } from '../../../gameset-guard/sections.mjs'
 import type { SharedFile } from '../rules/records.ts'
 import { turnsDefinition } from './cards.ts'
 import { publishVersion } from './publish.ts'
-import { checkDefinition, VERSION } from './schema.ts'
-import { checkSections } from './sections.ts'
+import { checkDefinition, VERSION, type GameSetDefinition } from './schema.ts'
+import { checkSections, unshippedImages } from './sections.ts'
 import { checkStore, lockStore, LOCK_FILE, type VersionFile } from './versions.ts'
 
 const repo = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..')
@@ -75,6 +75,16 @@ if (command === 'publish') {
   // The settings files are where a section is edited, so a change to one is published before it is merged.
   for (const gameSet of gameSets()) {
     for (const name of unpublished(repo, gameSet)) problems.push(`${gameSet}/${name}.json: not what the newest version says, so no Game has it: publish a patch`)
+  }
+  // A picture ships with the app, not in the version, so the running version's are looked for there.
+  for (const gameSet of gameSets()) {
+    const running = latestVersion(repo, gameSet) as GameSetDefinition | null
+    if (!running) continue
+    try {
+      problems.push(...unshippedImages(running, (path) => existsSync(at('app', 'public', path))).map((problem) => `${gameSet}/${running.version}.json: ${problem}`))
+    } catch {
+      // The section can't be read, which checkSections has said.
+    }
   }
   // A GameSet's turn order (data/gamesets/<id>/turns.json), where it has one, held to the same checks as a version.
   for (const gameSet of gameSets()) {

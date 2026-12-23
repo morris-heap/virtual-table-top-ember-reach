@@ -12,6 +12,7 @@ import type { RollCard } from './table-log.ts'
 export function readTableDice(raw: unknown): DieKind[] {
   if (raw === undefined) return []
   const dice = (raw as { dice?: unknown }).dice
+  if (dice === undefined) return []
   if (!Array.isArray(dice) || !dice.length) throw new Error('dice must list at least one kind')
   dice.forEach((kind, i) => {
     if (!DIE_KINDS.includes(kind)) throw new Error(`dice: "${String(kind)}" is not one of ${DIE_KINDS.join(', ')}`)

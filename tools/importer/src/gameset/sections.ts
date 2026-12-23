@@ -1,11 +1,12 @@
 /**
  * What is in a version's sections (VTTER-285): the map, the character record, the adventure rules, the sheet and its
- * screen, the roller, the library, migrations, tokens, fights, the table screen's dice, the pre-made characters and what the GameSet says about itself. Wherever the app or
+ * screen, the roller, the library, migrations, tokens, fights, the table screen's dice and empty stage, the pre-made characters and what the GameSet says about itself. Wherever the app or
  * the API reads a section with checks of its own, this runs that same reader, so the check refuses exactly what they
  * would. `npm run gameset -- check` and `publish` run it. It isn't part of checkDefinition, which the app loads and the
  * readers import from. Nothing here names any one game.
  */
 import { landingProblems, type LandingDef } from '../../../../app/src/engine/about.ts'
+import { readEmptyStage } from '../../../../app/src/engine/emptyStage.ts'
 import { readPieceRules } from '../../../../app/src/engine/pieceRules.ts'
 import { readPremade } from '../../../../app/src/engine/premade.ts'
 import { readRoller, type RollerDef } from '../../../../app/src/engine/roller.ts'
@@ -215,6 +216,12 @@ function migrations(section: Obj, def: GameSetDefinition, sheet: SheetDefinition
   })
 }
 
+/** The pictures a version names that don't ship with the app. `ships` says whether a path in app/public does. */
+export function unshippedImages(def: GameSetDefinition, ships: (path: string) => boolean): string[] {
+  const image = readEmptyStage(def.table).logo?.image
+  return image === undefined || ships(image) ? [] : [`table: empty.logo.image: there is no app/public/${image}`]
+}
+
 /** What is wrong with a version's sections, or nothing. The version's rules are checkDefinition's. */
 export function checkSections(def: GameSetDefinition): string[] {
   const problems: string[] = []
@@ -309,8 +316,9 @@ export function checkSections(def: GameSetDefinition): string[] {
 
   const table = part('table')
   if (table) {
-    shape({ dice: any })(table, 'table', say)
+    shape({ 'dice?': any, 'empty?': any })(table, 'table', say)
     using('table', () => readTableDice(table))
+    using('table', () => readEmptyStage(table))
   }
 
   const premade = part('premade')

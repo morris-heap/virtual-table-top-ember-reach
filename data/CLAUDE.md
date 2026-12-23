@@ -59,8 +59,9 @@ Machine-readable game numbers used by the app and API (`core.json`, `character.j
   for `card-hands` the deck, draw, sleeves, shared hands and hand rules, under the version file's own keys. The table
   engine takes the turn order from it, never from the GameSet's id, and a GameSet needn't have one.
   `npm run gameset -- check` holds it to the version checks.
-- **`table.json`** (VTTER-266) is what the game puts on the table screen: `dice`, the kinds in the tray members throw freely. Leave it out
-  and a Game has no tray.
+- **`table.json`** (VTTER-266) is what the game puts on the table screen: `dice`, the kinds in the tray members throw freely (leave it out
+  and a Game has no tray), and `empty` (VTTER-260), the logo and backdrop the stage shows while nothing is on it. The logo is a picture in
+  `app/public/gamesets/<id>/`, and `npm run gameset -- check` fails if it isn't there. Whatever `empty` leaves out is the app's own, `emptyStage` in `app.json`.
 - **`premade.json`** (VTTER-227) is the pre-made characters a player can copy as their own: a pitch and tag for the list, and a `sheet`
   (Emberreach's point at `data/pregens.json`) with lines it `adds` to a text field, such as a Spark in the notes. `app/src/engine/premade.ts` reads it.
   Leave it out and the app offers none.
