@@ -2,7 +2,7 @@
 // state, checks every change and decides who may make it; these only shape what the page shows and when it re-reads.
 // Numbers come from /data, so the app and the API agree.
 import gameData from '../../../data/game.json'
-import { apartCount, liveDefinition, tokenCount, type LiveProp } from '../../../api/src/live-props.ts'
+import { apartCount, emptyValue, liveDefinition, tokenCount, type LiveProp } from '../../../api/src/live-props.ts'
 import type { Game, LiveChange, LiveCharacter, LiveValue, LiveView } from '../api/types.ts'
 
 export const LIVE = gameData.live
@@ -36,6 +36,29 @@ export function myLiveCharacter(game: Pick<Game, 'members'>, live: LiveView | nu
   const mine = game.members.find(m => m.mine)?.character
   const row = mine && live?.characters.find(c => c.characterId === mine.id)
   return row ? { row, name: mine.name } : null
+}
+
+/**
+ * One character's live values in short, for the party's rows (VTTER-233). A value held to a maximum always shows; any other
+ * shows only once it is more than nothing, so a row says what matters now. `mark` is a word on its own, such as a condition.
+ * What there is to show, and what it is called, is the GameSet's.
+ */
+export function inShort(props: LiveProp[], character: Pick<LiveCharacter, 'state' | 'max' | 'numbers'>): { id: string; label: string; text: string; mark: boolean }[] {
+  const named = (p: LiveProp, id: string) => p.options.find(o => o.id === id)?.label ?? id
+  const out = props.flatMap(p => {
+    const value = character.state[p.id] ?? emptyValue(p)
+    const max = character.max[p.id] ?? null
+    const n = p.type === 'tokens' ? tokenCount(p, tokensOf(value)) : typeof value === 'number' ? value : Array.isArray(value) ? value.length : 0
+    const line = (text: string, mark = false, id = p.id) => ({ id, label: p.label, text, mark })
+    switch (p.type) {
+      case 'count': case 'list': case 'tokens':
+        return max !== null ? [line(`${n} / ${max}`)] : n ? [line(String(n))] : []
+      case 'flag': return value === true ? [line(p.label, true)] : []
+      case 'set': return Array.isArray(value) ? value.map(id => line(named(p, id), true, `${p.id} ${id}`)) : []
+      case 'ladder': case 'choice': return typeof value === 'string' && value !== emptyValue(p) ? [line(named(p, value))] : []
+    }
+  })
+  return [...out, ...(character.numbers ?? []).map(x => ({ id: `number ${x.label}`, label: x.label, text: String(x.value ?? '—'), mark: false }))]
 }
 
 /** What each character at the table is called. */

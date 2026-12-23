@@ -15,7 +15,7 @@ const NOBODY = { pieces: {}, fighters: {}, people: {} }
 export const NO_PORTRAITS: Portraits = { ...NOBODY, stale: () => {} }
 const RETRY_MS = 60_000
 
-export function usePortraits(gameId: string, live: LiveView | null): Portraits {
+export function usePortraits(gameId: string, live: LiveView | null, asPlayer = false): Portraits {
   const [found, setFound] = useState<Omit<TablePortraits, 'expiresIn'>>(NOBODY)
   const [attempt, setAttempt] = useState(0)
   const readAt = useRef(0)
@@ -26,9 +26,9 @@ export function usePortraits(gameId: string, live: LiveView | null): Portraits {
     let on = true
     readAt.current = Date.now()
     // A table is playable without its portraits, so a failure only leaves the initials.
-    gamesApi.portraits(gameId).then(p => { if (on) setFound(p) }, () => {})
+    gamesApi.portraits(gameId, asPlayer).then(p => { if (on) setFound(p) }, () => {})
     return () => { on = false }
-  }, [gameId, who, attempt])
+  }, [gameId, who, attempt, asPlayer])
 
   const stale = useCallback(() => {
     if (Date.now() - readAt.current < RETRY_MS) return

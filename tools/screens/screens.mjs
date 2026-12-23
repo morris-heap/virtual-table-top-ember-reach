@@ -23,6 +23,7 @@ const LAYER = { css: '.map-tree ul ul .layer', name: 'layer on a map' }
 const PRACTICE = { css: '.cs-scroll button.chip', name: 'Roll beside an attack' }
 const DIE = { css: '.die-tap', name: 'die in the tray' }
 const BY_HAND = { css: '.fight-by-hand summary', name: 'By hand' }
+const PARTY = { css: '.party-name', name: 'character in the party' }
 const PREMADE = { css: '.premade summary', name: 'Start from a pre-made character' }
 const PHONE = { width: 390, height: 844 }
 const SIDEWAYS = { width: 844, height: 390 }
@@ -77,7 +78,7 @@ export function screens(ids) {
     add('game-next', 'game', s.finished, `/games/${s.finished}`, ['gm'], { click: ['Choose the next adventure…'] })
     add('game-in-play', 'game', s.play, `/games/${s.play}`, BOTH)
     add('game-in-play-table', 'game', s.play, `/games/${s.play}`, BOTH, { click: ['Table'] })
-    add('game-in-play-by-hand', 'game', s.play, `/games/${s.play}`, ['gm'], { click: ['Table', BY_HAND] })
+    add('game-in-play-by-hand', 'game', s.play, `/games/${s.play}`, ['gm'], { click: ['GM', BY_HAND] })
     add('game-in-play-dice', 'game', s.play, `/games/${s.play}`, ['player'], { click: ['Dice'] })
     add('game-in-play-phone-dice', 'game', s.play, `/games/${s.play}`, ['player'], { view: PHONE, click: ['Dice', DIE] })
     add('game-in-play-phone', 'game', s.play, `/games/${s.play}`, BOTH, { view: PHONE })
@@ -92,10 +93,10 @@ export function screens(ids) {
     add('game-in-play-phone-tokens', 'game', s.play, `/games/${s.play}`, BOTH, { view: PHONE, click: [PEEK, STACK] })
     add('game-in-play-sideways-hand', 'game', s.play, `/games/${s.play}`, ['player'], { view: SIDEWAYS, click: [PEEK] })
     add('game-check', 'game', s.checks, `/games/${s.checks}`, BOTH)
-    add('game-check-table', 'game', s.checks, `/games/${s.checks}`, ['gm'], { click: ['Table'] })
+    add('game-check-gm', 'game', s.checks, `/games/${s.checks}`, ['gm'], { click: ['GM'] })
     add('game-check-phone', 'game', s.checks, `/games/${s.checks}`, BOTH, { view: PHONE })
     add('game-check-phone-chat', 'game', s.checks, `/games/${s.checks}`, BOTH, { view: PHONE, click: ['Chat'] })
-    add('game-check-phone-table', 'game', s.checks, `/games/${s.checks}`, ['gm'], { view: PHONE, click: ['Table'] })
+    add('game-check-phone-gm', 'game', s.checks, `/games/${s.checks}`, ['gm'], { view: PHONE, click: ['GM', 'Checks'] })
     // A rest on offer, attitudes, allies and counters between scenes (VTTER-232).
     add('game-rest', 'game', s.rests, `/games/${s.rests}`, ['player'])
     add('game-rest-table', 'game', s.rests, `/games/${s.rests}`, BOTH, { click: ['Table'] })
@@ -104,12 +105,27 @@ export function screens(ids) {
     add('game-rest-phone-table', 'game', s.rests, `/games/${s.rests}`, BOTH, { view: PHONE, click: ['Table'] })
     // Running the scenes (VTTER-156): one the GM made up, which has ended, and making up another.
     add('game-scene', 'game', s.scenes, `/games/${s.scenes}`, BOTH, { click: ['Table'] })
-    add('game-scene-improvise', 'game', s.scenes, `/games/${s.scenes}`, ['gm'], { click: ['Table', 'Improvise a scene…'] })
-    add('game-scene-phone', 'game', s.scenes, `/games/${s.scenes}`, ['gm'], { view: PHONE, click: ['Table'] })
+    add('game-scene-improvise', 'game', s.scenes, `/games/${s.scenes}`, ['gm'], { click: ['GM', 'Improvise a scene…'] })
+    add('game-scene-phone', 'game', s.scenes, `/games/${s.scenes}`, ['gm'], { view: PHONE, click: ['GM'] })
     // The adventure's own prompts in a fight (VTTER-231): the GM opens one, a player's are open.
     add('game-prompts', 'game', s.prompts, `/games/${s.prompts}`, BOTH)
     add('game-prompts-open', 'game', s.prompts, `/games/${s.prompts}`, ['gm'], { click: ['What falls each round'] })
     add('game-prompts-phone', 'game', s.prompts, `/games/${s.prompts}`, BOTH, { view: PHONE })
+    // The GM's panel, a part of it on a phone, the party with a sheet opened from it, and the GM's look at the players' view (VTTER-233).
+    add('game-in-play-gm', 'game', s.play, `/games/${s.play}`, ['gm'], { click: ['GM'] })
+    add('game-in-play-gm-fight', 'game', s.play, `/games/${s.play}`, ['gm'], { click: ['GM', 'Fight'] })
+    add('game-in-play-gm-values', 'game', s.play, `/games/${s.play}`, ['gm'], { click: ['GM', 'Values'] })
+    add('game-in-play-phone-gm', 'game', s.play, `/games/${s.play}`, ['gm'], { view: PHONE, click: ['GM'] })
+    add('game-in-play-phone-table', 'game', s.play, `/games/${s.play}`, BOTH, { view: PHONE, click: ['Table'] })
+    add('game-in-play-sideways-gm', 'game', s.play, `/games/${s.play}`, ['gm'], { view: SIDEWAYS, click: ['GM'] })
+    add('game-in-play-party-sheet', 'game', s.play, `/games/${s.play}`, BOTH, { click: ['Table', PARTY] })
+    add('game-in-play-phone-party-sheet', 'game', s.play, `/games/${s.play}`, ['player'], { view: PHONE, click: ['Table', PARTY] })
+    add('game-in-play-players-view', 'game', s.play, `/games/${s.play}`, ['gm'], { click: ["Players' view", 'Table'] })
+    add('game-in-play-phone-players-view', 'game', s.play, `/games/${s.play}`, ['gm'], { view: PHONE, click: ["Players' view"] })
+    add('game-paused-gm', 'game', s.paused, `/games/${s.paused}`, ['gm'], { click: ['GM', 'Adventure'] })
+    add('game-rest-gm', 'game', s.rests, `/games/${s.rests}`, ['gm'], { click: ['GM', 'Story'] })
+    add('game-scene-gm', 'game', s.scenes, `/games/${s.scenes}`, ['gm'], { click: ['GM'] })
+    add('game-picture-phone-gm', 'game', s.pictures, `/games/${s.pictures}`, ['gm'], { view: PHONE, click: ['GM'] })
     add('game-picture', 'game', s.pictures, `/games/${s.pictures}`, BOTH)
     add('game-picture-phone', 'game', s.pictures, `/games/${s.pictures}`, BOTH, { view: PHONE })
     add('game-settings', 'gameSettings', s.game, `/games/${s.game}/settings`, BOTH)

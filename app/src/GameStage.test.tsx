@@ -10,7 +10,8 @@ const stageImage = vi.fn(async () => ({ url: 'https://bucket.test/a', expiresIn:
 vi.mock('./api/client.ts', () => ({ gamesApi: { stageImage }, friendsApi: {}, mapsApi: {}, profileApi: {}, ApiError: class extends Error {} }))
 vi.mock('./characters/current.ts', () => ({ characters: {}, characterRepository: () => ({}) }))
 
-const { AdventureBlock, Stage } = await import('./GamePage.tsx')
+const { default: AdventureBlock } = await import('./AdventureBlock.tsx')
+const { Stage } = await import('./GamePage.tsx')
 const { DEFAULT_EMPTY_STAGE, emptyStageOf, registerEmptyStage } = await import('./engine/emptyStage.ts')
 
 afterEach(() => { cleanup(); vi.clearAllMocks() })

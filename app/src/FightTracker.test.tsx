@@ -9,7 +9,7 @@ import { parseSheet } from '../../api/src/sheet.ts'
 import { sheetMaxima } from '../../api/src/sheet-maxima.ts'
 import type { FightView, LiveView } from './api/types.ts'
 import { applyFight, buildFight, type Fight, fightView, loadFightRules, type Viewer } from './engine/gameset/fight.ts'
-import FightTracker, { FightBar, FightMoves } from './FightTracker.tsx'
+import FightTracker, { FightBar, FightControls, FightMoves } from './FightTracker.tsx'
 import Hand from './Hand.tsx'
 import type { LiveTable as Live } from './useLiveTable.ts'
 
@@ -44,7 +44,7 @@ afterEach(cleanup)
 /** Every part of the fight, as the table screen places them (TableScreen.test.tsx checks where). */
 const Whole = (p: { table: Live; isGm: boolean }) => {
   const view = p.table.live?.fight
-  return <>{view && <FightBar view={view} />}{view && <Hand view={view} table={p.table} />}{view && <FightMoves view={view} table={p.table} />}<FightTracker {...p} /></>
+  return <>{view && <FightBar view={view} />}{view && <Hand view={view} table={p.table} />}{view && <FightMoves view={view} table={p.table} />}<FightTracker {...p} />{p.isGm && <FightControls table={p.table} />}</>
 }
 
 describe('dice thrown by hand (VTTER-301)', () => {

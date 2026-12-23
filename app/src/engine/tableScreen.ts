@@ -13,16 +13,18 @@ export const PHONE = '(max-width: 600px)'
 export const SHORT = '(max-height: 500px)'
 export const layoutOf = (phone: boolean, short: boolean): Layout => (phone ? 'phone' : short ? 'side' : 'wide')
 
-export type PanelId = 'sheet' | 'chat' | 'dice' | 'table'
+export type PanelId = 'sheet' | 'chat' | 'dice' | 'table' | 'gm'
 export const PANELS: { id: PanelId; label: string }[] = [
   { id: 'sheet', label: 'Sheet' },
   { id: 'chat', label: 'Chat' },
   { id: 'dice', label: 'Dice' },
   { id: 'table', label: 'Table' },
+  // Only the GM has this one (VTTER-233).
+  { id: 'gm', label: 'GM' },
 ]
 
-/** The panels behind a tab. The rest are always on screen. */
-export const tabsOf = (layout: Layout) => PANELS.filter(p => layout !== 'wide' || p.id !== 'sheet')
+/** The panels behind a tab. The sheet is always on screen where it is docked, and only the GM has the GM's. */
+export const tabsOf = (layout: Layout, gm = false) => PANELS.filter(p => (layout !== 'wide' || p.id !== 'sheet') && (gm || p.id !== 'gm'))
 
 /** The panel open before anyone picks one: a phone starts with the whole stage in view. */
 export const firstPanel = (layout: Layout): PanelId | null => ({ wide: 'chat', side: 'sheet', phone: null } as const)[layout]

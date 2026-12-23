@@ -131,6 +131,9 @@ through GitHub OIDC (role `emberreach-github-deploy`, environment `aws`).
   **An adventure's scene images** (VTTER-223, [ADR 0024](../docs/adr/0024-scene-images.md)) are the same way under `scene/`. The record's `images` changes only through
   `/adventures/:id/images`, never by a save. The stage's `slides` go only to the GM: a player learns of an image, and gets its link from
   `GET /games/:id/stage/image`, only while the GM shows it, never how many there are.
+  **A character at a table** (VTTER-233, [ADR 0025](../docs/adr/0025-characters-at-the-table.md)) is read by every member through `sharedSheet`, which keeps a field the
+  GameSet marks private for its owner. Its portrait goes out as the image itself: a signed link would show the owner's `sub`. A read of the table for the GM
+  takes its viewer from `viewerOf`, so `?as=player` answers as a player's.
 - The function's role gets only the DynamoDB and S3 actions `api/src/store.ts`, `api/src/game-store.ts`, `api/src/live-store.ts` and `api/src/portrait-store.ts` use, plus `execute-api:ManageConnections` on the live stage; the live function gets only `GetItem`, `UpdateItem` and `DeleteItem`. **Read a list of keys with `BatchGetItem`, never a `GetItem` per row**, and cap the batch at 100 keys. If you add a call, add its action in
   `infra/lib/api-stack.ts`.
 - Sign-in is Cognito (stack `EmberreachAuth`, [ADR 0004](../docs/adr/0004-auth-cognito.md)): OAuth 2.0 code + PKCE from the app,

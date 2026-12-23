@@ -16,7 +16,7 @@ interface Props {
   top?: ReactNode
   stage: ReactNode
   /** Each panel's content, told whether it is on screen. */
-  panels: Record<PanelId, (open: boolean) => ReactNode>
+  panels: Record<Exclude<PanelId, 'gm'>, (open: boolean) => ReactNode> & { gm?: (open: boolean) => ReactNode }
   /** Along the bottom, only when the game has something to put there. `summary` peeks up in its place while it is closed on a small screen. */
   bottom?: { summary: ReactNode; content: ReactNode }
   /** While this names something, such as dice in your hand, the stage is needed: it changes, and a small screen puts away what covers it. */
@@ -39,7 +39,7 @@ export default function TableScreen({ top, stage, panels, bottom, clearStage, un
       if (layout === 'phone') setPicked(null)
     }
   }
-  const tabs = tabsOf(layout)
+  const tabs = tabsOf(layout, !!panels.gm)
   const first = firstPanel(layout)
   // The sheet has no tab where it is docked, so having it picked means nothing there.
   const open = picked === undefined || (picked !== null && !tabs.some(t => t.id === picked)) ? first : picked
@@ -101,13 +101,13 @@ export default function TableScreen({ top, stage, panels, bottom, clearStage, un
     peekRef.current?.focus()
   }
 
-  const panel = (p: PanelId) => (seen.includes(p) || shown(p)) && (
+  const panel = (p: PanelId) => panels[p] && (seen.includes(p) || shown(p)) && (
     <div
       key={p} id={`${id}-${p}`} ref={el => { panelRefs.current[p] = el }} className={`ts-panel ts-${p}`} hidden={!shown(p)}
       role="group" aria-label={PANELS.find(x => x.id === p)!.label} tabIndex={-1} onKeyDown={onKeyDown}
     >
       {layout === 'phone' && <button type="button" className="ts-close" aria-label="Close panel" onClick={() => pick(null)}>×</button>}
-      {panels[p](shown(p))}
+      {panels[p]?.(shown(p))}
     </div>
   )
 

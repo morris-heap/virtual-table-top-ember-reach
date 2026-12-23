@@ -42,7 +42,7 @@ export default function Portrait({ characterId, signedIn, editable }: { characte
             {busy ? 'Working…' : url ? 'Replace portrait' : 'Upload portrait'}
           </button>
           {url && <button type="button" className="account-btn danger" disabled={busy} onClick={() => void remove()}>Remove</button>}
-          <small className="cs-portrait-note">Any PNG, JPEG or WebP. It is shrunk to fit. Only you can see it.</small>
+          <small className="cs-portrait-note">Any PNG, JPEG or WebP. It is shrunk to fit. Only you see it, and the people at the table of a Game you bring this character to.</small>
         </div>
       )}
       {shownError && <p className="notice error" role="alert">{shownError}</p>}

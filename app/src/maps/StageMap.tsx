@@ -28,6 +28,8 @@ interface Props {
   /** The change number that last set the stage: a new one reads the map again, so the stage follows the GM. */
   rev: number
   gm?: boolean
+  /** The GM is looking at what players see (VTTER-233). */
+  asPlayer?: boolean
   pieces?: Piece[]
   change?: (change: LiveChange) => Promise<boolean>
   busy?: boolean
@@ -52,8 +54,8 @@ function usePictures(urls: string[], onStale: () => void): Record<string, HTMLIm
   return ready
 }
 
-export default function StageMap({ gameId, rev, gm = false, pieces, change, busy, portraits = NO_PORTRAITS }: Props) {
-  const map = useLoad(() => gamesApi.stageMap(gameId), [gameId, rev])
+export default function StageMap({ gameId, rev, gm = false, asPlayer = false, pieces, change, busy, portraits = NO_PORTRAITS }: Props) {
+  const map = useLoad(() => gamesApi.stageMap(gameId, asPlayer), [gameId, rev, asPlayer])
   const doc = map.state.status === 'ready' ? map.state.data : null
   // With tokens, the Entities that fight are drawn as tokens, not as the map's own marks.
   const drawn = useMemo(

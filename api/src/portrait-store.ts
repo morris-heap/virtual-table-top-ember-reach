@@ -4,7 +4,7 @@ import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
 import { castKey, castPrefix, imageKey, imagePrefix } from './cast-portrait.ts'
 import { refKey, type CastRef } from './cast.ts'
 import { DatabaseUnavailable } from './handler.ts'
-import { PORTRAIT, portraitKey, type PortraitStore, type PortraitUpload } from './portrait.ts'
+import { dataUrl, PORTRAIT, portraitKey, type PortraitStore, type PortraitUpload } from './portrait.ts'
 
 export class S3PortraitStore implements PortraitStore {
   constructor(private s3: S3Client, private bucket: string) {}
@@ -34,6 +34,17 @@ export class S3PortraitStore implements PortraitStore {
       throw new DatabaseUnavailable()
     }
     return getSignedUrl(this.s3, new GetObjectCommand({ Bucket: this.bucket, Key }), { expiresIn: PORTRAIT.urlSeconds })
+  }
+
+  async read(ownerId: string, characterId: string) {
+    try {
+      const out = await this.s3.send(new GetObjectCommand({ Bucket: this.bucket, Key: portraitKey(ownerId, characterId) }))
+      return out.Body ? dataUrl(out.ContentType, await out.Body.transformToByteArray()) : null
+    } catch (err) {
+      const e = err as { name?: string; $metadata?: { httpStatusCode?: number } }
+      if (e.name === 'NoSuchKey' || e.$metadata?.httpStatusCode === 404) return null
+      throw new DatabaseUnavailable()
+    }
   }
 
   async list(ownerId: string) {

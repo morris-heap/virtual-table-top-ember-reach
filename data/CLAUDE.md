@@ -31,7 +31,7 @@ Machine-readable game numbers used by the app and API (`core.json`, `character.j
 - **`sheet.json`** (VTTER-250) is a GameSet's character sheet: its fields by a fixed set of types, the rows a character picks,
   its maximums as formulas, the fields a one-line summary shows (everyone at a Game's table sees those) and what the new
   character form asks for. `api/src/sheet-definition.ts` reads it, and `parseSheet(body, gameSet)` rebuilds a sheet from
-  it. A field's `id` is its stored attribute, so never rename one. Its `guide` (point-buy, rank budget, steps, what a pick
+  it. A field's `id` is its stored attribute, so never rename one. `"private": true` keeps a field for its owner when the table reads the sheet (VTTER-233). Its `guide` (point-buy, rank budget, steps, what a pick
   changes and offers) and `actions` (buttons that fill fields in) are read by the app only.
 - **`screen.json`** (VTTER-255) is how that sheet looks and explains itself: the View and Edit layouts from a fixed set of
   blocks, and the "?" help with its rules links. `app/src/engine/sheetScreen.ts` reads and checks both files when they

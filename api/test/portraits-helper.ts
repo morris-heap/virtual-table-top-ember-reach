@@ -14,6 +14,9 @@ export class MemoryPortraits implements PortraitStore {
   async downloadUrl(ownerId: string, characterId: string) {
     return this.objects.has(`${ownerId}/${characterId}`) ? `https://bucket.test/${ownerId}/${characterId}?sig=get` : null
   }
+  async read(ownerId: string, characterId: string) {
+    return this.objects.has(`${ownerId}/${characterId}`) ? 'data:image/webp;base64,aW1hZ2U=' : null
+  }
   async list(ownerId: string) {
     return Object.fromEntries([...this.objects].filter(k => k.startsWith(`${ownerId}/`)).map(k => [k.slice(ownerId.length + 1), `https://bucket.test/${k}?sig=get`]))
   }

@@ -149,3 +149,22 @@ export function tableCharacter(character: CharacterRecord): { id: string; name: 
   const { summary } = sheetDefinition(gameSetOfCharacter(character))
   return { id: character.id, name: character.name, level: character.level, ...Object.fromEntries(summary.map(f => [f, character[f]])) }
 }
+
+/**
+ * A whole character sheet as someone else at the table reads it (VTTER-233): the header and each field the GameSet's sheet
+ * lists, one by one. A field the GameSet marks private goes only to the character's owner; everyone else gets its label in
+ * `keptBack`. Never a spread, for the same reason as above.
+ */
+export function sharedSheet(character: CharacterRecord, mine: boolean) {
+  const gameSet = gameSetOfCharacter(character)
+  const { fields } = sheetDefinition(gameSet)
+  const sent = fields.filter(f => mine || !f.private)
+  return {
+    character: {
+      id: character.id, name: character.name, level: character.level, gameSet, rulesVersion: character.rulesVersion,
+      ...Object.fromEntries(sent.filter(f => character[f.id] !== undefined).map(f => [f.id, structuredClone(character[f.id])])),
+    },
+    mine,
+    keptBack: fields.filter(f => !sent.includes(f)).map(f => f.label),
+  }
+}

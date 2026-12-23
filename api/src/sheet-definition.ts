@@ -44,6 +44,8 @@ export interface SheetField {
   /** The most entries a list or rows may have. */
   maxItems: number
   columns: Column[]
+  /** Only the character's owner reads it. Everyone else at a Game's table is told it is kept back (VTTER-233). */
+  private: boolean
 }
 
 /** A field whose value names a row of a table. */
@@ -125,7 +127,9 @@ function readField(raw: Record<string, unknown>, where: string): SheetField {
     one: typeof raw.one === 'string' ? raw.one : 'allowed',
     maxItems: whole(raw.maxItems, MAX_ITEMS, 'maxItems'),
     columns: [],
+    private: raw.private === true,
   }
+  if (raw.private !== undefined && typeof raw.private !== 'boolean') throw new Error(`${at}: private must be true or false`)
   if (type === 'ranks') {
     if (typeof raw.max !== 'string') throw new Error(`${at}: max must be a formula`)
     field.maxFormula = raw.max
@@ -199,7 +203,9 @@ export function readSheetDefinition(gameSet: string, file: unknown): SheetDefini
   for (const f of fields) if (f.maxFormula) checkFormula(f.maxFormula, known)
   for (const formula of [...Object.values(def.maxima), ...Object.values(def.derived)]) checkFormula(formula, known)
 
-  for (const id of def.summary) field(id, 'summary', ['text', 'choice'])
+  for (const id of def.summary) {
+    if (field(id, 'summary', ['text', 'choice']).private) throw new Error(`${where}: summary names ${id}, which is private`)
+  }
   for (const c of def.create) {
     if (!picks.some(p => p.field === c.field)) throw new Error(`${where}: create asks for ${c.field}, which isn't a pick`)
     if (typeof c.missing !== 'string') throw new Error(`${where}: create ${c.field} needs a missing message`)

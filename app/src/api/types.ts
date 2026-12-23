@@ -323,6 +323,9 @@ export type LiveValue = import('../../../api/src/live-props.ts').LiveValue
  * One character's live state in one Game (VTTER-87, decision 2026-12-06): a value for each live property the Game's GameSet
  * lists (data/gamesets/<id>/character.json). The rest of the character is the live sheet.
  */
+/** A character's sheet as someone at its table reads it (VTTER-233). `keptBack` names the fields only its owner is sent. */
+export type TableSheet = ReturnType<typeof import('../../../api/src/sheet.ts').sharedSheet>
+
 export interface LiveCharacter {
   characterId: string
   /** True for your own character, and for every character if you are the GM. */

@@ -3359,7 +3359,8 @@
             "id": "notes",
             "label": "Notes",
             "type": "text",
-            "max": 10000
+            "max": 10000,
+            "private": true
           }
         ],
         "maxima": {

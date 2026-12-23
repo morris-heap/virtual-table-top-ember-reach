@@ -1,7 +1,6 @@
-// The live table on a Game page (VTTER-87): the table's own values (Dread, in Emberreach) and each character's live state, the
-// same for every member and updated as anyone changes them. You can change your own character; the GM can change every character
-// and the table's values. Everyone else's rows are read-only. The API enforces all of this; the page only hides controls
-// you can't use. Starting, pausing and ending the adventure are in AdventurePlay.tsx.
+// The live values the GM sets (VTTER-87, VTTER-233): the table's own and each character's, in the GM panel, and your own
+// character's, with your sheet. What everyone reads of the party is PartyStrip.tsx. The API decides who may change what; the
+// page only hides controls you can't use. Starting, pausing and ending the adventure are in AdventurePlay.tsx.
 //
 // What a row shows comes from the Game's GameSet (data/gamesets/<id>/character.json; GameSet alignment, 2026-12-18): one
 // control per live property, by its type. So this page names no game's stats, and another GameSet needs no change here.
@@ -9,8 +8,7 @@ import type { ReactNode } from 'react'
 import { tokensDefinition } from '../../api/src/tokens.ts'
 import type { Game, LiveCharacter, LiveValue } from './api/types.ts'
 import { canTakeToken, liveDefinition, myLiveCharacter, stepTokens, tokenCount, tokensOf, tokenWorth, type LiveProp } from './engine/live.ts'
-import { memberName } from './engine/game.ts'
-import { CharacterActions, TableTokens } from './TokenActions.tsx'
+import { CharacterActions } from './TokenActions.tsx'
 import type { LiveTable as Live } from './useLiveTable.ts'
 
 const label = (p: LiveProp, id: string) => p.options.find(o => o.id === id)?.label ?? id
@@ -30,7 +28,7 @@ export function Step({ label, value, show, canLower, canRaise, editable, onChang
 }
 
 /** One live property's control, by its type. `who` names the row ("Ash", or nothing for the table's own values). */
-function Prop({ p, value, max, who, edit, characters, character, inPot, bag, set }: {
+export function Prop({ p, value, max, who, edit, characters, character, inPot, bag, set }: {
   p: LiveProp; value: LiveValue | undefined; max: number | null; who: string; edit: boolean
   characters: LiveCharacter[]; character?: LiveCharacter; inPot?: number
   /** What is left in the bag, for tokens nobody holds. */
@@ -177,23 +175,14 @@ export function MyLiveRow({ game, table }: { game: Game; table: Live }) {
   )
 }
 
-/** `others` leaves out your own character, which has its own place on the table screen. */
-export default function LiveTable({ game, table, others = false }: { game: Game; table: Live; others?: boolean }) {
-  const { live, error, connected, change } = table
+export default function LiveTable({ game, table }: { game: Game; table: Live }) {
+  const { live, error, change } = table
   const def = liveDefinition(live?.gameSet ?? game.gameSet)
   const tokens = tokensDefinition(live?.gameSet ?? game.gameSet)
-  const mineId = others ? myLiveCharacter(game, live)?.row.characterId : undefined
   const names = new Map(game.members.filter(m => m.character).map(m => [m.character!.id, m.character!.name]))
-  const who = (playerId: string) => {
-    const m = game.members.find(x => x.playerId === playerId)
-    return m ? memberName(m) : ''
-  }
   return (
     <section className="panel" aria-labelledby="live-title">
-      <div className="panel-head">
-        <h2 id="live-title">The table</h2>
-        <span className="muted" role="status">{connected ? 'Live' : 'Catching up every few seconds'}</span>
-      </div>
+      <h2 id="live-title">Live values</h2>
       {!live
         ? <p className="muted">{error ?? 'Loading the table…'}</p>
         : (
@@ -206,11 +195,11 @@ export default function LiveTable({ game, table, others = false }: { game: Game;
                 />
               </p>
             ))}
-            {live.characters.every(h => h.characterId === mineId)
-              ? <p className="muted">{mineId ? 'No other characters at the table yet.' : 'No characters at the table yet.'}</p>
+            {live.characters.length === 0
+              ? <p className="muted">No characters at the table yet.</p>
               : (
                 <ul className="rows">
-                  {live.characters.filter(h => h.characterId !== mineId).map(h => {
+                  {live.characters.map(h => {
                     const name = names.get(h.characterId) ?? 'A character'
                     return (
                       <CharacterRow
@@ -225,13 +214,6 @@ export default function LiveTable({ game, table, others = false }: { game: Game;
                   })}
                 </ul>
               )}
-            {tokens && <TableTokens def={tokens} live={live} />}
-            {live.lastChange && (
-              <p className="fine">
-                Last change: {live.lastChange.what}
-                {who(live.lastChange.playerId) && ` (by ${who(live.lastChange.playerId)})`}
-              </p>
-            )}
           </>
         )}
     </section>
