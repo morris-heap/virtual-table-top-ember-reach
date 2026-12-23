@@ -833,6 +833,7 @@ button.play-row[aria-expanded="true"] { background: var(--accent-soft); }
 /* Tokens on the stage map (VTTER-112). */
 .stage-map { margin: 0; }
 .piece-key { list-style: none; margin: .5rem 0; padding: 0; display: grid; gap: .35rem; }
+.piece-shows { display: flex; flex-wrap: wrap; gap: .5rem; }
 .piece-key li { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
 .piece-key li.out .piece-pick > :first-child { filter: grayscale(1); opacity: .6; }
 .piece-pick { display: inline-flex; align-items: center; gap: .4rem; }
@@ -922,13 +923,14 @@ main.table .account { flex-wrap: nowrap; }
 
 /* The GM's panel (VTTER-233). It holds the most, so where the sheet is docked over it, it gets the larger share. */
 .ts-wide .ts-gm { flex-grow: 3; }
+.map-enemies { display: grid; gap: 12px; }
+.map-off { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .gm-parts { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 0 6px; background: var(--bg); }
 .gm-parts .chip { padding: 4px 9px; font-size: .85rem; }
 .ts-wide .gm-parts { gap: 4px; }
-.ts-wide .gm-parts .chip { flex: 1 0 auto; padding: 4px 6px; }
+.ts-wide .gm-parts .chip { flex: 1 0 22%; padding: 4px 6px; }
 .ts-phone .gm-parts { padding-right: 52px; }
-.gm-part { display: grid; gap: 8px; scroll-margin-top: 44px; }
-:is(.ts-side, .ts-phone) .gm-part { scroll-margin-top: 80px; }
+.gm-part { display: grid; gap: 8px; scroll-margin-top: 80px; }
 .gm-part:empty { display: none; }
 .gm-part:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--radius); }
 .scene-slides { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
@@ -1071,7 +1073,7 @@ main.table .account { flex-wrap: nowrap; }
 .stage-slides { position: absolute; z-index: 1; bottom: 8px; left: 50%; transform: translateX(-50%); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 10px; width: max-content; max-width: calc(100% - 16px); padding: 6px 12px; background: var(--panel); border: 1px solid var(--border); border-radius: 14px; }
 .stage-notice { position: absolute; z-index: 1; top: 60px; left: 8px; max-width: calc(100% - 16px); padding: 6px 12px; pointer-events: none; }
 .stage-aim { z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
-.stage-aim button { pointer-events: auto; }
+.stage-notice button { pointer-events: auto; }
 .stage-error { position: absolute; z-index: 3; top: 60px; left: 8px; right: 8px; }
 .stage-dice { position: absolute; z-index: 2; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 /* Dice in your hand (VTTER-301): the stage is the table you throw them on, until you let go. */

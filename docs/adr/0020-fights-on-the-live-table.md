@@ -92,6 +92,8 @@ seeing only what is theirs to see: never a foe's hand, a foe's numbers or a targ
   becomes one foe joined to that token, and on that map no other token is joined to a foe (`picked`). **A fighter out of play is marked
   on its token** after every change that touches the fight, by the mark whose GameSet says `out`. The mark is kept with the tokens
   (`places`), not in the fight, so it stays when the fight ends, and it goes to nobody who isn't sent the token.
+- *Built 2026-12-23 (VTTER-305):* **the GM brings foes on the map into a fight that is under way** (`enter`, naming tokens). They get
+  cards from the next round. Taking a foe's token off the map takes the foe out of the fight, which ends if no foe is left.
 - *Built 2026-12-22 (VTTER-220):* **the GM style is a setting of the Game**, not a choice made at each fight. A GameSet lists
   such settings under `gameSettings` in its `character.json`, with their options and default; a setup choice in `combat.json` with
   the same name takes the Game's value and isn't asked for again. Only the GM changes one, through `PUT /games/:id`, and the

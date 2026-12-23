@@ -1,12 +1,15 @@
 // Tokens on a Game's stage map (VTTER-112): who may move, show and mark them, and what each member is sent. Pure. Where
 // they start, how far they move and what a GameSet calls things come from app/src/engine/pieces.ts, which the app shares.
+import mapData from '../../data/map.json'
 import { isHex } from '../../app/src/engine/hex.ts'
+import { libraryOf } from '../../app/src/engine/library.ts'
 import { objectLabel, typeDef } from '../../app/src/engine/mapModel.ts'
 import {
-  canMove, closedHexes, concealed, firstHex, freeHex, numbered, fillsHex, obstacles, outMark, pieceRulesOf, startHex, tokenEntities, type PieceMap, type PieceRules,
+  addableTypes, canMove, closedHexes, concealed, firstHex, freeHex, nextNumber, numbered, fillsHex, obstacles, outMark, pieceRulesOf, placeNear, startHex, tokenEntities,
+  type PieceMap, type PieceRules,
 } from '../../app/src/engine/pieces.ts'
 import type { CastRef } from './cast.ts'
-import type { LiveChangeRequest, Place } from './live.ts'
+import type { LiveChangeRequest, PiecesRequest, Place } from './live.ts'
 import { findSheetDefinition, sheetNumber } from './sheet-definition.ts'
 import { fail, type CharacterSheet } from './sheet.ts'
 
@@ -36,6 +39,9 @@ export interface Piece {
   links: Record<string, string>
 }
 
+/** One of the map's own tokens, taken off this Game's stage (VTTER-305). */
+export interface RemovedPiece { id: string; name: string; concealed: boolean }
+
 /** How far a character moves, from its sheet, or 0 if the sheet can't say. */
 export function speedOf(rules: PieceRules, sheet: CharacterSheet, gameSet: string): number {
   const def = findSheetDefinition(gameSet)
@@ -43,10 +49,25 @@ export function speedOf(rules: PieceRules, sheet: CharacterSheet, gameSet: strin
   return def && formula ? sheetNumber(def, formula, sheet as unknown as Record<string, unknown>) ?? 0 : 0
 }
 
-/** Every token on the map: the characters at the table, then the map's Entities that can fight. */
+/** A foe's name: the adventure's own, else the GameSet's ready-made one of that id (VTTER-305). */
+const foeName = (gameSet: string, cast: Cast | null, id: string): string | undefined =>
+  cast?.enemies.find(e => e.id === id)?.name ?? libraryOf(gameSet)?.enemies.entries.find(e => e.id === id)?.name
+
+/** The tokens the GM added to a map, in the order they came. */
+const addedTo = (places: Record<string, Place>) =>
+  Object.entries(places).flatMap(([id, p]) => (p.add ? [{ token: id, ...p.add }] : [])).sort((a, b) => a.n - b.n)
+
+/** The tokens on the map: the characters at the table, the map's Entities that can fight and what the GM added, but none taken off (VTTER-305). */
 export function allPieces(
   rules: PieceRules, map: PieceMap, places: Record<string, Place>, characters: PieceCharacter[], cast: Cast | null, gameSet: string,
 ): Piece[] {
+  return mapPieces(rules, map, places, characters, cast, gameSet).pieces
+}
+
+/** The same, and the map's own tokens the GM took off: what they are called, for the GM to put one back. */
+export function mapPieces(
+  rules: PieceRules, map: PieceMap, places: Record<string, Place>, characters: PieceCharacter[], cast: Cast | null, gameSet: string,
+): { pieces: Piece[]; removed: RemovedPiece[] } {
   const cells = map.width * map.height
   const at = (p: Place | undefined, start: number | null) => (p?.at !== undefined && isHex(map, p.at) && p.at < cells ? p.at : start)
   const known = new Set(rules.marks.map(m => m.id))
@@ -85,16 +106,35 @@ export function allPieces(
   // Twins are numbered among those that can be shown, so a concealed one leaves no gap for a player to notice.
   const open = numbered(plain.filter((_, i) => !hidden[i]))
   let next = 0
+  // One taken off still counts, so the others keep their names.
   const names = plain.map((n, i) => (hidden[i] ? n : open[next++]))
+  const removed: RemovedPiece[] = []
   entities.forEach((o, i) => {
     const id = `e:${o.id}`
+    if (places[id]?.off) {
+      removed.push({ id, name: names[i], concealed: hidden[i] })
+      return
+    }
     const who = castRef(o)
     out.push({
       id, kind: 'entity', tone: typeDef(o.type, map.gameSet)?.color, name: names[i], at: at(places[id], firstHex(o)),
       shown: !hidden[i] && places[id]?.shown === true, concealed: hidden[i], ...(who ? { cast: who } : {}), ...marks(places[id]),
     })
   })
-  return rules.occupancy.shared ? out : apart(rules, map, places, out, closed)
+  const used = new Set(names.filter((_, i) => !hidden[i]))
+  for (const { token: id, ...a } of addedTo(places)) {
+    const type = typeDef(a.type, map.gameSet)
+    const base = foeName(gameSet, cast, a.id) ?? type?.label ?? 'Token'
+    // Its number was free when it was added. The map may have gained a twin since.
+    let name = a.num ? `${base} ${a.num}` : base
+    if (used.has(name)) name = `${base} ${nextNumber(used, base)}`
+    used.add(name)
+    out.push({
+      id, kind: 'entity', tone: type?.color, name, at: at(places[id], null), shown: places[id].shown === true, concealed: false,
+      cast: { list: 'enemies', id: a.id }, ...marks(places[id]),
+    })
+  }
+  return { pieces: rules.occupancy.shared ? out : apart(rules, map, places, out, closed), removed }
 }
 
 /**
@@ -216,6 +256,91 @@ export function applyPieceChange(
     set(other.id, { links: { ...next[other.id]?.links, [mark.id]: piece.id } })
   }
   return next
+}
+
+/** How many tokens the GM has added in this Game, on all its maps. */
+export const addedCount = (all: Record<string, Record<string, Place>> | undefined): number =>
+  Object.values(all ?? {}).reduce((n, places) => n + Object.values(places).filter(p => p.add).length, 0)
+
+/** How many more the GM may add: a product limit, so the live item stays within its size. */
+export const roomToAdd = (all: Record<string, Record<string, Place>> | undefined): number => Math.max(0, mapData.limits.addedTokens - addedCount(all))
+
+/** What changing who is on the map needs to know of it. */
+export interface PiecesContext {
+  rules: PieceRules
+  map: PieceMap
+  gameSet: string
+  places: Record<string, Place>
+  pieces: Piece[]
+  removed: RemovedPiece[]
+  cast: Cast | null
+  /** How many more may be added. */
+  spare: number
+  /** Eight random hex digits, so a token's id says nothing about how many others there are. */
+  newId: () => string
+}
+
+/**
+ * The places after the GM adds, takes off or puts back enemies, or puts all of them back as the map was saved (VTTER-305),
+ * and which tokens left. The map is never written to. A new or restored token is hidden until the GM shows it.
+ */
+export function applyPiecesRequest(req: PiecesRequest, ctx: PiecesContext): { places: Record<string, Place>; gone: string[] } {
+  const { rules, map, pieces } = ctx
+  // Everyone's hex is written down first, so nobody drifts as others come and go.
+  let next = settled(ctx.places, pieces)
+  const taken = new Set(pieces.filter(p => p.at !== null && fillsHex(rules, p)).map(p => p.at!))
+  const put = (at: number): number => {
+    const hex = placeNear(map, at, taken, closedHexes(rules, map)) ?? (fail('There is no free hex left on this map') as never)
+    // Those who come together spread out, even where tokens may share.
+    taken.add(hex)
+    return hex
+  }
+  if (req.do === 'add') {
+    if (!addableTypes(rules, ctx.gameSet).some(t => t.id === req.type)) fail("That kind of token can't be added to this map")
+    const base = foeName(ctx.gameSet, ctx.cast, req.id) ?? (fail(`"${req.id}" isn't one of this adventure's foes or this game's`) as never)
+    if (!isHex(map, req.at) || req.at >= map.width * map.height) fail('That is off the map')
+    if (req.count > ctx.spare) fail(ctx.spare ? `Only ${ctx.spare} more can be added in this Game` : 'No more can be added in this Game. Take some off first.')
+    // A concealed one counts for nothing: a gap in the numbers would tell a player of it.
+    const from = nextNumber([...pieces, ...ctx.removed].filter(p => !p.concealed).map(p => p.name), base)
+    const order = Math.max(0, ...addedTo(next).map(a => a.n))
+    for (let i = 0; i < req.count; i++) {
+      let id = `a:${ctx.newId()}`
+      while (next[id]) id = `a:${ctx.newId()}`
+      const num = req.count === 1 && from === 1 ? 0 : from + i
+      next[id] = { at: put(req.at), add: { type: req.type, id: req.id, n: order + i + 1, num } }
+    }
+    return { places: next, gone: [] }
+  }
+  if (req.do === 'restore') {
+    for (const id of req.pieces) {
+      if (!ctx.removed.some(r => r.id === id)) fail("That token isn't one taken off this map")
+      const start = tokenEntities(map).find(o => `e:${o.id}` === id)
+      next[id] = { at: put(next[id].at ?? (start && firstHex(start)) ?? 0) }
+    }
+    return { places: next, gone: [] }
+  }
+  if (req.do === 'remove') {
+    const piece = pieces.find(p => p.id === req.piece) ?? (fail('That token is not on this map') as never)
+    if (piece.kind === 'character') fail("A character can't be taken off the map")
+    const { add } = next[piece.id] ?? {}
+    next = unlinked(next, new Set([piece.id]))
+    if (add) delete next[piece.id]
+    else next[piece.id] = { ...(piece.at === null ? {} : { at: piece.at }), off: true }
+    return { places: next, gone: [piece.id] }
+  }
+  // As the map was saved: nothing is kept of any Entity, and the characters stay where they are.
+  const others = Object.keys(next).filter(id => !id.startsWith('c:'))
+  next = unlinked(next, new Set(others))
+  for (const id of others) delete next[id]
+  return { places: next, gone: pieces.filter(p => ctx.places[p.id]?.add).map(p => p.id) }
+}
+
+/** The places with every link to one of these tokens let go. */
+function unlinked(places: Record<string, Place>, ids: ReadonlySet<string>): Record<string, Place> {
+  return Object.fromEntries(Object.entries(places).map(([id, p]) => {
+    if (!p.links || !Object.values(p.links).some(to => ids.has(to))) return [id, p]
+    return [id, { ...p, links: Object.fromEntries(Object.entries(p.links).filter(([, to]) => !ids.has(to))) }]
+  }))
 }
 
 export { outMark, pieceRulesOf }

@@ -9,6 +9,7 @@ import type { ReadyRoll } from './CheckRoll.tsx'
 import AdventureBlock from './AdventureBlock.tsx'
 import { FightControls } from './FightTracker.tsx'
 import LiveTable from './LiveTable.tsx'
+import MapEnemies, { type Placing } from './MapEnemies.tsx'
 import ScenePanel from './ScenePanel.tsx'
 import ScenePeople from './ScenePeople.tsx'
 import { hasStory } from './engine/story.ts'
@@ -16,7 +17,7 @@ import StoryPanel from './StoryPanel.tsx'
 import type { LiveTable as Live } from './useLiveTable.ts'
 import type { Portraits } from './usePortraits.ts'
 
-export default function GmPanel({ game, table, held, portraits, mapName, endFirst, onEndFirst, onMove, onRoll }: {
+export default function GmPanel({ game, table, held, portraits, mapName, endFirst, onEndFirst, onMove, onRoll, onPlace }: {
   game: Game; table: Live
   /** The same table, held still between sessions. */
   held: Live
@@ -25,6 +26,8 @@ export default function GmPanel({ game, table, held, portraits, mapName, endFirs
   endFirst: boolean; onEndFirst: (on: boolean) => void
   onMove: (sceneId: string) => void
   onRoll: (roll: ReadyRoll) => void
+  /** The GM taps the map next, to say where these go. */
+  onPlace: (placing: Placing) => void
 }) {
   const parts = useRef<Record<string, HTMLElement | null>>({})
   const { live, busy, change } = table
@@ -35,6 +38,7 @@ export default function GmPanel({ game, table, held, portraits, mapName, endFirs
   const all = [
     // The scene stays after its adventure's end, to say what was written back.
     { id: 'scene', label: 'Scene', on: under, body: <><ScenePanel game={game} table={table} mapName={mapName} endFirst={endFirst} onEndFirst={onEndFirst} onMove={onMove} /><ScenePeople table={table} portraits={portraits} /></> },
+    { id: 'enemies', label: 'Enemies', on: !!live?.enemies, body: <MapEnemies table={table} onPlace={onPlace} /> },
     { id: 'checks', label: 'Checks', on: running && !!live?.calls?.called, body: live && running && <CheckCalls game={game} view={live} busy={busy} change={change} onRoll={onRoll} /> },
     { id: 'fight', label: 'Fight', on: !!live?.fight || (running && live?.fight !== undefined), body: (live?.fight || running) && <FightControls table={held} portraits={portraits} /> },
     { id: 'values', label: 'Values', on: true, body: <LiveTable game={game} table={table} /> },

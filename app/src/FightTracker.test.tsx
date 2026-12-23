@@ -197,3 +197,27 @@ describe('FightTracker', () => {
     expect(screen.queryByLabelText('Correct a value')).toBeNull()
   })
 })
+
+describe('foes on the map who aren\'t in the fight (VTTER-305)', () => {
+  const toBring = [{ id: 'a:1', entry: 'eel', name: 'Eel 1', shown: false }, { id: 'a:2', entry: 'eel', name: 'Eel 2', shown: true }]
+  const enemies = { types: [], foes: [], room: 9, removed: [], toBring }
+
+  it('lets the GM tick who comes in', () => {
+    const change = vi.fn(async () => true)
+    render(<FightControls table={table(live({ fight: fightView(rules, newFight(), GM), enemies }), change)} />)
+    const bring = screen.getByRole('button', { name: 'Bring into the fight' })
+    expect(bring).toBeDisabled()
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Eel 2' }))
+    fireEvent.click(bring)
+    expect(change).toHaveBeenCalledWith({ fight: { do: 'enter', tokens: ['a:2'] } })
+  })
+
+  it('offers nobody when they are all in it, or it is over', () => {
+    const fight = fightView(rules, newFight(), GM)
+    for (const view of [live({ fight, enemies: { ...enemies, toBring: [] } }), live({ fight: { ...fight, over: { winner: null, text: 'Over' } }, enemies })]) {
+      render(<FightControls table={table(view)} />)
+      expect(screen.queryByRole('button', { name: 'Bring into the fight' })).toBeNull()
+      cleanup()
+    }
+  })
+})

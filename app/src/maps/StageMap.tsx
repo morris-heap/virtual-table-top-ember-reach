@@ -8,7 +8,7 @@ import { paintOf } from '../engine/mapView.ts'
 import { distance, hexCount } from '../engine/hex.ts'
 import { joinsCombat, type StageDoc } from '../engine/mapModel.ts'
 import CastFace from '../CastFace.tsx'
-import { characterColour, fillsHex, initials, isOut, moves, TONES, outMark, obstacles, pieceRulesOf, rangeBand, rangeBetween } from '../engine/pieces.ts'
+import { characterColour, fillsHex, initials, isOut, moves, plainName, TONES, outMark, obstacles, pieceRulesOf, rangeBand, rangeBetween } from '../engine/pieces.ts'
 import { LoadState } from '../Shell.tsx'
 import { portraitSrc } from '../portraitSrc.ts'
 import { useLoad } from '../useLoad.ts'
@@ -35,7 +35,11 @@ interface Props {
   portraits?: Portraits
   /** The tokens the turn bar lights, and whoever is acting now (VTTER-262). */
   turn?: TurnLights
+  /** Enemies the next tap puts on the map (VTTER-305). */
+  placing?: PlacingHere | null
 }
+
+export interface PlacingHere { label: string; onPlace: (hex: number) => void; onCancel: () => void }
 
 export interface TurnLights {
   acting: string[]
@@ -85,7 +89,7 @@ function usePictures(urls: string[], onStale: () => void): Record<string, HTMLIm
   return ready
 }
 
-export default function StageMap({ gameId, rev, gm = false, asPlayer = false, pieces, change, busy, portraits = NO_PORTRAITS, turn }: Props) {
+export default function StageMap({ gameId, rev, gm = false, asPlayer = false, pieces, change, busy, portraits = NO_PORTRAITS, turn, placing }: Props) {
   const map = useLoad(() => gamesApi.stageMap(gameId, asPlayer), [gameId, rev, asPlayer])
   const doc = map.state.status === 'ready' ? map.state.data : null
   // With tokens, the Entities that fight are drawn as tokens, not as the map's own marks.
@@ -100,15 +104,15 @@ export default function StageMap({ gameId, rev, gm = false, asPlayer = false, pi
   if (!drawn || !paint) return null
   return (
     <figure className="stage-map">
-      <Board doc={drawn} paint={paint} gm={gm} pieces={pieces} change={change} busy={busy} portraits={portraits} turn={turn} />
+      <Board doc={drawn} paint={paint} gm={gm} pieces={pieces} change={change} busy={busy} portraits={portraits} turn={turn} placing={placing} />
       {/* The GM sees the name in the stage's own picker. */}
       <figcaption className={gm ? 'sr-only' : undefined}>{drawn.name}</figcaption>
     </figure>
   )
 }
 
-function Board({ doc, paint, gm, pieces = [], change, busy, portraits, turn }: {
-  doc: StageDoc; paint: ReturnType<typeof paintOf>; gm: boolean; pieces?: Piece[]; change?: Props['change']; busy?: boolean; portraits: Portraits; turn?: TurnLights
+function Board({ doc, paint, gm, pieces = [], change, busy, portraits, turn, placing }: {
+  doc: StageDoc; paint: ReturnType<typeof paintOf>; gm: boolean; pieces?: Piece[]; change?: Props['change']; busy?: boolean; portraits: Portraits; turn?: TurnLights; placing?: PlacingHere | null
 }) {
   const [selectedId, setSelected] = useState<string | null>(null)
   const [notice, setNotice] = useState('')
@@ -171,6 +175,8 @@ function Board({ doc, paint, gm, pieces = [], change, busy, portraits, turn }: {
 
   function pick(hex: number) {
     setNotice('')
+    // Putting someone on the map was asked for last, so it goes first (VTTER-305).
+    if (placing) return placing.onPlace(hex)
     if (aim) return aimAt(hex, aim)
     const here = pieces.filter(p => p.at === hex)
     // A tap on a free hex moves the selected token; a tap on a token picks it, where two can't share a hex. One that is out
@@ -188,6 +194,13 @@ function Board({ doc, paint, gm, pieces = [], change, busy, portraits, turn }: {
   }
 
   const hidden = pieces.filter(p => p.shown === false && !p.concealed)
+  // Several of one kind can be shown at once (VTTER-305).
+  const kinds = [...new Set(hidden.map(p => plainName(p.name)))].map(name => ({ name, ids: hidden.filter(p => plainName(p.name) === name).map(p => p.id) }))
+    .filter(k => k.ids.length > 1 && k.ids.length < hidden.length)
+  const takeOff = (p: Piece) => {
+    if (fighting.includes(p.id) && !out(p) && !window.confirm(`${p.name} is in the fight. An enemy taken off the map leaves the fight too. Take it off?`)) return
+    send({ pieces: { do: 'remove', piece: p.id } })
+  }
   const nameOf = (id: string) => pieces.find(p => p.id === id)?.name ?? ''
   const rangeText = (to: number) => {
     const band = rules && from !== null ? rangeBetween(rules, doc, from, to) : null
@@ -196,9 +209,13 @@ function Board({ doc, paint, gm, pieces = [], change, busy, portraits, turn }: {
 
   return (
     <>
-      <MapCanvas map={doc} mapId={doc.id} showGrid={selected !== undefined || aim !== undefined} paint={paint} selectedId={null} edgeTarget={false}
+      <MapCanvas map={doc} mapId={doc.id} showGrid={selected !== undefined || aim !== undefined || !!placing} paint={paint} selectedId={null} edgeTarget={false}
         tool="select" onStroke={noop} onStrokeEnd={noop} onPick={pick} tokens={shownTokens} tints={aimTints ?? tints} aimed={aimed} />
-      {aim ? (
+      {placing ? (
+        <p className="notice stage-notice" role="status">
+          Tap where to put {placing.label}. <button type="button" onClick={placing.onCancel}>Cancel</button>
+        </p>
+      ) : aim ? (
         <div className="notice stage-notice stage-aim">
           <span role="status">{aim.says}</span>
           {aim.go && <button type="button" className="btn" disabled={busy} onClick={aim.go}>Go</button>}
@@ -224,11 +241,18 @@ function Board({ doc, paint, gm, pieces = [], change, busy, portraits, turn }: {
       {pieces.length > 0 && (
         <details className="stage-pieces">
           <summary>Tokens ({pieces.length})</summary>
-          <p className="fine">Tap a token, on the map or here, to measure from it.</p>
+          <p className="fine">Tap a token, on the map or here, to measure from it{gm && ', mark it or take it off'}.</p>
           {gm && hidden.length > 0 && (
-            <button type="button" disabled={busy} onClick={() => send({ show: { pieces: hidden.map(p => p.id), shown: true } })}>
-              Show all to players
-            </button>
+            <div className="piece-shows">
+              <button type="button" disabled={busy} onClick={() => send({ show: { pieces: hidden.map(p => p.id), shown: true } })}>
+                Show all to players
+              </button>
+              {kinds.map(k => (
+                <button key={k.name} type="button" disabled={busy} onClick={() => send({ show: { pieces: k.ids, shown: true } })}>
+                  Show {k.ids.length} × {k.name}
+                </button>
+              ))}
+            </div>
           )}
           <ul className="piece-key" aria-label="Tokens">
             {pieces.map(p => (
@@ -258,6 +282,9 @@ function Board({ doc, paint, gm, pieces = [], change, busy, portraits, turn }: {
                   <button type="button" disabled={busy} aria-label={`${p.shown ? 'Hide' : 'Show'} ${p.name}`} onClick={() => send({ show: { pieces: [p.id], shown: !p.shown } })}>
                     {p.shown ? 'Hide' : 'Show'}
                   </button>
+                )}
+                {gm && p.kind === 'entity' && p.id === selectedId && (
+                  <button type="button" disabled={busy} aria-label={`Take ${p.name} off the map`} onClick={() => takeOff(p)}>Take off the map</button>
                 )}
               </li>
             ))}

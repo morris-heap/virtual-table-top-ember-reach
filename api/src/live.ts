@@ -67,7 +67,7 @@ export interface Stage {
 /** The images the GM may show, as the scene had them when the GM moved there: which one is up, and whether players see it. */
 export interface Slides { ids: string[]; at: number; shown: boolean }
 /**
- * What the table knows of one token (VTTER-112): `c:<character id>` or `e:<map object id>`. `at` unset means it is where
+ * What the table knows of one token (VTTER-112): `c:<character id>`, `e:<map object id>` or `a:<random>` for one the GM added. `at` unset means it is where
  * it starts. An Entity is hidden from players until the GM shows it.
  */
 export interface Place {
@@ -76,6 +76,10 @@ export interface Place {
   flags?: string[]
   /** By mark id, the token it is linked to. */
   links?: Record<string, string>
+  /** The GM took this Entity of the map off this Game's stage (VTTER-305). The map itself never changes. */
+  off?: true
+  /** A token the GM added, `a:<random>`: its map type, who it is by foe id, its place in the order, and the number in its name (0 for none). */
+  add?: { type: string; id: string; n: number; num: number }
 }
 
 export const emptyStage = (): Stage => ({ sceneId: null, mapId: null, rev: 0 })
@@ -214,6 +218,8 @@ export type LiveChangeRequest =
   | { rev: number; kind: 'move'; piece: string; to: number }
   | { rev: number; kind: 'show'; pieces: string[]; shown: boolean }
   | { rev: number; kind: 'mark'; piece: string; mark: string; value: boolean | string | null }
+  /** Enemies added to the stage map, taken off it, put back, or all put back as the map was saved (VTTER-305). */
+  | { rev: number; kind: 'pieces'; pieces: PiecesRequest }
   /** A fight change (VTTER-36): start or end one, or a request the table engine runs. */
   | { rev: number; kind: 'fight'; fight: FightBody }
   /** Dice thrown freely (VTTER-266): which, never what they show. */
@@ -223,10 +229,18 @@ export type LiveChangeRequest =
   /** How someone feels, who they stand with, a counter, or a rest (VTTER-232). It never holds what a die shows. */
   | ({ rev: number } & StoryRequest)
 
+export type PiecesRequest =
+  | { do: 'add'; type: string; id: string; count: number; at: number }
+  | { do: 'remove'; piece: string }
+  | { do: 'restore'; pieces: string[] }
+  | { do: 'reset' }
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 const SCENE_ID = /^[a-z0-9][a-z0-9-]{0,39}$/
 
-const PIECE_ID = /^(c:[0-9a-f-]{36}|e:[A-Za-z0-9][A-Za-z0-9_-]{0,23})$/
+/** A foe's id or a map type's, as `fight.ts` reads one. */
+const NAME = /^[a-z0-9][a-z0-9-]{0,59}$/
+const PIECE_ID = /^(c:[0-9a-f-]{36}|e:[A-Za-z0-9][A-Za-z0-9_-]{0,23}|a:[0-9a-f]{8})$/
 const MAX_PIECES = mapData.limits.objects
 const pieceId = (v: unknown, field: string) => (typeof v === 'string' && PIECE_ID.test(v) ? v : fail(`${field} must be a token id`)) as string
 
@@ -249,8 +263,8 @@ export function parseLiveChange(body: unknown, gameSet: string = DEFAULT_GAMESET
   const def = liveDefinition(gameSet)
   const b = obj(body, 'body')
   const rev = int(b.rev, 'rev', 0, Number.MAX_SAFE_INTEGER)
-  const sent = (['table', 'character', 'stage', 'tokens', 'move', 'show', 'mark', 'person', 'slide', 'fight', 'dice', 'check', 'scene', ...STORY_KINDS] as const).filter(k => b[k] !== undefined)
-  if (sent.length !== 1) fail('Send one of table, character, stage or tokens, a move, show or mark, a person or slide to show, a fight change, dice to throw, a check, a scene change, or a cast, counter or rest change')
+  const sent = (['table', 'character', 'stage', 'tokens', 'move', 'show', 'mark', 'pieces', 'person', 'slide', 'fight', 'dice', 'check', 'scene', ...STORY_KINDS] as const).filter(k => b[k] !== undefined)
+  if (sent.length !== 1) fail('Send one of table, character, stage or tokens, a move, show, mark or pieces, a person or slide to show, a fight change, dice to throw, a check, a scene change, or a cast, counter or rest change')
   const story = STORY_KINDS.find(k => k === sent[0])
   if (story) return { rev, ...parseStory(story, b[story], gameSet) }
   if (sent[0] === 'fight') return { rev, kind: 'fight', fight: parseFightBody(b.fight) }
@@ -275,6 +289,7 @@ export function parseLiveChange(body: unknown, gameSet: string = DEFAULT_GAMESET
     const value = m.value === null || typeof m.value === 'boolean' ? m.value : pieceId(m.value, 'mark.value')
     return { rev, kind: 'mark', piece: pieceId(m.piece, 'mark.piece'), mark: m.mark as string, value }
   }
+  if (sent[0] === 'pieces') return { rev, kind: 'pieces', pieces: parsePieces(obj(b.pieces, 'pieces')) }
   if (sent[0] === 'person') {
     const n = obj(b.person, 'person')
     if (typeof n.id !== 'string' || !SCENE_ID.test(n.id)) fail('person.id must be an id from the adventure')
@@ -310,6 +325,26 @@ export function parseLiveChange(body: unknown, gameSet: string = DEFAULT_GAMESET
   const character = obj(b.character, 'character')
   if (typeof character.id !== 'string' || !UUID.test(character.id)) fail('character.id must be a UUID')
   return { rev, kind: 'character', characterId: character.id.toLowerCase(), set: parseSet(obj(character.set, 'character.set'), def.character, 'character.set') }
+}
+
+/** Reads a change to who is on the stage map. Whether it can be done is `applyPiecesRequest`'s to say. */
+function parsePieces(p: Record<string, unknown>): PiecesRequest {
+  switch (p.do) {
+    case 'add': {
+      const word = (v: unknown, field: string) => (typeof v === 'string' && NAME.test(v) ? v : fail(`${field} must be a name`)) as string
+      return {
+        do: 'add', type: word(p.type, 'pieces.type'), id: word(p.id, 'pieces.id'),
+        count: int(p.count, 'pieces.count', 1, mapData.limits.addedTokens), at: int(p.at, 'pieces.at', 0, Number.MAX_SAFE_INTEGER),
+      }
+    }
+    case 'remove': return { do: 'remove', piece: pieceId(p.piece, 'pieces.piece') }
+    case 'restore': {
+      if (!Array.isArray(p.pieces) || !p.pieces.length || p.pieces.length > MAX_PIECES) fail('pieces.pieces must list tokens')
+      return { do: 'restore', pieces: [...new Set((p.pieces as unknown[]).map(x => pieceId(x, 'pieces.pieces')))] }
+    }
+    case 'reset': return { do: 'reset' }
+    default: return fail('pieces.do is unknown') as never
+  }
 }
 
 /** Reads a token action, field by field. Whether it can be done is `applyTokens`' to say. */
@@ -390,7 +425,7 @@ export function describeChange(change: LiveChangeRequest, characterName?: string
   if (change.kind === 'person') return 'Who is in the scene changed'
   // Never a token's name: every member reads this line, and a token may be hidden from them.
   if (change.kind === 'move') return characterName ? `${characterName} moved` : 'The tokens on the map changed'
-  if (change.kind === 'show' || change.kind === 'mark') return 'The tokens on the map changed'
+  if (change.kind === 'show' || change.kind === 'mark' || change.kind === 'pieces') return 'The tokens on the map changed'
   if (change.kind === 'fight') return 'The fight moved on'
   // Never what they show: a throw may be the GM's alone.
   if (change.kind === 'dice') return 'Dice were thrown'

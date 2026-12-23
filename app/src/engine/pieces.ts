@@ -3,7 +3,7 @@
 // written to the map (ADR 0017). Every number and word comes from the map's GameSet (`pieceRules.ts`).
 import { gameSetOf, findGameSet } from './gameSets.ts'
 import { distance, hexCount, neighbours, type Grid } from './hex.ts'
-import { isSecret, joinsCombat, onEdges, typeDef, type MapDoc, type MapObject } from './mapModel.ts'
+import { isSecret, joinsCombat, onEdges, typeDef, typesOfKind, type MapDoc, type MapObject } from './mapModel.ts'
 import { canCross, hexCost, reachable } from './mapRules.ts'
 import { readPieceRules, type PieceRules, type RangeBand } from './pieceRules.ts'
 import { decodeRuns } from './runs.ts'
@@ -120,6 +120,24 @@ export function freeHex(map: PieceMap, from: number, taken: ReadonlySet<number>,
   return null
 }
 
+/**
+ * Where a new token goes when `at` is tapped (VTTER-305): that hex if nobody is in it, else the nearest one can walk to from
+ * it, over ground open to players first, else the nearest free hex of all. Null when the map is full.
+ */
+export function placeNear(map: PieceMap, at: number, taken: ReadonlySet<number>, closed?: ReadonlySet<number>): number | null {
+  const walked = freeHex(map, at, taken, closed) ?? freeHex(map, at, taken)
+  if (walked !== null) return walked
+  let best: number | null = null
+  for (let i = 0; i < hexCount(map); i++) {
+    if (!taken.has(i) && (best === null || distance(map, at, i) < distance(map, at, best))) best = i
+  }
+  return best
+}
+
+/** The entity types a Game Master may add to a staged map (VTTER-305): those that can fight and name a foe of the adventure. */
+export const addableTypes = (rules: PieceRules, gameSet: string) =>
+  typesOfKind('entity', gameSet).filter(t => t.combat !== false && t.ref !== undefined && rules.names[t.ref.field] === 'enemies')
+
 /** The band a distance in hexes falls in, or null past the last. Walls don't matter to range. */
 export const rangeBand = (rules: PieceRules, hexes: number): RangeBand | null => rules.ranges.find(b => hexes <= b.max) ?? null
 
@@ -135,6 +153,19 @@ export function numbered(names: string[]): string[] {
     used.set(n, (used.get(n) ?? 0) + 1)
     return `${n} ${used.get(n)}`
   })
+}
+
+/** A token's name without the number that tells it from its twins. */
+export const plainName = (name: string) => name.replace(/ \d+$/, '')
+
+/** The first number free for a new token of this name (VTTER-305): one past the highest in use, a plain name counting as 1. */
+export function nextNumber(names: Iterable<string>, base: string): number {
+  let last = 0
+  for (const n of names) {
+    const tail = n === base ? '1' : n.startsWith(`${base} `) ? n.slice(base.length + 1) : ''
+    if (/^\d{1,6}$/.test(tail)) last = Math.max(last, Number(tail))
+  }
+  return last + 1
 }
 
 /** The colour of a token that isn't a character, by the tone its type names. */

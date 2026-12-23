@@ -384,6 +384,25 @@ for (const [index, set] of gameSets().entries()) {
     await send('gm', 'PUT', `/adventures/${out.adventure}`, story)
     await change({ fight: { do: 'condition', entity: characters.player[0], condition, on: true } })
   }))
+  // And enemies the GM put on the map and took off it, some of them not in the fight that is on (VTTER-305). An API from before
+  // that shows the map as it was saved.
+  if (set.id === defaultSet && out.map) last.push(() => make(out, 'setUp', async id => {
+    await game(id, 'Enemies added to the map', false)
+    const live = `/games/${id}/live`
+    let now = await begin(live, 'arrival')
+    const change = async body => { now = await send('gm', 'POST', live, { rev: now.rev, ...body }) }
+    const [token] = now.pieces?.filter(p => p.shown === false && !p.concealed) ?? []
+    if (!token || !now.fightSetup) return
+    try {
+      const { types, foes: [first, second = first] } = now.enemies
+      const add = (foe, count, at) => ({ pieces: { do: 'add', type: types[0].id, id: foe.id, count, at } })
+      await change(add(second, 3, token.at))
+      await change({ show: { pieces: now.pieces.filter(p => p.id.startsWith('a:')).slice(0, 1).map(p => p.id), shown: true } })
+      await change(add(first, 1, token.at))
+      await change({ pieces: { do: 'remove', piece: token.id } })
+      await change({ fight: { do: 'start', foes: [], tokens: now.pieces.filter(p => p.id.startsWith('a:')).slice(-1).map(p => p.id), setup: {} } })
+    } catch { /* the picture of that version shows how it looked without */ }
+  }))
 }
 for (const who of ['gm', 'player']) await send(who, 'PUT', '/presence')
 for (const step of last) await step()

@@ -375,6 +375,17 @@ export interface LiveView extends Partial<import('../../../api/src/story.ts').St
   calls?: import('../../../api/src/table-checks.ts').ChecksView
   /** Rules of the adventure's own that matter now, for you (VTTER-231). */
   prompts?: import('../../../api/src/prompts.ts').PromptView[]
+  /**
+   * GM only, with a map up (VTTER-305): the kinds of token and the adventure's foes that may be added to it, how many more, the
+   * map's own that were taken off, and those on it who aren't in the fight under way. Absent from an API older than this.
+   */
+  enemies?: {
+    types: { id: string; label: string }[]
+    foes: { id: string; name: string }[]
+    room: number
+    removed: { id: string; name: string }[]
+    toBring: NonNullable<FightSetup['tokens']>
+  }
   /** GM only, with no fight under way: what a fight may start with. */
   fightSetup?: FightSetup
 }
@@ -432,6 +443,8 @@ export type LiveChange =
   | { move: { piece: string; to: number } }
   | { show: { pieces: string[]; shown: boolean } }
   | { mark: { piece: string; mark: string; value: boolean | string | null } }
+  /** GM only: add enemies to the stage map, take one off, put some back, or all as the map was saved (VTTER-305). */
+  | { pieces: import('../../../api/src/live.ts').PiecesRequest }
   /** GM only: show an NPC of the current scene to the players, or hide them (VTTER-224). */
   | { person: { id: string; shown: boolean } }
   /** A fight change (VTTER-36). What it does is the API's to say. */

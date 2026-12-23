@@ -205,3 +205,52 @@ describe('aiming on the map (VTTER-240)', () => {
     expect(choose).toHaveBeenCalledOnce()
   })
 })
+
+describe('enemies the GM puts on the map and takes off it (VTTER-305)', () => {
+  const foe = (n: number, more: Partial<Piece> = {}): Piece => ({ ...rat, id: `e:${n}`, name: `Bilge Rat ${n}`, at: hex(n, 5), shown: false, concealed: false, canMove: true, ...more })
+  const eel: Piece = { ...foe(9), id: 'e:eel', name: 'Eel' }
+
+  it('sends the next tap to whoever is being placed, on a free hex or not, and lets the GM call it off', async () => {
+    const [onPlace, onCancel] = [vi.fn(), vi.fn()]
+    const change = show({ gm: true, placing: { label: '3 × Eel', onPlace, onCancel } })
+    expect(await screen.findByText(/Tap where to put 3 × Eel/)).toHaveAttribute('role', 'status')
+    tap = hex(2, 5)
+    fireEvent.click(screen.getByRole('button', { name: 'board' }))
+    expect(onPlace).toHaveBeenCalledWith(hex(2, 5))
+    expect(change).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(onCancel).toHaveBeenCalled()
+  })
+
+  it('shows every one of a kind at once', async () => {
+    const change = show({ gm: true, pieces: [mine, foe(1), foe(2), foe(3, { shown: true }), eel] })
+    fireEvent.click(await screen.findByRole('button', { name: 'Show 2 × Bilge Rat' }))
+    expect(change).toHaveBeenCalledWith({ show: { pieces: ['e:1', 'e:2'], shown: true } })
+    expect(screen.queryByRole('button', { name: /× Eel/ })).toBeNull()
+  })
+
+  it('takes an enemy off, never a character, and asks first about one in the fight', async () => {
+    const ask = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    const change = show({ gm: true, pieces: [mine, foe(1), foe(2)], turn: { acting: [], lit: [], fighting: ['e:2'], onPicked: () => {} } })
+    const pick = async (name: RegExp) => fireEvent.click(await screen.findByRole('button', { name }))
+    await pick(/Mara Vell/)
+    expect(screen.queryByRole('button', { name: /off the map/ })).toBeNull()
+    await pick(/^Bilge Rat 1/)
+    fireEvent.click(await screen.findByRole('button', { name: 'Take Bilge Rat 1 off the map' }))
+    expect(ask).not.toHaveBeenCalled()
+    expect(change).toHaveBeenLastCalledWith({ pieces: { do: 'remove', piece: 'e:1' } })
+    await pick(/^Bilge Rat 2/)
+    fireEvent.click(screen.getByRole('button', { name: 'Take Bilge Rat 2 off the map' }))
+    expect(change).toHaveBeenCalledTimes(1)
+    ask.mockReturnValue(true)
+    fireEvent.click(screen.getByRole('button', { name: 'Take Bilge Rat 2 off the map' }))
+    expect(change).toHaveBeenLastCalledWith({ pieces: { do: 'remove', piece: 'e:2' } })
+    ask.mockRestore()
+  })
+
+  it('offers a player none of it', async () => {
+    show({ pieces: [mine, rat] })
+    await screen.findByRole('button', { name: /Mara Vell/ })
+    expect(screen.queryByRole('button', { name: /off the map/ })).toBeNull()
+  })
+})
