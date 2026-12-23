@@ -44,6 +44,26 @@
     - button "Table" [expanded]
   - group "Table":
     - paragraph: "GM style: Storyteller (characters dodge)"
+    - region "Scene":
+      - heading "Scene" [level=2]
+      - text: Arrival Social
+      - blockquote: "Read aloud: What the GM reads out."
+      - paragraph: "GM notes: What only the GM knows."
+      - list "Checks in Arrival":
+        - listitem: Notice what is wrong · Wits + Notice · DC 12 Standard · group
+      - paragraph: "Rewards: A small purse. (Treasure)"
+      - paragraph: "Stage: Map: The first map"
+      - paragraph:
+        - button "End the scene"
+      - group "Move on":
+        - checkbox "End this scene as you move on, and its fight" [checked]
+        - text: End this scene as you move on, and its fight
+        - 'button "Next: The end"'
+        - button "Improvise a scene…"
+        - text: Go to any scene
+        - combobox "Go to any scene":
+          - option "Pick a scene…" [disabled] [selected]
+          - option "The end"
     - region "Call for a Test":
       - heading "Call for a Test" [level=2]
       - group "Who rolls":
@@ -280,7 +300,6 @@
           - button "Move here"
           - blockquote: "Read aloud: How it ends."
           - paragraph: "Stage: Slides (2)"
-      - paragraph: Playing the scenes, with Tests, turns and your character, comes in a later release.
   - group "Your sleeve": Empty
   - group "Your Dread":
     - text: Dread
