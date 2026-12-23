@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { gameWordsIn } from '../../../api/test/game-words.ts'
 
 const files = {
-  ...import.meta.glob(['../LiveTable.tsx', '../PlaySheet.tsx', '../TokenActions.tsx', '../RollerTokens.tsx', '../useRollerTokens.ts', '../TableScreen.tsx', '../Rests.tsx', '../StoryPanel.tsx', '../ScenePanel.tsx', '../PartyStrip.tsx', '../GmPanel.tsx', '../TableSheet.tsx'], { query: '?raw', import: 'default', eager: true }),
+  ...import.meta.glob(['../LiveTable.tsx', '../PlaySheet.tsx', '../TokenActions.tsx', '../RollerTokens.tsx', '../useRollerTokens.ts', '../TableScreen.tsx', '../Rests.tsx', '../StoryPanel.tsx', '../ScenePanel.tsx', '../TablePanel.tsx', '../GmPanel.tsx', '../TableSheet.tsx'], { query: '?raw', import: 'default', eager: true }),
   ...import.meta.glob(['./live.ts', './playSheet.ts', './writeBack.ts', './tableScreen.ts', './sceneRun.ts', './story.ts'], { query: '?raw', import: 'default', eager: true }),
 } as Record<string, string>
 

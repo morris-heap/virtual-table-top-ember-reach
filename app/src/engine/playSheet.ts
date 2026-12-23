@@ -1,8 +1,9 @@
 // The docked character sheet at the table (VTTER-261): what the GameSet's play layout (`play` in screen.json) shows of a
 // character. The API works out the numbers, so every member gets the few the layout names and never the sheet itself.
 // Pure, and it names no game.
-import type { LiveDefinition, LiveValue } from '../../../api/src/live-props.ts'
+import type { LiveDefinition, LiveProp, LiveValue } from '../../../api/src/live-props.ts'
 import { evaluate } from '../../../api/src/sheet-formula.ts'
+import { inShort } from './live.ts'
 import { playBlocks, type Block, type SheetRules } from './sheetScreen.ts'
 import { marksOf, scopeOf, type CharacterSheet } from './sheet.ts'
 
@@ -29,6 +30,13 @@ export function playStats(sheet: CharacterSheet, rules: SheetRules): PlayStats {
 /** What to draw: the GameSet's play layout, or every live value in its own order. */
 export const playLayout = (rules: SheetRules | undefined, live: LiveDefinition): Block[] =>
   rules?.play ?? [{ type: 'live', properties: live.character.map(p => p.id) }]
+
+/** The live values inside a fold, and the words of those that apply now, so that folding never hides that one is on. */
+export function inFold(blocks: Block[], props: LiveProp[], state: Record<string, LiveValue>): { props: LiveProp[]; on: string[] } {
+  const ids = playBlocks(blocks).flatMap(b => (b.type === 'live' ? b.properties : []))
+  const inside = ids.flatMap(id => props.find(p => p.id === id) ?? [])
+  return { props: inside, on: inShort(inside, { state, max: {}, numbers: [] }).filter(v => v.mark).map(v => v.text) }
+}
 
 /** What the live state does to a numbers field's names, such as an injury to a stat. */
 export function liveMarks(rules: SheetRules | undefined, state: Record<string, LiveValue>): ReturnType<typeof marksOf> {

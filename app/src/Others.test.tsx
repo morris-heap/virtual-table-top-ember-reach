@@ -114,6 +114,9 @@ describe('on a computer', () => {
 describe('on a phone', () => {
   beforeEach(() => { matching = [PHONE] })
   const panel = () => screen.queryByRole('group', { name: 'Table' })
+  const list = () => within(panel()!).getByRole('list', { name: 'At the table' })
+  const names = () => [...list().children].map(li => li.getAttribute('aria-label'))
+  const row = (name: string) => within(list()).getByRole('listitem', { name })
 
   it('goes from the turn bar to someone\'s row in one tap, and back to the stage in one more', async () => {
     await open(game('player'), live(fightOf([hand('c0', 'us', 'Ash', { mine: true }), BRYN, WOLVES])))
@@ -133,9 +136,18 @@ describe('on a phone', () => {
   it('hides only the rows when turned off, and the turn bar then opens no panel', async () => {
     await open(game('player'), live(fightOf([BRYN, WOLVES])))
     fireEvent.click(within(screen.getByRole('group', { name: 'Panels' })).getByRole('button', { name: 'Table' }))
+    // Once each, with what they have and what they hold (VTTER-312).
+    expect(within(panel()!).getAllByText('Bryn')).toHaveLength(1)
+    expect(row('Bryn')).toHaveTextContent(`${prop.label} 2 / 6`)
+    expect(row('Bryn')).toHaveTextContent('Hand: 7×, 4×')
+    expect(row('Bryn')).toHaveTextContent(`${first!.label}: 2`)
+    const everyone = names()
     fireEvent.click(toggle())
-    expect(list()).toBeNull()
-    expect(within(panel()!).getByRole('list', { name: 'Characters' })).toBeVisible()
+    expect(names()).toEqual(everyone)
+    expect(list()).not.toHaveTextContent(/Hand|Sleeve/)
+    expect(list()).not.toHaveTextContent(`${first!.label}: `)
+    expect(row('Bryn')).toHaveTextContent(`${prop.label} 2 / 6`)
+    expect(row('Game Master')).toHaveTextContent(`${pot!.label} 2`)
     fireEvent.click(screen.getByRole('button', { name: 'Close panel' }))
     fireEvent.click(screen.getByRole('button', { name: /^Bryn: next/ }))
     expect(panel()).toBeNull()

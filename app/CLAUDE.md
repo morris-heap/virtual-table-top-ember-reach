@@ -74,8 +74,8 @@ in `app/`, then `npx wrangler deploy`); `.github/workflows/app.yml` checks pull 
   the view's `turn` and `can` say. It shows when the view has a `turn` for this member; a GameSet whose turns end by hand gets `FightMoves`.
 - **Aiming an action** (VTTER-240): `useAim.ts` holds the one pick that the map and the list share, over `engine/aiming.ts`. Who is in range comes from
   the fight view (`targets`, `far`, `unsure`); only an area is worked out here, as a preview, and the API decides.
-- **What everyone holds** (VTTER-264, [decision](../docs/decisions/2026-12-23-everyones-cards.md)): `Others.tsx` draws the rows of `engine/others.ts`, beside the stage or at the
-  top of a phone's Table panel. They only read. A sleeved card comes as null to all but its holder, so never expect its face.
+- **What everyone holds** (VTTER-264, [decision](../docs/decisions/2026-12-23-everyones-cards.md)): `Others.tsx` draws the rows of `engine/others.ts`, beside the stage or on
+  the rows of a phone's Table panel. They only read. A sleeved card comes as null to all but its holder, so never expect its face.
 - **The docked sheet** (VTTER-261): `PlaySheet.tsx` draws the GameSet's play layout (`play` in `screen.json`, rules in `engine/playSheet.ts`) for
   your own character or anyone's. Its numbers are the live view's `stats`, never worked out here; a table's rows and the full sheet
   (`TableSheet.tsx`) are the sheet the API lets this member read. To show something else there, change the layout, not the component.
@@ -89,8 +89,8 @@ in `app/`, then `npx wrangler deploy`); `.github/workflows/app.yml` checks pull 
   the GM's panel, and `RollCardBody.tsx` a roll in the log. The page only shows what the API sent, so never work out a degree there. The Test roller's tray (`DiceTray.tsx`) is the other way round and shares only the solids, looks and physics.
 - **Between scenes** (VTTER-232): `Rests.tsx` is a player's rest, rolls and allies; `StoryPanel.tsx` is the GM's rests, attitudes, allies and counters.
   The view says who may do what (`seats[].can`, `willing`), so never work that out in the page.
-- **The GM panel and the party** (VTTER-233, [decision](../docs/decisions/2026-12-23-gm-panel-and-party.md)): what only the GM has goes in `GmPanel.tsx`; `PartyStrip.tsx` is
-  the party for everyone, by `inShort` in `engine/live.ts`; `TableSheet.tsx` is a sheet to read. The players' view (`usePlayersView.ts`) asks the API with `asPlayer`, never works it out here.
+- **The GM panel and the party** (VTTER-233, [decision](../docs/decisions/2026-12-23-gm-panel-and-party.md)): what only the GM has goes in `GmPanel.tsx`; `TablePanel.tsx` is
+  the Table tab for everyone, one row each by `tableRows` in `engine/others.ts`, with the rest folded (VTTER-312); `TableSheet.tsx` is a sheet to read. The players' view (`usePlayersView.ts`) asks the API with `asPlayer`, never works it out here.
 - **An adventure's prompts** (VTTER-231): `Prompts.tsx` shows what the API sent under the turn. Which show, and to whom, is never worked out in the page.
 - **Running the scenes** (VTTER-156): `ScenePanel.tsx` is the GM's scene, its end and every way on; `engine/sceneRun.ts` works out next, back and last, and
   what a scene's end takes away (the API runs that part). Never block a move.

@@ -37,8 +37,10 @@
     "minerals": { "tag": "{vein} · {temper}", "text": "{power}" }
   },
 
-  "$playComment": "The docked sheet at the table (VTTER-261), top to bottom: what a player needs in a turn comes first, and it must fit half a phone down to the conditions. `live` draws live values of character.json by id, each by its type. `numbers`, `totals`, `table` and `group` are the blocks `view` has, with no max or note. In a `table`, the first column and the `centre` ones are shown. Every member is sent these numbers for every character, so name nothing here that a player keeps to themselves; a table's rows reach only their owner. A GameSet with no `play` shows all its live values in order.",
+  "$playComment": "The docked sheet at the table (VTTER-261), top to bottom: what a player needs in a turn comes first, and it must fit half a phone down to the totals. `live` draws live values of character.json by id, each by its type. `numbers`, `totals`, `table` and `group` are the blocks `view` has, with no max or note. A `group` with `fold` is put away until it is opened, with `sub` beside its title and any of its values that apply, for what rarely changes (VTTER-312). In a `table`, the first column and the `centre` ones are shown. Every member is sent these numbers for every character, so name nothing here that a player keeps to themselves; a table's rows reach only their owner. A GameSet with no `play` shows all its live values in order.",
   "play": [
+    { "type": "live", "properties": ["grit", "ember", "wounds"] },
+    { "type": "table", "field": "attacks", "centre": ["toHit", "damage"], "empty": "No attacks yet.", "rolls": { "skip": "spell" } },
     { "type": "numbers", "field": "attributes" },
     {
       "type": "totals",
@@ -48,10 +50,13 @@
         { "label": "Speed", "value": "derived.speed" }
       ]
     },
-    { "type": "live", "properties": ["grit", "ember", "wounds"] },
-    { "type": "live", "properties": ["conditions"] },
-    { "type": "group", "title": "Attacks", "blocks": [{ "type": "table", "field": "attacks", "centre": ["toHit", "damage"], "empty": "No attacks yet.", "rolls": { "skip": "spell" } }] },
-    { "type": "group", "title": "Also", "blocks": [{ "type": "live", "properties": ["down", "stable", "oathSpent", "deathFails", "oathbreaks", "supplyDie", "leftPlay", "chips"] }] }
+    {
+      "type": "group", "title": "More", "sub": "Conditions, Oath, Supply", "fold": true,
+      "blocks": [
+        { "type": "live", "properties": ["conditions"] },
+        { "type": "live", "properties": ["down", "stable", "oathSpent", "deathFails", "oathbreaks", "supplyDie", "leftPlay", "chips"] }
+      ]
+    }
   ],
 
   "$viewComment": "The sheet to read and the sheet to fill in. `identity` is the top panel beside the portrait, under the name and level; `columns` are the two stacks of panels. Blocks are a fixed set (app/src/engine/sheetScreen.ts). A block's or panel's `id` is the creation step it belongs to, and `help` a topic below.",

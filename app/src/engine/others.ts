@@ -4,7 +4,7 @@
 import { tokensDefinition } from '../../../api/src/tokens.ts'
 import type { FightView, Game, LiveView } from '../api/types.ts'
 import { memberName } from './game.ts'
-import { tokenCount, tokensOf } from './live.ts'
+import { inShort, liveDefinition, tokenCount, tokensOf } from './live.ts'
 import { barTurns, whenText } from './turnBar.ts'
 
 export interface Stack { id: string; label: string; tint?: { background: string; text: string }; n: number }
@@ -79,5 +79,78 @@ export function rowsOf(game: Pick<Game, 'members'>, live: LiveView | null): Hold
   ]
 }
 
-/** The row with the cards of the first of these fighters who has one. */
-export const rowFor = (rows: HoldRow[], fighters: string[]) => rows.find(r => r.hand && r.who.some(id => fighters.includes(id)))
+/** One fighter or character on a row: what it has, what is on it, and whether it is out of the fight. */
+export interface TableLine { id: string; name: string; values: { label: string; text: string }[]; marks: string[]; out: boolean }
+
+/** One row of the Table panel (VTTER-312): a character, foes who act together, or the pot. */
+export interface TableRow {
+  key: string
+  name: string
+  by?: string
+  when?: string
+  characterId?: string
+  /** On another side than the characters'. */
+  hostile: boolean
+  active: boolean
+  lines: TableLine[]
+  /** The cards and tokens it holds. */
+  hold?: HoldRow
+  /** The table's own value this row shows, for the pot. */
+  pot?: string
+}
+
+const lower = (s: string) => s.toLowerCase()
+
+/**
+ * Everyone at the table, once each: every character, then the fighters who are nobody's character, those whose turns come
+ * together on one row, then the pot. A fight's own word for a value or a condition adds to the character's; it never repeats it.
+ */
+export function tableRows(game: Pick<Game, 'members'>, live: LiveView | null): TableRow[] {
+  if (!live) return []
+  const { character: props } = liveDefinition(live.gameSet)
+  const held = rowsOf(game, live)
+  const entities = live.fight?.entities ?? []
+  const lineOf = (e: FightView['entities'][number]): TableLine => ({ id: e.id, name: e.name, values: e.values, marks: e.conditions, out: !e.inPlay })
+  const characters = live.characters.map((c): TableRow => {
+    const from = game.members.find(m => m.character?.id === c.characterId)
+    const name = from?.character?.name ?? 'A character'
+    const hold = held.find(r => r.characterId === c.characterId)
+    const e = entities.find(x => x.id === c.characterId)
+    const fighting = e && lineOf(e)
+    const short = inShort(props, c)
+    const values = short.filter(v => !v.mark).map(({ label, text }) => ({ label, text }))
+    const marks = short.filter(v => v.mark).map(v => v.text)
+    return {
+      key: c.characterId, name, characterId: c.characterId, hostile: false, active: e?.active ?? false, hold, when: hold?.when,
+      ...(from ? { by: from.mine ? 'you' : memberName(from) } : {}),
+      lines: [{
+        id: c.characterId, name, out: fighting?.out ?? false,
+        values: [...values, ...(fighting?.values ?? []).filter(v => !values.some(x => lower(x.label) === lower(v.label)))],
+        marks: [...marks, ...(fighting?.marks ?? []).filter(m => !marks.some(x => lower(x) === lower(m)))],
+      }],
+    }
+  })
+  const foes: TableRow[] = []
+  for (const e of entities) {
+    if (characters.some(r => r.key === e.id)) continue
+    const hold = held.find(r => r.characterId === undefined && r.who.includes(e.id))
+    const together = hold && foes.find(r => r.hold === hold)
+    if (together) {
+      together.lines.push(lineOf(e))
+      together.active ||= e.active
+    } else foes.push({
+      key: hold?.key ?? e.id, name: hold?.name ?? e.name, hostile: e.side !== live.fight!.sides[0], active: e.active, hold, when: hold?.when, lines: [lineOf(e)],
+    })
+  }
+  const pot = potOf(live)
+  return [
+    ...characters, ...foes,
+    ...(pot ? [{
+      key: 'holds pot', name: 'Game Master', hostile: false, active: false, pot: pot.prop.id, hold: held.find(r => r.key === 'holds pot'),
+      lines: [{ id: 'pot', name: 'Game Master', values: [{ label: pot.prop.label, text: String(pot.total) }], marks: [], out: false }],
+    }] : []),
+  ]
+}
+
+/** The key of the row that holds the first of these fighters to have one. */
+export const rowFor = (rows: TableRow[], fighters: string[]) => rows.find(r => r.lines.some(l => fighters.includes(l.id)))?.key

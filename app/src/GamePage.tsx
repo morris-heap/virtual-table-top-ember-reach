@@ -11,8 +11,7 @@ import { inPlay } from './engine/leftPlay.ts'
 import type { Game, GameDraft, GameMember, CharacterSummary } from './api/types.ts'
 import type { Auth } from './auth/useAuth.ts'
 import { normaliseScene, stageImageIds, stageMapOf } from './engine/adventure.ts'
-import AdventureBlock from './AdventureBlock.tsx'
-import { AdventureProgress, PlayBar } from './AdventurePlay.tsx'
+import { PlayBar } from './AdventurePlay.tsx'
 import { rollerOf } from './engine/roller.ts'
 import { checkLooks } from './engine/tableCheck.ts'
 import { CheckPrompts, type ReadyRoll } from './CheckRoll.tsx'
@@ -25,15 +24,14 @@ import { withOnline } from './engine/presence.ts'
 import { navigate } from './nav.ts'
 import { pathFor } from './router.ts'
 import Link from './Link.tsx'
-import { rowFor, rowsOf } from './engine/others.ts'
+import { rowFor, rowsOf, tableRows } from './engine/others.ts'
 import { bottomOf, layoutOf, PHONE, SHORT } from './engine/tableScreen.ts'
 import { actingNow, tokensOfFighters } from './engine/turnBar.ts'
 import type { PlacingHere, TurnLights } from './maps/StageMap.tsx'
 import type { Placing } from './MapEnemies.tsx'
 import PlaySheet from './PlaySheet.tsx'
 import Prompts from './Prompts.tsx'
-import ScenePeople from './ScenePeople.tsx'
-import FightTracker, { FightBar, FightMoves } from './FightTracker.tsx'
+import { FightBar, FightMoves } from './FightTracker.tsx'
 import { aimedTokens } from './engine/aiming.ts'
 import { pieceRulesOf } from './engine/pieces.ts'
 import { mapAgainst, mapAim, sender, useAim } from './useAim.ts'
@@ -51,9 +49,9 @@ import TurnStrip, { type Anchor, TurnSheet, type TurnSheetFor } from './TurnStri
 import { stripOf } from './engine/turnOptions.ts'
 import { tokensDefinition } from '../../api/src/tokens.ts'
 import { PotPeek, PotStack, TokenPeek, TokenStacks } from './TokenStacks.tsx'
-import { Allies, RestPrompt, SheetRests } from './Rests.tsx'
+import { RestPrompt, SheetRests } from './Rests.tsx'
 import TableLog from './TableLog.tsx'
-import PartyStrip from './PartyStrip.tsx'
+import TablePanel from './TablePanel.tsx'
 import PremadeCharacters from './PremadeCharacters.tsx'
 import PresenceDot from './PresenceDot.tsx'
 import Shell, { LoadState } from './Shell.tsx'
@@ -233,8 +231,8 @@ export function PlayView({ game, table, maps, onChange }: {
   const theirPortraits = usePortraits(game.id, theirTable.live, true)
   const seen = asPlayer ? { game: asPlayerSees(game), table: theirTable, portraits: theirPortraits } : { game, table, portraits }
   const seenFight = seen.table.live?.fight
-  // What everyone holds (VTTER-264): beside the stage on a computer, without your own, which is along the bottom; all of it in
-  // the Table panel on a small screen, where an open panel hides the bottom.
+  // What everyone holds (VTTER-264): beside the stage on a computer, without your own, which is along the bottom; on
+  // the rows of the Table panel on a small screen, where an open panel hides the bottom.
   const small = layoutOf(useMedia(PHONE), useMedia(SHORT)) !== 'wide'
   const [othersOn, setOthersOn] = useOthers(small)
   const rows = rowsOf(seen.game, seen.table.live).filter(r => small || !r.own)
@@ -298,13 +296,14 @@ export function PlayView({ game, table, maps, onChange }: {
       onCancel: () => setToPlace(null),
     }
     : null
+  const toRow = (goTo: GoTo, fighters: string[]) => goTo('table', rowFor(tableRows(seen.game, seen.table.live), fighters))
   const others = (goTo: GoTo) => <Others rows={rows} fight={seenFight} onOpen={id => { setWho(id); goTo('sheet') }} />
   const seenPrompts = asPlayer ? (status === 'running' ? theirTable.live?.prompts ?? [] : []) : prompts
   return (
     <TableScreen
       top={status !== 'running' || seenFight || seenPrompts.length ? goTo => <><PlayBar game={seen.game} table={seen.table} />{seenFight && (
-        <FightBar view={seenFight} live={seen.table.live!} portraits={seen.portraits} picked={pickedToken} onLight={setLit} onRow={id => goTo('table', id)}
-          onTap={small && othersOn ? who => { const row = rowFor(rows, who); if (row) goTo('table', row.key) } : undefined}
+        <FightBar view={seenFight} live={seen.table.live!} portraits={seen.portraits} picked={pickedToken} onLight={setLit} onRow={id => toRow(goTo, [id])}
+          onTap={small && othersOn ? who => toRow(goTo, who) : undefined}
         />
       )}<Prompts prompts={seenPrompts} gm={isGm && !asPlayer} solo={game.solo} /></> : undefined}
       stage={<Stage key={asPlayer ? 'players' : 'own'} {...seen} maps={maps} diceMotion={diceMotion} hand={hand} asPlayer={asPlayer} turn={turn} placing={placing}>
@@ -332,29 +331,12 @@ export function PlayView({ game, table, maps, onChange }: {
           />
         ),
         table: (_, goTo) => (
-          <>
-            {small && rows.length > 0 && (
-              <section className="panel others-panel" aria-labelledby="others-title">
-                <div className="panel-head">
-                  <h2 id="others-title">What everyone holds</h2>
-                  <OthersToggle on={othersOn} onChange={setOthersOn} />
-                </div>
-                {othersOn && others(goTo)}
-              </section>
-            )}
-            <GameSettingLines game={game} />
-            {seen.game.role !== 'gm' && <ScenePeople table={seen.table} portraits={seen.portraits} />}
-            <PartyStrip game={seen.game} table={seen.table} faces={faces} onOpen={id => { setWho(id); goTo('sheet') }} />
-            {seen.game.role !== 'gm' && status === 'running' && seen.table.live && <Allies game={game} view={seen.table.live} />}
-            {(seenFight || status === 'running') && <FightTracker table={seen.table} isGm={seen.game.role === 'gm'} portraits={seen.portraits} />}
-            {seen.game.role !== 'gm' && (
-              <section className="panel" aria-labelledby="adv-title">
-                <h2 id="adv-title">Adventure</h2>
-                <AdventureProgress game={seen.game} table={seen.table} />
-                <AdventureBlock game={seen.game} table={seen.table} mapName={mapName} />
-              </section>
-            )}
-          </>
+          <TablePanel
+            game={seen.game} table={seen.table} faces={faces} portraits={seen.portraits} holds={small && othersOn} mapName={mapName}
+            onOpen={id => { setWho(id); goTo('sheet') }}
+          >
+            {small && rows.length > 0 && <OthersToggle on={othersOn} onChange={setOthersOn} />}
+          </TablePanel>
         ),
         gm: isGm ? () => (
           <GmPanel
