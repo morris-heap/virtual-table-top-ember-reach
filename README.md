@@ -74,6 +74,7 @@ who can carry light into the dark and bring treasure back.
 - **v0.31:** the Ember deck sets turns, face-card combos, chips are personal Heat with bets, Mythic chips and All in,
   damage dice that explode on a gamble, doubled criticals, and two GM styles (rules written, and the
   [combat simulator](tools/combat-sim/README.md) plays them; the [v0.32 playtest packet](playtest/v0.32/README.md) teaches them; `/data` and app to follow).
+- **GM guide v0.13:** a foe's attack reaches Reach unless its stat block says otherwise.
 - **v0.37:** on a hex map, a defeated foe or a dead hero no longer fills its hex.
 - **v0.36:** the GM's starting Dread counts characters, not players.
 - **v0.35:** Dread is real chips that everyone can see, one chip pays for one thing by its colour, and the crew can go all in

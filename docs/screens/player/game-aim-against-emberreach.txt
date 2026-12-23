@@ -1,0 +1,179 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+    - text: Emberreach
+  - navigation "Main":
+    - link "Home":
+      - /url: /
+    - link "Characters":
+      - /url: /characters
+    - link "Adventures":
+      - /url: /adventures
+    - link "Friends":
+      - /url: /friends
+  - heading "Picking who to attack (Emberreach)" [level=1]
+  - link "Game settings":
+    - /url: /games/00000000-0000-4000-8000-000000000013/settings
+  - button "Robin Hart"
+  - group "Turn":
+    - text: "Your move Round 1 · GM style: Storyteller (characters dodge)"
+    - status: Bram Ashguard's turn
+    - list "Turns left this round":
+      - listitem:
+        - 'button "Bram Ashguard: now, Jack of Diamonds"'
+      - listitem:
+        - 'button "Bloatmice 1, Bloatmice 2, Bloatmice 3: next, a face-down card, picked on the map"'
+  - region "Stage":
+    - figure "Foes on every side":
+      - img "Hex map, 30 by 30"
+      - group "Zoom":
+        - button "Zoom in": +
+        - button "Zoom out": −
+        - button "Fit"
+      - group "Against Bloatmice 1":
+        - text: Against Bloatmice 1
+        - button "Attack"
+        - button "All in"
+        - button "Taunt"
+      - group:
+        - text: Tokens (4)
+        - paragraph: Tap a token, on the map or here, to measure from it.
+        - list "Tokens":
+          - listitem:
+            - button "Bram Ashguard (you)"
+            - text: Acting now Reach
+          - listitem:
+            - button "Bloatmice 1" [pressed]
+          - listitem:
+            - button "Bloatmice 2"
+            - text: Near
+          - listitem:
+            - button "Bloatmice 3"
+            - text: Far
+      - text: Foes on every side
+    - button "Others"
+  - group "Sheet":
+    - region "Bram Ashguard's sheet":
+      - heading "Bram Ashguard" [level=2]
+      - button "Full sheet"
+      - button "Roll Might, +4": +4 Might
+      - button "Roll Grace, +1": +1 Grace
+      - button "Roll Wits, +1": +1 Wits
+      - button "Roll Lore, −1": −1 Lore
+      - button "Roll Spirit, +2": +2 Spirit
+      - button "Roll Presence, 0": 0 Presence
+      - text: +5 Dodge +2 Will 2 Speed
+      - button "Lower Bram Ashguard Grit": −
+      - img "Bram Ashguard Grit 21 of 21": 21 / 21
+      - button "Raise Bram Ashguard Grit" [disabled]: +
+      - button "Lower Bram Ashguard Ember": −
+      - img "Bram Ashguard Ember 4 of 4": 4 / 4
+      - button "Raise Bram Ashguard Ember" [disabled]: +
+      - button "Lower Bram Ashguard Wounds" [disabled]: −
+      - img "Bram Ashguard Wounds 0 of 4": 0 / 4
+      - button "Raise Bram Ashguard Wounds": +
+      - group "Bram Ashguard Conditions":
+        - text: No conditions
+        - button "Add to Bram Ashguard Conditions": Add
+      - heading "Attacks" [level=3]
+      - button "Roll Sword, To hit +6, Damage d8 + 4": Sword To hit +6 Damage d8 + 4
+      - heading "Also" [level=3]
+      - button "Bram Ashguard Down": Down
+      - button "Bram Ashguard Stable": Stable
+      - button "Bram Ashguard Oath spent": Oath spent
+      - button "Lower Bram Ashguard Death roll failures" [disabled]: −
+      - img "Bram Ashguard Death roll failures 0": "0"
+      - button "Raise Bram Ashguard Death roll failures": +
+      - button "Lower Bram Ashguard Oathbreaks" [disabled]: −
+      - img "Bram Ashguard Oathbreaks 0": "0"
+      - button "Raise Bram Ashguard Oathbreaks": +
+      - text: Supply die
+      - combobox "Bram Ashguard Supply die":
+        - option "D8" [selected]
+        - option "D6"
+        - option "D4"
+        - option "Out"
+      - text: Left play
+      - combobox "Bram Ashguard Left play":
+        - option "No" [selected]
+        - option "Died"
+        - option "Lost to chaos"
+    - region "Your character":
+      - heading "Your character" [level=2]
+      - text: Bring a character to this Game
+      - combobox "Bring a character to this Game Only you can change this. The rest of the table sees it read-only.":
+        - option "No character"
+        - option "Bram Ashguard — level 1 Stoneborn Anchor" [selected]
+        - option "Vesh Quickcinder — level 1 Wildkin Reachblade"
+      - text: Only you can change this. The rest of the table sees it read-only.
+  - group "Panels":
+    - button "Chat" [expanded]
+    - button "Dice"
+    - button "Table"
+  - group "Chat":
+    - region "Table log":
+      - heading "Table log" [level=2]
+      - log:
+        - list:
+          - listitem:
+            - paragraph: The adventure started
+            - time: Jan 15, 6:00 PM
+          - listitem:
+            - paragraph: "Session 1 started. The GM draws: 1 white. Bram Ashguard drew 1 white, 1 red, 1 blue"
+            - time: Jan 15, 6:00 PM
+          - listitem:
+            - paragraph: The stage changed
+            - time: Jan 15, 6:00 PM
+          - listitem:
+            - paragraph: A fight starts
+            - time: Jan 15, 6:00 PM
+          - listitem:
+            - paragraph: Round 1
+            - time: Jan 15, 6:00 PM
+          - listitem:
+            - paragraph: "Bram Ashguard rolls 8: 9 · A hand draws 1"
+            - time: Jan 15, 6:00 PM
+          - listitem:
+            - paragraph: A hand draws 1
+            - time: Jan 15, 6:00 PM
+          - listitem:
+            - paragraph: J♦ is played
+            - time: Jan 15, 6:00 PM
+          - listitem:
+            - paragraph: Bram Ashguard's turn
+            - time: Jan 15, 6:00 PM
+      - textbox "Message to the table":
+        - /placeholder: Message the table
+      - button "Send" [disabled]
+  - group "Your sleeve": Empty
+  - group "Your chips":
+    - text: Chips 3 / 6 · 6 Heat
+    - 'button "White: 1"'
+    - 'button "Red: 1"'
+    - 'button "Blue: 1"'
+    - 'button "Mythic: 0"'
+  - group "Dread":
+    - text: Dread
+    - 'button "White: 1" [disabled]'
+    - 'button "Red: 0" [disabled]'
+    - 'button "Blue: 0" [disabled]'
+  - group "Your hand":
+    - paragraph: No cards left in your hand.
+  - group "Your moves":
+    - button "End the turn"
+  - group "Bram Ashguard's actions":
+    - button "Attack"
+    - button "Trade action"
+    - button "Dash"
+    - button "Move"
+    - button "Disengage"
+    - button "Hide"
+    - button "Ready"
+    - button "Use item"
+    - button "Creative"
+    - button "All in"
+    - button "Taunt"
+  - group "Bram Ashguard's attacks":
+    - text: In hand
+    - button "Sword · d20 + 6 · d8 + 4" [pressed]
+  - group: Any time

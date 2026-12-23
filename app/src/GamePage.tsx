@@ -33,6 +33,9 @@ import PlaySheet from './PlaySheet.tsx'
 import Prompts from './Prompts.tsx'
 import ScenePeople from './ScenePeople.tsx'
 import FightTracker, { FightBar, FightMoves } from './FightTracker.tsx'
+import { aimedTokens } from './engine/aiming.ts'
+import { pieceRulesOf } from './engine/pieces.ts'
+import { mapAgainst, mapAim, sender, useAim } from './useAim.ts'
 import GmPanel from './GmPanel.tsx'
 import Others, { OthersToggle } from './Others.tsx'
 import GameSettingFields, { GameSettingLines } from './GameSettingFields.tsx'
@@ -235,9 +238,18 @@ export function PlayView({ game, table, maps, onChange }: {
   const acting = seenFight ? tokensOfFighters(seenFight, actingNow(seenFight)).join('\n') : ''
   // The fight's own tokens: it says which of them are out (VTTER-306).
   const fighting = Object.values(seenFight?.tokens ?? {}).join('\n')
-  const turn = useMemo<TurnLights>(() => ({
+  // An action is aimed from the moves along the bottom or on the map (VTTER-240). Everyone sees who the last one was aimed at.
+  const throwsOwn = byHand && diceMotion
+  const aiming = useAim(fight ?? null, held, sender(held, throwsOwn))
+  const live = seen.table.live
+  const aim = asPlayer || !live?.pieces ? undefined : mapAim(fight ?? null, aiming, pieceRulesOf(live.gameSet)?.ranges ?? [], live.pieces)
+  const line = seenFight ? aimedTokens(seenFight).join('\n') : ''
+  const lights = useMemo(() => ({
     acting: acting ? acting.split('\n') : [], fighting: fighting ? fighting.split('\n') : [], lit, onPicked: setPickedToken,
-  }), [acting, fighting, lit, setPickedToken])
+    aimed: line ? line.split('\n') : [],
+  }), [acting, fighting, lit, line, setPickedToken])
+  const facing = asPlayer ? undefined : mapAgainst(fight ?? null, aiming, pickedToken)
+  const turn: TurnLights = { ...lights, ...(aim ? { aim } : {}), ...(facing ? { against: facing } : {}) }
   const others = (goTo: GoTo) => <Others rows={rows} fight={seenFight} onOpen={id => { setWho(id); goTo('sheet') }} />
   const seenPrompts = asPlayer ? (status === 'running' ? theirTable.live?.prompts ?? [] : []) : prompts
   return (
@@ -259,7 +271,7 @@ export function PlayView({ game, table, maps, onChange }: {
         {running && !asPlayer && !hand && !prompt && !calls?.helps.length && <RestPrompt view={running} own={own} busy={table.busy} change={table.change} />}
       </Stage>}
       beside={othersOn && rows.length > 0 ? others : undefined}
-      clearStage={hand?.key ?? (prompt ? `asked ${prompt.n}` : calls?.helps[0] ? `help ${calls.helps[0].n}` : restFor === undefined ? undefined : `rest ${restFor}`)}
+      clearStage={hand?.key ?? (prompt ? `asked ${prompt.n}` : calls?.helps[0] ? `help ${calls.helps[0].n}` : restFor !== undefined ? `rest ${restFor}` : aim?.whole ? `aim ${aiming.action!.action}` : undefined)}
       unread={unread}
       panels={{
         sheet: open => <><PlaySheet game={game} table={table} open={open} who={who} onWho={setWho} faces={faces} running={!!running} byHand={byHand && diceMotion} onRoll={rollCheck} />{running && <SheetRests view={running} own={own} busy={table.busy} change={table.change} />}<MyCharacter game={game} onChange={onChange} /></>,
@@ -308,7 +320,7 @@ export function PlayView({ game, table, maps, onChange }: {
         content: (
           <>
             <Hand view={fight ?? null} table={held} own={own}>{has.tokens && <TokenStacks game={game} table={table} />}{has.pot && <PotStack game={game} table={table} />}</Hand>
-            {fight && <FightMoves view={fight} table={held} byHand={byHand && diceMotion} />}
+            {fight && <FightMoves view={fight} table={held} byHand={throwsOwn} aim={aiming} />}
           </>
         ),
       } : undefined}

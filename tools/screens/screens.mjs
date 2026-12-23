@@ -31,7 +31,9 @@ const STAT = { css: 'button.play-stat', name: 'stat on the sheet' }
 const ADD = { css: '.play-tags button[aria-expanded]', name: 'Add beside what applies' }
 const PREMADE = { css: '.premade summary', name: 'Start from a pre-made character' }
 const TOKENS = { css: '.stage-pieces summary', name: 'Tokens' }
-const TOKEN = { css: '.piece-key li:nth-child(2) .piece-pick', name: 'second token in the list' }
+const ACT = { css: '.fight-turn [aria-label$="actions"] .chip', name: 'first action' }
+const FAR_TOKEN = { css: '.piece-key li:nth-child(4) .piece-pick', name: 'fourth token in the list' }
+const NEAR_TOKEN = { css: '.piece-key li:nth-child(2) .piece-pick', name: 'second token in the list' }
 const PHONE = { width: 390, height: 844 }
 const SIDEWAYS = { width: 844, height: 390 }
 
@@ -112,10 +114,16 @@ export function screens(ids) {
     // A fighter out of play, marked on the map (VTTER-306), and the GM picking who fights from the tokens on it.
     add('game-beaten', 'game', s.beaten, `/games/${s.beaten}`, BOTH)
     add('game-beaten-phone', 'game', s.beaten, `/games/${s.beaten}`, BOTH, { view: PHONE })
-    add('game-beaten-tokens', 'game', s.beaten, `/games/${s.beaten}`, BOTH, { click: ['Zoom in', 'Zoom in', TOKENS, TOKEN] })
+    add('game-beaten-tokens', 'game', s.beaten, `/games/${s.beaten}`, BOTH, { click: ['Zoom in', 'Zoom in', TOKENS, NEAR_TOKEN] })
     add('game-beaten-phone-tokens', 'game', s.beaten, `/games/${s.beaten}`, ['gm'], { view: PHONE, click: [TOKENS] })
     add('game-start-fight', 'game', s.ready, `/games/${s.ready}`, ['gm'], { click: ['GM', 'Fight'] })
     add('game-start-fight-phone', 'game', s.ready, `/games/${s.ready}`, ['gm'], { view: PHONE, click: ['GM', 'Fight'] })
+    // Picking who to attack (VTTER-240): an action being aimed, a token picked first, and one out of range.
+    add('game-aim', 'game', s.aiming, `/games/${s.aiming}`, BOTH, { click: [ACT] })
+    add('game-aim-tokens', 'game', s.aiming, `/games/${s.aiming}`, ['player'], { click: ['Zoom in', ACT, TOKENS] })
+    add('game-aim-against', 'game', s.aiming, `/games/${s.aiming}`, ['player'], { click: [TOKENS, NEAR_TOKEN] })
+    add('game-aim-far', 'game', s.aiming, `/games/${s.aiming}`, ['gm'], { click: [TOKENS, FAR_TOKEN] })
+    add('game-aim-phone', 'game', s.aiming, `/games/${s.aiming}`, ['player'], { view: PHONE, click: [PEEK, ACT] })
     // What everyone holds (VTTER-264): beside the stage on a computer, and from a turn in the turn bar on a phone.
     add('game-in-play-others', 'game', s.play, `/games/${s.play}`, BOTH, { click: [OTHERS] })
     add('game-in-play-phone-others-off', 'game', s.play, `/games/${s.play}`, ['player'], { view: PHONE, click: ['Table', OTHERS] })

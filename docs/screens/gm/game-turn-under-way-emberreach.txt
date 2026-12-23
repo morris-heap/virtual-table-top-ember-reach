@@ -30,6 +30,7 @@
   - region "Stage":
     - combobox "On the stage":
       - option "Nothing"
+      - 'option "Map: Foes on every side"'
       - 'option "Map: The first map" [selected]'
     - figure "The first map":
       - img "Hex map, 30 by 30"

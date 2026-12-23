@@ -12,11 +12,13 @@ import { characterColour, fillsHex, initials, isOut, moves, TONES, outMark, obst
 import { LoadState } from '../Shell.tsx'
 import { portraitSrc } from '../portraitSrc.ts'
 import { useLoad } from '../useLoad.ts'
+import type { Against, MapAim } from '../useAim.ts'
 import { NO_PORTRAITS, type Portraits } from '../usePortraits.ts'
 import MapCanvas, { type HexTint, type MapToken } from './MapCanvas.tsx'
 
 const noop = () => {}
-const NO_LIGHTS = { acting: [] as string[], lit: [] as string[], fighting: [] as string[] }
+const NONE: string[] = []
+const NO_LIGHTS = { acting: NONE, lit: NONE, fighting: NONE, aimed: NONE, aim: undefined, against: undefined }
 
 type Piece = NonNullable<LiveView['pieces']>[number]
 
@@ -40,6 +42,12 @@ export interface TurnLights {
   lit: string[]
   /** The tokens of a fight's fighters: the fight says which of them are out, not the GM's hand (VTTER-306). */
   fighting?: string[]
+  /** The last action's line: the token it comes from, then those it was aimed at (VTTER-240). */
+  aimed?: string[]
+  /** The action being aimed, which taps on the map finish. */
+  aim?: MapAim
+  /** What you can do to the fighter whose token is picked. */
+  against?: Against
   /** The token someone picked here, or null. */
   onPicked: (token: string | null) => void
 }
@@ -112,7 +120,7 @@ function Board({ doc, paint, gm, pieces = [], change, busy, portraits, turn }: {
     onPicked?.(pickedId)
     return () => onPicked?.(null)
   }, [pickedId, onPicked])
-  const { acting, lit, fighting = [] } = turn ?? NO_LIGHTS
+  const { acting, lit, fighting = NONE, aimed = NONE, aim, against } = turn ?? NO_LIGHTS
   const out = (p: Piece) => rules !== null && isOut(rules, p)
   const news = useOutNews(pieces, out, (rules && outMark(rules)?.label) ?? '')
   const from = selected?.at ?? null
@@ -125,6 +133,10 @@ function Board({ doc, paint, gm, pieces = [], change, busy, portraits, turn }: {
     if (from === null || !selected || selected.speed === undefined || rules?.movement !== 'hex') return null
     return moves(rules, doc, from, selected.speed, obstacles(rules, pieces, selected))
   }, [doc, from, selected, rules, pieces])
+  const aimTints = aim && [
+    ...aim.reach.filter(hex => !aim.cells.includes(hex)).map(hex => ({ hex, alpha: 0.16, reach: false })),
+    ...aim.cells.map(hex => ({ hex, alpha: 0.42, reach: true })),
+  ]
   const tints = useMemo(() => {
     if (from === null || !rules) return undefined
     const out: HexTint[] = []
@@ -143,11 +155,23 @@ function Board({ doc, paint, gm, pieces = [], change, busy, portraits, turn }: {
     picture: pictures[portraits.pieces[p.id] ?? ''], note: p.tags?.join(', '),
     acting: acting.includes(p.id), lit: lit.includes(p.id), out: rules !== null && isOut(rules, p),
   })), [pieces, colourOf, pictures, portraits.pieces, acting, lit, rules])
+  const aimMarks = aim?.marks
+  const shownTokens = useMemo(() => (aimMarks ? tokens.map(t => (aimMarks[t.id] ? { ...t, aim: aimMarks[t.id] } : t)) : tokens), [tokens, aimMarks])
 
   const send = (c: LiveChange) => { setNotice(''); void change?.(c) }
 
+  /** A tap while an action is being aimed: it never moves anyone. */
+  function aimAt(hex: number, by: MapAim) {
+    if (by.placing) return by.onHex(hex)
+    // Where tokens share a hex, the first that can still be picked.
+    const order = ['in', 'unknown', 'picked', 'far']
+    const [best] = pieces.filter(p => p.at === hex && by.marks[p.id]).sort((a, b) => order.indexOf(by.marks[a.id]!) - order.indexOf(by.marks[b.id]!))
+    by.onToken(best?.id ?? null)
+  }
+
   function pick(hex: number) {
     setNotice('')
+    if (aim) return aimAt(hex, aim)
     const here = pieces.filter(p => p.at === hex)
     // A tap on a free hex moves the selected token; a tap on a token picks it, where two can't share a hex. One that is out
     // may leave its hex free: a tap there is a Move if one reaches it, and otherwise picks the token.
@@ -172,12 +196,29 @@ function Board({ doc, paint, gm, pieces = [], change, busy, portraits, turn }: {
 
   return (
     <>
-      <MapCanvas map={doc} mapId={doc.id} showGrid={selected !== undefined} paint={paint} selectedId={null} edgeTarget={false}
-        tool="select" onStroke={noop} onStrokeEnd={noop} onPick={pick} tokens={tokens} tints={tints} />
-      {(notice || selected) && (
+      <MapCanvas map={doc} mapId={doc.id} showGrid={selected !== undefined || aim !== undefined} paint={paint} selectedId={null} edgeTarget={false}
+        tool="select" onStroke={noop} onStrokeEnd={noop} onPick={pick} tokens={shownTokens} tints={aimTints ?? tints} aimed={aimed} />
+      {aim ? (
+        <div className="notice stage-notice stage-aim">
+          <span role="status">{aim.says}</span>
+          {aim.go && <button type="button" className="btn" disabled={busy} onClick={aim.go}>Go</button>}
+          <button type="button" className="btn ghost" onClick={aim.cancel}>Cancel</button>
+        </div>
+      ) : !(selected && against) && (notice || selected) && (
         <p className="notice stage-notice" role="status">
           {notice || (selected?.canMove ? `Tap a hex to move ${selected.name}.` : `Measuring from ${selected?.name}.`)}
         </p>
+      )}
+      {!aim && selected && against && (
+        <div className="notice stage-notice stage-aim against" role="group" aria-label={`Against ${against.name}`}>
+          <span>Against {against.name}</span>
+          {against.options.map(o => (
+            <button key={o.key} type="button" className="chip" disabled={busy || o.why !== undefined} onClick={o.choose}>
+              {o.label}{o.why !== undefined && <span> · {o.why}</span>}
+            </button>
+          ))}
+          {(notice || selected.canMove) && <span role="status">{notice || `Tap a hex to move ${selected.name}.`}</span>}
+        </div>
       )}
       <div className="sr-only" aria-live="polite">{news}</div>
       {pieces.length > 0 && (
@@ -192,15 +233,21 @@ function Board({ doc, paint, gm, pieces = [], change, busy, portraits, turn }: {
           <ul className="piece-key" aria-label="Tokens">
             {pieces.map(p => (
               <li key={p.id} className={[lit.includes(p.id) && 'lit', out(p) && 'out'].filter(Boolean).join(' ') || undefined}>
-                <button type="button" className="piece-pick" aria-pressed={p.id === selectedId} onClick={() => { setNotice(''); setSelected(p.id === selectedId ? null : p.id) }}>
+                <button type="button" className="piece-pick" aria-pressed={p.id === selectedId} onClick={() => {
+                  if (aim) return p.at === null ? aim.onToken(p.id) : aim.placing ? aim.onHex(p.at) : aim.onToken(p.id)
+                  setNotice('')
+                  setSelected(p.id === selectedId ? null : p.id)
+                }}>
                   {p.kind === 'entity'
                     ? <CastFace name={p.name} url={portraits.pieces[p.id]} tone={p.tone} onStale={portraits.stale} />
                     : <span className="piece-chip" style={{ background: colourOf(p) }} aria-hidden="true">{initials(p.name)}</span>}
                   {p.name}{p.mine && ' (you)'}
                 </button>
                 {acting.includes(p.id) && <span className="map-tag">Acting now</span>}
+                {aim?.marks[p.id] && <span className="map-tag">{aim.why[p.id] ?? { in: 'In range', picked: 'Picked', unknown: 'Range not known', far: 'Out of range' }[aim.marks[p.id]!]}</span>}
+                {!aim && aimed.indexOf(p.id) > 0 && <span className="map-tag">Aimed at by {nameOf(aimed[0]!)}</span>}
                 {p.at === null && <span className="muted">not placed</span>}
-                {rules && selected && p.id !== selected.id && from !== null && p.at !== null && (
+                {rules && !aim && selected && p.id !== selected.id && from !== null && p.at !== null && (
                   <span className="muted">{rangeText(p.at)}</span>
                 )}
                 {p.tags?.map(t => <span key={t} className="map-tag">{t}</span>)}

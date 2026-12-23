@@ -94,7 +94,7 @@ export function attackRows(engine: Engine, state: BattleState, entity: string, t
     const base = rule.swap?.find((s) => s.row === matched && reckon(engine, state, openSpace, entity, s.when) === true)?.to ?? matched
     const trial = { ...state, entities: state.entities.map((e) => (e.id === entity ? { ...e, values: { ...e.values, [rule.held]: base } } : e)) }
     const gives = (formula: string): Value => reckon(engine, trial, openSpace, entity, formula)
-    const row: Record<string, unknown> = { ...rowOf(engine, arms, base) }
+    const row: Record<string, unknown> = { ...rowOf(engine, arms, base), ...(known === undefined ? rule.unmatched : {}) }
     const warnings: string[] = []
     const differs = (label: string, says: string, rules: string) => warnings.push(`${label}: the sheet says ${says} and the rules give ${rules}. The sheet's is rolled.`)
     const unread = (label: string, says: unknown, rules: string) => warnings.push(`${label}: "${String(says)}" can't be read, so ${rules} is rolled, as the rules give.`)

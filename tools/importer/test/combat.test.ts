@@ -124,6 +124,7 @@ describe('checkCombat', () => {
     ['a To hit of several dice', ({ attacks }) => { attacks.hit.die = '2d10' }, /hit\.die: is one die/],
     ['a number that goes nowhere', ({ attacks }) => { attacks.deals.into = 'ouch' }, /deals\.into/],
     ['an action the version hasn\'t got', ({ attacks }) => { attacks.action = 'flee' }, /no action "flee"/],
+    ['a value for an unknown attack that its rows haven\'t got', ({ attacks }) => { Object.assign(attacks, { unmatched: { luck: 1 } }) }, /unmatched\.luck/],
     ['a practice target the foe hasn\'t got', ({ practice }) => { practice.target.value = 'luck' }, /practice\.target\.value/],
     ['a made-up foe with a value it can\'t have', ({ practice }) => { Object.assign(practice.dummy, { luck: 1 }) }, /practice\.dummy\.luck/],
     ['a value to put right that isn\'t there', (_, g) => { Object.assign(g.combat, { correct: { drone: [{ value: 'luck', of: 'hull', label: 'Luck' }] } }) }, /correct/],
@@ -131,14 +132,56 @@ describe('checkCombat', () => {
     expect(problems((g) => change(withAttacks(g), g)).join('\n')).toMatch(found)
   })
 
+  /** How far actions go (VTTER-240), against the ranges of this made-up GameSet's own map. */
+  const withAims = (g: Made) => {
+    const options = ['close', 'long', 'nobody-knows']
+    Object.assign(g.version, { map: { pieces: { ranges: [{ id: 'close', label: 'Close', max: 1 }, { id: 'long', label: 'Long', max: 4 }] } } })
+    Object.assign(g.version.tables, { tools: { properties: { goes: { type: 'string', options } }, rows: { hook: {} } } })
+    Object.assign(g.version.tables.crew.properties, {
+      tool: { type: 'reference', table: 'tools' }, reach: { type: 'formula', value: "if(broken, 'close', tool.goes)" },
+    })
+    Object.assign(g.version.tables.drone.properties, { sting: { type: 'string', options } })
+    Object.assign(g.version.actions, { flood: { many: {} } })
+    const aims = { unknown: 'nobody-knows', actions: { rally: { reach: 'reach' }, scuttle: { reach: 'sting' }, flood: { reach: "'long'", shape: 'burst', hexes: 1 } } as Record<string, object> }
+    Object.assign(g.combat, { aims })
+    const sting = { field: 'sting', match: [{ id: 'long', examples: 'dart' }], default: 'close' }
+    Object.assign(g.combat.foes.fields, { sting })
+    return { aims, sting }
+  }
+
+  it('takes how far each action goes, by the map\'s own ranges', () => {
+    expect(problems((g) => { withAims(g) })).toEqual([])
+  })
+
+  it.each<[string, (a: ReturnType<typeof withAims>, g: Made) => void, RegExp]>([
+    ['a range the map hasn\'t got', ({ aims }) => { aims.actions.rally = { reach: "'orbit'" } }, /rally\.reach: "orbit" is no range/],
+    ['a range only one branch gives', ({ aims }) => { aims.actions.rally = { reach: "if(broken, 'close', 'orbit')" } }, /"orbit" is no range/],
+    ['a property that can hold something else', (_, g) => { Object.assign(g.version.tables, { tools: { properties: { goes: { type: 'string', options: ['close', 'orbit'] } }, rows: { hook: {} } } }) }, /"orbit" is no range/],
+    ['a word for not knowing that isn\'t said', ({ aims }) => { delete (aims as { unknown?: string }).unknown }, /"nobody-knows" is no range/],
+    ['a property that could hold anything', (_, g) => { Object.assign(g.version.tables.drone.properties, { sting: { type: 'string' } }) }, /lists its options/],
+    ['a reach that is a number', ({ aims }) => { aims.actions.rally = { reach: 'nerve + 1' } }, /gives a range by its id/],
+    ['a reach nobody has', ({ aims }) => { aims.actions.rally = { reach: 'luck' } }, /reads what neither crew nor drone has/],
+    ['a reach that is no formula', ({ aims }) => { aims.actions.rally = { reach: 'if(' } }, /rally\.reach/],
+    ['an action the version hasn\'t got', ({ aims }) => { aims.actions.flee = {} }, /no action "flee"/],
+    ['an unknown shape', ({ aims }) => { aims.actions.flood = { reach: "'long'", shape: 'cone' } }, /shape: is one of/],
+    ['a burst with no size', ({ aims }) => { aims.actions.flood = { reach: "'long'", shape: 'burst' } }, /hexes: is a burst's size/],
+    ['a line with no length', ({ aims }) => { aims.actions.flood = { shape: 'line' } }, /how far the line runs/],
+    ['an area for an action with one target', ({ aims }) => { aims.actions.rally = { reach: 'reach', shape: 'around' } }, /many targets/],
+    ['a match on no option of the property', ({ sting }) => { sting.match = [{ id: 'orbit', examples: 'dart' }] }, /match: "orbit" is no option/],
+    ['a default that is no option of the property', ({ sting }) => { sting.default = 'orbit' }, /default: "orbit" is no option/],
+  ])('refuses %s', (_name, change, found) => {
+    expect(problems((g) => change(withAims(g), g)).join('\n')).toMatch(found)
+  })
+
   it('passes every shipped GameSet that has fights', () => {
     const sets = (fights as { gameSets: Record<string, { combat: unknown; version: unknown }> }).gameSets
-    const all = shipped.gameSets as Record<string, { character?: { live?: { properties?: { id: string }[] }; table?: { properties?: { id: string }[] } } }>
+    const all = shipped.gameSets as Record<string, { map?: unknown; character?: { live?: { properties?: { id: string }[] }; table?: { properties?: { id: string }[] } } }>
     for (const [id, fight] of Object.entries(sets)) {
       const character = all[id]?.character
       const live = { character: (character?.live?.properties ?? []).map((p) => p.id), table: (character?.table?.properties ?? []).map((p) => p.id) }
       const found: string[] = []
-      checkCombat(fight.combat, { version: fight.version, live }, (at, message) => found.push(`${at}: ${message}`))
+      // The page has the map section beside the fight's file, not in it.
+      checkCombat(fight.combat, { version: { ...fight.version as object, map: all[id]?.map }, live }, (at, message) => found.push(`${at}: ${message}`))
       expect(found, id).toEqual([])
     }
   })

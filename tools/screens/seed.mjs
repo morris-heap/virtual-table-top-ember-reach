@@ -104,6 +104,8 @@ const { gameSets } = await load('app/src/engine/gameSets.ts')
 const { generateMap } = await load('app/src/engine/mapGen.ts')
 const { liveDefinition } = await load('api/src/live-props.ts')
 const { newMap } = await load('app/src/engine/mapModel.ts')
+const { distance, hexCount } = await load('app/src/engine/hex.ts')
+const { closedHexes, pieceRulesOf } = await load('app/src/engine/pieces.ts')
 const shipped = data('gamesets/shipped.json').gameSets
 const builtIns = data('gamesets/built-ins.json').adventures
 const defaultSet = data('map.json').defaultGameSet
@@ -128,6 +130,31 @@ for (const [index, set] of gameSets().entries()) {
     }
     out.layers = map.objects.some(o => o.on)
     await make(out, 'map', id => send('gm', 'PUT', `/maps/${id}`, map))
+    // And one with foes alike near the start, one of them farther off, for picking who to attack (VTTER-240).
+    if (set.id === defaultSet && foe && type && start !== undefined) last.push(async () => {
+      const closed = closedHexes(pieceRulesOf(set.id), map)
+      const floor = Array.from({ length: hexCount(map) }, (_, h) => h).filter(h => !closed.has(h))
+      const away = n => floor.filter(h => distance(map, start, h) === n)
+      const hexes = [away(1)[0], away(1).at(-1), away(4)[0]].filter(h => h !== undefined)
+      const objects = [...map.objects.filter(o => o.id !== 'screens-foe'), ...hexes.map((h, i) => ({ id: `screens-foe-${i}`, kind: 'entity', type: type.id, name: '', at: [h, 1], ref: { [type.ref.field]: foe.id } }))]
+      await make(out, 'aimMap', id => send('gm', 'PUT', `/maps/${id}`, { ...map, name: 'Foes on every side', objects }))
+      if (!out.aimMap || !out.adventure) return
+      await make(out, 'aiming', async id => {
+        await out.newGame(id, 'Picking who to attack', false)
+        const live = `/games/${id}/live`
+        let now = await begin(live, 'arrival')
+        const change = async (who, body) => { now = await send(who, 'POST', live, { rev: now.rev, ...body }) }
+        await change('gm', { stage: { sceneId: 'arrival', mapId: out.aimMap } })
+        await change('gm', { show: { pieces: now.pieces.filter(p => p.shown === false && !p.concealed).map(p => p.id), shown: true } })
+        await change('gm', { fight: { do: 'start', foes: [], tokens: now.fightSetup.tokens.map(t => t.id), setup: {} } })
+        // Cards are played until it is the turn of the player's character.
+        for (let n = 0; n < 40 && now.fight.active !== characters.player[0]; n++) {
+          const { can } = now.fight
+          await change('gm', { fight: can.draw.length ? { do: 'draw', hand: can.draw[0] } : can.begin.length ? { do: 'begin', entity: can.begin[0] }
+            : can.endTurn ? { do: 'endTurn' } : can.finish ? { do: 'finish' } : can.play.length ? { do: 'play', hand: can.play[0].hand, card: can.play[0].card } : { do: 'endRound' } })
+        }
+      })
+    })
   }
   if (!shipped[set.id]?.adventure) continue
 
@@ -173,6 +200,7 @@ for (const [index, set] of gameSets().entries()) {
     // A character doesn't name its GameSet yet, so each one is the default GameSet's (VTTER-143).
     if (set.id === defaultSet) await send('player', 'PUT', `/games/${id}/character`, { characterId: characters.player[0] })
   }
+  out.newGame = game
   await make(out, 'game', id => game(id, 'New Game', true))
   await make(out, 'play', async id => {
     await game(id, 'Game in play', false)

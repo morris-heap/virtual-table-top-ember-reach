@@ -117,7 +117,7 @@ then it's yours to award again.
 
 **Terrain:** a **Difficult** zone costs 2 zones of Speed to enter. An **Impassable** one can't be entered.
 
-**Hex map:** one creature a hex. Reach next hex, Near 2, Far 3–4, Extreme 5–7. Pass through allies, not foes; a
+**Hex map:** one creature a hex. Reach next hex, Near 2, Far 3–4, Extreme 5–7. A foe's attack reaches Reach unless its block says *(Near)*, *(Far)* or a ranged weapon. Pass through allies, not foes; a
 defeated foe's hex is free. A zone effect covers a hex and the six around it.
 
 ## Ruling on a Spark

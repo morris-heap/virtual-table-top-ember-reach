@@ -4,8 +4,9 @@
 // field by field for what they may see. Pure, with an injected RNG. Nothing here names any one game.
 
 import type { CombatDef, FieldRule } from '../../../../tools/importer/src/gameset/combat.ts'
+import { type Extent, covered, type Field, needsHex, type Shape, standing, within } from '../reach.ts'
 import { attackRows, type AttackLine, matchRow, textOf, armsTable } from './attacks.ts'
-import { act, correctValue, newBattle, offers, read, resume, setCondition, setValue, type Placement } from './battle.ts'
+import { act, correctValue, newBattle, type Offer, offers, read, reckon, resume, setCondition, setValue, type Placement } from './battle.ts'
 import {
   beginBonus, beginMember, cardView, drawHand, endMember, endRound, extraTurn, finishCard, holdCard, isJoker, pairs,
   passCard, playable, playCard, playCombo, startCards, useJoker as playJoker, type ComboCard,
@@ -22,7 +23,7 @@ export type { AttackLine, CombatDef }
 export type LiveValue = number | boolean | string | null | string[] | Record<string, number>
 export type Counts = Record<string, number>
 
-/** Zones are narrated, so no rule of a fight reads the map yet. */
+/** No rule of a fight reads the map: how far an action goes is held to it here, before the rules run (VTTER-240). */
 const space = openSpace
 
 /** A GameSet's fight rules and the engine for the version it names. */
@@ -118,6 +119,8 @@ export interface Fight {
   tokens?: Record<string, Record<string, string>>
   /** The maps whose tokens the GM picked as the fight started (VTTER-306): no other token there is joined to a foe. */
   picked?: string[]
+  /** Who the last action was aimed at (VTTER-240), until the turn moves on. */
+  aimed?: { entity: string; targets: string[] }
 }
 
 /** The most log entries a fight keeps: the table log holds the rest of its history. */
@@ -173,7 +176,7 @@ export function fieldValue(engine: Engine, table: string, name: string, rule: Fi
   if (rule.match !== undefined) {
     const decl = declOf(engine, table, name)
     const rows = decl?.table ? engine.tables[decl.table]?.rows ?? {} : {}
-    v = matchRow(rule.match.filter((w) => Object.hasOwn(rows, w.id)), v, rule.skip)
+    v = matchRow(rule.match.filter((w) => Object.hasOwn(rows, w.id) || decl?.options?.includes(w.id)), v, rule.skip)
   }
   if (rule.dice !== undefined) v = readDice(v)[rule.dice]
   if (v === undefined || v === null || v === '') v = rule.default
@@ -502,7 +505,11 @@ export function fightTakesLive(rules: FightRules, fight: Fight, live: { characte
 // --- Requests ---
 
 /** `byHand`: whoever asks throws their own dice for it (VTTER-301), so it stops at each of their rolls. */
-export type ActRequest = { do: 'act'; entity: string; action: string; row?: string; target?: string; targets?: string[]; die?: number; byHand?: true }
+export type ActRequest = {
+  do: 'act'; entity: string; action: string; row?: string; target?: string; targets?: string[]; die?: number; byHand?: true
+  /** The hex picked for an area on the map (VTTER-240): who is in it is worked out here, never taken from the request. */
+  hex?: number
+}
 export type PausableRequest =
   | ActRequest
   | { do: 'begin'; entity: string; byHand?: true }
@@ -606,7 +613,7 @@ const hasThrown = (p: Pending) => p.kind === 'question' && !!p.hand?.rolls.lengt
 function runPausable(engine: Engine, state: BattleState, request: PausableRequest, rng: Rng, answers: Answer[], hand?: ByHand): Outcome {
   switch (request.do) {
     case 'act': {
-      const { do: _do, byHand: _byHand, ...rest } = request
+      const { do: _do, byHand: _byHand, hex: _hex, ...rest } = request
       return act(engine, state, space, rest, rng, answers, hand)
     }
     case 'begin': return beginMember(engine, state, space, request.entity, rng, answers, hand)
@@ -681,6 +688,52 @@ function waitsForTarget(rules: FightRules, fight: Fight, request: ActRequest, vi
   return request.target
 }
 
+/** How far an action goes for whoever takes it, by the GameSet's `aims`, or undefined for one that no distance limits. */
+function aimOf(rules: FightRules, engine: Engine, state: BattleState, field: Field, entity: string, action: string): Extent | undefined {
+  const { aims } = rules.def
+  const rule = aims?.actions[action]
+  if (!rule) return undefined
+  const band = rule.reach === undefined ? undefined : reckon(engine, state, space, entity, rule.reach)
+  const reach = field.ranges.find((b) => b.id === band)
+  const shape: Shape | undefined = rule.shape === 'burst' ? { kind: 'burst', hexes: rule.hexes ?? 0 } : rule.shape && { kind: rule.shape }
+  return { ...(reach ? { reach } : {}), ...(shape ? { shape } : {}) }
+}
+
+/**
+ * Holds an action to how far it reaches on the map, for whoever asks: nobody attacks past that, the GM included. An area's targets
+ * are worked out from where the tokens are. A fighter with no token this member may see is never refused, and is refused no
+ * differently from one that has none, so the answer can't tell of a hidden one.
+ */
+function takeAim(rules: FightRules, fight: Fight, request: ActRequest, field: Field | undefined): ActRequest {
+  const { hex, ...plain } = request
+  const engine = fightEngine(rules, fight)
+  const goes = field && fight.state.entities.some((e) => e.id === request.entity) ? aimOf(rules, engine, fight.state, field, request.entity, request.action) : undefined
+  if (!field || !goes) return plain
+  const from = field.at[request.entity]
+  const named = request.targets ?? (request.target === undefined ? [] : [request.target])
+  if (goes.shape && from !== undefined && (hex !== undefined || !needsHex(goes.shape) || named.some((t) => field.at[t] !== undefined))) {
+    const area = covered(field, goes, from, hex)
+    if ('why' in area) throw new FightError(400, area.why)
+    const offer = offers(engine, fight.state, space, request.entity).find((o) => o.action === request.action && o.row === request.row)
+    if (!offer?.targets) throw new FightError(400, `${request.action} isn't possible now`)
+    const caught = within(field.at, area.cells, offer.targets)
+    const outside = named.find((t) => field.at[t] !== undefined && !caught.includes(t))
+    if (outside !== undefined) throw new FightError(400, `${fight.names[outside] ?? outside} isn't in that area`)
+    // Whoever has no token to go by is in it if they say so.
+    const targets = [...caught, ...named.filter((t) => field.at[t] === undefined)]
+    if (!targets.length) throw new FightError(400, 'Nobody is in that area')
+    return { ...plain, targets }
+  }
+  for (const target of named) {
+    const stands = standing(field, goes.reach, request.entity, target)
+    if (typeof stands === 'object') throw new FightError(400, `${fight.names[target] ?? target}: ${stands.why}`)
+  }
+  return plain
+}
+
+/** The requests that move the turn on, so what the last action was aimed at is over. */
+const MOVES_ON = ['begin', 'play', 'combo', 'bonus', 'endTurn', 'finish', 'extra', 'endRound', 'cancel']
+
 /** Who acts on a card: its holders in play, and any follower of theirs yet to act this round. */
 function cardMembers(fight: Fight, key: string): string[] | undefined {
   const hand = handOf(fight, key)
@@ -698,9 +751,11 @@ const trimLog = (fight: Fight): Fight => {
 
 /**
  * Applies one request for one member. Throws a FightError (403 not theirs, 400 refused, 409 waiting) or the engine's
- * RuleError (400). Dice come from `rng`, never from the request.
+ * RuleError (400). Dice come from `rng`, never from the request. `field` is where the fighters this member may see stand.
  */
-export function applyFight(rules: FightRules, fight: Fight, request: FightRequest, viewer: Viewer, rng: Rng): Fight {
+export function applyFight(rules: FightRules, was: Fight, request: FightRequest, viewer: Viewer, rng: Rng, field?: Field): Fight {
+  const { aimed: _aimed, ...moved } = was
+  const fight: Fight = MOVES_ON.includes(request.do) ? moved : was
   const hand: Hand | undefined = 'byHand' in request && request.byHand ? { id: viewer.id, gm: viewer.gm, thrown: [], rolls: [] } : undefined
   checkAllowed(fight, request, viewer)
   if (request.do === 'act') forbid(viewer.gm || !rules.def.gmActions?.includes(request.action))
@@ -711,9 +766,13 @@ export function applyFight(rules: FightRules, fight: Fight, request: FightReques
   if (s.over && !['cancel', 'answer', 'correct', 'share'].includes(request.do)) throw new FightError(400, 'The fight is over')
   switch (request.do) {
     case 'act': {
-      const target = waitsForTarget(rules, fight, request, viewer)
-      if (target !== undefined) return { ...fight, pending: { kind: 'roll', request, by: viewer.id, target } }
-      return trimLog(pausable(engine, fight, request, viewer.id, rng, [], [], hand))
+      const sent = takeAim(rules, fight, request, field)
+      const targets = sent.targets ?? (sent.target === undefined ? [] : [sent.target])
+      // Only what goes somewhere on a map draws a line there: a chip handed over doesn't.
+      const shows: Fight = targets.length && rules.def.aims?.actions[sent.action] ? { ...fight, aimed: { entity: sent.entity, targets } } : fight
+      const target = waitsForTarget(rules, fight, sent, viewer)
+      if (target !== undefined) return { ...shows, pending: { kind: 'roll', request: sent, by: viewer.id, target } }
+      return trimLog(pausable(engine, shows, sent, viewer.id, rng, [], [], hand))
     }
     case 'begin': case 'condition': case 'set': {
       if (request.do === 'set' && !rules.def.byHand.some((b) => b.game === request.game)) throw new FightError(400, `${request.game} isn't set by hand`)
@@ -799,6 +858,22 @@ export interface RollView {
   secret?: true
 }
 
+/** Something this member can do now. */
+export interface ActionView {
+  entity: string; action: string; label: string; row?: string
+  /** Who it may be aimed at. For an area, everyone it could catch wherever it goes. */
+  targets: string[] | null
+  many: boolean; anyTime: boolean
+  /** With a map up (VTTER-240): how far it goes, by the GameSet's name for it, or null when the app can't tell. */
+  rangeName?: string | null
+  /** Who is too far away, and why. */
+  far?: { id: string; why: string }[]
+  /** Who may be too far or not: the app can't tell. */
+  unsure?: string[]
+  /** An area, for an action whose user has a token on the map, and the id of the band it reaches when the app can tell. */
+  area?: Shape & { reach?: string }
+}
+
 export interface FightView {
   round: number
   over: { winner: string | null; text: string } | null
@@ -816,6 +891,10 @@ export interface FightView {
   active: string | null
   /** The turns left in the round, and who has still to draw (VTTER-262). A sleeved card is never among them. */
   order: TurnOrder
+  /** Who the last action was aimed at (VTTER-240): the map draws a line to each this member sees a token of. */
+  aimed?: { entity: string; targets: string[] }
+  /** The size of the stage map, for working out an area on it. Absent with no map up, or in a game that measures no ranges. */
+  grid?: { width: number; height: number }
   /** Entity → its token on the stage map, for those this member may see. Absent with no map up. */
   tokens?: Record<string, string>
   /** What this member can do now. */
@@ -829,7 +908,7 @@ export interface FightView {
     finish: boolean
     extra: { hand: string; text: string }[]
     endRound: boolean
-    actions: { entity: string; action: string; label: string; row?: string; targets: string[] | null; many: boolean; anyTime: boolean }[]
+    actions: ActionView[]
     pass: { hand: string; card: string; to: string[] }[]
     hold: { hand: string; card: string }[]
     joker: { hand: string; targets: string[] }[]
@@ -885,9 +964,10 @@ const noDice: Rng = () => 0.5
 /**
  * The fight as one member may see it, built field by field. Nobody but its holder gets the face of a sleeved card, not even
  * the GM of a player's (VTTER-264). A player never gets a foe's hand, a foe's
- * values the GameSet marks GM only, a roll's target number or margin, a note on a foe, or anyone else's question.
+ * values the GameSet marks GM only, a roll's target number or margin, a note on a foe, or anyone else's question. `field` is
+ * where the fighters this member may see stand.
  */
-export function fightView(rules: FightRules, fight: Fight, viewer: Viewer): FightView {
+export function fightView(rules: FightRules, fight: Fight, viewer: Viewer, field?: Field): FightView {
   const { def } = rules
   const engine = fightEngine(rules, fight)
   const s = fight.state
@@ -966,7 +1046,7 @@ export function fightView(rules: FightRules, fight: Fight, viewer: Viewer): Figh
         if (!viewer.gm && def.gmActions?.includes(o.action)) continue
         canView.actions.push({
           entity: e.id, action: o.action, label: label(o.action), ...(o.row !== undefined ? { row: o.row } : {}),
-          targets: o.targets, many: action.many !== undefined, anyTime,
+          many: action.many !== undefined, anyTime, ...aimView(rules, engine, s, field, e.id, o),
         })
       }
     }
@@ -1054,7 +1134,8 @@ export function fightView(rules: FightRules, fight: Fight, viewer: Viewer): Figh
     round: s.turn.round,
     over: s.over ? { winner: s.over.winner, text: s.over.winner ? def.labels.won[s.over.winner] ?? label(s.over.winner) : 'Nobody is left standing' } : null,
     sides: def.sides,
-    entities, hands, playing, active: s.turn.active, order: turnOrder(engine, s, space, seen), can: canView, waiting, game,
+    entities, hands, playing, ...(fight.aimed ? { aimed: { entity: fight.aimed.entity, targets: [...fight.aimed.targets] } } : {}),
+    ...(field ? { grid: { width: field.grid.width, height: field.grid.height } } : {}), active: s.turn.active, order: turnOrder(engine, s, space, seen), can: canView, waiting, game,
     byHand: viewer.gm ? def.byHand.map((b) => ({ game: b.game, label: b.label, value: gameValue(b.game) as boolean | string | number | null })) : [],
     conditions: viewer.gm ? Object.keys(engine.conditions).sort() : [],
     correct: !viewer.gm ? [] : s.entities.flatMap((e) => (def.correct?.[e.table] ?? []).map((r) => ({
@@ -1072,6 +1153,27 @@ export function fightView(rules: FightRules, fight: Fight, viewer: Viewer): Figh
     ].slice(-VIEW_ROLLS),
     sleeves: engine.cards?.sleeves ?? 0,
     labels: def.labels,
+  }
+}
+
+/** Who an action may be aimed at from where whoever acts stands, and what the map needs to show it. */
+function aimView(rules: FightRules, engine: Engine, s: BattleState, field: Field | undefined, entity: string, o: Offer):
+  Pick<ActionView, 'targets' | 'rangeName' | 'far' | 'unsure' | 'area'> {
+  const targets = o.targets
+  const goes = field && targets ? aimOf(rules, engine, s, field, entity, o.action) : undefined
+  if (!field || !targets || !goes) return { targets }
+  const rangeName = goes.reach?.label ?? null
+  const from = field.at[entity]
+  const none = targets.filter((t) => field.at[t] === undefined)
+  if (goes.shape && from !== undefined) {
+    return { targets, rangeName, ...(none.length ? { unsure: none } : {}), area: { ...goes.shape, ...(goes.reach ? { reach: goes.reach.id } : {}) } }
+  }
+  const stands = targets.map((id) => ({ id, how: standing(field, goes.reach, entity, id) }))
+  const far = stands.flatMap(({ id, how }) => (typeof how === 'object' ? [{ id, why: how.why }] : []))
+  const unsure = stands.filter(({ how }) => how === 'unknown').map(({ id }) => id)
+  return {
+    targets: targets.filter((t) => !far.some((f) => f.id === t)), rangeName,
+    ...(far.length ? { far } : {}), ...(unsure.length ? { unsure } : {}),
   }
 }
 

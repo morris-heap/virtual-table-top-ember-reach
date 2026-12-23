@@ -4,6 +4,7 @@
 // Shapes are built once per object and culled to the screen, so a 100×100 map stays quick on a phone.
 // One finger paints (or, with Select, pans and taps to pick); two fingers pan and pinch to zoom; a mouse wheel zooms.
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import type { Mark } from '../engine/aiming.ts'
 import { edgeAt, edgeSegment, hexAt, hexCenter, hexCorners, indexOf, type Grid } from '../engine/hex.ts'
 import {
   artKey, artOf, floorGroups, rectRing, shapeParts, boundsOf, bridgeDeck, drawOrder, frameOf, guideOf, openLeaf, portalLength, portalSize, TOKEN_RADIUS, WALL_WIDTH, groundLook, materialLook, pickedLook, variantColor, scatterDecor, snapChain, snapSegment, snapToRings, onWall, type Bridge, type Guide, smoothRing, traceOutline, type Art, type Decor, type Pt, type Ring, type Texture,
@@ -455,17 +456,93 @@ export interface MapToken {
   note?: string
   /** Glows, with a pointer over it: it is taking its turn (VTTER-262). */
   acting?: boolean
+  /** How it stands to the action being aimed (VTTER-240): marked by shape as well as by colour. */
+  aim?: Mark
   /** Ringed with dashes: the turn bar points at it. */
   lit?: boolean
   /** Greyed, with a cross over it: it is out of play (VTTER-306). */
   out?: boolean
 }
 /** A hex washed with the selection colour: how strongly, and whether one Move reaches it. */
+/** The mark on a token an action is being aimed past: a ring for one to pick, a thick one with a dot once picked, a question mark where the range isn't known, and barred where it is too far. */
+function drawAim(ctx: CanvasRenderingContext2D, how: Mark, x: number, y: number, rad: number) {
+  const ring = (colour: string, width: number, dash: number[] = []) => {
+    ctx.beginPath()
+    ctx.arc(x, y, rad + 6, 0, Math.PI * 2)
+    ctx.setLineDash(dash)
+    ctx.strokeStyle = colour
+    ctx.lineWidth = width
+    ctx.stroke()
+    ctx.setLineDash([])
+  }
+  const badge = (fill: string, text: string) => {
+    const [bx, by, r] = [x + rad * 0.8, y - rad * 0.8, Math.max(7, rad * 0.36)]
+    ctx.beginPath()
+    ctx.arc(bx, by, r, 0, Math.PI * 2)
+    ctx.fillStyle = fill
+    ctx.fill()
+    ctx.strokeStyle = '#fff'
+    ctx.lineWidth = 1.5
+    ctx.stroke()
+    ctx.font = `700 ${Math.round(r * 1.4)}px system-ui, sans-serif`
+    ctx.fillStyle = '#fff'
+    ctx.fillText(text, bx, by + 1)
+  }
+  ctx.globalAlpha = 1
+  if (how === 'far') {
+    ctx.fillStyle = 'rgba(29, 35, 48, .6)'
+    ctx.beginPath()
+    ctx.arc(x, y, rad + 2, 0, Math.PI * 2)
+    ctx.fill()
+    badge('#5b6472', '–')
+    return
+  }
+  ring('#1d2330', how === 'picked' ? 8 : 6)
+  ring('#5ee08a', how === 'picked' ? 5 : 3, how === 'unknown' ? [5, 5] : [])
+  if (how === 'unknown') badge('#1d2330', '?')
+  if (how === 'picked') badge('#1a7f5a', '✓')
+}
+
+/** An arrow from the edge of one token to the edge of another, dark-edged so it reads over any ground. */
+function drawArrow(ctx: CanvasRenderingContext2D, a: { x: number; y: number; rad: number }, b: { x: number; y: number; rad: number }) {
+  const far = Math.hypot(b.x - a.x, b.y - a.y)
+  if (far < 1) return
+  const [ux, uy] = [(b.x - a.x) / far, (b.y - a.y) / far]
+  const head = Math.max(9, Math.min(16, b.rad * 0.6))
+  // The target is ringed, and the tip touches the ring. Side by side there is no room between two tokens, so the arrow
+  // starts over the first.
+  const tip = far - b.rad - 9
+  const room = Math.max(tip - a.rad - 3, Math.min(20, far * 0.6))
+  const from = tip - room
+  const at = (along: number, across = 0): [number, number] => [a.x + ux * along - uy * across, a.y + uy * along + ux * across]
+  ctx.globalAlpha = 1
+  ctx.lineCap = 'round'
+  ctx.lineJoin = 'round'
+  for (const [colour, width] of [['#1d2330', 7], ['#ff8a5c', 3.5]] as const) {
+    ctx.strokeStyle = colour
+    ctx.lineWidth = width
+    ctx.beginPath()
+    ctx.moveTo(...at(from))
+    ctx.lineTo(...at(tip))
+    ctx.moveTo(...at(tip - head, head * 0.7))
+    ctx.lineTo(...at(tip))
+    ctx.lineTo(...at(tip - head, -head * 0.7))
+    ctx.stroke()
+    ctx.beginPath()
+    ctx.arc(b.x, b.y, b.rad + 5, 0, Math.PI * 2)
+    ctx.stroke()
+  }
+  ctx.lineCap = 'butt'
+  ctx.lineJoin = 'miter'
+}
+
 export interface HexTint { hex: number; alpha: number; reach: boolean }
 
 interface Props {
   tokens?: MapToken[]
   tints?: HexTint[]
+  /** Tokens an arrow is drawn between: from the first to each of the rest (VTTER-240). */
+  aimed?: readonly string[]
   map: Pick<MapDoc, 'width' | 'height' | 'objects'> & Partial<Pick<MapDoc, 'gameSet'>>
   /** Seeds the outlines' noise and the decoration, so every map looks its own way and always the same way. */
   mapId: string
@@ -502,7 +579,7 @@ function css(el: Element, name: string, fallback: string) {
   return getComputedStyle(el).getPropertyValue(name).trim() || fallback
 }
 
-export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, selectedShape = null, edgeTarget, tool, onStroke, onStrokeEnd, onPick, onShape, tokens, tints }: Props) {
+export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, selectedShape = null, edgeTarget, tool, onStroke, onStrokeEnd, onPick, onShape, tokens, tints, aimed }: Props) {
   const wrap = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const [box, setBox] = useState({ width: 600, height: 420 })
@@ -1030,6 +1107,7 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, sel
       const shared = new Map<number, number>()
       for (const t of tokens ?? []) shared.set(t.hex, (shared.get(t.hex) ?? 0) + 1)
       const placed = new Map<number, number>()
+      const spots = new Map<string, { x: number; y: number; rad: number }>()
       ctx.textAlign = 'center'
       ctx.textBaseline = 'middle'
       // Those that are out lie under whoever stands there now.
@@ -1043,6 +1121,7 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, sel
         const x = c.x + view.x + Math.cos(turn) * away
         const y = c.y + view.y + Math.sin(turn) * away
         const rad = Math.max(5, s * (n > 1 ? 0.44 : 0.62))
+        spots.set(t.id, { x, y, rad })
         const shape = () => { ctx.beginPath(); if (t.square) ctx.rect(x - rad * 0.86, y - rad * 0.86, rad * 1.72, rad * 1.72); else ctx.arc(x, y, rad, 0, Math.PI * 2) }
         if (t.acting) {
           // A halo behind it, and below a pointer over it, so it stands out by shape as well as by colour.
@@ -1134,6 +1213,7 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, sel
           }
           ctx.lineCap = 'butt'
         }
+        if (t.aim) drawAim(ctx, t.aim, x, y, rad)
         if (t.note) {
           // On a plate of its own, so it reads over any ground and over a portrait.
           ctx.font = '600 11px system-ui, sans-serif'
@@ -1143,6 +1223,11 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, sel
           ctx.fillStyle = '#fff'
           ctx.fillText(t.note, x, y + rad * 0.55 + 8.5)
         }
+      }
+      const start = spots.get(aimed?.[0] ?? '')
+      for (const id of start ? aimed!.slice(1) : []) {
+        const end = spots.get(id)
+        if (end) drawArrow(ctx, start!, end)
       }
       ctx.restore()
     }
@@ -1216,7 +1301,7 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, sel
       for (const p of draft.pts ?? []) { const [x, y] = toScreen(p); ctx.fillRect(x - 3, y - 3, 6, 6) }
       ctx.restore()
     }
-  }, [map, paint, view, box, selectedId, edgeTarget, order, gmShape, gridAlpha, mapId, draft, selectedObj, editing, tool, tokens, tints])
+  }, [map, paint, view, box, selectedId, edgeTarget, order, gmShape, gridAlpha, mapId, draft, selectedObj, editing, tool, tokens, tints, aimed])
 
   // Pointers: one paints or pans, two pinch.
   const pointers = useRef(new Map<number, { x: number; y: number }>())

@@ -2,7 +2,7 @@
 // A phone sends several pointer moves before React renders; the pinch must still zoom the right way when they
 // are handled together, which is what went wrong before (the zoom factor was read after later moves changed it).
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { newMap } from '../engine/mapModel.ts'
 import { paintOf } from '../engine/mapView.ts'
 import MapCanvas from './MapCanvas.tsx'
@@ -60,5 +60,37 @@ describe('pinch zoom on the map', () => {
     const before = zoom(c)
     pinch(c, 50, 100)
     expect(zoom(c) / before).toBeCloseTo(2, 1)
+  })
+})
+
+describe('the arrow to whoever an action was aimed at (VTTER-240)', () => {
+  /** The rings drawn: jsdom has no canvas, so this one notes each arc and does nothing else. */
+  function arcs(aimed?: string[]) {
+    const drawn: string[] = []
+    const none = () => ({ addColorStop: () => {}, width: 0, setTransform: () => {} })
+    const ctx: Record<string, unknown> = new Proxy({}, {
+      get: (own: Record<string, unknown>, key: string) => own[key] ?? (key === 'arc' ? (x: number, y: number) => drawn.push(`${x},${y}`) : none),
+    })
+    const was = HTMLCanvasElement.prototype.getContext
+    vi.stubGlobal('Path2D', class { constructor() { return new Proxy(this, { get: () => () => {} }) } })
+    HTMLCanvasElement.prototype.getContext = (() => ctx) as unknown as HTMLCanvasElement['getContext']
+    try {
+      const map = newMap('Aim', 'small')
+      const token = (id: string, hex: number) => ({ id, hex, label: id, colour: '#123', square: true })
+      render(<MapCanvas map={map} mapId="m1" showGrid={false} paint={paintOf(map)} selectedId={null} edgeTarget={false} tool="select"
+        onStroke={() => {}} onStrokeEnd={() => {}} onPick={() => {}} tokens={[token('a', 0), token('b', 3)]} aimed={aimed} />)
+    } finally {
+      HTMLCanvasElement.prototype.getContext = was
+      vi.unstubAllGlobals()
+      cleanup()
+    }
+    return drawn
+  }
+
+  it('rings the target, and nothing when either end is not on the map', () => {
+    const plain = arcs().length
+    expect(arcs(['a', 'b']).length).toBeGreaterThan(plain)
+    expect(arcs(['a', 'hidden']).length).toBe(plain)
+    expect(arcs(['hidden', 'b']).length).toBe(plain)
   })
 })

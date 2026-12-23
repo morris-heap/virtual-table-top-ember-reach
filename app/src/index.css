@@ -854,6 +854,8 @@ button.play-row[aria-expanded="true"] { background: var(--accent-soft); }
 .people li { display: grid; justify-items: center; align-content: start; gap: 6px; max-width: 9rem; text-align: center; }
 
 /* The fight tracker (VTTER-36). */
+.fight-aim { display: grid; gap: 6px; }
+.fight-aim p { margin: 0; }
 .fight-buttons { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .fight { display: grid; gap: 12px; }
 .fight-status { margin: 0; }
@@ -1068,6 +1070,8 @@ main.table .account { flex-wrap: nowrap; }
 .stage-image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .stage-slides { position: absolute; z-index: 1; bottom: 8px; left: 50%; transform: translateX(-50%); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 10px; width: max-content; max-width: calc(100% - 16px); padding: 6px 12px; background: var(--panel); border: 1px solid var(--border); border-radius: 14px; }
 .stage-notice { position: absolute; z-index: 1; top: 60px; left: 8px; max-width: calc(100% - 16px); padding: 6px 12px; pointer-events: none; }
+.stage-aim { z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.stage-aim button { pointer-events: auto; }
 .stage-error { position: absolute; z-index: 3; top: 60px; left: 8px; right: 8px; }
 .stage-dice { position: absolute; z-index: 2; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 /* Dice in your hand (VTTER-301): the stage is the table you throw them on, until you let go. */

@@ -73,8 +73,8 @@ Machine-readable game numbers used by the app and API (`core.json`, `character.j
   attack waits for its target's player, which actions are the GM's alone (`gmActions`), what can be used `once` an adventure, what the tracker shows, how a card is said and drawn (`labels.cards`), and the names and colours of dice that stand out (`labels.dice`, for a roll step's `look`). `shipped.mjs` puts it, with its version's rules, into
   `data/gamesets/fights.json`, which the API imports, and the app only as a lazy chunk for the sheet's practice roll. VTTER-89 added three parts:
   `characters.attacks` (how each attack written on a sheet becomes a weapon row; the sheet's numbers win, with a warning), `correct` (values
-  the GM may put right) and `practice` (the roll a player tries from the sheet). `npm run gameset -- check` checks it. A GameSet without one
-  has no fights.
+  the GM may put right) and `practice` (the roll a player tries from the sheet). `npm run gameset -- check` checks it. **`aims`** (VTTER-240) says how
+  far each action goes and the area it covers. An action left out is never held to a range. A GameSet without `combat.json` has no fights.
 - **`library.json`** (VTTER-252) is the ready-made foes and NPCs the adventure editor offers, read by `app/src/engine/library.ts`.
   **`migrations.json`** is what saved characters, foes and map references read as after a rename, applied by `api/src/migrate.ts`
   on every read and save. When a catalogue name or text changes, add the old one there, not in code.
