@@ -173,8 +173,17 @@ describe('who may do it, and who learns of it', () => {
       expect(live.body).not.toHaveProperty('sceneEnded')
       expect(live.body).not.toHaveProperty('counters')
       expect(live.body.stage).not.toHaveProperty('sceneId')
+      const game = await w.call('GET', `/games/${G1}`, who)
+      expect([live.status, log.status, game.status]).toEqual([200, 200, 200])
+      expect(game.body.adventureContent).toBeNull()
+      // The adventure's own title and summary are for everyone, and a scene may share its title.
+      const { adventureInfo: _public, ...rest } = game.body
+      for (const text of [live.text, log.text, JSON.stringify(rest)]) {
+        // As JSON writes them, so a quote or a new line in one can't hide it.
+        for (const s of scenes) for (const part of [s.title, s.readAloud, s.gmNotes]) expect(text).not.toContain(JSON.stringify(part).slice(1, -1))
+      }
       for (const text of [live.text, log.text]) {
-        for (const s of scenes) for (const part of [s.title, s.id]) expect(text).not.toContain(part)
+        for (const s of scenes) expect(text).not.toContain(s.id)
         for (const part of ['smugglers', secret.readAloud, 'cousin', counter.label, `"${id}"`, GM]) expect(text).not.toContain(part)
       }
     }
