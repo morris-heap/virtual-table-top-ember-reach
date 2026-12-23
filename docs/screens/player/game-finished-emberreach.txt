@@ -18,7 +18,7 @@
   - region "Adventure progress":
     - status: The first adventure is finished. The Game Master chooses what comes next.
   - region "Stage":
-    - paragraph: Nothing is on the stage.
+    - 'img "The Emberreach logo: a flame inside a six-sided frame"'
   - group "Sheet":
     - list "Your live values":
       - listitem:

@@ -24,7 +24,7 @@
     - combobox "On the stage":
       - option "Nothing" [selected]
       - 'option "Map: The first map"'
-    - paragraph: Nothing is on the stage.
+    - 'img "The Emberreach logo: a flame inside a six-sided frame"'
   - group "Sheet":
     - region "Your character":
       - heading "Your character" [level=2]
