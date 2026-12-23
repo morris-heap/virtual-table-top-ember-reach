@@ -111,10 +111,10 @@ export function world({ socketUrl = SOCKET as string | null, status = 'running' 
   let logBroken = false
   let logPage = 50
   const entries = (gm: string, id: string) => logged.get(`${gm}/${id}`) ?? []
-  const append = async (gm: string, id: string, type: LogRecord['type'], from: string, author: string, text: string, gmOnly = false) => {
+  const append = async (gm: string, id: string, type: LogRecord['type'], from: string, author: string, text: string, gmOnly = false, roll?: LogRecord['roll']) => {
     if (logBroken) throw new Error('the log is down')
     const at = new Date(Date.UTC(2026, 11, 19, 12, 0, logSeq++)).toISOString()
-    const record = { id: `${at}#abcdef01`, type, from, author, text, createdAt: at, hidden: false, ...(gmOnly ? { gmOnly: true as const } : {}) }
+    const record = { id: `${at}#abcdef01`, type, from, author, text, createdAt: at, hidden: false, ...(gmOnly ? { gmOnly: true as const } : {}), ...(roll ? { roll: structuredClone(roll) } : {}) }
     logged.set(`${gm}/${id}`, [...entries(gm, id), record])
     return record
   }

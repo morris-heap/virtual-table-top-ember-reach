@@ -2,7 +2,8 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import shipped from '../../data/gamesets/shipped.json'
 import { MAX_PHYSICAL_DICE } from '../../app/src/engine/dicePool.ts'
-import { parseDice, readTableDice, registerTableDice, tableDice, throwDice, throwLine, throwsView } from '../src/free-throws.ts'
+import { parseDice, readTableDice, registerTableDice, tableDice, throwCard, throwDice, throwsView } from '../src/free-throws.ts'
+import { rollLine } from '../src/table-log.ts'
 
 let remove = () => {}
 afterEach(() => remove())
@@ -39,8 +40,8 @@ describe('a throw', () => {
 
   it('is written with its dice and what they add up to', () => {
     const t = throwDice(4, 'x', 'Ana', { d6: 2, d20: 1 }, false, () => 0.5)
-    expect(throwLine(t)).toBe('Ana: free roll, 2d6 + 1d20: 4, 4, 11 = 19')
-    expect(throwLine({ ...t, dice: [{ kind: 'd20', faces: [7] }] })).toBe('Ana: free roll, 1d20: 7')
+    expect(rollLine(throwCard(t))).toBe('Ana: free roll, 2d6 + 1d20: 4, 4, 11 = 19')
+    expect(rollLine(throwCard({ ...t, dice: [{ kind: 'd20', faces: [7] }] }))).toBe('Ana: free roll, 1d20: 7')
   })
 
   it('never says whose id it is, and the GM\'s own goes to the GM alone', () => {

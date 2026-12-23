@@ -54,7 +54,7 @@ export function withChanges(view: LiveView, changes: LiveChange[]): LiveView {
     // So is what a fight change does: it rolls dice and runs the GameSet's rules.
     if ('fight' in c) continue
     // And what dice show.
-    if ('dice' in c) continue
+    if ('dice' in c || 'check' in c) continue
     if ('table' in c) next = { ...next, table: { ...next.table, ...c.table } }
     else if ('stage' in c) {
       // Without a map named, the API picks the scene's own map, so only the scene can be shown before it answers.

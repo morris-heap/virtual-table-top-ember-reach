@@ -1,0 +1,51 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+  - heading "A check at the table (Emberreach)" [level=1]
+  - link "Game settings":
+    - /url: /games/00000000-0000-4000-8000-000000000015/settings
+  - button
+  - region "Stage":
+    - combobox "On the stage":
+      - option "Nothing"
+      - 'option "Map: The first map" [selected]'
+    - figure "The first map":
+      - img "Hex map, 30 by 30"
+      - group "Zoom":
+        - button "Zoom in": +
+        - button "Zoom out": −
+        - button "Fit"
+      - group: Tokens (2)
+      - text: The first map
+  - group "Panels":
+    - button "Sheet"
+    - button "Chat" [expanded]
+    - button "Dice"
+    - button "Table"
+  - group "Chat":
+    - button "Close panel": ×
+    - region "Table log":
+      - heading "Table log" [level=2]
+      - log:
+        - list:
+          - listitem:
+            - paragraph: The adventure started
+            - time: Jan 15, 6:00 PM
+          - listitem:
+            - paragraph: "Session 1 started. The GM draws: 1 blue. Bram Ashguard drew 3 white"
+            - time: Jan 15, 6:00 PM
+          - listitem:
+            - paragraph: Bram Ashguard Notice (Wits + Notice)
+            - paragraph:
+              - 'img "d20: 18"'
+              - text: −
+              - 'img "d4: 1"'
+              - text: Peril + 1 Wits + 1 Notice = 19
+            - paragraph: "Strong success against 12: Notice what is wrong Only you see this line"
+            - time: Jan 15, 6:00 PM
+          - listitem:
+            - paragraph: "Bram Ashguard: Stoke 1"
+            - time: Jan 15, 6:00 PM
+      - textbox "Message to the table":
+        - /placeholder: Message the table
+      - button "Send" [disabled]

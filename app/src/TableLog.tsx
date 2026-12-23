@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type Keyb
 import { gamesApi } from './api/client.ts'
 import type { LogEntry } from './api/types.ts'
 import { canSend, charsLeft, CHAT_LIMITS } from './engine/chat.ts'
+import RollCardBody from './RollCardBody.tsx'
 import { EMPTY_LOG, withEntry, withNewest, withOlder } from './engine/tableLog.ts'
 
 const messageOf = (e: unknown) => (e instanceof Error ? e.message : 'Something went wrong.')
@@ -120,10 +121,10 @@ export default function TableLog({ gameId, isGm, tick, open = true, onUnread }: 
           {log.entries.map(m => (
             <li
               key={m.id}
-              className={`chat-msg ${m.type === 'event' ? 'event' : m.mine ? 'mine' : 'theirs'}${m.hidden ? ' hidden-msg' : ''}`}
+              className={`chat-msg ${m.type === 'event' ? 'event' : m.roll ? 'roll-card' : m.mine ? 'mine' : 'theirs'}${m.hidden ? ' hidden-msg' : ''}`}
             >
               {m.type === 'message' && <span className="chat-who">{m.mine ? 'You' : m.author}</span>}
-              <p className="chat-text">{m.hidden && !m.text ? 'Hidden by the Game Master' : m.text}</p>
+              {m.roll ? <RollCardBody roll={m.roll} /> : <p className="chat-text">{m.hidden && !m.text ? 'Hidden by the Game Master' : m.text}</p>}
               {m.gmOnly && <span className="muted">Only you see this </span>}
               <time dateTime={m.createdAt}>{when(m.createdAt)}</time>
               {isGm && m.type === 'message' && (

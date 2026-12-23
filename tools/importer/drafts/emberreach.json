@@ -1,10 +1,10 @@
 {
   "gameSet": "emberreach",
-  "version": "0.35.7",
+  "version": "0.35.8",
   "notes": [
     {
-      "about": ["section.premade"],
-      "text": "Nine pre-made characters, one for each Calling, are ready to play. Choose one and it is yours to change. Its Spark is written in its notes. No rule has changed."
+      "about": ["section.roller"],
+      "text": "The Game Master can now call for a Test at the table. Players are asked to roll and see only their own total. Wounds and Oathbreaks add their Peril by themselves. A Success at a cost asks the Game Master for a Complication or a white chip. No rule has changed."
     }
   ],
   "playedFrom": ["adventure"],

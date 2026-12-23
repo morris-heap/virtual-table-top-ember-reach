@@ -87,7 +87,7 @@ const SCREEN = shape({
   view: shape({ identity: any, columns: any }), edit: shape({ identity: any, columns: any }), help: shape({ rules: text, 'for?': any, topics: byName(any) }),
   'values?': byName(any), 'columns?': byName(any), 'marks?': any, 'items?': byName(any),
 })
-const ROLLER = shape({ check: byName(any), 'bets?': shape({ wins: any, rides: any, colours: any }), tray: text })
+const ROLLER = shape({ check: byName(any), 'bets?': shape({ wins: any, rides: any, colours: any }), 'table?': byName(any), tray: text })
 
 const PREMADE = shape({
   characters: list(shape({ id: text, pitch: text, 'tag?': text, 'portrait?': text, sheet: byName(any), 'adds?': byName(list(words, 1)) }), 1),
@@ -248,6 +248,22 @@ export function checkSections(def: GameSetDefinition): string[] {
     ROLLER(roller, 'roller', say)
     // With no tokens the reader must be told so, or it would look for the running version's.
     rollerDef = using('roller', () => readRoller(id, roller, tokensDef ?? null))
+    const at = rollerDef?.table
+    if (at) {
+      // What a check at the table reads of the other sections (VTTER-228).
+      const rules = part('adventure')
+      if (!rules) say('roller.table', 'needs the adventure section, which lists what a check may name')
+      const names = (rules && Array.isArray(rules.attributes) ? rules.attributes : []) as unknown[]
+      for (const i of at.inputs) {
+        const field = sheetDef?.fields.find((f) => f.id === i.sheet)
+        if (field?.type !== 'numbers' && field?.type !== 'ranks') say(`roller.table.inputs.${i.id}`, `the sheet has no numbers "${i.sheet}"`)
+      }
+      for (const d of at.downs) {
+        const prop = live?.character.find((p) => p.id === d.live)
+        if (prop?.type !== (d.attribute === undefined ? 'list' : 'count')) say('roller.table.downs', `no live ${d.attribute === undefined ? 'list' : 'count'} "${d.live}" in character.json`)
+        if (d.attribute !== undefined && !names.includes(d.attribute)) say('roller.table.downs', `"${d.attribute}" is not one of the adventure section's attributes`)
+      }
+    }
   }
   if (about) {
     const before = problems.length

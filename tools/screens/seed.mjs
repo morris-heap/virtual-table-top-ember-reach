@@ -220,7 +220,10 @@ for (const [index, set] of gameSets().entries()) {
   // And a slide deck on the last scene, shown to the players in a Game of its own (VTTER-223).
   last.push(async () => {
     const imageIds = await sceneImages(out.adventure)
-    if (imageIds.length) await send('gm', 'PUT', `/adventures/${out.adventure}`, { ...story, scenes: story.scenes.map((s, i, all) => (i === all.length - 1 ? { ...s, stage: { kind: 'slides', imageIds } } : s)) })
+    if (imageIds.length) {
+      story.scenes.at(-1).stage = { kind: 'slides', imageIds }
+      await send('gm', 'PUT', `/adventures/${out.adventure}`, story)
+    }
     await make(out, 'pictures', async id => {
       await game(id, 'A picture on the stage', false)
       const live = `/games/${id}/live`
@@ -238,6 +241,31 @@ for (const [index, set] of gameSets().entries()) {
         await send('gm', 'POST', `/games/${id}/live/${step}`, { rev })
       })
     }
+  })
+  // And a check the GM called for (VTTER-228): one rolled, and one the player is asked for now, in a Game of its own. An API
+  // from before checks shows that Game without them.
+  const rules = shipped[set.id].adventure?.checks
+  if (rules && set.id === defaultSet) last.push(async () => {
+    const { attribute, skill } = rules.default
+    const dc = rules.difficulties.at(1).dc
+    const check = { id: 'look', label: 'Notice what is wrong', attribute, skill, dc, kind: 'group' }
+    story.scenes[0].checks = [check]
+    await send('gm', 'PUT', `/adventures/${out.adventure}`, story)
+    await make(out, 'checks', async id => {
+      await game(id, 'A check at the table', false)
+      const live = `/games/${id}/live`
+      const post = async (who, body) => send(who, 'POST', live, { rev: (await send(who, 'GET', live)).rev, ...body })
+      await begin(live, 'arrival')
+      const characterId = characters.player[0]
+      const call = { label: check.label, attribute, skill, dc, kind: 'single', characterIds: [characterId], ups: 0, downs: 1 }
+      const tokens = liveDefinition(set.id).character.find(p => p.type === 'tokens')
+      if (tokens) await post('player', { character: { id: characterId, set: { [tokens.id]: Object.fromEntries(tokens.colours.map(c => [c.id, 1])) } } })
+      try {
+        const { rev } = await post('gm', { check: { do: 'call', call } })
+        await post('player', { check: { do: 'roll', n: rev, characterId } })
+        await post('gm', { check: { do: 'call', call: { ...call, label: 'Read the keeper', skill: null } } })
+      } catch { /* the picture of that version shows how it looked without */ }
+    })
   })
 }
 for (const who of ['gm', 'player']) await send(who, 'PUT', '/presence')

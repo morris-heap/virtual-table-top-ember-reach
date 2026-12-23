@@ -15,17 +15,17 @@ interface Props {
   /** Dice roll across the stage. Off, their faces show at once and there is nothing to throw by hand. */
   motion: boolean
   onMotion: (on: boolean) => void
-  /** You throw the dice for your own rolls in a fight. */
+  /** You throw the dice for the rolls asked of you. */
   byHand: boolean
   onByHand: (on: boolean) => void
-  /** The game has fights to throw dice in. */
-  fights: boolean
+  /** The game asks for rolls: in a fight, or when the GM calls for one. */
+  asks: boolean
   onRoll: (dice: Picked) => void
   /** Puts the dice in your hand over the stage. */
   onPickUp: (dice: Picked) => void
 }
 
-export default function TableDice({ gameSet, busy, motion, onMotion, byHand, onByHand, fights, onRoll, onPickUp }: Props) {
+export default function TableDice({ gameSet, busy, motion, onMotion, byHand, onByHand, asks, onRoll, onPickUp }: Props) {
   const kinds = tableDice(gameSet)
   const [pool, setPool] = useState(emptyPool)
   const [styles, setStyles] = useState(loadStyles)
@@ -60,10 +60,10 @@ export default function TableDice({ gameSet, busy, motion, onMotion, byHand, onB
         </section>
       )}
       <section className="panel" aria-label="How dice roll">
-        {fights && (
+        {asks && (
           <label className="check">
             <input type="checkbox" checked={byHand && motion} disabled={!motion} onChange={e => onByHand(e.target.checked)} />
-            <span>Throw my own dice by hand in a fight. Off, they roll when I press the button.</span>
+            <span>Throw my own dice by hand when I am asked to roll. Off, they roll when I press the button.</span>
           </label>
         )}
         <label className="check">

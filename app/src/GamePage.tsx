@@ -2,7 +2,7 @@
 // middle, with the sheet, chat, dice, fight and live table around it (TableScreen.tsx). The settings view, at
 // /games/<id>/settings, has who is at the table and the GM's controls (invite, public or private, delete).
 // Anyone who is not in the Game sees a Join button: it works for a public Game and is refused for a private one.
-import { lazy, Suspense, useState, type FormEvent } from 'react'
+import { lazy, Suspense, useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { ApiError, friendsApi, gamesApi, mapsApi, profileApi } from './api/client.ts'
 // Characters come from the offline-capable repository (VTTER-56), so the picker works offline too.
 import { characterRepository, characters as charactersApi } from './characters/current.ts'
@@ -12,6 +12,10 @@ import type { Game, GameDraft, GameMember, CharacterSummary } from './api/types.
 import type { Auth } from './auth/useAuth.ts'
 import { levelRange, normaliseScene, rulesOf, sceneLabel, stageImageIds, stageMapOf } from './engine/adventure.ts'
 import { AdventureProgress, PlayBar } from './AdventurePlay.tsx'
+import { rollerOf } from './engine/roller.ts'
+import { checkLooks } from './engine/tableCheck.ts'
+import CheckCalls from './CheckCalls.tsx'
+import { CheckPrompts, SheetRoll, type ReadyRoll } from './CheckRoll.tsx'
 import SceneBody from './SceneBody.tsx'
 import { settingValues } from '../../api/src/game-settings.ts'
 import { invitable, personName } from './engine/friends.ts'
@@ -114,14 +118,17 @@ export function AdventureBlock({ game, table, mapName }: { game: Game; table: Li
  * slide deck (VTTER-223). Moving to a scene puts up that scene's map, or its images ready for the GM to show; the GM can put
  * up another of their maps, or none. The API sends each member the view they may see.
  */
-export function Stage({ game, table, maps, diceMotion = false, hand = null, portraits = NO_PORTRAITS }: {
+export function Stage({ game, table, maps, diceMotion = false, hand = null, portraits = NO_PORTRAITS, children }: {
   game: Game; table: Live; maps: Omit<MapChoice, 'gameSet'>[] | null
   /** Dice roll across it. */
   diceMotion?: boolean
   /** The dice you are about to throw onto it. */
   hand?: DiceInHand | null
   portraits?: Portraits
+  /** Over the stage, such as what you are asked to roll. */
+  children?: ReactNode
 }) {
+  const looks = useMemo(() => checkLooks(rollerOf(game.gameSet ?? DEFAULT_GAME_SET)), [game.gameSet])
   const stage = table.live?.stage
   const isGm = game.role === 'gm'
   const scene = isGm ? game.adventureContent?.scenes.find(s => s.id === stage?.sceneId) : undefined
@@ -148,13 +155,14 @@ export function Stage({ game, table, maps, diceMotion = false, hand = null, port
         ? <StageImage gameId={game.id} rev={stage.rev} slides={stage.slides} solo={game.solo} change={table.change} busy={table.busy} />
         : <p className="stage-empty muted">{stage ? 'Nothing is on the stage.' : 'Loading the table…'}</p>}
       <StageDice
-        fight={table.live ? table.live.fight ?? null : undefined} throws={table.live?.throws} motion={diceMotion} hand={hand} busy={table.busy}
+        fight={table.live ? table.live.fight ?? null : undefined} throws={table.live?.throws} motion={diceMotion} hand={hand} looks={looks} busy={table.busy}
         onShare={isGm && !game.solo ? rolls => {
           const inFight = rolls.filter(n => n >= 0)
           if (inFight.length) void table.change({ fight: { do: 'share', rolls: inFight } })
           for (const n of rolls) if (n < 0) void table.change({ dice: { share: -n } })
         } : undefined}
       />
+      {children}
       {table.error && <p className="notice error stage-error" role="alert">{table.error}</p>}
     </section>
   )
@@ -178,6 +186,15 @@ export function PlayView({ game, table, maps, onChange }: {
   const [byHand, setByHand] = useHandThrows()
   // Dice from the tray to throw freely. Each time they are picked up is a throw of its own.
   const [picked, setPicked] = useState<{ dice: Picked; n: number } | null>(null)
+  // A check's dice in your hand (VTTER-228). One that is no longer asked for is put away.
+  const [ready, setReady] = useState<ReadyRoll | null>(null)
+  const asked = ready && 'check' in ready.change && ready.change.check.do === 'roll' ? ready.change.check : null
+  const taken = status === 'running' && ready && (!asked || table.live?.calls?.prompts.some(p => p.n === asked.n && p.characterId === asked.characterId)) ? ready : null
+  const rollCheck = (roll: ReadyRoll) => { if (byHand && diceMotion) setReady(roll); else void table.change(roll.change) }
+  // Nobody rolls between sessions (VTTER-230).
+  const running = status === 'running' ? table.live : null
+  const calls = running?.calls
+  const prompt = calls?.prompts.find(p => p.characterId === own)
   const w = status === 'running' ? fight?.waiting : undefined
   const hand: DiceInHand | null = picked
     ? {
@@ -190,6 +207,16 @@ export function PlayView({ game, table, maps, onChange }: {
       },
       onPutBack: () => setPicked(null),
     }
+    : taken
+      ? {
+        key: taken.key, free: true, label: taken.label, dice: taken.dice,
+        onThrow: async () => {
+          const took = await table.change(taken.change)
+          if (took) setReady(null)
+          return took
+        },
+        onPutBack: () => setReady(null),
+      }
     : w?.kind === 'throw'
       ? {
         // The last roll's number tells this throw from the same dice thrown just before.
@@ -200,22 +227,25 @@ export function PlayView({ game, table, maps, onChange }: {
   return (
     <TableScreen
       top={status !== 'running' || fight ? <><PlayBar game={game} table={table} />{fight && <FightBar view={fight} />}</> : undefined}
-      stage={<Stage game={game} table={table} maps={maps} diceMotion={diceMotion} hand={hand} portraits={portraits} />}
-      clearStage={hand?.key}
+      stage={<Stage game={game} table={table} maps={maps} diceMotion={diceMotion} hand={hand} portraits={portraits}>
+        {running && !hand && <CheckPrompts view={running} own={own} busy={table.busy} change={table.change} onRoll={rollCheck} />}
+      </Stage>}
+      clearStage={hand?.key ?? (prompt ? `asked ${prompt.n}` : calls?.helps[0] && `help ${calls.helps[0].n}`)}
       unread={unread}
       panels={{
-        sheet: () => <><MyLiveRow game={game} table={table} /><MyCharacter game={game} onChange={onChange} /></>,
+        sheet: () => <><MyLiveRow game={game} table={table} />{running && <SheetRoll view={running} own={own} busy={table.busy} onRoll={rollCheck} />}<MyCharacter game={game} onChange={onChange} /></>,
         chat: open => <TableLog gameId={game.id} isGm={isGm} tick={table.logTick} open={open} onUnread={setUnread} />,
         dice: () => table.live && (
           <TableDice
             gameSet={table.live.gameSet} busy={table.busy} motion={diceMotion} onMotion={setDiceMotion}
-            byHand={byHand} onByHand={setByHand} fights={table.live.fight !== undefined}
+            byHand={byHand} onByHand={setByHand} asks={table.live.fight !== undefined || calls !== undefined}
             onRoll={dice => void table.change({ dice: { throw: dice } })} onPickUp={dice => setPicked(p => ({ dice, n: (p?.n ?? 0) + 1 }))}
           />
         ),
         table: () => (
           <>
             <GameSettingLines game={game} />
+            {running && <CheckCalls game={game} view={running} busy={table.busy} change={table.change} onRoll={roll => void table.change(roll.change)} />}
             <ScenePeople table={table} portraits={portraits} />
             {(fight || status === 'running') && <FightTracker table={held} isGm={isGm} portraits={portraits} />}
             <LiveTable game={game} table={table} others />

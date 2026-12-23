@@ -1,5 +1,5 @@
 {
-  "$comment": "Emberreach's Test for the Test roller (VTTER-251; core rules §2.1, §2.2 and §6.7). Shared code (app/src/engine/roller.ts, dice.ts, app/src/Roller.tsx) reads this through data/gamesets/shipped.json and names none of it, so another GameSet brings its own. A value written \"file.json#path\" is read from /data, so the numbers stay in one place. `check` is one die plus the `inputs` (what the player sets, `min` to `max`) against one of `targets`. `modifier` is the pair that cancels one for one: the net count picks the die from `dice`, added for `up`, taken away for `down`. `degrees` are tried in order and the first that fits is the result: `natural` is the face on the die, `beatBy` and `missBy` compare the total with the target, and one with none of them fits everything, so it comes last. `tone` is how the result is coloured, and `gives` is the colour of the one you take, from the GameSet's tokens.json. `bets` is what a bet does on this check, by colour: the degrees that win it (`wins`), those whose winner keeps it (`rides`), `extraUp` more modifiers for the roll, and `upgrade` from one degree to another; a colour tokens.json marks spend-only is spent after the roll instead. Leave both out if the game has no tokens.",
+  "$comment": "Emberreach's Test for the Test roller (VTTER-251; core rules §2.1, §2.2 and §6.7). Shared code (app/src/engine/roller.ts, dice.ts, app/src/Roller.tsx) reads this through data/gamesets/shipped.json and names none of it, so another GameSet brings its own. A value written \"file.json#path\" is read from /data, so the numbers stay in one place. `check` is one die plus the `inputs` (what the player sets, `min` to `max`) against one of `targets`. `modifier` is the pair that cancels one for one: the net count picks the die from `dice`, added for `up`, taken away for `down`. `degrees` are tried in order and the first that fits is the result: `natural` is the face on the die, `beatBy` and `missBy` compare the total with the target, and one with none of them fits everything, so it comes last. `tone` is how the result is coloured, and `gives` is the colour of the one you take, from the GameSet's tokens.json. `bets` is what a bet does on this check, by colour: the degrees that win it (`wins`), those whose winner keeps it (`rides`), `extraUp` more modifiers for the roll, and `upgrade` from one degree to another; a colour tokens.json marks spend-only is spent after the roll instead. Leave both out if the game has no tokens. `modifier.up.look` and `down.look` are the name and colours of that die on the stage. In `degrees`, `potGives` is the colour the GM's pot takes by itself for a result, and `offers` one the GM may take for it instead of what `or` says.",
   "check": {
     "name": "Test",
     "summary": "d20 + Attribute + Skill vs DC. Plunders and Perils cancel one for one.",
@@ -9,8 +9,8 @@
       { "id": "skill", "label": "Skill rank", "min": 0, "max": 4, "start": 1 }
     ],
     "modifier": {
-      "up": { "one": "Plunder", "many": "Plunders" },
-      "down": { "one": "Peril", "many": "Perils" },
+      "up": { "one": "Plunder", "many": "Plunders", "look": "./combat.json#labels.dice.plunder" },
+      "down": { "one": "Peril", "many": "Perils", "look": "./combat.json#labels.dice.peril" },
       "dice": "core.json#plunderDice"
     },
     "targetLabel": "DC",
@@ -19,10 +19,10 @@
     "startTarget": "Standard",
     "degrees": [
       { "id": "triumph", "label": "Triumph!", "hint": "Strong success plus something extra. +1 Heat.", "tone": "triumph", "natural": 20, "gives": "white" },
-      { "id": "fumble", "label": "Fumble", "hint": "Failure plus a Complication.", "tone": "fumble", "natural": 1 },
+      { "id": "fumble", "label": "Fumble", "hint": "Failure plus a Complication.", "tone": "fumble", "natural": 1, "potGives": "white" },
       { "id": "strong", "label": "Strong success", "hint": "You succeed and Stoke 1 Heat.", "tone": "strong", "beatBy": "core.json#degrees.strongMargin", "gives": "white" },
       { "id": "success", "label": "Success", "hint": "You do it.", "tone": "success", "beatBy": 0 },
-      { "id": "cost", "label": "Success at a cost", "hint": "You succeed, but the GM adds a Complication (or gains a white Dread chip).", "tone": "cost", "missBy": "core.json#degrees.costMissMax" },
+      { "id": "cost", "label": "Success at a cost", "hint": "You succeed, but the GM adds a Complication (or gains a white Dread chip).", "tone": "cost", "missBy": "core.json#degrees.costMissMax", "offers": { "colour": "white", "or": "Add a Complication" } },
       { "id": "failure", "label": "Failure", "hint": "It doesn't work, and the situation changes.", "tone": "failure" }
     ]
   },
@@ -34,6 +34,23 @@
       "red": { "upgrade": { "success": "strong", "strong": "triumph" } },
       "blue": { "upgrade": { "failure": "cost", "fumble": "cost" } }
     }
+  },
+  "$tableComment": "The check at a Game's table (VTTER-228; core rules §2.2 to §2.5, §6.7, §6.8 and §8.3), when the GM calls for one or a player rolls from the sheet. Which Attributes, skills and named targets there are is adventure.json's. `inputs` says which part of the call each of the check's inputs is (`named`: attribute or skill) and the sheet field that holds its number. `succeeds` are the degrees that count as a success. `downs` are the live properties (character.json) that weigh on a roll: a list counts its items named for the Attribute rolled, and a count counts whole for the one `attribute` it names. `help` is what a helper gives, `group` how many of those who roll must succeed (at least `atLeast` in every `outOf`), `contest` the target against someone (`base` plus their Attribute). `spend` are the things of tokens.json's `spend` a player may buy before rolling, and `potSpend` the one of its `potRules.spend` the GM may buy, once for each roll. Leave `table` out and the GM can't call for a check in the app.",
+  "table": {
+    "inputs": [
+      { "id": "attribute", "named": "attribute", "sheet": "attributes" },
+      { "id": "skill", "named": "skill", "sheet": "skills" }
+    ],
+    "succeeds": ["triumph", "strong", "success", "cost"],
+    "downs": [
+      { "live": "wounds" },
+      { "live": "oathbreaks", "attribute": "Spirit" }
+    ],
+    "help": { "ups": 1 },
+    "group": { "atLeast": 1, "outOf": 2 },
+    "contest": { "base": 10 },
+    "spend": [{ "id": "plunder", "ups": 1 }],
+    "potSpend": { "id": "peril", "downs": 1 }
   },
   "tray": "Throw any mix of dice and add them up. For the table: no Attributes, DCs or chips."
 }

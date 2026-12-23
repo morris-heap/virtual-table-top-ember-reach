@@ -47,6 +47,8 @@ interface Props {
   /** Dice roll across the stage. Off, their faces show at once. */
   motion: boolean
   hand?: DiceInHand | null
+  /** Looks for dice outside a fight, by the key a roll names. The same object each time. */
+  looks?: Looks
   /** The GM shows the table rolls only they saw. */
   onShare?: (rolls: number[]) => void
   busy?: boolean
@@ -54,7 +56,7 @@ interface Props {
 
 const asRolls = (t: Throws[number]): Roll[] => t.rolls.map(r => ({ ...r, n: -t.n, free: { mine: t.mine, total: t.total } }))
 
-export default function StageDice({ fight, throws, motion, hand, onShare, busy }: Props) {
+export default function StageDice({ fight, throws, motion, hand, looks: always, onShare, busy }: Props) {
   // One throw: everything new when it began. `landed` once its faces may be read. `air` when a throw by hand is already flying.
   const [shown, setShown] = useState<{ rolls: Roll[]; looks: Looks; landed: boolean; air?: boolean } | null>(null)
   const waiting = useRef<{ rolls: Roll[]; looks: Looks }>({ rolls: [], looks: undefined })
@@ -100,7 +102,7 @@ export default function StageDice({ fight, throws, motion, hand, onShare, busy }
     const free = known ? (throws ?? []).filter(t => !known.has(t.n)).flatMap(asRolls) : []
     const fresh: Roll[] = [...out.fresh, ...free]
     if (!fresh.length) return
-    const looks = fight?.labels.dice
+    const looks = always || fight?.labels.dice ? { ...always, ...fight?.labels.dice } : undefined
     const air = flying.current
     const mine = air ? fresh.filter(r => (air.free ? r.free?.mine : !r.free)) : []
     if (mine.length) {
@@ -111,7 +113,7 @@ export default function StageDice({ fight, throws, motion, hand, onShare, busy }
     const others = fresh.filter(r => !mine.includes(r))
     if (others.length) waiting.current = { rolls: [...waiting.current.rolls, ...others], looks }
     next()
-  }, [fight, throws, next])
+  }, [fight, throws, always, next])
 
   const rolls = shown?.rolls
   const looks = shown?.looks
@@ -153,8 +155,8 @@ export default function StageDice({ fight, throws, motion, hand, onShare, busy }
   // Your hand. The dice lie on the stage once nothing else rolls there.
   const latest = useRef(hand)
   useEffect(() => { latest.current = hand })
-  const handLooks = useRef(fight?.labels.dice)
-  useEffect(() => { handLooks.current = fight?.labels.dice })
+  const handLooks = useRef<Looks>(undefined)
+  useEffect(() => { handLooks.current = { ...always, ...fight?.labels.dice } })
   const inHand = !!hand && !throwing
   // Goes up each time a throw comes back to the hand, so the dice are laid out again.
   const [back, setBack] = useState(0)

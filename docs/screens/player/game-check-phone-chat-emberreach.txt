@@ -1,0 +1,79 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+  - heading "A check at the table (Emberreach)" [level=1]
+  - link "Game settings":
+    - /url: /games/00000000-0000-4000-8000-000000000015/settings
+  - button
+  - region "Stage":
+    - figure "The first map":
+      - img "Hex map, 30 by 30"
+      - group "Zoom":
+        - button "Zoom in": +
+        - button "Zoom out": −
+        - button "Fit"
+      - group: Tokens (1)
+      - text: The first map
+    - group "The Game Master asks":
+      - paragraph: Roll Wits
+      - paragraph: 1 Peril
+      - text: Which skill fits?
+      - combobox "Which skill fits?":
+        - option "Wits alone" [selected]
+        - option "Athletics"
+        - option "Stealth"
+        - option "Sleight"
+        - option "Survival"
+        - option "Notice"
+        - option "Arcana"
+        - option "History"
+        - option "Nature"
+        - option "Medicine"
+        - option "Craft"
+        - option "Insight"
+        - option "Persuade"
+        - option "Deceive"
+        - option "Intimidate"
+        - option "Perform"
+        - option "Melee"
+        - option "Ranged"
+        - option "Spellcraft"
+      - text: Before you roll
+      - combobox "Before you roll":
+        - option "Just roll" [selected]
+        - 'option "Bet white. Attack: the damage dice explode. Other Test: add a Plunder."'
+        - 'option "Bet red. Attack: a hit is a critical, and a critical deals triple. Other Test: up one degree."'
+        - 'option "Bet blue. Spend it: a miss becomes a hit, or a failure a Success at a cost."'
+        - option "Flare 1. Add a Plunder to any Test (declare before rolling)"
+      - button "Roll"
+  - group "Panels":
+    - button "Sheet"
+    - button "Chat" [expanded]
+    - button "Dice"
+    - button "Table"
+  - group "Chat":
+    - button "Close panel": ×
+    - region "Table log":
+      - heading "Table log" [level=2]
+      - log:
+        - list:
+          - listitem:
+            - paragraph: The adventure started
+            - time: Jan 15, 6:00 PM
+          - listitem:
+            - paragraph: "Session 1 started. The GM draws: 1 blue. Bram Ashguard drew 3 white"
+            - time: Jan 15, 6:00 PM
+          - listitem:
+            - paragraph: Bram Ashguard Notice (Wits + Notice)
+            - paragraph:
+              - 'img "d20: 18"'
+              - text: −
+              - 'img "d4: 1"'
+              - text: Peril + 1 Wits + 1 Notice = 19
+            - time: Jan 15, 6:00 PM
+          - listitem:
+            - paragraph: "Bram Ashguard: Stoke 1"
+            - time: Jan 15, 6:00 PM
+      - textbox "Message to the table":
+        - /placeholder: Message the table
+      - button "Send" [disabled]

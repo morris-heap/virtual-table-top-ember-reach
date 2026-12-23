@@ -1,0 +1,193 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+    - text: Emberreach
+  - navigation "Main":
+    - link "Home":
+      - /url: /
+    - link "Characters":
+      - /url: /characters
+    - link "Adventures":
+      - /url: /adventures
+    - link "Friends":
+      - /url: /friends
+  - heading "A check at the table (Emberreach)" [level=1]
+  - link "Game settings":
+    - /url: /games/00000000-0000-4000-8000-000000000015/settings
+  - button "Robin Hart"
+  - region "Stage":
+    - figure "The first map":
+      - img "Hex map, 30 by 30"
+      - group "Zoom":
+        - button "Zoom in": +
+        - button "Zoom out": −
+        - button "Fit"
+      - group: Tokens (1)
+      - text: The first map
+    - group "The Game Master asks":
+      - paragraph: Roll Wits
+      - paragraph: 1 Peril
+      - text: Which skill fits?
+      - combobox "Which skill fits?":
+        - option "Wits alone" [selected]
+        - option "Athletics"
+        - option "Stealth"
+        - option "Sleight"
+        - option "Survival"
+        - option "Notice"
+        - option "Arcana"
+        - option "History"
+        - option "Nature"
+        - option "Medicine"
+        - option "Craft"
+        - option "Insight"
+        - option "Persuade"
+        - option "Deceive"
+        - option "Intimidate"
+        - option "Perform"
+        - option "Melee"
+        - option "Ranged"
+        - option "Spellcraft"
+      - text: Before you roll
+      - combobox "Before you roll":
+        - option "Just roll" [selected]
+        - 'option "Bet white. Attack: the damage dice explode. Other Test: add a Plunder."'
+        - 'option "Bet red. Attack: a hit is a critical, and a critical deals triple. Other Test: up one degree."'
+        - 'option "Bet blue. Spend it: a miss becomes a hit, or a failure a Success at a cost."'
+        - option "Flare 1. Add a Plunder to any Test (declare before rolling)"
+      - button "Roll"
+  - group "Sheet":
+    - list "Your live values":
+      - listitem:
+        - text: Bram Ashguard Grit
+        - button "Lower Bram Ashguard Grit": −
+        - text: 21 / 21
+        - button "Raise Bram Ashguard Grit" [disabled]: +
+        - text: Ember
+        - button "Lower Bram Ashguard Ember": −
+        - text: 4 / 4
+        - button "Raise Bram Ashguard Ember" [disabled]: +
+        - text: Wounds
+        - button "Lower Bram Ashguard Wounds" [disabled]: −
+        - text: 0 / 4
+        - button "Raise Bram Ashguard Wounds": +
+        - text: Death roll failures
+        - button "Lower Bram Ashguard Death roll failures" [disabled]: −
+        - text: "0"
+        - button "Raise Bram Ashguard Death roll failures": +
+        - checkbox "Down"
+        - text: Down
+        - checkbox "Stable"
+        - text: Stable Supply die
+        - combobox "Bram Ashguard Supply die":
+          - option "D8" [selected]
+          - option "D6"
+          - option "D4"
+          - option "Out"
+        - checkbox "Oath spent"
+        - text: Oath spent Oathbreaks
+        - button "Lower Bram Ashguard Oathbreaks" [disabled]: −
+        - text: "0"
+        - button "Raise Bram Ashguard Oathbreaks": +
+        - text: Left play
+        - combobox "Bram Ashguard Left play":
+          - option "No" [selected]
+          - option "Died"
+          - option "Lost to chaos"
+        - checkbox "Prone"
+        - text: Prone
+        - checkbox "Grabbed"
+        - text: Grabbed
+        - checkbox "Blinded"
+        - text: Blinded
+        - checkbox "Frightened"
+        - text: Frightened
+        - checkbox "Aflame"
+        - text: Aflame
+        - checkbox "Rooted"
+        - text: Rooted
+        - checkbox "Stunned"
+        - text: Stunned
+        - checkbox "Hidden"
+        - text: Hidden
+    - region "Roll a Test":
+      - heading "Roll a Test" [level=2]
+      - text: Attribute
+      - combobox "Attribute":
+        - option "Might"
+        - option "Grace"
+        - option "Wits" [selected]
+        - option "Lore"
+        - option "Spirit"
+        - option "Presence"
+      - text: Skill
+      - combobox "Skill":
+        - option "None" [selected]
+        - option "Athletics"
+        - option "Stealth"
+        - option "Sleight"
+        - option "Survival"
+        - option "Notice"
+        - option "Arcana"
+        - option "History"
+        - option "Nature"
+        - option "Medicine"
+        - option "Craft"
+        - option "Insight"
+        - option "Persuade"
+        - option "Deceive"
+        - option "Intimidate"
+        - option "Perform"
+        - option "Melee"
+        - option "Ranged"
+        - option "Spellcraft"
+      - button "Roll"
+      - paragraph: Everyone at the table sees your total.
+    - region "Your character":
+      - heading "Your character" [level=2]
+      - text: Bring a character to this Game
+      - combobox "Bring a character to this Game Only you can change this. The rest of the table sees it read-only.":
+        - option "No character"
+        - option "Bram Ashguard — level 1 Stoneborn Anchor" [selected]
+        - option "Vesh Quickcinder — level 1 Wildkin Reachblade"
+      - text: Only you can change this. The rest of the table sees it read-only.
+  - group "Panels":
+    - button "Chat" [expanded]
+    - button "Dice"
+    - button "Table"
+  - group "Chat":
+    - region "Table log":
+      - heading "Table log" [level=2]
+      - log:
+        - list:
+          - listitem:
+            - paragraph: The adventure started
+            - time: Jan 15, 6:00 PM
+          - listitem:
+            - paragraph: "Session 1 started. The GM draws: 1 blue. Bram Ashguard drew 3 white"
+            - time: Jan 15, 6:00 PM
+          - listitem:
+            - paragraph: Bram Ashguard Notice (Wits + Notice)
+            - paragraph:
+              - 'img "d20: 18"'
+              - text: −
+              - 'img "d4: 1"'
+              - text: Peril + 1 Wits + 1 Notice = 19
+            - time: Jan 15, 6:00 PM
+          - listitem:
+            - paragraph: "Bram Ashguard: Stoke 1"
+            - time: Jan 15, 6:00 PM
+      - textbox "Message to the table":
+        - /placeholder: Message the table
+      - button "Send" [disabled]
+  - group "Your chips":
+    - text: Chips 4 / 6 · 7 Heat
+    - 'button "White: 2"'
+    - 'button "Red: 1"'
+    - 'button "Blue: 1"'
+    - 'button "Mythic: 0"'
+  - group "Dread":
+    - text: Dread
+    - 'button "White: 0" [disabled]'
+    - 'button "Red: 0" [disabled]'
+    - 'button "Blue: 1" [disabled]'

@@ -4,8 +4,11 @@
 import tokens from '../../data/gamesets/emberreach/tokens.json'
 import { describe, expect, it } from 'vitest'
 import core from '../../data/core.json'
+import pocketwarden from '../../data/adventures/pocketwarden.json'
+import roller from '../../data/gamesets/emberreach/roller.json'
 import creation from '../../data/creation.json'
 import { maximaOf, type LiveState } from '../src/live.ts'
+import type { LogRecord } from '../src/table-log.ts'
 import { ANA, ANA_CHARACTER, anaMax, BEN, BEN_CHARACTER, character, EVE, G1, G2, GM, pile, SOCKET, world } from './live-world.ts'
 
 /** The GM starts the next session, from a table that is paused. */
@@ -865,5 +868,245 @@ describe('POST /games/:id/live: dice thrown freely (VTTER-266)', () => {
     w.games.set(G1, { ...w.games.get(G1)!, solo: true, memberIds: [GM] })
     expect((await post(w, GM, 0, { throw: { d6: 1 } })).body.throws[0].secret).toBeUndefined()
     expect(w.logLines()).toHaveLength(1)
+  })
+})
+
+describe('POST /games/:id/live: checks the GM calls for (VTTER-228)', () => {
+  const degree = (id: string) => roller.check.degrees.find(d => d.id === id)!
+  const { base } = roller.table.contest
+  const DC = core.difficulties[2].dc
+  const LABEL = 'Notice the false floor'
+  /** Faces for the dice to land on, in turn: the die's sides, then the face. */
+  const dice = (w: ReturnType<typeof world>, ...faces: [number, number][]) => {
+    let calls = 0
+    w.deps.live!.rng = () => { const [sides, face] = faces[calls++]; return (face - 0.5) / sides }
+    return () => calls
+  }
+  async function table() {
+    const w = world()
+    const view = async (who: string) => (await w.call('GET', `/games/${G1}/live`, who)).body
+    const post = async (who: string, change: object) => w.call('POST', `/games/${G1}/live`, who, { rev: (await view(who)).rev, ...change })
+    const check = (who: string, c: object) => post(who, { check: c })
+    const ok = async (who: string, c: object) => { const r = await check(who, c); expect(r.status, r.text).toBe(200); return r.body }
+    const log = async (who: string) => (await w.call('GET', `/games/${G1}/log`, who)).body.entries
+    const chips = (id: string, set: object) => post(id === ANA_CHARACTER ? ANA : BEN, { character: { id, set: { chips: { white: 0, red: 0, blue: 0, mythic: 0, ...set } } } })
+    const call = async (over: object = {}) => {
+      const body = await ok(GM, { do: 'call', call: { label: LABEL, attribute: 'Might', skill: '', kind: 'single', dc: DC, characterIds: [ANA_CHARACTER], ...over } })
+      return body.calls.called.at(-1).n as number
+    }
+    return { w, view, post, check, ok, log, chips, call }
+  }
+  const held = (body: { characters: { characterId: string; state: { chips: Record<string, number> } }[] }, id = ANA_CHARACTER) =>
+    body.characters.find(c => c.characterId === id)!.state.chips
+
+  it('never sends a player the DC, its name, what it is for, or how it came out, in any answer', async () => {
+    for (const face of [20, 1, 19, 14, 12, 3]) {
+      const t = await table()
+      const n = await t.call()
+      const said = [JSON.stringify(await t.view(ANA)), JSON.stringify(await t.view(BEN))]
+      dice(t.w, [20, face])
+      const roll = await t.check(ANA, { do: 'roll', n, characterId: ANA_CHARACTER })
+      expect(roll.status, roll.text).toBe(200)
+      said.push(roll.text)
+      // A stale change answers with the table too.
+      const stale = await t.w.call('POST', `/games/${G1}/live`, ANA, { rev: 0, check: { do: 'free', characterId: ANA_CHARACTER, attribute: 'Might', skill: '' } })
+      expect(stale.status).toBe(409)
+      said.push(stale.text)
+      for (const who of [ANA, BEN]) said.push(JSON.stringify(await t.view(who)), JSON.stringify(await t.log(who)))
+      const all = said.join('\n')
+      expect(all).not.toMatch(/"(dc|difficulty|degree|tone|hint|result|called|kind|succeeded|offers)"/)
+      expect(all).not.toContain(LABEL)
+      expect(all).not.toContain(core.difficulties[2].name)
+      for (const d of roller.check.degrees) expect(all).not.toContain(d.label)
+      for (const id of [GM, ANA, BEN]) expect(all).not.toContain(id)
+      // They do learn their own total, and everyone sees the dice.
+      expect((await t.log(ANA)).find((e: LogRecord) => e.type === 'roll').roll).toMatchObject({ who: 'Ash', what: 'Might', total: face + 2, ...([1, 20].includes(face) ? { natural: face } : {}) })
+      expect((await t.view(BEN)).throws).toMatchObject([{ mine: false, total: face + 2, label: 'Might' }])
+    }
+  })
+
+  it.each([
+    [20, 'triumph'], [1, 'fumble'], [DC + 3, 'strong'], [DC - 2, 'success'], [DC - 3, 'cost'], [DC - 6, 'failure'],
+  ])('shows the GM the DC, the total and the degree of a %i: %s', async (face, id) => {
+    const t = await table()
+    // Might 2 against the DC, so DC - 2 on the die is just enough.
+    const n = await t.call()
+    dice(t.w, [20, face])
+    await t.ok(ANA, { do: 'roll', n, characterId: ANA_CHARACTER })
+    const gm = await t.view(GM)
+    expect(gm.calls.called).toMatchObject([{ label: LABEL, dc: DC, difficulty: core.difficulties[2].name, seats: [{ who: 'Ash', result: { total: face + 2, natural: face, degree: degree(id).label } }] }])
+    expect((await t.log(GM)).find((e: LogRecord) => e.type === 'roll').roll.result).toMatchObject({ dc: DC, degree: degree(id).label, label: LABEL })
+    // The token each side takes by itself.
+    expect(held(gm).white).toBe(degree(id).gives ? 1 : 0)
+    expect(gm.table.dread.white).toBe(degree(id).potGives ? 1 : 0)
+  })
+
+  it('asks only the characters picked, and lets nobody roll for another player or twice', async () => {
+    const t = await table()
+    const n = await t.call({ skill: null })
+    expect((await t.view(ANA)).calls).toEqual({ prompts: [{ n, characterId: ANA_CHARACTER, who: 'Ash', attribute: 'Might', skill: null, ups: 0, downs: 0, weighs: [] }], helps: [] })
+    expect((await t.view(BEN)).calls).toEqual({ prompts: [], helps: [] })
+    const roll = { do: 'roll', n, characterId: ANA_CHARACTER, skill: 'Insight' }
+    expect((await t.check(BEN, roll)).status).toBe(403)
+    expect((await t.check(BEN, { ...roll, characterId: BEN_CHARACTER })).status).toBe(400)
+    expect((await t.check(EVE, roll)).status).toBe(404)
+    dice(t.w, [20, 10])
+    // A total or a face in the request is never read.
+    expect((await t.ok(ANA, { ...roll, total: 40, natural: 20 })).calls.prompts).toEqual([])
+    expect((await t.view(GM)).calls.called[0].seats[0].result.total).toBe(12)
+    expect((await t.log(ANA)).at(-1).roll.what).toBe('Insight (Might + Insight)')
+    expect((await t.check(ANA, roll)).status).toBe(400)
+  })
+
+  it('keeps calling, helping, hindering, settling and taking back to the GM', async () => {
+    const t = await table()
+    const n = await t.call()
+    const about = { n, characterId: ANA_CHARACTER }
+    for (const c of [
+      { do: 'call', call: { attribute: 'Might', skill: '', dc: 8, characterIds: [BEN_CHARACTER] } }, { do: 'cancel', n },
+      { do: 'helper', ...about, helper: BEN_CHARACTER }, { do: 'hinder', ...about, reason: 'x' }, { do: 'settle', ...about, pot: true },
+    ]) expect((await t.check(ANA, c)).status).toBe(403)
+    await t.ok(GM, { do: 'cancel', n })
+    expect((await t.view(ANA)).calls.prompts).toEqual([])
+  })
+
+  it('adds a Peril for each Wound to the Attribute and for each Oathbreak on Spirit, cancelled one for one', async () => {
+    const t = await table()
+    const [d4, d6] = core.plunderDice
+    await t.post(ANA, { character: { id: ANA_CHARACTER, set: { wounds: ['Might', 'Might', 'Grace'], oathbreaks: 1 } } })
+    const n = await t.call()
+    expect((await t.view(ANA)).calls.prompts[0]).toMatchObject({ ups: 0, downs: 2, weighs: [{ live: 'wounds', count: 2 }] })
+    const rolled = dice(t.w, [20, 10], [d6, 5])
+    await t.ok(ANA, { do: 'roll', n, characterId: ANA_CHARACTER })
+    expect(rolled()).toBe(2)
+    expect((await t.log(ANA)).at(-1).roll).toMatchObject({ total: 10 + 2 - 5, dice: [{ sides: 20, faces: [10] }, { sides: d6, faces: [5], minus: true, name: 'Peril' }] })
+    // One Plunder leaves one Peril: a d4. The same state weighs on a roll from the sheet, which has no DC.
+    const again = await t.call({ ups: 1 })
+    dice(t.w, [20, 10], [d4, 4])
+    await t.ok(ANA, { do: 'roll', n: again, characterId: ANA_CHARACTER })
+    dice(t.w, [20, 10], [d4, 1])
+    const called = (await t.view(GM)).calls.called
+    await t.ok(ANA, { do: 'free', characterId: ANA_CHARACTER, attribute: 'Spirit', skill: '' })
+    expect((await t.log(GM)).at(-1).roll).toEqual({ who: 'Ash', what: 'Spirit', dice: [{ sides: 20, faces: [10] }, { sides: d4, faces: [1], minus: true, name: 'Peril' }], added: [{ label: 'Spirit', value: 1 }], total: 10 })
+    expect((await t.view(GM)).calls.called).toEqual(called)
+  })
+
+  it('takes a bet made before the roll, and a Flare, and refuses one the character has no chip for', async () => {
+    const t = await table()
+    const [d4] = core.plunderDice
+    await t.chips(ANA_CHARACTER, { white: 2, blue: 1 })
+    const roll = (n: number, stake: object) => ({ do: 'roll', n, characterId: ANA_CHARACTER, stake })
+    let n = await t.call()
+    expect((await t.check(ANA, roll(n, { bet: 'red' }))).status).toBe(400)
+    expect((await t.check(ANA, roll(n, { spend: 'move' }))).status).toBe(400)
+    // White: one Plunder. A plain failure loses it.
+    dice(t.w, [20, 2], [d4, 1])
+    expect(held(await t.ok(ANA, roll(n, { bet: 'white' })))).toMatchObject({ white: 1, blue: 1 })
+    // Blue is spent only when it changes something: here it does, and the GM sees a Success at a cost.
+    n = await t.call()
+    dice(t.w, [20, 2])
+    expect(held(await t.ok(ANA, roll(n, { bet: 'blue' })))).toMatchObject({ white: 1, blue: 0 })
+    expect((await t.view(GM)).calls.called.at(-1).seats[0].result.degree).toBe(degree('cost').label)
+    // Flare 1 for a Plunder.
+    n = await t.call()
+    dice(t.w, [20, 11], [d4, 3])
+    expect(held(await t.ok(ANA, roll(n, { spend: 'plunder' })))).toMatchObject({ white: 0 })
+    expect((await t.view(GM)).calls.called.at(-1).seats[0].result.total).toBe(11 + 2 + 3)
+  })
+
+  it('keeps a blue chip that would have changed nothing', async () => {
+    const t = await table()
+    await t.chips(ANA_CHARACTER, { blue: 1 })
+    const n = await t.call()
+    dice(t.w, [20, DC - 2])
+    expect(held(await t.ok(ANA, { do: 'roll', n, characterId: ANA_CHARACTER, stake: { bet: 'blue' } }))).toMatchObject({ blue: 1 })
+  })
+
+  it('lets the ally the GM named give a Plunder, and nobody else', async () => {
+    const t = await table()
+    const n = await t.call()
+    const help = { do: 'help', n, characterId: ANA_CHARACTER }
+    expect((await t.check(BEN, help)).status).toBe(400)
+    await t.ok(GM, { do: 'helper', n, characterId: ANA_CHARACTER, helper: BEN_CHARACTER })
+    expect((await t.view(BEN)).calls).toEqual({ prompts: [], helps: [{ n, characterId: ANA_CHARACTER, who: 'Ash', helper: 'Bryn' }] })
+    expect((await t.check(ANA, help)).status).toBe(403)
+    expect((await t.ok(BEN, help)).calls.helps).toEqual([])
+    expect((await t.view(ANA)).calls.prompts[0]).toMatchObject({ ups: roller.table.help.ups, helper: { who: 'Bryn', gave: true } })
+    expect((await t.check(BEN, help)).status).toBe(400)
+  })
+
+  it('adds a Peril for one white Dread chip, with its reason, once a roll', async () => {
+    const t = await table()
+    const n = await t.call()
+    const hinder = { do: 'hinder', n, characterId: ANA_CHARACTER, reason: 'The floor is slick' }
+    expect((await t.check(GM, hinder)).status).toBe(400) // no chip to pay with
+    await t.post(GM, { table: { dread: pile(2) } })
+    expect((await t.ok(GM, hinder)).table.dread).toEqual(pile(1))
+    expect((await t.view(ANA)).calls.prompts[0]).toMatchObject({ downs: 1, hindered: 'The floor is slick' })
+    expect((await t.check(GM, hinder)).status).toBe(400)
+  })
+
+  it('lets the GM settle a Success at a cost once, with no word of it to the players', async () => {
+    const t = await table()
+    const n = await t.call()
+    dice(t.w, [20, DC - 3])
+    await t.ok(ANA, { do: 'roll', n, characterId: ANA_CHARACTER })
+    const before = await t.view(ANA)
+    const said = await t.log(ANA)
+    const settle = { do: 'settle', n, characterId: ANA_CHARACTER, pot: true }
+    expect((await t.ok(GM, settle)).table.dread).toEqual(pile(1))
+    expect((await t.check(GM, settle)).status).toBe(400)
+    expect((await t.view(ANA)).lastChange).toEqual(before.lastChange)
+    expect(await t.log(ANA)).toEqual(said)
+    expect((await t.log(GM)).at(-1).gmOnly).toBe(true)
+  })
+
+  it('counts a group: it succeeds when at least half do, and only the GM is told', async () => {
+    const t = await table()
+    const n = await t.call({ kind: 'group', characterIds: [ANA_CHARACTER, BEN_CHARACTER] })
+    dice(t.w, [20, 15], [20, 2])
+    await t.ok(ANA, { do: 'roll', n, characterId: ANA_CHARACTER })
+    expect((await t.view(GM)).calls.called[0].group).toEqual({ need: 1, succeeded: 1, done: false, passed: true })
+    await t.ok(BEN, { do: 'roll', n, characterId: BEN_CHARACTER })
+    expect((await t.view(GM)).calls.called[0].group).toEqual({ need: 1, succeeded: 1, done: true, passed: true })
+    expect((await t.log(GM)).at(-1)).toMatchObject({ text: `${LABEL}: 1 of 2 succeeded, so the group succeeds`, gmOnly: true })
+    expect(JSON.stringify(await t.log(BEN))).not.toContain('succeed')
+  })
+
+  it('sets a contest\'s DC from the foe\'s own Attribute, whatever the request says', async () => {
+    const t = await table()
+    const foe = pocketwarden.enemies[0] as { id: string; name: string; attributes: Record<string, number> }
+    const against = { list: 'enemies', id: foe.id, attribute: 'Grace', bonus: 2 }
+    await t.call({ kind: 'contest', dc: 1, against })
+    expect((await t.view(GM)).calls.called[0]).toMatchObject({ dc: base + foe.attributes.grace + 2, against: foe.name })
+    expect(JSON.stringify(await t.view(ANA))).not.toContain(foe.name)
+    expect((await t.check(GM, { do: 'call', call: { attribute: 'Might', skill: '', kind: 'contest', characterIds: [ANA_CHARACTER], against: { ...against, id: 'nobody' } } })).status).toBe(400)
+  })
+
+  it('refuses a call that names what the GameSet lacks, and drops every check when the adventure ends', async () => {
+    const t = await table()
+    const good = { attribute: 'Might', skill: '', dc: 13, characterIds: [ANA_CHARACTER] }
+    for (const bad of [{ attribute: 'Luck' }, { skill: 'Juggling' }, { kind: 'duel' }, { dc: 0 }, { dc: undefined }, { characterIds: [] }, { characterIds: [G2] }, { ups: 99 }]) {
+      expect((await t.check(GM, { do: 'call', call: { ...good, ...bad } })).status, JSON.stringify(bad)).toBe(400)
+    }
+    await t.ok(GM, { do: 'call', call: good })
+    const { rev } = await t.view(GM)
+    const ended = await t.w.call('POST', `/games/${G1}/live/end`, GM, { rev })
+    expect(ended.status, ended.text).toBe(200)
+    expect(ended.body.live).not.toHaveProperty('calls')
+    expect(t.w.states.get(`${GM}/${G1}`)?.checks ?? []).toEqual([])
+  })
+
+  it('puts a check away while the adventure is paused, and asks again once it resumes (VTTER-230)', async () => {
+    const t = await table()
+    const n = await t.call()
+    const { rev } = await t.view(GM)
+    expect((await t.w.call('POST', `/games/${G1}/live/pause`, GM, { rev })).status).toBe(200)
+    for (const who of [GM, ANA]) expect(await t.view(who)).not.toHaveProperty('calls')
+    expect((await t.check(ANA, { do: 'roll', n, characterId: ANA_CHARACTER })).status).toBe(403)
+    expect((await t.check(ANA, { do: 'free', characterId: ANA_CHARACTER, attribute: 'Might', skill: '' })).status).toBe(403)
+    expect((await t.check(GM, { do: 'cancel', n })).status).toBe(400)
+    expect((await resume(t.w, (await t.view(GM)).rev)).status).toBe(200)
+    expect((await t.view(ANA)).calls.prompts).toMatchObject([{ n }])
   })
 })

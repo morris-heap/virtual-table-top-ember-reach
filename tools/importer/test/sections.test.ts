@@ -98,6 +98,8 @@ describe('what is in a section', () => {
     ['a sheet formula that names nothing', (d) => { d.sheet.maxima[Object.keys(d.sheet.maxima)[0]!] = 'luck + 1' }, /sheet: .*luck/],
     ['a screen that shows no such field', (d) => { d.screen.marks.field = 'luck' }, /screen: .*names luck/],
     ['a roller with a tone the app hasn\'t got', (d) => { d.roller.check.degrees[0].tone = 'loud' }, /roller: .*tone must be one of/],
+    ['a check at the table that reads no such sheet field', (d) => { d.roller.table.inputs[0].sheet = 'luck' }, /roller.*luck/],
+    ['a check at the table weighed on by no such live property', (d) => { d.roller.table.downs[0].live = 'luck' }, /roller.*luck/],
     ['a landing page whose example hits no target', (d) => { d.about.landing.sample.target = 'Soft' }, /about\.landing: the sample's target Soft/],
     ['a stat block starting at no tier', (d) => { d.adventure.foe.defaultTier = 'huge' }, /defaultTier: is not one of tiers/],
     ['a tier with no Attribute cap', (d) => { d.adventure.foe.tiers.push('huge') }, /attributeCaps\.max: has one number for each tier: see "huge"/],
