@@ -1,0 +1,35 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+  - heading "The adventure's own rules (Emberreach)" [level=1]
+  - link "Game settings":
+    - /url: /games/00000000-0000-4000-8000-000000000018/settings
+  - button
+  - group "Turn": "Your move Round 1 · GM style: Storyteller (characters dodge)"
+  - region "Reminders":
+    - status:
+      - button "What everyone sees" [expanded]
+      - 'button "Bram Ashguard: What one character can do" [expanded]'
+    - group "What everyone sees":
+      - paragraph: A rule that everyone at the table reads.
+      - paragraph:
+        - 'button "Put away: What everyone sees"': Put away
+    - group "What one character can do":
+      - paragraph: What the player of that character reads.
+      - paragraph:
+        - 'button "Put away: What one character can do"': Put away
+  - region "Stage":
+    - figure "The first map":
+      - img "Hex map, 30 by 30"
+      - group "Zoom":
+        - button "Zoom in": +
+        - button "Zoom out": −
+        - button "Fit"
+      - group: Tokens (1)
+      - text: The first map
+  - group "Panels":
+    - button "Sheet"
+    - button "Chat"
+    - button "Dice"
+    - button "Table"
+  - 'button "Chips: 6 Dread: 1 white Cards: none yet Your move"'
