@@ -547,6 +547,15 @@ function handOf(fight: Fight, key: string) {
   return hand
 }
 const controlsHand = (fight: Fight, viewer: Viewer, key: string) => handOf(fight, key).members.some((m) => controls(fight, viewer, m))
+/** Whose sleeve it is: its player's, or the GM's where no player has it, as with a foe's. Nobody else is sent its cards or plays them (VTTER-264). */
+const ownsSleeve = (fight: Fight, viewer: Viewer, key: string) =>
+  handOf(fight, key).members.some((m) => (fight.owners[m] === undefined ? viewer.gm : fight.owners[m] === viewer.id))
+/**
+ * Whether this member may name this card of a hand. In someone else's, only one that isn't up its sleeve: any other card gets the
+ * same answer, so asking for cards by name never tells what is up there. A player may name none of a foe's.
+ */
+const mayName = (fight: Fight, viewer: Viewer, key: string, card: string) => ownsSleeve(fight, viewer, key)
+  || ((viewer.gm || handOf(fight, key).members.some((m) => fight.owners[m] !== undefined)) && handOf(fight, key).cards.includes(card))
 const forbid = (allowed: boolean) => { if (!allowed) throw new FightError(403, 'That isn\'t yours to do') }
 
 /** Whether this member may make the request. Throws a 403 FightError if not. */
@@ -558,8 +567,12 @@ export function checkAllowed(fight: Fight, request: FightRequest, viewer: Viewer
   switch (request.do) {
     case 'act': case 'begin': case 'bonus': return forbid(controls(fight, viewer, request.entity))
     case 'condition': case 'set': case 'correct': case 'share': return forbid(viewer.gm)
-    case 'draw': case 'play': case 'hold': case 'pass': case 'joker': case 'extra': return forbid(controlsHand(fight, viewer, request.hand))
-    case 'combo': return forbid(request.cards.some((c) => controls(fight, viewer, c.member)))
+    case 'draw': case 'joker': case 'extra': return forbid(controlsHand(fight, viewer, request.hand))
+    case 'play': case 'pass': return forbid(controlsHand(fight, viewer, request.hand) && mayName(fight, viewer, request.hand, request.card))
+    case 'hold':
+      return forbid(controlsHand(fight, viewer, request.hand) && mayName(fight, viewer, request.hand, request.card)
+        && (request.replace === undefined || ownsSleeve(fight, viewer, request.hand)))
+    case 'combo': return forbid(request.cards.some((c) => controls(fight, viewer, c.member)) && request.cards.every((c) => mayName(fight, viewer, c.hand, c.card)))
     case 'endTurn': return forbid(fight.state.turn.active !== null && controls(fight, viewer, fight.state.turn.active))
     case 'finish': {
       const play = fight.state.cards?.plays.at(-1)
@@ -792,7 +805,8 @@ export interface FightView {
     conditions: string[]
     values: { label: string; text: string }[]
   }[]
-  hands: { key: string; side: string; names: string; mine: boolean; drawn: boolean; cards: (string | null)[]; sleeved: (string | null)[]; jokers: number }[]
+  /** `members`: whose hand it is (VTTER-264), absent from an API older than this. A sleeved card is null for everyone but its holder. */
+  hands: { key: string; side: string; members?: string[]; names: string; mine: boolean; drawn: boolean; cards: (string | null)[]; sleeved: (string | null)[]; jokers: number }[]
   /** The card being played, and those it interrupted beneath it. */
   playing: { hand: string; card: string | null; names: string; combo?: string; waiting: string[]; bonus: boolean }[]
   active: string | null
@@ -865,7 +879,8 @@ function can(work: () => unknown): boolean {
 const noDice: Rng = () => 0.5
 
 /**
- * The fight as one member may see it, built field by field. A player never gets a foe's hand or sleeve faces, a foe's
+ * The fight as one member may see it, built field by field. Nobody but its holder gets the face of a sleeved card, not even
+ * the GM of a player's (VTTER-264). A player never gets a foe's hand, a foe's
  * values the GameSet marks GM only, a roll's target number or margin, a note on a foe, or anyone else's question.
  */
 export function fightView(rules: FightRules, fight: Fight, viewer: Viewer): FightView {
@@ -897,7 +912,8 @@ export function fightView(rules: FightRules, fight: Fight, viewer: Viewer): Figh
   }))
 
   const hands = view.hands.map((h) => ({
-    key: h.key, side: h.side, names: names(h.members), mine: h.members.some(mine), drawn: h.drawn, cards: h.cards, sleeved: h.sleeved,
+    key: h.key, side: h.side, members: h.members, names: names(h.members), mine: h.members.some(mine), drawn: h.drawn, cards: h.cards,
+    sleeved: h.sleeved.map((card) => (ownsSleeve(fight, viewer, h.key) ? card : null)),
     jokers: viewer.gm || h.side === def.sides[0] ? cards.hands[h.key]!.jokers : 0,
   }))
 
@@ -915,8 +931,8 @@ export function fightView(rules: FightRules, fight: Fight, viewer: Viewer): Figh
   if (!busy) {
     canView.draw = myHands.filter((h) => !h.drawn).map((h) => h.key)
     if (!s.turn.active) {
-      canView.play = playable(engine, s, space).filter((p) => myHands.some((h) => h.key === p.hand))
-      canView.combos = pairs(engine, s, space, seen).filter((p) => p.playable).flatMap((p) => {
+      canView.play = playable(engine, s, space).filter((p) => myHands.some((h) => h.key === p.hand) && (!p.sleeved || ownsSleeve(fight, viewer, p.hand)))
+      canView.combos = pairs(engine, s, space, seen).filter((p) => p.playable && p.cards.every((c) => !c.sleeved || ownsSleeve(fight, viewer, c.hand))).flatMap((p) => {
         const [a, b] = p.cards
         const first = a.members.find(mine) ?? (viewer.gm ? a.members[0] : undefined)
         const partner = b.members.find((m) => m !== first) ?? b.members[0]
@@ -953,7 +969,8 @@ export function fightView(rules: FightRules, fight: Fight, viewer: Viewer): Figh
     for (const h of myHands) {
       const full = h.sleeved.length >= (engine.cards?.sleeves ?? 0)
       for (const card of h.cards) {
-        if (can(() => holdCard(engine, s, space, h.key, card, full ? h.sleeved[0] : undefined))) canView.hold.push({ hand: h.key, card })
+        // Swapping it would name the card that is up there.
+        if ((!full || ownsSleeve(fight, viewer, h.key)) && can(() => holdCard(engine, s, space, h.key, card, full ? h.sleeved[0] : undefined))) canView.hold.push({ hand: h.key, card })
         if ((engine.cards?.openSides ?? []).includes(h.side)) {
           const to = Object.values(cards.hands).filter((t) => t.key !== h.key && t.side === h.side && t.drawn && t.members.some(present)).map((t) => t.key)
             .filter((to) => can(() => passCard(engine, s, space, h.key, card, to)))

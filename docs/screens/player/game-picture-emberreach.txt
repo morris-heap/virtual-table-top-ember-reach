@@ -17,6 +17,7 @@
   - button "Robin Hart"
   - region "Stage":
     - img "The image on the stage"
+    - button "Others"
   - group "Sheet":
     - region "Bram Ashguard's sheet":
       - heading "Bram Ashguard" [level=2]
@@ -88,7 +89,7 @@
             - paragraph: The adventure started
             - time: Jan 15, 6:00 PM
           - listitem:
-            - paragraph: "Session 1 started. The GM draws: 1 white. Bram Ashguard drew 1 white, 2 blue"
+            - paragraph: "Session 1 started. The GM draws: 1 red. Bram Ashguard drew 3 white"
             - time: Jan 15, 6:00 PM
           - listitem:
             - paragraph: The stage changed
@@ -97,13 +98,13 @@
         - /placeholder: Message the table
       - button "Send" [disabled]
   - group "Your chips":
-    - text: Chips 3 / 6 · 7 Heat
-    - 'button "White: 1"'
+    - text: Chips 3 / 6 · 3 Heat
+    - 'button "White: 3"'
     - 'button "Red: 0"'
-    - 'button "Blue: 2"'
+    - 'button "Blue: 0"'
     - 'button "Mythic: 0"'
   - group "Dread":
     - text: Dread
-    - 'button "White: 1" [disabled]'
-    - 'button "Red: 0" [disabled]'
+    - 'button "White: 0" [disabled]'
+    - 'button "Red: 1" [disabled]'
     - 'button "Blue: 0" [disabled]'

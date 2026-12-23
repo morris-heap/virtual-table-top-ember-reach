@@ -17,6 +17,7 @@
   - button "Robin Hart"
   - region "Stage":
     - 'img "The Emberreach logo: a flame inside a six-sided frame"'
+    - button "Others"
   - group "Sheet":
     - region "Bram Ashguard's sheet":
       - heading "Bram Ashguard" [level=2]
@@ -84,14 +85,14 @@
     - region "The table":
       - heading "The table" [level=2]
       - status: Catching up every few seconds
-      - text: White 1 Red 0 Blue 0 1 dread
+      - text: White 0 Red 1 Blue 0 1 dread
       - list "Characters":
         - listitem "Bram Ashguard":
           - paragraph:
             - 'button "Bram Ashguard: open the sheet"': Bram Ashguard
             - text: you
           - paragraph: Grit 21 / 21 Ember 4 / 4 Wounds 0 / 4 Chips 6 / 6
-      - paragraph: "In the bag: 20 white, 15 red, 6 blue."
+      - paragraph: "In the bag: 23 white, 12 red, 6 blue."
       - paragraph: "Last change: The scene ended (by Morgan Vale)"
     - region "Fight":
       - heading "Fight" [level=2]
@@ -103,13 +104,13 @@
       - paragraph: What the players hear before they start.
       - paragraph: Your Game Master tells the story and shows you things on the stage.
   - group "Your chips":
-    - text: Chips 6 / 6 · 10 Heat
-    - 'button "White: 4"'
-    - 'button "Red: 0"'
+    - text: Chips 6 / 6 · 12 Heat
+    - 'button "White: 2"'
+    - 'button "Red: 2"'
     - 'button "Blue: 2"'
     - 'button "Mythic: 0"'
   - group "Dread":
     - text: Dread
-    - 'button "White: 1" [disabled]'
-    - 'button "Red: 0" [disabled]'
+    - 'button "White: 0" [disabled]'
+    - 'button "Red: 1" [disabled]'
     - 'button "Blue: 0" [disabled]'

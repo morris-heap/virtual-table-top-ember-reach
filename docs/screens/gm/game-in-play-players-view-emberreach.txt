@@ -38,6 +38,7 @@
       - group: Tokens (2)
       - text: The first map
     - status: You see what players see.
+    - button "Others"
     - button "Back to your view"
   - group "Sheet":
     - region "Bram Ashguard's sheet":
@@ -128,9 +129,6 @@
       - paragraph: "Last change: Who is in the scene changed (by Morgan Vale)"
     - region "Fight":
       - heading "Fight" [level=2]
-      - heading "Sleeves" [level=3]
-      - list "Sleeves":
-        - listitem: "Bram Ashguard · sleeve: 6♥"
       - heading "Fighters" [level=3]
       - list "Fighters":
         - listitem "Bram Ashguard": Bram Ashguard Grit 21 / 21 Ember 4 / 4 Chips 4 Wounds — Dodge 5

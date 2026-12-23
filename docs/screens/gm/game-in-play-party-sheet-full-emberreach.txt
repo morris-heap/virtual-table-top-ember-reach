@@ -40,6 +40,7 @@
         - button "Fit"
       - group: Tokens (2)
       - text: The first map
+    - button "Others"
     - button "Players' view"
   - group "Sheet":
     - region "Bram Ashguard's sheet":
@@ -98,10 +99,6 @@
       - text: "0"
       - button "Raise Bram Ashguard Chips mythic": +
       - text: 4 of 6 chips · worth 5 Heat
-    - 'dialog "Bram Ashguard: full sheet"':
-      - text: The sheet as it was last saved, with its values at the table now.
-      - button "Close"
-      - status: Loading the sheet…
     - region "Your character":
       - heading "Your character" [level=2]
       - text: Bring a character to this Game

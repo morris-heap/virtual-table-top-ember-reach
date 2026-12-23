@@ -99,14 +99,12 @@ describe('FightTracker', () => {
     expect(screen.getByText(/The Game Master starts one/)).toBeTruthy()
   })
 
-  it('offers a player their own draw, and shows the foes\' cards face down and no foe values', () => {
+  it('offers a player their own draw, and no foe values', () => {
     let fight = newFight()
     const foeHand = Object.values(fight.state.cards!.hands).find(h => h.side === rules.def.sides[1])!.key
     fight = applyFight(rules, fight, { do: 'draw', hand: foeHand }, GM, seeded(4))
     const change = vi.fn(async () => true)
     render(<Whole table={table(live({ fight: fightView(rules, fight, ANA) }), change)} isGm={false} />)
-    const hands = screen.getByRole('list', { name: 'Hands' })
-    expect(within(hands).getByText(/Grubbin 1, Grubbin 2/).closest('li')!.textContent).toMatch(/a face-down card/)
     const grubbin = screen.getByRole('listitem', { name: 'Grubbin 1' })
     expect(grubbin.textContent).not.toMatch(/Grit|Defense/)
     expect(screen.queryByRole('button', { name: 'End the round' })).toBeNull()
