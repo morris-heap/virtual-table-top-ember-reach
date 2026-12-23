@@ -16,10 +16,10 @@ const dist = process.argv[2] ?? join(here, '../dist')
 /** Letters and digits only, so escaping and minifying can't hide a match. */
 const squash = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '')
 
-/** The text only a GM should read: scene text, NPC secrets and the follow-up hooks. */
+/** The text only a GM should read: a scene's read-aloud text and notes, NPC secrets and the follow-up hooks. */
 function spoilers(a) {
   return [
-    ...a.scenes.map(s => [`scene "${s.title}"`, s.text]),
+    ...a.scenes.flatMap(s => [[`scene "${s.title}"'s read-aloud text`, s.readAloud ?? ''], [`scene "${s.title}"'s notes`, s.gmNotes ?? s.text ?? '']]),
     ...a.npcs.filter(n => n.secret).map(n => [`${n.name}'s secret`, n.secret]),
     ...a.hooks.map((h, i) => [`hook ${i + 1}`, h]),
   ]

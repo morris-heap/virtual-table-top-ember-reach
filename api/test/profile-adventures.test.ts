@@ -407,7 +407,8 @@ describe('an adventure is written for one GameSet (VTTER-248)', () => {
   it('parses an Emberreach adventure exactly as before: same stat block keys, order and values', () => {
     const d = parseAdventure({ ...pocketwarden, visibility: 'private' })
     expect(d.gameSet).toBe('emberreach')
-    expect(d.enemies).toEqual(pocketwarden.enemies)
+    // `portrait` names a file that ships with the app, so only a built-in has one: a saved adventure's are uploaded.
+    expect(d.enemies).toEqual(pocketwarden.enemies.map(({ portrait: _p, ...e }) => e))
     for (const e of d.enemies) {
       expect(Object.keys(e)).toEqual(['id', 'name', 'tier', 'attributes', 'defense', 'grit', 'attackDc', 'damage', 'willDc', 'resolve', 'moves', 'traits', 'dread'])
     }

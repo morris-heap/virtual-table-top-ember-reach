@@ -12,48 +12,168 @@
       "levelMax": 1,
       "hours": "3-4",
       "soloPlayable": true,
+      "images": [
+        {
+          "id": "caught-in-the-drift",
+          "name": "The island and the storm",
+          "file": "caught-in-the-drift.webp"
+        },
+        {
+          "id": "cold-village",
+          "name": "Brindlecross under snow",
+          "file": "cold-village.webp"
+        }
+      ],
       "scenes": [
         {
           "id": "caught-in-the-drift",
           "title": "Caught in the drift",
           "type": "exploration",
-          "text": "The heroes' boat is dragged in the wake of a small island moving far too fast, toward a grey hail front, a Hammerhail. Ride the wake in (group Grace Test, DC 12; a Driftchaser or a Wayflame gives a Plunder): if fewer than half succeed, the boat is wrecked, every hero takes 1d4 and the party loses its boat. A clever plan or a Spark works too. Track the Drift from 0 to 6, up 1 after each scene, each short rest, and if the heroes fight the Grubbins. At 2 the island lurches (Peril on Athletics for a scene), at 4 hail falls down the vent, at 6 the front hits.",
+          "readAloud": "You've been sailing for two days when the sea starts pulling the wrong way. Ahead, a small green island is moving far too fast for an island, ploughing a white wake behind it, and your boat is being dragged along in it like a leaf behind a cart. Past the island, the sky is the wrong colour: a grey wall of storm, and in it, things falling that are much too big to be hail.",
+          "gmNotes": "Arrival, about 15 minutes. The characters are in their boat, on open water. Show the picture when you have read the text.\n\nGetting ashore: let the players decide how. Riding the wake in is a group Grace Test, DC 12 (a Driftchaser or anyone reading a Wayflame gives a Plunder). If at least half succeed, the boat reaches the harbour in one piece. If fewer do, it is wrecked on the rocks: every character takes 1d4 damage (they roll it) and the party loses its boat. For something cleverer (a rope to a jetty, a Spark, swimming), let it work, with a Test only if failure would matter. Either way they land at Brindlecross as frost starts to whiten the harbour.\n\nTHE DRIFT TRACK. Brindlecross is sliding toward the grey wall, a Hammerhail. Track how close it is, from 0 to 6. Start at 0. Move it up 1 at the end of each scene, at each short rest, and if the characters fight the Grubbins in Scene 4. The players can see the storm from anywhere on the surface, so tell them when it moves.\n• At 2, the island lurches: Athletics Tests take a Peril until the end of the next scene.\n• At 4, hail on the wind: fist-sized stones rattle down the vent and the stairs. Read: \"Somewhere above, a roof caves in.\"\n• At 6, the front hits: hail smashes the village, and comes through the roof in Scene 5.\nA party that moves straight through reaches the boss at 4 or 5.\n\nSparks: look at the characters' Sparks now, and plan one place tonight where each can shine. A fair use of a Spark needs no rule. Let it work.\n\nWhen this scene ends: Drift up 1.",
+          "checks": [
+            {
+              "id": "ride-the-wake",
+              "label": "Ride the wake in (fewer than half: wrecked, 1d4 each)",
+              "attribute": "Grace",
+              "skill": "",
+              "dc": 12,
+              "kind": "group"
+            }
+          ],
+          "rewards": [],
           "enemies": [],
-          "npcs": []
+          "npcs": [],
+          "stage": {
+            "kind": "image",
+            "imageId": "caught-in-the-drift"
+          }
         },
         {
           "id": "cold-village",
           "title": "The cold village",
           "type": "social",
-          "text": "Elder Maren (Friendly) offers 50 silver each and the hearth-blessing, and lends the shrine's Wayflame. Oswin, the Flamekeeper shrine-keeper (Wary), was the child the old warden Hollis left the heart to save. A DC 12 Insight Test spots the lie, and a Persuade or Intimidate Test (DC 12) gets the story: he hands over Hollis's Tether, which always points to the heart, and his warden's seal, and comes along. He doesn't fight: he moves on the turn of the hero leading him, and Hollis never attacks him. The children saw a man in a long coat pocket the shrine lamp.",
+          "readAloud": "A ring of stone houses huddles round a shrine. The shrine's floor, warm underfoot for as long as anyone remembers, is cold enough to stick to. People are wearing every coat they own. The ground shudders now and then, and every time it does, people look out to sea, toward the storm. They stop and stare at you: it isn't every day a whole Flame walks in.",
+          "gmNotes": "Social, about 30 minutes. Brindlecross and its Flamekeeper shrine.\n\nThe hook: deep under the shrine is the island's heart, a crystal where the Reach touches the rock. Its warmth kept the valley in spring and the island drifting slowly. Three nights ago the warmth stopped. Elder Maren offers 50 silver each and the hearth-blessing, and lends the party the shrine's Wayflame. Its flame leans straight down, toward the heart.\n\n• Maren (Friendly) wants the heart warm before the cold kills the old and the sick, and before the hail arrives. She knows the vent leads down to the heart, and that the old warden, Hollis, vanished years ago. Nobody has tended it since.\n• Oswin (Wary) wants to be left alone. He's nervous and changes the subject.\n• The children (Friendly) want to be brave. They saw a man in a long coat climb out of the vent. \"He put the shrine lamp in his pocket. The whole lamp.\"\n\nOswin's secret: years ago a child went missing in a storm. Hollis had sworn never to leave the heart untended, and left it to find them. The child was Oswin. He knows who is down there, and why, and has never told anyone. Round his neck he wears the Tether, a shard of the heart that Hollis hung there that night. It pointed steadily down for years. For three nights it has twitched about, as if the heart were being carried.\n\nGetting the story: a DC 12 Insight Test spots that he's lying. A DC 12 Persuade or Intimidate Test gets it out of him, with a Plunder if they caught him in the lie first. He hands over the Tether and Hollis's old warden's seal (a brass ring, which matters in Scene 3), asks to come, and is Friendly now.\n\nOswin underground doesn't fight. He moves on the turn of the character leading him, and Hollis never attacks him, though he couldn't say why. If they never find out, the Grubbins in Scene 4 can show the way, but without Oswin nobody can bring Hollis back.\n\nWhen this scene ends: Drift up 1.",
+          "checks": [
+            {
+              "id": "oswin-lying",
+              "label": "Spot that Oswin is lying",
+              "attribute": "Wits",
+              "skill": "Insight",
+              "dc": 12,
+              "kind": "single"
+            },
+            {
+              "id": "oswin-persuade",
+              "label": "Talk Oswin into telling his story (Plunder if caught lying)",
+              "attribute": "Presence",
+              "skill": "Persuade",
+              "dc": 12,
+              "kind": "single"
+            },
+            {
+              "id": "oswin-intimidate",
+              "label": "Scare Oswin into telling his story (Plunder if caught lying)",
+              "attribute": "Presence",
+              "skill": "Intimidate",
+              "dc": 12,
+              "kind": "single"
+            }
+          ],
+          "rewards": [
+            {
+              "id": "silver",
+              "kind": "treasure",
+              "text": "50 silver each, from Elder Maren, when the heart is warm again"
+            },
+            {
+              "id": "hearth-blessing",
+              "kind": "note",
+              "text": "The hearth-blessing: everyone who helps gets a free long rest in Brindlecross, for ever"
+            },
+            {
+              "id": "wayflame",
+              "kind": "item",
+              "text": "The shrine's Wayflame, on loan. Its flame leans toward the heart"
+            },
+            {
+              "id": "tether",
+              "kind": "item",
+              "text": "The Tether, if Oswin tells his story. It always points to the heart, and gives a Plunder on the heart Test in Scene 5"
+            },
+            {
+              "id": "wardens-seal",
+              "kind": "item",
+              "text": "Hollis's old warden's seal, a brass ring, if Oswin tells his story"
+            }
+          ],
           "enemies": [],
           "npcs": [
             "maren",
-            "oswin"
-          ]
+            "oswin",
+            "children"
+          ],
+          "stage": {
+            "kind": "image",
+            "imageId": "cold-village"
+          }
         },
         {
           "id": "the-vent",
           "title": "The vent",
           "type": "exploration",
-          "text": "Gravity in the shaft flips in patches. A group Athletics Test (DC 12) gets down; anyone who fails takes 1d6, and if fewer than half succeed the party lands scattered. A rope, a Spark or a clever plan gives a Plunder, and spotting that the patches circle skips the Test. Bloatmice and a Grubbin squabble over a giant teapot at the bottom.",
+          "readAloud": "The shaft drops thirty metres into the dark, and the Wayflame leans down it eagerly. Its walls are glazed with frost. Halfway down, a loose pebble falls past you, stops, and falls back up again.\n\nAt the bottom, mice and a knee-high someone in a teacup helmet are squabbling over a teapot the size of a bathtub. One mouse squeaks at you and puffs up to the size of a dog. It floats gently off the floor.",
+          "gmNotes": "A strange climb and a skirmish, about 30 minutes. Read the first paragraph at the top of the shaft, and the second when they land. The map is the foot of the shaft.\n\nThe climb: with the heart gone, gravity in the vent flips in patches. Some stretches you climb down, some you fall up through, and some you just float. It is a group Athletics Test, DC 12. Anyone who fails takes 1d6 damage (they roll it). If at least half succeed, the group lands together on the frost. If fewer do, it arrives scattered: put each character in a different part of the cave. A rope, a Spark or a clever plan gives a Plunder. Anyone who works out that the patches move in a slow circle can time the climb and skip the Test.\n\nThe fight (Easy). This scene is set up for 4 characters. Change the numbers for another party:\n• 3 characters: 2 Bloatmice swarms, 1 Grubbin\n• 4 characters: 3 Bloatmice swarms, 1 Grubbin\n• 5 characters: 3 Bloatmice swarms, 2 Grubbins\nEvery token's note says which party size it is for. Show the ones you need one at a time: \"Show all\" would show the spares and Oswin too.\n\nA Grubbin starts Hidden in the dark side tunnel. If one survives, it flees to the camp in Scene 4 and warns the others.\n\nWhen this scene ends: Drift up 1.",
+          "checks": [
+            {
+              "id": "climb-down",
+              "label": "Climb down the shaft (each failure: 1d6)",
+              "attribute": "Might",
+              "skill": "Athletics",
+              "dc": 12,
+              "kind": "group"
+            }
+          ],
+          "rewards": [],
           "enemies": [
             {
               "id": "bloatmice",
-              "count": 2
+              "count": 3
             },
             {
               "id": "grubbin",
               "count": 1
             }
           ],
-          "npcs": []
+          "npcs": [
+            "oswin"
+          ],
+          "stage": {
+            "kind": "map",
+            "map": {
+              "source": "builtin",
+              "id": "brindlecross-vent"
+            }
+          }
         },
         {
           "id": "forge-corridor",
           "title": "The leak",
           "type": "puzzle",
-          "text": "The hall above the heart's hollow, where the Reach leaks through a crack. Each round roll a d6: 1-2 gravity tips sideways (moving costs double, anyone can run on the walls), 3-4 cards play lowest first, 5-6 no sound (spoken spells and Tests take a Peril). A Mistmimic wears Hollis's shape. The Unwoken Sentry by the door wakes if the Tether comes within Near; the warden's seal makes it stand aside, and a DC 14 Craft or Arcana Test deactivates it. Dispersed, the Mistmimic returns in round 3 of the boss fight unless a Flamekeeper seals the crack with Seal the Breach.",
+          "readAloud": "A long hall runs toward a sealed brass door. Everything here is slightly wrong. Your footsteps land a moment after your feet do. Frost grows up the walls and then shrinks back, like breathing. At the far end, a fog rolls out of a crack in the floor and stands up into the shape of an old man in a long coat. It pats its pocket. \"Tended,\" it whispers. \"Tended.\"",
+          "gmNotes": "A Reach Leak, about 30 minutes. The hall of the first heart-wardens sits right above the heart's hollow. With the heart gone, the Reach leaks through the crack. The fog is a Mistmimic, wearing the last shape it saw: Hollis, carrying the heart past. Its token is named \"Man in a long coat\".\n\nTHE BROKEN RULES. At the start of each round, roll a d6. That rule holds until the next roll.\n• 1–2, Sideways: gravity tips toward the walls. Moving costs double, but anyone can run along the wall.\n• 3–4, Late: cards play lowest first this round (Jokers last), and ties go to the lower suit.\n• 5–6, Quiet: no sound. Spells and Tests that need speaking take a Peril.\n\nThe Unwoken Sentry is slumped beside the door, Hollis's old helper, one hand still held out. Its last order was \"Let no one take the heart.\" It wakes if anyone carrying the Tether comes within Near: it thinks they're stealing a piece of the heart. Showing it the warden's seal makes it step aside and hold the door. A DC 14 Craft or Arcana Test deactivates it, and failure wakes it.\n\nThe leak:\n• Dispersing it: at 0 Grit the Mistmimic is driven off for this scene, and the strange rules stop.\n• Sealing it: a Flamekeeper can cast Seal the Breach (2 Ember, DC 14) on the crack. Sealed, it's gone for good.\n• If it isn't sealed, the Mistmimic re-forms in the heart cavern on round 3 of the boss fight, still in Hollis's shape.\n\nPast the door, read: \"Stairs lead down. The Wayflame is leaning so hard it's almost sideways.\"\n\nWhen this scene ends: Drift up 1.",
+          "checks": [
+            {
+              "id": "borrowed-shape",
+              "label": "See that the old man is only fog (Borrowed Shape)",
+              "attribute": "Wits",
+              "skill": "Notice",
+              "dc": 12,
+              "kind": "single"
+            }
+          ],
+          "rewards": [],
           "enemies": [
             {
               "id": "mistmimic",
@@ -64,33 +184,148 @@
               "count": 1
             }
           ],
-          "npcs": []
+          "npcs": [
+            "oswin"
+          ],
+          "stage": {
+            "kind": "map",
+            "map": {
+              "source": "builtin",
+              "id": "brindlecross-wardens-hall"
+            }
+          }
         },
         {
           "id": "goblin-camp",
           "title": "The Grubbin camp",
           "type": "choice",
-          "text": "Four Grubbins, warmed by a sliver of the heart in a lantern, serve the Pocketwarden so he won't pocket them again. Talking them round (Wary to Friendly) makes them allies or guides: each hero can take one into the boss fight, acting on that hero's turn, attacking and dodging at d20 + 2, fleeing at 0 Grit. Guides give away the counter: upside down, he can't keep hold of anything. Fighting them is an Easy encounter for four heroes, but it costs the allies and moves the Drift up 1.",
+          "readAloud": "Four Grubbins crouch round a lantern that glows warm and gold. Inside it is a sliver of crystal, the same light as the Tether. They're arguing in whispers. When you move your hand toward your pocket, all four flinch.",
+          "gmNotes": "A choice, about 30 minutes. The Grubbins are Wary. They chipped that sliver off the heart years ago, which is the only reason they're still warm. (If the party has no Tether, leave it out when you read.) All four have been inside a pocket. They serve the Pocketwarden so he won't put them back.\n\nTalking (the better way): a Persuade, Deceive or Intimidate Test with a reasonable pitch moves them one step (Wary, Neutral, Friendly), and a Strong success moves them two. The rules set no DC, so pick one: 12 suits a fair pitch. Good pitches: \"we'll stop him\", \"he'll pocket you again\", food, a promise that they can keep the sliver. No Test makes them fight him alone.\n\nAt Friendly, they're allies. Each character can take one Grubbin into the boss fight. It acts on one of that character's cards each round (1 Move and 1 Action, no Reaction) and draws no cards. The character's player rolls for it: attack at d20 + 2 for 2d4 damage, dodge at d20 + 2. It flees at 0 Grit, and can't use Scald Pot.\n\nTHE COUNTER. Any left over guide the party down and tell them what they know: \"Upside down, he can't keep hold of nothing. I fell out when he tripped.\" Make sure the players hear it.\n\nFighting (the harder way): 4 Grubbins, an Easy encounter for four characters. It costs the party its allies, and time: Drift up 1 more.\n\nWhen this scene ends: Drift up 1.",
+          "checks": [],
+          "rewards": [
+            {
+              "id": "grubbin-allies",
+              "kind": "note",
+              "text": "At Friendly: each character can take one Grubbin into the last fight as an ally"
+            }
+          ],
           "enemies": [
             {
               "id": "grubbin",
               "count": 4
             }
           ],
-          "npcs": []
+          "npcs": [
+            "oswin"
+          ],
+          "stage": {
+            "kind": "map",
+            "map": {
+              "source": "builtin",
+              "id": "brindlecross-grubbin-camp"
+            }
+          }
         },
         {
           "id": "the-hearth",
           "title": "The Pocketwarden",
           "type": "boss",
-          "text": "A cavern heaped with everything Hollis ever pocketed. Junk drifts are Difficult terrain, and chains swing a hero to the hollow (Athletics DC 12). At Drift 6 a barrel-sized hailstone lands each round (d4 for the zone, dodge DC 12 or 2d6). Knock him Prone (Athletics DC 14) and shake him to empty his pockets. At half Grit he turns Inside Out: every zone becomes Difficult, knocking him Prone takes DC 16, and once a round he shows a big attack a turn before it lands (3d8 + 2, on top of his two attacks). With the heart out, a Spirit Test (DC 14) deals him 10 radiant damage (Plunder with the Tether). With the heart out and Oswin in Reach, a DC 14 Presence Test (with a Plunder once he is Inside Out) makes Hollis recognize him: the fight ends and his Oath is reignited. Either way the island settles. Everyone reaches level 2, the party gets the Brindlecross Tether, and each hero rolls on the pocket table or takes an Ember Charm.",
+          "readAloud": "The cavern is heaped with things: anchors, chimney pots, a rowboat, a goose. In the middle is a round hollow in the rock, the size of a cart, and nothing in it. Frost covers everything. Beside the hollow sits a man in a very long coat. He pats one pocket, gently. \"Tended,\" he says. \"It's tended.\"",
+          "gmNotes": "The boss, about 60 minutes. Junk drifts are Difficult. Chains swing a character from the ledge to the hollow, over the junk (Athletics DC 12).\n\nHIS TURNS. Each round he draws his hand, plus 1 card for every two characters, rounded up. Every card is a full turn: a Move and two attacks. A blue Dread chip buys one more turn at the end of the round. Each attack is whatever he pulls out (d6): 1 an anchor, 2 a rowboat, 3 a very angry goose, 4 a church bell, 5 a chimney pot, 6 forty spoons.\n\nUPEND HIM (the counter). Knock him Prone with an Action: Athletics DC 14. Then, before he stands, a character in Reach spends an Action to shake him, with no Test. Everything comes out: the heart, and anyone he pocketed. He can't pocket anything until the end of his next turn, and standing costs him his Move.\n\nIN A POCKET. No damage, and no effect on anything outside. On their turn they climb out (Athletics or Grace, DC 13) or rummage (Wits, DC 12: a rope, a lantern, a goat). An ally in Reach of Hollis can pull them out with an Action (Athletics DC 13).\n\nTHE HEART. Once it's out, a character in Reach of it can spend an Action on a Spirit Test, DC 14: each success deals him 10 radiant damage. The Tether gives a Plunder. He can give up one attack to pocket it again.\n\nINSIDE OUT, at half Grit (52), at once and with no extra Grit. Read: \"Every pocket he has turns out at once. The cavern floor heaves with junk, and something enormous is coming out last.\" Every zone becomes Difficult. Knocking him Prone now takes DC 16. Once a round, on one of his cards, name the biggest thing he's pulling out and who it's aimed at. It lands on his next turn, on top of his two attacks: 3d8 + 2.\n\nAT DRIFT 6, a hailstone lands at the start of each round. Roll a d4 for where: 1 the ledge, 2–3 a junk drift, 4 the hollow. Everyone there dodges vs DC 12 or takes 2d6. If it lands by Hollis, he pockets it and throws it next.\n\nROUND 3: if the crack in Scene 3 wasn't sealed, show the Mistmimic's token, \"Another man in a long coat\".\n\nHE REMEMBERS. With the heart out and Oswin in Reach of Hollis, an Action and a Presence Test, DC 14 (Plunder once he is Inside Out), makes Hollis recognize him, and the fight ends. Read: \"The old man looks at Oswin for a long time. 'You got big,' he says. He takes the heart out of the air in both hands, as if it might spill, and sets it back in its hollow. Then he sits down beside it, where he can see it.\" His Oath is reignited.\n\nHE FALLS, at 0 Grit. Every pocket empties at once. Read: \"Anchors, boots, a church bell and a great many spoons come pouring out. The heart rolls home on its own. The old warden lies still among the goats.\"\n\nEITHER WAY, read: \"Warmth rolls up the shaft. Somewhere overhead the frost starts to drip. The ground gives one last long shudder, and then it's still. When you climb back out, the hail front is sliding past the island's edge, close enough to hear, and Brindlecross is settling back into its slow, gentle drift.\" At Drift 6, half the harbour is smashed, but nobody died.\n\nEveryone goes up to level 2 and shares out your Dread chips. Each player rolls a d8 for one thing from his pockets (the rewards, in order), or takes the Ember Charm.",
+          "checks": [
+            {
+              "id": "swing-the-chains",
+              "label": "Swing on the chains from the ledge to the hollow",
+              "attribute": "Might",
+              "skill": "Athletics",
+              "dc": 12,
+              "kind": "single"
+            },
+            {
+              "id": "prone-inside-out",
+              "label": "Knock him Prone once he is Inside Out (DC 14 before that)",
+              "attribute": "Might",
+              "skill": "Athletics",
+              "dc": 16,
+              "kind": "single"
+            },
+            {
+              "id": "rummage",
+              "label": "Rummage inside a pocket",
+              "attribute": "Wits",
+              "skill": "",
+              "dc": 12,
+              "kind": "single"
+            }
+          ],
+          "rewards": [
+            {
+              "id": "pocket-goat",
+              "kind": "item",
+              "text": "1. A goat. It follows you everywhere and eats one rope a week"
+            },
+            {
+              "id": "pocket-lens",
+              "kind": "item",
+              "text": "2. A lighthouse lens. Focuses any light into a beam that reaches Extreme range"
+            },
+            {
+              "id": "pocket-coat",
+              "kind": "item",
+              "text": "3. A coat that's warm in any weather, with one ordinary pocket (you check)"
+            },
+            {
+              "id": "pocket-anchor",
+              "kind": "item",
+              "text": "4. A ship's anchor that weighs nothing until you drop it"
+            },
+            {
+              "id": "pocket-teapot",
+              "kind": "item",
+              "text": "5. A teapot that's always hot. Once per long rest, one cup recovers 1d6 Grit"
+            },
+            {
+              "id": "pocket-map",
+              "kind": "item",
+              "text": "6. A map of an island that hasn't existed for forty years. Or has it drifted somewhere?"
+            },
+            {
+              "id": "pocket-spoons",
+              "kind": "treasure",
+              "text": "7. Forty spoons. They're silver: 40 silver, or a very good throw"
+            },
+            {
+              "id": "pocket-watch",
+              "kind": "item",
+              "text": "8. A stopped pocket watch. Once per adventure, hold it up to gain a Plunder on your hand Test"
+            },
+            {
+              "id": "ember-charm",
+              "kind": "item",
+              "text": "Instead of a roll: an Ember Charm. Once per session, recover 1 Ember"
+            },
+            {
+              "id": "brindlecross-tether",
+              "kind": "item",
+              "text": "The Brindlecross Tether, for the party. Wherever the island drifts, it points the way home"
+            }
+          ],
           "enemies": [
             {
               "id": "pocketwarden",
               "count": 1
             }
           ],
-          "npcs": []
+          "npcs": [
+            "oswin"
+          ],
+          "stage": {
+            "kind": "map",
+            "map": {
+              "source": "builtin",
+              "id": "brindlecross-heart-cavern"
+            }
+          }
         }
       ],
       "counters": [
@@ -141,7 +376,8 @@
             "Deflate. Each mouse that drops lowers the swarm's damage by 1.",
             "A hit drops one mouse, and a Strong success drops a second."
           ],
-          "dread": []
+          "dread": [],
+          "portrait": "bloatmice.webp"
         },
         {
           "id": "grubbin",
@@ -167,7 +403,8 @@
           ],
           "dread": [
             "(white) Scald Pot. Lobs a teapot of boiling tea at a zone. Every hero there dodges vs DC 12 or is Aflame."
-          ]
+          ],
+          "portrait": "grubbin.webp"
         },
         {
           "id": "mistmimic",
@@ -196,7 +433,8 @@
           ],
           "dread": [
             "(white) Dread Wail. Every hero in Near rolls Will vs Will DC 12 or becomes Frightened."
-          ]
+          ],
+          "portrait": "man-in-a-long-coat.webp"
         },
         {
           "id": "unwoken-sentry",
@@ -221,7 +459,8 @@
             "Last Order. Immune to poison and fear.",
             "Ringing Shell. Takes double damage from Shatter and other thunder effects."
           ],
-          "dread": []
+          "dread": [],
+          "portrait": "unwoken-sentry.webp"
         },
         {
           "id": "pocketwarden",
@@ -257,7 +496,8 @@
           "dread": [
             "(red) Pocket It. Cancel one arrow or spell that hit him. He throws it back with his next attack.",
             "(red) Pocket a hero. A hero in Reach dodges vs DC 13 or goes in. One at a time. No damage."
-          ]
+          ],
+          "portrait": "pocketwarden.webp"
         }
       ],
       "npcs": [
@@ -275,7 +515,8 @@
             "presence": 1
           },
           "description": "Leads Brindlecross and wants the heart warm again before the cold, or the hail, takes the old and the sick. Lends the party the shrine's Wayflame.",
-          "secret": ""
+          "secret": "",
+          "portrait": "maren.webp"
         },
         {
           "id": "oswin",
@@ -291,7 +532,25 @@
             "presence": 0
           },
           "description": "Nervous and quick to change the subject.",
-          "secret": "Was the child Hollis left the heart to save. Wears Hollis's Tether and keeps his warden's seal. A DC 12 Insight Test spots the lie, and Persuade or Intimidate gets the story."
+          "secret": "Was the child Hollis left the heart to save. Wears Hollis's Tether and keeps his warden's seal. A DC 12 Insight Test spots the lie, and Persuade or Intimidate gets the story.",
+          "portrait": "oswin.webp"
+        },
+        {
+          "id": "children",
+          "name": "The children",
+          "role": "Village children",
+          "attitude": "friendly",
+          "attributes": {
+            "might": -1,
+            "grace": 1,
+            "wits": 1,
+            "lore": -1,
+            "spirit": 0,
+            "presence": -1
+          },
+          "description": "They want to be brave, and will show anyone the way to the vent.",
+          "secret": "They saw a man in a long coat climb out of the vent. \"He put the shrine lamp in his pocket. The whole lamp.\"",
+          "portrait": "children.webp"
         }
       ],
       "hooks": [

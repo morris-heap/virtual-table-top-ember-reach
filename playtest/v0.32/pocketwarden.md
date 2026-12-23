@@ -286,7 +286,7 @@ saw. It can be dispersed, never killed.
 
 | Might | Grace | Wits | Lore | Spirit | Presence |
 |:---:|:---:|:---:|:---:|:---:|:---:|
-| −1 | +2 | +1 | 0 | +1 | 0 |
+| −1 | +1 | +1 | 0 | +1 | +2 |
 
 - **Borrowed Shape.** It looks like Hollis. Until a hero hits it or passes a DC 12 Notice Test, they can't tell it
   from the real thing.
