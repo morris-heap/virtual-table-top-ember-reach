@@ -67,7 +67,7 @@ through GitHub OIDC (role `emberreach-github-deploy`, environment `aws`).
   GameSet words what a rising value logs with `logGain` on a live property. A failed log write never fails the change.
   **Tokens** on the stage map (VTTER-112) are the item's `places`, by map id (`api/src/live-pieces.ts`, shared movement
   and range in `app/src/engine/pieces.ts`, which the API imports, so `api.yml` watches `app/src/engine`). A player moves
-  only their own character within Speed, and **is never sent an Entity the GM hasn't shown**, nor a link to one; the
+  only their own character within Speed, over ground they may enter (`moves`, which the page marks too, VTTER-304), and **is never sent an Entity the GM hasn't shown**, nor a link to one; the
   table's `lastChange` and log never name a token that isn't a character.
   **Dice thrown freely** (VTTER-266, `api/src/free-throws.ts`) are rolled here; a request says only which dice. The item's `throws` holds
   Cognito ids (`by`) and the GM's unseen dice, so it is sent only through `throwsView`.

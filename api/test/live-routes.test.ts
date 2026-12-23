@@ -7,6 +7,7 @@ import core from '../../data/core.json'
 import pocketwarden from '../../data/adventures/pocketwarden.json'
 import roller from '../../data/gamesets/emberreach/roller.json'
 import creation from '../../data/creation.json'
+import { edgesAround } from '../../app/src/engine/hex.ts'
 import { maximaOf, type LiveState } from '../src/live.ts'
 import type { LogRecord } from '../src/table-log.ts'
 import { ANA, ANA_CHARACTER, anaMax, BEN, BEN_CHARACTER, character, EVE, G1, G2, GM, pile, SOCKET, world } from './live-world.ts'
@@ -691,15 +692,17 @@ describe('tokens on the stage map', () => {
   const hex = (col: number, row: number) => row * 12 + col
   const START = hex(2, 8)
   const object = (id: string, kind: string, type: string, at: number, extra: object = {}) => ({ id, kind, type, at: [at, 1], ...extra })
-  const table = async () => {
+  const table = async (extra: object[] = [], floor: number[] = [0, 144]) => {
     const w = world()
     const map = {
       id: MAP, schemaVersion: 2, gameSet: 'emberreach', name: 'Vent', size: 'small', width: 12, height: 12, createdAt: 'x', updatedAt: 'x',
       objects: [
+        { ...object('ground', 'space', 'earth', 0), at: floor },
         object('s', 'portal', 'start', START),
         object('rat', 'entity', 'foe', hex(8, 2), { name: 'Bilge Rat', note: 'ambush' }),
         object('rat2', 'entity', 'foe', hex(9, 2), { name: 'Bilge Rat' }),
         object('spy', 'entity', 'foe', hex(5, 5), { name: 'The Spy', gmOnly: true }),
+        ...extra,
       ],
     }
     w.deps.maps = { get: async (o: string, id: string) => (o === GM && id === MAP ? map : null), list: async () => [map] } as never
@@ -774,6 +777,38 @@ describe('tokens on the stage map', () => {
     expect((await t.send(GM, { move: { piece: 'e:spy', to: hex(0, 0) } })).status).toBe(200)
     expect((await t.send(GM, { move: { piece: ANA_PIECE, to: hex(11, 11) } })).status).toBe(200)
     expect((await t.send(GM, { move: { piece: ANA_PIECE, to: 144 } })).status).toBe(400)
+  })
+
+  it('keeps a player on the drawn floor, off rock and behind walls, and lets the GM through all of it (VTTER-304)', async () => {
+    // The floor is the rows above 9. Rock lies beside the Start, and a wall runs all the way round one hex of the floor.
+    const [blank, rock, walled] = [hex(2, 9), hex(3, 8), hex(2, 7)]
+    const ring = edgesAround({ width: 12, height: 12 }, walled).sort((a, b) => a - b).flatMap(e => [e, 1])
+    const wall = { id: 'w', kind: 'route', type: 'wall', line: 'edge', at: ring }
+    const setUp = () => table([object('r', 'space', 'chasm', rock), wall], [0, hex(0, 9)])
+    const t = await setUp()
+    for (const to of [blank, rock, walled]) {
+      const no = await t.send(ANA, { move: { piece: ANA_PIECE, to } })
+      expect([no.status, no.body.error], String(to)).toEqual([400, expect.stringMatching(/farther than one Move .* or the way is blocked/)])
+      const fresh = await setUp()
+      for (const id of [ANA_PIECE, 'e:rat']) {
+        expect((await fresh.send(GM, { move: { piece: id, to } })).status, `${id} to ${to}`).toBe(200)
+        await fresh.send(GM, { move: { piece: id, to: hex(11, 0) } })
+        await fresh.send(GM, { move: { piece: id, to: hex(10, id === ANA_PIECE ? 0 : 1) } })
+      }
+    }
+    // Put out of bounds, a player's own token gets back only along a legal path.
+    await t.send(GM, { move: { piece: ANA_PIECE, to: hex(8, 11) } })
+    expect((await t.send(ANA, { move: { piece: ANA_PIECE, to: hex(8, 10) } })).status).toBe(400)
+    await t.send(GM, { move: { piece: ANA_PIECE, to: hex(8, 9) } })
+    expect((await t.send(ANA, { move: { piece: ANA_PIECE, to: hex(8, 8) } })).status).toBe(200)
+  })
+
+  it('leaves a character unplaced when no Start can be entered, until the GM places it (VTTER-304)', async () => {
+    const t = await table([object('r', 'space', 'chasm', START)])
+    expect(piece((await t.view(ANA)).body, ANA_PIECE)!.at).toBeNull()
+    expect((await t.send(ANA, { move: { piece: ANA_PIECE, to: hex(2, 9) } })).body.error).toBe('The Game Master places your token first')
+    expect((await t.send(GM, { move: { piece: ANA_PIECE, to: hex(2, 9) } })).status).toBe(200)
+    expect(piece((await t.view(ANA)).body, ANA_PIECE)!.at).toBe(hex(2, 9))
   })
 
   it('keeps show and marks for the GM, and drops a link to a hidden token from a player', async () => {

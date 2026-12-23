@@ -2,9 +2,9 @@
 // Pure, shared by the API (which decides) and the app (which shows). Positions are the Game's table state, never
 // written to the map (ADR 0017). Every number and word comes from the map's GameSet (`pieceRules.ts`).
 import { gameSetOf, findGameSet } from './gameSets.ts'
-import { distance, neighbours, type Grid } from './hex.ts'
-import { isSecret, joinsCombat, typeDef, type MapDoc, type MapObject } from './mapModel.ts'
-import { canCross, hexCost, shortestPath } from './mapRules.ts'
+import { distance, hexCount, neighbours, type Grid } from './hex.ts'
+import { isSecret, joinsCombat, onEdges, typeDef, type MapDoc, type MapObject } from './mapModel.ts'
+import { canCross, hexCost, reachable } from './mapRules.ts'
 import { readPieceRules, type PieceRules, type RangeBand } from './pieceRules.ts'
 import { decodeRuns } from './runs.ts'
 
@@ -23,21 +23,40 @@ export const tokenEntities = (map: PieceMap): MapObject[] => map.objects.filter(
 
 export const firstHex = (o: MapObject): number | null => [...decodeRuns(o.at)][0] ?? null
 
-/** Where a character starts: the first object with the Start role, if the map has one. */
-export function startHex(map: PieceMap): number | null {
-  const start = map.objects.find(o => typeDef(o.type, map.gameSet)?.role === 'start')
-  return start ? firstHex(start) : null
+/** Where a character starts: the first hex of a Start that a player's move could enter, or null if there is none. */
+export function startHex(map: PieceMap, closed: ReadonlySet<number>): number | null {
+  for (const o of map.objects) {
+    if (typeDef(o.type, map.gameSet)?.role !== 'start') continue
+    for (const hex of decodeRuns(o.at)) if (!closed.has(hex) && hexCost(map, hex) !== null) return hex
+  }
+  return null
 }
 
 /** An object players must never learn of: GM-only or Hidden, or sitting on something that is, or of an unknown type. */
-export function concealed(map: PieceMap, object: MapObject): boolean {
-  const byId = new Map(map.objects.map(o => [o.id, o]))
+export function concealed(map: PieceMap, object: MapObject, byId = new Map(map.objects.map(o => [o.id, o]))): boolean {
   const seen = new Set<string>()
   for (let cur: MapObject | undefined = object; cur && !seen.has(cur.id); cur = cur.on ? byId.get(cur.on) : undefined) {
     if (cur.gmOnly || !gameSetOf(map.gameSet).types.some(t => t.id === cur!.type) || isSecret(cur, map.gameSet)) return true
     seen.add(cur.id)
   }
   return false
+}
+
+/**
+ * The hexes with nothing drawn on them, where the GameSet keeps players' moves out of those (VTTER-304); else none. An
+ * Entity isn't ground, nor is a wall on an edge. What is concealed doesn't count either, so the API, which has the whole
+ * map, and a player's page, which doesn't, agree, and a refusal can't tell of a secret room.
+ */
+export function closedHexes(rules: PieceRules, map: PieceMap): Set<number> {
+  const closed = new Set<number>()
+  if (rules.enterBlank) return closed
+  for (let i = 0; i < hexCount(map); i++) closed.add(i)
+  const byId = new Map(map.objects.map(o => [o.id, o]))
+  for (const o of map.objects) {
+    if (o.kind === 'entity' || onEdges(o, map.gameSet) || concealed(map, o, byId)) continue
+    for (const i of decodeRuns(o.at)) closed.delete(i)
+  }
+  return closed
 }
 
 /** What occupancy needs of a token. Characters and Entities that aren't hostile are on one side. */
@@ -54,23 +73,36 @@ export function obstacles(rules: PieceRules, pieces: readonly Standing[], mover:
   }
 }
 
-/** May a player make this one Move: along the cheapest legal path, within their Speed, ending somewhere free. */
+/**
+ * Every hex a player's one Move can end in, with its cost: along the cheapest legal path, within their Speed, somewhere
+ * free. The API's check and the hexes the map marks are both this.
+ */
+export function moves(
+  rules: PieceRules, map: PieceMap, from: number, speed: number, around?: { taken: Set<number>; blocked: Set<number> },
+): Map<number, number> {
+  if (rules.movement !== 'hex') return new Map()
+  const blocked = closedHexes(rules, map)
+  for (const hex of around?.blocked ?? []) blocked.add(hex)
+  const out = reachable(map, from, speed, { blocked })
+  for (const hex of around?.taken ?? []) out.delete(hex)
+  return out
+}
+
+/** May a player make this one Move. Staying put is always allowed. */
 export function canMove(
   rules: PieceRules, map: PieceMap, from: number, to: number, speed: number, around?: { taken: Set<number>; blocked: Set<number> },
 ): boolean {
-  if (rules.movement !== 'hex' || around?.taken.has(to)) return false
-  const found = shortestPath(map, from, to, { blocked: around?.blocked })
-  return found !== null && found.cost <= speed
+  return (rules.movement === 'hex' && to === from) || moves(rules, map, from, speed, around).has(to)
 }
 
-/** The nearest hex to `from` that one can walk to and nobody is in, or null if there is none. */
-export function freeHex(map: PieceMap, from: number, taken: ReadonlySet<number>): number | null {
+/** The nearest hex to `from` that one can walk to, outside `closed`, and nobody is in, or null if there is none. */
+export function freeHex(map: PieceMap, from: number, taken: ReadonlySet<number>, closed?: ReadonlySet<number>): number | null {
   const seen = new Set([from])
   for (const queue = [from]; queue.length;) {
     const cur = queue.shift()!
     if (!taken.has(cur)) return cur
     for (const n of neighbours(map, cur)) {
-      if (seen.has(n) || !canCross(map, cur, n, { throughDoors: false }) || hexCost(map, n) === null) continue
+      if (seen.has(n) || closed?.has(n) || !canCross(map, cur, n, { throughDoors: false }) || hexCost(map, n) === null) continue
       seen.add(n)
       queue.push(n)
     }

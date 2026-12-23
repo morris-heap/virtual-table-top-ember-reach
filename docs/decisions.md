@@ -87,6 +87,7 @@ Emberreach rules above apply to Emberreach only.
 
 | Date | Decision (ticket), linked to its entry | Locked rule in one line |
 |---|---|---|
+| 12-23 | [Players' tokens stay on the map (VTTER-304)](decisions/2026-12-23-players-stay-on-the-map.md) | A player can't enter a hex with nothing drawn on it, if the GameSet says so (`enterBlank`). The GM moves any token anywhere on the map. |
 | 12-23 | [The turn bar (VTTER-262)](decisions/2026-12-23-turn-bar.md) | The API sends the order of turns and which token each fighter is, never one the GM hasn't shown. A hidden card is face down; a sleeved one is never listed. |
 | 12-23 | [The docked character sheet (VTTER-261)](decisions/2026-12-23-docked-play-sheet.md) | Anyone's character opens in one drawer, laid out by the GameSet's `play` layout, with its live values. What `play` names is public to the table, so no private field. |
 | 12-23 | [The GM panel, the party and the players' view (VTTER-233)](decisions/2026-12-23-gm-panel-and-party.md) | The GM's own controls are in the GM panel. Anyone at a table may read its characters' sheets, but a private field is its player's alone, not the GM's. |

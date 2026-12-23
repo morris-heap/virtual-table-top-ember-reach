@@ -1,10 +1,10 @@
 {
   "gameSet": "emberreach",
-  "version": "0.35.13",
+  "version": "0.35.14",
   "notes": [
     {
-      "about": ["section.screen"],
-      "text": "At the table, your character sheet now shows what you need in a turn: your Attributes, Dodge, Will and Speed, big buttons for Grit, Ember and Wounds, your conditions and your attacks. No rule has changed."
+      "about": ["section.map"],
+      "text": "On a map, a player's Move now stops at the edge of what is drawn: you can't walk onto a hex with nothing on it. The Game Master can still put any token anywhere. No rule has changed."
     }
   ],
   "playedFrom": ["adventure"],

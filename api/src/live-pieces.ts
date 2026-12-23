@@ -3,7 +3,7 @@
 import { isHex } from '../../app/src/engine/hex.ts'
 import { objectLabel, typeDef } from '../../app/src/engine/mapModel.ts'
 import {
-  canMove, concealed, firstHex, freeHex, numbered, obstacles, pieceRulesOf, startHex, tokenEntities, type PieceMap, type PieceRules,
+  canMove, closedHexes, concealed, firstHex, freeHex, numbered, obstacles, pieceRulesOf, startHex, tokenEntities, type PieceMap, type PieceRules,
 } from '../../app/src/engine/pieces.ts'
 import type { CastRef } from './cast.ts'
 import type { LiveChangeRequest, Place } from './live.ts'
@@ -54,7 +54,8 @@ export function allPieces(
     flags: (p?.flags ?? []).filter(f => known.has(f)),
     links: Object.fromEntries(Object.entries(p?.links ?? {}).filter(([m]) => known.has(m))),
   })
-  const start = startHex(map)
+  const closed = closedHexes(rules, map)
+  const start = startHex(map, closed)
   const out: Piece[] = characters.map(c => {
     const id = `c:${c.characterId}`
     return {
@@ -93,18 +94,18 @@ export function allPieces(
       shown: !hidden[i] && places[id]?.shown === true, concealed: hidden[i], ...(who ? { cast: who } : {}), ...marks(places[id]),
     })
   })
-  return rules.occupancy.shared ? out : apart(map, places, out)
+  return rules.occupancy.shared ? out : apart(map, places, out, closed)
 }
 
 /**
  * Where tokens can't share, one that hasn't moved yet stands on the nearest free hex to where it starts: a party spreads
- * out around the Start. Tokens already placed keep their hexes.
+ * out around the Start, never onto a hex `closed` to players. Tokens already placed keep their hexes.
  */
-function apart(map: PieceMap, places: Record<string, Place>, pieces: Piece[]): Piece[] {
+function apart(map: PieceMap, places: Record<string, Place>, pieces: Piece[], closed: ReadonlySet<number>): Piece[] {
   const taken = new Set(pieces.filter(p => p.at !== null && places[p.id]?.at === p.at).map(p => p.at!))
   return pieces.map(p => {
     if (p.at === null || places[p.id]?.at === p.at) return p
-    const at = freeHex(map, p.at, taken)
+    const at = freeHex(map, p.at, taken, p.kind === 'character' ? closed : undefined)
     if (at !== null) taken.add(at)
     return { ...p, at }
   })
@@ -142,7 +143,7 @@ export class NotYours extends Error {}
 
 /**
  * The places after a change, or an error. The GM moves any token to any hex. A player moves only their own character,
- * one Move within their Speed. Only the GM shows and marks.
+ * one Move within their Speed, over ground they may enter. Only the GM shows and marks.
  */
 export function applyPieceChange(
   rules: PieceRules, map: PieceMap, places: Record<string, Place>, pieces: Piece[], change: PieceChange, gm: boolean, userId: string,

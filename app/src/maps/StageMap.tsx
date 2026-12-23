@@ -7,9 +7,8 @@ import type { LiveChange, LiveView } from '../api/types.ts'
 import { paintOf } from '../engine/mapView.ts'
 import { distance, hexCount } from '../engine/hex.ts'
 import { joinsCombat, type StageDoc } from '../engine/mapModel.ts'
-import { reachable } from '../engine/mapRules.ts'
 import CastFace from '../CastFace.tsx'
-import { characterColour, initials, TONES, obstacles, pieceRulesOf, rangeBand, rangeBetween } from '../engine/pieces.ts'
+import { characterColour, initials, moves, TONES, obstacles, pieceRulesOf, rangeBand, rangeBetween } from '../engine/pieces.ts'
 import { LoadState } from '../Shell.tsx'
 import { portraitSrc } from '../portraitSrc.ts'
 import { useLoad } from '../useLoad.ts'
@@ -102,13 +101,10 @@ function Board({ doc, paint, gm, pieces = [], change, busy, portraits, turn }: {
     const characters = pieces.filter(p => p.kind === 'character').map(p => p.id)
     return (p: Piece) => (p.kind === 'character' ? characterColour(characters.indexOf(p.id)) : TONES[p.tone ?? ''] ?? TONES.other)
   }, [pieces])
-  // How far one Move gets the selected character; the GM isn't held to it.
+  // How far one Move gets the selected character, by the API's own check; the GM isn't held to it.
   const reach = useMemo(() => {
     if (from === null || !selected || selected.speed === undefined || rules?.movement !== 'hex') return null
-    const { taken, blocked } = obstacles(rules, pieces, selected)
-    const got = reachable(doc, from, selected.speed, { blocked })
-    for (const hex of taken) got.delete(hex)
-    return got
+    return moves(rules, doc, from, selected.speed, obstacles(rules, pieces, selected))
   }, [doc, from, selected, rules, pieces])
   const tints = useMemo(() => {
     if (from === null || !rules) return undefined
