@@ -13,7 +13,7 @@ Values only: a formula reads Properties and never changes one. It has no loops, 
 | Values | `3`, `0.5`, `true`, `'fire'` |
 | Names | `grit`, `target.armor`, `wound-attribute` |
 | Arithmetic | `+ - * /`, a leading `-` |
-| Comparisons | `== != < <= > >=`, not chained |
+| Comparisons | `== != < <= > >=`, not chained. `==` and `!=` read an Entity as its id, as in `actor.taunter != self` (VTTER-308) |
 | Logic | `and`, `or`, `not` |
 | Functions | `min`, `max` (two or more), `floor(x)`, `ceil(x)`, `abs(x)`, `if(test, then, else)`, `lookup(table, row)` or `lookup(table, row, column)`, `count(table)`, `count(table, value)` (the entries of a list of row ids that are the value) or `count(table, column, value)`, `has(condition)`, `lowest(value)` (the least of a value among the Entities in play on this one's Side, each worked out as itself, as in `lowest(chips) >= 3`) |
 | Places on the map | `distance(a, b)` in hexes, `arc(a, b)` (`'front'` or `'rear'`: b as seen from a's facing), `sees(a, b)`, `terrain(a, 'cover')` (a map Property in a's hex). Each takes Entities (`self`, `target`, `actor`), and the app's code works them out (VTTER-133) |
