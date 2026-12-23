@@ -143,6 +143,10 @@
         - option "Spellcraft"
       - button "Roll"
       - paragraph: Everyone at the table sees your total.
+    - region "Between fights":
+      - heading "Between fights" [level=2]
+      - text: Supply roll For each day of travel. On a 1 or 2 it steps down.
+      - button "Roll"
     - region "Your character":
       - heading "Your character" [level=2]
       - text: Bring a character to this Game
