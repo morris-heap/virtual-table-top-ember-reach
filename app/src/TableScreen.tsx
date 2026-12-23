@@ -11,11 +11,13 @@ import { useMedia } from './useMedia.ts'
 /** How far a finger moves, in pixels, before it is a drag and not a tap. */
 const DRAG = 24
 
-type PanelBody = (open: boolean, goTo: (p: PanelId) => void) => ReactNode
+/** Opens a panel. With `row`, the focus goes to what has that `data-row` in it. */
+export type GoTo = (p: PanelId, row?: string) => void
+type PanelBody = (open: boolean, goTo: GoTo) => ReactNode
 
 interface Props {
   /** Across the top, only while there is something to show, such as a fight's turn. */
-  top?: ReactNode
+  top?: (goTo: GoTo) => ReactNode
   stage: ReactNode
   /** Each panel's content, told whether it is on screen and how to go to another. */
   panels: Record<Exclude<PanelId, 'gm'>, PanelBody> & { gm?: PanelBody }
@@ -63,8 +65,14 @@ export default function TableScreen({ top, stage, panels, bottom, clearStage, un
   }, [open])
 
   // Where a button inside a panel sent its person. A fresh object each time, so going to the same one twice works.
-  const [sent, setSent] = useState<{ to: PanelId } | null>(null)
-  useEffect(() => { if (sent) panelRefs.current[sent.to]?.focus({ preventScroll: true }) }, [sent])
+  const [sent, setSent] = useState<{ to: PanelId; row?: string } | null>(null)
+  useEffect(() => {
+    if (!sent) return
+    const panel = panelRefs.current[sent.to]
+    const row = sent.row !== undefined && [...panel?.querySelectorAll<HTMLElement>('[data-row]') ?? []].find(el => el.dataset.row === sent.row)
+    if (row) row.focus()
+    else panel?.focus({ preventScroll: true })
+  }, [sent])
 
   function pick(p: PanelId | null) {
     if (p === null && open) tabRefs.current[open]?.focus()
@@ -75,12 +83,12 @@ export default function TableScreen({ top, stage, panels, bottom, clearStage, un
   }
 
   /** For a button inside one panel that opens another. The docked sheet is always there, so it only takes the focus. */
-  function goTo(p: PanelId) {
+  function goTo(p: PanelId, row?: string) {
     if (tabs.some(t => t.id === p)) {
       setPicked(p)
       if (layout === 'phone') setHandOpen(false)
     }
-    setSent({ to: p })
+    setSent({ to: p, row })
   }
 
   function toggleHand() {
@@ -128,7 +136,7 @@ export default function TableScreen({ top, stage, panels, bottom, clearStage, un
 
   return (
     <div className={`ts ts-${layout}${open ? ' ts-open' : ''}`}>
-      {top && <div className="ts-top">{top}</div>}
+      {top && <div className="ts-top">{top(goTo)}</div>}
       <div className="ts-stage">{stage}</div>
       <div className="ts-dock">
         {panel('sheet')}

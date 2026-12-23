@@ -44,7 +44,7 @@ afterEach(cleanup)
 /** Every part of the fight, as the table screen places them (TableScreen.test.tsx checks where). */
 const Whole = (p: { table: Live; isGm: boolean }) => {
   const view = p.table.live?.fight
-  return <>{view && <FightBar view={view} />}{view && <Hand view={view} table={p.table} />}{view && <FightMoves view={view} table={p.table} />}<FightTracker {...p} />{p.isGm && <FightControls table={p.table} />}</>
+  return <>{view && <FightBar view={view} live={p.table.live!} />}{view && <Hand view={view} table={p.table} />}{view && <FightMoves view={view} table={p.table} />}<FightTracker {...p} />{p.isGm && <FightControls table={p.table} />}</>
 }
 
 describe('dice thrown by hand (VTTER-301)', () => {

@@ -98,6 +98,10 @@ export function numbered(names: string[]): string[] {
 /** The colour of a token that isn't a character, by the tone its type names. */
 export const TONES: Record<string, string> = { hostile: '#a3322a', other: '#4a5560' }
 
+/** A character's colour, by its place at the table. Past the last they repeat; initials and names still tell them apart. */
+const COLOURS = ['#1f77b4', '#b8620a', '#7a4fb5', '#1a7f5a', '#b03060', '#5b6b00', '#00707a', '#6d4c33']
+export const characterColour = (seat: number) => COLOURS[seat % COLOURS.length]
+
 /** Two letters for a token: the first of its first two words, keeping a number that tells twins apart. */
 export function initials(name: string): string {
   const words = name.split(/\s+/).filter(Boolean)

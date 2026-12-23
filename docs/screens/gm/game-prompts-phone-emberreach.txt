@@ -5,7 +5,15 @@
   - link "Game settings":
     - /url: /games/00000000-0000-4000-8000-000000000018/settings
   - button
-  - group "Turn": "Your move Round 1 · GM style: Storyteller (characters dodge)"
+  - group "Turn":
+    - text: "Your move Round 1 · GM style: Storyteller (characters dodge)"
+    - list "Still to draw":
+      - listitem:
+        - 'button "Bram Ashguard: still to draw"'
+      - listitem:
+        - 'button "Bloatmice 1, Bloatmice 2: still to draw"'
+      - listitem:
+        - 'button "Grubbin 1, Grubbin 2: still to draw"'
   - region "Reminders":
     - status:
       - button "What falls each round"
@@ -32,4 +40,4 @@
     - button "Dice"
     - button "Table"
     - button "GM"
-  - 'button "Dread: 1 white Cards: none yet Your move"'
+  - 'button "Dread: 1 blue Cards: none yet Your move"'

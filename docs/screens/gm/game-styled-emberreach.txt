@@ -17,7 +17,16 @@
   - link "Game settings":
     - /url: /games/00000000-0000-4000-8000-000000000010/settings
   - button "Morgan Vale"
-  - group "Turn": "Your move Round 1 · GM style: Dice-rolling (the GM rolls)"
+  - group "Turn":
+    - text: "Your move Round 1 · GM style: Dice-rolling (the GM rolls)"
+    - status: Bram Ashguard's turn
+    - list "Turns left this round":
+      - listitem:
+        - 'button "Bram Ashguard: now, 9 of Diamonds"'
+      - listitem:
+        - 'button "Grubbin 1, Grubbin 2: next, 6 of Clubs"'
+      - listitem:
+        - 'button "Bloatmice 1, Bloatmice 2: 2 turns away, 3 of Diamonds"'
   - region "Stage":
     - combobox "On the stage":
       - option "Nothing"
@@ -113,7 +122,7 @@
             - text: Robin Hart
           - paragraph: Grit 21 / 21 Ember 4 / 4 Wounds 0 / 4 Chips 3 / 6 Defense 17
       - paragraph: "In the bag: 22 white, 14 red, 8 blue."
-      - paragraph: "Last change: A fight started (by Morgan Vale)"
+      - paragraph: "Last change: The fight moved on (by Morgan Vale)"
     - region "Fight":
       - heading "Fight" [level=2]
       - heading "Fighters" [level=3]
@@ -125,6 +134,13 @@
         - listitem "Grubbin 2": Grubbin 2 Grit 9 / 9 Defense 12 Phase 1
       - heading "What happened" [level=3]
       - list "What happened":
+        - listitem: Bram Ashguard's turn
+        - listitem: 9♦ is played
+        - listitem: A hand draws 1
+        - listitem: "Grubbin 1 rolls 5: 6 against 12"
+        - listitem: A hand draws 1
+        - listitem: A hand draws 1
+        - listitem: "Bram Ashguard rolls 5: 6 against 12"
         - listitem: Round 1
   - group "Your sleeve": Empty
   - group "Your Dread":
@@ -134,11 +150,27 @@
     - 'button "Blue: 0"'
   - group "Your hand":
     - combobox "Whose cards":
-      - option "Bloatmice 1, Bloatmice 2 · to draw" [selected]
-      - option "Grubbin 1, Grubbin 2 · to draw"
-      - option "Bram Ashguard · to draw"
-    - button "Draw your cards"
-  - group "Your moves"
+      - option "Bloatmice 1, Bloatmice 2" [selected]
+      - option "Grubbin 1, Grubbin 2"
+      - option "Bram Ashguard"
+    - list "Your cards":
+      - listitem:
+        - button "3 of Diamonds"
+  - group "Your moves":
+    - button "End the turn"
+  - group "Bram Ashguard's actions":
+    - button "Attack"
+    - button "Trade action"
+    - button "Dash"
+    - button "Move"
+    - button "Disengage"
+    - button "Hide"
+    - button "Ready"
+    - button "Use item"
+    - button "Creative"
+    - button "All in"
+    - button "Crew all in"
+    - button "Taunt"
   - group "Bram Ashguard's attacks":
     - text: In hand
     - button "Sword · d20 + 6 · d8 + 4" [pressed]

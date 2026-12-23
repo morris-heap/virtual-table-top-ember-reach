@@ -15,7 +15,16 @@
   - link "Game settings":
     - /url: /games/00000000-0000-4000-8000-000000000010/settings
   - button "Robin Hart"
-  - group "Turn": "Your move Round 1 · GM style: Dice-rolling (the GM rolls)"
+  - group "Turn":
+    - text: "Your move Round 1 · GM style: Dice-rolling (the GM rolls)"
+    - status: Bram Ashguard's turn
+    - list "Turns left this round":
+      - listitem:
+        - 'button "Bram Ashguard: now, 9 of Diamonds"'
+      - listitem:
+        - 'button "Grubbin 1, Grubbin 2: next, a face-down card"'
+      - listitem:
+        - 'button "Bloatmice 1, Bloatmice 2: 2 turns away, a face-down card"'
   - region "Stage":
     - figure "The first map":
       - img "Hex map, 30 by 30"
@@ -49,7 +58,7 @@
         - text: No conditions
         - button "Add to Bram Ashguard Conditions": Add
       - heading "Attacks" [level=3]
-      - text: Sword To hit +6 Damage d8 + 4
+      - button "Roll Sword, To hit +6, Damage d8 + 4": Sword To hit +6 Damage d8 + 4
       - heading "Also" [level=3]
       - button "Bram Ashguard Down": Down
       - button "Bram Ashguard Stable": Stable
@@ -96,13 +105,9 @@
             - text: you
           - paragraph: Grit 21 / 21 Ember 4 / 4 Wounds 0 / 4 Chips 3 / 6 Defense 17
       - paragraph: "In the bag: 22 white, 14 red, 8 blue."
-      - paragraph: "Last change: A fight started (by Morgan Vale)"
+      - paragraph: "Last change: The fight moved on (by Morgan Vale)"
     - region "Fight":
       - heading "Fight" [level=2]
-      - heading "Hands" [level=3]
-      - list "Hands":
-        - listitem: "Bloatmice 1, Bloatmice 2: not drawn yet"
-        - listitem: "Grubbin 1, Grubbin 2: not drawn yet"
       - heading "Fighters" [level=3]
       - list "Fighters":
         - listitem "Bram Ashguard": Bram Ashguard Grit 21 / 21 Ember 4 / 4 Chips 3 Wounds — Dodge 5 Defense 17
@@ -112,6 +117,12 @@
         - listitem "Grubbin 2"
       - heading "What happened" [level=3]
       - list "What happened":
+        - listitem: Bram Ashguard's turn
+        - listitem: 9♦ is played
+        - listitem: A hand draws 1
+        - listitem: A hand draws 1
+        - listitem: A hand draws 1
+        - listitem: "Bram Ashguard rolls 5: 6"
         - listitem: Round 1
     - region "Adventure":
       - heading "Adventure" [level=2]
@@ -132,8 +143,21 @@
     - 'button "Red: 0" [disabled]'
     - 'button "Blue: 0" [disabled]'
   - group "Your hand":
-    - button "Draw your cards"
-  - group "Your moves"
+    - paragraph: No cards left in your hand.
+  - group "Your moves":
+    - button "End the turn"
+  - group "Bram Ashguard's actions":
+    - button "Attack"
+    - button "Trade action"
+    - button "Dash"
+    - button "Move"
+    - button "Disengage"
+    - button "Hide"
+    - button "Ready"
+    - button "Use item"
+    - button "Creative"
+    - button "All in"
+    - button "Taunt"
   - group "Bram Ashguard's attacks":
     - text: In hand
     - button "Sword · d20 + 6 · d8 + 4" [pressed]

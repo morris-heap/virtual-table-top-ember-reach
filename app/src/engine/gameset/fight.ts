@@ -11,9 +11,10 @@ import {
   passCard, playable, playCard, playCombo, startCards, useJoker as playJoker, type ComboCard,
 } from './cards.ts'
 import { declOf, type Engine, gameDecl, GameSetError, loadGameSet, rowOf } from './load.ts'
+import { turnOrder } from './order.ts'
 import { RuleError, sameDice } from './run.ts'
 import { openSpace } from './space.ts'
-import type { Answer, BattleState, ByHand, Entity, LogEntry, Outcome, Question, Rng, RowValues, ThrownDice, Value } from './types.ts'
+import type { Answer, BattleState, ByHand, Entity, LogEntry, Outcome, Question, Rng, RowValues, ThrownDice, TurnOrder, Value } from './types.ts'
 
 export type { AttackLine, CombatDef }
 
@@ -113,6 +114,8 @@ export interface Fight {
   pending?: Pending
   /** How many log entries have been dropped from the front, so a line keeps its number. */
   logStart: number
+  /** By map: Entity → the token it is on that map (VTTER-262). The API joins them (api/src/fight-tokens.ts); no rule reads it. */
+  tokens?: Record<string, Record<string, string>>
 }
 
 /** The most log entries a fight keeps: the table log holds the rest of its history. */
@@ -270,7 +273,10 @@ export function joinFight(rules: FightRules, fight: Fight, ally: FightAlly, from
   }
   if (was) was.inPlay = false
   state.entities = [...state.entities.filter((e) => e.id !== ally.id), added!]
-  return { ...fight, state, rows, names: { ...fight.names, [ally.id]: ally.name }, owners: { ...fight.owners, [ally.id]: ally.owner } }
+  // It is the same creature on the map.
+  const tokens = was && fight.tokens && Object.fromEntries(Object.entries(fight.tokens).map(([map, { [was.id]: token, ...rest }]) =>
+    [map, token === undefined ? rest : { ...rest, [ally.id]: token }]))
+  return { ...fight, ...(tokens ? { tokens } : {}), state, rows, names: { ...fight.names, [ally.id]: ally.name }, owners: { ...fight.owners, [ally.id]: ally.owner } }
 }
 
 /** Someone who is acting, or whom a question waits on, can't change sides or leave until that is done. */
@@ -790,6 +796,10 @@ export interface FightView {
   /** The card being played, and those it interrupted beneath it. */
   playing: { hand: string; card: string | null; names: string; combo?: string; waiting: string[]; bonus: boolean }[]
   active: string | null
+  /** The turns left in the round, and who has still to draw (VTTER-262). A sleeved card is never among them. */
+  order: TurnOrder
+  /** Entity → its token on the stage map, for those this member may see. Absent with no map up. */
+  tokens?: Record<string, string>
   /** What this member can do now. */
   can: {
     draw: string[]
@@ -1023,7 +1033,7 @@ export function fightView(rules: FightRules, fight: Fight, viewer: Viewer): Figh
     round: s.turn.round,
     over: s.over ? { winner: s.over.winner, text: s.over.winner ? def.labels.won[s.over.winner] ?? label(s.over.winner) : 'Nobody is left standing' } : null,
     sides: def.sides,
-    entities, hands, playing, active: s.turn.active, can: canView, waiting, game,
+    entities, hands, playing, active: s.turn.active, order: turnOrder(engine, s, space, seen), can: canView, waiting, game,
     byHand: viewer.gm ? def.byHand.map((b) => ({ game: b.game, label: b.label, value: gameValue(b.game) as boolean | string | number | null })) : [],
     conditions: viewer.gm ? Object.keys(engine.conditions).sort() : [],
     correct: !viewer.gm ? [] : s.entities.flatMap((e) => (def.correct?.[e.table] ?? []).map((r) => ({

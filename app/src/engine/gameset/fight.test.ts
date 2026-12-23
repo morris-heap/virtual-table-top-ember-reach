@@ -527,6 +527,8 @@ describe('an ally (VTTER-232)', () => {
     expect(one(joined, kin.id).inPlay).toBe(false)
     expect([standing(joined, def.sides[0]!), standing(joined, def.sides[1]!)]).toEqual([3, 1])
     expect(() => joinFight(rules, joined, ally(), 'grubbin')).toThrow(FightError)
+    // It is the same creature on the map (VTTER-262).
+    expect(joinFight(rules, { ...fight, tokens: { m: { [kin.id]: 'e:a', other: 'e:b' } } }, ally(), 'grubbin').tokens).toEqual({ m: { [ally().id]: 'e:a', other: 'e:b' } })
   })
 
   it('leaves, and may come back', () => {

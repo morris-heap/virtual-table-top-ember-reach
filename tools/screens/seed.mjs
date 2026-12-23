@@ -215,7 +215,20 @@ for (const [index, set] of gameSets().entries()) {
     await game(id, 'Another way to play', false, Object.fromEntries(settings))
     const live = `/games/${id}/live`
     const table = await begin(live, 'arrival')
-    if (table.fightSetup?.scene.length) await send('gm', 'POST', live, { rev: table.rev, fight: { do: 'start', foes: table.fightSetup.scene, setup: {} } })
+    if (!table.fightSetup?.scene.length) return
+    let now = table
+    const change = async (who, body) => { now = await send(who, 'POST', live, { rev: now.rev, ...body }) }
+    await change('gm', { fight: { do: 'start', foes: table.fightSetup.scene, setup: {} } })
+    // Its first turn is under way, for the turn bar (VTTER-262), where the GameSet's turns come from cards.
+    for (const hand of now.fight.can.draw) await change('gm', { fight: { do: 'draw', hand } })
+    for (const who of ['gm', 'player']) {
+      now = await send(who, 'GET', live)
+      const card = now.fight.can.play.find(c => !c.sleeved)
+      if (!card) continue
+      await change(who, { fight: { do: 'play', hand: card.hand, card: card.card } })
+      if (now.fight.can.begin.length) await change(who, { fight: { do: 'begin', entity: now.fight.can.begin[0] } })
+      break
+    }
   })
   // And a slide deck on the last scene, shown to the players in a Game of its own (VTTER-223).
   last.push(async () => {

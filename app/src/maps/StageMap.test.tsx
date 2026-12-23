@@ -45,6 +45,17 @@ describe('tokens on the stage', () => {
     expect(screen.getByText('Extreme (Longshot\'s Steady Aim only)')).toBeInTheDocument()
   })
 
+  it('says who is acting and what the turn bar points at, and tells it which token is picked (VTTER-262)', async () => {
+    const onPicked = vi.fn()
+    show({ turn: { acting: ['c:a'], lit: ['e:rat'], onPicked } })
+    expect((await screen.findByText('Acting now')).closest('li')).toHaveTextContent('Mara Vell')
+    expect(screen.getByRole('button', { name: /Bilge Rat/ }).closest('li')).toHaveClass('lit')
+    fireEvent.click(screen.getByRole('button', { name: /Bilge Rat/ }))
+    expect(onPicked).toHaveBeenLastCalledWith('e:rat')
+    fireEvent.click(screen.getByRole('button', { name: /Bilge Rat/ }))
+    expect(onPicked).toHaveBeenLastCalledWith(null)
+  })
+
   it('does not send a player a move farther than their Speed', async () => {
     const change = show({})
     fireEvent.click(await screen.findByRole('button', { name: /Mara Vell/ }))

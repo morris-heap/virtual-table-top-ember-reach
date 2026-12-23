@@ -5,7 +5,17 @@
   - link "Game settings":
     - /url: /games/00000000-0000-4000-8000-000000000009/settings
   - button
-  - group "Turn": "Your move Round 1 · GM style: Storyteller (characters dodge)"
+  - group "Turn":
+    - text: "Your move Round 1 · GM style: Storyteller (characters dodge)"
+    - list "Turns left this round":
+      - listitem:
+        - 'button "Bram Ashguard: next, 7 of Hearts"'
+      - listitem:
+        - 'button "Bloatmice 1, Bloatmice 2: 2 turns away, a face-down card"'
+      - listitem:
+        - 'button "Bram Ashguard: 3 turns away, 3 of Hearts"'
+      - listitem:
+        - 'button "Grubbin 1, Grubbin 2: 4 turns away, a face-down card"'
   - region "Stage":
     - figure "The first map":
       - img "Hex map, 30 by 30"
@@ -20,4 +30,4 @@
     - button "Chat"
     - button "Dice"
     - button "Table"
-  - 'button "A card up your sleeve. Chips: 4 Dread: 1 white, 1 red Cards: A♣, 2♦ Your move"'
+  - 'button "A card up your sleeve. Chips: 4 Dread: 1 white, 1 red Cards: 7♥, 3♥ Your move"'

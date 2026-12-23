@@ -77,8 +77,13 @@ seeing only what is theirs to see: never a foe's hand, a foe's numbers or a targ
 - One fight change is one conditional write of the live item, now a few tens of KB with a fight: a four-character
   Pocketwarden fight stays well under 200 KB, inside DynamoDB's 400 KB item limit. No new item kind, index or IAM action.
 - The engine and the published version (about 120 KB) are in the API's bundle. A view takes about 2 ms to build.
-- Zones are narrated, so a fight runs in open space. Tokens on the map (VTTER-112) and range in hexes (VTTER-240) aren't
-  joined to the fight yet.
+- Zones are narrated, so a fight runs in open space. Range in hexes (VTTER-240) isn't joined to the
+  fight yet.
+- *Built 2026-12-23 (VTTER-262):* **a view carries the turns left in the round** (`order`), worked out by the engine for whichever
+  turn order it runs, with a card the member may not see face down and a sleeved one left out. **Fighters are joined to the
+  tokens on the stage map** (`api/src/fight-tokens.ts`), kept in the fight by map and joined again when a fight starts, the
+  stage or cast changes, or a token is shown. A view's `tokens` holds only those its member may see. No rule reads them. A fight
+  that was under way before this has its foes joined at the next such change.
 - *Built 2026-12-22 (VTTER-220):* **the GM style is a setting of the Game**, not a choice made at each fight. A GameSet lists
   such settings under `gameSettings` in its `character.json`, with their options and default; a setup choice in `combat.json` with
   the same name takes the Game's value and isn't asked for again. Only the GM changes one, through `PUT /games/:id`, and the

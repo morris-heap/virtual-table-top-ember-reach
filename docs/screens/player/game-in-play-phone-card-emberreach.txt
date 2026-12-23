@@ -5,7 +5,17 @@
   - link "Game settings":
     - /url: /games/00000000-0000-4000-8000-000000000009/settings
   - button
-  - group "Turn": "Round 1 · GM style: Storyteller (characters dodge)"
+  - group "Turn":
+    - text: "Your move Round 1 · GM style: Storyteller (characters dodge)"
+    - list "Turns left this round":
+      - listitem:
+        - 'button "Bram Ashguard: next, 7 of Hearts"'
+      - listitem:
+        - 'button "Bloatmice 1, Bloatmice 2: 2 turns away, a face-down card"'
+      - listitem:
+        - 'button "Bram Ashguard: 3 turns away, 3 of Hearts"'
+      - listitem:
+        - 'button "Grubbin 1, Grubbin 2: 4 turns away, a face-down card"'
   - region "Stage":
     - figure "The first map":
       - img "Hex map, 30 by 30"
@@ -13,7 +23,7 @@
         - button "Zoom in": +
         - button "Zoom out": −
         - button "Fit"
-      - group: Tokens (1)
+      - group: Tokens (2)
       - text: The first map
   - group "Panels":
     - button "Sheet"
@@ -23,7 +33,6 @@
   - button "Put away" [expanded]
   - group "Your sleeve":
     - button "Peek at the card up your sleeve"
-    - button "Play now"
   - group "Your chips":
     - text: Chips 4 / 6 · 5 Heat
     - 'button "White: 3"'
@@ -38,11 +47,12 @@
   - group "Your hand":
     - group "7 of Hearts":
       - text: 7 of Hearts
-      - button "Put it up your sleeve and discard Q♠"
+      - button "Play"
+      - button "Put it up your sleeve and discard 6♥"
       - button "Put it back"
     - list "Your cards":
       - listitem:
-        - button "7 of Hearts" [expanded]
+        - button "7 of Hearts, ready to play" [expanded]
       - listitem:
         - button "3 of Hearts"
   - group "Your moves"

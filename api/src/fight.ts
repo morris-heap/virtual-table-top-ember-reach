@@ -10,8 +10,10 @@ import {
 import { RuleError } from '../../app/src/engine/gameset/run.ts'
 import { enemyFromLibrary, libraryOf } from '../../app/src/engine/library.ts'
 import type { Enemy, Scene } from './adventure.ts'
+import { type CastFighter, joinTokens, tokensFor } from './fight-tokens.ts'
 import { gameSettingsOf } from './game-settings.ts'
 import { liveDefinition, type LiveValue } from './live-props.ts'
+import type { Piece } from './live-pieces.ts'
 import { maximaOf, type CharacterLive, type LiveState } from './live.ts'
 import { fail, obj, type CharacterSheet } from './sheet.ts'
 import type { Ally } from './story.ts'
@@ -329,9 +331,26 @@ export function fightFoes(gameSet: string, state: LiveState): { id: string; entr
   return (state.fight?.state.entities ?? []).filter(e => e.table === table).map(e => ({ id: e.id, entry: e.row }))
 }
 
+/** The tokens on the stage map, and which map it is. */
+export interface FightStage { mapId: string; pieces: Piece[] }
+
+/** The state with its fighters joined to the tokens on the stage map (VTTER-262), after either may have changed. */
+export function joinFightTokens(gameSet: string, state: LiveState, on: FightStage | null): LiveState {
+  if (!state.fight || !on) return state
+  const { fight } = state
+  const fighters: CastFighter[] = [
+    ...(state.story?.allies ?? []).filter(a => fight.names[allyId(a)]).map(a => ({ id: allyId(a), name: a.name, who: { list: a.list, id: a.id } })),
+    ...fightFoes(gameSet, state).map(f => ({ id: f.id, name: fight.names[f.id] ?? f.id, who: { list: 'enemies' as const, id: f.entry } })),
+  ]
+  return { ...state, fight: { ...fight, tokens: { ...fight.tokens, [on.mapId]: joinTokens(fighters, on.pieces, fight.tokens?.[on.mapId]) } } }
+}
+
 /** The fight as this member may see it, or null with none under way. */
-export function fightViewFor(gameSet: string, state: LiveState, owner: string, gm: boolean) {
+export function fightViewFor(gameSet: string, state: LiveState, owner: string, gm: boolean, on: FightStage | null = null) {
   const rules = fightRulesOf(gameSet)
   if (!rules || !state.fight) return null
-  return fightView(rules, state.fight, { id: owner, gm })
+  const view = fightView(rules, state.fight, { id: owner, gm })
+  if (!on) return view
+  const characterIds = view.entities.map(e => e.id).filter(id => state.characters[id])
+  return { ...view, tokens: tokensFor(state.fight.tokens?.[on.mapId] ?? {}, characterIds, on.pieces, gm) }
 }
