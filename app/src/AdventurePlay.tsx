@@ -121,7 +121,11 @@ export function PlayBar({ game, table }: { game: Game; table: Live }) {
 }
 
 /** The GM's control to end the adventure: asks once, then shows what was written back. */
-function EndAdventure({ table, under }: { table: Live; /** The adventure is under way. */ under: boolean }) {
+export function EndAdventure({ table, under, onEnding }: {
+  table: Live; /** The adventure is under way. */ under: boolean
+  /** The GM has said yes, before the API answers. */
+  onEnding?: () => void
+}) {
   const gameSet = table.live?.gameSet
   const written = liveDefinition(gameSet).character.filter(p => p.writeBack).map(p => p.label).join(', ')
   const [asking, setAsking] = useState(false)
@@ -129,6 +133,7 @@ function EndAdventure({ table, under }: { table: Live; /** The adventure is unde
   const [result, setResult] = useState<EndResult | null>(null)
   const confirm = async () => {
     setWorking(true)
+    onEnding?.()
     const r = await table.end()
     setWorking(false)
     setAsking(false)

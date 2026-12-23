@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { gameWordsIn } from './game-words.ts'
 
 describe('shared live-table code', () => {
-  for (const file of ['live.ts', 'live-props.ts', 'live-store.ts', 'write-back.ts', 'tokens.ts', 'live-pieces.ts', 'story.ts']) {
+  for (const file of ['live.ts', 'live-props.ts', 'live-store.ts', 'write-back.ts', 'tokens.ts', 'live-pieces.ts', 'story.ts', 'scenes.ts']) {
     it(`${file} names none of Emberreach’s live properties`, () => {
       expect(gameWordsIn(readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8'))).toEqual([])
     })

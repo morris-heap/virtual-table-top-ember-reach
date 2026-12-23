@@ -2409,7 +2409,15 @@
             "label": "Supply roll",
             "help": "For each day of travel. On a 1 or 2 it steps down."
           }
-        ]
+        ],
+        "sceneEnd": {
+          "clears": {
+            "conditions": [
+              "hidden"
+            ]
+          },
+          "help": "A swallowed mineral, Veil, Ward of Flame and a Quarry mark end too. Chips stay with each character."
+        }
       },
       "sheet": {
         "rulesVersion": "0.30",

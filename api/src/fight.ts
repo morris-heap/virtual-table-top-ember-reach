@@ -8,6 +8,7 @@ import {
   loadFightRules, type LiveShapes, type Viewer,
 } from '../../app/src/engine/gameset/fight.ts'
 import { RuleError } from '../../app/src/engine/gameset/run.ts'
+import { enemyFromLibrary, libraryOf } from '../../app/src/engine/library.ts'
 import type { Enemy, Scene } from './adventure.ts'
 import { gameSettingsOf } from './game-settings.ts'
 import { liveDefinition, type LiveValue } from './live-props.ts'
@@ -242,6 +243,14 @@ function newLines(rules: FightRules, before: Fight | undefined, after: Fight | u
   return [text.length > 900 ? `${text.slice(0, 897)}...` : text]
 }
 
+/** A foe's stat block: the adventure's own, or else the GameSet's ready-made one of that id (VTTER-156). */
+export function foeBlock(gameSet: string, enemies: Enemy[], id: string): Enemy | undefined {
+  const own = enemies.find(e => e.id === id)
+  if (own) return own
+  const ready = libraryOf(gameSet)?.enemies.entries.find(e => e.id === id)
+  return ready && enemyFromLibrary(ready)
+}
+
 /** Where the foes of a Game's adventure come from: its stat blocks, and its scenes. */
 export interface FightCast { enemies: Enemy[]; scenes: Scene[] }
 
@@ -271,8 +280,8 @@ export function runFightChange(body: FightBody, ctx: {
     if (current && !current.state.over) throw new FightError(409, 'A fight is already under way')
     const enemies = ctx.cast?.enemies ?? []
     const foes: FightFoe[] = body.foes.map(f => {
-      const block = enemies.find(e => e.id === f.id)
-      if (!block) throw new FightError(400, `"${f.id}" isn't one of this adventure's foes`)
+      const block = foeBlock(ctx.gameSet, enemies, f.id)
+      if (!block) throw new FightError(400, `"${f.id}" isn't one of this adventure's foes or this game's`)
       return { id: f.id, name: block.name, count: f.count, block: block as unknown as Record<string, unknown> }
     })
     const { rest: _over, ...story } = afterFight(ctx.state).story ?? {}

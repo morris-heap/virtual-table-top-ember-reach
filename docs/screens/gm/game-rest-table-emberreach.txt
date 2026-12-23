@@ -43,6 +43,29 @@
     - button "Table" [expanded]
   - group "Table":
     - paragraph: "GM style: Storyteller (characters dodge)"
+    - region "Scene":
+      - heading "Scene" [level=2]
+      - text: Arrival Social
+      - blockquote: "Read aloud: What the GM reads out."
+      - paragraph: "GM notes: What only the GM knows."
+      - list "Checks in Arrival":
+        - listitem: Notice what is wrong · Wits + Notice · DC 12 Standard · group
+      - paragraph: "Rewards: A small purse. (Treasure)"
+      - paragraph: "Stage: Map: The first map"
+      - paragraph:
+        - text: "Foes: 2 Bloatmice, 2 Grubbin"
+        - button "Start the fight"
+      - paragraph:
+        - button "End the scene"
+      - group "Move on":
+        - checkbox "End this scene as you move on" [checked]
+        - text: End this scene as you move on
+        - 'button "Next: The end"'
+        - button "Improvise a scene…"
+        - text: Go to any scene
+        - combobox "Go to any scene":
+          - option "Pick a scene…" [disabled] [selected]
+          - option "The end"
     - region "Call for a Test":
       - heading "Call for a Test" [level=2]
       - group "Who rolls":
@@ -178,6 +201,39 @@
           - listitem:
             - text: The Pocketwarden
             - 'spinbutton "How many: The Pocketwarden"': "0"
+        - text: Add from the bestiary
+        - combobox "Add from the bestiary":
+          - option "Pick a foe…" [disabled] [selected]
+          - option "Hailmites"
+          - option "Afterwalker"
+          - option "Skiphound"
+          - option "Drift Raider"
+          - option "Kite Raider"
+          - option "Thudpup"
+          - option "Barnacle Hulk"
+          - option "Paper Admiral"
+          - option "Gale Ray"
+          - option "Prismgnats"
+          - option "Shellknight"
+          - option "Puddlemaw"
+          - option "Will-Reader"
+          - option "Echoling"
+          - option "Sinkerjaw"
+          - option "Queen of the Upside Lake"
+          - option "Swellback"
+          - option "Thunder Heron"
+          - option "Grabby Orchard"
+          - option "Snuffer Priest"
+          - option "Gemgut"
+          - option "Wrongflies"
+          - option "Snuffed Reaver"
+          - option "Metronome"
+          - option "Isleback"
+          - option "Current-Singer"
+          - option "Storm Eel"
+          - option "Spoiler"
+          - option "The Unraveler"
+          - option "The Sore Loser"
       - button "Start the fight"
     - region "The table":
       - heading "The table" [level=2]
@@ -290,7 +346,6 @@
           - button "Move here"
           - blockquote: "Read aloud: How it ends."
           - paragraph: "Stage: Slides (2)"
-      - paragraph: Playing the scenes, with Tests, turns and your character, comes in a later release.
   - group "Your Dread":
     - text: Dread
     - 'button "White: 0"'

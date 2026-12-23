@@ -153,6 +153,13 @@ The item gains `play`: `{ status, session, startedAt, played }`, where `status` 
 
 [Decision](../decisions/2026-12-22-sessions-and-pausing.md).
 
+## Amendment 2026-12-23: running the scenes (VTTER-156)
+
+The item's `story` also holds the scenes the GM improvised (`scenes`, each with an id `~<rev>` that no written scene can have), the
+scene that has `ended` while the table is still in it, and the scenes whose end moved the counters (`counted`). A `stage` change
+may carry `end: true`, which ends the current scene in the same write. A `scene` change ends it alone, or opens, rewords or
+deletes an improvised one. All of it reaches the GM alone. See [the decision](../decisions/2026-12-23-running-scenes.md).
+
 ## Alternatives considered
 
 - **Polling the REST API every second.** No new infrastructure, but a five-person table alone would use half the API's

@@ -15,6 +15,7 @@ import {
   type LiveProp, type LiveValue,
 } from './live-props.ts'
 import type { Play } from './play.ts'
+import { endFlag, IMPROVISED_ID, parseScene, type SceneRequest } from './scenes.ts'
 import { parseStory, STORY_KINDS, type Story, type StoryRequest } from './story.ts'
 import { parseCheck, type CalledCheck, type CheckRequest } from './table-checks.ts'
 import { sheetMaxima, type Maxima } from './sheet-maxima.ts'
@@ -202,7 +203,9 @@ export type LiveChangeRequest =
   | { rev: number; kind: 'table'; set: Record<string, LiveValue> }
   | { rev: number; kind: 'character'; characterId: string; set: Record<string, LiveValue> }
   /** `mapId` undefined means the scene's own stage map; null clears the stage; an id is the GM's choice. */
-  | { rev: number; kind: 'stage'; sceneId: string | null; mapId?: string | null }
+  | { rev: number; kind: 'stage'; sceneId: string | null; mapId?: string | null; /** The scene the table is in ends first (VTTER-156). */ end?: true }
+  /** The scene ends, or one is made up at the table, reworded or deleted (VTTER-156). */
+  | { rev: number; kind: 'scene'; scene: SceneRequest }
   /** Shows an NPC of the current scene to the players, or hides them again (VTTER-224). */
   | { rev: number; kind: 'person'; personId: string; shown: boolean }
   /** Shows the image on the stage or hides it, or puts up another slide, counted from 0 (VTTER-223). */
@@ -246,13 +249,14 @@ export function parseLiveChange(body: unknown, gameSet: string = DEFAULT_GAMESET
   const def = liveDefinition(gameSet)
   const b = obj(body, 'body')
   const rev = int(b.rev, 'rev', 0, Number.MAX_SAFE_INTEGER)
-  const sent = (['table', 'character', 'stage', 'tokens', 'move', 'show', 'mark', 'person', 'slide', 'fight', 'dice', 'check', ...STORY_KINDS] as const).filter(k => b[k] !== undefined)
-  if (sent.length !== 1) fail('Send one of table, character, stage or tokens, a move, show or mark, a person or slide to show, a fight change, dice to throw, a check, or a cast, counter or rest change')
+  const sent = (['table', 'character', 'stage', 'tokens', 'move', 'show', 'mark', 'person', 'slide', 'fight', 'dice', 'check', 'scene', ...STORY_KINDS] as const).filter(k => b[k] !== undefined)
+  if (sent.length !== 1) fail('Send one of table, character, stage or tokens, a move, show or mark, a person or slide to show, a fight change, dice to throw, a check, a scene change, or a cast, counter or rest change')
   const story = STORY_KINDS.find(k => k === sent[0])
   if (story) return { rev, ...parseStory(story, b[story], gameSet) }
   if (sent[0] === 'fight') return { rev, kind: 'fight', fight: parseFightBody(b.fight) }
   if (sent[0] === 'dice') return { rev, kind: 'dice', dice: parseDice(b.dice, gameSet) }
   if (sent[0] === 'check') return { rev, kind: 'check', check: parseCheck(b.check, gameSet) }
+  if (sent[0] === 'scene') return { rev, kind: 'scene', scene: parseScene(b.scene) }
   if (sent[0] === 'table') return { rev, kind: 'table', set: parseSet(obj(b.table, 'table'), def.table, 'table') }
   if (sent[0] === 'tokens') return { rev, kind: 'tokens', tokens: parseTokenAction(obj(b.tokens, 'tokens'), gameSet) }
   if (sent[0] === 'move') {
@@ -291,15 +295,16 @@ export function parseLiveChange(body: unknown, gameSet: string = DEFAULT_GAMESET
     const st = obj(b.stage, 'stage')
     let sceneId: string | null = null
     if (st.sceneId !== null && st.sceneId !== undefined) {
-      if (typeof st.sceneId !== 'string' || !SCENE_ID.test(st.sceneId)) fail('stage.sceneId must be a scene id')
+      if (typeof st.sceneId !== 'string' || !(SCENE_ID.test(st.sceneId) || IMPROVISED_ID.test(st.sceneId))) fail('stage.sceneId must be a scene id')
       sceneId = st.sceneId
     }
+    const end = endFlag(st.end, 'stage.end') ? { end: true as const } : {}
     if (st.mapId === undefined) {
       if (sceneId === null) fail('Name a scene or a map for the stage')
-      return { rev, kind: 'stage', sceneId }
+      return { rev, kind: 'stage', sceneId, ...end }
     }
     if (st.mapId !== null && (typeof st.mapId !== 'string' || !(UUID.test(st.mapId) || isBuiltInMapId(st.mapId)))) fail('stage.mapId must be a map id')
-    return { rev, kind: 'stage', sceneId, mapId: st.mapId === null ? null : (st.mapId as string).toLowerCase() }
+    return { rev, kind: 'stage', sceneId, mapId: st.mapId === null ? null : (st.mapId as string).toLowerCase(), ...end }
   }
 
   const character = obj(b.character, 'character')
@@ -391,8 +396,8 @@ export function describeChange(change: LiveChangeRequest, characterName?: string
   if (change.kind === 'dice') return 'Dice were thrown'
   // The handler writes a check's line from what happened: never a target, or how it came out.
   if (change.kind === 'check') return characterName ?? ''
-  // So does the story: never an attitude, a counter or anyone the players haven't met.
-  if (change.kind === 'cast' || change.kind === 'counter' || change.kind === 'rest') return characterName ?? ''
+  // So does the story, a scene's end included: never an attitude, a counter or anyone the players haven't met.
+  if (change.kind === 'scene' || change.kind === 'cast' || change.kind === 'counter' || change.kind === 'rest') return characterName ?? ''
   return `${characterName ?? 'A character'}: ${labels(def.character, change.set).join(', ')} changed`
 }
 

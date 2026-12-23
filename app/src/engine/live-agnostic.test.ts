@@ -4,13 +4,13 @@ import { describe, expect, it } from 'vitest'
 import { gameWordsIn } from '../../../api/test/game-words.ts'
 
 const files = {
-  ...import.meta.glob(['../LiveTable.tsx', '../TokenActions.tsx', '../RollerTokens.tsx', '../useRollerTokens.ts', '../TableScreen.tsx', '../Rests.tsx', '../StoryPanel.tsx'], { query: '?raw', import: 'default', eager: true }),
-  ...import.meta.glob(['./live.ts', './writeBack.ts', './tableScreen.ts'], { query: '?raw', import: 'default', eager: true }),
+  ...import.meta.glob(['../LiveTable.tsx', '../TokenActions.tsx', '../RollerTokens.tsx', '../useRollerTokens.ts', '../TableScreen.tsx', '../Rests.tsx', '../StoryPanel.tsx', '../ScenePanel.tsx'], { query: '?raw', import: 'default', eager: true }),
+  ...import.meta.glob(['./live.ts', './writeBack.ts', './tableScreen.ts', './sceneRun.ts'], { query: '?raw', import: 'default', eager: true }),
 } as Record<string, string>
 
 describe('the live table page', () => {
-  it('reads all ten files', () => {
-    expect(Object.keys(files)).toHaveLength(10)
+  it('reads all twelve files', () => {
+    expect(Object.keys(files)).toHaveLength(12)
   })
   for (const [file, src] of Object.entries(files)) {
     it(`${file} names none of Emberreach’s live properties`, () => {

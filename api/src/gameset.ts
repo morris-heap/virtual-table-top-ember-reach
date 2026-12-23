@@ -112,6 +112,12 @@ export interface RestRule {
   needs?: string[]
 }
 
+/**
+ * What is over once a scene ends (VTTER-156): by live property id, the options taken out of it, or `true` to empty it.
+ * `help` reminds the GM of what the app doesn't keep.
+ */
+export interface SceneEndRule { clears: Record<string, string[] | true>; help?: string }
+
 /** An action a character may take by itself between fights. */
 export interface RollRule { action: string; label: string; help?: string }
 
@@ -141,6 +147,8 @@ export interface AdventureRules {
   attitudes?: AttitudeRules
   rests?: RestRule[]
   rolls?: RollRule[]
+  /** Absent in a game where nothing lasts a scene. */
+  sceneEnd?: SceneEndRule
 }
 
 const ADVENTURE_RULES = new Map<string, AdventureRules>()

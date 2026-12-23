@@ -27,6 +27,7 @@ import { navigate } from './nav.ts'
 import { pathFor } from './router.ts'
 import Link from './Link.tsx'
 import { bottomOf } from './engine/tableScreen.ts'
+import ScenePanel from './ScenePanel.tsx'
 import ScenePeople from './ScenePeople.tsx'
 import FightTracker, { FightBar, FightMoves } from './FightTracker.tsx'
 import GameSettingFields, { GameSettingLines } from './GameSettingFields.tsx'
@@ -80,7 +81,9 @@ function draftOf(g: Game, patch: Partial<GameDraft> = {}): GameDraft {
  * The Game's adventure. The API sends the scenes only to the GM (and the player of a solo Game); every other member
  * gets the title, level range and summary (VTTER-237), and sees of a scene only what the GM puts on the stage (VTTER-221).
  */
-export function AdventureBlock({ game, table, mapName }: { game: Game; table: Live; mapName: (id: string) => string | undefined }) {
+export function AdventureBlock({ game, table, mapName, onMove = sceneId => void table.change({ stage: { sceneId } }) }: {
+  game: Game; table: Live; mapName: (id: string) => string | undefined; onMove?: (sceneId: string) => void
+}) {
   const info = game.adventureInfo
   if (!info) return <p className="muted">The adventure for this Game is no longer available.</p>
   const full = game.adventureContent
@@ -100,7 +103,7 @@ export function AdventureBlock({ game, table, mapName }: { game: Game; table: Li
                   {s.id === current && <span className="chip-tag">Now</span>}
                   {game.role === 'gm' && table.live && s.id !== current && (
                     <span className="row-actions">
-                      <button type="button" className="account-btn" disabled={table.busy} onClick={() => void table.change({ stage: { sceneId: s.id } })}>
+                      <button type="button" className="account-btn" disabled={table.busy} onClick={() => onMove(s.id)}>
                         Move here
                       </button>
                     </span>
@@ -196,6 +199,13 @@ export function PlayView({ game, table, maps, onChange }: {
   const asked = ready && 'check' in ready.change && ready.change.check.do === 'roll' ? ready.change.check : null
   const taken = status === 'running' && ready && (!asked || table.live?.calls?.prompts.some(p => p.n === asked.n && p.characterId === asked.characterId)) ? ready : null
   const rollCheck = (roll: ReadyRoll) => { if (byHand && diceMotion) setReady(roll); else void table.change(roll.change) }
+  // Moving on ends the scene unless the GM says otherwise, once (VTTER-156). Before the start and after the end there is none to end.
+  const [endFirst, setEndFirst] = useState(true)
+  const onMove = (sceneId: string) => {
+    const end = endFirst && (status === 'running' || status === 'paused')
+    setEndFirst(true)
+    void table.change({ stage: { sceneId, ...(end ? { end } : {}) } })
+  }
   // Nobody rolls between sessions (VTTER-230).
   const running = status === 'running' ? table.live : null
   const calls = running?.calls
@@ -253,6 +263,7 @@ export function PlayView({ game, table, maps, onChange }: {
         table: () => (
           <>
             <GameSettingLines game={game} />
+            <ScenePanel game={game} table={table} mapName={mapName} endFirst={endFirst} onEndFirst={setEndFirst} onMove={onMove} />
             {running && <CheckCalls game={game} view={running} busy={table.busy} change={table.change} onRoll={roll => void table.change(roll.change)} />}
             <ScenePeople table={table} portraits={portraits} />
             {running && <Allies game={game} view={running} />}
@@ -262,8 +273,7 @@ export function PlayView({ game, table, maps, onChange }: {
             <section className="panel" aria-labelledby="adv-title">
               <h2 id="adv-title">Adventure</h2>
               <AdventureProgress game={game} table={table} />
-              <AdventureBlock game={game} table={table} mapName={mapName} />
-              <p className="muted">Playing the scenes, with Tests, turns and your character, comes in a later release.</p>
+              <AdventureBlock game={game} table={table} mapName={mapName} onMove={onMove} />
             </section>
           </>
         ),

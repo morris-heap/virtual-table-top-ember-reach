@@ -1,10 +1,10 @@
 {
   "gameSet": "emberreach",
-  "version": "0.35.10",
+  "version": "0.35.11",
   "notes": [
     {
-      "about": ["section.table"],
-      "text": "While the Game Master has nothing on the stage, it shows the Emberreach logo. No rule has changed."
+      "about": ["section.adventure"],
+      "text": "When a scene ends, a Hidden character is no longer Hidden, and the Game Master is reminded of what else lasted the scene. No rule has changed."
     }
   ],
   "playedFrom": ["adventure"],

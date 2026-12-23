@@ -59,13 +59,13 @@ export function withChanges(view: LiveView, changes: LiveChange[]): LiveView {
     // And what dice show.
     if ('dice' in c || 'check' in c) continue
     // And what a rest gives back, or how someone feels.
-    if ('rest' in c || 'cast' in c) continue
+    if ('rest' in c || 'cast' in c || 'scene' in c) continue
     if ('table' in c) next = { ...next, table: { ...next.table, ...c.table } }
     else if ('stage' in c) {
       // Without a map named, the API picks the scene's own map, so only the scene can be shown before it answers.
       const map = c.stage.mapId === undefined ? {} : { mapId: c.stage.mapId, map: c.stage.mapId !== null }
       // Another scene has its own people, who come with the answer.
-      const people = c.stage.sceneId === next.stage.sceneId ? {} : { people: [] }
+      const people = c.stage.sceneId === next.stage.sceneId ? {} : { people: [], sceneEnded: false }
       // An image waits for the API too: which one, and that nobody sees it yet (VTTER-223).
       const { image: _image, slides: _slides, ...stage } = next.stage
       next = { ...next, stage: { ...stage, sceneId: c.stage.sceneId, ...map }, ...people }
