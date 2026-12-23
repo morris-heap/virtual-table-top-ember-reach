@@ -27,6 +27,7 @@ import { parsePortraitUpload, PORTRAIT, type PortraitStore } from './portrait.ts
 import { onlineIds, type PresenceRecord } from './presence.ts'
 import { DISPLAY_NAME_MAX, isPlayerId, NAME_SEARCH, parseProfilePatch, type FoundPlayer, type ProfilePatch, type ProfileRecord } from './profile.ts'
 import { checksView, GM_CHECKS, NotYourRoll, runCheck } from './table-checks.ts'
+import { fightAllies, isGmStory, NotYourCharacter, peopleAttitude, runStory, storyView } from './story.ts'
 import { drawLine, gainLines, rollLine, toLogView, type LogEntryType, type LogRecord, type RollCard } from './table-log.ts'
 import { afterInSagas, friendSagaView, gameSetOfAdventure, parseSaga, sagaView, type OwnAdventure, type SagaDraft, type SagaOrder, type SagaRecord, type SagaSummary } from './saga.ts'
 import { leftPlayOnSave } from './left-play.ts'
@@ -704,6 +705,7 @@ function currentState(stored: LiveState | null, game: GameRecord, characters: Ta
     ...(base.fight ? { fight: base.fight } : {}),
     ...(base.throws ? { throws: base.throws } : {}),
     ...(base.checks ? { checks: base.checks } : {}),
+    ...(base.story ? { story: base.story } : {}),
     characters: states, lastChange: base.lastChange, updatedAt: base.updatedAt,
   }
   // A fight under way takes a pot just read as tokens too, or it would put its own back.
@@ -740,7 +742,9 @@ async function scenePeople(state: LiveState, game: GameRecord, gm: boolean, deps
   const scene = adventure?.scenes.find(s => s.id === sceneId)
   return (scene?.npcs ?? []).flatMap(id => {
     const who = adventure?.npcs.find(n => n.id === id)
-    return who && (gm || shown.includes(id)) ? [{ personId: id, key: personKey(state.runId, id), name: who.name, shown: shown.includes(id) }] : []
+    if (!who || !(gm || shown.includes(id))) return []
+    const attitude = peopleAttitude(gameSetOfGame(game), state, id, adventure!, gm)
+    return [{ personId: id, key: personKey(state.runId, id), name: who.name, shown: shown.includes(id), ...(attitude === undefined ? {} : { attitude }) }]
   })
 }
 
@@ -817,6 +821,8 @@ async function writeBackMember(game: GameRecord, memberId: string, deps: Deps) {
     for (const [characterId, h] of theirs) await writeBackCharacter(game, state.runId, characterId, h, deps)
     const next: LiveState = { ...state, characters: { ...state.characters }, rev: state.rev + 1, updatedAt: new Date().toISOString() }
     for (const [characterId] of theirs) delete next.characters[characterId]
+    const allies = state.story?.allies
+    if (allies) next.story = { ...state.story, allies: allies.filter(a => !theirs.some(([id]) => id === a.characterId)) }
     if (await live.store.save(game.ownerId, game.id, next)) return
   }
 }
@@ -858,8 +864,11 @@ async function liveView(state: LiveState, game: GameRecord, characters: TableCha
   const { slides } = state.stage
   const fightSetup = !fight && gm ? fightSetupView(gs, await gameCast(game, deps), state.stage.sceneId) : null
   // The NPCs in the scene that this member may see (VTTER-224). Only the GM's have the adventure's id and who is still hidden.
-  const people = (await scenePeople(state, game, gm, deps)).map(p => ({ key: p.key, name: p.name, ...(gm ? { personId: p.personId, shown: p.shown } : {}) }))
+  const people = (await scenePeople(state, game, gm, deps)).map(p => ({ key: p.key, name: p.name, ...(p.attitude === undefined ? {} : { attitude: p.attitude }), ...(gm ? { personId: p.personId, shown: p.shown } : {}) }))
+  // Rests, allies and, for the GM alone, attitudes and counters (VTTER-232).
+  const story = storyView({ gameSet: gs, state, characters, me: userId, gm, open: open('rest'), adventure: gm ? (await gameAdventure(game, deps))?.adventure ?? null : null })
   return {
+    ...story,
     ...(on ? { pieces: piecesView(on.pieces, gm, userId, open('move')) } : {}),
     people,
     fight,
@@ -1058,11 +1067,13 @@ async function liveRoute(req: Request, game: GameRecord, sub: 'ticket' | PlaySte
   /** Only the GM can see that anything changed, so the table's last change stays what it was. */
   let unseen = false
   if (change.kind === 'fight') {
+    const fightCast = change.fight.do === 'start' ? await gameCast(game, deps) : null
     try {
       const out = runFightChange(change.fight, {
         gameSet: gameSetOfGame(game), settings: settingValues(game, gameSetOfGame(game)), gm, owner, state: current, rng: live.rng ?? cryptoRng,
         seats: characters.map(h => ({ characterId: h.characterId, memberId: h.memberId, sheet: h.sheet })),
-        cast: change.fight.do === 'start' ? await gameCast(game, deps) : null,
+        cast: fightCast,
+        allies: state => fightAllies(gameSetOfGame(game), state, characters, fightCast ?? { enemies: [] }),
       })
       Object.assign(next, out.state)
       if (!out.state.fight) delete next.fight
@@ -1117,6 +1128,24 @@ async function liveRoute(req: Request, game: GameRecord, sub: 'ticket' | PlaySte
       if (e instanceof NotYourRoll) throw new HttpError(403, e.message)
       throw e
     }
+  } else if (change.kind === 'cast' || change.kind === 'counter' || change.kind === 'rest') {
+    if (isGmStory(change) && !gm) throw new HttpError(403, 'Only the Game Master does that')
+    try {
+      const out = runStory(change, {
+        gameSet: gameSetOfGame(game), n: current.rev + 1, by: owner, gm, state: current, characters,
+        adventure: (await gameAdventure(game, deps))?.adventure ?? null, rng: live.rng ?? cryptoRng,
+      })
+      Object.assign(next, out.state, { throws: out.state.throws?.slice(-KEPT_THROWS) })
+      events = out.events
+      gmEvents = out.gmEvents
+      characterName = out.what
+      unseen = out.what === undefined
+    } catch (e) {
+      if (e instanceof NotYourCharacter) throw new HttpError(403, e.message)
+      if (e instanceof FightError) throw new HttpError(e.status, e.message)
+      if (e instanceof RuleError) throw new ValidationError(e.message)
+      throw e
+    }
   } else if (change.kind === 'table') {
     if (!gm) throw new HttpError(403, 'Only the Game Master sets the table\'s values')
     next.table = applyTableSet(current.table, change.set)
@@ -1131,6 +1160,11 @@ async function liveRoute(req: Request, game: GameRecord, sub: 'ticket' | PlaySte
     next.stage = { ...(await nextStage(change, game, deps)), rev: current.rev + 1 }
     // Another map in the same scene: whoever the GM has shown is still there.
     if (next.stage.sceneId === current.stage.sceneId && current.stage.npcs) next.stage.npcs = current.stage.npcs
+    // A rest is between scenes: the next one starts without it.
+    if (next.stage.sceneId !== current.stage.sceneId && current.story?.rest) {
+      const { rest: _over, ...story } = current.story
+      next.story = story
+    }
     // Never the scene's title or id: every member reads the log.
     events = [describeChange(change)]
   } else if (change.kind === 'person') {
@@ -1333,6 +1367,7 @@ async function playRoute(req: Request, game: GameRecord, step: Exclude<PlayStep,
       ...(first ? { stage: { ...(await nextStage({ rev, kind: 'stage', sceneId: first.id }, game, deps)), rev: current.rev + 1 } } : {}),
     }
     delete fresh.fight
+    delete fresh.story
     const begun = startSession(fresh, game, characters, live.rng)
     next = begun.state
     events = ['The adventure started', begun.line]
@@ -1354,6 +1389,7 @@ async function playRoute(req: Request, game: GameRecord, step: Exclude<PlayStep,
       ...current, play: { status: 'new', session: 0, startedAt: null, played: play.played }, characters: {}, places: {},
       stage: { ...emptyStage(), rev: current.rev + 1 },
     }
+    delete next.story
     events = [`Next adventure: ${found.title}`]
   }
   const me = await deps.profiles.getOrCreate(owner)
@@ -1404,6 +1440,8 @@ async function endRoute(req: Request, game: GameRecord, owner: string, live: Liv
   delete next.fight
   // So do checks still waiting for a roll.
   delete next.checks
+  // Attitudes, allies and counters are the adventure's own.
+  delete next.story
   if (!(await live.store.save(game.ownerId, game.id, next))) {
     // Someone changed the table during the write-back. What was written stays written, once: ending again is safe.
     return conflict(currentState(await live.store.get(game.ownerId, game.id), game, characters))

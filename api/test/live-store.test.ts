@@ -53,6 +53,10 @@ describe('DynamoLiveStore', () => {
       play: { status: 'paused', session: 2, startedAt: 't', played: [] },
       throws: [{ n: 6, by: ANA, who: 'Ash', dice: [{ kind: 'd20', faces: [12], look: 'check-up' }], label: 'Wits', total: 14 }],
       checks: [{ n: 5, label: 'Spot it', attribute: 'Wits', skill: null, kind: 'single', dc: 12, ups: 0, downs: 1, seats: [{ characterId: 'c1', result: { total: 14, natural: 12, degree: 'success' } }] }],
+      story: {
+        attitudes: { 'npcs/oss': { now: 'friendly', shown: true } }, allies: [{ list: 'enemies', id: 'rat', name: 'Rat', characterId: 'c1' }], counters: { drift: 2 },
+        rest: { n: 5, id: 'short', done: ['c1'] },
+      },
       lastChange: { playerId: 'EMBER-AAAA22', what: 'Ash rolled', at: 't' }, updatedAt: 't',
     }
     ddb.on(UpdateCommand).resolves({})

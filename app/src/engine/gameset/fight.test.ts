@@ -7,8 +7,8 @@ import fights from '../../../../data/gamesets/fights.json'
 import pocketwarden from '../../../../data/adventures/pocketwarden.json'
 import pregens from '../../../../data/pregens.json'
 import {
-  applyFight, buildFight, type Fight, FightError, type FightFoe, type FightRequest, type FightRules, fightEngine, fightLive,
-  fightView, type LiveValue, loadFightRules, type Viewer,
+  applyFight, buildFight, type Fight, type FightAlly, FightError, type FightFoe, type FightRequest, type FightRules, fightEngine, fightLive,
+  fightView, joinFight, leaveFight, type LiveValue, loadFightRules, type Viewer,
 } from './fight.ts'
 import { type Engine, rowOf } from './load.ts'
 import type { Rng } from './types.ts'
@@ -498,4 +498,39 @@ describe('the dice each member sees (VTTER-234)', () => {
     const looks = seen(played, GM).flatMap((r) => r.look ?? [])
     for (const look of looks) expect(def.labels.dice).toHaveProperty(look)
   }, 60_000)
+})
+
+describe('an ally (VTTER-232)', () => {
+  const block = foe('grubbin').block as Record<string, any>
+  const ally = (over: Partial<FightAlly> = {}): FightAlly => ({ id: 'ally:bram:grubbin', name: "Bram's Grubbin", leader: 'bram', owner: 'anna', block, ...over })
+  const less = (def.allies!.fields.armorDodge as { less: number }).less
+  const start = (allies: FightAlly[] = []) => buildFight(rules, { characters: [character('bram', 'Bram Ashguard', 'anna'), character('tally', 'Tally Brasswick', 'ben')], foes: [foe('grubbin', 2)], allies, table, setup: { gmStyle: 'storyteller' } }, seeded(1))
+  const one = (fight: Fight, id: string) => fight.state.entities.find((e) => e.id === id)!
+  const standing = (fight: Fight, side: string) => fight.state.entities.filter((e) => e.inPlay && String(e.values.side) === side).length
+
+  it('fights on the characters\' side with its stat block turned into a character\'s bonuses', () => {
+    const fight = start([ally()])
+    const row = fight.rows[def.characters.table]![ally().id]!
+    expect(row).toMatchObject({ leader: 'bram', maxGrit: block.grit, armorDodge: block.defense - less, attackBonus: block.attackDc - less })
+    expect(one(fight, ally().id).values.side).toBe(def.sides[0])
+    expect(fight.owners[ally().id]).toBe('anna')
+  })
+
+  it('takes over one of its kind mid-fight, with the Grit that one had left', () => {
+    const fight = start()
+    const kin = fight.state.entities.find((e) => e.table === def.foes.table)!
+    kin.values.grit = 4
+    const joined = joinFight(rules, fight, ally(), 'grubbin')
+    expect(one(joined, ally().id).values.grit).toBe(4)
+    expect(one(joined, kin.id).inPlay).toBe(false)
+    expect([standing(joined, def.sides[0]!), standing(joined, def.sides[1]!)]).toEqual([3, 1])
+    expect(() => joinFight(rules, joined, ally(), 'grubbin')).toThrow(FightError)
+  })
+
+  it('leaves, and may come back', () => {
+    const gone = leaveFight(start([ally()]), ally().id)
+    expect(one(gone, ally().id).inPlay).toBe(false)
+    expect(leaveFight(gone, ally().id)).toBe(gone)
+    expect(one(joinFight(rules, gone, ally()), ally().id).inPlay).toBe(true)
+  })
 })

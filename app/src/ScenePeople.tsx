@@ -15,6 +15,7 @@ export default function ScenePeople({ table, portraits = NO_PORTRAITS }: { table
           <li key={p.key}>
             <CastFace name={p.name} url={portraits.people[p.key]} large onStale={portraits.stale} />
             <b>{p.name}</b>
+            {p.attitude && <span className="chip-tag">{p.attitude}</span>}
             {p.personId !== undefined && (
               <button type="button" className="account-btn" disabled={table.busy} aria-label={`${p.shown ? 'Hide' : 'Show'} ${p.name}`}
                 onClick={() => void table.change({ person: { id: p.personId!, shown: !p.shown } })}>

@@ -87,6 +87,34 @@ export interface FoeField {
   item?: string
 }
 
+/**
+ * How an NPC feels about the characters (VTTER-232): the steps, coldest first, where a new NPC and a foe start, and from
+ * which step one may fight beside a character, and how many each character may have.
+ */
+export interface AttitudeRules {
+  options: { id: string; label: string }[]
+  default: string
+  enemy: string
+  allies?: { from: string; perCharacter: number }
+}
+
+/** A rest whoever runs the table can offer: the action of the version each character takes, and what is settled of it. */
+export interface RestRule {
+  id: string
+  label: string
+  help?: string
+  action: string
+  /** What the rest itself answers of what the action asks: an option, a number, or `min` or `max` for one. */
+  answers?: Record<string, string | number>
+  /** How its other questions are worded. */
+  asks?: Record<string, string>
+  /** Actions a character must be able to take first, and takes with it, such as a roll for food. */
+  needs?: string[]
+}
+
+/** An action a character may take by itself between fights. */
+export interface RollRule { action: string; label: string; help?: string }
+
 export interface AdventureRules {
   levels: { min: number; max: number }
   /** The Attribute names a check or a foe uses. A foe stores each under its lowercase name. */
@@ -109,6 +137,10 @@ export interface AdventureRules {
     attributesHelp?: string
     fields: FoeField[]
   }
+  /** Absent in a game whose NPCs have no attitude. */
+  attitudes?: AttitudeRules
+  rests?: RestRule[]
+  rolls?: RollRule[]
 }
 
 const ADVENTURE_RULES = new Map<string, AdventureRules>()

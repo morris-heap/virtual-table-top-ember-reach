@@ -11,7 +11,6 @@ export type { AdventureRules, FoeField }
 export { attributeCeiling, attributeKeys, DEFAULT_ADVENTURE_GAMESET, gameSetOfAdventure, stageImageIds }
 
 export const SCENE_TYPES: string[] = adventureData.sceneTypes
-export const NPC_ATTITUDES: string[] = adventureData.npcAttitudes
 export const CHECK_KINDS = adventureData.checkKinds as SceneCheck['kind'][]
 export const REWARD_KINDS = adventureData.rewardKinds as SceneReward['kind'][]
 /** The stage items the editor offers. */
@@ -27,6 +26,9 @@ export function rulesOf(gameSet?: string): AdventureRules {
   if (!rules) throw new Error('The default GameSet has no adventure rules')
   return rules
 }
+
+/** What an attitude is called in this GameSet, or '' when it has none (VTTER-232). */
+export const attitudeLabel = (rules: AdventureRules, id: string): string => rules.attitudes?.options.find(o => o.id === id)?.label ?? ''
 
 /** The skills a check may name, without the Attribute-only '' (the form offers that itself). */
 export const checkSkillsOf = (rules: AdventureRules): string[] => rules.checks.skillLists.flat()
@@ -107,6 +109,8 @@ export function draftOf(a: Adventure): AdventureDraft {
   return {
     gameSet, title, summary, levelMin, levelMax, visibility, scenes: a.scenes.map(normaliseScene), hooks,
     enemies: a.enemies.map(e => withAttributes(e, rules)), npcs: a.npcs.map(n => withAttributes(n, rules)),
+    // The form doesn't edit them, so they go back as they came.
+    ...(a.counters ? { counters: a.counters } : {}),
   }
 }
 
@@ -252,7 +256,7 @@ export function emptyEnemy(existing: string[], rules: AdventureRules, rand?: () 
 }
 
 export function emptyNpc(existing: string[], rules: AdventureRules, rand?: () => number): Npc {
-  return { id: newEntryId('npc', existing, rand), name: '', role: '', attitude: 'neutral', attributes: zeroAttributes(rules), description: '', secret: '' }
+  return { id: newEntryId('npc', existing, rand), name: '', role: '', attitude: rules.attitudes?.default ?? '', attributes: zeroAttributes(rules), description: '', secret: '' }
 }
 
 /** A foe's value in one of the GameSet's fields, as the stat block shows it: '' when blank. */

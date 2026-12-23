@@ -56,6 +56,8 @@ export interface AdventureDraft {
   hooks: string[]
   enemies: Enemy[]
   npcs: Npc[]
+  /** What the adventure counts for the GM (VTTER-232). */
+  counters?: import('../../../api/src/adventure.ts').AdventureCounter[]
 }
 
 /** The part of an adventure the table plays from: scenes, foes and NPCs (with their secrets). Only a GM receives it. */
@@ -331,7 +333,8 @@ export interface LiveCharacter {
 }
 
 /** A Game's live state as one member sees it (`GET /games/:id/live`, ADR 0017). `rev` numbers every change. */
-export interface LiveView {
+/** With rests, attitudes, allies and counters (VTTER-232), each only with a GameSet or adventure that has them. */
+export interface LiveView extends Partial<import('../../../api/src/story.ts').StoryView> {
   rev: number
   /** Where the Game is in its adventure, and those it has played (VTTER-230). Absent from an API older than this. */
   play?: ReturnType<typeof import('../../../api/src/play.ts').playView>
@@ -356,7 +359,7 @@ export interface LiveView {
    * The NPCs in the current scene that you may see (VTTER-224): a player only those the GM has shown. Only the GM gets `personId`
    * and `shown`. Absent from an API older than this.
    */
-  people?: { key: string; name: string; personId?: string; shown?: boolean }[]
+  people?: { key: string; name: string; personId?: string; shown?: boolean; attitude?: string }[]
   /** The fight under way as you may see it (VTTER-36), or null. Absent for a GameSet with no fights. */
   fight?: FightView | null
   /** The newest dice thrown freely that you may see (VTTER-266). Absent from an API older than this. */
@@ -421,6 +424,12 @@ export type LiveChange =
   | { dice: { throw: import('../../../api/src/free-throws.ts').Picked } | { share: number } }
   /** A check (VTTER-228): called for, rolled or settled. What the dice show is the API's to say. */
   | { check: import('../../../api/src/table-checks.ts').CheckRequest }
+  /** GM only (VTTER-232): how an NPC or foe feels, whether the players know, and whom they stand with. */
+  | { cast: import('../../../api/src/story.ts').CastRequest }
+  /** GM only: set one of the adventure's counters. */
+  | { counter: { id: string; value: number } }
+  /** A rest offered, taken or closed, or a roll between fights. What it restores is the API's to say. */
+  | { rest: import('../../../api/src/story.ts').RestRequest }
 
 export interface Game extends GameDraft {
   id: string

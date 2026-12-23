@@ -36,6 +36,10 @@ export interface FieldRule {
   skip?: string
   /** `NdM + K` text read as its dice or its bonus. */
   dice?: 'dice' | 'bonus'
+  /** Other stat block fields to try, in order, when `field` is blank. */
+  or?: string[]
+  /** Taken off a number, such as a target that becomes a bonus. */
+  less?: number
   default?: unknown
 }
 
@@ -103,10 +107,21 @@ export interface PracticeRule {
   choices: { label: string; options: { label: string; set: Record<string, unknown> }[] }[]
 }
 
+export interface AlliesRule {
+  /** The row of the characters' table it starts from, the values it always has, and those its stat block gives. */
+  row: string
+  set: Record<string, unknown>
+  fields: Record<string, FieldRule>
+  /** The value that names the character whose turns it acts on. */
+  leader: string
+}
+
 export interface CombatDef {
   sides: [string, string]
   characters: { table: string; row: string; fields: Record<string, FieldRule>; attacks?: AttacksRule }
   foes: { table: string; fields: Record<string, FieldRule> }
+  /** How someone from the adventure's stat blocks fights for a character: an Entity of the characters' table that follows one. */
+  allies?: AlliesRule
   mirror: MirrorRule[]
   table: { live: string; game: string }[]
   bag?: Record<string, string>
@@ -146,7 +161,7 @@ export interface CombatContext {
   live: { character: string[]; table: string[] }
 }
 
-const FIELD_KEYS = ['sheet', 'field', 'max', 'lookup', 'path', 'lower', 'slug', 'equals', 'then', 'else', 'contains', 'match', 'skip', 'dice', 'default']
+const FIELD_KEYS = ['sheet', 'field', 'max', 'lookup', 'path', 'lower', 'slug', 'equals', 'then', 'else', 'contains', 'match', 'skip', 'dice', 'or', 'less', 'default']
 const MIRROR_KEYS = ['live', 'value', 'column', 'condition', 'conditions', 'colours', 'apart', 'when', 'set']
 
 export function checkCombat(file: unknown, context: CombatContext, say: Say): void {
@@ -162,7 +177,7 @@ export function checkCombat(file: unknown, context: CombatContext, say: Say): vo
   const list = (v: unknown, at: string): unknown[] => (Array.isArray(v) ? v : (say(at, 'is a list'), []))
   const text = (v: unknown, at: string) => { if (typeof v !== 'string' || !v) say(at, 'is text') }
 
-  keys('', file, ['sides', 'characters', 'foes', 'mirror', 'table', 'bag', 'pot', 'apart', 'once', 'gmActions', 'setup', 'byHand', 'correct', 'practice', 'targetRolls', 'show', 'labels'])
+  keys('', file, ['sides', 'characters', 'foes', 'allies', 'mirror', 'table', 'bag', 'pot', 'apart', 'once', 'gmActions', 'setup', 'byHand', 'correct', 'practice', 'targetRolls', 'show', 'labels'])
   const version = isObject(context.version) ? context.version : {}
   const tables = (isObject(version.tables) ? version.tables : {}) as Record<string, Obj>
   const gameProps = (isObject(version.properties) ? version.properties : {}) as Obj
@@ -190,6 +205,8 @@ export function checkCombat(file: unknown, context: CombatContext, say: Say): vo
       const from = ['sheet', 'field', 'max'].filter((k) => rule[k] !== undefined)
       if (from.length !== 1) say(`${at}.${name}`, 'reads one of sheet, field or max')
       if (rule.dice !== undefined && rule.dice !== 'dice' && rule.dice !== 'bonus') say(`${at}.${name}.dice`, 'is dice or bonus')
+      if (rule.or !== undefined && (rule.field === undefined || !Array.isArray(rule.or) || rule.or.some((f) => typeof f !== 'string'))) say(`${at}.${name}.or`, 'is a list of stat block fields to try after field')
+      if (rule.less !== undefined && !Number.isInteger(rule.less)) say(`${at}.${name}.less`, 'is a whole number')
       if (rule.match !== undefined && !Array.isArray(rule.match)) say(`${at}.${name}.match`, 'is a list of rows')
     }
   }
@@ -250,6 +267,15 @@ export function checkCombat(file: unknown, context: CombatContext, say: Say): vo
   const foes = object(file.foes, 'foes', ['table', 'fields'])
   entityTable(foes.table, 'foes.table')
   fields(foes.fields, 'foes.fields', String(foes.table))
+
+  if (file.allies !== undefined) {
+    const a = object(file.allies, 'allies', ['row', 'leader', 'set', 'fields'])
+    if (!isObject((tables[characterTable]?.rows as Obj | undefined)?.[String(a.row)])) say('allies.row', `"${String(a.row)}" is no row of ${characterTable}`)
+    for (const name of Object.keys(object(a.set, 'allies.set'))) prop(characterTable, name, `allies.set.${name}`)
+    fields(a.fields, 'allies.fields', characterTable)
+    const economy = isObject(version.actionEconomy) ? version.actionEconomy : {}
+    if (!isObject(economy.cards) || economy.cards.follower !== a.leader) say('allies.leader', 'is the property the version\'s cards name as follower')
+  }
 
   list(file.mirror, 'mirror').forEach((raw, n) => {
     const at = `mirror.${n}`

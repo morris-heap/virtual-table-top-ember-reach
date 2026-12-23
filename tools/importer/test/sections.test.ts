@@ -104,6 +104,13 @@ describe('what is in a section', () => {
     ['a stat block starting at no tier', (d) => { d.adventure.foe.defaultTier = 'huge' }, /defaultTier: is not one of tiers/],
     ['a tier with no Attribute cap', (d) => { d.adventure.foe.tiers.push('huge') }, /attributeCaps\.max: has one number for each tier: see "huge"/],
     ['a check that starts on a skill nobody has', (d) => { d.adventure.checks.default.skill = 'Napping' }, /default\.skill: is not in skillLists/],
+    ['a foe who starts on no step of the ladder', (d) => { d.adventure.attitudes.enemy = 'smitten' }, /attitudes\.enemy: /],
+    ['two steps of the ladder with one id', (d) => { d.adventure.attitudes.options[1].id = d.adventure.attitudes.options[0].id }, /is listed twice/],
+    ['a rest by no such action', (d) => { d.adventure.rests[0].action = 'nap' }, /rests\[0\]\.action: no action "nap"/],
+    ['a rest that needs no such action', (d) => { d.adventure.rests[0].needs = ['nap'] }, /rests\[0\]\.needs: no action "nap"/],
+    ['two rests with one id', (d) => { d.adventure.rests[1].id = d.adventure.rests[0].id }, /is listed twice/],
+    ['a roll that is only for a turn', (d) => { d.adventure.rolls[0].action = Object.keys(d.actions).find((a) => d.actions[a].timing !== 'any-time') }, /rolls\[0\]\.action: .*outside a turn/],
+    ['a library NPC on no step of the ladder', (d) => { d.library.npcs.entries[0].attitude = 'smitten' }, /library\.npcs\.entries\[0\]\.attitude: /],
     ['a library foe of no tier', (d) => { d.library.enemies.entries[0].tier = 'huge' }, /library\.enemies\.entries\[0\]\.tier: is one of/],
     ['a library foe missing a number', (d) => {
       delete d.library.enemies.entries[0][d.adventure.foe.fields.find((f: Obj) => f.type === 'number' && !f.optional).id]

@@ -4,7 +4,7 @@
 // `fightView`, field by field, for what they may see. Nothing here names any one game.
 import fights from '../../data/gamesets/fights.json'
 import {
-  applyFight, buildFight, type Fight, FightError, type FightFoe, fightLive, type FightRequest, type FightRules, fightTakesLive, fightView,
+  applyFight, buildFight, type Fight, type FightAlly, FightError, type FightFoe, fightLive, type FightRequest, type FightRules, fightTakesLive, fightView,
   loadFightRules, type LiveShapes, type Viewer,
 } from '../../app/src/engine/gameset/fight.ts'
 import { RuleError } from '../../app/src/engine/gameset/run.ts'
@@ -13,6 +13,7 @@ import { gameSettingsOf } from './game-settings.ts'
 import { liveDefinition, type LiveValue } from './live-props.ts'
 import { maximaOf, type CharacterLive, type LiveState } from './live.ts'
 import { fail, obj, type CharacterSheet } from './sheet.ts'
+import type { Ally } from './story.ts'
 import { addCounts, bagLeft, emptyPot, potHolds, tokensDefinition, type Counts, type Once, type Pot } from './tokens.ts'
 
 export { FightError, RuleError }
@@ -183,6 +184,17 @@ export function settlePot(pot: Pot, enginePot: Counts, apartPot: number, before:
   return { lost, apart: apartPot }
 }
 
+/** What an ally from the adventure is called in the fight (VTTER-232). */
+export const allyId = (a: Ally) => `ally:${a.characterId}:${a.id}`
+
+/** The story once a fight is over: an ally it took out of play is gone. */
+function afterFight(state: LiveState): LiveState {
+  const entities = state.fight?.state.entities ?? []
+  const allies = state.story?.allies ?? []
+  const left = allies.filter(a => !entities.some(e => e.id === allyId(a) && !e.inPlay))
+  return left.length === allies.length ? state : { ...state, story: { ...state.story, allies: left } }
+}
+
 /** The live table after the fight changed: each character's mirrored values, the table's, and the pot. */
 function mirror(rules: FightRules, fight: Fight, state: LiveState, gameSet: string): LiveState {
   const out = fightLive(rules, fight, liveShapes(gameSet))
@@ -246,6 +258,8 @@ export function runFightChange(body: FightBody, ctx: {
   seats: FightSeat[]
   state: LiveState
   cast: FightCast | null
+  /** Who fights beside the characters, given what the last fight left of them (VTTER-232). */
+  allies?: (state: LiveState) => FightAlly[]
   rng: () => number
 }): { state: LiveState; events: string[]; what: string } {
   const rules = fightRulesOf(ctx.gameSet)
@@ -261,6 +275,8 @@ export function runFightChange(body: FightBody, ctx: {
       if (!block) throw new FightError(400, `"${f.id}" isn't one of this adventure's foes`)
       return { id: f.id, name: block.name, count: f.count, block: block as unknown as Record<string, unknown> }
     })
+    const { rest: _over, ...story } = afterFight(ctx.state).story ?? {}
+    const state: LiveState = { ...ctx.state, story }
     const fight = buildFight(rules, {
       characters: ctx.seats.map(s => ({
         id: s.characterId, name: s.sheet.name, owner: s.memberId, sheet: s.sheet as unknown as Record<string, unknown>,
@@ -268,15 +284,16 @@ export function runFightChange(body: FightBody, ctx: {
         live: (ctx.state.characters[s.characterId]?.values ?? {}) as Record<string, LiveValue>,
       })),
       foes,
+      allies: ctx.allies?.(state) ?? [],
       table: tableNow(ctx.state, ctx.gameSet),
       setup: { ...body.setup, ...Object.fromEntries(rules.def.setup.filter(s => Object.hasOwn(ctx.settings, s.game)).map(s => [s.game, ctx.settings[s.game]])) },
     }, ctx.rng)
-    return { state: { ...ctx.state, fight }, events: ['A fight starts', ...newLines(rules, undefined, fight)], what: 'A fight started' }
+    return { state: { ...state, fight }, events: ['A fight starts', ...newLines(rules, undefined, fight)], what: 'A fight started' }
   }
   if (!current) throw new FightError(400, 'There is no fight')
   if (body.do === 'end') {
     if (!ctx.gm) throw new FightError(403, 'Only the Game Master ends a fight')
-    const settled = mirror(rules, current, ctx.state, ctx.gameSet)
+    const settled = afterFight(mirror(rules, current, ctx.state, ctx.gameSet))
     const { fight: _ended, ...rest } = settled
     return { state: rest, events: ['The fight ended'], what: 'The fight ended' }
   }

@@ -38,6 +38,8 @@ import StageDice, { type DiceInHand } from './StageDice.tsx'
 import TableDice from './TableDice.tsx'
 import TableScreen from './TableScreen.tsx'
 import { PotPeek, PotStack, TokenPeek, TokenStacks } from './TokenStacks.tsx'
+import { Allies, RestPrompt, SheetRests } from './Rests.tsx'
+import StoryPanel from './StoryPanel.tsx'
 import TableLog from './TableLog.tsx'
 import PremadeCharacters from './PremadeCharacters.tsx'
 import PresenceDot from './PresenceDot.tsx'
@@ -195,6 +197,8 @@ export function PlayView({ game, table, maps, onChange }: {
   const running = status === 'running' ? table.live : null
   const calls = running?.calls
   const prompt = calls?.prompts.find(p => p.characterId === own)
+  // A rest on offer that your character hasn't taken (VTTER-232).
+  const restFor = running?.rest?.seats.some(s => s.characterId === own && s.can) ? running.rest.n : undefined
   const w = status === 'running' ? fight?.waiting : undefined
   const hand: DiceInHand | null = picked
     ? {
@@ -229,11 +233,12 @@ export function PlayView({ game, table, maps, onChange }: {
       top={status !== 'running' || fight ? <><PlayBar game={game} table={table} />{fight && <FightBar view={fight} />}</> : undefined}
       stage={<Stage game={game} table={table} maps={maps} diceMotion={diceMotion} hand={hand} portraits={portraits}>
         {running && !hand && <CheckPrompts view={running} own={own} busy={table.busy} change={table.change} onRoll={rollCheck} />}
+        {running && !hand && !prompt && !calls?.helps.length && <RestPrompt view={running} own={own} busy={table.busy} change={table.change} />}
       </Stage>}
-      clearStage={hand?.key ?? (prompt ? `asked ${prompt.n}` : calls?.helps[0] && `help ${calls.helps[0].n}`)}
+      clearStage={hand?.key ?? (prompt ? `asked ${prompt.n}` : calls?.helps[0] ? `help ${calls.helps[0].n}` : restFor === undefined ? undefined : `rest ${restFor}`)}
       unread={unread}
       panels={{
-        sheet: () => <><MyLiveRow game={game} table={table} />{running && <SheetRoll view={running} own={own} busy={table.busy} onRoll={rollCheck} />}<MyCharacter game={game} onChange={onChange} /></>,
+        sheet: () => <><MyLiveRow game={game} table={table} />{running && <SheetRoll view={running} own={own} busy={table.busy} onRoll={rollCheck} />}{running && <SheetRests view={running} own={own} busy={table.busy} change={table.change} />}<MyCharacter game={game} onChange={onChange} /></>,
         chat: open => <TableLog gameId={game.id} isGm={isGm} tick={table.logTick} open={open} onUnread={setUnread} />,
         dice: () => table.live && (
           <TableDice
@@ -247,6 +252,8 @@ export function PlayView({ game, table, maps, onChange }: {
             <GameSettingLines game={game} />
             {running && <CheckCalls game={game} view={running} busy={table.busy} change={table.change} onRoll={roll => void table.change(roll.change)} />}
             <ScenePeople table={table} portraits={portraits} />
+            {running && <Allies game={game} view={running} />}
+            {table.live && <StoryPanel game={game} view={table.live} running={status === 'running'} busy={table.busy || (status !== 'running' && status !== 'paused')} change={table.change} />}
             {(fight || status === 'running') && <FightTracker table={held} isGm={isGm} portraits={portraits} />}
             <LiveTable game={game} table={table} others />
             <section className="panel" aria-labelledby="adv-title">

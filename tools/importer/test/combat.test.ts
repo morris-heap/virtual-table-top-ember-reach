@@ -70,6 +70,23 @@ describe('checkCombat', () => {
     expect(problems(change).join('\n')).toMatch(found)
   })
 
+  /** Someone from the stat blocks who follows one of the crew. */
+  const withAllies = (over: object = {}) => (g: Made) => {
+    Object.assign(g.version.actionEconomy.cards, { follower: 'boss' })
+    Object.assign(g.version.tables.crew.properties, { boss: { type: 'string' } })
+    Object.assign(g.combat, { allies: { row: 'blank', leader: 'boss', set: { broken: false }, fields: { hull: { field: 'hull' }, nerve: { field: 'will', or: ['grip'], less: 3 } }, ...over } })
+  }
+  it('takes allies made from a stat block', () => {
+    expect(problems(withAllies())).toEqual([])
+  })
+  it.each<[string, object, RegExp]>([
+    ['a base row the table hasn\'t got', { row: 'nobody' }, /allies\.row/], ['a leader the cards don\'t follow', { leader: 'nerve' }, /allies\.leader/],
+    ['a value the table hasn\'t got', { set: { luck: 1 } }, /allies\.set\.luck/], ['a field the table hasn\'t got', { fields: { luck: { field: 'luck' } } }, /no property of crew/],
+    ['a number to take off that is none', { fields: { nerve: { field: 'will', less: 'three' } } }, /less/],
+  ])('refuses allies with %s', (_name, over, found) => {
+    expect(problems(withAllies(over)).join('\n')).toMatch(found)
+  })
+
   it('takes what can be used once an adventure and the actions that are the GM\'s alone', () => {
     expect(problems((g) => {
       Object.assign(g.version.properties, { rallied: { type: 'boolean', default: false } })

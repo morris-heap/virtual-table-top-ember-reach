@@ -115,6 +115,18 @@ export interface Npc {
   secret: string
 }
 
+/**
+ * A count the adventure keeps, such as a danger drawing near (VTTER-232). It is GM-only: it starts at 0, a rest moves it by
+ * what `rests` says for that rest's id, and `notes` are what happens as it gets there.
+ */
+export interface AdventureCounter {
+  id: string
+  label: string
+  max: number
+  rests: Record<string, number>
+  notes: { at: number; text: string }[]
+}
+
 export interface AdventureDraft {
   /** The GameSet it is written for (VTTER-248), fixed once made. */
   gameSet: string
@@ -127,6 +139,8 @@ export interface AdventureDraft {
   hooks: string[]
   enemies: Enemy[]
   npcs: Npc[]
+  /** Absent means none. */
+  counters?: AdventureCounter[]
 }
 
 /** An image of an adventure (VTTER-223). The API makes the id; the name is for the author alone, since it can give a secret away. */
@@ -212,6 +226,33 @@ function parseEnemies(v: unknown, rules: AdventureRules): Enemy[] {
   return out
 }
 
+/** A step of the GameSet's ladder, or '' in a game that has none. */
+const parseAttitude = (v: unknown, field: string, { attitudes }: AdventureRules) =>
+  (attitudes ? oneOf(v, field, attitudes.options.map(o => o.id), attitudes.default) : '')
+
+function parseCounters(v: unknown, rules: AdventureRules): AdventureCounter[] {
+  const rests = (rules.rests ?? []).map(r => r.id)
+  const out = list(v, 'counters', limits.maxCounters).map((x, i): AdventureCounter => {
+    const f = `counters[${i}]`
+    const o = obj(x, f)
+    const max = int(o.max, `${f}.max`, 1, limits.counterMax)
+    const moves = o.rests === undefined ? {} : obj(o.rests, `${f}.rests`)
+    for (const id of Object.keys(moves)) if (!rests.includes(id)) fail(`${f}.rests: there is no rest "${id}"`)
+    return {
+      id: parseId(o.id, `${f}.id`),
+      label: text(o.label, `${f}.label`, { min: 1, max: nameMax }),
+      max,
+      rests: Object.fromEntries(rests.filter(id => moves[id] !== undefined).map(id => [id, int(moves[id], `${f}.rests.${id}`, 0, max)])),
+      notes: list(o.notes, `${f}.notes`, limits.counterMax).map((n, k) => {
+        const note = obj(n, `${f}.notes[${k}]`)
+        return { at: int(note.at, `${f}.notes[${k}].at`, 1, max), text: text(note.text, `${f}.notes[${k}].text`, { min: 1, max: limits.textMax }) }
+      }),
+    }
+  })
+  ids('counters', out)
+  return out
+}
+
 function parseNpcs(v: unknown, rules: AdventureRules): Npc[] {
   const out = list(v, 'npcs', limits.maxNpcs).map((n, i): Npc => {
     const f = `npcs[${i}]`
@@ -220,7 +261,7 @@ function parseNpcs(v: unknown, rules: AdventureRules): Npc[] {
       id: parseId(o.id, `${f}.id`),
       name: text(o.name, `${f}.name`, { min: 1, max: nameMax }),
       role: text(o.role, `${f}.role`, { max: lineMax }),
-      attitude: oneOf(o.attitude, `${f}.attitude`, adventureData.npcAttitudes, 'neutral'),
+      attitude: parseAttitude(o.attitude, `${f}.attitude`, rules),
       attributes: parseAttributes(o.attributes, `${f}.attributes`, rules),
       description: text(o.description, `${f}.description`, { max: limits.textMax }),
       secret: text(o.secret, `${f}.secret`, { max: limits.textMax }),
@@ -334,6 +375,7 @@ export function parseAdventure(body: unknown): AdventureDraft {
   // A save from a tab that still runs the old app may carry the old foe names (VTTER-200).
   const enemies = migrateAdventure({ gameSet, enemies: parseEnemies(b.enemies, rules) }).enemies
   const npcs = parseNpcs(b.npcs, rules)
+  const counters = parseCounters(b.counters, rules)
   const enemyIds = new Set(enemies.map(e => e.id))
   const npcIds = new Set(npcs.map(n => n.id))
 
@@ -369,6 +411,7 @@ export function parseAdventure(body: unknown): AdventureDraft {
     scenes,
     enemies,
     npcs,
+    ...(counters.length ? { counters } : {}),
     hooks: list(b.hooks, 'hooks', limits.maxHooks).map((h, i) => text(h, `hooks[${i}]`, { min: 1, max: limits.textMax })),
   }
 }

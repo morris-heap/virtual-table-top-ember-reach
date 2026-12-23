@@ -27,7 +27,7 @@ describe('the libraries', () => {
       expect((e.traits as string[]).length).toBeLessThanOrEqual(adventureData.limits.maxTraits)
       expect(e.name.length).toBeLessThanOrEqual(adventureData.limits.nameMax)
     }
-    for (const n of NPC_LIBRARY) expect(adventureData.npcAttitudes).toContain(n.attitude)
+    for (const n of NPC_LIBRARY) expect(R.attitudes!.options.map(o => o.id)).toContain(n.attitude)
   })
   it('give a minion 1 Grit and a boss 60 or more', () => {
     for (const e of BESTIARY.filter(x => x.tier === 'minion')) expect(e.grit).toBe(1)

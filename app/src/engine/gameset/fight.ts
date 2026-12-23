@@ -66,6 +66,15 @@ export interface FightFoe {
   block: Record<string, unknown>
 }
 
+/** Someone from the adventure who fights for a character (VTTER-232): their stat block, and whose turns they act on. */
+export interface FightAlly {
+  id: string
+  name: string
+  leader: string
+  owner: string
+  block: Record<string, unknown>
+}
+
 /** The table's live values and tokens as the fight starts. */
 export interface FightTable {
   live: Record<string, LiveValue>
@@ -141,6 +150,8 @@ export function fieldValue(engine: Engine, table: string, name: string, rule: Fi
   let v: unknown = rule.sheet !== undefined ? pathGet(source.sheet, rule.sheet)
     : rule.field !== undefined ? pathGet(source.block, rule.field)
       : source.maxima?.[rule.max ?? ''] ?? undefined
+  for (const other of rule.or ?? []) if (v === undefined || v === null || v === '') v = pathGet(source.block, other)
+  if (rule.less !== undefined && typeof v === 'number') v -= rule.less
   if (rule.lookup !== undefined) v = lookup(rule.lookup, v)
   if (rule.path !== undefined) v = Array.isArray(v) && rule.lookup === undefined ? v.map((x) => pathGet(x, rule.path!)) : pathGet(v, rule.path)
   if (rule.lower && typeof v === 'string') v = v.toLowerCase()
@@ -228,6 +239,59 @@ export function takeAttacks(rules: FightRules, rows: Fight['rows'], state: Battl
   return made.lines
 }
 
+/** An ally's row: the one it starts from, what its stat block gives, and what every ally has. */
+function allyRow(rules: FightRules, ally: FightAlly): Record<string, unknown> {
+  const { def, engine } = rules
+  if (!def.allies) throw new RuleError('Nobody fights for a character in this game')
+  const { table } = def.characters
+  const row: Record<string, unknown> = { ...rowOf(engine, table, def.allies.row) }
+  for (const [name, rule] of Object.entries(def.allies.fields)) {
+    const v = fieldValue(engine, table, name, rule, { block: ally.block })
+    if (v !== undefined) row[name] = v
+  }
+  return { ...row, ...def.allies.set, [def.allies.leader]: ally.leader }
+}
+
+/**
+ * Someone comes over to a character while the fight is on. With `from`, one of the foes of that stat block changes sides:
+ * it leaves them, and what the fight has done to it comes along.
+ */
+export function joinFight(rules: FightRules, fight: Fight, ally: FightAlly, from?: string): Fight {
+  const { def } = rules
+  const ct = def.characters.table
+  if (fight.names[ally.id] && fight.state.entities.some((e) => e.id === ally.id && e.inPlay)) throw new FightError(400, `${ally.name} is already in the fight`)
+  const state = structuredClone(fight.state)
+  const was = from === undefined ? undefined : state.entities.find((e) => e.table === def.foes.table && e.row === from && e.inPlay)
+  if (was) refuseBusy(fight, was.id)
+  const rows = { ...fight.rows, [ct]: { ...fight.rows[ct], [ally.id]: allyRow(rules, ally) } }
+  const [added] = newBattle(withRows(rules.engine, rows), [{ id: ally.id, table: ct, row: ally.id, side: def.sides[0], at: state.entities.length, facing: 0 }], def.sides).entities
+  for (const [name, rule] of Object.entries(def.allies!.fields)) {
+    if (was && rule.less === undefined && Object.hasOwn(was.values, name)) added!.values[name] = was.values[name]!
+  }
+  if (was) was.inPlay = false
+  state.entities = [...state.entities.filter((e) => e.id !== ally.id), added!]
+  return { ...fight, state, rows, names: { ...fight.names, [ally.id]: ally.name }, owners: { ...fight.owners, [ally.id]: ally.owner } }
+}
+
+/** Someone who is acting, or whom a question waits on, can't change sides or leave until that is done. */
+function refuseBusy(fight: Fight, id: string) {
+  const p = fight.pending
+  const waits = p && (p.kind === 'roll' ? p.target === id || p.request.entity === id : p.question.entity === id || ('entity' in p.request && p.request.entity === id))
+  if (waits || fight.state.turn.active === id) throw new FightError(409, `Finish ${fight.names[id] ?? 'their'} turn first`)
+}
+
+/** An ally goes: it is out of play, as if the rules had taken it out. Nothing for one not in the fight. */
+export function leaveFight(fight: Fight, id: string): Fight {
+  if (!fight.state.entities.some((e) => e.id === id && e.inPlay)) return fight
+  refuseBusy(fight, id)
+  const state = structuredClone(fight.state)
+  const e = state.entities.find((x) => x.id === id)!
+  e.inPlay = false
+  e.conditions = []
+  state.log.push({ kind: 'removed', entity: id })
+  return trimLog({ ...fight, state })
+}
+
 /** Names a foe Entity: the foe's name, numbered when there are several. */
 const foeEntities = (foe: FightFoe) =>
   Array.from({ length: foe.count }, (_, i) => ({ id: foe.count > 1 ? `${foe.id}-${i + 1}` : foe.id, name: foe.count > 1 ? `${foe.name} ${i + 1}` : foe.name }))
@@ -240,6 +304,7 @@ const foeEntities = (foe: FightFoe) =>
 export function buildFight(rules: FightRules, input: {
   characters: FightCharacter[]
   foes: FightFoe[]
+  allies?: FightAlly[]
   table: FightTable
   setup: Record<string, string>
 }, rng: Rng): Fight {
@@ -261,6 +326,13 @@ export function buildFight(rules: FightRules, input: {
     names[c.id] = c.name
     owners[c.id] = c.owner
     placements.push({ id: c.id, table: ct, row: c.id, side: def.sides[0], at: placements.length, facing: 0 })
+  }
+  for (const ally of input.allies ?? []) {
+    if (names[ally.id] || rowOf(base, ct, ally.id)) throw new RuleError(`"${ally.id}" is taken`)
+    rows[ct]![ally.id] = allyRow(rules, ally)
+    names[ally.id] = ally.name
+    owners[ally.id] = ally.owner
+    placements.push({ id: ally.id, table: ct, row: ally.id, side: def.sides[0], at: placements.length, facing: 0 })
   }
   for (const foe of input.foes) {
     if (foe.count < 1) continue
