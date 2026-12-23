@@ -74,6 +74,9 @@ through GitHub OIDC (role `emberreach-github-deploy`, environment `aws`).
   a player rolls, and the dice are rolled here. **A player is never sent a DC, a difficulty's name, a check's label or kind, or a degree.**
   A stored check leaves only through `checksView`, a roll's log card only through `toLogView` (its `result` is the GM's alone), and a line that
   would tell goes in `gmEvents` with `lastChange` left as it was. The live view calls them `calls`. What a check does is the GameSet's (`table` in its `roller.json`).
+  **The story** (VTTER-232, `api/src/story.ts`) is the item's `story`: attitudes, allies, the adventure's counters and the rest on offer. It leaves only through
+  `storyView` and `peopleAttitude`: **a player is never sent `cast`, `counters`, or an attitude the GM hasn't revealed**, and what they would give away goes in `gmEvents`.
+  What a rest or roll does is the GameSet's (`rests`, `rolls` in its `adventure.json`), run on one character by `app/src/engine/gameset/between.ts`; its dice are rolled here.
   **`live-store.ts` writes each part of the state by name**: a new part of `LiveState` needs a line in both `get` and `save`, or it is lost.
   **A fight** (VTTER-36, [ADR 0020](../docs/adr/0020-fights-on-the-live-table.md)) is the live item's `fight`, run by the
   table engine in `api/src/fight.ts` with dice rolled there, never sent. **A player never gets a foe's cards, a foe's

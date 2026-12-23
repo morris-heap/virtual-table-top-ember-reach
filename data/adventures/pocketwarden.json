@@ -89,6 +89,19 @@
       "npcs": []
     }
   ],
+  "counters": [
+    {
+      "id": "drift",
+      "label": "Drift track",
+      "max": 6,
+      "rests": { "short": 1 },
+      "notes": [
+        { "at": 2, "text": "The island lurches. Athletics Tests take a Peril until the end of the next scene." },
+        { "at": 4, "text": "Hail on the wind. Fist-sized stones rattle down the vent and the stairs. Read: \"Somewhere above, a roof caves in.\"" },
+        { "at": 6, "text": "The front hits. Hail starts smashing the village above. In the heart cavern, see Hail through the roof (Scene 5)." }
+      ]
+    }
+  ],
   "enemies": [
     {
       "id": "bloatmice",

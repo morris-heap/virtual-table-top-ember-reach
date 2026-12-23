@@ -94,6 +94,12 @@ export function screens(ids) {
     add('game-check-phone', 'game', s.checks, `/games/${s.checks}`, BOTH, { view: PHONE })
     add('game-check-phone-chat', 'game', s.checks, `/games/${s.checks}`, BOTH, { view: PHONE, click: ['Chat'] })
     add('game-check-phone-table', 'game', s.checks, `/games/${s.checks}`, ['gm'], { view: PHONE, click: ['Table'] })
+    // A rest on offer, attitudes, allies and counters between scenes (VTTER-232).
+    add('game-rest', 'game', s.rests, `/games/${s.rests}`, ['player'])
+    add('game-rest-table', 'game', s.rests, `/games/${s.rests}`, BOTH, { click: ['Table'] })
+    add('game-rest-phone', 'game', s.rests, `/games/${s.rests}`, ['player'], { view: PHONE })
+    add('game-rest-phone-sheet', 'game', s.rests, `/games/${s.rests}`, ['player'], { view: PHONE, click: ['Sheet'] })
+    add('game-rest-phone-table', 'game', s.rests, `/games/${s.rests}`, BOTH, { view: PHONE, click: ['Table'] })
     add('game-picture', 'game', s.pictures, `/games/${s.pictures}`, BOTH)
     add('game-picture-phone', 'game', s.pictures, `/games/${s.pictures}`, BOTH, { view: PHONE })
     add('game-settings', 'gameSettings', s.game, `/games/${s.game}/settings`, BOTH)

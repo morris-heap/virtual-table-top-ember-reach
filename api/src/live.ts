@@ -15,6 +15,7 @@ import {
   type LiveProp, type LiveValue,
 } from './live-props.ts'
 import type { Play } from './play.ts'
+import { parseStory, STORY_KINDS, type Story, type StoryRequest } from './story.ts'
 import { parseCheck, type CalledCheck, type CheckRequest } from './table-checks.ts'
 import { sheetMaxima, type Maxima } from './sheet-maxima.ts'
 import { BET_RESULTS, GAMBLE_RESULTS, potFromNumber, tokensDefinition, type Counts, type Pot, type TokenAction } from './tokens.ts'
@@ -102,6 +103,8 @@ export interface LiveState {
   throws?: FreeThrow[]
   /** Checks the GM called for (VTTER-228), oldest first. Never sent as they are: see `checksView`. */
   checks?: CalledCheck[]
+  /** Attitudes, allies, counters and the rest on offer (VTTER-232). Never sent as it is: see `storyView`. */
+  story?: Story
   lastChange: LiveChange | null
   updatedAt: string
 }
@@ -214,6 +217,8 @@ export type LiveChangeRequest =
   | { rev: number; kind: 'dice'; dice: DiceRequest }
   /** A check called for, helped, rolled or settled (VTTER-228). It never holds what the dice show. */
   | { rev: number; kind: 'check'; check: CheckRequest }
+  /** How someone feels, who they stand with, a counter, or a rest (VTTER-232). It never holds what a die shows. */
+  | ({ rev: number } & StoryRequest)
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 const SCENE_ID = /^[a-z0-9][a-z0-9-]{0,39}$/
@@ -241,8 +246,10 @@ export function parseLiveChange(body: unknown, gameSet: string = DEFAULT_GAMESET
   const def = liveDefinition(gameSet)
   const b = obj(body, 'body')
   const rev = int(b.rev, 'rev', 0, Number.MAX_SAFE_INTEGER)
-  const sent = (['table', 'character', 'stage', 'tokens', 'move', 'show', 'mark', 'person', 'slide', 'fight', 'dice', 'check'] as const).filter(k => b[k] !== undefined)
-  if (sent.length !== 1) fail('Send one of table, character, stage or tokens, a move, show or mark, a person or slide to show, a fight change, dice to throw, or a check')
+  const sent = (['table', 'character', 'stage', 'tokens', 'move', 'show', 'mark', 'person', 'slide', 'fight', 'dice', 'check', ...STORY_KINDS] as const).filter(k => b[k] !== undefined)
+  if (sent.length !== 1) fail('Send one of table, character, stage or tokens, a move, show or mark, a person or slide to show, a fight change, dice to throw, a check, or a cast, counter or rest change')
+  const story = STORY_KINDS.find(k => k === sent[0])
+  if (story) return { rev, ...parseStory(story, b[story], gameSet) }
   if (sent[0] === 'fight') return { rev, kind: 'fight', fight: parseFightBody(b.fight) }
   if (sent[0] === 'dice') return { rev, kind: 'dice', dice: parseDice(b.dice, gameSet) }
   if (sent[0] === 'check') return { rev, kind: 'check', check: parseCheck(b.check, gameSet) }
@@ -384,6 +391,8 @@ export function describeChange(change: LiveChangeRequest, characterName?: string
   if (change.kind === 'dice') return 'Dice were thrown'
   // The handler writes a check's line from what happened: never a target, or how it came out.
   if (change.kind === 'check') return characterName ?? ''
+  // So does the story: never an attitude, a counter or anyone the players haven't met.
+  if (change.kind === 'cast' || change.kind === 'counter' || change.kind === 'rest') return characterName ?? ''
   return `${characterName ?? 'A character'}: ${labels(def.character, change.set).join(', ')} changed`
 }
 

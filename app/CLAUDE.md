@@ -74,6 +74,8 @@ in `app/`, then `npx wrangler deploy`); `.github/workflows/app.yml` checks pull 
   what is in `StageDice`'s `hand` is grabbed and flung on the stage, and asks the API what it shows as it leaves the hand. `TableDice.tsx`
   is the tray at the table. **Checks** (VTTER-228): `CheckRoll.tsx` is the player's prompt over the stage and the roll on the sheet, `CheckCalls.tsx`
   the GM's panel, and `RollCardBody.tsx` a roll in the log. The page only shows what the API sent, so never work out a degree there. The Test roller's tray (`DiceTray.tsx`) is the other way round and shares only the solids, looks and physics.
+- **Between scenes** (VTTER-232): `Rests.tsx` is a player's rest, rolls and allies; `StoryPanel.tsx` is the GM's rests, attitudes, allies and counters.
+  The view says who may do what (`seats[].can`, `willing`), so never work that out in the page.
 - **Portraits of NPCs and foes** (VTTER-224): `usePortraits.ts` reads the links once for the Game page and `CastFace.tsx` draws one, or initials.
   A built-in adventure's are files in `public/portraits/<adventure id>/`, named by an entry's `portrait` in `data/adventures/`.
 - **Scene images** (VTTER-223): `AdventureImages.tsx` uploads them in the editor, `SceneFields.tsx` puts one or a slide deck on a scene, and

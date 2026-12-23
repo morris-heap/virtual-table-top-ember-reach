@@ -15,7 +15,6 @@ import { readLiveDefinition, type LiveDefinition } from '../../../../api/src/liv
 import { readSheetDefinition, type SheetDefinition } from '../../../../api/src/sheet-definition.ts'
 import { readTableDice } from '../../../../api/src/free-throws.ts'
 import { readTokens, type TokensDef } from '../../../../api/src/tokens.ts'
-import adventureData from '../../../../data/adventure.json' with { type: 'json' }
 import { checkCombat } from './combat.ts'
 import { SECTIONS, type GameSetDefinition } from './schema.ts'
 import { checkTokens } from './tokens.ts'
@@ -114,7 +113,36 @@ const STAT_BLOCK: Check = (block, at, say) => {
   differentIds(block.fields, `${at}.fields`, say)
 }
 
-function adventure(section: Obj, say: Say) {
+/** The steps an NPC's feelings go through, and from which one it can fight beside a character. */
+const ATTITUDES: Check = (v, at, say) => {
+  const steps = (isObject(v) && Array.isArray(v.options) ? v.options : []).map((o) => (isObject(o) ? String(o.id) : ''))
+  shape({
+    options: list(shape({ id: text, label: text }), 2), default: oneOf(steps), enemy: oneOf(steps),
+    'allies?': shape({ from: oneOf(steps), perCharacter: whole }),
+  })(v, at, say)
+  if (isObject(v)) differentIds(v.options, `${at}.options`, say)
+}
+
+/** The rests and rolls between fights (VTTER-232): each runs actions of the version, on a character of the combat section. */
+function between(section: Obj, def: GameSetDefinition, say: Say) {
+  if (section.rests === undefined && section.rolls === undefined) return
+  if (!isObject(def.combat)) say('adventure.rests', 'need the combat section, which says how a character becomes an Entity')
+  const actions = isObject(def.actions) ? def.actions as Record<string, unknown> : {}
+  const check = (name: unknown, at: string) => {
+    const action = typeof name === 'string' && Object.hasOwn(actions, name) ? actions[name] : undefined
+    if (!isObject(action)) say(at, `no action "${String(name)}" in the version`)
+    else if (action.timing !== 'any-time') say(at, `"${String(name)}" can't be taken outside a turn`)
+  }
+  const rows = (key: string) => (Array.isArray(section[key]) ? section[key] as unknown[] : []).filter(isObject)
+  rows('rests').forEach((rest, n) => {
+    check(rest.action, `adventure.rests[${n}].action`)
+    for (const need of Array.isArray(rest.needs) ? rest.needs : []) check(need, `adventure.rests[${n}].needs`)
+  })
+  rows('rolls').forEach((roll, n) => check(roll.action, `adventure.rolls[${n}].action`))
+  differentIds(section.rests, 'adventure.rests', say)
+}
+
+function adventure(section: Obj, def: GameSetDefinition, say: Say) {
   const attributes = Array.isArray(section.attributes) ? section.attributes as string[] : []
   shape({
     levels, attributes: list(text),
@@ -122,8 +150,11 @@ function adventure(section: Obj, say: Say) {
       skillLists: list(list(text)), 'attributeOnly?': flag, difficulties: list(shape({ name: text, dc: whole }), 1),
       default: shape({ attribute: oneOf(attributes), skill: text, difficulty: text }),
     }),
-    foe: STAT_BLOCK,
+    foe: STAT_BLOCK, 'attitudes?': ATTITUDES,
+    'rests?': list(shape({ id: text, label: text, 'help?': text, action: text, 'answers?': byName(any), 'asks?': byName(text), 'needs?': list(text) })),
+    'rolls?': list(shape({ action: text, label: text, 'help?': text })),
   })(section, 'adventure', say)
+  between(section, def, say)
   const { checks } = section
   if (!isObject(checks) || !isObject(checks.default)) return
   const skills = [checks.skillLists].flat(2)
@@ -139,6 +170,9 @@ function statBlock(def: GameSetDefinition): { tiers: string[]; fields: StatField
   const rows = (key: string) => (isObject(block) && Array.isArray(block[key]) ? block[key] as unknown[] : [])
   return { tiers: rows('tiers') as string[], fields: rows('fields').filter(isObject) as unknown as StatField[] }
 }
+
+const attitudesIn = (rules: Obj): string[] =>
+  (isObject(rules.attitudes) && Array.isArray(rules.attitudes.options) ? rules.attitudes.options : []).flatMap((o) => (isObject(o) ? [String(o.id)] : []))
 
 /** Ready-made foes in the adventure section's own stat block, and NPCs. */
 function library(section: Obj, def: GameSetDefinition, say: Say) {
@@ -157,7 +191,7 @@ function library(section: Obj, def: GameSetDefinition, say: Say) {
       ...Object.fromEntries(fields.map((f) => [f.id, field(f)])),
     })),
     npcs: entries(shape({
-      id: text, name: text, role: words, attitude: oneOf(adventureData.npcAttitudes), attributes, description: words, secret: words, tags: list(text),
+      id: text, name: text, role: words, attitude: oneOf(attitudesIn(rules)), attributes, description: words, secret: words, tags: list(text),
     })),
   })(section, 'library', say)
   for (const key of ['enemies', 'npcs']) if (isObject(section[key])) differentIds(section[key].entries, `library.${key}.entries`, say)
@@ -288,7 +322,7 @@ export function checkSections(def: GameSetDefinition): string[] {
     else if (sheetDef && problems.length === before) using('premade', () => readPremade(premade, sheetDef))
   }
 
-  if (part('adventure')) adventure(part('adventure')!, say)
+  if (part('adventure')) adventure(part('adventure')!, def, say)
   if (part('library')) library(part('library')!, def, say)
   if (part('migrations')) migrations(part('migrations')!, def, sheetDef, say)
   if (combat) {

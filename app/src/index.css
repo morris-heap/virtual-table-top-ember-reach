@@ -945,6 +945,11 @@ main.table .account { flex-wrap: nowrap; }
 .check-row .account-btn { flex: none; white-space: nowrap; }
 .check-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
 .check-form { padding-top: 10px; }
+/* Rests, attitudes and counters (VTTER-232). */
+.rest-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; }
+.rest-row > :first-child { flex: 1 1 9rem; min-width: 0; }
+.rest-ask, .rest-ask form { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.story-cast { display: grid; gap: 6px; }
 .called { gap: 8px; }
 .check-waiting > :not(summary) { margin-top: 8px; }
 .check-hinder { display: grid; gap: 6px; justify-items: start; }

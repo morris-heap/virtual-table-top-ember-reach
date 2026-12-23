@@ -267,6 +267,30 @@ for (const [index, set] of gameSets().entries()) {
       } catch { /* the picture of that version shows how it looked without */ }
     })
   })
+  // And a rest on offer between scenes, with an NPC whose attitude the players know and a foe who has come over to them
+  // (VTTER-232), where the GameSet has them. An API from before them shows that Game without.
+  const between = shipped[set.id].adventure
+  if (between?.rests && set.id === defaultSet) last.push(async () => {
+    story.counters = [{ id: 'storm', label: 'The storm', max: 4, rests: { [between.rests[0].id]: 1 }, notes: [{ at: 1, text: 'What the GM reads as it gets here.' }] }]
+    await send('gm', 'PUT', `/adventures/${out.adventure}`, story)
+    await make(out, 'rests', async id => {
+      await game(id, 'A rest between scenes', false)
+      const live = `/games/${id}/live`
+      const post = async (who, body) => send(who, 'POST', live, { rev: (await send(who, 'GET', live)).rev, ...body })
+      const { people } = await begin(live, 'arrival')
+      if (people?.[0]) await post('gm', { person: { id: people[0].personId, shown: true } })
+      try {
+        if (people?.[0]) await post('gm', { cast: { list: 'npcs', id: people[0].personId, shown: true } })
+        const { allies } = between.attitudes ?? {}
+        if (allies && foes[0]) {
+          await post('gm', { cast: { list: 'enemies', id: foes[0].id, attitude: allies.from } })
+          await post('gm', { cast: { list: 'enemies', id: foes[0].id, ally: { characterId: characters.player[0], on: true } } })
+        }
+        await post('gm', { counter: { id: 'storm', value: 1 } })
+        await post('gm', { rest: { do: 'offer', id: between.rests[0].id } })
+      } catch { /* the picture of that version shows how it looked without */ }
+    })
+  })
 }
 for (const who of ['gm', 'player']) await send(who, 'PUT', '/presence')
 for (const step of last) await step()

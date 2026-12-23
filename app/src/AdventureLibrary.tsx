@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import type { Enemy, Npc } from './api/types.ts'
 import { EnemyBlock, NpcBlock } from './AdventureCast.tsx'
-import { levelsOf, LIMITS, NPC_ATTITUDES, sceneLabel, type AdventureRules } from './engine/adventure.ts'
+import { levelsOf, LIMITS, sceneLabel, type AdventureRules } from './engine/adventure.ts'
 import {
   enemyFromLibrary, npcFromLibrary, searchEnemies, searchNpcs, type Library, type LibraryEnemy, type LibraryNpc,
 } from './engine/library.ts'
@@ -58,13 +58,15 @@ export function NpcLibrary({ library, added, rules, onAdd }: { library: Library<
       <summary>Add from the NPC library</summary>
       <div className="grid">
         <label className="field"><span>Search</span><input type="search" value={text} placeholder={library.hint} onChange={e => setText(e.target.value)} /></label>
-        <label className="field">
-          <span>Attitude</span>
-          <select value={attitude} onChange={e => setAttitude(e.target.value)}>
-            <option value="">Any</option>
-            {NPC_ATTITUDES.map(a => <option key={a} value={a}>{sceneLabel(a)}</option>)}
-          </select>
-        </label>
+        {rules.attitudes && (
+          <label className="field">
+            <span>Attitude</span>
+            <select value={attitude} onChange={e => setAttitude(e.target.value)}>
+              <option value="">Any</option>
+              {rules.attitudes.options.map(a => <option key={a.id} value={a.id}>{a.label}</option>)}
+            </select>
+          </label>
+        )}
       </div>
       <p className="muted" role="status">{found.length} {found.length === 1 ? 'NPC' : 'NPCs'}</p>
       <ul className="scenes library-list">

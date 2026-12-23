@@ -27,8 +27,8 @@ export interface LiveTable {
 }
 
 /** Throws of dice go again when someone else changed the table first: they name no value that could be out of date. So does a
- * check's change, which names its check and is refused if that was already done. */
-const again = (c: LiveChange) => 'dice' in c || ('check' in c && c.check.do !== 'call') || ('fight' in c && (c.fight.do === 'throw' || c.fight.do === 'roll'))
+ * check's change, which names its check and is refused if that was already done, and taking a rest, which names its rest. */
+const again = (c: LiveChange) => 'dice' in c || ('check' in c && c.check.do !== 'call') || ('rest' in c && c.rest.do !== 'offer' && c.rest.do !== 'close') || ('fight' in c && (c.fight.do === 'throw' || c.fight.do === 'roll'))
 const TRIES = 4
 
 /** `onRoster` runs when the Game itself changed (someone joined, left or picked a character), so the page reloads it. */
@@ -162,7 +162,7 @@ export function useLiveTable(gameId: string, onRoster: () => void): LiveTable {
           pending.current = pending.current.slice(1)
           show(answer)
           // Your own throw is in the log by now: read it without waiting to be told, which needs the socket.
-          if ('dice' in sent || 'check' in sent) setLogTick(n => n + 1)
+          if ('dice' in sent || 'check' in sent || 'rest' in sent) setLogTick(n => n + 1)
           tries = 0
           setError(null)
         } catch (e) {

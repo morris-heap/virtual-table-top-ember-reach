@@ -38,6 +38,9 @@ export function myLiveCharacter(game: Pick<Game, 'members'>, live: LiveView | nu
   return row ? { row, name: mine.name } : null
 }
 
+/** What each character at the table is called. */
+export const characterNames = (game: Pick<Game, 'members'>) => (id: string) => game.members.find(m => m.character?.id === id)?.character?.name ?? 'A character'
+
 /** The live properties of the view's GameSet: the character's, then the table's. */
 export const propsOf = (view: Pick<LiveView, 'gameSet'>) => liveDefinition(view.gameSet)
 
@@ -55,6 +58,8 @@ export function withChanges(view: LiveView, changes: LiveChange[]): LiveView {
     if ('fight' in c) continue
     // And what dice show.
     if ('dice' in c || 'check' in c) continue
+    // And what a rest gives back, or how someone feels.
+    if ('rest' in c || 'cast' in c) continue
     if ('table' in c) next = { ...next, table: { ...next.table, ...c.table } }
     else if ('stage' in c) {
       // Without a map named, the API picks the scene's own map, so only the scene can be shown before it answers.
@@ -66,6 +71,8 @@ export function withChanges(view: LiveView, changes: LiveChange[]): LiveView {
       next = { ...next, stage: { ...stage, sceneId: c.stage.sceneId, ...map }, ...people }
     } else if ('slide' in c) {
       if (next.stage.slides) next = { ...next, stage: { ...next.stage, slides: { ...next.stage.slides, ...c.slide } } }
+    } else if ('counter' in c) {
+      next = { ...next, counters: next.counters?.map(x => (x.id === c.counter.id ? { ...x, value: c.counter.value } : x)) }
     } else if ('person' in c) {
       next = { ...next, people: next.people?.map(p => (p.personId === c.person.id ? { ...p, shown: c.person.shown } : p)) }
     } else if ('move' in c) {

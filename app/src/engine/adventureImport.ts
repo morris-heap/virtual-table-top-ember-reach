@@ -4,7 +4,7 @@
 import type { AdventureDraft, Enemy, Npc, Scene, SceneCheck, SceneEnemy, SceneReward } from '../api/types.ts'
 import {
   attributeKeys, CHECK_KINDS, checkSkillsOf, DEFAULT_ADVENTURE_GAMESET, emptyAdventure, emptyEnemy, emptyNpc, emptyScene, newEntryId, newSceneId,
-  NPC_ATTITUDES, problems, REWARD_KINDS, rulesOf, SCENE_TYPES, type AdventureRules, type FoeField,
+  problems, REWARD_KINDS, rulesOf, SCENE_TYPES, type AdventureRules, type FoeField,
 } from './adventure.ts'
 
 export type ImportResult = { ok: true; draft: AdventureDraft } | { ok: false; errors: string[] }
@@ -102,7 +102,7 @@ function readNpcs(v: unknown, rules: AdventureRules, rand?: () => number): Npc[]
       id: cleanId(o.id, 'npc', ids, rand),
       name: str(o.name).trim(),
       role: str(o.role).trim(),
-      attitude: NPC_ATTITUDES.includes(attitude) ? attitude : emptyNpc([], rules, rand).attitude,
+      attitude: rules.attitudes?.options.some(a => a.id === attitude) ? attitude : emptyNpc([], rules, rand).attitude,
       attributes: attributes(o.attributes, rules),
       description: str(o.description).trim(),
       secret: str(o.secret).trim(),

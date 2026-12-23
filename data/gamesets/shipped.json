@@ -2334,7 +2334,82 @@
               "type": "lines"
             }
           ]
-        }
+        },
+        "attitudes": {
+          "options": [
+            {
+              "id": "hostile",
+              "label": "Hostile"
+            },
+            {
+              "id": "wary",
+              "label": "Wary"
+            },
+            {
+              "id": "neutral",
+              "label": "Neutral"
+            },
+            {
+              "id": "friendly",
+              "label": "Friendly"
+            },
+            {
+              "id": "devoted",
+              "label": "Devoted"
+            }
+          ],
+          "default": "neutral",
+          "enemy": "hostile",
+          "allies": {
+            "from": "friendly",
+            "perCharacter": 1
+          }
+        },
+        "rests": [
+          {
+            "id": "short",
+            "label": "Short rest",
+            "help": "About an hour. Half your Grit and half your Ember.",
+            "action": "short-rest",
+            "answers": {
+              "grits": "max"
+            }
+          },
+          {
+            "id": "long-outdoors",
+            "label": "Long rest outdoors",
+            "help": "One night, with Supply. All your Grit and Ember, and one Wound heals. Each character rolls Supply.",
+            "action": "long-rest",
+            "answers": {
+              "where": "outdoors"
+            },
+            "needs": [
+              "supply-roll"
+            ],
+            "asks": {
+              "which": "Which Wound heals?"
+            }
+          },
+          {
+            "id": "long-town",
+            "label": "Long rest in a safe town",
+            "help": "One night. All your Grit and Ember, and two Wounds heal.",
+            "action": "long-rest",
+            "answers": {
+              "where": "town"
+            },
+            "asks": {
+              "which": "Which Wound heals?"
+            }
+          }
+        ],
+        "rolls": [
+          {
+            "action": "supply-roll",
+            "label": "Supply roll",
+            "help": "For each day of travel. On a 1 or 2 it steps down."
+          }
+        ]
       },
       "sheet": {
         "rulesVersion": "0.30",

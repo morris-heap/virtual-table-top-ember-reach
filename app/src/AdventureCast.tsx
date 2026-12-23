@@ -1,7 +1,7 @@
 // Read-only enemy stat blocks and NPCs of an adventure (data/adventure.json, rules/gm-guide.md §2). A stat block's
 // fields come from the adventure's GameSet (VTTER-248), so this names none of them.
 import type { Enemy, Npc, Scene } from './api/types.ts'
-import { attributeLine, foeLines, foeValueText, sceneLabel, type AdventureRules } from './engine/adventure.ts'
+import { attitudeLabel, attributeLine, foeLines, foeValueText, sceneLabel, type AdventureRules } from './engine/adventure.ts'
 
 export function EnemyBlock({ e, rules }: { e: Enemy; rules: AdventureRules }) {
   const stats = rules.foe.fields.filter(f => f.type !== 'lines').map(f => [f, foeValueText(e, f)] as const).filter(([, v]) => v !== '')
@@ -20,7 +20,7 @@ export function EnemyBlock({ e, rules }: { e: Enemy; rules: AdventureRules }) {
 export function NpcBlock({ n, rules }: { n: Npc; rules: AdventureRules }) {
   return (
     <li className="scene">
-      <div className="scene-head"><b>{n.name}</b> <span className="chip-tag">{sceneLabel(n.attitude)}</span>{n.role && <span className="muted">{n.role}</span>}</div>
+      <div className="scene-head"><b>{n.name}</b> {attitudeLabel(rules, n.attitude) && <span className="chip-tag">{attitudeLabel(rules, n.attitude)}</span>}{n.role && <span className="muted">{n.role}</span>}</div>
       <p className="muted"><i>Attributes:</i> {attributeLine(n.attributes, rules)}</p>
       {n.description && <p>{n.description}</p>}
       {n.secret && <p className="muted"><i>GM only:</i> {n.secret}</p>}

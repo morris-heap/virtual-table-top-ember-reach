@@ -6,7 +6,7 @@ import type { AdventureDraft, Enemy, FoeAttributes, Visibility } from './api/typ
 import type { Auth } from './auth/useAuth.ts'
 import {
   addScene, attributeCeiling, attributeKeys, attributeWarnings, draftOf, emptyAdventure, emptyEnemy, emptyNpc, foeLines, levelsOf, LIMITS, LIVE_VISIBILITIES,
-  moveScene, NPC_ATTITUDES, problems, removeEnemy, removeNpc, removeScene, rulesOf, SCENE_TYPES, sceneLabel, setSceneEnemyCount, toggleSceneEnemy,
+  moveScene, problems, removeEnemy, removeNpc, removeScene, rulesOf, SCENE_TYPES, sceneLabel, setSceneEnemyCount, toggleSceneEnemy,
   toggleSceneNpc, updateEnemy, updateNpc, updateScene, visibilityHelp, visibilityLabel, type AdventureRules, type FoeField,
 } from './engine/adventure.ts'
 import { libraryOf } from './engine/library.ts'
@@ -274,12 +274,14 @@ function EditorForm({ initial, savedId, canShare, maps }: { initial: AdventureDr
               <div className="grid">
                 <label className="field"><span>Name</span><input value={n.name} maxLength={LIMITS.nameMax} onChange={e => change(updateNpc(draft, n.id, { name: e.target.value }))} /></label>
                 <label className="field"><span>Role</span><input value={n.role} maxLength={LIMITS.lineMax} onChange={e => change(updateNpc(draft, n.id, { role: e.target.value }))} /></label>
-                <label className="field">
-                  <span>Attitude</span>
-                  <select value={n.attitude} onChange={e => change(updateNpc(draft, n.id, { attitude: e.target.value }))}>
-                    {NPC_ATTITUDES.map(a => <option key={a} value={a}>{sceneLabel(a)}</option>)}
-                  </select>
-                </label>
+                {rules.attitudes && (
+                  <label className="field">
+                    <span>Attitude</span>
+                    <select value={n.attitude} onChange={e => change(updateNpc(draft, n.id, { attitude: e.target.value }))}>
+                      {rules.attitudes.options.map(a => <option key={a.id} value={a.id}>{a.label}</option>)}
+                    </select>
+                  </label>
+                )}
               </div>
               <AttributeFields
                 who={`NPC ${i + 1}`} attributes={n.attributes}

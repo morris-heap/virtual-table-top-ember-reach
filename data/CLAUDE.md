@@ -21,6 +21,10 @@ Machine-readable game numbers used by the app and API (`core.json`, `character.j
   [tools/importer/README.md](../tools/importer/README.md). `npm run gameset -- check` fails until you do.
 - `adventure.json` (VTTER-248) says what a scene check may name and lists the foe stat block's fields;
   its `"file.json#path"` pointers are read at any depth, as `character.json`'s, `sheet.json`'s and `screen.json`'s are.
+  Three optional parts are for play between scenes (VTTER-232): `attitudes` (the ladder, where an NPC and a foe start, and from which step someone may
+  fight for a character), `rests` (what the GM may offer: the engine's action and what it needs) and `rolls` (what a character may roll by itself). Leave
+  one out and the app has none of it. How an ally's stat block becomes a fighter is `allies` in `combat.json`. An adventure's own `counters`, such as a
+  danger drawing near, are in its file in `data/adventures/`, and `rests` in one says how far each rest moves it.
 - **`callings.json`** (VTTER-177) is Emberreach's Callings; its `sheet.json` points the pick at it ("./callings.json#callings").
 - **`sheet.json`** (VTTER-250) is a GameSet's character sheet: its fields by a fixed set of types, the rows a character picks,
   its maximums as formulas, the fields a one-line summary shows (everyone at a Game's table sees those) and what the new
