@@ -17,6 +17,7 @@ import {
   normalizeTable, parseLiveChange, playerCount, potAsTokens, startingState, startingTable, type CharacterLive, type LiveChangeRequest, type LiveNudge, type LiveState, type Stage,
 } from './live.ts'
 import { emptyValue, liveDefinition } from './live-props.ts'
+import { endScene, IMPROVISED_ID, runScene, scenesView, setStage, type ImprovisedScene, type SceneContext } from './scenes.ts'
 import { fightFollowsTable, FightError, fightFoes, fightSetupView, fightViewFor, RuleError, runFightChange, type FightCast } from './fight.ts'
 import { allPieces, applyPieceChange, NotYours, pieceRulesOf, piecesView } from './live-pieces.ts'
 import type { PieceMap } from '../../app/src/engine/pieces.ts'
@@ -869,6 +870,8 @@ async function liveView(state: LiveState, game: GameRecord, characters: TableCha
   const story = storyView({ gameSet: gs, state, characters, me: userId, gm, open: open('rest'), adventure: gm ? (await gameAdventure(game, deps))?.adventure ?? null : null })
   return {
     ...story,
+    // The scenes the GM made up, and whether this one has ended (VTTER-156): never a player's.
+    ...(gm ? scenesView(state) : {}),
     ...(on ? { pieces: piecesView(on.pieces, gm, userId, open('move')) } : {}),
     people,
     fight,
@@ -946,10 +949,13 @@ async function gameScenes(game: GameRecord, deps: Deps): Promise<Scene[]> {
  * the GM's own, and is the GM's choice off-script, or the scene's own built-in map: players get a built-in map only with a
  * scene that uses it (VTTER-225).
  */
-async function nextStage(change: Extract<LiveChangeRequest, { kind: 'stage' }>, game: GameRecord, deps: Deps): Promise<Omit<Stage, 'rev'>> {
+async function nextStage(change: Extract<LiveChangeRequest, { kind: 'stage' }>, game: GameRecord, deps: Deps, improvised: ImprovisedScene[] = []): Promise<Omit<Stage, 'rev'>> {
   let sceneMap: string | null = null
   let ids: string[] = []
-  if (change.sceneId !== null) {
+  // One the GM made up has nothing of its own to put up (VTTER-156).
+  if (change.sceneId !== null && IMPROVISED_ID.test(change.sceneId)) {
+    if (!improvised.some(sc => sc.id === change.sceneId)) throw new ValidationError('That improvised scene is gone')
+  } else if (change.sceneId !== null) {
     const scene = (await gameScenes(game, deps)).find(sc => sc.id === change.sceneId)
     if (!scene) throw new ValidationError("That scene isn't in this Game's adventure")
     sceneMap = stageMapId(scene)
@@ -1066,6 +1072,14 @@ async function liveRoute(req: Request, game: GameRecord, sub: 'ticket' | PlaySte
   let fightWhat: string | undefined
   /** Only the GM can see that anything changed, so the table's last change stays what it was. */
   let unseen = false
+  const sceneContext = async (): Promise<SceneContext> => ({
+    gameSet: gameSetOfGame(game), owner, characters, adventure: (await gameAdventure(game, deps))?.adventure ?? null, rng: live.rng ?? cryptoRng,
+  })
+  /** Takes a whole new state, whose fight may be over. */
+  const put = (state: LiveState) => {
+    Object.assign(next, state)
+    if (!state.fight) delete next.fight
+  }
   if (change.kind === 'fight') {
     const fightCast = change.fight.do === 'start' ? await gameCast(game, deps) : null
     try {
@@ -1075,8 +1089,7 @@ async function liveRoute(req: Request, game: GameRecord, sub: 'ticket' | PlaySte
         cast: fightCast,
         allies: state => fightAllies(gameSetOfGame(game), state, characters, fightCast ?? { enemies: [] }),
       })
-      Object.assign(next, out.state)
-      if (!out.state.fight) delete next.fight
+      put(out.state)
       events = out.events
       fightWhat = out.what
     } catch (e) {
@@ -1157,16 +1170,23 @@ async function liveRoute(req: Request, game: GameRecord, sub: 'ticket' | PlaySte
     }
   } else if (change.kind === 'stage') {
     if (!gm) throw new HttpError(403, 'Only the Game Master changes the stage')
-    next.stage = { ...(await nextStage(change, game, deps)), rev: current.rev + 1 }
-    // Another map in the same scene: whoever the GM has shown is still there.
-    if (next.stage.sceneId === current.stage.sceneId && current.stage.npcs) next.stage.npcs = current.stage.npcs
-    // A rest is between scenes: the next one starts without it.
-    if (next.stage.sceneId !== current.stage.sceneId && current.story?.rest) {
-      const { rest: _over, ...story } = current.story
-      next.story = story
-    }
+    const stage = await nextStage(change, game, deps, current.story?.scenes)
+    // Moving on may end the scene the table is in (VTTER-156). Only an adventure under way has one to end.
+    const under = ['running', 'paused'].includes(playOf(current).status)
+    const left = change.end && under && stage.sceneId !== current.stage.sceneId
+      ? endScene(current, await sceneContext()) : { state: current, events: [], gmEvents: [] }
+    put(setStage(left.state, stage, current.rev + 1))
     // Never the scene's title or id: every member reads the log.
-    events = [describeChange(change)]
+    events = [...left.events, describeChange(change)]
+    gmEvents = left.gmEvents
+  } else if (change.kind === 'scene') {
+    if (!gm) throw new HttpError(403, 'Only the Game Master runs the scenes')
+    const out = runScene(change.scene, current, current.rev + 1, await sceneContext())
+    put(out.state)
+    events = out.events
+    gmEvents = out.gmEvents
+    characterName = out.what
+    unseen = out.what === undefined
   } else if (change.kind === 'person') {
     if (!gm) throw new HttpError(403, 'Only the Game Master shows who is in the scene')
     if (!(await scenePeople(current, game, true, deps)).some(p => p.personId === change.personId)) throw new ValidationError("They aren't in the current scene")

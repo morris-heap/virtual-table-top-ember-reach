@@ -143,6 +143,23 @@ function between(section: Obj, def: GameSetDefinition, say: Say) {
   differentIds(section.rests, 'adventure.rests', say)
 }
 
+/** What is over once a scene ends (VTTER-156): options of the character section's live properties, or all of one. */
+function sceneEnd(section: Obj, def: GameSetDefinition, say: Say) {
+  const { sceneEnd: rule } = section
+  if (!isObject(rule) || !isObject(rule.clears)) return
+  const { live } = (isObject(def.character) ? def.character : {}) as { live?: unknown }
+  const props = (isObject(live) && Array.isArray(live.properties) ? live.properties : []).filter(isObject)
+  for (const [id, what] of Object.entries(rule.clears)) {
+    const at = `adventure.sceneEnd.clears.${id}`
+    const prop = props.find((p) => p.id === id)
+    if (!prop) { say(at, 'is not a live property of a character'); continue }
+    if (what === true) continue
+    if (!Array.isArray(what) || (prop.type !== 'set' && prop.type !== 'list')) { say(at, 'takes true, or options of a set or a list'); continue }
+    const options = (Array.isArray(prop.options) ? prop.options : []).map((o) => (isObject(o) ? o.id : o))
+    for (const o of what) if (!options.includes(o)) say(at, `has no option "${String(o)}"`)
+  }
+}
+
 function adventure(section: Obj, def: GameSetDefinition, say: Say) {
   const attributes = Array.isArray(section.attributes) ? section.attributes as string[] : []
   shape({
@@ -154,8 +171,10 @@ function adventure(section: Obj, def: GameSetDefinition, say: Say) {
     foe: STAT_BLOCK, 'attitudes?': ATTITUDES,
     'rests?': list(shape({ id: text, label: text, 'help?': text, action: text, 'answers?': byName(any), 'asks?': byName(text), 'needs?': list(text) })),
     'rolls?': list(shape({ action: text, label: text, 'help?': text })),
+    'sceneEnd?': shape({ clears: byName(any), 'help?': text }),
   })(section, 'adventure', say)
   between(section, def, say)
+  sceneEnd(section, def, say)
   const { checks } = section
   if (!isObject(checks) || !isObject(checks.default)) return
   const skills = [checks.skillLists].flat(2)

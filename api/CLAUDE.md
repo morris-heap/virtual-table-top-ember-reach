@@ -77,6 +77,8 @@ through GitHub OIDC (role `emberreach-github-deploy`, environment `aws`).
   **The story** (VTTER-232, `api/src/story.ts`) is the item's `story`: attitudes, allies, the adventure's counters and the rest on offer. It leaves only through
   `storyView` and `peopleAttitude`: **a player is never sent `cast`, `counters`, or an attitude the GM hasn't revealed**, and what they would give away goes in `gmEvents`.
   What a rest or roll does is the GameSet's (`rests`, `rolls` in its `adventure.json`), run on one character by `app/src/engine/gameset/between.ts`; its dice are rolled here.
+  **Running the scenes** (VTTER-156, `api/src/scenes.ts`, [decision](../docs/decisions/2026-12-23-running-scenes.md)): improvised scenes (`~<rev>`), which scene has ended and which moved
+  the counters are in `story` too. **They reach the GM alone**, through `scenesView`. Never check a scene id against the adventure only: the table may be in an improvised one.
   **`live-store.ts` writes each part of the state by name**: a new part of `LiveState` needs a line in both `get` and `save`, or it is lost.
   **A fight** (VTTER-36, [ADR 0020](../docs/adr/0020-fights-on-the-live-table.md)) is the live item's `fight`, run by the
   table engine in `api/src/fight.ts` with dice rolled there, never sent. **A player never gets a foe's cards, a foe's

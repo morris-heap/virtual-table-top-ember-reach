@@ -333,8 +333,8 @@ export interface LiveCharacter {
 }
 
 /** A Game's live state as one member sees it (`GET /games/:id/live`, ADR 0017). `rev` numbers every change. */
-/** With rests, attitudes, allies and counters (VTTER-232), each only with a GameSet or adventure that has them. */
-export interface LiveView extends Partial<import('../../../api/src/story.ts').StoryView> {
+/** With rests, attitudes, allies and counters (VTTER-232), each only with a GameSet or adventure that has them, and for the GM alone the scenes they made up (VTTER-156). */
+export interface LiveView extends Partial<import('../../../api/src/story.ts').StoryView>, Partial<ReturnType<typeof import('../../../api/src/scenes.ts').scenesView>> {
   rev: number
   /** Where the Game is in its adventure, and those it has played (VTTER-230). Absent from an API older than this. */
   play?: ReturnType<typeof import('../../../api/src/play.ts').playView>
@@ -409,7 +409,9 @@ export type LiveChange =
   | { character: { id: string; set: Record<string, LiveValue> } }
   | { tokens: import('../../../api/src/tokens.ts').TokenAction }
   /** GM only. Without `mapId` the stage shows the scene's own map; null clears it; a map id is the GM's pick. */
-  | { stage: { sceneId: string | null; mapId?: string | null } }
+  | { stage: { sceneId: string | null; mapId?: string | null; /** Ends the scene the table is in first (VTTER-156). */ end?: boolean } }
+  /** GM only (VTTER-156): end the scene, or make one up at the table, reword it or delete it. */
+  | { scene: import('../../../api/src/scenes.ts').SceneRequest }
   /** GM only: show or hide the scene's image, or put up another slide, counted from 0 (VTTER-223). */
   | { slide: { at?: number; shown?: boolean } }
   /** Tokens on the stage map (VTTER-112): the GM moves any, a player their own character. */

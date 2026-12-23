@@ -16,6 +16,7 @@ import { adventureRulesOf, type AttitudeRules, type RestRule } from './gameset.t
 import { liveDefinition, type LiveProp, type LiveValue } from './live-props.ts'
 import { maximaOf, type CharacterLive, type LiveState } from './live.ts'
 import { fail, int, obj, oneOf, text, type CharacterSheet } from './sheet.ts'
+import type { ImprovisedScene } from './scenes.ts'
 import type { RollCard } from './table-log.ts'
 
 /** Someone from the adventure who has come over to a character's side. `name` is kept as it was. */
@@ -40,6 +41,12 @@ export interface Story {
   /** By the adventure's counter id. */
   counters?: Record<string, number>
   rest?: OfferedRest
+  /** Scenes the GM made up at the table (VTTER-156, scenes.ts), oldest first. The GM's alone. */
+  scenes?: ImprovisedScene[]
+  /** The scene that has ended, while the table is still in it. */
+  ended?: string
+  /** Every scene whose end has moved the counters. */
+  counted?: string[]
 }
 
 export const castKey = (ref: CastRef) => `${ref.list}/${ref.id}`
@@ -233,10 +240,10 @@ export function fightAllies(gameSet: string, state: LiveState, characters: Story
 }
 
 /** An author names a counter, so an id such as "constructor" must find nothing. */
-const countOf = (story: Story, id: string) => (story.counters && Object.hasOwn(story.counters, id) ? story.counters[id] : 0)
+export const countOf = (story: Story, id: string) => (story.counters && Object.hasOwn(story.counters, id) ? story.counters[id] : 0)
 
 /** Sets a counter, and what the GM should know as it gets there. */
-function moveCounter(story: Story, counter: NonNullable<StoryAdventure['counters']>[number], to: number): { story: Story; said: string[] } {
+export function moveCounter(story: Story, counter: NonNullable<StoryAdventure['counters']>[number], to: number): { story: Story; said: string[] } {
   const from = countOf(story, counter.id)
   const value = Math.min(counter.max, Math.max(0, to))
   if (value === from) return { story, said: [] }

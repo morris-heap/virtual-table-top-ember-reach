@@ -117,13 +117,15 @@ export interface Npc {
 
 /**
  * A count the adventure keeps, such as a danger drawing near (VTTER-232). It is GM-only: it starts at 0, a rest moves it by
- * what `rests` says for that rest's id, and `notes` are what happens as it gets there.
+ * what `rests` says for that rest's id, the end of a scene by `sceneEnd`, and `notes` are what happens as it gets there.
  */
 export interface AdventureCounter {
   id: string
   label: string
   max: number
   rests: Record<string, number>
+  /** How far the end of a scene moves it (VTTER-156). */
+  sceneEnd?: number
   notes: { at: number; text: string }[]
 }
 
@@ -243,6 +245,7 @@ function parseCounters(v: unknown, rules: AdventureRules): AdventureCounter[] {
       label: text(o.label, `${f}.label`, { min: 1, max: nameMax }),
       max,
       rests: Object.fromEntries(rests.filter(id => moves[id] !== undefined).map(id => [id, int(moves[id], `${f}.rests.${id}`, 0, max)])),
+      ...(o.sceneEnd === undefined ? {} : { sceneEnd: int(o.sceneEnd, `${f}.sceneEnd`, 0, max) }),
       notes: list(o.notes, `${f}.notes`, limits.counterMax).map((n, k) => {
         const note = obj(n, `${f}.notes[${k}]`)
         return { at: int(note.at, `${f}.notes[${k}].at`, 1, max), text: text(note.text, `${f}.notes[${k}].text`, { min: 1, max: limits.textMax }) }

@@ -11,6 +11,7 @@ import { useState } from 'react'
 import CastFace from './CastFace.tsx'
 import type { FightBody, FightSetup, FightView } from './api/types.ts'
 import { shortCard } from './engine/cardFace.ts'
+import { libraryOf } from './engine/library.ts'
 import { yourMove } from './engine/tableScreen.ts'
 import type { LiveTable as Live } from './useLiveTable.ts'
 import { NO_PORTRAITS, type Portraits } from './usePortraits.ts'
@@ -27,24 +28,27 @@ export default function FightTracker({ table, isGm, portraits = NO_PORTRAITS }: 
       {live.fight
         ? <Fight view={live.fight} send={send} busy={table.busy} isGm={isGm} portraits={portraits} />
         : isGm && live.fightSetup
-          ? <StartFight setup={live.fightSetup} send={send} busy={table.busy} />
+          ? <StartFight key={live.stage.sceneId ?? ''} gameSet={live.gameSet} setup={live.fightSetup} send={send} busy={table.busy} />
           : <p className="muted">No fight under way. The Game Master starts one.</p>}
     </section>
   )
 }
 
-function StartFight({ setup, send, busy }: { setup: FightSetup; send: (f: FightBody) => void; busy: boolean }) {
+function StartFight({ gameSet, setup, send, busy }: { gameSet: string; setup: FightSetup; send: (f: FightBody) => void; busy: boolean }) {
   // The scene on the stage brings its own foes; the GM can change how many of each.
   const [counts, setCounts] = useState<Record<string, number>>(() => Object.fromEntries(setup.scene.map(f => [f.id, f.count])))
   const [chosen, setChosen] = useState<Record<string, string>>(() => Object.fromEntries(setup.setup.map(s => [s.game, s.options[0]?.id ?? ''])))
   const foes = Object.entries(counts).filter(([, n]) => n > 0).map(([id, count]) => ({ id, count }))
-  if (!setup.foes.length) return <p className="muted">This adventure has no foes to fight.</p>
+  // Any ready-made foe of the game's can join, for when the players go somewhere the adventure doesn't cover (VTTER-156).
+  const ready = (libraryOf(gameSet)?.enemies.entries ?? []).filter(e => !setup.foes.some(f => f.id === e.id))
+  const added = ready.filter(e => Object.hasOwn(counts, e.id))
+  if (!setup.foes.length && !ready.length) return <p className="muted">This adventure has no foes to fight.</p>
   return (
     <form className="fight-start" onSubmit={e => { e.preventDefault(); send({ do: 'start', foes, setup: chosen }) }}>
       <fieldset>
         <legend>Foes</legend>
         <ul className="rows">
-          {setup.foes.map(f => (
+          {[...setup.foes, ...added].map(f => (
             <li key={f.id} className="row">
               <label className="field">
                 <span>{f.name}</span>
@@ -56,6 +60,15 @@ function StartFight({ setup, send, busy }: { setup: FightSetup; send: (f: FightB
             </li>
           ))}
         </ul>
+        {ready.length > added.length && (
+          <label className="field">
+            <span>Add from the bestiary</span>
+            <select value="" onChange={e => { const { value } = e.target; setCounts(c => ({ ...c, [value]: 1 })) }}>
+              <option value="" disabled>Pick a foe…</option>
+              {ready.filter(e => !added.includes(e)).map(e => <option key={e.id} value={e.id}>{e.name}</option>)}
+            </select>
+          </label>
+        )}
       </fieldset>
       {setup.setup.map(s => (
         <label key={s.game} className="field">

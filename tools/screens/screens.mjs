@@ -102,6 +102,10 @@ export function screens(ids) {
     add('game-rest-phone', 'game', s.rests, `/games/${s.rests}`, ['player'], { view: PHONE })
     add('game-rest-phone-sheet', 'game', s.rests, `/games/${s.rests}`, ['player'], { view: PHONE, click: ['Sheet'] })
     add('game-rest-phone-table', 'game', s.rests, `/games/${s.rests}`, BOTH, { view: PHONE, click: ['Table'] })
+    // Running the scenes (VTTER-156): one the GM made up, which has ended, and making up another.
+    add('game-scene', 'game', s.scenes, `/games/${s.scenes}`, BOTH, { click: ['Table'] })
+    add('game-scene-improvise', 'game', s.scenes, `/games/${s.scenes}`, ['gm'], { click: ['Table', 'Improvise a scene…'] })
+    add('game-scene-phone', 'game', s.scenes, `/games/${s.scenes}`, ['gm'], { view: PHONE, click: ['Table'] })
     add('game-picture', 'game', s.pictures, `/games/${s.pictures}`, BOTH)
     add('game-picture-phone', 'game', s.pictures, `/games/${s.pictures}`, BOTH, { view: PHONE })
     add('game-settings', 'gameSettings', s.game, `/games/${s.game}/settings`, BOTH)

@@ -291,6 +291,16 @@ for (const [index, set] of gameSets().entries()) {
       } catch { /* the picture of that version shows how it looked without */ }
     })
   })
+  // And a scene the GM made up at the table, which has ended (VTTER-156). An API from before that stays in the first scene.
+  if (set.id === defaultSet) last.push(() => make(out, 'scenes', async id => {
+    await game(id, 'Off the written path', false)
+    const live = `/games/${id}/live`
+    const { rev } = await begin(live, 'arrival')
+    try {
+      const open = await send('gm', 'POST', live, { rev, scene: { do: 'open', end: true, title: 'Over the rooftops', readAloud: 'Tiles skitter away under your boots.', gmNotes: 'They chase the keeper. Nobody falls far.' } })
+      await send('gm', 'POST', live, { rev: open.rev, scene: { do: 'end' } })
+    } catch { /* the picture of that version shows how it looked without */ }
+  }))
 }
 for (const who of ['gm', 'player']) await send(who, 'PUT', '/presence')
 for (const step of last) await step()
