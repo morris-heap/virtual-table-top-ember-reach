@@ -3845,6 +3845,26 @@
         },
         "play": [
           {
+            "type": "live",
+            "properties": [
+              "grit",
+              "ember",
+              "wounds"
+            ]
+          },
+          {
+            "type": "table",
+            "field": "attacks",
+            "centre": [
+              "toHit",
+              "damage"
+            ],
+            "empty": "No attacks yet.",
+            "rolls": {
+              "skip": "spell"
+            }
+          },
+          {
             "type": "numbers",
             "field": "attributes"
           },
@@ -3868,41 +3888,17 @@
             ]
           },
           {
-            "type": "live",
-            "properties": [
-              "grit",
-              "ember",
-              "wounds"
-            ]
-          },
-          {
-            "type": "live",
-            "properties": [
-              "conditions"
-            ]
-          },
-          {
             "type": "group",
-            "title": "Attacks",
+            "title": "More",
+            "sub": "Conditions, Oath, Supply",
+            "fold": true,
             "blocks": [
               {
-                "type": "table",
-                "field": "attacks",
-                "centre": [
-                  "toHit",
-                  "damage"
-                ],
-                "empty": "No attacks yet.",
-                "rolls": {
-                  "skip": "spell"
-                }
-              }
-            ]
-          },
-          {
-            "type": "group",
-            "title": "Also",
-            "blocks": [
+                "type": "live",
+                "properties": [
+                  "conditions"
+                ]
+              },
               {
                 "type": "live",
                 "properties": [

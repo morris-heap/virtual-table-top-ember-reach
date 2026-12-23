@@ -34,7 +34,7 @@ Machine-readable game numbers used by the app and API (`core.json`, `character.j
   it. A field's `id` is its stored attribute, so never rename one. `"private": true` keeps a field for its owner when the table reads the sheet (VTTER-233). Its `guide` (point-buy, rank budget, steps, what a pick
   changes and offers) and `actions` (buttons that fill fields in) are read by the app only.
 - **`screen.json`** (VTTER-255) is how that sheet looks and explains itself: the View and Edit layouts from a fixed set of
-  blocks, the docked sheet at the table (`play`, VTTER-261, whose numbers every member of a Game is sent, so never a private field), and the "?" help with its rules links. `app/src/engine/sheetScreen.ts` reads and checks both files when they
+  blocks, the docked sheet at the table (`play`, VTTER-261, whose numbers every member of a Game is sent, so never a private field; a `group` there may `fold`), and the "?" help with its rules links. `app/src/engine/sheetScreen.ts` reads and checks both files when they
   load. Change the sheet's wording, layout or help there, not in `app/src/characters/`, which names no field. A `rows` block's `add` fills a new entry in from a table (Emberreach's weapons, VTTER-178). A new kind of
   block is a code change that every GameSet can then use.
 - **`tokens.json`** (VTTER-217) is the rules of a live `tokens` property, with all their numbers, words and tints: the colours, cap, bag, session draw, gaining, spending, bets, All

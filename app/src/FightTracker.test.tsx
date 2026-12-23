@@ -7,10 +7,11 @@ import pocketwarden from '../../data/adventures/pocketwarden.json'
 import pregens from '../../data/pregens.json'
 import { parseSheet } from '../../api/src/sheet.ts'
 import { sheetMaxima } from '../../api/src/sheet-maxima.ts'
-import type { FightView, LiveView } from './api/types.ts'
+import type { FightView, LiveView, Game } from './api/types.ts'
 import { applyFight, buildFight, type Fight, fightView, loadFightRules, type Viewer } from './engine/gameset/fight.ts'
-import FightTracker, { FightBar, FightControls, FightMoves } from './FightTracker.tsx'
+import { FightBar, FightControls, FightMoves } from './FightTracker.tsx'
 import Hand from './Hand.tsx'
+import TablePanel from './TablePanel.tsx'
 import type { LiveTable as Live } from './useLiveTable.ts'
 
 const rules = loadFightRules(fights.gameSets.emberreach)
@@ -44,7 +45,7 @@ afterEach(cleanup)
 /** Every part of the fight, as the table screen places them (TableScreen.test.tsx checks where). */
 const Whole = (p: { table: Live; isGm: boolean }) => {
   const view = p.table.live?.fight
-  return <>{view && <FightBar view={view} live={p.table.live!} />}{view && <Hand view={view} table={p.table} />}{view && <FightMoves view={view} table={p.table} />}<FightTracker {...p} />{p.isGm && <FightControls table={p.table} />}</>
+  return <>{view && <FightBar view={view} live={p.table.live!} />}{view && <Hand view={view} table={p.table} />}{view && <FightMoves view={view} table={p.table} />}<TablePanel game={{ gameSet: 'emberreach', role: p.isGm ? 'gm' : 'player', members: [] } as unknown as Game} table={p.table} onOpen={() => {}} />{p.isGm && <FightControls table={p.table} />}</>
 }
 
 describe('dice thrown by hand (VTTER-301)', () => {
@@ -76,7 +77,7 @@ describe('dice thrown by hand (VTTER-301)', () => {
 describe('FightTracker', () => {
   it('shows nothing for a game with no fights', () => {
     const { container } = render(<Whole table={table(live({}))} isGm={false} />)
-    expect(container.innerHTML).toBe('')
+    expect(container.querySelector('.fight, .fight-bar, .table-row.active')).toBeNull()
   })
 
   it('lets the GM start a fight with the scene\'s foes and a setup choice', () => {
@@ -115,18 +116,13 @@ describe('FightTracker', () => {
     expect(screen.getByRole('button', { name: 'Start the fight' })).toBeDisabled()
   })
 
-  it('tells a player the GM starts a fight', () => {
-    render(<Whole table={table(live({ fight: null }))} isGm={false} />)
-    expect(screen.getByText(/The Game Master starts one/)).toBeTruthy()
-  })
-
   it('offers a player their own draw, and no foe values', () => {
     let fight = newFight()
     const foeHand = Object.values(fight.state.cards!.hands).find(h => h.side === rules.def.sides[1])!.key
     fight = applyFight(rules, fight, { do: 'draw', hand: foeHand }, GM, seeded(4))
     const change = vi.fn(async () => true)
     render(<Whole table={table(live({ fight: fightView(rules, fight, ANA) }), change)} isGm={false} />)
-    const grubbin = screen.getByRole('listitem', { name: 'Grubbin 1' })
+    const grubbin = screen.getByRole('listitem', { name: /Grubbin 1/ })
     expect(grubbin.textContent).not.toMatch(/Grit|Defense/)
     expect(screen.queryByRole('button', { name: 'End the round' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: rules.def.labels.draw }))

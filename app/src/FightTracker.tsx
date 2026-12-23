@@ -4,10 +4,10 @@
 // refuses what isn't yours, so the page only offers what the view says you can do. Every word of a game comes from the
 // view (its GameSet's labels), so this page names none.
 //
-// It comes in three parts, one for each place on the table screen (VTTER-259): FightBar across the top with
-// the turns to come (TurnBar.tsx, VTTER-262), FightMoves (what
-// you can do besides your cards, which are Hand.tsx) along the bottom, and FightTracker (everyone else) in the Table panel. The
-// GM's own controls, and what only the GM is sent of the foes, are FightControls in the GM panel (VTTER-233).
+// It comes in parts, one for each place on the table screen (VTTER-259): FightBar across the top with the turns to come
+// (TurnBar.tsx, VTTER-262) and FightMoves (what you can do besides your cards, which are Hand.tsx) along the bottom. The GM's
+// own controls, and what only the GM is sent of the foes, are FightControls in the GM panel (VTTER-233). Everyone in the fight
+// is on their row of the Table panel (TablePanel.tsx), and what happened is in the table log (VTTER-312).
 import { useState } from 'react'
 import CastFace from './CastFace.tsx'
 import type { FightBody, FightSetup, FightView } from './api/types.ts'
@@ -23,20 +23,6 @@ import TurnBar, { type TurnBarProps } from './TurnBar.tsx'
 import { NO_PORTRAITS, type Portraits } from './usePortraits.ts'
 
 type Action = FightView['can']['actions'][number]
-
-/** The fight as everyone reads it: the fighters and what happened. What each holds is Others.tsx. */
-export default function FightTracker({ table, isGm, portraits = NO_PORTRAITS }: { table: Live; isGm: boolean; portraits?: Portraits }) {
-  const live = table.live
-  if (!live || live.fight === undefined) return null
-  return (
-    <section className="panel" aria-labelledby="fight-title">
-      <h2 id="fight-title">Fight</h2>
-      {live.fight
-        ? <Fight view={live.fight} portraits={portraits} />
-        : <p className="muted">No fight under way. {isGm ? 'Start one from the GM panel.' : 'The Game Master starts one.'}</p>}
-    </section>
-  )
-}
 
 /** The GM's side of a fight: starting one, the foes with every value the GM is sent, setting things by hand, and the end. */
 export function FightControls({ table, portraits = NO_PORTRAITS }: { table: Live; portraits?: Portraits }) {
@@ -340,20 +326,6 @@ function Fighters({ label, entities, view, portraits }: { label: string; entitie
         </li>
       ))}
     </ul>
-  )
-}
-
-function Fight({ view, portraits }: { view: FightView; portraits: Portraits }) {
-  return (
-    <div className="fight">
-      <h3>Fighters</h3>
-      <Fighters label="Fighters" entities={view.entities} view={view} portraits={portraits} />
-      {view.game.some(g => g.setting !== undefined) && <p className="fine">{view.game.filter(g => g.setting !== undefined).map(g => `${g.label}: ${g.value}`).join(' · ')}</p>}
-      <h3>What happened</h3>
-      <ol className="slice-log fight-log" aria-label="What happened">
-        {view.log.slice(-30).reverse().map(l => <li key={l.n}>{l.text}</li>)}
-      </ol>
-    </div>
   )
 }
 

@@ -9,7 +9,7 @@ import { gamesApi } from './api/client.ts'
 import type { Game, LiveView } from './api/types.ts'
 import { DEFAULT_GAME_SET } from './engine/gameSets.ts'
 import { PHONE, tabsOf } from './engine/tableScreen.ts'
-import PartyStrip from './PartyStrip.tsx'
+import TablePanel from './TablePanel.tsx'
 import type { LiveTable } from './useLiveTable.ts'
 
 vi.mock('./maps/StageMap.tsx', () => ({ default: ({ gm, asPlayer }: { gm: boolean; asPlayer: boolean }) => <p>Map for {gm ? 'the GM' : 'a player'}{asPlayer && ', asked for as a player'}</p> }))
@@ -88,7 +88,7 @@ describe('the party’s rows', () => {
         gameSet: 'stripset', table: { tide: 4 },
         characters: [{ characterId: 'c2', canEdit: true, max: { hull: 9 }, state: { hull: 0, leaks: 2, debts: 0, adrift: true, docked: false, moods: ['giddy'] }, numbers: [{ label: 'Draught', value: 7 }] }],
       })
-      render(<PartyStrip game={game('player', { gameSet: 'stripset' })} table={tableOf(view)} onOpen={() => {}} />)
+      render(<TablePanel game={game('player', { gameSet: 'stripset' })} table={tableOf(view)} onOpen={() => {}} />)
       const row = screen.getByRole('listitem', { name: 'Bryn' })
       // One with a maximum always shows; the rest only once they are more than nothing.
       for (const text of ['Hull 0 / 9', 'Leaks 2', 'Adrift', 'Giddy', 'Draught 7', 'Ben']) expect(row).toHaveTextContent(text)
@@ -108,6 +108,38 @@ describe('the party’s rows', () => {
     await show({ ...l, rev: 2 })
     expect(api.characterPortrait).toHaveBeenCalledTimes(1)
     expect(panel('Table')).toHaveTextContent('Something happened (by Ben)')
+  })
+})
+
+describe('what is folded away (VTTER-312)', () => {
+  const fold = (title: string) => within(panel('Table')).queryByText(title)?.closest('details')
+
+  it('says in one line who is in the scene and which session it is, and holds the rest', async () => {
+    const l = live({
+      people: [{ key: 'k2', name: 'Old Pim' }], allies: [{ name: 'Tock', characterId: 'c2' }],
+      play: { status: 'running', session: 3, played: [] }, lastChange: { playerId: 'P2', what: 'Something happened', at: 't' },
+    } as unknown as Partial<LiveView>)
+    await open(game('player'), l)
+    tab('Table')
+    const scene = fold('This scene')!
+    expect(scene).not.toHaveAttribute('open')
+    expect(scene.querySelector('summary')).toHaveTextContent('Old Pim and Tock are here')
+    const rest = fold('Adventure and settings')!
+    expect(rest.querySelector('summary')).toHaveTextContent('Session 3')
+    for (const text of [info.title, info.summary, 'Something happened (by Ben)']) expect(rest).toHaveTextContent(text)
+    fireEvent.click(within(rest).getByText('Adventure and settings'))
+    expect(within(rest).getByText(info.summary)).toBeVisible()
+  })
+
+  it('leaves out a scene with nobody in it, and the adventure for the GM, who has it in the GM panel', async () => {
+    await open(game('player'), live())
+    tab('Table')
+    expect(fold('This scene')).toBeUndefined()
+    cleanup()
+    await open(game('gm'), gmLive())
+    tab('Table')
+    expect(fold('Adventure and settings')).toBeUndefined()
+    expect(panel('Table')).not.toHaveTextContent(SECRETS)
   })
 })
 

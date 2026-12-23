@@ -180,6 +180,14 @@ describe('your own character', () => {
 })
 
 describe('someone else’s character', () => {
+  it('shows what applies to them without opening the fold', async () => {
+    const [on] = set.options
+    await show(view({ characters: [row('c1'), row('c2', { state: { [set.id]: [on.id] } })] }), { who: 'c2' })
+    const summary = document.querySelector('details summary')!
+    expect(summary).toHaveTextContent(on.label)
+    expect(summary).toBeVisible()
+  })
+
   it('opens in the same place, read-only, with their attacks to read and nothing to roll', async () => {
     const on = set.options[0]
     await show(view({ characters: [row('c1'), row('c2', { state: { [tracker.id]: 5, [set.id]: [on.id] } })] }), { who: 'c2' })
@@ -250,6 +258,24 @@ describe('a made-up GameSet', () => {
     expect(screen.queryByRole('button', { name: /^(Add|Roll)/ })).toBeNull()
     fireEvent.click(button('Lower Ash Plating'))
     expect(change).toHaveBeenLastCalledWith(sends('c1', { hullLeft: 6 }))
+  })
+
+  it('folds only the group it says to, with what applies in sight', async () => {
+    const group = { type: 'group', title: 'Below deck', fold: true, blocks: [{ type: 'live', properties: ['sealed'] }] }
+    const fold = () => screen.getByText('Below deck').closest('details')
+    await made({ play: [PLAY[2], group] })
+    expect(fold()).not.toHaveAttribute('open')
+    expect(button('Ash Sealed up')).not.toBeVisible()
+    expect(fold()!.querySelector('summary')).toHaveTextContent('Below deck Sealed up')
+    fireEvent.click(screen.getByText('Below deck'))
+    expect(button('Ash Sealed up')).toBeVisible()
+    cleanup()
+    await made({ play: [{ ...group, sub: 'Hatches' }] })
+    expect(fold()!.querySelector('summary')).toHaveTextContent('Below deck Hatches')
+    cleanup()
+    await made({ play: [{ ...group, fold: false }] })
+    expect(fold()).toBeNull()
+    expect(button('Ash Sealed up')).toBeVisible()
   })
 
   it('shows its live values in order when it lays out nothing, or has no sheet screen', async () => {

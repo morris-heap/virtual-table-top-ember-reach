@@ -38,7 +38,8 @@ export interface Panel extends Section { label: string; when?: string }
 
 /** The blocks shared code can draw. A GameSet picks from these; a new one is a code change, never a GameSet's. */
 export type Block =
-  | { type: 'group' } & Section
+  /** With `fold`, it is put away until asked for: the table's docked sheet only (VTTER-312). `sub` says what is in it. */
+  | { type: 'group'; fold?: boolean } & Section
   | { type: 'totals'; items: Total[] }
   // To read.
   | { type: 'facts'; fields: string[] }
@@ -249,7 +250,9 @@ export function readSheetRules(def: SheetDefinition, sheetFile: unknown, screenF
     const what = `a ${String(b.type)} block`
     const empty = () => string(b.empty, what)
     switch (b.type) {
-      case 'group': return { type: 'group', ...section(b, mode, what) }
+      case 'group':
+        if (b.fold !== undefined && (!play || typeof b.fold !== 'boolean')) bad(`${what} can only fold in the play layout, with true or false`)
+        return { type: 'group', ...(b.fold ? { fold: true } : {}), ...section(b, mode, what) }
       case 'totals': {
         const items = list(b.items, what)
         // At the table a value with a maximum is a live one, and there is no room for a note.

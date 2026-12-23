@@ -7,11 +7,13 @@ import { liveDefinition, type LiveProp } from '../../api/src/live-props.ts'
 import { tokensDefinition } from '../../api/src/tokens.ts'
 import { gamesApi } from './api/client.ts'
 import type { FightBody, FightView, Game, LiveCharacter, LiveValue, LiveView } from './api/types.ts'
+import CastFace from './CastFace.tsx'
 import LazyPractice from './characters/LazyPractice.tsx'
 import { SheetRoll, type ReadyRoll } from './CheckRoll.tsx'
 import { lineRow } from './engine/gameset/attackRow.ts'
 import { characterNames } from './engine/live.ts'
-import { liveMarks, playLayout, rowRolls } from './engine/playSheet.ts'
+import { inFold, liveMarks, playLayout, rowRolls } from './engine/playSheet.ts'
+import { characterColour } from './engine/pieces.ts'
 import { rollerOf } from './engine/roller.ts'
 import { openSheet, scopeOf, signed, type CharacterSheet, type Row } from './engine/sheet.ts'
 import { fieldOf, findSheetRules, playBlocks, type Block, type SheetRules } from './engine/sheetScreen.ts'
@@ -247,7 +249,19 @@ function Drawer({ game, table, open, faces = {}, running, byHand = false, onRoll
 
   const draw = (b: Block, i: number): ReactNode => {
     switch (b.type) {
-      case 'group': return <section key={i} className="play-group"><h3>{say(b.title, rules && sheet ? scopeOf(sheet, rules) : NOTHING)}</h3>{b.blocks.map(draw)}</section>
+      case 'group': {
+        const scope = rules && sheet ? scopeOf(sheet, rules) : NOTHING
+        const title = say(b.title, scope)
+        const sub = b.sub && say(b.sub, scope)
+        if (!b.fold) return <section key={i} className="play-group"><h3>{title}</h3>{b.blocks.map(draw)}</section>
+        const { props, on } = inFold(b.blocks, def.character, state)
+        return (
+          <details key={i} className="table-fold play-fold">
+            <summary><b>{title}</b> {on.map(x => <span key={x} className="chip-tag">{x}</span>)} <span className="muted">{sub || props.map(p => p.label).join(', ')}</span></summary>
+            <div className="play-group">{b.blocks.map(draw)}</div>
+          </details>
+        )
+      }
       case 'numbers': {
         const values = stats?.numbers[b.field]
         if (!values || !rules) return null
@@ -295,12 +309,13 @@ function Drawer({ game, table, open, faces = {}, running, byHand = false, onRoll
     <>
     <section className="panel play" aria-label={`${name}'s sheet`}>
       <div className="play-head">
+        <CastFace name={name} url={faces[characterId]} colour={characterColour(view.characters.indexOf(character))} />
         {pick || <h2>{name}</h2>}
-        {rules && <button type="button" className="account-btn" onClick={() => setFull(true)}>Full sheet</button>}
       </div>
       {!first && added.length > 0 && <div className="play-stats">{added}</div>}
       {layout.map(draw)}
       {canRoll && !tapped && <SheetRoll view={view} own={characterId} busy={table.busy} onRoll={onRoll} />}
+      {rules && <button type="button" className="account-btn play-full" onClick={() => setFull(true)}>Full sheet</button>}
     </section>
     {/* Outside the section, whose sizes are the drawer's. */}
     {full && open && (

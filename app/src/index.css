@@ -935,10 +935,29 @@ main.table .account { flex-wrap: nowrap; }
 .gm-part:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--radius); }
 .scene-slides { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
 /* The party's rows, for everyone (VTTER-233), and a sheet opened from one. */
-.party-row { display: flex; align-items: flex-start; gap: 10px; }
-.party-row .cast-face { width: 44px; height: 56px; font-size: 1rem; }
-.party-what { flex: 1; min-width: 0; display: grid; gap: 4px; }
-.party-what p { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; }
+.table-rows { margin: 0; padding: 0; list-style: none; }
+.table-row { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 8px 4px; border-top: 1px solid var(--border); scroll-margin: 8px; }
+.table-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.table-row.active { box-shadow: inset 3px 0 var(--accent); padding-left: 10px; }
+.table-row .cast-face, .play-head .cast-face { width: 40px; height: 40px; border-radius: 999px; font-size: .95rem; }
+.table-who { flex: 1 1 14rem; min-width: 0; overflow-wrap: anywhere; }
+.table-who p { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; }
+.table-who .muted { font-size: .85rem; }
+.table-values { font-size: .9rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.table-values b { font-weight: 600; color: var(--text); }
+.table-holds { margin-left: auto; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px 12px; }
+.table-holds .muted { font-size: .85rem; }
+/* The whole row opens the sheet, not only the name. */
+.table-row .party-name::after { content: ''; position: absolute; inset: 0; }
+.table-fold { border-top: 1px solid var(--border); }
+.table-fold > summary { min-height: 44px; display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; cursor: pointer; }
+.table-fold > summary::before { content: '›'; width: .8em; color: var(--muted); font-size: 1.2rem; line-height: 1; text-align: center; }
+.table-fold[open] > summary::before { transform: rotate(90deg); }
+.table-fold > summary .muted { font-size: .85rem; }
+.table-fold .panel { padding: 0; border: 0; background: none; box-shadow: none; }
+.table-panel .others-toggle { min-height: 44px; }
+.ts-phone .table-panel .panel-head { padding-right: 44px; }
+.play-full { width: 100%; min-height: 44px; }
 .party-name { min-height: 32px; padding: 0; border: 0; background: none; color: var(--accent); font: inherit; font-weight: 700; text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; overflow-wrap: anywhere; }
 .table-sheet { width: min(1100px, calc(100vw - 16px)); max-width: none; height: calc(100vh - 16px); height: calc(100dvh - 16px); max-height: none; margin: auto; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg); color: var(--text); overflow: auto; }
 .table-sheet::backdrop { background: rgba(0, 0, 0, .5); }
@@ -996,12 +1015,10 @@ main.table .account { flex-wrap: nowrap; }
 .others-what { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
 .others-cards, .others-tokens, .others-stack { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .others-tokens { gap: 4px 8px; font-variant-numeric: tabular-nums; }
-.others .card.mini { height: 34px; border-radius: 4px; }
-.others .card.mini.none { border: 1px dashed var(--muted); background: none; box-shadow: none; }
-.others .discs i { width: 20px; height: 20px; }
+:is(.others, .table-holds) .card.mini { height: 34px; border-radius: 4px; }
+:is(.others, .table-holds) .card.mini.none { border: 1px dashed var(--muted); background: none; box-shadow: none; }
+:is(.others, .table-holds) .discs i { width: 20px; height: 20px; }
 .others-toggle[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
-.others-panel .others-toggle { min-height: 44px; }
-.ts-phone .others-panel .panel-head { padding-right: 44px; }
 @media (max-width: 1100px) {
   .ts-has-beside { grid-template-columns: minmax(0, 1fr) 380px; grid-template-rows: auto auto minmax(0, 1fr) auto; grid-template-areas: "top top" "beside dock" "stage dock" "bottom bottom"; }
   .ts-beside { max-height: 24vh; }

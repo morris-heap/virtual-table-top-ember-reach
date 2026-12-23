@@ -1,10 +1,10 @@
 {
   "gameSet": "emberreach",
-  "version": "0.35.19",
+  "version": "0.35.20",
   "notes": [
     {
-      "about": ["section.combat"],
-      "text": "A turn ends by itself once your Action, Fast action and Move are spent. Skip what you don't want. Moving your token in a fight uses your Move."
+      "about": ["section.screen"],
+      "text": "The sheet at the table leads with Grit, Ember, Wounds and your attacks. What rarely changes, such as conditions and the Supply die, is under More."
     }
   ],
   "playedFrom": ["adventure"],

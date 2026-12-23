@@ -104,11 +104,12 @@ describe.each(['player', 'gm'] as const)('each mode, for a %s', role => {
     expect(turn()).toHaveTextContent('Round 2')
     expect(screen.getByRole('button', { name: '7×, ready to play' })).toBeVisible()
     expect(within(turn()!).getByRole('button', { name: 'Wolf: 2 turns away, a face-down card' })).toBeVisible()
-    expect(within(panel('Table')!).getByRole('list', { name: 'Fighters' })).toHaveTextContent('Wolf')
+    expect(within(panel('Table')!).getByRole('list', { name: 'At the table' })).toHaveTextContent('Wolf')
     expect(panel('Table')).toBeVisible()
     await show(live())
     expect(turn()).toBeNull()
     expect(panel('Table')).toBeVisible()
+    expect(panel('Table')).not.toHaveTextContent('Wolf')
   })
 })
 

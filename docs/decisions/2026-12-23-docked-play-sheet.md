@@ -5,7 +5,7 @@ The whole sheet is a tap away, without what is private to its player.
 
 **Decision:** Product rules for the companion app. No change to the d20 rules.
 
-1. **The GameSet lays it out.** `play` in its `screen.json` lists blocks in order: `numbers`, `totals`, `table` and `group`, as the
+1. **The GameSet lays it out.** `play` in its `screen.json` lists blocks in order: `numbers`, `totals`, `table` and `group` (which may `fold`, VTTER-312), as the
    sheet has them, and `live`, which draws live values by id, each by its type. The app names no stat. With no `play`, the drawer
    shows the live values in their own order.
 2. **The API works out the numbers** a layout names and sends them for every character at the table (`stats` in the live view). So
