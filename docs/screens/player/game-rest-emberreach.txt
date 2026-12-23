@@ -24,6 +24,7 @@
         - button "Fit"
       - group: Tokens (1)
       - text: The first map
+    - button "Others"
     - group "A rest is on offer":
       - paragraph: Short rest
       - paragraph: About an hour. Half your Grit and half your Ember.
@@ -103,7 +104,7 @@
             - paragraph: The adventure started
             - time: Jan 15, 6:00 PM
           - listitem:
-            - paragraph: "Session 1 started. The GM draws: 1 red. Bram Ashguard drew 1 white, 2 red"
+            - paragraph: "Session 1 started. The GM draws: 1 white. Bram Ashguard drew 3 white"
             - time: Jan 15, 6:00 PM
           - listitem:
             - paragraph: Bloatmice joins Bram Ashguard
@@ -115,13 +116,13 @@
         - /placeholder: Message the table
       - button "Send" [disabled]
   - group "Your chips":
-    - text: Chips 6 / 6 · 10 Heat
-    - 'button "White: 3"'
-    - 'button "Red: 2"'
+    - text: Chips 6 / 6 · 9 Heat
+    - 'button "White: 4"'
+    - 'button "Red: 1"'
     - 'button "Blue: 1"'
     - 'button "Mythic: 0"'
   - group "Dread":
     - text: Dread
-    - 'button "White: 0" [disabled]'
-    - 'button "Red: 1" [disabled]'
+    - 'button "White: 1" [disabled]'
+    - 'button "Red: 0" [disabled]'
     - 'button "Blue: 0" [disabled]'

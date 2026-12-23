@@ -1,10 +1,12 @@
 // The tokens your character holds, as a stack for each colour beside your hand (VTTER-263), and the pot beside them
 // (VTTER-280), a stack for each colour that everyone sees where the pot holds tokens (VTTER-281), where the Game's GameSet has token rules. Colours, words, the most you may hold and the actions all come from those rules (tokens.json).
-import { useId, useRef, useState, type CSSProperties } from 'react'
+import { useId, useRef, useState } from 'react'
 import { tokensDefinition } from '../../api/src/tokens.ts'
 import type { Game } from './api/types.ts'
 import { canTakeToken, myLiveCharacter, stepTokens, tokenCount, tokensOf, tokenWorth } from './engine/live.ts'
+import { potOf } from './engine/others.ts'
 import { Step } from './LiveTable.tsx'
+import { tint } from './tint.ts'
 import { ActionList, PotActions } from './TokenActions.tsx'
 import { holdsFocus, useDismiss } from './useDismiss.ts'
 import type { LiveTable as Live } from './useLiveTable.ts'
@@ -23,33 +25,14 @@ function useMine(game: Game, table: Live) {
   }
 }
 
-const tint = (c: { tint?: { background: string; text: string } }) => ({ '--disc': c.tint?.background, '--disc-ink': c.tint?.text }) as CSSProperties
-
 const Discs = ({ n }: { n: number }) => (
   <span className="discs" aria-hidden="true">
     {n === 0 ? <i className="none" /> : Array.from({ length: Math.min(DRAWN, n) }, (_, i) => <i key={i} />)}
   </span>
 )
 
-/**
- * The pot, as this member may see it: a pot of tokens is everyone's to see and the GM's to change, and one that is a
- * number is the GM's alone. A number is one stack with no colour of its own.
- */
-function potOf(table: Live) {
-  const { live } = table
-  const def = live ? tokensDefinition(live.gameSet) : undefined
-  const prop = def?.pot
-  if (!live || !def || !prop || (prop.type !== 'tokens' && !live.canSetTable)) return null
-  const value = live.table[prop.id]
-  const held = prop.type === 'tokens' ? tokensOf(value) : undefined
-  const stacks = held
-    ? prop.colours.map(c => ({ id: c.id, label: c.label, tint: c.tint, n: held[c.id] ?? 0 }))
-    : [{ id: '', label: prop.label, tint: undefined, n: typeof value === 'number' ? value : 0 }]
-  return { def, prop, live, held, stacks, total: stacks.reduce((n, s) => n + s.n, 0), edit: live.canSetTable }
-}
-
 export function PotStack({ game, table }: { game: Game; table: Live }) {
-  const pot = potOf(table)
+  const pot = potOf(table.live)
   const [picked, setPicked] = useState<string | null>(null)
   const area = useRef<HTMLDivElement>(null)
   const buttons = useRef<Record<string, HTMLButtonElement | null>>({})
@@ -166,7 +149,7 @@ export function TokenPeek({ game, table }: { game: Game; table: Live }) {
 
 /** The pot, small, for the closed hand on a small screen. */
 export function PotPeek({ table }: { table: Live }) {
-  const pot = potOf(table)
+  const pot = potOf(table.live)
   if (!pot) return null
   const some = pot.stacks.filter(s => s.n > 0)
   return (

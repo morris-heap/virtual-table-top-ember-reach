@@ -19,6 +19,8 @@ interface Props {
   /** Across the top, only while there is something to show, such as a fight's turn. */
   top?: (goTo: GoTo) => ReactNode
   stage: ReactNode
+  /** Beside the stage on a computer: what everyone else holds (VTTER-264). A small screen has it in a panel. */
+  beside?: (goTo: GoTo) => ReactNode
   /** Each panel's content, told whether it is on screen and how to go to another. */
   panels: Record<Exclude<PanelId, 'gm'>, PanelBody> & { gm?: PanelBody }
   /** Along the bottom, only when the game has something to put there. `summary` peeks up in its place while it is closed on a small screen. */
@@ -29,7 +31,7 @@ interface Props {
   unread?: boolean
 }
 
-export default function TableScreen({ top, stage, panels, bottom, clearStage, unread = false }: Props) {
+export default function TableScreen({ top, stage, beside, panels, bottom, clearStage, unread = false }: Props) {
   const layout = layoutOf(useMedia(PHONE), useMedia(SHORT))
   // Undefined until someone picks, so each layout starts its own way; null when they closed it.
   const [picked, setPicked] = useState<PanelId | null | undefined>(undefined)
@@ -135,8 +137,9 @@ export default function TableScreen({ top, stage, panels, bottom, clearStage, un
   )
 
   return (
-    <div className={`ts ts-${layout}${open ? ' ts-open' : ''}`}>
+    <div className={`ts ts-${layout}${open ? ' ts-open' : ''}${beside && !compact ? ' ts-has-beside' : ''}`}>
       {top && <div className="ts-top">{top(goTo)}</div>}
+      {beside && !compact && <div className="ts-beside">{beside(goTo)}</div>}
       <div className="ts-stage">{stage}</div>
       <div className="ts-dock">
         {panel('sheet')}

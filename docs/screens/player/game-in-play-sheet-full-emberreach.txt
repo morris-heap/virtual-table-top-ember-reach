@@ -35,6 +35,7 @@
         - button "Fit"
       - group: Tokens (2)
       - text: The first map
+    - button "Others"
   - group "Sheet":
     - region "Bram Ashguard's sheet":
       - heading "Bram Ashguard" [level=2]

@@ -19,6 +19,7 @@
     - status: The first adventure is finished. The Game Master chooses what comes next.
   - region "Stage":
     - 'img "The Emberreach logo: a flame inside a six-sided frame"'
+    - button "Others"
   - group "Sheet":
     - region "Bram Ashguard's sheet":
       - heading "Bram Ashguard" [level=2]
@@ -58,7 +59,7 @@
             - paragraph: The adventure started
             - time: Jan 15, 6:00 PM
           - listitem:
-            - paragraph: "Session 1 started. The GM draws: 1 white. Bram Ashguard drew 2 white, 1 blue"
+            - paragraph: "Session 1 started. The GM draws: 1 white. Bram Ashguard drew 1 white, 1 red, 1 blue"
             - time: Jan 15, 6:00 PM
           - listitem:
             - paragraph: The adventure ended
@@ -67,9 +68,9 @@
         - /placeholder: Message the table
       - button "Send" [disabled]
   - group "Your chips":
-    - text: Chips 3 / 6 · 5 Heat
-    - 'button "White: 2" [disabled]'
-    - 'button "Red: 0" [disabled]'
+    - text: Chips 3 / 6 · 6 Heat
+    - 'button "White: 1" [disabled]'
+    - 'button "Red: 1" [disabled]'
     - 'button "Blue: 1" [disabled]'
     - 'button "Mythic: 0" [disabled]'
   - group "Dread":

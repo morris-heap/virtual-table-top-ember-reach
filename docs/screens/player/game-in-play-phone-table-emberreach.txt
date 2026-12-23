@@ -32,6 +32,24 @@
     - button "Table" [expanded]
   - group "Table":
     - button "Close panel": ×
+    - region "What everyone holds":
+      - heading "What everyone holds" [level=2]
+      - button "Others" [pressed]
+      - list "What everyone holds":
+        - listitem "Bram Ashguard":
+          - paragraph:
+            - button "Bram Ashguard, sheet": Bram Ashguard
+            - text: you · next
+          - text: "Hand: 7♥, 3♥ Sleeve: 1 face-down card Chips 4 / 6 White: 3 Red: 1"
+        - listitem "Bloatmice 1, Bloatmice 2":
+          - paragraph: Bloatmice 1, Bloatmice 2 2 turns away
+          - text: "Hand: 1 face-down card Sleeve: empty"
+        - listitem "Grubbin 1, Grubbin 2":
+          - paragraph: Grubbin 1, Grubbin 2 4 turns away
+          - text: "Hand: 1 face-down card Sleeve: empty"
+        - listitem "Game Master":
+          - paragraph: Game Master
+          - text: "Dread 2 White: 1 Red: 1"
     - paragraph: "GM style: Storyteller (characters dodge)"
     - region "In this scene":
       - heading "In this scene" [level=2]

@@ -45,6 +45,7 @@
         - button "Fit"
       - group: Tokens (2)
       - text: The first map
+    - button "Others"
     - button "Players' view"
   - group "Sheet":
     - region "Bram Ashguard's sheet":

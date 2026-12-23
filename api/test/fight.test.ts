@@ -368,6 +368,49 @@ describe('what each member sees', () => {
     }
   })
 
+  it('never sends anyone a sleeved card but its holder, nor tells by a refusal which it is (VTTER-264)', async () => {
+    const w = world()
+    await w.fight(GM, START)
+    const hands = () => w.states.get(`${GM}/${G1}`)!.fight!.state.cards!.hands
+    for (const key of Object.keys(hands())) await w.fight(GM, { do: 'draw', hand: key })
+    const foe = Object.keys(hands()).find(k => k !== ANA_CHARACTER && k !== BEN_CHARACTER)!
+    // Two kings, so there is a combo to give away, and a foe's king up its own sleeve.
+    const set = { [ANA_CHARACTER]: [['2:clubs'], ['K:spades']], [BEN_CHARACTER]: [['K:hearts'], []], [foe]: [['3:clubs'], ['K:clubs']] }
+    for (const [key, [cards, sleeved]] of Object.entries(set)) Object.assign(hands()[key]!, { cards, sleeved })
+    const sleeves = async (who: string) => {
+      const { text, body } = await w.live(who)
+      return { text, can: body.fight.can, of: Object.fromEntries(body.fight.hands.map((h: { key: string; sleeved: unknown }) => [h.key, h.sleeved])) }
+    }
+    const [ana, ben, gm] = [await sleeves(ANA), await sleeves(BEN), await sleeves(GM)]
+    expect(ana.of).toEqual({ [ANA_CHARACTER]: ['K:spades'], [BEN_CHARACTER]: [], [foe]: [null] })
+    expect(ben.of).toEqual({ [ANA_CHARACTER]: [null], [BEN_CHARACTER]: [], [foe]: [null] })
+    expect(gm.of).toEqual({ [ANA_CHARACTER]: [null], [BEN_CHARACTER]: [], [foe]: ['K:clubs'] })
+    for (const { text } of [ben, gm]) expect(text).not.toContain('K:spades')
+    for (const { text } of [ana, ben]) expect(text).not.toContain('K:clubs')
+    // The holder still has the combo and the interrupt it makes.
+    expect(ana.can.combos).toHaveLength(1)
+    expect(ana.can.play).toContainEqual({ hand: ANA_CHARACTER, card: 'K:spades', sleeved: true })
+
+    const combo = (card: string) => ({ do: 'combo', cards: [{ hand: BEN_CHARACTER, card: 'K:hearts', member: BEN_CHARACTER }, { hand: ANA_CHARACTER, card, member: ANA_CHARACTER }] })
+    const asks = (card: string) => [
+      [BEN, combo(card)], [GM, combo(card)], [GM, { do: 'play', hand: ANA_CHARACTER, card }],
+      [GM, { do: 'pass', hand: ANA_CHARACTER, card, to: BEN_CHARACTER }], [GM, { do: 'hold', hand: ANA_CHARACTER, card: '2:clubs', replace: card }],
+    ] as const
+    for (const [i, [who, ask]] of asks('K:spades').entries()) {
+      const right = await w.fight(who, ask)
+      const wrong = await w.fight(who, asks('K:diamonds')[i]![1])
+      expect(right.status, right.text).toBe(403)
+      expect([right.status, right.text]).toEqual([wrong.status, wrong.text])
+    }
+    // Nor may a player learn what a foe holds by naming it.
+    const foes = (card: string) => ({ do: 'combo', cards: [{ hand: BEN_CHARACTER, card: 'K:hearts', member: BEN_CHARACTER }, { hand: foe, card, member: foe }] })
+    for (const card of ['3:clubs', 'K:clubs', '4:clubs']) expect((await w.fight(BEN, foes(card))).status).toBe(403)
+    // The GM still plays a card from the hand of a player who is away, and the holder plays the one up their sleeve.
+    expect(gm.can.play).toContainEqual({ hand: BEN_CHARACTER, card: 'K:hearts', sleeved: false })
+    const played = await w.fight(ANA, { do: 'play', hand: ANA_CHARACTER, card: 'K:spades' })
+    expect(played.status, played.text).toBe(200)
+  })
+
   it('lets a player draw only their own hand', async () => {
     const w = world()
     await w.fight(GM, START)

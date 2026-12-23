@@ -31,6 +31,7 @@
       - option "Nothing" [selected]
       - 'option "Map: The first map"'
     - 'img "The Emberreach logo: a flame inside a six-sided frame"'
+    - button "Others"
     - button "Players' view"
   - group "Sheet":
     - region "Bram Ashguard's sheet":

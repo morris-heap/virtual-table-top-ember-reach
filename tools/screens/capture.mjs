@@ -88,6 +88,9 @@ export async function capture({ root, stack, dir }) {
         let s = 1
         const random = () => ((s = (s * 16807) % 2147483647) / 2147483647)
         Math.random = random
+        // One screen's choice to show the others' cards isn't the next one's: they share a browser.
+        const { setItem } = Storage.prototype
+        Storage.prototype.setItem = function (key, value) { if (!key.endsWith('table.others')) setItem.call(this, key, value) }
         crypto.getRandomValues = a => { for (let i = 0; i < a.length; i++) a[i] = Math.floor(random() * 2 ** 32); return a }
       })
       if (PEOPLE[who]) await signIn(context, PEOPLE[who], slug)

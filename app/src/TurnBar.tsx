@@ -23,11 +23,13 @@ export interface TurnBarProps {
   onLight?: (tokens: string[]) => void
   /** Goes to this fighter's row in the Table panel. */
   onRow?: (fighter: string) => void
+  /** A turn was tapped open, whose fighters these are: on a small screen, where their cards are a panel away (VTTER-264). */
+  onTap?: (fighters: string[]) => void
 }
 
 interface Item { key: string; who: string[]; label: string; when: string; note?: string; point: string[]; body: ReactNode; className: string; tag?: string }
 
-export default function TurnBar({ view, live, portraits = NO_PORTRAITS, picked = null, onLight, onRow }: TurnBarProps) {
+export default function TurnBar({ view, live, portraits = NO_PORTRAITS, picked = null, onLight, onRow, onTap }: TurnBarProps) {
   // Tapped, so it stays open; and pointed at with the mouse or the keyboard, which lasts only as long.
   const [pinned, setPinned] = useState<string | null>(null)
   const [over, setOver] = useState<string | null>(null)
@@ -99,7 +101,7 @@ export default function TurnBar({ view, live, portraits = NO_PORTRAITS, picked =
               onPointerEnter={e => { if (e.pointerType === 'mouse') point(i.key, e.currentTarget) }} onPointerLeave={() => setOver(null)}
               onFocus={e => point(i.key, e.currentTarget)} onBlur={() => setOver(null)}
               onClick={e => {
-                if (pinned === i.key) { setPinned(null); setOver(null) } else { point(i.key, e.currentTarget); setPinned(i.key) }
+                if (pinned === i.key) { setPinned(null); setOver(null) } else { point(i.key, e.currentTarget); setPinned(i.key); onTap?.(i.point) }
               }}
             >
               <span className="turn-faces" aria-hidden="true">

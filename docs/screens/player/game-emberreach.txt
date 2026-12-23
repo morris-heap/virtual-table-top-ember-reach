@@ -19,6 +19,7 @@
     - status: Waiting for the Game Master to start the adventure.
   - region "Stage":
     - 'img "The Emberreach logo: a flame inside a six-sided frame"'
+    - button "Others"
   - group "Sheet":
     - region "Bram Ashguard's sheet":
       - heading "Bram Ashguard" [level=2]
@@ -59,9 +60,9 @@
         - /placeholder: Message the table
       - button "Send" [disabled]
   - group "Your chips":
-    - text: Chips 3 / 6 · 5 Heat
-    - 'button "White: 2" [disabled]'
-    - 'button "Red: 0" [disabled]'
+    - text: Chips 3 / 6 · 6 Heat
+    - 'button "White: 1" [disabled]'
+    - 'button "Red: 1" [disabled]'
     - 'button "Blue: 1" [disabled]'
     - 'button "Mythic: 0" [disabled]'
   - group "Dread":
