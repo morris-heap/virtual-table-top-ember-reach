@@ -39,6 +39,8 @@ export interface Ctx {
 }
 
 const isRow = (v: unknown): v is RowRef => typeof v === 'object' && v !== null && !Array.isArray(v) && (v as RowRef).kind === 'row'
+/** An Entity stands for its id where values are compared. */
+const idOf = (v: Value | Entity): Value => (typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Entity).id : v)
 const isRoll = (v: unknown): v is RollRef => typeof v === 'object' && v !== null && !Array.isArray(v) && (v as RollRef).kind === 'roll'
 
 /** Whether a roll is the one a throw allowed. */
@@ -155,8 +157,9 @@ export class Run {
       case 'binary': {
         if (node.op === 'and') return Boolean(this.walk(node.left, ctx)) && Boolean(this.walk(node.right, ctx))
         if (node.op === 'or') return Boolean(this.walk(node.left, ctx)) || Boolean(this.walk(node.right, ctx))
-        const a = this.walk(node.left, ctx)
-        const b = this.walk(node.right, ctx)
+        // An Entity is compared by its id, so `actor.taunter != self` holds one against an id a value keeps.
+        const a = idOf(this.walk(node.left, ctx))
+        const b = idOf(this.walk(node.right, ctx))
         switch (node.op) {
           case '==': return a === b
           case '!=': return a !== b
@@ -352,6 +355,7 @@ export class Run {
       const side = this.prop(ctx.self, 'side')
       return this.state.entities.filter((e) => e.inPlay && this.prop(e, 'side') === side)
     }
+    if (target === 'all') return this.state.entities.filter((e) => e.inPlay)
     const within = /^within (.+)$/.exec(target)
     if (within) return this.space.within(this.state, ctx.self, this.number(/^\d+$/.test(within[1]!) ? Number(within[1]) : within[1], ctx))
     throw new RuleError(`Not supported yet: the target "${target}"`)

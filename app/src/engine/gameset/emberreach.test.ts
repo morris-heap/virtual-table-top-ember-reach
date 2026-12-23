@@ -97,7 +97,9 @@ describe('the Emberreach draft', () => {
       const weapon = character.weapons.find((w) => w.id === id)!
       // Unarmed has no die in /data: it deals 1 + Might, which a one-sided die says.
       const die = weapon.die || 'd1'
-      expect(row).toEqual({ die, twoHandedDie: weapon.twoHandedDie ?? die, might: weapon.might, grace: weapon.grace, skill: weapon.skill, range: expect.toBeOneOf(ranges) })
+      expect(row).toEqual({ die, twoHandedDie: weapon.twoHandedDie ?? die, might: weapon.might, grace: weapon.grace, skill: weapon.skill, range: expect.toBeOneOf(ranges),
+        // What a talent asks of the weapon in hand (VTTER-308).
+        ...(id === 'light' ? { lightWeapon: true } : {}), ...(weapon.die ? {} : { bareHands: true }) })
     }
   })
 

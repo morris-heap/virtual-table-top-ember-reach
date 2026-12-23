@@ -66,7 +66,7 @@ const SIGNED_DICE = /^-?(?:(?:\d+|[A-Za-z_][\w.-]* )?d(?:\d+|F))$/
 // `condition`: the condition whose handler started the effect, for the values it carries. `group:<type>`: the group of
 // that type `self` belongs to, such as a crew (docs/object-model/README.md#groups).
 // `@name`: the Entity whose id a name holds.
-const TARGET = /^(self|target|actor|side|game|condition|@[A-Za-z_][\w.-]*|group:[A-Za-z_][\w-]*|within (\d+|[A-Za-z_][\w.-]*))$/
+const TARGET = /^(self|target|actor|side|all|game|condition|@[A-Za-z_][\w.-]*|group:[A-Za-z_][\w-]*|within (\d+|[A-Za-z_][\w.-]*))$/
 const GROUP_TARGET = /^group:(.+)$/
 
 type Obj = Record<string, unknown>
@@ -340,7 +340,7 @@ export function checkRule(rule: unknown, outside: Outside = {}): Checked {
       if (!action) return say(here, `unknown action "${String(step.do)}"`)
       unknown(here, step, [...COMMON, ...STEP_KEYS[action]])
       if (step.target !== undefined && !(typeof step.target === 'string' && TARGET.test(step.target))) {
-        say(here, 'target must be self, target, side, game, condition, "group:<type>" or "within N"')
+        say(here, 'target must be self, target, side, all, game, condition, "group:<type>" or "within N"')
       } else if (typeof step.target === 'string' && outside.groups) {
         const group = GROUP_TARGET.exec(step.target)?.[1]
         if (group !== undefined && !outside.groups.includes(group)) say(here, `no group type "${group}": the game declares it in groups`)

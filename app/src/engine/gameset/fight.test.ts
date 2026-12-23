@@ -540,3 +540,36 @@ describe('an ally (VTTER-232)', () => {
     expect(one(joinFight(rules, gone, ally()), ally().id).inPlay).toBe(true)
   })
 })
+
+describe('talents of the pre-made characters (VTTER-308)', () => {
+  const start = () => {
+    const fight = buildFight(rules, {
+      characters: [character('odda', 'Odda Flintmaw', 'anna'), character('mako', 'Mako Dunnage', 'ben')],
+      foes: [foe('pocketwarden')], table, setup: { gmStyle: 'storyteller' },
+    }, seeded(3))
+    const id = fight.state.entities.find((e) => e.table === def.foes.table)!.id
+    return { fight, foe: id }
+  }
+  const turnOf = (fight: Fight, id: string): Fight => ({ ...fight, state: { ...fight.state, turn: { ...fight.state.turn, active: id } } })
+  const act = (fight: Fight, request: Omit<Extract<FightRequest, { do: 'act' }>, 'do'>, viewer: Viewer) => applyFight(rules, fight, { do: 'act', ...request }, viewer, () => 0.5)
+
+  it('knows the minerals on a sheet, and asks which one to swallow', () => {
+    const { fight } = start()
+    const asked = act(turnOf(fight, 'odda'), { entity: 'odda', action: 'crucible' }, ANNA)
+    const known = pregens.heroes.find((h) => h.name === 'Odda Flintmaw')!.minerals!.map((m) => m.toLowerCase())
+    expect(asked.pending).toMatchObject({ kind: 'question', question: { options: known } })
+    const held = applyFight(rules, asked, { do: 'answer', value: 'sulfur' }, ANNA, () => 0.5)
+    expect(held.state.entities.find((e) => e.id === 'odda')!.conditions.map((c) => c.name)).toEqual(['sulfur'])
+  })
+
+  it('throws a Haymaker with the unarmed strike as the sheet writes it', () => {
+    const { fight, foe: id } = start()
+    const mako = turnOf(fight, 'mako')
+    const row = mako.state.entities.find((e) => e.id === 'mako')!.row
+    const inHand = mako.rows[def.characters.table]![row]![def.characters.attacks!.held]
+    const after = act(mako, { entity: 'mako', action: 'haymaker', target: id }, BEN)
+    expect(after.state.log.some((l) => l.kind === 'change' && l.property === def.characters.attacks!.held)).toBe(false)
+    expect(weapon(fightEngine(rules, mako), { weapon: inHand })).toMatchObject({ bareHands: true })
+    expect(after.state.entities.find((e) => e.id === id)!.conditions.map((c) => c.name)).toContain('prone')
+  })
+})

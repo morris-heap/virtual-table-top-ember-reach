@@ -1,14 +1,22 @@
 {
   "gameSet": "emberreach",
-  "version": "0.35.16",
+  "version": "0.35.17",
   "notes": [
     {
-      "about": ["weapons", "character", "foe", "section.combat"],
-      "text": "Every weapon and foe attack now says how far it reaches: Reach, Near, Far or Extreme. On a map you can only attack what is in range."
+      "about": ["action.taunt", "action.sanctuary", "action.volley", "action.mockery", "action.haymaker", "action.suplex", "action.twinned", "action.ricochet", "action.overwatch", "effect.sanctuary", "condition.sanctuary", "condition.holy-ground", "condition.taunted", "condition.mocked", "effect.beset", "action.foe-will", "formula.foePeril", "foe.taunter", "check.volley", "effect.volley-roll", "effect.volley-each", "effect.volley-own", "effect.volley-hit", "effect.volley-end", "effect.pay", "effect.pay-second", "effect.pay-third", "character.volleyNet", "character.volleySwing", "character.volleyRoll", "character.volleyNatural", "character.volleyCritical", "character.volleyOwn", "character.volleyHearts", "character.heldDie", "action.ember-bolt", "action.binding-glyph", "action.mindspike", "effect.ember-bolt-hit", "effect.binding-glyph-hit", "effect.mindspike-hit", "character.lastSpell", "character.lastSpellOn", "character.struck", "character.struckFoe", "weapons.bareHands", "weapons.unarmed", "weapons.undertow", "weapons.undertow-5", "effect.turn-start", "handlers", "section.combat"],
+      "text": "Taunt, Sanctuary, Volley, Mockery, Haymaker, Suplex, Twinned, Ricochet and Overwatch now do what they say in a fight. Each is offered only when it can do something. A Blinded foe attacks with a Peril, and a Stunned one gets no bonus attack."
     },
     {
-      "about": ["condition.steady-aim", "action.steady-aim"],
-      "text": "Steady Aim lasts until the end of your turn, and your ranged attacks reach Extreme range while it does."
+      "about": ["action.called-shot", "action.twin-fang", "action.pinning-shot", "action.rolling-with-it", "action.tempered-gut", "action.familiar", "effect.attack", "effect.dodge", "effect.called", "condition.called-shot", "condition.pinned", "character.rolledWithIt", "weapons.lightWeapon", "weapons.light"],
+      "text": "Twin Fang, Pinning Shot and Rolling with It now work by themselves. Called Shot applies to your next attack, and Tempered Gut gives its Plunder. What Familiar does is still for the GM to say."
+    },
+    {
+      "about": ["minerals", "character.minerals", "character.odda-flintmaw", "formula.mineralsHeld", "formula.canSwallow", "effect.end-mineral", "effect.swallow", "effect.will", "effect.save", "effect.test", "effect.death-roll", "effect.bind-the-ember", "action.move", "action.crucible", "action.shared-dose", "action.twin-draught", "action.flashpoint", "condition.sulfur", "condition.slate", "condition.cinnabar", "condition.rootstone", "condition.wakeglass", "condition.hushstone", "condition.stillsalt"],
+      "text": "Crucible asks which mineral you swallow, and its power counts. You hold one, or two with Twin Draught. Shared Dose gives one to an ally, and Flashpoint ends one you hold."
+    },
+    {
+      "about": ["effect.phase"],
+      "text": "Only the Pocketwarden turns Inside Out at half Grit. Other foes no longer do."
     }
   ],
   "playedFrom": ["adventure"],
@@ -17,7 +25,12 @@
   "dice": "device",
   "budgets": {"trick":1,"technique-1":3,"technique-2":5,"technique-3":7,"feat":10},
   "events": ["start-of-bonus"],
-  "formulas": {"canAct":"(not has(down) or has(last-stand)) and not has(stunned) and not has(pocketed)"},
+  "formulas": {
+    "canAct": "(not has(down) or has(last-stand)) and not has(stunned) and not has(pocketed)",
+    "foePeril": "if(has(actor, shaken), 1, 0) + if(has(actor, blinded), 1, 0) + if(has(actor, mocked), 1, 0) + if(has(actor, holy-ground), 1, 0) + if(has(actor, taunted) and actor.taunter != self, 1, 0)",
+    "mineralsHeld": "if(has(sulfur), 1, 0) + if(has(slate), 1, 0) + if(has(cinnabar), 1, 0) + if(has(rootstone), 1, 0) + if(has(wakeglass), 1, 0) + if(has(hushstone), 1, 0) + if(has(stillsalt), 1, 0)",
+    "canSwallow": "count(minerals, 'marrowsalt') > 0 or count(minerals) > mineralsHeld"
+  },
   "properties": {
     "gmStyle": {"type":"string","options":["storyteller","dice"],"default":"storyteller"},
     "bagWhite": {"type":"int","min":0,"default":25},
@@ -45,11 +58,13 @@
         "grace": {"type":"boolean"},
         "skill": {"type":"string","options":["Melee","Ranged"]},
         "range": {"type":"string","options":["reach","near","far","extreme","unknown"],"default":"unknown"},
+        "lightWeapon": {"type":"boolean","default":false},
+        "bareHands": {"type":"boolean","default":false},
         "hitAdjust": {"type":"int","default":0},
         "damageAdjust": {"type":"int","default":0}
       },
       "rows": {
-        "light": {"die":"d6","twoHandedDie":"d6","might":true,"grace":true,"skill":"Melee","range":"near"},
+        "light": {"die":"d6","twoHandedDie":"d6","might":true,"grace":true,"skill":"Melee","range":"near","lightWeapon":true},
         "versatile": {"die":"d8","twoHandedDie":"d10","might":true,"grace":true,"skill":"Melee","range":"reach"},
         "heavy": {"die":"d12","twoHandedDie":"d12","might":true,"grace":false,"skill":"Melee","range":"reach"},
         "bow": {"die":"d8","twoHandedDie":"d8","might":false,"grace":true,"skill":"Ranged","range":"far"},
@@ -58,9 +73,9 @@
         "pistol": {"die":"d8","twoHandedDie":"d8","might":false,"grace":true,"skill":"Ranged","range":"near"},
         "musket": {"die":"d12","twoHandedDie":"d12","might":false,"grace":true,"skill":"Ranged","range":"far"},
         "blunderbuss": {"die":"d10","twoHandedDie":"d10","might":false,"grace":true,"skill":"Ranged","range":"near"},
-        "unarmed": {"die":"d1","twoHandedDie":"d1","might":true,"grace":false,"skill":"Melee","range":"reach"},
-        "undertow": {"die":"d8","twoHandedDie":"d8","might":true,"grace":false,"skill":"Melee","range":"reach"},
-        "undertow-5": {"die":"d10","twoHandedDie":"d10","might":true,"grace":false,"skill":"Melee","range":"reach"}
+        "unarmed": {"die":"d1","twoHandedDie":"d1","might":true,"grace":false,"skill":"Melee","range":"reach","bareHands":true},
+        "undertow": {"die":"d8","twoHandedDie":"d8","might":true,"grace":false,"skill":"Melee","range":"reach","bareHands":true},
+        "undertow-5": {"die":"d10","twoHandedDie":"d10","might":true,"grace":false,"skill":"Melee","range":"reach","bareHands":true}
       }
     },
     "die-ladder": {
@@ -162,6 +177,22 @@
         "seal-the-breach": {"name":"seal-the-breach"}
       }
     },
+    "minerals": {
+      "properties": {
+        "name": {"type":"string"},
+        "vein": {"type":"string"}
+      },
+      "rows": {
+        "sulfur": {"name":"Sulfur","vein":"Blood"},
+        "slate": {"name":"Slate","vein":"Blood"},
+        "cinnabar": {"name":"Cinnabar","vein":"Stride"},
+        "rootstone": {"name":"Rootstone","vein":"Stride"},
+        "wakeglass": {"name":"Wakeglass","vein":"Mind"},
+        "hushstone": {"name":"Hushstone","vein":"Mind"},
+        "marrowsalt": {"name":"Marrowsalt","vein":"Marrow"},
+        "stillsalt": {"name":"Stillsalt","vein":"Marrow"}
+      }
+    },
     "supply-ladder": {"properties":{"next":{"type":"string"}},"rows":{"d8":{"next":"d6"},"d6":{"next":"d4"},"d4":{"next":"out"}}},
     "character": {
       "object": "entity",
@@ -212,6 +243,20 @@
         "extraDice": {"type":"int","min":0,"default":0,"live":true},
         "bonusDice": {"type":"int","min":0,"default":0,"live":true},
         "searing": {"type":"boolean","default":false},
+        "heldDie": {"type":"formula","value":"if(twoHanded, weapon.twoHandedDie, weapon.die)"},
+        "minerals": {"type":"table","table":"minerals","default":[]},
+        "struck": {"type":"string","default":"","live":true},
+        "struckFoe": {"type":"string","default":"","live":true},
+        "lastSpell": {"type":"string","default":"","live":true},
+        "lastSpellOn": {"type":"string","default":"","live":true},
+        "rolledWithIt": {"type":"boolean","default":false,"live":true},
+        "volleyNet": {"type":"int","default":0,"live":true},
+        "volleySwing": {"type":"int","default":0,"live":true},
+        "volleyRoll": {"type":"int","default":0,"live":true},
+        "volleyNatural": {"type":"int","default":0,"live":true},
+        "volleyCritical": {"type":"boolean","default":false,"live":true},
+        "volleyOwn": {"type":"int","default":0,"live":true},
+        "volleyHearts": {"type":"int","min":0,"default":0,"live":true},
         "grit": {"type":"int","min":0,"default":0,"live":true},
         "maxGrit": {"type":"int","min":0,"default":0},
         "woundSlots": {"type":"int","min":3,"max":4,"default":3},
@@ -440,6 +485,7 @@
           "signature": "crucible",
           "casting": "none",
           "talents": ["twin-draught","flashpoint","tempered-gut"],
+          "minerals": ["sulfur","rootstone","marrowsalt"],
           "spells": [],
           "armorDodge": 1,
           "shieldDodge": 0,
@@ -547,6 +593,7 @@
         "dreadGambled": {"type":"boolean","default":false,"live":true},
         "redGambled": {"type":"boolean","default":false,"live":true},
         "pressed": {"type":"boolean","default":false,"live":true},
+        "taunter": {"type":"string","default":"","live":true},
         "redeemed": {"type":"boolean","default":false,"live":true}
       },
       "rows": {
@@ -568,7 +615,8 @@
     "save": {"type":"add-and-beat","dice":"d20","add":"dodge","against":"dc"},
     "test": {"type":"add-and-beat","dice":"d20","add":"bonus","against":"dc"},
     "death": {"type":"add-and-beat","dice":"d20","add":"spirit","against":10},
-    "threadweave": {"type":"add-and-beat","dice":"d20","add":"grace + sparkStage","against":"target.defense"}
+    "threadweave": {"type":"add-and-beat","dice":"d20","add":"grace + sparkStage","against":"target.defense"},
+    "volley": {"type":"add-and-beat","dice":"d20","add":"attackValue + attackSkill + if(ally, 0, weapon.hitAdjust)","against":0}
   },
   "conditions": {
     "down": {},
@@ -611,7 +659,20 @@
     "combo-hearts-j": {},
     "combo-hearts-q": {},
     "combo-hearts-k": {},
-    "combo-hearts-a": {}
+    "combo-hearts-a": {},
+    "called-shot": {},
+    "pinned": {},
+    "taunted": {},
+    "mocked": {},
+    "holy-ground": {},
+    "sanctuary": {"handlers":[{"on":"start-of-turn","apply":[{"do":"remove","condition":"holy-ground","target":"all"}]}]},
+    "sulfur": {},
+    "slate": {"modifiers":[{"on":"dodge","op":"add","value":2}]},
+    "cinnabar": {},
+    "rootstone": {},
+    "wakeglass": {},
+    "hushstone": {"modifiers":[{"on":"will","op":"add","value":2}]},
+    "stillsalt": {}
   },
   "effects": {
     "stoke": [
@@ -635,24 +696,7 @@
       {"do":"add","property":"blue","value":-1,"when":"c1 == 'blue'"},
       {"do":"add","property":"game.bagBlue","value":1,"when":"c1 == 'blue'"},
       {"do":"set","as":"due","value":"due - if(c1 == 'white', 1, if(c1 == 'red', 2, if(c1 == 'blue', 3, 0)))"},
-      {"do":"set","as":"c2","value":"''"},
-      {"do":"ask","who":"player","as":"c2","options":["white","red","blue"],"offer":{"white":"white > 0","red":"red > 0","blue":"blue > 0"},"when":"due > 0"},
-      {"do":"add","property":"white","value":-1,"when":"c2 == 'white'"},
-      {"do":"add","property":"game.bagWhite","value":1,"when":"c2 == 'white'"},
-      {"do":"add","property":"red","value":-1,"when":"c2 == 'red'"},
-      {"do":"add","property":"game.bagRed","value":1,"when":"c2 == 'red'"},
-      {"do":"add","property":"blue","value":-1,"when":"c2 == 'blue'"},
-      {"do":"add","property":"game.bagBlue","value":1,"when":"c2 == 'blue'"},
-      {"do":"set","as":"due","value":"due - if(c2 == 'white', 1, if(c2 == 'red', 2, if(c2 == 'blue', 3, 0)))"},
-      {"do":"set","as":"c3","value":"''"},
-      {"do":"ask","who":"player","as":"c3","options":["white","red","blue"],"offer":{"white":"white > 0","red":"red > 0","blue":"blue > 0"},"when":"due > 0"},
-      {"do":"add","property":"white","value":-1,"when":"c3 == 'white'"},
-      {"do":"add","property":"game.bagWhite","value":1,"when":"c3 == 'white'"},
-      {"do":"add","property":"red","value":-1,"when":"c3 == 'red'"},
-      {"do":"add","property":"game.bagRed","value":1,"when":"c3 == 'red'"},
-      {"do":"add","property":"blue","value":-1,"when":"c3 == 'blue'"},
-      {"do":"add","property":"game.bagBlue","value":1,"when":"c3 == 'blue'"},
-      {"do":"set","as":"due","value":"due - if(c3 == 'white', 1, if(c3 == 'red', 2, if(c3 == 'blue', 3, 0)))"}
+      {"do":"apply","effect":"pay-second","with":{"owed":"due"},"when":"due > 0"}
     ],
     "session-draw": [{"do":"apply","effect":"draw-chip"},{"do":"apply","effect":"draw-chip"},{"do":"apply","effect":"draw-chip"}],
     "draw-chip": [
@@ -748,7 +792,7 @@
       {"do":"set","property":"allInBlue","value":0,"when":"allInBlue > 0"}
     ],
     "attack": [
-      {"do":"set","as":"net","value":"plunders + if(called, 1, 0) - perils - if(has(surging), 0, count(wounds, 'attribute', attackAttribute))"},
+      {"do":"set","as":"net","value":"plunders + if(called, 1, 0) - perils - if(has(surging) or has(stillsalt), 0, count(wounds, 'attribute', attackAttribute))"},
       {"do":"set","as":"net","value":"net + if(has(target, prone), if(weapon.skill == 'Melee', 1, -1), 0) + if(has(hidden), 1, 0) - if(has(blinded), 1, 0) + if(has(target, quarry) and signature == 'quarry', 1, 0)"},
       {"do":"set","as":"die","value":"if(abs(net) == 1, 'd4', if(abs(net) == 2, 'd6', 'd8'))"},
       {"do":"roll","check":"attack","as":"r","by":"player"},
@@ -779,8 +823,10 @@
       {"do":"set","as":"weaponDie","value":"if(ally, damageDice, if(steps == 0, base, lookup(die-ladder, base, if(steps == 1, 'one', 'two'))))"},
       {"do":"set","as":"explodes","value":"exploding or has(combo-exploding) or has(combo-chaos) or has(mythic-explodes) or bet == 'white'"},
       {"do":"set","as":"hearts","value":"if(has(combo-hearts-a), 4, if(has(combo-hearts-k), 3, if(has(combo-hearts-q), 2, if(has(combo-hearts-j), 1, 0))))"},
+      {"do":"set","as":"twin","value":"count(talents, 'twin-fang') > 0 and weapon.lightWeapon"},
       {"do":"roll","dice":"weaponDie","as":"first","explode":"explodes","by":"player","when":"hit"},
-      {"do":"set","as":"dealt","value":"first + if(ally, damageBonus, attackValue + weapon.damageAdjust)","when":"hit"},
+      {"do":"roll","dice":"weaponDie","as":"second","explode":"explodes","by":"player","when":"hit and twin"},
+      {"do":"set","as":"dealt","value":"if(twin, max(first, second), first) + if(ally, damageBonus, attackValue + weapon.damageAdjust)","when":"hit"},
       {"do":"roll","dice":"weaponDie","as":"extra","explode":"explodes","by":"player","when":"strong and not ally"},
       {"do":"set","as":"dealt","value":"dealt + extra","when":"strong and not ally"},
       {"do":"roll","dice":"weaponDie","as":"heart1","explode":"explodes","by":"player","when":"hit and hearts >= 1"},
@@ -797,12 +843,17 @@
       {"do":"set","as":"dealt","value":"dealt + sixes","when":"hit and not glancing and bonusDice > 0"},
       {"do":"roll","dice":"d4","as":"fire","explode":"explodes","by":"player","when":"hit and not glancing and searing and weapon.skill == 'Melee'"},
       {"do":"set","as":"dealt","value":"dealt + fire","when":"hit and not glancing and searing and weapon.skill == 'Melee'"},
+      {"do":"roll","dice":"d4","as":"sulfurFire","explode":"explodes","by":"player","when":"hit and not glancing and has(sulfur)"},
+      {"do":"set","as":"dealt","value":"dealt + sulfurFire","when":"hit and not glancing and has(sulfur)"},
       {"do":"set","as":"dealt","value":"dealt * doubled","when":"doubled > 1"},
       {"do":"set","as":"staked","value":"allInWhite + allInRed + allInBlue"},
       {"do":"roll","dice":"weaponDie","as":"allDice","explode":"true","times":"staked","by":"player","when":"hit and staked > 0"},
       {"do":"set","as":"dealt","value":"dealt + allDice","when":"hit and staked > 0"},
       {"do":"set","as":"dealt","value":"max(0, floor(dealt / 2))","when":"glancing"},
       {"do":"set","as":"dealt","value":"max(0, dealt)"},
+      {"do":"set","as":"shot","value":"''"},
+      {"do":"ask","who":"player","as":"shot","options":["disarm","prone","blind"],"when":"has(called-shot) and hit and not glancing"},
+      {"do":"set","as":"dealt","value":"floor(dealt / 2)","when":"shot != ''"},
       {"do":"note","text":"Critical hit: {dealt} damage.","when":"doubled > 1"},
       {"do":"note","text":"Strong success: {dealt} damage.","when":"strong and doubled == 1"},
       {"do":"note","text":"Hit: {dealt} damage.","when":"hit and not strong and not glancing and doubled == 1"},
@@ -812,6 +863,11 @@
       {"do":"set","as":"dealt","value":"floor(dealt / 2)","when":"target.fogBodied and not has(sparked)"},
       {"do":"apply","effect":"harm","target":"target","amount":"dealt","when":"hit and not target.swarm"},
       {"do":"apply","effect":"harm","target":"target","amount":"if(dealt >= 1, 1, 0) + if(strong, 1, 0)","when":"hit and target.swarm"},
+      {"do":"apply","effect":"called","with":{"shot":"shot"},"when":"shot != ''"},
+      {"do":"remove","condition":"called-shot","when":"has(called-shot)"},
+      {"do":"apply","condition":"pinned","target":"target","until":"start-of-turn","when":"hit and not glancing and count(talents, 'pinning-shot') > 0"},
+      {"do":"set","property":"struck","value":"if(hit and not glancing, if(strong, 'strong', 'hit'), '')"},
+      {"do":"set","property":"struckFoe","value":"if(hit and not glancing, target, '')"},
       {"do":"apply","effect":"all-in-won","when":"hit and staked > 0"},
       {"do":"apply","effect":"all-in-lost","when":"not hit and staked > 0"},
       {"do":"apply","effect":"settle","with":{"won":"hit","ride":"strong"},"when":"bet != ''"},
@@ -838,7 +894,7 @@
       {"do":"set","property":"pressed","value":true,"when":"miss == 'blue'"}
     ],
     "dodge": [
-      {"do":"set","as":"net","value":"plunders + if(called, 1, 0) - perils - if(has(surging), 0, count(wounds, 'attribute', 'grace')) - if(has(stunned), 1, 0) - if(has(blinded), 1, 0) + if(has(actor, shaken), 1, 0)"},
+      {"do":"set","as":"net","value":"plunders + if(called, 1, 0) - perils - if(has(surging) or has(stillsalt), 0, count(wounds, 'attribute', 'grace')) - if(has(stunned), 1, 0) - if(has(blinded), 1, 0) + foePeril"},
       {"do":"set","as":"net","value":"net + if(bet == 'white', 1, 0)"},
       {"do":"set","as":"die","value":"if(abs(net) == 1, 'd4', if(abs(net) == 2, 'd6', 'd8'))"},
       {"do":"set","as":"gm","value":"game.gmStyle == 'dice'"},
@@ -872,6 +928,10 @@
       {"do":"set","as":"dealt","value":"dealt * if(actor.redGambled and not glancing, if(critical, 3, 2), if(critical, 2, 1))","when":"hit"},
       {"do":"set","as":"dealt","value":"floor(dealt / 2)","when":"glancing"},
       {"do":"set","as":"dealt","value":"floor(dealt / 2)","when":"emberkin and actor.cold"},
+      {"do":"set","as":"rolls","value":"hit and dealt > 0 and might > 0 and not rolledWithIt and count(talents, 'rolling-with-it') > 0"},
+      {"do":"note","text":"Rolling with It: {min(might, dealt)} less damage.","when":"rolls"},
+      {"do":"set","as":"dealt","value":"max(0, dealt - might)","when":"rolls"},
+      {"do":"set","property":"rolledWithIt","value":true,"when":"rolls"},
       {"do":"apply","effect":"damage","amount":"dealt","when":"hit"},
       {"do":"add","property":"game.bagWhite","value":-1,"when":"actor.dreadGambled and strongFoe and not actor.redGambled"},
       {"do":"add","property":"game.potWhite","value":1,"when":"actor.dreadGambled and strongFoe and not actor.redGambled"},
@@ -890,6 +950,7 @@
       {"do":"apply","effect":"stoke","with":{"want":"'white'"},"when":"dodged and clear"},
       {"do":"remove","condition":"ember-shield"},
       {"do":"remove","target":"actor","condition":"shaken","when":"has(actor, shaken)"},
+      {"do":"remove","target":"actor","condition":"mocked","when":"has(actor, mocked)"},
       {"do":"set","property":"plunders","value":0,"when":"plunders > 0"},
       {"do":"set","property":"perils","value":0,"when":"perils > 0"},
       {"do":"set","property":"called","value":false,"when":"called"},
@@ -897,7 +958,7 @@
       {"do":"remove","condition":"joker-peril"}
     ],
     "will": [
-      {"do":"set","as":"net","value":"plunders + if(called, 1, 0) - perils - if(has(surging), 0, count(wounds, 'attribute', 'spirit')) - oathbreaks"},
+      {"do":"set","as":"net","value":"plunders + if(called, 1, 0) - perils - if(has(surging) or has(stillsalt), 0, count(wounds, 'attribute', 'spirit')) - oathbreaks"},
       {"do":"set","as":"net","value":"net + if(bet == 'white', 1, 0)"},
       {"do":"set","as":"die","value":"if(abs(net) == 1, 'd4', if(abs(net) == 2, 'd6', 'd8'))"},
       {"do":"set","as":"gm","value":"game.gmStyle == 'dice'"},
@@ -907,7 +968,7 @@
       {"do":"roll","dice":"die","as":"swing","look":"if(net > 0, 'plunder', 'peril')","by":"gm","when":"net != 0 and gm"},
       {"do":"set","as":"natural","value":"if(gm, 21 - r.natural, r.natural)"},
       {"do":"set","as":"margin","value":"if(gm, 0 - r.margin - 1, r.margin) + if(net == 0, 0, if(net > 0, swing, -swing))"},
-      {"do":"apply","condition":"frightened","when":"natural == 1 or (natural != 20 and margin < -3)"},
+      {"do":"apply","condition":"frightened","when":"not has(hushstone) and (natural == 1 or (natural != 20 and margin < -3))"},
       {"do":"apply","effect":"settle","with":{"won":"natural == 20 or (natural != 1 and margin >= -3)","ride":"natural == 20 or margin >= 5"},"when":"bet != ''"},
       {"do":"set","property":"plunders","value":0,"when":"plunders > 0"},
       {"do":"set","property":"perils","value":0,"when":"perils > 0"},
@@ -916,7 +977,7 @@
       {"do":"remove","condition":"joker-peril"}
     ],
     "save": [
-      {"do":"set","as":"net","value":"plunders + if(called, 1, 0) - perils - if(has(surging), 0, count(wounds, 'attribute', 'grace')) - if(has(stunned), 1, 0) - if(has(blinded), 1, 0)"},
+      {"do":"set","as":"net","value":"plunders + if(called, 1, 0) - perils - if(has(surging) or has(stillsalt), 0, count(wounds, 'attribute', 'grace')) - if(has(stunned), 1, 0) - if(has(blinded), 1, 0)"},
       {"do":"set","as":"net","value":"net + if(bet == 'white', 1, 0)"},
       {"do":"set","as":"die","value":"if(abs(net) == 1, 'd4', if(abs(net) == 2, 'd6', 'd8'))"},
       {"do":"roll","check":"save","as":"r","by":"player"},
@@ -931,7 +992,8 @@
       {"do":"remove","condition":"joker-peril"}
     ],
     "test": [
-      {"do":"set","as":"net","value":"plunders + if(called, 1, 0) + if(bet == 'white', 1, 0) - perils - if(has(surging), 0, count(wounds, 'attribute', attribute)) - if(attribute == 'spirit', oathbreaks, 0)"},
+      {"do":"set","as":"net","value":"plunders + if(called, 1, 0) + if(bet == 'white', 1, 0) - perils - if(has(surging) or has(stillsalt), 0, count(wounds, 'attribute', attribute)) - if(attribute == 'spirit', oathbreaks, 0)"},
+      {"do":"set","as":"net","value":"net + 1","when":"attribute == 'wits' and has(wakeglass)"},
       {"do":"set","as":"die","value":"if(abs(net) == 1, 'd4', if(abs(net) == 2, 'd6', 'd8'))"},
       {"do":"roll","check":"test","as":"r","by":"player"},
       {"do":"roll","dice":"die","as":"swing","look":"if(net > 0, 'plunder', 'peril')","by":"player","when":"net != 0"},
@@ -971,7 +1033,7 @@
     ],
     "down": [{"do":"apply","condition":"down","when":"not has(down)"}],
     "death-roll": [
-      {"do":"set","as":"net","value":"plunders - perils - if(has(surging), 0, count(wounds, 'attribute', 'spirit')) - oathbreaks"},
+      {"do":"set","as":"net","value":"plunders - perils - if(has(surging) or has(stillsalt), 0, count(wounds, 'attribute', 'spirit')) - oathbreaks"},
       {"do":"set","as":"net","value":"net + if(bet == 'white', 1, 0)"},
       {"do":"set","as":"die","value":"if(abs(net) == 1, 'd4', if(abs(net) == 2, 'd6', 'd8'))"},
       {"do":"roll","check":"death","as":"r","by":"player"},
@@ -1004,6 +1066,7 @@
       {"do":"remove","property":"wounds","row":{"attribute":"which"},"when":"which != ''"}
     ],
     "turn-start": [
+      {"do":"set","property":"struckFoe","value":"''","when":"struckFoe != ''"},
       {"do":"set","property":"actions","value":"if(has(stunned) or has(pocketed), if(has(pocketed), 1, 0), if(has(last-stand), 3, swings))"},
       {"do":"set","property":"fast","value":"if(has(stunned), 0, 1)"},
       {"do":"set","property":"moves","value":1},
@@ -1141,7 +1204,7 @@
       {"do":"note","text":"Bind: make a Spark Test against the Resolve of a foe in Near. On a hit it is Grabbed in threads (escape DC 10 + your Grace + stage). You take a Peril from Numbness."}
     ],
     "bind-the-ember": [
-      {"do":"set","as":"net","value":"plunders + if(called, 1, 0) - perils - if(has(surging), 0, count(wounds, 'attribute', 'grace')) - 1 - if(has(countered), 1, 0)"},
+      {"do":"set","as":"net","value":"plunders + if(called, 1, 0) - perils - if(has(surging) or has(stillsalt), 0, count(wounds, 'attribute', 'grace')) - 1 - if(has(countered), 1, 0)"},
       {"do":"set","as":"die","value":"if(abs(net) == 1, 'd4', if(abs(net) == 2, 'd6', 'd8'))"},
       {"do":"roll","check":"threadweave","as":"r","by":"player"},
       {"do":"set","property":"called","value":false,"when":"called"},
@@ -1174,18 +1237,161 @@
       {"do":"set","property":"grit","value":"floor(maxGrit / 2)","when":"choice == 'rise'"},
       {"do":"add","property":"game.gmMythic","value":-1,"when":"choice == 'rise'"},
       {"do":"add","property":"game.mythicOut","value":-1,"when":"choice == 'rise'"}
+    ],
+    "called": [
+      {"do":"apply","condition":"prone","target":"target","when":"shot == 'prone'"},
+      {"do":"apply","condition":"blinded","target":"target","until":"end-of-turn","when":"shot == 'blind'"},
+      {"do":"note","text":"Called Shot: the target drops what it holds. The GM says what it can still do.","when":"shot == 'disarm'"}
+    ],
+    "beset": [
+      {"do":"add","property":"plunders","value":"foePeril","when":"foePeril > 0"},
+      {"do":"remove","target":"actor","condition":"shaken"},
+      {"do":"remove","target":"actor","condition":"mocked"}
+    ],
+    "end-mineral": [
+      {"do":"ask","who":"player","as":"ended","options":["sulfur","slate","cinnabar","rootstone","wakeglass","hushstone","stillsalt"],"offer":{"sulfur":"has(sulfur)","slate":"has(slate)","cinnabar":"has(cinnabar)","rootstone":"has(rootstone)","wakeglass":"has(wakeglass)","hushstone":"has(hushstone)","stillsalt":"has(stillsalt)"}},
+      {"do":"remove","condition":"sulfur","when":"ended == 'sulfur'"},
+      {"do":"remove","condition":"slate","when":"ended == 'slate'"},
+      {"do":"remove","condition":"cinnabar","when":"ended == 'cinnabar'"},
+      {"do":"remove","condition":"rootstone","when":"ended == 'rootstone'"},
+      {"do":"remove","condition":"wakeglass","when":"ended == 'wakeglass'"},
+      {"do":"remove","condition":"hushstone","when":"ended == 'hushstone'"},
+      {"do":"remove","condition":"stillsalt","when":"ended == 'stillsalt'"}
+    ],
+    "swallow": [
+      {"do":"roll","dice":"1d8","as":"got","by":"player","when":"mineral == 'marrowsalt'"},
+      {"do":"apply","effect":"heal","amount":"max(0, got + might)","when":"mineral == 'marrowsalt'"},
+      {"do":"remove","condition":"slate","when":"mineral == 'sulfur'"},
+      {"do":"remove","condition":"sulfur","when":"mineral == 'slate'"},
+      {"do":"remove","condition":"rootstone","when":"mineral == 'cinnabar'"},
+      {"do":"remove","condition":"cinnabar","when":"mineral == 'rootstone'"},
+      {"do":"remove","condition":"hushstone","when":"mineral == 'wakeglass'"},
+      {"do":"remove","condition":"wakeglass","when":"mineral == 'hushstone'"},
+      {"do":"apply","effect":"end-mineral","when":"mineral != 'marrowsalt' and mineralsHeld >= if(count(talents, 'twin-draught') > 0, 2, 1)"},
+      {"do":"apply","condition":"sulfur","when":"mineral == 'sulfur'"},
+      {"do":"apply","condition":"slate","when":"mineral == 'slate'"},
+      {"do":"apply","condition":"cinnabar","when":"mineral == 'cinnabar'"},
+      {"do":"apply","condition":"rootstone","when":"mineral == 'rootstone'"},
+      {"do":"apply","condition":"wakeglass","when":"mineral == 'wakeglass'"},
+      {"do":"apply","condition":"hushstone","when":"mineral == 'hushstone'"},
+      {"do":"apply","condition":"stillsalt","when":"mineral == 'stillsalt'"},
+      {"do":"remove","condition":"prone","when":"mineral == 'rootstone'"},
+      {"do":"remove","condition":"grabbed","when":"mineral == 'rootstone'"},
+      {"do":"remove","condition":"frightened","when":"mineral == 'hushstone'"}
+    ],
+    "sanctuary": [
+      {"do":"apply","condition":"sanctuary","until":"start-of-turn"},
+      {"do":"note","text":"Sanctuary: foes in your zone take a Peril on their attacks until your next turn. If one comes in or leaves, the GM changes its holy ground by hand."}
+    ],
+    "ember-bolt-hit": [
+      {"do":"apply","effect":"cast","with":{"cost":0,"dc":"target.defense"}},
+      {"do":"apply","effect":"spell-damage","with":{"spellDice":"'1d10'","times":"result * 1"},"when":"result > 0"}
+    ],
+    "binding-glyph-hit": [
+      {"do":"apply","effect":"cast","with":{"cost":1,"dc":"if(target.resolve > 0, target.resolve, target.defense)"}},
+      {"do":"apply","condition":"rooted","target":"target","when":"result > 0"}
+    ],
+    "mindspike-hit": [
+      {"do":"apply","effect":"cast","with":{"cost":1,"dc":"if(target.resolve > 0, target.resolve, target.defense)"}},
+      {"do":"apply","effect":"spell-damage","with":{"spellDice":"'2d6'","times":"result * 1"},"when":"result > 0"},
+      {"do":"apply","condition":"shaken","target":"target","when":"result > 0"}
+    ],
+    "volley-roll": [
+      {"do":"set","property":"volleyNet","value":"plunders + if(called, 1, 0) - perils - if(has(surging) or has(stillsalt), 0, count(wounds, 'attribute', attackAttribute)) + if(has(hidden), 1, 0) - if(has(blinded), 1, 0)"},
+      {"do":"set","as":"die","value":"if(abs(volleyNet) == 1, 'd4', if(abs(volleyNet) == 2, 'd6', 'd8'))"},
+      {"do":"roll","check":"volley","as":"r","by":"player"},
+      {"do":"roll","dice":"die","as":"swing","look":"if(volleyNet > 0, 'plunder', 'peril')","by":"player","when":"volleyNet != 0"},
+      {"do":"set","as":"again","value":"'keep'"},
+      {"do":"ask","who":"player","as":"again","options":["keep","reroll"],"when":"has(combo-reroll)"},
+      {"do":"roll","check":"volley","as":"r2","by":"player","when":"again == 'reroll'"},
+      {"do":"set","property":"volleyNatural","value":"if(again == 'reroll', r2.natural, r.natural)"},
+      {"do":"set","property":"volleyRoll","value":"if(again == 'reroll', r2.margin, r.margin)"},
+      {"do":"set","property":"volleySwing","value":"if(volleyNet == 0, 0, if(volleyNet > 0, swing, -swing))"},
+      {"do":"set","property":"volleyCritical","value":"volleyNatural >= critFrom or has(combo-natural) or has(legend)"},
+      {"do":"set","property":"struck","value":"''"},
+      {"do":"set","property":"struckFoe","value":"''"},
+      {"do":"set","property":"volleyHearts","value":"if(has(combo-hearts-a), 4, if(has(combo-hearts-k), 3, if(has(combo-hearts-q), 2, if(has(combo-hearts-j), 1, 0))))"}
+    ],
+    "volley-own": [
+      {"do":"set","as":"die","value":"if(abs(net) == 1, 'd4', if(abs(net) == 2, 'd6', 'd8'))"},
+      {"do":"roll","dice":"die","as":"swing","look":"if(net > 0, 'plunder', 'peril')","by":"player","when":"net != 0"},
+      {"do":"set","property":"volleyOwn","value":"if(net == 0, 0, if(net > 0, swing, -swing))"}
+    ],
+    "volley-each": [
+      {"do":"set","as":"net","value":"volleyNet + if(has(target, prone), if(weapon.skill == 'Melee', 1, -1), 0) + if(has(target, quarry) and signature == 'quarry', 1, 0)"},
+      {"do":"apply","effect":"volley-own","with":{"net":"net"},"when":"net != volleyNet"},
+      {"do":"set","as":"margin","value":"volleyRoll - target.defense + if(net == volleyNet, volleySwing, volleyOwn)"},
+      {"do":"set","as":"hit","value":"volleyCritical or (volleyNatural != 1 and margin >= -3)"},
+      {"do":"set","as":"strong","value":"volleyCritical or (hit and margin >= 5)"},
+      {"do":"set","as":"glancing","value":"hit and not volleyCritical and margin < 0 and not has(combo-no-glance)"},
+      {"do":"set","as":"clean","value":"'keep'"},
+      {"do":"ask","who":"player","as":"clean","options":["keep","clean"],"when":"glancing and heat >= 2"},
+      {"do":"apply","effect":"pay","with":{"owed":2},"when":"clean == 'clean'"},
+      {"do":"set","as":"glancing","value":"glancing and clean != 'clean'"},
+      {"do":"roll","dice":"heldDie","as":"dice","explode":"exploding or has(combo-exploding) or has(combo-chaos) or has(mythic-explodes) or bet == 'white'","times":"1 + if(strong, 1, 0) + extraDice + volleyHearts","by":"player","when":"hit"},
+      {"do":"roll","dice":"d6","as":"sixes","times":"bonusDice","by":"player","when":"hit and not glancing and bonusDice > 0"},
+      {"do":"set","as":"dealt","value":"if(hit, max(0, dice + attackValue + weapon.damageAdjust + if(not glancing and bonusDice > 0, sixes, 0)) * if(bet == 'red' and not glancing, if(volleyCritical, 3, 2), if(volleyCritical, 2, 1)), 0)"},
+      {"do":"set","as":"dealt","value":"floor(dealt / if(glancing, 2, 1) / if(target.fogBodied, 2, 1))"},
+      {"do":"note","text":"Volley: {if(volleyCritical, 'critical hit', if(strong, 'strong success', if(glancing, 'glancing hit', if(hit, 'hit', 'miss'))))}, {dealt} damage."},
+      {"do":"apply","effect":"volley-hit","with":{"dealt":"dealt","strong":"strong","clear":"not glancing"},"when":"hit"}
+    ],
+    "volley-hit": [
+      {"do":"apply","effect":"harm","target":"target","amount":"if(target.swarm, if(dealt >= 1, 1, 0) + if(strong, 1, 0), dealt)"},
+      {"do":"apply","condition":"pinned","target":"target","until":"start-of-turn","when":"clear and count(talents, 'pinning-shot') > 0"},
+      {"do":"set","property":"struck","value":"if(strong, 'strong', 'hit')","when":"struck != 'strong'"}
+    ],
+    "volley-end": [
+      {"do":"apply","effect":"settle","with":{"won":"struck != ''","ride":"struck == 'strong'"},"when":"bet != ''"},
+      {"do":"apply","effect":"stoke","with":{"want":"'white'"},"when":"struck == 'strong'"},
+      {"do":"apply","effect":"gain-dread","with":{"want":"'white'"},"when":"volleyNatural == 1"},
+      {"do":"set","property":"extraDice","value":0,"when":"extraDice > 0"},
+      {"do":"set","property":"bonusDice","value":0,"when":"bonusDice > 0"},
+      {"do":"set","property":"critFrom","value":20,"when":"critFrom < 20"},
+      {"do":"remove","condition":"hidden"},
+      {"do":"remove","condition":"mythic-explodes"},
+      {"do":"remove","condition":"legend"},
+      {"do":"set","property":"plunders","value":0,"when":"plunders > 0"},
+      {"do":"set","property":"perils","value":0,"when":"perils > 0"},
+      {"do":"set","property":"called","value":false,"when":"called"},
+      {"do":"remove","condition":"joker-plunder"},
+      {"do":"remove","condition":"joker-peril"}
+    ],
+    "pay-second": [
+      {"do":"set","as":"due","value":"owed"},
+      {"do":"set","as":"c2","value":"''"},
+      {"do":"ask","who":"player","as":"c2","options":["white","red","blue"],"offer":{"white":"white > 0","red":"red > 0","blue":"blue > 0"},"when":"due > 0"},
+      {"do":"add","property":"white","value":-1,"when":"c2 == 'white'"},
+      {"do":"add","property":"game.bagWhite","value":1,"when":"c2 == 'white'"},
+      {"do":"add","property":"red","value":-1,"when":"c2 == 'red'"},
+      {"do":"add","property":"game.bagRed","value":1,"when":"c2 == 'red'"},
+      {"do":"add","property":"blue","value":-1,"when":"c2 == 'blue'"},
+      {"do":"add","property":"game.bagBlue","value":1,"when":"c2 == 'blue'"},
+      {"do":"set","as":"due","value":"due - if(c2 == 'white', 1, if(c2 == 'red', 2, if(c2 == 'blue', 3, 0)))"},
+      {"do":"apply","effect":"pay-third","with":{"owed":"due"},"when":"due > 0"}
+    ],
+    "pay-third": [
+      {"do":"set","as":"due","value":"owed"},
+      {"do":"set","as":"c3","value":"''"},
+      {"do":"ask","who":"player","as":"c3","options":["white","red","blue"],"offer":{"white":"white > 0","red":"red > 0","blue":"blue > 0"},"when":"due > 0"},
+      {"do":"add","property":"white","value":-1,"when":"c3 == 'white'"},
+      {"do":"add","property":"game.bagWhite","value":1,"when":"c3 == 'white'"},
+      {"do":"add","property":"red","value":-1,"when":"c3 == 'red'"},
+      {"do":"add","property":"game.bagRed","value":1,"when":"c3 == 'red'"},
+      {"do":"add","property":"blue","value":-1,"when":"c3 == 'blue'"},
+      {"do":"add","property":"game.bagBlue","value":1,"when":"c3 == 'blue'"}
     ]
   },
   "handlers": [
     {"on":"changed:wounds","when":"count(wounds) >= woundSlots","apply":"down"},
     {"on":"changed:grit","when":"side == 'characters' and grit > 0 and has(down)","apply":"up-again"},
-    {"on":"changed:grit","when":"side == 'foes' and maxGrit > 0 and grit > 0 and grit * 2 <= maxGrit and phase == 1","apply":"phase"},
+    {"on":"changed:grit","when":"side == 'foes' and trick == 'pockets' and maxGrit > 0 and grit > 0 and grit * 2 <= maxGrit and phase == 1","apply":"phase"},
     {"on":"start-of-turn","when":"side == 'characters'","apply":"turn-start"},
     {"on":"start-of-turn","when":"side == 'foes'","apply":"foe-turn-start"},
-    {"on":"start-of-bonus","apply":[{"do":"set","property":"actions","value":1}]},
-    {"on":"start-of-round","when":"side == 'characters'","apply":[{"do":"set","property":"reactions","value":1}]},
+    {"on":"start-of-bonus","apply":[{"do":"set","property":"actions","value":"if(has(stunned), 0, 1)"}]},
+    {"on":"start-of-round","when":"side == 'characters'","apply":[{"do":"set","property":"reactions","value":1},{"do":"set","property":"rolledWithIt","value":false}]},
     {"on":"end-of-turn","when":"side == 'characters' and has(last-stand)","apply":"last-stand-over"},
-    {"on":"changed:grit","when":"side == 'foes' and boss and grit <= 0 and game.gmMythic > 0","apply":"not-yet"}
+    {"on":"changed:grit","when":"side == 'foes' and boss and grit <= 0 and game.gmMythic > 0","apply":"not-yet"},
+    {"on":"end-of-turn","when":"side == 'characters' and (struckFoe != '' or lastSpell != '')","apply":[{"do":"set","property":"struckFoe","value":"''"},{"do":"set","property":"lastSpell","value":"''"}]}
   ],
   "actions": {
     "attack": {
@@ -1230,9 +1436,12 @@
     },
     "move": {
       "grantedBy": "basic",
-      "when": "canAct and not has(rooted) and not has(grabbed) and not has(prone)",
+      "when": "canAct and not has(rooted) and not has(pinned) and (has(rootstone) or (not has(grabbed) and not has(prone)))",
       "cost": {"pay":{"moves":1}},
-      "steps": [{"do":"note","text":"Move up to your Speed."}]
+      "steps": [
+        {"do":"note","text":"Move up to your Speed."},
+        {"do":"note","text":"Cinnabar: this Move covers 1 extra zone.","when":"has(cinnabar)"}
+      ]
     },
     "stand-up": {
       "grantedBy": "basic",
@@ -1619,8 +1828,9 @@
       "cost": {"pay":{"actions":1}},
       "steps": [
         {"do":"apply","effect":"spend-ember","with":{"cost":0}},
-        {"do":"apply","effect":"cast","with":{"cost":0,"dc":"target.defense"}},
-        {"do":"apply","effect":"spell-damage","with":{"spellDice":"'1d10'","times":"result * 1"},"when":"result > 0"}
+        {"do":"apply","effect":"ember-bolt-hit"},
+        {"do":"set","property":"lastSpell","value":"'ember-bolt'"},
+        {"do":"set","property":"lastSpellOn","value":"target"}
       ]
     },
     "shatter": {
@@ -1638,8 +1848,9 @@
       "cost": {"pay":{"actions":1}},
       "steps": [
         {"do":"apply","effect":"spend-ember","with":{"cost":1}},
-        {"do":"apply","effect":"cast","with":{"cost":1,"dc":"if(target.resolve > 0, target.resolve, target.defense)"}},
-        {"do":"apply","condition":"rooted","target":"target","when":"result > 0"}
+        {"do":"apply","effect":"binding-glyph-hit"},
+        {"do":"set","property":"lastSpell","value":"'binding-glyph'"},
+        {"do":"set","property":"lastSpellOn","value":"target"}
       ]
     },
     "blink": {
@@ -1676,9 +1887,9 @@
       "cost": {"pay":{"actions":1}},
       "steps": [
         {"do":"apply","effect":"spend-ember","with":{"cost":1}},
-        {"do":"apply","effect":"cast","with":{"cost":1,"dc":"if(target.resolve > 0, target.resolve, target.defense)"}},
-        {"do":"apply","effect":"spell-damage","with":{"spellDice":"'2d6'","times":"result * 1"},"when":"result > 0"},
-        {"do":"apply","condition":"shaken","target":"target","when":"result > 0"}
+        {"do":"apply","effect":"mindspike-hit"},
+        {"do":"set","property":"lastSpell","value":"'mindspike'"},
+        {"do":"set","property":"lastSpellOn","value":"target"}
       ]
     },
     "kindle": {
@@ -1797,7 +2008,9 @@
       "when": "self.side == 'characters' and count(talents, 'taunt') > 0 and target.side == 'foes' and canAct",
       "cost": {"pay":{"actions":1,"ember":1}},
       "steps": [
-        {"do":"note","text":"Taunt (Anchor): One foe must target you on its next turn or take a Peril on every attack."}
+        {"do":"set","target":"target","property":"taunter","value":"self"},
+        {"do":"apply","condition":"taunted","target":"target","until":"end-of-turn"},
+        {"do":"note","text":"Taunt: until the end of its next turn, the foe takes a Peril on every attack that isn't against you."}
       ]
     },
     "shield-wall": {
@@ -1850,9 +2063,7 @@
       "grantedBy": {"talent":"Twin Fang"},
       "timing": "any-time",
       "when": "self.side == 'characters' and count(talents, 'twin-fang') > 0 and canAct",
-      "steps": [
-        {"do":"note","text":"Twin Fang (Reachblade): Fight with two light weapons and roll both damage dice, keep the higher."}
-      ]
+      "steps": [{"do":"note","text":"Twin Fang (Reachblade): Fight with two light weapons and roll both damage dice, keep the higher. The app does this for you with a light weapon in hand."}]
     },
     "blooded": {
       "grantedBy": {"talent":"Blooded"},
@@ -1902,11 +2113,17 @@
       ]
     },
     "twinned": {
+      "traits": ["spell"],
       "grantedBy": {"talent":"Twinned"},
       "timing": "any-time",
-      "when": "self.side == 'characters' and count(talents, 'twinned') > 0 and canAct",
+      "when": "self.side == 'characters' and count(talents, 'twinned') > 0 and target.side == 'foes' and lastSpell != '' and lastSpellOn != target and canAct",
       "cost": {"pay":{"ember":1}},
-      "steps": [{"do":"note","text":"Twinned (Rifter): Single-target spells can hit two targets."}]
+      "steps": [
+        {"do":"apply","effect":"ember-bolt-hit","when":"lastSpell == 'ember-bolt'"},
+        {"do":"apply","effect":"binding-glyph-hit","when":"lastSpell == 'binding-glyph'"},
+        {"do":"apply","effect":"mindspike-hit","when":"lastSpell == 'mindspike'"},
+        {"do":"set","property":"lastSpell","value":"''"}
+      ]
     },
     "quiet-casting": {
       "grantedBy": {"talent":"Quiet Casting"},
@@ -1924,17 +2141,14 @@
       "grantedBy": {"talent":"Familiar"},
       "timing": "any-time",
       "when": "self.side == 'characters' and count(talents, 'familiar') > 0 and canAct",
-      "steps": [
-        {"do":"note","text":"Familiar (Rifter): A small ember-spirit scouts, carries, and can deliver touch spells."}
-      ]
+      "steps": [{"do":"note","text":"Familiar (Rifter): A small ember-spirit scouts, carries, and can deliver touch spells. Nothing in a fight changes by itself: the GM says what it finds or brings."}]
     },
     "sanctuary": {
       "grantedBy": {"talent":"Sanctuary"},
-      "when": "self.side == 'characters' and count(talents, 'sanctuary') > 0 and canAct",
+      "when": "self.side == 'characters' and count(talents, 'sanctuary') > 0 and target.side == 'foes' and canAct",
       "cost": {"pay":{"actions":1,"ember":2}},
-      "steps": [
-        {"do":"note","text":"Sanctuary (Flamekeeper): Your zone becomes holy ground. Foes there take a Peril until your next turn."}
-      ]
+      "many": {"before":"sanctuary"},
+      "steps": [{"do":"apply","condition":"holy-ground","target":"target"}]
     },
     "stitch-the-soul": {
       "grantedBy": {"talent":"Stitch the Soul"},
@@ -1972,10 +2186,12 @@
       "steps": [{"do":"note","text":"Shared Burden (Flamekeeper): When you heal someone, you also heal half that amount."}]
     },
     "volley": {
+      "traits": ["attack"],
       "grantedBy": {"talent":"Volley"},
-      "when": "self.side == 'characters' and count(talents, 'volley') > 0 and canAct",
+      "when": "self.side == 'characters' and count(talents, 'volley') > 0 and target.side == 'foes' and canAct",
       "cost": {"pay":{"actions":1,"ember":1}},
-      "steps": [{"do":"note","text":"Volley (Driftchaser): Attack every foe in one zone with a single roll."}]
+      "many": {"before":"volley-roll","then":"volley-end"},
+      "effect": "volley-each"
     },
     "trapper": {
       "grantedBy": {"talent":"Trapper"},
@@ -2001,9 +2217,7 @@
       "grantedBy": {"talent":"Pinning Shot"},
       "timing": "any-time",
       "when": "self.side == 'characters' and count(talents, 'pinning-shot') > 0 and canAct",
-      "steps": [
-        {"do":"note","text":"Pinning Shot (Driftchaser): When you hit, the target's Speed drops to 0 until its next turn."}
-      ]
+      "steps": [{"do":"note","text":"Pinning Shot (Driftchaser): When you hit, the foe's Speed drops to 0 until its next turn. The app does this for you."}]
     },
     "dead-reckoning": {
       "grantedBy": {"talent":"Dead Reckoning"},
@@ -2065,9 +2279,12 @@
     },
     "mockery": {
       "grantedBy": {"talent":"Mockery"},
-      "when": "self.side == 'characters' and count(talents, 'mockery') > 0 and canAct",
+      "when": "self.side == 'characters' and count(talents, 'mockery') > 0 and target.side == 'foes' and canAct",
       "cost": {"pay":{"actions":1,"ember":1}},
-      "steps": [{"do":"note","text":"Mockery (Silvertongue): One foe takes a Peril on its next attack and must target you."}]
+      "steps": [
+        {"do":"apply","condition":"mocked","target":"target"},
+        {"do":"note","text":"Mockery: the foe takes a Peril on its next attack, and must target you. The GM picks its target."}
+      ]
     },
     "a-friend-everywhere": {
       "grantedBy": {"talent":"A Friend Everywhere"},
@@ -2089,7 +2306,7 @@
       "grantedBy": {"talent":"Twin Draught"},
       "timing": "any-time",
       "when": "self.side == 'characters' and count(talents, 'twin-draught') > 0 and canAct",
-      "steps": [{"do":"note","text":"Twin Draught (Kilnheart): Hold two minerals at once."}]
+      "steps": [{"do":"note","text":"Twin Draught (Kilnheart): Hold two minerals at once. The app does this for you."}]
     },
     "wide-palate": {
       "grantedBy": {"talent":"Wide Palate"},
@@ -2105,17 +2322,19 @@
     },
     "shared-dose": {
       "grantedBy": {"talent":"Shared Dose"},
-      "when": "self.side == 'characters' and count(talents, 'shared-dose') > 0 and canAct",
+      "when": "self.side == 'characters' and count(talents, 'shared-dose') > 0 and target.side == 'characters' and count(minerals) > 0 and canAct",
       "cost": {"pay":{"fast":1,"ember":2}},
       "steps": [
-        {"do":"note","text":"Shared Dose (Kilnheart): An ally in reach gains one of your minerals until the scene ends."}
+        {"do":"ask","who":"player","as":"mineral","options":["sulfur","slate","cinnabar","rootstone","wakeglass","hushstone","marrowsalt","stillsalt"],"offer":{"sulfur":"count(minerals, 'sulfur') > 0 and not has(target, sulfur)","slate":"count(minerals, 'slate') > 0 and not has(target, slate)","cinnabar":"count(minerals, 'cinnabar') > 0 and not has(target, cinnabar)","rootstone":"count(minerals, 'rootstone') > 0 and not has(target, rootstone)","wakeglass":"count(minerals, 'wakeglass') > 0 and not has(target, wakeglass)","hushstone":"count(minerals, 'hushstone') > 0 and not has(target, hushstone)","marrowsalt":"count(minerals, 'marrowsalt') > 0","stillsalt":"count(minerals, 'stillsalt') > 0 and not has(target, stillsalt)"}},
+        {"do":"apply","effect":"swallow","target":"target","with":{"mineral":"mineral"}}
       ]
     },
     "flashpoint": {
       "grantedBy": {"talent":"Flashpoint"},
       "timing": "any-time",
-      "when": "self.side == 'characters' and count(talents, 'flashpoint') > 0 and canAct",
+      "when": "self.side == 'characters' and count(talents, 'flashpoint') > 0 and mineralsHeld > 0 and canAct",
       "steps": [
+        {"do":"apply","effect":"end-mineral"},
         {"do":"add","property":"bonusDice","value":2},
         {"do":"note","text":"Flashpoint (Kilnheart): End a held mineral to add +2d6 damage to a hit."}
       ]
@@ -2123,32 +2342,45 @@
     "tempered-gut": {
       "grantedBy": {"talent":"Tempered Gut"},
       "timing": "any-time",
-      "when": "self.side == 'characters' and count(talents, 'tempered-gut') > 0 and canAct",
-      "steps": [{"do":"note","text":"Tempered Gut (Kilnheart): Immune to poison. Plunder on Tests against disease."}]
+      "when": "self.side == 'characters' and count(talents, 'tempered-gut') > 0 and plunders == 0 and canAct",
+      "steps": [
+        {"do":"add","property":"plunders","value":1},
+        {"do":"note","text":"Tempered Gut (Kilnheart): Plunder on your next Test, which is against disease. You are immune to poison: the GM leaves it out."}
+      ]
     },
     "haymaker": {
+      "traits": ["attack"],
       "grantedBy": {"talent":"Haymaker"},
-      "when": "self.side == 'characters' and count(talents, 'haymaker') > 0 and canAct",
+      "when": "self.side == 'characters' and count(talents, 'haymaker') > 0 and target.side == 'foes' and canAct",
       "cost": {"pay":{"actions":1,"ember":1}},
       "steps": [
-        {"do":"note","text":"Haymaker (Riptide): Make an unarmed attack. On a hit, the target falls Prone. On a Strong success, it is also Stunned until the end of its next turn."}
+        {"do":"set","as":"held","value":"weapon"},
+        {"do":"set","property":"weapon","value":"if(signature == 'undertow', if(level >= 5, 'undertow-5', 'undertow'), 'unarmed')","when":"not weapon.bareHands"},
+        {"do":"apply","effect":"attack"},
+        {"do":"set","property":"weapon","value":"held","when":"weapon != held"},
+        {"do":"apply","condition":"prone","target":"target","when":"struck != ''"},
+        {"do":"apply","condition":"stunned","target":"target","until":"end-of-turn","when":"struck == 'strong'"}
       ]
     },
     "suplex": {
       "grantedBy": {"talent":"Suplex"},
-      "when": "self.side == 'characters' and count(talents, 'suplex') > 0 and canAct",
+      "when": "self.side == 'characters' and count(talents, 'suplex') > 0 and target.side == 'foes' and has(target, grabbed) and canAct",
       "cost": {"pay":{"actions":1,"ember":2}},
       "steps": [
-        {"do":"note","text":"Suplex (Riptide): Slam a foe you are Grabbing. It takes 2d6 + Might damage and falls Prone, and the Grab ends."}
+        {"do":"roll","dice":"2d6","as":"slam","by":"player"},
+        {"do":"set","as":"dealt","value":"max(0, slam + might)"},
+        {"do":"set","as":"dealt","value":"floor(dealt / 2)","when":"target.fogBodied"},
+        {"do":"note","text":"Suplex: {dealt} damage."},
+        {"do":"apply","effect":"harm","target":"target","amount":"if(target.swarm, 1, dealt)"},
+        {"do":"apply","condition":"prone","target":"target"},
+        {"do":"remove","condition":"grabbed","target":"target"}
       ]
     },
     "rolling-with-it": {
       "grantedBy": {"talent":"Rolling with It"},
       "timing": "any-time",
       "when": "self.side == 'characters' and count(talents, 'rolling-with-it') > 0 and canAct",
-      "steps": [
-        {"do":"note","text":"Rolling with It (Riptide): Once per round, when a hit damages you, reduce the damage by your Might."}
-      ]
+      "steps": [{"do":"note","text":"Rolling with It (Riptide): Once per round, when a hit damages you, reduce the damage by your Might. The app does this for you."}]
     },
     "second-wind": {
       "grantedBy": {"talent":"Second Wind"},
@@ -2178,29 +2410,36 @@
       ]
     },
     "ricochet": {
+      "traits": ["attack"],
       "grantedBy": {"talent":"Ricochet"},
       "timing": "any-time",
-      "when": "self.side == 'characters' and count(talents, 'ricochet') > 0 and canAct",
+      "when": "self.side == 'characters' and count(talents, 'ricochet') > 0 and target.side == 'foes' and struckFoe != '' and struckFoe != target and weapon.skill == 'Ranged' and canAct",
       "cost": {"pay":{"ember":1}},
       "steps": [
-        {"do":"note","text":"Ricochet (Longshot): When you hit, the shot bounces to a second foe within Near of the first. Roll a separate attack against it with a Peril."}
+        {"do":"add","property":"perils","value":1},
+        {"do":"apply","effect":"attack"},
+        {"do":"set","property":"struckFoe","value":"''"},
+        {"do":"note","text":"Ricochet: the second foe must be within Near of the first."}
       ]
     },
     "called-shot": {
       "grantedBy": {"talent":"Called Shot"},
       "timing": "any-time",
-      "when": "self.side == 'characters' and count(talents, 'called-shot') > 0 and canAct",
+      "when": "self.side == 'characters' and count(talents, 'called-shot') > 0 and not has(called-shot) and canAct",
       "steps": [
-        {"do":"note","text":"Called Shot (Longshot): On a hit, deal half damage (round down) and instead disarm the target, knock it Prone, or Blind it until the end of its next turn."}
+        {"do":"apply","condition":"called-shot","until":"end-of-turn"},
+        {"do":"note","text":"Called Shot: if your next attack this turn hits, it deals half damage, and you disarm the foe, knock it Prone or Blind it."}
       ]
     },
     "overwatch": {
+      "traits": ["attack"],
       "grantedBy": {"talent":"Overwatch"},
       "timing": "any-time",
-      "when": "self.side == 'characters' and count(talents, 'overwatch') > 0 and canAct",
+      "when": "self.side == 'characters' and count(talents, 'overwatch') > 0 and target.side == 'foes' and weapon.skill == 'Ranged' and canAct",
       "cost": {"pay":{"reactions":1,"ember":1}},
       "steps": [
-        {"do":"note","text":"Overwatch (Longshot): When a foe moves into a zone you can see, make a ranged attack against it."}
+        {"do":"note","text":"Overwatch: the foe moved into a zone you can see."},
+        {"do":"apply","effect":"attack"}
       ]
     },
     "read-the-wind": {
@@ -2257,8 +2496,11 @@
     },
     "crucible": {
       "grantedBy": "basic",
-      "when": "self.side == 'characters' and signature == 'crucible' and canAct and ember >= 1",
-      "steps": [{"do":"note","text":"Crucible: swallow a mineral you know. It lasts until the scene ends."}],
+      "when": "self.side == 'characters' and signature == 'crucible' and canAct and ember >= 1 and canSwallow",
+      "steps": [
+        {"do":"ask","who":"player","as":"mineral","options":["sulfur","slate","cinnabar","rootstone","wakeglass","hushstone","marrowsalt","stillsalt"],"offer":{"sulfur":"count(minerals, 'sulfur') > 0 and not has(sulfur)","slate":"count(minerals, 'slate') > 0 and not has(slate)","cinnabar":"count(minerals, 'cinnabar') > 0 and not has(cinnabar)","rootstone":"count(minerals, 'rootstone') > 0 and not has(rootstone)","wakeglass":"count(minerals, 'wakeglass') > 0 and not has(wakeglass)","hushstone":"count(minerals, 'hushstone') > 0 and not has(hushstone)","marrowsalt":"count(minerals, 'marrowsalt') > 0","stillsalt":"count(minerals, 'stillsalt') > 0 and not has(stillsalt)"}},
+        {"do":"apply","effect":"swallow","with":{"mineral":"mineral"}}
+      ],
       "cost": {"pay":{"ember":1}},
       "limit": {"count":1,"per":"turn"}
     },
@@ -2368,7 +2610,10 @@
       "grantedBy": "basic",
       "when": "self.side == 'foes' and willDc > 0 and target.side == 'characters' and not has(target, pocketed)",
       "cost": {"pay":{"actions":1}},
-      "steps": [{"do":"apply","effect":"will","target":"target"}]
+      "steps": [
+        {"do":"apply","effect":"beset","target":"target"},
+        {"do":"apply","effect":"will","target":"target"}
+      ]
     },
     "hail": {
       "timing": "any-time",
