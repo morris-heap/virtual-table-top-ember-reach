@@ -31,6 +31,62 @@
       - text: The first map
     - button "Players' view"
   - group "Sheet":
+    - region "Bram Ashguard's sheet":
+      - heading "Bram Ashguard" [level=2]
+      - button "Full sheet"
+      - text: +4 Might +1 Grace +1 Wits −1 Lore +2 Spirit 0 Presence +5 Dodge +2 Will 2 Speed
+      - button "Lower Bram Ashguard Grit": −
+      - img "Bram Ashguard Grit 21 of 21": 21 / 21
+      - button "Raise Bram Ashguard Grit" [disabled]: +
+      - button "Lower Bram Ashguard Ember": −
+      - img "Bram Ashguard Ember 4 of 4": 4 / 4
+      - button "Raise Bram Ashguard Ember" [disabled]: +
+      - button "Lower Bram Ashguard Wounds" [disabled]: −
+      - img "Bram Ashguard Wounds 0 of 4": 0 / 4
+      - button "Raise Bram Ashguard Wounds": +
+      - group "Bram Ashguard Conditions":
+        - text: No conditions
+        - button "Add to Bram Ashguard Conditions": Add
+      - heading "Attacks" [level=3]
+      - text: Sword To hit +6 Damage d8 + 4
+      - heading "Also" [level=3]
+      - button "Bram Ashguard Down": Down
+      - button "Bram Ashguard Stable": Stable
+      - button "Bram Ashguard Oath spent": Oath spent
+      - button "Lower Bram Ashguard Death roll failures" [disabled]: −
+      - img "Bram Ashguard Death roll failures 0": "0"
+      - button "Raise Bram Ashguard Death roll failures": +
+      - button "Lower Bram Ashguard Oathbreaks" [disabled]: −
+      - img "Bram Ashguard Oathbreaks 0": "0"
+      - button "Raise Bram Ashguard Oathbreaks": +
+      - text: Supply die
+      - combobox "Bram Ashguard Supply die":
+        - option "D8" [selected]
+        - option "D6"
+        - option "D4"
+        - option "Out"
+      - text: Left play
+      - combobox "Bram Ashguard Left play":
+        - option "No" [selected]
+        - option "Died"
+        - option "Lost to chaos"
+      - text: White
+      - button "Lower Bram Ashguard Chips white": −
+      - text: "2"
+      - button "Raise Bram Ashguard Chips white": +
+      - text: Red
+      - button "Lower Bram Ashguard Chips red": −
+      - text: "1"
+      - button "Raise Bram Ashguard Chips red": +
+      - text: Blue
+      - button "Lower Bram Ashguard Chips blue": −
+      - text: "1"
+      - button "Raise Bram Ashguard Chips blue": +
+      - text: Mythic
+      - button "Lower Bram Ashguard Chips mythic" [disabled]: −
+      - text: "0"
+      - button "Raise Bram Ashguard Chips mythic": +
+      - text: 4 of 6 chips · worth 7 Heat
     - region "Your character":
       - heading "Your character" [level=2]
       - text: Bring a character to this Game

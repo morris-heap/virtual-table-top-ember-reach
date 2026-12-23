@@ -33,6 +33,23 @@
     - 'img "The Emberreach logo: a flame inside a six-sided frame"'
     - button "Players' view"
   - group "Sheet":
+    - region "Bram Ashguard's sheet":
+      - heading "Bram Ashguard" [level=2]
+      - button "Full sheet"
+      - text: +4 Might +1 Grace +1 Wits −1 Lore +2 Spirit 0 Presence +5 Dodge +2 Will 2 Speed
+      - img "Bram Ashguard Grit 21 of 21": 21 / 21
+      - img "Bram Ashguard Ember 4 of 4": 4 / 4
+      - img "Bram Ashguard Wounds 0 of 4": 0 / 4
+      - group "Bram Ashguard Conditions": No conditions
+      - heading "Attacks" [level=3]
+      - text: Sword To hit +6 Damage d8 + 4
+      - heading "Also" [level=3]
+      - button "Bram Ashguard Down" [disabled]: Down
+      - button "Bram Ashguard Stable" [disabled]: Stable
+      - button "Bram Ashguard Oath spent" [disabled]: Oath spent
+      - img "Bram Ashguard Death roll failures 0": "0"
+      - img "Bram Ashguard Oathbreaks 0": "0"
+      - text: Supply die D8 Left play No White 2 Red 0 Blue 1 Mythic 0 3 of 6 chips · worth 5 Heat
     - region "Your character":
       - heading "Your character" [level=2]
       - text: Bring a character to this Game
