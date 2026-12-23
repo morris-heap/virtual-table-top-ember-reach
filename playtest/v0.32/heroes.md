@@ -1,4 +1,4 @@
-# Emberreach — Ready-to-Play Heroes (rules v0.38)
+# Emberreach — Ready-to-Play Heroes (rules v0.39)
 
 Nine level 1 heroes, one for each Calling, each with a different **Spark**. Print one hero per player. Everything your
 hero can do is on the page; the [quickstart](quickstart.md) explains the rolls.
@@ -16,7 +16,8 @@ hero can do is on the page; the [quickstart](quickstart.md) explains the rolls.
   torches, and has **20 silver**.
 - Every Skill not listed is rank 0: you can still try, with just your Attribute.
 - **Your Spark is Kindled**, so you have its Trick. A Trick costs your **Fast action** and no Ember, or your
-  **Action** if it attacks or harms a foe. A **Spark Test** is d20 + the Spark's Attribute + 1; your page gives the
+  **Action** if it attacks or harms a foe, or your **Reaction** when the Trick answers something someone else does.
+  A **Spark Test** is d20 + the Spark's Attribute + 1; your page gives the
   total. *Later* shows where the Spark goes; you can't use that yet.
 - Your Spark's **counter** shuts off its Trick while the counter is in effect.
 

@@ -1,4 +1,4 @@
-# GM Cheat Sheet (rules v0.38)
+# GM Cheat Sheet (rules v0.39)
 
 **You roll nothing** (the Storyteller style). Foes have fixed numbers; the players roll against them, roll their
 damage, and roll your foes' hand Tests. Call for a Test only when failure would matter. On a success at a cost or a
