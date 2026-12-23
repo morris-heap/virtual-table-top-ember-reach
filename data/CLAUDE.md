@@ -25,6 +25,7 @@ Machine-readable game numbers used by the app and API (`core.json`, `character.j
   fight for a character), `rests` (what the GM may offer: the engine's action and what it needs) and `rolls` (what a character may roll by itself). Leave
   one out and the app has none of it. How an ally's stat block becomes a fighter is `allies` in `combat.json`. An adventure's own `counters`, such as a
   danger drawing near, are in its file in `data/adventures/`, and `rests` and `sceneEnd` in one say how far each rest and each scene's end move it.
+  Its own `prompts` (VTTER-231) are rules shown when they matter: `when` names its scenes, counters and foes, and the GameSet's conditions and values.
   `sceneEnd` (VTTER-156) is what lasts a scene: `clears` empties a live property (`true`) or takes named options out of one, and `help` reminds the GM of the rest.
 - **`callings.json`** (VTTER-177) is Emberreach's Callings; its `sheet.json` points the pick at it ("./callings.json#callings").
 - **`sheet.json`** (VTTER-250) is a GameSet's character sheet: its fields by a fixed set of types, the rows a character picks,

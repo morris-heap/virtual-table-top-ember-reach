@@ -3,7 +3,7 @@
 // data/adventures, gathered into data/gamesets/built-ins.json by tools/gameset-guard/shipped.mjs (VTTER-252): no code
 // changes, and the app reads the list from `GET /built-ins`. Never import this file in the app.
 import builtIns from '../../data/gamesets/built-ins.json'
-import { gameSetOfAdventure, type AdventureCounter, type Enemy, type Npc, type Scene } from './adventure.ts'
+import { gameSetOfAdventure, type AdventureCounter, type AdventurePrompt, type Enemy, type Npc, type Scene } from './adventure.ts'
 import { withMapIds } from './built-in-map.ts'
 import { migrateAdventure } from './migrate.ts'
 
@@ -23,6 +23,7 @@ export interface BuiltInAdventure {
   enemies: Enemy[]
   npcs: Npc[]
   counters?: AdventureCounter[]
+  prompts?: AdventurePrompt[]
   /** What its scenes' stages may show (VTTER-223): files in app/public/scenes/<id>/. */
   images?: { id: string; name: string; file: string }[]
   /** Ids it had before a rename, which saved Games and links may still hold. Never sent. */
@@ -63,7 +64,7 @@ export function builtInSummary(a: BuiltInAdventure): BuiltInSummary {
 
 /** The whole adventure, field by field. */
 export function fullBuiltIn(a: BuiltInAdventure): BuiltInAdventure {
-  return { ...builtInSummary(a), scenes: a.scenes, hooks: a.hooks, enemies: a.enemies, npcs: a.npcs, ...(a.counters ? { counters: a.counters } : {}) }
+  return { ...builtInSummary(a), scenes: a.scenes, hooks: a.hooks, enemies: a.enemies, npcs: a.npcs, ...(a.counters ? { counters: a.counters } : {}), ...(a.prompts ? { prompts: a.prompts } : {}) }
 }
 
 export function listBuiltIns(): BuiltInSummary[] {

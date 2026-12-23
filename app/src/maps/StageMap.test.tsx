@@ -34,6 +34,11 @@ describe('tokens on the stage', () => {
     expect(change).toHaveBeenCalledWith({ move: { piece: 'c:a', to: hex(2, 6) } })
   })
 
+  it('says what the adventure says of a character now', async () => {
+    show({ pieces: [{ ...mine, tags: ['Held fast'] }, rat] })
+    expect((await screen.findByText('Held fast')).closest('li')).toHaveTextContent('Mara Vell')
+  })
+
   it('shows a band’s note beside its name', async () => {
     show({ pieces: [mine, { ...rat, at: hex(2, 2) }] })
     fireEvent.click(await screen.findByRole('button', { name: /Mara Vell/ }))

@@ -114,7 +114,7 @@ function apart(map: PieceMap, places: Record<string, Place>, pieces: Piece[]): P
  * What one member is sent, built field by field. A player gets no Entity that isn't shown, nor a link to one, and never
  * another member's id: only whether a token is theirs to move.
  */
-export function piecesView(pieces: Piece[], gm: boolean, userId: string, open = true) {
+export function piecesView(pieces: Piece[], gm: boolean, userId: string, open = true, tags: Record<string, string[]> = {}) {
   const sent = gm ? pieces : pieces.filter(p => p.shown)
   const ids = new Set(sent.map(p => p.id))
   return sent.map(p => ({
@@ -128,6 +128,8 @@ export function piecesView(pieces: Piece[], gm: boolean, userId: string, open = 
     canMove: open && (gm || p.memberId === userId),
     ...(gm && p.kind === 'entity' ? { shown: p.shown, concealed: p.concealed } : {}),
     flags: [...p.flags],
+    // What the adventure says of a character now (VTTER-231): never of an Entity.
+    ...(p.kind === 'character' && tags[p.id] ? { tags: [...tags[p.id]] } : {}),
     links: Object.fromEntries(Object.entries(p.links).filter(([, to]) => ids.has(to))),
   }))
 }

@@ -58,6 +58,8 @@ export interface AdventureDraft {
   npcs: Npc[]
   /** What the adventure counts for the GM (VTTER-232). */
   counters?: import('../../../api/src/adventure.ts').AdventureCounter[]
+  /** Rules of its own that show when they matter (VTTER-231). */
+  prompts?: import('../../../api/src/adventure.ts').AdventurePrompt[]
 }
 
 /** The part of an adventure the table plays from: scenes, foes and NPCs (with their secrets). Only a GM receives it. */
@@ -366,6 +368,8 @@ export interface LiveView extends Partial<import('../../../api/src/story.ts').St
   throws?: import('../../../api/src/free-throws.ts').ThrowView[]
   /** Checks the GM called for (VTTER-228): the rolls asked of you, and for the GM all of them. Only with a GameSet that has them. */
   calls?: import('../../../api/src/table-checks.ts').ChecksView
+  /** Rules of the adventure's own that matter now, for you (VTTER-231). */
+  prompts?: import('../../../api/src/prompts.ts').PromptView[]
   /** GM only, with no fight under way: what a fight may start with. */
   fightSetup?: FightSetup
 }

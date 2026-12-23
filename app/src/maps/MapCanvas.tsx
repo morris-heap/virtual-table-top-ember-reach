@@ -451,6 +451,8 @@ export interface MapToken {
   faint?: boolean
   /** A portrait, loaded, drawn in place of the label (VTTER-224). */
   picture?: HTMLImageElement
+  /** A few words under it, such as where the character is held (VTTER-231). */
+  note?: string
 }
 /** A hex washed with the selection colour: how strongly, and whether one Move reaches it. */
 export interface HexTint { hex: number; alpha: number; reach: boolean }
@@ -1062,6 +1064,15 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, sel
           ctx.font = `700 ${Math.round(rad * 0.85)}px system-ui, sans-serif`
           ctx.fillStyle = '#fff'
           ctx.fillText(t.label, x, y + 1)
+        }
+        if (t.note) {
+          // On a plate of its own, so it reads over any ground and over a portrait.
+          ctx.font = '600 11px system-ui, sans-serif'
+          const w = ctx.measureText(t.note).width + 10
+          ctx.fillStyle = '#1d2330'
+          ctx.fillRect(x - w / 2, y + rad * 0.55, w, 16)
+          ctx.fillStyle = '#fff'
+          ctx.fillText(t.note, x, y + rad * 0.55 + 8.5)
         }
       }
       ctx.restore()
