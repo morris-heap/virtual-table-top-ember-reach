@@ -17,7 +17,17 @@
   - link "Game settings":
     - /url: /games/00000000-0000-4000-8000-000000000009/settings
   - button "Morgan Vale"
-  - group "Turn": "Your move Round 1 · GM style: Storyteller (characters dodge)"
+  - group "Turn":
+    - text: "Your move Round 1 · GM style: Storyteller (characters dodge)"
+    - list "Turns left this round":
+      - listitem:
+        - 'button "Bram Ashguard: next, 7 of Hearts"'
+      - listitem:
+        - 'button "Bloatmice 1, Bloatmice 2: 2 turns away, 6 of Diamonds"'
+      - listitem:
+        - 'button "Bram Ashguard: 3 turns away, 3 of Hearts"'
+      - listitem:
+        - 'button "Grubbin 1, Grubbin 2: 4 turns away, 3 of Clubs"'
   - region "Stage":
     - combobox "On the stage":
       - option "Nothing"

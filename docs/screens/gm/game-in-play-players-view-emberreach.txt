@@ -17,7 +17,17 @@
   - link "Game settings":
     - /url: /games/00000000-0000-4000-8000-000000000009/settings
   - button "Morgan Vale"
-  - group "Turn": "Round 1 · GM style: Storyteller (characters dodge)"
+  - group "Turn":
+    - text: "Round 1 · GM style: Storyteller (characters dodge)"
+    - list "Turns left this round":
+      - listitem:
+        - 'button "Bram Ashguard: next, 7 of Hearts"'
+      - listitem:
+        - 'button "Bloatmice 1, Bloatmice 2: 2 turns away, a face-down card"'
+      - listitem:
+        - 'button "Bram Ashguard: 3 turns away, 3 of Hearts"'
+      - listitem:
+        - 'button "Grubbin 1, Grubbin 2: 4 turns away, a face-down card"'
   - region "Stage":
     - figure "The first map":
       - img "Hex map, 30 by 30"
@@ -118,11 +128,9 @@
       - paragraph: "Last change: Who is in the scene changed (by Morgan Vale)"
     - region "Fight":
       - heading "Fight" [level=2]
-      - heading "Hands" [level=3]
-      - list "Hands":
-        - listitem: "Bram Ashguard: 7♥, 3♥ · sleeve: 6♥"
-        - listitem: "Bloatmice 1, Bloatmice 2: a face-down card"
-        - listitem: "Grubbin 1, Grubbin 2: a face-down card"
+      - heading "Sleeves" [level=3]
+      - list "Sleeves":
+        - listitem: "Bram Ashguard · sleeve: 6♥"
       - heading "Fighters" [level=3]
       - list "Fighters":
         - listitem "Bram Ashguard": Bram Ashguard Grit 21 / 21 Ember 4 / 4 Chips 4 Wounds — Dodge 5

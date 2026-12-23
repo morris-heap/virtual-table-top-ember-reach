@@ -17,7 +17,15 @@
   - link "Game settings":
     - /url: /games/00000000-0000-4000-8000-000000000018/settings
   - button "Morgan Vale"
-  - group "Turn": "Your move Round 1 · GM style: Storyteller (characters dodge)"
+  - group "Turn":
+    - text: "Your move Round 1 · GM style: Storyteller (characters dodge)"
+    - list "Still to draw":
+      - listitem:
+        - 'button "Bram Ashguard: still to draw"'
+      - listitem:
+        - 'button "Bloatmice 1, Bloatmice 2: still to draw"'
+      - listitem:
+        - 'button "Grubbin 1, Grubbin 2: still to draw"'
   - region "Reminders":
     - status:
       - button "What falls each round" [expanded]
@@ -84,15 +92,15 @@
         - option "Lost to chaos"
       - text: White
       - button "Lower Bram Ashguard Chips white": −
-      - text: "2"
+      - text: "3"
       - button "Raise Bram Ashguard Chips white" [disabled]: +
       - text: Red
       - button "Lower Bram Ashguard Chips red": −
-      - text: "3"
+      - text: "1"
       - button "Raise Bram Ashguard Chips red" [disabled]: +
       - text: Blue
       - button "Lower Bram Ashguard Chips blue": −
-      - text: "1"
+      - text: "2"
       - button "Raise Bram Ashguard Chips blue" [disabled]: +
       - text: Mythic
       - button "Lower Bram Ashguard Chips mythic" [disabled]: −
@@ -120,7 +128,7 @@
             - paragraph: The adventure started
             - time: Jan 15, 6:00 PM
           - listitem:
-            - paragraph: "Session 1 started. The GM draws: 1 white. Bram Ashguard drew 3 red"
+            - paragraph: "Session 1 started. The GM draws: 1 blue. Bram Ashguard drew 2 white, 1 blue"
             - time: Jan 15, 6:00 PM
           - listitem:
             - paragraph: A fight starts
@@ -140,9 +148,9 @@
   - group "Your sleeve": Empty
   - group "Your Dread":
     - text: Dread
-    - 'button "White: 1"'
+    - 'button "White: 0"'
     - 'button "Red: 0"'
-    - 'button "Blue: 0"'
+    - 'button "Blue: 1"'
   - group "Your hand":
     - combobox "Whose cards":
       - option "Bloatmice 1, Bloatmice 2 · to draw" [selected]
