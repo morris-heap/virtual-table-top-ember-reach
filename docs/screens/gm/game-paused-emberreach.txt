@@ -86,6 +86,19 @@
           - checkbox "Players know how Oswin feels"
           - text: Players know how Oswin feels
         - listitem:
+          - text: The children
+          - combobox "Attitude of The children":
+            - option "Hostile"
+            - option "Wary"
+            - option "Neutral"
+            - option "Friendly" [selected]
+            - option "Devoted"
+          - checkbox "Players know how The children feels"
+          - text: Players know how The children feels
+          - combobox "The children joins":
+            - option "Joins a character…" [disabled] [selected]
+            - option "Bram Ashguard"
+        - listitem:
           - text: Bloatmice
           - combobox "Attitude of Bloatmice":
             - option "Hostile" [selected]

@@ -152,12 +152,18 @@
           - option "One image"
           - option "A slide deck"
           - 'option "Map: The first map" [selected]'
+          - 'option "Built-in map: The Grubbin camp"'
+          - 'option "Built-in map: The heart cavern"'
+          - 'option "Built-in map: The foot of the vent"'
+          - 'option "Built-in map: The hall of the first heart-wardens"'
         - group "Who is in this scene":
           - text: Who is in this scene
           - checkbox "Maren (NPC)" [checked]
           - text: Maren (NPC)
           - checkbox "Oswin (NPC)"
           - text: Oswin (NPC)
+          - checkbox "The children (NPC)"
+          - text: The children (NPC)
           - checkbox "Bloatmice" [checked]
           - text: Bloatmice How many
           - spinbutton "How many Bloatmice in scene 1": "2"
@@ -202,6 +208,10 @@
           - option "One image"
           - option "A slide deck" [selected]
           - 'option "Map: The first map"'
+          - 'option "Built-in map: The Grubbin camp"'
+          - 'option "Built-in map: The heart cavern"'
+          - 'option "Built-in map: The foot of the vent"'
+          - 'option "Built-in map: The hall of the first heart-wardens"'
         - group "Slides (shown in this order)":
           - text: Slides (shown in this order)
           - list:
@@ -226,6 +236,8 @@
           - text: Maren (NPC)
           - checkbox "Oswin (NPC)"
           - text: Oswin (NPC)
+          - checkbox "The children (NPC)"
+          - text: The children (NPC)
           - checkbox "Bloatmice"
           - text: Bloatmice
           - checkbox "Grubbin"
@@ -305,6 +317,38 @@
         - textbox "Description": Nervous and quick to change the subject.
         - text: Secret (GM only)
         - textbox "Secret (GM only)": Was the child Hollis left the heart to save. Wears Hollis's Tether and keeps his warden's seal. A DC 12 Insight Test spots the lie, and Persuade or Intimidate gets the story.
+      - listitem:
+        - text: NPC 3
+        - button "Remove NPC 3": Remove
+        - button "Upload the portrait of NPC 3": Upload portrait
+        - text: Any PNG, JPEG or WebP you have the right to use. Players see it only once you show it in a Game. Name
+        - textbox "Name": The children
+        - text: Role
+        - textbox "Role": Village children
+        - text: Attitude
+        - combobox "Attitude":
+          - option "Hostile"
+          - option "Wary"
+          - option "Neutral"
+          - option "Friendly" [selected]
+          - option "Devoted"
+        - group "Attributes (Wits sets a foe's hand)":
+          - text: Attributes (Wits sets a foe's hand) Might
+          - spinbutton "NPC 3 Might": "-1"
+          - text: Grace
+          - spinbutton "NPC 3 Grace": "1"
+          - text: Wits
+          - spinbutton "NPC 3 Wits": "1"
+          - text: Lore
+          - spinbutton "NPC 3 Lore": "-1"
+          - text: Spirit
+          - spinbutton "NPC 3 Spirit": "0"
+          - text: Presence
+          - spinbutton "NPC 3 Presence": "-1"
+        - text: Description
+        - textbox "Description": They want to be brave, and will show anyone the way to the vent.
+        - text: Secret (GM only)
+        - textbox "Secret (GM only)": They saw a man in a long coat climb out of the vent. "He put the shrine lamp in his pocket. The whole lamp."
     - button "Create NPC"
     - group: Add from the NPC library
   - region "Enemies":

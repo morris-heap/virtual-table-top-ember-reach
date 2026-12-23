@@ -23,10 +23,10 @@
     - list:
       - listitem:
         - link "The first map":
-          - /url: /maps/00000000-0000-4000-8000-000000000010
+          - /url: /maps/00000000-0000-4000-8000-000000000011
         - text: Small · 30×30 hexes Fissionbreak
         - link "Edit":
-          - /url: /maps/00000000-0000-4000-8000-000000000010
+          - /url: /maps/00000000-0000-4000-8000-000000000011
         - button "Delete"
       - listitem:
         - link "The first map":
@@ -62,3 +62,19 @@
         - option "A generated cave"
         - option "A generated dungeon"
       - button "Make the map"
+  - region "Built-in":
+    - heading "Built-in" [level=2]
+    - paragraph: "These come with the built-in adventures, and any scene can use one. Copy one to open and change it: a copy shows everything on the map, its secrets too, and counts toward your 3."
+    - list:
+      - listitem:
+        - text: The Grubbin camp Small · 11×8 hexes Emberreach
+        - button "Copy The Grubbin camp to my maps": Copy to my maps
+      - listitem:
+        - text: The heart cavern Small · 12×8 hexes Emberreach
+        - button "Copy The heart cavern to my maps": Copy to my maps
+      - listitem:
+        - text: The foot of the vent Small · 12×8 hexes Emberreach
+        - button "Copy The foot of the vent to my maps": Copy to my maps
+      - listitem:
+        - text: The hall of the first heart-wardens Small · 13×7 hexes Emberreach
+        - button "Copy The hall of the first heart-wardens to my maps": Copy to my maps
