@@ -1,4 +1,4 @@
-# Emberreach — Core Rules (v0.37)
+# Emberreach — Core Rules (v0.38)
 
 > First pass. All numbers are placeholders until playtesting.
 
@@ -256,7 +256,7 @@ to an attack or a spell, or that works on its own, costs nothing more.
   - *Trapper*: during a rest, set 2 traps. Each deals 2d6 and roots its victim in place.
   - *Ghost Step*: Stealth in the wilds always gets a Plunder.
   - *Animal Companion*: a hawk, hound, or wolf that acts on your turn.
-  - *Pinning Shot*: when you hit, the target's Speed drops to 0 until its next turn.
+  - *Pinning Shot*: when you hit, the target's Speed drops to 0 until the end of its next turn.
   - *Dead Reckoning*: the party never gets lost and gains +1 Supply die step when traveling.
   - *Wayreader*: a Wayflame in your hands never flickers out in storms, and you can tell roughly how big and how far
     the island is that it leans toward.
