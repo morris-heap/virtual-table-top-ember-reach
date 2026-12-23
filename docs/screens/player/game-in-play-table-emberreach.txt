@@ -130,6 +130,18 @@
       - heading "In this scene" [level=2]
       - list:
         - listitem: Maren
+    - region "The table":
+      - heading "The table" [level=2]
+      - status: Catching up every few seconds
+      - text: White 1 Red 1 Blue 0 2 dread
+      - list "Characters":
+        - listitem "Bram Ashguard":
+          - paragraph:
+            - 'button "Bram Ashguard: open the sheet"': Bram Ashguard
+            - text: you
+          - paragraph: Grit 21 / 21 Ember 4 / 4 Wounds 0 / 4 Chips 4 / 6
+      - paragraph: "In the bag: 21 white, 13 red, 8 blue."
+      - paragraph: "Last change: Who is in the scene changed (by Morgan Vale)"
     - region "Fight":
       - heading "Fight" [level=2]
       - heading "Hands" [level=3]
@@ -150,13 +162,6 @@
         - listitem: A hand draws 3
         - listitem: "Bram Ashguard rolls 16: 17"
         - listitem: Round 1
-    - region "The table":
-      - heading "The table" [level=2]
-      - status: Catching up every few seconds
-      - paragraph: White 1 Red 1 Blue 0 2 dread
-      - paragraph: No other characters at the table yet.
-      - paragraph: "In the bag: 21 white, 13 red, 8 blue."
-      - paragraph: "Last change: Who is in the scene changed (by Morgan Vale)"
     - region "Adventure":
       - heading "Adventure" [level=2]
       - paragraph: Session 1

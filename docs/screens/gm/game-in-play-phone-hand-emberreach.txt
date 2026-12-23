@@ -16,13 +16,15 @@
         - button "Zoom in": +
         - button "Zoom out": −
         - button "Fit"
-      - group: Tokens (1)
+      - group: Tokens (2)
       - text: The first map
+    - button "Players' view"
   - group "Panels":
     - button "Sheet"
     - button "Chat"
     - button "Dice"
     - button "Table"
+    - button "GM"
   - button "Put away" [expanded]
   - group "Your sleeve": Empty
   - group "Your Dread":
@@ -32,14 +34,12 @@
     - 'button "Blue: 0"'
   - group "Your hand":
     - combobox "Whose cards":
-      - option "Bloatmice 1, Bloatmice 2"
-      - option "Grubbin 1, Grubbin 2 · can play" [selected]
+      - option "Bloatmice 1, Bloatmice 2" [selected]
+      - option "Grubbin 1, Grubbin 2"
       - option "Bram Ashguard · can play"
     - list "Your cards":
       - listitem:
-        - button "10 of Hearts, ready to play"
-      - listitem:
-        - button "8 of Hearts"
+        - button "6 of Diamonds"
   - group "Your moves"
   - group "Bram Ashguard's attacks":
     - text: In hand

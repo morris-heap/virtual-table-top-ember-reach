@@ -53,8 +53,13 @@
     - region "The table":
       - heading "The table" [level=2]
       - status: Catching up every few seconds
-      - paragraph: White 0 Red 1 Blue 0 1 dread
-      - paragraph: No other characters at the table yet.
+      - text: White 0 Red 1 Blue 0 1 dread
+      - list "Characters":
+        - listitem "Bram Ashguard":
+          - paragraph:
+            - 'button "Bram Ashguard: open the sheet"': Bram Ashguard
+            - text: you
+          - paragraph: Grit 21 / 21 Ember 4 / 4 Wounds 0 / 4 Chips 3 / 6
       - paragraph: "In the bag: 24 white, 12 red, 8 blue."
       - paragraph: "Last change: Session 1 ended (by Morgan Vale)"
     - region "Adventure":

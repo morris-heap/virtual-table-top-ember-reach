@@ -1,0 +1,322 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+    - text: Emberreach
+  - navigation "Main":
+    - link "Home":
+      - /url: /
+    - link "Characters":
+      - /url: /characters
+    - link "Adventures":
+      - /url: /adventures
+    - link "Friends New messages":
+      - /url: /friends
+      - text: Friends
+      - img "New messages"
+  - heading "Game in play (Emberreach)" [level=1]
+  - link "Game settings":
+    - /url: /games/00000000-0000-4000-8000-000000000009/settings
+  - button "Morgan Vale"
+  - group "Turn": "Your move Round 1 · GM style: Storyteller (characters dodge)"
+  - region "Stage":
+    - combobox "On the stage":
+      - option "Nothing"
+      - 'option "Map: The first map" [selected]'
+    - figure "The first map":
+      - img "Hex map, 30 by 30"
+      - group "Zoom":
+        - button "Zoom in": +
+        - button "Zoom out": −
+        - button "Fit"
+      - group: Tokens (2)
+      - text: The first map
+    - button "Players' view"
+  - group "Sheet":
+    - region "Your character":
+      - heading "Your character" [level=2]
+      - text: Bring a character to this Game
+      - combobox "Bring a character to this Game Only you can change this. The rest of the table sees it read-only.":
+        - option "No character" [selected]
+        - option "Tally Brasswick — level 1 Hollowborn Rifter"
+      - text: Only you can change this. The rest of the table sees it read-only.
+  - group "Panels":
+    - button "Chat"
+    - button "Dice"
+    - button "Table"
+    - button "GM" [expanded]
+  - group "GM":
+    - group "Go to":
+      - button "Scene"
+      - button "Checks"
+      - button "Fight"
+      - button "Values"
+      - button "Story"
+      - button "Adventure"
+    - group "Scene":
+      - region "Scene":
+        - heading "Scene" [level=2]
+        - text: Arrival Social
+        - blockquote: "Read aloud: What the GM reads out."
+        - paragraph: "GM notes: What only the GM knows."
+        - list "Checks in Arrival":
+          - listitem: Notice what is wrong · Wits + Notice · DC 12 Standard · group
+        - paragraph: "Rewards: A small purse. (Treasure)"
+        - paragraph: "Stage: Map: The first map"
+        - paragraph:
+          - button "End the scene"
+        - group "Move on":
+          - checkbox "End this scene as you move on, and its fight" [checked]
+          - text: End this scene as you move on, and its fight
+          - 'button "Next: The end"'
+          - button "Improvise a scene…"
+          - text: Go to any scene
+          - combobox "Go to any scene":
+            - option "Pick a scene…" [disabled] [selected]
+            - option "The end"
+      - region "In this scene":
+        - heading "In this scene" [level=2]
+        - list:
+          - listitem:
+            - text: Maren Friendly
+            - button "Hide Maren": Hide from players
+    - group "Checks":
+      - region "Call for a Test":
+        - heading "Call for a Test" [level=2]
+        - group "Who rolls":
+          - text: Who rolls
+          - checkbox "Bram Ashguard" [checked]
+          - text: Bram Ashguard
+        - list "In this scene":
+          - listitem:
+            - text: Notice what is wrong Wits + Notice · DC 12 Standard · group
+            - button "Call for Notice what is wrong": Call
+        - group: Another Test
+    - group "Fight":
+      - region "Fight":
+        - heading "Fight" [level=2]
+        - list "Foes":
+          - listitem "Bloatmice 1": Bloatmice 1 Grit 5 / 1 Defense 10 Phase 1
+          - listitem "Bloatmice 2": Bloatmice 2 Grit 5 / 1 Defense 10 Phase 1
+          - listitem "Grubbin 1": Grubbin 1 Grit 9 / 9 Defense 12 Phase 1
+          - listitem "Grubbin 2": Grubbin 2 Grit 9 / 9 Defense 12 Phase 1
+        - group: By hand
+        - button "End the fight"
+    - group "Values":
+      - region "Live values":
+        - heading "Live values" [level=2]
+        - paragraph:
+          - text: White
+          - button "Lower Dread white": −
+          - text: "1"
+          - button "Raise Dread white": +
+          - text: Red
+          - button "Lower Dread red": −
+          - text: "1"
+          - button "Raise Dread red": +
+          - text: Blue
+          - button "Lower Dread blue" [disabled]: −
+          - text: "0"
+          - button "Raise Dread blue": +
+          - text: 2 dread
+        - list:
+          - listitem:
+            - text: Bram Ashguard Grit
+            - button "Lower Bram Ashguard Grit": −
+            - text: 21 / 21
+            - button "Raise Bram Ashguard Grit" [disabled]: +
+            - text: Ember
+            - button "Lower Bram Ashguard Ember": −
+            - text: 4 / 4
+            - button "Raise Bram Ashguard Ember" [disabled]: +
+            - text: Wounds
+            - button "Lower Bram Ashguard Wounds" [disabled]: −
+            - text: 0 / 4
+            - button "Raise Bram Ashguard Wounds": +
+            - text: Death roll failures
+            - button "Lower Bram Ashguard Death roll failures" [disabled]: −
+            - text: "0"
+            - button "Raise Bram Ashguard Death roll failures": +
+            - checkbox "Down"
+            - text: Down
+            - checkbox "Stable"
+            - text: Stable Supply die
+            - combobox "Bram Ashguard Supply die":
+              - option "D8" [selected]
+              - option "D6"
+              - option "D4"
+              - option "Out"
+            - checkbox "Oath spent"
+            - text: Oath spent Oathbreaks
+            - button "Lower Bram Ashguard Oathbreaks" [disabled]: −
+            - text: "0"
+            - button "Raise Bram Ashguard Oathbreaks": +
+            - text: Left play
+            - combobox "Bram Ashguard Left play":
+              - option "No" [selected]
+              - option "Died"
+              - option "Lost to chaos"
+            - text: White
+            - button "Lower Bram Ashguard Chips white": −
+            - text: "3"
+            - button "Raise Bram Ashguard Chips white": +
+            - text: Red
+            - button "Lower Bram Ashguard Chips red": −
+            - text: "1"
+            - button "Raise Bram Ashguard Chips red": +
+            - text: Blue
+            - button "Lower Bram Ashguard Chips blue" [disabled]: −
+            - text: "0"
+            - button "Raise Bram Ashguard Chips blue": +
+            - text: Mythic
+            - button "Lower Bram Ashguard Chips mythic" [disabled]: −
+            - text: "0"
+            - button "Raise Bram Ashguard Chips mythic": +
+            - text: 4 of 6 chips · worth 5 Heat
+            - checkbox "Prone"
+            - text: Prone
+            - checkbox "Grabbed"
+            - text: Grabbed
+            - checkbox "Blinded"
+            - text: Blinded
+            - checkbox "Frightened"
+            - text: Frightened
+            - checkbox "Aflame"
+            - text: Aflame
+            - checkbox "Rooted"
+            - text: Rooted
+            - checkbox "Stunned"
+            - text: Stunned
+            - checkbox "Hidden"
+            - text: Hidden
+            - group: "Bram Ashguard: chips actions"
+    - group "Story":
+      - region "Rests":
+        - heading "Rests" [level=2]
+        - paragraph: Nobody can rest during a fight.
+      - region "Counters":
+        - heading "Counters" [level=2]
+        - paragraph: Only you see these.
+        - text: The storm
+        - button "Lower The storm" [disabled]: −
+        - status: 0 of 4
+        - button "Raise The storm": +
+      - region "Attitudes":
+        - heading "Attitudes" [level=2]
+        - list:
+          - listitem:
+            - text: Maren
+            - combobox "Attitude of Maren":
+              - option "Hostile"
+              - option "Wary"
+              - option "Neutral"
+              - option "Friendly" [selected]
+              - option "Devoted"
+            - checkbox "Players know how Maren feels"
+            - text: Players know how Maren feels
+            - combobox "Maren joins":
+              - option "Joins a character…" [disabled] [selected]
+              - option "Bram Ashguard"
+          - listitem:
+            - text: Oswin
+            - combobox "Attitude of Oswin":
+              - option "Hostile"
+              - option "Wary" [selected]
+              - option "Neutral"
+              - option "Friendly"
+              - option "Devoted"
+            - checkbox "Players know how Oswin feels"
+            - text: Players know how Oswin feels
+          - listitem:
+            - text: The children
+            - combobox "Attitude of The children":
+              - option "Hostile"
+              - option "Wary"
+              - option "Neutral"
+              - option "Friendly" [selected]
+              - option "Devoted"
+            - checkbox "Players know how The children feels"
+            - text: Players know how The children feels
+            - combobox "The children joins":
+              - option "Joins a character…" [disabled] [selected]
+              - option "Bram Ashguard"
+          - listitem:
+            - text: Bloatmice
+            - combobox "Attitude of Bloatmice":
+              - option "Hostile" [selected]
+              - option "Wary"
+              - option "Neutral"
+              - option "Friendly"
+              - option "Devoted"
+          - listitem:
+            - text: Grubbin
+            - combobox "Attitude of Grubbin":
+              - option "Hostile" [selected]
+              - option "Wary"
+              - option "Neutral"
+              - option "Friendly"
+              - option "Devoted"
+          - listitem:
+            - text: Mistmimic
+            - combobox "Attitude of Mistmimic":
+              - option "Hostile" [selected]
+              - option "Wary"
+              - option "Neutral"
+              - option "Friendly"
+              - option "Devoted"
+          - listitem:
+            - text: Unwoken Sentry
+            - combobox "Attitude of Unwoken Sentry":
+              - option "Hostile" [selected]
+              - option "Wary"
+              - option "Neutral"
+              - option "Friendly"
+              - option "Devoted"
+          - listitem:
+            - text: The Pocketwarden
+            - combobox "Attitude of The Pocketwarden":
+              - option "Hostile" [selected]
+              - option "Wary"
+              - option "Neutral"
+              - option "Friendly"
+              - option "Devoted"
+    - group "Adventure":
+      - region "Adventure":
+        - heading "Adventure" [level=2]
+        - paragraph: Session 1
+        - button "End session"
+        - button "End the adventure…"
+        - paragraph: The first adventure Levels 1–10
+        - paragraph: What the players hear before they start.
+        - list:
+          - listitem:
+            - text: Arrival Social Now
+            - blockquote: "Read aloud: What the GM reads out."
+            - paragraph: "GM notes: What only the GM knows."
+            - list "Checks in Arrival":
+              - listitem: Notice what is wrong · Wits + Notice · DC 12 Standard · group
+            - paragraph: "Rewards: A small purse. (Treasure)"
+            - paragraph: "Stage: Map: The first map"
+          - listitem:
+            - text: The end Social
+            - button "Move here"
+            - blockquote: "Read aloud: How it ends."
+            - paragraph: "Stage: Slides (2)"
+  - group "Your sleeve": Empty
+  - group "Your Dread":
+    - text: Dread
+    - 'button "White: 1"'
+    - 'button "Red: 1"'
+    - 'button "Blue: 0"'
+  - group "Your hand":
+    - combobox "Whose cards":
+      - option "Bloatmice 1, Bloatmice 2" [selected]
+      - option "Grubbin 1, Grubbin 2"
+      - option "Bram Ashguard · can play"
+    - list "Your cards":
+      - listitem:
+        - button "6 of Diamonds"
+  - group "Your moves"
+  - group "Bram Ashguard's attacks":
+    - text: In hand
+    - button "Sword · d20 + 6 · d8 + 4" [pressed]
+  - group: Any time

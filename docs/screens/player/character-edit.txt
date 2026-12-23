@@ -12,6 +12,7 @@
     - link "Friends":
       - /url: /friends
   - button "Robin Hart"
+  - status: "After All done (Emberreach) (1/15/2026): Chips +3."
   - group "Sheet mode":
     - button "View"
     - button "Edit" [pressed]
@@ -141,7 +142,7 @@
     - button "Fill Grit and Ember to full"
     - text: No portrait yet
     - button "Upload portrait"
-    - text: Any PNG, JPEG or WebP. It is shrunk to fit. Only you can see it.
+    - text: Any PNG, JPEG or WebP. It is shrunk to fit. Only you see it, and the people at the table of a Game you bring this character to.
   - region "Skills":
     - 'heading "Skills Help: Skills" [level=2]':
       - text: Skills

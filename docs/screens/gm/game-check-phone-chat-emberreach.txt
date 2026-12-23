@@ -17,11 +17,13 @@
         - button "Fit"
       - group: Tokens (2)
       - text: The first map
+    - button "Players' view"
   - group "Panels":
     - button "Sheet"
     - button "Chat" [expanded]
     - button "Dice"
     - button "Table"
+    - button "GM"
   - group "Chat":
     - button "Close panel": ×
     - region "Table log":

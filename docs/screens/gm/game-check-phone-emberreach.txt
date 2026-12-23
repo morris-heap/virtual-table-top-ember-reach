@@ -3,7 +3,7 @@
     - /url: /
   - heading "A check at the table (Emberreach)" [level=1]
   - link "Game settings":
-    - /url: /games/00000000-0000-4000-8000-000000000012/settings
+    - /url: /games/00000000-0000-4000-8000-000000000015/settings
   - button
   - region "Stage":
     - combobox "On the stage":
@@ -17,9 +17,11 @@
         - button "Fit"
       - group: Tokens (2)
       - text: The first map
+    - button "Players' view"
   - group "Panels":
     - button "Sheet"
     - button "Chat"
     - button "Dice"
     - button "Table"
-  - 'button "Dread: none"'
+    - button "GM"
+  - 'button "Dread: 1 blue"'

@@ -18,6 +18,7 @@
         - button "Fit"
       - group: Tokens (2)
       - text: The first map
+    - button "Players' view"
   - group "Sheet":
     - region "Your character":
       - heading "Your character" [level=2]
@@ -31,4 +32,5 @@
     - button "Chat"
     - button "Dice"
     - button "Table"
-  - 'button "Dread: 1 white, 1 red Cards: 9♥ Your move"'
+    - button "GM"
+  - 'button "Dread: 1 white, 1 red Cards: 6♦ Your move"'
