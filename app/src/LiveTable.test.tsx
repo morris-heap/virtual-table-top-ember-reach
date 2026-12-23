@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError, gamesApi } from './api/client.ts'
 import type { Game, LiveCharacter, LiveView } from './api/types.ts'
 import LiveTable from './LiveTable.tsx'
+import PartyStrip from './PartyStrip.tsx'
 import { PotStack } from './TokenStacks.tsx'
 import { readTokens, registerTokensDefinition, tokensDefinition } from '../../api/src/tokens.ts'
 import { readLiveDefinition, registerLiveDefinition } from '../../api/src/live-props.ts'
@@ -83,10 +84,6 @@ describe('LiveTable', () => {
     expect((screen.getByRole('button', { name: 'Lower Ash Grit' }) as HTMLButtonElement).disabled).toBe(false)
   })
 
-  it('names who made the last change', () => {
-    render(<LiveTable game={game} table={table(view({ lastChange: { playerId: 'EMBER-BBBBB', what: 'Dread set to 2', at: 't' } }))} />)
-    expect(screen.getByText(/Dread set to 2 \(by Ben\)/)).toBeTruthy()
-  })
 })
 
 describe('token actions (VTTER-217)', () => {
@@ -108,7 +105,7 @@ describe('token actions (VTTER-217)', () => {
   })
 
   it('shows everyone the bag, and keeps the pot’s actions out of the table', () => {
-    render(<LiveTable game={game} table={table(view({ canSetTable: true, tokens: bag }))} />)
+    render(<PartyStrip game={game} table={table(view({ canSetTable: true, tokens: bag }))} onOpen={() => {}} />)
     expect(screen.getByText(/In the bag: 20 white, 15 red, 8 blue/)).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Start a session' })).toBeNull()
   })
@@ -196,7 +193,7 @@ describe('token actions (VTTER-217)', () => {
     show({ characters: hands(crew.min), tokens: { ...bag, used: ['crewAllIn'] } })
     expect(disabled(hit)).toBe(true)
     cleanup()
-    render(<LiveTable game={game} table={table(gmView({ canSetTable: false, tokens: { ...bag, used: ['crewAllIn'] } }))} />)
+    render(<PartyStrip game={game} table={table(gmView({ canSetTable: false, tokens: { ...bag, used: ['crewAllIn'] } }))} onOpen={() => {}} />)
     expect(screen.getByText(new RegExp(`${crew.label}: already used this adventure`))).toBeTruthy()
   })
 })

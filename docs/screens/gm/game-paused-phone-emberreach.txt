@@ -20,9 +20,11 @@
         - button "Fit"
       - group: Tokens (2)
       - text: The first map
+    - button "Players' view"
   - group "Panels":
     - button "Sheet"
     - button "Chat"
     - button "Dice"
     - button "Table"
+    - button "GM"
   - 'button "Dread: 1 red"'

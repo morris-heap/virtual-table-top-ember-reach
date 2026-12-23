@@ -7,6 +7,7 @@ import type { Game, LiveView } from './api/types.ts'
 import { emptyScene, LIMITS, rulesOf, sceneLabel } from './engine/adventure.ts'
 import { sceneRun } from './engine/sceneRun.ts'
 import SceneBody from './SceneBody.tsx'
+import { SlideControls } from './StageImage.tsx'
 import type { LiveTable as Live } from './useLiveTable.ts'
 
 type Words = { title: string; readAloud: string; gmNotes: string }
@@ -61,6 +62,12 @@ export default function ScenePanel({ game, table, mapName, endFirst, onEndFirst,
               </div>
             )
             : <p className="muted">The table is in no scene.</p>}
+          {live.stage.slides && !game.solo && (
+            <div className="scene-slides" role="group" aria-label="This scene's images">
+              <span>{live.stage.slides.count > 1 ? 'Images' : 'Image'}</span>
+              <SlideControls slides={live.stage.slides} solo={game.solo} change={change} busy={busy} />
+            </div>
+          )}
           {form === 'edit' && run.improvised && <SceneForm key={run.improvised.id} start={run.improvised} verb="Save" busy={busy} onSave={save} onCancel={() => setForm(null)} />}
 
           {status === 'running' && !ended && <SceneFoes live={live} busy={busy} change={change} />}

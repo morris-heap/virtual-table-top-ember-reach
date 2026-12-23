@@ -2,7 +2,7 @@
 // and served by the dev server itself, so the upload UI can be tried with no S3 bucket. Never used in the Lambda.
 import { castKey, castPrefix, imageKey, imagePrefix } from './cast-portrait.ts'
 import { refKey, type CastRef } from './cast.ts'
-import { PORTRAIT, portraitKey, type PortraitStore, type PortraitUpload } from './portrait.ts'
+import { dataUrl, PORTRAIT, portraitKey, type PortraitStore, type PortraitUpload } from './portrait.ts'
 
 export class LocalPortraitStore implements PortraitStore {
   private images = new Map<string, { type: string; bytes: Buffer }>()
@@ -14,6 +14,10 @@ export class LocalPortraitStore implements PortraitStore {
   async downloadUrl(ownerId: string, characterId: string) {
     const key = portraitKey(ownerId, characterId)
     return this.images.has(key) ? `${this.base}/_portraits/${key}` : null
+  }
+  async read(ownerId: string, characterId: string) {
+    const image = this.images.get(portraitKey(ownerId, characterId))
+    return image ? dataUrl(image.type, image.bytes) : null
   }
   async list(ownerId: string) {
     const urls: Record<string, string> = {}

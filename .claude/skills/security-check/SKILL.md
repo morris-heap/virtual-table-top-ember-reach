@@ -71,6 +71,8 @@ new field added to one without a decision about who sees it, is a finding.
 | Live table | `live.ts`, `/games/:id/live` | The scene's name, an entry's `memberId`, `start` or `entered` |
 | An adventure's prompts | `promptsView` | One written for the GM or for another player's character |
 | Dice thrown freely | `throwsView` | Who by (`by`), the GM's throw before they show it |
+| A character's sheet at a table | `sharedSheet` | A field its GameSet marks private, `ownerId`, write-back marks |
+| A character's portrait at a table | `portraits.read`, the image itself | A signed URL or key: it holds the owner's `sub` |
 | Fight | `fightViewFor` | A foe's cards or GM-only values, a target number or margin, someone else's question, `owners`, a request's `by` |
 | Table log | `toLogView` | `from`, a hidden message's text, a `gmOnly` entry, a scene or anything GM-only |
 | Chat message | `{ id, mine, text, createdAt }` | `from`, the partition key |
@@ -85,7 +87,7 @@ new field added to one without a decision about who sees it, is a finding.
 ## 4. Portraits and S3
 
 - The bucket is **private** (stack `EmberreachData`) and reached only through signed URLs from
-  `/characters/:id/portrait`, handed to the character's **owner**.
+  `/characters/:id/portrait`, handed to the character's **owner**. The table gets the image itself (ADR 0025).
 - **Never return an object key**, and never make the bucket or an object public. A response carrying
   a key, a bucket name or an unsigned URL is a finding.
 - A signed URL's expiry should be short, and the route must check the character's owner before signing.

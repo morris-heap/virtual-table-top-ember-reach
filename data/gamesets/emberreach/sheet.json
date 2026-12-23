@@ -74,7 +74,7 @@
     { "id": "supplyDie", "label": "Supply", "type": "choice", "options": "character.json#supplyDice" },
     { "id": "gear", "label": "Gear", "type": "text", "max": 2000 },
     { "id": "contacts", "label": "Contacts", "type": "text", "max": 2000 },
-    { "id": "notes", "label": "Notes", "type": "text", "max": 10000 }
+    { "id": "notes", "label": "Notes", "type": "text", "max": 10000, "private": true }
   ],
 
   "$maximaComment": "The maximums a live property names (`max` in character.json), as formulas (docs/object-model/formulas.md). A formula reads constants, `level`, int fields, each of a numbers field's names in lowercase, and a pick's columns. `lookup(self, x)` reads the number x names. One that reads a pick not made yet is no maximum.",

@@ -10,13 +10,12 @@ import { characterLine } from './engine/characterLine.ts'
 import { inPlay } from './engine/leftPlay.ts'
 import type { Game, GameDraft, GameMember, CharacterSummary } from './api/types.ts'
 import type { Auth } from './auth/useAuth.ts'
-import { levelRange, normaliseScene, rulesOf, sceneLabel, stageImageIds, stageMapOf } from './engine/adventure.ts'
+import { normaliseScene, stageImageIds, stageMapOf } from './engine/adventure.ts'
+import AdventureBlock from './AdventureBlock.tsx'
 import { AdventureProgress, PlayBar } from './AdventurePlay.tsx'
 import { rollerOf } from './engine/roller.ts'
 import { checkLooks } from './engine/tableCheck.ts'
-import CheckCalls from './CheckCalls.tsx'
 import { CheckPrompts, SheetRoll, type ReadyRoll } from './CheckRoll.tsx'
-import SceneBody from './SceneBody.tsx'
 import { settingValues } from '../../api/src/game-settings.ts'
 import { invitable, personName } from './engine/friends.ts'
 import { cleanPlayerId, gameLink, GAME_LIMITS, memberName, partyWarning } from './engine/game.ts'
@@ -28,12 +27,12 @@ import { pathFor } from './router.ts'
 import Link from './Link.tsx'
 import { bottomOf } from './engine/tableScreen.ts'
 import Prompts from './Prompts.tsx'
-import ScenePanel from './ScenePanel.tsx'
 import ScenePeople from './ScenePeople.tsx'
 import FightTracker, { FightBar, FightMoves } from './FightTracker.tsx'
+import GmPanel from './GmPanel.tsx'
 import GameSettingFields, { GameSettingLines } from './GameSettingFields.tsx'
 import Hand, { HandPeek } from './Hand.tsx'
-import LiveTable, { MyLiveRow } from './LiveTable.tsx'
+import { MyLiveRow } from './LiveTable.tsx'
 import type { Picked } from '../../api/src/free-throws.ts'
 import EmptyStage from './EmptyStage.tsx'
 import StageImage from './StageImage.tsx'
@@ -42,8 +41,8 @@ import TableDice from './TableDice.tsx'
 import TableScreen from './TableScreen.tsx'
 import { PotPeek, PotStack, TokenPeek, TokenStacks } from './TokenStacks.tsx'
 import { Allies, RestPrompt, SheetRests } from './Rests.tsx'
-import StoryPanel from './StoryPanel.tsx'
 import TableLog from './TableLog.tsx'
+import PartyStrip from './PartyStrip.tsx'
 import PremadeCharacters from './PremadeCharacters.tsx'
 import PresenceDot from './PresenceDot.tsx'
 import Shell, { LoadState } from './Shell.tsx'
@@ -52,11 +51,15 @@ import { useHandThrows } from './useHandThrows.ts'
 import { useLoad } from './useLoad.ts'
 import { useLiveTable, type LiveTable as Live } from './useLiveTable.ts'
 import { NO_PORTRAITS, usePortraits, type Portraits } from './usePortraits.ts'
+import { usePartyFaces } from './usePartyFaces.ts'
+import { asPlayerSees, usePlayersView } from './usePlayersView.ts'
 import { usePresence } from './usePresence.ts'
 import { PLAYER_ID_EXAMPLE } from './product.ts'
 
 // The canvas is only needed once a map is on the stage, so it stays out of the Game page's own bundle.
 const StageMap = lazy(() => import('./maps/StageMap.tsx'))
+// So is the sheet, until someone opens one.
+const TableSheet = lazy(() => import('./TableSheet.tsx'))
 
 /** The stage picker's choice for the current scene's own images. No map has this id. */
 const SCENE_IMAGES = 'images'
@@ -79,59 +82,19 @@ function draftOf(g: Game, patch: Partial<GameDraft> = {}): GameDraft {
 }
 
 /**
- * The Game's adventure. The API sends the scenes only to the GM (and the player of a solo Game); every other member
- * gets the title, level range and summary (VTTER-237), and sees of a scene only what the GM puts on the stage (VTTER-221).
- */
-export function AdventureBlock({ game, table, mapName, onMove = sceneId => void table.change({ stage: { sceneId } }) }: {
-  game: Game; table: Live; mapName: (id: string) => string | undefined; onMove?: (sceneId: string) => void
-}) {
-  const info = game.adventureInfo
-  if (!info) return <p className="muted">The adventure for this Game is no longer available.</p>
-  const full = game.adventureContent
-  // Only the GM's view of the live table names the current scene (VTTER-222).
-  const current = table.live?.stage.sceneId ?? null
-  return (
-    <>
-      <p><b>{info.title}</b> <span className="muted">{levelRange(info)}</span></p>
-      <p>{info.summary}</p>
-      {full
-        ? (
-          <ol className="scenes">
-            {full.scenes.map(s => (
-              <li key={s.id} className="scene" aria-current={s.id === current ? 'step' : undefined}>
-                <div className="scene-head">
-                  <b>{s.title}</b> <span className="chip-tag">{sceneLabel(s.type)}</span>
-                  {s.id === current && <span className="chip-tag">Now</span>}
-                  {game.role === 'gm' && table.live && s.id !== current && (
-                    <span className="row-actions">
-                      <button type="button" className="account-btn" disabled={table.busy} onClick={() => onMove(s.id)}>
-                        Move here
-                      </button>
-                    </span>
-                  )}
-                </div>
-                <SceneBody scene={s} rules={rulesOf(game.gameSet)} mapName={mapName} />
-              </li>
-            ))}
-          </ol>
-        )
-        : <p className="muted">Your Game Master tells the story and shows you things on the stage.</p>}
-    </>
-  )
-}
-
-/**
  * The stage (VTTER-222): what the GM put up, for every member, filling the middle of the table screen: a map, an image or a
  * slide deck (VTTER-223). Moving to a scene puts up that scene's map, or its images ready for the GM to show; the GM can put
  * up another of their maps, or none. The API sends each member the view they may see.
  */
-export function Stage({ game, table, maps, diceMotion = false, hand = null, portraits = NO_PORTRAITS, children }: {
+export function Stage({ game, table, maps, diceMotion = false, hand = null, portraits = NO_PORTRAITS, asPlayer = false, children }: {
   game: Game; table: Live; maps: Omit<MapChoice, 'gameSet'>[] | null
   /** Dice roll across it. */
   diceMotion?: boolean
   /** The dice you are about to throw onto it. */
   hand?: DiceInHand | null
   portraits?: Portraits
+  /** The GM is looking at what players see (VTTER-233). */
+  asPlayer?: boolean
   /** Over the stage, such as what you are asked to roll. */
   children?: ReactNode
 }) {
@@ -157,9 +120,9 @@ export function Stage({ game, table, maps, diceMotion = false, hand = null, port
         </select>
       )}
       {stage?.map
-        ? <Suspense fallback={<p className="stage-empty muted">Loading the map…</p>}><StageMap gameId={game.id} rev={stage.rev} gm={isGm} pieces={table.live?.pieces} change={table.change} busy={table.busy} portraits={portraits} /></Suspense>
+        ? <Suspense fallback={<p className="stage-empty muted">Loading the map…</p>}><StageMap gameId={game.id} rev={stage.rev} gm={isGm} asPlayer={asPlayer} pieces={table.live?.pieces} change={table.change} busy={table.busy} portraits={portraits} /></Suspense>
         : stage?.image
-        ? <StageImage gameId={game.id} rev={stage.rev} slides={stage.slides} solo={game.solo} change={table.change} busy={table.busy} />
+        ? <StageImage gameId={game.id} rev={stage.rev} slides={stage.slides} solo={game.solo} change={table.change} busy={table.busy} asPlayer={asPlayer} />
         : stage
         ? <EmptyStage gameSet={game.gameSet ?? DEFAULT_GAME_SET} />
         : <p className="stage-empty muted">Loading the table…</p>}
@@ -184,6 +147,8 @@ export function PlayView({ game, table, maps, onChange }: {
   const isGm = game.role === 'gm'
   const [unread, setUnread] = useState(false)
   const portraits = usePortraits(game.id, table.live)
+  const faces = usePartyFaces(game.id, table.live)
+  const [reading, setReading] = useState<string | null>(null)
   const fight = table.live?.fight
   // Between sessions the fight stays as it was left, and nobody plays on in it (VTTER-230).
   const status = table.live?.play?.status ?? 'running'
@@ -243,12 +208,29 @@ export function PlayView({ game, table, maps, onChange }: {
         onThrow: () => table.change({ fight: { do: 'throw' } }),
       }
       : null
+  // The GM may look at the table as a player is sent it (VTTER-233). Dice to throw need the GM's own stage back.
+  const [checking, setChecking] = useState(false)
+  if (checking && hand) setChecking(false)
+  const asPlayer = checking && isGm && !game.solo && !hand
+  const theirTable = usePlayersView(game.id, table, asPlayer)
+  const theirPortraits = usePortraits(game.id, theirTable.live, true)
+  const seen = asPlayer ? { game: asPlayerSees(game), table: theirTable, portraits: theirPortraits } : { game, table, portraits }
+  const seenFight = seen.table.live?.fight
+  const seenPrompts = asPlayer ? (status === 'running' ? theirTable.live?.prompts ?? [] : []) : prompts
+  const opened = reading === null ? undefined : game.members.find(m => m.character?.id === reading)?.character
   return (
+    <>
     <TableScreen
-      top={status !== 'running' || fight || prompts.length ? <><PlayBar game={game} table={table} />{fight && <FightBar view={fight} />}<Prompts prompts={prompts} gm={isGm} solo={game.solo} /></> : undefined}
-      stage={<Stage game={game} table={table} maps={maps} diceMotion={diceMotion} hand={hand} portraits={portraits}>
-        {running && !hand && <CheckPrompts view={running} own={own} busy={table.busy} change={table.change} onRoll={rollCheck} />}
-        {running && !hand && !prompt && !calls?.helps.length && <RestPrompt view={running} own={own} busy={table.busy} change={table.change} />}
+      top={status !== 'running' || seenFight || seenPrompts.length ? <><PlayBar game={seen.game} table={seen.table} />{seenFight && <FightBar view={seenFight} />}<Prompts prompts={seenPrompts} gm={isGm && !asPlayer} solo={game.solo} /></> : undefined}
+      stage={<Stage key={asPlayer ? 'players' : 'own'} {...seen} maps={maps} diceMotion={diceMotion} hand={hand} asPlayer={asPlayer}>
+        {isGm && !game.solo && !hand && (
+          <div className="stage-view">
+            {asPlayer && <span role="status">You see what players see.</span>}
+            <button type="button" className="account-btn" onClick={() => setChecking(!asPlayer)}>{asPlayer ? 'Back to your view' : 'Players\' view'}</button>
+          </div>
+        )}
+        {running && !asPlayer && !hand && <CheckPrompts view={running} own={own} busy={table.busy} change={table.change} onRoll={rollCheck} />}
+        {running && !asPlayer && !hand && !prompt && !calls?.helps.length && <RestPrompt view={running} own={own} busy={table.busy} change={table.change} />}
       </Stage>}
       clearStage={hand?.key ?? (prompt ? `asked ${prompt.n}` : calls?.helps[0] ? `help ${calls.helps[0].n}` : restFor === undefined ? undefined : `rest ${restFor}`)}
       unread={unread}
@@ -265,20 +247,25 @@ export function PlayView({ game, table, maps, onChange }: {
         table: () => (
           <>
             <GameSettingLines game={game} />
-            <ScenePanel game={game} table={table} mapName={mapName} endFirst={endFirst} onEndFirst={setEndFirst} onMove={onMove} />
-            {running && <CheckCalls game={game} view={running} busy={table.busy} change={table.change} onRoll={roll => void table.change(roll.change)} />}
-            <ScenePeople table={table} portraits={portraits} />
-            {running && <Allies game={game} view={running} />}
-            {table.live && <StoryPanel game={game} view={table.live} running={status === 'running'} busy={table.busy || (status !== 'running' && status !== 'paused')} change={table.change} />}
-            {(fight || status === 'running') && <FightTracker table={held} isGm={isGm} portraits={portraits} />}
-            <LiveTable game={game} table={table} others />
-            <section className="panel" aria-labelledby="adv-title">
-              <h2 id="adv-title">Adventure</h2>
-              <AdventureProgress game={game} table={table} />
-              <AdventureBlock game={game} table={table} mapName={mapName} onMove={onMove} />
-            </section>
+            {seen.game.role !== 'gm' && <ScenePeople table={seen.table} portraits={seen.portraits} />}
+            <PartyStrip game={seen.game} table={seen.table} faces={faces} onOpen={setReading} />
+            {seen.game.role !== 'gm' && status === 'running' && seen.table.live && <Allies game={game} view={seen.table.live} />}
+            {(seenFight || status === 'running') && <FightTracker table={seen.table} isGm={seen.game.role === 'gm'} portraits={seen.portraits} />}
+            {seen.game.role !== 'gm' && (
+              <section className="panel" aria-labelledby="adv-title">
+                <h2 id="adv-title">Adventure</h2>
+                <AdventureProgress game={seen.game} table={seen.table} />
+                <AdventureBlock game={seen.game} table={seen.table} mapName={mapName} />
+              </section>
+            )}
           </>
         ),
+        gm: isGm ? () => (
+          <GmPanel
+            game={game} table={table} held={held} portraits={portraits} mapName={mapName}
+            endFirst={endFirst} onEndFirst={setEndFirst} onMove={onMove} onRoll={roll => void table.change(roll.change)}
+          />
+        ) : undefined,
       }}
       bottom={has.fight || has.tokens || has.pot ? {
         summary: <HandPeek view={fight ?? null} own={own}>{has.tokens && <TokenPeek game={game} table={table} />}{has.pot && <PotPeek table={table} />}</HandPeek>,
@@ -290,6 +277,12 @@ export function PlayView({ game, table, maps, onChange }: {
         ),
       } : undefined}
     />
+    {opened && (
+      <Suspense fallback={null}>
+        <TableSheet key={opened.id} gameId={game.id} characterId={opened.id} name={opened.name} face={faces[opened.id]} onClose={() => setReading(null)} />
+      </Suspense>
+    )}
+    </>
   )
 }
 

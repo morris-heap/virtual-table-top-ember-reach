@@ -13,7 +13,7 @@ import type { LiveTable } from './useLiveTable.ts'
 
 vi.mock('./maps/StageMap.tsx', () => ({ default: () => <p>The staged map</p> }))
 vi.mock('./api/client.ts', () => ({
-  gamesApi: { log: vi.fn() }, friendsApi: { list: vi.fn(async () => ({ friends: [] })) }, mapsApi: {}, profileApi: {}, ApiError: class extends Error {},
+  gamesApi: { log: vi.fn(), characterPortrait: vi.fn(async () => null), characterSheet: vi.fn(), live: vi.fn(), portraits: vi.fn(async () => ({ pieces: {}, fighters: {}, people: {}, expiresIn: 300 })), stageImage: vi.fn(async () => ({ url: 'https://bucket.test/a', expiresIn: 300 })) }, friendsApi: { list: vi.fn(async () => ({ friends: [] })) }, mapsApi: {}, profileApi: {}, ApiError: class extends Error {},
 }))
 vi.mock('./characters/current.ts', () => ({ characters: { list: vi.fn(async () => []) }, characterRepository: () => ({}) }))
 
@@ -101,12 +101,13 @@ describe.each(['player', 'gm'] as const)('each mode, for a %s', role => {
 })
 
 describe('who gets what', () => {
-  it("puts a player's own character in Sheet and everyone else's in Table", async () => {
+  it("puts a player's own controls in Sheet, and the whole party in Table to read", async () => {
     await open(game('player'), live())
     fireEvent.click(tab('Table'))
     expect(panel('Sheet')).toHaveTextContent('Ash')
     expect(panel('Table')).toHaveTextContent('Bryn')
-    expect(within(panel('Table')!).queryByText('Ash')).toBeNull()
+    expect(within(panel('Table')!).getByRole('listitem', { name: 'Ash' })).toHaveTextContent('you')
+    expect(within(panel('Table')!).queryByRole('button', { name: /^(Raise|Lower)/ })).toBeNull()
   })
 
   it('gives only the GM the picker for the stage', async () => {

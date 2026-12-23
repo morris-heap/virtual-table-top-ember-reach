@@ -37,6 +37,7 @@
         - button "Fit"
       - group: Tokens (2)
       - text: The first map
+    - button "Players' view"
   - group "Sheet":
     - region "Your character":
       - heading "Your character" [level=2]
@@ -49,6 +50,7 @@
     - button "Chat" [expanded]
     - button "Dice"
     - button "Table"
+    - button "GM"
   - group "Chat":
     - region "Table log":
       - heading "Table log" [level=2]

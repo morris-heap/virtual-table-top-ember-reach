@@ -7,7 +7,7 @@ import { ApiError, request } from './request.ts'
 import type { MapDoc, MapList, StageDoc } from '../engine/mapModel.ts'
 import type {
   Adventure, AdventureDraft, AdventureRef, AdventureSummary, TableStep, BuiltInAdventure, BuiltInSummary, ChatMessage, ChatPage, EndResult, FriendLists, Game, GameDraft, GameSummary, LiveChange, LiveView, LogEntry, LogPage,
-  FriendMythos, FriendSaga, Mythos, MythosDraft, MythosSummary, Person, Profile, PublicGamePage, Saga, SagaDraft, SagaSummary, TablePortraits,
+  FriendMythos, FriendSaga, Mythos, MythosDraft, MythosSummary, Person, Profile, PublicGamePage, Saga, SagaDraft, SagaSummary, TablePortraits, TableSheet,
 } from './types.ts'
 
 export { ApiError }
@@ -115,6 +115,9 @@ export const friendsApi = {
     call<void>('POST', `/friends/${encodeURIComponent(playerId)}/messages/read`),
 }
 
+/** The GM asks for what a player with no character here is sent (VTTER-233). The API builds it, so it is never a guess. */
+const as = (player: boolean) => (player ? '?as=player' : '')
+
 export const gamesApi = {
   list: async () => (await call<{ games: GameSummary[] }>('GET', '/games')).games,
   /**
@@ -137,7 +140,7 @@ export const gamesApi = {
   /** Say you have this Game open (VTTER-73). Returns the player IDs of everyone online at it now. */
   heartbeat: (id: string) => call<{ online: string[] }>('PUT', `/games/${id}/presence`),
   /** The Game's live state as you may see it (VTTER-87). */
-  live: (id: string) => call<LiveView>('GET', `/games/${id}/live`),
+  live: (id: string, asPlayer = false) => call<LiveView>('GET', `/games/${id}/live${as(asPlayer)}`),
   /** A direct change, sent from change number `rev`. A 409 means someone changed it first: read it again. */
   changeLive: (id: string, rev: number, change: LiveChange) => call<LiveView>('POST', `/games/${id}/live`, { rev, ...change }),
   /**
@@ -157,11 +160,16 @@ export const gamesApi = {
   setHidden: (id: string, entryId: string, hidden: boolean) =>
     call<LogEntry>('PUT', `/games/${id}/log`, { id: entryId, hidden }),
   /** The map on the stage (VTTER-222): the whole map for the GM, the player view for everyone else. 404 when none. */
-  stageMap: (id: string) => call<StageDoc>('GET', `/games/${id}/stage/map`),
+  stageMap: (id: string, asPlayer = false) => call<StageDoc>('GET', `/games/${id}/stage/map${as(asPlayer)}`),
   /** A link to the image on the stage (VTTER-223). 404 when there is none you may see. */
-  stageImage: (id: string) => call<{ url: string; expiresIn: number }>('GET', `/games/${id}/stage/image`),
+  stageImage: (id: string, asPlayer = false) => call<{ url: string; expiresIn: number }>('GET', `/games/${id}/stage/image${as(asPlayer)}`),
   /** The portraits of the NPCs and foes you can see at the table now (VTTER-224). */
-  portraits: (id: string) => call<TablePortraits>('GET', `/games/${id}/portraits`),
+  portraits: (id: string, asPlayer = false) => call<TablePortraits>('GET', `/games/${id}/portraits${as(asPlayer)}`),
+  /** The sheet of a character at this table, read-only (VTTER-233). What only its owner may read is left out and named. */
+  characterSheet: (id: string, characterId: string) => call<TableSheet>('GET', `/games/${id}/characters/${characterId}`),
+  /** The portrait of a character at this table, as a `data:` address, or null. */
+  characterPortrait: async (id: string, characterId: string) =>
+    (await call<{ image: string | null }>('GET', `/games/${id}/characters/${characterId}/portrait`)).image,
   /** A single-use ticket to open the Game's socket, and the socket's address. */
   liveTicket: (id: string) => call<{ ticket: string; url: string; expiresIn: number }>('POST', `/games/${id}/live/ticket`),
 }

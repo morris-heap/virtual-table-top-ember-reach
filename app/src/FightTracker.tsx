@@ -5,8 +5,8 @@
 // view (its GameSet's labels), so this page names none.
 //
 // It comes in three parts, one for each place on the table screen (VTTER-259): FightBar across the top, FightMoves (what
-// you can do besides your cards, which are Hand.tsx) along the bottom, and FightTracker (everyone else, and the GM's
-// controls) in the Table panel.
+// you can do besides your cards, which are Hand.tsx) along the bottom, and FightTracker (everyone else) in the Table panel. The
+// GM's own controls, and what only the GM is sent of the foes, are FightControls in the GM panel (VTTER-233).
 import { useState } from 'react'
 import CastFace from './CastFace.tsx'
 import type { FightBody, FightSetup, FightView } from './api/types.ts'
@@ -18,18 +18,46 @@ import { NO_PORTRAITS, type Portraits } from './usePortraits.ts'
 
 type Action = FightView['can']['actions'][number]
 
+/** The fight as everyone reads it: who holds what, the fighters and what happened. */
 export default function FightTracker({ table, isGm, portraits = NO_PORTRAITS }: { table: Live; isGm: boolean; portraits?: Portraits }) {
   const live = table.live
   if (!live || live.fight === undefined) return null
-  const send = (fight: FightBody) => void table.change({ fight })
   return (
     <section className="panel" aria-labelledby="fight-title">
       <h2 id="fight-title">Fight</h2>
       {live.fight
-        ? <Fight view={live.fight} send={send} busy={table.busy} isGm={isGm} portraits={portraits} />
-        : isGm && live.fightSetup
-          ? <StartFight key={live.stage.sceneId ?? ''} gameSet={live.gameSet} setup={live.fightSetup} send={send} busy={table.busy} />
-          : <p className="muted">No fight under way. The Game Master starts one.</p>}
+        ? <Fight view={live.fight} portraits={portraits} />
+        : <p className="muted">No fight under way. {isGm ? 'Start one from the GM panel.' : 'The Game Master starts one.'}</p>}
+    </section>
+  )
+}
+
+/** The GM's side of a fight: starting one, the foes with every value the GM is sent, setting things by hand, and the end. */
+export function FightControls({ table, portraits = NO_PORTRAITS }: { table: Live; portraits?: Portraits }) {
+  const live = table.live
+  if (!live || live.fight === undefined) return null
+  const { fight: view, fightSetup } = live
+  const { busy } = table
+  const send = (fight: FightBody) => void table.change({ fight })
+  const foes = view?.entities.filter(e => e.side !== view.sides[0]) ?? []
+  return (
+    <section className="panel" aria-labelledby="gm-fight-title">
+      <h2 id="gm-fight-title">Fight</h2>
+      {view
+        ? (
+          <div className="fight">
+            {foes.length > 0 && <Fighters label="Foes" entities={foes} view={view} portraits={portraits} />}
+            <ByHand view={view} busy={busy} send={send} />
+            <button type="button" className="btn ghost" disabled={busy} onClick={() => {
+              if (view.over || window.confirm('End the fight now? Everyone\'s values stay as they are.')) send({ do: 'end' })
+            }}>
+              End the fight
+            </button>
+          </div>
+        )
+        : fightSetup
+          ? <StartFight key={live.stage.sceneId ?? ''} gameSet={live.gameSet} setup={fightSetup} send={send} busy={busy} />
+          : <p className="muted">No fight under way.</p>}
     </section>
   )
 }
@@ -232,38 +260,32 @@ function Hands({ view, hands }: { view: FightView; hands: FightView['hands'] }) 
   )
 }
 
-function Fight({ view, send, busy, isGm, portraits }: { view: FightView; send: (f: FightBody) => void; busy: boolean; isGm: boolean; portraits: Portraits }) {
+function Fighters({ label, entities, view, portraits }: { label: string; entities: FightView['entities']; view: FightView; portraits: Portraits }) {
+  return (
+    <ul className="rows" aria-label={label}>
+      {entities.map(e => (
+        <li key={e.id} className={`row fight-entity${e.active ? ' active' : ''}`} aria-label={e.name}>
+          {e.side !== view.sides[0] && <CastFace name={e.name} url={portraits.fighters[e.id]} tone="hostile" onStale={portraits.stale} />}
+          <b>{e.name}</b>{!e.inPlay && <span className="muted"> · out of the fight</span>}
+          {e.values.map(v => <span key={v.label} className="live-stat">{v.label} {v.text}</span>)}
+          {e.conditions.length > 0 && <span className="muted">{e.conditions.join(', ')}</span>}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function Fight({ view, portraits }: { view: FightView; portraits: Portraits }) {
   const theirs = view.hands.filter(h => !h.mine)
   return (
     <div className="fight">
       {theirs.length > 0 && <Hands view={view} hands={theirs} />}
-
       <h3>Fighters</h3>
-      <ul className="rows" aria-label="Fighters">
-        {view.entities.map(e => (
-          <li key={e.id} className={`row fight-entity${e.active ? ' active' : ''}`} aria-label={e.name}>
-            {e.side !== view.sides[0] && <CastFace name={e.name} url={portraits.fighters[e.id]} tone="hostile" onStale={portraits.stale} />}
-            <b>{e.name}</b>{!e.inPlay && <span className="muted"> · out of the fight</span>}
-            {e.values.map(v => <span key={v.label} className="live-stat">{v.label} {v.text}</span>)}
-            {e.conditions.length > 0 && <span className="muted">{e.conditions.join(', ')}</span>}
-          </li>
-        ))}
-      </ul>
-
-      {isGm && <ByHand view={view} busy={busy} send={send} />}
-
+      <Fighters label="Fighters" entities={view.entities} view={view} portraits={portraits} />
       <h3>What happened</h3>
       <ol className="slice-log fight-log" aria-label="What happened">
         {view.log.slice(-30).reverse().map(l => <li key={l.n}>{l.text}</li>)}
       </ol>
-
-      {isGm && (
-        <button type="button" className="btn ghost" disabled={busy} onClick={() => {
-          if (view.over || window.confirm('End the fight now? Everyone\'s values stay as they are.')) send({ do: 'end' })
-        }}>
-          End the fight
-        </button>
-      )}
     </div>
   )
 }

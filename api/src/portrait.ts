@@ -16,6 +16,11 @@ export interface PortraitStore {
   uploadUrl(ownerId: string, characterId: string, upload: PortraitUpload): Promise<string>
   /** A signed GET URL, or null if the character has no portrait. */
   downloadUrl(ownerId: string, characterId: string): Promise<string | null>
+  /**
+   * The image itself as a `data:` address, or null if there is none. For the others at a Game's table (VTTER-233): a signed
+   * URL would show them the key, and with it the owner's `sub`.
+   */
+  read(ownerId: string, characterId: string): Promise<string | null>
   /** Signed read URLs for every character of this owner that has a portrait, keyed by character id. */
   list(ownerId: string): Promise<Record<string, string>>
   delete(ownerId: string, characterId: string): Promise<void>
@@ -34,6 +39,10 @@ export interface PortraitStore {
   /** The adventure is gone: every scene image it had goes too. */
   imageClear(ownerId: string, adventureId: string): Promise<void>
 }
+
+/** An image as a `data:` address, or null for a type the app never stores. */
+export const dataUrl = (contentType: string | undefined, bytes: Uint8Array): string | null =>
+  (contentType && PORTRAIT.contentTypes.includes(contentType) ? `data:${contentType};base64,${Buffer.from(bytes).toString('base64')}` : null)
 
 /** The S3 key. The owner id comes from the verified token, so no one can name another player's prefix. */
 export function portraitKey(ownerId: string, characterId: string): string {

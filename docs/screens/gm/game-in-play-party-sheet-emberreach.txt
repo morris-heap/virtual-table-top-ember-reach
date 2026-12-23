@@ -1,0 +1,96 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+    - text: Emberreach
+  - navigation "Main":
+    - link "Home":
+      - /url: /
+    - link "Characters":
+      - /url: /characters
+    - link "Adventures":
+      - /url: /adventures
+    - link "Friends New messages":
+      - /url: /friends
+      - text: Friends
+      - img "New messages"
+  - heading "Game in play (Emberreach)" [level=1]
+  - link "Game settings":
+    - /url: /games/00000000-0000-4000-8000-000000000009/settings
+  - button "Morgan Vale"
+  - group "Turn": "Your move Round 1 · GM style: Storyteller (characters dodge)"
+  - region "Stage":
+    - combobox "On the stage":
+      - option "Nothing"
+      - 'option "Map: The first map" [selected]'
+    - figure "The first map":
+      - img "Hex map, 30 by 30"
+      - group "Zoom":
+        - button "Zoom in": +
+        - button "Zoom out": −
+        - button "Fit"
+      - group: Tokens (2)
+      - text: The first map
+    - button "Players' view"
+  - group "Sheet":
+    - region "Your character":
+      - heading "Your character" [level=2]
+      - text: Bring a character to this Game
+      - combobox "Bring a character to this Game Only you can change this. The rest of the table sees it read-only.":
+        - option "No character" [selected]
+        - option "Tally Brasswick — level 1 Hollowborn Rifter"
+      - text: Only you can change this. The rest of the table sees it read-only.
+  - group "Panels":
+    - button "Chat"
+    - button "Dice"
+    - button "Table" [expanded]
+    - button "GM"
+  - group "Table":
+    - paragraph: "GM style: Storyteller (characters dodge)"
+    - region "The table":
+      - heading "The table" [level=2]
+      - status: Catching up every few seconds
+      - text: White 1 Red 1 Blue 0 2 dread
+      - list "Characters":
+        - listitem "Bram Ashguard":
+          - paragraph:
+            - 'button "Bram Ashguard: open the sheet"': Bram Ashguard
+            - text: Robin Hart
+          - paragraph: Grit 21 / 21 Ember 4 / 4 Wounds 0 / 4 Chips 4 / 6
+      - paragraph: "In the bag: 21 white, 13 red, 8 blue."
+      - paragraph: "Last change: Who is in the scene changed (by Morgan Vale)"
+    - region "Fight":
+      - heading "Fight" [level=2]
+      - heading "Fighters" [level=3]
+      - list "Fighters":
+        - listitem "Bram Ashguard": Bram Ashguard Grit 21 / 21 Ember 4 / 4 Chips 4 Wounds — Dodge 5
+        - listitem "Bloatmice 1": Bloatmice 1 Grit 5 / 1 Defense 10 Phase 1
+        - listitem "Bloatmice 2": Bloatmice 2 Grit 5 / 1 Defense 10 Phase 1
+        - listitem "Grubbin 1": Grubbin 1 Grit 9 / 9 Defense 12 Phase 1
+        - listitem "Grubbin 2": Grubbin 2 Grit 9 / 9 Defense 12 Phase 1
+      - heading "What happened" [level=3]
+      - list "What happened":
+        - listitem: A hand draws 1
+        - listitem: "Grubbin 1 rolls 9: 10 against 12"
+        - listitem: A hand draws 1
+        - listitem: A hand draws 3
+        - listitem: "Bram Ashguard rolls 16: 17 against 12"
+        - listitem: Round 1
+  - group "Your sleeve": Empty
+  - group "Your Dread":
+    - text: Dread
+    - 'button "White: 1"'
+    - 'button "Red: 1"'
+    - 'button "Blue: 0"'
+  - group "Your hand":
+    - combobox "Whose cards":
+      - option "Bloatmice 1, Bloatmice 2" [selected]
+      - option "Grubbin 1, Grubbin 2"
+      - option "Bram Ashguard · can play"
+    - list "Your cards":
+      - listitem:
+        - button "6 of Diamonds"
+  - group "Your moves"
+  - group "Bram Ashguard's attacks":
+    - text: In hand
+    - button "Sword · d20 + 6 · d8 + 4" [pressed]
+  - group: Any time

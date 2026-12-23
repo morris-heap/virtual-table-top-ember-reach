@@ -34,7 +34,7 @@ import { drawLine, gainLines, rollLine, toLogView, type LogEntryType, type LogRe
 import { afterInSagas, friendSagaView, gameSetOfAdventure, parseSaga, sagaView, type OwnAdventure, type SagaDraft, type SagaOrder, type SagaRecord, type SagaSummary } from './saga.ts'
 import { leftPlayOnSave } from './left-play.ts'
 import { applyTokens, bagLeft, checkPot, earnedTokens, emptyPot, GM_ACTIONS, ONCE, potHolds, tokensDefinition, type Counts, type TokenAction } from './tokens.ts'
-import { parseSheet, tableCharacter, ValidationError, type CharacterRecord, type CharacterSheet, type CharacterSummary } from './sheet.ts'
+import { parseSheet, sharedSheet, tableCharacter, ValidationError, type CharacterRecord, type CharacterSheet, type CharacterSummary } from './sheet.ts'
 import { applyWriteBack, isEmpty, writeBackKey, writeBackOf, type WriteBackChange, type WriteBackPatch } from './write-back.ts'
 
 export interface CharacterStore {
@@ -751,6 +751,28 @@ async function scenePeople(state: LiveState, game: GameRecord, gm: boolean, deps
 }
 
 /**
+ * Whose eyes a read of the table is built for: the caller's, or, when the GM asks with `?as=player` (VTTER-233), those of a
+ * player with no character here, whom no id matches. It goes through the same filters as any player's, so what the GM checks is
+ * what players are sent. From anyone else it changes nothing, and no change to the table reads it.
+ */
+function viewerOf(req: Request, game: GameRecord, owner: string): string {
+  return game.ownerId === owner && new URL(req.url).searchParams.get('as') === 'player' ? '' : owner
+}
+
+/**
+ * `GET /games/:id/characters/:characterId` and `…/portrait` (VTTER-233, ADR 0025): the sheet or the portrait of a character
+ * at this table, read-only, for every member. The caller is already a member, checked through their member pointer, and the
+ * character is found among those at the table, never by an owner the request names. One that isn't here is a 404.
+ */
+async function tableCharacterRoute(req: Request, game: GameRecord, characterId: string, portrait: boolean, owner: string, deps: Deps, cors: Record<string, string>): Promise<Response> {
+  if (req.method !== 'GET') throw new HttpError(405, 'Method not allowed')
+  const found = (await tableCharacters(game, deps)).find(c => c.characterId === characterId)
+  if (!found) throw new HttpError(404, 'That character is not at this table')
+  if (portrait) return json({ image: await deps.portraits.read(found.memberId, characterId) }, 200, cors)
+  return json(sharedSheet(found.sheet, found.memberId === owner), 200, cors)
+}
+
+/**
  * `GET /games/:id/portraits` (VTTER-224, ADR 0022): the portraits of the NPCs and foes this member can see right now. The
  * caller is already a member, checked through their member pointer. A player gets one only for a token shown on the stage map,
  * a foe in the fight, or an NPC the GM has shown in the scene, worked out from the same live state as their view of the
@@ -759,7 +781,8 @@ async function scenePeople(state: LiveState, game: GameRecord, gm: boolean, deps
 async function gamePortraitsRoute(req: Request, game: GameRecord, owner: string, deps: Deps, cors: Record<string, string>): Promise<Response> {
   if (req.method !== 'GET') throw new HttpError(405, 'Method not allowed')
   if (!deps.live) throw new HttpError(503, 'The live table is not available here')
-  const gm = game.ownerId === owner
+  const viewer = viewerOf(req, game, owner)
+  const gm = game.ownerId === viewer
   const [found, stored, characters] = await Promise.all([gameAdventure(game, deps), deps.live.store.get(game.ownerId, game.id), tableCharacters(game, deps)])
   const state = currentState(stored, game, characters)
   const seen: { group: 'pieces' | 'fighters' | 'people'; key: string; ref: CastRef }[] = []
@@ -1012,7 +1035,7 @@ async function stageMapRoute(req: Request, game: GameRecord, owner: string, deps
   const mapId = stored?.stage?.mapId ?? null
   const map = mapId ? await stagedMap(game, mapId, deps) : null
   if (!map) throw new HttpError(404, 'There is no map on the stage')
-  return json(game.ownerId === owner ? map : playerViewOfMap(map), 200, cors)
+  return json(game.ownerId === viewerOf(req, game, owner) ? map : playerViewOfMap(map), 200, cors)
 }
 
 /**
@@ -1023,7 +1046,7 @@ async function stageMapRoute(req: Request, game: GameRecord, owner: string, deps
 async function stageImageRoute(req: Request, game: GameRecord, owner: string, deps: Deps, cors: Record<string, string>): Promise<Response> {
   if (req.method !== 'GET') throw new HttpError(405, 'Method not allowed')
   const slides = (deps.live ? await deps.live.store.get(game.ownerId, game.id) : null)?.stage?.slides
-  const id = slides && (slides.shown || game.ownerId === owner) ? slides.ids[slides.at] : undefined
+  const id = slides && (slides.shown || game.ownerId === viewerOf(req, game, owner)) ? slides.ids[slides.at] : undefined
   const found = id === undefined ? null : await gameAdventure(game, deps)
   const url = id === undefined || !found ? null
     : found.source === 'builtin' ? builtInImage(found.adventure, id) : (await deps.portraits.imageUrls(game.ownerId, found.adventure.id, [id]))[id]
@@ -1054,7 +1077,7 @@ async function liveRoute(req: Request, game: GameRecord, sub: 'ticket' | PlaySte
 
   if (req.method === 'GET') {
     const characters = await tableCharacters(game, deps)
-    return json(await liveView(currentState(await live.store.get(game.ownerId, game.id), game, characters), game, characters, owner, deps), 200, cors)
+    return json(await liveView(currentState(await live.store.get(game.ownerId, game.id), game, characters), game, characters, viewerOf(req, game, owner), deps), 200, cors)
   }
   if (req.method !== 'POST') throw new HttpError(405, 'Method not allowed')
 
@@ -1603,6 +1626,13 @@ async function gamesRoute(req: Request, parts: string[], owner: string, deps: De
     return await gamePortraitsRoute(req, game, owner, deps, cors)
   }
 
+  // /games/:id/characters/:characterId[/portrait] — a character at this table, read-only (VTTER-233). Members only, checked first.
+  if (parts[2] === 'characters' && (parts.length === 4 || (parts.length === 5 && parts[4] === 'portrait'))) {
+    const game = await games.getForMember(owner, id)
+    if (!game) throw new HttpError(404, 'Game not found')
+    return await tableCharacterRoute(req, game, parts[3].toLowerCase(), parts.length === 5, owner, deps, cors)
+  }
+
   // /games/:id/presence — a heartbeat while the caller has this Game open (VTTER-73, ADR 0012). Members only, and it
   // only ever writes the caller's own presence. The answer is the player IDs online at this table, so the page needs one call.
   if (parts[2] === 'presence' && parts.length === 3) {
@@ -1991,12 +2021,13 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
     const maxParts = resource === 'built-ins' ? 2 : resource === 'profile' || resource === 'portraits' || resource === 'presence' || resource === 'players' ? 1 : resource === 'games' || resource === 'friends' ? 4 : resource === 'characters' ? 3 : resource === 'adventures' ? 5 : 2
     // The longer adventure routes are /adventures/:id/portraits, /adventures/:id/portraits/:list/:entryId (VTTER-224),
     // /adventures/:id/images and /adventures/:id/images/:imageId (VTTER-223).
+    const tableFace = resource === 'games' && parts[2] === 'characters' && parts[4] === 'portrait' && parts.length === 5
     const cast = resource === 'adventures' && parts[2] === 'portraits' && (parts.length === 3 || (parts.length === 5 && isCastList(parts[3])))
     const images = resource === 'adventures' && parts[2] === 'images' && (parts.length === 3 || parts.length === 4)
     // Three parts is only ever /games/:id/character (VTTER-77), /games/:id/presence, /games/:id/live (VTTER-87),
     // /characters/:id/portrait (VTTER-55) or /friends/:playerId/adventures (VTTER-73) or /friends/:playerId/sagas (VTTER-236) or /friends/:playerId/mythos (VTTER-239); gamesRoute and friendsRoute
     // reject any other segment.
-    if (!['characters', 'profile', 'adventures', 'sagas', 'mythos', 'built-ins', 'maps', 'games', 'friends', 'portraits', 'presence', 'players'].includes(resource) || parts.length > maxParts
+    if (!['characters', 'profile', 'adventures', 'sagas', 'mythos', 'built-ins', 'maps', 'games', 'friends', 'portraits', 'presence', 'players'].includes(resource) || (parts.length > maxParts && !tableFace)
       || (parts.length > 2 && resource === 'adventures' && !cast && !images)
       || (parts.length === 3 && !cast && !images && resource !== 'games' && resource !== 'friends' && !(resource === 'characters' && parts[2] === 'portrait'))) {
       throw new HttpError(404, 'Not found')

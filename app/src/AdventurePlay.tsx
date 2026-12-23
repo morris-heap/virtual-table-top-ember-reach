@@ -1,6 +1,6 @@
 // Where a Game is in its adventure (VTTER-230): not started, in a session, paused or finished. PlayBar says so across the top of
-// the table while nothing is being played, with the GM's next step beside it; AdventureProgress sits in the Table panel with the
-// session's end, the adventure's end and what the Game has played. The API allows each step; these only offer it.
+// the table while nothing is being played, with the GM's next step beside it; AdventureProgress sits with the adventure (in the
+// GM panel, or a player's Table), with the session's end, the adventure's end and what the Game has played. The API allows each step; these only offer it.
 import { useState } from 'react'
 import { adventuresApi, builtInsApi, gamesApi } from './api/client.ts'
 import type { AdventureRef, EndResult, Game } from './api/types.ts'
@@ -161,7 +161,7 @@ export function EndAdventure({ table, under, onEnding }: {
 
 const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
 
-/** In the Table panel: the session under way, the GM's way out of it, and the adventures this Game has played. */
+/** With the adventure: the session under way, the GM's way out of it, and the adventures this Game has played. */
 export function AdventureProgress({ game, table }: { game: Game; table: Live }) {
   // An API older than this sends no progress: its table is always open, as it was.
   const { live } = table

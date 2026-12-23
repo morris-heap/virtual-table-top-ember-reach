@@ -875,6 +875,28 @@ main.table .account { flex-wrap: nowrap; }
 .ts-dice .dice-picker { grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); }
 .ts-dice .dice-result { flex-wrap: wrap; }
 
+/* The GM's panel (VTTER-233). It holds the most, so where the sheet is docked over it, it gets the larger share. */
+.ts-wide .ts-gm { flex-grow: 3; }
+.gm-parts { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 0 6px; background: var(--bg); }
+.gm-parts .chip { padding: 4px 9px; font-size: .85rem; }
+.ts-wide .gm-parts { gap: 4px; }
+.ts-wide .gm-parts .chip { flex: 1 0 auto; padding: 4px 6px; }
+.ts-phone .gm-parts { padding-right: 52px; }
+.gm-part { display: grid; gap: 8px; scroll-margin-top: 44px; }
+:is(.ts-side, .ts-phone) .gm-part { scroll-margin-top: 80px; }
+.gm-part:empty { display: none; }
+.gm-part:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--radius); }
+.scene-slides { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+/* The party's rows, for everyone (VTTER-233), and a sheet opened from one. */
+.party-row { display: flex; align-items: flex-start; gap: 10px; }
+.party-row .cast-face { width: 44px; height: 56px; font-size: 1rem; }
+.party-what { flex: 1; min-width: 0; display: grid; gap: 4px; }
+.party-what p { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; }
+.party-name { min-height: 32px; padding: 0; border: 0; background: none; color: var(--accent); font: inherit; font-weight: 700; text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; overflow-wrap: anywhere; }
+.table-sheet { width: min(1100px, calc(100vw - 16px)); max-width: none; height: calc(100vh - 16px); height: calc(100dvh - 16px); max-height: none; margin: auto; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg); color: var(--text); overflow: auto; }
+.table-sheet::backdrop { background: rgba(0, 0, 0, .5); }
+.table-sheet-head { position: sticky; top: -12px; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: -12px -12px 8px; padding: 8px 12px; background: var(--bg); border-bottom: 1px solid var(--border); }
+
 /* Where the adventure is, and the GM's next step (VTTER-230). A form in it scrolls rather than push the stage away. */
 .play-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 8px 12px; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; max-height: 50vh; overflow: auto; }
 .play-bar p { margin: 0; }
@@ -925,7 +947,7 @@ main.table .account { flex-wrap: nowrap; }
 .ts-phone.ts-open .ts-stage::after { content: ''; position: absolute; inset: 0; z-index: 4; border-radius: var(--radius); background: rgba(0, 0, 0, .5); pointer-events: none; }
 .ts-phone .ts-tabs { grid-area: tabs; gap: 4px; }
 .ts-phone .ts-panel { grid-area: stage; align-self: end; position: relative; height: min(50vh, 100%); height: min(50dvh, 100%); background: var(--bg); border: 1px solid var(--border); border-radius: 18px 18px 0 0; padding: 8px; box-shadow: 0 -6px 18px rgba(0, 0, 0, .25); animation: ts-up .18s ease-out; }
-.ts-close { position: sticky; top: 0; z-index: 1; justify-self: end; width: 44px; height: 44px; margin-bottom: -52px; border: 0; border-radius: 999px; background: none; font-size: 1.4rem; line-height: 1; }
+.ts-close { position: sticky; top: 0; z-index: 2; justify-self: end; width: 44px; height: 44px; margin-bottom: -52px; border: 0; border-radius: 999px; background: none; font-size: 1.4rem; line-height: 1; }
 .ts-phone .ts-chat { grid-template-rows: auto minmax(0, 1fr); }
 @keyframes ts-up { from { transform: translateY(24px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .ts-phone .ts-panel { animation: none; } }
@@ -936,6 +958,11 @@ main.table .account { flex-wrap: nowrap; }
 .stage-map, .stage .map-canvas { position: absolute; inset: 0; height: auto; min-height: 0; border-radius: 0; }
 .stage-map figcaption { position: absolute; top: 8px; left: 8px; padding: 4px 10px; border-radius: 999px; background: var(--panel); color: var(--muted); font-size: .85rem; pointer-events: none; }
 .stage-pick { position: absolute; z-index: 2; top: 8px; left: 8px; max-width: min(260px, calc(100% - 16px)); min-height: 44px; padding: 6px 10px; font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--border); border-radius: 10px; }
+/* The GM's look at what players see (VTTER-233). */
+.stage-view { position: absolute; z-index: 2; top: 8px; right: 8px; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 10px; max-width: calc(100% - 16px); }
+.stage-view .account-btn { min-height: 44px; }
+.stage-view span { padding: 6px 12px; border-radius: 999px; background: var(--accent); color: #fff; font-weight: 600; }
+.stage:has(.stage-view) .stage-pick { max-width: min(260px, calc(100% - 160px)); }
 /* Nothing on the stage (VTTER-260): the GameSet's logo on its own backdrop. */
 .stage-logo { position: absolute; inset: 0; display: grid; place-items: center; background: var(--stage-light); }
 .stage-logo img { width: min(45%, 260px); height: min(45%, 260px); object-fit: contain; }

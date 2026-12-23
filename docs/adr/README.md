@@ -28,3 +28,4 @@ Read the one for the area you work in.
 | [0022: NPC and foe portraits](0022-npc-and-foe-portraits.md) | Accepted |
 | [0023: Dice thrown at the table](0023-dice-thrown-at-the-table.md) | Accepted |
 | [0024: Scene images](0024-scene-images.md) | Accepted |
+| [0025: A character as its table sees it, and the players' view](0025-characters-at-the-table.md) | Accepted |

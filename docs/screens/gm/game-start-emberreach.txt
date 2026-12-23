@@ -30,6 +30,7 @@
       - option "Nothing" [selected]
       - 'option "Map: The first map"'
     - 'img "The Emberreach logo: a flame inside a six-sided frame"'
+    - button "Players' view"
   - group "Sheet":
     - region "Your character":
       - heading "Your character" [level=2]
@@ -42,6 +43,7 @@
     - button "Chat" [expanded]
     - button "Dice"
     - button "Table"
+    - button "GM"
   - group "Chat":
     - region "Table log":
       - heading "Table log" [level=2]

@@ -1,0 +1,194 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+    - text: Emberreach
+  - navigation "Main":
+    - link "Home":
+      - /url: /
+    - link "Characters":
+      - /url: /characters
+    - link "Adventures":
+      - /url: /adventures
+    - link "Friends":
+      - /url: /friends
+  - heading "Game in play (Emberreach)" [level=1]
+  - link "Game settings":
+    - /url: /games/00000000-0000-4000-8000-000000000009/settings
+  - button "Robin Hart"
+  - group "Turn": "Your move Round 1 · GM style: Storyteller (characters dodge)"
+  - region "Stage":
+    - figure "The first map":
+      - img "Hex map, 30 by 30"
+      - group "Zoom":
+        - button "Zoom in": +
+        - button "Zoom out": −
+        - button "Fit"
+      - group: Tokens (2)
+      - text: The first map
+  - group "Sheet":
+    - list "Your live values":
+      - listitem:
+        - text: Bram Ashguard Grit
+        - button "Lower Bram Ashguard Grit": −
+        - text: 21 / 21
+        - button "Raise Bram Ashguard Grit" [disabled]: +
+        - text: Ember
+        - button "Lower Bram Ashguard Ember": −
+        - text: 4 / 4
+        - button "Raise Bram Ashguard Ember" [disabled]: +
+        - text: Wounds
+        - button "Lower Bram Ashguard Wounds" [disabled]: −
+        - text: 0 / 4
+        - button "Raise Bram Ashguard Wounds": +
+        - text: Death roll failures
+        - button "Lower Bram Ashguard Death roll failures" [disabled]: −
+        - text: "0"
+        - button "Raise Bram Ashguard Death roll failures": +
+        - checkbox "Down"
+        - text: Down
+        - checkbox "Stable"
+        - text: Stable Supply die
+        - combobox "Bram Ashguard Supply die":
+          - option "D8" [selected]
+          - option "D6"
+          - option "D4"
+          - option "Out"
+        - checkbox "Oath spent"
+        - text: Oath spent Oathbreaks
+        - button "Lower Bram Ashguard Oathbreaks" [disabled]: −
+        - text: "0"
+        - button "Raise Bram Ashguard Oathbreaks": +
+        - text: Left play
+        - combobox "Bram Ashguard Left play":
+          - option "No" [selected]
+          - option "Died"
+          - option "Lost to chaos"
+        - checkbox "Prone"
+        - text: Prone
+        - checkbox "Grabbed"
+        - text: Grabbed
+        - checkbox "Blinded"
+        - text: Blinded
+        - checkbox "Frightened"
+        - text: Frightened
+        - checkbox "Aflame"
+        - text: Aflame
+        - checkbox "Rooted"
+        - text: Rooted
+        - checkbox "Stunned"
+        - text: Stunned
+        - checkbox "Hidden"
+        - text: Hidden
+    - region "Roll a Test":
+      - heading "Roll a Test" [level=2]
+      - text: Attribute
+      - combobox "Attribute":
+        - option "Might"
+        - option "Grace"
+        - option "Wits" [selected]
+        - option "Lore"
+        - option "Spirit"
+        - option "Presence"
+      - text: Skill
+      - combobox "Skill":
+        - option "None" [selected]
+        - option "Athletics"
+        - option "Stealth"
+        - option "Sleight"
+        - option "Survival"
+        - option "Notice"
+        - option "Arcana"
+        - option "History"
+        - option "Nature"
+        - option "Medicine"
+        - option "Craft"
+        - option "Insight"
+        - option "Persuade"
+        - option "Deceive"
+        - option "Intimidate"
+        - option "Perform"
+        - option "Melee"
+        - option "Ranged"
+        - option "Spellcraft"
+      - button "Roll"
+      - paragraph: Everyone at the table sees your total.
+    - region "Your character":
+      - heading "Your character" [level=2]
+      - text: Bring a character to this Game
+      - combobox "Bring a character to this Game Only you can change this. The rest of the table sees it read-only.":
+        - option "No character"
+        - option "Bram Ashguard — level 1 Stoneborn Anchor" [selected]
+        - option "Vesh Quickcinder — level 1 Wildkin Reachblade"
+      - text: Only you can change this. The rest of the table sees it read-only.
+  - group "Panels":
+    - button "Chat"
+    - button "Dice"
+    - button "Table" [expanded]
+  - group "Table":
+    - paragraph: "GM style: Storyteller (characters dodge)"
+    - region "In this scene":
+      - heading "In this scene" [level=2]
+      - list:
+        - listitem: Maren
+    - region "The table":
+      - heading "The table" [level=2]
+      - status: Catching up every few seconds
+      - text: White 1 Red 1 Blue 0 2 dread
+      - list "Characters":
+        - listitem "Bram Ashguard":
+          - paragraph:
+            - 'button "Bram Ashguard: open the sheet"': Bram Ashguard
+            - text: you
+          - paragraph: Grit 21 / 21 Ember 4 / 4 Wounds 0 / 4 Chips 4 / 6
+      - paragraph: "In the bag: 21 white, 13 red, 8 blue."
+      - paragraph: "Last change: Who is in the scene changed (by Morgan Vale)"
+    - region "Fight":
+      - heading "Fight" [level=2]
+      - heading "Hands" [level=3]
+      - list "Hands":
+        - listitem: "Bloatmice 1, Bloatmice 2: a face-down card"
+        - listitem: "Grubbin 1, Grubbin 2: a face-down card"
+      - heading "Fighters" [level=3]
+      - list "Fighters":
+        - listitem "Bram Ashguard": Bram Ashguard Grit 21 / 21 Ember 4 / 4 Chips 4 Wounds — Dodge 5
+        - listitem "Bloatmice 1"
+        - listitem "Bloatmice 2"
+        - listitem "Grubbin 1"
+        - listitem "Grubbin 2"
+      - heading "What happened" [level=3]
+      - list "What happened":
+        - listitem: A hand draws 1
+        - listitem: A hand draws 1
+        - listitem: A hand draws 3
+        - listitem: "Bram Ashguard rolls 16: 17"
+        - listitem: Round 1
+    - region "Adventure":
+      - heading "Adventure" [level=2]
+      - paragraph: Session 1
+      - paragraph: The first adventure Levels 1–10
+      - paragraph: What the players hear before they start.
+      - paragraph: Your Game Master tells the story and shows you things on the stage.
+  - group "Your sleeve":
+    - button "Peek at the card up your sleeve"
+  - group "Your chips":
+    - text: Chips 4 / 6 · 5 Heat
+    - 'button "White: 3"'
+    - 'button "Red: 1"'
+    - 'button "Blue: 0"'
+    - 'button "Mythic: 0"'
+  - group "Dread":
+    - text: Dread
+    - 'button "White: 1" [disabled]'
+    - 'button "Red: 1" [disabled]'
+    - 'button "Blue: 0" [disabled]'
+  - group "Your hand":
+    - list "Your cards":
+      - listitem:
+        - button "7 of Hearts, ready to play"
+      - listitem:
+        - button "3 of Hearts"
+  - group "Your moves"
+  - group "Bram Ashguard's attacks":
+    - text: In hand
+    - button "Sword · d20 + 6 · d8 + 4" [pressed]
+  - group: Any time
