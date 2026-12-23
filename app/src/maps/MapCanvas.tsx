@@ -14,7 +14,7 @@ import { isLocked, isSecret, isTrap, startsOpen, typeDef, type MapDoc, type MapO
 import { areaRing, isArea, lineParts, moveHandle, shapeFromDrag, shapeFromPoints, shapeHandles, type ShapeTool } from '../engine/mapShape.ts'
 import type { SymbolId } from '../engine/gameSets.ts'
 import { portalJumps } from '../engine/mapRules.ts'
-import { fitView, markOf, panBy, pinchStep, visibleRange, zoomAt, type Paint, type View } from '../engine/mapView.ts'
+import { fitView, keepIn, markOf, panBy, pinchStep, visibleRange, zoomAt, type Paint, type View } from '../engine/mapView.ts'
 import { decodeRuns } from '../engine/runs.ts'
 import { baseColor, materialColor, shade, TextureBank } from './textures.ts'
 
@@ -536,11 +536,22 @@ function drawArrow(ctx: CanvasRenderingContext2D, a: { x: number; y: number; rad
   ctx.lineJoin = 'miter'
 }
 
-export interface HexTint { hex: number; alpha: number; reach: boolean }
+/** `go`: a tap there moves whoever's turn it is (VTTER-311). */
+export interface HexTint { hex: number; alpha: number; reach: boolean; go?: boolean }
+
+export interface Spot {
+  hexes: number[]
+  /** What lies over the map, if anything does. */
+  lid: HTMLElement | null
+  /** Told where the last hex is in the window, and how big a hex is there. */
+  onAt?: (at: { x: number; y: number; size: number }) => void
+}
 
 interface Props {
   tokens?: MapToken[]
   tints?: HexTint[]
+  /** Hexes to keep in view, clear of whatever covers the bottom of the map, saying where the last of them is (VTTER-311). */
+  spot?: Spot
   /** Tokens an arrow is drawn between: from the first to each of the rest (VTTER-240). */
   aimed?: readonly string[]
   map: Pick<MapDoc, 'width' | 'height' | 'objects'> & Partial<Pick<MapDoc, 'gameSet'>>
@@ -579,7 +590,7 @@ function css(el: Element, name: string, fallback: string) {
   return getComputedStyle(el).getPropertyValue(name).trim() || fallback
 }
 
-export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, selectedShape = null, edgeTarget, tool, onStroke, onStrokeEnd, onPick, onShape, tokens, tints, aimed }: Props) {
+export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, selectedShape = null, edgeTarget, tool, onStroke, onStrokeEnd, onPick, onShape, tokens, tints, aimed, spot }: Props) {
   const wrap = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const [box, setBox] = useState({ width: 600, height: 420 })
@@ -604,6 +615,39 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, sel
     ro.observe(el)
     return () => ro.disconnect()
   }, [map.width, map.height])
+
+  // While something lies over the map, what it is about is moved clear of it, and back once it goes unless the person moved the map.
+  const spotKey = spot?.hexes.join(' ') ?? ''
+  const lid = spot?.lid ?? null
+  const unmoved = useRef<{ from: View; to: View } | null>(null)
+  useEffect(() => {
+    const el = wrap.current
+    if (!el || !spotKey) return
+    const frame = el.getBoundingClientRect()
+    const top = lid?.getBoundingClientRect().top
+    const height = top !== undefined && top < frame.bottom ? Math.max(0, top - frame.top) : frame.height
+    setView(v => {
+      const base = unmoved.current?.to === v ? unmoved.current.from : v
+      const at = spotKey.split(' ').map(h => hexCenter({ width: map.width, height: map.height }, Number(h), base.size))
+      const next = keepIn(base, at, frame.width, height)
+      unmoved.current = { from: base, to: next }
+      return next
+    })
+    return () => setView(v => {
+      const was = unmoved.current
+      if (!was || was.to !== v) return v
+      unmoved.current = null
+      return was.from
+    })
+  }, [spotKey, lid, map.width, map.height])
+  const onAt = spot?.onAt
+  useEffect(() => {
+    const last = spotKey.split(' ').at(-1)
+    if (!onAt || !last || !wrap.current) return
+    const c = hexCenter({ width: map.width, height: map.height }, Number(last), view.size)
+    const frame = wrap.current.getBoundingClientRect()
+    onAt({ x: frame.left + c.x + view.x, y: frame.top + c.y + view.y, size: view.size })
+  }, [onAt, spotKey, view, box, map.width, map.height])
 
   // The grid fades in and out rather than snapping.
   const [gridAlpha, setGridAlpha] = useState(showGrid ? 1 : 0)
@@ -661,6 +705,7 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, sel
     const line = color('grid', 'rgba(0,0,0,.08)')
     const gm = color('gm', '#6b4fa3')
     const sel = css(c, '--accent', '#d9531e')
+    const go = css(c, '--good', '#2f7d4f')
     const wall = color('edge', '#3b302a')
     const portal = color('portal', '#d9531e')
     const ink = css(c, '--text', '#2a2420')
@@ -1095,11 +1140,11 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, sel
         pts.forEach(([px, py], k) => (k ? ctx.lineTo(px, py) : ctx.moveTo(px, py)))
         ctx.closePath()
         ctx.globalAlpha = t.alpha
-        ctx.fillStyle = sel
+        ctx.fillStyle = t.go ? go : sel
         ctx.fill()
         if (t.reach) {
           ctx.globalAlpha = 0.9
-          ctx.strokeStyle = sel
+          ctx.strokeStyle = t.go ? go : sel
           ctx.lineWidth = 1.5
           ctx.stroke()
         }

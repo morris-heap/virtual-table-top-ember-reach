@@ -87,6 +87,7 @@ Emberreach rules above apply to Emberreach only.
 
 | Date | Decision (ticket), linked to its entry | Locked rule in one line |
 |---|---|---|
+| 12-23 | [Turns end when they are spent (VTTER-310, 311, 307)](decisions/2026-12-23-turns-end-when-spent.md) | A turn ends by itself once nothing it has can be used; what is left can be skipped. A player's token move is their Move. What a turn spends is the GameSet's. |
 | 12-23 | [Enemies added to and taken off the staged map (VTTER-305)](decisions/2026-12-23-enemies-on-the-staged-map.md) | The GM adds and removes enemies in this Game only; the saved map never changes. A new one is hidden, and joins a fight only when the GM brings it in. |
 | 12-23 | [Attacks keep to their range on the map (VTTER-240)](decisions/2026-12-23-attacks-keep-their-range.md) | On a map nobody attacks out of range, the GM included; an unknown range is allowed. A foe's attack reaches Reach unless its block says otherwise. |
 | 12-23 | [Defeated fighters on the map (VTTER-306)](decisions/2026-12-23-defeated-on-the-map.md) | A fighter out of play is marked on its own token, by the GameSet's own rule and word, and its hex is free. A player never learns of one whose token isn't shown. |

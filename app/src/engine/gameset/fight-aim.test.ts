@@ -40,6 +40,7 @@ function fightOf(name: string, { active = 'me', attacks, block }: { active?: str
     foes: [{ id: 'raider', name: 'Raider', count: 3, block: foe }], table: TABLE, setup: { gmStyle: 'dice' },
   }, dice)
   fight.state.turn.active = active
+  fight.state.cards!.plays = [{ hand: Object.keys(fight.state.cards!.hands)[0]!, card: null, sleeved: false, waiting: [active], bonus: false, paused: { active: null, uses: {} } }]
   return fight
 }
 const field = (others: Record<string, number>): Field => ({ grid, ranges, at: { me: HERE, ...others } })
@@ -156,7 +157,6 @@ describe('the line to who is aimed at', () => {
     expect(aimedTokens({ ...view, tokens: { me: 'c:me', 'raider-2': 'e:2' } })).toEqual(['c:me', 'e:2'])
     expect(aimedTokens({ ...view, tokens: { me: 'c:me' } })).toEqual([])
     expect(aimedTokens({ ...view, tokens: { 'raider-2': 'e:2' } })).toEqual([])
-    struck.state.cards!.plays = [{ hand: Object.keys(struck.state.cards!.hands)[0]!, card: null, waiting: [], bonus: false } as never]
     expect(go(struck, { do: 'endTurn' }).aimed).toBeUndefined()
   })
 })

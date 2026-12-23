@@ -32,6 +32,22 @@ export const panBy = (v: View, dx: number, dy: number): View => ({ ...v, x: v.x 
 
 type Point = { x: number; y: number }
 
+/** Moves the view as little as it takes for these points, in the map's own pixels at its size, to be on screen with some room to spare. */
+export function keepIn(v: View, points: Point[], width: number, height: number): View {
+  const shift = (at: number[], room: number) => {
+    const spare = Math.max(v.size * 1.2, 32)
+    const lo = Math.min(...at) - spare
+    const hi = Math.max(...at) + spare
+    // The last point, whoever is picked, wins where they don't all fit.
+    if (hi - lo > room) return room / 2 - at.at(-1)!
+    return lo < 0 ? -lo : hi > room ? room - hi : 0
+  }
+  if (!points.length) return v
+  const dx = shift(points.map(p => p.x + v.x), width)
+  const dy = shift(points.map(p => p.y + v.y), height)
+  return dx || dy ? panBy(v, dx, dy) : v
+}
+
 /**
  * One step of a two-finger pinch: one finger moved from `from` to `to` while the other stayed at `other`.
  * Fingers apart zooms in, fingers together zooms out, about the point between them, and the map follows the

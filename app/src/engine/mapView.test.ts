@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { gridPixels, hexAt, hexCenter } from './hex.ts'
 import { newMap, type MapObject } from './mapModel.ts'
-import { fillOf, fitView, markOf, MAX_HEX, MIN_HEX, paintOf, panBy, pinchStep, visibleRange, zoomAt } from './mapView.ts'
+import { fillOf, fitView, keepIn, markOf, MAX_HEX, MIN_HEX, paintOf, panBy, pinchStep, visibleRange, zoomAt } from './mapView.ts'
 
 const large = { width: 100, height: 100 }
 
@@ -134,5 +134,18 @@ describe('pinch zoom (VTTER-123)', () => {
   it('does nothing when the finger does not move, and survives two fingers on one spot', () => {
     expect(pinchStep(v, { x: 150, y: 200 }, { x: 150, y: 200 }, other)).toEqual(v)
     expect(pinchStep(v, other, { x: 120, y: 200 }, other).size).toBe(10)
+  })
+})
+
+describe('keeping hexes in sight (VTTER-311)', () => {
+  const v = { size: 10, x: 0, y: 0 }
+  it('moves no more than it must, and not at all when they show already', () => {
+    expect(keepIn(v, [{ x: 100, y: 100 }], 200, 200)).toBe(v)
+    expect(keepIn(v, [{ x: 100, y: 190 }], 200, 200)).toEqual({ size: 10, x: 0, y: -22 })
+    expect(keepIn(v, [{ x: 10, y: 100 }], 200, 200)).toEqual({ size: 10, x: 22, y: 0 })
+    expect(keepIn(v, [], 200, 200)).toBe(v)
+  })
+  it('puts the last one in the middle when they don\'t all fit', () => {
+    expect(keepIn(v, [{ x: 0, y: 100 }, { x: 500, y: 100 }], 200, 200).x).toBe(-400)
   })
 })

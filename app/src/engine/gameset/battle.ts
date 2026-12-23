@@ -335,6 +335,13 @@ function offersIn(run: Run, entity: string): Offer[] {
   return offers
 }
 
+/** What an action takes from an Entity's Properties now, for showing it before it is taken. */
+export function costs(engine: Engine, state: BattleState, space: Space, entity: string, offer: Pick<Offer, 'action' | 'row'>): [string, number][] {
+  const run = new Run(engine, state, space, () => { throw new RuleError('Reading rolls no dice') })
+  const action = engine.actions[offer.action]!
+  return amounts(run, action, context(run, action, run.entity(entity), offer.row)).filter(([, amount]) => amount > 0)
+}
+
 /** What the active Entity can do now. */
 export function offers(engine: Engine, state: BattleState, space: Space, entity: string): Offer[] {
   return offersIn(new Run(engine, state, space, () => { throw new RuleError('Offers roll no dice') }), entity)

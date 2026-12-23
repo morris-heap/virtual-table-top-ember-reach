@@ -135,6 +135,20 @@ export interface AimsRule {
   actions: Record<string, AimRule>
 }
 
+/** What a turn of one Entity table has to spend (VTTER-310). A table with no rule ends its turns by hand. */
+export interface TurnRule {
+  /** The values a turn spends, in the order they are shown. The turn ends by itself once nothing can use what is left of them. */
+  spend: { value: string; label: string }[]
+  /** What else its actions cost, for saying one of it, such as a use of something a round gives. The turn doesn't wait for these. */
+  also?: { value: string; label: string }[]
+  /** Any-time actions that only matter during the turn: it stays open while one of them can be taken. */
+  waitFor?: string[]
+  /** Any-time actions shown beside what a target can be hit with (VTTER-311), such as a stake on the roll. `value` is, while one is on, its `is`. */
+  beside?: { label: string; value: string; options: { action: string; label: string; is: string }[] }
+  /** The action a player takes by moving their token on the map (VTTER-307). Without one, a token's move costs nothing. */
+  move?: string
+}
+
 export interface CombatDef {
   sides: [string, string]
   characters: { table: string; row: string; fields: Record<string, FieldRule>; attacks?: AttacksRule }
@@ -142,6 +156,8 @@ export interface CombatDef {
   /** How someone from the adventure's stat blocks fights for a character: an Entity of the characters' table that follows one. */
   allies?: AlliesRule
   aims?: AimsRule
+  /** By Entity table. */
+  turns?: Record<string, TurnRule>
   mirror: MirrorRule[]
   table: { live: string; game: string }[]
   bag?: Record<string, string>
@@ -197,7 +213,7 @@ export function checkCombat(file: unknown, context: CombatContext, say: Say): vo
   const list = (v: unknown, at: string): unknown[] => (Array.isArray(v) ? v : (say(at, 'is a list'), []))
   const text = (v: unknown, at: string) => { if (typeof v !== 'string' || !v) say(at, 'is text') }
 
-  keys('', file, ['sides', 'characters', 'foes', 'allies', 'aims', 'mirror', 'table', 'bag', 'pot', 'apart', 'once', 'gmActions', 'setup', 'byHand', 'correct', 'practice', 'targetRolls', 'show', 'labels'])
+  keys('', file, ['sides', 'characters', 'foes', 'allies', 'aims', 'turns', 'mirror', 'table', 'bag', 'pot', 'apart', 'once', 'gmActions', 'setup', 'byHand', 'correct', 'practice', 'targetRolls', 'show', 'labels'])
   const version = isObject(context.version) ? context.version : {}
   const tables = (isObject(version.tables) ? version.tables : {}) as Record<string, Obj>
   const gameProps = (isObject(version.properties) ? version.properties : {}) as Obj
@@ -368,6 +384,44 @@ export function checkCombat(file: unknown, context: CombatContext, say: Say): vo
       prop(table, r.of, `correct.${table}.${n}.of`)
       text(r.label, `correct.${table}.${n}.label`)
     })
+  }
+  for (const [table, raw] of Object.entries(object(file.turns ?? {}, 'turns'))) {
+    const at = `turns.${table}`
+    if (tables[table]?.object !== 'entity') say(at, `"${table}" is no Entity table of the version`)
+    const rule = object(raw, at, ['spend', 'also', 'waitFor', 'beside', 'move'])
+    const named = (key: 'spend' | 'also') => list(rule[key] ?? [], `${at}.${key}`).map((s, n) => {
+      const spend = object(s, `${at}.${key}.${n}`, ['value', 'label'])
+      prop(table, spend.value, `${at}.${key}.${n}.value`)
+      text(spend.label, `${at}.${key}.${n}.label`)
+      return spend.value
+    })
+    const spends = named('spend')
+    if (!spends.length) say(`${at}.spend`, 'lists at least one value')
+    const values = [...spends, ...named('also')]
+    if (new Set(values).size !== values.length) say(at, 'names each value once')
+    const timing = (name: unknown) => (actions[String(name)] as Obj | undefined)?.timing
+    for (const name of rule.waitFor === undefined ? [] : list(rule.waitFor, `${at}.waitFor`)) {
+      action(name, `${at}.waitFor`)
+      if (timing(name) !== 'any-time') say(`${at}.waitFor`, `"${String(name)}" is an any-time action`)
+    }
+    if (rule.beside !== undefined) {
+      const b = object(rule.beside, `${at}.beside`, ['label', 'value', 'options'])
+      text(b.label, `${at}.beside.label`)
+      prop(table, b.value, `${at}.beside.value`)
+      list(b.options, `${at}.beside.options`).forEach((o, n) => {
+        const where = `${at}.beside.options.${n}`
+        const option = object(o, where, ['action', 'label', 'is'])
+        action(option.action, `${where}.action`)
+        if (timing(option.action) !== 'any-time') say(`${where}.action`, `"${String(option.action)}" is an any-time action`)
+        text(option.label, `${where}.label`)
+        text(option.is, `${where}.is`)
+      })
+    }
+    if (rule.move !== undefined) {
+      action(rule.move, `${at}.move`)
+      const moves = actions[String(rule.move)] as Obj | undefined
+      if (moves && (moves.timing === 'any-time' || moves.each !== undefined || moves.many !== undefined || /\btarget\b/.test(String(moves.when ?? '')))) say(`${at}.move`, 'is taken on a turn, and aimed at nobody')
+    }
   }
   if (file.practice !== undefined) {
     const p = object(file.practice, 'practice', ['action', 'dummy', 'target', 'amounts', 'choices'])

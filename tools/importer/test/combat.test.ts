@@ -173,6 +173,35 @@ describe('checkCombat', () => {
     expect(problems((g) => change(withAims(g), g)).join('\n')).toMatch(found)
   })
 
+  /** What a turn has to spend (VTTER-310, VTTER-307). */
+  const withTurns = (g: Made) => {
+    Object.assign(g.version.actions, { drift: { cost: { pay: { nerve: 1 } } }, echo: { timing: 'any-time' }, snipe: { when: 'target.hull > 0' } })
+    const crew = { spend: [{ value: 'nerve', label: 'Nerve' }], also: [{ value: 'hull', label: 'Hull' }], waitFor: ['echo'], move: 'drift', beside: { label: 'Push it', value: 'nerve', options: [{ action: 'echo', label: 'Echo', is: 'loud' }] } }
+    const turns: Record<string, object> = { crew, drone: { spend: [{ value: 'hull', label: 'Hull' }] } }
+    Object.assign(g.combat, { turns })
+    return { turns, crew }
+  }
+
+  it('takes what a turn spends', () => {
+    expect(problems((g) => { withTurns(g) })).toEqual([])
+  })
+
+  it.each<[string, (t: ReturnType<typeof withTurns>) => void, RegExp]>([
+    ['a table the version hasn\'t got', ({ turns }) => { turns.ghost = { spend: [{ value: 'hull', label: 'Hull' }] } }, /turns\.ghost: "ghost" is no Entity table/],
+    ['a value the table hasn\'t got', ({ crew }) => { crew.spend[0]!.value = 'luck' }, /spend\.0\.value/],
+    ['a value with no label', ({ crew }) => { crew.spend[0]!.label = '' }, /spend\.0\.label/],
+    ['nothing to spend', ({ crew }) => { crew.spend = [] }, /at least one value/],
+    ['a value named twice', ({ crew }) => { crew.also[0]!.value = 'nerve' }, /names each value once/],
+    ['waiting for an action that isn\'t any-time', ({ crew }) => { crew.waitFor = ['rally'] }, /waitFor: "rally" is an any-time action/],
+    ['something beside a target that isn\'t any-time', ({ crew }) => { crew.beside.options[0]!.action = 'rally' }, /beside\.options\.0\.action: "rally" is an any-time action/],
+    ['something beside a target that nothing records', ({ crew }) => { crew.beside.value = 'luck' }, /beside\.value/],
+    ['a move the version hasn\'t got', ({ crew }) => { crew.move = 'flee' }, /no action "flee"/],
+    ['a move aimed at someone', ({ crew }) => { crew.move = 'snipe' }, /aimed at nobody/],
+    ['a move taken at any time', ({ crew }) => { crew.move = 'echo' }, /taken on a turn/],
+  ])('refuses %s', (_name, change, found) => {
+    expect(problems((g) => change(withTurns(g))).join('\n')).toMatch(found)
+  })
+
   it('passes every shipped GameSet that has fights', () => {
     const sets = (fights as { gameSets: Record<string, { combat: unknown; version: unknown }> }).gameSets
     const all = shipped.gameSets as Record<string, { map?: unknown; character?: { live?: { properties?: { id: string }[] }; table?: { properties?: { id: string }[] } } }>

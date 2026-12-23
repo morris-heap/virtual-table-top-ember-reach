@@ -254,3 +254,51 @@ describe('enemies the GM puts on the map and takes off it (VTTER-305)', () => {
     expect(screen.queryByRole('button', { name: /off the map/ })).toBeNull()
   })
 })
+
+describe('a turn taken on the map (VTTER-311)', () => {
+  const taking = (more = {}) => ({ acting: ['c:a'], lit: [], onPicked: () => {}, taking: { token: 'c:a', open: false, release: 0, ...more } })
+  const board = () => fireEvent.click(screen.getByRole('button', { name: 'board' }))
+
+  it('moves whoever\'s turn it is with one tap, no further than one Move', async () => {
+    const change = show({ turn: taking() })
+    await screen.findByRole('button', { name: 'board' })
+    tap = hex(2, 1)
+    board()
+    expect(change).not.toHaveBeenCalled()
+    expect(screen.getByRole('status')).toHaveTextContent('farther than one Move')
+    tap = hex(2, 7)
+    board()
+    expect(change).toHaveBeenCalledWith({ move: { piece: 'c:a', to: hex(2, 7) } })
+  })
+
+  it('picks a token rather than moving, and a tap beside it then only lets go', async () => {
+    const onPicked = vi.fn()
+    const change = show({ turn: { ...taking(), onPicked } })
+    await screen.findByRole('button', { name: 'board' })
+    tap = rat.at!
+    board()
+    expect(onPicked).toHaveBeenLastCalledWith('e:rat')
+    tap = hex(2, 7)
+    board()
+    expect(onPicked).toHaveBeenLastCalledWith(null)
+    expect(change).not.toHaveBeenCalled()
+  })
+
+  it('never moves one with no Move left, nor sends the GM\'s far off by a stray tap', async () => {
+    tap = hex(2, 7)
+    const spent = show({ pieces: [{ ...mine, canMove: false }, rat], turn: taking() })
+    await screen.findByRole('button', { name: 'board' })
+    board()
+    expect(spent).not.toHaveBeenCalled()
+    cleanup()
+    tap = hex(2, 1)
+    const gm = show({ gm: true, turn: taking() })
+    await screen.findByRole('button', { name: 'board' })
+    board()
+    expect(gm).not.toHaveBeenCalled()
+    // Picked first, the GM moves it anywhere.
+    fireEvent.click(screen.getByRole('button', { name: /Mara Vell/ }))
+    board()
+    expect(gm).toHaveBeenCalledWith({ move: { piece: 'c:a', to: hex(2, 1) } })
+  })
+})

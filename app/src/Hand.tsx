@@ -168,7 +168,7 @@ function Offers({ view, hand, card, fromSleeve, busy, send }: {
 }
 
 /** What peeks up from the bottom of a small screen while the hand is put away: the sleeve, the tokens and the tops of your cards. */
-export function HandPeek({ view, own, children }: { view: FightView | null; own?: string; children?: ReactNode }) {
+export function HandPeek({ view, own, tag = true, children }: { view: FightView | null; own?: string; /** Says when it is your move. */ tag?: boolean; children?: ReactNode }) {
   const hand = view && handToShow(view, null, own)
   if (!view) return children
   const cards = hand?.cards ?? []
@@ -190,7 +190,7 @@ export function HandPeek({ view, own, children }: { view: FightView | null; own?
           </span>
         )
         : <span>Your moves</span>}
-      {(yourMove(view) || waiting) && <b className="chip-tag">{yourMove(view) ? 'Your move' : 'Play now'}</b>}
+      {((tag && yourMove(view)) || waiting) && <b className="chip-tag">{tag && yourMove(view) ? 'Your move' : 'Play now'}</b>}
     </>
   )
 }

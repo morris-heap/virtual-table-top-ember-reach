@@ -25,13 +25,17 @@ interface Props {
   panels: Record<Exclude<PanelId, 'gm'>, PanelBody> & { gm?: PanelBody }
   /** Along the bottom, only when the game has something to put there. `summary` peeks up in its place while it is closed on a small screen. */
   bottom?: { summary: ReactNode; content: ReactNode }
+  /** What you must see to play, always over the bottom (VTTER-311): your turn, or what is asked of you. Told how to open the hand. */
+  strip?: (openHand: () => void) => ReactNode
+  /** The strip stands in for the hand, which is put away until it is opened from there. */
+  tuck?: boolean
   /** While this names something, such as dice in your hand, the stage is needed: it changes, and a small screen puts away what covers it. */
   clearStage?: string
   /** Is there something new in the chat since it was last open? */
   unread?: boolean
 }
 
-export default function TableScreen({ top, stage, beside, panels, bottom, clearStage, unread = false }: Props) {
+export default function TableScreen({ top, stage, beside, panels, bottom, strip, tuck = false, clearStage, unread = false }: Props) {
   const layout = layoutOf(useMedia(PHONE), useMedia(SHORT))
   // Undefined until someone picks, so each layout starts its own way; null when they closed it.
   const [picked, setPicked] = useState<PanelId | null | undefined>(undefined)
@@ -44,6 +48,12 @@ export default function TableScreen({ top, stage, beside, panels, bottom, clearS
       setHandOpen(false)
       if (layout === 'phone') setPicked(null)
     }
+  }
+  // A turn that begins puts the hand away, wherever it was played from.
+  const [tucked, setTucked] = useState(tuck)
+  if (tuck !== tucked) {
+    setTucked(tuck)
+    setHandOpen(false)
   }
   const tabs = tabsOf(layout, !!panels.gm)
   const first = firstPanel(layout)
@@ -121,9 +131,19 @@ export default function TableScreen({ top, stage, beside, panels, bottom, clearS
   }
   function onHandKeyDown(e: KeyboardEvent) {
     // What is open inside the hand closes first, and says so by stopping the key.
-    if (e.key !== 'Escape' || !compact) return
+    if (e.key !== 'Escape' || !(compact || tuck)) return
     setHandOpen(false)
     peekRef.current?.focus()
+  }
+
+  // The button that opens the hand comes and goes with the strip, so the keyboard follows it in.
+  const handRef = useRef<HTMLDivElement>(null)
+  const [toHand, setToHand] = useState(0)
+  useEffect(() => { if (toHand) handRef.current?.focus({ preventScroll: true }) }, [toHand])
+  function openHand() {
+    if (layout === 'phone') setPicked(null)
+    setHandOpen(true)
+    setToHand(n => n + 1)
   }
 
   const panel = (p: PanelId) => panels[p] && (seen.includes(p) || shown(p)) && (
@@ -159,9 +179,10 @@ export default function TableScreen({ top, stage, beside, panels, bottom, clearS
         </div>
         {PANELS.filter(p => p.id !== 'sheet').map(p => panel(p.id))}
       </div>
-      {bottom && (
+      {(bottom || strip) && (
         <div className="ts-bottom">
-          {compact && (
+          {strip?.(openHand)}
+          {bottom && (tuck ? handOpen : compact) && (
             <button
               type="button" ref={peekRef} className="ts-peek" aria-expanded={handOpen} aria-controls={`${id}-hand`} onClick={onPeekClick}
               onPointerDown={e => { drag.current = { y: e.clientY, done: false }; e.currentTarget.setPointerCapture?.(e.pointerId) }}
@@ -170,7 +191,7 @@ export default function TableScreen({ top, stage, beside, panels, bottom, clearS
               {handOpen ? <span>Put away</span> : bottom.summary}<span className="caret" aria-hidden="true">{handOpen ? '▾' : '▴'}</span>
             </button>
           )}
-          <div id={`${id}-hand`} className="ts-hand" hidden={compact && !handOpen} onKeyDown={onHandKeyDown}>{bottom.content}</div>
+          {bottom && <div id={`${id}-hand`} ref={handRef} tabIndex={-1} className="ts-hand" hidden={(compact || tuck) && !handOpen} onKeyDown={onHandKeyDown}>{bottom.content}</div>}
         </div>
       )}
     </div>

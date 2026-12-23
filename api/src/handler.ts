@@ -19,7 +19,7 @@ import {
 import { emptyValue, liveDefinition } from './live-props.ts'
 import { endScene, IMPROVISED_ID, runScene, scenesView, setStage, type ImprovisedScene, type SceneContext } from './scenes.ts'
 import {
-  dropTokens, fightFollowsTable, FightError, fightFoes, fightMarks, fightSetupView, fightViewFor, foesToBring, joinFightTokens, markFightTokens, RuleError, runFightChange, type FightCast,
+  canMoveInFight, dropTokens, fightFollowsTable, FightError, fightFoes, fightMarks, fightSetupView, fightViewFor, foesToBring, joinFightTokens, markFightTokens, moveInFight, RuleError, runFightChange, type FightCast,
 } from './fight.ts'
 import { applyPieceChange, applyPiecesRequest, mapPieces, NotYours, pieceRulesOf, piecesView, roomToAdd } from './live-pieces.ts'
 import { addableTypes, type PieceMap } from '../../app/src/engine/pieces.ts'
@@ -907,7 +907,7 @@ async function liveView(state: LiveState, game: GameRecord, characters: TableCha
     ...story,
     // The scenes the GM made up, and whether this one has ended (VTTER-156): never a player's.
     ...(gm ? scenesView(state) : {}),
-    ...(on ? { pieces: piecesView(on.pieces, gm, userId, open('move'), promptTags(prompts)) } : {}),
+    ...(on ? { pieces: piecesView(on.pieces, gm, userId, open('move'), promptTags(prompts), id => canMoveInFight(gs, state, on.mapId, id)) } : {}),
     // Who the GM may add to the map, put back on it or bring into the fight (VTTER-305): never a player's.
     ...(gm && on ? { enemies: enemiesView(gs, on, state) } : {}),
     people,
@@ -1262,8 +1262,17 @@ async function liveRoute(req: Request, game: GameRecord, sub: 'ticket' | PlaySte
     try {
       const places = applyPieceChange(on.rules, on.map as PieceMap, on.places, on.pieces, change, gm, owner)
       next.places = { ...current.places, [on.mapId]: places }
+      // A player's move in a fight is their character's Move, saved with it (VTTER-307). The GM's costs nobody anything.
+      const moved = change.kind === 'move' && !gm && on.pieces.some(p => p.id === change.piece && p.at !== change.to)
+        ? moveInFight(current, on.mapId, change.piece, { gameSet: gameSetOfGame(game), owner, rng: live.rng ?? cryptoRng }) : null
+      if (moved) {
+        put({ ...moved.state, places: next.places })
+        events = moved.events
+      }
     } catch (e) {
       if (e instanceof NotYours) throw new HttpError(403, e.message)
+      if (e instanceof FightError) throw new HttpError(e.status, e.message)
+      if (e instanceof RuleError) throw new ValidationError(e.message)
       throw e
     }
     // Only a character's own name may be read by the whole table.

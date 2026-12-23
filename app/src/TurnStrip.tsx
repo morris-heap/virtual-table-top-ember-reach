@@ -1,0 +1,250 @@
+// Your turn, along the bottom of the table (VTTER-311): what you have left to spend and nothing else, so the map stays clear.
+// What you can do opens over the map for whoever you tap: a foe, a friend or yourself. A turn has no button that ends it: it
+// ends once everything is spent (VTTER-310), and what you don't want is skipped by tapping it. Every word and cost comes from
+// the API's view, which only sends what is allowed.
+import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { tokensDefinition } from '../../api/src/tokens.ts'
+import CastFace from './CastFace.tsx'
+import type { FightBody, FightView, LiveView } from './api/types.ts'
+import { distance } from './engine/hex.ts'
+import { pieceRulesOf, rangeBand } from './engine/pieces.ts'
+import { fighterLook } from './engine/turnBar.ts'
+import { canStrike, endsTurn, nameIn, type Option, ownOptions, targetOptions, unseen } from './engine/turnOptions.ts'
+import { AimList, Asked, Attacks, Openers } from './FightTracker.tsx'
+import { tint } from './tint.ts'
+import type { Aiming } from './useAim.ts'
+import { NO_PORTRAITS, type Portraits } from './usePortraits.ts'
+
+/** What is open over the map: the options against a fighter (yourself among them), or skipping something. */
+export type TurnSheetFor = { fighter: string } | { skip: string }
+
+interface StripProps {
+  view: FightView
+  busy: boolean
+  send: (f: FightBody) => void
+  /** The character this member brought. */
+  own?: string
+  aiming: Aiming
+  /** Is the map finishing the aim, so nobody needs to be listed here? */
+  aimsOnMap: boolean
+  /** Is there a map to tap? */
+  onMap: boolean
+  onOpen: (sheet: TurnSheetFor) => void
+  /** Opens the cards and tokens, which are put away during a turn. */
+  onHand: () => void
+  /** What you hold, small, where there is room for it. */
+  peek?: ReactNode
+}
+
+export default function TurnStrip({ view, busy, send, own, aiming, aimsOnMap, onMap, onOpen, onHand, peek }: StripProps) {
+  const { turn, can } = view
+  const name = nameIn(view)
+  const asked = view.waiting !== null
+  const mine = turn && turn.entity === own
+  // The turn is only waiting for what still belongs to it, such as another go at the same roll.
+  const last = turn && can.endTurn ? can.actions.filter(a => a.now && a.entity === turn.entity) : []
+  const interrupts = can.play.some(p => p.sleeved)
+  return (
+    <div className="turn-now" role="group" aria-label={turn ? (mine ? 'Your turn' : `${name(turn.entity)}'s turn`) : 'Your move'}>
+      <Asked view={view} busy={busy} send={send} />
+      {turn && !asked && (
+        <>
+          <p className="turn-hint">
+            <b>{mine ? 'Your turn' : `${name(turn.entity)}'s turn`}</b>
+            {onMap && !can.endTurn && <span className="muted"> · tap {mine ? 'a foe, yourself or a hex' : 'a token or a hex'}</span>}
+          </p>
+          <div className="turn-pips" role="group" aria-label="Left this turn">
+            {turn.spends.map(s => {
+              const left = s.usable ? s.left : 0
+              return (
+                <button key={s.id} type="button" className={`turn-pip${left > 0 ? '' : ' spent'}`} disabled={busy || left <= 0} onClick={() => onOpen({ skip: s.id })}
+                  aria-label={left > 0 ? `${s.label}${left > 1 ? ` ×${left}` : ''}: left. Skip it` : `${s.label}: spent`}>
+                  <span className="dot" aria-hidden="true" />{s.label}{left > 1 && ` ×${left}`}
+                </button>
+              )
+            })}
+          </div>
+          {!can.endTurn && <button type="button" className="btn ghost turn-options" onClick={() => onOpen({ fighter: turn.entity })}>Options</button>}
+          {last.map(a => <button key={`${a.action} ${a.row ?? ''}`} type="button" className="btn" disabled={busy} onClick={() => aiming.choose(a)}>{a.label}</button>)}
+        </>
+      )}
+      {!asked && <Openers view={view} busy={busy} send={send} />}
+      {turn && aiming.action && !aimsOnMap && <AimList action={aiming.action} name={name} busy={busy} aiming={aiming} />}
+      {turn && (peek
+        ? <button type="button" className="turn-holds" aria-label="Your hand" onClick={onHand}>{peek}</button>
+        : interrupts && <button type="button" className="chip" onClick={onHand}>Play a card</button>)}
+    </div>
+  )
+}
+
+/** Where a sheet goes on a computer: beside whoever it is about. */
+export interface Anchor { x: number; y: number; size: number }
+
+interface SheetProps {
+  view: FightView
+  live: LiveView
+  about: TurnSheetFor
+  busy: boolean
+  send: (f: FightBody) => void
+  own?: string
+  aiming: Aiming
+  portraits?: Portraits
+  /** Set on a computer once the map says where the token is. */
+  anchor?: Anchor
+  /** Told the element, so the map can keep clear of it. */
+  onCover: (el: HTMLElement | null) => void
+  onOpen: (sheet: TurnSheetFor) => void
+  onClose: () => void
+  /** Something was chosen, so whoever was picked is let go. */
+  onDone: () => void
+  /** What the cards and tokens are called, and how to open them. */
+  hand?: { label: string; open: () => void }
+}
+
+const WIDE = 380
+
+export function TurnSheet({ view, live, about, busy, send, own, aiming, portraits = NO_PORTRAITS, anchor, onCover, onOpen, onClose, onDone, hand }: SheetProps) {
+  const id = useId()
+  const area = useRef<HTMLDivElement>(null)
+  const key = JSON.stringify(about)
+  // The keyboard goes to what opened, and back to where it was once it closes.
+  useEffect(() => {
+    const was = document.activeElement
+    area.current?.focus({ preventScroll: true })
+    return () => { if (was instanceof HTMLElement && was.isConnected) was.focus({ preventScroll: true }) }
+  }, [key])
+  const [box, setBox] = useState<HTMLElement | null>(null)
+  useEffect(() => { onCover(box); return () => onCover(null) }, [box, key, onCover])
+
+  const turn = view.turn!
+  const mine = turn.entity === own
+  const name = nameIn(view)
+  const fighter = 'fighter' in about ? about.fighter : null
+  const itself = fighter === turn.entity
+  const act = (work: () => void) => { onDone(); work() }
+
+  const style = anchor && ((): CSSProperties => {
+    const right = anchor.x + anchor.size * 1.4
+    const height = box?.offsetHeight ?? 0
+    return {
+      left: Math.max(8, right + WIDE > window.innerWidth - 8 ? anchor.x - anchor.size * 1.4 - WIDE : right),
+      top: Math.max(8, Math.min(anchor.y - 40, window.innerHeight - height - 8)),
+    }
+  })()
+
+  return (
+    <div
+      ref={el => { area.current = el; setBox(el) }} className={`turn-sheet${anchor ? ' beside' : ''}`} style={style} role="dialog" aria-labelledby={id} tabIndex={-1}
+      onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); onClose() } }}
+    >
+      <div className="turn-sheet-head">
+        {fighter !== null && <Face view={view} live={live} fighter={fighter} portraits={portraits} />}
+        <div>
+          <h2 id={id}>{fighter === null ? `Skip ${mine ? 'your' : 'the'} ${turn.spends.find(s => 'skip' in about && s.id === about.skip)?.label ?? ''}?` : itself && mine ? 'You' : name(fighter)}</h2>
+          <p className="muted">{'skip' in about ? (endsTurn(view, about.skip) ? 'It is the last thing left, so the turn ends.' : 'It can\'t be used later this turn.') : whereabouts(view, live, turn.entity, about.fighter, mine)}</p>
+        </div>
+        <button type="button" className="turn-close" aria-label="Close" onClick={onClose}>×</button>
+      </div>
+      {'skip' in about
+        ? <OptionRow main busy={busy} label="Skip it" about={endsTurn(view, about.skip) ? 'Ends the turn' : undefined} onClick={() => act(() => send({ do: 'skip', property: about.skip }))} />
+        : itself
+          ? <Itself view={view} live={live} busy={busy} send={send} choose={o => act(() => aiming.choose(o.action, o.action.targets?.includes(turn.entity) && !o.action.area ? turn.entity : undefined))} onOpen={onOpen} hand={hand} />
+          : <Target view={view} live={live} target={about.fighter} busy={busy} send={send} choose={o => act(() => aiming.choose(o.action, about.fighter))} />}
+    </div>
+  )
+}
+
+function Face({ view, live, fighter, portraits }: { view: FightView; live: LiveView; fighter: string; portraits: Portraits }) {
+  const url = portraits.fighters[fighter]
+  const look = fighterLook(view, live, fighter)
+  if (url) return <CastFace name={look.name} url={url} tone="hostile" onStale={portraits.stale} />
+  return <span className={`turn-face${look.square ? ' square' : ''}`} style={{ background: look.colour }} aria-hidden="true">{look.label}</span>
+}
+
+/** How far off someone is, or for whoever is acting, how to move. */
+function whereabouts(view: FightView, live: LiveView, from: string, to: string, mine: boolean): string {
+  const piece = (id: string) => live.pieces?.find(p => p.id === view.tokens?.[id])
+  if (from === to) return piece(from)?.canMove && piece(from)!.at !== null ? 'Tap a hex on the map to move' : ''
+  const [a, b] = [piece(from)?.at ?? null, piece(to)?.at ?? null]
+  if (!view.grid || a === null || b === null) return ''
+  const hexes = distance(view.grid, a, b)
+  const rules = pieceRulesOf(live.gameSet)
+  const band = rules && rangeBand(rules, hexes)
+  return hexes <= 1 ? `Next to ${mine ? 'you' : nameIn(view)(from)}` : `${hexes} hexes away${band ? ` (${band.label})` : ''}`
+}
+
+function OptionRow({ label, about, cost, why, main = false, busy, onClick }: { label: string; about?: string; cost?: string; why?: string; main?: boolean; busy: boolean; onClick: () => void }) {
+  return (
+    <button type="button" className={`turn-option${main ? ' main' : ''}`} disabled={busy || why !== undefined} onClick={onClick}>
+      <span><b>{label}</b>{(why ?? about) && <small>{why ?? about}</small>}</span>
+      {cost && <span className="turn-cost">{cost}</span>}
+    </button>
+  )
+}
+
+function Target({ view, live, target, busy, send, choose }: { view: FightView; live: LiveView; target: string; busy: boolean; send: (f: FightBody) => void; choose: (o: Option) => void }) {
+  const options = targetOptions(view, target)
+  const beside = canStrike(view, options) ? view.turn?.beside : undefined
+  const on = beside?.options.find(o => o.on)
+  const colours = tokensDefinition(live.gameSet)?.prop
+  const discOf = (is: string) => (colours ? [...colours.colours, ...(colours.apart ? [colours.apart] : [])].find(c => c.id === is) : undefined)
+  if (!options.length) return <p className="muted">Nothing left this turn can be done here.</p>
+  // Only the attack in hand stands out: it is what a tap on a foe is mostly for.
+  const first = canStrike(view, options) ? options[0] : undefined
+  return (
+    <>
+      {options.map(o => <OptionRow key={o.key} {...{ label: o.label, about: o.about, cost: o.cost, why: o.why }} main={o === first} busy={busy} onClick={() => choose(o)} />)}
+      {beside && beside.options.some(o => o.on || o.can) && (
+        <div className="turn-beside" role="group" aria-label={beside.label}>
+          <span className="muted">{on ? `${beside.label}: ${on.label}` : beside.label}</span>
+          {beside.options.filter(o => o.on || o.can).map(o => {
+            const disc = discOf(o.is)
+            return (
+              <button key={o.action} type="button" className={`beside-option${o.on ? ' on' : ''}`} aria-pressed={o.on} aria-label={o.label} disabled={busy || !o.can}
+                onClick={() => send({ do: 'act', entity: view.turn!.entity, action: o.action })}>
+                {disc ? <span className="discs" style={tint(disc)} aria-hidden="true"><i /></span> : o.label}
+              </button>
+            )
+          })}
+        </div>
+      )}
+    </>
+  )
+}
+
+function Itself({ view, live, busy, send, choose, onOpen, hand }: {
+  view: FightView; live: LiveView; busy: boolean; send: (f: FightBody) => void; choose: (o: Option) => void; onOpen: (s: TurnSheetFor) => void; hand?: SheetProps['hand']
+}) {
+  const entity = view.turn!.entity
+  const token = view.tokens?.[entity]
+  const { groups, anyTime } = ownOptions(view, !!live.pieces?.some(p => p.id === token && p.at !== null))
+  const others = unseen(view)
+  const name = nameIn(view)
+  const chip = (o: Option) => (
+    <button key={o.key} type="button" className="chip" title={o.about} disabled={busy} onClick={() => choose(o)}>{o.label}{o.cost && <small> · {o.cost}</small>}</button>
+  )
+  return (
+    <>
+      {others.length > 0 && (
+        <div role="group" aria-label="Do something to">
+          <p className="muted">Do something to</p>
+          <div className="fight-buttons">{others.map(id => <button key={id} type="button" className="chip" onClick={() => onOpen({ fighter: id })}>{name(id)}</button>)}</div>
+        </div>
+      )}
+      {groups.map(g => (
+        <div key={g.title} role="group" aria-label={g.title}>
+          <p className="muted">{g.title}</p>
+          <div className="fight-buttons">{g.options.map(chip)}</div>
+        </div>
+      ))}
+      <Attacks view={view} name={name} busy={busy} send={send} />
+      {hand && <button type="button" className="btn ghost turn-hand" onClick={hand.open}>{hand.label}</button>}
+      {anyTime.length > 0 && (
+        <details className="turn-any-time">
+          <summary>Any time ({anyTime.length})</summary>
+          <div className="fight-buttons">{anyTime.map(chip)}</div>
+        </details>
+      )}
+    </>
+  )
+}

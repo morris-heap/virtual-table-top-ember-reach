@@ -151,7 +151,7 @@ for (const [index, set] of gameSets().entries()) {
         for (let n = 0; n < 40 && now.fight.active !== characters.player[0]; n++) {
           const { can } = now.fight
           await change('gm', { fight: can.draw.length ? { do: 'draw', hand: can.draw[0] } : can.begin.length ? { do: 'begin', entity: can.begin[0] }
-            : can.endTurn ? { do: 'endTurn' } : can.finish ? { do: 'finish' } : can.play.length ? { do: 'play', hand: can.play[0].hand, card: can.play[0].card } : { do: 'endRound' } })
+            : now.fight.active ? { do: 'endTurn' } : can.finish ? { do: 'finish' } : can.play.length ? { do: 'play', hand: can.play[0].hand, card: can.play[0].card } : { do: 'endRound' } })
         }
       })
     })

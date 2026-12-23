@@ -143,7 +143,7 @@ describe('FightTracker', () => {
       const step = attack ? { do: 'act' as const, entity: attack.entity, action: attack.action, target: 'bram' }
         : gm.can.play[0] ? { do: 'play' as const, hand: gm.can.play[0].hand, card: gm.can.play[0].card }
           : gm.can.begin[0] ? { do: 'begin' as const, entity: gm.can.begin[0] }
-            : gm.can.endTurn ? { do: 'endTurn' as const } : gm.can.finish ? { do: 'finish' as const } : { do: 'endRound' as const }
+            : gm.active ? { do: 'endTurn' as const } : gm.can.finish ? { do: 'finish' as const } : { do: 'endRound' as const }
       fight = applyFight(rules, fight, step, GM, seeded(6 + i))
     }
     expect(fight.pending?.kind).toBe('roll')
