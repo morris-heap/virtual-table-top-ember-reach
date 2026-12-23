@@ -218,3 +218,18 @@ describe('dice in your hand (VTTER-266, VTTER-301)', () => {
     expect(onShare).toHaveBeenCalledWith([-5])
   })
 })
+
+describe('a check\'s dice (VTTER-228)', () => {
+  it('has the GameSet\'s looks with no fight, the name of the extra die, and the check\'s own total', async () => {
+    const looks = { 'check-up': { name: 'Lift', body: '#112233', number: '#ffffff' } }
+    const dice = [{ n: 7, who: 'Ash', label: 'Wits', sides: 20, dice: [{ face: 11, wave: 0 }], total: 11 }, { n: 7, who: 'Ash', label: 'Wits', sides: 4, look: 'check-up', dice: [{ face: 3, wave: 0 }], total: 3 }]
+    const { rerender } = render(<StageDice fight={null} throws={[]} motion={false} looks={looks} />)
+    rerender(<StageDice fight={null} throws={[{ n: 7, mine: false, label: 'Wits', total: 17, rolls: dice }]} motion={false} looks={looks} />)
+    await settle()
+    const box = screen.getByRole('group', { name: 'Dice rolled' })
+    expect(box).toHaveTextContent('Ash')
+    expect(box).toHaveTextContent('Lift')
+    expect(box.textContent).toMatch(/= 17$|= 17×/)
+    expect(box.textContent!.match(/=/g)).toHaveLength(1)
+  })
+})

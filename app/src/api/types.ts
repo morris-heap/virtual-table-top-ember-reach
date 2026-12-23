@@ -232,7 +232,7 @@ export interface ChatPage {
 export interface LogEntry {
   /** `<ISO time>#<8 hex>`. Sorts by time, and is the cursor for `before`. */
   id: string
-  type: 'message' | 'event'
+  type: 'message' | 'event' | 'roll'
   mine: boolean
   author: string
   /** Empty for a player when the GM has hidden the message. */
@@ -241,6 +241,8 @@ export interface LogEntry {
   hidden?: boolean
   /** Only the GM is sent this entry, such as a roll they haven't shown. */
   gmOnly?: boolean
+  /** A roll's card (VTTER-228). Only the GM is sent its `result`. */
+  roll?: import('../../../api/src/table-log.ts').RollCard
 }
 
 export interface LogPage {
@@ -359,6 +361,8 @@ export interface LiveView {
   fight?: FightView | null
   /** The newest dice thrown freely that you may see (VTTER-266). Absent from an API older than this. */
   throws?: import('../../../api/src/free-throws.ts').ThrowView[]
+  /** Checks the GM called for (VTTER-228): the rolls asked of you, and for the GM all of them. Only with a GameSet that has them. */
+  calls?: import('../../../api/src/table-checks.ts').ChecksView
   /** GM only, with no fight under way: what a fight may start with. */
   fightSetup?: FightSetup
 }
@@ -415,6 +419,8 @@ export type LiveChange =
   | { fight: FightBody }
   /** Dice thrown freely (VTTER-266): which dice, never what they show. `share` is the GM showing one of theirs. */
   | { dice: { throw: import('../../../api/src/free-throws.ts').Picked } | { share: number } }
+  /** A check (VTTER-228): called for, rolled or settled. What the dice show is the API's to say. */
+  | { check: import('../../../api/src/table-checks.ts').CheckRequest }
 
 export interface Game extends GameDraft {
   id: string

@@ -70,6 +70,11 @@ through GitHub OIDC (role `emberreach-github-deploy`, environment `aws`).
   table's `lastChange` and log never name a token that isn't a character.
   **Dice thrown freely** (VTTER-266, `api/src/free-throws.ts`) are rolled here; a request says only which dice. The item's `throws` holds
   Cognito ids (`by`) and the GM's unseen dice, so it is sent only through `throwsView`.
+  **Checks** (VTTER-228, `api/src/table-checks.ts`, [decision](../docs/decisions/2026-12-15-hidden-checks.md)) are the item's `checks`: the GM calls,
+  a player rolls, and the dice are rolled here. **A player is never sent a DC, a difficulty's name, a check's label or kind, or a degree.**
+  A stored check leaves only through `checksView`, a roll's log card only through `toLogView` (its `result` is the GM's alone), and a line that
+  would tell goes in `gmEvents` with `lastChange` left as it was. The live view calls them `calls`. What a check does is the GameSet's (`table` in its `roller.json`).
+  **`live-store.ts` writes each part of the state by name**: a new part of `LiveState` needs a line in both `get` and `save`, or it is lost.
   **A fight** (VTTER-36, [ADR 0020](../docs/adr/0020-fights-on-the-live-table.md)) is the live item's `fight`, run by the
   table engine in `api/src/fight.ts` with dice rolled there, never sent. **A player never gets a foe's cards, a foe's
   GM-only values, a target number or margin, or anyone else's question**: `fightView` builds each member's view field by

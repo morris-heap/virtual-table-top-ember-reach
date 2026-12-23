@@ -72,7 +72,8 @@ in `app/`, then `npx wrangler deploy`); `.github/workflows/app.yml` checks pull 
   `dice/landing.ts` throws dice that land on them. Never decide or change a result in the app. Anything else that rolls at the table
   should send its dice in that shape. **Thrown by hand** (VTTER-266, VTTER-301, [ADR 0023](../docs/adr/0023-dice-thrown-at-the-table.md)):
   what is in `StageDice`'s `hand` is grabbed and flung on the stage, and asks the API what it shows as it leaves the hand. `TableDice.tsx`
-  is the tray at the table. The Test roller's tray (`DiceTray.tsx`) is the other way round and shares only the solids, looks and physics.
+  is the tray at the table. **Checks** (VTTER-228): `CheckRoll.tsx` is the player's prompt over the stage and the roll on the sheet, `CheckCalls.tsx`
+  the GM's panel, and `RollCardBody.tsx` a roll in the log. The page only shows what the API sent, so never work out a degree there. The Test roller's tray (`DiceTray.tsx`) is the other way round and shares only the solids, looks and physics.
 - **Portraits of NPCs and foes** (VTTER-224): `usePortraits.ts` reads the links once for the Game page and `CastFace.tsx` draws one, or initials.
   A built-in adventure's are files in `public/portraits/<adventure id>/`, named by an entry's `portrait` in `data/adventures/`.
 - **Scene images** (VTTER-223): `AdventureImages.tsx` uploads them in the editor, `SceneFields.tsx` puts one or a slide deck on a scene, and

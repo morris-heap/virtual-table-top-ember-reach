@@ -69,17 +69,50 @@
         - text: Stunned
         - checkbox "Hidden"
         - text: Hidden
+    - region "Roll a Test":
+      - heading "Roll a Test" [level=2]
+      - text: Attribute
+      - combobox "Attribute":
+        - option "Might"
+        - option "Grace"
+        - option "Wits" [selected]
+        - option "Lore"
+        - option "Spirit"
+        - option "Presence"
+      - text: Skill
+      - combobox "Skill":
+        - option "None" [selected]
+        - option "Athletics"
+        - option "Stealth"
+        - option "Sleight"
+        - option "Survival"
+        - option "Notice"
+        - option "Arcana"
+        - option "History"
+        - option "Nature"
+        - option "Medicine"
+        - option "Craft"
+        - option "Insight"
+        - option "Persuade"
+        - option "Deceive"
+        - option "Intimidate"
+        - option "Perform"
+        - option "Melee"
+        - option "Ranged"
+        - option "Spellcraft"
+      - button "Roll"
+      - paragraph: Everyone at the table sees your total.
     - region "Your character":
       - heading "Your character" [level=2]
       - text: Bring a character to this Game
       - combobox "Bring a character to this Game Only you can change this. The rest of the table sees it read-only.":
         - option "No character"
-        - option "Vesh Quickcinder — level 1 Wildkin Reachblade"
         - option "Bram Ashguard — level 1 Stoneborn Anchor" [selected]
+        - option "Vesh Quickcinder — level 1 Wildkin Reachblade"
       - text: Only you can change this. The rest of the table sees it read-only.
   - group "Panels":
     - button "Sheet" [expanded]
     - button "Chat"
     - button "Dice"
     - button "Table"
-  - 'button "A card up your sleeve. Chips: 4 Dread: 1 white, 1 red Cards: A♣, 2♦ Your move"'
+  - 'button "A card up your sleeve. Chips: 4 Dread: 1 white, 1 red Cards: 7♥, 3♥ Your move"'

@@ -79,6 +79,39 @@
         - text: Stunned
         - checkbox "Hidden"
         - text: Hidden
+    - region "Roll a Test":
+      - heading "Roll a Test" [level=2]
+      - text: Attribute
+      - combobox "Attribute":
+        - option "Might"
+        - option "Grace"
+        - option "Wits" [selected]
+        - option "Lore"
+        - option "Spirit"
+        - option "Presence"
+      - text: Skill
+      - combobox "Skill":
+        - option "None" [selected]
+        - option "Athletics"
+        - option "Stealth"
+        - option "Sleight"
+        - option "Survival"
+        - option "Notice"
+        - option "Arcana"
+        - option "History"
+        - option "Nature"
+        - option "Medicine"
+        - option "Craft"
+        - option "Insight"
+        - option "Persuade"
+        - option "Deceive"
+        - option "Intimidate"
+        - option "Perform"
+        - option "Melee"
+        - option "Ranged"
+        - option "Spellcraft"
+      - button "Roll"
+      - paragraph: Everyone at the table sees your total.
     - region "Your character":
       - heading "Your character" [level=2]
       - text: Bring a character to this Game

@@ -8,7 +8,7 @@ import { builtInImage, builtInPortrait, personKey, type GameAdventure } from './
 import adventureData from '../../data/adventure.json'
 import gameData from '../../data/game.json'
 import { isMessageId, parseMessage, toMessageView, type ChatMessageRecord } from './chat.ts'
-import { KEPT_THROWS, throwDice, throwLine, throwsView } from './free-throws.ts'
+import { KEPT_THROWS, throwCard, throwDice, throwsView } from './free-throws.ts'
 import { FRIEND_LIMITS, toFriendLists, type FriendEdge, type FriendIdentity, type FriendPresence } from './friend.ts'
 import { parseSettings, settingNumbers, settingValues } from './game-settings.ts'
 import { gameSetOfGame, parseAdventureRef, parseGame, type GameDraft, type GameRecord } from './game.ts'
@@ -26,7 +26,8 @@ import { MAPS_PER_USER, parseMap, playerViewOfMap, type MapDraft, type MapRecord
 import { parsePortraitUpload, PORTRAIT, type PortraitStore } from './portrait.ts'
 import { onlineIds, type PresenceRecord } from './presence.ts'
 import { DISPLAY_NAME_MAX, isPlayerId, NAME_SEARCH, parseProfilePatch, type FoundPlayer, type ProfilePatch, type ProfileRecord } from './profile.ts'
-import { drawLine, gainLines, toLogView, type LogEntryType, type LogRecord } from './table-log.ts'
+import { checksView, GM_CHECKS, NotYourRoll, runCheck } from './table-checks.ts'
+import { drawLine, gainLines, rollLine, toLogView, type LogEntryType, type LogRecord, type RollCard } from './table-log.ts'
 import { afterInSagas, friendSagaView, gameSetOfAdventure, parseSaga, sagaView, type OwnAdventure, type SagaDraft, type SagaOrder, type SagaRecord, type SagaSummary } from './saga.ts'
 import { leftPlayOnSave } from './left-play.ts'
 import { applyTokens, bagLeft, checkPot, earnedTokens, emptyPot, GM_ACTIONS, ONCE, potHolds, tokensDefinition, type Counts, type TokenAction } from './tokens.ts'
@@ -206,7 +207,7 @@ export interface LogStore {
   list(gmId: string, gameId: string, before?: string): Promise<{ entries: LogRecord[]; hasMore: boolean }>
   /** A member's message, or null when the sender is over the per-minute cap. */
   send(gmId: string, gameId: string, from: string, author: string, text: string): Promise<LogRecord | null>
-  add(gmId: string, gameId: string, type: LogEntryType, from: string, author: string, text: string, gmOnly?: boolean): Promise<LogRecord>
+  add(gmId: string, gameId: string, type: LogEntryType, from: string, author: string, text: string, gmOnly?: boolean, roll?: RollCard): Promise<LogRecord>
   /** Null when there is no such message. */
   setHidden(gmId: string, gameId: string, id: string, hidden: boolean): Promise<LogRecord | null>
 }
@@ -605,10 +606,13 @@ const logName = (p: ProfileRecord) => p.displayName || p.playerId
  * Record what happened at the table. Like a nudge, a failure never fails the change that was already saved. `gmOnly` lines
  * are for the GM alone, and nobody else is told that the log changed.
  */
-async function logEvents(deps: Deps, game: GameRecord, userId: string, author: ProfileRecord, lines: string[], gmOnly = false) {
+async function logEvents(deps: Deps, game: GameRecord, userId: string, author: ProfileRecord, lines: (string | RollCard)[], gmOnly = false) {
   if (!deps.log || !lines.length) return
   try {
-    for (const line of lines) await deps.log.add(game.ownerId, game.id, 'event', userId, logName(author), line, gmOnly)
+    for (const line of lines) {
+      if (typeof line === 'string') await deps.log.add(game.ownerId, game.id, 'event', userId, logName(author), line, gmOnly)
+      else await deps.log.add(game.ownerId, game.id, 'roll', userId, logName(author), rollLine(line), gmOnly, line)
+    }
     await nudge(deps, game.id, gmOnly ? [game.ownerId] : game.memberIds, { type: 'log' })
   } catch (err) {
     console.error('Table log failed', err)
@@ -699,6 +703,7 @@ function currentState(stored: LiveState | null, game: GameRecord, characters: Ta
     ...(base.places ? { places: base.places } : {}),
     ...(base.fight ? { fight: base.fight } : {}),
     ...(base.throws ? { throws: base.throws } : {}),
+    ...(base.checks ? { checks: base.checks } : {}),
     characters: states, lastChange: base.lastChange, updatedAt: base.updatedAt,
   }
   // A fight under way takes a pot just read as tokens too, or it would put its own back.
@@ -849,6 +854,7 @@ async function liveView(state: LiveState, game: GameRecord, characters: TableCha
   const on = await stagePieces(state, game, characters, deps)
   // The fight under way, as this member may see it (VTTER-36); with none, what the GM may start one with.
   const fight = fightViewFor(gs, state, userId, gm)
+  const calls = open('check') && checksView(state.checks ?? [], userId, gm, gs, characters, id => state.characters[id]?.values ?? {})
   const { slides } = state.stage
   const fightSetup = !fight && gm ? fightSetupView(gs, await gameCast(game, deps), state.stage.sceneId) : null
   // The NPCs in the scene that this member may see (VTTER-224). Only the GM's have the adventure's id and who is still hidden.
@@ -859,6 +865,8 @@ async function liveView(state: LiveState, game: GameRecord, characters: TableCha
     fight,
     // Dice thrown freely, each built for this member: the GM's own reach nobody else until shown.
     throws: throwsView(state.throws ?? [], userId, gm),
+    // Checks (VTTER-228): a player's prompts never say how hard one is, what it is for or how it came out.
+    ...(calls ? { calls } : {}),
     ...(fightSetup ? { fightSetup } : {}),
     ...(tokenView ? { tokens: tokenView } : {}),
     rev: state.rev,
@@ -1043,9 +1051,9 @@ async function liveRoute(req: Request, game: GameRecord, sub: 'ticket' | PlaySte
   let characterName: string | undefined
   let tokenLine: string | undefined
   // What the table log records of this change (VTTER-88).
-  let events: string[] = []
+  let events: (string | RollCard)[] = []
   // The same, for the GM's log alone.
-  let gmEvents: string[] = []
+  let gmEvents: (string | RollCard)[] = []
   let fightWhat: string | undefined
   /** Only the GM can see that anything changed, so the table's last change stays what it was. */
   let unseen = false
@@ -1074,7 +1082,7 @@ async function liveRoute(req: Request, game: GameRecord, sub: 'ticket' | PlaySte
       if (!found) throw new ValidationError("That roll can't be shown")
       const { secret: _shown, ...shown } = found
       next.throws = kept.map(t => (t === found ? shown : t))
-      events = [throwLine(shown)]
+      events = [throwCard(shown)]
     } else {
       // A solo Game's one player has nobody to keep a roll from.
       const secret = gm && !game.solo
@@ -1082,8 +1090,32 @@ async function liveRoute(req: Request, game: GameRecord, sub: 'ticket' | PlaySte
       const thrown = throwDice(current.rev + 1, owner, who, dice.dice, secret, live.rng ?? cryptoRng)
       next.throws = [...kept, thrown].slice(-KEPT_THROWS)
       // The GM's is in their own log at once, and in everyone's when they show it.
-      if (secret) gmEvents = [throwLine(thrown)]
-      else events = [throwLine(thrown)]
+      if (secret) gmEvents = [throwCard(thrown)]
+      else events = [throwCard(thrown)]
+    }
+  } else if (change.kind === 'check') {
+    const { check } = change
+    const gs = gameSetOfGame(game)
+    if (GM_CHECKS.includes(check.do) && !gm) throw new HttpError(403, 'Only the Game Master does that')
+    try {
+      const out = runCheck(check, {
+        gameSet: gs, n: current.rev + 1, by: owner, gm, checks: current.checks ?? [], characters,
+        valuesOf: id => next.characters[id]?.values ?? {},
+        cast: check.do === 'call' && check.call.against ? (await gameAdventure(game, deps))?.adventure ?? null : null,
+        act: (action, quiet) => { const line = moveTokens(next, action, game, characters, live.rng); if (!quiet) events.push(line) },
+        rng: live.rng ?? cryptoRng,
+      })
+      next.checks = out.checks
+      if (out.thrown) {
+        next.throws = [...(current.throws ?? []), out.thrown.throw].slice(-KEPT_THROWS)
+        events = [out.thrown.card, ...events]
+      }
+      gmEvents = out.gmEvents
+      characterName = out.what
+      unseen = out.what === undefined
+    } catch (e) {
+      if (e instanceof NotYourRoll) throw new HttpError(403, e.message)
+      throw e
     }
   } else if (change.kind === 'table') {
     if (!gm) throw new HttpError(403, 'Only the Game Master sets the table\'s values')
@@ -1137,10 +1169,7 @@ async function liveRoute(req: Request, game: GameRecord, sub: 'ticket' | PlaySte
       if (!about) throw new HttpError(404, 'That character is not at this table')
       if (about.memberId !== owner && !gm) throw new HttpError(403, "Only the character's player or the Game Master can change it")
     }
-    const out = runTokens(req, current, game, characters, live.rng)
-    Object.assign(next, out.state)
-    const name = characters.find(h => h.characterId === out.characterId)?.sheet.name
-    tokenLine = name ? `${name}: ${out.what}` : out.what
+    tokenLine = moveTokens(next, req, game, characters, live.rng)
     events = [tokenLine]
   } else {
     const character = characters.find(h => h.characterId === change.characterId)
@@ -1170,7 +1199,7 @@ async function liveRoute(req: Request, game: GameRecord, sub: 'ticket' | PlaySte
     }
   }
   // A value set beside a fight is taken into it, so the fight and the table agree (VTTER-36).
-  if (next.fight && (change.kind === 'table' || change.kind === 'character' || change.kind === 'tokens')) {
+  if (next.fight && (change.kind === 'table' || change.kind === 'character' || change.kind === 'tokens' || change.kind === 'check')) {
     Object.assign(next, fightFollowsTable(next, gameSetOfGame(game), characters.map(h => h.characterId)))
   }
   const me = await deps.profiles.getOrCreate(owner)
@@ -1212,6 +1241,14 @@ function runTokens(action: TokenAction, state: LiveState, game: GameRecord, char
       pot: out.extra,
     },
   }
+}
+
+/** Does one token action to `state`, a copy the caller will save, and says what happened. */
+function moveTokens(state: LiveState, action: TokenAction, game: GameRecord, characters: TableCharacter[], rng?: () => number): string {
+  const out = runTokens(action, state, game, characters, rng)
+  Object.assign(state, out.state)
+  const name = characters.find(h => h.characterId === out.characterId)?.sheet.name
+  return name ? `${name}: ${out.what}` : out.what
 }
 
 /** A session starts: what the GameSet deals then is dealt, and a saved fight takes it in. Says so for the log. */
@@ -1365,6 +1402,8 @@ async function endRoute(req: Request, game: GameRecord, owner: string, live: Liv
   }
   // A fight left running ends with the adventure (VTTER-36): its values were already on the table and are written back.
   delete next.fight
+  // So do checks still waiting for a roll.
+  delete next.checks
   if (!(await live.store.save(game.ownerId, game.id, next))) {
     // Someone changed the table during the write-back. What was written stays written, once: ending again is safe.
     return conflict(currentState(await live.store.get(game.ownerId, game.id), game, characters))

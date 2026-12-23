@@ -30,3 +30,15 @@
 
 **Affects:** api/ (check resolution, player responses, the table log), app/ (check prompts, roll cards, the play screen),
 VTTER-228, VTTER-88, VTTER-233. No rules text and no game numbers.
+
+**Built 2026-12-23 (VTTER-228), details:**
+- **The rules are the GameSet's:** the `table` part of `data/gamesets/<id>/roller.json`, read by the shared roller reader, not
+  rows of the table engine. Checks happen outside a fight, where the table engine doesn't run. The API works out the result.
+- **Who rolls** is every character at the table until the GM unticks some. A check written in the current scene is one click. The GM
+  can also type a DC that has no name, such as 14.
+- **One stake a roll:** a bet, or a Flare for a Plunder. A blue chip is offered before the roll and spent only if it changes the result.
+- **Success at a cost:** the GM picks a Complication or a white Dread chip. A Fumble gives the GM a white chip by itself. Dread is open to
+  everyone, so a chip that lands there can be noticed. That is accepted, as with a Strong success's chip.
+- **Roll cards:** checks, rolls from the sheet and free throws are cards in the table log. A fight's rolls stay lines of text.
+- The newest five finished checks stay on the GM's panel, and at most ten can wait for a roll. Ending the adventure drops them all.
+- **Between sessions** (VTTER-230) nobody calls or rolls a check. One still waiting is asked again when the session resumes.

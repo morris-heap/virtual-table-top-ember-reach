@@ -57,12 +57,12 @@ const SET_UP: LiveChangeRequest['kind'][] = ['stage', 'person', 'slide', 'move',
 
 /**
  * Why a change can't be made to the table now, or null. Between sessions the table keeps: only the GM changes it, and a
- * fight waits. Dice thrown freely change nothing, so anyone may throw them at any time.
+ * fight or a check waits. Dice thrown freely change nothing, so anyone may throw them at any time.
  */
 export function lockedReason(play: Play, kind: LiveChangeRequest['kind'], gm: boolean): string | null {
   if (play.status === 'running' || kind === 'dice') return null
   if (!gm) return STANDING[play.status]
-  if (play.status === 'paused') return kind === 'fight' ? 'Resume the session first.' : null
+  if (play.status === 'paused') return kind === 'fight' || kind === 'check' ? 'Resume the session first.' : null
   return SET_UP.includes(kind) ? null : STANDING[play.status]
 }
 

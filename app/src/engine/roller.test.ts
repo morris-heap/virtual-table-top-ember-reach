@@ -34,6 +34,28 @@ describe('readRoller', () => {
   })
 })
 
+describe('a check called for at the table (VTTER-228)', () => {
+  const at = (table: object) => read({}, { table: { inputs: [{ id: 'hull', named: 'attribute', sheet: 'parts' }], succeeds: ['hit'], group: { atLeast: 1, outOf: 2 }, ...table } })
+
+  it('is read for a game with no tokens and no modifier', () => {
+    expect(at({})().table).toEqual({ inputs: [{ id: 'hull', named: 'attribute', sheet: 'parts' }], succeeds: ['hit'], downs: [], group: { atLeast: 1, outOf: 2 }, spend: [] })
+    expect(read()().table).toBeUndefined()
+  })
+
+  it.each([
+    ['an input it says nothing about', { inputs: [] }, /must say once where hull/],
+    ['an input the check lacks', { inputs: [{ id: 'mast', named: 'skill', sheet: 'x' }] }, /no input mast/],
+    ['a success that is no degree', { succeeds: ['win'] }, /no degree win/],
+    ['a group that needs more than everyone', { group: { atLeast: 3, outOf: 2 } }, /more than everyone/],
+    ['help with no modifier to give', { help: { ups: 1 } }, /no modifier/],
+    ['something to buy with tokens it lacks', { spend: [{ id: 'x', ups: 1 }] }, /can't buy x/],
+    ['a pot it lacks', { potSpend: { id: 'x', downs: 1 } }, /no modifier/],
+    ['a key it does not know', { luck: 1 }, /unknown key "luck"/],
+  ])('refuses %s', (_, table, message) => {
+    expect(at(table)).toThrow(message)
+  })
+})
+
 describe('the shipped GameSets', () => {
   it('include a roller and a landing page for the default one', () => {
     expect(rollerOf(DEFAULT_GAME_SET)).toBeDefined()

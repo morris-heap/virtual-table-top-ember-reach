@@ -9,7 +9,7 @@ import TableDice from './TableDice.tsx'
 afterEach(() => { cleanup(); localStorage.clear() })
 
 const show = (gameSet: string, over: Partial<Parameters<typeof TableDice>[0]> = {}) => {
-  const props = { gameSet, busy: false, motion: true, onMotion: vi.fn(), byHand: false, onByHand: vi.fn(), fights: true, onRoll: vi.fn(), onPickUp: vi.fn(), ...over }
+  const props = { gameSet, busy: false, motion: true, onMotion: vi.fn(), byHand: false, onByHand: vi.fn(), asks: true, onRoll: vi.fn(), onPickUp: vi.fn(), ...over }
   render(<TableDice {...props} />)
   return props
 }
@@ -40,7 +40,7 @@ describe('TableDice', () => {
   })
 
   it('has no tray for a game without dice, and nothing to throw by hand without motion or fights', () => {
-    show('no-such-game', { motion: false, fights: false })
+    show('no-such-game', { motion: false, asks: false })
     expect(kinds()).toEqual([])
     expect(screen.queryByLabelText(/Throw my own dice/)).toBeNull()
     cleanup()

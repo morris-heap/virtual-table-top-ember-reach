@@ -5058,11 +5058,21 @@
           "modifier": {
             "up": {
               "one": "Plunder",
-              "many": "Plunders"
+              "many": "Plunders",
+              "look": {
+                "name": "Plunder",
+                "body": "#2f7d4f",
+                "number": "#ffffff"
+              }
             },
             "down": {
               "one": "Peril",
-              "many": "Perils"
+              "many": "Perils",
+              "look": {
+                "name": "Peril",
+                "body": "#b3402a",
+                "number": "#ffffff"
+              }
             },
             "dice": [
               4,
@@ -5109,7 +5119,8 @@
               "label": "Fumble",
               "hint": "Failure plus a Complication.",
               "tone": "fumble",
-              "natural": 1
+              "natural": 1,
+              "potGives": "white"
             },
             {
               "id": "strong",
@@ -5131,7 +5142,11 @@
               "label": "Success at a cost",
               "hint": "You succeed, but the GM adds a Complication (or gains a white Dread chip).",
               "tone": "cost",
-              "missBy": 3
+              "missBy": 3,
+              "offers": {
+                "colour": "white",
+                "or": "Add a Complication"
+              }
             },
             {
               "id": "failure",
@@ -5168,6 +5183,55 @@
                 "fumble": "cost"
               }
             }
+          }
+        },
+        "table": {
+          "inputs": [
+            {
+              "id": "attribute",
+              "named": "attribute",
+              "sheet": "attributes"
+            },
+            {
+              "id": "skill",
+              "named": "skill",
+              "sheet": "skills"
+            }
+          ],
+          "succeeds": [
+            "triumph",
+            "strong",
+            "success",
+            "cost"
+          ],
+          "downs": [
+            {
+              "live": "wounds"
+            },
+            {
+              "live": "oathbreaks",
+              "attribute": "Spirit"
+            }
+          ],
+          "help": {
+            "ups": 1
+          },
+          "group": {
+            "atLeast": 1,
+            "outOf": 2
+          },
+          "contest": {
+            "base": 10
+          },
+          "spend": [
+            {
+              "id": "plunder",
+              "ups": 1
+            }
+          ],
+          "potSpend": {
+            "id": "peril",
+            "downs": 1
           }
         },
         "tray": "Throw any mix of dice and add them up. For the table: no Attributes, DCs or chips."

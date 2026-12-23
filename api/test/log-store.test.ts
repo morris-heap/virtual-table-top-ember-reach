@@ -37,6 +37,17 @@ describe('DynamoLogStore', () => {
     expect((await log.list('gm', 'g1')).entries.map(e => e.gmOnly)).toEqual([undefined, true])
   })
 
+  it('keeps a roll\'s card beside its words (VTTER-228)', async () => {
+    ddb.on(UpdateCommand).resolves({})
+    const roll = { who: 'Ash', what: 'Wits', dice: [{ sides: 20, faces: [12] }], added: [], total: 12, result: { label: '', dc: 12, degree: 'Success', tone: 'success' as const } }
+    expect(await log.add('gm', 'g1', 'roll', 'ana', 'Ana', 'words', false, roll)).toMatchObject({ type: 'roll', roll })
+    const input = ddb.commandCalls(UpdateCommand)[0].args[0].input
+    expect(input.UpdateExpression).toContain('#roll = :r')
+    expect(input.ExpressionAttributeValues).toMatchObject({ ':e': 'roll', ':t': 'words', ':r': roll })
+    ddb.on(QueryCommand).resolves({ Items: [{ id: 'log#1', entry: 'roll', from: 'ana', text: 'words', roll }] })
+    expect((await log.list('gm', 'g1')).entries).toMatchObject([{ type: 'roll', roll }])
+  })
+
   it('writes no message once the sender is over the cap', async () => {
     ddb.on(UpdateCommand).rejects(conditionFailed())
     expect(await log.send('gm', 'g1', 'ana', 'Ana', 'hi')).toBeNull()

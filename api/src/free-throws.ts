@@ -6,6 +6,7 @@ import { MAX_PHYSICAL_DICE } from '../../app/src/engine/dicePool.ts'
 import type { RollView } from '../../app/src/engine/gameset/fight.ts'
 import { DIE_KINDS, type DieKind } from '../../app/src/engine/polyhedra.ts'
 import { fail, int, obj } from './sheet.ts'
+import type { RollCard } from './table-log.ts'
 
 /** Reads a GameSet's `table` section (data/gamesets/<id>/table.json). Throws on dice the app can't draw. */
 export function readTableDice(raw: unknown): DieKind[] {
@@ -59,14 +60,21 @@ export function parseDice(raw: unknown, gameSet: string): DiceRequest {
   return { do: 'throw', dice }
 }
 
-/** A throw as the live table keeps it. */
+/** How a check's extra die looks: the GameSet's two counts, by which one won. */
+export type LookName = 'check-up' | 'check-down'
+
+/** A throw as the live table keeps it: one thrown freely, or a check's roll (VTTER-228). */
 export interface FreeThrow {
   /** The change it came with, so each has its own. */
   n: number
   /** A Cognito id: storage only, never sent. */
   by: string
   who: string
-  dice: { kind: DieKind; faces: number[] }[]
+  dice: { kind: DieKind; faces: number[]; look?: LookName }[]
+  /** What a check's roll was: never what it was for, or against. */
+  label?: string
+  /** A check's total, which isn't the sum of its dice. */
+  total?: number
   /** Thrown by the GM, who alone sees it until they show the table (decision 2026-12-22). */
   secret?: true
 }
@@ -82,20 +90,20 @@ export function throwDice(n: number, by: string, who: string, picked: Picked, se
 
 const sum = (faces: number[]) => faces.reduce((a, b) => a + b, 0)
 
-/** What the table log says of a throw: "Ana: free roll, 2d6 + 1d20: 3, 5, 17 = 25". */
-export function throwLine(t: FreeThrow): string {
-  const faces = t.dice.flatMap(d => d.faces)
-  return `${t.who}: free roll, ${t.dice.map(d => `${d.faces.length}${d.kind}`).join(' + ')}: ${faces.join(', ')}${faces.length > 1 ? ` = ${sum(faces)}` : ''}`
-}
+/** The same throw as a card in the log (VTTER-228). */
+export const throwCard = (t: FreeThrow): RollCard => ({
+  who: t.who, what: '', dice: t.dice.map(d => ({ sides: Number(d.kind.slice(1)), faces: d.faces })), added: [], total: sum(t.dice.flatMap(d => d.faces)),
+})
 
 /** A free throw as a member may see it, in the shape a fight's rolls have. */
-export interface ThrowView { n: number; mine: boolean; rolls: RollView[]; total: number; secret?: true }
+export interface ThrowView { n: number; mine: boolean; rolls: RollView[]; total: number; label?: string; secret?: true }
 
 /** The throws this member may see, built field by field: never who by, and never one the GM keeps. */
 export const throwsView = (throws: FreeThrow[], me: string, gm: boolean): ThrowView[] =>
   throws.filter(t => gm || !t.secret).map(t => ({
-    n: t.n, mine: t.by === me, total: sum(t.dice.flatMap(d => d.faces)), ...(t.secret ? { secret: true as const } : {}),
+    n: t.n, mine: t.by === me, total: t.total ?? sum(t.dice.flatMap(d => d.faces)), ...(t.label === undefined ? {} : { label: t.label }), ...(t.secret ? { secret: true as const } : {}),
     rolls: t.dice.map(d => ({
-      n: t.n, who: t.who, label: '', sides: Number(d.kind.slice(1)), dice: d.faces.map(face => ({ face, wave: 0 })), total: sum(d.faces),
+      n: t.n, who: t.who, label: t.label ?? '', sides: Number(d.kind.slice(1)), dice: d.faces.map(face => ({ face, wave: 0 })), total: sum(d.faces),
+      ...(d.look ? { look: d.look } : {}),
     })),
   }))

@@ -7,7 +7,7 @@ import { countSend, expiry } from './chat-store.ts'
 import { CHAT_LIMITS, newMessageId } from './chat.ts'
 import type { LogStore } from './handler.ts'
 import { guard, isConditionFailure } from './store.ts'
-import type { LogEntryType, LogRecord } from './table-log.ts'
+import type { LogEntryType, LogRecord, RollCard } from './table-log.ts'
 
 export const LOG_PREFIX = 'log#'
 
@@ -39,20 +39,22 @@ export class DynamoLogStore implements LogStore {
   }
 
   /** Write an entry. Events are added here by the handler, after the change they report has been saved. */
-  async add(gmId: string, gameId: string, type: LogEntryType, from: string, author: string, text: string, gmOnly = false): Promise<LogRecord> {
+  async add(gmId: string, gameId: string, type: LogEntryType, from: string, author: string, text: string, gmOnly = false, roll?: RollCard): Promise<LogRecord> {
     const now = this.clock()
-    const record: LogRecord = { id: newMessageId(now), type, from, author, text, createdAt: now.toISOString(), hidden: false, ...(gmOnly ? { gmOnly: true as const } : {}) }
+    const record: LogRecord = { id: newMessageId(now), type, from, author, text, createdAt: now.toISOString(), hidden: false, ...(gmOnly ? { gmOnly: true as const } : {}), ...(roll ? { roll } : {}) }
     await guard(() => this.db.send(new UpdateCommand({
       TableName: this.table,
       Key: { ownerId: logKey(gmId, gameId), id: LOG_PREFIX + record.id },
-      UpdateExpression: 'SET #kind = :k, #entry = :e, #from = :f, #author = :a, #text = :t, #at = :at, #ttl = :ttl' + (gmOnly ? ', #gmOnly = :g' : ''),
+      UpdateExpression: 'SET #kind = :k, #entry = :e, #from = :f, #author = :a, #text = :t, #at = :at, #ttl = :ttl' + (gmOnly ? ', #gmOnly = :g' : '') + (roll ? ', #roll = :r' : ''),
       ExpressionAttributeNames: {
         '#kind': 'kind', '#entry': 'entry', '#from': 'from', '#author': 'author', '#text': 'text', '#at': 'createdAt', '#ttl': 'ttl',
         ...(gmOnly ? { '#gmOnly': 'gmOnly' } : {}),
+        ...(roll ? { '#roll': 'roll' } : {}),
       },
       ExpressionAttributeValues: {
         ':k': 'log', ':e': type, ':f': from, ':a': author, ':t': text, ':at': record.createdAt, ':ttl': expiry(now, CHAT_LIMITS.ttlDays),
         ...(gmOnly ? { ':g': true } : {}),
+        ...(roll ? { ':r': roll } : {}),
       },
     })))
     return record
@@ -81,12 +83,13 @@ export class DynamoLogStore implements LogStore {
 function toRecord(item: Record<string, unknown>): LogRecord {
   return {
     id: (item.id as string).slice(LOG_PREFIX.length),
-    type: item.entry === 'event' ? 'event' : 'message',
+    type: item.entry === 'event' || item.entry === 'roll' ? item.entry : 'message',
     from: item.from as string,
     author: String(item.author ?? ''),
     text: item.text as string,
     createdAt: item.createdAt as string,
     hidden: item.hidden === true,
     ...(item.gmOnly === true ? { gmOnly: true as const } : {}),
+    ...(item.roll ? { roll: item.roll as RollCard } : {}),
   }
 }

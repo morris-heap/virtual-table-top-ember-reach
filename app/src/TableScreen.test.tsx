@@ -280,3 +280,39 @@ describe('a made-up GameSet with no cards, tokens or fights', () => {
     for (const b of screen.queryAllByRole('button', { name: /^Play/ })) expect((b as HTMLButtonElement).disabled).toBe(true)
   })
 })
+
+describe('a check the GM called for (VTTER-228)', () => {
+  const prompt = { n: 3, characterId: 'c1', who: 'Ash', attribute: 'Wits', skill: '', ups: 0, downs: 0, weighs: [] }
+  const asked = live({ calls: { prompts: [prompt], helps: [] } })
+  const roll = { check: { do: 'roll', n: 3, characterId: 'c1' } }
+
+  it('comes up over the stage, clears a phone\'s panel out of its way, and rolls on a press', async () => {
+    matching = [PHONE]
+    const r = await open(game('player'), live({ calls: { prompts: [], helps: [] } }))
+    fireEvent.click(tab('Chat'))
+    expect(panel('Chat')).toBeVisible()
+    const change = vi.fn(async () => true)
+    await r.show(asked, { change })
+    expect(panel('Chat')).toBeNull()
+    fireEvent.click(within(screen.getByRole('group', { name: 'The Game Master asks' })).getByRole('button', { name: 'Roll' }))
+    expect(change).toHaveBeenCalledWith(roll)
+  })
+
+  it('puts the dice in your hand when you throw your own, and takes them away when the GM takes it back', async () => {
+    localStorage.clear()
+    const r = await open(game('player'), asked)
+    fireEvent.click(tab('Dice'))
+    const motion = screen.getByLabelText(/Roll dice across the stage/)
+    if (!(motion as HTMLInputElement).checked) fireEvent.click(motion)
+    fireEvent.click(screen.getByLabelText(/Throw my own dice/))
+    const change = vi.fn(async () => true)
+    await r.show(asked, { change })
+    fireEvent.click(within(screen.getByRole('group', { name: 'The Game Master asks' })).getByRole('button', { name: 'Roll' }))
+    expect(change).not.toHaveBeenCalled()
+    expect(screen.getByRole('group', { name: 'Dice in your hand' })).toHaveTextContent('Wits.')
+    expect(screen.queryByRole('group', { name: 'The Game Master asks' })).toBeNull()
+    await r.show(live({ calls: { prompts: [], helps: [] } }), { change })
+    expect(screen.queryByRole('group', { name: 'Dice in your hand' })).toBeNull()
+    localStorage.clear()
+  })
+})

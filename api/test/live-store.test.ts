@@ -44,14 +44,23 @@ describe('DynamoLiveStore', () => {
     expect(Object.values(input.ExpressionAttributeNames!)).not.toContain('characters')
   })
 
-  it('keeps the free throws and where the adventure is, both ways (VTTER-266, VTTER-230)', async () => {
-    const throws = [{ n: 1, by: ANA }] as unknown as NonNullable<LiveState['throws']>
-    const play = { status: 'paused' as const, session: 2, startedAt: 't', played: [] }
+  it('keeps every part of the state, so what one member does reaches the rest', async () => {
+    // Required: a new part of the state doesn't compile here until it is in this list, and then fails until it is stored.
+    const whole: Required<LiveState> = {
+      rev: 6, runId: 'run-1', table: { dread: 2 }, stage: { sceneId: 's', mapId: null, rev: 5, npcs: ['oss'], slides: { ids: ['a'], at: 0, shown: true } },
+      pot: { lost: {}, apart: 1, used: ['draw'] }, places: { [G1]: { 'e:rat': { at: 3, shown: true } } },
+      characters: { c1: { memberId: ANA, values: { grit: 3 }, start: {} } }, fight: { round: 1 } as unknown as NonNullable<LiveState['fight']>,
+      play: { status: 'paused', session: 2, startedAt: 't', played: [] },
+      throws: [{ n: 6, by: ANA, who: 'Ash', dice: [{ kind: 'd20', faces: [12], look: 'check-up' }], label: 'Wits', total: 14 }],
+      checks: [{ n: 5, label: 'Spot it', attribute: 'Wits', skill: null, kind: 'single', dc: 12, ups: 0, downs: 1, seats: [{ characterId: 'c1', result: { total: 14, natural: 12, degree: 'success' } }] }],
+      lastChange: { playerId: 'EMBER-AAAA22', what: 'Ash rolled', at: 't' }, updatedAt: 't',
+    }
     ddb.on(UpdateCommand).resolves({})
-    await live.save(GM, G1, { ...state(4), throws, play })
-    expect(ddb.commandCalls(UpdateCommand)[0].args[0].input.ExpressionAttributeValues).toMatchObject({ ':throws': throws, ':play': play })
-    ddb.on(GetCommand).resolves({ Item: { ownerId: GM, id: `${LIVE_PREFIX}${G1}`, kind: 'live', rev: 4, table: {}, heroes: {}, throws, play, updatedAt: 't' } })
-    expect(await live.get(GM, G1)).toMatchObject({ throws, play })
+    await live.save(GM, G1, whole)
+    const { UpdateExpression, ExpressionAttributeNames: names, ExpressionAttributeValues: values, Key } = ddb.commandCalls(UpdateCommand)[0].args[0].input
+    const Item = { ...Key, ...Object.fromEntries([...UpdateExpression!.matchAll(/(#\w+) = (:\w+)/g)].map(([, n, v]) => [names![n], values![v]])) }
+    ddb.on(GetCommand).resolves({ Item })
+    expect(await live.get(GM, G1)).toEqual(whole)
   })
 
   it('writes the first change only if no state exists yet', async () => {

@@ -44,6 +44,17 @@
     - button "Table" [expanded]
   - group "Table":
     - paragraph: "GM style: Storyteller (characters dodge)"
+    - region "Call for a Test":
+      - heading "Call for a Test" [level=2]
+      - group "Who rolls":
+        - text: Who rolls
+        - checkbox "Bram Ashguard" [checked]
+        - text: Bram Ashguard
+      - list "In this scene":
+        - listitem:
+          - text: Notice what is wrong Wits + Notice · DC 12 Standard · group
+          - button "Call for Notice what is wrong": Call
+      - group: Another Test
     - region "In this scene":
       - heading "In this scene" [level=2]
       - list:
@@ -190,6 +201,8 @@
           - text: Arrival Social Now
           - blockquote: "Read aloud: What the GM reads out."
           - paragraph: "GM notes: What only the GM knows."
+          - list "Checks in Arrival":
+            - listitem: Notice what is wrong · Wits + Notice · DC 12 Standard · group
           - paragraph: "Rewards: A small purse. (Treasure)"
           - paragraph: "Stage: Map: The first map"
         - listitem:

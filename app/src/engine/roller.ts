@@ -23,14 +23,20 @@ export interface DegreeDef {
   missBy?: number
   /** The colour of the token you take for it, if any. */
   gives?: string
+  /** The colour of the token the table's pot takes for it, if any. */
+  potGives?: string
+  /** A token the GM may take into the pot for it, and what they do otherwise. */
+  offers?: { colour: string; or: string }
 }
+/** One of the two counts that cancel: what it is called, and how its die looks on the stage. */
+export interface ModifierName { one: string; many: string; look?: { name: string; body: string; number: string } }
 export interface CheckDef {
   name: string
   summary: string
   die: number
   inputs: InputDef[]
   /** Two counts that cancel one for one, and the dice the net count picks from. */
-  modifier?: { up: { one: string; many: string }; down: { one: string; many: string }; dice: number[] }
+  modifier?: { up: ModifierName; down: ModifierName; dice: number[] }
   targetLabel: string
   targetsLabel: string
   targets: Target[]
@@ -45,7 +51,24 @@ export interface BetsDef {
   rides: string[]
   colours: Record<string, { extraUp?: number; upgrade?: Record<string, string> }>
 }
-export interface RollerDef { gameSet: string; check: CheckDef; tokens?: TokensDef; bets?: BetsDef; tray: string }
+/** How the check is called for and rolled at a Game's table (VTTER-228). */
+export interface TableCheckDef {
+  /** Which part of the call each of the check's inputs is, and the sheet field that holds its number. */
+  inputs: { id: string; named: 'attribute' | 'skill'; sheet: string }[]
+  /** The degrees that count as a success. */
+  succeeds: string[]
+  /** Live properties that weigh on a roll: a list by its items named for the Attribute, a count whole, for one Attribute. */
+  downs: { live: string; attribute?: string }[]
+  help?: { ups: number }
+  /** Out of every `outOf` who roll, at least this many must succeed. */
+  group: { atLeast: number; outOf: number }
+  contest?: { base: number }
+  /** What a player may buy with tokens before rolling, by its id in the token rules. */
+  spend: { id: string; ups: number }[]
+  /** What the GM may buy with the pot, once for each roll. */
+  potSpend?: { id: string; downs: number }
+}
+export interface RollerDef { gameSet: string; check: CheckDef; tokens?: TokensDef; bets?: BetsDef; table?: TableCheckDef; tray: string }
 
 /**
  * Reads a GameSet's roller. Throws on anything the roller couldn't roll or draw, so a bad file fails its tests. `held` is
@@ -80,7 +103,9 @@ export function readRoller(gameSet: string, file: unknown, held: TokensDef | nul
 
   const names = (v: unknown, what: string) => {
     const o = object(v, what)
-    return { one: text(o.one, `${what}.one`), many: text(o.many, `${what}.many`) }
+    const l = o.look === undefined ? undefined : object(o.look, `${what}.look`)
+    const look = l && { name: text(l.name, `${what}.look.name`), body: text(l.body, `${what}.look.body`), number: text(l.number, `${what}.look.number`) }
+    return { one: text(o.one, `${what}.one`), many: text(o.many, `${what}.many`), ...(look ? { look } : {}) }
   }
   const m = c.modifier === undefined ? undefined : object(c.modifier, 'check.modifier')
   const modifier = m && {
@@ -95,6 +120,9 @@ export function readRoller(gameSet: string, file: unknown, held: TokensDef | nul
   })
   const start = targets.find(t => t.name === c.startTarget) ?? bad(`startTarget ${String(c.startTarget)} isn't one of its targets`)
 
+  /** A colour the table's pot can hold. */
+  const potColour = (v: unknown, what: string): string =>
+    (tokens?.pot?.type === 'tokens' && tokens.potRules?.gain?.some(g => g.colour === v) ? v as string : bad(`${what}: the pot gains no ${String(v)}`))
   const degrees = list(c.degrees, 'check.degrees').map((v): DegreeDef => {
     const d = object(v, 'a degree')
     const id = text(d.id, 'a degree id')
@@ -110,6 +138,10 @@ export function readRoller(gameSet: string, file: unknown, held: TokensDef | nul
       missBy: maybe(d.missBy, `${id}.missBy`, 0),
       gives: d.gives === undefined ? undefined
         : tokens?.prop.colours.some(c => c.id === d.gives) ? d.gives as string : bad(`${id}.gives a token it doesn't have`),
+      ...(d.potGives === undefined ? {} : { potGives: potColour(d.potGives, `${id}.potGives`) }),
+      ...(d.offers === undefined ? {} : {
+        offers: { colour: potColour(object(d.offers, `${id}.offers`).colour, `${id}.offers`), or: text(object(d.offers, `${id}.offers`).or, `${id}.offers.or`) },
+      }),
     }
   })
   const fitsAll = (d: DegreeDef) => d.natural === undefined && d.beatBy === undefined && d.missBy === undefined
@@ -132,10 +164,49 @@ export function readRoller(gameSet: string, file: unknown, held: TokensDef | nul
       })),
     }
   }
+
+  let table: TableCheckDef | undefined
+  if (raw.table !== undefined) {
+    const t = object(raw.table, 'table')
+    const allowed = ['inputs', 'succeeds', 'downs', 'help', 'group', 'contest', 'spend', 'potSpend']
+    for (const key of Object.keys(t)) if (!allowed.includes(key)) bad(`table: unknown key "${key}"`)
+    const named = list(t.inputs, 'table.inputs', 0).map((v, n) => {
+      const i = object(v, `table.inputs ${n}`)
+      if (!inputs.some(x => x.id === i.id)) bad(`table.inputs: the check has no input ${String(i.id)}`)
+      if (i.named !== 'attribute' && i.named !== 'skill') bad(`table.inputs ${String(i.id)}: named is attribute or skill`)
+      return { id: i.id as string, named: i.named as 'attribute' | 'skill', sheet: text(i.sheet, `table.inputs ${String(i.id)} sheet`) }
+    })
+    for (const i of inputs) if (named.filter(x => x.id === i.id).length !== 1) bad(`table.inputs must say once where ${i.id} comes from`)
+    const downs = list(t.downs ?? [], 'table.downs', 0).map((v, n) => {
+      const d = object(v, `table.downs ${n}`)
+      return { live: text(d.live, `table.downs ${n} live`), ...(d.attribute === undefined ? {} : { attribute: text(d.attribute, `table.downs ${n} attribute`) }) }
+    })
+    if (!modifier && (downs.length || t.help !== undefined || t.potSpend !== undefined)) bad('table: the check has no modifier to change')
+    const group = object(t.group, 'table.group')
+    const share = { atLeast: whole(group.atLeast, 'table.group.atLeast', 1), outOf: whole(group.outOf, 'table.group.outOf', 1) }
+    if (share.atLeast > share.outOf) bad('table.group asks for more than everyone')
+    const buys = object(t.potSpend ?? {}, 'table.potSpend')
+    if (t.potSpend !== undefined && !(tokens?.pot?.type === 'tokens' && tokens.potRules?.spend?.items.some(i => i.id === buys.id))) bad(`table.potSpend: the pot can't buy ${String(buys.id)}`)
+    table = {
+      inputs: named,
+      succeeds: list(t.succeeds, 'table.succeeds').map(v => (degrees.some(d => d.id === v) ? v as string : bad(`table.succeeds: no degree ${String(v)}`))),
+      downs,
+      ...(t.help === undefined ? {} : { help: { ups: whole(object(t.help, 'table.help').ups, 'table.help.ups', 1) } }),
+      group: share,
+      ...(t.contest === undefined ? {} : { contest: { base: whole(object(t.contest, 'table.contest').base, 'table.contest.base') } }),
+      spend: list(t.spend ?? [], 'table.spend', 0).map((v, n) => {
+        const s = object(v, `table.spend ${n}`)
+        if (!tokens?.spend.items.some(i => i.id === s.id)) bad(`table.spend: tokens can't buy ${String(s.id)}`)
+        return { id: s.id as string, ups: whole(s.ups, `table.spend ${n} ups`, 1) }
+      }),
+      ...(t.potSpend === undefined ? {} : { potSpend: { id: buys.id as string, downs: whole(buys.downs, 'table.potSpend.downs', 1) } }),
+    }
+  }
   return {
     gameSet,
     tokens,
     bets,
+    table,
     tray: text(raw.tray, 'tray'),
     check: {
       name: text(c.name, 'check.name'),
@@ -157,3 +228,9 @@ const ROLLERS = new Map<string, RollerDef>(
 /** Every shipped GameSet with a roller. */
 export const rollers = (): RollerDef[] => [...ROLLERS.values()]
 export const rollerOf = (gameSet: string): RollerDef | undefined => ROLLERS.get(gameSet)
+
+/** Adds a GameSet's roller for a test, and returns the way to take it out again. */
+export function registerRoller(def: RollerDef): () => void {
+  ROLLERS.set(def.gameSet, def)
+  return () => { ROLLERS.delete(def.gameSet) }
+}

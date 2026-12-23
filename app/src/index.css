@@ -609,6 +609,12 @@ textarea.cs-in { resize: vertical; }
 .chat-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .chat-msg time { font-size: .72rem; color: var(--muted); }
 .chat-msg.event { justify-self: center; background: transparent; border-style: dashed; text-align: center; }
+.chat-msg.roll-card { justify-self: stretch; max-width: none; gap: 6px; }
+.roll-card-dice { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.roll-card-total { font-size: 1.15rem; }
+.roll-card .natural { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+.roll-card .chip-tag { justify-self: start; }
+.roll-card-result { padding-left: 8px; border-left: 3px solid var(--border); }
 .chat-msg.hidden-msg .chat-text { color: var(--muted); font-style: italic; }
 .chat-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; }
 .chat-form textarea { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; min-height: 44px; width: 100%; resize: vertical; }
@@ -930,6 +936,23 @@ main.table .account { flex-wrap: nowrap; }
 .stage-dice.held:active { cursor: grabbing; }
 .stage-hand { position: absolute; z-index: 3; bottom: 8px; left: 50%; transform: translateX(-50%); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 10px; width: max-content; max-width: calc(100% - 16px); padding: 6px 6px 6px 14px; background: var(--panel); border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 4px 14px rgba(0, 0, 0, .25); }
 .stage-roll { position: absolute; z-index: 3; top: 8px; left: 50%; transform: translateX(-50%); display: flex; align-items: flex-start; gap: 10px; width: max-content; max-width: calc(100% - 16px); max-height: calc(100% - 68px); overflow: auto; padding: 6px 6px 6px 14px; background: var(--panel); border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 4px 14px rgba(0, 0, 0, .25); }
+.stage-check { position: absolute; z-index: 3; bottom: 8px; left: 50%; transform: translateX(-50%); display: grid; gap: 10px; width: min(420px, calc(100% - 16px)); max-height: calc(100% - 16px); overflow: auto; padding: 12px 14px; background: var(--panel); border: 1px solid var(--accent); border-radius: 14px; box-shadow: 0 4px 14px rgba(0, 0, 0, .25); }
+.stage-check p, .check-roll p, .called p, .roll-card p { margin: 0; }
+.check-roll { display: grid; gap: 8px; }
+.check-help { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.check-who { display: flex; flex-wrap: wrap; gap: 4px 16px; min-width: 0; margin: 0; padding: 8px 12px; border: 1px solid var(--border); border-radius: 10px; }
+.check-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.check-row .account-btn { flex: none; white-space: nowrap; }
+.check-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
+.check-form { padding-top: 10px; }
+.called { gap: 8px; }
+.check-waiting > :not(summary) { margin-top: 8px; }
+.check-hinder { display: grid; gap: 6px; justify-items: start; }
+.check-hinder .field { width: 100%; }
+.check-result { display: grid; gap: 4px; padding: 6px 10px; border-left: 3px solid var(--border); }
+.check-result.tone-triumph, .check-result.tone-strong, .roll-card-result.tone-triumph, .roll-card-result.tone-strong { border-color: var(--good); }
+.check-result.tone-cost, .roll-card-result.tone-cost { border-color: var(--warn); }
+.check-result.tone-failure, .check-result.tone-fumble, .roll-card-result.tone-failure, .roll-card-result.tone-fumble { border-color: var(--bad); }
 .stage-pick ~ .stage-roll { top: 60px; }
 .stage-roll ul { list-style: none; margin: 0; padding: 4px 0; display: grid; gap: 6px; }
 .stage-roll li, .stage-roll-one { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }

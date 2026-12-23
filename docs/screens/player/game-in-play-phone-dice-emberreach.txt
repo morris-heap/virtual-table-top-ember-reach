@@ -49,8 +49,8 @@
       - button "Roll"
       - button "Clear"
     - region "How dice roll":
-      - checkbox "Throw my own dice by hand in a fight. Off, they roll when I press the button." [disabled]
-      - text: Throw my own dice by hand in a fight. Off, they roll when I press the button.
+      - checkbox "Throw my own dice by hand when I am asked to roll. Off, they roll when I press the button." [disabled]
+      - text: Throw my own dice by hand when I am asked to roll. Off, they roll when I press the button.
       - checkbox "Roll dice across the stage. Off, they show their faces at once."
       - text: Roll dice across the stage. Off, they show their faces at once.
       - checkbox "Sound when I throw by hand" [checked]
