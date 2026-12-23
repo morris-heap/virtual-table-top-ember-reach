@@ -24,6 +24,8 @@
         - text: Arrival Social
         - blockquote: "Read aloud: What the GM reads out."
         - paragraph: "GM notes: What only the GM knows."
+        - list "Checks in Arrival":
+          - listitem: Notice what is wrong · Wits + Notice · DC 12 Standard · group
         - paragraph: "Rewards: A small purse. (Treasure)"
         - paragraph: "Stage: Map: a map no longer available"
         - paragraph: "NPCs: Maren"
@@ -44,6 +46,11 @@
         - paragraph: "Attributes: Might −1 · Grace 0 · Wits 0 · Lore +2 · Spirit −1 · Presence 0"
         - paragraph: Nervous and quick to change the subject.
         - paragraph: "GM only: Was the child Hollis left the heart to save. Wears Hollis's Tether and keeps his warden's seal. A DC 12 Insight Test spots the lie, and Persuade or Intimidate gets the story."
+      - listitem:
+        - text: The children Friendly Village children
+        - paragraph: "Attributes: Might −1 · Grace +1 · Wits +1 · Lore −1 · Spirit 0 · Presence −1"
+        - paragraph: They want to be brave, and will show anyone the way to the vent.
+        - paragraph: "GM only: They saw a man in a long coat climb out of the vent. \"He put the shrine lamp in his pocket. The whole lamp.\""
   - region "Enemies":
     - heading "Enemies" [level=2]
     - list:
