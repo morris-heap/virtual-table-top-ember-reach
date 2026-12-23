@@ -11,7 +11,7 @@ import type { ComboCell, HandRule } from '../../../../tools/importer/src/gameset
 import { attempt, closeTurn, openTurn } from './battle.ts'
 import type { Engine } from './load.ts'
 import { type Ctx, RuleError, type Run } from './run.ts'
-import type { Answer, BattleState, ByHand, CardPlay, CardState, Entity, Hand, Outcome, Rng, Space } from './types.ts'
+import type { Answer, BattleState, ByHand, CardPlay, CardState, Entity, Hand, Outcome, Rng, Space, Turn, TurnOrder } from './types.ts'
 
 const JOKER = 'joker'
 
@@ -653,6 +653,49 @@ export function cardView(engine: Engine, state: BattleState, viewer: string): { 
     playing: cards.plays.map(({ hand, card, combo }) => ({ hand, card, ...(combo ? { combo } : {}) })),
     deck: cards.deck.length,
   }
+}
+
+/**
+ * The turns left in the round as `viewer` may see them, in the order they will be played: the card in play, those it
+ * interrupted, then every card in a hand. A card the viewer may not see is face down in its place. A sleeved card is never
+ * among them, because its place would give it away. Nothing is in order until every hand has drawn: `toDraw` says who hasn't.
+ */
+export function cardOrder(engine: Engine, state: BattleState, space: Space, viewer: string): TurnOrder {
+  const run = reader(engine, state, space)
+  const cards = cardState(run.state)
+  if (state.over) return { turns: [], toDraw: [] }
+  const present = (ids: string[]) => [...new Set(ids)].filter((id) => run.entity(id).inPlay)
+  const held = Object.values(cards.hands).filter((h) => members(run, h).length)
+  const { plays } = cards
+  const turns: Turn[] = plays.map((p, i): Turn => {
+    // Whose turn this card is in: the one under way, or the one the next card broke into.
+    const { active, only } = i === plays.length - 1 ? run.state.turn : plays[i + 1]!.paused
+    const due = present([...p.waiting, ...(active ? [active] : [])])
+    return {
+      who: present([...(p.combo?.members ?? handOf(cards, p.hand).members), ...due]), due, playing: true,
+      ...(p.card === null ? { extra: true } : { cards: p.combo ? [...p.combo.cards] : [p.card] }),
+      ...(p.bonus || only ? { bonus: true } : {}),
+    }
+  }).reverse()
+  if (!allDrawn(run, cards)) return { turns, toDraw: held.filter((h) => !h.drawn).map((h) => members(run, h)) }
+
+  // Who has a turn coming on a card listed before, so on a later card of a shared hand is only a bonus action.
+  const placed = new Set(plays.flatMap((p) => p.waiting))
+  const open = config(engine).openSides ?? []
+  const followers = run.state.entities.filter((e) => e.inPlay && leaderOf(run, e) !== undefined)
+  for (const { hand, card } of held.flatMap((h) => h.cards.map((c) => ({ hand: h, card: c }))).sort((a, b) => compare(run, a, b))) {
+    const own = members(run, hand)
+    const once = isShared(engine, hand) && !ruleOf(run, hand).fullTurns
+    const mains = once ? own.filter((id) => !hand.acted.includes(id) && !placed.has(id)) : own
+    const joining = followers.filter((e) => mains.includes(leaderOf(run, e)!) && !hand.acted.includes(e.id) && !placed.has(e.id)).map((e) => e.id)
+    const due = [...mains, ...joining]
+    for (const id of due) placed.add(id)
+    turns.push({
+      who: due.length ? due : own, due, cards: [viewer === 'all' || viewer === hand.side || open.includes(hand.side) ? card : null],
+      ...(!due.length && config(engine).bonusTrait !== undefined ? { bonus: true } : {}),
+    })
+  }
+  return { turns, toDraw: [] }
 }
 
 const noDice: Rng = () => { throw new RuleError('This rolls no dice') }

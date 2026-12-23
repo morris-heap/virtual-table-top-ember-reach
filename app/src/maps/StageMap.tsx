@@ -9,7 +9,7 @@ import { distance, hexCount } from '../engine/hex.ts'
 import { joinsCombat, type StageDoc } from '../engine/mapModel.ts'
 import { reachable } from '../engine/mapRules.ts'
 import CastFace from '../CastFace.tsx'
-import { initials, TONES, obstacles, pieceRulesOf, rangeBand, rangeBetween } from '../engine/pieces.ts'
+import { characterColour, initials, TONES, obstacles, pieceRulesOf, rangeBand, rangeBetween } from '../engine/pieces.ts'
 import { LoadState } from '../Shell.tsx'
 import { portraitSrc } from '../portraitSrc.ts'
 import { useLoad } from '../useLoad.ts'
@@ -17,9 +17,7 @@ import { NO_PORTRAITS, type Portraits } from '../usePortraits.ts'
 import MapCanvas, { type HexTint, type MapToken } from './MapCanvas.tsx'
 
 const noop = () => {}
-
-/** A character's colour, by its place at the table. Past the last they repeat; initials and names still tell them apart. */
-const COLOURS = ['#1f77b4', '#b8620a', '#7a4fb5', '#1a7f5a', '#b03060', '#5b6b00', '#00707a', '#6d4c33']
+const NO_LIGHTS = { acting: [] as string[], lit: [] as string[] }
 
 type Piece = NonNullable<LiveView['pieces']>[number]
 
@@ -34,6 +32,15 @@ interface Props {
   change?: (change: LiveChange) => Promise<boolean>
   busy?: boolean
   portraits?: Portraits
+  /** The tokens the turn bar lights, and whoever is acting now (VTTER-262). */
+  turn?: TurnLights
+}
+
+export interface TurnLights {
+  acting: string[]
+  lit: string[]
+  /** The token someone picked here, or null. */
+  onPicked: (token: string | null) => void
 }
 
 /** The portraits as pictures the canvas can draw, by address, each once it has loaded. */
@@ -54,7 +61,7 @@ function usePictures(urls: string[], onStale: () => void): Record<string, HTMLIm
   return ready
 }
 
-export default function StageMap({ gameId, rev, gm = false, asPlayer = false, pieces, change, busy, portraits = NO_PORTRAITS }: Props) {
+export default function StageMap({ gameId, rev, gm = false, asPlayer = false, pieces, change, busy, portraits = NO_PORTRAITS, turn }: Props) {
   const map = useLoad(() => gamesApi.stageMap(gameId, asPlayer), [gameId, rev, asPlayer])
   const doc = map.state.status === 'ready' ? map.state.data : null
   // With tokens, the Entities that fight are drawn as tokens, not as the map's own marks.
@@ -69,24 +76,31 @@ export default function StageMap({ gameId, rev, gm = false, asPlayer = false, pi
   if (!drawn || !paint) return null
   return (
     <figure className="stage-map">
-      <Board doc={drawn} paint={paint} gm={gm} pieces={pieces} change={change} busy={busy} portraits={portraits} />
+      <Board doc={drawn} paint={paint} gm={gm} pieces={pieces} change={change} busy={busy} portraits={portraits} turn={turn} />
       {/* The GM sees the name in the stage's own picker. */}
       <figcaption className={gm ? 'sr-only' : undefined}>{drawn.name}</figcaption>
     </figure>
   )
 }
 
-function Board({ doc, paint, gm, pieces = [], change, busy, portraits }: {
-  doc: StageDoc; paint: ReturnType<typeof paintOf>; gm: boolean; pieces?: Piece[]; change?: Props['change']; busy?: boolean; portraits: Portraits
+function Board({ doc, paint, gm, pieces = [], change, busy, portraits, turn }: {
+  doc: StageDoc; paint: ReturnType<typeof paintOf>; gm: boolean; pieces?: Piece[]; change?: Props['change']; busy?: boolean; portraits: Portraits; turn?: TurnLights
 }) {
   const [selectedId, setSelected] = useState<string | null>(null)
   const [notice, setNotice] = useState('')
   const rules = useMemo(() => pieceRulesOf(doc.gameSet ?? ''), [doc.gameSet])
   const selected = pieces.find(p => p.id === selectedId)
+  const pickedId = selected?.id ?? null
+  const onPicked = turn?.onPicked
+  useEffect(() => {
+    onPicked?.(pickedId)
+    return () => onPicked?.(null)
+  }, [pickedId, onPicked])
+  const { acting, lit } = turn ?? NO_LIGHTS
   const from = selected?.at ?? null
   const colourOf = useMemo(() => {
     const characters = pieces.filter(p => p.kind === 'character').map(p => p.id)
-    return (p: Piece) => (p.kind === 'character' ? COLOURS[characters.indexOf(p.id) % COLOURS.length] : TONES[p.tone ?? ''] ?? TONES.other)
+    return (p: Piece) => (p.kind === 'character' ? characterColour(characters.indexOf(p.id)) : TONES[p.tone ?? ''] ?? TONES.other)
   }, [pieces])
   // How far one Move gets the selected character; the GM isn't held to it.
   const reach = useMemo(() => {
@@ -112,7 +126,8 @@ function Board({ doc, paint, gm, pieces = [], change, busy, portraits }: {
     id: p.id, hex: p.at!, label: initials(p.name), colour: colourOf(p), square: p.kind === 'entity',
     mine: p.mine, faint: p.shown === false,
     picture: pictures[portraits.pieces[p.id] ?? ''], note: p.tags?.join(', '),
-  })), [pieces, colourOf, pictures, portraits.pieces])
+    acting: acting.includes(p.id), lit: lit.includes(p.id),
+  })), [pieces, colourOf, pictures, portraits.pieces, acting, lit])
 
   const send = (c: LiveChange) => { setNotice(''); void change?.(c) }
 
@@ -158,13 +173,14 @@ function Board({ doc, paint, gm, pieces = [], change, busy, portraits }: {
           )}
           <ul className="piece-key" aria-label="Tokens">
             {pieces.map(p => (
-              <li key={p.id}>
+              <li key={p.id} className={lit.includes(p.id) ? 'lit' : undefined}>
                 <button type="button" className="piece-pick" aria-pressed={p.id === selectedId} onClick={() => { setNotice(''); setSelected(p.id === selectedId ? null : p.id) }}>
                   {p.kind === 'entity'
                     ? <CastFace name={p.name} url={portraits.pieces[p.id]} tone={p.tone} onStale={portraits.stale} />
                     : <span className="piece-chip" style={{ background: colourOf(p) }} aria-hidden="true">{initials(p.name)}</span>}
                   {p.name}{p.mine && ' (you)'}
                 </button>
+                {acting.includes(p.id) && <span className="map-tag">Acting now</span>}
                 {p.at === null && <span className="muted">not placed</span>}
                 {rules && selected && p.id !== selected.id && from !== null && p.at !== null && (
                   <span className="muted">{rangeText(p.at)}</span>

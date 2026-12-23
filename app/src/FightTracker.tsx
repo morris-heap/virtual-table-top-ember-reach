@@ -4,7 +4,8 @@
 // refuses what isn't yours, so the page only offers what the view says you can do. Every word of a game comes from the
 // view (its GameSet's labels), so this page names none.
 //
-// It comes in three parts, one for each place on the table screen (VTTER-259): FightBar across the top, FightMoves (what
+// It comes in three parts, one for each place on the table screen (VTTER-259): FightBar across the top with
+// the turns to come (TurnBar.tsx, VTTER-262), FightMoves (what
 // you can do besides your cards, which are Hand.tsx) along the bottom, and FightTracker (everyone else) in the Table panel. The
 // GM's own controls, and what only the GM is sent of the foes, are FightControls in the GM panel (VTTER-233).
 import { useState } from 'react'
@@ -14,6 +15,7 @@ import { shortCard } from './engine/cardFace.ts'
 import { libraryOf } from './engine/library.ts'
 import { yourMove } from './engine/tableScreen.ts'
 import type { LiveTable as Live } from './useLiveTable.ts'
+import TurnBar, { type TurnBarProps } from './TurnBar.tsx'
 import { NO_PORTRAITS, type Portraits } from './usePortraits.ts'
 
 type Action = FightView['can']['actions'][number]
@@ -113,24 +115,24 @@ function StartFight({ gameSet, setup, send, busy }: { gameSet: string; setup: Fi
 
 const nameIn = (view: FightView) => (id: string) => view.entities.find(e => e.id === id)?.name ?? id
 
-/** The round, whose turn it is and who the table is waiting for, on one line. */
-export function FightBar({ view }: { view: FightView }) {
+/** The round, whose turn it is and who the table is waiting for, then a card for each turn to come (TurnBar.tsx). */
+export function FightBar(props: TurnBarProps) {
+  const { view } = props
   const play = view.playing.at(-1)
   return (
     <div className="fight-bar" role="group" aria-label="Turn">
-      {/* Here too, because a panel open on a phone covers the hand. First, so a narrow screen never cuts it off. */}
-      {yourMove(view) && <b className="chip-tag">Your move</b>}
-      <span>
-        {view.over ? <b>{view.over.text}</b> : <b>Round {view.round}</b>}
-        {view.game.map(g => <span key={g.label}> · {g.label}: {g.value}</span>)}
-      </span>
-      {!view.over && play && (
+      <div className="fight-now">
+        {/* Here too, because a panel open on a phone covers the hand. First, so a narrow screen never cuts it off. */}
+        {yourMove(view) && <b className="chip-tag">Your move</b>}
         <span>
-          Playing {shortCard(view.labels, play.card)}{play.combo ? ` (combo ${play.combo})` : ''}: {play.names}
-          {view.active && <> · <b>{nameIn(view)(view.active)}'s turn</b></>}
+          {view.over ? <b>{view.over.text}</b> : <b>Round {view.round}</b>}
+          {view.game.map(g => <span key={g.label}> · {g.label}: {g.value}</span>)}
         </span>
-      )}
-      {view.waiting?.kind === 'other' && <span role="status">{view.waiting.text}</span>}
+        {/* Always here, so a screen reader hears each turn begin. */}
+        <b role="status">{view.over ? '' : view.active ? `${nameIn(view)(view.active)}'s turn` : play ? `Playing: ${play.names}` : ''}</b>
+        {view.waiting?.kind === 'other' && <span role="status">{view.waiting.text}</span>}
+      </div>
+      <TurnBar {...props} />
     </div>
   )
 }
@@ -243,15 +245,21 @@ function Attacks({ view, name, busy, send }: { view: FightView; name: (id: strin
   )
 }
 
-/** The hands others play, in words. */
-function Hands({ view, hands }: { view: FightView; hands: FightView['hands'] }) {
+/**
+ * The hands others play, in words: while some are still drawing, and then only the sleeves. The turn bar has the cards once
+ * everyone has drawn, but never a sleeve.
+ */
+function Hands({ view }: { view: FightView }) {
+  const drawing = view.order.toDraw.length > 0
+  const hands = view.hands.filter(h => !h.mine && (drawing || h.sleeved.length > 0))
+  if (!hands.length) return null
   return (
     <>
-      <h3>Hands</h3>
-      <ul className="rows" aria-label="Hands">
+      <h3>{drawing ? 'Hands' : 'Sleeves'}</h3>
+      <ul className="rows" aria-label={drawing ? 'Hands' : 'Sleeves'}>
         {hands.map(h => (
           <li key={h.key} className="row fight-hand">
-            <span><b>{h.names}</b>: {h.drawn ? (h.cards.length ? h.cards.map(c => shortCard(view.labels, c)).join(', ') : 'no cards') : 'not drawn yet'}</span>
+            <span><b>{h.names}</b>{drawing && <>: {h.drawn ? (h.cards.length ? h.cards.map(c => shortCard(view.labels, c)).join(', ') : 'no cards') : 'not drawn yet'}</>}</span>
             {h.sleeved.length > 0 && <span className="muted"> · sleeve: {h.sleeved.map(c => shortCard(view.labels, c)).join(', ')}</span>}
           </li>
         ))}
@@ -264,7 +272,7 @@ function Fighters({ label, entities, view, portraits }: { label: string; entitie
   return (
     <ul className="rows" aria-label={label}>
       {entities.map(e => (
-        <li key={e.id} className={`row fight-entity${e.active ? ' active' : ''}`} aria-label={e.name}>
+        <li key={e.id} className={`row fight-entity${e.active ? ' active' : ''}`} aria-label={e.name} data-row={e.id} tabIndex={-1}>
           {e.side !== view.sides[0] && <CastFace name={e.name} url={portraits.fighters[e.id]} tone="hostile" onStale={portraits.stale} />}
           <b>{e.name}</b>{!e.inPlay && <span className="muted"> · out of the fight</span>}
           {e.values.map(v => <span key={v.label} className="live-stat">{v.label} {v.text}</span>)}
@@ -276,10 +284,9 @@ function Fighters({ label, entities, view, portraits }: { label: string; entitie
 }
 
 function Fight({ view, portraits }: { view: FightView; portraits: Portraits }) {
-  const theirs = view.hands.filter(h => !h.mine)
   return (
     <div className="fight">
-      {theirs.length > 0 && <Hands view={view} hands={theirs} />}
+      <Hands view={view} />
       <h3>Fighters</h3>
       <Fighters label="Fighters" entities={view.entities} view={view} portraits={portraits} />
       <h3>What happened</h3>

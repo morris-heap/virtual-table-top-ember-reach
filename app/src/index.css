@@ -891,7 +891,7 @@ main.table .account { flex-wrap: nowrap; }
 }
 
 .ts { display: grid; min-height: 0; gap: 8px; grid-template-columns: minmax(0, 1fr) 380px; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "top top" "stage dock" "bottom bottom"; }
-.ts-top { grid-area: top; }
+.ts-top { grid-area: top; min-width: 0; position: relative; z-index: 6; }
 .ts-stage { grid-area: stage; min-height: 0; min-width: 0; isolation: isolate; }
 .ts-dock { grid-area: dock; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
 .ts-bottom { grid-area: bottom; min-width: 0; position: relative; }
@@ -945,7 +945,30 @@ main.table .account { flex-wrap: nowrap; }
 .play-form { flex: 1 0 100%; display: grid; gap: 8px; }
 .play-party { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 4px 20px; }
 .play-controls { display: grid; gap: 8px; justify-items: start; margin: 8px 0; }
-.fight-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 20px; padding: 8px 12px; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; }
+.fight-bar { position: relative; display: flex; align-items: center; gap: 4px 20px; padding: 6px 12px; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; }
+/* The turns to come (VTTER-262): a strip that scrolls sideways, with the turn under way first and raised. */
+.fight-now { flex: 0 1 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; }
+.fight-now [role="status"]:empty { display: none; }
+.turn-strip { flex: 1 1 0; min-width: 0; display: flex; align-items: flex-end; gap: 6px; margin: 0; padding: 6px 4px 4px; list-style: none; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; }
+.turn-none { margin: 0; }
+.turn { flex: none; }
+.turn > button { position: relative; display: grid; justify-items: center; align-content: end; gap: 2px; min-width: 44px; min-height: 60px; padding: 2px 4px 4px; border: 2px solid transparent; border-radius: 8px; background: none; color: inherit; font: inherit; }
+.turn > button:is(:hover, :focus-visible, [aria-expanded="true"]) { border-color: var(--accent); }
+.turn.now > button { border-color: var(--accent); background: var(--accent-soft); translate: 0 -4px; }
+.turn.held { opacity: .75; }
+.turn.picked > button { outline: 2px dashed var(--text); outline-offset: -2px; }
+.turn .card.mini { height: 34px; border-radius: 4px; }
+.turn-cards { display: flex; gap: 2px; }
+.turn-faces { display: flex; align-items: center; font-size: .7rem; }
+.turn-faces > * + * { margin-left: -5px; }
+.turn-faces > b { margin-left: 2px; }
+.turn-face, .turn-faces .cast-face { display: grid; place-items: center; width: 22px; height: 22px; border: 1px solid #fff; border-radius: 999px; color: #fff; font-size: .62rem; font-weight: 700; line-height: 1; }
+.turn-face.square, .turn-faces .cast-face { border-radius: 4px; }
+.turn-name { max-width: 9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .8rem; }
+.turn-tag { padding: 0 5px; border-radius: 999px; background: var(--text); color: var(--bg); font-size: .62rem; font-weight: 700; line-height: 1.4; }
+.turn-about { position: absolute; z-index: 1; top: calc(100% + 4px); left: clamp(0px, var(--x), calc(100% - 260px)); width: 260px; max-height: 40vh; overflow: auto; display: grid; gap: 4px; justify-items: start; padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--panel); box-shadow: 0 6px 18px rgba(0, 0, 0, .3); overflow-wrap: anywhere; }
+.turn-about .chip { min-height: 44px; text-align: left; }
+.piece-key li.lit { outline: 2px dashed var(--accent); outline-offset: 2px; border-radius: 4px; }
 /* The adventure's own reminders (VTTER-231). They scroll rather than push the stage away. */
 .prompts { margin-top: 8px; padding: 6px 12px; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; max-height: 32vh; overflow: auto; }
 .prompt-titles { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -964,7 +987,15 @@ main.table .account { flex-wrap: nowrap; }
 /* Small screens: the hand opens upward over the stage from a one-line bar. */
 .ts-side, .ts-phone { gap: 4px; }
 :is(.ts-side, .ts-phone) .ts-hand { position: absolute; left: 0; right: 0; bottom: calc(100% + 4px); max-height: 50vh; max-height: 50dvh; overflow: auto; flex-wrap: wrap; box-shadow: 0 -6px 18px rgba(0, 0, 0, .25); }
-:is(.ts-side, .ts-phone) .fight-bar { flex-wrap: nowrap; overflow-x: auto; white-space: nowrap; padding: 4px 12px; font-size: .9rem; }
+:is(.ts-side, .ts-phone) .fight-bar { padding: 2px 8px; font-size: .9rem; }
+:is(.ts-side, .ts-phone) .fight-now { flex-wrap: nowrap; overflow-x: auto; white-space: nowrap; }
+.ts-side .fight-now { max-width: 45%; }
+/* Little height sideways, so a turn is one row: who, their card, and Now or Next. */
+.ts-side .turn-strip { align-items: center; padding: 2px; }
+.ts-side .turn > button { display: flex; align-items: center; gap: 3px; min-height: 44px; padding: 2px 4px; }
+.ts-side .turn.now > button { translate: 0 -2px; }
+.ts-phone .fight-bar { flex-direction: column; align-items: stretch; gap: 0; }
+.ts-phone .turn-strip { flex: none; }
 :is(.ts-side, .ts-phone) .prompts { margin-top: 4px; padding: 4px 8px; font-size: .9rem; }
 :is(.ts-side, .ts-phone) .prompt-titles { flex-wrap: nowrap; overflow-x: auto; }
 :is(.ts-side, .ts-phone) .prompt-titles .chip { flex: none; }

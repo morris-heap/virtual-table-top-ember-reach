@@ -18,7 +18,7 @@ import {
 } from './live.ts'
 import { emptyValue, liveDefinition } from './live-props.ts'
 import { endScene, IMPROVISED_ID, runScene, scenesView, setStage, type ImprovisedScene, type SceneContext } from './scenes.ts'
-import { fightFollowsTable, FightError, fightFoes, fightSetupView, fightViewFor, RuleError, runFightChange, type FightCast } from './fight.ts'
+import { fightFollowsTable, FightError, fightFoes, fightSetupView, fightViewFor, joinFightTokens, RuleError, runFightChange, type FightCast } from './fight.ts'
 import { allPieces, applyPieceChange, NotYours, pieceRulesOf, piecesView } from './live-pieces.ts'
 import type { PieceMap } from '../../app/src/engine/pieces.ts'
 import { playStats } from '../../app/src/engine/playSheet.ts'
@@ -889,7 +889,7 @@ async function liveView(state: LiveState, game: GameRecord, characters: TableCha
   }
   const on = await stagePieces(state, game, characters, deps)
   // The fight under way, as this member may see it (VTTER-36); with none, what the GM may start one with.
-  const fight = fightViewFor(gs, state, userId, gm)
+  const fight = fightViewFor(gs, state, userId, gm, on)
   // The adventure's own rules that matter now (VTTER-231), each for those its author meant it for.
   const adventure = (await gameAdventure(game, deps))?.adventure ?? null
   const prompts = activePrompts(adventure?.prompts, gs, state)
@@ -1291,6 +1291,10 @@ async function liveRoute(req: Request, game: GameRecord, sub: 'ticket' | PlaySte
   // A value set beside a fight is taken into it, so the fight and the table agree (VTTER-36).
   if (next.fight && (change.kind === 'table' || change.kind === 'character' || change.kind === 'tokens' || change.kind === 'check')) {
     Object.assign(next, fightFollowsTable(next, gameSetOfGame(game), characters.map(h => h.characterId)))
+  }
+  // Who is in the fight, the map or what it shows changed, so its fighters are joined to their tokens again (VTTER-262).
+  if (next.fight && ((change.kind === 'fight' && change.fight.do === 'start') || change.kind === 'stage' || change.kind === 'cast' || (change.kind === 'show' && change.shown))) {
+    Object.assign(next, joinFightTokens(gameSetOfGame(game), next, await stagePieces(next, game, characters, deps)))
   }
   const me = await deps.profiles.getOrCreate(owner)
   const at = new Date().toISOString()

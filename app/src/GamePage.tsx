@@ -26,6 +26,8 @@ import { navigate } from './nav.ts'
 import { pathFor } from './router.ts'
 import Link from './Link.tsx'
 import { bottomOf } from './engine/tableScreen.ts'
+import { actingNow, tokensOfFighters } from './engine/turnBar.ts'
+import type { TurnLights } from './maps/StageMap.tsx'
 import PlaySheet from './PlaySheet.tsx'
 import Prompts from './Prompts.tsx'
 import ScenePeople from './ScenePeople.tsx'
@@ -85,7 +87,7 @@ function draftOf(g: Game, patch: Partial<GameDraft> = {}): GameDraft {
  * slide deck (VTTER-223). Moving to a scene puts up that scene's map, or its images ready for the GM to show; the GM can put
  * up another of their maps, or none. The API sends each member the view they may see.
  */
-export function Stage({ game, table, maps, diceMotion = false, hand = null, portraits = NO_PORTRAITS, asPlayer = false, children }: {
+export function Stage({ game, table, maps, diceMotion = false, hand = null, portraits = NO_PORTRAITS, asPlayer = false, turn, children }: {
   game: Game; table: Live; maps: Omit<MapChoice, 'gameSet'>[] | null
   /** Dice roll across it. */
   diceMotion?: boolean
@@ -94,6 +96,8 @@ export function Stage({ game, table, maps, diceMotion = false, hand = null, port
   portraits?: Portraits
   /** The GM is looking at what players see (VTTER-233). */
   asPlayer?: boolean
+  /** Who the turn bar lights, and who is acting (VTTER-262). */
+  turn?: TurnLights
   /** Over the stage, such as what you are asked to roll. */
   children?: ReactNode
 }) {
@@ -119,7 +123,7 @@ export function Stage({ game, table, maps, diceMotion = false, hand = null, port
         </select>
       )}
       {stage?.map
-        ? <Suspense fallback={<p className="stage-empty muted">Loading the map…</p>}><StageMap gameId={game.id} rev={stage.rev} gm={isGm} asPlayer={asPlayer} pieces={table.live?.pieces} change={table.change} busy={table.busy} portraits={portraits} /></Suspense>
+        ? <Suspense fallback={<p className="stage-empty muted">Loading the map…</p>}><StageMap gameId={game.id} rev={stage.rev} gm={isGm} asPlayer={asPlayer} pieces={table.live?.pieces} change={table.change} busy={table.busy} portraits={portraits} turn={turn} /></Suspense>
         : stage?.image
         ? <StageImage gameId={game.id} rev={stage.rev} slides={stage.slides} solo={game.solo} change={table.change} busy={table.busy} asPlayer={asPlayer} />
         : stage
@@ -216,11 +220,18 @@ export function PlayView({ game, table, maps, onChange }: {
   const theirPortraits = usePortraits(game.id, theirTable.live, true)
   const seen = asPlayer ? { game: asPlayerSees(game), table: theirTable, portraits: theirPortraits } : { game, table, portraits }
   const seenFight = seen.table.live?.fight
+  // The turn bar and the map point at each other (VTTER-262).
+  const [lit, setLit] = useState<string[]>([])
+  const [pickedToken, setPickedToken] = useState<string | null>(null)
+  const acting = seenFight ? tokensOfFighters(seenFight, actingNow(seenFight)).join('\n') : ''
+  const turn = useMemo<TurnLights>(() => ({ acting: acting ? acting.split('\n') : [], lit, onPicked: setPickedToken }), [acting, lit, setPickedToken])
   const seenPrompts = asPlayer ? (status === 'running' ? theirTable.live?.prompts ?? [] : []) : prompts
   return (
     <TableScreen
-      top={status !== 'running' || seenFight || seenPrompts.length ? <><PlayBar game={seen.game} table={seen.table} />{seenFight && <FightBar view={seenFight} />}<Prompts prompts={seenPrompts} gm={isGm && !asPlayer} solo={game.solo} /></> : undefined}
-      stage={<Stage key={asPlayer ? 'players' : 'own'} {...seen} maps={maps} diceMotion={diceMotion} hand={hand} asPlayer={asPlayer}>
+      top={status !== 'running' || seenFight || seenPrompts.length ? goTo => <><PlayBar game={seen.game} table={seen.table} />{seenFight && (
+        <FightBar view={seenFight} live={seen.table.live!} portraits={seen.portraits} picked={pickedToken} onLight={setLit} onRow={id => goTo('table', id)} />
+      )}<Prompts prompts={seenPrompts} gm={isGm && !asPlayer} solo={game.solo} /></> : undefined}
+      stage={<Stage key={asPlayer ? 'players' : 'own'} {...seen} maps={maps} diceMotion={diceMotion} hand={hand} asPlayer={asPlayer} turn={turn}>
         {isGm && !game.solo && !hand && (
           <div className="stage-view">
             {asPlayer && <span role="status">You see what players see.</span>}

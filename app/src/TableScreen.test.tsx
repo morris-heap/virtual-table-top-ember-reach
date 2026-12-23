@@ -48,11 +48,13 @@ const live = (patch: Partial<LiveView> = {}): LiveView => ({
   characters: [{ characterId: 'c1', canEdit: true, max: {}, state: {} }, { characterId: 'c2', canEdit: false, max: {}, state: {} }], ...patch,
 })
 const fight: FightView = {
-  round: 2, over: null, sides: ['us', 'them'], entities: [{ id: 'c1', name: 'Ash', side: 'us', inPlay: true, mine: true, active: false, conditions: [], values: [] }],
+  round: 2, over: null, sides: ['us', 'them'], entities: [{ id: 'c1', name: 'Ash', side: 'us', inPlay: true, mine: true, active: false, conditions: [], values: [] },
+    { id: 'w', name: 'Wolf', side: 'them', inPlay: true, mine: false, active: false, conditions: [], values: [] }],
   hands: [
     { key: 'c1', side: 'us', names: 'Ash', mine: true, drawn: true, cards: ['7:x'], sleeved: [], jokers: 0 },
     { key: 'foe', side: 'them', names: 'Wolf', mine: false, drawn: true, cards: [null], sleeved: [], jokers: 0 },
   ],
+  order: { turns: [{ who: ['c1'], due: ['c1'], cards: ['7:x'] }, { who: ['w'], due: ['w'], cards: [null] }], toDraw: [] },
   playing: [], active: null, waiting: null, game: [], byHand: [], conditions: [], correct: [], attacks: [], log: [], rolls: [],
   can: { draw: [], play: [{ hand: 'c1', card: '7:x', sleeved: false }], combos: [], begin: [], bonus: [], endTurn: false, finish: false, extra: [], endRound: false, actions: [], pass: [], hold: [], joker: [] },
   sleeves: 1, labels: { joker: 'Joker', draw: 'Draw', suits: { x: '×' } } as unknown as FightView['labels'],
@@ -69,6 +71,15 @@ const tab = (name: string) => within(screen.getByRole('group', { name: 'Panels' 
 const panel = (name: string) => screen.queryByRole('group', { name })
 const turn = () => screen.queryByRole('group', { name: 'Turn' })
 const tokens = tokensDefinition(DEFAULT_GAME_SET)!.prop
+
+it('goes from a card in the turn bar to that person\'s row in the Table panel (VTTER-262)', async () => {
+  matching = [PHONE]
+  await open(game('player'), live({ fight }))
+  fireEvent.click(screen.getByRole('button', { name: /^Ash: next/ }))
+  fireEvent.click(screen.getByRole('button', { name: 'Ash in the Table panel' }))
+  expect(panel('Table')).toBeVisible()
+  expect(document.activeElement).toHaveAttribute('data-row', 'c1')
+})
 
 describe.each(['player', 'gm'] as const)('each mode, for a %s', role => {
   it('exploring: the map, the docked sheet and the chat, with no turn bar or hand', async () => {
@@ -92,7 +103,8 @@ describe.each(['player', 'gm'] as const)('each mode, for a %s', role => {
     await show(live({ fight }))
     expect(turn()).toHaveTextContent('Round 2')
     expect(screen.getByRole('button', { name: '7×, ready to play' })).toBeVisible()
-    expect(panel('Table')).toHaveTextContent('Wolf: a face-down card')
+    expect(within(turn()!).getByRole('button', { name: 'Wolf: 2 turns away, a face-down card' })).toBeVisible()
+    expect(within(panel('Table')!).getByRole('list', { name: 'Fighters' })).toHaveTextContent('Wolf')
     expect(panel('Table')).toBeVisible()
     await show(live())
     expect(turn()).toBeNull()

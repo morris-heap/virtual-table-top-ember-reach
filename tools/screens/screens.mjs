@@ -24,6 +24,8 @@ const PRACTICE = { css: '.cs-scroll button.chip', name: 'Roll beside an attack' 
 const DIE = { css: '.die-tap', name: 'die in the tray' }
 const BY_HAND = { css: '.fight-by-hand summary', name: 'By hand' }
 const PARTY = { css: '.party-name', name: 'character in the party' }
+const TURN = { css: '.turn-strip button', name: 'turn in the turn bar' }
+const FOES_TURN = { css: '.turn-strip li:nth-child(2) button', name: 'second turn in the turn bar' }
 const STAT = { css: 'button.play-stat', name: 'stat on the sheet' }
 const ADD = { css: '.play-tags button[aria-expanded]', name: 'Add beside what applies' }
 const PREMADE = { css: '.premade summary', name: 'Start from a pre-made character' }
@@ -100,6 +102,12 @@ export function screens(ids) {
     add('game-in-play-phone-card', 'game', s.play, `/games/${s.play}`, ['player'], { view: PHONE, click: [PEEK, CARD] })
     add('game-in-play-phone-tokens', 'game', s.play, `/games/${s.play}`, BOTH, { view: PHONE, click: [PEEK, STACK] })
     add('game-in-play-sideways-hand', 'game', s.play, `/games/${s.play}`, ['player'], { view: SIDEWAYS, click: [PEEK] })
+    // The turn bar (VTTER-262): a turn opened from it and its tokens lit on the map, and a turn under way.
+    add('game-in-play-turn', 'game', s.play, `/games/${s.play}`, BOTH, { click: [FOES_TURN] })
+    add('game-in-play-phone-turn', 'game', s.play, `/games/${s.play}`, ['player'], { view: PHONE, click: [FOES_TURN] })
+    add('game-in-play-sideways-turn', 'game', s.play, `/games/${s.play}`, ['player'], { view: SIDEWAYS, click: [TURN] })
+    add('game-turn-under-way', 'game', s.styled, `/games/${s.styled}`, BOTH)
+    add('game-turn-under-way-phone', 'game', s.styled, `/games/${s.styled}`, ['player'], { view: PHONE })
     add('game-check', 'game', s.checks, `/games/${s.checks}`, BOTH)
     add('game-check-gm', 'game', s.checks, `/games/${s.checks}`, ['gm'], { click: ['GM'] })
     add('game-check-phone', 'game', s.checks, `/games/${s.checks}`, BOTH, { view: PHONE })

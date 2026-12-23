@@ -453,6 +453,10 @@ export interface MapToken {
   picture?: HTMLImageElement
   /** A few words under it, such as where the character is held (VTTER-231). */
   note?: string
+  /** Glows, with a pointer over it: it is taking its turn (VTTER-262). */
+  acting?: boolean
+  /** Ringed with dashes: the turn bar points at it. */
+  lit?: boolean
 }
 /** A hex washed with the selection colour: how strongly, and whether one Move reaches it. */
 export interface HexTint { hex: number; alpha: number; reach: boolean }
@@ -1035,6 +1039,18 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, sel
         const y = c.y + view.y + Math.sin(turn) * away
         const rad = Math.max(5, s * (n > 1 ? 0.44 : 0.62))
         const shape = () => { ctx.beginPath(); if (t.square) ctx.rect(x - rad * 0.86, y - rad * 0.86, rad * 1.72, rad * 1.72); else ctx.arc(x, y, rad, 0, Math.PI * 2) }
+        if (t.acting) {
+          // A halo behind it, and below a pointer over it, so it stands out by shape as well as by colour.
+          ctx.save()
+          ctx.shadowColor = '#ffd23f'
+          ctx.shadowBlur = Math.max(12, rad) * dpr
+          ctx.fillStyle = '#ffd23f'
+          ctx.beginPath()
+          ctx.arc(x, y, rad + 5, 0, Math.PI * 2)
+          ctx.fill()
+          ctx.fill()
+          ctx.restore()
+        }
         ctx.globalAlpha = t.faint ? 0.45 : 1
         shape()
         ctx.fillStyle = t.colour
@@ -1060,6 +1076,33 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, sel
           ctx.lineWidth = 2
           ctx.stroke()
         }
+        ctx.globalAlpha = 1
+        if (t.lit) {
+          for (const [colour, width] of [['#1d2330', 5], ['#ffd23f', 3]] as const) {
+            ctx.beginPath()
+            ctx.arc(x, y, rad + 8, 0, Math.PI * 2)
+            ctx.strokeStyle = colour
+            ctx.lineWidth = width
+            ctx.setLineDash([8, 5])
+            ctx.stroke()
+          }
+          ctx.setLineDash([])
+        }
+        if (t.acting) {
+          const tip = y - rad - 7
+          const side = Math.max(6, Math.min(12, rad * 0.5))
+          ctx.beginPath()
+          ctx.moveTo(x, tip)
+          ctx.lineTo(x - side, tip - side * 1.3)
+          ctx.lineTo(x + side, tip - side * 1.3)
+          ctx.closePath()
+          ctx.fillStyle = '#ffd23f'
+          ctx.strokeStyle = '#1d2330'
+          ctx.lineWidth = 1.5
+          ctx.fill()
+          ctx.stroke()
+        }
+        ctx.globalAlpha = t.faint ? 0.45 : 1
         if (rad >= 8 && !t.picture) {
           ctx.font = `700 ${Math.round(rad * 0.85)}px system-ui, sans-serif`
           ctx.fillStyle = '#fff'

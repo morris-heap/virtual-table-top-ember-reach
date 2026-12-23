@@ -102,6 +102,30 @@ export interface CardState {
   surprised: string | null
 }
 
+/** One turn left in the round, whatever the turn order (order.ts). */
+export interface Turn {
+  /** Whose turn it is. With `oneOf`, any one of them may take it. */
+  who: string[]
+  /** Those of them with a whole turn still to take on it: none on a card that only gives a bonus action. */
+  due: string[]
+  oneOf?: true
+  /** It has begun: it is under way, or was interrupted and goes on later. */
+  playing?: true
+  /** The card it is played on, or two for a combo; null is face down. Absent where turns aren't cards, and on an `extra` one. */
+  cards?: (string | null)[]
+  /** Bought at the end of the round, with no card. */
+  extra?: true
+  /** What is left of it is a bonus action. */
+  bonus?: true
+}
+
+/** The rest of the round. */
+export interface TurnOrder {
+  turns: Turn[]
+  /** Who has still to draw, a list for each hand, before anyone can act. */
+  toDraw: string[][]
+}
+
 export type LogEntry =
   | { kind: 'round'; round: number; first?: string }
   | { kind: 'draw'; hand: string; count: number }
