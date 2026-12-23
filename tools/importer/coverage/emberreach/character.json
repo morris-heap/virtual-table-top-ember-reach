@@ -950,7 +950,7 @@
               "Dead Reckoning": {
                 "calling": "Driftchaser",
                 "cost": "",
-                "text": "The party never gets lost and gains +1 Supply die step when traveling."
+                "text": "The party is never lost: a failed Travel Test becomes a success at a cost. You also skip the first Supply roll of each leg."
               },
               "Wayreader": {
                 "calling": "Driftchaser",

@@ -17,4 +17,4 @@
 **Why:** Cameron found the tabs too cluttered to see their move. The Table tab named each character three times.
 
 **Affects:** `app/src/TablePanel.tsx`, `app/src/PlaySheet.tsx`, `app/src/engine/others.ts`, `app/src/engine/sheetScreen.ts`,
-`data/gamesets/emberreach/screen.json` (Emberreach 0.35.20)
+`data/gamesets/emberreach/screen.json` (Emberreach 0.35.21)

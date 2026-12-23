@@ -4,9 +4,11 @@
   "notes": [
     {
       "about": [
-        "section.screen"
+        "action.dead-reckoning",
+        "section.sheet",
+        "section.combat"
       ],
-      "text": "The sheet at the table leads with Grit, Ember, Wounds and your attacks. What rarely changes, such as conditions and the Supply die, is under More."
+      "text": "Dead Reckoning now says exactly what it does on a journey: the party is never lost, so a failed Travel Test becomes a success at a cost, and you skip the first Supply roll of each leg."
     }
   ],
   "playedFrom": [
@@ -7996,7 +7998,7 @@
       "steps": [
         {
           "do": "note",
-          "text": "Dead Reckoning (Driftchaser): The party never gets lost and gains +1 Supply die step when traveling."
+          "text": "Dead Reckoning (Driftchaser): The party is never lost: a failed Travel Test becomes a success at a cost. You also skip the first Supply roll of each leg."
         }
       ]
     },
@@ -12231,7 +12233,7 @@
               },
               {
                 "name": "Dead Reckoning",
-                "text": "The party never gets lost and gains +1 Supply die step when traveling."
+                "text": "The party is never lost: a failed Travel Test becomes a success at a cost. You also skip the first Supply roll of each leg."
               },
               {
                 "name": "Wayreader",
@@ -13337,26 +13339,6 @@
     },
     "play": [
       {
-        "type": "live",
-        "properties": [
-          "grit",
-          "ember",
-          "wounds"
-        ]
-      },
-      {
-        "type": "table",
-        "field": "attacks",
-        "centre": [
-          "toHit",
-          "damage"
-        ],
-        "empty": "No attacks yet.",
-        "rolls": {
-          "skip": "spell"
-        }
-      },
-      {
         "type": "numbers",
         "field": "attributes"
       },
@@ -13380,17 +13362,41 @@
         ]
       },
       {
+        "type": "live",
+        "properties": [
+          "grit",
+          "ember",
+          "wounds"
+        ]
+      },
+      {
+        "type": "live",
+        "properties": [
+          "conditions"
+        ]
+      },
+      {
         "type": "group",
-        "title": "More",
-        "sub": "Conditions, Oath, Supply",
-        "fold": true,
+        "title": "Attacks",
         "blocks": [
           {
-            "type": "live",
-            "properties": [
-              "conditions"
-            ]
-          },
+            "type": "table",
+            "field": "attacks",
+            "centre": [
+              "toHit",
+              "damage"
+            ],
+            "empty": "No attacks yet.",
+            "rolls": {
+              "skip": "spell"
+            }
+          }
+        ]
+      },
+      {
+        "type": "group",
+        "title": "Also",
+        "blocks": [
           {
             "type": "live",
             "properties": [
@@ -17608,7 +17614,7 @@
                 },
                 {
                   "name": "Dead Reckoning",
-                  "text": "The party never gets lost and gains +1 Supply die step when traveling."
+                  "text": "The party is never lost: a failed Travel Test becomes a success at a cost. You also skip the first Supply roll of each leg."
                 },
                 {
                   "name": "Wayreader",
