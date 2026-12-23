@@ -87,6 +87,7 @@ Emberreach rules above apply to Emberreach only.
 
 | Date | Decision (ticket), linked to its entry | Locked rule in one line |
 |---|---|---|
+| 12-23 | [Campaign framework: travel, downtime, hearth-town (VTTER-24)](decisions/2026-12-23-campaign-framework.md) | Travel is a point-crawl: one Travel Test per leg at the party's pace. Downtime is one activity per hero per week. The hearth-town's Upgrades cost silver. The app stores none of it. |
 | 12-23 | [Pinning Shot lasts through the foe's next turn (VTTER-313)](decisions/2026-12-23-pinning-shot.md) | A foe hit by *Pinning Shot* has Speed 0 until the end of its next turn, so it can't move on it. |
 | 12-23 | [Enemies added to and taken off the staged map (VTTER-305)](decisions/2026-12-23-enemies-on-the-staged-map.md) | The GM adds and removes enemies in this Game only; the saved map never changes. A new one is hidden, and joins a fight only when the GM brings it in. |
 | 12-23 | [Attacks keep to their range on the map (VTTER-240)](decisions/2026-12-23-attacks-keep-their-range.md) | On a map nobody attacks out of range, the GM included; an unknown range is allowed. A foe's attack reaches Reach unless its block says otherwise. |
