@@ -619,6 +619,13 @@ textarea.cs-in { resize: vertical; }
 .library-row { list-style: none; display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; }
 .library-row > ul { flex: 1; margin: 0; padding: 0; }
 
+/* Pre-made characters to start from (VTTER-227). */
+.premade summary { padding: 11px 0; cursor: pointer; font-weight: 600; }
+.premade > p { margin: 0 0 10px; }
+.premade-row { grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-items: center; }
+.premade-row > div { display: grid; gap: 4px; }
+.premade-row button { min-height: 44px; }
+
 /* Who is here now (VTTER-73). */
 .friend-line { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .presence-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; flex: none; border: 2px solid var(--muted); box-sizing: border-box; }

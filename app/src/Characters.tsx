@@ -5,9 +5,12 @@ import type { CharacterSummary } from './api/types.ts'
 import type { Auth } from './auth/useAuth.ts'
 import GameSetTag from './GameSetTag.tsx'
 import { characterLine } from './engine/characterLine.ts'
+import { DEFAULT_GAME_SET } from './engine/gameSets.ts'
 import { leftPlayLabel, splitInPlay } from './engine/leftPlay.ts'
 import { portraitApi } from './characters/portrait.ts'
 import Link from './Link.tsx'
+import { navigate } from './nav.ts'
+import PremadeCharacters from './PremadeCharacters.tsx'
 import Shell, { LoadState } from './Shell.tsx'
 import { useLoad } from './useLoad.ts'
 
@@ -57,6 +60,9 @@ export default function Characters({ auth }: { auth: Auth }) {
           : sorted.length === 0
             ? <p className="muted">{NO_CHARACTERS}</p>
             : <CharacterRows characters={active} />}
+        {characters.state.status === 'ready' && (
+          <PremadeCharacters gameSet={DEFAULT_GAME_SET} open={sorted.length === 0} onCreated={h => navigate(`/characters/${h.id}`)} />
+        )}
       </section>
       {gone.length > 0 && (
         <section className="panel" aria-labelledby="left-play-title">

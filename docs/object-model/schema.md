@@ -22,6 +22,7 @@ point 14). The app and API loader imports the same checker.
 | `data/gamesets/<id>/roller.json` | The check the Test roller rolls (VTTER-251): one die plus inputs against a list of targets, an optional pair of counts that cancel and pick a modifier die, the degrees of result tried in order, and an optional shared pool with its costs. Read by `app/src/engine/roller.ts`, which refuses a file it can't roll. |
 | `data/gamesets/<id>/about.json` | The GameSet's name, its rules version, and the landing page's copy with its example roll (VTTER-251). Read by `app/src/engine/about.ts`. |
 | `data/gamesets/<id>/library.json` | The ready-made foes and NPCs the adventure editor offers, each list with a search hint (VTTER-252). A foe is written in the stat block of `adventure.json`, plus `levelMin`, `levelMax` and `tags`. Read by `app/src/engine/library.ts`; with no file, the editor offers no library. |
+| `data/gamesets/<id>/premade.json` | Pre-made characters a player can copy as their own (VTTER-227): each has an `id`, a one-line `pitch`, an optional `tag` and `portrait` (a picture in `app/public`), its `sheet`, and `adds`, lines put at the end of the sheet's text fields. Read by `app/src/engine/premade.ts`; with no file, the app offers none. |
 | `data/gamesets/<id>/turns.json` | The turn order (VTTER-184), under a version file's keys ([card hands](rule-format.md#card-hands)). Publishing folds it into the rules |
 | `data/gamesets/<id>/migrations.json` | What saved data reads as after a rename (VTTER-252): ordered steps over a sheet's fields, foes by old name, and the Attributes a foe may have been saved without. Exact matches only. Read by `api/src/migrate.ts`. |
 
@@ -51,7 +52,7 @@ while one says something its GameSet's newest version doesn't.
 | `tables` | no | PropertyTables (below) |
 | `map`, `about` | yes | The map's vocabulary, and what the GameSet says about itself ([sections](#sections)) |
 | `character`, `adventure`, `sheet`, `screen` | from an adventure | Required when `playedFrom` has `adventure` ([sections](#sections)) |
-| `roller`, `library`, `migrations`, `tokens`, `combat`, `table` | no | [Sections](#sections) a game may do without. A live property that holds tokens needs `tokens` |
+| `roller`, `library`, `migrations`, `tokens`, `combat`, `table`, `premade` | no | [Sections](#sections) a game may do without. A live property that holds tokens needs `tokens` |
 | `budgets` | no | Name → a whole number that an action's [`points`](rule-format.md#an-action) are held to. An action over its budget is a warning, never a failure (VTTER-176). A patch needs no note for a change to `points` |
 | `events`, `formulas`, `diceChecks`, `effects`, `handlers`, `modifiers`, `conditions`, `actionEconomy`, `actions`, `features` | no | The rules, in [the rule format](rule-format.md) |
 
@@ -84,6 +85,7 @@ reader that uses it, in `tools/importer/src/gameset/sections.ts`:
 | `tokens` | `tools/importer/src/gameset/tokens.ts` |
 | `combat` | `tools/importer/src/gameset/combat.ts`, against the version's own rules |
 | `table` | `api/src/free-throws.ts`: the dice in the table's tray (VTTER-266) |
+| `premade` | `app/src/engine/premade.ts`, which refuses a sheet the version's own `sheet` wouldn't keep exactly as it is written |
 
 Only the newest version of a GameSet is held to this, because it is the one that runs.
 

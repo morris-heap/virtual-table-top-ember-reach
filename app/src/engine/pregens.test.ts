@@ -17,6 +17,7 @@ import packetAdventure from '../../../playtest/v0.32/pocketwarden.md?raw'
 import {
   allowances, attributePoints, attributeValue, backgroundInfo, callingInfo, derive, mineralList, skillBudget, spellList,
 } from './fixtures/emberreach.ts'
+import { premadeOf } from './premade.ts'
 import { signed } from './sheet.ts'
 
 const characters = pregens.heroes.map(h => ({ raw: h, sheet: parseSheet(h) }))
@@ -127,6 +128,29 @@ describe('the pre-made characters (data/pregens.json)', () => {
         expect(text).toContain(`| ${m} | ${mineral.vein} | ${mineral.temper} |`)
       }
     })
+  })
+})
+
+describe('the pre-made characters the app offers (VTTER-227)', () => {
+  const premade = premadeOf('emberreach')
+
+  it('are the packet\'s, in order', () => {
+    expect(premade.map(p => p.sheet.name)).toEqual(characters.map(c => c.sheet.name))
+  })
+
+  it.each(premade.map((p, n) => ({ p, name: p.sheet.name, own: characters[n].sheet })))('$name has the packet\'s sheet, pitch and Spark', ({ p, own }) => {
+    const text = flat(page(own.name, own.calling))
+    expect({ ...p.sheet, notes: '' }).toEqual({ ...own, notes: '' })
+    expect(text).toContain(flat(p.pitch))
+    // The Spark follows the character's own notes, as text.
+    const [notes, spark, ...more] = p.sheet.notes.split('\n\n')
+    expect(notes).toBe(own.notes)
+    expect(more).toEqual([])
+    const [title, kind, ...lines] = spark.split('\n')
+    expect(title).toBe(`${p.tag} (Kindled)`)
+    expect(text).toContain(`### ${flat(p.tag!)}`)
+    for (const line of [kind, ...lines]) expect(text).toContain(flat(line).replace(/^trick: (tug|tripline|lifeline)/, '$1'))
+    for (const part of ['Trick: ', 'Cost: ', 'Counter: ']) expect(lines.some((l: string) => l.startsWith(part)), part).toBe(true)
   })
 })
 

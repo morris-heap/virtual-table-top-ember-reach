@@ -34,6 +34,7 @@ import TableDice from './TableDice.tsx'
 import TableScreen from './TableScreen.tsx'
 import { PotPeek, PotStack, TokenPeek, TokenStacks } from './TokenStacks.tsx'
 import TableLog from './TableLog.tsx'
+import PremadeCharacters from './PremadeCharacters.tsx'
 import PresenceDot from './PresenceDot.tsx'
 import Shell, { LoadState } from './Shell.tsx'
 import { useDiceMotion } from './useDiceMotion.ts'
@@ -289,10 +290,14 @@ export function MyCharacter({ game, onChange }: { game: Game; onChange: (g: Game
         ? <p className="notice error" role="alert">Couldn't load your characters. {characters.state.message}</p>
         : list.length === 0 && !mine.character && characters.state.status === 'ready'
           ? (
-            <p className="muted">
-              {all.length === 0 ? 'You have no characters yet.' : 'None of your characters is still in play.'}{' '}
-              <Link to="/characters/new">Create one</Link> to bring it to this Game.
-            </p>
+            <>
+              <p className="muted">
+                {all.length === 0 ? 'You have no characters yet.' : 'None of your characters is still in play.'}{' '}
+                <Link to="/characters/new">Create one</Link> to bring it to this Game.
+              </p>
+              {/* The copy joins the list before it is brought, so if bringing it fails it is there to pick. */}
+              <PremadeCharacters gameSet={game.gameSet ?? DEFAULT_GAME_SET} open disabled={busy} onCreated={h => { characters.set([...all, h]); pick(h.id) }} />
+            </>
           )
           : (
             <label className="field">

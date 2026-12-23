@@ -1,10 +1,10 @@
 {
   "gameSet": "emberreach",
-  "version": "0.35.6",
+  "version": "0.35.7",
   "notes": [
     {
-      "about": ["section.table"],
-      "text": "Every die is in the dice tray at the table, to pick up and throw whenever you like. No rule has changed."
+      "about": ["section.premade"],
+      "text": "Nine pre-made characters, one for each Calling, are ready to play. Choose one and it is yours to change. Its Spark is written in its notes. No rule has changed."
     }
   ],
   "playedFrom": ["adventure"],
