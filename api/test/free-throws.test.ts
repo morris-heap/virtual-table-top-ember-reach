@@ -18,8 +18,9 @@ describe('the dice in the tray', () => {
   })
 
   it('must be ones the app can draw, once each', () => {
-    for (const dice of [undefined, [], ['d7'], ['d6', 'd6']]) expect(() => readTableDice({ dice })).toThrow()
+    for (const dice of [[], ['d7'], ['d6', 'd6']]) expect(() => readTableDice({ dice })).toThrow()
     expect(readTableDice(undefined)).toEqual([])
+    expect(readTableDice({ empty: {} })).toEqual([])
   })
 })
 

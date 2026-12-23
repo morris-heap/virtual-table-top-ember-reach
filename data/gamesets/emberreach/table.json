@@ -1,4 +1,8 @@
 {
-  "$comment": "What Emberreach puts on the table screen (VTTER-266). `dice` lists the kinds in the dice tray that members throw freely across the stage, from the solids the app can draw (DIE_KINDS in app/src/engine/polyhedra.ts), in the order shown. Shared code (api/src/free-throws.ts) reads this through data/gamesets/shipped.json. Leave the file out and a Game has no tray.",
-  "dice": ["d4", "d6", "d8", "d10", "d12", "d20", "d100"]
+  "$comment": "What Emberreach puts on the table screen (VTTER-266). `dice` lists the kinds in the dice tray that members throw freely across the stage, from the solids the app can draw (DIE_KINDS in app/src/engine/polyhedra.ts), in the order shown. Shared code (api/src/free-throws.ts) reads this through data/gamesets/shipped.json. Leave `dice` out and a Game has no tray. `empty` is what the stage shows while nothing is on it (VTTER-260): a `logo`, a picture in app/public with its alt text, and a `backdrop` of one to four colours from the middle outward, for light and for dark. app/src/engine/emptyStage.ts reads it, and the app's own (data/app.json) stands in for whatever is left out.",
+  "dice": ["d4", "d6", "d8", "d10", "d12", "d20", "d100"],
+  "empty": {
+    "logo": { "image": "gamesets/emberreach/logo.svg", "alt": "The Emberreach logo: a flame inside a six-sided frame" },
+    "backdrop": { "light": ["#fdf3e7", "#ecd9c4"], "dark": ["#3a1f12", "#140d0a"] }
+  }
 }

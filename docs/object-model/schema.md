@@ -85,7 +85,7 @@ reader that uses it, in `tools/importer/src/gameset/sections.ts`:
 | `migrations` | Its own shape. Every field it changes is one the sheet or the stat block has |
 | `tokens` | `tools/importer/src/gameset/tokens.ts` |
 | `combat` | `tools/importer/src/gameset/combat.ts`, against the version's own rules |
-| `table` | `api/src/free-throws.ts`: the dice in the table's tray (VTTER-266) |
+| `table` | `api/src/free-throws.ts`: the dice in the table's tray (VTTER-266). `app/src/engine/emptyStage.ts`: the logo and backdrop of a stage with nothing on it (VTTER-260), whose picture must be in `app/public` |
 | `premade` | `app/src/engine/premade.ts`, which refuses a sheet the version's own `sheet` wouldn't keep exactly as it is written |
 
 Only the newest version of a GameSet is held to this, because it is the one that runs.

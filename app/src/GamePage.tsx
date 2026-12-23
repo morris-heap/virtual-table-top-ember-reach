@@ -33,6 +33,7 @@ import GameSettingFields, { GameSettingLines } from './GameSettingFields.tsx'
 import Hand, { HandPeek } from './Hand.tsx'
 import LiveTable, { MyLiveRow } from './LiveTable.tsx'
 import type { Picked } from '../../api/src/free-throws.ts'
+import EmptyStage from './EmptyStage.tsx'
 import StageImage from './StageImage.tsx'
 import StageDice, { type DiceInHand } from './StageDice.tsx'
 import TableDice from './TableDice.tsx'
@@ -155,7 +156,9 @@ export function Stage({ game, table, maps, diceMotion = false, hand = null, port
         ? <Suspense fallback={<p className="stage-empty muted">Loading the map…</p>}><StageMap gameId={game.id} rev={stage.rev} gm={isGm} pieces={table.live?.pieces} change={table.change} busy={table.busy} portraits={portraits} /></Suspense>
         : stage?.image
         ? <StageImage gameId={game.id} rev={stage.rev} slides={stage.slides} solo={game.solo} change={table.change} busy={table.busy} />
-        : <p className="stage-empty muted">{stage ? 'Nothing is on the stage.' : 'Loading the table…'}</p>}
+        : stage
+        ? <EmptyStage gameSet={game.gameSet ?? DEFAULT_GAME_SET} />
+        : <p className="stage-empty muted">Loading the table…</p>}
       <StageDice
         fight={table.live ? table.live.fight ?? null : undefined} throws={table.live?.throws} motion={diceMotion} hand={hand} looks={looks} busy={table.busy}
         onShare={isGm && !game.solo ? rolls => {

@@ -67,6 +67,8 @@ export function screens(ids) {
     add('mythos', 'mythos', s.mythos, `/mythos/${s.mythos}`, ['gm'])
     add('mythos-shared', 'friendMythos', s.mythos, `${shared}/mythos/${s.mythos}`, ['player'])
     add('game', 'game', s.game, `/games/${s.game}`, BOTH)
+    // Nothing on the stage yet: the GameSet's logo (VTTER-260).
+    add('game-phone', 'game', s.game, `/games/${s.game}`, BOTH, { view: PHONE })
     // Starting the adventure, between two sessions, and once it is over (VTTER-230).
     add('game-start', 'game', s.game, `/games/${s.game}`, ['gm'], { click: ['Start adventure…'] })
     add('game-paused', 'game', s.paused, `/games/${s.paused}`, BOTH, { click: ['Table'] })

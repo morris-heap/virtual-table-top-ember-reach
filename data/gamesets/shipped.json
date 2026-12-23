@@ -7723,7 +7723,23 @@
           "d12",
           "d20",
           "d100"
-        ]
+        ],
+        "empty": {
+          "logo": {
+            "image": "gamesets/emberreach/logo.svg",
+            "alt": "The Emberreach logo: a flame inside a six-sided frame"
+          },
+          "backdrop": {
+            "light": [
+              "#fdf3e7",
+              "#ecd9c4"
+            ],
+            "dark": [
+              "#3a1f12",
+              "#140d0a"
+            ]
+          }
+        }
       },
       "premade": {
         "characters": [

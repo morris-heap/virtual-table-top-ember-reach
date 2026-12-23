@@ -1,14 +1,10 @@
 {
   "gameSet": "emberreach",
-  "version": "0.35.9",
+  "version": "0.35.10",
   "notes": [
     {
-      "about": ["section.adventure"],
-      "text": "The Game Master can now offer a short or long rest between scenes, and each character gets back what it restores. A character can roll Supply on its own for a day of travel. NPCs have an Attitude from Hostile to Devoted during play. No rule has changed."
-    },
-    {
-      "about": ["section.combat"],
-      "text": "An NPC or foe at Friendly or better can be moved to the characters' side and fight beside one of them. Rests are the Game Master's to call for during a fight. No rule has changed."
+      "about": ["section.table"],
+      "text": "While the Game Master has nothing on the stage, it shows the Emberreach logo. No rule has changed."
     }
   ],
   "playedFrom": ["adventure"],

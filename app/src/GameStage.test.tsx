@@ -11,6 +11,7 @@ vi.mock('./api/client.ts', () => ({ gamesApi: { stageImage }, friendsApi: {}, ma
 vi.mock('./characters/current.ts', () => ({ characters: {}, characterRepository: () => ({}) }))
 
 const { AdventureBlock, Stage } = await import('./GamePage.tsx')
+const { DEFAULT_EMPTY_STAGE, emptyStageOf, registerEmptyStage } = await import('./engine/emptyStage.ts')
 
 afterEach(() => { cleanup(); vi.clearAllMocks() })
 
@@ -25,6 +26,8 @@ const game = (role: 'gm' | 'player'): Game => ({
 } as unknown as Game)
 const live = (stage: LiveView['stage']): LiveView => ({ rev: 4, gameSet: 'emberreach', table: { dread: { white: 2, red: 0, blue: 0 } }, canSetTable: true, stage, characters: [], lastChange: null })
 const table = (stage: LiveView['stage']): LiveTable => ({ live: live(stage), error: null, connected: true, busy: false, logTick: 0, change: vi.fn(async () => true), end: vi.fn(async () => null), step: vi.fn(async () => true) })
+
+const emptyLogo = () => screen.getByRole('img', { name: emptyStageOf('emberreach').logo.alt })
 
 describe("the GM's scenes", () => {
   it('marks the current scene and moves to another in one click', () => {
@@ -67,10 +70,37 @@ describe('the stage', () => {
     expect(options()).toEqual(['Nothing', 'Map: Mine'])
   })
 
-  it('says so while the stage is empty, with no picker for a player', () => {
+  it("shows the GameSet's logo while the stage is empty, with no picker for a player (VTTER-260)", () => {
     render(<Stage game={game('player')} table={table({ map: false, rev: 0 })} maps={null} />)
-    expect(screen.getByText('Nothing is on the stage.')).toBeInTheDocument()
+    expect(emptyLogo()).toHaveAttribute('src', `/${emptyStageOf('emberreach').logo.image}`)
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
+  })
+
+  it("shows a made-up GameSet's own logo and backdrop, and the app's own for one that has none", () => {
+    const remove = registerEmptyStage('made-up', { empty: {
+      logo: { image: 'gamesets/made-up/crab.svg', alt: 'A crab' }, backdrop: { light: ['#ffffff', '#eeeeee'], dark: ['#000000'] },
+    } })
+    const of = (gameSet: string) => ({ ...game('player'), gameSet })
+    const { rerender } = render(<Stage game={of('made-up')} table={table({ map: false, rev: 0 })} maps={null} />)
+    const logo = screen.getByRole('img', { name: 'A crab' })
+    expect(logo).toHaveAttribute('src', '/gamesets/made-up/crab.svg')
+    expect(logo.parentElement!.style.getPropertyValue('--stage-light')).toContain('#ffffff, #eeeeee')
+    expect(logo.parentElement!.style.getPropertyValue('--stage-dark')).toBe('#000000')
+    remove()
+    rerender(<Stage game={of('has-none')} table={table({ map: false, rev: 0 })} maps={null} />)
+    expect(screen.getByRole('img', { name: DEFAULT_EMPTY_STAGE.logo.alt })).toHaveAttribute('src', `/${DEFAULT_EMPTY_STAGE.logo.image}`)
+  })
+
+  it('looks the same to a player whether or not the GM is on a scene, or has an image waiting', () => {
+    const shown = (stage: LiveView['stage'], role: 'gm' | 'player' = 'player') => {
+      const { container } = render(<Stage game={game(role)} table={table(stage)} maps={null} />)
+      const html = container.querySelector('.stage-logo')!.outerHTML
+      cleanup()
+      return html
+    }
+    const before = shown({ map: false, rev: 0 })
+    expect(shown({ map: false, rev: 9 })).toBe(before)
+    expect(shown({ map: false, rev: 9, sceneId: 'vent', mapId: null }, 'gm')).toBe(before)
   })
 
   it('says over the stage why a change was refused', () => {
@@ -81,7 +111,7 @@ describe('the stage', () => {
   it('lets the GM put another of their maps up, or none, without losing the scene', () => {
     const t = table({ map: false, rev: 0, sceneId: 'village', mapId: null })
     render(<Stage game={game('gm')} table={t} maps={[{ id: 'm2', name: 'The lair' }]} />)
-    expect(screen.getByText('Nothing is on the stage.')).toBeInTheDocument()
+    expect(emptyLogo()).toBeInTheDocument()
     fireEvent.change(screen.getByRole('combobox'), { target: { value: 'm2' } })
     expect(t.change).toHaveBeenCalledWith({ stage: { sceneId: 'village', mapId: 'm2' } })
   })
@@ -105,7 +135,7 @@ describe('an image on the stage (VTTER-223)', () => {
 
   it('asks for nothing while no image is shown', () => {
     render(<Stage game={game('player')} table={table({ map: false, rev: 5 })} maps={null} />)
-    expect(screen.getByText('Nothing is on the stage.')).toBeInTheDocument()
+    expect(emptyLogo()).toBeInTheDocument()
     expect(stageImage).not.toHaveBeenCalled()
   })
 

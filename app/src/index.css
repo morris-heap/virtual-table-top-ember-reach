@@ -927,6 +927,10 @@ main.table .account { flex-wrap: nowrap; }
 .stage-map, .stage .map-canvas { position: absolute; inset: 0; height: auto; min-height: 0; border-radius: 0; }
 .stage-map figcaption { position: absolute; top: 8px; left: 8px; padding: 4px 10px; border-radius: 999px; background: var(--panel); color: var(--muted); font-size: .85rem; pointer-events: none; }
 .stage-pick { position: absolute; z-index: 2; top: 8px; left: 8px; max-width: min(260px, calc(100% - 16px)); min-height: 44px; padding: 6px 10px; font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--border); border-radius: 10px; }
+/* Nothing on the stage (VTTER-260): the GameSet's logo on its own backdrop. */
+.stage-logo { position: absolute; inset: 0; display: grid; place-items: center; background: var(--stage-light); }
+.stage-logo img { width: min(45%, 260px); height: min(45%, 260px); object-fit: contain; }
+@media (prefers-color-scheme: dark) { .stage-logo { background: var(--stage-dark); } }
 /* An image on the stage (VTTER-223): whole, whatever its shape, with the GM's controls along the bottom. */
 .stage-image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .stage-slides { position: absolute; z-index: 1; bottom: 8px; left: 50%; transform: translateX(-50%); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 10px; width: max-content; max-width: calc(100% - 16px); padding: 6px 12px; background: var(--panel); border: 1px solid var(--border); border-radius: 14px; }

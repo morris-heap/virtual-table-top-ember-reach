@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest'
 import { gameSetIds, gather, latestVersion, unpublished } from '../../gameset-guard/sections.mjs'
 import { publishVersion } from '../src/gameset/publish.ts'
 import { checkDefinition, SECTIONS, type GameSetDefinition } from '../src/gameset/schema.ts'
-import { checkSections } from '../src/gameset/sections.ts'
+import { checkSections, unshippedImages } from '../src/gameset/sections.ts'
 import { checkStore, comparePatches, hashText, type Store } from '../src/gameset/versions.ts'
 import { MATERIALS, pebblefall } from './fixtures/pebblefall.ts'
 
@@ -94,6 +94,9 @@ describe('what is in a section', () => {
     ['a live property of no known type', (d) => { d.character.live.properties[0].type = 'mood' }, /character: .*unknown type mood/],
     ['a live property held to a maximum the sheet hasn\'t got', (d) => { d.character.live.properties[0].max = 'luck' }, /the sheet has no maximum "luck"/],
     ['a die the app can\'t draw in the tray', (d) => { d.table.dice = ['d7'] }, /table: .*"d7" is not one of/],
+    ['an empty stage whose logo has no alt text', (d) => { delete d.table.empty.logo.alt }, /table: empty\.logo\.alt must say/],
+    ['an empty stage whose logo is on another site', (d) => { d.table.empty.logo.image = 'https://example.com/a.svg' }, /table: empty\.logo\.image must be the path/],
+    ['an empty stage with no colours for dark', (d) => { delete d.table.empty.backdrop.dark }, /table: empty\.backdrop\.dark must list/],
     ['live tokens with no tokens section', (d) => { delete d.tokens }, /tokens: is missing: a live property holds tokens/],
     ['a sheet formula that names nothing', (d) => { d.sheet.maxima[Object.keys(d.sheet.maxima)[0]!] = 'luck + 1' }, /sheet: .*luck/],
     ['a screen that shows no such field', (d) => { d.screen.marks.field = 'luck' }, /screen: .*names luck/],
@@ -125,6 +128,20 @@ describe('what is in a section', () => {
   ]
   it.each(cases)('refuses %s', (_what, edit, found) => {
     expect(check(change(full, edit)).join('\n')).toMatch(found)
+  })
+})
+
+describe('the logo of an empty stage (VTTER-260)', () => {
+  it('is refused when its picture doesn\'t ship with the app', () => {
+    const { image } = section('table').empty.logo
+    expect(unshippedImages(full, () => false)).toEqual([`table: empty.logo.image: there is no app/public/${image}`])
+    expect(unshippedImages(full, (path) => path === image)).toEqual([])
+  })
+
+  it('may be left out, and so may the dice', () => {
+    const without = change(full, (d) => { d.table = { empty: { backdrop: d.table.empty.backdrop } } })
+    expect(check(without)).toEqual([])
+    expect(unshippedImages(without, () => false)).toEqual([])
   })
 })
 

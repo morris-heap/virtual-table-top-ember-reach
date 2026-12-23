@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 64 64">
+  <!-- The app's own picture for an empty stage: a plain die, for a GameSet that brings no logo (VTTER-260). -->
+  <g fill="none" stroke="#8a8178" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
+    <rect x="12" y="12" width="40" height="40" rx="9"/>
+  </g>
+  <g fill="#8a8178">
+    <circle cx="23" cy="23" r="3.2"/><circle cx="41" cy="23" r="3.2"/><circle cx="32" cy="32" r="3.2"/>
+    <circle cx="23" cy="41" r="3.2"/><circle cx="41" cy="41" r="3.2"/>
+  </g>
+</svg>
