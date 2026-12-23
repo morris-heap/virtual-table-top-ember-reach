@@ -13,7 +13,7 @@ import type { Enemy, Scene } from './adventure.ts'
 import { type CastFighter, joinTokens, tokensFor } from './fight-tokens.ts'
 import { gameSettingsOf } from './game-settings.ts'
 import { liveDefinition, type LiveValue } from './live-props.ts'
-import type { Piece } from './live-pieces.ts'
+import { outMark, type Piece, pieceRulesOf, settled, withFlag } from './live-pieces.ts'
 import { maximaOf, type CharacterLive, type LiveState } from './live.ts'
 import { fail, obj, type CharacterSheet } from './sheet.ts'
 import type { Ally } from './story.ts'
@@ -38,7 +38,8 @@ export function fightRulesOf(gameSet: string): FightRules | undefined {
 
 /** What a fight change asks: start one, end it, or one of the engine's requests. */
 export type FightBody =
-  | { do: 'start'; foes: { id: string; count: number }[]; setup: Record<string, string> }
+  /** `tokens` are the foes standing on the stage map, each by its token (VTTER-306), and `foes` those besides. */
+  | { do: 'start'; foes: { id: string; count: number }[]; tokens?: string[]; setup: Record<string, string> }
   | { do: 'end' }
   | FightRequest
 
@@ -78,10 +79,13 @@ export function parseFightBody(raw: unknown): FightBody {
         const o = obj(f, `fight.foes[${i}]`)
         return { id: name(o.id, `foes[${i}].id`), count: whole(o.count, `foes[${i}].count`, 1, MAX_COUNT) }
       })
-      if (foes.reduce((n, f) => n + f.count, 0) > MAX_FOES_IN_ALL) fail(`A fight holds at most ${MAX_FOES_IN_ALL} foes`)
+      if (b.tokens !== undefined && (!Array.isArray(b.tokens) || b.tokens.length > MAX_FOES_IN_ALL)) fail(`fight.tokens must list at most ${MAX_FOES_IN_ALL} tokens`)
+      const tokens = b.tokens === undefined ? undefined : [...new Set((b.tokens as unknown[]).map((t, i) => key(t, `tokens[${i}]`)))]
+      if (foes.reduce((n, f) => n + f.count, tokens?.length ?? 0) > MAX_FOES_IN_ALL) fail(`A fight holds at most ${MAX_FOES_IN_ALL} foes`)
       return {
         do: 'start',
         foes,
+        ...(tokens ? { tokens } : {}),
         setup: Object.fromEntries(Object.entries(setup).slice(0, 10).map(([k, v]) => [prop(k, 'setup'), prop(v, `setup.${k}`)])),
       }
     }
@@ -269,6 +273,8 @@ export function runFightChange(body: FightBody, ctx: {
   seats: FightSeat[]
   state: LiveState
   cast: FightCast | null
+  /** The tokens on the stage map, for a fight started from them (VTTER-306). */
+  on?: FightStage | null
   /** Who fights beside the characters, given what the last fight left of them (VTTER-232). */
   allies?: (state: LiveState) => FightAlly[]
   rng: () => number
@@ -281,7 +287,15 @@ export function runFightChange(body: FightBody, ctx: {
     if (!ctx.gm) throw new FightError(403, 'Only the Game Master starts a fight')
     if (current && !current.state.over) throw new FightError(409, 'A fight is already under way')
     const enemies = ctx.cast?.enemies ?? []
-    const foes: FightFoe[] = body.foes.map(f => {
+    // The foes picked on the map come first among those of their kind, in the map's order, as its tokens are numbered.
+    const picked = pickedFoes(body.tokens ?? [], ctx.on ?? null)
+    const asked = body.foes.map(f => ({ ...f }))
+    for (const p of picked) {
+      const same = asked.find(f => f.id === p.entry)
+      if (same) same.count++
+      else asked.push({ id: p.entry, count: 1 })
+    }
+    const foes: FightFoe[] = asked.map(f => {
       const block = foeBlock(ctx.gameSet, enemies, f.id)
       if (!block) throw new FightError(400, `"${f.id}" isn't one of this adventure's foes or this game's`)
       return { id: f.id, name: block.name, count: f.count, block: block as unknown as Record<string, unknown> }
@@ -299,6 +313,13 @@ export function runFightChange(body: FightBody, ctx: {
       table: tableNow(ctx.state, ctx.gameSet),
       setup: { ...body.setup, ...Object.fromEntries(rules.def.setup.filter(s => Object.hasOwn(ctx.settings, s.game)).map(s => [s.game, ctx.settings[s.game]])) },
     }, ctx.rng)
+    if (body.tokens && ctx.on) {
+      const joins: Record<string, string> = {}
+      const free = fightFoes(ctx.gameSet, { ...state, fight })
+      for (const p of picked) joins[free.splice(free.findIndex(f => f.entry === p.entry), 1)[0]!.id] = p.token
+      fight.tokens = { [ctx.on.mapId]: joins }
+      fight.picked = [ctx.on.mapId]
+    }
     return { state: { ...state, fight }, events: ['A fight starts', ...newLines(rules, undefined, fight)], what: 'A fight started' }
   }
   if (!current) throw new FightError(400, 'There is no fight')
@@ -312,8 +333,38 @@ export function runFightChange(body: FightBody, ctx: {
   return { state: mirror(rules, next, ctx.state, ctx.gameSet), events: newLines(rules, current, next), what: 'The fight moved on' }
 }
 
-/** What the GM may start a fight with: the setup choices that aren't the Game's own settings, the adventure's foes, and the current scene's. */
-export function fightSetupView(gameSet: string, cast: FightCast | null, sceneId: string | null) {
+/** The foe each picked token is, in the map's order. */
+function pickedFoes(tokens: string[], on: FightStage | null): { token: string; entry: string }[] {
+  if (!tokens.length) return []
+  if (!on) throw new FightError(400, 'There is no map with tokens on the stage')
+  const foes = foesOnMap(on.pieces)
+  if (tokens.some(t => !foes.some(f => f.id === t))) throw new FightError(400, "One of those tokens isn't a foe on this map")
+  return foes.filter(f => tokens.includes(f.id)).map(f => ({ token: f.id, entry: f.entry }))
+}
+
+/** The tokens that are one of the adventure's foes, each with its id there. */
+const foesOnMap = <T extends Piece>(pieces: T[]) => pieces.flatMap(p => (p.kind === 'entity' && p.cast?.list === 'enemies' ? [{ ...p, entry: p.cast.id }] : []))
+
+/** The stage's tokens, saying which are marked as out. */
+function marked(gameSet: string, pieces: Piece[]) {
+  const mark = outMark(pieceRulesOf(gameSet)!)
+  return pieces.map(p => ({ ...p, out: mark !== undefined && p.flags.includes(mark.id) }))
+}
+
+/** The foes standing on the stage map, for the GM to start a fight with (VTTER-306). `skip` is why one isn't ticked at first. */
+function foesToPick(gameSet: string, state: LiveState, on: FightStage) {
+  const pieces = marked(gameSet, on.pieces)
+  const allies = (state.story?.allies ?? []).map(a => ({ id: allyId(a), name: a.name, who: { list: a.list, id: a.id } }))
+  const theirs = new Set(Object.values(joinTokens(allies, pieces)))
+  return foesOnMap(pieces).map(p => {
+    const skip = p.out ? 'out' as const : p.concealed ? 'concealed' as const : theirs.has(p.id) ? 'ally' as const : undefined
+    return { id: p.id, entry: p.entry, name: p.name, shown: p.shown, ...(skip ? { skip } : {}) }
+  })
+}
+
+/** What the GM may start a fight with: the setup choices that aren't the Game's own settings, the adventure's foes, the current scene's, and those on the stage map. */
+export function fightSetupView(gameSet: string, cast: FightCast | null, state: LiveState, on: FightStage | null = null) {
+  const { sceneId } = state.stage
   const rules = fightRulesOf(gameSet)
   if (!rules) return null
   const settled = new Set(gameSettingsOf(gameSet).map(s => s.id))
@@ -322,6 +373,7 @@ export function fightSetupView(gameSet: string, cast: FightCast | null, sceneId:
     setup: rules.def.setup.filter(s => !settled.has(s.game)).map(s => ({ game: s.game, label: s.label, options: Object.entries(s.options).map(([id, label]) => ({ id, label })) })),
     foes: (cast?.enemies ?? []).map(e => ({ id: e.id, name: e.name })),
     scene: (scene?.enemies ?? []).map(e => ({ id: e.id, count: e.count })),
+    ...(on ? { tokens: foesToPick(gameSet, state, on) } : {}),
   }
 }
 
@@ -338,11 +390,53 @@ export interface FightStage { mapId: string; pieces: Piece[] }
 export function joinFightTokens(gameSet: string, state: LiveState, on: FightStage | null): LiveState {
   if (!state.fight || !on) return state
   const { fight } = state
+  const had = fight.tokens?.[on.mapId]
+  const picked = fight.picked?.includes(on.mapId) ?? false
+  const gone = new Set(fight.state.entities.filter(e => !e.inPlay).map(e => e.id))
   const fighters: CastFighter[] = [
-    ...(state.story?.allies ?? []).filter(a => fight.names[allyId(a)]).map(a => ({ id: allyId(a), name: a.name, who: { list: a.list, id: a.id } })),
-    ...fightFoes(gameSet, state).map(f => ({ id: f.id, name: fight.names[f.id] ?? f.id, who: { list: 'enemies' as const, id: f.entry } })),
+    // Someone who came over from the foes is still the token they were.
+    ...(state.story?.allies ?? []).filter(a => fight.names[allyId(a)])
+      .map(a => ({ id: allyId(a), name: a.name, who: { list: a.list, id: a.id }, out: gone.has(allyId(a)), picked: picked && had?.[allyId(a)] !== undefined })),
+    ...fightFoes(gameSet, state).map(f => ({ id: f.id, name: fight.names[f.id] ?? f.id, who: { list: 'enemies' as const, id: f.entry }, out: gone.has(f.id), picked })),
   ]
-  return { ...state, fight: { ...fight, tokens: { ...fight.tokens, [on.mapId]: joinTokens(fighters, on.pieces, fight.tokens?.[on.mapId]) } } }
+  // Those with a token of their own already come first, so nobody else takes it.
+  fighters.sort((a, b) => Number(b.picked) - Number(a.picked))
+  return { ...state, fight: { ...fight, tokens: { ...fight.tokens, [on.mapId]: joinTokens(fighters, marked(gameSet, on.pieces), had) } } }
+}
+
+/** Every token of the fight, on every map it has been on, and whether its fighter is out of play. */
+function tokensInFight(state: LiveState): { mapId: string; token: string; out: boolean }[] {
+  const { fight } = state
+  if (!fight) return []
+  return Object.entries(fight.tokens ?? {}).flatMap(([mapId, joins]) => fight.state.entities.flatMap(e => {
+    const token = state.characters[e.id] ? `c:${e.id}` : joins[e.id]
+    return token === undefined ? [] : [{ mapId, token, out: !e.inPlay }]
+  }))
+}
+
+/** Whether a mark is the fight's to set (VTTER-306): it says who is out, and this token is one of its fighters. */
+export const fightMarks = (gameSet: string, state: LiveState, mapId: string, token: string, mark: string): boolean =>
+  outMark(pieceRulesOf(gameSet)!)?.id === mark && tokensInFight(state).some(t => t.mapId === mapId && t.token === token)
+
+/**
+ * The state with each fighter's token marked as out, or no longer, as the fight has it now (VTTER-306). What "out" means and
+ * what the mark is called are the GameSet's: its `removedWhen`, and the mark of its map rules that says `out`. `stage` is read
+ * only when a token is newly out, to keep it where it fell. The marks are the table's, so they stay when the fight ends.
+ */
+export async function markFightTokens(gameSet: string, state: LiveState, stage: () => Promise<FightStage | null>): Promise<LiveState> {
+  const rules = pieceRulesOf(gameSet)
+  const mark = rules && outMark(rules)
+  if (!mark) return state
+  const changed = tokensInFight(state).filter(t => (state.places?.[t.mapId]?.[t.token]?.flags?.includes(mark.id) ?? false) !== t.out)
+  if (!changed.length) return state
+  const on = changed.some(t => t.out) ? await stage() : null
+  const places = { ...state.places }
+  if (on) places[on.mapId] = settled(places[on.mapId] ?? {}, on.pieces)
+  for (const { mapId, token, out } of changed) {
+    const was = places[mapId]?.[token]
+    places[mapId] = { ...places[mapId], [token]: { ...was, flags: withFlag(was?.flags, mark.id, out) } }
+  }
+  return { ...state, places }
 }
 
 /** The fight as this member may see it, or null with none under way. */

@@ -1,0 +1,43 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+  - heading "One is out of the fight (Emberreach)" [level=1]
+  - link "Game settings":
+    - /url: /games/00000000-0000-4000-8000-000000000013/settings
+  - button
+  - group "Turn":
+    - text: "Your move Round 1 · GM style: Storyteller (characters dodge)"
+    - list "Still to draw":
+      - listitem:
+        - 'button "Bram Ashguard: still to draw"'
+      - listitem:
+        - 'button "Grubbin 1, Grubbin 2: still to draw"'
+  - region "Stage":
+    - combobox "On the stage":
+      - option "Nothing"
+      - 'option "Map: The first map" [selected]'
+    - figure "The first map":
+      - img "Hex map, 30 by 30"
+      - group "Zoom":
+        - button "Zoom in": +
+        - button "Zoom out": −
+        - button "Fit"
+      - group:
+        - text: Tokens (2)
+        - paragraph: Tap a token, on the map or here, to measure from it.
+        - list "Tokens":
+          - listitem:
+            - button "Bram Ashguard"
+          - listitem:
+            - button "Bloatmice"
+            - text: Defeated
+            - button "Hide Bloatmice": Hide
+      - text: The first map
+    - button "Players' view"
+  - group "Panels":
+    - button "Sheet"
+    - button "Chat"
+    - button "Dice"
+    - button "Table"
+    - button "GM"
+  - 'button "Dread: 1 red Cards: none yet Your move"'

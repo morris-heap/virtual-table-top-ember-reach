@@ -30,6 +30,8 @@ const OTHERS = { css: '.others-toggle', name: 'Others' }
 const STAT = { css: 'button.play-stat', name: 'stat on the sheet' }
 const ADD = { css: '.play-tags button[aria-expanded]', name: 'Add beside what applies' }
 const PREMADE = { css: '.premade summary', name: 'Start from a pre-made character' }
+const TOKENS = { css: '.stage-pieces summary', name: 'Tokens' }
+const TOKEN = { css: '.piece-key li:nth-child(2) .piece-pick', name: 'second token in the list' }
 const PHONE = { width: 390, height: 844 }
 const SIDEWAYS = { width: 844, height: 390 }
 
@@ -107,6 +109,13 @@ export function screens(ids) {
     add('game-in-play-turn', 'game', s.play, `/games/${s.play}`, BOTH, { click: [FOES_TURN] })
     add('game-in-play-phone-turn', 'game', s.play, `/games/${s.play}`, ['player'], { view: PHONE, click: [FOES_TURN] })
     add('game-in-play-sideways-turn', 'game', s.play, `/games/${s.play}`, ['player'], { view: SIDEWAYS, click: [TURN] })
+    // A fighter out of play, marked on the map (VTTER-306), and the GM picking who fights from the tokens on it.
+    add('game-beaten', 'game', s.beaten, `/games/${s.beaten}`, BOTH)
+    add('game-beaten-phone', 'game', s.beaten, `/games/${s.beaten}`, BOTH, { view: PHONE })
+    add('game-beaten-tokens', 'game', s.beaten, `/games/${s.beaten}`, BOTH, { click: ['Zoom in', 'Zoom in', TOKENS, TOKEN] })
+    add('game-beaten-phone-tokens', 'game', s.beaten, `/games/${s.beaten}`, ['gm'], { view: PHONE, click: [TOKENS] })
+    add('game-start-fight', 'game', s.ready, `/games/${s.ready}`, ['gm'], { click: ['GM', 'Fight'] })
+    add('game-start-fight-phone', 'game', s.ready, `/games/${s.ready}`, ['gm'], { view: PHONE, click: ['GM', 'Fight'] })
     // What everyone holds (VTTER-264): beside the stage on a computer, and from a turn in the turn bar on a phone.
     add('game-in-play-others', 'game', s.play, `/games/${s.play}`, BOTH, { click: [OTHERS] })
     add('game-in-play-phone-others-off', 'game', s.play, `/games/${s.play}`, ['player'], { view: PHONE, click: ['Table', OTHERS] })

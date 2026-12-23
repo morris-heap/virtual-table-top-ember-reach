@@ -11,6 +11,8 @@
 import { useState } from 'react'
 import CastFace from './CastFace.tsx'
 import type { FightBody, FightSetup, FightView } from './api/types.ts'
+import { besidesMap, firstChoices, startOf, tickedAtFirst, type OnMap } from './engine/fightStart.ts'
+import { outMark, pieceRulesOf } from './engine/pieces.ts'
 import { libraryOf } from './engine/library.ts'
 import { yourMove } from './engine/tableScreen.ts'
 import type { LiveTable as Live } from './useLiveTable.ts'
@@ -57,25 +59,48 @@ export function FightControls({ table, portraits = NO_PORTRAITS }: { table: Live
           </div>
         )
         : fightSetup
-          ? <StartFight key={live.stage.sceneId ?? ''} gameSet={live.gameSet} setup={fightSetup} send={send} busy={busy} />
+          ? <StartFight key={`${live.stage.sceneId ?? ''}|${live.stage.mapId ?? ''}`} gameSet={live.gameSet} setup={fightSetup} send={send} busy={busy} />
           : <p className="muted">No fight under way.</p>}
     </section>
   )
 }
 
 function StartFight({ gameSet, setup, send, busy }: { gameSet: string; setup: FightSetup; send: (f: FightBody) => void; busy: boolean }) {
+  // The foes standing on the map are in it unless the GM says otherwise (VTTER-306), so nobody counts them again.
+  const onMap = setup.tokens ?? []
+  const [picked, setPicked] = useState<Record<string, boolean>>({})
+  const ticked = (t: OnMap) => picked[t.id] ?? tickedAtFirst(t)
   // The scene on the stage brings its own foes; the GM can change how many of each.
-  const [counts, setCounts] = useState<Record<string, number>>(() => Object.fromEntries(setup.scene.map(f => [f.id, f.count])))
-  const [chosen, setChosen] = useState<Record<string, string>>(() => Object.fromEntries(setup.setup.map(s => [s.game, s.options[0]?.id ?? ''])))
+  const [counts, setCounts] = useState<Record<string, number>>(() => Object.fromEntries(besidesMap(setup).map(f => [f.id, f.count])))
+  const [chosen, setChosen] = useState<Record<string, string>>(() => firstChoices(setup))
   const foes = Object.entries(counts).filter(([, n]) => n > 0).map(([id, count]) => ({ id, count }))
   // Any ready-made foe of the game's can join, for when the players go somewhere the adventure doesn't cover (VTTER-156).
   const ready = (libraryOf(gameSet)?.enemies.entries ?? []).filter(e => !setup.foes.some(f => f.id === e.id))
   const added = ready.filter(e => Object.hasOwn(counts, e.id))
   if (!setup.foes.length && !ready.length) return <p className="muted">This adventure has no foes to fight.</p>
   return (
-    <form className="fight-start" onSubmit={e => { e.preventDefault(); send({ do: 'start', foes, setup: chosen }) }}>
+    <form className="fight-start" onSubmit={e => { e.preventDefault(); send(startOf(setup, foes, ticked, chosen)) }}>
+      {onMap.length > 0 && (
+        <fieldset>
+          <legend>On the map</legend>
+          <p className="fine">Everyone at the table sees who is in a fight, even someone whose token you haven't shown.</p>
+          <ul className="rows">
+            {onMap.map(t => (
+              <li key={t.id} className="row on-map">
+                <label className="check">
+                  <input type="checkbox" checked={ticked(t)} disabled={busy} onChange={e => setPicked(p => ({ ...p, [t.id]: e.target.checked }))} />
+                  <span>{t.name}</span>
+                </label>
+                {t.skip === 'out' && <span className="map-tag">{outLabel(gameSet)}</span>}
+                {t.skip === 'ally' && <span className="map-tag">Ally</span>}
+                {t.skip === 'concealed' ? <span className="map-tag gm">GM only</span> : !t.shown && <span className="map-tag">Not shown yet</span>}
+              </li>
+            ))}
+          </ul>
+        </fieldset>
+      )}
       <fieldset>
-        <legend>Foes</legend>
+        <legend>{onMap.length ? 'Not on the map' : 'Foes'}</legend>
         <ul className="rows">
           {[...setup.foes, ...added].map(f => (
             <li key={f.id} className="row">
@@ -107,9 +132,15 @@ function StartFight({ gameSet, setup, send, busy }: { gameSet: string; setup: Fi
           </select>
         </label>
       ))}
-      <button type="submit" className="btn" disabled={busy || !foes.length}>Start the fight</button>
+      <button type="submit" className="btn" disabled={busy || !(foes.length || onMap.some(ticked))}>Start the fight</button>
     </form>
   )
+}
+
+/** What the game calls a token that is out of play. */
+function outLabel(gameSet: string) {
+  const rules = pieceRulesOf(gameSet)
+  return (rules && outMark(rules)?.label) ?? 'Out'
 }
 
 const nameIn = (view: FightView) => (id: string) => view.entities.find(e => e.id === id)?.name ?? id

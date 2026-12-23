@@ -535,6 +535,8 @@ describe('an ally (VTTER-232)', () => {
     const gone = leaveFight(start([ally()]), ally().id)
     expect(one(gone, ally().id).inPlay).toBe(false)
     expect(leaveFight(gone, ally().id)).toBe(gone)
+    // Gone, not beaten: it lets go of its token, so nothing marks it (VTTER-306).
+    expect(leaveFight({ ...start([ally()]), tokens: { m: { [ally().id]: 'e:a', other: 'e:b' } } }, ally().id).tokens).toEqual({ m: { other: 'e:b' } })
     expect(one(joinFight(rules, gone, ally()), ally().id).inPlay).toBe(true)
   })
 })

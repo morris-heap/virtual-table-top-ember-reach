@@ -97,4 +97,48 @@ describe('tokens on the stage', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: 'Counter active' }))
     expect(change).toHaveBeenCalledWith({ mark: { piece: 'c:a', mark: 'counter', value: true } })
   })
+
+  // --- VTTER-306 ---
+  const down = { ...rat, flags: ['defeated'] }
+
+  it('says in the list, and reads out, that a token is out, and that it is back', async () => {
+    const table = (pieces: Piece[]) => <StageMap gameId="g" rev={1} pieces={pieces} change={vi.fn(async () => true)} />
+    const { rerender, container } = render(table([mine, rat]))
+    await screen.findByRole('button', { name: /Bilge Rat/ })
+    const news = container.querySelector('[aria-live]')!
+    expect(news).toHaveTextContent('')
+    rerender(table([mine, down]))
+    expect(screen.getByText('Defeated').closest('li')).toHaveTextContent('Bilge Rat')
+    expect(news).toHaveTextContent('Bilge Rat: Defeated')
+    rerender(table([mine, rat]))
+    expect(screen.queryByText('Defeated')).not.toBeInTheDocument()
+    expect(news).toHaveTextContent('Bilge Rat: no longer Defeated')
+  })
+
+  it('lets a player stop where one lies, and picks it when that is too far', async () => {
+    tap = hex(2, 6)
+    const change = show({ pieces: [mine, { ...down, at: tap }] })
+    fireEvent.click(await screen.findByRole('button', { name: /Mara Vell/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'board' }))
+    expect(change).toHaveBeenCalledWith({ move: { piece: 'c:a', to: tap } })
+    cleanup()
+    tap = hex(2, 1)
+    const far = show({ pieces: [mine, { ...down, at: tap }] })
+    fireEvent.click(await screen.findByRole('button', { name: /Mara Vell/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'board' }))
+    expect(far).not.toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: /Bilge Rat/ })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('lets the GM mark one by hand, but not a fighter\'s token during a fight', async () => {
+    const change = show({ gm: true })
+    fireEvent.click(await screen.findByRole('button', { name: /Bilge Rat/ }))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Defeated' }))
+    expect(change).toHaveBeenCalledWith({ mark: { piece: 'e:rat', mark: 'defeated', value: true } })
+    cleanup()
+    show({ gm: true, turn: { acting: [], lit: [], fighting: ['e:rat'], onPicked: vi.fn() } })
+    fireEvent.click(await screen.findByRole('button', { name: /Bilge Rat/ }))
+    expect(screen.getByRole('checkbox', { name: /Defeated/ })).toBeDisabled()
+    expect(screen.getByRole('checkbox', { name: 'Counter active' })).toBeEnabled()
+  })
 })

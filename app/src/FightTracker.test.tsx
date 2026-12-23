@@ -94,6 +94,27 @@ describe('FightTracker', () => {
     expect(change).toHaveBeenCalledWith({ fight: { do: 'start', foes: [{ id: 'grubbin', count: 4 }, { id: 'bloatmice', count: 1 }], setup: { gmStyle: 'dice' } } })
   })
 
+  it('offers the enemies on the map, ticked, and doesn\'t count them again (VTTER-306)', () => {
+    const change = vi.fn(async () => true)
+    const token = (id: string, name: string, more = {}) => ({ id, entry: 'grubbin', name, shown: true, ...more })
+    const setup = {
+      setup: [], foes: [{ id: 'grubbin', name: 'Grubbin' }], scene: [{ id: 'grubbin', count: 3 }],
+      tokens: [token('e:a', 'Grubbin 1'), token('e:b', 'Grubbin 2', { shown: false }), token('e:c', 'Grubbin 3', { skip: 'out' as const })],
+    }
+    render(<Whole table={table(live({ fight: null, fightSetup: setup }), change)} isGm />)
+    const map = within(screen.getByRole('group', { name: 'On the map' }))
+    expect(map.getAllByRole('checkbox').map(b => (b as HTMLInputElement).checked)).toEqual([true, true, false])
+    expect(map.getByText('Defeated').closest('li')).toHaveTextContent('Grubbin 3')
+    expect(map.getByText('Not shown yet').closest('li')).toHaveTextContent('Grubbin 2')
+    expect((screen.getByLabelText('How many: Grubbin') as HTMLInputElement).value).toBe('0')
+    fireEvent.click(map.getByRole('checkbox', { name: 'Grubbin 1' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Start the fight' }))
+    expect(change).toHaveBeenCalledWith({ fight: { do: 'start', foes: [], tokens: ['e:b'], setup: {} } })
+    // With nobody left to fight, there is nothing to start.
+    fireEvent.click(map.getByRole('checkbox', { name: 'Grubbin 2' }))
+    expect(screen.getByRole('button', { name: 'Start the fight' })).toBeDisabled()
+  })
+
   it('tells a player the GM starts a fight', () => {
     render(<Whole table={table(live({ fight: null }))} isGm={false} />)
     expect(screen.getByText(/The Game Master starts one/)).toBeTruthy()

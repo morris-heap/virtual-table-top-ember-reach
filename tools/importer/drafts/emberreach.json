@@ -1,10 +1,10 @@
 {
   "gameSet": "emberreach",
-  "version": "0.35.14",
+  "version": "0.35.15",
   "notes": [
     {
       "about": ["section.map"],
-      "text": "On a map, a player's Move now stops at the edge of what is drawn: you can't walk onto a hex with nothing on it. The Game Master can still put any token anywhere. No rule has changed."
+      "text": "A foe or character that is out of a fight now shows it on its token: greyed, crossed out and marked Defeated. On a hex map its hex is free, so anyone can pass through it or stop there (core rules v0.37). A Down character still fills theirs."
     }
   ],
   "playedFrom": ["adventure"],

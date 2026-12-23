@@ -7,7 +7,7 @@ import { registerGameSet, findGameSet } from './gameSets.ts'
 import { indexOf, neighbour } from './hex.ts'
 import { addObject, newMap } from './mapModel.ts'
 import { reachable } from './mapRules.ts'
-import { canMove, closedHexes, freeHex, initials, moves, numbered, obstacles, pieceRulesOf, rangeBetween, readPieceRules, startHex } from './pieces.ts'
+import { canMove, closedHexes, freeHex, initials, moves, numbered, obstacles, outMark, pieceRulesOf, rangeBetween, readPieceRules, startHex } from './pieces.ts'
 import { encodeRuns } from './runs.ts'
 
 const rules = pieceRulesOf('emberreach')!
@@ -76,6 +76,40 @@ describe('one creature a hex (core §6.3)', () => {
     expect(neighbour(grid, HERE, 'n')).toBe(freeHex(blank(), HERE, new Set([HERE])))
     const { occupancy: _none, ...rest } = map.pieces
     expect(obstacles(readPieceRules(rest), [me, { ...me, id: 'c:b' }], me).taken.size).toBe(0)
+  })
+})
+
+describe('a token that is out of play (core §6.3, VTTER-306)', () => {
+  const me = { id: 'c:me', kind: 'character' as const, at: HERE }
+  const foe = { id: 'e:foe', kind: 'entity' as const, tone: 'hostile', at: north(HERE, 1), flags: [outMark(rules)!.id] }
+  const held = (r: typeof rules, flags = foe.flags) => {
+    const { taken, blocked } = obstacles(r, [me, { ...foe, flags }], me)
+    return [taken.has(foe.at), blocked.has(foe.at)]
+  }
+
+  it('leaves its hex free in Emberreach, and fills it again once it is back', () => {
+    expect(held(rules)).toEqual([false, false])
+    expect(held(rules, [])).toEqual([true, true])
+    expect(held(rules, ['counter'])).toEqual([true, true])
+  })
+
+  it('does to its hex what the GameSet says, and fills it in one that says nothing', () => {
+    const { occupancy } = map.pieces
+    const say = (out?: string) => readPieceRules({ ...map.pieces, occupancy: { shared: occupancy.shared, pass: occupancy.pass, ...(out ? { out } : {}) } })
+    expect(held(say())).toEqual([true, true])
+    expect(held(say('fills'))).toEqual([true, true])
+    expect(held(say('pass'))).toEqual([true, false])
+    expect(held(say('free'))).toEqual([false, false])
+    expect(() => say('gone')).toThrow('occupancy.out')
+  })
+
+  it('is one flag at most', () => {
+    const marks = (...m: object[]) => () => readPieceRules({ ...map.pieces, marks: m })
+    const flag = { id: 'a', label: 'A', type: 'flag', out: true }
+    expect(marks(flag)).not.toThrow()
+    expect(marks(flag, { ...flag, id: 'b' })).toThrow('only one')
+    expect(marks({ ...flag, type: 'link' })).toThrow('on a flag')
+    expect(marks({ ...flag, out: 'yes' })).toThrow('on a flag')
   })
 })
 

@@ -8,6 +8,7 @@ import { emptyScene, LIMITS, rulesOf, sceneLabel } from './engine/adventure.ts'
 import { sceneRun } from './engine/sceneRun.ts'
 import SceneBody from './SceneBody.tsx'
 import { SlideControls } from './StageImage.tsx'
+import { besidesMap, firstChoices, startOf, tickedAtFirst } from './engine/fightStart.ts'
 import type { LiveTable as Live } from './useLiveTable.ts'
 
 type Words = { title: string; readAloud: string; gmNotes: string }
@@ -125,11 +126,13 @@ function SceneFoes({ live, busy, change }: { live: LiveView; busy: boolean; chan
   const setup = live.fightSetup
   if (!setup?.scene.length) return null
   const line = setup.scene.map(f => `${f.count > 1 ? `${f.count} ` : ''}${setup.foes.find(x => x.id === f.id)?.name ?? f.id}`).join(', ')
-  const start = () => void change({ fight: { do: 'start', foes: setup.scene, setup: Object.fromEntries(setup.setup.map(s => [s.game, s.options[0]?.id ?? ''])) } })
+  // Those standing on the map are its tokens; only the rest are counted (VTTER-306).
+  const fight = startOf(setup, besidesMap(setup), t => tickedAtFirst(t) && setup.scene.some(f => f.id === t.entry), firstChoices(setup))
+  const start = () => void change({ fight })
   return (
     <p>
       Foes: {line}{' '}
-      <button type="button" className="account-btn" disabled={busy} onClick={start}>Start the fight</button>
+      <button type="button" className="account-btn" disabled={busy || !(fight.foes.length || fight.tokens?.length)} onClick={start}>Start the fight</button>
     </p>
   )
 }

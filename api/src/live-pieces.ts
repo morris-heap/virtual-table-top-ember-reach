@@ -3,7 +3,7 @@
 import { isHex } from '../../app/src/engine/hex.ts'
 import { objectLabel, typeDef } from '../../app/src/engine/mapModel.ts'
 import {
-  canMove, closedHexes, concealed, firstHex, freeHex, numbered, obstacles, pieceRulesOf, startHex, tokenEntities, type PieceMap, type PieceRules,
+  canMove, closedHexes, concealed, firstHex, freeHex, numbered, fillsHex, obstacles, outMark, pieceRulesOf, startHex, tokenEntities, type PieceMap, type PieceRules,
 } from '../../app/src/engine/pieces.ts'
 import type { CastRef } from './cast.ts'
 import type { LiveChangeRequest, Place } from './live.ts'
@@ -94,17 +94,17 @@ export function allPieces(
       shown: !hidden[i] && places[id]?.shown === true, concealed: hidden[i], ...(who ? { cast: who } : {}), ...marks(places[id]),
     })
   })
-  return rules.occupancy.shared ? out : apart(map, places, out, closed)
+  return rules.occupancy.shared ? out : apart(rules, map, places, out, closed)
 }
 
 /**
  * Where tokens can't share, one that hasn't moved yet stands on the nearest free hex to where it starts: a party spreads
  * out around the Start, never onto a hex `closed` to players. Tokens already placed keep their hexes.
  */
-function apart(map: PieceMap, places: Record<string, Place>, pieces: Piece[], closed: ReadonlySet<number>): Piece[] {
-  const taken = new Set(pieces.filter(p => p.at !== null && places[p.id]?.at === p.at).map(p => p.at!))
+function apart(rules: PieceRules, map: PieceMap, places: Record<string, Place>, pieces: Piece[], closed: ReadonlySet<number>): Piece[] {
+  const taken = new Set(pieces.filter(p => p.at !== null && places[p.id]?.at === p.at && fillsHex(rules, p)).map(p => p.at!))
   return pieces.map(p => {
-    if (p.at === null || places[p.id]?.at === p.at) return p
+    if (p.at === null || places[p.id]?.at === p.at || !fillsHex(rules, p)) return p
     const at = freeHex(map, p.at, taken, p.kind === 'character' ? closed : undefined)
     if (at !== null) taken.add(at)
     return { ...p, at }
@@ -142,6 +142,19 @@ export type PieceChange = Extract<LiveChangeRequest, { kind: 'move' | 'show' | '
 export class NotYours extends Error {}
 
 /**
+ * The places with everyone's hex written down, so nobody who hasn't moved yet drifts into one that is let go, and one who
+ * is out stays where it fell.
+ */
+export function settled(places: Record<string, Place>, pieces: Pick<Piece, 'id' | 'at'>[]): Record<string, Place> {
+  const next = { ...places }
+  for (const p of pieces) if (p.at !== null && next[p.id]?.at === undefined) next[p.id] = { ...next[p.id], at: p.at }
+  return next
+}
+
+/** A token's flags with one set or cleared. */
+export const withFlag = (flags: string[] | undefined, flag: string, on: boolean) => [...(flags ?? []).filter(f => f !== flag), ...(on ? [flag] : [])]
+
+/**
  * The places after a change, or an error. The GM moves any token to any hex. A player moves only their own character,
  * one Move within their Speed, over ground they may enter. Only the GM shows and marks.
  */
@@ -166,10 +179,8 @@ export function applyPieceChange(
       if (p.at === null) fail('The Game Master places your token first')
       if (!canMove(rules, map, p.at as number, change.to, p.speed ?? 0, around)) fail(`That is farther than one Move (Speed ${p.speed ?? 0}), or the way is blocked`)
     }
-    // Where everyone stands is now settled, so nobody who hasn't moved drifts into a hex this Move leaves free.
-    for (const other of pieces) if (other.at !== null && next[other.id]?.at === undefined) set(other.id, { at: other.at })
     set(p.id, { at: change.to })
-    return next
+    return settled(next, pieces)
   }
   if (!gm) throw new NotYours('Only the Game Master does that')
   if (change.kind === 'show') {
@@ -185,9 +196,9 @@ export function applyPieceChange(
   const piece = find(change.piece)
   if (mark.type === 'flag') {
     if (typeof change.value !== 'boolean') fail('mark.value must be true or false')
-    const flags = piece.flags.filter(f => f !== mark.id)
-    set(piece.id, { flags: change.value ? [...flags, mark.id] : flags })
-    return next
+    set(piece.id, { flags: withFlag(piece.flags, mark.id, change.value as boolean) })
+    // One that is out may leave its hex free.
+    return mark.out ? settled(next, pieces) : next
   }
   if (change.value !== null && (typeof change.value !== 'string' || change.value === piece.id)) fail('mark.value must be another token, or null')
   const other = typeof change.value === 'string' ? find(change.value) : null
@@ -207,4 +218,4 @@ export function applyPieceChange(
   return next
 }
 
-export { pieceRulesOf }
+export { outMark, pieceRulesOf }
