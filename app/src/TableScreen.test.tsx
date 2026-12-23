@@ -56,7 +56,7 @@ const fight: FightView = {
   can: { draw: [], play: [{ hand: 'c1', card: '7:x', sleeved: false }], combos: [], begin: [], bonus: [], endTurn: false, finish: false, extra: [], endRound: false, actions: [], pass: [], hold: [], joker: [] },
   sleeves: 1, labels: { joker: 'Joker', draw: 'Draw', suits: { x: '×' } } as unknown as FightView['labels'],
 }
-const table = (view: LiveView, patch: Partial<LiveTable> = {}): LiveTable => ({ live: view, error: null, connected: true, busy: false, logTick: 0, change: vi.fn(async () => true), end: vi.fn(async () => null), ...patch })
+const table = (view: LiveView, patch: Partial<LiveTable> = {}): LiveTable => ({ live: view, error: null, connected: true, busy: false, logTick: 0, change: vi.fn(async () => true), end: vi.fn(async () => null), step: vi.fn(async () => true), ...patch })
 const view = (g: Game, t: LiveTable) => <PlayView game={g} table={t} maps={null} onChange={() => {}} />
 const settle = () => act(async () => {})
 async function open(g: Game, l: LiveView) {
@@ -269,5 +269,14 @@ describe('a made-up GameSet with no cards, tokens or fights', () => {
     } finally {
       undo()
     }
+  })
+
+  it('holds a fight as it was left while the Game is paused (VTTER-230)', () => {
+    const play = { status: 'paused' as const, session: 1, played: [] }
+    render(view(game('player'), table(live({ fight, play }))))
+    expect(screen.getByText('Paused until the Game Master resumes.')).toBeTruthy()
+    expect(screen.getByRole('group', { name: 'Turn' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /^7/ }))
+    for (const b of screen.queryAllByRole('button', { name: /^Play/ })) expect((b as HTMLButtonElement).disabled).toBe(true)
   })
 })

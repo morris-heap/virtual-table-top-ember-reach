@@ -87,6 +87,7 @@ Emberreach rules above apply to Emberreach only.
 
 | Date | Decision (ticket), linked to its entry | Locked rule in one line |
 |---|---|---|
+| 12-22 | [Sessions, and a table locked while paused (VTTER-230)](decisions/2026-12-22-sessions-and-pausing.md) | Between sessions players look, chat and throw dice but change nothing, and a fight waits. Only the GM starts, pauses, resumes, ends and picks what is next. |
 | 12-22 | [Built-in maps (VTTER-225)](decisions/2026-12-22-built-in-maps.md) | Files in `data/maps/`, served only by the API. One is staged only with a scene that uses it. Copying it counts against the cap; no route sends it whole to look at. |
 | 12-22 | [Scene images and slide decks (VTTER-223)](decisions/2026-12-22-scene-images.md) | A scene's image waits on the stage until the GM shows it. A player gets a link only to the one shown now, and never learns that one waits or how many there are. |
 | 12-22 | [Free throws, and dice thrown by hand (VTTER-266, VTTER-301)](decisions/2026-12-22-dice-thrown-by-hand.md) | Any member may throw dice freely; it is logged and changes nothing. A fling changes how dice tumble, never what they show: the API rolls. |

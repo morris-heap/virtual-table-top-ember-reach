@@ -37,7 +37,7 @@ function newFight(gmStyle = 'storyteller'): Fight {
 const live = (patch: Partial<LiveView>): LiveView => ({
   rev: 1, gameSet: 'emberreach', table: { dread: { white: 1, red: 0, blue: 0 } }, canSetTable: false, stage: { map: false, rev: 0 }, characters: [], lastChange: null, ...patch,
 })
-const table = (view: LiveView, change = vi.fn(async () => true)): Live => ({ live: view, error: null, connected: true, busy: false, logTick: 0, change, end: vi.fn(async () => null) })
+const table = (view: LiveView, change = vi.fn(async () => true)): Live => ({ live: view, error: null, connected: true, busy: false, logTick: 0, change, end: vi.fn(async () => null), step: vi.fn(async () => true) })
 
 afterEach(cleanup)
 

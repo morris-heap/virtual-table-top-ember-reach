@@ -1,5 +1,5 @@
 // DynamoDB storage for the live shared table (VTTER-87, docs/adr/0017-live-shared-table.md). Same table as everything else:
-//   (gmId,           live#<gameId>)   the Game's live state: kind 'live', `rev`, `runId` (VTTER-229), `dread`, `stage` (sceneId, mapId: VTTER-222; slides: VTTER-223), `places` (tokens by map id: VTTER-112),
+//   (gmId,           live#<gameId>)   the Game's live state: kind 'live', `rev`, `runId` (VTTER-229), `play` (VTTER-230), `throws` (VTTER-266), `dread`, `stage` (sceneId, mapId: VTTER-222; slides: VTTER-223), `places` (tokens by map id: VTTER-112),
 //                                     `heroes` (a map by character id; the stored name stays, VTTER-253),
 //                                     `lastChange`, `updatedAt`. In the GM's partition, beside the Game (decision 2026-12-06).
 //   ('_ticket',      <32 hex>)        a single-use ticket to open the socket: kind 'ticket', `memberId`, `gameId`,
@@ -14,6 +14,7 @@ import { randomBytes } from 'node:crypto'
 import { DeleteCommand, GetCommand, QueryCommand, UpdateCommand, type DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb'
 import type { LiveStore } from './handler.ts'
 import { LIVE, type LiveState } from './live.ts'
+import { playOf } from './play.ts'
 import { guard, isConditionFailure } from './store.ts'
 import { emptyPot } from './tokens.ts'
 
@@ -25,7 +26,7 @@ export const CONNECTION_LOOKUP_OWNER = '_conn'
 const ttlFrom = (nowMs: number, seconds: number) => Math.floor(nowMs / 1000) + seconds
 
 /** The live item's own attributes, apart from the table's values. */
-const ITEM_FIELDS = ['ownerId', 'id', 'kind', 'rev', 'runId', 'stage', 'pot', 'places', 'heroes', 'lastChange', 'updatedAt', 'table', 'fight']
+const ITEM_FIELDS = ['ownerId', 'id', 'kind', 'rev', 'runId', 'stage', 'pot', 'places', 'heroes', 'lastChange', 'updatedAt', 'table', 'fight', 'throws', 'play']
 
 export class DynamoLiveStore implements LiveStore {
   constructor(private db: DynamoDBDocumentClient, private table: string) {}
@@ -56,6 +57,8 @@ export class DynamoLiveStore implements LiveStore {
       characters: (it.heroes ?? {}) as LiveState['characters'],
       // The fight under way (VTTER-36), stored as the engine keeps it.
       ...(it.fight ? { fight: it.fight as NonNullable<LiveState['fight']> } : {}),
+      ...(it.throws ? { throws: it.throws as NonNullable<LiveState['throws']> } : {}),
+      ...(it.play ? { play: it.play as NonNullable<LiveState['play']> } : {}),
       lastChange: (it.lastChange ?? null) as LiveState['lastChange'],
       updatedAt: String(it.updatedAt ?? ''),
     }
@@ -72,16 +75,16 @@ export class DynamoLiveStore implements LiveStore {
         TableName: this.table,
         Key: { ownerId: gmId, id: LIVE_PREFIX + gameId },
         // A fight is written whole with the rest, or removed once it ends (VTTER-36).
-        UpdateExpression: 'SET #kind = :k, #rev = :rev, #run = :run, #table = :table, #stage = :stage, #pot = :pot, #places = :places, #heroes = :heroes, #last = :last, #upd = :upd'
+        UpdateExpression: 'SET #kind = :k, #rev = :rev, #run = :run, #table = :table, #stage = :stage, #pot = :pot, #places = :places, #heroes = :heroes, #last = :last, #upd = :upd, #throws = :throws, #play = :play'
           + (state.fight ? ', #fight = :fight' : ' REMOVE #fight'),
         ConditionExpression: first ? 'attribute_not_exists(#id)' : '#rev = :prev',
         ExpressionAttributeNames: {
-          '#kind': 'kind', '#rev': 'rev', '#run': 'runId', '#table': 'table', '#stage': 'stage', '#pot': 'pot', '#places': 'places', '#heroes': 'heroes', '#last': 'lastChange', '#upd': 'updatedAt', '#fight': 'fight',
+          '#kind': 'kind', '#rev': 'rev', '#run': 'runId', '#table': 'table', '#stage': 'stage', '#pot': 'pot', '#places': 'places', '#heroes': 'heroes', '#last': 'lastChange', '#upd': 'updatedAt', '#fight': 'fight', '#throws': 'throws', '#play': 'play',
           ...(first ? { '#id': 'id' } : {}),
         },
         ExpressionAttributeValues: {
           ':k': 'live', ':rev': state.rev, ':run': state.runId, ':table': state.table, ':stage': { sceneId: state.stage.sceneId, mapId: state.stage.mapId, rev: state.stage.rev, ...(state.stage.npcs?.length ? { npcs: state.stage.npcs } : {}), ...(state.stage.slides ? { slides: state.stage.slides } : {}) }, ':pot': state.pot ?? emptyPot(), ':places': state.places ?? {}, ':heroes': state.characters,
-          ':last': state.lastChange, ':upd': state.updatedAt, ...(state.fight ? { ':fight': state.fight } : {}), ...(first ? {} : { ':prev': state.rev - 1 }),
+          ':last': state.lastChange, ':upd': state.updatedAt, ':throws': state.throws ?? [], ':play': playOf(state), ...(state.fight ? { ':fight': state.fight } : {}), ...(first ? {} : { ':prev': state.rev - 1 }),
         },
       })))
       return true

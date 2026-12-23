@@ -3,7 +3,7 @@
 // across partitions. Get, BatchGet, Query, Update and Delete are used, which the Lambda role already grants.
 import { DeleteCommand, GetCommand, QueryCommand, UpdateCommand, type DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb'
 import type { SagaStore } from './handler.ts'
-import { sagaSummary, type OwnAdventure, type SagaDraft, type SagaRecord, type SagaSummary } from './saga.ts'
+import { sagaSummary, type OwnAdventure, type SagaDraft, type SagaOrder, type SagaRecord, type SagaSummary } from './saga.ts'
 import { ADVENTURE_PREFIX, ADVENTURE_SUMMARY_FIELDS, batchGetConsistent, guard, setExpression } from './store.ts'
 
 const SAGA_PREFIX = 'saga#'
@@ -20,8 +20,13 @@ export class DynamoSagaStore implements SagaStore {
   constructor(private db: DynamoDBDocumentClient, private table: string) {}
 
   async list(ownerId: string): Promise<SagaSummary[]> {
+    return (await this.read(ownerId)).map(r => sagaSummary({ ...r, id: r.id.slice(SAGA_PREFIX.length) }))
+  }
+
+  /** The author's Sagas, newest first, with the summary's fields only and their stored ids. */
+  private async read(ownerId: string) {
     const p = projection(SUMMARY_FIELDS)
-    const items: SagaSummary[] = []
+    const items: Pick<SagaRecord, (typeof SUMMARY_FIELDS)[number]>[] = []
     let start: Record<string, unknown> | undefined
     do {
       const page = await guard(() => this.db.send(new QueryCommand({
@@ -32,10 +37,15 @@ export class DynamoSagaStore implements SagaStore {
         ExpressionAttributeNames: p.names,
         ExclusiveStartKey: start,
       })))
-      for (const it of (page.Items ?? []) as SagaRecord[]) items.push(sagaSummary({ ...it, id: it.id.slice(SAGA_PREFIX.length) }))
+      items.push(...(page.Items ?? []) as SagaRecord[])
       start = page.LastEvaluatedKey
     } while (start)
     return items.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+  }
+
+  /** Every Saga of this author with its adventure references, for what comes next in a Game (VTTER-230). */
+  async orders(ownerId: string): Promise<SagaOrder[]> {
+    return (await this.read(ownerId)).map(r => ({ title: r.title, gameSet: r.gameSet, adventures: r.adventures ?? [] }))
   }
 
   async get(ownerId: string, id: string): Promise<SagaRecord | null> {

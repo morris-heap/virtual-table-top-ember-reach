@@ -19,7 +19,7 @@ const { default: CastFace } = await import('./CastFace.tsx')
 afterEach(() => { cleanup(); vi.clearAllMocks() })
 
 const live = (patch: Partial<LiveView> = {}): LiveView => ({ rev: 1, gameSet: 'emberreach', table: {}, canSetTable: false, stage: { map: false, rev: 0 }, characters: [], lastChange: null, ...patch })
-const table = (view: LiveView): LiveTable => ({ live: view, error: null, connected: true, busy: false, logTick: 0, change: vi.fn(async () => true), end: vi.fn(async () => null) })
+const table = (view: LiveView): LiveTable => ({ live: view, error: null, connected: true, busy: false, logTick: 0, change: vi.fn(async () => true), end: vi.fn(async () => null), step: vi.fn(async () => true) })
 const Table = ({ t }: { t: LiveTable }) => <ScenePeople table={t} portraits={usePortraits('g1', t.live)} />
 
 describe('the people in the scene', () => {

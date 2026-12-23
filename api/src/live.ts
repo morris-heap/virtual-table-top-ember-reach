@@ -14,6 +14,7 @@ import {
   apartCount, checkValue, clampValue, DEFAULT_GAMESET, liveDefinition, maxOf, parseValue, startValue, storedValue,
   type LiveProp, type LiveValue,
 } from './live-props.ts'
+import type { Play } from './play.ts'
 import { sheetMaxima, type Maxima } from './sheet-maxima.ts'
 import { BET_RESULTS, GAMBLE_RESULTS, potFromNumber, tokensDefinition, type Counts, type Pot, type TokenAction } from './tokens.ts'
 import { fail, int, obj, type CharacterSheet } from './sheet.ts'
@@ -34,6 +35,11 @@ export interface CharacterLive {
    */
   memberId?: string
   start?: Record<string, LiveValue>
+  /**
+   * The change number it came in after, for a character that joined a table already in play. It keeps a second stay in the
+   * same adventure, after leaving, from being taken for the write-back already made (VTTER-230). Internal, like the others.
+   */
+  entered?: number
 }
 
 /** Who made the latest change and what it was, for the table log to pick up (VTTER-88). Player IDs only. */
@@ -78,6 +84,8 @@ export interface LiveState {
    * repeated one changes nothing. Ending the adventure starts a new run. '' on items stored before it, until the next change.
    */
   runId: string
+  /** Where the Game is in its adventure, and those it has played (VTTER-230). Absent on items stored before: read it with `playOf`. */
+  play?: Play
   /** The table's own values (the GameSet's table properties), set by the GM. */
   table: Record<string, LiveValue>
   stage: Stage
@@ -132,7 +140,7 @@ export function normalizeCharacter(h: CharacterLive, memberId?: string, gameSet:
   const source = (h.values ?? flat) as Record<string, unknown>
   const values: Record<string, LiveValue> = {}
   for (const p of liveDefinition(gameSet).character) values[p.id] = storedValue(p, source[p.id])
-  return { values, memberId: h.memberId ?? memberId, start: h.start ?? startOf(values, gameSet) }
+  return { values, memberId: h.memberId ?? memberId, start: h.start ?? startOf(values, gameSet), ...(h.entered ? { entered: h.entered } : {}) }
 }
 
 /** The owner raised a level or swapped gear mid-Game: a new maximum applies at once, and values above it drop to it. */
@@ -294,7 +302,8 @@ function parseTokenAction(t: Record<string, unknown>, gameSet: string): TokenAct
   const one = <T extends string>(v: unknown, list: readonly T[], field: string) =>
     (list.includes(v as T) ? v : fail(`${field} must be one of: ${list.join(', ')}`)) as T
   switch (t.action) {
-    case 'session': case 'loot': return { action: t.action }
+    // A session starts with the adventure or a resume (VTTER-230), never by itself, or it could draw twice.
+    case 'loot': return { action: t.action }
     case 'award': return { action: t.action, ...(t.characterId === undefined || t.characterId === null ? {} : { characterId: uuid(t.characterId) }) }
     case 'potGain': return { action: t.action, colour: word(t.colour, 'tokens.colour') }
     case 'potSpend': return { action: t.action, id: word(t.id, 'tokens.id') }

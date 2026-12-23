@@ -84,8 +84,8 @@
       - text: Bring a character to this Game
       - combobox "Bring a character to this Game Only you can change this. The rest of the table sees it read-only.":
         - option "No character"
-        - option "Vesh Quickcinder — level 1 Wildkin Reachblade"
         - option "Bram Ashguard — level 1 Stoneborn Anchor" [selected]
+        - option "Vesh Quickcinder — level 1 Wildkin Reachblade"
       - text: Only you can change this. The rest of the table sees it read-only.
   - group "Panels":
     - button "Chat" [expanded]
@@ -97,7 +97,10 @@
       - log:
         - list:
           - listitem:
-            - paragraph: The stage changed
+            - paragraph: The adventure started
+            - time: Jan 15, 6:00 PM
+          - listitem:
+            - paragraph: "Session 1 started. The GM draws: 1 white. Bram Ashguard drew 3 white"
             - time: Jan 15, 6:00 PM
           - listitem:
             - text: You
@@ -110,7 +113,43 @@
             - paragraph: Round 1
             - time: Jan 15, 6:00 PM
           - listitem:
-            - paragraph: "Bram Ashguard rolls 19: 20 · A hand draws 3"
+            - paragraph: "Bram Ashguard rolls 4: 5 · A hand draws 1"
+            - time: Jan 15, 6:00 PM
+          - listitem:
+            - paragraph: A hand draws 1
+            - time: Jan 15, 6:00 PM
+          - listitem:
+            - paragraph: A hand draws 1
+            - time: Jan 15, 6:00 PM
+          - listitem:
+            - paragraph: The fight ended
+            - time: Jan 15, 6:00 PM
+          - listitem:
+            - paragraph: A fight starts
+            - time: Jan 15, 6:00 PM
+          - listitem:
+            - paragraph: Round 1
+            - time: Jan 15, 6:00 PM
+          - listitem:
+            - paragraph: "Bram Ashguard rolls 3: 4 · A hand draws 1"
+            - time: Jan 15, 6:00 PM
+          - listitem:
+            - paragraph: A hand draws 1
+            - time: Jan 15, 6:00 PM
+          - listitem:
+            - paragraph: A hand draws 1
+            - time: Jan 15, 6:00 PM
+          - listitem:
+            - paragraph: The fight ended
+            - time: Jan 15, 6:00 PM
+          - listitem:
+            - paragraph: A fight starts
+            - time: Jan 15, 6:00 PM
+          - listitem:
+            - paragraph: Round 1
+            - time: Jan 15, 6:00 PM
+          - listitem:
+            - paragraph: "Bram Ashguard rolls 16: 17 · A hand draws 3"
             - time: Jan 15, 6:00 PM
           - listitem:
             - paragraph: A hand draws 1
@@ -170,9 +209,9 @@
   - group "Your hand":
     - list "Your cards":
       - listitem:
-        - button "Ace of Clubs, ready to play"
+        - button "7 of Hearts, ready to play"
       - listitem:
-        - button "2 of Diamonds"
+        - button "3 of Hearts"
   - group "Your moves"
   - group "Bram Ashguard's attacks":
     - text: In hand

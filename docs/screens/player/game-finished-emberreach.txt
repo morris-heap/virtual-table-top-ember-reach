@@ -1,0 +1,71 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+    - text: Emberreach
+  - navigation "Main":
+    - link "Home":
+      - /url: /
+    - link "Characters":
+      - /url: /characters
+    - link "Adventures":
+      - /url: /adventures
+    - link "Friends":
+      - /url: /friends
+  - heading "All done (Emberreach)" [level=1]
+  - link "Game settings":
+    - /url: /games/00000000-0000-4000-8000-000000000014/settings
+  - button "Robin Hart"
+  - region "Adventure progress":
+    - status: The first adventure is finished. The Game Master chooses what comes next.
+  - region "Stage":
+    - paragraph: Nothing is on the stage.
+  - group "Sheet":
+    - list "Your live values":
+      - listitem:
+        - text: Bram Ashguard Grit 21 / 21 Ember 4 / 4 Wounds 0 / 4 Death roll failures 0
+        - checkbox "Down" [disabled]
+        - text: Down
+        - checkbox "Stable" [disabled]
+        - text: Stable Supply die D8
+        - checkbox "Oath spent" [disabled]
+        - text: Oath spent Oathbreaks 0 Left play No No conditions
+    - region "Your character":
+      - heading "Your character" [level=2]
+      - text: Bring a character to this Game
+      - combobox "Bring a character to this Game Only you can change this. The rest of the table sees it read-only.":
+        - option "No character"
+        - option "Bram Ashguard — level 1 Stoneborn Anchor" [selected]
+        - option "Vesh Quickcinder — level 1 Wildkin Reachblade"
+      - text: Only you can change this. The rest of the table sees it read-only.
+  - group "Panels":
+    - button "Chat" [expanded]
+    - button "Dice"
+    - button "Table"
+  - group "Chat":
+    - region "Table log":
+      - heading "Table log" [level=2]
+      - log:
+        - list:
+          - listitem:
+            - paragraph: The adventure started
+            - time: Jan 15, 6:00 PM
+          - listitem:
+            - paragraph: "Session 1 started. The GM draws: 1 white. Bram Ashguard drew 2 white, 1 blue"
+            - time: Jan 15, 6:00 PM
+          - listitem:
+            - paragraph: The adventure ended
+            - time: Jan 15, 6:00 PM
+      - textbox "Message to the table":
+        - /placeholder: Message the table
+      - button "Send" [disabled]
+  - group "Your chips":
+    - text: Chips 3 / 6 · 5 Heat
+    - 'button "White: 2" [disabled]'
+    - 'button "Red: 0" [disabled]'
+    - 'button "Blue: 1" [disabled]'
+    - 'button "Mythic: 0" [disabled]'
+  - group "Dread":
+    - text: Dread
+    - 'button "White: 0" [disabled]'
+    - 'button "Red: 0" [disabled]'
+    - 'button "Blue: 0" [disabled]'

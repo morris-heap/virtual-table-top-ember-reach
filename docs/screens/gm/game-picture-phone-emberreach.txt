@@ -22,4 +22,4 @@
     - button "Chat"
     - button "Dice"
     - button "Table"
-  - 'button "Dread: none"'
+  - 'button "Dread: 1 white"'

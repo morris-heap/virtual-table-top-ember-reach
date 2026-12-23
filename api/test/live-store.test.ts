@@ -44,6 +44,16 @@ describe('DynamoLiveStore', () => {
     expect(Object.values(input.ExpressionAttributeNames!)).not.toContain('characters')
   })
 
+  it('keeps the free throws and where the adventure is, both ways (VTTER-266, VTTER-230)', async () => {
+    const throws = [{ n: 1, by: ANA }] as unknown as NonNullable<LiveState['throws']>
+    const play = { status: 'paused' as const, session: 2, startedAt: 't', played: [] }
+    ddb.on(UpdateCommand).resolves({})
+    await live.save(GM, G1, { ...state(4), throws, play })
+    expect(ddb.commandCalls(UpdateCommand)[0].args[0].input.ExpressionAttributeValues).toMatchObject({ ':throws': throws, ':play': play })
+    ddb.on(GetCommand).resolves({ Item: { ownerId: GM, id: `${LIVE_PREFIX}${G1}`, kind: 'live', rev: 4, table: {}, heroes: {}, throws, play, updatedAt: 't' } })
+    expect(await live.get(GM, G1)).toMatchObject({ throws, play })
+  })
+
   it('writes the first change only if no state exists yet', async () => {
     ddb.on(UpdateCommand).resolves({})
     expect(await live.save(GM, G1, state(1))).toBe(true)

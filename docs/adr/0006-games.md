@@ -87,12 +87,15 @@ Choosing a hero was added by VTTER-77 (below). Playing the scenes themselves com
 - *Update 2026-11-29 ([ADR 0014](0014-gamesets-and-property-tables.md)), not built:* a Game will name its GameSet and be
   played from an Adventure or a Scenario, and owning a Game (Host) will be separate from the optional GM role.
 
-- *Update 2026-12-15 ([decision](../decisions/2026-12-15-game-moves-on.md), VTTER-230), not built:* **a Game moves on
+- *Update 2026-12-15 ([decision](../decisions/2026-12-15-game-moves-on.md), VTTER-230):* **a Game moves on
   to the next adventure.** It still plays one adventure at a time, so the Game item's `{source, id}` becomes the
   *current* adventure, and a history of played adventures (with start and end times) is kept with the Game. When the GM
   ends an adventure (after the write-back above), they can pick the next one; members, their heroes, settings and the
   table log carry over, and the adventure state and each hero's live state start fresh. Only the GM moves a Game on, and
-  a solo Game only to a built-in adventure. The item layout comes with VTTER-230.
+  a solo Game only to a built-in adventure. *Built 2026-12-22 ([ADR 0017](0017-live-shared-table.md), VTTER-230):* the
+  Game item still holds the one current adventure. The history is on the `live#<gameId>` item (`play.played`: title, start and
+  end, the newest 50), because it changes in the same numbered write that ends an adventure. Once an adventure has started,
+  `PUT /games/:uuid` can't change it (409): `POST /games/:uuid/live/next` does, after the end.
 
 - *Update 2026-12-22 (VTTER-220):* **a Game has `settings`**, the GM's picks from what its GameSet offers (`gameSettings`), such as
   Emberreach's GM style. They are saved with the Game and sent to every member. A Game stored before a setting existed, one

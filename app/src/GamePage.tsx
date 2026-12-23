@@ -11,6 +11,7 @@ import { inPlay } from './engine/leftPlay.ts'
 import type { Game, GameDraft, GameMember, CharacterSummary } from './api/types.ts'
 import type { Auth } from './auth/useAuth.ts'
 import { levelRange, normaliseScene, rulesOf, sceneLabel, stageImageIds, stageMapOf } from './engine/adventure.ts'
+import { AdventureProgress, PlayBar } from './AdventurePlay.tsx'
 import SceneBody from './SceneBody.tsx'
 import { settingValues } from '../../api/src/game-settings.ts'
 import { invitable, personName } from './engine/friends.ts'
@@ -167,6 +168,9 @@ export function PlayView({ game, table, maps, onChange }: {
   const [unread, setUnread] = useState(false)
   const portraits = usePortraits(game.id, table.live)
   const fight = table.live?.fight
+  // Between sessions the fight stays as it was left, and nobody plays on in it (VTTER-230).
+  const status = table.live?.play?.status ?? 'running'
+  const held: Live = status === 'running' ? table : { ...table, busy: true }
   const has = bottomOf(game, table.live)
   const own = game.members.find(m => m.mine)?.character?.id
   const mapName = (mapId: string) => maps?.find(m => m.id === mapId)?.name
@@ -174,7 +178,7 @@ export function PlayView({ game, table, maps, onChange }: {
   const [byHand, setByHand] = useHandThrows()
   // Dice from the tray to throw freely. Each time they are picked up is a throw of its own.
   const [picked, setPicked] = useState<{ dice: Picked; n: number } | null>(null)
-  const w = fight?.waiting
+  const w = status === 'running' ? fight?.waiting : undefined
   const hand: DiceInHand | null = picked
     ? {
       key: `free ${picked.n}`, free: true, label: 'Your dice.',
@@ -195,7 +199,7 @@ export function PlayView({ game, table, maps, onChange }: {
       : null
   return (
     <TableScreen
-      top={fight && <FightBar view={fight} />}
+      top={status !== 'running' || fight ? <><PlayBar game={game} table={table} />{fight && <FightBar view={fight} />}</> : undefined}
       stage={<Stage game={game} table={table} maps={maps} diceMotion={diceMotion} hand={hand} portraits={portraits} />}
       clearStage={hand?.key}
       unread={unread}
@@ -213,10 +217,11 @@ export function PlayView({ game, table, maps, onChange }: {
           <>
             <GameSettingLines game={game} />
             <ScenePeople table={table} portraits={portraits} />
-            <FightTracker table={table} isGm={isGm} portraits={portraits} />
+            {(fight || status === 'running') && <FightTracker table={held} isGm={isGm} portraits={portraits} />}
             <LiveTable game={game} table={table} others />
             <section className="panel" aria-labelledby="adv-title">
               <h2 id="adv-title">Adventure</h2>
+              <AdventureProgress game={game} table={table} />
               <AdventureBlock game={game} table={table} mapName={mapName} />
               <p className="muted">Playing the scenes, with Tests, turns and your character, comes in a later release.</p>
             </section>
@@ -227,8 +232,8 @@ export function PlayView({ game, table, maps, onChange }: {
         summary: <HandPeek view={fight ?? null} own={own}>{has.tokens && <TokenPeek game={game} table={table} />}{has.pot && <PotPeek table={table} />}</HandPeek>,
         content: (
           <>
-            <Hand view={fight ?? null} table={table} own={own}>{has.tokens && <TokenStacks game={game} table={table} />}{has.pot && <PotStack game={game} table={table} />}</Hand>
-            {fight && <FightMoves view={fight} table={table} byHand={byHand && diceMotion} />}
+            <Hand view={fight ?? null} table={held} own={own}>{has.tokens && <TokenStacks game={game} table={table} />}{has.pot && <PotStack game={game} table={table} />}</Hand>
+            {fight && <FightMoves view={fight} table={held} byHand={byHand && diceMotion} />}
           </>
         ),
       } : undefined}

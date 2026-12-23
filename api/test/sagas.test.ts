@@ -75,6 +75,7 @@ class MemorySagas implements SagaStore {
       adventureCount: r.adventures.length, updatedAt: r.updatedAt,
     }))
   }
+  async orders(owner: string) { return [...this.rows.values()].filter(r => r.ownerId === owner) }
   async get(owner: string, id: string) { return this.rows.get(`${owner}/${id}`) ?? null }
   async save(owner: string, id: string, d: SagaDraft) {
     const had = this.rows.get(`${owner}/${id}`)

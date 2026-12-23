@@ -331,6 +331,8 @@ export interface LiveCharacter {
 /** A Game's live state as one member sees it (`GET /games/:id/live`, ADR 0017). `rev` numbers every change. */
 export interface LiveView {
   rev: number
+  /** Where the Game is in its adventure, and those it has played (VTTER-230). Absent from an API older than this. */
+  play?: ReturnType<typeof import('../../../api/src/play.ts').playView>
   /** The GameSet whose live properties `table` and each character's `state` hold. */
   gameSet: string
   /** The table's own values (the GameSet's table properties). Only the GM sets them. */
@@ -390,6 +392,9 @@ export interface WriteBackRow {
 
 /** `POST /games/:id/live/end`: what was written back, and the table's fresh state. */
 export interface EndResult { characters: WriteBackRow[]; live: LiveView }
+
+/** The GM's steps through an adventure that answer with the table (VTTER-230). Its end answers with what was written back. */
+export type TableStep = Exclude<import('../../../api/src/play.ts').PlayStep, 'end'>
 
 /** A direct change: the GM sets table values, or a character's owner (or the GM) sets some of its values. */
 export type LiveChange =

@@ -37,7 +37,7 @@ const game = {
     { playerId: 'EMBER-BBBBB', displayName: 'Ben', role: 'player', mine: false, character: { id: BEN_CHARACTER, name: 'Bryn', level: 1, ancestry: 'Human', calling: 'Anchor' } },
   ],
 } as unknown as Game
-const table = (live: LiveView, change = vi.fn(async () => true)): Live => ({ live, error: null, connected: true, busy: false, logTick: 0, change, end: vi.fn(async () => null) })
+const table = (live: LiveView, change = vi.fn(async () => true)): Live => ({ live, error: null, connected: true, busy: false, logTick: 0, change, end: vi.fn(async () => null), step: vi.fn(async () => true) })
 
 afterEach(cleanup)
 
@@ -131,14 +131,14 @@ describe('token actions (VTTER-217)', () => {
     expect(change).not.toHaveBeenCalled()
   })
 
-  it('gives the GM the chips, with the session, the gambles and the loot', () => {
+  it('gives the GM the chips, with the gambles and the loot', () => {
     const change = vi.fn(async () => true)
     render(<PotStack game={game} table={table(gmView(), change)} />)
     click('White: 2')
     click('Raise Dread white')
     expect(change).toHaveBeenLastCalledWith({ table: { dread: pile(3, 1) } })
-    click('Start a session')
-    expect(change).toHaveBeenLastCalledWith({ tokens: { action: 'session' } })
+    // A session starts with the adventure or a resume, never from here (VTTER-230).
+    expect(screen.queryByRole('button', { name: 'Start a session' })).toBeNull()
     const gamble = rules.gamble!
     choose(/target/, ANA_CHARACTER)
     choose(gamble.label, 'red')
@@ -475,22 +475,5 @@ describe('LiveTable: conditions, the Oath and the end of the adventure (VTTER-22
     expect(screen.getByLabelText('Bryn Conditions').textContent).toContain('Prone')
     expect(screen.queryByRole('button', { name: 'Raise Bryn Oathbreaks' })).toBeNull()
     expect(screen.queryByLabelText('Bryn Left play')).toBeNull()
-  })
-
-  it('gives only the GM the end of the adventure, which asks first and then shows what was written back', async () => {
-    const { unmount } = render(<LiveTable game={game} table={table(view())} />)
-    expect(screen.queryByRole('button', { name: /End the adventure/ })).toBeNull()
-    unmount()
-
-    const gm = { ...table(view({ canSetTable: true })), end: vi.fn(async () => ({
-      characters: [{ characterId: ANA_CHARACTER, name: 'Ash', changes: [{ property: 'wounds', gained: 1 }, { property: 'supplyDie', steps: 1 }] }],
-      live: view({ canSetTable: true }),
-    })) }
-    render(<LiveTable game={game} table={gm} />)
-    fireEvent.click(screen.getByRole('button', { name: /End the adventure/ }))
-    expect(gm.end).not.toHaveBeenCalled()
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'End it and write back' })) })
-    expect(gm.end).toHaveBeenCalledTimes(1)
-    expect(screen.getByText('Ash: Wounds +1, Supply die 1 step lower')).toBeTruthy()
   })
 })

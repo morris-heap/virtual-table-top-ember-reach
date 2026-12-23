@@ -67,6 +67,12 @@ export function screens(ids) {
     add('mythos', 'mythos', s.mythos, `/mythos/${s.mythos}`, ['gm'])
     add('mythos-shared', 'friendMythos', s.mythos, `${shared}/mythos/${s.mythos}`, ['player'])
     add('game', 'game', s.game, `/games/${s.game}`, BOTH)
+    // Starting the adventure, between two sessions, and once it is over (VTTER-230).
+    add('game-start', 'game', s.game, `/games/${s.game}`, ['gm'], { click: ['Start adventure…'] })
+    add('game-paused', 'game', s.paused, `/games/${s.paused}`, BOTH, { click: ['Table'] })
+    add('game-paused-phone', 'game', s.paused, `/games/${s.paused}`, BOTH, { view: PHONE })
+    add('game-finished', 'game', s.finished, `/games/${s.finished}`, BOTH)
+    add('game-next', 'game', s.finished, `/games/${s.finished}`, ['gm'], { click: ['Choose the next adventure…'] })
     add('game-in-play', 'game', s.play, `/games/${s.play}`, BOTH)
     add('game-in-play-table', 'game', s.play, `/games/${s.play}`, BOTH, { click: ['Table'] })
     add('game-in-play-by-hand', 'game', s.play, `/games/${s.play}`, ['gm'], { click: ['Table', BY_HAND] })

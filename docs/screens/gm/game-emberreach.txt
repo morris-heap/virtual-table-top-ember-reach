@@ -17,6 +17,9 @@
   - link "Game settings":
     - /url: /games/00000000-0000-4000-8000-000000000008/settings
   - button "Morgan Vale"
+  - region "Adventure progress":
+    - status: The adventure hasn't started.
+    - button "Start adventure…"
   - region "Stage":
     - combobox "On the stage":
       - option "Nothing" [selected]
@@ -43,8 +46,8 @@
       - textbox "Message to the table":
         - /placeholder: Message the table
       - button "Send" [disabled]
-  - group "Your Dread":
+  - group "Dread":
     - text: Dread
-    - 'button "White: 0"'
-    - 'button "Red: 0"'
-    - 'button "Blue: 0"'
+    - 'button "White: 0" [disabled]'
+    - 'button "Red: 0" [disabled]'
+    - 'button "Blue: 0" [disabled]'

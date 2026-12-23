@@ -5,7 +5,7 @@
 // Without a socket (the local dev server, or while reconnecting) the page re-reads every heartbeat, so it still catches up.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ApiError, gamesApi } from './api/client.ts'
-import type { EndResult, LiveChange, LiveView } from './api/types.ts'
+import type { AdventureRef, EndResult, LiveChange, LiveView, TableStep } from './api/types.ts'
 import { HEARTBEAT_MS } from './engine/presence.ts'
 import { PING_MS, reconnectDelay, socketAction, socketAddress, withChanges } from './engine/live.ts'
 
@@ -22,6 +22,8 @@ export interface LiveTable {
   change(change: LiveChange): Promise<boolean>
   /** GM only: end the adventure and write each character back (VTTER-229). Null when it was refused; `error` says why. */
   end(): Promise<EndResult | null>
+  /** GM only: start the adventure, end or start a session, or choose the next adventure (VTTER-230). Says whether the API took it. */
+  step(step: TableStep, adventure?: AdventureRef): Promise<boolean>
 }
 
 /** Throws of dice go again when someone else changed the table first: they name no value that could be out of date. */
@@ -194,25 +196,40 @@ export function useLiveTable(gameId: string, onRoster: () => void): LiveTable {
     return sending.current.then(() => !refused.current.has(c))
   }, [render, send])
 
-  const end = useCallback(async () => {
-    // Wait for this page's own changes first, so the end is sent from the number they came back with.
+  /** A step of the adventure, sent from the newest number. Null when it was refused. */
+  const take = useCallback(async <T,>(ask: (rev: number) => Promise<T>, viewOf: (answer: T) => LiveView, retry: string): Promise<T | null> => {
+    // Wait for this page's own changes first, so it is sent from the number they came back with.
     if (sending.current) await sending.current
     if (rev.current === null) return null
+    setBusy(true)
     try {
-      const result = await gamesApi.endAdventure(gameId, rev.current)
-      show(result.live)
+      const answer = await ask(rev.current)
+      show(viewOf(answer))
       setError(null)
-      return result
+      // It is in the log by now: read it without waiting to be told, which needs the socket.
+      setLogTick(n => n + 1)
+      return answer
     } catch (e) {
       if (e instanceof ApiError && e.status === 409) {
         await refresh()
-        setError('Someone changed the table at the same moment. Here it is now; end the adventure again if you still mean to.')
+        setError(`Someone changed the table at the same moment. Here it is now; ${retry} if you still mean to.`)
       } else {
         setError((e as Error).message)
       }
       return null
+    } finally {
+      setBusy(false)
     }
-  }, [gameId, refresh, show])
+  }, [refresh, show])
 
-  return { live, error, connected, busy, logTick, change, end }
+  const end = useCallback(() => take(n => gamesApi.endAdventure(gameId, n), r => r.live, 'end the adventure again'), [gameId, take])
+
+  const step = useCallback(async (which: TableStep, adventure?: AdventureRef) => {
+    const took = await take(n => gamesApi.play(gameId, which, n, adventure), v => v, 'try again')
+    // The Game names its adventure, so it is read again with it.
+    if (took && which === 'next') roster.current()
+    return took !== null
+  }, [gameId, take])
+
+  return { live, error, connected, busy, logTick, change, end, step }
 }

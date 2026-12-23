@@ -213,6 +213,8 @@ export interface TokenOutcome {
   what: string
   /** The character it was about, for the log line. */
   characterId?: string
+  /** What the pot drew as the session started, if it did. */
+  drew?: string
 }
 
 /** A refusal: the API answers 400 with the message. */
@@ -257,14 +259,14 @@ export function applyTokens(def: TokensDef, req: TokenAction, t: TokenTable, rng
         const drawn = drawFrom(def, bag(), Math.ceil(counted / draw.per), rng)
         pot = addCounts(pot, drawn)
         use('draw')
-        drew = `. ${draw.label}: ${list(drawn) || 'none left'}`
+        drew = `${draw.label}: ${list(drawn) || 'none left'}`
       }
       for (const id of t.atTable) {
         const n = Math.min(def.sessionDraw, Math.max(0, room(id)))
         held[id] = addCounts(held[id], drawFrom(def, bag(), n, rng))
       }
       if (typeof pot === 'number') pot = t.potStart
-      return done(`${def.session.label}${drew}`)
+      return { ...done(`${def.session.label}${drew && `. ${drew}`}`), ...(drew ? { drew } : {}) }
     }
     case 'gain': {
       const g = def.gain.find(x => x.colour === req.colour) ?? no('No such gain')

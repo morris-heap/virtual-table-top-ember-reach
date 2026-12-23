@@ -11,7 +11,7 @@ import { isMessageId, parseMessage, toMessageView, type ChatMessageRecord } from
 import { KEPT_THROWS, throwDice, throwLine, throwsView } from './free-throws.ts'
 import { FRIEND_LIMITS, toFriendLists, type FriendEdge, type FriendIdentity, type FriendPresence } from './friend.ts'
 import { parseSettings, settingNumbers, settingValues } from './game-settings.ts'
-import { gameSetOfGame, parseGame, type GameDraft, type GameRecord } from './game.ts'
+import { gameSetOfGame, parseAdventureRef, parseGame, type GameDraft, type GameRecord } from './game.ts'
 import {
   apartElsewhere, applyCharacterSet, applyTableSet, clampToSheet, describeChange, emptyStage, emptyState, LIVE, maximaOf, normalizeCharacter,
   normalizeTable, parseLiveChange, playerCount, potAsTokens, startingState, startingTable, type CharacterLive, type LiveChangeRequest, type LiveNudge, type LiveState, type Stage,
@@ -21,14 +21,15 @@ import { fightFollowsTable, FightError, fightFoes, fightSetupView, fightViewFor,
 import { allPieces, applyPieceChange, NotYours, pieceRulesOf, piecesView } from './live-pieces.ts'
 import type { PieceMap } from '../../app/src/engine/pieces.ts'
 import { friendMythosView, mythosView, parseMythos, type MythosDraft, type MythosRecord, type MythosRef, type MythosSummary } from './mythos.ts'
+import { finished, isPlayStep, lockedReason, playOf, playView, stepProblem, type PlayStep } from './play.ts'
 import { MAPS_PER_USER, parseMap, playerViewOfMap, type MapDraft, type MapRecord, type MapSummary } from './map.ts'
 import { parsePortraitUpload, PORTRAIT, type PortraitStore } from './portrait.ts'
 import { onlineIds, type PresenceRecord } from './presence.ts'
 import { DISPLAY_NAME_MAX, isPlayerId, NAME_SEARCH, parseProfilePatch, type FoundPlayer, type ProfilePatch, type ProfileRecord } from './profile.ts'
 import { drawLine, gainLines, toLogView, type LogEntryType, type LogRecord } from './table-log.ts'
-import { friendSagaView, gameSetOfAdventure, parseSaga, sagaView, type OwnAdventure, type SagaDraft, type SagaRecord, type SagaSummary } from './saga.ts'
+import { afterInSagas, friendSagaView, gameSetOfAdventure, parseSaga, sagaView, type OwnAdventure, type SagaDraft, type SagaOrder, type SagaRecord, type SagaSummary } from './saga.ts'
 import { leftPlayOnSave } from './left-play.ts'
-import { applyTokens, bagLeft, checkPot, earnedTokens, emptyPot, GM_ACTIONS, ONCE, potHolds, tokensDefinition, type Counts } from './tokens.ts'
+import { applyTokens, bagLeft, checkPot, earnedTokens, emptyPot, GM_ACTIONS, ONCE, potHolds, tokensDefinition, type Counts, type TokenAction } from './tokens.ts'
 import { parseSheet, tableCharacter, ValidationError, type CharacterRecord, type CharacterSheet, type CharacterSummary } from './sheet.ts'
 import { applyWriteBack, isEmpty, writeBackKey, writeBackOf, type WriteBackChange, type WriteBackPatch } from './write-back.ts'
 
@@ -119,6 +120,8 @@ export interface AdventureStore {
  */
 export interface SagaStore {
   list(ownerId: string): Promise<SagaSummary[]>
+  /** Every Saga of this author with its adventure references (VTTER-230). */
+  orders(ownerId: string): Promise<SagaOrder[]>
   get(ownerId: string, id: string): Promise<SagaRecord | null>
   save(ownerId: string, id: string, draft: SagaDraft): Promise<SagaRecord>
   delete(ownerId: string, id: string): Promise<boolean>
@@ -685,12 +688,13 @@ function currentState(stored: LiveState | null, game: GameRecord, characters: Ta
   for (const [characterId, h] of Object.entries(base.characters)) states[characterId] = normalizeCharacter(h, undefined, gs)
   for (const h of characters) {
     const known = base.characters[h.characterId]
-    states[h.characterId] = clampToSheet(known ? normalizeCharacter(known, h.memberId, gs) : startingState(h.sheet, h.memberId, gs), maximaOf(h.sheet, gs), gs)
+    const entry = known ? normalizeCharacter(known, h.memberId, gs) : { ...startingState(h.sheet, h.memberId, gs), ...(base.rev ? { entered: base.rev } : {}) }
+    states[h.characterId] = clampToSheet(entry, maximaOf(h.sheet, gs), gs)
   }
   const { table, pot } = potAsTokens(base, normalizeTable(base, gs), gs)
   // A run id names this run of the adventure for the write-back (VTTER-229); an item stored before it gets one now.
   const state: LiveState = {
-    rev: base.rev, runId: base.runId || crypto.randomUUID(), table, stage: base.stage ?? emptyStage(),
+    rev: base.rev, runId: base.runId || crypto.randomUUID(), play: playOf(stored), table, stage: base.stage ?? emptyStage(),
     ...(pot ? { pot } : {}),
     ...(base.places ? { places: base.places } : {}),
     ...(base.fight ? { fight: base.fight } : {}),
@@ -782,7 +786,7 @@ async function writeBackCharacter(game: GameRecord, runId: string, characterId: 
   const delta = writeBackOf(h, gs)
   if (isEmpty(delta)) return null
   const out: { row?: WriteBackRow } = {}
-  const result = await deps.store.writeBack(h.memberId, characterId, writeBackKey(game.id, runId), record => {
+  const result = await deps.store.writeBack(h.memberId, characterId, writeBackKey(game.id, runId, h.entered), record => {
     const patch = applyWriteBack(record, delta, game.name, new Date().toISOString(), gs)
     out.row = { characterId, name: record.name, changes: patch.lastWriteBack.changes.map(c => ({ ...c })) }
     return patch
@@ -823,6 +827,9 @@ async function liveView(state: LiveState, game: GameRecord, characters: TableCha
   const gs = gameSetOfGame(game)
   const def = liveDefinition(gs)
   const settings = settingValues(game, gs)
+  const play = playOf(state)
+  /** Whether the table takes such a change now: between sessions a player's controls are put away (VTTER-230). */
+  const open = (kind: LiveChangeRequest['kind']) => lockedReason(play, kind, gm) === null
   // Only the properties the GameSet lists, each copied: never a spread of what is stored.
   const pick = (from: Record<string, unknown>, props: { id: string }[]) =>
     Object.fromEntries(props.map(p => [p.id, structuredClone(from[p.id])]))
@@ -847,7 +854,7 @@ async function liveView(state: LiveState, game: GameRecord, characters: TableCha
   // The NPCs in the scene that this member may see (VTTER-224). Only the GM's have the adventure's id and who is still hidden.
   const people = (await scenePeople(state, game, gm, deps)).map(p => ({ key: p.key, name: p.name, ...(gm ? { personId: p.personId, shown: p.shown } : {}) }))
   return {
-    ...(on ? { pieces: piecesView(on.pieces, gm, userId) } : {}),
+    ...(on ? { pieces: piecesView(on.pieces, gm, userId, open('move')) } : {}),
     people,
     fight,
     // Dice thrown freely, each built for this member: the GM's own reach nobody else until shown.
@@ -855,9 +862,11 @@ async function liveView(state: LiveState, game: GameRecord, characters: TableCha
     ...(fightSetup ? { fightSetup } : {}),
     ...(tokenView ? { tokens: tokenView } : {}),
     rev: state.rev,
+    // Where the adventure is, and those this Game has played (VTTER-230): the same for every member.
+    play: playView(play),
     gameSet: gs,
     table: pick(state.table, def.table),
-    canSetTable: gm,
+    canSetTable: gm && open('table'),
     // The GM sees which scene and map are up; a player only learns whether there is a map to open (VTTER-222), or an image
     // the GM has shown, never that one waits or how many slides there are (VTTER-223).
     stage: gm
@@ -865,7 +874,7 @@ async function liveView(state: LiveState, game: GameRecord, characters: TableCha
       : { map: state.stage.mapId !== null, rev: state.stage.rev, ...(slides?.shown ? { image: true } : {}) },
     characters: characters.map(h => ({
       characterId: h.characterId,
-      canEdit: gm || h.memberId === userId,
+      canEdit: (gm || h.memberId === userId) && open('character'),
       max: maximaOf(h.sheet, gs),
       // What the Game's settings add, such as a number only one GM style uses (VTTER-220).
       numbers: settingNumbers(settings, h.sheet, gs),
@@ -999,11 +1008,13 @@ async function stageImageRoute(req: Request, game: GameRecord, owner: string, de
  * character's owner or the GM may set one (decision 2026-12-06, point 3). Every change is numbered: one sent from an older
  * number is refused with 409 and the fresh state, and nothing is written.
  */
-async function liveRoute(req: Request, game: GameRecord, sub: 'ticket' | 'end' | null, owner: string, deps: Deps, cors: Record<string, string>): Promise<Response> {
+async function liveRoute(req: Request, game: GameRecord, sub: 'ticket' | PlayStep | null, owner: string, deps: Deps, cors: Record<string, string>): Promise<Response> {
   const live = deps.live
   if (!live) throw new HttpError(503, 'The live table is not available here')
   const ticket = sub === 'ticket'
   if (sub === 'end') return await endRoute(req, game, owner, live, deps, cors)
+  if (sub === 'next' && req.method === 'GET') return await upNextRoute(game, owner, deps, cors)
+  if (sub !== null && sub !== 'ticket') return await playRoute(req, game, sub, owner, live, deps, cors)
 
   if (ticket) {
     if (req.method !== 'POST') throw new HttpError(405, 'Method not allowed')
@@ -1026,6 +1037,8 @@ async function liveRoute(req: Request, game: GameRecord, sub: 'ticket' | 'end' |
   if (change.rev !== current.rev) return conflict(current)
 
   const gm = game.ownerId === owner
+  const locked = lockedReason(playOf(current), change.kind, gm)
+  if (locked) throw new HttpError(gm ? 400 : 403, locked)
   const next: LiveState = { ...current, characters: { ...current.characters } }
   let characterName: string | undefined
   let tokenLine: string | undefined
@@ -1116,8 +1129,6 @@ async function liveRoute(req: Request, game: GameRecord, sub: 'ticket' | 'end' |
     // Only a character's own name may be read by the whole table.
     if (change.kind === 'move') characterName = characters.find(h => change.piece === `c:${h.characterId}`)?.sheet.name
   } else if (change.kind === 'tokens') {
-    const gs = gameSetOfGame(game)
-    const def = tokensDefinition(gs)!
     const req = change.tokens
     if (GM_ACTIONS.includes(req.action)) {
       if (!gm) throw new HttpError(403, 'Only the Game Master does that')
@@ -1126,27 +1137,11 @@ async function liveRoute(req: Request, game: GameRecord, sub: 'ticket' | 'end' |
       if (!about) throw new HttpError(404, 'That character is not at this table')
       if (about.memberId !== owner && !gm) throw new HttpError(403, "Only the character's player or the Game Master can change it")
     }
-    const out = applyTokens(def, req, {
-      held: Object.fromEntries(Object.entries(current.characters).map(([id, c]) => [id, c.values[def.prop.id] as Record<string, number>])),
-      atTable: characters.map(h => h.characterId),
-      caps: Object.fromEntries(characters.map(h => [h.characterId, maximaOf(h.sheet, gs)[def.prop.id] ?? null])),
-      pot: potValue(def, current),
-      extra: current.pot ?? emptyPot(),
-      potStart: def.pot?.type === 'count' ? startingTable(game.memberIds.length, game.solo, gs)[def.pot.id] as number : 0,
-      players: playerCount(game.memberIds.length, game.solo),
-    }, live.rng)
-    for (const [id, held] of Object.entries(out.held)) {
-      const c = next.characters[id]
-      next.characters[id] = { ...c, values: { ...c.values, [def.prop.id]: held } }
-    }
-    if (def.pot) next.table = { ...current.table, [def.pot.id]: out.pot }
-    next.pot = out.extra
+    const out = runTokens(req, current, game, characters, live.rng)
+    Object.assign(next, out.state)
     const name = characters.find(h => h.characterId === out.characterId)?.sheet.name
     tokenLine = name ? `${name}: ${out.what}` : out.what
-    const names = Object.fromEntries(characters.map(h => [h.characterId, h.sheet.name]))
-    const held = Object.fromEntries(Object.entries(current.characters).map(([id, c]) => [id, c.values[def.prop.id] as Record<string, number>]))
-    const drawn = req.action === 'session' ? drawLine(def, held, out.held, names) : ''
-    events = [drawn ? `${tokenLine}: ${drawn}` : tokenLine]
+    events = [tokenLine]
   } else {
     const character = characters.find(h => h.characterId === change.characterId)
     if (!character) throw new HttpError(404, 'That character is not at this table')
@@ -1193,23 +1188,165 @@ async function liveRoute(req: Request, game: GameRecord, sub: 'ticket' | 'end' |
   return json(await liveView(next, game, characters, owner, deps), 200, cors)
 }
 
+/** A token action on the table (VTTER-217): what every hand, the pot and what is kept beside it hold after it. */
+function runTokens(action: TokenAction, state: LiveState, game: GameRecord, characters: TableCharacter[], rng?: () => number) {
+  const gs = gameSetOfGame(game)
+  const def = tokensDefinition(gs)!
+  const held = Object.fromEntries(Object.entries(state.characters).map(([id, c]) => [id, c.values[def.prop.id] as Counts]))
+  const out = applyTokens(def, action, {
+    held,
+    atTable: characters.map(h => h.characterId),
+    caps: Object.fromEntries(characters.map(h => [h.characterId, maximaOf(h.sheet, gs)[def.prop.id] ?? null])),
+    pot: potValue(def, state),
+    extra: state.pot ?? emptyPot(),
+    potStart: def.pot?.type === 'count' ? startingTable(game.memberIds.length, game.solo, gs)[def.pot.id] as number : 0,
+    players: playerCount(game.memberIds.length, game.solo),
+  }, rng)
+  return {
+    what: out.what, characterId: out.characterId, drew: out.drew,
+    /** Who drew what, for the log. */
+    dealt: drawLine(def, held, out.held, Object.fromEntries(characters.map(h => [h.characterId, h.sheet.name]))),
+    state: {
+      characters: Object.fromEntries(Object.entries(state.characters).map(([id, c]) => [id, { ...c, values: { ...c.values, [def.prop.id]: out.held[id] } }])),
+      ...(def.pot ? { table: { ...state.table, [def.pot.id]: out.pot } } : {}),
+      pot: out.extra,
+    },
+  }
+}
+
+/** A session starts: what the GameSet deals then is dealt, and a saved fight takes it in. Says so for the log. */
+function startSession(state: LiveState, game: GameRecord, characters: TableCharacter[], rng?: () => number): { state: LiveState; line: string } {
+  const gs = gameSetOfGame(game)
+  const play = playOf(state)
+  const session = play.session + 1
+  const said = `Session ${session} started`
+  const running: LiveState = { ...state, play: { ...play, status: 'running', session } }
+  if (!tokensDefinition(gs)) return { state: running, line: said }
+  const out = runTokens({ action: 'session' }, running, game, characters, rng)
+  const dealt: LiveState = { ...running, ...out.state }
+  return {
+    state: dealt.fight ? fightFollowsTable(dealt, gs, characters.map(h => h.characterId)) : dealt,
+    line: [said, out.drew, out.dealt].filter(Boolean).join('. '),
+  }
+}
+
+/** The change number a step was sent from, and the body it came in. */
+async function stepBody(req: Request): Promise<{ rev: number; body: Record<string, unknown> }> {
+  if (req.method !== 'POST') throw new HttpError(405, 'Method not allowed')
+  const b = await readJson(req)
+  const body = b && typeof b === 'object' && !Array.isArray(b) ? b as Record<string, unknown> : {}
+  if (typeof body.rev !== 'number' || !Number.isInteger(body.rev) || body.rev < 0) throw new HttpError(400, 'rev must be a whole number')
+  return { rev: body.rev, body }
+}
+
+/** An adventure the GM may play next in this Game: one of their own or a built-in, for the same GameSet; solo, a built-in. */
+async function nextAdventure(game: GameRecord, ref: GameRecord['adventure'], deps: Deps): Promise<{ title: string } | null> {
+  if (game.solo && ref.source !== 'builtin') return null
+  const found = (await gameAdventure({ ...game, adventure: ref }, deps))?.adventure
+  return found && gameSetOfAdventure(found) === gameSetOfGame(game) ? { title: found.title } : null
+}
+
+/** `GET /games/:id/live/next` (VTTER-230): what comes next in each of the GM's Sagas that has this Game's adventure. The GM's alone. */
+async function upNextRoute(game: GameRecord, owner: string, deps: Deps, cors: Record<string, string>): Promise<Response> {
+  if (game.ownerId !== owner) throw new HttpError(403, 'Only the Game Master chooses the next adventure')
+  const sagas = []
+  for (const { saga, after } of afterInSagas(await deps.sagas?.orders(owner) ?? [], game.adventure, gameSetOfGame(game))) {
+    // One deleted since it was added to the Saga is passed over.
+    for (const ref of after) {
+      const found = await nextAdventure(game, ref, deps)
+      if (!found) continue
+      sagas.push({ saga, adventure: { source: ref.source, id: ref.id }, title: found.title })
+      break
+    }
+  }
+  return json({ sagas }, 200, cors)
+}
+
+/**
+ * `POST /games/:id/live/start`, `/pause`, `/resume` and `/next` (VTTER-230): the GM starts the adventure, ends and starts
+ * sessions, and picks the next adventure once one is over (in a solo Game its one player, who owns it). Numbered like every
+ * change, so one sent from an older number is a 409 and writes nothing.
+ */
+async function playRoute(req: Request, game: GameRecord, step: Exclude<PlayStep, 'end'>, owner: string, live: LiveDeps, deps: Deps, cors: Record<string, string>): Promise<Response> {
+  const { rev, body } = await stepBody(req)
+  if (game.ownerId !== owner) throw new HttpError(403, 'Only the Game Master does that')
+  const characters = await tableCharacters(game, deps)
+  const current = currentState(await live.store.get(game.ownerId, game.id), game, characters)
+  const conflict = async (latest: LiveState) =>
+    json({ error: 'Someone changed the table first. Here is the latest.', live: await liveView(latest, game, characters, owner, deps) }, 409, cors)
+  if (rev !== current.rev) return conflict(current)
+  const play = playOf(current)
+  const problem = stepProblem(play, step)
+  if (problem) throw new ValidationError(problem)
+
+  const gs = gameSetOfGame(game)
+  const at = new Date().toISOString()
+  let playing = game
+  let next: LiveState
+  let events: string[]
+  if (step === 'start') {
+    const found = (await gameAdventure(game, deps))?.adventure
+    if (!found) throw new ValidationError("This Game's adventure is no longer available. Choose another one.")
+    const first = found.scenes[0]
+    // Every character starts from its sheet and the table from its own start. Tokens the GM placed ahead of time stay.
+    const fresh: LiveState = {
+      ...current, table: startingTable(game.memberIds.length, game.solo, gs), pot: emptyPot(),
+      characters: Object.fromEntries(characters.map(h => [h.characterId, startingState(h.sheet, h.memberId, gs)])),
+      play: { ...play, startedAt: at, session: 0 },
+      ...(first ? { stage: { ...(await nextStage({ rev, kind: 'stage', sceneId: first.id }, game, deps)), rev: current.rev + 1 } } : {}),
+    }
+    delete fresh.fight
+    const begun = startSession(fresh, game, characters, live.rng)
+    next = begun.state
+    events = ['The adventure started', begun.line]
+  } else if (step === 'resume') {
+    const begun = startSession(current, game, characters, live.rng)
+    next = begun.state
+    events = [begun.line]
+  } else if (step === 'pause') {
+    next = { ...current, play: { ...play, status: 'paused' } }
+    events = [`Session ${play.session} ended`]
+  } else {
+    const ref = parseAdventureRef(body.adventure, 'adventure')
+    const found = await nextAdventure(game, ref, deps)
+    if (!found) throw new ValidationError(game.solo ? 'A solo Game moves on to a built-in adventure for the same game' : "That adventure was not found, or it is for a different game than this Game's")
+    // The Game first: if the table is then lost to a race, it is still between adventures and the GM picks again.
+    const { name, visibility, solo, listed, gameSet, settings } = game
+    playing = await deps.games.save(game.ownerId, game.id, { name, adventure: ref, visibility, solo, listed, gameSet: gameSet ?? gs, ...(settings ? { settings } : {}) })
+    next = {
+      ...current, play: { status: 'new', session: 0, startedAt: null, played: play.played }, characters: {}, places: {},
+      stage: { ...emptyStage(), rev: current.rev + 1 },
+    }
+    events = [`Next adventure: ${found.title}`]
+  }
+  const me = await deps.profiles.getOrCreate(owner)
+  next = { ...next, rev: current.rev + 1, lastChange: { playerId: me.playerId, what: events[0], at }, updatedAt: at }
+  const saved = await live.store.save(game.ownerId, game.id, next)
+  // The Game itself changed with its adventure, so open pages read it again.
+  if (step === 'next') await nudge(deps, game.id, game.memberIds, { type: 'roster' })
+  if (!saved) return conflict(currentState(await live.store.get(game.ownerId, game.id), playing, characters))
+  await nudge(deps, game.id, game.memberIds, { type: 'changed', rev: next.rev })
+  await logEvents(deps, game, owner, me, events)
+  return json(await liveView(currentState(next, playing, characters), playing, characters, owner, deps), 200, cors)
+}
+
 /**
  * `POST /games/:id/live/end` (VTTER-229): the GM ends the adventure (in a solo Game its one player, who owns it). Every
  * character in the live state is written back, swapped-out ones too (decision 2026-12-06, point 7), then the table starts a
  * new run: no characters (each starts again from its sheet), the stage cleared, the pot's tokens back in the bag. Numbered like every change, so
- * a stale one is a 409 and writes nothing. Ending again finds no characters and writes nothing.
+ * a stale one is a 409 and writes nothing. The Game is then finished (VTTER-230), so ending again is refused and writes nothing.
  */
 async function endRoute(req: Request, game: GameRecord, owner: string, live: LiveDeps, deps: Deps, cors: Record<string, string>): Promise<Response> {
-  if (req.method !== 'POST') throw new HttpError(405, 'Method not allowed')
-  const b = await readJson(req)
-  const rawRev = b && typeof b === 'object' && !Array.isArray(b) ? (b as Record<string, unknown>).rev : undefined
-  if (typeof rawRev !== 'number' || !Number.isInteger(rawRev) || rawRev < 0) throw new HttpError(400, 'rev must be a whole number')
+  const { rev: rawRev } = await stepBody(req)
   if (game.ownerId !== owner) throw new HttpError(403, 'Only the Game Master can end the adventure')
   const characters = await tableCharacters(game, deps)
   const current = currentState(await live.store.get(game.ownerId, game.id), game, characters)
   const conflict = async (latest: LiveState) =>
     json({ error: 'Someone changed the table first. Here is the latest.', live: await liveView(latest, game, characters, owner, deps) }, 409, cors)
   if (rawRev !== current.rev) return conflict(current)
+  const play = playOf(current)
+  const problem = stepProblem(play, 'end')
+  if (problem) throw new ValidationError(problem)
 
   const rows: WriteBackRow[] = []
   for (const [characterId, h] of Object.entries(current.characters)) {
@@ -1222,6 +1359,7 @@ async function endRoute(req: Request, game: GameRecord, owner: string, live: Liv
   const pot = tokensDefinition(gameSetOfGame(game))?.pot
   const next: LiveState = {
     ...current, ...(pot?.type === 'tokens' ? { table: { ...current.table, [pot.id]: emptyValue(pot) } } : {}),
+    play: finished(play, (await gameAdventure(game, deps))?.adventure.title ?? 'An adventure no longer available', at),
     rev: current.rev + 1, runId: crypto.randomUUID(), stage: { ...emptyStage(), rev: current.rev + 1 }, characters: {}, pot: emptyPot(), places: {},
     lastChange: { playerId: me.playerId, what: 'The adventure ended', at }, updatedAt: at,
   }
@@ -1239,7 +1377,7 @@ async function endRoute(req: Request, game: GameRecord, owner: string, live: Liv
 }
 
 /**
- * `/games`, `/games/public`, `/games/:id`, `/games/:id/live[/ticket|/end]`, `/games/:id/log` and `/games/:id/members/:playerId`. Every read goes
+ * `/games`, `/games/public`, `/games/:id`, `/games/:id/live[/ticket|/start|/pause|/resume|/end|/next]`, `/games/:id/log` and `/games/:id/members/:playerId`. Every read goes
  * through membership. A change to the Game itself nudges the table (`roster`), so open pages reload it.
  */
 async function gamesRoute(req: Request, parts: string[], owner: string, deps: Deps, cors: Record<string, string>): Promise<Response> {
@@ -1301,10 +1439,12 @@ async function gamesRoute(req: Request, parts: string[], owner: string, deps: De
         if (existing && deps.live) {
           const before = settingValues(existing, draft.gameSet)
           const after = draft.settings
-          if (Object.keys(after).some(k => after[k] !== before[k])) {
-            const fight = (await deps.live.store.get(owner, id))?.fight
-            if (fight && !fight.state.over) throw new HttpError(409, 'A fight is under way. Change this once it ends.')
-          }
+          const changed = Object.keys(after).some(k => after[k] !== before[k])
+          const moved = existing.adventure.source !== draft.adventure.source || existing.adventure.id !== draft.adventure.id
+          const table = changed || moved ? await deps.live.store.get(owner, id) : null
+          if (changed && table?.fight && !table.fight.state.over) throw new HttpError(409, 'A fight is under way. Change this once it ends.')
+          // Once it has started, a Game moves on only by ending its adventure and choosing the next (VTTER-230).
+          if (moved && playOf(table).status !== 'new') throw new HttpError(409, 'End this adventure, then choose the next one at the table.')
         }
         const saved = await games.save(owner, id, draft)
         await nudge(deps, id, saved.memberIds, { type: 'roster' })
@@ -1324,12 +1464,12 @@ async function gamesRoute(req: Request, parts: string[], owner: string, deps: De
     }
   }
 
-  // /games/:id/live, /games/:id/live/ticket and /games/:id/live/end — the live table (VTTER-87, ADR 0017; the end,
-  // VTTER-229). Members only, checked first.
-  if (parts[2] === 'live' && (parts.length === 3 || (parts.length === 4 && (parts[3] === 'ticket' || parts[3] === 'end')))) {
+  // /games/:id/live, /games/:id/live/ticket and /games/:id/live/<step> — the live table (VTTER-87, ADR 0017; the end,
+  // VTTER-229; the other steps, VTTER-230). Members only, checked first.
+  if (parts[2] === 'live' && (parts.length === 3 || (parts.length === 4 && (parts[3] === 'ticket' || isPlayStep(parts[3]))))) {
     const game = await games.getForMember(owner, id)
     if (!game) throw new HttpError(404, 'Game not found')
-    return await liveRoute(req, game, parts.length === 4 ? parts[3] as 'ticket' | 'end' : null, owner, deps, cors)
+    return await liveRoute(req, game, parts.length === 4 ? parts[3] as 'ticket' | PlayStep : null, owner, deps, cors)
   }
 
   // /games/:id/log — the table log (VTTER-88). Members only, checked first.

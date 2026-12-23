@@ -15,69 +15,27 @@
   - link "Game settings":
     - /url: /games/00000000-0000-4000-8000-000000000008/settings
   - button "Robin Hart"
+  - region "Adventure progress":
+    - status: Waiting for the Game Master to start the adventure.
   - region "Stage":
     - paragraph: Nothing is on the stage.
   - group "Sheet":
     - list "Your live values":
       - listitem:
-        - text: Bram Ashguard Grit
-        - button "Lower Bram Ashguard Grit": −
-        - text: 21 / 21
-        - button "Raise Bram Ashguard Grit" [disabled]: +
-        - text: Ember
-        - button "Lower Bram Ashguard Ember": −
-        - text: 4 / 4
-        - button "Raise Bram Ashguard Ember" [disabled]: +
-        - text: Wounds
-        - button "Lower Bram Ashguard Wounds" [disabled]: −
-        - text: 0 / 4
-        - button "Raise Bram Ashguard Wounds": +
-        - text: Death roll failures
-        - button "Lower Bram Ashguard Death roll failures" [disabled]: −
-        - text: "0"
-        - button "Raise Bram Ashguard Death roll failures": +
-        - checkbox "Down"
+        - text: Bram Ashguard Grit 21 / 21 Ember 4 / 4 Wounds 0 / 4 Death roll failures 0
+        - checkbox "Down" [disabled]
         - text: Down
-        - checkbox "Stable"
-        - text: Stable Supply die
-        - combobox "Bram Ashguard Supply die":
-          - option "D8" [selected]
-          - option "D6"
-          - option "D4"
-          - option "Out"
-        - checkbox "Oath spent"
-        - text: Oath spent Oathbreaks
-        - button "Lower Bram Ashguard Oathbreaks" [disabled]: −
-        - text: "0"
-        - button "Raise Bram Ashguard Oathbreaks": +
-        - text: Left play
-        - combobox "Bram Ashguard Left play":
-          - option "No" [selected]
-          - option "Died"
-          - option "Lost to chaos"
-        - checkbox "Prone"
-        - text: Prone
-        - checkbox "Grabbed"
-        - text: Grabbed
-        - checkbox "Blinded"
-        - text: Blinded
-        - checkbox "Frightened"
-        - text: Frightened
-        - checkbox "Aflame"
-        - text: Aflame
-        - checkbox "Rooted"
-        - text: Rooted
-        - checkbox "Stunned"
-        - text: Stunned
-        - checkbox "Hidden"
-        - text: Hidden
+        - checkbox "Stable" [disabled]
+        - text: Stable Supply die D8
+        - checkbox "Oath spent" [disabled]
+        - text: Oath spent Oathbreaks 0 Left play No No conditions
     - region "Your character":
       - heading "Your character" [level=2]
       - text: Bring a character to this Game
       - combobox "Bring a character to this Game Only you can change this. The rest of the table sees it read-only.":
         - option "No character"
-        - option "Vesh Quickcinder — level 1 Wildkin Reachblade"
         - option "Bram Ashguard — level 1 Stoneborn Anchor" [selected]
+        - option "Vesh Quickcinder — level 1 Wildkin Reachblade"
       - text: Only you can change this. The rest of the table sees it read-only.
   - group "Panels":
     - button "Chat" [expanded]
@@ -93,11 +51,11 @@
         - /placeholder: Message the table
       - button "Send" [disabled]
   - group "Your chips":
-    - text: Chips 0 / 6 · 0 Heat
-    - 'button "White: 0"'
-    - 'button "Red: 0"'
-    - 'button "Blue: 0"'
-    - 'button "Mythic: 0"'
+    - text: Chips 3 / 6 · 5 Heat
+    - 'button "White: 2" [disabled]'
+    - 'button "Red: 0" [disabled]'
+    - 'button "Blue: 1" [disabled]'
+    - 'button "Mythic: 0" [disabled]'
   - group "Dread":
     - text: Dread
     - 'button "White: 0" [disabled]'

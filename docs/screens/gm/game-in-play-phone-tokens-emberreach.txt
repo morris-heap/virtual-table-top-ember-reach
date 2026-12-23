@@ -16,7 +16,7 @@
         - button "Zoom in": +
         - button "Zoom out": −
         - button "Fit"
-      - group: Tokens (1)
+      - group: Tokens (2)
       - text: The first map
   - group "Panels":
     - button "Sheet"
@@ -74,18 +74,15 @@
         - 'button "Crew all in: miss"'
         - text: "Once per adventure: everyone pushes in every chip on one attack. On a hit add +1 exploding damage die per chip, never doubled. On a miss the GM takes them all."
       - paragraph:
-        - button "Start a session"
         - 'button "Villain beaten: win every chip the GM holds"'
   - group "Your hand":
     - combobox "Whose cards":
-      - option "Bloatmice 1, Bloatmice 2"
-      - option "Grubbin 1, Grubbin 2 · can play" [selected]
+      - option "Bloatmice 1, Bloatmice 2" [selected]
+      - option "Grubbin 1, Grubbin 2"
       - option "Bram Ashguard · can play"
     - list "Your cards":
       - listitem:
-        - button "10 of Hearts, ready to play"
-      - listitem:
-        - button "8 of Hearts"
+        - button "6 of Diamonds"
   - group "Your moves"
   - group "Bram Ashguard's attacks":
     - text: In hand

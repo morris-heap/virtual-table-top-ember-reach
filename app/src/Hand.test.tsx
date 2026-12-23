@@ -49,7 +49,7 @@ function dealt(hands: Record<string, { cards: string[]; sleeved?: string[] }>): 
 }
 
 const table = (change = vi.fn(async () => true), live: LiveView | null = null): Live =>
-  ({ live, error: null, connected: true, busy: false, logTick: 0, change, end: vi.fn(async () => null) })
+  ({ live, error: null, connected: true, busy: false, logTick: 0, change, end: vi.fn(async () => null), step: vi.fn(async () => true) })
 const card = (name: string) => screen.getByRole('button', { name: new RegExp(`^${name}`) })
 const menu = (name: string) => screen.getByRole('group', { name })
 

@@ -54,7 +54,7 @@
       - heading "Fight" [level=2]
       - heading "Fighters" [level=3]
       - list "Fighters":
-        - listitem "Bram Ashguard": Bram Ashguard Grit 21 / 21 Ember 4 / 4 Chips 0 Wounds — Dodge 5 Defense 17
+        - listitem "Bram Ashguard": Bram Ashguard Grit 21 / 21 Ember 4 / 4 Chips 3 Wounds — Dodge 5 Defense 17
         - listitem "Bloatmice 1": Bloatmice 1 Grit 5 / 1 Defense 10 Phase 1
         - listitem "Bloatmice 2": Bloatmice 2 Grit 5 / 1 Defense 10 Phase 1
         - listitem "Grubbin 1": Grubbin 1 Grit 9 / 9 Defense 12 Phase 1
@@ -69,8 +69,8 @@
       - status: Catching up every few seconds
       - paragraph:
         - text: White
-        - button "Lower Dread white" [disabled]: −
-        - text: "0"
+        - button "Lower Dread white": −
+        - text: "1"
         - button "Raise Dread white": +
         - text: Red
         - button "Lower Dread red" [disabled]: −
@@ -80,7 +80,7 @@
         - button "Lower Dread blue" [disabled]: −
         - text: "0"
         - button "Raise Dread blue": +
-        - text: 0 dread
+        - text: 1 dread
       - list:
         - listitem:
           - text: Bram Ashguard Grit
@@ -119,12 +119,12 @@
             - option "Died"
             - option "Lost to chaos"
           - text: Defense 17 White
-          - button "Lower Bram Ashguard Chips white" [disabled]: −
-          - text: "0"
+          - button "Lower Bram Ashguard Chips white": −
+          - text: "2"
           - button "Raise Bram Ashguard Chips white": +
           - text: Red
-          - button "Lower Bram Ashguard Chips red" [disabled]: −
-          - text: "0"
+          - button "Lower Bram Ashguard Chips red": −
+          - text: "1"
           - button "Raise Bram Ashguard Chips red": +
           - text: Blue
           - button "Lower Bram Ashguard Chips blue" [disabled]: −
@@ -134,7 +134,7 @@
           - button "Lower Bram Ashguard Chips mythic" [disabled]: −
           - text: "0"
           - button "Raise Bram Ashguard Chips mythic": +
-          - text: 0 of 6 chips · worth 0 Heat
+          - text: 3 of 6 chips · worth 4 Heat
           - checkbox "Prone"
           - text: Prone
           - checkbox "Grabbed"
@@ -152,11 +152,13 @@
           - checkbox "Hidden"
           - text: Hidden
           - group: "Bram Ashguard: chips actions"
-      - paragraph: "In the bag: 25 white, 15 red, 8 blue."
+      - paragraph: "In the bag: 22 white, 14 red, 8 blue."
       - paragraph: "Last change: A fight started (by Morgan Vale)"
-      - button "End the adventure…"
     - region "Adventure":
       - heading "Adventure" [level=2]
+      - paragraph: Session 1
+      - button "End session"
+      - button "End the adventure…"
       - paragraph: The first adventure Levels 1–10
       - paragraph: What the players hear before they start.
       - list:
@@ -175,7 +177,7 @@
   - group "Your sleeve": Empty
   - group "Your Dread":
     - text: Dread
-    - 'button "White: 0"'
+    - 'button "White: 1"'
     - 'button "Red: 0"'
     - 'button "Blue: 0"'
   - group "Your hand":

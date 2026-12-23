@@ -101,8 +101,8 @@ export function TableTokens({ def, live }: { def: TokensDef; live: LiveView }) {
 
 const lostToPot = (live: LiveView) => Object.values(live.tokens?.lost ?? {}).reduce((n, x) => n + x, 0)
 
-/** What the GM does with the pot: gamble a colour on a roll, spend and gain tokens, award one, put everyone all in, start a
- * session, and pay the pot out. */
+/** What the GM does with the pot: gamble a colour on a roll, spend and gain tokens, award one, put everyone all in, and
+ * pay the pot out. */
 export function PotActions({ def, live, names, busy, act }: {
   def: TokensDef; live: LiveView; names: Map<string, string>; busy: boolean; act: Act
 }) {
@@ -201,10 +201,9 @@ export function PotActions({ def, live, names, busy, act }: {
           </span>
         </p>
       )}
-      <p>
-        <button type="button" disabled={busy} onClick={() => act({ action: 'session' })}>{def.session.label}</button>
-        {loot && <button type="button" disabled={busy || (held ? tokenCount(def.prop, held) : lostToPot(live)) === 0} onClick={() => act({ action: 'loot' })}>{loot.label}</button>}
-      </p>
+      {loot && (
+        <p><button type="button" disabled={busy || (held ? tokenCount(def.prop, held) : lostToPot(live)) === 0} onClick={() => act({ action: 'loot' })}>{loot.label}</button></p>
+      )}
       {(live.tokens?.apart ?? 0) > 0 && (
         <p>
           {def.villainMenu.items.map(i => (
