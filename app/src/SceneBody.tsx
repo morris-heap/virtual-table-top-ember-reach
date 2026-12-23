@@ -12,8 +12,8 @@ export default function SceneBody({ scene, rules, mapName = () => undefined }: {
   const s = normaliseScene(scene)
   return (
     <>
-      {s.readAloud && <blockquote className="read-aloud"><span className="muted">Read aloud: </span>{s.readAloud}</blockquote>}
-      {s.gmNotes && <p><span className="muted">GM notes: </span>{s.gmNotes}</p>}
+      {s.readAloud && <blockquote className="read-aloud scene-text"><span className="muted">Read aloud: </span>{s.readAloud}</blockquote>}
+      {s.gmNotes && <p className="scene-text"><span className="muted">GM notes: </span>{s.gmNotes}</p>}
       {s.checks.length > 0 && (
         <ul className="muted" aria-label={`Checks in ${s.title}`}>
           {s.checks.map(c => <li key={c.id}><b>{c.label}</b> · {checkLine(c, rules)}</li>)}

@@ -1,0 +1,33 @@
+{
+  "id": "brindlecross-wardens-hall",
+  "schemaVersion": 3,
+  "gameSet": "emberreach",
+  "name": "The hall of the first heart-wardens",
+  "size": "small",
+  "width": 13,
+  "height": 7,
+  "objects": [
+    {"id":"o1","kind":"enclosure","type":"underground","at":[0,91],"name":"Under Brindlecross","shapes":[{"t":"rect","x":0,"y":0,"w":20,"h":12.99}]},
+    {"id":"o4","kind":"space","type":"rock","at":[0,91],"name":"Rock","on":"o1","shapes":[{"t":"rect","x":0,"y":0,"w":20,"h":12.99}]},
+    {"id":"o5","kind":"space","type":"solid-rock","at":[0,14,23,4,38,2,51,2,63,4,68,1,70,1,72,1,74,17],"name":"Solid rock","on":"o1"},
+    {"id":"o2","kind":"enclosure","type":"hall","at":[14,9,27,9,40,9,53,9,67,1,69,1,71,1,73,1],"name":"The hall","note":"At the start of each round, roll a d6. That rule holds until the next roll. 1–2 Sideways: gravity tips toward the walls, moving costs double, and anyone can run along the wall. 3–4 Late: cards play lowest first this round (Jokers last), and ties go to the lower suit. 5–6 Quiet: no sound, so spells and Tests that need speaking take a Peril. Dispersing the Mistmimic stops it for this scene.","on":"o1","props":{"gravity":"Changes each round (see the notes)","sound":"Footsteps land a moment late"},"shapes":[{"t":"rect","x":1.35,"y":2.31,"w":13.86,"h":8.01}]},
+    {"id":"o3","kind":"enclosure","type":"room","at":[36,2,49,2,62,1],"name":"The stairhead","on":"o1","shapes":[{"t":"rect","x":15.21,"y":4.31,"w":3.54,"h":4}]},
+    {"id":"o6","kind":"space","type":"snow","at":[14,2,17,1,19,1,21,1],"name":"Frost, growing and shrinking","on":"o2","props":{"difficult":false},"shapes":[{"t":"poly","pts":[1.35,2.31,15.21,2.31,14.78,2.85,12.71,2.7,10.93,3.16,8.78,2.7,6.62,3,4.77,2.7,2.77,3.31,2,4.31,1.35,4.77]},{"t":"poly","pts":[1.35,10.32,1.35,8.93,2.08,9.55,3.54,9.93,5.85,9.63,7.78,10.01,10.09,9.7,12.09,10.01,14.01,9.63,15.21,10.01,15.21,10.32]}]},
+    {"id":"o7","kind":"space","type":"steam-vents","at":[33,1,45,3,58,1],"name":"Fog","on":"o2","shapes":[{"t":"poly","pts":[13.51,6.39,13.38,7.06,12.84,7.58,12.13,7.85,11.5,8.25,10.61,8.57,9.79,8.21,9.39,7.54,9.02,7,8.74,6.39,8.89,5.74,9.19,5.11,9.74,4.51,10.66,4.45,11.44,4.77,12.17,4.87,13.05,5.06,13.51,5.68]}]},
+    {"id":"o8","kind":"space","type":"chasm","at":[],"name":"The crack","note":"The Reach leaks through here. A Flamekeeper can cast Seal the Breach on it (2 Ember, DC 14). Sealed, it is gone for good. If not, the Mistmimic re-forms in the heart cavern on round 3.","on":"o2","props":{"impassable":false},"shapes":[{"t":"poly","pts":[10.09,5.01,10.55,5.54,10.93,6.08,10.86,6.62,11.47,7.16,11.55,7.85,11.24,7.55,10.7,7.08,10.47,6.55,10.55,6.16,10.16,5.62]}]},
+    {"id":"o9","kind":"route","type":"stairs","at":[37,1,50,1],"line":"fill","name":"Stairs down","on":"o3","shapes":[{"t":"rect","x":16.63,"y":4.85,"w":2.08,"h":2.93}]},
+    {"id":"o10","kind":"route","type":"wall","at":[14,9,36,2,63,1,66,1,68,1,70,1,72,1,74,2,80,1,82,1,84,1,86,1,106,1,108,1,110,1,112,2,117,1,126,3,130,1,139,1,141,1,143,1,152,1,156,2,159,1,161,1,163,1,183,1,185,1,187,1,189,1,195,1,204,1,208,1,217,1,219,1,221,1,230,1,232,1,234,1,243,2,249,1,251,1,253,1,255,1],"line":"edge","name":"Hall walls","on":"o1","shapes":[{"t":"line","parts":[[1.35,2.31,15.21,2.31,15.21,10.32,1.35,10.32,1.35,2.31]]},{"t":"line","parts":[[15.21,4.31,18.75,4.31,18.75,8.32,15.21,8.32]]}]},
+    {"id":"o11","kind":"static","type":"pillar","at":[28,1],"name":"Pillar","on":"o2"},
+    {"id":"o12","kind":"static","type":"pillar","at":[67,1],"name":"Pillar","on":"o2"},
+    {"id":"o13","kind":"static","type":"pillar","at":[18,1],"name":"Pillar","on":"o2"},
+    {"id":"o14","kind":"static","type":"pillar","at":[57,1],"name":"Pillar","on":"o2"},
+    {"id":"o15","kind":"static","type":"pillar","at":[20,1],"name":"Pillar","on":"o2"},
+    {"id":"o16","kind":"static","type":"pillar","at":[59,1],"name":"Pillar","on":"o2"},
+    {"id":"o17","kind":"portal","type":"start","at":[41,1],"on":"o2"},
+    {"id":"o18","kind":"portal","type":"exit","at":[49,1],"name":"Down to the heart","on":"o3"},
+    {"id":"o19","kind":"entity","type":"foe","at":[46,1],"name":"Man in a long coat","note":"The Mistmimic, wearing Hollis’s shape. A hit, or a DC 12 Notice Test, shows what it is.","on":"o2","ref":{"foe":"mistmimic"}},
+    {"id":"o20","kind":"entity","type":"foe","at":[35,1],"note":"Slumped beside the door. It wakes if anyone carrying the Tether comes within Near. The warden’s seal makes it step aside and hold the door. A DC 14 Craft or Arcana Test deactivates it, and failure wakes it.","on":"o2","ref":{"foe":"unwoken-sentry"}},
+    {"id":"o21","kind":"entity","type":"npc","at":[53,1],"note":"Only if Oswin came along. He carries the Tether and the warden’s seal unless he has handed them over.","on":"o2","ref":{"npc":"oswin"}},
+    {"id":"o22","kind":"portal","type":"door","at":[217,1],"material":"iron","name":"Sealed brass door","on":"o2","links":["o10"]}
+  ]
+}

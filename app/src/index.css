@@ -325,6 +325,8 @@ button.brand:hover span, a.brand:hover span { color: var(--accent); }
 .cs-budget b.ok, .cs-ok { color: var(--good); font-weight: 700; }
 .cs-budget b.bad, .cs-warn { color: var(--bad); font-weight: 700; }
 .cs-pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+/* A scene's read-aloud text and notes keep the line breaks they were written with. */
+.scene-text { white-space: pre-wrap; overflow-wrap: anywhere; }
 .cs-scroll { overflow-x: auto; }
 
 .cs-character { grid-template-columns: minmax(0, 1fr) 200px; gap: 16px; align-items: start; }

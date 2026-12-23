@@ -135,10 +135,10 @@ describe("an old scene's one text field (VTTER-222)", () => {
     expect(migrateAdventure({ scenes: [old] }).scenes[0]).toMatchObject({ gmNotes: 'The bell is cursed.', readAloud: '' })
   })
 
-  it("is migrated in a built-in file: each scene's text is its GM notes", () => {
+  it('is not in a built-in file any more: the full adventure is sent with the text it was written with', () => {
     const full = fullBuiltIn(findBuiltIn('pocketwarden')!)
-    expect(full.scenes.map(s => s.gmNotes)).toEqual(pocketwarden.scenes.map(s => s.text))
-    expect(full.scenes.every(s => s.readAloud === '' && !('text' in s))).toBe(true)
+    expect(full.scenes.map(s => [s.readAloud, s.gmNotes])).toEqual(pocketwarden.scenes.map(s => [s.readAloud, s.gmNotes]))
+    expect(full.scenes.every(s => !('text' in s))).toBe(true)
   })
 })
 

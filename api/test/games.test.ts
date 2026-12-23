@@ -731,7 +731,7 @@ describe('what each member reads of the adventure (VTTER-237)', () => {
 
   /** Every bit of the Pocketwarden a player must not receive: scene text, NPC secrets, hooks. */
   const builtInSpoilers = [
-    ...pocketwarden.scenes.map(s => s.text),
+    ...pocketwarden.scenes.flatMap(s => [s.readAloud, s.gmNotes]),
     ...pocketwarden.npcs.map(n => n.secret).filter(Boolean),
     ...pocketwarden.hooks,
   ]
@@ -748,9 +748,8 @@ describe('what each member reads of the adventure (VTTER-237)', () => {
   it("a player gets only a built-in adventure's title, level range and summary; the GM gets all of it", async () => {
     const { call, ids } = await world()
     const gm = await (await call('PUT', `/games/${G1}`, GM, table)).json()
-    // A built-in's one `text` field is read as GM notes (VTTER-222), never as read-aloud text.
-    expect(gm.adventureContent.scenes.map((s: { gmNotes: string }) => s.gmNotes)).toEqual(pocketwarden.scenes.map(s => s.text))
-    expect(gm.adventureContent.scenes.every((s: { readAloud: string }) => s.readAloud === '')).toBe(true)
+    expect(gm.adventureContent.scenes.map((s: { gmNotes: string }) => s.gmNotes)).toEqual(pocketwarden.scenes.map(s => s.gmNotes))
+    expect(gm.adventureContent.scenes.map((s: { readAloud: string }) => s.readAloud)).toEqual(pocketwarden.scenes.map(s => s.readAloud))
     expect(gm.adventureContent.npcs[0].secret).toBe(pocketwarden.npcs[0].secret)
     expect(gm.adventureContent).not.toHaveProperty('$comment')
 
@@ -826,7 +825,7 @@ describe('built-in adventures from the API (VTTER-237)', () => {
     const { adventures } = await res.json()
     expect(adventures.map((a: { id: string }) => a.id)).toEqual(BUILT_IN_IDS)
     for (const a of adventures) expect(Object.keys(a).sort()).toEqual(SUMMARY_KEYS)
-    expect(JSON.stringify(adventures)).not.toContain(pocketwarden.scenes[0].text)
+    expect(JSON.stringify(adventures)).not.toContain(pocketwarden.scenes[0].gmNotes)
   })
 
   it('gives one summary by id or old id, and the full text only with spoilers=1', async () => {
