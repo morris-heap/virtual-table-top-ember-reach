@@ -24,6 +24,7 @@
         - button "Fit"
       - group: Tokens (1)
       - text: The first map
+    - button "Others"
     - group "The Game Master asks":
       - paragraph: Roll Wits
       - paragraph: 1 Peril
@@ -127,30 +128,28 @@
             - paragraph: The adventure started
             - time: Jan 15, 6:00 PM
           - listitem:
-            - paragraph: "Session 1 started. The GM draws: 1 blue. Bram Ashguard drew 3 white"
+            - paragraph: "Session 1 started. The GM draws: 1 white. Bram Ashguard drew 2 white, 1 red"
             - time: Jan 15, 6:00 PM
           - listitem:
             - paragraph: Bram Ashguard Notice (Wits + Notice)
             - paragraph:
-              - 'img "d20: 18"'
+              - 'img "d20: 1, natural"'
               - text: −
               - 'img "d4: 1"'
-              - text: Peril + 1 Wits + 1 Notice = 19
-            - time: Jan 15, 6:00 PM
-          - listitem:
-            - paragraph: "Bram Ashguard: Stoke 1"
+              - text: Peril + 1 Wits + 1 Notice = 2
+            - paragraph: Natural 1
             - time: Jan 15, 6:00 PM
       - textbox "Message to the table":
         - /placeholder: Message the table
       - button "Send" [disabled]
   - group "Your chips":
-    - text: Chips 4 / 6 · 7 Heat
-    - 'button "White: 2"'
+    - text: Chips 3 / 6 · 6 Heat
+    - 'button "White: 1"'
     - 'button "Red: 1"'
     - 'button "Blue: 1"'
     - 'button "Mythic: 0"'
   - group "Dread":
     - text: Dread
-    - 'button "White: 0" [disabled]'
+    - 'button "White: 2" [disabled]'
     - 'button "Red: 0" [disabled]'
-    - 'button "Blue: 1" [disabled]'
+    - 'button "Blue: 0" [disabled]'

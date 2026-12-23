@@ -26,6 +26,7 @@ const BY_HAND = { css: '.fight-by-hand summary', name: 'By hand' }
 const PARTY = { css: '.party-name', name: 'character in the party' }
 const TURN = { css: '.turn-strip button', name: 'turn in the turn bar' }
 const FOES_TURN = { css: '.turn-strip li:nth-child(2) button', name: 'second turn in the turn bar' }
+const OTHERS = { css: '.others-toggle', name: 'Others' }
 const STAT = { css: 'button.play-stat', name: 'stat on the sheet' }
 const ADD = { css: '.play-tags button[aria-expanded]', name: 'Add beside what applies' }
 const PREMADE = { css: '.premade summary', name: 'Start from a pre-made character' }
@@ -106,6 +107,9 @@ export function screens(ids) {
     add('game-in-play-turn', 'game', s.play, `/games/${s.play}`, BOTH, { click: [FOES_TURN] })
     add('game-in-play-phone-turn', 'game', s.play, `/games/${s.play}`, ['player'], { view: PHONE, click: [FOES_TURN] })
     add('game-in-play-sideways-turn', 'game', s.play, `/games/${s.play}`, ['player'], { view: SIDEWAYS, click: [TURN] })
+    // What everyone holds (VTTER-264): beside the stage on a computer, and from a turn in the turn bar on a phone.
+    add('game-in-play-others', 'game', s.play, `/games/${s.play}`, BOTH, { click: [OTHERS] })
+    add('game-in-play-phone-others-off', 'game', s.play, `/games/${s.play}`, ['player'], { view: PHONE, click: ['Table', OTHERS] })
     add('game-turn-under-way', 'game', s.styled, `/games/${s.styled}`, BOTH)
     add('game-turn-under-way-phone', 'game', s.styled, `/games/${s.styled}`, ['player'], { view: PHONE })
     add('game-check', 'game', s.checks, `/games/${s.checks}`, BOTH)

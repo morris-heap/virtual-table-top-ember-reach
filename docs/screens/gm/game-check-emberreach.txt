@@ -29,6 +29,7 @@
         - button "Fit"
       - group: Tokens (2)
       - text: The first map
+    - button "Others"
     - button "Players' view"
   - group "Sheet":
     - region "Bram Ashguard's sheet":
@@ -72,7 +73,7 @@
         - option "Lost to chaos"
       - text: White
       - button "Lower Bram Ashguard Chips white": −
-      - text: "2"
+      - text: "1"
       - button "Raise Bram Ashguard Chips white": +
       - text: Red
       - button "Lower Bram Ashguard Chips red": −
@@ -86,7 +87,7 @@
       - button "Lower Bram Ashguard Chips mythic" [disabled]: −
       - text: "0"
       - button "Raise Bram Ashguard Chips mythic": +
-      - text: 4 of 6 chips · worth 7 Heat
+      - text: 3 of 6 chips · worth 6 Heat
     - region "Your character":
       - heading "Your character" [level=2]
       - text: Bring a character to this Game
@@ -108,25 +109,23 @@
             - paragraph: The adventure started
             - time: Jan 15, 6:00 PM
           - listitem:
-            - paragraph: "Session 1 started. The GM draws: 1 blue. Bram Ashguard drew 3 white"
+            - paragraph: "Session 1 started. The GM draws: 1 white. Bram Ashguard drew 2 white, 1 red"
             - time: Jan 15, 6:00 PM
           - listitem:
             - paragraph: Bram Ashguard Notice (Wits + Notice)
             - paragraph:
-              - 'img "d20: 18"'
+              - 'img "d20: 1, natural"'
               - text: −
               - 'img "d4: 1"'
-              - text: Peril + 1 Wits + 1 Notice = 19
-            - paragraph: "Strong success against 12: Notice what is wrong Only you see this line"
-            - time: Jan 15, 6:00 PM
-          - listitem:
-            - paragraph: "Bram Ashguard: Stoke 1"
+              - text: Peril + 1 Wits + 1 Notice = 2
+            - paragraph: Natural 1
+            - paragraph: "Fumble against 12: Notice what is wrong Only you see this line"
             - time: Jan 15, 6:00 PM
       - textbox "Message to the table":
         - /placeholder: Message the table
       - button "Send" [disabled]
   - group "Your Dread":
     - text: Dread
-    - 'button "White: 0"'
+    - 'button "White: 2"'
     - 'button "Red: 0"'
-    - 'button "Blue: 1"'
+    - 'button "Blue: 0"'

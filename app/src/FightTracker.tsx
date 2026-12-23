@@ -11,7 +11,6 @@
 import { useState } from 'react'
 import CastFace from './CastFace.tsx'
 import type { FightBody, FightSetup, FightView } from './api/types.ts'
-import { shortCard } from './engine/cardFace.ts'
 import { libraryOf } from './engine/library.ts'
 import { yourMove } from './engine/tableScreen.ts'
 import type { LiveTable as Live } from './useLiveTable.ts'
@@ -20,7 +19,7 @@ import { NO_PORTRAITS, type Portraits } from './usePortraits.ts'
 
 type Action = FightView['can']['actions'][number]
 
-/** The fight as everyone reads it: who holds what, the fighters and what happened. */
+/** The fight as everyone reads it: the fighters and what happened. What each holds is Others.tsx. */
 export default function FightTracker({ table, isGm, portraits = NO_PORTRAITS }: { table: Live; isGm: boolean; portraits?: Portraits }) {
   const live = table.live
   if (!live || live.fight === undefined) return null
@@ -245,29 +244,6 @@ function Attacks({ view, name, busy, send }: { view: FightView; name: (id: strin
   )
 }
 
-/**
- * The hands others play, in words: while some are still drawing, and then only the sleeves. The turn bar has the cards once
- * everyone has drawn, but never a sleeve.
- */
-function Hands({ view }: { view: FightView }) {
-  const drawing = view.order.toDraw.length > 0
-  const hands = view.hands.filter(h => !h.mine && (drawing || h.sleeved.length > 0))
-  if (!hands.length) return null
-  return (
-    <>
-      <h3>{drawing ? 'Hands' : 'Sleeves'}</h3>
-      <ul className="rows" aria-label={drawing ? 'Hands' : 'Sleeves'}>
-        {hands.map(h => (
-          <li key={h.key} className="row fight-hand">
-            <span><b>{h.names}</b>{drawing && <>: {h.drawn ? (h.cards.length ? h.cards.map(c => shortCard(view.labels, c)).join(', ') : 'no cards') : 'not drawn yet'}</>}</span>
-            {h.sleeved.length > 0 && <span className="muted"> · sleeve: {h.sleeved.map(c => shortCard(view.labels, c)).join(', ')}</span>}
-          </li>
-        ))}
-      </ul>
-    </>
-  )
-}
-
 function Fighters({ label, entities, view, portraits }: { label: string; entities: FightView['entities']; view: FightView; portraits: Portraits }) {
   return (
     <ul className="rows" aria-label={label}>
@@ -286,7 +262,6 @@ function Fighters({ label, entities, view, portraits }: { label: string; entitie
 function Fight({ view, portraits }: { view: FightView; portraits: Portraits }) {
   return (
     <div className="fight">
-      <Hands view={view} />
       <h3>Fighters</h3>
       <Fighters label="Fighters" entities={view.entities} view={view} portraits={portraits} />
       <h3>What happened</h3>

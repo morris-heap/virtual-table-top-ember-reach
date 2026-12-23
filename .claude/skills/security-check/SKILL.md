@@ -73,7 +73,7 @@ new field added to one without a decision about who sees it, is a finding.
 | Dice thrown freely | `throwsView` | Who by (`by`), the GM's throw before they show it |
 | A character's sheet at a table | `sharedSheet` | A field its GameSet marks private, `ownerId`, write-back marks |
 | A character's portrait at a table | `portraits.read`, the image itself | A signed URL or key: it holds the owner's `sub` |
-| Fight | `fightViewFor` | A foe's cards or GM-only values, a target number or margin, someone else's question, `owners`, a request's `by` |
+| Fight | `fightViewFor` | A sleeved card to anyone but its holder (not a player's to the GM either), a foe's cards or GM-only values, a target number or margin, someone else's question, `owners`, a request's `by` |
 | Table log | `toLogView` | `from`, a hidden message's text, a `gmOnly` entry, a scene or anything GM-only |
 | Chat message | `{ id, mine, text, createdAt }` | `from`, the partition key |
 | Saga | the friend view in `saga.ts` | An unshared or deleted adventure's id or title; a `mythosId` whose Mythos isn't shared |

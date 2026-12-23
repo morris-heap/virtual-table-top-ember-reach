@@ -29,6 +29,7 @@
       - button "Next slide": ›
       - button "Hide from players"
       - status: Everyone sees it
+    - button "Others"
     - button "Players' view"
   - group "Sheet":
     - region "Bram Ashguard's sheet":
@@ -72,21 +73,21 @@
         - option "Lost to chaos"
       - text: White
       - button "Lower Bram Ashguard Chips white": −
-      - text: "1"
+      - text: "3"
       - button "Raise Bram Ashguard Chips white": +
       - text: Red
       - button "Lower Bram Ashguard Chips red" [disabled]: −
       - text: "0"
       - button "Raise Bram Ashguard Chips red": +
       - text: Blue
-      - button "Lower Bram Ashguard Chips blue": −
-      - text: "2"
+      - button "Lower Bram Ashguard Chips blue" [disabled]: −
+      - text: "0"
       - button "Raise Bram Ashguard Chips blue": +
       - text: Mythic
       - button "Lower Bram Ashguard Chips mythic" [disabled]: −
       - text: "0"
       - button "Raise Bram Ashguard Chips mythic": +
-      - text: 3 of 6 chips · worth 7 Heat
+      - text: 3 of 6 chips · worth 3 Heat
     - region "Your character":
       - heading "Your character" [level=2]
       - text: Bring a character to this Game
@@ -108,7 +109,7 @@
             - paragraph: The adventure started
             - time: Jan 15, 6:00 PM
           - listitem:
-            - paragraph: "Session 1 started. The GM draws: 1 white. Bram Ashguard drew 1 white, 2 blue"
+            - paragraph: "Session 1 started. The GM draws: 1 red. Bram Ashguard drew 3 white"
             - time: Jan 15, 6:00 PM
           - listitem:
             - paragraph: The stage changed
@@ -118,6 +119,6 @@
       - button "Send" [disabled]
   - group "Your Dread":
     - text: Dread
-    - 'button "White: 1"'
-    - 'button "Red: 0"'
+    - 'button "White: 0"'
+    - 'button "Red: 1"'
     - 'button "Blue: 0"'

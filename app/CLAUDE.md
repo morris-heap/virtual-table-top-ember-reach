@@ -68,6 +68,8 @@ in `app/`, then `npx wrangler deploy`); `.github/workflows/app.yml` checks pull 
   rule about what a card may do goes in the table engine, never there. `Card.tsx` draws any deck from the GameSet's ranks, suits and `labels.cards`.
 - **The turn bar** (VTTER-262, `TurnBar.tsx`, rules in `engine/turnBar.ts`) draws the fight view's `order` for any turn order. Never sort turns
   or match fighters to tokens in the app: `tokens` in the view says which is which, and leaves out what this member may not know.
+- **What everyone holds** (VTTER-264, [decision](../docs/decisions/2026-12-23-everyones-cards.md)): `Others.tsx` draws the rows of `engine/others.ts`, beside the stage or at the
+  top of a phone's Table panel. They only read. A sleeved card comes as null to all but its holder, so never expect its face.
 - **The docked sheet** (VTTER-261): `PlaySheet.tsx` draws the GameSet's play layout (`play` in `screen.json`, rules in `engine/playSheet.ts`) for
   your own character or anyone's. Its numbers are the live view's `stats`, never worked out here; a table's rows and the full sheet
   (`TableSheet.tsx`) are the sheet the API lets this member read. To show something else there, change the layout, not the component.

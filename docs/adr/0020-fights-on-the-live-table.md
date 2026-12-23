@@ -56,7 +56,7 @@ seeing only what is theirs to see: never a foe's hand, a foe's numbers or a targ
 - **Some actions are the GM's alone** (`gmActions` in `combat.json`, VTTER-281): a player isn't offered them, and gets a
   403 for asking. Emberreach's are the crew all in and the loot.
 - **Every member's view is built field by field** (`fightView`). A player never gets:
-  - a foe's hand or sleeved cards (they show face down, as a count);
+  - a foe's hand (it shows face down, as a count), or a sleeved card that isn't theirs. The GM isn't sent a player's either (VTTER-264);
   - a foe's values the GameSet marks `gmOnly` (Emberreach: Grit, Defense and phase, so foe Grit is the GM's alone);
   - a roll's target number or margin;
   - a foe's rolls or a rule's note on a foe;
