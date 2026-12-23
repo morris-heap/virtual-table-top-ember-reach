@@ -2,9 +2,11 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { LiveView } from '../api/types.ts'
-import { newMap } from '../engine/mapModel.ts'
+import { addObject, newMap } from '../engine/mapModel.ts'
+import { encodeRuns } from '../engine/runs.ts'
 
-const doc = { ...newMap('The vent', 'small', 12, 12, 'emberreach'), id: 'm1', updatedAt: '' }
+// A floor all over but the bottom row, which has nothing drawn on it.
+const doc = { ...addObject(newMap('The vent', 'small', 12, 12, 'emberreach'), 'earth', { at: encodeRuns(Array.from({ length: 132 }, (_, i) => i)) }).map, id: 'm1', updatedAt: '' }
 const hex = (col: number, row: number) => row * 12 + col
 let tap = 0
 
@@ -63,6 +65,21 @@ describe('tokens on the stage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'board' }))
     expect(change).not.toHaveBeenCalled()
     expect(screen.getByRole('status')).toHaveTextContent('farther than one Move')
+  })
+
+  it('does not send a player onto a hex with nothing drawn on it, but does send the GM (VTTER-304)', async () => {
+    const at = hex(2, 10)
+    tap = hex(2, 11)
+    const player = show({ pieces: [{ ...mine, at }] })
+    fireEvent.click(await screen.findByRole('button', { name: /Mara Vell/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'board' }))
+    expect(player).not.toHaveBeenCalled()
+    expect(screen.getByRole('status')).toHaveTextContent('the way is blocked')
+    cleanup()
+    const gm = show({ gm: true, pieces: [{ ...mine, at }] })
+    fireEvent.click(await screen.findByRole('button', { name: /Mara Vell/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'board' }))
+    expect(gm).toHaveBeenCalledWith({ move: { piece: 'c:a', to: tap } })
   })
 
   it('gives a player no show or mark controls', async () => {

@@ -15,6 +15,8 @@ export interface Occupancy { shared: boolean; pass: (typeof PASS)[number] }
 export interface PieceRules {
   /** A GameSet that says nothing lets tokens share and pass anywhere. */
   occupancy: Occupancy
+  /** Whether a player's move may enter a hex with nothing drawn on it (VTTER-304). A GameSet that says nothing allows it. */
+  enterBlank: boolean
   movement: string
   /** The sheet's derived value that is how far a character moves. */
   speed: string
@@ -58,5 +60,7 @@ export function readPieceRules(raw: unknown): PieceRules {
   if (Object.values(names).some(v => v !== 'enemies' && v !== 'npcs')) bad('names point at enemies or npcs')
   const o = (r.occupancy ?? { shared: true, pass: 'any' }) as Record<string, unknown>
   if (typeof o.shared !== 'boolean' || !PASS.includes(o.pass as never)) bad(`occupancy needs shared (true or false) and pass (${PASS.join(', ')})`)
-  return { occupancy: { shared: o.shared as boolean, pass: o.pass as Occupancy['pass'] }, movement: word(r.movement, 'movement'), speed: word(r.speed, 'speed'), names: names as PieceRules['names'], ranges, marks }
+  const enterBlank = r.enterBlank ?? true
+  if (typeof enterBlank !== 'boolean') bad('enterBlank must be true or false')
+  return { enterBlank: enterBlank as boolean, occupancy: { shared: o.shared as boolean, pass: o.pass as Occupancy['pass'] }, movement: word(r.movement, 'movement'), speed: word(r.speed, 'speed'), names: names as PieceRules['names'], ranges, marks }
 }

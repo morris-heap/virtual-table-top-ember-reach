@@ -15,6 +15,7 @@
             "shared": false,
             "pass": "allies"
           },
+          "enterBlank": false,
           "speed": "speed",
           "names": {
             "foe": "enemies",

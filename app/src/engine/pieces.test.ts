@@ -7,13 +7,15 @@ import { registerGameSet, findGameSet } from './gameSets.ts'
 import { indexOf, neighbour } from './hex.ts'
 import { addObject, newMap } from './mapModel.ts'
 import { reachable } from './mapRules.ts'
-import { canMove, freeHex, initials, numbered, obstacles, pieceRulesOf, rangeBetween, readPieceRules, startHex } from './pieces.ts'
+import { canMove, closedHexes, freeHex, initials, moves, numbered, obstacles, pieceRulesOf, rangeBetween, readPieceRules, startHex } from './pieces.ts'
 import { encodeRuns } from './runs.ts'
 
 const rules = pieceRulesOf('emberreach')!
 const grid = { width: 12, height: 12 }
 const at = (col: number, row: number) => indexOf(grid, col, row)
-const blank = () => ({ ...newMap('Test', 'small', 12, 12, 'emberreach') })
+const empty = (gameSet = 'emberreach') => ({ ...newMap('Test', 'small', 12, 12, gameSet) })
+/** A map with a floor all over: a hex with nothing drawn on it is closed to players in Emberreach. */
+const blank = () => addObject(empty(), 'earth', { at: encodeRuns(Array.from({ length: 144 }, (_, i) => i)) }).map
 const HERE = at(5, 5)
 const north = (i: number, steps: number) => { let c = i; for (let k = 0; k < steps; k++) c = neighbour(grid, c, 'n')!; return c }
 const speed = creation.speed
@@ -77,6 +79,58 @@ describe('one creature a hex (core §6.3)', () => {
   })
 })
 
+describe('a hex with nothing drawn on it (VTTER-304)', () => {
+  // A floor of three hexes in a row, with nothing round it.
+  const one = north(HERE, 1)
+  const floor = [HERE, one, north(HERE, 2)].sort((a, b) => a - b)
+  const room = (gameSet = 'emberreach') => addObject(empty(gameSet), 'earth', { at: encodeRuns(floor) }).map
+  const beside = neighbour(grid, HERE, 'se')!
+
+  it('stops a player’s Move in Emberreach, and is never marked as within it', () => {
+    expect(canMove(rules, room(), HERE, one, speed)).toBe(true)
+    expect(canMove(rules, room(), HERE, beside, speed)).toBe(false)
+    expect([...moves(rules, room(), HERE, 9).keys()].sort((a, b) => a - b)).toEqual(floor.filter(h => h !== HERE))
+  })
+
+  it('is open in a GameSet that allows it, or doesn’t say', () => {
+    const { enterBlank: _closed, ...silent } = map.pieces
+    for (const pieces of [silent, { ...silent, enterBlank: true }]) {
+      const off = registerGameSet({ ...findGameSet('emberreach')!, id: 'made-up', pieces })
+      try {
+        const r = pieceRulesOf('made-up')!
+        expect(canMove(r, room('made-up'), HERE, beside, speed)).toBe(true)
+        expect(closedHexes(r, room('made-up')).size).toBe(0)
+      } finally { off() }
+    }
+    expect(() => readPieceRules({ ...map.pieces, enterBlank: 'no' })).toThrow('enterBlank')
+  })
+
+  it('lets a token the GM put there step back onto the floor, and nowhere else', () => {
+    expect([...moves(rules, room(), beside, 1).keys()].every(h => floor.includes(h))).toBe(true)
+    expect(canMove(rules, room(), beside, HERE, speed)).toBe(true)
+    expect(moves(rules, room(), 0, speed).size).toBe(0)
+  })
+
+  it('counts neither an Entity, a wall on an edge nor a GM-only floor as ground', () => {
+    const { map: foe } = addObject(room(), 'foe', { at: encodeRuns([beside]) })
+    expect(closedHexes(rules, foe).has(beside)).toBe(true)
+    const { map: wall } = addObject(empty(), 'wall', { at: [0, 5] })
+    expect(closedHexes(rules, wall).size).toBe(144)
+    const { map: open, id } = addObject(room(), 'earth', { at: encodeRuns([beside]) })
+    expect(closedHexes(rules, open).has(beside)).toBe(false)
+    const secret = { ...open, objects: open.objects.map(o => (o.id === id ? { ...o, gmOnly: true } : o)) }
+    expect(closedHexes(rules, secret).has(beside)).toBe(true)
+  })
+
+  it('is never where a party spreads to from the Start', () => {
+    const closed = closedHexes(rules, room())
+    const taken = new Set<number>()
+    for (let i = 0; i < 3; i++) taken.add(freeHex(room(), HERE, taken, closed)!)
+    expect([...taken].sort((a, b) => a - b)).toEqual(floor)
+    expect(freeHex(room(), HERE, taken, closed)).toBeNull()
+  })
+})
+
 describe('range', () => {
   it('names Emberreach’s bands by distance (core §6.3, hex map)', () => {
     const label = (steps: number) => rangeBetween(rules, grid, at(5, 11), north(at(5, 11), steps))?.label ?? null
@@ -116,8 +170,17 @@ describe('range', () => {
 
 describe('tokens', () => {
   it('start on the map’s Start, if it has one', () => {
-    expect(startHex(blank())).toBeNull()
-    expect(startHex(addObject(blank(), 'start', { at: encodeRuns([HERE]) }).map)).toBe(HERE)
+    const none = new Set<number>()
+    expect(startHex(blank(), none)).toBeNull()
+    expect(startHex(addObject(blank(), 'start', { at: encodeRuns([HERE]) }).map, none)).toBe(HERE)
+  })
+
+  it('never start on a hex that can’t be entered, but on the Start’s next one', () => {
+    const next = at(6, 5)
+    const start = (hexes: number[]) => addObject(addObject(blank(), 'chasm', { at: encodeRuns([HERE]) }).map, 'start', { at: encodeRuns(hexes) }).map
+    expect(startHex(start([HERE]), new Set())).toBeNull()
+    expect(startHex(start([HERE, next]), new Set())).toBe(next)
+    expect(startHex(start([HERE, next]), new Set([next]))).toBeNull()
   })
 
   it('number twins and shorten names', () => {

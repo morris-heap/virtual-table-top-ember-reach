@@ -50,7 +50,7 @@ Machine-readable game numbers used by the app and API (`core.json`, `character.j
   `party` in `character.json`.
 - **`map.json`** (VTTER-141) is a GameSet's map vocabulary: its object types (each of one of the app's six kinds), properties and
   what each does (an effect kind, `modifier` included), what its materials do, its Entity types (`combat`, `ref`) and the
-  generators it offers, the Dungeon's room plan included, and its `pieces` (VTTER-112: range bands, whether tokens share a hex, the sheet value a
+  generators it offers, the Dungeon's room plan included, and its `pieces` (VTTER-112: range bands, whether tokens share a hex, whether a player may enter a blank one (`enterBlank`), the sheet value a
   character moves by and the marks a token can carry; without it a stage map shows no tokens). `typeDef` and the rest take the map's GameSet as an argument: pass it, never assume one.
   Give a type a `texture` or `symbol` the app has, or neither, and it is drawn like its material. **Never remove or rename a type id**, because
   saved maps use it: mark it `retired`. `app/src/engine/mapGolden.test.ts` holds each seed to the map it has always made.
