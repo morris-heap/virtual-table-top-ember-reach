@@ -20,11 +20,11 @@
 4. **The Test fails forward.** Strong success: arrive early, no Supply roll that day. Success: arrive.
    Success at a cost: arrive, but one encounter or one extra Supply roll, the GM's pick. Failure: lost, and
    the leg takes an extra day. Fumble: lost and an encounter.
-5. ***Dead Reckoning* now means something exact** (§4.5). Its own wording is unchanged — "the party never
-   gets lost and gains +1 Supply die step when traveling" — because that text is in Emberreach's published
-   GameSet version, which never changes. §4.5 now says what it *does* on a journey: a failed Travel Test
-   becomes a success at a cost, and you skip the first Supply roll of each leg. The talent text itself gets
-   rewritten when the next GameSet patch is published (see *Affects*).
+5. ***Dead Reckoning* now means something exact** (§4.5). It read "the party never gets lost and gains
+   +1 Supply die step when traveling", which named no rule. §4.5 now says what it *does* on a journey: a
+   failed Travel Test becomes a success at a cost, and you skip the first Supply roll of each leg. The
+   talent's own text in the GameSet says the same from patch 0.35.19 (VTTER-309), published separately
+   because this change is rules text only.
 6. **Supply is unchanged**: still d8, stepping down on a 1–2, 10 silver a step (§8.1). No data value moves.
 7. **Downtime is one activity per hero per week of game time**, and **the GM says how many weeks pass**
    between adventures. The rules write no cap: milestone leveling (§9) already paces advancement.
@@ -49,10 +49,8 @@
   would have moved a number the app reads, for no gain.
 - ***Dead Reckoning*** was unrunnable as written: "+1 Supply die step" could have meant stepping the die up,
   rolling as if a step higher, or something else. A travel rule had to settle it. The reading goes in §4.5
-  rather than in the talent's own text because `callings.json` is held to the newest published GameSet
-  version by `tools/importer/test/sections.test.ts`, and `npm run gameset -- publish` currently fails on
-  `main` for an unrelated reason (`tables.weapons` is named both in the draft and in the shared
-  definitions, VTTER-309), so no new patch can be published in this change.
+  here, and the talent's own text in the GameSet is changed in VTTER-309, so that this change stays rules
+  text only and the GameSet patch carries its own player-facing note.
 - **The Upgrade costs** are campaign goals, not shopping. Work earns 2d6 (average 7) silver a week and a kit
   starts with 20, so a 100-silver Smithy is about fourteen hero-weeks of Work, or a share of adventure loot.
 - **Nothing is stored** because the Sagas decision already put play in the Game and refused a Campaign object.
@@ -63,7 +61,6 @@
 rules/gm-guide.md (new §6, running a journey and a downtime turn; title to v0.14). No `data/` changes, no
 GameSet version patch, no app, API or infra change, and no new test: no number the code reads has moved.
 
-**Still to do (VTTER-309):** rewrite the *Dead Reckoning* text in `data/gamesets/emberreach/callings.json`,
-`tools/importer/coverage/emberreach/character.json` and `tools/importer/drafts/emberreach.json` to the §8.5
-reading, in the next GameSet patch, once `npm run gameset -- publish` works again. The three edits were made
-and reverted in this change because the patch could not be published.
+**In VTTER-309, separately:** the *Dead Reckoning* text in `data/gamesets/emberreach/callings.json`,
+`tools/importer/coverage/emberreach/character.json` and `tools/importer/drafts/emberreach.json`, published as
+GameSet patch 0.35.19. Kept apart so this change is rules text only and the patch carries its own note.
