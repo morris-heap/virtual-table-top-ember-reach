@@ -35,7 +35,7 @@ relevant ones before answering design questions or making edits:
 | [README.md](README.md) | Pitch, design pillars, roadmap |
 | [docs/decisions.md](docs/decisions.md) | **Locked design decisions.** Don't contradict these without the user's approval |
 | [rules/core-rules.md](rules/core-rules.md) | Core mechanics: Tests, characters, callings, magic, the Ember deck and combat, chips (Heat), combos, Clashes, gear, Oaths, advancement, Sparks, open questions. **`/data`, the app, the sheet and the pages directly in `playtest/` still follow v0.9** until the stories under VTTER-170 land |
-| [rules/sparks.md](rules/sparks.md) | Spark Catalogue: how to build a Spark, Threadweave in full, and the provisional Sparks |
+| [rules/sparks.md](rules/sparks.md) | Spark Catalogue: how to build a Spark, all nine Sparks in full, the d20 tables by type, and the design-time budget check |
 | [docs/lore/primer.md](docs/lore/primer.md) | The world: flavor and setting, not mechanics. The core rules win where they differ. [bestiary-renames.md](docs/lore/bestiary-renames.md) lists the foes' lore names, tags and the one broken rule each is written around |
 | [rules/gm-guide.md](rules/gm-guide.md) | Foe stat blocks, encounter budgets, starter adventure |
 | [rules/fissionbreak.md](rules/fissionbreak.md) | Fissionbreak rules (v0.2 draft). Separate from Emberreach's |

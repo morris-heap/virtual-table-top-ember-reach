@@ -1,4 +1,4 @@
-# Emberreach — Core Rules (v0.38)
+# Emberreach — Core Rules (v0.39)
 
 > First pass. All numbers are placeholders until playtesting.
 
@@ -1121,7 +1121,7 @@ The GM keeps the town's list. An Upgrade is a goal for a campaign, not a shoppin
 | Every level | +1 talent (or +1 spell for casters), +Grit growth, +1 skill rank |
 | 3, 6, 9 | +1 to one attribute (max +5) |
 | 4 | **Calling Mastery:** a stronger version of your signature feature *(to be written for v0.4)*. Your Spark may reach **Burning** (§10.2) |
-| 5 | +1 to all attack and spell Tests (Proficiency) |
+| 5 | +1 to all attack, spell and Spark Tests (Proficiency) |
 | 7 | Skills can go to rank 4 |
 | 8 | Your Spark may reach **Ignited** (§10.2) |
 | 10 | **Legend:** an epic capstone ability *(to be written for v0.4)* |
@@ -1161,19 +1161,23 @@ Oathbreak (§8.3).
 
 **Spark Tests.** Each Spark names one Attribute. A Spark Test is **d20 + that Attribute + your Spark stage**
 (Kindled +1, Burning +2, Ignited +3). Your stage works like a skill rank. Spark attacks target a foe's Defense
-or Resolve, as the Spark says, like spells (§5.1).
+or Resolve, as the Spark says, like spells (§5.1), and **Proficiency** (§9, level 5) adds to a Spark Test as it
+does to an attack or a spell.
 
 Each Spark has effects in three tiers. You unlock a tier when your Spark reaches that stage, and you keep
 the earlier tiers.
 
 | Tier | Unlocked at | Cost | How often |
 |---|---|---|---|
-| **Trick** | Kindled | Your Fast action, no Ember | At will |
+| **Trick** | Kindled | Your Fast action or your Reaction, no Ember | At will |
 | **Technique** | Burning | Ember, as listed in the Spark (usually 1–3) | At will, while you have Ember |
 | **Ignited Feat** | Ignited | Spend **3 chips**, plus the Spark's cost | Once per scene |
 
 - Like talents (§4), a Trick or Technique that attacks or harms a foe costs your **Action** instead of your
   Fast action. An Ignited Feat always costs your Action.
+- A Trick may instead be a **Reaction**, when its entry says so: it answers something another creature does,
+  uses your Reaction, and never attacks or harms a foe. You get **1 Reaction per round**, not per card (§6.2),
+  shared with talents, readied actions and Bulwark.
 - **Guttering** (§5.2) works for Techniques: take 1 Wound for each missing point of Ember.
 - A Spark's **cost** (lost feeling, hunger, drowsiness) applies each time you use a Technique or Feat,
   as its entry says. Tricks are free of it unless the entry says otherwise.
@@ -1218,7 +1222,7 @@ Full Spark entries are in the Spark Catalogue ([sparks](sparks.md)).
 
 ## Open questions
 
-- **Spark list and tables:** write the first Sparks in full, with stage effects, cost, counter and Calling examples, and fill a d20 table for each type.
+- **More Sparks:** the nine written Sparks fill three of each type's d20 table. Write more as campaigns need them.
 - **Rolling a Spark:** should rolling instead of choosing give a small perk (such as a starting chip)?
 - **Snuffed Sparks:** when an Ember dies, does its Spark return to the Reach and wake in someone new?
 - **Character sheet:** add fields for Spark, stage, cost, counter, Oathbreaks, Grudge and Bad Blood.
