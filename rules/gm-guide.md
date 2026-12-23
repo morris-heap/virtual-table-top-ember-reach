@@ -1,4 +1,4 @@
-# Emberreach — GM Guide (v0.12)
+# Emberreach — GM Guide (v0.13)
 
 ## 1. The GM's job
 
@@ -35,6 +35,9 @@ Attributes  Might, Grace, Wits, Lore, Spirit, Presence (Wits sets the hand, core
 Traits   passive abilities
 Dread    abilities that cost the GM a chip: (white) or (red). A higher colour can pay, and two chips never add up
 ```
+
+**How far an attack reaches.** A foe's attack reaches Reach unless its block says otherwise: *(Near)* or *(Far)* after the
+damage, or a ranged weapon such as a bow. On a hex map, measure it in hexes (core rules §6.3).
 
 **A foe that becomes an ally** (core rules §6.10) keeps its block. The player it is attached to rolls for it, with
 each DC as a bonus of DC − 10, and it acts on that hero's turn. Its Dread abilities don't work while it's an ally.

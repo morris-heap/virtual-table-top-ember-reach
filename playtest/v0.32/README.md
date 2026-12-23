@@ -66,4 +66,4 @@ This is a **playtest**: every number is provisional, and we want to hear where i
 and the Pocketwarden's *Inside Out* phase are new and have only been played by the
 [combat simulator](../../tools/combat-sim/README.md), so they need your table most. The packet follows
 [core rules v0.37](../../rules/core-rules.md), the [Spark Catalogue v0.4](../../rules/sparks.md) and
-[GM guide v0.12](../../rules/gm-guide.md). When those change, this packet changes with them.
+[GM guide v0.13](../../rules/gm-guide.md). When those change, this packet changes with them.

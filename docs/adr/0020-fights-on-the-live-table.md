@@ -77,8 +77,12 @@ seeing only what is theirs to see: never a foe's hand, a foe's numbers or a targ
 - One fight change is one conditional write of the live item, now a few tens of KB with a fight: a four-character
   Pocketwarden fight stays well under 200 KB, inside DynamoDB's 400 KB item limit. No new item kind, index or IAM action.
 - The engine and the published version (about 120 KB) are in the API's bundle. A view takes about 2 ms to build.
-- Zones are narrated, so a fight runs in open space. Range in hexes (VTTER-240) isn't joined to the
-  fight yet.
+- Zones are narrated, so the rules run in open space. Range is held to before they run (next point).
+- *Built 2026-12-23 (VTTER-240):* **an action is held to its range on the stage map**
+  ([decision](../decisions/2026-12-23-attacks-keep-their-range.md)). `applyFight` and `fightView` take a `field`: the map's size, the GameSet's bands,
+  and the hexes of the fighters whose token this member may see. The API builds it for each member, so a view and a refusal
+  can't tell of a hidden token. An action's `aims` rule says how far it goes and what area it covers. A request names a `hex` for an area,
+  and the API works out who is in it. `aimed` keeps who the last action was aimed at until the turn moves on.
 - *Built 2026-12-23 (VTTER-262):* **a view carries the turns left in the round** (`order`), worked out by the engine for whichever
   turn order it runs, with a card the member may not see face down and a sleeved one left out. **Fighters are joined to the
   tokens on the stage map** (`api/src/fight-tokens.ts`), kept in the fight by map and joined again when a fight starts, the

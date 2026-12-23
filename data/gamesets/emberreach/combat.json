@@ -1,5 +1,5 @@
 {
-  "$comment": "How a Game's characters and an adventure's foes become a fight run by the table engine (VTTER-36, ADR 0020). Shared code (app/src/engine/gameset/fight.ts, api/src/fight.ts) reads this through data/gamesets/fights.json and names none of it, so another GameSet brings its own. `allies` is how someone from the adventure's stat blocks fights for a character (core rules §6.10): the row it starts from, the values it always has (`set`), the value that names whose turn it acts on (`leader`) and its own `fields`, where `or` lists stat block fields to try when the first is blank and `less` is taken off a number. `characters.fields` and `foes.fields` fill an Entity's row: `sheet` reads the saved sheet by path, `field` the adventure's foe stat block, `max` a sheet maximum (sheet.json `maxima`); then `lookup` finds the value in a list or object of rows and `path` reads a column, `slug` turns names into row ids (kept only where the property's table has the row), `equals` tests it, `then`/`else` pick a value for a flag, `contains` tests attack text, `match` picks a row of a list (each with an id and examples) named by an item's text, and `dice` reads `NdM + K` text as `dice` or `bonus`. A foe whose id is a row of the foe table keeps that row's values, and the stat block fills only what the row leaves out. `characters.attacks` turns each attack written on the sheet into a weapon row of its own (VTTER-89): `match` finds the row it starts from (`skip` passes a line whose text holds it, `default` is for one that names none, and the first `swap` whose `when` holds puts another row in its place), then what the player wrote in `hit` and `deals` wins over what the `rules` formula gives, and the difference goes `into` that column. `die` is the only die a To hit may roll, `dice` the columns a damage die may match without a warning, and `extra` a flag that says the rules already roll what follows a comma. `action` picks the weapon in use. `mirror` is each live property (character.json `live`) and the Entity value it follows, both ways: in at the start, back after every change. Option ids match without case. `table`, `bag`, `pot` and `apart` do the same for the table's values and the tokens, and `once` for what can be used once an adventure (tokens.json). `gmActions` are the actions only the GM may set off. `setup` is the game values picked before the fight starts: one that is also a Game setting (character.json `gameSettings`) comes from the Game, and the GM picks the rest as the fight starts; `byHand` the ones the GM may change during it. `targetRolls` says when an attack on a character waits for its player to roll. `correct` lists the values the GM may put right by hand, from 0 to the value `of`. `practice` is the roll a player tries from the sheet, outside a Game: the action, the values of the made-up foe (`dummy`), the target number to type, amounts to add and the choices, each with the values it sets. `show` is what the tracker shows of each table, a line with `when` only while that game value is so; `gmOnly` values never reach a player. `labels.suits` is each suit's mark, and `labels.cards` how a card is said and drawn: `name` with {rank} and {suit} in it, the ranks that have a name of their own, and each suit's name and ink. `labels.dice` is the name and colours of the dice a rule gives that `look`.",
+  "$comment": "How a Game's characters and an adventure's foes become a fight run by the table engine (VTTER-36, ADR 0020). Shared code (app/src/engine/gameset/fight.ts, api/src/fight.ts) reads this through data/gamesets/fights.json and names none of it, so another GameSet brings its own. `allies` is how someone from the adventure's stat blocks fights for a character (core rules §6.10): the row it starts from, the values it always has (`set`), the value that names whose turn it acts on (`leader`) and its own `fields`, where `or` lists stat block fields to try when the first is blank and `less` is taken off a number. `characters.fields` and `foes.fields` fill an Entity's row: `sheet` reads the saved sheet by path, `field` the adventure's foe stat block, `max` a sheet maximum (sheet.json `maxima`); then `lookup` finds the value in a list or object of rows and `path` reads a column, `slug` turns names into row ids (kept only where the property's table has the row), `equals` tests it, `then`/`else` pick a value for a flag, `contains` tests attack text, `match` picks a row of a list, or one of the property's `options` (each with an id and examples), named by an item's text, and `dice` reads `NdM + K` text as `dice` or `bonus`. A foe whose id is a row of the foe table keeps that row's values, and the stat block fills only what the row leaves out. `characters.attacks` turns each attack written on the sheet into a weapon row of its own (VTTER-89): `match` finds the row it starts from (`skip` passes a line whose text holds it, `default` is for one that names none, and the first `swap` whose `when` holds puts another row in its place), then what the player wrote in `hit` and `deals` wins over what the `rules` formula gives, and the difference goes `into` that column. `die` is the only die a To hit may roll, `dice` the columns a damage die may match without a warning, and `extra` a flag that says the rules already roll what follows a comma. `action` picks the weapon in use. `mirror` is each live property (character.json `live`) and the Entity value it follows, both ways: in at the start, back after every change. Option ids match without case. `table`, `bag`, `pot` and `apart` do the same for the table's values and the tokens, and `once` for what can be used once an adventure (tokens.json). `gmActions` are the actions only the GM may set off. `setup` is the game values picked before the fight starts: one that is also a Game setting (character.json `gameSettings`) comes from the Game, and the GM picks the rest as the fight starts; `byHand` the ones the GM may change during it. `targetRolls` says when an attack on a character waits for its player to roll. `correct` lists the values the GM may put right by hand, from 0 to the value `of`. `aims` is how far each action reaches on a map (VTTER-240): `reach` is a formula read on whoever acts that gives a range band's id (map.json `pieces.ranges`), and an action listed without one, or one that gives the word `unknown`, has a range the app can't read, so it says so and never blocks. `shape` makes it an area: a `burst` of `hexes` around a hex picked within reach, everyone `around` whoever acts out to its reach, or a `line` through a hex picked. An action not listed has no range to speak of. `unmatched` in `attacks` is what an attack that names no known row has in place of the default row's columns. `practice` is the roll a player tries from the sheet, outside a Game: the action, the values of the made-up foe (`dummy`), the target number to type, amounts to add and the choices, each with the values it sets. `show` is what the tracker shows of each table, a line with `when` only while that game value is so; `gmOnly` values never reach a player. `labels.suits` is each suit's mark, and `labels.cards` how a card is said and drawn: `name` with {rank} and {suit} in it, the ranks that have a name of their own, and each suit's name and ink. `labels.dice` is the name and colours of the dice a rule gives that `look`.",
   "sides": ["characters", "foes"],
   "characters": {
     "table": "character",
@@ -43,6 +43,7 @@
       "match": "character.json#weapons",
       "skip": "spell",
       "default": "versatile",
+      "unmatched": { "range": "unknown" },
       "swap": [
         { "row": "unarmed", "when": "signature == 'undertow' and level < 5", "to": "undertow" },
         { "row": "unarmed", "when": "signature == 'undertow' and level >= 5", "to": "undertow-5" }
@@ -63,6 +64,10 @@
       "wits": { "field": "attributes.wits", "default": 0 },
       "damageDice": { "field": "damage", "dice": "dice" },
       "damageBonus": { "field": "damage", "dice": "bonus" },
+      "attackRange": { "field": "damage", "match": [
+        { "id": "far", "examples": "bow longbow shortbow sling crossbow musket zones" },
+        { "id": "near", "examples": "pistol blunderbuss thrown" }
+      ], "default": "reach" },
       "swarm": { "field": "tier", "equals": "minion" },
       "boss": { "field": "tier", "equals": "boss" }
     }
@@ -79,7 +84,47 @@
       "grit": { "field": "grit" },
       "maxGrit": { "field": "grit" },
       "damageDice": { "field": "damage", "dice": "dice" },
-      "damageBonus": { "field": "damage", "dice": "bonus" }
+      "damageBonus": { "field": "damage", "dice": "bonus" },
+      "allyRange": { "field": "damage", "match": [
+        { "id": "far", "examples": "bow longbow shortbow sling crossbow musket zones" },
+        { "id": "near", "examples": "pistol blunderbuss thrown" }
+      ], "default": "reach" }
+    }
+  },
+  "aims": {
+    "unknown": "unknown",
+    "actions": {
+      "attack": { "reach": "attackRange" },
+      "spark-attack": { "reach": "attackRange" },
+      "all-in": { "reach": "attackRange" },
+      "crew-all-in": { "reach": "attackRange" },
+      "help": {},
+      "ember-bolt": { "reach": "'far'" },
+      "shatter": { "reach": "'far'", "shape": "burst", "hexes": 1 },
+      "binding-glyph": { "reach": "'far'" },
+      "reach-lance": { "reach": "'far'", "shape": "line" },
+      "mindspike": { "reach": "'far'" },
+      "mend-wounds": { "reach": "'reach'" },
+      "radiant-lash": { "reach": "'far'" },
+      "bless": { "reach": "'reach'", "shape": "around" },
+      "ward-of-flame": { "reach": "'far'" },
+      "rekindle": { "reach": "'far'" },
+      "smite-the-dark": { "reach": "'far'" },
+      "calm": { "reach": "'far'" },
+      "seal-the-breach": { "reach": "'near'" },
+      "tripline": { "reach": "'near'" },
+      "bind": { "reach": "'near'" },
+      "bind-the-ember": { "reach": "'far'" },
+      "foe-attack": { "reach": "attackRange" },
+      "foe-will": {},
+      "scald-pot": { "shape": "burst", "hexes": 1 },
+      "dread-wail": { "reach": "'near'", "shape": "around" },
+      "pocket-a-hero": { "reach": "'reach'" },
+      "hail": { "shape": "burst", "hexes": 1 },
+      "land-big-attack": {},
+      "upend": {},
+      "shake": { "reach": "'reach'" },
+      "pull-out": { "reach": "'reach'" }
     }
   },
   "mirror": [

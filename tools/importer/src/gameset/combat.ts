@@ -4,7 +4,7 @@
  * the version it names, and the app's engine (app/src/engine/gameset/fight.ts) reads it with these types. It reads the
  * file with its pointers already read (data/gamesets/fights.json). Nothing here names any one game.
  */
-import { FormulaError, namesIn, parseFormula } from '../rules/formula.ts'
+import { type Formula, FormulaError, namesIn, parseFormula } from '../rules/formula.ts'
 
 type Obj = Record<string, unknown>
 type Say = (at: string, message: string) => void
@@ -31,7 +31,7 @@ export interface FieldRule {
   else?: unknown
   /** True when any item's text holds this. */
   contains?: string
-  /** A list of rows: the first item that names one by its id or an example picks it. `skip` passes items whose text holds it. */
+  /** Rows of the property's table, or its options: the first item that names one by its id or an example picks it. `skip` passes items whose text holds it. */
   match?: { id: string; examples?: string }[]
   skip?: string
   /** `NdM + K` text read as its dice or its bonus. */
@@ -90,6 +90,8 @@ export interface AttacksRule {
   match: { id: string; examples?: string }[]
   skip?: string
   default: string
+  /** What an attack that names no known row has in place of the default row's columns, such as a reach nobody can tell. */
+  unmatched?: Record<string, unknown>
   /** Rows a character's own rules put in place of the one matched, such as a fighter whose bare hands hit harder. The first that holds. */
   swap?: { row: string; when: string; to: string }[]
   /** `die` is the die the check rolls, so any other is no number the app can read. */
@@ -116,12 +118,30 @@ export interface AlliesRule {
   leader: string
 }
 
+/** The hexes an action covers: some around a hex picked within reach, everyone around whoever acts, or a line through a hex picked. */
+export const AIM_SHAPES = ['burst', 'around', 'line'] as const
+/** How far one action reaches on a map (VTTER-240). */
+export interface AimRule {
+  /** A formula read on whoever acts, which gives a range band's id (map.json `pieces.ranges`). Without one, nobody can tell. */
+  reach?: string
+  shape?: (typeof AIM_SHAPES)[number]
+  /** A burst's size: how many hexes past the one picked. */
+  hexes?: number
+}
+/** By action. One that isn't listed has no range to speak of. */
+export interface AimsRule {
+  /** What a reach formula gives when the rules can't tell how far it is. */
+  unknown?: string
+  actions: Record<string, AimRule>
+}
+
 export interface CombatDef {
   sides: [string, string]
   characters: { table: string; row: string; fields: Record<string, FieldRule>; attacks?: AttacksRule }
   foes: { table: string; fields: Record<string, FieldRule> }
   /** How someone from the adventure's stat blocks fights for a character: an Entity of the characters' table that follows one. */
   allies?: AlliesRule
+  aims?: AimsRule
   mirror: MirrorRule[]
   table: { live: string; game: string }[]
   bag?: Record<string, string>
@@ -177,7 +197,7 @@ export function checkCombat(file: unknown, context: CombatContext, say: Say): vo
   const list = (v: unknown, at: string): unknown[] => (Array.isArray(v) ? v : (say(at, 'is a list'), []))
   const text = (v: unknown, at: string) => { if (typeof v !== 'string' || !v) say(at, 'is text') }
 
-  keys('', file, ['sides', 'characters', 'foes', 'allies', 'mirror', 'table', 'bag', 'pot', 'apart', 'once', 'gmActions', 'setup', 'byHand', 'correct', 'practice', 'targetRolls', 'show', 'labels'])
+  keys('', file, ['sides', 'characters', 'foes', 'allies', 'aims', 'mirror', 'table', 'bag', 'pot', 'apart', 'once', 'gmActions', 'setup', 'byHand', 'correct', 'practice', 'targetRolls', 'show', 'labels'])
   const version = isObject(context.version) ? context.version : {}
   const tables = (isObject(version.tables) ? version.tables : {}) as Record<string, Obj>
   const gameProps = (isObject(version.properties) ? version.properties : {}) as Obj
@@ -208,6 +228,11 @@ export function checkCombat(file: unknown, context: CombatContext, say: Say): vo
       if (rule.or !== undefined && (rule.field === undefined || !Array.isArray(rule.or) || rule.or.some((f) => typeof f !== 'string'))) say(`${at}.${name}.or`, 'is a list of stat block fields to try after field')
       if (rule.less !== undefined && !Number.isInteger(rule.less)) say(`${at}.${name}.less`, 'is a whole number')
       if (rule.match !== undefined && !Array.isArray(rule.match)) say(`${at}.${name}.match`, 'is a list of rows')
+      const options = (propsOf(table)[name] as Obj | undefined)?.options
+      if (Array.isArray(rule.match) && Array.isArray(options)) {
+        for (const m of rule.match) if (!options.includes((m as Obj | null)?.id)) say(`${at}.${name}.match`, `"${String((m as Obj | null)?.id)}" is no option of ${name}`)
+        if (rule.default !== undefined && !options.includes(rule.default)) say(`${at}.${name}.default`, `"${String(rule.default)}" is no option of ${name}`)
+      }
     }
   }
 
@@ -233,7 +258,7 @@ export function checkCombat(file: unknown, context: CombatContext, say: Say): vo
   }
   if (characters.attacks !== undefined) {
     const at = 'characters.attacks'
-    const a = object(characters.attacks, at, ['sheet', 'name', 'lines', 'held', 'action', 'match', 'skip', 'default', 'swap', 'hit', 'deals'])
+    const a = object(characters.attacks, at, ['sheet', 'name', 'lines', 'held', 'action', 'match', 'skip', 'default', 'unmatched', 'swap', 'hit', 'deals'])
     for (const k of ['sheet', 'name']) text(a[k], `${at}.${k}`)
     prop(characterTable, a.lines, `${at}.lines`)
     prop(characterTable, a.held, `${at}.held`)
@@ -242,6 +267,11 @@ export function checkCombat(file: unknown, context: CombatContext, say: Say): vo
     if ((propsOf(characterTable)[String(a.lines)] as Obj | undefined)?.table !== weapons) say(`${at}.lines`, 'lists rows of the table that held refers to')
     const rows = isObject(tables[String(weapons)]?.rows) ? tables[String(weapons)]!.rows as Obj : {}
     if (!Object.hasOwn(rows, String(a.default))) say(`${at}.default`, `"${String(a.default)}" is no row of ${String(weapons)}`)
+    for (const [column, value] of Object.entries(object(a.unmatched ?? {}, `${at}.unmatched`))) {
+      prop(String(weapons), column, `${at}.unmatched.${column}`)
+      const options = (propsOf(String(weapons))[column] as Obj | undefined)?.options
+      if (Array.isArray(options) && !options.includes(value)) say(`${at}.unmatched.${column}`, `"${String(value)}" is no option of ${column}`)
+    }
     list(a.swap ?? [], `${at}.swap`).forEach((raw, n) => {
       const s = object(raw, `${at}.swap.${n}`, ['row', 'when', 'to'])
       for (const k of ['row', 'to']) if (!Object.hasOwn(rows, String(s[k]))) say(`${at}.swap.${n}.${k}`, `"${String(s[k])}" is no row of ${String(weapons)}`)
@@ -276,6 +306,8 @@ export function checkCombat(file: unknown, context: CombatContext, say: Say): vo
     const economy = isObject(version.actionEconomy) ? version.actionEconomy : {}
     if (!isObject(economy.cards) || economy.cards.follower !== a.leader) say('allies.leader', 'is the property the version\'s cards name as follower')
   }
+
+  if (file.aims !== undefined) checkAims(file.aims, [characterTable, String(foes.table)])
 
   list(file.mirror, 'mirror').forEach((raw, n) => {
     const at = `mirror.${n}`
@@ -381,6 +413,61 @@ export function checkCombat(file: unknown, context: CombatContext, say: Say): vo
       }
     })
   }
+  /** Every action's reach gives nothing but bands of the version's map, whatever its table's rows and formulas say. */
+  function checkAims(raw: unknown, sideTables: string[]) {
+    const aims = object(raw, 'aims', ['unknown', 'actions'])
+    if (aims.unknown !== undefined) text(aims.unknown, 'aims.unknown')
+    const pieces = isObject(version.map) && isObject(version.map.pieces) ? version.map.pieces : {}
+    const bands = (Array.isArray(pieces.ranges) ? pieces.ranges : []).map((b) => (isObject(b) ? String(b.id) : ''))
+    const known = (v: unknown, at: string) => {
+      if (v !== aims.unknown && !bands.includes(String(v))) say(at, `"${String(v)}" is no range of the version's map`)
+    }
+    /** Checks what a formula can give, following the properties it reads. */
+    const gives = (e: Formula, table: string, at: string, seen: string[]): void => {
+      if (e.kind === 'string') return known(e.value, at)
+      if (e.kind === 'call' && e.fn === 'if') { for (const branch of e.args.slice(1)) gives(branch, table, at, seen); return }
+      if (e.kind !== 'name') return say(at, 'gives a range by its id, a property that holds one, or if() of those')
+      const [first, column] = e.name.split('.') as [string, string?]
+      const decl = propsOf(table)[first] as Obj | undefined
+      if (!decl) return say(at, `"${first}" is no property of ${table}`)
+      const holder = column === undefined ? table : String(decl.table)
+      const own = column === undefined ? decl : propsOf(holder)[column] as Obj | undefined
+      if (!own) return say(at, `"${e.name}" is no property of ${holder}`)
+      const key = `${holder}.${column ?? first}`
+      if (seen.includes(key)) return
+      if (own.type === 'formula') {
+        try { return gives(parseFormula(String(own.value)), holder, at, [...seen, key]) } catch (error) {
+          if (!(error instanceof FormulaError)) throw error
+          return say(at, error.message)
+        }
+      }
+      if (own.type !== 'string' || !Array.isArray(own.options)) return say(at, `"${e.name}" lists its options, each a range`)
+      for (const option of own.options) known(option, at)
+    }
+    for (const [name, rule] of Object.entries(object(aims.actions, 'aims.actions'))) {
+      const at = `aims.actions.${name}`
+      action(name, at)
+      const r = object(rule, at, ['reach', 'shape', 'hexes'])
+      if (r.shape !== undefined && !(AIM_SHAPES as readonly unknown[]).includes(r.shape)) say(`${at}.shape`, `is one of ${AIM_SHAPES.join(', ')}`)
+      if ((r.shape === 'burst') !== (r.hexes !== undefined)) say(`${at}.hexes`, 'is a burst\'s size, and only a burst\'s')
+      if (r.hexes !== undefined) whole(r.hexes, `${at}.hexes`)
+      if ((r.shape === 'around' || r.shape === 'line') && r.reach === undefined) say(`${at}.reach`, `is how far ${r.shape === 'line' ? 'the line runs' : 'it covers'}`)
+      if (r.shape !== undefined && isObject(actions[name]) && (actions[name] as Obj).many === undefined) say(`${at}.shape`, 'is for an action with many targets')
+      if (r.reach === undefined) continue
+      let parsed: Formula
+      try { parsed = parseFormula(String(r.reach)) } catch (error) {
+        if (!(error instanceof FormulaError)) throw error
+        say(`${at}.reach`, error.message)
+        continue
+      }
+      // Either side's table may act, so it is held to those that have what it names, and one must.
+      const names = namesIn(parsed).names.map((n) => n.split('.')[0]!)
+      const fit = sideTables.filter((t) => names.every((n) => Object.hasOwn(propsOf(t), n)))
+      if (!fit.length) say(`${at}.reach`, `reads what neither ${sideTables.join(' nor ')} has`)
+      for (const table of names.length ? fit : fit.slice(0, 1)) gives(parsed, table, `${at}.reach`, [])
+    }
+  }
+
   const labels = object(file.labels, 'labels', ['suits', 'cards', 'dice', 'joker', 'extraTurn', 'draw', 'won'])
   object(labels.suits, 'labels.suits')
   if (labels.cards !== undefined) {

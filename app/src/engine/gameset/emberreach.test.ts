@@ -14,6 +14,7 @@ import callings from '../../../../data/gamesets/emberreach/callings.json'
 import core from '../../../../data/core.json'
 import bestiary from '../../../../data/bestiary.json'
 import materials from '../../../../data/materials.json'
+import map from '../../../../data/gamesets/emberreach/map.json'
 import creation from '../../../../data/creation.json'
 import { rollCheck } from '../dice.ts'
 import { readRoller } from '../roller.ts'
@@ -91,11 +92,12 @@ describe('the Emberreach draft', () => {
     const own = new Set(combat.characters.attacks.swap.map((s) => s.to))
     const rows = Object.entries(draft.tables.weapons.rows).filter(([id]) => !own.has(id))
     expect(rows.map(([id]) => id).sort()).toEqual(character.weapons.map((w) => w.id).sort())
+    const ranges = map.pieces.ranges.map((r) => r.id)
     for (const [id, row] of rows) {
       const weapon = character.weapons.find((w) => w.id === id)!
       // Unarmed has no die in /data: it deals 1 + Might, which a one-sided die says.
       const die = weapon.die || 'd1'
-      expect(row).toEqual({ die, twoHandedDie: weapon.twoHandedDie ?? die, might: weapon.might, grace: weapon.grace, skill: weapon.skill })
+      expect(row).toEqual({ die, twoHandedDie: weapon.twoHandedDie ?? die, might: weapon.might, grace: weapon.grace, skill: weapon.skill, range: expect.toBeOneOf(ranges) })
     }
   })
 

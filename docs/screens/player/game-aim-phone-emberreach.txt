@@ -1,0 +1,32 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+  - heading "Picking who to attack (Emberreach)" [level=1]
+  - link "Game settings":
+    - /url: /games/00000000-0000-4000-8000-000000000013/settings
+  - button
+  - group "Turn":
+    - text: "Your move Round 1 · GM style: Storyteller (characters dodge)"
+    - status: Bram Ashguard's turn
+    - list "Turns left this round":
+      - listitem:
+        - 'button "Bram Ashguard: now, Jack of Diamonds"'
+      - listitem:
+        - 'button "Bloatmice 1, Bloatmice 2, Bloatmice 3: next, a face-down card"'
+  - region "Stage":
+    - figure "Foes on every side":
+      - img "Hex map, 30 by 30"
+      - group "Zoom":
+        - button "Zoom in": +
+        - button "Zoom out": −
+        - button "Fit"
+      - status: "Attack: tap who it is aimed at. Range: Reach."
+      - button "Cancel"
+      - group: Tokens (4)
+      - text: Foes on every side
+  - group "Panels":
+    - button "Sheet"
+    - button "Chat"
+    - button "Dice"
+    - button "Table"
+  - 'button "Chips: 3 Dread: 1 white Cards: none yet Your move"'

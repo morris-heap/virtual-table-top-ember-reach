@@ -3,17 +3,20 @@
 // and every change to it is numbered like any other. Dice are rolled here, never sent. Each member's view is built by
 // `fightView`, field by field, for what they may see. Nothing here names any one game.
 import fights from '../../data/gamesets/fights.json'
+import type { Field } from '../../app/src/engine/reach.ts'
 import {
   applyFight, buildFight, type Fight, type FightAlly, FightError, type FightFoe, fightLive, type FightRequest, type FightRules, fightTakesLive, fightView,
   loadFightRules, type LiveShapes, type Viewer,
 } from '../../app/src/engine/gameset/fight.ts'
 import { RuleError } from '../../app/src/engine/gameset/run.ts'
+import { hexCount, type Grid } from '../../app/src/engine/hex.ts'
 import { enemyFromLibrary, libraryOf } from '../../app/src/engine/library.ts'
 import type { Enemy, Scene } from './adventure.ts'
 import { type CastFighter, joinTokens, tokensFor } from './fight-tokens.ts'
 import { gameSettingsOf } from './game-settings.ts'
 import { liveDefinition, type LiveValue } from './live-props.ts'
 import { outMark, type Piece, pieceRulesOf, settled, withFlag } from './live-pieces.ts'
+import type { PieceRules } from '../../app/src/engine/pieceRules.ts'
 import { maximaOf, type CharacterLive, type LiveState } from './live.ts'
 import { fail, obj, type CharacterSheet } from './sheet.ts'
 import type { Ally } from './story.ts'
@@ -48,6 +51,8 @@ const NAME = /^[a-z0-9][a-z0-9-]{0,59}$/
 /** A game property's name, which may be camelCase. */
 const PROP = /^[A-Za-z][A-Za-z0-9-]{0,59}$/
 const MAX_TARGETS = 20
+/** Past any map's last hex. Whether the map up has it is checked against that map. */
+const MAX_HEX = 1_000_000
 /** The most rolls the GM shows the table at once: as many as a view holds. */
 const MAX_SHARED = 40
 const MAX_FOES = 20
@@ -114,6 +119,7 @@ export function parseFightBody(raw: unknown): FightBody {
         ...(b.row === undefined ? {} : { row: name(b.row, 'row') }),
         ...(b.target === undefined ? {} : { target: key(b.target, 'target') }),
         ...(b.targets === undefined ? {} : { targets: (b.targets as unknown[]).map((t, i) => key(t, `targets[${i}]`)) }),
+        ...(b.hex === undefined ? {} : { hex: whole(b.hex, 'hex', 0, MAX_HEX) }),
         ...(b.die === undefined ? {} : { die: whole(b.die, 'die', 0, 99) }),
         ...byHand,
       }
@@ -273,7 +279,7 @@ export function runFightChange(body: FightBody, ctx: {
   seats: FightSeat[]
   state: LiveState
   cast: FightCast | null
-  /** The tokens on the stage map, for a fight started from them (VTTER-306). */
+  /** The tokens on the stage map, for a fight started from them (VTTER-306) and an action's range (VTTER-240). */
   on?: FightStage | null
   /** Who fights beside the characters, given what the last fight left of them (VTTER-232). */
   allies?: (state: LiveState) => FightAlly[]
@@ -329,7 +335,7 @@ export function runFightChange(body: FightBody, ctx: {
     const { fight: _ended, ...rest } = settled
     return { state: rest, events: ['The fight ended'], what: 'The fight ended' }
   }
-  const next = applyFight(rules, current, body, viewer, ctx.rng)
+  const next = applyFight(rules, current, body, viewer, ctx.rng, fieldFor(current, ctx.state, ctx.gm, ctx.on ?? null))
   return { state: mirror(rules, next, ctx.state, ctx.gameSet), events: newLines(rules, current, next), what: 'The fight moved on' }
 }
 
@@ -383,8 +389,27 @@ export function fightFoes(gameSet: string, state: LiveState): { id: string; entr
   return (state.fight?.state.entities ?? []).filter(e => e.table === table).map(e => ({ id: e.id, entry: e.row }))
 }
 
-/** The tokens on the stage map, and which map it is. */
-export interface FightStage { mapId: string; pieces: Piece[] }
+/** The tokens on the stage map, and which map it is, with its size and the rules for tokens on it. */
+export interface FightStage { mapId: string; pieces: Piece[]; map?: Grid; rules?: PieceRules }
+
+/** Which token each fighter is, as far as this member may know. */
+const theirTokens = (fight: Fight, state: LiveState, gm: boolean, on: FightStage) =>
+  tokensFor(fight.tokens?.[on.mapId] ?? {}, fight.state.entities.map(e => e.id).filter(id => state.characters[id]), on.pieces, gm)
+
+/**
+ * Where the fighters stand, for measuring range (VTTER-240): only those whose token this member may see, so neither what they
+ * are offered nor a refusal can tell of a hidden one. Undefined with no map up, or where the GameSet measures no ranges.
+ */
+function fieldFor(fight: Fight, state: LiveState, gm: boolean, on: FightStage | null): Field | undefined {
+  if (!on?.map || on.rules?.movement !== 'hex' || !on.rules.ranges.length) return undefined
+  const grid = { width: on.map.width, height: on.map.height }
+  const hexes = new Map(on.pieces.map(p => [p.id, p.at]))
+  const at = Object.entries(theirTokens(fight, state, gm, on)).flatMap(([id, token]) => {
+    const hex = hexes.get(token)
+    return hex === null || hex === undefined || hex >= hexCount(grid) ? [] : [[id, hex] as const]
+  })
+  return { grid, ranges: on.rules.ranges, at: Object.fromEntries(at) }
+}
 
 /** The state with its fighters joined to the tokens on the stage map (VTTER-262), after either may have changed. */
 export function joinFightTokens(gameSet: string, state: LiveState, on: FightStage | null): LiveState {
@@ -443,8 +468,6 @@ export async function markFightTokens(gameSet: string, state: LiveState, stage: 
 export function fightViewFor(gameSet: string, state: LiveState, owner: string, gm: boolean, on: FightStage | null = null) {
   const rules = fightRulesOf(gameSet)
   if (!rules || !state.fight) return null
-  const view = fightView(rules, state.fight, { id: owner, gm })
-  if (!on) return view
-  const characterIds = view.entities.map(e => e.id).filter(id => state.characters[id])
-  return { ...view, tokens: tokensFor(state.fight.tokens?.[on.mapId] ?? {}, characterIds, on.pieces, gm) }
+  const view = fightView(rules, state.fight, { id: owner, gm }, fieldFor(state.fight, state, gm, on))
+  return on ? { ...view, tokens: theirTokens(state.fight, state, gm, on) } : view
 }

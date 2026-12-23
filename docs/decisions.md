@@ -87,6 +87,7 @@ Emberreach rules above apply to Emberreach only.
 
 | Date | Decision (ticket), linked to its entry | Locked rule in one line |
 |---|---|---|
+| 12-23 | [Attacks keep to their range on the map (VTTER-240)](decisions/2026-12-23-attacks-keep-their-range.md) | On a map nobody attacks out of range, the GM included; an unknown range is allowed. A foe's attack reaches Reach unless its block says otherwise. |
 | 12-23 | [Defeated fighters on the map (VTTER-306)](decisions/2026-12-23-defeated-on-the-map.md) | A fighter out of play is marked on its own token, by the GameSet's own rule and word, and its hex is free. A player never learns of one whose token isn't shown. |
 | 12-23 | [Players' tokens stay on the map (VTTER-304)](decisions/2026-12-23-players-stay-on-the-map.md) | A player can't enter a hex with nothing drawn on it, if the GameSet says so (`enterBlank`). The GM moves any token anywhere on the map. |
 | 12-23 | [Everyone's cards and chips (VTTER-264)](decisions/2026-12-23-everyones-cards.md) | Others shows what everyone holds, by each member's own choice. A sleeved card's face goes to its holder alone, not even to the GM for a player's. |

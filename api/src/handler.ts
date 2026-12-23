@@ -1123,7 +1123,7 @@ async function liveRoute(req: Request, game: GameRecord, sub: 'ticket' | PlaySte
         gameSet: gameSetOfGame(game), settings: settingValues(game, gameSetOfGame(game)), gm, owner, state: current, rng: live.rng ?? cryptoRng,
         seats: characters.map(h => ({ characterId: h.characterId, memberId: h.memberId, sheet: h.sheet })),
         cast: fightCast,
-        on: change.fight.do === 'start' && change.fight.tokens ? await stagePieces(current, game, characters, deps) : null,
+        on: change.fight.do === 'act' || (change.fight.do === 'start' && change.fight.tokens) ? await stagePieces(current, game, characters, deps) : null,
         allies: state => fightAllies(gameSetOfGame(game), state, characters, fightCast ?? { enemies: [] }),
       })
       put(out.state)

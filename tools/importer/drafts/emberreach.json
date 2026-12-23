@@ -1,10 +1,14 @@
 {
   "gameSet": "emberreach",
-  "version": "0.35.15",
+  "version": "0.35.16",
   "notes": [
     {
-      "about": ["section.map"],
-      "text": "A foe or character that is out of a fight now shows it on its token: greyed, crossed out and marked Defeated. On a hex map its hex is free, so anyone can pass through it or stop there (core rules v0.37). A Down character still fills theirs."
+      "about": ["weapons", "character", "foe", "section.combat"],
+      "text": "Every weapon and foe attack now says how far it reaches: Reach, Near, Far or Extreme. On a map you can only attack what is in range."
+    },
+    {
+      "about": ["condition.steady-aim", "action.steady-aim"],
+      "text": "Steady Aim lasts until the end of your turn, and your ranged attacks reach Extreme range while it does."
     }
   ],
   "playedFrom": ["adventure"],
@@ -40,22 +44,23 @@
         "might": {"type":"boolean"},
         "grace": {"type":"boolean"},
         "skill": {"type":"string","options":["Melee","Ranged"]},
+        "range": {"type":"string","options":["reach","near","far","extreme","unknown"],"default":"unknown"},
         "hitAdjust": {"type":"int","default":0},
         "damageAdjust": {"type":"int","default":0}
       },
       "rows": {
-        "light": {"die":"d6","twoHandedDie":"d6","might":true,"grace":true,"skill":"Melee"},
-        "versatile": {"die":"d8","twoHandedDie":"d10","might":true,"grace":true,"skill":"Melee"},
-        "heavy": {"die":"d12","twoHandedDie":"d12","might":true,"grace":false,"skill":"Melee"},
-        "bow": {"die":"d8","twoHandedDie":"d8","might":false,"grace":true,"skill":"Ranged"},
-        "sling": {"die":"d6","twoHandedDie":"d6","might":false,"grace":true,"skill":"Ranged"},
-        "crossbow": {"die":"d10","twoHandedDie":"d10","might":false,"grace":true,"skill":"Ranged"},
-        "pistol": {"die":"d8","twoHandedDie":"d8","might":false,"grace":true,"skill":"Ranged"},
-        "musket": {"die":"d12","twoHandedDie":"d12","might":false,"grace":true,"skill":"Ranged"},
-        "blunderbuss": {"die":"d10","twoHandedDie":"d10","might":false,"grace":true,"skill":"Ranged"},
-        "unarmed": {"die":"d1","twoHandedDie":"d1","might":true,"grace":false,"skill":"Melee"},
-        "undertow": {"die":"d8","twoHandedDie":"d8","might":true,"grace":false,"skill":"Melee"},
-        "undertow-5": {"die":"d10","twoHandedDie":"d10","might":true,"grace":false,"skill":"Melee"}
+        "light": {"die":"d6","twoHandedDie":"d6","might":true,"grace":true,"skill":"Melee","range":"near"},
+        "versatile": {"die":"d8","twoHandedDie":"d10","might":true,"grace":true,"skill":"Melee","range":"reach"},
+        "heavy": {"die":"d12","twoHandedDie":"d12","might":true,"grace":false,"skill":"Melee","range":"reach"},
+        "bow": {"die":"d8","twoHandedDie":"d8","might":false,"grace":true,"skill":"Ranged","range":"far"},
+        "sling": {"die":"d6","twoHandedDie":"d6","might":false,"grace":true,"skill":"Ranged","range":"far"},
+        "crossbow": {"die":"d10","twoHandedDie":"d10","might":false,"grace":true,"skill":"Ranged","range":"far"},
+        "pistol": {"die":"d8","twoHandedDie":"d8","might":false,"grace":true,"skill":"Ranged","range":"near"},
+        "musket": {"die":"d12","twoHandedDie":"d12","might":false,"grace":true,"skill":"Ranged","range":"far"},
+        "blunderbuss": {"die":"d10","twoHandedDie":"d10","might":false,"grace":true,"skill":"Ranged","range":"near"},
+        "unarmed": {"die":"d1","twoHandedDie":"d1","might":true,"grace":false,"skill":"Melee","range":"reach"},
+        "undertow": {"die":"d8","twoHandedDie":"d8","might":true,"grace":false,"skill":"Melee","range":"reach"},
+        "undertow-5": {"die":"d10","twoHandedDie":"d10","might":true,"grace":false,"skill":"Melee","range":"reach"}
       }
     },
     "die-ladder": {
@@ -201,6 +206,8 @@
         "attackAttribute": {"type":"formula","value":"if(weapon.might and (not weapon.grace or might >= grace), 'might', 'grace')"},
         "attackValue": {"type":"formula","value":"if(ally, attackBonus, if(attackAttribute == 'might', might, grace))"},
         "attackSkill": {"type":"formula","value":"if(ally, 0, if(weapon.skill == 'Melee', melee, ranged))"},
+        "allyRange": {"type":"string","options":["reach","near","far","extreme","unknown"],"default":"unknown"},
+        "attackRange": {"type":"formula","value":"if(ally, allyRange, if(weapon.skill == 'Ranged' and has(steady-aim), 'extreme', weapon.range))"},
         "critFrom": {"type":"int","min":2,"max":20,"default":20,"live":true},
         "extraDice": {"type":"int","min":0,"default":0,"live":true},
         "bonusDice": {"type":"int","min":0,"default":0,"live":true},
@@ -525,6 +532,7 @@
         "leak": {"type":"boolean","default":false},
         "thunderWeak": {"type":"boolean","default":false},
         "fogBodied": {"type":"boolean","default":false},
+        "attackRange": {"type":"string","options":["reach","near","far","extreme","unknown"],"default":"unknown"},
         "trick": {"type":"string","default":""},
         "swings": {"type":"int","min":1,"default":1},
         "actions": {"type":"int","min":0,"default":1,"live":true},
@@ -582,6 +590,7 @@
     "marked": {},
     "quarry": {},
     "shaken": {},
+    "steady-aim": {},
     "sealed": {},
     "warded": {"modifiers":[{"on":"dodge","op":"add","value":2}]},
     "ember-shield": {"modifiers":[{"on":"dodge","op":"add","value":3}]},
@@ -2258,7 +2267,8 @@
       "when": "self.side == 'characters' and signature == 'steady-aim' and canAct",
       "steps": [
         {"do":"add","property":"plunders","value":1},
-        {"do":"note","text":"Steady Aim: you have not moved, so this shot can reach Extreme range."}
+        {"do":"apply","condition":"steady-aim","until":"end-of-turn"},
+        {"do":"note","text":"Steady Aim: you have not moved, so your ranged attacks can reach Extreme range this turn."}
       ],
       "limit": {"count":1,"per":"turn"}
     },

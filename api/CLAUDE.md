@@ -88,6 +88,7 @@ through GitHub OIDC (role `emberreach-github-deploy`, environment `aws`).
   GM-only values, a target number or margin, or anyone else's question**: `fightView` builds each member's view field by
   field, and the table log gets the same lines. A foe's or the GM's dice are the GM's alone until a `share` request shows them (VTTER-234). A roll someone throws by hand (`byHand`, VTTER-301) waits for `throw`; `hand.id` is a Cognito id too. `owners` and a waiting request's `by` are Cognito ids, so they never
   leave the API. `fight-tokens.ts` joins fighters to the stage's tokens (VTTER-262): **a player is never sent a join to a token the GM hasn't shown**. The same joins mark a token whose fighter is out of play (`markFightTokens`, VTTER-306), and while a fight is on that mark is the fight's alone to set. After every fight change its mirrored values are written to the characters and the table.
+  **An action is held to its range here, for the GM too** (VTTER-240): `fieldFor` gives the engine only the tokens this member may see, so no offer or refusal tells of a hidden one.
   A **WebSocket API** (its own function, `api/src/live-lambda.ts`) only nudges: **never send game state over the socket**,
   so audiences stay filtered in the one REST read. A socket opens with a single-use ticket (`ownerId: _ticket`, `kind: ticket`)
   that only a member can get, never a Cognito token in a URL. Socket records are `conn#<gameId>` / `<connectionId>`

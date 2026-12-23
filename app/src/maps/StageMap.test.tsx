@@ -142,3 +142,66 @@ describe('tokens on the stage', () => {
     expect(screen.getByRole('checkbox', { name: 'Counter active' })).toBeEnabled()
   })
 })
+
+describe('aiming on the map (VTTER-240)', () => {
+  const aim = (more = {}) => ({
+    says: 'Attack: tap who it is aimed at.', marks: { 'e:rat': 'in' as const }, why: {}, reach: [], cells: [], placing: false, whole: true,
+    onHex: vi.fn(), onToken: vi.fn(), cancel: vi.fn(), ...more,
+  })
+  const turn = (a: ReturnType<typeof aim>) => ({ acting: [], lit: [], onPicked: vi.fn(), aim: a })
+  const tapOn = async (h: number) => { tap = h; fireEvent.click(await screen.findByRole('button', { name: 'board' })) }
+
+  it('sends a tap on a token to the aim, moves nobody, and tells a tap on nothing apart', async () => {
+    const a = aim()
+    const change = show({ turn: turn(a) })
+    expect(await screen.findByText(/tap who it is aimed at/)).toBeInTheDocument()
+    await tapOn(hex(2, 5))
+    expect(a.onToken).toHaveBeenLastCalledWith('e:rat')
+    await tapOn(hex(2, 7))
+    expect(a.onToken).toHaveBeenLastCalledWith(null)
+    // Not a target of this action, so not one to pick.
+    await tapOn(hex(2, 8))
+    expect(a.onToken).toHaveBeenLastCalledWith(null)
+    expect(change).not.toHaveBeenCalled()
+  })
+
+  it('says in the list of tokens who is in range and why another is not, and picks from there too', async () => {
+    const other = { ...rat, id: 'e:far', name: 'Far Rat', at: hex(2, 0) }
+    const a = aim({ marks: { 'e:rat': 'in', 'e:far': 'far' }, why: { 'e:far': 'Far. This attack reaches Near' } })
+    show({ pieces: [mine, rat, other], turn: turn(a) })
+    expect((await screen.findByText('In range')).closest('li')).toHaveTextContent('Bilge Rat')
+    expect(screen.getByText('Far. This attack reaches Near').closest('li')).toHaveTextContent('Far Rat')
+    fireEvent.click(screen.getByRole('button', { name: /Bilge Rat/ }))
+    expect(a.onToken).toHaveBeenCalledWith('e:rat')
+  })
+
+  it('places an area by its hex, then goes or cancels', async () => {
+    const go = vi.fn()
+    const a = aim({ placing: true, go })
+    show({ turn: turn(a) })
+    await tapOn(hex(4, 4))
+    expect(a.onHex).toHaveBeenCalledWith(hex(4, 4))
+    fireEvent.click(screen.getByRole('button', { name: 'Go' }))
+    expect(go).toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(a.cancel).toHaveBeenCalled()
+  })
+
+  it('says who the last action was aimed at, for someone who can\'t see the line', async () => {
+    show({ turn: { acting: [], lit: [], onPicked: vi.fn(), aimed: ['c:a', 'e:rat'] } })
+    expect((await screen.findByText('Aimed at by Mara Vell')).closest('li')).toHaveTextContent('Bilge Rat')
+  })
+
+  it('offers what can be done to the token picked, with why the rest can\'t', async () => {
+    const choose = vi.fn()
+    show({ gm: true, pieces: [mine, { ...rat, canMove: true }], turn: { acting: [], lit: [], onPicked: vi.fn(), against: { name: 'Bilge Rat', options: [{ key: 'a', label: 'Attack', choose }, { key: 'b', label: 'Slam', why: 'Far. This attack reaches Reach', choose }] } } })
+    fireEvent.click(await screen.findByRole('button', { name: /Bilge Rat/ }))
+    expect(screen.getByRole('group', { name: 'Against Bilge Rat' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Slam/ })).toBeDisabled()
+    // The GM can still move it from here.
+    expect(screen.getByText(/Tap a hex to move Bilge Rat/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Slam/ })).toHaveTextContent('This attack reaches Reach')
+    fireEvent.click(screen.getByRole('button', { name: 'Attack' }))
+    expect(choose).toHaveBeenCalledOnce()
+  })
+})
