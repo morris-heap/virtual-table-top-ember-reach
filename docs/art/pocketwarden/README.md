@@ -8,8 +8,9 @@ as the theme.
 descriptions below, written by Claude at Cameron Morris's request. No artist, existing game or reference picture was named or uploaded.
 Each was cropped or scaled to 512 × 512.
 
-**Scene images:** *placeholders, to be repainted the same way.* [draw.mjs](draw.mjs) draws them from shapes written out in the
-code, so they have no third-party licence.
+**Scene images:** made on 2026-12-22 with ChatGPT's image generator (OpenAI), in Cameron Morris's account, from the descriptions
+below. OpenAI's [terms](https://openai.com/policies/row-terms-of-use/) (*Ownership of content*) give the account holder its rights in
+the output, and say not to present it as made by a person. Scaled to 1600 × 900.
 
 | File | Shows | Used by |
 |---|---|---|
@@ -38,6 +39,15 @@ Each description also asked for rich oil and gouache brushwork, dramatic warm li
 | `bloatmice.webp` | 238057 | Three mice inflated like offended pufferfish, floating in a cellar |
 | `man-in-a-long-coat.webp` | 989773 | A careless copy of an old man in a long coat, made of pale fog |
 | `unwoken-sentry.webp` | 86336 | A huge clockwork guardian of green brass, slumped asleep, with a bird's nest in its open chest |
+
+## What each scene image was asked for
+
+Both were asked to be oil paintings with loose brushwork, not cartoony and not 3D or claymation.
+
+| File | Description |
+|---|---|
+| `caught-in-the-drift.webp` | A small grassy island racing across a dark sea like a runaway ship, a tiny sailboat dragged in its wake, and a wall of storm ahead dropping boulders of ice |
+| `cold-village.webp` | Villagers wrapped in so many coats that they are nearly round, staring at whoever just walked in: one mid-sip of tea, one with a chicken, a child in a cooking pot. Hats and a bucket fall upward past a shrine with a stone flame and a cold hearth |
 
 **Replacing one with other art:** keep the file name, keep it under 200 KB, and change its row here to say who made it, where it came from
 and what licence lets us ship it. A picture may be seen by a player as soon as the GM shows it, so keep secrets out of it: Oswin's
