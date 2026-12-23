@@ -4,7 +4,7 @@
 each scene and each combat round starts, and tick the tallies as things happen. The players fill in the
 [feedback form](feedback.md) afterwards; this log holds the numbers nobody remembers by then.*
 
-**Date:** __________  **GM:** ____________________  **Scribe:** ____________________  **Rules:** v0.37 (Storyteller)
+**Date:** __________  **GM:** ____________________  **Scribe:** ____________________  **Rules:** v0.38 (Storyteller)
 
 **Heroes** (name, Calling, Spark): ____________________ · ____________________ · ____________________ ·
 ____________________ · ____________________

@@ -1,22 +1,10 @@
 {
   "gameSet": "emberreach",
-  "version": "0.35.17",
+  "version": "0.35.18",
   "notes": [
     {
-      "about": ["action.taunt", "action.sanctuary", "action.volley", "action.mockery", "action.haymaker", "action.suplex", "action.twinned", "action.ricochet", "action.overwatch", "effect.sanctuary", "condition.sanctuary", "condition.holy-ground", "condition.taunted", "condition.mocked", "effect.beset", "action.foe-will", "formula.foePeril", "foe.taunter", "check.volley", "effect.volley-roll", "effect.volley-each", "effect.volley-own", "effect.volley-hit", "effect.volley-end", "effect.pay", "effect.pay-second", "effect.pay-third", "character.volleyNet", "character.volleySwing", "character.volleyRoll", "character.volleyNatural", "character.volleyCritical", "character.volleyOwn", "character.volleyHearts", "character.heldDie", "action.ember-bolt", "action.binding-glyph", "action.mindspike", "effect.ember-bolt-hit", "effect.binding-glyph-hit", "effect.mindspike-hit", "character.lastSpell", "character.lastSpellOn", "character.struck", "character.struckFoe", "weapons.bareHands", "weapons.unarmed", "weapons.undertow", "weapons.undertow-5", "effect.turn-start", "handlers", "section.combat"],
-      "text": "Taunt, Sanctuary, Volley, Mockery, Haymaker, Suplex, Twinned, Ricochet and Overwatch now do what they say in a fight. Each is offered only when it can do something. A Blinded foe attacks with a Peril, and a Stunned one gets no bonus attack."
-    },
-    {
-      "about": ["action.called-shot", "action.twin-fang", "action.pinning-shot", "action.rolling-with-it", "action.tempered-gut", "action.familiar", "effect.attack", "effect.dodge", "effect.called", "condition.called-shot", "condition.pinned", "character.rolledWithIt", "weapons.lightWeapon", "weapons.light"],
-      "text": "Twin Fang, Pinning Shot and Rolling with It now work by themselves. Called Shot applies to your next attack, and Tempered Gut gives its Plunder. What Familiar does is still for the GM to say."
-    },
-    {
-      "about": ["minerals", "character.minerals", "character.odda-flintmaw", "formula.mineralsHeld", "formula.canSwallow", "effect.end-mineral", "effect.swallow", "effect.will", "effect.save", "effect.test", "effect.death-roll", "effect.bind-the-ember", "action.move", "action.crucible", "action.shared-dose", "action.twin-draught", "action.flashpoint", "condition.sulfur", "condition.slate", "condition.cinnabar", "condition.rootstone", "condition.wakeglass", "condition.hushstone", "condition.stillsalt"],
-      "text": "Crucible asks which mineral you swallow, and its power counts. You hold one, or two with Twin Draught. Shared Dose gives one to an ally, and Flashpoint ends one you hold."
-    },
-    {
-      "about": ["effect.phase"],
-      "text": "Only the Pocketwarden turns Inside Out at half Grit. Other foes no longer do."
+      "about": ["effect.attack", "effect.volley-hit", "action.pinning-shot", "section.sheet", "section.combat"],
+      "text": "Pinning Shot now lasts until the end of the foe's next turn, so a pinned foe can't move on it."
     }
   ],
   "playedFrom": ["adventure"],
@@ -865,7 +853,7 @@
       {"do":"apply","effect":"harm","target":"target","amount":"if(dealt >= 1, 1, 0) + if(strong, 1, 0)","when":"hit and target.swarm"},
       {"do":"apply","effect":"called","with":{"shot":"shot"},"when":"shot != ''"},
       {"do":"remove","condition":"called-shot","when":"has(called-shot)"},
-      {"do":"apply","condition":"pinned","target":"target","until":"start-of-turn","when":"hit and not glancing and count(talents, 'pinning-shot') > 0"},
+      {"do":"apply","condition":"pinned","target":"target","until":"end-of-turn","when":"hit and not glancing and count(talents, 'pinning-shot') > 0"},
       {"do":"set","property":"struck","value":"if(hit and not glancing, if(strong, 'strong', 'hit'), '')"},
       {"do":"set","property":"struckFoe","value":"if(hit and not glancing, target, '')"},
       {"do":"apply","effect":"all-in-won","when":"hit and staked > 0"},
@@ -1337,7 +1325,7 @@
     ],
     "volley-hit": [
       {"do":"apply","effect":"harm","target":"target","amount":"if(target.swarm, if(dealt >= 1, 1, 0) + if(strong, 1, 0), dealt)"},
-      {"do":"apply","condition":"pinned","target":"target","until":"start-of-turn","when":"clear and count(talents, 'pinning-shot') > 0"},
+      {"do":"apply","condition":"pinned","target":"target","until":"end-of-turn","when":"clear and count(talents, 'pinning-shot') > 0"},
       {"do":"set","property":"struck","value":"if(strong, 'strong', 'hit')","when":"struck != 'strong'"}
     ],
     "volley-end": [
@@ -2217,7 +2205,7 @@
       "grantedBy": {"talent":"Pinning Shot"},
       "timing": "any-time",
       "when": "self.side == 'characters' and count(talents, 'pinning-shot') > 0 and canAct",
-      "steps": [{"do":"note","text":"Pinning Shot (Driftchaser): When you hit, the foe's Speed drops to 0 until its next turn. The app does this for you."}]
+      "steps": [{"do":"note","text":"Pinning Shot (Driftchaser): When you hit, the foe's Speed drops to 0 until the end of its next turn. The app does this for you."}]
     },
     "dead-reckoning": {
       "grantedBy": {"talent":"Dead Reckoning"},

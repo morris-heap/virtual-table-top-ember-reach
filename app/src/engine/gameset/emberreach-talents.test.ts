@@ -278,11 +278,15 @@ describe('talents that work by themselves', () => {
     expect([hit('light', [[2, 6], [5, 6]]), hit('light', [[5, 6], [2, 6]]), hit('versatile', [[2, 8]])]).toEqual([8, 8, 5])
   })
 
-  it('Pinning Shot stops the target moving until its next turn', () => {
+  it('Pinning Shot stops the target moving until the end of its next turn', () => {
     const state = take(fight({ talents: ['pinning-shot'], weapon: 'bow' }), 'hero', 'attack', { target: 'foe1', dice: [[10, 20], [2, 8]] })
     state.turn.active = 'foe1'
-    expect(offer(state, 'foe1', 'move')).toBeUndefined()
-    expect(offer(emit(state, 'start-of-turn', 'foe1'), 'foe1', 'move')).toBeDefined()
+    const turn = emit(state, 'start-of-turn', 'foe1')
+    expect(offer(turn, 'foe1', 'move')).toBeUndefined()
+    const after = emit(turn, 'end-of-turn', 'foe1')
+    after.turn.active = 'foe1'
+    expect(has(after, 'foe1', 'pinned')).toBe(false)
+    expect(offer(emit(after, 'start-of-turn', 'foe1'), 'foe1', 'move')).toBeDefined()
     const glance = take(fight({ talents: ['pinning-shot'], weapon: 'bow' }), 'hero', 'attack', { target: 'foe1', dice: [[5, 20], [2, 8]] })
     expect(has(glance, 'foe1', 'pinned')).toBe(false)
   })
