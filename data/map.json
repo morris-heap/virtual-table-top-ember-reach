@@ -30,7 +30,8 @@
     "textMax": 80,
     "runNumbersMax": 2000,
     "itemBytesMax": 350000,
-    "shapePointsMax": 256
+    "shapePointsMax": 256,
+    "addedTokens": 100
   },
   "$shapes": "The drawn shapes a layer holds (VTTER-216, VTTER-269, ADR 0016), at most limits.shapePointsMax points in all: what may carry each. An area (rect, ellipse, poly) goes on a Surface, an Enclosure or a fill Route; a wall line on an edge Route. The hexes or edges under them are worked out from them and stored in `at`, which is all the rules read.",
   "shapes": { "rect": "area", "ellipse": "area", "poly": "area", "line": "line" },

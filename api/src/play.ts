@@ -53,7 +53,7 @@ export const stepProblem = (play: Play, step: PlayStep): string | null => {
 }
 
 /** What the GM may set up before an adventure starts or after it ends. Everything else is put back to its start then. */
-const SET_UP: LiveChangeRequest['kind'][] = ['stage', 'person', 'slide', 'move', 'show', 'mark']
+const SET_UP: LiveChangeRequest['kind'][] = ['stage', 'person', 'slide', 'move', 'show', 'mark', 'pieces']
 
 /**
  * Why a change can't be made to the table now, or null. Between sessions the table keeps: only the GM changes it, and a

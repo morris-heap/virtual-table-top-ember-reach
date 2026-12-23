@@ -45,7 +45,7 @@
         - status: Tap a hex to move Bloatmice 3.
       - group:
         - text: Tokens (4)
-        - paragraph: Tap a token, on the map or here, to measure from it.
+        - paragraph: Tap a token, on the map or here, to measure from it, mark it or take it off.
         - list "Tokens":
           - listitem:
             - button "Bram Ashguard"
@@ -61,6 +61,7 @@
           - listitem:
             - button "Bloatmice 3" [pressed]
             - button "Hide Bloatmice 3": Hide
+            - button "Take Bloatmice 3 off the map": Take off the map
         - checkbox "Counter active"
         - text: Counter active Clash Ring
         - combobox "Clash Ring":

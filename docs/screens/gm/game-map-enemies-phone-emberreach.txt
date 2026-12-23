@@ -1,0 +1,54 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+  - heading "Enemies added to the map (Emberreach)" [level=1]
+  - link "Game settings":
+    - /url: /games/00000000-0000-4000-8000-000000000023/settings
+  - button
+  - group "Turn":
+    - text: "Your move Round 1 · GM style: Storyteller (characters dodge)"
+    - list "Still to draw":
+      - listitem:
+        - 'button "Bram Ashguard: still to draw"'
+      - listitem:
+        - 'button "Bloatmice: still to draw"'
+  - region "Stage":
+    - combobox "On the stage":
+      - option "Nothing"
+      - 'option "Map: Foes on every side"'
+      - 'option "Map: The first map" [selected]'
+    - figure "The first map":
+      - img "Hex map, 30 by 30"
+      - group "Zoom":
+        - button "Zoom in": +
+        - button "Zoom out": −
+        - button "Fit"
+      - group:
+        - text: Tokens (5)
+        - paragraph: Tap a token, on the map or here, to measure from it, mark it or take it off.
+        - button "Show all to players"
+        - button "Show 2 × Grubbin"
+        - list "Tokens":
+          - listitem:
+            - button "Bram Ashguard"
+          - listitem:
+            - button "Grubbin 1"
+            - button "Hide Grubbin 1": Hide
+          - listitem:
+            - button "Grubbin 2"
+            - button "Show Grubbin 2": Show
+          - listitem:
+            - button "Grubbin 3"
+            - button "Show Grubbin 3": Show
+          - listitem:
+            - button "Bloatmice 2"
+            - button "Show Bloatmice 2": Show
+      - text: The first map
+    - button "Players' view"
+  - group "Panels":
+    - button "Sheet"
+    - button "Chat"
+    - button "Dice"
+    - button "Table"
+    - button "GM"
+  - 'button "Dread: 1 white Cards: none yet Your move"'

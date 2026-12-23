@@ -18,9 +18,11 @@ import {
 } from './live.ts'
 import { emptyValue, liveDefinition } from './live-props.ts'
 import { endScene, IMPROVISED_ID, runScene, scenesView, setStage, type ImprovisedScene, type SceneContext } from './scenes.ts'
-import { fightFollowsTable, FightError, fightFoes, fightMarks, fightSetupView, fightViewFor, joinFightTokens, markFightTokens, RuleError, runFightChange, type FightCast } from './fight.ts'
-import { allPieces, applyPieceChange, NotYours, pieceRulesOf, piecesView } from './live-pieces.ts'
-import type { PieceMap } from '../../app/src/engine/pieces.ts'
+import {
+  dropTokens, fightFollowsTable, FightError, fightFoes, fightMarks, fightSetupView, fightViewFor, foesToBring, joinFightTokens, markFightTokens, RuleError, runFightChange, type FightCast,
+} from './fight.ts'
+import { applyPieceChange, applyPiecesRequest, mapPieces, NotYours, pieceRulesOf, piecesView, roomToAdd } from './live-pieces.ts'
+import { addableTypes, type PieceMap } from '../../app/src/engine/pieces.ts'
 import { playStats } from '../../app/src/engine/playSheet.ts'
 import { findSheetRules } from '../../app/src/engine/sheetScreen.ts'
 import { friendMythosView, mythosView, parseMythos, type MythosDraft, type MythosRecord, type MythosRef, type MythosSummary } from './mythos.ts'
@@ -906,6 +908,8 @@ async function liveView(state: LiveState, game: GameRecord, characters: TableCha
     // The scenes the GM made up, and whether this one has ended (VTTER-156): never a player's.
     ...(gm ? scenesView(state) : {}),
     ...(on ? { pieces: piecesView(on.pieces, gm, userId, open('move'), promptTags(prompts)) } : {}),
+    // Who the GM may add to the map, put back on it or bring into the fight (VTTER-305): never a player's.
+    ...(gm && on ? { enemies: enemiesView(gs, on, state) } : {}),
     people,
     fight,
     ...(told.length ? { prompts: told } : {}),
@@ -1016,6 +1020,16 @@ async function stagedMap(game: GameRecord, mapId: string, deps: Deps): Promise<S
   return UUID.test(mapId) ? await deps.maps.get(game.ownerId, mapId) : null
 }
 
+/** What the GM may add to the stage map, what was taken off it, and who on it isn't in the fight (VTTER-305). For the GM alone. */
+const enemiesView = (gs: string, on: NonNullable<Awaited<ReturnType<typeof stagePieces>>>, state: LiveState) => ({
+  types: addableTypes(on.rules, gs).map(t => ({ id: t.id, label: t.label })),
+  // The adventure's own foes. The page has the GameSet's ready-made ones already.
+  foes: (on.cast?.enemies ?? []).map(e => ({ id: e.id, name: e.name })),
+  room: roomToAdd(state.places),
+  removed: on.removed.map(r => ({ id: r.id, name: r.name })),
+  toBring: foesToBring(gs, state, on),
+})
+
 /** The tokens on the stage map (VTTER-112), or null with no map up or a GameSet that has no tokens. */
 async function stagePieces(state: LiveState, game: GameRecord, characters: TableCharacter[], deps: Deps) {
   const gs = gameSetOfGame(game)
@@ -1024,9 +1038,9 @@ async function stagePieces(state: LiveState, game: GameRecord, characters: Table
   if (!rules || mapId === null) return null
   const map = await stagedMap(game, mapId, deps)
   if (!map) return null
-  const cast = game.adventure.source === 'own' ? await deps.adventures.get(game.ownerId, game.adventure.id) : findBuiltIn(game.adventure.id)
+  const cast = (game.adventure.source === 'own' ? await deps.adventures.get(game.ownerId, game.adventure.id) : findBuiltIn(game.adventure.id)) ?? null
   const places = state.places?.[mapId] ?? {}
-  return { rules, map, mapId, places, pieces: allPieces(rules, map as PieceMap, places, characters, cast ?? null, gs) }
+  return { rules, map, mapId, places, cast, ...mapPieces(rules, map as PieceMap, places, characters, cast, gs) }
 }
 
 /**
@@ -1117,13 +1131,13 @@ async function liveRoute(req: Request, game: GameRecord, sub: 'ticket' | PlaySte
     if (!state.fight) delete next.fight
   }
   if (change.kind === 'fight') {
-    const fightCast = change.fight.do === 'start' ? await gameCast(game, deps) : null
+    const fightCast = change.fight.do === 'start' || change.fight.do === 'enter' ? await gameCast(game, deps) : null
     try {
       const out = runFightChange(change.fight, {
         gameSet: gameSetOfGame(game), settings: settingValues(game, gameSetOfGame(game)), gm, owner, state: current, rng: live.rng ?? cryptoRng,
         seats: characters.map(h => ({ characterId: h.characterId, memberId: h.memberId, sheet: h.sheet })),
         cast: fightCast,
-        on: change.fight.do === 'act' || (change.fight.do === 'start' && change.fight.tokens) ? await stagePieces(current, game, characters, deps) : null,
+        on: change.fight.do === 'act' || change.fight.do === 'enter' || (change.fight.do === 'start' && change.fight.tokens) ? await stagePieces(current, game, characters, deps) : null,
         allies: state => fightAllies(gameSetOfGame(game), state, characters, fightCast ?? { enemies: [] }),
       })
       put(out.state)
@@ -1254,6 +1268,29 @@ async function liveRoute(req: Request, game: GameRecord, sub: 'ticket' | PlaySte
     }
     // Only a character's own name may be read by the whole table.
     if (change.kind === 'move') characterName = characters.find(h => change.piece === `c:${h.characterId}`)?.sheet.name
+  } else if (change.kind === 'pieces') {
+    if (!gm) throw new HttpError(403, 'Only the Game Master does that')
+    const gs = gameSetOfGame(game)
+    const on = await stagePieces(current, game, characters, deps)
+    if (!on) throw new ValidationError('There is no map with tokens on the stage')
+    const { places, gone } = applyPiecesRequest(change.pieces, {
+      ...on, map: on.map as PieceMap, gameSet: gs, spare: roomToAdd(current.places), newId: () => crypto.randomUUID().slice(0, 8),
+    })
+    try {
+      const out = dropTokens(gs, { ...current, places: { ...current.places, [on.mapId]: places } }, on.mapId, gone)
+      if (out.left.length && playOf(current).status !== 'running') throw new HttpError(400, 'That one is in the fight. Resume the session first.')
+      next.places = out.state.places
+      next.fight = out.state.fight
+      if (!next.fight) delete next.fight
+      // Everyone sees who is in the fight, so everyone may read who left it.
+      events = out.left.length ? [`${out.left.join(', ')} ${out.left.length > 1 ? 'leave' : 'leaves'} the fight`] : []
+      // Whatever nobody but the GM could see says nothing to the table.
+      const touched = change.pieces.do === 'reset' ? on.pieces.filter(p => p.kind === 'entity') : on.pieces.filter(p => gone.includes(p.id))
+      unseen = !out.left.length && !touched.some(p => p.shown)
+    } catch (e) {
+      if (e instanceof FightError) throw new HttpError(e.status, e.message)
+      throw e
+    }
   } else if (change.kind === 'tokens') {
     const req = change.tokens
     if (GM_ACTIONS.includes(req.action)) {
@@ -1297,7 +1334,7 @@ async function liveRoute(req: Request, game: GameRecord, sub: 'ticket' | PlaySte
     Object.assign(next, fightFollowsTable(next, gameSetOfGame(game), characters.map(h => h.characterId)))
   }
   // Who is in the fight, the map or what it shows changed, so its fighters are joined to their tokens again (VTTER-262).
-  if (next.fight && ((change.kind === 'fight' && change.fight.do === 'start') || change.kind === 'stage' || change.kind === 'cast' || (change.kind === 'show' && change.shown))) {
+  if (next.fight && ((change.kind === 'fight' && change.fight.do === 'start') || change.kind === 'stage' || change.kind === 'cast' || change.kind === 'pieces' || (change.kind === 'show' && change.shown))) {
     Object.assign(next, joinFightTokens(gameSetOfGame(game), next, await stagePieces(next, game, characters, deps)))
   }
   // Whoever the change took out of the fight, or brought back, shows it on their token (VTTER-306).

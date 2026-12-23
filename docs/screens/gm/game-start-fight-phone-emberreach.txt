@@ -3,11 +3,12 @@
     - /url: /
   - heading "Before the fight (Emberreach)" [level=1]
   - link "Game settings":
-    - /url: /games/00000000-0000-4000-8000-000000000012/settings
+    - /url: /games/00000000-0000-4000-8000-000000000014/settings
   - button
   - region "Stage":
     - combobox "On the stage":
       - option "Nothing"
+      - 'option "Map: Foes on every side"'
       - 'option "Map: The first map" [selected]'
     - figure "The first map":
       - img "Hex map, 30 by 30"
@@ -28,6 +29,7 @@
     - button "Close panel": ×
     - group "Go to":
       - button "Scene"
+      - button "Enemies"
       - button "Checks"
       - button "Fight"
       - button "Values"
@@ -63,6 +65,17 @@
           - listitem:
             - text: Maren Friendly
             - button "Show Maren": Show to players
+    - group "Enemies":
+      - region "Enemies on the map":
+        - heading "Enemies on the map" [level=2]
+        - text: Enemy
+        - combobox "Enemy":
+          - option "Pick an enemy…" [disabled] [selected]
+        - text: How many
+        - spinbutton "How many": "1"
+        - button "Place on the map" [disabled]
+        - paragraph: Then tap where they go. Players see them once you show them.
+        - button "Reset to the saved map"
     - group "Checks":
       - region "Call for a Test":
         - heading "Call for a Test" [level=2]
@@ -192,22 +205,22 @@
               - option "Died"
               - option "Lost to chaos"
             - text: White
-            - button "Lower Bram Ashguard Chips white": −
-            - text: "3"
+            - button "Lower Bram Ashguard Chips white" [disabled]: −
+            - text: "0"
             - button "Raise Bram Ashguard Chips white": +
             - text: Red
-            - button "Lower Bram Ashguard Chips red" [disabled]: −
-            - text: "0"
+            - button "Lower Bram Ashguard Chips red": −
+            - text: "2"
             - button "Raise Bram Ashguard Chips red": +
             - text: Blue
-            - button "Lower Bram Ashguard Chips blue" [disabled]: −
-            - text: "0"
+            - button "Lower Bram Ashguard Chips blue": −
+            - text: "1"
             - button "Raise Bram Ashguard Chips blue": +
             - text: Mythic
             - button "Lower Bram Ashguard Chips mythic" [disabled]: −
             - text: "0"
             - button "Raise Bram Ashguard Chips mythic": +
-            - text: 3 of 6 chips · worth 3 Heat
+            - text: 3 of 6 chips · worth 7 Heat
             - checkbox "Prone"
             - text: Prone
             - checkbox "Grabbed"

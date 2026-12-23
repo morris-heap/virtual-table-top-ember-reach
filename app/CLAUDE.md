@@ -66,6 +66,8 @@ in `app/`, then `npx wrangler deploy`); `.github/workflows/app.yml` checks pull 
   Along the bottom, `Hand.tsx` (sleeve and fanned cards) and `TokenStacks.tsx` (VTTER-263) offer only what the API's view allows. A pot
   of tokens shows to everyone, and only the GM can open it (VTTER-281). A
   rule about what a card may do goes in the table engine, never there. `Card.tsx` draws any deck from the GameSet's ranks, suits and `labels.cards`.
+- **Enemies on the map** (VTTER-305): `MapEnemies.tsx` in the GM panel picks what to add, and `StageMap.tsx` takes the tap that places it. What can
+  be added is the GameSet's (`addableTypes` in `engine/pieces.ts`), and a GameSet with none shows no such part.
 - **The turn bar** (VTTER-262, `TurnBar.tsx`, rules in `engine/turnBar.ts`) draws the fight view's `order` for any turn order. Never sort turns
   or match fighters to tokens in the app: `tokens` in the view says which is which, and leaves out what this member may not know.
 - **Aiming an action** (VTTER-240): `useAim.ts` holds the one pick that the map and the list share, over `engine/aiming.ts`. Who is in range comes from

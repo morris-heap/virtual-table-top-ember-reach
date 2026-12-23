@@ -52,6 +52,7 @@ export function FightControls({ table, portraits = NO_PORTRAITS }: { table: Live
         ? (
           <div className="fight">
             {foes.length > 0 && <Fighters label="Foes" entities={foes} view={view} portraits={portraits} />}
+            {!view.over && live.enemies && live.enemies.toBring.length > 0 && <BringIn gameSet={live.gameSet} tokens={live.enemies.toBring} busy={busy} send={send} />}
             <ByHand view={view} busy={busy} send={send} />
             <button type="button" className="btn ghost" disabled={busy} onClick={() => {
               if (view.over || window.confirm('End the fight now? Everyone\'s values stay as they are.')) send({ do: 'end' })
@@ -64,6 +65,41 @@ export function FightControls({ table, portraits = NO_PORTRAITS }: { table: Live
           ? <StartFight key={`${live.stage.sceneId ?? ''}|${live.stage.mapId ?? ''}`} gameSet={live.gameSet} setup={fightSetup} send={send} busy={busy} />
           : <p className="muted">No fight under way.</p>}
     </section>
+  )
+}
+
+/** Foes on the map who aren't in the fight under way (VTTER-305), for the GM to bring in. */
+function BringIn({ gameSet, tokens, send, busy }: { gameSet: string; tokens: OnMap[]; send: (f: FightBody) => void; busy: boolean }) {
+  const [picked, setPicked] = useState<string[]>([])
+  const coming = tokens.filter(t => picked.includes(t.id)).map(t => t.id)
+  return (
+    <form className="fight-start" onSubmit={e => { e.preventDefault(); send({ do: 'enter', tokens: coming }) }}>
+      <fieldset>
+        <legend>On the map, not in the fight</legend>
+        <ul className="rows">
+          {tokens.map(t => (
+            <MapFoe key={t.id} gameSet={gameSet} token={t} checked={picked.includes(t.id)} busy={busy} onCheck={on => setPicked(p => (on ? [...p, t.id] : p.filter(id => id !== t.id)))} />
+          ))}
+        </ul>
+      </fieldset>
+      <button type="submit" className="btn" disabled={busy || !coming.length}>Bring into the fight</button>
+      <p className="fine">They take turns from the next round. Everyone at the table sees who is in a fight, even someone whose token you haven't shown.</p>
+    </form>
+  )
+}
+
+/** One foe on the map, to tick. */
+function MapFoe({ gameSet, token: t, checked, busy, onCheck }: { gameSet: string; token: OnMap; checked: boolean; busy: boolean; onCheck: (on: boolean) => void }) {
+  return (
+    <li className="row on-map">
+      <label className="check">
+        <input type="checkbox" checked={checked} disabled={busy} onChange={e => onCheck(e.target.checked)} />
+        <span>{t.name}</span>
+      </label>
+      {t.skip === 'out' && <span className="map-tag">{outLabel(gameSet)}</span>}
+      {t.skip === 'ally' && <span className="map-tag">Ally</span>}
+      {t.skip === 'concealed' ? <span className="map-tag gm">GM only</span> : !t.shown && <span className="map-tag">Not shown yet</span>}
+    </li>
   )
 }
 
@@ -88,15 +124,7 @@ function StartFight({ gameSet, setup, send, busy }: { gameSet: string; setup: Fi
           <p className="fine">Everyone at the table sees who is in a fight, even someone whose token you haven't shown.</p>
           <ul className="rows">
             {onMap.map(t => (
-              <li key={t.id} className="row on-map">
-                <label className="check">
-                  <input type="checkbox" checked={ticked(t)} disabled={busy} onChange={e => setPicked(p => ({ ...p, [t.id]: e.target.checked }))} />
-                  <span>{t.name}</span>
-                </label>
-                {t.skip === 'out' && <span className="map-tag">{outLabel(gameSet)}</span>}
-                {t.skip === 'ally' && <span className="map-tag">Ally</span>}
-                {t.skip === 'concealed' ? <span className="map-tag gm">GM only</span> : !t.shown && <span className="map-tag">Not shown yet</span>}
-              </li>
+              <MapFoe key={t.id} gameSet={gameSet} token={t} checked={ticked(t)} busy={busy} onCheck={on => setPicked(p => ({ ...p, [t.id]: on }))} />
             ))}
           </ul>
         </fieldset>

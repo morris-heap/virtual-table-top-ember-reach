@@ -124,6 +124,12 @@ export function screens(ids) {
     add('game-aim-against', 'game', s.aiming, `/games/${s.aiming}`, ['player'], { click: [TOKENS, NEAR_TOKEN] })
     add('game-aim-far', 'game', s.aiming, `/games/${s.aiming}`, ['gm'], { click: [TOKENS, FAR_TOKEN] })
     add('game-aim-phone', 'game', s.aiming, `/games/${s.aiming}`, ['player'], { view: PHONE, click: [PEEK, ACT] })
+    // Enemies the GM put on the map and took off it (VTTER-305): the list, the panel, placing one, and bringing some into the fight.
+    add('game-map-enemies', 'game', s.setUp, `/games/${s.setUp}`, BOTH, { click: [TOKENS] })
+    add('game-map-enemies-phone', 'game', s.setUp, `/games/${s.setUp}`, ['gm'], { view: PHONE, click: [TOKENS] })
+    add('game-map-enemies-gm', 'game', s.setUp, `/games/${s.setUp}`, ['gm'], { click: ['GM', 'Enemies'] })
+    add('game-map-enemies-phone-gm', 'game', s.setUp, `/games/${s.setUp}`, ['gm'], { view: PHONE, click: ['GM', 'Enemies'] })
+    add('game-map-enemies-fight', 'game', s.setUp, `/games/${s.setUp}`, ['gm'], { click: ['GM', 'Fight'] })
     // What everyone holds (VTTER-264): beside the stage on a computer, and from a turn in the turn bar on a phone.
     add('game-in-play-others', 'game', s.play, `/games/${s.play}`, BOTH, { click: [OTHERS] })
     add('game-in-play-phone-others-off', 'game', s.play, `/games/${s.play}`, ['player'], { view: PHONE, click: ['Table', OTHERS] })

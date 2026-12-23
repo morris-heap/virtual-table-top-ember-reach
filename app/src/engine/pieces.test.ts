@@ -7,7 +7,7 @@ import { registerGameSet, findGameSet } from './gameSets.ts'
 import { indexOf, neighbour } from './hex.ts'
 import { addObject, newMap } from './mapModel.ts'
 import { reachable } from './mapRules.ts'
-import { canMove, closedHexes, freeHex, initials, moves, numbered, obstacles, outMark, pieceRulesOf, rangeBetween, readPieceRules, startHex } from './pieces.ts'
+import { canMove, closedHexes, freeHex, initials, moves, nextNumber, numbered, obstacles, outMark, pieceRulesOf, placeNear, rangeBetween, readPieceRules, startHex } from './pieces.ts'
 import { encodeRuns } from './runs.ts'
 
 const rules = pieceRulesOf('emberreach')!
@@ -220,5 +220,24 @@ describe('tokens', () => {
   it('number twins and shorten names', () => {
     expect(numbered(['Rat', 'Mother', 'Rat'])).toEqual(['Rat 1', 'Mother', 'Rat 2'])
     expect(['Mara Vell', 'Tobin', 'Bilge Rat 2', 'Rat 1'].map(initials)).toEqual(['MV', 'TO', 'BR2', 'R1'])
+  })
+})
+
+describe('a token the GM adds (VTTER-305)', () => {
+  it('goes where the GM taps, on ground or not, else to the nearest free hex, and nowhere on a full map', () => {
+    const blank = newMap('Blank', 'small', 6, 6, 'emberreach')
+    const all = Array.from({ length: 36 }, (_, i) => i)
+    expect(placeNear(blank, 14, new Set())).toBe(14)
+    const near = placeNear(blank, 14, new Set([14]), new Set(all))!
+    expect(neighbour(blank, 14, 'n') === near || ['ne', 'se', 's', 'sw', 'nw'].some(d => neighbour(blank, 14, d as never) === near)).toBe(true)
+    // Cut off from all but the far corner, it goes there.
+    expect(placeNear(blank, 0, new Set(all.slice(0, 35)))).toBe(35)
+    expect(placeNear(blank, 0, new Set(all))).toBeNull()
+  })
+
+  it('takes the next number of its name', () => {
+    expect(nextNumber([], 'Rat')).toBe(1)
+    expect(nextNumber(['Rat', 'Rats 9', 'Rat King', 'Big Rat 7'], 'Rat')).toBe(2)
+    expect(nextNumber(['Rat 1', 'Rat 4'], 'Rat')).toBe(5)
   })
 })

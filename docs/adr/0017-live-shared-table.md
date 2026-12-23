@@ -186,6 +186,12 @@ removed when it ends. Its changes are a fifth kind, `fight`, numbered and nudged
 role, as point 9 of ADR 0014 asks, and the live values it changes are written to the characters and the table after every
 change. See [ADR 0020](0020-fights-on-the-live-table.md).
 
+## Amendment 2026-12-23: enemies added and removed (VTTER-305)
+
+A place in `places` may also say that a token was taken off (`off`) or was added at the table (`add`: its type, what it is and
+its number), so the saved map is never written. The change is `pieces`, for the GM alone. `limits.addedTokens` in `data/map.json` keeps
+the item small. See [the decision](../decisions/2026-12-23-enemies-on-the-staged-map.md).
+
 ## Amendment 2026-12-23: a character's play numbers (VTTER-261)
 
 Each character in the live view may carry `stats`: `{ numbers, totals }`, the numbers its GameSet's `play` layout names

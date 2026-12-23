@@ -15,11 +15,12 @@
       - img "New messages"
   - heading "A rest between scenes (Emberreach)" [level=1]
   - link "Game settings":
-    - /url: /games/00000000-0000-4000-8000-000000000018/settings
+    - /url: /games/00000000-0000-4000-8000-000000000020/settings
   - button "Morgan Vale"
   - region "Stage":
     - combobox "On the stage":
       - option "Nothing"
+      - 'option "Map: Foes on every side"'
       - 'option "Map: The first map" [selected]'
     - figure "The first map":
       - img "Hex map, 30 by 30"
@@ -73,21 +74,21 @@
         - option "Lost to chaos"
       - text: White
       - button "Lower Bram Ashguard Chips white": −
-      - text: "3"
+      - text: "2"
       - button "Raise Bram Ashguard Chips white" [disabled]: +
       - text: Red
       - button "Lower Bram Ashguard Chips red": −
-      - text: "2"
+      - text: "1"
       - button "Raise Bram Ashguard Chips red" [disabled]: +
       - text: Blue
       - button "Lower Bram Ashguard Chips blue": −
-      - text: "1"
+      - text: "3"
       - button "Raise Bram Ashguard Chips blue" [disabled]: +
       - text: Mythic
       - button "Lower Bram Ashguard Chips mythic" [disabled]: −
       - text: "0"
       - button "Raise Bram Ashguard Chips mythic": +
-      - text: 6 of 6 chips · worth 10 Heat
+      - text: 6 of 6 chips · worth 13 Heat
     - region "Your character":
       - heading "Your character" [level=2]
       - text: Bring a character to this Game
@@ -103,6 +104,7 @@
   - group "GM":
     - group "Go to":
       - button "Scene"
+      - button "Enemies"
       - button "Checks"
       - button "Fight"
       - button "Values"
@@ -138,6 +140,17 @@
           - listitem:
             - text: Maren Friendly
             - button "Hide Maren": Hide from players
+    - group "Enemies":
+      - region "Enemies on the map":
+        - heading "Enemies on the map" [level=2]
+        - text: Enemy
+        - combobox "Enemy":
+          - option "Pick an enemy…" [disabled] [selected]
+        - text: How many
+        - spinbutton "How many": "1"
+        - button "Place on the map" [disabled]
+        - paragraph: Then tap where they go. Players see them once you show them.
+        - button "Reset to the saved map"
     - group "Checks":
       - region "Call for a Test":
         - heading "Call for a Test" [level=2]
@@ -221,12 +234,12 @@
           - text: "0"
           - button "Raise Dread white": +
           - text: Red
-          - button "Lower Dread red" [disabled]: −
-          - text: "0"
+          - button "Lower Dread red": −
+          - text: "1"
           - button "Raise Dread red": +
           - text: Blue
-          - button "Lower Dread blue": −
-          - text: "1"
+          - button "Lower Dread blue" [disabled]: −
+          - text: "0"
           - button "Raise Dread blue": +
           - text: 1 dread
         - list:
@@ -268,21 +281,21 @@
               - option "Lost to chaos"
             - text: White
             - button "Lower Bram Ashguard Chips white": −
-            - text: "3"
+            - text: "2"
             - button "Raise Bram Ashguard Chips white" [disabled]: +
             - text: Red
             - button "Lower Bram Ashguard Chips red": −
-            - text: "2"
+            - text: "1"
             - button "Raise Bram Ashguard Chips red" [disabled]: +
             - text: Blue
             - button "Lower Bram Ashguard Chips blue": −
-            - text: "1"
+            - text: "3"
             - button "Raise Bram Ashguard Chips blue" [disabled]: +
             - text: Mythic
             - button "Lower Bram Ashguard Chips mythic" [disabled]: −
             - text: "0"
             - button "Raise Bram Ashguard Chips mythic": +
-            - text: 6 of 6 chips · worth 10 Heat
+            - text: 6 of 6 chips · worth 13 Heat
             - checkbox "Prone"
             - text: Prone
             - checkbox "Grabbed"
@@ -424,5 +437,5 @@
   - group "Your Dread":
     - text: Dread
     - 'button "White: 0"'
-    - 'button "Red: 0"'
-    - 'button "Blue: 1"'
+    - 'button "Red: 1"'
+    - 'button "Blue: 0"'

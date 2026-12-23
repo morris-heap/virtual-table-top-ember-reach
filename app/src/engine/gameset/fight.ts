@@ -305,6 +305,65 @@ export function leaveFight(fight: Fight, id: string): Fight {
   return trimLog({ ...fight, ...(tokens ? { tokens } : {}), state })
 }
 
+/** A foe for a fight already under way (VTTER-305): its stat block, and what each of them is called where that is free. */
+export interface FightArrival { foe: FightFoe; names: string[] }
+
+/**
+ * Foes join a fight under way, as many as each arrival has names. They hold no cards until the next round deals them in. One of
+ * a kind already in the fight has that kind's row, so its twins stay as they are. Gives the fight and the new Entities' ids,
+ * in the order asked.
+ */
+export function enterFight(rules: FightRules, fight: Fight, arrivals: FightArrival[]): { fight: Fight; ids: string[] } {
+  const { def } = rules
+  const ft = def.foes.table
+  if (fight.state.over) throw new FightError(400, 'The fight is over')
+  if (fight.pending) throw new FightError(409, 'Finish what is under way first')
+  const rows = { ...fight.rows, [ft]: { ...fight.rows[ft] } }
+  const names = { ...fight.names }
+  const ids: string[] = []
+  const placements: Placement[] = []
+  for (const { foe, names: wanted } of arrivals) {
+    rows[ft]![foe.id] ??= foeRow(rules, foe)
+    for (const want of wanted) {
+      const used = new Set(Object.values(names))
+      let n = 1
+      while (Object.hasOwn(names, `${foe.id}-${n}`) || (n === 1 && Object.hasOwn(names, foe.id))) n++
+      let number = 1
+      let name = want
+      while (used.has(name)) name = `${foe.name} ${++number}`
+      const id = `${foe.id}-${n}`
+      names[id] = name
+      ids.push(id)
+      placements.push({ id, table: ft, row: foe.id, side: def.sides[1], at: fight.state.entities.length + placements.length, facing: 0 })
+    }
+  }
+  const added = newBattle(withRows(rules.engine, rows), placements, def.sides).entities
+  const state = structuredClone(fight.state)
+  state.entities.push(...added)
+  return { fight: { ...fight, state, rows, names }, ids }
+}
+
+/** Foes the GM took away leave the fight (VTTER-305), which is over once a Side has nobody left. */
+export function removeFoes(fight: Fight, ids: string[]): Fight {
+  const next = ids.reduce(leaveFight, fight)
+  if (next === fight || next.state.over) return next
+  const sides = new Set(next.state.entities.filter((e) => e.inPlay).map((e) => String(e.values.side)))
+  if (sides.size > 1) return next
+  const winner = [...sides][0] ?? null
+  return trimLog({ ...next, state: { ...next.state, over: { winner }, log: [...next.state.log, { kind: 'over', winner }] } })
+}
+
+/** A foe's row: the GameSet's of that id, which wins, over its stat block. */
+function foeRow(rules: FightRules, foe: Pick<FightFoe, 'id' | 'block'>): Record<string, unknown> {
+  const { def, engine } = rules
+  const row: Record<string, unknown> = {}
+  for (const [name, rule] of Object.entries(def.foes.fields)) {
+    const v = fieldValue(engine, def.foes.table, name, rule, { block: foe.block })
+    if (v !== undefined) row[name] = v
+  }
+  return { ...row, ...rowOf(engine, def.foes.table, foe.id) }
+}
+
 /** Names a foe Entity: the foe's name, numbered when there are several. */
 const foeEntities = (foe: FightFoe) =>
   Array.from({ length: foe.count }, (_, i) => ({ id: foe.count > 1 ? `${foe.id}-${i + 1}` : foe.id, name: foe.count > 1 ? `${foe.name} ${i + 1}` : foe.name }))
@@ -350,13 +409,7 @@ export function buildFight(rules: FightRules, input: {
   for (const foe of input.foes) {
     if (foe.count < 1) continue
     if (rows[ft]![foe.id]) throw new RuleError(`The foe "${foe.id}" is listed twice`)
-    const own = rowOf(base, ft, foe.id) ?? {}
-    const row: Record<string, unknown> = {}
-    for (const [name, rule] of Object.entries(def.foes.fields)) {
-      const v = fieldValue(base, ft, name, rule, { block: foe.block })
-      if (v !== undefined) row[name] = v
-    }
-    rows[ft]![foe.id] = { ...row, ...own }
+    rows[ft]![foe.id] = foeRow(rules, foe)
     for (const e of foeEntities(foe)) {
       if (names[e.id]) throw new RuleError(`"${e.id}" is taken`)
       names[e.id] = e.name

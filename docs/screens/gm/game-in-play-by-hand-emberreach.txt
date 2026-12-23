@@ -31,6 +31,7 @@
   - region "Stage":
     - combobox "On the stage":
       - option "Nothing"
+      - 'option "Map: Foes on every side"'
       - 'option "Map: The first map" [selected]'
     - figure "The first map":
       - img "Hex map, 30 by 30"
@@ -114,6 +115,7 @@
   - group "GM":
     - group "Go to":
       - button "Scene"
+      - button "Enemies"
       - button "Checks"
       - button "Fight"
       - button "Values"
@@ -146,6 +148,17 @@
           - listitem:
             - text: Maren Friendly
             - button "Hide Maren": Hide from players
+    - group "Enemies":
+      - region "Enemies on the map":
+        - heading "Enemies on the map" [level=2]
+        - text: Enemy
+        - combobox "Enemy":
+          - option "Pick an enemy…" [disabled] [selected]
+        - text: How many
+        - spinbutton "How many": "1"
+        - button "Place on the map" [disabled]
+        - paragraph: Then tap where they go. Players see them once you show them.
+        - button "Reset to the saved map"
     - group "Checks":
       - region "Call for a Test":
         - heading "Call for a Test" [level=2]

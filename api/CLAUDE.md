@@ -69,6 +69,7 @@ through GitHub OIDC (role `emberreach-github-deploy`, environment `aws`).
   and range in `app/src/engine/pieces.ts`, which the API imports, so `api.yml` watches `app/src/engine`). A player moves
   only their own character within Speed, over ground they may enter (`moves`, which the page marks too, VTTER-304), and **is never sent an Entity the GM hasn't shown**, nor a link to one; the
   table's `lastChange` and log never name a token that isn't a character.
+  Enemies the GM adds to or takes off the staged map (VTTER-305) are in `places` too (`add`, `off`), never in the saved map; only the GM's view has `enemies`.
   **Dice thrown freely** (VTTER-266, `api/src/free-throws.ts`) are rolled here; a request says only which dice. The item's `throws` holds
   Cognito ids (`by`) and the GM's unseen dice, so it is sent only through `throwsView`.
   **Checks** (VTTER-228, `api/src/table-checks.ts`, [decision](../docs/decisions/2026-12-15-hidden-checks.md)) are the item's `checks`: the GM calls,

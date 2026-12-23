@@ -28,7 +28,8 @@ import Link from './Link.tsx'
 import { rowFor, rowsOf } from './engine/others.ts'
 import { bottomOf, layoutOf, PHONE, SHORT } from './engine/tableScreen.ts'
 import { actingNow, tokensOfFighters } from './engine/turnBar.ts'
-import type { TurnLights } from './maps/StageMap.tsx'
+import type { PlacingHere, TurnLights } from './maps/StageMap.tsx'
+import type { Placing } from './MapEnemies.tsx'
 import PlaySheet from './PlaySheet.tsx'
 import Prompts from './Prompts.tsx'
 import ScenePeople from './ScenePeople.tsx'
@@ -94,7 +95,7 @@ function draftOf(g: Game, patch: Partial<GameDraft> = {}): GameDraft {
  * slide deck (VTTER-223). Moving to a scene puts up that scene's map, or its images ready for the GM to show; the GM can put
  * up another of their maps, or none. The API sends each member the view they may see.
  */
-export function Stage({ game, table, maps, diceMotion = false, hand = null, portraits = NO_PORTRAITS, asPlayer = false, turn, children }: {
+export function Stage({ game, table, maps, diceMotion = false, hand = null, portraits = NO_PORTRAITS, asPlayer = false, turn, placing, children }: {
   game: Game; table: Live; maps: Omit<MapChoice, 'gameSet'>[] | null
   /** Dice roll across it. */
   diceMotion?: boolean
@@ -105,6 +106,8 @@ export function Stage({ game, table, maps, diceMotion = false, hand = null, port
   asPlayer?: boolean
   /** Who the turn bar lights, and who is acting (VTTER-262). */
   turn?: TurnLights
+  /** Enemies the GM's next tap puts on the map (VTTER-305). */
+  placing?: PlacingHere | null
   /** Over the stage, such as what you are asked to roll. */
   children?: ReactNode
 }) {
@@ -130,7 +133,7 @@ export function Stage({ game, table, maps, diceMotion = false, hand = null, port
         </select>
       )}
       {stage?.map
-        ? <Suspense fallback={<p className="stage-empty muted">Loading the map…</p>}><StageMap gameId={game.id} rev={stage.rev} gm={isGm} asPlayer={asPlayer} pieces={table.live?.pieces} change={table.change} busy={table.busy} portraits={portraits} turn={turn} /></Suspense>
+        ? <Suspense fallback={<p className="stage-empty muted">Loading the map…</p>}><StageMap gameId={game.id} rev={stage.rev} gm={isGm} asPlayer={asPlayer} pieces={table.live?.pieces} change={table.change} busy={table.busy} portraits={portraits} turn={turn} placing={placing} /></Suspense>
         : stage?.image
         ? <StageImage gameId={game.id} rev={stage.rev} slides={stage.slides} solo={game.solo} change={table.change} busy={table.busy} asPlayer={asPlayer} />
         : stage
@@ -250,6 +253,20 @@ export function PlayView({ game, table, maps, onChange }: {
   }), [acting, fighting, lit, line, setPickedToken])
   const facing = asPlayer ? undefined : mapAgainst(fight ?? null, aiming, pickedToken)
   const turn: TurnLights = { ...lights, ...(aim ? { aim } : {}), ...(facing ? { against: facing } : {}) }
+  // Enemies the GM is about to put on the map (VTTER-305): the next tap says where. A map taken down ends it.
+  const [toPlace, setToPlace] = useState<{ what: Placing; n: number } | null>(null)
+  if (toPlace && !table.live?.enemies) setToPlace(null)
+  const placing: PlacingHere | null = toPlace && !asPlayer
+    ? {
+      label: toPlace.what.count > 1 ? `${toPlace.what.count} × ${toPlace.what.name}` : toPlace.what.name,
+      onPlace: at => {
+        const { type, id, count } = toPlace.what
+        setToPlace(null)
+        void table.change({ pieces: { do: 'add', type, id, count, at } })
+      },
+      onCancel: () => setToPlace(null),
+    }
+    : null
   const others = (goTo: GoTo) => <Others rows={rows} fight={seenFight} onOpen={id => { setWho(id); goTo('sheet') }} />
   const seenPrompts = asPlayer ? (status === 'running' ? theirTable.live?.prompts ?? [] : []) : prompts
   return (
@@ -259,7 +276,7 @@ export function PlayView({ game, table, maps, onChange }: {
           onTap={small && othersOn ? who => { const row = rowFor(rows, who); if (row) goTo('table', row.key) } : undefined}
         />
       )}<Prompts prompts={seenPrompts} gm={isGm && !asPlayer} solo={game.solo} /></> : undefined}
-      stage={<Stage key={asPlayer ? 'players' : 'own'} {...seen} maps={maps} diceMotion={diceMotion} hand={hand} asPlayer={asPlayer} turn={turn}>
+      stage={<Stage key={asPlayer ? 'players' : 'own'} {...seen} maps={maps} diceMotion={diceMotion} hand={hand} asPlayer={asPlayer} turn={turn} placing={placing}>
         {((isGm && !game.solo && !hand) || (!small && rows.length > 0)) && (
           <div className="stage-view">
             {asPlayer && <span role="status">You see what players see.</span>}
@@ -271,7 +288,7 @@ export function PlayView({ game, table, maps, onChange }: {
         {running && !asPlayer && !hand && !prompt && !calls?.helps.length && <RestPrompt view={running} own={own} busy={table.busy} change={table.change} />}
       </Stage>}
       beside={othersOn && rows.length > 0 ? others : undefined}
-      clearStage={hand?.key ?? (prompt ? `asked ${prompt.n}` : calls?.helps[0] ? `help ${calls.helps[0].n}` : restFor !== undefined ? `rest ${restFor}` : aim?.whole ? `aim ${aiming.action!.action}` : undefined)}
+      clearStage={hand?.key ?? (placing ? `placing ${toPlace!.n}` : prompt ? `asked ${prompt.n}` : calls?.helps[0] ? `help ${calls.helps[0].n}` : restFor !== undefined ? `rest ${restFor}` : aim?.whole ? `aim ${aiming.action!.action}` : undefined)}
       unread={unread}
       panels={{
         sheet: open => <><PlaySheet game={game} table={table} open={open} who={who} onWho={setWho} faces={faces} running={!!running} byHand={byHand && diceMotion} onRoll={rollCheck} />{running && <SheetRests view={running} own={own} busy={table.busy} change={table.change} />}<MyCharacter game={game} onChange={onChange} /></>,
@@ -312,6 +329,7 @@ export function PlayView({ game, table, maps, onChange }: {
           <GmPanel
             game={game} table={table} held={held} portraits={portraits} mapName={mapName}
             endFirst={endFirst} onEndFirst={setEndFirst} onMove={onMove} onRoll={roll => void table.change(roll.change)}
+            onPlace={what => { setChecking(false); setToPlace(p => ({ what, n: (p?.n ?? 0) + 1 })) }}
           />
         ) : undefined,
       }}
