@@ -25,6 +25,7 @@ import { friendMythosView, mythosView, parseMythos, type MythosDraft, type Mytho
 import { finished, isPlayStep, lockedReason, playOf, playView, stepProblem, type PlayStep } from './play.ts'
 import { MAPS_PER_USER, parseMap, playerViewOfMap, type MapDraft, type MapRecord, type MapSummary } from './map.ts'
 import { parsePortraitUpload, PORTRAIT, type PortraitStore } from './portrait.ts'
+import { activePrompts, promptTags, promptsView } from './prompts.ts'
 import { onlineIds, type PresenceRecord } from './presence.ts'
 import { DISPLAY_NAME_MAX, isPlayerId, NAME_SEARCH, parseProfilePatch, type FoundPlayer, type ProfilePatch, type ProfileRecord } from './profile.ts'
 import { checksView, GM_CHECKS, NotYourRoll, runCheck } from './table-checks.ts'
@@ -861,20 +862,25 @@ async function liveView(state: LiveState, game: GameRecord, characters: TableCha
   const on = await stagePieces(state, game, characters, deps)
   // The fight under way, as this member may see it (VTTER-36); with none, what the GM may start one with.
   const fight = fightViewFor(gs, state, userId, gm)
+  // The adventure's own rules that matter now (VTTER-231), each for those its author meant it for.
+  const adventure = (await gameAdventure(game, deps))?.adventure ?? null
+  const prompts = activePrompts(adventure?.prompts, gs, state)
   const calls = open('check') && checksView(state.checks ?? [], userId, gm, gs, characters, id => state.characters[id]?.values ?? {})
   const { slides } = state.stage
   const fightSetup = !fight && gm ? fightSetupView(gs, await gameCast(game, deps), state.stage.sceneId) : null
   // The NPCs in the scene that this member may see (VTTER-224). Only the GM's have the adventure's id and who is still hidden.
   const people = (await scenePeople(state, game, gm, deps)).map(p => ({ key: p.key, name: p.name, ...(p.attitude === undefined ? {} : { attitude: p.attitude }), ...(gm ? { personId: p.personId, shown: p.shown } : {}) }))
   // Rests, allies and, for the GM alone, attitudes and counters (VTTER-232).
-  const story = storyView({ gameSet: gs, state, characters, me: userId, gm, open: open('rest'), adventure: gm ? (await gameAdventure(game, deps))?.adventure ?? null : null })
+  const story = storyView({ gameSet: gs, state, characters, me: userId, gm, open: open('rest'), adventure: gm ? adventure : null })
+  const told = promptsView(prompts, characters, gm, userId)
   return {
     ...story,
     // The scenes the GM made up, and whether this one has ended (VTTER-156): never a player's.
     ...(gm ? scenesView(state) : {}),
-    ...(on ? { pieces: piecesView(on.pieces, gm, userId, open('move')) } : {}),
+    ...(on ? { pieces: piecesView(on.pieces, gm, userId, open('move'), promptTags(prompts)) } : {}),
     people,
     fight,
+    ...(told.length ? { prompts: told } : {}),
     // Dice thrown freely, each built for this member: the GM's own reach nobody else until shown.
     throws: throwsView(state.throws ?? [], userId, gm),
     // Checks (VTTER-228): a player's prompts never say how hard one is, what it is for or how it came out.

@@ -27,6 +27,7 @@ import { navigate } from './nav.ts'
 import { pathFor } from './router.ts'
 import Link from './Link.tsx'
 import { bottomOf } from './engine/tableScreen.ts'
+import Prompts from './Prompts.tsx'
 import ScenePanel from './ScenePanel.tsx'
 import ScenePeople from './ScenePeople.tsx'
 import FightTracker, { FightBar, FightMoves } from './FightTracker.tsx'
@@ -209,6 +210,7 @@ export function PlayView({ game, table, maps, onChange }: {
   // Nobody rolls between sessions (VTTER-230).
   const running = status === 'running' ? table.live : null
   const calls = running?.calls
+  const prompts = running?.prompts ?? []
   const prompt = calls?.prompts.find(p => p.characterId === own)
   // A rest on offer that your character hasn't taken (VTTER-232).
   const restFor = running?.rest?.seats.some(s => s.characterId === own && s.can) ? running.rest.n : undefined
@@ -243,7 +245,7 @@ export function PlayView({ game, table, maps, onChange }: {
       : null
   return (
     <TableScreen
-      top={status !== 'running' || fight ? <><PlayBar game={game} table={table} />{fight && <FightBar view={fight} />}</> : undefined}
+      top={status !== 'running' || fight || prompts.length ? <><PlayBar game={game} table={table} />{fight && <FightBar view={fight} />}<Prompts prompts={prompts} gm={isGm} solo={game.solo} /></> : undefined}
       stage={<Stage game={game} table={table} maps={maps} diceMotion={diceMotion} hand={hand} portraits={portraits}>
         {running && !hand && <CheckPrompts view={running} own={own} busy={table.busy} change={table.change} onRoll={rollCheck} />}
         {running && !hand && !prompt && !calls?.helps.length && <RestPrompt view={running} own={own} busy={table.busy} change={table.change} />}

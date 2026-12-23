@@ -129,6 +129,43 @@ export interface AdventureCounter {
   notes: { at: number; text: string }[]
 }
 
+/** A game's value as an adventure may name it. */
+export type PromptValue = number | string | boolean
+
+/**
+ * When a prompt shows: everything it names must hold. The ids are the adventure's own (`scene`, `counter`, `foe.id`) or its
+ * GameSet's (conditions and values), and one that names nothing real never shows. All but `scene` and `counter` need a fight.
+ */
+export interface PromptWhen {
+  scene?: string
+  /** The adventure's counter has got to `from`. */
+  counter?: { id: string; from: number }
+  /** From this round of the fight on. */
+  round?: number
+  /** Comes back at each round, after someone has put it away. */
+  everyRound?: true
+  /** One of these foes is in the fight, and all of this is true of that one. */
+  foe?: { id: string; turn?: true; has?: string; lacks?: string; is?: Record<string, PromptValue> }
+  /** Some characters in the fight have this condition. */
+  character?: { has: string }
+  /** Values of the whole fight. */
+  game?: Record<string, PromptValue>
+}
+
+/**
+ * A rule of the adventure's own that the app shows when it matters and a person carries out (VTTER-231). The GM's alone,
+ * unless `to` shows it to everyone, or to the player of each character it is about: then the author words it for players.
+ */
+export interface AdventurePrompt {
+  id: string
+  title: string
+  text: string
+  to?: 'everyone' | 'character'
+  /** A few words on the token of each character it is about. Every member sees them. */
+  mark?: string
+  when: PromptWhen
+}
+
 export interface AdventureDraft {
   /** The GameSet it is written for (VTTER-248), fixed once made. */
   gameSet: string
@@ -143,6 +180,8 @@ export interface AdventureDraft {
   npcs: Npc[]
   /** Absent means none. */
   counters?: AdventureCounter[]
+  /** Absent means none. */
+  prompts?: AdventurePrompt[]
 }
 
 /** An image of an adventure (VTTER-223). The API makes the id; the name is for the author alone, since it can give a secret away. */
@@ -253,6 +292,66 @@ function parseCounters(v: unknown, rules: AdventureRules): AdventureCounter[] {
     }
   })
   ids('counters', out)
+  return out
+}
+
+/** A condition's or a value's name in a GameSet, which may be camelCase. */
+const GAME_NAME = /^[A-Za-z][A-Za-z0-9-]{0,59}$/
+const gameName = (v: unknown, field: string) => (typeof v === 'string' && GAME_NAME.test(v) ? v : fail(`${field} must be a name`)) as string
+const isSet = (v: unknown, field: string) => (v === undefined ? false : v === true || fail(`${field} must be true`)) as boolean
+
+function promptValues(v: unknown, field: string): Record<string, PromptValue> {
+  const entries = Object.entries(obj(v, field))
+  if (!entries.length || entries.length > 5) fail(`${field} must name 1 to 5 values`)
+  return Object.fromEntries(entries.map(([k, x]) => [
+    gameName(k, field),
+    (typeof x === 'boolean' || (typeof x === 'number' && Number.isFinite(x)) || (typeof x === 'string' && x.length <= 60) ? x : fail(`${field}.${k} must be a number, a word, true or false`)) as PromptValue,
+  ]))
+}
+
+function promptWhen(v: unknown, field: string): PromptWhen {
+  const o = obj(v, field)
+  const counter = o.counter === undefined ? null : obj(o.counter, `${field}.counter`)
+  const foe = o.foe === undefined ? null : obj(o.foe, `${field}.foe`)
+  const when: PromptWhen = {
+    ...(o.scene === undefined ? {} : { scene: parseId(o.scene, `${field}.scene`) }),
+    ...(counter ? { counter: { id: parseId(counter.id, `${field}.counter.id`), from: int(counter.from, `${field}.counter.from`, 0, limits.counterMax) } } : {}),
+    ...(o.round === undefined ? {} : { round: int(o.round, `${field}.round`, 1, 100) }),
+    ...(isSet(o.everyRound, `${field}.everyRound`) ? { everyRound: true as const } : {}),
+    ...(foe ? {
+      foe: {
+        id: parseId(foe.id, `${field}.foe.id`),
+        ...(isSet(foe.turn, `${field}.foe.turn`) ? { turn: true as const } : {}),
+        ...(foe.has === undefined ? {} : { has: gameName(foe.has, `${field}.foe.has`) }),
+        ...(foe.lacks === undefined ? {} : { lacks: gameName(foe.lacks, `${field}.foe.lacks`) }),
+        ...(foe.is === undefined ? {} : { is: promptValues(foe.is, `${field}.foe.is`) }),
+      },
+    } : {}),
+    ...(o.character === undefined ? {} : { character: { has: gameName(obj(o.character, `${field}.character`).has, `${field}.character.has`) } }),
+    ...(o.game === undefined ? {} : { game: promptValues(o.game, `${field}.game`) }),
+  }
+  if (!Object.keys(when).length) fail(`${field} must say when it shows`)
+  return when
+}
+
+function parsePrompts(v: unknown): AdventurePrompt[] {
+  const out = list(v, 'prompts', limits.maxPrompts).map((x, i): AdventurePrompt => {
+    const f = `prompts[${i}]`
+    const o = obj(x, f)
+    const when = promptWhen(o.when, `${f}.when`)
+    // Shown to the wrong people, a prompt gives a secret away, so a word that isn't known is refused, never guessed at.
+    if (o.to !== undefined && o.to !== 'everyone' && o.to !== 'character') fail(`${f}.to must be everyone or character`)
+    if ((o.to === 'character' || o.mark !== undefined) && !when.character) fail(`${f}.when.character says which characters it is about`)
+    return {
+      id: parseId(o.id, `${f}.id`),
+      title: text(o.title, `${f}.title`, { min: 1, max: limits.titleMax }),
+      text: text(o.text, `${f}.text`, { min: 1, max: limits.textMax }),
+      ...(o.to === undefined ? {} : { to: o.to as 'everyone' | 'character' }),
+      ...(o.mark === undefined ? {} : { mark: text(o.mark, `${f}.mark`, { min: 1, max: limits.markMax }) }),
+      when,
+    }
+  })
+  ids('prompts', out)
   return out
 }
 
@@ -379,6 +478,7 @@ export function parseAdventure(body: unknown): AdventureDraft {
   const enemies = migrateAdventure({ gameSet, enemies: parseEnemies(b.enemies, rules) }).enemies
   const npcs = parseNpcs(b.npcs, rules)
   const counters = parseCounters(b.counters, rules)
+  const prompts = parsePrompts(b.prompts)
   const enemyIds = new Set(enemies.map(e => e.id))
   const npcIds = new Set(npcs.map(n => n.id))
 
@@ -415,6 +515,7 @@ export function parseAdventure(body: unknown): AdventureDraft {
     enemies,
     npcs,
     ...(counters.length ? { counters } : {}),
+    ...(prompts.length ? { prompts } : {}),
     hooks: list(b.hooks, 'hooks', limits.maxHooks).map((h, i) => text(h, `hooks[${i}]`, { min: 1, max: limits.textMax })),
   }
 }

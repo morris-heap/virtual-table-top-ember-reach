@@ -883,6 +883,12 @@ main.table .account { flex-wrap: nowrap; }
 .play-party { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 4px 20px; }
 .play-controls { display: grid; gap: 8px; justify-items: start; margin: 8px 0; }
 .fight-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 20px; padding: 8px 12px; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; }
+/* The adventure's own reminders (VTTER-231). They scroll rather than push the stage away. */
+.prompts { margin-top: 8px; padding: 6px 12px; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; max-height: 32vh; overflow: auto; }
+.prompt-titles { display: flex; flex-wrap: wrap; gap: 6px; }
+.prompt { margin-top: 6px; }
+.prompt p { margin: 0; white-space: pre-line; }
+.prompt .prompt-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 4px; }
 .ts-hand h3 { margin: 0; font-size: .95rem; }
 .ts-hand > .fight { flex: 1 1 0; min-width: 0; max-width: 34%; max-height: calc(30vh - 26px); overflow: auto; align-content: start; }
 /* The docked sheet gets the larger share of its column. The tab already names the chat, so the log gets its heading's room. */
@@ -896,6 +902,9 @@ main.table .account { flex-wrap: nowrap; }
 .ts-side, .ts-phone { gap: 4px; }
 :is(.ts-side, .ts-phone) .ts-hand { position: absolute; left: 0; right: 0; bottom: calc(100% + 4px); max-height: 50vh; max-height: 50dvh; overflow: auto; flex-wrap: wrap; box-shadow: 0 -6px 18px rgba(0, 0, 0, .25); }
 :is(.ts-side, .ts-phone) .fight-bar { flex-wrap: nowrap; overflow-x: auto; white-space: nowrap; padding: 4px 12px; font-size: .9rem; }
+:is(.ts-side, .ts-phone) .prompts { margin-top: 4px; padding: 4px 8px; font-size: .9rem; }
+:is(.ts-side, .ts-phone) .prompt-titles { flex-wrap: nowrap; overflow-x: auto; }
+:is(.ts-side, .ts-phone) .prompt-titles .chip { flex: none; }
 :is(.ts-side, .ts-phone) .panel { padding: 10px; }
 :is(.ts-side, .ts-phone) .chat-foot { display: none; }
 

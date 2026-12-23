@@ -301,6 +301,28 @@ for (const [index, set] of gameSets().entries()) {
       await send('gm', 'POST', live, { rev: open.rev, scene: { do: 'end' } })
     } catch { /* the picture of that version shows how it looked without */ }
   }))
+  // And a fight with the adventure's own prompts showing (VTTER-231): the GM's, everyone's and one about the player's character.
+  // An API from before them drops them.
+  if (set.id === defaultSet) last.push(() => make(out, 'prompts', async id => {
+    await game(id, 'The adventure\'s own rules', false)
+    const live = `/games/${id}/live`
+    let now = await begin(live, 'arrival')
+    if (!now.fightSetup?.scene.length) return
+    const change = async body => { now = await send('gm', 'POST', live, { rev: now.rev, ...body }) }
+    await change({ fight: { do: 'start', foes: now.fightSetup.scene, setup: {} } })
+    const [condition] = now.fight.conditions
+    // In a scene no other Game fights in, so only this one shows them.
+    const scene = 'the-end'
+    await change({ stage: { sceneId: scene, mapId: out.map ?? null } })
+    story.prompts = [
+      { id: 'each-round', title: 'What falls each round', text: 'What the GM does as each round starts.', when: { scene, everyRound: true } },
+      { id: 'his-turn', title: 'What the foe does', text: 'What the GM does on its turns.', when: { scene, foe: { id: foes[0].id } } },
+      { id: 'for-all', title: 'What everyone sees', text: 'A rule that everyone at the table reads.', to: 'everyone', when: { scene, round: 1 } },
+      { id: 'for-one', title: 'What one character can do', text: 'What the player of that character reads.', to: 'character', mark: 'Held fast', when: { scene, character: { has: condition } } },
+    ]
+    await send('gm', 'PUT', `/adventures/${out.adventure}`, story)
+    await change({ fight: { do: 'condition', entity: characters.player[0], condition, on: true } })
+  }))
 }
 for (const who of ['gm', 'player']) await send(who, 'PUT', '/presence')
 for (const step of last) await step()

@@ -111,6 +111,7 @@ export function draftOf(a: Adventure): AdventureDraft {
     enemies: a.enemies.map(e => withAttributes(e, rules)), npcs: a.npcs.map(n => withAttributes(n, rules)),
     // The form doesn't edit them, so they go back as they came.
     ...(a.counters ? { counters: a.counters } : {}),
+    ...(a.prompts ? { prompts: a.prompts } : {}),
   }
 }
 

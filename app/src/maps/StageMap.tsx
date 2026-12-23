@@ -109,7 +109,7 @@ function Board({ doc, paint, gm, pieces = [], change, busy, portraits }: {
   const tokens = useMemo<MapToken[]>(() => pieces.filter(p => p.at !== null).map(p => ({
     id: p.id, hex: p.at!, label: initials(p.name), colour: colourOf(p), square: p.kind === 'entity',
     mine: p.mine, faint: p.shown === false,
-    picture: pictures[portraits.pieces[p.id] ?? ''],
+    picture: pictures[portraits.pieces[p.id] ?? ''], note: p.tags?.join(', '),
   })), [pieces, colourOf, pictures, portraits.pieces])
 
   const send = (c: LiveChange) => { setNotice(''); void change?.(c) }
@@ -167,6 +167,7 @@ function Board({ doc, paint, gm, pieces = [], change, busy, portraits }: {
                 {rules && selected && p.id !== selected.id && from !== null && p.at !== null && (
                   <span className="muted">{rangeText(p.at)}</span>
                 )}
+                {p.tags?.map(t => <span key={t} className="map-tag">{t}</span>)}
                 {rules?.marks.filter(m => p.flags.includes(m.id)).map(m => <span key={m.id} className="map-tag">{m.label}</span>)}
                 {rules?.marks.filter(m => p.links[m.id]).map(m => <span key={m.id} className="map-tag">{m.label}: {nameOf(p.links[m.id])}</span>)}
                 {gm && p.concealed === true && <span className="map-tag gm">GM only</span>}

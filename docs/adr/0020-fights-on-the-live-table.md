@@ -90,5 +90,6 @@ seeing only what is theirs to see: never a foe's hand, a foe's numbers or a targ
   them landing on the stage. The GM's own rolls and the foes' are in the GM's view only, until the GM's `share` request marks
   them as shown to the table.
 - *Built 2026-12-22 (VTTER-301):* **a roll can wait for its dice to be thrown by hand**. See [ADR 0023](0023-dice-thrown-at-the-table.md).
-- The Pocketwarden's own counters
-  and prompts are VTTER-231. Sessions and resuming an adventure are VTTER-230; a fight already resumes from the live item.
+- *Built 2026-12-23 (VTTER-231):* **an adventure's own prompts** show over the table when they matter
+  ([decision](../decisions/2026-12-23-adventure-prompts.md)). They are worked out on read from the live state and never stored in it.
+- Sessions and resuming an adventure are VTTER-230; a fight already resumes from the live item.

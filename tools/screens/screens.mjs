@@ -106,6 +106,10 @@ export function screens(ids) {
     add('game-scene', 'game', s.scenes, `/games/${s.scenes}`, BOTH, { click: ['Table'] })
     add('game-scene-improvise', 'game', s.scenes, `/games/${s.scenes}`, ['gm'], { click: ['Table', 'Improvise a scene…'] })
     add('game-scene-phone', 'game', s.scenes, `/games/${s.scenes}`, ['gm'], { view: PHONE, click: ['Table'] })
+    // The adventure's own prompts in a fight (VTTER-231): the GM opens one, a player's are open.
+    add('game-prompts', 'game', s.prompts, `/games/${s.prompts}`, BOTH)
+    add('game-prompts-open', 'game', s.prompts, `/games/${s.prompts}`, ['gm'], { click: ['What falls each round'] })
+    add('game-prompts-phone', 'game', s.prompts, `/games/${s.prompts}`, BOTH, { view: PHONE })
     add('game-picture', 'game', s.pictures, `/games/${s.pictures}`, BOTH)
     add('game-picture-phone', 'game', s.pictures, `/games/${s.pictures}`, BOTH, { view: PHONE })
     add('game-settings', 'gameSettings', s.game, `/games/${s.game}/settings`, BOTH)
