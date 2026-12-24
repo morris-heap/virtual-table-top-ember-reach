@@ -13,7 +13,7 @@
       - /url: /friends
   - heading "Off the written path (Emberreach)" [level=1]
   - link "Game settings":
-    - /url: /games/00000000-0000-4000-8000-000000000017/settings
+    - /url: /games/00000000-0000-4000-8000-000000000021/settings
   - button "Robin Hart"
   - region "Stage":
     - 'img "The Emberreach logo: a flame inside a six-sided frame"'
@@ -21,14 +21,6 @@
   - group "Sheet":
     - region "Bram Ashguard's sheet":
       - heading "Bram Ashguard" [level=2]
-      - button "Full sheet"
-      - button "Roll Might, +4": +4 Might
-      - button "Roll Grace, +1": +1 Grace
-      - button "Roll Wits, +1": +1 Wits
-      - button "Roll Lore, −1": −1 Lore
-      - button "Roll Spirit, +2": +2 Spirit
-      - button "Roll Presence, 0": 0 Presence
-      - text: +5 Dodge +2 Will 2 Speed
       - button "Lower Bram Ashguard Grit": −
       - img "Bram Ashguard Grit 21 of 21": 21 / 21
       - button "Raise Bram Ashguard Grit" [disabled]: +
@@ -38,32 +30,16 @@
       - button "Lower Bram Ashguard Wounds" [disabled]: −
       - img "Bram Ashguard Wounds 0 of 4": 0 / 4
       - button "Raise Bram Ashguard Wounds": +
-      - group "Bram Ashguard Conditions":
-        - text: No conditions
-        - button "Add to Bram Ashguard Conditions": Add
-      - heading "Attacks" [level=3]
       - button "Roll Sword, To hit +6, Damage d8 + 4": Sword To hit +6 Damage d8 + 4
-      - heading "Also" [level=3]
-      - button "Bram Ashguard Down": Down
-      - button "Bram Ashguard Stable": Stable
-      - button "Bram Ashguard Oath spent": Oath spent
-      - button "Lower Bram Ashguard Death roll failures" [disabled]: −
-      - img "Bram Ashguard Death roll failures 0": "0"
-      - button "Raise Bram Ashguard Death roll failures": +
-      - button "Lower Bram Ashguard Oathbreaks" [disabled]: −
-      - img "Bram Ashguard Oathbreaks 0": "0"
-      - button "Raise Bram Ashguard Oathbreaks": +
-      - text: Supply die
-      - combobox "Bram Ashguard Supply die":
-        - option "D8" [selected]
-        - option "D6"
-        - option "D4"
-        - option "Out"
-      - text: Left play
-      - combobox "Bram Ashguard Left play":
-        - option "No" [selected]
-        - option "Died"
-        - option "Lost to chaos"
+      - button "Roll Might, +4": +4 Might
+      - button "Roll Grace, +1": +1 Grace
+      - button "Roll Wits, +1": +1 Wits
+      - button "Roll Lore, −1": −1 Lore
+      - button "Roll Spirit, +2": +2 Spirit
+      - button "Roll Presence, 0": 0 Presence
+      - text: +5 Dodge +2 Will 2 Speed
+      - group: › More Conditions, Oath, Supply
+      - button "Full sheet"
     - region "Between fights":
       - heading "Between fights" [level=2]
       - text: Supply roll For each day of travel. On a 1 or 2 it steps down.
@@ -81,36 +57,27 @@
     - button "Dice"
     - button "Table" [expanded]
   - group "Table":
-    - paragraph: "GM style: Storyteller (characters dodge)"
-    - region "The table":
-      - heading "The table" [level=2]
-      - status: Catching up every few seconds
-      - text: White 0 Red 1 Blue 0 1 dread
-      - list "Characters":
+    - region "Table":
+      - heading "Table" [level=2]
+      - status: Catching up…
+      - list "At the table":
         - listitem "Bram Ashguard":
           - paragraph:
             - 'button "Bram Ashguard: open the sheet"': Bram Ashguard
             - text: you
           - paragraph: Grit 21 / 21 Ember 4 / 4 Wounds 0 / 4 Chips 6 / 6
-      - paragraph: "In the bag: 23 white, 12 red, 6 blue."
-      - paragraph: "Last change: The scene ended (by Morgan Vale)"
-    - region "Fight":
-      - heading "Fight" [level=2]
-      - paragraph: No fight under way. The Game Master starts one.
-    - region "Adventure":
-      - heading "Adventure" [level=2]
-      - paragraph: Session 1
-      - paragraph: The first adventure Levels 1–10
-      - paragraph: What the players hear before they start.
-      - paragraph: Your Game Master tells the story and shows you things on the stage.
+        - listitem "Game Master":
+          - paragraph: Game Master
+          - paragraph: Dread 1
+      - group: › Adventure and settings Session 1
   - group "Your chips":
-    - text: Chips 6 / 6 · 12 Heat
-    - 'button "White: 2"'
-    - 'button "Red: 2"'
+    - text: Chips 6 / 6 · 11 Heat
+    - 'button "White: 3"'
+    - 'button "Red: 1"'
     - 'button "Blue: 2"'
     - 'button "Mythic: 0"'
   - group "Dread":
     - text: Dread
-    - 'button "White: 0" [disabled]'
-    - 'button "Red: 1" [disabled]'
+    - 'button "White: 1" [disabled]'
+    - 'button "Red: 0" [disabled]'
     - 'button "Blue: 0" [disabled]'

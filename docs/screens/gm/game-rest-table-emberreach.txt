@@ -15,11 +15,12 @@
       - img "New messages"
   - heading "A rest between scenes (Emberreach)" [level=1]
   - link "Game settings":
-    - /url: /games/00000000-0000-4000-8000-000000000016/settings
+    - /url: /games/00000000-0000-4000-8000-000000000020/settings
   - button "Morgan Vale"
   - region "Stage":
     - combobox "On the stage":
       - option "Nothing"
+      - 'option "Map: Foes on every side"'
       - 'option "Map: The first map" [selected]'
     - figure "The first map":
       - img "Hex map, 30 by 30"
@@ -34,8 +35,6 @@
   - group "Sheet":
     - region "Bram Ashguard's sheet":
       - heading "Bram Ashguard" [level=2]
-      - button "Full sheet"
-      - text: +4 Might +1 Grace +1 Wits −1 Lore +2 Spirit 0 Presence +5 Dodge +2 Will 2 Speed
       - button "Lower Bram Ashguard Grit": −
       - img "Bram Ashguard Grit 21 of 21": 21 / 21
       - button "Raise Bram Ashguard Grit" [disabled]: +
@@ -45,49 +44,9 @@
       - button "Lower Bram Ashguard Wounds" [disabled]: −
       - img "Bram Ashguard Wounds 0 of 4": 0 / 4
       - button "Raise Bram Ashguard Wounds": +
-      - group "Bram Ashguard Conditions":
-        - text: No conditions
-        - button "Add to Bram Ashguard Conditions": Add
-      - heading "Attacks" [level=3]
-      - text: Sword To hit +6 Damage d8 + 4
-      - heading "Also" [level=3]
-      - button "Bram Ashguard Down": Down
-      - button "Bram Ashguard Stable": Stable
-      - button "Bram Ashguard Oath spent": Oath spent
-      - button "Lower Bram Ashguard Death roll failures" [disabled]: −
-      - img "Bram Ashguard Death roll failures 0": "0"
-      - button "Raise Bram Ashguard Death roll failures": +
-      - button "Lower Bram Ashguard Oathbreaks" [disabled]: −
-      - img "Bram Ashguard Oathbreaks 0": "0"
-      - button "Raise Bram Ashguard Oathbreaks": +
-      - text: Supply die
-      - combobox "Bram Ashguard Supply die":
-        - option "D8" [selected]
-        - option "D6"
-        - option "D4"
-        - option "Out"
-      - text: Left play
-      - combobox "Bram Ashguard Left play":
-        - option "No" [selected]
-        - option "Died"
-        - option "Lost to chaos"
-      - text: White
-      - button "Lower Bram Ashguard Chips white": −
-      - text: "4"
-      - button "Raise Bram Ashguard Chips white" [disabled]: +
-      - text: Red
-      - button "Lower Bram Ashguard Chips red": −
-      - text: "1"
-      - button "Raise Bram Ashguard Chips red" [disabled]: +
-      - text: Blue
-      - button "Lower Bram Ashguard Chips blue": −
-      - text: "1"
-      - button "Raise Bram Ashguard Chips blue" [disabled]: +
-      - text: Mythic
-      - button "Lower Bram Ashguard Chips mythic" [disabled]: −
-      - text: "0"
-      - button "Raise Bram Ashguard Chips mythic": +
-      - text: 6 of 6 chips · worth 9 Heat
+      - text: Sword To hit +6 Damage d8 + 4 +4 Might +1 Grace +1 Wits −1 Lore +2 Spirit 0 Presence +5 Dodge +2 Will 2 Speed
+      - group: › More Conditions, Oath, Supply
+      - button "Full sheet"
     - region "Your character":
       - heading "Your character" [level=2]
       - text: Bring a character to this Game
@@ -101,24 +60,21 @@
     - button "Table" [expanded]
     - button "GM"
   - group "Table":
-    - paragraph: "GM style: Storyteller (characters dodge)"
-    - region "The table":
-      - heading "The table" [level=2]
-      - status: Catching up every few seconds
-      - text: White 1 Red 0 Blue 0 1 dread
-      - list "Characters":
+    - region "Table":
+      - heading "Table" [level=2]
+      - status: Catching up…
+      - list "At the table":
         - listitem "Bram Ashguard":
           - paragraph:
             - 'button "Bram Ashguard: open the sheet"': Bram Ashguard
             - text: Robin Hart
           - paragraph: Grit 21 / 21 Ember 4 / 4 Wounds 0 / 4 Chips 6 / 6
-      - paragraph: "In the bag: 20 white, 14 red, 7 blue."
-      - paragraph: "Last change: The Game Master offers a rest: Short rest (by Morgan Vale)"
-    - region "Fight":
-      - heading "Fight" [level=2]
-      - paragraph: No fight under way. Start one from the GM panel.
+        - listitem "Game Master":
+          - paragraph: Game Master
+          - paragraph: Dread 1
+      - group: › Settings Session 1
   - group "Your Dread":
     - text: Dread
-    - 'button "White: 1"'
-    - 'button "Red: 0"'
+    - 'button "White: 0"'
+    - 'button "Red: 1"'
     - 'button "Blue: 0"'

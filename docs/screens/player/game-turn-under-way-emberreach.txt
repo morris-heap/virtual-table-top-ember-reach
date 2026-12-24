@@ -16,7 +16,7 @@
     - /url: /games/00000000-0000-4000-8000-000000000010/settings
   - button "Robin Hart"
   - group "Turn":
-    - text: "Your move Round 1 · GM style: Dice-rolling (the GM rolls)"
+    - text: Round 1
     - status: Bram Ashguard's turn
     - list "Turns left this round":
       - listitem:
@@ -38,14 +38,6 @@
   - group "Sheet":
     - region "Bram Ashguard's sheet":
       - heading "Bram Ashguard" [level=2]
-      - button "Full sheet"
-      - button "Roll Might, +4": +4 Might
-      - button "Roll Grace, +1": +1 Grace
-      - button "Roll Wits, +1": +1 Wits
-      - button "Roll Lore, −1": −1 Lore
-      - button "Roll Spirit, +2": +2 Spirit
-      - button "Roll Presence, 0": 0 Presence
-      - text: +5 Dodge +2 Will 2 Speed 17 Defense
       - button "Lower Bram Ashguard Grit": −
       - img "Bram Ashguard Grit 21 of 21": 21 / 21
       - button "Raise Bram Ashguard Grit" [disabled]: +
@@ -55,32 +47,16 @@
       - button "Lower Bram Ashguard Wounds" [disabled]: −
       - img "Bram Ashguard Wounds 0 of 4": 0 / 4
       - button "Raise Bram Ashguard Wounds": +
-      - group "Bram Ashguard Conditions":
-        - text: No conditions
-        - button "Add to Bram Ashguard Conditions": Add
-      - heading "Attacks" [level=3]
       - button "Roll Sword, To hit +6, Damage d8 + 4": Sword To hit +6 Damage d8 + 4
-      - heading "Also" [level=3]
-      - button "Bram Ashguard Down": Down
-      - button "Bram Ashguard Stable": Stable
-      - button "Bram Ashguard Oath spent": Oath spent
-      - button "Lower Bram Ashguard Death roll failures" [disabled]: −
-      - img "Bram Ashguard Death roll failures 0": "0"
-      - button "Raise Bram Ashguard Death roll failures": +
-      - button "Lower Bram Ashguard Oathbreaks" [disabled]: −
-      - img "Bram Ashguard Oathbreaks 0": "0"
-      - button "Raise Bram Ashguard Oathbreaks": +
-      - text: Supply die
-      - combobox "Bram Ashguard Supply die":
-        - option "D8" [selected]
-        - option "D6"
-        - option "D4"
-        - option "Out"
-      - text: Left play
-      - combobox "Bram Ashguard Left play":
-        - option "No" [selected]
-        - option "Died"
-        - option "Lost to chaos"
+      - button "Roll Might, +4": +4 Might
+      - button "Roll Grace, +1": +1 Grace
+      - button "Roll Wits, +1": +1 Wits
+      - button "Roll Lore, −1": −1 Lore
+      - button "Roll Spirit, +2": +2 Spirit
+      - button "Roll Presence, 0": 0 Presence
+      - text: +5 Dodge +2 Will 2 Speed 17 Defense
+      - group: › More Conditions, Oath, Supply
+      - button "Full sheet"
     - region "Your character":
       - heading "Your character" [level=2]
       - text: Bring a character to this Game
@@ -128,35 +104,11 @@
       - textbox "Message to the table":
         - /placeholder: Message the table
       - button "Send" [disabled]
-  - group "Your sleeve": Empty
-  - group "Your chips":
-    - text: Chips 3 / 6 · 4 Heat
-    - 'button "White: 2"'
-    - 'button "Red: 1"'
-    - 'button "Blue: 0"'
-    - 'button "Mythic: 0"'
-  - group "Dread":
-    - text: Dread
-    - 'button "White: 1" [disabled]'
-    - 'button "Red: 0" [disabled]'
-    - 'button "Blue: 0" [disabled]'
-  - group "Your hand":
-    - paragraph: No cards left in your hand.
-  - group "Your moves":
-    - button "End the turn"
-  - group "Bram Ashguard's actions":
-    - button "Attack"
-    - button "Trade action"
-    - button "Dash"
-    - button "Move"
-    - button "Disengage"
-    - button "Hide"
-    - button "Ready"
-    - button "Use item"
-    - button "Creative"
-    - button "All in"
-    - button "Taunt"
-  - group "Bram Ashguard's attacks":
-    - text: In hand
-    - button "Sword · d20 + 6 · d8 + 4" [pressed]
-  - group: Any time
+  - group "Your turn":
+    - paragraph: Your turn · tap a foe, yourself or a hex
+    - group "Left this turn":
+      - 'button "Action: left. Skip it"': Action
+      - 'button "Fast action: left. Skip it"': Fast action
+      - 'button "Move: left. Skip it"': Move
+    - button "Options"
+    - button "Your hand": "Chips: 3 Dread: 1 white Cards: none yet"

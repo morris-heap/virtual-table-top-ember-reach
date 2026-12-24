@@ -6,7 +6,7 @@
     - /url: /games/00000000-0000-4000-8000-000000000009/settings
   - button
   - group "Turn":
-    - text: "Your move Round 1 · GM style: Storyteller (characters dodge)"
+    - text: Your move Round 1
     - list "Turns left this round":
       - listitem:
         - 'button "Bram Ashguard: next, 7 of Hearts"'
@@ -19,6 +19,7 @@
   - region "Stage":
     - combobox "On the stage":
       - option "Nothing"
+      - 'option "Map: Foes on every side"'
       - 'option "Map: The first map" [selected]'
     - figure "The first map":
       - img "Hex map, 30 by 30"

@@ -6,7 +6,7 @@
     - /url: /games/00000000-0000-4000-8000-000000000010/settings
   - button
   - group "Turn":
-    - text: "Your move Round 1 · GM style: Dice-rolling (the GM rolls)"
+    - text: Round 1
     - status: Bram Ashguard's turn
     - list "Turns left this round":
       - listitem:
@@ -29,4 +29,10 @@
     - button "Chat"
     - button "Dice"
     - button "Table"
-  - 'button "Chips: 3 Dread: 1 white Cards: none yet Your move"'
+  - group "Your turn":
+    - paragraph: Your turn · tap a foe, yourself or a hex
+    - group "Left this turn":
+      - 'button "Action: left. Skip it"': Action
+      - 'button "Fast action: left. Skip it"': Fast action
+      - 'button "Move: left. Skip it"': Move
+    - button "Options"

@@ -1,0 +1,51 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+  - heading "Picking who to attack (Emberreach)" [level=1]
+  - link "Game settings":
+    - /url: /games/00000000-0000-4000-8000-000000000013/settings
+  - button
+  - group "Turn":
+    - text: Round 1
+    - status: Bram Ashguard's turn
+    - list "Turns left this round":
+      - listitem:
+        - 'button "Bram Ashguard: now, Jack of Diamonds"'
+      - listitem:
+        - 'button "Bloatmice 1, Bloatmice 2, Bloatmice 3: next, a face-down card"'
+  - region "Stage":
+    - figure "Foes on every side":
+      - img "Hex map, 30 by 30"
+      - group "Zoom":
+        - button "Zoom in": +
+        - button "Zoom out": −
+        - button "Fit"
+      - group: Tokens (4)
+      - text: Foes on every side
+  - group "Panels":
+    - button "Sheet"
+    - button "Chat"
+    - button "Dice"
+    - button "Table"
+  - group "Your turn":
+    - paragraph: Your turn · tap a foe, yourself or a hex
+    - group "Left this turn":
+      - 'button "Action: left. Skip it"': Action
+      - 'button "Fast action: left. Skip it"': Fast action
+      - 'button "Move: left. Skip it"': Move
+    - button "Options"
+  - button "Put away" [expanded]
+  - group "Your sleeve": Empty
+  - group "Your chips":
+    - text: Chips 3 / 6 · 6 Heat
+    - 'button "White: 1"'
+    - 'button "Red: 1"'
+    - 'button "Blue: 1"'
+    - 'button "Mythic: 0"'
+  - group "Dread":
+    - text: Dread
+    - 'button "White: 1" [disabled]'
+    - 'button "Red: 0" [disabled]'
+    - 'button "Blue: 0" [disabled]'
+  - group "Your hand":
+    - paragraph: No cards left in your hand.
