@@ -1,0 +1,47 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+    - text: Emberreach
+  - text: Browsing as a guest
+  - button "Sign in"
+  - link "Library":
+    - /url: /library
+  - heading "The GM guide" [level=1]
+  - paragraph: GM Guide v0.14. The game is still being played and tuned, so numbers can change.
+  - search:
+    - text: Search this book
+    - searchbox "Search this book"
+  - heading "Looked up most at the table" [level=2]
+  - list:
+    - listitem:
+      - link "Complication ideas":
+        - /url: /library/emberreach/gm-guide/the-gms-job/complication-ideas
+    - listitem:
+      - link "Foe tiers":
+        - /url: /library/emberreach/gm-guide/foe-stat-blocks/tiers
+    - listitem:
+      - link "Foe numbers by level":
+        - /url: /library/emberreach/gm-guide/foe-stat-blocks/numbers-by-level
+    - listitem:
+      - link "Sample foes":
+        - /url: /library/emberreach/gm-guide/sample-foes
+    - listitem:
+      - link "Building encounters":
+        - /url: /library/emberreach/gm-guide/building-encounters
+  - heading "All chapters" [level=2]
+  - list:
+    - listitem:
+      - link "The GM's job Complication ideas":
+        - /url: /library/emberreach/gm-guide/the-gms-job
+    - listitem:
+      - link "Foe stat blocks Tiers, Numbers by level, Bosses, rivals and swarms":
+        - /url: /library/emberreach/gm-guide/foe-stat-blocks
+    - listitem:
+      - link "Sample foes Bloatmice, Grubbin, Unwoken Sentry, Skiphound, Mistmimic, Paper Admiral, Gale Ray":
+        - /url: /library/emberreach/gm-guide/sample-foes
+    - listitem:
+      - link "Building encounters":
+        - /url: /library/emberreach/gm-guide/building-encounters
+    - listitem:
+      - link "Between adventures Running a journey, Running a downtime turn, Growing the hearth-town":
+        - /url: /library/emberreach/gm-guide/between-adventures

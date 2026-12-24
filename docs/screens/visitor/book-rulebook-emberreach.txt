@@ -1,0 +1,82 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+    - text: Emberreach
+  - text: Browsing as a guest
+  - button "Sign in"
+  - link "Library":
+    - /url: /library
+  - heading "The Emberreach rulebook" [level=1]
+  - paragraph: Core Rules v0.40, Spark Catalogue v0.6. The game is still being played and tuned, so numbers can change.
+  - search:
+    - text: Search this book
+    - searchbox "Search this book"
+  - heading "New here? Read these four" [level=2]
+  - list:
+    - listitem:
+      - link "Roll a Test One die, one number to beat.":
+        - /url: /library/emberreach/rulebook/the-core-roll-the-test
+    - listitem:
+      - link "Make a character Start to finish, in order.":
+        - /url: /library/emberreach/rulebook/making-a-hero
+    - listitem:
+      - link "Take your turn What a card buys you.":
+        - /url: /library/emberreach/rulebook/combat/your-turn
+    - listitem:
+      - link "Get hurt Grit, Wounds and going Down.":
+        - /url: /library/emberreach/rulebook/combat/grit-wounds-and-going-down
+  - heading "Looked up most at the table" [level=2]
+  - list:
+    - listitem:
+      - link "Difficulty numbers":
+        - /url: /library/emberreach/rulebook/the-core-roll-the-test
+    - listitem:
+      - link "What chips buy":
+        - /url: /library/emberreach/rulebook/combat/heat-your-chips
+    - listitem:
+      - link "Conditions":
+        - /url: /library/emberreach/rulebook/combat/conditions
+    - listitem:
+      - link "Actions on your turn":
+        - /url: /library/emberreach/rulebook/combat/your-turn
+    - listitem:
+      - link "Weapons":
+        - /url: /library/emberreach/rulebook/gear/weapons
+    - listitem:
+      - link "Resting":
+        - /url: /library/emberreach/rulebook/exploration-rest-and-story/resting
+  - heading "All chapters" [level=2]
+  - list:
+    - listitem:
+      - link "What you need":
+        - /url: /library/emberreach/rulebook/what-you-need
+    - listitem:
+      - 'link "The core roll: the Test Degrees of result, Plunder and Peril, Helping, Group Tests, Contests"':
+        - /url: /library/emberreach/rulebook/the-core-roll-the-test
+    - listitem:
+      - link "Making a hero Attributes, Ancestries, Skills, Backgrounds, Derived numbers":
+        - /url: /library/emberreach/rulebook/making-a-hero
+    - listitem:
+      - 'link "Callings Anchor: the shield-bearer, Reachblade: the duelist, Rifter: the arcanist, Flamekeeper: the healer-priest, Driftchaser: the hunter-navigator, Silvertongue: the rogue-bard, Kilnheart: the mineral alchemist, Riptide: the brawler, Longshot: the marksman"':
+        - /url: /library/emberreach/rulebook/callings
+    - listitem:
+      - link "Magic Casting, Ember recovery, Starting spell lists, Backlash":
+        - /url: /library/emberreach/rulebook/magic
+    - listitem:
+      - 'link "Combat Rounds, cards and turns, Your turn, Zones, not squares, Attacking, Dodging, and the two GM styles, Grit, Wounds, and going Down, Heat: your chips, Dread, Conditions, Allies, Legendary moments, Clashes: Ember against Ember, Combos"':
+        - /url: /library/emberreach/rulebook/combat
+    - listitem:
+      - link "Gear Weapons, Armor, Calling kits":
+        - /url: /library/emberreach/rulebook/gear
+    - listitem:
+      - link "Exploration, rest, and story Supply, Resting, Oaths, Social encounters, Travel, Downtime, The hearth-town":
+        - /url: /library/emberreach/rulebook/exploration-rest-and-story
+    - listitem:
+      - link "Advancement":
+        - /url: /library/emberreach/rulebook/advancement
+    - listitem:
+      - link "Embers and Sparks Sparks, Stages, Using a Spark, Resonance, Spark types":
+        - /url: /library/emberreach/rulebook/embers-and-sparks
+    - listitem:
+      - link "The Sparks Threadweave, Soup, Foulwind, Null, Rebirth, Shrimpfist, Overdrive, Gnaw, Idle, The d20 tables":
+        - /url: /library/emberreach/rulebook/the-sparks

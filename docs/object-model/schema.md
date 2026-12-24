@@ -24,7 +24,8 @@ point 14). The app and API loader imports the same checker.
 | `data/gamesets/<id>/adventure.json` | What an adventure of this game holds (VTTER-248): its levels, what a check may name and a foe's stat block. Optional: `attitudes`, `rests` and `rolls` for play between scenes (VTTER-232). A rest or a roll names an `any-time` action of the version, which the table engine runs on one character. `sceneEnd` says which live properties a scene's end clears, and what to remind the GM of (VTTER-156). |
 | `data/gamesets/<id>/library.json` | The ready-made foes and NPCs the adventure editor offers, each list with a search hint (VTTER-252). A foe is written in the stat block of `adventure.json`, plus `levelMin`, `levelMax` and `tags`. Read by `app/src/engine/library.ts`; with no file, the editor offers no library. |
 | `data/gamesets/<id>/premade.json` | Pre-made characters a player can copy as their own (VTTER-227): each has an `id`, a one-line `pitch`, an optional `tag` and `portrait` (a picture in `app/public`), its `sheet`, and `adds`, lines put at the end of the sheet's text fields. Read by `app/src/engine/premade.ts`; with no file, the app offers none. |
-| `data/gamesets/<id>/rulebook.json` | The rulebook players read in the app (VTTER-315): the `files` of `rules/` it is built from, in order, what to `omit`, and what its cover offers (`note`, `start`, `lookups`). Built by `tools/importer/src/gameset/rulebook.ts`; with no file, there is no rulebook. |
+| `data/gamesets/<id>/rulebook.json` | The rulebook in the app's Library (VTTER-315): the `files` it is built from, in order (a name in `rules/` or a path in `docs/lore/`), what to `omit`, what its cover offers (`note`, `start`, `lookups`), its `blurb` and `colour` on the shelf, and what the other books call it (`called`). Built by `tools/importer/src/gameset/books.ts`; with no file, there is no rulebook. |
+| `data/gamesets/<id>/books.json` | The game's other books (VTTER-349), in order: `books`, each with the keys of `rulebook.json`, an `id` that is its address, a `title`, and a `warning` (with its `tag` for the shelf) to read before one with spoilers opens |
 | `data/gamesets/<id>/turns.json` | The turn order (VTTER-184), under a version file's keys ([card hands](rule-format.md#card-hands)). Publishing folds it into the rules |
 | `data/gamesets/<id>/migrations.json` | What saved data reads as after a rename (VTTER-252): ordered steps over a sheet's fields, foes by old name, and the Attributes a foe may have been saved without. Exact matches only. Read by `api/src/migrate.ts`. |
 
@@ -54,7 +55,7 @@ while one says something its GameSet's newest version doesn't.
 | `tables` | no | PropertyTables (below) |
 | `map`, `about` | yes | The map's vocabulary, and what the GameSet says about itself ([sections](#sections)) |
 | `character`, `adventure`, `sheet`, `screen` | from an adventure | Required when `playedFrom` has `adventure` ([sections](#sections)) |
-| `roller`, `library`, `migrations`, `tokens`, `combat`, `table`, `premade`, `rulebook` | no | [Sections](#sections) a game may do without. A live property that holds tokens needs `tokens` |
+| `roller`, `library`, `migrations`, `tokens`, `combat`, `table`, `premade`, `rulebook`, `books` | no | [Sections](#sections) a game may do without. A live property that holds tokens needs `tokens` |
 | `budgets` | no | Name → a whole number that an action's [`points`](rule-format.md#an-action) are held to. An action over its budget is a warning, never a failure (VTTER-176). A patch needs no note for a change to `points` |
 | `events`, `formulas`, `diceChecks`, `effects`, `handlers`, `modifiers`, `conditions`, `actionEconomy`, `actions`, `features` | no | The rules, in [the rule format](rule-format.md) |
 
@@ -88,7 +89,7 @@ reader that uses it, in `tools/importer/src/gameset/sections.ts`:
 | `combat` | `tools/importer/src/gameset/combat.ts`, against the version's own rules |
 | `table` | `api/src/free-throws.ts`: the dice in the table's tray (VTTER-266). `app/src/engine/emptyStage.ts`: the logo and backdrop of a stage with nothing on it (VTTER-260), whose picture must be in `app/public` |
 | `premade` | `app/src/engine/premade.ts`, which refuses a sheet the version's own `sheet` wouldn't keep exactly as it is written |
-| `rulebook` | `tools/importer/src/gameset/rulebook.ts`, which refuses a file or heading that isn't in `rules/`, and a writer's note that players would read |
+| `rulebook`, `books` | `tools/importer/src/gameset/books.ts`, which refuses a file or heading that isn't there, and a writer's note that readers would see |
 
 Only the newest version of a GameSet is held to this, because it is the one that runs.
 

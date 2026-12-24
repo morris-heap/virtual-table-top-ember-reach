@@ -8,7 +8,6 @@ Emberreach is a whimsical, adventurous fantasy world built on chaos. Most of it 
 
 - **No central authority.** There is no world government. Kingdoms are scattered across the islands and fight for power, especially over the nodes where the Emberreach touches the world.
 - **Paradise next to hellfire.** Some islands are absolute paradise and others are burning hellscapes. People have adapted to survive wherever they live.
-- **Lore stays in the background.** The lore supports play instead of being the centerpiece. GMs can hint at it without ever explaining it fully.
 
 ## The Emberreach
 
@@ -26,7 +25,7 @@ The Flamekeepers are the order that steadies the Reach and brings order to its c
 
 - **Sealing leaks.** Where the Reach seeps through and the world's rules stop holding, Flamekeepers seal the breach. Only they can close a Reach Leak for good.
 - **Burning the Soulless.** Their holy fire works best against things with no living soul: the dead, automatons the Reach never woke, and the Leaks themselves.
-- **Keeping the hearts.** Flamekeeper shrines watch over island hearts. A heart-warden like Hollis of Brindlecross was one of them.
+- **Keeping the hearts.** Flamekeeper shrines watch over island hearts. The one who tends a heart is its heart-warden.
 - **Opposed by others.** Will-Readers want the Reach's chaos to run free, and Snuffers want to put out the Embers the Flamekeepers protect.
 
 ## Embers and Ember-bearers
@@ -43,12 +42,10 @@ An Ember is a soul with unique properties, and only a rare few people have one. 
 Every character swears an oath. The Reach does not care what you swear, only that you mean it: oaths measure conviction, not goodness. A tyrant who keeps a ruthless oath burns as bright as a hero.
 
 - **Keeping your oath** when it costs you the most is how a Spark advances (see Sparks).
-- **Dark oaths** are sworn by villains. They are focused and burn bright because they keep their word. Players cannot swear dark oaths, except in an opt-in villain-arc campaign. A GM may disguise a villain with a secret dark oath as a friendly character.
+- **Dark oaths** are sworn by villains. They are focused and burn bright because they keep their word.
 - **Breaking your oath** means defying the Reach. Mechanically, the oathbreaker takes an Oathbreak: a lasting Peril on Spirit Tests that rest can't heal, and their Spark can't advance until the oath is reignited. In the story, oathbreakers slowly lose their minds and are swallowed by chaos. An oathbreaker can come back, but it is very hard: they must declare a new oath or mend the broken one, then do something of note to reignite it.
 
-### Handling oath-dodging players
-
-These safeguards, now in the core rules, stop players from swearing oaths they never intend to keep:
+### Breaking an oath again
 
 1. Breaking gets worse each time. Oathbreaks stack, so the Peril grows from d4 to d6 to d8.
 2. Coming back is hard. Reigniting a new or mended oath takes a deed of note, judged by the GM, so it is never a free reset.
@@ -58,11 +55,10 @@ These safeguards, now in the core rules, stop players from swearing oaths they n
 
 Every Ember grants a Spark: a strange, unique power granted by the Reach. Some sound brilliant, some sound like the dumbest power ever, and all of them can grow world-breaking.
 
-- **One of a kind.** No two Embers ever share the same Spark. In the app, a campaign tracks which Sparks are taken, so a random roll never hands out one already in play.
+- **One of a kind.** No two Embers ever share the same Spark.
 - **Pick or roll.** Players can choose their Spark or roll for one on a random table.
 - **A lens on the calling.** A Spark is not a bolt-on ability. It changes how your calling works. The calling is what you do, and the Spark is how you do it, so two characters with the same calling never play alike.
 - **Cost and counter.** Every Spark has a mechanical cost and a counter, a weakness that shuts it down (salt ruins Soup). Figuring out an enemy's counter is part of the fight.
-- **Spark-stealing is GM-only.** Players can never steal Sparks. A GM may create a villain who can, as a dark exception: the Reach does not allow it, but some have found a way.
 
 ### Stages
 
@@ -86,13 +82,13 @@ Every Spark is one of three types.
 
 ## The Flame
 
-When Embers gather together, they form a Flame: a party of heroes is one. The Flame powers a shared party mechanic (formerly called Momentum).
+When Embers gather together, they form a Flame: a party of heroes is one. The Flame builds Heat, and each bearer holds their own as chips.
 
 | Term | Meaning |
 | --- | --- |
-| Heat | The resource the party builds up together |
-| Stoke | Building Heat |
-| Flare | Spending Heat for a big combined payoff |
+| Heat | Each Ember-bearer's own chips |
+| Stoke | Gaining Heat |
+| Flare | Spending Heat |
 
 Heat can also fuel world uses, such as steadying a Wayflame in a storm.
 
@@ -139,7 +135,7 @@ Heroes choose one of five ancestries and one of nine callings. Callings work lik
 The world is a scatter of islands and biomes that defy all logic, and most of the map is marked unknown on purpose. Nothing holds still long enough to chart.
 
 - **Drifting islands.** Almost every island drifts. Small islands drift fast, and large ones crawl, so big kingdoms tend to sit on the slow giants.
-- **Anchored islands.** Four islands never move, because each sits on a Reach node. They are the most valuable land in the world, and kingdoms fight to hold them: a paradise ruled with an iron grip, a volcanic hellscape, a gateway to the crystal hollows, and a sky island reachable only by riding the air currents. Details are left for the world book.
+- **Anchored islands.** Four islands never move, because each sits on a Reach node. They are the most valuable land in the world, and kingdoms fight to hold them: a paradise ruled with an iron grip, a volcanic hellscape, a gateway to the crystal hollows, and a sky island reachable only by riding the air currents.
 - **Crystal hollows.** Parts of the planet are hollowed out into inhabited crystal worlds.
 - **Island hearts.** Every island has a heart, a crystal deep inside where the Reach touches it. Breaking or stealing a heart might send an island drifting into the unknown for good.
 
@@ -149,6 +145,15 @@ The world is a scatter of islands and biomes that defy all logic, and most of th
 | --- | --- |
 | Wayflame | A lantern whose flame leans toward the nearest island heart and burns brighter as you get closer. It tells you land is near, not which island. It flickers in storms, and an Ember-bearer can steady it with Heat. |
 | Tether | A shard of one island's heart that always points back to that island. Getting one means finding a hidden, guarded heart, so only a handful exist per island. Merchants trade them, and kingdoms hoard them. |
+
+## Notes for the GM
+
+- **Lore stays in the background.** The lore supports play instead of being the centerpiece. GMs can hint at it without ever explaining it fully.
+- **Dark oaths.** Players cannot swear dark oaths, except in an opt-in villain-arc campaign. A GM may disguise a villain with a secret dark oath as a friendly character.
+- **Oath-dodging players.** The three steps in *Breaking an oath again*, now in the core rules, stop players from swearing oaths they never intend to keep.
+- **Spark-stealing is GM-only.** Players can never steal Sparks. A GM may create a villain who can, as a dark exception: the Reach does not allow it, but some have found a way.
+- **Hollis of Brindlecross** was a heart-warden (*The Pocketwarden*).
+- **Spark rolls.** In the app, a campaign is to track which Sparks are taken, so a random roll never hands out one already in play.
 
 ## Example Sparks
 

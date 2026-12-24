@@ -1,5 +1,8 @@
 {
   "$comment": "Emberreach's rulebook for players (VTTER-315), at /rules/emberreach. The text is built from the files in rules/ on every deploy, so a rule is changed there and never here. This says which files, in what order, and what players don't get. An address is `<chapter>` or `<chapter>/<section>`, made from the heading without its number or brackets, so renaming a heading named here means changing it here too: `npm run gameset -- check` says so. Read by tools/importer/src/gameset/rulebook.ts.",
+  "blurb": "How to play: rolls, characters, fights, travel and every Spark.",
+  "colour": "#5c2417",
+  "called": ["core rules"],
   "note": "The game is still being played and tuned, so numbers can change.",
   "files": [
     { "file": "core-rules.md" },

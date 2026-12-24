@@ -9376,6 +9376,11 @@
         ]
       },
       "rulebook": {
+        "blurb": "How to play: rolls, characters, fights, travel and every Spark.",
+        "colour": "#5c2417",
+        "called": [
+          "core rules"
+        ],
         "note": "The game is still being played and tuned, so numbers can change.",
         "files": [
           {
@@ -9444,6 +9449,73 @@
           {
             "label": "Resting",
             "anchor": "exploration-rest-and-story/resting"
+          }
+        ]
+      },
+      "books": {
+        "books": [
+          {
+            "id": "gm-guide",
+            "title": "The GM guide",
+            "blurb": "For whoever runs the game: foes, encounters, journeys and the town.",
+            "colour": "#1d3a33",
+            "warning": {
+              "tag": "Has spoilers",
+              "title": "This one is for the GM",
+              "body": "It shows what foes can do and how a GM builds a fight. If you play a character, not knowing is half the fun."
+            },
+            "called": [
+              "GM guide"
+            ],
+            "note": "The game is still being played and tuned, so numbers can change.",
+            "files": [
+              {
+                "file": "gm-guide.md"
+              }
+            ],
+            "omit": [
+              "starter-one-shot-the-pocketwarden",
+              "sample-foes/the-pocketwarden"
+            ],
+            "lookups": [
+              {
+                "label": "Complication ideas",
+                "anchor": "the-gms-job/complication-ideas"
+              },
+              {
+                "label": "Foe tiers",
+                "anchor": "foe-stat-blocks/tiers"
+              },
+              {
+                "label": "Foe numbers by level",
+                "anchor": "foe-stat-blocks/numbers-by-level"
+              },
+              {
+                "label": "Sample foes",
+                "anchor": "sample-foes"
+              },
+              {
+                "label": "Building encounters",
+                "anchor": "building-encounters"
+              }
+            ]
+          },
+          {
+            "id": "lore",
+            "title": "The lore book",
+            "blurb": "The world: the Reach, Embers, Oaths, peoples and drifting islands.",
+            "colour": "#33285a",
+            "note": "There is more of the world to come.",
+            "files": [
+              {
+                "file": "docs/lore/primer.md"
+              }
+            ],
+            "omit": [
+              "notes-for-the-gm",
+              "example-sparks",
+              "open-questions"
+            ]
           }
         ]
       }
@@ -9951,6 +10023,8 @@
         ]
       },
       "rulebook": {
+        "blurb": "How to play: build a Frame, pull Rods and win the battle.",
+        "colour": "#1f3d4a",
         "note": "This is a first draft, and numbers will change.",
         "files": [
           {

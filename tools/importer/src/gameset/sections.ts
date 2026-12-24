@@ -17,7 +17,7 @@ import { readSheetDefinition, type SheetDefinition } from '../../../../api/src/s
 import { readTableDice } from '../../../../api/src/free-throws.ts'
 import { readTokens, type TokensDef } from '../../../../api/src/tokens.ts'
 import { checkCombat } from './combat.ts'
-import { buildRulebook, type RulebookDef } from './rulebook.ts'
+import { booksOf, buildBooks, RULEBOOK } from './books.ts'
 import { SECTIONS, type GameSetDefinition } from './schema.ts'
 import { checkTokens } from './tokens.ts'
 
@@ -110,11 +110,20 @@ const PREMADE = shape({
   characters: list(shape({ id: text, pitch: text, 'tag?': text, 'portrait?': text, sheet: byName(any), 'adds?': byName(list(words, 1)) }), 1),
 })
 
-const RULEBOOK = shape({
-  'note?': text, files: list(shape({ file: text, 'title?': text }), 1), 'omit?': list(text),
+/** A cover's colour, dark enough that its pale words read at 4.5 to 1 or better. */
+const cover: Check = (value, at, say) => {
+  if (typeof value !== 'string' || !/^#[0-9a-f]{6}$/i.test(value)) return say(at, 'must be a colour such as "#5b2a1e"')
+  const [r, g, b] = [1, 3, 5].map((i) => Number.parseInt(value.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)) as [number, number, number]
+  if (0.2126 * r + 0.7152 * g + 0.0722 * b > 0.14) say(at, 'is too light for the pale words on a cover')
+}
+const BOOK = {
+  'blurb?': text, 'colour?': cover, 'warning?': shape({ tag: text, title: text, body: text }), 'called?': list(text, 1), 'note?': text,
+  files: list(shape({ file: text, 'title?': text }), 1), 'omit?': list(text),
   'start?': list(shape({ 'corner?': text, 'red?': flag, title: text, body: text, anchor: text }), 1),
   'lookups?': list(shape({ label: text, anchor: text }), 1),
-})
+}
+const RULES = shape({ 'title?': text, ...BOOK })
+const BOOKS = shape({ books: list(shape({ id: text, title: text, ...BOOK }), 1) })
 
 const NUMBERS = byName(whole)
 const RENAMES = byName(text)
@@ -381,7 +390,17 @@ export function checkSections(def: GameSetDefinition): string[] {
     else if (sheetDef && problems.length === before) using('premade', () => readPremade(premade, sheetDef))
   }
 
-  if (part('rulebook')) RULEBOOK(part('rulebook'), 'rulebook', say)
+  if (part('rulebook')) RULES(part('rulebook'), 'rulebook', say)
+  const books = part('books')
+  if (books) {
+    BOOKS(books, 'books', say)
+    differentIds(books.books, 'books.books', say)
+    for (const [i, book] of (Array.isArray(books.books) ? books.books : []).entries()) {
+      if (!isObject(book) || typeof book.id !== 'string') continue
+      if (!/^[a-z0-9][a-z0-9-]*$/.test(book.id)) say(`books.books[${i}].id`, 'is its address, so it has small letters, digits and dashes only')
+      if (book.id === RULEBOOK) say(`books.books[${i}].id`, 'is the rulebook\'s, which has a file of its own')
+    }
+  }
 
   if (part('adventure')) adventure(part('adventure')!, def, say)
   if (part('library')) library(part('library')!, def, say)
@@ -404,10 +423,9 @@ export function checkSections(def: GameSetDefinition): string[] {
 }
 
 /**
- * What is wrong with a version's rulebook against the rules files it names (VTTER-315), which aren't in the version: a
- * file or heading that isn't there, or a writer's note that players would read. `read` gives a file of rules/, or null.
+ * What is wrong with a version's books against the files they name (VTTER-315), which aren't in the version: a file or
+ * heading that isn't there, or a writer's note that a reader would see. `read` gives a file of the repo, or null.
  */
-export function rulebookProblems(def: GameSetDefinition, read: (file: string) => string | null): string[] {
-  if (!isObject(def.rulebook)) return []
-  return buildRulebook(def.rulebook as unknown as RulebookDef, read).problems.map((problem) => `rulebook: ${problem}`)
+export function bookProblems(def: GameSetDefinition, read: (path: string) => string | null): string[] {
+  return buildBooks(booksOf({ rulebook: def.rulebook, books: def.books }), read).flatMap(({ id, problems }) => problems.map((problem) => `${id}: ${problem}`))
 }

@@ -1,0 +1,14 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+    - text: Emberreach
+  - text: Browsing as a guest
+  - button "Sign in"
+  - link "Library":
+    - /url: /library
+  - paragraph: The GM guide
+  - heading "This one is for the GM" [level=1]
+  - paragraph: It shows what foes can do and how a GM builds a fight. If you play a character, not knowing is half the fun.
+  - button "Open it anyway"
+  - link "Back to the Library":
+    - /url: /library

@@ -122,7 +122,7 @@ export default function FissionbreakSlice({ auth, rng = cryptoRng }: { auth: Aut
   const choices = die === null ? [] : available.filter((o) => o.dice?.includes(die))
 
   return (
-    <Shell auth={auth} wide>
+    <Shell auth={auth} wide gameSet="fissionbreak">
       <header>
         <p className="eyebrow">Fissionbreak · a first slice</p>
         <h1>Two Cadmium Frames</h1>

@@ -1,0 +1,73 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+    - text: Emberreach
+  - text: Browsing as a guest
+  - button "Sign in"
+  - link "Library":
+    - /url: /library/fissionbreak
+  - heading "The Fissionbreak rulebook" [level=1]
+  - paragraph: Rules v0.2. This is a first draft, and numbers will change.
+  - search:
+    - text: Search this book
+    - searchbox "Search this book"
+  - heading "New here? Read these four" [level=2]
+  - list:
+    - listitem:
+      - link "Know your Frame Rods, Flux and what keeps you standing.":
+        - /url: /library/fissionbreak/rulebook/a-frame
+    - listitem:
+      - link "Pull Rods How many dice you dare to roll.":
+        - /url: /library/fissionbreak/rulebook/activating-a-frame
+    - listitem:
+      - link "Attack Line it up and fire.":
+        - /url: /library/fissionbreak/rulebook/attacking
+    - listitem:
+      - link "Lose control What a Break check does to you.":
+        - /url: /library/fissionbreak/rulebook/break-checks
+  - heading "Looked up most at the table" [level=2]
+  - list:
+    - listitem:
+      - link "Weapons":
+        - /url: /library/fissionbreak/rulebook/attacking/weapons
+    - listitem:
+      - link "Frames":
+        - /url: /library/fissionbreak/rulebook/frames
+    - listitem:
+      - link "Break checks":
+        - /url: /library/fissionbreak/rulebook/break-checks
+    - listitem:
+      - link "Scenarios":
+        - /url: /library/fissionbreak/rulebook/scenarios
+  - heading "All chapters" [level=2]
+  - list:
+    - listitem:
+      - link "The pitch":
+        - /url: /library/fissionbreak/rulebook/the-pitch
+    - listitem:
+      - link "What you need":
+        - /url: /library/fissionbreak/rulebook/what-you-need
+    - listitem:
+      - link "A Frame":
+        - /url: /library/fissionbreak/rulebook/a-frame
+    - listitem:
+      - link "The round":
+        - /url: /library/fissionbreak/rulebook/the-round
+    - listitem:
+      - link "Activating a Frame":
+        - /url: /library/fissionbreak/rulebook/activating-a-frame
+    - listitem:
+      - link "Attacking Weapons":
+        - /url: /library/fissionbreak/rulebook/attacking
+    - listitem:
+      - link "Break checks":
+        - /url: /library/fissionbreak/rulebook/break-checks
+    - listitem:
+      - link "Frames":
+        - /url: /library/fissionbreak/rulebook/frames
+    - listitem:
+      - link "Scenarios Hold the Spillway, Three-Way Salvage":
+        - /url: /library/fissionbreak/rulebook/scenarios
+    - listitem:
+      - link "Map types":
+        - /url: /library/fissionbreak/rulebook/map-types

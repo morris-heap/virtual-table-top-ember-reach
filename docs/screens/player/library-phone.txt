@@ -1,0 +1,33 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+    - text: Emberreach
+  - navigation "Main":
+    - link "Home":
+      - /url: /
+    - link "Characters":
+      - /url: /characters
+    - link "Adventures":
+      - /url: /adventures
+    - link "Maps":
+      - /url: /maps
+    - link "Library":
+      - /url: /library
+    - link "Friends":
+      - /url: /friends
+  - button "Robin Hart"
+  - heading "Library" [level=1]
+  - paragraph: Every Emberreach book, free to read. Anyone with the link can open one, no account needed.
+  - search:
+    - text: Search every book
+    - searchbox "Search every book"
+  - list:
+    - listitem:
+      - 'link "The Emberreach rulebook How to play: rolls, characters, fights, travel and every Spark."':
+        - /url: /library/emberreach/rulebook
+    - listitem:
+      - 'link "The GM guide For whoever runs the game: foes, encounters, journeys and the town. Has spoilers"':
+        - /url: /library/emberreach/gm-guide
+    - listitem:
+      - 'link "The lore book The world: the Reach, Embers, Oaths, peoples and drifting islands."':
+        - /url: /library/emberreach/lore

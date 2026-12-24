@@ -1,5 +1,7 @@
 {
   "$comment": "Fissionbreak's rulebook for players (VTTER-315), at /rules/fissionbreak, built from rules/fissionbreak.md on every deploy. What each key means is in Emberreach's.",
+  "blurb": "How to play: build a Frame, pull Rods and win the battle.",
+  "colour": "#1f3d4a",
   "note": "This is a first draft, and numbers will change.",
   "files": [{ "file": "fissionbreak.md" }],
   "omit": ["the-math", "open-questions"],

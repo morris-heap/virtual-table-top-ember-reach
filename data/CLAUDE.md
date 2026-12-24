@@ -69,9 +69,10 @@ Machine-readable game numbers used by the app and API (`core.json`, `character.j
 - **`premade.json`** (VTTER-227) is the pre-made characters a player can copy as their own: a pitch and tag for the list, and a `sheet`
   (Emberreach's point at `data/pregens.json`) with lines it `adds` to a text field, such as a Spark in the notes. `app/src/engine/premade.ts` reads it.
   Leave it out and the app offers none.
-- **`rulebook.json`** (VTTER-315) is which files of `rules/` make the rulebook players read in the app, in what order (`files`), and what they don't get (`omit`), with the
-  cover's cards (`start`) and shortcuts (`lookups`). It holds addresses, never rules text: `<chapter>/<section>` from the headings, so **renaming a heading named here means
-  changing it here** and publishing. `npm run gameset -- check` refuses one that isn't there, and a writer's note players would read. Leave the file out and there is no rulebook.
+- **`rulebook.json`** (VTTER-315) is the rulebook in the app's Library: which files it is made of, in what order (`files`), and what its readers don't get (`omit`), with the
+  cover's cards (`start`) and shortcuts (`lookups`). **`books.json`** (VTTER-349) lists the GameSet's other books, each with the same keys, an `id`, a `title`, and a
+  `warning` if it has spoilers. They hold addresses, never the text: `<chapter>/<section>` from the headings, so **renaming a heading named here means
+  changing it here** and publishing. `npm run gameset -- check` refuses one that isn't there, and a writer's note readers would see. Leave a file out and there is no such book.
 - **`combat.json`** (VTTER-36, [ADR 0020](../docs/adr/0020-fights-on-the-live-table.md)) is how a Game's characters and an
   adventure's foes become a fight the table engine runs in the API. It covers how a sheet
   and a stat block fill a row, which live values follow which Entity values, the setup, what the GM sets by hand, when an

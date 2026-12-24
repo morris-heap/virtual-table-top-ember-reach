@@ -693,7 +693,7 @@ function GameScreen({ auth, settings, game, myPlayerId, onChange, onGone }: {
 
   if (settings) {
     return (
-      <Shell auth={auth}>
+      <Shell auth={auth} gameSet={game.gameSet}>
         <GameSettings game={game} myPlayerId={myPlayerId} fighting={!!table.live?.fight && !table.live.fight.over} onChange={onChange} onGone={onGone} />
       </Shell>
     )
@@ -701,6 +701,7 @@ function GameScreen({ auth, settings, game, myPlayerId, onChange, onGone }: {
   return (
     <Shell
       auth={auth}
+      gameSet={game.gameSet}
       bar={(
         <div className="table-bar">
           <h1>{game.name}</h1>

@@ -1,0 +1,94 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+    - text: Emberreach
+  - text: Browsing as a guest
+  - button "Sign in"
+  - paragraph:
+    - link "Library":
+      - /url: /library/fissionbreak
+    - link "The Fissionbreak rulebook":
+      - /url: /library/fissionbreak/rulebook
+  - search:
+    - text: Search this book
+    - searchbox "Search this book"
+  - navigation "Contents":
+    - list:
+      - listitem:
+        - link "The pitch":
+          - /url: /library/fissionbreak/rulebook/the-pitch
+      - listitem:
+        - link "What you need":
+          - /url: /library/fissionbreak/rulebook/what-you-need
+      - listitem:
+        - link "A Frame":
+          - /url: /library/fissionbreak/rulebook/a-frame
+      - listitem:
+        - link "The round":
+          - /url: /library/fissionbreak/rulebook/the-round
+      - listitem:
+        - link "Activating a Frame":
+          - /url: /library/fissionbreak/rulebook/activating-a-frame
+      - listitem:
+        - link "Attacking":
+          - /url: /library/fissionbreak/rulebook/attacking
+      - listitem:
+        - link "Break checks":
+          - /url: /library/fissionbreak/rulebook/break-checks
+      - listitem:
+        - link "Frames":
+          - /url: /library/fissionbreak/rulebook/frames
+      - listitem:
+        - link "Scenarios":
+          - /url: /library/fissionbreak/rulebook/scenarios
+      - listitem:
+        - link "Map types":
+          - /url: /library/fissionbreak/rulebook/map-types
+  - article:
+    - paragraph: Chapter 3
+    - heading "A Frame" [level=1]
+    - table:
+      - rowgroup:
+        - row "Number Means":
+          - columnheader "Number"
+          - columnheader "Means"
+      - rowgroup:
+        - row "Rods Dice you roll each time you activate, with no risk":
+          - cell "Rods":
+            - strong: Rods
+          - cell "Dice you roll each time you activate, with no risk"
+        - row "Containment The most Flux you can hold safely":
+          - cell "Containment":
+            - strong: Containment
+          - cell "The most Flux you can hold safely"
+        - row "Flux How unstable the core is. Starts at 0 and goes up and down in play":
+          - cell "Flux":
+            - strong: Flux
+          - cell "How unstable the core is. Starts at 0 and goes up and down in play"
+        - row "Speed Hexes you may move for each die spent on Drive":
+          - cell "Speed":
+            - strong: Speed
+          - cell "Hexes you may move for each die spent on Drive"
+        - row "Guard The number an attack must reach to hit you":
+          - cell "Guard":
+            - strong: Guard
+          - cell "The number an attack must reach to hit you"
+        - row "Armor Taken off the damage of every hit, to a minimum of 1":
+          - cell "Armor":
+            - strong: Armor
+          - cell "Taken off the damage of every hit, to a minimum of 1"
+        - row "Hull How much damage you can take. At 0 your Frame is wrecked and removed":
+          - cell "Hull":
+            - strong: Hull
+          - cell "How much damage you can take. At 0 your Frame is wrecked and removed"
+        - row "Facing One hexside is your front. The three front hexsides are your front arc, the other three your rear arc":
+          - cell "Facing":
+            - strong: Facing
+          - cell "One hexside is your front. The three front hexsides are your front arc, the other three your rear arc"
+    - navigation "Next and previous chapter":
+      - 'link "Previous chapter: What you need"':
+        - /url: /library/fissionbreak/rulebook/what-you-need
+        - text: What you need
+      - 'link "Next chapter: The round"':
+        - /url: /library/fissionbreak/rulebook/the-round
+        - text: The round

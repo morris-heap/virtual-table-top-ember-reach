@@ -11,8 +11,8 @@
       - /url: /adventures
     - link "Maps":
       - /url: /maps
-    - link "Rulebook":
-      - /url: /rules
+    - link "Library":
+      - /url: /library/fissionbreak
     - link "Friends New messages":
       - /url: /friends
       - text: Friends

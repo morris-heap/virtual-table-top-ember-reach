@@ -4,10 +4,10 @@ name: Importer CI
 # app's and the API's own readers, so a change to those runs it too (VTTER-285).
 on:
   pull_request:
-    paths: ['tools/**', 'data/**', 'api/src/**', 'app/src/engine/**', 'docs/object-model/**', 'sheets/**', 'rules/**', '.github/workflows/importer.yml']
+    paths: ['tools/**', 'data/**', 'api/src/**', 'app/src/engine/**', 'docs/object-model/**', 'sheets/**', 'rules/**', 'docs/lore/**', '.github/workflows/importer.yml']
   push:
     branches: [main]
-    paths: ['tools/**', 'data/**', 'api/src/**', 'app/src/engine/**', 'docs/object-model/**', 'sheets/**', 'rules/**', '.github/workflows/importer.yml']
+    paths: ['tools/**', 'data/**', 'api/src/**', 'app/src/engine/**', 'docs/object-model/**', 'sheets/**', 'rules/**', 'docs/lore/**', '.github/workflows/importer.yml']
   workflow_dispatch:
 
 permissions:

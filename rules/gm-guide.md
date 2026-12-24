@@ -23,18 +23,18 @@ make an enemy · hurt yourself (1d6) · give the GM a white Dread chip · a foe 
 Foes use a small, fixed block. Their numbers are DCs the heroes roll against. **Their damage is dice**, which the
 targeted hero rolls in Storyteller style. It explodes only when you gamble a white chip on the attack (core rules §6.8).
 
-```
-NAME  (Tier: Minion / Standard / Elite / Boss)
-Defense  X   (heroes roll to hit vs this)
-Grit     X   (Minions: drop on any hit)
-Attack DC X  (heroes dodge vs this; a Dice-rolling GM adds DC − 10 to the d20) — Damage XdY + Z
-Will DC  X   (only if it has mental attacks; heroes roll Will vs this)
-Resolve  X   (spells that target Resolve roll vs this; if not listed, use Defense)
-Moves    X zones
-Attributes  Might, Grace, Wits, Lore, Spirit, Presence (Wits sets the hand, core rules §6.1)
-Traits   passive abilities
-Dread    abilities that cost the GM a chip: (white) or (red). A higher colour can pay, and two chips never add up
-```
+| Line | What it says |
+|---|---|
+| **Name** | With its tier: Minion, Standard, Elite or Boss |
+| **Defense** | Heroes roll to hit against this |
+| **Grit** | Minions drop on any hit |
+| **Attack DC** | Heroes dodge against this, and a Dice-rolling GM adds DC − 10 to the d20. The damage follows it, as XdY + Z |
+| **Will DC** | Only if it has mental attacks. Heroes roll Will against this |
+| **Resolve** | Spells that target Resolve roll against this. If it isn't listed, use Defense |
+| **Moves** | How many zones |
+| **Attributes** | Might, Grace, Wits, Lore, Spirit, Presence. Wits sets the hand (core rules §6.1) |
+| **Traits** | Passive abilities |
+| **Dread** | Abilities that cost you a chip: (white) or (red). A higher colour can pay, and two chips never add up |
 
 **How far an attack reaches.** A foe's attack reaches Reach unless its block says otherwise: *(Near)* or *(Far)* after the
 damage, or a ranged weapon such as a bow. On a hex map, measure it in hexes (core rules §6.3).
@@ -49,7 +49,7 @@ each DC as a bonus of DC − 10, and it acts on that hero's turn. Its Dread abil
 | **Minion** | 1 hit | Act in groups of 3–6 as a single **swarm** that draws 1 card and makes one attack per round |
 | **Standard** | 8–20 | One attack per turn. All identical foes are one group with one hand; each foe takes one turn a round, and each card after the first gives the group one bonus attack (core rules §6.1) |
 | **Elite** | 25–45 | Two attacks per turn, or one attack plus a Dread ability. A lone Elite is a group of one: one turn a round, plus a bonus attack for each extra card |
-| **Boss** | 60+ | Draws its hand plus 1 card for every two heroes, rounded up, with no 3-card limit (core rules §6.1); a blue Dread chip adds a turn at the end of the round (§6.8). New phase at half Grit, at once and without using a turn |
+| **Boss** | 60+ | Draws its hand plus 1 card for every two heroes, rounded up, with no 3-card limit (core rules §6.1); a blue Dread chip adds a turn at the end of the round (core rules §6.8). New phase at half Grit, at once and without using a turn |
 
 **Attributes.** A foe's highest Attribute depends on its tier: **Minion +1, Standard +2, Elite +3, Boss +4**. Its
 lowest is −1. An NPC uses the Standard cap. A foe or NPC with none listed uses 0. **Wits matters most:** a group's hand
@@ -129,54 +129,69 @@ a Success at a cost *(provisional)*.
 
 ## 3. Sample foes
 
-*Each sample foe is a normal-sounding thing with one rule of reality broken by the Emberreach
-([bestiary list](../docs/lore/bestiary-renames.md)).*
+Each sample foe is a normal-sounding thing with one rule of reality broken by the Emberreach
+([bestiary list](../docs/lore/bestiary-renames.md)).
 
-**Bloatmice** (Minion swarm ×5) — mice that puff up to the size of a dog when startled
-Defense 10 · Grit 1 each · Attack DC 11, 1d4 + 1 damage (one attack per swarm) · Moves 2
-*Attributes:* Might −1 · Grace +1 · Wits +1 · Lore −1 · Spirit 0 · Presence −1
+### Bloatmice (Minion swarm ×5)
+
+Mice that puff up to the size of a dog when startled.\
+Defense 10 · Grit 1 each · Attack DC 11, 1d4 + 1 damage (one attack per swarm) · Moves 2\
+*Attributes:* Might −1 · Grace +1 · Wits +1 · Lore −1 · Spirit 0 · Presence −1\
 *Traits:* **Deflate.** Each mouse that drops lowers the swarm's damage by 1.
 
-**Grubbin** (Standard) — a knee-high scavenger of drift-wreckage, in a teacup helmet
-Defense 12 · Grit 9 · Attack DC 12, 2d4 damage (spoon-handled spear) · Moves 2
-*Attributes:* Might 0 · Grace +2 · Wits +1 · Lore −1 · Spirit −1 · Presence 0
-*Traits:* **Skulk.** Gains Hidden when in darkness.
+### Grubbin (Standard)
+
+A knee-high scavenger of drift-wreckage, in a teacup helmet.\
+Defense 12 · Grit 9 · Attack DC 12, 2d4 damage (spoon-handled spear) · Moves 2\
+*Attributes:* Might 0 · Grace +2 · Wits +1 · Lore −1 · Spirit −1 · Presence 0\
+*Traits:* **Skulk.** Gains Hidden when in darkness.\
 *Dread (white):* **Scald Pot.** Lobs a teapot of boiling tea at a zone. Every hero there dodges vs DC 12 or is **Aflame**.
 
-**Unwoken Sentry** (Standard, Soulless) — an automaton the Reach never gave a soul
-Defense 14 · Grit 14 · Attack DC 12, 2d4 + 1 damage · Moves 1
-*Attributes:* Might +2 · Grace −1 · Wits 0 · Lore 0 · Spirit +1 · Presence −1
+### Unwoken Sentry (Standard, Soulless)
+
+An automaton the Reach never gave a soul.\
+Defense 14 · Grit 14 · Attack DC 12, 2d4 + 1 damage · Moves 1\
+*Attributes:* Might +2 · Grace −1 · Wits 0 · Lore 0 · Spirit +1 · Presence −1\
 *Traits:* **Last Order.** Immune to poison and fear. **Ringing Shell:** takes double damage from Shatter and other
 thunder effects.
 
-**Skiphound** (Standard) — an otter-faced hound that runs across water like a skipped stone
-Defense 12 · Grit 10 · Attack DC 12, 2d4 damage · Moves 3
-*Attributes:* Might 0 · Grace +2 · Wits +1 · Lore −1 · Spirit 0 · Presence −1
-*Traits:* **Pack.** +2 damage if another Skiphound is next to the target.
+### Skiphound (Standard)
+
+An otter-faced hound that runs across water like a skipped stone.\
+Defense 12 · Grit 10 · Attack DC 12, 2d4 damage · Moves 3\
+*Attributes:* Might 0 · Grace +2 · Wits +1 · Lore −1 · Spirit 0 · Presence −1\
+*Traits:* **Pack.** +2 damage if another Skiphound is next to the target.\
 *Dread (white):* **Last Bounce.** A hit knocks the target Prone.
 
-**Mistmimic** (Standard, Reach Leak, Soulless) — fog that takes the shape of the last thing it saw
-Defense 13 · Grit 12 · Attack DC 13, 2d4 cold damage · Will DC 12 · Moves 2, flies
-*Attributes:* Might −1 · Grace +1 · Wits +1 · Lore 0 · Spirit +1 · Presence +2
+### Mistmimic (Standard, Reach Leak, Soulless)
+
+Fog that takes the shape of the last thing it saw.\
+Defense 13 · Grit 12 · Attack DC 13, 2d4 cold damage · Will DC 12 · Moves 2, flies\
+*Attributes:* Might −1 · Grace +1 · Wits +1 · Lore 0 · Spirit +1 · Presence +2\
 *Traits:* **Reach Leak.** At 0 Grit it is dispersed for the scene, not killed. It re-forms later unless a Flamekeeper
-casts *Seal the Breach*. **Fog-bodied.** Takes half damage from non-magic weapons.
+casts *Seal the Breach*. **Fog-bodied.** Takes half damage from non-magic weapons.\
 *Dread (white):* **Dread Wail.** Every hero in Near range rolls Will vs Will DC 12 or becomes Frightened.
 
-**Paper Admiral** (Elite) — a raider in a huge hat folded from stolen, out-of-date charts
-Defense 14 · Grit 30 · Attack DC 13, 2d6 damage ×2 · Moves 2
-*Attributes:* Might 0 · Grace +2 · Wits +3 · Lore +1 · Spirit 0 · Presence +2
-*Traits:* **Commander.** Allied raiders get +1 damage.
+### Paper Admiral (Elite)
+
+A raider in a huge hat folded from stolen, out-of-date charts.\
+Defense 14 · Grit 30 · Attack DC 13, 2d6 damage ×2 · Moves 2\
+*Attributes:* Might 0 · Grace +2 · Wits +3 · Lore +1 · Spirit 0 · Presence +2\
+*Traits:* **Commander.** Allied raiders get +1 damage.\
 *Dread (red):* **Parry.** Cancel one hit against the admiral.
 
-**Gale Ray** (Elite) — a manta ray that swims the sky currents and dives like a falling sail
-Defense 14 · Grit 40 · Attack DC 14, 2d6 + 1 sting + 1d4 + 2 · Moves 2, flies
-*Attributes:* Might +2 · Grace +3 · Wits +1 · Lore −1 · Spirit 0 · Presence 0
-*Traits:* **Sky-swimmer.** It can't be knocked Prone.
+### Gale Ray (Elite)
+
+A manta ray that swims the sky currents and dives like a falling sail.\
+Defense 14 · Grit 40 · Attack DC 14, 2d6 + 1 sting + 1d4 + 2 · Moves 2, flies\
+*Attributes:* Might +2 · Grace +3 · Wits +1 · Lore −1 · Spirit 0 · Presence 0\
+*Traits:* **Sky-swimmer.** It can't be knocked Prone.\
 *Dread (red):* **Falling Sail.** Line attack. Dodge vs DC 14 or take 2d8 + 3 damage (half on a success at a cost).
 
-**The Pocketwarden** (Boss, level 1–2 party; a Flamekeeper and Ember-bearer with a broken Oath)
-Defense 14 · Grit 105 · Attack DC 13, 2d8 + 2 damage · Will DC 13 · Moves 2
-*Attributes:* Might +3 · Grace +1 · Wits +2 · Lore +1 · Spirit +4 · Presence +3
+### The Pocketwarden (Boss, level 1–2 party; a Flamekeeper and Ember-bearer with a broken Oath)
+
+Defense 14 · Grit 105 · Attack DC 13, 2d8 + 2 damage · Will DC 13 · Moves 2\
+*Attributes:* Might +3 · Grace +1 · Wits +2 · Lore +1 · Spirit +4 · Presence +3\
 *Spark:* **Bottomless** (Oddmark). His pockets have no bottom. This Spark is his alone, not one a hero can pick.
 *Traits:*
 - **Not Soulless.** He is alive, only chaos-addled.
@@ -200,7 +215,7 @@ Defense 14 · Grit 105 · Attack DC 13, 2d8 + 2 damage · Will DC 13 · Moves 2
 - **Clash.** As an Ember-bearer he can be Clashed (core rules §6.13) by a hero who holds a Grudge against him.
 
 *Dread (red):* **Pocket It.** Cancel one arrow or spell that hit him. He throws it back with his next attack.
-It can't stop a crew all in (core rules §6.7).
+It can't stop a crew all in (core rules §6.7).\
 *Dread (red):* **Pocket a hero.** A hero in Reach dodges vs DC 13 or goes in. One at a time.
 
 ---
@@ -217,8 +232,8 @@ Budget **threat points** equal to **2 × number of heroes**, adjusted by difficu
 | Boss | 2 × number of heroes (the boss is the whole encounter) |
 
 - **Easy:** budget × 0.5 · **Standard:** × 1 · **Hard:** × 1.25 · **Deadly:** × 2
-- *At level 1 with 4 heroes, that's 4, 8, 10 and 16 threat points. Easy costs a party about 15% of its Grit, Standard
-  about 30% and Hard about 50% (simulator, 2026-12-15). A party with no healer pays more.*
+- At level 1 with 4 heroes, that's 4, 8, 10 and 16 threat points. Easy costs a party about 15% of its Grit, Standard
+  about 30% and Hard about 50% *(simulator, 2026-12-15)*. A party with no healer pays more.
 - Add terrain (a burning bridge, a collapsing floor, a lever) to most fights. Give heroes things to *do*.
 - **Allies** (core rules §6.10) don't change the budget, so they make a fight easier: they are the heroes' reward.
   To keep a fight as hard, add each ally's threat cost to the budget.
@@ -330,13 +345,13 @@ hailstone, Null pockets something from the Pocketwarden. A Spark moment needs no
 
 ## 6. Between adventures
 
-The rules are §8.5–§8.7. This is how to run them.
+The rules are in core rules §8.5–§8.7. This is how to run them.
 
 ### 6.1 Running a journey
 
 Plan a journey as **legs**, not a map. Three to five legs is a journey that matters; one leg is a trip.
 For each leg decide one thing only: what is interesting about it. Then let the party pick a pace and roll
-one Travel Test (§8.5).
+one Travel Test (core rules §8.5).
 
 - **Say the cost before they choose.** "Forced gets you there before the tide turns, but you'll arrive
   tired." A pace is a real decision only when they know what it buys.
@@ -347,7 +362,7 @@ one Travel Test (§8.5).
   food. Pick the one the party can least afford right now.
 - A fresh **d8 Supply die lasts about 9 days** of travel, so a journey over a week long is a genuine threat
   to a party that did not Restock.
-- A **Driftchaser with *Dead Reckoning*** (§4.5) is never lost — their failed Travel Test is a success at a
+- A **Driftchaser** with *Dead Reckoning* (core rules §4.5) is never lost — their failed Travel Test is a success at a
   cost instead, so they still arrive — and skips the first Supply roll of each leg. Expect that player to
   carry the journey, and give them the spotlight for it.
 
@@ -356,7 +371,7 @@ one Travel Test (§8.5).
 Say how much time passes before you ask what anyone does. "Three weeks until the thaw" is a budget, and the
 table plans against it.
 
-- Go **round the table once per week** and have each hero name one activity (§8.6). Resolve them together,
+- Go **round the table once per week** and have each hero name one activity (core rules §8.6). Resolve them together,
   not one hero at a time, so nobody waits.
 - **Work earns about 7 silver a week.** That is the floor the economy sits on: it makes a 100-silver Upgrade
   about fourteen hero-weeks, so towns get built out of adventure loot, not wages.

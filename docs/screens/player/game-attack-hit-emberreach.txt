@@ -11,8 +11,8 @@
       - /url: /adventures
     - link "Maps":
       - /url: /maps
-    - link "Rulebook":
-      - /url: /rules
+    - link "Library":
+      - /url: /library
     - link "Friends":
       - /url: /friends
   - heading "An attack that hits (Emberreach)" [level=1]

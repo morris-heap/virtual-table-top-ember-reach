@@ -1,0 +1,36 @@
+{
+  "$comment": "Emberreach's other books in the Library (VTTER-349), after the rulebook. Each has the keys of rulebook.json, plus an `id` that is its address and a `title`. `warning` is what someone reads before it opens, and its `tag` is on the shelf. `called` is how the other books name it before a section number. The adventure The Pocketwarden is left out of the GM guide, because it is in the app as an adventure and players would read how it ends.",
+  "books": [
+    {
+      "id": "gm-guide",
+      "title": "The GM guide",
+      "blurb": "For whoever runs the game: foes, encounters, journeys and the town.",
+      "colour": "#1d3a33",
+      "warning": {
+        "tag": "Has spoilers",
+        "title": "This one is for the GM",
+        "body": "It shows what foes can do and how a GM builds a fight. If you play a character, not knowing is half the fun."
+      },
+      "called": ["GM guide"],
+      "note": "The game is still being played and tuned, so numbers can change.",
+      "files": [{ "file": "gm-guide.md" }],
+      "omit": ["starter-one-shot-the-pocketwarden", "sample-foes/the-pocketwarden"],
+      "lookups": [
+        { "label": "Complication ideas", "anchor": "the-gms-job/complication-ideas" },
+        { "label": "Foe tiers", "anchor": "foe-stat-blocks/tiers" },
+        { "label": "Foe numbers by level", "anchor": "foe-stat-blocks/numbers-by-level" },
+        { "label": "Sample foes", "anchor": "sample-foes" },
+        { "label": "Building encounters", "anchor": "building-encounters" }
+      ]
+    },
+    {
+      "id": "lore",
+      "title": "The lore book",
+      "blurb": "The world: the Reach, Embers, Oaths, peoples and drifting islands.",
+      "colour": "#33285a",
+      "note": "There is more of the world to come.",
+      "files": [{ "file": "docs/lore/primer.md" }],
+      "omit": ["notes-for-the-gm", "example-sparks", "open-questions"]
+    }
+  ]
+}
