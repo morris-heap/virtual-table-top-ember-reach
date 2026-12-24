@@ -1,19 +1,8 @@
 {
   "gameSet": "emberreach",
-  "version": "0.35.26",
+  "version": "0.35.27",
   "notes": [
-    {
-      "about": ["effect.attack", "effect.dodge", "effect.volley-each", "effect.spell-damage", "action.suplex"],
-      "text": "A roll that deals damage shows how it adds up: each die, your Might or Grace, and what doubled or halved it."
-    },
-    {
-      "about": ["effect.attack"],
-      "text": "An attack on a Fog-bodied foe says the halved damage the foe takes. It said the damage before halving."
-    },
-    {
-      "about": ["effect.attack", "effect.volley-each", "effect.spell-damage", "action.suplex"],
-      "text": "A hit on a swarm says how many of the swarm it drops."
-    }
+    { "about": ["section.rulebook"], "text": "The rulebook is in the app, for anyone to read and search. No rule has changed." }
   ],
   "playedFrom": ["adventure"],
   "gm": "required",

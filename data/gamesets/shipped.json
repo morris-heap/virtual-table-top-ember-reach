@@ -6382,6 +6382,10 @@
                       {
                         "title": "Friends are close.",
                         "body": "See who’s online, chat, and join their Game for free."
+                      },
+                      {
+                        "title": "The rules are open.",
+                        "body": "Read or search the whole rulebook, no account needed."
                       }
                     ]
                   },
@@ -9370,6 +9374,78 @@
             }
           }
         ]
+      },
+      "rulebook": {
+        "note": "The game is still being played and tuned, so numbers can change.",
+        "files": [
+          {
+            "file": "core-rules.md"
+          },
+          {
+            "file": "sparks.md",
+            "title": "The Sparks"
+          }
+        ],
+        "omit": [
+          "open-questions",
+          "combat/bosses-rivals-and-counters",
+          "the-sparks/building-a-spark",
+          "the-sparks/budget-check"
+        ],
+        "start": [
+          {
+            "corner": "A♠",
+            "title": "Roll a Test",
+            "body": "One die, one number to beat.",
+            "anchor": "the-core-roll-the-test"
+          },
+          {
+            "corner": "K♥",
+            "red": true,
+            "title": "Make a character",
+            "body": "Start to finish, in order.",
+            "anchor": "making-a-hero"
+          },
+          {
+            "corner": "Q♣",
+            "title": "Take your turn",
+            "body": "What a card buys you.",
+            "anchor": "combat/your-turn"
+          },
+          {
+            "corner": "J♦",
+            "red": true,
+            "title": "Get hurt",
+            "body": "Grit, Wounds and going Down.",
+            "anchor": "combat/grit-wounds-and-going-down"
+          }
+        ],
+        "lookups": [
+          {
+            "label": "Difficulty numbers",
+            "anchor": "the-core-roll-the-test"
+          },
+          {
+            "label": "What chips buy",
+            "anchor": "combat/heat-your-chips"
+          },
+          {
+            "label": "Conditions",
+            "anchor": "combat/conditions"
+          },
+          {
+            "label": "Actions on your turn",
+            "anchor": "combat/your-turn"
+          },
+          {
+            "label": "Weapons",
+            "anchor": "gear/weapons"
+          },
+          {
+            "label": "Resting",
+            "anchor": "exploration-rest-and-story/resting"
+          }
+        ]
       }
     },
     "fissionbreak": {
@@ -9872,6 +9948,62 @@
         "dice": [
           "d6",
           "d10"
+        ]
+      },
+      "rulebook": {
+        "note": "This is a first draft, and numbers will change.",
+        "files": [
+          {
+            "file": "fissionbreak.md"
+          }
+        ],
+        "omit": [
+          "the-math",
+          "open-questions"
+        ],
+        "start": [
+          {
+            "corner": "1",
+            "title": "Know your Frame",
+            "body": "Rods, Flux and what keeps you standing.",
+            "anchor": "a-frame"
+          },
+          {
+            "corner": "2",
+            "title": "Pull Rods",
+            "body": "How many dice you dare to roll.",
+            "anchor": "activating-a-frame"
+          },
+          {
+            "corner": "3",
+            "title": "Attack",
+            "body": "Line it up and fire.",
+            "anchor": "attacking"
+          },
+          {
+            "corner": "4",
+            "title": "Lose control",
+            "body": "What a Break check does to you.",
+            "anchor": "break-checks"
+          }
+        ],
+        "lookups": [
+          {
+            "label": "Weapons",
+            "anchor": "attacking/weapons"
+          },
+          {
+            "label": "Frames",
+            "anchor": "frames"
+          },
+          {
+            "label": "Break checks",
+            "anchor": "break-checks"
+          },
+          {
+            "label": "Scenarios",
+            "anchor": "scenarios"
+          }
         ]
       }
     }

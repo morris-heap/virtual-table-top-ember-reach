@@ -1,0 +1,18 @@
+{
+  "$comment": "Fissionbreak's rulebook for players (VTTER-315), at /rules/fissionbreak, built from rules/fissionbreak.md on every deploy. What each key means is in Emberreach's.",
+  "note": "This is a first draft, and numbers will change.",
+  "files": [{ "file": "fissionbreak.md" }],
+  "omit": ["the-math", "open-questions"],
+  "start": [
+    { "corner": "1", "title": "Know your Frame", "body": "Rods, Flux and what keeps you standing.", "anchor": "a-frame" },
+    { "corner": "2", "title": "Pull Rods", "body": "How many dice you dare to roll.", "anchor": "activating-a-frame" },
+    { "corner": "3", "title": "Attack", "body": "Line it up and fire.", "anchor": "attacking" },
+    { "corner": "4", "title": "Lose control", "body": "What a Break check does to you.", "anchor": "break-checks" }
+  ],
+  "lookups": [
+    { "label": "Weapons", "anchor": "attacking/weapons" },
+    { "label": "Frames", "anchor": "frames" },
+    { "label": "Break checks", "anchor": "break-checks" },
+    { "label": "Scenarios", "anchor": "scenarios" }
+  ]
+}

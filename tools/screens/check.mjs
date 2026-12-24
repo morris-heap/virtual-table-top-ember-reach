@@ -23,11 +23,12 @@ const readJson = path => JSON.parse(readFileSync(path, 'utf8'))
 const hash = text => createHash('sha256').update(text).digest('hex').slice(0, 12)
 const files = (dir, ext) => (existsSync(dir) ? readdirSync(dir, { recursive: true }).map(f => f.replaceAll('\\', '/')).filter(f => f.endsWith(ext)) : [])
 
-/** Files elsewhere that the app shows as they are, such as a rules text a page imports with `?raw`. */
+/** Files elsewhere that the app shows as they are: a text a page imports with `?raw`, and the rules a rulebook is built from (VTTER-315). */
 function shownFiles() {
   const from = readdirSync(join(ROOT, 'app/src'), { recursive: true }).map(f => f.replaceAll('\\', '/'))
     .filter(f => /\.tsx?$/.test(f) && canReachScreen(f))
-  return from.flatMap(f => rawImports(`app/src/${f}`, readFileSync(join(ROOT, 'app/src', f), 'utf8')))
+  const books = Object.values(readJson(join(ROOT, 'data/gamesets/shipped.json')).gameSets).flatMap(g => (g.rulebook?.files ?? []).map(f => `rules/${f.file}`))
+  return [...books, ...from.flatMap(f => rawImports(`app/src/${f}`, readFileSync(join(ROOT, 'app/src', f), 'utf8')))]
 }
 
 /** Changes when this tool or the packages do, so old pictures are never compared with ones taken another way. */

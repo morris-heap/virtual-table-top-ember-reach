@@ -1,0 +1,96 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+    - text: Emberreach
+  - navigation "Main":
+    - link "Home":
+      - /url: /
+    - link "Characters":
+      - /url: /characters
+    - link "Adventures":
+      - /url: /adventures
+    - link "Maps":
+      - /url: /maps
+    - link "Rulebook":
+      - /url: /rules
+    - link "Friends":
+      - /url: /friends
+  - button "Robin Hart"
+  - heading "The Emberreach rulebook" [level=1]
+  - paragraph: Core Rules v0.40, Spark Catalogue v0.6. Anyone with the link can read it, no account needed. The game is still being played and tuned, so numbers can change.
+  - search:
+    - text: Search the rules
+    - searchbox "Search the rules"
+  - heading "New here? Read these four" [level=2]
+  - list:
+    - listitem:
+      - link "Roll a Test One die, one number to beat.":
+        - /url: /rules/emberreach/the-core-roll-the-test
+    - listitem:
+      - link "Make a character Start to finish, in order.":
+        - /url: /rules/emberreach/making-a-hero
+    - listitem:
+      - link "Take your turn What a card buys you.":
+        - /url: /rules/emberreach/combat/your-turn
+    - listitem:
+      - link "Get hurt Grit, Wounds and going Down.":
+        - /url: /rules/emberreach/combat/grit-wounds-and-going-down
+  - heading "Looked up most at the table" [level=2]
+  - list:
+    - listitem:
+      - link "Difficulty numbers":
+        - /url: /rules/emberreach/the-core-roll-the-test
+    - listitem:
+      - link "What chips buy":
+        - /url: /rules/emberreach/combat/heat-your-chips
+    - listitem:
+      - link "Conditions":
+        - /url: /rules/emberreach/combat/conditions
+    - listitem:
+      - link "Actions on your turn":
+        - /url: /rules/emberreach/combat/your-turn
+    - listitem:
+      - link "Weapons":
+        - /url: /rules/emberreach/gear/weapons
+    - listitem:
+      - link "Resting":
+        - /url: /rules/emberreach/exploration-rest-and-story/resting
+  - heading "All chapters" [level=2]
+  - list:
+    - listitem:
+      - link "What you need":
+        - /url: /rules/emberreach/what-you-need
+    - listitem:
+      - 'link "The core roll: the Test Degrees of result, Plunder and Peril, Helping, Group Tests, Contests"':
+        - /url: /rules/emberreach/the-core-roll-the-test
+    - listitem:
+      - link "Making a hero Attributes, Ancestries, Skills, Backgrounds, Derived numbers":
+        - /url: /rules/emberreach/making-a-hero
+    - listitem:
+      - 'link "Callings Anchor: the shield-bearer, Reachblade: the duelist, Rifter: the arcanist, Flamekeeper: the healer-priest, Driftchaser: the hunter-navigator, Silvertongue: the rogue-bard, Kilnheart: the mineral alchemist, Riptide: the brawler, Longshot: the marksman"':
+        - /url: /rules/emberreach/callings
+    - listitem:
+      - link "Magic Casting, Ember recovery, Starting spell lists, Backlash":
+        - /url: /rules/emberreach/magic
+    - listitem:
+      - 'link "Combat Rounds, cards and turns, Your turn, Zones, not squares, Attacking, Dodging, and the two GM styles, Grit, Wounds, and going Down, Heat: your chips, Dread, Conditions, Allies, Legendary moments, Clashes: Ember against Ember, Combos"':
+        - /url: /rules/emberreach/combat
+    - listitem:
+      - link "Gear Weapons, Armor, Calling kits":
+        - /url: /rules/emberreach/gear
+    - listitem:
+      - link "Exploration, rest, and story Supply, Resting, Oaths, Social encounters, Travel, Downtime, The hearth-town":
+        - /url: /rules/emberreach/exploration-rest-and-story
+    - listitem:
+      - link "Advancement":
+        - /url: /rules/emberreach/advancement
+    - listitem:
+      - link "Embers and Sparks Sparks, Stages, Using a Spark, Resonance, Spark types":
+        - /url: /rules/emberreach/embers-and-sparks
+    - listitem:
+      - link "The Sparks Threadweave, Soup, Foulwind, Null, Rebirth, Shrimpfist, Overdrive, Gnaw, Idle, The d20 tables":
+        - /url: /rules/emberreach/the-sparks
+  - paragraph:
+    - text: "Other rulebooks:"
+    - link "Fissionbreak":
+      - /url: /rules/fissionbreak

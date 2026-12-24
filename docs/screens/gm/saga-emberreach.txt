@@ -9,6 +9,10 @@
       - /url: /characters
     - link "Adventures":
       - /url: /adventures
+    - link "Maps":
+      - /url: /maps
+    - link "Rulebook":
+      - /url: /rules
     - link "Friends New messages":
       - /url: /friends
       - text: Friends
@@ -23,11 +27,11 @@
     - textbox "Title": The first saga
     - text: Summary
     - textbox "Summary": Adventures in order.
-    - text: World
-    - combobox "World":
+    - text: Mythos
+    - combobox "Mythos":
       - option "None"
       - option "The first world" [selected]
-    - text: The Mythos this Saga takes place in.
+    - text: The world or universe this Saga takes place in.
     - link "Open it":
       - /url: /mythos/00000000-0000-4000-8000-000000000006
     - text: Who can read it
@@ -61,6 +65,6 @@
     - button "Add" [disabled]
   - button "Save Saga"
   - link "Back":
-    - /url: /adventures
+    - /url: /sagas
   - button "Delete"
   - status

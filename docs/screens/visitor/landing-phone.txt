@@ -8,6 +8,8 @@
   - heading "The islands are adrift. Deal yourself in." [level=1]
   - paragraph: Emberreach is a fantasy tabletop game of runaway islands, rivers in the sky and cards that decide who moves next. Play it with friends right here.
   - button "Create free account"
+  - link "Read the rulebook":
+    - /url: /rules
   - text: Scroll to fall in
   - button "Play with sound"
   - heading "Nothing holds still" [level=2]
@@ -30,6 +32,7 @@
     - listitem: A character in minutes. Take one of nine ready-made, or be walked through making your own.
     - listitem: No homework. The sheet does the sums and keeps count of what you spend.
     - listitem: Friends are close. See who’s online, chat, and join their Game for free.
+    - listitem: The rules are open. Read or search the whole rulebook, no account needed.
   - heading "If you run it" [level=2]
   - list:
     - listitem: An adventure ready tonight. Maps, foes and the words to read aloud.
@@ -44,6 +47,8 @@
   - button "Create free account"
   - text: Emberreach (working title) · Rules v0.30
   - button "Test roller, no account needed"
+  - link "Rulebook":
+    - /url: /rules
   - link "Characters without an account":
     - /url: /characters
   - link "GitHub":

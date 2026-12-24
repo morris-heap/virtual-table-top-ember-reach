@@ -9,22 +9,32 @@
       - /url: /characters
     - link "Adventures":
       - /url: /adventures
+    - link "Maps":
+      - /url: /maps
+    - link "Rulebook":
+      - /url: /rules
     - link "Friends":
       - /url: /friends
   - heading "Another way to play (Emberreach)" [level=1]
   - link "Game settings":
-    - /url: /games/00000000-0000-4000-8000-000000000010/settings
+    - /url: /games/00000000-0000-4000-8000-000000000013/settings
   - button "Robin Hart"
   - group "Turn":
     - text: Round 1
     - status: Bram Ashguard's turn
     - list "Turns left this round":
       - listitem:
-        - 'button "Bram Ashguard: now, 9 of Diamonds"'
+        - 'button "Bram Ashguard: now, King of Hearts"'
       - listitem:
-        - 'button "Grubbin 1, Grubbin 2: next, a face-down card"'
+        - 'button "Bram Ashguard: next, Jack of Clubs"'
       - listitem:
-        - 'button "Bloatmice 1, Bloatmice 2: 2 turns away, a face-down card"'
+        - 'button "Grubbin 1, Grubbin 2: 2 turns away, a face-down card"'
+      - listitem:
+        - 'button "Bram Ashguard: 3 turns away, 6 of Hearts"'
+      - listitem:
+        - 'button "Bloatmice 1, Bloatmice 2: 4 turns away, a face-down card"'
+      - listitem:
+        - 'button "Grubbin 1, Grubbin 2: 5 turns away, a face-down card, bonus action only"'
   - region "Stage":
     - figure "The first map":
       - img "Hex map, 30 by 30"
@@ -80,9 +90,9 @@
             - text: you · now
           - paragraph: Grit 21 / 21 Ember 4 / 4 Wounds 0 / 4 Chips 3 / 6 Defense 17 Dodge 5
         - listitem "Bloatmice 1, Bloatmice 2":
-          - paragraph: Bloatmice 1, Bloatmice 2 2 turns away
+          - paragraph: Bloatmice 1, Bloatmice 2 4 turns away
         - listitem "Grubbin 1, Grubbin 2":
-          - paragraph: Grubbin 1, Grubbin 2 next
+          - paragraph: Grubbin 1, Grubbin 2 2 turns away
         - listitem "Game Master":
           - paragraph: Game Master
           - paragraph: Dread 1
@@ -94,4 +104,4 @@
       - 'button "Fast action: left. Skip it"': Fast action
       - 'button "Move: left. Skip it"': Move
     - button "Options"
-    - button "Your hand": "Chips: 3 Dread: 1 white Cards: none yet"
+    - button "Your hand": "Chips: 3 Dread: 1 red Cards: J♣, 6♥"

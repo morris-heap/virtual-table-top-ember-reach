@@ -9,13 +9,17 @@
       - /url: /characters
     - link "Adventures":
       - /url: /adventures
+    - link "Maps":
+      - /url: /maps
+    - link "Rulebook":
+      - /url: /rules
     - link "Friends New messages":
       - /url: /friends
       - text: Friends
       - img "New messages"
   - heading "Between sessions (Emberreach)" [level=1]
   - link "Game settings":
-    - /url: /games/00000000-0000-4000-8000-000000000017/settings
+    - /url: /games/00000000-0000-4000-8000-000000000020/settings
   - button "Morgan Vale"
   - region "Adventure progress":
     - status: Paused after session 1. Everything is saved.
@@ -23,8 +27,8 @@
   - region "Stage":
     - combobox "On the stage":
       - option "Nothing"
-      - 'option "Map: Foes on every side"'
       - 'option "Map: The first map" [selected]'
+      - 'option "Map: Foes on every side"'
     - figure "The first map":
       - img "Hex map, 30 by 30"
       - group "Zoom":
@@ -112,12 +116,12 @@
         - heading "Live values" [level=2]
         - paragraph:
           - text: White
-          - button "Lower Dread white" [disabled]: −
-          - text: "0"
+          - button "Lower Dread white": −
+          - text: "1"
           - button "Raise Dread white": +
           - text: Red
-          - button "Lower Dread red": −
-          - text: "1"
+          - button "Lower Dread red" [disabled]: −
+          - text: "0"
           - button "Raise Dread red": +
           - text: Blue
           - button "Lower Dread blue" [disabled]: −
@@ -305,6 +309,6 @@
             - paragraph: "Stage: Slides (2)"
   - group "Your Dread":
     - text: Dread
-    - 'button "White: 0"'
-    - 'button "Red: 1"'
+    - 'button "White: 1"'
+    - 'button "Red: 0"'
     - 'button "Blue: 0"'

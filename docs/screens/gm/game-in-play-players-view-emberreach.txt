@@ -9,25 +9,31 @@
       - /url: /characters
     - link "Adventures":
       - /url: /adventures
+    - link "Maps":
+      - /url: /maps
+    - link "Rulebook":
+      - /url: /rules
     - link "Friends New messages":
       - /url: /friends
       - text: Friends
       - img "New messages"
   - heading "Game in play (Emberreach)" [level=1]
   - link "Game settings":
-    - /url: /games/00000000-0000-4000-8000-000000000009/settings
+    - /url: /games/00000000-0000-4000-8000-000000000012/settings
   - button "Morgan Vale"
   - group "Turn":
     - text: Round 1
     - list "Turns left this round":
       - listitem:
-        - 'button "Bram Ashguard: next, 7 of Hearts"'
+        - 'button "Bram Ashguard: next, Ace of Clubs"'
       - listitem:
-        - 'button "Bloatmice 1, Bloatmice 2: 2 turns away, a face-down card"'
+        - 'button "Grubbin 1, Grubbin 2: 2 turns away, a face-down card"'
       - listitem:
-        - 'button "Bram Ashguard: 3 turns away, 3 of Hearts"'
+        - 'button "Grubbin 1, Grubbin 2: 3 turns away, a face-down card, bonus action only"'
       - listitem:
-        - 'button "Grubbin 1, Grubbin 2: 4 turns away, a face-down card"'
+        - 'button "Bloatmice 1, Bloatmice 2: 4 turns away, a face-down card"'
+      - listitem:
+        - 'button "Grubbin 1, Grubbin 2: 5 turns away, a face-down card, bonus action only"'
   - region "Stage":
     - figure "The first map":
       - img "Hex map, 30 by 30"
@@ -78,9 +84,9 @@
             - text: Robin Hart · next
           - paragraph: Grit 21 / 21 Ember 4 / 4 Wounds 0 / 4 Chips 4 / 6 Dodge 5
         - listitem "Bloatmice 1, Bloatmice 2":
-          - paragraph: Bloatmice 1, Bloatmice 2 2 turns away
+          - paragraph: Bloatmice 1, Bloatmice 2 4 turns away
         - listitem "Grubbin 1, Grubbin 2":
-          - paragraph: Grubbin 1, Grubbin 2 4 turns away
+          - paragraph: Grubbin 1, Grubbin 2 2 turns away
         - listitem "Game Master":
           - paragraph: Game Master
           - paragraph: Dread 2
@@ -99,7 +105,7 @@
       - option "Bram Ashguard · can play"
     - list "Your cards":
       - listitem:
-        - button "6 of Diamonds"
+        - button "7 of Spades"
   - group "Bram Ashguard's attacks":
     - text: In hand
     - button "Sword · d20 + 6 · d8 + 4" [pressed]

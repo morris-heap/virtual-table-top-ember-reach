@@ -9,11 +9,15 @@
       - /url: /characters
     - link "Adventures":
       - /url: /adventures
+    - link "Maps":
+      - /url: /maps
+    - link "Rulebook":
+      - /url: /rules
     - link "Friends":
       - /url: /friends
   - heading "Off the written path (Emberreach)" [level=1]
   - link "Game settings":
-    - /url: /games/00000000-0000-4000-8000-000000000021/settings
+    - /url: /games/00000000-0000-4000-8000-000000000024/settings
   - button "Robin Hart"
   - region "Stage":
     - 'img "The Emberreach logo: a flame inside a six-sided frame"'
@@ -71,13 +75,13 @@
           - paragraph: Dread 1
       - group: › Adventure and settings Session 1
   - group "Your chips":
-    - text: Chips 6 / 6 · 11 Heat
-    - 'button "White: 3"'
-    - 'button "Red: 1"'
-    - 'button "Blue: 2"'
+    - text: Chips 6 / 6 · 8 Heat
+    - 'button "White: 5"'
+    - 'button "Red: 0"'
+    - 'button "Blue: 1"'
     - 'button "Mythic: 0"'
   - group "Dread":
     - text: Dread
-    - 'button "White: 1" [disabled]'
-    - 'button "Red: 0" [disabled]'
+    - 'button "White: 0" [disabled]'
+    - 'button "Red: 1" [disabled]'
     - 'button "Blue: 0" [disabled]'

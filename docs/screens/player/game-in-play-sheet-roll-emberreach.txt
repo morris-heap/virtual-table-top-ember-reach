@@ -11,6 +11,8 @@
       - /url: /adventures
     - link "Maps":
       - /url: /maps
+    - link "Rulebook":
+      - /url: /rules
     - link "Friends":
       - /url: /friends
   - heading "Game in play (Emberreach)" [level=1]

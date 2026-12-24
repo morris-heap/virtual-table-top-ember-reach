@@ -10,3 +10,9 @@ interface ImportMetaEnv {
 interface ImportMeta {
   readonly env: ImportMetaEnv
 }
+
+/** Each GameSet's rulebook, built from rules/ by app/vite/rulebooks.ts (VTTER-315). */
+declare module 'virtual:rulebooks' {
+  const books: Record<string, () => Promise<{ default: import('../../tools/importer/src/gameset/rulebook.ts').Rulebook }>>
+  export default books
+}

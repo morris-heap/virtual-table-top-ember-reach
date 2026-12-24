@@ -50,6 +50,8 @@ export type Route =
   | { name: 'chat'; playerId: string }
   /** A slice: a GameSet's battle run from its tables, on one device (VTTER-133, `SLICE_GAMESETS`). */
   | { name: 'slice'; gameSet: string }
+  /** A GameSet's rulebook (VTTER-315), for anyone, signed in or not. With no `gameSet`, the first one there is. */
+  | { name: 'rules'; gameSet?: string; chapter?: string; section?: string }
   | { name: 'notFound' }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
@@ -73,6 +75,9 @@ export function parseRoute(pathname: string): Route {
   if (parts.length === 1 && first === 'games') return { name: 'games' }
   if (first === 'games' && parts.length === 2 && UUID.test(second)) return { name: 'game', id: second.toLowerCase() }
   if (first === 'games' && parts.length === 3 && UUID.test(second) && third === 'settings') return { name: 'gameSettings', id: second.toLowerCase() }
+  if (first === 'rules' && parts.length <= 4 && parts.slice(1).every(p => SLUG.test(p))) {
+    return { name: 'rules', ...(second && { gameSet: second }), ...(third && { chapter: third }), ...(parts[3] && { section: parts[3] }) }
+  }
   if (parts.length === 1 && first === 'friends') return { name: 'friends' }
   if (parts.length === 2 && first === 'slice' && SLICE_GAMESETS.includes(second!)) return { name: 'slice', gameSet: second! }
   if (first === 'friends' && parts.length === 3 && PLAYER_ID.test(second) && third === 'chat') {
@@ -132,6 +137,7 @@ export function pathFor(route: Exclude<Route, { name: 'notFound' }>): string {
     case 'friendAdventure': return `/friends/${route.playerId}/adventures/${route.id}`
     case 'friendSaga': return `/friends/${route.playerId}/sagas/${route.id}`
     case 'friendMythos': return `/friends/${route.playerId}/mythos/${route.id}`
+    case 'rules': return ['/rules', route.gameSet, route.chapter, route.section].filter(Boolean).join('/')
     case 'slice': return `/slice/${route.gameSet}`
   }
 }

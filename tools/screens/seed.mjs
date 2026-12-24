@@ -467,4 +467,6 @@ for (const [index, set] of gameSets().entries()) {
 for (const who of ['gm', 'player']) await send(who, 'PUT', '/presence')
 for (const step of last) await step()
 
-console.log(JSON.stringify({ playerIds: ids, characters, sets, problems, slices: data('app.json').slices }))
+// Each rulebook, open at the first page its cover sends a new reader to.
+const books = Object.entries(data('gamesets/shipped.json').gameSets).flatMap(([gameSet, { rulebook }]) => (rulebook?.start ? [{ gameSet, to: rulebook.start[0].anchor }] : []))
+console.log(JSON.stringify({ playerIds: ids, characters, sets, problems, slices: data('app.json').slices, books }))

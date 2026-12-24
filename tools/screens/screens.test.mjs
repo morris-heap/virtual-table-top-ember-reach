@@ -8,7 +8,7 @@ import { canReachScreen, rawImports, screens } from './screens.mjs'
 import { PNG } from 'pngjs'
 
 const ids = {
-  playerIds: { gm: 'GM', player: 'PLAYER' }, characters: { player: ['c'], gm: [] }, slices: ['one'],
+  playerIds: { gm: 'GM', player: 'PLAYER' }, characters: { player: ['c'], gm: [] }, slices: ['one'], books: [{ gameSet: 'one', to: 'c' }],
   sets: [{ id: 'one', map: 'm', adventure: 'a', builtIn: 'b', saga: 's', mythos: 'w', game: 'g', play: 'p' }],
 }
 

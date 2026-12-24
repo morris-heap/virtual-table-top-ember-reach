@@ -935,9 +935,9 @@ one pins a foe while the other strikes. Combos are rare and special.
 **A pair of Jokers** is pure chaos: both heroes take an extra Action, and every die they roll explodes until the end of
 the round.
 
-*At level 1 (weapon d8 + 2), a normal hit averages about 6.5. A Jacks Hearts combo adds about 4.5. In an Aces Hearts
+*(Design note: at level 1 (weapon d8 + 2), a normal hit averages about 6.5. A Jacks Hearts combo adds about 4.5. In an Aces Hearts
 and Clubs combo the finisher's hit averages about 66 (the natural 20 doubles it), over half of the Pocketwarden's 105
-Grit.*
+Grit.)*
 
 **Foes** combo only when a trait allows it: *Packbound* for beasts that hunt together, *Drilled* for trained soldiers. A
 villain's own crew of Ember-bearers forms a Flame, so they combo freely, like heroes. Breaking the pack or downing the
@@ -1217,7 +1217,7 @@ its counter usually looks like.
 **Rolling a Spark.** Roll a d6 for the type (1–2 Skinfire, 3–4 Wildflux, 5–6 Oddmark), then roll a d20 on
 that type's Spark table. Reroll any Spark already in play in the campaign. Each table has three Sparks written
 so far, so a result past them is an **open** one: roll again, pick from that type, or build a new Spark with
-your GM (Spark Catalogue, *Building a Spark*).
+your GM *(design note: Spark Catalogue, Building a Spark)*.
 
 Full Spark entries are in the Spark Catalogue ([sparks](sparks.md)).
 

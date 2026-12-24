@@ -9,11 +9,15 @@
       - /url: /characters
     - link "Adventures":
       - /url: /adventures
+    - link "Maps":
+      - /url: /maps
+    - link "Rulebook":
+      - /url: /rules
     - link "Friends":
       - /url: /friends
   - heading "The adventure's own rules (Emberreach)" [level=1]
   - link "Game settings":
-    - /url: /games/00000000-0000-4000-8000-000000000022/settings
+    - /url: /games/00000000-0000-4000-8000-000000000025/settings
   - button "Robin Hart"
   - group "Turn":
     - text: Your move Round 1
@@ -89,7 +93,7 @@
             - paragraph: The adventure started
             - time: Jan 15, 6:00 PM
           - listitem:
-            - paragraph: "Session 1 started. The GM draws: 1 white. Bram Ashguard drew 2 white, 1 blue"
+            - paragraph: "Session 1 started. The GM draws: 1 blue. Bram Ashguard drew 2 white, 1 red"
             - time: Jan 15, 6:00 PM
           - listitem:
             - paragraph: A fight starts
@@ -108,16 +112,16 @@
       - button "Send" [disabled]
   - group "Your sleeve": Empty
   - group "Your chips":
-    - text: Chips 6 / 6 · 11 Heat
-    - 'button "White: 3"'
+    - text: Chips 6 / 6 · 9 Heat
+    - 'button "White: 4"'
     - 'button "Red: 1"'
-    - 'button "Blue: 2"'
+    - 'button "Blue: 1"'
     - 'button "Mythic: 0"'
   - group "Dread":
     - text: Dread
-    - 'button "White: 1" [disabled]'
+    - 'button "White: 0" [disabled]'
     - 'button "Red: 0" [disabled]'
-    - 'button "Blue: 0" [disabled]'
+    - 'button "Blue: 1" [disabled]'
   - group "Your hand":
     - button "Draw your cards"
   - group "Bram Ashguard's attacks":

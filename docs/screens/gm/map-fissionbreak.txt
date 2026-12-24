@@ -9,6 +9,10 @@
       - /url: /characters
     - link "Adventures":
       - /url: /adventures
+    - link "Maps":
+      - /url: /maps
+    - link "Rulebook":
+      - /url: /rules
     - link "Friends New messages":
       - /url: /friends
       - text: Friends
@@ -63,6 +67,10 @@
     - heading "The map" [level=2]
     - text: Name
     - textbox "Name": The first map
+    - text: Mythos
+    - combobox "Mythos Your maps are grouped by the Mythos they belong to. You can change it any time.":
+      - option "None" [selected]
+    - text: Your maps are grouped by the Mythos they belong to. You can change it any time.
     - paragraph: "Game: Fissionbreak. A map keeps the game it was made for."
     - paragraph: Small · 30×30 hexes. 1 hex = 1 space. A difficult hex costs 2 hexes of movement.
     - paragraph: Select an object in the layers, or tap the map with Select, to edit it.

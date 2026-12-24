@@ -44,7 +44,7 @@ const PHONE = { width: 390, height: 844 }
 const SIDEWAYS = { width: 844, height: 390 }
 
 export function screens(ids) {
-  const { playerIds, characters, sets, slices } = ids
+  const { playerIds, characters, sets, slices, books = [] } = ids
   const other = { gm: playerIds.player, player: playerIds.gm }
   const list = [
     { name: 'landing', route: 'home', path: '/', who: ['visitor'], alone: true },
@@ -76,6 +76,12 @@ export function screens(ids) {
     { name: 'maps', route: 'maps', path: '/maps', who: ['gm'] },
     { name: 'maps-phone', route: 'maps', path: '/maps', who: ['gm'], view: PHONE },
     { name: 'map-new', route: 'newMap', path: '/maps/new', who: ['gm'] },
+    { name: 'rules', route: 'rules', path: '/rules', who: ['player', 'visitor'] },
+    { name: 'rules-phone', route: 'rules', path: '/rules', who: ['player', 'visitor'], view: PHONE },
+    ...books.flatMap(({ gameSet, to }) => [
+      { name: `rules-chapter-${gameSet}`, route: 'rules', path: `/rules/${gameSet}/${to}`, who: ['visitor'] },
+      { name: `rules-chapter-phone-${gameSet}`, route: 'rules', path: `/rules/${gameSet}/${to}`, who: ['visitor'], view: PHONE },
+    ]),
     { name: 'games', route: 'games', path: '/games', who: BOTH },
     { name: 'friends', route: 'friends', path: '/friends', who: BOTH },
     { name: 'friends-phone', route: 'friends', path: '/friends', who: ['gm'], view: PHONE },

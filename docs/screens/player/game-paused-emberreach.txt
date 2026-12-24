@@ -9,11 +9,15 @@
       - /url: /characters
     - link "Adventures":
       - /url: /adventures
+    - link "Maps":
+      - /url: /maps
+    - link "Rulebook":
+      - /url: /rules
     - link "Friends":
       - /url: /friends
   - heading "Between sessions (Emberreach)" [level=1]
   - link "Game settings":
-    - /url: /games/00000000-0000-4000-8000-000000000017/settings
+    - /url: /games/00000000-0000-4000-8000-000000000020/settings
   - button "Robin Hart"
   - region "Adventure progress":
     - status: Paused until the Game Master resumes.
@@ -71,6 +75,6 @@
     - 'button "Mythic: 0" [disabled]'
   - group "Dread":
     - text: Dread
-    - 'button "White: 0" [disabled]'
-    - 'button "Red: 1" [disabled]'
+    - 'button "White: 1" [disabled]'
+    - 'button "Red: 0" [disabled]'
     - 'button "Blue: 0" [disabled]'

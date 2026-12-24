@@ -9,6 +9,10 @@
       - /url: /characters
     - link "Adventures":
       - /url: /adventures
+    - link "Maps":
+      - /url: /maps
+    - link "Rulebook":
+      - /url: /rules
     - link "Friends New messages":
       - /url: /friends
       - text: Friends
@@ -22,7 +26,7 @@
       - listitem:
         - text: New Game (Emberreach) Emberreach The Game Master's own adventure · 2 people · 1 character · Run by Morgan Vale
         - link "Open":
-          - /url: /games/00000000-0000-4000-8000-000000000008
+          - /url: /games/00000000-0000-4000-8000-000000000011
     - paragraph:
       - text: Running a Game? Make it public and list it from its own page to see it here. Your own Games are on
       - link "Home":

@@ -2,47 +2,61 @@
   - link "Emberreach home":
     - /url: /
     - text: Emberreach
+  - button "Turn on the sound"
   - button "Sign in"
-- region "Carry light into the Reach.":
-  - paragraph: A fantasy tabletop RPG · Rules v0.30
-  - heading "Carry light into the Reach." [level=1]
-  - paragraph: A hundred years ago the Sun Forge cracked. Now embers fall from the sky, and wherever one lands it can grow into a town’s hearth or a monster’s heart. Gather three to five friends, build your Ember-bearers, and bring treasure back from the dark.
+- main:
+  - heading "The islands are adrift. Deal yourself in." [level=1]
+  - paragraph: Emberreach is a fantasy tabletop game of runaway islands, rivers in the sky and cards that decide who moves next. Play it with friends right here.
   - button "Create free account"
-  - button "Sign in"
-  - paragraph: Free while the game is in development. Sign in with your email address.
-  - button "Just want to roll? Try the Test roller without an account"
-  - 'figure "Example Test: 21 against DC 16, Strong success"': Test · Notice DC 16 · Hard 21 d20 17 + Wits 3 + Notice 1 Strong success Beat the DC by 5. You succeed and Stoke 1 Heat. Your chips
-- region "Fast to learn, deep to master":
-  - paragraph: Built for the table
-  - heading "Fast to learn, deep to master" [level=2]
-  - article:
-    - heading "One roll for everything" [level=3]
-    - paragraph: d20 + Attribute + Skill against a fixed DC. New players are rolling dice within fifteen minutes.
-  - article:
-    - heading "Players roll the dice" [level=3]
-    - paragraph: Characters roll to hit and to dodge, so every roll is a player’s moment. A GM who likes to roll can roll for the foes instead, at the same odds.
-  - article:
-    - heading "Fail forward" [level=3]
-    - paragraph: Miss by a hair and you succeed at a cost. The story keeps moving, and “nothing happens” is rare.
-  - article:
-    - heading "Your characters, on every device" [level=3]
-    - paragraph: Sign in and your saved characters follow you from your laptop at home to your phone at the table.
-- region "Everything you need at the table":
-  - paragraph: The companion app
-  - heading "Everything you need at the table" [level=2]
+  - link "Read the rulebook":
+    - /url: /rules
+  - text: Scroll to fall in
+  - button "Play with sound"
+  - heading "Nothing holds still" [level=2]
+  - paragraph: Islands drift. The small ones hurry. Your map was right on Tuesday.
+  - heading "The rivers left the ground" [level=2]
+  - paragraph: Currents run through the air, and a brave enough captain can sail them.
+  - heading "You carry an Ember" [level=2]
+  - paragraph: A rare soul with one strange power. No two are ever the same.
+  - heading "Hold on to your hat." [level=2]
+  - heading "One roll decides it" [level=2]
+  - paragraph: A twenty-sided die, plus what you’re good at, against a number. Miss by a little and you still get what you want. It just costs you.
+  - heading "The cards say when" [level=2]
+  - paragraph: Your card is your turn. Hold the same face card as a friend and you strike together.
+  - heading "Put chips on it" [level=2]
+  - paragraph: Win chips, keep them, then bet them on the blow that matters.
+  - heading "It could swallow thirty ships." [level=2]
+  - paragraph: Most of this world isn’t on any map. That’s the reason to go.
+  - heading "If you play" [level=2]
   - list:
-    - listitem: Test roller. Plunders and Perils, every DC, and the degree of result spelled out.
-    - listitem: Your chips. Stoke your own chips, Flare them and bet them on a roll.
-    - listitem: Saved characters. Your sheets, kept safe in your account.
-    - listitem: Character sheets. Guided character creation is coming soon.
-  - heading "Ready to light the first ember?" [level=3]
+    - listitem: A character in minutes. Take one of nine ready-made, or be walked through making your own.
+    - listitem: No homework. The sheet does the sums and keeps count of what you spend.
+    - listitem: Friends are close. See who’s online, chat, and join their Game for free.
+    - listitem: The rules are open. Read or search the whole rulebook, no account needed.
+  - heading "If you run it" [level=2]
+  - list:
+    - listitem: An adventure ready tonight. Maps, foes and the words to read aloud.
+    - listitem: Worlds of your own. Build a Mythos, set Sagas in it, and write their adventures.
+    - listitem: The bookkeeping, done. Turns, wounds and chips keep track of themselves.
+  - figure "This is the table A real screen from the app. Everyone sees the same thing within a second, on a computer or a phone.":
+    - 'img "A fight in the app: turn order as playing cards, a hex map, and what you can do to a foe"'
+    - heading "This is the table" [level=2]
+    - paragraph: A real screen from the app. Everyone sees the same thing within a second, on a computer or a phone.
+  - heading "That chair is yours." [level=2]
+  - paragraph: Free while the game is being made, and players never pay to join a friend’s Game.
   - button "Create free account"
-  - button "I already have an account"
-- paragraph: Secure sign-in by Amazon Cognito. Your password never reaches Emberreach servers.
-- contentinfo:
   - text: Emberreach (working title) · Rules v0.30
+  - button "Test roller, no account needed"
+  - link "Rulebook":
+    - /url: /rules
+  - link "Characters without an account":
+    - /url: /characters
   - link "GitHub":
     - /url: https://github.com/morris-heap/virtual-table-top-ember-reach
-- paragraph:
-  - link "Create or open local characters without signing in":
-    - /url: /characters
+  - text: "Sea recordings:"
+  - link "Luftrum":
+    - /url: https://freesound.org/people/Luftrum/sounds/48412/
+  - text: (
+  - link "CC BY 4.0, edited":
+    - /url: https://creativecommons.org/licenses/by/4.0/
+  - text: ), Falcet, gluckose

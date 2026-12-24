@@ -9,13 +9,17 @@
       - /url: /characters
     - link "Adventures":
       - /url: /adventures
+    - link "Maps":
+      - /url: /maps
+    - link "Rulebook":
+      - /url: /rules
     - link "Friends New messages":
       - /url: /friends
       - text: Friends
       - img "New messages"
   - heading "All done (Emberreach)" [level=1]
   - link "Game settings":
-    - /url: /games/00000000-0000-4000-8000-000000000018/settings
+    - /url: /games/00000000-0000-4000-8000-000000000021/settings
   - button "Morgan Vale"
   - region "Adventure progress":
     - status: The first adventure is finished.
@@ -29,8 +33,8 @@
   - region "Stage":
     - combobox "On the stage":
       - option "Nothing" [selected]
-      - 'option "Map: Foes on every side"'
       - 'option "Map: The first map"'
+      - 'option "Map: Foes on every side"'
     - 'img "The Emberreach logo: a flame inside a six-sided frame"'
     - button "Others"
     - button "Players' view"
@@ -64,7 +68,7 @@
             - paragraph: The adventure started
             - time: Jan 15, 6:00 PM
           - listitem:
-            - paragraph: "Session 1 started. The GM draws: 1 white. Bram Ashguard drew 1 white, 1 red, 1 blue"
+            - paragraph: "Session 1 started. The GM draws: 1 white. Bram Ashguard drew 2 white, 1 blue"
             - time: Jan 15, 6:00 PM
           - listitem:
             - paragraph: The adventure ended

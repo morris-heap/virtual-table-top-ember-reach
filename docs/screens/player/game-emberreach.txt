@@ -9,11 +9,15 @@
       - /url: /characters
     - link "Adventures":
       - /url: /adventures
+    - link "Maps":
+      - /url: /maps
+    - link "Rulebook":
+      - /url: /rules
     - link "Friends":
       - /url: /friends
   - heading "New Game (Emberreach)" [level=1]
   - link "Game settings":
-    - /url: /games/00000000-0000-4000-8000-000000000008/settings
+    - /url: /games/00000000-0000-4000-8000-000000000011/settings
   - button "Robin Hart"
   - region "Adventure progress":
     - status: Waiting for the Game Master to start the adventure.
@@ -52,9 +56,9 @@
         - /placeholder: Message the table
       - button "Send" [disabled]
   - group "Your chips":
-    - text: Chips 3 / 6 · 6 Heat
-    - 'button "White: 1" [disabled]'
-    - 'button "Red: 1" [disabled]'
+    - text: Chips 3 / 6 · 5 Heat
+    - 'button "White: 2" [disabled]'
+    - 'button "Red: 0" [disabled]'
     - 'button "Blue: 1" [disabled]'
     - 'button "Mythic: 0" [disabled]'
   - group "Dread":

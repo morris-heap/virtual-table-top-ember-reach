@@ -9,11 +9,15 @@
       - /url: /characters
     - link "Adventures":
       - /url: /adventures
+    - link "Maps":
+      - /url: /maps
+    - link "Rulebook":
+      - /url: /rules
     - link "Friends":
       - /url: /friends
   - heading "One is out of the fight (Emberreach)" [level=1]
   - link "Game settings":
-    - /url: /games/00000000-0000-4000-8000-000000000015/settings
+    - /url: /games/00000000-0000-4000-8000-000000000018/settings
   - button "Robin Hart"
   - group "Turn":
     - text: Your move Round 1
@@ -75,7 +79,7 @@
             - paragraph: The adventure started
             - time: Jan 15, 6:00 PM
           - listitem:
-            - paragraph: "Session 1 started. The GM draws: 1 white. Bram Ashguard drew 3 white"
+            - paragraph: "Session 1 started. The GM draws: 1 red. Bram Ashguard drew 1 white, 1 red, 1 blue"
             - time: Jan 15, 6:00 PM
           - listitem:
             - paragraph: A fight starts
@@ -91,15 +95,15 @@
       - button "Send" [disabled]
   - group "Your sleeve": Empty
   - group "Your chips":
-    - text: Chips 3 / 6 · 3 Heat
-    - 'button "White: 3"'
-    - 'button "Red: 0"'
-    - 'button "Blue: 0"'
+    - text: Chips 3 / 6 · 6 Heat
+    - 'button "White: 1"'
+    - 'button "Red: 1"'
+    - 'button "Blue: 1"'
     - 'button "Mythic: 0"'
   - group "Dread":
     - text: Dread
-    - 'button "White: 1" [disabled]'
-    - 'button "Red: 0" [disabled]'
+    - 'button "White: 0" [disabled]'
+    - 'button "Red: 1" [disabled]'
     - 'button "Blue: 0" [disabled]'
   - group "Your hand":
     - button "Draw your cards"

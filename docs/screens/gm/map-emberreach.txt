@@ -9,6 +9,10 @@
       - /url: /characters
     - link "Adventures":
       - /url: /adventures
+    - link "Maps":
+      - /url: /maps
+    - link "Rulebook":
+      - /url: /rules
     - link "Friends New messages":
       - /url: /friends
       - text: Friends
@@ -198,17 +202,24 @@
         - button "Start Portal · Start"
       - treeitem "Exit Portal · Exit":
         - button "Exit Portal · Exit"
+      - treeitem "Foe Entity · Foe":
+        - button "Foe Entity · Foe"
   - region "Map":
     - img "Hex map, 30 by 30"
     - group "Zoom":
       - button "Zoom in": +
       - button "Zoom out": −
       - button "Fit"
-    - paragraph: 53 of 500 objects · 12 KB of 350 KB
+    - paragraph: 54 of 500 objects · 12 KB of 350 KB
   - complementary "Properties":
     - heading "The map" [level=2]
     - text: Name
     - textbox "Name": The first map
+    - text: Mythos
+    - combobox "Mythos Your maps are grouped by the Mythos they belong to. You can change it any time.":
+      - option "None"
+      - option "The first world" [selected]
+    - text: Your maps are grouped by the Mythos they belong to. You can change it any time.
     - paragraph: "Game: Emberreach. A map keeps the game it was made for."
     - paragraph: Small · 30×30 hexes. 1 hex = 1 zone. Difficult costs 2 zones to enter.
     - paragraph: Select an object in the layers, or tap the map with Select, to edit it.

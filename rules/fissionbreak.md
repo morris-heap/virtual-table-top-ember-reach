@@ -210,7 +210,7 @@ What a Fissionbreak Map is made of. Movement is in §5, cover and sight in §6.
 | Pylon | `impassable` |
 | Control marker, Salvage marker | None. A Scenario says what they do (§9) |
 
-**Units:** a **Frame** (§8) and a **Vehicle**. Vehicles have no numbers yet (open question 8).
+**Units:** a **Frame** (§8) and a **Vehicle** *(numbers to be written: open question 8)*.
 
 ## Open questions
 
