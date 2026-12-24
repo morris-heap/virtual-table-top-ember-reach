@@ -12,10 +12,11 @@ const face = readFileSync(new URL('./face.webp', import.meta.url))
 const load = path => import(pathToFileURL(join(root, path)).href)
 const data = path => JSON.parse(readFileSync(join(root, 'data', path), 'utf8'))
 
-async function send(who, method, path, body) {
+/** `draw`, from 0 up to 1, is the first number the API draws for it (steady.mjs). */
+async function send(who, method, path, body, draw) {
   const res = await fetch(api + path, {
     method, body: body === undefined ? undefined : JSON.stringify(body),
-    headers: { Authorization: `Bearer ${tokenFor(PEOPLE[who])}`, ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
+    headers: { Authorization: `Bearer ${tokenFor(PEOPLE[who])}`, ...(body === undefined ? {} : { 'Content-Type': 'application/json' }), ...(draw === undefined ? {} : { 'x-next-draw': String(draw) }) },
   })
   const text = await res.text()
   if (!res.ok) throw new Error(`${method} ${path} as ${who}: ${res.status} ${text}`)
@@ -112,6 +113,24 @@ const builtIns = data('gamesets/built-ins.json').adventures
 const defaultSet = data('map.json').defaultGameSet
 const { mapsPerUser } = data('map.json').limits
 
+/** A fight on the map with foes on every side, at the turn of the player's character. */
+async function ontoTheirTurn(out, id, name) {
+  await out.newGame(id, name, false)
+  const live = `/games/${id}/live`
+  let now = await begin(live, 'arrival')
+  const change = async (who, body, draw) => (now = await send(who, 'POST', live, { rev: now.rev, ...body }, draw))
+  await change('gm', { stage: { sceneId: 'arrival', mapId: out.aimMap } })
+  await change('gm', { show: { pieces: now.pieces.filter(p => p.shown === false && !p.concealed).map(p => p.id), shown: true } })
+  await change('gm', { fight: { do: 'start', foes: [], tokens: now.fightSetup.tokens.map(t => t.id), setup: {} } })
+  // Cards are played until it is the turn of the player's character.
+  for (let n = 0; n < 40 && (now.fight.active !== characters.player[0] || now.fight.can.begin.length); n++) {
+    const { can } = now.fight
+    await change('gm', { fight: can.draw.length ? { do: 'draw', hand: can.draw[0] } : can.begin.length ? { do: 'begin', entity: can.begin[0] }
+      : now.fight.active ? { do: 'endTurn' } : can.finish ? { do: 'finish' } : can.play.length ? { do: 'play', hand: can.play[0].hand, card: can.play[0].card } : { do: 'endRound' } })
+  }
+  return { change, table: now }
+}
+
 const sets = []
 for (const [index, set] of gameSets().entries()) {
   const out = { id: set.id }
@@ -140,21 +159,7 @@ for (const [index, set] of gameSets().entries()) {
       const objects = [...map.objects.filter(o => o.id !== 'screens-foe'), ...hexes.map((h, i) => ({ id: `screens-foe-${i}`, kind: 'entity', type: type.id, name: '', at: [h, 1], ref: { [type.ref.field]: foe.id } }))]
       await make(out, 'aimMap', id => send('gm', 'PUT', `/maps/${id}`, { ...map, name: 'Foes on every side', objects }))
       if (!out.aimMap || !out.adventure) return
-      await make(out, 'aiming', async id => {
-        await out.newGame(id, 'Picking who to attack', false)
-        const live = `/games/${id}/live`
-        let now = await begin(live, 'arrival')
-        const change = async (who, body) => { now = await send(who, 'POST', live, { rev: now.rev, ...body }) }
-        await change('gm', { stage: { sceneId: 'arrival', mapId: out.aimMap } })
-        await change('gm', { show: { pieces: now.pieces.filter(p => p.shown === false && !p.concealed).map(p => p.id), shown: true } })
-        await change('gm', { fight: { do: 'start', foes: [], tokens: now.fightSetup.tokens.map(t => t.id), setup: {} } })
-        // Cards are played until it is the turn of the player's character.
-        for (let n = 0; n < 40 && now.fight.active !== characters.player[0]; n++) {
-          const { can } = now.fight
-          await change('gm', { fight: can.draw.length ? { do: 'draw', hand: can.draw[0] } : can.begin.length ? { do: 'begin', entity: can.begin[0] }
-            : now.fight.active ? { do: 'endTurn' } : can.finish ? { do: 'finish' } : can.play.length ? { do: 'play', hand: can.play[0].hand, card: can.play[0].card } : { do: 'endRound' } })
-        }
-      })
+      await make(out, 'aiming', id => ontoTheirTurn(out, id, 'Picking who to attack'))
     })
   }
   if (!shipped[set.id]?.adventure) continue
@@ -416,6 +421,45 @@ for (const [index, set] of gameSets().entries()) {
       await change({ fight: { do: 'start', foes: [], tokens: now.pieces.filter(p => p.id.startsWith('a:')).slice(-1).map(p => p.id), setup: {} } })
     } catch { /* the picture of that version shows how it looked without */ }
   }))
+  // And every way a check can come out (VTTER-333), in a Game where players see the number to meet and one where they don't.
+  // An API from before that has no such setting, and shows them without.
+  const { check: roller, table: called } = shipped[set.id].roller ?? {}
+  if (rules && called && set.id === defaultSet) last.push(async () => {
+    const [setting, { targets } = {}] = Object.entries(shipped[set.id].character?.gameSettings ?? {}).find(([, s]) => s.targets) ?? []
+    for (const [field, name, settings] of [['results', 'How it came out'], ['targets', 'With the number to meet', setting && { [setting]: targets[0] }]]) await make(out, field, async id => {
+      await game(id, name, false, settings).catch(() => game(id, name, false))
+      const live = `/games/${id}/live`
+      await begin(live, 'arrival')
+      const post = async (who, body, draw) => send(who, 'POST', live, { rev: (await send(who, 'GET', live)).rev, ...body }, draw)
+      const characterId = characters.player[0]
+      const { attribute, skill } = rules.default
+      const roll = async (dc, face, more) => {
+        const { rev } = await post('gm', { check: { do: 'call', call: { label: 'Notice what is wrong', attribute, skill, dc, kind: 'single', characterIds: [characterId], ups: 0, downs: 0, ...more } } })
+        await post('player', { check: { do: 'roll', n: rev, characterId } }, (face - 0.5) / roller.die)
+        return (await send('gm', 'GET', live)).calls.called.at(-1).seats[0].result.total
+      }
+      const middle = Math.ceil(roller.die / 2)
+      // Far out of reach, which also tells what this character adds.
+      const total = await roll(40, middle)
+      for (const d of roller.degrees) {
+        if (d.natural) await roll(total, d.natural)
+        else if (d.beatBy !== undefined) await roll(total - d.beatBy, middle)
+        else if (d.missBy !== undefined) await roll(total + d.missBy, middle)
+      }
+      try { await roll(total, middle, { secret: true }) } catch { /* the picture of that version shows how it looked without */ }
+      await post('gm', { check: { do: 'call', call: { label: 'Read the keeper', attribute, skill, dc: total, kind: 'single', characterIds: [characterId], ups: 0, downs: 0 } } })
+    })
+  })
+  // And an attack made in a fight (VTTER-333): one roll that hits and, in a Game of its own, one that misses.
+  const strike = data('gamesets/fights.json').gameSets[set.id]?.combat.practice?.action
+  if (strike && set.id === defaultSet) last.push(async () => {
+    if (!out.aimMap) return
+    for (const [field, name, draw] of [['hit', 'An attack that hits', 0.72], ['miss', 'An attack that misses', 0.02]]) await make(out, field, async id => {
+      const { change, table } = await ontoTheirTurn(out, id, name)
+      const attack = table.fight.can.actions.find(a => a.action === strike && a.entity === characters.player[0] && a.targets?.length)
+      if (attack) await change('player', { fight: { do: 'act', entity: attack.entity, action: attack.action, target: attack.targets[0] } }, draw)
+    })
+  })
 }
 for (const who of ['gm', 'player']) await send(who, 'PUT', '/presence')
 for (const step of last) await step()

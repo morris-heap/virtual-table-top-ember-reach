@@ -52,7 +52,7 @@ const STEP_KEYS: Record<(typeof ACTIONS)[number], string[]> = {
   remove: ['condition', 'feature', 'property', 'row'],
   move: ['distance', 'toward', 'away'],
   ask: ['who', 'as', 'options', 'offer', 'from', 'count', 'filter', 'min', 'max'],
-  note: ['text'],
+  note: ['text', 'degree', 'margin', 'against'],
 }
 const CHECK_KEYS = ['type', 'dice', 'faces', 'add', 'against', 'bands', 'again', 'keep', 'count', 'zero', 'traits', 'resolution']
 /** The app's own events: `changed:x` when a Property or condition x changes, `rolled:x` before a roll of x is used. */
@@ -505,7 +505,14 @@ export function checkRule(rule: unknown, outside: Outside = {}): Checked {
           }
           break
         // Text for whoever runs the table to apply by hand. `{formula}` in it shows a value; it changes nothing.
+        // With a `degree` it is how the last check came out, and the text may be left out (VTTER-333).
         case 'note':
+          for (const key of ['degree', 'margin', 'against']) {
+            if (step[key] === undefined) continue
+            formula(`${here}.${key}`, step[key])
+            if (step.degree === undefined) say(here, `"${key}" is for a note with a "degree"`)
+          }
+          if (step.text === undefined && step.degree !== undefined) break
           if (typeof step.text !== 'string' || !step.text.trim() || step.text.length > MAX_NOTE_TEXT) {
             say(here, `needs "text", of at most ${MAX_NOTE_TEXT} characters`)
             break

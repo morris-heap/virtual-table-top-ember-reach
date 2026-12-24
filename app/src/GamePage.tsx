@@ -601,7 +601,7 @@ export function GameSettings({ game, myPlayerId, fighting = false, onChange, onG
           </form>
 
           <GameSettingFields
-            gameSet={game.gameSet} values={settingValues(game, game.gameSet)} disabled={busy || fighting}
+            gameSet={game.gameSet} values={settingValues(game, game.gameSet)} disabled={busy}
             note={fighting ? 'A fight is under way. You can change this once it ends.' : undefined}
             onChange={settings => void save({ settings })}
           />

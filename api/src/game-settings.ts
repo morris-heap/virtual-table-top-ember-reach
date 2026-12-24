@@ -14,6 +14,10 @@ export interface GameSetting {
   options: { id: string; label: string }[]
   /** By option, the numbers of the sheet (its `derived` formulas, by name) each character shows while it is picked. */
   shows: Record<string, { label: string; value: string }[]>
+  /** It may change while a fight is under way. */
+  anyTime?: true
+  /** The options that show players the number a roll has to meet (VTTER-333). */
+  targets: string[]
 }
 
 /** Reads a GameSet's `gameSettings`. Throws on anything shared code couldn't handle. A GameSet needn't have any. */
@@ -28,7 +32,7 @@ export function readSettingsDefinition(raw: unknown): GameSetting[] {
     }
     if (!/^[a-zA-Z][a-zA-Z0-9]*$/.test(id)) throw new Error(`${at}: bad id`)
     if (!isObject(s)) throw new Error(`${at} must be an object`)
-    for (const key of Object.keys(s)) if (!['label', 'help', 'default', 'options', 'shows'].includes(key)) throw new Error(`${at}: unknown key "${key}"`)
+    for (const key of Object.keys(s)) if (!['label', 'help', 'default', 'options', 'shows', 'anyTime', 'targets'].includes(key)) throw new Error(`${at}: unknown key "${key}"`)
     if (!isObject(s.options) || !Object.keys(s.options).length) throw new Error(`${at}: needs options`)
     const options = Object.entries(s.options).map(([option, label]) => ({ id: option, label: text(label, `options.${option}`) }))
     const has = (option: unknown) => options.some(o => o.id === option)
@@ -42,7 +46,10 @@ export function readSettingsDefinition(raw: unknown): GameSetting[] {
         return { label: text(row.label, `shows.${option} label`), value: text(row.value, `shows.${option} value`) }
       })]
     }))
-    return { id, label: text(s.label, 'label'), ...(s.help === undefined ? {} : { help: text(s.help, 'help') }), default: s.default as string, options, shows }
+    if (s.anyTime !== undefined && s.anyTime !== true) throw new Error(`${at}: anyTime is true or left out`)
+    const targets = s.targets ?? []
+    if (!Array.isArray(targets) || !targets.every(has)) throw new Error(`${at}: targets lists some of its options`)
+    return { ...(s.anyTime ? { anyTime: true as const } : {}), targets, id, label: text(s.label, 'label'), ...(s.help === undefined ? {} : { help: text(s.help, 'help') }), default: s.default as string, options, shows }
   })
 }
 
@@ -73,6 +80,10 @@ export function settingValues(game: Chosen, gameSet?: string): Record<string, st
     return [s.id, s.options.some(o => o.id === picked) ? picked as string : s.default]
   }))
 }
+
+/** Whether these settings let players see the number a roll has to meet. Off in a GameSet that has no such setting. */
+export const showsTargets = (values: Record<string, string>, gameSet?: string): boolean =>
+  gameSettingsOf(gameSet).some(s => s.targets.includes(values[s.id]))
 
 /**
  * The settings to store for a save. Only what the GameSet lists is taken. What the request leaves out stays as it is in

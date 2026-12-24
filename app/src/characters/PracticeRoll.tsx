@@ -8,6 +8,7 @@ import { loadFightRules, type FightRules } from '../engine/gameset/fight.ts'
 import { practiceLine, practise, type PracticeRoll as Roll } from '../engine/gameset/practice.ts'
 import type { Answer } from '../engine/gameset/types.ts'
 import type { CharacterSheet } from '../engine/sheet.ts'
+import RollCardBody from '../RollCardBody.tsx'
 
 const FILES = (fights as unknown as { gameSets: Record<string, { combat: unknown; version: unknown }> }).gameSets
 const loaded = new Map<string, FightRules>()
@@ -89,12 +90,7 @@ function Panel({ sheet, gameSet, row, name, close, rules, rng }: Props & { rules
             </div>
           </>
         )}
-        {out && 'result' in out && (
-          <>
-            {out.result.map((r, i) => <p key={i}><b>{r}</b></p>)}
-            <p className="cs-muted">Dice: {out.rolls.join('; ')}</p>
-          </>
-        )}
+        {out && 'cards' in out && out.cards.map((c, i) => <div key={i} className="roll-card-body"><RollCardBody roll={c} /></div>)}
       </div>
     </section>
   )

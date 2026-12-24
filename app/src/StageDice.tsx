@@ -6,6 +6,8 @@
 // and flung. The API is asked what they show at the moment they leave the hand, and they land on that.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { FightView, LiveView } from './api/types.ts'
+import RollCardBody from './RollCardBody.tsx'
+import type { RollCardView } from './engine/rollCard.ts'
 import DieIcon from './dice/DieIcon.tsx'
 import type { StageScene } from './dice/stageScene.ts'
 import { loadStyles } from './dice/styles.ts'
@@ -234,7 +236,7 @@ export default function StageDice({ fight, throws, motion, hand, looks: always, 
       )}
       {shown?.landed && (
         <div className="stage-roll" role="group" aria-label="Dice rolled">
-          <Results rolls={shown.rolls} looks={looks} />
+          <Shown rolls={shown.rolls} looks={looks} fight={fight} throws={throws} />
           <div className="stage-roll-actions">
             {kept && <button type="button" className="chip" disabled={busy} onClick={() => onShare(secret)}>Show the table</button>}
             <button type="button" className="chip" aria-label="Clear the dice" onClick={() => (flying.current ? setShown(null) : put())}>×</button>
@@ -251,6 +253,31 @@ const lookStyle = (look: { body: string; number: string }): DiceStyle => ({ body
 function styleIn(looks: Looks): (d: StageDie) => DiceStyle {
   const styles = loadStyles()
   return d => (looks?.[d.look ?? ''] ? lookStyle(looks[d.look!]) : styleFor(styles, d.kind))
+}
+
+/** The rolls that landed, each as its card (VTTER-333). One with no card yet, such as dice thrown by hand while the rest of the roll waits, is its faces. */
+function Shown({ rolls, looks, fight, throws }: { rolls: Roll[]; looks: Looks; fight: FightView | null | undefined; throws?: Throws }) {
+  const carded = new Set<Roll>()
+  const cards: { key: string; card: RollCardView }[] = []
+  for (const c of fight?.cards ?? []) {
+    const mine = rolls.filter(r => !r.free && c.rolls.includes(r.n))
+    if (!mine.length) continue
+    mine.forEach(r => carded.add(r))
+    cards.push({ key: `f${c.rolls[0]}`, card: c })
+  }
+  for (const t of throws ?? []) {
+    const mine = rolls.filter(r => r.free && r.n === -t.n)
+    if (!t.card || !mine.length) continue
+    mine.forEach(r => carded.add(r))
+    cards.push({ key: `t${t.n}`, card: t.card })
+  }
+  const rest = rolls.filter(r => !carded.has(r))
+  return (
+    <div className="roll-card-body">
+      {cards.map(c => <div key={c.key} className="roll-card-body"><RollCardBody roll={c.card} /></div>)}
+      {rest.length > 0 && <Results rolls={rest} looks={looks} />}
+    </div>
+  )
 }
 
 /** Every die's face, and each roll's total, by who rolled. */

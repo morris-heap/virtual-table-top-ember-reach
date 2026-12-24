@@ -68,7 +68,7 @@ export function endScene(state: LiveState, ctx: SceneContext): Ended {
   if (sceneId === null || sceneEnded(state)) return { state, events: [], gmEvents: [] }
   const { gameSet } = ctx
   let next = state
-  const events: string[] = []
+  const events: StoryOutcome['events'] = []
   if (state.fight) {
     const out = runFightChange({ do: 'end' }, { gameSet, settings: {}, gm: true, owner: ctx.owner, seats: [], state, cast: null, rng: ctx.rng })
     next = out.state

@@ -5,7 +5,7 @@
 import fights from '../../data/gamesets/fights.json'
 import type { Field } from '../../app/src/engine/reach.ts'
 import {
-  applyFight, buildFight, enterFight, type Fight, type FightAlly, FightError, type FightFoe, fightLive, type FightRequest, type FightRules, fightTakesLive, fightView,
+  applyFight, buildFight, enterFight, type Fight, type FightAlly, FightError, type FightFoe, fightLive, fightNews, openTargets, type FightRequest, type FightRules, fightTakesLive, fightView,
   loadFightRules, type LiveShapes, mayMove, moveFighter, removeFoes, type Viewer,
 } from '../../app/src/engine/gameset/fight.ts'
 import { RuleError } from '../../app/src/engine/gameset/run.ts'
@@ -13,13 +13,14 @@ import { hexCount, type Grid } from '../../app/src/engine/hex.ts'
 import { enemyFromLibrary, libraryOf } from '../../app/src/engine/library.ts'
 import type { Enemy, Scene } from './adventure.ts'
 import { type CastFighter, joinTokens, tokensFor } from './fight-tokens.ts'
-import { gameSettingsOf } from './game-settings.ts'
+import { gameSettingsOf, showsTargets } from './game-settings.ts'
 import { liveDefinition, type LiveValue } from './live-props.ts'
 import { outMark, type Piece, pieceRulesOf, settled, withFlag } from './live-pieces.ts'
 import type { PieceRules } from '../../app/src/engine/pieceRules.ts'
 import { maximaOf, type CharacterLive, type LiveState } from './live.ts'
 import { fail, obj, type CharacterSheet } from './sheet.ts'
 import type { Ally } from './story.ts'
+import type { RollCard } from './table-log.ts'
 import { addCounts, bagLeft, emptyPot, potHolds, tokensDefinition, type Counts, type Once, type Pot } from './tokens.ts'
 
 export { FightError, RuleError }
@@ -250,16 +251,24 @@ export function fightFollowsTable(state: LiveState, gameSet: string, characterId
   return { ...state, fight: fightTakesLive(rules, state.fight, { characters, table: tableNow(state, gameSet) }, liveShapes(gameSet)) }
 }
 
-/** The lines the table log gets from a fight change: what any player may read, new since `before`. */
-function newLines(rules: FightRules, before: Fight | undefined, after: Fight | undefined): string[] {
-  if (!after) return []
-  const reader: Viewer = { id: '', gm: false }
-  const seen = before ? Math.max(-1, ...fightView(rules, before, reader).log.map(l => l.n)) : -1
-  const lines = fightView(rules, after, reader).log.filter(l => l.n > seen).map(l => l.text)
-  if (!lines.length) return []
-  // One entry per change, within what the log holds.
-  const text = lines.join(' · ')
-  return [text.length > 900 ? `${text.slice(0, 897)}...` : text]
+/** What a fight change adds to the table log: what any player may read, and what is for the GM's alone. */
+interface FightNews { events: (string | RollCard)[]; gmEvents: RollCard[] }
+
+/** The most cards one change logs. A bigger one, such as a blast that everyone dodges, still shows whole on the stage. */
+const MAX_CARDS = 12
+
+/** One entry for each roll, and one for each run of lines between them, within what the log holds. */
+function newsOf(rules: FightRules, before: Fight | undefined, after: Fight, shared?: number[]): FightNews {
+  const { lines, forGm } = fightNews(rules, before, after, shared)
+  const events: (string | RollCard)[] = []
+  let cards = 0
+  for (const line of lines) {
+    const last = events.at(-1)
+    if (typeof line !== 'string') { if (cards++ < MAX_CARDS) events.push(line) }
+    else if (typeof last === 'string') events[events.length - 1] = `${last} · ${line}`
+    else events.push(line)
+  }
+  return { events: events.map(e => (typeof e === 'string' && e.length > 900 ? `${e.slice(0, 897)}...` : e)), gmEvents: forGm.slice(0, MAX_CARDS) }
 }
 
 /** A foe's stat block: the adventure's own, or else the GameSet's ready-made one of that id (VTTER-156). */
@@ -291,7 +300,7 @@ export function runFightChange(body: FightBody, ctx: {
   /** Who fights beside the characters, given what the last fight left of them (VTTER-232). */
   allies?: (state: LiveState) => FightAlly[]
   rng: () => number
-}): { state: LiveState; events: string[]; what: string } {
+}): { state: LiveState; what: string } & FightNews {
   const rules = fightRulesOf(ctx.gameSet)
   if (!rules) throw new FightError(400, 'This game has no fights')
   const viewer: Viewer = { id: ctx.owner, gm: ctx.gm }
@@ -333,7 +342,8 @@ export function runFightChange(body: FightBody, ctx: {
       fight.tokens = { [ctx.on.mapId]: joins }
       fight.picked = [ctx.on.mapId]
     }
-    return { state: { ...state, fight }, events: ['A fight starts', ...newLines(rules, undefined, fight)], what: 'A fight started' }
+    const news = newsOf(rules, undefined, fight)
+    return { state: { ...state, fight }, ...news, events: ['A fight starts', ...news.events], what: 'A fight started' }
   }
   if (body.do === 'enter' && !ctx.gm) throw new FightError(403, 'Only the Game Master brings foes into a fight')
   if (!current) throw new FightError(400, 'There is no fight')
@@ -341,11 +351,17 @@ export function runFightChange(body: FightBody, ctx: {
     if (!ctx.gm) throw new FightError(403, 'Only the Game Master ends a fight')
     const settled = afterFight(mirror(rules, current, ctx.state, ctx.gameSet))
     const { fight: _ended, ...rest } = settled
-    return { state: rest, events: ['The fight ended'], what: 'The fight ended' }
+    return { state: rest, events: ['The fight ended'], gmEvents: [], what: 'The fight ended' }
   }
   if (body.do === 'enter') return bringIn(rules, current, body.tokens, ctx)
   const next = applyFight(rules, current, body, viewer, ctx.rng, fieldFor(current, ctx.state, ctx.gm, ctx.on ?? null))
-  return { state: mirror(rules, next, ctx.state, ctx.gameSet), events: newLines(rules, current, next), what: 'The fight moved on' }
+  return movedOn(rules, current, next, ctx, body.do === 'share' ? body.rolls : undefined)
+}
+
+/** The fight after a request. With the Game's setting on, everyone may read the numbers its rolls had to meet, and never an earlier roll's. */
+function movedOn(rules: FightRules, before: Fight, after: Fight, ctx: { gameSet: string; settings: Record<string, string>; state: LiveState }, shared?: number[]): ReturnType<typeof runFightChange> {
+  const next = !shared && showsTargets(ctx.settings, ctx.gameSet) ? openTargets(before, after) : after
+  return { state: mirror(rules, next, ctx.state, ctx.gameSet), ...newsOf(rules, before, next, shared), what: 'The fight moved on' }
 }
 
 /** Foes on the stage map join the fight under way, each as its own token (VTTER-305). */
@@ -374,7 +390,7 @@ function bringIn(
     picked: [...new Set([...fight.picked ?? [], mapId])],
   }
   const who = ids.map(id => next.names[id]).join(', ')
-  return { state: { ...ctx.state, fight: next }, events: [`${who} ${ids.length > 1 ? 'join' : 'joins'} the fight`], what: 'The fight moved on' }
+  return { state: { ...ctx.state, fight: next }, events: [`${who} ${ids.length > 1 ? 'join' : 'joins'} the fight`], gmEvents: [], what: 'The fight moved on' }
 }
 
 /** The foes on the stage map that aren't in the fight under way, for the GM to bring in (VTTER-305). None with no fight. */
@@ -459,13 +475,13 @@ function fighterOf(fight: Fight | undefined, mapId: string, token: string): stri
  * A player's token moved on the map (VTTER-307): in a fight, that takes the action the GameSet's `turns` name for it. Gives the
  * state with it taken, or null when a move costs nothing. Throws when the fighter can't, and then the token stays too.
  */
-export function moveInFight(state: LiveState, mapId: string, token: string, ctx: { gameSet: string; owner: string; rng: () => number }): ReturnType<typeof runFightChange> | null {
+export function moveInFight(state: LiveState, mapId: string, token: string, ctx: { gameSet: string; settings: Record<string, string>; owner: string; rng: () => number }): ReturnType<typeof runFightChange> | null {
   const rules = fightRulesOf(ctx.gameSet)
   const id = fighterOf(state.fight, mapId, token)
   if (!rules || !state.fight || id === undefined) return null
   const next = moveFighter(rules, state.fight, id, { id: ctx.owner, gm: false }, ctx.rng)
   if (next === state.fight) return null
-  return { state: mirror(rules, next, state, ctx.gameSet), events: newLines(rules, state.fight, next), what: 'The fight moved on' }
+  return movedOn(rules, state.fight, next, { ...ctx, state })
 }
 
 /** Whether a player's token could move now, as far as a fight goes. */

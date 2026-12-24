@@ -4,6 +4,7 @@
 import shipped from '../../data/gamesets/shipped.json'
 import { MAX_PHYSICAL_DICE } from '../../app/src/engine/dicePool.ts'
 import type { RollView } from '../../app/src/engine/gameset/fight.ts'
+import { cardView, type RollCardView } from '../../app/src/engine/rollCard.ts'
 import { DIE_KINDS, type DieKind } from '../../app/src/engine/polyhedra.ts'
 import { fail, int, obj } from './sheet.ts'
 import type { RollCard } from './table-log.ts'
@@ -76,6 +77,8 @@ export interface FreeThrow {
   label?: string
   /** A check's total, which isn't the sum of its dice. */
   total?: number
+  /** A check's roll as a card, with how it came out (VTTER-333). */
+  card?: RollCard
   /** Thrown by the GM, who alone sees it until they show the table (decision 2026-12-22). */
   secret?: true
 }
@@ -97,12 +100,12 @@ export const throwCard = (t: FreeThrow): RollCard => ({
 })
 
 /** A free throw as a member may see it, in the shape a fight's rolls have. */
-export interface ThrowView { n: number; mine: boolean; rolls: RollView[]; total: number; label?: string; secret?: true }
+export interface ThrowView { n: number; mine: boolean; rolls: RollView[]; total: number; label?: string; secret?: true; card?: RollCardView }
 
 /** The throws this member may see, built field by field: never who by, and never one the GM keeps. */
 export const throwsView = (throws: FreeThrow[], me: string, gm: boolean): ThrowView[] =>
   throws.filter(t => gm || !t.secret).map(t => ({
-    n: t.n, mine: t.by === me, total: t.total ?? sum(t.dice.flatMap(d => d.faces)), ...(t.label === undefined ? {} : { label: t.label }), ...(t.secret ? { secret: true as const } : {}),
+    n: t.n, mine: t.by === me, total: t.total ?? sum(t.dice.flatMap(d => d.faces)), ...(t.label === undefined ? {} : { label: t.label }), ...(t.secret ? { secret: true as const } : {}), ...(t.card ? { card: cardView(t.card, gm) } : {}),
     rolls: t.dice.map(d => ({
       n: t.n, who: t.who, label: t.label ?? '', sides: Number(d.kind.slice(1)), dice: d.faces.map(face => ({ face, wave: 0 })), total: sum(d.faces),
       ...(d.look ? { look: d.look } : {}),

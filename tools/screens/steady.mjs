@@ -2,6 +2,7 @@
 // - sign-in is a stand-in that trusts the token's `sub`. This only ever faces a throwaway database on this machine;
 // - the clock and the random numbers are the same on every run, so two runs of the same code give the same pictures.
 import crypto from 'node:crypto'
+import http from 'node:http'
 import { registerHooks, syncBuiltinESMExports } from 'node:module'
 import { CLOCK } from './people.mjs'
 
@@ -37,7 +38,8 @@ const numbers = seed => () => {
 // This one leaves the player with a card up their sleeve and two in hand, which the screens need.
 const drawn = numbers(20261225)
 const random = numbers(20261222)
-Math.random = drawn
+// A log entry's id is no draw either: a change that logs more, or less, would deal other cards too.
+Math.random = () => (new Error().stack.includes('newMessageId') ? random() : drawn())
 const fill = (a, random) => { const b = new Uint8Array(a.buffer, a.byteOffset, a.byteLength); for (let i = 0; i < b.length; i++) b[i] = Math.floor(random() * 256); return a }
 const uuid = () => {
   const b = fill(new Uint8Array(16), random)
@@ -45,7 +47,14 @@ const uuid = () => {
   b[8] = (b[8] & 63) | 128
   return Buffer.from(b).toString('hex').replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5')
 }
-Object.defineProperty(globalThis.crypto, 'getRandomValues', { value: a => fill(a, drawn) })
+// The next draw, from 0 up to 1, that a request asks for in this header, so a picture can have the roll it is of.
+let next
+const { emit } = http.Server.prototype
+http.Server.prototype.emit = function (event, req, ...rest) {
+  if (event === 'request') next = req.headers['x-next-draw'] === undefined ? undefined : Number(req.headers['x-next-draw'])
+  return emit.call(this, event, req, ...rest)
+}
+Object.defineProperty(globalThis.crypto, 'getRandomValues', { value: a => (a instanceof Uint32Array && a.length === 1 && next !== undefined ? (a[0] = Math.floor(next * 2 ** 32), next = undefined, a) : fill(a, drawn)) })
 Object.defineProperty(globalThis.crypto, 'randomUUID', { value: uuid })
 crypto.randomInt = (min, max) => (max === undefined ? Math.floor(random() * min) : min + Math.floor(random() * (max - min)))
 crypto.randomBytes = n => Buffer.from(fill(new Uint8Array(n), random))

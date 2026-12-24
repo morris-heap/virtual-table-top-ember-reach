@@ -171,6 +171,16 @@ export function screens(ids) {
     add('game-check-phone', 'game', s.checks, `/games/${s.checks}`, BOTH, { view: PHONE })
     add('game-check-phone-chat', 'game', s.checks, `/games/${s.checks}`, BOTH, { view: PHONE, click: ['Chat'] })
     add('game-check-phone-gm', 'game', s.checks, `/games/${s.checks}`, ['gm'], { view: PHONE, click: ['GM', 'Checks'] })
+    // Every way a roll can come out, with the number to meet and without, and an attack in a fight (VTTER-333).
+    for (const field of ['results', 'targets']) {
+      add(`game-roll-${field}`, 'game', s[field], `/games/${s[field]}`, BOTH)
+      add(`game-roll-${field}-phone`, 'game', s[field], `/games/${s[field]}`, BOTH, { view: PHONE })
+      add(`game-roll-${field}-phone-chat`, 'game', s[field], `/games/${s[field]}`, BOTH, { view: PHONE, click: ['Chat'] })
+    }
+    for (const field of ['hit', 'miss']) {
+      add(`game-attack-${field}`, 'game', s[field], `/games/${s[field]}`, BOTH)
+      add(`game-attack-${field}-phone-chat`, 'game', s[field], `/games/${s[field]}`, ['player'], { view: PHONE, click: ['Chat'] })
+    }
     // A rest on offer, attitudes, allies and counters between scenes (VTTER-232).
     add('game-rest', 'game', s.rests, `/games/${s.rests}`, ['player'])
     add('game-rest-table', 'game', s.rests, `/games/${s.rests}`, BOTH, { click: ['Table'] })

@@ -13,6 +13,8 @@ import {
 } from './cards.ts'
 import { declOf, type Engine, gameDecl, GameSetError, loadGameSet, rowOf } from './load.ts'
 import { turnOrder } from './order.ts'
+import { type CardWords, type FightCard, noteText, rollCards } from './rollCards.ts'
+import { cardView as rollCardView, type RollCardView } from '../rollCard.ts'
 import { RuleError, sameDice } from './run.ts'
 import { openSpace } from './space.ts'
 import type { Answer, BattleState, ByHand, Entity, LogEntry, Outcome, Question, Rng, RowValues, ThrownDice, TurnOrder, Value } from './types.ts'
@@ -989,6 +991,49 @@ const gmOnlyRoll = (r: RollEntry, isFoe: (id: string) => boolean) => !r.shared &
 
 /** The most rolls a view holds: enough for everything one request rolls. */
 const VIEW_ROLLS = 40
+/** The most cards a view holds: the table log keeps the rest. */
+const VIEW_CARDS = 10
+
+/** The words a fight's cards are written with. */
+const wordsOf = (def: CombatDef, fight: Fight): CardWords => ({
+  labels: def.labels, name: (id) => fight.names[id] ?? id, label,
+  lineName: (row) => Object.values(fight.attacks ?? {}).flat().find((l) => l.row === row)?.name,
+})
+
+const foeIn = (def: CombatDef, fight: Fight) => (id: string) => fight.state.entities.find((e) => e.id === id)?.table === def.foes.table
+
+/** From now on, everyone may read the numbers to meet in what `after` logged since `before` (VTTER-333). */
+export function openTargets(before: Fight | undefined, after: Fight): Fight {
+  const from = before ? before.logStart + before.state.log.length - after.logStart : 0
+  const log = after.state.log.map((entry, i) => (i >= from && (entry.kind === 'roll' || entry.kind === 'note') ? { ...entry, open: true as const } : entry))
+  return { ...after, state: { ...after.state, log } }
+}
+
+/**
+ * What the table log gets from a change (VTTER-333): lines any player may read, and a card for each roll in place of its own
+ * lines. `forGm` are the cards of rolls that only the GM sees. A roll the GM shows the table becomes a card there then.
+ */
+export function fightNews(rules: FightRules, before: Fight | undefined, after: Fight, shared: number[] = []): { lines: (string | FightCard['card'])[]; forGm: FightCard['card'][] } {
+  const { def } = rules
+  const isFoe = foeIn(def, after)
+  const words = wordsOf(def, after)
+  if (shared.length) {
+    const at = new Set(shared.map((n) => n - after.logStart))
+    return { lines: rollCards(after.state.log, words, (r) => !gmOnlyRoll(r, isFoe)).filter((c) => c.rolls.some((n) => at.has(n))).map((c) => c.card), forGm: [] }
+  }
+  const from = Math.max(0, before ? before.logStart + before.state.log.length - after.logStart : 0)
+  const log = after.state.log.slice(from)
+  const cards = rollCards(log, words, (r) => !gmOnlyRoll(r, isFoe))
+  const inCard = new Set(cards.flatMap((c) => c.from))
+  const told = toldOf(def)
+  const lines = log.flatMap((entry, i): (string | FightCard['card'])[] => {
+    const card = cards.find((c) => c.rolls[0] === i)
+    if (card) return [card.card]
+    const text = inCard.has(i) ? null : describe(def, entry, words.name, false, isFoe, told, words.lineName)
+    return text ? [text] : []
+  })
+  return { lines, forGm: rollCards(log, words, (r) => gmOnlyRoll(r, isFoe)).map((c) => c.card) }
+}
 
 /** A roll whose dice this member may see (VTTER-234). The result is fixed here; a page only shows dice landing on it. */
 export interface RollView {
@@ -1100,6 +1145,8 @@ export interface FightView {
   log: { n: number; text: string }[]
   /** The newest rolls whose dice you may see, oldest first. */
   rolls: RollView[]
+  /** How the newest of them came out (VTTER-333), each with the `n` of the rolls it is made of. Absent from an API older than this. */
+  cards?: (RollCardView & { rolls: number[] })[]
   /** How many cards each sleeve holds, none in a game without sleeves. */
   sleeves: number
   labels: CombatDef['labels']
@@ -1285,11 +1332,7 @@ export function fightView(rules: FightRules, fight: Fight, viewer: Viewer, field
     })),
   }
 
-  // What a player's log tells of a change: only the values the GameSet shows or the live table follows.
-  const told = new Set([
-    ...Object.values(def.show).flat().filter((r) => !r.gmOnly).map((r) => r.value),
-    ...def.mirror.flatMap((m) => [m.value, ...Object.values(m.colours ?? {}), m.apart].filter((v): v is string => v !== undefined)),
-  ])
+  const told = toldOf(def)
   const lineName = (row: string) => Object.values(fight.attacks ?? {}).flat().find((l) => l.row === row)?.name
   const gameValue = (g: string) => (Object.hasOwn(s.game, g) ? s.game[g]! : (gameDecl(engine, g)?.default ?? null) as Value)
   const game = [
@@ -1331,10 +1374,18 @@ export function fightView(rules: FightRules, fight: Fight, viewer: Viewer, field
       // Dice thrown by hand land as they are thrown, before the rest of what they are for is known. They keep these numbers.
       ...(p?.kind === 'question' ? p.hand?.rolls ?? [] : []).flatMap(({ at, entry }) => rollView(entry, fight.logStart + s.log.length + at)),
     ].slice(-VIEW_ROLLS),
+    cards: rollCards(s.log, wordsOf(def, fight), (r) => viewer.gm || !gmOnlyRoll(r, isFoe)).slice(-VIEW_CARDS)
+      .map(({ card, rolls }) => ({ ...rollCardView(card, viewer.gm), rolls: rolls.map((i) => fight.logStart + i) })),
     sleeves: engine.cards?.sleeves ?? 0,
     labels: def.labels,
   }
 }
+
+/** What a player's log tells of a change: only the values the GameSet shows or the live table follows. */
+const toldOf = (def: CombatDef) => new Set([
+  ...Object.values(def.show).flat().filter((r) => !r.gmOnly).map((r) => r.value),
+  ...def.mirror.flatMap((m) => [m.value, ...Object.values(m.colours ?? {}), m.apart].filter((v): v is string => v !== undefined)),
+])
 
 /** What an action costs and does, in words. */
 function costView(def: CombatDef, engine: Engine, s: BattleState, e: Entity, o: Offer): Pick<ActionView, 'cost' | 'spends' | 'about' | 'now'> {
@@ -1371,7 +1422,7 @@ function aimView(rules: FightRules, engine: Engine, s: BattleState, field: Field
   }
 }
 
-/** One log line as this member may read it, or nothing. A player never reads a target number, a margin or a foe's note. */
+/** One log line as this member may read it, or nothing. A player never reads a target number, a margin or a foe's note: a card says those they may know. */
 function describe(def: CombatDef, entry: LogEntry, name: (id: string) => string, gm: boolean, isFoe: (id: string) => boolean,
   told: Set<string>, lineName: (row: string) => string | undefined): string | null {
   switch (entry.kind) {
@@ -1392,7 +1443,7 @@ function describe(def: CombatDef, entry: LogEntry, name: (id: string) => string,
       if (entry.property === def.characters.attacks?.held) return null
       return `${name(entry.entity)}: ${label(entry.property)} ${String(entry.to)}`
     case 'condition': return `${name(entry.entity)} ${entry.applied ? 'is' : 'is no longer'} ${label(entry.name)}`
-    case 'note': return !gm && isFoe(entry.entity) ? null : `${name(entry.entity)}: ${entry.text}`
+    case 'note': return !gm && isFoe(entry.entity) ? null : entry.text ? `${name(entry.entity)}: ${noteText(entry.text, name)}` : null
     case 'action': return `${name(entry.entity)}: ${label(entry.action)}${entry.row && lineName(entry.row) ? ` (${lineName(entry.row)})` : ''}${entry.target ? ` → ${name(entry.target)}` : ''}`
     case 'removed': return `${name(entry.entity)} is out of the fight`
     case 'returned': return `${name(entry.entity)} is back in the fight`

@@ -4,6 +4,7 @@
  * the version it names, and the app's engine (app/src/engine/gameset/fight.ts) reads it with these types. It reads the
  * file with its pointers already read (data/gamesets/fights.json). Nothing here names any one game.
  */
+import { TONES, type Tone } from '../../../../app/src/engine/tones.ts'
 import { type Formula, FormulaError, namesIn, parseFormula } from '../rules/formula.ts'
 
 type Obj = Record<string, unknown>
@@ -174,7 +175,7 @@ export interface CombatDef {
   practice?: PracticeRule
   targetRolls?: WhenGame & { label: string }
   show: Record<string, ShowRule[]>
-  labels: { suits: Record<string, string>; cards?: CardLabels; dice?: Record<string, DiceLook>; joker: string; extraTurn: string; draw: string; won: Record<string, string> }
+  labels: { suits: Record<string, string>; cards?: CardLabels; dice?: Record<string, DiceLook>; degrees?: DegreeLabel[]; target?: string; joker: string; extraTurn: string; draw: string; won: Record<string, string> }
 }
 
 /** How a card is said and drawn. A rank with no name of its own is said as it is written. */
@@ -185,6 +186,9 @@ export interface CardLabels {
   /** `ink` is the suit's colour on the card's light face, as #rrggbb. */
   suits: Record<string, { name: string; ink: string }>
 }
+
+/** What a degree of result is called and which colour it has, by the id a `note` step's `degree` gives (VTTER-333). */
+export interface DegreeLabel { id: string; label: string; tone: Tone }
 
 /** How dice a roll step gives a `look` are named and coloured, both as #rrggbb. */
 export interface DiceLook { name: string; body: string; number: string }
@@ -522,7 +526,7 @@ export function checkCombat(file: unknown, context: CombatContext, say: Say): vo
     }
   }
 
-  const labels = object(file.labels, 'labels', ['suits', 'cards', 'dice', 'joker', 'extraTurn', 'draw', 'won'])
+  const labels = object(file.labels, 'labels', ['suits', 'cards', 'dice', 'degrees', 'target', 'joker', 'extraTurn', 'draw', 'won'])
   object(labels.suits, 'labels.suits')
   if (labels.cards !== undefined) {
     const cards = object(labels.cards, 'labels.cards', ['name', 'ranks', 'suits'])
@@ -550,6 +554,18 @@ export function checkCombat(file: unknown, context: CombatContext, say: Say): vo
     text(l.name, `${at}.name`)
     for (const k of ['body', 'number']) if (typeof l[k] !== 'string' || !/^#[0-9a-f]{6}$/i.test(l[k])) say(`${at}.${k}`, 'is a colour, #rrggbb')
   }
+  if (labels.degrees !== undefined) {
+    const ids = list(labels.degrees, 'labels.degrees').map((raw, i) => {
+      const at = `labels.degrees.${i}`
+      // The roller's own list may be used as it is, so what else is in one is not checked here.
+      const d = isObject(raw) ? raw : {}
+      for (const k of ['id', 'label']) text(d[k], `${at}.${k}`)
+      if (!TONES.includes(d.tone as Tone)) say(`${at}.tone`, `is one of ${TONES.join(', ')}`)
+      return d.id
+    })
+    if (new Set(ids).size !== ids.length) say('labels.degrees', 'names one twice')
+  }
+  if (labels.target !== undefined) text(labels.target, 'labels.target')
   for (const k of ['joker', 'extraTurn', 'draw']) text(labels[k], `labels.${k}`)
   const won = object(labels.won, 'labels.won')
   for (const side of sides) text(won[String(side)], `labels.won.${String(side)}`)

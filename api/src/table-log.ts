@@ -2,22 +2,15 @@
 // happened at the table. Pure: the store does the I/O and the handler decides who may read. What a line says about a game
 // comes from the Game's GameSet (its token rules and its live properties), never from a word written here.
 import { liveDefinition, type LiveProp, type LiveValue } from './live-props.ts'
-import type { Tone } from '../../app/src/engine/roller.ts'
+import { cardView, type RollCard as Card, type RollCardView } from '../../app/src/engine/rollCard.ts'
+import type { Tone } from '../../app/src/engine/tones.ts'
 import type { Counts, TokensDef } from './tokens.ts'
 
 export type LogEntryType = 'message' | 'event' | 'roll'
 
-/** A roll as the log keeps it (VTTER-228): what was rolled, its dice, and what it came to. */
-export interface RollCard {
-  who: string
-  /** What was rolled, such as "Insight (Wits + Insight)". '' for dice thrown freely. */
-  what: string
-  dice: { sides: number; faces: number[]; name?: string; minus?: true }[]
-  added: { label: string; value: number }[]
-  total: number
-  /** The first die's face, when the GameSet has a degree for that face alone. */
-  natural?: number
-  /** For the GM alone: what it was for, the target, and how it came out. `toLogView` gives it to nobody else. */
+/** A roll as the log keeps it (VTTER-228, VTTER-333): everything about it, so it leaves only through `cardView`. */
+export type RollCard = Card & {
+  /** How a check came out, on a roll from before players saw that (VTTER-333). It stays the GM's alone. */
   result?: { label: string; dc: number; degree: string; tone: Tone }
 }
 
@@ -55,17 +48,12 @@ export interface LogEntryView {
   createdAt: string
   hidden?: true
   gmOnly?: true
-  roll?: RollCard
+  roll?: RollCardView
 }
 
-/** A roll's card, copied field by field. How it came out goes to the GM alone. */
-const cardView = (r: RollCard, gm: boolean): RollCard => ({
-  who: r.who, what: r.what, total: r.total,
-  dice: r.dice.map(d => ({ sides: d.sides, faces: [...d.faces], ...(d.name === undefined ? {} : { name: d.name }), ...(d.minus ? { minus: true as const } : {}) })),
-  added: r.added.map(a => ({ label: a.label, value: a.value })),
-  ...(r.natural === undefined ? {} : { natural: r.natural }),
-  ...(gm && r.result ? { result: { label: r.result.label, dc: r.result.dc, degree: r.result.degree, tone: r.result.tone } } : {}),
-})
+/** A stored roll as this member may see it. */
+const rollView = ({ result, ...card }: RollCard, gm: boolean): RollCardView => cardView(
+  result ? { ...card, results: [{ degree: result.degree, tone: result.tone, label: result.label, target: { name: 'DC', value: result.dc } }] } : card, gm)
 
 /** Built field by field so no Cognito id rides along. A hidden message's text reaches only the GM. */
 export function toLogView(e: LogRecord, me: string, gm: boolean): LogEntryView {
@@ -73,7 +61,7 @@ export function toLogView(e: LogRecord, me: string, gm: boolean): LogEntryView {
     id: e.id, type: e.type, mine: e.from === me, author: e.author, text: e.hidden && !gm ? '' : e.text, createdAt: e.createdAt,
     ...(e.hidden ? { hidden: true as const } : {}),
     ...(e.gmOnly ? { gmOnly: true as const } : {}),
-    ...(e.roll ? { roll: cardView(e.roll, gm) } : {}),
+    ...(e.roll ? { roll: rollView(e.roll, gm) } : {}),
   }
 }
 

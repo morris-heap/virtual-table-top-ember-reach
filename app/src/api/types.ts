@@ -284,8 +284,8 @@ export interface LogEntry {
   hidden?: boolean
   /** Only the GM is sent this entry, such as a roll they haven't shown. */
   gmOnly?: boolean
-  /** A roll's card (VTTER-228). Only the GM is sent its `result`. */
-  roll?: import('../../../api/src/table-log.ts').RollCard
+  /** A roll's card (VTTER-228, VTTER-333), with what this member may know of how it came out. */
+  roll?: import('../engine/rollCard.ts').RollCardView
 }
 
 export interface LogPage {

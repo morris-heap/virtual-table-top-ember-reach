@@ -251,6 +251,8 @@
       "plunder": { "name": "Plunder", "body": "#2f7d4f", "number": "#ffffff" },
       "peril": { "name": "Peril", "body": "#b3402a", "number": "#ffffff" }
     },
+    "degrees": "./roller.json#check.degrees",
+    "target": "./roller.json#check.targetLabel",
     "joker": "Joker",
     "extraTurn": "Extra turn",
     "draw": "Draw your cards",
