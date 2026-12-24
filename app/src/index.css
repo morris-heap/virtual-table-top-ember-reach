@@ -769,6 +769,31 @@ main.full { max-width: 1400px; }
 .map-still .map-zoom { display: none; }
 @media (max-width: 480px) { .map-cards { grid-template-columns: 1fr 1fr; } }
 
+/* The Adventures section's tabs, and the Mythos page (VTTER-341). */
+.section-tabs { display: flex; flex-wrap: wrap; gap: 4px; }
+.section-tabs a { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 16px; border-radius: 999px; color: var(--muted); font-weight: 600; text-decoration: none; }
+.section-tabs a:hover { color: var(--text); background: var(--panel); }
+.section-tabs a[aria-current="page"] { color: var(--accent); background: var(--accent-soft); }
+.mythos-cards { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
+.mythos-card { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr) minmax(0, 5fr); gap: 24px; align-items: start; overflow-wrap: anywhere; }
+.mythos-card p { margin: 0; }
+.mythos-card-about { display: grid; gap: 8px; justify-items: start; }
+.mythos-card-about h2 { margin: 0; font-size: 1.4rem; }
+.mythos-card-about .account-btn { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 20px; color: var(--text); font-weight: 600; text-decoration: none; }
+.mythos-card-sagas ul { list-style: none; margin: 4px 0 0; padding: 0; }
+.mythos-card-sagas li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; border-top: 1px solid var(--border); }
+.mythos-card-sagas li a { display: inline-flex; align-items: center; min-height: 44px; min-width: 0; color: var(--text); font-weight: 600; text-decoration: none; }
+.mythos-card-sagas li a:hover { color: var(--accent); }
+.mythos-card-sagas li .muted { flex: none; font-size: .88rem; }
+.mythos-new-saga { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent); font-weight: 600; text-decoration: none; }
+.mythos-new-saga:hover { text-decoration: underline; }
+.mythos-no-picture { display: grid; place-items: center; color: var(--border); }
+.mythos-friends { display: grid; gap: 12px; margin-top: 16px; }
+@media (max-width: 760px) {
+  .mythos-card { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .mythos-no-picture { display: none; }
+}
+
 /* The Fissionbreak slice (VTTER-133): a hex map beside the turn panel. */
 .slice { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; align-items: start; margin-bottom: 16px; }
 @media (max-width: 860px) { .slice { grid-template-columns: 1fr; } }

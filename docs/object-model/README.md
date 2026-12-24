@@ -52,7 +52,7 @@ Platform objects decide **who may see and change what**, so they are never edita
 
 | Object | Description | Examples | Purpose | Status |
 |---|---|---|---|---|
-| **Mythos** | The world a Saga is set in: its lore, not its rules ([ADR 0019](../adr/0019-mythos.md)). Entries by type (region, people, faction, figure, history, law, other), each with player-safe text and author-only GM notes. Prose only: rules and numbers stay in the GameSet | The Shattered Isles | Holds world lore once, so many Sagas share it. A Saga names its Mythos; a Mythos never lists its Sagas, and play never writes to it | Live (VTTER-239) |
+| **Mythos** | The world or universe a Saga is set in: its lore, not its rules ([ADR 0019](../adr/0019-mythos.md)). Entries by type (region, people, faction, figure, history, law, other), each with player-safe text and author-only GM notes. Prose only: rules and numbers stay in the GameSet | The Shattered Isles | Holds world lore once, so many Sagas share it. A Saga names its Mythos; a Mythos never stores its Sagas, and play never writes to it | Live (VTTER-239) |
 | **Saga** | An ordered series of Adventures that tells one long story ([ADR 0018](../adr/0018-sagas.md)). References, never copies | Three adventures from level 1 to 6 | Shows a GM which Adventure fits the party next, by each one's recommended level. Holds no play progress | Live (VTTER-236) |
 | **Adventure** | A written story of Chapters and Scenes, with Entities, checks and endings | The Soot King's Hearth | What an RPG Game is played from. Holds no play progress | Live |
 | **Chapter** | An ordered group of Scenes sharing up to one Map | Chapter 1: The village | Organizes long Adventures and branching paths | VTTER-75 |

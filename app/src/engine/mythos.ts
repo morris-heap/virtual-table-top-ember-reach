@@ -2,8 +2,10 @@
 // ids, grouping by type and the checks the editor shows. The API repeats every check (api/src/mythos.ts), and it alone
 // keeps GM notes from anyone but the author. Numbers come from /data.
 import mythosData from '../../../data/mythos.json'
-import type { Mythos, MythosDraft, MythosEntry, Visibility } from '../api/types.ts'
+import type { Mythos, MythosDraft, MythosEntry, MythosShelf, ShelfSaga, Visibility } from '../api/types.ts'
+import { levelRange } from './adventure.ts'
 import { DEFAULT_GAME_SET } from './gameSets.ts'
+import { isAnyLevel } from './saga.ts'
 
 export const MYTHOS_LIMITS = mythosData.limits
 /** The visibilities the API accepts right now: private and friends. */
@@ -11,8 +13,24 @@ export const MYTHOS_VISIBILITIES = mythosData.liveVisibilities as Visibility[]
 /** In the order the editor groups them. */
 export const ENTRY_TYPES = mythosData.entryTypes
 
-/** The one line that explains the word, shown once where the list of Mythoi is. */
-export const MYTHOS_EXPLAINED = 'Mythos: the world your Sagas take place in.'
+/** What explains the word, shown where the list of Mythoi is. */
+export const MYTHOS_EXPLAINED = 'A Mythos is your world or universe: its places, people and secrets. Sagas and their adventures happen in it.'
+
+const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
+
+/** How much a Mythos holds, in one line. A friend's says nothing of maps, which are never shared. */
+export const mythosCounts = (m: MythosShelf & { mapCount?: number }) => [
+  count(m.sagas.length, 'Saga'), count(m.adventureCount, 'adventure'),
+  ...(m.mapCount === undefined ? [] : [count(m.mapCount, 'map')]), count(m.entryCount, 'entry', 'entries'),
+].join(' · ')
+
+/** The levels a Saga covers from first to last, leaving out adventures for any level. */
+export function sagaLevels(s: ShelfSaga, gameSet: string): string {
+  if (s.levels.length === 0) return 'No adventures yet'
+  const real = s.levels.filter(l => !isAnyLevel(l, gameSet))
+  if (real.length === 0) return 'Any level'
+  return levelRange({ levelMin: Math.min(...real.map(l => l.levelMin)), levelMax: Math.max(...real.map(l => l.levelMax)) })
+}
 
 export const entryTypeLabel = (type: string) => ENTRY_TYPES.find(t => t.id === type)?.label ?? type
 

@@ -102,7 +102,9 @@ through GitHub OIDC (role `emberreach-github-deploy`, environment `aws`).
   `gsi1`, [ADR 0019](../docs/adr/0019-mythos.md)). **An entry's `gmNotes` leave the API only in the author's own view**:
   `friendMythosView` builds a friend's view field by field without them, so never spread an entry there. A Saga's
   `mythosId` is checked (own, same GameSet) only when it changes, so a deleted Mythos reads as `missing` and never stops a
-  save. A friend gets a Saga's `mythosId` only when that Mythos is itself `friends`; otherwise `null`.
+  save. A friend gets a Saga's `mythosId` only when that Mythos is itself `friends`; otherwise `null`. `GET /mythos?shelf=1` and
+  `GET /mythos/friends` (VTTER-341, `mythos-shelf.ts`) add the Sagas set in each; the friends one drops every Mythos, Saga and
+  adventure that isn't `friends` before it counts, and never mentions maps.
   **Maps** are one item per map under the author (`id: map#<uuid>`, `kind: map`, objects as a native list), plus one
   counter per author (`id: count#map`, `kind: count`) that enforces `data/map.json` `limits.mapsPerUser`
   ([ADR 0011](../docs/adr/0011-layered-map-objects.md), VTTER-74). The counter only increments while below the cap,

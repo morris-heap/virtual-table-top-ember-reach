@@ -60,6 +60,8 @@ export function screens(ids) {
     { name: 'adventures', route: 'adventures', path: '/adventures', who: BOTH },
     { name: 'adventures-create-game', route: 'adventures', path: '/adventures', who: ['gm'], click: ['Create game'] },
     { name: 'adventure-new', route: 'adventure', path: '/adventures/new', who: ['gm'] },
+    { name: 'mythos-list', route: 'mythosList', path: '/mythos', who: BOTH },
+    { name: 'mythos-list-phone', route: 'mythosList', path: '/mythos', who: BOTH, view: PHONE },
     { name: 'maps', route: 'maps', path: '/maps', who: ['gm'] },
     { name: 'maps-phone', route: 'maps', path: '/maps', who: ['gm'], view: PHONE },
     { name: 'map-new', route: 'newMap', path: '/maps/new', who: ['gm'] },
@@ -78,6 +80,7 @@ export function screens(ids) {
     add('adventure-built-in', 'builtIn', s.builtIn, `/adventures/built-in/${s.builtIn}`, ['player'])
     add('adventure-shared', 'friendAdventure', s.adventure, `${shared}/adventures/${s.adventure}`, ['player'])
     add('saga', 'saga', s.saga, `/sagas/${s.saga}`, ['gm'])
+    add('saga-new-in-mythos', 'saga', s.mythos, `/mythos/${s.mythos}/sagas/new`, ['gm'])
     add('saga-shared', 'friendSaga', s.saga, `${shared}/sagas/${s.saga}`, ['player'])
     add('mythos', 'mythos', s.mythos, `/mythos/${s.mythos}`, ['gm'])
     add('mythos-shared', 'friendMythos', s.mythos, `${shared}/mythos/${s.mythos}`, ['player'])

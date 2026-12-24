@@ -43,6 +43,14 @@ describe('DynamoSagaStore', () => {
     expect(ddb.commandCalls(QueryCommand)[0].args[0].input.ExpressionAttributeValues).toEqual({ ':o': A, ':p': 'saga#' })
   })
 
+  it('gives each Saga its adventures and its Mythos, null on one saved before there were any', async () => {
+    ddb.on(QueryCommand).resolves({ Items: [{ ...stored, mythosId: undefined }, { ...stored, id: 'saga#b', mythosId: ADV }] })
+    const orders = await sagas.orders(A)
+    expect(orders.map(o => [o.id, o.mythosId, o.visibility])).toEqual([[SAGA, null, 'private'], ['b', ADV, 'private']])
+    expect(orders[0]).not.toHaveProperty('ownerId')
+    expect(Object.values(ddb.commandCalls(QueryCommand)[0].args[0].input.ExpressionAttributeNames!)).toContain('mythosId')
+  })
+
   it('reads the author\'s adventures in one BatchGetItem, never a GetItem each', async () => {
     ddb.on(BatchGetCommand).resolves({
       Responses: { 'vtter-game': [{ ownerId: A, id: `adv#${ADV}`, title: 'First', summary: '', levelMin: 1, levelMax: 3, visibility: 'friends', updatedAt: 'u' }] },

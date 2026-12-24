@@ -14,8 +14,10 @@ export type Route =
   | { name: 'adventures' }
   /** A user-written adventure, or `new` for the blank editor. */
   | { name: 'adventure'; id: string }
-  /** A Saga you wrote, or `new` for a blank one (VTTER-236). */
-  | { name: 'saga'; id: string }
+  /** A Saga you wrote, or `new` for a blank one (VTTER-236), started in one of your Mythoi with `mythosId` (VTTER-341). */
+  | { name: 'saga'; id: string; mythosId?: string }
+  /** Your Mythoi, and the ones friends shared (VTTER-341). */
+  | { name: 'mythosList' }
   /** A Mythos you wrote, or `new` for a blank one (VTTER-239). */
   | { name: 'mythos'; id: string }
   /** A built-in adventure, read-only. */
@@ -81,6 +83,10 @@ export function parseRoute(pathname: string): Route {
   if (first === 'friends' && parts.length === 4 && PLAYER_ID.test(second) && third === 'mythos' && UUID.test(parts[3])) {
     return { name: 'friendMythos', playerId: second.toUpperCase(), id: parts[3].toLowerCase() }
   }
+  if (parts.length === 1 && first === 'mythos') return { name: 'mythosList' }
+  if (first === 'mythos' && parts.length === 4 && UUID.test(second) && third === 'sagas' && parts[3] === 'new') {
+    return { name: 'saga', id: 'new', mythosId: second.toLowerCase() }
+  }
   if (first === 'mythos' && parts.length === 2 && (second === 'new' || UUID.test(second))) return { name: 'mythos', id: second.toLowerCase() }
   if (first === 'sagas' && parts.length === 2 && (second === 'new' || UUID.test(second))) return { name: 'saga', id: second.toLowerCase() }
   if (first === 'adventures') {
@@ -100,7 +106,8 @@ export function pathFor(route: Exclude<Route, { name: 'notFound' }>): string {
     case 'character': return `/characters/${route.id}`
     case 'adventures': return '/adventures'
     case 'adventure': return `/adventures/${route.id}`
-    case 'saga': return `/sagas/${route.id}`
+    case 'saga': return route.id === 'new' && route.mythosId ? `/mythos/${route.mythosId}/sagas/new` : `/sagas/${route.id}`
+    case 'mythosList': return '/mythos'
     case 'mythos': return `/mythos/${route.id}`
     case 'builtIn': return `/adventures/built-in/${route.slug}`
     case 'maps': return '/maps'

@@ -19,6 +19,7 @@ import Maps from './maps/Maps.tsx'
 import { navigate, useRoute } from './nav.ts'
 import Profile from './Profile.tsx'
 import Roller from './Roller.tsx'
+import Mythoi from './Mythoi.tsx'
 import MythosEditor from './MythosEditor.tsx'
 import SagaEditor from './SagaEditor.tsx'
 import { useAppPresence } from './usePresence.ts'
@@ -67,7 +68,8 @@ function SignedIn({ auth, name }: { auth: Auth; name: string }) {
     case 'character': return <CharacterPage auth={auth} id={route.id} />
     case 'adventures': return <Adventures auth={auth} />
     case 'adventure': return <AdventureEditor auth={auth} id={route.id} />
-    case 'saga': return <SagaEditor auth={auth} id={route.id} />
+    case 'saga': return <SagaEditor auth={auth} id={route.id} mythosId={route.mythosId} />
+    case 'mythosList': return <Mythoi auth={auth} />
     case 'mythos': return <MythosEditor auth={auth} id={route.id} />
     case 'builtIn': return <AdventureView auth={auth} slug={route.slug} />
     case 'maps':

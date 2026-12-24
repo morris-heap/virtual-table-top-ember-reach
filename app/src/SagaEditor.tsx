@@ -74,25 +74,25 @@ function WorldPicker({ saga, onPick }: { saga: SagaEditing; onPick: (mythosId: s
   const listed = choices.some(m => m.id === saga.mythosId)
   return (
     <label className="field">
-      <span>World</span>
-      <select aria-label="World" value={saga.mythosId ?? ''} disabled={mythoi.state.status !== 'ready'} onChange={e => onPick(e.target.value || null)}>
+      <span>Mythos</span>
+      <select aria-label="Mythos" value={saga.mythosId ?? ''} disabled={mythoi.state.status !== 'ready'} onChange={e => onPick(e.target.value || null)}>
         <option value="">None</option>
         {saga.mythosId && !listed && (
-          <option value={saga.mythosId}>{missing ? 'World no longer available' : saga.mythos && !saga.mythos.missing ? saga.mythos.title : 'Loading…'}</option>
+          <option value={saga.mythosId}>{missing ? 'Mythos no longer available' : saga.mythos && !saga.mythos.missing ? saga.mythos.title : 'Loading…'}</option>
         )}
         {choices.map(m => <option key={m.id} value={m.id}>{m.title}</option>)}
       </select>
       {missing
-        ? <small className="warn-text">World no longer available. Its Mythos was deleted; pick another or choose None.</small>
+        ? <small className="warn-text">This Mythos was deleted. Pick another or choose None.</small>
         : <small className="muted">
-            The Mythos this Saga takes place in. {saga.mythosId && <Link to={{ name: 'mythos', id: saga.mythosId }}>Open it</Link>}
+            The world or universe this Saga takes place in. {saga.mythosId && <Link to={{ name: 'mythos', id: saga.mythosId }}>Open it</Link>}
             {mythoi.state.status === 'ready' && choices.length === 0 && <> You have no Mythos for this game yet: <Link to={{ name: 'mythos', id: 'new' }}>start one</Link>.</>}
           </small>}
     </label>
   )
 }
 
-export function SagaForm({ initial, savedId, canShare }: { initial: SagaEditing; savedId: string | null; canShare: boolean }) {
+export function SagaForm({ initial, savedId, canShare, back = '/adventures' }: { initial: SagaEditing; savedId: string | null; canShare: boolean; back?: string }) {
   const [saga, setSaga] = useState(initial)
   const [status, setStatus] = useState<Status>({ status: 'idle' })
   const [showProblems, setShowProblems] = useState(false)
@@ -218,7 +218,7 @@ export function SagaForm({ initial, savedId, canShare }: { initial: SagaEditing;
 
       <div className="form-actions">
         <button type="submit" className="account-btn primary" disabled={busy}>{busy ? 'Saving…' : 'Save Saga'}</button>
-        <Link to="/adventures" className="account-btn">Back</Link>
+        <Link to={back} className="account-btn">Back</Link>
         {savedId && <button type="button" className="account-btn danger" disabled={busy} onClick={() => void onDelete()}>Delete</button>}
         <span role="status" className="muted">{status.status === 'saved' && 'Saved'}</span>
       </div>
@@ -226,9 +226,16 @@ export function SagaForm({ initial, savedId, canShare }: { initial: SagaEditing;
   )
 }
 
-export default function SagaEditor({ auth, id }: { auth: Auth; id: string }) {
+/** A blank Saga, in the Mythos it was started from and so in that one's game (VTTER-341). */
+async function newSaga(mythosId?: string): Promise<SagaEditing> {
+  if (!mythosId) return emptySaga()
+  const { id, title, gameSet } = await mythosApi.get(mythosId)
+  return { ...emptySaga(gameSet), mythosId: id, mythos: { id, title } }
+}
+
+export default function SagaEditor({ auth, id, mythosId }: { auth: Auth; id: string; mythosId?: string }) {
   const isNew = id === 'new'
-  const saga = useLoad(() => (isNew ? Promise.resolve(null) : sagasApi.get(id)), [id])
+  const saga = useLoad(async () => (isNew ? newSaga(mythosId) : editingOf(await sagasApi.get(id))), [id, mythosId])
   const profile = useLoad(profileApi.get)
   const canShare = profile.state.status === 'ready' && profile.state.data.gameMaster
 
@@ -241,7 +248,7 @@ export default function SagaEditor({ auth, id }: { auth: Auth; id: string }) {
       </header>
       {saga.state.status !== 'ready'
         ? <LoadState state={saga.state} reload={saga.reload} what="the Saga" />
-        : <SagaForm key={id} initial={saga.state.data ? editingOf(saga.state.data) : emptySaga()} savedId={isNew ? null : id} canShare={canShare} />}
+        : <SagaForm key={`${id}-${mythosId ?? ''}`} initial={saga.state.data} savedId={isNew ? null : id} canShare={canShare} back={mythosId ? '/mythos' : undefined} />}
     </Shell>
   )
 }

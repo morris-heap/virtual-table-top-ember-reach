@@ -177,6 +177,24 @@ export interface MythosSummary {
   updatedAt: string
 }
 
+/** A Saga listed under its Mythos (VTTER-341). `levels` has one entry for each adventure you may see. */
+export interface ShelfSaga { id: string; title: string; levels: Pick<Adventure, 'levelMin' | 'levelMax'>[] }
+
+/** A Mythos as the Mythos page lists it. */
+export interface MythosShelf extends MythosSummary {
+  sagas: ShelfSaga[]
+  adventureCount: number
+}
+
+export interface OwnMythosShelf extends MythosShelf {
+  mapCount: number
+  /** One of its maps, for the picture. */
+  mapId: string | null
+}
+
+/** One a friend shared. What they didn't share isn't mentioned. */
+export interface FriendMythosShelf extends MythosShelf { by: Person }
+
 export interface Mythos extends MythosSummary {
   createdAt: string
   entries: MythosEntry[]

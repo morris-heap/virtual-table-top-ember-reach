@@ -1,22 +1,20 @@
 // Your maps (VTTER-74): each as a picture, by the Mythos it belongs to (VTTER-340), and a new map from scratch or from a
 // generator. Up to `limits.mapsPerUser` maps each (data/map.json); the API refuses one more with the message shown here.
-import { lazy, Suspense, useState, type FormEvent, type ReactNode } from 'react'
+import { useState, type FormEvent, type ReactNode } from 'react'
 import { ApiError, mapsApi, mythosApi } from '../api/client.ts'
 import type { MythosSummary } from '../api/types.ts'
 import type { Auth } from '../auth/useAuth.ts'
 import { DEFAULT_GAME_SET, gameSetOf, gameSets, generatorsOf } from '../engine/gameSets.ts'
 import { generateMap } from '../engine/mapGen.ts'
 import { mapGroups, usedInLabel } from '../engine/mapGroups.ts'
-import { ALLOWED_SIZES, MAP_LIMITS, migrateMap, MIN_SIDE, newMap, SIZES, sizeDef, type BuiltInMapSummary, type MapSummary } from '../engine/mapModel.ts'
+import { ALLOWED_SIZES, MAP_LIMITS, MIN_SIDE, newMap, SIZES, sizeDef, type BuiltInMapSummary, type MapSummary } from '../engine/mapModel.ts'
 import GameSetTag from '../GameSetTag.tsx'
 import Link from '../Link.tsx'
 import { navigate } from '../nav.ts'
 import Shell, { LoadState } from '../Shell.tsx'
 import { useLoad } from '../useLoad.ts'
+import MapThumb from './MapThumb.tsx'
 import MythosField from './MythosField.tsx'
-
-// The canvas is big, so it comes only with the pictures.
-const MapPicture = lazy(() => import('./MapPicture.tsx'))
 
 export const NO_MAPS = "You haven't made a map yet. Draw one by hand, or generate a maze, a cave or a dungeon to start from."
 
@@ -190,16 +188,13 @@ export function BuiltInMaps({ maps, atLimit, limit }: { maps: BuiltInMapSummary[
   )
 }
 
-/** One of your maps as a picture, with where it is used. Its picture loads by itself, so a slow one never holds up the page. */
+/** One of your maps as a picture, with where it is used. */
 function MapCard({ map: m, deleting, onDelete }: { map: MapSummary; deleting: boolean; onDelete: () => void }) {
-  const doc = useLoad(async () => migrateMap(await mapsApi.get(m.id)), [m.id, m.updatedAt])
   const used = usedInLabel(m.usedIn)
   return (
     <li className="map-card">
       <Link to={{ name: 'map', id: m.id }} className="map-card-link">
-        <span className="map-card-picture">
-          {doc.state.status === 'ready' && <Suspense fallback={null}><MapPicture map={doc.state.data} /></Suspense>}
-        </span>
+        <MapThumb id={m.id} updatedAt={m.updatedAt} />
         <b>{m.name}</b>
       </Link>
       {used && <span className="muted">{used}</span>}
