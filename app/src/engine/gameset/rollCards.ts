@@ -88,11 +88,19 @@ export function rollCards(log: readonly LogEntry[], words: CardWords, sees: (rol
     const { card } = made
     const text = noteText(entry.text, name)
     made.from.push(at)
+    const sums = entry.sum ? [entry.sum] : []
+    // The sum shows these dice, so they aren't shown again.
+    for (const { dice } of entry.sum?.parts ?? []) {
+      const i = dice ? card.more?.findIndex(d => d.sides === dice.sides && String(d.faces) === String(dice.faces)) ?? -1 : -1
+      if (i >= 0) card.more = card.more!.filter((_, j) => j !== i)
+    }
     if (entry.degree === undefined) {
       // More about the last result.
       const last = card.results?.at(-1)
-      if (last) last.text = [last.text, text].filter(Boolean).join(' ')
-      else card.results = [{ text, open: true }]
+      if (last) {
+        last.text = [last.text, text].filter(Boolean).join(' ')
+        if (sums.length) last.sums = [...last.sums ?? [], ...sums]
+      } else card.results = [{ text, ...(sums.length ? { sums } : {}), open: true }]
       return
     }
     const degree = labels.degrees?.find(d => d.id === entry.degree)
@@ -107,9 +115,11 @@ export function rollCards(log: readonly LogEntry[], words: CardWords, sees: (rol
     card.results = [...card.results ?? [], {
       ...(degree ? { degree: degree.label, tone: degree.tone } : {}),
       ...(text ? { text } : {}),
+      ...(sums.length ? { sums } : {}),
       ...(against === undefined ? {} : { target: { name: labels.target ?? 'Target', value: against } }),
       open: true, ...(entry.open ? { targetOpen: true as const } : {}),
     }]
   })
+  for (const { card } of out) if (!card.more?.length) delete card.more
   return out.filter(c => c.seen).map(({ card, rolls, from }) => ({ card, rolls, from }))
 }

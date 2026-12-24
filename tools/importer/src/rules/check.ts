@@ -52,8 +52,10 @@ const STEP_KEYS: Record<(typeof ACTIONS)[number], string[]> = {
   remove: ['condition', 'feature', 'property', 'row'],
   move: ['distance', 'toward', 'away'],
   ask: ['who', 'as', 'options', 'offer', 'from', 'count', 'filter', 'min', 'max'],
-  note: ['text', 'degree', 'margin', 'against'],
+  note: ['text', 'degree', 'margin', 'against', 'sum'],
 }
+/** What one part of a note's `sum` does: the dice of a roll, a number added, or all so far multiplied or divided. */
+const SUM_PARTS = ['roll', 'add', 'times', 'divide']
 const CHECK_KEYS = ['type', 'dice', 'faces', 'add', 'against', 'bands', 'again', 'keep', 'count', 'zero', 'traits', 'resolution']
 /** The app's own events: `changed:x` when a Property or condition x changes, `rolled:x` before a roll of x is used. */
 const APP_EVENT = /^(changed|rolled):(.+)$/
@@ -512,7 +514,28 @@ export function checkRule(rule: unknown, outside: Outside = {}): Checked {
             formula(`${here}.${key}`, step[key])
             if (step.degree === undefined) say(here, `"${key}" is for a note with a "degree"`)
           }
-          if (step.text === undefined && step.degree !== undefined) break
+          // How a number in the text adds up, for people to read. It changes nothing either.
+          if (step.sum !== undefined) {
+            const { sum } = step
+            if (!isObject(sum) || typeof sum.name !== 'string' || !sum.name.trim() || !Array.isArray(sum.parts) || !sum.parts.length ||
+              Object.keys(sum).some((key) => !['name', 'total', 'parts'].includes(key))) say(here, '"sum" needs a name, a total and parts')
+            else {
+              formula(`${here}.sum.total`, sum.total)
+              sum.parts.forEach((part: unknown, n) => {
+                const at = `${here}.sum.parts[${n}]`
+                const kinds = isObject(part) ? SUM_PARTS.filter((key) => part[key] !== undefined) : []
+                if (!isObject(part) || kinds.length !== 1 || Object.keys(part).some((key) => !['label', 'when', ...SUM_PARTS].includes(key))) {
+                  say(at, `needs one of ${SUM_PARTS.join(', ')}, and may have a label and when`)
+                  return
+                }
+                if (part.label !== undefined && (typeof part.label !== 'string' || !part.label.trim())) say(at, 'a label is text')
+                if (part.roll !== undefined && !(isName(part.roll) && bound.has(part.roll))) say(at, '"roll" names a roll made before it')
+                else formula(at, part[kinds[0]!])
+                if (part.when !== undefined) formula(`${at}.when`, part.when)
+              })
+            }
+          }
+          if (step.text === undefined && (step.degree !== undefined || step.sum !== undefined)) break
           if (typeof step.text !== 'string' || !step.text.trim() || step.text.length > MAX_NOTE_TEXT) {
             say(here, `needs "text", of at most ${MAX_NOTE_TEXT} characters`)
             break

@@ -1,5 +1,5 @@
 // The rulebooks (VTTER-315): which GameSets have one, what their covers offer, and searching one. The text itself is built
-// from the rules files (app/build/rulebooks.ts) and loaded only by the pages that show it. Names no game. Pure.
+// from the rules files (app/vite/rulebooks.ts) and loaded only by the pages that show it. Names no game. Pure.
 import shipped from '../../../data/gamesets/shipped.json'
 import { linesOf, type Rulebook, type RulebookDef } from '../../../tools/importer/src/gameset/rulebook.ts'
 import { aboutOf } from './about.ts'

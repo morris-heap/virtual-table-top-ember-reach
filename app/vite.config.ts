@@ -1,6 +1,6 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vitest/config'
-import rulebooks from './build/rulebooks.ts'
+import rulebooks from './vite/rulebooks.ts'
 
 // Served from https://emberreach.morris-heap.com/ (Cloudflare Worker custom domain, VTTER-60)
 export default defineConfig({

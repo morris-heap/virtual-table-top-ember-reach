@@ -1,7 +1,7 @@
 /**
  * A GameSet's rulebook for players (VTTER-315). The rules files in rules/ stay the only copy: `rulebook.json` says which
  * of them make the book, in what order and what to leave out, and this turns them into chapters and sections of plain
- * data. The app builds it with every deploy (app/build/rulebooks.ts), and `npm run gameset -- check` refuses a book that
+ * data. The app builds it with every deploy (app/vite/rulebooks.ts), and `npm run gameset -- check` refuses a book that
  * points at something that isn't there or that would show players a note meant for whoever writes the game.
  *
  * It reads the Markdown the rules are written in: headings, paragraphs, lists, tables, quotes, bold, italic and links.

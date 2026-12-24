@@ -71,8 +71,13 @@ describe('an attack from the sheet', () => {
     ])
     expect(practise(rules, c, 0, { target: 12, amounts: {}, choices: [] }, faces([4, 20], [3, 6]))).toEqual({
       cards: [{
-        who: 'Bram Ashguard', what: 'Sword', dice: [{ sides: 20, faces: [4] }], added: [{ label: 'bonus', value: 9 }], total: 13, more: [{ sides: 6, faces: [3] }],
-        results: [{ degree: 'Success', tone: 'success', text: '4 damage to the target.', target: { name: rules.def.labels.target, value: 12 } }],
+        who: 'Bram Ashguard', what: 'Sword', dice: [{ sides: 20, faces: [4] }], added: [{ label: 'bonus', value: 9 }], total: 13,
+        // The sheet's + 1 is Bram's Might of 4 and 3 less.
+        results: [{ degree: 'Success', tone: 'success', text: '4 damage to the target.',
+          sums: [{ name: 'Damage', total: 4, parts: [
+            { op: 'add', value: 3, dice: { sides: 6, faces: [3] } }, { op: 'add', value: 4, label: 'Might' }, { op: 'add', value: -3, label: 'bonus' },
+          ] }],
+          target: { name: rules.def.labels.target, value: 12 } }],
       }],
     })
   })
