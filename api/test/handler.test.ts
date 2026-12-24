@@ -57,7 +57,7 @@ const unusedStores = {
   friends: {} as never,
   chat: {} as never, maps: {} as never, presence: { presenceOf: async () => ({}), beat: async () => {} } as never,
   adventures: {
-    list: async () => [], get: async () => null, delete: async () => false, usingMap: async () => [], addImage: async () => false, removeImage: async () => {},
+    list: async () => [], get: async () => null, delete: async () => false, mapUses: async () => new Map(), addImage: async () => false, removeImage: async () => {},
     save: async () => { throw new Error('unused') },
   },
 }

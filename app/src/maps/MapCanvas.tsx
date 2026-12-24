@@ -548,6 +548,8 @@ export interface Spot {
 }
 
 interface Props {
+  /** For a still picture: always shows the whole map, however small. */
+  whole?: boolean
   tokens?: MapToken[]
   tints?: HexTint[]
   /** Hexes to keep in view, clear of whatever covers the bottom of the map, saying where the last of them is (VTTER-311). */
@@ -590,12 +592,12 @@ function css(el: Element, name: string, fallback: string) {
   return getComputedStyle(el).getPropertyValue(name).trim() || fallback
 }
 
-export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, selectedShape = null, edgeTarget, tool, onStroke, onStrokeEnd, onPick, onShape, tokens, tints, aimed, spot }: Props) {
+export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, selectedShape = null, edgeTarget, tool, onStroke, onStrokeEnd, onPick, onShape, tokens, tints, aimed, spot, whole = false }: Props) {
   const wrap = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const [box, setBox] = useState({ width: 600, height: 420 })
   const grid: Grid = { width: map.width, height: map.height }
-  const [view, setView] = useState<View>(() => fitView(grid, 600, 420))
+  const [view, setView] = useState<View>(() => fitView(grid, 600, 420, whole))
   // The last view that fitted the whole map, to tell whether the person has moved it since.
   const fitted = useRef<View | null>(null)
 
@@ -608,13 +610,13 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, sel
       if (width < 10 || height < 10) return
       setBox({ width, height })
       const last = fitted.current
-      const next = fitView({ width: map.width, height: map.height }, width, height)
+      const next = fitView({ width: map.width, height: map.height }, width, height, whole)
       fitted.current = next
       setView(v => (last === null || v === last ? next : v))
     })
     ro.observe(el)
     return () => ro.disconnect()
-  }, [map.width, map.height])
+  }, [map.width, map.height, whole])
 
   // While something lies over the map, what it is about is moved clear of it, and back once it goes unless the person moved the map.
   const spotKey = spot?.hexes.join(' ') ?? ''

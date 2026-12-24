@@ -109,7 +109,7 @@ through GitHub OIDC (role `emberreach-github-deploy`, environment `aws`).
   is bumped **before** a create and dropped **after** a delete, and a save that hits the cap recounts the real maps, so
   it can only drift high and then repairs itself. `parseMap` rebuilds every object field by field against
   `data/map.json` and the map's GameSet: never store a spread of the request. A map's `gameSet` never changes, and it goes
-  on the stage only in a Game, or a scene, of that GameSet. A new GameSet with a `map.json` needs no code (VTTER-141). **A player never receives a map unfiltered:** any route that
+  on the stage only in a Game, or a scene, of that GameSet. A new GameSet with a `map.json` needs no code (VTTER-141). A map's `mythosId` (VTTER-340) is checked like a Saga's, kept when a save leaves it out, and never sent to a player; `GET /maps?uses=1` adds the adventures that show each map, which reads every adventure's scenes. **A player never receives a map unfiltered:** any route that
   serves a map to someone other than its author goes through `playerViewOfMap` (no GM-only objects or what sits on
   them, no Hidden objects, no Entity that can fight, nothing of a type its GameSet lacks, no `note`; Wildlife stays, VTTER-207). Today that route is `GET /games/:id/stage/map`
   (VTTER-222): the map on the stage, read through the member pointer from the GM's partition, whole for the GM only. A

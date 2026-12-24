@@ -13,10 +13,14 @@ export const MAX_HEX = 64
 
 const clampSize = (s: number) => Math.min(MAX_HEX, Math.max(MIN_HEX, s))
 
-/** The whole map in a `width × height` box, centred. Never smaller than MIN_HEX, so a Large map on a phone pans. */
-export function fitView(g: Grid, width: number, height: number): View {
+/**
+ * The whole map in a `width × height` box, centred. Never smaller than MIN_HEX, so a Large map on a phone pans, unless
+ * `whole`: a still picture can't be panned, so it shows all of it however small (VTTER-340).
+ */
+export function fitView(g: Grid, width: number, height: number, whole = false): View {
   const unit = gridPixels(g, 1)
-  const size = clampSize(Math.min(width / unit.width, height / unit.height) * 0.96)
+  const fit = Math.min(width / unit.width, height / unit.height) * 0.96
+  const size = whole ? Math.min(MAX_HEX, fit) : clampSize(fit)
   const px = gridPixels(g, size)
   return { size, x: (width - px.width) / 2, y: (height - px.height) / 2 }
 }

@@ -2,6 +2,7 @@
 import type { ReactNode } from 'react'
 import AccountBar from './auth/AccountBar.tsx'
 import type { Auth } from './auth/useAuth.ts'
+import { gameSets } from './engine/gameSets.ts'
 import { Logo } from './Landing.tsx'
 import Link from './Link.tsx'
 import { useRoute } from './nav.ts'
@@ -9,12 +10,14 @@ import type { Route } from './router.ts'
 import { useUnread } from './useUnread.ts'
 import { PRODUCT_NAME } from './product.ts'
 
-type Section = 'home' | 'characters' | 'adventures' | 'friends'
+type Section = 'home' | 'characters' | 'adventures' | 'maps' | 'friends'
 
-const SECTIONS: { section: Section; label: string; to: string }[] = [
+/** The menu, in order. Maps is there while some GameSet has map rules (VTTER-340). */
+const sections = (): { section: Section; label: string; to: string }[] => [
   { section: 'home', label: 'Home', to: '/' },
   { section: 'characters', label: 'Characters', to: '/characters' },
   { section: 'adventures', label: 'Adventures', to: '/adventures' },
+  ...(gameSets().length ? [{ section: 'maps' as const, label: 'Maps', to: '/maps' }] : []),
   { section: 'friends', label: 'Friends', to: '/friends' },
 ]
 
@@ -23,11 +26,19 @@ function sectionOf(route: Route): Section | null {
   switch (route.name) {
     case 'home': case 'game': case 'gameSettings': return 'home'
     case 'characters': case 'character': return 'characters'
-    case 'adventures': case 'adventure': case 'builtIn': case 'maps': case 'newMap': case 'map': return 'adventures'
-    case 'friends': case 'friendAdventure': case 'chat': return 'friends'
+    case 'adventures': case 'adventure': case 'builtIn': case 'saga': case 'mythos': return 'adventures'
+    case 'maps': case 'newMap': case 'map': return 'maps'
+    case 'friends': case 'friendAdventure': case 'friendSaga': case 'friendMythos': case 'chat': return 'friends'
     default: return null
   }
 }
+
+/** Stands in for the word Friends on a phone, where the menu has no room for it. */
+const FriendsIcon = () => (
+  <svg className="topnav-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6" /><path d="M15.5 4.8a3.5 3.5 0 0 1 0 6.4M18 14.6c2.2.8 3.5 2.8 3.5 5.4" />
+  </svg>
+)
 
 function TopNav() {
   const route = useRoute()
@@ -35,9 +46,10 @@ function TopNav() {
   const unread = useUnread(true, route.name === 'chat' ? route.playerId : undefined)
   return (
     <nav className="topnav" aria-label="Main">
-      {SECTIONS.map(s => (
-        <Link key={s.section} to={s.to} aria-current={s.section === current ? 'page' : undefined}>
-          {s.label}
+      {sections().map(s => (
+        <Link key={s.section} to={s.to} className={s.section === 'friends' ? 'topnav-friends' : undefined} aria-current={s.section === current ? 'page' : undefined}>
+          {s.section === 'friends' && <FriendsIcon />}
+          <span className="topnav-word">{s.label}</span>
           {s.section === 'friends' && unread > 0 && <span className="unread-dot" role="img" aria-label="New messages" />}
         </Link>
       ))}

@@ -113,6 +113,18 @@ describe('DynamoCharacterStore', () => {
 describe('DynamoAdventureStore', () => {
   const adventures = new DynamoAdventureStore(doc, 'characters')
 
+  it('says which adventures show each map, once per adventure, in one Query (VTTER-340)', async () => {
+    const scene = (id: string) => ({ stage: { kind: 'map', map: { id } } })
+    ddb.on(QueryCommand).resolves({ Items: [
+      { id: 'adv#a1', title: 'One', scenes: [scene('m1'), scene('m1'), scene('m2'), { stage: null }] },
+      { id: 'adv#a2', title: 'Two', scenes: [scene('m1')] },
+      { id: 'adv#a3', title: 'Old' },
+    ] })
+    const uses = await adventures.mapUses(A)
+    expect(uses).toEqual(new Map([['m1', [{ id: 'a1', title: 'One' }, { id: 'a2', title: 'Two' }]], ['m2', [{ id: 'a1', title: 'One' }]]]))
+    expect(ddb.commandCalls(QueryCommand)).toHaveLength(1)
+  })
+
   it('saves under an adv# sort key with a kind marker, and returns the plain id', async () => {
     const draft = parseAdventure({ title: 'The Cold Hearth', scenes: [{ id: 'a', title: 'A', type: 'social' }] })
     ddb.on(UpdateCommand).resolves({ Attributes: { ...draft, kind: 'adventure', ownerId: A, id: `adv#${ADV}`, createdAt: 'c', updatedAt: 'u' } })

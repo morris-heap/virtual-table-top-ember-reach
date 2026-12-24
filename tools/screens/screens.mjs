@@ -61,6 +61,7 @@ export function screens(ids) {
     { name: 'adventures-create-game', route: 'adventures', path: '/adventures', who: ['gm'], click: ['Create game'] },
     { name: 'adventure-new', route: 'adventure', path: '/adventures/new', who: ['gm'] },
     { name: 'maps', route: 'maps', path: '/maps', who: ['gm'] },
+    { name: 'maps-phone', route: 'maps', path: '/maps', who: ['gm'], view: PHONE },
     { name: 'map-new', route: 'newMap', path: '/maps/new', who: ['gm'] },
     { name: 'games', route: 'games', path: '/games', who: BOTH },
     { name: 'friends', route: 'friends', path: '/friends', who: BOTH },

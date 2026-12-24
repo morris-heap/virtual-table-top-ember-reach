@@ -153,7 +153,8 @@ function world() {
       return r
     },
     delete: async (o, id) => adventures.delete(`${o}/${id}`),
-    usingMap: async (o, mapId) => [...adventures.values()].filter(a => a.ownerId === o && a.scenes.some(s => stageMapId(s) === mapId)).map(a => a.title),
+    mapUses: async o => new Map([...adventures.values()]
+      .filter(a => a.ownerId === o).flatMap(a => a.scenes.map(s => [stageMapId(s) ?? '', [{ id: a.id, title: a.title }]] as [string, { id: string; title: string }[]]))),
     addImage: async () => false,
     removeImage: async () => {},
   }

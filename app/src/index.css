@@ -291,6 +291,21 @@ button.brand:hover span, a.brand:hover span { color: var(--accent); }
 .topnav a { padding: 8px 12px; border-radius: 999px; color: var(--muted); text-decoration: none; font-weight: 600; min-height: 44px; display: inline-flex; align-items: center; }
 .topnav a:hover { color: var(--text); background: var(--panel); }
 .topnav a[aria-current="page"] { color: var(--accent); background: var(--accent-soft); }
+.topnav-icon { display: none; }
+/* On a phone the menu is a row of its own, and Friends is an icon beside your account (VTTER-340). The nav's own box goes,
+   so its links sit in the top bar; the empty ::after starts the second row. */
+@media (max-width: 640px) {
+  main:not(.table) .topbar { gap: 4px; }
+  .topnav { display: contents; }
+  .topnav a { order: 3; flex: 1 0 auto; justify-content: center; padding: 8px; font-size: .92rem; }
+  .topbar::after { content: ''; order: 2; flex-basis: 100%; }
+  .topbar .account { order: 1; }
+  .topnav a.topnav-friends { order: 0; flex: none; margin-left: auto; min-width: 44px; padding: 8px 10px; position: relative; }
+  .topnav-friends .topnav-icon { display: block; }
+  .topnav-friends .topnav-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .topnav a.topnav-friends .unread-dot { position: absolute; top: 8px; right: 6px; margin: 0; }
+  main.table .topbar::after { display: none; }
+}
 .see-all { margin: 0; font-size: .9rem; }
 .see-all a { color: var(--accent); }
 .stat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; margin: 0; }
@@ -740,8 +755,19 @@ main.full { max-width: 1400px; }
 }
 
 /* The Maps screen: the New map panel moves first on /maps/new (VTTER-144). */
-.maps-panels { display: flex; flex-direction: column; gap: 16px; }
-.maps-panels.new-first { flex-direction: column-reverse; }
+/* The Maps page (VTTER-340): each map as a still picture. */
+.map-group { display: grid; gap: 12px; }
+.map-cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr)); gap: 20px 16px; }
+.map-card { display: grid; gap: 4px; align-content: start; min-width: 0; overflow-wrap: anywhere; }
+.map-card-link { display: grid; gap: 8px; color: var(--text); text-decoration: none; border-radius: 12px; }
+.map-card-link:hover b { color: var(--accent); }
+.map-card-picture { display: block; position: relative; aspect-ratio: 4 / 3; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--map-empty); }
+.map-card-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.map-card-foot .link-btn, .map-group .panel-head .link-btn { min-height: 44px; }
+.map-still { position: absolute; inset: 0; pointer-events: none; }
+.map-still .map-canvas { height: 100%; min-height: 0; border-radius: 0; }
+.map-still .map-zoom { display: none; }
+@media (max-width: 480px) { .map-cards { grid-template-columns: 1fr 1fr; } }
 
 /* The Fissionbreak slice (VTTER-133): a hex map beside the turn panel. */
 .slice { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; align-items: start; margin-bottom: 16px; }

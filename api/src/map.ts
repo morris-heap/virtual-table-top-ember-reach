@@ -12,6 +12,8 @@ const L = mapData.limits
 const KINDS = mapData.kinds
 const SCHEMA_VERSION = mapData.schemaVersion
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
+
 const SIZES = new Map(mapData.sizes.map(s => [s.id, s]))
 const STATIC_SIZES = mapData.staticSizes.map(s => s.id)
 /** Every variant id of each variant set (VTTER-207). */
@@ -65,6 +67,8 @@ export interface MapDraft {
   width: number
   height: number
   objects: MapObject[]
+  /** The author's Mythos it belongs to (VTTER-340), or null. Left out of a save, the stored one stays. For the author alone. */
+  mythosId?: string | null
 }
 
 export interface MapRecord extends MapDraft {
@@ -73,7 +77,10 @@ export interface MapRecord extends MapDraft {
   updatedAt: string
 }
 
-export type MapSummary = Pick<MapRecord, 'id' | 'name' | 'size' | 'width' | 'height' | 'updatedAt' | 'gameSet'>
+export type MapSummary = Pick<MapRecord, 'id' | 'name' | 'size' | 'width' | 'height' | 'updatedAt' | 'gameSet' | 'mythosId'>
+
+/** An adventure of the author's with a scene that shows a map (VTTER-340). */
+export interface MapUse { id: string; title: string }
 
 export const MAPS_PER_USER = L.mapsPerUser
 
@@ -375,6 +382,11 @@ export function parseMap(body: unknown): MapDraft {
   }
 
   const draft: MapDraft = { schemaVersion: SCHEMA_VERSION, gameSet: gameSet.id, name, size, width, height, objects }
+  if (b.mythosId === null) draft.mythosId = null
+  else if (b.mythosId !== undefined) {
+    if (typeof b.mythosId !== 'string' || !UUID.test(b.mythosId.toLowerCase())) fail('mythosId must be a UUID or null')
+    draft.mythosId = b.mythosId.toLowerCase()
+  }
   const bytes = new TextEncoder().encode(JSON.stringify(draft)).length
   if (bytes > L.itemBytesMax) {
     fail(`This map is too big to save (${Math.ceil(bytes / 1000)} KB of ${L.itemBytesMax / 1000} KB). Merge areas or remove objects.`)
@@ -404,6 +416,7 @@ function isHiddenProp(o: MapObject, gameSet: GameSet): boolean {
  *   party can see them now, and sight is fog of war (VTTER-111). One that can't stays: a deer gives nothing away
  *   (VTTER-207, decision 2026-12-15). With fog of war it is filtered by sight like everything else;
  * - every `note`;
+ * - the Mythos the map belongs to (VTTER-340), which is the author's own filing;
  * - every property that is an audio link: a player receives one only once the GM plays it (VTTER-283), which isn't
  *   built, and a file's name can give a scene away (VTTER-290).
  * Links to removed objects are dropped. No remaining object sits on a removed one, because a removed
@@ -440,5 +453,6 @@ export function playerViewOfMap<T extends MapDraft>(map: T): T {
       }
       return out
     })
-  return { ...map, objects }
+  const { mythosId: _mythos, ...shown } = map
+  return { ...shown, objects } as T
 }
