@@ -57,7 +57,7 @@ function needPackages(root) {
 function checkOut(sha, root) {
   mkdirSync(root, { recursive: true })
   const tar = `${root}.tar`
-  git('archive', '--format=tar', '-o', tar, sha, ...SOURCES, 'rules')
+  git('archive', '--format=tar', '-o', tar, sha, ...SOURCES, 'rules', 'docs/lore')
   execFileSync('tar', ['-xf', tar, '-C', root])
   rmSync(tar)
   for (const p of ['app', 'api']) {

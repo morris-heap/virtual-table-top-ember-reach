@@ -44,7 +44,7 @@ export default function HomeMythos({ mythoi, loose }: { mythoi: OwnMythosShelf[]
                 <p className="home-kicker">Mythos</p>
                 <h3><Link to={{ name: 'mythos', id: m.id }} className="heading-link">{m.title}</Link></h3>
                 {m.summary && <p className="muted">{m.summary}</p>}
-                <GameSetTag id={m.gameSet} />
+                <GameSetTag listed id={m.gameSet} />
               </div>
               <Link to={{ name: 'mythos', id: m.id }} className="account-btn" aria-label={`Open ${m.title}`}>Open</Link>
             </div>

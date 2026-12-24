@@ -22,7 +22,7 @@ export default function FriendMythos({ auth, playerId, id }: { auth: Auth; playe
   const m = mythos.state.data
   const groups = groupByType(m.entries)
   return (
-    <Shell auth={auth}>
+    <Shell auth={auth} gameSet={m.gameSet}>
       <header>
         <p className="eyebrow">Mythos shared by a friend · {playerId}</p>
         <h1>{m.title}</h1>

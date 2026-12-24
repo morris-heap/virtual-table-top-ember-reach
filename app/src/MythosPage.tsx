@@ -47,7 +47,7 @@ export default function MythosPage({ auth, id }: { auth: Auth; id: string }) {
   const here = maps.state.status === 'ready' ? maps.state.data.maps.filter(x => x.mythosId === m.id) : []
 
   return (
-    <Shell auth={auth} wide>
+    <Shell auth={auth} wide gameSet={m.gameSet}>
       <div className="shelf">
         <header className="mythos-head">
           <Link to={{ name: 'mythosList' }} className="shelf-link">All your Mythos</Link>

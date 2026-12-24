@@ -1,6 +1,6 @@
 // The Mythos page's list (VTTER-341, docs/adr/0019-mythos.md): each Mythos with the Sagas set in it and how much it holds.
 // Worked out on every read from the links that point up to the Mythos, and never stored on it. Built field by field.
-import type { AdventureSummary } from './adventure.ts'
+import { gameSetOfAdventure, type AdventureSummary } from './adventure.ts'
 import { builtInSummary, findBuiltIn } from './built-in.ts'
 import type { MapSummary } from './map.ts'
 import type { MythosSummary } from './mythos.ts'
@@ -62,11 +62,16 @@ export function ownShelf(mythoi: MythosSummary[], sagas: SagaOrder[], adventures
   })
 }
 
-/** What the author has that no Mythos leads to (VTTER-320): Sagas in none of them, and adventures in no Saga. */
+/** What the author has that no Mythos leads to (VTTER-320): Sagas in none of them, and adventures in no Saga. In all, and by GameSet (VTTER-343). */
 export function looseEnds(mythoi: MythosSummary[], sagas: SagaOrder[], adventures: OwnAdventure[]) {
   const worlds = new Set(mythoi.map(m => m.id))
   const told = new Set(adventureIds(sagas))
-  return { sagas: sagas.filter(s => !s.mythosId || !worlds.has(s.mythosId)).length, adventures: adventures.filter(a => !told.has(a.id)).length }
+  const loose = { sagas: sagas.filter(s => !s.mythosId || !worlds.has(s.mythosId)), adventures: adventures.filter(a => !told.has(a.id)) }
+  const byGameSet: Record<string, { sagas: number; adventures: number }> = {}
+  const of = (gameSet: string) => (byGameSet[gameSet] ??= { sagas: 0, adventures: 0 })
+  for (const s of loose.sagas) of(s.gameSet).sagas++
+  for (const a of loose.adventures) of(gameSetOfAdventure(a)).adventures++
+  return { sagas: loose.sagas.length, adventures: loose.adventures.length, byGameSet }
 }
 
 /**

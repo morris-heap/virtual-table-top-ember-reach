@@ -1,25 +1,26 @@
-// The frame around every signed-in screen: brand (back to Home), the section links and the user menu, then the page.
+// The frame around every signed-in screen: the name at the top left (GameSwitcher.tsx), the section links and the user menu, then the page.
 import type { ReactNode } from 'react'
 import AccountBar from './auth/AccountBar.tsx'
 import type { Auth } from './auth/useAuth.ts'
+import { aboutOf, lookCss } from './engine/about.ts'
 import { libraryPath, shelfOf } from './engine/books.ts'
 import { gameSets } from './engine/gameSets.ts'
-import { Logo } from './Landing.tsx'
+import { useGame } from './gameContext.ts'
+import GameSwitcher from './GameSwitcher.tsx'
 import Link from './Link.tsx'
 import { useRoute } from './nav.ts'
 import type { Route } from './router.ts'
 import { useUnread } from './useUnread.ts'
-import { PRODUCT_NAME } from './product.ts'
 
 type Section = 'home' | 'characters' | 'adventures' | 'maps' | 'library' | 'friends'
 
 /** The menu, in order. Maps is there while some GameSet has map rules (VTTER-340), and Library while the GameSet in hand has a book (VTTER-349). */
-const sections = (gameSet?: string): { section: Section; label: string; to: string }[] => [
+const sections = (gameSet: string, current: string): { section: Section; label: string; to: string }[] => [
   { section: 'home', label: 'Home', to: '/' },
   { section: 'characters', label: 'Characters', to: '/characters' },
   { section: 'adventures', label: 'Adventures', to: '/adventures' },
   ...(gameSets().length ? [{ section: 'maps' as const, label: 'Maps', to: '/maps' }] : []),
-  ...(shelfOf(gameSet) ? [{ section: 'library' as const, label: 'Library', to: libraryPath(gameSet) }] : []),
+  ...(shelfOf(gameSet) ? [{ section: 'library' as const, label: 'Library', to: libraryPath(gameSet, current) }] : []),
   { section: 'friends', label: 'Friends', to: '/friends' },
 ]
 
@@ -43,13 +44,13 @@ const FriendsIcon = () => (
   </svg>
 )
 
-function TopNav({ gameSet }: { gameSet?: string }) {
+function TopNav({ gameSet, picked }: { gameSet: string; picked: string }) {
   const route = useRoute()
   const current = sectionOf(route)
   const unread = useUnread(true, route.name === 'chat' ? route.playerId : undefined)
   return (
     <nav className="topnav" aria-label="Main">
-      {sections(gameSet).map(s => (
+      {sections(gameSet, picked).map(s => (
         <Link key={s.section} to={s.to} className={s.section === 'friends' ? 'topnav-friends' : undefined} aria-current={s.section === current ? 'page' : undefined}>
           {s.section === 'friends' && <FriendsIcon />}
           <span className="topnav-word">{s.label}</span>
@@ -63,14 +64,19 @@ function TopNav({ gameSet }: { gameSet?: string }) {
 /**
  * `wide` for a two-column screen, `full` for the map editor, which needs the whole window. `bar` is for a Game's table
  * (VTTER-259): the page fills the window without scrolling, and this goes in the one-line top bar.
- * `gameSet` is the one the page belongs to, so the Library opens on that GameSet's books. Leave it out for the default.
+ * `gameSet` is the one the page belongs to: it has that game's colours, and its Library opens on that game's books. Leave
+ * it out for a page of the game being looked at (VTTER-343).
  */
 export default function Shell({ auth, wide = false, full = false, bar, gameSet, children }: { auth: Auth; wide?: boolean; full?: boolean; bar?: ReactNode; gameSet?: string; children: ReactNode }) {
+  const { current } = useGame()
+  const own = gameSet ?? current
+  const look = lookCss(aboutOf(own).look)
   return (
     <main className={bar ? 'table' : full ? 'full' : wide ? 'wide' : undefined}>
+      {look && <style>{look}</style>}
       <div className="topbar">
-        <Link to="/" className="brand" aria-label={`${PRODUCT_NAME} home`}><Logo size={26} /><span>{PRODUCT_NAME}</span></Link>
-        {auth.state.status === 'signedIn' && <TopNav gameSet={gameSet} />}
+        <GameSwitcher home={!!bar || auth.state.status !== 'signedIn'} />
+        {auth.state.status === 'signedIn' && <TopNav gameSet={own} picked={current} />}
         {bar}
         <AccountBar auth={auth} />
       </div>

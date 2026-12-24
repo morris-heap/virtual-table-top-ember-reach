@@ -12,6 +12,8 @@ import Friends from './Friends.tsx'
 import GamePage from './GamePage.tsx'
 import CharacterPage from './CharacterPage.tsx'
 import Characters from './Characters.tsx'
+import { useGame } from './gameContext.ts'
+import GameProvider from './GameProvider.tsx'
 import Home from './Home.tsx'
 import Landing, { Logo } from './Landing.tsx'
 import Maps from './maps/Maps.tsx'
@@ -62,13 +64,24 @@ function GoHome() {
 /** The Library, whoever is reading (VTTER-315). It is the same component while the sign-in is checked, so nothing is lost. */
 function Books({ auth, route }: { auth: Auth; route: Extract<Route, { name: 'library' }> }) {
   useAppPresence(auth.state.status === 'signedIn')
+  const { ready } = useGame()
+  if (!route.gameSet && !ready) return <p className="muted" role="status">Opening the Library…</p>
   return <Suspense fallback={<p className="muted" role="status">Opening the Library…</p>}><Library auth={auth} gameSet={route.gameSet} bookId={route.book} chapter={route.chapter} section={route.section} /></Suspense>
 }
+
+const Splash = () => (
+  <div className="splash" role="status" aria-live="polite">
+    <Logo size={56} />
+    <span>Lighting the forge…</span>
+  </div>
+)
 
 /** The screens for a signed-in player (VTTER-71). */
 function SignedIn({ auth, name }: { auth: Auth; name: string }) {
   const route = useRoute()
+  const { ready } = useGame()
   useAppPresence(route.name !== 'game' && route.name !== 'gameSettings')
+  if (!ready) return <Splash />
   switch (route.name) {
     case 'home': return <Home auth={auth} name={name} />
     case 'profile': return <Profile auth={auth} name={name} />
@@ -104,6 +117,12 @@ function SignedIn({ auth, name }: { auth: Auth; name: string }) {
 
 export default function App() {
   const auth = useAuth()
+  const account = auth.state.status === 'signedIn' ? auth.state.user.sub : null
+  const screens = <Screens auth={auth} />
+  return account ? <GameProvider key={account} account={account}>{screens}</GameProvider> : screens
+}
+
+function Screens({ auth }: { auth: Auth }) {
   const route = useRoute()
   const [guest, setGuest] = useState(readGuest)
 
@@ -122,12 +141,7 @@ export default function App() {
     case 'signedIn':
       return <SignedIn auth={auth} name={auth.state.user.name} />
     case 'loading':
-      return (
-        <div className="splash" role="status" aria-live="polite">
-          <Logo size={56} />
-          <span>Lighting the forge…</span>
-        </div>
-      )
+      return <Splash />
     case 'signedOut':
       // A failed sign-in returns to the landing page so its error shows next to the buttons.
       return guest && !auth.state.error

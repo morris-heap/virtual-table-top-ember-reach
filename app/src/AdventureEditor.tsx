@@ -10,6 +10,8 @@ import {
   toggleSceneNpc, updateEnemy, updateNpc, updateScene, visibilityHelp, visibilityLabel, type AdventureRules, type FoeField,
 } from './engine/adventure.ts'
 import { libraryOf } from './engine/library.ts'
+import { hasAdventures, noAdventuresIn } from './engine/gameChoice.ts'
+import { useGame } from './gameContext.ts'
 import GameSetTag from './GameSetTag.tsx'
 import { EnemyLibrary, NpcLibrary } from './AdventureLibrary.tsx'
 import AdventureImages from './AdventureImages.tsx'
@@ -378,6 +380,7 @@ function EditorForm({ initial, savedId, canShare, maps }: { initial: AdventureDr
 
 export default function AdventureEditor({ auth, id }: { auth: Auth; id: string }) {
   const isNew = id === 'new'
+  const { current } = useGame()
   const adventure = useLoad(() => (isNew ? Promise.resolve(null) : adventuresApi.get(id)), [id])
   // Only a Game Master sees the (not yet working) Share control.
   const profile = useLoad(profileApi.get)
@@ -387,16 +390,17 @@ export default function AdventureEditor({ auth, id }: { auth: Auth; id: string }
   const choices = maps.state.status === 'ready' ? mapChoices(maps.state.data) : null
 
   return (
-    <Shell auth={auth}>
+    <Shell auth={auth} gameSet={adventure.state.status === 'ready' ? adventure.state.data?.gameSet : undefined}>
       <header>
         <p className="eyebrow">{isNew ? 'New adventure' : 'Your adventure'}</p>
         <h1>{isNew ? 'Write an adventure' : 'Edit adventure'}</h1>
       </header>
       {adventure.state.status !== 'ready'
         ? <LoadState state={adventure.state} reload={adventure.reload} what="the adventure" />
+        : isNew && !hasAdventures(current) ? <p className="muted">{noAdventuresIn(current)}</p>
         : <EditorForm
             key={id}
-            initial={adventure.state.data ? draftOf(adventure.state.data) : emptyAdventure()}
+            initial={adventure.state.data ? draftOf(adventure.state.data) : emptyAdventure(current)}
             savedId={isNew ? null : id}
             canShare={canShare}
             maps={choices}

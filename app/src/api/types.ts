@@ -26,6 +26,8 @@ export interface Profile {
   gameMaster: boolean
   /** Whether other players can find you by display name when adding a friend (VTTER-108). Off until turned on. */
   findable?: boolean
+  /** The game you are looking at (VTTER-343). Missing until you pick one. */
+  gameSet?: string
   /** Public, shareable, never changes. For example EMBER-7K2Q9F. New IDs are 6 characters; older ones are 5. */
   playerId: string
 }
@@ -201,7 +203,12 @@ export interface MythosShelf extends MythosSummary {
 export interface OwnShelfSaga extends ShelfSaga { adventures: (AdventureRef & Pick<Adventure, 'title' | 'levelMin' | 'levelMax'>)[] }
 
 /** What you have that no Mythos leads to: Sagas in none, and adventures in no Saga (VTTER-320). */
-export interface LooseEnds { sagas: number; adventures: number }
+export interface LooseEnds {
+  sagas: number
+  adventures: number
+  /** The same, for each GameSet that has any (VTTER-343). */
+  byGameSet?: Record<string, { sagas: number; adventures: number }>
+}
 
 export interface OwnMythosShelf extends MythosShelf {
   sagas: OwnShelfSaga[]

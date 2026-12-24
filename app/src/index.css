@@ -290,6 +290,23 @@ button.brand:hover span, a.brand:hover span { color: var(--accent); }
 .topnav a:hover { color: var(--text); background: var(--panel); }
 .topnav a[aria-current="page"] { color: var(--accent); background: var(--accent-soft); }
 .topnav-icon { display: none; }
+/* The name at the top left as a list of games (VTTER-343). */
+.game-switch { position: relative; }
+.game-switch .brand { min-height: 44px; margin-left: -10px; padding: 0 10px; border-radius: 12px; }
+.game-switch .brand[aria-expanded="true"] { background: var(--accent-soft); }
+.game-switch .brand > svg:last-child { color: var(--muted); }
+.game-icon { flex: none; object-fit: contain; }
+.game-list { position: absolute; left: -10px; top: calc(100% + 6px); z-index: 20; width: min(380px, calc(100vw - 32px)); padding: 10px; background: var(--panel); border: 1px solid var(--border); border-radius: 16px; box-shadow: 0 18px 50px -12px rgba(0, 0, 0, .5); }
+.game-list p { margin: 6px 12px 8px; color: var(--muted); font-size: .94rem; }
+.game-list p:last-child { margin: 10px 0 0; padding: 12px 12px 6px; border-top: 1px solid var(--border); }
+.game-list ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.game-list li button { width: 100%; min-height: 64px; padding: 8px 12px; display: flex; align-items: center; gap: 14px; text-align: left; border: 0; border-radius: 12px; background: none; color: var(--text); }
+.game-list li button:hover, .game-list li button[aria-current] { background: var(--accent-soft); }
+.game-list li button > span { flex: 1; min-width: 0; }
+.game-list li b, .game-list li small { display: block; }
+.game-list li b { font-weight: 600; }
+.game-list li small { color: var(--muted); font-size: .94rem; }
+.game-list li button > svg:last-child { flex: none; color: var(--accent); }
 /* On a phone the menu is a row of its own, and Friends is an icon beside your account (VTTER-340). The nav's own box goes,
    so its links sit in the top bar; the empty ::after starts the second row. */
 @media (max-width: 640px) {
@@ -299,6 +316,8 @@ button.brand:hover span, a.brand:hover span { color: var(--accent); }
   .topbar::after { content: ''; order: 2; flex-basis: 100%; }
   .topbar .account { order: 1; }
   .topnav a.topnav-friends { order: 0; flex: none; margin-left: auto; min-width: 44px; padding: 8px 10px; position: relative; }
+  /* The game's name and its arrow need the room, so your picture stands for your name. */
+  .topbar:has(.game-switch) .account-name-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .topnav-friends .topnav-icon { display: block; }
   .topnav-friends .topnav-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .topnav a.topnav-friends .unread-dot { position: absolute; top: 8px; right: 6px; margin: 0; }

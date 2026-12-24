@@ -10,6 +10,7 @@ import {
   SAGA_LIMITS, SAGA_VISIBILITIES, sagaProblems, sortByLevel, unsharedWithFriends, worldChoices, worldMissing,
   type ResolvedEntry, type SagaEditing,
 } from './engine/saga.ts'
+import { useGame } from './gameContext.ts'
 import GameSetTag from './GameSetTag.tsx'
 import Link from './Link.tsx'
 import { navigate } from './nav.ts'
@@ -227,20 +228,21 @@ export function SagaForm({ initial, savedId, canShare, back = '/sagas' }: { init
 }
 
 /** A blank Saga, in the Mythos it was started from and so in that one's game (VTTER-341). */
-async function newSaga(mythosId?: string): Promise<SagaEditing> {
-  if (!mythosId) return emptySaga()
+async function newSaga(current: string, mythosId?: string): Promise<SagaEditing> {
+  if (!mythosId) return emptySaga(current)
   const { id, title, gameSet } = await mythosApi.get(mythosId)
   return { ...emptySaga(gameSet), mythosId: id, mythos: { id, title } }
 }
 
 export default function SagaEditor({ auth, id, mythosId }: { auth: Auth; id: string; mythosId?: string }) {
   const isNew = id === 'new'
-  const saga = useLoad(async () => (isNew ? newSaga(mythosId) : editingOf(await sagasApi.get(id))), [id, mythosId])
+  const { current } = useGame()
+  const saga = useLoad(async () => (isNew ? newSaga(current, mythosId) : editingOf(await sagasApi.get(id))), [id, mythosId])
   const profile = useLoad(profileApi.get)
   const canShare = profile.state.status === 'ready' && profile.state.data.gameMaster
 
   return (
-    <Shell auth={auth}>
+    <Shell auth={auth} gameSet={saga.state.status === 'ready' ? saga.state.data.gameSet : undefined}>
       <header>
         <p className="eyebrow">{isNew ? 'New Saga' : 'Your Saga'}</p>
         <h1>{isNew ? 'Start a Saga' : 'Edit Saga'}</h1>

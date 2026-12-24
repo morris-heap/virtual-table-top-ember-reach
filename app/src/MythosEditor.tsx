@@ -9,6 +9,7 @@ import {
   addEntry, countByType, draftOfMythos, editingOf, emptyMythos, ENTRY_TYPES, entryTypeLabel, groupByType,
   MYTHOS_LIMITS, MYTHOS_VISIBILITIES, mythosProblems, removeEntry, updateEntry,
 } from './engine/mythos.ts'
+import { useGame } from './gameContext.ts'
 import GameSetTag from './GameSetTag.tsx'
 import Link from './Link.tsx'
 import { navigate } from './nav.ts'
@@ -193,12 +194,13 @@ export function MythosForm({ initial, savedId, canShare }: { initial: MythosDraf
 
 export default function MythosEditor({ auth, id }: { auth: Auth; id: string }) {
   const isNew = id === 'new'
+  const { current } = useGame()
   const mythos = useLoad(() => (isNew ? Promise.resolve(null) : mythosApi.get(id)), [id])
   const profile = useLoad(profileApi.get)
   const canShare = profile.state.status === 'ready' && profile.state.data.gameMaster
 
   return (
-    <Shell auth={auth}>
+    <Shell auth={auth} gameSet={mythos.state.status === 'ready' ? mythos.state.data?.gameSet : undefined}>
       <header>
         <p className="eyebrow">{isNew ? 'New Mythos' : 'Your Mythos'}</p>
         <h1>{isNew ? 'Start a Mythos' : 'Edit Mythos'}</h1>
@@ -206,7 +208,7 @@ export default function MythosEditor({ auth, id }: { auth: Auth; id: string }) {
       </header>
       {mythos.state.status !== 'ready'
         ? <LoadState state={mythos.state} reload={mythos.reload} what="the Mythos" />
-        : <MythosForm key={id} initial={mythos.state.data ? editingOf(mythos.state.data) : emptyMythos()} savedId={isNew ? null : id} canShare={canShare} />}
+        : <MythosForm key={id} initial={mythos.state.data ? editingOf(mythos.state.data) : emptyMythos(current)} savedId={isNew ? null : id} canShare={canShare} />}
     </Shell>
   )
 }

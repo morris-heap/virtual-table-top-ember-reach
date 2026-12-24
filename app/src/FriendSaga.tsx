@@ -22,7 +22,7 @@ export default function FriendSaga({ auth, playerId, id }: { auth: Auth; playerI
   }
   const s = saga.state.data
   return (
-    <Shell auth={auth}>
+    <Shell auth={auth} gameSet={s.gameSet}>
       <header>
         <p className="eyebrow">Saga shared by a friend · {playerId}</p>
         <h1>{s.title}</h1>

@@ -21,7 +21,7 @@ export default function FriendAdventure({ auth, playerId, id }: { auth: Auth; pl
   }
   const a = adventure.state.data
   return (
-    <Shell auth={auth}>
+    <Shell auth={auth} gameSet={a.gameSet}>
       <header>
         <p className="eyebrow">Shared by a friend · {playerId}</p>
         <h1>{a.title}</h1>

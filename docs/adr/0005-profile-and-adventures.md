@@ -40,6 +40,8 @@ sharing exists yet, so this change only has to avoid painting us into a corner.
   prefix, a `kind`, and a strip helper of its own.
 - **Routes** (all need sign-in, owner from the verified token): `GET|PUT /profile`, `GET /adventures`,
   `GET|PUT|DELETE /adventures/:uuid`. A user can only reach their own items, because the owner is part of the key.
+- *Update 2026-12-24 (VTTER-343, [decision](../decisions/2026-12-24-switch-games.md)): the profile may hold `gameSet`, the game its owner is looking at. `PUT /profile`
+  takes only a GameSet the API ships. It is a preference: it is sent to its owner alone, and nothing is allowed or refused by it.*
 - **Player ID.** A short public id such as `EMBER-7K2Q9F` (no `0 O 1 I L`), created on the first `GET /profile` and
   never changed. It is not the Cognito `sub`, which stays private. Uniqueness comes from a lookup item that is claimed
   with a conditional `UpdateItem` (`attribute_not_exists`), retried with a new id on collision. If two first requests

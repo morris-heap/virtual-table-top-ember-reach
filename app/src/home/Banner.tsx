@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react'
 import { builtInsApi, gamesApi } from '../api/client.ts'
 import type { HomeGame } from '../api/types.ts'
 import { atTheTable, yourPart } from '../engine/home.ts'
+import { useGame } from '../gameContext.ts'
 import GameSetTag from '../GameSetTag.tsx'
 import Link from '../Link.tsx'
 import { portraitSrc } from '../portraitSrc.ts'
@@ -31,7 +32,7 @@ export function PlayingNow({ game: g, character }: { game: HomeGame; character?:
       <p>{yourPart(g, character)}. {atTheTable(g.now.online)}</p>
       <div className="home-banner-actions">
         <Link to={{ name: 'game', id: g.id }} className="account-btn primary">Go to the table</Link>
-        <GameSetTag id={g.gameSet} />
+        <GameSetTag listed id={g.gameSet} />
       </div>
     </Banner>
   )
@@ -40,15 +41,17 @@ export function PlayingNow({ game: g, character }: { game: HomeGame; character?:
 /** A built-in adventure to begin with. Draws nothing until there is one: everything else on the page works without it. */
 export function FirstAdventure({ isGm, turnOnGm }: { isGm: boolean; turnOnGm: () => Promise<void> }) {
   const builtIns = useLoad(builtInsApi.list)
+  const { shows } = useGame()
   if (builtIns.state.status !== 'ready') return null
-  const a = builtIns.state.data.find(b => b.soloPlayable) ?? builtIns.state.data[0]
+  const here = builtIns.state.data.filter(b => shows(b.gameSet))
+  const a = here.find(b => b.soloPlayable) ?? here[0]
   if (!a) return null
   return (
     <Banner image={a.image && portraitSrc(a.image)} label="first-title">
       <p className="home-kicker">A good first adventure</p>
       <h2 id="first-title"><Link to={{ name: 'builtIn', slug: a.id }} className="heading-link">{a.title}</Link></h2>
       <p>{a.summary}</p>
-      <p className="muted">{a.hours} hours <GameSetTag id={a.gameSet} /></p>
+      <p className="muted">{a.hours} hours <GameSetTag listed id={a.gameSet} /></p>
       <StartGame big adventure={{ source: 'builtin', id: a.id }} gameSet={a.gameSet} title={a.title} canSolo={a.soloPlayable} isGm={isGm} turnOnGm={turnOnGm} />
     </Banner>
   )

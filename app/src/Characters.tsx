@@ -3,9 +3,10 @@ import CharacterTools from './characters/CharacterTools.tsx'
 import { characters as charactersApi } from './characters/current.ts'
 import type { CharacterSummary } from './api/types.ts'
 import type { Auth } from './auth/useAuth.ts'
+import { useGame } from './gameContext.ts'
 import GameSetTag from './GameSetTag.tsx'
 import { characterLine } from './engine/characterLine.ts'
-import { DEFAULT_GAME_SET } from './engine/gameSets.ts'
+import { hasCharacters, noCharactersIn } from './engine/gameChoice.ts'
 import { leftPlayLabel, splitInPlay } from './engine/leftPlay.ts'
 import Link from './Link.tsx'
 import { navigate } from './nav.ts'
@@ -23,7 +24,7 @@ function CharacterRows({ characters }: { characters: CharacterSummary[] }) {
           {portraits[h.id] && <img className="row-portrait" src={portraits[h.id]} alt="" />}
           <Link to={{ name: 'character', id: h.id }}><b>{h.name}</b></Link>
           <span className="muted">Level {h.level}{characterLine(h) && ` · ${characterLine(h)}`}</span>
-          <GameSetTag id={h.gameSet} />
+          <GameSetTag listed id={h.gameSet} />
           {h.leftPlay && <span className="chip-tag left-play">{leftPlayLabel(h.leftPlay, h.gameSet)}</span>}
         </li>
       ))}
@@ -35,7 +36,9 @@ export const NO_CHARACTERS = 'No characters yet. Choose New character to make yo
 
 export default function Characters({ auth }: { auth: Auth }) {
   const characters = useLoad(charactersApi.list)
-  const sorted = characters.state.status === 'ready' ? [...characters.state.data].sort((a, b) => a.name.localeCompare(b.name)) : []
+  const { current, shows } = useGame()
+  const canMake = hasCharacters(current)
+  const sorted = characters.state.status === 'ready' ? characters.state.data.filter(c => shows(c.gameSet as string | undefined)).sort((a, b) => a.name.localeCompare(b.name)) : []
   // Characters who died or were lost stay, in their own group below, and can still be opened (VTTER-159).
   const { active, gone } = splitInPlay(sorted)
 
@@ -46,16 +49,16 @@ export default function Characters({ auth }: { auth: Auth }) {
           <p className="eyebrow">Your characters</p>
           <h1>Characters</h1>
         </div>
-        <Link to={{ name: 'character', id: 'new' }} className="account-btn primary">New character</Link>
+        {canMake && <Link to={{ name: 'character', id: 'new' }} className="account-btn primary">New character</Link>}
       </header>
       <section className="panel" aria-label="Characters">
         {characters.state.status !== 'ready'
           ? <LoadState state={characters.state} reload={characters.reload} what="your characters" />
           : sorted.length === 0
-            ? <p className="muted">{NO_CHARACTERS}</p>
+            ? <p className="muted">{canMake ? NO_CHARACTERS : noCharactersIn(current)}</p>
             : <CharacterRows characters={active} />}
-        {characters.state.status === 'ready' && (
-          <PremadeCharacters gameSet={DEFAULT_GAME_SET} open={sorted.length === 0} onCreated={h => navigate(`/characters/${h.id}`)} />
+        {characters.state.status === 'ready' && canMake && (
+          <PremadeCharacters gameSet={current} open={sorted.length === 0} onCreated={h => navigate(`/characters/${h.id}`)} />
         )}
       </section>
       {gone.length > 0 && (

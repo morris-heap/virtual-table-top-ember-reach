@@ -1,5 +1,7 @@
 {
-  "$comment": "What Fissionbreak says about itself (VTTER-251). `slice` is the line the Test roller shows after its name when data/app.json `slices` names this GameSet. No landing page yet.",
+  "$comment": "What Fissionbreak says about itself (VTTER-251). `slice` is the line the Test roller shows after its name when data/app.json `slices` names this GameSet. No landing page yet. `tagline` and `icon` are for the list of games at the top left (VTTER-343), which has only those that say `offered`: set it to true once Fissionbreak can be played from a Game.",
   "label": "Fissionbreak",
+  "tagline": "Mech battles",
+  "icon": "gamesets/fissionbreak/icon.svg",
   "slice": "a mech battle whose rules run from its GameSet's tables"
 }

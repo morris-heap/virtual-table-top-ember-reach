@@ -7,6 +7,7 @@ import books from 'virtual:books'
 import type { Block, Book, BookChapter, Inline } from '../../tools/importer/src/gameset/books.ts'
 import type { Auth } from './auth/useAuth.ts'
 import { findBook, libraryPath, searchBook, shelfOf, type BookEntry, type Hit, type Shelf } from './engine/books.ts'
+import { useGame } from './gameContext.ts'
 import Link from './Link.tsx'
 import Shell from './Shell.tsx'
 import { useMedia } from './useMedia.ts'
@@ -282,16 +283,17 @@ const readOpened = (): string[] => {
 
 function Warning({ entry, onOpen }: { entry: BookEntry; onOpen: () => void }) {
   const { title, body } = entry.def.warning!
+  const { current } = useGame()
   useTitle(entry.title)
   return (
     <div className="rb rb-warning">
-      <Link to={libraryPath(entry.gameSet)} className="rb-home">Library</Link>
+      <Link to={libraryPath(entry.gameSet, current)} className="rb-home">Library</Link>
       <p className="rb-kicker">{entry.title}</p>
       <h1 id="rule-top" tabIndex={-1}>{title}</h1>
       <p>{body}</p>
       <div className="rb-choice">
         <button type="button" className="btn" onClick={onOpen}>Open it anyway</button>
-        <Link to={libraryPath(entry.gameSet)}>Back to the Library</Link>
+        <Link to={libraryPath(entry.gameSet, current)}>Back to the Library</Link>
       </div>
     </div>
   )
@@ -307,7 +309,9 @@ function useTitle(title: string) {
 
 export default function Library({ auth, gameSet, bookId, chapter, section }: { auth: Auth; gameSet?: string; bookId?: string; chapter?: string; section?: string }) {
   const [opened, setOpened] = useState(readOpened)
-  const shelf = shelfOf(gameSet)
+  // With no game in the address it is the one being looked at (VTTER-343), or the default if that one has no books.
+  const { current } = useGame()
+  const shelf = gameSet ? shelfOf(gameSet) : shelfOf(current) ?? shelfOf()
   const entry = gameSet && bookId ? findBook(gameSet, bookId) : undefined
   const open = (key: string) => {
     const now = [...opened, key]
@@ -318,7 +322,7 @@ export default function Library({ auth, gameSet, bookId, chapter, section }: { a
   return (
     <Shell auth={auth} wide gameSet={shelf?.gameSet}>
       {!bookId && shelf ? <Books key={shelf.gameSet} shelf={shelf} />
-        : !entry ? <div className="rb"><h1>No such book</h1><p><Link to={libraryPath(shelf?.gameSet)}>See the Library</Link></p></div>
+        : !entry ? <div className="rb"><h1>No such book</h1><p><Link to={libraryPath(shelf?.gameSet, current)}>See the Library</Link></p></div>
           : entry.def.warning && !opened.includes(entry.key) ? <Warning entry={entry} onOpen={() => open(entry.key)} />
             : <Reader key={entry.key} entry={entry} chapterId={chapter} section={section} />}
     </Shell>
@@ -328,6 +332,7 @@ export default function Library({ auth, gameSet, bookId, chapter, section }: { a
 /** A book: its cover, or one of its chapters. */
 function Reader({ entry, chapterId, section }: { entry: BookEntry; chapterId?: string; section?: string }) {
   const { key: id, title } = entry
+  const { current } = useGame()
   const { loaded, books: found, retry } = useBooks([id])
   const book = found?.[0]
   // What is typed and whether the contents are open belong to one page: going to another clears both.
@@ -354,7 +359,7 @@ function Reader({ entry, chapterId, section }: { entry: BookEntry; chapterId?: s
     return (
       <div className="rb rb-cover">
         <header>
-          <Link to={libraryPath(entry.gameSet)} className="rb-home">Library</Link>
+          <Link to={libraryPath(entry.gameSet, current)} className="rb-home">Library</Link>
           <h1 id="rule-top" tabIndex={-1}>{title}</h1>
           <p className="muted">{book.sources.map(s => [s.title, s.version].filter(Boolean).join(' ')).join(', ')}. {entry.def.note}</p>
           {chapterId && <p className="notice" role="status">That page isn’t in this book any more. Search for it, or pick a chapter.</p>}
@@ -368,7 +373,7 @@ function Reader({ entry, chapterId, section }: { entry: BookEntry; chapterId?: s
   return (
     <div className="rb rb-page">
       <div className="rb-side">
-        <p className="rb-home"><Link to={libraryPath(entry.gameSet)}>Library</Link><span aria-hidden="true">/</span><BookLink book={id} to="">{title}</BookLink></p>
+        <p className="rb-home"><Link to={libraryPath(entry.gameSet, current)}>Library</Link><span aria-hidden="true">/</span><BookLink book={id} to="">{title}</BookLink></p>
         {search}
         {phone
           ? <details open={opened === place} onToggle={e => setOpened(e.currentTarget.open ? place : undefined)}><summary>Contents</summary><nav aria-label="Contents">{contents}</nav></details>
