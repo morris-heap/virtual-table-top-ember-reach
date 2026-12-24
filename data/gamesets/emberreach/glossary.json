@@ -1,5 +1,5 @@
 {
-  "$comment": "Emberreach's own words and data, for the GameSet guard (tools/gameset-guard, locked rule 2026-12-18): shared code in api/src, app/src and tools/importer/src must name none of them, so another GameSet works with no code change. `terms` are the game's words; `namesFrom` points at lists in /data whose names are game words too (\"file.json#path\"); a GameSet's character.json live and table properties are read as well. `common` lists words the game uses that are also plain English or plain code, or that name something every GameSet has (`leftPlay`, VTTER-159), which the guard skips. `data` lists the files in /data that hold this GameSet's rules and numbers: shared code must not import them, but read them through the GameSet. `idsFrom` points at tables in /data whose ids are the game's too (map types and properties, VTTER-141); they count only as a whole quoted string or after a dot, because many are ordinary words. `common` skips the ones that are the app's own words everywhere: plain code (floor, table, open), the shared textures (sand, rock, water) and the app's effect kinds and roles (patrol, shelter, start, exit). `commonIn` skips an id only in the files named, where it means something else: the cast of any game's adventure, the dice tray's walls, the parts of a generated layout.",
+  "$comment": "Emberreach's own words and data, for the GameSet guard (tools/gameset-guard, locked rule 2026-12-18): shared code in api/src, app/src and tools/importer/src must name none of them, so another GameSet works with no code change. `terms` are the game's words; `namesFrom` points at lists in /data whose names are game words too (\"file.json#path\"); a GameSet's character.json live and table properties are read as well. `common` lists words the game uses that are also plain English or plain code, or that name something every GameSet has (`leftPlay`, VTTER-159), which the guard skips. `data` lists the files in /data that hold this GameSet's rules and numbers: shared code must not import them, but read them through the GameSet. `idsFrom` points at tables in /data whose ids are the game's too (map types and properties, VTTER-141); they count only as a whole quoted string or after a dot, because many are ordinary words. `common` skips the ones that are the app's own words everywhere: plain code (floor, table, open), the shared textures (sand, rock, water) and the app's effect kinds and roles (patrol, shelter, start, exit). `commonIn` skips an id only in the files named, where it means something else: the cast of any game's adventure, the dice tray's walls, the parts of a generated layout, the things modelled for a front page's 3D scene (VTTER-321).",
   "terms": [
     "Emberreach",
     "Grit",
@@ -88,6 +88,11 @@
     "foe-renames.json"
   ],
   "commonIn": {
+    "island": ["app/src/front/seaDive.js"],
+    "house": ["app/src/front/seaDive.js"],
+    "bridge": ["app/src/front/seaDive.js"],
+    "chest": ["app/src/front/seaDive.js"],
+    "chair": ["app/src/front/seaDive.js"],
     "foe": [
       "api/src/adventure.ts",
       "api/src/migrate.ts",

@@ -5,7 +5,6 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import core from '../../data/core.json'
 import type { Auth } from './auth/useAuth.ts'
-import Landing from './Landing.tsx'
 import Roller from './Roller.tsx'
 import { otherRoller } from './engine/fixtures/otherRoller.ts'
 import * as rollerRules from './engine/roller.ts'
@@ -118,20 +117,5 @@ describe('the Test roller', () => {
     vi.spyOn(Math, 'random').mockReturnValue(4 / 12 + 1e-9)
     await user.click(screen.getByRole('button', { name: 'Roll the Trial' }))
     expect(screen.getByRole('region', { name: 'Result' })).toHaveTextContent('It holdsYou stay afloat.d12 5 + 4 vs Threat 9 (+0)')
-  })
-})
-
-describe('the landing page', () => {
-  it("shows the default GameSet's pitch, its example roll and what the app offers", () => {
-    render(<Landing auth={auth} onGuest={vi.fn()} />)
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Carry light into the Reach.')
-    expect(screen.getByText(`A fantasy tabletop RPG · Rules v${core.version}`)).toBeInTheDocument()
-    const card = screen.getByRole('figure', { name: 'Example Test: 21 against DC 16, Strong success' })
-    expect(card).toHaveTextContent('d20 17 + Wits 3 + Notice 1')
-    expect(card).toHaveTextContent('Beat the DC by 5.')
-    expect(card).toHaveTextContent('Your chips')
-    for (const title of ['One roll for everything', 'Players roll the dice', 'Fail forward', 'Your characters, on every device']) {
-      expect(screen.getByRole('heading', { name: title })).toBeInTheDocument()
-    }
   })
 })

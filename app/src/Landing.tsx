@@ -1,9 +1,12 @@
 // Landing page for signed-out visitors (VTTER-59). What it says about the game is the default GameSet's
-// (data/gamesets/<id>/about.json, VTTER-251); what it says about the app and accounts is here.
+// (data/gamesets/<id>/about.json, VTTER-251); what it says about the app and accounts is here. A GameSet whose landing page
+// has a `dive` gets the page that scrolls through a 3D scene (front/DivePage.tsx, VTTER-321), any other the plain one.
 import type { CSSProperties, ReactNode } from 'react'
+import Link from './Link.tsx'
 import { socialProviders } from './auth/config.ts'
 import type { SocialProvider } from './auth/oauth.ts'
 import type { Auth } from './auth/useAuth.ts'
+import DivePage from './front/DivePage.tsx'
 import { aboutOf, sampleRoll, startingCap, type PillarIcon, type SampleDef } from './engine/about.ts'
 import { DEFAULT_GAME_SET } from './engine/gameSets.ts'
 import { rollerOf, type RollerDef } from './engine/roller.ts'
@@ -125,7 +128,30 @@ function listOr(items: readonly string[]): string {
 }
 
 export default function Landing({ auth, onGuest }: { auth: Auth; onGuest: () => void }) {
-  const error = auth.state.status === 'signedOut' ? auth.state.error : undefined
+  const { landing, rulesVersion } = aboutOf(DEFAULT_GAME_SET)
+  if (!landing?.dive) return <PlainPage auth={auth} onGuest={onGuest} />
+  const roller = rollerOf(DEFAULT_GAME_SET)
+  return (
+    <DivePage
+      landing={landing}
+      dive={landing.dive}
+      rulesVersion={rulesVersion}
+      error={errorOf(auth)}
+      logo={<Logo size={30} />}
+      social={<SocialButtons auth={auth} />}
+      rollerName={roller ? `${roller.check.name} roller` : 'Dice tray'}
+      onSignIn={auth.signIn}
+      onSignUp={auth.signUp}
+      onGuest={onGuest}
+    />
+  )
+}
+
+const errorOf = (auth: Auth) => (auth.state.status === 'signedOut' ? auth.state.error : undefined)
+
+/** The landing page of a GameSet with no scene of its own. */
+function PlainPage({ auth, onGuest }: { auth: Auth; onGuest: () => void }) {
+  const error = errorOf(auth)
   const { landing, rulesVersion } = aboutOf(DEFAULT_GAME_SET)
   const roller = rollerOf(DEFAULT_GAME_SET)
   const rules = rulesVersion ? ` · Rules v${rulesVersion}` : ''
@@ -146,7 +172,7 @@ export default function Landing({ auth, onGuest }: { auth: Auth; onGuest: () => 
         </div>
         <div className="lp-banner-inner">
           <div className="lp-copy">
-            {landing && <p className="lp-eyebrow">{landing.eyebrow}{rules}</p>}
+            {landing?.eyebrow && <p className="lp-eyebrow">{landing.eyebrow}{rules}</p>}
             <h1 id="lp-title">{landing?.title ?? PRODUCT_NAME}</h1>
             {landing && <p className="lp-lead">{landing.lead}</p>}
 
@@ -189,9 +215,9 @@ export default function Landing({ auth, onGuest }: { auth: Auth; onGuest: () => 
           <p className="lp-eyebrow">The companion app</p>
           <h2 id="lp-app">Everything you need at the table</h2>
           <ul className="lp-list">
-            {landing?.features.map(f => <li key={f.title}><b>{f.title}</b> {f.body}</li>)}
+            {landing?.features?.map(f => <li key={f.title}><b>{f.title}</b> {f.body}</li>)}
             <li><b>Saved characters.</b> Your sheets, kept safe in your account.</li>
-            <li><b>Character sheets.</b> Guided character creation is coming soon.</li>
+            <li><b>Character sheets.</b> A guide walks you through making a character.</li>
           </ul>
         </div>
         <div className="lp-cta-box">
@@ -210,6 +236,7 @@ export default function Landing({ auth, onGuest }: { auth: Auth; onGuest: () => 
 
       <footer className="lp-footer">
         <span>{PRODUCT_NAME} (working title){rules}</span>
+        <Link to="/characters">Create or open local characters without signing in</Link>
         <a href={REPOSITORY}>GitHub</a>
       </footer>
     </div>

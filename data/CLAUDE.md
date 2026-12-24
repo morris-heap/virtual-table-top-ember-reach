@@ -48,7 +48,7 @@ Machine-readable game numbers used by the app and API (`core.json`, `character.j
 - **`roller.json`** (VTTER-251) is the check the Test roller rolls: its die, inputs, modifier dice, targets, degrees of
   result and what a bet does, read by `app/src/engine/roller.ts` and rolled by `dice.ts`. Its `table` part (VTTER-228) is the same check at a Game's table: which
   sheet fields it adds, what weighs on it, help, groups, contests, and what tokens buy. Leave `table` out and the GM can't call for one. **`about.json`** is the GameSet's
-  name, rules version and landing page copy; the landing page shows the default GameSet's. The advice on party size is
+  name, rules version and landing page: its copy, and with `landing.dive` the 3D scene it scrolls through (VTTER-321); the landing page shows the default GameSet's. The advice on party size is
   `party` in `character.json`.
 - **`map.json`** (VTTER-141) is a GameSet's map vocabulary: its object types (each of one of the app's six kinds), properties and
   what each does (an effect kind, `modifier` included), what its materials do, its Entity types (`combat`, `ref`) and the

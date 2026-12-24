@@ -6292,52 +6292,116 @@
         "slice": "the Pocketwarden fight, run from its GameSet's tables",
         "rulesVersion": "0.30",
         "landing": {
-          "eyebrow": "A fantasy tabletop RPG",
-          "title": "Carry light into the Reach.",
-          "lead": "A hundred years ago the Sun Forge cracked. Now embers fall from the sky, and wherever one lands it can grow into a town’s hearth or a monster’s heart. Gather three to five friends, build your Ember-bearers, and bring treasure back from the dark.",
-          "callToAction": "Ready to light the first ember?",
-          "pillars": [
-            {
-              "icon": "die",
-              "title": "One roll for everything",
-              "body": "d20 + Attribute + Skill against a fixed DC. New players are rolling dice within fifteen minutes."
-            },
-            {
-              "icon": "pips",
-              "title": "Players roll the dice",
-              "body": "Characters roll to hit and to dodge, so every roll is a player’s moment. A GM who likes to roll can roll for the foes instead, at the same odds."
-            },
-            {
-              "icon": "arrow",
-              "title": "Fail forward",
-              "body": "Miss by a hair and you succeed at a cost. The story keeps moving, and “nothing happens” is rare."
-            }
-          ],
-          "features": [
-            {
-              "title": "Test roller.",
-              "body": "Plunders and Perils, every DC, and the degree of result spelled out."
-            },
-            {
-              "title": "Your chips.",
-              "body": "Stoke your own chips, Flare them and bet them on a roll."
-            }
-          ],
-          "sample": {
-            "title": "Test · Notice",
-            "natural": 17,
-            "inputs": {
-              "attribute": {
-                "label": "Wits",
-                "value": 3
+          "title": "The islands are adrift.\nDeal yourself in.",
+          "lead": "Emberreach is a fantasy tabletop game of runaway islands, rivers in the sky and cards that decide who moves next. Play it with friends right here.",
+          "callToAction": "That chair is yours.",
+          "dive": {
+            "scene": "sea-dive",
+            "cue": "Scroll to fall in",
+            "parts": [
+              {
+                "at": 1.1,
+                "kind": "panels",
+                "items": [
+                  {
+                    "title": "Nothing holds still",
+                    "body": "Islands drift. The small ones hurry. Your map was right on Tuesday."
+                  },
+                  {
+                    "title": "The rivers left the ground",
+                    "body": "Currents run through the air, and a brave enough captain can sail them."
+                  },
+                  {
+                    "title": "You carry an Ember",
+                    "body": "A rare soul with one strange power. No two are ever the same."
+                  }
+                ]
               },
-              "skill": {
-                "label": "Notice",
-                "value": 1
+              {
+                "at": 2.1,
+                "kind": "line",
+                "title": "Hold on to your hat."
+              },
+              {
+                "at": 3.2,
+                "kind": "card",
+                "corner": "A♠",
+                "title": "One roll decides it",
+                "body": "A twenty-sided die, plus what you’re good at, against a number. Miss by a little and you still get what you want. It just costs you."
+              },
+              {
+                "at": 4.2,
+                "kind": "card",
+                "corner": "K♦",
+                "red": true,
+                "title": "The cards say when",
+                "body": "Your card is your turn. Hold the same face card as a friend and you strike together."
+              },
+              {
+                "at": 5.1,
+                "kind": "card",
+                "corner": "Q♥",
+                "red": true,
+                "title": "Put chips on it",
+                "body": "Win chips, keep them, then bet them on the blow that matters."
+              },
+              {
+                "at": 6.6,
+                "kind": "line",
+                "title": "It could swallow thirty ships.",
+                "body": "Most of this world isn’t on any map. That’s the reason to go."
+              },
+              {
+                "at": 8,
+                "kind": "columns",
+                "items": [
+                  {
+                    "title": "If you play",
+                    "points": [
+                      {
+                        "title": "A character in minutes.",
+                        "body": "Take one of nine ready-made, or be walked through making your own."
+                      },
+                      {
+                        "title": "No homework.",
+                        "body": "The sheet does the sums and keeps count of what you spend."
+                      },
+                      {
+                        "title": "Friends are close.",
+                        "body": "See who’s online, chat, and join their Game for free."
+                      }
+                    ]
+                  },
+                  {
+                    "title": "If you run it",
+                    "points": [
+                      {
+                        "title": "An adventure ready tonight.",
+                        "body": "Maps, foes and the words to read aloud."
+                      },
+                      {
+                        "title": "Worlds of your own.",
+                        "body": "Build a Mythos, set Sagas in it, and write their adventures."
+                      },
+                      {
+                        "title": "The bookkeeping, done.",
+                        "body": "Turns, wounds and chips keep track of themselves."
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "at": 9,
+                "kind": "picture",
+                "image": "gamesets/emberreach/front/fight.webp",
+                "alt": "A fight in the app: turn order as playing cards, a hex map, and what you can do to a foe",
+                "width": 1280,
+                "height": 800,
+                "title": "This is the table",
+                "body": "A real screen from the app. Everyone sees the same thing within a second, on a computer or a phone."
               }
-            },
-            "target": "Hard",
-            "tokens": 3
+            ]
           }
         }
       },

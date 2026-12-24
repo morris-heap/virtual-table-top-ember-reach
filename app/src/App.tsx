@@ -116,6 +116,6 @@ export default function App() {
       // A failed sign-in returns to the landing page so its error shows next to the buttons.
       return guest && !auth.state.error
         ? <Roller auth={auth} onHome={leaveGuest} />
-        : <><Landing auth={auth} onGuest={enterGuest} /><p className="fine"><Link to="/characters">Create or open local characters without signing in</Link></p></>
+        : <Landing auth={auth} onGuest={enterGuest} />
   }
 }

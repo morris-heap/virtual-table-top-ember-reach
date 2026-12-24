@@ -106,7 +106,10 @@ describe('what is in a section', () => {
     ['a roller with a tone the app hasn\'t got', (d) => { d.roller.check.degrees[0].tone = 'loud' }, /roller: .*tone must be one of/],
     ['a check at the table that reads no such sheet field', (d) => { d.roller.table.inputs[0].sheet = 'luck' }, /roller.*luck/],
     ['a check at the table weighed on by no such live property', (d) => { d.roller.table.downs[0].live = 'luck' }, /roller.*luck/],
-    ['a landing page whose example hits no target', (d) => { d.about.landing.sample.target = 'Soft' }, /about\.landing: the sample's target Soft/],
+    ['a landing page whose example hits no target', (d) => { d.about.landing.sample = { title: 'Try', natural: 1, inputs: {}, target: 'Soft' } }, /about\.landing: the sample's target Soft/],
+    ['a landing page in a scene the app lacks', (d) => { d.about.landing.dive.scene = 'moon' }, /about\.landing: the app has no scene moon/],
+    ['a landing page whose parts are out of order', (d) => { d.about.landing.dive.parts.reverse() }, /about\.landing: the part at .* isn't after/],
+    ['a landing page part of no kind the app draws', (d) => { d.about.landing.dive.parts[0].kind = 'film' }, /about\.landing\.dive\.parts\[0\]\.kind: is one of/],
     ['a stat block starting at no tier', (d) => { d.adventure.foe.defaultTier = 'huge' }, /defaultTier: is not one of tiers/],
     ['a tier with no Attribute cap', (d) => { d.adventure.foe.tiers.push('huge') }, /attributeCaps\.max: has one number for each tier: see "huge"/],
     ['a check that starts on a skill nobody has', (d) => { d.adventure.checks.default.skill = 'Napping' }, /default\.skill: is not in skillLists/],
@@ -137,15 +140,20 @@ describe('what is in a section', () => {
   })
 })
 
-describe('the logo of an empty stage (VTTER-260)', () => {
-  it('is refused when its picture doesn\'t ship with the app', () => {
+describe('the pictures a version names: the logo of an empty stage (VTTER-260) and its landing page (VTTER-321)', () => {
+  it('are refused when they don\'t ship with the app', () => {
+    const parts = section('about').landing.dive.parts as Obj[]
+    const n = parts.findIndex((p) => p.kind === 'picture')
     const { image } = section('table').empty.logo
-    expect(unshippedImages(full, () => false)).toEqual([`table: empty.logo.image: there is no app/public/${image}`])
-    expect(unshippedImages(full, (path) => path === image)).toEqual([])
+    expect(unshippedImages(full, () => false)).toEqual([
+      `table: empty.logo.image: there is no app/public/${image}`,
+      `about: landing.dive.parts[${n}].image: there is no app/public/${parts[n].image}`,
+    ])
+    expect(unshippedImages(full, (path) => path === image || path === parts[n].image)).toEqual([])
   })
 
   it('may be left out, and so may the dice', () => {
-    const without = change(full, (d) => { d.table = { empty: { backdrop: d.table.empty.backdrop } } })
+    const without = change(full, (d) => { d.table = { empty: { backdrop: d.table.empty.backdrop } }; delete d.about.landing })
     expect(check(without)).toEqual([])
     expect(unshippedImages(without, () => false)).toEqual([])
   })

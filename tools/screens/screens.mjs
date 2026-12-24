@@ -44,7 +44,8 @@ export function screens(ids) {
   const { playerIds, characters, sets, slices } = ids
   const other = { gm: playerIds.player, player: playerIds.gm }
   const list = [
-    { name: 'landing', route: 'home', path: '/', who: ['visitor'] },
+    { name: 'landing', route: 'home', path: '/', who: ['visitor'], alone: true },
+    { name: 'landing-phone', route: 'home', path: '/', who: ['visitor'], view: PHONE, alone: true },
     { name: 'home', route: 'home', path: '/', who: BOTH },
     { name: 'profile', route: 'profile', path: '/profile', who: BOTH },
     { name: 'roller', route: 'roller', path: '/roller', who: ['player'] },

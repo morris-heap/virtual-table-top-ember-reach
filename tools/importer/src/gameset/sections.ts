@@ -5,7 +5,7 @@
  * would. `npm run gameset -- check` and `publish` run it. It isn't part of checkDefinition, which the app loads and the
  * readers import from. Nothing here names any one game.
  */
-import { landingProblems, type LandingDef } from '../../../../app/src/engine/about.ts'
+import { landingProblems, type DivePart, type LandingDef } from '../../../../app/src/engine/about.ts'
 import { readEmptyStage } from '../../../../app/src/engine/emptyStage.ts'
 import { readPieceRules } from '../../../../app/src/engine/pieceRules.ts'
 import { readPremade } from '../../../../app/src/engine/premade.ts'
@@ -65,11 +65,27 @@ const differentIds = (rows: unknown, at: string, say: Say) => {
 
 const levels = shape({ min: whole, max: whole })
 const point = shape({ title: text, body: text })
+const number: Check = (v, at, say) => { if (typeof v !== 'number' || !Number.isFinite(v)) say(at, 'must be a number') }
+
+/** One stretch of a landing page that scrolls through a scene. What each kind holds. */
+const DIVE_PARTS: Record<DivePart['kind'], Check> = {
+  panels: shape({ kind: text, at: number, items: list(point, 1) }),
+  line: shape({ kind: text, at: number, title: text, 'body?': text }),
+  card: shape({ kind: text, at: number, corner: text, 'red?': flag, title: text, body: text }),
+  columns: shape({ kind: text, at: number, items: list(shape({ title: text, points: list(point, 1) }), 1) }),
+  picture: shape({ kind: text, at: number, image: text, alt: text, width: whole, height: whole, title: text, body: text }),
+}
+const divePart: Check = (v, at, say) => {
+  const kind = isObject(v) ? v.kind : undefined
+  if (typeof kind !== 'string' || !Object.hasOwn(DIVE_PARTS, kind)) return say(`${at}.kind`, `is one of ${Object.keys(DIVE_PARTS).join(', ')}`)
+  DIVE_PARTS[kind as DivePart['kind']](v, at, say)
+}
 
 const ABOUT = shape({
   label: text, 'rulesVersion?': text, 'slice?': text,
   'landing?': shape({
-    eyebrow: text, title: text, lead: text, callToAction: text, pillars: list(shape({ icon: text, title: text, body: text })), features: list(point),
+    title: text, lead: text, callToAction: text, 'dive?': shape({ scene: text, cue: text, parts: list(divePart, 1) }),
+    'eyebrow?': text, 'pillars?': list(shape({ icon: text, title: text, body: text })), 'features?': list(point),
     'sample?': shape({ title: text, natural: whole, inputs: byName(shape({ label: text, value: whole })), target: text, 'tokens?': whole }),
   }),
 })
@@ -237,8 +253,11 @@ function migrations(section: Obj, def: GameSetDefinition, sheet: SheetDefinition
 
 /** The pictures a version names that don't ship with the app. `ships` says whether a path in app/public does. */
 export function unshippedImages(def: GameSetDefinition, ships: (path: string) => boolean): string[] {
-  const image = readEmptyStage(def.table).logo?.image
-  return image === undefined || ships(image) ? [] : [`table: empty.logo.image: there is no app/public/${image}`]
+  const parts = (def.about as { landing?: LandingDef } | undefined)?.landing?.dive?.parts ?? []
+  return [
+    ['table: empty.logo.image', readEmptyStage(def.table).logo?.image],
+    ...parts.map((p, n) => [`about: landing.dive.parts[${n}].image`, p.kind === 'picture' ? p.image : undefined]),
+  ].flatMap(([at, image]) => (image === undefined || ships(image) ? [] : [`${at}: there is no app/public/${image}`]))
 }
 
 /** What is wrong with a version's sections, or nothing. The version's rules are checkDefinition's. */

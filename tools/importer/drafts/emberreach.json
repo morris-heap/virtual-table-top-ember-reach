@@ -1,10 +1,10 @@
 {
   "gameSet": "emberreach",
-  "version": "0.35.23",
+  "version": "0.35.24",
   "notes": [
     {
-      "about": ["section.sheet"],
-      "text": "Rebirth and Overdrive say what going Down really takes. Rise Again and From the Ashes also clear one Wound slot, and Fight On keeps you up for three rounds however many Wound slots you fill, then you go Down."
+      "about": ["section.about"],
+      "text": "The front page a visitor sees is new: it scrolls from the sky down to the sea bed."
     }
   ],
   "playedFrom": ["adventure"],
