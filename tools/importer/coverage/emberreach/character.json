@@ -25,6 +25,14 @@
       "type": "text",
       "from": "creation"
     },
+    "spark": {
+      "type": "text",
+      "from": "creation"
+    },
+    "spark-stage": {
+      "type": "text",
+      "from": "creation"
+    },
     "bonus-attribute": {
       "type": "text",
       "from": "creation"
@@ -297,11 +305,12 @@
         "Spark",
         "Stage"
       ],
-      "how": "blocked",
+      "how": "entered",
       "reads": [
-        "level"
+        "spark",
+        "spark-stage"
       ],
-      "note": "Burning needs level 4, Ignited level 8. Core rules v0.31 (VTTER-204); /data still follows v0.9, so there is no Property for it yet."
+      "note": "Picked or rolled at creation, at Kindled (VTTER-186; data/gamesets/emberreach/sparks.json). The sheet warns when the level is too low for the stage, and never blocks it."
     },
     {
       "labels": [

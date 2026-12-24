@@ -51,8 +51,9 @@
       ]
     },
     {
-      "type": "group", "title": "More", "sub": "Conditions, Oath, Supply", "fold": true,
+      "type": "group", "title": "More", "sub": "Conditions, Spark, Oath, Supply", "fold": true,
       "blocks": [
+        { "type": "totals", "items": [{ "label": "Spark Test", "value": "derived.sparkTest", "signed": true }] },
         { "type": "live", "properties": ["conditions"] },
         { "type": "live", "properties": ["down", "stable", "oathSpent", "deathFails", "oathbreaks", "supplyDie", "leftPlay", "chips"] }
       ]
@@ -119,6 +120,25 @@
               "text": [{ "when": "signature != calling.signature", "text": "" }, "{calling.signatureText}"]
             }
           }]
+        },
+        {
+          "label": "Spark", "title": "Spark: {spark}", "when": "spark",
+          "blocks": [
+            {
+              "type": "line",
+              "items": [
+                { "label": "Stage", "text": "{sparkStage.name}" },
+                { "label": "Spark Test", "text": "{derived.sparkTest|signed}" },
+                { "label": "Attribute", "text": "{spark.attribute}" },
+                { "label": "Type", "text": "{spark.type}" }
+              ]
+            },
+            { "type": "entries", "pick": "spark", "column": "tricks", "title": "Tricks", "tag": "{cost}", "text": "{text}" },
+            { "type": "entries", "pick": "spark", "column": "techniques", "title": "Techniques", "when": "sparkStage.test >= 2", "tag": "{cost}", "text": "{text}" },
+            { "type": "entries", "pick": "spark", "column": "feat.options", "title": "Ignited Feat: {spark.feat.name}. Action, 3 chips, once a scene. Choose one", "when": "sparkStage.test >= 3", "text": "{text}" },
+            { "type": "entries", "pick": "spark", "column": "cost", "title": "Cost", "text": "{text}" },
+            { "type": "entries", "pick": "spark", "column": "counter", "title": "Counter", "text": "{text}" }
+          ]
         },
         { "label": "Spells", "title": "Spells", "blocks": [{ "type": "table", "field": "spells", "centre": ["ember"], "empty": "No spells." }] },
         {
@@ -269,6 +289,29 @@
           ]
         },
         {
+          "label": "Spark", "title": "Spark", "help": "spark", "helpLabel": "Your Spark",
+          "blocks": [
+            {
+              "type": "inputs",
+              "items": [
+                { "field": "spark", "help": "spark", "id": "spark", "own": true, "wide": true, "placeholder": "Pick, roll or write your own" },
+                { "field": "sparkStage", "help": "sparkStage" }
+              ]
+            },
+            { "type": "action", "id": "rollSpark", "label": "Roll a Spark" },
+            { "type": "hint", "when": "spark and level < sparkStage.level", "live": true, "left": "level - sparkStage.level", "text": "[[{sparkStage.name} needs level {sparkStage.level}.]] You are level {level}. You can still choose it." },
+            { "type": "hint", "when": "spark", "text": "{sparkStage.name} also needs {sparkStage.needs}. You can't advance a stage while you carry an Oathbreak." },
+            {
+              "type": "hint",
+              "text": ["{spark.type} · Spark Test d20 **{derived.sparkTest|signed}** ({spark.attribute} + stage)", { "when": "spark", "text": "This Spark isn't in the rules. Agree with the GM on its Attribute, cost and counter, and write them in your notes." }]
+            },
+            { "type": "hint", "text": "{spark.about}" },
+            { "type": "entries", "pick": "spark", "column": "tricks", "title": "Tricks", "tag": "{cost}", "text": "{text}" },
+            { "type": "entries", "pick": "spark", "column": "cost", "title": "Cost", "text": "{text}" },
+            { "type": "entries", "pick": "spark", "column": "counter", "title": "Counter", "text": "{text}" }
+          ]
+        },
+        {
           "label": "Spells", "title": "Spells", "help": "spells",
           "blocks": [
             {
@@ -348,6 +391,25 @@
       "oath": {
         "title": "Oath", "paragraphs": ["One thing your character has sworn to do. Living by it earns rewards at the table."],
         "rule": { "label": "Core rules §8.3 Oaths", "anchor": "83-oaths" }
+      },
+      "spark": {
+        "title": "Spark",
+        "paragraphs": [
+          "A crack in your Ember, where a power broke through. Every character has one from the start, at Kindled.",
+          "Pick one, or roll: a d6 gives the type (1–2 Skinfire, 3–4 Wildflux, 5–6 Oddmark), then one Spark of that type. No two characters in a party should have the same Spark, so roll again if someone has it.",
+          "{spark}: {spark.about}"
+        ],
+        "math": "{spark.attribute} ({lookup(self, spark.attribute)|signed}) + stage ({sparkStage.test}), and +{proficiencyBonus} from level {proficiencyLevel} = {derived.sparkTest|signed}",
+        "rule": { "label": "Core rules §10 Embers and Sparks", "anchor": "10-embers-and-sparks" }
+      },
+      "sparkStage": {
+        "title": "Stage",
+        "paragraphs": [
+          "How far your Spark has grown. It adds to your Spark Tests: Kindled +1, Burning +2, Ignited +3.",
+          "Kindled gives you Tricks. Burning adds Techniques, which cost Ember. Ignited adds your Ignited Feat.",
+          "{sparkStage.name} needs level {sparkStage.level}."
+        ],
+        "rule": { "label": "Core rules §10.2 Stages", "anchor": "102-stages" }
       },
       "attributes": {
         "title": "Attributes", "for": true,

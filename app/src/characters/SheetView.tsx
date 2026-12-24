@@ -6,6 +6,7 @@ import { rowRolls } from '../engine/playSheet.ts'
 import { itemNamed, marksOf, scopeOf, signed, topRank, type CharacterSheet } from '../engine/sheet.ts'
 import { fieldOf, sheetRules, type Block, type SheetRules } from '../engine/sheetScreen.ts'
 import { holds, say, sayRow, type Scope } from '../engine/sheetText.ts'
+import { Entries, Line } from './SheetParts.tsx'
 
 /** Keeps a roll like "1d20 + 1" on one line inside a narrow table cell. */
 const nb = (text: string) => text.replace(/ /g, '\u00a0')
@@ -187,11 +188,8 @@ function ViewBlock({ block: b, ...at }: { block: Block } & Drawn) {
         </div>
       )
     }
-    case 'line': return (
-      <div className="cs-gear-row">
-        {b.items.map(i => <span key={i.label}><b>{i.label}:</b> {say(i.text, scope) ?? '—'}</span>)}
-      </div>
-    )
+    case 'line': return <Line block={b} scope={scope} />
+    case 'entries': return <Entries block={b} {...at} />
     case 'text': {
       const written = b.fields.filter(f => sheet[f])
       if (written.length === 0) return <p className="cs-muted">{b.empty}</p>

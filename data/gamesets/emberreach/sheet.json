@@ -10,7 +10,8 @@
       "field": "calling", "rows": "./callings.json#callings",
       "defaults": { "casting.startingSpells": 0, "casting.perLevel": 0, "alchemy.startingMinerals": 0, "alchemy.extraMinerals.count": 0 }
     },
-    { "field": "background", "rows": "creation.json#backgrounds" }
+    { "field": "background", "rows": "creation.json#backgrounds" },
+    { "field": "spark", "rows": "./sparks.json#sparks" }
   ],
 
   "$constantsComment": "Numbers from /data that the formulas below name.",
@@ -26,7 +27,9 @@
     "backgroundSkillRanks": "creation.json#backgroundSkillRanks",
     "talentsAtLevel1": "creation.json#talentsAtLevel1",
     "talentsPerLevel": "creation.json#talentsPerLevel",
-    "startingSilver": "creation.json#startingSilver"
+    "startingSilver": "creation.json#startingSilver",
+    "proficiencyLevel": "./sparks.json#proficiency.level",
+    "proficiencyBonus": "./sparks.json#proficiency.bonus"
   },
 
   "$fieldsComment": "Types: text (min to max characters), int (min to max), choice (one of options; `blank` allows none), flag, numbers (a whole number for each name, stored under its lowercase name), ranks (a rank for any of the names; `max` is a formula), list (of text or of options) and rows (a list of columns, themselves text or int). A column's `legacy` reads the number an older sheet stored in its place.",
@@ -37,6 +40,8 @@
     { "id": "calling", "label": "Calling", "type": "text", "max": 40 },
     { "id": "background", "label": "Background", "type": "text", "max": 80 },
     { "id": "oath", "label": "Oath", "type": "text", "max": 500 },
+    { "id": "spark", "label": "Spark", "type": "text", "max": 40 },
+    { "id": "sparkStage", "label": "Stage", "type": "choice", "options": "./sparks.json#stages" },
     { "id": "attributes", "label": "Attributes", "type": "numbers", "names": "core.json#attributes", "min": "character.json#attributeRange.min", "max": "character.json#attributeRange.max" },
     { "id": "grit", "label": "Grit", "type": "int", "min": 0, "max": 999 },
     { "id": "ember", "label": "Ember", "type": "int", "min": 0, "max": 999 },
@@ -90,7 +95,8 @@
     "dodge": "grace + armor.dodge + if(shield, shieldDodge, 0)",
     "will": "spirit",
     "defense": "12 + grace + armor.dodge + if(shield, shieldDodge, 0)",
-    "speed": "zonesPerMove"
+    "speed": "zonesPerMove",
+    "sparkTest": "lookup(self, spark.attribute) + sparkStage.test + if(level >= proficiencyLevel, proficiencyBonus, 0)"
   },
 
   "$summaryComment": "The fields a character's one-line summary shows after its level, in order. Everyone at a Game's table sees them.",
@@ -145,11 +151,12 @@
       { "id": "skills", "title": "Skills", "summary": "{ranks.used} of {ranks.total} ranks", "done": "calling.grit.base > 0 and ranks.left == 0" },
       { "id": "gear", "title": "Gear", "summary": ["{calling.kit|first}", "from your kit"], "done": "gear" },
       { "id": "numbers", "title": "Numbers", "summary": "fill Grit & Ember", "done": "grit == max.grit and ember == max.ember" },
-      { "id": "oath", "title": "Oath", "summary": [{ "when": "oath", "text": "written" }, "not yet"], "done": "oath" }
+      { "id": "oath", "title": "Oath", "summary": [{ "when": "oath", "text": "written" }, "not yet"], "done": "oath" },
+      { "id": "spark", "title": "Spark", "summary": ["{spark}", "pick or roll"], "done": "spark" }
     ]
   },
 
-  "$actionsComment": "Buttons that fill fields in. One works when its `needs` formula has an answer, and sets each field to a formula or a text; one with no answer is left alone.",
+  "$actionsComment": "Buttons that fill fields in. One works when its `needs` formula has an answer, and sets each field to a formula or a text; one with no answer is left alone. A `roll` picks for the player: a `die`, the bands it falls in, and one row of the pick at random whose `column` is that band's `value` (§10.4; VTTER-186).",
   "actions": {
     "kit": {
       "needs": "calling.kit",
@@ -161,6 +168,10 @@
         { "to": "gear", "text": "{calling.kit}. Backpack, bedroll, rope, torches, Supply die {values.supplyDice|first}." }
       ]
     },
-    "full": { "needs": "max.grit", "set": [{ "to": "grit", "formula": "max.grit" }, { "to": "ember", "formula": "max.ember" }] }
+    "full": { "needs": "max.grit", "set": [{ "to": "grit", "formula": "max.grit" }, { "to": "ember", "formula": "max.ember" }] },
+    "rollSpark": {
+      "needs": "level",
+      "roll": { "pick": "spark", "die": "./sparks.json#roll.die", "bands": "./sparks.json#roll.bands", "column": "type" }
+    }
   }
 }

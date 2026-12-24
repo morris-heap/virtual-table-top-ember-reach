@@ -1,11 +1,13 @@
 // The Attributes step of guided creation (VTTER-168): a point-buy with one "Points left" number.
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { useState } from 'react'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { parseSheet } from '../../../api/src/sheet.ts'
 import { derive, POINTS, withCalling } from '../engine/fixtures/emberreach.ts'
+import sparks from '../../../data/gamesets/emberreach/sparks.json'
 import type { CharacterSheet } from '../engine/sheet.ts'
 import SheetEdit from './SheetEdit.tsx'
+import SheetView from './SheetView.tsx'
 
 afterEach(cleanup)
 
@@ -156,5 +158,52 @@ describe('adding an attack from the weapon table (VTTER-178)', () => {
     expect(names()).toEqual(['Harpoon', 'Old Thunder'])
     fireEvent.click(panel.getByRole('button', { name: 'Add attack' }))
     expect(names()).toEqual(['Harpoon', 'Old Thunder', ''])
+  })
+})
+
+describe('a Spark (VTTER-186)', () => {
+  const panel = () => within(screen.getByRole('region', { name: 'Spark' }))
+  const [kindled, burning, ignited] = sparks.stages
+  const soup = sparks.sparks.find(s => s.name === 'Soup')!
+
+  it('is picked, and shows its Tricks, cost, counter and Spark Test', () => {
+    show({ level: 4, attributes: { lore: 2 } })
+    fireEvent.change(panel().getByRole('combobox', { name: 'Spark' }), { target: { value: soup.name } })
+    for (const { name } of [...soup.tricks, soup.cost, soup.counter]) expect(panel().getByText(`${name}.`)).toBeInTheDocument()
+    expect(panel().getByText(`+${2 + kindled!.test}`)).toBeInTheDocument()
+  })
+
+  it('is rolled, and says what the die showed', () => {
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0)
+    show()
+    fireEvent.click(panel().getByRole('button', { name: 'Roll a Spark' }))
+    random.mockRestore()
+    const { value } = sparks.roll.bands[0]!
+    const first = sparks.sparks.find(s => s.type === value)!
+    expect(panel().getByRole('combobox', { name: 'Spark' })).toHaveValue(first.name)
+    expect(panel().getByRole('status')).toHaveTextContent(`Rolled a 1, ${value}: ${first.name}.`)
+    fireEvent.change(panel().getByRole('combobox', { name: 'Spark' }), { target: { value: soup.name } })
+    expect(panel().getByRole('status')).toBeEmptyDOMElement()
+  })
+
+  it('warns when the level is too low for the stage, and keeps the choice', () => {
+    show({ spark: soup.name })
+    const stage = () => panel().getByRole('combobox', { name: 'Stage' })
+    expect(panel().queryByText(/needs level/)).toBeNull()
+    fireEvent.change(stage(), { target: { value: ignited!.id } })
+    expect(stage()).toHaveValue(ignited!.id)
+    expect(panel().getByText(`${ignited!.name} needs level ${ignited!.level}.`)).toHaveClass('bad')
+  })
+
+  it('shows on the sheet only what its stage has unlocked', () => {
+    const view = (more: object) => { cleanup(); render(<SheetView sheet={parseSheet({ name: 'Dom', ...more })} portrait={null} />) }
+    const shown = (name: string) => screen.queryByText(`${name}.`) !== null
+    const [trick, technique, feat] = [soup.tricks[0]!.name, soup.techniques[0]!.name, soup.feat.options[0]!.name]
+    const at = (id: string) => { view({ spark: soup.name, sparkStage: id }); return [trick, technique, feat].map(shown) }
+    expect(at(kindled!.id)).toEqual([true, false, false])
+    expect(at(burning!.id)).toEqual([true, true, false])
+    expect(at(ignited!.id)).toEqual([true, true, true])
+    view({})
+    expect(screen.queryByRole('region', { name: 'Spark' })).toBeNull()
   })
 })

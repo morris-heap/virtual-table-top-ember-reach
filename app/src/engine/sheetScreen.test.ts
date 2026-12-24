@@ -8,7 +8,7 @@ import { OTHER, otherScreen, otherSheet } from './fixtures/otherGame.ts'
 import { helpFor } from './help.ts'
 import {
   allowed, canAct, canLowerRank, canRaise, canRaiseRank, creationSteps, derive, entryFor, isGuided, marksOf, pointBuy, rankBudget, ranksLocked, withAction, withBonus,
-  withItem, withPick,
+  withItem, withPick, withRoll, pickEntries,
 } from './sheet.ts'
 import { findSheetRules, readSheetRules, sheetRules } from './sheetScreen.ts'
 import { readText, say, sayRow, type Scope } from './sheetText.ts'
@@ -80,6 +80,25 @@ describe('a made-up GameSet’s guided creation', () => {
     expect(withAction(scout, 'patch', rules)).toMatchObject({ hullLeft: 3 + 4 + 1, diary: 'Patched the Scout.' })
   })
 
+  it('rolls for its own pick on its own die, as if the player had picked', () => {
+    const rolls = read({ actions: { draft: { needs: 'level + 1', roll: { pick: 'frame', die: 10, column: 'store', bands: [{ to: 7, value: 'light' }, { to: 10, value: 'heavy' }] } } } }, {
+      edit: { identity: [{ type: 'inputs', items: [{ field: 'frame', help: 'frame', id: 'frame' }], action: { id: 'draft', label: 'Draft' } }, { type: 'group', id: 'stats', title: 'Stats', blocks: [] }], columns: [] },
+    })
+    const draft = (d10: number) => {
+      const shown = [(d10 - 0.5) / 10, 0]
+      return withRoll(parse(), 'draft', rolls, () => shown.shift()!)
+    }
+    expect(draft(7)).toEqual({ sheet: withPick(parse(), 'frame', 'Scout', rolls), picked: { die: 7, value: 'light', name: 'Scout' } })
+    expect(draft(8).picked).toEqual({ die: 8, value: 'heavy', name: 'Hauler' })
+    // A button that rolls nothing fills its fields in as before.
+    expect(withRoll(parse({ frame: 'Scout' }), 'patch', rules).picked).toBeUndefined()
+  })
+
+  it('lists what its pick holds in a column', () => {
+    expect(pickEntries(parse({ frame: 'Scout' }), 'frame', 'mods', rules).map(e => e.name)).toEqual(['Cloak', 'Lens'])
+    expect(pickEntries(parse(), 'frame', 'mods', rules)).toEqual([])
+  })
+
   it('walks its own steps', () => {
     expect(creationSteps(parse(), rules)).toEqual([
       { id: 'frame', title: 'Frame', summary: 'none yet', done: false }, { id: 'stats', title: 'Stats', summary: '4 to spend', done: false },
@@ -129,9 +148,24 @@ describe('a screen shared code can’t draw', () => {
     expect(view({ type: 'table', field: 'mods', empty: '' })).toThrow(/isn't a rows/)
     expect(edit({ type: 'prose', field: 'diary', help: 'nope' })).toThrow(/no help topic nope/)
     expect(edit({ type: 'action', id: 'nope', label: 'x' })).toThrow(/no action nope/)
+    expect(view({ type: 'entries', pick: 'motto', column: 'mods', text: '' })).toThrow(/isn't a pick/)
+    expect(view({ type: 'entries', pick: 'frame', column: 'best', text: '' })).toThrow(/things with names/)
+    expect(view({ type: 'entries', pick: 'frame', column: 'nope', text: '' })).toThrow(/things with names/)
     expect(edit({ type: 'offers', field: 'scars' })).toThrow(/nothing is offered for scars/)
     expect(edit({ type: 'numbers', field: 'stats' })).toThrow(/bonusLabel/)
     expect(edit({ type: 'numbers', field: 'stats', nameHelp: 'stat', bonusLabel: 'x', bonusHelp: 'frame' })).toThrow(/no help topic stat:Aim/)
+  })
+
+  it('is refused for a roll that could land nowhere', () => {
+    const from = (more: object) => () => read({ actions: {
+      ...otherSheet().actions, draft: { needs: 'level', roll: { pick: 'frame', die: 4, column: 'store', bands: [{ to: 2, value: 'light' }, { to: 4, value: 'heavy' }], ...more } },
+    } })
+    expect(from({})).not.toThrow()
+    expect(from({ pick: 'motto' })).toThrow(/isn't a pick/)
+    expect(from({ die: 0 })).toThrow(/needs a die/)
+    expect(from({ die: 6 })).toThrow(/rise to 6/)
+    expect(from({ bands: [{ to: 4, value: 'light' }, { to: 4, value: 'heavy' }] })).toThrow(/rise to 4/)
+    expect(from({ bands: [{ to: 4, value: 'huge' }] })).toThrow(/no frame whose store is huge/)
   })
 
   it('is refused for a table it can’t fill a row from', () => {

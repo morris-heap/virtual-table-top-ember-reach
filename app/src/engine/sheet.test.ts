@@ -331,13 +331,13 @@ describe('picking a Calling', () => {
 })
 
 describe('creation steps (§3)', () => {
-  it('walks the eight steps', () => {
+  it('walks the nine steps', () => {
     const steps = creationSteps(kestrel())
-    expect(steps.map(s => s.id)).toEqual(['ancestry', 'calling', 'attributes', 'background', 'skills', 'gear', 'numbers', 'oath'])
+    expect(steps.map(s => s.id)).toEqual(['ancestry', 'calling', 'attributes', 'background', 'skills', 'gear', 'numbers', 'oath', 'spark'])
     expect(steps.filter(s => s.done).map(s => s.id)).toEqual(['ancestry', 'calling', 'attributes', 'background', 'skills'])
   })
-  it('is all done once gear, vitals and the Oath are in', () => {
-    const full = withFullVitals(withKit({ ...kestrel(), oath: 'Learn what fell from the sky.' }))
+  it('is all done once gear, vitals, the Oath and a Spark are in', () => {
+    const full = withFullVitals(withKit({ ...kestrel(), oath: 'Learn what fell from the sky.', spark: 'Null' }))
     expect(creationSteps(full).every(s => s.done)).toBe(true)
   })
   it('starts empty', () => {

@@ -162,8 +162,8 @@ export function applyWriteBack(record: CharacterSheet, delta: WriteBackDelta, ga
 
   // Still to come, once the character record has a field for each (decision 2026-12-08; table state holds some now):
   // TODO(VTTER-181): a spent Oath and the Oathbreaks gained or cleared.
-  // TODO(VTTER-186): a Spark's new stage, including Igniting in a Clash.
-  // TODO(VTTER-193): the Grudge declared or settled, and Bad Blood gained or cleared.
+  // TODO(VTTER-193): the Grudge declared or settled, Bad Blood gained or cleared, and a Spark that Ignites in a Clash.
+  // Until then its owner raises a Spark's stage on the sheet (VTTER-186).
 
   return { set, remove, lastWriteBack: { game, at, changes } }
 }

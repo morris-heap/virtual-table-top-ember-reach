@@ -1225,7 +1225,7 @@ Full Spark entries are in the Spark Catalogue ([sparks](sparks.md)).
 - **More Sparks:** the nine written Sparks fill three of each type's d20 table. Write more as campaigns need them.
 - **Rolling a Spark:** should rolling instead of choosing give a small perk (such as a starting chip)?
 - **Snuffed Sparks:** when an Ember dies, does its Spark return to the Reach and wake in someone new?
-- **Character sheet:** add fields for Spark, stage, cost, counter, Oathbreaks, Grudge and Bad Blood.
+- **Character sheet:** add fields for Oathbreaks, Grudge and Bad Blood.
 - **Playtest:** check whether earning chips from Wounds can be farmed, and whether 3 chips is the right price for an Ignited Feat.
 - **Clashes:** playtest whether a Clash should also be able to end when the battle outside is won, and what a hero who has no sworn enemy at level 8 does (the GM should make sure one exists).
 
