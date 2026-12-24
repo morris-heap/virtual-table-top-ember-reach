@@ -29,7 +29,9 @@ export interface Offer {
   extra?: { has: string; item: string; add: string }
 }
 export interface StepDef { id: string; title: string; summary: Text; done: string }
-export interface Action { needs: string; set: { to: string; formula?: string; text?: Text }[] }
+export interface Action { needs: string; set: { to: string; formula?: string; text?: Text }[]; roll?: PickRoll }
+/** A die that picks for the player (VTTER-186): it falls in a band, and one row whose `column` is the band's value is chosen. */
+export interface PickRoll { pick: string; die: number; column: string; bands: { to: number; value: string }[] }
 
 export interface Total { label: string; help?: string; value: string; max?: string; signed: boolean; note?: Text }
 export interface Input { field: string; label: string; help: string; id?: string; own: boolean; wide: boolean; pick: boolean; placeholder?: string }
@@ -45,12 +47,14 @@ export type Block =
   | { type: 'facts'; fields: string[] }
   | { type: 'quote'; field: string }
   | { type: 'pips'; field: string; label: string; on: string; off: string }
-  | { type: 'line'; items: { label: string; text: Text }[] }
   | { type: 'text'; fields: string[]; quiet: boolean; empty: string }
   /** `rolls` offers a practice roll on each row (VTTER-89), but not on one whose text holds `skip`. */
   | { type: 'table'; field: string; centre: string[]; empty: string; rolls?: { skip?: string } }
   | { type: 'items'; field: string; empty: string; lead?: { title: Text; text: Text } }
   // To read and to fill in.
+  | { type: 'line'; items: { label: string; text: Text }[] }
+  /** What the row a pick names holds in one column: a list of things with names, or just one (VTTER-186). */
+  | { type: 'entries'; pick: string; column: string; title?: Text; when?: string; tag?: string; text: string }
   | { type: 'numbers'; field: string; nameHelp?: string; chip?: Text; left: string; tooHigh?: Text; bonusLabel?: Text; bonusHelp?: string }
   | { type: 'slots'; field: string; count: string; empty: string; next: string; one: string }
   | { type: 'ranks'; field: string; perRow: number; heads: string[] }
@@ -200,9 +204,20 @@ export function readSheetRules(def: SheetDefinition, sheetFile: unknown, screenF
       extra: o.extra && { has: field(o.extra.has, 'an offer', 'list'), item: string(o.extra.item, 'an offer'), add: formula(o.extra.add, 'an offer') },
     }
   })
+  const pickRoll = (r: Raw, what: string): PickRoll => {
+    const id = pick(r.pick, what)
+    const column = string(r.column, what)
+    const bands = list(r.bands, what)
+    if (!Number.isInteger(r.die) || r.die < 1) bad(`${what} needs a die`)
+    // Every number the die can show must lead somewhere.
+    if (!bands.every((b, i) => Number.isInteger(b.to) && b.to > (bands[i - 1]?.to ?? 0)) || bands.at(-1)?.to !== r.die) bad(`${what} needs bands that rise to ${r.die}`)
+    const rows = Object.values(def.picks.find(p => p.field === id)!.rows)
+    for (const b of bands) if (!rows.some(row => columnOf(row, column) === b.value)) bad(`${what} has no ${id} whose ${column} is ${String(b.value)}`)
+    return { pick: id, die: r.die, column, bands: bands.map(b => ({ to: b.to, value: b.value })) }
+  }
   const actions = Object.fromEntries(Object.entries((sheetFile.actions ?? {}) as Record<string, Raw>).map(([id, a]): [string, Action] => [id, {
-    needs: formula(a.needs, `action ${id}`),
-    set: list(a.set, `action ${id}`).map(s => ({
+    needs: formula(a.needs, `action ${id}`), roll: maybe(a.roll, (v, what) => (isObject(v) ? pickRoll(v, what) : bad(`${what} has a bad roll`)), `action ${id}`),
+    set: list(a.set ?? (a.roll ? [] : undefined), `action ${id}`).map(s => ({
       to: field(s.to, `action ${id}`), formula: maybe(s.formula, formula, `action ${id}`), text: maybe(s.text, text, `action ${id}`),
     })),
   }]))
@@ -289,13 +304,23 @@ export function readSheetRules(def: SheetDefinition, sheetFile: unknown, screenF
       case 'slots': return {
         type: 'slots', field: field(b.field, what, 'list'), count: formula(b.count, what), empty: b.empty ?? '', next: b.next ?? '', one: b.one ?? labelOf(b.field),
       }
+      case 'line': return { type: 'line', items: list(b.items, what).map(i => ({ label: string(i.label, what), text: text(i.text, what) })) }
+      case 'entries': {
+        const id = pick(b.pick, what)
+        const column = string(b.column, what)
+        const found = Object.values(def.picks.find(p => p.field === id)!.rows).flatMap(row => columnOf(row, column) ?? [])
+        if (!found.length || !found.every(e => isObject(e) && typeof e.name === 'string')) bad(`${what} needs things with names in ${id}'s ${column}`)
+        return {
+          type: 'entries', pick: id, column, title: maybe(b.title, text, what), when: maybe(b.when, formula, what),
+          tag: maybe(b.tag, string, what), text: string(b.text, what),
+        }
+      }
       case 'ranks': return { type: 'ranks', field: field(b.field, what, 'ranks'), perRow: b.perRow ?? 3, heads: b.heads ?? [labelOf(b.field), ''] }
     }
     if (view || play) switch (b.type) {
       case 'facts': return { type: 'facts', fields: list(b.fields, what).map(f => field(f, what, 'text', 'int', 'choice')) }
       case 'quote': return { type: 'quote', field: field(b.field, what, 'text') }
       case 'pips': return { type: 'pips', field: field(b.field, what, 'int'), label: string(b.label, what), on: string(b.on, what), off: string(b.off, what) }
-      case 'line': return { type: 'line', items: list(b.items, what).map(i => ({ label: string(i.label, what), text: text(i.text, what) })) }
       case 'text': return { type: 'text', fields: list(b.fields, what).map(f => field(f, what, 'text')), quiet: b.quiet === true, empty: empty() }
       case 'table': return { type: 'table', field: field(b.field, what, 'rows'), centre: b.centre ?? [], empty: empty(), rolls: b.rolls && { skip: maybe(b.rolls.skip, string, what) } }
       case 'items': return {

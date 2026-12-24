@@ -180,7 +180,7 @@ describe('the GM style (VTTER-220)', () => {
     for (const who of [ANA, BEN, GM]) {
       const [first] = (await w.live(who)).body.characters
       expect(Object.keys(first).sort()).toEqual(['canEdit', 'characterId', 'max', 'numbers', 'state', 'stats'])
-      expect(first.stats).toEqual({ numbers: { attributes: bram.attributes }, totals: { Dodge: dodge, Will: bram.attributes.spirit, Speed: expect.any(Number) } })
+      expect(first.stats).toEqual({ numbers: { attributes: bram.attributes }, totals: { Dodge: dodge, Will: bram.attributes.spirit, Speed: expect.any(Number), 'Spark Test': null } })
     }
   })
 

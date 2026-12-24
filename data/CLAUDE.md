@@ -27,6 +27,8 @@ Machine-readable game numbers used by the app and API (`core.json`, `character.j
   danger drawing near, are in its file in `data/adventures/`, and `rests` and `sceneEnd` in one say how far each rest and each scene's end move it.
   Its own `prompts` (VTTER-231) are rules shown when they matter: `when` names its scenes, counters and foes, and the GameSet's conditions and values.
   `sceneEnd` (VTTER-156) is what lasts a scene: `clears` empties a live property (`true`) or takes named options out of one, and `help` reminds the GM of the rest.
+- **`sparks.json`** (VTTER-186) is Emberreach's Sparks, from `rules/sparks.md`: each one's texts, the stages and the roll. `sheet.json` points at it, and
+  `app/src/engine/sparks.test.ts` holds it to the catalogue. What a Spark does in a fight is an effect in the version's rules: only Threadweave has them.
 - **`callings.json`** (VTTER-177) is Emberreach's Callings; its `sheet.json` points the pick at it ("./callings.json#callings").
 - **`sheet.json`** (VTTER-250) is a GameSet's character sheet: its fields by a fixed set of types, the rows a character picks,
   its maximums as formulas, the fields a one-line summary shows (everyone at a Game's table sees those) and what the new

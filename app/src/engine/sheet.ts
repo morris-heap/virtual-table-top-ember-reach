@@ -5,6 +5,7 @@
 import { columnOf, isObject, pickedRow, sheetNumber, sheetResolver, type Column } from '../../../api/src/sheet-definition.ts'
 import { evaluate, type SheetValue } from '../../../api/src/sheet-formula.ts'
 import { parseSheet, type CharacterSheet } from '../../../api/src/sheet.ts'
+import { roll, type Rng } from './dice.ts'
 import { fieldOf, sheetRules, type Action, type AddFrom, type Item, type Offer, type SheetRules } from './sheetScreen.ts'
 import { holds, say, signed, type Scope } from './sheetText.ts'
 
@@ -372,6 +373,25 @@ export function withAction(sheet: CharacterSheet, id: string, rules: SheetRules 
   const set = actionOf(rules, id).set.map(s => [s.to, s.formula ? evaluate(s.formula, scope.value) : say(s.text, scope)] as const)
   return { ...sheet, ...Object.fromEntries(set.filter(([, value]) => value !== null)) }
 }
+
+/** What a rolled pick came to: the die, the value its band stands for, and the row chosen from those that have it. */
+export interface Picked { die: number; value: string; name: string }
+
+/** Rolls for a pick, as the button's `roll` says. The sheet follows as if the player had picked the row. */
+export function withRoll(sheet: CharacterSheet, id: string, rules: SheetRules = sheetRules(), rng?: Rng): { sheet: CharacterSheet; picked?: Picked } {
+  const r = actionOf(rules, id).roll
+  if (!r || !canAct(sheet, id, rules)) return { sheet: withAction(sheet, id, rules) }
+  const die = roll(r.die, rng)
+  const { value } = r.bands.find(b => die <= b.to)!
+  const { names, rows } = rules.def.picks.find(p => p.field === r.pick)!
+  const among = names.filter(n => columnOf(rows[n], r.column) === value)
+  const name = among[roll(among.length, rng) - 1]
+  return { sheet: withAction(withPick(sheet, r.pick, name, rules), id, rules), picked: { die, value, name } }
+}
+
+/** The things the picked row holds in one column: a list of them, or one. None until something known is picked. */
+export const pickEntries = (sheet: CharacterSheet, pick: string, column: string, rules: SheetRules = sheetRules()): Item[] =>
+  [pickColumn(sheet, rules, pick, column) ?? []].flat() as Item[]
 
 /** The creation guide: the GameSet's steps, each with what the character has so far. */
 export interface Step { id: string; title: string; summary: string; done: boolean }

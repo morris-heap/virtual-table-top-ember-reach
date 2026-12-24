@@ -1,10 +1,22 @@
 {
   "gameSet": "emberreach",
-  "version": "0.35.21",
+  "version": "0.35.22",
   "notes": [
     {
-      "about": ["section.screen"],
-      "text": "The sheet at the table leads with Grit, Ember, Wounds and your attacks. What rarely changes, such as conditions and the Supply die, is under More."
+      "about": ["section.sheet","section.screen","section.premade"],
+      "text": "Your sheet has a Spark: pick one of nine or roll for it, and see its Tricks, cost and counter, its stage and your Spark Test. The pre-made characters carry theirs."
+    },
+    {
+      "about": ["section.combat","action.spark-attack","character.spark","character.sparkStage"],
+      "text": "A fight knows your Spark and its stage from your sheet, so an attack with your Spark steps your weapon die up as the stage says."
+    },
+    {
+      "about": ["action.tug","action.tripline","action.lifeline","action.bind","action.stitch","action.web-line","action.snare-net","action.puppet-strings","action.mend","action.seam","action.bind-the-ember","effect.tripline","effect.bind","effect.bind-the-ember","effect.snare-net-roll","effect.snare-net-each","effect.snare-net-end","effect.spark-test","effect.feat","effect.test","formula.threadsCut","character.sparkBonus","character.featUsed","character.netRoll","character.netNatural","character.netBest"],
+      "text": "Threadweave works in full: every Trick, Technique and Feat makes its Spark Test and does what it says, for Threadweavers only. A Technique may Gutter, and a Feat works once per scene. Being Aflame cuts your threads, as the counter does."
+    },
+    {
+      "about": ["effect.numb","effect.attack","effect.volley-roll","character.numb","character.numbTurns","character.numbness","handlers"],
+      "text": "Threadweave's Numbness: after a Technique you take a Peril on Ranged attacks until the end of your next turn, and it stacks. After a Feat it lasts the scene."
     }
   ],
   "playedFrom": ["adventure"],
@@ -17,6 +29,7 @@
     "canAct": "(not has(down) or has(last-stand)) and not has(stunned) and not has(pocketed)",
     "foePeril": "if(has(actor, shaken), 1, 0) + if(has(actor, blinded), 1, 0) + if(has(actor, mocked), 1, 0) + if(has(actor, holy-ground), 1, 0) + if(has(actor, taunted) and actor.taunter != self, 1, 0)",
     "mineralsHeld": "if(has(sulfur), 1, 0) + if(has(slate), 1, 0) + if(has(cinnabar), 1, 0) + if(has(rootstone), 1, 0) + if(has(wakeglass), 1, 0) + if(has(hushstone), 1, 0) + if(has(stillsalt), 1, 0)",
+    "threadsCut": "has(countered) or has(aflame)",
     "canSwallow": "count(minerals, 'marrowsalt') > 0 or count(minerals) > mineralsHeld"
   },
   "properties": {
@@ -268,7 +281,16 @@
         "oathbreaks": {"type":"int","min":0,"max":3,"default":0,"live":true},
         "oathSpent": {"type":"boolean","default":false,"live":true},
         "called": {"type":"boolean","default":false,"live":true},
+        "spark": {"type":"string","default":""},
         "sparkStage": {"type":"int","min":0,"max":3,"default":0},
+        "sparkBonus": {"type":"formula","value":"sparkStage + if(level >= 5, 1, 0)"},
+        "featUsed": {"type":"boolean","default":false,"live":true},
+        "numb": {"type":"int","min":0,"default":0,"live":true},
+        "numbTurns": {"type":"int","min":-1,"default":0,"live":true},
+        "numbness": {"type":"formula","value":"if(numbTurns != 0, numb, 0)"},
+        "netRoll": {"type":"int","default":0,"live":true},
+        "netNatural": {"type":"int","default":0,"live":true},
+        "netBest": {"type":"string","default":"","live":true},
         "swings": {"type":"int","min":1,"default":1},
         "actions": {"type":"int","min":0,"default":1,"live":true},
         "fast": {"type":"int","min":0,"default":1,"live":true},
@@ -780,7 +802,7 @@
       {"do":"set","property":"allInBlue","value":0,"when":"allInBlue > 0"}
     ],
     "attack": [
-      {"do":"set","as":"net","value":"plunders + if(called, 1, 0) - perils - if(has(surging) or has(stillsalt), 0, count(wounds, 'attribute', attackAttribute))"},
+      {"do":"set","as":"net","value":"plunders + if(called, 1, 0) - perils - if(has(surging) or has(stillsalt), 0, count(wounds, 'attribute', attackAttribute)) - if(weapon.skill == 'Ranged' and not ally, numbness, 0)"},
       {"do":"set","as":"net","value":"net + if(has(target, prone), if(weapon.skill == 'Melee', 1, -1), 0) + if(has(hidden), 1, 0) - if(has(blinded), 1, 0) + if(has(target, quarry) and signature == 'quarry', 1, 0)"},
       {"do":"set","as":"die","value":"if(abs(net) == 1, 'd4', if(abs(net) == 2, 'd6', 'd8'))"},
       {"do":"roll","check":"attack","as":"r","by":"player"},
@@ -994,7 +1016,7 @@
       {"do":"ask","who":"player","as":"lift","options":["keep","blue"],"when":"degree == 'failure' and blue > 0"},
       {"do":"add","property":"blue","value":-1,"when":"lift == 'blue'"},
       {"do":"add","property":"game.bagBlue","value":1,"when":"lift == 'blue'"},
-      {"do":"set","property":"degree","value":"'cost'","when":"lift == 'blue'"},
+      {"do":"set","property":"degree","value":"if(has(sparked), 'success', 'cost')","when":"lift == 'blue'"},
       {"do":"set","as":"clean","value":"'keep'"},
       {"do":"ask","who":"player","as":"clean","options":["keep","clean"],"when":"degree == 'cost' and heat >= 2"},
       {"do":"apply","effect":"pay","with":{"owed":2},"when":"clean == 'clean'"},
@@ -1002,7 +1024,7 @@
       {"do":"apply","effect":"settle","with":{"won":"degree != 'failure' and degree != 'fumble'","ride":"degree == 'strong' or degree == 'triumph'"},"when":"bet != ''"},
       {"do":"apply","effect":"stoke","with":{"want":"'white'"},"when":"degree == 'strong' or degree == 'triumph'"},
       {"do":"apply","effect":"gain-dread","with":{"want":"'white'"},"when":"degree == 'fumble'"},
-      {"do":"note","text":"Success at a cost: the GM adds a Complication, or takes a white chip.","when":"degree == 'cost'"},
+      {"do":"note","text":"Success at a cost: the GM adds a Complication, or takes a white chip.","when":"degree == 'cost' and not has(sparked)"},
       {"do":"remove","condition":"legend"},
       {"do":"set","property":"plunders","value":0,"when":"plunders > 0"},
       {"do":"set","property":"perils","value":0,"when":"perils > 0"},
@@ -1185,24 +1207,78 @@
     ],
     "bless-pay": [{"do":"apply","effect":"spend-ember","with":{"cost":1}}],
     "bless-each": [{"do":"add","target":"target","property":"plunders","value":1}],
+    "spark-test": [
+      {"do":"apply","condition":"sparked"},
+      {"do":"apply","effect":"test","with":{"bonus":"bonus","dc":"dc","attribute":"attribute"}},
+      {"do":"remove","condition":"sparked"},
+      {"do":"set","property":"result","value":"if(degree == 'cost', 1, if(degree == 'failure' or degree == 'fumble', 0, 2))"},
+      {"do":"note","text":"A Glancing hit: its on-hit effect doesn't happen.","when":"result == 1"}
+    ],
+    "numb": [
+      {"do":"set","property":"numb","value":"if(feat, max(1, numb), numb + 1)"},
+      {"do":"set","property":"numbTurns","value":"if(feat or numbTurns < 0, -1, 2)"},
+      {"do":"note","text":"Numbness: a Peril on Ranged, Sleight and Craft Tests until the {if(numbTurns < 0, 'scene ends', 'end of your next turn')}."}
+    ],
+    "feat": [
+      {"do":"apply","effect":"pay","with":{"owed":3}},
+      {"do":"set","property":"featUsed","value":true},
+      {"do":"apply","effect":"numb","with":{"feat":true}}
+    ],
     "tripline": [
-      {"do":"note","text":"Tripline: make a Spark Test against the Defense of a foe in Near. On a hit it falls Prone."}
+      {"do":"apply","effect":"spark-test","with":{"bonus":"grace + sparkBonus","dc":"target.defense","attribute":"'grace'"}},
+      {"do":"apply","condition":"prone","target":"target","when":"result == 2"},
+      {"do":"note","text":"Tripline hits: the foe falls Prone.","when":"result == 2"},
+      {"do":"note","text":"Tripline misses.","when":"result == 0"}
     ],
     "bind": [
-      {"do":"note","text":"Bind: make a Spark Test against the Resolve of a foe in Near. On a hit it is Grabbed in threads (escape DC 10 + your Grace + stage). You take a Peril from Numbness."}
+      {"do":"apply","effect":"spend-ember","with":{"cost":1}},
+      {"do":"apply","effect":"spark-test","with":{"bonus":"grace + sparkBonus","dc":"if(target.resolve > 0, target.resolve, target.defense)","attribute":"'grace'"}},
+      {"do":"apply","condition":"grabbed","target":"target","when":"result == 2"},
+      {"do":"note","text":"Bind hits: the foe is Grabbed in threads (escape DC {10 + grace + sparkStage}). Fire or an oiled blade ends it.","when":"result == 2"},
+      {"do":"note","text":"Bind misses.","when":"result == 0"},
+      {"do":"apply","effect":"numb","with":{"feat":false}}
+    ],
+    "snare-net-roll": [
+      {"do":"apply","effect":"spend-ember","with":{"cost":2}},
+      {"do":"set","as":"net","value":"plunders + if(called, 1, 0) + if(bet == 'white', 1, 0) - perils - if(has(surging) or has(stillsalt), 0, count(wounds, 'attribute', 'grace'))"},
+      {"do":"set","as":"die","value":"if(abs(net) == 1, 'd4', if(abs(net) == 2, 'd6', 'd8'))"},
+      {"do":"set","as":"bonus","value":"grace + sparkBonus"},
+      {"do":"set","as":"dc","value":0},
+      {"do":"roll","check":"test","as":"r","by":"player"},
+      {"do":"roll","dice":"die","as":"swing","look":"if(net > 0, 'plunder', 'peril')","by":"player","when":"net != 0"},
+      {"do":"set","property":"netRoll","value":"r.margin + if(net == 0, 0, if(net > 0, swing, -swing))"},
+      {"do":"set","property":"netNatural","value":"if(has(legend), 20, r.natural)"},
+      {"do":"set","property":"netBest","value":"''"}
+    ],
+    "snare-net-each": [
+      {"do":"set","as":"margin","value":"netRoll - target.defense"},
+      {"do":"set","as":"hit","value":"netNatural == 20 or (netNatural != 1 and margin >= 0)"},
+      {"do":"set","as":"clean","value":"'keep'"},
+      {"do":"ask","who":"player","as":"clean","options":["keep","clean"],"when":"not hit and netNatural != 1 and margin >= -3 and heat >= 2"},
+      {"do":"apply","effect":"pay","with":{"owed":2},"when":"clean == 'clean'"},
+      {"do":"set","as":"hit","value":"hit or clean == 'clean'"},
+      {"do":"apply","condition":"rooted","target":"target","until":"end-of-turn","when":"hit"},
+      {"do":"set","property":"netBest","value":"if(netNatural == 20 or margin >= 5 or netBest == 'strong', 'strong', 'hit')","when":"hit"},
+      {"do":"note","text":"Snare Net: {if(hit, 'the foe is Rooted until the end of its next turn', 'the foe slips the net')}."}
+    ],
+    "snare-net-end": [
+      {"do":"apply","effect":"settle","with":{"won":"netBest != ''","ride":"netBest == 'strong'"},"when":"bet != ''"},
+      {"do":"apply","effect":"stoke","with":{"want":"'white'"},"when":"netBest == 'strong'"},
+      {"do":"apply","effect":"gain-dread","with":{"want":"'white'"},"when":"netNatural == 1"},
+      {"do":"remove","condition":"legend"},
+      {"do":"set","property":"plunders","value":0,"when":"plunders > 0"},
+      {"do":"set","property":"perils","value":0,"when":"perils > 0"},
+      {"do":"set","property":"called","value":false,"when":"called"},
+      {"do":"remove","condition":"joker-plunder"},
+      {"do":"remove","condition":"joker-peril"},
+      {"do":"apply","effect":"numb","with":{"feat":false}}
     ],
     "bind-the-ember": [
-      {"do":"set","as":"net","value":"plunders + if(called, 1, 0) - perils - if(has(surging) or has(stillsalt), 0, count(wounds, 'attribute', 'grace')) - 1 - if(has(countered), 1, 0)"},
-      {"do":"set","as":"die","value":"if(abs(net) == 1, 'd4', if(abs(net) == 2, 'd6', 'd8'))"},
-      {"do":"roll","check":"threadweave","as":"r","by":"player"},
-      {"do":"set","property":"called","value":false,"when":"called"},
-      {"do":"roll","dice":"die","as":"swing","look":"if(net > 0, 'plunder', 'peril')","when":"net != 0","by":"player"},
-      {"do":"set","as":"margin","value":"r.margin + if(net == 0, 0, if(net > 0, swing, -swing))"},
-      {"do":"set","as":"clean","value":"r.natural == 20 or (r.natural != 1 and margin >= 0)"},
-      {"do":"set","as":"glancing","value":"not clean and r.natural != 1 and margin >= -3"},
-      {"do":"note","text":"Bind the Ember hits: you control the foe's next Move and Action.","when":"clean"},
-      {"do":"note","text":"Bind the Ember glances: its on-hit effect doesn't happen.","when":"glancing"},
-      {"do":"note","text":"Bind the Ember misses: the foe is Rooted until the end of its next turn.","when":"not clean and not glancing"}
+      {"do":"add","property":"perils","value":"1 + if(threadsCut, 1, 0)"},
+      {"do":"apply","effect":"spark-test","with":{"bonus":"grace + sparkBonus","dc":"target.defense","attribute":"'grace'"}},
+      {"do":"note","text":"Bind the Ember hits: you control the foe's next Move and Action.","when":"result == 2"},
+      {"do":"apply","condition":"rooted","target":"target","until":"end-of-turn","when":"result == 0"},
+      {"do":"note","text":"Bind the Ember misses: the foe is Rooted until the end of its next turn.","when":"result == 0"}
     ],
     "call-your-shot": [
       {"do":"set","property":"called","value":true},
@@ -1286,6 +1362,7 @@
     ],
     "volley-roll": [
       {"do":"set","property":"volleyNet","value":"plunders + if(called, 1, 0) - perils - if(has(surging) or has(stillsalt), 0, count(wounds, 'attribute', attackAttribute)) + if(has(hidden), 1, 0) - if(has(blinded), 1, 0)"},
+      {"do":"add","property":"volleyNet","value":"-numbness","when":"weapon.skill == 'Ranged' and numbness > 0"},
       {"do":"set","as":"die","value":"if(abs(volleyNet) == 1, 'd4', if(abs(volleyNet) == 2, 'd6', 'd8'))"},
       {"do":"roll","check":"volley","as":"r","by":"player"},
       {"do":"roll","dice":"die","as":"swing","look":"if(volleyNet > 0, 'plunder', 'peril')","by":"player","when":"volleyNet != 0"},
@@ -1379,7 +1456,8 @@
     {"on":"start-of-round","when":"side == 'characters'","apply":[{"do":"set","property":"reactions","value":1},{"do":"set","property":"rolledWithIt","value":false}]},
     {"on":"end-of-turn","when":"side == 'characters' and has(last-stand)","apply":"last-stand-over"},
     {"on":"changed:grit","when":"side == 'foes' and boss and grit <= 0 and game.gmMythic > 0","apply":"not-yet"},
-    {"on":"end-of-turn","when":"side == 'characters' and (struckFoe != '' or lastSpell != '')","apply":[{"do":"set","property":"struckFoe","value":"''"},{"do":"set","property":"lastSpell","value":"''"}]}
+    {"on":"end-of-turn","when":"side == 'characters' and (struckFoe != '' or lastSpell != '')","apply":[{"do":"set","property":"struckFoe","value":"''"},{"do":"set","property":"lastSpell","value":"''"}]},
+    {"on":"end-of-turn","when":"side == 'characters' and numbTurns > 0","apply":[{"do":"add","property":"numbTurns","value":-1}]}
   ],
   "actions": {
     "attack": {
@@ -1399,7 +1477,7 @@
     "spark-attack": {
       "traits": ["attack"],
       "grantedBy": "basic",
-      "when": "self.side == 'characters' and target.side == 'foes' and sparkStage >= 1 and canAct and not has(countered)",
+      "when": "self.side == 'characters' and target.side == 'foes' and spark != '' and sparkStage >= 1 and canAct and not has(countered)",
       "cost": {"pay":{"actions":1}},
       "steps": [{"do":"apply","condition":"sparked"},{"do":"apply","effect":"attack"},{"do":"remove","condition":"sparked"}]
     },
@@ -2512,29 +2590,119 @@
       "timing": "any-time",
       "limit": {"count":1,"per":"round"}
     },
+    "tug": {
+      "grantedBy": {"spark":"Threadweave"},
+      "when": "self.side == 'characters' and spark == 'threadweave' and sparkStage >= 1 and canAct and not threadsCut",
+      "cost": {"pay":{"fast":1}},
+      "points": {"budget":"trick","pieces":{"utility":1}},
+      "steps": [
+        {"do":"note","text":"Tug: yank a loose object, up to about 5 kg, from Near into your hand, or pull a lever, rope or latch."}
+      ]
+    },
     "tripline": {
       "traits": ["attack"],
       "grantedBy": {"spark":"Threadweave"},
-      "when": "self.side == 'characters' and target.side == 'foes' and sparkStage >= 1 and canAct and not has(countered)",
+      "when": "self.side == 'characters' and target.side == 'foes' and spark == 'threadweave' and sparkStage >= 1 and canAct and not threadsCut",
+      "cost": {"pay":{"actions":1}},
       "points": {"budget":"trick","pieces":{"conditions":1}},
-      "effect": "tripline",
-      "cost": {"pay":{"actions":1}}
+      "effect": "tripline"
+    },
+    "lifeline": {
+      "grantedBy": {"spark":"Threadweave"},
+      "timing": "any-time",
+      "when": "self.side == 'characters' and target.side == 'characters' and target != self and spark == 'threadweave' and sparkStage >= 1 and canAct and not threadsCut",
+      "cost": {"pay":{"reactions":1}},
+      "points": {"budget":"trick","pieces":{"utility":1}},
+      "steps": [
+        {"do":"remove","condition":"prone","target":"target"},
+        {"do":"note","text":"Lifeline: you catch your ally. They stay where they are and don't fall Prone."}
+      ]
     },
     "bind": {
       "traits": ["attack"],
       "grantedBy": {"spark":"Threadweave"},
-      "when": "self.side == 'characters' and target.side == 'foes' and sparkStage >= 2 and canAct and not has(countered)",
-      "cost": {"pay":{"actions":1,"ember":1}},
+      "when": "self.side == 'characters' and target.side == 'foes' and spark == 'threadweave' and sparkStage >= 2 and canAct and not threadsCut",
+      "cost": {"pay":{"actions":1}},
       "points": {"budget":"technique-1","extra":2,"pieces":{"conditions":2}},
       "effect": "bind"
+    },
+    "stitch": {
+      "grantedBy": {"spark":"Threadweave"},
+      "when": "self.side == 'characters' and target.side == 'characters' and target != self and spark == 'threadweave' and sparkStage >= 2 and canAct and not threadsCut",
+      "cost": {"pay":{"fast":1}},
+      "points": {"budget":"technique-1","extra":2,"pieces":{"healing":2}},
+      "steps": [
+        {"do":"apply","effect":"spend-ember","with":{"cost":1}},
+        {"do":"roll","dice":"2d6","as":"got","by":"player"},
+        {"do":"set","as":"got","value":"got + grace"},
+        {"do":"apply","effect":"heal","target":"target","amount":"got"},
+        {"do":"apply","effect":"numb","with":{"feat":false}}
+      ]
+    },
+    "web-line": {
+      "grantedBy": {"spark":"Threadweave"},
+      "when": "self.side == 'characters' and spark == 'threadweave' and sparkStage >= 2 and canAct and not threadsCut",
+      "cost": {"pay":{"fast":1}},
+      "points": {"budget":"technique-1","extra":2,"pieces":{"movement":3}},
+      "steps": [
+        {"do":"apply","effect":"spend-ember","with":{"cost":1}},
+        {"do":"note","text":"Web Line: swing or climb to any zone within Far that you can see, even straight up. Difficult terrain doesn't slow you."},
+        {"do":"apply","effect":"numb","with":{"feat":false}}
+      ]
+    },
+    "snare-net": {
+      "traits": ["attack"],
+      "grantedBy": {"spark":"Threadweave"},
+      "when": "self.side == 'characters' and target.side == 'foes' and spark == 'threadweave' and sparkStage >= 2 and canAct and not threadsCut",
+      "cost": {"pay":{"actions":1}},
+      "points": {"budget":"technique-2","extra":2,"pieces":{"zone":2,"conditions":2}},
+      "many": {"before":"snare-net-roll","then":"snare-net-end"},
+      "effect": "snare-net-each"
+    },
+    "puppet-strings": {
+      "traits": ["attack"],
+      "grantedBy": {"spark":"Threadweave"},
+      "when": "self.side == 'characters' and target.side == 'foes' and spark == 'threadweave' and sparkStage >= 2 and canAct and not threadsCut",
+      "cost": {"pay":{"actions":1}},
+      "points": {"budget":"technique-2","extra":2,"pieces":{"conditions":2}},
+      "steps": [
+        {"do":"apply","effect":"spend-ember","with":{"cost":2}},
+        {"do":"apply","effect":"spark-test","with":{"bonus":"grace + sparkBonus","dc":"if(target.resolve > 0, target.resolve, target.defense)","attribute":"'grace'"}},
+        {"do":"note","text":"Puppet Strings hits: move the foe 1 zone where you choose, and it drops what it's holding.","when":"result == 2"},
+        {"do":"note","text":"Puppet Strings misses.","when":"result == 0"},
+        {"do":"apply","effect":"numb","with":{"feat":false}}
+      ]
+    },
+    "mend": {
+      "grantedBy": {"spark":"Threadweave"},
+      "when": "self.side == 'characters' and heat >= 3 and not featUsed and spark == 'threadweave' and sparkStage >= 3 and canAct",
+      "cost": {"pay":{"actions":1}},
+      "points": {"budget":"feat","pieces":{"utility":3}},
+      "steps": [
+        {"do":"apply","effect":"feat"},
+        {"do":"note","text":"Mend: stitch a broken structure whole, up to the size of a ship."}
+      ]
+    },
+    "seam": {
+      "grantedBy": {"spark":"Threadweave"},
+      "when": "self.side == 'characters' and heat >= 3 and not featUsed and spark == 'threadweave' and sparkStage >= 3 and canAct",
+      "cost": {"pay":{"actions":1}},
+      "points": {"budget":"feat","pieces":{"utility":3}},
+      "steps": [
+        {"do":"apply","effect":"feat"},
+        {"do":"note","text":"Seam: sew two points within Far together, such as a bridge between cliffs or a door shut for good."}
+      ]
     },
     "bind-the-ember": {
       "traits": ["attack"],
       "grantedBy": {"spark":"Threadweave"},
-      "when": "self.side == 'characters' and target.side == 'foes' and sparkStage >= 3 and heat >= 3 and canAct",
+      "when": "self.side == 'characters' and target.side == 'foes' and heat >= 3 and not featUsed and spark == 'threadweave' and sparkStage >= 3 and canAct",
       "cost": {"pay":{"actions":1}},
       "points": {"budget":"feat","pieces":{"range":1,"conditions":4}},
-      "steps": [{"do":"apply","effect":"pay","with":{"owed":3}},{"do":"apply","effect":"bind-the-ember"}]
+      "steps": [
+        {"do":"apply","effect":"feat"},
+        {"do":"apply","effect":"bind-the-ember"}
+      ]
     },
     "gamble": {
       "timing": "any-time",

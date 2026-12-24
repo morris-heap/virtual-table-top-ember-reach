@@ -47,7 +47,7 @@
       - button "Roll Presence, 0": 0 Presence
       - text: +5 Dodge +2 Will 2 Speed
       - group:
-        - text: › More Conditions, Oath, Supply
+        - text: › More Conditions, Spark, Oath, Supply +5 Spark Test
         - group "Bram Ashguard Conditions":
           - text: No conditions
           - button "Add to Bram Ashguard Conditions" [expanded]: Close

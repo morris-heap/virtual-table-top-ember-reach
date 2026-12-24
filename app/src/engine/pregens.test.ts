@@ -8,6 +8,7 @@ import character from '../../../data/character.json'
 import core from '../../../data/core.json'
 import creation from '../../../data/creation.json'
 import callings from '../../../data/gamesets/emberreach/callings.json'
+import sparks from '../../../data/gamesets/emberreach/sparks.json'
 import tokens from '../../../data/gamesets/emberreach/tokens.json'
 import pregens from '../../../data/pregens.json'
 import cheatSheet from '../../../playtest/v0.32/gm-cheat-sheet.md?raw'
@@ -18,7 +19,7 @@ import {
   allowances, attributePoints, attributeValue, backgroundInfo, callingInfo, derive, mineralList, skillBudget, spellList,
 } from './fixtures/emberreach.ts'
 import { premadeOf } from './premade.ts'
-import { signed } from './sheet.ts'
+import { derive as deriveSheet, signed } from './sheet.ts'
 
 const characters = pregens.heroes.map(h => ({ raw: h, sheet: parseSheet(h) }))
 
@@ -140,17 +141,17 @@ describe('the pre-made characters the app offers (VTTER-227)', () => {
 
   it.each(premade.map((p, n) => ({ p, name: p.sheet.name, own: characters[n].sheet })))('$name has the packet\'s sheet, pitch and Spark', ({ p, own }) => {
     const text = flat(page(own.name, own.calling))
-    expect({ ...p.sheet, notes: '' }).toEqual({ ...own, notes: '' })
+    expect(p.sheet).toEqual({ ...own, spark: p.sheet.spark })
     expect(text).toContain(flat(p.pitch))
-    // The Spark follows the character's own notes, as text.
-    const [notes, spark, ...more] = p.sheet.notes.split('\n\n')
-    expect(notes).toBe(own.notes)
-    expect(more).toEqual([])
-    const [title, kind, ...lines] = spark.split('\n')
-    expect(title).toBe(`${p.tag} (Kindled)`)
+    // The page prints the Spark's name, type, Attribute and Spark Test, and its Trick, from the same rows as the sheet.
+    const spark = sparks.sparks.find(s => s.name === p.sheet.spark)!
+    expect(p.tag).toBe(`Spark: ${spark.name}`)
+    expect(p.sheet.sparkStage).toBe('kindled')
     expect(text).toContain(`### ${flat(p.tag!)}`)
-    for (const line of [kind, ...lines]) expect(text).toContain(flat(line).replace(/^trick: (tug|tripline|lifeline)/, '$1'))
-    for (const part of ['Trick: ', 'Cost: ', 'Counter: ']) expect(lines.some((l: string) => l.startsWith(part)), part).toBe(true)
+    expect(text).toContain(flat(`${spark.type} · Attribute: ${spark.attribute} · Spark Test ${signed(deriveSheet(p.sheet).derived.sparkTest!)}`))
+    const printed = /- trick: (.+?)\. - later:/.exec(text)?.[1]
+    if (printed) expect(flat(spark.tricks[0]!.text).startsWith(printed)).toBe(true)
+    else for (const trick of spark.tricks) expect(text).toContain(flat(trick.text))
   })
 })
 

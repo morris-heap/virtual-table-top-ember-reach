@@ -68,7 +68,7 @@
       - button "Roll Spirit, +2": +2 Spirit
       - button "Roll Presence, 0": 0 Presence
       - text: +5 Dodge +2 Will 2 Speed
-      - group: › More Conditions, Oath, Supply
+      - group: › More Conditions, Spark, Oath, Supply
       - button "Full sheet"
     - region "Your character":
       - heading "Your character" [level=2]
@@ -130,6 +130,7 @@
     - paragraph: Next to you
     - button "Close": ×
     - 'button "Attack: Sword Roll d20 + 6, deal d8 + 4 Action"'
+    - button "Spark attack Action"
     - button "All in Action"
     - button "Taunt Until the end of its next turn, the foe takes a Peril on every attack that isn't against you. Action, 1 Ember"
     - group "Bet a chip on it":

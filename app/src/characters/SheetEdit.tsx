@@ -5,12 +5,13 @@ import { useId, useState, type ReactNode } from 'react'
 import { evaluate } from '../../../api/src/sheet-formula.ts'
 import {
   blankRow, canAct, canLower, canLowerRank, canRaise, canRaiseRank, creationSteps, isGuided, offeredItems, pointBuy, rankGrants, scopeOf, signed, tableOptions, topRank,
-  withAction, withBonus, withItem, withPick, withTableRow, type CharacterSheet, type Row,
+  withBonus, withItem, withPick, withRoll, withTableRow, type CharacterSheet, type Picked, type Row,
 } from '../engine/sheet.ts'
 import { fieldOf, sheetRules, type AddFrom, type Block, type Input, type Section, type SheetRules } from '../engine/sheetScreen.ts'
 import { holds, say, sayRow, type Scope, type Text } from '../engine/sheetText.ts'
 import { RowsField } from './GenericField.tsx'
 import Help from './Help.tsx'
+import { Entries, Line } from './SheetParts.tsx'
 
 type Change = (next: CharacterSheet) => void
 interface Editing { sheet: CharacterSheet; change: Change; rules: SheetRules; scope: Scope; guided: boolean; error: string }
@@ -125,10 +126,22 @@ function Control({ input: i, id, at }: { input: Input; id: string; at: Editing }
 }
 
 function ActionButton({ id, label, at }: { id: string; label: Text; at: Editing }) {
+  const [picked, setPicked] = useState<Picked>()
+  const press = () => {
+    const next = withRoll(at.sheet, id, at.rules)
+    at.change(next.sheet)
+    setPicked(next.picked)
+  }
+  const { roll } = at.rules.actions[id]
+  // What was rolled is gone once the player picks something else.
+  const shown = picked && roll && at.sheet[roll.pick] === picked.name ? picked : undefined
   return (
-    <button type="button" className="account-btn" disabled={!canAct(at.sheet, id, at.rules)} onClick={() => at.change(withAction(at.sheet, id, at.rules))}>
-      {say(label, at.scope)}
-    </button>
+    <>
+      <button type="button" className="account-btn" disabled={!canAct(at.sheet, id, at.rules)} onClick={press}>{say(label, at.scope)}</button>
+      {roll && (
+        <p className="cs-budget" role="status">{shown && <>Rolled a <b>{shown.die}</b>, {shown.value}: <b>{shown.name}</b>.</>}</p>
+      )}
+    </>
   )
 }
 
@@ -329,6 +342,8 @@ function EditBlock({ block: b, at }: { block: Block; at: Editing }) {
       )
     }
     case 'offers': return <Offers field={b.field} at={at} />
+    case 'line': return <Line block={b} scope={scope} />
+    case 'entries': return <Entries block={b} {...at} />
   }
   return null // The rest only show a sheet, and sheetScreen.ts refuses them here.
 }

@@ -400,7 +400,7 @@ button.brand:hover span, a.brand:hover span { color: var(--accent); }
 .cs-gear-row { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: .9rem; }
 
 /* Edit mode */
-.cs-steps { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; }
+.cs-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr)); gap: 6px; }
 .cs-step { border: 1px solid var(--border); border-radius: 10px; padding: 6px 8px; font-size: .75rem; background: var(--panel); color: var(--muted); text-align: left; overflow-wrap: anywhere; }
 .cs-step b { display: block; font-size: .7rem; }
 .cs-step.done { border-color: var(--good); background: var(--good-soft); color: var(--text); }

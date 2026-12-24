@@ -82,7 +82,7 @@
         - button "Cancel"
         - paragraph: Everyone at the table sees your total.
       - text: +5 Dodge +2 Will 2 Speed
-      - group: › More Conditions, Oath, Supply
+      - group: › More Conditions, Spark, Oath, Supply
       - button "Full sheet"
     - region "Your character":
       - heading "Your character" [level=2]

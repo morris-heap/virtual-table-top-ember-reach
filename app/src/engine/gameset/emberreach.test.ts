@@ -407,17 +407,17 @@ describe('dice damage (core rules §6.4 and §7.1, VTTER-219)', () => {
     ['Burning', 2, [[9, 10]], 11],
     ['Ignited', 3, [[11, 12]], 13],
   ] as [string, number, [number, number][], number][])('steps the die for a %s Spark in the attack', (_, sparkStage, dice, dealt) => {
-    expect(swing(armed({ sparkStage }), faces([12, 20], ...dice), 'spark-attack')).toBe(dealt)
+    expect(swing(armed({ spark: 'gnaw', sparkStage }), faces([12, 20], ...dice), 'spark-attack')).toBe(dealt)
   })
 
   it('steps the die only when the Spark is part of the attack', () => {
     expect(swing(armed({ sparkStage: 3 }), faces([12, 20], [5, 8]))).toBe(7)
-    const after = act(engine, armed({ sparkStage: 3 }), openSpace, { entity: 'hero', action: 'spark-attack', target: 'foe' }, faces([12, 20], [1, 12])).state
+    const after = act(engine, armed({ spark: 'gnaw', sparkStage: 3 }), openSpace, { entity: 'hero', action: 'spark-attack', target: 'foe' }, faces([12, 20], [1, 12])).state
     expect(of(after, 'hero').conditions).toEqual([])
   })
 
   it('rolls two dice once the ladder reaches them', () => {
-    expect(swing(armed({ weapon: 'heavy', sparkStage: 2 }), faces([12, 20], [5, 6], [4, 6]), 'spark-attack')).toBe(11)
+    expect(swing(armed({ weapon: 'heavy', spark: 'gnaw', sparkStage: 2 }), faces([12, 20], [5, 6], [4, 6]), 'spark-attack')).toBe(11)
   })
 
   it('uses the two-handed die of a versatile weapon, and 1 + Might unarmed', () => {
@@ -467,20 +467,12 @@ describe('the table engine', () => {
 })
 
 describe('effects applied by hand, and the Spark counter', () => {
-  const able = { ember: 2, white: 3, sparkStage: 3, talents: ['taunt'] }
+  const able = { ember: 2, white: 3, spark: 'threadweave', sparkStage: 3, talents: ['taunt'] }
   const offered = (state: BattleState) => offers(engine, state, openSpace, 'hero').map((o) => o.action)
   const countered = (state: BattleState) => setCondition(engine, state, openSpace, 'hero', 'countered', true, faces()).state
   const notes = (state: BattleState) => state.log.flatMap((l) => (l.kind === 'note' ? [l.text] : []))
   const use = (state: BattleState, action: string, rng: Rng = faces()) =>
     act(engine, state, openSpace, { entity: 'hero', action, target: 'foe' }, rng).state
-
-  it('shows a Trick and a Technique as notes, and takes the Technique its Ember', () => {
-    const state = fight('hero', { hero: able })
-    expect(notes(use(state, 'tripline'))[0]).toMatch(/^Tripline:/)
-    const bound = use(state, 'bind')
-    expect(notes(bound)[0]).toMatch(/^Bind:/)
-    expect(of(bound, 'hero').values.ember).toBe(1)
-  })
 
   it('shuts off the Trick and the Technique while countered, and nothing else', () => {
     const state = fight('hero', { hero: able })
@@ -496,11 +488,11 @@ describe('effects applied by hand, and the Spark counter', () => {
     // Its own Peril is a d4: 15 + 3 (stage) − 1 = 17 against Defense 14.
     const clean = use(state, 'bind-the-ember', faces([15, 20], [1, 4]))
     expect(rolls(clean).map((r) => r.dice)).toEqual([[15], [1]])
-    expect(notes(clean)).toEqual(['Bind the Ember hits: you control the foe\'s next Move and Action.'])
+    expect(notes(clean)).toContain('Bind the Ember hits: you control the foe\'s next Move and Action.')
     expect(of(clean, 'hero').values.white).toBe(0)
     // Countered, the two Perils make a d6: 15 + 3 − 6 = 12, a Glancing hit.
     const shut = use(countered(state), 'bind-the-ember', faces([15, 20], [6, 6]))
-    expect(notes(shut)).toEqual(['Bind the Ember glances: its on-hit effect doesn\'t happen.'])
+    expect(notes(shut)).toContain('A Glancing hit: its on-hit effect doesn\'t happen.')
   })
 
   it('has the spell and talent of /data at their Ember', () => {

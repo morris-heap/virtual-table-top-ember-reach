@@ -1,0 +1,241 @@
+{
+  "$comment": "Emberreach's Sparks (core rules §10, rules/sparks.md; VTTER-186). sheet.json points its `spark` pick at `sparks`, and its stage, Spark Test and roll at the rest. Every text is the catalogue's own, except that it says character: change both together (app/src/engine/sparks.test.ts holds them to each other). What Threadweave does in a fight is in the version's rules (tools/importer/drafts/emberreach.json); the other Sparks are text the GM applies by hand. Add a Spark by adding a row: no code names one.",
+  "$stagesComment": "`test` is what the stage adds to a Spark Test (§10.3). `level` and `needs` are what reaching it takes (§10.2): the sheet warns and never blocks.",
+  "stages": [
+    {"id": "kindled", "name": "Kindled", "test": 1, "level": 1},
+    {"id": "burning", "name": "Burning", "test": 2, "level": 4, "needs": "a deed of note that keeps your Oath at real cost, judged by the GM"},
+    {"id": "ignited", "name": "Ignited", "test": 3, "level": 8, "needs": "a Spark that is already Burning, and the moment you would go Down in a Clash with a sworn enemy"}
+  ],
+  "$proficiencyComment": "Added to a Spark Test from this level (§9).",
+  "proficiency": { "level": 5, "bonus": 1 },
+  "$rollComment": "Rolling a Spark (§10.4): the die for the type, up to and including `to`, then one of that type's Sparks.",
+  "roll": { "die": 6, "bands": [{ "to": 2, "value": "Skinfire" }, { "to": 4, "value": "Wildflux" }, { "to": 6, "value": "Oddmark" }] },
+  "sparks": [
+    {
+      "name": "Shrimpfist", "type": "Skinfire", "attribute": "Might",
+      "about": "Your arms are not quite arms any more. The shell is bright, banded and far too hard, and when you strike, the water and the air crack before your fist does.",
+      "tricks": [
+        {"name": "Carapace", "cost": "Fast", "text": "Your arms become armored claws that crack stone. Unarmed strikes deal d8 damage and count as a weapon, and you have +1 Dodge while they're out."},
+        {"name": "Snap", "cost": "Fast", "text": "A crack loud enough to be heard three zones off — shatter a lock, a shell, a frozen hinge, or signal the party."}
+      ],
+      "techniques": [
+        {"name": "Shockwave", "cost": "Action · 1 Ember", "text": "Spark Test vs the Defense of a foe within Near. On a hit, it takes 2d8 damage from a punch that never touched it."},
+        {"name": "Cavitation", "cost": "Action · 1 Ember", "text": "Spark Test vs the Defense of a foe in Reach. On a hit, 2d8 damage, and it's pushed 1 zone and drops what it's holding."},
+        {"name": "Brace", "cost": "Reaction · 1 Ember", "text": "When an attack hits you, set your claws against it. Take half damage from it, rounded down."},
+        {"name": "Concussion", "cost": "Action · 2 Ember", "text": "One Spark Test against the Defense of every foe in a line out to Far. Each one you beat takes 2d6 damage and is Prone."},
+        {"name": "Pistol Strike", "cost": "Action · 2 Ember", "text": "Spark Test vs the Defense of a foe in Reach, with a Plunder. On a hit, 3d8 damage. The sound alone cracks nearby stone, glass and ice."}
+      ],
+      "feat": {
+        "name": "The Breaking Sea",
+        "options": [
+          {"name": "Hullbreaker", "text": "One punch splits a ship, a gate, a wall or a frozen harbour. Anything structural within Reach comes apart."},
+          {"name": "Thunderclap", "text": "One Spark Test against the Defense of every foe within Far. Each one you beat takes 3d8 damage, is Stunned until the end of its next turn, and is pushed 1 zone."},
+          {"name": "True Colors", "text": "See colors no one else can for the rest of the scene. You see through illusion and disguise, spot every hidden creature within Far, and perceive other Embers and Sparks for what they are."}
+        ]
+      },
+      "cost": {"name": "Hands crack", "text": "The shell splits where it strikes. Take 1d4 Grit after each Technique, and the cracks don't close until you rest. After an Ignited Feat, take 1d4 Grit and a Peril on Tests needing fine hand work until the scene ends."},
+      "counter": {"name": "Cold", "text": "Cold makes the shell brittle. In freezing water, in snow, in a zone chilled by Deep ice or winter wind, your Tricks and Techniques don't work."}
+    },
+    {
+      "name": "Rebirth", "type": "Skinfire", "attribute": "Spirit",
+      "about": "Your wounds burn instead of bleeding. The fire is not kind, but it is yours, and it keeps bringing you back.",
+      "tricks": [
+        {"name": "Emberblood", "cost": "Fast", "text": "Flames pour from your wounds and slowly heal you or an ally. You or an ally in Reach recovers 1d6 + Spirit Grit; use it once a scene."},
+        {"name": "Warmth", "cost": "Fast", "text": "Hold the fire steady in your palm. It lights a zone, keeps the cold off the party, and lights a torch, a fuse or a signal."}
+      ],
+      "techniques": [
+        {"name": "Pyre", "cost": "Action · 1 Ember", "text": "Spark Test vs the Defense of a foe in Reach. On a hit, it takes 2d8 damage as your wounds flare into it."},
+        {"name": "Wings", "cost": "Fast · 1 Ember", "text": "Burning wings carry you to any zone within Far, in any direction, including straight up. You can hover for a round."},
+        {"name": "Cauterize", "cost": "Fast · 1 Ember", "text": "Burn a wound closed. An ally in Reach recovers 2d6 + Spirit Grit, or removes one Wound if they have no Grit missing."},
+        {"name": "Flare", "cost": "Action · 2 Ember", "text": "Burst outward. One Spark Test against the Defense of every foe in your zone; each one you beat takes 2d6 damage and is Blinded until the end of its next turn."},
+        {"name": "Rise Again", "cost": "Reaction · 2 Ember", "text": "When you go Down, come straight back up with Grit equal to your Spirit + your stage. Once per adventure."}
+      ],
+      "feat": {
+        "name": "The Phoenix",
+        "options": [
+          {"name": "Immolation", "text": "Become fire for a round. You cannot be harmed by anything but your counter, you move in any direction, and every foe whose zone you pass through takes 2d8 damage."},
+          {"name": "From the Ashes", "text": "When you go Down, your body bursts into a blaze: every foe within Near takes 3d8 damage, and you rise at the end of the round with half your maximum Grit."},
+          {"name": "Rekindle", "text": "Bring a fallen ally back. A character who went Down this scene rises with half their Grit and one Wound filled in."}
+        ]
+      },
+      "cost": {"name": "Each rebirth changes you", "text": "Fire takes something to give something. After each Technique you lose a small thing — a memory, a name, a face, a scar that was yours. The GM names it. After an Ignited Feat you lose something you would have missed: write it on your sheet, and it does not come back."},
+      "counter": {"name": "Water, or no fire to rise from", "text": "You need something to burn. Soaked through, submerged, in heavy rain, or in a zone with no air, your Tricks and Techniques don't work, and Rise Again and From the Ashes do nothing."}
+    },
+    {
+      "name": "Gnaw", "type": "Skinfire", "attribute": "Might",
+      "about": "Your teeth keep growing, and the only thing that helps is using them. Fortunately, almost everything is edible if you are determined enough.",
+      "tricks": [
+        {"name": "Chew", "cost": "Fast", "text": "Chew through wood in seconds, and eat wood to heal a little. Eating a good armful recovers 1d6 Grit; use that once a scene."},
+        {"name": "Grip", "cost": "Fast", "text": "Bite down and hold. You can hang from a beam, a rope or a ledge by your teeth with both hands free, and you can't be disarmed of anything you're biting."}
+      ],
+      "techniques": [
+        {"name": "Rend", "cost": "Action · 1 Ember", "text": "Spark Test vs the Defense of a foe in Reach. On a hit, 2d8 damage, and its armor or shield is chewed enough to give it −1 Dodge for the scene."},
+        {"name": "Through", "cost": "Fast · 1 Ember", "text": "Chew a hole through a wooden wall, a door, a hull, soft metal or bone, big enough to crawl through, in a single round."},
+        {"name": "Barricade", "cost": "Action · 1 Ember", "text": "Chew timber to shape fast. Raise a barricade in your zone: it's cover, and foes entering the zone find it Difficult terrain, until the scene ends."},
+        {"name": "Lockjaw", "cost": "Action · 2 Ember", "text": "Spark Test vs the Defense of a foe in Reach. On a hit, 2d6 damage and it's Grabbed in your teeth (escape DC 10 + your Might + stage). While you hold it, neither of you can be moved."},
+        {"name": "Splinters", "cost": "Action · 2 Ember", "text": "Spit a mouthful of chewed shrapnel. One Spark Test against the Defense of every foe in a line out to Near; each one you beat takes 2d6 damage."}
+      ],
+      "feat": {
+        "name": "The Long Hunger",
+        "options": [
+          {"name": "Anything", "text": "Chew through anything for the scene — stone, iron, bone, Deep crystal, a ship's keel. One zone's worth of it per round."},
+          {"name": "The Dam", "text": "Eat your way through a river's dam, a sky current's channel or a mountain pass, and change where the water or the wind goes."},
+          {"name": "Devour", "text": "Spark Test vs the Defense of one foe within Reach, with a Plunder. On a hit, 4d8 damage, and you recover Grit equal to half the damage dealt."}
+        ]
+      },
+      "cost": {"name": "Teeth keep growing", "text": "Chewing buys you a day's peace; not chewing costs you. After each Technique you take a Peril on Presence Tests until you've gnawed something substantial. After an Ignited Feat the teeth grow faster than you can wear them down: the Peril lasts until you next rest."},
+      "counter": {"name": "Ironwood or chew-proofed materials", "text": "Some things bite back. Ironwood, salt-cured timber, cold iron and chew-proofed hulls can't be gnawed, and in a zone built of them your Tricks and Techniques don't work."}
+    },
+    {
+      "name": "Soup", "type": "Wildflux", "attribute": "Lore",
+      "about": "Matter loosens at your touch. Solids slump into something warm, thick and faintly seasoned, and you know — without being told — exactly what it would taste like.",
+      "tricks": [
+        {"name": "Ladle", "cost": "Fast", "text": "Turn small things you touch into soup. About what you can hold in two hands: a lock, a dagger, a plank, a bowl of gravel."},
+        {"name": "Taste", "cost": "Fast", "text": "Sip a mouthful of anything you've souped and learn one true thing about what it used to be — who held it, what it was for, what it was hiding."}
+      ],
+      "techniques": [
+        {"name": "Pour", "cost": "Action · 1 Ember", "text": "Soup a bigger thing within Near — a door, a cart wheel, a suit of armor a foe is wearing. Armor souped this way gives no Dodge until the scene ends."},
+        {"name": "Broth", "cost": "Fast · 1 Ember", "text": "Your soup nourishes. An ally who drinks recovers 2d6 + Lore Grit, and their Supply die steps back up one (to a maximum of d8)."},
+        {"name": "Slick", "cost": "Action · 1 Ember", "text": "Pour a zone within Near into shin-deep soup. It's Difficult terrain until the scene ends, and a foe entering it takes a Peril on its next Test."},
+        {"name": "Quench", "cost": "Action · 2 Ember", "text": "Soup the ground under one foe in Near and let it set. Spark Test vs its Defense. On a hit, it's Rooted until the end of its next turn and drops what it's holding."},
+        {"name": "Reduce", "cost": "Action · 2 Ember", "text": "Boil a zone's soup down to nothing. Everything souped in that zone is simply gone, and anything standing in it falls Prone."}
+      ],
+      "feat": {
+        "name": "The Great Pot",
+        "options": [
+          {"name": "Hull", "text": "Soup a wall, a gate or a ship's hull, up to the size of a ship, and let the whole thing slump."},
+          {"name": "Setting", "text": "Solidify soup you've already made into anything of that volume: a bridge, a raft, a door, a wall, a staircase. It holds for the scene, then slumps again."},
+          {"name": "Cauldron", "text": "Flood every zone within Far with boiling soup. Spark Test vs the Defense of each foe there; each one you beat takes 3d6 damage and is Rooted until the end of its next turn."}
+        ]
+      },
+      "cost": {"name": "Always hungry", "text": "Souping takes the substance out of you as well. Your Supply die steps down one after each Technique, and while your Supply die is below d8 you take a Peril on Might and Grace Tests. After an Ignited Feat it drops to out."},
+      "counter": {"name": "Salt", "text": "Salt sets soup instantly. A handful thrown on a souped thing fixes it where it is, and a salt-crusted blade or a salt line can't be souped at all. In a zone of spilled salt, or standing in seawater, your Tricks and Techniques don't work."}
+    },
+    {
+      "name": "Foulwind", "type": "Wildflux", "attribute": "Presence",
+      "about": "Something is deeply wrong with the air around you, and you have learned to aim it.",
+      "tricks": [
+        {"name": "Reek", "cost": "Fast", "text": "A stench that clears a room; foes gag. Anyone in Reach who can smell takes a Peril on their next Test."},
+        {"name": "Waft", "cost": "Fast", "text": "Push your stench to one creature within Near instead, or pull it back into yourself so nobody smells a thing for a few minutes."}
+      ],
+      "techniques": [
+        {"name": "Choke", "cost": "Action · 1 Ember", "text": "Spark Test vs the Resolve of a foe in Near. On a hit, it's Frightened until the end of its next turn — it cannot bear to stay near you."},
+        {"name": "Shroud", "cost": "Fast · 1 Ember", "text": "Thicken the cloud into cover in your zone. Attacks from outside it take a Peril until the end of your next turn."},
+        {"name": "Blast", "cost": "Fast · 1 Ember", "text": "Vent downward hard enough to throw yourself 2 extra zones in any direction, including straight up."},
+        {"name": "Miasma", "cost": "Action · 2 Ember", "text": "Fill a zone within Near. Make one Spark Test against the Resolve of every foe there; each one you beat is Blinded until the end of its next turn, eyes streaming."},
+        {"name": "Souring", "cost": "Action · 2 Ember", "text": "Spark Test vs the Resolve of a foe in Near. On a hit, every ally's next Test against it gains a Plunder: it is too busy retching to watch them."}
+      ],
+      "feat": {
+        "name": "The Long Gust",
+        "options": [
+          {"name": "Fill the Sails", "text": "Raise a wind that drives a becalmed ship for a day, or carries the party across one leg of a journey with no Travel Test."},
+          {"name": "Rout", "text": "Fill every zone within Far. Spark Test vs the Resolve of each foe there; each one you beat is Frightened until the scene ends and must spend its next Move getting away from you."},
+          {"name": "Clear the Air", "text": "Blow one zone utterly clean — smoke, gas, fog, airborne Reach Leak, every lingering cloud — and hold it clean for the scene."}
+        ]
+      },
+      "cost": {"name": "Everyone smells you", "text": "The wind does not forget whose it was. After a Technique you take a Peril on Presence Tests and cannot Hide for the rest of the scene. After an Ignited Feat, no one in the party can Hide for the scene either."},
+      "counter": {"name": "Strong wind or rain", "text": "Open wind scatters your cloud and hard rain beats it to the ground. On a deck in a gale, in heavy rain, or in a zone with a strong draught, your Tricks and Techniques don't work."}
+    },
+    {
+      "name": "Null", "type": "Wildflux", "attribute": "Lore",
+      "about": "There is a hole in the world that follows you about. You have stopped asking where the things you drop into it go.",
+      "tricks": [
+        {"name": "Pocket", "cost": "Fast", "text": "Hide small things in a pocket of void. They weigh nothing and nobody finds them; you can hold about an armful in there."},
+        {"name": "Blink", "cost": "Reaction", "text": "When something would be taken from your hand — disarmed, pickpocketed, snatched — drop it into the void instead. It comes back to your hand on your next turn."}
+      ],
+      "techniques": [
+        {"name": "Step", "cost": "Fast · 1 Ember", "text": "Walk through the void to any zone within Near that you can see, even through a wall or a locked door."},
+        {"name": "Swallow", "cost": "Reaction · 1 Ember", "text": "When an attack, arrow or spell targets you or an ally within Near, open the void in front of it. The target gets +3 Dodge against that one attack."},
+        {"name": "Hollow", "cost": "Action · 1 Ember", "text": "Spark Test vs the Resolve of a foe in Near. On a hit, it's Blinded until the end of its next turn — the void takes what it was looking at."},
+        {"name": "Unmake", "cost": "Action · 2 Ember", "text": "Open the void under one object within Near, up to the size of a door, and let it fall in. Walls, bars, bridges and bindings go the same way."},
+        {"name": "Severance", "cost": "Action · 2 Ember", "text": "Spark Test vs the Resolve of a foe in Near. On a hit, it is cut off from the Reach until the end of its next turn: no spells, no Techniques, no Ember."}
+      ],
+      "feat": {
+        "name": "The Open Rift",
+        "options": [
+          {"name": "Erasure", "text": "Tear a rift in one zone within Far. Anything that falls in is gone for good. A creature there makes a Spark Test against your Defense or is taken; on a success it is thrown to an adjacent zone and falls Prone."},
+          {"name": "Silence", "text": "Cut every foe within Far off from the Reach until the end of their next turn."},
+          {"name": "Doorway", "text": "Open a hole from here to any place within Far that you have seen. The whole party can walk through before it closes."}
+        ]
+      },
+      "cost": {"name": "The void takes something", "text": "Each Technique costs you a piece of yourself for the scene: your warmth (you take a Peril on Tests to endure cold or exhaustion) or your voice (you cannot speak, cast with spoken words, or use Presence skills). Choose which as you use it. After an Ignited Feat, both go, and they stay gone until the scene ends."},
+      "counter": {"name": "Bright, holy light", "text": "The void will not open where it can be seen into. In direct sunlight, in consecrated Flamekeeper light, or in a zone lit by a burning Ember, your Tricks and Techniques don't work."}
+    },
+    {
+      "name": "Threadweave", "type": "Oddmark", "attribute": "Grace",
+      "about": "Glowing threads spill from your fingertips. They tie, pull, bind and mend anything you can reach with them.",
+      "tricks": [
+        {"name": "Tug", "cost": "Fast", "text": "Yank a loose object (up to about 5 kg) from Near into your hand, or pull a lever, rope or latch."},
+        {"name": "Tripline", "cost": "Action", "text": "Spark Test vs the Defense of a foe in Near. On a hit, it falls Prone."},
+        {"name": "Lifeline", "cost": "Reaction", "text": "When an ally within Near falls or is pushed, catch them. They stay where they are and don't fall Prone."}
+      ],
+      "techniques": [
+        {"name": "Bind", "cost": "Action · 1 Ember", "text": "Spark Test vs the Resolve of a foe in Near. On a hit, it's Grabbed in threads (escape DC 10 + your Grace + stage)."},
+        {"name": "Stitch", "cost": "Fast · 1 Ember", "text": "Sew a wound shut. An ally in reach recovers 2d6 + Grace Grit."},
+        {"name": "Web Line", "cost": "Fast · 1 Ember", "text": "Swing or climb to any zone within Far that you can see, even straight up. Difficult terrain doesn't slow you."},
+        {"name": "Snare Net", "cost": "Action · 2 Ember", "text": "Pick a zone within Near and make one Spark Test against every foe there. Each foe whose Defense you beat is Rooted until the end of its next turn."},
+        {"name": "Puppet Strings", "cost": "Action · 2 Ember", "text": "Spark Test vs the Resolve of a foe in Near. On a hit, it moves 1 zone where you choose and drops what it's holding."}
+      ],
+      "feat": {
+        "name": "The Loom of the World",
+        "options": [
+          {"name": "Mend", "text": "Stitch a broken structure whole, up to the size of a ship: a sinking hull, a collapsing bridge, a shattered wall."},
+          {"name": "Seam", "text": "Sew two points within Far together: a bridge between cliffs, a chasm closed, a door shut for good."},
+          {"name": "Bind the Ember", "text": "Tie a thread to the Ember of one foe within Far and make a Spark Test vs its Defense, with a Peril. On a hit, you control its next Move and Action. On a miss, it's Rooted until the end of its next turn."}
+        ]
+      },
+      "cost": {"name": "Numbness", "text": "Each Technique takes feeling from your fingers. Take a Peril on Tests that need fine hand work (Sleight, Ranged, Craft) until the end of your next turn. More Techniques in the same scene stack it (d4 → d6 → d8). After an Ignited Feat, the Peril lasts until the scene ends."},
+      "counter": {"name": "Fire and oil", "text": "Fire, or a blade soaked in oil, cuts threads instantly: Bind, Snare Net and Puppet Strings end at once. While you're Aflame, or in a zone with open fire, your Tricks and Techniques don't work."}
+    },
+    {
+      "name": "Overdrive", "type": "Oddmark", "attribute": "Grace",
+      "about": "The worse it gets, the better you get. You have learned not to wonder what you are spending.",
+      "tricks": [
+        {"name": "Redline", "cost": "Fast", "text": "A surge when you're hurt: for a round you're faster and ignore the pain. +1 zone of Speed and no Peril from Wounds until the end of your next turn. Use it once a scene."},
+        {"name": "Read the Room", "cost": "Fast", "text": "Time slows just enough. Until the end of your turn you know which foe is about to move and roughly how hurt each one is."}
+      ],
+      "techniques": [
+        {"name": "Rush", "cost": "Fast · 1 Ember", "text": "Move 2 extra zones in any direction — up a wall, along a rail, across a rooftop."},
+        {"name": "Momentum", "cost": "Action · 1 Ember", "text": "Spark Test vs the Defense of a foe in Reach. On a hit, 2d8 damage, and you may move 1 zone afterwards without using your Move."},
+        {"name": "Second Wind", "cost": "Reaction · 1 Ember", "text": "When you take damage, keep going. You recover 1d6 + Grace Grit and gain +1 Dodge until the end of your next turn."},
+        {"name": "Desperation", "cost": "Action · 2 Ember", "text": "The lower your Grit, the stronger you hit. Spark Test vs the Defense of a foe in Reach: 2d8 damage, plus one extra damage die for each Wound you're carrying."},
+        {"name": "Afterimage", "cost": "Fast · 2 Ember", "text": "Until the end of your next turn, you're too fast to follow: attacks against you take a Peril, and you can pass through foes' zones freely."}
+      ],
+      "feat": {
+        "name": "The Last Mile",
+        "options": [
+          {"name": "Fight On", "text": "Keep fighting at 0 Grit for three rounds. Hits still land and still make Wounds, but you don't go Down until the three rounds are up."},
+          {"name": "Blur", "text": "Take three full turns in a row before anyone else acts."},
+          {"name": "All at Once", "text": "Attack every foe within Near, one Spark Test each against their Defense, 2d8 damage on each hit."}
+        ]
+      },
+      "cost": {"name": "You crash afterward", "text": "The bill comes due. You lose your next Action after each Technique — not the turn, just the Action. After an Ignited Feat you lose your whole next turn and take a Peril on everything until the scene ends."},
+      "counter": {"name": "Sedatives, sleep, calming poisons", "text": "Overdrive needs you wound tight. Drugged, drowsy, poisoned with anything calming, or genuinely at peace, your Tricks and Techniques don't work."}
+    },
+    {
+      "name": "Idle", "type": "Oddmark", "attribute": "Wits",
+      "about": "Things near you are in less of a hurry than they ought to be. You are not sure whether you slow them down or simply stop agreeing with their timing.",
+      "tricks": [
+        {"name": "Honey", "cost": "Fast", "text": "Slow anything you touch, as if it moved through honey. A door swings shut slowly, a falling cup drifts, a thrown knife loses its edge: one object, for a few seconds."},
+        {"name": "Lull", "cost": "Reaction", "text": "When a creature within Reach moves, make it take the slow way. It moves 1 zone less this turn, to a minimum of none."}
+      ],
+      "techniques": [
+        {"name": "Drag", "cost": "Action · 1 Ember", "text": "Spark Test vs the Resolve of a foe in Near. On a hit, its Speed is 0 until the end of its next turn."},
+        {"name": "Drift", "cost": "Fast · 1 Ember", "text": "Slow a whole zone within Near. Arrows drift, falling allies float: for the rest of the round, ranged attacks into or out of that zone take a Peril, and nobody there takes falling damage."},
+        {"name": "Slack", "cost": "Reaction · 1 Ember", "text": "When an attack would hit you or an ally within Near, let it arrive late. The target gets +3 Dodge against it."},
+        {"name": "Stillness", "cost": "Action · 2 Ember", "text": "One Spark Test against the Resolve of every foe in a zone within Near. Each one you beat is Rooted until the end of its next turn."},
+        {"name": "Lag", "cost": "Action · 2 Ember", "text": "Spark Test vs the Resolve of a foe in Near. On a hit, it's Stunned until the end of its next turn: its turn arrives, finds nothing ready, and passes."}
+      ],
+      "feat": {
+        "name": "The Long Moment",
+        "options": [
+          {"name": "Nearly Stopped", "text": "Choose a zone within Far. Until the end of your next turn, nothing in it moves, acts, falls, burns or bleeds. Nothing there can be harmed either."},
+          {"name": "Out of Step", "text": "Take your next two turns back to back while everyone else waits."},
+          {"name": "The Slow Hour", "text": "Slow one creature within Far to a crawl for the scene. Its Speed is 0, it acts only once every other round, and its attacks take a Peril."}
+        ]
+      },
+      "cost": {"name": "Drowsiness", "text": "Slowing the world slows you with it. After each Technique, roll a d6; on a 1 you lose your next turn. After an Ignited Feat, roll a d6 at the start of each of your turns for the rest of the scene, losing the turn on a 1."},
+      "counter": {"name": "Loud noise or sudden shock", "text": "A shock snaps everything back to proper speed. A thunderclap, a bell, a close explosion, or a hard hit on you undoes any slow you're holding, and in a zone of constant din your Tricks and Techniques don't work."}
+    }
+  ]
+}

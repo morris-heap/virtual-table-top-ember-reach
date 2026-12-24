@@ -61,7 +61,7 @@
       - img "Bram Ashguard Wounds 0 of 4": 0 / 4
       - button "Raise Bram Ashguard Wounds": +
       - text: Sword To hit +6 Damage d8 + 4 +4 Might +1 Grace +1 Wits −1 Lore +2 Spirit 0 Presence +5 Dodge +2 Will 2 Speed
-      - group: › More Aflame Conditions, Oath, Supply
+      - group: › More Aflame Conditions, Spark, Oath, Supply
       - button "Full sheet"
     - region "Your character":
       - heading "Your character" [level=2]

@@ -19,7 +19,7 @@ vi.mock('./Portrait.tsx', () => ({ default: () => null }))
 afterEach(() => { cleanup(); repo.save.mockClear() })
 
 const auth = { state: { status: 'signedOut' }, signIn: () => {} } as unknown as Auth
-const sheet = (name: string) => parseSheet(pregens.heroes.find(h => h.name === name)) as CharacterSheet
+const sheet = (name: string) => parseSheet({ ...pregens.heroes.find(h => h.name === name), spark: 'Gnaw' }) as CharacterSheet
 const open = (name: string) => render(<SheetEditor auth={auth} character={{ ...sheet(name), id: 'c1' } as unknown as Character} />)
 const dice = (...rolls: [number, number][]) => () => {
   const [face, die] = rolls.shift()!

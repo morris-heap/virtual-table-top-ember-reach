@@ -2,7 +2,7 @@
 // the API accepts. It names no game: characters, adventures, maps and foes come from whichever GameSets are shipped, so a
 // new GameSet gets its own pictures with no change here. Prints the ids the screen list needs, as JSON.
 //   node --import tsx seed.mjs <repo root> <API url>
-import { readFileSync, existsSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { PEOPLE, tokenFor } from './people.mjs'
@@ -88,7 +88,8 @@ await send('gm', 'POST', `/friends/${ids.player}/messages`, { text: 'Ready for t
 await send('player', 'POST', `/friends/${ids.gm}/messages`, { text: 'Yes. Bringing snacks.' })
 
 // Characters: the ready-made ones, two for the player and one for the GM.
-const readyMade = existsSync(join(root, 'data/pregens.json')) ? Object.values(data('pregens.json')).find(Array.isArray) : []
+const { premadeOf } = await load('app/src/engine/premade.ts')
+const readyMade = premadeOf(data('map.json').defaultGameSet).map(p => p.sheet)
 const sheets = readyMade.length ? readyMade : [{ name: 'Test Character' }]
 const characters = {}
 for (const [who, some] of [['player', sheets.slice(0, 2)], ['gm', sheets.slice(2, 3)]]) {

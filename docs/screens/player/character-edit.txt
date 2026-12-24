@@ -30,6 +30,7 @@
     - button "6 Gear (done) ✓ Versatile weapon"
     - button "7 Numbers (done) ✓ fill Grit & Ember"
     - button "8 Oath (done) ✓ written"
+    - button "9 Spark (done) ✓ Gnaw"
   - region "Character":
     - text: Name
     - 'button "Help: Name"': "?"
@@ -353,6 +354,33 @@
     - text: Sentinel Foes that leave your reach provoke a free attack.
     - checkbox "Iron Oath +2 Will, immune to fear while your Oath is active."
     - text: Iron Oath +2 Will, immune to fear while your Oath is active.
+  - region "Spark":
+    - 'heading "Spark Help: Your Spark" [level=2]':
+      - text: Spark
+      - 'button "Help: Your Spark"': "?"
+    - text: Spark
+    - 'button "Help: Spark"': "?"
+    - combobox "Spark": Gnaw
+    - text: Stage
+    - 'button "Help: Stage"': "?"
+    - combobox "Stage":
+      - option "Kindled" [selected]
+      - option "Burning"
+      - option "Ignited"
+    - button "Roll a Spark"
+    - status
+    - paragraph: Skinfire · Spark Test d20 +5 (Might + stage)
+    - paragraph: Your teeth keep growing, and the only thing that helps is using them. Fortunately, almost everything is edible if you are determined enough.
+    - text: Tricks
+    - list:
+      - listitem: Chew.Fast Chew through wood in seconds, and eat wood to heal a little. Eating a good armful recovers 1d6 Grit; use that once a scene.
+      - listitem: Grip.Fast Bite down and hold. You can hang from a beam, a rope or a ledge by your teeth with both hands free, and you can't be disarmed of anything you're biting.
+    - text: Cost
+    - list:
+      - listitem: "Teeth keep growing. Chewing buys you a day's peace; not chewing costs you. After each Technique you take a Peril on Presence Tests until you've gnawed something substantial. After an Ignited Feat the teeth grow faster than you can wear them down: the Peril lasts until you next rest."
+    - text: Counter
+    - list:
+      - listitem: Ironwood or chew-proofed materials. Some things bite back. Ironwood, salt-cured timber, cold iron and chew-proofed hulls can't be gnawed, and in a zone built of them your Tricks and Techniques don't work.
   - region "Spells":
     - 'heading "Spells Help: Spells" [level=2]':
       - text: Spells
