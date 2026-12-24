@@ -143,7 +143,8 @@ function world({ withMythos = true } = {}) {
     const res = await handle(
       new Request(`https://api.test${path}`, { method, headers, body: opts.body === undefined ? undefined : JSON.stringify(opts.body) }),
       {
-        store: {} as never, games: {} as never, profiles, adventures: {} as never, friends, chat: {} as never, maps: { list: async (o: string) => maps[o] ?? [] } as never,
+        store: {} as never, games: {} as never, profiles, friends, chat: {} as never, maps: { list: async (o: string) => maps[o] ?? [] } as never,
+        adventures: { list: async (o: string) => [...sagas.adventures].filter(([k]) => k.startsWith(`${o}/`)).map(([, a]) => a) } as never,
         presence: {} as never, sagas, ...(withMythos ? { mythos } : {}), portraits: new MemoryPortraits(), allowedOrigins: [ORIGIN], verifyToken,
       },
     )
@@ -396,6 +397,7 @@ describe("a Saga's Mythos", () => {
 describe('the Mythos page (VTTER-341)', () => {
   const A1 = '55555555-5555-4555-8555-555555555551'
   const A2 = '55555555-5555-4555-8555-555555555552'
+  const A3 = '55555555-5555-4555-8555-555555555554'
   const GONE = '55555555-5555-4555-8555-555555555553'
   const BUILT_IN = listBuiltIns()[0]
   const adventure = (id: string, visibility: string, levelMin: number, levelMax: number): OwnAdventure =>
@@ -427,11 +429,28 @@ describe('the Mythos page (VTTER-341)', () => {
       // An adventure in both Sagas counts once, and a deleted one not at all.
       adventureCount: 3, mapCount: 2, mapId: 'map-new',
       sagas: [
-        { id: SAGA_2, title: 'Private Saga', levels: [{ levelMin: 3, levelMax: 4 }] },
-        { id: SAGA, title: 'Shared Saga', levels: [{ levelMin: 1, levelMax: 2 }, { levelMin: 3, levelMax: 4 }, builtInLevels] },
+        { id: SAGA_2, title: 'Private Saga', levels: [{ levelMin: 3, levelMax: 4 }], adventures: [{ source: 'own', id: A2, title: `Adventure ${A2}`, levelMin: 3, levelMax: 4 }] },
+        {
+          id: SAGA, title: 'Shared Saga', levels: [{ levelMin: 1, levelMax: 2 }, { levelMin: 3, levelMax: 4 }, builtInLevels],
+          // In the Saga's order, for the numbered list on Home (VTTER-320).
+          adventures: [
+            { source: 'own', id: A1, title: `Adventure ${A1}`, levelMin: 1, levelMax: 2 }, { source: 'own', id: A2, title: `Adventure ${A2}`, levelMin: 3, levelMax: 4 },
+            { source: 'builtin', id: BUILT_IN.id, title: BUILT_IN.title, ...builtInLevels },
+          ],
+        },
       ],
     })
     expect(mythos[1]).toMatchObject({ id: WORLD_2, sagas: [], adventureCount: 0, mapCount: 0, mapId: null })
+  })
+
+  it('counts what no Mythos leads to: Sagas in none, and adventures in no Saga (VTTER-320)', async () => {
+    const w = await shelves()
+    const read = async () => (await (await w.call('GET', '/mythos?shelf=1', { as: ANA })).json()).loose
+    expect(await read()).toEqual({ sagas: 1, adventures: 0 })
+    w.sagas.adventures.set(`${ANA}/${A3}`, adventure(A3, 'private', 1, 1))
+    // A Saga whose Mythos was deleted is in none.
+    w.sagas.rows.set(`${ANA}/${SAGA_2}`, saga(SAGA_2, 'Private Saga', 'private', GONE, [own(A2)]))
+    expect(await read()).toEqual({ sagas: 2, adventures: 1 })
   })
 
   it('leaves the plain list as it was', async () => {

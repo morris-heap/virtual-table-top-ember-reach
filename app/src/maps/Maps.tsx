@@ -1,6 +1,6 @@
 // Your maps (VTTER-74): each as a picture, by the Mythos it belongs to (VTTER-340), and a new map from scratch or from a
 // generator. Up to `limits.mapsPerUser` maps each (data/map.json); the API refuses one more with the message shown here.
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useState, type FormEvent } from 'react'
 import { ApiError, mapsApi, mythosApi } from '../api/client.ts'
 import type { MythosSummary } from '../api/types.ts'
 import type { Auth } from '../auth/useAuth.ts'
@@ -27,18 +27,6 @@ const randomSeed = () => Math.random().toString(36).slice(2, 8)
 const sizeLabel = (id: string) => {
   const s = sizeDef(id)
   return s ? `${s.label} (up to ${s.max}×${s.max})` : id
-}
-
-/** One of your maps, as Home lists it. `children` are its buttons. */
-export function MapRow({ map: m, children }: { map: MapSummary; children?: ReactNode }) {
-  return (
-    <li className="row">
-      <Link to={{ name: 'map', id: m.id }}><b>{m.name}</b></Link>
-      <span className="muted">{sizeDef(m.size)?.label ?? m.size} · {m.width}×{m.height} hexes</span>
-      <GameSetTag id={m.gameSet} />
-      {children}
-    </li>
-  )
 }
 
 /** `mythos` is the one the map starts in, which also sets its game. */

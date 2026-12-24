@@ -20,7 +20,7 @@ audiences: what players may read, and the secrets only its author should see.
 - **Routes:** `GET /mythos` (summaries with `entryCount`, newest first), `GET | PUT | DELETE /mythos/:uuid`, and
   read-only `GET /friends/:playerId/mythos` and `GET /friends/:playerId/mythos/:uuid`. All keyed by the caller's own
   `sub`. The `gameSet` never changes after the Mythos is made.
-- **What is set in a Mythos is worked out on read** (VTTER-341), never stored on it. `GET /mythos?shelf=1` adds each one's Sagas (id, title and
+- **What is set in a Mythos is worked out on read** (VTTER-341), never stored on it. `GET /mythos?shelf=1` (which also counts, as `loose`, your Sagas in no Mythos and adventures in no Saga, and names your own Sagas' adventures, for Home, VTTER-320) adds each one's Sagas (id, title and
   their adventures' levels), its adventure and map counts, and the id of its newest map. It costs three Queries and one `BatchGetItem`, so
   only the Mythos tab asks. `GET /mythos/friends` gives every Mythos the caller's friends shared in one request: friends both sides accepted,
   one Query for each, and more only for a friend who shared one. `friendShelf` drops private Mythoi, Sagas and adventures before it counts.

@@ -139,6 +139,9 @@ class MemoryGames implements GameStore {
     }
     return out
   }
+  async charactersFor(user: string) {
+    return Object.fromEntries([...this.characters].filter(([k]) => k.startsWith(`${user}/`)).map(([k, h]) => [k.split('/')[1], h]))
+  }
   async setCharacter(user: string, gameId: string, characterId: string | null) {
     if (!this.pointers.has(`${user}/${gameId}`)) return
     if (characterId) this.characters.set(`${user}/${gameId}`, characterId)
@@ -811,7 +814,7 @@ describe('what each member reads of the adventure (VTTER-237)', () => {
 })
 
 describe('built-in adventures from the API (VTTER-237)', () => {
-  const SUMMARY_KEYS = ['gameSet', 'hours', 'id', 'levelMax', 'levelMin', 'soloPlayable', 'summary', 'title']
+  const SUMMARY_KEYS = ['gameSet', 'hours', 'id', 'image', 'levelMax', 'levelMin', 'soloPlayable', 'summary', 'title']
 
   it('needs sign-in', async () => {
     const { call } = await world()

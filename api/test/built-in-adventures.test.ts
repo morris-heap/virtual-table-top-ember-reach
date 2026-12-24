@@ -3,9 +3,9 @@
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { parseAdventure, type AdventureDraft } from '../src/adventure.ts'
-import { BUILT_IN_IDS, findBuiltIn, type BuiltInAdventure } from '../src/built-in.ts'
+import { builtInImage, BUILT_IN_IDS, findBuiltIn, type BuiltInAdventure } from '../src/built-in.ts'
 import { builtInMapDraft, findBuiltInMap } from '../src/built-in-map.ts'
-import { builtInImage, builtInPortrait } from '../src/cast-portrait.ts'
+import { builtInPortrait } from '../src/cast-portrait.ts'
 import { parseMap } from '../src/map.ts'
 
 const shipped = (path: string) => new URL(`../../app/public/${path}`, import.meta.url)
@@ -20,6 +20,12 @@ function expectImage(a: BuiltInAdventure, imageId: string) {
   expect(path, imageId).not.toBeNull()
   expect(existsSync(shipped(path!)), path!).toBe(true)
 }
+
+describe.each(all)('%s', (_, a) => {
+  it('has a poster that exists, if it names one (VTTER-320)', () => {
+    if (a.poster !== undefined) expectImage(a, a.poster)
+  })
+})
 
 describe.each(scenes)('%s', (_, a, s) => {
   it('has a stage item that resolves: a built-in map that parses, or images that exist', () => {

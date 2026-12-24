@@ -24,7 +24,7 @@ Choosing a hero was added by VTTER-77 (below). Playing the scenes themselves com
   their own pointer item: `getForMember` reads the pointer, then the Game. No pointer means 404 (not 403, so a private
   Game's existence isn't confirmed). Removing someone deletes the pointer first, which is what revokes access, and then
   drops them from the roster. Deleting a Game deletes the Game first, then every pointer and the lookup.
-- **Routes:** `GET /games`, `GET|PUT|DELETE /games/:uuid`, `PUT|DELETE /games/:uuid/members/:playerId`,
+- **Routes:** `GET /games` (`?now=1` adds where each one stands, for Home: status, when it was paused, who else is at a running one, your character, and whether an image you may see is on the stage; VTTER-320), `GET|PUT|DELETE /games/:uuid`, `PUT|DELETE /games/:uuid/members/:playerId`,
   `PUT|DELETE /games/:uuid/character`. The owner is from the verified token, as always. Cognito ids never leave the API:
   members are shown as player ID and display name.
 - **A member's hero lives on their own pointer item** (VTTER-77), not on the Game. The pointer is already one item per

@@ -78,6 +78,8 @@ export interface BuiltInSummary {
   levelMin: number
   levelMax: number
   hours: string
+  /** Its poster, as a path in the app (VTTER-320). */
+  image?: string
   soloPlayable: boolean
 }
 
@@ -186,7 +188,14 @@ export interface MythosShelf extends MythosSummary {
   adventureCount: number
 }
 
+/** One of your own, with its adventures in order (VTTER-320). */
+export interface OwnShelfSaga extends ShelfSaga { adventures: (AdventureRef & Pick<Adventure, 'title' | 'levelMin' | 'levelMax'>)[] }
+
+/** What you have that no Mythos leads to: Sagas in none, and adventures in no Saga (VTTER-320). */
+export interface LooseEnds { sagas: number; adventures: number }
+
 export interface OwnMythosShelf extends MythosShelf {
+  sagas: OwnShelfSaga[]
   mapCount: number
   /** One of its maps, for the picture. */
   mapId: string | null
@@ -290,6 +299,20 @@ export interface GameSummary extends GameDraft {
   /** Absent means the default GameSet. */
   gameSet?: string
 }
+
+/** Where a Game stands now, for Home (VTTER-320). */
+export interface GameNow {
+  status: 'new' | 'running' | 'paused' | 'finished'
+  /** When the GM paused it. Null when it isn't paused, or was before Games kept this. */
+  pausedAt: string | null
+  /** The character you brought. */
+  characterId: string | null
+  /** Everyone else at the table now. Only for a Game that is running. */
+  online: Person[]
+  /** Whether you may see an image on its stage. */
+  image: boolean
+}
+export type HomeGame = GameSummary & { now: GameNow }
 
 /** The character a member brought, as the table sees it: read-only for everyone but its owner (VTTER-77). */
 export type GameCharacter = Pick<CharacterSummary, 'id' | 'name' | 'level'> & { [field: string]: unknown }

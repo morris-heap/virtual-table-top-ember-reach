@@ -1,7 +1,7 @@
 // DynamoDB calls for the live table (VTTER-87, ADR 0017): numbered writes, single-use tickets and socket records.
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb'
 import { ConditionalCheckFailedException } from '@aws-sdk/client-dynamodb'
-import { DeleteCommand, DynamoDBDocumentClient, GetCommand, QueryCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb'
+import { BatchGetCommand, DeleteCommand, DynamoDBDocumentClient, GetCommand, QueryCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb'
 import { mockClient } from 'aws-sdk-client-mock'
 import { beforeEach, describe, expect, it } from 'vitest'
 import gameData from '../../data/game.json'
@@ -42,6 +42,22 @@ describe('DynamoLiveStore', () => {
     expect(input.ExpressionAttributeNames?.['#heroes']).toBe('heroes')
     expect(input.ExpressionAttributeValues?.[':heroes']).toEqual(characters)
     expect(Object.values(input.ExpressionAttributeNames!)).not.toContain('characters')
+  })
+
+  it('reads how far many Games are in one batch, with nothing else of their tables (VTTER-320)', async () => {
+    const stage = { sceneId: 's', mapId: null, rev: 1, slides: { ids: ['a'], at: 0, shown: false } }
+    ddb.on(BatchGetCommand).resolves({ Responses: { 'vtter-game': [{ id: `live#${G1}`, play: { status: 'running', session: 1, startedAt: 't', played: [] }, stage }] } })
+    expect(await live.glimpses([{ gmId: GM, gameId: G1 }, { gmId: ANA, gameId: 'never-opened' }])).toEqual({
+      [G1]: { play: { status: 'running', session: 1, startedAt: 't', played: [] }, characters: {}, stage },
+    })
+    const asked = ddb.commandCalls(BatchGetCommand)[0].args[0].input.RequestItems!['vtter-game']
+    expect(asked.Keys).toEqual([{ ownerId: GM, id: `live#${G1}` }, { ownerId: ANA, id: 'live#never-opened' }])
+    expect(Object.values(asked.ExpressionAttributeNames!)).toEqual(['id', 'play', 'stage', 'heroes'])
+  })
+
+  it('reads nothing for nobody', async () => {
+    expect(await live.glimpses([])).toEqual({})
+    expect(ddb.calls()).toHaveLength(0)
   })
 
   it('keeps every part of the state, so what one member does reaches the rest', async () => {

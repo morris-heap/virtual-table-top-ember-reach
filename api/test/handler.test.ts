@@ -52,7 +52,7 @@ const unusedStores = {
     getForMember: async () => null, listFor: async () => [], countOwned: async () => 0, countJoined: async () => 0,
     save: async () => { throw new Error('unused') }, delete: async () => false, gmOf: async () => null, getByGm: async () => null,
     addMember: async () => null, removeMember: async () => {},
-    charactersOf: async () => ({}), setCharacter: async () => {}, listPublic: async () => ({ games: [], cursor: null }),
+    charactersOf: async () => ({}), charactersFor: async () => ({}), setCharacter: async () => {}, listPublic: async () => ({ games: [], cursor: null }),
   },
   friends: {} as never,
   chat: {} as never, maps: {} as never, presence: { presenceOf: async () => ({}), beat: async () => {} } as never,

@@ -6,8 +6,8 @@ import { currentUser, getAccessToken } from '../auth/session.ts'
 import { ApiError, request } from './request.ts'
 import type { MapDoc, MapList, StageDoc } from '../engine/mapModel.ts'
 import type {
-  Adventure, AdventureDraft, AdventureRef, AdventureSummary, TableStep, BuiltInAdventure, BuiltInSummary, ChatMessage, ChatPage, EndResult, FriendLists, Game, GameDraft, GameSummary, LiveChange, LiveView, LogEntry, LogPage,
-  FriendMythos, FriendMythosShelf, FriendSaga, Mythos, MythosDraft, MythosSummary, OwnMythosShelf, Person, Profile, PublicGamePage, Saga, SagaDraft, SagaSummary, TablePortraits, TableSheet,
+  Adventure, AdventureDraft, AdventureRef, AdventureSummary, TableStep, BuiltInAdventure, BuiltInSummary, ChatMessage, ChatPage, EndResult, FriendLists, Game, GameDraft, GameSummary, HomeGame, LiveChange, LiveView, LogEntry, LogPage,
+  FriendMythos, FriendMythosShelf, FriendSaga, LooseEnds, Mythos, MythosDraft, MythosSummary, OwnMythosShelf, Person, Profile, PublicGamePage, Saga, SagaDraft, SagaSummary, TablePortraits, TableSheet,
 } from './types.ts'
 
 export { ApiError }
@@ -55,6 +55,8 @@ export const mythosApi = {
   list: async () => (await call<{ mythos: MythosSummary[] }>('GET', '/mythos')).mythos,
   /** Each with its Sagas and how much it holds, for the Mythos page (VTTER-341). */
   shelf: async () => (await call<{ mythos: OwnMythosShelf[] }>('GET', '/mythos?shelf=1')).mythos,
+  /** The same, and what no Mythos leads to, for Home (VTTER-320). */
+  home: () => call<{ mythos: OwnMythosShelf[]; loose: LooseEnds }>('GET', '/mythos?shelf=1'),
   /** Every Mythos your friends shared, with only the Sagas they shared too (VTTER-341). */
   friendsShelf: async () => (await call<{ mythos: FriendMythosShelf[] }>('GET', '/mythos/friends')).mythos,
   get: (id: string) => call<Mythos>('GET', `/mythos/${id}`),
@@ -126,6 +128,8 @@ const as = (player: boolean) => (player ? '?as=player' : '')
 
 export const gamesApi = {
   list: async () => (await call<{ games: GameSummary[] }>('GET', '/games')).games,
+  /** Each with where it stands now, for Home (VTTER-320). */
+  listNow: async () => (await call<{ games: HomeGame[] }>('GET', '/games?now=1')).games,
   /**
    * One page of public Games to browse (VTTER-76). Signed in, like every call, but needs no
    * membership. Pass the previous page's `cursor` for the next one.

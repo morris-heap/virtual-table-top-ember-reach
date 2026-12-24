@@ -2,9 +2,9 @@
 
 import { parseAdventure, parseImageName, playerViewOfAdventure, stageImageIds, stageMapId, type AdventureDraft, type AdventureImage, type AdventureRecord, type AdventureSummary, type Scene } from './adventure.ts'
 import { builtInMapDraft, builtInMapId, findBuiltInMap, fullBuiltInMap, listBuiltInMaps, withMapIds, type StagedMap } from './built-in-map.ts'
-import { builtInSummary, findBuiltIn, fullBuiltIn, listBuiltIns } from './built-in.ts'
+import { builtInImage, builtInSummary, findBuiltIn, fullBuiltIn, listBuiltIns } from './built-in.ts'
 import { castOf, droppedCast, isCastList, refKey, type CastRef } from './cast.ts'
-import { builtInImage, builtInPortrait, personKey, type GameAdventure } from './cast-portrait.ts'
+import { builtInPortrait, personKey, type GameAdventure } from './cast-portrait.ts'
 import adventureData from '../../data/adventure.json'
 import gameData from '../../data/game.json'
 import { isMessageId, parseMessage, toMessageView, type ChatMessageRecord } from './chat.ts'
@@ -14,7 +14,7 @@ import { parseSettings, settingNumbers, settingValues } from './game-settings.ts
 import { gameSetOfGame, parseAdventureRef, parseGame, type GameDraft, type GameRecord } from './game.ts'
 import {
   apartElsewhere, applyCharacterSet, applyTableSet, clampToSheet, describeChange, emptyStage, emptyState, LIVE, maximaOf, normalizeCharacter,
-  normalizeTable, parseLiveChange, playerCount, potAsTokens, startingState, startingTable, type CharacterLive, type LiveChangeRequest, type LiveNudge, type LiveState, type Stage,
+  normalizeTable, parseLiveChange, playerCount, potAsTokens, startingState, startingTable, type CharacterLive, type LiveChangeRequest, type LiveNudge, type LiveGlimpse, type LiveState, type Stage,
 } from './live.ts'
 import { emptyValue, liveDefinition } from './live-props.ts'
 import { endScene, IMPROVISED_ID, runScene, scenesView, setStage, type ImprovisedScene, type SceneContext } from './scenes.ts'
@@ -25,7 +25,7 @@ import { applyPieceChange, applyPiecesRequest, mapPieces, NotYours, pieceRulesOf
 import { addableTypes, type PieceMap } from '../../app/src/engine/pieces.ts'
 import { playStats } from '../../app/src/engine/playSheet.ts'
 import { findSheetRules } from '../../app/src/engine/sheetScreen.ts'
-import { adventureIds, friendShelf, ownShelf } from './mythos-shelf.ts'
+import { adventureIds, friendShelf, looseEnds, ownShelf } from './mythos-shelf.ts'
 import { friendMythosView, mythosView, parseMythos, type MythosDraft, type MythosRecord, type MythosRef, type MythosSummary } from './mythos.ts'
 import { finished, isPlayStep, lockedReason, playOf, playView, stepProblem, type PlayStep } from './play.ts'
 import { MAPS_PER_USER, parseMap, playerViewOfMap, type MapDraft, type MapRecord, type MapSummary, type MapUse } from './map.ts'
@@ -101,6 +101,8 @@ export interface GameStore {
    * pointer item, so only that member can write it and leaving the Game takes it with them.
    */
   charactersOf(gameId: string, memberIds: string[]): Promise<Record<string, string>>
+  /** The character this player brought to each of their own Games, by Game id (VTTER-320). */
+  charactersFor(userId: string): Promise<Record<string, string>>
   /** Set the caller's character for a Game, or clear it with null. The caller must already be a member. */
   setCharacter(userId: string, gameId: string, characterId: string | null): Promise<void>
   /**
@@ -229,6 +231,8 @@ export interface LogStore {
  */
 export interface LiveStore {
   get(gmId: string, gameId: string): Promise<LiveState | null>
+  /** How far each of these Games is and what is on its stage (VTTER-320), in one read. One never opened is absent. */
+  glimpses(games: { gmId: string; gameId: string }[]): Promise<Record<string, LiveGlimpse>>
   /** Save change `state.rev`, only if the stored state is still at `state.rev - 1`. False when it isn't: nothing is written. */
   save(gmId: string, gameId: string, state: LiveState): Promise<boolean>
   /** A single-use ticket that lets this member open the Game's socket for the next few seconds. */
@@ -570,8 +574,39 @@ function gmAdventure(own: AdventureRecord | null, builtIn: ReturnType<typeof fin
 function gameSummary(game: GameRecord, userId: string) {
   return {
     id: game.id, name: game.name, adventure: game.adventure, visibility: game.visibility, solo: game.solo,
-    role: game.ownerId === userId ? 'gm' : 'player', memberCount: game.memberIds.length, updatedAt: game.updatedAt,
+    gameSet: gameSetOfGame(game), role: game.ownerId === userId ? 'gm' : 'player', memberCount: game.memberIds.length, updatedAt: game.updatedAt,
   }
+}
+
+/**
+ * The caller's Games with where each one stands now, for Home (VTTER-320). `games` are read through the caller's own member
+ * pointers, and members already see each other at the table (ADR 0012), so nobody learns more here than on the Game's page:
+ * an image waiting on the stage shows only to the GM, as in the live view.
+ */
+async function gamesNow(games: GameRecord[], userId: string, deps: Deps) {
+  const none: Record<string, LiveGlimpse> = {}
+  const [glimpses, brought] = await Promise.all([
+    deps.live?.store.glimpses(games.map(g => ({ gmId: g.ownerId, gameId: g.id }))) ?? none, deps.games.charactersFor(userId),
+  ])
+  const plays = new Map(games.map(g => [g.id, playOf(glimpses[g.id] ?? null)]))
+  const running = games.filter(g => plays.get(g.id)!.status === 'running')
+  const others = [...new Set(running.flatMap(g => g.memberIds))].filter(id => id !== userId)
+  const [seen, people] = await Promise.all([deps.presence.presenceOf(others), deps.friends.identities(others)])
+  return games.map(g => {
+    const play = plays.get(g.id)!
+    const slides = glimpses[g.id]?.stage.slides
+    const here = play.status === 'running' ? new Set(onlineIds(seen, Date.now(), g.id)) : new Set<string>()
+    return {
+      ...gameSummary(g, userId),
+      now: {
+        status: play.status,
+        pausedAt: play.status === 'paused' ? play.pausedAt ?? null : null,
+        characterId: brought[g.id] ?? null,
+        online: g.memberIds.filter(id => here.has(id) && people[id]).map(id => ({ playerId: people[id].playerId, displayName: people[id].displayName })),
+        image: play.status === 'running' && !!slides && (slides.shown || g.ownerId === userId),
+      },
+    }
+  })
 }
 
 /**
@@ -1493,7 +1528,7 @@ async function playRoute(req: Request, game: GameRecord, step: Exclude<PlayStep,
     next = begun.state
     events = [begun.line]
   } else if (step === 'pause') {
-    next = { ...current, play: { ...play, status: 'paused' } }
+    next = { ...current, play: { ...play, status: 'paused', pausedAt: at } }
     events = [`Session ${play.session} ended`]
   } else {
     const ref = parseAdventureRef(body.adventure, 'adventure')
@@ -1578,7 +1613,10 @@ async function gamesRoute(req: Request, parts: string[], owner: string, deps: De
   const { games } = deps
   if (parts.length === 1) {
     if (req.method !== 'GET') throw new HttpError(405, 'Method not allowed')
-    return json({ games: (await games.listFor(owner)).map(g => gameSummary(g, owner)) }, 200, cors)
+    const mine = await games.listFor(owner)
+    // Where each one stands reads more, so only Home asks (VTTER-320).
+    const now = new URL(req.url).searchParams.get('now') === '1'
+    return json({ games: now ? await gamesNow(mine, owner, deps) : mine.map(g => gameSummary(g, owner)) }, 200, cors)
   }
   // /games/public — the browse list (VTTER-76). Must come before the UUID check: "public" is not an id.
   // Signed in, like every other route, but it needs no membership: that is the point of a public Game.
@@ -2006,10 +2044,8 @@ async function mythosRoute(req: Request, parts: string[], owner: string, deps: D
     if (req.method !== 'GET') throw new HttpError(405, 'Method not allowed')
     // What is set in each Mythos reads the Sagas and maps too, so only the page that shows it asks (VTTER-341).
     if (new URL(req.url).searchParams.get('shelf') !== '1') return json({ mythos: await mythos.list(owner) }, 200, cors)
-    const [mine, sagas, maps] = await Promise.all([mythos.list(owner), deps.sagas?.orders(owner) ?? [], deps.maps.list(owner)])
-    const placed = sagas.filter(s => s.mythosId)
-    const own = await deps.sagas?.adventureSummaries(owner, adventureIds(placed)) ?? new Map()
-    return json({ mythos: ownShelf(mine, placed, own, maps) }, 200, cors)
+    const [mine, sagas, maps, adventures] = await Promise.all([mythos.list(owner), deps.sagas?.orders(owner) ?? [], deps.maps.list(owner), deps.adventures.list(owner)])
+    return json({ mythos: ownShelf(mine, sagas, adventures, maps), loose: looseEnds(mine, sagas, adventures) }, 200, cors)
   }
   if (parts[1] === 'friends') {
     if (req.method !== 'GET') throw new HttpError(405, 'Method not allowed')

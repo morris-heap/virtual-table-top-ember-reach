@@ -1,5 +1,4 @@
 // Built-in adventures and the ones you wrote (VTTER-71), each with its Game buttons (VTTER-72) and your Sagas (VTTER-236).
-// Home shows your most recent few with AdventureRows.
 import { adventuresApi, builtInsApi, profileApi, sagasApi } from './api/client.ts'
 import type { AdventureSummary, SagaSummary } from './api/types.ts'
 import type { Auth } from './auth/useAuth.ts'
@@ -11,7 +10,7 @@ import Shell, { LoadState } from './Shell.tsx'
 import StartGame from './StartGame.tsx'
 import { useLoad } from './useLoad.ts'
 
-export function AdventureRows({ adventures, isGm }: { adventures: AdventureSummary[]; isGm: boolean }) {
+function AdventureRows({ adventures, isGm }: { adventures: AdventureSummary[]; isGm: boolean }) {
   return (
     <ul className="rows">
       {adventures.map(a => (
@@ -28,7 +27,7 @@ export function AdventureRows({ adventures, isGm }: { adventures: AdventureSumma
 }
 
 /** Your Sagas (VTTER-236), each with its GameSet. */
-export function SagaRows({ sagas }: { sagas: SagaSummary[] }) {
+function SagaRows({ sagas }: { sagas: SagaSummary[] }) {
   return (
     <ul className="rows">
       {sagas.map(s => (
@@ -43,9 +42,9 @@ export function SagaRows({ sagas }: { sagas: SagaSummary[] }) {
   )
 }
 
-export const NO_SAGAS = 'No Sagas yet. A Saga strings adventures into one long story, in the order they are played.'
+const NO_SAGAS = 'No Sagas yet. A Saga strings adventures into one long story, in the order they are played.'
 
-export const NO_ADVENTURES ="You haven't written an adventure yet. Only you can see the ones you write, until you share one with friends."
+const NO_ADVENTURES = "You haven't written an adventure yet. Only you can see the ones you write, until you share one with friends."
 
 export default function Adventures({ auth }: { auth: Auth }) {
   const adventures = useLoad(adventuresApi.list)

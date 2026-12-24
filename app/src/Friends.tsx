@@ -8,6 +8,7 @@ import { levelRange } from './engine/adventure.ts'
 import { DISPLAY_NAME_MAX, FRIEND_LIMITS, foundState, NAME_SEARCH, personName, searchName } from './engine/friends.ts'
 import { cleanPlayerId } from './engine/game.ts'
 import { HEARTBEAT_MS, onlineFirst, presenceText } from './engine/presence.ts'
+import Section, { Face } from './home/Section.tsx'
 import Link from './Link.tsx'
 import PresenceDot from './PresenceDot.tsx'
 import Shell, { LoadState } from './Shell.tsx'
@@ -318,26 +319,20 @@ export function FriendsOnline() {
   useFriendsRefresh(true, keep)
   if (online.length === 0) return null
   return (
-    <section className="panel" aria-labelledby="online-title">
-      <div className="panel-head">
-        <h2 id="online-title">Friends online</h2>
-        <Link to="/friends" className="account-btn">All friends</Link>
-      </div>
-      <ul className="rows">
+    <Section small id="online-title" title="Friends online" links={<Link to="/friends">All friends</Link>}>
+      <ul className="home-rows">
         {online.map(f => (
-          <li key={f.playerId} className="row">
-            <span className="friend-line"><PresenceDot online /><b>{personName(f)}</b></span>
-            <span className="muted">
-              {presenceText(f)}
-              {f.game && <>{' · '}<Link to={{ name: 'game', id: f.game.id }}>Open</Link></>}
-            </span>
-            <span className="row-actions">
-              <Link to={{ name: 'chat', playerId: f.playerId }} className="account-btn">Chat</Link>
-            </span>
+          <li key={f.playerId}>
+            <Face name={personName(f)} />
+            <div className="home-row-words">
+              <b>{personName(f)}</b>
+              {f.game ? <Link to={{ name: 'game', id: f.game.id }} className="home-where">{presenceText(f)}</Link> : <span className="muted">{presenceText(f)}</span>}
+            </div>
+            <Link to={{ name: 'chat', playerId: f.playerId }} className="account-btn" aria-label={`Chat with ${personName(f)}`}>Chat</Link>
           </li>
         ))}
       </ul>
-    </section>
+    </Section>
   )
 }
 

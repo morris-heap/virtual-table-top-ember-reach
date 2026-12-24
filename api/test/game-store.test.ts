@@ -186,6 +186,12 @@ describe('DynamoGameStore', () => {
 
   it('reads no pointers at all for an empty roster', async () => {
     expect(await games.charactersOf(G, [])).toEqual({})
+  })
+
+  it('reads the character a player brought to each of their Games from their own pointers (VTTER-320)', async () => {
+    ddb.on(QueryCommand).resolves({ Items: [{ gameId: G, heroId: 'character-ana' }, { gameId: 'another' }] })
+    expect(await games.charactersFor(ANA)).toEqual({ [G]: 'character-ana' })
+    expect(ddb.commandCalls(QueryCommand)[0].args[0].input.ExpressionAttributeValues).toEqual({ ':o': ANA, ':p': 'gm#' })
     expect(ddb.commandCalls(BatchGetCommand)).toHaveLength(0)
   })
 
