@@ -9,27 +9,58 @@
       - /url: /characters
     - link "Adventures":
       - /url: /adventures
+    - link "Maps":
+      - /url: /maps
     - link "Friends New messages":
       - /url: /friends
       - text: Friends
       - img "New messages"
   - button "Morgan Vale"
-  - paragraph:
-    - link "Friends":
-      - /url: /friends
-    - text: · EMBER-EJW369
-  - heading "Chat with Robin Hart" [level=1]
-  - region "Chat with Robin Hart":
-    - log:
+  - heading "Friends" [level=1]
+  - region "Requests for you":
+    - list:
+      - listitem:
+        - paragraph: Sam Ortega wants to be friends · EMBER-CM428A
+        - button "Accept Sam Ortega": Accept
+        - button "Decline Sam Ortega": Decline
+  - region "Your friends":
+    - list:
+      - listitem:
+        - link "Online now Robin Hart Online Yes. Bringing snacks.":
+          - /url: /friends/EMBER-EJW369/chat
+          - img "Online now"
+          - text: Robin Hart Online Yes. Bringing snacks.
+  - region "Add a friend":
+    - heading "Add a friend" [level=2]
+    - text: Their player ID or whole display name
+    - textbox "Their player ID or whole display name They have to accept. A name finds only players who allow it on their Profile, up to 10 matches.":
+      - /placeholder: EMBER-7K2Q9F
+    - text: They have to accept. A name finds only players who allow it on their
+    - link "Profile":
+      - /url: /profile
+    - text: ", up to 10 matches."
+    - button "Find them" [disabled]
+    - status
+    - text: Your player ID
+    - code: EMBER-VTQZHK
+    - button "Copy your player ID": Copy
+  - region "Robin Hart":
+    - img "Online now"
+    - heading "Robin Hart" [level=2]
+    - text: Online
+    - button "More for Robin Hart"
+    - paragraph: Robin Hart hasn't shared anything with friends yet.
+    - log "Messages with Robin Hart":
       - list:
+        - listitem: Today
         - listitem:
-          - text: You
+          - text: "You:"
           - paragraph: Ready for tonight?
-          - time: Jan 15, 6:00 PM
+          - time: 6:00 PM
         - listitem:
-          - text: Robin Hart
+          - text: "Robin Hart:"
           - paragraph: Yes. Bringing snacks.
-          - time: Jan 15, 6:00 PM
+          - time: 6:00 PM
     - textbox "Message to Robin Hart":
       - /placeholder: Message Robin Hart
     - button "Send" [disabled]

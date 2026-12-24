@@ -9,42 +9,40 @@
       - /url: /characters
     - link "Adventures":
       - /url: /adventures
+    - link "Maps":
+      - /url: /maps
     - link "Friends New messages":
       - /url: /friends
       - text: Friends
       - img "New messages"
   - button "Morgan Vale"
-  - paragraph: Play together
   - heading "Friends" [level=1]
-  - region "Add a friend":
-    - heading "Add a friend" [level=2]
-    - text: Their player ID
-    - textbox "Their player ID They find theirs on their Profile page. They have to accept before you are friends. You can have 20 requests waiting at once.":
-      - /placeholder: EMBER-7K2Q9F
-    - text: They find theirs on their Profile page. They have to accept before you are friends. You can have 20 requests waiting at once.
-    - button "Send request" [disabled]
-    - form "Find by name":
-      - text: Or find them by display name
-      - textbox "Or find them by display name Type their whole display name. You only find players who allow it on their Profile, and you see up to 10 matches."
-      - text: Type their whole display name. You only find players who allow it on their Profile, and you see up to 10 matches.
-      - button "Search" [disabled]
-      - status
   - region "Requests for you":
-    - heading "Requests for you" [level=2]
     - list:
       - listitem:
-        - text: Sam Ortega EMBER-CM428A
+        - paragraph: Sam Ortega wants to be friends · EMBER-CM428A
         - button "Accept Sam Ortega": Accept
         - button "Decline Sam Ortega": Decline
-  - region "Friends":
-    - heading "Friends" [level=2]
+  - region "Your friends":
     - list:
       - listitem:
-        - img "Online now"
-        - text: Robin Hart EMBER-EJW369 Online
-        - link "Chat with Robin Hart":
+        - link "Online now Robin Hart Online Yes. Bringing snacks. 1 new message":
           - /url: /friends/EMBER-EJW369/chat
-          - text: Chat
-          - img "New messages"
-        - button "Adventures"
-        - button "Remove Robin Hart": Remove
+          - img "Online now"
+          - text: Robin Hart Online Yes. Bringing snacks.
+          - img "1 new message": "1"
+  - region "Add a friend":
+    - heading "Add a friend" [level=2]
+    - text: Their player ID or whole display name
+    - textbox "Their player ID or whole display name They have to accept. A name finds only players who allow it on their Profile, up to 10 matches.":
+      - /placeholder: EMBER-7K2Q9F
+    - text: They have to accept. A name finds only players who allow it on their
+    - link "Profile":
+      - /url: /profile
+    - text: ", up to 10 matches."
+    - button "Find them" [disabled]
+    - status
+    - text: Your player ID
+    - code: EMBER-VTQZHK
+    - button "Copy your player ID": Copy
+  - paragraph: Pick a friend to read your chat.
