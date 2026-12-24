@@ -232,4 +232,20 @@ describe('a check\'s dice (VTTER-228)', () => {
     expect(box.textContent).toMatch(/= 17$|= 17×/)
     expect(box.textContent!.match(/=/g)).toHaveLength(1)
   })
+
+  it('says how it came out before anything else, once the dice land (VTTER-333)', async () => {
+    const card = { who: 'Ana', what: 'Strike', dice: [{ sides: 20, faces: [17] }], added: [], total: 17, results: [{ degree: 'It holds', tone: 'success' as const, text: '9 to the reef.' }] }
+    const { rerender } = render(<StageDice fight={view()} throws={[]} motion />)
+    rerender(<StageDice fight={{ ...view(roll(3)), cards: [{ ...card, rolls: [3] }] }} throws={[]} motion />)
+    await settle()
+    expect(screen.queryByText('It holds')).toBeNull()
+    await land()
+    const box = screen.getByRole('group', { name: 'Dice rolled' })
+    expect(box.textContent).toMatch(/^It holds9 to the reef\..*Ana.*17/)
+    // A check called at the table brings its card with the throw.
+    rerender(<StageDice fight={null} throws={[]} motion={false} />)
+    rerender(<StageDice fight={null} throws={[{ n: 8, mine: false, label: 'Wits', total: 12, rolls: [roll(8)], card: { ...card, results: [{ degree: 'It breaks', tone: 'failure' }] } }]} motion={false} />)
+    await settle()
+    expect(await screen.findByText('It breaks', undefined, { timeout: 4000 })).toBeInTheDocument()
+  })
 })

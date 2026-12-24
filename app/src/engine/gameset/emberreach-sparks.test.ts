@@ -65,7 +65,7 @@ const value = (state: BattleState, id: string, name: string) => read(engine, sta
 const has = (state: BattleState, id: string, name: string) => of(state, id).conditions.some(c => c.name === name)
 const put = (state: BattleState, id: string, name: string) => { of(state, id).conditions.push({ name, carried: {} }); return state }
 const offered = (state: BattleState) => offers(engine, state, openSpace, 'hero').map(o => o.action)
-const notes = (state: BattleState) => state.log.filter((l): l is Extract<LogEntry, { kind: 'note' }> => l.kind === 'note').map(l => l.text)
+const notes = (state: BattleState) => state.log.filter((l): l is Extract<LogEntry, { kind: 'note' }> => l.kind === 'note' && l.text !== '').map(l => l.text)
 function take(state: BattleState, action: string, more: { target?: string; targets?: string[]; dice?: Dice; answers?: Answer[] } = {}): BattleState {
   const rng = faces(...more.dice ?? [])
   const out = act(engine, state, openSpace, { entity: 'hero', action, target: more.target, targets: more.targets }, rng, more.answers)

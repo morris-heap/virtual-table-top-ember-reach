@@ -9,6 +9,8 @@
       - /url: /characters
     - link "Adventures":
       - /url: /adventures
+    - link "Maps":
+      - /url: /maps
     - link "Friends New messages":
       - /url: /friends
       - text: Friends
@@ -18,7 +20,7 @@
   - 'heading "Another way to play (Emberreach): settings" [level=1]'
   - paragraph:
     - link "Back to the table":
-      - /url: /games/00000000-0000-4000-8000-000000000010
+      - /url: /games/00000000-0000-4000-8000-000000000013
   - region "At the table":
     - heading "At the table" [level=2]
     - list:
@@ -39,7 +41,11 @@
     - combobox "GM style A fight is under way. You can change this once it ends." [disabled]:
       - option "Storyteller (characters dodge)"
       - option "Dice-rolling (the GM rolls)" [selected]
-    - text: A fight is under way. You can change this once it ends. Invite a player
+    - text: A fight is under way. You can change this once it ends. Show DCs to players
+    - combobox "Show DCs to players Players always see how a roll came out. This also shows them the number to meet, a foe's Defense included. It counts from the next roll.":
+      - option "No"
+      - option "Yes" [selected]
+    - text: Players always see how a roll came out. This also shows them the number to meet, a foe's Defense included. It counts from the next roll. Invite a player
     - textbox "Invite a player Ask them for the player ID on their Profile page. They are added right away.":
       - /placeholder: EMBER-7K2Q9F
     - text: Ask them for the player ID on their Profile page. They are added right away.
@@ -50,7 +56,7 @@
     - button "Invite friend" [disabled]
     - 'checkbox "Public: anyone with the link can join" [checked]'
     - text: "Public: anyone with the link can join"
-    - code: http://screens.localhost/games/00000000-0000-4000-8000-000000000010
+    - code: http://screens.localhost/games/00000000-0000-4000-8000-000000000013
     - button "Copy"
     - checkbox "List it on Browse games so anyone can find it"
     - text: List it on

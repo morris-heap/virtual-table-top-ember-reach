@@ -2000,6 +2000,19 @@
                 }
               ]
             }
+          },
+          "showDcs": {
+            "label": "Show DCs to players",
+            "help": "Players always see how a roll came out. This also shows them the number to meet, a foe's Defense included. It counts from the next roll.",
+            "default": "no",
+            "options": {
+              "no": "No",
+              "yes": "Yes"
+            },
+            "anyTime": true,
+            "targets": [
+              "yes"
+            ]
           }
         },
         "live": {

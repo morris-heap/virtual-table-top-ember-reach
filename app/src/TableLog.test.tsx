@@ -37,16 +37,18 @@ describe('TableLog', () => {
 
   it('shows a roll as a card, and how it came out only when the API sent that (VTTER-228)', async () => {
     const roll = { who: 'Ash', what: 'Insight (Wits + Insight)', dice: [{ sides: 20, faces: [20] }, { sides: 4, faces: [3], name: 'Snag', minus: true as const }], added: [{ label: 'Wits', value: 2 }], total: 19, natural: 20 }
-    api.log.mockResolvedValue({ entries: [entry(1, { type: 'roll', text: 'x', roll }), entry(2, { type: 'roll', text: 'x', roll: { ...roll, who: 'Bryn', result: { label: 'Read them', dc: 16, degree: 'Well done', tone: 'strong' } } })], hasMore: false })
+    api.log.mockResolvedValue({ entries: [entry(1, { type: 'roll', text: 'x', roll }), entry(2, { type: 'roll', text: 'x', roll: { ...roll, who: 'Bryn', results: [{ label: 'Read them', target: { name: 'DC', value: 16 }, degree: 'Well done', tone: 'strong', only: 'all' }] } })], hasMore: false })
     render(<TableLog gameId="g1" isGm tick={0} />)
     await settle()
     const [plain, full] = screen.getAllByRole('listitem')
     expect(plain).toHaveTextContent('Ash Insight (Wits + Insight)')
-    expect(plain).toHaveTextContent('= 19')
+    expect(plain).toHaveTextContent('Total 19')
     expect(plain).toHaveTextContent('Natural 20')
     expect(plain).not.toHaveTextContent(/against|Only you/)
     expect(screen.getAllByRole('img', { name: 'd4: 3' })).toHaveLength(2)
-    expect(full).toHaveTextContent('Well done against 16: Read them')
+    // The word comes first, before a number.
+    expect(full).toHaveTextContent(/Well done.*Only you see this result.*Bryn.*Total 19 against DC 16: Read them/)
+    expect(full).not.toHaveTextContent('Natural')
   })
 
   it('reads again when the tick moves, and tells a player a message was hidden', async () => {

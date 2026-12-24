@@ -9,20 +9,26 @@
       - /url: /characters
     - link "Adventures":
       - /url: /adventures
+    - link "Maps":
+      - /url: /maps
     - link "Friends":
       - /url: /friends
   - heading "Picking who to attack (Emberreach)" [level=1]
   - link "Game settings":
-    - /url: /games/00000000-0000-4000-8000-000000000013/settings
+    - /url: /games/00000000-0000-4000-8000-000000000016/settings
   - button "Robin Hart"
   - group "Turn":
     - text: Round 1
     - status: Bram Ashguard's turn
     - list "Turns left this round":
       - listitem:
-        - 'button "Bram Ashguard: now, Jack of Diamonds"'
+        - 'button "Bram Ashguard: now, Joker"'
       - listitem:
         - 'button "Bloatmice 1, Bloatmice 2, Bloatmice 3: next, a face-down card"'
+      - listitem:
+        - 'button "Bram Ashguard: 2 turns away, 10 of Spades"'
+      - listitem:
+        - 'button "Bram Ashguard: 3 turns away, 9 of Diamonds"'
   - region "Stage":
     - figure "Foes on every side":
       - img "Hex map, 30 by 30"
@@ -76,7 +82,7 @@
             - paragraph: The adventure started
             - time: Jan 15, 6:00 PM
           - listitem:
-            - paragraph: "Session 1 started. The GM draws: 1 white. Bram Ashguard drew 1 white, 1 red, 1 blue"
+            - paragraph: "Session 1 started. The GM draws: 1 blue. Bram Ashguard drew 1 white, 1 red, 1 blue"
             - time: Jan 15, 6:00 PM
           - listitem:
             - paragraph: The stage changed
@@ -88,16 +94,23 @@
             - paragraph: Round 1
             - time: Jan 15, 6:00 PM
           - listitem:
-            - paragraph: "Bram Ashguard rolls 8: 9 · A hand draws 1"
+            - paragraph: Bram Ashguard Draw hand
+            - paragraph: Total 21
+            - paragraph:
+              - 'img "d20: 20"'
+              - text: + 1 bonus
+            - time: Jan 15, 6:00 PM
+          - listitem:
+            - paragraph: A hand draws 3
             - time: Jan 15, 6:00 PM
           - listitem:
             - paragraph: A hand draws 1
             - time: Jan 15, 6:00 PM
           - listitem:
-            - paragraph: J♦ is played
+            - paragraph: Joker is played
             - time: Jan 15, 6:00 PM
           - listitem:
-            - paragraph: Bram Ashguard's turn
+            - paragraph: Bram Ashguard's turn · Bram Ashguard is Joker plunder
             - time: Jan 15, 6:00 PM
       - textbox "Message to the table":
         - /placeholder: Message the table
@@ -109,7 +122,7 @@
       - 'button "Fast action: left. Skip it"': Fast action
       - 'button "Move: left. Skip it"': Move
     - button "Options"
-    - button "Your hand": "Chips: 3 Dread: 1 white Cards: none yet"
+    - button "Your hand": "Chips: 3 Dread: 1 blue Cards: 10♠, 9♦"
   - button "Put away" [expanded]
   - group "Your sleeve": Empty
   - group "Your chips":
@@ -120,8 +133,12 @@
     - 'button "Mythic: 0"'
   - group "Dread":
     - text: Dread
-    - 'button "White: 1" [disabled]'
+    - 'button "White: 0" [disabled]'
     - 'button "Red: 0" [disabled]'
-    - 'button "Blue: 0" [disabled]'
+    - 'button "Blue: 1" [disabled]'
   - group "Your hand":
-    - paragraph: No cards left in your hand.
+    - list "Your cards":
+      - listitem:
+        - button "10 of Spades"
+      - listitem:
+        - button "9 of Diamonds"

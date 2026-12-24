@@ -1,0 +1,32 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+  - heading "How it came out (Emberreach)" [level=1]
+  - link "Game settings":
+    - /url: /games/00000000-0000-4000-8000-000000000027/settings
+  - button
+  - region "Stage":
+    - figure "The first map":
+      - img "Hex map, 30 by 30"
+      - group "Zoom":
+        - button "Zoom in": +
+        - button "Zoom out": −
+        - button "Fit"
+      - group: Tokens (1)
+      - text: The first map
+    - group "The Game Master asks":
+      - paragraph: Roll Notice (Wits + Notice)
+      - text: Before you roll
+      - combobox "Before you roll":
+        - option "Just roll" [selected]
+        - 'option "Bet white. Attack: the damage dice explode. Other Test: add a Plunder."'
+        - 'option "Bet red. Attack: a hit is a critical, and a critical deals triple. Other Test: up one degree."'
+        - 'option "Bet blue. Spend it: a miss becomes a hit, or a failure a Success at a cost."'
+        - option "Flare 1. Add a Plunder to any Test (declare before rolling)"
+      - button "Roll"
+  - group "Panels":
+    - button "Sheet"
+    - button "Chat"
+    - button "Dice"
+    - button "Table"
+  - 'button "Chips: 6 Dread: 2 white"'

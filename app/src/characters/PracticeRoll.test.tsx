@@ -34,7 +34,7 @@ describe('a practice roll from the sheet', () => {
     expect(panel.getByText('A practice roll. It changes nothing on the sheet.')).toBeInTheDocument()
     fireEvent.change(panel.getByLabelText('Defense'), { target: { value: '1' } })
     fireEvent.click(panel.getByRole('button', { name: 'Roll' }))
-    expect(panel.getByText(/damage\.|miss/)).toBeInTheDocument()
+    expect(panel.getByText(/damage to the target|misses the target/)).toBeInTheDocument()
     expect(repo.save).not.toHaveBeenCalled()
     fireEvent.click(panel.getByRole('button', { name: 'Close practice roll' }))
     expect(screen.queryByRole('region', { name: 'Practice roll: Sword' })).toBeNull()
@@ -55,7 +55,8 @@ describe('a practice roll from the sheet', () => {
     fireEvent.change(screen.getByLabelText('Chip'), { target: { value: '3' } })
     fireEvent.click(screen.getByRole('button', { name: 'Roll' }))
     fireEvent.click(within(screen.getByRole('group', { name: 'Answer' })).getByRole('button', { name: 'blue' }))
-    expect(screen.getByText('Hit: 9 damage.')).toBeInTheDocument()
+    expect(screen.getByText('9 damage to the target.')).toBeInTheDocument()
+    expect(screen.getByText('Success')).toBeInTheDocument()
   })
 
   it('shows where the sheet and the rules differ', () => {

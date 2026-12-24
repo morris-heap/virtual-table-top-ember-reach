@@ -9,7 +9,8 @@ import roller from '../../data/gamesets/emberreach/roller.json'
 import creation from '../../data/creation.json'
 import { edgesAround } from '../../app/src/engine/hex.ts'
 import { maximaOf, type LiveState } from '../src/live.ts'
-import type { LogRecord } from '../src/table-log.ts'
+import { gameSettingsOf } from '../src/game-settings.ts'
+import { toLogView, type LogRecord } from '../src/table-log.ts'
 import { ANA, ANA_CHARACTER, anaMax, BEN, BEN_CHARACTER, character, EVE, G1, G2, GM, pile, SOCKET, world } from './live-world.ts'
 
 /** The GM starts the next session, from a table that is paused. */
@@ -934,35 +935,94 @@ describe('POST /games/:id/live: checks the GM calls for (VTTER-228)', () => {
   const held = (body: { characters: { characterId: string; state: { chips: Record<string, number> } }[] }, id = ANA_CHARACTER) =>
     body.characters.find(c => c.characterId === id)!.state.chips
 
-  it('never sends a player the DC, its name, what it is for, or how it came out, in any answer', async () => {
-    for (const face of [20, 1, 19, 14, 12, 3]) {
-      const t = await table()
-      const n = await t.call()
-      const said = [JSON.stringify(await t.view(ANA)), JSON.stringify(await t.view(BEN))]
-      dice(t.w, [20, face])
-      const roll = await t.check(ANA, { do: 'roll', n, characterId: ANA_CHARACTER })
-      expect(roll.status, roll.text).toBe(200)
-      said.push(roll.text)
-      // A stale change answers with the table too.
-      const stale = await t.w.call('POST', `/games/${G1}/live`, ANA, { rev: 0, check: { do: 'free', characterId: ANA_CHARACTER, attribute: 'Might', skill: '' } })
-      expect(stale.status).toBe(409)
-      said.push(stale.text)
-      for (const who of [ANA, BEN]) said.push(JSON.stringify(await t.view(who)), JSON.stringify(await t.log(who)))
-      const all = said.join('\n')
-      expect(all).not.toMatch(/"(dc|difficulty|degree|tone|hint|result|called|kind|succeeded|offers)"/)
-      expect(all).not.toContain(LABEL)
-      expect(all).not.toContain(core.difficulties[2].name)
-      for (const d of roller.check.degrees) expect(all).not.toContain(d.label)
-      for (const id of [GM, ANA, BEN]) expect(all).not.toContain(id)
-      // They do learn their own total, and everyone sees the dice.
-      expect((await t.log(ANA)).find((e: LogRecord) => e.type === 'roll').roll).toMatchObject({ who: 'Ash', what: 'Might', total: face + 2, ...([1, 20].includes(face) ? { natural: face } : {}) })
-      expect((await t.view(BEN)).throws).toMatchObject([{ mine: false, total: face + 2, label: 'Might' }])
+  /** Every answer a player gets around a roll of `face`: the table before it, the roll itself, a stale change, and the table and log after. */
+  async function heard(t: Awaited<ReturnType<typeof table>>, face: number, over: object = {}) {
+    const n = await t.call(over)
+    const said = [JSON.stringify(await t.view(ANA)), JSON.stringify(await t.view(BEN))]
+    dice(t.w, [20, face])
+    const roll = await t.check(ANA, { do: 'roll', n, characterId: ANA_CHARACTER })
+    expect(roll.status, roll.text).toBe(200)
+    said.push(roll.text)
+    // A stale change answers with the table too.
+    const stale = await t.w.call('POST', `/games/${G1}/live`, ANA, { rev: 0, check: { do: 'free', characterId: ANA_CHARACTER, attribute: 'Might', skill: '' } })
+    expect(stale.status).toBe(409)
+    said.push(stale.text)
+    for (const who of [ANA, BEN]) said.push(JSON.stringify(await t.view(who)), JSON.stringify(await t.log(who)))
+    return said.join('\n')
+  }
+  /** What stays the GM's, whatever the Game's settings are. */
+  const neverSaid = (all: string) => {
+    expect(all).not.toMatch(/"(dc|difficulty|hint|label":"Notice|called|kind|succeeded|offers|only|open|targetOpen|secret)"/)
+    expect(all).not.toContain(LABEL)
+    expect(all).not.toContain(core.difficulties[2].name)
+    for (const id of [GM, ANA, BEN]) expect(all).not.toContain(id)
+  }
+  const cards = async (t: Awaited<ReturnType<typeof table>>, who: string) => (await t.log(who)).filter((e: LogRecord) => e.type === 'roll').map((e: LogRecord) => e.roll!)
+  const landed: [number, string][] = [[20, 'triumph'], [1, 'fumble'], [DC + 3, 'strong'], [DC - 2, 'success'], [DC - 3, 'cost'], [DC - 6, 'failure']]
+  const setting = gameSettingsOf().find(s => s.targets.length)!
+
+  it.each(landed)('tells every player how a %i came out, and never sends them the DC while the setting is off: %s (VTTER-333)', async (face, id) => {
+    const t = await table()
+    const all = await heard(t, face)
+    neverSaid(all)
+    expect(all).not.toMatch(/"target"/)
+    for (const who of [ANA, BEN]) {
+      const [card] = await cards(t, who)
+      expect(card).toMatchObject({ who: 'Ash', what: 'Might', total: face + 2, ...([1, 20].includes(face) ? { natural: face } : {}) })
+      expect(card.results).toEqual([{ degree: degree(id).label, tone: degree(id).tone, text: degree(id).hint }])
+      // The same card is on the stage as the dice land.
+      expect((await t.view(who)).throws).toMatchObject([{ mine: who === ANA, total: face + 2, label: 'Might', card }])
     }
   })
 
-  it.each([
-    [20, 'triumph'], [1, 'fumble'], [DC + 3, 'strong'], [DC - 2, 'success'], [DC - 3, 'cost'], [DC - 6, 'failure'],
-  ])('shows the GM the DC, the total and the degree of a %i: %s', async (face, id) => {
+  it('shows players the DC before the roll and on the result once the GM turns the setting on (VTTER-333)', async () => {
+    const t = await table()
+    t.w.games.get(G1)!.settings = { [setting.id]: setting.targets[0] }
+    const n = await t.call()
+    expect((await t.view(ANA)).calls.prompts).toMatchObject([{ n, target: DC }])
+    // Only whoever rolls is asked.
+    expect(JSON.stringify((await t.view(BEN)).calls)).not.toContain('target')
+    await t.ok(GM, { do: 'cancel', n })
+    neverSaid(await heard(t, DC - 2))
+    for (const who of [ANA, BEN]) expect((await cards(t, who))[0].results).toEqual([{ degree: degree('success').label, tone: degree('success').tone, text: degree('success').hint, target: { name: roller.check.targetLabel, value: DC } }])
+  })
+
+  it('never shows an earlier roll\'s DC when the setting is turned on, nor hides one already shown (VTTER-333)', async () => {
+    const t = await table()
+    await heard(t, DC - 2)
+    t.w.games.get(G1)!.settings = { [setting.id]: setting.targets[0] }
+    await heard(t, DC - 2)
+    t.w.games.get(G1)!.settings = { [setting.id]: setting.default }
+    await heard(t, DC - 2)
+    expect((await cards(t, ANA)).map((c: { results: { target?: unknown }[] }) => c.results[0].target !== undefined)).toEqual([false, true, false])
+    expect((await t.view(BEN)).throws.map((x: { card: { results: { target?: unknown }[] } }) => x.card.results[0].target !== undefined)).toEqual([false, true, false])
+    // The GM reads every one, and which of them players can't.
+    expect((await cards(t, GM)).map((c: { results: { only?: string; target: { value: number } }[] }) => [c.results[0].only, c.results[0].target.value])).toEqual([['target', DC], [undefined, DC], ['target', DC]])
+  })
+
+  it('sends players only the total of a check the GM made secret, with the setting on or off (VTTER-333)', async () => {
+    for (const value of [setting.default, setting.targets[0]]) {
+      const t = await table()
+      t.w.games.get(G1)!.settings = { [setting.id]: value }
+      const all = await heard(t, DC - 2, { secret: true })
+      neverSaid(all)
+      expect(all).not.toMatch(/"(target|degree|tone|results)"/)
+      for (const d of roller.check.degrees) expect(all).not.toContain(d.label)
+      expect((await t.view(BEN)).throws).toMatchObject([{ total: DC }])
+      expect((await cards(t, GM))[0].results).toMatchObject([{ degree: degree('success').label, only: 'all', label: LABEL }])
+    }
+    const t = await table()
+    expect((await t.check(GM, { do: 'call', call: { attribute: 'Might', skill: '', kind: 'single', dc: DC, characterIds: [ANA_CHARACTER], secret: 'yes' } })).status).toBe(400)
+  })
+
+  it('keeps how a roll came out the GM\'s in a log from before players saw it (VTTER-333)', () => {
+    const at = '2026-12-01T00:00:00.000Z'
+    const old = { id: `${at}#aaaaaaaa`, type: 'roll', text: 'x', author: null, createdAt: at, roll: { who: 'Ash', what: 'Might', dice: [{ sides: 20, faces: [14] }], added: [], total: 16, result: { label: LABEL, dc: DC, degree: 'Success', tone: 'success' } } } as unknown as LogRecord
+    expect(toLogView(old, ANA, false).roll).toEqual({ who: 'Ash', what: 'Might', dice: [{ sides: 20, faces: [14] }], added: [], total: 16 })
+    expect(toLogView(old, GM, true).roll!.results).toEqual([{ degree: 'Success', tone: 'success', label: LABEL, target: { name: 'DC', value: DC }, only: 'all' }])
+  })
+
+  it.each(landed)('shows the GM the DC, the total and the degree of a %i: %s', async (face, id) => {
     const t = await table()
     // Might 2 against the DC, so DC - 2 on the die is just enough.
     const n = await t.call()
@@ -970,7 +1030,7 @@ describe('POST /games/:id/live: checks the GM calls for (VTTER-228)', () => {
     await t.ok(ANA, { do: 'roll', n, characterId: ANA_CHARACTER })
     const gm = await t.view(GM)
     expect(gm.calls.called).toMatchObject([{ label: LABEL, dc: DC, difficulty: core.difficulties[2].name, seats: [{ who: 'Ash', result: { total: face + 2, natural: face, degree: degree(id).label } }] }])
-    expect((await t.log(GM)).find((e: LogRecord) => e.type === 'roll').roll.result).toMatchObject({ dc: DC, degree: degree(id).label, label: LABEL })
+    expect((await t.log(GM)).find((e: LogRecord) => e.type === 'roll').roll.results).toMatchObject([{ target: { value: DC }, degree: degree(id).label, label: LABEL }])
     // The token each side takes by itself.
     expect(held(gm).white).toBe(degree(id).gives ? 1 : 0)
     expect(gm.table.dread.white).toBe(degree(id).potGives ? 1 : 0)

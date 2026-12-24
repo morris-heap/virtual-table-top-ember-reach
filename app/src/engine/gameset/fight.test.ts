@@ -398,9 +398,10 @@ describe('attacks from the sheet in a fight (VTTER-89)', () => {
     const dice = [10.5 / 20, 3.5 / 6, 3.5 / 6]
     fight = applyFight(rules, fight, { do: 'act', entity: 'bram', action: 'attack', target: 'grubbin-1' }, ANNA, () => dice.shift()!)
     for (const v of [ANNA, BEN]) {
-      const log = fightView(rules, fight, v).log.map((l) => l.text)
-      expect(log).toContain(`Bram Ashguard: Strong success: ${4 + 4 + 9} damage.`)
-      expect(log.join()).not.toMatch(/against|Defense|Grit/)
+      const view = fightView(rules, fight, v)
+      const strong = rules.def.labels.degrees!.find((d) => d.id === 'strong')!
+      expect(view.cards!.at(-1)).toMatchObject({ who: 'Bram Ashguard', results: [{ degree: strong.label, tone: strong.tone, text: `${4 + 4 + 9} damage to Grubbin 1.` }] })
+      expect(JSON.stringify([view.cards, view.log])).not.toMatch(/against|Defense|Grit|target/)
     }
   })
 

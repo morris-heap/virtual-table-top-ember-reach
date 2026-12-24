@@ -3,19 +3,21 @@
     - /url: /
   - heading "Game in play (Emberreach)" [level=1]
   - link "Game settings":
-    - /url: /games/00000000-0000-4000-8000-000000000009/settings
+    - /url: /games/00000000-0000-4000-8000-000000000012/settings
   - button
   - group "Turn":
     - text: Your move Round 1
     - list "Turns left this round":
       - listitem:
-        - 'button "Bram Ashguard: next, 7 of Hearts"'
+        - 'button "Bram Ashguard: next, Ace of Clubs"'
       - listitem:
-        - 'button "Bloatmice 1, Bloatmice 2: 2 turns away, a face-down card"'
+        - 'button "Grubbin 1, Grubbin 2: 2 turns away, a face-down card"'
       - listitem:
-        - 'button "Bram Ashguard: 3 turns away, 3 of Hearts"'
+        - 'button "Grubbin 1, Grubbin 2: 3 turns away, a face-down card, bonus action only"'
       - listitem:
-        - 'button "Grubbin 1, Grubbin 2: 4 turns away, a face-down card"'
+        - 'button "Bloatmice 1, Bloatmice 2: 4 turns away, a face-down card"'
+      - listitem:
+        - 'button "Grubbin 1, Grubbin 2: 5 turns away, a face-down card, bonus action only"'
   - region "Stage":
     - figure "The first map":
       - img "Hex map, 30 by 30"
@@ -40,7 +42,7 @@
             - paragraph: The adventure started
             - time: Jan 15, 6:00 PM
           - listitem:
-            - paragraph: "Session 1 started. The GM draws: 1 white. Bram Ashguard drew 3 white"
+            - paragraph: "Session 1 started. The GM draws: 1 white. Bram Ashguard drew 2 white, 1 red"
             - time: Jan 15, 6:00 PM
           - listitem:
             - text: You
@@ -53,49 +55,20 @@
             - paragraph: Round 1
             - time: Jan 15, 6:00 PM
           - listitem:
-            - paragraph: "Bram Ashguard rolls 4: 5 · A hand draws 1"
+            - paragraph: Bram Ashguard Draw hand
+            - paragraph: Total 15
+            - paragraph:
+              - 'img "d20: 14"'
+              - text: + 1 bonus
+            - time: Jan 15, 6:00 PM
+          - listitem:
+            - paragraph: A hand draws 2
             - time: Jan 15, 6:00 PM
           - listitem:
             - paragraph: A hand draws 1
             - time: Jan 15, 6:00 PM
           - listitem:
-            - paragraph: A hand draws 1
-            - time: Jan 15, 6:00 PM
-          - listitem:
-            - paragraph: The fight ended
-            - time: Jan 15, 6:00 PM
-          - listitem:
-            - paragraph: A fight starts
-            - time: Jan 15, 6:00 PM
-          - listitem:
-            - paragraph: Round 1
-            - time: Jan 15, 6:00 PM
-          - listitem:
-            - paragraph: "Bram Ashguard rolls 3: 4 · A hand draws 1"
-            - time: Jan 15, 6:00 PM
-          - listitem:
-            - paragraph: A hand draws 1
-            - time: Jan 15, 6:00 PM
-          - listitem:
-            - paragraph: A hand draws 1
-            - time: Jan 15, 6:00 PM
-          - listitem:
-            - paragraph: The fight ended
-            - time: Jan 15, 6:00 PM
-          - listitem:
-            - paragraph: A fight starts
-            - time: Jan 15, 6:00 PM
-          - listitem:
-            - paragraph: Round 1
-            - time: Jan 15, 6:00 PM
-          - listitem:
-            - paragraph: "Bram Ashguard rolls 16: 17 · A hand draws 3"
-            - time: Jan 15, 6:00 PM
-          - listitem:
-            - paragraph: A hand draws 1
-            - time: Jan 15, 6:00 PM
-          - listitem:
-            - paragraph: A hand draws 1
+            - paragraph: A hand draws 3
             - time: Jan 15, 6:00 PM
       - textbox "Message to the table":
         - /placeholder: Message the table

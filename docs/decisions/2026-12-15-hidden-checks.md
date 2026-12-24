@@ -2,6 +2,10 @@
 
 **In short:** Rules unchanged. The GM calls for a check; the player is only asked to roll ("Roll Insight"), with no DC, difficulty or purpose. After rolling a player sees their total (and a natural 20 or 1, and their own chip changes), never the degree; the GM sees DC, totals and degree and narrates. All kinds: single, group, help, contest. The API never sends a DC or degree to a player.
 
+**Amended 2026-12-24** ([roll results](2026-12-24-roll-results.md), VTTER-333): players now read the degree of every check that the GM didn't
+make secret, and see its DC when the Game's *Show DCs to players* setting is on. Points 1, 2, 5 and 6 hold only as that entry says.
+A fight's rolls are cards in the log too.
+
 **Decision:** Product rules for the companion app. No change to the d20 rules, so the core rules stay at **v0.32**.
 
 1. **The GM calls for a check; the player is only asked to roll.** The prompt names what to roll, for example

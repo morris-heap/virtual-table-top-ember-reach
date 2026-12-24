@@ -1,0 +1,54 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+    - text: Emberreach
+  - navigation "Main":
+    - link "Home":
+      - /url: /
+    - link "Characters":
+      - /url: /characters
+    - link "Adventures":
+      - /url: /adventures
+    - link "Maps":
+      - /url: /maps
+    - link "Friends New messages":
+      - /url: /friends
+      - text: Friends
+      - img "New messages"
+  - button "Morgan Vale"
+  - paragraph: New Saga
+  - heading "Start a Saga" [level=1]
+  - paragraph: A series of adventures that tells one long story, in the order it is played.
+  - region "About":
+    - heading "About" [level=2]
+    - text: Emberreach Title
+    - textbox "Title"
+    - text: Summary
+    - textbox "Summary"
+    - text: Mythos
+    - combobox "Mythos":
+      - option "None"
+      - option "The first world" [selected]
+    - text: The world or universe this Saga takes place in.
+    - link "Open it":
+      - /url: /mythos/00000000-0000-4000-8000-000000000006
+    - text: Who can read it
+    - combobox "Who can read it Only you can see this Saga.":
+      - option "Private" [selected]
+      - option "Friends"
+    - text: Only you can see this Saga.
+  - region "Adventures":
+    - heading "Adventures" [level=2]
+    - button "Sort by level" [disabled]
+    - paragraph: No adventures yet. Add them in the order the story is played.
+    - list
+    - text: Add an adventure
+    - combobox "Add an adventure":
+      - option "Choose…" [selected]
+      - option "The Pocketwarden · Level 1 · built-in"
+      - option "The first adventure · Any level"
+    - button "Add" [disabled]
+  - button "Save Saga"
+  - link "Back":
+    - /url: /mythos/00000000-0000-4000-8000-000000000006
+  - status

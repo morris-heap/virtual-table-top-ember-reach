@@ -230,16 +230,17 @@ describe('parseGame', () => {
 
 describe('Games: settings (VTTER-220)', () => {
   const [setting] = gameSettingsOf()
+  const defaults = Object.fromEntries(gameSettingsOf().map(s => [s.id, s.default]))
   const other = setting.options.find(o => o.id !== setting.default)!.id
 
   it('are the GM\'s to pick, on creating and after, and every member reads them', async () => {
     const { call, ids } = await world()
-    expect((await (await call('PUT', `/games/${G1}`, GM, table)).json()).settings).toEqual({ [setting.id]: setting.default })
-    expect((await (await call('PUT', `/games/${G2}`, GM, { ...table, name: 'Other', settings: { [setting.id]: other } })).json()).settings).toEqual({ [setting.id]: other })
+    expect((await (await call('PUT', `/games/${G1}`, GM, table)).json()).settings).toEqual(defaults)
+    expect((await (await call('PUT', `/games/${G2}`, GM, { ...table, name: 'Other', settings: { [setting.id]: other } })).json()).settings).toEqual({ ...defaults, [setting.id]: other })
     await call('PUT', `/games/${G2}/members/${ids.ana}`, GM)
-    expect((await (await call('GET', `/games/${G2}`, ANA)).json()).settings).toEqual({ [setting.id]: other })
+    expect((await (await call('GET', `/games/${G2}`, ANA)).json()).settings).toEqual({ ...defaults, [setting.id]: other })
     // A save from a page that knows no settings leaves them alone.
-    expect((await (await call('PUT', `/games/${G2}`, GM, { ...table, name: 'Renamed' })).json()).settings).toEqual({ [setting.id]: other })
+    expect((await (await call('PUT', `/games/${G2}`, GM, { ...table, name: 'Renamed' })).json()).settings).toEqual({ ...defaults, [setting.id]: other })
   })
 
   it('refuses a player, a stranger and a value the GameSet does not list', async () => {
@@ -253,13 +254,13 @@ describe('Games: settings (VTTER-220)', () => {
     expect((await call('PUT', `/games/${G1}`, BEN, change)).status).toBe(409)
     expect((await call('PUT', `/games/${G1}`, GM, { ...table, settings: { [setting.id]: 'nope' } })).status).toBe(400)
     expect((await call('PUT', `/games/${G1}`, GM, { ...table, settings: { nope: other } })).status).toBe(400)
-    expect(games.games.get(`${GM}/${G1}`)!.settings).toEqual({ [setting.id]: setting.default })
+    expect(games.games.get(`${GM}/${G1}`)!.settings).toEqual(defaults)
   })
 
   it('has a solo Game on the defaults', async () => {
     const { call } = await world()
     const solo = await call('PUT', `/games/${G1}`, ANA, { ...table, solo: true, settings: { [setting.id]: other } })
-    expect((await solo.json()).settings).toEqual({ [setting.id]: setting.default })
+    expect((await solo.json()).settings).toEqual(defaults)
   })
 })
 

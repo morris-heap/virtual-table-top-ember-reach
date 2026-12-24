@@ -9,19 +9,22 @@
       - /url: /characters
     - link "Adventures":
       - /url: /adventures
+    - link "Maps":
+      - /url: /maps
     - link "Friends New messages":
       - /url: /friends
       - text: Friends
       - img "New messages"
   - button "Morgan Vale"
+  - navigation "Adventures":
+    - link "Adventures":
+      - /url: /adventures
+    - link "Sagas":
+      - /url: /sagas
+    - link "Mythos":
+      - /url: /mythos
   - paragraph: Play or write
   - heading "Adventures" [level=1]
-  - link "Maps":
-    - /url: /maps
-  - link "New Mythos":
-    - /url: /mythos/new
-  - link "New Saga":
-    - /url: /sagas/new
   - link "New adventure":
     - /url: /adventures/new
   - region "Built-in":
@@ -38,24 +41,13 @@
           - combobox "GM style Who rolls when a foe attacks. The odds are the same either way.":
             - option "Storyteller (characters dodge)" [selected]
             - option "Dice-rolling (the GM rolls)"
-          - text: Who rolls when a foe attacks. The odds are the same either way.
+          - text: Who rolls when a foe attacks. The odds are the same either way. Show DCs to players
+          - combobox "Show DCs to players Players always see how a roll came out. This also shows them the number to meet, a foe's Defense included. It counts from the next roll.":
+            - option "No" [selected]
+            - option "Yes"
+          - text: Players always see how a roll came out. This also shows them the number to meet, a foe's Defense included. It counts from the next roll.
           - button "Create"
           - button "Cancel"
-  - region "Mythos":
-    - heading "Mythos" [level=2]
-    - paragraph: "Mythos: the world your Sagas take place in."
-    - list:
-      - listitem:
-        - link "The first world":
-          - /url: /mythos/00000000-0000-4000-8000-000000000006
-        - text: 2 entries Friends Emberreach
-  - region "Sagas":
-    - heading "Sagas" [level=2]
-    - list:
-      - listitem:
-        - link "The first saga":
-          - /url: /sagas/00000000-0000-4000-8000-000000000007
-        - text: 2 adventures Friends Emberreach
   - region "Yours":
     - heading "Yours" [level=2]
     - list:

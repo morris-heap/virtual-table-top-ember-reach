@@ -1,5 +1,5 @@
 // The GM's checks (VTTER-228): call for one the scene has written, or any other, then see every total and how it came out.
-// Players are told only what to roll. What can be picked, and every game word, is the Game's GameSet's.
+// Players are told what to roll, and read how it came out unless the GM ticks Secret (VTTER-333). What can be picked, and every game word, is the Game's GameSet's.
 import { useState } from 'react'
 import type { Game, LiveChange, LiveView } from './api/types.ts'
 import { checkLine, checkSkillsOf, CHECK_KINDS, difficultyName, LIMITS, normaliseScene, rulesOf } from './engine/adventure.ts'
@@ -16,6 +16,7 @@ export default function CheckCalls({ game, view, busy, change, onRoll }: {
   const roller = rollerOf(view.gameSet)
   const rules = rulesOf(view.gameSet)
   const [left, setLeft] = useState<string[]>([])
+  const [secret, setSecret] = useState(false)
   const called = view.calls?.called
   if (!roller?.table || !called) return null
   const party = view.characters.map(c => ({ id: c.characterId, name: game.members.find(m => m.character?.id === c.characterId)?.character?.name ?? 'A character' }))
@@ -23,7 +24,11 @@ export default function CheckCalls({ game, view, busy, change, onRoll }: {
   const scene = game.adventureContent?.scenes.find(s => s.id === view.stage.sceneId)
   const written = scene ? normaliseScene(scene).checks ?? [] : []
   const act: Act = check => void change({ check })
-  const call = (c: Omit<CheckCall, 'characterIds'>) => act({ do: 'call', call: { ...c, characterIds: who } })
+  const call = (c: Omit<CheckCall, 'characterIds'>) => {
+    act({ do: 'call', call: { ...c, characterIds: who, ...(secret ? { secret: true } : {}) } })
+    // Only for the one it was ticked for.
+    setSecret(false)
+  }
   const { name } = roller.check
   // On top: what still needs the GM, and the newest. The rest are out of the way.
   const all = [...called].reverse()
@@ -46,6 +51,10 @@ export default function CheckCalls({ game, view, busy, change, onRoll }: {
                 </label>
               ))}
             </fieldset>
+            <label className="check">
+              <input type="checkbox" checked={secret} onChange={e => setSecret(e.target.checked)} />
+              <span>Secret: players see only their total, not how it came out</span>
+            </label>
             {written.length > 0 && (
               <ul className="rows" aria-label="In this scene">
                 {written.map(c => (
@@ -186,7 +195,7 @@ function Called({ check: c, view, roller, party, busy, act, onRoll }: CalledProp
         <span>
           <b>{c.label || c.what}</b><br />
           <span className="muted">
-            {c.label && `${c.what} · `}{roller.check.targetLabel} {c.dc} {c.difficulty ?? difficultyName(c.dc, rules)}{c.against && ` against ${c.against}`}
+            {c.label && `${c.what} · `}{roller.check.targetLabel} {c.dc} {c.difficulty ?? difficultyName(c.dc, rules)}{c.against && ` against ${c.against}`}{c.secret && ' · Secret'}
           </span>
         </span>
         <button type="button" className="account-btn" disabled={busy} onClick={() => act({ do: 'cancel', n: c.n })}>{waits ? 'Take back' : 'Clear'}</button>

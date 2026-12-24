@@ -1,5 +1,5 @@
 // Rolling a check at the table (VTTER-228): what the GM asked you to roll, and rolls you make by yourself. You are told what
-// to roll and what weighs on it, never how hard it is or what it is for: the API doesn't send it. The words for the counts,
+// to roll and what weighs on it, never what it is for, and how hard it is only where the Game shows that (VTTER-333). The words for the counts,
 // the tokens and what may be staked are the GameSet's.
 import { useState } from 'react'
 import type { LiveChange, LiveView } from './api/types.ts'
@@ -42,7 +42,7 @@ export function CheckRoll({ view, prompt, busy, verb = 'Roll', named = false, on
   ] : []
   return (
     <div className="check-roll">
-      <p><b>{named ? `${prompt.who}: ${what}` : `Roll ${what}`}</b></p>
+      <p><b>{named ? `${prompt.who}: ${what}` : `Roll ${what}`}</b>{prompt.target !== undefined && ` ${roller.check.targetLabel} ${prompt.target}`}</p>
       {modifier && (ups > 0 || prompt.downs > 0) && (
         <p className="muted">
           {[...(ups ? [plural(ups, modifier.up)] : []), ...(prompt.downs ? [plural(prompt.downs, modifier.down)] : [])].join(', ')}

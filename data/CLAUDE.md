@@ -57,7 +57,7 @@ Machine-readable game numbers used by the app and API (`core.json`, `character.j
   Give a type a `texture` or `symbol` the app has, or neither, and it is drawn like its material. **Never remove or rename a type id**, because
   saved maps use it: mark it `retired`. `app/src/engine/mapGolden.test.ts` holds each seed to the map it has always made.
 - **`gameSettings` in `character.json`** (VTTER-220) is what the GM picks for a whole Game, such as Emberreach's GM style: a label, help,
-  options, a default, and `shows`, the sheet's derived numbers an option adds at the table. `api/src/game-settings.ts` reads it. A
+  options, a default, and `shows`, the sheet's derived numbers an option adds at the table. `anyTime` lets it change during a fight, and `targets` lists the options that show players the number to meet (VTTER-333). `api/src/game-settings.ts` reads it. A
   `combat.json` setup choice with the same name uses the Game's value. Leave it out and a Game of that GameSet has no settings.
 - **`turns.json`** (VTTER-184) is a GameSet's turn order, which publishing folds into the version's rules: `turnOrder`, and
   for `card-hands` the deck, draw, sleeves, shared hands and hand rules, under the version file's own keys. The table
@@ -72,7 +72,7 @@ Machine-readable game numbers used by the app and API (`core.json`, `character.j
 - **`combat.json`** (VTTER-36, [ADR 0020](../docs/adr/0020-fights-on-the-live-table.md)) is how a Game's characters and an
   adventure's foes become a fight the table engine runs in the API. It covers how a sheet
   and a stat block fill a row, which live values follow which Entity values, the setup, what the GM sets by hand, when an
-  attack waits for its target's player, which actions are the GM's alone (`gmActions`), what can be used `once` an adventure, what the tracker shows, how a card is said and drawn (`labels.cards`), and the names and colours of dice that stand out (`labels.dice`, for a roll step's `look`). `shipped.mjs` puts it, with its version's rules, into
+  attack waits for its target's player, which actions are the GM's alone (`gmActions`), what can be used `once` an adventure, what the tracker shows, how a card is said and drawn (`labels.cards`), the names and colours of dice that stand out (`labels.dice`, for a roll step's `look`), and the words for how a roll came out (`labels.degrees`, for a `note` step's `degree`). `shipped.mjs` puts it, with its version's rules, into
   `data/gamesets/fights.json`, which the API imports, and the app only as a lazy chunk for the sheet's practice roll. VTTER-89 added three parts:
   `characters.attacks` (how each attack written on a sheet becomes a weapon row; the sheet's numbers win, with a warning), `correct` (values
   the GM may put right) and `practice` (the roll a player tries from the sheet). `npm run gameset -- check` checks it. **`aims`** (VTTER-240) says how

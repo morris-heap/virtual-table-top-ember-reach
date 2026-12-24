@@ -1,0 +1,27 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+    - text: Emberreach
+  - navigation "Main":
+    - link "Home":
+      - /url: /
+    - link "Characters":
+      - /url: /characters
+    - link "Adventures":
+      - /url: /adventures
+    - link "Maps":
+      - /url: /maps
+    - link "Friends":
+      - /url: /friends
+  - button "Robin Hart"
+  - navigation "Adventures":
+    - link "Adventures":
+      - /url: /adventures
+    - link "Sagas":
+      - /url: /sagas
+    - link "Mythos":
+      - /url: /mythos
+  - heading "Your Sagas" [level=1]
+  - link "New Saga":
+    - /url: /sagas/new
+  - paragraph: No Sagas yet. A Saga strings adventures into one long story, in the order they are played.

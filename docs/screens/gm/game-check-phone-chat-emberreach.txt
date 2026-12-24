@@ -3,12 +3,13 @@
     - /url: /
   - heading "A check at the table (Emberreach)" [level=1]
   - link "Game settings":
-    - /url: /games/00000000-0000-4000-8000-000000000015/settings
+    - /url: /games/00000000-0000-4000-8000-000000000022/settings
   - button
   - region "Stage":
     - combobox "On the stage":
       - option "Nothing"
       - 'option "Map: The first map" [selected]'
+      - 'option "Map: Foes on every side"'
     - figure "The first map":
       - img "Hex map, 30 by 30"
       - group "Zoom":
@@ -34,16 +35,18 @@
             - paragraph: The adventure started
             - time: Jan 15, 6:00 PM
           - listitem:
-            - paragraph: "Session 1 started. The GM draws: 1 blue. Bram Ashguard drew 3 white"
+            - paragraph: "Session 1 started. The GM draws: 1 white. Bram Ashguard drew 2 white, 1 red"
             - time: Jan 15, 6:00 PM
           - listitem:
+            - paragraph: Triumph!
+            - paragraph: Strong success plus something extra. +1 Heat.
             - paragraph: Bram Ashguard Notice (Wits + Notice)
+            - paragraph: "Total 19 against DC 12 (only you see this number): Notice what is wrong"
             - paragraph:
-              - 'img "d20: 18"'
+              - 'img "d20: 20, natural"'
               - text: −
-              - 'img "d4: 1"'
-              - text: Peril + 1 Wits + 1 Notice = 19
-            - paragraph: "Strong success against 12: Notice what is wrong Only you see this line"
+              - 'img "d4: 3"'
+              - text: Peril + 1 Wits + 1 Notice
             - time: Jan 15, 6:00 PM
           - listitem:
             - paragraph: "Bram Ashguard: Stoke 1"

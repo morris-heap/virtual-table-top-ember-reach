@@ -10,6 +10,7 @@ import {
   passCard, playable, playCard, playCombo, useJoker as playJoker,
 } from '../engine/gameset/cards.ts'
 import type { Answer, BattleState, Entity, LogEntry, Outcome, Question, Rng } from '../engine/gameset/types.ts'
+import { noteText } from '../engine/gameset/rollCards.ts'
 import Shell from '../Shell.tsx'
 import { CHIPS, emberreach as engine, gameNumber, NAMES, newFight, PREGENS, SIDES, space, type Setup } from './emberreach.ts'
 
@@ -379,7 +380,7 @@ function describe(entry: LogEntry): string | null {
     case 'roll': return `${name(entry.entity)} rolls ${entry.dice.join(', ')}${entry.against !== undefined ? `: ${entry.total} against ${entry.against}` : ''}`
     case 'change': return typeof entry.to === 'object' ? null : `${name(entry.entity)}: ${words(entry.property)} ${String(entry.to)}`
     case 'condition': return `${name(entry.entity)} ${entry.applied ? 'is' : 'is no longer'} ${words(entry.name)}`
-    case 'note': return entry.text
+    case 'note': return entry.text ? noteText(entry.text, name) : null
     case 'action': return `${name(entry.entity)}: ${words(entry.action)}${entry.target ? ` → ${name(entry.target)}` : ''}`
     case 'removed': return `${name(entry.entity)} is out of the fight`
     case 'returned': return `${name(entry.entity)} is back in the fight`
