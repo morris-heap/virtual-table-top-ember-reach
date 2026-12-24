@@ -11,6 +11,7 @@ import { ALLOWED_SIZES, MAP_LIMITS, MIN_SIDE, newMap, SIZES, sizeDef, type Built
 import GameSetTag from '../GameSetTag.tsx'
 import Link from '../Link.tsx'
 import { navigate } from '../nav.ts'
+import { pathFor } from '../router.ts'
 import Shell, { LoadState } from '../Shell.tsx'
 import { useLoad } from '../useLoad.ts'
 import MapThumb from './MapThumb.tsx'
@@ -194,13 +195,13 @@ function MapCard({ map: m, deleting, onDelete }: { map: MapSummary; deleting: bo
   )
 }
 
-export default function Maps({ auth, startNew = false }: { auth: Auth; startNew?: boolean }) {
+export default function Maps({ auth, startNew = false, mythosId }: { auth: Auth; startNew?: boolean; mythosId?: string }) {
   const maps = useLoad(mapsApi.listWithUses)
   const mythoi = useLoad(mythosApi.list)
   const [deleting, setDeleting] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
-  // The Mythos the new map starts in, from "New map here". Each press starts the form afresh.
-  const [here, setHere] = useState<{ mythos: MythosSummary | null; n: number }>({ mythos: null, n: 0 })
+  // Each press of "New map here" starts the form afresh.
+  const [presses, setPresses] = useState(0)
 
   async function remove(id: string, name: string) {
     if (!window.confirm(`Delete “${name}”? This can't be undone.`)) return
@@ -217,8 +218,8 @@ export default function Maps({ auth, startNew = false }: { auth: Auth; startNew?
   }
 
   function newMapIn(mythos: MythosSummary | null) {
-    setHere(h => ({ mythos, n: h.n + 1 }))
-    navigate('/maps/new')
+    setPresses(n => n + 1)
+    navigate(pathFor({ name: 'newMap', mythosId: mythos?.id }))
     window.scrollTo({ top: 0 })
   }
 
@@ -239,8 +240,9 @@ export default function Maps({ auth, startNew = false }: { auth: Auth; startNew?
       {startNew && (
         <section className="panel" aria-labelledby="new-map-title">
           <h2 id="new-map-title">New map</h2>
-          {list
-            ? <NewMapForm key={here.n} autoFocus atLimit={atLimit} limit={list.limit} mythos={here.mythos} />
+          {/* One started in a Mythos waits for it, since it sets the map's game. */}
+          {list && !(mythosId && mythoi.state.status === 'loading')
+            ? <NewMapForm key={`${mythosId ?? ''}-${presses}`} autoFocus atLimit={atLimit} limit={list.limit} mythos={known.find(m => m.id === mythosId)} />
             : <p className="muted">Loading…</p>}
         </section>
       )}

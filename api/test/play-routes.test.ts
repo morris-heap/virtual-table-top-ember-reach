@@ -209,9 +209,9 @@ describe('the end, and the next adventure', () => {
     const w = world({ status: 'finished' })
     const now = { source: 'builtin' as const, id: BUILT_IN.id }
     library(w, { sagas: [
-      { id: 's1', visibility: 'private', mythosId: null, title: 'The Drift', gameSet: 'emberreach', adventures: [now, { source: 'own', id: ANA_CHARACTER }, { source: 'own', id: OWN }] },
-      { id: 's2', visibility: 'private', mythosId: null, title: 'Already over', gameSet: 'emberreach', adventures: [{ source: 'own', id: OWN }, now] },
-      { id: 's3', visibility: 'private', mythosId: null, title: 'Another game', gameSet: 'fissionbreak', adventures: [now, { source: 'own', id: OWN }] },
+      { id: 's1', visibility: 'private', mythosId: null, summary: '', updatedAt: 'u', title: 'The Drift', gameSet: 'emberreach', adventures: [now, { source: 'own', id: ANA_CHARACTER }, { source: 'own', id: OWN }] },
+      { id: 's2', visibility: 'private', mythosId: null, summary: '', updatedAt: 'u', title: 'Already over', gameSet: 'emberreach', adventures: [{ source: 'own', id: OWN }, now] },
+      { id: 's3', visibility: 'private', mythosId: null, summary: '', updatedAt: 'u', title: 'Another game', gameSet: 'fissionbreak', adventures: [now, { source: 'own', id: OWN }] },
     ] })
     const r = await w.call('GET', `/games/${G1}/live/next`, GM)
     expect(r.body).toEqual({ sagas: [{ saga: 'The Drift', adventure: { source: 'own', id: OWN }, title: 'The long way down' }] })

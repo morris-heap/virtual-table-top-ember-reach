@@ -49,8 +49,8 @@ export interface SagaSummary {
   updatedAt: string
 }
 
-/** A Saga with its adventure references: to find what comes next in a Game (VTTER-230), and for the Mythos page (VTTER-341). */
-export type SagaOrder = Pick<SagaRecord, 'id' | 'title' | 'gameSet' | 'visibility' | 'adventures' | 'mythosId'>
+/** A Saga with its adventure references: to find what comes next in a Game (VTTER-230), and for the Mythos (VTTER-341) and Sagas (VTTER-319) pages. */
+export type SagaOrder = Pick<SagaRecord, 'id' | 'title' | 'summary' | 'gameSet' | 'visibility' | 'adventures' | 'mythosId' | 'updatedAt'>
 
 /** The adventures after this one in each Saga that has it, in the author's order. */
 export const afterInSagas = (sagas: Pick<SagaOrder, 'title' | 'gameSet' | 'adventures'>[], now: AdventureRef, gameSet: string) => sagas
@@ -124,11 +124,11 @@ export function sagaSummary(r: Pick<SagaRecord, 'id' | 'title' | 'summary' | 'ga
 const info = (a: EntryInfo): EntryInfo => ({ title: a.title, summary: a.summary, levelMin: a.levelMin, levelMax: a.levelMax })
 
 /**
- * The author's Saga, each adventure resolved to its title and level. `own` holds the author's adventures by id,
+ * A Saga's adventures for its author, each resolved to its title and level. `own` holds the author's adventures by id,
  * read in one batch; an id not in it was deleted, and the row says so instead of breaking the Saga.
  */
-export function sagaView(r: SagaRecord, own: Map<string, OwnAdventure>, mythos: Map<string, MythosRef> = new Map()) {
-  const adventures: SagaEntry[] = r.adventures.map(ref => {
+function authorEntries(adventures: AdventureRef[], own: Map<string, OwnAdventure>): SagaEntry[] {
+  return adventures.map(ref => {
     if (ref.source === 'builtin') {
       const b = findBuiltIn(ref.id)
       return b ? { source: ref.source, id: ref.id, ...info(builtInSummary(b)) } : { source: ref.source, id: ref.id, missing: true }
@@ -136,6 +136,18 @@ export function sagaView(r: SagaRecord, own: Map<string, OwnAdventure>, mythos: 
     const a = own.get(ref.id)
     return a ? { source: ref.source, id: ref.id, ...info(a), visibility: a.visibility } : { source: ref.source, id: ref.id, missing: true }
   })
+}
+
+/**
+ * One Saga on its author's Sagas page (VTTER-319), with the id of the Mythos it names even when that one was deleted.
+ * For the author alone: a friend's list never says which Mythos a Saga is in.
+ */
+export const sagaOnShelf = (r: SagaOrder, own: Map<string, OwnAdventure>) =>
+  ({ ...sagaSummary(r), adventures: authorEntries(r.adventures, own), mythosId: r.mythosId })
+
+/** The author's Saga, with its adventures and its world named. */
+export function sagaView(r: SagaRecord, own: Map<string, OwnAdventure>, mythos: Map<string, MythosRef> = new Map()) {
+  const adventures = authorEntries(r.adventures, own)
   // A Mythos deleted after it was picked stays named, so the app can say the world is gone and the Saga still saves.
   const mythosId = r.mythosId ?? null
   const m = mythosId ? mythos.get(mythosId) : undefined

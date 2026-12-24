@@ -194,6 +194,16 @@ for (const [index, set] of gameSets().entries()) {
     gameSet: set.id, title: 'The first saga', summary: 'Adventures in order.', visibility: 'friends', mythosId: out.mythos ?? null,
     adventures: [...(source ? [{ source: 'builtin', id: source.id }] : []), ...(out.adventure ? [{ source: 'own', id: out.adventure }] : [])],
   }))
+  // One Saga in no Mythos, and one whose Mythos and one of its adventures were deleted (VTTER-319).
+  await make(out, 'looseSaga', id => send('gm', 'PUT', `/sagas/${id}`, { gameSet: set.id, title: 'Odd jobs', summary: '', visibility: 'private', adventures: [] }))
+  await make(out, 'lostSaga', async id => {
+    const gone = uuid()
+    await send('gm', 'PUT', `/mythos/${gone}`, { gameSet: set.id, title: 'A deleted world', summary: '', visibility: 'private', entries: [] })
+    await send('gm', 'PUT', `/adventures/${gone}`, { ...story, title: 'A deleted adventure', scenes: [], enemies: [], npcs: [] })
+    await send('gm', 'PUT', `/sagas/${id}`, { gameSet: set.id, title: 'What was left', summary: 'Its Mythos is gone.', visibility: 'private', mythosId: gone, adventures: [{ source: 'own', id: gone }] })
+    await send('gm', 'DELETE', `/mythos/${gone}`)
+    await send('gm', 'DELETE', `/adventures/${gone}`)
+  })
   if (!out.adventure) continue
 
   // Two Games of it: one as it starts, and one in play, with a scene on the stage and a fight where the GameSet has them.

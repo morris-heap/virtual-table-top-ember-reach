@@ -16,16 +16,20 @@ export type Route =
   | { name: 'adventure'; id: string }
   /** A Saga you wrote, or `new` for a blank one (VTTER-236), started in one of your Mythoi with `mythosId` (VTTER-341). */
   | { name: 'saga'; id: string; mythosId?: string }
+  /** All your Sagas, by Mythos (VTTER-319). */
+  | { name: 'sagas' }
   /** Your Mythoi, and the ones friends shared (VTTER-341). */
   | { name: 'mythosList' }
-  /** A Mythos you wrote, or `new` for a blank one (VTTER-239). */
+  /** A Mythos you wrote with its Sagas, entries and maps (VTTER-319), or `new` to start one (VTTER-239). */
   | { name: 'mythos'; id: string }
+  /** The editor of a Mythos you wrote. */
+  | { name: 'mythosEdit'; id: string }
   /** A built-in adventure, read-only. */
   | { name: 'builtIn'; slug: string }
   /** Your maps (VTTER-74). */
   | { name: 'maps' }
-  /** Your maps, opened to make a new one (VTTER-144). */
-  | { name: 'newMap' }
+  /** Your maps, opened to make a new one (VTTER-144), in one of your Mythoi with `mythosId` (VTTER-319). */
+  | { name: 'newMap'; mythosId?: string }
   /** One of your maps, in the editor. */
   | { name: 'map'; id: string }
   /** Public Games anyone can browse and join (VTTER-76). */
@@ -87,7 +91,12 @@ export function parseRoute(pathname: string): Route {
   if (first === 'mythos' && parts.length === 4 && UUID.test(second) && third === 'sagas' && parts[3] === 'new') {
     return { name: 'saga', id: 'new', mythosId: second.toLowerCase() }
   }
+  if (first === 'mythos' && parts.length === 4 && UUID.test(second) && third === 'maps' && parts[3] === 'new') {
+    return { name: 'newMap', mythosId: second.toLowerCase() }
+  }
+  if (first === 'mythos' && parts.length === 3 && UUID.test(second) && third === 'edit') return { name: 'mythosEdit', id: second.toLowerCase() }
   if (first === 'mythos' && parts.length === 2 && (second === 'new' || UUID.test(second))) return { name: 'mythos', id: second.toLowerCase() }
+  if (parts.length === 1 && first === 'sagas') return { name: 'sagas' }
   if (first === 'sagas' && parts.length === 2 && (second === 'new' || UUID.test(second))) return { name: 'saga', id: second.toLowerCase() }
   if (first === 'adventures') {
     if (parts.length === 1) return { name: 'adventures' }
@@ -107,11 +116,13 @@ export function pathFor(route: Exclude<Route, { name: 'notFound' }>): string {
     case 'adventures': return '/adventures'
     case 'adventure': return `/adventures/${route.id}`
     case 'saga': return route.id === 'new' && route.mythosId ? `/mythos/${route.mythosId}/sagas/new` : `/sagas/${route.id}`
+    case 'sagas': return '/sagas'
     case 'mythosList': return '/mythos'
     case 'mythos': return `/mythos/${route.id}`
+    case 'mythosEdit': return `/mythos/${route.id}/edit`
     case 'builtIn': return `/adventures/built-in/${route.slug}`
     case 'maps': return '/maps'
-    case 'newMap': return '/maps/new'
+    case 'newMap': return route.mythosId ? `/mythos/${route.mythosId}/maps/new` : '/maps/new'
     case 'map': return `/maps/${route.id}`
     case 'games': return '/games'
     case 'game': return `/games/${route.id}`

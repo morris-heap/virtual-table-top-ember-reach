@@ -121,12 +121,12 @@ describe('SagaForm', () => {
 })
 
 describe('a new Saga started in a Mythos (VTTER-341)', () => {
-  it("is in that Mythos and that one's game, and goes back to the Mythos tab", async () => {
+  it("is in that Mythos and that one's game, and goes back to that Mythos", async () => {
     save.mockResolvedValue({})
     const mech = '33333333-3333-4333-8333-333333333333'
     render(<SagaEditor auth={{ state: { status: 'signedIn', user: { name: 'Ana' } } } as never} id="new" mythosId={mech} />)
     fireEvent.change(await screen.findByLabelText('Title'), { target: { value: 'Iron Rain' } })
-    expect(screen.getByRole('link', { name: 'Back' })).toHaveAttribute('href', '/mythos')
+    expect(screen.getByRole('link', { name: 'Back' })).toHaveAttribute('href', `/mythos/${mech}`)
     fireEvent.click(screen.getByRole('button', { name: 'Save Saga' }))
     await waitFor(() => expect(save).toHaveBeenCalled())
     expect(save.mock.calls[0][1]).toMatchObject({ title: 'Iron Rain', gameSet: 'fissionbreak', mythosId: mech })

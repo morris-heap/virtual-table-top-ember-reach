@@ -25,7 +25,7 @@ export const mythosCounts = (m: MythosShelf & { mapCount?: number }) => [
 ].join(' · ')
 
 /** The levels a Saga covers from first to last, leaving out adventures for any level. */
-export function sagaLevels(s: ShelfSaga, gameSet: string): string {
+export function sagaLevels(s: Pick<ShelfSaga, 'levels'>, gameSet: string): string {
   if (s.levels.length === 0) return 'No adventures yet'
   const real = s.levels.filter(l => !isAnyLevel(l, gameSet))
   if (real.length === 0) return 'Any level'

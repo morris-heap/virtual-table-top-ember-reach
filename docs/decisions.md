@@ -87,6 +87,7 @@ Emberreach rules above apply to Emberreach only.
 
 | Date | Decision (ticket), linked to its entry | Locked rule in one line |
 |---|---|---|
+| 12-24 | [The Sagas tab, and a Mythos as a page (VTTER-319)](decisions/2026-12-24-sagas-tab.md) | Every Saga is listed once, under its Mythos, in none, or under one that was deleted. A Mythos opens as a page of its Sagas, entries and maps; its author alone sees it. |
 | 12-24 | [Home leads with the Game being played (VTTER-320, VTTER-317)](decisions/2026-12-24-home.md) | A running Game is one tap away at the top. Someone with nothing gets every way in. A built-in adventure's `poster` is public; each part of Home fails alone. |
 | 12-24 | [The Mythos tab lists each Mythos with its Sagas (VTTER-341)](decisions/2026-12-24-mythos-tab.md) | Links are still stored only on the Saga and the map. A friend sees only the Sagas and adventures that friend shared, and no sign of the rest. |
 | 12-24 | [Maps have their own tab, by Mythos (VTTER-340)](decisions/2026-12-24-maps-tab.md) | The menu is Home, Characters, Adventures, Maps, Friends, with the Rulebook after Maps once built. A map may name one of its author's Mythoi; players are never sent it. |

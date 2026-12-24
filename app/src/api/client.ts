@@ -7,7 +7,7 @@ import { ApiError, request } from './request.ts'
 import type { MapDoc, MapList, StageDoc } from '../engine/mapModel.ts'
 import type {
   Adventure, AdventureDraft, AdventureRef, AdventureSummary, TableStep, BuiltInAdventure, BuiltInSummary, ChatMessage, ChatPage, EndResult, FriendLists, Game, GameDraft, GameSummary, HomeGame, LiveChange, LiveView, LogEntry, LogPage,
-  FriendMythos, FriendMythosShelf, FriendSaga, LooseEnds, Mythos, MythosDraft, MythosSummary, OwnMythosShelf, Person, Profile, PublicGamePage, Saga, SagaDraft, SagaSummary, TablePortraits, TableSheet,
+  FriendMythos, FriendMythosShelf, FriendSaga, LooseEnds, Mythos, MythosDraft, MythosSummary, OwnMythosShelf, Person, Profile, PublicGamePage, Saga, SagaDraft, SagaShelf, SagaSummary, TablePortraits, TableSheet,
 } from './types.ts'
 
 export { ApiError }
@@ -44,7 +44,8 @@ export const adventuresApi = {
 
 /** Sagas (VTTER-236): your ordered series of adventures. A Saga comes back with each adventure's title and level. */
 export const sagasApi = {
-  list: async () => (await call<{ sagas: SagaSummary[] }>('GET', '/sagas')).sagas,
+  /** All of them with their adventures, and your Mythoi, in one request (VTTER-319). */
+  shelf: () => call<SagaShelf>('GET', '/sagas?shelf=1'),
   get: (id: string) => call<Saga>('GET', `/sagas/${id}`),
   save: (id: string, draft: SagaDraft) => call<Saga>('PUT', `/sagas/${id}`, draft),
   remove: (id: string) => call<void>('DELETE', `/sagas/${id}`),

@@ -102,7 +102,7 @@ describe('Home with something on it', () => {
     expect(to('New Mythos')).toBe('/mythos/new')
     expect(to('New Saga in The Shelf')).toBe('/mythos/m4/sagas/new')
     expect([to('Cold Islands'), to('The Mutiny'), to('A First Night')]).toEqual(['/sagas/s', '/adventures/a1', '/adventures/built-in/first'])
-    expect(to('1 Saga in no Mythos')).toBe('/adventures')
+    expect(to('1 Saga in no Mythos')).toBe('/sagas')
     expect(to('4 adventures in no Saga')).toBe('/adventures')
   })
 

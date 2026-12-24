@@ -183,7 +183,7 @@ export function MythosForm({ initial, savedId, canShare }: { initial: MythosDraf
 
       <div className="form-actions">
         <button type="submit" className="account-btn primary" disabled={busy}>{busy ? 'Saving…' : 'Save Mythos'}</button>
-        <Link to="/mythos" className="account-btn">Back</Link>
+        <Link to={savedId ? { name: 'mythos', id: savedId } : { name: 'mythosList' }} className="account-btn">Back</Link>
         {savedId && <button type="button" className="account-btn danger" disabled={busy} onClick={() => void onDelete()}>Delete</button>}
         <span role="status" className="muted">{status.status === 'saved' && 'Saved'}</span>
       </div>
