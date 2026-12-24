@@ -1,20 +1,24 @@
 // Making a map (VTTER-74): blank or generated, the seed, and the 3-map limit.
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import mapData from '../../../data/map.json'
 
 const save = vi.fn()
 const copyBuiltIn = vi.fn()
+const listWithUses = vi.fn()
+const mythoi = vi.fn()
 vi.mock('../api/client.ts', () => ({
   ApiError: class extends Error {},
-  mapsApi: { save: (...a: unknown[]) => save(...a), copyBuiltIn: (...a: unknown[]) => copyBuiltIn(...a), list: vi.fn(), get: vi.fn(), remove: vi.fn() },
+  mapsApi: { save: (...a: unknown[]) => save(...a), copyBuiltIn: (...a: unknown[]) => copyBuiltIn(...a), listWithUses: () => listWithUses(), get: () => new Promise(() => {}), remove: vi.fn() },
+  mythosApi: { list: () => mythoi() },
+  friendsApi: { list: () => new Promise(() => {}) },
 }))
-vi.mock('../nav.ts', () => ({ navigate: vi.fn() }))
+vi.mock('../nav.ts', () => ({ navigate: vi.fn(), useRoute: () => ({ name: 'maps' }) }))
 
-const { BuiltInMaps, NewMapForm } = await import('./Maps.tsx')
+const { default: Maps, BuiltInMaps, NewMapForm } = await import('./Maps.tsx')
 const { navigate } = await import('../nav.ts')
 
-beforeEach(() => { save.mockReset(); copyBuiltIn.mockReset(); vi.mocked(navigate).mockReset() })
+beforeEach(() => { save.mockReset(); copyBuiltIn.mockReset(); mythoi.mockReset().mockResolvedValue([]); vi.mocked(navigate).mockReset() })
 afterEach(cleanup)
 
 describe('a new map', () => {
@@ -106,5 +110,51 @@ describe('the built-in maps (VTTER-225)', () => {
     render(<BuiltInMaps maps={maps} atLimit limit={3} />)
     expect(copyButton()).toBeDisabled()
     expect(screen.getByText(/no room for a copy/)).toBeInTheDocument()
+  })
+})
+
+describe('the Maps page (VTTER-340)', () => {
+  const auth = { state: { status: 'signedIn', user: { name: 'Robin' } }, signIn: vi.fn(), signOut: vi.fn() } as never
+  const map = (id: string, name: string, more = {}) => ({ id, name, size: 'small', width: 30, height: 30, updatedAt: 'u', gameSet: 'emberreach', mythosId: null, usedIn: [], ...more })
+  const shelf = { id: 'm1', title: 'The Shelf', summary: '', gameSet: 'emberreach', visibility: 'private', entryCount: 0, updatedAt: 'u' }
+
+  it('groups the maps by Mythos and says where each is used', async () => {
+    mythoi.mockResolvedValue([shelf])
+    listWithUses.mockResolvedValue({ limit: 3, maps: [
+      map('a', 'Docks', { mythosId: 'm1', usedIn: [{ id: 'x', title: 'What the Goose Knew' }] }),
+      map('b', 'Teapot deck'),
+      map('c', 'Lost world', { mythosId: 'gone' }),
+    ] })
+    render(<Maps auth={auth} />)
+    const inShelf = await screen.findByRole('region', { name: 'The Shelf' })
+    expect(within(inShelf).getByRole('link', { name: 'Docks' })).toHaveAttribute('href', '/maps/a')
+    expect(inShelf).toHaveTextContent('What the Goose Knew')
+    const rest = screen.getByRole('region', { name: 'Not in a Mythos' })
+    expect(within(rest).getAllByRole('listitem')).toHaveLength(2)
+    expect(rest).toHaveTextContent('Not in an adventure yet')
+    expect(screen.getByRole('link', { name: 'Maps' })).toHaveAttribute('aria-current', 'page')
+  })
+
+  it('starts a new map in the Mythos it was asked for in, and saves it there', async () => {
+    mythoi.mockResolvedValue([shelf])
+    save.mockResolvedValue({})
+    listWithUses.mockResolvedValue({ limit: 3, maps: [map('a', 'Docks', { mythosId: 'm1' })] })
+    const { rerender } = render(<Maps auth={auth} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'New map in The Shelf' }))
+    expect(navigate).toHaveBeenCalledWith('/maps/new')
+    rerender(<Maps auth={auth} startNew />)
+    expect(await screen.findByRole('option', { name: 'The Shelf' })).toBeInTheDocument()
+    expect(screen.getByLabelText(/^Mythos/)).toHaveValue('m1')
+    fireEvent.click(screen.getByRole('button', { name: 'Make the map' }))
+    await vi.waitFor(() => expect(save).toHaveBeenCalled())
+    expect(save.mock.calls[0][1]).toMatchObject({ mythosId: 'm1' })
+  })
+
+  it('still shows the maps when the Mythoi fail to load', async () => {
+    mythoi.mockRejectedValue(new Error('No luck.'))
+    listWithUses.mockResolvedValue({ limit: 3, maps: [map('a', 'Docks', { mythosId: 'm1' })] })
+    render(<Maps auth={auth} />)
+    expect(await screen.findByRole('link', { name: 'Docks' })).toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent('No luck.')
   })
 })

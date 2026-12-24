@@ -34,6 +34,7 @@ type Kind = 'space' /* a Surface */ | 'enclosure' | 'route' | 'portal' | 'static
 interface MapDoc {
   schemaVersion: 2
   gameSet: string         // the GameSet the map is made for ("emberreach"). Never changes
+  mythosId?: string|null  // the author's Mythos it belongs to (VTTER-340). Never sent to a player
   id: string              // UUID, bare (the table key adds the map# prefix)
   name: string
   size: 'small' | 'medium' | 'large'   // from data/map.json

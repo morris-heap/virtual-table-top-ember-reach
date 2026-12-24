@@ -21,6 +21,7 @@ import { useLoad } from '../useLoad.ts'
 import { useMedia } from '../useMedia.ts'
 import LayerTree from './LayerTree.tsx'
 import MapCanvas, { type Tool } from './MapCanvas.tsx'
+import MythosField from './MythosField.tsx'
 import PropertyPanel, { SizeSelect, VariantSelect } from './PropertyPanel.tsx'
 
 const KIND_ICON: Record<Kind, string> = { space: '⬢', enclosure: '▢', route: '〰', portal: '⌂', static: '♣', entity: '●' }
@@ -262,6 +263,7 @@ export function Editor({ initial, onSave }: { initial: MapDoc; onSave(map: Omit<
           <span>Name</span>
           <input value={doc.name} maxLength={MAP_LIMITS.nameMax} onChange={e => change({ ...doc, name: e.target.value }, false)} />
         </label>
+        <MythosField gameSet={doc.gameSet} value={doc.mythosId ?? null} onPick={mythosId => change({ ...doc, mythosId }, false)} />
         <p className="muted">Game: {gameSetOf(doc.gameSet).label}. A map keeps the game it was made for.</p>
         <p className="muted">{sizeDef(doc.size)?.label} · {doc.width}×{doc.height} hexes. {gameSetOf(doc.gameSet).scale?.replace('{cost}', String(difficultCost(gameSetOf(doc.gameSet))))}</p>
         <p className="muted">Select an object in the layers, or tap the map with Select, to edit it.</p>

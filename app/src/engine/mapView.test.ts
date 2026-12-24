@@ -149,3 +149,13 @@ describe('keeping hexes in sight (VTTER-311)', () => {
     expect(keepIn(v, [{ x: 0, y: 100 }, { x: 500, y: 100 }], 200, 200).x).toBe(-400)
   })
 })
+
+describe('a still picture of a map (VTTER-340)', () => {
+  it('shows all of a Large map in a small card, where the editor would pan', () => {
+    const g = { width: 100, height: 100 }
+    const still = fitView(g, 170, 128, true)
+    expect(still.y).toBeGreaterThanOrEqual(0)
+    expect(still.x).toBeGreaterThanOrEqual(0)
+    expect(fitView(g, 170, 128).y).toBeLessThan(0)
+  })
+})

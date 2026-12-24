@@ -3,7 +3,7 @@ import emberreach from '../../data/gamesets/emberreach/map.json'
 import { registerGameSet } from '../src/gameset.ts'
 import mapData from '../../data/map.json'
 import { handle, MapLimitReached, type MapStore } from '../src/handler.ts'
-import { MAPS_PER_USER, migrateMap, parseMap, playerViewOfMap, type MapDraft, type MapRecord } from '../src/map.ts'
+import { MAPS_PER_USER, migrateMap, parseMap, playerViewOfMap, type MapDraft, type MapRecord, type MapUse } from '../src/map.ts'
 import { ValidationError } from '../src/sheet.ts'
 import { MemoryPortraits } from './portraits-helper.ts'
 
@@ -47,7 +47,7 @@ class MemoryMaps implements MapStore {
   private key = (o: string, id: string) => `${o}/${id}`
   async list(ownerId: string) {
     return [...this.rows.values()].filter(r => r.ownerId === ownerId)
-      .map(({ id, name, size, width, height, updatedAt, gameSet }) => ({ id, name, size, width, height, updatedAt, gameSet }))
+      .map(({ id, name, size, width, height, updatedAt, gameSet, mythosId }) => ({ id, name, size, width, height, updatedAt, gameSet, mythosId: mythosId ?? null }))
   }
   async get(ownerId: string, id: string) {
     const r = this.rows.get(this.key(ownerId, id))
@@ -59,7 +59,7 @@ class MemoryMaps implements MapStore {
     const old = this.rows.get(this.key(ownerId, id))
     if (!old && (await this.list(ownerId)).length >= MAPS_PER_USER) throw new MapLimitReached()
     const now = new Date().toISOString()
-    this.rows.set(this.key(ownerId, id), { ...draft, id, ownerId, createdAt: old?.createdAt ?? now, updatedAt: now })
+    this.rows.set(this.key(ownerId, id), { mythosId: old?.mythosId ?? null, ...draft, id, ownerId, createdAt: old?.createdAt ?? now, updatedAt: now })
     return (await this.get(ownerId, id))!
   }
   async delete(ownerId: string, id: string) {
@@ -67,19 +67,23 @@ class MemoryMaps implements MapStore {
   }
 }
 
+/** Two Mythoi of A's: one for each game. */
+const MYTHOI = [{ id: uuid(901), title: 'The Shelf', gameSet: 'emberreach' }, { id: uuid(902), title: 'The Belt', gameSet: 'fissionbreak' }]
+
 const verifyToken = async (token: string) => (token.startsWith('token-') ? token.slice('token-'.length) : null)
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Reply = Omit<Response, 'json'> & { json(): Promise<any> }
 
-function world() {
+function world(uses = new Map<string, MapUse[]>()) {
   const maps = new MemoryMaps()
+  const mythos = { refs: async (o: string, ids: string[]) => new Map(o === A ? MYTHOI.filter(m => ids.includes(m.id)).map(m => [m.id, m]) : []) } as never
   const call = (method: string, path: string, opts: { owner?: string; body?: unknown; raw?: string } = {}): Promise<Reply> => {
     const headers: Record<string, string> = { Origin: ORIGIN }
     if (opts.owner) headers.Authorization = `Bearer token-${opts.owner}`
     const body = opts.raw ?? (opts.body === undefined ? undefined : JSON.stringify(opts.body))
     if (body !== undefined) headers['Content-Type'] = 'application/json'
     return handle(new Request(`https://api.test${path}`, { method, headers, body }), {
-      store: {} as never, profiles: {} as never, adventures: { usingMap: async () => [] } as never, maps, games: {} as never, friends: {} as never,
+      store: {} as never, profiles: {} as never, adventures: { mapUses: async () => uses } as never, maps, mythos, games: {} as never, friends: {} as never,
       chat: {} as never, presence: {} as never, portraits: new MemoryPortraits(), allowedOrigins: [ORIGIN], verifyToken,
     }) as unknown as Promise<Reply>
   }
@@ -162,6 +166,49 @@ describe('/maps', () => {
     expect((await call('PUT', `/maps/${MAP}`, { owner: A, body: big })).status).toBe(400)
     big.objects[0] = { ...big.objects[0], name: 'x'.repeat(500 * 1024) }
     expect((await call('PUT', `/maps/${MAP}`, { owner: A, body: big })).status).toBe(413)
+  })
+})
+
+describe('the Mythos a map belongs to (VTTER-340)', () => {
+  const [mine, otherGame] = MYTHOI.map(m => m.id)
+
+  it('is saved, listed, kept by a save that leaves it out, and cleared by null', async () => {
+    const { call } = world()
+    expect((await (await call('PUT', `/maps/${MAP}`, { owner: A, body: { ...forge(), mythosId: mine } })).json()).mythosId).toBe(mine)
+    expect((await (await call('PUT', `/maps/${MAP}`, { owner: A, body: forge() })).json()).mythosId).toBe(mine)
+    expect((await (await call('GET', '/maps', { owner: A })).json()).maps[0].mythosId).toBe(mine)
+    expect((await (await call('PUT', `/maps/${MAP}`, { owner: A, body: { ...forge(), mythosId: null } })).json()).mythosId).toBeNull()
+  })
+
+  it("must be the author's own and for the map's game, checked only when it changes", async () => {
+    const { call, maps } = world()
+    const save = (owner: string, mythosId: unknown) => call('PUT', `/maps/${MAP}`, { owner, body: { ...forge(), mythosId } })
+    expect((await save(B, mine)).status).toBe(400)
+    expect((await save(A, 'the-shelf')).status).toBe(400)
+    expect((await (await save(A, otherGame)).json()).error).toMatch(/different game than this map/)
+    // One deleted since it was picked never stops a save.
+    await maps.save(A, MAP, { ...parseMap(forge()), mythosId: uuid(903) })
+    expect((await save(A, uuid(903))).status).toBe(200)
+  })
+
+  it('never reaches a player', () => {
+    expect(playerViewOfMap(parseMap({ ...forge(), mythosId: mine }))).not.toHaveProperty('mythosId')
+  })
+})
+
+describe('where a map is used (VTTER-340)', () => {
+  it('is listed only when asked for, and stops a delete', async () => {
+    const { call } = world(new Map([[MAP, [{ id: uuid(7), title: 'What the Goose Knew' }]]]))
+    await call('PUT', `/maps/${MAP}`, { owner: A, body: forge() })
+    await call('PUT', `/maps/${uuid(2)}`, { owner: A, body: forge() })
+    const list = async (q: string) => (await (await call('GET', `/maps${q}`, { owner: A })).json()).maps as { id: string; usedIn?: MapUse[] }[]
+    expect((await list('')).every(m => m.usedIn === undefined)).toBe(true)
+    const used = await list('?uses=1')
+    expect(used.find(m => m.id === MAP)!.usedIn).toEqual([{ id: uuid(7), title: 'What the Goose Knew' }])
+    expect(used.find(m => m.id === uuid(2))!.usedIn).toEqual([])
+    const refused = await call('DELETE', `/maps/${MAP}`, { owner: A })
+    expect(refused.status).toBe(409)
+    expect((await refused.json()).error).toContain('"What the Goose Knew"')
   })
 })
 

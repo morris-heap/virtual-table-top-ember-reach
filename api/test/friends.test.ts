@@ -92,7 +92,7 @@ class MemoryAdventures implements AdventureStore {
     return r
   }
   async delete() { return false }
-  async usingMap() { return [] }
+  async mapUses() { return new Map() }
   async addImage() { return false }
   async removeImage() {}
 }

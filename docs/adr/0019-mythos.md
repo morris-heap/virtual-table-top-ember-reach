@@ -25,6 +25,8 @@ audiences: what players may read, and the secrets only its author should see.
 - **A Saga names its Mythos:** `mythosId`, a UUID or `null`. A Saga stored before this has no attribute, and the store
   reads it as `null`. A save checks the Mythos **only when `mythosId` changes** to a non-null value: it must exist under
   the author and share the Saga's GameSet. So a Mythos deleted after it was picked never stops the Saga saving.
+- **A map may name its Mythos too** (VTTER-340): `mythosId` on the `map#` item, under the same rule. A save that leaves it
+  out keeps the stored one, and `playerViewOfMap` drops it.
 - **A Saga is read with its world named.** When `mythosId` is set, the API reads that one Mythos's `id`, `title`,
   `gameSet` and `visibility` (a projected `BatchGetItem` of one key, the same helper Sagas use, never the entries). The
   author's view gets `mythos: { id, title }`, `{ id, missing: true }` once deleted, or `null`. A friend's view of a

@@ -70,16 +70,21 @@ export interface MapDoc {
   height: number
   objects: MapObject[]
   updatedAt: string
+  /** The Mythos of yours it belongs to (VTTER-340), or null. Only its author is ever sent it. */
+  mythosId?: string | null
 }
 
+/** An adventure of yours with a scene that shows a map (VTTER-340). */
+export interface MapUse { id: string; title: string }
+
 /** What a map list shows. */
-export interface MapSummary { id: string; name: string; size: string; width: number; height: number; updatedAt: string; gameSet?: string }
+export interface MapSummary { id: string; name: string; size: string; width: number; height: number; updatedAt: string; gameSet?: string; mythosId?: string | null; usedIn?: MapUse[] }
 
 /** The map on a Game's stage: a built-in one has no date (VTTER-225). */
 export type StageDoc = Omit<MapDoc, 'updatedAt'>
 
 /** A map that ships with the game (VTTER-225), as `GET /maps` lists it: its name and size, never its objects. */
-export type BuiltInMapSummary = Omit<MapSummary, 'updatedAt'>
+export type BuiltInMapSummary = Omit<MapSummary, 'updatedAt' | 'mythosId' | 'usedIn'>
 
 /** What `GET /maps` sends. An API not yet updated (the app and the API deploy apart) sends no `builtIns`. */
 export interface MapList { maps: MapSummary[]; limit: number; builtIns?: BuiltInMapSummary[] }

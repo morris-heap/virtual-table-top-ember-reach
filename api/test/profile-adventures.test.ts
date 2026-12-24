@@ -73,10 +73,9 @@ class MemoryAdventures implements AdventureStore {
   }
   async addImage() { return false }
   async removeImage() {}
-  async usingMap(ownerId: string, mapId: string) {
-    return [...this.rows.values()]
-      .filter(r => r.ownerId === ownerId && r.scenes.some(s => stageMapId(s) === mapId))
-      .map(r => r.title)
+  async mapUses(ownerId: string) {
+    return new Map([...this.rows.values()]
+      .filter(a => a.ownerId === ownerId).flatMap(a => a.scenes.map(s => [stageMapId(s) ?? '', [{ id: a.id, title: a.title }]] as [string, { id: string; title: string }[]])))
   }
 }
 

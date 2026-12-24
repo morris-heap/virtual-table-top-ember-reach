@@ -83,7 +83,6 @@ export default function Adventures({ auth }: { auth: Auth }) {
           <h1>Adventures</h1>
         </div>
         <div className="row-actions">
-          <Link to={{ name: 'maps' }} className="account-btn">Maps</Link>
           <Link to={{ name: 'mythos', id: 'new' }} className="account-btn">New Mythos</Link>
           <Link to={{ name: 'saga', id: 'new' }} className="account-btn">New Saga</Link>
           <Link to={{ name: 'adventure', id: 'new' }} className="account-btn primary">New adventure</Link>

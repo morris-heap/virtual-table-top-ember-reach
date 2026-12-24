@@ -1,17 +1,22 @@
-// Your maps (VTTER-74): the list, and a new map from scratch or from a generator. Up to `limits.mapsPerUser`
-// maps each (data/map.json); the API refuses one more with the message shown here. A map attaches to a chapter
-// once chapters exist (VTTER-75).
-import { useState, type FormEvent, type ReactNode } from 'react'
-import { ApiError, mapsApi } from '../api/client.ts'
+// Your maps (VTTER-74): each as a picture, by the Mythos it belongs to (VTTER-340), and a new map from scratch or from a
+// generator. Up to `limits.mapsPerUser` maps each (data/map.json); the API refuses one more with the message shown here.
+import { lazy, Suspense, useState, type FormEvent, type ReactNode } from 'react'
+import { ApiError, mapsApi, mythosApi } from '../api/client.ts'
+import type { MythosSummary } from '../api/types.ts'
 import type { Auth } from '../auth/useAuth.ts'
 import { DEFAULT_GAME_SET, gameSetOf, gameSets, generatorsOf } from '../engine/gameSets.ts'
 import { generateMap } from '../engine/mapGen.ts'
-import { ALLOWED_SIZES, MAP_LIMITS, MIN_SIDE, newMap, SIZES, sizeDef, type BuiltInMapSummary, type MapSummary } from '../engine/mapModel.ts'
+import { mapGroups, usedInLabel } from '../engine/mapGroups.ts'
+import { ALLOWED_SIZES, MAP_LIMITS, migrateMap, MIN_SIDE, newMap, SIZES, sizeDef, type BuiltInMapSummary, type MapSummary } from '../engine/mapModel.ts'
 import GameSetTag from '../GameSetTag.tsx'
 import Link from '../Link.tsx'
 import { navigate } from '../nav.ts'
 import Shell, { LoadState } from '../Shell.tsx'
 import { useLoad } from '../useLoad.ts'
+import MythosField from './MythosField.tsx'
+
+// The canvas is big, so it comes only with the pictures.
+const MapPicture = lazy(() => import('./MapPicture.tsx'))
 
 export const NO_MAPS = "You haven't made a map yet. Draw one by hand, or generate a maze, a cave or a dungeon to start from."
 
@@ -26,7 +31,7 @@ const sizeLabel = (id: string) => {
   return s ? `${s.label} (up to ${s.max}×${s.max})` : id
 }
 
-/** One of your maps, as Home and the Maps screen list it. `children` are its buttons. */
+/** One of your maps, as Home lists it. `children` are its buttons. */
 export function MapRow({ map: m, children }: { map: MapSummary; children?: ReactNode }) {
   return (
     <li className="row">
@@ -38,9 +43,11 @@ export function MapRow({ map: m, children }: { map: MapSummary; children?: React
   )
 }
 
-export function NewMapForm({ atLimit, limit, autoFocus = false }: { atLimit: boolean; limit: number; autoFocus?: boolean }) {
+/** `mythos` is the one the map starts in, which also sets its game. */
+export function NewMapForm({ atLimit, limit, autoFocus = false, mythos = null }: { atLimit: boolean; limit: number; autoFocus?: boolean; mythos?: MythosSummary | null }) {
   const [name, setName] = useState('')
-  const [gameSet, setGameSet] = useState(DEFAULT_GAME_SET)
+  const [gameSet, setGameSet] = useState(mythos?.gameSet ?? DEFAULT_GAME_SET)
+  const [mythosId, setMythosId] = useState(mythos?.id ?? null)
   const [size, setSize] = useState(ALLOWED_SIZES[0])
   const [start, setStart] = useState(BLANK)
   const [seed, setSeed] = useState(randomSeed)
@@ -50,9 +57,10 @@ export function NewMapForm({ atLimit, limit, autoFocus = false }: { atLimit: boo
   const [width, setWidth] = useState(max)
   const [height, setHeight] = useState(max)
 
-  /** Another game may not offer the same generators, so the choice goes back to a blank map. */
+  /** Another game has its own Mythoi, and may not offer the same generators, so those choices are cleared. */
   function pickGameSet(id: string) {
     setGameSet(id)
+    setMythosId(null)
     if (!generatorsOf(gameSetOf(id)).some(g => g.id === start)) setStart(BLANK)
   }
 
@@ -73,7 +81,7 @@ export function NewMapForm({ atLimit, limit, autoFocus = false }: { atLimit: boo
         ? newMap(title, size, width, height, gameSet)
         : generateMap(start, title, size, seed.trim() || 'map', width, height, gameSet)
       const id = crypto.randomUUID()
-      await mapsApi.save(id, map)
+      await mapsApi.save(id, { ...map, mythosId })
       navigate(`/maps/${id}`)
     } catch (err) {
       setError(err instanceof ApiError || err instanceof Error ? err.message : String(err))
@@ -97,6 +105,7 @@ export function NewMapForm({ atLimit, limit, autoFocus = false }: { atLimit: boo
         </select>
         <small id="game-help" className="muted">Sets what the map can hold and what it does. It can't be changed later.</small>
       </label>
+      <MythosField gameSet={gameSet} value={mythosId} onPick={setMythosId} />
       <label className="field">
         <span>Size</span>
         <select value={size} onChange={e => pickSize(e.target.value)}>
@@ -181,10 +190,34 @@ export function BuiltInMaps({ maps, atLimit, limit }: { maps: BuiltInMapSummary[
   )
 }
 
+/** One of your maps as a picture, with where it is used. Its picture loads by itself, so a slow one never holds up the page. */
+function MapCard({ map: m, deleting, onDelete }: { map: MapSummary; deleting: boolean; onDelete: () => void }) {
+  const doc = useLoad(async () => migrateMap(await mapsApi.get(m.id)), [m.id, m.updatedAt])
+  const used = usedInLabel(m.usedIn)
+  return (
+    <li className="map-card">
+      <Link to={{ name: 'map', id: m.id }} className="map-card-link">
+        <span className="map-card-picture">
+          {doc.state.status === 'ready' && <Suspense fallback={null}><MapPicture map={doc.state.data} /></Suspense>}
+        </span>
+        <b>{m.name}</b>
+      </Link>
+      {used && <span className="muted">{used}</span>}
+      <span className="map-card-foot">
+        <GameSetTag id={m.gameSet} />
+        <button type="button" className="link-btn" aria-label={`Delete ${m.name}`} disabled={deleting} onClick={onDelete}>{deleting ? 'Deleting…' : 'Delete'}</button>
+      </span>
+    </li>
+  )
+}
+
 export default function Maps({ auth, startNew = false }: { auth: Auth; startNew?: boolean }) {
-  const maps = useLoad(mapsApi.list)
+  const maps = useLoad(mapsApi.listWithUses)
+  const mythoi = useLoad(mythosApi.list)
   const [deleting, setDeleting] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  // The Mythos the new map starts in, from "New map here". Each press starts the form afresh.
+  const [here, setHere] = useState<{ mythos: MythosSummary | null; n: number }>({ mythos: null, n: 0 })
 
   async function remove(id: string, name: string) {
     if (!window.confirm(`Delete “${name}”? This can't be undone.`)) return
@@ -200,53 +233,65 @@ export default function Maps({ auth, startNew = false }: { auth: Auth; startNew?
     }
   }
 
+  function newMapIn(mythos: MythosSummary | null) {
+    setHere(h => ({ mythos, n: h.n + 1 }))
+    navigate('/maps/new')
+    window.scrollTo({ top: 0 })
+  }
+
+  const list = maps.state.status === 'ready' ? maps.state.data : null
+  const atLimit = !!list && list.maps.length >= list.limit
+  // Without the Mythoi the maps still show, in one group with no title.
+  const known = mythoi.state.status === 'ready' ? mythoi.state.data : []
+
   return (
-    <Shell auth={auth}>
+    <Shell auth={auth} wide>
       <header className="panel-head">
-        <div>
-          <p className="eyebrow">Write</p>
-          <h1>Maps</h1>
-        </div>
-        <Link to={{ name: 'adventures' }} className="account-btn">Adventures</Link>
+        <h1>Your maps</h1>
+        {startNew
+          ? <Link to={{ name: 'maps' }} className="account-btn">Close</Link>
+          : <button type="button" className="account-btn primary" onClick={() => newMapIn(null)}>New map</button>}
       </header>
 
-      {/* Order only: both stay mounted, so what is typed survives moving between /maps and /maps/new. */}
-      <div className={startNew ? 'maps-panels new-first' : 'maps-panels'}>
-        <section className="panel" aria-labelledby="maps-title">
-          <h2 id="maps-title">Yours</h2>
-          {error && <p className="notice error" role="alert">{error}</p>}
-          {maps.state.status !== 'ready'
-            ? <LoadState state={maps.state} reload={maps.reload} what="your maps" />
-            : maps.state.data.maps.length === 0
-              ? <p className="muted">{NO_MAPS}</p>
-              : (
-                <ul className="rows">
-                  {maps.state.data.maps.map(m => (
-                    <MapRow key={m.id} map={m}>
-                      <div className="row-actions">
-                        <Link to={{ name: 'map', id: m.id }} className="account-btn">Edit</Link>
-                        <button type="button" className="account-btn danger" disabled={deleting === m.id} onClick={() => void remove(m.id, m.name)}>Delete</button>
-                      </div>
-                    </MapRow>
-                  ))}
-                </ul>
-              )}
-          {maps.state.status === 'ready' && (
-            <p className="muted">{maps.state.data.maps.length} of {maps.state.data.limit} maps. A map attaches to a chapter once chapters arrive.</p>
-          )}
-        </section>
-
+      {startNew && (
         <section className="panel" aria-labelledby="new-map-title">
           <h2 id="new-map-title">New map</h2>
-          {maps.state.status === 'ready'
-            ? <NewMapForm autoFocus={startNew} atLimit={maps.state.data.maps.length >= maps.state.data.limit} limit={maps.state.data.limit} />
+          {list
+            ? <NewMapForm key={here.n} autoFocus atLimit={atLimit} limit={list.limit} mythos={here.mythos} />
             : <p className="muted">Loading…</p>}
         </section>
-      </div>
-
-      {maps.state.status === 'ready' && !!maps.state.data.builtIns?.length && (
-        <BuiltInMaps maps={maps.state.data.builtIns} atLimit={maps.state.data.maps.length >= maps.state.data.limit} limit={maps.state.data.limit} />
       )}
+
+      {error && <p className="notice error" role="alert">{error}</p>}
+      {mythoi.state.status === 'error' && <LoadState state={mythoi.state} reload={mythoi.reload} what="your Mythoi" />}
+      {maps.state.status !== 'ready' || mythoi.state.status === 'loading'
+        ? <LoadState state={maps.state.status === 'ready' ? { status: 'loading' } : maps.state} reload={maps.reload} what="your maps" />
+        : maps.state.data.maps.length === 0
+          ? <p className="muted">{NO_MAPS}</p>
+          : mapGroups(maps.state.data.maps, known).map(g => {
+            const id = `maps-${g.mythos?.id ?? 'none'}`
+            return (
+              <section key={id} className="map-group" aria-labelledby={known.length ? id : undefined} aria-label={known.length ? undefined : 'Your maps'}>
+                {known.length > 0 && (
+                  <div className="panel-head">
+                    <div>
+                      {g.mythos && <p className="eyebrow">Mythos</p>}
+                      <h2 id={id}>{g.mythos ? <Link to={{ name: 'mythos', id: g.mythos.id }} className="heading-link">{g.mythos.title}</Link> : 'Not in a Mythos'}</h2>
+                    </div>
+                    {g.mythos && (
+                      <button type="button" className="link-btn" aria-label={`New map in ${g.mythos.title}`} onClick={() => newMapIn(g.mythos)}>New map here</button>
+                    )}
+                  </div>
+                )}
+                <ul className="map-cards">
+                  {g.maps.map(m => <MapCard key={m.id} map={m} deleting={deleting === m.id} onDelete={() => void remove(m.id, m.name)} />)}
+                </ul>
+              </section>
+            )
+          })}
+      {list && list.maps.length > 0 && <p className="muted">{list.maps.length} of {list.limit} maps.</p>}
+
+      {!!list?.builtIns?.length && <BuiltInMaps maps={list.builtIns} atLimit={atLimit} limit={list.limit} />}
     </Shell>
   )
 }

@@ -77,6 +77,8 @@ export const presenceApi = {
 export const mapsApi = {
   /** Your maps, and the built-in ones by name and size (VTTER-225). */
   list: () => call<MapList>('GET', '/maps'),
+  /** The same, with the adventures each of your maps is used in (VTTER-340). */
+  listWithUses: () => call<MapList>('GET', '/maps?uses=1'),
   get: (id: string) => call<MapDoc>('GET', `/maps/${id}`),
   save: (id: string, map: Omit<MapDoc, 'id' | 'updatedAt'>) => call<MapDoc>('PUT', `/maps/${id}`, map),
   /** Make a built-in map one of yours, under a new id. It counts toward your maps, so a full list is the same 409. */

@@ -188,6 +188,8 @@ for (const [index, set] of gameSets().entries()) {
       { id: 'keeper', type: 'figure', name: 'The keeper', text: 'Minds the harbor.', gmNotes: '' },
     ],
   }))
+  // The map belongs to that Mythos (VTTER-340). Only that is new, so the map keeps its id.
+  if (out.map && out.mythos) last.push(async () => { const { id: _id, createdAt: _c, updatedAt: _u, ...map } = await send('gm', 'GET', `/maps/${out.map}`); await send('gm', 'PUT', `/maps/${out.map}`, { ...map, mythosId: out.mythos }) })
   await make(out, 'saga', id => send('gm', 'PUT', `/sagas/${id}`, {
     gameSet: set.id, title: 'The first saga', summary: 'Adventures in order.', visibility: 'friends', mythosId: out.mythos ?? null,
     adventures: [...(source ? [{ source: 'builtin', id: source.id }] : []), ...(out.adventure ? [{ source: 'own', id: out.adventure }] : [])],

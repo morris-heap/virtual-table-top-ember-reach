@@ -15,7 +15,7 @@ import { guard, isConditionFailure, setExpression } from './store.ts'
 
 const MAP_PREFIX = 'map#'
 const COUNTER_ID = 'count#map'
-const SUMMARY_FIELDS = ['id', 'name', 'size', 'width', 'height', 'updatedAt', 'gameSet'] as const
+const SUMMARY_FIELDS = ['id', 'name', 'size', 'width', 'height', 'updatedAt', 'gameSet', 'mythosId'] as const
 
 export class DynamoMapStore implements MapStore {
   constructor(private db: DynamoDBDocumentClient, private table: string, private cap = MAPS_PER_USER) {}
@@ -37,7 +37,8 @@ export class DynamoMapStore implements MapStore {
       for (const it of (page.Items ?? []) as MapSummary[]) {
         items.push({ id: it.id.slice(MAP_PREFIX.length), name: it.name, size: it.size, width: it.width, height: it.height, updatedAt: it.updatedAt,
           // A map made before GameSets stores none: it is the default one's.
-          gameSet: it.gameSet ?? mapData.defaultGameSet })
+          gameSet: it.gameSet ?? mapData.defaultGameSet,
+          mythosId: it.mythosId ?? null })
       }
       start = page.LastEvaluatedKey
     } while (start)
@@ -190,6 +191,8 @@ function toMap(item: Record<string, unknown>): MapRecord {
     width: m.width,
     height: m.height,
     objects: m.objects ?? [],
+    // A map saved before VTTER-340 names no Mythos.
+    mythosId: m.mythosId ?? null,
     createdAt: m.createdAt,
     updatedAt: m.updatedAt,
   }

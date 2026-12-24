@@ -27,7 +27,7 @@ import { playStats } from '../../app/src/engine/playSheet.ts'
 import { findSheetRules } from '../../app/src/engine/sheetScreen.ts'
 import { friendMythosView, mythosView, parseMythos, type MythosDraft, type MythosRecord, type MythosRef, type MythosSummary } from './mythos.ts'
 import { finished, isPlayStep, lockedReason, playOf, playView, stepProblem, type PlayStep } from './play.ts'
-import { MAPS_PER_USER, parseMap, playerViewOfMap, type MapDraft, type MapRecord, type MapSummary } from './map.ts'
+import { MAPS_PER_USER, parseMap, playerViewOfMap, type MapDraft, type MapRecord, type MapSummary, type MapUse } from './map.ts'
 import { parsePortraitUpload, PORTRAIT, type PortraitStore } from './portrait.ts'
 import { activePrompts, promptTags, promptsView } from './prompts.ts'
 import { onlineIds, type PresenceRecord } from './presence.ts'
@@ -115,8 +115,11 @@ export interface AdventureStore {
   get(ownerId: string, id: string): Promise<AdventureRecord | null>
   save(ownerId: string, id: string, draft: AdventureDraft): Promise<AdventureRecord>
   delete(ownerId: string, id: string): Promise<boolean>
-  /** Titles of the owner's adventures with a scene whose stage shows this map (VTTER-222), so the map can't be deleted. */
-  usingMap(ownerId: string, mapId: string): Promise<string[]>
+  /**
+   * The owner's adventures with a scene whose stage shows a map, by map id: such a map can't be deleted (VTTER-222), and
+   * the Maps page says where each is used (VTTER-340).
+   */
+  mapUses(ownerId: string): Promise<Map<string, MapUse[]>>
   /** Adds an image to an adventure (VTTER-223). False when it is gone or already has `max` of them: nothing is written. */
   addImage(ownerId: string, id: string, image: AdventureImage, max: number): Promise<boolean>
   removeImage(ownerId: string, id: string, imageId: string): Promise<void>
@@ -1913,6 +1916,13 @@ function mythosStore(deps: Deps): MythosStore {
   return deps.mythos
 }
 
+/** A Mythos a Saga or a map newly names must be its author's own and made for the same game. */
+async function checkMythos(mythosId: string, gameSet: string, what: string, owner: string, deps: Deps) {
+  const m = (await mythosStore(deps).refs(owner, [mythosId])).get(mythosId)
+  if (!m) throw new ValidationError('That Mythos is not one of yours')
+  if (m.gameSet !== gameSet) throw new ValidationError(`That Mythos is for a different game than this ${what}`)
+}
+
 /**
  * The Mythos a Saga names, in one read and only when it names one. Without a Mythos store the world reads as
  * gone, so a Saga still opens.
@@ -1960,11 +1970,7 @@ async function sagasRoute(req: Request, parts: string[], owner: string, deps: De
         if (gameSetOfAdventure(a) !== draft.gameSet) throw new ValidationError('That adventure is for a different game than this Saga')
       }
       // The world is checked only when it changes, so a Mythos deleted since it was picked never stops a save.
-      if (draft.mythosId && draft.mythosId !== (had?.mythosId ?? null)) {
-        const m = (await mythosStore(deps).refs(owner, [draft.mythosId])).get(draft.mythosId)
-        if (!m) throw new ValidationError('That Mythos is not one of yours')
-        if (m.gameSet !== draft.gameSet) throw new ValidationError('That Mythos is for a different game than this Saga')
-      }
+      if (draft.mythosId && draft.mythosId !== (had?.mythosId ?? null)) await checkMythos(draft.mythosId, draft.gameSet, 'Saga', owner, deps)
       return resolved(await sagas.save(owner, id, draft))
     },
     remove: () => sagas.delete(owner, id),
@@ -2118,7 +2124,14 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
 
     if (parts.length === 1) {
       if (req.method !== 'GET') throw new HttpError(405, 'Method not allowed')
-      if (resource === 'maps') return json({ maps: await deps.maps.list(owner), limit: MAPS_PER_USER, builtIns: listBuiltInMaps() }, 200, cors)
+      if (resource === 'maps') {
+        // Where each map is used reads every adventure's scenes, so only the page that shows it asks (VTTER-340).
+        const [maps, uses] = await Promise.all([
+          deps.maps.list(owner),
+          new URL(req.url).searchParams.get('uses') === '1' ? deps.adventures.mapUses(owner) : null,
+        ])
+        return json({ maps: uses ? maps.map(m => ({ ...m, usedIn: uses.get(m.id) ?? [] })) : maps, limit: MAPS_PER_USER, builtIns: listBuiltInMaps() }, 200, cors)
+      }
       return resource === 'characters'
         ? json({ characters: await deps.store.list(owner) }, 200, cors)
         : json({ adventures: await deps.adventures.list(owner) }, 200, cors)
@@ -2162,11 +2175,13 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
           const draft = parseMap(body)
           // A map keeps the GameSet it was made for: its materials and properties mean nothing in another.
           if (had && had.gameSet !== draft.gameSet) throw new ValidationError("A map's game can't be changed")
+          // Checked only when it changes, so a Mythos deleted since it was picked never stops a save, as for a Saga.
+          if (draft.mythosId && draft.mythosId !== (had?.mythosId ?? null)) await checkMythos(draft.mythosId, draft.gameSet, 'map', owner, deps)
           return deps.maps.save(owner, id, draft)
         },
         remove: async () => {
-          const usedBy = await deps.adventures.usingMap(owner, id)
-          if (usedBy.length) throw new HttpError(409, `A scene's stage shows this map in ${usedBy.map(t => `"${t}"`).join(', ')}. Pick another stage item there first.`)
+          const usedBy = (await deps.adventures.mapUses(owner)).get(id) ?? []
+          if (usedBy.length) throw new HttpError(409, `A scene's stage shows this map in ${usedBy.map(a => `"${a.title}"`).join(', ')}. Pick another stage item there first.`)
           return deps.maps.delete(owner, id)
         },
       }, MAX_MAP_BODY_BYTES)
