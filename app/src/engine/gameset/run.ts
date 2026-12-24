@@ -5,6 +5,7 @@
 import { NOTE_HOLE } from '../../../../tools/importer/src/rules/check.ts'
 import type { Formula } from '../../../../tools/importer/src/rules/formula.ts'
 import { type Engine, declOf, gameDecl, rowOf, type Handler, type Modifier, type Step } from './load.ts'
+import type { Sum, SumPart } from '../rollCard.ts'
 import type {
   Answer, BattleState, ByHand, ConditionState, Entity, Local, LogEntry, Question, Rng, RollRef, RowRef, RowValues, Scalar, Space, ThrownDice, Value,
 } from './types.ts'
@@ -12,6 +13,9 @@ import type {
 /** The most steps one request may run, handlers included, and the most dice one roll may throw (decision 2026-12-03). */
 export const MAX_STEPS = 200
 export const MAX_DICE = 100
+
+/** A `note` step's `sum`, as a rule writes it: formulas, and the names of rolls. */
+interface SumStep { name: string; total: Formula; parts: { roll?: string; add?: Formula; times?: Formula; divide?: Formula; label?: string; when?: Formula }[] }
 
 export class RuleError extends Error {
   override name = 'RuleError'
@@ -466,7 +470,7 @@ export class Run {
           ...(step.margin === undefined ? {} : { margin: this.number(step.margin, ctx) }),
           ...(step.against === undefined ? {} : { against: this.number(step.against, ctx) }),
         }
-        for (const e of this.targets(step, ctx)) this.log({ kind: 'note', entity: e.id, text, ...result })
+        for (const e of this.targets(step, ctx)) this.log({ kind: 'note', entity: e.id, text, ...result, ...(step.sum === undefined ? {} : { sum: this.sum(step.sum as SumStep, ctx) }) })
         return
       }
       case 'ask': {
@@ -552,6 +556,24 @@ export class Run {
     return { count, sides, pick }
   }
 
+  /** How a number adds up, for people to read (rule-format.md, "note"). What adds nothing or changes nothing is left out. */
+  private sum(sum: SumStep, ctx: Ctx): Sum {
+    const parts = sum.parts.flatMap((p): SumPart[] => {
+      if (p.when !== undefined && !this.truthy(p.when, ctx)) return []
+      const label = p.label === undefined ? {} : { label: p.label }
+      if (p.roll !== undefined) {
+        const r = ctx.locals.get(p.roll)
+        if (!isRoll(r)) throw new RuleError(`"${p.roll}" isn't a roll`)
+        const added = r.total - r.natural
+        return [{ op: 'add', value: r.natural, dice: { sides: r.sides, faces: [...r.dice] }, ...label }, ...(added ? [{ op: 'add' as const, value: added }] : [])]
+      }
+      const op = p.add !== undefined ? 'add' : p.times !== undefined ? 'times' : 'divide'
+      const value = this.number(p[op], ctx)
+      return value === (op === 'add' ? 0 : 1) ? [] : [{ op, value, ...label }]
+    })
+    return { name: sum.name, parts, total: this.number(sum.total, ctx) }
+  }
+
   private roll(step: Step, ctx: Ctx) {
     const check = step.check === undefined ? undefined : this.engine.checks[String(step.check)]
     if (step.check !== undefined && !check) throw new RuleError(`No DiceCheck "${String(step.check)}"`)
@@ -604,7 +626,7 @@ export class Run {
     const extra = (check?.add !== undefined ? this.number(check.add, ctx) : 0) + (step.add !== undefined ? this.number(step.add, ctx) : 0)
     const total = natural + extra + add
     const against = check?.against !== undefined ? this.number(check.against, ctx) : undefined
-    const result: RollRef = { kind: 'roll', total, natural, margin: against === undefined ? 0 : total - against, again, dice }
+    const result: RollRef = { kind: 'roll', total, natural, margin: against === undefined ? 0 : total - against, again, dice, sides }
     this.log({
       kind: 'roll', entity: ctx.self.id, ...(step.by === 'gm' ? { by: 'gm' as const } : {}), ...(step.check !== undefined ? { check: String(step.check) } : {}), dice, add: extra + add, total,
       ...(against !== undefined ? { against, margin: total - against } : {}),

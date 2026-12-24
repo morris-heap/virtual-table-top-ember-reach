@@ -81,17 +81,18 @@
             - time: Jan 15, 6:00 PM
           - listitem:
             - paragraph: Strong success
-            - paragraph: 16 damage to Bloatmice 1.
+            - paragraph: 16 damage to Bloatmice 1. That drops 2 of the swarm.
+            - paragraph:
+              - text: Damage
+              - 'img "d8: 5"'
+              - text: +
+              - 'img "d8: 7"'
+              - text: Strong success + 4 Might = 16
             - paragraph: Bram Ashguard Attack → Bloatmice 1
             - paragraph: Total 21
             - paragraph:
               - 'img "d20: 15"'
               - text: + 6 bonus
-            - paragraph:
-              - text: Then
-              - 'img "d8: 5"'
-              - text: +
-              - 'img "d8: 7"'
             - time: Jan 15, 6:00 PM
       - textbox "Message to the table":
         - /placeholder: Message the table
