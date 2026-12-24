@@ -247,6 +247,9 @@ export interface Person {
 /** A friend, and whether their chat has messages you haven't opened (VTTER-109). */
 export interface Friend extends Person {
   unread?: boolean
+  /** How many messages wait, and the chat's last one, cut to a line (VTTER-342). `last` is null for an empty chat. */
+  unreadCount?: number
+  last?: Pick<ChatMessage, 'mine' | 'text' | 'createdAt'> | null
   /** Has a Game page open right now (VTTER-73). Only ever true for a mutual friend. Absent means offline. */
   online?: boolean
   /** The Game they have open, named only if you are at that table too. */

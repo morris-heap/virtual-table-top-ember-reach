@@ -1,27 +1,29 @@
 // Chat with one friend (VTTER-109, docs/adr/0010-friend-chat.md): plain text, so players can set up a session.
 // There is no push: the open thread asks the API for anything new every few seconds while the tab is visible.
 // Message text is only ever rendered as text. The API answers 404 for anyone who isn't a friend.
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { friendsApi } from './api/client.ts'
 import type { ChatMessage, Person } from './api/types.ts'
-import type { Auth } from './auth/useAuth.ts'
-import { canSend, charsLeft, CHAT_LIMITS, hasFromThem, mergeMessages, newestId, POLL_SECONDS } from './engine/chat.ts'
+import { canSend, charsLeft, CHAT_LIMITS, hasFromThem, mergeMessages, newestId, POLL_SECONDS, threadRows } from './engine/chat.ts'
 import { personName } from './engine/friends.ts'
 import Link from './Link.tsx'
-import Shell, { LoadState } from './Shell.tsx'
+import { LoadState } from './Shell.tsx'
 import { announceRead } from './useUnread.ts'
-import { useLoad } from './useLoad.ts'
 
 const isNotFound = (e: unknown) => (e as { status?: number }).status === 404
 const messageOf = (e: unknown) => (e instanceof Error ? e.message : 'Something went wrong.')
 /** Show the character counter only when the limit is getting close. */
 const COUNTER_FROM = 100
 
-const when = (iso: string) =>
-  new Date(iso).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
+const when = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
 
-/** The thread with one friend. Takes the person, so a test can render it without loading the friends list. */
-export function ChatView({ person }: { person: Person }) {
+/**
+ * The thread with one friend, on the Friends page (FriendChat.tsx). `onNewest` hears of the newest message on screen, and
+ * `drafts` keeps what you typed while you look at another chat. `focus` puts the keyboard in the message box on opening.
+ */
+export function ChatView({ person, onNewest, drafts, focus = false }: {
+  person: Person; onNewest?: (m: ChatMessage) => void; drafts?: Map<string, string>; focus?: boolean
+}) {
   const id = person.playerId
   const name = personName(person)
   const [messages, setMessages] = useState<ChatMessage[]>([])
@@ -30,15 +32,24 @@ export function ChatView({ person }: { person: Person }) {
   const [loadError, setLoadError] = useState('')
   const [attempt, setAttempt] = useState(0)
   const [lagging, setLagging] = useState(false)
-  const [draft, setDraft] = useState('')
+  const [draft, setDraft] = useState(() => drafts?.get(person.playerId) ?? '')
+  const [opened] = useState(() => Date.now())
   const [sending, setSending] = useState(false)
   const [sendError, setSendError] = useState<string | null>(null)
 
   const latest = useRef<string | undefined>(undefined)
   const log = useRef<HTMLDivElement>(null)
+  const box = useRef<HTMLTextAreaElement>(null)
   const stickToBottom = useRef(true)
   const anchorHeight = useRef<number | null>(null)
-  useEffect(() => { latest.current = newestId(messages) }, [messages])
+  const heard = useRef(onNewest)
+  useEffect(() => { heard.current = onNewest })
+  useEffect(() => {
+    latest.current = newestId(messages)
+    const newest = messages.at(-1)
+    if (newest) heard.current?.(newest)
+  }, [messages])
+  useEffect(() => { if (focus && status === 'ready') box.current?.focus({ preventScroll: true }) }, [focus, status])
 
   /** Tell the API the thread has been seen, then clear the dot on the Friends link. Failing is harmless. */
   const markRead = useCallback(() => {
@@ -110,6 +121,20 @@ export function ChatView({ person }: { person: Person }) {
     }
   }, [messages])
 
+  // What is above the log can load after it and leave it less room, which would hide the newest message.
+  useEffect(() => {
+    const el = log.current
+    if (!el || typeof ResizeObserver === 'undefined') return
+    const seen = new ResizeObserver(() => { if (stickToBottom.current) el.scrollTop = el.scrollHeight })
+    seen.observe(el)
+    return () => seen.disconnect()
+  }, [status])
+
+  function type(text: string) {
+    setDraft(text)
+    drafts?.set(id, text)
+  }
+
   function onScroll() {
     const el = log.current
     if (el) stickToBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40
@@ -137,7 +162,7 @@ export function ChatView({ person }: { person: Person }) {
       const sent = await friendsApi.send(id, draft.trim())
       stickToBottom.current = true
       setMessages(current => mergeMessages(current, [sent]))
-      setDraft('')
+      type('')
     } catch (err) {
       // The draft stays, so nothing you typed is lost.
       if (isNotFound(err)) setStatus('gone')
@@ -166,54 +191,41 @@ export function ChatView({ person }: { person: Person }) {
   }
 
   const left = charsLeft(draft)
+  // A message from after midnight moves today on.
+  const now = new Date(Math.max(opened, Date.parse(messages.at(-1)?.createdAt ?? '') || 0))
   return (
-    <section className="panel chat" aria-label={`Chat with ${name}`}>
-      <div className="chat-log" ref={log} role="log" aria-live="polite" onScroll={onScroll}>
+    <div className="friend-thread">
+      <div className="friend-log" ref={log} role="log" aria-live="polite" aria-label={`Messages with ${name}`} tabIndex={0} onScroll={onScroll}>
         {hasOlder && <button type="button" className="link-btn" onClick={() => void loadOlder()}>Show older messages</button>}
         {messages.length === 0 && <p className="muted">No messages yet. Say hello, and pick a time to play.</p>}
-        <ul className="chat-messages">
-          {messages.map(m => (
-            <li key={m.id} className={m.mine ? 'chat-msg mine' : 'chat-msg theirs'}>
-              <span className="chat-who">{m.mine ? 'You' : name}</span>
-              <p className="chat-text">{m.text}</p>
-              <time dateTime={m.createdAt}>{when(m.createdAt)}</time>
-            </li>
+        <ul>
+          {threadRows(messages, now).map(({ message: m, day, endsRun }) => (
+            <Fragment key={m.id}>
+              {day && <li className="friend-day">{day}</li>}
+              <li className={m.mine ? 'friend-msg mine' : 'friend-msg theirs'}>
+                <span className="sr-only">{m.mine ? 'You' : name}: </span>
+                <p title={when(m.createdAt)}>{m.text}</p>
+                {endsRun && <time dateTime={m.createdAt}>{when(m.createdAt)}</time>}
+              </li>
+            </Fragment>
           ))}
         </ul>
       </div>
       {lagging && <p className="notice" role="status">Can't reach the server. Trying again…</p>}
-      <form className="chat-form" onSubmit={e => void send(e)}>
+      {sendError && <p className="notice error" role="alert">{sendError}</p>}
+      <form className="friend-form" onSubmit={e => void send(e)}>
         <textarea
-          value={draft} rows={2} placeholder={`Message ${name}`} aria-label={`Message to ${name}`}
-          maxLength={CHAT_LIMITS.maxLength * 2} onChange={e => setDraft(e.target.value)} onKeyDown={onKeyDown}
+          ref={box} value={draft} rows={1} placeholder={`Message ${name}`} aria-label={`Message to ${name}`}
+          maxLength={CHAT_LIMITS.maxLength * 2} onChange={e => type(e.target.value)} onKeyDown={onKeyDown}
         />
         <button type="submit" className="account-btn primary" disabled={sending || !canSend(draft)}>Send</button>
+        <p className="muted">
+          Enter sends, Shift+Enter adds a line.
+          {left <= COUNTER_FROM && (
+            <span className={left < 0 ? 'chat-over' : undefined}> {left < 0 ? `${-left} characters too many` : `${left} characters left`}.</span>
+          )}
+        </p>
       </form>
-      <p className="chat-foot muted">
-        Enter sends, Shift+Enter adds a line.
-        {left <= COUNTER_FROM && (
-          <span className={left < 0 ? 'chat-over' : undefined}> {left < 0 ? `${-left} characters too many` : `${left} characters left`}.</span>
-        )}
-      </p>
-      {sendError && <p className="notice error" role="alert">{sendError}</p>}
-    </section>
-  )
-}
-
-export default function Chat({ auth, playerId }: { auth: Auth; playerId: string }) {
-  const lists = useLoad(friendsApi.list, [playerId])
-  const person = lists.state.status === 'ready' ? lists.state.data.friends.find(f => f.playerId === playerId) : undefined
-  return (
-    <Shell auth={auth}>
-      <header>
-        <p className="eyebrow"><Link to="/friends">Friends</Link> · {playerId}</p>
-        <h1>{person ? `Chat with ${personName(person)}` : 'Chat'}</h1>
-      </header>
-      {lists.state.status !== 'ready'
-        ? <LoadState state={lists.state} reload={lists.reload} what="your friends" />
-        : person
-          ? <ChatView key={person.playerId} person={person} />
-          : <p className="notice error" role="alert">{playerId} is not one of your friends. <Link to="/friends">Back to friends</Link></p>}
-    </Shell>
+    </div>
   )
 }

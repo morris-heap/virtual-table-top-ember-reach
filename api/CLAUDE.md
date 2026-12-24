@@ -35,9 +35,9 @@ through GitHub OIDC (role `emberreach-github-deploy`, environment `aws`).
   **Friends** are one item per side (`id: friend#<other sub>`, `kind: friend`, `status` incoming / outgoing / accepted),
   each in its own player's partition ([ADR 0009](../docs/adr/0009-friends.md)). **Reading a friend's adventure needs both
   sides `accepted`**, and every refusal there is the same 404. The adventure record carries its owner's `sub`, so strip
-  `ownerId` before it leaves, and build friend rows field by field (player ID and display name only, plus `unread`).
+  `ownerId` before it leaves, and build friend rows field by field (player ID and display name only, plus `unread`, `unreadCount`, `last` (mutual friends only, VTTER-342), `online` and `game`).
   **Chat** messages live in a pair partition (`ownerId: chat#<lowSub>#<highSub>`, `id: msg#<ISO>#<hex>`, `kind: message`,
-  `ttl`), and the unread markers (`lastMessageAt`, `lastReadAt`) sit on each side's `friend#` item
+  `ttl`), and the markers (`lastMessageAt`, `lastReadAt`, `unreadCount`, `lastMessageId`) sit on each side's `friend#` item, **never the text, which must expire**
   ([ADR 0010](../docs/adr/0010-friend-chat.md)). **Check `areFriends` before every chat call**, return the same 404 for every
   refusal, and never return `from` or the partition key: a message leaves only as `{ id, mine, text, createdAt }`.
   Chat items and rate-limit counters carry a `ttl` (epoch seconds) that the table expires.

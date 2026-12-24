@@ -39,6 +39,7 @@ const FAR_TOKEN = { css: '.piece-key li:nth-child(4) .piece-pick', name: 'fourth
 const NEAR_TOKEN = { css: '.piece-key li:nth-child(2) .piece-pick', name: 'second token in the list' }
 const IN_FIRST = { css: '.saga-group:first-child .saga-open', name: 'adventures of the first Saga' }
 const IN_LOST = { css: '.saga-group:last-child .saga-open', name: 'adventures of a Saga whose Mythos was deleted' }
+const FRIEND_MORE = { css: '.friend-more', name: 'More for a friend' }
 const PHONE = { width: 390, height: 844 }
 const SIDEWAYS = { width: 844, height: 390 }
 
@@ -77,7 +78,10 @@ export function screens(ids) {
     { name: 'map-new', route: 'newMap', path: '/maps/new', who: ['gm'] },
     { name: 'games', route: 'games', path: '/games', who: BOTH },
     { name: 'friends', route: 'friends', path: '/friends', who: BOTH },
+    { name: 'friends-phone', route: 'friends', path: '/friends', who: ['gm'], view: PHONE },
     { name: 'chat', route: 'chat', path: p => `/friends/${other[p]}/chat`, who: BOTH },
+    { name: 'chat-more', route: 'chat', path: p => `/friends/${other[p]}/chat`, who: ['gm'], click: [FRIEND_MORE] },
+    { name: 'chat-phone', route: 'chat', path: p => `/friends/${other[p]}/chat`, who: ['player'], view: PHONE },
     ...slices.map(id => ({ name: `slice-${id}`, route: 'slice', path: `/slice/${id}`, who: ['player'] })),
   ]
   for (const s of sets) {

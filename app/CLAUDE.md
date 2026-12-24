@@ -49,7 +49,7 @@ in `app/`, then `npx wrangler deploy`); `.github/workflows/app.yml` checks pull 
   (VTTER-239, [ADR 0019](../docs/adr/0019-mythos.md)) is the world or universe a Saga is set in (never call it only a world): prose entries grouped by type, each with
   player-safe text and author-only GM notes. A Saga may name one of its author's Mythoi in the same GameSet; a Mythos never
   stores its Sagas, and play never writes to it. A friend reads a `friends` Mythos at `/friends/<playerId>/mythos/<id>`. Friends can also chat (VTTER-109,
-  `/friends/<playerId>/chat`): plain text, polled, never push, and **not** a chat platform ([ADR 0010](../docs/adr/0010-friend-chat.md)). A friend shows **online** while the app is open and visible
+  `/friends/<playerId>/chat`, the same page component as `/friends`, VTTER-342: `Friends.tsx` is the list, `FriendChat.tsx` the open friend, `Chat.tsx` the thread): plain text, polled, never push, and **not** a chat platform ([ADR 0010](../docs/adr/0010-friend-chat.md)). A friend shows **online** while the app is open and visible
   (VTTER-73, a heartbeat from every page, mutual friends only: [ADR 0012](../docs/adr/0012-presence.md)). **Scope is locked** (2026-11-25, VTTER-92; amended 2026-11-29, VTTER-130): the app
   runs **GameSets that we make** ([ADR 0014](../docs/adr/0014-gamesets-and-property-tables.md)) and automates their rules. Don't add dynamic lighting (light sources, bright/dim light), 3D terrain, a user
   scripting language, a GameSet editor for users (for now), a content marketplace or built-in video/voice. **Fog of war is

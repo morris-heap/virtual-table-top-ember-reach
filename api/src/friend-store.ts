@@ -23,7 +23,7 @@ export class DynamoFriendStore implements FriendStore {
         KeyConditionExpression: 'ownerId = :o AND begins_with(id, :p)',
         ExpressionAttributeValues: { ':o': userId, ':p': FRIEND_PREFIX },
         ExpressionAttributeNames: { '#s': 'status' },
-        ProjectionExpression: 'id, #s, lastMessageAt, lastReadAt',
+        ProjectionExpression: 'id, #s, lastMessageAt, lastReadAt, unreadCount, lastMessageId',
         ExclusiveStartKey: start,
       })))
       for (const it of page.Items ?? []) edges.push(toEdge(it))
@@ -121,5 +121,7 @@ function toEdge(item: Record<string, unknown>): FriendEdge {
     status: item.status as FriendStatus,
     lastMessageAt: item.lastMessageAt as string | undefined,
     lastReadAt: item.lastReadAt as string | undefined,
+    unreadCount: item.unreadCount as number | undefined,
+    lastMessageId: item.lastMessageId as string | undefined,
   }
 }

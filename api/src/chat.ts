@@ -53,6 +53,29 @@ export function toMessageView(m: ChatMessageRecord, me: string): ChatMessageView
   return { id: m.id, mine: m.from === me, text: m.text, createdAt: m.createdAt }
 }
 
+/** How much of a message the friends list shows (VTTER-342). It is one line there, so the rest is never sent. */
+export const PREVIEW_LENGTH = 140
+
+/** The last message of a chat, as the friends list shows it. Built field by field like `toMessageView`. */
+export interface ChatPreview {
+  mine: boolean
+  text: string
+  createdAt: string
+}
+
+export function toPreview(m: ChatMessageRecord, me: string): ChatPreview {
+  // By character, so a cut never splits an emoji in half.
+  return { mine: m.from === me, text: [...m.text].slice(0, PREVIEW_LENGTH).join(''), createdAt: m.createdAt }
+}
+
+/**
+ * How many messages wait. The times decide whether any do; the count only says how many, so a message sent before
+ * counts were kept (VTTER-342) still shows as one.
+ */
+export function unreadMessages(edge: { lastMessageAt?: string; lastReadAt?: string; unreadCount?: number }): number {
+  return isUnread(edge) ? Math.max(1, edge.unreadCount ?? 1) : 0
+}
+
 /** Whether a friendship's own side has something the player hasn't opened yet. Both are ISO times, so they compare as text. */
 export function isUnread(edge: { lastMessageAt?: string; lastReadAt?: string }): boolean {
   return !!edge.lastMessageAt && (!edge.lastReadAt || edge.lastMessageAt > edge.lastReadAt)

@@ -1,11 +1,11 @@
 // Home for someone with nothing yet (VTTER-320): every way in, side by side.
-import { useState } from 'react'
 import type { Profile } from '../api/types.ts'
 import { characterLine } from '../engine/characterLine.ts'
 import { DEFAULT_GAME_SET } from '../engine/gameSets.ts'
 import { premadeOf } from '../engine/premade.ts'
 import Link from '../Link.tsx'
 import { navigate } from '../nav.ts'
+import PlayerId from '../PlayerId.tsx'
 import { portraitSrc } from '../portraitSrc.ts'
 import { useChoosePremade } from '../useChoosePremade.ts'
 import { FirstAdventure } from './Banner.tsx'
@@ -35,25 +35,6 @@ function ReadyMade() {
         ))}
       </ul>
     </Section>
-  )
-}
-
-function PlayerId({ playerId }: { playerId: string }) {
-  const [copied, setCopied] = useState(false)
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(playerId)
-      setCopied(true)
-      setTimeout(() => setCopied(false), 2000)
-    } catch {
-      // Clipboard blocked: the ID is selectable on screen.
-    }
-  }
-  return (
-    <div className="id-row">
-      <code className="player-id">{playerId}</code>
-      <button type="button" className="account-btn" aria-label="Copy your player ID" onClick={() => void copy()}><span aria-live="polite">{copied ? 'Copied' : 'Copy'}</span></button>
-    </div>
   )
 }
 

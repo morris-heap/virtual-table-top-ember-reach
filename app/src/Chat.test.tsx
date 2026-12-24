@@ -2,7 +2,6 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ChatView } from './Chat.tsx'
-import { FriendsView } from './Friends.tsx'
 import type { ChatMessage, Person } from './api/types.ts'
 import { friendsApi } from './api/client.ts'
 import { CHAT_LIMITS, POLL_SECONDS } from './engine/chat.ts'
@@ -35,27 +34,15 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-describe('the Friends list', () => {
-  it('links each friend to their chat, with a dot only for a friend who has something new', () => {
-    render(<FriendsView
-      lists={{ friends: [{ ...ana, unread: true }, { playerId: 'EMBER-AAAAC', displayName: 'Ben', unread: false }], incoming: [], outgoing: [] }}
-      onChange={vi.fn()}
-    />)
-    const toAna = screen.getByRole('link', { name: /Chat with Ana/ })
-    expect(toAna).toHaveAttribute('href', '/friends/EMBER-AAAAB/chat')
-    expect(toAna.querySelector('.unread-dot')).not.toBeNull()
-    const toBen = screen.getByRole('link', { name: /Chat with Ben/ })
-    expect(toBen).toHaveAttribute('href', '/friends/EMBER-AAAAC/chat')
-    expect(toBen.querySelector('.unread-dot')).toBeNull()
-  })
-})
+/** The messages alone, without the days between them. */
+const shown = () => screen.getAllByRole('listitem').filter(li => li.classList.contains('friend-msg'))
 
 describe('ChatView', () => {
   it('opens the newest page, oldest first, and marks it read when there is something from them', async () => {
     api.messages.mockResolvedValue({ messages: [msg(1, false, 'Friday at 7?'), msg(2, true, 'Works for me')], hasMore: false })
     render(<ChatView person={ana} />)
     await settle()
-    const items = screen.getAllByRole('listitem')
+    const items = shown()
     expect(items[0]).toHaveTextContent('Friday at 7?')
     expect(items[1]).toHaveTextContent('Works for me')
     expect(items[0]).toHaveTextContent('Ana')
@@ -78,7 +65,7 @@ describe('ChatView', () => {
     const { container } = render(<ChatView person={ana} />)
     await settle()
     expect(screen.getByText(evil)).toBeVisible()
-    expect(container.querySelector('.chat-log img, .chat-log script')).toBeNull()
+    expect(container.querySelector('.friend-log img, .friend-log script')).toBeNull()
   })
 
   it('sends with the draft trimmed, shows the message and clears the box', async () => {
@@ -197,7 +184,7 @@ describe('ChatView', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Show older messages' }))
     await settle()
     expect(api.messages).toHaveBeenLastCalledWith('EMBER-AAAAB', { before: msg(5, false, '').id })
-    expect(screen.getAllByRole('listitem').map(li => li.textContent)).toEqual([
+    expect(shown().map(li => li.textContent)).toEqual([
       expect.stringContaining('older'), expect.stringContaining('newer'),
     ])
     expect(screen.queryByRole('button', { name: 'Show older messages' })).toBeNull()

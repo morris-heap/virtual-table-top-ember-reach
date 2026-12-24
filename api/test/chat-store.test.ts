@@ -1,5 +1,5 @@
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb'
-import { DynamoDBDocumentClient, QueryCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb'
+import { BatchGetCommand, DynamoDBDocumentClient, QueryCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb'
 import { mockClient } from 'aws-sdk-client-mock'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { CHAT_LIMITS } from '../src/chat.ts'
@@ -55,8 +55,13 @@ describe('DynamoChatStore', () => {
     const toBen = marks.find(m => m.Key?.ownerId === BEN)!
     const toAna = marks.find(m => m.Key?.ownerId === ANA)!
     expect(toBen.Key?.id).toBe(`friend#${ANA}`)
-    expect(toBen.ExpressionAttributeNames?.['#f']).toBe('lastMessageAt')
-    expect(toAna.ExpressionAttributeNames?.['#f']).toBe('lastReadAt')
+    // One more waiting for Ben, none for Ana, and both sides know which message is the newest (VTTER-342).
+    expect(toBen.UpdateExpression).toBe('SET lastMessageAt = :lastMessageAt, lastMessageId = :lastMessageId ADD unreadCount :one')
+    expect(toAna.UpdateExpression).toBe('SET lastReadAt = :lastReadAt, lastMessageId = :lastMessageId, unreadCount = :unreadCount')
+    expect(toAna.ExpressionAttributeValues?.[':unreadCount']).toBe(0)
+    expect(toBen.ExpressionAttributeValues?.[':lastMessageId']).toBe(toAna.ExpressionAttributeValues?.[':lastMessageId'])
+    // The text stays on the message, which expires. The friend items don't.
+    expect(JSON.stringify(marks)).not.toContain('"hi"')
     for (const m of marks) expect(m.ConditionExpression).toBe('attribute_exists(#id)')
   })
 
@@ -99,5 +104,44 @@ describe('DynamoChatStore', () => {
     expect(input.KeyConditionExpression).toContain('> :c')
     expect(input.ExpressionAttributeValues?.[':c']).toBe('msg#2026-11-26T12:00:00.000Z#aaaaaaaa')
     expect(input.ScanIndexForward).toBe(true)
+  })
+
+  describe('latest (VTTER-342)', () => {
+    const CAL = 'cal-1'
+    const id = '2026-11-26T12:00:01.000Z#aaaaaaaa'
+    const row = { ownerId: threadKey(ANA, BEN), id: `msg#${id}`, from: BEN, text: 'Friday?', createdAt: 'x' }
+
+    it('reads every known last message in one batch, and leaves out one that has expired', async () => {
+      ddb.on(BatchGetCommand).resolves({ Responses: { 'vtter-game': [row] } })
+      const latest = await chat.latest(ANA, [
+        { userId: BEN, status: 'accepted', lastMessageId: id },
+        { userId: CAL, status: 'accepted', lastMessageId: '2026-01-01T12:00:01.000Z#aaaaaaaa' },
+      ])
+      expect(latest).toEqual({ [BEN]: { id, from: BEN, text: 'Friday?', createdAt: 'x' } })
+      expect(ddb.commandCalls(BatchGetCommand)).toHaveLength(1)
+      expect(ddb.commandCalls(QueryCommand)).toHaveLength(0)
+      expect(ddb.commandCalls(UpdateCommand)).toHaveLength(0)
+    })
+
+    it('looks once for a chat from before the marker, and keeps what it found', async () => {
+      ddb.on(QueryCommand).resolves({ Items: [{ id: row.id }] })
+      ddb.on(UpdateCommand).rejects(conditionFailed()) // a message that arrived meanwhile set it first
+      ddb.on(BatchGetCommand).resolves({ Responses: { 'vtter-game': [row] } })
+      expect((await chat.latest(ANA, [{ userId: BEN, status: 'accepted' }]))[BEN].text).toBe('Friday?')
+      const kept = ddb.commandCalls(UpdateCommand)[0].args[0].input
+      expect(kept.Key).toEqual({ ownerId: ANA, id: `friend#${BEN}` })
+      expect(kept.ExpressionAttributeValues).toEqual({ ':m': id })
+      expect(kept.ConditionExpression).toContain('attribute_not_exists(lastMessageId)')
+    })
+
+    it('remembers that a thread is empty, and then reads nothing', async () => {
+      ddb.on(QueryCommand).resolves({ Items: [] })
+      ddb.on(UpdateCommand).resolves({})
+      expect(await chat.latest(ANA, [{ userId: BEN, status: 'accepted' }])).toEqual({})
+      expect(ddb.commandCalls(UpdateCommand)[0].args[0].input.ExpressionAttributeValues).toEqual({ ':m': '' })
+      ddb.resetHistory()
+      expect(await chat.latest(ANA, [{ userId: BEN, status: 'accepted', lastMessageId: '' }])).toEqual({})
+      expect(ddb.calls()).toHaveLength(0)
+    })
   })
 })
