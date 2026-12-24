@@ -50,6 +50,14 @@ describe('rollCards', () => {
     expect(card.results![0].text).toBe('Through. Barely.')
   })
 
+  it('puts a sum with the result it is about, and shows its dice there alone', () => {
+    const sum = { name: 'Splinters', total: 6, parts: [{ op: 'add' as const, value: 4, dice: { sides: 6, faces: [4] } }, { op: 'add' as const, value: 2, label: 'Hull' }] }
+    const [{ card }] = cards([act(), roll(), extra(), extra({ dice: [1], total: 1 }), note({ degree: 'holds', margin: 1, text: 'Through.' }), note({ sum })])
+    expect(card.results).toHaveLength(1)
+    expect(card.results![0]).toMatchObject({ text: 'Through.', sums: [sum] })
+    expect(card.more).toEqual([{ sides: 6, faces: [1] }])
+  })
+
   it('starts another card for the next action, and for whoever rolls in answer', () => {
     const made = cards([act(), roll(), roll({ entity: 'reef' }), act({ action: 'drift', target: undefined }), roll()])
     expect(made.map(c => [c.card.who, c.card.what])).toEqual([['The Gull', 'RAM → The Reef'], ['The Reef', 'STEER against The Gull'], ['The Gull', 'DRIFT']])

@@ -18,6 +18,9 @@
 7. **It is the GameSet's.** The words and colours are the degrees of its `roller.json`; a fight's rules name one on a `note` step
    (`degree`), looked up in `labels.degrees` of `combat.json`. The setting is one of `gameSettings` in `character.json`, with
    `anyTime` and `targets`. A game with other degrees works as it is, and one with none shows the total and the text.
+8. **Damage shows how it adds up** (added the same day, at Cameron's request): under the result, each die with what it is for, each
+   bonus by name, and what doubled or halved it, in the order the rules work it out, ending in the number dealt. It is the rules' `sum` on a `note`
+   step, so the GameSet names every part. Whoever may read the result may read its sum. Emberreach **0.35.26**.
 
 A lock on a map has no DC yet (VTTER-209). When it has one, it follows the same setting.
 

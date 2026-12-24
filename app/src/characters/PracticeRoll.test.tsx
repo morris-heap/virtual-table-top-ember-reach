@@ -59,6 +59,19 @@ describe('a practice roll from the sheet', () => {
     expect(screen.getByText('Success')).toBeInTheDocument()
   })
 
+  it.each([
+    // A natural 20 is a Strong success too: both dice and Might, then doubled.
+    ['a critical', [[20, 20], [5, 8], [7, 8]], '32 damage to', '(5+7Strong success+4Might)×2critical= 32'],
+    // 5 + 6 misses 12 by 1, so half of 9.
+    ['a Glancing hit', [[5, 20], [5, 8]], '4 damage to', '(5+4Might)÷2Glancing hit= 4rounded down'],
+  ])('adds up the damage of %s', (_name, rolls, dealt, sum) => {
+    render(<PracticeRoll sheet={sheet('Bram Ashguard')} gameSet="emberreach" row={0} name="Sword" close={() => {}} rng={dice(...rolls as [number, number][])} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Roll' }))
+    expect(screen.getByText(new RegExp(dealt))).toBeInTheDocument()
+    expect(screen.getByText('Damage').parentElement!.textContent).toBe(`Damage${sum}`)
+    expect(screen.queryByText('Also rolled')).toBeNull()
+  })
+
   it('shows where the sheet and the rules differ', () => {
     const odd = { ...sheet('Bram Ashguard'), attacks: [{ name: 'Sword', toHit: '+9', damage: 'd8 + 4', properties: 'Versatile', notes: '' }] } as CharacterSheet
     render(<PracticeRoll sheet={odd} gameSet="emberreach" row={0} name="Sword" close={() => {}} />)

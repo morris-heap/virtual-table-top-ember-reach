@@ -113,6 +113,12 @@ describe('a rule', () => {
     ask: { do: 'ask', who: 'gm', as: 'a', options: ['yes', 'no'] },
     note: { do: 'note', text: 'Decide what the rope holds.', target: 'target' },
   }
+  it('takes a sum in a note, and refuses a part it can\'t work out', () => {
+    const sum = (part: object) => problems({ effects: { e: [{ do: 'roll', dice: '2d6', as: 'fell' }, { do: 'note', sum: { name: 'Hurt', total: 'fell', parts: [part] } }] } })
+    for (const part of [{ roll: 'fell' }, { add: 'grit', label: 'Grit', when: 'grit > 0' }, { times: 2 }, { divide: '2' }]) expect(sum(part), JSON.stringify(part)).toBe('')
+    for (const part of [{}, { roll: 'fallen' }, { roll: 'fell', add: 1 }, { add: 1, dice: 'd6' }, { add: 'grit +' }, { add: 1, label: '' }]) expect(sum(part), JSON.stringify(part)).not.toBe('')
+  })
+
   it('takes a formula in the text of a note', () => {
     expect(problems(step({ do: 'note', text: 'It has {max(0, grit - 1)} left.' }))).toBe('')
   })

@@ -1,14 +1,18 @@
 {
   "gameSet": "emberreach",
-  "version": "0.35.25",
+  "version": "0.35.26",
   "notes": [
     {
-      "about": ["effect.attack", "effect.dodge", "effect.will", "effect.save", "effect.test", "effect.death-roll", "effect.volley-each", "effect.snare-net-each", "effect.spell-damage", "section.combat"],
-      "text": "A roll in a fight says how it came out in a word first, such as Strong success or Glancing hit, then what it did and to whom."
+      "about": ["effect.attack", "effect.dodge", "effect.volley-each", "effect.spell-damage", "action.suplex"],
+      "text": "A roll that deals damage shows how it adds up: each die, your Might or Grace, and what doubled or halved it."
     },
     {
-      "about": ["section.character"],
-      "text": "A Game has a new setting, Show DCs to players. It starts off, and the GM can change it at any time. While it is on, players see the number each roll has to meet."
+      "about": ["effect.attack"],
+      "text": "An attack on a Fog-bodied foe says the halved damage the foe takes. It said the damage before halving."
+    },
+    {
+      "about": ["effect.attack", "effect.volley-each", "effect.spell-damage", "action.suplex"],
+      "text": "A hit on a swarm says how many of the swarm it drops."
     }
   ],
   "playedFrom": ["adventure"],
@@ -856,13 +860,35 @@
       {"do":"set","as":"shot","value":"''"},
       {"do":"ask","who":"player","as":"shot","options":["disarm","prone","blind"],"when":"has(called-shot) and hit and not glancing"},
       {"do":"set","as":"dealt","value":"floor(dealt / 2)","when":"shot != ''"},
+      {"do":"set","as":"dealt","value":"floor(dealt / 2)","when":"target.fogBodied and not has(sparked)"},
       {"do":"note","text":"Critical hit. {dealt} damage to {target}.","degree":"if(critical, 'triumph', if(strong, 'strong', 'success'))","margin":"margin","when":"doubled > 1"},
       {"do":"note","text":"{dealt} damage to {target}.","degree":"'strong'","margin":"margin","when":"strong and doubled == 1"},
       {"do":"note","text":"{dealt} damage to {target}.","degree":"'success'","margin":"margin","when":"hit and not strong and not glancing and doubled == 1"},
       {"do":"note","text":"Glancing hit. {dealt} damage to {target}, and no on-hit effects.","degree":"'cost'","margin":"margin","when":"glancing"},
+      {"do":"note","when":"hit","sum":{"name":"Damage","total":"dealt","parts":[
+        {"roll":"first","when":"not twin or first >= second"},
+        {"roll":"second","when":"twin and second > first"},
+        {"roll":"extra","label":"Strong success","when":"strong and not ally"},
+        {"roll":"heart1","label":"Hearts","when":"hearts >= 1"},
+        {"roll":"heart2","label":"Hearts","when":"hearts >= 2"},
+        {"roll":"heart3","label":"Hearts","when":"hearts >= 3"},
+        {"roll":"heart4","label":"Hearts","when":"hearts >= 4"},
+        {"roll":"flared","label":"extra dice","when":"extraDice > 0"},
+        {"roll":"sixes","label":"bonus dice","when":"not glancing and bonusDice > 0"},
+        {"roll":"fire","label":"Searing Faith","when":"not glancing and searing and weapon.skill == 'Melee'"},
+        {"roll":"sulfurFire","label":"sulfur","when":"not glancing and has(sulfur)"},
+        {"add":"if(attackAttribute == 'might', might, 0)","label":"Might","when":"not ally"},
+        {"add":"if(attackAttribute == 'might', 0, grace)","label":"Grace","when":"not ally"},
+        {"add":"if(ally, damageBonus, weapon.damageAdjust)","label":"bonus"},
+        {"times":"doubled","label":"critical"},
+        {"roll":"allDice","label":"all in","when":"staked > 0"},
+        {"divide":"2","label":"Glancing hit","when":"glancing"},
+        {"divide":"2","label":"Called Shot","when":"shot != ''"},
+        {"divide":"2","label":"Fog-bodied","when":"target.fogBodied and not has(sparked)"}
+      ]}},
+      {"do":"note","text":"That drops {if(dealt >= 1, 1, 0) + if(strong, 1, 0)} of the swarm.","when":"hit and target.swarm"},
       {"do":"note","text":"The attack misses {target}.","degree":"'fumble'","margin":"margin","when":"not hit and natural == 1"},
       {"do":"note","text":"The attack misses {target}.","degree":"'failure'","margin":"margin","when":"not hit and natural != 1"},
-      {"do":"set","as":"dealt","value":"floor(dealt / 2)","when":"target.fogBodied and not has(sparked)"},
       {"do":"apply","effect":"harm","target":"target","amount":"dealt","when":"hit and not target.swarm"},
       {"do":"apply","effect":"harm","target":"target","amount":"if(dealt >= 1, 1, 0) + if(strong, 1, 0)","when":"hit and target.swarm"},
       {"do":"apply","effect":"called","with":{"shot":"shot"},"when":"shot != ''"},
@@ -940,6 +966,14 @@
       {"do":"note","text":"Glancing hit. {dealt} damage from {actor}.","degree":"came","margin":"if(gm, 0 - margin - 1, margin)","when":"glancing"},
       {"do":"note","text":"{actor} misses.","degree":"came","margin":"if(gm, 0 - margin - 1, margin)","when":"not hit"},
       {"do":"note","text":"Rolling with It: {spared} less damage.","when":"rolls"},
+      {"do":"note","when":"hit","sum":{"name":"Damage","total":"dealt","parts":[
+        {"roll":"blow"},
+        {"add":"actor.blowBonus","label":"bonus"},
+        {"times":"if(actor.redGambled and not glancing, if(critical, 3, 2), if(critical, 2, 1))","label":"critical"},
+        {"divide":"2","label":"Glancing hit","when":"glancing"},
+        {"divide":"2","label":"Emberkin","when":"emberkin and actor.cold"},
+        {"add":"-spared","label":"Rolling with It","when":"rolls"}
+      ]}},
       {"do":"apply","effect":"damage","amount":"dealt","when":"hit"},
       {"do":"add","property":"game.bagWhite","value":-1,"when":"actor.dreadGambled and strongFoe and not actor.redGambled"},
       {"do":"add","property":"game.potWhite","value":1,"when":"actor.dreadGambled and strongFoe and not actor.redGambled"},
@@ -953,6 +987,9 @@
       {"do":"set","as":"clear","value":"natural == 20 or margin >= 5"},
       {"do":"set","as":"base","value":"if(twoHanded, weapon.twoHandedDie, weapon.die)"},
       {"do":"roll","dice":"base","as":"back","by":"player","when":"dodged and clear and count(talents, 'riposte') > 0"},
+      {"do":"note","text":"Riposte: {back} damage to {actor}.","when":"dodged and clear and count(talents, 'riposte') > 0","sum":{"name":"Damage","total":"back","parts":[
+        {"roll":"back"}
+      ]}},
       {"do":"apply","effect":"harm","target":"actor","amount":"back","when":"dodged and clear and count(talents, 'riposte') > 0"},
       {"do":"apply","effect":"settle","with":{"won":"not hit or glancing","ride":"dodged and clear"},"when":"bet != ''"},
       {"do":"apply","effect":"stoke","with":{"want":"'white'"},"when":"dodged and clear"},
@@ -1190,7 +1227,11 @@
     "spell-damage": [
       {"do":"roll","dice":"spellDice","as":"r","explode":"has(mythic-explodes) or has(combo-exploding)","by":"player"},
       {"do":"set","as":"dealt","value":"r * times"},
-      {"do":"note","text":"{dealt} damage to {target}."},
+      {"do":"note","text":"{dealt} damage to {target}.","sum":{"name":"Damage","total":"dealt","parts":[
+        {"roll":"r"},
+        {"times":"times","label":"doubled"}
+      ]}},
+      {"do":"note","text":"That drops 2 of the swarm.","when":"target.swarm"},
       {"do":"apply","effect":"harm","target":"target","amount":"dealt","when":"not target.swarm"},
       {"do":"apply","effect":"harm","target":"target","amount":"2","when":"target.swarm"}
     ],
@@ -1401,7 +1442,16 @@
       {"do":"roll","dice":"d6","as":"sixes","times":"bonusDice","by":"player","when":"hit and not glancing and bonusDice > 0"},
       {"do":"set","as":"dealt","value":"if(hit, max(0, dice + attackValue + weapon.damageAdjust + if(not glancing and bonusDice > 0, sixes, 0)) * if(bet == 'red' and not glancing, if(volleyCritical, 3, 2), if(volleyCritical, 2, 1)), 0)"},
       {"do":"set","as":"dealt","value":"floor(dealt / if(glancing, 2, 1) / if(target.fogBodied, 2, 1))"},
-      {"do":"note","text":"{if(volleyCritical, 'Critical hit. ', if(glancing, 'Glancing hit. ', ''))}{dealt} damage to {target}.","degree":"if(volleyCritical, 'triumph', if(glancing, 'cost', if(strong, 'strong', 'success')))","margin":"margin","against":"target.defense","when":"hit"},
+      {"do":"note","text":"{if(volleyCritical, 'Critical hit. ', if(glancing, 'Glancing hit. ', ''))}{dealt} damage to {target}.{if(target.swarm and dealt >= 1, if(strong, ' That drops 2 of the swarm.', ' That drops 1 of the swarm.'), '')}","degree":"if(volleyCritical, 'triumph', if(glancing, 'cost', if(strong, 'strong', 'success')))","margin":"margin","against":"target.defense","when":"hit","sum":{"name":"Damage","total":"dealt","parts":[
+        {"roll":"dice"},
+        {"roll":"sixes","label":"bonus dice","when":"not glancing and bonusDice > 0"},
+        {"add":"if(attackAttribute == 'might', might, 0)","label":"Might"},
+        {"add":"if(attackAttribute == 'might', 0, grace)","label":"Grace"},
+        {"add":"weapon.damageAdjust","label":"bonus"},
+        {"times":"if(bet == 'red' and not glancing, if(volleyCritical, 3, 2), if(volleyCritical, 2, 1))","label":"critical"},
+        {"divide":"2","label":"Glancing hit","when":"glancing"},
+        {"divide":"2","label":"Fog-bodied","when":"target.fogBodied"}
+      ]}},
       {"do":"note","text":"The volley misses {target}.","degree":"if(volleyNatural == 1, 'fumble', 'failure')","margin":"margin","against":"target.defense","when":"not hit"},
       {"do":"apply","effect":"volley-hit","with":{"dealt":"dealt","strong":"strong","clear":"not glancing"},"when":"hit"}
     ],
@@ -2441,7 +2491,12 @@
         {"do":"roll","dice":"2d6","as":"slam","by":"player"},
         {"do":"set","as":"dealt","value":"max(0, slam + might)"},
         {"do":"set","as":"dealt","value":"floor(dealt / 2)","when":"target.fogBodied"},
-        {"do":"note","text":"Suplex: {dealt} damage."},
+        {"do":"note","text":"Suplex: {dealt} damage.","sum":{"name":"Damage","total":"dealt","parts":[
+          {"roll":"slam"},
+          {"add":"might","label":"Might"},
+          {"divide":"2","label":"Fog-bodied","when":"target.fogBodied"}
+        ]}},
+        {"do":"note","text":"That drops 1 of the swarm.","when":"target.swarm"},
         {"do":"apply","effect":"harm","target":"target","amount":"if(target.swarm, 1, dealt)"},
         {"do":"apply","condition":"prone","target":"target"},
         {"do":"remove","condition":"grabbed","target":"target"}

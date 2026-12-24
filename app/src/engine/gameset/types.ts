@@ -1,6 +1,7 @@
 // The table engine's data (VTTER-133): a battle's state, what a person is asked, and how the map answers questions about
 // places. Nothing here names any one game: every word of a game comes from its GameSet file.
 
+import type { Sum } from '../rollCard.ts'
 import type { GameSetDefinition } from '../../../../tools/importer/src/gameset/schema.ts'
 
 export type { GameSetDefinition }
@@ -17,7 +18,7 @@ export type Value = Scalar | number[] | string[] | RowValues[] | null
 /** A local holding one row of a table, as an action's `each` binds it. */
 export interface RowRef { kind: 'row'; table: string; id: string }
 /** A local holding a roll: its total, its kept dice before anything was added, the total minus `against`, and how many dice `again` added. */
-export interface RollRef { kind: 'roll'; total: number; natural: number; margin: number; again: number; dice: number[] }
+export interface RollRef { kind: 'roll'; total: number; natural: number; margin: number; again: number; dice: number[]; sides: number }
 export type Local = Value | RowRef | RollRef
 
 export interface ConditionState {
@@ -150,8 +151,9 @@ export type LogEntry =
   /**
    * With a `degree` it is how the Entity's last check came out (VTTER-333): the GameSet's id for it, by how much, and the number
    * to meet when that isn't the check's own. `{@id}` in the text names an Entity. `open` is as on a roll.
+   * `sum` is how a number in the text adds up.
    */
-  | { kind: 'note'; entity: string; text: string; degree?: string; margin?: number; against?: number; open?: true }
+  | { kind: 'note'; entity: string; text: string; degree?: string; margin?: number; against?: number; open?: true; sum?: Sum }
   | { kind: 'action'; entity: string; action: string; row?: string; target?: string; die?: number }
   | { kind: 'move'; entity: string; from: number; to: number; facing: number }
   | { kind: 'removed'; entity: string }
