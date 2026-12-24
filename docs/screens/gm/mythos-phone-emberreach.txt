@@ -1,0 +1,65 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+    - text: Emberreach
+  - navigation "Main":
+    - link "Home":
+      - /url: /
+    - link "Characters":
+      - /url: /characters
+    - link "Adventures":
+      - /url: /adventures
+    - link "Maps":
+      - /url: /maps
+    - link "Friends New messages":
+      - /url: /friends
+      - text: Friends
+      - img "New messages"
+  - button "Morgan Vale"
+  - link "All your Mythos":
+    - /url: /mythos
+  - paragraph: Mythos
+  - heading "The first world" [level=1]
+  - link "Edit":
+    - /url: /mythos/00000000-0000-4000-8000-000000000006/edit
+  - paragraph: Where it all takes place.
+  - paragraph: Friends can read this. Your GM notes stay yours. Emberreach
+  - region "Sagas set here":
+    - heading "Sagas set here" [level=2]
+    - link "New Saga":
+      - /url: /mythos/00000000-0000-4000-8000-000000000006/sagas/new
+    - list:
+      - listitem:
+        - heading "The first saga" [level=3]:
+          - link "The first saga":
+            - /url: /sagas/00000000-0000-4000-8000-000000000007
+        - paragraph: Adventures in order.
+        - paragraph: Level 1 · Friends
+        - list "Adventures in The first saga":
+          - listitem:
+            - link "The Pocketwarden":
+              - /url: /adventures/built-in/pocketwarden
+            - text: Level 1
+          - listitem:
+            - link "The first adventure":
+              - /url: /adventures/00000000-0000-4000-8000-000000000005
+            - text: Any level
+  - region "What's in it":
+    - heading "What's in it" [level=2]
+    - link "New entry":
+      - /url: /mythos/00000000-0000-4000-8000-000000000006/edit
+    - heading "Region" [level=3]
+    - list:
+      - listitem: The harbor
+    - heading "Figure" [level=3]
+    - list:
+      - listitem: The keeper
+  - region "Maps in this Mythos":
+    - heading "Maps in this Mythos" [level=2]
+    - link "New map":
+      - /url: /mythos/00000000-0000-4000-8000-000000000006/maps/new
+    - list:
+      - listitem:
+        - link "The first map":
+          - /url: /maps/00000000-0000-4000-8000-000000000004
+        - text: The first adventure

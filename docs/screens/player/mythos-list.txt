@@ -1,0 +1,48 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+    - text: Emberreach
+  - navigation "Main":
+    - link "Home":
+      - /url: /
+    - link "Characters":
+      - /url: /characters
+    - link "Adventures":
+      - /url: /adventures
+    - link "Maps":
+      - /url: /maps
+    - link "Friends":
+      - /url: /friends
+  - button "Robin Hart"
+  - navigation "Adventures":
+    - link "Adventures":
+      - /url: /adventures
+    - link "Sagas":
+      - /url: /sagas
+    - link "Mythos":
+      - /url: /mythos
+  - heading "Your Mythos" [level=1]
+  - link "New Mythos":
+    - /url: /mythos/new
+  - paragraph: "A Mythos is your world or universe: its places, people and secrets. Sagas and their adventures happen in it."
+  - paragraph: You haven't made a Mythos yet. Start with a name and a place or two, then set your first Saga in it.
+  - region "From your friends":
+    - heading "From your friends" [level=2]
+    - list:
+      - listitem:
+        - heading "The first world" [level=2]:
+          - link "The first world":
+            - /url: /friends/EMBER-VTQZHK/mythos/00000000-0000-4000-8000-000000000006
+        - paragraph: Where it all takes place.
+        - paragraph: By Morgan Vale · 1 Saga · 2 adventures · 2 entries
+        - paragraph: Shared with you, to read
+        - text: Emberreach
+        - link "Open The first world":
+          - /url: /friends/EMBER-VTQZHK/mythos/00000000-0000-4000-8000-000000000006
+          - text: Open
+        - heading "Sagas" [level=3]
+        - list:
+          - listitem:
+            - link "The first saga":
+              - /url: /friends/EMBER-VTQZHK/sagas/00000000-0000-4000-8000-000000000007
+            - text: Level 1

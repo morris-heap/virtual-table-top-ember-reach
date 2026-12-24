@@ -3,13 +3,14 @@
     - /url: /
   - heading "A picture on the stage (Emberreach)" [level=1]
   - link "Game settings":
-    - /url: /games/00000000-0000-4000-8000-000000000012/settings
+    - /url: /games/00000000-0000-4000-8000-000000000019/settings
   - button
   - region "Stage":
     - combobox "On the stage":
       - option "Nothing"
       - option "The scene's images" [selected]
       - 'option "Map: The first map"'
+      - 'option "Map: Foes on every side"'
     - img "Slide 1 on the stage"
     - group "The scene's images":
       - button "Previous slide" [disabled]: ‹
@@ -65,6 +66,8 @@
           - text: Who rolls
           - checkbox "Bram Ashguard" [checked]
           - text: Bram Ashguard
+        - 'checkbox "Secret: players see only their total, not how it came out"'
+        - text: "Secret: players see only their total, not how it came out"
         - group:
           - text: Another Test What for (only you see this)
           - textbox "What for (only you see this)"
@@ -227,7 +230,7 @@
               - option "Lost to chaos"
             - text: White
             - button "Lower Bram Ashguard Chips white": −
-            - text: "1"
+            - text: "2"
             - button "Raise Bram Ashguard Chips white": +
             - text: Red
             - button "Lower Bram Ashguard Chips red" [disabled]: −
@@ -235,13 +238,13 @@
             - button "Raise Bram Ashguard Chips red": +
             - text: Blue
             - button "Lower Bram Ashguard Chips blue": −
-            - text: "2"
+            - text: "1"
             - button "Raise Bram Ashguard Chips blue": +
             - text: Mythic
             - button "Lower Bram Ashguard Chips mythic" [disabled]: −
             - text: "0"
             - button "Raise Bram Ashguard Chips mythic": +
-            - text: 3 of 6 chips · worth 7 Heat
+            - text: 3 of 6 chips · worth 5 Heat
             - checkbox "Prone"
             - text: Prone
             - checkbox "Grabbed"

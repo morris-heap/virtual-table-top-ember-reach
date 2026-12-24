@@ -9,11 +9,13 @@
       - /url: /characters
     - link "Adventures":
       - /url: /adventures
+    - link "Maps":
+      - /url: /maps
     - link "Friends":
       - /url: /friends
   - heading "Enemies added to the map (Emberreach)" [level=1]
   - link "Game settings":
-    - /url: /games/00000000-0000-4000-8000-000000000023/settings
+    - /url: /games/00000000-0000-4000-8000-000000000026/settings
   - button "Robin Hart"
   - group "Turn":
     - text: Your move Round 1
@@ -95,9 +97,9 @@
       - button "Send" [disabled]
   - group "Your sleeve": Empty
   - group "Your chips":
-    - text: Chips 6 / 6 · 10 Heat
-    - 'button "White: 3"'
-    - 'button "Red: 2"'
+    - text: Chips 6 / 6 · 9 Heat
+    - 'button "White: 4"'
+    - 'button "Red: 1"'
     - 'button "Blue: 1"'
     - 'button "Mythic: 0"'
   - group "Dread":

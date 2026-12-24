@@ -1,0 +1,76 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+    - text: Emberreach
+  - navigation "Main":
+    - link "Home":
+      - /url: /
+    - link "Characters":
+      - /url: /characters
+    - link "Adventures":
+      - /url: /adventures
+    - link "Maps":
+      - /url: /maps
+    - link "Friends New messages":
+      - /url: /friends
+      - text: Friends
+      - img "New messages"
+  - button "Morgan Vale"
+  - navigation "Adventures":
+    - link "Adventures":
+      - /url: /adventures
+    - link "Sagas":
+      - /url: /sagas
+    - link "Mythos":
+      - /url: /mythos
+  - heading "Your Sagas" [level=1]
+  - link "New Saga":
+    - /url: /sagas/new
+  - region "The first world":
+    - paragraph: Mythos
+    - heading "The first world" [level=2]:
+      - link "The first world":
+        - /url: /mythos/00000000-0000-4000-8000-000000000006
+    - paragraph: Where it all takes place.
+    - link "New Saga in The first world":
+      - /url: /mythos/00000000-0000-4000-8000-000000000006/sagas/new
+      - text: New Saga here
+    - list:
+      - listitem:
+        - heading "The first saga" [level=3]:
+          - link "The first saga":
+            - /url: /sagas/00000000-0000-4000-8000-000000000007
+        - paragraph: Adventures in order.
+        - 'button "Adventures in The first saga: 2" [expanded]': 2 adventures
+        - text: Level 1 Emberreach Friends
+        - list "Adventures in The first saga":
+          - listitem:
+            - link "The Pocketwarden":
+              - /url: /adventures/built-in/pocketwarden
+            - text: Level 1
+          - listitem:
+            - link "The first adventure":
+              - /url: /adventures/00000000-0000-4000-8000-000000000005
+            - text: Any level
+  - region "Not in a Mythos":
+    - heading "Not in a Mythos" [level=2]
+    - paragraph: These Sagas aren't set in a Mythos yet.
+    - list:
+      - listitem:
+        - heading "Odd jobs" [level=3]:
+          - link "Odd jobs":
+            - /url: /sagas/00000000-0000-4000-8000-000000000008
+        - text: No adventures yet Emberreach Private
+  - region "Mythos no longer available":
+    - heading "Mythos no longer available" [level=2]
+    - paragraph: "The Mythos was deleted. These Sagas still work: open one to set it in another."
+    - list:
+      - listitem:
+        - heading "What was left" [level=3]:
+          - link "What was left":
+            - /url: /sagas/00000000-0000-4000-8000-000000000009
+        - paragraph: Its Mythos is gone.
+        - 'button "Adventures in What was left: 1" [expanded]': 1 adventure
+        - text: Emberreach Private
+        - list "Adventures in What was left":
+          - listitem: Adventure no longer available

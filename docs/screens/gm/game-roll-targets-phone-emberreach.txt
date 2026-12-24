@@ -1,0 +1,28 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+  - heading "With the number to meet (Emberreach)" [level=1]
+  - link "Game settings":
+    - /url: /games/00000000-0000-4000-8000-000000000028/settings
+  - button
+  - region "Stage":
+    - combobox "On the stage":
+      - option "Nothing"
+      - 'option "Map: The first map" [selected]'
+      - 'option "Map: Foes on every side"'
+    - figure "The first map":
+      - img "Hex map, 30 by 30"
+      - group "Zoom":
+        - button "Zoom in": +
+        - button "Zoom out": −
+        - button "Fit"
+      - group: Tokens (2)
+      - text: The first map
+    - button "Players' view"
+  - group "Panels":
+    - button "Sheet"
+    - button "Chat"
+    - button "Dice"
+    - button "Table"
+    - button "GM"
+  - 'button "Dread: 1 white, 1 red"'

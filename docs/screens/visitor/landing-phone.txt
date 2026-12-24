@@ -1,0 +1,57 @@
+- banner:
+  - link "Emberreach home":
+    - /url: /
+    - text: Emberreach
+  - button "Turn on the sound"
+  - button "Sign in"
+- main:
+  - heading "The islands are adrift. Deal yourself in." [level=1]
+  - paragraph: Emberreach is a fantasy tabletop game of runaway islands, rivers in the sky and cards that decide who moves next. Play it with friends right here.
+  - button "Create free account"
+  - text: Scroll to fall in
+  - button "Play with sound"
+  - heading "Nothing holds still" [level=2]
+  - paragraph: Islands drift. The small ones hurry. Your map was right on Tuesday.
+  - heading "The rivers left the ground" [level=2]
+  - paragraph: Currents run through the air, and a brave enough captain can sail them.
+  - heading "You carry an Ember" [level=2]
+  - paragraph: A rare soul with one strange power. No two are ever the same.
+  - heading "Hold on to your hat." [level=2]
+  - heading "One roll decides it" [level=2]
+  - paragraph: A twenty-sided die, plus what you’re good at, against a number. Miss by a little and you still get what you want. It just costs you.
+  - heading "The cards say when" [level=2]
+  - paragraph: Your card is your turn. Hold the same face card as a friend and you strike together.
+  - heading "Put chips on it" [level=2]
+  - paragraph: Win chips, keep them, then bet them on the blow that matters.
+  - heading "It could swallow thirty ships." [level=2]
+  - paragraph: Most of this world isn’t on any map. That’s the reason to go.
+  - heading "If you play" [level=2]
+  - list:
+    - listitem: A character in minutes. Take one of nine ready-made, or be walked through making your own.
+    - listitem: No homework. The sheet does the sums and keeps count of what you spend.
+    - listitem: Friends are close. See who’s online, chat, and join their Game for free.
+  - heading "If you run it" [level=2]
+  - list:
+    - listitem: An adventure ready tonight. Maps, foes and the words to read aloud.
+    - listitem: Worlds of your own. Build a Mythos, set Sagas in it, and write their adventures.
+    - listitem: The bookkeeping, done. Turns, wounds and chips keep track of themselves.
+  - figure "This is the table A real screen from the app. Everyone sees the same thing within a second, on a computer or a phone.":
+    - 'img "A fight in the app: turn order as playing cards, a hex map, and what you can do to a foe"'
+    - heading "This is the table" [level=2]
+    - paragraph: A real screen from the app. Everyone sees the same thing within a second, on a computer or a phone.
+  - heading "That chair is yours." [level=2]
+  - paragraph: Free while the game is being made, and players never pay to join a friend’s Game.
+  - button "Create free account"
+  - text: Emberreach (working title) · Rules v0.30
+  - button "Test roller, no account needed"
+  - link "Characters without an account":
+    - /url: /characters
+  - link "GitHub":
+    - /url: https://github.com/morris-heap/virtual-table-top-ember-reach
+  - text: "Sea recordings:"
+  - link "Luftrum":
+    - /url: https://freesound.org/people/Luftrum/sounds/48412/
+  - text: (
+  - link "CC BY 4.0, edited":
+    - /url: https://creativecommons.org/licenses/by/4.0/
+  - text: ), Falcet, gluckose

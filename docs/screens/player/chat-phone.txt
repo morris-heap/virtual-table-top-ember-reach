@@ -1,0 +1,50 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+    - text: Emberreach
+  - navigation "Main":
+    - link "Home":
+      - /url: /
+    - link "Characters":
+      - /url: /characters
+    - link "Adventures":
+      - /url: /adventures
+    - link "Maps":
+      - /url: /maps
+    - link "Friends":
+      - /url: /friends
+  - button "Robin Hart"
+  - region "Morgan Vale":
+    - link "All friends":
+      - /url: /friends
+    - img "Online now"
+    - heading "Morgan Vale" [level=1]
+    - text: Online
+    - button "More for Morgan Vale"
+    - region "Shared with you":
+      - heading "Shared with you" [level=3]
+      - list:
+        - listitem:
+          - link "Mythos The first world 2 entries":
+            - /url: /friends/EMBER-VTQZHK/mythos/00000000-0000-4000-8000-000000000006
+        - listitem:
+          - link "Saga The first saga 2 adventures":
+            - /url: /friends/EMBER-VTQZHK/sagas/00000000-0000-4000-8000-000000000007
+        - listitem:
+          - link "Adventure The first adventure Levels 1–10":
+            - /url: /friends/EMBER-VTQZHK/adventures/00000000-0000-4000-8000-000000000005
+    - log "Messages with Morgan Vale":
+      - list:
+        - listitem: Today
+        - listitem:
+          - text: "Morgan Vale:"
+          - paragraph: Ready for tonight?
+          - time: 6:00 PM
+        - listitem:
+          - text: "You:"
+          - paragraph: Yes. Bringing snacks.
+          - time: 6:00 PM
+    - textbox "Message to Morgan Vale":
+      - /placeholder: Message Morgan Vale
+    - button "Send" [disabled]
+    - paragraph: Enter sends, Shift+Enter adds a line.

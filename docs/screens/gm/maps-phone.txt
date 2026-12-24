@@ -1,0 +1,62 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+    - text: Emberreach
+  - navigation "Main":
+    - link "Home":
+      - /url: /
+    - link "Characters":
+      - /url: /characters
+    - link "Adventures":
+      - /url: /adventures
+    - link "Maps":
+      - /url: /maps
+    - link "Friends New messages":
+      - /url: /friends
+      - text: Friends
+      - img "New messages"
+  - button "Morgan Vale"
+  - heading "Your maps" [level=1]
+  - button "New map"
+  - region "The first world":
+    - paragraph: Mythos
+    - heading "The first world" [level=2]:
+      - link "The first world":
+        - /url: /mythos/00000000-0000-4000-8000-000000000006
+    - button "New map in The first world": New map here
+    - list:
+      - listitem:
+        - link "The first map":
+          - /url: /maps/00000000-0000-4000-8000-000000000004
+        - text: The first adventure Emberreach
+        - button "Delete The first map": Delete
+  - region "Not in a Mythos":
+    - heading "Not in a Mythos" [level=2]
+    - list:
+      - listitem:
+        - link "Foes on every side":
+          - /url: /maps/00000000-0000-4000-8000-000000000015
+        - text: Not in an adventure yet Emberreach
+        - button "Delete Foes on every side": Delete
+      - listitem:
+        - link "The first map":
+          - /url: /maps/00000000-0000-4000-8000-000000000014
+        - text: Not in an adventure yet Fissionbreak
+        - button "Delete The first map": Delete
+  - paragraph: 3 of 3 maps.
+  - region "Built-in":
+    - heading "Built-in" [level=2]
+    - paragraph: "These come with the built-in adventures, and any scene can use one. Copy one to open and change it: a copy shows everything on the map, its secrets too, and counts toward your 3. You have no room for a copy. Delete a map first."
+    - list:
+      - listitem:
+        - text: The Grubbin camp Small · 11×8 hexes Emberreach
+        - button "Copy The Grubbin camp to my maps" [disabled]: Copy to my maps
+      - listitem:
+        - text: The heart cavern Small · 12×8 hexes Emberreach
+        - button "Copy The heart cavern to my maps" [disabled]: Copy to my maps
+      - listitem:
+        - text: The foot of the vent Small · 12×8 hexes Emberreach
+        - button "Copy The foot of the vent to my maps" [disabled]: Copy to my maps
+      - listitem:
+        - text: The hall of the first heart-wardens Small · 13×7 hexes Emberreach
+        - button "Copy The hall of the first heart-wardens to my maps" [disabled]: Copy to my maps

@@ -9,6 +9,8 @@
       - /url: /characters
     - link "Adventures":
       - /url: /adventures
+    - link "Maps":
+      - /url: /maps
     - link "Friends":
       - /url: /friends
   - button "Robin Hart"
@@ -16,7 +18,7 @@
   - 'heading "Another way to play (Emberreach): settings" [level=1]'
   - paragraph:
     - link "Back to the table":
-      - /url: /games/00000000-0000-4000-8000-000000000010
+      - /url: /games/00000000-0000-4000-8000-000000000013
   - region "At the table":
     - heading "At the table" [level=2]
     - list:
@@ -29,3 +31,4 @@
         - button "Leave"
     - paragraph: Up to 20 people can join one Game.
   - paragraph: "GM style: Dice-rolling (the GM rolls)"
+  - paragraph: "Show DCs to players: Yes"

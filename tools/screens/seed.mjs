@@ -457,7 +457,10 @@ for (const [index, set] of gameSets().entries()) {
     for (const [field, name, draw] of [['hit', 'An attack that hits', 0.72], ['miss', 'An attack that misses', 0.02]]) await make(out, field, async id => {
       const { change, table } = await ontoTheirTurn(out, id, name)
       const attack = table.fight.can.actions.find(a => a.action === strike && a.entity === characters.player[0] && a.targets?.length)
-      if (attack) await change('player', { fight: { do: 'act', entity: attack.entity, action: attack.action, target: attack.targets[0] } }, draw)
+      if (!attack) return
+      let now = await change('player', { fight: { do: 'act', entity: attack.entity, action: attack.action, target: attack.targets[0] } }, draw)
+      // The rules may ask before a roll is settled. The first answer leaves it as it fell.
+      for (let n = 0; n < 5 && now.fight.waiting?.options; n++) now = await change('player', { fight: { do: 'answer', value: now.fight.waiting.options[0] } })
     })
   })
 }
