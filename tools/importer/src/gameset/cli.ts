@@ -17,7 +17,7 @@ import type { SharedFile } from '../rules/records.ts'
 import { turnsDefinition } from './cards.ts'
 import { publishVersion } from './publish.ts'
 import { checkDefinition, VERSION, type GameSetDefinition } from './schema.ts'
-import { checkSections, unshippedImages } from './sections.ts'
+import { checkSections, rulebookProblems, unshippedImages } from './sections.ts'
 import { checkStore, lockStore, LOCK_FILE, type VersionFile } from './versions.ts'
 
 const repo = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..')
@@ -84,6 +84,12 @@ if (command === 'publish') {
       problems.push(...unshippedImages(running, (path) => existsSync(at('app', 'public', path))).map((problem) => `${gameSet}/${running.version}.json: ${problem}`))
     } catch {
       // The section can't be read, which checkSections has said.
+    }
+    try {
+      const rules = (file: string) => (existsSync(at('rules', file)) ? text(at('rules', file)) : null)
+      problems.push(...rulebookProblems(running, rules).map((problem) => `${gameSet}/${running.version}.json: ${problem}`))
+    } catch {
+      // The same.
     }
   }
   // A GameSet's turn order (data/gamesets/<id>/turns.json), where it has one, held to the same checks as a version.

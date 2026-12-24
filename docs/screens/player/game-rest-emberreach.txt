@@ -9,11 +9,15 @@
       - /url: /characters
     - link "Adventures":
       - /url: /adventures
+    - link "Maps":
+      - /url: /maps
+    - link "Rulebook":
+      - /url: /rules
     - link "Friends":
       - /url: /friends
   - heading "A rest between scenes (Emberreach)" [level=1]
   - link "Game settings":
-    - /url: /games/00000000-0000-4000-8000-000000000020/settings
+    - /url: /games/00000000-0000-4000-8000-000000000023/settings
   - button "Robin Hart"
   - region "Stage":
     - figure "The first map":
@@ -80,7 +84,7 @@
             - paragraph: The adventure started
             - time: Jan 15, 6:00 PM
           - listitem:
-            - paragraph: "Session 1 started. The GM draws: 1 red. Bram Ashguard drew 1 white, 2 blue"
+            - paragraph: "Session 1 started. The GM draws: 1 white. Bram Ashguard drew 1 white, 2 red"
             - time: Jan 15, 6:00 PM
           - listitem:
             - paragraph: Bloatmice joins Bram Ashguard
@@ -92,13 +96,13 @@
         - /placeholder: Message the table
       - button "Send" [disabled]
   - group "Your chips":
-    - text: Chips 6 / 6 · 13 Heat
-    - 'button "White: 2"'
-    - 'button "Red: 1"'
-    - 'button "Blue: 3"'
+    - text: Chips 6 / 6 · 10 Heat
+    - 'button "White: 3"'
+    - 'button "Red: 2"'
+    - 'button "Blue: 1"'
     - 'button "Mythic: 0"'
   - group "Dread":
     - text: Dread
-    - 'button "White: 0" [disabled]'
-    - 'button "Red: 1" [disabled]'
+    - 'button "White: 1" [disabled]'
+    - 'button "Red: 0" [disabled]'
     - 'button "Blue: 0" [disabled]'

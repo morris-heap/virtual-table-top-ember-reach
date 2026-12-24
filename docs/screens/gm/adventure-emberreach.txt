@@ -9,6 +9,10 @@
       - /url: /characters
     - link "Adventures":
       - /url: /adventures
+    - link "Maps":
+      - /url: /maps
+    - link "Rulebook":
+      - /url: /rules
     - link "Friends New messages":
       - /url: /friends
       - text: Friends
@@ -152,6 +156,7 @@
           - option "One image"
           - option "A slide deck"
           - 'option "Map: The first map" [selected]'
+          - 'option "Map: Foes on every side"'
           - 'option "Built-in map: The Grubbin camp"'
           - 'option "Built-in map: The heart cavern"'
           - 'option "Built-in map: The foot of the vent"'
@@ -208,6 +213,7 @@
           - option "One image"
           - option "A slide deck" [selected]
           - 'option "Map: The first map"'
+          - 'option "Map: Foes on every side"'
           - 'option "Built-in map: The Grubbin camp"'
           - 'option "Built-in map: The heart cavern"'
           - 'option "Built-in map: The foot of the vent"'

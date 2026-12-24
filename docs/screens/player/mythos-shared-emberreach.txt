@@ -9,6 +9,10 @@
       - /url: /characters
     - link "Adventures":
       - /url: /adventures
+    - link "Maps":
+      - /url: /maps
+    - link "Rulebook":
+      - /url: /rules
     - link "Friends":
       - /url: /friends
   - button "Robin Hart"
@@ -17,8 +21,8 @@
   - text: Emberreach
   - region "Summary":
     - paragraph: Where it all takes place.
-  - region "The world":
-    - heading "The world" [level=2]
+  - region "What's in it":
+    - heading "What's in it" [level=2]
     - heading "Region" [level=3]
     - list:
       - listitem:

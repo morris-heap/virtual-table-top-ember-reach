@@ -9,6 +9,10 @@
       - /url: /characters
     - link "Adventures":
       - /url: /adventures
+    - link "Maps":
+      - /url: /maps
+    - link "Rulebook":
+      - /url: /rules
     - link "Friends New messages":
       - /url: /friends
       - text: Friends

@@ -747,8 +747,8 @@ rolled from a table still needs the GM's nod for the campaign it's joining.
 | 3 | Idle | Wits | In full |
 | 4–20 | *(open)* | — | — |
 
-Rolling an open result means the Spark is yours to build: use *Building a Spark* above, and write it into the table
-when it's done.
+Rolling an open result means the Spark is yours to build with your GM *(design note: use Building a Spark, above)*.
+Write it into the table when it's done.
 
 ---
 

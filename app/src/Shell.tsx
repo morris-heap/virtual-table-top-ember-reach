@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import AccountBar from './auth/AccountBar.tsx'
 import type { Auth } from './auth/useAuth.ts'
 import { gameSets } from './engine/gameSets.ts'
+import { RULEBOOKS } from './engine/rulebook.ts'
 import { Logo } from './Landing.tsx'
 import Link from './Link.tsx'
 import { useRoute } from './nav.ts'
@@ -10,14 +11,15 @@ import type { Route } from './router.ts'
 import { useUnread } from './useUnread.ts'
 import { PRODUCT_NAME } from './product.ts'
 
-type Section = 'home' | 'characters' | 'adventures' | 'maps' | 'friends'
+type Section = 'home' | 'characters' | 'adventures' | 'maps' | 'rules' | 'friends'
 
-/** The menu, in order. Maps is there while some GameSet has map rules (VTTER-340). */
+/** The menu, in order. Maps is there while some GameSet has map rules (VTTER-340), and Rulebook while one has a rulebook (VTTER-315). */
 const sections = (): { section: Section; label: string; to: string }[] => [
   { section: 'home', label: 'Home', to: '/' },
   { section: 'characters', label: 'Characters', to: '/characters' },
   { section: 'adventures', label: 'Adventures', to: '/adventures' },
   ...(gameSets().length ? [{ section: 'maps' as const, label: 'Maps', to: '/maps' }] : []),
+  ...(RULEBOOKS.length ? [{ section: 'rules' as const, label: 'Rulebook', to: '/rules' }] : []),
   { section: 'friends', label: 'Friends', to: '/friends' },
 ]
 
@@ -28,6 +30,7 @@ function sectionOf(route: Route): Section | null {
     case 'characters': case 'character': return 'characters'
     case 'adventures': case 'adventure': case 'builtIn': case 'saga': case 'sagas': case 'mythos': case 'mythosEdit': case 'mythosList': return 'adventures'
     case 'maps': case 'newMap': case 'map': return 'maps'
+    case 'rules': return 'rules'
     case 'friends': case 'friendAdventure': case 'friendSaga': case 'friendMythos': case 'chat': return 'friends'
     default: return null
   }

@@ -23,6 +23,7 @@ import MythosEditor from './MythosEditor.tsx'
 import MythosPage from './MythosPage.tsx'
 import SagaEditor from './SagaEditor.tsx'
 import Sagas from './Sagas.tsx'
+import type { Route } from './router.ts'
 import { useAppPresence } from './usePresence.ts'
 import { useAuth, type Auth } from './auth/useAuth.ts'
 import Link from './Link.tsx'
@@ -30,6 +31,7 @@ import { storageKey } from './product.ts'
 
 // The editor's canvas code is only needed on a map page, so it loads on demand like the dice tray.
 const MapEditor = lazy(() => import('./maps/MapEditor.tsx'))
+const Rulebook = lazy(() => import('./Rulebook.tsx'))
 const Slice = lazy(() => import('./slice/Slice.tsx'))
 
 const GUEST = storageKey('guest')
@@ -55,6 +57,12 @@ function writeGuest(on: boolean) {
 function GoHome() {
   useEffect(() => navigate('/', { replace: true }), [])
   return null
+}
+
+/** A rulebook, whoever is reading (VTTER-315). It is the same component while the sign-in is checked, so nothing is lost. */
+function Rules({ auth, route }: { auth: Auth; route: Extract<Route, { name: 'rules' }> }) {
+  useAppPresence(auth.state.status === 'signedIn')
+  return <Suspense fallback={<p className="muted" role="status">Opening the rulebook…</p>}><Rulebook auth={auth} gameSet={route.gameSet} chapter={route.chapter} section={route.section} /></Suspense>
 }
 
 /** The screens for a signed-in player (VTTER-71). */
@@ -89,6 +97,7 @@ function SignedIn({ auth, name }: { auth: Auth; name: string }) {
     case 'friendSaga': return <FriendSaga auth={auth} playerId={route.playerId} id={route.id} />
     case 'friendMythos': return <FriendMythos auth={auth} playerId={route.playerId} id={route.id} />
     case 'slice': return <Suspense fallback={<p className="muted">Loading…</p>}><Slice gameSet={route.gameSet} auth={auth} /></Suspense>
+    case 'rules': return null // App draws it, for everyone.
     case 'notFound': return <GoHome />
   }
 }
@@ -101,6 +110,7 @@ export default function App() {
   const enterGuest = () => { writeGuest(true); setGuest(true); window.scrollTo(0, 0) }
   const leaveGuest = () => { writeGuest(false); setGuest(false); window.scrollTo(0, 0) }
 
+  if (route.name === 'rules') return <Rules auth={auth} route={route} />
   if (auth.state.status !== 'loading' && auth.state.status !== 'signedIn') {
     if (route.name === 'characters') return <Characters auth={auth} />
     if (route.name === 'character') return <CharacterPage auth={auth} id={route.id} />

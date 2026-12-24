@@ -9,19 +9,23 @@
       - /url: /characters
     - link "Adventures":
       - /url: /adventures
+    - link "Maps":
+      - /url: /maps
+    - link "Rulebook":
+      - /url: /rules
     - link "Friends New messages":
       - /url: /friends
       - text: Friends
       - img "New messages"
   - heading "Off the written path (Emberreach)" [level=1]
   - link "Game settings":
-    - /url: /games/00000000-0000-4000-8000-000000000021/settings
+    - /url: /games/00000000-0000-4000-8000-000000000024/settings
   - button "Morgan Vale"
   - region "Stage":
     - combobox "On the stage":
       - option "Nothing" [selected]
-      - 'option "Map: Foes on every side"'
       - 'option "Map: The first map"'
+      - 'option "Map: Foes on every side"'
     - 'img "The Emberreach logo: a flame inside a six-sided frame"'
     - button "Others"
     - button "Players' view"
@@ -68,6 +72,6 @@
       - group: › Settings Session 1
   - group "Your Dread":
     - text: Dread
-    - 'button "White: 1"'
-    - 'button "Red: 0"'
+    - 'button "White: 0"'
+    - 'button "Red: 1"'
     - 'button "Blue: 0"'

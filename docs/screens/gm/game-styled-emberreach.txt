@@ -9,29 +9,39 @@
       - /url: /characters
     - link "Adventures":
       - /url: /adventures
+    - link "Maps":
+      - /url: /maps
+    - link "Rulebook":
+      - /url: /rules
     - link "Friends New messages":
       - /url: /friends
       - text: Friends
       - img "New messages"
   - heading "Another way to play (Emberreach)" [level=1]
   - link "Game settings":
-    - /url: /games/00000000-0000-4000-8000-000000000010/settings
+    - /url: /games/00000000-0000-4000-8000-000000000013/settings
   - button "Morgan Vale"
   - group "Turn":
     - text: Round 1
     - status: Bram Ashguard's turn
     - list "Turns left this round":
       - listitem:
-        - 'button "Bram Ashguard: now, 9 of Diamonds"'
+        - 'button "Bram Ashguard: now, King of Hearts"'
       - listitem:
-        - 'button "Grubbin 1, Grubbin 2: next, 6 of Clubs"'
+        - 'button "Bram Ashguard: next, Jack of Clubs"'
       - listitem:
-        - 'button "Bloatmice 1, Bloatmice 2: 2 turns away, 3 of Diamonds"'
+        - 'button "Grubbin 1, Grubbin 2: 2 turns away, 9 of Hearts"'
+      - listitem:
+        - 'button "Bram Ashguard: 3 turns away, 6 of Hearts"'
+      - listitem:
+        - 'button "Bloatmice 1, Bloatmice 2: 4 turns away, 3 of Clubs"'
+      - listitem:
+        - 'button "Grubbin 1, Grubbin 2: 5 turns away, 2 of Spades, bonus action only"'
   - region "Stage":
     - combobox "On the stage":
       - option "Nothing"
-      - 'option "Map: Foes on every side"'
       - 'option "Map: The first map" [selected]'
+      - 'option "Map: Foes on every side"'
     - figure "The first map":
       - img "Hex map, 30 by 30"
       - group "Zoom":
@@ -80,11 +90,11 @@
             - text: Robin Hart · now
           - paragraph: Grit 21 / 21 Ember 4 / 4 Wounds 0 / 4 Chips 3 / 6 Defense 17 Dodge 5
         - listitem "Bloatmice 1, Bloatmice 2":
-          - paragraph: Bloatmice 1, Bloatmice 2 2 turns away
+          - paragraph: Bloatmice 1, Bloatmice 2 4 turns away
           - paragraph: Bloatmice 1 Grit 5 / 1 Defense 10 Phase 1
           - paragraph: Bloatmice 2 Grit 5 / 1 Defense 10 Phase 1
         - listitem "Grubbin 1, Grubbin 2":
-          - paragraph: Grubbin 1, Grubbin 2 next
+          - paragraph: Grubbin 1, Grubbin 2 2 turns away
           - paragraph: Grubbin 1 Grit 9 / 9 Defense 12 Phase 1
           - paragraph: Grubbin 2 Grit 9 / 9 Defense 12 Phase 1
         - listitem "Game Master":
@@ -98,4 +108,4 @@
       - 'button "Fast action: left. Skip it"': Fast action
       - 'button "Move: left. Skip it"': Move
     - button "Options"
-    - button "Your hand": "Dread: 1 white Cards: 3♦"
+    - button "Your hand": "Dread: 1 red Cards: 3♣"

@@ -105,7 +105,8 @@ with no code change ([decision](docs/decisions/2026-12-18-gamesets-not-code.md),
 ## Writing style
 
 - Markdown, using tables for stats. Keep rules text short and in the imperative, addressed to the player as "you".
-- Mark placeholders clearly: *(to be written for v0.x)*.
+- Mark placeholders clearly: *(to be written for v0.x)*. **Players read the rules files in the app** (`/rules`, VTTER-315), without
+  notes written that way: italics and brackets, holding "draft", "provisional", "to be written" or "design note". `*(draft: 25 white)*` shows as (25 white).
 - Use relative links between docs.
 
 ## Git and Jira

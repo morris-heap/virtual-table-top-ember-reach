@@ -17,6 +17,7 @@ import { readSheetDefinition, type SheetDefinition } from '../../../../api/src/s
 import { readTableDice } from '../../../../api/src/free-throws.ts'
 import { readTokens, type TokensDef } from '../../../../api/src/tokens.ts'
 import { checkCombat } from './combat.ts'
+import { buildRulebook, type RulebookDef } from './rulebook.ts'
 import { SECTIONS, type GameSetDefinition } from './schema.ts'
 import { checkTokens } from './tokens.ts'
 
@@ -107,6 +108,12 @@ const ROLLER = shape({ check: byName(any), 'bets?': shape({ wins: any, rides: an
 
 const PREMADE = shape({
   characters: list(shape({ id: text, pitch: text, 'tag?': text, 'portrait?': text, sheet: byName(any), 'adds?': byName(list(words, 1)) }), 1),
+})
+
+const RULEBOOK = shape({
+  'note?': text, files: list(shape({ file: text, 'title?': text }), 1), 'omit?': list(text),
+  'start?': list(shape({ 'corner?': text, 'red?': flag, title: text, body: text, anchor: text }), 1),
+  'lookups?': list(shape({ label: text, anchor: text }), 1),
 })
 
 const NUMBERS = byName(whole)
@@ -374,6 +381,8 @@ export function checkSections(def: GameSetDefinition): string[] {
     else if (sheetDef && problems.length === before) using('premade', () => readPremade(premade, sheetDef))
   }
 
+  if (part('rulebook')) RULEBOOK(part('rulebook'), 'rulebook', say)
+
   if (part('adventure')) adventure(part('adventure')!, def, say)
   if (part('library')) library(part('library')!, def, say)
   if (part('migrations')) migrations(part('migrations')!, def, sheetDef, say)
@@ -392,4 +401,13 @@ export function checkSections(def: GameSetDefinition): string[] {
     }
   }
   return problems
+}
+
+/**
+ * What is wrong with a version's rulebook against the rules files it names (VTTER-315), which aren't in the version: a
+ * file or heading that isn't there, or a writer's note that players would read. `read` gives a file of rules/, or null.
+ */
+export function rulebookProblems(def: GameSetDefinition, read: (file: string) => string | null): string[] {
+  if (!isObject(def.rulebook)) return []
+  return buildRulebook(def.rulebook as unknown as RulebookDef, read).problems.map((problem) => `rulebook: ${problem}`)
 }

@@ -9,62 +9,82 @@
       - /url: /characters
     - link "Adventures":
       - /url: /adventures
+    - link "Maps":
+      - /url: /maps
+    - link "Rulebook":
+      - /url: /rules
     - link "Friends":
       - /url: /friends
   - button "Robin Hart"
-  - paragraph: Your table
-  - heading "Welcome, Robin Hart" [level=1]
-  - region "Games":
-    - heading "Games" [level=2]
-    - link "Browse games":
+  - heading "Welcome, Robin Hart." [level=1]
+  - region "An attack that misses (Emberreach)":
+    - paragraph: Playing now
+    - heading "An attack that misses (Emberreach)" [level=2]
+    - paragraph: You play Bram Ashguard.
+    - link "Go to the table":
+      - /url: /games/00000000-0000-4000-8000-000000000030
+    - text: Emberreach
+  - region "Your other Games":
+    - heading "Your other Games" [level=2]
+    - link "New Game":
+      - /url: /adventures
+    - link "Browse Games":
       - /url: /games
     - list:
       - listitem:
-        - link "A rest between scenes (Emberreach)":
-          - /url: /games/00000000-0000-4000-8000-000000000016
-        - text: You play · 2 people · Public Emberreach
+        - link "An attack that hits (Emberreach)":
+          - /url: /games/00000000-0000-4000-8000-000000000029
+        - text: You play Bram Ashguard Emberreach Playing now
+        - link "Open An attack that hits (Emberreach)":
+          - /url: /games/00000000-0000-4000-8000-000000000029
+          - text: Open
       - listitem:
-        - link "A check at the table (Emberreach)":
-          - /url: /games/00000000-0000-4000-8000-000000000015
-        - text: You play · 2 people · Public Emberreach
+        - link "With the number to meet (Emberreach)":
+          - /url: /games/00000000-0000-4000-8000-000000000028
+        - text: You play Bram Ashguard Emberreach Playing now
+        - link "Open With the number to meet (Emberreach)":
+          - /url: /games/00000000-0000-4000-8000-000000000028
+          - text: Open
       - listitem:
-        - link "All done (Emberreach)":
-          - /url: /games/00000000-0000-4000-8000-000000000014
-        - text: You play · 2 people · Public Emberreach
+        - link "How it came out (Emberreach)":
+          - /url: /games/00000000-0000-4000-8000-000000000027
+        - text: You play Bram Ashguard Emberreach Playing now
+        - link "Open How it came out (Emberreach)":
+          - /url: /games/00000000-0000-4000-8000-000000000027
+          - text: Open
       - listitem:
-        - link "Between sessions (Emberreach)":
-          - /url: /games/00000000-0000-4000-8000-000000000013
-        - text: You play · 2 people · Public Emberreach
+        - link "Enemies added to the map (Emberreach)":
+          - /url: /games/00000000-0000-4000-8000-000000000026
+        - text: You play Bram Ashguard Emberreach Playing now
+        - link "Open Enemies added to the map (Emberreach)":
+          - /url: /games/00000000-0000-4000-8000-000000000026
+          - text: Open
       - listitem:
-        - link "A picture on the stage (Emberreach)":
-          - /url: /games/00000000-0000-4000-8000-000000000012
-        - text: You play · 2 people · Public Emberreach
-      - listitem:
-        - link "Another way to play (Emberreach)":
-          - /url: /games/00000000-0000-4000-8000-000000000010
-        - text: You play · 2 people · Public Emberreach
-      - listitem:
-        - link "Game in play (Emberreach)":
-          - /url: /games/00000000-0000-4000-8000-000000000009
-        - text: You play · 2 people · Public Emberreach
-      - listitem:
-        - link "New Game (Emberreach)":
-          - /url: /games/00000000-0000-4000-8000-000000000008
-        - text: You play · 2 people · Public Emberreach
-  - region "Friends online":
-    - heading "Friends online" [level=2]
-    - link "All friends":
-      - /url: /friends
-    - list:
-      - listitem:
-        - img "Online now"
-        - text: Morgan Vale Online
-        - link "Chat":
-          - /url: /friends/EMBER-VTQZHK/chat
+        - link "The adventure's own rules (Emberreach)":
+          - /url: /games/00000000-0000-4000-8000-000000000025
+        - text: You play Bram Ashguard Emberreach Playing now
+        - link "Open The adventure's own rules (Emberreach)":
+          - /url: /games/00000000-0000-4000-8000-000000000025
+          - text: Open
+    - button "Show 12 more"
+  - region "Your Mythos":
+    - heading "Your Mythos" [level=2]
+    - link "New Mythos":
+      - /url: /mythos/new
+    - link "New adventure":
+      - /url: /adventures/new
+    - link "All Mythos":
+      - /url: /mythos
+    - paragraph: "A Mythos is your world or universe: its places, people and secrets. Sagas and their adventures happen in it."
+  - region "Your maps":
+    - heading "Your maps" [level=2]
+    - link "New map":
+      - /url: /maps/new
+    - link "All maps":
+      - /url: /maps
+    - paragraph: You haven't made a map yet. Draw one by hand, or generate a maze, a cave or a dungeon to start from.
   - region "Characters":
-    - heading "Characters" [level=2]:
-      - link "Characters":
-        - /url: /characters
+    - heading "Characters" [level=2]
     - link "New character":
       - /url: /characters/new
     - list:
@@ -76,37 +96,20 @@
         - link "Vesh Quickcinder":
           - /url: /characters/00000000-0000-4000-8000-000000000002
         - text: Level 1 · Wildkin Reachblade Emberreach
-    - paragraph:
-      - text: Rolling a Test?
-      - link "Open the Test roller":
-        - /url: /roller
-      - text: .
-  - region "Adventures":
-    - heading "Adventures" [level=2]:
-      - link "Adventures":
-        - /url: /adventures
-    - link "New adventure":
-      - /url: /adventures/new
-    - paragraph: You haven't written an adventure yet. Only you can see the ones you write, until you share one with friends.
-    - paragraph:
-      - text: Want something ready to play?
-      - link "Browse the built-in adventures":
-        - /url: /adventures
-      - text: .
-  - region "Sagas":
-    - heading "Sagas" [level=2]:
-      - link "Sagas":
-        - /url: /adventures
-    - link "New Saga":
-      - /url: /sagas/new
-    - paragraph: No Sagas yet. A Saga strings adventures into one long story, in the order they are played.
-  - region "Maps":
-    - heading "Maps" [level=2]:
-      - link "Maps":
-        - /url: /maps
-    - link "New map":
-      - /url: /maps/new
-    - paragraph: You haven't made a map yet. Draw one by hand, or generate a maze, a cave or a dungeon to start from.
+  - region "Friends online":
+    - heading "Friends online" [level=2]
+    - link "All friends":
+      - /url: /friends
+    - list:
+      - listitem:
+        - text: Morgan Vale Online
+        - link "Chat with Morgan Vale":
+          - /url: /friends/EMBER-VTQZHK/chat
+          - text: Chat
+  - region "Roll some dice":
+    - heading "Roll some dice" [level=2]
+    - link "Test roller":
+      - /url: /roller
   - status: Saved
   - text: Import character backup (JSON)
   - button "Import character backup (JSON)"

@@ -9,13 +9,17 @@
       - /url: /characters
     - link "Adventures":
       - /url: /adventures
+    - link "Maps":
+      - /url: /maps
+    - link "Rulebook":
+      - /url: /rules
     - link "Friends New messages":
       - /url: /friends
       - text: Friends
       - img "New messages"
   - heading "The adventure's own rules (Emberreach)" [level=1]
   - link "Game settings":
-    - /url: /games/00000000-0000-4000-8000-000000000022/settings
+    - /url: /games/00000000-0000-4000-8000-000000000025/settings
   - button "Morgan Vale"
   - group "Turn":
     - text: Your move Round 1
@@ -36,8 +40,8 @@
     - combobox "On the stage":
       - option "Nothing"
       - option "The scene's images"
-      - 'option "Map: Foes on every side"'
       - 'option "Map: The first map" [selected]'
+      - 'option "Map: Foes on every side"'
     - figure "The first map":
       - img "Hex map, 30 by 30"
       - group "Zoom":
@@ -84,7 +88,7 @@
             - paragraph: The adventure started
             - time: Jan 15, 6:00 PM
           - listitem:
-            - paragraph: "Session 1 started. The GM draws: 1 white. Bram Ashguard drew 2 white, 1 blue"
+            - paragraph: "Session 1 started. The GM draws: 1 blue. Bram Ashguard drew 2 white, 1 red"
             - time: Jan 15, 6:00 PM
           - listitem:
             - paragraph: A fight starts
@@ -104,9 +108,9 @@
   - group "Your sleeve": Empty
   - group "Your Dread":
     - text: Dread
-    - 'button "White: 1"'
+    - 'button "White: 0"'
     - 'button "Red: 0"'
-    - 'button "Blue: 0"'
+    - 'button "Blue: 1"'
   - group "Your hand":
     - combobox "Whose cards":
       - option "Bloatmice 1, Bloatmice 2 · to draw" [selected]

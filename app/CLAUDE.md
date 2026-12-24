@@ -25,7 +25,7 @@ in `app/`, then `npx wrangler deploy`); `.github/workflows/app.yml` checks pull 
   fight the same way, from Emberreach's newest version (through `data/gamesets/fights.json`). Which GameSets have a slice is `slices` in `data/app.json`.
   The sheet page's **practice roll** (VTTER-89, `characters/PracticeRoll.tsx`, lazy) runs one attack through the same engine from
   `data/gamesets/fights.json` and saves nothing. Nothing else in the app but the slice may import that file: a fight is read through the API's view.
-  The top bar (`Shell.tsx`) links Home, Characters, Adventures, Maps and Friends, and on a phone Friends is an icon beside your account. `sectionOf` says which one a screen lights up. Routes are a pure table in `app/src/router.ts` (hand-rolled, no router library), and `/` must stay Home because
+  The top bar (`Shell.tsx`) links Home, Characters, Adventures, Maps, Rulebook and Friends, and on a phone Friends is an icon beside your account. `sectionOf` says which one a screen lights up. Routes are a pure table in `app/src/router.ts` (hand-rolled, no router library), and `/` must stay Home because
   it is the Cognito redirect. Calls to the API go through `app/src/api/client.ts` and never send a user id.
   Built-in adventures are `data/adventures/*.json`, each file named for its id. A new one needs no code: run
   `node tools/gameset-guard/shipped.mjs`, which gathers them into `data/gamesets/built-ins.json` for `api/src/built-in.ts` (VTTER-237, VTTER-252). The app reads
@@ -98,6 +98,9 @@ in `app/`, then `npx wrangler deploy`); `.github/workflows/app.yml` checks pull 
   A built-in adventure's are files in `public/portraits/<adventure id>/`, named by an entry's `portrait` in `data/adventures/`.
 - **Scene images** (VTTER-223): `AdventureImages.tsx` uploads them in the editor, `SceneFields.tsx` puts one or a slide deck on a scene, and
   `StageImage.tsx` shows the one that is up. A built-in adventure's are files in `public/scenes/<adventure id>/`, named by its `images`.
+- **The rulebook** (VTTER-315, [decision](../docs/decisions/2026-12-24-rulebook-in-the-app.md)): `Rulebook.tsx` at `/rules/<game>/<chapter>/<section>`, for anyone, signed in or not.
+  `build/rulebooks.ts` (a Vite plugin) builds each GameSet's book from `rules/` by its `rulebook.json` and stops the build on a problem, so never import a rules file or copy
+  its text into the app. `engine/rulebook.ts` lists the books and searches one.
 - **The front page** (VTTER-321, [decision](../docs/decisions/2026-12-23-front-page-dive.md)): `front/DivePage.tsx` draws the GameSet's `landing.dive`, `front/dive.ts` plays its
   scene against the scroll, and `front/scenes.ts` lists the scenes. A GameSet with none gets the plain page in `Landing.tsx`. Keep to the
   [budget](../docs/art/sea-dive/README.md#the-budget).

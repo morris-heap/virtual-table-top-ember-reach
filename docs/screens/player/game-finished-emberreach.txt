@@ -9,11 +9,15 @@
       - /url: /characters
     - link "Adventures":
       - /url: /adventures
+    - link "Maps":
+      - /url: /maps
+    - link "Rulebook":
+      - /url: /rules
     - link "Friends":
       - /url: /friends
   - heading "All done (Emberreach)" [level=1]
   - link "Game settings":
-    - /url: /games/00000000-0000-4000-8000-000000000018/settings
+    - /url: /games/00000000-0000-4000-8000-000000000021/settings
   - button "Robin Hart"
   - region "Adventure progress":
     - status: The first adventure is finished. The Game Master chooses what comes next.
@@ -51,7 +55,7 @@
             - paragraph: The adventure started
             - time: Jan 15, 6:00 PM
           - listitem:
-            - paragraph: "Session 1 started. The GM draws: 1 white. Bram Ashguard drew 1 white, 1 red, 1 blue"
+            - paragraph: "Session 1 started. The GM draws: 1 white. Bram Ashguard drew 2 white, 1 blue"
             - time: Jan 15, 6:00 PM
           - listitem:
             - paragraph: The adventure ended
@@ -60,9 +64,9 @@
         - /placeholder: Message the table
       - button "Send" [disabled]
   - group "Your chips":
-    - text: Chips 3 / 6 · 6 Heat
-    - 'button "White: 1" [disabled]'
-    - 'button "Red: 1" [disabled]'
+    - text: Chips 3 / 6 · 5 Heat
+    - 'button "White: 2" [disabled]'
+    - 'button "Red: 0" [disabled]'
     - 'button "Blue: 1" [disabled]'
     - 'button "Mythic: 0" [disabled]'
   - group "Dread":

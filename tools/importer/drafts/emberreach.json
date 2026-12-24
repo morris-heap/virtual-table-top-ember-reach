@@ -1,15 +1,8 @@
 {
   "gameSet": "emberreach",
-  "version": "0.35.25",
+  "version": "0.35.26",
   "notes": [
-    {
-      "about": ["effect.attack", "effect.dodge", "effect.will", "effect.save", "effect.test", "effect.death-roll", "effect.volley-each", "effect.snare-net-each", "effect.spell-damage", "section.combat"],
-      "text": "A roll in a fight says how it came out in a word first, such as Strong success or Glancing hit, then what it did and to whom."
-    },
-    {
-      "about": ["section.character"],
-      "text": "A Game has a new setting, Show DCs to players. It starts off, and the GM can change it at any time. While it is on, players see the number each roll has to meet."
-    }
+    { "about": ["section.rulebook"], "text": "The rulebook is in the app, for anyone to read and search. No rule has changed." }
   ],
   "playedFrom": ["adventure"],
   "gm": "required",

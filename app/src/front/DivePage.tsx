@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import Link from '../Link.tsx'
 import { PRODUCT_NAME, REPOSITORY } from '../product.ts'
+import { RULEBOOKS } from '../engine/rulebook.ts'
 import type { DiveDef, DivePart, LandingDef } from '../engine/about.ts'
 import { startDive, type Dive } from './dive.ts'
 import { SCENES, type SceneDef } from './scenes.ts'
@@ -177,7 +178,7 @@ export default function DivePage({ landing, dive, rulesVersion, error, logo, soc
             <div className="fd-say">
               {error && <p className="fd-alert" role="alert">{error}</p>}
               <p>{landing.lead}</p>
-              <div className="fd-row"><button type="button" className="fd-btn" onClick={onSignUp}>Create free account</button></div>
+              <div className="fd-row"><button type="button" className="fd-btn" onClick={onSignUp}>Create free account</button>{RULEBOOKS.length > 0 && <Link to="/rules" className="fd-btn quiet">Read the rulebook</Link>}</div>
             </div>
           </div>
           <div className="fd-cue">
@@ -203,6 +204,7 @@ export default function DivePage({ landing, dive, rulesVersion, error, logo, soc
           <footer className="fd-footer">
             <span>{PRODUCT_NAME} (working title){rulesVersion && ` · Rules v${rulesVersion}`}</span>
             <button type="button" className="fd-link" onClick={onGuest}>{rollerName}, no account needed</button>
+            {RULEBOOKS.length > 0 && <Link to="/rules">Rulebook</Link>}
             <Link to="/characters">Characters without an account</Link>
             <a href={REPOSITORY}>GitHub</a>
             <Credits credits={scene.credits} />

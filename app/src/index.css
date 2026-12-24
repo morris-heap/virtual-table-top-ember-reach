@@ -293,9 +293,9 @@ button.brand:hover span, a.brand:hover span { color: var(--accent); }
 /* On a phone the menu is a row of its own, and Friends is an icon beside your account (VTTER-340). The nav's own box goes,
    so its links sit in the top bar; the empty ::after starts the second row. */
 @media (max-width: 640px) {
-  main:not(.table) .topbar { gap: 4px; }
+  main:not(.table) .topbar { gap: 4px 2px; }
   .topnav { display: contents; }
-  .topnav a { order: 3; flex: 1 0 auto; justify-content: center; padding: 8px; font-size: .92rem; }
+  .topnav a { order: 3; flex: 1 0 auto; justify-content: center; padding: 8px 5px; font-size: clamp(.75rem, 3.4vw, .92rem); }
   .topbar::after { content: ''; order: 2; flex-basis: 100%; }
   .topbar .account { order: 1; }
   .topnav a.topnav-friends { order: 0; flex: none; margin-left: auto; min-width: 44px; padding: 8px 10px; position: relative; }
@@ -997,6 +997,9 @@ main.table .account { flex-wrap: nowrap; }
 .table-bar { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: flex-end; gap: 12px; }
 .table-bar h1 { flex: 1; min-width: 0; font-size: 1.05rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .table-bar .account-btn { flex: none; }
+/* The menu leaves the Game's name room on a small computer. */
+@media (max-width: 1360px) { main.table .topnav a { padding: 8px; } }
+@media (max-width: 1180px) { main.table .brand span { display: none; } }
 @media (max-width: 1000px), (max-height: 500px) {
   main.table { padding: 4px; gap: 4px; }
   main.table .topnav, main.table .brand span, main.table .account-name-text { display: none; }

@@ -9,20 +9,24 @@
       - /url: /characters
     - link "Adventures":
       - /url: /adventures
+    - link "Maps":
+      - /url: /maps
+    - link "Rulebook":
+      - /url: /rules
     - link "Friends New messages":
       - /url: /friends
       - text: Friends
       - img "New messages"
   - heading "A picture on the stage (Emberreach)" [level=1]
   - link "Game settings":
-    - /url: /games/00000000-0000-4000-8000-000000000016/settings
+    - /url: /games/00000000-0000-4000-8000-000000000019/settings
   - button "Morgan Vale"
   - region "Stage":
     - combobox "On the stage":
       - option "Nothing"
       - option "The scene's images" [selected]
-      - 'option "Map: Foes on every side"'
       - 'option "Map: The first map"'
+      - 'option "Map: Foes on every side"'
     - img "Slide 1 on the stage"
     - group "The scene's images":
       - button "Previous slide" [disabled]: ‹

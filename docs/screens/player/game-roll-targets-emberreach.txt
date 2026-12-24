@@ -11,6 +11,8 @@
       - /url: /adventures
     - link "Maps":
       - /url: /maps
+    - link "Rulebook":
+      - /url: /rules
     - link "Friends":
       - /url: /friends
   - heading "With the number to meet (Emberreach)" [level=1]

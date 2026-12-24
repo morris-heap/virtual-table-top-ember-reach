@@ -9,13 +9,17 @@
       - /url: /characters
     - link "Adventures":
       - /url: /adventures
+    - link "Maps":
+      - /url: /maps
+    - link "Rulebook":
+      - /url: /rules
     - link "Friends New messages":
       - /url: /friends
       - text: Friends
       - img "New messages"
   - heading "New Game (Emberreach)" [level=1]
   - link "Game settings":
-    - /url: /games/00000000-0000-4000-8000-000000000008/settings
+    - /url: /games/00000000-0000-4000-8000-000000000011/settings
   - button "Morgan Vale"
   - region "Adventure progress":
     - status: The adventure hasn't started.
@@ -28,8 +32,8 @@
   - region "Stage":
     - combobox "On the stage":
       - option "Nothing" [selected]
-      - 'option "Map: Foes on every side"'
       - 'option "Map: The first map"'
+      - 'option "Map: Foes on every side"'
     - 'img "The Emberreach logo: a flame inside a six-sided frame"'
     - button "Others"
     - button "Players' view"

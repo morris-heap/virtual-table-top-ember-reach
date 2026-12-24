@@ -1,0 +1,114 @@
+/* The rulebook (VTTER-315). */
+main:has(> .rb) { max-width: 1152px; }
+.rb { min-width: 0; overflow-wrap: break-word; }
+.rb h1, .rb h2, .rb h3, .rb h4, .rb blockquote, .rb-start b, .rb-number, .rb-corner { font-family: Alegreya, Georgia, serif; font-weight: 800; letter-spacing: -.01em; line-height: 1.12; }
+.rb h1 { font-size: clamp(2.3rem, 6vw, 3rem); }
+.rb h2 { font-size: 1.75rem; }
+.rb h1:focus, .rb h2:focus { outline: none; }
+.rb p { margin: 0; }
+.rb a { color: var(--accent); text-decoration: none; }
+.rb a:hover { text-decoration: underline; }
+.rb a:focus-visible, .rb summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.rb ul, .rb ol { margin: 0; }
+.rb-number { color: var(--gold); }
+
+.rb-search { position: relative; max-width: 720px; }
+.rb-search svg { position: absolute; left: 18px; top: 16px; color: var(--muted); pointer-events: none; }
+.rb-search input { width: 100%; min-height: 52px; padding: 0 16px 0 52px; font: inherit; font-size: 1.06rem; color: var(--text); background: var(--panel); border: 1px solid var(--muted); border-radius: var(--radius); }
+.rb-search input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+.rb-hits { list-style: none; padding: 0; display: grid; margin-top: 12px; }
+.rb-hits a { display: grid; gap: 2px; padding: 14px 0; border-top: 1px solid var(--border); color: var(--text); }
+.rb-hits a:hover { text-decoration: none; }
+.rb-hits a:hover b { text-decoration: underline; }
+.rb-hits small { color: var(--warn); font-size: .85rem; }
+.rb-hits span { color: var(--muted); }
+.rb-hits mark { background: var(--accent-soft); color: var(--accent); font-weight: 600; border-radius: 3px; }
+
+.rb-cover { display: grid; gap: 40px; grid-template-columns: minmax(0, 1fr); padding-top: 8px; }
+.rb-cover header { display: grid; gap: 10px; }
+.rb-cover header + .rb-search { margin-top: -16px; width: 100%; }
+.rb-cover section { display: grid; gap: 16px; }
+.rb-start, .rb-lookups, .rb-chapters { list-style: none; padding: 0; }
+.rb-start { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; }
+.rb-start li { display: grid; }
+.rb-start a { display: grid; grid-template-rows: 1fr auto; min-height: 220px; padding: 14px 16px 16px; border-radius: 12px; background: #f5ead6; color: #54473b; border: 1px solid #e0cfb1; transition: translate .15s; }
+.rb-start a:hover { text-decoration: none; translate: 0 -3px; }
+.rb-start b { font-size: 1.55rem; color: #241a14; align-self: end; }
+.rb-start .rb-corner { grid-row: 1; white-space: pre; font-size: 1.5rem; line-height: 1; color: #241a14; align-self: start; }
+.rb-start .rb-corner + b { grid-row: 2; }
+.rb-start .red .rb-corner { color: #a81e1e; }
+.rb-lookups { display: flex; flex-wrap: wrap; gap: 10px; }
+.rb-lookups a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border: 1px solid var(--muted); border-radius: 999px; color: var(--text); font-weight: 600; }
+.rb-chapters { columns: 2; column-gap: 48px; }
+.rb-chapters li { break-inside: avoid; }
+.rb-chapters a { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 2px 0; padding: 14px 0; border-top: 1px solid var(--border); color: var(--text); }
+.rb-chapters a:hover { text-decoration: none; }
+.rb-chapters a:hover b { text-decoration: underline; }
+.rb-chapters b { font-size: 1.1rem; }
+.rb-chapters .rb-number { font-size: 1.35rem; }
+.rb-inside { grid-column: 2; color: var(--muted); font-size: .94rem; }
+
+.rb-page { display: grid; grid-template-columns: 300px minmax(0, 700px); gap: 72px; align-items: start; }
+.rb-side { display: grid; gap: 16px; position: sticky; top: 16px; max-height: calc(100vh - 32px); grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); }
+.rb-side nav { overflow-y: auto; }
+.rb-home { font-weight: 600; min-height: 44px; display: inline-flex; align-items: center; }
+.rb-contents, .rb-contents ol { list-style: none; padding: 0; }
+.rb-contents a { display: grid; grid-template-columns: 32px minmax(0, 1fr); align-items: center; min-height: 44px; padding: 4px 12px; border-radius: 10px; color: var(--text); font-weight: 600; }
+.rb-contents a[aria-current] { color: var(--accent); background: var(--accent-soft); }
+.rb-contents .rb-number { font: inherit; font-weight: 600; color: var(--gold); }
+.rb-contents ol { margin-bottom: 8px; }
+.rb-contents ol a { display: flex; min-height: 36px; padding-left: 44px; font-weight: 400; color: var(--muted); font-size: .95rem; }
+.rb-contents ol a:hover, .rb-contents ol a[aria-current] { color: var(--text); }
+.rb-contents ol a[aria-current] { background: none; font-weight: 600; }
+
+.rb-text { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); font-size: 1.05rem; line-height: 1.6; }
+.rb-kicker { color: var(--warn); font-weight: 600; margin-bottom: -10px !important; }
+.rb-text h1 { margin-bottom: 8px; }
+.rb-text section { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); margin-top: 28px; }
+.rb-text h2 { scroll-margin-top: 20px; display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+.rb-text h3 { margin: 12px 0 0; font-size: 1.35rem; }
+.rb-text h4 { margin: 8px 0 0; font-size: 1.2rem; }
+.rb-ref { font: 500 .9rem/1 system-ui, 'Segoe UI', Roboto, sans-serif; letter-spacing: 0; color: var(--muted); }
+.rb-text blockquote { margin: 0; font-size: 1.45rem; line-height: 1.25; }
+.rb-text blockquote strong { font-weight: inherit; }
+.rb-text ul, .rb-text ol { padding-left: 22px; display: grid; gap: 8px; }
+.rb-text li > ul, .rb-text li > ol { margin-top: 8px; }
+.rb-table { border-radius: 12px; background: var(--panel); border: 1px solid var(--border); overflow-x: auto; }
+.rb table { border-collapse: collapse; width: 100%; font-size: .98rem; line-height: 1.5; }
+.rb th { text-align: left; color: var(--muted); font-size: .92rem; font-weight: 600; }
+.rb th, .rb td { padding: 10px 14px; vertical-align: top; }
+.rb tbody tr { border-top: 1px solid var(--border); }
+.rb-name { display: none; }
+.rb-turn { display: flex; justify-content: space-between; gap: 24px; margin-top: 32px; padding-top: 12px; border-top: 1px solid var(--border); }
+.rb-turn a { min-height: 44px; display: inline-flex; align-items: center; font-weight: 600; }
+.rb-turn .next { margin-left: auto; text-align: right; }
+
+@media (max-width: 860px) {
+  .rb-page { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .rb-side { position: static; max-height: none; gap: 8px; }
+  .rb-side details { border: 1px solid var(--border); border-radius: var(--radius); background: var(--panel); }
+  .rb-side summary { min-height: 48px; padding: 0 16px; display: flex; align-items: center; justify-content: space-between; font-weight: 600; cursor: pointer; list-style: none; }
+  .rb-side summary::-webkit-details-marker { display: none; }
+  .rb-side summary::after { content: ''; width: 8px; height: 8px; border: solid var(--muted); border-width: 0 2px 2px 0; rotate: 45deg; translate: 0 -2px; }
+  .rb-side details[open] summary::after { rotate: 225deg; translate: 0 2px; }
+  .rb-side details nav { padding: 0 6px 8px; }
+  .rb-chapters { columns: 1; }
+}
+@media (max-width: 560px) {
+  .rb-start { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .rb-start a { min-height: 196px; }
+  .rb-start b { font-size: 1.3rem; }
+  .rb th, .rb td { padding: 10px 12px; }
+  /* A wide table becomes a card a row, so nothing runs off the screen. */
+  .rb-stacked, .rb-stacked tbody, .rb-stacked tr { display: block; }
+  .rb-stacked thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .rb-stacked tbody tr { padding: 10px 14px; }
+  .rb-stacked tbody tr:first-child { border-top: 0; }
+  .rb-stacked td { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: 12px; padding: 3px 0; }
+  .rb-stacked .rb-empty { display: none; }
+  /* The first cell names the row, so it needs no name of its own. */
+  .rb-stacked td:first-child { display: block; font-weight: 700; font-size: 1.05rem; }
+  .rb-stacked td:not(:first-child) > .rb-name { display: block; color: var(--muted); font-size: .9rem; }
+}
+@media (prefers-reduced-motion: reduce) { .rb-start a { transition: none; } }
