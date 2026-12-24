@@ -98,6 +98,9 @@ in `app/`, then `npx wrangler deploy`); `.github/workflows/app.yml` checks pull 
   A built-in adventure's are files in `public/portraits/<adventure id>/`, named by an entry's `portrait` in `data/adventures/`.
 - **Scene images** (VTTER-223): `AdventureImages.tsx` uploads them in the editor, `SceneFields.tsx` puts one or a slide deck on a scene, and
   `StageImage.tsx` shows the one that is up. A built-in adventure's are files in `public/scenes/<adventure id>/`, named by its `images`.
+- **The front page** (VTTER-321, [decision](../docs/decisions/2026-12-23-front-page-dive.md)): `front/DivePage.tsx` draws the GameSet's `landing.dive`, `front/dive.ts` plays its
+  scene against the scroll, and `front/scenes.ts` lists the scenes. A GameSet with none gets the plain page in `Landing.tsx`. Keep to the
+  [budget](../docs/art/sea-dive/README.md#the-budget).
 - Commands (run in `app/`): `npm install`, `npm run dev`, `npm test`, `npm run lint`, `npm run build`.
   **Run test, lint and build before you commit app changes.** `npm run sim` reruns `rules/fissionbreak.md` §10 at full
   size through the table engine (minutes; `SIM_SCALE=0.1` for a tenth) and prints the time per request.

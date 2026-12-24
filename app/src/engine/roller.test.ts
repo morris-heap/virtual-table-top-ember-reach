@@ -3,7 +3,7 @@ import TOKENS from '../../../data/gamesets/emberreach/tokens.json'
 import { describe, expect, it } from 'vitest'
 import core from '../../../data/core.json'
 import shipped from '../../../data/gamesets/shipped.json'
-import { aboutOf, landingProblems, sampleRoll } from './about.ts'
+import { aboutOf, landingProblems, sampleRoll, type LandingDef, type SampleDef } from './about.ts'
 import { otherRoller } from './fixtures/otherRoller.ts'
 import { DEFAULT_GAME_SET } from './gameSets.ts'
 import { readRoller, rollerOf, rollers } from './roller.ts'
@@ -81,8 +81,11 @@ describe('the shipped GameSets', () => {
 
 describe('the landing page', () => {
   const roller = rollerOf('emberreach')!
-  const landing = aboutOf('emberreach').landing!
-  const sample = landing.sample!
+  const sample: SampleDef = {
+    title: 'Test · Notice', natural: 17, target: 'Hard', tokens: 3,
+    inputs: { attribute: { label: 'Wits', value: 3 }, skill: { label: 'Notice', value: 1 } },
+  }
+  const landing: LandingDef = { title: 'A game', lead: 'A pitch.', callToAction: 'Play.', sample }
 
   it('scores its example with the real engine', () => {
     // d20 17 + Wits 3 + Notice 1 = 21 vs DC 16: beaten by 5.

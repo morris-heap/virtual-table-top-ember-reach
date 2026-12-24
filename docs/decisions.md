@@ -87,6 +87,7 @@ Emberreach rules above apply to Emberreach only.
 
 | Date | Decision (ticket), linked to its entry | Locked rule in one line |
 |---|---|---|
+| 12-23 | [The front page scrolls through a scene (VTTER-321)](decisions/2026-12-23-front-page-dive.md) | The GameSet picks the landing page's scene and words; without one it is the plain page. The words never wait for the scene, sound is off until asked for, and it has a size budget. |
 | 12-23 | [The eight provisional Sparks written in full (VTTER-187)](decisions/2026-12-23-sparks-in-full.md) | Each keeps its shipped Trick word for word. A Trick may be a Reaction, using your one Reaction. Proficiency adds to Spark Tests. The point budget is design-time only. Amended: going Down is Wound slots, not 0 Grit. |
 | 12-23 | [The Sheet and Table tabs, decluttered (VTTER-312)](decisions/2026-12-23-decluttered-tabs.md) | The Table tab names each one once and folds the rest. What folds on the docked sheet is the GameSet's (`fold` in `play`), and what applies still shows. |
 | 12-23 | [Turns end when they are spent (VTTER-310, 311, 307)](decisions/2026-12-23-turns-end-when-spent.md) | A turn ends by itself once nothing it has can be used; what is left can be skipped. A player's token move is their Move. What a turn spends is the GameSet's. |

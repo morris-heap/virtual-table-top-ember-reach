@@ -4,6 +4,6 @@
   "namesFrom": [],
   "idsFrom": ["gamesets/fissionbreak/map.json#types", "gamesets/fissionbreak/map.json#properties"],
   "common": ["dirt"],
-  "commonIn": { "district": ["app/src/engine/dungeon.ts"], "gap": ["app/src/engine/dungeon.ts"] },
+  "commonIn": { "district": ["app/src/engine/dungeon.ts"], "gap": ["app/src/engine/dungeon.ts", "app/src/front/seaDive.js"] },
   "data": ["fissionbreak.json"]
 }

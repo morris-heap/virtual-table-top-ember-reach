@@ -95,8 +95,8 @@ export async function capture({ root, stack, dir }) {
       })
       if (PEOPLE[who]) await signIn(context, PEOPLE[who], slug)
     }
-    const queue = [...jobs]
-    await Promise.all(Array.from({ length: AT_ONCE }, async () => {
+    // A 3D page drawn without a graphics chip takes the whole processor, and the others would time out beside it.
+    const take = (queue, atOnce) => Promise.all(Array.from({ length: atOnce }, async () => {
       for (let job; (job = queue.shift());) {
         const page = await contexts[job.who].newPage()
         const errors = []
@@ -116,6 +116,8 @@ export async function capture({ root, stack, dir }) {
         await page.close()
       }
     }))
+    await take(jobs.filter(j => !j.alone), AT_ONCE)
+    await take(jobs.filter(j => j.alone), 1)
   } finally {
     await browser.close()
   }

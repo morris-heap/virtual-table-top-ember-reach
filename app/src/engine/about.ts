@@ -21,13 +21,35 @@ export interface SampleDef {
   /** How many of the pips for your tokens are lit. */
   tokens?: number
 }
+/** The 3D scenes a landing page can play as it scrolls (VTTER-321). They ship with the app (front/scenes.ts). */
+export const SCENE_IDS = ['sea-dive'] as const
+export type SceneId = (typeof SCENE_IDS)[number]
+
+interface Point { title: string; body: string }
+/** One stretch of the scrolling page, and `at`, the point of its scene it belongs to: 0 is the top of the page, 10 its end. */
+export type DivePart = { at: number } & (
+  /** A few short panels, one after another. */
+  | { kind: 'panels'; items: Point[] }
+  /** Words with no panel. With a body they sit low, clear of what the scene shows. */
+  | { kind: 'line'; title: string; body?: string }
+  /** A playing card, with what is printed in its corners. */
+  | { kind: 'card'; corner: string; red?: boolean; title: string; body: string }
+  /** Lists side by side. */
+  | { kind: 'columns'; items: { title: string; points: Point[] }[] }
+  /** A picture in app/public, with a caption. */
+  | { kind: 'picture'; image: string; alt: string; width: number; height: number; title: string; body: string }
+)
+export interface DiveDef { scene: SceneId; cue: string; parts: DivePart[] }
+
+/** A landing page. With `dive` it scrolls through a scene; without, it is the plain page of `pillars`, `features` and `sample`. */
 export interface LandingDef {
-  eyebrow: string
   title: string
   lead: string
   callToAction: string
-  pillars: Pillar[]
-  features: { title: string; body: string }[]
+  dive?: DiveDef
+  eyebrow?: string
+  pillars?: Pillar[]
+  features?: Point[]
   sample?: SampleDef
 }
 export interface About { label: string; rulesVersion?: string; slice?: string; landing?: LandingDef }
@@ -41,11 +63,23 @@ export const aboutOf = (gameSet: string): About =>
 /** The most tokens a character of the lowest level holds; 0 with none. */
 export const startingCap = ({ tokens }: RollerDef) => (tokens ? tokens.cap.base + tokens.cap.levels.min * tokens.cap.perLevel : 0)
 
+function diveProblems({ scene, parts }: DiveDef): string[] {
+  const out: string[] = []
+  if (!SCENE_IDS.includes(scene)) out.push(`the app has no scene ${scene}`)
+  let before = 0
+  for (const p of parts) {
+    if (!(p.at > before && p.at < 10)) out.push(`the part at ${p.at} isn't after ${before} and before 10`)
+    before = p.at
+  }
+  return out
+}
+
 /** What stops the app drawing this landing page. Tests hold every shipped one to none. */
 export function landingProblems(landing: LandingDef, roller?: RollerDef): string[] {
   const out: string[] = []
-  for (const key of ['eyebrow', 'title', 'lead', 'callToAction'] as const) if (!landing[key]) out.push(`${key} is missing`)
-  for (const p of landing.pillars) if (!PILLAR_ICONS.includes(p.icon)) out.push(`pillar "${p.title}" has no icon ${p.icon}`)
+  for (const key of ['title', 'lead', 'callToAction'] as const) if (!landing[key]) out.push(`${key} is missing`)
+  if (landing.dive) out.push(...diveProblems(landing.dive))
+  for (const p of landing.pillars ?? []) if (!PILLAR_ICONS.includes(p.icon)) out.push(`pillar "${p.title}" has no icon ${p.icon}`)
   const s = landing.sample
   if (!s) return out
   if (!roller) return [...out, 'a sample needs a roller.json']
