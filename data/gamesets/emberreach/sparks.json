@@ -48,14 +48,14 @@
         {"name": "Wings", "cost": "Fast · 1 Ember", "text": "Burning wings carry you to any zone within Far, in any direction, including straight up. You can hover for a round."},
         {"name": "Cauterize", "cost": "Fast · 1 Ember", "text": "Burn a wound closed. An ally in Reach recovers 2d6 + Spirit Grit, or removes one Wound if they have no Grit missing."},
         {"name": "Flare", "cost": "Action · 2 Ember", "text": "Burst outward. One Spark Test against the Defense of every foe in your zone; each one you beat takes 2d6 damage and is Blinded until the end of its next turn."},
-        {"name": "Rise Again", "cost": "Reaction · 2 Ember", "text": "When you go Down, come straight back up with Grit equal to your Spirit + your stage. Once per adventure."}
+        {"name": "Rise Again", "cost": "Reaction · 2 Ember", "text": "When you go Down, come straight back up: clear one Wound slot and set your Grit to your Spirit + your stage. Once per adventure."}
       ],
       "feat": {
         "name": "The Phoenix",
         "options": [
           {"name": "Immolation", "text": "Become fire for a round. You cannot be harmed by anything but your counter, you move in any direction, and every foe whose zone you pass through takes 2d8 damage."},
-          {"name": "From the Ashes", "text": "When you go Down, your body bursts into a blaze: every foe within Near takes 3d8 damage, and you rise at the end of the round with half your maximum Grit."},
-          {"name": "Rekindle", "text": "Bring a fallen ally back. A character who went Down this scene rises with half their Grit and one Wound filled in."}
+          {"name": "From the Ashes", "text": "When you go Down, your body bursts into a blaze: every foe within Near takes 3d8 damage. At the end of the round you rise with half your maximum Grit and one Wound slot cleared."},
+          {"name": "Rekindle", "text": "Bring a fallen ally back. A character who went Down this scene rises with half their Grit and one Wound slot cleared."}
         ]
       },
       "cost": {"name": "Each rebirth changes you", "text": "Fire takes something to give something. After each Technique you lose a small thing — a memory, a name, a face, a scar that was yours. The GM names it. After an Ignited Feat you lose something you would have missed: write it on your sheet, and it does not come back."},
@@ -204,7 +204,7 @@
       "feat": {
         "name": "The Last Mile",
         "options": [
-          {"name": "Fight On", "text": "Keep fighting at 0 Grit for three rounds. Hits still land and still make Wounds, but you don't go Down until the three rounds are up."},
+          {"name": "Fight On", "text": "Keep fighting for three rounds, whatever it costs. Hits still land and still make Wounds, but filling your Wound slots doesn't put you Down (§6.6) until the three rounds are up — then you go Down at once, with no death roll skipped and no Wound cleared."},
           {"name": "Blur", "text": "Take three full turns in a row before anyone else acts."},
           {"name": "All at Once", "text": "Attack every foe within Near, one Spark Test each against their Defense, 2d8 damage on each hit."}
         ]

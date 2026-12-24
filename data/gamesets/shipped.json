@@ -3179,7 +3179,7 @@
                   {
                     "name": "Rise Again",
                     "cost": "Reaction · 2 Ember",
-                    "text": "When you go Down, come straight back up with Grit equal to your Spirit + your stage. Once per adventure."
+                    "text": "When you go Down, come straight back up: clear one Wound slot and set your Grit to your Spirit + your stage. Once per adventure."
                   }
                 ],
                 "feat": {
@@ -3191,11 +3191,11 @@
                     },
                     {
                       "name": "From the Ashes",
-                      "text": "When you go Down, your body bursts into a blaze: every foe within Near takes 3d8 damage, and you rise at the end of the round with half your maximum Grit."
+                      "text": "When you go Down, your body bursts into a blaze: every foe within Near takes 3d8 damage. At the end of the round you rise with half your maximum Grit and one Wound slot cleared."
                     },
                     {
                       "name": "Rekindle",
-                      "text": "Bring a fallen ally back. A character who went Down this scene rises with half their Grit and one Wound filled in."
+                      "text": "Bring a fallen ally back. A character who went Down this scene rises with half their Grit and one Wound slot cleared."
                     }
                   ]
                 },
@@ -3612,7 +3612,7 @@
                   "options": [
                     {
                       "name": "Fight On",
-                      "text": "Keep fighting at 0 Grit for three rounds. Hits still land and still make Wounds, but you don't go Down until the three rounds are up."
+                      "text": "Keep fighting for three rounds, whatever it costs. Hits still land and still make Wounds, but filling your Wound slots doesn't put you Down (§6.6) until the three rounds are up — then you go Down at once, with no death roll skipped and no Wound cleared."
                     },
                     {
                       "name": "Blur",
