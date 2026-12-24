@@ -1,22 +1,10 @@
 {
   "gameSet": "emberreach",
-  "version": "0.35.22",
+  "version": "0.35.23",
   "notes": [
     {
-      "about": ["section.sheet","section.screen","section.premade"],
-      "text": "Your sheet has a Spark: pick one of nine or roll for it, and see its Tricks, cost and counter, its stage and your Spark Test. The pre-made characters carry theirs."
-    },
-    {
-      "about": ["section.combat","action.spark-attack","character.spark","character.sparkStage"],
-      "text": "A fight knows your Spark and its stage from your sheet, so an attack with your Spark steps your weapon die up as the stage says."
-    },
-    {
-      "about": ["action.tug","action.tripline","action.lifeline","action.bind","action.stitch","action.web-line","action.snare-net","action.puppet-strings","action.mend","action.seam","action.bind-the-ember","effect.tripline","effect.bind","effect.bind-the-ember","effect.snare-net-roll","effect.snare-net-each","effect.snare-net-end","effect.spark-test","effect.feat","effect.test","formula.threadsCut","character.sparkBonus","character.featUsed","character.netRoll","character.netNatural","character.netBest"],
-      "text": "Threadweave works in full: every Trick, Technique and Feat makes its Spark Test and does what it says, for Threadweavers only. A Technique may Gutter, and a Feat works once per scene. Being Aflame cuts your threads, as the counter does."
-    },
-    {
-      "about": ["effect.numb","effect.attack","effect.volley-roll","character.numb","character.numbTurns","character.numbness","handlers"],
-      "text": "Threadweave's Numbness: after a Technique you take a Peril on Ranged attacks until the end of your next turn, and it stacks. After a Feat it lasts the scene."
+      "about": ["section.sheet"],
+      "text": "Rebirth and Overdrive say what going Down really takes. Rise Again and From the Ashes also clear one Wound slot, and Fight On keeps you up for three rounds however many Wound slots you fill, then you go Down."
     }
   ],
   "playedFrom": ["adventure"],
