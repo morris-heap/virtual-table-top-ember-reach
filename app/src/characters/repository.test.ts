@@ -13,7 +13,7 @@ function storage() {
 function setup() {
   const fetcher = vi.fn<typeof fetch>()
   const token = vi.fn(async (force?: boolean) => force ? 'fresh' : 'old')
-  const api = new ApiCharacterRepository(<T>(method: string, path: string, body?: unknown) => request<T>(`https://example.test${path}`, method, token, body, fetcher))
+  const api = new ApiCharacterRepository(<T>(method: string, path: string, body?: unknown) => request<T>(`https://example.test${path}`, method, token, body, { fetcher, wait: async () => {} }))
   return { fetcher, token, api }
 }
 const response = (body: unknown, status = 200, headers?: HeadersInit) => new Response(JSON.stringify(body), { status, headers })
@@ -73,7 +73,7 @@ describe('API character repository', () => {
   })
   it('does not fetch again when refresh has expired', async () => {
     const fetcher = vi.fn<typeof fetch>().mockResolvedValue(response({}, 401))
-    await expect(request('/characters', 'GET', async force => force ? null : 'old', undefined, fetcher)).rejects.toMatchObject({ status: 401 })
+    await expect(request('/characters', 'GET', async force => force ? null : 'old', undefined, { fetcher })).rejects.toMatchObject({ status: 401 })
     expect(fetcher).toHaveBeenCalledTimes(1)
   })
   it('preserves 404 and the validation message', async () => {
@@ -155,7 +155,7 @@ describe('durable offline storage and sync', () => {
     const local = new LocalCharacterRepository(storage()); await local.save(id, sheet)
     const { fetcher, api } = setup()
     const repo = new OfflineCharacterRepository(local, api, () => true)
-    fetcher.mockRejectedValueOnce(new TypeError('offline'))
+    fetcher.mockRejectedValue(new TypeError('offline'))
     expect((await repo.get(id)).name).toBe('Ash')
     fetcher.mockResolvedValueOnce(response({}, 404))
     await expect(repo.get(id)).rejects.toMatchObject({ status: 404 })

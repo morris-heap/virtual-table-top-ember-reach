@@ -14,7 +14,7 @@ Dread, and each hero's live Grit, Ember, Wounds, Down and Supply die. The Ember 
 conditions come later, with the stories that build those mechanics (VTTER-36, VTTER-156).
 
 The backend so far is stateless: a Lambda behind an HTTP API, on one DynamoDB table ([ADR 0003](0003-backend-dynamodb-lambda.md)).
-The whole HTTP API is throttled to 10 requests a second. The choice was a WebSocket, or polling the REST API.
+The whole HTTP API was throttled to 10 requests a second (50 since VTTER-279, [ADR 0003](0003-backend-dynamodb-lambda.md)). The choice was a WebSocket, or polling the REST API.
 
 ## Decision
 
@@ -163,7 +163,7 @@ deletes an improvised one. All of it reaches the GM alone. See [the decision](..
 ## Alternatives considered
 
 - **Polling the REST API every second.** No new infrastructure, but a five-person table alone would use half the API's
-  10-requests-a-second throttle, every page would cost a Lambda call a second whether anything changed or not, and a change
+  throttle (10 requests a second then, 50 since VTTER-279), every page would cost a Lambda call a second whether anything changed or not, and a change
   would take 0.5–1.5 seconds to show.
 - **Sending the state over the socket.** One request fewer per change, but every audience rule would have to be applied per
   socket in a second place, and a mistake there leaks GM-only state. The nudge keeps one filter.

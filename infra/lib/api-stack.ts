@@ -1,5 +1,5 @@
 import { CfnOutput, Duration, Stack, type StackProps } from 'aws-cdk-lib'
-import { CfnStage, HttpApi, WebSocketApi, WebSocketStage } from 'aws-cdk-lib/aws-apigatewayv2'
+import { CfnStage, CorsHttpMethod, HttpApi, WebSocketApi, WebSocketStage } from 'aws-cdk-lib/aws-apigatewayv2'
 import { HttpLambdaIntegration, WebSocketLambdaIntegration } from 'aws-cdk-lib/aws-apigatewayv2-integrations'
 import { TableV2 } from 'aws-cdk-lib/aws-dynamodb'
 import { PolicyStatement } from 'aws-cdk-lib/aws-iam'
@@ -69,12 +69,22 @@ export class ApiStack extends Stack {
     const api = new HttpApi(this, 'Api', {
       apiName: 'emberreach-api',
       description: 'Emberreach companion API (VTTER-57)',
-      // Every route and the CORS preflight go to the function; it answers OPTIONS itself.
       defaultIntegration: new HttpLambdaIntegration('Lambda', fn),
+      // The gateway answers the browser's preflight checks, so the first page after signing in doesn't run the function
+      // twice for every call (VTTER-279). It then ignores the function's own CORS headers, which local copies still use:
+      // keep these the same as corsHeaders in api/src/handler.ts.
+      corsPreflight: {
+        allowOrigins: props.allowedOrigins,
+        allowMethods: [CorsHttpMethod.GET, CorsHttpMethod.POST, CorsHttpMethod.PUT, CorsHttpMethod.DELETE, CorsHttpMethod.OPTIONS],
+        allowHeaders: ['Content-Type', 'Authorization'],
+        exposeHeaders: ['Retry-After'],
+        maxAge: Duration.days(1),
+      },
     })
-    // Throttle the whole API. /characters needs a Cognito access token (VTTER-53), verified in the function.
+    // One limit for everyone together, so a flood can't run up the bill. A first Home after signing in is 18 to 22 requests at
+    // once, so the burst has to hold a whole group arriving together. The sums are in ADR 0003 (VTTER-279).
     const stage = api.defaultStage!.node.defaultChild as CfnStage
-    stage.defaultRouteSettings = { throttlingRateLimit: 10, throttlingBurstLimit: 20 }
+    stage.defaultRouteSettings = { throttlingRateLimit: 50, throttlingBurstLimit: 250 }
 
     new CfnOutput(this, 'ApiUrl', { value: api.apiEndpoint })
 

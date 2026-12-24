@@ -299,6 +299,7 @@ class HttpError extends Error {
   }
 }
 
+/** On AWS the gateway answers preflights and sets these itself (VTTER-279), so keep infra/lib/api-stack.ts the same. */
 function corsHeaders(origin: string | null, allowed: string[]): Record<string, string> {
   if (!origin || !allowed.includes(origin)) return {}
   return {
