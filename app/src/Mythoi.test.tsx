@@ -1,5 +1,5 @@
 // The Mythos tab (VTTER-341): your Mythoi with their Sagas, and the ones friends shared.
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FriendMythosShelf, OwnMythosShelf } from './api/types.ts'
 import { MYTHOS_EXPLAINED } from './engine/mythos.ts'
@@ -40,7 +40,8 @@ describe('the Mythos tab', () => {
     expect(within(list).getByRole('link', { name: 'Long Dark' })).toHaveAttribute('href', '/sagas/s1')
     expect(within(list).getByRole('link', { name: 'Open The Isles' })).toHaveAttribute('href', '/mythos/m1')
     expect(within(list).getByRole('link', { name: 'New Saga in The Isles' })).toHaveAttribute('href', '/mythos/m1/sagas/new')
-    expect(getMap).toHaveBeenCalledTimes(1)
+    // The picture asks for its map in an effect, which can run just after the list is there.
+    await waitFor(() => expect(getMap).toHaveBeenCalledTimes(1))
     expect(getMap).toHaveBeenCalledWith('map1')
     expect(screen.queryByText('From your friends')).toBeNull()
   })
