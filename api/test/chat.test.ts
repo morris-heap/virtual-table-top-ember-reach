@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CHAT_LIMITS, isUnread, newMessageId, parseMessage, type ChatMessageRecord } from '../src/chat.ts'
+import { CHAT_LIMITS, PREVIEW_LENGTH, unreadMessages, isUnread, newMessageId, parseMessage, type ChatMessageRecord } from '../src/chat.ts'
 import type { FriendEdge, FriendIdentity } from '../src/friend.ts'
 import { handle, type ChatStore, type FriendStore, type GameStore, type ProfileStore } from '../src/handler.ts'
 import type { ProfileRecord } from '../src/profile.ts'
@@ -32,7 +32,7 @@ class MemoryProfiles {
   allowSearch = searchAllowance(3)
 }
 
-type Side = { status: FriendEdge['status']; lastMessageAt?: string; lastReadAt?: string }
+type Side = { status: FriendEdge['status']; lastMessageAt?: string; lastReadAt?: string; unreadCount?: number }
 
 /** Both sides share state with MemoryChat, the way the real table does: the markers sit on the friend items. */
 class MemoryFriends implements FriendStore {
@@ -93,14 +93,22 @@ class MemoryChat implements ChatStore {
     const m = { id: newMessageId(new Date(at), () => 0.5), from, text, createdAt: at }
     this.threads.set(this.key(from, to), [...(this.threads.get(this.key(from, to)) ?? []), m])
     const theirs = this.friends.sides.get(`${to}/${from}`)
-    if (theirs) theirs.lastMessageAt = at
+    if (theirs) Object.assign(theirs, { lastMessageAt: at, unreadCount: (theirs.unreadCount ?? 0) + 1 })
     const mine = this.friends.sides.get(`${from}/${to}`)
-    if (mine) mine.lastReadAt = at
+    if (mine) Object.assign(mine, { lastReadAt: at, unreadCount: 0 })
     return m
   }
   async markRead(me: string, other: string) {
     const s = this.friends.sides.get(`${me}/${other}`)
-    if (s) s.lastReadAt = '9999-12-31T00:00:00.000Z'
+    if (s) Object.assign(s, { lastReadAt: '9999-12-31T00:00:00.000Z', unreadCount: 0 })
+  }
+  async latest(me: string, friends: FriendEdge[]) {
+    const out: Record<string, ChatMessageRecord> = {}
+    for (const { userId } of friends) {
+      const last = this.threads.get(this.key(me, userId))?.at(-1)
+      if (last) out[userId] = last
+    }
+    return out
   }
 }
 
@@ -157,6 +165,16 @@ describe('isUnread', () => {
     expect(isUnread({ lastMessageAt: '2026-11-26T10:00:00.000Z' })).toBe(true)
     expect(isUnread({ lastMessageAt: '2026-11-26T10:00:00.000Z', lastReadAt: '2026-11-26T09:00:00.000Z' })).toBe(true)
     expect(isUnread({ lastMessageAt: '2026-11-26T10:00:00.000Z', lastReadAt: '2026-11-26T10:00:00.000Z' })).toBe(false)
+  })
+})
+
+describe('unreadMessages', () => {
+  it('counts only while something is unread, and a message from before counts were kept is one', () => {
+    const at = '2026-11-26T10:00:00.000Z'
+    expect(unreadMessages({ lastMessageAt: at, unreadCount: 3 })).toBe(3)
+    expect(unreadMessages({ lastMessageAt: at })).toBe(1)
+    expect(unreadMessages({ lastMessageAt: at, lastReadAt: at, unreadCount: 3 })).toBe(0)
+    expect(unreadMessages({})).toBe(0)
   })
 })
 
@@ -283,6 +301,29 @@ describe('chat routes', () => {
     expect(await unread(ANA)).toBe(false) // the sender has seen it
     expect((await w.call('POST', `/friends/${await w.idOf(ANA)}/messages/read`, { as: BEN })).status).toBe(204)
     expect(await unread(BEN)).toBe(false)
+  })
+
+  it('sends the last message and how many wait with the friends list (VTTER-342)', async () => {
+    const w = world()
+    await befriend(w)
+    const row = async (who: string) => (await (await w.call('GET', '/friends', { as: who })).json()).friends[0]
+    expect(await row(BEN)).toMatchObject({ unreadCount: 0, last: null })
+    await say(w, ANA, BEN, 'hello')
+    await say(w, ANA, BEN, '😀'.repeat(PREVIEW_LENGTH + 5))
+    const ben = await row(BEN)
+    expect(ben.unreadCount).toBe(2)
+    expect(ben.last).toEqual({ mine: false, text: '😀'.repeat(PREVIEW_LENGTH), createdAt: expect.any(String) })
+    expect(await row(ANA)).toMatchObject({ unreadCount: 0, last: { mine: true } })
+  })
+
+  it('sends no last message once they have removed you', async () => {
+    const w = world()
+    await befriend(w)
+    await say(w, BEN, ANA, 'secret plan')
+    w.friends.sides.delete(`${BEN}/${ANA}`) // Ana's side is stale
+    const body = await (await w.call('GET', '/friends', { as: ANA })).text()
+    expect(body).not.toContain('secret plan')
+    expect(JSON.parse(body).friends[0].last).toBeNull()
   })
 
   it('refuses the wrong methods and unknown sub-paths', async () => {

@@ -207,6 +207,11 @@ export interface ChatStore {
   list(a: string, b: string, query: { before?: string; after?: string }): Promise<{ messages: ChatMessageRecord[]; hasMore: boolean }>
   /** Store a message, or null when the sender is over the per-minute cap. Also sets the unread markers. */
   send(from: string, to: string, text: string): Promise<ChatMessageRecord | null>
+  /**
+   * The newest message of the caller's thread with each of these friends, by the friend's id (VTTER-342). A friend whose
+   * thread is empty, or whose last message has expired, is absent.
+   */
+  latest(userId: string, friends: FriendEdge[]): Promise<Record<string, ChatMessageRecord>>
   /** The caller has seen the thread up to now. */
   markRead(userId: string, otherId: string): Promise<void>
 }
@@ -1834,18 +1839,22 @@ async function friendLists(owner: string, deps: Deps) {
   const edges = await deps.friends.list(owner)
   const who = await deps.friends.identities(edges.map(e => e.userId))
   const accepted = edges.filter(e => e.status === 'accepted' && who[e.userId]).map(e => e.userId)
-  return toFriendLists(edges, who, await friendPresence(owner, accepted, deps))
+  // Presence and chat are for mutual friends only: someone who removed the caller shows neither.
+  const mutual = accepted.length ? await deps.friends.mutualWith(owner, accepted) : []
+  const [presence, latest] = await Promise.all([
+    friendPresence(owner, mutual, deps),
+    mutual.length ? deps.chat.latest(owner, edges.filter(e => mutual.includes(e.userId))) : {},
+  ])
+  return toFriendLists(owner, edges, who, presence, latest)
 }
 
 /**
- * Which of the caller's friends are online (VTTER-73). A player ID is public, so presence is only for mutual
- * friends: both sides accepted, checked on THEIR side too, so someone who removed the caller never shows.
+ * Which of the caller's friends are online (VTTER-73). A player ID is public, so presence is only for `mutual`
+ * friends: both sides accepted, checked on THEIR side too (`mutualWith`), so someone who removed the caller never shows.
  * A friend's Game is named only if the caller is a member of it, so a private Game's name never reaches an outsider.
  * Built field by field from the player's Cognito id, which never leaves the API.
  */
-async function friendPresence(owner: string, friendIds: string[], deps: Deps): Promise<Record<string, FriendPresence>> {
-  if (friendIds.length === 0) return {}
-  const mutual = await deps.friends.mutualWith(owner, friendIds)
+async function friendPresence(owner: string, mutual: string[], deps: Deps): Promise<Record<string, FriendPresence>> {
   if (mutual.length === 0) return {}
   const seen = await deps.presence.presenceOf(mutual)
   const here = onlineIds(seen, Date.now())

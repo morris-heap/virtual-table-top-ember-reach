@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ChatMessage, Friend } from '../api/types.ts'
-import { canSend, charsLeft, CHAT_LIMITS, hasFromThem, mergeMessages, newestId, newlyUnread, unreadCount, unreadIds } from './chat.ts'
+import { canSend, charsLeft, CHAT_LIMITS, dayLabel, hasFromThem, lastLine, threadRows, withSeen, mergeMessages, newestId, newlyUnread, unreadCount, unreadIds } from './chat.ts'
 
 const msg = (second: number, mine = false, text = `m${second}`): ChatMessage => ({
   id: `2026-11-26T12:00:${String(second).padStart(2, '0')}.000Z#aaaaaaaa`, mine, text, createdAt: `2026-11-26T12:00:${String(second).padStart(2, '0')}.000Z`,
@@ -78,5 +78,37 @@ describe('unread', () => {
     expect(hasFromThem([msg(1, true), msg(2, true)])).toBe(false)
     expect(hasFromThem([msg(1, true), msg(2, false)])).toBe(true)
     expect(hasFromThem([])).toBe(false)
+  })
+})
+
+describe('the friends list line (VTTER-342)', () => {
+  const friend: Friend = { playerId: 'EMBER-AAAAB', displayName: 'Ana', unread: true, unreadCount: 2, last: msg(5) }
+  it('says whose the last message is only when it is yours', () => {
+    expect(lastLine(friend)).toBe('m5')
+    expect(lastLine({ ...friend, last: msg(5, true) })).toBe('You: m5')
+    expect(lastLine({ ...friend, last: null })).toBe('No messages yet')
+  })
+  it('takes what you have seen, unless the list knows of something later', () => {
+    expect(withSeen(friend, msg(6))).toMatchObject({ unread: false, unreadCount: 0, last: { text: 'm6' } })
+    expect(withSeen(friend, msg(5))).toMatchObject({ unread: false, unreadCount: 0 })
+    expect(withSeen(friend, msg(4))).toBe(friend)
+    expect(withSeen(friend, undefined)).toBe(friend)
+  })
+})
+
+describe('threadRows', () => {
+  const said = (at: Date, mine: boolean): ChatMessage => ({ id: at.toISOString(), mine, text: 'x', createdAt: at.toISOString() })
+  const now = new Date(2026, 11, 24, 9, 0)
+  it('names each day once, and gives a time to the last of a run', () => {
+    const rows = threadRows([
+      said(new Date(2026, 11, 23, 18, 0), false), said(new Date(2026, 11, 23, 18, 1), false), said(new Date(2026, 11, 23, 18, 2), true),
+      said(new Date(2026, 11, 24, 8, 0), true), said(new Date(2026, 11, 24, 8, 30), true),
+    ], now)
+    expect(rows.map(r => r.day)).toEqual(['Yesterday', null, null, 'Today', null])
+    expect(rows.map(r => r.endsRun)).toEqual([false, true, true, true, true])
+  })
+  it('gives the year only for another year', () => {
+    expect(dayLabel(new Date(2026, 10, 3).toISOString(), now)).not.toContain('2026')
+    expect(dayLabel(new Date(2025, 10, 3).toISOString(), now)).toContain('2025')
   })
 })

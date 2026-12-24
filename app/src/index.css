@@ -612,7 +612,6 @@ textarea.cs-in { resize: vertical; }
 
 /* Chat with a friend (VTTER-109). */
 .unread-dot { display: inline-block; width: 9px; height: 9px; margin-left: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--panel); vertical-align: middle; }
-.account-btn.primary .unread-dot { background: #fff; box-shadow: none; }
 .topnav a .unread-dot { margin-left: 8px; }
 .chat { display: grid; gap: 10px; }
 .chat-log { display: grid; align-content: start; gap: 8px; height: min(60vh, 520px); min-height: 220px; overflow-y: auto; padding: 4px; overscroll-behavior: contain; }
@@ -1446,4 +1445,86 @@ main:has(> .home) { max-width: 1152px; }
   /* Where a Game stands goes under its name, so the button keeps its place. */
   .home-rows li:has(.home-standing) { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 14px; }
   .home-rows li:has(.home-standing) .account-btn { grid-area: 1 / 2 / span 2; }
+}
+
+/* Friends, with the open chat beside the list (VTTER-342). At 800px and below they are two screens (NARROW in Friends.tsx). */
+main:has(> .friends) { max-width: 1152px; }
+.friends { display: grid; gap: 24px; min-width: 0; overflow-wrap: anywhere; }
+.friends h1, .friends h2 { font-family: Alegreya, Georgia, serif; font-weight: 800; line-height: 1.08; letter-spacing: -.01em; }
+.friends h1 { font-size: clamp(2.3rem, 6vw, 3rem); }
+.friends h2 { font-size: 1.5rem; }
+.friends p { margin: 0; }
+.friends .account-btn { min-height: 44px; padding: 8px 18px; font-weight: 600; }
+.friends-columns { display: grid; grid-template-columns: minmax(280px, 340px) minmax(0, 1fr); gap: 40px; align-items: start; }
+.friends-side { display: grid; gap: 22px; min-width: 0; }
+.friends-part { display: grid; gap: 14px; padding-top: 22px; border-top: 1px solid var(--border); }
+.friends-mine { display: grid; gap: 4px; }
+.friend-asks, .friend-list, .friend-waiting, .friend-shared ul, .friend-log ul { list-style: none; margin: 0; padding: 0; }
+.friend-asks { display: grid; gap: 10px; }
+.friend-asks b, .friend-row b, .friend-waiting b { font-weight: 600; }
+.friend-list { display: grid; gap: 4px; margin: 0 -12px; }
+.friend-row { display: flex; align-items: center; gap: 14px; min-height: 72px; padding: 8px 12px; border-radius: 14px; color: var(--text); text-decoration: none; }
+.friend-row:hover { background: var(--panel); }
+.friend-row[aria-current] { background: var(--accent-soft); }
+.friend-row:focus-visible, .friend-shared a:focus-visible, .friend-log:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.friend-face { position: relative; flex: none; display: inline-flex; }
+.friend-face > :first-child { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; color: #fff; font-weight: 700; font-size: 1.06rem; }
+.friend-face .presence-dot { position: absolute; right: -1px; bottom: -1px; width: 14px; height: 14px; border: 3px solid var(--bg); box-shadow: none; }
+.friend-face .presence-dot.offline { display: none; }
+.friend-words { flex: 1; min-width: 0; display: grid; }
+.friend-words > span { font-size: .94rem; }
+.friend-online { color: var(--good); }
+.friend-last { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.friend-last.new { color: var(--text); font-weight: 600; }
+.friend-count { flex: none; display: grid; place-items: center; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 12px; background: var(--accent); color: var(--bg); font-weight: 700; font-size: .88rem; }
+.friend-waiting li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; }
+.friend-waiting .account-btn { flex: none; }
+.friend-chat { display: flex; flex-direction: column; min-width: 0; height: clamp(480px, calc(100dvh - 190px), 860px); position: sticky; top: 16px; background: var(--panel); border: 1px solid var(--border); border-radius: 16px; }
+.friend-chat.empty { display: grid; place-items: center; padding: 24px; background: none; border-style: dashed; }
+.friend-chat > header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 14px; padding: 16px 24px; border-bottom: 1px solid var(--border); }
+.friend-chat > header h1, .friend-chat > header h2 { font-size: 1.62rem; }
+.friend-chat .presence-dot { border-color: var(--panel); }
+.friend-more, .friend-back { flex: none; display: inline-grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; color: var(--muted); }
+.friend-more:hover, .friend-more[aria-expanded="true"] { background: var(--accent-soft); color: var(--text); }
+.friend-chat .menu { min-width: 220px; }
+.friend-chat .menu p { padding: 10px 12px; font-size: .9rem; }
+.friend-shared { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; max-height: 40%; overflow-y: auto; padding: 12px 24px; border-bottom: 1px solid var(--border); }
+.friend-shared h3 { font-size: 1rem; font-weight: 400; }
+.friend-shared ul { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.friend-shared a { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0 8px; min-height: 44px; padding: 4px 14px; border: 1px solid var(--border); border-radius: 12px; color: var(--text); text-decoration: none; }
+.friend-shared a:hover { border-color: var(--accent); }
+.friend-shared a b { font-weight: 500; }
+.friend-shared a small { color: var(--warn); font-weight: 600; }
+.friend-shared a .muted { font-size: .88rem; }
+.friend-shared .link-btn { min-height: 44px; }
+.friend-thread { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.friend-chat > .notice, .friend-thread > .notice { margin: 12px 24px; }
+.friend-chat > .muted { padding: 16px 24px; }
+/* The list is pushed down by its own margin, not by the box: a box that ends its content can't be scrolled back up. */
+.friend-log { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; overscroll-behavior: contain; padding: 20px 24px; }
+.friend-log ul { margin-top: auto; display: grid; gap: 8px; }
+.friend-log > .link-btn { min-height: 44px; }
+.friend-day { justify-self: center; padding: 8px 0; color: var(--muted); font-size: .88rem; }
+.friend-msg { position: relative; display: grid; gap: 4px; max-width: min(78%, 560px); }
+.friend-msg.mine { justify-self: end; justify-items: end; }
+.friend-msg.theirs { justify-self: start; justify-items: start; }
+.friend-msg p { padding: 10px 16px; border-radius: 18px 18px 18px 5px; background: var(--bg); white-space: pre-wrap; }
+.friend-msg.mine p { border-radius: 18px 18px 5px 18px; background: var(--accent-soft); }
+.friend-msg time { color: var(--muted); font-size: .84rem; }
+.friend-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 10px; align-items: end; padding: 14px 24px; border-top: 1px solid var(--border); }
+.friend-form textarea { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--muted); border-radius: 24px; padding: 11px 18px; min-height: 48px; max-height: 9.5em; width: 100%; resize: none; field-sizing: content; }
+.friend-form textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.friend-form .account-btn { min-height: 48px; padding: 0 22px; }
+.friend-form p { grid-column: 1 / -1; font-size: .8rem; }
+@media (max-width: 800px) {
+  .friends-columns { grid-template-columns: minmax(0, 1fr); }
+  .friend-chat.narrow { position: static; height: calc(100dvh - 186px); min-height: 520px; background: none; border: 0; }
+  .friend-chat.narrow .presence-dot { border-color: var(--bg); }
+  .friend-chat > header, .friend-shared, .friend-log, .friend-form { padding-left: 0; padding-right: 0; }
+  .friend-chat > header { padding-top: 0; }
+  .friend-chat > header .account-btn { order: 1; flex: 1 1 100%; }
+  .friend-shared h3 { flex: 1 1 100%; }
+  .friend-back { margin-left: -12px; color: var(--text); }
+  .friend-msg { max-width: 84%; }
+  .friend-msg.theirs p { background: var(--panel); }
 }

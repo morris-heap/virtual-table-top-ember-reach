@@ -5,7 +5,6 @@ import AdventureEditor from './AdventureEditor.tsx'
 import Adventures from './Adventures.tsx'
 import AdventureView from './AdventureView.tsx'
 import BrowseGames from './BrowseGames.tsx'
-import Chat from './Chat.tsx'
 import FriendAdventure from './FriendAdventure.tsx'
 import FriendMythos from './FriendMythos.tsx'
 import FriendSaga from './FriendSaga.tsx'
@@ -83,8 +82,9 @@ function SignedIn({ auth, name }: { auth: Auth; name: string }) {
     // One page for both, so going to the settings and back keeps the table's connection.
     case 'game':
     case 'gameSettings': return <GamePage auth={auth} id={route.id} settings={route.name === 'gameSettings'} />
-    case 'friends': return <Friends auth={auth} />
-    case 'chat': return <Chat auth={auth} playerId={route.playerId} />
+    // One page for both, so opening a chat keeps the list.
+    case 'friends':
+    case 'chat': return <Friends auth={auth} playerId={route.name === 'chat' ? route.playerId : undefined} />
     case 'friendAdventure': return <FriendAdventure auth={auth} playerId={route.playerId} id={route.id} />
     case 'friendSaga': return <FriendSaga auth={auth} playerId={route.playerId} id={route.id} />
     case 'friendMythos': return <FriendMythos auth={auth} playerId={route.playerId} id={route.id} />

@@ -1,6 +1,7 @@
 # ADR 0010: Chat between friends
 
-- **Status:** Accepted (2026-11-26). Amended 2026-12-15 for chat at a Game's table (VTTER-88).
+- **Status:** Accepted (2026-11-26). Amended 2026-12-15 for chat at a Game's table (VTTER-88)
+  and 2026-12-24 for the last message and unread count on the friends list (VTTER-342).
 - **Jira:** VTTER-109 (in VTTER-46, UI / UX). Builds on [ADR 0009](0009-friends.md) (friendship, the shared 404) and
   [ADR 0003](0003-backend-dynamodb-lambda.md) (one table, Lambda behind an HTTP API).
 
@@ -97,3 +98,19 @@ other Game read ([ADR 0006](0006-games.md)); a non-member gets the same 404. Fri
   after its change is saved; if that write fails the change stands and the log misses a line.
 - **Roll cards aren't built:** nothing rolls inside a Game yet (VTTER-228).
 - **Known limit:** hiding a message older than the newest page reaches an open page only when it is reloaded.
+
+## Update 2026-12-24: the last message and a count on the friends list
+
+[Decision](../decisions/2026-12-24-friends-page.md), VTTER-342. `GET /friends` also sends `last` (`{ mine, text, createdAt }`, the text cut to
+140 characters, or `null`) and `unreadCount`, so the page never reads a chat to draw its row.
+
+- **Two more markers on each `friend#` item.** A send sets `lastMessageId` on both sides, adds one to the receiver's `unreadCount` and sets
+  the sender's to 0, in the marker writes it already made. Opening the thread sets the count to 0.
+- **The id, not the text.** The texts are read with one `BatchGetItem` by id. A copy on the friend item would outlive the 90 days,
+  because that item has no `ttl`. An expired message just isn't there.
+- **The two times still decide what is unread**, and the count only says how many. This is why the count "in the thread" rejected above is
+  fine here: `ADD` needs no read first, and a lost write leaves at worst a wrong number, never a stuck dot. A message from before the count shows as 1.
+- **A friend item with no `lastMessageId`** (from before this, or a friendship made again) is looked up once with a `Query` for one message, and
+  the answer is kept, `''` for an empty thread. The condition lets a message that arrives meanwhile win.
+- **Mutual friends only**, through the same `mutualWith` as presence: someone who removed you shows no last message.
+- **Cost:** one more `BatchGetItem` per `GET /friends`. No new IAM action.

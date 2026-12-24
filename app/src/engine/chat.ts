@@ -51,3 +51,46 @@ export function newlyUnread(previous: ReadonlySet<string> | null, friends: Frien
 export function hasFromThem(messages: ChatMessage[]): boolean {
   return messages.some(m => !m.mine)
 }
+
+/**
+ * A friend's row once `newest` has been on screen, so opening a chat or writing in it changes the list at once instead of
+ * at its next read. A list that already knows of a later message wins.
+ */
+export function withSeen(f: Friend, newest: ChatMessage | undefined): Friend {
+  if (!newest || (f.last && f.last.createdAt > newest.createdAt)) return f
+  return { ...f, last: newest, unread: false, unreadCount: 0 }
+}
+
+/** The line under a friend's name: the last message, and who wrote it when that was you. */
+export function lastLine(f: Friend): string {
+  if (!f.last) return 'No messages yet'
+  return f.last.mine ? `You: ${f.last.text}` : f.last.text
+}
+
+const dayOf = (at: Date) => new Date(at.getFullYear(), at.getMonth(), at.getDate()).getTime()
+
+/** The heading over a day's messages, in the reader's own time zone. */
+export function dayLabel(iso: string, now: Date): string {
+  const at = new Date(iso)
+  const days = Math.round((dayOf(now) - dayOf(at)) / 86_400_000)
+  if (days === 0) return 'Today'
+  if (days === 1) return 'Yesterday'
+  return at.toLocaleDateString([], { month: 'long', day: 'numeric', ...(at.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' }) })
+}
+
+/** Messages this close together from one person read as one, with one time under the last. */
+const RUN_MS = 5 * 60_000
+
+/** Which messages start a day and which end a run, so the thread shows each day and time once. */
+export function threadRows(messages: ChatMessage[], now: Date): { message: ChatMessage; day: string | null; endsRun: boolean }[] {
+  return messages.map((message, i) => {
+    const before = messages[i - 1]
+    const after = messages[i + 1]
+    const day = dayLabel(message.createdAt, now)
+    return {
+      message,
+      day: before && dayLabel(before.createdAt, now) === day ? null : day,
+      endsRun: !after || after.mine !== message.mine || Date.parse(after.createdAt) - Date.parse(message.createdAt) > RUN_MS,
+    }
+  })
+}

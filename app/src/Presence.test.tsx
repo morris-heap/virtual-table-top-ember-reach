@@ -10,7 +10,7 @@ import { useAppPresence, usePresence } from './usePresence.ts'
 vi.mock('./api/client.ts', () => ({
   friendsApi: { list: vi.fn(), request: vi.fn(), remove: vi.fn(), adventures: vi.fn(), adventure: vi.fn() },
   gamesApi: { heartbeat: vi.fn() }, presenceApi: { heartbeat: vi.fn() },
-  profileApi: {}, adventuresApi: {},
+  profileApi: { get: () => new Promise(() => {}) }, adventuresApi: {},
   ApiError: class extends Error {},
 }))
 
@@ -96,15 +96,14 @@ describe('usePresence', () => {
 })
 
 describe('the Friends list', () => {
-  it('shows who is online and where, and an Open link only for a Game you share', () => {
+  it('shows who is online, and where only for a Game you share', () => {
     render(<FriendsView lists={lists([ana, ben, cal])} onChange={vi.fn()} />)
-    const region = screen.getByRole('region', { name: 'Friends' })
+    const region = screen.getByRole('region', { name: 'Your friends' })
     const rows = within(region).getAllByRole('listitem')
     expect(within(rows[0]).getByRole('img', { name: 'Online now' })).toBeVisible()
     expect(rows[0]).toHaveTextContent('At the table in “Friday”')
-    expect(within(rows[0]).getByRole('link', { name: 'Open' })).toHaveAttribute('href', '/games/g-1')
     expect(rows[1]).toHaveTextContent('Online')
-    expect(within(rows[1]).queryByRole('link', { name: 'Open' })).toBeNull()
+    expect(rows[1]).not.toHaveTextContent('table')
     expect(within(rows[2]).getByRole('img', { name: 'Offline' })).toBeVisible()
     expect(rows[2]).toHaveTextContent('Offline')
   })
