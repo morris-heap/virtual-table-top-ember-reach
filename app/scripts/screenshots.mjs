@@ -12,8 +12,8 @@ const ROLES = ['gm', 'player']
 /** Where Cognito's managed login lives. A password is typed on this host and nowhere else. */
 const LOGIN_HOST = /\.amazoncognito\.com$/
 /**
- * The API takes about 10 requests a second from everyone together (infra/lib/api-stack.ts), and Home alone makes nine. So
- * open one page at a time, with a gap, or pages come back with "Can't reach the server" for us and for real players.
+ * The API's request limit is shared by everyone (infra/lib/api-stack.ts), and a first Home makes about 20 at once. So
+ * open one page at a time, with a gap, and leave the room to real players.
  */
 const PAUSE_MS = 2000
 

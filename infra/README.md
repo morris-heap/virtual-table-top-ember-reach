@@ -7,7 +7,7 @@ Background: [ADR 0003](../docs/adr/0003-backend-dynamodb-lambda.md) (API) and [A
 |---|---|---|
 | `EmberreachData` | DynamoDB table `vtter-game` (deletion protection, PITR, retained) | CI on `main` (rarely changes) |
 | `EmberreachAuth` | Cognito user pool `emberreach-users` (retained), managed login domain `emberreach-login` with the Emberreach branding (`lib/branding/`), public app client `emberreach-web`, optional Google, Microsoft and GitHub sign-in (with the GitHub OIDC wrapper), SSM parameters with the pool and client ids | CI on `main` |
-| `EmberreachApi` | Lambda `emberreach-api`, HTTP API (throttled 10 req/s, burst 20), log group (30 days) | CI on `main` |
+| `EmberreachApi` | Lambda `emberreach-api`, HTTP API (throttled 50 req/s, burst 250, for everyone together: [why](../docs/adr/0003-backend-dynamodb-lambda.md#amendment-2026-12-24-the-request-limit-vtter-279)), log group (30 days) | CI on `main` |
 | `EmberreachGithubDeploy` | GitHub OIDC provider and the role `emberreach-github-deploy` | By hand, once |
 
 ## Commands (run in `infra/`)
@@ -31,6 +31,9 @@ Set `AWS_PROFILE=ember-reach` (or pass `--profile ember-reach`) for anything tha
 5. Note the `EmberreachApi.ApiUrl` output and check `<ApiUrl>/health`.
 6. Put `EmberreachAuth.UserPoolClientId` in `VITE_AUTH_CLIENT_ID` and the API URL in `VITE_API_URL` in
    `app/.env.production` and `app/.env.development`, and commit them (they aren't secrets).
+7. Check `aws lambda get-account-settings --query AccountLimit.ConcurrentExecutions`. A new account may start at 10, too few for one
+   first visit to Home. Ask for 1,000 in Service Quotas (Lambda, *Concurrent executions*, `L-B99A9384`;
+   [ADR 0003](../docs/adr/0003-backend-dynamodb-lambda.md#amendment-2026-12-24-the-request-limit-vtter-279)).
 
 After that, CI deploys `EmberreachData`, `EmberreachAuth` and `EmberreachApi` on pushes to `main`.
 

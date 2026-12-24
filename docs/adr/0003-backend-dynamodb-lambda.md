@@ -22,9 +22,9 @@ Region **us-east-2**, Free plan with credits) and want the whole backend in one 
 - **Reads after writes:** single-hero reads are strongly consistent, and a list is a `Query` on the owner's
   partition (also consistent). A save is one `UpdateItem` that replaces the sheet and keeps `createdAt`.
 - **API:** a **Lambda function** (Node.js 22, arm64, 256 MB, on-demand) behind an **API Gateway HTTP API**. Every
-  route goes to the function. Routing, validation and CORS are unchanged in `api/src/handler.ts`, and
-  `api/src/lambda.ts` adapts API Gateway events to it. The stage is throttled to 10 requests/s (burst 20) because
-  anyone can call it until login exists. The function's role can only Get, Query, Update and Delete items in the table.
+  route goes to the function. Routing, validation and CORS are unchanged in `api/src/handler.ts` (the gateway answers CORS since VTTER-279), and
+  `api/src/lambda.ts` adapts API Gateway events to it. The stage was throttled to 10 requests/s (burst 20) because
+  anyone could call it until login existed; it is 50 (burst 250) since VTTER-279 (amendment below). The function's role can only Get, Query, Update and Delete items in the table.
 - **Owners until users exist:** unchanged: `X-Owner-Id` (a client UUID) until VTTER-53 (now replaced by Cognito sign-in, [ADR 0004](0004-auth-cognito.md)). Because the owner is
   part of the key, one owner can't read, change or delete another's hero. Saving under an id another owner uses
   just creates your own hero with that id.
@@ -64,3 +64,40 @@ Region **us-east-2**, Free plan with credits) and want the whole backend in one 
   owner can ask, and the key is built from the verified token's `sub`. The app crops and shrinks every image to 256×341 and sends WebP (JPEG where the browser cannot), and the API accepts only those, up to 200 KB. `GET /portraits` returns signed URLs for all of the owner's heroes in one call, for the hero lists. Limits (5-minute URLs)
   are in `data/app.json` `portrait`. Deleting a hero deletes its portrait. The portrait is not an attribute on the
   hero item, because a sheet save replaces the whole item.
+
+## Amendment 2026-12-24: the request limit (VTTER-279)
+
+The API takes **50 requests a second, with bursts of 250**, for everyone together. It was 10 and 20, set before sign-in existed.
+
+**Measured on the live site** (2026-12-24, two test accounts, one page at a time, preflight checks included):
+
+| Page | Requests | When |
+|---|---|---|
+| Home, first after signing in | 18 to 22, half of them preflights | 18 of them within 10 ms |
+| Home, opened again | 9 to 13 | preflights are cached for a day |
+| A Game | 20 or 21, 7 of them preflights | over 2 seconds |
+
+One first Home had a request refused with nobody else on the site.
+
+**The cause was two limits, not one** (CloudWatch, by the hour, 2026-12-21 to 24). The account could run only **10 Lambda
+functions at once**, a common start for a new AWS account, where the documented default is 1,000. Every hour with server
+errors had exactly as many Lambda throttles (19, 3, 2 and 1), at a peak of 10 running. The hour of the failure in the ticket
+also had 56 refusals in the 400s, most likely the gateway's own limit; the metric doesn't split them by code.
+
+**So the Lambda quota has to rise too.** Six first Homes at once are up to 66 function runs (preflights left out), so 10 can't
+carry them, whatever the gateway allows. The quota is an account setting, not part of the CDK: Service Quotas, Lambda, *Concurrent
+executions* (`L-B99A9384`), to 1,000, asked for on 2026-12-24. It costs nothing by itself. Until AWS grants it, the retries below soften the refusals.
+
+**Why these numbers.** Six people opening Home together for the first time make up to 6 × 22 = 132 requests at once, and the
+same Game right after makes 6 × 21 = 126 more: 258 over a few seconds, which a burst of 250 refilled at 50 a second holds.
+A table in play is far below 50 a second. A larger group can still be refused for a moment, so the app tries again.
+
+**The gateway answers preflights.** It used to run the function for each one. Now the CORS settings are on the HTTP API, so
+those requests never reach the function. API Gateway then ignores the function's own CORS headers, which local copies still use, so the two
+must say the same.
+
+**A refused request is tried again** (`app/src/api/request.ts`): up to three more times, further apart and at random. Only a
+GET is repeated after no answer or a 503, because a change may have been saved. The message no longer blames only the connection.
+
+**Cost.** Requests are billed one by one, so real use costs the same as before. The limit caps a flood: at 50 a second it is
+4.3 million requests a day, five times what the old limit allowed.
