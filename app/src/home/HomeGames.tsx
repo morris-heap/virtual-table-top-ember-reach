@@ -8,7 +8,8 @@ import Link from '../Link.tsx'
 /** How many show before "Show more". */
 const FEW = 5
 
-export default function HomeGames({ games, characterName }: { games: HomeGame[]; characterName: (g: HomeGame) => string | undefined }) {
+/** `elsewhere` is for Games of another game than the one being looked at (VTTER-343), so each says which. */
+export default function HomeGames({ games, characterName, elsewhere = false }: { elsewhere?: boolean; games: HomeGame[]; characterName: (g: HomeGame) => string | undefined }) {
   const [all, setAll] = useState(false)
   return (
     <>
@@ -17,7 +18,7 @@ export default function HomeGames({ games, characterName }: { games: HomeGame[];
           <li key={g.id}>
             <div className="home-row-words">
               <Link to={{ name: 'game', id: g.id }}>{g.name}</Link>
-              <span className="muted">{yourPart(g, characterName(g))}{g.now.online.length > 0 && `. ${atTheTable(g.now.online)}`} <GameSetTag id={g.gameSet} /></span>
+              <span className="muted">{yourPart(g, characterName(g))}{g.now.online.length > 0 && `. ${atTheTable(g.now.online)}`} <GameSetTag listed={!elsewhere} id={g.gameSet} /></span>
             </div>
             <span className={g.now.status === 'running' ? 'home-standing live' : 'home-standing'}>{standing(g.now)}</span>
             <Link to={{ name: 'game', id: g.id }} className="account-btn" aria-label={`Open ${g.name}`}>Open</Link>

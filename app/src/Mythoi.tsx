@@ -7,6 +7,7 @@ import type { Auth } from './auth/useAuth.ts'
 import AdventureTabs from './AdventureTabs.tsx'
 import { personName } from './engine/friends.ts'
 import { MYTHOS_EXPLAINED, mythosCounts, sagaLevels } from './engine/mythos.ts'
+import { useGame } from './gameContext.ts'
 import GameSetTag from './GameSetTag.tsx'
 import { Logo } from './Landing.tsx'
 import Link from './Link.tsx'
@@ -32,7 +33,7 @@ function MythosCard({ mythos: m, to, sagaTo, mapId = null, facts, access, childr
         {m.summary && <p>{m.summary}</p>}
         <p className="muted">{facts}</p>
         <p className="muted">{access}</p>
-        <GameSetTag id={m.gameSet} />
+        <GameSetTag listed id={m.gameSet} />
         <Link to={to} className="account-btn" aria-label={`Open ${m.title}`}>Open</Link>
       </div>
       <div className="mythos-card-sagas">
@@ -79,6 +80,9 @@ function FriendCard({ mythos: m }: { mythos: FriendMythosShelf }) {
 export default function Mythoi({ auth }: { auth: Auth }) {
   const mine = useLoad(mythosApi.shelf)
   const friends = useLoad(mythosApi.friendsShelf)
+  const { shows } = useGame()
+  const own = mine.state.status === 'ready' ? mine.state.data.filter(m => shows(m.gameSet)) : []
+  const shared = friends.state.status === 'ready' ? friends.state.data.filter(m => shows(m.gameSet)) : []
   return (
     <Shell auth={auth} wide>
       <AdventureTabs current="mythos" />
@@ -92,15 +96,15 @@ export default function Mythoi({ auth }: { auth: Auth }) {
 
       {mine.state.status !== 'ready'
         ? <LoadState state={mine.state} reload={mine.reload} what="your Mythoi" />
-        : mine.state.data.length === 0
+        : own.length === 0
           ? <p className="muted">{NO_MYTHOS}</p>
-          : <ul className="mythos-cards" aria-label="Your Mythos">{[...mine.state.data].sort((a, b) => a.title.localeCompare(b.title)).map(m => <OwnCard key={m.id} mythos={m} />)}</ul>}
+          : <ul className="mythos-cards" aria-label="Your Mythos">{own.sort((a, b) => a.title.localeCompare(b.title)).map(m => <OwnCard key={m.id} mythos={m} />)}</ul>}
 
       {friends.state.status === 'error' && <LoadState state={friends.state} reload={friends.reload} what="your friends' Mythoi" />}
-      {friends.state.status === 'ready' && friends.state.data.length > 0 && (
+      {shared.length > 0 && (
         <section className="mythos-friends" aria-labelledby="friends-mythos-title">
           <h2 id="friends-mythos-title">From your friends</h2>
-          <ul className="mythos-cards">{friends.state.data.map(m => <FriendCard key={`${m.by.playerId}-${m.id}`} mythos={m} />)}</ul>
+          <ul className="mythos-cards">{shared.map(m => <FriendCard key={`${m.by.playerId}-${m.id}`} mythos={m} />)}</ul>
         </section>
       )}
     </Shell>

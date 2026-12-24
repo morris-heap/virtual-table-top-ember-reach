@@ -290,7 +290,7 @@ export class DynamoProfileStore implements ProfileStore {
   async update(ownerId: string, patch: ProfilePatch): Promise<ProfileRecord> {
     // The search key joins the name and the player ID, which DynamoDB can't do inside an update, so a
     // change to the name or to being findable reads the profile first and is written only if nobody
-    // changed it in between. A gameMaster-only change doesn't touch the index and needs no read.
+    // changed it in between. Any other change doesn't touch the index and needs no read.
     const touchesIndex = patch.displayName !== undefined || patch.findable !== undefined
     for (let attempt = 0; attempt < 2; attempt++) {
       const current = touchesIndex ? await this.read(ownerId) : null
@@ -400,7 +400,7 @@ export class DynamoProfileStore implements ProfileStore {
 /** Only the public fields: no `kind` marker, no key attributes (`gsi1pk` / `gsi1sk` included). */
 function toProfile(item: ProfileRecord): ProfileRecord {
   const { displayName, gameMaster, playerId, createdAt, updatedAt } = item
-  return { displayName, gameMaster, findable: item.findable === true, playerId, createdAt, updatedAt }
+  return { displayName, gameMaster, findable: item.findable === true, ...(item.gameSet && { gameSet: item.gameSet }), playerId, createdAt, updatedAt }
 }
 
 export class DynamoAdventureStore implements AdventureStore {

@@ -1,8 +1,9 @@
 // Home for someone with nothing yet (VTTER-320): every way in, side by side.
 import type { Profile } from '../api/types.ts'
 import { characterLine } from '../engine/characterLine.ts'
-import { DEFAULT_GAME_SET } from '../engine/gameSets.ts'
+import { hasAdventures, hasCharacters } from '../engine/gameChoice.ts'
 import { premadeOf } from '../engine/premade.ts'
+import { useGame } from '../gameContext.ts'
 import Link from '../Link.tsx'
 import { navigate } from '../nav.ts'
 import PlayerId from '../PlayerId.tsx'
@@ -15,7 +16,8 @@ import Section, { Face } from './Section.tsx'
 const FEW = 6
 
 function ReadyMade() {
-  const premade = premadeOf(DEFAULT_GAME_SET)
+  const { current } = useGame()
+  const premade = hasCharacters(current) ? premadeOf(current) : []
   const { choose, copying, error } = useChoosePremade(c => navigate(`/characters/${c.id}`))
   if (premade.length === 0) return null
   return (
@@ -29,7 +31,7 @@ function ReadyMade() {
           <li key={p.id}>
             <button type="button" disabled={copying} onClick={() => void choose(p)}>
               <Face name={String(p.sheet.name)} src={p.portrait && portraitSrc(p.portrait)} />
-              <span><b>{p.sheet.name}</b><span className="muted">{characterLine({ ...p.sheet, gameSet: DEFAULT_GAME_SET })}</span></span>
+              <span><b>{p.sheet.name}</b><span className="muted">{characterLine({ ...p.sheet, gameSet: current })}</span></span>
             </button>
           </li>
         ))}
@@ -39,6 +41,7 @@ function ReadyMade() {
 }
 
 export default function FirstVisit({ profile, turnOnGm }: { profile: Profile | null; turnOnGm: () => Promise<void> }) {
+  const { current } = useGame()
   return (
     <>
       <FirstAdventure isGm={!!profile?.gameMaster} turnOnGm={turnOnGm} />
@@ -53,7 +56,7 @@ export default function FirstVisit({ profile, turnOnGm }: { profile: Profile | n
           <p className="muted">Start with a Mythos, as big or small as you like. Set Sagas in it, and fill each Saga with adventures.</p>
           <div className="home-links">
             <Link to={{ name: 'mythos', id: 'new' }} className="account-btn">New Mythos</Link>
-            <Link to={{ name: 'adventure', id: 'new' }}>Just write one adventure</Link>
+            {hasAdventures(current) && <Link to={{ name: 'adventure', id: 'new' }}>Just write one adventure</Link>}
             <Link to={{ name: 'newMap' }}>Draw a map</Link>
           </div>
         </Section>

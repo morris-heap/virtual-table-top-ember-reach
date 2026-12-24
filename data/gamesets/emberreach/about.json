@@ -1,6 +1,9 @@
 {
-  "$comment": "What Emberreach says about itself (VTTER-251): its name, its rules version, and the landing page a signed-out visitor sees (copy follows the lore primer and the core rules). The app shows the landing page of the default GameSet (data/map.json defaultGameSet). Shared code (app/src/engine/about.ts, app/src/Landing.tsx) reads this through data/gamesets/shipped.json and names none of it. What the app itself offers (accounts, signing in) is the product's, so it stays in the page. `landing.dive` (VTTER-321) is a page that scrolls through one of the app's 3D scenes: `scene` picks it, and each part's `at` is the point of the scene it belongs to, from 0 at the top to 10 at the end. Leave `dive` out for the plain page of `eyebrow`, `pillars`, `features` and `sample`, all in about.ts.",
+  "$comment": "What Emberreach says about itself (VTTER-251): its name, its rules version, and the landing page a signed-out visitor sees (copy follows the lore primer and the core rules). The app shows the landing page of the default GameSet (data/map.json defaultGameSet). Shared code (app/src/engine/about.ts, app/src/Landing.tsx) reads this through data/gamesets/shipped.json and names none of it. What the app itself offers (accounts, signing in) is the product's, so it stays in the page. `landing.dive` (VTTER-321) is a page that scrolls through one of the app's 3D scenes: `scene` picks it, and each part's `at` is the point of the scene it belongs to, from 0 at the top to 10 at the end. `offered` says the game is ready to be picked from the name at the top left (VTTER-343), where its `tagline` and `icon`, a picture in app/public, show beside its name; `look` may give its own colours, and the app's stand in for any left out. Leave `dive` out for the plain page of `eyebrow`, `pillars`, `features` and `sample`, all in about.ts.",
   "label": "Emberreach",
+  "tagline": "Fantasy adventures",
+  "icon": "gamesets/emberreach/logo.svg",
+  "offered": true,
   "slice": "the Pocketwarden fight, run from its GameSet's tables",
   "rulesVersion": "core.json#version",
   "landing": {

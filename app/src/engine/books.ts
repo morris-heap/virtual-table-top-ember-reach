@@ -26,8 +26,12 @@ export const SHELVES: Shelf[] = Object.entries(shipped.gameSets as Record<string
 /** One GameSet's own books, and no other's. Without a GameSet, the one the app opens on. */
 export const shelfOf = (gameSet: string = DEFAULT_GAME_SET): Shelf | undefined => SHELVES.find(s => s.gameSet === gameSet)
 
-/** The address of a GameSet's Library. */
-export const libraryPath = (gameSet: string = DEFAULT_GAME_SET) => (gameSet === DEFAULT_GAME_SET ? '/library' : `/library/${gameSet}`)
+/**
+ * The address of a GameSet's Library. Plain `/library` opens the game its reader picked, `current` (VTTER-343), and a
+ * visitor's is the default, so the default goes without its name only for someone who is looking at it.
+ */
+export const libraryPath = (gameSet: string = DEFAULT_GAME_SET, current: string = DEFAULT_GAME_SET) =>
+  (gameSet === DEFAULT_GAME_SET && current === DEFAULT_GAME_SET ? '/library' : `/library/${gameSet}`)
 
 export const findBook = (gameSet: string, id: string): BookEntry | undefined =>
   shelfOf(gameSet)?.books.find(b => b.id === id)

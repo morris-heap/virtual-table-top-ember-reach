@@ -52,9 +52,37 @@ export interface LandingDef {
   features?: Point[]
   sample?: SampleDef
 }
-export interface About { label: string; rulesVersion?: string; slice?: string; landing?: LandingDef }
+/** The app's colours a GameSet may give its own of (VTTER-343). Each is a custom property in index.css. */
+export const LOOK_COLOURS = ['bg', 'panel', 'text', 'muted', 'border', 'accent', 'accent-soft', 'gold'] as const
+type Colours = Partial<Record<(typeof LOOK_COLOURS)[number], string>>
+/** A game's own colours, for each of the two themes. Whatever is left out stays the app's. */
+export interface LookDef { light?: Colours; dark?: Colours }
 
-const ABOUT = shipped.gameSets as Record<string, { about?: unknown }>
+export interface About {
+  label: string
+  rulesVersion?: string
+  slice?: string
+  landing?: LandingDef
+  /** One short line under its name in the list of games. */
+  tagline?: string
+  /** A picture in app/public. */
+  icon?: string
+  /** Ready to be picked from the name at the top left (VTTER-343). */
+  offered?: boolean
+  look?: LookDef
+}
+
+const ABOUT: Record<string, { about?: unknown }> = { ...(shipped.gameSets as Record<string, { about?: unknown }>) }
+
+/** Adds a GameSet's about.json for a test, and returns the way to put things back. */
+export function registerAbout(gameSet: string, about: About): () => void {
+  const before = ABOUT[gameSet]
+  ABOUT[gameSet] = { about }
+  return () => { if (before) ABOUT[gameSet] = before; else delete ABOUT[gameSet] }
+}
+
+/** The ids of the GameSets ready to be picked, in the order they ship. */
+export const offeredGameSets = (): string[] => Object.keys(ABOUT).filter(id => aboutOf(id).offered)
 
 /** What a GameSet says about itself. One with no about.json goes by its id. */
 export const aboutOf = (gameSet: string): About =>
@@ -72,6 +100,33 @@ function diveProblems({ scene, parts }: DiveDef): string[] {
     before = p.at
   }
   return out
+}
+
+const HEX = /^#[0-9a-f]{6}$/i
+
+/** What stops the app offering this game, or using its colours. */
+export function offerProblems({ offered, tagline, icon, look }: About): string[] {
+  const out: string[] = []
+  if (offered && !tagline) out.push('a game that is offered needs a tagline')
+  if (offered && !icon) out.push('a game that is offered needs an icon')
+  for (const [theme, colours] of Object.entries(look ?? {})) {
+    for (const [name, value] of Object.entries(colours as Colours)) {
+      if (!LOOK_COLOURS.some(c => c === name)) out.push(`look.${theme}: the app has no colour ${name}`)
+      if (!HEX.test(value)) out.push(`look.${theme}.${name}: ${value} isn't a colour like #d9531e`)
+    }
+  }
+  return out
+}
+
+/** A look as CSS over the app's own, each theme's only while that theme is on. Empty without one. */
+export function lookCss(look: LookDef | undefined): string {
+  return (['light', 'dark'] as const).flatMap(theme => {
+    const own = LOOK_COLOURS.flatMap(name => {
+      const value = look?.[theme]?.[name]
+      return value && HEX.test(value) ? [`--${name}:${value}`] : []
+    })
+    return own.length ? [`@media (prefers-color-scheme:${theme}){:root{${own.join(';')}}}`] : []
+  }).join('\n')
 }
 
 /** What stops the app drawing this landing page. Tests hold every shipped one to none. */

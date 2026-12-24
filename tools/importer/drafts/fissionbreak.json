@@ -1,8 +1,8 @@
 {
   "gameSet": "fissionbreak",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "notes": [
-    { "about": ["section.rulebook"], "text": "The rulebook has a place in the Library in the app. No rule has changed." }
+    { "about": ["section.about"], "text": "A line and a picture for the app's list of games, for when Fissionbreak can be picked there. No rule has changed." }
   ],
   "playedFrom": ["scenario"],
   "gm": "none",

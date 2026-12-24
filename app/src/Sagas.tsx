@@ -6,6 +6,7 @@ import type { Auth } from './auth/useAuth.ts'
 import AdventureTabs from './AdventureTabs.tsx'
 import { visibilityLabel } from './engine/adventure.ts'
 import { levelsCovered, sagaGroups, type SagaGroup } from './engine/sagaShelf.ts'
+import { useGame } from './gameContext.ts'
 import GameSetTag from './GameSetTag.tsx'
 import Link from './Link.tsx'
 import SagaAdventures from './SagaAdventures.tsx'
@@ -33,7 +34,7 @@ function SagaRow({ saga: s }: { saga: SagaOnShelf }) {
             </button>
           )}
         <span>{levelsCovered(s.adventures, s.gameSet)}</span>
-        <span><GameSetTag id={s.gameSet} /></span>
+        <span><GameSetTag listed id={s.gameSet} /></span>
         <span>{visibilityLabel(s.visibility)}</span>
       </div>
       {open && <SagaAdventures id={list} label={`Adventures in ${s.title}`} adventures={s.adventures} gameSet={s.gameSet} />}
@@ -69,6 +70,9 @@ function Group({ group: g }: { group: SagaGroup }) {
 
 export default function Sagas({ auth }: { auth: Auth }) {
   const shelf = useLoad(sagasApi.shelf)
+  const { shows } = useGame()
+  // Every Mythos stays, so a Saga whose Mythos is another game's isn't taken for one whose Mythos was deleted.
+  const mine = shelf.state.status === 'ready' ? { ...shelf.state.data, sagas: shelf.state.data.sagas.filter(s => shows(s.gameSet)) } : null
   return (
     <Shell auth={auth} wide>
       <div className="shelf">
@@ -77,11 +81,11 @@ export default function Sagas({ auth }: { auth: Auth }) {
           <h1>Your Sagas</h1>
           <Link to={{ name: 'saga', id: 'new' }} className="account-btn primary">New Saga</Link>
         </header>
-        {shelf.state.status !== 'ready'
-          ? <LoadState state={shelf.state} reload={shelf.reload} what="your Sagas" />
-          : shelf.state.data.sagas.length === 0
+        {shelf.state.status !== 'ready' || !mine
+          ? <LoadState state={shelf.state.status === 'ready' ? { status: 'loading' } : shelf.state} reload={shelf.reload} what="your Sagas" />
+          : mine.sagas.length === 0
             ? <p className="muted">{NO_SAGAS}</p>
-            : <div className="saga-groups">{sagaGroups(shelf.state.data).map(g => <Group key={g.mythos?.id ?? g.where} group={g} />)}</div>}
+            : <div className="saga-groups">{sagaGroups(mine).map(g => <Group key={g.mythos?.id ?? g.where} group={g} />)}</div>}
       </div>
     </Shell>
   )

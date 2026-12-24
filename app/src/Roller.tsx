@@ -10,6 +10,7 @@ import { useTokens } from './useRollerTokens.ts'
 import { aboutOf } from './engine/about.ts'
 import { betResult, netModifierDie, rollCheck, upgraded, type CheckResult } from './engine/dice.ts'
 import { DEFAULT_GAME_SET } from './engine/gameSets.ts'
+import { useGame } from './gameContext.ts'
 import { rollerOf, rollers, type CheckDef, type RollerDef } from './engine/roller.ts'
 import { PRODUCT_NAME, REPOSITORY, SLICE_GAMESETS } from './product.ts'
 
@@ -128,7 +129,8 @@ function CheckRoller({ roller }: { roller: RollerDef }) {
 /** The Test roller, the dice tray and the quick picks: the app itself, for signed-in users and guests. */
 export default function Roller({ auth, onHome }: { auth: Auth; onHome?: () => void }) {
   const all = rollers()
-  const [roller, setRoller] = useState<RollerDef | undefined>(() => rollerOf(DEFAULT_GAME_SET) ?? all[0])
+  const { current } = useGame()
+  const [roller, setRoller] = useState<RollerDef | undefined>(() => rollerOf(current) ?? rollerOf(DEFAULT_GAME_SET) ?? all[0])
   const [picked, setPicked] = useState<Mode>('test')
   // With no GameSet to roll for, the tray and the quick picks still work.
   const mode: Mode = picked === 'test' && !roller ? 'tray' : picked

@@ -145,6 +145,17 @@ describe('profile', () => {
     expect((await (await call('GET', '/profile', { owner: B })).json()).gameMaster).toBe(false)
   })
 
+  it('remembers the game someone is looking at, one the app has, and nothing else about it (VTTER-343)', async () => {
+    const { call } = world()
+    const put = await call('PUT', '/profile', { owner: A, body: { gameSet: 'fissionbreak' } })
+    expect(await put.json()).toMatchObject({ gameSet: 'fissionbreak' })
+    expect((await (await call('GET', '/profile', { owner: A })).json()).gameSet).toBe('fissionbreak')
+    expect((await (await call('GET', '/profile', { owner: B })).json()).gameSet).toBeUndefined()
+    for (const gameSet of ['no-such-game', '__proto__', 'toString', 7, null, '']) {
+      expect((await call('PUT', '/profile', { owner: A, body: { gameSet } })).status).toBe(400)
+    }
+  })
+
   it('creates the profile when the first request is a PUT', async () => {
     const { call, profiles } = world()
     expect((await call('PUT', '/profile', { owner: A, body: { gameMaster: true } })).status).toBe(200)

@@ -25,7 +25,7 @@ export async function call<T>(method: string, path: string, body?: unknown, expe
 
 export const profileApi = {
   get: () => call<Profile>('GET', '/profile'),
-  update: (patch: Partial<Pick<Profile, 'displayName' | 'gameMaster' | 'findable'>>) => call<Profile>('PUT', '/profile', patch),
+  update: (patch: Partial<Pick<Profile, 'displayName' | 'gameMaster' | 'findable' | 'gameSet'>>) => call<Profile>('PUT', '/profile', patch),
 }
 
 export const playersApi = {

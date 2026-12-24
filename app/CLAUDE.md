@@ -98,8 +98,11 @@ in `app/`, then `npx wrangler deploy`); `.github/workflows/app.yml` checks pull 
   A built-in adventure's are files in `public/portraits/<adventure id>/`, named by an entry's `portrait` in `data/adventures/`.
 - **Scene images** (VTTER-223): `AdventureImages.tsx` uploads them in the editor, `SceneFields.tsx` puts one or a slide deck on a scene, and
   `StageImage.tsx` shows the one that is up. A built-in adventure's are files in `public/scenes/<adventure id>/`, named by its `images`.
+- **The game being looked at** (VTTER-343, [decision](../docs/decisions/2026-12-24-switch-games.md)): `useGame()` (`gameContext.ts`) gives the one picked and `shows(gameSet)`.
+  Every list of things that have a GameSet filters by `shows`, and a new thing is made in `current`. `GameProvider.tsx` keeps the pick on the account; `engine/gameChoice.ts` has
+  the rules, `GameSwitcher.tsx` the menu, which shows only with two or more GameSets `offered`. On a list of the picked game's things give `GameSetTag` `listed`: it then names only another game.
 - **The Library** (VTTER-349, [decision](../docs/decisions/2026-12-24-library.md)): `Library.tsx` at `/library/<game>/<book>/<chapter>/<section>`, for anyone, signed in or not.
-  It shows one GameSet's books: `/library` the default's, `/library/<game>` another's. A page that belongs to a GameSet passes it to `Shell`, so its menu opens the right one.
+  It shows one GameSet's books: `/library` the picked game's, `/library/<game>` that one's. A page that belongs to a GameSet passes it to `Shell`, for its menu and its colours.
   `vite/books.ts` (a Vite plugin) builds each GameSet's books from `rules/` and `docs/lore/` by its `rulebook.json` and `books.json` and stops the build on a problem, so
   never import a rules file or copy its text into the app. `engine/books.ts` lists the books and searches one.
 - **The front page** (VTTER-321, [decision](../docs/decisions/2026-12-23-front-page-dive.md)): `front/DivePage.tsx` draws the GameSet's `landing.dive`, `front/dive.ts` plays its

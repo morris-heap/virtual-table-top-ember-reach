@@ -446,11 +446,14 @@ describe('the Mythos page (VTTER-341)', () => {
   it('counts what no Mythos leads to: Sagas in none, and adventures in no Saga (VTTER-320)', async () => {
     const w = await shelves()
     const read = async () => (await (await w.call('GET', '/mythos?shelf=1', { as: ANA })).json()).loose
-    expect(await read()).toEqual({ sagas: 1, adventures: 0 })
+    expect(await read()).toEqual({ sagas: 1, adventures: 0, byGameSet: { emberreach: { sagas: 1, adventures: 0 } } })
     w.sagas.adventures.set(`${ANA}/${A3}`, adventure(A3, 'private', 1, 1))
     // A Saga whose Mythos was deleted is in none.
     w.sagas.rows.set(`${ANA}/${SAGA_2}`, saga(SAGA_2, 'Private Saga', 'private', GONE, [own(A2)]))
-    expect(await read()).toEqual({ sagas: 2, adventures: 1 })
+    expect(await read()).toEqual({ sagas: 2, adventures: 1, byGameSet: { emberreach: { sagas: 2, adventures: 1 } } })
+    // Each by its own GameSet (VTTER-343).
+    w.sagas.rows.set(`${ANA}/${SAGA_2}`, { ...saga(SAGA_2, 'Private Saga', 'private', GONE, [own(A2)]), gameSet: 'fissionbreak' })
+    expect((await read()).byGameSet).toEqual({ emberreach: { sagas: 1, adventures: 1 }, fissionbreak: { sagas: 1, adventures: 0 } })
   })
 
   it('leaves the plain list as it was', async () => {

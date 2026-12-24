@@ -5,7 +5,7 @@
  * would. `npm run gameset -- check` and `publish` run it. It isn't part of checkDefinition, which the app loads and the
  * readers import from. Nothing here names any one game.
  */
-import { landingProblems, type DivePart, type LandingDef } from '../../../../app/src/engine/about.ts'
+import { landingProblems, offerProblems, type About, type DivePart, type LandingDef } from '../../../../app/src/engine/about.ts'
 import { readEmptyStage } from '../../../../app/src/engine/emptyStage.ts'
 import { readPieceRules } from '../../../../app/src/engine/pieceRules.ts'
 import { readPremade } from '../../../../app/src/engine/premade.ts'
@@ -83,7 +83,8 @@ const divePart: Check = (v, at, say) => {
 }
 
 const ABOUT = shape({
-  label: text, 'rulesVersion?': text, 'slice?': text,
+  label: text, 'rulesVersion?': text, 'slice?': text, 'tagline?': text, 'icon?': text, 'offered?': flag,
+  'look?': shape({ 'light?': byName(text), 'dark?': byName(text) }),
   'landing?': shape({
     title: text, lead: text, callToAction: text, 'dive?': shape({ scene: text, cue: text, parts: list(divePart, 1) }),
     'eyebrow?': text, 'pillars?': list(shape({ icon: text, title: text, body: text })), 'features?': list(point),
@@ -269,9 +270,11 @@ function migrations(section: Obj, def: GameSetDefinition, sheet: SheetDefinition
 
 /** The pictures a version names that don't ship with the app. `ships` says whether a path in app/public does. */
 export function unshippedImages(def: GameSetDefinition, ships: (path: string) => boolean): string[] {
-  const parts = (def.about as { landing?: LandingDef } | undefined)?.landing?.dive?.parts ?? []
+  const about = def.about as About | undefined
+  const parts = about?.landing?.dive?.parts ?? []
   return [
     ['table: empty.logo.image', readEmptyStage(def.table).logo?.image],
+    ['about: icon', about?.icon],
     ...parts.map((p, n) => [`about: landing.dive.parts[${n}].image`, p.kind === 'picture' ? p.image : undefined]),
   ].flatMap(([at, image]) => (image === undefined || ships(image) ? [] : [`${at}: there is no app/public/${image}`]))
 }
@@ -369,6 +372,7 @@ export function checkSections(def: GameSetDefinition): string[] {
   if (about) {
     const before = problems.length
     ABOUT(about, 'about', say)
+    if (problems.length === before) for (const problem of offerProblems(about as unknown as About)) say('about', problem)
     if (about.landing !== undefined && problems.length === before) {
       for (const problem of landingProblems(about.landing as LandingDef, rollerDef)) say('about.landing', problem)
     }

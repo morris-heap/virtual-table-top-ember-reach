@@ -233,6 +233,16 @@ describe('DynamoProfileStore', () => {
     expect(ddb.commandCalls(DeleteCommand)[0].args[0].input.Key).toEqual({ ownerId: '_player', id: 'EMBER-AAAAA' })
   })
 
+  it('saves and gives back the game someone picked, without touching the search index (VTTER-343)', async () => {
+    ddb.on(UpdateCommand).resolves({ Attributes: { ownerId: A, id: 'profile', ...saved, gameSet: 'fissionbreak' } })
+    expect(await profiles().update(A, { gameSet: 'fissionbreak' })).toEqual({ displayName: '', gameMaster: false, findable: false, gameSet: 'fissionbreak', playerId: 'EMBER-AAAAA', createdAt: 'c', updatedAt: 'u' })
+    const input = ddb.commandCalls(UpdateCommand)[0].args[0].input
+    expect(input.ExpressionAttributeValues).toMatchObject({ ':gameSet': 'fissionbreak' })
+    expect(input.UpdateExpression).not.toContain('gsi1')
+    ddb.on(GetCommand).resolves({ Item: { ownerId: A, id: 'profile', ...saved, gameSet: 'fissionbreak' } })
+    expect((await profiles().getOrCreate(A)).gameSet).toBe('fissionbreak')
+  })
+
   it('updates only the given fields, and only when the profile exists', async () => {
     ddb.on(UpdateCommand).resolves({ Attributes: { ...saved, gameMaster: true } })
     const p = await profiles().update(A, { gameMaster: true })

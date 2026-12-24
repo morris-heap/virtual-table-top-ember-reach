@@ -3,6 +3,7 @@
 import { randomInt } from 'node:crypto'
 import app from '../../data/app.json'
 import profileData from '../../data/profile.json'
+import shipped from '../../data/gamesets/shipped.json'
 import { nameKey } from './game.ts'
 import { fail, obj, text } from './sheet.ts'
 
@@ -17,6 +18,8 @@ export interface Profile {
    * name is never published without being asked. Missing on an older profile, which reads as off.
    */
   findable?: boolean
+  /** The GameSet they are looking at (VTTER-343). Missing until they pick one: the app opens on its default. */
+  gameSet?: string
   /** Public, shareable, never changes. For example EMBER-7K2Q9F. New IDs are 6 characters; older ones are 5. */
   playerId: string
 }
@@ -36,6 +39,7 @@ export interface ProfilePatch {
   displayName?: string
   gameMaster?: boolean
   findable?: boolean
+  gameSet?: string
 }
 
 /** `gsi1pk` of a findable player. Namespaced like every other writer of the shared sparse index (ADR 0008). */
@@ -84,6 +88,10 @@ export function parseProfilePatch(body: unknown): ProfilePatch {
     if (typeof b.findable !== 'boolean') fail('findable must be true or false')
     patch.findable = b.findable
   }
-  if (Object.keys(patch).length === 0) fail('Send displayName, gameMaster or findable')
+  if (b.gameSet !== undefined) {
+    if (typeof b.gameSet !== 'string' || !Object.hasOwn(shipped.gameSets, b.gameSet)) fail('gameSet is not a game the app has')
+    patch.gameSet = b.gameSet
+  }
+  if (Object.keys(patch).length === 0) fail('Send displayName, gameMaster, findable or gameSet')
   return patch
 }

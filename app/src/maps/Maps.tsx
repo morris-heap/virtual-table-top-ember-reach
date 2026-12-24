@@ -8,6 +8,7 @@ import { DEFAULT_GAME_SET, gameSetOf, gameSets, generatorsOf } from '../engine/g
 import { generateMap } from '../engine/mapGen.ts'
 import { mapGroups, usedInLabel } from '../engine/mapGroups.ts'
 import { ALLOWED_SIZES, MAP_LIMITS, MIN_SIDE, newMap, SIZES, sizeDef, type BuiltInMapSummary, type MapSummary } from '../engine/mapModel.ts'
+import { useGame } from '../gameContext.ts'
 import GameSetTag from '../GameSetTag.tsx'
 import Link from '../Link.tsx'
 import { navigate } from '../nav.ts'
@@ -33,7 +34,8 @@ const sizeLabel = (id: string) => {
 /** `mythos` is the one the map starts in, which also sets its game. */
 export function NewMapForm({ atLimit, limit, autoFocus = false, mythos = null }: { atLimit: boolean; limit: number; autoFocus?: boolean; mythos?: MythosSummary | null }) {
   const [name, setName] = useState('')
-  const [gameSet, setGameSet] = useState(mythos?.gameSet ?? DEFAULT_GAME_SET)
+  const { current, canSwitch } = useGame()
+  const [gameSet, setGameSet] = useState(mythos?.gameSet ?? current)
   const [mythosId, setMythosId] = useState(mythos?.id ?? null)
   const [size, setSize] = useState(ALLOWED_SIZES[0])
   const [start, setStart] = useState(BLANK)
@@ -77,7 +79,7 @@ export function NewMapForm({ atLimit, limit, autoFocus = false, mythos = null }:
   }
 
   if (atLimit) {
-    return <p className="notice" role="status">You have {limit} maps, the most you can keep. Delete one to make another.</p>
+    return <p className="notice" role="status">You have {limit} maps, the most you can keep{canSwitch && ', in all your games together'}. Delete one to make another.</p>
   }
   return (
     <form className="map-new" onSubmit={onSubmit} aria-label="New map">
@@ -164,7 +166,7 @@ export function BuiltInMaps({ maps, atLimit, limit }: { maps: BuiltInMapSummary[
           <li key={m.id} className="row">
             <b>{m.name}</b>
             <span className="muted">{sizeDef(m.size)?.label ?? m.size} · {m.width}×{m.height} hexes</span>
-            <GameSetTag id={m.gameSet} />
+            <GameSetTag listed id={m.gameSet} />
             <div className="row-actions">
               <button type="button" className="account-btn" aria-label={`Copy ${m.name} to my maps`} disabled={atLimit || copying !== null} onClick={() => void copy(m.id)}>
                 {copying === m.id ? 'Copying…' : 'Copy to my maps'}
@@ -188,7 +190,7 @@ function MapCard({ map: m, deleting, onDelete }: { map: MapSummary; deleting: bo
       </Link>
       {used && <span className="muted">{used}</span>}
       <span className="map-card-foot">
-        <GameSetTag id={m.gameSet} />
+        <GameSetTag listed id={m.gameSet} />
         <button type="button" className="link-btn" aria-label={`Delete ${m.name}`} disabled={deleting} onClick={onDelete}>{deleting ? 'Deleting…' : 'Delete'}</button>
       </span>
     </li>
@@ -223,10 +225,15 @@ export default function Maps({ auth, startNew = false, mythosId }: { auth: Auth;
     window.scrollTo({ top: 0 })
   }
 
+  const { shows, current } = useGame()
   const list = maps.state.status === 'ready' ? maps.state.data : null
+  const here = list?.maps.filter(m => shows(m.gameSet)) ?? []
+  const elsewhere = (list?.maps.length ?? 0) - here.length
+  const builtIns = list?.builtIns?.filter(m => shows(m.gameSet ?? DEFAULT_GAME_SET)) ?? []
   const atLimit = !!list && list.maps.length >= list.limit
   // Without the Mythoi the maps still show, in one group with no title.
   const known = mythoi.state.status === 'ready' ? mythoi.state.data : []
+  const worlds = known.filter(m => shows(m.gameSet))
 
   return (
     <Shell auth={auth} wide>
@@ -242,7 +249,7 @@ export default function Maps({ auth, startNew = false, mythosId }: { auth: Auth;
           <h2 id="new-map-title">New map</h2>
           {/* One started in a Mythos waits for it, since it sets the map's game. */}
           {list && !(mythosId && mythoi.state.status === 'loading')
-            ? <NewMapForm key={`${mythosId ?? ''}-${presses}`} autoFocus atLimit={atLimit} limit={list.limit} mythos={known.find(m => m.id === mythosId)} />
+            ? <NewMapForm key={`${mythosId ?? ''}-${presses}-${current}`} autoFocus atLimit={atLimit} limit={list.limit} mythos={known.find(m => m.id === mythosId)} />
             : <p className="muted">Loading…</p>}
         </section>
       )}
@@ -251,13 +258,13 @@ export default function Maps({ auth, startNew = false, mythosId }: { auth: Auth;
       {mythoi.state.status === 'error' && <LoadState state={mythoi.state} reload={mythoi.reload} what="your Mythoi" />}
       {maps.state.status !== 'ready' || mythoi.state.status === 'loading'
         ? <LoadState state={maps.state.status === 'ready' ? { status: 'loading' } : maps.state} reload={maps.reload} what="your maps" />
-        : maps.state.data.maps.length === 0
+        : here.length === 0
           ? <p className="muted">{NO_MAPS}</p>
-          : mapGroups(maps.state.data.maps, known).map(g => {
+          : mapGroups(here, worlds).map(g => {
             const id = `maps-${g.mythos?.id ?? 'none'}`
             return (
-              <section key={id} className="map-group" aria-labelledby={known.length ? id : undefined} aria-label={known.length ? undefined : 'Your maps'}>
-                {known.length > 0 && (
+              <section key={id} className="map-group" aria-labelledby={worlds.length ? id : undefined} aria-label={worlds.length ? undefined : 'Your maps'}>
+                {worlds.length > 0 && (
                   <div className="panel-head">
                     <div>
                       {g.mythos && <p className="eyebrow">Mythos</p>}
@@ -274,9 +281,9 @@ export default function Maps({ auth, startNew = false, mythosId }: { auth: Auth;
               </section>
             )
           })}
-      {list && list.maps.length > 0 && <p className="muted">{list.maps.length} of {list.limit} maps.</p>}
+      {list && list.maps.length > 0 && <p className="muted">{list.maps.length} of {list.limit} maps{elsewhere > 0 && `, ${elsewhere} of them in another game`}.</p>}
 
-      {!!list?.builtIns?.length && <BuiltInMaps maps={list.builtIns} atLimit={atLimit} limit={list.limit} />}
+      {list && builtIns.length > 0 && <BuiltInMaps maps={builtIns} atLimit={atLimit} limit={list.limit} />}
     </Shell>
   )
 }

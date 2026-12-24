@@ -6302,6 +6302,9 @@
       },
       "about": {
         "label": "Emberreach",
+        "tagline": "Fantasy adventures",
+        "icon": "gamesets/emberreach/logo.svg",
+        "offered": true,
         "slice": "the Pocketwarden fight, run from its GameSet's tables",
         "rulesVersion": "0.30",
         "landing": {
@@ -10014,6 +10017,8 @@
       },
       "about": {
         "label": "Fissionbreak",
+        "tagline": "Mech battles",
+        "icon": "gamesets/fissionbreak/icon.svg",
         "slice": "a mech battle whose rules run from its GameSet's tables"
       },
       "table": {

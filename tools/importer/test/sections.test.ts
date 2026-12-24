@@ -132,6 +132,8 @@ describe('what is in a section', () => {
     ['a migration to nothing', (d) => { d.migrations.sheet[0].values = { Old: 3 } }, /migrations\.sheet\[0\]\.values\.Old: must be text/],
     ['a pre-made character the sheet wouldn\'t keep', (d) => { d.premade.characters[0].sheet.luck = 3 }, /premade: .*keep luck/],
     ['a pre-made character with no pitch', (d) => { delete d.premade.characters[0].pitch }, /premade\.characters\[0\]: needs "pitch"/],
+    ['a game offered with no line to show', (d) => { delete d.about.tagline }, /about: a game that is offered needs a tagline/],
+    ['a look with a colour the app hasn\'t got', (d) => { d.about.look = { dark: { sky: '#ffffff' } } }, /about: look\.dark: the app has no colour sky/],
     ['two pre-made characters with one id', (d) => { d.premade.characters[1].id = d.premade.characters[0].id }, /premade\.characters: .* is listed twice/],
     ['a fight whose Sides the rules haven\'t got', (d) => { d.combat.sides = ['x', 'y'] }, /combat\./],
   ]
@@ -145,15 +147,17 @@ describe('the pictures a version names: the logo of an empty stage (VTTER-260) a
     const parts = section('about').landing.dive.parts as Obj[]
     const n = parts.findIndex((p) => p.kind === 'picture')
     const { image } = section('table').empty.logo
+    const { icon } = section('about')
     expect(unshippedImages(full, () => false)).toEqual([
       `table: empty.logo.image: there is no app/public/${image}`,
+      `about: icon: there is no app/public/${icon}`,
       `about: landing.dive.parts[${n}].image: there is no app/public/${parts[n].image}`,
     ])
-    expect(unshippedImages(full, (path) => path === image || path === parts[n].image)).toEqual([])
+    expect(unshippedImages(full, (path) => path === image || path === icon || path === parts[n].image)).toEqual([])
   })
 
   it('may be left out, and so may the dice', () => {
-    const without = change(full, (d) => { d.table = { empty: { backdrop: d.table.empty.backdrop } }; delete d.about.landing })
+    const without = change(full, (d) => { d.table = { empty: { backdrop: d.table.empty.backdrop } }; delete d.about.landing; delete d.about.icon; delete d.about.offered })
     expect(check(without)).toEqual([])
     expect(unshippedImages(without, () => false)).toEqual([])
   })

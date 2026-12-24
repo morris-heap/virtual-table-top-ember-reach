@@ -1,8 +1,8 @@
 {
   "gameSet": "emberreach",
-  "version": "0.35.28",
+  "version": "0.35.29",
   "notes": [
-    { "about": ["section.rulebook", "section.books"], "text": "The Library in the app has the rulebook, a GM guide and a lore book. No rule has changed." }
+    { "about": ["section.about"], "text": "In the app, Emberreach can be picked from a list of games once there is more than one, with a line and a picture of its own. No rule has changed." }
   ],
   "playedFrom": ["adventure"],
   "gm": "required",

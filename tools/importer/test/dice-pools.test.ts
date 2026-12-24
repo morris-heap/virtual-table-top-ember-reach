@@ -38,7 +38,7 @@ describe('Fissionbreak 0.1.5', () => {
   })
 
   it('matches the published version file', () => {
-    expect(whole()).toEqual(read('../../../data/gamesets/fissionbreak/versions/0.1.5.json'))
+    expect(whole()).toEqual(read('../../../data/gamesets/fissionbreak/versions/0.1.6.json'))
   })
 })
 

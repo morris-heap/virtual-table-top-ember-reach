@@ -33,6 +33,7 @@ vi.mock('./Shell.tsx', () => ({
 }))
 
 const { default: Home } = await import('./Home.tsx')
+const { GameContext } = await import('./gameContext.ts')
 
 const LABEL = gameSets().find(g => g.id === DEFAULT_GAME_SET)!.label
 const game = (id: string, name: string, now: Partial<HomeGame['now']> = {}, extra: Partial<HomeGame> = {}) => ({
@@ -119,6 +120,23 @@ describe('Home with something on it', () => {
       'New Game': '/adventures', 'Browse Games': '/games', 'New character': '/characters/new', 'New adventure': '/adventures/new', 'New map': '/maps/new', 'Test roller': '/roller',
     })
     expect(screen.getByText('Character tools')).toBeInTheDocument()
+  })
+
+  it('shows only the game picked, and what waits in another (VTTER-343)', async () => {
+    const OTHER = gameSets().find(g => g.id !== DEFAULT_GAME_SET)!
+    const map = (id: string, name: string, gameSet: string) => ({ id, name, size: 'small', width: 30, height: 30, updatedAt: at, gameSet, usedIn: [] })
+    api.games.mockResolvedValue([game('a', 'Friday Night', {}, { role: 'gm' }), game('b', 'Rust Bowl', {}, { gameSet: OTHER.id, role: 'gm' }), game('c', 'Come along')])
+    api.characters.mockResolvedValue([tally])
+    api.maps.mockResolvedValue({ maps: [map('m', 'Shrine', DEFAULT_GAME_SET), map('n', 'Arena', OTHER.id)], limit: 3 })
+    api.mythos.mockResolvedValue({ mythos: [world('w', 'The Shelf', '1')], loose: { sagas: 2, adventures: 0, byGameSet: { [DEFAULT_GAME_SET]: { sagas: 2, adventures: 0 } } } })
+    render(<GameContext value={{ current: OTHER.id, offered: [DEFAULT_GAME_SET, OTHER.id], ready: true, pick: () => {} }}><Home auth={{} as never} name="Kit" /></GameContext>)
+    expect(await screen.findByText('Rust Bowl')).toBeInTheDocument()
+    expect(await screen.findByText('Arena')).toBeInTheDocument()
+    for (const gone of ['Friday Night', 'Tally', 'Shrine', 'The Shelf', /in no Mythos/]) expect(screen.queryByText(gone)).toBeNull()
+    const waiting = screen.getByRole('region', { name: 'Waiting for you in another game' })
+    expect(waiting).toHaveTextContent('Come along')
+    expect(waiting).toHaveTextContent(LABEL)
+    expect(screen.queryByRole('link', { name: 'New character' })).toBeNull()
   })
 
   it('says one part failed, with a retry, and leaves the rest working', async () => {

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 28 28">
+  <!-- A mech's head and legs, for the list of games (VTTER-343). It reads on a light or a dark page. -->
+  <style>path { stroke: #2a2420 } @media (prefers-color-scheme: dark) { path { stroke: #f1e8e0 } }</style>
+  <path d="M8 5h12l3 6-3 7H8l-3-7zM10 18v5M18 18v5M9.5 11h9" fill="none" stroke-width="2" stroke-linejoin="round"/>
+</svg>
