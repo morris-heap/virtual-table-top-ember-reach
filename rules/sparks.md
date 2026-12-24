@@ -1,4 +1,4 @@
-# Emberreach — Spark Catalogue (v0.5)
+# Emberreach — Spark Catalogue (v0.6)
 
 > First pass. All numbers are placeholders until playtesting. Rules for using Sparks are in the Core Rules, §10.
 
@@ -37,6 +37,10 @@ and the VTT can check them. Price each effect from the menu below, then keep it 
 | | Large: reshape a zone, raise a wall, cross a chasm | 3 |
 | **Duration** | Instant, or until the end of the target's next turn | 0 |
 | | Until the end of the scene | +2 |
+| **Rolling** | A Plunder on the Spark Test | 1 |
+| | One Spark Test against each target, instead of one for all of them | 2 |
+| **Life** | Clear one Wound slot and rise from Down (yourself) | 3 |
+| | Control when a creature acts: extra turns, or turns it loses | 4 |
 
 Conditions that a target can escape with a Test (like Bind's escape DC) cost no extra.
 
@@ -44,7 +48,7 @@ Conditions that a target can escape with a Test (like Bind's escape DC) cost no 
 
 | Tier | Budget | Rules |
 |---|---|---|
-| **Trick** | 1 point | No damage. At will. Fast action, Reaction, or Action if it attacks or harms |
+| **Trick** | 1 point | Deals no damage of its own, though it may shape how you already fight (*Carapace*'s d8 unarmed strikes). At will. Fast action, Reaction, or Action if it attacks or harms |
 | **Technique, 1 Ember** | 3 points | |
 | **Technique, 2 Ember** | 5 points | |
 | **Technique, 3 Ember** | 7 points | |
@@ -394,8 +398,8 @@ Your wounds burn instead of bleeding. The fire is not kind, but it is yours, and
   Wound if they have no Grit missing.
 - **Flare** (Action, 2 Ember): burst outward. One Spark Test against the Defense of every foe in your zone; each
   one you beat takes 2d6 damage and is Blinded until the end of its next turn.
-- **Rise Again** (Reaction, 2 Ember): when you go Down, come straight back up with Grit equal to your Spirit + your
-  stage. Once per adventure.
+- **Rise Again** (Reaction, 2 Ember): when you go Down, come straight back up: clear one Wound slot and set your
+  Grit to your Spirit + your stage. Once per adventure.
 
 ### Ignited Feat: the Phoenix
 
@@ -403,10 +407,10 @@ Your wounds burn instead of bleeding. The fire is not kind, but it is yours, and
 
 - **Immolation:** become fire for a round. You cannot be harmed by anything but your counter, you move in any
   direction, and every foe whose zone you pass through takes 2d8 damage.
-- **From the Ashes:** when you go Down, your body bursts into a blaze: every foe within Near takes 3d8 damage, and
-  you rise at the end of the round with half your maximum Grit.
+- **From the Ashes:** when you go Down, your body bursts into a blaze: every foe within Near takes 3d8 damage. At
+  the end of the round you rise with half your maximum Grit and one Wound slot cleared.
 - **Rekindle:** bring a fallen ally back. A hero who went Down this scene rises with half their Grit and one Wound
-  filled in.
+  slot cleared.
 
 ### Cost: Each rebirth changes you
 
@@ -537,8 +541,9 @@ The worse it gets, the better you get. You have learned not to wonder what you a
 
 *Action, spend 3 chips, plus the cost.* Choose one:
 
-- **Fight On:** keep fighting at 0 Grit for three rounds. Hits still land and still make Wounds, but you don't go
-  Down until the three rounds are up.
+- **Fight On:** keep fighting for three rounds, whatever it costs. Hits still land and still make Wounds, but
+  filling your Wound slots doesn't put you **Down** (§6.6) until the three rounds are up — then you go Down at
+  once, with no death roll skipped and no Wound cleared.
 - **Blur:** take three full turns in a row before anyone else acts.
 - **All at Once:** attack every foe within Near, one Spark Test each against their Defense, 2d8 damage on each hit.
 
@@ -778,14 +783,20 @@ The highest-priced effect in each Spark, against its budget:
 | Null | Erasure (Feat) | Far (1), zone (2), severe: taken (4) | 7 | 10 |
 | Rebirth | Flare (2 Ember) | Zone (2), 2 damage dice (2), Blinded (2) | 6 | 8 |
 | Rebirth | From the Ashes (Feat) | Near (0), every foe (2), 3 damage dice (3), self-raise (3) | 8 | 10 |
-| Shrimpfist | Pistol Strike (2 Ember) | Reach (0), 3 damage dice (3) | 3 | 5 |
+| Shrimpfist | Pistol Strike (2 Ember) | Reach (0), 3 damage dice (3), Plunder (1) | 4 | 5 |
 | Shrimpfist | Thunderclap (Feat) | Far (1), every foe (2), 3 damage dice (3), Stunned (4) | 10 | 10 |
 | Overdrive | Afterimage (2 Ember) | Self, Peril on attacks (1), pass through foes (1), any direction (1) | 3 | 6 |
 | Overdrive | All at Once (Feat) | Near (0), every foe (2), 2 damage dice (2), one Test each (2) | 6 | 10 |
 | Gnaw | Lockjaw (2 Ember) | Reach (0), 2 damage dice (2), Grabbed with escape (2) | 4 | 4 |
-| Gnaw | Devour (Feat) | Reach (0), 4 damage dice (4), healing half (2) | 6 | 10 |
+| Gnaw | Devour (Feat) | Reach (0), 4 damage dice (4), healing half (2), Plunder (1) | 7 | 10 |
 | Idle | Lag (2 Ember) | Near (0), severe: Stunned (4) | 4 | 7 |
 | Idle | The Slow Hour (Feat) | Far (1), severe: control tempo (4), scene (2) | 7 | 10 |
 
-Every Spark sits at or under budget. *Thunderclap* and *Lockjaw* sit exactly on theirs, so they're the two to watch
-first in playtesting.
+Every Technique and Feat above sits at or under budget. *Thunderclap* (10 of 10) and *Lockjaw* (4 of 4) sit exactly
+on theirs, so they're the two to watch first in playtesting.
+
+Tricks aren't costed here. Each is meant to be the 1 point its tier allows, but several buy a little more than that
+in practice — Overdrive's *Redline* (+1 zone of Speed and no Wound Peril for a round) is nearer 2, and Shrimpfist's
+*Carapace* shapes how you fight rather than pricing out cleanly. They're deliberately generous: a Kindled Spark is
+all a level 1 hero has, and the playtest packet hands every pre-made hero exactly one. Price them properly once
+playtesting says whether that generosity shows at the table.

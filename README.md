@@ -7,7 +7,7 @@ A fantasy tabletop roleplaying game in the classic dungeon-crawl structure:
 a Game Master (the **Warden of Tales**, or just GM) runs the world, 3–5 players run heroes,
 and the group explores ruins, fights monsters, and levels up over a campaign.
 
-**Status:** v0.39 rules. The app still follows v0.9. Nothing has been playtested yet; the [v0.32 playtest packet](playtest/v0.32/README.md) is ready.
+**Status:** v0.40 rules. The app still follows v0.9. Nothing has been playtested yet; the [v0.32 playtest packet](playtest/v0.32/README.md) is ready.
 
 ## The pitch
 
@@ -75,6 +75,9 @@ who can carry light into the dark and bring treasure back.
   damage dice that explode on a gamble, doubled criticals, and two GM styles (rules written, and the
   [combat simulator](tools/combat-sim/README.md) plays them; the [v0.32 playtest packet](playtest/v0.32/README.md) teaches them; `/data` and app to follow).
 - **GM guide v0.13:** a foe's attack reaches Reach unless its stat block says otherwise.
+- **v0.40:** Spark fixes found in review: going Down is about Wound slots, not 0 Grit, so *Fight On*, *Rise Again* and
+  *From the Ashes* say what they do about them; §6.2 lists Spark Reactions; and the effect menu prices what the
+  catalogue costs (Spark Catalogue v0.6).
 - **v0.39:** the eight provisional Sparks are written in full (Spark Catalogue v0.5), a Trick may be a Reaction, and
   Proficiency adds to Spark Tests.
 - **v0.38:** *Pinning Shot* stops a foe from moving on its next turn, not only until that turn starts.

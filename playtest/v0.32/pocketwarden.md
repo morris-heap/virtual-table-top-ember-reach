@@ -1,7 +1,7 @@
 # The Pocketwarden
 
 *An Emberreach one-shot for 3–5 level 1 heroes, 3–4 hours. **For the GM only.*** It follows
-[GM guide v0.13 §5](../../rules/gm-guide.md) and core rules v0.39 and ships in the app as a built-in adventure; change them together.
+[GM guide v0.13 §5](../../rules/gm-guide.md) and core rules v0.40 and ships in the app as a built-in adventure; change them together.
 
 ---
 
