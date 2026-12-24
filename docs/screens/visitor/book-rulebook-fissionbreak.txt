@@ -5,7 +5,7 @@
   - text: Browsing as a guest
   - button "Sign in"
   - link "Library":
-    - /url: /library
+    - /url: /library/fissionbreak
   - heading "The Fissionbreak rulebook" [level=1]
   - paragraph: Rules v0.2. This is a first draft, and numbers will change.
   - search:

@@ -397,7 +397,7 @@ export function Editor({ initial, onSave }: { initial: MapDoc; onSave(map: Omit<
 export default function MapEditor({ auth, id }: { auth: Auth; id: string }) {
   const map = useLoad(async () => migrateMap(await mapsApi.get(id)), [id])
   return (
-    <Shell auth={auth} full>
+    <Shell auth={auth} full gameSet={map.state.status === 'ready' ? map.state.data.gameSet : undefined}>
       <header className="panel-head">
         <div>
           <p className="eyebrow">Map</p>

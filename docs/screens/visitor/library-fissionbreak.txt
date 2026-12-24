@@ -1,0 +1,15 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+    - text: Emberreach
+  - text: Browsing as a guest
+  - button "Sign in"
+  - heading "Library" [level=1]
+  - paragraph: Every Fissionbreak book, free to read. Anyone with the link can open one, no account needed.
+  - search:
+    - text: Search every book
+    - searchbox "Search every book"
+  - list:
+    - listitem:
+      - 'link "The Fissionbreak rulebook How to play: build a Frame, pull Rods and win the battle."':
+        - /url: /library/fissionbreak/rulebook

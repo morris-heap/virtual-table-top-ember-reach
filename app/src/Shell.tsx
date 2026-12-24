@@ -2,7 +2,7 @@
 import type { ReactNode } from 'react'
 import AccountBar from './auth/AccountBar.tsx'
 import type { Auth } from './auth/useAuth.ts'
-import { SHELVES } from './engine/books.ts'
+import { libraryPath, shelfOf } from './engine/books.ts'
 import { gameSets } from './engine/gameSets.ts'
 import { Logo } from './Landing.tsx'
 import Link from './Link.tsx'
@@ -13,13 +13,13 @@ import { PRODUCT_NAME } from './product.ts'
 
 type Section = 'home' | 'characters' | 'adventures' | 'maps' | 'library' | 'friends'
 
-/** The menu, in order. Maps is there while some GameSet has map rules (VTTER-340), and Library while one has a book (VTTER-349). */
-const sections = (): { section: Section; label: string; to: string }[] => [
+/** The menu, in order. Maps is there while some GameSet has map rules (VTTER-340), and Library while the GameSet in hand has a book (VTTER-349). */
+const sections = (gameSet?: string): { section: Section; label: string; to: string }[] => [
   { section: 'home', label: 'Home', to: '/' },
   { section: 'characters', label: 'Characters', to: '/characters' },
   { section: 'adventures', label: 'Adventures', to: '/adventures' },
   ...(gameSets().length ? [{ section: 'maps' as const, label: 'Maps', to: '/maps' }] : []),
-  ...(SHELVES.length ? [{ section: 'library' as const, label: 'Library', to: '/library' }] : []),
+  ...(shelfOf(gameSet) ? [{ section: 'library' as const, label: 'Library', to: libraryPath(gameSet) }] : []),
   { section: 'friends', label: 'Friends', to: '/friends' },
 ]
 
@@ -43,13 +43,13 @@ const FriendsIcon = () => (
   </svg>
 )
 
-function TopNav() {
+function TopNav({ gameSet }: { gameSet?: string }) {
   const route = useRoute()
   const current = sectionOf(route)
   const unread = useUnread(true, route.name === 'chat' ? route.playerId : undefined)
   return (
     <nav className="topnav" aria-label="Main">
-      {sections().map(s => (
+      {sections(gameSet).map(s => (
         <Link key={s.section} to={s.to} className={s.section === 'friends' ? 'topnav-friends' : undefined} aria-current={s.section === current ? 'page' : undefined}>
           {s.section === 'friends' && <FriendsIcon />}
           <span className="topnav-word">{s.label}</span>
@@ -63,13 +63,14 @@ function TopNav() {
 /**
  * `wide` for a two-column screen, `full` for the map editor, which needs the whole window. `bar` is for a Game's table
  * (VTTER-259): the page fills the window without scrolling, and this goes in the one-line top bar.
+ * `gameSet` is the one the page belongs to, so the Library opens on that GameSet's books. Leave it out for the default.
  */
-export default function Shell({ auth, wide = false, full = false, bar, children }: { auth: Auth; wide?: boolean; full?: boolean; bar?: ReactNode; children: ReactNode }) {
+export default function Shell({ auth, wide = false, full = false, bar, gameSet, children }: { auth: Auth; wide?: boolean; full?: boolean; bar?: ReactNode; gameSet?: string; children: ReactNode }) {
   return (
     <main className={bar ? 'table' : full ? 'full' : wide ? 'wide' : undefined}>
       <div className="topbar">
         <Link to="/" className="brand" aria-label={`${PRODUCT_NAME} home`}><Logo size={26} /><span>{PRODUCT_NAME}</span></Link>
-        {auth.state.status === 'signedIn' && <TopNav />}
+        {auth.state.status === 'signedIn' && <TopNav gameSet={gameSet} />}
         {bar}
         <AccountBar auth={auth} />
       </div>

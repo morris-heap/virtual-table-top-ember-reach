@@ -3,12 +3,13 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import books from 'virtual:books'
 import type { Auth } from './auth/useAuth.ts'
-import { SHELVES } from './engine/books.ts'
+import { libraryPath, SHELVES, shelfOf } from './engine/books.ts'
+import { DEFAULT_GAME_SET } from './engine/gameSets.ts'
 import Library from './Library.tsx'
 import { useRoute } from './nav.ts'
 
 const auth = { state: { status: 'signedOut' }, signIn: vi.fn(), signUp: vi.fn() } as unknown as Auth
-const { key, title, def } = SHELVES[0]!.books[0]!
+const { key, title, def } = shelfOf()!.books[0]!
 const guarded = SHELVES.flatMap(s => s.books).find(b => b.def.warning)!
 const book = (await books[key]!()).default
 const chapter = book.chapters.find(c => c.sections.length > 1)!
@@ -26,24 +27,30 @@ const open = async (path: string) => {
 beforeEach(() => { Element.prototype.scrollIntoView = vi.fn(); window.scrollTo = vi.fn() })
 afterEach(() => { cleanup(); history.replaceState(null, '', '/'); sessionStorage.clear() })
 
-it('shows every GameSet\'s books, and opens one', async () => {
-  await open('/library')
-  for (const shelf of SHELVES) {
-    const links = within(screen.getByRole('region', { name: shelf.label })).getAllByRole('link')
-    expect(links.map(a => a.getAttribute('href'))).toEqual(shelf.books.map(b => `/library/${b.key}`))
-  }
-  const other = SHELVES[1]!.books[0]!
-  await userEvent.click(screen.getByRole('link', { name: new RegExp(other.title) }))
-  expect(await screen.findByRole('heading', { level: 1, name: other.title })).toBeInTheDocument()
+it.each(SHELVES.map(s => [s.gameSet, s] as const))('shows the books of %s alone, opens one, and goes back to them', async (gameSet, shelf) => {
+  await open(libraryPath(gameSet))
+  const hrefs = () => within(screen.getByRole('list')).getAllByRole('link').map(a => a.getAttribute('href'))
+  const own = shelf.books.map(b => `/library/${b.key}`)
+  expect(hrefs()).toEqual(own)
+  const [first] = shelf.books
+  await userEvent.click(screen.getByRole('link', { name: new RegExp(first!.title) }))
+  expect(await screen.findByRole('heading', { level: 1, name: first!.title })).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('link', { name: 'Library' }))
+  expect(hrefs()).toEqual(own)
 })
 
-it('searches every book at once, but for one with a warning', async () => {
+it('opens on the default GameSet', async () => {
   await open('/library')
+  expect(screen.getByText(new RegExp(`Every ${shelfOf(DEFAULT_GAME_SET)!.label} book`))).toBeInTheDocument()
+})
+
+it('searches the GameSet\'s books at once, but for one with a warning', async () => {
+  await open(libraryPath(guarded.gameSet))
   await userEvent.type(screen.getByRole('searchbox', { name: 'Search every book' }), 'the')
   const found = await screen.findByRole('region', { name: 'What the search found' })
-  expect(screen.getByRole('status')).toHaveTextContent(`Not searched, because of spoilers: ${guarded.title}`)
+  expect(screen.getByRole('status')).toHaveTextContent(`Not searched: ${guarded.title}`)
   const hrefs = within(found).getAllByRole('link').map(a => a.getAttribute('href')!)
-  for (const b of SHELVES.flatMap(s => s.books)) expect(hrefs.some(h => h.startsWith(`/library/${b.key}/`)), b.key).toBe(!b.def.warning)
+  for (const b of SHELVES.flatMap(s => s.books)) expect(hrefs.some(h => h.startsWith(`/library/${b.key}/`)), b.key).toBe(b.gameSet === guarded.gameSet && !b.def.warning)
 })
 
 it('warns before a book with spoilers opens, also at one of its chapters, and once a visit', async () => {

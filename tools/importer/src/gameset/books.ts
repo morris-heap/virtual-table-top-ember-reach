@@ -17,8 +17,8 @@ export interface BookDef {
   blurb?: string
   /** The colour of its cover, as #rrggbb, dark enough for pale words. */
   colour?: string
-  /** What someone reads before it opens, for a book that would spoil things for some readers. */
-  warning?: { title: string; body: string }
+  /** What someone reads before it opens, for a book that would spoil things for some readers. `tag` is the short word for it on the shelf. */
+  warning?: { tag: string; title: string; body: string }
   /** What the game's books call this one before a section number: "core rules" makes "core rules §2" a link into it. */
   called?: string[]
   /** A line under the title, such as that the numbers can still change. */

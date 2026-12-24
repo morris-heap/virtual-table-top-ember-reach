@@ -78,7 +78,7 @@ export default function AdventureView({ auth, slug }: { auth: Auth; slug: string
   }
 
   return (
-    <Shell auth={auth}>
+    <Shell auth={auth} gameSet={a.gameSet}>
       <header>
         <p className="eyebrow">Built-in adventure</p>
         <h1>{a.title}</h1>

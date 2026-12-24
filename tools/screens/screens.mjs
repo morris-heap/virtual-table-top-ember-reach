@@ -80,6 +80,7 @@ export function screens(ids) {
     { name: 'map-new', route: 'newMap', path: '/maps/new', who: ['gm'] },
     { name: 'library', route: 'library', path: '/library', who: ['player', 'visitor'] },
     { name: 'library-phone', route: 'library', path: '/library', who: ['player', 'visitor'], view: PHONE },
+    ...[...new Set(books.map(b => b.key.split('/')[0]))].map(g => ({ name: `library-${g}`, route: 'library', path: `/library/${g}`, who: ['visitor'] })),
     ...books.flatMap(({ key, name, to, warning }) => {
       const open = warning ? { click: [OPEN_BOOK] } : {}
       return [

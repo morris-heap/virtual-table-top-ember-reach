@@ -37,7 +37,7 @@ export default function EmberreachSlice({ auth, rng = cryptoRng }: { auth: Auth;
   const [battle, setBattle] = useState<BattleState | null>(null)
 
   return (
-    <Shell auth={auth} wide>
+    <Shell auth={auth} wide gameSet="emberreach">
       <header>
         <p className="eyebrow">Emberreach · a slice</p>
         <h1>The Pocketwarden</h1>

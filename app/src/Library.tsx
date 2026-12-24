@@ -1,4 +1,4 @@
-// The Library (VTTER-315, VTTER-349): a shelf of books for each GameSet, and each book's cover, with a search, where to
+// The Library (VTTER-315, VTTER-349): the books of one GameSet, and each book's cover, with a search, where to
 // begin and every chapter, and a page for each chapter with an address for each of its sections. Anyone can read it,
 // signed in or not. What a book says is built from the files in rules/ and docs/lore/, and which books there are is the
 // GameSet's rulebook.json and books.json, so nothing here names a game.
@@ -6,7 +6,7 @@ import { Fragment, useEffect, useId, useMemo, useState, type ReactNode } from 'r
 import books from 'virtual:books'
 import type { Block, Book, BookChapter, Inline } from '../../tools/importer/src/gameset/books.ts'
 import type { Auth } from './auth/useAuth.ts'
-import { findBook, searchBook, SHELVES, type BookEntry, type Hit } from './engine/books.ts'
+import { findBook, libraryPath, searchBook, shelfOf, type BookEntry, type Hit, type Shelf } from './engine/books.ts'
 import Link from './Link.tsx'
 import Shell from './Shell.tsx'
 import { useMedia } from './useMedia.ts'
@@ -230,12 +230,9 @@ const Waiting = ({ loaded, retry }: { loaded: boolean; retry: () => void }) => (
   ? <p className="notice error" role="alert">That didn’t open. <button type="button" className="link-btn" onClick={retry}>Try again</button></p>
   : <p className="muted" role="status">Opening…</p>)
 
-/** Every book without a warning, searched at once. */
-function ShelfResults({ query }: { query: string }) {
-  const [open, shut] = useMemo(() => {
-    const all = SHELVES.flatMap(s => s.books)
-    return [all.filter(b => !b.def.warning), all.filter(b => b.def.warning)]
-  }, [])
+/** Every book on the shelf without a warning, searched at once. */
+function ShelfResults({ shelf: { books: all }, query }: { shelf: Shelf; query: string }) {
+  const [open, shut] = useMemo(() => [all.filter(b => !b.def.warning), all.filter(b => b.def.warning)], [all])
   const { loaded, books: found, retry } = useBooks(open.map(b => b.key))
   const hits = useMemo(() => found?.map(book => searchBook(book, query)), [found, query])
   if (!hits) return <Waiting loaded={loaded} retry={retry} />
@@ -243,39 +240,36 @@ function ShelfResults({ query }: { query: string }) {
     <section aria-label="What the search found">
       <p className="muted" role="status">
         {placesFor(hits.reduce((n, h) => n + h.length, 0), query)}
-        {shut.length > 0 && `${hits.some(h => h.length) ? '.' : ''} Not searched, because of spoilers: ${shut.map(b => b.title).join(', ')}.`}
+        {shut.length > 0 && `${hits.some(h => h.length) ? '.' : ''} Not searched: ${shut.map(b => `${b.title} (${b.def.warning!.tag.toLowerCase()})`).join(', ')}.`}
       </p>
       {open.map((b, i) => hits[i]!.length > 0 && <Fragment key={b.key}><h2>{b.title}</h2><Hits hits={hits[i]!} id={b.key} /></Fragment>)}
     </section>
   )
 }
 
-function Shelves() {
+function Books({ shelf }: { shelf: Shelf }) {
   const [query, setQuery] = useState('')
   useTitle('Library')
   return (
     <div className="rb rb-cover">
       <header>
         <h1 id="rule-top" tabIndex={-1}>Library</h1>
-        <p className="muted">Every book, free to read. Anyone with the link can open one, no account needed.</p>
+        <p className="muted">Every {shelf.label} book, free to read. Anyone with the link can open one, no account needed.</p>
       </header>
       <Search label="Search every book" query={query} onQuery={setQuery} />
-      {query.trim().length > 1 ? <ShelfResults query={query} /> : SHELVES.map(shelf => (
-        <section key={shelf.gameSet} aria-labelledby={`shelf-${shelf.gameSet}`}>
-          <h2 id={`shelf-${shelf.gameSet}`}>{shelf.label}</h2>
-          <ul className="rb-shelf">
-            {shelf.books.map(b => (
-              <li key={b.id}>
-                <BookLink book={b.key} to="">
-                  <span className="rb-book" style={b.def.colour ? { backgroundColor: b.def.colour } : undefined}><b>{b.title}</b></span>
-                  {b.def.blurb && <span>{b.def.blurb}</span>}
-                  {b.def.warning && <span className="rb-spoils">Has spoilers</span>}
-                </BookLink>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ))}
+      {query.trim().length > 1 ? <ShelfResults shelf={shelf} query={query} /> : (
+        <ul className="rb-shelf">
+          {shelf.books.map(b => (
+            <li key={b.id}>
+              <BookLink book={b.key} to="">
+                <span className="rb-book" style={b.def.colour ? { backgroundColor: b.def.colour } : undefined}><b>{b.title}</b></span>
+                {b.def.blurb && <span>{b.def.blurb}</span>}
+                {b.def.warning && <span className="rb-spoils">{b.def.warning.tag}</span>}
+              </BookLink>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   )
 }
@@ -291,13 +285,13 @@ function Warning({ entry, onOpen }: { entry: BookEntry; onOpen: () => void }) {
   useTitle(entry.title)
   return (
     <div className="rb rb-warning">
-      <Link to="/library" className="rb-home">Library</Link>
+      <Link to={libraryPath(entry.gameSet)} className="rb-home">Library</Link>
       <p className="rb-kicker">{entry.title}</p>
       <h1 id="rule-top" tabIndex={-1}>{title}</h1>
       <p>{body}</p>
       <div className="rb-choice">
         <button type="button" className="btn" onClick={onOpen}>Open it anyway</button>
-        <Link to="/library">Back to the Library</Link>
+        <Link to={libraryPath(entry.gameSet)}>Back to the Library</Link>
       </div>
     </div>
   )
@@ -313,6 +307,7 @@ function useTitle(title: string) {
 
 export default function Library({ auth, gameSet, bookId, chapter, section }: { auth: Auth; gameSet?: string; bookId?: string; chapter?: string; section?: string }) {
   const [opened, setOpened] = useState(readOpened)
+  const shelf = shelfOf(gameSet)
   const entry = gameSet && bookId ? findBook(gameSet, bookId) : undefined
   const open = (key: string) => {
     const now = [...opened, key]
@@ -321,9 +316,9 @@ export default function Library({ auth, gameSet, bookId, chapter, section }: { a
     requestAnimationFrame(() => goTo(undefined))
   }
   return (
-    <Shell auth={auth} wide>
-      {!bookId ? <Shelves />
-        : !entry ? <div className="rb"><h1>No such book</h1><p><Link to="/library">See the Library</Link></p></div>
+    <Shell auth={auth} wide gameSet={shelf?.gameSet}>
+      {!bookId && shelf ? <Books key={shelf.gameSet} shelf={shelf} />
+        : !entry ? <div className="rb"><h1>No such book</h1><p><Link to={libraryPath(shelf?.gameSet)}>See the Library</Link></p></div>
           : entry.def.warning && !opened.includes(entry.key) ? <Warning entry={entry} onOpen={() => open(entry.key)} />
             : <Reader key={entry.key} entry={entry} chapterId={chapter} section={section} />}
     </Shell>
@@ -359,7 +354,7 @@ function Reader({ entry, chapterId, section }: { entry: BookEntry; chapterId?: s
     return (
       <div className="rb rb-cover">
         <header>
-          <Link to="/library" className="rb-home">Library</Link>
+          <Link to={libraryPath(entry.gameSet)} className="rb-home">Library</Link>
           <h1 id="rule-top" tabIndex={-1}>{title}</h1>
           <p className="muted">{book.sources.map(s => [s.title, s.version].filter(Boolean).join(' ')).join(', ')}. {entry.def.note}</p>
           {chapterId && <p className="notice" role="status">That page isn’t in this book any more. Search for it, or pick a chapter.</p>}
@@ -373,7 +368,7 @@ function Reader({ entry, chapterId, section }: { entry: BookEntry; chapterId?: s
   return (
     <div className="rb rb-page">
       <div className="rb-side">
-        <p className="rb-home"><Link to="/library">Library</Link><span aria-hidden="true">/</span><BookLink book={id} to="">{title}</BookLink></p>
+        <p className="rb-home"><Link to={libraryPath(entry.gameSet)}>Library</Link><span aria-hidden="true">/</span><BookLink book={id} to="">{title}</BookLink></p>
         {search}
         {phone
           ? <details open={opened === place} onToggle={e => setOpened(e.currentTarget.open ? place : undefined)}><summary>Contents</summary><nav aria-label="Contents">{contents}</nav></details>

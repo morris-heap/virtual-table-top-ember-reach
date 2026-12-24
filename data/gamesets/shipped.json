@@ -9460,6 +9460,7 @@
             "blurb": "For whoever runs the game: foes, encounters, journeys and the town.",
             "colour": "#1d3a33",
             "warning": {
+              "tag": "Has spoilers",
               "title": "This one is for the GM",
               "body": "It shows what foes can do and how a GM builds a fight. If you play a character, not knowing is half the fun."
             },

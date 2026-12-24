@@ -15,17 +15,22 @@ export interface BookEntry {
 }
 export interface Shelf { gameSet: string; label: string; books: BookEntry[] }
 
-/** Every GameSet with a book, the default one first, each with its books in order. */
+/** Every GameSet with a book, each with its books in order. A reader is shown one of them: see `shelfOf`. */
 export const SHELVES: Shelf[] = Object.entries(shipped.gameSets as Record<string, { rulebook?: unknown; books?: unknown }>)
   .map(([gameSet, sections]) => {
     const { label } = aboutOf(gameSet)
     return { gameSet, label, books: booksOf(sections).map(def => ({ gameSet, id: def.id, key: `${gameSet}/${def.id}`, title: def.title ?? `The ${label} rulebook`, def })) }
   })
   .filter(s => s.books.length)
-  .sort((a, b) => Number(b.gameSet === DEFAULT_GAME_SET) - Number(a.gameSet === DEFAULT_GAME_SET))
+
+/** One GameSet's own books, and no other's. Without a GameSet, the one the app opens on. */
+export const shelfOf = (gameSet: string = DEFAULT_GAME_SET): Shelf | undefined => SHELVES.find(s => s.gameSet === gameSet)
+
+/** The address of a GameSet's Library. */
+export const libraryPath = (gameSet: string = DEFAULT_GAME_SET) => (gameSet === DEFAULT_GAME_SET ? '/library' : `/library/${gameSet}`)
 
 export const findBook = (gameSet: string, id: string): BookEntry | undefined =>
-  SHELVES.find(s => s.gameSet === gameSet)?.books.find(b => b.id === id)
+  shelfOf(gameSet)?.books.find(b => b.id === id)
 
 export interface Hit {
   /** The address in the book: `<chapter>` or `<chapter>/<section>`. */

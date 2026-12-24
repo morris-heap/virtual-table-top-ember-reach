@@ -12,7 +12,7 @@
     - link "Maps":
       - /url: /maps
     - link "Library":
-      - /url: /library
+      - /url: /library/fissionbreak
     - link "Friends":
       - /url: /friends
   - button "Robin Hart"

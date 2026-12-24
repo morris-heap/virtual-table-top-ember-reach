@@ -63,7 +63,7 @@ export function parseRoute(pathname: string): Route {
   const parts = pathname.split('/').filter(Boolean)
   // `/heroes` is the old address of `/characters` (VTTER-144), kept so saved links work.
   if (parts[0] === 'heroes') parts[0] = 'characters'
-  // `/rules/<GameSet>` is the old address of its rulebook (VTTER-315), and `/rules` of all of them.
+  // `/rules/<GameSet>` is the old address of its rulebook (VTTER-315), and `/rules` of the Library.
   if (parts[0] === 'rules') parts.splice(0, 2, 'library', ...(parts[1] ? [parts[1], 'rulebook'] : []))
   if (parts.length === 0) return { name: 'home' }
   const [first, second, third] = parts

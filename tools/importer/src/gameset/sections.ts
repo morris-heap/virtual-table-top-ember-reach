@@ -117,7 +117,7 @@ const cover: Check = (value, at, say) => {
   if (0.2126 * r + 0.7152 * g + 0.0722 * b > 0.14) say(at, 'is too light for the pale words on a cover')
 }
 const BOOK = {
-  'blurb?': text, 'colour?': cover, 'warning?': shape({ title: text, body: text }), 'called?': list(text, 1), 'note?': text,
+  'blurb?': text, 'colour?': cover, 'warning?': shape({ tag: text, title: text, body: text }), 'called?': list(text, 1), 'note?': text,
   files: list(shape({ file: text, 'title?': text }), 1), 'omit?': list(text),
   'start?': list(shape({ 'corner?': text, 'red?': flag, title: text, body: text, anchor: text }), 1),
   'lookups?': list(shape({ label: text, anchor: text }), 1),

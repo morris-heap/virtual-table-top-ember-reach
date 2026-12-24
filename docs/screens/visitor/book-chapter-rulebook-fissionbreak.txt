@@ -6,7 +6,7 @@
   - button "Sign in"
   - paragraph:
     - link "Library":
-      - /url: /library
+      - /url: /library/fissionbreak
     - link "The Fissionbreak rulebook":
       - /url: /library/fissionbreak/rulebook
   - search:

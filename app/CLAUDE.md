@@ -99,6 +99,7 @@ in `app/`, then `npx wrangler deploy`); `.github/workflows/app.yml` checks pull 
 - **Scene images** (VTTER-223): `AdventureImages.tsx` uploads them in the editor, `SceneFields.tsx` puts one or a slide deck on a scene, and
   `StageImage.tsx` shows the one that is up. A built-in adventure's are files in `public/scenes/<adventure id>/`, named by its `images`.
 - **The Library** (VTTER-349, [decision](../docs/decisions/2026-12-24-library.md)): `Library.tsx` at `/library/<game>/<book>/<chapter>/<section>`, for anyone, signed in or not.
+  It shows one GameSet's books: `/library` the default's, `/library/<game>` another's. A page that belongs to a GameSet passes it to `Shell`, so its menu opens the right one.
   `vite/books.ts` (a Vite plugin) builds each GameSet's books from `rules/` and `docs/lore/` by its `rulebook.json` and `books.json` and stops the build on a problem, so
   never import a rules file or copy its text into the app. `engine/books.ts` lists the books and searches one.
 - **The front page** (VTTER-321, [decision](../docs/decisions/2026-12-23-front-page-dive.md)): `front/DivePage.tsx` draws the GameSet's `landing.dive`, `front/dive.ts` plays its

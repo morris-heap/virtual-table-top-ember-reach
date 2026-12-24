@@ -3,7 +3,7 @@ import books from 'virtual:books'
 import { linesOf, pathOf, type Book } from '../../../tools/importer/src/gameset/books.ts'
 import { parseRoute, pathFor } from '../router.ts'
 import { DEFAULT_GAME_SET } from './gameSets.ts'
-import { searchBook, SHELVES } from './books.ts'
+import { searchBook, SHELVES, shelfOf } from './books.ts'
 
 const FILES = import.meta.glob(['../../../rules/*.md', '../../../docs/lore/*.md'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>
 const textOf = (file: string) => FILES[`../../../${pathOf(file)}`]!
@@ -13,10 +13,11 @@ const squash = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '')
 const ALL = SHELVES.flatMap(s => s.books)
 const loaded = await Promise.all(ALL.map(async b => [b.key, (await books[b.key]!()).default] as const))
 
-it('offers every GameSet\'s books, the default one first, its rulebook before the others', () => {
-  expect(SHELVES[0]!.gameSet).toBe(DEFAULT_GAME_SET)
+it('offers every GameSet\'s books, its rulebook before the others', () => {
+  expect(shelfOf()!.gameSet).toBe(DEFAULT_GAME_SET)
+  expect(shelfOf('no-such-game')).toBeUndefined()
   expect(SHELVES.length).toBeGreaterThan(1)
-  expect(SHELVES[0]!.books.length).toBeGreaterThan(1)
+  expect(shelfOf()!.books.length).toBeGreaterThan(1)
   for (const s of SHELVES) expect(s.books[0]!.id).toBe('rulebook')
   expect(Object.keys(books).sort()).toEqual(ALL.map(b => b.key).sort())
 })

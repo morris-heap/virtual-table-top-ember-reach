@@ -1,5 +1,5 @@
 {
-  "$comment": "Emberreach's other books in the Library (VTTER-349), after the rulebook. Each has the keys of rulebook.json, plus an `id` that is its address and a `title`. `warning` is what someone reads before it opens. `called` is how the other books name it before a section number. The adventure The Pocketwarden is left out of the GM guide, because it is in the app as an adventure and players would read how it ends.",
+  "$comment": "Emberreach's other books in the Library (VTTER-349), after the rulebook. Each has the keys of rulebook.json, plus an `id` that is its address and a `title`. `warning` is what someone reads before it opens, and its `tag` is on the shelf. `called` is how the other books name it before a section number. The adventure The Pocketwarden is left out of the GM guide, because it is in the app as an adventure and players would read how it ends.",
   "books": [
     {
       "id": "gm-guide",
@@ -7,6 +7,7 @@
       "blurb": "For whoever runs the game: foes, encounters, journeys and the town.",
       "colour": "#1d3a33",
       "warning": {
+        "tag": "Has spoilers",
         "title": "This one is for the GM",
         "body": "It shows what foes can do and how a GM builds a fight. If you play a character, not knowing is half the fun."
       },
