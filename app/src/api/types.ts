@@ -78,7 +78,7 @@ export interface BuiltInSummary {
   levelMin: number
   levelMax: number
   hours: string
-  /** Its cover, as a path in the app (VTTER-320). */
+  /** Its poster, as a path in the app (VTTER-320). */
   image?: string
   soloPlayable: boolean
 }

@@ -1326,8 +1326,10 @@ main:has(> .home) { max-width: 1152px; }
 .home p { margin: 0; }
 .home-banner { position: relative; display: grid; align-items: end; min-height: 200px; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; background: var(--panel); }
 .home-banner.has-picture { min-height: 340px; }
-.home-banner > img { position: absolute; inset: 0 0 0 auto; width: 74%; height: 100%; object-fit: cover; mask-image: linear-gradient(to right, transparent, #000 55%); }
+.home-banner > img { position: absolute; inset: 0 0 0 auto; width: 62%; height: 100%; object-fit: cover; mask-image: linear-gradient(to right, transparent, #000 55%); }
 .home-banner-words { position: relative; display: grid; gap: 12px; justify-items: start; max-width: 560px; padding: 32px; }
+/* The words stay clear of the picture, so they read in light and dark. */
+.home-banner.has-picture .home-banner-words { max-width: max(46%, 300px); }
 .home-banner h2 { font-size: clamp(2rem, 5vw, 2.9rem); }
 .home-banner .account-btn, .home-link, .home-links a, .home-rows .account-btn, .home-mythos-head .account-btn, .home-ways .account-btn { min-height: 44px; }
 .home-banner .account-btn { padding: 8px 22px; font-weight: 600; color: var(--text); }
@@ -1386,7 +1388,7 @@ main:has(> .home) { max-width: 1152px; }
   .home { gap: 20px; }
   .home-banner.has-picture { min-height: 0; }
   .home-banner > img { position: static; width: 100%; height: 150px; mask-image: none; }
-  .home-banner-words { padding: 20px; }
+  .home-banner .home-banner-words, .home-banner.has-picture .home-banner-words { max-width: none; padding: 20px; }
   .home-mythos { padding: 18px; }
   .home-maps { grid-template-columns: 1fr 1fr; }
   .home-ready { grid-template-columns: 1fr; }

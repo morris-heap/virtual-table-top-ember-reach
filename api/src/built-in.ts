@@ -27,14 +27,14 @@ export interface BuiltInAdventure {
   /** What its scenes' stages may show (VTTER-223): files in app/public/scenes/<id>/. */
   images?: { id: string; name: string; file: string }[]
   /** Which of `images` stands for the whole adventure where it is offered (VTTER-320). It is public: anyone may see it. */
-  cover?: string
+  poster?: string
   /** Ids it had before a rename, which saved Games and links may still hold. Never sent. */
   formerIds?: string[]
 }
 
 /** What anyone may read of a built-in adventure before choosing it: no scenes, foes, NPCs or hooks. */
 export type BuiltInSummary = Pick<BuiltInAdventure, 'id' | 'gameSet' | 'title' | 'summary' | 'levelMin' | 'levelMax' | 'hours' | 'soloPlayable'> & {
-  /** Its cover, as a path in app/public. */
+  /** Its poster, as a path in app/public. */
   image?: string
 }
 
@@ -77,7 +77,7 @@ export function builtInImage(a: Pick<BuiltInAdventure, 'id' | 'images'>, imageId
 
 /** Field by field, so a note in the data file (like `$comment`) or anything added later never rides along. */
 export function builtInSummary(a: BuiltInAdventure): BuiltInSummary {
-  const image = a.cover === undefined ? null : builtInImage(a, a.cover)
+  const image = a.poster === undefined ? null : builtInImage(a, a.poster)
   return { id: a.id, gameSet: a.gameSet, title: a.title, summary: a.summary, levelMin: a.levelMin, levelMax: a.levelMax, hours: a.hours, soloPlayable: a.soloPlayable, ...(image ? { image } : {}) }
 }
 

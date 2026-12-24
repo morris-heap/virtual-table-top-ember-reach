@@ -22,8 +22,8 @@ function expectImage(a: BuiltInAdventure, imageId: string) {
 }
 
 describe.each(all)('%s', (_, a) => {
-  it('has a cover that exists, if it names one (VTTER-320)', () => {
-    if (a.cover !== undefined) expectImage(a, a.cover)
+  it('has a poster that exists, if it names one (VTTER-320)', () => {
+    if (a.poster !== undefined) expectImage(a, a.poster)
   })
 })
 
