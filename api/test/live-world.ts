@@ -76,6 +76,8 @@ export function world({ socketUrl = SOCKET as string | null, status = 'running' 
   chosen.set(`${BEN}/${G1}`, BEN_CHARACTER)
   const gameStore = {
     getForMember: async (u: string, id: string) => (pointers.has(`${u}/${id}`) ? games.get(id) ?? null : null),
+    listFor: async (u: string) => [...games.values()].filter(g => pointers.has(`${u}/${g.id}`)),
+    charactersFor: async (u: string) => Object.fromEntries([...chosen].filter(([k]) => k.startsWith(`${u}/`)).map(([k, c]) => [k.split('/')[1], c])),
     charactersOf: async (gameId: string, memberIds: string[]) =>
       Object.fromEntries(memberIds.filter(m => chosen.has(`${m}/${gameId}`)).map(m => [m, chosen.get(`${m}/${gameId}`)!])),
     setCharacter: async (u: string, gameId: string, characterId: string | null) => { if (characterId) chosen.set(`${u}/${gameId}`, characterId); else chosen.delete(`${u}/${gameId}`) },
@@ -100,6 +102,7 @@ export function world({ socketUrl = SOCKET as string | null, status = 'running' 
       states.set(`${gm}/${id}`, structuredClone(state))
       return true
     },
+    glimpses: async list => Object.fromEntries(list.filter(g => states.has(`${g.gmId}/${g.gameId}`)).map(g => [g.gameId, structuredClone(states.get(`${g.gmId}/${g.gameId}`)!)])),
     issueTicket: async (memberId, gameId) => { tickets.push({ memberId, gameId }); return 'f'.repeat(32) },
   }
   const nudges: { gameId: string; memberIds: string[]; message: LiveNudge }[] = []
@@ -135,7 +138,7 @@ export function world({ socketUrl = SOCKET as string | null, status = 'running' 
 
   const deps: Deps = {
     store, profiles: profileStore, games: gameStore, presence: { beat: async () => {}, presenceOf: async () => ({}) },
-    adventures: {} as never, maps: {} as never, friends: {} as never, chat: {} as never, portraits: {} as never,
+    adventures: {} as never, maps: {} as never, friends: { identities: async (ids: string[]) => Object.fromEntries(ids.filter(id => profiles[id]).map(id => [id, { playerId: profiles[id].playerId, displayName: profiles[id].displayName }])) } as never, chat: {} as never, portraits: {} as never,
     live: { store: liveStore, nudge: async (gameId, memberIds, message) => { nudges.push({ gameId, memberIds, message }) }, socketUrl },
     log: logStore,
     allowedOrigins: [ORIGIN],

@@ -125,7 +125,7 @@ describe('Friends online on Home', () => {
     expect(rows).toHaveLength(2)
     expect(rows[0]).toHaveTextContent('Ben')
     expect(rows[1]).toHaveTextContent('Ana')
-    expect(within(rows[1]).getByRole('link', { name: 'Chat' })).toHaveAttribute('href', '/friends/EMBER-AAAAB/chat')
+    expect(within(rows[1]).getByRole('link', { name: /^Chat with / })).toHaveAttribute('href', '/friends/EMBER-AAAAB/chat')
     expect(screen.queryByText('Cal')).toBeNull()
   })
 

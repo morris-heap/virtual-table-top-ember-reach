@@ -114,6 +114,9 @@ export interface LiveState {
   updatedAt: string
 }
 
+/** The little of a Game's live state that a list of Games needs (VTTER-320). */
+export type LiveGlimpse = Pick<LiveState, 'play' | 'characters' | 'stage'>
+
 /** A character's maximums by property id: for each live property held to a sheet maximum, that maximum (or null for none). */
 export function maximaOf(sheet: CharacterSheet, gameSet: string = DEFAULT_GAMESET): Record<string, number | null> {
   const named: Maxima = sheetMaxima(sheet, gameSet)

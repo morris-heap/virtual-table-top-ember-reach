@@ -119,8 +119,6 @@ main.wide { max-width: 960px; }
 .rows a { text-decoration: none; }
 .rows a:hover { text-decoration: underline; }
 
-.home-grid { display: grid; gap: 16px; grid-template-columns: 1fr; align-items: start; }
-@media (min-width: 720px) { .home-grid { grid-template-columns: 1fr 1fr; } }
 .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .group-title { margin: 4px 0 0; font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); display: flex; align-items: center; gap: 8px; }
 .rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
@@ -1317,3 +1315,82 @@ main.table .account { flex-wrap: nowrap; }
 .ts-phone .turn-strip { flex: 1 1 0; }
 .ts-phone .fight-now { order: 1; flex: 0 1 auto; max-width: 45%; flex-direction: column; align-items: flex-end; gap: 0; overflow: hidden; }
 .ts-phone .fight-now > * { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+
+/* Home (VTTER-320). */
+@font-face { font-family: Alegreya; font-weight: 800; font-display: swap; src: url('./front/alegreya-latin-800-normal.woff2') format('woff2'); }
+main:has(> .home) { max-width: 1152px; }
+.home { display: grid; gap: 28px; min-width: 0; overflow-wrap: anywhere; }
+.home h2, .home h3 { font-family: Alegreya, Georgia, serif; font-weight: 800; line-height: 1.08; letter-spacing: -.01em; margin: 0; }
+.home h2 { font-size: 1.6rem; }
+.home h1 { font-size: 1.1rem; font-weight: 500; color: var(--muted); }
+.home p { margin: 0; }
+.home-banner { position: relative; display: grid; align-items: end; min-height: 200px; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; background: var(--panel); }
+.home-banner.has-picture { min-height: 340px; }
+.home-banner > img { position: absolute; inset: 0 0 0 auto; width: 74%; height: 100%; object-fit: cover; mask-image: linear-gradient(to right, transparent, #000 55%); }
+.home-banner-words { position: relative; display: grid; gap: 12px; justify-items: start; max-width: 560px; padding: 32px; }
+.home-banner h2 { font-size: clamp(2rem, 5vw, 2.9rem); }
+.home-banner .account-btn, .home-link, .home-links a, .home-rows .account-btn, .home-mythos-head .account-btn, .home-ways .account-btn { min-height: 44px; }
+.home-banner .account-btn { padding: 8px 22px; font-weight: 600; color: var(--text); }
+.home-banner .account-btn.primary { min-height: 50px; padding: 0 28px; font-size: 1.06rem; color: #fff; }
+.home-banner-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.home-live { display: flex; align-items: center; gap: 8px; color: var(--good); font-weight: 600; }
+.home-live span { width: 10px; height: 10px; border-radius: 50%; background: currentColor; }
+.home-kicker { color: var(--warn); font-weight: 600; font-size: .92rem; }
+.home-columns { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 44px 48px; align-items: start; }
+.home-main, .home-side { display: grid; gap: 44px; min-width: 0; }
+.home-section { display: grid; gap: 10px; align-content: start; min-width: 0; }
+.home-section.small h2 { font-size: 1.35rem; }
+.home-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 20px; }
+.home-links { display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; }
+.home-link, .home-links a:not(.account-btn) { display: inline-flex; align-items: center; justify-self: start; color: var(--accent); font-weight: 600; text-decoration: none; }
+.home-link:hover, .home-links a:hover { text-decoration: underline; }
+.home-more { justify-self: start; min-height: 44px; }
+.home-rows, .home-sagas, .home-sagas ol, .home-maps, .home-ready, .home-also ul { list-style: none; margin: 0; padding: 0; }
+.home-rows li { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-top: 1px solid var(--border); }
+.home-row-words { flex: 1; min-width: 0; display: grid; justify-items: start; }
+.home-row-words > a, .home-row-words > b { color: var(--text); font-weight: 600; text-decoration: none; }
+.home-row-words > a:hover { color: var(--accent); }
+.home-row-words .muted, .home-where, .home-standing { font-size: .9rem; }
+.home-row-words > a.home-where { color: var(--good); font-weight: 400; }
+.home-standing { flex: none; color: var(--muted); }
+.home-standing.live { color: var(--good); font-weight: 600; }
+.home-rows .account-btn, .home-mythos-head .account-btn, .home-ways .account-btn { flex: none; padding: 8px 18px; font-weight: 600; color: var(--text); }
+.home-face { flex: none; width: 44px; height: 44px; border-radius: 50%; object-fit: cover; object-position: 50% 20%; display: inline-flex; align-items: center; justify-content: center; background: var(--accent-soft); color: var(--accent); font-weight: 700; font-size: .95rem; }
+.home-mythos { padding: 24px; gap: 20px; }
+.home-mythos-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px 20px; }
+.home-mythos-head > div { display: grid; gap: 4px; min-width: 0; }
+.home-mythos h3 { font-size: 1.75rem; }
+.home-sagas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 24px 36px; }
+.home-sagas h4 { margin: 0; font-size: 1.06rem; }
+.home-sagas a { color: var(--text); text-decoration: none; }
+.home-sagas a:hover, .home-also a:hover { color: var(--accent); }
+.home-sagas ol { margin-top: 8px; }
+.home-sagas ol li { display: flex; align-items: center; gap: 12px; min-height: 44px; border-top: 1px solid var(--border); }
+.home-sagas ol a { flex: 1; min-width: 0; min-height: 44px; display: inline-flex; align-items: center; font-weight: 500; }
+.home-sagas .muted { flex: none; font-size: .9rem; }
+.home-number { flex: none; width: 18px; color: var(--warn); font-weight: 700; font-variant-numeric: tabular-nums; }
+.home-also { display: flex; flex-wrap: wrap; align-items: center; gap: 0 24px; }
+.home-also ul { display: flex; flex-wrap: wrap; gap: 0 28px; }
+.home-also a { display: inline-flex; align-items: center; min-height: 44px; color: var(--text); font-weight: 600; text-decoration: none; }
+.home-maps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.home-ready { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 36px; }
+.home-ready button { display: flex; align-items: center; gap: 14px; width: 100%; padding: 12px 0; border: 0; border-top: 1px solid var(--border); background: none; color: var(--text); text-align: left; }
+.home-ready button:hover b { color: var(--accent); }
+.home-ready button > span:last-child { display: grid; }
+.home-ways { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 36px; }
+@media (max-width: 860px) {
+  .home-columns, .home-ways { grid-template-columns: minmax(0, 1fr); }
+  .home-ready { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 560px) {
+  .home { gap: 20px; }
+  .home-banner.has-picture { min-height: 0; }
+  .home-banner > img { position: static; width: 100%; height: 150px; mask-image: none; }
+  .home-banner-words { padding: 20px; }
+  .home-mythos { padding: 18px; }
+  .home-maps { grid-template-columns: 1fr 1fr; }
+  .home-ready { grid-template-columns: 1fr; }
+  /* Where a Game stands goes under its name, so the button keeps its place. */
+  .home-rows li:has(.home-standing) { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 14px; }
+  .home-rows li:has(.home-standing) .account-btn { grid-area: 1 / 2 / span 2; }
+}

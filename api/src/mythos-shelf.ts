@@ -17,7 +17,11 @@ export interface MythosShelf extends MythosSummary {
   adventureCount: number
 }
 
+/** One of the author's own, with its adventures in order, for the list on Home (VTTER-320). */
+export interface OwnShelfSaga extends ShelfSaga { adventures: ({ source: 'own' | 'builtin'; id: string; title: string } & Levels)[] }
+
 export interface OwnMythosShelf extends MythosShelf {
+  sagas: OwnShelfSaga[]
   mapCount: number
   /** The map changed last, for the picture. */
   mapId: string | null
@@ -28,16 +32,16 @@ export interface FriendMythosShelf extends MythosShelf { by: { playerId: string;
 /** The own adventures these Sagas hold, to read in one batch. */
 export const adventureIds = (sagas: SagaOrder[]) => sagas.flatMap(s => s.adventures.filter(a => a.source === 'own').map(a => a.id))
 
-function shelve(m: MythosSummary, sagas: SagaOrder[], own: Map<string, OwnAdventure>): MythosShelf {
+function shelve(m: MythosSummary, sagas: SagaOrder[], own: Map<string, OwnAdventure>) {
   const seen = new Set<string>()
   const here = sagas.filter(s => s.mythosId === m.id).sort((a, b) => a.title.localeCompare(b.title)).map(s => ({
     id: s.id, title: s.title,
-    levels: s.adventures.flatMap(ref => {
+    adventures: s.adventures.flatMap(ref => {
       const builtIn = ref.source === 'builtin' ? findBuiltIn(ref.id) : undefined
       const a = builtIn ? builtInSummary(builtIn) : ref.source === 'own' ? own.get(ref.id) : undefined
       if (!a) return []
       seen.add(`${ref.source}:${ref.id}`)
-      return [{ levelMin: a.levelMin, levelMax: a.levelMax }]
+      return [{ source: ref.source, id: ref.id, title: a.title, levelMin: a.levelMin, levelMax: a.levelMax }]
     }),
   }))
   return {
@@ -46,12 +50,23 @@ function shelve(m: MythosSummary, sagas: SagaOrder[], own: Map<string, OwnAdvent
   }
 }
 
+const levelsOf = (adventures: Levels[]) => adventures.map(a => ({ levelMin: a.levelMin, levelMax: a.levelMax }))
+
 /** The author's own. `maps` is newest first, as the store lists them. */
-export function ownShelf(mythoi: MythosSummary[], sagas: SagaOrder[], own: Map<string, OwnAdventure>, maps: Pick<MapSummary, 'id' | 'mythosId'>[]): OwnMythosShelf[] {
+export function ownShelf(mythoi: MythosSummary[], sagas: SagaOrder[], adventures: OwnAdventure[], maps: Pick<MapSummary, 'id' | 'mythosId'>[]): OwnMythosShelf[] {
+  const own = new Map(adventures.map(a => [a.id, a]))
   return mythoi.map(m => {
     const here = maps.filter(x => x.mythosId === m.id)
-    return { ...shelve(m, sagas, own), mapCount: here.length, mapId: here[0]?.id ?? null }
+    const shelf = shelve(m, sagas, own)
+    return { ...shelf, sagas: shelf.sagas.map(s => ({ ...s, levels: levelsOf(s.adventures) })), mapCount: here.length, mapId: here[0]?.id ?? null }
   })
+}
+
+/** What the author has that no Mythos leads to (VTTER-320): Sagas in none of them, and adventures in no Saga. */
+export function looseEnds(mythoi: MythosSummary[], sagas: SagaOrder[], adventures: OwnAdventure[]) {
+  const worlds = new Set(mythoi.map(m => m.id))
+  const told = new Set(adventureIds(sagas))
+  return { sagas: sagas.filter(s => !s.mythosId || !worlds.has(s.mythosId)).length, adventures: adventures.filter(a => !told.has(a.id)).length }
 }
 
 /**
@@ -61,5 +76,8 @@ export function ownShelf(mythoi: MythosSummary[], sagas: SagaOrder[], own: Map<s
 export function friendShelf(mythoi: MythosSummary[], sagas: SagaOrder[], own: Map<string, OwnAdventure>, by: { playerId: string; displayName: string }): FriendMythosShelf[] {
   const shared = new Map([...own].filter(([, a]) => a.visibility === 'friends'))
   return mythoi.filter(m => m.visibility === 'friends')
-    .map(m => ({ ...shelve(m, sagas.filter(s => s.visibility === 'friends'), shared), by: { playerId: by.playerId, displayName: by.displayName } }))
+    .map(m => {
+      const shelf = shelve(m, sagas.filter(s => s.visibility === 'friends'), shared)
+      return { ...shelf, sagas: shelf.sagas.map(s => ({ id: s.id, title: s.title, levels: levelsOf(s.adventures) })), by: { playerId: by.playerId, displayName: by.displayName } }
+    })
 }

@@ -13,9 +13,9 @@ import { builtInMapId } from './built-in-map.ts'
 import { randomBytes } from 'node:crypto'
 import { DeleteCommand, GetCommand, QueryCommand, UpdateCommand, type DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb'
 import type { LiveStore } from './handler.ts'
-import { LIVE, type LiveState } from './live.ts'
+import { LIVE, type LiveGlimpse, type LiveState } from './live.ts'
 import { playOf } from './play.ts'
-import { guard, isConditionFailure } from './store.ts'
+import { batchGetConsistent, guard, isConditionFailure } from './store.ts'
 import { emptyPot } from './tokens.ts'
 
 export const LIVE_PREFIX = 'live#'
@@ -27,6 +27,16 @@ const ttlFrom = (nowMs: number, seconds: number) => Math.floor(nowMs / 1000) + s
 
 /** The live item's own attributes, apart from the table's values. */
 const ITEM_FIELDS = ['ownerId', 'id', 'kind', 'rev', 'runId', 'stage', 'pot', 'places', 'heroes', 'lastChange', 'updatedAt', 'table', 'fight', 'throws', 'checks', 'play', 'story']
+
+/** A stored item's stage. One written before VTTER-222 has none: nothing is on it. */
+const stageOf = (it: Record<string, any>): LiveState['stage'] => ({ // eslint-disable-line @typescript-eslint/no-explicit-any
+  sceneId: (it.stage?.sceneId ?? null) as string | null,
+  // A built-in map renamed since is under its id of today (VTTER-225), and so are its tokens.
+  mapId: it.stage?.mapId ? builtInMapId(String(it.stage.mapId)) : null,
+  rev: Number(it.stage?.rev ?? 0),
+  ...(it.stage?.npcs?.length ? { npcs: it.stage.npcs as string[] } : {}),
+  ...(it.stage?.slides ? { slides: it.stage.slides as LiveState['stage']['slides'] } : {}),
+})
 
 export class DynamoLiveStore implements LiveStore {
   constructor(private db: DynamoDBDocumentClient, private table: string) {}
@@ -43,15 +53,7 @@ export class DynamoLiveStore implements LiveStore {
       // An item written before the table's values were grouped keeps them at its top level; `normalizeTable` picks the
       // GameSet's own out of whatever else is there.
       table: (it.table ?? Object.fromEntries(Object.entries(it).filter(([k]) => !ITEM_FIELDS.includes(k)))) as LiveState['table'],
-      // An item written before VTTER-222 has no stage: nothing is on it.
-      stage: {
-        sceneId: (it.stage?.sceneId ?? null) as string | null,
-        // A built-in map renamed since is under its id of today (VTTER-225), and so are its tokens.
-        mapId: it.stage?.mapId ? builtInMapId(String(it.stage.mapId)) : null,
-        rev: Number(it.stage?.rev ?? 0),
-        ...(it.stage?.npcs?.length ? { npcs: it.stage.npcs as string[] } : {}),
-        ...(it.stage?.slides ? { slides: it.stage.slides as LiveState['stage']['slides'] } : {}),
-      },
+      stage: stageOf(it),
       ...(it.pot ? { pot: { lost: (it.pot.lost ?? {}) as NonNullable<LiveState['pot']>['lost'], apart: Number(it.pot.apart ?? 0), ...(Array.isArray(it.pot.used) ? { used: it.pot.used as NonNullable<LiveState['pot']>['used'] } : {}) } } : {}),
       ...(it.places ? { places: Object.fromEntries(Object.entries(it.places as NonNullable<LiveState['places']>).map(([id, p]) => [builtInMapId(id), p])) } : {}),
       characters: (it.heroes ?? {}) as LiveState['characters'],
@@ -66,6 +68,19 @@ export class DynamoLiveStore implements LiveStore {
       lastChange: (it.lastChange ?? null) as LiveState['lastChange'],
       updatedAt: String(it.updatedAt ?? ''),
     }
+  }
+
+  /** How far each of these Games is and what is on its stage (VTTER-320), in one BatchGetItem. One never opened is absent. */
+  async glimpses(games: { gmId: string; gameId: string }[]): Promise<Record<string, LiveGlimpse>> {
+    const items = await batchGetConsistent(
+      this.db, this.table, games.map(g => ({ ownerId: g.gmId, id: LIVE_PREFIX + g.gameId })),
+      { expression: '#id, #play, #stage, #heroes', names: { '#id': 'id', '#play': 'play', '#stage': 'stage', '#heroes': 'heroes' } },
+    )
+    return Object.fromEntries(items.map(it => [String(it.id).slice(LIVE_PREFIX.length), {
+      ...(it.play ? { play: it.play as NonNullable<LiveState['play']> } : {}),
+      characters: (it.heroes ?? {}) as LiveState['characters'],
+      stage: stageOf(it),
+    }]))
   }
 
   /**

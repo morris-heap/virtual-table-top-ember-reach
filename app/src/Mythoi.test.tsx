@@ -27,7 +27,7 @@ describe('the Mythos tab', () => {
   it('lists each Mythos once, by title, with what it holds and its Sagas', async () => {
     shelf.mockResolvedValue([own({ id: 'm2', title: 'Zed', visibility: 'friends' }), own({
       mapId: 'map1', mapCount: 1, adventureCount: 2, entryCount: 3,
-      sagas: [{ id: 's1', title: 'Long Dark', levels: [{ levelMin: 1, levelMax: 2 }, { levelMin: 3, levelMax: 5 }] }, { id: 's2', title: 'Blank', levels: [] }],
+      sagas: [{ id: 's1', title: 'Long Dark', levels: [{ levelMin: 1, levelMax: 2 }, { levelMin: 3, levelMax: 5 }], adventures: [] }, { id: 's2', title: 'Blank', levels: [], adventures: [] }],
     })])
     render(<Mythoi auth={auth} />)
     const list = await screen.findByRole('list', { name: 'Your Mythos' })

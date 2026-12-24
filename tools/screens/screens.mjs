@@ -47,6 +47,10 @@ export function screens(ids) {
     { name: 'landing', route: 'home', path: '/', who: ['visitor'], alone: true },
     { name: 'landing-phone', route: 'home', path: '/', who: ['visitor'], view: PHONE, alone: true },
     { name: 'home', route: 'home', path: '/', who: BOTH },
+    { name: 'home-phone', route: 'home', path: '/', who: BOTH, view: PHONE },
+    // Someone who has made nothing and joined nothing yet (VTTER-320).
+    { name: 'home-first', route: 'home', path: '/', who: ['guest'] },
+    { name: 'home-first-phone', route: 'home', path: '/', who: ['guest'], view: PHONE },
     { name: 'profile', route: 'profile', path: '/profile', who: BOTH },
     { name: 'roller', route: 'roller', path: '/roller', who: ['player'] },
     { name: 'roller-quick-picks', route: 'roller', path: '/roller', who: ['player'], click: ['Quick picks'] },

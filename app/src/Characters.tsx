@@ -1,5 +1,5 @@
 import CharacterTools from './characters/CharacterTools.tsx'
-// All your characters, and the way to make a new one. Home shows the most recent few with CharacterRows.
+// All your characters, and the way to make a new one. Home shows the most recent few.
 import { characters as charactersApi } from './characters/current.ts'
 import type { CharacterSummary } from './api/types.ts'
 import type { Auth } from './auth/useAuth.ts'
@@ -7,21 +7,15 @@ import GameSetTag from './GameSetTag.tsx'
 import { characterLine } from './engine/characterLine.ts'
 import { DEFAULT_GAME_SET } from './engine/gameSets.ts'
 import { leftPlayLabel, splitInPlay } from './engine/leftPlay.ts'
-import { portraitApi } from './characters/portrait.ts'
 import Link from './Link.tsx'
 import { navigate } from './nav.ts'
 import PremadeCharacters from './PremadeCharacters.tsx'
 import Shell, { LoadState } from './Shell.tsx'
 import { useLoad } from './useLoad.ts'
+import { useMyPortraits } from './useMyPortraits.ts'
 
-/** Your portraits keyed by character id, in one request. Empty when signed out or if it fails: a list never needs them. */
-function usePortraits(): Record<string, string> {
-  const loaded = useLoad(() => portraitApi.urls().catch(() => ({}) as Record<string, string>))
-  return loaded.state.status === 'ready' ? loaded.state.data : {}
-}
-
-export function CharacterRows({ characters }: { characters: CharacterSummary[] }) {
-  const portraits = usePortraits()
+function CharacterRows({ characters }: { characters: CharacterSummary[] }) {
+  const portraits = useMyPortraits()
   return (
     <ul className="rows">
       {characters.map(h => (

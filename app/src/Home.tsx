@@ -1,151 +1,167 @@
+// Home for a signed-in player (VTTER-320): the Game being played now, your other Games, your Mythos (VTTER-317) and maps,
+// your characters and the friends who are online. Someone with nothing yet gets every way in instead (home/FirstVisit.tsx).
+// Each part loads by itself, so one that fails says so and leaves the rest working. Each thing names its GameSet (VTTER-144).
+import { useEffect } from 'react'
+import { gamesApi, mapsApi, mythosApi, profileApi } from './api/client.ts'
+import type { HomeGame } from './api/types.ts'
+import type { Auth } from './auth/useAuth.ts'
+import { NO_CHARACTERS } from './Characters.tsx'
 import CharacterTools from './characters/CharacterTools.tsx'
 import { characters as charactersApi } from './characters/current.ts'
-// Home for a signed-in player (VTTER-71): your Games, then your most recent characters, adventures, Sagas (VTTER-236) and maps, each with
-// its GameSet (VTTER-144). The full lists live on their own screens: /characters, /adventures and /maps.
-import { adventuresApi, gamesApi, mapsApi, profileApi, sagasApi } from './api/client.ts'
-import type { Auth } from './auth/useAuth.ts'
-import { AdventureRows, NO_ADVENTURES, NO_SAGAS, SagaRows } from './Adventures.tsx'
+import { characterLine } from './engine/characterLine.ts'
+import { gamesInOrder } from './engine/home.ts'
+import { leftPlayLabel, splitInPlay } from './engine/leftPlay.ts'
+import { usedInLabel } from './engine/mapGroups.ts'
 import { FriendsOnline } from './Friends.tsx'
-import { CharacterRows, NO_CHARACTERS } from './Characters.tsx'
 import GameSetTag from './GameSetTag.tsx'
+import { FirstAdventure, PlayingNow } from './home/Banner.tsx'
+import FirstVisit from './home/FirstVisit.tsx'
+import HomeGames from './home/HomeGames.tsx'
+import HomeMythos from './home/HomeMythos.tsx'
+import Section, { Face } from './home/Section.tsx'
 import Link from './Link.tsx'
-import { MapRow, NO_MAPS } from './maps/Maps.tsx'
+import { NO_MAPS } from './maps/Maps.tsx'
+import MapThumb from './maps/MapThumb.tsx'
 import { recentFirst } from './recent.ts'
 import Shell, { LoadState } from './Shell.tsx'
 import { useLoad } from './useLoad.ts'
+import { useMyPortraits } from './useMyPortraits.ts'
 
-/** How many characters, adventures and maps Home shows before "See all". */
+/** How many characters, maps and Mythoi Home shows. */
 const RECENT = 3
 
-function SeeAll({ to, total, what }: { to: string; total: number; what: string }) {
-  return total > RECENT ? <p className="see-all"><Link to={to}>See all {total} {what}</Link></p> : null
-}
+/** "All maps", or how many there are once some aren't shown. */
+const allOf = (total: number, what: string) => (total > RECENT ? `See all ${total} ${what}` : `All ${what}`)
 
 export default function Home({ auth, name }: { auth: Auth; name: string }) {
+  const games = useLoad(gamesApi.listNow)
   const characters = useLoad(charactersApi.list)
-  const adventures = useLoad(adventuresApi.list)
+  const mythos = useLoad(mythosApi.home)
+  const maps = useLoad(mapsApi.listWithUses)
   const profile = useLoad(profileApi.get)
-  const games = useLoad(gamesApi.list)
-  const maps = useLoad(mapsApi.list)
-  const sagas = useLoad(sagasApi.list)
+  const portraits = useMyPortraits()
 
-  // A Game Master sees the GM tools. Until the profile loads, show the player view.
-  const isGm = profile.state.status === 'ready' && profile.state.data.gameMaster
-  const shownName = (profile.state.status === 'ready' && profile.state.data.displayName) || name
+  // Coming back to the tab shows where the Games stand now. A failed read keeps what is on the screen.
+  const { set: setGames } = games
+  useEffect(() => {
+    let live = true
+    const read = () => { if (document.visibilityState === 'visible') gamesApi.listNow().then(g => { if (live) setGames(g) }, () => {}) }
+    document.addEventListener('visibilitychange', read)
+    return () => { live = false; document.removeEventListener('visibilitychange', read) }
+  }, [setGames])
+
+  const me = profile.state.status === 'ready' ? profile.state.data : null
+  const shownName = me?.displayName || name
+  async function turnOnGm() {
+    profile.set(await profileApi.update({ gameMaster: true }))
+  }
+
+  // Until these say what someone has, neither page is known to be the right one.
+  const parts = [games.state, characters.state, mythos.state, maps.state]
+  const nothing = games.state.status === 'ready' && games.state.data.length === 0
+    && characters.state.status === 'ready' && characters.state.data.length === 0
+    && mythos.state.status === 'ready' && mythos.state.data.mythos.length + mythos.state.data.loose.sagas + mythos.state.data.loose.adventures === 0
+    && maps.state.status === 'ready' && maps.state.data.maps.length === 0
+  const something = parts.some(p => p.status === 'error')
+    || (games.state.status === 'ready' && games.state.data.length > 0) || (characters.state.status === 'ready' && characters.state.data.length > 0)
+    || parts.every(p => p.status === 'ready')
+
+  const mine = characters.state.status === 'ready' ? characters.state.data : []
+  const characterName = (g: HomeGame) => mine.find(c => c.id === g.now.characterId)?.name
+  const { playing, rest } = gamesInOrder(games.state.status === 'ready' ? games.state.data : [])
 
   return (
     <Shell auth={auth} wide>
-      <header>
-        <p className="eyebrow">Your table</p>
-        <h1>Welcome, {shownName}</h1>
-      </header>
-
-      <section className="panel" aria-labelledby="games-title">
-        <div className="panel-head">
-          <h2 id="games-title">Games</h2>
-          {/* Public Games anyone can join (VTTER-76). Open to players and GMs alike. */}
-          <Link to="/games" className="account-btn">Browse games</Link>
-        </div>
-        {games.state.status !== 'ready'
-          ? <LoadState state={games.state} reload={games.reload} what="your Games" />
-          : games.state.data.length === 0
-            ? (
-              <p className="muted">
-                No Games yet. Pick “Play solo” on a built-in <Link to="/adventures">adventure</Link> to start one alone
-                {isGm ? ', or “Create game” to run one for friends.' : <>. To run one for friends, turn on Game Master in <Link to="/profile">Settings</Link>.</>}
-                {' '}You can also <Link to="/games">browse public Games</Link> to join someone else's table.
-              </p>
-            )
+      <div className="home">
+        <h1>Welcome, {shownName}.{nothing && ' Pick any way in.'}</h1>
+        {nothing
+          ? <FirstVisit profile={me} turnOnGm={turnOnGm} />
+          : !something
+            ? <LoadState state={{ status: 'loading' }} reload={games.reload} what="your Games" />
             : (
-              <ul className="rows">
-                {games.state.data.map(g => (
-                  <li key={g.id} className="row">
-                    <Link to={{ name: 'game', id: g.id }}><b>{g.name}</b></Link>
-                    <span className="muted">
-                      {g.solo ? 'Solo' : `${g.role === 'gm' ? 'You run it' : 'You play'} · ${g.memberCount} ${g.memberCount === 1 ? 'person' : 'people'}`}
-                      {' · '}{g.visibility === 'public' ? 'Public' : 'Private'}
-                    </span>
-                    <GameSetTag id={g.gameSet} />
-                  </li>
-                ))}
-              </ul>
+              <>
+                {playing && <PlayingNow game={playing} character={characterName(playing)} />}
+                {games.state.status === 'ready' && games.state.data.length === 0 && <FirstAdventure isGm={!!me?.gameMaster} turnOnGm={turnOnGm} />}
+                <div className="home-columns">
+                  <div className="home-main">
+                    <Section id="games-title" title={playing ? 'Your other Games' : 'Your Games'} links={<>
+                      <Link to="/adventures">New Game</Link>
+                      <Link to="/games">Browse Games</Link>
+                    </>}>
+                      {games.state.status !== 'ready'
+                        ? <LoadState state={games.state} reload={games.reload} what="your Games" />
+                        : rest.length > 0
+                          ? <HomeGames games={rest} characterName={characterName} />
+                          : <p className="muted">{playing ? 'No other Games.' : 'No Games yet. Start one from an adventure, or join one someone else made public.'}</p>}
+                    </Section>
+
+                    <Section id="mythos-title" title="Your Mythos" links={<>
+                      <Link to={{ name: 'mythos', id: 'new' }}>New Mythos</Link>
+                      <Link to={{ name: 'adventure', id: 'new' }}>New adventure</Link>
+                      <Link to="/mythos">{allOf(mythos.state.status === 'ready' ? mythos.state.data.mythos.length : 0, 'Mythos')}</Link>
+                    </>}>
+                      {mythos.state.status !== 'ready'
+                        ? <LoadState state={mythos.state} reload={mythos.reload} what="your Mythos" />
+                        : <HomeMythos mythoi={mythos.state.data.mythos} loose={mythos.state.data.loose} />}
+                    </Section>
+
+                    <Section id="maps-title" title="Your maps" links={<>
+                      <Link to={{ name: 'newMap' }}>New map</Link>
+                      <Link to="/maps">{allOf(maps.state.status === 'ready' ? maps.state.data.maps.length : 0, 'maps')}</Link>
+                    </>}>
+                      {maps.state.status !== 'ready'
+                        ? <LoadState state={maps.state} reload={maps.reload} what="your maps" />
+                        : maps.state.data.maps.length === 0
+                          ? <p className="muted">{NO_MAPS}</p>
+                          : (
+                            <ul className="home-maps">
+                              {recentFirst(maps.state.data.maps, RECENT).map(m => (
+                                <li key={m.id} className="map-card">
+                                  <Link to={{ name: 'map', id: m.id }} className="map-card-link"><MapThumb id={m.id} updatedAt={m.updatedAt} /><b>{m.name}</b></Link>
+                                  <span className="muted">{usedInLabel(m.usedIn)}</span>
+                                  <GameSetTag id={m.gameSet} />
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                    </Section>
+                  </div>
+
+                  <div className="home-side">
+                    <Section small id="characters-title" title="Characters" links={<>
+                      <Link to={{ name: 'character', id: 'new' }}>New character</Link>
+                      {mine.length > RECENT && <Link to="/characters">See all {mine.length}</Link>}
+                    </>}>
+                      {characters.state.status !== 'ready'
+                        ? <LoadState state={characters.state} reload={characters.reload} what="your characters" />
+                        : mine.length === 0
+                          ? <p className="muted">{NO_CHARACTERS} Or <Link to="/characters">take a ready-made one</Link>.</p>
+                          : (
+                            <ul className="home-rows">
+                              {/* Those still in play first: a character who died is rarely the one you came for. */}
+                              {(({ active, gone }) => [...recentFirst(active, RECENT), ...recentFirst(gone, RECENT)].slice(0, RECENT))(splitInPlay(mine)).map(c => (
+                                <li key={c.id}>
+                                  <Face name={c.name} src={portraits[c.id]} />
+                                  <div className="home-row-words">
+                                    <Link to={{ name: 'character', id: c.id }}>{c.name}</Link>
+                                    <span className="muted">Level {c.level}{characterLine(c) && ` · ${characterLine(c)}`} <GameSetTag id={c.gameSet} /></span>
+                                    {c.leftPlay && <span className="chip-tag left-play">{leftPlayLabel(c.leftPlay, c.gameSet)}</span>}
+                                  </div>
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                    </Section>
+                    <FriendsOnline />
+                    <Section small id="roll-title" title="Roll some dice">
+                      <Link to="/roller" className="home-link">Test roller</Link>
+                    </Section>
+                  </div>
+                </div>
+              </>
             )}
-      </section>
-
-      <FriendsOnline />
-
-      <div className="home-grid">
-        <section className="panel" aria-labelledby="characters-title">
-          <div className="panel-head">
-            <h2 id="characters-title"><Link to="/characters" className="heading-link">Characters</Link></h2>
-            <Link to={{ name: 'character', id: 'new' }} className="account-btn primary">New character</Link>
-          </div>
-          {characters.state.status !== 'ready'
-            ? <LoadState state={characters.state} reload={characters.reload} what="your characters" />
-            : characters.state.data.length === 0
-              ? <p className="muted">{NO_CHARACTERS}</p>
-              : (
-                <>
-                  <CharacterRows characters={recentFirst(characters.state.data, RECENT)} />
-                  <SeeAll to="/characters" total={characters.state.data.length} what="characters" />
-                </>
-              )}
-          <p className="fine">Rolling a Test? <Link to="/roller">Open the Test roller</Link>.</p>
-        </section>
-
-        <section className="panel" aria-labelledby="adv-title">
-          <div className="panel-head">
-            <h2 id="adv-title"><Link to="/adventures" className="heading-link">Adventures</Link></h2>
-            <Link to={{ name: 'adventure', id: 'new' }} className="account-btn primary">New adventure</Link>
-          </div>
-          {adventures.state.status !== 'ready'
-            ? <LoadState state={adventures.state} reload={adventures.reload} what="your adventures" />
-            : adventures.state.data.length === 0
-              ? <p className="muted">{NO_ADVENTURES}</p>
-              : (
-                <>
-                  <AdventureRows adventures={recentFirst(adventures.state.data, RECENT)} isGm={isGm} />
-                  <SeeAll to="/adventures" total={adventures.state.data.length} what="adventures" />
-                </>
-              )}
-          <p className="fine">Want something ready to play? <Link to="/adventures">Browse the built-in adventures</Link>.</p>
-        </section>
-
-        <section className="panel" aria-labelledby="sagas-home-title">
-          <div className="panel-head">
-            <h2 id="sagas-home-title"><Link to="/adventures" className="heading-link">Sagas</Link></h2>
-            <Link to={{ name: 'saga', id: 'new' }} className="account-btn primary">New Saga</Link>
-          </div>
-          {sagas.state.status !== 'ready'
-            ? <LoadState state={sagas.state} reload={sagas.reload} what="your Sagas" />
-            : sagas.state.data.length === 0
-              ? <p className="muted">{NO_SAGAS}</p>
-              : (
-                <>
-                  <SagaRows sagas={recentFirst(sagas.state.data, RECENT)} />
-                  <SeeAll to="/adventures" total={sagas.state.data.length} what="Sagas" />
-                </>
-              )}
-        </section>
-
-        <section className="panel" aria-labelledby="maps-title">
-          <div className="panel-head">
-            <h2 id="maps-title"><Link to="/maps" className="heading-link">Maps</Link></h2>
-            <Link to={{ name: 'newMap' }} className="account-btn primary">New map</Link>
-          </div>
-          {maps.state.status !== 'ready'
-            ? <LoadState state={maps.state} reload={maps.reload} what="your maps" />
-            : maps.state.data.maps.length === 0
-              ? <p className="muted">{NO_MAPS}</p>
-              : (
-                <>
-                  <ul className="rows">{recentFirst(maps.state.data.maps, RECENT).map(m => <MapRow key={m.id} map={m} />)}</ul>
-                  <SeeAll to="/maps" total={maps.state.data.maps.length} what="maps" />
-                </>
-              )}
-        </section>
+        <CharacterTools auth={auth} reload={characters.reload} />
       </div>
-      <CharacterTools auth={auth} reload={characters.reload} />
     </Shell>
   )
 }

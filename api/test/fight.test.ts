@@ -68,6 +68,7 @@ function world(seed = 1, { four = false } = {}) {
   } as unknown as GameStore
   const states = new Map<string, LiveState>()
   const liveStore: LiveStore = {
+    glimpses: async () => ({}),
     get: async (gm, id) => structuredClone(states.get(`${gm}/${id}`) ?? playing()),
     save: async (gm, id, state) => {
       if ((states.get(`${gm}/${id}`)?.rev ?? 0) !== state.rev - 1) return false

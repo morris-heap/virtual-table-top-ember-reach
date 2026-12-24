@@ -287,6 +287,24 @@ export class DynamoGameStore implements GameStore {
     return characters
   }
 
+  async charactersFor(userId: string) {
+    const out: Record<string, string> = {}
+    let start: Record<string, unknown> | undefined
+    do {
+      const page = await guard(() => this.db.send(new QueryCommand({
+        TableName: this.table,
+        KeyConditionExpression: 'ownerId = :o AND begins_with(id, :p)',
+        ExpressionAttributeValues: { ':o': userId, ':p': MEMBER_PREFIX },
+        ExpressionAttributeNames: { '#g': 'gameId', '#h': 'heroId' },
+        ProjectionExpression: '#g, #h',
+        ExclusiveStartKey: start,
+      })))
+      for (const it of page.Items ?? []) if (it.heroId) out[it.gameId as string] = it.heroId as string
+      start = page.LastEvaluatedKey
+    } while (start)
+    return out
+  }
+
   async setCharacter(userId: string, gameId: string, characterId: string | null) {
     // Writes only the caller's own pointer, and only if they are still a member.
     try {

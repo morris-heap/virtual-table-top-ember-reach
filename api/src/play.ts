@@ -15,6 +15,8 @@ export interface Play {
   session: number
   /** Null before it starts, and for one already under way when Games began to keep it. */
   startedAt: string | null
+  /** When the GM last paused it. Absent on one paused before Games kept this (VTTER-320). */
+  pausedAt?: string
   /** Oldest first. */
   played: Played[]
 }
