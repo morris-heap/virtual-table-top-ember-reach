@@ -1,0 +1,113 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+    - text: Emberreach
+  - navigation "Main":
+    - link "Home":
+      - /url: /
+    - link "Characters":
+      - /url: /characters
+    - link "Adventures":
+      - /url: /adventures
+    - link "Maps":
+      - /url: /maps
+    - link "Friends":
+      - /url: /friends
+  - button "Robin Hart"
+  - heading "Welcome, Robin Hart." [level=1]
+  - region "An attack that misses (Emberreach)":
+    - paragraph: Playing now
+    - heading "An attack that misses (Emberreach)" [level=2]
+    - paragraph: You play Bram Ashguard.
+    - link "Go to the table":
+      - /url: /games/00000000-0000-4000-8000-000000000030
+    - text: Emberreach
+  - region "Your other Games":
+    - heading "Your other Games" [level=2]
+    - link "New Game":
+      - /url: /adventures
+    - link "Browse Games":
+      - /url: /games
+    - list:
+      - listitem:
+        - link "An attack that hits (Emberreach)":
+          - /url: /games/00000000-0000-4000-8000-000000000029
+        - text: You play Bram Ashguard Emberreach Playing now
+        - link "Open An attack that hits (Emberreach)":
+          - /url: /games/00000000-0000-4000-8000-000000000029
+          - text: Open
+      - listitem:
+        - link "With the number to meet (Emberreach)":
+          - /url: /games/00000000-0000-4000-8000-000000000028
+        - text: You play Bram Ashguard Emberreach Playing now
+        - link "Open With the number to meet (Emberreach)":
+          - /url: /games/00000000-0000-4000-8000-000000000028
+          - text: Open
+      - listitem:
+        - link "How it came out (Emberreach)":
+          - /url: /games/00000000-0000-4000-8000-000000000027
+        - text: You play Bram Ashguard Emberreach Playing now
+        - link "Open How it came out (Emberreach)":
+          - /url: /games/00000000-0000-4000-8000-000000000027
+          - text: Open
+      - listitem:
+        - link "Enemies added to the map (Emberreach)":
+          - /url: /games/00000000-0000-4000-8000-000000000026
+        - text: You play Bram Ashguard Emberreach Playing now
+        - link "Open Enemies added to the map (Emberreach)":
+          - /url: /games/00000000-0000-4000-8000-000000000026
+          - text: Open
+      - listitem:
+        - link "The adventure's own rules (Emberreach)":
+          - /url: /games/00000000-0000-4000-8000-000000000025
+        - text: You play Bram Ashguard Emberreach Playing now
+        - link "Open The adventure's own rules (Emberreach)":
+          - /url: /games/00000000-0000-4000-8000-000000000025
+          - text: Open
+    - button "Show 12 more"
+  - region "Your Mythos":
+    - heading "Your Mythos" [level=2]
+    - link "New Mythos":
+      - /url: /mythos/new
+    - link "New adventure":
+      - /url: /adventures/new
+    - link "All Mythos":
+      - /url: /mythos
+    - paragraph: "A Mythos is your world or universe: its places, people and secrets. Sagas and their adventures happen in it."
+  - region "Your maps":
+    - heading "Your maps" [level=2]
+    - link "New map":
+      - /url: /maps/new
+    - link "All maps":
+      - /url: /maps
+    - paragraph: You haven't made a map yet. Draw one by hand, or generate a maze, a cave or a dungeon to start from.
+  - region "Characters":
+    - heading "Characters" [level=2]
+    - link "New character":
+      - /url: /characters/new
+    - list:
+      - listitem:
+        - link "Bram Ashguard":
+          - /url: /characters/00000000-0000-4000-8000-000000000001
+        - text: Level 1 · Stoneborn Anchor Emberreach
+      - listitem:
+        - link "Vesh Quickcinder":
+          - /url: /characters/00000000-0000-4000-8000-000000000002
+        - text: Level 1 · Wildkin Reachblade Emberreach
+  - region "Friends online":
+    - heading "Friends online" [level=2]
+    - link "All friends":
+      - /url: /friends
+    - list:
+      - listitem:
+        - text: Morgan Vale Online
+        - link "Chat with Morgan Vale":
+          - /url: /friends/EMBER-VTQZHK/chat
+          - text: Chat
+  - region "Roll some dice":
+    - heading "Roll some dice" [level=2]
+    - link "Test roller":
+      - /url: /roller
+  - status: Saved
+  - text: Import character backup (JSON)
+  - button "Import character backup (JSON)"

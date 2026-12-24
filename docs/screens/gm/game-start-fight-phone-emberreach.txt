@@ -3,13 +3,13 @@
     - /url: /
   - heading "Before the fight (Emberreach)" [level=1]
   - link "Game settings":
-    - /url: /games/00000000-0000-4000-8000-000000000014/settings
+    - /url: /games/00000000-0000-4000-8000-000000000017/settings
   - button
   - region "Stage":
     - combobox "On the stage":
       - option "Nothing"
-      - 'option "Map: Foes on every side"'
       - 'option "Map: The first map" [selected]'
+      - 'option "Map: Foes on every side"'
     - figure "The first map":
       - img "Hex map, 30 by 30"
       - group "Zoom":
@@ -83,6 +83,8 @@
           - text: Who rolls
           - checkbox "Bram Ashguard" [checked]
           - text: Bram Ashguard
+        - 'checkbox "Secret: players see only their total, not how it came out"'
+        - text: "Secret: players see only their total, not how it came out"
         - list "In this scene":
           - listitem:
             - text: Notice what is wrong Wits + Notice · DC 12 Standard · group
@@ -205,22 +207,22 @@
               - option "Died"
               - option "Lost to chaos"
             - text: White
-            - button "Lower Bram Ashguard Chips white" [disabled]: −
-            - text: "0"
+            - button "Lower Bram Ashguard Chips white": −
+            - text: "1"
             - button "Raise Bram Ashguard Chips white": +
             - text: Red
             - button "Lower Bram Ashguard Chips red": −
             - text: "2"
             - button "Raise Bram Ashguard Chips red": +
             - text: Blue
-            - button "Lower Bram Ashguard Chips blue": −
-            - text: "1"
+            - button "Lower Bram Ashguard Chips blue" [disabled]: −
+            - text: "0"
             - button "Raise Bram Ashguard Chips blue": +
             - text: Mythic
             - button "Lower Bram Ashguard Chips mythic" [disabled]: −
             - text: "0"
             - button "Raise Bram Ashguard Chips mythic": +
-            - text: 3 of 6 chips · worth 7 Heat
+            - text: 3 of 6 chips · worth 5 Heat
             - checkbox "Prone"
             - text: Prone
             - checkbox "Grabbed"

@@ -296,7 +296,7 @@ describe('talents that work by themselves', () => {
     const hit = (state: BattleState) => strike(state, 'hero', [[3, 20], [4, 4], [3, 4]])
     const grit = (state: BattleState) => value(state, 'hero', 'grit')
     let state = hit(fight({ talents: ['rolling-with-it'] }))
-    expect([grit(state), notes(state)]).toEqual([30 - (7 - 3), ['Rolling with It: 3 less damage.']])
+    expect([grit(state), notes(state)]).toEqual([30 - (7 - 3), ['4 damage from {@foe1}.', 'Rolling with It: 3 less damage.']])
     state = hit(state)
     expect(grit(state)).toBe(26 - 7)
     expect(grit(hit(emit(state, 'start-of-round', 'hero')))).toBe(19 - 4)

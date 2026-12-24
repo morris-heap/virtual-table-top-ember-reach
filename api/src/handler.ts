@@ -10,7 +10,7 @@ import gameData from '../../data/game.json'
 import { isMessageId, parseMessage, toMessageView, type ChatMessageRecord } from './chat.ts'
 import { KEPT_THROWS, throwCard, throwDice, throwsView } from './free-throws.ts'
 import { FRIEND_LIMITS, toFriendLists, type FriendEdge, type FriendIdentity, type FriendPresence } from './friend.ts'
-import { parseSettings, settingNumbers, settingValues } from './game-settings.ts'
+import { gameSettingsOf, parseSettings, settingNumbers, settingValues, showsTargets } from './game-settings.ts'
 import { gameSetOfGame, parseAdventureRef, parseGame, type GameDraft, type GameRecord } from './game.ts'
 import {
   apartElsewhere, applyCharacterSet, applyTableSet, clampToSheet, describeChange, emptyStage, emptyState, LIVE, maximaOf, normalizeCharacter,
@@ -940,7 +940,7 @@ async function liveView(state: LiveState, game: GameRecord, characters: TableCha
   // The adventure's own rules that matter now (VTTER-231), each for those its author meant it for.
   const adventure = (await gameAdventure(game, deps))?.adventure ?? null
   const prompts = activePrompts(adventure?.prompts, gs, state)
-  const calls = open('check') && checksView(state.checks ?? [], userId, gm, gs, characters, id => state.characters[id]?.values ?? {})
+  const calls = open('check') && checksView(state.checks ?? [], userId, gm, gs, characters, id => state.characters[id]?.values ?? {}, showsTargets(settings, gs))
   const { slides } = state.stage
   const fightSetup = !fight && gm ? fightSetupView(gs, await gameCast(game, deps), state, on) : null
   // The NPCs in the scene that this member may see (VTTER-224). Only the GM's have the adventure's id and who is still hidden.
@@ -1187,6 +1187,7 @@ async function liveRoute(req: Request, game: GameRecord, sub: 'ticket' | PlaySte
       })
       put(out.state)
       events = out.events
+      gmEvents = out.gmEvents
       fightWhat = out.what
     } catch (e) {
       if (e instanceof FightError) throw new HttpError(e.status, e.message)
@@ -1223,7 +1224,7 @@ async function liveRoute(req: Request, game: GameRecord, sub: 'ticket' | PlaySte
         valuesOf: id => next.characters[id]?.values ?? {},
         cast: check.do === 'call' && check.call.against ? (await gameAdventure(game, deps))?.adventure ?? null : null,
         act: (action, quiet) => { const line = moveTokens(next, action, game, characters, live.rng); if (!quiet) events.push(line) },
-        rng: live.rng ?? cryptoRng,
+        showTargets: showsTargets(settingValues(game, gs), gs), rng: live.rng ?? cryptoRng,
       })
       next.checks = out.checks
       if (out.thrown) {
@@ -1309,10 +1310,11 @@ async function liveRoute(req: Request, game: GameRecord, sub: 'ticket' | PlaySte
       next.places = { ...current.places, [on.mapId]: places }
       // A player's move in a fight is their character's Move, saved with it (VTTER-307). The GM's costs nobody anything.
       const moved = change.kind === 'move' && !gm && on.pieces.some(p => p.id === change.piece && p.at !== change.to)
-        ? moveInFight(current, on.mapId, change.piece, { gameSet: gameSetOfGame(game), owner, rng: live.rng ?? cryptoRng }) : null
+        ? moveInFight(current, on.mapId, change.piece, { gameSet: gameSetOfGame(game), settings: settingValues(game, gameSetOfGame(game)), owner, rng: live.rng ?? cryptoRng }) : null
       if (moved) {
         put({ ...moved.state, places: next.places })
         events = moved.events
+        gmEvents = moved.gmEvents
       }
     } catch (e) {
       if (e instanceof NotYours) throw new HttpError(403, e.message)
@@ -1676,7 +1678,9 @@ async function gamesRoute(req: Request, parts: string[], owner: string, deps: De
         if (existing && deps.live) {
           const before = settingValues(existing, draft.gameSet)
           const after = draft.settings
-          const changed = Object.keys(after).some(k => after[k] !== before[k])
+          // One that a fight doesn't run on may change at any time (VTTER-333).
+          const fixed = gameSettingsOf(draft.gameSet).filter(s => !s.anyTime)
+          const changed = fixed.some(s => after[s.id] !== before[s.id])
           const moved = existing.adventure.source !== draft.adventure.source || existing.adventure.id !== draft.adventure.id
           const table = changed || moved ? await deps.live.store.get(owner, id) : null
           if (changed && table?.fight && !table.fight.state.over) throw new HttpError(409, 'A fight is under way. Change this once it ends.')

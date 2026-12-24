@@ -9,11 +9,13 @@
       - /url: /characters
     - link "Adventures":
       - /url: /adventures
+    - link "Maps":
+      - /url: /maps
     - link "Friends":
       - /url: /friends
   - heading "A check at the table (Emberreach)" [level=1]
   - link "Game settings":
-    - /url: /games/00000000-0000-4000-8000-000000000019/settings
+    - /url: /games/00000000-0000-4000-8000-000000000022/settings
   - button "Robin Hart"
   - region "Stage":
     - figure "The first map":
@@ -104,27 +106,33 @@
             - paragraph: The adventure started
             - time: Jan 15, 6:00 PM
           - listitem:
-            - paragraph: "Session 1 started. The GM draws: 1 red. Bram Ashguard drew 2 white, 1 blue"
+            - paragraph: "Session 1 started. The GM draws: 1 white. Bram Ashguard drew 2 white, 1 red"
             - time: Jan 15, 6:00 PM
           - listitem:
+            - paragraph: Triumph!
+            - paragraph: Strong success plus something extra. +1 Heat.
             - paragraph: Bram Ashguard Notice (Wits + Notice)
+            - paragraph: Total 19
             - paragraph:
-              - 'img "d20: 3"'
+              - 'img "d20: 20, natural"'
               - text: −
-              - 'img "d4: 1"'
-              - text: Peril + 1 Wits + 1 Notice = 4
+              - 'img "d4: 3"'
+              - text: Peril + 1 Wits + 1 Notice
+            - time: Jan 15, 6:00 PM
+          - listitem:
+            - paragraph: "Bram Ashguard: Stoke 1"
             - time: Jan 15, 6:00 PM
       - textbox "Message to the table":
         - /placeholder: Message the table
       - button "Send" [disabled]
   - group "Your chips":
-    - text: Chips 3 / 6 · 6 Heat
-    - 'button "White: 1"'
+    - text: Chips 4 / 6 · 7 Heat
+    - 'button "White: 2"'
     - 'button "Red: 1"'
     - 'button "Blue: 1"'
     - 'button "Mythic: 0"'
   - group "Dread":
     - text: Dread
-    - 'button "White: 0" [disabled]'
-    - 'button "Red: 1" [disabled]'
+    - 'button "White: 1" [disabled]'
+    - 'button "Red: 0" [disabled]'
     - 'button "Blue: 0" [disabled]'

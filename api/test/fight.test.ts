@@ -10,7 +10,7 @@ import { playing } from './playing.ts'
 import { handle, type CharacterStore, type Deps, type GameStore, type LiveStore, type LogStore, type ProfileStore } from '../src/handler.ts'
 import type { LiveState } from '../src/live.ts'
 import { settlePot } from '../src/fight.ts'
-import type { LogRecord } from '../src/table-log.ts'
+import { toLogView, type LogRecord } from '../src/table-log.ts'
 import type { ProfileRecord } from '../src/profile.ts'
 import { parseSheet, type CharacterRecord } from '../src/sheet.ts'
 
@@ -79,8 +79,8 @@ function world(seed = 1, { four = false } = {}) {
   }
   const logged: LogRecord[] = []
   const logStore = {
-    add: async (_gm: string, _id: string, type: LogRecord['type'], from: string, author: string, text: string) => {
-      const record = { id: `${logged.length}`, type, from, author, text, createdAt: 'x', hidden: false }
+    add: async (_gm: string, _id: string, type: LogRecord['type'], from: string, author: string, text: string, gmOnly?: boolean, roll?: LogRecord['roll']) => {
+      const record = { id: `${logged.length}`, type, from, author, text, createdAt: 'x', hidden: false, ...(gmOnly ? { gmOnly: true as const } : {}), ...(roll ? { roll } : {}) }
       logged.push(record)
       return record
     },
@@ -153,6 +153,7 @@ describe('starting a fight', () => {
 describe('the GM style (VTTER-220)', () => {
   const style = (body: any) => body.fight.game.find((g: { label: string }) => g.label === setting.label).value
   const setting = gameSettingsOf()[0]
+  const targets = gameSettingsOf().find(s => s.targets.length)!
   const other = setting.options.find(o => o.id !== setting.default)!
 
   it('is the Game\'s in every fight, whatever the request says', async () => {
@@ -197,7 +198,16 @@ describe('the GM style (VTTER-220)', () => {
     expect((await save()).status).toBe(200)
     await w.fight(GM, { do: 'end' })
     const changed = await save({ settings: { [setting.id]: other.id } })
-    expect(changed.body.settings).toEqual({ [setting.id]: other.id })
+    expect(changed.body.settings).toEqual({ [targets.id]: targets.default, [setting.id]: other.id })
+  })
+
+  it('lets one a fight doesn\'t run on change at any time, from then on (VTTER-333)', async () => {
+    const w = world()
+    await w.fight(GM, START)
+    const save = (settings: object) => w.call('PUT', `/games/${G1}`, GM, { name: 'Table', adventure: w.game.adventure, visibility: 'private', solo: false, listed: false, settings })
+    expect((await save({ [targets.id]: targets.targets[0] })).status).toBe(200)
+    expect((await save({ [targets.id]: targets.targets[0], [setting.id]: other.id })).status).toBe(409)
+    expect(w.game.settings).toEqual({ [setting.id]: setting.default, [targets.id]: targets.targets[0] })
   })
 })
 
@@ -439,6 +449,91 @@ function nextMove(view: Record<string, any>): unknown | undefined {
   return undefined
 }
 
+describe('how a fight\'s rolls came out (VTTER-333)', () => {
+  const setting = gameSettingsOf().find(s => s.targets.length)!
+  type Card = { who: string; rolls: number[]; results?: { degree?: string; tone?: string; text?: string; target?: { name: string; value: number }; only?: string }[] }
+  const cardsOf = async (w: ReturnType<typeof world>, who: string): Promise<Card[]> => (await w.live(who)).body.fight.cards
+  /** Plays on until a roll with a result has landed since the one numbered `after`, and gives its number. */
+  const untilRolled = async (w: ReturnType<typeof world>, after = -1): Promise<number> => {
+    for (let i = 0; i < 300; i++) {
+      const card = (await cardsOf(w, GM)).find(c => c.rolls[0] > after && c.results?.some(r => r.target))
+      if (card) return card.rolls[0]
+      for (const who of [GM, ANA, BEN]) {
+        const move = nextMove((await w.live(who)).body.fight)
+        if (!move) continue
+        const r = await w.fight(who, move)
+        expect(r.status, r.text).toBe(200)
+        break
+      }
+    }
+    throw new Error('Nothing was rolled')
+  }
+  const cardAt = async (w: ReturnType<typeof world>, who: string, n: number) => (await cardsOf(w, who)).find(c => c.rolls[0] === n)
+
+  it('tells every player the word, and never the number while the setting is off', async () => {
+    const w = world()
+    await w.fight(GM, START)
+    const n = await untilRolled(w)
+    const gm = (await cardAt(w, GM, n))!
+    expect(gm.results![0]).toMatchObject({ target: { name: expect.any(String), value: expect.any(Number) }, only: 'target' })
+    for (const who of [ANA, BEN]) {
+      const seen = (await cardAt(w, who, n))!
+      expect(seen.results![0].degree).toBe(gm.results![0].degree)
+      expect(JSON.stringify((await w.live(who)).body.fight.cards)).not.toMatch(/"(target|only|open|targetOpen)"/)
+    }
+    // The log has the same card, in place of a line of numbers.
+    const logged = w.logged.filter(l => l.roll)
+    expect(logged.length).toBeGreaterThan(0)
+    const views = logged.map(l => toLogView(l, ANA, false).roll!)
+    expect(views.some(v => v.results?.[0].degree)).toBe(true)
+    expect(JSON.stringify(views)).not.toMatch(/"(target|only|open|targetOpen)"/)
+  })
+
+  it('sends the number once the setting is on, and never an earlier roll\'s', async () => {
+    const w = world()
+    await w.fight(GM, START)
+    const early = await untilRolled(w)
+    w.game.settings = { ...w.game.settings, [setting.id]: setting.targets[0] }
+    const late = await untilRolled(w, early)
+    expect((await cardAt(w, ANA, early))!.results![0].target).toBeUndefined()
+    const gm = (await cardAt(w, GM, late))!.results![0]
+    expect((await cardAt(w, ANA, late))!.results![0].target).toEqual(gm.target)
+    expect(gm.only).toBeUndefined()
+    // Off again, it stays known: it was read out at the table.
+    w.game.settings = { ...w.game.settings, [setting.id]: setting.default }
+    expect((await cardAt(w, ANA, late))!.results![0].target).toEqual(gm.target)
+    const targets = w.logged.filter(l => l.roll).map(l => toLogView(l, ANA, false).roll!.results?.[0]?.target)
+    expect(targets.filter(Boolean)).not.toHaveLength(0)
+    expect(targets[0]).toBeUndefined()
+  })
+
+  it('keeps the card of a GM\'s own roll from players until the GM shows the table', async () => {
+    const w = world()
+    w.game.settings = { gmStyle: 'dice', [setting.id]: setting.targets[0] }
+    await w.fight(GM, START)
+    for (let i = 0; i < 300; i++) {
+      if ((await cardsOf(w, GM)).some(c => c.who === 'The GM' && c.results)) break
+      for (const who of [GM, ANA, BEN]) {
+        const move = nextMove((await w.live(who)).body.fight)
+        if (!move) continue
+        expect((await w.fight(who, move)).status).toBe(200)
+        break
+      }
+    }
+    const card = (await cardsOf(w, GM)).find(c => c.who === 'The GM' && c.results)!
+    expect(card.results![0].degree).toEqual(expect.any(String))
+    const read = async (who: string) => (await cardAt(w, who, card.rolls[0]))?.results
+    expect(await read(ANA)).toBeUndefined()
+    const rolls = () => w.logged.filter(l => l.roll?.who === 'The GM')
+    expect(rolls().length).toBeGreaterThan(0)
+    expect(rolls().every(l => l.gmOnly)).toBe(true)
+    const r = await w.fight(GM, { do: 'share', rolls: card.rolls })
+    expect(r.status, r.text).toBe(200)
+    expect((await read(ANA))![0].degree).toBe(card.results![0].degree)
+    expect(rolls().filter(l => !l.gmOnly)).toHaveLength(1)
+  })
+})
+
 describe('a whole fight across five devices', () => {
   it('runs the boss fight to its end, the players rolling their own dodges, the table in step all along', async () => {
     const w = world(21, { four: true })
@@ -487,7 +582,8 @@ describe('a whole fight across five devices', () => {
     expect(JSON.stringify(w.states.get(`${GM}/${G1}`)).length).toBeLessThan(200_000)
     // The table log tells everyone what happened, and never a target number.
     expect(w.logged.length).toBeGreaterThan(5)
-    expect(w.logged.map(l => l.text).join('\n')).not.toMatch(/against/)
+    expect(w.logged.map(l => l.text).join('\n')).not.toMatch(/against \d/)
+    for (const l of w.logged) if (!l.gmOnly) expect(JSON.stringify(toLogView(l, ANA, false))).not.toMatch(/"target"/)
 
     const ended = await w.fight(GM, { do: 'end' })
     expect(ended.status).toBe(200)

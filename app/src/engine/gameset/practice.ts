@@ -10,7 +10,9 @@ import { lineRow } from './attackRow.ts'
 import { heldLines } from './attacks.ts'
 import { RuleError } from './run.ts'
 import { openSpace } from './space.ts'
-import type { Answer, LogEntry, Rng, Value } from './types.ts'
+import { rollCards } from './rollCards.ts'
+import { cardView, type RollCardView } from '../rollCard.ts'
+import type { Answer, Rng, Value } from './types.ts'
 
 export type { PracticeRule }
 
@@ -28,7 +30,7 @@ export interface PracticeSetup {
 /** A practice roll so far: the result, or a question to answer first with the draws that led to it. */
 export type PracticeRoll =
   | { ask: { label: string; options: string[] }; draws: number[]; answers: Answer[] }
-  | { result: string[]; rolls: string[] }
+  | { cards: RollCardView[] }
 
 const YOU = 'you'
 const DUMMY = 'practice'
@@ -58,11 +60,6 @@ export function practiceLine(rules: FightRules, character: PracticeCharacter, li
   return place(rules, character).lines.find((l) => l.row === lineRow(YOU, line))
 }
 
-const sayRoll = (r: Extract<LogEntry, { kind: 'roll' }>) => {
-  const add = r.add ? ` ${r.add < 0 ? '−' : '+'} ${Math.abs(r.add)}` : ''
-  return `${r.dice.join(' + ')}${add}${add || r.dice.length > 1 ? ` = ${r.total}` : ''}${r.against !== undefined ? ` against ${r.against}` : ''}`
-}
-
 /** Rolls one line of the sheet. `answers` and `draws` go on from a question it asked. */
 export function practise(rules: FightRules, character: PracticeCharacter, line: number, setup: PracticeSetup, rng: Rng,
   answers: Answer[] = [], draws: number[] = []): PracticeRoll {
@@ -83,9 +80,15 @@ export function practise(rules: FightRules, character: PracticeCharacter, line: 
     if (out.pending.kind !== 'option') throw new RuleError('A practice roll asks only for a choice')
     return { ask: { label: out.pending.as, options: out.pending.options }, draws: out.draws, answers }
   }
-  const said = out.state.log
+  // The player typed the number to meet, so nothing is kept from them.
+  const words = {
+    labels: rules.def.labels, name: (id: string) => (id === YOU ? String(character.sheet.name || 'You') : 'the target'),
+    label: (id: string) => id, lineName: () => undefined,
+  }
+  const name = lines.find((l) => l.row === row)!.name
   return {
-    result: said.flatMap((l) => (l.kind === 'note' && l.entity === YOU ? [l.text] : [])),
-    rolls: said.flatMap((l) => (l.kind === 'roll' ? [sayRoll(l)] : [])),
+    cards: rollCards(out.state.log, words, () => true).map(({ card }) => cardView({
+      ...card, what: name, results: card.results?.map((r) => ({ ...r, targetOpen: true as const })),
+    }, false)),
   }
 }

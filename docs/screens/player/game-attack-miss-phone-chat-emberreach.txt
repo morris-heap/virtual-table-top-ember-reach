@@ -1,0 +1,91 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+  - heading "An attack that misses (Emberreach)" [level=1]
+  - link "Game settings":
+    - /url: /games/00000000-0000-4000-8000-000000000030/settings
+  - button
+  - group "Turn":
+    - text: Round 1
+    - status: Bram Ashguard's turn
+    - list "Turns left this round":
+      - listitem:
+        - 'button "Bram Ashguard: now, 2 of Clubs"'
+  - region "Stage":
+    - figure "Foes on every side":
+      - img "Hex map, 30 by 30"
+      - group "Zoom":
+        - button "Zoom in": +
+        - button "Zoom out": −
+        - button "Fit"
+      - group: Tokens (4)
+      - text: Foes on every side
+  - group "Panels":
+    - button "Sheet"
+    - button "Chat" [expanded]
+    - button "Dice"
+    - button "Table"
+  - group "Chat":
+    - button "Close panel": ×
+    - region "Table log":
+      - heading "Table log" [level=2]
+      - log:
+        - list:
+          - listitem:
+            - paragraph: The adventure started
+            - time: Jan 15, 6:00 PM
+          - listitem:
+            - paragraph: "Session 1 started. The GM draws: 1 white. Bram Ashguard drew 1 white, 2 red"
+            - time: Jan 15, 6:00 PM
+          - listitem:
+            - paragraph: The stage changed
+            - time: Jan 15, 6:00 PM
+          - listitem:
+            - paragraph: A fight starts
+            - time: Jan 15, 6:00 PM
+          - listitem:
+            - paragraph: Round 1
+            - time: Jan 15, 6:00 PM
+          - listitem:
+            - paragraph: Bram Ashguard Draw hand
+            - paragraph: Total 10
+            - paragraph:
+              - 'img "d20: 9"'
+              - text: + 1 bonus
+            - time: Jan 15, 6:00 PM
+          - listitem:
+            - paragraph: A hand draws 1
+            - time: Jan 15, 6:00 PM
+          - listitem:
+            - paragraph: A hand draws 1
+            - time: Jan 15, 6:00 PM
+          - listitem:
+            - paragraph: K♠ is played
+            - time: Jan 15, 6:00 PM
+          - listitem:
+            - paragraph: Bloatmice 1's turn
+            - time: Jan 15, 6:00 PM
+          - listitem:
+            - paragraph: Bloatmice 2's turn
+            - time: Jan 15, 6:00 PM
+          - listitem:
+            - paragraph: Bloatmice 3's turn
+            - time: Jan 15, 6:00 PM
+          - listitem:
+            - paragraph: 2♣ is played
+            - time: Jan 15, 6:00 PM
+          - listitem:
+            - paragraph: Bram Ashguard's turn
+            - time: Jan 15, 6:00 PM
+          - listitem:
+            - paragraph: Fumble
+            - paragraph: The attack misses Bloatmice 1.
+            - paragraph: Bram Ashguard Attack → Bloatmice 1
+            - paragraph: Total 7
+            - paragraph:
+              - 'img "d20: 1"'
+              - text: + 6 bonus
+            - time: Jan 15, 6:00 PM
+      - textbox "Message to the table":
+        - /placeholder: Message the table
+      - button "Send" [disabled]

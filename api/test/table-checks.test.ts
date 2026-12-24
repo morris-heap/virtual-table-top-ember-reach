@@ -26,7 +26,7 @@ beforeEach(() => {
 afterEach(() => undo.forEach(f => f()))
 
 const run = (req: CheckRequest, checks: CalledCheck[], n: number, faces: number[] = []) => runCheck(req, {
-  gameSet: SEA, n, by: 'gm', gm: true, checks, characters, valuesOf: () => ({}), cast: null,
+  gameSet: SEA, showTargets: false, n, by: 'gm', gm: true, checks, characters, valuesOf: () => ({}), cast: null,
   act: () => { throw new Error('this game has no tokens') }, rng: () => (faces.shift()! - 0.5) / 12,
 })
 const call = (over: object = {}) => parseCheck({ do: 'call', call: { label: 'Reef', attribute: 'Keel', skill: '', kind: 'group', dc: 7, characterIds: [A, B, C], ...over } }, SEA)
@@ -41,10 +41,10 @@ describe('a made-up game', () => {
       return o
     })
     expect(out.map(o => o.thrown!.card.total)).toEqual([7, 6, 7])
-    expect(out.map(o => o.thrown!.card.result!.degree)).toEqual(['It holds', 'It breaks', 'It holds'])
+    expect(out.map(o => o.thrown!.card.results![0].degree)).toEqual(['It holds', 'It breaks', 'It holds'])
     expect(out[0].thrown!.card.dice).toEqual([{ sides: 12, faces: [6] }])
     expect(out[2].gmEvents).toEqual(['Reef: 2 of 3 succeeded, so the group succeeds'])
-    expect(checksView(checks, 'gm', true, SEA, characters, () => ({}))!.called![0].group).toEqual({ need: 2, succeeded: 2, done: true, passed: true })
+    expect(checksView(checks, 'gm', true, SEA, characters, () => ({}), false)!.called![0].group).toEqual({ need: 2, succeeded: 2, done: true, passed: true })
   })
 
   it('refuses what it has no rules for', () => {
@@ -61,7 +61,7 @@ describe('a made-up game', () => {
   it('has no checks in a game whose roller has no table rules', () => {
     undo.push(registerRoller(readRoller(SEA, otherRoller())))
     expect(() => call()).toThrow(/no checks/)
-    expect(checksView([], 'gm', true, SEA, characters, () => ({}))).toBeUndefined()
+    expect(checksView([], 'gm', true, SEA, characters, () => ({}), false)).toBeUndefined()
   })
 
   it('caps the checks waiting, and keeps only the newest finished ones', () => {

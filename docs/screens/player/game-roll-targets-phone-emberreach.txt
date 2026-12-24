@@ -1,0 +1,31 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+  - heading "With the number to meet (Emberreach)" [level=1]
+  - link "Game settings":
+    - /url: /games/00000000-0000-4000-8000-000000000028/settings
+  - button
+  - region "Stage":
+    - figure "The first map":
+      - img "Hex map, 30 by 30"
+      - group "Zoom":
+        - button "Zoom in": +
+        - button "Zoom out": −
+        - button "Fit"
+      - group: Tokens (1)
+      - text: The first map
+    - group "The Game Master asks":
+      - paragraph: Roll Notice (Wits + Notice) DC 12
+      - text: Before you roll
+      - combobox "Before you roll":
+        - option "Just roll" [selected]
+        - 'option "Bet white. Attack: the damage dice explode. Other Test: add a Plunder."'
+        - 'option "Bet blue. Spend it: a miss becomes a hit, or a failure a Success at a cost."'
+        - option "Flare 1. Add a Plunder to any Test (declare before rolling)"
+      - button "Roll"
+  - group "Panels":
+    - button "Sheet"
+    - button "Chat"
+    - button "Dice"
+    - button "Table"
+  - 'button "Chips: 6 Dread: 1 white, 1 red"'

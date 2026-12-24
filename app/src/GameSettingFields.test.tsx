@@ -66,6 +66,17 @@ describe('Game settings', () => {
     expect(screen.getByText(/A fight is under way/)).toBeVisible()
   })
 
+  it('leaves one that may change at any time open in a fight (VTTER-333)', async () => {
+    settingsPage('gm', true)
+    const open = gameSettingsOf().find(s => s.anyTime)!
+    const to = open.options.find(o => o.id !== open.default)!.id
+    const pick = screen.getByRole('combobox', { name: new RegExp(open.label) })
+    expect(pick).toBeEnabled()
+    fireEvent.change(pick, { target: { value: to } })
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1))
+    expect(save.mock.calls[0]![1]).toMatchObject({ settings: { [open.id]: to } })
+  })
+
   it('only tells a player', () => {
     settingsPage('player')
     expect(screen.queryByRole('combobox', { name: new RegExp(setting.label) })).toBeNull()

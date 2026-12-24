@@ -9,22 +9,30 @@
       - /url: /characters
     - link "Adventures":
       - /url: /adventures
+    - link "Maps":
+      - /url: /maps
     - link "Friends":
       - /url: /friends
   - heading "Another way to play (Emberreach)" [level=1]
   - link "Game settings":
-    - /url: /games/00000000-0000-4000-8000-000000000010/settings
+    - /url: /games/00000000-0000-4000-8000-000000000013/settings
   - button "Robin Hart"
   - group "Turn":
     - text: Round 1
     - status: Bram Ashguard's turn
     - list "Turns left this round":
       - listitem:
-        - 'button "Bram Ashguard: now, 9 of Diamonds"'
+        - 'button "Bram Ashguard: now, King of Hearts"'
       - listitem:
-        - 'button "Grubbin 1, Grubbin 2: next, a face-down card"'
+        - 'button "Bram Ashguard: next, Jack of Clubs"'
       - listitem:
-        - 'button "Bloatmice 1, Bloatmice 2: 2 turns away, a face-down card"'
+        - 'button "Grubbin 1, Grubbin 2: 2 turns away, a face-down card"'
+      - listitem:
+        - 'button "Bram Ashguard: 3 turns away, 6 of Hearts"'
+      - listitem:
+        - 'button "Bloatmice 1, Bloatmice 2: 4 turns away, a face-down card"'
+      - listitem:
+        - 'button "Grubbin 1, Grubbin 2: 5 turns away, a face-down card, bonus action only"'
   - region "Stage":
     - figure "The first map":
       - img "Hex map, 30 by 30"
@@ -78,7 +86,7 @@
             - paragraph: The adventure started
             - time: Jan 15, 6:00 PM
           - listitem:
-            - paragraph: "Session 1 started. The GM draws: 1 white. Bram Ashguard drew 2 white, 1 red"
+            - paragraph: "Session 1 started. The GM draws: 1 red. Bram Ashguard drew 3 white"
             - time: Jan 15, 6:00 PM
           - listitem:
             - paragraph: A fight starts
@@ -87,16 +95,23 @@
             - paragraph: Round 1
             - time: Jan 15, 6:00 PM
           - listitem:
-            - paragraph: "Bram Ashguard rolls 5: 6 · A hand draws 1"
+            - paragraph: Bram Ashguard Draw hand
+            - paragraph: Total 21
+            - paragraph:
+              - 'img "d20: 20"'
+              - text: + 1 bonus
+            - time: Jan 15, 6:00 PM
+          - listitem:
+            - paragraph: A hand draws 3
             - time: Jan 15, 6:00 PM
           - listitem:
             - paragraph: A hand draws 1
             - time: Jan 15, 6:00 PM
           - listitem:
-            - paragraph: A hand draws 1
+            - paragraph: A hand draws 2
             - time: Jan 15, 6:00 PM
           - listitem:
-            - paragraph: 9♦ is played
+            - paragraph: K♥ is played
             - time: Jan 15, 6:00 PM
           - listitem:
             - paragraph: Bram Ashguard's turn
@@ -111,4 +126,4 @@
       - 'button "Fast action: left. Skip it"': Fast action
       - 'button "Move: left. Skip it"': Move
     - button "Options"
-    - button "Your hand": "Chips: 3 Dread: 1 white Cards: none yet"
+    - button "Your hand": "Chips: 3 Dread: 1 red Cards: J♣, 6♥"

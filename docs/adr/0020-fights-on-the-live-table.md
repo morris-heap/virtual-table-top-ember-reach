@@ -47,7 +47,8 @@ seeing only what is theirs to see: never a foe's hand, a foe's numbers or a targ
   own when the fight starts, and picking one is an action of the GameSet. The sheet's To hit and damage are rolled as
   written, with a warning to its player when the rules give another number. A sheet edited later counts from the next fight.
 - **Everyone sees how an attack came out** (VTTER-89): the rules' `note` steps on the attacker say the degree and the damage
-  rolled, never the target number, the margin or what a foe has left.
+  rolled, never the target number, the margin or what a foe has left. *Since 2026-12-24 (VTTER-333)* a roll and its notes are one card
+  (`rollCards.ts`), and `openTargets` lets everyone read the target of rolls made while the Game's setting shows it.
 - **The GM can put a value right** (`correct`, VTTER-89), such as a foe's Grit. It may bring back an Entity that was taken
   out, and a fight that ended because of it goes on. Nobody else may ask for it, and only the GM is sent the values.
 - **A practice roll never touches the API** (`practice`, VTTER-89). It is the one place the app itself runs a GameSet's fight rules:

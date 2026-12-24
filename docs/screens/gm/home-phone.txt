@@ -1,0 +1,153 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+    - text: Emberreach
+  - navigation "Main":
+    - link "Home":
+      - /url: /
+    - link "Characters":
+      - /url: /characters
+    - link "Adventures":
+      - /url: /adventures
+    - link "Maps":
+      - /url: /maps
+    - link "Friends New messages":
+      - /url: /friends
+      - text: Friends
+      - img "New messages"
+  - button "Morgan Vale"
+  - heading "Welcome, Morgan Vale." [level=1]
+  - region "An attack that misses (Emberreach)":
+    - paragraph: Playing now
+    - heading "An attack that misses (Emberreach)" [level=2]
+    - paragraph: You're the GM.
+    - link "Go to the table":
+      - /url: /games/00000000-0000-4000-8000-000000000030
+    - text: Emberreach
+  - region "Your other Games":
+    - heading "Your other Games" [level=2]
+    - link "New Game":
+      - /url: /adventures
+    - link "Browse Games":
+      - /url: /games
+    - list:
+      - listitem:
+        - link "An attack that hits (Emberreach)":
+          - /url: /games/00000000-0000-4000-8000-000000000029
+        - text: You're the GM Emberreach Playing now
+        - link "Open An attack that hits (Emberreach)":
+          - /url: /games/00000000-0000-4000-8000-000000000029
+          - text: Open
+      - listitem:
+        - link "With the number to meet (Emberreach)":
+          - /url: /games/00000000-0000-4000-8000-000000000028
+        - text: You're the GM Emberreach Playing now
+        - link "Open With the number to meet (Emberreach)":
+          - /url: /games/00000000-0000-4000-8000-000000000028
+          - text: Open
+      - listitem:
+        - link "How it came out (Emberreach)":
+          - /url: /games/00000000-0000-4000-8000-000000000027
+        - text: You're the GM Emberreach Playing now
+        - link "Open How it came out (Emberreach)":
+          - /url: /games/00000000-0000-4000-8000-000000000027
+          - text: Open
+      - listitem:
+        - link "Enemies added to the map (Emberreach)":
+          - /url: /games/00000000-0000-4000-8000-000000000026
+        - text: You're the GM Emberreach Playing now
+        - link "Open Enemies added to the map (Emberreach)":
+          - /url: /games/00000000-0000-4000-8000-000000000026
+          - text: Open
+      - listitem:
+        - link "The adventure's own rules (Emberreach)":
+          - /url: /games/00000000-0000-4000-8000-000000000025
+        - text: You're the GM Emberreach Playing now
+        - link "Open The adventure's own rules (Emberreach)":
+          - /url: /games/00000000-0000-4000-8000-000000000025
+          - text: Open
+    - button "Show 12 more"
+  - region "Your Mythos":
+    - heading "Your Mythos" [level=2]
+    - link "New Mythos":
+      - /url: /mythos/new
+    - link "New adventure":
+      - /url: /adventures/new
+    - link "All Mythos":
+      - /url: /mythos
+    - paragraph: Mythos
+    - heading "The first world" [level=3]:
+      - link "The first world":
+        - /url: /mythos/00000000-0000-4000-8000-000000000006
+    - paragraph: Where it all takes place.
+    - text: Emberreach
+    - link "Open The first world":
+      - /url: /mythos/00000000-0000-4000-8000-000000000006
+      - text: Open
+    - list:
+      - listitem:
+        - heading "The first saga" [level=4]:
+          - link "The first saga":
+            - /url: /sagas/00000000-0000-4000-8000-000000000007
+        - paragraph: Saga · Level 1
+        - list:
+          - listitem:
+            - link "The Pocketwarden":
+              - /url: /adventures/built-in/pocketwarden
+            - text: Level 1
+          - listitem:
+            - link "The first adventure":
+              - /url: /adventures/00000000-0000-4000-8000-000000000005
+    - link "New Saga in The first world":
+      - /url: /mythos/00000000-0000-4000-8000-000000000006/sagas/new
+      - text: New Saga here
+    - paragraph: "Also yours:"
+    - list "Also yours:":
+      - listitem:
+        - link "2 Sagas in no Mythos":
+          - /url: /sagas
+  - region "Your maps":
+    - heading "Your maps" [level=2]
+    - link "New map":
+      - /url: /maps/new
+    - link "All maps":
+      - /url: /maps
+    - list:
+      - listitem:
+        - link "The first map":
+          - /url: /maps/00000000-0000-4000-8000-000000000004
+        - text: The first adventure Emberreach
+      - listitem:
+        - link "Foes on every side":
+          - /url: /maps/00000000-0000-4000-8000-000000000015
+        - text: Not in an adventure yet Emberreach
+      - listitem:
+        - link "The first map":
+          - /url: /maps/00000000-0000-4000-8000-000000000014
+        - text: Not in an adventure yet Fissionbreak
+  - region "Characters":
+    - heading "Characters" [level=2]
+    - link "New character":
+      - /url: /characters/new
+    - list:
+      - listitem:
+        - link "Tally Brasswick":
+          - /url: /characters/00000000-0000-4000-8000-000000000003
+        - text: Level 1 · Hollowborn Rifter Emberreach
+  - region "Friends online":
+    - heading "Friends online" [level=2]
+    - link "All friends":
+      - /url: /friends
+    - list:
+      - listitem:
+        - text: Robin Hart Online
+        - link "Chat with Robin Hart":
+          - /url: /friends/EMBER-EJW369/chat
+          - text: Chat
+  - region "Roll some dice":
+    - heading "Roll some dice" [level=2]
+    - link "Test roller":
+      - /url: /roller
+  - status: Saved
+  - text: Import character backup (JSON)
+  - button "Import character backup (JSON)"

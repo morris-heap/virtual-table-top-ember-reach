@@ -9,19 +9,21 @@
       - /url: /characters
     - link "Adventures":
       - /url: /adventures
+    - link "Maps":
+      - /url: /maps
     - link "Friends New messages":
       - /url: /friends
       - text: Friends
       - img "New messages"
   - heading "A check at the table (Emberreach)" [level=1]
   - link "Game settings":
-    - /url: /games/00000000-0000-4000-8000-000000000019/settings
+    - /url: /games/00000000-0000-4000-8000-000000000022/settings
   - button "Morgan Vale"
   - region "Stage":
     - combobox "On the stage":
       - option "Nothing"
-      - 'option "Map: Foes on every side"'
       - 'option "Map: The first map" [selected]'
+      - 'option "Map: Foes on every side"'
     - figure "The first map":
       - img "Hex map, 30 by 30"
       - group "Zoom":
@@ -68,22 +70,27 @@
             - paragraph: The adventure started
             - time: Jan 15, 6:00 PM
           - listitem:
-            - paragraph: "Session 1 started. The GM draws: 1 red. Bram Ashguard drew 2 white, 1 blue"
+            - paragraph: "Session 1 started. The GM draws: 1 white. Bram Ashguard drew 2 white, 1 red"
             - time: Jan 15, 6:00 PM
           - listitem:
+            - paragraph: Triumph!
+            - paragraph: Strong success plus something extra. +1 Heat.
             - paragraph: Bram Ashguard Notice (Wits + Notice)
+            - paragraph: "Total 19 against DC 12 (only you see this number): Notice what is wrong"
             - paragraph:
-              - 'img "d20: 3"'
+              - 'img "d20: 20, natural"'
               - text: −
-              - 'img "d4: 1"'
-              - text: Peril + 1 Wits + 1 Notice = 4
-            - paragraph: "Failure against 12: Notice what is wrong Only you see this line"
+              - 'img "d4: 3"'
+              - text: Peril + 1 Wits + 1 Notice
+            - time: Jan 15, 6:00 PM
+          - listitem:
+            - paragraph: "Bram Ashguard: Stoke 1"
             - time: Jan 15, 6:00 PM
       - textbox "Message to the table":
         - /placeholder: Message the table
       - button "Send" [disabled]
   - group "Your Dread":
     - text: Dread
-    - 'button "White: 0"'
-    - 'button "Red: 1"'
+    - 'button "White: 1"'
+    - 'button "Red: 0"'
     - 'button "Blue: 0"'

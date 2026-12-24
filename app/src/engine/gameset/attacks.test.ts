@@ -69,7 +69,12 @@ describe('an attack from the sheet', () => {
       'To hit: the sheet says d20 + 9 and the rules give d20 + 6. The sheet\'s is rolled.',
       'Damage: the sheet says d6 + 1 and the rules give d8 + 4. The sheet\'s is rolled.',
     ])
-    expect(practise(rules, c, 0, { target: 12, amounts: {}, choices: [] }, faces([4, 20], [3, 6]))).toEqual({ result: ['Hit: 4 damage.'], rolls: ['4 + 9 = 13 against 12', '3'] })
+    expect(practise(rules, c, 0, { target: 12, amounts: {}, choices: [] }, faces([4, 20], [3, 6]))).toEqual({
+      cards: [{
+        who: 'Bram Ashguard', what: 'Sword', dice: [{ sides: 20, faces: [4] }], added: [{ label: 'bonus', value: 9 }], total: 13, more: [{ sides: 6, faces: [3] }],
+        results: [{ degree: 'Success', tone: 'success', text: '4 damage to the target.', target: { name: rules.def.labels.target, value: 12 } }],
+      }],
+    })
   })
 
   it('rolls what the rules give when a line can\'t be read, and says so', () => {
@@ -104,6 +109,9 @@ describe('an attack from the sheet', () => {
   })
 })
 
+/** Each result of a practice roll as its word and what came of it. */
+const said = (out: ReturnType<typeof practise>) => ('cards' in out ? out.cards.flatMap((c) => c.results!.map((r) => `${r.degree}: ${r.text}`)) : [])
+
 describe('a practice roll at level 1', () => {
   // Bram's own sword: d8 + 4, +6 to hit, at Defense 12.
   const c = made()
@@ -113,30 +121,30 @@ describe('a practice roll at level 1', () => {
   const says = (rng: Rng, more?: Partial<PracticeSetup>) => {
     const out = roll(rng, more)
     if ('ask' in out) throw new Error(`Asked ${JSON.stringify(out.ask)}`)
-    return out.result
+    return said(out)
   }
 
   it('is level 1', () => expect(c.sheet.level).toBe(1))
 
   it.each<[string, Rng, string]>([
-    ['a natural 20, doubled with the extra weapon die', faces([20, 20], [5, 8], [3, 8]), `Critical hit: ${(5 + 3 + 4) * 2} damage.`],
-    ['5 over, with an extra weapon die', faces([11, 20], [5, 8], [3, 8]), `Strong success: ${5 + 3 + 4} damage.`],
-    ['a plain hit', faces([6, 20], [5, 8]), `Hit: ${5 + 4} damage.`],
-    ['a miss by 1', faces([5, 20], [5, 8]), `Glancing hit: ${Math.floor((5 + 4) / 2)} damage, and no on-hit effects.`],
-    ['a miss by 3', faces([3, 20], [8, 8]), `Glancing hit: ${Math.floor((8 + 4) / 2)} damage, and no on-hit effects.`],
-    ['a miss by 4', faces([2, 20]), 'Miss.'],
-    ['a natural 1', faces([1, 20]), 'Fumble: a miss.'],
+    ['a natural 20, doubled with the extra weapon die', faces([20, 20], [5, 8], [3, 8]), `Triumph!: Critical hit. ${(5 + 3 + 4) * 2} damage to the target.`],
+    ['5 over, with an extra weapon die', faces([11, 20], [5, 8], [3, 8]), `Strong success: ${5 + 3 + 4} damage to the target.`],
+    ['a plain hit', faces([6, 20], [5, 8]), `Success: ${5 + 4} damage to the target.`],
+    ['a miss by 1', faces([5, 20], [5, 8]), `Success at a cost: Glancing hit. ${Math.floor((5 + 4) / 2)} damage to the target, and no on-hit effects.`],
+    ['a miss by 3', faces([3, 20], [8, 8]), `Success at a cost: Glancing hit. ${Math.floor((8 + 4) / 2)} damage to the target, and no on-hit effects.`],
+    ['a miss by 4', faces([2, 20]), 'Failure: The attack misses the target.'],
+    ['a natural 1', faces([1, 20]), 'Fumble: The attack misses the target.'],
   ])('%s', (_name, rng, result) => expect(says(rng)).toEqual([result]))
 
   it('explodes on a white bet', () => {
-    expect(says(faces([6, 20], [8, 8], [3, 8]), { choices: [option(/white chip$/)] })).toEqual([`Hit: ${8 + 3 + 4} damage.`])
+    expect(says(faces([6, 20], [8, 8], [3, 8]), { choices: [option(/white chip$/)] })).toEqual([`Success: ${8 + 3 + 4} damage to the target.`])
   })
 
   it('makes a hit a critical on a red bet, triples a critical, and leaves a Glancing hit at half', () => {
     const red = { choices: [option(/red/)] }
-    expect(says(faces([6, 20], [5, 8]), red)).toEqual([`Critical hit: ${(5 + 4) * 2} damage.`])
-    expect(says(faces([20, 20], [5, 8], [3, 8]), red)).toEqual([`Critical hit: ${(5 + 3 + 4) * 3} damage.`])
-    expect(says(faces([5, 20], [5, 8]), red)).toEqual([`Glancing hit: ${Math.floor((5 + 4) / 2)} damage, and no on-hit effects.`])
+    expect(says(faces([6, 20], [5, 8]), red)).toEqual([`Success: Critical hit. ${(5 + 4) * 2} damage to the target.`])
+    expect(says(faces([20, 20], [5, 8], [3, 8]), red)).toEqual([`Triumph!: Critical hit. ${(5 + 3 + 4) * 3} damage to the target.`])
+    expect(says(faces([5, 20], [5, 8]), red)).toEqual([`Success at a cost: Glancing hit. ${Math.floor((5 + 4) / 2)} damage to the target, and no on-hit effects.`])
   })
 
   it('asks before a blue chip turns a miss, then goes on from the same dice', () => {
@@ -144,25 +152,25 @@ describe('a practice roll at level 1', () => {
     if (!('ask' in asked)) throw new Error('Nothing was asked')
     expect(asked.ask.options).toEqual(['keep', 'blue'])
     const go = (answer: string) => roll(faces([5, 8]), { choices: [option(/blue/)] }, [...asked.answers, answer], asked.draws)
-    expect(go('keep')).toMatchObject({ result: ['Miss.'] })
-    expect(go('blue')).toMatchObject({ result: [`Hit: ${5 + 4} damage.`] })
+    expect(said(go('keep'))).toEqual(['Failure: The attack misses the target.'])
+    expect(said(go('blue'))).toEqual([`Success: ${5 + 4} damage to the target.`])
   })
 
   it('adds a weapon die for each chip of an all in, which explode', () => {
-    expect(says(faces([6, 20], [5, 8], [2, 8], [8, 8], [1, 8], [3, 8]), { choices: [option(/All in/)] })).toEqual([`Hit: ${5 + 4 + 2 + 8 + 1 + 3} damage.`])
+    expect(says(faces([6, 20], [5, 8], [2, 8], [8, 8], [1, 8], [3, 8]), { choices: [option(/All in/)] })).toEqual([`Success: ${5 + 4 + 2 + 8 + 1 + 3} damage to the target.`])
   })
 
   it('counts Plunder, Peril and the Wounds on the sheet', () => {
     const [plunders, perils] = practice.amounts.map((a) => a.value) as [string, string]
-    expect(says(faces([5, 20], [1, 4], [5, 8]), { amounts: { [plunders]: 1 } })).toEqual([`Hit: ${5 + 4} damage.`])
-    expect(says(faces([6, 20], [1, 4], [5, 8]), { amounts: { [perils]: 1 } })).toEqual([`Glancing hit: ${Math.floor((5 + 4) / 2)} damage, and no on-hit effects.`])
+    expect(says(faces([5, 20], [1, 4], [5, 8]), { amounts: { [plunders]: 1 } })).toEqual([`Success: ${5 + 4} damage to the target.`])
+    expect(says(faces([6, 20], [1, 4], [5, 8]), { amounts: { [perils]: 1 } })).toEqual([`Success at a cost: Glancing hit. ${Math.floor((5 + 4) / 2)} damage to the target, and no on-hit effects.`])
     const hurt = practise(rules, made('Bram Ashguard', { wounds: ['Might'] }), 0, { target: 12, amounts: {}, choices: [0] }, faces([6, 20], [4, 4], [5, 8]))
-    expect(hurt).toMatchObject({ result: ['Miss.'] })
+    expect(said(hurt)).toEqual(['Failure: The attack misses the target.'])
   })
 
   it('changes nothing on the sheet, and keeps the target within bounds', () => {
     const before = structuredClone(c)
-    expect(says(faces([2, 20], [5, 8], [3, 8]), { target: -50 })).toEqual([`Strong success: ${5 + 3 + 4} damage.`])
+    expect(says(faces([2, 20], [5, 8], [3, 8]), { target: -50 })).toEqual([`Strong success: ${5 + 3 + 4} damage to the target.`])
     expect(c).toEqual(before)
   })
 

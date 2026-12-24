@@ -1,10 +1,14 @@
 {
   "gameSet": "emberreach",
-  "version": "0.35.24",
+  "version": "0.35.25",
   "notes": [
     {
-      "about": ["section.about"],
-      "text": "The front page a visitor sees is new: it scrolls from the sky down to the sea bed."
+      "about": ["effect.attack", "effect.dodge", "effect.will", "effect.save", "effect.test", "effect.death-roll", "effect.volley-each", "effect.snare-net-each", "effect.spell-damage", "section.combat"],
+      "text": "A roll in a fight says how it came out in a word first, such as Strong success or Glancing hit, then what it did and to whom."
+    },
+    {
+      "about": ["section.character"],
+      "text": "A Game has a new setting, Show DCs to players. It starts off, and the GM can change it at any time. While it is on, players see the number each roll has to meet."
     }
   ],
   "playedFrom": ["adventure"],
@@ -852,12 +856,12 @@
       {"do":"set","as":"shot","value":"''"},
       {"do":"ask","who":"player","as":"shot","options":["disarm","prone","blind"],"when":"has(called-shot) and hit and not glancing"},
       {"do":"set","as":"dealt","value":"floor(dealt / 2)","when":"shot != ''"},
-      {"do":"note","text":"Critical hit: {dealt} damage.","when":"doubled > 1"},
-      {"do":"note","text":"Strong success: {dealt} damage.","when":"strong and doubled == 1"},
-      {"do":"note","text":"Hit: {dealt} damage.","when":"hit and not strong and not glancing and doubled == 1"},
-      {"do":"note","text":"Glancing hit: {dealt} damage, and no on-hit effects.","when":"glancing"},
-      {"do":"note","text":"Fumble: a miss.","when":"not hit and natural == 1"},
-      {"do":"note","text":"Miss.","when":"not hit and natural != 1"},
+      {"do":"note","text":"Critical hit. {dealt} damage to {target}.","degree":"if(critical, 'triumph', if(strong, 'strong', 'success'))","margin":"margin","when":"doubled > 1"},
+      {"do":"note","text":"{dealt} damage to {target}.","degree":"'strong'","margin":"margin","when":"strong and doubled == 1"},
+      {"do":"note","text":"{dealt} damage to {target}.","degree":"'success'","margin":"margin","when":"hit and not strong and not glancing and doubled == 1"},
+      {"do":"note","text":"Glancing hit. {dealt} damage to {target}, and no on-hit effects.","degree":"'cost'","margin":"margin","when":"glancing"},
+      {"do":"note","text":"The attack misses {target}.","degree":"'fumble'","margin":"margin","when":"not hit and natural == 1"},
+      {"do":"note","text":"The attack misses {target}.","degree":"'failure'","margin":"margin","when":"not hit and natural != 1"},
       {"do":"set","as":"dealt","value":"floor(dealt / 2)","when":"target.fogBodied and not has(sparked)"},
       {"do":"apply","effect":"harm","target":"target","amount":"dealt","when":"hit and not target.swarm"},
       {"do":"apply","effect":"harm","target":"target","amount":"if(dealt >= 1, 1, 0) + if(strong, 1, 0)","when":"hit and target.swarm"},
@@ -927,9 +931,15 @@
       {"do":"set","as":"dealt","value":"floor(dealt / 2)","when":"glancing"},
       {"do":"set","as":"dealt","value":"floor(dealt / 2)","when":"emberkin and actor.cold"},
       {"do":"set","as":"rolls","value":"hit and dealt > 0 and might > 0 and not rolledWithIt and count(talents, 'rolling-with-it') > 0"},
-      {"do":"note","text":"Rolling with It: {min(might, dealt)} less damage.","when":"rolls"},
-      {"do":"set","as":"dealt","value":"max(0, dealt - might)","when":"rolls"},
+      {"do":"set","as":"spared","value":"min(might, dealt)","when":"rolls"},
+      {"do":"set","as":"dealt","value":"dealt - spared","when":"rolls"},
       {"do":"set","property":"rolledWithIt","value":true,"when":"rolls"},
+      {"do":"set","as":"came","value":"if(critical, 'triumph', if(natural == 20 and not hit, 'fumble', if(hit, if(glancing, 'cost', if(strongFoe, 'strong', 'success')), 'failure')))","when":"gm"},
+      {"do":"set","as":"came","value":"if(natural == 20 and not hit, 'triumph', if(natural == 1 and hit, 'fumble', if(hit, if(glancing, 'cost', 'failure'), if(margin >= 5, 'strong', 'success'))))","when":"not gm"},
+      {"do":"note","text":"{dealt} damage from {actor}.","degree":"came","margin":"if(gm, 0 - margin - 1, margin)","when":"hit and not glancing"},
+      {"do":"note","text":"Glancing hit. {dealt} damage from {actor}.","degree":"came","margin":"if(gm, 0 - margin - 1, margin)","when":"glancing"},
+      {"do":"note","text":"{actor} misses.","degree":"came","margin":"if(gm, 0 - margin - 1, margin)","when":"not hit"},
+      {"do":"note","text":"Rolling with It: {spared} less damage.","when":"rolls"},
       {"do":"apply","effect":"damage","amount":"dealt","when":"hit"},
       {"do":"add","property":"game.bagWhite","value":-1,"when":"actor.dreadGambled and strongFoe and not actor.redGambled"},
       {"do":"add","property":"game.potWhite","value":1,"when":"actor.dreadGambled and strongFoe and not actor.redGambled"},
@@ -966,6 +976,9 @@
       {"do":"roll","dice":"die","as":"swing","look":"if(net > 0, 'plunder', 'peril')","by":"gm","when":"net != 0 and gm"},
       {"do":"set","as":"natural","value":"if(gm, 21 - r.natural, r.natural)"},
       {"do":"set","as":"margin","value":"if(gm, 0 - r.margin - 1, r.margin) + if(net == 0, 0, if(net > 0, swing, -swing))"},
+      {"do":"set","as":"came","value":"if(natural == 1, 'triumph', if(natural == 20, 'fumble', if(margin <= -6, 'strong', if(margin < -3, 'success', if(margin < 0, 'cost', 'failure')))))","when":"gm"},
+      {"do":"set","as":"came","value":"if(natural == 20, 'triumph', if(natural == 1, 'fumble', if(margin >= 5, 'strong', if(margin >= 0, 'success', if(margin >= -3, 'cost', 'failure')))))","when":"not gm"},
+      {"do":"note","degree":"came","margin":"if(gm, 0 - margin - 1, margin)"},
       {"do":"apply","condition":"frightened","when":"not has(hushstone) and (natural == 1 or (natural != 20 and margin < -3))"},
       {"do":"apply","effect":"settle","with":{"won":"natural == 20 or (natural != 1 and margin >= -3)","ride":"natural == 20 or margin >= 5"},"when":"bet != ''"},
       {"do":"set","property":"plunders","value":0,"when":"plunders > 0"},
@@ -981,6 +994,7 @@
       {"do":"roll","check":"save","as":"r","by":"player"},
       {"do":"roll","dice":"die","as":"swing","look":"if(net > 0, 'plunder', 'peril')","by":"player","when":"net != 0"},
       {"do":"set","as":"margin","value":"r.margin + if(net == 0, 0, if(net > 0, swing, -swing))"},
+      {"do":"note","degree":"if(r.natural == 20, 'triumph', if(r.natural == 1, 'fumble', if(margin >= 5, 'strong', if(margin >= 0, 'success', if(margin >= -3, 'cost', 'failure')))))","margin":"margin"},
       {"do":"set","property":"result","value":"if(r.natural == 20, 2, if(r.natural == 1, 0, if(margin >= 0, 2, if(margin >= -3, 1, 0))))"},
       {"do":"apply","effect":"settle","with":{"won":"result >= 1","ride":"r.natural == 20 or margin >= 5"},"when":"bet != ''"},
       {"do":"set","property":"plunders","value":0,"when":"plunders > 0"},
@@ -1012,7 +1026,8 @@
       {"do":"apply","effect":"settle","with":{"won":"degree != 'failure' and degree != 'fumble'","ride":"degree == 'strong' or degree == 'triumph'"},"when":"bet != ''"},
       {"do":"apply","effect":"stoke","with":{"want":"'white'"},"when":"degree == 'strong' or degree == 'triumph'"},
       {"do":"apply","effect":"gain-dread","with":{"want":"'white'"},"when":"degree == 'fumble'"},
-      {"do":"note","text":"Success at a cost: the GM adds a Complication, or takes a white chip.","when":"degree == 'cost' and not has(sparked)"},
+      {"do":"note","degree":"degree","margin":"margin"},
+      {"do":"note","text":"The GM adds a Complication, or takes a white chip.","when":"degree == 'cost' and not has(sparked)"},
       {"do":"remove","condition":"legend"},
       {"do":"set","property":"plunders","value":0,"when":"plunders > 0"},
       {"do":"set","property":"perils","value":0,"when":"perils > 0"},
@@ -1038,6 +1053,7 @@
       {"do":"roll","dice":"die","as":"swing","look":"if(net > 0, 'plunder', 'peril')","by":"player","when":"net != 0"},
       {"do":"set","as":"margin","value":"r.margin + if(net == 0, 0, if(net > 0, swing, -swing))"},
       {"do":"apply","effect":"settle","with":{"won":"r.natural == 20 or (r.natural != 1 and margin >= 0)","ride":"r.natural == 20 or margin >= 5"},"when":"bet != ''"},
+      {"do":"note","degree":"if(r.natural == 20, 'triumph', if(r.natural == 1, 'fumble', if(margin >= 5, 'strong', if(margin >= 0, 'success', 'failure'))))","margin":"margin"},
       {"do":"set","as":"up","value":"r.natural == 20"},
       {"do":"set","property":"grit","value":1,"when":"up"},
       {"do":"remove","condition":"down","when":"up"},
@@ -1174,7 +1190,7 @@
     "spell-damage": [
       {"do":"roll","dice":"spellDice","as":"r","explode":"has(mythic-explodes) or has(combo-exploding)","by":"player"},
       {"do":"set","as":"dealt","value":"r * times"},
-      {"do":"note","text":"The spell hits for {r} damage."},
+      {"do":"note","text":"{dealt} damage to {target}."},
       {"do":"apply","effect":"harm","target":"target","amount":"dealt","when":"not target.swarm"},
       {"do":"apply","effect":"harm","target":"target","amount":"2","when":"target.swarm"}
     ],
@@ -1247,7 +1263,7 @@
       {"do":"set","as":"hit","value":"hit or clean == 'clean'"},
       {"do":"apply","condition":"rooted","target":"target","until":"end-of-turn","when":"hit"},
       {"do":"set","property":"netBest","value":"if(netNatural == 20 or margin >= 5 or netBest == 'strong', 'strong', 'hit')","when":"hit"},
-      {"do":"note","text":"Snare Net: {if(hit, 'the foe is Rooted until the end of its next turn', 'the foe slips the net')}."}
+      {"do":"note","text":"{target} {if(hit, 'is Rooted until the end of its next turn', 'slips the net')}.","degree":"if(netNatural == 20, 'triumph', if(netNatural == 1, 'fumble', if(margin >= 5, 'strong', if(hit, 'success', if(margin >= -3, 'cost', 'failure')))))","margin":"margin","against":"target.defense"}
     ],
     "snare-net-end": [
       {"do":"apply","effect":"settle","with":{"won":"netBest != ''","ride":"netBest == 'strong'"},"when":"bet != ''"},
@@ -1385,7 +1401,8 @@
       {"do":"roll","dice":"d6","as":"sixes","times":"bonusDice","by":"player","when":"hit and not glancing and bonusDice > 0"},
       {"do":"set","as":"dealt","value":"if(hit, max(0, dice + attackValue + weapon.damageAdjust + if(not glancing and bonusDice > 0, sixes, 0)) * if(bet == 'red' and not glancing, if(volleyCritical, 3, 2), if(volleyCritical, 2, 1)), 0)"},
       {"do":"set","as":"dealt","value":"floor(dealt / if(glancing, 2, 1) / if(target.fogBodied, 2, 1))"},
-      {"do":"note","text":"Volley: {if(volleyCritical, 'critical hit', if(strong, 'strong success', if(glancing, 'glancing hit', if(hit, 'hit', 'miss'))))}, {dealt} damage."},
+      {"do":"note","text":"{if(volleyCritical, 'Critical hit. ', if(glancing, 'Glancing hit. ', ''))}{dealt} damage to {target}.","degree":"if(volleyCritical, 'triumph', if(glancing, 'cost', if(strong, 'strong', 'success')))","margin":"margin","against":"target.defense","when":"hit"},
+      {"do":"note","text":"The volley misses {target}.","degree":"if(volleyNatural == 1, 'fumble', 'failure')","margin":"margin","against":"target.defense","when":"not hit"},
       {"do":"apply","effect":"volley-hit","with":{"dealt":"dealt","strong":"strong","clear":"not glancing"},"when":"hit"}
     ],
     "volley-hit": [

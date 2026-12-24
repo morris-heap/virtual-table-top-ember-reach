@@ -1,5 +1,6 @@
 // A check the GM calls for at a Game's table (VTTER-228, docs/decisions/2026-12-15-hidden-checks.md): players are asked to
-// roll, and never learn the target, what it is for or how it came out, only their own total. The dice are rolled here. What
+// roll, and read how it came out, but never what it was for. The target they see only when the Game's setting shows it, and
+// nothing but their total on a check the GM made secret (VTTER-333, 2026-12-24-roll-results.md). The dice are rolled here. What
 // the check is, its degrees, what weighs on it and what tokens do to it are the GameSet's (the `table` part of its
 // roller.json, its adventure.json and tokens.json), so nothing here names any one game. Pure, with an injected RNG: the
 // handler says who is asking, and moves the tokens.
@@ -13,6 +14,7 @@ import type { FreeThrow, LookName } from './free-throws.ts'
 import { adventureRulesOf, type AdventureRules } from './gameset.ts'
 import type { LiveValue } from './live-props.ts'
 import { findSheetDefinition } from './sheet-definition.ts'
+import type { RollResult } from '../../app/src/engine/rollCard.ts'
 import { fail, int, obj, oneOf, text, ValidationError } from './sheet.ts'
 import type { RollCard } from './table-log.ts'
 import type { TokenAction } from './tokens.ts'
@@ -42,6 +44,8 @@ export interface CheckCall {
   characterIds: string[]
   ups: number
   downs: number
+  /** Players see only their total: how it came out would give something away (VTTER-333). */
+  secret?: true
 }
 export type CheckRequest =
   | { do: 'call'; call: CheckCall }
@@ -100,6 +104,7 @@ export function parseCheck(raw: unknown, gameSet: string): CheckRequest {
           ...(against ? { against } : { dc: int(c.dc, 'check.call.dc', 1, MAX_TARGET) }),
           ups: int(c.ups, 'check.call.ups', 0, MAX_COUNT, 0),
           downs: int(c.downs, 'check.call.downs', 0, MAX_COUNT, 0),
+          ...(c.secret === undefined || c.secret === false ? {} : c.secret === true ? { secret: true as const } : fail('check.call.secret must be true or false') as never),
         },
       }
     }
@@ -150,6 +155,7 @@ export interface CalledCheck {
   against?: string
   ups: number
   downs: number
+  secret?: true
   seats: CheckSeat[]
 }
 
@@ -206,8 +212,8 @@ function rollDice(rules: TableRules, added: Rolled['added'], ups: number, downs:
   }
 }
 
-/** The roll as the table log keeps it. `result` reaches the GM alone. */
-function cardOf(rules: TableRules, who: string, what: string, r: Rolled, result?: RollCard['result']): RollCard {
+/** The roll as the table log keeps it. Each member is sent `cardView` of it. */
+function cardOf(rules: TableRules, who: string, what: string, r: Rolled, result?: RollResult): RollCard {
   const { modifier } = rules.check
   return {
     who, what,
@@ -217,7 +223,7 @@ function cardOf(rules: TableRules, who: string, what: string, r: Rolled, result?
     })),
     added: r.added, total: r.total,
     ...(rules.check.degrees.some(d => d.natural === r.natural) ? { natural: r.natural } : {}),
-    ...(result ? { result } : {}),
+    ...(result ? { results: [result] } : {}),
   }
 }
 
@@ -261,6 +267,8 @@ export function runCheck(req: CheckRequest, ctx: {
   cast: Pick<AdventureDraft, 'npcs' | 'enemies'> | null
   /** Moves tokens, or throws a ValidationError when it can't be done. A `quiet` one is in nobody's log. */
   act: (action: TokenAction, quiet?: boolean) => void
+  /** Players see the number to meet, by the Game's setting as it is now (VTTER-333). */
+  showTargets: boolean
   rng: () => number
 }): CheckOutcome {
   const rules = tableRules(ctx.gameSet) ?? (fail('This game has no checks to call for') as never)
@@ -288,8 +296,10 @@ export function runCheck(req: CheckRequest, ctx: {
   }
   const withSeat = (c: CalledCheck, id: string, patch: Partial<CheckSeat>) =>
     keep(ctx.checks.map(x => (x === c ? { ...c, seats: c.seats.map(s => (s.characterId === id ? { ...s, ...patch } : s)) } : x)))
-  const thrown = (who: string, what: string, r: Rolled, result?: RollCard['result']) =>
-    ({ throw: { n: ctx.n, by: ctx.by, who, dice: r.dice, label: what, total: r.total }, card: cardOf(rules, who, what, r, result) })
+  const thrown = (who: string, what: string, r: Rolled, result?: RollResult) => {
+    const card = cardOf(rules, who, what, r, result)
+    return { throw: { n: ctx.n, by: ctx.by, who, dice: r.dice, label: what, total: r.total, card }, card }
+  }
 
   switch (req.do) {
     case 'call': {
@@ -305,7 +315,7 @@ export function runCheck(req: CheckRequest, ctx: {
       }
       const made: CalledCheck = {
         n: ctx.n, label: call.label, attribute: call.attribute, skill: call.skill, kind: call.kind, dc: dc!, ...(foe === undefined ? {} : { against: foe }),
-        ups: call.ups, downs: call.downs, seats: characterIds.map(characterId => ({ characterId })),
+        ups: call.ups, downs: call.downs, ...(call.secret ? { secret: true as const } : {}), seats: characterIds.map(characterId => ({ characterId })),
       }
       return { checks: keep([...ctx.checks, made]), gmEvents: [], what: `The Game Master called for a ${check.name}` }
     }
@@ -395,7 +405,10 @@ export function runCheck(req: CheckRequest, ctx: {
       const group = c.kind === 'group' && after ? groupOf(rules, after) : undefined
       return {
         checks,
-        thrown: thrown(who.sheet.name, what, r, { label: c.label, dc: c.dc, degree: degree.label, tone: degree.tone }),
+        thrown: thrown(who.sheet.name, what, r, {
+          degree: degree.label, tone: degree.tone, text: degree.hint, label: c.label, target: { name: check.targetLabel, value: c.dc },
+          ...(c.secret ? {} : { open: true as const, ...(ctx.showTargets ? { targetOpen: true as const } : {}) }),
+        }),
         gmEvents: group?.done ? [`${c.label || what}: ${group.succeeded} of ${after!.seats.length} succeeded, so the group ${group.passed ? 'succeeds' : 'fails'}`] : [],
         what: `${who.sheet.name} rolled`,
       }
@@ -405,7 +418,7 @@ export function runCheck(req: CheckRequest, ctx: {
 
 // --- What each member sees ---
 
-/** A roll someone is asked for. It never says how hard it is, what it is for, or that anyone else was asked. */
+/** A roll someone is asked for. It never says what it is for or that anyone else was asked, and how hard it is only by the Game's setting. */
 export interface PromptView {
   n: number
   characterId: string
@@ -413,6 +426,8 @@ export interface PromptView {
   attribute: string
   /** '' for none, null when they pick it. */
   skill: string | null
+  /** The number to meet, when the Game shows it to players and the check isn't secret (VTTER-333). */
+  target?: number
   ups: number
   downs: number
   /** What their own state takes off, by live property. */
@@ -432,6 +447,7 @@ export interface CalledView {
   /** The target's name, when it is one of the GameSet's. */
   difficulty?: string
   against?: string
+  secret?: true
   seats: {
     characterId: string
     who: string
@@ -449,9 +465,10 @@ export interface ChecksView { prompts: PromptView[]; helps: HelpView[]; called?:
 
 /**
  * The checks as this member may see them, built field by field. A player gets the rolls asked of their own character and the
- * help asked of it, and nothing once it is rolled: never a target, a degree, a label or a kind. Undefined for a GameSet without checks.
+ * help asked of it, and nothing once it is rolled: never a label or a kind, and a target only when `showTargets`. Undefined for
+ * a GameSet without checks.
  */
-export function checksView(checks: CalledCheck[], me: string, gm: boolean, gameSet: string, characters: CheckCharacter[], valuesOf: (id: string) => Record<string, LiveValue>): ChecksView | undefined {
+export function checksView(checks: CalledCheck[], me: string, gm: boolean, gameSet: string, characters: CheckCharacter[], valuesOf: (id: string) => Record<string, LiveValue>, showTargets: boolean): ChecksView | undefined {
   const rules = tableRules(gameSet)
   if (!rules) return undefined
   const { check, table } = rules
@@ -462,6 +479,7 @@ export function checksView(checks: CalledCheck[], me: string, gm: boolean, gameS
   return {
     prompts: open.filter(({ s }) => gm || mine(s.characterId)).map(({ c, s }) => ({
       n: c.n, characterId: s.characterId, who: nameOf(s.characterId), attribute: c.attribute, skill: c.skill,
+      ...(showTargets && !c.secret ? { target: c.dc } : {}),
       ...countsOf(rules, c, s, valuesOf(s.characterId)), weighs: weighsOn(table, valuesOf(s.characterId), c.attribute),
       ...(s.hindered === undefined ? {} : { hindered: s.hindered }),
       ...(s.helper ? { helper: { who: nameOf(s.helper.characterId), gave: s.helper.gave } } : {}),
@@ -473,6 +491,7 @@ export function checksView(checks: CalledCheck[], me: string, gm: boolean, gameS
         n: c.n, label: c.label, what: c.skill === null ? `${c.attribute} + a skill they pick` : rollName(c.attribute, c.skill), kind: c.kind, dc: c.dc,
         ...(numberName(check, c.dc) === undefined ? {} : { difficulty: numberName(check, c.dc) }),
         ...(c.against === undefined ? {} : { against: c.against }),
+        ...(c.secret ? { secret: true as const } : {}),
         seats: c.seats.filter(s => s.result || at(s.characterId)).map(s => {
           const d = s.result && degreeBy(check, s.result.degree)
           return {

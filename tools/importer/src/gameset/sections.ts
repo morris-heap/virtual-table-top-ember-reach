@@ -386,6 +386,7 @@ export function checkSections(def: GameSetDefinition): string[] {
       if (!setting) continue
       const options = isObject((setup as Obj).options) ? Object.keys((setup as Obj).options as Obj) : []
       if (setting.options.length !== options.length || !setting.options.every((o) => options.includes(o.id))) say(`combat.setup.${n}.options`, `are not those of the Game setting "${setting.id}"`)
+      if (setting.anyTime) say(`character.gameSettings.${setting.id}`, 'sets up a fight, so it can\'t change at any time')
       const decl = isObject(def.properties) ? def.properties[setting.id] : undefined
       if (!isObject(decl) || decl.default !== setting.default) say(`character.gameSettings.${setting.id}`, 'has a different default from the game property it sets')
     }

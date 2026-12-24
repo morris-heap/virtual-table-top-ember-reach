@@ -9,6 +9,8 @@
       - /url: /characters
     - link "Adventures":
       - /url: /adventures
+    - link "Maps":
+      - /url: /maps
     - link "Friends":
       - /url: /friends
   - button "Robin Hart"
@@ -16,7 +18,7 @@
   - 'heading "New Game (Emberreach): settings" [level=1]'
   - paragraph:
     - link "Back to the table":
-      - /url: /games/00000000-0000-4000-8000-000000000008
+      - /url: /games/00000000-0000-4000-8000-000000000011
   - region "At the table":
     - heading "At the table" [level=2]
     - list:
@@ -29,3 +31,4 @@
         - button "Leave"
     - paragraph: Up to 20 people can join one Game.
   - paragraph: "GM style: Storyteller (characters dodge)"
+  - paragraph: "Show DCs to players: No"

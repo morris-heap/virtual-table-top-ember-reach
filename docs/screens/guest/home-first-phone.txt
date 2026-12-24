@@ -1,0 +1,69 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+    - text: Emberreach
+  - navigation "Main":
+    - link "Home":
+      - /url: /
+    - link "Characters":
+      - /url: /characters
+    - link "Adventures":
+      - /url: /adventures
+    - link "Maps":
+      - /url: /maps
+    - link "Friends":
+      - /url: /friends
+  - button "Sam Ortega"
+  - heading "Welcome, Sam Ortega. Pick any way in." [level=1]
+  - region "The Pocketwarden":
+    - paragraph: A good first adventure
+    - heading "The Pocketwarden" [level=2]:
+      - link "The Pocketwarden":
+        - /url: /adventures/built-in/pocketwarden
+    - paragraph: Brindlecross has gone cold, and nobody can say where its heart has gone. Now the island is drifting toward a Hammerhail, a storm that throws hailstones the size of houses. Get ashore, climb down through loose gravity, and find the island's heart before the Hammerhail tears Brindlecross apart.
+    - paragraph: 3-4 hours Emberreach
+    - button "Play it alone now"
+    - button "Run it for friends"
+  - region "Take a ready-made character":
+    - heading "Take a ready-made character" [level=2]
+    - link "See all 9":
+      - /url: /characters
+    - link "Make my own":
+      - /url: /characters/new
+    - list:
+      - listitem:
+        - button "Bram Ashguard Stoneborn Anchor"
+      - listitem:
+        - button "Vesh Quickcinder Wildkin Reachblade"
+      - listitem:
+        - button "Tally Brasswick Hollowborn Rifter"
+      - listitem:
+        - button "Tamsin Hale Emberkin Flamekeeper"
+      - listitem:
+        - button "Corrin Thistlewhit Wildkin Driftchaser"
+      - listitem:
+        - button "Lark Penhallow Human Silvertongue"
+  - region "Join a friend's Game":
+    - heading "Join a friend's Game" [level=2]
+    - paragraph: Send your GM this player ID and they can invite you.
+    - code: EMBER-CM428A
+    - button "Copy your player ID": Copy
+    - link "Or browse public Games":
+      - /url: /games
+  - region "Build a world or universe":
+    - heading "Build a world or universe" [level=2]
+    - paragraph: Start with a Mythos, as big or small as you like. Set Sagas in it, and fill each Saga with adventures.
+    - link "New Mythos":
+      - /url: /mythos/new
+    - link "Just write one adventure":
+      - /url: /adventures/new
+    - link "Draw a map":
+      - /url: /maps/new
+  - region "Try the dice":
+    - heading "Try the dice" [level=2]
+    - paragraph: Roll a Test and see what happens.
+    - link "Test roller":
+      - /url: /roller
+  - status: Saved
+  - text: Import character backup (JSON)
+  - button "Import character backup (JSON)"

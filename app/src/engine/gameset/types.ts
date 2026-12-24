@@ -136,17 +136,22 @@ export type LogEntry =
   /**
    * `by` is there when the rule has the GM roll it, not the Entity's player. `sides` is there when real dice were rolled, not
    * a pick out of so many things. `look` is the GameSet's name for dice that should stand out. `waves` is there when a die
-   * was rolled again: for each die, how many rolls came before it. `shared` is a GM's roll shown to the table.
+   * was rolled again: for each die, how many rolls came before it. `shared` is a GM's roll shown to the table. `open` lets
+   * everyone read what it was against (VTTER-333).
    */
   | {
     kind: 'roll'; entity: string; by?: 'gm'; check?: string; dice: number[]; add: number; total: number; against?: number; margin?: number
-    sides?: number; look?: string; waves?: number[]; shared?: true
+    sides?: number; look?: string; waves?: number[]; shared?: true; open?: true
   }
   | { kind: 'change'; entity: string; property: string; from: Value; to: Value }
   | { kind: 'condition'; entity: string; name: string; applied: boolean }
   | { kind: 'pick'; entity: string; outcome: string }
   /** Text a rule shows whoever runs the table, to apply by hand. */
-  | { kind: 'note'; entity: string; text: string }
+  /**
+   * With a `degree` it is how the Entity's last check came out (VTTER-333): the GameSet's id for it, by how much, and the number
+   * to meet when that isn't the check's own. `{@id}` in the text names an Entity. `open` is as on a roll.
+   */
+  | { kind: 'note'; entity: string; text: string; degree?: string; margin?: number; against?: number; open?: true }
   | { kind: 'action'; entity: string; action: string; row?: string; target?: string; die?: number }
   | { kind: 'move'; entity: string; from: number; to: number; facing: number }
   | { kind: 'removed'; entity: string }

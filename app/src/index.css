@@ -628,7 +628,14 @@ textarea.cs-in { resize: vertical; }
 .roll-card-total { font-size: 1.15rem; }
 .roll-card .natural { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
 .roll-card .chip-tag { justify-self: start; }
-.roll-card-result { padding-left: 8px; border-left: 3px solid var(--border); }
+.roll-card-result { display: grid; gap: 2px; padding-left: 8px; border-left: 3px solid var(--border); }
+.roll-card-result p, .roll-card-body p { margin: 0; }
+.roll-card-body { display: grid; gap: 6px; min-width: 0; }
+.roll-card-word { font-size: 1.3rem; font-weight: 700; line-height: 1.2; }
+.roll-card-dice { font-size: .85rem; color: var(--muted); }
+.tone-triumph .roll-card-word, .tone-strong .roll-card-word, .tone-success .roll-card-word { color: var(--good); }
+.tone-cost .roll-card-word { color: var(--warn); }
+.tone-failure .roll-card-word, .tone-fumble .roll-card-word { color: var(--bad); }
 .chat-msg.hidden-msg .chat-text { color: var(--muted); font-style: italic; }
 .chat-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; }
 .chat-form textarea { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; min-height: 44px; width: 100%; resize: vertical; }
@@ -1216,7 +1223,7 @@ main.table .account { flex-wrap: nowrap; }
 .check-hinder { display: grid; gap: 6px; justify-items: start; }
 .check-hinder .field { width: 100%; }
 .check-result { display: grid; gap: 4px; padding: 6px 10px; border-left: 3px solid var(--border); }
-.check-result.tone-triumph, .check-result.tone-strong, .roll-card-result.tone-triumph, .roll-card-result.tone-strong { border-color: var(--good); }
+.check-result.tone-triumph, .check-result.tone-strong, .roll-card-result.tone-triumph, .roll-card-result.tone-strong, .roll-card-result.tone-success { border-color: var(--good); }
 .check-result.tone-cost, .roll-card-result.tone-cost { border-color: var(--warn); }
 .check-result.tone-failure, .check-result.tone-fumble, .roll-card-result.tone-failure, .roll-card-result.tone-fumble { border-color: var(--bad); }
 .stage-pick ~ .stage-roll { top: 60px; }

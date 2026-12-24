@@ -3,10 +3,9 @@
 import shipped from '../../../data/gamesets/shipped.json'
 import { tokensDefinition, type TokensDef } from '../../../api/src/tokens.ts'
 import { isObject } from '../../../api/src/sheet-definition.ts'
+import { TONES, type Tone } from './tones.ts'
 
-/** How a result is coloured. The styles ship with the app (index.css); a GameSet picks one for each degree. */
-export const TONES = ['triumph', 'strong', 'success', 'cost', 'failure', 'fumble'] as const
-export type Tone = (typeof TONES)[number]
+export { TONES, type Tone }
 
 export interface InputDef { id: string; label: string; min: number; max: number; start: number }
 export interface Target { name: string; dc: number }

@@ -456,8 +456,17 @@ export class Run {
       }
       case 'note': {
         // `{formula}` in the text shows its value (rule-format.md, "note").
-        const text = String(step.text).replace(NOTE_HOLE, (_, hole: string) => String(this.valueOf(hole, ctx)))
-        for (const e of this.targets(step, ctx)) this.log({ kind: 'note', entity: e.id, text })
+        // One that is an Entity is kept as `{@id}`, for whoever reads the log to name.
+        const named: Record<string, Entity | undefined> = { self: ctx.self, target: ctx.target, actor: ctx.actor }
+        const text = String(step.text ?? '').replace(NOTE_HOLE, (_, hole: string) =>
+          (named[hole] && !ctx.locals.has(hole) ? `{@${named[hole].id}}` : String(this.valueOf(hole, ctx))))
+        // With a `degree`, it says how the roll came out (VTTER-333).
+        const result = step.degree === undefined ? {} : {
+          degree: String(this.valueOf(step.degree, ctx)),
+          ...(step.margin === undefined ? {} : { margin: this.number(step.margin, ctx) }),
+          ...(step.against === undefined ? {} : { against: this.number(step.against, ctx) }),
+        }
+        for (const e of this.targets(step, ctx)) this.log({ kind: 'note', entity: e.id, text, ...result })
         return
       }
       case 'ask': {

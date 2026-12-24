@@ -1,0 +1,106 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+  - heading "With the number to meet (Emberreach)" [level=1]
+  - link "Game settings":
+    - /url: /games/00000000-0000-4000-8000-000000000028/settings
+  - button
+  - region "Stage":
+    - figure "The first map":
+      - img "Hex map, 30 by 30"
+      - group "Zoom":
+        - button "Zoom in": +
+        - button "Zoom out": −
+        - button "Fit"
+      - group: Tokens (1)
+      - text: The first map
+    - group "The Game Master asks":
+      - paragraph: Roll Notice (Wits + Notice) DC 12
+      - text: Before you roll
+      - combobox "Before you roll":
+        - option "Just roll" [selected]
+        - 'option "Bet white. Attack: the damage dice explode. Other Test: add a Plunder."'
+        - 'option "Bet blue. Spend it: a miss becomes a hit, or a failure a Success at a cost."'
+        - option "Flare 1. Add a Plunder to any Test (declare before rolling)"
+      - button "Roll"
+  - group "Panels":
+    - button "Sheet"
+    - button "Chat" [expanded]
+    - button "Dice"
+    - button "Table"
+  - group "Chat":
+    - button "Close panel": ×
+    - region "Table log":
+      - heading "Table log" [level=2]
+      - log:
+        - list:
+          - listitem:
+            - paragraph: The adventure started
+            - time: Jan 15, 6:00 PM
+          - listitem:
+            - paragraph: "Session 1 started. The GM draws: 1 red. Bram Ashguard drew 2 white, 1 blue"
+            - time: Jan 15, 6:00 PM
+          - listitem:
+            - paragraph: Failure
+            - paragraph: It doesn't work, and the situation changes.
+            - paragraph: Bram Ashguard Notice (Wits + Notice)
+            - paragraph: Total 12 against DC 40
+            - paragraph:
+              - 'img "d20: 10"'
+              - text: + 1 Wits + 1 Notice
+            - time: Jan 15, 6:00 PM
+          - listitem:
+            - paragraph: Triumph!
+            - paragraph: Strong success plus something extra. +1 Heat.
+            - paragraph: Bram Ashguard Notice (Wits + Notice)
+            - paragraph: Total 22 against DC 12
+            - paragraph:
+              - 'img "d20: 20, natural"'
+              - text: + 1 Wits + 1 Notice
+            - time: Jan 15, 6:00 PM
+          - listitem:
+            - paragraph: Fumble
+            - paragraph: Failure plus a Complication.
+            - paragraph: Bram Ashguard Notice (Wits + Notice)
+            - paragraph: Total 3 against DC 12
+            - paragraph:
+              - 'img "d20: 1, natural"'
+              - text: + 1 Wits + 1 Notice
+            - time: Jan 15, 6:00 PM
+          - listitem:
+            - paragraph: Strong success
+            - paragraph: You succeed and Stoke 1 Heat.
+            - paragraph: Bram Ashguard Notice (Wits + Notice)
+            - paragraph: Total 12 against DC 7
+            - paragraph:
+              - 'img "d20: 10"'
+              - text: + 1 Wits + 1 Notice
+            - time: Jan 15, 6:00 PM
+          - listitem:
+            - paragraph: Success
+            - paragraph: You do it.
+            - paragraph: Bram Ashguard Notice (Wits + Notice)
+            - paragraph: Total 12 against DC 12
+            - paragraph:
+              - 'img "d20: 10"'
+              - text: + 1 Wits + 1 Notice
+            - time: Jan 15, 6:00 PM
+          - listitem:
+            - paragraph: Success at a cost
+            - paragraph: You succeed, but the GM adds a Complication (or gains a white Dread chip).
+            - paragraph: Bram Ashguard Notice (Wits + Notice)
+            - paragraph: Total 12 against DC 15
+            - paragraph:
+              - 'img "d20: 10"'
+              - text: + 1 Wits + 1 Notice
+            - time: Jan 15, 6:00 PM
+          - listitem:
+            - paragraph: Bram Ashguard Notice (Wits + Notice)
+            - paragraph: Total 12
+            - paragraph:
+              - 'img "d20: 10"'
+              - text: + 1 Wits + 1 Notice
+            - time: Jan 15, 6:00 PM
+      - textbox "Message to the table":
+        - /placeholder: Message the table
+      - button "Send" [disabled]

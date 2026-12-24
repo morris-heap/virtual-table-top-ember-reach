@@ -9,7 +9,8 @@
    ([ADR 0020](../adr/0020-fights-on-the-live-table.md)), so nothing is trusted to a page.
 3. **Who sees dice.** Everyone sees a player's roll. A foe's roll, or one the rules have the GM make, goes to the GM alone. The
    GM can **show the table** those dice, which then land on every screen with their total. A target number or a margin is never
-   sent, shown or not.
+   sent, shown or not. *Amended 2026-12-24 ([roll results](2026-12-24-roll-results.md)):* the target is sent when the Game's setting
+   was on as it was rolled.
 4. **A die that is rolled again** lands first, then the next one is thrown.
 5. **Dice that stand out**, such as Emberreach's Plunder (green) and Peril (red), are named and coloured by the GameSet:
    `look` on a roll step, and `labels.dice` in `combat.json`.

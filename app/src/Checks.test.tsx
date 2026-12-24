@@ -54,6 +54,14 @@ describe('a player asked to roll', () => {
     }))
   })
 
+  it('is told the number to meet only when the API sent it (VTTER-333)', () => {
+    ask(view({ prompts: [prompt()] }))
+    expect(screen.getByRole('group', { name: 'The Game Master asks' })).not.toHaveTextContent(roller.check.targetLabel)
+    cleanup()
+    ask(view({ prompts: [prompt({ target: 16 })] }))
+    expect(screen.getByRole('group', { name: 'The Game Master asks' })).toHaveTextContent(`(${attribute} + ${skill}) ${roller.check.targetLabel} 16`)
+  })
+
   it('may bet a token they hold, and pick the skill when it is left to them', () => {
     const p = ask(view({ prompts: [prompt({ skill: null })] }, { [extra]: 1 }))
     fireEvent.change(screen.getByLabelText('Which skill fits?'), { target: { value: skill } })
@@ -108,6 +116,18 @@ describe('the GM', () => {
     expect(change).toHaveBeenCalledWith({ check: { do: 'call', call: { label: 'Spot the plank', attribute, skill, kind: 'group', dc: rules.checks.difficulties[1].dc, ups: 0, downs: 0, characterIds: ['c1'] } } })
     fireEvent.click(screen.getByLabelText('Ash'))
     expect(screen.getByRole('button', { name: 'Call for Spot the plank' })).toBeDisabled()
+  })
+
+  it('makes one check secret, and the next one not (VTTER-333)', async () => {
+    const { change } = await show([called({ secret: true })])
+    expect(screen.getByRole('list', { name: 'Called' })).toHaveTextContent('Secret')
+    const tick = screen.getByRole('checkbox', { name: /^Secret/ })
+    fireEvent.click(tick)
+    fireEvent.click(screen.getByRole('button', { name: 'Call for Spot the plank' }))
+    expect(change).toHaveBeenLastCalledWith({ check: { do: 'call', call: expect.objectContaining({ secret: true }) } })
+    expect(tick).not.toBeChecked()
+    fireEvent.click(screen.getByRole('button', { name: 'Call for it' }))
+    expect(change).toHaveBeenLastCalledWith({ check: { do: 'call', call: expect.not.objectContaining({ secret: true }) } })
   })
 
   it('calls for any other, at a number of their own or against someone', async () => {
