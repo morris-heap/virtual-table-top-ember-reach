@@ -7,7 +7,7 @@ import { sagaSummary, type OwnAdventure, type SagaDraft, type SagaOrder, type Sa
 import { ADVENTURE_PREFIX, ADVENTURE_SUMMARY_FIELDS, batchGetConsistent, guard, setExpression } from './store.ts'
 
 const SAGA_PREFIX = 'saga#'
-const SUMMARY_FIELDS = ['id', 'title', 'summary', 'gameSet', 'visibility', 'adventures', 'updatedAt'] as const
+const SUMMARY_FIELDS = ['id', 'title', 'summary', 'gameSet', 'visibility', 'adventures', 'mythosId', 'updatedAt'] as const
 /** What a Saga reads of each of its author's adventures: the summary, which has its GameSet. DynamoDB refuses a field named twice. */
 const OWN_FIELDS = ADVENTURE_SUMMARY_FIELDS
 
@@ -43,9 +43,12 @@ export class DynamoSagaStore implements SagaStore {
     return items.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
   }
 
-  /** Every Saga of this author with its adventure references, for what comes next in a Game (VTTER-230). */
+  /** Every Saga of this author with its adventure references, for what comes next in a Game (VTTER-230) and the Mythos page (VTTER-341). */
   async orders(ownerId: string): Promise<SagaOrder[]> {
-    return (await this.read(ownerId)).map(r => ({ title: r.title, gameSet: r.gameSet, adventures: r.adventures ?? [] }))
+    return (await this.read(ownerId)).map(r => ({
+      id: r.id.slice(SAGA_PREFIX.length), title: r.title, gameSet: r.gameSet, visibility: r.visibility,
+      adventures: r.adventures ?? [], mythosId: r.mythosId ?? null,
+    }))
   }
 
   async get(ownerId: string, id: string): Promise<SagaRecord | null> {

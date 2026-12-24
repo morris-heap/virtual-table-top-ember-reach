@@ -8,6 +8,7 @@ import type { MythosDraft, MythosRecord, MythosRef } from '../src/mythos.ts'
 import type { ProfilePatch, ProfileRecord } from '../src/profile.ts'
 import type { OwnAdventure, SagaDraft, SagaRecord } from '../src/saga.ts'
 import { MemoryPortraits } from './portraits-helper.ts'
+import { listBuiltIns } from '../src/built-in.ts'
 import { findInMemory, searchAllowance } from './profile-search-helper.ts'
 
 const ORIGIN = 'https://emberreach.morris-heap.com'
@@ -60,8 +61,16 @@ class MemoryFriends implements FriendStore {
   async areFriends(a: string, b: string) {
     return this.sides.get(`${a}/${b}`) === 'accepted' && this.sides.get(`${b}/${a}`) === 'accepted'
   }
-  async mutualWith() { return [] }
-  async identities() { return {} as Record<string, FriendIdentity> }
+  constructor(private profiles: MemoryProfiles) {}
+  async mutualWith(me: string, ids: string[]) { return ids.filter(id => this.sides.get(`${id}/${me}`) === 'accepted') }
+  async identities(ids: string[]) {
+    const out: Record<string, FriendIdentity> = {}
+    for (const id of ids) {
+      const { playerId, displayName } = await this.profiles.getOrCreate(id)
+      out[id] = { playerId, displayName }
+    }
+    return out
+  }
 }
 
 /** Mythoi as DynamoDB holds them: whole records, `gmNotes` included, keyed (owner, id). Counts the ref reads. */
@@ -109,7 +118,11 @@ class MemorySagas implements SagaStore {
     return r
   }
   async delete(owner: string, id: string) { return this.rows.delete(`${owner}/${id}`) }
-  async adventureSummaries() { return new Map<string, OwnAdventure>() }
+  /** `${owner}/${id}` */
+  adventures = new Map<string, OwnAdventure>()
+  async adventureSummaries(owner: string, ids: string[]) {
+    return new Map(ids.flatMap(id => { const a = this.adventures.get(`${owner}/${id}`); return a ? [[id, a] as const] : [] }))
+  }
 }
 
 const verifyToken = async (token: string) => (token.startsWith('token-') ? token.slice('token-'.length) : null)
@@ -118,9 +131,11 @@ type Reply = Omit<Response, 'json'> & { json(): Promise<any>; text(): Promise<st
 
 function world({ withMythos = true } = {}) {
   const profiles = new MemoryProfiles()
-  const friends = new MemoryFriends()
+  const friends = new MemoryFriends(profiles)
   const mythos = new MemoryMythos()
   const sagas = new MemorySagas()
+  /** The author's maps, newest first: `list` alone is read here. */
+  const maps: Record<string, { id: string; mythosId: string | null }[]> = {}
   const call = async (method: string, path: string, opts: { as?: string; body?: unknown } = {}) => {
     const headers: Record<string, string> = { Origin: ORIGIN }
     if (opts.as) headers.Authorization = `Bearer token-${opts.as}`
@@ -128,7 +143,7 @@ function world({ withMythos = true } = {}) {
     const res = await handle(
       new Request(`https://api.test${path}`, { method, headers, body: opts.body === undefined ? undefined : JSON.stringify(opts.body) }),
       {
-        store: {} as never, games: {} as never, profiles, adventures: {} as never, friends, chat: {} as never, maps: {} as never,
+        store: {} as never, games: {} as never, profiles, adventures: {} as never, friends, chat: {} as never, maps: { list: async (o: string) => maps[o] ?? [] } as never,
         presence: {} as never, sagas, ...(withMythos ? { mythos } : {}), portraits: new MemoryPortraits(), allowedOrigins: [ORIGIN], verifyToken,
       },
     )
@@ -143,7 +158,7 @@ function world({ withMythos = true } = {}) {
     friends.sides.set(`${a}/${b}`, 'accepted')
     friends.sides.set(`${b}/${a}`, 'accepted')
   }
-  return { mythos, sagas, friends, call, idOf, befriend }
+  return { mythos, sagas, maps, friends, call, idOf, befriend }
 }
 
 const entry = (id: string, extra: Record<string, unknown> = {}) => ({ id, type: 'region', name: `Name ${id}`, text: `About ${id}`, gmNotes: '', ...extra })
@@ -375,5 +390,76 @@ describe("a Saga's Mythos", () => {
 
     await w.call('DELETE', `/mythos/${WORLD}`, { as: ANA })
     expect((await (await w.call('GET', `/friends/${ana}/sagas/${SAGA}`, { as: BEN })).json()).mythosId).toBeNull()
+  })
+})
+
+describe('the Mythos page (VTTER-341)', () => {
+  const A1 = '55555555-5555-4555-8555-555555555551'
+  const A2 = '55555555-5555-4555-8555-555555555552'
+  const GONE = '55555555-5555-4555-8555-555555555553'
+  const BUILT_IN = listBuiltIns()[0]
+  const adventure = (id: string, visibility: string, levelMin: number, levelMax: number): OwnAdventure =>
+    ({ id, title: `Adventure ${id}`, summary: '', levelMin, levelMax, visibility, updatedAt: 'u' }) as OwnAdventure
+  const own = (id: string) => ({ source: 'own' as const, id })
+  const saga = (id: string, title: string, visibility: string, mythosId: string | null, adventures: SagaRecord['adventures']): SagaRecord =>
+    ({ id, ownerId: ANA, title, summary: 'A summary', gameSet: 'emberreach', visibility, adventures, mythosId, createdAt: 'c', updatedAt: 'u' })
+
+  /** Ana has a shared Mythos with a shared Saga and a private one, and a private Mythos. */
+  async function shelves() {
+    const w = world()
+    await w.call('PUT', `/mythos/${WORLD}`, { as: ANA, body: body([entry('ashfall', { gmNotes: SECRET })], { visibility: 'friends' }) })
+    await w.call('PUT', `/mythos/${WORLD_2}`, { as: ANA, body: body([], { title: 'The hidden one' }) })
+    w.sagas.adventures.set(`${ANA}/${A1}`, adventure(A1, 'friends', 1, 2)).set(`${ANA}/${A2}`, adventure(A2, 'private', 3, 4))
+    w.sagas.rows.set(`${ANA}/${SAGA}`, saga(SAGA, 'Shared Saga', 'friends', WORLD, [own(A1), own(A2), own(GONE), { source: 'builtin', id: BUILT_IN.id }]))
+    w.sagas.rows.set(`${ANA}/${SAGA_2}`, saga(SAGA_2, 'Private Saga', 'private', WORLD, [own(A2)]))
+    w.sagas.rows.set(`${ANA}/${NOWHERE}`, saga(NOWHERE, 'Placeless', 'friends', null, [own(A1)]))
+    w.maps[ANA] = [{ id: 'map-new', mythosId: WORLD }, { id: 'map-old', mythosId: WORLD }, { id: 'map-none', mythosId: null }]
+    return w
+  }
+  const builtInLevels = { levelMin: BUILT_IN.levelMin, levelMax: BUILT_IN.levelMax }
+
+  it('gives the author every Mythos once, with its Sagas, counts and newest map', async () => {
+    const w = await shelves()
+    const { mythos } = await (await w.call('GET', '/mythos?shelf=1', { as: ANA })).json()
+    expect(mythos).toHaveLength(2)
+    expect(mythos[0]).toEqual({
+      id: WORLD, title: 'The Shattered Isles', summary: 'Islands adrift', gameSet: 'emberreach', visibility: 'friends', entryCount: 1, updatedAt: 'u',
+      // An adventure in both Sagas counts once, and a deleted one not at all.
+      adventureCount: 3, mapCount: 2, mapId: 'map-new',
+      sagas: [
+        { id: SAGA_2, title: 'Private Saga', levels: [{ levelMin: 3, levelMax: 4 }] },
+        { id: SAGA, title: 'Shared Saga', levels: [{ levelMin: 1, levelMax: 2 }, { levelMin: 3, levelMax: 4 }, builtInLevels] },
+      ],
+    })
+    expect(mythos[1]).toMatchObject({ id: WORLD_2, sagas: [], adventureCount: 0, mapCount: 0, mapId: null })
+  })
+
+  it('leaves the plain list as it was', async () => {
+    const w = await shelves()
+    const { mythos } = await (await w.call('GET', '/mythos', { as: ANA })).json()
+    expect(mythos[0]).not.toHaveProperty('sagas')
+  })
+
+  it('sends a friend only what was shared, and no sign of the rest', async () => {
+    const w = await shelves()
+    w.befriend(ANA, BEN)
+    const res = await w.call('GET', '/mythos/friends', { as: BEN })
+    const text = await res.clone().text()
+    for (const hidden of [SECRET, 'The hidden one', 'Private Saga', 'Placeless', SAGA_2, WORLD_2, A2, GONE, 'map']) expect(text).not.toContain(hidden)
+    expect((await res.json()).mythos).toEqual([{
+      id: WORLD, title: 'The Shattered Isles', summary: 'Islands adrift', gameSet: 'emberreach', visibility: 'friends', entryCount: 1, updatedAt: 'u',
+      adventureCount: 2, sagas: [{ id: SAGA, title: 'Shared Saga', levels: [{ levelMin: 1, levelMax: 2 }, builtInLevels] }],
+      by: { playerId: await w.idOf(ANA), displayName: 'ana' },
+    }])
+  })
+
+  it('sends nothing to a stranger, or across a friendship only one side holds', async () => {
+    const w = await shelves()
+    w.friends.sides.set(`${BEN}/${ANA}`, 'accepted')
+    w.friends.sides.set(`${CAL}/${ANA}`, 'outgoing')
+    w.friends.sides.set(`${ANA}/${CAL}`, 'incoming')
+    for (const as of [BEN, CAL]) expect(await (await w.call('GET', '/mythos/friends', { as })).json()).toEqual({ mythos: [] })
+    expect((await w.call('GET', '/mythos/friends')).status).toBe(401)
+    expect((await w.call('PUT', '/mythos/friends', { as: BEN, body: body() })).status).toBe(405)
   })
 })

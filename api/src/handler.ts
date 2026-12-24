@@ -25,6 +25,7 @@ import { applyPieceChange, applyPiecesRequest, mapPieces, NotYours, pieceRulesOf
 import { addableTypes, type PieceMap } from '../../app/src/engine/pieces.ts'
 import { playStats } from '../../app/src/engine/playSheet.ts'
 import { findSheetRules } from '../../app/src/engine/sheetScreen.ts'
+import { adventureIds, friendShelf, ownShelf } from './mythos-shelf.ts'
 import { friendMythosView, mythosView, parseMythos, type MythosDraft, type MythosRecord, type MythosRef, type MythosSummary } from './mythos.ts'
 import { finished, isPlayStep, lockedReason, playOf, playView, stepProblem, type PlayStep } from './play.ts'
 import { MAPS_PER_USER, parseMap, playerViewOfMap, type MapDraft, type MapRecord, type MapSummary, type MapUse } from './map.ts'
@@ -131,7 +132,7 @@ export interface AdventureStore {
  */
 export interface SagaStore {
   list(ownerId: string): Promise<SagaSummary[]>
-  /** Every Saga of this author with its adventure references (VTTER-230). */
+  /** Every Saga of this author with its adventure references (VTTER-230) and its Mythos (VTTER-341). */
   orders(ownerId: string): Promise<SagaOrder[]>
   get(ownerId: string, id: string): Promise<SagaRecord | null>
   save(ownerId: string, id: string, draft: SagaDraft): Promise<SagaRecord>
@@ -2003,7 +2004,16 @@ async function mythosRoute(req: Request, parts: string[], owner: string, deps: D
   const mythos = mythosStore(deps)
   if (parts.length === 1) {
     if (req.method !== 'GET') throw new HttpError(405, 'Method not allowed')
-    return json({ mythos: await mythos.list(owner) }, 200, cors)
+    // What is set in each Mythos reads the Sagas and maps too, so only the page that shows it asks (VTTER-341).
+    if (new URL(req.url).searchParams.get('shelf') !== '1') return json({ mythos: await mythos.list(owner) }, 200, cors)
+    const [mine, sagas, maps] = await Promise.all([mythos.list(owner), deps.sagas?.orders(owner) ?? [], deps.maps.list(owner)])
+    const placed = sagas.filter(s => s.mythosId)
+    const own = await deps.sagas?.adventureSummaries(owner, adventureIds(placed)) ?? new Map()
+    return json({ mythos: ownShelf(mine, placed, own, maps) }, 200, cors)
+  }
+  if (parts[1] === 'friends') {
+    if (req.method !== 'GET') throw new HttpError(405, 'Method not allowed')
+    return json({ mythos: await friendsShelves(owner, deps) }, 200, cors)
   }
   const id = parts[1].toLowerCase()
   if (!UUID.test(id)) throw new HttpError(400, 'Mythos id must be a UUID')
@@ -2022,6 +2032,25 @@ async function mythosRoute(req: Request, parts: string[], owner: string, deps: D
     },
     remove: () => mythos.delete(owner, id),
   })
+}
+
+/**
+ * `GET /mythos/friends` (VTTER-341): every Mythos the caller's friends have shared, by title, in one request. A friend is one
+ * both sides accepted, as for reading a friend's adventures. A friend who shared no Mythos costs one query.
+ */
+async function friendsShelves(owner: string, deps: Deps) {
+  const accepted = (await deps.friends.list(owner)).filter(e => e.status === 'accepted').map(e => e.userId)
+  const mutual = accepted.length ? await deps.friends.mutualWith(owner, accepted) : []
+  if (mutual.length === 0) return []
+  const who = await deps.friends.identities(mutual)
+  const shelves = await Promise.all(mutual.filter(id => who[id]).map(async id => {
+    const shared = (await mythosStore(deps).list(id)).filter(m => m.visibility === 'friends')
+    if (shared.length === 0) return []
+    const sagas = (await deps.sagas?.orders(id) ?? []).filter(s => s.visibility === 'friends' && shared.some(m => m.id === s.mythosId))
+    const own = await deps.sagas?.adventureSummaries(id, adventureIds(sagas)) ?? new Map()
+    return friendShelf(shared, sagas, own, who[id])
+  }))
+  return shelves.flat().sort((a, b) => a.title.localeCompare(b.title))
 }
 
 /**

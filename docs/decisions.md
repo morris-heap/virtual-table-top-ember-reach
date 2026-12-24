@@ -87,6 +87,7 @@ Emberreach rules above apply to Emberreach only.
 
 | Date | Decision (ticket), linked to its entry | Locked rule in one line |
 |---|---|---|
+| 12-24 | [The Mythos tab lists each Mythos with its Sagas (VTTER-341)](decisions/2026-12-24-mythos-tab.md) | Links are still stored only on the Saga and the map. A friend sees only the Sagas and adventures that friend shared, and no sign of the rest. |
 | 12-24 | [Maps have their own tab, by Mythos (VTTER-340)](decisions/2026-12-24-maps-tab.md) | The menu is Home, Characters, Adventures, Maps, Friends, with the Rulebook after Maps once built. A map may name one of its author's Mythoi; players are never sent it. |
 | 12-23 | [The front page scrolls through a scene (VTTER-321)](decisions/2026-12-23-front-page-dive.md) | The GameSet picks the landing page's scene and words; without one it is the plain page. The words never wait for the scene, sound is off until asked for, and it has a size budget. |
 | 12-23 | [The eight provisional Sparks written in full (VTTER-187)](decisions/2026-12-23-sparks-in-full.md) | Each keeps its shipped Trick word for word. A Trick may be a Reaction, using your one Reaction. Proficiency adds to Spark Tests. The point budget is design-time only. Amended: going Down is Wound slots, not 0 Grit. |

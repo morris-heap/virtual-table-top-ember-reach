@@ -88,7 +88,7 @@ describe('MythosForm', () => {
     render(<MythosForm initial={initial} savedId={ID} canShare />)
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
     await waitFor(() => expect(remove).toHaveBeenCalledWith(ID))
-    expect(navigate).toHaveBeenCalledWith('/adventures', { replace: true })
+    expect(navigate).toHaveBeenCalledWith('/mythos', { replace: true })
   })
 
   it('offers sharing with friends only to a Game Master, and never public', () => {

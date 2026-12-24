@@ -7,7 +7,7 @@ import { ApiError, request } from './request.ts'
 import type { MapDoc, MapList, StageDoc } from '../engine/mapModel.ts'
 import type {
   Adventure, AdventureDraft, AdventureRef, AdventureSummary, TableStep, BuiltInAdventure, BuiltInSummary, ChatMessage, ChatPage, EndResult, FriendLists, Game, GameDraft, GameSummary, LiveChange, LiveView, LogEntry, LogPage,
-  FriendMythos, FriendSaga, Mythos, MythosDraft, MythosSummary, Person, Profile, PublicGamePage, Saga, SagaDraft, SagaSummary, TablePortraits, TableSheet,
+  FriendMythos, FriendMythosShelf, FriendSaga, Mythos, MythosDraft, MythosSummary, OwnMythosShelf, Person, Profile, PublicGamePage, Saga, SagaDraft, SagaSummary, TablePortraits, TableSheet,
 } from './types.ts'
 
 export { ApiError }
@@ -50,9 +50,13 @@ export const sagasApi = {
   remove: (id: string) => call<void>('DELETE', `/sagas/${id}`),
 }
 
-/** Mythos (VTTER-239): the worlds your Sagas take place in. Only your own come back with GM notes. */
+/** Mythos (VTTER-239): the worlds or universes your Sagas take place in. Only your own come back with GM notes. */
 export const mythosApi = {
   list: async () => (await call<{ mythos: MythosSummary[] }>('GET', '/mythos')).mythos,
+  /** Each with its Sagas and how much it holds, for the Mythos page (VTTER-341). */
+  shelf: async () => (await call<{ mythos: OwnMythosShelf[] }>('GET', '/mythos?shelf=1')).mythos,
+  /** Every Mythos your friends shared, with only the Sagas they shared too (VTTER-341). */
+  friendsShelf: async () => (await call<{ mythos: FriendMythosShelf[] }>('GET', '/mythos/friends')).mythos,
   get: (id: string) => call<Mythos>('GET', `/mythos/${id}`),
   save: (id: string, draft: MythosDraft) => call<Mythos>('PUT', `/mythos/${id}`, draft),
   remove: (id: string) => call<void>('DELETE', `/mythos/${id}`),

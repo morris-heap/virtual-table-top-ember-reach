@@ -49,11 +49,11 @@ export interface SagaSummary {
   updatedAt: string
 }
 
-/** A Saga as a Game reads it to find what comes next (VTTER-230). */
-export type SagaOrder = Pick<SagaRecord, 'title' | 'gameSet' | 'adventures'>
+/** A Saga with its adventure references: to find what comes next in a Game (VTTER-230), and for the Mythos page (VTTER-341). */
+export type SagaOrder = Pick<SagaRecord, 'id' | 'title' | 'gameSet' | 'visibility' | 'adventures' | 'mythosId'>
 
 /** The adventures after this one in each Saga that has it, in the author's order. */
-export const afterInSagas = (sagas: SagaOrder[], now: AdventureRef, gameSet: string) => sagas
+export const afterInSagas = (sagas: Pick<SagaOrder, 'title' | 'gameSet' | 'adventures'>[], now: AdventureRef, gameSet: string) => sagas
   .filter(s => s.gameSet === gameSet)
   .flatMap(s => {
     const at = s.adventures.findIndex(a => a.source === now.source && a.id === now.id)

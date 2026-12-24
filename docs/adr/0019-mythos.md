@@ -20,6 +20,10 @@ audiences: what players may read, and the secrets only its author should see.
 - **Routes:** `GET /mythos` (summaries with `entryCount`, newest first), `GET | PUT | DELETE /mythos/:uuid`, and
   read-only `GET /friends/:playerId/mythos` and `GET /friends/:playerId/mythos/:uuid`. All keyed by the caller's own
   `sub`. The `gameSet` never changes after the Mythos is made.
+- **What is set in a Mythos is worked out on read** (VTTER-341), never stored on it. `GET /mythos?shelf=1` adds each one's Sagas (id, title and
+  their adventures' levels), its adventure and map counts, and the id of its newest map. It costs three Queries and one `BatchGetItem`, so
+  only the Mythos tab asks. `GET /mythos/friends` gives every Mythos the caller's friends shared in one request: friends both sides accepted,
+  one Query for each, and more only for a friend who shared one. `friendShelf` drops private Mythoi, Sagas and adventures before it counts.
 - **GM notes are stripped by the API.** Only the author's own view (`mythosView`) carries `gmNotes`. A friend's view
   (`friendMythosView`) is built field by field without them, and the list carries no entries at all.
 - **A Saga names its Mythos:** `mythosId`, a UUID or `null`. A Saga stored before this has no attribute, and the store
@@ -35,8 +39,8 @@ audiences: what players may read, and the secrets only its author should see.
 - **Visibility** comes from `data/mythos.json` `liveVisibilities`: `private` and `friends`; `public` is refused. A
   friend's routes need both sides of the friendship accepted and answer the same 404 for every refusal.
 - **The app** keeps the logic in pure helpers (`app/src/engine/mythos.ts`): entry ids made once from the type, grouping
-  and filtering by type in `entryTypes` order, and the checks before saving. The Saga editor's World picker offers the
-  author's Mythoi in the Saga's GameSet, and says "World no longer available" for a deleted one.
+  and filtering by type in `entryTypes` order, and the checks before saving. The Saga editor's Mythos picker offers the
+  author's Mythoi in the Saga's GameSet, and says "Mythos no longer available" for a deleted one.
 - **No new IAM action:** `GetItem`, `BatchGetItem`, `Query`, `UpdateItem` and `DeleteItem` are already granted.
   `Deps.mythos` is optional in the handler, as `sagas` is; without it the Mythos routes answer 503 and a Saga's world
   reads as missing.

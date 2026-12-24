@@ -1,4 +1,4 @@
-// Writing a Mythos (VTTER-239): the world a Saga takes place in, as entries grouped by type. Each entry has text that
+// Writing a Mythos (VTTER-239): the world or universe Sagas take place in, as entries grouped by type. Each entry has text that
 // is safe for players and GM notes only the author ever receives: the API strips them for anyone else.
 import { useState, type FormEvent } from 'react'
 import { mythosApi, profileApi } from './api/client.ts'
@@ -92,7 +92,7 @@ export function MythosForm({ initial, savedId, canShare }: { initial: MythosDraf
     setStatus({ status: 'saving' })
     try {
       await mythosApi.remove(savedId)
-      navigate('/adventures', { replace: true })
+      navigate('/mythos', { replace: true })
     } catch (err) {
       setStatus({ status: 'error', message: (err as Error).message })
     }
@@ -128,7 +128,7 @@ export function MythosForm({ initial, savedId, canShare }: { initial: MythosDraf
 
       <section className="panel" aria-labelledby="mythos-entries-title">
         <div className="panel-head">
-          <h2 id="mythos-entries-title">The world</h2>
+          <h2 id="mythos-entries-title">What's in it</h2>
           <label className="field inline">
             <span>Show</span>
             <select value={filter ?? ''} onChange={e => setFilter(e.target.value || null)} aria-label="Show entries of type">
@@ -183,7 +183,7 @@ export function MythosForm({ initial, savedId, canShare }: { initial: MythosDraf
 
       <div className="form-actions">
         <button type="submit" className="account-btn primary" disabled={busy}>{busy ? 'Saving…' : 'Save Mythos'}</button>
-        <Link to="/adventures" className="account-btn">Back</Link>
+        <Link to="/mythos" className="account-btn">Back</Link>
         {savedId && <button type="button" className="account-btn danger" disabled={busy} onClick={() => void onDelete()}>Delete</button>}
         <span role="status" className="muted">{status.status === 'saved' && 'Saved'}</span>
       </div>
@@ -202,7 +202,7 @@ export default function MythosEditor({ auth, id }: { auth: Auth; id: string }) {
       <header>
         <p className="eyebrow">{isNew ? 'New Mythos' : 'Your Mythos'}</p>
         <h1>{isNew ? 'Start a Mythos' : 'Edit Mythos'}</h1>
-        <p className="sub">Write the world once, and set any number of Sagas in it.</p>
+        <p className="sub">Write your world or universe once, and set any number of Sagas in it.</p>
       </header>
       {mythos.state.status !== 'ready'
         ? <LoadState state={mythos.state} reload={mythos.reload} what="the Mythos" />

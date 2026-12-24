@@ -32,8 +32,8 @@ export default function FriendMythos({ auth, playerId, id }: { auth: Auth; playe
       {m.summary && <section className="panel" aria-label="Summary"><p>{m.summary}</p></section>}
 
       <section className="panel" aria-labelledby="friend-mythos-entries">
-        <h2 id="friend-mythos-entries">The world</h2>
-        {groups.length === 0 && <p className="muted">Nothing written about this world yet.</p>}
+        <h2 id="friend-mythos-entries">What's in it</h2>
+        {groups.length === 0 && <p className="muted">Nothing written yet.</p>}
         {groups.map(g => (
           <div key={g.type}>
             <h3 className="group-title">{g.label}</h3>

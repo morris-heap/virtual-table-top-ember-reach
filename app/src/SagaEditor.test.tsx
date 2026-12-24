@@ -12,14 +12,15 @@ vi.mock('./api/client.ts', () => ({
   builtInsApi: { list: () => Promise.resolve([]) },
   profileApi: { get: () => Promise.resolve({ gameMaster: true }) },
   sagasApi: { save: (...a: unknown[]) => save(...a), remove: vi.fn() },
-  mythosApi: { list: () => mythoi() },
+  friendsApi: { list: () => new Promise(() => {}) },
+  mythosApi: { list: () => mythoi(), get: async (id: string) => (await mythoi()).find(m => m.id === id) },
 }))
 const WORLD = '22222222-2222-4222-8222-222222222222'
 const mythos = (id: string, title: string, gameSet = 'emberreach') => ({ id, title, summary: '', gameSet, visibility: 'private', entryCount: 0, updatedAt: 'u' })
 const mythoi = vi.fn(() => Promise.resolve([mythos(WORLD, 'The Shattered Isles'), mythos('33333333-3333-4333-8333-333333333333', 'Mech World', 'fissionbreak')]))
-vi.mock('./nav.ts', () => ({ navigate: vi.fn() }))
+vi.mock('./nav.ts', () => ({ navigate: vi.fn(), useRoute: () => ({ name: 'saga', id: 'new' }) }))
 
-const { SagaForm } = await import('./SagaEditor.tsx')
+const { default: SagaEditor, SagaForm } = await import('./SagaEditor.tsx')
 const { emptySaga } = await import('./engine/saga.ts')
 
 afterEach(() => { cleanup(); save.mockReset() })
@@ -91,7 +92,7 @@ describe('SagaForm', () => {
 
   it('picks a world from your Mythoi in the same game, and clears it (VTTER-239)', async () => {
     render(<SagaForm initial={{ ...emptySaga(), title: 'T' }} savedId="11111111-1111-4111-8111-111111111111" canShare />)
-    const world = screen.getByLabelText('World') as HTMLSelectElement
+    const world = screen.getByLabelText('Mythos') as HTMLSelectElement
     await waitFor(() => expect(within(world).getByText('The Shattered Isles')).toBeInTheDocument())
     expect(within(world).queryByText('Mech World')).toBeNull()
 
@@ -110,11 +111,24 @@ describe('SagaForm', () => {
   it('says when its world is gone, and still saves (VTTER-239)', async () => {
     const gone = '44444444-4444-4444-8444-444444444444'
     render(<SagaForm initial={{ ...emptySaga(), title: 'T', mythosId: gone, mythos: { id: gone, missing: true } }} savedId="11111111-1111-4111-8111-111111111111" canShare />)
-    expect(await screen.findByText(/World no longer available\. Its Mythos was deleted/)).toBeInTheDocument()
+    expect(await screen.findByText(/This Mythos was deleted\. Pick/)).toBeInTheDocument()
     save.mockResolvedValue({ ...emptySaga(), title: 'T', id: 'x', adventureCount: 0, createdAt: 'c', updatedAt: 'u', mythosId: gone, mythos: { id: gone, missing: true } })
     fireEvent.click(screen.getByRole('button', { name: 'Save Saga' }))
     await waitFor(() => expect(save).toHaveBeenCalled())
     expect(save.mock.calls[0][1].mythosId).toBe(gone)
     expect(screen.queryByRole('alert')).toBeNull()
+  })
+})
+
+describe('a new Saga started in a Mythos (VTTER-341)', () => {
+  it("is in that Mythos and that one's game, and goes back to the Mythos tab", async () => {
+    save.mockResolvedValue({})
+    const mech = '33333333-3333-4333-8333-333333333333'
+    render(<SagaEditor auth={{ state: { status: 'signedIn', user: { name: 'Ana' } } } as never} id="new" mythosId={mech} />)
+    fireEvent.change(await screen.findByLabelText('Title'), { target: { value: 'Iron Rain' } })
+    expect(screen.getByRole('link', { name: 'Back' })).toHaveAttribute('href', '/mythos')
+    fireEvent.click(screen.getByRole('button', { name: 'Save Saga' }))
+    await waitFor(() => expect(save).toHaveBeenCalled())
+    expect(save.mock.calls[0][1]).toMatchObject({ title: 'Iron Rain', gameSet: 'fissionbreak', mythosId: mech })
   })
 })
