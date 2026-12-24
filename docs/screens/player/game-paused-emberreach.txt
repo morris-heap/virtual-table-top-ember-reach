@@ -13,7 +13,7 @@
       - /url: /friends
   - heading "Between sessions (Emberreach)" [level=1]
   - link "Game settings":
-    - /url: /games/00000000-0000-4000-8000-000000000013/settings
+    - /url: /games/00000000-0000-4000-8000-000000000017/settings
   - button "Robin Hart"
   - region "Adventure progress":
     - status: Paused until the Game Master resumes.
@@ -30,21 +30,13 @@
   - group "Sheet":
     - region "Bram Ashguard's sheet":
       - heading "Bram Ashguard" [level=2]
-      - button "Full sheet"
-      - text: +4 Might +1 Grace +1 Wits −1 Lore +2 Spirit 0 Presence +5 Dodge +2 Will 2 Speed
       - img "Bram Ashguard Grit 21 of 21": 21 / 21
       - img "Bram Ashguard Ember 4 of 4": 4 / 4
       - img "Bram Ashguard Wounds 0 of 4": 0 / 4
-      - group "Bram Ashguard Conditions": No conditions
-      - heading "Attacks" [level=3]
       - button "Roll Sword, To hit +6, Damage d8 + 4": Sword To hit +6 Damage d8 + 4
-      - heading "Also" [level=3]
-      - button "Bram Ashguard Down" [disabled]: Down
-      - button "Bram Ashguard Stable" [disabled]: Stable
-      - button "Bram Ashguard Oath spent" [disabled]: Oath spent
-      - img "Bram Ashguard Death roll failures 0": "0"
-      - img "Bram Ashguard Oathbreaks 0": "0"
-      - text: Supply die D8 Left play No
+      - text: +4 Might +1 Grace +1 Wits −1 Lore +2 Spirit 0 Presence +5 Dodge +2 Will 2 Speed
+      - group: › More Conditions, Oath, Supply
+      - button "Full sheet"
     - region "Your character":
       - heading "Your character" [level=2]
       - text: Bring a character to this Game
@@ -58,33 +50,27 @@
     - button "Dice"
     - button "Table" [expanded]
   - group "Table":
-    - paragraph: "GM style: Storyteller (characters dodge)"
-    - region "The table":
-      - heading "The table" [level=2]
-      - status: Catching up every few seconds
-      - text: White 1 Red 0 Blue 0 1 dread
-      - list "Characters":
+    - region "Table":
+      - heading "Table" [level=2]
+      - status: Catching up…
+      - list "At the table":
         - listitem "Bram Ashguard":
           - paragraph:
             - 'button "Bram Ashguard: open the sheet"': Bram Ashguard
             - text: you
           - paragraph: Grit 21 / 21 Ember 4 / 4 Wounds 0 / 4 Chips 3 / 6
-      - paragraph: "In the bag: 22 white, 15 red, 7 blue."
-      - paragraph: "Last change: Session 1 ended (by Morgan Vale)"
-    - region "Adventure":
-      - heading "Adventure" [level=2]
-      - paragraph: Session 1, paused
-      - paragraph: The first adventure Levels 1–10
-      - paragraph: What the players hear before they start.
-      - paragraph: Your Game Master tells the story and shows you things on the stage.
+        - listitem "Game Master":
+          - paragraph: Game Master
+          - paragraph: Dread 1
+      - group: › Adventure and settings Session 1
   - group "Your chips":
-    - text: Chips 3 / 6 · 5 Heat
-    - 'button "White: 2" [disabled]'
-    - 'button "Red: 0" [disabled]'
+    - text: Chips 3 / 6 · 6 Heat
+    - 'button "White: 1" [disabled]'
+    - 'button "Red: 1" [disabled]'
     - 'button "Blue: 1" [disabled]'
     - 'button "Mythic: 0" [disabled]'
   - group "Dread":
     - text: Dread
-    - 'button "White: 1" [disabled]'
-    - 'button "Red: 0" [disabled]'
+    - 'button "White: 0" [disabled]'
+    - 'button "Red: 1" [disabled]'
     - 'button "Blue: 0" [disabled]'

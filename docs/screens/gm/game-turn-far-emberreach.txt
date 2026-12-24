@@ -18,7 +18,7 @@
     - /url: /games/00000000-0000-4000-8000-000000000013/settings
   - button "Morgan Vale"
   - group "Turn":
-    - text: "Your move Round 1 · GM style: Storyteller (characters dodge)"
+    - text: Round 1
     - status: Bram Ashguard's turn
     - list "Turns left this round":
       - listitem:
@@ -36,30 +36,24 @@
         - button "Zoom in": +
         - button "Zoom out": −
         - button "Fit"
-      - group "Against Bloatmice 3":
-        - text: Against Bloatmice 3
-        - button "Attack · Far. This attack reaches Reach" [disabled]
-        - button "All in · Far. This attack reaches Reach" [disabled]
-        - button "Crew all in · Far. This attack reaches Reach" [disabled]
-        - button "Taunt"
-        - status: Tap a hex to move Bloatmice 3.
       - group:
         - text: Tokens (4)
         - paragraph: Tap a token, on the map or here, to measure from it, mark it or take it off.
         - list "Tokens":
           - listitem:
             - button "Bram Ashguard"
-            - text: Acting now Far
+            - text: Acting now
           - listitem:
             - button "Bloatmice 1"
-            - text: Far
+            - text: Reach
             - button "Hide Bloatmice 1": Hide
           - listitem:
             - button "Bloatmice 2"
-            - text: Extreme (Longshot's Steady Aim only)
+            - text: Reach
             - button "Hide Bloatmice 2": Hide
           - listitem:
             - button "Bloatmice 3" [pressed]
+            - text: Far
             - button "Hide Bloatmice 3": Hide
             - button "Take Bloatmice 3 off the map": Take off the map
         - checkbox "Counter active"
@@ -77,8 +71,6 @@
   - group "Sheet":
     - region "Bram Ashguard's sheet":
       - heading "Bram Ashguard" [level=2]
-      - button "Full sheet"
-      - text: +4 Might +1 Grace +1 Wits −1 Lore +2 Spirit 0 Presence +5 Dodge +2 Will 2 Speed
       - button "Lower Bram Ashguard Grit": −
       - img "Bram Ashguard Grit 21 of 21": 21 / 21
       - button "Raise Bram Ashguard Grit" [disabled]: +
@@ -88,49 +80,9 @@
       - button "Lower Bram Ashguard Wounds" [disabled]: −
       - img "Bram Ashguard Wounds 0 of 4": 0 / 4
       - button "Raise Bram Ashguard Wounds": +
-      - group "Bram Ashguard Conditions":
-        - text: No conditions
-        - button "Add to Bram Ashguard Conditions": Add
-      - heading "Attacks" [level=3]
-      - text: Sword To hit +6 Damage d8 + 4
-      - heading "Also" [level=3]
-      - button "Bram Ashguard Down": Down
-      - button "Bram Ashguard Stable": Stable
-      - button "Bram Ashguard Oath spent": Oath spent
-      - button "Lower Bram Ashguard Death roll failures" [disabled]: −
-      - img "Bram Ashguard Death roll failures 0": "0"
-      - button "Raise Bram Ashguard Death roll failures": +
-      - button "Lower Bram Ashguard Oathbreaks" [disabled]: −
-      - img "Bram Ashguard Oathbreaks 0": "0"
-      - button "Raise Bram Ashguard Oathbreaks": +
-      - text: Supply die
-      - combobox "Bram Ashguard Supply die":
-        - option "D8" [selected]
-        - option "D6"
-        - option "D4"
-        - option "Out"
-      - text: Left play
-      - combobox "Bram Ashguard Left play":
-        - option "No" [selected]
-        - option "Died"
-        - option "Lost to chaos"
-      - text: White
-      - button "Lower Bram Ashguard Chips white": −
-      - text: "1"
-      - button "Raise Bram Ashguard Chips white": +
-      - text: Red
-      - button "Lower Bram Ashguard Chips red": −
-      - text: "1"
-      - button "Raise Bram Ashguard Chips red": +
-      - text: Blue
-      - button "Lower Bram Ashguard Chips blue": −
-      - text: "1"
-      - button "Raise Bram Ashguard Chips blue": +
-      - text: Mythic
-      - button "Lower Bram Ashguard Chips mythic" [disabled]: −
-      - text: "0"
-      - button "Raise Bram Ashguard Chips mythic": +
-      - text: 3 of 6 chips · worth 6 Heat
+      - text: Sword To hit +6 Damage d8 + 4 +4 Might +1 Grace +1 Wits −1 Lore +2 Spirit 0 Presence +5 Dodge +2 Will 2 Speed
+      - group: › More Conditions, Oath, Supply
+      - button "Full sheet"
     - region "Your character":
       - heading "Your character" [level=2]
       - text: Bring a character to this Game
@@ -178,35 +130,19 @@
       - textbox "Message to the table":
         - /placeholder: Message the table
       - button "Send" [disabled]
-  - group "Your sleeve": Empty
-  - group "Your Dread":
-    - text: Dread
-    - 'button "White: 1"'
-    - 'button "Red: 0"'
-    - 'button "Blue: 0"'
-  - group "Your hand":
-    - combobox "Whose cards":
-      - option "Bloatmice 1, Bloatmice 2, Bloatmice 3" [selected]
-      - option "Bram Ashguard"
-    - list "Your cards":
-      - listitem:
-        - button "4 of Clubs"
-  - group "Your moves":
-    - button "End the turn"
-  - group "Bram Ashguard's actions":
-    - button "Attack"
-    - button "Trade action"
-    - button "Dash"
-    - button "Move"
-    - button "Disengage"
-    - button "Hide"
-    - button "Ready"
-    - button "Use item"
-    - button "Creative"
-    - button "All in"
-    - button "Crew all in"
-    - button "Taunt"
-  - group "Bram Ashguard's attacks":
-    - text: In hand
-    - button "Sword · d20 + 6 · d8 + 4" [pressed]
-  - group: Any time
+  - group "Bram Ashguard's turn":
+    - paragraph: Bram Ashguard's turn · tap a token or a hex
+    - group "Left this turn":
+      - 'button "Action: left. Skip it"': Action
+      - 'button "Fast action: left. Skip it"': Fast action
+      - 'button "Move: left. Skip it"': Move
+    - button "Options"
+    - button "Your hand": "Dread: 1 white Cards: 4♣"
+  - dialog "Bloatmice 3":
+    - heading "Bloatmice 3" [level=2]
+    - paragraph: 4 hexes away (Far)
+    - button "Close": ×
+    - button "Taunt Until the end of its next turn, the foe takes a Peril on every attack that isn't against you. Action, 1 Ember"
+    - 'button "Attack: Sword Far. This attack reaches Reach Action" [disabled]'
+    - button "All in Far. This attack reaches Reach Action" [disabled]
+    - button "Crew all in Far. This attack reaches Reach Action" [disabled]

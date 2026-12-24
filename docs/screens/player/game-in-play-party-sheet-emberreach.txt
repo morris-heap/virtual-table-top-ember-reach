@@ -16,7 +16,7 @@
     - /url: /games/00000000-0000-4000-8000-000000000009/settings
   - button "Robin Hart"
   - group "Turn":
-    - text: "Your move Round 1 · GM style: Storyteller (characters dodge)"
+    - text: Your move Round 1
     - list "Turns left this round":
       - listitem:
         - 'button "Bram Ashguard: next, 7 of Hearts"'
@@ -39,14 +39,6 @@
   - group "Sheet":
     - region "Bram Ashguard's sheet":
       - heading "Bram Ashguard" [level=2]
-      - button "Full sheet"
-      - button "Roll Might, +4": +4 Might
-      - button "Roll Grace, +1": +1 Grace
-      - button "Roll Wits, +1": +1 Wits
-      - button "Roll Lore, −1": −1 Lore
-      - button "Roll Spirit, +2": +2 Spirit
-      - button "Roll Presence, 0": 0 Presence
-      - text: +5 Dodge +2 Will 2 Speed
       - button "Lower Bram Ashguard Grit": −
       - img "Bram Ashguard Grit 21 of 21": 21 / 21
       - button "Raise Bram Ashguard Grit" [disabled]: +
@@ -56,32 +48,16 @@
       - button "Lower Bram Ashguard Wounds" [disabled]: −
       - img "Bram Ashguard Wounds 0 of 4": 0 / 4
       - button "Raise Bram Ashguard Wounds": +
-      - group "Bram Ashguard Conditions":
-        - text: No conditions
-        - button "Add to Bram Ashguard Conditions": Add
-      - heading "Attacks" [level=3]
       - text: Sword To hit +6 Damage d8 + 4
-      - heading "Also" [level=3]
-      - button "Bram Ashguard Down": Down
-      - button "Bram Ashguard Stable": Stable
-      - button "Bram Ashguard Oath spent": Oath spent
-      - button "Lower Bram Ashguard Death roll failures" [disabled]: −
-      - img "Bram Ashguard Death roll failures 0": "0"
-      - button "Raise Bram Ashguard Death roll failures": +
-      - button "Lower Bram Ashguard Oathbreaks" [disabled]: −
-      - img "Bram Ashguard Oathbreaks 0": "0"
-      - button "Raise Bram Ashguard Oathbreaks": +
-      - text: Supply die
-      - combobox "Bram Ashguard Supply die":
-        - option "D8" [selected]
-        - option "D6"
-        - option "D4"
-        - option "Out"
-      - text: Left play
-      - combobox "Bram Ashguard Left play":
-        - option "No" [selected]
-        - option "Died"
-        - option "Lost to chaos"
+      - button "Roll Might, +4": +4 Might
+      - button "Roll Grace, +1": +1 Grace
+      - button "Roll Wits, +1": +1 Wits
+      - button "Roll Lore, −1": −1 Lore
+      - button "Roll Spirit, +2": +2 Spirit
+      - button "Roll Presence, 0": 0 Presence
+      - text: +5 Dodge +2 Will 2 Speed
+      - group: › More Conditions, Oath, Supply
+      - button "Full sheet"
     - region "Your character":
       - heading "Your character" [level=2]
       - text: Bring a character to this Game
@@ -95,45 +71,24 @@
     - button "Dice"
     - button "Table" [expanded]
   - group "Table":
-    - paragraph: "GM style: Storyteller (characters dodge)"
-    - region "In this scene":
-      - heading "In this scene" [level=2]
-      - list:
-        - listitem: Maren
-    - region "The table":
-      - heading "The table" [level=2]
-      - status: Catching up every few seconds
-      - text: White 1 Red 1 Blue 0 2 dread
-      - list "Characters":
+    - region "Table":
+      - heading "Table" [level=2]
+      - status: Catching up…
+      - list "At the table":
         - listitem "Bram Ashguard":
           - paragraph:
             - 'button "Bram Ashguard: open the sheet"': Bram Ashguard
-            - text: you
-          - paragraph: Grit 21 / 21 Ember 4 / 4 Wounds 0 / 4 Chips 4 / 6
-      - paragraph: "In the bag: 21 white, 13 red, 8 blue."
-      - paragraph: "Last change: Who is in the scene changed (by Morgan Vale)"
-    - region "Fight":
-      - heading "Fight" [level=2]
-      - heading "Fighters" [level=3]
-      - list "Fighters":
-        - listitem "Bram Ashguard": Bram Ashguard Grit 21 / 21 Ember 4 / 4 Chips 4 Wounds — Dodge 5
-        - listitem "Bloatmice 1"
-        - listitem "Bloatmice 2"
-        - listitem "Grubbin 1"
-        - listitem "Grubbin 2"
-      - heading "What happened" [level=3]
-      - list "What happened":
-        - listitem: A hand draws 1
-        - listitem: A hand draws 1
-        - listitem: A hand draws 3
-        - listitem: "Bram Ashguard rolls 16: 17"
-        - listitem: Round 1
-    - region "Adventure":
-      - heading "Adventure" [level=2]
-      - paragraph: Session 1
-      - paragraph: The first adventure Levels 1–10
-      - paragraph: What the players hear before they start.
-      - paragraph: Your Game Master tells the story and shows you things on the stage.
+            - text: you · next
+          - paragraph: Grit 21 / 21 Ember 4 / 4 Wounds 0 / 4 Chips 4 / 6 Dodge 5
+        - listitem "Bloatmice 1, Bloatmice 2":
+          - paragraph: Bloatmice 1, Bloatmice 2 2 turns away
+        - listitem "Grubbin 1, Grubbin 2":
+          - paragraph: Grubbin 1, Grubbin 2 4 turns away
+        - listitem "Game Master":
+          - paragraph: Game Master
+          - paragraph: Dread 2
+      - group: › This scene Maren is here
+      - group: › Adventure and settings Session 1
   - group "Your sleeve":
     - button "Peek at the card up your sleeve"
   - group "Your chips":
@@ -153,7 +108,6 @@
         - button "7 of Hearts, ready to play"
       - listitem:
         - button "3 of Hearts"
-  - group "Your moves"
   - group "Bram Ashguard's attacks":
     - text: In hand
     - button "Sword · d20 + 6 · d8 + 4" [pressed]

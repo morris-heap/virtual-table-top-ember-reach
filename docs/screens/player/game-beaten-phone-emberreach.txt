@@ -3,10 +3,10 @@
     - /url: /
   - heading "One is out of the fight (Emberreach)" [level=1]
   - link "Game settings":
-    - /url: /games/00000000-0000-4000-8000-000000000013/settings
+    - /url: /games/00000000-0000-4000-8000-000000000015/settings
   - button
   - group "Turn":
-    - text: "Your move Round 1 · GM style: Storyteller (characters dodge)"
+    - text: Your move Round 1
     - list "Still to draw":
       - listitem:
         - 'button "Bram Ashguard: still to draw"'
@@ -26,4 +26,4 @@
     - button "Chat"
     - button "Dice"
     - button "Table"
-  - 'button "Chips: 3 Dread: 1 red Cards: none yet Your move"'
+  - 'button "Chips: 3 Dread: 1 white Cards: none yet Your move"'

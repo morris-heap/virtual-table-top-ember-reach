@@ -13,7 +13,7 @@
       - /url: /friends
   - heading "A rest between scenes (Emberreach)" [level=1]
   - link "Game settings":
-    - /url: /games/00000000-0000-4000-8000-000000000016/settings
+    - /url: /games/00000000-0000-4000-8000-000000000020/settings
   - button "Robin Hart"
   - region "Stage":
     - figure "The first map":
@@ -33,14 +33,6 @@
   - group "Sheet":
     - region "Bram Ashguard's sheet":
       - heading "Bram Ashguard" [level=2]
-      - button "Full sheet"
-      - button "Roll Might, +4": +4 Might
-      - button "Roll Grace, +1": +1 Grace
-      - button "Roll Wits, +1": +1 Wits
-      - button "Roll Lore, −1": −1 Lore
-      - button "Roll Spirit, +2": +2 Spirit
-      - button "Roll Presence, 0": 0 Presence
-      - text: +5 Dodge +2 Will 2 Speed
       - button "Lower Bram Ashguard Grit": −
       - img "Bram Ashguard Grit 21 of 21": 21 / 21
       - button "Raise Bram Ashguard Grit" [disabled]: +
@@ -50,32 +42,16 @@
       - button "Lower Bram Ashguard Wounds" [disabled]: −
       - img "Bram Ashguard Wounds 0 of 4": 0 / 4
       - button "Raise Bram Ashguard Wounds": +
-      - group "Bram Ashguard Conditions":
-        - text: No conditions
-        - button "Add to Bram Ashguard Conditions": Add
-      - heading "Attacks" [level=3]
       - button "Roll Sword, To hit +6, Damage d8 + 4": Sword To hit +6 Damage d8 + 4
-      - heading "Also" [level=3]
-      - button "Bram Ashguard Down": Down
-      - button "Bram Ashguard Stable": Stable
-      - button "Bram Ashguard Oath spent": Oath spent
-      - button "Lower Bram Ashguard Death roll failures" [disabled]: −
-      - img "Bram Ashguard Death roll failures 0": "0"
-      - button "Raise Bram Ashguard Death roll failures": +
-      - button "Lower Bram Ashguard Oathbreaks" [disabled]: −
-      - img "Bram Ashguard Oathbreaks 0": "0"
-      - button "Raise Bram Ashguard Oathbreaks": +
-      - text: Supply die
-      - combobox "Bram Ashguard Supply die":
-        - option "D8" [selected]
-        - option "D6"
-        - option "D4"
-        - option "Out"
-      - text: Left play
-      - combobox "Bram Ashguard Left play":
-        - option "No" [selected]
-        - option "Died"
-        - option "Lost to chaos"
+      - button "Roll Might, +4": +4 Might
+      - button "Roll Grace, +1": +1 Grace
+      - button "Roll Wits, +1": +1 Wits
+      - button "Roll Lore, −1": −1 Lore
+      - button "Roll Spirit, +2": +2 Spirit
+      - button "Roll Presence, 0": 0 Presence
+      - text: +5 Dodge +2 Will 2 Speed
+      - group: › More Conditions, Oath, Supply
+      - button "Full sheet"
     - region "Between fights":
       - heading "Between fights" [level=2]
       - paragraph: Bloatmice is with you and fights beside you.
@@ -104,7 +80,7 @@
             - paragraph: The adventure started
             - time: Jan 15, 6:00 PM
           - listitem:
-            - paragraph: "Session 1 started. The GM draws: 1 white. Bram Ashguard drew 3 white"
+            - paragraph: "Session 1 started. The GM draws: 1 red. Bram Ashguard drew 1 white, 2 blue"
             - time: Jan 15, 6:00 PM
           - listitem:
             - paragraph: Bloatmice joins Bram Ashguard
@@ -116,13 +92,13 @@
         - /placeholder: Message the table
       - button "Send" [disabled]
   - group "Your chips":
-    - text: Chips 6 / 6 · 9 Heat
-    - 'button "White: 4"'
+    - text: Chips 6 / 6 · 13 Heat
+    - 'button "White: 2"'
     - 'button "Red: 1"'
-    - 'button "Blue: 1"'
+    - 'button "Blue: 3"'
     - 'button "Mythic: 0"'
   - group "Dread":
     - text: Dread
-    - 'button "White: 1" [disabled]'
-    - 'button "Red: 0" [disabled]'
+    - 'button "White: 0" [disabled]'
+    - 'button "Red: 1" [disabled]'
     - 'button "Blue: 0" [disabled]'

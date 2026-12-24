@@ -1,0 +1,71 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+  - heading "Game in play (Emberreach)" [level=1]
+  - link "Game settings":
+    - /url: /games/00000000-0000-4000-8000-000000000009/settings
+  - button
+  - group "Turn":
+    - text: Your move Round 1
+    - list "Turns left this round":
+      - listitem:
+        - 'button "Bram Ashguard: next, 7 of Hearts"'
+      - listitem:
+        - 'button "Bloatmice 1, Bloatmice 2: 2 turns away, 6 of Diamonds"'
+      - listitem:
+        - 'button "Bram Ashguard: 3 turns away, 3 of Hearts"'
+      - listitem:
+        - 'button "Grubbin 1, Grubbin 2: 4 turns away, 3 of Clubs"'
+  - region "Stage":
+    - combobox "On the stage":
+      - option "Nothing"
+      - 'option "Map: Foes on every side"'
+      - 'option "Map: The first map" [selected]'
+    - figure "The first map":
+      - img "Hex map, 30 by 30"
+      - group "Zoom":
+        - button "Zoom in": +
+        - button "Zoom out": −
+        - button "Fit"
+      - group: Tokens (2)
+      - text: The first map
+    - button "Players' view"
+  - group "Panels":
+    - button "Sheet"
+    - button "Chat"
+    - button "Dice"
+    - button "Table" [expanded]
+    - button "GM"
+  - group "Table":
+    - button "Close panel": ×
+    - region "Table":
+      - heading "Table" [level=2]
+      - status: Catching up…
+      - button "Others" [pressed]
+      - list "At the table":
+        - listitem "Bram Ashguard":
+          - paragraph:
+            - 'button "Bram Ashguard: open the sheet"': Bram Ashguard
+            - text: Robin Hart · next
+          - paragraph: Grit 21 / 21 Ember 4 / 4 Wounds 0 / 4 Chips 4 / 6 Dodge 5
+          - text: "Hand: 7♥, 3♥ Sleeve: 1 face-down card White: 3 Red: 1"
+        - listitem "Bloatmice 1, Bloatmice 2":
+          - paragraph: Bloatmice 1, Bloatmice 2 2 turns away
+          - paragraph: Bloatmice 1 Grit 5 / 1 Defense 10 Phase 1
+          - paragraph: Bloatmice 2 Grit 5 / 1 Defense 10 Phase 1
+          - text: "Hand: 6♦"
+        - listitem "Grubbin 1, Grubbin 2":
+          - paragraph: Grubbin 1, Grubbin 2 4 turns away
+          - paragraph: Grubbin 1 Grit 9 / 9 Defense 12 Phase 1
+          - paragraph: Grubbin 2 Grit 9 / 9 Defense 12 Phase 1
+          - text: "Hand: 3♣"
+        - listitem "Game Master":
+          - paragraph: Game Master
+          - paragraph: Dread 2
+          - text: "White: 1 Red: 1"
+      - group:
+        - text: › Settings Session 1
+        - paragraph: "GM style: Storyteller (characters dodge)"
+        - paragraph: "GM style: Storyteller (characters dodge)"
+        - paragraph: "In the bag: 21 white, 13 red, 8 blue."
+        - paragraph: "Last change: Who is in the scene changed (by Morgan Vale)"
