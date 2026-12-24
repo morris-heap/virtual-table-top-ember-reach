@@ -12,6 +12,7 @@
     - link "Friends":
       - /url: /friends
   - button "Robin Hart"
+  - status: "After All done (Emberreach) (1/15/2026): Chips +3."
   - group "Sheet mode":
     - button "View" [pressed]
     - button "Edit"
@@ -128,14 +129,17 @@
     - heading "Attacks" [level=2]
     - table:
       - rowgroup:
-        - row "Weapon / Spell To hit Damage Properties Notes":
+        - row "Try it Weapon / Spell To hit Damage Properties Notes":
+          - columnheader "Try it"
           - columnheader "Weapon / Spell"
           - columnheader "To hit"
           - columnheader "Damage"
           - columnheader "Properties"
           - columnheader "Notes"
       - rowgroup:
-        - row "Sword +6 d8 + 4 Versatile, one-handed with your shield":
+        - row "Roll Sword Sword +6 d8 + 4 Versatile, one-handed with your shield":
+          - cell "Roll Sword":
+            - button "Roll Sword": Roll
           - cell "Sword"
           - cell "+6"
           - cell "d8 + 4"
@@ -147,6 +151,18 @@
       - listitem: "Signature: Bulwark. As a Reaction, when an ally within reach is attacked, you take the hit instead and roll your own dodge with a Plunder."
       - listitem: Taunt.Action · 1 Ember One foe must target you on its next turn or take a Peril on every attack.
       - listitem: Shield Wall. Allies adjacent to you get +1 Dodge.
+  - region "Spark":
+    - 'heading "Spark: Gnaw" [level=2]'
+    - text: "Stage: Kindled Spark Test: +5 Attribute: Might Type: Skinfire Tricks"
+    - list:
+      - listitem: Chew.Fast Chew through wood in seconds, and eat wood to heal a little. Eating a good armful recovers 1d6 Grit; use that once a scene.
+      - listitem: Grip.Fast Bite down and hold. You can hang from a beam, a rope or a ledge by your teeth with both hands free, and you can't be disarmed of anything you're biting.
+    - text: Cost
+    - list:
+      - listitem: "Teeth keep growing. Chewing buys you a day's peace; not chewing costs you. After each Technique you take a Peril on Presence Tests until you've gnawed something substantial. After an Ignited Feat the teeth grow faster than you can wear them down: the Peril lasts until you next rest."
+    - text: Counter
+    - list:
+      - listitem: Ironwood or chew-proofed materials. Some things bite back. Ironwood, salt-cured timber, cold iron and chew-proofed hulls can't be gnawed, and in a zone built of them your Tricks and Techniques don't work.
   - region "Spells":
     - heading "Spells" [level=2]
     - paragraph: No spells.

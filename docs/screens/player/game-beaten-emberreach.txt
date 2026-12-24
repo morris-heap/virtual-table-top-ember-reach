@@ -52,7 +52,7 @@
       - button "Roll Spirit, +2": +2 Spirit
       - button "Roll Presence, 0": 0 Presence
       - text: +5 Dodge +2 Will 2 Speed
-      - group: › More Conditions, Oath, Supply
+      - group: › More Conditions, Spark, Oath, Supply
       - button "Full sheet"
     - region "Your character":
       - heading "Your character" [level=2]
