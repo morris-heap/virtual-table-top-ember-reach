@@ -1,0 +1,53 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+    - text: Emberreach
+  - text: Browsing as a guest
+  - button "Sign in"
+  - paragraph:
+    - link "Library":
+      - /url: /library
+    - link "The GM guide":
+      - /url: /library/emberreach/gm-guide
+  - search:
+    - text: Search this book
+    - searchbox "Search this book"
+  - group: Contents
+  - article:
+    - paragraph: Chapter 1
+    - heading "The GM's job" [level=1]
+    - list:
+      - listitem:
+        - strong: Describe
+        - text: the world,
+        - strong: play
+        - text: the people and monsters in it, and
+        - strong: call for Tests
+        - text: only when failure would matter.
+      - listitem:
+        - strong: Pick your style for each Game
+        - text: (core rules
+        - link "6.5 Dodging, and the two GM styles":
+          - /url: /library/emberreach/rulebook/combat/dodging-and-the-two-gm-styles
+          - text: §6.5
+        - text: ). As a
+        - strong: Storyteller
+        - text: "you roll nothing: foes have fixed numbers, heroes roll against them, and a foe's hand Test is rolled by the app or any player. As a"
+        - strong: Dice-rolling GM
+        - text: you roll your foes' hands and attacks, d20 + (Attack DC − 10) vs a hero's Defense (12 + Dodge). The odds are the same. Either way, spend your attention on narration, on your foes' cards, and on your chips, your
+        - strong: Dread
+        - text: (core rules
+        - link "6.8 Dread (the GM's chips)":
+          - /url: /library/emberreach/rulebook/combat/dread
+          - text: §6.8
+        - text: ).
+      - listitem:
+        - strong: Complications, not dead ends.
+        - text: "When a hero succeeds at a cost or fails, change the situation: an alarm, a broken tool, a new threat, a hard choice."
+    - region "Complication ideas":
+      - heading "Complication ideas" [level=2]
+      - paragraph: Lose time · lose gear · make noise · split the party · reveal the wrong thing · make an enemy · hurt yourself (1d6) · give the GM a white Dread chip · a foe appears · the ground gives way
+    - navigation "Next and previous chapter":
+      - 'link "Next chapter: Foe stat blocks"':
+        - /url: /library/emberreach/gm-guide/foe-stat-blocks
+        - text: Foe stat blocks

@@ -169,7 +169,7 @@ test('Inside Out (GM guide v0.9): phase 2 at half Grit, a shown big attack on to
 
 test('the bestiary Pocketwarden matches the GM guide stat block (Grit, Defense, Attack DC, damage dice)', () => {
   const guide = readFileSync(new URL('../../../rules/gm-guide.md', import.meta.url), 'utf8');
-  const block = guide.slice(guide.indexOf('**The Pocketwarden** (Boss'));
+  const block = guide.slice(guide.indexOf('### The Pocketwarden (Boss'));
   const m = /Defense (\d+) · Grit (\d+) · Attack DC (\d+), (\d+)d(\d+) \+ (\d+) damage/.exec(block);
   assert.ok(m, 'no Pocketwarden stat line in rules/gm-guide.md');
   const [, defense, grit, attackDc, n, sides, bonus] = m.map(Number);

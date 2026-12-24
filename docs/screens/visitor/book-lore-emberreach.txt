@@ -1,0 +1,39 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+    - text: Emberreach
+  - text: Browsing as a guest
+  - button "Sign in"
+  - link "Library":
+    - /url: /library
+  - heading "The lore book" [level=1]
+  - paragraph: Lore & Mechanics Primer. There is more of the world to come.
+  - search:
+    - text: Search this book
+    - searchbox "Search this book"
+  - heading "All chapters" [level=2]
+  - list:
+    - listitem:
+      - link "The World at a Glance":
+        - /url: /library/emberreach/lore/the-world-at-a-glance
+    - listitem:
+      - link "The Emberreach The Flamekeepers":
+        - /url: /library/emberreach/lore/the-emberreach
+    - listitem:
+      - link "Embers and Ember-bearers":
+        - /url: /library/emberreach/lore/embers-and-ember-bearers
+    - listitem:
+      - link "Oaths Breaking an oath again":
+        - /url: /library/emberreach/lore/oaths
+    - listitem:
+      - link "Sparks Stages, Types":
+        - /url: /library/emberreach/lore/sparks
+    - listitem:
+      - link "The Flame Clashes":
+        - /url: /library/emberreach/lore/the-flame
+    - listitem:
+      - link "Ancestries and Callings Ancestries, Callings":
+        - /url: /library/emberreach/lore/ancestries-and-callings
+    - listitem:
+      - link "Geography Navigation":
+        - /url: /library/emberreach/lore/geography

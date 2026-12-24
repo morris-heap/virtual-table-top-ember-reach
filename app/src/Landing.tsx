@@ -11,7 +11,7 @@ import { aboutOf, sampleRoll, startingCap, type PillarIcon, type SampleDef } fro
 import { DEFAULT_GAME_SET } from './engine/gameSets.ts'
 import { rollerOf, type RollerDef } from './engine/roller.ts'
 import { PRODUCT_NAME, REPOSITORY } from './product.ts'
-import { RULEBOOKS } from './engine/rulebook.ts'
+import { SHELVES } from './engine/books.ts'
 
 export function Logo({ size = 32 }: { size?: number }) {
   // An ember inside a twenty-sided die silhouette.
@@ -237,7 +237,7 @@ function PlainPage({ auth, onGuest }: { auth: Auth; onGuest: () => void }) {
 
       <footer className="lp-footer">
         <span>{PRODUCT_NAME} (working title){rules}</span>
-        {RULEBOOKS.length > 0 && <Link to="/rules">Read the rulebook</Link>}
+        {SHELVES.length > 0 && <Link to="/library">Open the library</Link>}
         <Link to="/characters">Create or open local characters without signing in</Link>
         <a href={REPOSITORY}>GitHub</a>
       </footer>

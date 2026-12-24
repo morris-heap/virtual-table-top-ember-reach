@@ -5,10 +5,10 @@ it mirrors the path filters in `.github/workflows/`. Run each row that matches, 
 
 | Changed | Package | Run |
 |---|---|---|
-| `app/`, `data/`, `tools/importer/src/`, `rules/` | `app/` | `npm test`, `npm run lint`, `npm run build` |
+| `app/`, `data/`, `tools/importer/src/`, `rules/`, `docs/lore/` | `app/` | `npm test`, `npm run lint`, `npm run build` |
 | `api/`, `data/`, `tools/importer/src/`, `app/src/engine/` | `api/` | `npm test`, `npm run typecheck` |
 | `infra/` | `infra/` | `npm run typecheck`, `npm run synth`, and `npm run diff` if a stack changed (needs `aws login --profile ember-reach`) |
-| `tools/`, `data/`, `docs/object-model/`, `sheets/`, `rules/`, `api/src/`, `app/src/engine/` | `tools/importer/` | `npm test`, `npm run typecheck`, `npm run gameset -- check` |
+| `tools/`, `data/`, `docs/object-model/`, `sheets/`, `rules/`, `docs/lore/`, `api/src/`, `app/src/engine/` | `tools/importer/` | `npm test`, `npm run typecheck`, `npm run gameset -- check` |
 | `api/`, `app/`, `tools/`, `data/` | `tools/gameset-guard/` | `npm test`, `node check.mjs` |
 | `tools/combat-sim/`, `data/bestiary.json`, `playtest/v0.32/` | `tools/combat-sim/` | `npm test` |
 | `tools/screens/`, `app/src/router.ts` | `tools/screens/` | `npm test` |

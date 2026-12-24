@@ -50,8 +50,8 @@ export type Route =
   | { name: 'chat'; playerId: string }
   /** A slice: a GameSet's battle run from its tables, on one device (VTTER-133, `SLICE_GAMESETS`). */
   | { name: 'slice'; gameSet: string }
-  /** A GameSet's rulebook (VTTER-315), for anyone, signed in or not. With no `gameSet`, the first one there is. */
-  | { name: 'rules'; gameSet?: string; chapter?: string; section?: string }
+  /** The Library (VTTER-349), for anyone, signed in or not: every book, or one of a GameSet's, open at a chapter. */
+  | { name: 'library'; gameSet?: string; book?: string; chapter?: string; section?: string }
   | { name: 'notFound' }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
@@ -63,6 +63,8 @@ export function parseRoute(pathname: string): Route {
   const parts = pathname.split('/').filter(Boolean)
   // `/heroes` is the old address of `/characters` (VTTER-144), kept so saved links work.
   if (parts[0] === 'heroes') parts[0] = 'characters'
+  // `/rules/<GameSet>` is the old address of its rulebook (VTTER-315), and `/rules` of all of them.
+  if (parts[0] === 'rules') parts.splice(0, 2, 'library', ...(parts[1] ? [parts[1], 'rulebook'] : []))
   if (parts.length === 0) return { name: 'home' }
   const [first, second, third] = parts
   if (parts.length === 1 && first === 'profile') return { name: 'profile' }
@@ -75,8 +77,9 @@ export function parseRoute(pathname: string): Route {
   if (parts.length === 1 && first === 'games') return { name: 'games' }
   if (first === 'games' && parts.length === 2 && UUID.test(second)) return { name: 'game', id: second.toLowerCase() }
   if (first === 'games' && parts.length === 3 && UUID.test(second) && third === 'settings') return { name: 'gameSettings', id: second.toLowerCase() }
-  if (first === 'rules' && parts.length <= 4 && parts.slice(1).every(p => SLUG.test(p))) {
-    return { name: 'rules', ...(second && { gameSet: second }), ...(third && { chapter: third }), ...(parts[3] && { section: parts[3] }) }
+  if (first === 'library' && parts.length <= 5 && parts.slice(1).every(p => SLUG.test(p))) {
+    const [, gameSet, book, chapter, section] = parts
+    return { name: 'library', ...(gameSet && { gameSet }), ...(book && { book }), ...(chapter && { chapter }), ...(section && { section }) }
   }
   if (parts.length === 1 && first === 'friends') return { name: 'friends' }
   if (parts.length === 2 && first === 'slice' && SLICE_GAMESETS.includes(second!)) return { name: 'slice', gameSet: second! }
@@ -137,7 +140,7 @@ export function pathFor(route: Exclude<Route, { name: 'notFound' }>): string {
     case 'friendAdventure': return `/friends/${route.playerId}/adventures/${route.id}`
     case 'friendSaga': return `/friends/${route.playerId}/sagas/${route.id}`
     case 'friendMythos': return `/friends/${route.playerId}/mythos/${route.id}`
-    case 'rules': return ['/rules', route.gameSet, route.chapter, route.section].filter(Boolean).join('/')
+    case 'library': return ['/library', route.gameSet, route.book, route.chapter, route.section].filter(Boolean).join('/')
     case 'slice': return `/slice/${route.gameSet}`
   }
 }

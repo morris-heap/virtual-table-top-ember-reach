@@ -17,7 +17,7 @@ import type { SharedFile } from '../rules/records.ts'
 import { turnsDefinition } from './cards.ts'
 import { publishVersion } from './publish.ts'
 import { checkDefinition, VERSION, type GameSetDefinition } from './schema.ts'
-import { checkSections, rulebookProblems, unshippedImages } from './sections.ts'
+import { bookProblems, checkSections, unshippedImages } from './sections.ts'
 import { checkStore, lockStore, LOCK_FILE, type VersionFile } from './versions.ts'
 
 const repo = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..')
@@ -86,8 +86,8 @@ if (command === 'publish') {
       // The section can't be read, which checkSections has said.
     }
     try {
-      const rules = (file: string) => (existsSync(at('rules', file)) ? text(at('rules', file)) : null)
-      problems.push(...rulebookProblems(running, rules).map((problem) => `${gameSet}/${running.version}.json: ${problem}`))
+      const read = (path: string) => (existsSync(at(path)) ? text(at(path)) : null)
+      problems.push(...bookProblems(running, read).map((problem) => `${gameSet}/${running.version}.json: ${problem}`))
     } catch {
       // The same.
     }

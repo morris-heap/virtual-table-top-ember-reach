@@ -23,11 +23,12 @@ const readJson = path => JSON.parse(readFileSync(path, 'utf8'))
 const hash = text => createHash('sha256').update(text).digest('hex').slice(0, 12)
 const files = (dir, ext) => (existsSync(dir) ? readdirSync(dir, { recursive: true }).map(f => f.replaceAll('\\', '/')).filter(f => f.endsWith(ext)) : [])
 
-/** Files elsewhere that the app shows as they are: a text a page imports with `?raw`, and the rules a rulebook is built from (VTTER-315). */
+/** Files elsewhere that the app shows as they are: a text a page imports with `?raw`, and the files a Library book is built from (VTTER-315). */
 function shownFiles() {
   const from = readdirSync(join(ROOT, 'app/src'), { recursive: true }).map(f => f.replaceAll('\\', '/'))
     .filter(f => /\.tsx?$/.test(f) && canReachScreen(f))
-  const books = Object.values(readJson(join(ROOT, 'data/gamesets/shipped.json')).gameSets).flatMap(g => (g.rulebook?.files ?? []).map(f => `rules/${f.file}`))
+  const books = Object.values(readJson(join(ROOT, 'data/gamesets/shipped.json')).gameSets).flatMap(g => [g.rulebook, ...(g.books?.books ?? [])].flatMap(b => b?.files ?? []))
+    .map(({ file }) => (file.includes('/') ? file : `rules/${file}`))
   return [...books, ...from.flatMap(f => rawImports(`app/src/${f}`, readFileSync(join(ROOT, 'app/src', f), 'utf8')))]
 }
 

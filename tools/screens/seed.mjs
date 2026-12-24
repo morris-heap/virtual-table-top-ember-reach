@@ -467,6 +467,7 @@ for (const [index, set] of gameSets().entries()) {
 for (const who of ['gm', 'player']) await send(who, 'PUT', '/presence')
 for (const step of last) await step()
 
-// Each rulebook, open at the first page its cover sends a new reader to.
-const books = Object.entries(data('gamesets/shipped.json').gameSets).flatMap(([gameSet, { rulebook }]) => (rulebook?.start ? [{ gameSet, to: rulebook.start[0].anchor }] : []))
+// Each book in the Library, with a page of it to open.
+const books = Object.entries(data('gamesets/shipped.json').gameSets).flatMap(([gameSet, { rulebook, books }]) =>
+  [...(rulebook ? [{ id: 'rulebook', ...rulebook }] : []), ...(books?.books ?? [])].map(b => ({ key: `${gameSet}/${b.id}`, name: `${b.id}-${gameSet}`, to: (b.start ?? b.lookups)?.[0].anchor, warning: !!b.warning })))
 console.log(JSON.stringify({ playerIds: ids, characters, sets, problems, slices: data('app.json').slices, books }))

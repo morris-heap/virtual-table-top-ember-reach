@@ -40,6 +40,8 @@ const NEAR_TOKEN = { css: '.piece-key li:nth-child(2) .piece-pick', name: 'secon
 const IN_FIRST = { css: '.saga-group:first-child .saga-open', name: 'adventures of the first Saga' }
 const IN_LOST = { css: '.saga-group:last-child .saga-open', name: 'adventures of a Saga whose Mythos was deleted' }
 const FRIEND_MORE = { css: '.friend-more', name: 'More for a friend' }
+/** Opens a book past its spoiler warning. */
+const OPEN_BOOK = 'Open it anyway'
 const PHONE = { width: 390, height: 844 }
 const SIDEWAYS = { width: 844, height: 390 }
 
@@ -76,12 +78,19 @@ export function screens(ids) {
     { name: 'maps', route: 'maps', path: '/maps', who: ['gm'] },
     { name: 'maps-phone', route: 'maps', path: '/maps', who: ['gm'], view: PHONE },
     { name: 'map-new', route: 'newMap', path: '/maps/new', who: ['gm'] },
-    { name: 'rules', route: 'rules', path: '/rules', who: ['player', 'visitor'] },
-    { name: 'rules-phone', route: 'rules', path: '/rules', who: ['player', 'visitor'], view: PHONE },
-    ...books.flatMap(({ gameSet, to }) => [
-      { name: `rules-chapter-${gameSet}`, route: 'rules', path: `/rules/${gameSet}/${to}`, who: ['visitor'] },
-      { name: `rules-chapter-phone-${gameSet}`, route: 'rules', path: `/rules/${gameSet}/${to}`, who: ['visitor'], view: PHONE },
-    ]),
+    { name: 'library', route: 'library', path: '/library', who: ['player', 'visitor'] },
+    { name: 'library-phone', route: 'library', path: '/library', who: ['player', 'visitor'], view: PHONE },
+    ...books.flatMap(({ key, name, to, warning }) => {
+      const open = warning ? { click: [OPEN_BOOK] } : {}
+      return [
+        ...(warning ? [{ name: `book-warning-${name}`, route: 'library', path: `/library/${key}`, who: ['visitor'], view: PHONE }] : []),
+        { name: `book-${name}`, route: 'library', path: `/library/${key}`, who: ['visitor'], ...open },
+        ...(to ? [
+          { name: `book-chapter-${name}`, route: 'library', path: `/library/${key}/${to}`, who: ['visitor'], ...open },
+          { name: `book-chapter-phone-${name}`, route: 'library', path: `/library/${key}/${to}`, who: ['visitor'], view: PHONE, ...open },
+        ] : []),
+      ]
+    }),
     { name: 'games', route: 'games', path: '/games', who: BOTH },
     { name: 'friends', route: 'friends', path: '/friends', who: BOTH },
     { name: 'friends-phone', route: 'friends', path: '/friends', who: ['gm'], view: PHONE },
