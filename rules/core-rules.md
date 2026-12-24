@@ -1,4 +1,4 @@
-# Emberreach — Core Rules (v0.39)
+# Emberreach — Core Rules (v0.40)
 
 > First pass. All numbers are placeholders until playtesting.
 
@@ -488,7 +488,8 @@ Each card you play is one turn. On it you get:
 
 You can trade your Action for a second Fast action.
 
-You also get **1 Reaction per round**, not per card: on anyone's turn, used for talents, readied actions, and Bulwark.
+You also get **1 Reaction per round**, not per card: on anyone's turn, used for talents, Spark Tricks and
+Techniques marked *Reaction* (§10.3), readied actions, and Bulwark.
 
 Free: talk, drop an item, glance around, pass a card.
 
@@ -1214,7 +1215,9 @@ its counter usually looks like.
 | **Oddmark** | You bend one rule of reality: weight, time, distance, connection, limits | The rule bends on a scale that reshapes the battlefield | Breaking the rule's medium (cut the thread, shock the sleeper). Hardest to counter, so costs are harshest | Threadweave, Idle, Overdrive |
 
 **Rolling a Spark.** Roll a d6 for the type (1–2 Skinfire, 3–4 Wildflux, 5–6 Oddmark), then roll a d20 on
-that type's Spark table. Reroll any Spark already in play in the campaign.
+that type's Spark table. Reroll any Spark already in play in the campaign. Each table has three Sparks written
+so far, so a result past them is an **open** one: roll again, pick from that type, or build a new Spark with
+your GM (Spark Catalogue, *Building a Spark*).
 
 Full Spark entries are in the Spark Catalogue ([sparks](sparks.md)).
 
