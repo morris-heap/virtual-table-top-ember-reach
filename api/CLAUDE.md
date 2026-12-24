@@ -97,7 +97,7 @@ through GitHub OIDC (role `emberreach-github-deploy`, environment `aws`).
   **Sagas** are one item per Saga under the author (`id: saga#<uuid>`, `kind: saga`, adventure references as a native
   list, no `gsi1`, [ADR 0018](../docs/adr/0018-sagas.md)). A read resolves the author's own adventures with **one
   `BatchGetItem`**, and a save checks only the newly added ones, so a deleted adventure stays as a missing row and never
-  stops a save. A friend's view sends an unshared or deleted adventure as `{ hidden: true }`, never its id or title.
+  stops a save. `GET /sagas?shelf=1` (VTTER-319) gives the author all of them that way with each `mythosId`, never a friend. A friend's view sends an unshared or deleted adventure as `{ hidden: true }`, never its id or title.
   **Mythoi** are one item per Mythos under the author (`id: mythos#<uuid>`, `kind: mythos`, entries as a native list, no
   `gsi1`, [ADR 0019](../docs/adr/0019-mythos.md)). **An entry's `gmNotes` leave the API only in the author's own view**:
   `friendMythosView` builds a friend's view field by field without them, so never spread an entry there. A Saga's

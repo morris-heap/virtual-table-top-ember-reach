@@ -459,6 +459,31 @@ describe('the Mythos page (VTTER-341)', () => {
     expect(mythos[0]).not.toHaveProperty('sagas')
   })
 
+  it('gives the author every Saga once with its adventures, and the Mythoi to group them by (VTTER-319)', async () => {
+    const w = await shelves()
+    w.sagas.rows.set(`${ANA}/${SAGA_2}`, saga(SAGA_2, 'Private Saga', 'private', GONE, [own(A2)]))
+    const { sagas, mythos } = await (await w.call('GET', '/sagas?shelf=1', { as: ANA })).json()
+    expect(mythos.map((m: { id: string }) => m.id)).toEqual([WORLD, WORLD_2])
+    expect(sagas.map((s: { id: string; mythosId: string | null }) => [s.id, s.mythosId]).sort()).toEqual([[SAGA, WORLD], [SAGA_2, GONE], [NOWHERE, null]].sort())
+    const shared = sagas.find((s: { id: string }) => s.id === SAGA)
+    expect(shared).toMatchObject({ title: 'Shared Saga', summary: 'A summary', gameSet: 'emberreach', visibility: 'friends', adventureCount: 4 })
+    // In the author's order, a deleted one in its place.
+    expect(shared.adventures.map((a: { id: string; missing?: true }) => [a.id, a.missing ?? false])).toEqual([[A1, false], [A2, false], [GONE, true], [BUILT_IN.id, false]])
+    expect(JSON.stringify({ sagas, mythos })).not.toContain(SECRET)
+  })
+
+  it("keeps the Sagas page to its author, and never says which Mythos a friend's Saga is in (VTTER-319)", async () => {
+    const w = await shelves()
+    w.befriend(ANA, BEN)
+    expect((await w.call('GET', '/sagas?shelf=1')).status).toBe(401)
+    expect(await (await w.call('GET', '/sagas?shelf=1', { as: BEN })).json()).toEqual({ sagas: [], mythos: [] })
+    const listed = await (await w.call('GET', `/friends/${await w.idOf(ANA)}/sagas?shelf=1`, { as: BEN })).json()
+    expect(listed.sagas.map((s: { title: string }) => s.title)).toEqual(['Shared Saga', 'Placeless'])
+    for (const s of listed.sagas) { expect(s).not.toHaveProperty('mythosId'); expect(s).not.toHaveProperty('adventures') }
+    // A friend's Mythos says nothing of the Sagas set in it.
+    expect(await (await w.call('GET', `/friends/${await w.idOf(ANA)}/mythos/${WORLD}`, { as: BEN })).json()).not.toHaveProperty('sagas')
+  })
+
   it('sends a friend only what was shared, and no sign of the rest', async () => {
     const w = await shelves()
     w.befriend(ANA, BEN)

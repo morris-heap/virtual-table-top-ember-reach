@@ -37,6 +37,8 @@ const PIP = { css: '.turn-pip:last-child', name: 'last thing left to spend' }
 const HOLDS = { css: '.turn-hand', name: 'what you hold' }
 const FAR_TOKEN = { css: '.piece-key li:nth-child(4) .piece-pick', name: 'fourth token in the list' }
 const NEAR_TOKEN = { css: '.piece-key li:nth-child(2) .piece-pick', name: 'second token in the list' }
+const IN_FIRST = { css: '.saga-group:first-child .saga-open', name: 'adventures of the first Saga' }
+const IN_LOST = { css: '.saga-group:last-child .saga-open', name: 'adventures of a Saga whose Mythos was deleted' }
 const PHONE = { width: 390, height: 844 }
 const SIDEWAYS = { width: 844, height: 390 }
 
@@ -64,6 +66,10 @@ export function screens(ids) {
     { name: 'adventures', route: 'adventures', path: '/adventures', who: BOTH },
     { name: 'adventures-create-game', route: 'adventures', path: '/adventures', who: ['gm'], click: ['Create game'] },
     { name: 'adventure-new', route: 'adventure', path: '/adventures/new', who: ['gm'] },
+    { name: 'sagas', route: 'sagas', path: '/sagas', who: BOTH },
+    { name: 'sagas-phone', route: 'sagas', path: '/sagas', who: ['gm'], view: PHONE },
+    { name: 'sagas-open', route: 'sagas', path: '/sagas', who: ['gm'], click: [IN_FIRST, IN_LOST] },
+    { name: 'sagas-open-phone', route: 'sagas', path: '/sagas', who: ['gm'], view: PHONE, click: [IN_FIRST, IN_LOST] },
     { name: 'mythos-list', route: 'mythosList', path: '/mythos', who: BOTH },
     { name: 'mythos-list-phone', route: 'mythosList', path: '/mythos', who: BOTH, view: PHONE },
     { name: 'maps', route: 'maps', path: '/maps', who: ['gm'] },
@@ -87,6 +93,8 @@ export function screens(ids) {
     add('saga-new-in-mythos', 'saga', s.mythos, `/mythos/${s.mythos}/sagas/new`, ['gm'])
     add('saga-shared', 'friendSaga', s.saga, `${shared}/sagas/${s.saga}`, ['player'])
     add('mythos', 'mythos', s.mythos, `/mythos/${s.mythos}`, ['gm'])
+    add('mythos-phone', 'mythos', s.mythos, `/mythos/${s.mythos}`, ['gm'], { view: PHONE })
+    add('mythos-edit', 'mythosEdit', s.mythos, `/mythos/${s.mythos}/edit`, ['gm'])
     add('mythos-shared', 'friendMythos', s.mythos, `${shared}/mythos/${s.mythos}`, ['player'])
     add('game', 'game', s.game, `/games/${s.game}`, BOTH)
     // Nothing on the stage yet: the GameSet's logo (VTTER-260).

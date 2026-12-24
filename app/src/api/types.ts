@@ -139,6 +139,15 @@ export interface Saga extends SagaSummary {
   mythos: SagaWorld | null
 }
 
+/** One of your Sagas on the Sagas page (VTTER-319). `mythosId` stays when that Mythos was deleted. */
+export interface SagaOnShelf extends SagaSummary {
+  adventures: SagaEntry[]
+  mythosId: string | null
+}
+
+/** All your Sagas, and the Mythoi they are grouped by. */
+export interface SagaShelf { sagas: SagaOnShelf[]; mythos: MythosSummary[] }
+
 /** A friend's Saga: an adventure that isn't shared with you is a bare placeholder, with no id or title. */
 export type FriendSagaEntry = (AdventureRef & SagaEntryInfo & { hidden?: undefined }) | { hidden: true }
 

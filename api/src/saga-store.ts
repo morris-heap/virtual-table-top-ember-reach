@@ -43,11 +43,11 @@ export class DynamoSagaStore implements SagaStore {
     return items.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
   }
 
-  /** Every Saga of this author with its adventure references, for what comes next in a Game (VTTER-230) and the Mythos page (VTTER-341). */
+  /** Every Saga of this author with its adventure references, for what comes next in a Game (VTTER-230) and the Mythos (VTTER-341) and Sagas (VTTER-319) pages. */
   async orders(ownerId: string): Promise<SagaOrder[]> {
     return (await this.read(ownerId)).map(r => ({
-      id: r.id.slice(SAGA_PREFIX.length), title: r.title, gameSet: r.gameSet, visibility: r.visibility,
-      adventures: r.adventures ?? [], mythosId: r.mythosId ?? null,
+      id: r.id.slice(SAGA_PREFIX.length), title: r.title, summary: r.summary ?? '', gameSet: r.gameSet, visibility: r.visibility,
+      adventures: r.adventures ?? [], mythosId: r.mythosId ?? null, updatedAt: r.updatedAt,
     }))
   }
 

@@ -26,7 +26,7 @@ function sectionOf(route: Route): Section | null {
   switch (route.name) {
     case 'home': case 'game': case 'gameSettings': return 'home'
     case 'characters': case 'character': return 'characters'
-    case 'adventures': case 'adventure': case 'builtIn': case 'saga': case 'mythos': case 'mythosList': return 'adventures'
+    case 'adventures': case 'adventure': case 'builtIn': case 'saga': case 'sagas': case 'mythos': case 'mythosEdit': case 'mythosList': return 'adventures'
     case 'maps': case 'newMap': case 'map': return 'maps'
     case 'friends': case 'friendAdventure': case 'friendSaga': case 'friendMythos': case 'chat': return 'friends'
     default: return null

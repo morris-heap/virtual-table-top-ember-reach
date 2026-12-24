@@ -92,7 +92,7 @@ function WorldPicker({ saga, onPick }: { saga: SagaEditing; onPick: (mythosId: s
   )
 }
 
-export function SagaForm({ initial, savedId, canShare, back = '/adventures' }: { initial: SagaEditing; savedId: string | null; canShare: boolean; back?: string }) {
+export function SagaForm({ initial, savedId, canShare, back = '/sagas' }: { initial: SagaEditing; savedId: string | null; canShare: boolean; back?: string }) {
   const [saga, setSaga] = useState(initial)
   const [status, setStatus] = useState<Status>({ status: 'idle' })
   const [showProblems, setShowProblems] = useState(false)
@@ -122,7 +122,7 @@ export function SagaForm({ initial, savedId, canShare, back = '/adventures' }: {
     setStatus({ status: 'saving' })
     try {
       await sagasApi.remove(savedId)
-      navigate('/adventures', { replace: true })
+      navigate('/sagas', { replace: true })
     } catch (err) {
       setStatus({ status: 'error', message: (err as Error).message })
     }
@@ -248,7 +248,7 @@ export default function SagaEditor({ auth, id, mythosId }: { auth: Auth; id: str
       </header>
       {saga.state.status !== 'ready'
         ? <LoadState state={saga.state} reload={saga.reload} what="the Saga" />
-        : <SagaForm key={`${id}-${mythosId ?? ''}`} initial={saga.state.data} savedId={isNew ? null : id} canShare={canShare} back={mythosId ? '/mythos' : undefined} />}
+        : <SagaForm key={`${id}-${mythosId ?? ''}`} initial={saga.state.data} savedId={isNew ? null : id} canShare={canShare} back={mythosId ? `/mythos/${mythosId}` : undefined} />}
     </Shell>
   )
 }

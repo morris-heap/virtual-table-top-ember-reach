@@ -21,7 +21,9 @@ import Profile from './Profile.tsx'
 import Roller from './Roller.tsx'
 import Mythoi from './Mythoi.tsx'
 import MythosEditor from './MythosEditor.tsx'
+import MythosPage from './MythosPage.tsx'
 import SagaEditor from './SagaEditor.tsx'
+import Sagas from './Sagas.tsx'
 import { useAppPresence } from './usePresence.ts'
 import { useAuth, type Auth } from './auth/useAuth.ts'
 import Link from './Link.tsx'
@@ -69,11 +71,13 @@ function SignedIn({ auth, name }: { auth: Auth; name: string }) {
     case 'adventures': return <Adventures auth={auth} />
     case 'adventure': return <AdventureEditor auth={auth} id={route.id} />
     case 'saga': return <SagaEditor auth={auth} id={route.id} mythosId={route.mythosId} />
+    case 'sagas': return <Sagas auth={auth} />
     case 'mythosList': return <Mythoi auth={auth} />
-    case 'mythos': return <MythosEditor auth={auth} id={route.id} />
+    case 'mythos': return route.id === 'new' ? <MythosEditor auth={auth} id="new" /> : <MythosPage auth={auth} id={route.id} />
+    case 'mythosEdit': return <MythosEditor auth={auth} id={route.id} />
     case 'builtIn': return <AdventureView auth={auth} slug={route.slug} />
-    case 'maps':
-    case 'newMap': return <Maps auth={auth} startNew={route.name === 'newMap'} />
+    case 'maps': return <Maps auth={auth} />
+    case 'newMap': return <Maps auth={auth} startNew mythosId={route.mythosId} />
     case 'map': return <Suspense fallback={<p className="muted">Loading the map editor…</p>}><MapEditor auth={auth} id={route.id} /></Suspense>
     case 'games': return <BrowseGames auth={auth} />
     // One page for both, so going to the settings and back keeps the table's connection.

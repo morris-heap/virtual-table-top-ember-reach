@@ -59,7 +59,7 @@ export default function HomeMythos({ mythoi, loose }: { mythoi: OwnMythosShelf[]
           <p className="muted" id="also-yours">Also yours:</p>
           <ul aria-labelledby="also-yours">
             {next.map(x => <li key={x.id}><Link to={{ name: 'mythos', id: x.id }}>{x.title}</Link> <span className="muted">Mythos, {count(x.sagas.length, 'Saga')}</span></li>)}
-            {loose.sagas > 0 && <li><Link to="/adventures">{count(loose.sagas, 'Saga')} in no Mythos</Link></li>}
+            {loose.sagas > 0 && <li><Link to="/sagas">{count(loose.sagas, 'Saga')} in no Mythos</Link></li>}
             {loose.adventures > 0 && <li><Link to="/adventures">{count(loose.adventures, 'adventure')} in no Saga</Link></li>}
           </ul>
         </div>

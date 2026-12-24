@@ -1,6 +1,6 @@
-// Built-in adventures and the ones you wrote (VTTER-71), each with its Game buttons (VTTER-72) and your Sagas (VTTER-236).
-import { adventuresApi, builtInsApi, profileApi, sagasApi } from './api/client.ts'
-import type { AdventureSummary, SagaSummary } from './api/types.ts'
+// Built-in adventures and the ones you wrote (VTTER-71), each with its Game buttons (VTTER-72).
+import { adventuresApi, builtInsApi, profileApi } from './api/client.ts'
+import type { AdventureSummary } from './api/types.ts'
 import type { Auth } from './auth/useAuth.ts'
 import AdventureTabs from './AdventureTabs.tsx'
 import { levelRange, visibilityLabel } from './engine/adventure.ts'
@@ -26,30 +26,11 @@ function AdventureRows({ adventures, isGm }: { adventures: AdventureSummary[]; i
   )
 }
 
-/** Your Sagas (VTTER-236), each with its GameSet. */
-function SagaRows({ sagas }: { sagas: SagaSummary[] }) {
-  return (
-    <ul className="rows">
-      {sagas.map(s => (
-        <li key={s.id} className="row">
-          <Link to={{ name: 'saga', id: s.id }}><b>{s.title}</b></Link>
-          <span className="muted">{s.adventureCount} {s.adventureCount === 1 ? 'adventure' : 'adventures'}</span>
-          <span className="chip-tag">{visibilityLabel(s.visibility)}</span>
-          <GameSetTag id={s.gameSet} />
-        </li>
-      ))}
-    </ul>
-  )
-}
-
-const NO_SAGAS = 'No Sagas yet. A Saga strings adventures into one long story, in the order they are played.'
-
 const NO_ADVENTURES = "You haven't written an adventure yet. Only you can see the ones you write, until you share one with friends."
 
 export default function Adventures({ auth }: { auth: Auth }) {
   const adventures = useLoad(adventuresApi.list)
   const builtIns = useLoad(builtInsApi.list)
-  const sagas = useLoad(sagasApi.list)
   const profile = useLoad(profileApi.get)
   // A Game Master sees "Create game". Until the profile loads, show the player view.
   const isGm = profile.state.status === 'ready' && profile.state.data.gameMaster
@@ -62,10 +43,7 @@ export default function Adventures({ auth }: { auth: Auth }) {
           <p className="eyebrow">Play or write</p>
           <h1>Adventures</h1>
         </div>
-        <div className="row-actions">
-          <Link to={{ name: 'saga', id: 'new' }} className="account-btn">New Saga</Link>
-          <Link to={{ name: 'adventure', id: 'new' }} className="account-btn primary">New adventure</Link>
-        </div>
+        <Link to={{ name: 'adventure', id: 'new' }} className="account-btn primary">New adventure</Link>
       </header>
 
       <section className="panel" aria-labelledby="builtin-title">
@@ -84,15 +62,6 @@ export default function Adventures({ auth }: { auth: Auth }) {
               ))}
             </ul>
           )}
-      </section>
-
-      <section className="panel" aria-labelledby="sagas-title">
-        <h2 id="sagas-title">Sagas</h2>
-        {sagas.state.status !== 'ready'
-          ? <LoadState state={sagas.state} reload={sagas.reload} what="your Sagas" />
-          : sagas.state.data.length === 0
-            ? <p className="muted">{NO_SAGAS}</p>
-            : <SagaRows sagas={[...sagas.state.data].sort((a, b) => a.title.localeCompare(b.title))} />}
       </section>
 
       <section className="panel" aria-labelledby="yours-title">

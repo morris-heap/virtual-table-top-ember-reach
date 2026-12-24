@@ -22,6 +22,8 @@ stores a recommended level range (`levelMin`, `levelMax`).
 - **Routes:** `GET /sagas` (summaries, newest first), `GET | PUT | DELETE /sagas/:uuid`, and read-only
   `GET /friends/:playerId/sagas` and `GET /friends/:playerId/sagas/:uuid`. All keyed by the caller's own `sub`, like
   adventures.
+- **The Sagas tab asks once** (VTTER-319): `GET /sagas?shelf=1` gives every Saga with its adventures resolved and its `mythosId`, and the author's Mythoi to
+  group them by. Two Queries and one `BatchGetItem`. Neither the plain list nor a friend's says which Mythos a Saga is in.
 - **A Saga is read with its adventures resolved.** The API reads the author's own adventures in the Saga with **one
   `BatchGetItem`** (projection: the summary fields and `gameSet`), so each row shows its title and level range. Built-ins
   come from `api/src/built-in.ts`. An own adventure that no longer exists comes back as `{ source, id, missing: true }`.

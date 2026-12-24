@@ -36,7 +36,7 @@ import { DISPLAY_NAME_MAX, isPlayerId, NAME_SEARCH, parseProfilePatch, type Foun
 import { checksView, GM_CHECKS, NotYourRoll, runCheck } from './table-checks.ts'
 import { fightAllies, isGmStory, NotYourCharacter, peopleAttitude, runStory, storyView } from './story.ts'
 import { drawLine, gainLines, rollLine, toLogView, type LogEntryType, type LogRecord, type RollCard } from './table-log.ts'
-import { afterInSagas, friendSagaView, gameSetOfAdventure, parseSaga, sagaView, type OwnAdventure, type SagaDraft, type SagaOrder, type SagaRecord, type SagaSummary } from './saga.ts'
+import { afterInSagas, friendSagaView, gameSetOfAdventure, parseSaga, sagaOnShelf, sagaView, type OwnAdventure, type SagaDraft, type SagaOrder, type SagaRecord, type SagaSummary } from './saga.ts'
 import { leftPlayOnSave } from './left-play.ts'
 import { applyTokens, bagLeft, checkPot, earnedTokens, emptyPot, GM_ACTIONS, ONCE, potHolds, tokensDefinition, type Counts, type TokenAction } from './tokens.ts'
 import { parseSheet, sharedSheet, tableCharacter, ValidationError, type CharacterRecord, type CharacterSheet, type CharacterSummary } from './sheet.ts'
@@ -1980,7 +1980,11 @@ async function sagasRoute(req: Request, parts: string[], owner: string, deps: De
   const sagas = sagaStore(deps)
   if (parts.length === 1) {
     if (req.method !== 'GET') throw new HttpError(405, 'Method not allowed')
-    return json({ sagas: await sagas.list(owner) }, 200, cors)
+    // Each with its adventures, and the Mythoi to group them by, only for the page that shows them (VTTER-319).
+    if (new URL(req.url).searchParams.get('shelf') !== '1') return json({ sagas: await sagas.list(owner) }, 200, cors)
+    const [mine, mythos] = await Promise.all([sagas.orders(owner), mythosStore(deps).list(owner)])
+    const own = await sagas.adventureSummaries(owner, adventureIds(mine))
+    return json({ sagas: mine.map(s => sagaOnShelf(s, own)), mythos }, 200, cors)
   }
   const id = parts[1].toLowerCase()
   if (!UUID.test(id)) throw new HttpError(400, 'Saga id must be a UUID')

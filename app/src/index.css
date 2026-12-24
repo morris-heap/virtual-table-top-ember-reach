@@ -792,6 +792,57 @@ main.full { max-width: 1400px; }
   .mythos-no-picture { display: none; }
 }
 
+/* The Sagas tab, and the page of one Mythos (VTTER-319). */
+main:has(> .shelf) { max-width: 1152px; }
+.shelf { display: grid; gap: 28px; min-width: 0; overflow-wrap: anywhere; }
+.shelf h1, .shelf h2, .shelf h3 { font-family: Alegreya, Georgia, serif; font-weight: 800; line-height: 1.08; letter-spacing: -.01em; margin: 0; }
+.shelf h1 { font-size: clamp(2.3rem, 6vw, 3rem); }
+.shelf h2 { font-size: 1.7rem; }
+.shelf p { margin: 0; }
+.shelf .panel-head .account-btn { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 20px; font-weight: 600; text-decoration: none; }
+.shelf .panel-head .account-btn:not(.primary) { color: var(--text); }
+.shelf-link { display: inline-flex; align-items: center; justify-self: start; min-height: 44px; color: var(--accent); font-weight: 600; text-decoration: none; }
+.shelf-link:hover { text-decoration: underline; }
+.saga-groups { display: grid; gap: 28px; }
+.saga-group { padding: 24px 28px 8px; gap: 14px; }
+.saga-group .panel-head { align-items: flex-start; }
+.saga-group .panel-head > div { flex: 1 1 240px; min-width: 0; }
+.saga-list, .saga-adventures, .mythos-saga-list, .mythos-names ul { list-style: none; margin: 0; padding: 0; }
+.saga-list > li { display: grid; grid-template-columns: minmax(0, 1fr) 460px; align-items: center; gap: 4px 24px; padding: 12px 0; border-top: 1px solid var(--border); }
+.saga-list h3 { font: inherit; font-size: 1.1rem; font-weight: 700; letter-spacing: 0; }
+.saga-list h3 a { display: inline-flex; align-items: center; min-height: 32px; }
+.saga-facts { display: grid; grid-template-columns: 1.35fr 1fr 1fr .7fr; align-items: center; gap: 12px; color: var(--muted); font-size: .94rem; }
+.saga-open { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0; border: 0; background: none; color: var(--accent); font: inherit; text-align: left; }
+.saga-open svg { flex: none; transition: transform .15s; }
+.saga-open[aria-expanded="true"] svg { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) { .saga-open svg { transition: none; } }
+.saga-list .saga-adventures { grid-column: 1 / -1; margin: 4px 0 8px; }
+.saga-adventures li { display: flex; align-items: center; gap: 12px; min-height: 44px; border-top: 1px solid var(--border); }
+.saga-adventures a, .saga-adventures .warn-text { flex: 1; min-width: 0; min-height: 44px; display: inline-flex; align-items: center; }
+.saga-adventures a { color: var(--text); font-weight: 500; text-decoration: none; }
+.saga-adventures a:hover, .mythos-saga h3 a:hover { color: var(--accent); }
+.saga-adventures .muted { flex: none; font-size: .88rem; }
+.mythos-head { display: grid; gap: 6px; }
+.mythos-head .sub { max-width: 640px; }
+.mythos-columns { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 44px 48px; align-items: start; }
+.mythos-columns > section, .mythos-maps { display: grid; gap: 14px; min-width: 0; }
+.mythos-saga-list { display: grid; gap: 16px; }
+.mythos-saga { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px 28px; padding: 24px; align-items: start; }
+.mythos-saga-about { display: grid; gap: 6px; justify-items: start; }
+.mythos-saga h3 { font-size: 1.5rem; }
+.mythos-names > div { padding: 12px 0; border-top: 1px solid var(--border); }
+.mythos-names h3 { font: inherit; font-size: .92rem; font-weight: 600; letter-spacing: 0; color: var(--warn); }
+.mythos-names li { padding: 5px 0; }
+@media (max-width: 860px) {
+  .mythos-columns { grid-template-columns: minmax(0, 1fr); }
+  .saga-list > li { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  .saga-group { padding: 16px 16px 4px; }
+  .saga-facts { grid-template-columns: 1fr 1fr; gap: 0 12px; }
+  .mythos-saga { grid-template-columns: minmax(0, 1fr); padding: 16px; }
+}
+
 /* The Fissionbreak slice (VTTER-133): a hex map beside the turn panel. */
 .slice { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; align-items: start; margin-bottom: 16px; }
 @media (max-width: 860px) { .slice { grid-template-columns: 1fr; } }
