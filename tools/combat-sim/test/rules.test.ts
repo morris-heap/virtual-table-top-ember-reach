@@ -148,6 +148,8 @@ test('v0.31 hero damage: Strong success +1 die, a critical doubles after it, a r
   assert.deepEqual(heroDamage('triumph', { dice: 1 }), { dice: 2, multiplier: 2 });
   assert.deepEqual(heroDamage('glancing', { dice: 1 }), { dice: 1, multiplier: 0.5 });
   assert.deepEqual(heroDamage('glancing', { dice: 1, isSpell: true }), { dice: 1, multiplier: 1 });
+  assert.deepEqual(heroDamage('strong', { dice: 1, isSpell: true }), { dice: 1, multiplier: 1 });
+  assert.deepEqual(heroDamage('triumph', { dice: 1, isSpell: true }), { dice: 1, multiplier: 2 });
   assert.deepEqual(heroDamage('hit', { dice: 1, redBet: true }), { dice: 1, multiplier: 2 });
   assert.deepEqual(heroDamage('triumph', { dice: 1, redBet: true }), { dice: 2, multiplier: 3 });
   // The worked number (dice damage decision): a d8 + 2 critical averages 2 × (4.5 + 4.5 + 2) = 22.

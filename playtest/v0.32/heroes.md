@@ -1,4 +1,4 @@
-# Emberreach — Ready-to-Play Heroes (rules v0.41)
+# Emberreach — Ready-to-Play Heroes (rules v0.42)
 
 Nine level 1 heroes, one for each Calling, each with a different **Spark**. Print one hero per player. Everything your
 hero can do is on the page; the [quickstart](quickstart.md) explains the rolls.
@@ -9,7 +9,8 @@ hero can do is on the page; the [quickstart](quickstart.md) explains the rolls.
 - **Your hand** each round: draw 1 card, then make a Wits Test (d20 + your Wits, DC 12). A success draws 1 more card,
   a Strong success 1 more again (3 at most). Each card is one turn.
 - **Chips:** you hold at most **6** (5 + your level), and draw 3 from the bag at the start of each session.
-- **Damage:** a Strong success adds one more weapon die, and a natural 20 adds it and then doubles the lot.
+- **Damage:** a Strong success adds one more weapon die, and a natural 20 adds it and then doubles the lot. A damaging spell
+  only doubles, on a natural 20.
 - **Ember** is your soul's fire. It fuels spells and talents, and it's back in full after a long rest (half after a
   short one). If you're short, you can still pay: take **1 Wound** for each missing Ember (**Guttering**).
 - **Speed** is 2 zones a Move. Your **Supply die** starts at d8. Each hero carries a backpack, bedroll, rope and
@@ -160,7 +161,7 @@ library card, and treats the Reach's raw physics as a puzzle to solve.
 |---|:---:|---|---|
 | Ember Bolt | 0 | 1 foe, Defense | 1d10 fire damage, range far |
 | Shatter | 1 | 1 zone, Defense | 2d6 thunder damage to all, objects crack |
-| Binding Glyph | 1 | 1 foe, Resolve | Target cannot move until it passes DC 12 at the end of its turn |
+| Binding Glyph | 1 | 1 foe, Resolve | Target cannot move until it passes a DC 12 Might Test at the end of its turn |
 
 - **Signature: Arcane Casting.** You cast Arcane spells with Lore.
 - **Ember Shield** (Reaction, 1 Ember). +3 Dodge against one attack.
@@ -176,7 +177,7 @@ library card, and treats the Reach's raw physics as a puzzle to solve.
 
 - **Pocket** (Fast action): hide small things in a pocket of void. They weigh nothing and nobody finds them; you can
   hold about an armful in there.
-- **Blink** (Reaction): when something would be taken from your hand — disarmed, pickpocketed, snatched — drop it into
+- **Safekeeping** (Reaction): when something would be taken from your hand — disarmed, pickpocketed, snatched — drop it into
   the void instead. It comes back to your hand on your next turn.
 
 - *Later:* step through the void to Near and swallow arrows and spells; then open a rift that erases what falls in.

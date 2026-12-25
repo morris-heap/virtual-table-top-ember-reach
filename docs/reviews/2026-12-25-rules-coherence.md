@@ -4,13 +4,15 @@
 character sheet, the v0.32 playtest packet and Emberreach's own text in `data/gamesets/emberreach/`. Where the rules didn't say,
 the table says what the app does.*
 
-Each finding is **fixed** in core rules v0.41 (wording only, no rule changed), **waiting for Cameron**, or **owned** by a ticket.
+Each finding is **fixed** in core rules v0.41 (wording only, no rule changed), **decided** by Cameron and in core rules v0.42, or
+**owned** by a ticket.
 
-## Rule changes that need Cameron
+## Rule changes Cameron approved
 
-None of these is in the rules yet. Each has a proposed answer.
+Cameron approved all ten on 2026-12-25. They are in core rules v0.42, Spark Catalogue v0.8 and the app
+([decision](../decisions/2026-12-25-ten-rule-gaps.md)). "Now" in the table means before that.
 
-| # | Where | Problem | Proposed answer | What it changes |
+| # | Where | Problem | Answer | What it changes |
 |---|---|---|---|---|
 | 1 | §4, §9 | §9 gives a caster a talent **or** a spell each level. §4 gives everyone a talent each level, and §4.3 and §4.4 give casters a spell as well. The app gives both | Casters get **both** | §9's wording only. The app stays as it is |
 | 2 | §6.1, §6.6 | A death roll comes at the start of each of your turns, and each card is a turn. A Down hero with a good hand rolls up to 3 times a round, so lucky draws kill faster | One death roll a **round** | At Spirit +1 a roll fails 40% of the time, so three failures take about 7.5 rolls: about 4 rounds now, about 7.5 after |

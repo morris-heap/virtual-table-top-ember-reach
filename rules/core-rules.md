@@ -1,4 +1,4 @@
-# Emberreach — Core Rules (v0.41)
+# Emberreach — Core Rules (v0.42)
 
 > First pass. All numbers are placeholders until playtesting.
 
@@ -99,6 +99,9 @@ Hero against an NPC (arm wrestling, a chase): the hero rolls against a DC of
 **10 + the NPC's relevant Attribute** (plus a skill, if its stat block lists one). Players always roll. In the
 **Storyteller** GM style the GM rolls nothing, not even a foe's hand (§6.1). A Game can choose the **Dice-rolling** GM
 style instead, where the GM rolls foe attacks (§6.5).
+
+**When a foe must make a Test** (to break a Grab or a *Binding Glyph*), **a player rolls it**: d20 + the foe's Attribute vs
+the DC. In the Dice-rolling style, the GM rolls it.
 
 ---
 
@@ -401,6 +404,8 @@ replace your held mineral.
   use its Defense.
 - **No Defense, Resolve or DC listed?** The spell needs no roll: pay its Ember and it works.
 - A spell that hits a zone makes a separate roll against each foe in it.
+- **A natural 20 on a spell that deals damage doubles the damage.** Anything else that makes the roll a Triumph (§6.7) does the
+  same. A Strong success on a spell adds no die.
 - *Blink* costs your Reaction instead of your Action.
 - **Success at a cost** on a spell: it works, but take **Strain** (1 Grit per Ember spent).
 - **Fumble:** **Backlash.** Roll on the Backlash table (§5.4).
@@ -419,7 +424,7 @@ replace your held mineral.
 |---|---|---|---|
 | Ember Bolt | 0 | 1 foe, Defense | 1d10 fire damage, range far |
 | Shatter | 1 | 1 zone, Defense | 2d6 thunder damage to all, objects crack |
-| Binding Glyph | 1 | 1 foe, Resolve | Target cannot move until it passes DC 12 at the end of its turn |
+| Binding Glyph | 1 | 1 foe, Resolve | Target cannot move until it passes a DC 12 Might Test at the end of its turn |
 | Blink | 1 | Self | Teleport 2 zones as a Reaction |
 | Veil | 1 | Self/ally, DC 12 | Invisible until you attack or the scene ends |
 | Reach Lance | 3 | Line, Defense | 3d8 fire damage |
@@ -442,7 +447,7 @@ replace your held mineral.
 
 ### 5.4 Backlash (d6)
 
-1. **Flare:** you and everyone adjacent take 1d6 fire damage
+1. **Burst:** you and everyone adjacent take 1d6 fire damage
 2. **Drain:** lose all remaining Ember
 3. **Wild:** the spell hits a random target
 4. **Echo:** a loud boom. Everything nearby knows where you are
@@ -527,7 +532,7 @@ You can trade your Action for a second Fast action.
 | **Dash** | Take another Move this turn |
 | **Disengage** | Nothing you leave this turn gets a free attack on you (§6.3) |
 | **Help** | Say how you help, and give an ally a Plunder on a Test (§2.3) |
-| **Hide** | Become Hidden, if there is something to hide behind (§6.9) |
+| **Hide** | If there is something to hide behind, make a **Stealth** Test vs **10 + the highest Wits among the foes**. On a success you're Hidden (§6.9) |
 | **Ready** | Say what you will do and what sets it off. When it happens, do it as your Reaction |
 
 You also get **1 Reaction per round**, not per card: on anyone's turn, used for talents, Spark Tricks and
@@ -650,9 +655,9 @@ Mental attacks roll **d20 + (Will DC − 10)** vs **12 + Will**.
   Wounds on the same Attribute stack (Peril d4 → d6 → d8).
 - **Taking a Wound Stokes 1 Heat** (take a white chip, §6.7). The beaten-down hero is the dangerous one.
 - **Fill all your Wound slots:** you're **Down**. You can't act, and you're dying.
-  - At the start of each of your turns, make a **death roll**: a Spirit Test, **d20 + Spirit**, so Spirit
-    Wounds give it a Peril. **10+** means you hold on. Three failures means your hero dies.
-    A Natural 20 means you get back up with 1 Grit.
+  - At the start of your turn, but only **once a round** however many cards you hold, make a **death roll**: a
+    Spirit Test, **d20 + Spirit**, so Spirit Wounds give it a Peril. **10+** means you hold on. Three failures means
+    your hero dies. A Natural 20 means you get back up with 1 Grit.
   - **Healing** gets you back up with the Grit it gives you.
   - An ally can spend their **Action** on a DC 12 **Wits + Medicine** Test to **stabilize** you. You stop making
     death rolls, and you stay Down until the battle ends or someone heals you. Then you get back up.
@@ -796,13 +801,13 @@ chip the GM holds**, up to each hero's cap, and return the rest to the bag.
 | Condition | Effect |
 |---|---|
 | **Prone** | Melee attacks against you get a Plunder. Ranged attacks against you get a Peril. Standing up costs a Move |
-| **Grabbed** | Speed 0. Escape: Athletics or Grace Test vs DC |
+| **Grabbed** | Speed 0. Escape: Athletics or Grace Test vs DC. A foe escapes with Might or Grace, whichever is higher (§2.5) |
 | **Blinded** | Peril on attacks and dodges |
 | **Frightened** | Peril on Tests while the source is in sight. Can't move closer to it |
 | **Aflame** | 1d6 damage at the start of your turn. Spend an Action to put it out |
 | **Rooted** | Speed 0, but you can still act |
 | **Stunned** | No Actions, Fast actions or Reactions. You dodge with a Peril |
-| **Hidden** | Your first attack gets a Plunder. Foes must find you first (Notice vs your Stealth) |
+| **Hidden** | Your first attack gets a Plunder. Foes must find you first: when one spends its Action searching, roll your Stealth Test again (§6.2), and on a failure you're found |
 
 ### 6.10 Allies
 
@@ -903,7 +908,7 @@ The two duelists and the zone they stand in are sealed inside a ring of Reach-fi
   | 3 | Take an extra Action |
 
   A villain Stokes from the Ring tightening, its crew's Cries, and Bad Blood, and also whenever it hits the hero
-  dueling it by a wide margin (the hero misses the dodge by 5 or more, or the GM beats Defense by 4 or more).
+  dueling it with a **Strong success** (the hero misses the dodge by 6 or more, or the GM beats Defense by 5 or more, §6.5).
 - **The Ring tightens.** At the start of each round, both duelists Stoke 1 Heat. A Clash always builds toward a
   finish.
 - **Speak your Oath.** Once per Clash, as a free action, declare your Oath aloud. You get a Plunder on every
@@ -1110,7 +1115,7 @@ The rest of you may Help (§2.3).
 |---|---|---|---|
 | **Careful** | DC 12, with a Plunder | 1 | You arrive later. Notice Tests on the way get a Plunder |
 | **Steady** | DC 12 | 1 | The default |
-| **Forced** | DC 16, with a Peril | 2 | You arrive sooner. Each hero ends the leg with 1 Peril until a long rest |
+| **Forced** | DC 16, with a Peril | 2 | You arrive sooner. Each hero ends the leg with a Peril on every Test until a long rest |
 
 Then read the result:
 
@@ -1163,7 +1168,7 @@ The GM keeps the town's list. An Upgrade is a goal for a campaign, not a shoppin
 
 | Level | Gains |
 |---|---|
-| Every level | +1 talent (or +1 spell for casters), +Grit growth, +1 skill rank |
+| Every level | +1 talent, +1 spell if your Calling casts (§4.3, §4.4), +Grit growth, +1 skill rank |
 | 3, 6, 9 | +1 to one attribute (max +5) |
 | 4 | **Calling Mastery:** a stronger version of your signature feature. Not written yet *(to be written: VTTER-7)*. Your Spark may reach **Burning** (§10.2) |
 | 5 | +1 to all attack, spell and Spark Tests (Proficiency) |
@@ -1273,8 +1278,6 @@ Full Spark entries are in the Spark Catalogue ([sparks](sparks.md)).
 
 ### Blocks play
 
-- **The rule gaps found in the end-to-end read.** Each has a proposed answer in the
-  [findings list](../docs/reviews/2026-12-25-rules-coherence.md#rule-changes-that-need-cameron).
 - **Calling Mastery (level 4), Legend (level 10) and more talents:** not written (VTTER-7, VTTER-8). They block
   level 4 and up only.
 

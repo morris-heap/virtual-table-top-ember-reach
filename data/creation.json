@@ -50,7 +50,7 @@
     "Arcane": [
       { "name": "Ember Bolt", "ember": 0, "target": "1 foe, Defense", "effect": "1d10 fire damage, range far" },
       { "name": "Shatter", "ember": 1, "target": "1 zone, Defense", "effect": "2d6 thunder damage to all, objects crack" },
-      { "name": "Binding Glyph", "ember": 1, "target": "1 foe, Resolve", "effect": "Target cannot move until it passes DC 12 at the end of its turn" },
+      { "name": "Binding Glyph", "ember": 1, "target": "1 foe, Resolve", "effect": "Target cannot move until it passes a DC 12 Might Test at the end of its turn" },
       { "name": "Blink", "ember": 1, "target": "Self", "effect": "Teleport 2 zones as a Reaction" },
       { "name": "Veil", "ember": 1, "target": "Self/ally, DC 12", "effect": "Invisible until you attack or the scene ends" },
       { "name": "Reach Lance", "ember": 3, "target": "Line, Defense", "effect": "3d8 fire damage" },

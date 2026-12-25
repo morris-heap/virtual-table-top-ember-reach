@@ -28,7 +28,7 @@
                 "list": "Arcane",
                 "ember": 1,
                 "target": "1 foe, Resolve",
-                "effect": "Target cannot move until it passes DC 12 at the end of its turn"
+                "effect": "Target cannot move until it passes a DC 12 Might Test at the end of its turn"
               },
               "Blink": {
                 "list": "Arcane",
@@ -620,7 +620,7 @@
       "gaps": [
         "judgment"
       ],
-      "note": "The rules do not say what the foe adds to its DC 12 roll, or who rolls it.",
+      "note": "A player rolls for the foe in the Storyteller style (core rules §2.5).",
       "rule": {
         "uses": [
           "spell-test",
@@ -653,7 +653,7 @@
                   {
                     "do": "remove",
                     "condition": "bound",
-                    "when": "e >= 12"
+                    "when": "e + might >= 12"
                   }
                 ]
               }
@@ -1537,7 +1537,7 @@
     {
       "id": "backlash-flare",
       "source": "../../rules/core-rules.md §5.4",
-      "title": "Backlash: Flare",
+      "title": "Backlash: Burst",
       "status": "rated",
       "coverage": "full",
       "gaps": [],

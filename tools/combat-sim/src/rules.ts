@@ -241,12 +241,12 @@ export function rollDiceSpec(rng: Rng, dice: Dice[], explode: boolean): number {
 
 /**
  * v0.31 hero damage (§6.4, §6.7): how many weapon dice, and what multiplies the total. A Strong success (a natural 20
- * included) adds +1 weapon die; every critical doubles; a red bet turns a hit into a critical and a critical into
+ * included) adds +1 weapon die, but not to a spell (§5.1); every critical doubles; a red bet turns a hit into a critical and a critical into
  * triple damage; a Glancing hit deals half, except a spell's Success at a cost, which works in full.
  */
 export function heroDamage(res: AttackResult, opts: { dice: number; isSpell?: boolean; redBet?: boolean }): { dice: number; multiplier: number } {
   const strong = res === 'strong' || res === 'triumph';
-  const dice = opts.dice + (strong ? 1 : 0);
+  const dice = opts.dice + (strong && !opts.isSpell ? 1 : 0);
   const critical = res === 'triumph';
   if (opts.redBet) return { dice, multiplier: critical ? 3 : 2 };
   if (critical) return { dice, multiplier: 2 };

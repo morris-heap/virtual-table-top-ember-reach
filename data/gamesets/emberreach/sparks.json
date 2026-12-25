@@ -47,7 +47,7 @@
         {"name": "Pyre", "cost": "Action · 1 Ember", "text": "Spark Test vs the Defense of a foe in Reach. On a hit, it takes 2d8 damage as your wounds flare into it."},
         {"name": "Wings", "cost": "Fast · 1 Ember", "text": "Burning wings carry you to any zone within Far, in any direction, including straight up. You can hover for a round."},
         {"name": "Cauterize", "cost": "Fast · 1 Ember", "text": "Burn a wound closed. An ally in Reach recovers 2d6 + Spirit Grit, or removes one Wound if they have no Grit missing."},
-        {"name": "Flare", "cost": "Action · 2 Ember", "text": "Burst outward. One Spark Test against the Defense of every foe in your zone; each one you beat takes 2d6 damage and is Blinded until the end of its next turn."},
+        {"name": "Flashover", "cost": "Action · 2 Ember", "text": "Burst outward. One Spark Test against the Defense of every foe in your zone; each one you beat takes 2d6 damage and is Blinded until the end of its next turn."},
         {"name": "Rise Again", "cost": "Reaction · 2 Ember", "text": "When you go Down, come straight back up: clear one Wound slot and set your Grit to your Spirit + your stage. Once per adventure."}
       ],
       "feat": {
@@ -55,7 +55,7 @@
         "options": [
           {"name": "Immolation", "text": "Become fire for a round. You cannot be harmed by anything but your counter, you move in any direction, and every foe whose zone you pass through takes 2d8 damage."},
           {"name": "From the Ashes", "text": "When you go Down, your body bursts into a blaze: every foe within Near takes 3d8 damage. At the end of the round you rise with half your maximum Grit and one Wound slot cleared."},
-          {"name": "Rekindle", "text": "Bring a fallen ally back. A character who went Down this scene rises with half their Grit and one Wound slot cleared."}
+          {"name": "Pass the Flame", "text": "Bring a fallen ally back. A character who went Down this scene rises with half their Grit and one Wound slot cleared."}
         ]
       },
       "cost": {"name": "Each rebirth changes you", "text": "Fire takes something to give something. After each Technique you lose a small thing — a memory, a name, a face, a scar that was yours. The GM names it. After an Ignited Feat you lose something you would have missed: write it on your sheet, and it does not come back."},
@@ -69,7 +69,7 @@
         {"name": "Grip", "cost": "Fast", "text": "Bite down and hold. You can hang from a beam, a rope or a ledge by your teeth with both hands free, and you can't be disarmed of anything you're biting."}
       ],
       "techniques": [
-        {"name": "Rend", "cost": "Action · 1 Ember", "text": "Spark Test vs the Defense of a foe in Reach. On a hit, 2d8 damage, and its armor or shield is chewed enough to give it −1 Dodge for the scene."},
+        {"name": "Rend", "cost": "Action · 1 Ember", "text": "Spark Test vs the Defense of a foe in Reach. On a hit, 2d8 damage, and its armor or shield is chewed enough to give it −1 Defense for the scene."},
         {"name": "Through", "cost": "Fast · 1 Ember", "text": "Chew a hole through a wooden wall, a door, a hull, soft metal or bone, big enough to crawl through, in a single round."},
         {"name": "Barricade", "cost": "Action · 1 Ember", "text": "Chew timber to shape fast. Raise a barricade in your zone: it's cover, and foes entering the zone find it Difficult terrain, until the scene ends."},
         {"name": "Lockjaw", "cost": "Action · 2 Ember", "text": "Spark Test vs the Defense of a foe in Reach. On a hit, 2d6 damage and it's Grabbed in your teeth (escape DC 10 + your Might + stage). While you hold it, neither of you can be moved."},
@@ -94,7 +94,7 @@
         {"name": "Taste", "cost": "Fast", "text": "Sip a mouthful of anything you've souped and learn one true thing about what it used to be — who held it, what it was for, what it was hiding."}
       ],
       "techniques": [
-        {"name": "Pour", "cost": "Action · 1 Ember", "text": "Soup a bigger thing within Near — a door, a cart wheel, a suit of armor a foe is wearing. Armor souped this way gives no Dodge until the scene ends."},
+        {"name": "Pour", "cost": "Action · 1 Ember", "text": "Soup a bigger thing within Near — a door, a cart wheel, a suit of armor a foe is wearing. A foe whose armor is souped has −2 Defense until the scene ends."},
         {"name": "Broth", "cost": "Fast · 1 Ember", "text": "Your soup nourishes. An ally who drinks recovers 2d6 + Lore Grit, and their Supply die steps back up one (to a maximum of d8)."},
         {"name": "Slick", "cost": "Action · 1 Ember", "text": "Pour a zone within Near into shin-deep soup. It's Difficult terrain until the scene ends, and a foe entering it takes a Peril on its next Test."},
         {"name": "Quench", "cost": "Action · 2 Ember", "text": "Soup the ground under one foe in Near and let it set. Spark Test vs its Defense. On a hit, it's Rooted until the end of its next turn and drops what it's holding."},
@@ -141,7 +141,7 @@
       "about": "There is a hole in the world that follows you about. You have stopped asking where the things you drop into it go.",
       "tricks": [
         {"name": "Pocket", "cost": "Fast", "text": "Hide small things in a pocket of void. They weigh nothing and nobody finds them; you can hold about an armful in there."},
-        {"name": "Blink", "cost": "Reaction", "text": "When something would be taken from your hand — disarmed, pickpocketed, snatched — drop it into the void instead. It comes back to your hand on your next turn."}
+        {"name": "Safekeeping", "cost": "Reaction", "text": "When something would be taken from your hand — disarmed, pickpocketed, snatched — drop it into the void instead. It comes back to your hand on your next turn."}
       ],
       "techniques": [
         {"name": "Step", "cost": "Fast · 1 Ember", "text": "Walk through the void to any zone within Near that you can see, even through a wall or a locked door."},
@@ -153,7 +153,7 @@
       "feat": {
         "name": "The Open Rift",
         "options": [
-          {"name": "Erasure", "text": "Tear a rift in one zone within Far. Anything that falls in is gone for good. A creature there makes a Spark Test against your Defense or is taken; on a success it is thrown to an adjacent zone and falls Prone."},
+          {"name": "Erasure", "text": "Tear a rift in one zone within Far. Anything that falls in is gone for good. Make a Spark Test vs the Defense of each creature there. On a hit it's taken; on a miss it's thrown to an adjacent zone and falls Prone."},
           {"name": "Silence", "text": "Cut every foe within Far off from the Reach until the end of their next turn."},
           {"name": "Doorway", "text": "Open a hole from here to any place within Far that you have seen. The whole party can walk through before it closes."}
         ]
@@ -196,8 +196,8 @@
       ],
       "techniques": [
         {"name": "Rush", "cost": "Fast · 1 Ember", "text": "Move 2 extra zones in any direction — up a wall, along a rail, across a rooftop."},
-        {"name": "Momentum", "cost": "Action · 1 Ember", "text": "Spark Test vs the Defense of a foe in Reach. On a hit, 2d8 damage, and you may move 1 zone afterwards without using your Move."},
-        {"name": "Second Wind", "cost": "Reaction · 1 Ember", "text": "When you take damage, keep going. You recover 1d6 + Grace Grit and gain +1 Dodge until the end of your next turn."},
+        {"name": "Follow Through", "cost": "Action · 1 Ember", "text": "Spark Test vs the Defense of a foe in Reach. On a hit, 2d8 damage, and you may move 1 zone afterwards without using your Move."},
+        {"name": "Push On", "cost": "Reaction · 1 Ember", "text": "When you take damage, keep going. You recover 1d6 + Grace Grit and gain +1 Dodge until the end of your next turn."},
         {"name": "Desperation", "cost": "Action · 2 Ember", "text": "The lower your Grit, the stronger you hit. Spark Test vs the Defense of a foe in Reach: 2d8 damage, plus one extra damage die for each Wound you're carrying."},
         {"name": "Afterimage", "cost": "Fast · 2 Ember", "text": "Until the end of your next turn, you're too fast to follow: attacks against you take a Peril, and you can pass through foes' zones freely."}
       ],

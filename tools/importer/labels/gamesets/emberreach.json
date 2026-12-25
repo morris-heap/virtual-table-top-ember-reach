@@ -197,7 +197,7 @@
         "spatial",
         "judgment"
       ],
-      "note": "Needs cover, and foes must find you (6.9).",
+      "note": "A Stealth Test (6.2). It needs cover, and foes must find you (6.9).",
       "cost": {
         "slots": {
           "action": 1
