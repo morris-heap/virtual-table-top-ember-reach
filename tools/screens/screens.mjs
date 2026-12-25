@@ -134,6 +134,8 @@ export function screens(ids) {
     add('game-in-play-chat', 'game', s.play, `/games/${s.play}`, BOTH, { click: ['Chat'] })
     add('game-in-play-narrow', 'game', s.play, `/games/${s.play}`, BOTH, { view: NARROW, click: ['Table'] })
     add('game-in-play-table', 'game', s.play, `/games/${s.play}`, BOTH, { click: ['Table'] })
+    // The portraits along the bottom (VTTER-348) are in every picture of a Game, so this is the table with them hidden.
+    add('game-in-play-no-portraits', 'game', s.play, `/games/${s.play}`, ['player'], { click: ['Table', 'Portraits'] })
     add('game-in-play-by-hand', 'game', s.play, `/games/${s.play}`, ['gm'], { click: ['GM', BY_HAND] })
     add('game-in-play-dice', 'game', s.play, `/games/${s.play}`, ['player'], { click: ['Dice'] })
     add('game-in-play-phone-dice', 'game', s.play, `/games/${s.play}`, ['player'], { view: PHONE, click: ['Dice'] })

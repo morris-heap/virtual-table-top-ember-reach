@@ -58,3 +58,7 @@
       - button "Sword · d20 + 6 · d8 + 4" [pressed]
     - button "Your chips and cards"
     - group: Any time (20)
+  - list "Who is at the table":
+    - listitem "Morgan Vale · Game Master": Morgan Vale, Game Master
+    - listitem "Bram Ashguard · you":
+      - 'button "Bram Ashguard, played by you, whose turn it is: open the sheet"'

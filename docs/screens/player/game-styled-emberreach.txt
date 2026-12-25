@@ -66,6 +66,7 @@
     - region "Table":
       - heading "Table" [level=2]
       - status: Catching up…
+      - button "Portraits" [pressed]
       - list "At the table":
         - listitem "Bram Ashguard":
           - paragraph:
@@ -80,6 +81,10 @@
           - paragraph: Game Master
           - paragraph: Dread 1
       - group: › Adventure and settings Session 1
+  - list "Who is at the table":
+    - listitem "Morgan Vale · Game Master": Morgan Vale, Game Master
+    - listitem "Bram Ashguard · you":
+      - 'button "Bram Ashguard, played by you, whose turn it is: open the sheet"'
   - group "Your turn":
     - paragraph: Your turn · tap a foe, yourself or a hex
     - group "Left this turn":

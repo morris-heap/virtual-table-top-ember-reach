@@ -26,3 +26,7 @@
     - button "Chat"
     - button "Table"
   - 'button "Chips: 6 Dread: 1 white"'
+  - list "Who is at the table":
+    - listitem "Morgan Vale · Game Master": Morgan Vale, Game Master
+    - listitem "Bram Ashguard · you":
+      - 'button "Bram Ashguard, played by you: open the sheet"'

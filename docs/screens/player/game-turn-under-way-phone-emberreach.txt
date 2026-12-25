@@ -43,3 +43,7 @@
       - 'button "Fast action: left. Skip it"': Fast action
       - 'button "Move: left. Skip it"': Move
     - button "Options"
+  - list "Who is at the table":
+    - listitem "Morgan Vale · Game Master": Morgan Vale, Game Master
+    - listitem "Bram Ashguard · you":
+      - 'button "Bram Ashguard, played by you, whose turn it is: open the sheet"'

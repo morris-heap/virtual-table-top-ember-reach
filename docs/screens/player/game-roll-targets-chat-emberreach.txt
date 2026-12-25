@@ -130,6 +130,10 @@
       - textbox "Message to the table":
         - /placeholder: Message the table
       - button "Send" [disabled]
+  - list "Who is at the table":
+    - listitem "Morgan Vale · Game Master": Morgan Vale, Game Master
+    - listitem "Bram Ashguard · you":
+      - 'button "Bram Ashguard, played by you: open the sheet"'
   - group "Your chips":
     - text: Chips 6 / 6 · 10 Heat
     - 'button "White: 4"'

@@ -22,6 +22,8 @@ interface Props {
   stage: ReactNode
   /** Beside the stage on a computer: what everyone else holds (VTTER-264). A small screen has it in a panel. */
   beside?: (goTo: GoTo) => ReactNode
+  /** Everyone at the table, along the bottom (VTTER-348). */
+  people?: (goTo: GoTo) => ReactNode
   /** Each panel's content, told whether it is on screen and how to go to another. */
   panels: Partial<Record<PanelId, PanelBody>>
   /** Along the bottom, only when the game has something to put there. `summary` peeks up in its place while it is closed on a small screen. */
@@ -36,7 +38,7 @@ interface Props {
   unread?: boolean
 }
 
-export default function TableScreen({ top, stage, beside, panels, bottom, strip, tuck = false, clearStage, unread = false }: Props) {
+export default function TableScreen({ top, stage, beside, people, panels, bottom, strip, tuck = false, clearStage, unread = false }: Props) {
   const layout = layoutOf(useMedia(PHONE), useMedia(SHORT))
   // Undefined until someone picks, so each layout starts its own way; null when they closed it.
   const [picked, setPicked] = useState<PanelId | null | undefined>(undefined)
@@ -158,11 +160,16 @@ export default function TableScreen({ top, stage, beside, panels, bottom, strip,
     </div>
   )
 
+  // Beside what you hold on a computer, over the tabs on an upright phone, and down the side of one on its side, which has no
+  // height to spare. An upright phone's open hand takes its place.
+  const row = people && !(layout === 'phone' && handOpen) && <div className="ts-people">{people(goTo)}</div>
+
   return (
-    <div className={`ts ts-${layout}${open ? ' ts-open' : ''}${beside && !compact ? ' ts-has-beside' : ''}`}>
+    <div className={`ts ts-${layout}${open ? ' ts-open' : ''}${beside && !compact ? ' ts-has-beside' : ''}${people ? ' ts-has-people' : ''}`}>
       {top && <div className="ts-top">{top(goTo)}</div>}
       {beside && !compact && <div className="ts-beside">{beside(goTo)}</div>}
       <div className="ts-stage">{stage}</div>
+      {layout === 'side' && row}
       <div className="ts-dock">
         <div className="ts-tabs" role="group" aria-label="Panels">
           {tabs.map(t => {
@@ -182,19 +189,25 @@ export default function TableScreen({ top, stage, beside, panels, bottom, strip,
         </div>
         {PANELS.map(p => panel(p.id))}
       </div>
-      {(bottom || strip) && (
+      {(bottom || strip || (row && layout !== 'side')) && (
         <div className="ts-bottom">
-          {strip?.(openHand)}
-          {bottom && (tuck ? handOpen : compact) && (
-            <button
-              type="button" ref={peekRef} className="ts-peek" aria-expanded={handOpen} aria-controls={`${id}-hand`} onClick={onPeekClick}
-              onPointerDown={e => { drag.current = { y: e.clientY, done: false }; e.currentTarget.setPointerCapture?.(e.pointerId) }}
-              onPointerMove={onDrag} onPointerCancel={() => { drag.current = null }}
-            >
-              {handOpen ? <span>Put away</span> : bottom.summary}<span className="caret" aria-hidden="true">{handOpen ? '▾' : '▴'}</span>
-            </button>
+          {layout === 'wide' && row}
+          {(bottom || strip) && (
+            <div className="ts-own">
+              {strip?.(openHand)}
+              {bottom && (tuck ? handOpen : compact) && (
+                <button
+                  type="button" ref={peekRef} className="ts-peek" aria-expanded={handOpen} aria-controls={`${id}-hand`} onClick={onPeekClick}
+                  onPointerDown={e => { drag.current = { y: e.clientY, done: false }; e.currentTarget.setPointerCapture?.(e.pointerId) }}
+                  onPointerMove={onDrag} onPointerCancel={() => { drag.current = null }}
+                >
+                  {handOpen ? <span>Put away</span> : bottom.summary}<span className="caret" aria-hidden="true">{handOpen ? '▾' : '▴'}</span>
+                </button>
+              )}
+              {bottom && <div id={`${id}-hand`} ref={handRef} tabIndex={-1} className="ts-hand" hidden={(compact || tuck) && !handOpen} onKeyDown={onHandKeyDown}>{bottom.content}</div>}
+            </div>
           )}
-          {bottom && <div id={`${id}-hand`} ref={handRef} tabIndex={-1} className="ts-hand" hidden={(compact || tuck) && !handOpen} onKeyDown={onHandKeyDown}>{bottom.content}</div>}
+          {layout === 'phone' && row}
         </div>
       )}
     </div>

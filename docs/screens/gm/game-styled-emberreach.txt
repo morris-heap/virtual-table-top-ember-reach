@@ -74,6 +74,7 @@
     - region "Table":
       - heading "Table" [level=2]
       - status: Catching up…
+      - button "Portraits" [pressed]
       - list "At the table":
         - listitem "Bram Ashguard":
           - paragraph:
@@ -92,6 +93,10 @@
           - paragraph: Game Master
           - paragraph: Dread 1
       - group: › Settings Session 1
+  - list "Who is at the table":
+    - listitem "Morgan Vale · Game Master": Morgan Vale, Game Master
+    - listitem "Bram Ashguard · Robin Hart":
+      - 'button "Bram Ashguard, played by Robin Hart, whose turn it is: open the sheet"'
   - group "Bram Ashguard's turn":
     - paragraph: Bram Ashguard's turn · tap a token or a hex
     - group "Left this turn":

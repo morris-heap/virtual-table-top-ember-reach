@@ -82,6 +82,10 @@
         - option "Bram Ashguard — level 1 Stoneborn Anchor" [selected]
         - option "Vesh Quickcinder — level 1 Wildkin Reachblade"
       - text: Only you can change this. The rest of the table sees it read-only.
+  - list "Who is at the table":
+    - listitem "Morgan Vale · Game Master": Morgan Vale, Game Master
+    - listitem "Bram Ashguard · you":
+      - 'button "Bram Ashguard, played by you, whose turn it is: open the sheet"'
   - group "Your turn":
     - paragraph: Your turn · tap a foe, yourself or a hex
     - group "Left this turn":

@@ -20,6 +20,7 @@ import { invitable, personName } from './engine/friends.ts'
 import { cleanPlayerId, gameLink, GAME_LIMITS, memberName, partyWarning } from './engine/game.ts'
 import { DEFAULT_GAME_SET } from './engine/gameSets.ts'
 import { mapChoiceLabel, mapChoices, type MapChoice } from './engine/mapModel.ts'
+import { peopleAt } from './engine/people.ts'
 import { withOnline } from './engine/presence.ts'
 import { navigate } from './nav.ts'
 import { pathFor } from './router.ts'
@@ -53,6 +54,7 @@ import { PotPeek, PotStack, TokenPeek, TokenStacks } from './TokenStacks.tsx'
 import { RestPrompt, SheetRests } from './Rests.tsx'
 import TableLog from './TableLog.tsx'
 import TablePanel from './TablePanel.tsx'
+import People, { PeopleToggle } from './People.tsx'
 import PremadeCharacters from './PremadeCharacters.tsx'
 import PresenceDot from './PresenceDot.tsx'
 import Shell, { LoadState } from './Shell.tsx'
@@ -67,6 +69,7 @@ import { useLiveTable, type LiveTable as Live } from './useLiveTable.ts'
 import { NO_PORTRAITS, usePortraits, type Portraits } from './usePortraits.ts'
 import { usePartyFaces } from './usePartyFaces.ts'
 import { asPlayerSees, usePlayersView } from './usePlayersView.ts'
+import { usePeopleRow } from './usePeopleRow.ts'
 import { usePresence } from './usePresence.ts'
 import { PLAYER_ID_EXAMPLE } from './product.ts'
 
@@ -227,6 +230,9 @@ export function PlayView({ game, table, maps, onChange }: {
   // the rows of the Table panel on a small screen, where an open panel hides the bottom.
   const small = layoutOf(useMedia(PHONE), useMedia(SHORT)) !== 'wide'
   const [othersOn, setOthersOn] = useOthers(small)
+  // Everyone at the table, along the bottom (VTTER-348): the same for all, so the GM's look at the players' view keeps it.
+  const [peopleOn, setPeopleOn] = usePeopleRow()
+  const people = peopleAt(game, seenFight ? actingNow(seenFight) : [])
   // Your own dice, on the stage at any time (VTTER-345): between sessions and on anyone's turn too.
   const [diceStyles, setDiceStyles] = useState(loadStyles)
   const { pool, onPool, folded, onFold } = useStageTray(useMedia(NARROW) || small)
@@ -320,6 +326,9 @@ export function PlayView({ game, table, maps, onChange }: {
         {running && !asPlayer && !hand && !prompt && !calls?.helps.length && <RestPrompt view={running} own={own} busy={table.busy} change={table.change} />}
       </Stage>}
       beside={othersOn && rows.length > 0 ? others : undefined}
+      people={peopleOn && people.length > 0
+        ? goTo => <People people={people} faces={faces} seats={(table.live?.characters ?? []).map(c => c.characterId)} onOpen={id => { setWho(id); goTo('sheet') }} />
+        : undefined}
       clearStage={hand?.key ?? (placing ? `placing ${toPlace!.n}` : prompt ? `asked ${prompt.n}` : calls?.helps[0] ? `help ${calls.helps[0].n}` : restFor !== undefined ? `rest ${restFor}` : about ? `turn ${JSON.stringify(about)}` : aim?.whole ? `aim ${aiming.action!.action}` : undefined)}
       unread={unread}
       panels={{
@@ -338,6 +347,7 @@ export function PlayView({ game, table, maps, onChange }: {
             onOpen={id => { setWho(id); goTo('sheet') }}
           >
             {small && rows.length > 0 && <OthersToggle on={othersOn} onChange={setOthersOn} />}
+            {people.length > 0 && <PeopleToggle on={peopleOn} onChange={setPeopleOn} />}
           </TablePanel>
         ),
         gm: isGm ? () => (

@@ -33,7 +33,7 @@ own store) was dropped when the friends list and chat merged first. This builds 
   - **A friend's Game is named only if the viewer is a member of it too.** Otherwise the row says "Online", so a private
     Game's name never reaches an outsider.
 - **No new IAM actions:** the role already has `UpdateItem` and `BatchGetItem` ([ADR 0003](0003-backend-dynamodb-lambda.md)).
-- **The app** shows a dot next to each member at a table, a dot and a line on each friend ("Offline", "Online", or the
+- **The app** shows a dot next to each member at a table (and, since VTTER-348, a portrait of each one who is here), a dot and a line on each friend ("Offline", "Online", or the
   Game's name with an Open link), and a **Friends online** panel on Home that appears only when someone is online. The
   Friends screen and the Home panel re-read the friends list every heartbeat while the tab is visible. Chat stays one
   click away from an online friend.
