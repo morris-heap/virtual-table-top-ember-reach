@@ -68,6 +68,8 @@ in `app/`, then `npx wrangler deploy`); `.github/workflows/app.yml` checks pull 
   rule about what a card may do goes in the table engine, never there. `Card.tsx` draws any deck from the GameSet's ranks, suits and `labels.cards`.
 - **Enemies on the map** (VTTER-305): `MapEnemies.tsx` in the GM panel picks what to add, and `StageMap.tsx` takes the tap that places it. What can
   be added is the GameSet's (`addableTypes` in `engine/pieces.ts`), and a GameSet with none shows no such part.
+- **The portraits** along the bottom of the table screen (VTTER-348, `People.tsx`, rules in `engine/people.ts`, [decision](../docs/decisions/2026-12-25-portraits-at-the-table.md))
+  show who the presence heartbeat says is here. They have their own room and never lie over the stage.
 - **The turn bar** (VTTER-262, `TurnBar.tsx`, rules in `engine/turnBar.ts`) draws the fight view's `order` for any turn order. Never sort turns
   or match fighters to tokens in the app: `tokens` in the view says which is which, and leaves out what this member may not know.
 - **A turn** (VTTER-311): `TurnStrip.tsx` is what is left to spend and what opens for whoever is tapped, over `engine/turnOptions.ts`, which sorts what

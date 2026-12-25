@@ -1199,6 +1199,60 @@ main.table .account { flex-wrap: nowrap; }
 @keyframes ts-up { from { transform: translateY(24px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .ts-phone .ts-panel:not([hidden]) { animation: none; } }
 
+/* Everyone at the table (VTTER-348). It has a place of its own, so it covers nothing, and scrolls when there are too many. */
+.at-table { display: flex; gap: 4px; margin: 0; padding: 10px 6px 6px; list-style: none; overflow: auto hidden; overscroll-behavior: contain; scrollbar-width: thin; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); }
+.sitter { flex: none; width: 76px; }
+.sitter > button { width: 100%; padding: 0; border: 0; border-radius: 10px; background: none; }
+.sitter > button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.sitter, .sitter > button { display: grid; justify-items: center; align-content: start; gap: 3px; }
+.sitter > button { justify-self: stretch; }
+.sitter-face { position: relative; display: block; }
+.sitter .cast-face { display: grid; width: 54px; height: 54px; border: 2px solid var(--border); border-radius: 14px; font-size: 1.1rem; }
+.sitter.now .cast-face { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.sitter.away .sitter-face { opacity: .45; }
+.sitter .turn-tag { position: absolute; top: -8px; left: 50%; translate: -50% 0; background: var(--accent); color: #1d120c; }
+.gm-emblem { background: #4a2a1a; color: #ffb48a; }
+.gm-emblem svg { width: 62%; height: 62%; }
+.sitter-text { display: grid; max-width: 100%; text-align: center; line-height: 1.25; }
+.sitter-text > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sitter-text b { font-size: .85rem; }
+.sitter-text small { color: var(--muted); font-size: .7rem; }
+.ts-wide .ts-bottom { display: flex; gap: 8px; }
+.ts-people { min-width: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
+.ts-own { flex: 1 1 0; min-width: 0; }
+.ts-wide .ts-own { display: grid; }
+.ts-wide .ts-people { flex: 0 1 auto; max-width: 30%; }
+@media (min-width: 1500px) { .ts-wide .ts-people { max-width: 40%; } }
+.ts-wide .ts-people:only-child { flex: 1; max-width: none; }
+@media (min-width: 1200px) { .ts-wide .sitter-text b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: anywhere; } }
+/* No room beside your cards, so it is one slim line over them. */
+@media (max-width: 1199px) {
+  .ts-wide .ts-bottom { flex-direction: column; }
+  .ts-wide .ts-own { flex: none; }
+  .ts-wide .ts-people { max-width: none; }
+  .ts-wide .at-table { gap: 14px; padding: 5px 8px; }
+  .ts-wide .sitter { width: auto; max-width: 180px; }
+  .ts-wide .sitter, .ts-wide .sitter > button { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px; text-align: left; }
+  .ts-wide .sitter > button { grid-column: 1 / -1; }
+  .ts-wide .sitter .cast-face { width: 44px; height: 44px; border-radius: 12px; font-size: .95rem; }
+  .ts-wide .sitter .turn-tag { top: auto; bottom: -4px; }
+  .ts-wide .sitter-text { text-align: left; }
+}
+/* A phone has room for small faces only: over the tabs, or down the side when it lies on its side. */
+.ts-phone .ts-people { margin-top: 4px; }
+.ts-phone .at-table { padding: 9px 4px 4px; gap: 2px; border-radius: 10px; }
+.ts-phone .at-table > :first-child { margin-left: auto; }
+.ts-phone .at-table > :last-child { margin-right: auto; }
+.ts-phone .sitter { width: 70px; }
+:is(.ts-side, .ts-phone) .sitter .cast-face { width: 44px; height: 44px; border-radius: 12px; font-size: .95rem; }
+:is(.ts-side, .ts-phone) .sitter-text small { display: none; }
+.ts-phone .sitter-text b { font-size: .75rem; }
+.ts-side.ts-has-people { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "top top dock" "people stage dock" "people bottom dock"; }
+.ts-side .ts-people { grid-area: people; }
+.ts-side .at-table { flex-direction: column; padding: 9px 4px 4px; overflow: hidden auto; scrollbar-width: none; border-radius: 10px; }
+.ts-side .sitter { width: 44px; }
+.ts-side .sitter-text { display: none; }
+
 /* What is on the stage fills it, whatever it is; its controls lie over it. */
 .stage { position: relative; height: 100%; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; background: var(--map-empty); }
 .stage-empty { position: absolute; inset: 0; display: grid; place-content: center; padding: 16px; text-align: center; }

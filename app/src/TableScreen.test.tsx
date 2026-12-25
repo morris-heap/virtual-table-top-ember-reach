@@ -387,6 +387,78 @@ it('marks the Chat tab on a computer for a message that comes in while the Sheet
   expect(screen.queryByRole('img', { name: 'New messages' })).toBeNull()
 })
 
+describe('everyone at the table, as portraits (VTTER-348)', () => {
+  const row = () => screen.queryByRole('list', { name: 'Who is at the table' })
+  const names = () => within(row()!).getAllByRole('listitem').map(li => li.title)
+  const online = (g: Game, ...ids: string[]): Game => ({ ...g, members: g.members.map(m => ({ ...m, online: ids.includes(m.playerId) })) })
+
+  it('changes as people come and go, without reading the Game again', async () => {
+    const t = table(live())
+    const { rerender } = render(view(game('gm'), t))
+    await settle()
+    expect(names()).toEqual(['Ana · Game Master'])
+    rerender(view(online(game('gm'), 'P2'), t))
+    expect(names()).toEqual(['Ana · Game Master', 'Bryn · Ben'])
+    rerender(view(game('gm'), t))
+    expect(names()).toEqual(['Ana · Game Master'])
+  })
+
+  it.each([[[] as string[]], [[PHONE]], [[SHORT]]])('opens a character’s sheet, and nothing from the GM’s (%s)', async queries => {
+    matching = queries
+    await open(online(game('gm'), 'P2'), live())
+    fireEvent.click(tab('Table'))
+    expect(within(row()!).getAllByRole('button')).toHaveLength(1)
+    fireEvent.click(within(row()!).getByRole('button', { name: 'Bryn, played by Ben: open the sheet' }))
+    expect(panel('Sheet')).toBeVisible()
+    expect(panel('Sheet')).toHaveTextContent('Bryn')
+  })
+
+  it('marks whose turn it is', async () => {
+    const { show } = await open(game('player'), live({ fight }))
+    expect(row()!.querySelector('[aria-current]')).toBeNull()
+    await show(live({ fight: { ...fight, active: 'c1' } }))
+    expect(within(row()!).getByRole('button', { name: 'Ash, played by you, whose turn it is: open the sheet' }).closest('li')).toHaveAttribute('aria-current', 'true')
+  })
+
+  it('hides from the Table panel, and this device remembers', async () => {
+    await open(game('player'), live())
+    fireEvent.click(tab('Table'))
+    const toggle = () => screen.getByRole('button', { name: 'Portraits' })
+    expect(toggle()).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(toggle())
+    expect(row()).toBeNull()
+    cleanup()
+    await open(game('player'), live())
+    expect(row()).toBeNull()
+    fireEvent.click(tab('Table'))
+    fireEvent.click(toggle())
+    expect(row()).toBeVisible()
+  })
+
+  it('makes way for the open hand on an upright phone', async () => {
+    matching = [PHONE]
+    const { container } = await open(game('player'), live({ fight }))
+    expect(row()).toBeVisible()
+    const peek = container.querySelector('.ts-peek')!
+    fireEvent.click(peek)
+    expect(row()).toBeNull()
+    fireEvent.click(peek)
+    expect(row()).toBeVisible()
+  })
+
+  it('shows the portrait, and initials when there is none or it won’t load', async () => {
+    vi.mocked(gamesApi.characterPortrait).mockImplementation(async (_, id) => (id === 'c1' ? 'data:image/webp;base64,AQID' : null))
+    await open(online(game('player'), 'P2'), live())
+    const image = row()!.querySelector('img')!
+    expect(image).toHaveAttribute('src', 'data:image/webp;base64,AQID')
+    expect(row()).toHaveTextContent('BR')
+    fireEvent.error(image)
+    expect(row()!.querySelector('img')).toBeNull()
+    expect(row()).toHaveTextContent('AS')
+    vi.mocked(gamesApi.characterPortrait).mockImplementation(async () => null)
+  })
+})
+
 describe('a made-up GameSet with no cards, tokens or fights', () => {
   it.each([[[] as string[]], [[PHONE]], [[SHORT]]])('leaves out the turn bar, the hand and the tokens (%s)', async queries => {
     const undo = registerLiveDefinition(readLiveDefinition('plainset', {
@@ -396,7 +468,7 @@ describe('a made-up GameSet with no cards, tokens or fights', () => {
       matching = queries
       const plain = live({ gameSet: 'plainset', fight: undefined, characters: [{ characterId: 'c1', canEdit: true, max: {}, state: { hull: 2 } }] })
       const { container } = await open(game('player', 'plainset'), plain)
-      expect(container.querySelector('.ts-top, .ts-bottom')).toBeNull()
+      expect(container.querySelector('.ts-top, .ts-own')).toBeNull()
       expect(within(screen.getByRole('group', { name: 'Panels' })).getAllByRole('button').map(b => b.textContent)).toEqual(['Sheet', 'Chat', 'Table'])
       expect(screen.queryByRole('group', { name: 'Your dice' }) ?? screen.queryByRole('button', { name: 'Open your dice' })).toBeNull()
       if (queries[0] === PHONE) fireEvent.click(tab('Sheet'))
