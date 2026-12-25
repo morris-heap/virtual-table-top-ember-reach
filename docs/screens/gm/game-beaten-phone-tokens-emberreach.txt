@@ -34,6 +34,7 @@
             - text: Defeated
             - button "Hide Bloatmice": Hide
       - text: The first map
+    - button "Open your dice": Dice
     - button "Players' view"
   - group "Panels":
     - button "Sheet"

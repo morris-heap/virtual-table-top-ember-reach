@@ -84,8 +84,9 @@ in `app/`, then `npx wrangler deploy`); `.github/workflows/app.yml` checks pull 
 - **Dice on the stage** (VTTER-234, `StageDice.tsx`): the fight view's `rolls` hold results that are already fixed, and
   `dice/landing.ts` throws dice that land on them. Never decide or change a result in the app. Anything else that rolls at the table
   should send its dice in that shape. **Thrown by hand** (VTTER-266, VTTER-301, [ADR 0023](../docs/adr/0023-dice-thrown-at-the-table.md)):
-  what is in `StageDice`'s `hand` is grabbed and flung on the stage, and asks the API what it shows as it leaves the hand. `TableDice.tsx`
-  is the tray at the table. **Checks** (VTTER-228): `CheckRoll.tsx` is the player's prompt over the stage and the roll on the sheet, `CheckCalls.tsx`
+  what is in `StageDice`'s `hand` is grabbed and flung on the stage, and asks the API what it shows as it leaves the hand. Your own
+  dice wait in `StageTray.tsx`, along the bottom of the stage (VTTER-345, [decision](../docs/decisions/2026-12-25-dice-on-the-stage.md)); `TableDice.tsx` is only the Dice tab's settings.
+  Anything else along the bottom of the stage adds `var(--tray, 0px)` to its `bottom`, or the tray covers it. **Checks** (VTTER-228): `CheckRoll.tsx` is the player's prompt over the stage and the roll on the sheet, `CheckCalls.tsx`
   the GM's panel, and `RollCardBody.tsx` a roll wherever one shows: the stage, the log, a fight and a practice roll (VTTER-333), its result word first. The page only shows what the API sent, so never work out a degree there. The Test roller's tray (`DiceTray.tsx`) is the other way round and shares only the solids, looks and physics.
 - **Between scenes** (VTTER-232): `Rests.tsx` is a player's rest, rolls and allies; `StoryPanel.tsx` is the GM's rests, attitudes, allies and counters.
   The view says who may do what (`seats[].can`, `willing`), so never work that out in the page.

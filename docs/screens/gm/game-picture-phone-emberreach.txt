@@ -18,6 +18,7 @@
       - button "Next slide": ›
       - button "Hide from players"
       - status: Everyone sees it
+    - button "Open your dice": Dice
     - button "Players' view"
   - group "Panels":
     - button "Sheet"

@@ -7,7 +7,7 @@
   - link "Library":
     - /url: /library
   - heading "The GM guide" [level=1]
-  - paragraph: GM Guide v0.14. The game is still being played and tuned, so numbers can change.
+  - paragraph: GM Guide v0.15. The game is still being played and tuned, so numbers can change.
   - search:
     - text: Search this book
     - searchbox "Search this book"

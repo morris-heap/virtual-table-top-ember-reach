@@ -87,6 +87,7 @@ Emberreach rules above apply to Emberreach only.
 
 | Date | Decision (ticket), linked to its entry | Locked rule in one line |
 |---|---|---|
+| 12-25 | [Your dice live on the stage (VTTER-345)](decisions/2026-12-25-dice-on-the-stage.md) | A tray along the bottom of the stage, for every member at any time; the Dice tab has only settings. What you pick is yours to see until thrown. The map works around it. |
 | 12-25 | [Ten rule gaps closed (VTTER-314)](decisions/2026-12-25-ten-rule-gaps.md) | One death roll a round. Casters gain a talent and a spell each level. A player rolls a foe's Tests. Hide is a Stealth Test. A natural 20 doubles a spell's damage. |
 | 12-25 | [One side panel, with its tabs at the top right (VTTER-344)](decisions/2026-12-25-side-panel-tabs.md) | At the table one panel shows at a time, at full height: Sheet, Dice, Chat, Table, and GM for the GM alone. The sheet and the chat are never on screen together. |
 | 12-24 | [Switch games from the top left (VTTER-343)](decisions/2026-12-24-switch-games.md) | The picked game decides what each section shows, and never changes or hides a thing for good. A GameSet offers itself (`offered`); with one offered there is no menu. |

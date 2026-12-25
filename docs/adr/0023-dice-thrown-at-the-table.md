@@ -16,6 +16,8 @@ one. The result is therefore known only after the dice have left the hand, a net
   tray does. On release it simulates the throw with `landDice`'s `launch` and plays it from the first step while the rest is still
   being worked out. When the API answers, each die is turned by `faceTurn`, a symmetry of its solid, so only its numbers change, and it is
   tumbling at the time. If the answer is late the dice slow down, and never get past 60% of the way without it.
+- **From the tray, the pointer comes first** (VTTER-345). Free dice wait in a tray on the page, so the canvas doesn't have the pointer when they are
+  grabbed. The page passes it on as a `Grip`, and the scene follows that pointer until it lets go. If it lets go before the scene has loaded, the dice are tossed.
 - **Dice the hand didn't hold drop in after**, such as one that is rolled again. `landDice`'s `on` is the dice already lying there.
 - **A refused throw** puts the dice back in the hand. A throw that met someone else's change is sent again by itself
   (`useLiveTable.ts`), since it names no value that could be out of date.
@@ -32,5 +34,5 @@ one. The result is therefore known only after the dice have left the hand, a net
 ## Consequences
 
 - The tray on the Test roller is unchanged, and still reads its result from the dice.
-- What is on the stage can't be touched while dice are in the hand, and nothing about it changes.
+- What is on the stage can't be touched while dice are in the hand, which for free dice is only while you carry them, and nothing about it changes.
 - A fight waits on a person for longer. The GM can throw for them.

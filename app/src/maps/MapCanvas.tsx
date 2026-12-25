@@ -592,6 +592,9 @@ function css(el: Element, name: string, fallback: string) {
   return getComputedStyle(el).getPropertyValue(name).trim() || fallback
 }
 
+/** The height a whole map is fitted into: above your dice, where they lie along the bottom of the stage (VTTER-345, `--tray-fit`). */
+const clearOf = (el: Element | null, height: number) => height - Math.min(el ? parseFloat(css(el, '--tray-fit', '0')) || 0 : 0, height * 0.4)
+
 export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, selectedShape = null, edgeTarget, tool, onStroke, onStrokeEnd, onPick, onShape, tokens, tints, aimed, spot, whole = false }: Props) {
   const wrap = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -610,7 +613,7 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, sel
       if (width < 10 || height < 10) return
       setBox({ width, height })
       const last = fitted.current
-      const next = fitView({ width: map.width, height: map.height }, width, height, whole)
+      const next = fitView({ width: map.width, height: map.height }, width, clearOf(el, height), whole)
       fitted.current = next
       setView(v => (last === null || v === last ? next : v))
     })
@@ -1498,7 +1501,7 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, sel
       <div className="map-zoom" role="group" aria-label="Zoom">
         <button type="button" className="account-btn" onClick={() => zoomBy(1.4)} aria-label="Zoom in">+</button>
         <button type="button" className="account-btn" onClick={() => zoomBy(1 / 1.4)} aria-label="Zoom out">−</button>
-        <button type="button" className="account-btn" onClick={() => { fitted.current = fitView(grid, box.width, box.height); setView(fitted.current) }}>Fit</button>
+        <button type="button" className="account-btn" onClick={() => { fitted.current = fitView(grid, box.width, clearOf(wrap.current, box.height)); setView(fitted.current) }}>Fit</button>
       </div>
     </div>
   )

@@ -26,6 +26,7 @@
         - button "Fit"
       - group: Tokens (4)
       - text: Foes on every side
+    - button "Open your dice": Dice
   - group "Panels":
     - button "Sheet"
     - button "Dice"

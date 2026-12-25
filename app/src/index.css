@@ -511,13 +511,6 @@ textarea.cs-in { resize: vertical; }
 .dice-picker { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
 .die-pick { display: grid; justify-items: center; gap: 2px; border: 1px solid var(--border); border-radius: 12px; padding: 8px 2px 6px; background: var(--bg); }
 .die-pick.has { border-color: var(--accent); background: var(--accent-soft); }
-/* At the table the whole die is the button that adds one. */
-.die-tap { display: grid; justify-items: center; gap: 2px; width: 100%; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; }
-.die-tap:disabled { opacity: .5; }
-/* Always in reach, however many kinds of dice there are above it. */
-.dice-throw { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 0; background: var(--panel); }
-.dice-throw p { flex: 1 0 100%; margin: 0; }
-.dice-colors summary { min-height: 44px; display: flex; align-items: center; padding: 0 12px; cursor: pointer; font-weight: 600; }
 .die-count { display: flex; align-items: center; gap: 4px; }
 .die-count button { width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--border); background: var(--panel); color: var(--text); padding: 0; line-height: 1; }
 .die-count button:disabled { opacity: .4; }
@@ -736,7 +729,7 @@ main.full { max-width: 1400px; }
 .map-stage { padding: 8px; gap: 8px; }
 .map-canvas { position: relative; height: 68vh; min-height: 320px; border-radius: 10px; overflow: hidden; background: var(--map-empty); touch-action: none; }
 .map-canvas canvas { display: block; touch-action: none; }
-.map-zoom { position: absolute; right: 10px; bottom: 10px; display: grid; gap: 6px; }
+.map-zoom { position: absolute; right: 10px; bottom: calc(10px + var(--tray-side, 0px)); display: grid; gap: 6px; }
 .map-zoom .account-btn { min-width: 44px; min-height: 44px; }
 .map-foot { font-size: .8rem; }
 .map-tree ul { list-style: none; margin: 0; padding: 0; }
@@ -1049,7 +1042,6 @@ main.table .account { flex-wrap: nowrap; }
 .ts-chat { grid-template-rows: minmax(0, 1fr); align-content: stretch; }
 .ts-chat .chat { min-height: 0; grid-template-rows: auto minmax(0, 1fr); }
 .ts-chat .chat-log { height: auto; min-height: 0; }
-.ts-dice .dice-picker { grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); }
 .ts-dice .dice-result { flex-wrap: wrap; }
 
 /* The GM's panel (VTTER-233). */
@@ -1224,7 +1216,7 @@ main.table .account { flex-wrap: nowrap; }
 @media (prefers-color-scheme: dark) { .stage-logo { background: var(--stage-dark); } }
 /* An image on the stage (VTTER-223): whole, whatever its shape, with the GM's controls along the bottom. */
 .stage-image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
-.stage-slides { position: absolute; z-index: 1; bottom: 8px; left: 50%; transform: translateX(-50%); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 10px; width: max-content; max-width: calc(100% - 16px); padding: 6px 12px; background: var(--panel); border: 1px solid var(--border); border-radius: 14px; }
+.stage-slides { position: absolute; z-index: 1; bottom: calc(8px + var(--tray, 0px)); left: 50%; transform: translateX(-50%); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 10px; width: max-content; max-width: calc(100% - 16px); padding: 6px 12px; background: var(--panel); border: 1px solid var(--border); border-radius: 14px; }
 .stage-notice { position: absolute; z-index: 1; top: 60px; left: 8px; max-width: calc(100% - 16px); padding: 6px 12px; pointer-events: none; }
 .stage-aim { z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
 .stage-notice button { pointer-events: auto; }
@@ -1234,8 +1226,44 @@ main.table .account { flex-wrap: nowrap; }
 .stage-dice.held { pointer-events: auto; touch-action: none; cursor: grab; }
 .stage-dice.held:active { cursor: grabbing; }
 .stage-hand { position: absolute; z-index: 3; bottom: 8px; left: 50%; transform: translateX(-50%); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 10px; width: max-content; max-width: calc(100% - 16px); padding: 6px 6px 6px 14px; background: var(--panel); border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 4px 14px rgba(0, 0, 0, .25); }
+/* Your own dice (VTTER-345). The strip is as wide as the stage and lets the pointer through; only the tray takes it. While the
+   tray is there, StageDice.tsx sets --tray to its height, which lifts what else lies along the bottom, --tray-side to the same
+   where there is no room beside it, and --tray-fit to what a whole map is fitted above. */
+.stage-tray-strip { position: absolute; z-index: 3; left: 8px; right: 8px; bottom: 8px; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; container-type: inline-size; pointer-events: none; }
+.stage-tray { display: grid; justify-items: center; max-width: 100%; }
+.stage-tray:focus { outline: none; }
+.stage-tray:focus-visible .stage-tray-bar { outline: 2px solid var(--accent); }
+.stage-tray-bar { pointer-events: auto; display: flex; align-items: center; gap: 6px; padding: 6px 8px; background: var(--panel); border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 4px 14px rgba(0, 0, 0, .25); }
+.stage-kinds, .stage-tray-do { display: flex; align-items: center; gap: 4px; }
+.stage-kind { position: relative; }
+.stage-kind-add { display: grid; justify-items: center; align-content: center; width: 46px; height: 52px; padding: 0; border: 1px solid transparent; border-radius: 10px; background: none; color: inherit; font-size: .75rem; line-height: 1.2; }
+.stage-kind.has .stage-kind-add { border-color: var(--accent); background: var(--accent-soft); }
+.stage-kind-add[aria-disabled="true"], .stage-tray .dice-roll[aria-disabled="true"] { opacity: .5; cursor: default; }
+/* How many are in, and the way to take one back out. */
+.stage-kind-less { position: absolute; top: -12px; right: -5px; min-width: 26px; height: 26px; padding: 0 5px; border: 2px solid var(--panel); border-radius: 13px; background: var(--accent); color: #fff; font-size: .8rem; font-weight: 700; line-height: 1; }
+.stage-kind-less::after { content: ''; position: absolute; inset: -9px -5px -3px; }
+.stage-tray-do p { width: 116px; margin: 0; padding: 0 4px; text-align: center; font-size: .85rem; line-height: 1.25; }
+.stage-tray-do .ghost { border-color: transparent; background: none; padding: 0 10px; }
+.stage-tray-do .stage-tray-fold { width: 44px; padding: 0; }
+.stage-tray-open { pointer-events: auto; display: flex; align-items: center; gap: 6px; box-shadow: 0 4px 14px rgba(0, 0, 0, .25); }
+/* The dice themselves, to grab. Many of them overlap rather than take more room. */
+.stage-loose { pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; display: flex; max-width: 100%; padding: 0 22px 10px 0; filter: drop-shadow(0 4px 3px rgba(0, 0, 0, .5)); }
+.stage-loose span { flex: 0 1 50px; min-width: 0; height: 44px; }
+.stage-loose span:nth-child(3n) { rotate: 7deg; }
+.stage-loose span:nth-child(3n + 1) { rotate: -8deg; }
+.stage-loose.waits { opacity: .4; cursor: default; }
+/* It keeps the pointer that has them, so it only goes out of sight. */
+.stage-loose.away { opacity: 0; cursor: grabbing; }
+@container (max-width: 700px) {
+  .stage-tray { width: 100%; grid-template-columns: minmax(0, 1fr); justify-items: stretch; }
+  .stage-tray-bar { flex-direction: column; align-items: stretch; gap: 4px; padding: 8px 6px 4px; }
+  .stage-kinds { flex-wrap: wrap; justify-content: space-evenly; gap: 0; }
+  .stage-tray-do { flex-wrap: wrap; justify-content: flex-end; }
+  .stage-tray-do p { flex: 1 1 90px; width: auto; min-width: 0; text-align: left; }
+  .stage-loose { justify-content: center; }
+}
 .stage-roll { position: absolute; z-index: 3; top: 8px; left: 50%; transform: translateX(-50%); display: flex; align-items: flex-start; gap: 10px; width: max-content; max-width: calc(100% - 16px); max-height: calc(100% - 68px); overflow: auto; padding: 6px 6px 6px 14px; background: var(--panel); border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 4px 14px rgba(0, 0, 0, .25); }
-.stage-check { position: absolute; z-index: 3; bottom: 8px; left: 50%; transform: translateX(-50%); display: grid; gap: 10px; width: min(420px, calc(100% - 16px)); max-height: calc(100% - 16px); overflow: auto; padding: 12px 14px; background: var(--panel); border: 1px solid var(--accent); border-radius: 14px; box-shadow: 0 4px 14px rgba(0, 0, 0, .25); }
+.stage-check { position: absolute; z-index: 3; bottom: calc(8px + var(--tray, 0px)); left: 50%; transform: translateX(-50%); display: grid; gap: 10px; width: min(420px, calc(100% - 16px)); max-height: calc(100% - 16px - var(--tray, 0px)); overflow: auto; padding: 12px 14px; background: var(--panel); border: 1px solid var(--accent); border-radius: 14px; box-shadow: 0 4px 14px rgba(0, 0, 0, .25); }
 .stage-check p, .check-roll p, .called p, .roll-card p { margin: 0; }
 .check-roll { display: grid; gap: 8px; }
 .check-help { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
@@ -1263,9 +1291,9 @@ main.table .account { flex-wrap: nowrap; }
 .stage-roll-one { gap: 4px; }
 .stage-roll-die { display: inline-flex; }
 .stage-roll-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
-.stage-pieces { position: absolute; z-index: 1; left: 8px; bottom: 8px; max-width: calc(100% - 76px); max-height: calc(100% - 68px); overflow: auto; padding: 0 12px; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; }
+.stage-pieces { position: absolute; z-index: 1; left: 8px; bottom: calc(8px + var(--tray-side, 0px)); max-width: calc(100% - 76px); max-height: calc(100% - 68px - var(--tray, 0px)); overflow: auto; padding: 0 12px; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; }
 .stage-pieces summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; }
-.stage-pieces[open] { padding-bottom: 12px; }
+.stage-pieces[open] { padding-bottom: 12px; bottom: calc(8px + var(--tray, 0px)); }
 
 /* The hand, the sleeve and the token stacks (VTTER-263). A card's face is light in both themes, like a printed one. */
 .card { --w: var(--card-w, 84px); position: relative; display: block; width: var(--w); height: calc(var(--w) * 1.4); border: 1px solid #b9ada0; border-radius: calc(var(--w) * .08); background: #fdfaf4; color: var(--ink, #1d2330); box-shadow: 0 1px 4px rgba(0, 0, 0, .35); line-height: 1; user-select: none; }

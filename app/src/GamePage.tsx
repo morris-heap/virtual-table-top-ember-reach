@@ -25,7 +25,7 @@ import { navigate } from './nav.ts'
 import { pathFor } from './router.ts'
 import Link from './Link.tsx'
 import { rowFor, rowsOf, tableRows } from './engine/others.ts'
-import { bottomOf, layoutOf, PHONE, SHORT } from './engine/tableScreen.ts'
+import { bottomOf, layoutOf, NARROW, PHONE, SHORT } from './engine/tableScreen.ts'
 import { actingNow, tokensOfFighters } from './engine/turnBar.ts'
 import type { PlacingHere, TurnLights } from './maps/StageMap.tsx'
 import type { Placing } from './MapEnemies.tsx'
@@ -39,10 +39,11 @@ import GmPanel from './GmPanel.tsx'
 import Others, { OthersToggle } from './Others.tsx'
 import GameSettingFields, { GameSettingLines } from './GameSettingFields.tsx'
 import Hand, { HandPeek } from './Hand.tsx'
-import { tableDice, type Picked } from '../../api/src/free-throws.ts'
+import { tableDice } from '../../api/src/free-throws.ts'
 import EmptyStage from './EmptyStage.tsx'
 import StageImage from './StageImage.tsx'
 import StageDice, { type DiceInHand } from './StageDice.tsx'
+import type { TrayProps } from './StageTray.tsx'
 import TableDice from './TableDice.tsx'
 import TableScreen, { type GoTo } from './TableScreen.tsx'
 import TurnStrip, { type Anchor, TurnSheet, type TurnSheetFor } from './TurnStrip.tsx'
@@ -56,6 +57,8 @@ import PremadeCharacters from './PremadeCharacters.tsx'
 import PresenceDot from './PresenceDot.tsx'
 import Shell, { LoadState } from './Shell.tsx'
 import { useDiceMotion } from './useDiceMotion.ts'
+import { loadStyles, saveStyles } from './dice/styles.ts'
+import { useStageTray } from './useStageTray.ts'
 import { useHandThrows } from './useHandThrows.ts'
 import { useMedia } from './useMedia.ts'
 import { useOthers } from './useOthers.ts'
@@ -96,12 +99,14 @@ function draftOf(g: Game, patch: Partial<GameDraft> = {}): GameDraft {
  * slide deck (VTTER-223). Moving to a scene puts up that scene's map, or its images ready for the GM to show; the GM can put
  * up another of their maps, or none. The API sends each member the view they may see.
  */
-export function Stage({ game, table, maps, diceMotion = false, hand = null, portraits = NO_PORTRAITS, asPlayer = false, turn, placing, children }: {
+export function Stage({ game, table, maps, diceMotion = false, hand = null, tray, portraits = NO_PORTRAITS, asPlayer = false, turn, placing, children }: {
   game: Game; table: Live; maps: Omit<MapChoice, 'gameSet'>[] | null
   /** Dice roll across it. */
   diceMotion?: boolean
   /** The dice you are about to throw onto it. */
   hand?: DiceInHand | null
+  /** Your own dice, along its bottom. */
+  tray?: TrayProps
   portraits?: Portraits
   /** The GM is looking at what players see (VTTER-233). */
   asPlayer?: boolean
@@ -141,7 +146,7 @@ export function Stage({ game, table, maps, diceMotion = false, hand = null, port
         ? <EmptyStage gameSet={game.gameSet ?? DEFAULT_GAME_SET} />
         : <p className="stage-empty muted">Loading the table…</p>}
       <StageDice
-        fight={table.live ? table.live.fight ?? null : undefined} throws={table.live?.throws} motion={diceMotion} hand={hand} looks={looks} busy={table.busy}
+        fight={table.live ? table.live.fight ?? null : undefined} throws={table.live?.throws} motion={diceMotion} hand={hand} tray={tray} looks={looks} busy={table.busy}
         onShare={isGm && !game.solo ? rolls => {
           const inFight = rolls.filter(n => n >= 0)
           if (inFight.length) void table.change({ fight: { do: 'share', rolls: inFight } })
@@ -173,8 +178,6 @@ export function PlayView({ game, table, maps, onChange }: {
   const mapName = (mapId: string) => maps?.find(m => m.id === mapId)?.name
   const [diceMotion, setDiceMotion] = useDiceMotion()
   const [byHand, setByHand] = useHandThrows()
-  // Dice from the tray to throw freely. Each time they are picked up is a throw of its own.
-  const [picked, setPicked] = useState<{ dice: Picked; n: number } | null>(null)
   // A check's dice in your hand (VTTER-228). One that is no longer asked for is put away.
   const [ready, setReady] = useState<ReadyRoll | null>(null)
   const asked = ready && 'check' in ready.change && ready.change.check.do === 'roll' ? ready.change.check : null
@@ -195,19 +198,8 @@ export function PlayView({ game, table, maps, onChange }: {
   // A rest on offer that your character hasn't taken (VTTER-232).
   const restFor = running?.rest?.seats.some(s => s.characterId === own && s.can) ? running.rest.n : undefined
   const w = status === 'running' ? fight?.waiting : undefined
-  const hand: DiceInHand | null = picked
+  const hand: DiceInHand | null = taken
     ? {
-      key: `free ${picked.n}`, free: true, label: 'Your dice.',
-      dice: Object.entries(picked.dice).map(([kind, count]) => ({ sides: Number(kind.slice(1)), count })),
-      onThrow: async () => {
-        const took = await table.change({ dice: { throw: picked.dice } })
-        if (took) setPicked(null)
-        return took
-      },
-      onPutBack: () => setPicked(null),
-    }
-    : taken
-      ? {
         key: taken.key, free: true, label: taken.label, dice: taken.dice,
         onThrow: async () => {
           const took = await table.change(taken.change)
@@ -235,6 +227,9 @@ export function PlayView({ game, table, maps, onChange }: {
   // the rows of the Table panel on a small screen, where an open panel hides the bottom.
   const small = layoutOf(useMedia(PHONE), useMedia(SHORT)) !== 'wide'
   const [othersOn, setOthersOn] = useOthers(small)
+  // Your own dice, on the stage at any time (VTTER-345): between sessions and on anyone's turn too.
+  const [diceStyles, setDiceStyles] = useState(loadStyles)
+  const { pool, onPool, folded, onFold } = useStageTray(useMedia(NARROW) || small)
   const rows = rowsOf(seen.game, seen.table.live).filter(r => small || !r.own)
   // The turn bar and the map point at each other (VTTER-262).
   const [lit, setLit] = useState<string[]>([])
@@ -300,7 +295,11 @@ export function PlayView({ game, table, maps, onChange }: {
   const others = (goTo: GoTo) => <Others rows={rows} fight={seenFight} onOpen={id => { setWho(id); goTo('sheet') }} />
   const asksRolls = table.live?.fight !== undefined || calls !== undefined
   const diceOf = table.live?.gameSet ?? game.gameSet
-  const hasDice = asksRolls || !diceOf || tableDice(diceOf).length > 0
+  const kinds = diceOf ? tableDice(diceOf) : []
+  const hasDice = asksRolls || !diceOf || kinds.length > 0
+  const tray: TrayProps | undefined = table.live && !asPlayer && kinds.length > 0
+    ? { kinds, pool, onPool, styles: diceStyles, folded, onFold, onThrow: dice => table.change({ dice: { throw: dice } }) }
+    : undefined
   const seenPrompts = asPlayer ? (status === 'running' ? theirTable.live?.prompts ?? [] : []) : prompts
   return (
     <TableScreen
@@ -309,7 +308,7 @@ export function PlayView({ game, table, maps, onChange }: {
           onSheet={id => { setWho(id); goTo('sheet') }} onTap={small && othersOn ? who => toRow(goTo, who) : undefined}
         />
       )}<Prompts prompts={seenPrompts} gm={isGm && !asPlayer} solo={game.solo} /></> : undefined}
-      stage={<Stage key={asPlayer ? 'players' : 'own'} {...seen} maps={maps} diceMotion={diceMotion} hand={hand} asPlayer={asPlayer} turn={turn} placing={placing}>
+      stage={<Stage key={asPlayer ? 'players' : 'own'} {...seen} maps={maps} diceMotion={diceMotion} hand={hand} tray={tray} asPlayer={asPlayer} turn={turn} placing={placing}>
         {((isGm && !game.solo && !hand) || (!small && rows.length > 0)) && (
           <div className="stage-view">
             {asPlayer && <span role="status">You see what players see.</span>}
@@ -329,9 +328,8 @@ export function PlayView({ game, table, maps, onChange }: {
         // A game with no dice of its own that never asks for a roll has no such tab.
         dice: hasDice ? () => table.live && (
           <TableDice
-            gameSet={table.live.gameSet} busy={table.busy} motion={diceMotion} onMotion={setDiceMotion}
+            kinds={kinds} styles={diceStyles} onStyles={s => { setDiceStyles(s); saveStyles(s) }} motion={diceMotion} onMotion={setDiceMotion}
             byHand={byHand} onByHand={setByHand} asks={asksRolls}
-            onRoll={dice => void table.change({ dice: { throw: dice } })} onPickUp={dice => setPicked(p => ({ dice, n: (p?.n ?? 0) + 1 }))}
           />
         ) : undefined,
         table: (_, goTo) => (

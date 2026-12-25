@@ -133,7 +133,7 @@ async function ontoTheirTurn(out, id, name) {
 
 const sets = []
 for (const [index, set] of gameSets().entries()) {
-  const out = { id: set.id }
+  const out = { id: set.id, dice: !!shipped[set.id]?.table?.dice?.length }
   sets.push(out)
   // A map: the last of the GameSet's generators, which is its fullest, or a blank one.
   if (index < mapsPerUser) {

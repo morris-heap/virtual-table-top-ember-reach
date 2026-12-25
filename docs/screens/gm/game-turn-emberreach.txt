@@ -46,6 +46,18 @@
         - button "Fit"
       - group: Tokens (4)
       - text: Foes on every side
+    - group "Your dice":
+      - button "Add a d4": d4
+      - button "Add a d6": d6
+      - button "Add a d8": d8
+      - button "Add a d10": d10
+      - button "Add a d12": d12
+      - button "Add a d20": d20
+      - button "Add a d100": d100
+      - status: Tap a die to add it
+      - button "Roll" [disabled]
+      - button "Clear"
+      - button "Fold your dice away": ▾
     - button "Others"
     - button "Players' view"
   - group "Panels":
