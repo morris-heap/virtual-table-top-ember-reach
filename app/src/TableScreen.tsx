@@ -6,6 +6,7 @@
 // A panel stays mounted once it has been opened, so a half-written message or a roll is still there when it opens again. It
 // also keeps its place on the page while it is hidden (`.ts-panel[hidden]` in index.css), so it stays scrolled where it was.
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
+import Boundary from './Boundary.tsx'
 import { firstPanel, layoutOf, PANELS, PHONE, SHORT, tabsOf, type PanelId } from './engine/tableScreen.ts'
 import { useMedia } from './useMedia.ts'
 
@@ -156,19 +157,19 @@ export default function TableScreen({ top, stage, beside, people, panels, bottom
       role="group" aria-label={PANELS.find(x => x.id === p)!.label} tabIndex={-1} onKeyDown={onKeyDown}
     >
       {layout === 'phone' && <button type="button" className="ts-close" aria-label="Close panel" onClick={() => pick(null)}>×</button>}
-      {panels[p]?.(shown(p), goTo)}
+      <Boundary label={`the ${PANELS.find(x => x.id === p)!.label} panel`}>{panels[p]?.(shown(p), goTo)}</Boundary>
     </div>
   )
 
   // Beside what you hold on a computer, over the tabs on an upright phone, and down the side of one on its side, which has no
   // height to spare. An upright phone's open hand takes its place.
-  const row = people && !(layout === 'phone' && handOpen) && <div className="ts-people">{people(goTo)}</div>
+  const row = people && !(layout === 'phone' && handOpen) && <div className="ts-people"><Boundary label="the people at the table">{people(goTo)}</Boundary></div>
 
   return (
     <div className={`ts ts-${layout}${open ? ' ts-open' : ''}${beside && !compact ? ' ts-has-beside' : ''}${people ? ' ts-has-people' : ''}`}>
-      {top && <div className="ts-top">{top(goTo)}</div>}
-      {beside && !compact && <div className="ts-beside">{beside(goTo)}</div>}
-      <div className="ts-stage">{stage}</div>
+      {top && <div className="ts-top"><Boundary label="the bar across the top">{top(goTo)}</Boundary></div>}
+      {beside && !compact && <div className="ts-beside"><Boundary label="what everyone holds">{beside(goTo)}</Boundary></div>}
+      <div className="ts-stage"><Boundary label="the stage">{stage}</Boundary></div>
       {layout === 'side' && row}
       <div className="ts-dock">
         <div className="ts-tabs" role="group" aria-label="Panels">
@@ -194,7 +195,7 @@ export default function TableScreen({ top, stage, beside, people, panels, bottom
           {layout === 'wide' && row}
           {(bottom || strip) && (
             <div className="ts-own">
-              {strip?.(openHand)}
+              {strip && <Boundary label="your turn">{strip(openHand)}</Boundary>}
               {bottom && (tuck ? handOpen : compact) && (
                 <button
                   type="button" ref={peekRef} className="ts-peek" aria-expanded={handOpen} aria-controls={`${id}-hand`} onClick={onPeekClick}
@@ -204,7 +205,7 @@ export default function TableScreen({ top, stage, beside, people, panels, bottom
                   {handOpen ? <span>Put away</span> : bottom.summary}<span className="caret" aria-hidden="true">{handOpen ? '▾' : '▴'}</span>
                 </button>
               )}
-              {bottom && <div id={`${id}-hand`} ref={handRef} tabIndex={-1} className="ts-hand" hidden={(compact || tuck) && !handOpen} onKeyDown={onHandKeyDown}>{bottom.content}</div>}
+              {bottom && <div id={`${id}-hand`} ref={handRef} tabIndex={-1} className="ts-hand" hidden={(compact || tuck) && !handOpen} onKeyDown={onHandKeyDown}><Boundary label="what you hold">{bottom.content}</Boundary></div>}
             </div>
           )}
           {layout === 'phone' && row}

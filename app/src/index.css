@@ -1648,3 +1648,10 @@ main:has(> .friends) { max-width: 1152px; }
   .friend-msg { max-width: 84%; }
   .friend-msg.theirs p { background: var(--panel); }
 }
+
+/* The message in place of something that broke (VTTER-335, Boundary.tsx). It sits inside whatever region failed, so it
+   never covers the stage or the other panels; `boundary-whole` is the app-level one and fills the window. */
+.boundary { display: grid; gap: 10px; align-content: center; justify-items: start; padding: 16px; min-height: 0; color: var(--text); }
+.boundary p { margin: 0; }
+.boundary-acts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.boundary-whole { min-height: 100vh; min-height: 100dvh; justify-items: center; text-align: center; place-content: center; }
