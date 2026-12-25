@@ -1,4 +1,4 @@
-# Emberreach — Spark Catalogue (v0.6)
+# Emberreach — Spark Catalogue (v0.7)
 
 > First pass. All numbers are placeholders until playtesting. Rules for using Sparks are in the Core Rules, §10.
 
@@ -766,10 +766,10 @@ Each Spark's cost and counter set the modifier its Techniques get:
 | Foulwind | Heavy (+1) | Common (+1) | +2 | 5 | 7 | 10 |
 | Null | Brutal (+2) | Common (+1) | +3 | 6 | 8 | 10 |
 | Rebirth | Brutal (+2) | Common (+1) | +3 | 6 | 8 | 10 |
-| Shrimpfist | Light (+0) | Uncommon (+0) | +0 | 3 | 5 | 10 |
+| Shrimpfist | Light (+0) | Common (+1) | +1 | 4 | 6 | 10 |
 | Overdrive | Heavy (+1) | Uncommon (+0) | +1 | 4 | 6 | 10 |
 | Gnaw | Light (+0) | Rare (−1) | −1 | 2 | 4 | 10 |
-| Idle | Heavy (+1) | Common (+1) | +2 | 5 | 7 | 10 |
+| Idle | Heavy (+1) | Uncommon (+0) | +1 | 4 | 6 | 10 |
 
 The highest-priced effect in each Spark, against its budget:
 
@@ -783,13 +783,13 @@ The highest-priced effect in each Spark, against its budget:
 | Null | Erasure (Feat) | Far (1), zone (2), severe: taken (4) | 7 | 10 |
 | Rebirth | Flare (2 Ember) | Zone (2), 2 damage dice (2), Blinded (2) | 6 | 8 |
 | Rebirth | From the Ashes (Feat) | Near (0), every foe (2), 3 damage dice (3), self-raise (3) | 8 | 10 |
-| Shrimpfist | Pistol Strike (2 Ember) | Reach (0), 3 damage dice (3), Plunder (1) | 4 | 5 |
+| Shrimpfist | Pistol Strike (2 Ember) | Reach (0), 3 damage dice (3), Plunder (1) | 4 | 6 |
 | Shrimpfist | Thunderclap (Feat) | Far (1), every foe (2), 3 damage dice (3), Stunned (4) | 10 | 10 |
 | Overdrive | Afterimage (2 Ember) | Self, Peril on attacks (1), pass through foes (1), any direction (1) | 3 | 6 |
 | Overdrive | All at Once (Feat) | Near (0), every foe (2), 2 damage dice (2), one Test each (2) | 6 | 10 |
 | Gnaw | Lockjaw (2 Ember) | Reach (0), 2 damage dice (2), Grabbed with escape (2) | 4 | 4 |
 | Gnaw | Devour (Feat) | Reach (0), 4 damage dice (4), healing half (2), Plunder (1) | 7 | 10 |
-| Idle | Lag (2 Ember) | Near (0), severe: Stunned (4) | 4 | 7 |
+| Idle | Lag (2 Ember) | Near (0), severe: Stunned (4) | 4 | 6 |
 | Idle | The Slow Hour (Feat) | Far (1), severe: control tempo (4), scene (2) | 7 | 10 |
 
 Every Technique and Feat above sits at or under budget. *Thunderclap* (10 of 10) and *Lockjaw* (4 of 4) sit exactly

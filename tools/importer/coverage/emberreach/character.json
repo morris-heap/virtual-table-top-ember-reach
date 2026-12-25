@@ -314,6 +314,41 @@
     },
     {
       "labels": [
+        "Spark Test"
+      ],
+      "how": "computed",
+      "reads": [
+        "spark",
+        "spark-stage",
+        "level"
+      ],
+      "note": "Core rules §10.3: the Spark's Attribute + its stage, and Proficiency from level 5."
+    },
+    {
+      "labels": [
+        "Cost",
+        "Counter"
+      ],
+      "how": "looked-up",
+      "reads": [
+        "spark"
+      ],
+      "note": "From the Spark's entry (data/gamesets/emberreach/sparks.json)."
+    },
+    {
+      "labels": [
+        "Oathbreaks",
+        "Grudge",
+        "Bad Blood"
+      ],
+      "how": "blocked",
+      "reads": [
+        "oath"
+      ],
+      "note": "Core rules §8.3 and §6.13. The app doesn't keep a Grudge or Bad Blood on the sheet yet (VTTER-181, VTTER-193)."
+    },
+    {
+      "labels": [
         "Athletics",
         "Stealth",
         "Sleight",

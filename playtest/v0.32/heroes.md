@@ -1,4 +1,4 @@
-# Emberreach — Ready-to-Play Heroes (rules v0.40)
+# Emberreach — Ready-to-Play Heroes (rules v0.41)
 
 Nine level 1 heroes, one for each Calling, each with a different **Spark**. Print one hero per player. Everything your
 hero can do is on the page; the [quickstart](quickstart.md) explains the rolls.
@@ -15,11 +15,11 @@ hero can do is on the page; the [quickstart](quickstart.md) explains the rolls.
 - **Speed** is 2 zones a Move. Your **Supply die** starts at d8. Each hero carries a backpack, bedroll, rope and
   torches, and has **20 silver**.
 - Every Skill not listed is rank 0: you can still try, with just your Attribute.
-- **Your Spark is Kindled**, so you have its Trick. A Trick costs your **Fast action** and no Ember, or your
+- **Your Spark is Kindled**, so you have its Tricks. A Trick costs your **Fast action** and no Ember, or your
   **Action** if it attacks or harms a foe, or your **Reaction** when the Trick answers something someone else does.
   A **Spark Test** is d20 + the Spark's Attribute + 1; your page gives the
   total. *Later* shows where the Spark goes; you can't use that yet.
-- Your Spark's **counter** shuts off its Trick while the counter is in effect.
+- Your Spark's **counter** shuts off its Tricks while the counter is in effect.
 
 ---
 
@@ -58,9 +58,16 @@ Will = Spirit 2 · Stoneborn get a fourth Wound slot.
 
 *Skinfire · Attribute: Might · Spark Test +5*
 
-- **Trick:** chew through wood in seconds, and eat wood to heal a little.
+**Tricks** (no Ember). You have both now.
+
+- **Chew** (Fast action): chew through wood in seconds, and eat wood to heal a little. Eating a good armful recovers
+  1d6 Grit; use that once a scene.
+- **Grip** (Fast action): bite down and hold. You can hang from a beam, a rope or a ledge by your teeth with both
+  hands free, and you can't be disarmed of anything you're biting.
+
 - *Later:* chew bone and soft metal and raise barricades fast; then chew through anything.
-- **Cost:** your teeth keep growing. You take a Peril on Presence Tests until you've gnawed something today.
+- **Cost:** your teeth keep growing. After a Technique, you take a Peril on Presence Tests until you've
+  gnawed something substantial.
 - **Counter:** ironwood or chew-proofed materials.
 
 **Gear:** sword, shield, plate armor. Plate gives a **Peril on Stealth**, and on Athletics to climb or swim.
@@ -104,8 +111,14 @@ Spirit 0.
 
 *Oddmark · Attribute: Grace · Spark Test +5*
 
-- **Trick:** a surge when you're hurt: for a round you're faster and ignore the pain.
-- *Later:* the lower your Grit, the stronger you hit; then fight on at 0 Grit.
+**Tricks** (no Ember). You have both now.
+
+- **Redline** (Fast action): a surge when you're hurt: for a round you're faster and ignore the pain. +1 zone of Speed
+  and no Peril from Wounds until the end of your next turn. Use it once a scene.
+- **Read the Room** (Fast action): time slows just enough. Until the end of your turn you know which foe is about to
+  move and roughly how hurt each one is.
+
+- *Later:* the lower your Grit, the stronger you hit; then keep fighting when your last Wound should drop you.
 - **Cost:** you crash afterward and lose your next Action.
 - **Counter:** sedatives, sleep, calming poisons.
 
@@ -159,7 +172,13 @@ library card, and treats the Reach's raw physics as a puzzle to solve.
 
 *Wildflux · Attribute: Lore · Spark Test +5*
 
-- **Trick:** hide small things in a pocket of void.
+**Tricks** (no Ember). You have both now.
+
+- **Pocket** (Fast action): hide small things in a pocket of void. They weigh nothing and nobody finds them; you can
+  hold about an armful in there.
+- **Blink** (Reaction): when something would be taken from your hand — disarmed, pickpocketed, snatched — drop it into
+  the void instead. It comes back to your hand on your next turn.
+
 - *Later:* step through the void to Near and swallow arrows and spells; then open a rift that erases what falls in.
 - **Cost:** the void takes your warmth or your voice for the scene.
 - **Counter:** bright, holy light.
@@ -215,7 +234,13 @@ Will = Spirit 4.
 
 *Skinfire · Attribute: Spirit · Spark Test +5*
 
-- **Trick:** flames pour from your wounds and slowly heal you or an ally.
+**Tricks** (no Ember). You have both now.
+
+- **Emberblood** (Fast action): flames pour from your wounds and slowly heal you or an ally. You or an ally in Reach
+  recovers 1d6 + Spirit Grit; use it once a scene.
+- **Warmth** (Fast action): hold the fire steady in your palm. It lights a zone, keeps the cold off the party, and
+  lights a torch, a fuse or a signal.
+
 - *Later:* fiery wings for short flights, and rise again once per adventure; then become a phoenix.
 - **Cost:** each rebirth changes you, such as losing a memory.
 - **Counter:** water, or no fire to rise from.
@@ -262,7 +287,13 @@ Spirit 1.
 
 *Oddmark · Attribute: Wits · Spark Test +4*
 
-- **Trick:** slow anything you touch, as if it moved through honey.
+**Tricks** (no Ember). You have both now.
+
+- **Honey** (Fast action): slow anything you touch, as if it moved through honey. A door swings shut slowly, a falling
+  cup drifts, a thrown knife loses its edge: one object, for a few seconds.
+- **Lull** (Reaction): when a creature within Reach moves, make it take the slow way. It moves 1 zone less this turn,
+  to a minimum of none.
+
 - *Later:* slow a whole zone, so arrows drift and falling allies float; then nearly stop time in a zone.
 - **Cost:** drowsiness. After a Technique, roll a d6; on a 1 you lose your next turn.
 - **Counter:** loud noise or sudden shock.
@@ -271,7 +302,7 @@ Spirit 1.
 nearest island heart). **Contact:** your home island's elder, if you can find the island again (Drift-farmer).
 
 *Playing Corrin:* mark the biggest foe as your Quarry, then shoot from Far with a Plunder on every shot. Volley clears
-a zone full of rats.
+a zone full of mice.
 
 ---
 
@@ -310,7 +341,13 @@ Spirit 0.
 
 *Wildflux · Attribute: Presence · Spark Test +5*
 
-- **Trick:** a stench that clears a room; foes gag.
+**Tricks** (no Ember). You have both now.
+
+- **Reek** (Fast action): a stench that clears a room; foes gag. Anyone in Reach who can smell takes a Peril on their
+  next Test.
+- **Waft** (Fast action): push your stench to one creature within Near instead, or pull it back into yourself so
+  nobody smells a thing for a few minutes.
+
 - *Later:* shape the cloud into cover or blast out of it to leap; then a gust that fills sails in a dead calm.
 - **Cost:** everyone smells you. After a Technique, you take a Peril on Presence Tests and can't Hide for the scene.
 - **Counter:** strong wind or rain.
@@ -367,9 +404,16 @@ Spirit 1.
 
 *Wildflux · Attribute: Lore · Spark Test +3*
 
-- **Trick:** turn small things you touch into soup.
+**Tricks** (no Ember). You have both now.
+
+- **Ladle** (Fast action): turn small things you touch into soup. About what you can hold in two hands: a lock, a
+  dagger, a plank, a bowl of gravel.
+- **Taste** (Fast action): sip a mouthful of anything you've souped and learn one true thing about what it used to be
+  — who held it, what it was for, what it was hiding.
+
 - *Later:* bigger things, at Near, and your soup can heal; then turn a wall or a ship's hull to soup.
-- **Cost:** you're always hungry. You take a Peril on Tests while your Supply die is below d8.
+- **Cost:** you're always hungry. Your Supply die steps down after each Technique, and while it's below d8 you take a
+  Peril on Might and Grace Tests.
 - **Counter:** salt.
 
 **Gear:** axe, leather armor, a mineral pouch, a mortar and pestle. **Contact:** a fence in the Scar Market who buys
@@ -416,7 +460,13 @@ Spirit 1.
 
 *Skinfire · Attribute: Might · Spark Test +5*
 
-- **Trick:** your arms become armored claws that crack stone.
+**Tricks** (no Ember). You have both now.
+
+- **Carapace** (Fast action): your arms become armored claws that crack stone. Unarmed strikes deal d8 damage and
+  count as a weapon, and you have +1 Dodge while they're out.
+- **Snap** (Fast action): a crack loud enough to be heard three zones off — shatter a lock, a shell, a frozen hinge,
+  or signal the party.
+
 - *Later:* your punches send shockwaves to Near; then one punch splits a ship.
 - **Cost:** your hands crack. Take 1d4 Grit after each Technique.
 - **Counter:** cold.

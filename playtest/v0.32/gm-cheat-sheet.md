@@ -1,4 +1,4 @@
-# GM Cheat Sheet (rules v0.40)
+# GM Cheat Sheet (rules v0.41)
 
 **You roll nothing** (the Storyteller style). Foes have fixed numbers; the players roll against them, roll their
 damage, and roll your foes' hand Tests. Call for a Test only when failure would matter. On a success at a cost or a
@@ -80,7 +80,7 @@ at the start of each session. White 1, red 2, blue 3. They Flare them, bet them 
 bag unless it was a Strong success or natural 20; a lost one comes to you), or go **all in** (every chip, at least 3,
 on one attack). **Once per adventure the whole crew can go all in** on one hero's attack: everyone pushes in every chip (at
 least 3 each), each adds an exploding damage die on a hit, and you take them all on a miss. No foe's ability can cancel it.
- You hold the **2 Mythic chips**: award one for a legendary moment, usually in roleplay. A Mythic chip
+You hold the **2 Mythic chips**: award one for a legendary moment, usually in roleplay. A Mythic chip
 lost on a bet comes to you; spend it once on the Pocketwarden (*Not yet!*, *Seize the moment* or *Turn the tables*),
 then it's yours to award again.
 
@@ -122,8 +122,8 @@ defeated foe's hex is free. A zone effect covers a hex and the six around it.
 
 ## Ruling on a Spark
 
-Only Threadweave is written in full. For the other eight, rule from the summary on the hero's page. A **Trick** is
-small: **1 point** from this list, **never damage**, usable at will.
+All nine Sparks are written in full in the [Spark Catalogue](../../rules/sparks.md), and each hero's page prints their Tricks.
+When a player tries something the page doesn't cover, keep a **Trick** small: **1 point** from this list, **never damage**, usable at will.
 
 | 1 point buys one of |
 |---|
@@ -136,8 +136,7 @@ small: **1 point** from this list, **never damage**, usable at will.
 - It reaches Near at most. Unless the line above says otherwise, it lasts until the end of the target's next turn.
 - A Trick that attacks or harms costs the **Action**; the hero makes a Spark Test vs Defense or Resolve.
 - The **counter** shuts it off. Use a counter in about one fight in three, as a challenge, not a punishment.
-- **Write down every ruling** in the [session log](session-log.md). Those rulings are what the full entries are
-  written from.
+- **Write down every ruling** in the [session log](session-log.md). They show us what the entries are missing.
 
 ## Oaths
 

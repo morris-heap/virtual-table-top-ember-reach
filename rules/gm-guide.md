@@ -1,4 +1,4 @@
-# Emberreach — GM Guide (v0.14)
+# Emberreach — GM Guide (v0.15)
 
 ## 1. The GM's job
 
@@ -40,7 +40,7 @@ targeted hero rolls in Storyteller style. It explodes only when you gamble a whi
 damage, or a ranged weapon such as a bow. On a hex map, measure it in hexes (core rules §6.3).
 
 **A foe that becomes an ally** (core rules §6.10) keeps its block. The player it is attached to rolls for it, with
-each DC as a bonus of DC − 10, and it acts on that hero's turn. Its Dread abilities don't work while it's an ally.
+each DC as a bonus of DC − 10, and it acts on one of that hero's cards each round. Its Dread abilities don't work while it's an ally.
 
 ### 2.1 Tiers
 
@@ -300,7 +300,7 @@ hailstone, Null pockets something from the Pocketwarden. A Spark moment needs no
 - Four Grubbins, kept warm by a sliver of the heart in a lantern, serve the Pocketwarden so he won't pocket them
   again. Talking them round (Wary → Friendly) makes them allies or guides; fighting them is an Easy encounter for four
   heroes (4 threat, §4), but it costs them their allies and moves the Drift up 1.
-- **As allies** (core rules §6.10): each hero can take one into the boss fight. It acts on that hero's turn, attacks
+- **As allies** (core rules §6.10): each hero can take one into the boss fight. It acts on one of that hero's cards each round, attacks
   and dodges at d20 + 2, and flees at 0 Grit. Guides give away the counter: upside down, he can't keep hold of
   anything.
 
