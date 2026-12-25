@@ -3,7 +3,7 @@
     - /url: /
   - heading "One is out of the fight (Emberreach)" [level=1]
   - link "Game settings":
-    - /url: /games/00000000-0000-4000-8000-000000000015/settings
+    - /url: /games/00000000-0000-4000-8000-000000000018/settings
   - button
   - group "Turn":
     - text: Your move Round 1
@@ -23,7 +23,7 @@
       - text: The first map
   - group "Panels":
     - button "Sheet"
-    - button "Chat"
     - button "Dice"
+    - button "Chat"
     - button "Table"
-  - 'button "Chips: 3 Dread: 1 white Cards: none yet Your move"'
+  - 'button "Chips: 3 Dread: 1 red Cards: none yet Your move"'

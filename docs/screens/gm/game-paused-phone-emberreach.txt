@@ -3,7 +3,7 @@
     - /url: /
   - heading "Between sessions (Emberreach)" [level=1]
   - link "Game settings":
-    - /url: /games/00000000-0000-4000-8000-000000000013/settings
+    - /url: /games/00000000-0000-4000-8000-000000000020/settings
   - button
   - region "Adventure progress":
     - status: Paused after session 1. Everything is saved.
@@ -12,6 +12,7 @@
     - combobox "On the stage":
       - option "Nothing"
       - 'option "Map: The first map" [selected]'
+      - 'option "Map: Foes on every side"'
     - figure "The first map":
       - img "Hex map, 30 by 30"
       - group "Zoom":
@@ -23,8 +24,8 @@
     - button "Players' view"
   - group "Panels":
     - button "Sheet"
-    - button "Chat"
     - button "Dice"
+    - button "Chat"
     - button "Table"
     - button "GM"
-  - 'button "Dread: 1 red"'
+  - 'button "Dread: 1 white"'

@@ -1,9 +1,10 @@
 // The frame of a Game's table screen (VTTER-259): the stage fills the middle and everything else sits around it, all in
 // one window with no scrolling between panels. What goes in each place is the Game page's; this only places it. On a
-// computer the sheet is docked with one other panel under it. A phone on its side has one narrow drawer, and an upright
-// phone slides one panel at a time over the stage (layoutOf in engine/tableScreen.ts).
+// computer one panel stands beside it at full height, with the tabs over it (VTTER-344). A phone on its side has one narrow
+// drawer, and an upright phone slides one panel at a time over the stage (layoutOf in engine/tableScreen.ts).
 //
-// A panel stays mounted once it has been opened, so a half-written message or a roll is still there when it opens again.
+// A panel stays mounted once it has been opened, so a half-written message or a roll is still there when it opens again. It
+// also keeps its place on the page while it is hidden (`.ts-panel[hidden]` in index.css), so it stays scrolled where it was.
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
 import { firstPanel, layoutOf, PANELS, PHONE, SHORT, tabsOf, type PanelId } from './engine/tableScreen.ts'
 import { useMedia } from './useMedia.ts'
@@ -22,7 +23,7 @@ interface Props {
   /** Beside the stage on a computer: what everyone else holds (VTTER-264). A small screen has it in a panel. */
   beside?: (goTo: GoTo) => ReactNode
   /** Each panel's content, told whether it is on screen and how to go to another. */
-  panels: Record<Exclude<PanelId, 'gm'>, PanelBody> & { gm?: PanelBody }
+  panels: Partial<Record<PanelId, PanelBody>>
   /** Along the bottom, only when the game has something to put there. `summary` peeks up in its place while it is closed on a small screen. */
   bottom?: { summary: ReactNode; content: ReactNode }
   /** What you must see to play, always over the bottom (VTTER-311): your turn, or what is asked of you. Told how to open the hand. */
@@ -55,12 +56,12 @@ export default function TableScreen({ top, stage, beside, panels, bottom, strip,
     setTucked(tuck)
     setHandOpen(false)
   }
-  const tabs = tabsOf(layout, !!panels.gm)
+  const tabs = tabsOf(panels)
   const first = firstPanel(layout)
-  // The sheet has no tab where it is docked, so having it picked means nothing there.
-  const open = picked === undefined || (picked !== null && !tabs.some(t => t.id === picked)) ? first : picked
   const compact = layout !== 'wide'
-  const shown = (p: PanelId) => p === open || (p === 'sheet' && !compact)
+  // A computer always has one open, so a phone's closed panel means nothing there. A tab that has gone means nothing anywhere.
+  const open = picked === undefined || (picked === null ? !compact : !tabs.some(t => t.id === picked)) ? first : picked
+  const shown = (p: PanelId) => p === open
 
   // Panels that have been on screen, which stay mounted. The chat always is: it says when something new comes in.
   const [seen, setSeen] = useState<PanelId[]>(['chat'])
@@ -88,13 +89,14 @@ export default function TableScreen({ top, stage, beside, panels, bottom, strip,
 
   function pick(p: PanelId | null) {
     if (p === null && open) tabRefs.current[open]?.focus()
-    moveTo.current = p
+    // On a computer it stays on the tab, to go on to the next one: the panel covers nothing there.
+    moveTo.current = compact ? p : null
     setPicked(p)
     // An upright phone has room for one thing over the stage.
     if (p && layout === 'phone') setHandOpen(false)
   }
 
-  /** For a button inside one panel that opens another. The docked sheet is always there, so it only takes the focus. */
+  /** For a button elsewhere on the table that opens a panel. */
   function goTo(p: PanelId, row?: string) {
     if (tabs.some(t => t.id === p)) {
       setPicked(p)
@@ -162,14 +164,15 @@ export default function TableScreen({ top, stage, beside, panels, bottom, strip,
       {beside && !compact && <div className="ts-beside">{beside(goTo)}</div>}
       <div className="ts-stage">{stage}</div>
       <div className="ts-dock">
-        {panel('sheet')}
         <div className="ts-tabs" role="group" aria-label="Panels">
           {tabs.map(t => {
             const news = t.id === 'chat' && unread && open !== 'chat'
             return (
               <button
-                key={t.id} type="button" ref={el => { tabRefs.current[t.id] = el }} aria-expanded={open === t.id} aria-controls={seen.includes(t.id) ? `${id}-${t.id}` : undefined}
-                onClick={() => pick(open === t.id ? null : t.id)}
+                key={t.id} type="button" ref={el => { tabRefs.current[t.id] = el }} aria-controls={seen.includes(t.id) ? `${id}-${t.id}` : undefined}
+                // Pressing the open one closes it on a phone. On a computer it is only the one that is on.
+                {...(compact ? { 'aria-expanded': open === t.id } : { 'aria-pressed': open === t.id })}
+                onClick={() => pick(compact && open === t.id ? null : t.id)}
               >
                 {t.label}
                 {news && <span className="unread-dot" role="img" aria-label="New messages" />}
@@ -177,7 +180,7 @@ export default function TableScreen({ top, stage, beside, panels, bottom, strip,
             )
           })}
         </div>
-        {PANELS.filter(p => p.id !== 'sheet').map(p => panel(p.id))}
+        {PANELS.map(p => panel(p.id))}
       </div>
       {(bottom || strip) && (
         <div className="ts-bottom">

@@ -5,7 +5,7 @@ import { tokensDefinition } from '../../../api/src/tokens.ts'
 import type { FightView, Game, LiveView } from '../api/types.ts'
 import { myLiveCharacter } from './live.ts'
 
-/** `wide` docks the sheet over one other panel. `side` (a phone on its side) has one drawer. `phone` slides panels over the stage. */
+/** `wide` has one panel beside the stage, always open. `side` (a phone on its side) has one drawer. `phone` slides panels over the stage. */
 export type Layout = 'wide' | 'side' | 'phone'
 
 /** The screens that aren't `wide`, as CSS media queries. A phone's keyboard changes its height, so `phone` goes by width. */
@@ -14,20 +14,21 @@ export const SHORT = '(max-height: 500px)'
 export const layoutOf = (phone: boolean, short: boolean): Layout => (phone ? 'phone' : short ? 'side' : 'wide')
 
 export type PanelId = 'sheet' | 'chat' | 'dice' | 'table' | 'gm'
+/** In the order of their tabs, the same on every screen (VTTER-344). */
 export const PANELS: { id: PanelId; label: string }[] = [
   { id: 'sheet', label: 'Sheet' },
-  { id: 'chat', label: 'Chat' },
   { id: 'dice', label: 'Dice' },
+  { id: 'chat', label: 'Chat' },
   { id: 'table', label: 'Table' },
   // Only the GM has this one (VTTER-233).
   { id: 'gm', label: 'GM' },
 ]
 
-/** The panels behind a tab. The sheet is always on screen where it is docked, and only the GM has the GM's. */
-export const tabsOf = (layout: Layout, gm = false) => PANELS.filter(p => (layout !== 'wide' || p.id !== 'sheet') && (gm || p.id !== 'gm'))
+/** The tabs, one for each panel this member has: only the GM has the GM's, and a game with nothing to roll has no Dice. */
+export const tabsOf = (has: Partial<Record<PanelId, unknown>>) => PANELS.filter(p => has[p.id])
 
 /** The panel open before anyone picks one: a phone starts with the whole stage in view. */
-export const firstPanel = (layout: Layout): PanelId | null => ({ wide: 'chat', side: 'sheet', phone: null } as const)[layout]
+export const firstPanel = (layout: Layout): PanelId | null => (layout === 'phone' ? null : 'sheet')
 
 /** What goes along the bottom: your part of the fight, your character's tokens, and the pot. */
 export function bottomOf(game: Pick<Game, 'members'>, live: LiveView | null): { fight: boolean; tokens: boolean; pot: boolean } {

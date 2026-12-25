@@ -49,6 +49,12 @@
       - text: The first map
     - button "Others"
     - button "Players' view"
+  - group "Panels":
+    - button "Sheet" [pressed]
+    - button "Dice"
+    - button "Chat"
+    - button "Table"
+    - button "GM"
   - group "Sheet":
     - region "Bram Ashguard's sheet":
       - heading "Bram Ashguard" [level=2]
@@ -71,33 +77,6 @@
         - option "No character" [selected]
         - option "Tally Brasswick — level 1 Hollowborn Rifter"
       - text: Only you can change this. The rest of the table sees it read-only.
-  - group "Panels":
-    - button "Chat"
-    - button "Dice"
-    - button "Table" [expanded]
-    - button "GM"
-  - group "Table":
-    - region "Table":
-      - heading "Table" [level=2]
-      - status: Catching up…
-      - list "At the table":
-        - listitem "Bram Ashguard":
-          - paragraph:
-            - 'button "Bram Ashguard: open the sheet"': Bram Ashguard
-            - text: Robin Hart · next
-          - paragraph: Grit 21 / 21 Ember 4 / 4 Wounds 0 / 4 Chips 4 / 6 Dodge 5
-        - listitem "Bloatmice 1, Bloatmice 2":
-          - paragraph: Bloatmice 1, Bloatmice 2 4 turns away
-          - paragraph: Bloatmice 1 Grit 5 / 1 Defense 10 Phase 1
-          - paragraph: Bloatmice 2 Grit 5 / 1 Defense 10 Phase 1
-        - listitem "Grubbin 1, Grubbin 2":
-          - paragraph: Grubbin 1, Grubbin 2 2 turns away
-          - paragraph: Grubbin 1 Grit 9 / 9 Defense 12 Phase 1
-          - paragraph: Grubbin 2 Grit 9 / 9 Defense 12 Phase 1
-        - listitem "Game Master":
-          - paragraph: Game Master
-          - paragraph: Dread 2
-      - group: › Settings Session 1
   - group "Your sleeve": Empty
   - group "Your Dread":
     - text: Dread

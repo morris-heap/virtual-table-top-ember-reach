@@ -26,7 +26,7 @@
       - button "Roll"
   - group "Panels":
     - button "Sheet"
-    - button "Chat"
     - button "Dice"
+    - button "Chat"
     - button "Table"
   - 'button "Chips: 6 Dread: 2 white"'

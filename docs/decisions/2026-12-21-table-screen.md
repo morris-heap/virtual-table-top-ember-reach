@@ -1,5 +1,9 @@
 ### 2026-12-21 — The table screen (VTTER-259)
 
+**Amended 2026-12-25 (VTTER-344):** the sheet is no longer always docked with the chat and dice under it. A computer shows one panel at a time at
+full height, with its tabs at the top right, and the turn bar ends where they begin
+([one side panel](2026-12-25-side-panel-tabs.md)). The tabs' order is now Sheet, Dice, Chat, Table, GM on every screen.
+
 **Decision**
 
 - A Game is played on one screen that never scrolls as a page. The **stage** fills the middle, and takes a map, an image or a

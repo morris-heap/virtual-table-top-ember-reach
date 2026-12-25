@@ -3,13 +3,13 @@
     - /url: /
   - heading "A rest between scenes (Emberreach)" [level=1]
   - link "Game settings":
-    - /url: /games/00000000-0000-4000-8000-000000000020/settings
+    - /url: /games/00000000-0000-4000-8000-000000000023/settings
   - button
   - region "Stage":
     - combobox "On the stage":
       - option "Nothing"
-      - 'option "Map: Foes on every side"'
       - 'option "Map: The first map" [selected]'
+      - 'option "Map: Foes on every side"'
     - figure "The first map":
       - img "Hex map, 30 by 30"
       - group "Zoom":
@@ -21,8 +21,8 @@
     - button "Players' view"
   - group "Panels":
     - button "Sheet"
-    - button "Chat"
     - button "Dice"
+    - button "Chat"
     - button "Table" [expanded]
     - button "GM"
   - group "Table":
@@ -37,9 +37,9 @@
             - 'button "Bram Ashguard: open the sheet"': Bram Ashguard
             - text: Robin Hart
           - paragraph: Grit 21 / 21 Ember 4 / 4 Wounds 0 / 4 Chips 6 / 6
-          - text: "White: 2 Red: 1 Blue: 3"
+          - text: "White: 3 Red: 2 Blue: 1"
         - listitem "Game Master":
           - paragraph: Game Master
           - paragraph: Dread 1
-          - text: "Red: 1"
+          - text: "White: 1"
       - group: › Settings Session 1

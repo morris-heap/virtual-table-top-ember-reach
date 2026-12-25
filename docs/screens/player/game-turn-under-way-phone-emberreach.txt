@@ -3,18 +3,24 @@
     - /url: /
   - heading "Another way to play (Emberreach)" [level=1]
   - link "Game settings":
-    - /url: /games/00000000-0000-4000-8000-000000000010/settings
+    - /url: /games/00000000-0000-4000-8000-000000000013/settings
   - button
   - group "Turn":
     - text: Round 1
     - status: Bram Ashguard's turn
     - list "Turns left this round":
       - listitem:
-        - 'button "Bram Ashguard: now, 9 of Diamonds"'
+        - 'button "Bram Ashguard: now, King of Hearts"'
       - listitem:
-        - 'button "Grubbin 1, Grubbin 2: next, a face-down card"'
+        - 'button "Bram Ashguard: next, Jack of Clubs"'
       - listitem:
-        - 'button "Bloatmice 1, Bloatmice 2: 2 turns away, a face-down card"'
+        - 'button "Grubbin 1, Grubbin 2: 2 turns away, a face-down card"'
+      - listitem:
+        - 'button "Bram Ashguard: 3 turns away, 6 of Hearts"'
+      - listitem:
+        - 'button "Bloatmice 1, Bloatmice 2: 4 turns away, a face-down card"'
+      - listitem:
+        - 'button "Grubbin 1, Grubbin 2: 5 turns away, a face-down card, bonus action only"'
   - region "Stage":
     - figure "The first map":
       - img "Hex map, 30 by 30"
@@ -26,8 +32,8 @@
       - text: The first map
   - group "Panels":
     - button "Sheet"
-    - button "Chat"
     - button "Dice"
+    - button "Chat"
     - button "Table"
   - group "Your turn":
     - paragraph: Your turn · tap a foe, yourself or a hex

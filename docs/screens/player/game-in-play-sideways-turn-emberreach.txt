@@ -3,22 +3,25 @@
     - /url: /
   - heading "Game in play (Emberreach)" [level=1]
   - link "Game settings":
-    - /url: /games/00000000-0000-4000-8000-000000000009/settings
+    - /url: /games/00000000-0000-4000-8000-000000000012/settings
   - button
   - group "Turn":
     - text: Your move Round 1
     - list "Turns left this round":
       - listitem:
-        - 'button "Bram Ashguard: next, 7 of Hearts" [expanded]'
+        - 'button "Bram Ashguard: next, Ace of Clubs" [expanded]'
         - group "Bram Ashguard":
-          - text: Bram Ashguard next · 7 of Hearts
+          - text: Bram Ashguard next · Ace of Clubs
+          - 'button "Bram Ashguard: open the sheet"'
           - button "Bram Ashguard in the Table panel"
       - listitem:
-        - 'button "Bloatmice 1, Bloatmice 2: 2 turns away, a face-down card"'
+        - 'button "Grubbin 1, Grubbin 2: 2 turns away, a face-down card"'
       - listitem:
-        - 'button "Bram Ashguard: 3 turns away, 3 of Hearts"'
+        - 'button "Grubbin 1, Grubbin 2: 3 turns away, a face-down card, bonus action only"'
       - listitem:
-        - 'button "Grubbin 1, Grubbin 2: 4 turns away, a face-down card"'
+        - 'button "Bloatmice 1, Bloatmice 2: 4 turns away, a face-down card"'
+      - listitem:
+        - 'button "Grubbin 1, Grubbin 2: 5 turns away, a face-down card, bonus action only"'
   - region "Stage":
     - figure "The first map":
       - img "Hex map, 30 by 30"
@@ -30,8 +33,8 @@
       - text: The first map
   - group "Panels":
     - button "Sheet"
-    - button "Chat"
     - button "Dice"
+    - button "Chat"
     - button "Table" [expanded]
   - group "Table":
     - region "Table":
@@ -44,17 +47,17 @@
             - 'button "Bram Ashguard: open the sheet"': Bram Ashguard
             - text: you · next
           - paragraph: Grit 21 / 21 Ember 4 / 4 Wounds 0 / 4 Chips 4 / 6 Dodge 5
-          - text: "Hand: 7♥, 3♥ Sleeve: 1 face-down card White: 3 Red: 1"
+          - text: "Hand: A♣ Sleeve: 1 face-down card White: 3 Red: 1"
         - listitem "Bloatmice 1, Bloatmice 2":
-          - paragraph: Bloatmice 1, Bloatmice 2 2 turns away
+          - paragraph: Bloatmice 1, Bloatmice 2 4 turns away
           - text: "Hand: 1 face-down card"
         - listitem "Grubbin 1, Grubbin 2":
-          - paragraph: Grubbin 1, Grubbin 2 4 turns away
-          - text: "Hand: 1 face-down card"
+          - paragraph: Grubbin 1, Grubbin 2 2 turns away
+          - text: "Hand: 3 face-down cards"
         - listitem "Game Master":
           - paragraph: Game Master
           - paragraph: Dread 2
           - text: "White: 1 Red: 1"
       - group: › This scene Maren is here
       - group: › Adventure and settings Session 1
-  - 'button "A card up your sleeve. Chips: 4 Dread: 1 white, 1 red Cards: 7♥, 3♥ Your move"'
+  - 'button "A card up your sleeve. Chips: 4 Dread: 1 white, 1 red Cards: A♣ Your move"'

@@ -36,6 +36,12 @@
       - text: The first map
     - button "Others"
     - button "Players' view"
+  - group "Panels":
+    - button "Sheet" [pressed]
+    - button "Dice"
+    - button "Chat"
+    - button "Table"
+    - button "GM"
   - group "Sheet":
     - region "Bram Ashguard's sheet":
       - heading "Bram Ashguard" [level=2]
@@ -58,39 +64,6 @@
         - option "No character" [selected]
         - option "Tally Brasswick — level 1 Hollowborn Rifter"
       - text: Only you can change this. The rest of the table sees it read-only.
-  - group "Panels":
-    - button "Chat" [expanded]
-    - button "Dice"
-    - button "Table"
-    - button "GM"
-  - group "Chat":
-    - region "Table log":
-      - heading "Table log" [level=2]
-      - log:
-        - list:
-          - listitem:
-            - paragraph: The adventure started
-            - time: Jan 15, 6:00 PM
-          - listitem:
-            - paragraph: "Session 1 started. The GM draws: 1 white. Bram Ashguard drew 2 white, 1 red"
-            - time: Jan 15, 6:00 PM
-          - listitem:
-            - paragraph: Triumph!
-            - paragraph: Strong success plus something extra. +1 Heat.
-            - paragraph: Bram Ashguard Notice (Wits + Notice)
-            - paragraph: "Total 19 against DC 12 (only you see this number): Notice what is wrong"
-            - paragraph:
-              - 'img "d20: 20, natural"'
-              - text: −
-              - 'img "d4: 3"'
-              - text: Peril + 1 Wits + 1 Notice
-            - time: Jan 15, 6:00 PM
-          - listitem:
-            - paragraph: "Bram Ashguard: Stoke 1"
-            - time: Jan 15, 6:00 PM
-      - textbox "Message to the table":
-        - /placeholder: Message the table
-      - button "Send" [disabled]
   - group "Your Dread":
     - text: Dread
     - 'button "White: 1"'

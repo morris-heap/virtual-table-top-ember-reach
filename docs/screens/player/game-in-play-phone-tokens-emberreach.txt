@@ -3,19 +3,21 @@
     - /url: /
   - heading "Game in play (Emberreach)" [level=1]
   - link "Game settings":
-    - /url: /games/00000000-0000-4000-8000-000000000009/settings
+    - /url: /games/00000000-0000-4000-8000-000000000012/settings
   - button
   - group "Turn":
     - text: Your move Round 1
     - list "Turns left this round":
       - listitem:
-        - 'button "Bram Ashguard: next, 7 of Hearts"'
+        - 'button "Bram Ashguard: next, Ace of Clubs"'
       - listitem:
-        - 'button "Bloatmice 1, Bloatmice 2: 2 turns away, a face-down card"'
+        - 'button "Grubbin 1, Grubbin 2: 2 turns away, a face-down card"'
       - listitem:
-        - 'button "Bram Ashguard: 3 turns away, 3 of Hearts"'
+        - 'button "Grubbin 1, Grubbin 2: 3 turns away, a face-down card, bonus action only"'
       - listitem:
-        - 'button "Grubbin 1, Grubbin 2: 4 turns away, a face-down card"'
+        - 'button "Bloatmice 1, Bloatmice 2: 4 turns away, a face-down card"'
+      - listitem:
+        - 'button "Grubbin 1, Grubbin 2: 5 turns away, a face-down card, bonus action only"'
   - region "Stage":
     - figure "The first map":
       - img "Hex map, 30 by 30"
@@ -27,8 +29,8 @@
       - text: The first map
   - group "Panels":
     - button "Sheet"
-    - button "Chat"
     - button "Dice"
+    - button "Chat"
     - button "Table"
   - button "Put away" [expanded]
   - group "Your sleeve":
@@ -80,9 +82,7 @@
   - group "Your hand":
     - list "Your cards":
       - listitem:
-        - button "7 of Hearts, ready to play"
-      - listitem:
-        - button "3 of Hearts"
+        - button "Ace of Clubs, ready to play"
   - group "Bram Ashguard's attacks":
     - text: In hand
     - button "Sword · d20 + 6 · d8 + 4" [pressed]

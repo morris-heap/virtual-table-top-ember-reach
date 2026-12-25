@@ -26,8 +26,8 @@
       - button "Roll"
   - group "Panels":
     - button "Sheet"
-    - button "Chat" [expanded]
     - button "Dice"
+    - button "Chat" [expanded]
     - button "Table"
   - group "Chat":
     - button "Close panel": ×

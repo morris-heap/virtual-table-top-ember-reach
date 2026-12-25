@@ -3,7 +3,7 @@
     - /url: /
   - heading "New Game (Emberreach)" [level=1]
   - link "Game settings":
-    - /url: /games/00000000-0000-4000-8000-000000000008/settings
+    - /url: /games/00000000-0000-4000-8000-000000000011/settings
   - button
   - region "Adventure progress":
     - status: Waiting for the Game Master to start the adventure.
@@ -11,7 +11,7 @@
     - 'img "The Emberreach logo: a flame inside a six-sided frame"'
   - group "Panels":
     - button "Sheet"
-    - button "Chat"
     - button "Dice"
+    - button "Chat"
     - button "Table"
   - 'button "Chips: 3 Dread: none"'

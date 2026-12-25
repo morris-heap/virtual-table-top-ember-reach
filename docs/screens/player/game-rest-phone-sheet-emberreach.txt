@@ -3,7 +3,7 @@
     - /url: /
   - heading "A rest between scenes (Emberreach)" [level=1]
   - link "Game settings":
-    - /url: /games/00000000-0000-4000-8000-000000000020/settings
+    - /url: /games/00000000-0000-4000-8000-000000000023/settings
   - button
   - region "Stage":
     - figure "The first map":
@@ -19,6 +19,11 @@
       - paragraph: About an hour. Half your Grit and half your Ember.
       - button "Take the rest"
       - button "Not now"
+  - group "Panels":
+    - button "Sheet" [expanded]
+    - button "Dice"
+    - button "Chat"
+    - button "Table"
   - group "Sheet":
     - button "Close panel": ×
     - region "Bram Ashguard's sheet":
@@ -57,8 +62,3 @@
         - option "Bram Ashguard — level 1 Stoneborn Anchor" [selected]
         - option "Vesh Quickcinder — level 1 Wildkin Reachblade"
       - text: Only you can change this. The rest of the table sees it read-only.
-  - group "Panels":
-    - button "Sheet" [expanded]
-    - button "Chat"
-    - button "Dice"
-    - button "Table"

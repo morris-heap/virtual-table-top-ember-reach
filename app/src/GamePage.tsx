@@ -39,7 +39,7 @@ import GmPanel from './GmPanel.tsx'
 import Others, { OthersToggle } from './Others.tsx'
 import GameSettingFields, { GameSettingLines } from './GameSettingFields.tsx'
 import Hand, { HandPeek } from './Hand.tsx'
-import type { Picked } from '../../api/src/free-throws.ts'
+import { tableDice, type Picked } from '../../api/src/free-throws.ts'
 import EmptyStage from './EmptyStage.tsx'
 import StageImage from './StageImage.tsx'
 import StageDice, { type DiceInHand } from './StageDice.tsx'
@@ -298,12 +298,15 @@ export function PlayView({ game, table, maps, onChange }: {
     : null
   const toRow = (goTo: GoTo, fighters: string[]) => goTo('table', rowFor(tableRows(seen.game, seen.table.live), fighters))
   const others = (goTo: GoTo) => <Others rows={rows} fight={seenFight} onOpen={id => { setWho(id); goTo('sheet') }} />
+  const asksRolls = table.live?.fight !== undefined || calls !== undefined
+  const diceOf = table.live?.gameSet ?? game.gameSet
+  const hasDice = asksRolls || !diceOf || tableDice(diceOf).length > 0
   const seenPrompts = asPlayer ? (status === 'running' ? theirTable.live?.prompts ?? [] : []) : prompts
   return (
     <TableScreen
       top={status !== 'running' || seenFight || seenPrompts.length ? goTo => <><PlayBar game={seen.game} table={seen.table} />{seenFight && (
         <FightBar view={seenFight} live={seen.table.live!} portraits={seen.portraits} picked={pickedToken} onLight={setLit} onRow={id => toRow(goTo, [id])}
-          onTap={small && othersOn ? who => toRow(goTo, who) : undefined}
+          onSheet={id => { setWho(id); goTo('sheet') }} onTap={small && othersOn ? who => toRow(goTo, who) : undefined}
         />
       )}<Prompts prompts={seenPrompts} gm={isGm && !asPlayer} solo={game.solo} /></> : undefined}
       stage={<Stage key={asPlayer ? 'players' : 'own'} {...seen} maps={maps} diceMotion={diceMotion} hand={hand} asPlayer={asPlayer} turn={turn} placing={placing}>
@@ -323,13 +326,14 @@ export function PlayView({ game, table, maps, onChange }: {
       panels={{
         sheet: open => <><PlaySheet game={game} table={table} open={open} who={who} onWho={setWho} faces={faces} running={!!running} byHand={byHand && diceMotion} onRoll={rollCheck} />{running && <SheetRests view={running} own={own} busy={table.busy} change={table.change} />}<MyCharacter game={game} onChange={onChange} /></>,
         chat: open => <TableLog gameId={game.id} isGm={isGm} tick={table.logTick} open={open} onUnread={setUnread} />,
-        dice: () => table.live && (
+        // A game with no dice of its own that never asks for a roll has no such tab.
+        dice: hasDice ? () => table.live && (
           <TableDice
             gameSet={table.live.gameSet} busy={table.busy} motion={diceMotion} onMotion={setDiceMotion}
-            byHand={byHand} onByHand={setByHand} asks={table.live.fight !== undefined || calls !== undefined}
+            byHand={byHand} onByHand={setByHand} asks={asksRolls}
             onRoll={dice => void table.change({ dice: { throw: dice } })} onPickUp={dice => setPicked(p => ({ dice, n: (p?.n ?? 0) + 1 }))}
           />
-        ),
+        ) : undefined,
         table: (_, goTo) => (
           <TablePanel
             game={seen.game} table={seen.table} faces={faces} portraits={seen.portraits} holds={small && othersOn} mapName={mapName}

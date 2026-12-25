@@ -3,7 +3,7 @@
     - /url: /
   - heading "The adventure's own rules (Emberreach)" [level=1]
   - link "Game settings":
-    - /url: /games/00000000-0000-4000-8000-000000000022/settings
+    - /url: /games/00000000-0000-4000-8000-000000000025/settings
   - button
   - group "Turn":
     - text: Your move Round 1
@@ -37,7 +37,7 @@
       - text: The first map
   - group "Panels":
     - button "Sheet"
-    - button "Chat"
     - button "Dice"
+    - button "Chat"
     - button "Table"
-  - 'button "Chips: 6 Dread: 1 white Cards: none yet Your move"'
+  - 'button "Chips: 6 Dread: 1 blue Cards: none yet Your move"'

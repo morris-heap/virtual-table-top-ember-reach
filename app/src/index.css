@@ -1024,17 +1024,20 @@ main.table .account { flex-wrap: nowrap; }
   main.table .topnav, main.table .brand span, main.table .account-name-text { display: none; }
 }
 
-.ts { display: grid; min-height: 0; gap: 8px; grid-template-columns: minmax(0, 1fr) 380px; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "top top" "stage dock" "bottom bottom"; }
+.ts { display: grid; min-height: 0; gap: 8px; grid-template-columns: minmax(0, 1fr) 380px; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "top dock" "stage dock" "bottom bottom"; }
 .ts-top { grid-area: top; min-width: 0; position: relative; z-index: 6; }
 .ts-stage { grid-area: stage; min-height: 0; min-width: 0; isolation: isolate; }
-.ts-dock { grid-area: dock; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+/* The tabs, and one panel under them with all the height that is left (VTTER-344). */
+.ts-dock { grid-area: dock; position: relative; min-height: 0; display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); gap: 8px; }
 .ts-bottom { grid-area: bottom; min-width: 0; position: relative; }
-.ts-panel { flex: 1 1 0; min-height: 0; overflow: auto; overscroll-behavior: contain; display: grid; gap: 8px; align-content: start; }
-.ts-panel[hidden], .ts-hand[hidden] { display: none; }
+.ts-panel { grid-area: 2 / 1; min-height: 0; overflow: auto; overscroll-behavior: contain; display: grid; gap: 8px; align-content: start; }
+/* Out of sight and reach, but laid out where it was: with no box, a browser may forget how far it was scrolled. */
+.ts-panel[hidden] { visibility: hidden; }
+.ts-hand[hidden] { display: none; }
 .ts-panel:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .ts-tabs { display: flex; gap: 6px; }
-.ts-tabs button { flex: 1; min-height: 44px; border: 1px solid var(--border); border-radius: 10px; background: var(--panel); color: var(--muted); font-weight: 600; }
-.ts-tabs button[aria-expanded="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.ts-tabs button { flex: 1; min-width: 0; min-height: 44px; border: 1px solid var(--border); border-radius: 10px; background: var(--panel); color: var(--muted); font-weight: 600; }
+.ts-tabs button:is([aria-expanded="true"], [aria-pressed="true"]) { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
 /* Nothing here clips on a computer, so a card can lift and its menu can open over the stage. */
 .ts-hand { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; display: flex; gap: 12px 20px; }
 .ts-peek { width: 100%; height: 52px; overflow: hidden; touch-action: none; display: flex; align-items: center; gap: 12px; padding: 4px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--panel); text-align: left; }
@@ -1049,8 +1052,7 @@ main.table .account { flex-wrap: nowrap; }
 .ts-dice .dice-picker { grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); }
 .ts-dice .dice-result { flex-wrap: wrap; }
 
-/* The GM's panel (VTTER-233). It holds the most, so where the sheet is docked over it, it gets the larger share. */
-.ts-wide .ts-gm { flex-grow: 3; }
+/* The GM's panel (VTTER-233). */
 .map-enemies { display: grid; gap: 12px; }
 .map-off { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .gm-parts { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 0 6px; background: var(--bg); }
@@ -1132,7 +1134,7 @@ main.table .account { flex-wrap: nowrap; }
 .ts-hand h3 { margin: 0; font-size: .95rem; }
 .ts-hand > .fight { flex: 1 1 0; min-width: 0; max-width: 34%; max-height: calc(30vh - 26px); overflow: auto; align-content: start; }
 /* What everyone holds (VTTER-264): a column beside the stage on a computer, or a strip over it where that is narrow. */
-.ts-has-beside { grid-template-columns: 240px minmax(0, 1fr) 380px; grid-template-areas: "top top top" "beside stage dock" "bottom bottom bottom"; }
+.ts-has-beside { grid-template-columns: 240px minmax(0, 1fr) 380px; grid-template-areas: "top top dock" "beside stage dock" "bottom bottom bottom"; }
 .ts-beside { grid-area: beside; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 0 10px; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); }
 .others { margin: 0; padding: 0; list-style: none; }
 .others > li { padding: 8px 0; display: grid; gap: 6px; scroll-margin: 8px; }
@@ -1148,11 +1150,15 @@ main.table .account { flex-wrap: nowrap; }
 :is(.others, .table-holds) .discs i { width: 20px; height: 20px; }
 .others-toggle[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
 @media (max-width: 1100px) {
-  .ts-has-beside { grid-template-columns: minmax(0, 1fr) 380px; grid-template-rows: auto auto minmax(0, 1fr) auto; grid-template-areas: "top top" "beside dock" "stage dock" "bottom bottom"; }
+  .ts-has-beside { grid-template-columns: minmax(0, 1fr) 380px; grid-template-rows: auto auto minmax(0, 1fr) auto; grid-template-areas: "top dock" "beside dock" "stage dock" "bottom bottom"; }
   .ts-beside { max-height: 24vh; }
 }
-/* The docked sheet gets the larger share of its column. The tab already names the chat, so the log gets its heading's room. */
-.ts-wide .ts-sheet { flex-grow: 1.3; }
+/* Too narrow for the turns beside the panel, so they go over both. */
+@media (max-width: 900px) {
+  .ts-wide { grid-template-areas: "top top" "stage dock" "bottom bottom"; }
+  .ts-wide.ts-has-beside { grid-template-areas: "top top" "beside dock" "stage dock" "bottom bottom"; }
+}
+/* The tab already names the chat, so the log gets its heading's room. */
 .ts-wide .ts-chat .panel { padding: 10px; }
 .ts-wide .ts-chat .chat { grid-template-rows: minmax(0, 1fr); }
 .ts-wide .ts-chat .chat h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
@@ -1182,7 +1188,9 @@ main.table .account { flex-wrap: nowrap; }
 .ts-side.ts-open .ts-dock { width: 300px; }
 .ts-side:not(.ts-open) .ts-tabs { flex-direction: column; }
 .ts-side:not(.ts-open) .ts-tabs button { flex: none; padding: 0 12px; }
-.ts-side .ts-tabs { order: -1; gap: 4px; }
+/* The panels put away keep the drawer's size, and take none of the stage's. */
+.ts-side:not(.ts-open) .ts-panel { grid-area: auto; position: absolute; top: 48px; right: 0; bottom: 0; width: 300px; }
+.ts-side .ts-tabs { gap: 4px; }
 
 /* An upright phone: tabs along the bottom, and the open panel slides up over the lower half of the stage. */
 .ts-phone { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto auto; grid-template-areas: "top" "stage" "bottom" "tabs"; }
@@ -1192,11 +1200,12 @@ main.table .account { flex-wrap: nowrap; }
 .ts-phone .ts-stage { position: relative; }
 .ts-phone.ts-open .ts-stage::after { content: ''; position: absolute; inset: 0; z-index: 4; border-radius: var(--radius); background: rgba(0, 0, 0, .5); pointer-events: none; }
 .ts-phone .ts-tabs { grid-area: tabs; gap: 4px; }
-.ts-phone .ts-panel { grid-area: stage; align-self: end; position: relative; height: min(50vh, 100%); height: min(50dvh, 100%); background: var(--bg); border: 1px solid var(--border); border-radius: 18px 18px 0 0; padding: 8px; box-shadow: 0 -6px 18px rgba(0, 0, 0, .25); animation: ts-up .18s ease-out; }
+.ts-phone .ts-panel { grid-area: stage; align-self: end; position: relative; height: min(50vh, 100%); height: min(50dvh, 100%); background: var(--bg); border: 1px solid var(--border); border-radius: 18px 18px 0 0; padding: 8px; box-shadow: 0 -6px 18px rgba(0, 0, 0, .25); }
+.ts-phone .ts-panel:not([hidden]) { animation: ts-up .18s ease-out; }
 .ts-close { position: sticky; top: 0; z-index: 2; justify-self: end; width: 44px; height: 44px; margin-bottom: -52px; border: 0; border-radius: 999px; background: none; font-size: 1.4rem; line-height: 1; }
 .ts-phone .ts-chat { grid-template-rows: auto minmax(0, 1fr); }
 @keyframes ts-up { from { transform: translateY(24px); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .ts-phone .ts-panel { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .ts-phone .ts-panel:not([hidden]) { animation: none; } }
 
 /* What is on the stage fills it, whatever it is; its controls lie over it. */
 .stage { position: relative; height: 100%; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; background: var(--map-empty); }
