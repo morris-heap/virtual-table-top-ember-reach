@@ -28,6 +28,10 @@
       - group: Tokens (2)
       - text: The first map
     - button "Open your dice": Dice
+  - list "Who is at the table":
+    - listitem "Morgan Vale · Game Master": Morgan Vale, Game Master
+    - listitem "Bram Ashguard · you":
+      - 'button "Bram Ashguard, played by you: open the sheet"'
   - group "Panels":
     - button "Sheet" [expanded]
     - button "Dice"

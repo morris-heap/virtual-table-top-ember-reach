@@ -27,3 +27,7 @@
     - button "Table"
     - button "GM"
   - 'button "Dread: 1 white, 1 red"'
+  - list "Who is at the table":
+    - listitem "Morgan Vale · Game Master": Morgan Vale, Game Master
+    - listitem "Bram Ashguard · Robin Hart":
+      - 'button "Bram Ashguard, played by Robin Hart: open the sheet"'

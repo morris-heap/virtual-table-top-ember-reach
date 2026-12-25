@@ -66,6 +66,10 @@
         - option "No character" [selected]
         - option "Tally Brasswick — level 1 Hollowborn Rifter"
       - text: Only you can change this. The rest of the table sees it read-only.
+  - list "Who is at the table":
+    - listitem "Morgan Vale · Game Master": Morgan Vale, Game Master
+    - listitem "Bram Ashguard · Robin Hart":
+      - 'button "Bram Ashguard, played by Robin Hart: open the sheet"'
   - group "Dread":
     - text: Dread
     - 'button "White: 0" [disabled]'

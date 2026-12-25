@@ -97,6 +97,10 @@
         - button "Metallic"
       - button "Reset colors"
       - paragraph: Colors are saved on this device only.
+  - list "Who is at the table":
+    - listitem "Morgan Vale · Game Master": Morgan Vale, Game Master
+    - listitem "Bram Ashguard · you":
+      - 'button "Bram Ashguard, played by you: open the sheet"'
   - group "Your sleeve":
     - button "Peek at the card up your sleeve"
   - group "Your chips":

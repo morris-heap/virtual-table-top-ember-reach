@@ -39,6 +39,7 @@
       - heading "Table" [level=2]
       - status: Catching up…
       - button "Others"
+      - button "Portraits" [pressed]
       - list "At the table":
         - listitem "Bram Ashguard":
           - paragraph:

@@ -63,6 +63,7 @@
     - region "Table":
       - heading "Table" [level=2]
       - status: Catching up…
+      - button "Portraits" [pressed]
       - list "At the table":
         - listitem "Bram Ashguard":
           - paragraph:
@@ -78,6 +79,10 @@
           - paragraph: Dread 2
       - group: › This scene Maren is here
       - group: › Adventure and settings Session 1
+  - list "Who is at the table":
+    - listitem "Morgan Vale · Game Master": Morgan Vale, Game Master
+    - listitem "Bram Ashguard · you":
+      - 'button "Bram Ashguard, played by you: open the sheet"'
   - group "Your sleeve":
     - button "Peek at the card up your sleeve"
   - group "Your chips":

@@ -27,6 +27,10 @@
       - group: Tokens (4)
       - text: Foes on every side
     - button "Open your dice": Dice
+  - list "Who is at the table":
+    - listitem "Morgan Vale · Game Master": Morgan Vale, Game Master
+    - listitem "Bram Ashguard · you":
+      - 'button "Bram Ashguard, played by you, whose turn it is: open the sheet"'
   - group "Panels":
     - button "Sheet" [expanded]
     - button "Dice"

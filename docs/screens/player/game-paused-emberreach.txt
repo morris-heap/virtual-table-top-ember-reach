@@ -52,6 +52,7 @@
     - region "Table":
       - heading "Table" [level=2]
       - status: Catching up…
+      - button "Portraits" [pressed]
       - list "At the table":
         - listitem "Bram Ashguard":
           - paragraph:
@@ -62,6 +63,10 @@
           - paragraph: Game Master
           - paragraph: Dread 1
       - group: › Adventure and settings Session 1
+  - list "Who is at the table":
+    - listitem "Morgan Vale · Game Master": Morgan Vale, Game Master
+    - listitem "Bram Ashguard · you":
+      - 'button "Bram Ashguard, played by you: open the sheet"'
   - group "Your chips":
     - text: Chips 3 / 6 · 6 Heat
     - 'button "White: 1" [disabled]'
