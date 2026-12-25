@@ -3,17 +3,20 @@
 // or where 3D can't run, the faces show at once. It names no game: what a die is called and its colours are the GameSet's.
 //
 // It is also where you throw dice yourself (VTTER-266, VTTER-301): what is in your `hand` lies on the stage to be picked up
-// and flung. The API is asked what they show at the moment they leave the hand, and they land on that.
+// and flung. The API is asked what they show at the moment they leave the hand, and they land on that. Your own dice wait in
+// the `tray` along the bottom (VTTER-345, StageTray.tsx), and are in your hand only from when you pick them up.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { FightView, LiveView } from './api/types.ts'
 import RollCardBody from './RollCardBody.tsx'
 import type { RollCardView } from './engine/rollCard.ts'
 import DieIcon from './dice/DieIcon.tsx'
-import type { StageScene } from './dice/stageScene.ts'
+import type { Grip, StageScene } from './dice/stageScene.ts'
 import { loadStyles } from './dice/styles.ts'
 import { styleFor, type DiceStyle } from './engine/diceStyle.ts'
 import { freshRolls, heldDice, kindOf, stageDice, type Seen, type StageDie } from './engine/sharedDice.ts'
 import type { DieKind } from './engine/polyhedra.ts'
+import type { Picked } from '../../api/src/free-throws.ts'
+import StageTray, { type TrayProps } from './StageTray.tsx'
 
 /** A free throw's rolls come with its own number, made negative so that it is never one of a fight's. */
 type Roll = FightView['rolls'][number] & { free?: { mine: boolean; total: number } }
@@ -27,6 +30,11 @@ const KEEP_MS = 20_000
 const NEXT_MS = 1500
 /** How long dice stay in the air for a throw the API took, before they are put away. */
 const LOST_MS = 4000
+const WATCHED = ['pointermove', 'pointerup', 'pointercancel'] as const
+/** The width, in pixels, that the map's own controls need on each side of the tray. */
+const BESIDE = 130
+/** The height of the row of dice to grab, in pixels (`.stage-loose` in index.css). */
+const LOOSE = 54
 
 /** Dice you are about to throw. */
 export interface DiceInHand {
@@ -49,6 +57,8 @@ interface Props {
   /** Dice roll across the stage. Off, their faces show at once. */
   motion: boolean
   hand?: DiceInHand | null
+  /** Your own dice, along the bottom. What is in your `hand` takes their place. */
+  tray?: TrayProps
   /** Looks for dice outside a fight, by the key a roll names. The same object each time. */
   looks?: Looks
   /** The GM shows the table rolls only they saw. */
@@ -58,7 +68,7 @@ interface Props {
 
 const asRolls = (t: Throws[number]): Roll[] => t.rolls.map(r => ({ ...r, n: -t.n, free: { mine: t.mine, total: t.total } }))
 
-export default function StageDice({ fight, throws, motion, hand, looks: always, onShare, busy }: Props) {
+export default function StageDice({ fight, throws, motion, hand: asked, tray, looks: always, onShare, busy }: Props) {
   // One throw: everything new when it began. `landed` once its faces may be read. `air` when a throw by hand is already flying.
   const [shown, setShown] = useState<{ rolls: Roll[]; looks: Looks; landed: boolean; air?: boolean } | null>(null)
   const waiting = useRef<{ rolls: Roll[]; looks: Looks }>({ rolls: [], looks: undefined })
@@ -74,13 +84,21 @@ export default function StageDice({ fight, throws, motion, hand, looks: always, 
   const canvas = useRef<HTMLCanvasElement>(null)
   const scene = useRef<StageScene | null>(null)
   const [flat, setFlat] = useState(false)
+  /** The strip along the bottom that the tray takes, in pixels. It stays while other dice take the tray's place, because it comes back. */
+  const room = useRef(0)
+
+  // The tray's dice, from the moment you pick them up until the API has answered.
+  const [grab, setGrab] = useState<(DiceInHand & { grip: Grip }) | null>(null)
+  // What the game asks you to throw comes first.
+  if (asked && grab) setGrab(null)
+  const hand = asked ?? grab
 
   /** The 3D stage, made on first use, or null where it can't run. */
   const getScene = useCallback(async () => {
     try {
       const { createStageScene } = await import('./dice/stageScene.ts')
       if (!canvas.current) return null
-      return scene.current ??= createStageScene(canvas.current)
+      return scene.current ??= createStageScene(canvas.current, () => room.current)
     } catch {
       return null
     }
@@ -191,9 +209,12 @@ export default function StageDice({ fight, throws, motion, hand, looks: always, 
     void getScene().then(s => {
       const now = latest.current
       if (off || !now) return
-      if (!s) return setFlat(true)
+      if (!s) { setGrab(null); return setFlat(true) }
       holding.current = true
-      s.hold(heldDice(now.dice), styleIn(handLooks.current), () => void release())
+      const grip = 'grip' in now ? now.grip as Grip : undefined
+      s.hold(heldDice(now.dice), styleIn(handLooks.current), () => void release(), grip)
+      // Let go before there was anything to hold.
+      if (grip?.gone) s.toss()
     })
     return () => {
       off = true
@@ -202,6 +223,65 @@ export default function StageDice({ fight, throws, motion, hand, looks: always, 
       holding.current = false
     }
   }, [inHand, key, back, motion, flat, getScene, release])
+
+  const grabs = useRef(0)
+  function pickUp(dice: Picked, at: PointerEvent) {
+    if (!tray) return
+    const grip: Grip = { id: at.pointerId, at, gone: false }
+    const watch = (e: PointerEvent) => {
+      if (e.pointerId !== grip.id) return
+      grip.at = e
+      if (e.type === 'pointermove') return
+      for (const name of WATCHED) window.removeEventListener(name, watch)
+      if (e.type === 'pointerup') grip.gone = true
+      // Taken away by the browser: back in the tray.
+      else setGrab(g => (g?.grip === grip ? null : g))
+    }
+    for (const name of WATCHED) window.addEventListener(name, watch)
+    setGrab({
+      key: `tray ${++grabs.current}`, free: true, label: '', grip,
+      dice: Object.entries(dice).map(([kind, count]) => ({ sides: Number(kind.slice(1)), count })),
+      onThrow: async () => {
+        const took = await tray.onThrow(dice)
+        setGrab(null)
+        return took
+      },
+    })
+  }
+
+  // 3D is fetched when the first die goes in the tray, so that it is there when you grab one.
+  const ready = !!tray && !tray.folded && motion && !flat && tray.kinds.some(k => tray.pool[k] > 0)
+  useEffect(() => {
+    if (ready) void getScene().then(s => { if (!s) setFlat(true) })
+  }, [ready, getScene])
+
+  // The tray pushes up what else lies along the bottom of the stage, and rolling dice stay above it. Beside it, there may be room.
+  const hasTray = !!tray && !asked
+  const strip = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const at = strip.current
+    const stage = at?.parentElement
+    if (!hasTray || !at || !stage) return
+    const measure = () => {
+      room.current = at.offsetHeight + 16
+      const beside = (stage.clientWidth - (at.firstElementChild as HTMLElement).offsetWidth) / 2
+      stage.style.setProperty('--tray', `${at.offsetHeight + 8}px`)
+      // A map leaves room for the dice to grab too, whether or not any are out.
+      const loose = motion && !flat && !tray?.folded ? LOOSE - (at.querySelector<HTMLElement>('.stage-loose')?.offsetHeight ?? 0) : 0
+      stage.style.setProperty('--tray-fit', `${at.offsetHeight + 8 + loose}px`)
+      stage.style.setProperty('--tray-side', beside < BESIDE ? `${at.offsetHeight + 8}px` : '0px')
+    }
+    measure()
+    const watch = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure)
+    watch?.observe(at)
+    watch?.observe(stage)
+    return () => {
+      watch?.disconnect()
+      stage.style.removeProperty('--tray')
+      stage.style.removeProperty('--tray-fit')
+      stage.style.removeProperty('--tray-side')
+    }
+  }, [hasTray, tray?.folded, motion, flat])
 
   /** The Roll button: the same throw, without a hand. */
   function roll() {
@@ -227,7 +307,15 @@ export default function StageDice({ fight, throws, motion, hand, looks: always, 
   return (
     <>
       <canvas ref={canvas} className="stage-dice" aria-hidden="true" />
-      {inHand && (
+      {tray && hasTray && (
+        <div ref={strip} className="stage-tray-strip">
+          <StageTray
+            {...tray} busy={busy} grabs={motion && !flat} waits={throwing} onGrab={pickUp}
+            away={!!grab || (throwing && !!rolls?.some(r => r.free?.mine))}
+          />
+        </div>
+      )}
+      {inHand && asked && (
         <div className="stage-hand" role="group" aria-label="Dice in your hand">
           <span role="status">{hand.label}{motion && !flat && <span className="muted"> Grab them and fling.</span>}</span>
           <button type="button" className="roll dice-roll" disabled={busy} onClick={roll}>Roll</button>

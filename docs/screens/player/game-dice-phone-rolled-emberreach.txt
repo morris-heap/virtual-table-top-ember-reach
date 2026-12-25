@@ -1,0 +1,56 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+  - heading "Game in play (Emberreach)" [level=1]
+  - link "Game settings":
+    - /url: /games/00000000-0000-4000-8000-000000000012/settings
+  - button
+  - group "Turn":
+    - text: Your move Round 1
+    - list "Turns left this round":
+      - listitem:
+        - 'button "Bram Ashguard: next, Ace of Clubs"'
+      - listitem:
+        - 'button "Grubbin 1, Grubbin 2: 2 turns away, a face-down card"'
+      - listitem:
+        - 'button "Grubbin 1, Grubbin 2: 3 turns away, a face-down card, bonus action only"'
+      - listitem:
+        - 'button "Bloatmice 1, Bloatmice 2: 4 turns away, a face-down card"'
+      - listitem:
+        - 'button "Grubbin 1, Grubbin 2: 5 turns away, a face-down card, bonus action only"'
+  - region "Stage":
+    - figure "The first map":
+      - img "Hex map, 30 by 30"
+      - group "Zoom":
+        - button "Zoom in": +
+        - button "Zoom out": −
+        - button "Fit"
+      - group: Tokens (2)
+      - text: The first map
+    - group "Your dice":
+      - button "Add a d4": d4
+      - button "Take out a d4, 2 in the tray": "2"
+      - button "Add a d6": d6
+      - button "Add a d8": d8
+      - button "Add a d10": d10
+      - button "Add a d12": d12
+      - button "Add a d20": d20
+      - button "Add a d100": d100
+      - status: 2d4
+      - button "Roll"
+      - button "Clear"
+      - button "Fold your dice away": ▾
+    - group "Dice rolled":
+      - list:
+        - listitem:
+          - text: You
+          - 'img "d4: 1"'
+          - 'img "d4: 1"'
+          - text: = 2
+      - button "Clear the dice": ×
+  - group "Panels":
+    - button "Sheet"
+    - button "Dice"
+    - button "Chat"
+    - button "Table"
+  - 'button "A card up your sleeve. Chips: 4 Dread: 1 white, 1 red Cards: A♣ Your move"'

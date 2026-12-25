@@ -27,6 +27,7 @@
         - button "Fit"
       - group: Tokens (2)
       - text: The first map
+    - button "Open your dice": Dice
   - group "Panels":
     - button "Sheet"
     - button "Dice" [expanded]
@@ -34,37 +35,40 @@
     - button "Table"
   - group "Dice":
     - button "Close panel": ×
-    - region "Dice":
-      - heading "Dice" [level=2]
-      - button "Add a d4": d4
-      - button "Remove a d4": −
-      - status "d4 count": "1"
-      - button "Add a d6": d6
-      - button "Remove a d6" [disabled]: −
-      - status "d6 count": "0"
-      - button "Add a d8": d8
-      - button "Remove a d8" [disabled]: −
-      - status "d8 count": "0"
-      - button "Add a d10": d10
-      - button "Remove a d10" [disabled]: −
-      - status "d10 count": "0"
-      - button "Add a d12": d12
-      - button "Remove a d12" [disabled]: −
-      - status "d12 count": "0"
-      - button "Add a d20": d20
-      - button "Remove a d20" [disabled]: −
-      - status "d20 count": "0"
-      - button "Add a d100": d100
-      - button "Remove a d100" [disabled]: −
-      - status "d100 count": "0"
-      - status: 1d4
-      - button "Roll"
-      - button "Clear"
-    - region "How dice roll":
+    - region "Dice settings":
+      - heading "Dice settings" [level=2]
       - checkbox "Throw my own dice by hand when I am asked to roll. Off, they roll when I press the button." [disabled]
       - text: Throw my own dice by hand when I am asked to roll. Off, they roll when I press the button.
       - checkbox "Roll dice across the stage. Off, they show their faces at once."
       - text: Roll dice across the stage. Off, they show their faces at once.
       - checkbox "Sound when I throw by hand" [checked]
       - text: Sound when I throw by hand
-    - group: Dice colors
+    - region "Dice colors":
+      - heading "Dice colors" [level=2]
+      - text: Apply to
+      - group "Apply colors to":
+        - button "All dice" [pressed]
+        - button "Per die type"
+      - text: Dice body
+      - 'button "Dice body #b3402a"'
+      - 'button "Dice body #7a4fb5" [pressed]'
+      - 'button "Dice body #2f7d8a"'
+      - 'button "Dice body #c27a14"'
+      - 'button "Dice body #3b6fb5"'
+      - 'button "Dice body #2a2420"'
+      - 'button "Dice body #f1e8e0"'
+      - 'button "Dice body #2f7d4f"'
+      - textbox "Custom dice body": "#7a4fb5"
+      - text: Numbers
+      - 'button "Numbers #ffffff" [pressed]'
+      - 'button "Numbers #f2c14e"'
+      - 'button "Numbers #2a2420"'
+      - 'button "Numbers #d9531e"'
+      - textbox "Custom numbers": "#ffffff"
+      - text: Finish
+      - group "Finish":
+        - button "Opaque" [pressed]
+        - button "Translucent"
+        - button "Metallic"
+      - button "Reset colors"
+      - paragraph: Colors are saved on this device only.

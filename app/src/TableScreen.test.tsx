@@ -33,7 +33,7 @@ beforeEach(() => {
     addEventListener: (_: string, f: () => void) => listeners.add(f), removeEventListener: (_: string, f: () => void) => listeners.delete(f),
   }))
 })
-afterEach(() => { cleanup(); listeners.clear(); vi.unstubAllGlobals() })
+afterEach(() => { cleanup(); localStorage.clear(); listeners.clear(); vi.unstubAllGlobals() })
 
 const info = { title: 'The Cold Bell', summary: 'A bell rings.', levelMin: 1, levelMax: 2 }
 const game = (role: 'gm' | 'player', gameSet = DEFAULT_GAME_SET): Game => ({
@@ -218,6 +218,40 @@ describe('a computer: one panel, with its tabs over it (VTTER-344)', () => {
   })
 })
 
+describe('your dice on the stage (VTTER-345)', () => {
+  const die = () => screen.getAllByRole('button', { name: /^Add a / })[0]!
+  const kind = () => die().getAttribute('aria-label')!.slice(6)
+  const rollButton = () => within(panel('Your dice')!).getByRole('button', { name: 'Roll' })
+
+  it.each([
+    ['out of a fight', live()], ['on someone else\'s turn', live({ fight: { ...fight, active: 'w' } as FightView })],
+    ['between sessions', live({ play: { status: 'paused', session: 1, played: [] } as unknown as LiveView['play'] })],
+  ])('rolls them %s, whichever tab is open, and keeps what you picked', async (_, l) => {
+    const t = table(l)
+    render(view(game('player'), t))
+    await settle()
+    for (const name of ['Sheet', 'Chat', 'Dice', 'Table']) {
+      fireEvent.click(tab(name))
+      fireEvent.click(die())
+    }
+    fireEvent.click(rollButton())
+    await settle()
+    expect(t.change).toHaveBeenCalledWith({ dice: { throw: { [kind()]: 4 } } })
+    expect(panel('Your dice')).toHaveTextContent(`4${kind()}`)
+  })
+
+  it('gives way to the dice a fight asks you to throw, then comes back with what you had picked', async () => {
+    const r = await open(game('player'), live({ fight }))
+    fireEvent.click(die())
+    const picked = `1${kind()}`
+    await r.show(live({ fight: { ...fight, waiting: { kind: 'throw', entity: 'Ash', label: 'Strike', dice: [{ sides: 20, count: 1 }] } as unknown as FightView['waiting'] } }))
+    expect(panel('Your dice')).toBeNull()
+    expect(panel('Dice in your hand')).toBeVisible()
+    await r.show(live({ fight }))
+    expect(panel('Your dice')).toHaveTextContent(picked)
+  })
+})
+
 describe('an upright phone', () => {
   it('starts with no panel, and has one open at a time', async () => {
     matching = [PHONE]
@@ -233,16 +267,17 @@ describe('an upright phone', () => {
     expect(screen.getByText(/Roll dice across the stage/)).not.toBeVisible()
   })
 
-  it('puts the panel away when you pick up dice, so the stage is clear (VTTER-266)', async () => {
+  it('starts with your dice folded away, and remembers when you open them (VTTER-345)', async () => {
     matching = [PHONE]
+    const { unmount } = await open(game('player'), live())
+    expect(panel('Your dice')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Open your dice' }))
+    expect(panel('Your dice')).toHaveFocus()
+    unmount()
     await open(game('player'), live())
-    fireEvent.click(tab('Dice'))
-    fireEvent.click(screen.getAllByRole('button', { name: /^Add a / })[0]!)
-    fireEvent.click(screen.getByRole('button', { name: 'Throw by hand' }))
-    expect(panel('Dice')).toBeNull()
-    expect(panel('Dice in your hand')).toBeVisible()
-    fireEvent.click(screen.getByRole('button', { name: 'Put back' }))
-    expect(panel('Dice in your hand')).toBeNull()
+    expect(panel('Your dice')).toBeVisible()
+    fireEvent.click(screen.getByRole('button', { name: 'Fold your dice away' }))
+    expect(screen.getByRole('button', { name: 'Open your dice' })).toHaveFocus()
   })
 
   it("opens someone's sheet from the table in the Sheet panel (VTTER-261)", async () => {
@@ -363,6 +398,7 @@ describe('a made-up GameSet with no cards, tokens or fights', () => {
       const { container } = await open(game('player', 'plainset'), plain)
       expect(container.querySelector('.ts-top, .ts-bottom')).toBeNull()
       expect(within(screen.getByRole('group', { name: 'Panels' })).getAllByRole('button').map(b => b.textContent)).toEqual(['Sheet', 'Chat', 'Table'])
+      expect(screen.queryByRole('group', { name: 'Your dice' }) ?? screen.queryByRole('button', { name: 'Open your dice' })).toBeNull()
       if (queries[0] === PHONE) fireEvent.click(tab('Sheet'))
       expect(screen.getByLabelText('Ash Hull 2')).toBeVisible()
       fireEvent.click(tab('Table'))

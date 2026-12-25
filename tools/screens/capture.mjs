@@ -17,10 +17,21 @@ async function signIn(context, person, slug) {
   await context.addInitScript(([key, value]) => sessionStorage.setItem(key, value), [`${slug}.auth.tokens`, JSON.stringify(tokens)])
 }
 
+/** The table as it is, and on it the dice someone threw, each on its first face: the API is never told of them. */
+async function thrown(stack, req, dice) {
+  const at = req.url().replace(stack.site, `http://127.0.0.1:${stack.port}`)
+  const live = await (await fetch(at, { headers: { authorization: req.headers().authorization } })).json()
+  const n = Math.max(0, ...(live.throws ?? []).map(t => t.n)) + 1
+  const rolls = Object.entries(dice).map(([kind, count]) => (
+    { n, who: 'You', label: '', sides: Number(kind.slice(1)), dice: Array.from({ length: count }, () => ({ face: 1, wave: 0 })), total: count }
+  ))
+  return { ...live, throws: [...(live.throws ?? []), { n, mine: true, total: rolls.reduce((sum, r) => sum + r.total, 0), rolls }] }
+}
+
 /** The page's own requests only. A picture never changes the data, so every write is answered here, and nothing leaves this machine. */
 async function fence(context, stack) {
   const everyone = [stack.ids.playerIds.gm, stack.ids.playerIds.player]
-  await context.route('**/*', route => {
+  await context.route('**/*', async route => {
     const req = route.request()
     const url = req.url()
     if (/^(data|blob):/.test(url)) return route.continue()
@@ -29,6 +40,8 @@ async function fence(context, stack) {
     if (!url.startsWith(stack.site + '/')) return route.abort()
     if (req.method() === 'GET' || !url.startsWith(stack.api)) return route.continue()
     if (/\/games\/[^/]+\/presence$/.test(url)) return route.fulfill({ json: { online: everyone } })
+    const dice = /\/games\/[^/]+\/live$/.test(url) && req.postDataJSON()?.dice?.throw
+    if (dice) return route.fulfill({ json: await thrown(stack, req, dice) })
     if (url.endsWith('/live/ticket')) return route.fulfill({ status: 503, json: { error: 'No socket here' } })
     return route.fulfill({ status: 204 })
   })
@@ -88,9 +101,9 @@ export async function capture({ root, stack, dir }) {
         let s = 1
         const random = () => ((s = (s * 16807) % 2147483647) / 2147483647)
         Math.random = random
-        // One screen's choice to show the others' cards isn't the next one's: they share a browser.
+        // One screen's choice to show the others' cards or fold the dice away isn't the next one's: they share a browser.
         const { setItem } = Storage.prototype
-        Storage.prototype.setItem = function (key, value) { if (!key.endsWith('table.others')) setItem.call(this, key, value) }
+        Storage.prototype.setItem = function (key, value) { if (!/table\.others$|dice\.folded$/.test(key)) setItem.call(this, key, value) }
         crypto.getRandomValues = a => { for (let i = 0; i < a.length; i++) a[i] = Math.floor(random() * 2 ** 32); return a }
       })
       if (PEOPLE[who]) await signIn(context, PEOPLE[who], slug)

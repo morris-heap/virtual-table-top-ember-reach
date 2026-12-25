@@ -25,6 +25,7 @@
         - button "Zoom out": −
         - button "Fit"
       - text: Foes on every side
+    - button "Open your dice": Dice
   - group "Panels":
     - button "Sheet"
     - button "Dice"

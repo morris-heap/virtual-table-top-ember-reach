@@ -19,6 +19,8 @@
 7. **Nobody holds up the table:** the GM can roll for someone who is away. A Roll button beside the dice does the same as a fling, for
    anyone who can't or won't fling, and where dice can't be drawn in 3D.
 
+**Amended 2026-12-25 (VTTER-345):** free dice live in a tray on the stage, not on the Dice tab ([your dice on the stage](2026-12-25-dice-on-the-stage.md)).
+
 **Why:** Cameron asked for both: dice that live at the table, and picking them up and throwing them in whatever direction, as
 in the Dice tray. The tray reads its result from the resting dice, which only one device can see and could cheat, so at a shared
 table the feel is the tray's and the result is the API's.

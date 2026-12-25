@@ -15,15 +15,24 @@ import { loadMuted } from './styles'
 
 type StyleOf = (die: StageDie) => DiceStyle
 
+/** A pointer that already has the dice, from outside the canvas (VTTER-345). Whoever made it keeps it up to date. */
+export interface Grip {
+  id: number
+  /** Where it last was. */
+  at: PointerEvent
+  /** It has let go. */
+  gone: boolean
+}
+
 export interface StageScene {
   /** Throws the dice in place of any there, and says when they have all landed on their faces. */
   throwDice(dice: readonly StageDie[], styleOf: StyleOf, onLanded: () => void): void
   /**
    * Puts dice on the stage to pick up and throw by hand (VTTER-301): a mouse picks them up as it passes over, a finger as it
    * touches, and they fly the way it moves when it lets go. `onRelease` is told at that moment. They tumble until `land`
-   * says what they show.
+   * says what they show. With a `grip` they are in the hand from the start, and fly when that pointer lets go.
    */
-  hold(dice: readonly StageDie[], styleOf: StyleOf, onRelease: () => void): void
+  hold(dice: readonly StageDie[], styleOf: StyleOf, onRelease: () => void, grip?: Grip): void
   /** Throws the held dice without a pointer. */
   toss(): void
   /** What the dice in the air show. Dice that weren't in the hand are thrown once these lie still. */
@@ -56,8 +65,8 @@ function areaFor(width: number, height: number, count: number): Area {
   return { hx: (wide * grow) / 2, hz: (deep * grow) / 2 }
 }
 
-/** Throws when WebGL is unavailable: the caller then shows the faces alone. */
-export function createStageScene(canvas: HTMLCanvasElement): StageScene {
+/** Throws when WebGL is unavailable: the caller then shows the faces alone. `room` is the strip along the bottom, in pixels, that dice keep out of. */
+export function createStageScene(canvas: HTMLCanvasElement, room: () => number = () => 0): StageScene {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true })
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = THREE.PCFShadowMap
@@ -83,6 +92,8 @@ export function createStageScene(canvas: HTMLCanvasElement): StageScene {
   const look = createLook(renderer)
 
   let area: Area = { hx: 1, hz: 1 }
+  /** `room` as it was when the table was laid, so that dice don't jump when it changes. */
+  let bottom = 0
   let meshes: THREE.Mesh[] = []
   let raf = 0
   /** Puts down what is held or in the air. */
@@ -100,14 +111,15 @@ export function createStageScene(canvas: HTMLCanvasElement): StageScene {
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(MAX_RENDER_PIXELS / (w * h))))
     renderer.setSize(w, h, false)
     const top = topOf(h)
-    camera.aspect = w / (h - top)
+    const table = h - top - bottom
+    camera.aspect = w / table
     // Far enough back that the whole table is in view, and nearly from above, so the face on top is plain to see.
     const half = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))
     const far = Math.max(area.hz, area.hx / camera.aspect) / half * 1.06
     camera.position.set(0, far, far * 0.06)
     camera.lookAt(0, 0, 0)
-    // The table fills the stage below that strip, and the picture goes on above it.
-    camera.setViewOffset(w, h - top, 0, -top, w, h)
+    // The table fills the stage between the two strips, and the picture goes on above and below it.
+    camera.setViewOffset(w, table, 0, -top, w, h)
     Object.assign(sun.shadow.camera, { left: -area.hx - 3, right: area.hx + 3, top: area.hz + 6, bottom: -area.hz - 6, near: 1, far: 90 })
     sun.shadow.camera.updateProjectionMatrix()
     draw()
@@ -159,12 +171,13 @@ export function createStageScene(canvas: HTMLCanvasElement): StageScene {
     clear()
     const { clientWidth: w, clientHeight: h } = canvas
     if (!count || !w || !h) return false
-    area = areaFor(w, h - topOf(h), count)
+    bottom = Math.min(room(), h * 0.35)
+    area = areaFor(w, h - topOf(h) - bottom, count)
     fit()
     return true
   }
 
-  function hold(dice: readonly StageDie[], styleOf: StyleOf, onRelease: () => void) {
+  function hold(dice: readonly StageDie[], styleOf: StyleOf, onRelease: () => void, grip?: Grip) {
     if (!lay(dice.length)) return
     sound.muted = loadMuted()
     const { world, fixed, setWalls, createBody } = createWorld()
@@ -224,18 +237,26 @@ export function createStageScene(canvas: HTMLCanvasElement): StageScene {
       picked = true
     }
     const onUp = (e: PointerEvent) => {
-      if (!e.isPrimary || !picked || !canvas.hasPointerCapture(e.pointerId)) return
+      if (!e.isPrimary || !picked || !(grip || canvas.hasPointerCapture(e.pointerId))) return
       track(e)
       const { vx, vz } = throwFromSamples(samples, e.timeStamp)
       fling(vx, vz)
     }
     const onLeave = (e: PointerEvent) => { if (!canvas.hasPointerCapture(e.pointerId)) drop() }
-    const listeners = { pointermove: onMove, pointerdown: onDown, pointerup: onUp, pointerleave: onLeave, pointercancel: drop }
-    for (const [name, on] of Object.entries(listeners)) canvas.addEventListener(name, on as EventListener)
+    const gripped = (on: (e: PointerEvent) => void) => (e: PointerEvent) => { if (e.pointerId === grip?.id) on(e) }
+    const target = grip ? window : canvas
+    const listeners = grip ? { pointermove: gripped(track), pointerup: gripped(onUp) } : { pointermove: onMove, pointerdown: onDown, pointerup: onUp, pointerleave: onLeave, pointercancel: drop }
+    for (const [name, on] of Object.entries(listeners)) target.addEventListener(name, on as EventListener)
     canvas.classList.add('held')
+    if (grip) {
+      sound.unlock()
+      track(grip.at)
+      picked = true
+      for (const { body, offset } of held) body.position.set(cursor.x + offset[0], offset[1], cursor.z + offset[2])
+    }
 
     letGo = () => {
-      for (const [name, on] of Object.entries(listeners)) canvas.removeEventListener(name, on as EventListener)
+      for (const [name, on] of Object.entries(listeners)) target.removeEventListener(name, on as EventListener)
       canvas.classList.remove('held')
       scene.remove(arrow)
       arrow.dispose()

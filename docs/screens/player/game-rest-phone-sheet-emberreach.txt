@@ -14,6 +14,7 @@
         - button "Fit"
       - group: Tokens (1)
       - text: The first map
+    - button "Open your dice": Dice
     - group "A rest is on offer":
       - paragraph: Short rest
       - paragraph: About an hour. Half your Grit and half your Ember.

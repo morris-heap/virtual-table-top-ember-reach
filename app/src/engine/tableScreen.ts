@@ -11,6 +11,8 @@ export type Layout = 'wide' | 'side' | 'phone'
 /** The screens that aren't `wide`, as CSS media queries. A phone's keyboard changes its height, so `phone` goes by width. */
 export const PHONE = '(max-width: 600px)'
 export const SHORT = '(max-height: 500px)'
+/** A window whose stage is too small for more than the map to start with, whatever its layout. */
+export const NARROW = '(max-width: 900px)'
 export const layoutOf = (phone: boolean, short: boolean): Layout => (phone ? 'phone' : short ? 'side' : 'wide')
 
 export type PanelId = 'sheet' | 'chat' | 'dice' | 'table' | 'gm'

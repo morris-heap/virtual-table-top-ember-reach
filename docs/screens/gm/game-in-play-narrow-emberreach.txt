@@ -31,6 +31,7 @@
         - button "Fit"
       - group: Tokens (2)
       - text: The first map
+    - button "Open your dice": Dice
     - button "Others"
     - button "Players' view"
   - group "Panels":

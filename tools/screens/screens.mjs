@@ -21,7 +21,9 @@ const SLEEVE = { css: '.sleeve button', name: 'card up the sleeve' }
 const STACK = { css: '.stack', name: 'stack of tokens' }
 const LAYER = { css: '.map-tree ul ul .layer', name: 'layer on a map' }
 const PRACTICE = { css: '.cs-scroll button.chip', name: 'Roll beside an attack' }
-const DIE = { css: '.die-tap', name: 'die in the tray' }
+const DIE = { css: '.stage-kind-add', name: 'die in the tray' }
+const LANDED = { css: '.stage-roll ul', name: 'dice that landed' }
+const DICE = { css: '.stage-tray-open', name: 'your dice, folded away' }
 const BY_HAND = { css: '.fight-by-hand summary', name: 'By hand' }
 const PARTY = { css: '.party-name', name: 'character in the party' }
 const TURN = { css: '.turn-strip button', name: 'turn in the turn bar' }
@@ -134,7 +136,16 @@ export function screens(ids) {
     add('game-in-play-table', 'game', s.play, `/games/${s.play}`, BOTH, { click: ['Table'] })
     add('game-in-play-by-hand', 'game', s.play, `/games/${s.play}`, ['gm'], { click: ['GM', BY_HAND] })
     add('game-in-play-dice', 'game', s.play, `/games/${s.play}`, ['player'], { click: ['Dice'] })
-    add('game-in-play-phone-dice', 'game', s.play, `/games/${s.play}`, ['player'], { view: PHONE, click: ['Dice', DIE] })
+    add('game-in-play-phone-dice', 'game', s.play, `/games/${s.play}`, ['player'], { view: PHONE, click: ['Dice'] })
+    // Your own dice on the stage (VTTER-345): picked, folded away and just thrown.
+    if (s.dice) {
+      add('game-dice', 'game', s.play, `/games/${s.play}`, ['player'], { click: [DIE, DIE] })
+      add('game-dice-folded', 'game', s.play, `/games/${s.play}`, ['player'], { click: ['Fold your dice away'] })
+      add('game-dice-rolled', 'game', s.play, `/games/${s.play}`, ['player'], { click: [DIE, DIE, 'Roll', LANDED] })
+      add('game-dice-phone', 'game', s.play, `/games/${s.play}`, ['player'], { view: PHONE, click: [DICE, DIE, DIE] })
+      add('game-dice-phone-rolled', 'game', s.play, `/games/${s.play}`, ['player'], { view: PHONE, click: [DICE, DIE, DIE, 'Roll', LANDED] })
+      add('game-dice-sideways', 'game', s.play, `/games/${s.play}`, ['player'], { view: SIDEWAYS, click: [DICE, DIE, DIE] })
+    }
     add('game-in-play-phone', 'game', s.play, `/games/${s.play}`, BOTH, { view: PHONE })
     add('game-in-play-phone-sheet', 'game', s.play, `/games/${s.play}`, ['player'], { view: PHONE, click: ['Sheet'] })
     // The docked sheet (VTTER-261): a stat to roll, a value to add to those that apply, and the whole sheet.
