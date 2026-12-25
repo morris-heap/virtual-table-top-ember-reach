@@ -3,7 +3,7 @@
     - /url: /
   - heading "Between sessions (Emberreach)" [level=1]
   - link "Game settings":
-    - /url: /games/00000000-0000-4000-8000-000000000013/settings
+    - /url: /games/00000000-0000-4000-8000-000000000020/settings
   - button
   - region "Adventure progress":
     - status: Paused until the Game Master resumes.
@@ -18,7 +18,7 @@
       - text: The first map
   - group "Panels":
     - button "Sheet"
-    - button "Chat"
     - button "Dice"
+    - button "Chat"
     - button "Table"
-  - 'button "Chips: 3 Dread: 1 red"'
+  - 'button "Chips: 3 Dread: 1 white"'

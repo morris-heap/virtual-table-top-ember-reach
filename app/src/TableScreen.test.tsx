@@ -82,11 +82,11 @@ it('goes from a card in the turn bar to that person\'s row in the Table panel (V
 })
 
 describe.each(['player', 'gm'] as const)('each mode, for a %s', role => {
-  it('exploring: the map, the docked sheet and the chat, with no turn bar or hand', async () => {
+  it('exploring: the map and the sheet, with no turn bar or hand', async () => {
     await open(game(role), live({ stage: { map: true, rev: 1 } }))
     expect(screen.getByRole('region', { name: 'Stage' })).toHaveTextContent('The staged map')
     expect(panel('Sheet')).toBeVisible()
-    expect(panel('Chat')).toBeVisible()
+    expect(panel('Chat')).toBeNull()
     expect(turn()).toBeNull()
     expect(screen.queryByText('Your cards')).toBeNull()
   })
@@ -116,8 +116,8 @@ describe.each(['player', 'gm'] as const)('each mode, for a %s', role => {
 describe('who gets what', () => {
   it("puts a player's own controls in Sheet, and the whole party in Table to read", async () => {
     await open(game('player'), live())
-    fireEvent.click(tab('Table'))
     expect(panel('Sheet')).toHaveTextContent('Ash')
+    fireEvent.click(tab('Table'))
     expect(panel('Table')).toHaveTextContent('Bryn')
     expect(within(panel('Table')!).getByRole('listitem', { name: 'Ash' })).toHaveTextContent('you')
     expect(within(panel('Table')!).queryByRole('button', { name: /^(Raise|Lower)/ })).toBeNull()
@@ -151,6 +151,70 @@ describe('who gets what', () => {
     render(<GameSettings game={game('player')} myPlayerId="P1" onChange={() => {}} onGone={() => {}} />)
     expect(screen.getByRole('button', { name: 'Leave' })).toBeVisible()
     expect(screen.queryByRole('button', { name: 'Delete Game' })).toBeNull()
+  })
+})
+
+describe('a computer: one panel, with its tabs over it (VTTER-344)', () => {
+  const isOn = (name: string) => tab(name).getAttribute('aria-pressed') === 'true'
+
+  it('starts on the sheet and shows only the panel whose tab is on, which pressing again never closes', async () => {
+    await open(game('gm'), live())
+    const names = ['Sheet', 'Dice', 'Chat', 'Table', 'GM']
+    expect(within(screen.getByRole('group', { name: 'Panels' })).getAllByRole('button').map(b => b.textContent)).toEqual(names)
+    expect(panel('Sheet')).toBeVisible()
+    for (const name of [...names, 'GM']) {
+      fireEvent.click(tab(name))
+      expect(names.filter(n => panel(n))).toEqual([name])
+      expect(names.filter(isOn)).toEqual([name])
+    }
+  })
+
+  it('has the tabs before the panels, and leaves the keyboard on the one pressed', async () => {
+    await open(game('player'), live())
+    const chat = tab('Chat')
+    expect(chat.compareDocumentPosition(panel('Sheet')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    chat.focus()
+    fireEvent.click(chat)
+    expect(chat).toHaveFocus()
+    fireEvent.keyDown(chat, { key: 'Escape' })
+    expect(panel('Chat')).toBeVisible()
+  })
+
+  it('goes to the Sheet tab for a sheet opened from the party or the turn bar', async () => {
+    await open(game('player'), live({ fight }))
+    fireEvent.click(tab('Table'))
+    fireEvent.click(screen.getByRole('button', { name: 'Bryn: open the sheet' }))
+    expect(panel('Table')).toBeNull()
+    expect(panel('Sheet')).toHaveFocus()
+    expect(within(panel('Sheet')!).getByRole('region', { name: "Bryn's sheet" })).toBeVisible()
+    fireEvent.click(tab('Chat'))
+    fireEvent.click(within(turn()!).getByRole('button', { name: /^Ash: next/ }))
+    fireEvent.click(within(turn()!).getByRole('button', { name: 'Ash: open the sheet' }))
+    expect(within(panel('Sheet')!).getByRole('region', { name: "Ash's sheet" })).toBeVisible()
+    // A foe is nobody's character, so there is no sheet to open.
+    fireEvent.click(within(turn()!).getByRole('button', { name: /^Wolf: 2 turns/ }))
+    expect(within(turn()!).getByRole('button', { name: 'Wolf in the Table panel' })).toBeVisible()
+    expect(within(turn()!).queryByRole('button', { name: 'Wolf: open the sheet' })).toBeNull()
+  })
+
+  it('keeps a half-written message while another tab is open', async () => {
+    await open(game('player'), live())
+    fireEvent.click(tab('Chat'))
+    fireEvent.change(screen.getByLabelText('Message to the table'), { target: { value: 'half a tho' } })
+    fireEvent.click(tab('Dice'))
+    expect(screen.getByLabelText('Message to the table')).not.toBeVisible()
+    fireEvent.click(tab('Chat'))
+    expect(screen.getByLabelText('Message to the table')).toHaveValue('half a tho')
+  })
+
+  it('has a panel open again when a phone with none is turned into a wide window', async () => {
+    matching = [PHONE]
+    await open(game('player'), live())
+    fireEvent.click(tab('Chat'))
+    fireEvent.click(tab('Chat'))
+    expect(panel('Chat')).toBeNull()
+    resize()
+    expect(panel('Sheet')).toBeVisible()
   })
 })
 
@@ -188,14 +252,6 @@ describe('an upright phone', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Bryn: open the sheet' }))
     expect(panel('Table')).toBeNull()
     expect(panel('Sheet')).toHaveFocus()
-    expect(within(panel('Sheet')!).getByRole('region', { name: "Bryn's sheet" })).toBeVisible()
-    // On a computer the sheet is always there, so what was open stays open.
-    cleanup()
-    matching = []
-    await open(game('player'), live())
-    fireEvent.click(tab('Table'))
-    fireEvent.click(screen.getByRole('button', { name: 'Bryn: open the sheet' }))
-    expect(panel('Table')).toBeVisible()
     expect(within(panel('Sheet')!).getByRole('region', { name: "Bryn's sheet" })).toBeVisible()
   })
 
@@ -285,6 +341,17 @@ describe('unread chat', () => {
   })
 })
 
+it('marks the Chat tab on a computer for a message that comes in while the Sheet tab is open (VTTER-344)', async () => {
+  const said = (n: number): LogEntry => ({ id: `2026-12-19T12:00:0${n}.000Z#a`, type: 'message', mine: false, author: 'Ben', text: 'hi', createdAt: '2026-12-19T12:00:00.000Z' })
+  log.mockResolvedValue({ entries: [said(1)], hasMore: false })
+  const { show } = await open(game('player'), live())
+  log.mockResolvedValue({ entries: [said(1), said(2)], hasMore: false })
+  await show(live(), { logTick: 1 })
+  expect(within(tab('Chat')).getByRole('img', { name: 'New messages' })).toBeVisible()
+  fireEvent.click(tab('Chat'))
+  expect(screen.queryByRole('img', { name: 'New messages' })).toBeNull()
+})
+
 describe('a made-up GameSet with no cards, tokens or fights', () => {
   it.each([[[] as string[]], [[PHONE]], [[SHORT]]])('leaves out the turn bar, the hand and the tokens (%s)', async queries => {
     const undo = registerLiveDefinition(readLiveDefinition('plainset', {
@@ -295,6 +362,7 @@ describe('a made-up GameSet with no cards, tokens or fights', () => {
       const plain = live({ gameSet: 'plainset', fight: undefined, characters: [{ characterId: 'c1', canEdit: true, max: {}, state: { hull: 2 } }] })
       const { container } = await open(game('player', 'plainset'), plain)
       expect(container.querySelector('.ts-top, .ts-bottom')).toBeNull()
+      expect(within(screen.getByRole('group', { name: 'Panels' })).getAllByRole('button').map(b => b.textContent)).toEqual(['Sheet', 'Chat', 'Table'])
       if (queries[0] === PHONE) fireEvent.click(tab('Sheet'))
       expect(screen.getByLabelText('Ash Hull 2')).toBeVisible()
       fireEvent.click(tab('Table'))

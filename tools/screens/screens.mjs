@@ -44,6 +44,8 @@ const FRIEND_MORE = { css: '.friend-more', name: 'More for a friend' }
 const OPEN_BOOK = 'Open it anyway'
 const PHONE = { width: 390, height: 844 }
 const SIDEWAYS = { width: 844, height: 390 }
+/** The narrowest window that is laid out as a computer (PHONE in app/src/engine/tableScreen.ts). */
+const NARROW = { width: 601, height: 800 }
 
 export function screens(ids) {
   const { playerIds, characters, sets, slices, books = [] } = ids
@@ -126,6 +128,9 @@ export function screens(ids) {
     add('game-finished', 'game', s.finished, `/games/${s.finished}`, BOTH)
     add('game-next', 'game', s.finished, `/games/${s.finished}`, ['gm'], { click: ['Choose the next adventure…'] })
     add('game-in-play', 'game', s.play, `/games/${s.play}`, BOTH)
+    // One panel at a time (VTTER-344): the chat at full height, and every tab the GM has in the narrowest window.
+    add('game-in-play-chat', 'game', s.play, `/games/${s.play}`, BOTH, { click: ['Chat'] })
+    add('game-in-play-narrow', 'game', s.play, `/games/${s.play}`, BOTH, { view: NARROW, click: ['Table'] })
     add('game-in-play-table', 'game', s.play, `/games/${s.play}`, BOTH, { click: ['Table'] })
     add('game-in-play-by-hand', 'game', s.play, `/games/${s.play}`, ['gm'], { click: ['GM', BY_HAND] })
     add('game-in-play-dice', 'game', s.play, `/games/${s.play}`, ['player'], { click: ['Dice'] })
@@ -190,11 +195,13 @@ export function screens(ids) {
     // Every way a roll can come out, with the number to meet and without, and an attack in a fight (VTTER-333).
     for (const field of ['results', 'targets']) {
       add(`game-roll-${field}`, 'game', s[field], `/games/${s[field]}`, BOTH)
+      add(`game-roll-${field}-chat`, 'game', s[field], `/games/${s[field]}`, BOTH, { click: ['Chat'] })
       add(`game-roll-${field}-phone`, 'game', s[field], `/games/${s[field]}`, BOTH, { view: PHONE })
       add(`game-roll-${field}-phone-chat`, 'game', s[field], `/games/${s[field]}`, BOTH, { view: PHONE, click: ['Chat'] })
     }
     for (const field of ['hit', 'miss']) {
       add(`game-attack-${field}`, 'game', s[field], `/games/${s[field]}`, BOTH)
+      add(`game-attack-${field}-chat`, 'game', s[field], `/games/${s[field]}`, ['player'], { click: ['Chat'] })
       add(`game-attack-${field}-phone-chat`, 'game', s[field], `/games/${s[field]}`, ['player'], { view: PHONE, click: ['Chat'] })
     }
     // A rest on offer, attitudes, allies and counters between scenes (VTTER-232).

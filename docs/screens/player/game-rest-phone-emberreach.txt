@@ -3,7 +3,7 @@
     - /url: /
   - heading "A rest between scenes (Emberreach)" [level=1]
   - link "Game settings":
-    - /url: /games/00000000-0000-4000-8000-000000000016/settings
+    - /url: /games/00000000-0000-4000-8000-000000000023/settings
   - button
   - region "Stage":
     - figure "The first map":
@@ -21,7 +21,7 @@
       - button "Not now"
   - group "Panels":
     - button "Sheet"
-    - button "Chat"
     - button "Dice"
+    - button "Chat"
     - button "Table"
-  - 'button "Chips: 6 Dread: 1 red"'
+  - 'button "Chips: 6 Dread: 1 white"'

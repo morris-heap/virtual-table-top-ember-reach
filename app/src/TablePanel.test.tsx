@@ -8,7 +8,7 @@ import pregens from '../../data/pregens.json'
 import { gamesApi } from './api/client.ts'
 import type { Game, LiveView } from './api/types.ts'
 import { DEFAULT_GAME_SET } from './engine/gameSets.ts'
-import { PHONE, tabsOf } from './engine/tableScreen.ts'
+import { PHONE } from './engine/tableScreen.ts'
 import TablePanel from './TablePanel.tsx'
 import type { LiveTable } from './useLiveTable.ts'
 
@@ -179,13 +179,12 @@ describe('a sheet opened from its row', () => {
 
 describe('the GM panel', () => {
   it('is the GM’s alone: a fifth tab on a phone, and nothing at all for a player', async () => {
-    expect(tabsOf('phone', true)).toHaveLength(5)
     matching = [PHONE]
     await open(game('player'), live())
-    expect(tabs().getAllByRole('button').map(b => b.textContent)).toEqual(['Sheet', 'Chat', 'Dice', 'Table'])
+    expect(tabs().getAllByRole('button').map(b => b.textContent)).toEqual(['Sheet', 'Dice', 'Chat', 'Table'])
     cleanup()
     await open(game('gm'), gmLive())
-    expect(tabs().getAllByRole('button').map(b => b.textContent)).toEqual(['Sheet', 'Chat', 'Dice', 'Table', 'GM'])
+    expect(tabs().getAllByRole('button').map(b => b.textContent)).toEqual(['Sheet', 'Dice', 'Chat', 'Table', 'GM'])
   })
 
   it('never shows a player anything of the GM’s, in any panel', async () => {

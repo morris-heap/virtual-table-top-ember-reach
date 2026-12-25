@@ -1,5 +1,5 @@
-// The docked character sheet (VTTER-261): what you need of a character while you play, in the drawer on a computer and the
-// Sheet tab on a phone. What it shows and in what order is the GameSet's (`play` in screen.json), its values are the live
+// The docked character sheet (VTTER-261): what you need of a character while you play, in the Sheet tab
+// beside or over the stage. What it shows and in what order is the GameSet's (`play` in screen.json), its values are the live
 // table's, and its numbers come from the API, so anyone's character opens here the same way. You can change your own, and
 // the GM anyone's. Rows of a table are read from the sheet the API lets this member see, and only yours roll.
 import { Fragment, lazy, Suspense, useEffect, useId, useRef, useState, type ReactNode } from 'react'

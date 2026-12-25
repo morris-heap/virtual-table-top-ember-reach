@@ -21,8 +21,8 @@
     - button "Players' view"
   - group "Panels":
     - button "Sheet"
-    - button "Chat"
     - button "Dice"
+    - button "Chat"
     - button "Table"
     - button "GM"
   - 'button "Dread: 1 white, 1 red"'

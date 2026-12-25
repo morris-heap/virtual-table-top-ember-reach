@@ -29,8 +29,8 @@
       - text: The first map
   - group "Panels":
     - button "Sheet"
-    - button "Chat"
     - button "Dice"
+    - button "Chat"
     - button "Table" [expanded]
   - group "Table":
     - button "Close panel": ×

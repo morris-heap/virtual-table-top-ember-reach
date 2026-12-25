@@ -3,13 +3,13 @@
     - /url: /
   - heading "A picture on the stage (Emberreach)" [level=1]
   - link "Game settings":
-    - /url: /games/00000000-0000-4000-8000-000000000012/settings
+    - /url: /games/00000000-0000-4000-8000-000000000019/settings
   - button
   - region "Stage":
     - img "The image on the stage"
   - group "Panels":
     - button "Sheet"
-    - button "Chat"
     - button "Dice"
+    - button "Chat"
     - button "Table"
   - 'button "Chips: 3 Dread: 1 white"'

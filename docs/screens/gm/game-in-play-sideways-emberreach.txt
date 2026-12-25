@@ -3,24 +3,26 @@
     - /url: /
   - heading "Game in play (Emberreach)" [level=1]
   - link "Game settings":
-    - /url: /games/00000000-0000-4000-8000-000000000009/settings
+    - /url: /games/00000000-0000-4000-8000-000000000012/settings
   - button
   - group "Turn":
     - text: Your move Round 1
     - list "Turns left this round":
       - listitem:
-        - 'button "Bram Ashguard: next, 7 of Hearts"'
+        - 'button "Bram Ashguard: next, Ace of Clubs"'
       - listitem:
-        - 'button "Bloatmice 1, Bloatmice 2: 2 turns away, 6 of Diamonds"'
+        - 'button "Grubbin 1, Grubbin 2: 2 turns away, 9 of Hearts"'
       - listitem:
-        - 'button "Bram Ashguard: 3 turns away, 3 of Hearts"'
+        - 'button "Grubbin 1, Grubbin 2: 3 turns away, 8 of Spades, bonus action only"'
       - listitem:
-        - 'button "Grubbin 1, Grubbin 2: 4 turns away, 3 of Clubs"'
+        - 'button "Bloatmice 1, Bloatmice 2: 4 turns away, 7 of Spades"'
+      - listitem:
+        - 'button "Grubbin 1, Grubbin 2: 5 turns away, 2 of Hearts, bonus action only"'
   - region "Stage":
     - combobox "On the stage":
       - option "Nothing"
-      - 'option "Map: Foes on every side"'
       - 'option "Map: The first map" [selected]'
+      - 'option "Map: Foes on every side"'
     - figure "The first map":
       - img "Hex map, 30 by 30"
       - group "Zoom":
@@ -30,6 +32,12 @@
       - group: Tokens (2)
       - text: The first map
     - button "Players' view"
+  - group "Panels":
+    - button "Sheet" [expanded]
+    - button "Dice"
+    - button "Chat"
+    - button "Table"
+    - button "GM"
   - group "Sheet":
     - region "Bram Ashguard's sheet":
       - heading "Bram Ashguard" [level=2]
@@ -52,10 +60,4 @@
         - option "No character" [selected]
         - option "Tally Brasswick — level 1 Hollowborn Rifter"
       - text: Only you can change this. The rest of the table sees it read-only.
-  - group "Panels":
-    - button "Sheet" [expanded]
-    - button "Chat"
-    - button "Dice"
-    - button "Table"
-    - button "GM"
-  - 'button "Dread: 1 white, 1 red Cards: 6♦ Your move"'
+  - 'button "Dread: 1 white, 1 red Cards: 7♠ Your move"'

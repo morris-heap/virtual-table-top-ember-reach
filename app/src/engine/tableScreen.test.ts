@@ -15,14 +15,15 @@ describe('the layout', () => {
     expect([layoutOf(false, false), layoutOf(false, true), layoutOf(true, false), layoutOf(true, true)]).toEqual(['wide', 'side', 'phone', 'phone'])
   })
 
-  it('docks the sheet on a computer, and gives it a tab anywhere smaller', () => {
-    expect(tabsOf('wide').map(t => t.id)).toEqual(['chat', 'dice', 'table'])
-    expect(tabsOf('side').map(t => t.id)).toEqual(['sheet', 'chat', 'dice', 'table'])
-    expect(tabsOf('phone')).toEqual(tabsOf('side'))
+  it('has a tab for each panel this member has, in one order (VTTER-344)', () => {
+    const player = { table: 1, chat: 1, sheet: 1, dice: 1 }
+    expect(tabsOf({ ...player, gm: 1 }).map(t => t.id)).toEqual(['sheet', 'dice', 'chat', 'table', 'gm'])
+    expect(tabsOf({ ...player, gm: undefined }).map(t => t.id)).toEqual(['sheet', 'dice', 'chat', 'table'])
+    expect(tabsOf({ ...player, dice: undefined }).map(t => t.id)).toEqual(['sheet', 'chat', 'table'])
   })
 
-  it('starts an upright phone with nothing over the stage', () => {
-    expect([firstPanel('wide'), firstPanel('side'), firstPanel('phone')]).toEqual(['chat', 'sheet', null])
+  it('starts on the sheet, and an upright phone with nothing over the stage', () => {
+    expect([firstPanel('wide'), firstPanel('side'), firstPanel('phone')]).toEqual(['sheet', 'sheet', null])
   })
 })
 

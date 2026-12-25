@@ -3,16 +3,20 @@
     - /url: /
   - heading "Picking who to attack (Emberreach)" [level=1]
   - link "Game settings":
-    - /url: /games/00000000-0000-4000-8000-000000000013/settings
+    - /url: /games/00000000-0000-4000-8000-000000000016/settings
   - button
   - group "Turn":
     - text: Round 1
     - status: Bram Ashguard's turn
     - list "Turns left this round":
       - listitem:
-        - 'button "Bram Ashguard: now, Jack of Diamonds"'
+        - 'button "Bram Ashguard: now, Joker"'
       - listitem:
         - 'button "Bloatmice 1, Bloatmice 2, Bloatmice 3: next, a face-down card"'
+      - listitem:
+        - 'button "Bram Ashguard: 2 turns away, 10 of Spades"'
+      - listitem:
+        - 'button "Bram Ashguard: 3 turns away, 9 of Diamonds"'
   - region "Stage":
     - figure "Foes on every side":
       - img "Hex map, 30 by 30"
@@ -21,6 +25,11 @@
         - button "Zoom out": −
         - button "Fit"
       - text: Foes on every side
+  - group "Panels":
+    - button "Sheet" [expanded]
+    - button "Dice"
+    - button "Chat"
+    - button "Table"
   - group "Sheet":
     - region "Bram Ashguard's sheet":
       - heading "Bram Ashguard" [level=2]
@@ -51,11 +60,6 @@
         - option "Bram Ashguard — level 1 Stoneborn Anchor" [selected]
         - option "Vesh Quickcinder — level 1 Wildkin Reachblade"
       - text: Only you can change this. The rest of the table sees it read-only.
-  - group "Panels":
-    - button "Sheet" [expanded]
-    - button "Chat"
-    - button "Dice"
-    - button "Table"
   - group "Your turn":
     - paragraph: Your turn
     - group "Left this turn":

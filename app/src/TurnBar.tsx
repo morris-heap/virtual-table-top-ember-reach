@@ -23,13 +23,15 @@ export interface TurnBarProps {
   onLight?: (tokens: string[]) => void
   /** Goes to this fighter's row in the Table panel. */
   onRow?: (fighter: string) => void
+  /** Opens the sheet of a fighter who is someone's character (VTTER-344). */
+  onSheet?: (characterId: string) => void
   /** A turn was tapped open, whose fighters these are: on a small screen, where their cards are a panel away (VTTER-264). */
   onTap?: (fighters: string[]) => void
 }
 
 interface Item { key: string; who: string[]; label: string; when: string; note?: string; point: string[]; body: ReactNode; className: string; tag?: string }
 
-export default function TurnBar({ view, live, portraits = NO_PORTRAITS, picked = null, onLight, onRow, onTap }: TurnBarProps) {
+export default function TurnBar({ view, live, portraits = NO_PORTRAITS, picked = null, onLight, onRow, onSheet, onTap }: TurnBarProps) {
   // Tapped, so it stays open; and pointed at with the mouse or the keyboard, which lasts only as long.
   const [pinned, setPinned] = useState<string | null>(null)
   const [over, setOver] = useState<string | null>(null)
@@ -117,6 +119,9 @@ export default function TurnBar({ view, live, portraits = NO_PORTRAITS, picked =
                 <b>{i.label}</b>
                 <span>{[i.when, i.note].filter(Boolean).join(' · ')}</span>
                 {i.who.map(look).filter(f => f.onMap).map(f => <span key={f.id} className="muted">{f.name} is {f.onMap} on the map</span>)}
+                {pinned === i.key && onSheet && i.who.filter(f => live.characters.some(c => c.characterId === f)).map(f => (
+                  <button key={f} type="button" className="chip" onClick={() => { setPinned(null); setOver(null); onSheet(f) }}>{name(f)}: open the sheet</button>
+                ))}
                 {pinned === i.key && onRow && i.who.map(f => (
                   <button key={f} type="button" className="chip" onClick={() => { setPinned(null); setOver(null); onRow(f) }}>{name(f)} in the Table panel</button>
                 ))}

@@ -3,7 +3,7 @@
     - /url: /
   - heading "A check at the table (Emberreach)" [level=1]
   - link "Game settings":
-    - /url: /games/00000000-0000-4000-8000-000000000015/settings
+    - /url: /games/00000000-0000-4000-8000-000000000022/settings
   - button
   - region "Stage":
     - figure "The first map":
@@ -48,7 +48,7 @@
       - button "Roll"
   - group "Panels":
     - button "Sheet"
-    - button "Chat"
     - button "Dice"
+    - button "Chat"
     - button "Table"
-  - 'button "Chips: 4 Dread: 1 blue"'
+  - 'button "Chips: 4 Dread: 1 white"'

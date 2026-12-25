@@ -28,8 +28,8 @@
     - button "Players' view"
   - group "Panels":
     - button "Sheet"
-    - button "Chat"
     - button "Dice"
+    - button "Chat"
     - button "Table"
     - button "GM" [expanded]
   - group "GM":
