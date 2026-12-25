@@ -4,14 +4,14 @@ Dec 7, 2026
 
 ## The World at a Glance
 
-Emberreach is a whimsical, adventurous fantasy world built on chaos. Most of it is undiscovered, and the strangeness is the point: water currents flow through the air, hail falls in chunks the size of ships (sailors call those storms Hammerhails), and sea beasts could swallow thirty ships whole.
+*Emberreach* is the name of this game and its world: whimsical, adventurous, and built on chaos. Most of it is undiscovered, and the strangeness is the point: water currents flow through the air, hail falls in chunks the size of ships (sailors call those storms Hammerhails), and sea beasts could swallow thirty ships whole.
 
 - **No central authority.** There is no world government. Kingdoms are scattered across the islands and fight for power, especially over the nodes where the Emberreach touches the world.
 - **Paradise next to hellfire.** Some islands are absolute paradise and others are burning hellscapes. People have adapted to survive wherever they live.
 
 ## The Emberreach
 
-The Emberreach is a hidden dimension tied to this world. It is a living force that constantly bends the world's physics, and it is the source of all its wonder and weirdness.
+**The Emberreach** (or just **the Reach**) is not the world itself. It is a hidden dimension tied to this world. It is a living force that constantly bends the world's physics, and it is the source of all its wonder and weirdness.
 
 - **Pure chaos.** It is neither good nor evil, and it has no alignment.
 - **A will no one knows.** It has a will of its own, but nobody understands it. Scholars, cults and Ember-bearers all have theories, and none of them are quite right.
@@ -112,7 +112,7 @@ Heroes choose one of five ancestries and one of nine callings. Callings work lik
 | --- | --- |
 | Human | Ordinary people |
 | Stoneborn | Squat, gray-skinned folk who mine the old Reach-scars |
-| Wildkin | Beast-featured people of the deep reach |
+| Wildkin | Beast-featured people of the islands where the Reach runs wildest |
 | Emberkin | Humans changed by the Reach, with glowing veins and warm skin. They may be children of Ember-bearers; being Emberkin does not mean having an Ember. |
 | Hollowborn | Automatons built by mortal hands, woken with souls by the Reach |
 
@@ -157,13 +157,13 @@ The world is a scatter of islands and biomes that defy all logic, and most of th
 
 ## Example Sparks
 
-These are draft Sparks from brainstorming, each with its arc, cost and counter. Numbers and balance still need playtesting. Threadweave's full entry is in the Spark Catalogue.
+The nine Sparks in short. Their full entries, which win where the two differ, are in the [Spark Catalogue](../../rules/sparks.md).
 
 | Spark | Kindled | Burning | Ignited | Cost | Counter |
 | --- | --- | --- | --- | --- | --- |
 | Threadweave | Pull glowing threads from your fingertips to tie, trip or yank small things | Threads hold real weight: climb, bind a person, stitch a wound shut | Thread the world: stitch a sinking ship, sew cliffs into a bridge, puppet an enemy's Ember briefly | Loss of feeling in your fingers | Fire, or blades soaked in oil |
 | Soup | Turn small things you touch into soup | Bigger things, at short range; a Flamekeeper's soup heals | Turn a castle wall or ship's hull to soup, and solidify soup into anything | Always hungry | Salt |
-| Foulwind | A stench that clears a room; enemies gag and lose their turn | Shape the cloud into cover, or blast out of it to leap | A gust that fills sails in a dead calm, or a cloud that stops an army | TBD | Strong wind or rain |
+| Foulwind | A stench that clears a room; enemies gag and lose their turn | Shape the cloud into cover, or blast out of it to leap | A gust that fills sails in a dead calm, or a cloud that stops an army | Everyone smells you: a Peril on Presence Tests, and no hiding | Strong wind or rain |
 | Shrimpfist | Arms briefly become armoured mantis-shrimp claws that crack stone | Punches make shockwaves that hit a few metres away | One punch splits a ship; you see colours no one else can, maybe other Embers | Hands crack after big hits | Cold |
 | Rebirth | Flames pour from your wounds and slowly heal you, and can pass to allies | Fiery wings for short flights; rise again once per adventure | Become a phoenix: death bursts into a blaze that burns foes and brings you back | Each rebirth changes you, such as losing a memory | Water, or no fire to rise from |
 | Overdrive | A surge when hurt: faster, ignoring pain for a round | The lower your health, the stronger you get | Fight on at zero health for a few rounds, so fast the world seems frozen | You crash afterward and lose actions | Sedatives, sleep, calming poisons |
@@ -175,8 +175,7 @@ These are draft Sparks from brainstorming, each with its arc, cost and counter. 
 
 ## Open Questions
 
-- [ ] Do heroic or conviction-driven choices make an Ember grow, and how is that tracked?
-- [ ] Does a snuffed-out Ember's Spark return to the Reach and awaken in someone new, or is it gone forever?
-- [ ] Should rolling a random Spark give a small perk, such as starting Heat?
+Questions about rules are at the end of the [core rules](../../rules/core-rules.md#open-questions).
+
 - [ ] Names, rulers and details of the four anchored islands (for the world book).
 - [ ] The sea itself: sky currents, giant beasts and other hazards.

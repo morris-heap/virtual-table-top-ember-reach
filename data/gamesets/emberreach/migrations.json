@@ -99,6 +99,16 @@
       "field": "spells",
       "column": "effect",
       "where": {
+        "name": "Binding Glyph"
+      },
+      "values": {
+        "Target cannot move until it passes DC 12 at the end of its turn": "Target cannot move until it passes a DC 12 Might Test at the end of its turn"
+      }
+    },
+    {
+      "field": "spells",
+      "column": "effect",
+      "where": {
         "name": "Bless"
       },
       "values": {

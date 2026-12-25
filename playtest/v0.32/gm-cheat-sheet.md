@@ -1,4 +1,4 @@
-# GM Cheat Sheet (rules v0.40)
+# GM Cheat Sheet (rules v0.42)
 
 **You roll nothing** (the Storyteller style). Foes have fixed numbers; the players roll against them, roll their
 damage, and roll your foes' hand Tests. Call for a Test only when failure would matter. On a success at a cost or a
@@ -80,7 +80,7 @@ at the start of each session. White 1, red 2, blue 3. They Flare them, bet them 
 bag unless it was a Strong success or natural 20; a lost one comes to you), or go **all in** (every chip, at least 3,
 on one attack). **Once per adventure the whole crew can go all in** on one hero's attack: everyone pushes in every chip (at
 least 3 each), each adds an exploding damage die on a hit, and you take them all on a miss. No foe's ability can cancel it.
- You hold the **2 Mythic chips**: award one for a legendary moment, usually in roleplay. A Mythic chip
+You hold the **2 Mythic chips**: award one for a legendary moment, usually in roleplay. A Mythic chip
 lost on a bet comes to you; spend it once on the Pocketwarden (*Not yet!*, *Seize the moment* or *Turn the tables*),
 then it's yours to award again.
 
@@ -89,7 +89,7 @@ then it's yours to award again.
 - **A foe attacks:** the hero rolls **d20 + Dodge** vs its **Attack DC**. Meet it: no damage. Miss by 1–3: a
   Glancing hit, half. Worse: full. Natural 1: a **critical**, double damage plus its critical effect.
 - **Foe damage is dice** (each stat block gives them, with the average). **The targeted hero rolls it.**
-- **Every critical doubles damage,** a hero's or a foe's. A hero's Strong success adds a weapon die first.
+- **Every critical doubles damage,** a hero's or a foe's. A hero's Strong success adds a weapon die first, but not on a spell.
 - **A Minion swarm** makes **one** attack a round, dodged once.
 - **An area attack:** every hero in it dodges once.
 - **Mental attacks:** d20 + Will vs the foe's Will DC.
@@ -107,13 +107,13 @@ then it's yours to award again.
 | Condition | Effect |
 |---|---|
 | Prone | Melee attacks against you get a Plunder, ranged ones a Peril. Standing costs a Move |
-| Grabbed | Speed 0. Escape: Athletics or Grace Test vs the DC |
+| Grabbed | Speed 0. Escape: Athletics or Grace Test vs the DC. For a foe, a player rolls d20 + its Might or Grace |
 | Blinded | Peril on attacks and dodges |
 | Frightened | Peril on Tests while the source is in sight. Can't move closer to it |
 | Aflame | 1d6 damage at the start of your turn. An Action puts it out |
 | Rooted | Speed 0, but you can still act |
 | Stunned | No Actions, Fast actions or Reactions. You dodge with a Peril |
-| Hidden | Your first attack gets a Plunder. Foes must find you first (Notice vs your Stealth) |
+| Hidden | Your first attack gets a Plunder. Foes must find you first: when one spends its Action searching, roll Stealth again vs 10 + the highest Wits among the foes |
 
 **Terrain:** a **Difficult** zone costs 2 zones of Speed to enter. An **Impassable** one can't be entered.
 
@@ -122,8 +122,8 @@ defeated foe's hex is free. A zone effect covers a hex and the six around it.
 
 ## Ruling on a Spark
 
-Only Threadweave is written in full. For the other eight, rule from the summary on the hero's page. A **Trick** is
-small: **1 point** from this list, **never damage**, usable at will.
+All nine Sparks are written in full in the [Spark Catalogue](../../rules/sparks.md), and each hero's page prints their Tricks.
+When a player tries something the page doesn't cover, keep a **Trick** small: **1 point** from this list, **never damage**, usable at will.
 
 | 1 point buys one of |
 |---|
@@ -136,8 +136,7 @@ small: **1 point** from this list, **never damage**, usable at will.
 - It reaches Near at most. Unless the line above says otherwise, it lasts until the end of the target's next turn.
 - A Trick that attacks or harms costs the **Action**; the hero makes a Spark Test vs Defense or Resolve.
 - The **counter** shuts it off. Use a counter in about one fight in three, as a challenge, not a punishment.
-- **Write down every ruling** in the [session log](session-log.md). Those rulings are what the full entries are
-  written from.
+- **Write down every ruling** in the [session log](session-log.md). They show us what the entries are missing.
 
 ## Oaths
 
@@ -162,8 +161,8 @@ An NPC or foe at **Friendly or better** fights for the heroes if they ask:
 
 ## Down and dying
 
-All Wound slots full: **Down**. At the start of each of their turns the hero rolls **d20 + Spirit**: 10+ holds on,
-three failures and they die, a natural 20 gets them up with 1 Grit. Healing gets them up. An ally's Action and a
+All Wound slots full: **Down**. At the start of their turn, but only once a round, the hero rolls **d20 + Spirit**: 10+
+holds on, three failures and they die, a natural 20 gets them up with 1 Grit. Healing gets them up. An ally's Action and a
 **DC 12 Wits + Medicine** Test stabilizes them.
 
 ## Playtest watch list

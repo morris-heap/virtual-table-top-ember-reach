@@ -3185,7 +3185,7 @@
                     "text": "Burn a wound closed. An ally in Reach recovers 2d6 + Spirit Grit, or removes one Wound if they have no Grit missing."
                   },
                   {
-                    "name": "Flare",
+                    "name": "Flashover",
                     "cost": "Action · 2 Ember",
                     "text": "Burst outward. One Spark Test against the Defense of every foe in your zone; each one you beat takes 2d6 damage and is Blinded until the end of its next turn."
                   },
@@ -3207,7 +3207,7 @@
                       "text": "When you go Down, your body bursts into a blaze: every foe within Near takes 3d8 damage. At the end of the round you rise with half your maximum Grit and one Wound slot cleared."
                     },
                     {
-                      "name": "Rekindle",
+                      "name": "Pass the Flame",
                       "text": "Bring a fallen ally back. A character who went Down this scene rises with half their Grit and one Wound slot cleared."
                     }
                   ]
@@ -3242,7 +3242,7 @@
                   {
                     "name": "Rend",
                     "cost": "Action · 1 Ember",
-                    "text": "Spark Test vs the Defense of a foe in Reach. On a hit, 2d8 damage, and its armor or shield is chewed enough to give it −1 Dodge for the scene."
+                    "text": "Spark Test vs the Defense of a foe in Reach. On a hit, 2d8 damage, and its armor or shield is chewed enough to give it −1 Defense for the scene."
                   },
                   {
                     "name": "Through",
@@ -3312,7 +3312,7 @@
                   {
                     "name": "Pour",
                     "cost": "Action · 1 Ember",
-                    "text": "Soup a bigger thing within Near — a door, a cart wheel, a suit of armor a foe is wearing. Armor souped this way gives no Dodge until the scene ends."
+                    "text": "Soup a bigger thing within Near — a door, a cart wheel, a suit of armor a foe is wearing. A foe whose armor is souped has −2 Defense until the scene ends."
                   },
                   {
                     "name": "Broth",
@@ -3443,7 +3443,7 @@
                     "text": "Hide small things in a pocket of void. They weigh nothing and nobody finds them; you can hold about an armful in there."
                   },
                   {
-                    "name": "Blink",
+                    "name": "Safekeeping",
                     "cost": "Reaction",
                     "text": "When something would be taken from your hand — disarmed, pickpocketed, snatched — drop it into the void instead. It comes back to your hand on your next turn."
                   }
@@ -3480,7 +3480,7 @@
                   "options": [
                     {
                       "name": "Erasure",
-                      "text": "Tear a rift in one zone within Far. Anything that falls in is gone for good. A creature there makes a Spark Test against your Defense or is taken; on a success it is thrown to an adjacent zone and falls Prone."
+                      "text": "Tear a rift in one zone within Far. Anything that falls in is gone for good. Make a Spark Test vs the Defense of each creature there. On a hit it's taken; on a miss it's thrown to an adjacent zone and falls Prone."
                     },
                     {
                       "name": "Silence",
@@ -3600,12 +3600,12 @@
                     "text": "Move 2 extra zones in any direction — up a wall, along a rail, across a rooftop."
                   },
                   {
-                    "name": "Momentum",
+                    "name": "Follow Through",
                     "cost": "Action · 1 Ember",
                     "text": "Spark Test vs the Defense of a foe in Reach. On a hit, 2d8 damage, and you may move 1 zone afterwards without using your Move."
                   },
                   {
-                    "name": "Second Wind",
+                    "name": "Push On",
                     "cost": "Reaction · 1 Ember",
                     "text": "When you take damage, keep going. You recover 1d6 + Grace Grit and gain +1 Dodge until the end of your next turn."
                   },
@@ -4178,7 +4178,7 @@
                     "name": "Binding Glyph",
                     "ember": 1,
                     "target": "1 foe, Resolve",
-                    "effect": "Target cannot move until it passes DC 12 at the end of its turn"
+                    "effect": "Target cannot move until it passes a DC 12 Might Test at the end of its turn"
                   },
                   {
                     "name": "Blink",
@@ -8080,6 +8080,16 @@
             "field": "spells",
             "column": "effect",
             "where": {
+              "name": "Binding Glyph"
+            },
+            "values": {
+              "Target cannot move until it passes DC 12 at the end of its turn": "Target cannot move until it passes a DC 12 Might Test at the end of its turn"
+            }
+          },
+          {
+            "field": "spells",
+            "column": "effect",
+            "where": {
               "name": "Bless"
             },
             "values": {
@@ -8977,7 +8987,7 @@
                   "name": "Binding Glyph",
                   "ember": 1,
                   "target": "1 foe, Resolve",
-                  "effect": "Target cannot move until it passes DC 12 at the end of its turn"
+                  "effect": "Target cannot move until it passes a DC 12 Might Test at the end of its turn"
                 }
               ],
               "armor": "none",

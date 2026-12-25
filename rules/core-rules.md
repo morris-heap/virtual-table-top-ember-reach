@@ -1,4 +1,4 @@
-# Emberreach — Core Rules (v0.40)
+# Emberreach — Core Rules (v0.42)
 
 > First pass. All numbers are placeholders until playtesting.
 
@@ -14,6 +14,33 @@
 - A **chip bag** for **Heat** *(draft: 25 white, 15 red, 8 blue)*, plus the 2 **Mythic chips**, which the GM keeps (§6.7)
 - A spot in plain sight for the GM's chips, their **Dread** (§6.8)
 - Optional: a grid map and minis. The rules work fine without them using zones (see §6.3)
+
+### 1.1 Words to know
+
+Each of these means one thing. The section named has the full rule.
+
+| Word | What it means |
+|---|---|
+| **The Emberreach**, or **the Reach** | A hidden dimension tied to this world, and the source of its magic and strangeness. It is pure chaos, with a will no one knows |
+| **Reach** (no "the") | A distance: right next to you (§6.3) |
+| **Reach-touched, Reach-scar, Reach node** | Changed by the Reach; an old mark where it broke into the world; a place where it still touches the world |
+| **Ember** | A rare soul with a close connection to the Reach. Your **Ember** number is how much of its fire you can spend before you rest (§3.5) |
+| **Ember-bearer** | Someone born with an Ember. Every hero is one |
+| **Spark** | The one strange power your Ember carries (§10) |
+| **Flame** | Ember-bearers gathered together. Your party is one |
+| **Heat** | Your chips. You **Stoke** to gain them and **Flare** to spend them (§6.7) |
+| **Dread** | The GM's chips (§6.8) |
+| **Ember deck** | The playing cards that decide who acts when (§6.1) |
+| **Test** | A d20 roll against a number, the DC (§2) |
+| **Plunder, Peril** | A die added to a Test, or taken from it (§2.2) |
+| **Complication** | A new problem the GM adds: an alarm, a lost tool, a new threat |
+| **Calling** | Your class (§4) |
+| **Grit, Wound** | The stamina that hits wear down, and the lasting harm once it's gone (§6.6) |
+| **Soulless** | A creature with no living soul: the dead, automatons the Reach never woke, and Reach Leaks |
+| **Reach Leak** | A place where the Reach seeps through and the world's rules stop holding. Only a Flamekeeper can seal one for good (§5.3) |
+| **Island heart** | The crystal deep in every island, where the Reach touches it |
+| **Wayflame, Tether** | A lantern that leans toward the nearest island heart; a shard of one heart that always points back to its island |
+| **Scene** | One stretch of play in one place, such as a talk, a climb or a fight. It ends when the GM moves on |
 
 ---
 
@@ -39,7 +66,7 @@ When the outcome is uncertain and failure would matter, roll a **Test**:
 | Meet or beat DC | **Success** |
 | Miss by **1–3** | **Success at a cost**: you succeed, but the GM adds a Complication (or gains a white Dread chip, §6.8) |
 | Miss by **4+** | **Failure**: it doesn't work, and the situation changes |
-| Natural **20** | **Triumph**: strong success plus something extra, whatever the total. The player narrates the extra, within limits the GM sets |
+| Natural **20** | **Triumph**: strong success plus something extra, whatever the total (so you Stoke 1 Heat too). The player narrates the extra, within limits the GM sets |
 | Natural **1** | **Fumble**: failure plus a Complication, whatever the total |
 
 ### 2.2 Plunder and Peril
@@ -72,6 +99,9 @@ Hero against an NPC (arm wrestling, a chase): the hero rolls against a DC of
 **10 + the NPC's relevant Attribute** (plus a skill, if its stat block lists one). Players always roll. In the
 **Storyteller** GM style the GM rolls nothing, not even a foe's hand (§6.1). A Game can choose the **Dice-rolling** GM
 style instead, where the GM rolls foe attacks (§6.5).
+
+**When a foe must make a Test** (to break a Grab or a *Binding Glyph*), **a player rolls it**: d20 + the foe's Attribute vs
+the DC. In the Dice-rolling style, the GM rolls it.
 
 ---
 
@@ -116,8 +146,8 @@ For example: +3, +2, +1, +1, 0, −1, or +2, +2, +2, 0, 0, 0.
 | Ancestry | Bonus | Trait |
 |---|---|---|
 | **Human** | +1 to any attribute | **Adaptable:** +1 extra skill rank and 1 extra talent at level 1 |
-| **Stoneborn**: squat, grey-skinned folk who mine the old Reach-scars | +1 Might | **Bedrock:** once per scene, ignore being knocked prone, pushed, or grabbed. Can see in darkness as if in dim light |
-| **Wildkin**: beast-featured people of the deep Reach (choose: fox, bear, owl, hare) | +1 Grace or Wits | **Instinct:** you can never be surprised. Pick one beast perk: keen nose, claws (d6 unarmed), night eyes, or a +2 bonus to jumping |
+| **Stoneborn**: squat, grey-skinned folk who mine the old Reach-scars | +1 Might | **Bedrock:** once per scene, ignore being knocked prone, pushed, or grabbed. Can see in darkness as if in dim light. You also have a fourth Wound slot (§3.5) |
+| **Wildkin**: beast-featured people of the islands where the Reach runs wildest (choose: fox, bear, owl, hare) | +1 Grace or Wits | **Instinct:** you can never be surprised. Pick one beast perk: keen nose, claws (d6 unarmed), night eyes, or a +2 bonus to jumping |
 | **Emberkin**: humans changed by the Reach's influence, with glowing veins and warm skin (being Emberkin is not the same as bearing a rare Ember; see §10) | +1 Spirit | **Inner Flame:** resist fire and cold (halve that damage). Once per rest, you can shed light in a 10 m radius or ignite something you touch |
 | **Hollowborn**: automatons built by mortal hands, woken with souls by the Reach | +1 Lore or Might | **Unliving:** don't eat, sleep, or breathe. Immune to poison and disease. Healing magic heals you for half, but repair (a Craft Test during a rest) heals you fully |
 
@@ -166,7 +196,7 @@ Your background is where you came from before your Ember made you a target.
 | **Will** (added to your rolls against mental attacks, §6.5) | Spirit |
 | **Defense** (only in the Dice-rolling GM style, §6.5) | 12 + Dodge, and 12 + Will against mental attacks |
 | **Chip cap** (§6.7) | 5 + level |
-| **Speed** | 2 zones / 10 m per move |
+| **Speed** | 2 zones per Move (§6.3) |
 | **Ember** (magic and talent fuel) | Calling base + your casting attribute |
 
 **Ember is your soul.** The Ember pool measures how much of your soul's fire you can draw on before
@@ -235,7 +265,7 @@ to an attack or a spell, or that works on its own, costs nothing more.
 
 - **Grit** 9 + 4/level · **Ember** 4 + Spirit · **Armor** medium · **Skills** Spellcraft 2, Medicine 1
 - **Signature: Divine Casting.** Casts Divine spells with Spirit. Starts with 3 spells and learns
-  1 per level. Always has *Mend Wounds*.
+  1 per level. One of the 3 is always *Mend Wounds*.
 - **Talents**
   - *Sanctuary* (Action, 2 Ember): your zone becomes holy ground. Foes there take a Peril until your next turn.
   - *Stitch the Soul*: during a rest, remove 1 extra Wound from one ally.
@@ -372,16 +402,21 @@ replace your held mineral.
 - Roll **d20 + casting attribute + Spellcraft** vs the spell's DC (a foe's **Defense**,
   a foe's **Resolve**, or a set DC for utility spells). If a foe's stat block lists no Resolve,
   use its Defense.
+- **No Defense, Resolve or DC listed?** The spell needs no roll: pay its Ember and it works.
+- A spell that hits a zone makes a separate roll against each foe in it.
+- **A natural 20 on a spell that deals damage doubles the damage.** Anything else that makes the roll a Triumph (§6.7) does the
+  same. A Strong success on a spell adds no die.
+- *Blink* costs your Reaction instead of your Action.
 - **Success at a cost** on a spell: it works, but take **Strain** (1 Grit per Ember spent).
 - **Fumble:** **Backlash.** Roll on the Backlash table (§5.4).
 
 ### 5.2 Ember recovery
 
-- **Short rest:** recover half your Ember (round up).
+- **Short rest:** recover half your max Ember (round up).
 - **Long rest:** recover all of it.
 - **Guttering:** you can cast with Ember you don't have, burning your soul past its limit. Take **1 Wound** for each missing point.
 
-### 5.3 Starting spell lists (v0.1)
+### 5.3 Starting spell lists
 
 **Arcane (Rifter)**
 
@@ -389,7 +424,7 @@ replace your held mineral.
 |---|---|---|---|
 | Ember Bolt | 0 | 1 foe, Defense | 1d10 fire damage, range far |
 | Shatter | 1 | 1 zone, Defense | 2d6 thunder damage to all, objects crack |
-| Binding Glyph | 1 | 1 foe, Resolve | Target cannot move until it passes DC 12 at the end of its turn |
+| Binding Glyph | 1 | 1 foe, Resolve | Target cannot move until it passes a DC 12 Might Test at the end of its turn |
 | Blink | 1 | Self | Teleport 2 zones as a Reaction |
 | Veil | 1 | Self/ally, DC 12 | Invisible until you attack or the scene ends |
 | Reach Lance | 3 | Line, Defense | 3d8 fire damage |
@@ -412,7 +447,7 @@ replace your held mineral.
 
 ### 5.4 Backlash (d6)
 
-1. **Flare:** you and everyone adjacent take 1d6 fire damage
+1. **Burst:** you and everyone adjacent take 1d6 fire damage
 2. **Drain:** lose all remaining Ember
 3. **Wild:** the spell hits a random target
 4. **Echo:** a loud boom. Everything nearby knows where you are
@@ -435,11 +470,12 @@ When the deck runs out, shuffle the discards to make a new deck.
 extra. *With Wits +2 you average about 1.85 cards.*
 
 - **One card is one turn.** Each card you hold is a turn, taken at that card's rank (§6.2).
-- **Interleaved.** Heroes and foes act in one order, highest card first. There is no Heroes' Phase or Foes' Phase.
+- **One order.** Heroes and foes act in one order, highest card first.
 - **Open hands.** Your hand is face up to the party. **Passing a card** to a teammate is free, any time before it's
   played. Teamwork never costs a resource.
 - **Talents change which cards you get, never how many.** They come from one universal list that any hero can pick
-  from, for example *Weather Eye*: draw 1 extra card, then discard 1 *(the list is to be written for v0.32)*.
+  from, for example *Weather Eye*: draw 1 extra card, then discard 1. The rest of the list isn't written yet
+  *(to be written: VTTER-8)*.
 - **Allies** act on one of their hero's cards (§6.10).
 
 **Sleeves.** You have **one sleeve slot**. At the end of your round, you can keep one unplayed card in it instead of
@@ -482,11 +518,22 @@ for round one. Surprised foes don't act in it.
 
 Each card you play is one turn. On it you get:
 
-- **1 Action:** attack, cast, Dash (another move), Help, Hide, Ready, a talent marked *Action*, or anything creative
-- **1 Fast action:** use an item (bandages, a poison vial, a Deep mineral), or use a talent (§4). On your turn only
+- **1 Action:** one of the actions below, a talent or Spark effect marked *Action*, or anything creative
+- **1 Fast action:** use an item (bandages, a poison vial, a Deep mineral), a talent (§4) or a Spark Trick (§10.3), or call
+  a Clash (§6.13). On your turn only
 - **1 Move:** move up to your Speed
 
 You can trade your Action for a second Fast action.
+
+| Action | What it does |
+|---|---|
+| **Attack** | Roll to hit one foe (§6.4) |
+| **Cast** | Cast a spell (§5.1) |
+| **Dash** | Take another Move this turn |
+| **Disengage** | Nothing you leave this turn gets a free attack on you (§6.3) |
+| **Help** | Say how you help, and give an ally a Plunder on a Test (§2.3) |
+| **Hide** | If there is something to hide behind, make a **Stealth** Test vs **10 + the highest Wits among the foes**. On a success you're Hidden (§6.9) |
+| **Ready** | Say what you will do and what sets it off. When it happens, do it as your Reaction |
 
 You also get **1 Reaction per round**, not per card: on anyone's turn, used for talents, Spark Tricks and
 Techniques marked *Reaction* (§10.3), readied actions, and Bulwark.
@@ -502,9 +549,9 @@ The battlefield is split into **zones** (rooms, a bridge, a balcony).
 - **Far:** 2–3 zones away. Ranged weapons and most spells reach this far
 - **Extreme:** 4–6 zones away. Only a Longshot's Steady Aim (§4.9) reaches this far
 - Leaving a zone with a foe in it **provokes** a free attack from that foe unless you Disengage
-  (which uses your Action).
+  (§6.2). A free attack is one ordinary attack, and it doesn't use up a turn.
 
-*On a grid: 1 zone ≈ 6 squares.*
+*On a square grid, 1 zone is about 6 squares.*
 
 **Terrain.** Some zones are hard going.
 
@@ -535,7 +582,8 @@ The battlefield is split into **zones** (rooms, a bridge, a balcony).
 - **Hit:** roll weapon damage + attribute.
 - **Strong success:** add **+1 weapon die** of damage, and Stoke 1 Heat.
 - **Natural 20 (Critical):** a natural 20 is also a Strong success, so add its +1 weapon die first, then **double**
-  everything. Every critical, hero's or foe's, doubles damage.
+  everything. Every critical, hero's or foe's, doubles damage. A talent that widens your **critical range** to
+  19–20 makes a natural 19 a critical too.
 - **Success at a cost (Glancing hit):** deal **half damage** (round down). On-hit effects
   (talents like *Shove* or *Pinning Shot*, *Opening*, poison) don't trigger. Flaring 2 Heat
   turns it into a clean hit.
@@ -607,12 +655,13 @@ Mental attacks roll **d20 + (Will DC − 10)** vs **12 + Will**.
   Wounds on the same Attribute stack (Peril d4 → d6 → d8).
 - **Taking a Wound Stokes 1 Heat** (take a white chip, §6.7). The beaten-down hero is the dangerous one.
 - **Fill all your Wound slots:** you're **Down**. You can't act, and you're dying.
-  - At the start of each of your turns, make a **death roll**: a Spirit Test, **d20 + Spirit**, so Spirit
-    Wounds give it a Peril. **10+** means you hold on. Three failures means your hero dies.
-    A Natural 20 means you get back up with 1 Grit.
+  - At the start of your turn, but only **once a round** however many cards you hold, make a **death roll**: a
+    Spirit Test, **d20 + Spirit**, so Spirit Wounds give it a Peril. **10+** means you hold on. Three failures means
+    your hero dies. A Natural 20 means you get back up with 1 Grit.
   - **Healing** gets you back up with the Grit it gives you.
   - An ally can spend their **Action** on a DC 12 **Wits + Medicine** Test to **stabilize** you. You stop making
     death rolls, and you stay Down until the battle ends or someone heals you. Then you get back up.
+  - **Getting up doesn't heal your Wounds.** With every slot still full, the next Wound puts you Down again.
 - **The Last Stand:** while Down, you may choose to spend your Oath (§8.3) to take
   **one final turn** with three Actions, plus your Fast action and Move. After that turn, your hero dies heroically.
 
@@ -752,20 +801,20 @@ chip the GM holds**, up to each hero's cap, and return the rest to the bag.
 | Condition | Effect |
 |---|---|
 | **Prone** | Melee attacks against you get a Plunder. Ranged attacks against you get a Peril. Standing up costs a Move |
-| **Grabbed** | Speed 0. Escape: Athletics or Grace Test vs DC |
+| **Grabbed** | Speed 0. Escape: Athletics or Grace Test vs DC. A foe escapes with Might or Grace, whichever is higher (§2.5) |
 | **Blinded** | Peril on attacks and dodges |
 | **Frightened** | Peril on Tests while the source is in sight. Can't move closer to it |
 | **Aflame** | 1d6 damage at the start of your turn. Spend an Action to put it out |
 | **Rooted** | Speed 0, but you can still act |
 | **Stunned** | No Actions, Fast actions or Reactions. You dodge with a Peril |
-| **Hidden** | Your first attack gets a Plunder. Foes must find you first (Notice vs your Stealth) |
+| **Hidden** | Your first attack gets a Plunder. Foes must find you first: when one spends its Action searching, roll your Stealth Test again (§6.2), and on a failure you're found |
 
 ### 6.10 Allies
 
 An NPC or foe whose Attitude is **Friendly or better** (§8.4) fights with you if you ask it. The GM moves it to the
-Heroes' side. If its Attitude drops below Friendly, it leaves the fight.
+heroes' side. If its Attitude drops below Friendly, it leaves the fight.
 
-- **One ally per hero.** Your ally acts on **one of your cards each round**, before or after you. It gets **1 Move and
+- **One ally per hero.** Your ally acts on **one of your cards each round**, before or after you do. It gets **1 Move and
   1 Action** (attack, Dash, Help, Hide, Ready): no Fast action, no Reaction, no spells. It draws no cards of its own.
 - **You control it and you roll for it.** The GM can refuse an act against its nature (§8.4).
 - **Its DCs become bonuses: DC − 10.**
@@ -859,7 +908,7 @@ The two duelists and the zone they stand in are sealed inside a ring of Reach-fi
   | 3 | Take an extra Action |
 
   A villain Stokes from the Ring tightening, its crew's Cries, and Bad Blood, and also whenever it hits the hero
-  dueling it by a wide margin (the hero misses the dodge by 5 or more, or the GM beats Defense by 4 or more).
+  dueling it with a **Strong success** (the hero misses the dodge by 6 or more, or the GM beats Defense by 5 or more, §6.5).
 - **The Ring tightens.** At the start of each round, both duelists Stoke 1 Heat. A Clash always builds toward a
   finish.
 - **Speak your Oath.** Once per Clash, as a free action, declare your Oath aloud. You get a Plunder on every
@@ -879,7 +928,7 @@ The two duelists and the zone they stand in are sealed inside a ring of Reach-fi
 
 #### All in, inside the Ring
 
-The Last Resort is gone: in a Clash you go **all in** (§6.7), as any hero can.
+In a Clash you go **all in** (§6.7), as any hero can.
 
 - **Before the roll,** you and the GM agree whether a failed all in also takes you **Down** at the end of your turn.
   If you're able to Ignite (below), you Ignite instead.
@@ -1002,14 +1051,14 @@ Each kit also includes a backpack, bedroll, rope, torches, your **Supply die** a
 ### 8.1 Supply
 
 Food, water, torches, and small comforts are tracked as one **Supply die**, starting at **d8**.
-Each day of travel, or each long rest outdoors, roll it. On a **1–2**, the die steps down
+Roll it once for each day of travel (§8.5), or for each long rest outdoors when you aren't traveling. On a **1–2**, the die steps down
 (d8 → d6 → d4 → out). Buy more in town: 10 silver per step.
 
 ### 8.2 Resting
 
 | Rest | Time | Recovers |
 |---|---|---|
-| **Short rest** | ~1 hour, once or twice a day | Roll **Grit dice**: half your max Grit. Recover half your Ember |
+| **Short rest** | About 1 hour, twice a day at most | Half your max Grit, and half your max Ember (round up) |
 | **Long rest** | One night, with Supply | All Grit and Ember. Remove **1 Wound** (2 if you're in a safe town) |
 
 ### 8.3 Oaths
@@ -1066,7 +1115,7 @@ The rest of you may Help (§2.3).
 |---|---|---|---|
 | **Careful** | DC 12, with a Plunder | 1 | You arrive later. Notice Tests on the way get a Plunder |
 | **Steady** | DC 12 | 1 | The default |
-| **Forced** | DC 16, with a Peril | 2 | You arrive sooner. Each hero ends the leg with 1 Peril until a long rest |
+| **Forced** | DC 16, with a Peril | 2 | You arrive sooner. Each hero ends the leg with a Peril on every Test until a long rest |
 
 Then read the result:
 
@@ -1119,13 +1168,13 @@ The GM keeps the town's list. An Upgrade is a goal for a campaign, not a shoppin
 
 | Level | Gains |
 |---|---|
-| Every level | +1 talent (or +1 spell for casters), +Grit growth, +1 skill rank |
+| Every level | +1 talent, +1 spell if your Calling casts (§4.3, §4.4), +Grit growth, +1 skill rank |
 | 3, 6, 9 | +1 to one attribute (max +5) |
-| 4 | **Calling Mastery:** a stronger version of your signature feature *(to be written for v0.4)*. Your Spark may reach **Burning** (§10.2) |
+| 4 | **Calling Mastery:** a stronger version of your signature feature. Not written yet *(to be written: VTTER-7)*. Your Spark may reach **Burning** (§10.2) |
 | 5 | +1 to all attack, spell and Spark Tests (Proficiency) |
 | 7 | Skills can go to rank 4 |
 | 8 | Your Spark may reach **Ignited** (§10.2) |
-| 10 | **Legend:** an epic capstone ability *(to be written for v0.4)* |
+| 10 | **Legend:** an epic capstone ability. Not written yet *(to be written: VTTER-7)* |
 
 ---
 
@@ -1138,7 +1187,7 @@ ridiculous, and all of them can grow world-breaking.
 
 - **One of a kind.** No two Embers share a Spark. A campaign tracks which Sparks are in play, and a
   random roll that lands on a taken Spark is rerolled.
-- **Choose or roll.** Pick a Spark from the list, or roll on the Spark table.
+- **Choose or roll.** Pick a Spark from the list, or roll for one (§10.4).
 - **A lens, not a bolt-on.** A Spark changes *how* your Calling works. Each Spark entry gives examples
   for each Calling.
 - **Cost.** Every Spark has a mechanical cost for using it.
@@ -1225,16 +1274,24 @@ Full Spark entries are in the Spark Catalogue ([sparks](sparks.md)).
 
 ## Open questions
 
+*Sorted 2026-12-25 (VTTER-314). A reader can play levels 1 to 3 without an answer to any question under "Can wait".*
+
+### Blocks play
+
+- **Calling Mastery (level 4), Legend (level 10) and more talents:** not written (VTTER-7, VTTER-8). They block
+  level 4 and up only.
+
+### Can wait
+
 - **More Sparks:** the nine written Sparks fill three of each type's d20 table. Write more as campaigns need them.
 - **Rolling a Spark:** should rolling instead of choosing give a small perk (such as a starting chip)?
 - **Snuffed Sparks:** when an Ember dies, does its Spark return to the Reach and wake in someone new?
-- **Character sheet:** add fields for Oathbreaks, Grudge and Bad Blood.
 - **Playtest:** check whether earning chips from Wounds can be farmed, and whether 3 chips is the right price for an Ignited Feat.
 - **Clashes:** playtest whether a Clash should also be able to end when the battle outside is won, and what a hero who has no sworn enemy at level 8 does (the GM should make sure one exists).
 
 **v0.31: cards and chips** (from the [2026-12-14 plan](../docs/plans/2026-12-14-cards-and-chips.md); simulator work in VTTER-202)
 
-- **Card-quality talents:** write the universal list (Weather Eye is the first).
+- **Card-quality talents:** write the universal list (Weather Eye is the first) (VTTER-8).
 - **Sleeves:** can Jokers be sleeved? Are sleeved cards discarded when the scene ends? Does the Silvertongue get a
   second slot? Playtest how often sleeve interrupts happen, and whether they slow the table down.
 - **The Ace steal:** does a stolen success become a failure or a Success at a cost (provisional)?

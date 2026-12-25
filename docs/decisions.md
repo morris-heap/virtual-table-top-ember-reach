@@ -87,6 +87,7 @@ Emberreach rules above apply to Emberreach only.
 
 | Date | Decision (ticket), linked to its entry | Locked rule in one line |
 |---|---|---|
+| 12-25 | [Ten rule gaps closed (VTTER-314)](decisions/2026-12-25-ten-rule-gaps.md) | One death roll a round. Casters gain a talent and a spell each level. A player rolls a foe's Tests. Hide is a Stealth Test. A natural 20 doubles a spell's damage. |
 | 12-24 | [Switch games from the top left (VTTER-343)](decisions/2026-12-24-switch-games.md) | The picked game decides what each section shows, and never changes or hides a thing for good. A GameSet offers itself (`offered`); with one offered there is no menu. |
 | 12-24 | [Friends and their chats on one page (VTTER-342)](decisions/2026-12-24-friends-page.md) | The list carries each chat's last message and unread count, for mutual friends only. A chat is read only when you open it. The text is never copied off its message. |
 | 12-24 | [Roll results in words, the DC a Game setting (VTTER-333)](decisions/2026-12-24-roll-results.md) | Everyone reads a roll's result word first. Players are sent its target only if the Game's setting was on when it was rolled. A secret check shows only the total. |

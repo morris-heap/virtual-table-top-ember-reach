@@ -4,17 +4,19 @@
 [GameSets](docs/object-model/README.md). Everything below is about Emberreach unless it says otherwise.*
 
 A fantasy tabletop roleplaying game in the classic dungeon-crawl structure:
-a Game Master (the **Warden of Tales**, or just GM) runs the world, 3–5 players run heroes,
+a Game Master (GM) runs the world, 3–5 players run heroes,
 and the group explores ruins, fights monsters, and levels up over a campaign.
 
-**Status:** v0.40 rules. The app still follows v0.9. Nothing has been playtested yet; the [v0.32 playtest packet](playtest/v0.32/README.md) is ready.
+**Status:** v0.42 rules. The app plays them, apart from Clashes, Resonance and most of what Oaths and Sparks do in a fight, which
+the GM applies by hand. No group has playtested them yet; the [v0.32 playtest packet](playtest/v0.32/README.md) is ready.
 
 ## The pitch
 
-A hundred years ago the Sun Forge cracked. Now embers fall from the sky, and wherever one lands
-it can grow into a town's hearth or a monster's heart. The **Reach** is the wild frontier
-between the last lit cities. Heroes are **Ember-bearers**: people with a spark in them
-who can carry light into the dark and bring treasure back.
+The islands are adrift. Rivers run through the sky, hail falls in chunks the size of ships, and most of the world isn't on
+any map. Behind it all is the **Emberreach**, or just the Reach: a hidden dimension of pure chaos that keeps bending the
+world's rules. A rare few people are born with an **Ember**, a soul with a close connection to the Reach and one strange
+power, a **Spark**, that no one else has. The heroes are **Ember-bearers**. Gathered together they make a **Flame**, and
+they sail out to see what's there, and bring some of it back.
 
 ## Design pillars
 
@@ -68,13 +70,18 @@ who can carry light into the dark and bring treasure back.
   King is for a level 1–2 party, Ash Crown names who sees in darkness, and a kit gives a d8 Supply die (done).
 - **v0.9:** starting Attributes are a point-buy: 6 points, +3 on one Attribute at most, one may drop to −1 (done).
 - **v0.29:** initiative, Boss turns, Heat, Plunder and Peril, two new Callings, Sparks, Oathbreaks and Clashes (rules written, and the
-  [paper playtest packet](playtest/v0.32/README.md) is ready; app to follow).
+  [paper playtest packet](playtest/v0.32/README.md) is ready).
 - **v0.30:** Soulless replaces undead, Reach Leaks and *Seal the Breach*, and the Flamekeepers in the lore. The starter
   adventure is now *The Pocketwarden*.
 - **v0.31:** the Ember deck sets turns, face-card combos, chips are personal Heat with bets, Mythic chips and All in,
   damage dice that explode on a gamble, doubled criticals, and two GM styles (rules written, and the
-  [combat simulator](tools/combat-sim/README.md) plays them; the [v0.32 playtest packet](playtest/v0.32/README.md) teaches them; `/data` and app to follow).
+  [combat simulator](tools/combat-sim/README.md) plays them; the [v0.32 playtest packet](playtest/v0.32/README.md) teaches them).
 - **GM guide v0.13:** a foe's attack reaches Reach unless its stat block says otherwise.
+- **v0.42:** ten gaps closed (VTTER-314): one death roll a round, casters gain a talent and a spell each level, a Hide Test, spells
+  that double on a natural 20, and six Spark and Backlash names that were used twice (Spark Catalogue v0.8).
+- **v0.41:** one game, read end to end (VTTER-314): a list of words with one meaning each, the basic actions spelled out, and
+  text that contradicted settled decisions fixed. The [findings](docs/reviews/2026-12-25-rules-coherence.md) list the rest.
+- **GM guide v0.14:** how to run journeys, downtime and the hearth-town.
 - **v0.40:** Spark fixes found in review: going Down is about Wound slots, not 0 Grit, so *Fight On*, *Rise Again* and
   *From the Ashes* say what they do about them; §6.2 lists Spark Reactions; and the effect menu prices what the
   catalogue costs (Spark Catalogue v0.6).

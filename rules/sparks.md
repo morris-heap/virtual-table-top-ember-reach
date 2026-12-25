@@ -1,4 +1,4 @@
-# Emberreach — Spark Catalogue (v0.6)
+# Emberreach — Spark Catalogue (v0.8)
 
 > First pass. All numbers are placeholders until playtesting. Rules for using Sparks are in the Core Rules, §10.
 
@@ -187,7 +187,7 @@ being told — exactly what it would taste like.
 ### Burning: Techniques
 
 - **Pour** (Action, 1 Ember): soup a bigger thing within Near — a door, a cart wheel, a suit of armor a foe is
-  wearing. Armor souped this way gives no Dodge until the scene ends.
+  wearing. A foe whose armor is souped has −2 Defense until the scene ends.
 - **Broth** (Fast, 1 Ember): your soup nourishes. An ally who drinks recovers 2d6 + Lore Grit, and their Supply
   die steps back up one (to a maximum of d8).
 - **Slick** (Action, 1 Ember): pour a zone within Near into shin-deep soup. It's Difficult terrain until the scene
@@ -317,7 +317,7 @@ There is a hole in the world that follows you about. You have stopped asking whe
 
 - **Pocket** (Fast): hide small things in a pocket of void. They weigh nothing and nobody finds them; you can hold
   about an armful in there.
-- **Blink** (Reaction): when something would be taken from your hand — disarmed, pickpocketed, snatched — drop it
+- **Safekeeping** (Reaction): when something would be taken from your hand — disarmed, pickpocketed, snatched — drop it
   into the void instead. It comes back to your hand on your next turn.
 
 ### Burning: Techniques
@@ -337,8 +337,9 @@ There is a hole in the world that follows you about. You have stopped asking whe
 
 *Action, spend 3 chips, plus the cost.* Choose one:
 
-- **Erasure:** tear a rift in one zone within Far. Anything that falls in is gone for good. A creature there makes
-  a Spark Test against your Defense or is taken; on a success it is thrown to an adjacent zone and falls Prone.
+- **Erasure:** tear a rift in one zone within Far. Anything that falls in is gone for good. Make a Spark
+  Test vs the Defense of each creature there. On a hit it's taken; on a miss it's thrown to an adjacent zone and falls
+  Prone.
 - **Silence:** cut every foe within Far off from the Reach until the end of their next turn.
 - **Doorway:** open a hole from here to any place within Far that you have seen. The whole party can walk through
   before it closes.
@@ -396,7 +397,7 @@ Your wounds burn instead of bleeding. The fire is not kind, but it is yours, and
   up. You can hover for a round.
 - **Cauterize** (Fast, 1 Ember): burn a wound closed. An ally in Reach recovers 2d6 + Spirit Grit, or removes one
   Wound if they have no Grit missing.
-- **Flare** (Action, 2 Ember): burst outward. One Spark Test against the Defense of every foe in your zone; each
+- **Flashover** (Action, 2 Ember): burst outward. One Spark Test against the Defense of every foe in your zone; each
   one you beat takes 2d6 damage and is Blinded until the end of its next turn.
 - **Rise Again** (Reaction, 2 Ember): when you go Down, come straight back up: clear one Wound slot and set your
   Grit to your Spirit + your stage. Once per adventure.
@@ -409,7 +410,7 @@ Your wounds burn instead of bleeding. The fire is not kind, but it is yours, and
   direction, and every foe whose zone you pass through takes 2d8 damage.
 - **From the Ashes:** when you go Down, your body bursts into a blaze: every foe within Near takes 3d8 damage. At
   the end of the round you rise with half your maximum Grit and one Wound slot cleared.
-- **Rekindle:** bring a fallen ally back. A hero who went Down this scene rises with half their Grit and one Wound
+- **Pass the Flame:** bring a fallen ally back. A hero who went Down this scene rises with half their Grit and one Wound
   slot cleared.
 
 ### Cost: Each rebirth changes you
@@ -528,9 +529,9 @@ The worse it gets, the better you get. You have learned not to wonder what you a
 ### Burning: Techniques
 
 - **Rush** (Fast, 1 Ember): move 2 extra zones in any direction — up a wall, along a rail, across a rooftop.
-- **Momentum** (Action, 1 Ember): Spark Test vs the Defense of a foe in Reach. On a hit, 2d8 damage, and you may
+- **Follow Through** (Action, 1 Ember): Spark Test vs the Defense of a foe in Reach. On a hit, 2d8 damage, and you may
   move 1 zone afterwards without using your Move.
-- **Second Wind** (Reaction, 1 Ember): when you take damage, keep going. You recover 1d6 + Grace Grit and gain +1
+- **Push On** (Reaction, 1 Ember): when you take damage, keep going. You recover 1d6 + Grace Grit and gain +1
   Dodge until the end of your next turn.
 - **Desperation** (Action, 2 Ember): the lower your Grit, the stronger you hit. Spark Test vs the Defense of a foe
   in Reach: 2d8 damage, plus **one extra damage die for each Wound you're carrying**.
@@ -595,7 +596,7 @@ you are determined enough.
 ### Burning: Techniques
 
 - **Rend** (Action, 1 Ember): Spark Test vs the Defense of a foe in Reach. On a hit, 2d8 damage, and its armor or
-  shield is chewed enough to give it −1 Dodge for the scene.
+  shield is chewed enough to give it −1 Defense for the scene.
 - **Through** (Fast, 1 Ember): chew a hole through a wooden wall, a door, a hull, soft metal or bone, big enough to
   crawl through, in a single round.
 - **Barricade** (Action, 1 Ember): chew timber to shape fast. Raise a barricade in your zone: it's cover, and foes
@@ -766,10 +767,10 @@ Each Spark's cost and counter set the modifier its Techniques get:
 | Foulwind | Heavy (+1) | Common (+1) | +2 | 5 | 7 | 10 |
 | Null | Brutal (+2) | Common (+1) | +3 | 6 | 8 | 10 |
 | Rebirth | Brutal (+2) | Common (+1) | +3 | 6 | 8 | 10 |
-| Shrimpfist | Light (+0) | Uncommon (+0) | +0 | 3 | 5 | 10 |
+| Shrimpfist | Light (+0) | Common (+1) | +1 | 4 | 6 | 10 |
 | Overdrive | Heavy (+1) | Uncommon (+0) | +1 | 4 | 6 | 10 |
 | Gnaw | Light (+0) | Rare (−1) | −1 | 2 | 4 | 10 |
-| Idle | Heavy (+1) | Common (+1) | +2 | 5 | 7 | 10 |
+| Idle | Heavy (+1) | Uncommon (+0) | +1 | 4 | 6 | 10 |
 
 The highest-priced effect in each Spark, against its budget:
 
@@ -781,15 +782,15 @@ The highest-priced effect in each Spark, against its budget:
 | Foulwind | Rout (Feat) | Far (1), every foe in zone (2), Frightened (2), scene (2) | 7 | 10 |
 | Null | Severance (2 Ember) | Near (0), severe: cut off from the Reach (4) | 4 | 8 |
 | Null | Erasure (Feat) | Far (1), zone (2), severe: taken (4) | 7 | 10 |
-| Rebirth | Flare (2 Ember) | Zone (2), 2 damage dice (2), Blinded (2) | 6 | 8 |
+| Rebirth | Flashover (2 Ember) | Zone (2), 2 damage dice (2), Blinded (2) | 6 | 8 |
 | Rebirth | From the Ashes (Feat) | Near (0), every foe (2), 3 damage dice (3), self-raise (3) | 8 | 10 |
-| Shrimpfist | Pistol Strike (2 Ember) | Reach (0), 3 damage dice (3), Plunder (1) | 4 | 5 |
+| Shrimpfist | Pistol Strike (2 Ember) | Reach (0), 3 damage dice (3), Plunder (1) | 4 | 6 |
 | Shrimpfist | Thunderclap (Feat) | Far (1), every foe (2), 3 damage dice (3), Stunned (4) | 10 | 10 |
 | Overdrive | Afterimage (2 Ember) | Self, Peril on attacks (1), pass through foes (1), any direction (1) | 3 | 6 |
 | Overdrive | All at Once (Feat) | Near (0), every foe (2), 2 damage dice (2), one Test each (2) | 6 | 10 |
 | Gnaw | Lockjaw (2 Ember) | Reach (0), 2 damage dice (2), Grabbed with escape (2) | 4 | 4 |
 | Gnaw | Devour (Feat) | Reach (0), 4 damage dice (4), healing half (2), Plunder (1) | 7 | 10 |
-| Idle | Lag (2 Ember) | Near (0), severe: Stunned (4) | 4 | 7 |
+| Idle | Lag (2 Ember) | Near (0), severe: Stunned (4) | 4 | 6 |
 | Idle | The Slow Hour (Feat) | Far (1), severe: control tempo (4), scene (2) | 7 | 10 |
 
 Every Technique and Feat above sits at or under budget. *Thunderclap* (10 of 10) and *Lockjaw* (4 of 4) sit exactly

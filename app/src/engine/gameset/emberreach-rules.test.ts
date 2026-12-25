@@ -10,7 +10,7 @@ import tokens from '../../../../data/gamesets/emberreach/tokens.json'
 import callings from '../../../../data/gamesets/emberreach/callings.json'
 import creation from '../../../../data/creation.json'
 import pregens from '../../../../data/pregens.json'
-import published from '../../../../data/gamesets/emberreach/versions/0.35.29.json'
+import published from '../../../../data/gamesets/emberreach/versions/0.35.30.json'
 import bestiary from '../../../../data/bestiary.json'
 import { act, newBattle, offers, read, setCondition, setValue } from './battle.ts'
 import { publishVersion } from '../../../../tools/importer/src/gameset/publish.ts'
@@ -291,9 +291,18 @@ describe('death and the Last Stand (§6.6)', () => {
     for (const n of [1, 2]) {
       state = emit(state, 'start-of-turn', 'hero', faces([5, 20]))
       expect(value(state, 'hero', 'deathFails')).toBe(n)
+      state = emit(state, 'start-of-round', 'hero')
     }
     state = emit(state, 'start-of-turn', 'hero', faces([5, 20]))
     expect(of(state, 'hero').inPlay).toBe(false)
+  })
+
+  it('makes one death roll a round, however many cards they play (VTTER-314)', () => {
+    let state = emit(down(), 'start-of-turn', 'hero', faces([5, 20]))
+    state = emit(state, 'start-of-turn', 'hero')
+    expect(value(state, 'hero', 'deathFails')).toBe(1)
+    state = emit(emit(state, 'start-of-round', 'hero'), 'start-of-turn', 'hero', faces([5, 20]))
+    expect(value(state, 'hero', 'deathFails')).toBe(2)
   })
 
   it('gets back up with 1 Grit on a natural 20', () => {
@@ -561,6 +570,34 @@ describe('Dread (§6.8)', () => {
   })
 })
 
+describe('hiding (§6.2, §6.9, VTTER-314)', () => {
+  const hide = (d20: number, hero: Record<string, Value> = {}, ...more: [number, number][]) =>
+    take(fight('hero', { hero: { grace: 2, stealth: 1, ...hero }, foe: { wits: 1 } }), 'hero', 'hide', { rng: faces([d20, 20], ...more) })
+
+  it('is a Stealth Test against 10 + the highest Wits among the foes', () => {
+    expect(rolls(hide(8))[0]!.against).toBe(11)
+    expect([has(hide(8), 'hero', 'hidden'), has(hide(4), 'hero', 'hidden')]).toEqual([true, false])
+    const two = fight('hero', { hero: { grace: 2 }, foe: { wits: 0 } })
+    two.entities.push({ ...structuredClone(of(two, 'foe')), id: 'sharp', values: { ...of(two, 'foe').values, wits: 3 } })
+    expect(rolls(take(two, 'hero', 'hide', { rng: faces([15, 20]) }))[0]!.against).toBe(13)
+  })
+
+  it('takes a Peril in armor heavier than light', () => {
+    expect(rolls(hide(8, { armorDodge: 2 }, [4, 4]))).toHaveLength(2)
+    expect(rolls(hide(8, { armorDodge: 1 }))).toHaveLength(1)
+  })
+
+  it('rolls again when a foe spends its Action searching', () => {
+    const search = (d20: number) => {
+      const state = hide(10)
+      state.turn.active = 'foe'
+      return take(state, 'foe', 'search', { target: 'hero', rng: faces([d20, 20]) })
+    }
+    expect([has(search(10), 'hero', 'hidden'), has(search(2), 'hero', 'hidden')]).toEqual([true, false])
+    expect(value(search(10), 'foe', 'actions')).toBe(0)
+  })
+})
+
 describe('casting (§5)', () => {
   const caster = (hero: Record<string, Value> = {}) => fight('hero', {
     hero: { casting: 'lore', lore: 3, spellcraft: 2, ember: 3, maxEmber: 3, spells: ['ember-bolt', 'binding-glyph', 'shatter', 'reach-lance'], ...hero },
@@ -571,6 +608,11 @@ describe('casting (§5)', () => {
   it('rolls d20 + casting Attribute + Spellcraft against Defense', () => {
     expect(value(bolt(7, [6, 10]), 'foe', 'grit')).toBe(94)
     expect(value(bolt(2), 'foe', 'grit')).toBe(100)
+  })
+
+  it('doubles the damage on a natural 20, and adds no die on a Strong success (VTTER-314)', () => {
+    expect(value(bolt(20, [6, 10]), 'foe', 'grit')).toBe(88)
+    expect(value(bolt(19, [6, 10]), 'foe', 'grit')).toBe(94)
   })
 
   it('takes Strain on a Success at a cost, and still works', () => {

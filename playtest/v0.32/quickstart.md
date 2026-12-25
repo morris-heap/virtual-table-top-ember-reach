@@ -1,4 +1,4 @@
-# Emberreach Quickstart (rules v0.40)
+# Emberreach Quickstart (rules v0.42)
 
 *The Reach is pure chaos: islands drift, rivers run through the sky, and sea beasts swallow fleets. A rare few are
 born with an **Ember**, a soul that burns brighter than other people's. You are one of them. When Embers gather, they
@@ -98,7 +98,9 @@ on every one. A foe can sleeve a card too: it lies face down, so you can't tell 
 
 On each card you play:
 
-- **1 Action:** attack, cast a spell, Dash (move again), Help, Hide, Ready, or anything creative
+- **1 Action:** attack, cast a spell, Dash (move again), Disengage (leave a foe safely), Help, Hide (a Stealth Test vs
+  10 + the highest Wits among the foes), Ready (say what you'll
+  do and when; it uses your Reaction), or anything creative
 - **1 Fast action:** use an item, a talent, or your Spark's Trick (your page says which cost your Action instead)
 - **1 Move:** up to **2 zones**
 
@@ -141,7 +143,8 @@ Your page has the total already, as *To hit*. On a hit, roll your weapon's damag
 
 - **Strong success:** add **+1 weapon die** of damage, and Stoke 1 Heat. Against a swarm, it also drops one more of
   them outright.
-- **Natural 20 (critical):** add the +1 weapon die, then **double** all the damage.
+- **Natural 20 (critical):** add the +1 weapon die, then **double** all the damage. A damaging spell doubles too, but never
+  adds the die.
 - **Success at a cost** is a **Glancing hit:** half damage (round down), and effects that trigger on a hit don't.
 
 Spells work the same way, with **d20 + your casting Attribute + Spellcraft**. A spell's success at a cost still
@@ -171,8 +174,10 @@ use **d20 + Will** vs the foe's **Will DC** instead.
 - **Taking a Wound Stokes 1 Heat** (a white chip). The beaten-down hero is the dangerous one.
 - For each Wound, roll a **d6** and write the Attribute on your page: **1** Might, **2** Grace, **3** Wits,
   **4** Lore, **5** Spirit, **6** Presence. Every Test with that Attribute takes a **Peril**.
-- **Every Wound slot full:** you're **Down**. At the start of each of your turns, roll **d20 + Spirit**: 10 or more
-  holds on, and three failures means your hero dies. A natural 20 gets you up with 1 Grit. Any healing gets you up.
+- **Every Wound slot full:** you're **Down**. At the start of your turn, but only **once a round**, roll
+  **d20 + Spirit**: 10 or more holds on, and three failures means your hero dies. A natural 20 gets you
+  up with 1 Grit. Any healing gets you up,
+  but your Wounds stay: the next one puts you Down again.
   An ally can spend their Action on a DC 12 **Wits + Medicine** Test to stabilize you.
 - **The Last Stand:** while Down, you can give up your Oath to take one last turn with **three Actions**, plus your
   Fast action and Move, then die a hero's death.
@@ -237,12 +242,13 @@ villain gets to use it.
 ### Sparks
 
 Your Ember carries a **Spark**, a strange power that's yours alone. At level 1 it's **Kindled**: you have its
-**Trick**.
+**Tricks**.
 
-- A Trick costs your Fast action and no Ember, or your **Action** if it attacks or harms a foe.
+- A Trick costs your Fast action and no Ember, your **Action** if it attacks or harms a foe, or your **Reaction** when it
+  says so.
 - A **Spark Test** is **d20 + the Spark's Attribute + 1**.
-- The **counter** on your page shuts the Trick off.
-- Most Sparks aren't written out in full yet. Say what you want to do, and the GM rules on it.
+- The **counter** on your page shuts your Tricks off.
+- Your page says what your Tricks do. For anything else you want to try with your Spark, ask the GM.
 - **Resonance:** once per scene, use your Spark together with something from your Calling on the same turn, describe
   it, and add one of: range up one step · one more target · a minor condition on a hit (Prone, push 1 zone, drop an
   item, or a Peril on its next Test) · use your Spark's Attribute for the roll · +1 damage or healing die.

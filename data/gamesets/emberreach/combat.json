@@ -18,6 +18,7 @@
       "ranged": { "sheet": "skills.Ranged", "default": 0 },
       "athletics": { "sheet": "skills.Athletics", "default": 0 },
       "medicine": { "sheet": "skills.Medicine", "default": 0 },
+      "stealth": { "sheet": "skills.Stealth", "default": 0 },
       "spellcraft": { "sheet": "skills.Spellcraft", "default": 0 },
       "spark": { "sheet": "spark", "slug": true, "default": "" },
       "sparkStage": { "sheet": "sparkStage", "lookup": "./sparks.json#stages", "path": "test", "default": 0 },

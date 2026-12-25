@@ -1,8 +1,13 @@
 {
   "gameSet": "emberreach",
-  "version": "0.35.29",
+  "version": "0.35.30",
   "notes": [
-    { "about": ["section.about"], "text": "In the app, Emberreach can be picked from a list of games once there is more than one, with a line and a picture of its own. No rule has changed." }
+    { "about": ["effect.death-roll", "effect.turn-start", "handlers", "character.deathRolled"], "text": "A Down character makes one death roll a round, however many cards they hold." },
+    { "about": ["action.hide", "action.search", "effect.watch", "effect.hide-test", "game.watch", "character", "section.combat"], "text": "Hiding is a Stealth Test against 10 + the highest Wits among the foes. A foe can spend its Action searching, and then you roll again." },
+    { "about": ["effect.cast"], "text": "A natural 20 on a spell that deals damage doubles the damage." },
+    { "about": ["effect.binding-glyph-hit", "section.sheet", "section.premade"], "text": "Binding Glyph names its Test: the target breaks free with a DC 12 Might Test at the end of its turn." },
+    { "about": ["section.sheet.spark"], "text": "Five Spark entries have names of their own: Safekeeping, Flashover, Pass the Flame, Follow Through and Push On. Erasure, Pour and Rend say what they do to a foe's Defense." },
+    { "about": ["effect.backlash"], "text": "The first Backlash is called Burst, because a Flare is spending Heat." }
   ],
   "playedFrom": ["adventure"],
   "gm": "required",
@@ -33,7 +38,8 @@
     "testAttribute": {"type":"string","default":"might"},
     "testRank": {"type":"int","min":0,"default":0},
     "testDc": {"type":"int","min":0,"default":12},
-    "passed": {"type":"int","min":0,"default":0}
+    "passed": {"type":"int","min":0,"default":0},
+    "watch": {"type":"int","default":-1}
   },
   "tables": {
     "weapons": {
@@ -204,6 +210,7 @@
         "ranged": {"type":"int","min":0,"max":4,"default":0},
         "athletics": {"type":"int","min":0,"max":4,"default":0},
         "medicine": {"type":"int","min":0,"max":4,"default":0},
+        "stealth": {"type":"int","min":0,"max":4,"default":0},
         "spellcraft": {"type":"int","min":0,"max":4,"default":0},
         "level": {"type":"int","min":1,"max":10,"default":1},
         "signature": {"type":"string","default":""},
@@ -236,6 +243,7 @@
         "lastSpell": {"type":"string","default":"","live":true},
         "lastSpellOn": {"type":"string","default":"","live":true},
         "rolledWithIt": {"type":"boolean","default":false,"live":true},
+        "deathRolled": {"type":"boolean","default":false,"live":true},
         "volleyNet": {"type":"int","default":0,"live":true},
         "volleySwing": {"type":"int","default":0,"live":true},
         "volleyRoll": {"type":"int","default":0,"live":true},
@@ -310,6 +318,7 @@
           "ranged": 0,
           "athletics": 2,
           "medicine": 0,
+          "stealth": 0,
           "spellcraft": 0,
           "signature": "bulwark",
           "casting": "none",
@@ -337,6 +346,7 @@
           "ranged": 0,
           "athletics": 2,
           "medicine": 0,
+          "stealth": 1,
           "spellcraft": 0,
           "signature": "flurry",
           "casting": "none",
@@ -364,6 +374,7 @@
           "ranged": 0,
           "athletics": 0,
           "medicine": 0,
+          "stealth": 0,
           "spellcraft": 2,
           "signature": "arcane-casting",
           "casting": "lore",
@@ -392,6 +403,7 @@
           "ranged": 0,
           "athletics": 0,
           "medicine": 2,
+          "stealth": 0,
           "spellcraft": 2,
           "signature": "divine-casting",
           "casting": "spirit",
@@ -422,6 +434,7 @@
           "ranged": 2,
           "athletics": 1,
           "medicine": 0,
+          "stealth": 1,
           "spellcraft": 0,
           "signature": "quarry",
           "casting": "none",
@@ -449,6 +462,7 @@
           "ranged": 0,
           "athletics": 0,
           "medicine": 0,
+          "stealth": 1,
           "spellcraft": 0,
           "signature": "opening",
           "casting": "none",
@@ -476,6 +490,7 @@
           "ranged": 0,
           "athletics": 1,
           "medicine": 0,
+          "stealth": 0,
           "spellcraft": 0,
           "signature": "crucible",
           "casting": "none",
@@ -505,6 +520,7 @@
           "ranged": 0,
           "athletics": 2,
           "medicine": 0,
+          "stealth": 0,
           "spellcraft": 0,
           "signature": "undertow",
           "casting": "none",
@@ -532,6 +548,7 @@
           "ranged": 3,
           "athletics": 1,
           "medicine": 0,
+          "stealth": 1,
           "spellcraft": 0,
           "signature": "steady-aim",
           "casting": "none",
@@ -1072,6 +1089,7 @@
     ],
     "down": [{"do":"apply","condition":"down","when":"not has(down)"}],
     "death-roll": [
+      {"do":"set","property":"deathRolled","value":true},
       {"do":"set","as":"net","value":"plunders - perils - if(has(surging) or has(stillsalt), 0, count(wounds, 'attribute', 'spirit')) - oathbreaks"},
       {"do":"set","as":"net","value":"net + if(bet == 'white', 1, 0)"},
       {"do":"set","as":"die","value":"if(abs(net) == 1, 'd4', if(abs(net) == 2, 'd6', 'd8'))"},
@@ -1110,7 +1128,7 @@
       {"do":"set","property":"actions","value":"if(has(stunned) or has(pocketed), if(has(pocketed), 1, 0), if(has(last-stand), 3, swings))"},
       {"do":"set","property":"fast","value":"if(has(stunned), 0, 1)"},
       {"do":"set","property":"moves","value":1},
-      {"do":"apply","effect":"death-roll","when":"has(down) and not has(stable) and not has(last-stand)"},
+      {"do":"apply","effect":"death-roll","when":"has(down) and not has(stable) and not has(last-stand) and not deathRolled"},
       {"do":"roll","dice":"1d6","as":"burn","by":"player","when":"has(aflame)"},
       {"do":"apply","effect":"damage","amount":"burn","when":"has(aflame)"}
     ],
@@ -1195,7 +1213,7 @@
       {"do":"roll","dice":"1d6","as":"r","by":"player"},
       {"do":"roll","dice":"1d6","as":"flame","by":"player","when":"r == 1"},
       {"do":"apply","effect":"damage","amount":"flame","when":"r == 1"},
-      {"do":"note","text":"Backlash, Flare: everyone adjacent takes the fire damage too.","when":"r == 1"},
+      {"do":"note","text":"Backlash, Burst: everyone adjacent takes the fire damage too.","when":"r == 1"},
       {"do":"set","property":"ember","value":0,"when":"r == 2"},
       {"do":"note","text":"Backlash, Drain: your Ember is gone.","when":"r == 2"},
       {"do":"note","text":"Backlash, Wild: the spell hits a random target.","when":"r == 3"},
@@ -1208,10 +1226,19 @@
     ],
     "cast": [
       {"do":"apply","effect":"test","with":{"bonus":"castValue + spellcraft","dc":"dc","attribute":"casting"}},
-      {"do":"set","property":"result","value":"if(degree != 'failure' and degree != 'fumble', 1, 0)"},
+      {"do":"set","property":"result","value":"if(degree == 'triumph', 2, if(degree == 'failure' or degree == 'fumble', 0, 1))"},
       {"do":"set","property":"grit","value":"max(0, grit - cost)","when":"degree == 'cost'"},
       {"do":"note","text":"The spell fails.","when":"degree == 'failure'"},
       {"do":"apply","effect":"backlash","when":"degree == 'fumble'"}
+    ],
+    "watch": [{"do":"set","property":"game.watch","value":"max(game.watch, wits)","when":"side == 'foes'"}],
+    "hide-test": [
+      {"do":"set","property":"game.watch","value":-1},
+      {"do":"apply","effect":"watch","target":"all"},
+      {"do":"add","property":"perils","value":1,"when":"armorDodge >= 2 and not ally"},
+      {"do":"apply","effect":"test","with":{"bonus":"grace + stealth","dc":"10 + game.watch","attribute":"'grace'"}},
+      {"do":"apply","condition":"hidden","when":"degree != 'failure' and degree != 'fumble'"},
+      {"do":"remove","condition":"hidden","when":"degree == 'failure' or degree == 'fumble'"}
     ],
     "spell-damage": [
       {"do":"roll","dice":"spellDice","as":"r","explode":"has(mythic-explodes) or has(combo-exploding)","by":"player"},
@@ -1387,7 +1414,8 @@
     ],
     "binding-glyph-hit": [
       {"do":"apply","effect":"cast","with":{"cost":1,"dc":"if(target.resolve > 0, target.resolve, target.defense)"}},
-      {"do":"apply","condition":"rooted","target":"target","when":"result > 0"}
+      {"do":"apply","condition":"rooted","target":"target","when":"result > 0"},
+      {"do":"note","text":"Binding Glyph: {target} can't move. At the end of each of its turns, roll a DC 12 Might Test for it: on a success it breaks free.","when":"result > 0"}
     ],
     "mindspike-hit": [
       {"do":"apply","effect":"cast","with":{"cost":1,"dc":"if(target.resolve > 0, target.resolve, target.defense)"}},
@@ -1497,7 +1525,7 @@
     {"on":"start-of-turn","when":"side == 'characters'","apply":"turn-start"},
     {"on":"start-of-turn","when":"side == 'foes'","apply":"foe-turn-start"},
     {"on":"start-of-bonus","apply":[{"do":"set","property":"actions","value":"if(has(stunned), 0, 1)"}]},
-    {"on":"start-of-round","when":"side == 'characters'","apply":[{"do":"set","property":"reactions","value":1},{"do":"set","property":"rolledWithIt","value":false}]},
+    {"on":"start-of-round","when":"side == 'characters'","apply":[{"do":"set","property":"reactions","value":1},{"do":"set","property":"rolledWithIt","value":false},{"do":"set","property":"deathRolled","value":false}]},
     {"on":"end-of-turn","when":"side == 'characters' and has(last-stand)","apply":"last-stand-over"},
     {"on":"changed:grit","when":"side == 'foes' and boss and grit <= 0 and game.gmMythic > 0","apply":"not-yet"},
     {"on":"end-of-turn","when":"side == 'characters' and (struckFoe != '' or lastSpell != '')","apply":[{"do":"set","property":"struckFoe","value":"''"},{"do":"set","property":"lastSpell","value":"''"}]},
@@ -1569,7 +1597,13 @@
       "grantedBy": "basic",
       "when": "self.side == 'characters' and canAct",
       "cost": {"pay":{"actions":1}},
-      "steps": [{"do":"apply","condition":"hidden"}]
+      "steps": [{"do":"apply","effect":"hide-test"}]
+    },
+    "search": {
+      "grantedBy": "basic",
+      "when": "self.side == 'foes' and target.side == 'characters' and has(target, hidden) and actions >= 1 and not has(stunned)",
+      "cost": {"pay":{"actions":1}},
+      "steps": [{"do":"apply","effect":"hide-test","target":"target"}]
     },
     "ready": {
       "grantedBy": "basic",

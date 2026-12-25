@@ -41,6 +41,14 @@
 
 **Spark:** ______________  **Stage:** Kindled / Burning / Ignited *(weapon die step: 0 / 1 / 2)*
 
+**Spark Test** (d20 + the Spark's Attribute + stage 1 / 2 / 3): ___  **Cost:** ______________  **Counter:** ______________
+
+## Oath and grudges
+
+**Oathbreaks** (each a Peril on Spirit Tests; rest doesn't heal them): [ ] d4 [ ] d6 [ ] d8
+
+**Grudge** (one at a time): ______________  **Bad Blood:** [ ] [ ] [ ]
+
 ## Skills (rank 0–3)
 
 | Skill | Rank | Skill | Rank | Skill | Rank |
