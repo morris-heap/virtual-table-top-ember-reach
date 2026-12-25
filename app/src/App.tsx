@@ -4,6 +4,7 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import AdventureEditor from './AdventureEditor.tsx'
 import Adventures from './Adventures.tsx'
 import AdventureView from './AdventureView.tsx'
+import Boundary from './Boundary.tsx'
 import BrowseGames from './BrowseGames.tsx'
 import FriendAdventure from './FriendAdventure.tsx'
 import FriendMythos from './FriendMythos.tsx'
@@ -66,7 +67,7 @@ function Books({ auth, route }: { auth: Auth; route: Extract<Route, { name: 'lib
   useAppPresence(auth.state.status === 'signedIn')
   const { ready } = useGame()
   if (!route.gameSet && !ready) return <p className="muted" role="status">Opening the Library…</p>
-  return <Suspense fallback={<p className="muted" role="status">Opening the Library…</p>}><Library auth={auth} gameSet={route.gameSet} bookId={route.book} chapter={route.chapter} section={route.section} /></Suspense>
+  return <Boundary label="the Library"><Suspense fallback={<p className="muted" role="status">Opening the Library…</p>}><Library auth={auth} gameSet={route.gameSet} bookId={route.book} chapter={route.chapter} section={route.section} /></Suspense></Boundary>
 }
 
 const Splash = () => (
@@ -98,7 +99,7 @@ function SignedIn({ auth, name }: { auth: Auth; name: string }) {
     case 'builtIn': return <AdventureView auth={auth} slug={route.slug} />
     case 'maps': return <Maps auth={auth} />
     case 'newMap': return <Maps auth={auth} startNew mythosId={route.mythosId} />
-    case 'map': return <Suspense fallback={<p className="muted">Loading the map editor…</p>}><MapEditor auth={auth} id={route.id} /></Suspense>
+    case 'map': return <Boundary label="the map editor"><Suspense fallback={<p className="muted">Loading the map editor…</p>}><MapEditor auth={auth} id={route.id} /></Suspense></Boundary>
     case 'games': return <BrowseGames auth={auth} />
     // One page for both, so going to the settings and back keeps the table's connection.
     case 'game':
@@ -109,7 +110,7 @@ function SignedIn({ auth, name }: { auth: Auth; name: string }) {
     case 'friendAdventure': return <FriendAdventure auth={auth} playerId={route.playerId} id={route.id} />
     case 'friendSaga': return <FriendSaga auth={auth} playerId={route.playerId} id={route.id} />
     case 'friendMythos': return <FriendMythos auth={auth} playerId={route.playerId} id={route.id} />
-    case 'slice': return <Suspense fallback={<p className="muted">Loading…</p>}><Slice gameSet={route.gameSet} auth={auth} /></Suspense>
+    case 'slice': return <Boundary label="this battle"><Suspense fallback={<p className="muted">Loading…</p>}><Slice gameSet={route.gameSet} auth={auth} /></Suspense></Boundary>
     case 'library': return null // App draws it, for everyone.
     case 'notFound': return <GoHome />
   }
