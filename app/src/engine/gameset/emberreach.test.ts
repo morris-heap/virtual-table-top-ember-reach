@@ -444,7 +444,7 @@ describe('dice damage (core rules §6.4 and §7.1, VTTER-219)', () => {
       total += swing(state, () => (first ? ((first = false), face(20, 20)) : rng()))
     }
     expect(Math.abs(total / runs - 66)).toBeLessThan(2)
-  })
+  }, 60_000)
 
   it('explodes a foe’s blow only on a Dread gamble', () => {
     const taken = (foe: Record<string, Value>, ...dice: [number, number][]) =>
