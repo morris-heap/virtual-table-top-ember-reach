@@ -18,6 +18,7 @@
       - text: Friends
       - img "New messages"
   - heading "Another way to play (Emberreach)" [level=1]
+  - button "Rules"
   - link "Game settings":
     - /url: /games/00000000-0000-4000-8000-000000000013/settings
   - button "Morgan Vale"

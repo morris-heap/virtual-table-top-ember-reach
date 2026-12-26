@@ -2,6 +2,7 @@
   - link "Emberreach home":
     - /url: /
   - heading "Picking who to attack (Emberreach)" [level=1]
+  - button "Rules"
   - link "Game settings":
     - /url: /games/00000000-0000-4000-8000-000000000016/settings
   - button

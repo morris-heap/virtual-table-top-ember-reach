@@ -3,6 +3,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { launchBrowser, openScreen, settle } from '../../app/scripts/screens.mjs'
+import { sameToTheEye } from './compare.mjs'
 import { CLOCK, PEOPLE, tokenFor } from './people.mjs'
 import { screens } from './screens.mjs'
 
@@ -53,7 +54,7 @@ async function steadyPicture(page) {
   let last = null
   for (let tries = 0; tries < 20; tries++) {
     const now = await page.screenshot({ fullPage: true, animations: 'disabled', caret: 'hide' })
-    if (last?.equals(now)) return now
+    if (last && sameToTheEye(last, now)) return now
     last = now
     await page.waitForTimeout(150)
   }

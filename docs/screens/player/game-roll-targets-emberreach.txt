@@ -16,6 +16,7 @@
     - link "Friends":
       - /url: /friends
   - heading "With the number to meet (Emberreach)" [level=1]
+  - button "Rules"
   - link "Game settings":
     - /url: /games/00000000-0000-4000-8000-000000000028/settings
   - button "Robin Hart"

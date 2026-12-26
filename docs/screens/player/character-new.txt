@@ -18,6 +18,7 @@
   - button "Robin Hart"
   - paragraph: New character
   - heading "Make a character" [level=1]
+  - button "Rules"
   - form "New character":
     - text: Game
     - combobox "Game":

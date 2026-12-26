@@ -16,6 +16,7 @@
     - link "Friends":
       - /url: /friends
   - heading "New Game (Emberreach)" [level=1]
+  - button "Rules"
   - link "Game settings":
     - /url: /games/00000000-0000-4000-8000-000000000011/settings
   - button "Robin Hart"

@@ -2,6 +2,7 @@
   - link "Emberreach home":
     - /url: /
   - heading "Off the written path (Emberreach)" [level=1]
+  - button "Rules"
   - link "Game settings":
     - /url: /games/00000000-0000-4000-8000-000000000024/settings
   - button
