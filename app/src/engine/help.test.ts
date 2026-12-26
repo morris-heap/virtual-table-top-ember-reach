@@ -2,12 +2,16 @@ import { describe, expect, it } from 'vitest'
 import { parseSheet } from '../../../api/src/sheet.ts'
 import character from '../../../data/character.json'
 import callings from '../../../data/gamesets/emberreach/callings.json'
+import books from 'virtual:books'
+import { rulebookOf } from './books.ts'
 import { derive } from './fixtures/emberreach.ts'
+import { DEFAULT_GAME_SET } from './gameSets.ts'
 import { helpFor } from './help.ts'
 import type { CharacterSheet } from './sheet.ts'
-import { sheetRules } from './sheetScreen.ts'
 
-const RULES_URL = sheetRules().help.rules
+const rulebook = rulebookOf(DEFAULT_GAME_SET)!
+const { chapters } = (await books[rulebook.key]!()).default
+const ADDRESSES = chapters.flatMap(c => [c.id, ...c.sections.map(s => `${c.id}/${s.id}`)])
 
 const TOPICS = [
   'name', 'player', 'level', 'ancestry', 'calling', 'background', 'oath', 'attributes', 'attribute:Might', 'attribute:Lore',
@@ -20,12 +24,12 @@ const sheetOf = (ancestry: string, calling: string, level = 1): CharacterSheet =
 const pairs = character.ancestries.flatMap(a => Object.keys(callings.callings).map(c => [a, c] as const))
 
 describe('help for every Ancestry and Calling', () => {
-  it.each(pairs)('%s %s: every topic has text and a rules link', (ancestry, calling) => {
+  it.each(pairs)('%s %s: every topic has text and a link to a section of the rulebook', (ancestry, calling) => {
     const sheet = sheetOf(ancestry, calling)
     for (const topic of TOPICS) {
       const help = helpFor(topic, sheet)
       expect(help.paragraphs.length, topic).toBeGreaterThan(0)
-      expect(help.rule.href.startsWith(`${RULES_URL}#`), topic).toBe(true)
+      expect(ADDRESSES, topic).toContain(help.rule?.anchor)
     }
     expect(helpFor('calling', sheet).forLine).toBe(`For your ${ancestry} ${calling}`)
   })
@@ -50,7 +54,7 @@ describe('help for every Ancestry and Calling', () => {
   })
 
   it('links every Calling to its own rules section', () => {
-    const anchors = Object.keys(callings.callings).map(c => helpFor('calling', sheetOf('Human', c)).rule.href)
+    const anchors = Object.keys(callings.callings).map(c => helpFor('calling', sheetOf('Human', c)).rule?.anchor)
     expect(new Set(anchors).size).toBe(Object.keys(callings.callings).length)
   })
 })

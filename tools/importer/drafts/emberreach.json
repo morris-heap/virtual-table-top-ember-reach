@@ -1,13 +1,8 @@
 {
   "gameSet": "emberreach",
-  "version": "0.35.30",
+  "version": "0.35.31",
   "notes": [
-    { "about": ["effect.death-roll", "effect.turn-start", "handlers", "character.deathRolled"], "text": "A Down character makes one death roll a round, however many cards they hold." },
-    { "about": ["action.hide", "action.search", "effect.watch", "effect.hide-test", "game.watch", "character", "section.combat"], "text": "Hiding is a Stealth Test against 10 + the highest Wits among the foes. A foe can spend its Action searching, and then you roll again." },
-    { "about": ["effect.cast"], "text": "A natural 20 on a spell that deals damage doubles the damage." },
-    { "about": ["effect.binding-glyph-hit", "section.sheet", "section.premade"], "text": "Binding Glyph names its Test: the target breaks free with a DC 12 Might Test at the end of its turn." },
-    { "about": ["section.sheet.spark"], "text": "Five Spark entries have names of their own: Safekeeping, Flashover, Pass the Flame, Follow Through and Push On. Erasure, Pour and Rend say what they do to a foe's Defense." },
-    { "about": ["effect.backlash"], "text": "The first Backlash is called Burst, because a Flare is spending Heat." }
+    { "about": ["section.screen"], "text": "Each question mark on the character sheet opens its section of the rulebook in the app, over the sheet." }
   ],
   "playedFrom": ["adventure"],
   "gm": "required",

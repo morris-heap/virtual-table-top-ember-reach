@@ -108,6 +108,8 @@ in `app/`, then `npx wrangler deploy`); `.github/workflows/app.yml` checks pull 
   It shows one GameSet's books: `/library` the picked game's, `/library/<game>` that one's. A page that belongs to a GameSet passes it to `Shell`, for its menu and its colours.
   `vite/books.ts` (a Vite plugin) builds each GameSet's books from `rules/` and `docs/lore/` by its `rulebook.json` and `books.json` and stops the build on a problem, so
   never import a rules file or copy its text into the app. `engine/books.ts` lists the books and searches one.
+- **The rulebook over a page** (VTTER-316, [decision](../docs/decisions/2026-12-26-rules-over-the-page.md)): `Shell` gives every page its GameSet's rulebook
+  (`RulesDialog.tsx`), and `RulesButton` or `RulesContext`'s `open(<chapter>/<section>)` opens it. Use that for any "Read the rule" link, never a web address.
 - **The front page** (VTTER-321, [decision](../docs/decisions/2026-12-23-front-page-dive.md)): `front/DivePage.tsx` draws the GameSet's `landing.dive`, `front/dive.ts` plays its
   scene against the scroll, and `front/scenes.ts` lists the scenes. A GameSet with none gets the plain page in `Landing.tsx`. Keep to the
   [budget](../docs/art/sea-dive/README.md#the-budget).

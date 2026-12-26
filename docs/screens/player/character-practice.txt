@@ -21,6 +21,7 @@
     - button "View" [pressed]
     - button "Edit"
   - status: Saved
+  - button "Rules"
   - button "Export JSON"
   - region "Character":
     - heading "Bram Ashguard" [level=1]

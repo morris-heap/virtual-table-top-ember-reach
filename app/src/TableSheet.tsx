@@ -10,6 +10,7 @@ import { openSheet } from './engine/sheet.ts'
 import { findSheetRules } from './engine/sheetScreen.ts'
 import Link from './Link.tsx'
 import { pathFor } from './router.ts'
+import { RulesButton } from './RulesButton.tsx'
 import { LoadState } from './Shell.tsx'
 import { useLoad } from './useLoad.ts'
 
@@ -28,6 +29,7 @@ export default function TableSheet({ gameId, characterId, name, face, state, onC
     <dialog ref={dialog} className="table-sheet" aria-label={`${name}: full sheet`} onClose={onClose} onKeyDown={e => { if (e.key === 'Escape') e.stopPropagation() }}>
       <div className="table-sheet-head">
         <span className="fine">The sheet as it was last saved, with its values at the table now.</span>
+        <RulesButton />
         <button type="button" className="account-btn" onClick={() => dialog.current?.close()}>Close</button>
       </div>
       {found.state.status === 'ready'

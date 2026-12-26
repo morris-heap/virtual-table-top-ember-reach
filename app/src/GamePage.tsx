@@ -57,6 +57,7 @@ import TablePanel from './TablePanel.tsx'
 import People, { PeopleToggle } from './People.tsx'
 import PremadeCharacters from './PremadeCharacters.tsx'
 import PresenceDot from './PresenceDot.tsx'
+import { RulesButton } from './RulesButton.tsx'
 import Shell, { LoadState } from './Shell.tsx'
 import { useDiceMotion } from './useDiceMotion.ts'
 import { loadStyles, saveStyles } from './dice/styles.ts'
@@ -713,11 +714,12 @@ function GameScreen({ auth, settings, game, myPlayerId, onChange, onGone }: {
   return (
     <Shell
       auth={auth}
-      gameSet={game.gameSet}
+      gameSet={game.gameSet ?? DEFAULT_GAME_SET}
       bar={(
         <div className="table-bar">
           <h1>{game.name}</h1>
-          <Link to={pathFor({ name: 'gameSettings', id: game.id })} className="account-btn">Game settings</Link>
+          <RulesButton />
+          <Link to={pathFor({ name: 'gameSettings', id: game.id })} className="account-btn"><span className="game-word">Game </span><span className="settings-word">settings</span></Link>
         </div>
       )}
     >

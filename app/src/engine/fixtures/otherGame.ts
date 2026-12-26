@@ -96,7 +96,6 @@ export const otherScreen = (more: object = {}) => ({
     ],
   },
   help: {
-    rules: 'https://example.com/manual',
     for: 'For the {frame}',
     topics: {
       name: { title: 'Name', paragraphs: ['Who flies it.'], rule },

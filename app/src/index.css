@@ -1009,12 +1009,21 @@ main.table .account { flex-wrap: nowrap; }
 .table-bar { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: flex-end; gap: 12px; }
 .table-bar h1 { flex: 1; min-width: 0; font-size: 1.05rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .table-bar .account-btn { flex: none; }
+.settings-word { display: inline-block; }
+.title-line { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
 /* The menu leaves the Game's name room on a small computer. */
 @media (max-width: 1360px) { main.table .topnav a { padding: 8px; } }
 @media (max-width: 1180px) { main.table .brand span { display: none; } }
 @media (max-width: 1000px), (max-height: 500px) {
   main.table { padding: 4px; gap: 4px; }
   main.table .topnav, main.table .brand span, main.table .account-name-text { display: none; }
+}
+/* A phone's bar has the Game's name beside two buttons, so they say less and stand closer. */
+@media (max-width: 600px) {
+  .table-bar { gap: 6px; }
+  .table-bar .account-btn { padding-inline: 10px; }
+  .game-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .settings-word::first-letter { text-transform: uppercase; }
 }
 
 .ts { display: grid; min-height: 0; gap: 8px; grid-template-columns: minmax(0, 1fr) 380px; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "top dock" "stage dock" "bottom bottom"; }
@@ -1085,6 +1094,18 @@ main.table .account { flex-wrap: nowrap; }
 .table-sheet::backdrop { background: rgba(0, 0, 0, .5); }
 .table-sheet-head button { flex: none; min-height: 44px; }
 .table-sheet-head { position: sticky; top: -12px; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: -12px -12px 8px; padding: 8px 12px; background: var(--bg); border-bottom: 1px solid var(--border); }
+/* The rulebook over a page (VTTER-316). Its own part scrolls, so its bar and its Close button stay in sight. */
+.rules-over { width: min(1152px, calc(100vw - 32px)); max-width: none; height: calc(100vh - 32px); height: calc(100dvh - 32px); max-height: none; margin: auto; padding: 0; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg); color: var(--text); overflow: clip; }
+.rules-over[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+.rules-over::backdrop { background: rgba(0, 0, 0, .5); }
+.rules-over-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 8px 8px 16px; border-bottom: 1px solid var(--border); }
+.rules-over-head button { flex: none; min-height: 44px; }
+.rules-over-page { position: relative; padding: 16px; overflow-y: auto; overscroll-behavior: contain; container: rules / size; }
+.rules-over .rb-side { max-height: 100cqh; }
+@media (max-width: 860px) {
+  .rules-over { width: 100vw; height: 100vh; height: 100dvh; border: 0; border-radius: 0; }
+  .rules-over .rb-side { max-height: none; }
+}
 
 /* Where the adventure is, and the GM's next step (VTTER-230). A form in it scrolls rather than push the stage away. */
 .play-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 8px 12px; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; max-height: 50vh; overflow: auto; }

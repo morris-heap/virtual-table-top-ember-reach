@@ -169,7 +169,7 @@ published file still agree.
 plays, but Sparks, Clashes and Oath stories. It needs no labeled shared definitions, so it is published with `--whole`:
 
 ```
-npm run gameset -- publish emberreach 0.35.30 drafts/emberreach.json --whole
+npm run gameset -- publish emberreach 0.35.31 drafts/emberreach.json --whole
 ```
 
 It passes the check only with `data/gamesets/emberreach/turns.json` folded in, as publishing does and

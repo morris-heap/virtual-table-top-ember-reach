@@ -8,6 +8,8 @@ const MARGIN = 40
 const GAP = 16
 /** The browser can round the edge of a letter differently from one run to the next. Fewer pixels than this is that. */
 const NOISE = 5
+/** How far apart, out of 255, two shades can be and still count as one. */
+const SHADE = 2
 
 /** The lines of an outline that went and came. Order is ignored, so a thing that only moved is in neither. */
 export function outlineDiff(before, after) {
@@ -29,6 +31,15 @@ function onCanvas(png, width, height) {
   const out = new PNG({ width, height })
   PNG.bitblt(png, out, 0, 0, png.width, png.height, 0, 0)
   return out
+}
+
+/** Whether two pictures of one page are the same to the eye. Chromium can shade a rounded corner behind a dialog a step
+ * lighter or darker each time, on a page where nothing moves. Anything that moves or fades differs by more. */
+export function sameToTheEye(before, after) {
+  if (before.equals(after)) return true
+  const a = PNG.sync.read(before)
+  const b = PNG.sync.read(after)
+  return a.width === b.width && a.height === b.height && a.data.every((v, i) => Math.abs(v - b.data[i]) <= SHADE)
 }
 
 /** How many pixels differ, and between which rows. */

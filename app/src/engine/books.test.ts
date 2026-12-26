@@ -3,7 +3,7 @@ import books from 'virtual:books'
 import { linesOf, pathOf, type Book } from '../../../tools/importer/src/gameset/books.ts'
 import { parseRoute, pathFor } from '../router.ts'
 import { DEFAULT_GAME_SET } from './gameSets.ts'
-import { searchBook, SHELVES, shelfOf } from './books.ts'
+import { readingAt, rulebookOf, searchBook, SHELVES, shelfOf } from './books.ts'
 
 const FILES = import.meta.glob(['../../../rules/*.md', '../../../docs/lore/*.md'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>
 const textOf = (file: string) => FILES[`../../../${pathOf(file)}`]!
@@ -20,6 +20,30 @@ it('offers every GameSet\'s books, its rulebook before the others', () => {
   expect(shelfOf()!.books.length).toBeGreaterThan(1)
   for (const s of SHELVES) expect(s.books[0]!.id).toBe('rulebook')
   expect(Object.keys(books).sort()).toEqual(ALL.map(b => b.key).sort())
+})
+
+it('finds a GameSet\'s rulebook, and none for a GameSet without one', () => {
+  for (const s of SHELVES) expect(rulebookOf(s.gameSet)).toBe(s.books[0])
+  expect(rulebookOf('no-such-game')).toBeUndefined()
+})
+
+describe('where someone is reading', () => {
+  const view = { top: 100, bottom: 500 }
+  const at = (...tops: number[]) => tops.map((top, i) => ({ id: 'abcd'[i]!, top }))
+
+  it('is the last heading that has come to the top', () => {
+    expect(readingAt(at(-300, 90, 400), view)).toBe('b')
+    expect(readingAt(at(-300, 90, 180), view)).toBe('c')
+  })
+  it('is no section before the first', () => {
+    expect(readingAt(at(300, 900), view)).toBeUndefined()
+    expect(readingAt([], view)).toBeUndefined()
+  })
+  it('stays at the section asked for while its heading is in view, such as the last one, which can\'t reach the top', () => {
+    expect(readingAt(at(-300, 90, 400), view, 'c')).toBe('c')
+    expect(readingAt(at(-300, 90, 600), view, 'c')).toBe('b')
+    expect(readingAt(at(-300, 90, 400), view, 'a')).toBe('b')
+  })
 })
 
 describe.each(loaded)('the book %s', (key, book: Book) => {

@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import type { GameSetDefinition } from '../src/gameset/schema.ts'
+import { bookProblems } from '../src/gameset/sections.ts'
 import { buildBooks, linesOf, type Block, type BookDef } from '../src/gameset/books.ts'
 
 const RULES = `# Pebblefall — Rules (v1.2)
@@ -143,5 +145,31 @@ describe('a game with several books (VTTER-349)', () => {
     expect(says('as core rules §9 says')).toMatch(/points at §9 of the rulebook, which isn't there/)
     expect(says('as core rules §3 says')).toMatch(/points at §3 of the rulebook, which players don't get/)
     expect(says('as §2.1 says')).toMatch(/points at §2\.1, which isn't there/)
+  })
+})
+
+describe('the links in a sheet\'s help (VTTER-316)', () => {
+  const RULEBOOK = { files: [{ file: 'more.md' }] }
+  const problems = (anchor: unknown, more: object = {}) => bookProblems({
+    rulebook: RULEBOOK, screen: { columns: { kind: { page: { Flint: 'granite', Chalk: 'chalk' } } }, help: { topics: { stone: { rule: { label: 'Stones', anchor } }, plain: {} } } }, ...more,
+  } as unknown as GameSetDefinition, () => '# Pebblefall — Stones\n\n## Granite\n\nHeavy.\n\n### Cost\n\nTwo.\n')
+
+  it('name a chapter or a section of the rulebook', () => {
+    expect(problems('granite')).toEqual([])
+    expect(problems('granite/cost')).toEqual([])
+    expect(problems([{ when: 'x', text: 'granite' }, 'granite'])).toEqual([])
+    expect(problems('granite/polish')).toEqual(['screen: help.topics.stone.rule: the rulebook has no "granite/polish"'])
+    expect(problems('https://example.com/rules#granite')).toHaveLength(1)
+  })
+
+  it('are read for every row of a pick, and must be an address on their own', () => {
+    expect(problems(['{kind.page}', 'granite'])).toEqual(['screen: help.topics.stone.rule: the rulebook has no "chalk"'])
+    expect(problems('{kind.colour}')).toHaveLength(1)
+    expect(problems('granite/{kind.page}')).toHaveLength(1)
+  })
+
+  it('need a rulebook', () => {
+    expect(problems('granite', { rulebook: undefined })).toEqual(['screen: help.topics.stone.rule: there is no rulebook to link to'])
+    expect(bookProblems({ screen: { help: { topics: { stone: {} } } } } as unknown as GameSetDefinition, read)).toEqual([])
   })
 })

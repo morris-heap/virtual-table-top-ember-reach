@@ -87,6 +87,7 @@ Emberreach rules above apply to Emberreach only.
 
 | Date | Decision (ticket), linked to its entry | Locked rule in one line |
 |---|---|---|
+| 12-26 | [The rulebook over the table and the sheet (VTTER-316)](decisions/2026-12-26-rules-over-the-page.md) | A Rules button opens the page's own GameSet's rulebook over it, and nothing under it reloads. A sheet's help links name a section of that rulebook, never a web address. |
 | 12-25 | [Everyone at the table, as portraits (VTTER-348)](decisions/2026-12-25-portraits-at-the-table.md) | The GM first, dimmed while away, then each character whose player is here. Every GM has one emblem. The row covers nothing, and each device can hide it. |
 | 12-25 | [Your dice live on the stage (VTTER-345)](decisions/2026-12-25-dice-on-the-stage.md) | A tray along the bottom of the stage, for every member at any time; the Dice tab has only settings. What you pick is yours to see until thrown. The map works around it. |
 | 12-25 | [Ten rule gaps closed (VTTER-314)](decisions/2026-12-25-ten-rule-gaps.md) | One death roll a round. Casters gain a talent and a spell each level. A player rolls a foe's Tests. Hide is a Stealth Test. A natural 20 doubles a spell's damage. |

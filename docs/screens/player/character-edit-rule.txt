@@ -1,0 +1,877 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+    - text: Emberreach
+  - navigation "Main":
+    - link "Home":
+      - /url: /
+    - link "Characters":
+      - /url: /characters
+    - link "Adventures":
+      - /url: /adventures
+    - link "Maps":
+      - /url: /maps
+    - link "Library":
+      - /url: /library
+    - link "Friends":
+      - /url: /friends
+  - button "Robin Hart"
+  - status: "After All done (Emberreach) (1/15/2026): Chips +3."
+  - group "Sheet mode":
+    - button "View"
+    - button "Edit" [pressed]
+  - status: Saved
+  - button "Rules"
+  - button "Export JSON"
+  - button "Done"
+  - paragraph: Level 1 · Stoneborn Anchor
+  - heading "Bram Ashguard" [level=1]
+  - navigation "Character creation steps":
+    - button "1 Ancestry (done) ✓ Stoneborn"
+    - button "2 Calling (done) ✓ Anchor"
+    - button "3 Attributes (done) ✓ 0 points left"
+    - button "4 Background (done) ✓ Convoy marine"
+    - button "5 Skills (done) ✓ 7 of 7 ranks"
+    - button "6 Gear (done) ✓ Versatile weapon"
+    - button "7 Numbers (done) ✓ fill Grit & Ember"
+    - button "8 Oath (done) ✓ written"
+    - button "9 Spark (done) ✓ Gnaw"
+  - region "Character":
+    - text: Name
+    - 'button "Help: Name" [expanded]': "?"
+    - region "Name help":
+      - strong: Name
+      - button "Close help": ✕
+      - paragraph: What the table calls your character.
+      - 'link "Read the rule: Core rules §3 Making a character"':
+        - /url: /library/emberreach/rulebook/making-a-hero
+    - textbox "Name": Bram Ashguard
+    - text: Level
+    - 'button "Help: Level"': "?"
+    - combobox "Level":
+      - option "1" [selected]
+      - option "2"
+      - option "3"
+      - option "4"
+      - option "5"
+      - option "6"
+      - option "7"
+      - option "8"
+      - option "9"
+      - option "10"
+    - text: Player
+    - 'button "Help: Player"': "?"
+    - textbox "Player"
+    - text: Ancestry
+    - 'button "Help: Ancestry"': "?"
+    - combobox "Ancestry":
+      - option "Choose…"
+      - option "Human"
+      - option "Stoneborn" [selected]
+      - option "Wildkin"
+      - option "Emberkin"
+      - option "Hollowborn"
+    - text: Calling
+    - 'button "Help: Calling"': "?"
+    - combobox "Calling":
+      - option "Choose…"
+      - option "Anchor" [selected]
+      - option "Reachblade"
+      - option "Rifter"
+      - option "Flamekeeper"
+      - option "Driftchaser"
+      - option "Silvertongue"
+      - option "Kilnheart"
+      - option "Riptide"
+      - option "Longshot"
+    - text: Background
+    - 'button "Help: Background"': "?"
+    - combobox "Background": Convoy marine
+    - text: Oath
+    - 'button "Help: Oath"': "?"
+    - textbox "Oath":
+      - /placeholder: Something your character has sworn to do…
+      - text: I will stand between Brindlecross and whatever climbs out of the dark.
+    - 'heading "Attributes Help: Attributes" [level=2]':
+      - text: Attributes
+      - 'button "Help: Attributes"': "?"
+    - button "Lower Might": −
+    - text: "+4"
+    - button "Raise Might" [disabled]: +
+    - text: Might
+    - 'button "Help: Might"': "?"
+    - text: +1 Stoneborn
+    - button "Lower Grace": −
+    - text: "+1"
+    - button "Raise Grace" [disabled]: +
+    - text: Grace
+    - 'button "Help: Grace"': "?"
+    - button "Lower Wits": −
+    - text: "+1"
+    - button "Raise Wits" [disabled]: +
+    - text: Wits
+    - 'button "Help: Wits"': "?"
+    - button "Lower Lore" [disabled]: −
+    - text: −1
+    - button "Raise Lore" [disabled]: +
+    - text: Lore
+    - 'button "Help: Lore"': "?"
+    - button "Lower Spirit": −
+    - text: "+2"
+    - button "Raise Spirit" [disabled]: +
+    - text: Spirit
+    - 'button "Help: Spirit"': "?"
+    - button "Lower Presence" [disabled]: −
+    - text: "0"
+    - button "Raise Presence" [disabled]: +
+    - text: Presence
+    - 'button "Help: Presence"': "?"
+    - paragraph: "Points left: 0"
+    - heading "Vital numbers · worked out for you" [level=2]
+    - text: Max Grit
+    - 'button "Help: Max Grit"': "?"
+    - text: 21 12 + Might + 5/level Max Ember
+    - 'button "Help: Max Ember"': "?"
+    - text: 4 2 + Spirit Dodge
+    - 'button "Help: Dodge"': "?"
+    - text: +5 Grace + armor + shield Will
+    - 'button "Help: Will"': "?"
+    - text: +2 Spirit Speed
+    - 'button "Help: Speed"': "?"
+    - text: 2 zones / move Current Grit
+    - 'button "Help: Current Grit"': "?"
+    - spinbutton "Current Grit": "21"
+    - text: Current Ember
+    - 'button "Help: Current Ember"': "?"
+    - spinbutton "Current Ember": "4"
+    - text: Death roll failures
+    - 'button "Help: Death roll failures"': "?"
+    - combobox "Death roll failures":
+      - option "0" [selected]
+      - option "1"
+      - option "2"
+      - option "3"
+    - button "Fill Grit and Ember to full"
+    - text: No portrait yet
+    - button "Upload portrait"
+    - text: Any PNG, JPEG or WebP. It is shrunk to fit. Only you see it, and the people at the table of a Game you bring this character to.
+  - region "Skills":
+    - 'heading "Skills Help: Skills" [level=2]':
+      - text: Skills
+      - 'button "Help: Skills"': "?"
+    - paragraph: "Ranks left: 0 · Max rank 3"
+    - text: Athletics+1 Anchor
+    - button "Lower Athletics": −
+    - text: "2"
+    - button "Raise Athletics" [disabled]: +
+    - text: Stealth
+    - button "Lower Stealth" [disabled]: −
+    - text: "0"
+    - button "Raise Stealth" [disabled]: +
+    - text: Sleight
+    - button "Lower Sleight" [disabled]: −
+    - text: "0"
+    - button "Raise Sleight" [disabled]: +
+    - text: Survival+1 Convoy marine
+    - button "Lower Survival" [disabled]: −
+    - text: "1"
+    - button "Raise Survival" [disabled]: +
+    - text: Notice
+    - button "Lower Notice": −
+    - text: "1"
+    - button "Raise Notice" [disabled]: +
+    - text: Arcana
+    - button "Lower Arcana" [disabled]: −
+    - text: "0"
+    - button "Raise Arcana" [disabled]: +
+    - text: History
+    - button "Lower History" [disabled]: −
+    - text: "0"
+    - button "Raise History" [disabled]: +
+    - text: Nature
+    - button "Lower Nature" [disabled]: −
+    - text: "0"
+    - button "Raise Nature" [disabled]: +
+    - text: Medicine
+    - button "Lower Medicine" [disabled]: −
+    - text: "0"
+    - button "Raise Medicine" [disabled]: +
+    - text: Craft
+    - button "Lower Craft" [disabled]: −
+    - text: "0"
+    - button "Raise Craft" [disabled]: +
+    - text: Insight
+    - button "Lower Insight" [disabled]: −
+    - text: "0"
+    - button "Raise Insight" [disabled]: +
+    - text: Persuade
+    - button "Lower Persuade" [disabled]: −
+    - text: "0"
+    - button "Raise Persuade" [disabled]: +
+    - text: Deceive
+    - button "Lower Deceive" [disabled]: −
+    - text: "0"
+    - button "Raise Deceive" [disabled]: +
+    - text: Intimidate+1 Convoy marine
+    - button "Lower Intimidate" [disabled]: −
+    - text: "1"
+    - button "Raise Intimidate" [disabled]: +
+    - text: Perform
+    - button "Lower Perform" [disabled]: −
+    - text: "0"
+    - button "Raise Perform" [disabled]: +
+    - text: Melee+2 Anchor
+    - button "Lower Melee" [disabled]: −
+    - text: "2"
+    - button "Raise Melee" [disabled]: +
+    - text: Ranged
+    - button "Lower Ranged" [disabled]: −
+    - text: "0"
+    - button "Raise Ranged" [disabled]: +
+    - text: Spellcraft
+    - button "Lower Spellcraft" [disabled]: −
+    - text: "0"
+    - button "Raise Spellcraft" [disabled]: +
+  - region "Gear":
+    - 'heading "Gear Help: Gear" [level=2]':
+      - text: Gear
+      - 'button "Help: Gear"': "?"
+    - paragraph: "Anchor kit: Versatile weapon, shield, heavy armor."
+    - text: Armor
+    - 'button "Help: Armor"': "?"
+    - combobox "Armor":
+      - option "None"
+      - option "Light (leather)"
+      - option "Medium (chain, scale)"
+      - option "Heavy (plate)" [selected]
+    - text: Shield
+    - 'button "Help: Shield"': "?"
+    - combobox "Shield":
+      - option "No"
+      - option "Yes" [selected]
+    - text: Silver
+    - 'button "Help: Silver"': "?"
+    - spinbutton "Silver": "20"
+    - text: Supply
+    - 'button "Help: Supply"': "?"
+    - combobox "Supply":
+      - option "d8" [selected]
+      - option "d6"
+      - option "d4"
+      - option "out"
+    - text: Gear list
+    - 'button "Help: Gear list"': "?"
+    - textbox "Gear list": Sword, shield, plate armor. Backpack, bedroll, rope, torches.
+    - button "Use the Anchor kit"
+  - region "Attacks":
+    - 'heading "Attacks Help: Attacks" [level=2]':
+      - text: Attacks
+      - 'button "Help: Attacks"': "?"
+    - text: Weapon / Spell
+    - 'button "Help: Weapon / Spell"': "?"
+    - textbox "Weapon / Spell":
+      - /placeholder: Dagger or Fireball
+      - text: Sword
+    - text: To hit
+    - 'button "Help: To hit"': "?"
+    - textbox "To hit":
+      - /placeholder: 1d20 + 1
+      - text: "+6"
+    - text: Damage
+    - 'button "Help: Damage"': "?"
+    - textbox "Damage":
+      - /placeholder: 1d6 + 1
+      - text: d8 + 4
+    - text: Properties
+    - 'button "Help: Properties"': "?"
+    - textbox "Properties":
+      - /placeholder: Throwable (near), fire, range far…
+      - text: Versatile, one-handed with your shield
+    - text: Notes
+    - 'button "Help: Notes"': "?"
+    - textbox "Notes"
+    - button "Remove attack 1"
+    - button "Add attack"
+    - text: Weapon table
+    - 'button "Help: Weapon table"': "?"
+    - combobox "Weapon table":
+      - option "Choose…" [selected]
+      - option "Light weapon (dagger, short sword), d6"
+      - option "Versatile weapon (sword, axe, spear), d8"
+      - option "Heavy weapon (greatsword, maul), d12"
+      - option "Bow (shortbow, longbow), d8"
+      - option "Sling, d6"
+      - option "Crossbow, d10"
+      - option "Pistol, d8"
+      - option "Musket / rifle, d12"
+      - option "Blunderbuss, d10"
+      - option "Unarmed"
+    - button "Add weapon" [disabled]
+  - region "Wounds":
+    - 'heading "Wounds Help: Wounds" [level=2]':
+      - text: Wounds
+      - 'button "Help: Wounds"': "?"
+    - paragraph: "4 slots. Roll a d6 for each Wound: 1 Might, 2 Grace, 3 Wits, 4 Lore, 5 Spirit, 6 Presence."
+    - text: Wound 1
+    - combobox "Wound 1":
+      - option "Empty" [selected]
+      - option "Might"
+      - option "Grace"
+      - option "Wits"
+      - option "Lore"
+      - option "Spirit"
+      - option "Presence"
+    - text: Wound 2
+    - combobox "Wound 2":
+      - option "Empty" [selected]
+      - option "Might"
+      - option "Grace"
+      - option "Wits"
+      - option "Lore"
+      - option "Spirit"
+      - option "Presence"
+    - text: Wound 3
+    - combobox "Wound 3":
+      - option "Empty" [selected]
+      - option "Might"
+      - option "Grace"
+      - option "Wits"
+      - option "Lore"
+      - option "Spirit"
+      - option "Presence"
+    - text: Wound 4
+    - combobox "Wound 4":
+      - option "Empty" [selected]
+      - option "Might"
+      - option "Grace"
+      - option "Wits"
+      - option "Lore"
+      - option "Spirit"
+      - option "Presence"
+  - region "Talents":
+    - 'heading "Signature & talents Help: Talents" [level=2]':
+      - text: Signature & talents
+      - 'button "Help: Talents"': "?"
+    - paragraph: "Signature: Bulwark · Picked 2 of 2 talents"
+    - checkbox "Taunt One foe must target you on its next turn or take a Peril on every attack. Action · 1 Ember" [checked]
+    - text: Taunt One foe must target you on its next turn or take a Peril on every attack. Action · 1 Ember
+    - checkbox "Shield Wall Allies adjacent to you get +1 Dodge." [checked]
+    - text: Shield Wall Allies adjacent to you get +1 Dodge.
+    - checkbox "Unbreakable Once per rest, when you'd take a Wound, take it as 5 Grit damage instead."
+    - text: Unbreakable Once per rest, when you'd take a Wound, take it as 5 Grit damage instead.
+    - checkbox "Shove When you hit, also push the target one zone or knock it prone."
+    - text: Shove When you hit, also push the target one zone or knock it prone.
+    - checkbox "Sentinel Foes that leave your reach provoke a free attack."
+    - text: Sentinel Foes that leave your reach provoke a free attack.
+    - checkbox "Iron Oath +2 Will, immune to fear while your Oath is active."
+    - text: Iron Oath +2 Will, immune to fear while your Oath is active.
+  - region "Spark":
+    - 'heading "Spark Help: Your Spark" [level=2]':
+      - text: Spark
+      - 'button "Help: Your Spark"': "?"
+    - text: Spark
+    - 'button "Help: Spark"': "?"
+    - combobox "Spark": Gnaw
+    - text: Stage
+    - 'button "Help: Stage"': "?"
+    - combobox "Stage":
+      - option "Kindled" [selected]
+      - option "Burning"
+      - option "Ignited"
+    - button "Roll a Spark"
+    - status
+    - paragraph: Skinfire · Spark Test d20 +5 (Might + stage)
+    - paragraph: Your teeth keep growing, and the only thing that helps is using them. Fortunately, almost everything is edible if you are determined enough.
+    - text: Tricks
+    - list:
+      - listitem: Chew.Fast Chew through wood in seconds, and eat wood to heal a little. Eating a good armful recovers 1d6 Grit; use that once a scene.
+      - listitem: Grip.Fast Bite down and hold. You can hang from a beam, a rope or a ledge by your teeth with both hands free, and you can't be disarmed of anything you're biting.
+    - text: Cost
+    - list:
+      - listitem: "Teeth keep growing. Chewing buys you a day's peace; not chewing costs you. After each Technique you take a Peril on Presence Tests until you've gnawed something substantial. After an Ignited Feat the teeth grow faster than you can wear them down: the Peril lasts until you next rest."
+    - text: Counter
+    - list:
+      - listitem: Ironwood or chew-proofed materials. Some things bite back. Ironwood, salt-cured timber, cold iron and chew-proofed hulls can't be gnawed, and in a zone built of them your Tricks and Techniques don't work.
+  - region "Spells":
+    - 'heading "Spells Help: Spells" [level=2]':
+      - text: Spells
+      - 'button "Help: Spells"': "?"
+    - paragraph: Anchors don't have a spell list.
+  - region "Contacts and notes":
+    - 'heading "Contacts & notes Help: Contacts and notes" [level=2]':
+      - text: Contacts & notes
+      - 'button "Help: Contacts and notes"': "?"
+    - text: Contacts
+    - 'button "Help: Contacts"': "?"
+    - textbox "Contacts": A Tether merchant who trusts you (from Convoy marine)
+    - text: Notes
+    - 'button "Help: Notes"': "?"
+    - textbox "Notes": Plate gives a Peril on Stealth and on Athletics to climb or swim.
+  - link "All characters":
+    - /url: /characters
+  - button "Delete character"
+- dialog "The Emberreach rulebook":
+  - text: The Emberreach rulebook
+  - button "Close"
+  - paragraph:
+    - link "The Emberreach rulebook":
+      - /url: /library/emberreach/rulebook
+  - search:
+    - text: Search this book
+    - searchbox "Search this book"
+  - navigation "Contents":
+    - list:
+      - listitem:
+        - link "What you need":
+          - /url: /library/emberreach/rulebook/what-you-need
+      - listitem:
+        - 'link "The core roll: the Test"':
+          - /url: /library/emberreach/rulebook/the-core-roll-the-test
+      - listitem:
+        - link "Making a hero":
+          - /url: /library/emberreach/rulebook/making-a-hero
+        - list:
+          - listitem:
+            - link "Attributes":
+              - /url: /library/emberreach/rulebook/making-a-hero/attributes
+          - listitem:
+            - link "Ancestries":
+              - /url: /library/emberreach/rulebook/making-a-hero/ancestries
+          - listitem:
+            - link "Skills":
+              - /url: /library/emberreach/rulebook/making-a-hero/skills
+          - listitem:
+            - link "Backgrounds":
+              - /url: /library/emberreach/rulebook/making-a-hero/backgrounds
+          - listitem:
+            - link "Derived numbers":
+              - /url: /library/emberreach/rulebook/making-a-hero/derived-numbers
+      - listitem:
+        - link "Callings":
+          - /url: /library/emberreach/rulebook/callings
+      - listitem:
+        - link "Magic":
+          - /url: /library/emberreach/rulebook/magic
+      - listitem:
+        - link "Combat":
+          - /url: /library/emberreach/rulebook/combat
+      - listitem:
+        - link "Gear":
+          - /url: /library/emberreach/rulebook/gear
+      - listitem:
+        - link "Exploration, rest, and story":
+          - /url: /library/emberreach/rulebook/exploration-rest-and-story
+      - listitem:
+        - link "Advancement":
+          - /url: /library/emberreach/rulebook/advancement
+      - listitem:
+        - link "Embers and Sparks":
+          - /url: /library/emberreach/rulebook/embers-and-sparks
+      - listitem:
+        - link "The Sparks":
+          - /url: /library/emberreach/rulebook/the-sparks
+  - article:
+    - paragraph: Chapter 3
+    - heading "Making a hero" [level=1]
+    - list:
+      - listitem:
+        - text: Pick an
+        - strong: Ancestry
+        - text: (
+        - link "3.2 Ancestries":
+          - /url: /library/emberreach/rulebook/making-a-hero/ancestries
+          - text: §3.2
+        - text: )
+      - listitem:
+        - text: Pick a
+        - strong: Calling
+        - text: (your class,
+        - link "4 Callings":
+          - /url: /library/emberreach/rulebook/callings
+          - text: §4
+        - text: )
+      - listitem:
+        - text: Buy
+        - strong: Attributes
+        - text: with points (
+        - link "3.1 Attributes":
+          - /url: /library/emberreach/rulebook/making-a-hero/attributes
+          - text: §3.1
+        - text: )
+      - listitem:
+        - text: Pick a
+        - strong: Background
+        - text: ": gives 2 skill ranks and a starting contact ("
+        - link "3.4 Backgrounds (pick one, or write your own with the GM)":
+          - /url: /library/emberreach/rulebook/making-a-hero/backgrounds
+          - text: §3.4
+        - text: )
+      - listitem:
+        - text: Spend
+        - strong: 2 more skill ranks
+        - text: anywhere
+      - listitem:
+        - text: Choose
+        - strong: gear
+        - text: from your Calling kit (
+        - link "7 Gear":
+          - /url: /library/emberreach/rulebook/gear
+          - text: §7
+        - text: )
+      - listitem:
+        - text: Work out your
+        - strong: Grit, Dodge, Will
+        - text: ", and"
+        - strong: Ember
+        - text: (
+        - link "3.5 Derived numbers":
+          - /url: /library/emberreach/rulebook/making-a-hero/derived-numbers
+          - text: §3.5
+        - text: )
+      - listitem:
+        - text: Write one
+        - strong: Oath
+        - text: ", something your hero has sworn to do ("
+        - link "8.3 Oaths":
+          - /url: /library/emberreach/rulebook/exploration-rest-and-story/oaths
+          - text: §8.3
+        - text: )
+      - listitem:
+        - text: Choose or roll your
+        - strong: Spark
+        - text: at the Kindled stage, and note its cost and counter (
+        - link "10 Embers and Sparks":
+          - /url: /library/emberreach/rulebook/embers-and-sparks
+          - text: §10
+        - text: )
+    - paragraph:
+      - text: Every hero is an
+      - strong: Ember-bearer
+      - text: ": one of the rare few born with an Ember, a soul with unique properties and a close connection to the Emberreach."
+    - region "Attributes":
+      - heading "Attributes" [level=2]
+      - paragraph:
+        - text: Six attributes. The number on your sheet is
+        - strong: added directly to rolls
+        - text: (no conversion table).
+      - table:
+        - rowgroup:
+          - row "Attribute Covers":
+            - columnheader "Attribute"
+            - columnheader "Covers"
+        - rowgroup:
+          - row "Might Strength, endurance, heavy weapons, grappling":
+            - cell "Might":
+              - strong: Might
+            - cell "Strength, endurance, heavy weapons, grappling"
+          - row "Grace Agility, reflexes, stealth, finesse and ranged weapons, dodging":
+            - cell "Grace":
+              - strong: Grace
+            - cell "Agility, reflexes, stealth, finesse and ranged weapons, dodging"
+          - row "Wits Perception, instinct, reaction speed, the size of your hand in combat (6.1 Rounds, cards and turns)":
+            - cell "Wits":
+              - strong: Wits
+            - cell "Perception, instinct, reaction speed, the size of your hand in combat (6.1 Rounds, cards and turns)":
+              - text: Perception, instinct, reaction speed, the size of your hand in combat (
+              - link "6.1 Rounds, cards and turns":
+                - /url: /library/emberreach/rulebook/combat/rounds-cards-and-turns
+                - text: §6.1
+              - text: )
+          - row "Lore Learning, memory, reasoning, arcane magic":
+            - cell "Lore":
+              - strong: Lore
+            - cell "Learning, memory, reasoning, arcane magic"
+          - row "Spirit Willpower, faith, inner fire, divine magic, resisting fear":
+            - cell "Spirit":
+              - strong: Spirit
+            - cell "Willpower, faith, inner fire, divine magic, resisting fear"
+          - row "Presence Charm, intimidation, leadership, deception":
+            - cell "Presence":
+              - strong: Presence
+            - cell "Charm, intimidation, leadership, deception"
+      - paragraph:
+        - strong: "Starting points:"
+        - text: every Attribute starts at 0. Spend
+        - strong: 6 points
+        - text: ", each raising one Attribute by 1."
+      - list:
+        - listitem:
+          - text: Raise an Attribute to
+          - strong: "+3"
+          - text: at most, and only
+          - strong: one
+          - text: Attribute to +3.
+        - listitem:
+          - text: You may lower
+          - strong: one
+          - text: Attribute to
+          - strong: −1
+          - text: to get a 7th point.
+        - listitem:
+          - text: Then apply your Ancestry bonus (maximum
+          - strong: "+4"
+          - text: at level 1).
+      - paragraph: "For example: +3, +2, +1, +1, 0, −1, or +2, +2, +2, 0, 0, 0."
+    - region "Ancestries":
+      - heading "Ancestries" [level=2]
+      - table:
+        - rowgroup:
+          - row "Ancestry Bonus Trait":
+            - columnheader "Ancestry"
+            - columnheader "Bonus"
+            - columnheader "Trait"
+        - rowgroup:
+          - 'row "Human +1 to any attribute Adaptable: +1 extra skill rank and 1 extra talent at level 1"':
+            - cell "Human":
+              - strong: Human
+            - cell "+1 to any attribute"
+            - 'cell "Adaptable: +1 extra skill rank and 1 extra talent at level 1"':
+              - strong: "Adaptable:"
+              - text: +1 extra skill rank and 1 extra talent at level 1
+          - 'row "Stoneborn: squat, grey-skinned folk who mine the old Reach-scars +1 Might Bedrock: once per scene, ignore being knocked prone, pushed, or grabbed. Can see in darkness as if in dim light. You also have a fourth Wound slot (3.5 Derived numbers)"':
+            - 'cell "Stoneborn: squat, grey-skinned folk who mine the old Reach-scars"':
+              - strong: Stoneborn
+              - text: ": squat, grey-skinned folk who mine the old Reach-scars"
+            - cell "+1 Might"
+            - 'cell "Bedrock: once per scene, ignore being knocked prone, pushed, or grabbed. Can see in darkness as if in dim light. You also have a fourth Wound slot (3.5 Derived numbers)"':
+              - strong: "Bedrock:"
+              - text: once per scene, ignore being knocked prone, pushed, or grabbed. Can see in darkness as if in dim light. You also have a fourth Wound slot (
+              - link "3.5 Derived numbers":
+                - /url: /library/emberreach/rulebook/making-a-hero/derived-numbers
+                - text: §3.5
+              - text: )
+          - 'row "Wildkin: beast-featured people of the islands where the Reach runs wildest (choose: fox, bear, owl, hare) +1 Grace or Wits Instinct: you can never be surprised. Pick one beast perk: keen nose, claws (d6 unarmed), night eyes, or a +2 bonus to jumping"':
+            - 'cell "Wildkin: beast-featured people of the islands where the Reach runs wildest (choose: fox, bear, owl, hare)"':
+              - strong: Wildkin
+              - text: ": beast-featured people of the islands where the Reach runs wildest (choose: fox, bear, owl, hare)"
+            - cell "+1 Grace or Wits"
+            - 'cell "Instinct: you can never be surprised. Pick one beast perk: keen nose, claws (d6 unarmed), night eyes, or a +2 bonus to jumping"':
+              - strong: "Instinct:"
+              - text: "you can never be surprised. Pick one beast perk: keen nose, claws (d6 unarmed), night eyes, or a +2 bonus to jumping"
+          - 'row "Emberkin: humans changed by the Reach''s influence, with glowing veins and warm skin (being Emberkin is not the same as bearing a rare Ember; see 10 Embers and Sparks) +1 Spirit Inner Flame: resist fire and cold (halve that damage). Once per rest, you can shed light in a 10 m radius or ignite something you touch"':
+            - 'cell "Emberkin: humans changed by the Reach''s influence, with glowing veins and warm skin (being Emberkin is not the same as bearing a rare Ember; see 10 Embers and Sparks)"':
+              - strong: Emberkin
+              - text: ": humans changed by the Reach's influence, with glowing veins and warm skin (being Emberkin is not the same as bearing a rare Ember; see"
+              - link "10 Embers and Sparks":
+                - /url: /library/emberreach/rulebook/embers-and-sparks
+                - text: §10
+              - text: )
+            - cell "+1 Spirit"
+            - 'cell "Inner Flame: resist fire and cold (halve that damage). Once per rest, you can shed light in a 10 m radius or ignite something you touch"':
+              - strong: "Inner Flame:"
+              - text: resist fire and cold (halve that damage). Once per rest, you can shed light in a 10 m radius or ignite something you touch
+          - 'row "Hollowborn: automatons built by mortal hands, woken with souls by the Reach +1 Lore or Might Unliving: don''t eat, sleep, or breathe. Immune to poison and disease. Healing magic heals you for half, but repair (a Craft Test during a rest) heals you fully"':
+            - 'cell "Hollowborn: automatons built by mortal hands, woken with souls by the Reach"':
+              - strong: Hollowborn
+              - text: ": automatons built by mortal hands, woken with souls by the Reach"
+            - cell "+1 Lore or Might"
+            - 'cell "Unliving: don''t eat, sleep, or breathe. Immune to poison and disease. Healing magic heals you for half, but repair (a Craft Test during a rest) heals you fully"':
+              - strong: "Unliving:"
+              - text: don't eat, sleep, or breathe. Immune to poison and disease. Healing magic heals you for half, but repair (a Craft Test during a rest) heals you fully
+    - region "Skills":
+      - heading "Skills" [level=2]
+      - paragraph:
+        - text: Skills have
+        - strong: ranks 0–3
+        - text: (rank 4 at level 7+). Untrained (rank 0) is fine. You just get no bonus. Pair a skill with whichever attribute fits the action (Athletics + Might to climb, Athletics + Grace to tumble).
+      - table:
+        - rowgroup:
+          - row "Skill Skill Skill":
+            - columnheader "Skill"
+            - columnheader "Skill"
+            - columnheader "Skill"
+        - rowgroup:
+          - row "Athletics Arcana Insight":
+            - cell "Athletics"
+            - cell "Arcana"
+            - cell "Insight"
+          - row "Stealth History Persuade":
+            - cell "Stealth"
+            - cell "History"
+            - cell "Persuade"
+          - row "Sleight Nature Deceive":
+            - cell "Sleight"
+            - cell "Nature"
+            - cell "Deceive"
+          - row "Survival Medicine Intimidate":
+            - cell "Survival"
+            - cell "Medicine"
+            - cell "Intimidate"
+          - row "Notice Craft Perform":
+            - cell "Notice"
+            - cell "Craft"
+            - cell "Perform"
+      - paragraph:
+        - strong: Weapon skills
+        - text: "work the same way:"
+        - strong: Melee
+        - text: ","
+        - strong: Ranged
+        - text: ", and"
+        - strong: Spellcraft
+        - text: each have ranks.
+    - region "Backgrounds (pick one, or write your own with the GM)":
+      - heading "Backgrounds (pick one, or write your own with the GM)" [level=2]
+      - paragraph: Your background is where you came from before your Ember made you a target.
+      - table:
+        - rowgroup:
+          - row "Background Skill ranks Contact":
+            - columnheader "Background"
+            - columnheader "Skill ranks"
+            - columnheader "Contact"
+        - rowgroup:
+          - 'row "Drift-farmer: raised on a small island that never stops moving Nature, Athletics Your home island''s elder, if you can find the island again"':
+            - 'cell "Drift-farmer: raised on a small island that never stops moving"':
+              - strong: Drift-farmer
+              - text: ": raised on a small island that never stops moving"
+            - cell "Nature, Athletics"
+            - cell "Your home island's elder, if you can find the island again"
+          - 'row "Scar-miner: dug Reach-touched minerals from the old Reach-scars Craft, Notice A fence in the Scar Market who buys strange stones, no questions asked"':
+            - 'cell "Scar-miner: dug Reach-touched minerals from the old Reach-scars"':
+              - strong: Scar-miner
+              - text: ": dug Reach-touched minerals from the old Reach-scars"
+            - cell "Craft, Notice"
+            - cell "A fence in the Scar Market who buys strange stones, no questions asked"
+          - 'row "Flamekeeper foundling: raised in a Flamekeeper temple Medicine, Insight A Flamekeeper priest"':
+            - 'cell "Flamekeeper foundling: raised in a Flamekeeper temple"':
+              - strong: Flamekeeper foundling
+              - text: ": raised in a Flamekeeper temple"
+            - cell "Medicine, Insight"
+            - cell "A Flamekeeper priest"
+          - 'row "Anchorhold noble: born to a house that rules land on an anchored island, now disgraced Persuade, History An estranged sibling at court"':
+            - 'cell "Anchorhold noble: born to a house that rules land on an anchored island, now disgraced"':
+              - strong: Anchorhold noble
+              - text: ": born to a house that rules land on an anchored island, now disgraced"
+            - cell "Persuade, History"
+            - cell "An estranged sibling at court"
+          - 'row "Convoy marine: guarded merchant ships through the drifting islands Survival, Intimidate A Tether merchant who trusts you"':
+            - 'cell "Convoy marine: guarded merchant ships through the drifting islands"':
+              - strong: Convoy marine
+              - text: ": guarded merchant ships through the drifting islands"
+            - cell "Survival, Intimidate"
+            - cell "A Tether merchant who trusts you"
+          - 'row "Harbor busker: played the docks for coins and captains'' secrets Perform, Sleight A gossip who hears every sailor''s tale"':
+            - 'cell "Harbor busker: played the docks for coins and captains'' secrets"':
+              - strong: Harbor busker
+              - text: ": played the docks for coins and captains' secrets"
+            - cell "Perform, Sleight"
+            - cell "A gossip who hears every sailor's tale"
+          - 'row "Reach scholar: studied the Emberreach and its unknowable will Arcana, History A rival scholar with a competing theory of the Reach"':
+            - 'cell "Reach scholar: studied the Emberreach and its unknowable will"':
+              - strong: Reach scholar
+              - text: ": studied the Emberreach and its unknowable will"
+            - cell "Arcana, History"
+            - cell "A rival scholar with a competing theory of the Reach"
+          - 'row "Node-war deserter: fled a kingdom''s war over a Reach node Stealth, Melee An old squad-mate, still fighting for the node"':
+            - 'cell "Node-war deserter: fled a kingdom''s war over a Reach node"':
+              - strong: Node-war deserter
+              - text: ": fled a kingdom's war over a Reach node"
+            - cell "Stealth, Melee"
+            - cell "An old squad-mate, still fighting for the node"
+          - 'row "Hollow-dweller: grew up in the crystal hollows inside the world Athletics, Notice A crystal-cutter who still lives below"':
+            - 'cell "Hollow-dweller: grew up in the crystal hollows inside the world"':
+              - strong: Hollow-dweller
+              - text: ": grew up in the crystal hollows inside the world"
+            - cell "Athletics, Notice"
+            - cell "A crystal-cutter who still lives below"
+          - 'row "Leviathan whaler: crewed ships that hunt the giant sea beasts Ranged, Survival A harpoon captain chasing the beast that sank her last ship"':
+            - 'cell "Leviathan whaler: crewed ships that hunt the giant sea beasts"':
+              - strong: Leviathan whaler
+              - text: ": crewed ships that hunt the giant sea beasts"
+            - cell "Ranged, Survival"
+            - cell "A harpoon captain chasing the beast that sank her last ship"
+          - 'row "Drift corsair: raided convoys from the sky currents and chased islands for plunder Athletics, Intimidate Your old captain, who marooned you on an island that drifted off the charts"':
+            - 'cell "Drift corsair: raided convoys from the sky currents and chased islands for plunder"':
+              - strong: Drift corsair
+              - text: ": raided convoys from the sky currents and chased islands for plunder"
+            - cell "Athletics, Intimidate"
+            - cell "Your old captain, who marooned you on an island that drifted off the charts"
+          - 'row "Tether smuggler: ran forged and stolen Tethers between kingdoms Deceive, Stealth A forger who owes you, or wants you dead"':
+            - 'cell "Tether smuggler: ran forged and stolen Tethers between kingdoms"':
+              - strong: Tether smuggler
+              - text: ": ran forged and stolen Tethers between kingdoms"
+            - cell "Deceive, Stealth"
+            - cell "A forger who owes you, or wants you dead"
+    - region "Derived numbers":
+      - heading "Derived numbers" [level=2]
+      - table:
+        - rowgroup:
+          - row "Stat Formula":
+            - columnheader "Stat"
+            - columnheader "Formula"
+        - rowgroup:
+          - row "Grit (stamina) Calling base + Might + (level × Calling growth)":
+            - cell "Grit (stamina)":
+              - strong: Grit
+              - text: (stamina)
+            - cell "Calling base + Might + (level × Calling growth)"
+          - row "Wound slots 3 (+1 for Stoneborn)":
+            - cell "Wound slots":
+              - strong: Wound slots
+            - cell "3 (+1 for Stoneborn)"
+          - row "Dodge (added to your dodge rolls, 6.5 Dodging, and the two GM styles) Grace + armor + shield":
+            - cell "Dodge (added to your dodge rolls, 6.5 Dodging, and the two GM styles)":
+              - strong: Dodge
+              - text: (added to your dodge rolls,
+              - link "6.5 Dodging, and the two GM styles":
+                - /url: /library/emberreach/rulebook/combat/dodging-and-the-two-gm-styles
+                - text: §6.5
+              - text: )
+            - cell "Grace + armor + shield"
+          - row "Will (added to your rolls against mental attacks, 6.5 Dodging, and the two GM styles) Spirit":
+            - cell "Will (added to your rolls against mental attacks, 6.5 Dodging, and the two GM styles)":
+              - strong: Will
+              - text: (added to your rolls against mental attacks,
+              - link "6.5 Dodging, and the two GM styles":
+                - /url: /library/emberreach/rulebook/combat/dodging-and-the-two-gm-styles
+                - text: §6.5
+              - text: )
+            - cell "Spirit"
+          - row "Defense (only in the Dice-rolling GM style, 6.5 Dodging, and the two GM styles) 12 + Dodge, and 12 + Will against mental attacks":
+            - cell "Defense (only in the Dice-rolling GM style, 6.5 Dodging, and the two GM styles)":
+              - strong: Defense
+              - text: (only in the Dice-rolling GM style,
+              - link "6.5 Dodging, and the two GM styles":
+                - /url: /library/emberreach/rulebook/combat/dodging-and-the-two-gm-styles
+                - text: §6.5
+              - text: )
+            - cell "12 + Dodge, and 12 + Will against mental attacks"
+          - 'row "Chip cap (6.7 Heat: your chips) 5 + level"':
+            - 'cell "Chip cap (6.7 Heat: your chips)"':
+              - strong: Chip cap
+              - text: (
+              - 'link "6.7 Heat: your chips"':
+                - /url: /library/emberreach/rulebook/combat/heat-your-chips
+                - text: §6.7
+              - text: )
+            - cell "5 + level"
+          - row "Speed 2 zones per Move (6.3 Zones, not squares)":
+            - cell "Speed":
+              - strong: Speed
+            - cell "2 zones per Move (6.3 Zones, not squares)":
+              - text: 2 zones per Move (
+              - link "6.3 Zones, not squares":
+                - /url: /library/emberreach/rulebook/combat/zones-not-squares
+                - text: §6.3
+              - text: )
+          - row "Ember (magic and talent fuel) Calling base + your casting attribute":
+            - cell "Ember (magic and talent fuel)":
+              - strong: Ember
+              - text: (magic and talent fuel)
+            - cell "Calling base + your casting attribute"
+      - paragraph:
+        - strong: Ember is your soul.
+        - text: The Ember pool measures how much of your soul's fire you can draw on before you need rest. Spending it is your soul burning; rest lets it rekindle. Pushing past empty is
+        - strong: Guttering
+        - text: (
+        - link "5.2 Ember recovery":
+          - /url: /library/emberreach/rulebook/magic/ember-recovery
+          - text: §5.2
+        - text: ), which wounds you.
+    - navigation "Next and previous chapter":
+      - 'link "Previous chapter: The core roll: the Test"':
+        - /url: /library/emberreach/rulebook/the-core-roll-the-test
+        - text: "The core roll: the Test"
+      - 'link "Next chapter: Callings"':
+        - /url: /library/emberreach/rulebook/callings
+        - text: Callings

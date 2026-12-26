@@ -21,6 +21,12 @@ const SLEEVE = { css: '.sleeve button', name: 'card up the sleeve' }
 const STACK = { css: '.stack', name: 'stack of tokens' }
 const LAYER = { css: '.map-tree ul ul .layer', name: 'layer on a map' }
 const PRACTICE = { css: '.cs-scroll button.chip', name: 'Roll beside an attack' }
+const HELP = { css: '.cs-q', name: 'question mark on the sheet' }
+const HELP_RULE = { css: '.cs-pop a', name: 'Read the rule' }
+/** The page's title in the rulebook, pressed only to wait until the book is there. */
+const RULES_TOP = { css: '.rules-over h1', name: 'title in the rulebook' }
+/** A chapter on the rulebook's cover, open over the page. */
+const RULES_CHAPTER = { css: '.rules-over .rb-lookups li:last-child a', name: 'something looked up in the rulebook' }
 const DIE = { css: '.stage-kind-add', name: 'die in the tray' }
 const LANDED = { css: '.stage-roll ul', name: 'dice that landed' }
 const DICE = { css: '.stage-tray-open', name: 'your dice, folded away' }
@@ -68,6 +74,10 @@ export function screens(ids) {
     { name: 'character-new', route: 'character', path: '/characters/new', who: ['player'] },
     { name: 'character', route: 'character', path: `/characters/${characters.player[0]}`, who: ['player'] },
     { name: 'character-edit', route: 'character', path: `/characters/${characters.player[0]}`, who: ['player'], click: ['Edit'] },
+    // The rulebook over the page (VTTER-316), from its button and from the sheet's help.
+    { name: 'character-new-rules', route: 'character', path: '/characters/new', who: ['player'], click: ['Rules', RULES_TOP] },
+    { name: 'character-edit-rule', route: 'character', path: `/characters/${characters.player[0]}`, who: ['player'], click: ['Edit', HELP, HELP_RULE, RULES_TOP] },
+    { name: 'character-rules-phone', route: 'character', path: `/characters/${characters.player[0]}`, who: ['player'], view: PHONE, click: ['Rules', RULES_TOP] },
     { name: 'character-practice', route: 'character', path: `/characters/${characters.player[0]}`, who: ['player'], click: [PRACTICE] },
     { name: 'character-practice-phone', route: 'character', path: `/characters/${characters.player[0]}`, who: ['player'], view: PHONE, click: [PRACTICE] },
     { name: 'adventures', route: 'adventures', path: '/adventures', who: BOTH },
@@ -148,6 +158,9 @@ export function screens(ids) {
       add('game-dice-phone-rolled', 'game', s.play, `/games/${s.play}`, ['player'], { view: PHONE, click: [DICE, DIE, DIE, 'Roll', LANDED] })
       add('game-dice-sideways', 'game', s.play, `/games/${s.play}`, ['player'], { view: SIDEWAYS, click: [DICE, DIE, DIE] })
     }
+    // The rulebook over the table (VTTER-316).
+    add('game-in-play-rules', 'game', s.play, `/games/${s.play}`, ['player'], { click: ['Rules', RULES_CHAPTER] })
+    add('game-in-play-phone-rules', 'game', s.play, `/games/${s.play}`, ['player'], { view: PHONE, click: ['Rules', RULES_CHAPTER] })
     add('game-in-play-phone', 'game', s.play, `/games/${s.play}`, BOTH, { view: PHONE })
     add('game-in-play-phone-sheet', 'game', s.play, `/games/${s.play}`, ['player'], { view: PHONE, click: ['Sheet'] })
     // The docked sheet (VTTER-261): a stat to roll, a value to add to those that apply, and the whole sheet.

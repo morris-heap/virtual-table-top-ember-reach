@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { compareAll, outlineDiff, pixelDiff, reportText } from './compare.mjs'
+import { compareAll, outlineDiff, pixelDiff, reportText, sameToTheEye } from './compare.mjs'
 import { canReachScreen, rawImports, screens } from './screens.mjs'
 import { PNG } from 'pngjs'
 
@@ -47,6 +47,19 @@ test('pictures of different heights are compared, and the changed rows found', (
   const taller = pixelDiff(picture(10), picture(14))
   assert.equal(taller.top, 10)
   assert.equal(taller.bottom, 13)
+})
+
+test('a page counts as still when only a shade is off, and not while anything moves or fades', () => {
+  const picture = (shade, height = 10) => {
+    const p = new PNG({ width: 10, height })
+    p.data.fill(255)
+    p.data.set([shade, shade, shade, 255], 0)
+    return PNG.sync.write(p)
+  }
+  assert.ok(sameToTheEye(picture(100), picture(100)))
+  assert.ok(sameToTheEye(picture(100), picture(101)))
+  assert.ok(!sameToTheEye(picture(100), picture(110)))
+  assert.ok(!sameToTheEye(picture(100), picture(100, 11)))
 })
 
 test('the report puts broken and missing screens first', () => {

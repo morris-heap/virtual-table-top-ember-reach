@@ -81,7 +81,9 @@ export interface AddFrom {
 }
 
 export interface Layout { identity: Block[]; columns: Panel[][] }
-export interface Topic { title: string; for: boolean; paragraphs: Text[]; math?: Text; rule: { label: Text; anchor: Text } }
+/** A section of the GameSet's rulebook: `anchor` is its address there, `<chapter>` or `<chapter>/<section>`. */
+export interface RuleLink { label: Text; anchor: Text }
+export interface Topic { title: string; for: boolean; paragraphs: Text[]; math?: Text; rule?: RuleLink }
 
 export interface SheetRules {
   def: SheetDefinition
@@ -101,7 +103,7 @@ export interface SheetRules {
   edit: Layout
   /** What the docked sheet at the table shows, in order (VTTER-261). Without it, every live value in its own order. */
   play?: Block[]
-  help: { rules: string; for: Text; topics: Record<string, Topic> }
+  help: { for: Text; topics: Record<string, Topic> }
 }
 
 const POINT_NAMES = ['left', 'complete', 'bonusChosen', 'tooHigh']
@@ -404,10 +406,10 @@ export function readSheetRules(def: SheetDefinition, sheetFile: unknown, screenF
     follows: list(guide.follows ?? [], 'follows').map(f => ({ pick: pick(f.pick, 'follows'), to: field(f.to, 'follows', 'text'), text: text(f.text, 'follows') })),
     items: raw.items ?? {},
     help: {
-      rules: string(raw.help?.rules, 'help'), for: text(raw.help.for ?? [], 'help'),
+      for: text(raw.help?.for ?? [], 'help'),
       topics: Object.fromEntries(Object.entries(topics).map(([id, t]: [string, Raw]): [string, Topic] => [id, {
         title: string(t.title, `help ${id}`), for: t.for === true, paragraphs: list(t.paragraphs, `help ${id}`).map(p => text(p, `help ${id}`)),
-        math: maybe(t.math, text, `help ${id}`), rule: { label: text(t.rule?.label, `help ${id}`), anchor: text(t.rule?.anchor, `help ${id}`) },
+        math: maybe(t.math, text, `help ${id}`), rule: maybe(t.rule, (r, what) => ({ label: text((r as Raw).label, what), anchor: text((r as Raw).anchor, what) }), `help ${id}`),
       }])),
     },
   }

@@ -18,6 +18,7 @@
       - text: Friends
       - img "New messages"
   - heading "An attack that misses (Emberreach)" [level=1]
+  - button "Rules"
   - link "Game settings":
     - /url: /games/00000000-0000-4000-8000-000000000030/settings
   - button "Morgan Vale"

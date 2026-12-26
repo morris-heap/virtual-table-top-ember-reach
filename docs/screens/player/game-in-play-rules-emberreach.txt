@@ -1,0 +1,491 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+    - text: Emberreach
+  - navigation "Main":
+    - link "Home":
+      - /url: /
+    - link "Characters":
+      - /url: /characters
+    - link "Adventures":
+      - /url: /adventures
+    - link "Maps":
+      - /url: /maps
+    - link "Library":
+      - /url: /library
+    - link "Friends":
+      - /url: /friends
+  - heading "Game in play (Emberreach)" [level=1]
+  - button "Rules"
+  - link "Game settings":
+    - /url: /games/00000000-0000-4000-8000-000000000012/settings
+  - button "Robin Hart"
+  - group "Turn":
+    - text: Your move Round 1
+    - list "Turns left this round":
+      - listitem:
+        - 'button "Bram Ashguard: next, Ace of Clubs"'
+      - listitem:
+        - 'button "Grubbin 1, Grubbin 2: 2 turns away, a face-down card"'
+      - listitem:
+        - 'button "Grubbin 1, Grubbin 2: 3 turns away, a face-down card, bonus action only"'
+      - listitem:
+        - 'button "Bloatmice 1, Bloatmice 2: 4 turns away, a face-down card"'
+      - listitem:
+        - 'button "Grubbin 1, Grubbin 2: 5 turns away, a face-down card, bonus action only"'
+  - region "Stage":
+    - figure "The first map":
+      - img "Hex map, 30 by 30"
+      - group "Zoom":
+        - button "Zoom in": +
+        - button "Zoom out": −
+        - button "Fit"
+      - group: Tokens (2)
+      - text: The first map
+    - group "Your dice":
+      - button "Add a d4": d4
+      - button "Add a d6": d6
+      - button "Add a d8": d8
+      - button "Add a d10": d10
+      - button "Add a d12": d12
+      - button "Add a d20": d20
+      - button "Add a d100": d100
+      - status: Tap a die to add it
+      - button "Roll" [disabled]
+      - button "Clear"
+      - button "Fold your dice away": ▾
+    - button "Others"
+  - group "Panels":
+    - button "Sheet" [pressed]
+    - button "Dice"
+    - button "Chat"
+    - button "Table"
+  - group "Sheet":
+    - region "Bram Ashguard's sheet":
+      - heading "Bram Ashguard" [level=2]
+      - button "Lower Bram Ashguard Grit": −
+      - img "Bram Ashguard Grit 21 of 21": 21 / 21
+      - button "Raise Bram Ashguard Grit" [disabled]: +
+      - button "Lower Bram Ashguard Ember": −
+      - img "Bram Ashguard Ember 4 of 4": 4 / 4
+      - button "Raise Bram Ashguard Ember" [disabled]: +
+      - button "Lower Bram Ashguard Wounds" [disabled]: −
+      - img "Bram Ashguard Wounds 0 of 4": 0 / 4
+      - button "Raise Bram Ashguard Wounds": +
+      - text: Sword To hit +6 Damage d8 + 4
+      - button "Roll Might, +4": +4 Might
+      - button "Roll Grace, +1": +1 Grace
+      - button "Roll Wits, +1": +1 Wits
+      - button "Roll Lore, −1": −1 Lore
+      - button "Roll Spirit, +2": +2 Spirit
+      - button "Roll Presence, 0": 0 Presence
+      - text: +5 Dodge +2 Will 2 Speed
+      - group: › More Conditions, Spark, Oath, Supply
+      - button "Full sheet"
+    - region "Your character":
+      - heading "Your character" [level=2]
+      - text: Bring a character to this Game
+      - combobox "Bring a character to this Game Only you can change this. The rest of the table sees it read-only.":
+        - option "No character"
+        - option "Bram Ashguard — level 1 Stoneborn Anchor" [selected]
+        - option "Vesh Quickcinder — level 1 Wildkin Reachblade"
+      - text: Only you can change this. The rest of the table sees it read-only.
+  - list "Who is at the table":
+    - listitem "Morgan Vale · Game Master": Morgan Vale, Game Master
+    - listitem "Bram Ashguard · you":
+      - 'button "Bram Ashguard, played by you: open the sheet"'
+  - group "Your sleeve":
+    - button "Peek at the card up your sleeve"
+  - group "Your chips":
+    - text: Chips 4 / 6 · 5 Heat
+    - 'button "White: 3"'
+    - 'button "Red: 1"'
+    - 'button "Blue: 0"'
+    - 'button "Mythic: 0"'
+  - group "Dread":
+    - text: Dread
+    - 'button "White: 1" [disabled]'
+    - 'button "Red: 1" [disabled]'
+    - 'button "Blue: 0" [disabled]'
+  - group "Your hand":
+    - list "Your cards":
+      - listitem:
+        - button "Ace of Clubs, ready to play"
+  - group "Bram Ashguard's attacks":
+    - text: In hand
+    - button "Sword · d20 + 6 · d8 + 4" [pressed]
+  - group: Any time
+- dialog "The Emberreach rulebook":
+  - text: The Emberreach rulebook
+  - button "Close"
+  - paragraph:
+    - link "The Emberreach rulebook":
+      - /url: /library/emberreach/rulebook
+  - search:
+    - text: Search this book
+    - searchbox "Search this book"
+  - navigation "Contents":
+    - list:
+      - listitem:
+        - link "What you need":
+          - /url: /library/emberreach/rulebook/what-you-need
+      - listitem:
+        - 'link "The core roll: the Test"':
+          - /url: /library/emberreach/rulebook/the-core-roll-the-test
+      - listitem:
+        - link "Making a hero":
+          - /url: /library/emberreach/rulebook/making-a-hero
+      - listitem:
+        - link "Callings":
+          - /url: /library/emberreach/rulebook/callings
+      - listitem:
+        - link "Magic":
+          - /url: /library/emberreach/rulebook/magic
+      - listitem:
+        - link "Combat":
+          - /url: /library/emberreach/rulebook/combat
+      - listitem:
+        - link "Gear":
+          - /url: /library/emberreach/rulebook/gear
+      - listitem:
+        - link "Exploration, rest, and story":
+          - /url: /library/emberreach/rulebook/exploration-rest-and-story
+        - list:
+          - listitem:
+            - link "Supply":
+              - /url: /library/emberreach/rulebook/exploration-rest-and-story/supply
+          - listitem:
+            - link "Resting":
+              - /url: /library/emberreach/rulebook/exploration-rest-and-story/resting
+          - listitem:
+            - link "Oaths":
+              - /url: /library/emberreach/rulebook/exploration-rest-and-story/oaths
+          - listitem:
+            - link "Social encounters":
+              - /url: /library/emberreach/rulebook/exploration-rest-and-story/social-encounters
+          - listitem:
+            - link "Travel":
+              - /url: /library/emberreach/rulebook/exploration-rest-and-story/travel
+          - listitem:
+            - link "Downtime":
+              - /url: /library/emberreach/rulebook/exploration-rest-and-story/downtime
+          - listitem:
+            - link "The hearth-town":
+              - /url: /library/emberreach/rulebook/exploration-rest-and-story/the-hearth-town
+      - listitem:
+        - link "Advancement":
+          - /url: /library/emberreach/rulebook/advancement
+      - listitem:
+        - link "Embers and Sparks":
+          - /url: /library/emberreach/rulebook/embers-and-sparks
+      - listitem:
+        - link "The Sparks":
+          - /url: /library/emberreach/rulebook/the-sparks
+  - article:
+    - paragraph: Chapter 8
+    - heading "Exploration, rest, and story" [level=1]
+    - region "Supply":
+      - heading "Supply" [level=2]
+      - paragraph:
+        - text: Food, water, torches, and small comforts are tracked as one
+        - strong: Supply die
+        - text: ", starting at"
+        - strong: d8
+        - text: . Roll it once for each day of travel (
+        - link "8.5 Travel":
+          - /url: /library/emberreach/rulebook/exploration-rest-and-story/travel
+          - text: §8.5
+        - text: ), or for each long rest outdoors when you aren't traveling. On a
+        - strong: 1–2
+        - text: ", the die steps down (d8 → d6 → d4 → out). Buy more in town: 10 silver per step."
+    - region "Resting":
+      - heading "Resting" [level=2]
+      - table:
+        - rowgroup:
+          - row "Rest Time Recovers":
+            - columnheader "Rest"
+            - columnheader "Time"
+            - columnheader "Recovers"
+        - rowgroup:
+          - row "Short rest About 1 hour, twice a day at most Half your max Grit, and half your max Ember (round up)":
+            - cell "Short rest":
+              - strong: Short rest
+            - cell "About 1 hour, twice a day at most"
+            - cell "Half your max Grit, and half your max Ember (round up)"
+          - row "Long rest One night, with Supply All Grit and Ember. Remove 1 Wound (2 if you're in a safe town)":
+            - cell "Long rest":
+              - strong: Long rest
+            - cell "One night, with Supply"
+            - cell "All Grit and Ember. Remove 1 Wound (2 if you're in a safe town)":
+              - text: All Grit and Ember. Remove
+              - strong: 1 Wound
+              - text: (2 if you're in a safe town)
+    - region "Oaths":
+      - heading "Oaths" [level=2]
+      - paragraph:
+        - text: Every hero has an
+        - strong: Oath
+        - text: ", something they have sworn to do:"
+        - emphasis: "\"I will find who burned my village.\""
+      - list:
+        - listitem:
+          - text: Once per session, when your Oath drives a choice,
+          - strong: Stoke 1 Heat
+          - text: (take a white chip).
+        - listitem:
+          - strong: Fulfilling
+          - text: "an Oath: gain a level-up talent immediately, then swear a new Oath."
+        - listitem:
+          - strong: Spending
+          - text: your Oath for a Last Stand (
+          - link "6.6 Grit, Wounds, and going Down":
+            - /url: /library/emberreach/rulebook/combat/grit-wounds-and-going-down
+            - text: §6.6
+          - text: ) ends it permanently. This is not breaking it.
+      - paragraph:
+        - text: The Emberreach is pure chaos, neither good nor evil. It does not care
+        - emphasis: what
+        - text: you swear, only that you mean it. An Oath measures conviction, not virtue.
+      - heading "Breaking an Oath" [level=4]
+      - paragraph:
+        - text: When a hero knowingly acts against their Oath, they
+        - strong: defy the Reach
+        - text: ":"
+      - list:
+        - listitem:
+          - text: Take an
+          - strong: Oathbreak
+          - text: ": a lasting Peril on every"
+          - strong: Spirit
+          - text: Test (death rolls included), recorded like a Wound but filling no Wound slot. Oathbreaks stack (d4 → d6 → d8) and do
+          - strong: not
+          - text: heal with rest.
+        - listitem:
+          - text: While any Oathbreak remains, your
+          - strong: Spark can't advance
+          - text: (
+          - link "10.2 Stages":
+            - /url: /library/emberreach/rulebook/embers-and-sparks/stages
+            - text: §10.2
+          - text: ), and
+          - emphasis: Iron Oath
+          - text: stops working.
+        - listitem:
+          - strong: "Lost to chaos:"
+          - text: breaking an Oath again while already at a d8 Oathbreak means the Reach swallows your mind. The hero becomes an NPC under the GM's control, and may return as a villain.
+        - listitem:
+          - emphasis: In the story,
+          - text: oathbreakers slowly lose their minds to chaos. The GM should describe it.
+      - heading "Reigniting an Oath" [level=4]
+      - paragraph:
+        - text: Coming back is possible, but very hard. The hero must
+        - strong: declare a new Oath or mend the broken one
+        - text: ", then perform a"
+        - strong: deed of note
+        - text: in its service, judged by the GM. When they do, all Oathbreaks clear. Swearing alone never clears them.
+      - heading "Dark Oaths" [level=4]
+      - paragraph:
+        - text: Villains swear
+        - strong: Dark Oaths
+        - text: (
+        - emphasis: "\"I will rule the seas, whoever drowns\""
+        - text: ). Because they keep their word, they burn as bright as any hero. Dark Oaths are for GM characters only, unless the table agrees to a villain-arc campaign. A GM may hide a villain's Dark Oath behind a friendly face.
+    - region "Social encounters":
+      - heading "Social encounters" [level=2]
+      - paragraph:
+        - text: NPCs have an
+        - strong: Attitude
+        - text: ": Hostile → Wary → Neutral → Friendly → Devoted. A successful Persuade, Deceive, or Intimidate Test (with a reasonable pitch) shifts the NPC one step. A strong success shifts two. Failure may shift it the wrong way."
+        - strong: No roll can make someone act against their core nature.
+        - text: Roleplay sets the Plunders and Perils. An NPC at Friendly or better can fight at your side as an ally (
+        - link "6.10 Allies":
+          - /url: /library/emberreach/rulebook/combat/allies
+          - text: §6.10
+        - text: ).
+    - region "Travel":
+      - heading "Travel" [level=2]
+      - paragraph:
+        - text: A journey is a chain of
+        - strong: legs
+        - text: ": island to island, landmark to landmark. There is no grid and no counting of hexes. The GM says how many legs a journey takes and how many days each one is."
+      - paragraph:
+        - text: For each leg, pick a
+        - strong: pace
+        - text: ", then"
+        - strong: one of you
+        - text: rolls a single
+        - strong: Travel Test
+        - text: (Survival + Wits). The rest of you may Help (
+        - link "2.3 Helping":
+          - /url: /library/emberreach/rulebook/the-core-roll-the-test/helping
+          - text: §2.3
+        - text: ).
+      - table:
+        - rowgroup:
+          - row "Pace Travel Test Supply rolls per day Also":
+            - columnheader "Pace"
+            - columnheader "Travel Test"
+            - columnheader "Supply rolls per day"
+            - columnheader "Also"
+        - rowgroup:
+          - row "Careful DC 12, with a Plunder 1 You arrive later. Notice Tests on the way get a Plunder":
+            - cell "Careful":
+              - strong: Careful
+            - cell "DC 12, with a Plunder"
+            - cell "1"
+            - cell "You arrive later. Notice Tests on the way get a Plunder"
+          - row "Steady DC 12 1 The default":
+            - cell "Steady":
+              - strong: Steady
+            - cell "DC 12"
+            - cell "1"
+            - cell "The default"
+          - row "Forced DC 16, with a Peril 2 You arrive sooner. Each hero ends the leg with a Peril on every Test until a long rest":
+            - cell "Forced":
+              - strong: Forced
+            - cell "DC 16, with a Peril"
+            - cell "2"
+            - cell "You arrive sooner. Each hero ends the leg with a Peril on every Test until a long rest"
+      - paragraph: "Then read the result:"
+      - table:
+        - rowgroup:
+          - row "Result What happens":
+            - columnheader "Result"
+            - columnheader "What happens"
+        - rowgroup:
+          - row "Strong success You arrive early. No Supply roll that day":
+            - cell "Strong success":
+              - strong: Strong success
+            - cell "You arrive early. No Supply roll that day"
+          - row "Success You arrive":
+            - cell "Success":
+              - strong: Success
+            - cell "You arrive"
+          - 'row "Success at a cost You arrive, but the GM picks one: an encounter, or one extra Supply roll"':
+            - cell "Success at a cost":
+              - strong: Success at a cost
+            - 'cell "You arrive, but the GM picks one: an encounter, or one extra Supply roll"'
+          - row "Failure You are lost. The leg takes an extra day":
+            - cell "Failure":
+              - strong: Failure
+            - cell "You are lost. The leg takes an extra day"
+          - row "Fumble You are lost, and something finds you":
+            - cell "Fumble":
+              - strong: Fumble
+            - cell "You are lost, and something finds you"
+      - paragraph:
+        - text: Roll your
+        - strong: Supply die
+        - text: (
+        - link "8.1 Supply":
+          - /url: /library/emberreach/rulebook/exploration-rest-and-story/supply
+          - text: §8.1
+        - text: ) once per day of travel, or twice at a Forced pace.
+    - region "Downtime":
+      - heading "Downtime" [level=2]
+      - paragraph:
+        - text: Between adventures, the GM says how much time passes. Each
+        - strong: week
+        - text: ", each hero takes"
+        - strong: one
+        - text: downtime activity.
+      - table:
+        - rowgroup:
+          - row "Activity Cost What you get":
+            - columnheader "Activity"
+            - columnheader "Cost"
+            - columnheader "What you get"
+        - rowgroup:
+          - row "Recover — Remove 1 Wound, on top of what rest removes":
+            - cell "Recover":
+              - strong: Recover
+            - cell "—"
+            - cell "Remove 1 Wound, on top of what rest removes"
+          - row "Restock 10 silver per step Step your Supply die back up, to d8":
+            - cell "Restock":
+              - strong: Restock
+            - cell "10 silver per step"
+            - cell "Step your Supply die back up, to d8"
+          - row "Craft or Study the GM sets it A Craft or Arcana Test. The GM says what it makes or teaches you":
+            - cell "Craft or Study":
+              - strong: Craft or Study
+            - cell "the GM sets it"
+            - cell "A Craft or Arcana Test. The GM says what it makes or teaches you"
+          - row "Carouse 10 silver One NPC's Attitude goes up a step (8.4 Social encounters)":
+            - cell "Carouse":
+              - strong: Carouse
+            - cell "10 silver"
+            - cell "One NPC's Attitude goes up a step (8.4 Social encounters)":
+              - text: One NPC's Attitude goes up a step (
+              - link "8.4 Social encounters":
+                - /url: /library/emberreach/rulebook/exploration-rest-and-story/social-encounters
+                - text: §8.4
+              - text: )
+          - row "Work — Earn 2d6 silver":
+            - cell "Work":
+              - strong: Work
+            - cell "—"
+            - cell "Earn 2d6 silver":
+              - text: Earn
+              - strong: 2d6 silver
+          - row "Pursue your Oath — Advance your Oath (8.3 Oaths). The GM says what it needs":
+            - cell "Pursue your Oath":
+              - strong: Pursue your Oath
+            - cell "—"
+            - cell "Advance your Oath (8.3 Oaths). The GM says what it needs":
+              - text: Advance your Oath (
+              - link "8.3 Oaths":
+                - /url: /library/emberreach/rulebook/exploration-rest-and-story/oaths
+                - text: §8.3
+              - text: ). The GM says what it needs
+    - region "The hearth-town":
+      - heading "The hearth-town" [level=2]
+      - paragraph:
+        - text: Your
+        - strong: hearth-town
+        - text: "is where you come back to. It grows when you pay for it: an"
+        - strong: Upgrade
+        - text: costs silver and takes a week of someone's downtime to arrange.
+      - table:
+        - rowgroup:
+          - row "Upgrade Silver What the town gains":
+            - columnheader "Upgrade"
+            - columnheader "Silver"
+            - columnheader "What the town gains"
+        - rowgroup:
+          - row "Smithy 100 Buy and repair weapons and armor here":
+            - cell "Smithy":
+              - strong: Smithy
+            - cell "100"
+            - cell "Buy and repair weapons and armor here"
+          - row "Stores 100 A Supply step costs 5 silver, not 10":
+            - cell "Stores":
+              - strong: Stores
+            - cell "100"
+            - cell "A Supply step costs 5 silver, not 10"
+          - row "Shrine 150 A long rest in town removes 3 Wounds, not 2":
+            - cell "Shrine":
+              - strong: Shrine
+            - cell "150"
+            - cell "A long rest in town removes 3 Wounds, not 2":
+              - text: A long rest in town removes
+              - strong: "3"
+              - text: Wounds, not 2
+          - row "Walls 200 The town survives an attack while you are away":
+            - cell "Walls":
+              - strong: Walls
+            - cell "200"
+            - cell "The town survives an attack while you are away"
+          - row "Wayhouse 250 Every journey from the town starts one leg along":
+            - cell "Wayhouse":
+              - strong: Wayhouse
+            - cell "250"
+            - cell "Every journey from the town starts one leg along"
+      - paragraph: "The GM keeps the town's list. An Upgrade is a goal for a campaign, not a shopping trip: Work earns about 7 silver a week, so a town is built out of what you bring home from adventures."
+    - navigation "Next and previous chapter":
+      - 'link "Previous chapter: Gear"':
+        - /url: /library/emberreach/rulebook/gear
+        - text: Gear
+      - 'link "Next chapter: Advancement"':
+        - /url: /library/emberreach/rulebook/advancement
+        - text: Advancement

@@ -14,6 +14,7 @@ import Link from './Link.tsx'
 import { navigate } from './nav.ts'
 import NewCharacter from './NewCharacter.tsx'
 import PremadeCharacters from './PremadeCharacters.tsx'
+import { RulesButton } from './RulesButton.tsx'
 import Shell, { LoadState } from './Shell.tsx'
 import { useLoad } from './useLoad.ts'
 
@@ -98,7 +99,7 @@ export default function CharacterPage({ auth, id }: { auth: Auth; id: string }) 
           <>
             <header>
               <p className="eyebrow">New character</p>
-              <h1>Make a character</h1>
+              <div className="title-line"><h1>Make a character</h1>{canMake && <RulesButton />}</div>
             </header>
             <section className="panel">
               {canMake
