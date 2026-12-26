@@ -124,6 +124,9 @@ export function screens(ids) {
     add('adventure-built-in', 'builtIn', s.builtIn, `/adventures/built-in/${s.builtIn}`, ['player'])
     add('adventure-shared', 'friendAdventure', s.adventure, `${shared}/adventures/${s.adventure}`, ['player'])
     add('saga', 'saga', s.saga, `/sagas/${s.saga}`, ['gm'])
+    // An adventure written for a Saga (VTTER-318): a new one, and one that is in it.
+    add('adventure-new-in-saga', 'adventure', s.saga, `/sagas/${s.saga}/adventures/new`, ['gm'])
+    add('adventure-in-saga', 'adventure', s.saga && s.adventure, `/sagas/${s.saga}/adventures/${s.adventure}`, ['gm'])
     add('saga-new-in-mythos', 'saga', s.mythos, `/mythos/${s.mythos}/sagas/new`, ['gm'])
     add('saga-shared', 'friendSaga', s.saga, `${shared}/sagas/${s.saga}`, ['player'])
     add('mythos', 'mythos', s.mythos, `/mythos/${s.mythos}`, ['gm'])

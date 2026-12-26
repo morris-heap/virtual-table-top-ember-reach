@@ -90,7 +90,7 @@ function SignedIn({ auth, name }: { auth: Auth; name: string }) {
     case 'characters': return <Characters auth={auth} />
     case 'character': return <CharacterPage auth={auth} id={route.id} />
     case 'adventures': return <Adventures auth={auth} />
-    case 'adventure': return <AdventureEditor auth={auth} id={route.id} />
+    case 'adventure': return <AdventureEditor auth={auth} id={route.id} sagaId={route.sagaId} />
     case 'saga': return <SagaEditor auth={auth} id={route.id} mythosId={route.mythosId} />
     case 'sagas': return <Sagas auth={auth} />
     case 'mythosList': return <Mythoi auth={auth} />

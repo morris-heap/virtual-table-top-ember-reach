@@ -40,6 +40,18 @@ export function draftOfSaga(s: SagaEditing): SagaDraft {
   }
 }
 
+/** The Saga with one of the author's own adventures added to the end (VTTER-318). One already in it stays where it is. */
+export function withOwnAdventure(s: SagaEditing, id: string): SagaDraft {
+  const draft = draftOfSaga(s)
+  return hasOwnAdventure(s, id) ? draft : { ...draft, adventures: [...draft.adventures, { source: 'own', id }] }
+}
+
+export const hasOwnAdventure = (s: Pick<SagaEditing, 'adventures'>, id: string): boolean => s.adventures.some(e => e.source === 'own' && e.id === id)
+
+/** A full Saga takes no more adventures. */
+export const isFull = (s: Pick<SagaEditing, 'adventures'>): boolean => s.adventures.length >= SAGA_LIMITS.maxAdventures
+export const FULL_SAGA = `A Saga can hold at most ${SAGA_LIMITS.maxAdventures} adventures.`
+
 /** The Mythoi a Saga can be set in: the author's own, in the Saga's GameSet, by title. */
 export function worldChoices(s: Pick<SagaEditing, 'gameSet'>, mythoi: MythosSummary[]): MythosSummary[] {
   return mythoi.filter(m => m.gameSet === s.gameSet).sort((a, b) => a.title.localeCompare(b.title))
@@ -124,6 +136,6 @@ export function sagaProblems(s: SagaEditing): string[] {
   if (!s.title.trim()) out.push('Give the Saga a title.')
   if (s.title.length > SAGA_LIMITS.titleMax) out.push(`The title can be at most ${SAGA_LIMITS.titleMax} characters.`)
   if (s.summary.length > SAGA_LIMITS.summaryMax) out.push(`The summary can be at most ${SAGA_LIMITS.summaryMax} characters.`)
-  if (s.adventures.length > SAGA_LIMITS.maxAdventures) out.push(`A Saga can hold at most ${SAGA_LIMITS.maxAdventures} adventures.`)
+  if (s.adventures.length > SAGA_LIMITS.maxAdventures) out.push(FULL_SAGA)
   return out
 }

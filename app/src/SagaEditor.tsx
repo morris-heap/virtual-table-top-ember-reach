@@ -1,19 +1,21 @@
 // Writing a Saga (VTTER-236): a title, a summary and an ordered list of adventures that tells one long story. Each
 // adventure shows its recommended level, so a GM can see which one fits the party next. Warnings never block saving.
-import { useState, type FormEvent } from 'react'
+import { useState, type FormEvent, type ReactNode } from 'react'
 import { adventuresApi, builtInsApi, mythosApi, profileApi, sagasApi } from './api/client.ts'
 import type { Visibility } from './api/types.ts'
 import type { Auth } from './auth/useAuth.ts'
 import { levelRange, visibilityLabel } from './engine/adventure.ts'
 import {
-  addableAdventures, draftOfSaga, editingOf, emptySaga, entryKey, isAnyLevel, isMissing, levelDrops, moveEntry, removeAt,
+  addableAdventures, draftOfSaga, editingOf, emptySaga, entryKey, FULL_SAGA, isAnyLevel, isFull, isMissing, levelDrops, moveEntry, removeAt,
   SAGA_LIMITS, SAGA_VISIBILITIES, sagaProblems, sortByLevel, unsharedWithFriends, worldChoices, worldMissing,
   type ResolvedEntry, type SagaEditing,
 } from './engine/saga.ts'
+import { hasAdventures } from './engine/gameChoice.ts'
 import { useGame } from './gameContext.ts'
 import GameSetTag from './GameSetTag.tsx'
 import Link from './Link.tsx'
 import { navigate } from './nav.ts'
+import { pathFor } from './router.ts'
 import Shell, { LoadState } from './Shell.tsx'
 import { useLoad } from './useLoad.ts'
 
@@ -22,44 +24,46 @@ type Status = { status: 'idle' } | { status: 'saving' } | { status: 'saved' } | 
 const sagaVisibilityHelp = (v: Visibility) =>
   v === 'friends' ? 'You and your friends can read this Saga. Friends see it read-only, and only the adventures you share with them.' : 'Only you can see this Saga.'
 
-/** The list to add from: built-ins and your own adventures in the Saga's GameSet, not already in it. */
-function AddAdventure({ saga, onAdd }: { saga: SagaEditing; onAdd: (entry: ResolvedEntry) => void }) {
+/** The list to add from: built-ins and your own adventures in the Saga's GameSet, not already in it. `children` go beside it. */
+function AddAdventure({ saga, onAdd, children }: { saga: SagaEditing; onAdd: (entry: ResolvedEntry) => void; children: ReactNode }) {
   const own = useLoad(adventuresApi.list)
   const builtIns = useLoad(builtInsApi.list)
   const [pick, setPick] = useState('')
-  if (own.state.status !== 'ready' || builtIns.state.status !== 'ready') {
-    return own.state.status === 'error' ? <LoadState state={own.state} reload={own.reload} what="your adventures" />
-      : builtIns.state.status === 'error' ? <LoadState state={builtIns.state} reload={builtIns.reload} what="the built-in adventures" />
-      : <p className="muted">Loading adventures…</p>
-  }
-  const options = addableAdventures(saga, own.state.data, builtIns.state.data)
-  const full = saga.adventures.length >= SAGA_LIMITS.maxAdventures
+  const failed = own.state.status === 'error' || builtIns.state.status === 'error'
+  const loading = own.state.status !== 'ready' || builtIns.state.status !== 'ready'
+  const options = own.state.status === 'ready' && builtIns.state.status === 'ready' ? addableAdventures(saga, own.state.data, builtIns.state.data) : []
+  const full = isFull(saga)
+  // The picker keeps its place while its list loads or fails, so what is beside it can be used all along.
   return (
-    <div className="grid">
-      <label className="field">
-        <span>Add an adventure</span>
-        <select value={pick} onChange={e => setPick(e.target.value)} disabled={full || options.length === 0}>
-          <option value="">{options.length === 0 ? 'No more adventures to add' : 'Choose…'}</option>
-          {options.map(o => (
-            <option key={entryKey(o)} value={entryKey(o)}>
-              {o.title} · {isAnyLevel(o, saga.gameSet) ? 'Any level' : levelRange(o)}{o.source === 'builtin' ? ' · built-in' : ''}
-            </option>
-          ))}
-        </select>
-        {full && <small className="muted">A Saga can hold at most {SAGA_LIMITS.maxAdventures} adventures.</small>}
-      </label>
-      <div className="field">
-        <span aria-hidden="true">&nbsp;</span>
-        <button
-          type="button" className="account-btn" disabled={!pick || full}
-          onClick={() => {
-            const found = options.find(o => entryKey(o) === pick)
-            if (found) onAdd(found)
-            setPick('')
-          }}
-        >Add</button>
+    <>
+      {own.state.status === 'error' ? <LoadState state={own.state} reload={own.reload} what="your adventures" />
+        : builtIns.state.status === 'error' && <LoadState state={builtIns.state} reload={builtIns.reload} what="the built-in adventures" />}
+      <div className="form-actions saga-add">
+        <label className="field">
+          <span>Add an adventure</span>
+          <select value={pick} onChange={e => setPick(e.target.value)} disabled={full || options.length === 0}>
+            <option value="">{failed ? 'Not loaded' : loading ? 'Loading adventures…' : options.length === 0 ? 'No more adventures to add' : 'Choose…'}</option>
+            {options.map(o => (
+              <option key={entryKey(o)} value={entryKey(o)}>
+                {o.title} · {isAnyLevel(o, saga.gameSet) ? 'Any level' : levelRange(o)}{o.source === 'builtin' ? ' · built-in' : ''}
+              </option>
+            ))}
+          </select>
+          {full && <small className="muted">{FULL_SAGA}</small>}
+        </label>
+        <div className="form-actions">
+          <button
+            type="button" className="account-btn" disabled={!pick || full}
+            onClick={() => {
+              const found = options.find(o => entryKey(o) === pick)
+              if (found) onAdd(found)
+              setPick('')
+            }}
+          >Add</button>
+          {children}
+        </div>
       </div>
-    </div>
+    </>
   )
 }
 
@@ -95,6 +99,7 @@ function WorldPicker({ saga, onPick }: { saga: SagaEditing; onPick: (mythosId: s
 
 export function SagaForm({ initial, savedId, canShare, back = '/sagas' }: { initial: SagaEditing; savedId: string | null; canShare: boolean; back?: string }) {
   const [saga, setSaga] = useState(initial)
+  const [stored, setStored] = useState(savedId ? initial : null) // as last saved, to know if anything changed since
   const [status, setStatus] = useState<Status>({ status: 'idle' })
   const [showProblems, setShowProblems] = useState(false)
   const issues = sagaProblems(saga)
@@ -106,16 +111,35 @@ export function SagaForm({ initial, savedId, canShare, back = '/sagas' }: { init
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
     if (issues.length) return setShowProblems(true)
+    await store()
+  }
+
+  /** Saves the Saga and gives its id, or null when it couldn't, which the form then says. A new one gets its own address. */
+  async function store(): Promise<string | null> {
     setStatus({ status: 'saving' })
     const id = savedId ?? crypto.randomUUID()
     try {
       const saved = await sagasApi.save(id, draftOfSaga({ ...saga, title: saga.title.trim(), summary: saga.summary.trim() }))
-      if (savedId === null) return navigate(`/sagas/${id}`, { replace: true })
-      setSaga(editingOf(saved))
+      if (savedId === null) {
+        navigate(`/sagas/${id}`, { replace: true })
+        return id
+      }
+      const next = editingOf(saved)
+      setSaga(next)
+      setStored(next)
       setStatus({ status: 'saved' })
+      return id
     } catch (err) {
       setStatus({ status: 'error', message: (err as Error).message })
+      return null
     }
+  }
+
+  /** Write a new adventure for this Saga (VTTER-318). What changed here is saved first, so nothing is lost by leaving. */
+  async function onWrite() {
+    if (issues.length) return setShowProblems(true)
+    const id = savedId !== null && saga === stored ? savedId : await store()
+    if (id) navigate(pathFor({ name: 'adventure', id: 'new', sagaId: id }))
   }
 
   async function onDelete() {
@@ -199,7 +223,11 @@ export function SagaForm({ initial, savedId, canShare, back = '/sagas' }: { init
             )
           })}
         </ol>
-        <AddAdventure saga={saga} onAdd={entry => set({ adventures: [...saga.adventures, entry] })} />
+        <AddAdventure saga={saga} onAdd={entry => set({ adventures: [...saga.adventures, entry] })}>
+          {hasAdventures(saga.gameSet) && !isFull(saga) && (
+            <button type="button" className="account-btn" disabled={busy} onClick={() => void onWrite()}>New adventure</button>
+          )}
+        </AddAdventure>
         {unshared.length > 0 && (
           <div className="notice warn" role="note">
             <b>Friends can't open {unshared.length === 1 ? 'this adventure' : 'these adventures'}:</b>
