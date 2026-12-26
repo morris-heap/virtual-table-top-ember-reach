@@ -10,6 +10,7 @@ import {
   MYTHOS_LIMITS, MYTHOS_VISIBILITIES, mythosProblems, removeEntry, updateEntry,
 } from './engine/mythos.ts'
 import { useGame } from './gameContext.ts'
+import ExportStory from './ExportStory.tsx'
 import GameSetTag from './GameSetTag.tsx'
 import Link from './Link.tsx'
 import { navigate } from './nav.ts'
@@ -185,6 +186,7 @@ export function MythosForm({ initial, savedId, canShare }: { initial: MythosDraf
       <div className="form-actions">
         <button type="submit" className="account-btn primary" disabled={busy}>{busy ? 'Saving…' : 'Save Mythos'}</button>
         <Link to={savedId ? { name: 'mythos', id: savedId } : { name: 'mythosList' }} className="account-btn">Back</Link>
+        {savedId && <ExportStory kind="mythos" id={savedId} />}
         {savedId && <button type="button" className="account-btn danger" disabled={busy} onClick={() => void onDelete()}>Delete</button>}
         <span role="status" className="muted">{status.status === 'saved' && 'Saved'}</span>
       </div>

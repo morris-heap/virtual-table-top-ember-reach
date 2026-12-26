@@ -101,6 +101,8 @@ in `app/`, then `npx wrangler deploy`); `.github/workflows/app.yml` checks pull 
   A built-in adventure's are files in `public/portraits/<adventure id>/`, named by an entry's `portrait` in `data/adventures/`.
 - **Scene images** (VTTER-223): `AdventureImages.tsx` uploads them in the editor, `SceneFields.tsx` puts one or a slide deck on a scene, and
   `StageImage.tsx` shows the one that is up. A built-in adventure's are files in `public/scenes/<adventure id>/`, named by its `images`.
+- **Exporting a story** (VTTER-324, [decision](../docs/decisions/2026-12-26-export-a-story.md)): `ExportStory.tsx` is the button and its box, `storyExport.ts` reads the
+  author's own things and `engine/storyPackage.ts` makes the files. Something new in a Mythos, Saga, adventure or map must be added there, or a backup loses it.
 - **The game being looked at** (VTTER-343, [decision](../docs/decisions/2026-12-24-switch-games.md)): `useGame()` (`gameContext.ts`) gives the one picked and `shows(gameSet)`.
   Every list of things that have a GameSet filters by `shows`, and a new thing is made in `current`. `GameProvider.tsx` keeps the pick on the account; `engine/gameChoice.ts` has
   the rules, `GameSwitcher.tsx` the menu, which shows only with two or more GameSets `offered`. On a list of the picked game's things give `GameSetTag` `listed`: it then names only another game.

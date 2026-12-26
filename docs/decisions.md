@@ -87,6 +87,7 @@ Emberreach rules above apply to Emberreach only.
 
 | Date | Decision (ticket), linked to its entry | Locked rule in one line |
 |---|---|---|
+| 12-26 | [Exporting a story (VTTER-324)](decisions/2026-12-26-export-a-story.md) | Only its author exports a Mythos, Saga or adventure, from its editor. The app lists what goes in and warns of GM secrets first; nothing is left out unsaid. |
 | 12-26 | [The package file (VTTER-323)](decisions/2026-12-26-package-file.md) | A GameSet or a story travels as one ZIP, written, read and checked by one module. Nothing of an account goes in, and nothing in one ever runs. |
 | 12-26 | [The rulebook over the table and the sheet (VTTER-316)](decisions/2026-12-26-rules-over-the-page.md) | A Rules button opens the page's own GameSet's rulebook over it, and nothing under it reloads. A sheet's help links name a section of that rulebook, never a web address. |
 | 12-25 | [Everyone at the table, as portraits (VTTER-348)](decisions/2026-12-25-portraits-at-the-table.md) | The GM first, dimmed while away, then each character whose player is here. Every GM has one emblem. The row covers nothing, and each device can hide it. |

@@ -585,5 +585,6 @@
   - button "Save adventure"
   - link "Back":
     - /url: /
+  - button "Export"
   - button "Delete"
   - status

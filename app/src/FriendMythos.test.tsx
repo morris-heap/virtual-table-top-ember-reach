@@ -28,6 +28,8 @@ describe('FriendMythos', () => {
   it('shows the entries grouped by type, read-only, with no GM notes', async () => {
     render(<FriendMythos auth={{} as never} playerId="EMBER-AAAAB" id={ID} />)
     expect(await screen.findByRole('heading', { name: 'The Shattered Isles' })).toBeInTheDocument()
+    // Only its author can export it (VTTER-324).
+    expect(screen.queryByRole('button', { name: 'Export' })).not.toBeInTheDocument()
     expect(screen.getAllByRole('heading', { level: 3 }).map(h => h.textContent)).toEqual(['Region', 'Faction'])
     expect(screen.getByText('Rulers of the shallows')).toBeInTheDocument()
     expect(screen.queryByRole('textbox')).toBeNull()

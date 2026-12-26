@@ -12,6 +12,7 @@ import {
 } from './engine/saga.ts'
 import { hasAdventures } from './engine/gameChoice.ts'
 import { useGame } from './gameContext.ts'
+import ExportStory from './ExportStory.tsx'
 import GameSetTag from './GameSetTag.tsx'
 import Link from './Link.tsx'
 import { navigate } from './nav.ts'
@@ -248,6 +249,7 @@ export function SagaForm({ initial, savedId, canShare, back = '/sagas' }: { init
       <div className="form-actions">
         <button type="submit" className="account-btn primary" disabled={busy}>{busy ? 'Saving…' : 'Save Saga'}</button>
         <Link to={back} className="account-btn">Back</Link>
+        {savedId && <ExportStory kind="saga" id={savedId} />}
         {savedId && <button type="button" className="account-btn danger" disabled={busy} onClick={() => void onDelete()}>Delete</button>}
         <span role="status" className="muted">{status.status === 'saved' && 'Saved'}</span>
       </div>

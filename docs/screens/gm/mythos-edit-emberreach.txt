@@ -97,5 +97,6 @@
   - button "Save Mythos"
   - link "Back":
     - /url: /mythos/00000000-0000-4000-8000-000000000006
+  - button "Export"
   - button "Delete"
   - status

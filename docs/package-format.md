@@ -56,13 +56,30 @@ A reference to a file in the package is an object with one key: `{ "$file": "con
 | A foe's or NPC's `portrait` (optional) | `$file` |
 | A scene's `enemies` and `npcs` | The `id` of one of the adventure's own |
 
-Everything else in a Mythos, Saga, adventure or map is as the app saves it, and each names its `gameSet`.
+Everything else in a Mythos, Saga, adventure or map is as the app saves it, and each names its `gameSet`. Who can read it
+(`visibility`) isn't in it: that is the account's, and what an import saves starts private.
 
 A **GameSet version** is never rewritten, because a published version never changes. It names a picture by its path in the app's
 public folder (`gamesets/<id>/logo.svg`), and the package has that picture at the same path under `media/`.
 
 **Nothing of an account goes in:** no owner, player ID, stored id, storage key or signed link. An exporter gives images and files
 names of its own. The check refuses the ones it can tell by their shape, so it backs up the exporter and doesn't replace its care.
+
+## Exporting a story
+
+The Export button on the Mythos, Saga and adventure editors (VTTER-324) makes a story package in the browser, from the author's own
+routes. [storyExport.ts](../app/src/storyExport.ts) reads the story and [storyPackage.ts](../app/src/engine/storyPackage.ts) builds its
+files. Each file and image gets a number (`adventure-1.json`, `image-2`), never its stored id.
+
+| Export from | Holds |
+|---|---|
+| A Mythos | It, the author's Sagas set in it, and their adventures |
+| A Saga | It, its Mythos if it has one, and its adventures |
+| An adventure | It alone |
+
+An adventure brings its images, its portraits and the maps its scenes show, and each thing goes in once. A map names its Mythos only when
+that Mythos is in the package. Something deleted since it was named is left out, and so is an image that can't be fetched if the author
+downloads without it. The app names each one first.
 
 ## The check
 
