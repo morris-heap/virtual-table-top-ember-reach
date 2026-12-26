@@ -12,8 +12,8 @@ export type Route =
   | { name: 'character'; id: string }
   /** Built-in adventures and the ones you wrote. */
   | { name: 'adventures' }
-  /** A user-written adventure, or `new` for the blank editor. */
-  | { name: 'adventure'; id: string }
+  /** A user-written adventure, or `new` for the blank editor, written for one of your Sagas with `sagaId` (VTTER-318). */
+  | { name: 'adventure'; id: string; sagaId?: string }
   /** A Saga you wrote, or `new` for a blank one (VTTER-236), started in one of your Mythoi with `mythosId` (VTTER-341). */
   | { name: 'saga'; id: string; mythosId?: string }
   /** All your Sagas, by Mythos (VTTER-319). */
@@ -106,6 +106,9 @@ export function parseRoute(pathname: string): Route {
   if (first === 'mythos' && parts.length === 2 && (second === 'new' || UUID.test(second))) return { name: 'mythos', id: second.toLowerCase() }
   if (parts.length === 1 && first === 'sagas') return { name: 'sagas' }
   if (first === 'sagas' && parts.length === 2 && (second === 'new' || UUID.test(second))) return { name: 'saga', id: second.toLowerCase() }
+  if (first === 'sagas' && parts.length === 4 && UUID.test(second) && third === 'adventures' && (parts[3] === 'new' || UUID.test(parts[3]))) {
+    return { name: 'adventure', id: parts[3].toLowerCase(), sagaId: second.toLowerCase() }
+  }
   if (first === 'adventures') {
     if (parts.length === 1) return { name: 'adventures' }
     if (parts.length === 2 && (second === 'new' || UUID.test(second))) return { name: 'adventure', id: second.toLowerCase() }
@@ -122,7 +125,7 @@ export function pathFor(route: Exclude<Route, { name: 'notFound' }>): string {
     case 'characters': return '/characters'
     case 'character': return `/characters/${route.id}`
     case 'adventures': return '/adventures'
-    case 'adventure': return `/adventures/${route.id}`
+    case 'adventure': return route.sagaId ? `/sagas/${route.sagaId}/adventures/${route.id}` : `/adventures/${route.id}`
     case 'saga': return route.id === 'new' && route.mythosId ? `/mythos/${route.mythosId}/sagas/new` : `/sagas/${route.id}`
     case 'sagas': return '/sagas'
     case 'mythosList': return '/mythos'

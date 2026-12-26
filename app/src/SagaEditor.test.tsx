@@ -3,6 +3,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import character from '../../data/character.json'
+import sagaData from '../../data/saga.json'
 import type { SagaEntry } from './api/types.ts'
 
 const save = vi.fn()
@@ -22,8 +23,9 @@ vi.mock('./nav.ts', () => ({ navigate: vi.fn(), useRoute: () => ({ name: 'saga',
 
 const { default: SagaEditor, SagaForm } = await import('./SagaEditor.tsx')
 const { emptySaga } = await import('./engine/saga.ts')
+const { navigate } = await import('./nav.ts')
 
-afterEach(() => { cleanup(); save.mockReset() })
+afterEach(() => { cleanup(); save.mockReset(); vi.mocked(navigate).mockClear() })
 
 const own = (id: string, title: string, levelMin: number, levelMax: number, visibility: 'private' | 'friends' = 'private'): SagaEntry =>
   ({ source: 'own', id, title, summary: '', levelMin, levelMax, visibility })
@@ -117,6 +119,64 @@ describe('SagaForm', () => {
     await waitFor(() => expect(save).toHaveBeenCalled())
     expect(save.mock.calls[0][1].mythosId).toBe(gone)
     expect(screen.queryByRole('alert')).toBeNull()
+  })
+})
+
+describe('writing a new adventure from a Saga (VTTER-318)', () => {
+  const ID = '11111111-1111-4111-8111-111111111111'
+  const write = async () => fireEvent.click(await screen.findByRole('button', { name: 'New adventure' }))
+  const wentTo = () => vi.mocked(navigate).mock.calls.map(c => c[0])
+
+  it('opens the editor for this Saga, without saving a Saga that has not changed', async () => {
+    render(<SagaForm initial={initial} savedId={ID} canShare />)
+    await write()
+    expect(wentTo()).toEqual([`/sagas/${ID}/adventures/new`])
+    expect(save).not.toHaveBeenCalled()
+  })
+
+  it('saves unsaved changes before leaving', async () => {
+    save.mockResolvedValue({ ...initial, id: ID })
+    render(<SagaForm initial={initial} savedId={ID} canShare />)
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'The Longer Dark' } })
+    await write()
+    await waitFor(() => expect(wentTo()).toEqual([`/sagas/${ID}/adventures/new`]))
+    expect(save.mock.calls[0]).toMatchObject([ID, { title: 'The Longer Dark' }])
+  })
+
+  it('stays and says why when the changes cannot be saved', async () => {
+    save.mockRejectedValue(new Error('The server is resting.'))
+    render(<SagaForm initial={initial} savedId={ID} canShare />)
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'The Longer Dark' } })
+    await write()
+    expect(await screen.findByRole('alert')).toHaveTextContent('The server is resting.')
+    expect(navigate).not.toHaveBeenCalled()
+    expect(screen.getByLabelText('Title')).toHaveValue('The Longer Dark')
+  })
+
+  it('says what a new Saga is missing, then saves it at its own address first', async () => {
+    save.mockResolvedValue({})
+    render(<SagaForm initial={emptySaga()} savedId={null} canShare />)
+    await write()
+    expect(screen.getByRole('alert')).toHaveTextContent('Give the Saga a title.')
+    expect(save).not.toHaveBeenCalled()
+
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'T' } })
+    await write()
+    await waitFor(() => expect(navigate).toHaveBeenCalledTimes(2))
+    const id = save.mock.calls[0][0]
+    expect(vi.mocked(navigate).mock.calls).toEqual([[`/sagas/${id}`, { replace: true }], [`/sagas/${id}/adventures/new`]])
+  })
+
+  it('is not offered by a full Saga, or in a game with no adventures', async () => {
+    const full = Array.from({ length: sagaData.limits.maxAdventures }, (_, i) => own(`a${i}`, `A ${i}`, 1, 2))
+    render(<SagaForm initial={{ ...initial, adventures: full }} savedId={ID} canShare />)
+    await screen.findByRole('combobox', { name: /^Add an adventure/ })
+    expect(screen.getByRole('combobox', { name: /at most/ })).toBeDisabled()
+    expect(screen.queryByRole('button', { name: 'New adventure' })).toBeNull()
+    cleanup()
+    render(<SagaForm initial={{ ...emptySaga('fissionbreak'), title: 'T' }} savedId={ID} canShare />)
+    await screen.findByRole('combobox', { name: /^Add an adventure/ })
+    expect(screen.queryByRole('button', { name: 'New adventure' })).toBeNull()
   })
 })
 
