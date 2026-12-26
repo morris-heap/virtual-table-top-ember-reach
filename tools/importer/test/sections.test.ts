@@ -165,7 +165,7 @@ describe('the pictures a version names: the logo of an empty stage (VTTER-260) a
 
 describe('patches', () => {
   it('need a note for a section that changed, but not for layout, wording or upkeep', () => {
-    const next = change(full, (d) => { d.notes = [{ text: 'x' }]; d.about.label = 'New'; d.screen.help.rules = 'x'; d.migrations.rulesVersion = '9'; d.roller.tray = 'New' })
+    const next = change(full, (d) => { d.notes = [{ text: 'x' }]; d.about.label = 'New'; d.screen.help.topics.name.title = 'x'; d.migrations.rulesVersion = '9'; d.roller.tray = 'New' })
     expect(comparePatches(full, next)).toEqual(['changes "section.roller", but no note is about it'])
     next.notes = [{ about: ['section.roller'], text: 'x' }]
     expect(comparePatches(full, next)).toEqual([])

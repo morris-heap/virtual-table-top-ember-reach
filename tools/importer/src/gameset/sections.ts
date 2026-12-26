@@ -102,7 +102,7 @@ const SHEET = shape({
   'summary?': list(text), 'create?': list(any), 'guide?': byName(any), 'actions?': byName(any),
 })
 const SCREEN = shape({
-  view: shape({ identity: any, columns: any }), edit: shape({ identity: any, columns: any }), help: shape({ rules: text, 'for?': any, topics: byName(any) }),
+  view: shape({ identity: any, columns: any }), edit: shape({ identity: any, columns: any }), help: shape({ 'for?': any, topics: byName(any) }),
   'values?': byName(any), 'columns?': byName(any), 'marks?': any, 'items?': byName(any), 'play?': list(any, 1),
 })
 const ROLLER = shape({ check: byName(any), 'bets?': shape({ wins: any, rides: any, colours: any }), 'table?': byName(any), tray: text })
@@ -426,10 +426,32 @@ export function checkSections(def: GameSetDefinition): string[] {
   return problems
 }
 
+/** Every address the sheet's help can link to (VTTER-316), by its topic: one written out, or a column that holds one for each row of a pick. */
+function ruleAnchors(screen: Obj): { topic: string; anchor: string }[] {
+  const at = (v: unknown, ...path: string[]): unknown => path.reduce<unknown>((o, key) => (isObject(o) && Object.hasOwn(o, key) ? o[key] : undefined), v)
+  return Object.entries((at(screen, 'help', 'topics') ?? {}) as Obj).flatMap(([topic, t]) => {
+    const anchor = at(t, 'rule', 'anchor')
+    if (anchor === undefined) return []
+    return [anchor].flat().map((line) => String(isObject(line) ? line.text : line)).flatMap((line) => {
+      const [, pick, column] = /^\{(\w+)\.(\w+)\}$/.exec(line) ?? []
+      const rows = pick && column ? at(screen, 'columns', pick, column) : undefined
+      return (isObject(rows) ? Object.values(rows).map(String) : [line]).map((a) => ({ topic, anchor: a }))
+    })
+  })
+}
+
 /**
  * What is wrong with a version's books against the files they name (VTTER-315), which aren't in the version: a file or
- * heading that isn't there, or a writer's note that a reader would see. `read` gives a file of the repo, or null.
+ * heading that isn't there, a writer's note that a reader would see, or a link in the sheet's help to a section the
+ * rulebook doesn't have. `read` gives a file of the repo, or null.
  */
 export function bookProblems(def: GameSetDefinition, read: (path: string) => string | null): string[] {
-  return buildBooks(booksOf({ rulebook: def.rulebook, books: def.books }), read).flatMap(({ id, problems }) => problems.map((problem) => `${id}: ${problem}`))
+  const built = buildBooks(booksOf({ rulebook: def.rulebook, books: def.books }), read)
+  const rulebook = built.find((b) => b.id === RULEBOOK)?.book
+  const addresses = new Set(rulebook?.chapters.flatMap((c) => [c.id, ...c.sections.map((s) => `${c.id}/${s.id}`)]))
+  const lost = ruleAnchors(isObject(def.screen) ? def.screen : {}).filter(({ anchor }) => !addresses.has(anchor))
+  return [
+    ...built.flatMap(({ id, problems }) => problems.map((problem) => `${id}: ${problem}`)),
+    ...lost.map(({ topic, anchor }) => `screen: help.topics.${topic}.rule: ${rulebook ? `the rulebook has no "${anchor}"` : 'there is no rulebook to link to'}`),
+  ]
 }

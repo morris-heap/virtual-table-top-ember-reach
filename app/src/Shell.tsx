@@ -8,6 +8,7 @@ import { gameSets } from './engine/gameSets.ts'
 import { useGame } from './gameContext.ts'
 import GameSwitcher from './GameSwitcher.tsx'
 import Link from './Link.tsx'
+import RulesProvider from './RulesDialog.tsx'
 import { useRoute } from './nav.ts'
 import type { Route } from './router.ts'
 import { useUnread } from './useUnread.ts'
@@ -65,23 +66,25 @@ function TopNav({ gameSet, picked }: { gameSet: string; picked: string }) {
  * `wide` for a two-column screen, `full` for the map editor, which needs the whole window. `bar` is for a Game's table
  * (VTTER-259): the page fills the window without scrolling, and this goes in the one-line top bar.
  * `gameSet` is the one the page belongs to: it has that game's colours, and its Library opens on that game's books. Leave
- * it out for a page of the game being looked at (VTTER-343).
+ * it out for a page of the game being looked at (VTTER-343). A Rules button or link on the page opens that game's rulebook (VTTER-316).
  */
 export default function Shell({ auth, wide = false, full = false, bar, gameSet, children }: { auth: Auth; wide?: boolean; full?: boolean; bar?: ReactNode; gameSet?: string; children: ReactNode }) {
   const { current } = useGame()
   const own = gameSet ?? current
   const look = lookCss(aboutOf(own).look)
   return (
-    <main className={bar ? 'table' : full ? 'full' : wide ? 'wide' : undefined}>
-      {look && <style>{look}</style>}
-      <div className="topbar">
-        <GameSwitcher home={!!bar || auth.state.status !== 'signedIn'} />
-        {auth.state.status === 'signedIn' && <TopNav gameSet={own} picked={current} />}
-        {bar}
-        <AccountBar auth={auth} />
-      </div>
-      {children}
-    </main>
+    <RulesProvider gameSet={own}>
+      <main className={bar ? 'table' : full ? 'full' : wide ? 'wide' : undefined}>
+        {look && <style>{look}</style>}
+        <div className="topbar">
+          <GameSwitcher home={!!bar || auth.state.status !== 'signedIn'} />
+          {auth.state.status === 'signedIn' && <TopNav gameSet={own} picked={current} />}
+          {bar}
+          <AccountBar auth={auth} />
+        </div>
+        {children}
+      </main>
+    </RulesProvider>
   )
 }
 

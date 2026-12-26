@@ -14,15 +14,15 @@
   "columns": {
     "calling": {
       "rulesAnchor": {
-        "Anchor": "41-anchor-the-shield-bearer",
-        "Reachblade": "42-reachblade-the-duelist",
-        "Rifter": "43-rifter-the-arcanist",
-        "Flamekeeper": "44-flamekeeper-the-healer-priest",
-        "Driftchaser": "45-driftchaser-the-hunter-navigator",
-        "Silvertongue": "46-silvertongue-the-rogue-bard",
-        "Kilnheart": "47-kilnheart-the-mineral-alchemist",
-        "Riptide": "48-riptide-the-brawler",
-        "Longshot": "49-longshot-the-marksman"
+        "Anchor": "callings/anchor-the-shield-bearer",
+        "Reachblade": "callings/reachblade-the-duelist",
+        "Rifter": "callings/rifter-the-arcanist",
+        "Flamekeeper": "callings/flamekeeper-the-healer-priest",
+        "Driftchaser": "callings/driftchaser-the-hunter-navigator",
+        "Silvertongue": "callings/silvertongue-the-rogue-bard",
+        "Kilnheart": "callings/kilnheart-the-mineral-alchemist",
+        "Riptide": "callings/riptide-the-brawler",
+        "Longshot": "callings/longshot-the-marksman"
       }
     }
   },
@@ -346,20 +346,19 @@
     ]
   },
 
-  "$helpComment": "The circled \"?\" help, tailored to the character. Every GameSet needs the topics `name` and `level`. `for` adds the \"For your ...\" line. A paragraph none of whose texts applies is left out. `math` is a line of sums. `rule` links the rules section: the rules docs are the help docs.",
+  "$helpComment": "The circled \"?\" help, tailored to the character. Every GameSet needs the topics `name` and `level`. `for` adds the \"For your ...\" line. A paragraph none of whose texts applies is left out. `math` is a line of sums. `rule` links a section of the rulebook (`rulebook.json`), by its address there: `<chapter>` or `<chapter>/<section>`, or a column that holds one for each row of a pick. `npm run gameset -- check` refuses one that isn't there. The rules are the help.",
   "help": {
-    "rules": "https://github.com/morris-heap/virtual-table-top-ember-reach/blob/main/rules/core-rules.md",
     "for": ["For your {ancestry} {calling}", "For your {ancestry}", "For your {calling}"],
     "topics": {
-      "name": { "title": "Name", "paragraphs": ["What the table calls your character."], "rule": { "label": "Core rules §3 Making a character", "anchor": "3-making-a-hero" } },
-      "player": { "title": "Player", "paragraphs": ["Your name, so the table knows whose character this is."], "rule": { "label": "Core rules §3 Making a character", "anchor": "3-making-a-hero" } },
+      "name": { "title": "Name", "paragraphs": ["What the table calls your character."], "rule": { "label": "Core rules §3 Making a character", "anchor": "making-a-hero" } },
+      "player": { "title": "Player", "paragraphs": ["Your name, so the table knows whose character this is."], "rule": { "label": "Core rules §3 Making a character", "anchor": "making-a-hero" } },
       "level": {
         "title": "Level",
         "paragraphs": [
           "Characters run from level {levels.min} to {levels.max}. New characters start at level {levels.min}.",
           "Each level adds Grit, 1 talent and, for casters, 1 spell."
         ],
-        "rule": { "label": "Core rules §9 Advancement", "anchor": "9-advancement" }
+        "rule": { "label": "Core rules §9 Advancement", "anchor": "advancement" }
       },
       "ancestry": {
         "title": "Ancestry", "for": true,
@@ -367,7 +366,7 @@
           ["{ancestry}: {ancestry.trait}.", "Your people. It gives +1 to an Attribute and a trait."],
           [{ "when": "ancestry.bonus.any", "text": "+1 to any Attribute." }, "+1 {ancestry.bonus.attributes|or}."]
         ],
-        "rule": { "label": "Core rules §3.2 Ancestries", "anchor": "32-ancestries" }
+        "rule": { "label": "Core rules §3.2 Ancestries", "anchor": "making-a-hero/ancestries" }
       },
       "calling": {
         "title": "Calling", "for": true,
@@ -380,17 +379,17 @@
         ],
         "rule": {
           "label": [{ "when": "calling.kit", "text": "Core rules §4 {calling}" }, "Core rules §4 Callings"],
-          "anchor": ["{calling.rulesAnchor}", "4-callings"]
+          "anchor": ["{calling.rulesAnchor}", "callings"]
         }
       },
       "background": {
         "title": "Background", "for": true,
         "paragraphs": ["Gives {backgroundSkillRanks} skill ranks and a starting contact. Pick one, or write your own with the GM."],
-        "rule": { "label": "Core rules §3.4 Backgrounds", "anchor": "34-backgrounds-pick-one-or-write-your-own-with-the-gm" }
+        "rule": { "label": "Core rules §3.4 Backgrounds", "anchor": "making-a-hero/backgrounds" }
       },
       "oath": {
         "title": "Oath", "paragraphs": ["One thing your character has sworn to do. Living by it earns rewards at the table."],
-        "rule": { "label": "Core rules §8.3 Oaths", "anchor": "83-oaths" }
+        "rule": { "label": "Core rules §8.3 Oaths", "anchor": "exploration-rest-and-story/oaths" }
       },
       "spark": {
         "title": "Spark",
@@ -400,7 +399,7 @@
           "{spark}: {spark.about}"
         ],
         "math": "{spark.attribute} ({lookup(self, spark.attribute)|signed}) + stage ({sparkStage.test}), and +{proficiencyBonus} from level {proficiencyLevel} = {derived.sparkTest|signed}",
-        "rule": { "label": "Core rules §10 Embers and Sparks", "anchor": "10-embers-and-sparks" }
+        "rule": { "label": "Core rules §10 Embers and Sparks", "anchor": "embers-and-sparks" }
       },
       "sparkStage": {
         "title": "Stage",
@@ -409,7 +408,7 @@
           "Kindled gives you Tricks. Burning adds Techniques, which cost Ember. Ignited adds your Ignited Feat.",
           "{sparkStage.name} needs level {sparkStage.level}."
         ],
-        "rule": { "label": "Core rules §10.2 Stages", "anchor": "102-stages" }
+        "rule": { "label": "Core rules §10.2 Stages", "anchor": "embers-and-sparks/stages" }
       },
       "attributes": {
         "title": "Attributes", "for": true,
@@ -419,7 +418,7 @@
           "{calling} casts and fuels Ember with {calling.ember.attribute}, so it's worth a high number.",
           "Points left: {points.left}."
         ],
-        "rule": { "label": "Core rules §3.1 Attributes", "anchor": "31-attributes" }
+        "rule": { "label": "Core rules §3.1 Attributes", "anchor": "making-a-hero/attributes" }
       },
       "attribute:Might": {
         "title": "Might", "for": true,
@@ -428,7 +427,7 @@
           { "when": "calling.ember.attribute == 'Might'", "text": "Your {calling} fuels Ember with Might." },
           ["Might adds to your Grit (now {max.grit}).", "Might adds to your Grit."]
         ],
-        "rule": { "label": "Core rules §3.1 Attributes", "anchor": "31-attributes" }
+        "rule": { "label": "Core rules §3.1 Attributes", "anchor": "making-a-hero/attributes" }
       },
       "attribute:Grace": {
         "title": "Grace", "for": true,
@@ -437,7 +436,7 @@
           { "when": "calling.ember.attribute == 'Grace'", "text": "Your {calling} fuels Ember with Grace." },
           "Grace adds to your Dodge."
         ],
-        "rule": { "label": "Core rules §3.1 Attributes", "anchor": "31-attributes" }
+        "rule": { "label": "Core rules §3.1 Attributes", "anchor": "making-a-hero/attributes" }
       },
       "attribute:Wits": {
         "title": "Wits", "for": true,
@@ -445,7 +444,7 @@
           "Perception, instinct, reaction speed, the size of your hand in combat.",
           { "when": "calling.ember.attribute == 'Wits'", "text": "Your {calling} fuels Ember with Wits." }
         ],
-        "rule": { "label": "Core rules §3.1 Attributes", "anchor": "31-attributes" }
+        "rule": { "label": "Core rules §3.1 Attributes", "anchor": "making-a-hero/attributes" }
       },
       "attribute:Lore": {
         "title": "Lore", "for": true,
@@ -453,7 +452,7 @@
           "Learning, memory, reasoning, arcane magic.",
           { "when": "calling.ember.attribute == 'Lore'", "text": "Your {calling} fuels Ember with Lore." }
         ],
-        "rule": { "label": "Core rules §3.1 Attributes", "anchor": "31-attributes" }
+        "rule": { "label": "Core rules §3.1 Attributes", "anchor": "making-a-hero/attributes" }
       },
       "attribute:Spirit": {
         "title": "Spirit", "for": true,
@@ -462,7 +461,7 @@
           { "when": "calling.ember.attribute == 'Spirit'", "text": "Your {calling} fuels Ember with Spirit." },
           "Spirit is your Will."
         ],
-        "rule": { "label": "Core rules §3.1 Attributes", "anchor": "31-attributes" }
+        "rule": { "label": "Core rules §3.1 Attributes", "anchor": "making-a-hero/attributes" }
       },
       "attribute:Presence": {
         "title": "Presence", "for": true,
@@ -470,7 +469,7 @@
           "Charm, intimidation, leadership, deception.",
           { "when": "calling.ember.attribute == 'Presence'", "text": "Your {calling} fuels Ember with Presence." }
         ],
-        "rule": { "label": "Core rules §3.1 Attributes", "anchor": "31-attributes" }
+        "rule": { "label": "Core rules §3.1 Attributes", "anchor": "making-a-hero/attributes" }
       },
       "maxGrit": {
         "title": "Max Grit", "for": true,
@@ -479,7 +478,7 @@
           "{calling.grit.base} + Might ({might|signed}) + {calling.grit.perLevel} × level {level} = {max.grit}",
           "Calling base + Might + (level × Calling growth)"
         ],
-        "rule": { "label": "Core rules §6.6 Grit and Wounds", "anchor": "66-grit-wounds-and-going-down" }
+        "rule": { "label": "Core rules §6.6 Grit and Wounds", "anchor": "combat/grit-wounds-and-going-down" }
       },
       "maxEmber": {
         "title": "Max Ember", "for": true,
@@ -488,21 +487,21 @@
           "{calling.ember.base} + {calling.ember.attribute} ({lookup(self, calling.ember.attribute)|signed}) = {max.ember}",
           "Calling base + your casting Attribute"
         ],
-        "rule": { "label": "Core rules §3.5 Derived numbers", "anchor": "35-derived-numbers" }
+        "rule": { "label": "Core rules §3.5 Derived numbers", "anchor": "making-a-hero/derived-numbers" }
       },
       "dodge": {
         "title": "Dodge", "for": true, "paragraphs": ["Added to your roll when you dodge an attack. In a Game where the GM rolls the dice, it raises your Defense instead."],
         "math": "Grace ({grace|signed}) + armor + shield = {derived.dodge|signed}",
-        "rule": { "label": "Core rules §6.5 Dodging", "anchor": "65-dodging-heroes-roll-here-too" }
+        "rule": { "label": "Core rules §6.5 Dodging", "anchor": "combat/dodging-and-the-two-gm-styles" }
       },
       "will": {
         "title": "Will", "for": true, "paragraphs": ["Protects you against mental attacks: added to your roll or, in a Game where the GM rolls the dice, to the number the GM must meet."],
         "math": "Spirit = {derived.will|signed}",
-        "rule": { "label": "Core rules §3.5 Derived numbers", "anchor": "35-derived-numbers" }
+        "rule": { "label": "Core rules §3.5 Derived numbers", "anchor": "making-a-hero/derived-numbers" }
       },
       "speed": {
         "title": "Speed", "paragraphs": ["{derived.speed} zones (10 m) per Move."],
-        "rule": { "label": "Core rules §6.3 Zones, not squares", "anchor": "63-zones-not-squares" }
+        "rule": { "label": "Core rules §6.3 Zones, not squares", "anchor": "combat/zones-not-squares" }
       },
       "skills": {
         "title": "Skills", "for": true,
@@ -518,7 +517,7 @@
           ]
         ],
         "math": "{ranks.used} of {ranks.total} ranks spent",
-        "rule": { "label": "Core rules §3.3 Skills", "anchor": "33-skills" }
+        "rule": { "label": "Core rules §3.3 Skills", "anchor": "making-a-hero/skills" }
       },
       "gear": {
         "title": "Gear", "for": true,
@@ -529,17 +528,17 @@
           ],
           "Heavy armor needs Might +1. Medium and heavy armor give a Peril on some Tests."
         ],
-        "rule": { "label": "Core rules §7.3 Calling kits", "anchor": "73-calling-kits" }
+        "rule": { "label": "Core rules §7.3 Calling kits", "anchor": "gear/calling-kits" }
       },
       "armor": {
         "title": "Armor", "paragraphs": ["Adds to Dodge. Medium armor: Peril on Stealth. Heavy: Peril on Stealth and Athletics, and needs Might +1."],
-        "rule": { "label": "Core rules §7.2 Armor", "anchor": "72-armor" }
+        "rule": { "label": "Core rules §7.2 Armor", "anchor": "gear/armor" }
       },
-      "shield": { "title": "Shield", "paragraphs": ["+{shieldDodge} Dodge. Uses a hand."], "rule": { "label": "Core rules §7.2 Armor", "anchor": "72-armor" } },
-      "silver": { "title": "Silver", "paragraphs": ["Your money."], "rule": { "label": "Core rules §7.3 Calling kits", "anchor": "73-calling-kits" } },
+      "shield": { "title": "Shield", "paragraphs": ["+{shieldDodge} Dodge. Uses a hand."], "rule": { "label": "Core rules §7.2 Armor", "anchor": "gear/armor" } },
+      "silver": { "title": "Silver", "paragraphs": ["Your money."], "rule": { "label": "Core rules §7.3 Calling kits", "anchor": "gear/calling-kits" } },
       "supplyDie": {
         "title": "Supply", "paragraphs": ["Your party's rations and torches. The die shrinks as you use them, from d8 to d4 to out."],
-        "rule": { "label": "Core rules §8.1 Supply", "anchor": "81-supply" }
+        "rule": { "label": "Core rules §8.1 Supply", "anchor": "exploration-rest-and-story/supply" }
       },
       "talents": {
         "title": "Talents", "for": true,
@@ -554,7 +553,7 @@
           ["Signature: {calling.signature}. {calling.signatureText}", "Pick a Calling to see its talents."]
         ],
         "math": "{allowed.talents} talents at level {level}",
-        "rule": { "label": "Core rules §4 Callings", "anchor": ["{calling.rulesAnchor}", "4-callings"] }
+        "rule": { "label": "Core rules §4 Callings", "anchor": ["{calling.rulesAnchor}", "callings"] }
       },
       "spells": {
         "title": "Spells", "for": true,
@@ -565,7 +564,7 @@
           ],
           "Cast with d20 + {calling.casting.attribute} + Spellcraft vs the spell's DC."
         ],
-        "rule": { "label": "Core rules §5 Magic", "anchor": "5-magic" }
+        "rule": { "label": "Core rules §5 Magic", "anchor": "magic" }
       },
       "minerals": {
         "title": "Minerals", "for": true,
@@ -581,7 +580,7 @@
           }
         ],
         "math": { "when": "calling.alchemy.emberCost", "text": "{allowed.minerals} minerals known" },
-        "rule": { "label": "Core rules §4.7 Kilnheart", "anchor": "47-kilnheart-the-mineral-alchemist" }
+        "rule": { "label": "Core rules §4.7 Kilnheart", "anchor": "callings/kilnheart-the-mineral-alchemist" }
       },
       "attacks": {
         "title": "Attacks", "for": true,
@@ -590,7 +589,7 @@
           "It is the Attribute you attack with plus your Melee, Ranged or Spellcraft rank. Might for heavy weapons, Grace for finesse and ranged ones.",
           "Properties are what the attack does besides damage: range, fire, throwable. Use Notes for anything else."
         ],
-        "rule": { "label": "Core rules §6.4 Attacking", "anchor": "64-attacking-heroes-roll" }
+        "rule": { "label": "Core rules §6.4 Attacking", "anchor": "combat/attacking" }
       },
       "weaponTable": {
         "title": "Weapon table",
@@ -601,36 +600,36 @@
           "Wet powder: {values.gunpowder.wetPowder}",
           "Reloading a pistol, musket, rifle or blunderbuss takes your Action. Powder and shot cost {values.gunpowder.silver} silver per {values.gunpowder.shots} shots."
         ],
-        "rule": { "label": "Core rules §7.1 Weapons", "anchor": "71-weapons" }
+        "rule": { "label": "Core rules §7.1 Weapons", "anchor": "gear/weapons" }
       },
       "attackName": {
         "title": "Weapon / Spell", "paragraphs": ["What you attack with, like Dagger or Fireball. Attack spells you know can be listed here too."],
-        "rule": { "label": "Core rules §6.4 Attacking", "anchor": "64-attacking-heroes-roll" }
+        "rule": { "label": "Core rules §6.4 Attacking", "anchor": "combat/attacking" }
       },
       "toHit": {
         "title": "To hit", "for": true,
         "paragraphs": ["What you roll to hit, like 1d20 + 1: a d20 plus the Attribute you attack with and your Melee, Ranged or Spellcraft rank. If the total meets the foe's Defense, you hit."],
-        "rule": { "label": "Core rules §6.4 Attacking", "anchor": "64-attacking-heroes-roll" }
+        "rule": { "label": "Core rules §6.4 Attacking", "anchor": "combat/attacking" }
       },
       "damage": {
         "title": "Damage", "paragraphs": ["What you roll on a hit, like 1d6 + 1. Weapon dice are in the gear tables: d6 light, d8 versatile, d12 heavy."],
-        "rule": { "label": "Core rules §7.1 Weapons", "anchor": "71-weapons" }
+        "rule": { "label": "Core rules §7.1 Weapons", "anchor": "gear/weapons" }
       },
       "properties": {
         "title": "Properties", "paragraphs": ["What the attack does besides damage: range, fire, throwable, two-handed."],
-        "rule": { "label": "Core rules §7.1 Weapons", "anchor": "71-weapons" }
+        "rule": { "label": "Core rules §7.1 Weapons", "anchor": "gear/weapons" }
       },
       "attackNotes": {
         "title": "Notes", "paragraphs": ["Anything else you want to remember about this attack."],
-        "rule": { "label": "Core rules §6.4 Attacking", "anchor": "64-attacking-heroes-roll" }
+        "rule": { "label": "Core rules §6.4 Attacking", "anchor": "combat/attacking" }
       },
       "gearList": {
         "title": "Gear list", "for": true, "paragraphs": [["Your {calling} kit: {calling.kit}.", "Everything your character carries."]],
-        "rule": { "label": "Core rules §7.3 Calling kits", "anchor": "73-calling-kits" }
+        "rule": { "label": "Core rules §7.3 Calling kits", "anchor": "gear/calling-kits" }
       },
       "notes": {
         "title": "Notes", "paragraphs": ["Anything you want to remember: clues, debts, the GM's rulings."],
-        "rule": { "label": "Core rules §3.4 Backgrounds", "anchor": "34-backgrounds-pick-one-or-write-your-own-with-the-gm" }
+        "rule": { "label": "Core rules §3.4 Backgrounds", "anchor": "making-a-hero/backgrounds" }
       },
       "wounds": {
         "title": "Wounds",
@@ -638,12 +637,12 @@
           "You have {max.woundSlots} slots. For each Wound, roll a d6 to pick the Attribute: 1 Might, 2 Grace, 3 Wits, 4 Lore, 5 Spirit, 6 Presence. Every Test with it takes a Peril, and repeats stack (d4, d6, d8).",
           "Fill every slot and you go Down. {values.deathRollFailures} failed death rolls and you die."
         ],
-        "rule": { "label": "Core rules §6.6 Grit and Wounds", "anchor": "66-grit-wounds-and-going-down" }
+        "rule": { "label": "Core rules §6.6 Grit and Wounds", "anchor": "combat/grit-wounds-and-going-down" }
       },
       "contacts": {
         "title": "Contacts & notes", "for": true,
         "paragraphs": ["Your Background gives a starting contact. Write down people, debts and anything the GM tells you."],
-        "rule": { "label": "Core rules §3.4 Backgrounds", "anchor": "34-backgrounds-pick-one-or-write-your-own-with-the-gm" }
+        "rule": { "label": "Core rules §3.4 Backgrounds", "anchor": "making-a-hero/backgrounds" }
       }
     }
   }

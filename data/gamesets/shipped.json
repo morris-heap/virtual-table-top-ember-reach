@@ -4527,15 +4527,15 @@
         "columns": {
           "calling": {
             "rulesAnchor": {
-              "Anchor": "41-anchor-the-shield-bearer",
-              "Reachblade": "42-reachblade-the-duelist",
-              "Rifter": "43-rifter-the-arcanist",
-              "Flamekeeper": "44-flamekeeper-the-healer-priest",
-              "Driftchaser": "45-driftchaser-the-hunter-navigator",
-              "Silvertongue": "46-silvertongue-the-rogue-bard",
-              "Kilnheart": "47-kilnheart-the-mineral-alchemist",
-              "Riptide": "48-riptide-the-brawler",
-              "Longshot": "49-longshot-the-marksman"
+              "Anchor": "callings/anchor-the-shield-bearer",
+              "Reachblade": "callings/reachblade-the-duelist",
+              "Rifter": "callings/rifter-the-arcanist",
+              "Flamekeeper": "callings/flamekeeper-the-healer-priest",
+              "Driftchaser": "callings/driftchaser-the-hunter-navigator",
+              "Silvertongue": "callings/silvertongue-the-rogue-bard",
+              "Kilnheart": "callings/kilnheart-the-mineral-alchemist",
+              "Riptide": "callings/riptide-the-brawler",
+              "Longshot": "callings/longshot-the-marksman"
             }
           }
         },
@@ -5521,7 +5521,6 @@
           ]
         },
         "help": {
-          "rules": "https://github.com/morris-heap/virtual-table-top-ember-reach/blob/main/rules/core-rules.md",
           "for": [
             "For your {ancestry} {calling}",
             "For your {ancestry}",
@@ -5535,7 +5534,7 @@
               ],
               "rule": {
                 "label": "Core rules §3 Making a character",
-                "anchor": "3-making-a-hero"
+                "anchor": "making-a-hero"
               }
             },
             "player": {
@@ -5545,7 +5544,7 @@
               ],
               "rule": {
                 "label": "Core rules §3 Making a character",
-                "anchor": "3-making-a-hero"
+                "anchor": "making-a-hero"
               }
             },
             "level": {
@@ -5556,7 +5555,7 @@
               ],
               "rule": {
                 "label": "Core rules §9 Advancement",
-                "anchor": "9-advancement"
+                "anchor": "advancement"
               }
             },
             "ancestry": {
@@ -5577,7 +5576,7 @@
               ],
               "rule": {
                 "label": "Core rules §3.2 Ancestries",
-                "anchor": "32-ancestries"
+                "anchor": "making-a-hero/ancestries"
               }
             },
             "calling": {
@@ -5600,7 +5599,7 @@
                 ],
                 "anchor": [
                   "{calling.rulesAnchor}",
-                  "4-callings"
+                  "callings"
                 ]
               }
             },
@@ -5612,7 +5611,7 @@
               ],
               "rule": {
                 "label": "Core rules §3.4 Backgrounds",
-                "anchor": "34-backgrounds-pick-one-or-write-your-own-with-the-gm"
+                "anchor": "making-a-hero/backgrounds"
               }
             },
             "oath": {
@@ -5622,7 +5621,7 @@
               ],
               "rule": {
                 "label": "Core rules §8.3 Oaths",
-                "anchor": "83-oaths"
+                "anchor": "exploration-rest-and-story/oaths"
               }
             },
             "spark": {
@@ -5635,7 +5634,7 @@
               "math": "{spark.attribute} ({lookup(self, spark.attribute)|signed}) + stage ({sparkStage.test}), and +{proficiencyBonus} from level {proficiencyLevel} = {derived.sparkTest|signed}",
               "rule": {
                 "label": "Core rules §10 Embers and Sparks",
-                "anchor": "10-embers-and-sparks"
+                "anchor": "embers-and-sparks"
               }
             },
             "sparkStage": {
@@ -5647,7 +5646,7 @@
               ],
               "rule": {
                 "label": "Core rules §10.2 Stages",
-                "anchor": "102-stages"
+                "anchor": "embers-and-sparks/stages"
               }
             },
             "attributes": {
@@ -5667,7 +5666,7 @@
               ],
               "rule": {
                 "label": "Core rules §3.1 Attributes",
-                "anchor": "31-attributes"
+                "anchor": "making-a-hero/attributes"
               }
             },
             "attribute:Might": {
@@ -5686,7 +5685,7 @@
               ],
               "rule": {
                 "label": "Core rules §3.1 Attributes",
-                "anchor": "31-attributes"
+                "anchor": "making-a-hero/attributes"
               }
             },
             "attribute:Grace": {
@@ -5702,7 +5701,7 @@
               ],
               "rule": {
                 "label": "Core rules §3.1 Attributes",
-                "anchor": "31-attributes"
+                "anchor": "making-a-hero/attributes"
               }
             },
             "attribute:Wits": {
@@ -5717,7 +5716,7 @@
               ],
               "rule": {
                 "label": "Core rules §3.1 Attributes",
-                "anchor": "31-attributes"
+                "anchor": "making-a-hero/attributes"
               }
             },
             "attribute:Lore": {
@@ -5732,7 +5731,7 @@
               ],
               "rule": {
                 "label": "Core rules §3.1 Attributes",
-                "anchor": "31-attributes"
+                "anchor": "making-a-hero/attributes"
               }
             },
             "attribute:Spirit": {
@@ -5748,7 +5747,7 @@
               ],
               "rule": {
                 "label": "Core rules §3.1 Attributes",
-                "anchor": "31-attributes"
+                "anchor": "making-a-hero/attributes"
               }
             },
             "attribute:Presence": {
@@ -5763,7 +5762,7 @@
               ],
               "rule": {
                 "label": "Core rules §3.1 Attributes",
-                "anchor": "31-attributes"
+                "anchor": "making-a-hero/attributes"
               }
             },
             "maxGrit": {
@@ -5778,7 +5777,7 @@
               ],
               "rule": {
                 "label": "Core rules §6.6 Grit and Wounds",
-                "anchor": "66-grit-wounds-and-going-down"
+                "anchor": "combat/grit-wounds-and-going-down"
               }
             },
             "maxEmber": {
@@ -5793,7 +5792,7 @@
               ],
               "rule": {
                 "label": "Core rules §3.5 Derived numbers",
-                "anchor": "35-derived-numbers"
+                "anchor": "making-a-hero/derived-numbers"
               }
             },
             "dodge": {
@@ -5805,7 +5804,7 @@
               "math": "Grace ({grace|signed}) + armor + shield = {derived.dodge|signed}",
               "rule": {
                 "label": "Core rules §6.5 Dodging",
-                "anchor": "65-dodging-heroes-roll-here-too"
+                "anchor": "combat/dodging-and-the-two-gm-styles"
               }
             },
             "will": {
@@ -5817,7 +5816,7 @@
               "math": "Spirit = {derived.will|signed}",
               "rule": {
                 "label": "Core rules §3.5 Derived numbers",
-                "anchor": "35-derived-numbers"
+                "anchor": "making-a-hero/derived-numbers"
               }
             },
             "speed": {
@@ -5827,7 +5826,7 @@
               ],
               "rule": {
                 "label": "Core rules §6.3 Zones, not squares",
-                "anchor": "63-zones-not-squares"
+                "anchor": "combat/zones-not-squares"
               }
             },
             "skills": {
@@ -5850,7 +5849,7 @@
               "math": "{ranks.used} of {ranks.total} ranks spent",
               "rule": {
                 "label": "Core rules §3.3 Skills",
-                "anchor": "33-skills"
+                "anchor": "making-a-hero/skills"
               }
             },
             "gear": {
@@ -5865,7 +5864,7 @@
               ],
               "rule": {
                 "label": "Core rules §7.3 Calling kits",
-                "anchor": "73-calling-kits"
+                "anchor": "gear/calling-kits"
               }
             },
             "armor": {
@@ -5875,7 +5874,7 @@
               ],
               "rule": {
                 "label": "Core rules §7.2 Armor",
-                "anchor": "72-armor"
+                "anchor": "gear/armor"
               }
             },
             "shield": {
@@ -5885,7 +5884,7 @@
               ],
               "rule": {
                 "label": "Core rules §7.2 Armor",
-                "anchor": "72-armor"
+                "anchor": "gear/armor"
               }
             },
             "silver": {
@@ -5895,7 +5894,7 @@
               ],
               "rule": {
                 "label": "Core rules §7.3 Calling kits",
-                "anchor": "73-calling-kits"
+                "anchor": "gear/calling-kits"
               }
             },
             "supplyDie": {
@@ -5905,7 +5904,7 @@
               ],
               "rule": {
                 "label": "Core rules §8.1 Supply",
-                "anchor": "81-supply"
+                "anchor": "exploration-rest-and-story/supply"
               }
             },
             "talents": {
@@ -5929,7 +5928,7 @@
                 "label": "Core rules §4 Callings",
                 "anchor": [
                   "{calling.rulesAnchor}",
-                  "4-callings"
+                  "callings"
                 ]
               }
             },
@@ -5945,7 +5944,7 @@
               ],
               "rule": {
                 "label": "Core rules §5 Magic",
-                "anchor": "5-magic"
+                "anchor": "magic"
               }
             },
             "minerals": {
@@ -5968,7 +5967,7 @@
               },
               "rule": {
                 "label": "Core rules §4.7 Kilnheart",
-                "anchor": "47-kilnheart-the-mineral-alchemist"
+                "anchor": "callings/kilnheart-the-mineral-alchemist"
               }
             },
             "attacks": {
@@ -5981,7 +5980,7 @@
               ],
               "rule": {
                 "label": "Core rules §6.4 Attacking",
-                "anchor": "64-attacking-heroes-roll"
+                "anchor": "combat/attacking"
               }
             },
             "weaponTable": {
@@ -5995,7 +5994,7 @@
               ],
               "rule": {
                 "label": "Core rules §7.1 Weapons",
-                "anchor": "71-weapons"
+                "anchor": "gear/weapons"
               }
             },
             "attackName": {
@@ -6005,7 +6004,7 @@
               ],
               "rule": {
                 "label": "Core rules §6.4 Attacking",
-                "anchor": "64-attacking-heroes-roll"
+                "anchor": "combat/attacking"
               }
             },
             "toHit": {
@@ -6016,7 +6015,7 @@
               ],
               "rule": {
                 "label": "Core rules §6.4 Attacking",
-                "anchor": "64-attacking-heroes-roll"
+                "anchor": "combat/attacking"
               }
             },
             "damage": {
@@ -6026,7 +6025,7 @@
               ],
               "rule": {
                 "label": "Core rules §7.1 Weapons",
-                "anchor": "71-weapons"
+                "anchor": "gear/weapons"
               }
             },
             "properties": {
@@ -6036,7 +6035,7 @@
               ],
               "rule": {
                 "label": "Core rules §7.1 Weapons",
-                "anchor": "71-weapons"
+                "anchor": "gear/weapons"
               }
             },
             "attackNotes": {
@@ -6046,7 +6045,7 @@
               ],
               "rule": {
                 "label": "Core rules §6.4 Attacking",
-                "anchor": "64-attacking-heroes-roll"
+                "anchor": "combat/attacking"
               }
             },
             "gearList": {
@@ -6060,7 +6059,7 @@
               ],
               "rule": {
                 "label": "Core rules §7.3 Calling kits",
-                "anchor": "73-calling-kits"
+                "anchor": "gear/calling-kits"
               }
             },
             "notes": {
@@ -6070,7 +6069,7 @@
               ],
               "rule": {
                 "label": "Core rules §3.4 Backgrounds",
-                "anchor": "34-backgrounds-pick-one-or-write-your-own-with-the-gm"
+                "anchor": "making-a-hero/backgrounds"
               }
             },
             "wounds": {
@@ -6081,7 +6080,7 @@
               ],
               "rule": {
                 "label": "Core rules §6.6 Grit and Wounds",
-                "anchor": "66-grit-wounds-and-going-down"
+                "anchor": "combat/grit-wounds-and-going-down"
               }
             },
             "contacts": {
@@ -6092,7 +6091,7 @@
               ],
               "rule": {
                 "label": "Core rules §3.4 Backgrounds",
-                "anchor": "34-backgrounds-pick-one-or-write-your-own-with-the-gm"
+                "anchor": "making-a-hero/backgrounds"
               }
             }
           }

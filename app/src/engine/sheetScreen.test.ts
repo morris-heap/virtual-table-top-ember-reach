@@ -117,9 +117,15 @@ describe('a made-up GameSet’s guided creation', () => {
   it('explains itself', () => {
     expect(helpFor('frame', parse({ frame: 'Hauler' }), rules)).toEqual({
       title: 'Frame', forLine: 'For the Hauler', paragraphs: ['Hauler is best at Drive or Nerve.', 'Ask Ada, Bo.'], math: '3 + 9 + 0 = 12',
-      rule: { label: 'Field manual', href: 'https://example.com/manual#frames' },
+      rule: { label: 'Field manual', anchor: 'frames' },
     })
     expect(helpFor('frame', parse(), rules)).toMatchObject({ forLine: undefined, paragraphs: ['Ask Ada, Bo.'], math: undefined })
+  })
+
+  it('needs no rulebook', () => {
+    const { help } = otherScreen()
+    const { rule: _, ...frame } = help.topics.frame
+    expect(helpFor('frame', parse(), read({}, { help: { ...help, topics: { ...help.topics, frame } } })).rule).toBeUndefined()
   })
 
   it('needs no guide, buttons or marks', () => {

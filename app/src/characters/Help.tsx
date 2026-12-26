@@ -1,9 +1,12 @@
-// The circled "?" next to a field. Opens a short help card tailored to the character, with a link to the rules.
+// The circled "?" next to a field. Opens a short help card tailored to the character, with a link to its section
+// of the rulebook, which opens over the page (VTTER-316).
 // Only one card is open at a time, and Esc or ✕ closes it.
-import { useEffect, useId, useState } from 'react'
+import { useContext, useEffect, useId, useState } from 'react'
 import { helpFor } from '../engine/help.ts'
 import type { CharacterSheet } from '../engine/sheet.ts'
 import type { SheetRules } from '../engine/sheetScreen.ts'
+import Link from '../Link.tsx'
+import { RulesContext } from '../rulesContext.ts'
 
 /** Closes whichever card is open, so opening a new one never leaves two on screen. */
 let closeOpenCard: (() => void) | null = null
@@ -11,6 +14,7 @@ let closeOpenCard: (() => void) | null = null
 export default function Help({ topic, sheet, label, rules }: { topic: string; sheet: CharacterSheet; label: string; rules?: SheetRules }) {
   const [open, setOpen] = useState(false)
   const id = useId()
+  const book = useContext(RulesContext)
   const help = open ? helpFor(topic, sheet, rules) : null
 
   useEffect(() => {
@@ -39,7 +43,7 @@ export default function Help({ topic, sheet, label, rules }: { topic: string; sh
           {help.forLine && <span className="cs-for">{help.forLine}</span>}
           {help.paragraphs.map(p => <p key={p}>{p}</p>)}
           {help.math && <code className="cs-math">{help.math}</code>}
-          <a href={help.rule.href} target="_blank" rel="noreferrer">Read more: {help.rule.label} →</a>
+          {help.rule && book && <Link to={`/library/${book.entry.key}/${help.rule.anchor}`} go={() => book.open(help.rule!.anchor)}>Read the rule: {help.rule.label}</Link>}
         </span>
       )}
     </span>

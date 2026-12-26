@@ -2,7 +2,7 @@
 // begin and every chapter, and a page for each chapter with an address for each of its sections. Anyone can read it,
 // signed in or not. What a book says is built from the files in rules/ and docs/lore/, and which books there are is the
 // GameSet's rulebook.json and books.json, so nothing here names a game.
-import { Fragment, useEffect, useId, useMemo, useState, type ReactNode } from 'react'
+import { createContext, Fragment, useContext, useEffect, useId, useMemo, useState, type ReactNode } from 'react'
 import books from 'virtual:books'
 import type { Block, Book, BookChapter, Inline } from '../../tools/importer/src/gameset/books.ts'
 import type { Auth } from './auth/useAuth.ts'
@@ -21,10 +21,17 @@ function goTo(id: string | undefined) {
   if (id) at?.scrollIntoView()
 }
 
+/** The book open over another page (RulesDialog.tsx), and how to go to another place in it. Without one, a book has its own addresses. */
+const Over = createContext<{ book: string; go: (to: string) => void } | null>(null)
+
 /** A link into a book, `<GameSet>/<book>`. `to` is `<chapter>` or `<chapter>/<section>`, or empty for the cover. */
 function BookLink({ book, to, onClick, ...rest }: { book: string; to: string; className?: string; onClick?: () => void; 'aria-label'?: string; 'aria-current'?: 'page' | 'location'; title?: string; children: ReactNode }) {
+  const over = useContext(Over)
+  const href = `/library/${book}${to && `/${to}`}`
+  // Over another page only its own book turns; one it refers to opens beside it, so the page is still there.
+  if (over && over.book !== book) return <a {...rest} href={href} target="_blank" rel="noreferrer" />
   // The link to the section you are already at changes no address, so it goes there itself.
-  return <Link {...rest} to={`/library/${book}${to && `/${to}`}`} onClick={() => { onClick?.(); requestAnimationFrame(() => goTo(to.split('/')[1])) }} />
+  return <Link {...rest} to={href} go={over ? () => over.go(to) : undefined} onClick={() => { onClick?.(); requestAnimationFrame(() => goTo(to.split('/')[1])) }} />
 }
 
 function Words({ text, book }: { text: Inline[]; book: string }): ReactNode {
@@ -92,7 +99,10 @@ function Search({ label, query, onQuery }: { label: string; query: string; onQue
       <label htmlFor={id} className="sr-only">{label}</label>
       <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" /><path d="M12.7 12.7 17 17" /></svg>
       <input id={id} type="search" placeholder={label} autoComplete="off" value={query}
-        onChange={e => onQuery(e.target.value)} onKeyDown={e => { if (e.key === 'Escape') onQuery('') }} />
+        onChange={e => onQuery(e.target.value)} onKeyDown={e => {
+          // Escape empties it first, and only then closes a book open over a page.
+          if (e.key === 'Escape' && query) { e.preventDefault(); onQuery('') }
+        }} />
     </form>
   )
 }
@@ -299,8 +309,10 @@ function Warning({ entry, onOpen }: { entry: BookEntry; onOpen: () => void }) {
   )
 }
 
-function useTitle(title: string) {
+/** Names the window's tab. Nothing leaves it as it is. */
+function useTitle(title: string | undefined) {
   useEffect(() => {
+    if (title === undefined) return
     const before = document.title
     document.title = title
     return () => { document.title = before }
@@ -329,10 +341,18 @@ export default function Library({ auth, gameSet, bookId, chapter, section }: { a
   )
 }
 
+/** A book open over another page: `to` is the place it is at, and `onGo` is told the next. Nothing about the page changes. */
+export function BookOver({ entry, to, onGo }: { entry: BookEntry; to: string; onGo: (to: string) => void }) {
+  const over = useMemo(() => ({ book: entry.key, go: onGo }), [entry.key, onGo])
+  const [chapter, section] = to.split('/')
+  return <Over value={over}><Reader key={entry.key} entry={entry} chapterId={chapter || undefined} section={section} /></Over>
+}
+
 /** A book: its cover, or one of its chapters. */
 function Reader({ entry, chapterId, section }: { entry: BookEntry; chapterId?: string; section?: string }) {
   const { key: id, title } = entry
   const { current } = useGame()
+  const over = useContext(Over)
   const { loaded, books: found, retry } = useBooks([id])
   const book = found?.[0]
   // What is typed and whether the contents are open belong to one page: going to another clears both.
@@ -343,7 +363,7 @@ function Reader({ entry, chapterId, section }: { entry: BookEntry; chapterId?: s
   const phone = useMedia('(max-width: 860px)')
   const [opened, setOpened] = useState<string>()
   const chapter = book?.chapters.find(c => c.id === chapterId)
-  useTitle(chapter ? `${chapter.title} · ${title}` : title)
+  useTitle(over ? undefined : chapter ? `${chapter.title} · ${title}` : title)
 
   // An address with a section opens at it, also when someone goes back to it.
   useEffect(() => {
@@ -359,7 +379,7 @@ function Reader({ entry, chapterId, section }: { entry: BookEntry; chapterId?: s
     return (
       <div className="rb rb-cover">
         <header>
-          <Link to={libraryPath(entry.gameSet, current)} className="rb-home">Library</Link>
+          {!over && <Link to={libraryPath(entry.gameSet, current)} className="rb-home">Library</Link>}
           <h1 id="rule-top" tabIndex={-1}>{title}</h1>
           <p className="muted">{book.sources.map(s => [s.title, s.version].filter(Boolean).join(' ')).join(', ')}. {entry.def.note}</p>
           {chapterId && <p className="notice" role="status">That page isn’t in this book any more. Search for it, or pick a chapter.</p>}
@@ -373,7 +393,7 @@ function Reader({ entry, chapterId, section }: { entry: BookEntry; chapterId?: s
   return (
     <div className="rb rb-page">
       <div className="rb-side">
-        <p className="rb-home"><Link to={libraryPath(entry.gameSet, current)}>Library</Link><span aria-hidden="true">/</span><BookLink book={id} to="">{title}</BookLink></p>
+        <p className="rb-home">{!over && <><Link to={libraryPath(entry.gameSet, current)}>Library</Link><span aria-hidden="true">/</span></>}<BookLink book={id} to="">{title}</BookLink></p>
         {search}
         {phone
           ? <details open={opened === place} onToggle={e => setOpened(e.currentTarget.open ? place : undefined)}><summary>Contents</summary><nav aria-label="Contents">{contents}</nav></details>

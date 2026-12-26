@@ -1,7 +1,7 @@
 // The Library (VTTER-315, VTTER-349): which books each GameSet has, and searching one. The text itself is built from the
 // files in rules/ and docs/lore/ (app/vite/books.ts) and loaded only by the pages that show it. Names no game. Pure.
 import shipped from '../../../data/gamesets/shipped.json'
-import { booksOf, linesOf, type Book, type NamedBook } from '../../../tools/importer/src/gameset/books.ts'
+import { booksOf, linesOf, RULEBOOK, type Book, type NamedBook } from '../../../tools/importer/src/gameset/books.ts'
 import { aboutOf } from './about.ts'
 import { DEFAULT_GAME_SET } from './gameSets.ts'
 
@@ -35,6 +35,19 @@ export const libraryPath = (gameSet: string = DEFAULT_GAME_SET, current: string 
 
 export const findBook = (gameSet: string, id: string): BookEntry | undefined =>
   shelfOf(gameSet)?.books.find(b => b.id === id)
+
+/** The GameSet's rulebook, which its table and its sheets open over the page (VTTER-316). Undefined for one with none. */
+export const rulebookOf = (gameSet: string): BookEntry | undefined => findBook(gameSet, RULEBOOK)
+
+/**
+ * The place someone is reading, for a book to open at again: `asked`, the section they went to, while its heading is still in
+ * view, or else the last heading above the first quarter of it. Undefined before the first. `headings` are in order.
+ */
+export function readingAt(headings: { id: string; top: number }[], view: { top: number; bottom: number }, asked?: string): string | undefined {
+  const at = headings.find(h => h.id === asked)
+  if (at && at.top >= view.top - 1 && at.top < view.bottom) return asked
+  return headings.findLast(h => h.top <= view.top + (view.bottom - view.top) / 4)?.id
+}
 
 export interface Hit {
   /** The address in the book: `<chapter>` or `<chapter>/<section>`. */

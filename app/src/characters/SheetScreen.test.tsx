@@ -102,7 +102,8 @@ describe('editing a made-up GameSet’s character', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Help: Frame' }))
     const help = within(screen.getByRole('region', { name: 'Frame help' }))
     expect(help.getByText('Scout is best at Aim.')).toBeInTheDocument()
-    expect(help.getByRole('link')).toHaveAttribute('href', 'https://example.com/manual#frames')
+    // This game has no rulebook, so there is nothing to read more in (VTTER-316).
+    expect(help.queryByRole('link')).not.toBeInTheDocument()
   })
 })
 

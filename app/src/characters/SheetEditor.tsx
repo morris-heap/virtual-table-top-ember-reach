@@ -9,6 +9,7 @@ import { characterRepository } from './current.ts'
 import { exportCharacter } from './repository.ts'
 import LazyPractice from './LazyPractice.tsx'
 import Portrait from './Portrait.tsx'
+import { RulesButton } from '../RulesButton.tsx'
 import SheetEdit from './SheetEdit.tsx'
 import SheetView from './SheetView.tsx'
 
@@ -61,6 +62,7 @@ function Editor({ character, auth, rules }: { character: Character; auth: Auth; 
         <span className="cs-saved" role="status" aria-live="polite">{error ? '' : state.error?.message ?? state.message}</span>
         {state.error && <button className="account-btn" onClick={() => void repo.flush()}>Retry save</button>}
         {state.error && 'status' in state.error && state.error.status === 401 && <button className="account-btn" onClick={auth.signIn}>Sign in again</button>}
+        <RulesButton />
         <button className="account-btn" onClick={download}>Export JSON</button>
         {mode === 'edit' && <button className="account-btn primary" onClick={() => setMode('view')}>Done</button>}
       </div>
