@@ -132,6 +132,10 @@ export function screens(ids) {
     add('mythos', 'mythos', s.mythos, `/mythos/${s.mythos}`, ['gm'])
     add('mythos-phone', 'mythos', s.mythos, `/mythos/${s.mythos}`, ['gm'], { view: PHONE })
     add('mythos-edit', 'mythosEdit', s.mythos, `/mythos/${s.mythos}/edit`, ['gm'])
+    // The box that lists what an export holds (VTTER-324): of a Mythos, and of a Saga whose Mythos and adventure were deleted.
+    add('mythos-export', 'mythosEdit', s.mythos, `/mythos/${s.mythos}/edit`, ['gm'], { click: ['Export'] })
+    add('mythos-export-phone', 'mythosEdit', s.mythos, `/mythos/${s.mythos}/edit`, ['gm'], { view: PHONE, click: ['Export'] })
+    add('saga-export-deleted', 'saga', s.lostSaga, `/sagas/${s.lostSaga}`, ['gm'], { click: ['Export'] })
     add('mythos-shared', 'friendMythos', s.mythos, `${shared}/mythos/${s.mythos}`, ['player'])
     add('game', 'game', s.game, `/games/${s.game}`, BOTH)
     // Nothing on the stage yet: the GameSet's logo (VTTER-260).

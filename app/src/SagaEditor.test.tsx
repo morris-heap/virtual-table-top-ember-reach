@@ -45,6 +45,7 @@ describe('SagaForm', () => {
   it('shows each level range and warns without blocking', async () => {
     render(<SagaForm initial={initial} savedId="11111111-1111-4111-8111-111111111111" canShare />)
     expect(screen.getByText('Levels 4–5')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Export' })).toBeInTheDocument()
     expect(screen.getByText('Any level')).toBeInTheDocument()
     expect(screen.getByText('Lower level than the one before')).toBeInTheDocument()
     expect(screen.getByText('Adventure no longer available')).toBeInTheDocument()
@@ -60,6 +61,7 @@ describe('SagaForm', () => {
 
   it('removes a deleted adventure and reorders the rest', () => {
     render(<SagaForm initial={initial} savedId={null} canShare />)
+    expect(screen.queryByRole('button', { name: 'Export' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Remove adventure 4' }))
     expect(screen.queryByText('Adventure no longer available')).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Move Low Water up' }))

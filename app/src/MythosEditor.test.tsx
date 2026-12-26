@@ -32,6 +32,7 @@ describe('MythosForm', () => {
   it('groups entries by type, in the order of data/mythos.json', () => {
     render(<MythosForm initial={initial} savedId={ID} canShare />)
     expect(headings()).toEqual(['Region', 'Faction'])
+    expect(screen.getByRole('button', { name: 'Export' })).toBeInTheDocument()
     expect(screen.getByDisplayValue('Secretly broke')).toBeInTheDocument()
     expect(screen.getAllByText('Only you see these, even when the Mythos is shared.')).toHaveLength(2)
   })
@@ -80,6 +81,7 @@ describe('MythosForm', () => {
     await waitFor(() => expect(navigate).toHaveBeenCalled())
     expect(navigate.mock.calls[0][0]).toBe(`/mythos/${save.mock.calls[0][0]}`)
     expect(screen.queryByRole('button', { name: 'Delete' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Export' })).toBeNull()
   })
 
   it('deletes after asking', async () => {

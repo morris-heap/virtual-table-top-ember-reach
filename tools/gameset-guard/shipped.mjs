@@ -3,7 +3,7 @@
 // reads every GameSet without importing one by name and a version says everything a Game runs on. The API's bundler can't
 // list a folder, so the files are generated here and the guard fails when one is out of date:
 //
-// - data/gamesets/shipped.json: each version's sections but `combat` (sections.mjs), keyed by GameSet id. The app's
+// - data/gamesets/shipped.json: each version's number and its sections but `combat` (sections.mjs), keyed by GameSet id. The app's
 //   bundle holds it.
 // - data/gamesets/fights.json (VTTER-36): each version's `combat` section and its rules, for the API and a lazy chunk.
 // - data/gamesets/built-ins.json (VTTER-252): every data/adventures/*.json, so a new built-in adventure needs no code
@@ -24,13 +24,17 @@ import { gameSetIds, latestVersion, read, SECTIONS, unpublished } from './sectio
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url))
 
-/** Every GameSet's newest version, by id: its sections but `combat`. A GameSet with no version is listed empty. */
+/** Every GameSet's newest version, by id: its number, and its sections but `combat`. A GameSet with no version is listed empty. */
 export function build(root = ROOT) {
   const gameSets = {}
   for (const id of gameSetIds(root)) {
     const version = latestVersion(root, id) ?? {}
-    gameSets[id] = Object.fromEntries(SECTIONS.filter((name) => name !== 'combat' && version[name] !== undefined)
-      .map((name) => [name, name === 'map' ? { id, ...version.map } : version[name]]))
+    gameSets[id] = {
+      // Which version it is, for a story package to name the one it was made with (VTTER-324).
+      ...(version.version !== undefined && { version: version.version }),
+      ...Object.fromEntries(SECTIONS.filter((name) => name !== 'combat' && version[name] !== undefined)
+        .map((name) => [name, name === 'map' ? { id, ...version.map } : version[name]])),
+    }
   }
   return {
     $comment:

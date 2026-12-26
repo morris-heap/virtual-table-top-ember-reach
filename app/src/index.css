@@ -1097,6 +1097,16 @@ main.table .account { flex-wrap: nowrap; }
 .table-sheet::backdrop { background: rgba(0, 0, 0, .5); }
 .table-sheet-head button { flex: none; min-height: 44px; }
 .table-sheet-head { position: sticky; top: -12px; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: -12px -12px 8px; padding: 8px 12px; background: var(--bg); border-bottom: 1px solid var(--border); }
+/* What an export holds, before it is downloaded (VTTER-324). */
+.export-over { width: min(560px, calc(100vw - 16px)); max-width: none; max-height: calc(100vh - 16px); max-height: calc(100dvh - 16px); margin: auto; padding: 16px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg); color: var(--text); overflow: auto; }
+.export-over[open] { display: grid; gap: 12px; }
+.export-over::backdrop { background: rgba(0, 0, 0, .5); }
+.export-over :is(h2, p) { margin: 0; }
+.export-over .form-actions > * { min-height: 44px; }
+.export-list { display: grid; gap: 8px; margin: 0; }
+.export-list > div { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: 12px; }
+.export-list dt { color: var(--muted); }
+.export-list dd { margin: 0; overflow-wrap: anywhere; }
 /* The rulebook over a page (VTTER-316). Its own part scrolls, so its bar and its Close button stay in sight. */
 .rules-over { width: min(1152px, calc(100vw - 32px)); max-width: none; height: calc(100vh - 32px); height: calc(100dvh - 32px); max-height: none; margin: auto; padding: 0; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg); color: var(--text); overflow: clip; }
 .rules-over[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); }

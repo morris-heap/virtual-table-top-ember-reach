@@ -13,6 +13,7 @@ import { editingOf, FULL_SAGA, hasOwnAdventure, isFull, withOwnAdventure } from 
 import { libraryOf } from './engine/library.ts'
 import { hasAdventures, noAdventuresIn } from './engine/gameChoice.ts'
 import { useGame } from './gameContext.ts'
+import ExportStory from './ExportStory.tsx'
 import GameSetTag from './GameSetTag.tsx'
 import { EnemyLibrary, NpcLibrary } from './AdventureLibrary.tsx'
 import AdventureImages from './AdventureImages.tsx'
@@ -393,6 +394,7 @@ function EditorForm({ initial, savedId, sagaId, canShare, maps }: { initial: Adv
       <div className="form-actions">
         <button type="submit" className="account-btn primary" disabled={busy}>{busy ? 'Saving…' : 'Save adventure'}</button>
         <Link to={back} className="account-btn">Back</Link>
+        {savedId && <ExportStory kind="adventure" id={savedId} />}
         {savedId && <button type="button" className="account-btn danger" disabled={busy} onClick={() => void onDelete()}>Delete</button>}
         <span role="status" className="muted">{status.status === 'saved' && 'Saved'}</span>
       </div>

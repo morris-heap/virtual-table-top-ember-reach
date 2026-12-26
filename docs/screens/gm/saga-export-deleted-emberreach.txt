@@ -1,0 +1,75 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+    - text: Emberreach
+  - navigation "Main":
+    - link "Home":
+      - /url: /
+    - link "Characters":
+      - /url: /characters
+    - link "Adventures":
+      - /url: /adventures
+    - link "Maps":
+      - /url: /maps
+    - link "Library":
+      - /url: /library
+    - link "Friends New messages":
+      - /url: /friends
+      - text: Friends
+      - img "New messages"
+  - button "Morgan Vale"
+  - paragraph: Your Saga
+  - heading "Edit Saga" [level=1]
+  - paragraph: A series of adventures that tells one long story, in the order it is played.
+  - region "About":
+    - heading "About" [level=2]
+    - text: Emberreach Title
+    - textbox "Title": What was left
+    - text: Summary
+    - textbox "Summary": Its Mythos is gone.
+    - text: Mythos
+    - combobox "Mythos":
+      - option "None"
+      - option "Mythos no longer available" [selected]
+      - option "The first world"
+    - text: This Mythos was deleted. Pick another or choose None. Who can read it
+    - combobox "Who can read it Only you can see this Saga.":
+      - option "Private" [selected]
+      - option "Friends"
+    - text: Only you can see this Saga.
+  - region "Adventures":
+    - heading "Adventures" [level=2]
+    - button "Sort by level" [disabled]
+    - list:
+      - listitem:
+        - text: 1. Adventure no longer available
+        - button "Move adventure 1 up" [disabled]: ↑
+        - button "Move adventure 1 down" [disabled]: ↓
+        - button "Remove adventure 1": Remove
+    - text: Add an adventure
+    - combobox "Add an adventure":
+      - option "Choose…" [selected]
+      - option "The Pocketwarden · Level 1 · built-in"
+      - option "The first adventure · Any level"
+    - button "Add" [disabled]
+    - button "New adventure"
+  - button "Save Saga"
+  - link "Back":
+    - /url: /sagas
+  - button "Export"
+  - dialog "Export this Saga":
+    - heading "Export this Saga" [level=2]
+    - paragraph: One file to keep as a backup, move or give to someone. It holds what you last saved.
+    - term: Sagas
+    - definition: What was left
+    - note:
+      - text: "Deleted, so not in the file:"
+      - list:
+        - listitem: The Mythos of “What was left”
+        - listitem: Adventure 1 of “What was left”
+    - paragraph: This file holds your GM notes and secrets. Anyone you give it to can read them.
+    - link "Download":
+      - /url: blob:
+    - button "Close"
+  - button "Delete"
+  - status

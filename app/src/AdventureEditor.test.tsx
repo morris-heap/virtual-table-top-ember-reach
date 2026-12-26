@@ -123,6 +123,7 @@ describe('foe and NPC Attributes in the editor', () => {
   it('opens an adventure saved without Attributes, with 0 in each', async () => {
     render(<AdventureEditor auth={{} as never} id="old" />)
     expect(await screen.findByLabelText('Enemy 1 Wits')).toHaveValue(0)
+    expect(screen.getByRole('button', { name: 'Export' })).toBeInTheDocument()
     expect(screen.getByLabelText('NPC 1 Presence')).toHaveValue(0)
   })
 
@@ -247,5 +248,6 @@ describe("an adventure's images in the editor (VTTER-223)", () => {
     cleanup()
     render(<AdventureEditor auth={{} as never} id="new" />)
     expect(await screen.findByText('Save the adventure to add images.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Export' })).toBeNull()
   })
 })

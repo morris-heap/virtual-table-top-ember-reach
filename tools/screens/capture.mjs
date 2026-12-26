@@ -37,7 +37,11 @@ async function fence(context, stack) {
     const url = req.url()
     if (/^(data|blob):/.test(url)) return route.continue()
     // The API on this machine also stands in for the private bucket the portraits are in.
-    if (req.method() === 'GET' && url.startsWith(stack.portraits)) return route.continue()
+    // An export reads them with a script, so it says that this address may, as the bucket does for the app's.
+    if (req.method() === 'GET' && url.startsWith(stack.portraits)) {
+      const response = await route.fetch()
+      return route.fulfill({ response, headers: { ...response.headers(), 'access-control-allow-origin': '*' } })
+    }
     if (!url.startsWith(stack.site + '/')) return route.abort()
     if (req.method() === 'GET' || !url.startsWith(stack.api)) return route.continue()
     if (/\/games\/[^/]+\/presence$/.test(url)) return route.fulfill({ json: { online: everyone } })
@@ -63,7 +67,9 @@ async function steadyPicture(page) {
 
 /** Writes down how the page looks now: its outline and its picture. */
 async function record(page, file) {
-  await writeFile(`${file}.txt`, `${await page.locator('body').ariaSnapshot()}\n`)
+  // The browser makes up a new address for each file a page offers.
+  const outline = (await page.locator('body').ariaSnapshot()).replace(/blob:\S+/g, 'blob:')
+  await writeFile(`${file}.txt`, `${outline}\n`)
   await writeFile(`${file}.png`, await steadyPicture(page))
 }
 
