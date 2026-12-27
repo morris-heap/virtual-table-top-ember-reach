@@ -1107,6 +1107,12 @@ main.table .account { flex-wrap: nowrap; }
 .export-list > div { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: 12px; }
 .export-list dt { color: var(--muted); }
 .export-list dd { margin: 0; overflow-wrap: anywhere; }
+/* Saying what went wrong (VTTER-336): the export's box, with a text to write and what is sent with it. */
+.form .report-kinds { display: flex; flex-wrap: wrap; gap: 0 16px; margin: 0; padding: 0; border: 0; }
+.form .report-kinds legend { padding: 0; font-size: .85rem; font-weight: 400; color: var(--muted); }
+.report-kinds label { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; }
+.report-sent { font-size: .85rem; }
+.report-sent .export-list { gap: 2px; margin-top: 4px; }
 /* The rulebook over a page (VTTER-316). Its own part scrolls, so its bar and its Close button stay in sight. */
 .rules-over { width: min(1152px, calc(100vw - 32px)); max-width: none; height: calc(100vh - 32px); height: calc(100dvh - 32px); max-height: none; margin: auto; padding: 0; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg); color: var(--text); overflow: clip; }
 .rules-over[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); }

@@ -1,12 +1,15 @@
-// Header account controls inside the app (VTTER-53, VTTER-71): a user menu with Settings and Sign out when signed in;
+// Header account controls inside the app (VTTER-53, VTTER-71): a user menu with Settings, Report a problem and Sign out when signed in;
 // Sign in when browsing as a guest. Renders nothing when sign-in isn't configured.
 import { useEffect, useRef, useState } from 'react'
 import Link from '../Link.tsx'
+import ReportDialog from '../ReportDialog.tsx'
 import type { Auth } from './useAuth.ts'
 
-export default function AccountBar({ auth }: { auth: Auth }) {
+/** `gameSet` is the one the page belongs to, for a report sent from a Game. */
+export default function AccountBar({ auth, gameSet }: { auth: Auth; gameSet?: string }) {
   const { state } = auth
   const [open, setOpen] = useState(false)
+  const [reporting, setReporting] = useState(false)
   const wrap = useRef<HTMLDivElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
 
@@ -52,9 +55,12 @@ export default function AccountBar({ auth }: { auth: Auth }) {
       {open && (
         <div className="menu" role="menu">
           <Link to="/profile" role="menuitem" onClick={() => setOpen(false)}>Settings</Link>
+          {/* The menu's button has the focus first, so the form gives it back there when it closes. */}
+          <button type="button" role="menuitem" onClick={() => { trigger.current?.focus(); setOpen(false); setReporting(true) }}>Report a problem</button>
           <button type="button" role="menuitem" onClick={auth.signOut}>Sign out</button>
         </div>
       )}
+      {reporting && <ReportDialog account={user.sub} gameSet={gameSet} onClose={() => setReporting(false)} />}
     </div>
   )
 }

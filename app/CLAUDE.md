@@ -108,6 +108,8 @@ in `app/`, then `npx wrangler deploy`); `.github/workflows/app.yml` checks pull 
 - **The game being looked at** (VTTER-343, [decision](../docs/decisions/2026-12-24-switch-games.md)): `useGame()` (`gameContext.ts`) gives the one picked and `shows(gameSet)`.
   Every list of things that have a GameSet filters by `shows`, and a new thing is made in `current`. `GameProvider.tsx` keeps the pick on the account; `engine/gameChoice.ts` has
   the rules, `GameSwitcher.tsx` the menu, which shows only with two or more GameSets `offered`. On a list of the picked game's things give `GameSetTag` `listed`: it then names only another game.
+- **Report a problem** (VTTER-336, [decision](../docs/decisions/2026-12-27-problem-reports.md)): `ReportDialog.tsx`, opened from the user menu (`auth/AccountBar.tsx`). What one
+  holds, and its limits, are in `engine/report.ts`, which the API imports. Send nothing new in it without showing it in the form, and never anything from the page itself.
 - **The Library** (VTTER-349, [decision](../docs/decisions/2026-12-24-library.md)): `Library.tsx` at `/library/<game>/<book>/<chapter>/<section>`, for anyone, signed in or not.
   It shows one GameSet's books: `/library` the picked game's, `/library/<game>` that one's. A page that belongs to a GameSet passes it to `Shell`, for its menu and its colours.
   `vite/books.ts` (a Vite plugin) builds each GameSet's books from `rules/` and `docs/lore/` by its `rulebook.json` and `books.json` and stops the build on a problem, so

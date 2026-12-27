@@ -45,6 +45,9 @@ through GitHub OIDC (role `emberreach-github-deploy`, environment `aws`).
   player's own heartbeat ([ADR 0012](../docs/adr/0012-presence.md)). **Show it only for mutual friends**: `mutualWith` reads THEIR
   side of each friendship too, so someone who removed you never shows. Name a friend's Game only if the caller is a member
   of it. There is no TTL: a stale `seenAt` reads as offline.
+  **Problem reports** (VTTER-336, [decision](../docs/decisions/2026-12-27-problem-reports.md)) are in a partition of their own (`ownerId: _report`,
+  `id: report#<ISO>#<hex>`, `kind: report`, `ttl`), written by `POST /reports` field by field with the sender's player ID, never their `sub`. **No route may
+  return one**: the owners read them with `npm run reports`. The hourly count is a `ratelimit#<sub>` item, like chat's.
   **The live table** (VTTER-87, [ADR 0017](../docs/adr/0017-live-shared-table.md)) is one item per Game in the GM's partition
   (`id: live#<gameId>`, `kind: live`, `rev`, `table`, `stage`, `heroes` by character id), written whole with a condition on `rev`, so a
   change from an older number is a 409 and writes nothing. **What a character's live state and `table` hold is the Game's

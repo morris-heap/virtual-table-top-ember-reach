@@ -4,6 +4,7 @@ import { migrateAdventure } from '../../../api/src/migrate.ts'
 import { apiUrl, authConfig } from '../auth/config.ts'
 import { currentUser, getAccessToken } from '../auth/session.ts'
 import { ApiError, request } from './request.ts'
+import type { ReportDraft } from '../engine/report.ts'
 import type { MapDoc, MapList, StageDoc } from '../engine/mapModel.ts'
 import type {
   Adventure, AdventureDraft, AdventureRef, AdventureSummary, TableStep, BuiltInAdventure, BuiltInSummary, ChatMessage, ChatPage, EndResult, FriendLists, Game, GameDraft, GameSummary, HomeGame, LiveChange, LiveView, LogEntry, LogPage,
@@ -78,6 +79,11 @@ export const builtInsApi = {
 /** Say you have the app open on a page that is not a Game (VTTER-73). Writes only your own presence. */
 export const presenceApi = {
   heartbeat: () => call<void>('PUT', '/presence'),
+}
+
+/** Say what went wrong (VTTER-336). Nobody can read one back here. A 429 means too many this hour. */
+export const reportsApi = {
+  send: (report: ReportDraft) => call<void>('POST', '/reports', report),
 }
 
 /** Maps (VTTER-74). PUT creates or replaces; a new map past the cap is a 409 with the message to show. */

@@ -27,6 +27,8 @@ const HELP_RULE = { css: '.cs-pop a', name: 'Read the rule' }
 const RULES_TOP = { css: '.rules-over h1', name: 'title in the rulebook' }
 /** A chapter on the rulebook's cover, open over the page. */
 const RULES_CHAPTER = { css: '.rules-over .rb-lookups li:last-child a', name: 'something looked up in the rulebook' }
+const ACCOUNT = { css: '.account-trigger', name: 'your account menu' }
+const REPORT = { css: '.menu button:text-is("Report a problem")', name: 'Report a problem' }
 const DIE = { css: '.stage-kind-add', name: 'die in the tray' }
 const LANDED = { css: '.stage-roll ul', name: 'dice that landed' }
 const DICE = { css: '.stage-tray-open', name: 'your dice, folded away' }
@@ -108,6 +110,7 @@ export function screens(ids) {
       ]
     }),
     { name: 'games', route: 'games', path: '/games', who: BOTH },
+    { name: 'games-account-menu', route: 'games', path: '/games', who: ['player'], click: [ACCOUNT] },
     { name: 'friends', route: 'friends', path: '/friends', who: BOTH },
     { name: 'friends-phone', route: 'friends', path: '/friends', who: ['gm'], view: PHONE },
     { name: 'chat', route: 'chat', path: p => `/friends/${other[p]}/chat`, who: BOTH },
@@ -166,6 +169,9 @@ export function screens(ids) {
       add('game-dice-phone-rolled', 'game', s.play, `/games/${s.play}`, ['player'], { view: PHONE, click: [DICE, DIE, DIE, 'Roll', LANDED] })
       add('game-dice-sideways', 'game', s.play, `/games/${s.play}`, ['player'], { view: SIDEWAYS, click: [DICE, DIE, DIE] })
     }
+    // Saying what went wrong, over the table (VTTER-336).
+    add('game-in-play-report', 'game', s.play, `/games/${s.play}`, BOTH, { click: [ACCOUNT, REPORT] })
+    add('game-in-play-phone-report', 'game', s.play, `/games/${s.play}`, ['player'], { view: PHONE, click: [ACCOUNT, REPORT] })
     // The rulebook over the table (VTTER-316).
     add('game-in-play-rules', 'game', s.play, `/games/${s.play}`, ['player'], { click: ['Rules', RULES_CHAPTER] })
     add('game-in-play-phone-rules', 'game', s.play, `/games/${s.play}`, ['player'], { view: PHONE, click: ['Rules', RULES_CHAPTER] })

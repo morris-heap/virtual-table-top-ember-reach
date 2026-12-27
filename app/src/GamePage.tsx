@@ -706,7 +706,7 @@ function GameScreen({ auth, settings, game, myPlayerId, onChange, onGone }: {
 
   if (settings) {
     return (
-      <Shell auth={auth} gameSet={game.gameSet}>
+      <Shell auth={auth} gameSet={game.gameSet ?? DEFAULT_GAME_SET}>
         <GameSettings game={game} myPlayerId={myPlayerId} fighting={!!table.live?.fight && !table.live.fight.over} onChange={onChange} onGone={onGone} />
       </Shell>
     )
