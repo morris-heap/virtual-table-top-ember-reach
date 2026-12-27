@@ -5,6 +5,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { gameSetOf } from '../engine/gameSets.ts'
 import { newMap, type MapDoc } from '../engine/mapModel.ts'
+import { storageKey } from '../product.ts'
 import { Editor } from './MapEditor.tsx'
 
 beforeAll(() => {
@@ -205,6 +206,18 @@ describe('the map editor', () => {
     addKind('Surface', 'mud')
     fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
     expect(screen.queryByRole('tree', { name: 'Layers' })).toBeNull()
+  })
+
+  it('remembers the grid on this device, apart from the one at the table (VTTER-346)', () => {
+    localStorage.clear()
+    localStorage.setItem(storageKey('grid.table'), '1')
+    open()
+    expect(screen.getByRole('button', { name: 'Grid' })).toHaveAttribute('aria-pressed', 'false')
+    fireEvent.click(screen.getByRole('button', { name: 'Grid' }))
+    cleanup()
+    open()
+    expect(screen.getByRole('button', { name: 'Grid' })).toHaveAttribute('aria-pressed', 'true')
+    localStorage.clear()
   })
 
   it('keeps the grid off for viewing, and the Grid toggle turns it on whatever the tool (VTTER-119)', () => {

@@ -36,13 +36,14 @@
       - 'option "Map: Foes on every side"'
     - figure "The first map":
       - img "Hex map, 30 by 30"
+      - button "Grid"
       - group "Zoom":
         - button "Zoom in": +
         - button "Zoom out": −
         - button "Fit"
       - status: Tap a hex to move Bloatmice.
       - group:
-        - text: Tokens (2)
+        - text: Tokens (2) and doors
         - paragraph: Tap a token, on the map or here, to measure from it, mark it or take it off.
         - list "Tokens":
           - listitem:
@@ -60,6 +61,7 @@
           - option "Bram Ashguard"
         - checkbox "Defeated (the fight sets this)" [checked] [disabled]
         - text: Defeated (the fight sets this)
+        - group: Doors and hidden places (12)
       - text: The first map
     - group "Your dice":
       - button "Add a d4": d4

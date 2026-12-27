@@ -5,7 +5,7 @@
 // One finger paints (or, with Select, pans and taps to pick); two fingers pan and pinch to zoom; a mouse wheel zooms.
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import type { Mark } from '../engine/aiming.ts'
-import { edgeAt, edgeSegment, hexAt, hexCenter, hexCorners, indexOf, type Grid } from '../engine/hex.ts'
+import { edgeAt, edgeSegment, hexAt, hexCenter, hexCorners, type Grid } from '../engine/hex.ts'
 import {
   artKey, artOf, floorGroups, rectRing, shapeParts, boundsOf, bridgeDeck, drawOrder, frameOf, guideOf, openLeaf, portalLength, portalSize, TOKEN_RADIUS, WALL_WIDTH, groundLook, materialLook, pickedLook, variantColor, scatterDecor, snapChain, snapSegment, snapToRings, onWall, type Bridge, type Guide, smoothRing, traceOutline, type Art, type Decor, type Pt, type Ring, type Texture,
   DOOR_LOOK, DOOR_THICK, doorPanels, doorSpans, KEYHOLE, openLeaves, type Box, type DoorSpan,
@@ -14,7 +14,7 @@ import { isLocked, isSecret, isTrap, startsOpen, typeDef, type MapDoc, type MapO
 import { areaRing, isArea, lineParts, moveHandle, shapeFromDrag, shapeFromPoints, shapeHandles, type ShapeTool } from '../engine/mapShape.ts'
 import type { SymbolId } from '../engine/gameSets.ts'
 import { portalJumps } from '../engine/mapRules.ts'
-import { fitView, keepIn, markOf, panBy, pinchStep, visibleRange, zoomAt, type Paint, type View } from '../engine/mapView.ts'
+import { fitView, gridLines, keepIn, markOf, panBy, pinchStep, visibleRange, zoomAt, type Paint, type View } from '../engine/mapView.ts'
 import { decodeRuns } from '../engine/runs.ts'
 import { baseColor, materialColor, shade, TextureBank } from './textures.ts'
 
@@ -26,6 +26,8 @@ const FLAT_BELOW = 10
 /** Decoration appears from this hex size up. */
 const DECOR_FROM = 14
 const GRID_FADE_MS = 200
+/** From this hex size the grid's lines have a contrasting edge. */
+const GRID_EDGE_FROM = 7
 
 /** An object's drawing, with its paths built once. */
 interface Built {
@@ -561,6 +563,9 @@ interface Props {
   mapId: string
   /** Shows the hex grid. It fades in and out; hit testing works the same with or without it. */
   showGrid: boolean
+  /** Whether someone keeps the grid on, and how they change it: the button beside the zoom buttons (VTTER-346). Without `onGrid` there is none. */
+  gridOn?: boolean
+  onGrid?: () => void
   paint: Paint
   selectedId: string | null
   /** Which of the selected object's drawn shapes is being worked on: its handles show, and a drag changes only it. */
@@ -595,7 +600,7 @@ function css(el: Element, name: string, fallback: string) {
 /** The height a whole map is fitted into: above your dice, where they lie along the bottom of the stage (VTTER-345, `--tray-fit`). */
 const clearOf = (el: Element | null, height: number) => height - Math.min(el ? parseFloat(css(el, '--tray-fit', '0')) || 0 : 0, height * 0.4)
 
-export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, selectedShape = null, edgeTarget, tool, onStroke, onStrokeEnd, onPick, onShape, tokens, tints, aimed, spot, whole = false }: Props) {
+export default function MapCanvas({ map, mapId, showGrid, gridOn = false, onGrid, paint, selectedId, selectedShape = null, edgeTarget, tool, onStroke, onStrokeEnd, onPick, onShape, tokens, tints, aimed, spot, whole = false }: Props) {
   const wrap = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const [box, setBox] = useState({ width: 600, height: 420 })
@@ -707,7 +712,8 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, sel
     c.height = Math.round(box.height * dpr)
     const color = (k: string, f: string) => css(c, `--map-${k}`, f)
     const empty = color('empty', '#f1ebe4')
-    const line = color('grid', 'rgba(0,0,0,.08)')
+    const line = color('grid', 'rgba(0,0,0,.5)')
+    const lineEdge = color('grid-edge', 'rgba(255,255,255,.3)')
     const gm = color('gm', '#6b4fa3')
     const sel = css(c, '--accent', '#d9531e')
     const go = css(c, '--good', '#2f7d4f')
@@ -923,26 +929,6 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, sel
     }
     ctx.restore()
 
-    // The grid: hidden for viewing, faded in for editing or on demand. Hit testing never depends on it.
-    if (gridAlpha > 0.01 && s >= 6) {
-      screen()
-      ctx.globalAlpha = gridAlpha
-      ctx.strokeStyle = line
-      ctx.lineWidth = 1
-      ctx.beginPath()
-      for (let row = r.row0; row <= r.row1; row++) {
-        for (let col = r.col0; col <= r.col1; col++) {
-          const { x, y } = hexCenter(grid, indexOf(grid, col, row), s)
-          const pts = hexCorners(x + view.x, y + view.y, s)
-          ctx.moveTo(pts[0][0], pts[0][1])
-          for (let k = 1; k < 6; k++) ctx.lineTo(pts[k][0], pts[k][1])
-          ctx.closePath()
-        }
-      }
-      ctx.stroke()
-      ctx.globalAlpha = 1
-    }
-
     world()
     // GM-only areas: one dashed outline around them.
     if (gmShape.length) {
@@ -963,6 +949,26 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, sel
       const deck = picked(a.o) ?? (made ? materialColor(c, made) : base('wood'))
       if (a.kind === 'deck') drawBridge(ctx, a.deck, deck, ink2)
       else if (a.kind === 'hatch') for (const c of a.centres) drawHatch(ctx, c, deck, ink2, startsOpen(a.o, map.gameSet))
+    }
+
+    // The grid: hidden for viewing, faded in for editing or on demand. Hit testing never depends on it. It lies on the ground
+    // and what crosses it, under the walls, doors and tokens. A pale and a dark line together read on any ground.
+    if (gridAlpha > 0.01) {
+      screen()
+      ctx.globalAlpha = gridAlpha
+      const lines = new Path2D()
+      for (const pts of gridLines(grid, view, r)) pts.forEach(([x, y], k) => (k ? lines.lineTo(x, y) : lines.moveTo(x, y)))
+      // Zoomed far out the lines are close together, so they are thinner and have no edge.
+      if (s >= GRID_EDGE_FROM) {
+        ctx.strokeStyle = lineEdge
+        ctx.lineWidth = 2.5
+        ctx.stroke(lines)
+      }
+      ctx.strokeStyle = line
+      ctx.lineWidth = s >= GRID_EDGE_FROM ? 1 : 0.5
+      ctx.stroke(lines)
+      ctx.globalAlpha = 1
+      world()
     }
 
     // Walls and fences: one continuous stroke per run of edges, along the outline they lie on. A door takes the place of
@@ -1498,10 +1504,13 @@ export default function MapCanvas({ map, mapId, showGrid, paint, selectedId, sel
         onDoubleClick={() => { if (tool === 'poly' || tool === 'line') finishPoints() }}
         onContextMenu={e => e.preventDefault()}
       />
-      <div className="map-zoom" role="group" aria-label="Zoom">
-        <button type="button" className="account-btn" onClick={() => zoomBy(1.4)} aria-label="Zoom in">+</button>
-        <button type="button" className="account-btn" onClick={() => zoomBy(1 / 1.4)} aria-label="Zoom out">−</button>
-        <button type="button" className="account-btn" onClick={() => { fitted.current = fitView(grid, box.width, clearOf(wrap.current, box.height)); setView(fitted.current) }}>Fit</button>
+      <div className="map-tools">
+        {onGrid && <button type="button" className="account-btn map-grid" aria-pressed={gridOn} title="Keep the grid over the map" onClick={onGrid}>Grid</button>}
+        <div className="map-zoom" role="group" aria-label="Zoom">
+          <button type="button" className="account-btn" onClick={() => zoomBy(1.4)} aria-label="Zoom in">+</button>
+          <button type="button" className="account-btn" onClick={() => zoomBy(1 / 1.4)} aria-label="Zoom out">−</button>
+          <button type="button" className="account-btn" onClick={() => { fitted.current = fitView(grid, box.width, clearOf(wrap.current, box.height)); setView(fitted.current) }}>Fit</button>
+        </div>
       </div>
     </div>
   )

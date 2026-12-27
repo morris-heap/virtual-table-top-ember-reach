@@ -63,6 +63,25 @@ describe('pinch zoom on the map', () => {
   })
 })
 
+describe('the Grid button (VTTER-346)', () => {
+  const map = newMap('Grid', 'small')
+  const canvas = (props: object) => (
+    <MapCanvas map={map} mapId="m1" showGrid={false} paint={paintOf(map)} selectedId={null} edgeTarget={false} tool="select"
+      onStroke={() => {}} onStrokeEnd={() => {}} onPick={() => {}} {...props} />
+  )
+
+  it('says whether the grid is on and asks for the change, and is there only when someone can', () => {
+    const onGrid = vi.fn()
+    const { rerender } = render(canvas({ gridOn: true, onGrid }))
+    const button = screen.getByRole('button', { name: 'Grid' })
+    expect(button).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(button)
+    expect(onGrid).toHaveBeenCalledOnce()
+    rerender(canvas({}))
+    expect(screen.queryByRole('button', { name: 'Grid' })).not.toBeInTheDocument()
+  })
+})
+
 describe('the arrow to whoever an action was aimed at (VTTER-240)', () => {
   /** The rings drawn: jsdom has no canvas, so this one notes each arc and does nothing else. */
   function arcs(aimed?: string[]) {

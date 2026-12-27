@@ -17,6 +17,7 @@ import { paintOf } from '../engine/mapView.ts'
 import { encodeRuns } from '../engine/runs.ts'
 import Link from '../Link.tsx'
 import Shell, { LoadState } from '../Shell.tsx'
+import { useGridChoice } from '../useGridChoice.ts'
 import { useLoad } from '../useLoad.ts'
 import { useMedia } from '../useMedia.ts'
 import LayerTree from './LayerTree.tsx'
@@ -50,7 +51,7 @@ export function Editor({ initial, onSave }: { initial: MapDoc; onSave(map: Omit<
   // Why the last shape wasn't added, until the next change.
   const [refusal, setRefusal] = useState<string | null>(null)
   // The grid is hidden for viewing and shows while painting; this keeps it on all the time.
-  const [gridOn, setGridOn] = useState(false)
+  const [gridOn, flipGrid] = useGridChoice('editor')
   const [kind, setKind] = useState<Kind>('space')
   const [type, setType] = useState(typesOfKind('space', initial.gameSet)[0]?.id ?? '')
   // The material the next object is made of. Null follows the chosen type's own.
@@ -333,7 +334,7 @@ export function Editor({ initial, onSave }: { initial: MapDoc; onSave(map: Omit<
               </button>
             ))}
           </div>
-          <button type="button" className="account-btn" aria-pressed={gridOn} onClick={() => setGridOn(g => !g)}
+          <button type="button" className="account-btn" aria-pressed={gridOn} onClick={flipGrid}
             title="The grid shows while you paint. Turn it on to see it all the time.">
             Grid
           </button>

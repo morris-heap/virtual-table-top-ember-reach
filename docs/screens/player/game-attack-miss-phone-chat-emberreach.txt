@@ -15,6 +15,7 @@
   - region "Stage":
     - figure "Foes on every side":
       - img "Hex map, 30 by 30"
+      - button "Grid"
       - group "Zoom":
         - button "Zoom in": +
         - button "Zoom out": −

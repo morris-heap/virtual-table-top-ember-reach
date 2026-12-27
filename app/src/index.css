@@ -689,7 +689,7 @@ a.toast-text:hover strong { text-decoration: underline; }
 
 /* --- Maps (VTTER-74). Colours from docs/mockups/map-editor.html. Texture bases (VTTER-119) from --map-earth on. --- */
 :root {
-  --map-empty: #f1ebe4; --map-grid: rgba(42, 36, 32, .22); --map-floor: #e9e1d6; --map-room: #e2d6c6; --map-rock: #8f8377;
+  --map-empty: #f1ebe4; --map-grid: rgba(42, 36, 32, .62); --map-grid-edge: rgba(255, 255, 255, .4); --map-floor: #e9e1d6; --map-room: #e2d6c6; --map-rock: #8f8377;
   --map-rough: #b9ab9b; --map-water: #9cc3dc; --map-fire: #f2c3ae; --map-forest: #9fbf8f; --map-mud: #a99677; --map-snow: #f4f6f8;
   --map-road: #d8c49c; --map-bridge: #c79a64; --map-edge: #3b302a; --map-portal: #d9531e; --map-gm: #6b4fa3; --map-gm-soft: #ece6f6;
   --map-mark: #ffffff; --map-hostile: #a3322a; --map-other: #2f7d4f;
@@ -699,7 +699,7 @@ a.toast-text:hover strong { text-decoration: underline; }
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --map-empty: #1d1714; --map-grid: rgba(241, 232, 224, .18); --map-floor: #5d5249; --map-room: #4f453d; --map-rock: #2b2420;
+    --map-empty: #1d1714; --map-grid: rgba(241, 232, 224, .6); --map-grid-edge: rgba(0, 0, 0, .45); --map-floor: #5d5249; --map-room: #4f453d; --map-rock: #2b2420;
     --map-rough: #3b322c; --map-water: #2c4f66; --map-fire: #7a3f28; --map-forest: #33502c; --map-mud: #4d4031; --map-snow: #8a929a;
     --map-road: #6b5a3b; --map-bridge: #7a5a36; --map-edge: #f1e8e0; --map-portal: #ff7a3d; --map-gm: #b49bea; --map-gm-soft: #2c2340;
     --map-mark: #221b17; --map-hostile: #ff8a80; --map-other: #6fd39a;
@@ -731,10 +731,14 @@ main.full { max-width: 1400px; }
 .map-type select { min-height: 36px; padding: 6px 10px; }
 .map-side { max-height: 75vh; overflow: auto; align-content: start; }
 .map-stage { padding: 8px; gap: 8px; }
-.map-canvas { position: relative; height: 68vh; min-height: 320px; border-radius: 10px; overflow: hidden; background: var(--map-empty); touch-action: none; }
+.map-canvas { container: map / size; position: relative; height: 68vh; min-height: 320px; border-radius: 10px; overflow: hidden; background: var(--map-empty); touch-action: none; }
 .map-canvas canvas { display: block; touch-action: none; }
-.map-zoom { position: absolute; right: 10px; bottom: calc(10px + var(--tray-side, 0px)); display: grid; gap: 6px; }
-.map-zoom .account-btn { min-width: 44px; min-height: 44px; }
+.map-tools { position: absolute; right: 10px; bottom: calc(10px + var(--tray-side, 0px)); display: grid; gap: 6px; }
+.map-zoom { display: grid; gap: 6px; }
+.map-tools .account-btn { min-width: 44px; min-height: 44px; padding-inline: 8px; }
+/* On a short stage, such as a phone held sideways, Grid goes beside the zoom buttons, clear of what lies along the top. */
+@container map (max-height: 320px) { .map-tools { grid-auto-flow: column; align-items: end; } }
+.map-grid[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
 .map-foot { font-size: .8rem; }
 .map-tree ul { list-style: none; margin: 0; padding: 0; }
 .map-tree ul ul { padding-left: 14px; border-left: 1px dashed var(--border); margin-left: 6px; }
@@ -786,7 +790,7 @@ main.full { max-width: 1400px; }
 .map-card-foot .link-btn, .map-group .panel-head .link-btn { min-height: 44px; }
 .map-still { position: absolute; inset: 0; pointer-events: none; }
 .map-still .map-canvas { height: 100%; min-height: 0; border-radius: 0; }
-.map-still .map-zoom { display: none; }
+.map-still .map-tools { display: none; }
 @media (max-width: 480px) { .map-cards { grid-template-columns: 1fr 1fr; } }
 
 /* The Adventures section's tabs, and the Mythos page (VTTER-341). */
