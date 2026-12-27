@@ -18,7 +18,7 @@
   - heading "Doors to open (Emberreach)" [level=1]
   - button "Rules"
   - link "Game settings":
-    - /url: /games/00000000-0000-4000-8000-000000000031/settings
+    - /url: /games/00000000-0000-4000-8000-000000000033/settings
   - button "Robin Hart"
   - region "Stage":
     - figure "The first map":
@@ -59,6 +59,7 @@
     - button "Dice"
     - button "Chat"
     - button "Table"
+    - button "People"
   - group "Sheet":
     - region "Bram Ashguard's sheet":
       - heading "Bram Ashguard" [level=2]
@@ -98,10 +99,10 @@
     - listitem "Bram Ashguard · you":
       - 'button "Bram Ashguard, played by you: open the sheet"'
   - group "Your chips":
-    - text: Chips 6 / 6 · 9 Heat
-    - 'button "White: 4"'
+    - text: Chips 6 / 6 · 11 Heat
+    - 'button "White: 3"'
     - 'button "Red: 1"'
-    - 'button "Blue: 1"'
+    - 'button "Blue: 2"'
     - 'button "Mythic: 0"'
   - group "Dread":
     - text: Dread

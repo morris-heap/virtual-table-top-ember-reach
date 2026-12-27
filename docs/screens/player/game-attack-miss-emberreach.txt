@@ -18,14 +18,16 @@
   - heading "An attack that misses (Emberreach)" [level=1]
   - button "Rules"
   - link "Game settings":
-    - /url: /games/00000000-0000-4000-8000-000000000030/settings
+    - /url: /games/00000000-0000-4000-8000-000000000032/settings
   - button "Robin Hart"
   - group "Turn":
     - text: Round 1
     - status: Bram Ashguard's turn
     - list "Turns left this round":
       - listitem:
-        - 'button "Bram Ashguard: now, 2 of Clubs"'
+        - 'button "Bram Ashguard: now, 4 of Spades"'
+      - listitem:
+        - 'button "Bloatmice 1, Bloatmice 2, Bloatmice 3: next, a face-down card"'
   - region "Stage":
     - figure "Foes on every side":
       - img "Hex map, 30 by 30"
@@ -54,6 +56,7 @@
     - button "Dice"
     - button "Chat"
     - button "Table"
+    - button "People"
   - group "Sheet":
     - region "Bram Ashguard's sheet":
       - heading "Bram Ashguard" [level=2]

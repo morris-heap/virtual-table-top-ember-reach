@@ -381,7 +381,9 @@ for (const [index, set] of gameSets().entries()) {
   if (set.id === defaultSet) last.push(() => make(out, 'scenes', async id => {
     await game(id, 'Off the written path', false)
     const live = `/games/${id}/live`
-    const { rev } = await begin(live, 'arrival')
+    let { rev, people } = await begin(live, 'arrival')
+    // The players met an NPC in the scene before it (VTTER-350).
+    if (people?.[0]) ({ rev } = await send('gm', 'POST', live, { rev, person: { id: people[0].personId, shown: true } }))
     try {
       const open = await send('gm', 'POST', live, { rev, scene: { do: 'open', end: true, title: 'Over the rooftops', readAloud: 'Tiles skitter away under your boots.', gmNotes: 'They chase the keeper. Nobody falls far.' } })
       await send('gm', 'POST', live, { rev: open.rev, scene: { do: 'end' } })

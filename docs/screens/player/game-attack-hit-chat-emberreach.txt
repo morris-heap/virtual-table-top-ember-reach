@@ -18,16 +18,20 @@
   - heading "An attack that hits (Emberreach)" [level=1]
   - button "Rules"
   - link "Game settings":
-    - /url: /games/00000000-0000-4000-8000-000000000029/settings
+    - /url: /games/00000000-0000-4000-8000-000000000031/settings
   - button "Robin Hart"
   - group "Turn":
     - text: Round 1
     - status: Bram Ashguard's turn
     - list "Turns left this round":
       - listitem:
-        - 'button "Bram Ashguard: now, 8 of Diamonds"'
+        - 'button "Bram Ashguard: now, Joker"'
       - listitem:
-        - 'button "Bram Ashguard: next, 4 of Spades"'
+        - 'button "Bram Ashguard: next, 9 of Hearts"'
+      - listitem:
+        - 'button "Bram Ashguard: 2 turns away, 8 of Diamonds"'
+      - listitem:
+        - 'button "Bloatmice 1, Bloatmice 2, Bloatmice 3: 3 turns away, a face-down card"'
   - region "Stage":
     - figure "Foes on every side":
       - img "Hex map, 30 by 30"
@@ -56,6 +60,7 @@
     - button "Dice"
     - button "Chat" [pressed]
     - button "Table"
+    - button "People"
   - group "Chat":
     - region "Table log":
       - heading "Table log" [level=2]
@@ -65,7 +70,7 @@
             - paragraph: The adventure started
             - time: Jan 15, 6:00 PM
           - listitem:
-            - paragraph: "Session 1 started. The GM draws: 1 white. Bram Ashguard drew 2 white, 1 red"
+            - paragraph: "Session 1 started. The GM draws: 1 red. Bram Ashguard drew 1 white, 2 red"
             - time: Jan 15, 6:00 PM
           - listitem:
             - paragraph: The stage changed
@@ -78,49 +83,42 @@
             - time: Jan 15, 6:00 PM
           - listitem:
             - paragraph: Bram Ashguard Draw hand
-            - paragraph: Total 14
+            - paragraph: Total 19
             - paragraph:
-              - 'img "d20: 13"'
+              - 'img "d20: 18"'
               - text: + 1 bonus
             - time: Jan 15, 6:00 PM
           - listitem:
-            - paragraph: A hand draws 2
+            - paragraph: A hand draws 3
             - time: Jan 15, 6:00 PM
           - listitem:
             - paragraph: A hand draws 1
             - time: Jan 15, 6:00 PM
           - listitem:
-            - paragraph: 8♠ is played
+            - paragraph: Joker is played
             - time: Jan 15, 6:00 PM
           - listitem:
-            - paragraph: Bloatmice 1's turn
-            - time: Jan 15, 6:00 PM
-          - listitem:
-            - paragraph: Bloatmice 2's turn
-            - time: Jan 15, 6:00 PM
-          - listitem:
-            - paragraph: Bloatmice 3's turn
-            - time: Jan 15, 6:00 PM
-          - listitem:
-            - paragraph: 8♦ is played
-            - time: Jan 15, 6:00 PM
-          - listitem:
-            - paragraph: Bram Ashguard's turn
+            - paragraph: Bram Ashguard's turn · Bram Ashguard is Joker plunder
             - time: Jan 15, 6:00 PM
           - listitem:
             - paragraph: Strong success
-            - paragraph: 16 damage to Bloatmice 1. That drops 2 of the swarm.
+            - paragraph: 15 damage to Bloatmice 1. That drops 2 of the swarm.
             - paragraph:
               - text: Damage
               - 'img "d8: 5"'
               - text: +
-              - 'img "d8: 7"'
-              - text: Strong success + 4 Might = 16
+              - 'img "d8: 6"'
+              - text: Strong success + 4 Might = 15
             - paragraph: Bram Ashguard Attack → Bloatmice 1
-            - paragraph: Total 21
+            - paragraph: Total 24
             - paragraph:
               - 'img "d20: 15"'
-              - text: + 6 bonus
+              - text: +
+              - 'img "d4: 3"'
+              - text: Plunder + 6 bonus
+            - time: Jan 15, 6:00 PM
+          - listitem:
+            - paragraph: Bram Ashguard is no longer Joker plunder
             - time: Jan 15, 6:00 PM
       - textbox "Message to the table":
         - /placeholder: Message the table
@@ -136,4 +134,4 @@
       - 'button "Fast action: left. Skip it"': Fast action
       - 'button "Move: left. Skip it"': Move
     - button "Options"
-    - button "Your hand": "Chips: 6 Dread: 1 white Cards: 4♠"
+    - button "Your hand": "Chips: 6 Dread: 1 red Cards: 9♥, 8♦"

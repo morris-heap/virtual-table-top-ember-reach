@@ -22,6 +22,7 @@
     - button "Dice"
     - button "Chat"
     - button "Table"
+    - button "People"
     - button "GM"
   - 'button "Dread: none"'
   - list "Who is at the table":

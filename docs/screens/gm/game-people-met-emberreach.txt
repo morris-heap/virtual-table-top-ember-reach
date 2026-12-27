@@ -1,0 +1,79 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+    - text: Emberreach
+  - navigation "Main":
+    - link "Home":
+      - /url: /
+    - link "Characters":
+      - /url: /characters
+    - link "Adventures":
+      - /url: /adventures
+    - link "Maps":
+      - /url: /maps
+    - link "Library":
+      - /url: /library
+    - link "Friends New messages":
+      - /url: /friends
+      - text: Friends
+      - img "New messages"
+  - heading "Off the written path (Emberreach)" [level=1]
+  - button "Rules"
+  - link "Game settings":
+    - /url: /games/00000000-0000-4000-8000-000000000024/settings
+  - button "Morgan Vale"
+  - region "Stage":
+    - combobox "On the stage":
+      - option "Nothing" [selected]
+      - 'option "Map: The first map"'
+      - 'option "Map: Foes on every side"'
+    - 'img "The Emberreach logo: a flame inside a six-sided frame"'
+    - group "Your dice":
+      - button "Add a d4": d4
+      - button "Add a d6": d6
+      - button "Add a d8": d8
+      - button "Add a d10": d10
+      - button "Add a d12": d12
+      - button "Add a d20": d20
+      - button "Add a d100": d100
+      - status: Tap a die to add it
+      - button "Roll" [disabled]
+      - button "Clear"
+      - button "Fold your dice away": ▾
+    - button "Start combat"
+    - button "Call a check"
+    - button "Others"
+    - button "Players' view"
+  - group "Panels":
+    - button "Sheet"
+    - button "Dice"
+    - button "Chat"
+    - button "Table"
+    - button "People" [pressed]
+    - button "GM"
+  - group "People":
+    - region "People":
+      - heading "People" [level=2]
+      - region "Foes":
+        - heading "Foes" [level=3]
+        - paragraph: No foes in view.
+      - region "Characters":
+        - heading "Characters" [level=3]
+        - list:
+          - listitem:
+            - button "Bram Ashguard"
+      - region "NPCs":
+        - heading "NPCs" [level=3]
+        - list:
+          - listitem:
+            - button "Maren"
+            - text: Friendly Met earlier
+  - list "Who is at the table":
+    - listitem "Morgan Vale · Game Master": Morgan Vale, Game Master
+    - listitem "Bram Ashguard · Robin Hart":
+      - 'button "Bram Ashguard, played by Robin Hart: open the sheet"'
+  - group "Your Dread":
+    - text: Dread
+    - 'button "White: 0"'
+    - 'button "Red: 1"'
+    - 'button "Blue: 0"'

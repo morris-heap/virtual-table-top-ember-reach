@@ -49,6 +49,7 @@
     - button "Dice"
     - button "Chat"
     - button "Table"
+    - button "People"
     - button "GM" [pressed]
   - group "GM":
     - group "Go to":
@@ -79,6 +80,12 @@
           - textbox "GM notes"
           - button "Open it"
           - button "Cancel"
+      - region "Met earlier":
+        - heading "Met earlier" [level=2]
+        - list:
+          - listitem:
+            - text: Maren Friendly
+            - button "Hide Maren": Hide from players
     - group "Checks":
       - region "Call for a Test":
         - heading "Call for a Test" [level=2]

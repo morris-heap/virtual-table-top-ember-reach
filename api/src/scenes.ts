@@ -100,13 +100,15 @@ export function endScene(state: LiveState, ctx: SceneContext): Ended {
   return { state: { ...next, characters, story }, events, gmEvents }
 }
 
-/** Puts another stage up. In another scene, whoever was shown is gone, and so is the rest that was on offer. */
+/** Puts another stage up. In another scene, whoever was shown is only someone met earlier (VTTER-350), and the rest that was on offer is gone. */
 export function setStage(state: LiveState, stage: Omit<Stage, 'rev'>, rev: number): LiveState {
-  const next: LiveState = { ...state, stage: { ...stage, rev } }
+  const { npcs, met } = state.stage
+  const next: LiveState = { ...state, stage: { ...stage, rev, ...(met ? { met } : {}) } }
   if (stage.sceneId === state.stage.sceneId) {
-    if (state.stage.npcs) next.stage.npcs = state.stage.npcs
+    if (npcs) next.stage.npcs = npcs
     return next
   }
+  if (npcs?.length) next.stage.met = [...new Set([...met ?? [], ...npcs])]
   if (state.story) {
     const { rest: _rest, ended: _ended, ...story } = state.story
     next.story = story

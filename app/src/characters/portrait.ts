@@ -50,23 +50,30 @@ export async function encodeImage(canvas: HTMLCanvasElement): Promise<Blob | nul
 
 export const tooDetailed = () => new ApiError('That image could not be made small enough. Try a simpler one.', 400)
 
-/** Crops to the portrait frame, scales down, and encodes under the size limit. */
-export async function resizePortrait(file: File): Promise<Blob> {
+/** The sizes to try for a source whose crop is `cropH` high, largest first: none enlarges it, but the last is always there. */
+export const portraitSizes = (cropH: number, heights: readonly number[]) =>
+  heights.filter((h, i) => h <= cropH || i === heights.length - 1).map(h => ({ width: Math.round(h * P.width / P.height), height: h }))
+
+/** Crops to the portrait frame, scales down, and encodes under the size limit, at the first of these heights that fits. */
+export async function resizePortrait(file: File, heights: readonly number[] = [P.height]): Promise<Blob> {
   const bitmap = await openImage(file)
   const canvas = document.createElement('canvas')
-  canvas.width = P.width
-  canvas.height = P.height
   const crop = coverCrop(bitmap.width, bitmap.height, P.width, P.height)
-  canvas.getContext('2d')!.drawImage(bitmap, crop.x, crop.y, crop.w, crop.h, 0, 0, P.width, P.height)
-  bitmap.close()
-  const blob = await encodeImage(canvas)
-  if (!blob) throw tooDetailed()
-  return blob
+  try {
+    for (const { width, height } of portraitSizes(crop.h, heights)) {
+      canvas.width = width
+      canvas.height = height
+      canvas.getContext('2d')!.drawImage(bitmap, crop.x, crop.y, crop.w, crop.h, 0, 0, width, height)
+      const blob = await encodeImage(canvas)
+      if (blob) return blob
+    }
+  } finally { bitmap.close() }
+  throw tooDetailed()
 }
 
 /** Shrinks an image and sends it to the store, through the signed URL the API gives for it at `path`. */
-async function send(path: string, file: File): Promise<void> {
-  const image = await resizePortrait(file)
+async function send(path: string, file: File, heights?: readonly number[]): Promise<void> {
+  const image = await resizePortrait(file, heights)
   await putImage(await call<Upload>('POST', path, { contentType: image.type, size: image.size }), image)
 }
 
@@ -107,7 +114,7 @@ export const castPortraitApi = {
   /** Signed read URLs for those that have one, keyed `<list>/<id>`. */
   urls: async (adventureId: string) =>
     (await call<{ portraits: Record<string, string> }>('GET', `/adventures/${encodeURIComponent(adventureId)}/portraits`)).portraits,
-  upload: (adventureId: string, list: CastList, id: string, file: File) => send(castPath(adventureId, list, id), file),
+  upload: (adventureId: string, list: CastList, id: string, file: File) => send(castPath(adventureId, list, id), file, app.castPortrait.heights),
   remove: (adventureId: string, list: CastList, id: string) => call<void>('DELETE', castPath(adventureId, list, id)),
 }
 const castPath = (adventureId: string, list: CastList, id: string) =>

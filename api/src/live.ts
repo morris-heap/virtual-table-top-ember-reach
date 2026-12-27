@@ -62,8 +62,10 @@ export interface Stage {
   mapId: string | null
   /** The change number that last set the stage, so a page reads the map again only when the stage itself changes. */
   rev: number
-  /** NPCs of this scene the GM has shown to the players, by id (VTTER-224). Moving to another scene starts with none. */
+  /** NPCs of this scene the GM has shown to the players, by id (VTTER-224). Moving to another scene starts with none, and they join `met`. */
   npcs?: string[]
+  /** NPCs the GM showed in scenes the table has left, by id (VTTER-350). Players may still look at them until the adventure ends. */
+  met?: string[]
   /** The scene's image or slide deck (VTTER-223), while it is what the stage holds. */
   slides?: Slides
   /** The change number that last showed the players something hidden on the map, or hid it again, so their pages read the map again (VTTER-209). */
@@ -224,7 +226,7 @@ export type LiveChangeRequest =
   | { rev: number; kind: 'stage'; sceneId: string | null; mapId?: string | null; /** The scene the table is in ends first (VTTER-156). */ end?: true }
   /** The scene ends, or one is made up at the table, reworded or deleted (VTTER-156). */
   | { rev: number; kind: 'scene'; scene: SceneRequest }
-  /** Shows an NPC of the current scene to the players, or hides them again (VTTER-224). */
+  /** Shows an NPC of the current scene to the players, or hides them, or one met earlier, again (VTTER-224, VTTER-350). */
   | { rev: number; kind: 'person'; personId: string; shown: boolean }
   /** Shows the image on the stage or hides it, or puts up another slide, counted from 0 (VTTER-223). */
   | { rev: number; kind: 'slide'; at?: number; shown?: boolean }

@@ -27,6 +27,7 @@
     - button "Dice"
     - button "Chat"
     - button "Table"
+    - button "People"
   - 'button "Chips: 6 Dread: 1 white"'
   - list "Who is at the table":
     - listitem "Morgan Vale · Game Master": Morgan Vale, Game Master

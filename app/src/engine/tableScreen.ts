@@ -15,13 +15,15 @@ export const SHORT = '(max-height: 500px)'
 export const NARROW = '(max-width: 900px)'
 export const layoutOf = (phone: boolean, short: boolean): Layout => (phone ? 'phone' : short ? 'side' : 'wide')
 
-export type PanelId = 'sheet' | 'chat' | 'dice' | 'table' | 'gm'
+export type PanelId = 'sheet' | 'chat' | 'dice' | 'table' | 'gallery' | 'gm'
 /** In the order of their tabs, the same on every screen (VTTER-344). */
 export const PANELS: { id: PanelId; label: string }[] = [
   { id: 'sheet', label: 'Sheet' },
   { id: 'dice', label: 'Dice' },
   { id: 'chat', label: 'Chat' },
   { id: 'table', label: 'Table' },
+  // Portraits to look at (VTTER-350). A panel's id names its class, and `ts-people` is the row along the bottom.
+  { id: 'gallery', label: 'People' },
   // Only the GM has this one (VTTER-233).
   { id: 'gm', label: 'GM' },
 ]

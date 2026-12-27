@@ -35,6 +35,7 @@
     - button "Dice" [expanded]
     - button "Chat"
     - button "Table"
+    - button "People"
   - group "Dice":
     - button "Close panel": ×
     - region "Dice settings":

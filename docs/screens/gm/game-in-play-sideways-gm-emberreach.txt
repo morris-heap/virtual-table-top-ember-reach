@@ -45,6 +45,7 @@
     - button "Dice"
     - button "Chat"
     - button "Table"
+    - button "People"
     - button "GM" [expanded]
   - group "GM":
     - group "Go to":

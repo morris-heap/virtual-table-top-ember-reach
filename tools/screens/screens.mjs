@@ -42,6 +42,7 @@ const FOES_TURN = { css: '.turn-strip li:nth-child(2) button', name: 'second tur
 const OTHERS = { css: '.others-toggle', name: 'Others' }
 const STAT = { css: 'button.play-stat', name: 'stat on the sheet' }
 const MORE = { css: '.play-fold > summary', name: 'More on the sheet' }
+const NPC = { css: '.gallery:last-child .gallery-pick', name: 'an NPC in the People tab' }
 const REST = { css: '.table-panel > .table-fold:last-child > summary', name: 'what is folded in the Table panel' }
 const ADD = { css: '.play-tags button[aria-expanded]', name: 'Add beside what applies' }
 const PREMADE = { css: '.premade summary', name: 'Start from a pre-made character' }
@@ -163,6 +164,12 @@ export function screens(ids) {
     add('game-in-play-chat', 'game', s.play, `/games/${s.play}`, BOTH, { click: ['Chat'] })
     add('game-in-play-narrow', 'game', s.play, `/games/${s.play}`, BOTH, { view: NARROW, click: ['Table'] })
     add('game-in-play-table', 'game', s.play, `/games/${s.play}`, BOTH, { click: ['Table'] })
+    // The People tab, and a portrait up close (VTTER-350). In the scene the GM made up, the NPC was met earlier.
+    for (const [size, view] of [['', {}], ['-phone', { view: PHONE }], ['-sideways', { view: SIDEWAYS }]]) {
+      add(`game-people${size}`, 'game', s.play, `/games/${s.play}`, BOTH, { ...view, click: ['People'] })
+      add(`game-people-close-up${size}`, 'game', s.play, `/games/${s.play}`, size ? ['player'] : BOTH, { ...view, click: ['People', NPC] })
+    }
+    add('game-people-met', 'game', s.scenes, `/games/${s.scenes}`, BOTH, { click: ['People'] })
     // The portraits along the bottom (VTTER-348) are in every picture of a Game, so this is the table with them hidden.
     add('game-in-play-no-portraits', 'game', s.play, `/games/${s.play}`, ['player'], { click: ['Table', 'Portraits'] })
     add('game-in-play-by-hand', 'game', s.play, `/games/${s.play}`, ['gm'], { click: ['GM', BY_HAND] })

@@ -206,18 +206,53 @@ describe('GET /games/:id/portraits', () => {
     expect((await w.seen()).body.people).toEqual({})
   })
 
-  it('keeps who is shown when only the map changes, and starts another scene, or adventure, with nobody', async () => {
+  it('keeps who is shown when only the map changes, and starts another adventure with nobody', async () => {
     const w = world()
     await w.ready()
     const shown = async () => (await w.call('GET', `/games/${GAME}/live`, ANA)).body.people.length
     await w.change({ person: { id: 'the-traitor', shown: true } })
     await w.change({ stage: { sceneId: 'dock', mapId: null } })
     expect(await shown()).toBe(1)
-    await w.change({ stage: { sceneId: 'lake' } }) // she is in this scene too
-    expect(await shown()).toBe(0)
+    await w.change({ stage: { sceneId: 'lake' } })
     await w.change({ person: { id: 'the-traitor', shown: true } })
+    expect(await shown()).toBe(1)
     await w.call('POST', `/games/${GAME}/live/end`, GM, { rev: w.state()!.rev })
     expect(await shown()).toBe(0)
+  })
+
+  it('keeps someone met in view after the scene, and never says that they, or anyone else, are in the next one (VTTER-350)', async () => {
+    const w = world()
+    await w.ready()
+    const views = async () => [await w.call('GET', `/games/${GAME}/live`, ANA), await w.call('GET', `/games/${GAME}/live?as=player`, GM)]
+    const key = (await w.change({ person: { id: 'the-traitor', shown: true } })).body.people[0].key
+    // The lake has her in it, and no scene at all has nobody: a player is told the same of both.
+    for (const stage of [{ sceneId: 'lake' }, { sceneId: null, mapId: null }, { sceneId: 'dock' }]) {
+      await w.change({ stage })
+      for (const live of await views()) {
+        expect(live.body.people).toEqual([{ key, name: 'Mara', away: true }])
+        expect(live.text).not.toMatch(/the-traitor|oswin/i)
+      }
+      expect((await w.seen()).body.people).toEqual({ [key]: link('npcs', 'the-traitor') })
+    }
+    const gm = (await w.call('GET', `/games/${GAME}/live`, GM)).body.people
+    expect(gm).toMatchObject([{ name: 'Mara', shown: false, met: true }, { name: 'Oswin', shown: false }])
+    expect(gm[1].met).toBeUndefined()
+    await w.change({ person: { id: 'the-traitor', shown: true } })
+    for (const live of await views()) expect(live.body.people).toEqual([{ key, name: 'Mara' }])
+  })
+
+  it('lets the GM take back someone met earlier, from any scene, and never show them where they are not', async () => {
+    const w = world()
+    await w.ready()
+    await w.change({ person: { id: 'oswin', shown: true } })
+    await w.change({ stage: { sceneId: 'lake' } })
+    expect((await w.change({ person: { id: 'oswin', shown: false } }, ANA)).status).toBe(403)
+    expect((await w.change({ person: { id: 'oswin', shown: true } })).status).toBe(400)
+    expect((await w.change({ person: { id: 'oswin', shown: false } })).status).toBe(200)
+    expect((await w.call('GET', `/games/${GAME}/live`, ANA)).body.people).toEqual([])
+    expect((await w.seen()).body.people).toEqual({})
+    await w.change({ stage: { sceneId: 'dock' } })
+    expect((await w.seen()).body.people).toEqual({})
   })
 
   it('lets only the GM show an NPC, and only one in the current scene', async () => {

@@ -33,6 +33,7 @@
     - button "Dice"
     - button "Chat"
     - button "Table"
+    - button "People"
   - group "Your turn":
     - paragraph: Your turn · tap a foe, yourself or a hex
     - group "Left this turn":

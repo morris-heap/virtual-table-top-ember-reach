@@ -35,6 +35,7 @@
     - button "Dice"
     - button "Chat"
     - button "Table"
+    - button "People"
   - button "Put away" [expanded]
   - group "Your sleeve":
     - button "Peek at the card up your sleeve"

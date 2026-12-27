@@ -54,6 +54,7 @@
     - button "Dice"
     - button "Chat" [expanded]
     - button "Table"
+    - button "People"
   - group "Chat":
     - button "Close panel": ×
     - region "Table log":

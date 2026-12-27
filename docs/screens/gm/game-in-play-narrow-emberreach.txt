@@ -42,6 +42,7 @@
     - button "Dice"
     - button "Chat"
     - button "Table" [pressed]
+    - button "People"
     - button "GM"
   - group "Table":
     - region "Table":

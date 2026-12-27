@@ -1,0 +1,75 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+    - text: Emberreach
+  - navigation "Main":
+    - link "Home":
+      - /url: /
+    - link "Characters":
+      - /url: /characters
+    - link "Adventures":
+      - /url: /adventures
+    - link "Maps":
+      - /url: /maps
+    - link "Library":
+      - /url: /library
+    - link "Friends":
+      - /url: /friends
+  - heading "Off the written path (Emberreach)" [level=1]
+  - button "Rules"
+  - link "Game settings":
+    - /url: /games/00000000-0000-4000-8000-000000000024/settings
+  - button "Robin Hart"
+  - region "Stage":
+    - 'img "The Emberreach logo: a flame inside a six-sided frame"'
+    - group "Your dice":
+      - button "Add a d4": d4
+      - button "Add a d6": d6
+      - button "Add a d8": d8
+      - button "Add a d10": d10
+      - button "Add a d12": d12
+      - button "Add a d20": d20
+      - button "Add a d100": d100
+      - status: Tap a die to add it
+      - button "Roll" [disabled]
+      - button "Clear"
+      - button "Fold your dice away": ▾
+    - button "Others"
+  - group "Panels":
+    - button "Sheet"
+    - button "Dice"
+    - button "Chat"
+    - button "Table"
+    - button "People" [pressed]
+  - group "People":
+    - region "People":
+      - heading "People" [level=2]
+      - region "Foes":
+        - heading "Foes" [level=3]
+        - paragraph: No foes in view.
+      - region "Characters":
+        - heading "Characters" [level=3]
+        - list:
+          - listitem:
+            - button "Bram Ashguard"
+      - region "NPCs":
+        - heading "NPCs" [level=3]
+        - list:
+          - listitem:
+            - button "Maren"
+            - text: Met earlier
+  - list "Who is at the table":
+    - listitem "Morgan Vale · Game Master": Morgan Vale, Game Master
+    - listitem "Bram Ashguard · you":
+      - 'button "Bram Ashguard, played by you: open the sheet"'
+  - group "Your chips":
+    - text: Chips 6 / 6 · 8 Heat
+    - 'button "White: 5"'
+    - 'button "Red: 0"'
+    - 'button "Blue: 1"'
+    - 'button "Mythic: 0"'
+  - group "Dread":
+    - text: Dread
+    - 'button "White: 0" [disabled]'
+    - 'button "Red: 1" [disabled]'
+    - 'button "Blue: 0" [disabled]'

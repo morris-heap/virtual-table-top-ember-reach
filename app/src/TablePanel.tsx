@@ -99,7 +99,9 @@ const Line = ({ line: l, named }: { line: TableLine; named: boolean }) => (
 
 /** Who is here besides the characters. Nothing at all when nobody is. */
 function ThisScene({ game, table, portraits }: { game: Game; table: Live; portraits: Portraits }) {
-  const { people = [], allies = [], cast, play } = table.live!
+  const { allies = [], cast, play } = table.live!
+  // Those met earlier are in the People tab (VTTER-350).
+  const people = (table.live!.people ?? []).filter(p => !p.away)
   const helping = !cast && (!play || play.status === 'running') ? allies : []
   const names = [...new Set([...people, ...helping].map(p => p.name))]
   if (!names.length) return null
