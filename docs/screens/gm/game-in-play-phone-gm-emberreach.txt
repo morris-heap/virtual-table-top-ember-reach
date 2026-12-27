@@ -106,6 +106,7 @@
     - group "Fight":
       - region "Fight":
         - heading "Fight" [level=2]
+        - 'button "Undo: Bram Ashguard: a card is held back"'
         - list "Foes":
           - listitem "Bloatmice 1": Bloatmice 1 Grit 5 / 1 Defense 10 Phase 1
           - listitem "Bloatmice 2": Bloatmice 2 Grit 5 / 1 Defense 10 Phase 1

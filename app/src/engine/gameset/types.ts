@@ -159,6 +159,8 @@ export type LogEntry =
   | { kind: 'removed'; entity: string }
   | { kind: 'returned'; entity: string }
   | { kind: 'pass'; side: string }
+  /** A line of an action the GM took back (VTTER-337). It keeps the line's number and says nothing of it. */
+  | { kind: 'undone' }
   | { kind: 'over'; winner: string | null }
 
 export interface BattleState {

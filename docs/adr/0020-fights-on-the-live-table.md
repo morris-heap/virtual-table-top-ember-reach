@@ -99,6 +99,10 @@ seeing only what is theirs to see: never a foe's hand, a foe's numbers or a targ
   (`places`), not in the fight, so it stays when the fight ends, and it goes to nobody who isn't sent the token.
 - *Built 2026-12-23 (VTTER-305):* **the GM brings foes on the map into a fight that is under way** (`enter`, naming tokens). They get
   cards from the next round. Taking a foe's token off the map takes the foe out of the fight, which ends if no foe is left.
+- *Built 2026-12-27 (VTTER-337):* **the GM takes back the last action** ([decision](../decisions/2026-12-27-undo-in-a-fight.md)). Each change made
+  during a fight leaves the steps that put back what it changed, on the live item as `undo` (at most 20, and 120 KB). They are found by
+  comparing the table before and after, so they name no game's values. The fight's log is left out: an undone line stays as a blank `undone`
+  one, because a page knows a roll by its line's number and must never take a new roll for one it has shown.
 - *Built 2026-12-22 (VTTER-220):* **the GM style is a setting of the Game**, not a choice made at each fight. A GameSet lists
   such settings under `gameSettings` in its `character.json`, with their options and default; a setup choice in `combat.json` with
   the same name takes the Game's value and isn't asked for again. Only the GM changes one, through `PUT /games/:id`, and the

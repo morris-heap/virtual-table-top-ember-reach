@@ -35,6 +35,7 @@ export function FightControls({ table, portraits = NO_PORTRAITS }: { table: Live
   return (
     <section className="panel" aria-labelledby="gm-fight-title">
       <h2 id="gm-fight-title">Fight</h2>
+      {live.undo !== undefined && <Undo last={live.undo} busy={busy} onUndo={n => void table.change({ undo: { n } })} />}
       {view
         ? (
           <div className="fight">
@@ -52,6 +53,15 @@ export function FightControls({ table, portraits = NO_PORTRAITS }: { table: Live
           ? <StartFight key={`${live.stage.sceneId ?? ''}|${live.stage.mapId ?? ''}`} gameSet={live.gameSet} setup={fightSetup} send={send} busy={busy} />
           : <p className="muted">No fight under way.</p>}
     </section>
+  )
+}
+
+/** Takes back the last action of the fight, which it names (VTTER-337). Pressed again, the one before. */
+function Undo({ last, busy, onUndo }: { last: { n: number; label: string } | null; busy: boolean; onUndo: (n: number) => void }) {
+  return (
+    <button type="button" className="btn ghost fight-undo" disabled={busy || !last} onClick={() => last && onUndo(last.n)}>
+      {last ? `Undo: ${last.label}` : 'Nothing left to undo'}
+    </button>
   )
 }
 

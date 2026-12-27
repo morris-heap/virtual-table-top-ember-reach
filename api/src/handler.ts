@@ -19,7 +19,7 @@ import {
 import { emptyValue, liveDefinition } from './live-props.ts'
 import { endScene, IMPROVISED_ID, runScene, scenesView, setStage, type ImprovisedScene, type SceneContext } from './scenes.ts'
 import {
-  canMoveInFight, dropTokens, fightFollowsTable, FightError, fightFoes, fightMarks, fightSetupView, fightViewFor, foesToBring, joinFightTokens, markFightTokens, moveInFight, RuleError, runFightChange, type FightCast,
+  canMoveInFight, dropTokens, fightChangeName, fightFollowsTable, FightError, fightFoes, fightMarks, fightSetupView, fightViewFor, foesToBring, joinFightTokens, markFightTokens, moveInFight, RuleError, runFightChange, type FightCast,
 } from './fight.ts'
 import { doorsView, lockTried, runDoor } from './doors.ts'
 import { comesOutAt, playedMap, withDoors } from '../../app/src/engine/doors.ts'
@@ -44,6 +44,7 @@ import { fightAllies, isGmStory, NotYourCharacter, peopleAttitude, runStory, sto
 import { drawLine, gainLines, rollLine, toLogView, type LogEntryType, type LogRecord, type RollCard } from './table-log.ts'
 import { afterInSagas, friendSagaView, gameSetOfAdventure, parseSaga, sagaOnShelf, sagaView, type OwnAdventure, type SagaDraft, type SagaOrder, type SagaRecord, type SagaSummary } from './saga.ts'
 import { leftPlayOnSave } from './left-play.ts'
+import { forgetUndo, keepUndo, undoLast, undoView } from './undo.ts'
 import { applyTokens, bagLeft, checkPot, earnedTokens, emptyPot, GM_ACTIONS, ONCE, potHolds, tokensDefinition, type Counts, type TokenAction } from './tokens.ts'
 import { parseSheet, sharedSheet, tableCharacter, ValidationError, type CharacterRecord, type CharacterSheet, type CharacterSummary } from './sheet.ts'
 import { applyWriteBack, isEmpty, writeBackKey, writeBackOf, type WriteBackChange, type WriteBackPatch } from './write-back.ts'
@@ -773,6 +774,7 @@ function currentState(stored: LiveState | null, game: GameRecord, characters: Ta
     ...(base.throws ? { throws: base.throws } : {}),
     ...(base.checks ? { checks: base.checks } : {}),
     ...(base.story ? { story: base.story } : {}),
+    ...(base.undo ? { undo: base.undo } : {}),
     characters: states, lastChange: base.lastChange, updatedAt: base.updatedAt,
   }
   // A fight under way takes a pot just read as tokens too, or it would put its own back.
@@ -913,6 +915,8 @@ async function writeBackMember(game: GameRecord, memberId: string, deps: Deps) {
     for (const [characterId] of theirs) delete next.characters[characterId]
     const allies = state.story?.allies
     if (allies) next.story = { ...state.story, allies: allies.filter(a => !theirs.some(([id]) => id === a.characterId)) }
+    // Their character was written back, so nothing goes back to before that (VTTER-337).
+    delete next.undo
     if (await live.store.save(game.ownerId, game.id, next)) return
   }
 }
@@ -964,6 +968,8 @@ async function liveView(state: LiveState, game: GameRecord, characters: TableCha
   const people = (await scenePeople(state, game, gm, deps)).map(p => ({ key: p.key, name: p.name, ...(p.attitude === undefined ? {} : { attitude: p.attitude }), ...(gm ? { personId: p.personId, shown: p.shown } : {}) }))
   // Rests, allies and, for the GM alone, attitudes and counters (VTTER-232).
   const story = storyView({ gameSet: gs, state, characters, me: userId, gm, open: open('rest'), adventure: gm ? adventure : null })
+  // What the GM may take back in a fight (VTTER-337): its name only, and never a player's.
+  const undo = gm && open('undo') ? undoView(state) : undefined
   const told = promptsView(prompts, characters, gm, userId)
   return {
     ...story,
@@ -976,6 +982,7 @@ async function liveView(state: LiveState, game: GameRecord, characters: TableCha
     ...(gm && on ? { enemies: enemiesView(gs, on, state) } : {}),
     people,
     fight,
+    ...(undo === undefined ? {} : { undo }),
     ...(told.length ? { prompts: told } : {}),
     // Dice thrown freely, each built for this member: the GM's own reach nobody else until shown.
     throws: throwsView(state.throws ?? [], userId, gm),
@@ -1189,6 +1196,8 @@ async function liveRoute(req: Request, game: GameRecord, sub: 'ticket' | PlaySte
   let fightWhat: string | undefined
   /** Only the GM can see that anything changed, so the table's last change stays what it was. */
   let unseen = false
+  /** What only the GM may read this change as, where that says more (VTTER-337). */
+  let gmName: string | undefined
   const sceneContext = async (): Promise<SceneContext> => ({
     gameSet: gameSetOfGame(game), owner, characters, adventure: (await gameAdventure(game, deps))?.adventure ?? null, rng: live.rng ?? cryptoRng,
   })
@@ -1197,7 +1206,25 @@ async function liveRoute(req: Request, game: GameRecord, sub: 'ticket' | PlaySte
     Object.assign(next, state)
     if (!state.fight) delete next.fight
   }
-  if (change.kind === 'fight') {
+  /** Takes a whole new state as it is: what it doesn't have is gone. */
+  const replace = (state: LiveState) => {
+    for (const k of Object.keys(next)) if (!Object.hasOwn(state, k)) delete (next as unknown as Record<string, unknown>)[k]
+    Object.assign(next, state)
+  }
+  if (change.kind === 'undo') {
+    if (!gm) throw new HttpError(403, 'Only the Game Master can undo')
+    // Not the action the GM read on the button.
+    if (current.undo?.at(-1)?.n !== change.n) return conflict(current)
+    const { state, entry } = undoLast(current, current.rev + 1)
+    replace(state)
+    const who = game.solo ? 'Undone' : 'The GM undid'
+    // What still waited may not have been told yet.
+    const said = entry.told && !entry.open ? `${who}: ${entry.told}` : game.solo ? 'The last action was undone' : 'The GM undid the last action'
+    if (entry.unseen) unseen = true
+    else events = [said]
+    if (entry.unseen || !said.includes(entry.label)) gmEvents = [`Undone: ${entry.label}`]
+    characterName = said
+  } else if (change.kind === 'fight') {
     const fightCast = change.fight.do === 'start' || change.fight.do === 'enter' ? await gameCast(game, deps) : null
     try {
       const out = runFightChange(change.fight, {
@@ -1358,7 +1385,11 @@ async function liveRoute(req: Request, game: GameRecord, sub: 'ticket' | PlaySte
       throw e
     }
     // Only a character's own name may be read by the whole table.
-    if (change.kind === 'move') characterName = characters.find(h => change.piece === `c:${h.characterId}`)?.sheet.name
+    if (change.kind === 'move') {
+      characterName = characters.find(h => change.piece === `c:${h.characterId}`)?.sheet.name
+      const piece = on.pieces.find(p => p.id === change.piece)
+      if (piece) gmName = `${piece.name} moved`
+    }
   } else if (change.kind === 'openable') {
     // Trying a lock is a check, so it waits whenever checks do.
     const waits = change.openable.do === 'try' ? lockedReason(playOf(current), 'check', gm) : null
@@ -1457,6 +1488,15 @@ async function liveRoute(req: Request, game: GameRecord, sub: 'ticket' | PlaySte
   next.rev = current.rev + 1
   if (!unseen) next.lastChange = { playerId: me.playerId, what: fightWhat ?? tokenLine ?? describeChange(change, characterName, gameSetOfGame(game)), at }
   next.updatedAt = at
+  // How the GM can take this back (VTTER-337). An undo itself is final.
+  if (change.kind !== 'undo') {
+    const said = fightWhat ?? tokenLine ?? describeChange(change, characterName, gameSetOfGame(game))
+    const { label, told } = change.kind === 'fight' ? fightChangeName(gameSetOfGame(game), current, change.fight) : {
+      label: gmName ?? ((unseen ? gmEvents.find(e => typeof e === 'string') : undefined) || said || 'A change only you saw'),
+      told: unseen ? undefined : said,
+    }
+    replace(keepUndo(current, next, { n: next.rev, label, told, unseen, ...(change.kind === 'fight' ? { fight: change.fight.do } : {}) }))
+  }
   if (!(await live.store.save(game.ownerId, game.id, next))) {
     // Someone else's change landed between our read and our write. Show them the state as it is now.
     return conflict(currentState(await live.store.get(game.ownerId, game.id), game, characters))
@@ -1584,11 +1624,13 @@ async function playRoute(req: Request, game: GameRecord, step: Exclude<PlayStep,
     }
     delete fresh.fight
     delete fresh.story
+    delete fresh.undo
     const begun = startSession(fresh, game, characters, live.rng)
     next = begun.state
     events = ['The adventure started', begun.line]
   } else if (step === 'resume') {
-    const begun = startSession(current, game, characters, live.rng)
+    // What a session deals stays dealt, so nothing goes back to before it (VTTER-337).
+    const begun = startSession(forgetUndo(current), game, characters, live.rng)
     next = begun.state
     events = [begun.line]
   } else if (step === 'pause') {
@@ -1606,6 +1648,7 @@ async function playRoute(req: Request, game: GameRecord, step: Exclude<PlayStep,
       stage: { ...emptyStage(), rev: current.rev + 1 },
     }
     delete next.story
+    delete next.undo
     events = [`Next adventure: ${found.title}`]
   }
   const me = await deps.profiles.getOrCreate(owner)
@@ -1658,6 +1701,7 @@ async function endRoute(req: Request, game: GameRecord, owner: string, live: Liv
   delete next.checks
   // Attitudes, allies and counters are the adventure's own.
   delete next.story
+  delete next.undo
   if (!(await live.store.save(game.ownerId, game.id, next))) {
     // Someone changed the table during the write-back. What was written stays written, once: ending again is safe.
     return conflict(currentState(await live.store.get(game.ownerId, game.id), game, characters))

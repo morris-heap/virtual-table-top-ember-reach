@@ -274,6 +274,8 @@ export function screens(ids) {
     // The GM's panel, a part of it on a phone, the party with a sheet opened from it, its whole sheet, and the GM's look at the players' view (VTTER-233).
     add('game-in-play-gm', 'game', s.play, `/games/${s.play}`, ['gm'], { click: ['GM'] })
     add('game-in-play-gm-fight', 'game', s.play, `/games/${s.play}`, ['gm'], { click: ['GM', 'Fight'] })
+    // What the GM may take back, named on the button (VTTER-337), where there is least room for it.
+    add('game-in-play-gm-fight-phone', 'game', s.play, `/games/${s.play}`, ['gm'], { view: PHONE, click: ['GM', 'Fight'] })
     add('game-in-play-gm-values', 'game', s.play, `/games/${s.play}`, ['gm'], { click: ['GM', 'Values'] })
     add('game-in-play-phone-gm', 'game', s.play, `/games/${s.play}`, ['gm'], { view: PHONE, click: ['GM'] })
     add('game-in-play-phone-table', 'game', s.play, `/games/${s.play}`, BOTH, { view: PHONE, click: ['Table'] })
