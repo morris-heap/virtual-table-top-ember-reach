@@ -1,7 +1,7 @@
 # The Pocketwarden
 
 *An Emberreach one-shot for 3–5 level 1 heroes, 3–4 hours. **For the GM only.*** It follows
-[GM guide v0.15 §5](../../rules/gm-guide.md) and core rules v0.43 and ships in the app as a built-in adventure; change them together.
+[GM guide v0.16 §5](../../rules/gm-guide.md) and core rules v0.44 and ships in the app as a built-in adventure; change them together.
 
 ---
 
@@ -393,8 +393,8 @@ Roll a d4 for the zone it lands in (1 ledge, 2–3 junk drifts, 4 hollow). Every
 
 **He draws his hand plus 1 card for every two heroes, rounded up, and every card is a full turn.** Each round he draws
 1 card, a player rolls his hand Test (d20 + 2 vs DC 12: +1 card on a success, +1 more on a Strong success), and then
-he takes his extra cards. Allies and Oswin don't count as heroes. He has no 3-card limit, and each turn is a Move and
-two attacks.
+he takes his extra cards. Allies and Oswin don't count as heroes. He has no 3-card limit, and each turn is a Move,
+two attacks, and a Fast action for something quick that isn't an attack.
 
 | Heroes | Extra cards | Cards a round | Attacks a round | A blue Dread chip |
 |:---:|:---:|:---:|:---:|:---:|

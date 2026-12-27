@@ -7,7 +7,7 @@
   - link "Library":
     - /url: /library
   - heading "The Emberreach rulebook" [level=1]
-  - paragraph: Core Rules v0.40, Spark Catalogue v0.6. The game is still being played and tuned, so numbers can change.
+  - paragraph: Core Rules v0.44, Spark Catalogue v0.8. The game is still being played and tuned, so numbers can change.
   - search:
     - text: Search this book
     - searchbox "Search this book"
@@ -48,7 +48,7 @@
   - heading "All chapters" [level=2]
   - list:
     - listitem:
-      - link "What you need":
+      - link "What you need Words to know":
         - /url: /library/emberreach/rulebook/what-you-need
     - listitem:
       - 'link "The core roll: the Test Degrees of result, Plunder and Peril, Helping, Group Tests, Contests"':

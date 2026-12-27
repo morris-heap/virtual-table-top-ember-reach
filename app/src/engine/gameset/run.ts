@@ -142,6 +142,11 @@ export class Run {
     return typeof value === 'boolean' ? value : Boolean(this.evaluate(String(value), ctx))
   }
 
+  /** Whether part of a formula holds. */
+  test(part: Formula, ctx: Ctx): boolean {
+    return Boolean(this.walk(part, ctx))
+  }
+
   evaluate(source: string, ctx: Ctx): Value | Entity {
     return this.walk(this.engine.formula(source), ctx)
   }

@@ -37,17 +37,16 @@
   - group "Your turn":
     - paragraph: Your turn · tap a foe, yourself or a hex
     - group "Left this turn":
-      - 'button "Action: left. Skip it"': Action
-      - 'button "Fast action: left. Skip it"': Fast action
-      - 'button "Move: left. Skip it"': Move
-    - button "Options"
+      - 'button "Action: left"': Action
+      - 'button "Fast action: left"': Fast action
+      - 'button "Move: left"': Move
   - dialog "Bloatmice 1":
     - heading "Bloatmice 1" [level=2]
     - paragraph: Next to you
     - button "Close": ×
     - 'button "Attack: Sword Roll d20 + 6, deal d8 + 4 Action"'
-    - button "Spark attack Action"
-    - button "All in Action"
+    - button "Spark attack An attack with the weapon in your hand, through your Spark. Action"
+    - button "All in Push in every chip you hold, at least 3, on one attack. Action"
     - button "Taunt Until the end of its next turn, the foe takes a Peril on every attack that isn't against you. Action, 1 Ember"
     - group "Bet a chip on it":
       - text: Bet a chip on it

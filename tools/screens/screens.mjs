@@ -48,6 +48,10 @@ const ADD = { css: '.play-tags button[aria-expanded]', name: 'Add beside what ap
 const PREMADE = { css: '.premade summary', name: 'Start from a pre-made character' }
 const DOORS = { css: '.stage-doors summary', name: 'doors' }
 const TOKENS = { css: '.stage-pieces summary', name: 'Tokens' }
+const ACTION = { css: '.turn-pip:first-child', name: 'first thing left to spend' }
+const FAST = { css: '.turn-pip:nth-child(2)', name: 'second thing left to spend' }
+const LISTED = { css: '.turn-sheet [role="group"] > .turn-option', name: 'first thing in the list' }
+const OWN_TOKEN = { css: '.piece-key li:nth-child(1) .piece-pick', name: 'first token in the list' }
 const PIP = { css: '.turn-pip:last-child', name: 'last thing left to spend' }
 const HOLDS = { css: '.turn-hand', name: 'what you hold' }
 const FAR_TOKEN = { css: '.piece-key li:nth-child(4) .piece-pick', name: 'fourth token in the list' }
@@ -239,12 +243,27 @@ export function screens(ids) {
     add('game-turn-near', 'game', s.aiming, `/games/${s.aiming}`, ['player'], { click: [TOKENS, NEAR_TOKEN] })
     add('game-turn-near-phone', 'game', s.aiming, `/games/${s.aiming}`, ['player'], { view: PHONE, click: [TOKENS, NEAR_TOKEN] })
     add('game-turn-far', 'game', s.aiming, `/games/${s.aiming}`, ['gm'], { click: [TOKENS, FAR_TOKEN] })
-    add('game-turn-self', 'game', s.aiming, `/games/${s.aiming}`, ['player'], { click: ['Options'] })
-    add('game-turn-self-phone', 'game', s.aiming, `/games/${s.aiming}`, ['player'], { view: PHONE, click: ['Options'] })
-    add('game-turn-self-sideways', 'game', s.aiming, `/games/${s.aiming}`, ['player'], { view: SIDEWAYS, click: ['Options'] })
-    add('game-turn-skip-phone', 'game', s.aiming, `/games/${s.aiming}`, ['player'], { view: PHONE, click: [PIP] })
+    add('game-turn-self', 'game', s.aiming, `/games/${s.aiming}`, ['player'], { click: [TOKENS, OWN_TOKEN] })
+    add('game-turn-self-phone', 'game', s.aiming, `/games/${s.aiming}`, ['player'], { view: PHONE, click: [TOKENS, OWN_TOKEN] })
+    // Everything one thing left can go on (VTTER-354), aiming from that list, and the Move used by a token that moved, a player's and a foe's.
+    add('game-turn-action', 'game', s.aiming, `/games/${s.aiming}`, BOTH, { click: [ACTION] })
+    add('game-turn-action-phone', 'game', s.aiming, `/games/${s.aiming}`, ['player'], { view: PHONE, click: [ACTION] })
+    add('game-turn-action-sideways', 'game', s.aiming, `/games/${s.aiming}`, ['player'], { view: SIDEWAYS, click: [ACTION] })
+    add('game-turn-aim', 'game', s.aiming, `/games/${s.aiming}`, ['player'], { click: [ACTION, LISTED] })
+    add('game-turn-aim-phone', 'game', s.aiming, `/games/${s.aiming}`, ['player'], { view: PHONE, click: [ACTION, LISTED] })
+    add('game-turn-fast-phone', 'game', s.aiming, `/games/${s.aiming}`, ['player'], { view: PHONE, click: [FAST] })
+    add('game-turn-move', 'game', s.aiming, `/games/${s.aiming}`, ['player'], { click: [PIP] })
+    add('game-turn-move-phone', 'game', s.aiming, `/games/${s.aiming}`, ['player'], { view: PHONE, click: [PIP] })
+    add('game-turn-moved', 'game', s.moved, `/games/${s.moved}`, ['player'])
+    add('game-turn-moved-phone', 'game', s.moved, `/games/${s.moved}`, ['player'], { view: PHONE })
+    add('game-foe-turn', 'game', s.foeTurn, `/games/${s.foeTurn}`, BOTH)
+    add('game-foe-turn-phone', 'game', s.foeTurn, `/games/${s.foeTurn}`, BOTH, { view: PHONE })
+    add('game-foe-turn-action', 'game', s.foeTurn, `/games/${s.foeTurn}`, ['gm'], { click: [ACTION] })
+    add('game-foe-turn-action-phone', 'game', s.foeTurn, `/games/${s.foeTurn}`, ['gm'], { view: PHONE, click: [ACTION] })
+    add('game-foe-moved', 'game', s.foeMoved, `/games/${s.foeMoved}`, BOTH)
+    add('game-foe-moved-phone', 'game', s.foeMoved, `/games/${s.foeMoved}`, ['gm'], { view: PHONE })
     add('game-turn-hand', 'game', s.aiming, `/games/${s.aiming}`, ['player'], { click: ['Your hand'] })
-    add('game-turn-hand-phone', 'game', s.aiming, `/games/${s.aiming}`, ['player'], { view: PHONE, click: ['Options', HOLDS] })
+    add('game-turn-hand-phone', 'game', s.aiming, `/games/${s.aiming}`, ['player'], { view: PHONE, click: [ACTION, HOLDS] })
     // Enemies the GM put on the map and took off it (VTTER-305): the list, the panel, placing one, and bringing some into the fight.
     add('game-map-enemies', 'game', s.setUp, `/games/${s.setUp}`, BOTH, { click: [TOKENS] })
     add('game-map-enemies-phone', 'game', s.setUp, `/games/${s.setUp}`, ['gm'], { view: PHONE, click: [TOKENS] })

@@ -6,7 +6,7 @@ import fights from '../../data/gamesets/fights.json'
 import type { Field } from '../../app/src/engine/reach.ts'
 import {
   applyFight, buildFight, enterFight, type Fight, type FightAlly, FightError, type FightFoe, fightLive, fightNews, openTargets, type FightRequest, type FightRules, fightTakesLive, fightView,
-  loadFightRules, type LiveShapes, mayMove, mayUnlock, moveFighter, removeFoes, requestText, unlockFighter, type Viewer,
+  loadFightRules, type LiveShapes, mayMove, mayUnlock, moveByGm, moveFighter, removeFoes, requestText, unlockFighter, type Viewer,
 } from '../../app/src/engine/gameset/fight.ts'
 import { RuleError } from '../../app/src/engine/gameset/run.ts'
 import { hexCount, type Grid } from '../../app/src/engine/hex.ts'
@@ -495,14 +495,15 @@ function fighterOf(fight: Fight | undefined, mapId: string, token: string): stri
 }
 
 /**
- * A player's token moved on the map (VTTER-307): in a fight, that takes the action the GameSet's `turns` name for it. Gives the
+ * A token moved on the map (VTTER-307): in a fight, that takes the action the GameSet's `turns` name for it, and for the GM only on
+ * the turn of a foe or of their own character, while it has one (VTTER-354). Gives the
  * state with it taken, or null when a move costs nothing. Throws when the fighter can't, and then the token stays too.
  */
-export function moveInFight(state: LiveState, mapId: string, token: string, ctx: { gameSet: string; settings: Record<string, string>; owner: string; rng: () => number }): ReturnType<typeof runFightChange> | null {
+export function moveInFight(state: LiveState, mapId: string, token: string, ctx: { gameSet: string; settings: Record<string, string>; owner: string; gm?: boolean; rng: () => number }): ReturnType<typeof runFightChange> | null {
   const rules = fightRulesOf(ctx.gameSet)
   const id = fighterOf(state.fight, mapId, token)
   if (!rules || !state.fight || id === undefined) return null
-  const next = moveFighter(rules, state.fight, id, { id: ctx.owner, gm: false }, ctx.rng)
+  const next = (ctx.gm ? moveByGm : moveFighter)(rules, state.fight, id, { id: ctx.owner, gm: ctx.gm ?? false }, ctx.rng)
   if (next === state.fight) return null
   return movedOn(rules, state.fight, next, { ...ctx, state })
 }

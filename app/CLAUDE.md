@@ -80,6 +80,7 @@ in `app/`, then `npx wrangler deploy`); `.github/workflows/app.yml` checks pull 
   or match fighters to tokens in the app: `tokens` in the view says which is which, and leaves out what this member may not know.
 - **A turn** (VTTER-311): `TurnStrip.tsx` is what is left to spend and what opens for whoever is tapped, over `engine/turnOptions.ts`, which sorts what
   the view's `turn` and `can` say. It shows when the view has a `turn` for this member; a GameSet whose turns end by hand gets `FightMoves`.
+  Tapping something left lists all it can go on (`spendList`, VTTER-354). The headings, the lines and why something can't be done come from the API.
 - **Aiming an action** (VTTER-240): `useAim.ts` holds the one pick that the map and the list share, over `engine/aiming.ts`. Who is in range comes from
   the fight view (`targets`, `far`, `unsure`); only an area is worked out here, as a preview, and the API decides.
 - **Undo** (VTTER-337): the button in `FightControls` shows the live view's `undo` and sends its number back. What can be undone is the API's to say.

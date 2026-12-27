@@ -6,7 +6,7 @@
 import type { CombatDef, FieldRule } from '../../../../tools/importer/src/gameset/combat.ts'
 import { type Extent, covered, type Field, needsHex, type Shape, standing, within } from '../reach.ts'
 import { attackRows, type AttackLine, matchRow, textOf, armsTable } from './attacks.ts'
-import { act, correctValue, costs, newBattle, type Offer, offers, read, reckon, resume, setCondition, setValue, type Placement } from './battle.ts'
+import { act, correctValue, costs, newBattle, type Offer, offers, read, reckon, type Refusal, refusals, resume, setCondition, setValue, type Placement } from './battle.ts'
 import {
   beginBonus, beginMember, cardView, drawHand, endMember, endRound, extraTurn, finishCard, holdCard, isJoker, pairs,
   passCard, playable, playCard, playCombo, startCards, useJoker as playJoker, type ComboCard,
@@ -791,7 +791,11 @@ function takeAim(rules: FightRules, fight: Fight, request: ActRequest, field: Fi
 // --- A turn that ends by itself (VTTER-310) ---
 
 /** One thing the turn under way has to spend: how much is left, and whether anything can use it now. */
-export interface SpendView { id: string; label: string; left: number; usable: boolean }
+export interface SpendView {
+  id: string; label: string; left: number; usable: boolean
+  /** The turn ends without waiting for it (VTTER-354). */
+  extra?: true
+}
 
 const turnRule = (rules: FightRules, s: BattleState, entity: string | null) => {
   const table = s.entities.find((e) => e.id === entity)?.table
@@ -805,16 +809,19 @@ function spendsOf(rules: FightRules, engine: Engine, s: BattleState): SpendView[
   if (!rule || active === null) return undefined
   const paid = new Set(offers(engine, s, space, active).filter((o) => engine.actions[o.action]!.timing !== 'any-time')
     .flatMap((o) => costs(engine, s, space, active, o).map(([property]) => property)))
-  return rule.spend.map(({ value, label }) => {
+  return rule.spend.map(({ value, label, extra }) => {
     const left = Number(read(engine, s, space, active, value))
-    return { id: value, label, left, usable: left > 0 && paid.has(value) }
+    return { id: value, label, left, usable: left > 0 && paid.has(value), ...(extra ? { extra: true as const } : {}) }
   })
 }
 
-/** Whether the turn under way has nothing more to give: what nothing can use counts as spent. */
+/** Whether a turn still has something to wait for: what nothing can use counts as spent, and what is `extra` never holds it up. */
+const waitsOn = (spends: SpendView[]) => spends.some((x) => x.usable && !x.extra)
+
+/** Whether the turn under way has nothing more to give. */
 function turnIsSpent(rules: FightRules, engine: Engine, s: BattleState): boolean {
   const spends = spendsOf(rules, engine, s)
-  if (!spends || spends.some((x) => x.usable)) return false
+  if (!spends || waitsOn(spends)) return false
   const wait = turnRule(rules, s, s.turn.active)?.waitFor ?? []
   return !offers(engine, s, space, s.turn.active!).some((o) => wait.includes(o.action))
 }
@@ -857,6 +864,25 @@ export function mayMove(rules: FightRules, fight: Fight, entity: string): boolea
 export function moveFighter(rules: FightRules, fight: Fight, entity: string, viewer: Viewer, rng: Rng): Fight {
   const move = moveOf(rules, fight, entity)
   return move === undefined ? fight : takeOnMap(rules, fight, entity, move, 'move', viewer, rng)
+}
+
+/**
+ * The GM moved a fighter's token: on the turn of a foe, or of a character of the GM's own, that is its Move while it has one (VTTER-354).
+ * It is never refused, and the table isn't told: a token players can't see may have moved.
+ */
+export function moveByGm(rules: FightRules, fight: Fight, entity: string, viewer: Viewer, rng: Rng): Fight {
+  const theirs = fight.owners[entity] === undefined || fight.owners[entity] === viewer.id
+  if (!theirs || fight.state.turn.active !== entity || moveOf(rules, fight, entity) === undefined || !mayMove(rules, fight, entity)) return fight
+  let moved: Fight
+  try {
+    moved = moveFighter(rules, fight, entity, viewer, rng)
+  } catch (e) {
+    if (e instanceof RuleError || e instanceof FightError) return fight
+    throw e
+  }
+  if (fight.owners[entity] !== undefined) return moved
+  const from = fight.logStart + fight.state.log.length - moved.logStart
+  return { ...moved, state: { ...moved.state, log: moved.state.log.filter((entry, i) => i < from || entry.kind !== 'action') } }
 }
 
 /** The action a fighter takes by trying to unlock something on the map (VTTER-209), or undefined when it costs nothing. */
@@ -1137,8 +1163,12 @@ export interface ActionView {
   spends?: string[]
   /** An any-time action that only counts during this turn, which stays open for it (VTTER-310). */
   now?: true
-  /** What the rules say of it, when they do. */
+  /** What it does, in a line, when the GameSet says. */
   about?: string
+  /** Which of the turn's `groups` lists it (VTTER-354). */
+  group?: string
+  /** The app only says what it does: the table applies it. */
+  byTable?: true
   /** With a map up (VTTER-240): how far it goes, by the GameSet's name for it, or null when the app can't tell. */
   rangeName?: string | null
   /** Who is too far away, and why. */
@@ -1148,6 +1178,9 @@ export interface ActionView {
   /** An area, for an action whose user has a token on the map, and the id of the band it reaches when the app can tell. */
   area?: Shape & { reach?: string }
 }
+
+/** Something whoever acts can't do now, and why (VTTER-354). */
+export type BlockedView = Pick<ActionView, 'entity' | 'action' | 'label' | 'row' | 'cost' | 'spends' | 'about' | 'group' | 'byTable'> & { why: string }
 
 export interface FightView {
   round: number
@@ -1167,6 +1200,8 @@ export interface FightView {
   /** What the turn under way has to spend, for whoever may take it (VTTER-310). Null in a game whose turns end by hand, absent from an API older than this. */
   turn?: {
     entity: string; spends: SpendView[]
+    /** The headings that what it can do is listed under, in order (VTTER-354). */
+    groups?: string[]
     /** The action a player's token takes by moving on the map (VTTER-307). */
     move?: string
     /** Any-time actions to show beside what a target can be hit with: whether each is on, and whether it can be put on now. */
@@ -1192,6 +1227,8 @@ export interface FightView {
     extra: { hand: string; text: string }[]
     endRound: boolean
     actions: ActionView[]
+    /** What whoever acts can't do now with what the turn has left (VTTER-354). Absent from an API older than this. */
+    blocked?: BlockedView[]
     pass: { hand: string; card: string; to: string[] }[]
     hold: { hand: string; card: string }[]
     joker: { hand: string; targets: string[] }[]
@@ -1325,7 +1362,7 @@ export function fightView(rules: FightRules, fight: Fight, viewer: Viewer, field
       canView.endRound = viewer.gm && can(() => endRound(engine, s, space, noDice))
     }
     // Where turns end by themselves, only one with nothing to spend is passed by hand.
-    canView.endTurn = s.turn.active !== null && mine(s.turn.active) && !spends?.some((x) => x.usable)
+    canView.endTurn = s.turn.active !== null && mine(s.turn.active) && !waitsOn(spends ?? [])
     for (const e of s.entities) {
       if (!e.inPlay || !mine(e.id)) continue
       for (const o of offers(engine, s, space, e.id)) {
@@ -1341,6 +1378,8 @@ export function fightView(rules: FightRules, fight: Fight, viewer: Viewer, field
         })
       }
     }
+    if (spends) canView.blocked = blockedIn(rules, engine, s, s.turn.active!).filter(({ action }) =>
+      (viewer.gm || !def.gmActions?.includes(action)) && action !== def.characters.attacks?.action && !(field && turnRule(rules, s, s.turn.active)?.unlock === action))
     for (const h of myHands) {
       const full = h.sleeved.length >= (engine.cards?.sleeves ?? 0)
       for (const card of h.cards) {
@@ -1398,6 +1437,7 @@ export function fightView(rules: FightRules, fight: Fight, viewer: Viewer, field
   }
 
   const extra = spends && turnRule(rules, s, s.turn.active)?.beside
+  const groups = spends && turnRule(rules, s, s.turn.active)?.groups?.map((g) => g.label)
   const beside = extra && {
     label: extra.label,
     options: extra.options.map((o) => ({
@@ -1432,7 +1472,7 @@ export function fightView(rules: FightRules, fight: Fight, viewer: Viewer, field
     sides: def.sides,
     entities, hands, playing, ...(fight.aimed ? { aimed: { entity: fight.aimed.entity, targets: [...fight.aimed.targets] } } : {}),
     ...(field ? { grid: { width: field.grid.width, height: field.grid.height } } : {}), active: s.turn.active,
-    turn: spends ? { entity: s.turn.active!, spends, ...(moves === undefined ? {} : { move: moves }), ...(beside ? { beside } : {}) } : null, order: turnOrder(engine, s, space, seen), can: canView, waiting, game,
+    turn: spends ? { entity: s.turn.active!, spends, ...(groups ? { groups } : {}), ...(moves === undefined ? {} : { move: moves }), ...(beside ? { beside } : {}) } : null, order: turnOrder(engine, s, space, seen), can: canView, waiting, game,
     byHand: viewer.gm ? def.byHand.map((b) => ({ game: b.game, label: b.label, value: gameValue(b.game) as boolean | string | number | null })) : [],
     conditions: viewer.gm ? Object.keys(engine.conditions).sort() : [],
     correct: !viewer.gm ? [] : s.entities.flatMap((e) => (def.correct?.[e.table] ?? []).map((r) => ({
@@ -1462,17 +1502,48 @@ const toldOf = (def: CombatDef) => new Set([
 ])
 
 /** What an action costs and does, in words. */
-function costView(def: CombatDef, engine: Engine, s: BattleState, e: Entity, o: Offer): Pick<ActionView, 'cost' | 'spends' | 'about' | 'now'> {
+function costView(def: CombatDef, engine: Engine, s: BattleState, e: Entity, o: Pick<Offer, 'action' | 'row'>): Pick<ActionView, 'cost' | 'spends' | 'about' | 'now' | 'group' | 'byTable'> {
   const pays = costs(engine, s, space, e.id, o)
-  const { spend = [], also = [], waitFor = [] } = def.turns?.[e.table] ?? {}
+  const { spend = [], also = [], waitFor = [], groups = [] } = def.turns?.[e.table] ?? {}
   const named = (id: string) => [...spend, ...also].find((x) => x.value === id)?.label
-  const other = (id: string) => def.show[e.table]?.find((x) => x.value === id)?.label ?? label(id)
-  const cost = pays.map(([id, n]) => { const own = named(id); return own === undefined ? `${n} ${other(id)}` : n === 1 ? own : `${n} × ${own}` }).join(', ')
+  const said = def.labels.actions?.[o.action]
+  const cost = [...pays.map(([id, n]) => { const own = named(id); return own === undefined ? `${n} ${valueLabel(def, e.table, id)}` : n === 1 ? own : `${n} × ${own}` }), ...(said?.cost ? [said.cost] : [])].join(', ')
   const spends = pays.map(([id]) => id).filter((id) => spend.some((x) => x.value === id))
   const action = engine.actions[o.action]!
   // Only what always holds: a note with a condition or a number in it is what a roll came to.
-  const note = action.steps?.find((x) => x.do === 'note' && x.when === undefined && typeof x.text === 'string' && !x.text.includes('{'))?.text
-  return { ...(cost ? { cost } : {}), ...(spends.length ? { spends } : {}), ...(typeof note === 'string' ? { about: note } : {}), ...(waitFor.includes(o.action) && s.turn.active === e.id ? { now: true as const } : {}) }
+  const note = said?.about ?? action.steps?.find((x) => x.do === 'note' && x.when === undefined && typeof x.text === 'string' && !x.text.includes('{'))?.text
+  const group = action.timing === 'any-time' ? undefined : groups.find((g) => (g.from === undefined || g.from === sourceOf(action)) && (g.trait === undefined || action.traits?.includes(g.trait)))?.label
+  const byTable = !action.effect && !action.many && !!action.steps?.length && action.steps.every((x) => x.do === 'note')
+  return {
+    ...(cost ? { cost } : {}), ...(spends.length ? { spends } : {}), ...(typeof note === 'string' ? { about: note } : {}),
+    ...(group === undefined ? {} : { group }), ...(byTable ? { byTable: true as const } : {}),
+    ...(waitFor.includes(o.action) && s.turn.active === e.id ? { now: true as const } : {}),
+  }
+}
+
+/** What a value is called where a fight shows it. */
+const valueLabel = (def: CombatDef, table: string, id: string) => def.show[table]?.find((x) => x.value === id)?.label ?? label(id)
+
+/** What kind of thing gives an action: its name for what everyone has, or the kind of a named one. */
+const sourceOf = ({ grantedBy }: { grantedBy?: unknown }): string | undefined =>
+  (typeof grantedBy === 'string' ? grantedBy : Object.keys((grantedBy ?? {}) as object)[0])
+
+/**
+ * What whoever acts can't do now with what the turn has left, each with why. The GameSet's `needs` say what may be told and how, so
+ * nothing about a foe is given away that its author didn't write.
+ */
+function blockedIn(rules: FightRules, engine: Engine, s: BattleState, entity: string): BlockedView[] {
+  const { def } = rules
+  const e = s.entities.find((x) => x.id === entity)!
+  const rule = turnRule(rules, s, entity)
+  const spent = (r: Refusal) => r.short.some((x) => rule?.spend.some((p) => p.value === x.property))
+  return refusals(engine, s, space, entity, rule?.needs ?? []).filter((r) => !spent(r)).flatMap((r) => {
+    const view = costView(def, engine, s, e, r)
+    if (!view.spends) return []
+    const [short] = r.short
+    const why = r.why[0] ?? (r.used !== undefined ? `Already used this ${r.used}` : `Costs ${short!.needs} ${valueLabel(def, e.table, short!.property)}, you have ${short!.has}`)
+    return [{ entity, action: r.action, label: label(r.action), ...(r.row !== undefined ? { row: r.row } : {}), ...view, why }]
+  })
 }
 
 /** Who an action may be aimed at from where whoever acts stands, and what the map needs to show it. */

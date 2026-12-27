@@ -83,7 +83,9 @@ Machine-readable game numbers used by the app and API (`core.json`, `character.j
   the GM may put right) and `practice` (the roll a player tries from the sheet). `npm run gameset -- check` checks it. **`aims`** (VTTER-240) says how
   far each action goes and the area it covers. An action left out is never held to a range. `turns` says what a
   turn has to spend, which ends it once nothing left can be used, the any-time actions it waits for or shows beside a target, and the action a
-  token's move or a try at a lock takes (VTTER-310, VTTER-307, VTTER-209); without it a turn is ended by hand. A GameSet without `combat.json` has no fights.
+  token's move or a try at a lock takes (VTTER-310, VTTER-307, VTTER-209); without it a turn is ended by hand. Its `groups` head the list of
+  what a turn can do, `needs` words why something can't be done now, and a spend that is `extra` never keeps a turn open (VTTER-354). What fails
+  for a reason not in `needs` isn't listed, so never write one that gives a foe away. `labels.actions` is a line on what an action does. A GameSet without `combat.json` has no fights.
 - **`consistency.json`** (VTTER-39) is what the rules check holds a GameSet's documents to: the numbers that must match the data, and the
   words it has retired ([format](../tools/rules-check/README.md)). It isn't published, so changing it needs no patch.
 - **`library.json`** (VTTER-252) is the ready-made foes and NPCs the adventure editor offers, read by `app/src/engine/library.ts`.

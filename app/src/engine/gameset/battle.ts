@@ -2,6 +2,7 @@
 // now, and taking an action. The `card-hands` turn order is in cards.ts and shares the rest. Every function is pure: it takes a state and an injected RNG and returns a new state, or a
 // question to answer first, with the state unchanged. Nothing here names any one game.
 
+import { type Formula, namesIn } from '../../../../tools/importer/src/rules/formula.ts'
 import { type ActionDef, type Engine, gameDecl, rowOf } from './load.ts'
 import { type Ctx, Pause, Run, RuleError } from './run.ts'
 import type { ActionRequest, Answer, BattleState, ByHand, Entity, Local, Outcome, Rng, Space, Value } from './types.ts'
@@ -345,6 +346,79 @@ export function costs(engine: Engine, state: BattleState, space: Space, entity: 
 /** What the active Entity can do now. */
 export function offers(engine: Engine, state: BattleState, space: Space, entity: string): Offer[] {
   return offersIn(new Run(engine, state, space, () => { throw new RuleError('Offers roll no dice') }), entity)
+}
+
+// --- What can't be done now (VTTER-354) ---
+
+/** An action nobody can take now, though it is theirs to take, and everything that stands in its way. */
+export interface Refusal {
+  action: string
+  row?: string
+  /** The reasons in `known` that hold it back, those about whoever acts first. */
+  why: string[]
+  /** What it takes more of than there is. */
+  short: { property: string; needs: number; has: number }[]
+  /** It was taken as often as it may be per this. */
+  used?: string
+}
+
+/** The parts of a formula that must all hold. */
+const partsOf = (f: Formula): Formula[] => (f.kind === 'binary' && f.op === 'and' ? [...partsOf(f.left), ...partsOf(f.right)] : [f])
+const partKey = (f: Formula) => JSON.stringify(f)
+
+/** Which of `tests` fail, or null as soon as one does that isn't told: what comes after it may ask for what this Entity doesn't have. */
+function failing(run: Run, tests: Formula[], ctx: Ctx, told: ReadonlyMap<string, string>): string[] | null {
+  const held: string[] = []
+  for (const f of tests) {
+    if (run.test(f, ctx)) continue
+    const key = partKey(f)
+    if (!told.has(key)) return null
+    held.push(key)
+  }
+  return held
+}
+
+/**
+ * The own-turn actions the active Entity can't take now. `known` are the tests worth telling, by formula, each with what to say
+ * when it fails. An action held back by any other test is left out: it isn't theirs, or what it asks isn't theirs to know.
+ */
+export function refusals(engine: Engine, state: BattleState, space: Space, entity: string, known: readonly { when: string; why: string }[]): Refusal[] {
+  const run = new Run(engine, state, space, () => { throw new RuleError('Offers roll no dice') })
+  const s = run.state
+  const self = run.entity(entity)
+  // A turn held to one kind of action has nothing else to offer, whatever would allow it.
+  if (s.over || !self.inPlay || s.turn.active !== entity || s.turn.only) return []
+  const told = new Map(known.map(({ when, why }) => [partKey(engine.formula(when)), why]))
+  const offered = new Set(offersIn(run, entity).map((o) => limitKey(entity, o.action, o.row)))
+  const out: Refusal[] = []
+  for (const [name, action] of Object.entries(engine.actions)) {
+    if (action.timing !== undefined && action.timing !== 'own-turn') continue
+    const parts = action.when === undefined ? [] : partsOf(engine.formula(action.when))
+    const aimed = readsTarget(action)
+    const ofTarget = (f: Formula) => aimed && namesIn(f).names.some((n) => n.split('.')[0] === 'target')
+    for (const row of action.each ? (run.prop(self, action.each.in) as string[] | null) ?? [] : [undefined]) {
+      if (offered.has(limitKey(entity, name, row))) continue
+      const ctx = context(run, action, self, row)
+      const held = failing(run, parts.filter((f) => !ofTarget(f)), ctx, told)
+      if (!held) continue
+      if (aimed) {
+        const tests = parts.filter(ofTarget)
+        const nearest = s.entities.filter((t) => t.inPlay && t.id !== entity).map((t) => failing(run, tests, { ...ctx, target: t }, told))
+          .filter((keys) => keys !== null).sort((a, b) => a.length - b.length)[0]
+        if (!nearest) continue
+        held.push(...nearest)
+      }
+      const short = amounts(run, action, ctx).map(([property, needs]) => ({ property, needs, has: Number(run.stored(self, property)) })).filter((x) => x.has < x.needs)
+      const { limit } = action
+      const counted = limit && (limit.per === 'turn' ? s.uses : s.used?.[limit.per])
+      const used = limit && (counted?.[limitKey(entity, name, row)] ?? 0) >= run.number(limit.count, ctx)
+      const why = [...new Set(held.map((k) => told.get(k)!))]
+      // Without a reason there is nothing to tell.
+      if (!why.length && !short.length && !used) continue
+      out.push({ action: name, ...(row !== undefined ? { row } : {}), why, short, ...(used ? { used: limit.per } : {}) })
+    }
+  }
+  return out
 }
 
 /** Takes an action: checks it is offered, pays its cost, counts its limit, and runs it. */

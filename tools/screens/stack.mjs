@@ -10,6 +10,7 @@ import { startDb, TABLE } from './db.mjs'
 const HERE = dirname(fileURLToPath(import.meta.url))
 const TSX = pathToFileURL(createRequire(import.meta.url).resolve('tsx')).href
 const STEADY = pathToFileURL(join(HERE, 'steady.mjs')).href
+const ROOM = pathToFileURL(join(HERE, 'room.mjs')).href
 const API = '/_api'
 /** The address every version is seen at. The browser is told which port it really is (capture.mjs). */
 const SITE = 'http://screens.localhost'
@@ -60,8 +61,9 @@ export async function startStack(root, work) {
     const env = {
       ...process.env, PORT: String(apiPort), TABLE_NAME: TABLE, AWS_ENDPOINT_URL_DYNAMODB: db.url, AWS_REGION: 'us-east-2',
       AWS_ACCESS_KEY_ID: 'none', AWS_SECRET_ACCESS_KEY: 'none', AWS_SESSION_TOKEN: '', AWS_PROFILE: '', PORTRAIT_BUCKET: '', SCREENS_TICK_MS: '1',
+      SCREENS_GAME_LIMITS: pathToFileURL(join(root, 'data/game.json')).href,
     }
-    const api = spawn(process.execPath, ['--import', STEADY, '--import', TSX, join(root, 'api/src/dev.ts')], { cwd: HERE, env })
+    const api = spawn(process.execPath, ['--import', STEADY, '--import', TSX, '--import', ROOM, join(root, 'api/src/dev.ts')], { cwd: HERE, env })
     stops.push(() => { api.kill() })
     let said = ''
     for (const s of [api.stdout, api.stderr]) s.on('data', d => { said += d })

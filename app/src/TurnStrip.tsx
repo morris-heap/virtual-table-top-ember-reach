@@ -1,7 +1,7 @@
 // Your turn, along the bottom of the table (VTTER-311): what you have left to spend and nothing else, so the map stays clear.
-// What you can do opens over the map for whoever you tap: a foe, a friend or yourself. A turn has no button that ends it: it
-// ends once everything is spent (VTTER-310), and what you don't want is skipped by tapping it. Every word and cost comes from
-// the API's view, which only sends what is allowed.
+// Tapping one lists everything it can go on (VTTER-354), and what you don't want is skipped at the bottom of its list. What you
+// can do also opens over the map for whoever you tap: a foe, a friend or yourself. A turn has no button that ends it: it ends
+// once everything is spent (VTTER-310). Every word and cost comes from the API's view, which only sends what is allowed.
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { tokensDefinition } from '../../api/src/tokens.ts'
 import CastFace from './CastFace.tsx'
@@ -9,14 +9,14 @@ import type { FightBody, FightView, LiveView } from './api/types.ts'
 import { distance } from './engine/hex.ts'
 import { pieceRulesOf, rangeBand } from './engine/pieces.ts'
 import { fighterLook } from './engine/turnBar.ts'
-import { canStrike, endsTurn, nameIn, type Option, ownOptions, targetOptions, unseen } from './engine/turnOptions.ts'
+import { canStrike, endsTurn, nameIn, type Option, ownOptions, spendList, targetOptions, unseen } from './engine/turnOptions.ts'
 import { AimList, Asked, Attacks, Openers } from './FightTracker.tsx'
 import { tint } from './tint.ts'
 import type { Aiming } from './useAim.ts'
 import { NO_PORTRAITS, type Portraits } from './usePortraits.ts'
 
-/** What is open over the map: the options against a fighter (yourself among them), or skipping something. */
-export type TurnSheetFor = { fighter: string } | { skip: string }
+/** What is open over the map: the options against a fighter (yourself among them), or what something left can be spent on. */
+export type TurnSheetFor = { fighter: string } | { spend: string }
 
 interface StripProps {
   view: FightView
@@ -55,16 +55,15 @@ export default function TurnStrip({ view, busy, send, own, aiming, aimsOnMap, on
           </p>
           <div className="turn-pips" role="group" aria-label="Left this turn">
             {turn.spends.map(s => {
-              const left = s.usable ? s.left : 0
+              const many = s.left > 1 ? ` ×${s.left}` : ''
               return (
-                <button key={s.id} type="button" className={`turn-pip${left > 0 ? '' : ' spent'}`} disabled={busy || left <= 0} onClick={() => onOpen({ skip: s.id })}
-                  aria-label={left > 0 ? `${s.label}${left > 1 ? ` ×${left}` : ''}: left. Skip it` : `${s.label}: spent`}>
-                  <span className="dot" aria-hidden="true" />{s.label}{left > 1 && ` ×${left}`}
+                <button key={s.id} type="button" className={`turn-pip${s.left <= 0 ? ' spent' : s.usable ? '' : ' stuck'}`} aria-haspopup="dialog" disabled={busy || s.left <= 0}
+                  aria-label={s.left <= 0 ? `${s.label}: spent` : `${s.label}${many}: ${s.usable ? 'left' : 'can\'t be used now'}`} onClick={() => onOpen({ spend: s.id })}>
+                  <span className="dot" aria-hidden="true" />{s.label}{many}
                 </button>
               )
             })}
           </div>
-          {!can.endTurn && <button type="button" className="btn ghost turn-options" onClick={() => onOpen({ fighter: turn.entity })}>Options</button>}
           {last.map(a => <button key={`${a.action} ${a.row ?? ''}`} type="button" className="btn" disabled={busy} onClick={() => aiming.choose(a)}>{a.label}</button>)}
         </>
       )}
@@ -122,6 +121,9 @@ export function TurnSheet({ view, live, about, busy, send, own, aiming, portrait
   const fighter = 'fighter' in about ? about.fighter : null
   const itself = fighter === turn.entity
   const act = (work: () => void) => { onDone(); work() }
+  const spend = 'spend' in about ? turn.spends.find(s => s.id === about.spend) : undefined
+  // On yourself it is taken at once, but for an area, which is placed.
+  const choose = (o: Pick<Option, 'action'>) => act(() => aiming.choose(o.action, o.action.targets?.includes(turn.entity) && !o.action.area ? turn.entity : undefined))
 
   const style = anchor && ((): CSSProperties => {
     const right = anchor.x + anchor.size * 1.4
@@ -140,15 +142,15 @@ export function TurnSheet({ view, live, about, busy, send, own, aiming, portrait
       <div className="turn-sheet-head">
         {fighter !== null && <Face view={view} live={live} fighter={fighter} portraits={portraits} />}
         <div>
-          <h2 id={id}>{fighter === null ? `Skip ${mine ? 'your' : 'the'} ${turn.spends.find(s => 'skip' in about && s.id === about.skip)?.label ?? ''}?` : itself && mine ? 'You' : name(fighter)}</h2>
-          <p className="muted">{'skip' in about ? (endsTurn(view, about.skip) ? 'It is the last thing left, so the turn ends.' : 'It can\'t be used later this turn.') : whereabouts(view, live, turn.entity, about.fighter, mine)}</p>
+          <h2 id={id}>{fighter === null ? `${mine ? 'Your' : `${name(turn.entity)}'s`} ${spend?.label ?? ''}${spend && spend.left > 1 ? ` ×${spend.left}` : ''}` : itself && mine ? 'You' : name(fighter)}</h2>
+          <p className="muted">{fighter === null ? '' : whereabouts(view, live, turn.entity, fighter, mine)}</p>
         </div>
         <button type="button" className="turn-close" aria-label="Close" onClick={onClose}>×</button>
       </div>
-      {'skip' in about
-        ? <OptionRow main busy={busy} label="Skip it" about={endsTurn(view, about.skip) ? 'Ends the turn' : undefined} onClick={() => act(() => send({ do: 'skip', property: about.skip }))} />
+      {'spend' in about
+        ? <Spending view={view} live={live} id={about.spend} mine={mine} busy={busy} send={send} choose={action => act(() => aiming.choose(action))} skip={() => act(() => send({ do: 'skip', property: about.spend }))} hand={hand} />
         : itself
-          ? <Itself view={view} live={live} busy={busy} send={send} choose={o => act(() => aiming.choose(o.action, o.action.targets?.includes(turn.entity) && !o.action.area ? turn.entity : undefined))} onOpen={onOpen} hand={hand} />
+          ? <Itself view={view} live={live} busy={busy} send={send} choose={choose} onOpen={onOpen} hand={hand} />
           : <Target view={view} live={live} target={about.fighter} busy={busy} send={send} choose={o => act(() => aiming.choose(o.action, about.fighter))} />}
     </div>
   )
@@ -173,10 +175,69 @@ function whereabouts(view: FightView, live: LiveView, from: string, to: string, 
   return hexes <= 1 ? `Next to ${mine ? 'you' : nameIn(view)(from)}` : `${hexes} hexes away${band ? ` (${band.label})` : ''}`
 }
 
-function OptionRow({ label, about, cost, why, main = false, busy, onClick }: { label: string; about?: string; cost?: string; why?: string; main?: boolean; busy: boolean; onClick: () => void }) {
+/** Whether the map is where whoever is acting moves: their token stands on it. */
+const onStage = (view: FightView, live: LiveView, entity: string) => {
+  const token = view.tokens?.[entity]
+  return token !== undefined && !!live.pieces?.some(p => p.id === token && p.at !== null)
+}
+
+/** Everything one thing left can go on (VTTER-354), and skipping it at the bottom. */
+function Spending({ view, live, id, mine, busy, send, choose, skip, hand }: {
+  view: FightView; live: LiveView; id: string; mine: boolean; busy: boolean; send: (f: FightBody) => void; choose: (a: Option['action']) => void; skip: () => void; hand?: SheetProps['hand']
+}) {
+  const turn = view.turn!
+  const spend = turn.spends.find(s => s.id === id)
+  const list = spendList(view, id, onStage(view, live, turn.entity))
+  const free = [...list.free, ...list.anyTime].length > 0
+  const what = `${mine ? 'your' : 'the'} ${spend?.label ?? ''}`
+  // A foe goes where the GM puts it: how far it could go isn't worked out.
+  const limited = live.pieces?.find(p => p.id === view.tokens?.[turn.entity])?.speed !== undefined
+  return (
+    <>
+      {list.onMap && <p>{limited ? 'Tap a marked hex on the map to move there.' : 'Tap a hex on the map to move there. How far is up to you.'}</p>}
+      {!list.onMap && !list.groups.length && <p className="muted">Nothing can use it right now.</p>}
+      {list.groups.map(g => (
+        <div key={g.title} role="group" aria-label={g.title}>
+          <h3 className="turn-group">{g.title}</h3>
+          {g.options.map(({ key, action, ...o }) => <OptionRow key={key} {...o} busy={busy} onClick={() => { if (action) choose(action) }} />)}
+          {g.strikes && <Beside view={view} live={live} busy={busy} send={send} />}
+          {g.strikes && <Attacks view={view} name={nameIn(view)} busy={busy} send={send} />}
+        </div>
+      ))}
+      {list.free.length > 0 && (
+        <div role="group" aria-label="Costs nothing">
+          <h3 className="turn-group">Costs nothing</h3>
+          {list.free.map(({ key, action, ...o }) => <OptionRow key={key} {...o} busy={busy} onClick={() => choose(action)} />)}
+        </div>
+      )}
+      <AnyTime options={list.anyTime} busy={busy} choose={o => choose(o.action)} />
+      {hand && free && <button type="button" className="btn ghost turn-hand" onClick={hand.open}>{hand.label}</button>}
+      <div className="turn-skip">
+        <button type="button" className="btn ghost" disabled={busy} onClick={skip}>Skip {what}{endsTurn(view, id) && <small> · ends the turn</small>}</button>
+      </div>
+    </>
+  )
+}
+
+/** What can be done at any time, folded away: it isn't what the turn is for. */
+function AnyTime({ options, busy, choose }: { options: Option[]; busy: boolean; choose: (o: Option) => void }) {
+  if (!options.length) return null
+  return (
+    <details className="turn-any-time">
+      <summary>Any time ({options.length})</summary>
+      <div className="fight-buttons">{options.map(o => <Chip key={o.key} option={o} busy={busy} choose={choose} />)}</div>
+    </details>
+  )
+}
+
+const Chip = ({ option: o, busy, choose }: { option: Option; busy: boolean; choose: (o: Option) => void }) => (
+  <button type="button" className="chip" title={o.about} disabled={busy} onClick={() => choose(o)}>{o.label}{o.cost && <small> · {o.cost}</small>}</button>
+)
+
+function OptionRow({ label, about, cost, why, byTable, main = false, busy, onClick }: { label: string; about?: string; cost?: string; why?: string; byTable?: true; main?: boolean; busy: boolean; onClick: () => void }) {
   return (
     <button type="button" className={`turn-option${main ? ' main' : ''}`} disabled={busy || why !== undefined} onClick={onClick}>
-      <span><b>{label}</b>{(why ?? about) && <small>{why ?? about}</small>}</span>
+      <span><b>{label}</b>{(why ?? about) && <small>{why ?? about}</small>}{byTable && why === undefined && <small className="by-table">Your table applies it</small>}</span>
       {cost && <span className="turn-cost">{cost}</span>}
     </button>
   )
@@ -184,31 +245,37 @@ function OptionRow({ label, about, cost, why, main = false, busy, onClick }: { l
 
 function Target({ view, live, target, busy, send, choose }: { view: FightView; live: LiveView; target: string; busy: boolean; send: (f: FightBody) => void; choose: (o: Option) => void }) {
   const options = targetOptions(view, target)
-  const beside = canStrike(view, options) ? view.turn?.beside : undefined
-  const on = beside?.options.find(o => o.on)
-  const colours = tokensDefinition(live.gameSet)?.prop
-  const discOf = (is: string) => (colours ? [...colours.colours, ...(colours.apart ? [colours.apart] : [])].find(c => c.id === is) : undefined)
   if (!options.length) return <p className="muted">Nothing left this turn can be done here.</p>
   // Only the attack in hand stands out: it is what a tap on a foe is mostly for.
   const first = canStrike(view, options) ? options[0] : undefined
   return (
     <>
       {options.map(o => <OptionRow key={o.key} {...{ label: o.label, about: o.about, cost: o.cost, why: o.why }} main={o === first} busy={busy} onClick={() => choose(o)} />)}
-      {beside && beside.options.some(o => o.on || o.can) && (
-        <div className="turn-beside" role="group" aria-label={beside.label}>
-          <span className="muted">{on ? `${beside.label}: ${on.label}` : beside.label}</span>
-          {beside.options.filter(o => o.on || o.can).map(o => {
-            const disc = discOf(o.is)
-            return (
-              <button key={o.action} type="button" className={`beside-option${o.on ? ' on' : ''}`} aria-pressed={o.on} aria-label={o.label} disabled={busy || !o.can}
-                onClick={() => send({ do: 'act', entity: view.turn!.entity, action: o.action })}>
-                {disc ? <span className="discs" style={tint(disc)} aria-hidden="true"><i /></span> : o.label}
-              </button>
-            )
-          })}
-        </div>
-      )}
+      {first && <Beside view={view} live={live} busy={busy} send={send} />}
     </>
+  )
+}
+
+/** What can go on an attack before it is made, as the GameSet's own tokens. */
+function Beside({ view, live, busy, send }: { view: FightView; live: LiveView; busy: boolean; send: (f: FightBody) => void }) {
+  const beside = view.turn?.beside
+  if (!beside?.options.some(o => o.on || o.can)) return null
+  const on = beside.options.find(o => o.on)
+  const colours = tokensDefinition(live.gameSet)?.prop
+  const discOf = (is: string) => (colours ? [...colours.colours, ...(colours.apart ? [colours.apart] : [])].find(c => c.id === is) : undefined)
+  return (
+    <div className="turn-beside" role="group" aria-label={beside.label}>
+      <span className="muted">{on ? `${beside.label}: ${on.label}` : beside.label}</span>
+      {beside.options.filter(o => o.on || o.can).map(o => {
+        const disc = discOf(o.is)
+        return (
+          <button key={o.action} type="button" className={`beside-option${o.on ? ' on' : ''}`} aria-pressed={o.on} aria-label={o.label} disabled={busy || !o.can}
+            onClick={() => send({ do: 'act', entity: view.turn!.entity, action: o.action })}>
+            {disc ? <span className="discs" style={tint(disc)} aria-hidden="true"><i /></span> : o.label}
+          </button>
+        )
+      })}
+    </div>
   )
 }
 
@@ -216,13 +283,9 @@ function Itself({ view, live, busy, send, choose, onOpen, hand }: {
   view: FightView; live: LiveView; busy: boolean; send: (f: FightBody) => void; choose: (o: Option) => void; onOpen: (s: TurnSheetFor) => void; hand?: SheetProps['hand']
 }) {
   const entity = view.turn!.entity
-  const token = view.tokens?.[entity]
-  const { groups, anyTime } = ownOptions(view, !!live.pieces?.some(p => p.id === token && p.at !== null))
+  const { groups, anyTime } = ownOptions(view, onStage(view, live, entity))
   const others = unseen(view)
   const name = nameIn(view)
-  const chip = (o: Option) => (
-    <button key={o.key} type="button" className="chip" title={o.about} disabled={busy} onClick={() => choose(o)}>{o.label}{o.cost && <small> · {o.cost}</small>}</button>
-  )
   return (
     <>
       {others.length > 0 && (
@@ -234,17 +297,12 @@ function Itself({ view, live, busy, send, choose, onOpen, hand }: {
       {groups.map(g => (
         <div key={g.title} role="group" aria-label={g.title}>
           <p className="muted">{g.title}</p>
-          <div className="fight-buttons">{g.options.map(chip)}</div>
+          <div className="fight-buttons">{g.options.map(o => <Chip key={o.key} option={o} busy={busy} choose={choose} />)}</div>
         </div>
       ))}
       <Attacks view={view} name={name} busy={busy} send={send} />
       {hand && <button type="button" className="btn ghost turn-hand" onClick={hand.open}>{hand.label}</button>}
-      {anyTime.length > 0 && (
-        <details className="turn-any-time">
-          <summary>Any time ({anyTime.length})</summary>
-          <div className="fight-buttons">{anyTime.map(chip)}</div>
-        </details>
-      )}
+      <AnyTime options={anyTime} busy={busy} choose={choose} />
     </>
   )
 }

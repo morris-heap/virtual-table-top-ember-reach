@@ -10,7 +10,7 @@ import tokens from '../../../../data/gamesets/emberreach/tokens.json'
 import callings from '../../../../data/gamesets/emberreach/callings.json'
 import creation from '../../../../data/creation.json'
 import pregens from '../../../../data/pregens.json'
-import published from '../../../../data/gamesets/emberreach/versions/0.35.34.json'
+import published from '../../../../data/gamesets/emberreach/versions/0.35.35.json'
 import bestiary from '../../../../data/bestiary.json'
 import { act, newBattle, offers, read, setCondition, setValue } from './battle.ts'
 import { publishVersion } from '../../../../tools/importer/src/gameset/publish.ts'
@@ -779,5 +779,22 @@ describe('chips on a dodge, and the villain\'s Mythic chip (§6.7)', () => {
     const prone = setCondition(engine, fight('foe'), openSpace, 'foe', 'prone', true, faces()).state
     const up = take(emit(prone, 'start-of-turn', 'foe'), 'foe', 'stand-up')
     expect([has(up, 'foe', 'prone'), value(up, 'foe', 'moves')]).toEqual([false, 0])
+  })
+})
+
+describe('what the table says of each action (VTTER-354)', () => {
+  type Step = { do?: string; when?: string; effect?: string; with?: { cost?: number } }
+  const said = fights.gameSets.emberreach.combat.labels.actions as Record<string, { about?: string; cost?: string }>
+  const effects = draft.effects as unknown as Record<string, Step[]>
+  /** The Ember an action's own effects spend, whatever a roll comes to. */
+  const ember = (steps: Step[], seen: string[] = []): number => steps.reduce((sum, s) => sum + (s.do !== 'apply' || s.when || !s.effect || seen.includes(s.effect) ? 0
+    : s.effect === 'spend-ember' ? Number(s.with?.cost ?? 0) : ember(effects[s.effect] ?? [], [...seen, s.effect])), 0)
+
+  it('has a cost that agrees with the Ember the rules take', () => {
+    for (const [name, { cost }] of Object.entries(said)) {
+      const { many, steps, effect } = engine.actions[name]! as unknown as { many?: { before?: string }; steps?: Step[]; effect?: string }
+      const takes = ember([...(many?.before ? [{ do: 'apply', effect: many.before }] : []), ...(effect ? [{ do: 'apply', effect }] : []), ...(steps ?? [])])
+      expect(cost, name).toBe(takes ? `${takes} Ember` : undefined)
+    }
   })
 })

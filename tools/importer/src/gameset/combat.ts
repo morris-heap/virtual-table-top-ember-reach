@@ -138,8 +138,15 @@ export interface AimsRule {
 
 /** What a turn of one Entity table has to spend (VTTER-310). A table with no rule ends its turns by hand. */
 export interface TurnRule {
-  /** The values a turn spends, in the order they are shown. The turn ends by itself once nothing can use what is left of them. */
-  spend: { value: string; label: string }[]
+  /**
+   * The values a turn spends, in the order they are shown. The turn ends by itself once nothing can use what is left of them,
+   * without waiting for one that is `extra` (VTTER-354).
+   */
+  spend: { value: string; label: string; extra?: boolean }[]
+  /** The headings its actions are listed under, in order: each goes under the first whose `from` (what grants it) and `trait` fit (VTTER-354). */
+  groups?: { label: string; from?: string; trait?: string }[]
+  /** What to say when an action can't be taken because this part of its `when` fails. One held back by any other part isn't shown (VTTER-354). */
+  needs?: { when: string; why: string }[]
   /** What else its actions cost, for saying one of it, such as a use of something a round gives. The turn doesn't wait for these. */
   also?: { value: string; label: string }[]
   /** Any-time actions that only matter during the turn: it stays open while one of them can be taken. */
@@ -177,8 +184,11 @@ export interface CombatDef {
   practice?: PracticeRule
   targetRolls?: WhenGame & { label: string }
   show: Record<string, ShowRule[]>
-  labels: { suits: Record<string, string>; cards?: CardLabels; dice?: Record<string, DiceLook>; degrees?: DegreeLabel[]; target?: string; joker: string; extraTurn: string; draw: string; won: Record<string, string> }
+  labels: { suits: Record<string, string>; cards?: CardLabels; dice?: Record<string, DiceLook>; degrees?: DegreeLabel[]; target?: string; actions?: Record<string, ActionLabel>; joker: string; extraTurn: string; draw: string; won: Record<string, string> }
 }
+
+/** What an action does, in a line, and what it costs that its `pay` doesn't say (VTTER-354). */
+export interface ActionLabel { about?: string; cost?: string }
 
 /** How a card is said and drawn. A rank with no name of its own is said as it is written. */
 export interface CardLabels {
@@ -391,18 +401,46 @@ export function checkCombat(file: unknown, context: CombatContext, say: Say): vo
       text(r.label, `correct.${table}.${n}.label`)
     })
   }
+  // Every part of an action's `when` that must hold by itself.
+  const partsOf = (f: Formula): Formula[] => (f.kind === 'binary' && f.op === 'and' ? [...partsOf(f.left), ...partsOf(f.right)] : [f])
+  const parsed = (v: unknown): Formula | undefined => {
+    try { return parseFormula(String(v)) } catch { return undefined }
+  }
+  const keyOf = (v: unknown) => JSON.stringify(parsed(v))
+  const asked = new Set((Object.values(actions) as Obj[]).flatMap((a) => {
+    const when = a.when === undefined ? undefined : parsed(a.when)
+    return when ? partsOf(when).map((f) => JSON.stringify(f)) : []
+  }))
   for (const [table, raw] of Object.entries(object(file.turns ?? {}, 'turns'))) {
     const at = `turns.${table}`
     if (tables[table]?.object !== 'entity') say(at, `"${table}" is no Entity table of the version`)
-    const rule = object(raw, at, ['spend', 'also', 'waitFor', 'beside', 'move', 'unlock'])
+    const rule = object(raw, at, ['spend', 'also', 'waitFor', 'beside', 'move', 'unlock', 'groups', 'needs'])
     const named = (key: 'spend' | 'also') => list(rule[key] ?? [], `${at}.${key}`).map((s, n) => {
-      const spend = object(s, `${at}.${key}.${n}`, ['value', 'label'])
+      const spend = object(s, `${at}.${key}.${n}`, key === 'spend' ? ['value', 'label', 'extra'] : ['value', 'label'])
       prop(table, spend.value, `${at}.${key}.${n}.value`)
       text(spend.label, `${at}.${key}.${n}.label`)
       return spend.value
     })
     const spends = named('spend')
+    const waits = list(rule.spend ?? [], `${at}.spend`).filter((s, n) => {
+      const { extra } = (isObject(s) ? s : {}) as Obj
+      if (extra !== undefined && typeof extra !== 'boolean') say(`${at}.spend.${n}.extra`, 'is true or false')
+      return extra !== true
+    })
     if (!spends.length) say(`${at}.spend`, 'lists at least one value')
+    else if (!waits.length) say(`${at}.spend`, 'has something the turn waits for: they can\'t all be extra')
+    list(rule.groups ?? [], `${at}.groups`).forEach((raw, n) => {
+      const g = object(raw, `${at}.groups.${n}`, ['label', 'from', 'trait'])
+      text(g.label, `${at}.groups.${n}.label`)
+      const fits = (Object.values(actions) as Obj[]).some((a) => (g.from === undefined || g.from === (isObject(a.grantedBy) ? Object.keys(a.grantedBy)[0] : a.grantedBy))
+        && (g.trait === undefined || (Array.isArray(a.traits) && a.traits.includes(g.trait))))
+      if (!fits) say(`${at}.groups.${n}`, 'fits no action of the version')
+    })
+    list(rule.needs ?? [], `${at}.needs`).forEach((raw, n) => {
+      const need = object(raw, `${at}.needs.${n}`, ['when', 'why'])
+      text(need.why, `${at}.needs.${n}.why`)
+      if (!asked.has(keyOf(need.when))) say(`${at}.needs.${n}.when`, `no action asks "${String(need.when)}"`)
+    })
     const values = [...spends, ...named('also')]
     if (new Set(values).size !== values.length) say(at, 'names each value once')
     const timing = (name: unknown) => (actions[String(name)] as Obj | undefined)?.timing
@@ -529,7 +567,7 @@ export function checkCombat(file: unknown, context: CombatContext, say: Say): vo
     }
   }
 
-  const labels = object(file.labels, 'labels', ['suits', 'cards', 'dice', 'degrees', 'target', 'joker', 'extraTurn', 'draw', 'won'])
+  const labels = object(file.labels, 'labels', ['suits', 'cards', 'dice', 'degrees', 'target', 'actions', 'joker', 'extraTurn', 'draw', 'won'])
   object(labels.suits, 'labels.suits')
   if (labels.cards !== undefined) {
     const cards = object(labels.cards, 'labels.cards', ['name', 'ranks', 'suits'])
@@ -569,6 +607,12 @@ export function checkCombat(file: unknown, context: CombatContext, say: Say): vo
     if (new Set(ids).size !== ids.length) say('labels.degrees', 'names one twice')
   }
   if (labels.target !== undefined) text(labels.target, 'labels.target')
+  for (const [name, raw] of Object.entries(object(labels.actions ?? {}, 'labels.actions'))) {
+    const at = `labels.actions.${name}`
+    action(name, at)
+    const said = object(raw, at, ['about', 'cost'])
+    for (const k of ['about', 'cost']) if (said[k] !== undefined) text(said[k], `${at}.${k}`)
+  }
   for (const k of ['joker', 'extraTurn', 'draw']) text(labels[k], `labels.${k}`)
   const won = object(labels.won, 'labels.won')
   for (const side of sides) text(won[String(side)], `labels.won.${String(side)}`)

@@ -1,4 +1,4 @@
-# GM Cheat Sheet (rules v0.43)
+# GM Cheat Sheet (rules v0.44)
 
 **You roll nothing** (the Storyteller style). Foes have fixed numbers; the players roll against them, roll their
 damage, and roll your foes' hand Tests. Call for a Test only when failure would matter. On a success at a cost or a
@@ -37,6 +37,7 @@ runs out.
 | **A Minion swarm** | Always **1** | One attack a round |
 | **A Boss** | Its hand, **plus 1 for every two heroes** (round up), no 3-card limit | A **full turn** on every card |
 
+- **A foe's turn** is its attacks, a Move and 1 Fast action: open a door, drink a potion, never an attack.
 - **A player rolls each foe group's hand Test** for you. Write each group's cards down so everyone can see the order.
 - **Sleeves:** each foe group has one sleeve slot. Its sleeved card lies **face down**; bluff with a low one if you like.
   It interrupts a turn it outranks, between actions, and wins ties against a card from a hand.
