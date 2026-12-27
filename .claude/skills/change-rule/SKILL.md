@@ -113,6 +113,7 @@ The places that hold game numbers:
 |---|---|
 | `rules/core-rules.md` | The rule itself, and the derived-number formulas in §3.5 |
 | `rules/sparks.md` | Spark effects and costs |
+| `rules/quickstart.md` | The rules in brief for new players, with the core rules' version in its title. A test checks its main numbers, not every sentence |
 | `rules/gm-guide.md` | Foe stat blocks, encounter budgets, number tables |
 | `sheets/character-sheet.md` | The sheet template — must match the rules |
 | `README.md` | The pitch and any headline numbers |

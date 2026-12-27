@@ -1,0 +1,58 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+    - text: Emberreach
+  - text: Browsing as a guest
+  - button "Sign in"
+  - link "Library":
+    - /url: /library
+  - heading "The quickstart" [level=1]
+  - paragraph: Quickstart v0.42. The game is still being played and tuned, so numbers can change.
+  - search:
+    - text: Search this book
+    - searchbox "Search this book"
+  - heading "New here? Read these three" [level=2]
+  - list:
+    - listitem:
+      - link "Learn the roll One die, one number to beat.":
+        - /url: /library/emberreach/quickstart/the-one-roll
+    - listitem:
+      - link "Make a character Nine steps, about 15 minutes.":
+        - /url: /library/emberreach/quickstart/make-a-hero
+    - listitem:
+      - link "Play a first scene It teaches fighting as you go.":
+        - /url: /library/emberreach/quickstart/your-first-scene
+  - heading "Looked up most at the table" [level=2]
+  - list:
+    - listitem:
+      - link "Callings":
+        - /url: /library/emberreach/quickstart/make-a-hero/callings
+    - listitem:
+      - link "Sparks":
+        - /url: /library/emberreach/quickstart/make-a-hero/your-spark
+    - listitem:
+      - link "Your turn":
+        - /url: /library/emberreach/quickstart/fighting/your-turn
+    - listitem:
+      - link "What chips buy":
+        - /url: /library/emberreach/quickstart/chips/spend-them
+  - heading "All chapters" [level=2]
+  - list:
+    - listitem:
+      - link "Welcome to the Reach What to do first, On the table, When you want more":
+        - /url: /library/emberreach/quickstart/welcome-to-the-reach
+    - listitem:
+      - link "The one roll How well did it go?, Plunder and Peril":
+        - /url: /library/emberreach/quickstart/the-one-roll
+    - listitem:
+      - link "Make a hero Ancestries, Callings, Backgrounds, Your Oath, Your Spark":
+        - /url: /library/emberreach/quickstart/make-a-hero
+    - listitem:
+      - link "Fighting Cards decide who goes when, Your turn, Where everyone is, You attack, A foe attacks you, Getting hurt, Conditions you'll meet first":
+        - /url: /library/emberreach/quickstart/fighting
+    - listitem:
+      - link "Chips Spend them, Bet them, The GM has chips too, Combos":
+        - /url: /library/emberreach/quickstart/chips
+    - listitem:
+      - link "Your first scene The Patient Goose, What's in the hold, Afterwards":
+        - /url: /library/emberreach/quickstart/your-first-scene

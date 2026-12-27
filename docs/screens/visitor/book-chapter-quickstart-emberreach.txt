@@ -1,0 +1,161 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+    - text: Emberreach
+  - text: Browsing as a guest
+  - button "Sign in"
+  - paragraph:
+    - link "Library":
+      - /url: /library
+    - link "The quickstart":
+      - /url: /library/emberreach/quickstart
+  - search:
+    - text: Search this book
+    - searchbox "Search this book"
+  - navigation "Contents":
+    - list:
+      - listitem:
+        - link "Welcome to the Reach":
+          - /url: /library/emberreach/quickstart/welcome-to-the-reach
+      - listitem:
+        - link "The one roll":
+          - /url: /library/emberreach/quickstart/the-one-roll
+        - list:
+          - listitem:
+            - link "How well did it go?":
+              - /url: /library/emberreach/quickstart/the-one-roll/how-well-did-it-go
+          - listitem:
+            - link "Plunder and Peril":
+              - /url: /library/emberreach/quickstart/the-one-roll/plunder-and-peril
+      - listitem:
+        - link "Make a hero":
+          - /url: /library/emberreach/quickstart/make-a-hero
+      - listitem:
+        - link "Fighting":
+          - /url: /library/emberreach/quickstart/fighting
+      - listitem:
+        - link "Chips":
+          - /url: /library/emberreach/quickstart/chips
+      - listitem:
+        - link "Your first scene":
+          - /url: /library/emberreach/quickstart/your-first-scene
+  - article:
+    - paragraph: Chapter 2
+    - heading "The one roll" [level=1]
+    - paragraph:
+      - text: When you try something that could fail, and failing would matter, roll a
+      - strong: Test
+      - text: ":"
+    - blockquote:
+      - paragraph:
+        - strong: d20 + Attribute + Skill rank
+        - text: ", to meet or beat a"
+        - strong: Difficulty (DC)
+    - paragraph: The GM says which Attribute and Skill fit, or you suggest a pair. Climbing a wall is Might + Athletics. Lying to a guard is Presence + Deceive. No rank in the Skill? Roll anyway, with just your Attribute.
+    - table:
+      - rowgroup:
+        - row "Difficulty DC":
+          - columnheader "Difficulty"
+          - columnheader "DC"
+      - rowgroup:
+        - row "Easy 8":
+          - cell "Easy"
+          - cell "8"
+        - row "Standard 12":
+          - cell "Standard"
+          - cell "12"
+        - row "Hard 16":
+          - cell "Hard"
+          - cell "16"
+        - row "Heroic 20":
+          - cell "Heroic"
+          - cell "20"
+        - row "Legendary 24":
+          - cell "Legendary"
+          - cell "24"
+    - region "How well did it go?":
+      - heading "How well did it go?" [level=2]
+      - table:
+        - rowgroup:
+          - row "Your total Result":
+            - columnheader "Your total"
+            - columnheader "Result"
+        - rowgroup:
+          - 'row "Beats the DC by 5 or more Strong success: it works, and you Stoke 1 Heat (take a white chip)"':
+            - cell "Beats the DC by 5 or more":
+              - text: Beats the DC by
+              - strong: 5 or more
+            - 'cell "Strong success: it works, and you Stoke 1 Heat (take a white chip)"':
+              - strong: "Strong success:"
+              - text: it works, and you
+              - strong: Stoke 1 Heat
+              - text: (take a white chip)
+          - 'row "Meets or beats the DC Success: it works"':
+            - cell "Meets or beats the DC"
+            - 'cell "Success: it works"':
+              - strong: "Success:"
+              - text: it works
+          - 'row "Misses by 1–3 Success at a cost: it works, but the GM adds a Complication or takes a white chip"':
+            - cell "Misses by 1–3":
+              - text: Misses by
+              - strong: 1–3
+            - 'cell "Success at a cost: it works, but the GM adds a Complication or takes a white chip"':
+              - strong: "Success at a cost:"
+              - text: it works, but the GM adds a Complication or takes a white chip
+          - 'row "Misses by 4 or more Failure: it doesn''t work, and the situation changes"':
+            - cell "Misses by 4 or more":
+              - text: Misses by
+              - strong: 4 or more
+            - 'cell "Failure: it doesn''t work, and the situation changes"':
+              - strong: "Failure:"
+              - text: it doesn't work, and the situation changes
+          - 'row "Natural 20 (the die shows 20) Triumph: a Strong success and something extra, which you describe"':
+            - cell "Natural 20 (the die shows 20)":
+              - text: Natural
+              - strong: "20"
+              - text: (the die shows 20)
+            - 'cell "Triumph: a Strong success and something extra, which you describe"':
+              - strong: "Triumph:"
+              - text: a Strong success and something extra, which you describe
+          - 'row "Natural 1 (the die shows 1) Fumble: a failure and a Complication"':
+            - cell "Natural 1 (the die shows 1)":
+              - text: Natural
+              - strong: "1"
+              - text: (the die shows 1)
+            - 'cell "Fumble: a failure and a Complication"':
+              - strong: "Fumble:"
+              - text: a failure and a Complication
+      - paragraph:
+        - emphasis: "Example:"
+        - text: "Bram leaps for a passing boat, DC 12. His Might is +4 and his Athletics is 2, so he rolls d20 + 6. He rolls a 4, for 10. That misses by 2: he makes it aboard, and his lantern doesn't."
+    - region "Plunder and Peril":
+      - heading "Plunder and Peril" [level=2]
+      - list:
+        - listitem:
+          - text: When things favour you, you get a
+          - strong: Plunder
+          - text: ": roll"
+          - strong: 1d4
+          - text: and add it. A second Plunder makes it 1d6, and a third 1d8, the most you can have.
+        - listitem:
+          - text: When things are against you, you take a
+          - strong: Peril
+          - text: ": roll"
+          - strong: 1d4
+          - text: and subtract it. More Perils grow the same way.
+        - listitem: They cancel one for one, so you only ever roll what is left.
+        - listitem:
+          - strong: "Help a friend:"
+          - text: say
+          - emphasis: how
+          - text: you help, and they get a Plunder. If they fail, you share what happens.
+        - listitem:
+          - strong: "All together:"
+          - text: when everyone must do it, such as sneaking past a camp, everyone rolls. If at least half of you succeed, you all do.
+    - navigation "Next and previous chapter":
+      - 'link "Previous chapter: Welcome to the Reach"':
+        - /url: /library/emberreach/quickstart/welcome-to-the-reach
+        - text: Welcome to the Reach
+      - 'link "Next chapter: Make a hero"':
+        - /url: /library/emberreach/quickstart/make-a-hero
+        - text: Make a hero

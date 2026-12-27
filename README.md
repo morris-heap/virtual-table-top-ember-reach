@@ -40,6 +40,7 @@ they sail out to see what's there, and bring some of it back.
 | [CLAUDE.md](CLAUDE.md) | Instructions for AI agents (other agents are pointed here by [AGENTS.md](AGENTS.md)) |
 | [docs/decisions.md](docs/decisions.md) | Log of locked design decisions |
 | [rules/core-rules.md](rules/core-rules.md) | Core rules: the roll, characters, combat, magic, advancement |
+| [rules/quickstart.md](rules/quickstart.md) | The quickstart for new players: make a hero in 15 minutes and play a first scene |
 | [rules/sparks.md](rules/sparks.md) | Spark Catalogue: the powers Ember-bearers carry |
 | [docs/lore/primer.md](docs/lore/primer.md) | The world's lore: flavor and setting |
 | [rules/gm-guide.md](rules/gm-guide.md) | Running the game: foes, encounter building, a starter adventure |

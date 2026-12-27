@@ -2,6 +2,25 @@
   "$comment": "Emberreach's other books in the Library (VTTER-349), after the rulebook. Each has the keys of rulebook.json, plus an `id` that is its address and a `title`. `warning` is what someone reads before it opens, and its `tag` is on the shelf. `called` is how the other books name it before a section number. The adventure The Pocketwarden is left out of the GM guide, because it is in the app as an adventure and players would read how it ends.",
   "books": [
     {
+      "id": "quickstart",
+      "title": "The quickstart",
+      "blurb": "New here? Make a character in 15 minutes and play a first scene.",
+      "colour": "#1f3d5c",
+      "note": "The game is still being played and tuned, so numbers can change.",
+      "files": [{ "file": "quickstart.md" }],
+      "start": [
+        { "corner": "A♠", "title": "Learn the roll", "body": "One die, one number to beat.", "anchor": "the-one-roll" },
+        { "corner": "K♥", "red": true, "title": "Make a character", "body": "Nine steps, about 15 minutes.", "anchor": "make-a-hero" },
+        { "corner": "Q♣", "title": "Play a first scene", "body": "It teaches fighting as you go.", "anchor": "your-first-scene" }
+      ],
+      "lookups": [
+        { "label": "Callings", "anchor": "make-a-hero/callings" },
+        { "label": "Sparks", "anchor": "make-a-hero/your-spark" },
+        { "label": "Your turn", "anchor": "fighting/your-turn" },
+        { "label": "What chips buy", "anchor": "chips/spend-them" }
+      ]
+    },
+    {
       "id": "gm-guide",
       "title": "The GM guide",
       "blurb": "For whoever runs the game: foes, encounters, journeys and the town.",
