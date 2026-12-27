@@ -1,0 +1,23 @@
+name: Printed books
+
+# The tool's own tests, which put every shipped book into its printed HTML. No PDF is made here (tools/print/README.md).
+on:
+  pull_request:
+    paths: ['tools/print/**', 'tools/importer/src/gameset/books.ts', 'data/gamesets/**', 'rules/**', 'docs/lore/**', '.github/workflows/print.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: tools/print
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm test

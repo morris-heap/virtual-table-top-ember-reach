@@ -49,6 +49,7 @@ they sail out to see what's there, and bring some of it back.
 | [app/](app/) | Online companion app, live at https://emberreach.morris-heap.com/ |
 | [api/](api/) | Companion API (AWS Lambda + DynamoDB, us-east-2) for saved characters |
 | [infra/](infra/) | AWS CDK app that deploys the API and its table |
+| [tools/print/](tools/print/README.md) | Builds the rulebook, or any book in the Library, as a PDF: `node tools/print/build.mjs` |
 | [data/](data/) | Game numbers and built-in adventures as JSON, shared by the app and API and checked against the rules |
 | [docs/adr/](docs/adr/) | Architecture decision records |
 | [docs/mockups/](docs/mockups/) | UI mockups (character sheet, dice tray, map editor) |
@@ -104,7 +105,7 @@ they sail out to see what's there, and bring some of it back.
   friends and lets a Game Master invite from it, friends can chat to arrange a session (VTTER-109), and you can see which friends are online (VTTER-73). Next: the character sheet with guided creation (VTTER-47).
 - **Later:** the combat tracker, a live shared table with a shared roll log, rolling straight from
   the sheet, hex maps built on the [layered map model](docs/map-model/README.md) with a GM layer and fog of war,
-  print layout, art direction.
+  art direction.
 - **GameSets (planned, VTTER-130):** make the app universal, so a game is mostly data. Express Emberreach as the first
   GameSet, build the combat tracker and sheet rolling on it, then add Fissionbreak, which is played from Scenarios.
 - **Scope (locked 2026-11-25, amended 2026-11-29):** the app runs GameSets that *we* make and automates their rules.
