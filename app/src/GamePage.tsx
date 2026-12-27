@@ -2,7 +2,7 @@
 // middle, with the sheet, chat, dice, fight and live table around it (TableScreen.tsx). The settings view, at
 // /games/<id>/settings, has who is at the table and the GM's controls (invite, public or private, delete).
 // Anyone who is not in the Game sees a Join button: it works for a public Game and is refused for a private one.
-import { lazy, Suspense, useMemo, useState, type FormEvent, type ReactNode } from 'react'
+import { lazy, Suspense, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { ApiError, friendsApi, gamesApi, mapsApi, profileApi } from './api/client.ts'
 // Characters come from the offline-capable repository (VTTER-56), so the picker works offline too.
 import { characterRepository, characters as charactersApi } from './characters/current.ts'
@@ -14,6 +14,7 @@ import { normaliseScene, stageImageIds, stageMapOf } from './engine/adventure.ts
 import { PlayBar } from './AdventurePlay.tsx'
 import { rollerOf } from './engine/roller.ts'
 import { checkLooks } from './engine/tableCheck.ts'
+import CallCheck from './CallCheck.tsx'
 import { CheckPrompts, type ReadyRoll } from './CheckRoll.tsx'
 import { settingValues } from '../../api/src/game-settings.ts'
 import { invitable, personName } from './engine/friends.ts'
@@ -233,7 +234,20 @@ export function PlayView({ game, table, maps, onChange }: {
   const [othersOn, setOthersOn] = useOthers(small)
   // Everyone at the table, along the bottom (VTTER-348): the same for all, so the GM's look at the players' view keeps it.
   const [peopleOn, setPeopleOn] = usePeopleRow()
-  const people = peopleAt(game, seenFight ? actingNow(seenFight) : [])
+  // The GM calls for a check from the stage, whichever panel is open (VTTER-347). Being asked for one yourself puts it away.
+  const [callOpen, setCallOpen] = useState(false)
+  const callButton = useRef<HTMLButtonElement>(null)
+  const promptKey = prompt && `${prompt.n} ${prompt.characterId}`
+  const [asksOf, setAsksOf] = useState(promptKey)
+  if (promptKey !== asksOf) {
+    setAsksOf(promptKey)
+    if (promptKey) setCallOpen(false)
+  }
+  const canCall = isGm && !!calls?.called && !hand && !asPlayer
+  const callShown = callOpen && canCall
+  // Who has rolled shows on the portraits while anyone still has to, and while the GM looks.
+  const newest = canCall ? calls.called!.at(-1) : undefined
+  const people = peopleAt(game, seenFight ? actingNow(seenFight) : [], newest && (callShown || newest.seats.some(s => !s.result)) ? newest : undefined)
   // Your own dice, on the stage at any time (VTTER-345): between sessions and on anyone's turn too.
   const [diceStyles, setDiceStyles] = useState(loadStyles)
   const { pool, onPool, folded, onFold } = useStageTray(useMedia(NARROW) || small)
@@ -316,13 +330,15 @@ export function PlayView({ game, table, maps, onChange }: {
         />
       )}<Prompts prompts={seenPrompts} gm={isGm && !asPlayer} solo={game.solo} /></> : undefined}
       stage={<Stage key={asPlayer ? 'players' : 'own'} {...seen} maps={maps} diceMotion={diceMotion} hand={hand} tray={tray} asPlayer={asPlayer} turn={turn} placing={placing}>
-        {((isGm && !game.solo && !hand) || (!small && rows.length > 0)) && (
+        {((isGm && !game.solo && !hand) || canCall || (!small && rows.length > 0)) && (
           <div className="stage-view">
             {asPlayer && <span role="status">You see what players see.</span>}
+            {canCall && <button ref={callButton} type="button" className="account-btn primary" aria-expanded={callShown} onClick={() => setCallOpen(!callShown)}>Call a check</button>}
             {!small && rows.length > 0 && <OthersToggle on={othersOn} onChange={setOthersOn} />}
             {isGm && !game.solo && !hand && <button type="button" className="account-btn" onClick={() => setChecking(!asPlayer)}>{asPlayer ? 'Back to your view' : 'Players\' view'}</button>}
           </div>
         )}
+        {callShown && <CallCheck game={game} view={running!} busy={table.busy} change={table.change} onRoll={roll => void table.change(roll.change)} onClose={() => { setCallOpen(false); callButton.current?.focus() }} />}
         {running && !asPlayer && !hand && <CheckPrompts view={running} own={own} busy={table.busy} change={table.change} onRoll={rollCheck} />}
         {running && !asPlayer && !hand && !prompt && !calls?.helps.length && <RestPrompt view={running} own={own} busy={table.busy} change={table.change} />}
       </Stage>}
@@ -330,7 +346,7 @@ export function PlayView({ game, table, maps, onChange }: {
       people={peopleOn && people.length > 0
         ? goTo => <People people={people} faces={faces} seats={(table.live?.characters ?? []).map(c => c.characterId)} onOpen={id => { setWho(id); goTo('sheet') }} />
         : undefined}
-      clearStage={hand?.key ?? (placing ? `placing ${toPlace!.n}` : prompt ? `asked ${prompt.n}` : calls?.helps[0] ? `help ${calls.helps[0].n}` : restFor !== undefined ? `rest ${restFor}` : about ? `turn ${JSON.stringify(about)}` : aim?.whole ? `aim ${aiming.action!.action}` : undefined)}
+      clearStage={hand?.key ?? (placing ? `placing ${toPlace!.n}` : prompt ? `asked ${prompt.n}` : calls?.helps[0] ? `help ${calls.helps[0].n}` : restFor !== undefined ? `rest ${restFor}` : about ? `turn ${JSON.stringify(about)}` : aim?.whole ? `aim ${aiming.action!.action}` : callShown ? 'a call' : undefined)}
       unread={unread}
       panels={{
         sheet: open => <><PlaySheet game={game} table={table} open={open} who={who} onWho={setWho} faces={faces} running={!!running} byHand={byHand && diceMotion} onRoll={rollCheck} />{running && <SheetRests view={running} own={own} busy={table.busy} change={table.change} />}<MyCharacter game={game} onChange={onChange} /></>,
@@ -339,7 +355,8 @@ export function PlayView({ game, table, maps, onChange }: {
         dice: hasDice ? () => table.live && (
           <TableDice
             kinds={kinds} styles={diceStyles} onStyles={s => { setDiceStyles(s); saveStyles(s) }} motion={diceMotion} onMotion={setDiceMotion}
-            byHand={byHand} onByHand={setByHand} asks={asksRolls}
+            byHand={byHand} onByHand={setByHand} asks={asksRolls} fights={table.live.fight !== undefined}
+            auto={isGm && !own ? undefined : table.live.autoRoll} onAuto={auto => void table.change({ rolling: { auto } })}
           />
         ) : undefined,
         table: (_, goTo) => (

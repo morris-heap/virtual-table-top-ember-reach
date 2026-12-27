@@ -2,6 +2,7 @@
 // words and what may be staked come from the default GameSet's own files.
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { gameSettingsOf } from '../../api/src/game-settings.ts'
 import type { Game, LiveView } from './api/types.ts'
 import CheckCalls from './CheckCalls.tsx'
 import { CheckPrompts, SheetRoll } from './CheckRoll.tsx'
@@ -9,7 +10,7 @@ import { rulesOf } from './engine/adventure.ts'
 import { DEFAULT_GAME_SET } from './engine/gameSets.ts'
 import { rollerOf } from './engine/roller.ts'
 
-afterEach(cleanup)
+afterEach(() => { cleanup(); sessionStorage.clear() })
 
 const roller = rollerOf(DEFAULT_GAME_SET)!
 const { up, down } = roller.check.modifier!
@@ -126,24 +127,59 @@ describe('the GM', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Call for Spot the plank' }))
     expect(change).toHaveBeenLastCalledWith({ check: { do: 'call', call: expect.objectContaining({ secret: true }) } })
     expect(tick).not.toBeChecked()
-    fireEvent.click(screen.getByRole('button', { name: 'Call for it' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Everyone rolls' }))
     expect(change).toHaveBeenLastCalledWith({ check: { do: 'call', call: expect.not.objectContaining({ secret: true }) } })
   })
 
   it('calls for any other, at a number of their own or against someone', async () => {
     const { change } = await show()
-    const target = screen.getByLabelText(roller.check.targetLabel)
-    fireEvent.change(target, { target: { value: 'other' } })
-    expect(screen.getByRole('button', { name: 'Call for it' })).toBeDisabled()
-    fireEvent.change(screen.getByLabelText('Number'), { target: { value: '14' } })
+    const send = () => screen.getByRole('button', { name: 'Everyone rolls' })
+    fireEvent.click(screen.getByRole('radio', { name: new RegExp(rules.checks.difficulties[0].name) }))
+    fireEvent.click(send())
+    expect(change).toHaveBeenLastCalledWith({ check: { do: 'call', call: expect.objectContaining({ dc: rules.checks.difficulties[0].dc }) } })
+    fireEvent.change(screen.getByLabelText('Other'), { target: { value: '0' } })
+    expect(send()).toBeDisabled()
+    fireEvent.change(screen.getByLabelText('Other'), { target: { value: '14' } })
     fireEvent.change(screen.getByLabelText('Skill'), { target: { value: 'theirs' } })
+    fireEvent.click(screen.getByRole('button', { name: 'More' }))
     fireEvent.change(screen.getByLabelText(down.many), { target: { value: '1' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Call for it' }))
+    fireEvent.click(send())
     expect(change).toHaveBeenLastCalledWith({ check: { do: 'call', call: expect.objectContaining({ dc: 14, skill: null, downs: 1, kind: 'single', characterIds: ['c1', 'c2'] }) } })
     fireEvent.change(screen.getByLabelText('How they roll'), { target: { value: 'contest' } })
     fireEvent.change(screen.getByLabelText('Against'), { target: { value: 'npcs oss' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Call for it' }))
+    fireEvent.click(send())
     expect(change).toHaveBeenLastCalledWith({ check: { do: 'call', call: expect.objectContaining({ kind: 'contest', against: { list: 'npcs', id: 'oss', attribute: rules.checks.default.attribute, bonus: 0 } }) } })
+  })
+
+  it('calls for the sheet\'s own rolls, which take no skill (VTTER-347)', async () => {
+    const { change } = await show()
+    const [own] = roller.table!.rolls
+    fireEvent.change(screen.getByLabelText('Skill'), { target: { value: skill } })
+    fireEvent.change(screen.getByLabelText('What to roll'), { target: { value: own.name } })
+    expect(screen.getByLabelText('Skill')).toBeDisabled()
+    fireEvent.click(screen.getByRole('button', { name: 'Everyone rolls' }))
+    expect(change).toHaveBeenLastCalledWith({ check: { do: 'call', call: expect.objectContaining({ attribute: own.name, skill: '' }) } })
+  })
+
+  it('says whether players see the number, by the Game\'s setting (VTTER-333)', async () => {
+    await show()
+    const says = (what: string) => screen.queryByRole('group', { name: `${roller.check.targetLabel}. Players ${what} it.` })
+    expect(says("don't see")).not.toBeNull()
+    const shows = gameSettingsOf(DEFAULT_GAME_SET).find(s => s.targets.length)!
+    cleanup()
+    const props = { view: view({ called: [] }), busy: false, change: vi.fn(async () => true), onRoll: vi.fn() }
+    render(<CheckCalls game={{ ...game, settings: { [shows.id]: shows.targets[0] } }} {...props} />)
+    expect(says('see')).not.toBeNull()
+    fireEvent.click(screen.getByRole('checkbox', { name: /^Secret/ }))
+    expect(says("don't see")).not.toBeNull()
+  })
+
+  it('asks only who is picked, and nobody when none is', async () => {
+    await show()
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Bryn' }))
+    expect(screen.getByRole('button', { name: 'Ask Ash' })).toBeEnabled()
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Ash' }))
+    expect(screen.getByRole('button', { name: 'Pick who rolls' })).toBeDisabled()
   })
 
   it('sees the total, how it came out and the group, and settles what is left to them', async () => {

@@ -227,6 +227,23 @@ describe('what else changes in a fight', () => {
     expect((await t.view()).undo).toBeNull()
   })
 
+  it('takes back a check with the dice that rolled as it was called, but never how a player rolls (VTTER-347)', async () => {
+    const t = table()
+    t.w.deps.presence.presenceOf = async ids => Object.fromEntries(ids.map(id => [id, { gameId: G1, seenAt: Date.now() }]))
+    await t.fight(GRUBS)
+    const start = t.state()
+    await t.send({ rolling: { auto: true } }, ANA)
+    // It is hers alone, so it is nothing for the GM to undo.
+    expect((await t.view()).undo.label).toBe('The fight starts')
+    const out = await t.send({ check: { do: 'call', call: { attribute: 'Might', skill: '', dc: 12, characterIds: [ANA_CHARACTER, BEN_CHARACTER] } } })
+    expect(out.calls.called[0].seats.map((s: { result?: object }) => !!s.result)).toEqual([true, false])
+    const back = await t.undo()
+    expect(back.calls.called).toEqual([])
+    const { autoRoll, ...rest } = t.state()
+    expect(autoRoll).toEqual([ANA])
+    expect(played(rest)).toEqual(played(start))
+  })
+
   it('keeps nothing outside a fight, and forgets the last one once the table moves on', async () => {
     const t = table()
     await t.send({ character: { id: ANA_CHARACTER, set: { grit: 5 } } })

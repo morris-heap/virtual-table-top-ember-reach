@@ -48,6 +48,7 @@
       - button "Roll" [disabled]
       - button "Clear"
       - button "Fold your dice away": ▾
+    - button "Call a check"
     - button "Others"
     - button "Players' view"
   - group "Panels":
@@ -81,7 +82,7 @@
   - list "Who is at the table":
     - listitem "Morgan Vale · Game Master": Morgan Vale, Game Master
     - listitem "Bram Ashguard · Robin Hart":
-      - 'button "Bram Ashguard, played by Robin Hart: open the sheet"'
+      - 'button "Bram Ashguard, played by Robin Hart, asked: open the sheet"'
   - group "Your Dread":
     - text: Dread
     - 'button "White: 1"'

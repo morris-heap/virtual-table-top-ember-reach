@@ -28,6 +28,7 @@
       - group: Tokens (5)
       - text: The first map
     - button "Open your dice": Dice
+    - button "Call a check"
     - button "Players' view"
   - group "Panels":
     - button "Sheet"

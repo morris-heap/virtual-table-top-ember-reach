@@ -1,5 +1,5 @@
 // The Dice tab at the table: only how dice look and roll. Picking and rolling them is on the stage (VTTER-345).
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defaultSettings } from './engine/diceStyle.ts'
 import TableDice from './TableDice.tsx'
@@ -7,7 +7,7 @@ import TableDice from './TableDice.tsx'
 afterEach(() => { cleanup(); localStorage.clear() })
 
 const show = (over: Partial<Parameters<typeof TableDice>[0]> = {}) => {
-  const props = { kinds: ['d6' as const], styles: defaultSettings(), onStyles: vi.fn(), motion: true, onMotion: vi.fn(), byHand: false, onByHand: vi.fn(), asks: true, ...over }
+  const props = { kinds: ['d6' as const], styles: defaultSettings(), onStyles: vi.fn(), motion: true, onMotion: vi.fn(), byHand: false, onByHand: vi.fn(), onAuto: vi.fn(), fights: true, asks: true, ...over }
   render(<TableDice {...props} />)
   return props
 }
@@ -31,5 +31,35 @@ describe('TableDice', () => {
     cleanup()
     show({ motion: false })
     expect(screen.getByLabelText(/Throw my own dice/)).toBeDisabled()
+  })
+
+  it('offers three ways to answer when asked to roll, and leaves how you throw in a fight alone (VTTER-347)', () => {
+    let p = show({ auto: false })
+    const pick = (name: RegExp) => fireEvent.click(within(screen.getByRole('group', { name: "When I'm asked to roll" })).getByRole('radio', { name }))
+    expect(screen.getByRole('radio', { name: /^Ask me first/ })).toBeChecked()
+    pick(/^Roll for me/)
+    expect(p.onAuto).toHaveBeenCalledWith(true)
+    pick(/^I throw my own/)
+    expect(p.onAuto).toHaveBeenCalledTimes(1)
+    expect(p.onByHand).toHaveBeenCalledWith(true)
+    cleanup()
+    p = show({ auto: true, byHand: true })
+    expect(screen.getByRole('radio', { name: /^Roll for me/ })).toBeChecked()
+    expect(screen.getByRole('checkbox', { name: /^In a fight/ })).toBeChecked()
+    pick(/^Ask me first/)
+    expect(p.onAuto).toHaveBeenCalledWith(false)
+    expect(p.onByHand).toHaveBeenCalledWith(false)
+    cleanup()
+    show({ auto: true, fights: false })
+    expect(screen.queryByRole('checkbox', { name: /^In a fight/ })).toBeNull()
+  })
+
+  it('has no such choice in a game with no checks, and no throwing by hand without motion', () => {
+    show()
+    expect(screen.queryByRole('radio')).toBeNull()
+    cleanup()
+    show({ auto: false, motion: false, byHand: true })
+    expect(screen.getByRole('radio', { name: /^I throw my own/ })).toBeDisabled()
+    expect(screen.getByRole('radio', { name: /^Ask me first/ })).toBeChecked()
   })
 })

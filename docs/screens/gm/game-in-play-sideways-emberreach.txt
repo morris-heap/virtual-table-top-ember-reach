@@ -34,6 +34,7 @@
       - group: Tokens (2)
       - text: The first map
     - button "Open your dice": Dice
+    - button "Call a check"
     - button "Players' view"
   - list "Who is at the table":
     - listitem "Morgan Vale · Game Master": Morgan Vale, Game Master

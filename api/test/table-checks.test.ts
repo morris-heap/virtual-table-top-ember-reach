@@ -40,9 +40,9 @@ describe('a made-up game', () => {
       checks = o.checks
       return o
     })
-    expect(out.map(o => o.thrown!.card.total)).toEqual([7, 6, 7])
-    expect(out.map(o => o.thrown!.card.results![0].degree)).toEqual(['It holds', 'It breaks', 'It holds'])
-    expect(out[0].thrown!.card.dice).toEqual([{ sides: 12, faces: [6] }])
+    expect(out.map(o => o.thrown[0].card.total)).toEqual([7, 6, 7])
+    expect(out.map(o => o.thrown[0].card.results![0].degree)).toEqual(['It holds', 'It breaks', 'It holds'])
+    expect(out[0].thrown[0].card.dice).toEqual([{ sides: 12, faces: [6] }])
     expect(out[2].gmEvents).toEqual(['Reef: 2 of 3 succeeded, so the group succeeds'])
     expect(checksView(checks, 'gm', true, SEA, characters, () => ({}), false)!.called![0].group).toEqual({ need: 2, succeeded: 2, done: true, passed: true })
   })
@@ -62,6 +62,35 @@ describe('a made-up game', () => {
     undo.push(registerRoller(readRoller(SEA, otherRoller())))
     expect(() => call()).toThrow(/no checks/)
     expect(checksView([], 'gm', true, SEA, characters, () => ({}), false)).toBeUndefined()
+  })
+
+  it('calls for one of the sheet\'s own rolls by name, with its own number and no skill (VTTER-347)', () => {
+    undo.push(
+      registerRoller(readRoller(SEA, otherRoller({}, { table: { ...table, rolls: [{ name: 'Brace', value: 'brace' }] } }))),
+      registerSheetDefinition(readSheetDefinition(SEA, { levels: { min: 1, max: 1 }, rulesVersion: '1', fields: [{ id: 'parts', label: 'Parts', type: 'numbers', names: ['Keel', 'Sail'], min: 0, max: 5 }], maxima: {}, derived: { brace: 'keel + 3' }, summary: [], create: [] })),
+    )
+    const { checks } = run(call({ attribute: 'Brace', characterIds: [B] }), [], 1)
+    const { card } = run({ do: 'roll', n: 1, characterId: B }, checks, 2, [4]).thrown[0]
+    // Ship 2 has a Keel of 2, so 4 + 2 + 3.
+    expect(card).toMatchObject({ what: 'Brace', added: [{ label: 'Brace', value: 5 }], total: 9 })
+    for (const skill of [null, 'Rowing']) expect(() => call({ attribute: 'Brace', skill })).toThrow(/Brace takes no skill/)
+    // Only the GM calls for one: a player's own roll names an Attribute.
+    expect(() => parseCheck({ do: 'free', characterId: A, attribute: 'Brace', skill: '' }, SEA)).toThrow(/check.attribute/)
+  })
+
+  it('rolls at once for those whose dice roll by themselves, each roll with a number of its own (VTTER-347)', () => {
+    const faces = [6, 4]
+    const out = runCheck(call(), {
+      gameSet: SEA, showTargets: false, n: 8, by: 'gm', gm: true, checks: [], characters, valuesOf: () => ({}), cast: null,
+      act: () => {}, rng: () => (faces.shift()! - 0.5) / 12, auto: ['m0', 'm2', 'gone'],
+    })
+    expect(out.thrown.map(t => [t.throw.who, t.throw.total])).toEqual([['Ship 1', 7], ['Ship 3', 7]])
+    expect(out.checks[0].seats.map(s => !!s.result)).toEqual([true, false, true])
+    const ns = out.thrown.map(t => t.throw.n)
+    expect(new Set([8, ...ns]).size).toBe(3)
+    for (const n of ns) expect(n > 8 && n < 9).toBe(true)
+    // Nobody threw them by hand, so they are nobody's own.
+    expect(out.thrown.map(t => t.throw.by)).toEqual(['', ''])
   })
 
   it('caps the checks waiting, and keeps only the newest finished ones', () => {

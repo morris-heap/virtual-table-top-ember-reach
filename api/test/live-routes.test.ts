@@ -1192,6 +1192,147 @@ describe('POST /games/:id/live: checks the GM calls for (VTTER-228)', () => {
     expect(t.w.states.get(`${GM}/${G1}`)?.checks ?? []).toEqual([])
   })
 
+  describe('rolled as soon as the GM calls (VTTER-347)', () => {
+    /** Who has the Game open, as their last heartbeats say. */
+    const here = (t: Awaited<ReturnType<typeof table>>, ...who: string[]) => {
+      t.w.deps.presence.presenceOf = async ids => Object.fromEntries(ids.filter(id => who.includes(id)).map(id => [id, { gameId: G1, seenAt: Date.now() }]))
+    }
+    const set = (t: Awaited<ReturnType<typeof table>>, who: string, auto: unknown) => t.post(who, { rolling: { auto } })
+    const both = { characterIds: [ANA_CHARACTER, BEN_CHARACTER] }
+
+    it('keeps each player\'s own choice, and tells nobody else of it, the GM included', async () => {
+      const t = await table()
+      const before = await t.view(BEN)
+      expect(before.autoRoll).toBe(false)
+      expect((await set(t, ANA, true)).body.autoRoll).toBe(true)
+      expect((await t.view(ANA)).autoRoll).toBe(true)
+      for (const who of [GM, BEN]) {
+        const view = await t.view(who)
+        expect(view.autoRoll).toBe(false)
+        expect(view.lastChange).toEqual(before.lastChange)
+        expect(await t.log(who)).toEqual([])
+      }
+      // It is the caller's own, whatever else the request says.
+      await t.post(BEN, { rolling: { auto: true, memberId: ANA, playerId: ANA }, ownerId: ANA })
+      expect(t.w.states.get(`${GM}/${G1}`)!.autoRoll).toEqual([ANA, BEN])
+      await set(t, ANA, false)
+      expect(t.w.states.get(`${GM}/${G1}`)!.autoRoll).toEqual([BEN])
+      expect((await set(t, ANA, 'yes')).status).toBe(400)
+      expect((await set(t, EVE, true)).status).toBe(404)
+    })
+
+    it('rolls for whoever chose it and asks the rest, in one change', async () => {
+      const t = await table()
+      here(t, ANA, BEN)
+      await set(t, ANA, true)
+      const { rev } = await t.view(GM)
+      dice(t.w, [20, DC])
+      const body = await t.ok(GM, { do: 'call', call: { label: LABEL, attribute: 'Might', skill: '', kind: 'group', dc: DC, ...both } })
+      expect(body.rev).toBe(rev + 1)
+      expect(body.calls.called[0].seats).toMatchObject([{ who: 'Ash', result: { total: DC + 2 } }, { who: 'Bryn' }])
+      expect(body.calls.called[0].seats[1].result).toBeUndefined()
+      expect((await t.view(ANA)).calls.prompts).toEqual([])
+      expect((await t.view(BEN)).calls.prompts).toHaveLength(1)
+      // Everyone watches it land, and nobody's hand is taken for having thrown it.
+      for (const who of [GM, ANA, BEN]) expect((await t.view(who)).throws).toMatchObject([{ mine: false, total: DC + 2, label: 'Might' }])
+      // Once: neither page of theirs can roll it again.
+      expect((await t.check(ANA, { do: 'roll', n: body.calls.called[0].n, characterId: ANA_CHARACTER })).status).toBe(400)
+      expect(await cards(t, ANA)).toHaveLength(1)
+    })
+
+    it('never tells players more than a roll they made themselves', async () => {
+      for (const over of [{}, { secret: true }]) {
+        const t = await table()
+        here(t, ANA, BEN)
+        await set(t, ANA, true)
+        dice(t.w, [20, DC - 2])
+        await t.call(over)
+        const said = (await Promise.all([ANA, BEN].flatMap(who => [t.view(who), t.log(who)]))).map(x => JSON.stringify(x)).join('\n')
+        neverSaid(said)
+        expect(said).not.toMatch(/"target"/)
+        if ('secret' in over) expect(said).not.toMatch(/"(degree|tone|results)"/)
+        expect((await cards(t, BEN))[0]).toMatchObject({ who: 'Ash', total: DC })
+      }
+    })
+
+    it('rolls for everyone who chose it, and settles the group for the GM alone', async () => {
+      const t = await table()
+      here(t, ANA, BEN)
+      await set(t, ANA, true)
+      await set(t, BEN, true)
+      dice(t.w, [20, 15], [20, 2])
+      await t.call({ kind: 'group', ...both })
+      expect((await t.view(BEN)).throws).toHaveLength(2)
+      expect((await t.log(GM)).at(-1)).toMatchObject({ text: `${LABEL}: 1 of 2 succeeded, so the group succeeds`, gmOnly: true })
+      expect(JSON.stringify(await t.log(BEN))).not.toContain('succeed')
+      expect((await t.view(GM)).calls.called[0].group.done).toBe(true)
+    })
+
+    it('leaves the check waiting for a player who isn\'t at the table, and the GM can roll for them', async () => {
+      const t = await table()
+      here(t, BEN)
+      await set(t, ANA, true)
+      const n = await t.call()
+      expect((await t.view(GM)).calls.called[0].seats[0].result).toBeUndefined()
+      expect((await t.view(ANA)).calls.prompts).toHaveLength(1)
+      dice(t.w, [20, 10])
+      await t.ok(GM, { do: 'roll', n, characterId: ANA_CHARACTER })
+      expect((await t.view(GM)).calls.called[0].seats[0].result.total).toBe(12)
+    })
+
+    it('asks when the skill is left for the player to pick', async () => {
+      const t = await table()
+      here(t, ANA)
+      await set(t, ANA, true)
+      await t.call({ skill: null })
+      expect((await t.view(ANA)).calls.prompts).toMatchObject([{ skill: null }])
+      expect((await t.view(ANA)).throws).toEqual([])
+    })
+
+    it('takes what the character carries into account, and gives the tokens a result earns', async () => {
+      const t = await table()
+      here(t, ANA)
+      await set(t, ANA, true)
+      await t.post(ANA, { character: { id: ANA_CHARACTER, set: { wounds: ['Might'] } } })
+      const had = held(await t.view(ANA)).white
+      dice(t.w, [20, 20], [core.plunderDice[0], 1])
+      await t.call()
+      expect(held(await t.view(ANA)).white).toBe(had + 1)
+      expect((await cards(t, ANA))[0].dice).toHaveLength(2)
+    })
+
+    it('calls for the sheet\'s own rolls, weighed on by the Wounds to their Attribute', async () => {
+      const t = await table()
+      const { name, attribute } = roller.table.rolls[1]
+      await t.post(ANA, { character: { id: ANA_CHARACTER, set: { wounds: [attribute] } } })
+      const n = await t.call({ attribute: name })
+      expect((await t.view(ANA)).calls.prompts).toMatchObject([{ attribute: name, skill: '', downs: 1 }])
+      dice(t.w, [20, 10], [core.plunderDice[0], 1])
+      await t.ok(ANA, { do: 'roll', n, characterId: ANA_CHARACTER })
+      // Ash has a Spirit of 1.
+      expect((await cards(t, ANA))[0]).toMatchObject({ what: name, added: [{ label: name, value: 1 }], total: 10 })
+    })
+
+    it('may be chosen between sessions, when nobody can call, and is kept through the adventure\'s steps', async () => {
+      const t = await table()
+      here(t, ANA)
+      expect((await t.w.call('POST', `/games/${G1}/live/pause`, GM, { rev: (await t.view(GM)).rev })).status).toBe(200)
+      expect((await set(t, ANA, true)).status).toBe(200)
+      expect((await t.check(GM, { do: 'call', call: { attribute: 'Might', skill: '', dc: DC, characterIds: [ANA_CHARACTER] } })).status).toBe(400)
+      await resume(t.w, (await t.view(GM)).rev)
+      expect((await t.view(ANA)).autoRoll).toBe(true)
+      expect((await t.w.call('POST', `/games/${G1}/live/end`, GM, { rev: (await t.view(GM)).rev })).status).toBe(200)
+      expect((await t.view(ANA)).autoRoll).toBe(true)
+    })
+
+    it('goes with a player who leaves', async () => {
+      const t = await table()
+      await set(t, ANA, true)
+      await t.w.call('DELETE', `/games/${G1}/members/${t.w.profiles[ANA].playerId}`, ANA)
+      expect(t.w.states.get(`${GM}/${G1}`)!.autoRoll).toEqual([])
+    })
+  })
+
   it('puts a check away while the adventure is paused, and asks again once it resumes (VTTER-230)', async () => {
     const t = await table()
     const n = await t.call()

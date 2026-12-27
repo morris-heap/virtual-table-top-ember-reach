@@ -39,7 +39,7 @@ import { activePrompts, promptTags, promptsView } from './prompts.ts'
 import { onlineIds, type PresenceRecord } from './presence.ts'
 import { DISPLAY_NAME_MAX, isPlayerId, NAME_SEARCH, parseProfilePatch, type FoundPlayer, type ProfilePatch, type ProfileRecord } from './profile.ts'
 import { parseReport, type ReportRecord } from './report.ts'
-import { checksView, GM_CHECKS, NotYourRoll, runCheck } from './table-checks.ts'
+import { checksView, GM_CHECKS, NotYourRoll, runCheck, tableRules } from './table-checks.ts'
 import { fightAllies, isGmStory, NotYourCharacter, peopleAttitude, runStory, storyView } from './story.ts'
 import { drawLine, gainLines, rollLine, toLogView, type LogEntryType, type LogRecord, type RollCard } from './table-log.ts'
 import { afterInSagas, friendSagaView, gameSetOfAdventure, parseSaga, sagaOnShelf, sagaView, type OwnAdventure, type SagaDraft, type SagaOrder, type SagaRecord, type SagaSummary } from './saga.ts'
@@ -773,6 +773,7 @@ function currentState(stored: LiveState | null, game: GameRecord, characters: Ta
     ...(base.fight ? { fight: base.fight } : {}),
     ...(base.throws ? { throws: base.throws } : {}),
     ...(base.checks ? { checks: base.checks } : {}),
+    ...(base.autoRoll ? { autoRoll: base.autoRoll } : {}),
     ...(base.story ? { story: base.story } : {}),
     ...(base.undo ? { undo: base.undo } : {}),
     characters: states, lastChange: base.lastChange, updatedAt: base.updatedAt,
@@ -909,9 +910,11 @@ async function writeBackMember(game: GameRecord, memberId: string, deps: Deps) {
     if (!stored) return // nothing has happened at the table yet: nothing to write back
     const state = currentState(stored, game, characters)
     const theirs = Object.entries(state.characters).filter(([, h]) => h.memberId === memberId)
-    if (!theirs.length) return
+    // How they roll goes with them, or it would wait here for them to join again.
+    const autoRoll = state.autoRoll?.filter(id => id !== memberId)
+    if (!theirs.length && autoRoll?.length === state.autoRoll?.length) return
     for (const [characterId, h] of theirs) await writeBackCharacter(game, state.runId, characterId, h, deps)
-    const next: LiveState = { ...state, characters: { ...state.characters }, rev: state.rev + 1, updatedAt: new Date().toISOString() }
+    const next: LiveState = { ...state, characters: { ...state.characters }, ...(autoRoll ? { autoRoll } : {}), rev: state.rev + 1, updatedAt: new Date().toISOString() }
     for (const [characterId] of theirs) delete next.characters[characterId]
     const allies = state.story?.allies
     if (allies) next.story = { ...state.story, allies: allies.filter(a => !theirs.some(([id]) => id === a.characterId)) }
@@ -988,6 +991,8 @@ async function liveView(state: LiveState, game: GameRecord, characters: TableCha
     throws: throwsView(state.throws ?? [], userId, gm),
     // Checks (VTTER-228): a player's prompts never say how hard one is, what it is for or how it came out.
     ...(calls ? { calls } : {}),
+    // Whether the caller's own dice roll by themselves (VTTER-347): nobody else's, not even to the GM.
+    ...(tableRules(gs) ? { autoRoll: state.autoRoll?.includes(userId) ?? false } : {}),
     ...(fightSetup ? { fightSetup } : {}),
     ...(tokenView ? { tokens: tokenView } : {}),
     rev: state.rev,
@@ -1267,6 +1272,9 @@ async function liveRoute(req: Request, game: GameRecord, sub: 'ticket' | PlaySte
     const { check } = change
     const gs = gameSetOfGame(game)
     if (GM_CHECKS.includes(check.do) && !gm) throw new HttpError(403, 'Only the Game Master does that')
+    // Whose dice roll by themselves (VTTER-347): only those at the table now. Anyone else finds the check waiting.
+    const auto = check.do === 'call' ? current.autoRoll ?? [] : []
+    const here = auto.length ? onlineIds(await deps.presence.presenceOf(auto), Date.now(), game.id) : []
     try {
       const out = runCheck(check, {
         gameSet: gs, n: current.rev + 1, by: owner, gm, checks: current.checks ?? [], characters,
@@ -1274,11 +1282,14 @@ async function liveRoute(req: Request, game: GameRecord, sub: 'ticket' | PlaySte
         cast: check.do === 'call' && check.call.against ? (await gameAdventure(game, deps))?.adventure ?? null : null,
         act: (action, quiet) => { const line = moveTokens(next, action, game, characters, live.rng); if (!quiet) events.push(line) },
         showTargets: showsTargets(settingValues(game, gs), gs), rng: live.rng ?? cryptoRng,
+        // Whoever calls is here, whatever their last heartbeat said.
+        auto: auto.filter(id => id === owner || here.includes(id)),
       })
       next.checks = out.checks
-      if (out.thrown) {
-        next.throws = [...(current.throws ?? []), out.thrown.throw].slice(-KEPT_THROWS)
-        events = [out.thrown.card, ...events]
+      if (out.thrown.length) {
+        // One call may roll for a whole party, and every page must see them all.
+        next.throws = [...(current.throws ?? []), ...out.thrown.map(t => t.throw)].slice(-Math.max(KEPT_THROWS, out.thrown.length))
+        events = [...out.thrown.map(t => t.card), ...events]
       }
       gmEvents = out.gmEvents
       characterName = out.what
@@ -1294,6 +1305,11 @@ async function liveRoute(req: Request, game: GameRecord, sub: 'ticket' | PlaySte
       if (e instanceof NotYourRoll) throw new HttpError(403, e.message)
       throw e
     }
+  } else if (change.kind === 'rolling') {
+    // The caller's own, by their token. Nobody else is told.
+    const others = (current.autoRoll ?? []).filter(id => id !== owner)
+    next.autoRoll = change.auto ? [...others, owner] : others
+    unseen = true
   } else if (change.kind === 'cast' || change.kind === 'counter' || change.kind === 'rest') {
     if (isGmStory(change) && !gm) throw new HttpError(403, 'Only the Game Master does that')
     try {

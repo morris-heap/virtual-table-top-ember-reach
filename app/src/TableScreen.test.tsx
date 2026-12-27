@@ -513,7 +513,7 @@ describe('a check the GM called for (VTTER-228)', () => {
     fireEvent.click(tab('Dice'))
     const motion = screen.getByLabelText(/Roll dice across the stage/)
     if (!(motion as HTMLInputElement).checked) fireEvent.click(motion)
-    fireEvent.click(screen.getByLabelText(/Throw my own dice/))
+    fireEvent.click(screen.getByLabelText(/^(I throw my own|Throw my own dice)/))
     const change = vi.fn(async () => true)
     await r.show(asked, { change })
     fireEvent.click(within(screen.getByRole('group', { name: 'The Game Master asks' })).getByRole('button', { name: 'Roll' }))
@@ -523,5 +523,110 @@ describe('a check the GM called for (VTTER-228)', () => {
     await r.show(live({ calls: { prompts: [], helps: [] } }), { change })
     expect(screen.queryByRole('group', { name: 'Dice in your hand' })).toBeNull()
     localStorage.clear()
+  })
+})
+
+describe('the GM calls a check from the stage (VTTER-347)', () => {
+  const seat = { characterId: 'c2', who: 'Bryn' }
+  const made = { n: 7, label: '', what: 'Wits', kind: 'single' as const, dc: 12, seats: [seat] }
+  const running = (called: object[] = [], patch: Partial<LiveView> = {}) => live({ calls: { prompts: [], helps: [], called: called as never }, ...patch })
+  const button = () => screen.queryByRole('button', { name: 'Call a check' })
+  const form = () => screen.queryByRole('dialog')
+  beforeEach(() => sessionStorage.clear())
+
+  it('calls for everyone in a press more than opening it, then shows who has rolled, here and on the portraits', async () => {
+    const g = game('gm')
+    g.members[1].online = true
+    const r = await open(g, running())
+    const change = vi.fn(async () => true)
+    await r.show(running(), { change })
+    fireEvent.click(button()!)
+    expect(within(form()!).getByRole('heading', { name: 'Call a check' })).toHaveFocus()
+    fireEvent.click(within(form()!).getByRole('button', { name: 'Everyone rolls' }))
+    await settle()
+    expect(change).toHaveBeenCalledWith({ check: { do: 'call', call: expect.objectContaining({ characterIds: ['c1', 'c2'] }) } })
+    await r.show(running([made]), { change })
+    expect(form()).toHaveTextContent('0 of 1 rolled')
+    expect(screen.getByRole('button', { name: /^Bryn, .*asked: open the sheet/ })).toHaveTextContent('Asked')
+    const result = { total: 14, natural: 12, degree: 'Fine', tone: 'success', hint: '', succeeded: true }
+    await r.show(running([{ ...made, seats: [{ ...seat, result }] }]), { change })
+    expect(form()).toHaveTextContent('Bryn 14: Fine')
+    expect(screen.getByRole('button', { name: /^Bryn, .*rolled 14: open the sheet/ })).toBeVisible()
+    // Escape puts it away, hands the focus back, and takes a finished check off the portraits.
+    fireEvent.keyDown(form()!, { key: 'Escape' })
+    expect(form()).toBeNull()
+    expect(button()).toHaveFocus()
+    expect(screen.queryByText('Rolled 14')).toBeNull()
+    fireEvent.click(button()!)
+    fireEvent.click(within(form()!).getByRole('button', { name: 'Results' }))
+    expect(form()).toHaveTextContent('Bryn 14: Fine')
+  })
+
+  it('stays put when the API refuses, so nothing typed is lost', async () => {
+    const r = await open(game('gm'), running())
+    await r.show(running(), { change: vi.fn(async () => false) })
+    fireEvent.click(button()!)
+    fireEvent.click(within(form()!).getByRole('button', { name: 'Everyone rolls' }))
+    await settle()
+    expect(within(form()!).getByRole('button', { name: 'Everyone rolls' })).toBeVisible()
+  })
+
+  it.each([[[]], [[PHONE]], [[SHORT]]])('is there in a fight and out of one, whichever panel is open: %j', async layout => {
+    matching = layout
+    const r = await open(game('gm'), running())
+    for (const name of ['Chat', 'GM']) { fireEvent.click(tab(name)); expect(button()).not.toBeNull() }
+    fireEvent.click(button()!)
+    expect(form()).not.toBeNull()
+    // On an upright phone it has the stage to itself.
+    if (layout[0] === PHONE) expect(panel('GM')).toBeNull()
+    await r.show(running([], { fight }))
+    expect(button()).not.toBeNull()
+  })
+
+  it('is no player\'s, nor there between sessions, in the players\' view or in a game with no checks', async () => {
+    await open(game('player'), live({ calls: { prompts: [], helps: [] } }))
+    expect(button()).toBeNull()
+    cleanup()
+    await open(game('gm'), live({ play: { status: 'paused', session: 1, played: [] } }))
+    expect(button()).toBeNull()
+    cleanup()
+    await open(game('gm'), live())
+    expect(button()).toBeNull()
+  })
+
+  it('starts from the last one called, except that it isn\'t secret again', async () => {
+    const r = await open(game('gm'), running())
+    fireEvent.click(button()!)
+    const f = within(form()!)
+    fireEvent.change(f.getByLabelText('Other'), { target: { value: '17' } })
+    fireEvent.click(f.getByRole('checkbox', { name: 'A character' }))
+    fireEvent.click(f.getByRole('button', { name: 'More' }))
+    fireEvent.click(f.getByRole('checkbox', { name: /^Secret/ }))
+    fireEvent.click(f.getByRole('button', { name: 'Ask Bryn' }))
+    await settle()
+    r.unmount()
+    const change = vi.fn(async () => true)
+    render(view(game('gm'), table(running(), { change })))
+    await settle()
+    fireEvent.click(button()!)
+    fireEvent.click(within(form()!).getByRole('button', { name: 'Ask Bryn' }))
+    expect(change).toHaveBeenCalledWith({ check: { do: 'call', call: expect.objectContaining({ dc: 17, characterIds: ['c2'] }) } })
+    expect(change).toHaveBeenCalledWith({ check: { do: 'call', call: expect.not.objectContaining({ secret: true }) } })
+  })
+
+  it('lets a player choose to have the dice roll at once, kept for them by the API', async () => {
+    const calls = { prompts: [], helps: [] }
+    const r = await open(game('player'), live({ calls, autoRoll: false }))
+    const change = vi.fn(async () => true)
+    await r.show(live({ calls, autoRoll: false }), { change })
+    fireEvent.click(tab('Dice'))
+    expect(screen.getByLabelText(/^Ask me first/)).toBeChecked()
+    fireEvent.click(screen.getByLabelText(/^Roll for me/))
+    expect(change).toHaveBeenCalledWith({ rolling: { auto: true } })
+    // A GM with no character is never asked to roll.
+    cleanup()
+    await open(game('gm'), running([], { autoRoll: false }))
+    fireEvent.click(tab('Dice'))
+    expect(screen.queryByLabelText(/^Roll for me/)).toBeNull()
   })
 })

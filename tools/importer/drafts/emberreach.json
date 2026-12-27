@@ -1,9 +1,8 @@
 {
   "gameSet": "emberreach",
-  "version": "0.35.33",
+  "version": "0.35.34",
   "notes": [
-    { "about": ["section.map", "section.combat"], "text": "Open and shut doors, gates and chests beside your character at the table, for free. A secret door shows to everyone once the GM says it was spotted." },
-    { "about": ["action.pick-lock"], "text": "Pick a lock beside you: an Action in a fight, and a Test vs the lock's DC. If you fail, anyone can try again." }
+    { "about": ["section.roller"], "text": "The GM can call for a Dodge or a Will roll as a check, as well as any Attribute and skill. Each uses the number on your sheet, and Wounds to Grace or Spirit weigh on it." }
   ],
   "playedFrom": ["adventure"],
   "gm": "required",

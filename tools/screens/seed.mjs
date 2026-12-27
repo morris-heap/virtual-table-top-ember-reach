@@ -472,6 +472,26 @@ for (const [index, set] of gameSets().entries()) {
       await post('gm', { check: { do: 'call', call: { label: 'Read the keeper', attribute, skill, dc: total, kind: 'single', characterIds: [characterId], ups: 0, downs: 0 } } })
     })
   })
+  // And a check called for a party whose player has their dice roll by themselves (VTTER-347), with someone else still to roll.
+  // An API from before that asks them both.
+  if (rules && called && set.id === defaultSet) last.push(async () => {
+    const characterId = uuid()
+    await send('guest', 'PUT', `/characters/${characterId}`, sheets.at(3) ?? sheets[0])
+    await make(out, 'autoRolled', async id => {
+      await game(id, 'A check for everyone', false)
+      await send('gm', 'PUT', `/games/${id}/members/${ids.guest}`)
+      await send('guest', 'PUT', `/games/${id}/character`, { characterId })
+      const live = `/games/${id}/live`
+      await begin(live, 'arrival')
+      const post = async (who, body, draw) => send(who, 'POST', live, { rev: (await send(who, 'GET', live)).rev, ...body }, draw)
+      // Dice roll by themselves only for someone at the table.
+      await send('player', 'PUT', `/games/${id}/presence`)
+      try { await post('player', { rolling: { auto: true } }) } catch { /* the picture of that version shows both still to roll */ }
+      const { attribute, skill } = rules.default
+      await post('gm', { check: { do: 'call', call: { label: '', attribute, skill, dc: rules.difficulties.at(1).dc, kind: 'single', characterIds: [characters.player[0], characterId], ups: 0, downs: 0 } } }, 0.7)
+      await send('player', 'PUT', '/presence')
+    })
+  })
   // And an attack made in a fight (VTTER-333): one roll that hits and, in a Game of its own, one that misses.
   const strike = data('gamesets/fights.json').gameSets[set.id]?.combat.practice?.action
   if (strike && set.id === defaultSet) last.push(async () => {

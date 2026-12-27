@@ -362,6 +362,11 @@ export function checkSections(def: GameSetDefinition): string[] {
         const field = sheetDef?.fields.find((f) => f.id === i.sheet)
         if (field?.type !== 'numbers' && field?.type !== 'ranks') say(`roller.table.inputs.${i.id}`, `the sheet has no numbers "${i.sheet}"`)
       }
+      for (const r of at.rolls) {
+        if (sheetDef && !Object.hasOwn(sheetDef.derived, r.value)) say('roller.table.rolls', `the sheet works out no "${r.value}"`)
+        if (names.includes(r.name)) say('roller.table.rolls', `"${r.name}" is an attribute already`)
+        if (r.attribute !== undefined && !names.includes(r.attribute)) say('roller.table.rolls', `"${r.attribute}" is not one of the adventure section's attributes`)
+      }
       for (const d of at.downs) {
         const prop = live?.character.find((p) => p.id === d.live)
         if (prop?.type !== (d.attribute === undefined ? 'list' : 'count')) say('roller.table.downs', `no live ${d.attribute === undefined ? 'list' : 'count'} "${d.live}" in character.json`)

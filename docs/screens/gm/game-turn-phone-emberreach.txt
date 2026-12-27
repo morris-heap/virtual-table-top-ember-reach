@@ -33,6 +33,7 @@
       - group: Tokens (4)
       - text: Foes on every side
     - button "Open your dice": Dice
+    - button "Call a check"
     - button "Players' view"
   - group "Panels":
     - button "Sheet"
