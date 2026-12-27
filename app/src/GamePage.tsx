@@ -143,7 +143,7 @@ export function Stage({ game, table, maps, diceMotion = false, hand = null, tray
         </select>
       )}
       {stage?.map
-        ? <Suspense fallback={<p className="stage-empty muted">Loading the map…</p>}><StageMap gameId={game.id} rev={stage.rev} gm={isGm} asPlayer={asPlayer} pieces={table.live?.pieces} change={table.change} busy={table.busy} portraits={portraits} turn={turn} placing={placing} /></Suspense>
+        ? <Suspense fallback={<p className="stage-empty muted">Loading the map…</p>}><StageMap gameId={game.id} rev={stage.rev} gm={isGm} asPlayer={asPlayer} pieces={table.live?.pieces} doors={table.live?.doors} found={stage.found} change={table.change} busy={table.busy} portraits={portraits} turn={turn} placing={placing} /></Suspense>
         : stage?.image
         ? <StageImage gameId={game.id} rev={stage.rev} slides={stage.slides} solo={game.solo} change={table.change} busy={table.busy} asPlayer={asPlayer} />
         : stage

@@ -40,6 +40,7 @@ const MORE = { css: '.play-fold > summary', name: 'More on the sheet' }
 const REST = { css: '.table-panel > .table-fold:last-child > summary', name: 'what is folded in the Table panel' }
 const ADD = { css: '.play-tags button[aria-expanded]', name: 'Add beside what applies' }
 const PREMADE = { css: '.premade summary', name: 'Start from a pre-made character' }
+const DOORS = { css: '.stage-doors summary', name: 'doors' }
 const TOKENS = { css: '.stage-pieces summary', name: 'Tokens' }
 const PIP = { css: '.turn-pip:last-child', name: 'last thing left to spend' }
 const HOLDS = { css: '.turn-hand', name: 'what you hold' }
@@ -215,6 +216,9 @@ export function screens(ids) {
     add('game-map-enemies-gm', 'game', s.setUp, `/games/${s.setUp}`, ['gm'], { click: ['GM', 'Enemies'] })
     add('game-map-enemies-phone-gm', 'game', s.setUp, `/games/${s.setUp}`, ['gm'], { view: PHONE, click: ['GM', 'Enemies'] })
     add('game-map-enemies-fight', 'game', s.setUp, `/games/${s.setUp}`, ['gm'], { click: ['GM', 'Fight'] })
+    // Doors to open (VTTER-209): what a player beside one can do, and every one the GM can.
+    add('game-doors', 'game', s.doors, `/games/${s.doors}`, BOTH, { click: [TOKENS, DOORS] })
+    add('game-doors-phone', 'game', s.doors, `/games/${s.doors}`, BOTH, { view: PHONE, click: [TOKENS, DOORS] })
     // What everyone holds (VTTER-264): beside the stage on a computer, and from a turn in the turn bar on a phone.
     add('game-in-play-others', 'game', s.play, `/games/${s.play}`, BOTH, { click: [OTHERS] })
     add('game-in-play-phone-others-off', 'game', s.play, `/games/${s.play}`, ['player'], { view: PHONE, click: ['Table', OTHERS] })

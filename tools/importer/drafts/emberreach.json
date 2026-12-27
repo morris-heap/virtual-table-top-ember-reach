@@ -1,8 +1,9 @@
 {
   "gameSet": "emberreach",
-  "version": "0.35.32",
+  "version": "0.35.33",
   "notes": [
-    { "about": ["section.books"], "text": "The Library has a quickstart: make a character in 15 minutes and play a first scene." }
+    { "about": ["section.map", "section.combat"], "text": "Open and shut doors, gates and chests beside your character at the table, for free. A secret door shows to everyone once the GM says it was spotted." },
+    { "about": ["action.pick-lock"], "text": "Pick a lock beside you: an Action in a fight, and a Test vs the lock's DC. If you fail, anyone can try again." }
   ],
   "playedFrom": ["adventure"],
   "gm": "required",
@@ -1599,6 +1600,12 @@
       "when": "self.side == 'foes' and target.side == 'characters' and has(target, hidden) and actions >= 1 and not has(stunned)",
       "cost": {"pay":{"actions":1}},
       "steps": [{"do":"apply","effect":"hide-test","target":"target"}]
+    },
+    "pick-lock": {
+      "grantedBy": "basic",
+      "when": "self.side == 'characters' and canAct",
+      "cost": {"pay":{"actions":1}},
+      "steps": [{"do":"note","text":"Pick a lock beside you: a Test vs its DC, usually Grace + Sleight vs 12. If you fail, anyone can try again."}]
     },
     "ready": {
       "grantedBy": "basic",

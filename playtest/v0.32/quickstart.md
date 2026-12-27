@@ -1,4 +1,4 @@
-# Emberreach Quickstart (rules v0.42)
+# Emberreach Quickstart (rules v0.43)
 
 *The Reach is pure chaos: islands drift, rivers run through the sky, and sea beasts swallow fleets. A rare few are
 born with an **Ember**, a soul that burns brighter than other people's. You are one of them. When Embers gather, they
@@ -100,11 +100,11 @@ On each card you play:
 
 - **1 Action:** attack, cast a spell, Dash (move again), Disengage (leave a foe safely), Help, Hide (a Stealth Test vs
   10 + the highest Wits among the foes), Ready (say what you'll
-  do and when; it uses your Reaction), or anything creative
+  do and when; it uses your Reaction), pick a lock beside you (a Test vs its DC, usually Grace + Sleight vs 12), or anything creative
 - **1 Fast action:** use an item, a talent, or your Spark's Trick (your page says which cost your Action instead)
 - **1 Move:** up to **2 zones**
 
-You can trade your Action for a second Fast action. You also get **1 Reaction a round** (not one per card), on
+Opening or shutting an unlocked door beside you is free. You can trade your Action for a second Fast action. You also get **1 Reaction a round** (not one per card), on
 anyone's turn, for the things that say *Reaction*.
 
 ### Combos

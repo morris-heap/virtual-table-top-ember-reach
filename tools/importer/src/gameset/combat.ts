@@ -148,6 +148,8 @@ export interface TurnRule {
   beside?: { label: string; value: string; options: { action: string; label: string; is: string }[] }
   /** The action a player takes by moving their token on the map (VTTER-307). Without one, a token's move costs nothing. */
   move?: string
+  /** The action a character takes by trying a lock on the map (VTTER-209). Without one, trying costs nothing. */
+  unlock?: string
 }
 
 export interface CombatDef {
@@ -392,7 +394,7 @@ export function checkCombat(file: unknown, context: CombatContext, say: Say): vo
   for (const [table, raw] of Object.entries(object(file.turns ?? {}, 'turns'))) {
     const at = `turns.${table}`
     if (tables[table]?.object !== 'entity') say(at, `"${table}" is no Entity table of the version`)
-    const rule = object(raw, at, ['spend', 'also', 'waitFor', 'beside', 'move'])
+    const rule = object(raw, at, ['spend', 'also', 'waitFor', 'beside', 'move', 'unlock'])
     const named = (key: 'spend' | 'also') => list(rule[key] ?? [], `${at}.${key}`).map((s, n) => {
       const spend = object(s, `${at}.${key}.${n}`, ['value', 'label'])
       prop(table, spend.value, `${at}.${key}.${n}.value`)
@@ -421,10 +423,11 @@ export function checkCombat(file: unknown, context: CombatContext, say: Say): vo
         text(option.is, `${where}.is`)
       })
     }
-    if (rule.move !== undefined) {
-      action(rule.move, `${at}.move`)
-      const moves = actions[String(rule.move)] as Obj | undefined
-      if (moves && (moves.timing === 'any-time' || moves.each !== undefined || moves.many !== undefined || /\btarget\b/.test(String(moves.when ?? '')))) say(`${at}.move`, 'is taken on a turn, and aimed at nobody')
+    for (const key of ['move', 'unlock'] as const) {
+      if (rule[key] === undefined) continue
+      action(rule[key], `${at}.${key}`)
+      const taken = actions[String(rule[key])] as Obj | undefined
+      if (taken && (taken.timing === 'any-time' || taken.each !== undefined || taken.many !== undefined || /\btarget\b/.test(String(taken.when ?? '')))) say(`${at}.${key}`, 'is taken on a turn, and aimed at nobody')
     }
   }
   if (file.practice !== undefined) {

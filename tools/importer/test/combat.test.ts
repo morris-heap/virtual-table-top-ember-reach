@@ -176,7 +176,7 @@ describe('checkCombat', () => {
   /** What a turn has to spend (VTTER-310, VTTER-307). */
   const withTurns = (g: Made) => {
     Object.assign(g.version.actions, { drift: { cost: { pay: { nerve: 1 } } }, echo: { timing: 'any-time' }, snipe: { when: 'target.hull > 0' } })
-    const crew = { spend: [{ value: 'nerve', label: 'Nerve' }], also: [{ value: 'hull', label: 'Hull' }], waitFor: ['echo'], move: 'drift', beside: { label: 'Push it', value: 'nerve', options: [{ action: 'echo', label: 'Echo', is: 'loud' }] } }
+    const crew = { spend: [{ value: 'nerve', label: 'Nerve' }], also: [{ value: 'hull', label: 'Hull' }], waitFor: ['echo'], move: 'drift', unlock: 'drift', beside: { label: 'Push it', value: 'nerve', options: [{ action: 'echo', label: 'Echo', is: 'loud' }] } }
     const turns: Record<string, object> = { crew, drone: { spend: [{ value: 'hull', label: 'Hull' }] } }
     Object.assign(g.combat, { turns })
     return { turns, crew }
@@ -197,6 +197,8 @@ describe('checkCombat', () => {
     ['something beside a target that nothing records', ({ crew }) => { crew.beside.value = 'luck' }, /beside\.value/],
     ['a move the version hasn\'t got', ({ crew }) => { crew.move = 'flee' }, /no action "flee"/],
     ['a move aimed at someone', ({ crew }) => { crew.move = 'snipe' }, /aimed at nobody/],
+    ['a lock tried with an action the version hasn\'t got', ({ crew }) => { crew.unlock = 'flee' }, /turns\.crew\.unlock: no action "flee"/],
+    ['a lock tried at someone', ({ crew }) => { crew.unlock = 'snipe' }, /unlock: is taken on a turn, and aimed at nobody/],
     ['a move taken at any time', ({ crew }) => { crew.move = 'echo' }, /taken on a turn/],
   ])('refuses %s', (_name, change, found) => {
     expect(problems((g) => change(withTurns(g))).join('\n')).toMatch(found)

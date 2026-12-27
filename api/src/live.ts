@@ -5,11 +5,13 @@
 // character's id, that starts from the sheet at its maximums. Every change is numbered (`rev`), and a change sent from an
 // older number is refused, so two people at the table can never overwrite each other unseen (ADR 0014, point 10).
 import { isBuiltInMapId } from './adventure.ts'
+import { parseDoor, type DoorRequest } from './doors.ts'
 import { parseFightBody, type Fight, type FightBody } from './fight.ts'
 import { parseDice, type DiceRequest, type FreeThrow } from './free-throws.ts'
 import adventureData from '../../data/adventure.json'
 import gameData from '../../data/game.json'
 import mapData from '../../data/map.json'
+import type { DoorStates } from '../../app/src/engine/doors.ts'
 import {
   apartCount, checkValue, clampValue, DEFAULT_GAMESET, liveDefinition, maxOf, parseValue, startValue, storedValue,
   type LiveProp, type LiveValue,
@@ -63,6 +65,8 @@ export interface Stage {
   npcs?: string[]
   /** The scene's image or slide deck (VTTER-223), while it is what the stage holds. */
   slides?: Slides
+  /** The change number that last showed the players something hidden on the map, or hid it again, so their pages read the map again (VTTER-209). */
+  found?: number
 }
 /** The images the GM may show, as the scene had them when the GM moved there: which one is up, and whether players see it. */
 export interface Slides { ids: string[]; at: number; shown: boolean }
@@ -100,6 +104,8 @@ export interface LiveState {
   pot?: Pot
   /** Tokens on each map that has been on the stage, by map id then token id (VTTER-112). Absent means none moved yet. */
   places?: Record<string, Record<string, Place>>
+  /** What happened to the doors of each map in this adventure, by map id then map object id (VTTER-209). Never sent as it is: see `doorsView`. */
+  doors?: Record<string, DoorStates>
   /** By character id. Includes characters no longer at the table: a swapped-out character keeps its state (decision 2026-12-06, point 6). */
   characters: Record<string, CharacterLive>
   /** The fight under way (VTTER-36, ADR 0020), run by the table engine. Absent when there is none. Never sent as it is: see `fightView`. */
@@ -223,6 +229,8 @@ export type LiveChangeRequest =
   | { rev: number; kind: 'mark'; piece: string; mark: string; value: boolean | string | null }
   /** Enemies added to the stage map, taken off it, put back, or all put back as the map was saved (VTTER-305). */
   | { rev: number; kind: 'pieces'; pieces: PiecesRequest }
+  /** A door on the stage map opened, shut, tried, or shown to the players (VTTER-209). */
+  | { rev: number; kind: 'openable'; openable: DoorRequest }
   /** A fight change (VTTER-36): start or end one, or a request the table engine runs. */
   | { rev: number; kind: 'fight'; fight: FightBody }
   /** Dice thrown freely (VTTER-266): which, never what they show. */
@@ -266,8 +274,8 @@ export function parseLiveChange(body: unknown, gameSet: string = DEFAULT_GAMESET
   const def = liveDefinition(gameSet)
   const b = obj(body, 'body')
   const rev = int(b.rev, 'rev', 0, Number.MAX_SAFE_INTEGER)
-  const sent = (['table', 'character', 'stage', 'tokens', 'move', 'show', 'mark', 'pieces', 'person', 'slide', 'fight', 'dice', 'check', 'scene', ...STORY_KINDS] as const).filter(k => b[k] !== undefined)
-  if (sent.length !== 1) fail('Send one of table, character, stage or tokens, a move, show, mark or pieces, a person or slide to show, a fight change, dice to throw, a check, a scene change, or a cast, counter or rest change')
+  const sent = (['table', 'character', 'stage', 'tokens', 'move', 'show', 'mark', 'pieces', 'openable', 'person', 'slide', 'fight', 'dice', 'check', 'scene', ...STORY_KINDS] as const).filter(k => b[k] !== undefined)
+  if (sent.length !== 1) fail('Send one of table, character, stage or tokens, a move, show, mark, pieces or openable, a person or slide to show, a fight change, dice to throw, a check, a scene change, or a cast, counter or rest change')
   const story = STORY_KINDS.find(k => k === sent[0])
   if (story) return { rev, ...parseStory(story, b[story], gameSet) }
   if (sent[0] === 'fight') return { rev, kind: 'fight', fight: parseFightBody(b.fight) }
@@ -293,6 +301,7 @@ export function parseLiveChange(body: unknown, gameSet: string = DEFAULT_GAMESET
     return { rev, kind: 'mark', piece: pieceId(m.piece, 'mark.piece'), mark: m.mark as string, value }
   }
   if (sent[0] === 'pieces') return { rev, kind: 'pieces', pieces: parsePieces(obj(b.pieces, 'pieces')) }
+  if (sent[0] === 'openable') return { rev, kind: 'openable', openable: parseDoor(b.openable) }
   if (sent[0] === 'person') {
     const n = obj(b.person, 'person')
     if (typeof n.id !== 'string' || !SCENE_ID.test(n.id)) fail('person.id must be an id from the adventure')
@@ -434,6 +443,8 @@ export function describeChange(change: LiveChangeRequest, characterName?: string
   if (change.kind === 'dice') return 'Dice were thrown'
   // The handler writes a check's line from what happened: never a target, or how it came out.
   if (change.kind === 'check') return characterName ?? ''
+  // A door's line too: a player may not have found it.
+  if (change.kind === 'openable') return characterName ?? ''
   // So does the story, a scene's end included: never an attitude, a counter or anyone the players haven't met.
   if (change.kind === 'scene' || change.kind === 'cast' || change.kind === 'counter' || change.kind === 'rest') return characterName ?? ''
   return `${characterName ?? 'A character'}: ${labels(def.character, change.set).join(', ')} changed`

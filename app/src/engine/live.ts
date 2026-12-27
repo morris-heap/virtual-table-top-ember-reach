@@ -102,6 +102,9 @@ export function withChanges(view: LiveView, changes: LiveChange[]): LiveView {
       next = { ...next, people: next.people?.map(p => (p.personId === c.person.id ? { ...p, shown: c.person.shown } : p)) }
     } else if ('move' in c) {
       next = { ...next, pieces: next.pieces?.map(p => (p.id === c.move.piece ? { ...p, at: c.move.to } : p)) }
+    } else if ('openable' in c) {
+      const { id, do: does } = c.openable
+      if (does === 'open' || does === 'shut') next = { ...next, doors: next.doors?.map(d => (d.id === id ? { ...d, open: does === 'open', can: [] } : d)) }
     } else if ('show' in c) {
       next = { ...next, pieces: next.pieces?.map(p => (c.show.pieces.includes(p.id) ? { ...p, shown: c.show.shown } : p)) }
     } else if ('mark' in c) {

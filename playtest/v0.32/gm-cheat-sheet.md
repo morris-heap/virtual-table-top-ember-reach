@@ -1,4 +1,4 @@
-# GM Cheat Sheet (rules v0.42)
+# GM Cheat Sheet (rules v0.43)
 
 **You roll nothing** (the Storyteller style). Foes have fixed numbers; the players roll against them, roll their
 damage, and roll your foes' hand Tests. Call for a Test only when failure would matter. On a success at a cost or a
@@ -15,6 +15,8 @@ failure, change the situation; never stop the story.
   (+ a Complication).
 - **Contest** against an NPC: the hero rolls against **10 + the NPC's Attribute**.
 - **Group Test:** everyone rolls; at least half succeed and the group succeeds.
+- **Doors:** opening one is free. A lock is a Test, usually Grace + Sleight vs 12, and an Action in a fight; anyone may try again. A secret door
+  must be spotted first, usually with Notice, and then everyone sees it.
 
 ## Complications
 

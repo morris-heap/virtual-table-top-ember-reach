@@ -61,6 +61,8 @@ async function sceneImages(adventure) {
  * so one more request in the middle would deal the two versions different cards.
  */
 const last = []
+/** After even that, so the pictures from before it keep their cards. */
+let doors = async () => {}
 
 /** The GM starts the Game's adventure (VTTER-230), which opens its first scene. A version from before that is brought to the same place by hand. */
 async function begin(live, sceneId) {
@@ -421,6 +423,26 @@ for (const [index, set] of gameSets().entries()) {
       await change({ fight: { do: 'start', foes: [], tokens: now.pieces.filter(p => p.id.startsWith('a:')).slice(-1).map(p => p.id), setup: {} } })
     } catch { /* the picture of that version shows how it looked without */ }
   }))
+  // And a character standing where the most doors are in reach (VTTER-209), one of them a secret one the GM showed. A version
+  // from before that has no doors to open.
+  if (set.id === defaultSet && out.map) doors = () => make(out, 'doors', async id => {
+    await game(id, 'Doors to open', false)
+    const live = `/games/${id}/live`
+    let now = await begin(live, 'arrival')
+    const change = async (who, body) => { now = await send(who, 'POST', live, { rev: now.rev, ...body }) }
+    await change('gm', { stage: { sceneId: 'arrival', mapId: out.map } })
+    try {
+      const { besideDoor, opens } = await load('app/src/engine/doors.ts')
+      const map = await send('gm', 'GET', `/maps/${out.map}`)
+      const all = map.objects.filter(o => opens(o, set.id))
+      const closed = closedHexes(pieceRulesOf(set.id), map)
+      const near = h => all.filter(o => besideDoor(map, o, h, 1)).length
+      const [spot] = Array.from({ length: hexCount(map) }, (_, h) => h).filter(h => !closed.has(h)).sort((a, b) => near(b) - near(a) || a - b)
+      await change('gm', { move: { piece: `c:${characters.player[0]}`, to: spot } })
+      const secret = now.doors.find(d => d.can.includes('reveal'))
+      if (secret) await change('gm', { openable: { id: secret.id, do: 'reveal' } })
+    } catch { /* the picture of that version shows how it looked without */ }
+  })
   // And every way a check can come out (VTTER-333), in a Game where players see the number to meet and one where they don't.
   // An API from before that has no such setting, and shows them without.
   const { check: roller, table: called } = shipped[set.id].roller ?? {}
@@ -466,6 +488,7 @@ for (const [index, set] of gameSets().entries()) {
 }
 for (const who of ['gm', 'player']) await send(who, 'PUT', '/presence')
 for (const step of last) await step()
+await doors()
 
 // Each book in the Library, with a page of it to open.
 const books = Object.entries(data('gamesets/shipped.json').gameSets).flatMap(([gameSet, { rulebook, books }]) =>

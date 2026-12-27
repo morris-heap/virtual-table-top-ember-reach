@@ -7,7 +7,7 @@ The decision record is [ADR 0011](../adr/0011-layered-map-objects.md).
 
 | | The **map** | The **table state** |
 |---|---|---|
-| Is | What the author made: terrain, walls, doors, traps, foe start positions | What has happened in one Game: where Entities are, what the party has explored, which hidden things are revealed, which `once` triggers have fired |
+| Is | What the author made: terrain, walls, doors, traps, foe start positions | What has happened in one Game: where Entities are, what the party has explored, which doors are open and which hidden things are revealed (VTTER-209), which `once` triggers have fired |
 | Written by | The author, in the editor | The Game, during play (VTTER-87) |
 | Stored | One item per map under the author (below) | With the Game's live state (VTTER-87) |
 | Shared | Read by a Game's members only through the Game, like the adventure (ADR 0006) | Per Game |

@@ -415,13 +415,15 @@ export interface LiveView extends Partial<import('../../../api/src/story.ts').St
    * map ids. `image` is there with an image to open (VTTER-223): for a player only once the GM shows it. Only the GM gets
    * `slides`: how many the scene has, which one is up (from 0), and whether the players see it.
    */
-  stage: { map: boolean; rev: number; sceneId?: string | null; mapId?: string | null; image?: boolean; slides?: { count: number; at: number; shown: boolean } }
+  stage: { map: boolean; rev: number; /** Goes up when something hidden on the map is found, so the page reads it again (VTTER-209). */ found?: number; sceneId?: string | null; mapId?: string | null; image?: boolean; slides?: { count: number; at: number; shown: boolean } }
   characters: LiveCharacter[]
   /** What is left in the bag, what the pot holds by colour, and how many the GM holds apart (VTTER-217), and what was used this adventure (VTTER-281). Only with tokens. */
   tokens?: { bag: Record<string, number>; lost: Record<string, number>; apart: number; used?: import('../../../api/src/tokens.ts').Once[] }
   lastChange: { playerId: string; what: string; at: string } | null
   /** The tokens on the stage map (VTTER-112), as you may see them. Only with a map up. */
   pieces?: import('../../../api/src/live-pieces.ts').PieceView[]
+  /** What opens on the stage map, and what you can do to it now (VTTER-209). Only with a map up. */
+  doors?: import('../../../api/src/doors.ts').DoorView[]
   /**
    * The NPCs in the current scene that you may see (VTTER-224): a player only those the GM has shown. Only the GM gets `personId`
    * and `shown`. Absent from an API older than this.
@@ -505,6 +507,8 @@ export type LiveChange =
   | { mark: { piece: string; mark: string; value: boolean | string | null } }
   /** GM only: add enemies to the stage map, take one off, put some back, or all as the map was saved (VTTER-305). */
   | { pieces: import('../../../api/src/live.ts').PiecesRequest }
+  /** A door on the stage map (VTTER-209). For a player, by their own character standing beside it. */
+  | { openable: import('../../../api/src/doors.ts').DoorRequest }
   /** GM only: show an NPC of the current scene to the players, or hide them (VTTER-224). */
   | { person: { id: string; shown: boolean } }
   /** A fight change (VTTER-36). What it does is the API's to say. */

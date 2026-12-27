@@ -53,7 +53,7 @@ Machine-readable game numbers used by the app and API (`core.json`, `character.j
   `party` in `character.json`.
 - **`map.json`** (VTTER-141) is a GameSet's map vocabulary: its object types (each of one of the app's six kinds), properties and
   what each does (an effect kind, `modifier` included), what its materials do, its Entity types (`combat`, `ref`) and the
-  generators it offers, the Dungeon's room plan included, and its `pieces` (VTTER-112: range bands, whether tokens share a hex, whether a player may enter a blank one (`enterBlank`), the sheet value a
+  generators it offers, the Dungeon's room plan included, and its `pieces` (VTTER-112: range bands, whether tokens share a hex, whether a player may enter a blank one (`enterBlank`), how near a player's character must be to work a door and what trying its lock is called (`doors`, VTTER-209), the sheet value a
   character moves by and the marks a token can carry, one of which may say its token is `out` of play (VTTER-306); without it a stage map shows no tokens). `typeDef` and the rest take the map's GameSet as an argument: pass it, never assume one.
   Give a type a `texture` or `symbol` the app has, or neither, and it is drawn like its material. **Never remove or rename a type id**, because
   saved maps use it: mark it `retired`. `app/src/engine/mapGolden.test.ts` holds each seed to the map it has always made.
@@ -83,7 +83,7 @@ Machine-readable game numbers used by the app and API (`core.json`, `character.j
   the GM may put right) and `practice` (the roll a player tries from the sheet). `npm run gameset -- check` checks it. **`aims`** (VTTER-240) says how
   far each action goes and the area it covers. An action left out is never held to a range. `turns` says what a
   turn has to spend, which ends it once nothing left can be used, the any-time actions it waits for or shows beside a target, and the action a
-  token's move takes (VTTER-310, VTTER-307); without it a turn is ended by hand. A GameSet without `combat.json` has no fights.
+  token's move or a try at a lock takes (VTTER-310, VTTER-307, VTTER-209); without it a turn is ended by hand. A GameSet without `combat.json` has no fights.
 - **`consistency.json`** (VTTER-39) is what the rules check holds a GameSet's documents to: the numbers that must match the data, and the
   words it has retired ([format](../tools/rules-check/README.md)). It isn't published, so changing it needs no patch.
 - **`library.json`** (VTTER-252) is the ready-made foes and NPCs the adventure editor offers, read by `app/src/engine/library.ts`.

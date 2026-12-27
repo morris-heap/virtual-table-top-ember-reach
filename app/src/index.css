@@ -1381,6 +1381,11 @@ main.table .account { flex-wrap: nowrap; }
 .stage-roll-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 .stage-pieces { position: absolute; z-index: 1; left: 8px; bottom: calc(8px + var(--tray-side, 0px)); max-width: calc(100% - 76px); max-height: calc(100% - 68px - var(--tray, 0px)); overflow: auto; padding: 0 12px; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; }
 .stage-pieces summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; }
+.stage-doors { margin-top: 8px; border-top: 1px solid var(--border); }
+.stage-notice .chip, .stage-doors .chip { min-height: 44px; }
+.stage-doors-count { white-space: pre; }
+/* Folded up on a phone, the longer name would run under the dice. */
+@media (max-width: 600px), (max-height: 500px) { .stage-pieces:not([open]) .stage-doors-count { display: none; } }
 .stage-pieces[open] { padding-bottom: 12px; bottom: calc(8px + var(--tray, 0px)); }
 
 /* The hand, the sleeve and the token stacks (VTTER-263). A card's face is light in both themes, like a printed one. */

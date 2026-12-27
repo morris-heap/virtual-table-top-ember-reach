@@ -1,4 +1,4 @@
-# Emberreach — Core Rules (v0.42)
+# Emberreach — Core Rules (v0.43)
 
 > First pass. All numbers are placeholders until playtesting.
 
@@ -533,12 +533,13 @@ You can trade your Action for a second Fast action.
 | **Disengage** | Nothing you leave this turn gets a free attack on you (§6.3) |
 | **Help** | Say how you help, and give an ally a Plunder on a Test (§2.3) |
 | **Hide** | If there is something to hide behind, make a **Stealth** Test vs **10 + the highest Wits among the foes**. On a success you're Hidden (§6.9) |
+| **Pick a lock** | Beside a locked door, gate or chest, make a Test vs its DC to open it (§6.3) |
 | **Ready** | Say what you will do and what sets it off. When it happens, do it as your Reaction |
 
 You also get **1 Reaction per round**, not per card: on anyone's turn, used for talents, Spark Tricks and
 Techniques marked *Reaction* (§10.3), readied actions, and Bulwark.
 
-Free: talk, drop an item, glance around, pass a card.
+Free: talk, drop an item, glance around, pass a card, open or shut an unlocked door beside you (§6.3).
 
 ### 6.3 Zones, not squares
 
@@ -559,6 +560,15 @@ The battlefield is split into **zones** (rooms, a bridge, a balcony).
   Difficult from several sources (mud *and* a snowstorm) still costs 2, never more.
 - **Impassable** (a solid wall, a chasm): you can't enter the zone.
 - Dash still gives you another Move, so you can cross more Difficult zones in one turn.
+
+**Doors.** These cover doors, gates, trap doors, chests and anything else that opens. You must be beside it.
+
+- **Unlocked:** opening or shutting it is free, on your turn.
+- **Locked:** picking the lock takes your Action and a Test vs the lock's DC, usually **Grace + Sleight** vs **12**. On a success
+  it unlocks and opens. On a failure it stays locked, and anyone can try again with another Action.
+- **Secret:** nobody can open it until someone spots it with a Test vs its DC, usually **Notice**. Then everyone knows it is there.
+- **A magic portal** with a partner: end your Move on it and you come out at its partner.
+- **Outside a fight** none of this costs an Action.
 
 **On a hex map.** Count hexes, and only one creature fits in each:
 

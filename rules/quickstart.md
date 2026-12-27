@@ -1,4 +1,4 @@
-# Emberreach — Quickstart (v0.42)
+# Emberreach — Quickstart (v0.43)
 
 > For someone who has never played. It teaches what a first session needs and leaves the rest to the core rules, which win
 > where the two differ. `app/src/engine/quickstart.test.ts` holds its numbers to the GameSet.
@@ -365,6 +365,8 @@ The GM sketches the place as **zones**: a deck, a stair, a ledge.
 
 If you leave a zone with a foe in it, that foe gets a free attack on you, unless you **Disengage**. Zones that are hard
 going, such as rubble or mud, cost 2 zones of your Move to enter. Playing on a map with hexes? See core rules §6.3.
+
+Opening or shutting a door is free on your turn. Picking a lock is an Action and a Test.
 
 ### 4.4 You attack
 

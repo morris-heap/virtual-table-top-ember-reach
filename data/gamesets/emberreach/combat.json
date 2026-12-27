@@ -113,7 +113,8 @@
           { "action": "bet-mythic", "label": "Mythic", "is": "mythic" }
         ]
       },
-      "move": "move"
+      "move": "move",
+      "unlock": "pick-lock"
     },
     "foe": { "spend": [{ "value": "actions", "label": "Action" }] }
   },

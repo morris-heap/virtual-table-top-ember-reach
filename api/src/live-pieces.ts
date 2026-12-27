@@ -67,6 +67,8 @@ export function allPieces(
 /** The same, and the map's own tokens the GM took off: what they are called, for the GM to put one back. */
 export function mapPieces(
   rules: PieceRules, map: PieceMap, places: Record<string, Place>, characters: PieceCharacter[], cast: Cast | null, gameSet: string,
+  /** The map as it was saved, when something hidden on it was found since (VTTER-209). */
+  saved: PieceMap = map,
 ): { pieces: Piece[]; removed: RemovedPiece[] } {
   const cells = map.width * map.height
   const at = (p: Place | undefined, start: number | null) => (p?.at !== undefined && isHex(map, p.at) && p.at < cells ? p.at : start)
@@ -104,10 +106,12 @@ export function mapPieces(
     return o.name || list?.find(x => x.id === ref)?.name || objectLabel(o, map.gameSet)
   })
   // Twins are numbered among those that can be shown, so a concealed one leaves no gap for a player to notice.
-  const open = numbered(plain.filter((_, i) => !hidden[i]))
-  let next = 0
+  // One that could be shown only since something was found comes after the rest, so theirs stay the same.
+  const late = saved === map ? hidden : tokenEntities(saved).map(o => concealed(saved, o))
+  const order = plain.map((_, i) => i).filter(i => !hidden[i]).sort((a, b) => Number(late[a]) - Number(late[b]) || a - b)
+  const open = numbered(order.map(i => plain[i]))
   // One taken off still counts, so the others keep their names.
-  const names = plain.map((n, i) => (hidden[i] ? n : open[next++]))
+  const names = plain.map((n, i) => (hidden[i] ? n : open[order.indexOf(i)]))
   const removed: RemovedPiece[] = []
   entities.forEach((o, i) => {
     const id = `e:${o.id}`
