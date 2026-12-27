@@ -1,0 +1,268 @@
+{
+  "$comment": "What must agree across Emberreach's documents and data, for the rules consistency checker (tools/rules-check, VTTER-39; the format is in its README.md). It isn't part of a published version. A rule change that moves a number fails the check until every document in `docs` follows. When a term is renamed, add the old one to `retired.words`.",
+  "docs": [
+    "README.md",
+    "CLAUDE.md",
+    "rules/core-rules.md",
+    "rules/gm-guide.md",
+    "rules/quickstart.md",
+    "rules/sparks.md",
+    "sheets/character-sheet.md",
+    "docs/lore/",
+    "playtest/"
+  ],
+  "facts": [
+    {
+      "id": "Core rules version",
+      "says": "(?:[Cc]ore rules|Quickstart|\\(rules|Status:\\*\\*) \\(?v(?<version>\\d+\\.\\d+)",
+      "is": { "version": "version:rules/core-rules.md" },
+      "in": ["README.md", "CLAUDE.md", "rules/quickstart.md", "playtest/v0.32/README.md", "playtest/v0.32/quickstart.md", "playtest/v0.32/heroes.md", "playtest/v0.32/gm-cheat-sheet.md", "playtest/v0.32/pocketwarden.md"]
+    },
+    {
+      "id": "GM guide version",
+      "says": "\\[?GM guide v(?<version>\\d+\\.\\d+)(?=\\]| §5\\]|,? \\()",
+      "is": { "version": "version:rules/gm-guide.md" },
+      "in": ["CLAUDE.md", "playtest/v0.32/README.md", "playtest/v0.32/pocketwarden.md"]
+    },
+    {
+      "id": "Spark Catalogue version",
+      "says": "\\[Spark Catalogue v(?<version>\\d+\\.\\d+)\\]",
+      "is": { "version": "version:rules/sparks.md" },
+      "in": ["playtest/v0.32/README.md"]
+    },
+    {
+      "id": "Difficulties",
+      "rows": "core.json#difficulties",
+      "key": "Difficulty",
+      "columns": { "DC": "dc" },
+      "in": ["rules/core-rules.md", "rules/quickstart.md", "playtest/v0.32/quickstart.md"]
+    },
+    {
+      "id": "Difficulties in a row",
+      "says": "^\\| Easy \\| Standard \\| Hard \\| Heroic \\| Legendary \\|\\n.*\\n\\| (?<easy>\\d+) \\| (?<standard>\\d+) \\| (?<hard>\\d+) \\| (?<heroic>\\d+) \\| (?<legendary>\\d+) \\|",
+      "is": {
+        "easy": "core.json#difficulties.0.dc",
+        "standard": "core.json#difficulties.1.dc",
+        "hard": "core.json#difficulties.2.dc",
+        "heroic": "core.json#difficulties.3.dc",
+        "legendary": "core.json#difficulties.4.dc"
+      },
+      "in": ["playtest/v0.32/gm-cheat-sheet.md"]
+    },
+    {
+      "id": "Strong success margin",
+      "says": "[Bb]eats?(?: the)?(?: DC)? by \\**(?<margin>\\d+)(?:\\+| or more\\*\\* \\| \\*\\*Strong)",
+      "is": { "margin": "core.json#degrees.strongMargin" },
+      "in": ["rules/core-rules.md", "playtest/v0.32/gm-cheat-sheet.md"]
+    },
+    {
+      "id": "Success at a cost margin",
+      "says": "[Mm]iss(?:es)? by \\**1–(?<most>\\d+)",
+      "is": { "most": "core.json#degrees.costMissMax" },
+      "in": ["rules/core-rules.md", "rules/quickstart.md", "playtest/v0.32/quickstart.md", "playtest/v0.32/gm-cheat-sheet.md"]
+    },
+    {
+      "id": "Chip worth",
+      "rows": "./tokens.json#colours",
+      "by": "label",
+      "key": "Chip",
+      "columns": { "Worth": "{worth} Heat" },
+      "skip": ["Mythic"],
+      "in": ["rules/core-rules.md", "playtest/v0.32/quickstart.md"]
+    },
+    {
+      "id": "Chip worth in words",
+      "says": "[Ww]hite (?:\\(|chip is worth )?(?<white>\\d)\\)?(?: Heat|,| ___)[^.\\d]{1,8}red \\(?(?<red>\\d)\\)?[^.\\d]{1,8}blue \\(?(?<blue>\\d)",
+      "is": { "white": "./tokens.json#colours.0.worth", "red": "./tokens.json#colours.1.worth", "blue": "./tokens.json#colours.2.worth" },
+      "in": ["rules/quickstart.md", "sheets/character-sheet.md", "playtest/v0.32/gm-cheat-sheet.md"]
+    },
+    {
+      "id": "Heat costs",
+      "rows": "./tokens.json#spend.items",
+      "by": "effect",
+      "key": "Effect",
+      "columns": { "Cost": "cost" },
+      "skip": ["Steady a Wayflame.*"],
+      "in": ["rules/core-rules.md", "playtest/v0.32/quickstart.md"]
+    },
+    {
+      "id": "Chip cap",
+      "says": "(?<![\\dd+/] ?)(?<base>\\d+) \\+ (?:your )?level\\b",
+      "is": { "base": "./tokens.json#cap.base" },
+      "in": ["rules/core-rules.md", "sheets/character-sheet.md", "playtest/v0.32/quickstart.md", "playtest/v0.32/heroes.md"]
+    },
+    {
+      "id": "Chip bag",
+      "says": "(?<white>\\d+) white, (?<red>\\d+) red(?:,| and) (?<blue>\\d+) blue",
+      "is": { "white": "./tokens.json#bag.white", "red": "./tokens.json#bag.red", "blue": "./tokens.json#bag.blue" },
+      "in": ["rules/core-rules.md", "rules/quickstart.md", "playtest/v0.32/README.md"]
+    },
+    {
+      "id": "Chips drawn each session",
+      "says": "\\b[Dd]raws? \\**(?<draw>\\d+)(?: chips| from the bag)|\\*\\*(?<drawn>\\d+) drawn from the bag",
+      "is": { "draw": "./tokens.json#sessionDraw", "drawn": "./tokens.json#sessionDraw" },
+      "in": ["rules/core-rules.md", "rules/quickstart.md", "playtest/v0.32/README.md", "playtest/v0.32/quickstart.md", "playtest/v0.32/heroes.md", "playtest/v0.32/pocketwarden.md", "playtest/v0.32/gm-cheat-sheet.md"]
+    },
+    {
+      "id": "All in",
+      "says": "\\bat\\s+least\\s+(?<least>\\d+)\\b",
+      "is": { "least": "./tokens.json#allIn.min" },
+      "in": ["rules/core-rules.md", "rules/quickstart.md", "playtest/v0.32/quickstart.md", "playtest/v0.32/gm-cheat-sheet.md"]
+    },
+    {
+      "id": "Hand Test",
+      "says": "Wits Test\\**(?:,| \\(|)\\s*\\(?DC (?<dc>\\d+)",
+      "is": { "dc": "./turns.json#diceChecks.draw-hand.against" },
+      "in": ["rules/core-rules.md", "rules/quickstart.md", "sheets/character-sheet.md", "playtest/v0.32/quickstart.md", "playtest/v0.32/gm-cheat-sheet.md"]
+    },
+    {
+      "id": "Grit, Ember, armor and skills of each Calling",
+      "rows": "./callings.json#callings",
+      "says": "^### [\\d.]+ (?<row>\\w+): .*\\n[^#]*?\\*\\*Grit\\*\\* (?<grit>\\d+) \\+ (?<growth>\\d+)/level · \\*\\*Ember\\*\\* (?<ember>\\d+) \\+ (?<attribute>\\w+) · \\*\\*Armor\\*\\* (?<armor>\\w+) · \\*\\*Skills\\*\\* (?<skills>.+)$",
+      "is": { "grit": "grit.base", "growth": "grit.perLevel", "ember": "ember.base", "attribute": "ember.attribute", "armor": "armor", "skills": "skills" },
+      "in": ["rules/core-rules.md"]
+    },
+    {
+      "id": "Starting Attribute points",
+      "says": "[Ss]pend \\**(?<points>\\d+) points",
+      "is": { "points": "creation.json#attributePoints.points" },
+      "in": ["rules/core-rules.md", "rules/quickstart.md"]
+    },
+    {
+      "id": "Highest starting Attribute",
+      "says": "Raise an Attribute to \\*\\*\\+(?<most>\\d+)\\*\\* at most|Only one Attribute can reach \\+(?<reach>\\d+)",
+      "is": { "most": "creation.json#attributePoints.max", "reach": "creation.json#attributePoints.max" },
+      "in": ["rules/core-rules.md", "rules/quickstart.md"]
+    },
+    {
+      "id": "Wound slots",
+      "says": "^\\| \\*\\*Wound slots\\*\\* \\| (?<slots>\\d+) |You have (?<own>\\d+) \\*\\*Wound\\*\\* slots",
+      "is": { "slots": "character.json#woundSlots.base", "own": "character.json#woundSlots.base" },
+      "in": ["rules/core-rules.md", "rules/quickstart.md"]
+    },
+    {
+      "id": "Speed",
+      "says": "^\\| \\*\\*Speed\\*\\* \\| (?<speed>\\d+) zones|\\bSpeed of (?<own>\\d+)|\\*\\*1 Move:\\*\\* up to \\*\\*(?<move>\\d+) zones",
+      "is": { "speed": "creation.json#speed", "own": "creation.json#speed", "move": "creation.json#speed" },
+      "in": ["rules/core-rules.md", "rules/quickstart.md", "playtest/v0.32/quickstart.md"]
+    },
+    {
+      "id": "Difficult terrain",
+      "says": "\\bcosts? \\**(?<cost>\\d+) zones\\**\\s+of",
+      "is": { "cost": "core.json#movement.difficultCost" },
+      "in": ["rules/core-rules.md", "playtest/v0.32/quickstart.md", "playtest/v0.32/gm-cheat-sheet.md"]
+    },
+    {
+      "id": "Armor",
+      "rows": "character.json#armor",
+      "key": "Armor",
+      "columns": { "Dodge bonus": "+{dodge}" },
+      "skip": ["Shield"],
+      "in": ["rules/core-rules.md"]
+    },
+    {
+      "id": "Shield",
+      "says": "^\\| Shield \\| \\+(?<dodge>\\d+) \\|",
+      "is": { "dodge": "character.json#shieldDodge" },
+      "in": ["rules/core-rules.md"]
+    },
+    {
+      "id": "Starting silver",
+      "says": "torches, .*?\\**(?<silver>\\d+) silver",
+      "is": { "silver": "creation.json#startingSilver" },
+      "in": ["rules/core-rules.md", "rules/quickstart.md"]
+    },
+    {
+      "id": "Backgrounds",
+      "rows": "creation.json#backgrounds",
+      "key": "Background",
+      "columns": { "Skill ranks": "skills", "Contact": "contact" },
+      "in": ["rules/core-rules.md"]
+    },
+    {
+      "id": "Spells",
+      "rows": ["creation.json#spellLists.Arcane", "creation.json#spellLists.Divine"],
+      "key": "Spell",
+      "columns": { "Ember": "ember", "Target / DC": "target", "Effect": "effect" },
+      "in": ["rules/core-rules.md"]
+    },
+    {
+      "id": "A number as a bonus",
+      "says": "\\bDC − (?<less>\\d+)",
+      "is": { "less": "core.json#allies.bonusFromDc" },
+      "in": ["rules/core-rules.md", "rules/gm-guide.md", "playtest/v0.32/gm-cheat-sheet.md"]
+    },
+    {
+      "id": "Highest Attribute by foe tier",
+      "says": "Minion \\+(?<minion>\\d+), Standard \\+(?<standard>\\d+), Elite \\+(?<elite>\\d+), Boss \\+(?<boss>\\d+)",
+      "is": {
+        "minion": "adventure.json#foeAttributes.max.minion",
+        "standard": "adventure.json#foeAttributes.max.standard",
+        "elite": "adventure.json#foeAttributes.max.elite",
+        "boss": "adventure.json#foeAttributes.max.boss"
+      },
+      "in": ["rules/gm-guide.md"]
+    },
+    {
+      "id": "Sample foes",
+      "rows": "bestiary.json#enemies",
+      "says": "^### (?<row>[^(\\n]+?) \\([^#]*?^Defense (?<defense>\\d+) · Grit (?<grit>\\d+)(?: each)? · Attack DC (?<attack>\\d+), [^·]*(?:· Will DC (?<will>\\d+) )?· Moves (?<moves>[^\\\\\\n]+)",
+      "every": false,
+      "is": { "defense": "defense", "grit": "grit", "attack": "attackDc", "will": "willDc", "moves": "moves" },
+      "in": ["rules/gm-guide.md"]
+    }
+  ],
+  "retired": {
+    "words": {
+      "Momentum": "Heat",
+      "Boon": "Plunder",
+      "Bane": "Peril",
+      "Burning Out": "Guttering",
+      "Warden": "Anchor",
+      "Blade": "Reachblade",
+      "Hexer": "Rifter",
+      "Mender": "Flamekeeper",
+      "Pathfinder": "Driftchaser",
+      "Last Spark": "Flashpoint",
+      "Forge Lance": "Reach Lance",
+      "Ash-farmer": "Drift-farmer",
+      "Forge-scavenger": "Scar-miner",
+      "Temple foundling": "Flamekeeper foundling",
+      "Disgraced noble": "Anchorhold noble",
+      "Caravan guard": "Convoy marine",
+      "Street performer": "Harbor busker",
+      "Hedge scholar": "Reach scholar",
+      "initiative": "the Ember deck",
+      "Heroes' Phase": "the Ember deck",
+      "Foes' Phase": "the Ember deck",
+      "Last Resort": "All in",
+      "undead": "Soulless",
+      "Soot King": "the Pocketwarden"
+    },
+    "alsoIn": ["docs/map-model/", "data/", "app/src/", "app/CLAUDE.md", "api/src/", "api/CLAUDE.md"],
+    "$skipComment": "Published versions and the generated files are copies. The files that translate old names hold them on purpose, as does the guard's word list. The two map-model pages work through the adventure they were written on.",
+    "skip": [
+      "data/gamesets/emberreach/versions/",
+      "data/gamesets/fissionbreak/",
+      "data/gamesets/shipped.json",
+      "data/gamesets/fights.json",
+      "data/gamesets/built-ins.json",
+      "data/gamesets/emberreach/consistency.json",
+      "data/gamesets/emberreach/glossary.json",
+      "data/gamesets/emberreach/migrations.json",
+      "data/foe-renames.json",
+      "docs/map-model/data-model.md",
+      "docs/map-model/paper-tests.md"
+    ],
+    "allow": [
+      { "file": "README.md", "word": "Soot King", "line": "**v0.8:**", "why": "The roadmap says what each version did" },
+      { "file": "README.md", "word": "initiative", "line": "**v0.29:**", "why": "The roadmap says what each version did" },
+      { "file": "README.md", "word": "undead", "line": "**v0.30:**", "why": "The roadmap says what each version did" },
+      { "file": "playtest/README.md", "word": "Soot King", "line": "was removed", "why": "Says which packet was removed" },
+      { "file": "docs/lore/bestiary-renames.md", "word": "Warden", "line": "| Chain Warden |", "why": "The list of old names" },
+      { "file": "docs/lore/bestiary-renames.md", "word": "undead", "line": "The tag replaces", "why": "The list of old names" },
+      { "file": "playtest/v0.32/pocketwarden.md", "word": "Warden", "line": "Warden Hollis", "why": "A Flamekeeper's title in the story, not the old Calling" },
+      { "file": "playtest/v0.32/pocketwarden.md", "word": "Warden", "line": "To the Warden under Brindlecross", "why": "A Flamekeeper's title in the story, not the old Calling" }
+    ]
+  }
+}

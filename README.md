@@ -51,6 +51,7 @@ they sail out to see what's there, and bring some of it back.
 | [api/](api/) | Companion API (AWS Lambda + DynamoDB, us-east-2) for saved characters |
 | [infra/](infra/) | AWS CDK app that deploys the API and its table |
 | [tools/print/](tools/print/README.md) | Builds the rulebook, or any book in the Library, as a PDF: `node tools/print/build.mjs` |
+| [tools/rules-check/](tools/rules-check/README.md) | Checks that the rules documents and the data agree, and that no retired term is back |
 | [data/](data/) | Game numbers and built-in adventures as JSON, shared by the app and API and checked against the rules |
 | [docs/adr/](docs/adr/) | Architecture decision records |
 | [docs/mockups/](docs/mockups/) | UI mockups (character sheet, dice tray, map editor) |

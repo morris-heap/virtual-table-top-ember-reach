@@ -114,7 +114,7 @@ GM-only objects still act. A hidden trap fires on a hero who hasn't spotted it. 
 
 | Property | Values | Acts | When · who | What happens | Avoid it | Stack | Rule status |
 |---|---|---|---|---|---|---|---|
-| `use` (on a Static Object) | an Attribute or Skill, a DC, and the effect as text | Later | `touch` (your Action) · the Entity using it | The app offers the Test; the player rolls; the GM applies the effect | — | `each` | Core §2. The Soot King's cold ember (Spirit, DC 14) is one |
+| `use` (on a Static Object) | an Attribute or Skill, a DC, and the effect as text | Later | `touch` (your Action) · the Entity using it | The app offers the Test; the player rolls; the GM applies the effect | — | `each` | Core §2. A cold ember you try to relight (Spirit, DC 14) is one |
 
 ### Describing only (Maybe)
 

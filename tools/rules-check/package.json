@@ -1,0 +1,12 @@
+{
+  "name": "rules-check",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Fails when a game's documents and its data disagree, or a retired word comes back (VTTER-39)",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "check": "node check.mjs",
+    "test": "node --test rules-check.test.mjs"
+  }
+}

@@ -84,6 +84,8 @@ Machine-readable game numbers used by the app and API (`core.json`, `character.j
   far each action goes and the area it covers. An action left out is never held to a range. `turns` says what a
   turn has to spend, which ends it once nothing left can be used, the any-time actions it waits for or shows beside a target, and the action a
   token's move takes (VTTER-310, VTTER-307); without it a turn is ended by hand. A GameSet without `combat.json` has no fights.
+- **`consistency.json`** (VTTER-39) is what the rules check holds a GameSet's documents to: the numbers that must match the data, and the
+  words it has retired ([format](../tools/rules-check/README.md)). It isn't published, so changing it needs no patch.
 - **`library.json`** (VTTER-252) is the ready-made foes and NPCs the adventure editor offers, read by `app/src/engine/library.ts`.
   **`migrations.json`** is what saved characters, foes and map references read as after a rename, applied by `api/src/migrate.ts`
   on every read and save. When a catalogue name or text changes, add the old one there, not in code.

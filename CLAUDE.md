@@ -42,7 +42,7 @@ relevant ones before answering design questions or making edits:
 | [rules/fissionbreak.md](rules/fissionbreak.md) | Fissionbreak rules (v0.2 draft). Separate from Emberreach's |
 | [docs/object-model/](docs/object-model/README.md) | The universal object model (VTTER-130): GameSet, Property, PropertyTable, Adventure, Scenario and the rest, rules as tables ([effects](docs/object-model/effects.md)), the GameSet file [schema](docs/object-model/schema.md) and versions, and paper tests. Keep in step with the *Emberreach VTT Design* whiteboard in Confluence |
 | [sheets/character-sheet.md](sheets/character-sheet.md) | Character sheet template (must match the rules) |
-| [playtest/v0.32/](playtest/v0.32/README.md) | The paper playtest packet in use (VTTER-174): quickstart, nine pre-made heroes with Sparks, *The Pocketwarden* ready to run, GM cheat sheet, session log and feedback form. Written for core rules v0.38 and GM guide v0.13 (VTTER-206, VTTER-281), in the Storyteller GM style. Must match the rules; nothing checks it automatically |
+| [playtest/v0.32/](playtest/v0.32/README.md) | The paper playtest packet in use (VTTER-174): quickstart, nine pre-made heroes with Sparks, *The Pocketwarden* ready to run, GM cheat sheet, session log and feedback form. Written for core rules v0.42 and GM guide v0.15 (VTTER-206, VTTER-281), in the Storyteller GM style. Must match the rules; the rules check covers its versions and main numbers, not every sentence |
 | [playtest/](playtest/README.md) | Index of the packets. The older v0.9 packet was removed (VTTER-177). `data/pregens.json` holds the v0.32 heroes, and `app/src/engine/pregens.test.ts` checks them against the packet and the rules engine. The app offers them through `premade.json` in Emberreach's GameSet folder (VTTER-227) |
 | [data/](data/) | Machine-readable game numbers the app and API read. Must match the rules files. [data/CLAUDE.md](data/CLAUDE.md) says what each file is |
 | [docs/adr/](docs/adr/README.md) | Architecture decisions. Read the one for the area you work in |
@@ -60,7 +60,8 @@ relevant ones before answering design questions or making edits:
    the core rules, the quickstart, GM guide stat blocks and number tables, the character sheet, the README, the playtest packet
    (`playtest/` and `data/pregens.json`), and the importer's
    `coverage/emberreach/` and `labels/shared/emberreach.json`.
-   Numbers must agree everywhere (DCs, Grit formulas, Heat costs, and so on).
+   Numbers must agree everywhere (DCs, Grit formulas, Heat costs, and so on). `node tools/rules-check/check.mjs` checks the
+   main ones, and that no retired term is back; what it checks is in the GameSet's `consistency.json`.
 4. **Open questions:** once a question is decided, remove it from the list and log it as a decision.
 5. **Version:** rules files carry a version in their title (`v0.1`). Bump the minor version when you make
    a batch of rule changes, and note it in the decision entry.
