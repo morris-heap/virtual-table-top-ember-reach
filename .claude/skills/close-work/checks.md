@@ -12,6 +12,7 @@ it mirrors the path filters in `.github/workflows/`. Run each row that matches, 
 | `api/`, `app/`, `tools/`, `data/` | `tools/gameset-guard/` | `npm test`, `node check.mjs` |
 | `tools/combat-sim/`, `data/bestiary.json`, `playtest/v0.32/` | `tools/combat-sim/` | `npm test` |
 | `tools/screens/`, `app/src/router.ts` | `tools/screens/` | `npm test` |
+| `tools/print/`, `tools/importer/src/gameset/books.ts`, `data/gamesets/`, `rules/`, `docs/lore/` | `tools/print/` | `npm test` |
 
 - Run the packages in parallel Bash calls. If `node_modules` is missing, run `npm ci` first (the guard and the simulator
   have no dependencies). If `npm ci` fails with ENOTEMPTY, delete `node_modules` and retry.

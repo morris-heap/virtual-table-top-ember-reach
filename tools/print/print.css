@@ -1,0 +1,74 @@
+/* How a printed book looks (VTTER-30). A GameSet gives only its cover's colour, and html.mjs adds the running heads. */
+@font-face { font-family: Alegreya; font-weight: 400; src: url('./fonts/alegreya-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: Alegreya; font-weight: 400; font-style: italic; src: url('./fonts/alegreya-latin-400-italic.woff2') format('woff2'); }
+@font-face { font-family: Alegreya; font-weight: 700; src: url('./fonts/alegreya-latin-700-normal.woff2') format('woff2'); }
+@font-face { font-family: Alegreya; font-weight: 700; font-style: italic; src: url('./fonts/alegreya-latin-700-italic.woff2') format('woff2'); }
+@font-face { font-family: 'Alegreya Sans'; font-weight: 400; src: url('./fonts/alegreya-sans-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Alegreya Sans'; font-weight: 400; font-style: italic; src: url('./fonts/alegreya-sans-latin-400-italic.woff2') format('woff2'); }
+@font-face { font-family: 'Alegreya Sans'; font-weight: 700; src: url('./fonts/alegreya-sans-latin-700-normal.woff2') format('woff2'); }
+
+@page {
+  size: Letter;
+  margin: 0.85in 0.75in 0.75in;
+  @top-left { font: italic 9.5pt Alegreya, Georgia, serif; color: #6b5d50; }
+  @top-right { font: italic 9.5pt Alegreya, Georgia, serif; color: #6b5d50; }
+  @bottom-center { content: counter(page); font: 10.5pt Alegreya, Georgia, serif; color: #241a14; }
+}
+@page cover { margin: 0; @bottom-center { content: none; } }
+
+* { box-sizing: border-box; }
+html { print-color-adjust: exact; }
+body { margin: 0; font: 10.5pt/1.36 Alegreya, Georgia, serif; font-variant-numeric: lining-nums; color: #241a14; }
+a { color: inherit; text-decoration: none; }
+p { margin: 0 0 .55em; white-space: pre-line; orphans: 2; widows: 2; }
+ul, ol { margin: 0 0 .6em; padding-left: 1.25em; }
+li { margin-bottom: .2em; }
+li > p:last-child, li > ul:last-child, li > ol:last-child, blockquote > :last-child { margin-bottom: 0; }
+li > p:not(:last-child) { break-after: avoid; }
+code { font: inherit; }
+
+.cover { page: cover; height: 11in; padding: 1.5in 1in .9in 1.35in; display: flex; flex-direction: column; color: #f5ead6; background: linear-gradient(90deg, #00000047 .42in, #ffffff24 .42in .435in, transparent .435in) var(--cover); }
+/* A GameSet's icon may be drawn dark or light, so it stands on a pale disc. */
+.cover img { width: 1.9in; height: 1.9in; padding: .36in; margin-bottom: 1in; background: #f5ead6; border-radius: 50%; }
+.cover p { margin: 0; }
+.cover .game { font: 700 13pt 'Alegreya Sans', sans-serif; margin-bottom: .16in; }
+.cover .name { font-weight: 700; font-size: 48pt; line-height: 1.02; max-width: 5.5in; text-wrap: balance; }
+.cover .blurb { font-size: 17pt; line-height: 1.3; max-width: 4.6in; margin-top: .3in; }
+.cover .warning { font-size: 12.5pt; max-width: 4.6in; margin-top: .45in; padding: .16in .2in; border: 1px solid #f5ead6; }
+.cover footer { margin-top: auto; font: 11pt/1.5 'Alegreya Sans', sans-serif; }
+
+h1, h2, h3, h4 { font-weight: 700; line-height: 1.12; break-after: avoid; break-inside: avoid; text-wrap: balance; }
+.number { color: var(--cover); margin-right: .2em; }
+
+.contents { break-before: page; }
+.contents h1 { font-size: 30pt; margin: 0 0 .25in; }
+.contents ul { list-style: none; margin: 0; padding: 0; }
+.contents > ul { columns: 2; column-gap: .45in; }
+.contents li { margin: 0; }
+.contents .group { margin-bottom: .13in; }
+.contents .chapter { font-weight: 700; font-size: 12pt; break-after: avoid; }
+.contents a { display: grid; grid-template-columns: auto 1fr 2.2em; align-items: baseline; gap: .4em; line-height: 1.4; }
+.contents i { border-bottom: 1px dotted #a89886; min-width: .5em; }
+.contents b { font-weight: inherit; text-align: right; }
+
+section.chapter { break-before: page; }
+section.follows { break-before: auto; margin-top: .4in; }
+section.chapter > h1 { font-size: 30pt; margin: 0 0 .22in; padding-bottom: .1in; border-bottom: 2px solid var(--cover); }
+.text { columns: 2; column-gap: .35in; }
+.text > :first-child { margin-top: 0; }
+h2 { font-size: 16.5pt; margin: 1.05em 0 .35em; }
+h3 { font-size: 13pt; margin: .95em 0 .3em; }
+h4 { font-size: 11pt; margin: .8em 0 .25em; }
+
+blockquote { margin: .3em 0 .9em; padding: .55em .8em; background: #f4ecdf; break-inside: avoid; }
+
+table { width: 100%; border-collapse: collapse; margin: .3em 0 1em; font: 9.5pt/1.28 'Alegreya Sans', sans-serif; }
+table.whole { break-inside: avoid; }
+p.title { break-after: avoid; }
+.title.wide { column-span: all; }
+table.wide { column-span: all; margin: .8em 0 1.2em; }
+thead { display: table-header-group; }
+tr { break-inside: avoid; }
+th { text-align: left; vertical-align: bottom; padding: .3em .5em; color: #fff; background: var(--cover); }
+td { vertical-align: top; padding: .3em .5em; border-bottom: 1px solid #d9cbb8; white-space: pre-line; }
+tbody tr:nth-child(even) { background: #f8f3ea; }
