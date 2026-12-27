@@ -34,6 +34,8 @@ const LANDED = { css: '.stage-roll ul', name: 'dice that landed' }
 const DICE = { css: '.stage-tray-open', name: 'your dice, folded away' }
 const BY_HAND = { css: '.fight-by-hand summary', name: 'By hand' }
 const CALL = 'Call a check'
+const START = 'Start combat'
+const LIST = { css: '.stage-combat summary', name: 'Pick from a list' }
 const PARTY = { css: '.party-name', name: 'character in the party' }
 const TURN = { css: '.turn-strip button', name: 'turn in the turn bar' }
 const FOES_TURN = { css: '.turn-strip li:nth-child(2) button', name: 'second turn in the turn bar' }
@@ -214,6 +216,15 @@ export function screens(ids) {
     add('game-beaten-phone-tokens', 'game', s.beaten, `/games/${s.beaten}`, ['gm'], { view: PHONE, click: [TOKENS] })
     add('game-start-fight', 'game', s.ready, `/games/${s.ready}`, ['gm'], { click: ['GM', 'Fight'] })
     add('game-start-fight-phone', 'game', s.ready, `/games/${s.ready}`, ['gm'], { view: PHONE, click: ['GM', 'Fight'] })
+    // Starting one from the stage (VTTER-352): the button in a scene with enemies, who is in it, tapped or from the list. 'game-beaten' is a fight started that way.
+    add('game-combat', 'game', s.autoRolled, `/games/${s.autoRolled}`, ['gm'])
+    add('game-combat-phone', 'game', s.autoRolled, `/games/${s.autoRolled}`, ['gm'], { view: PHONE })
+    add('game-combat-sideways', 'game', s.autoRolled, `/games/${s.autoRolled}`, ['gm'], { view: SIDEWAYS })
+    add('game-combat-choose', 'game', s.autoRolled, `/games/${s.autoRolled}`, ['gm'], { click: ['Choose who', LIST] })
+    add('game-combat-pick', 'game', s.ready, `/games/${s.ready}`, ['gm'], { click: [START, TOKENS, NEAR_TOKEN, FAR_TOKEN] })
+    add('game-combat-pick-phone', 'game', s.ready, `/games/${s.ready}`, ['gm'], { view: PHONE, click: [START] })
+    add('game-combat-pick-phone-list', 'game', s.ready, `/games/${s.ready}`, ['gm'], { view: PHONE, click: [START, LIST] })
+    add('game-combat-pick-sideways', 'game', s.ready, `/games/${s.ready}`, ['gm'], { view: SIDEWAYS, click: [START, LIST] })
     // A turn (VTTER-311): what is left of it along the bottom, and what opens for a token next to you, one farther off, and yourself.
     add('game-turn', 'game', s.aiming, `/games/${s.aiming}`, BOTH)
     add('game-turn-phone', 'game', s.aiming, `/games/${s.aiming}`, BOTH, { view: PHONE })

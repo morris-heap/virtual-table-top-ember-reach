@@ -284,7 +284,7 @@ function Board({ doc, paint, gm, pieces = [], doors, change, busy, portraits, tu
         <p className="notice stage-notice" role="status">
           Tap where to put {placing.label}. <button type="button" onClick={placing.onCancel}>Cancel</button>
         </p>
-      ) : aim ? (
+      ) : aim ? aim.says !== null && (
         <div className="notice stage-notice stage-aim">
           <span role="status">{aim.says}</span>
           {aim.go && <button type="button" className="btn" disabled={busy} onClick={aim.go}>Go</button>}

@@ -287,13 +287,18 @@ for (const [index, set] of gameSets().entries()) {
       const table = await begin(live, 'arrival')
       return { live, table, token: table.pieces?.find(p => p.shown === false && !p.concealed) }
     }
-    await make(out, 'ready', id => onMap(id, 'Before the fight'))
+    // The one not started is in a scene with no foes of its own, on a map that has some to pick (VTTER-352).
+    await make(out, 'ready', async id => {
+      const { live, table } = await onMap(id, 'Before the fight')
+      if (out.aimMap) await send('gm', 'POST', live, { rev: table.rev, stage: { sceneId: 'the-end', mapId: out.aimMap } })
+    })
     await make(out, 'beaten', async id => {
       const { live, table, token } = await onMap(id, 'One is out of the fight')
       if (!token || !table.fightSetup) return
-      let now = await send('gm', 'POST', live, { rev: table.rev, show: { pieces: [token.id], shown: true } })
+      // The start shows the players its tokens (VTTER-352). A version from before that leaves them hidden.
+      let now = table
       const who = now.fightSetup.tokens ? { foes: now.fightSetup.scene.slice(1), tokens: now.fightSetup.tokens.map(t => t.id) } : { foes: now.fightSetup.scene }
-      now = await send('gm', 'POST', live, { rev: now.rev, fight: { do: 'start', ...who, setup: {} } })
+      now = await send('gm', 'POST', live, { rev: now.rev, fight: { do: 'start', ...who, show: true, setup: {} } })
       const theirs = now.fight.correct.find(c => now.fight.tokens?.[c.entity] === token.id)
       if (theirs) await send('gm', 'POST', live, { rev: now.rev, fight: { do: 'correct', entity: theirs.entity, property: theirs.property, value: 0 } })
     })

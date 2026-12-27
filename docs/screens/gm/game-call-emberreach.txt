@@ -48,6 +48,8 @@
       - button "Roll" [disabled]
       - button "Clear"
       - button "Fold your dice away": ▾
+    - button "Start combat"
+    - button "Choose who"
     - button "Call a check" [expanded]
     - button "Others"
     - button "Players' view"

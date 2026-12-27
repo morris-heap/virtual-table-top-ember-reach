@@ -70,6 +70,8 @@
               - 'button "Show to players: Secret door 11"': Show to players
       - text: The first map
     - button "Open your dice": Dice
+    - button "Start combat"
+    - button "Choose who"
     - button "Call a check"
     - button "Players' view"
   - group "Panels":

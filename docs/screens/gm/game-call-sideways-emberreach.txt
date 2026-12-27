@@ -21,6 +21,8 @@
       - group: Tokens (3)
       - text: The first map
     - button "Open your dice": Dice
+    - button "Start combat"
+    - button "Choose who"
     - button "Call a check" [expanded]
     - button "Players' view"
     - dialog "Call a check":

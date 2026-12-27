@@ -204,6 +204,39 @@ describe('at the table', () => {
     const at = Object.fromEntries((await t.view(GM)).body.pieces.map((p: Sent) => [p.id, p.at]))
     expect([at['e:one'], at[`c:${ANA_CHARACTER}`]]).toEqual([30, 30])
   })
+
+  // --- VTTER-352 ---
+  it('shows the players the enemies a fight starts with when asked to, and never tells of one left out', async () => {
+    const t = await table([third, { ...foe('lurker', 40), gmOnly: true, name: 'The Lurker' }])
+    await t.send(up)
+    // Everything the GM looks at while picking changes nothing for them.
+    const before = await t.view(ANA)
+    for (const id of ['e:one', 'e:two', 'e:three', 'lurker', 'Lurker']) expect(before.text).not.toContain(id)
+    await t.send({ fight: { do: 'start', foes: [], tokens: ['e:one', 'e:three'], show: true, setup: {} } })
+    const theirs = await t.view(ANA)
+    expect(theirs.body.pieces.map((p: Sent) => p.id)).toEqual(expect.arrayContaining(['e:one', 'e:three']))
+    expect(Object.values(theirs.body.fight.tokens)).toEqual(expect.arrayContaining(['e:one', 'e:three']))
+    for (const id of ['e:two', 'lurker', 'Lurker']) expect(theirs.text).not.toContain(id)
+    // Undone, they are hidden again.
+    await t.send({ undo: { n: (await t.view(GM)).body.undo.n } })
+    expect((await t.view(ANA)).text).not.toContain('e:one')
+  })
+
+  it('refuses to show one that is GM only on the map, and then starts nothing', async () => {
+    const t = await table([{ ...foe('lurker', 40), gmOnly: true }])
+    await t.send(up)
+    expect((await t.refused({ fight: { ...pick('e:one', 'e:lurker').fight, show: true } })).status).toBe(400)
+    expect((await t.refused({ fight: { ...pick('e:one').fight, show: 'yes' } })).status).toBe(400)
+    expect((await t.view(GM)).body.fight).toBeNull()
+    expect((await t.view(ANA)).text).not.toContain('e:one')
+  })
+
+  it('shows nobody unless asked to', async () => {
+    const t = await table()
+    await t.send(up)
+    await t.send(pick('e:one'))
+    expect((await t.view(ANA)).text).not.toContain('e:one')
+  })
 })
 
 describe('in a made-up game whose fighters go out for another reason (VTTER-306)', () => {

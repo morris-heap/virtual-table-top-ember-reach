@@ -11,7 +11,16 @@ import { emptyStageOf } from './engine/emptyStage.ts'
 import { PHONE, SHORT } from './engine/tableScreen.ts'
 import type { LiveTable } from './useLiveTable.ts'
 
-vi.mock('./maps/StageMap.tsx', () => ({ default: () => <p>The staged map</p> }))
+// Only what the map is told: a button for each token it marks, for a tap on it.
+vi.mock('./maps/StageMap.tsx', () => ({
+  default: ({ turn }: { turn?: import('./maps/StageMap.tsx').TurnLights }) => (
+    <>
+      <p>The staged map</p>
+      {Object.entries(turn?.aim?.marks ?? {}).map(([id, mark]) => <button key={id} type="button" onClick={() => turn!.aim!.onToken(id)}>{`${id} ${mark}`}</button>)}
+      {turn?.aim && <button type="button" onClick={() => turn.aim!.onToken(null)}>bare ground</button>}
+    </>
+  ),
+}))
 vi.mock('./api/client.ts', () => ({
   gamesApi: { log: vi.fn(), characterPortrait: vi.fn(async () => null), characterSheet: vi.fn(), live: vi.fn(), portraits: vi.fn(async () => ({ pieces: {}, fighters: {}, people: {}, expiresIn: 300 })), stageImage: vi.fn(async () => ({ url: 'https://bucket.test/a', expiresIn: 300 })) }, friendsApi: { list: vi.fn(async () => ({ friends: [] })) }, mapsApi: {}, profileApi: {}, ApiError: class extends Error {},
 }))
@@ -628,5 +637,134 @@ describe('the GM calls a check from the stage (VTTER-347)', () => {
     await open(game('gm'), running([], { autoRoll: false }))
     fireEvent.click(tab('Dice'))
     expect(screen.queryByLabelText(/^Roll for me/)).toBeNull()
+  })
+})
+
+describe('the GM starts a fight from the stage (VTTER-352)', () => {
+  type Setup = NonNullable<LiveView['fightSetup']>
+  type Skip = 'out' | 'concealed' | 'ally'
+  const token = (id: string, entry: string, skip?: Skip) => ({ id, entry, name: id.slice(2), shown: false, ...(skip ? { skip } : {}) })
+  const setup: Setup = {
+    setup: [], foes: [{ id: 'rat', name: 'Rat' }, { id: 'eel', name: 'Eel' }], scene: [],
+    tokens: [token('e:Ann', 'rat'), token('e:Bob', 'rat'), token('e:Cy', 'eel'), token('e:Spy', 'eel', 'concealed'), token('e:Pal', 'rat', 'ally')],
+  }
+  // A made-up GameSet: nothing here is a shipped game's.
+  const ready = (patch: Partial<Setup> = {}, more: Partial<LiveView> = {}) =>
+    live({ gameSet: 'made-up', stage: { map: true, rev: 1, sceneId: 's1', mapId: 'm1' }, pieces: [], fightSetup: { ...setup, ...patch }, ...more })
+  const button = () => screen.queryByRole('button', { name: 'Start combat' })
+  const form = () => screen.queryByRole('form', { name: 'Start combat' })
+  const press = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }))
+  async function start(l: LiveView, change = vi.fn(async () => true)) {
+    const r = await open(game('gm', 'made-up'), l)
+    await r.show(l, { change })
+    return { ...r, change }
+  }
+
+  it('takes one press in a scene with enemies', async () => {
+    // Pal is one of the three rats, and fights for the characters.
+    const { change } = await start(ready({ scene: [{ id: 'rat', count: 3 }] }))
+    press('Start combat')
+    expect(change).toHaveBeenCalledExactlyOnceWith({ fight: { do: 'start', foes: [], tokens: ['e:Ann', 'e:Bob'], show: true, setup: {} } })
+    expect(form()).toBeNull()
+  })
+
+  it('has the GM tap who fights where the scene has nobody, and sends nothing before that', async () => {
+    const { change } = await start(ready())
+    expect(screen.queryByRole('button', { name: 'Choose who' })).toBeNull()
+    press('Start combat')
+    expect(screen.getByText('Tap the enemies who fight.')).toHaveFocus()
+    expect(screen.getByRole('button', { name: 'Start' })).toBeDisabled()
+    press('e:Ann in')
+    press('e:Bob in')
+    press('e:Cy in')
+    expect(screen.getByRole('button', { name: 'Start with 3' })).toBeEnabled()
+    press('e:Bob picked')
+    expect(form()).toHaveTextContent('Bob is out.')
+    // Neither of these can be picked, and the ground is nobody.
+    press('e:Spy far')
+    expect(form()).toHaveTextContent('Spy is GM only')
+    press('e:Pal far')
+    expect(form()).toHaveTextContent('Pal is on the characters\' side')
+    press('bare ground')
+    expect(change).not.toHaveBeenCalled()
+    press('Start with 2')
+    expect(change).toHaveBeenCalledExactlyOnceWith({ fight: { do: 'start', foes: [], tokens: ['e:Ann', 'e:Cy'], show: true, setup: {} } })
+  })
+
+  it('has the same pick in a list, without those who stay out', async () => {
+    await start(ready())
+    press('Start combat')
+    fireEvent.click(within(form()!).getByText('Pick from a list'))
+    const boxes = within(form()!).getAllByRole('checkbox')
+    expect(boxes.map(b => b.closest('label')!.textContent)).toEqual(['Ann', 'Bob', 'Cy'])
+    fireEvent.click(boxes[1]!)
+    expect(screen.getByRole('button', { name: 'e:Bob picked' })).toBeVisible()
+  })
+
+  it('leaves everything as it was on Cancel or Escape, and hands the focus back', async () => {
+    const { change } = await start(ready())
+    for (const leave of [() => press('Cancel'), () => fireEvent.keyDown(form()!, { key: 'Escape' })]) {
+      press('Start combat')
+      press('e:Ann in')
+      leave()
+      expect(form()).toBeNull()
+      expect(screen.queryByText(/^e:Ann/)).toBeNull()
+      expect(button()).toHaveFocus()
+    }
+    expect(change).not.toHaveBeenCalled()
+  })
+
+  it('opens with the scene\'s enemies picked for Choose who, and says when the map has too many', async () => {
+    const { change } = await start(ready({ scene: [{ id: 'rat', count: 3 }] }))
+    press('Choose who')
+    press('e:Ann picked')
+    press('Start with 1')
+    expect(change).toHaveBeenCalledWith({ fight: { do: 'start', foes: [], tokens: ['e:Bob'], show: true, setup: {} } })
+    cleanup()
+    const crowd = await start(ready({ scene: [{ id: 'rat', count: 1 }] }))
+    press('Start combat')
+    expect(crowd.change).not.toHaveBeenCalled()
+    expect(form()).toHaveTextContent('The map has 2 × Rat and this scene has 1.')
+  })
+
+  it('asks for a setup choice first', async () => {
+    const { change } = await start(ready({ scene: [{ id: 'eel', count: 1 }], setup: [{ game: 'mood', label: 'Mood', options: [{ id: 'calm', label: 'Calm' }, { id: 'wild', label: 'Wild' }] }] }))
+    press('Start combat')
+    fireEvent.change(screen.getByLabelText('Mood'), { target: { value: 'wild' } })
+    press('Start with 1')
+    expect(change).toHaveBeenCalledExactlyOnceWith({ fight: { do: 'start', foes: [], tokens: ['e:Cy'], show: true, setup: { mood: 'wild' } } })
+  })
+
+  it('has a list to count from with no map up', async () => {
+    const { change } = await start(ready({ tokens: undefined }, { stage: { map: false, rev: 1 }, pieces: undefined }))
+    press('Start combat')
+    fireEvent.change(screen.getByLabelText('How many: Eel'), { target: { value: '2' } })
+    press('Start with 2')
+    expect(change).toHaveBeenCalledWith({ fight: { do: 'start', foes: [{ id: 'eel', count: 2 }], setup: {} } })
+  })
+
+  it('brings nobody by itself once the scene has ended, and lets go of the pick when the stage changes', async () => {
+    const { show, change } = await start(ready({ scene: [{ id: 'eel', count: 1 }] }, { sceneEnded: true }))
+    press('Start combat')
+    expect(change).not.toHaveBeenCalled()
+    press('e:Ann in')
+    await show(ready({}, { stage: { map: true, rev: 2, sceneId: 's2', mapId: 'm1' } }))
+    expect(form()).toBeNull()
+  })
+
+  it('isn\'t there for a player, in a fight, between sessions, in a game with no fights, or in the players\' view', async () => {
+    const { show } = await start(ready())
+    expect(button()).toBeVisible()
+    await show(ready({}, { fight, fightSetup: undefined }))
+    expect(button()).toBeNull()
+    await show(ready({}, { play: { status: 'paused', session: 1, played: [] } as never }))
+    expect(button()).toBeNull()
+    await show(ready({}, { fight: undefined, fightSetup: undefined }))
+    expect(button()).toBeNull()
+    await show(ready({ foes: [], tokens: [] }))
+    expect(button()).toBeNull()
+    cleanup()
+    await open(game('player', 'made-up'), live({ gameSet: 'made-up' }))
+    expect(button()).toBeNull()
   })
 })

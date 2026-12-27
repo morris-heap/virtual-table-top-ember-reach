@@ -92,8 +92,8 @@ export function useAim(view: FightView | null, table: Live, send: (fight: FightB
 
 /** What the map shows of an aim, and what a tap there does. */
 export interface MapAim {
-  /** What to do next, or why the last tap wasn't taken. */
-  says: string
+  /** What to do next, or why the last tap wasn't taken. Null where something else on the stage says it, with its own buttons. */
+  says: string | null
   marks: Record<string, Mark>
   /** By token, why it is out of range. */
   why: Record<string, string>

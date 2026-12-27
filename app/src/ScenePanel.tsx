@@ -8,7 +8,6 @@ import { emptyScene, LIMITS, rulesOf, sceneLabel } from './engine/adventure.ts'
 import { sceneRun } from './engine/sceneRun.ts'
 import SceneBody from './SceneBody.tsx'
 import { SlideControls } from './StageImage.tsx'
-import { besidesMap, firstChoices, startOf, tickedAtFirst } from './engine/fightStart.ts'
 import type { LiveTable as Live } from './useLiveTable.ts'
 
 type Words = { title: string; readAloud: string; gmNotes: string }
@@ -71,7 +70,7 @@ export default function ScenePanel({ game, table, mapName, endFirst, onEndFirst,
           )}
           {form === 'edit' && run.improvised && <SceneForm key={run.improvised.id} start={run.improvised} verb="Save" busy={busy} onSave={save} onCancel={() => setForm(null)} />}
 
-          {status === 'running' && !ended && <SceneFoes live={live} busy={busy} change={change} />}
+          {status === 'running' && !ended && <SceneFoes live={live} />}
 
           {here && !ended && (asking
             ? (
@@ -121,20 +120,11 @@ export default function ScenePanel({ game, table, mapName, endFirst, onEndFirst,
   )
 }
 
-/** The scene's own foes, into a fight in one step. The Fight panel below starts any other. */
-function SceneFoes({ live, busy, change }: { live: LiveView; busy: boolean; change: Live['change'] }) {
+/** The scene's own foes, whom Start combat on the stage puts into a fight (VTTER-352). */
+function SceneFoes({ live }: { live: LiveView }) {
   const setup = live.fightSetup
   if (!setup?.scene.length) return null
-  const line = setup.scene.map(f => `${f.count > 1 ? `${f.count} ` : ''}${setup.foes.find(x => x.id === f.id)?.name ?? f.id}`).join(', ')
-  // Those standing on the map are its tokens; only the rest are counted (VTTER-306).
-  const fight = startOf(setup, besidesMap(setup), t => tickedAtFirst(t) && setup.scene.some(f => f.id === t.entry), firstChoices(setup))
-  const start = () => void change({ fight })
-  return (
-    <p>
-      Foes: {line}{' '}
-      <button type="button" className="account-btn" disabled={busy || !(fight.foes.length || fight.tokens?.length)} onClick={start}>Start the fight</button>
-    </p>
-  )
+  return <p>Foes: {setup.scene.map(f => `${f.count > 1 ? `${f.count} ` : ''}${setup.foes.find(x => x.id === f.id)?.name ?? f.id}`).join(', ')}</p>
 }
 
 /** After a scene: what is over with it, and the rests the GM may offer before the next. */

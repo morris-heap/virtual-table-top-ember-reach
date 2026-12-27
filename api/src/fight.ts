@@ -42,8 +42,11 @@ export function fightRulesOf(gameSet: string): FightRules | undefined {
 
 /** What a fight change asks: start one, end it, or one of the engine's requests. */
 export type FightBody =
-  /** `tokens` are the foes standing on the stage map, each by its token (VTTER-306), and `foes` those besides. */
-  | { do: 'start'; foes: { id: string; count: number }[]; tokens?: string[]; setup: Record<string, string> }
+  /**
+   * `tokens` are the foes standing on the stage map, each by its token (VTTER-306), and `foes` those besides. `show` also shows
+   * the players those tokens (VTTER-352).
+   */
+  | { do: 'start'; foes: { id: string; count: number }[]; tokens?: string[]; show?: true; setup: Record<string, string> }
   | { do: 'end' }
   /** Foes on the stage map that aren't in the fight join it, each by its token (VTTER-305). */
   | { do: 'enter'; tokens: string[] }
@@ -94,6 +97,7 @@ export function parseFightBody(raw: unknown): FightBody {
         do: 'start',
         foes,
         ...(tokens ? { tokens } : {}),
+        ...(b.show !== undefined && flag(b.show, 'show') ? { show: true as const } : {}),
         setup: Object.fromEntries(Object.entries(setup).slice(0, 10).map(([k, v]) => [prop(k, 'setup'), prop(v, `setup.${k}`)])),
       }
     }
@@ -311,6 +315,7 @@ export function runFightChange(body: FightBody, ctx: {
     const enemies = ctx.cast?.enemies ?? []
     // The foes picked on the map come first among those of their kind, in the map's order, as its tokens are numbered.
     const picked = pickedFoes(body.tokens ?? [], ctx.on ?? null)
+    const places = body.show && picked.length ? shownPlaces(ctx.state, ctx.on!, picked.map(p => p.token)) : undefined
     const asked = body.foes.map(f => ({ ...f }))
     for (const p of picked) {
       const same = asked.find(f => f.id === p.entry)
@@ -323,7 +328,7 @@ export function runFightChange(body: FightBody, ctx: {
       return { id: f.id, name: block.name, count: f.count, block: block as unknown as Record<string, unknown> }
     })
     const { rest: _over, ...story } = afterFight(ctx.state).story ?? {}
-    const state: LiveState = { ...ctx.state, story }
+    const state: LiveState = { ...ctx.state, story, ...(places ? { places } : {}) }
     const fight = buildFight(rules, {
       characters: ctx.seats.map(s => ({
         id: s.characterId, name: s.sheet.name, owner: s.memberId, sheet: s.sheet as unknown as Record<string, unknown>,
@@ -429,6 +434,14 @@ function pickedFoes(tokens: string[], on: FightStage | null): { token: string; e
   const foes = foesOnMap(on.pieces)
   if (tokens.some(t => !foes.some(f => f.id === t))) throw new FightError(400, "One of those tokens isn't a foe on this map")
   return foes.filter(f => tokens.includes(f.id)).map(f => ({ token: f.id, entry: f.entry }))
+}
+
+/** The places with these tokens shown to the players (VTTER-352). One that is GM-only on the map can't be. */
+function shownPlaces(state: LiveState, on: FightStage, tokens: string[]): NonNullable<LiveState['places']> {
+  const secret = on.pieces.find(p => p.concealed && tokens.includes(p.id))
+  if (secret) throw new FightError(400, `${secret.name} is GM-only or Hidden on the map, so it can't be shown`)
+  const here = state.places?.[on.mapId] ?? {}
+  return { ...state.places, [on.mapId]: { ...here, ...Object.fromEntries(tokens.map(t => [t, { ...here[t], shown: true }])) } }
 }
 
 /** The tokens that are one of the adventure's foes, each with its id there. */

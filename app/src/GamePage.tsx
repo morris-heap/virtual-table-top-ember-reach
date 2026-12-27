@@ -15,6 +15,8 @@ import { PlayBar } from './AdventurePlay.tsx'
 import { rollerOf } from './engine/roller.ts'
 import { checkLooks } from './engine/tableCheck.ts'
 import CallCheck from './CallCheck.tsx'
+import StartCombat from './StartCombat.tsx'
+import { useStartCombat } from './useStartCombat.ts'
 import { CheckPrompts, type ReadyRoll } from './CheckRoll.tsx'
 import { settingValues } from '../../api/src/game-settings.ts'
 import { invitable, personName } from './engine/friends.ts'
@@ -245,6 +247,10 @@ export function PlayView({ game, table, maps, onChange }: {
   }
   const canCall = isGm && !!calls?.called && !hand && !asPlayer
   const callShown = callOpen && canCall
+  // One button starts a fight (VTTER-352), or has the GM pick who is in it on the map first.
+  const startButton = useRef<HTMLButtonElement>(null)
+  const combat = useStartCombat(isGm && !hand && !asPlayer ? running : null, table, startButton)
+  const picking = combat.picking !== null
   // Who has rolled shows on the portraits while anyone still has to, and while the GM looks.
   const newest = canCall ? calls.called!.at(-1) : undefined
   const people = peopleAt(game, seenFight ? actingNow(seenFight) : [], newest && (callShown || newest.seats.some(s => !s.result)) ? newest : undefined)
@@ -295,7 +301,7 @@ export function PlayView({ game, table, maps, onChange }: {
   const spot = about && 'fighter' in about ? { tokens: [taking!.entity, about.fighter].flatMap(id => tokens[id] ?? []), lid: small ? cover : null, ...(small ? {} : { onAt: setAnchor }) } : undefined
   const facing = asPlayer || taking ? undefined : mapAgainst(fight ?? null, aiming, pickedToken)
   const turn: TurnLights = {
-    ...lights, ...(aim ? { aim } : {}), ...(facing ? { against: facing } : {}),
+    ...lights, ...(combat.aim ?? aim ? { aim: combat.aim ?? aim } : {}), ...(facing ? { against: facing } : {}),
     ...(taking ? { taking: { token: tokens[taking.entity], open: about !== null, release, ...(spot ? { spot } : {}) } } : {}),
   }
   // Enemies the GM is about to put on the map (VTTER-305): the next tap says where. A map taken down ends it.
@@ -330,15 +336,22 @@ export function PlayView({ game, table, maps, onChange }: {
         />
       )}<Prompts prompts={seenPrompts} gm={isGm && !asPlayer} solo={game.solo} /></> : undefined}
       stage={<Stage key={asPlayer ? 'players' : 'own'} {...seen} maps={maps} diceMotion={diceMotion} hand={hand} tray={tray} asPlayer={asPlayer} turn={turn} placing={placing}>
-        {((isGm && !game.solo && !hand) || canCall || (!small && rows.length > 0)) && (
+        {picking && <StartCombat gameSet={running!.gameSet} combat={combat} busy={table.busy} />}
+        {!picking && ((isGm && !game.solo && !hand) || canCall || combat.offered || (!small && rows.length > 0)) && (
           <div className="stage-view">
             {asPlayer && <span role="status">You see what players see.</span>}
+            {combat.offered && (
+              <div className="stage-start">
+                <button ref={startButton} type="button" className="account-btn primary" disabled={table.busy} onClick={() => { setCallOpen(false); setToPlace(null); combat.press() }}>Start combat</button>
+                {combat.hasScene && <button type="button" className="account-btn stage-who" aria-label="Choose who" title="Choose who" disabled={table.busy} onClick={() => { setCallOpen(false); setToPlace(null); combat.choose() }}><span aria-hidden="true">▾</span></button>}
+              </div>
+            )}
             {canCall && <button ref={callButton} type="button" className="account-btn primary" aria-expanded={callShown} onClick={() => setCallOpen(!callShown)}>Call a check</button>}
             {!small && rows.length > 0 && <OthersToggle on={othersOn} onChange={setOthersOn} />}
             {isGm && !game.solo && !hand && <button type="button" className="account-btn" onClick={() => setChecking(!asPlayer)}>{asPlayer ? 'Back to your view' : 'Players\' view'}</button>}
           </div>
         )}
-        {callShown && <CallCheck game={game} view={running!} busy={table.busy} change={table.change} onRoll={roll => void table.change(roll.change)} onClose={() => { setCallOpen(false); callButton.current?.focus() }} />}
+        {callShown && !picking && <CallCheck game={game} view={running!} busy={table.busy} change={table.change} onRoll={roll => void table.change(roll.change)} onClose={() => { setCallOpen(false); callButton.current?.focus() }} />}
         {running && !asPlayer && !hand && <CheckPrompts view={running} own={own} busy={table.busy} change={table.change} onRoll={rollCheck} />}
         {running && !asPlayer && !hand && !prompt && !calls?.helps.length && <RestPrompt view={running} own={own} busy={table.busy} change={table.change} />}
       </Stage>}
@@ -346,7 +359,7 @@ export function PlayView({ game, table, maps, onChange }: {
       people={peopleOn && people.length > 0
         ? goTo => <People people={people} faces={faces} seats={(table.live?.characters ?? []).map(c => c.characterId)} onOpen={id => { setWho(id); goTo('sheet') }} />
         : undefined}
-      clearStage={hand?.key ?? (placing ? `placing ${toPlace!.n}` : prompt ? `asked ${prompt.n}` : calls?.helps[0] ? `help ${calls.helps[0].n}` : restFor !== undefined ? `rest ${restFor}` : about ? `turn ${JSON.stringify(about)}` : aim?.whole ? `aim ${aiming.action!.action}` : callShown ? 'a call' : undefined)}
+      clearStage={hand?.key ?? (placing ? `placing ${toPlace!.n}` : prompt ? `asked ${prompt.n}` : calls?.helps[0] ? `help ${calls.helps[0].n}` : restFor !== undefined ? `rest ${restFor}` : about ? `turn ${JSON.stringify(about)}` : aim?.whole ? `aim ${aiming.action!.action}` : callShown ? 'a call' : picking ? 'who fights' : undefined)}
       unread={unread}
       panels={{
         sheet: open => <><PlaySheet game={game} table={table} open={open} who={who} onWho={setWho} faces={faces} running={!!running} byHand={byHand && diceMotion} onRoll={rollCheck} />{running && <SheetRests view={running} own={own} busy={table.busy} change={table.change} />}<MyCharacter game={game} onChange={onChange} /></>,
@@ -372,7 +385,7 @@ export function PlayView({ game, table, maps, onChange }: {
           <GmPanel
             game={game} table={table} held={held} portraits={portraits} mapName={mapName}
             endFirst={endFirst} onEndFirst={setEndFirst} onMove={onMove} onRoll={roll => void table.change(roll.change)}
-            onPlace={what => { setChecking(false); setToPlace(p => ({ what, n: (p?.n ?? 0) + 1 })) }}
+            onPlace={what => { setChecking(false); combat.cancel(); setToPlace(p => ({ what, n: (p?.n ?? 0) + 1 })) }}
           />
         ) : undefined,
       }}

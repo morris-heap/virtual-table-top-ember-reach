@@ -1,0 +1,40 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+  - heading "Before the fight (Emberreach)" [level=1]
+  - button "Rules"
+  - link "Game settings":
+    - /url: /games/00000000-0000-4000-8000-000000000017/settings
+  - button
+  - region "Stage":
+    - combobox "On the stage":
+      - option "Nothing"
+      - option "The scene's images"
+      - 'option "Map: The first map"'
+      - 'option "Map: Foes on every side" [selected]'
+    - figure "Foes on every side":
+      - img "Hex map, 30 by 30"
+      - button "Grid"
+      - group "Zoom":
+        - button "Zoom in": +
+        - button "Zoom out": −
+        - button "Fit"
+      - group: Tokens (4)
+      - text: Foes on every side
+    - button "Open your dice": Dice
+    - form "Start combat":
+      - status: Tap the enemies who fight.
+      - button "Start" [disabled]
+      - button "Cancel"
+      - group: Pick from a list
+  - group "Panels":
+    - button "Sheet"
+    - button "Dice"
+    - button "Chat"
+    - button "Table"
+    - button "GM"
+  - 'button "Dread: 1 red"'
+  - list "Who is at the table":
+    - listitem "Morgan Vale · Game Master": Morgan Vale, Game Master
+    - listitem "Bram Ashguard · Robin Hart":
+      - 'button "Bram Ashguard, played by Robin Hart: open the sheet"'
