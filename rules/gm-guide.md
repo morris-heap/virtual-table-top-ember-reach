@@ -1,4 +1,4 @@
-# Emberreach — GM Guide (v0.15)
+# Emberreach — GM Guide (v0.16)
 
 ## 1. The GM's job
 
@@ -38,6 +38,9 @@ targeted hero rolls in Storyteller style. It explodes only when you gamble a whi
 
 **How far an attack reaches.** A foe's attack reaches Reach unless its block says otherwise: *(Near)* or *(Far)* after the
 damage, or a ranged weapon such as a bow. On a hex map, measure it in hexes (core rules §6.3).
+
+**A foe's Fast action.** On each turn a foe also has 1 Fast action, for something quick: open a door, drink a potion, or an ability
+that says it costs one. It never attacks with it, so encounter budgets (§4) stay as they are (core rules §6.2).
 
 **A foe that becomes an ally** (core rules §6.10) keeps its block. The player it is attached to rolls for it, with
 each DC as a bonus of DC − 10, and it acts on one of that hero's cards each round. Its Dread abilities don't work while it's an ally.

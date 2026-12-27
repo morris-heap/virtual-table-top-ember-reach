@@ -1,0 +1,60 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+  - heading "A foe's turn (Emberreach)" [level=1]
+  - button "Rules"
+  - link "Game settings":
+    - /url: /games/00000000-0000-4000-8000-000000000035/settings
+  - button
+  - group "Turn":
+    - text: Round 1
+    - status: Bloatmice 1's turn
+    - list "Turns left this round":
+      - listitem:
+        - 'button "Bloatmice 1, Bloatmice 2, Bloatmice 3: now, 8 of Clubs"'
+  - region "Stage":
+    - combobox "On the stage":
+      - option "Nothing"
+      - 'option "Map: The first map"'
+      - 'option "Map: Foes on every side" [selected]'
+    - figure "Foes on every side":
+      - img "Hex map, 30 by 30"
+      - button "Grid"
+      - group "Zoom":
+        - button "Zoom in": +
+        - button "Zoom out": −
+        - button "Fit"
+      - text: Foes on every side
+    - button "Open your dice": Dice
+    - button "Call a check"
+    - button "Players' view"
+  - group "Panels":
+    - button "Sheet"
+    - button "Dice"
+    - button "Chat"
+    - button "Table"
+    - button "People"
+    - button "GM"
+  - group "Bloatmice 1's turn":
+    - paragraph: Bloatmice 1's turn · tap a token or a hex
+    - group "Left this turn":
+      - 'button "Action: left"': Action
+      - 'button "Fast action: left"': Fast action
+      - 'button "Move: left"': Move
+  - dialog "Bloatmice 1's Action":
+    - heading "Bloatmice 1's Action" [level=2]
+    - button "Close": ×
+    - group "Attacks":
+      - heading "Attacks" [level=3]
+      - button "Foe attack An ordinary attack. The one it is aimed at dodges."
+    - group "Other actions":
+      - heading "Other actions" [level=3]
+      - button "Search Nobody is Hidden" [disabled]
+      - button "Put out It isn't Aflame" [disabled]
+    - group: Any time (2)
+    - button "Your cards"
+    - button "Skip the Action · ends the turn"
+  - list "Who is at the table":
+    - listitem "Morgan Vale · Game Master": Morgan Vale, Game Master
+    - listitem "Bram Ashguard · Robin Hart":
+      - 'button "Bram Ashguard, played by Robin Hart: open the sheet"'

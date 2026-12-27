@@ -7,7 +7,7 @@
   - link "Library":
     - /url: /library
   - heading "The quickstart" [level=1]
-  - paragraph: Quickstart v0.42. The game is still being played and tuned, so numbers can change.
+  - paragraph: Quickstart v0.44. The game is still being played and tuned, so numbers can change.
   - search:
     - text: Search this book
     - searchbox "Search this book"

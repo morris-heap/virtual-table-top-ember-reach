@@ -38,10 +38,9 @@
   - group "Your turn":
     - paragraph: Your turn · tap a foe, yourself or a hex
     - group "Left this turn":
-      - 'button "Action: left. Skip it"': Action
-      - 'button "Fast action: left. Skip it"': Fast action
-      - 'button "Move: left. Skip it"': Move
-    - button "Options"
+      - 'button "Action: left"': Action
+      - 'button "Fast action: left"': Fast action
+      - 'button "Move: left"': Move
   - button "Put away" [expanded]
   - group "Your sleeve": Empty
   - group "Your chips":

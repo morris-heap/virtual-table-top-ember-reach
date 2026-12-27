@@ -293,13 +293,15 @@ export function PlayView({ game, table, maps, onChange }: {
     letGo()
   }
   if (closed !== null && closed !== pickedToken) setClosed(null)
+  // What was opened to spend is spent, so its list is done with.
+  if (sheetFor && 'spend' in sheetFor && !taking?.spends.some(s => s.id === sheetFor.spend && s.left > 0)) setSheetFor(null)
   const tokens = fight?.tokens ?? {}
   const pickedFighter = pickedToken !== null && pickedToken !== closed ? Object.keys(tokens).find(id => tokens[id] === pickedToken) : undefined
   const about: TurnSheetFor | null = !taking || fight!.waiting || aiming.action ? null : sheetFor ?? (pickedFighter === undefined ? null : { fighter: pickedFighter })
   // The GM keeps hold of the token, to mark it or move it.
   const closeSheet = () => { if (isGm && pickedToken !== null && !sheetFor) setClosed(pickedToken); else letGo() }
   const openSheet = (next: TurnSheetFor) => { letGo(); setSheetFor(next) }
-  const spot = about && 'fighter' in about ? { tokens: [taking!.entity, about.fighter].flatMap(id => tokens[id] ?? []), lid: small ? cover : null, ...(small ? {} : { onAt: setAnchor }) } : undefined
+  const spot = about ? { tokens: [taking!.entity, ...('fighter' in about ? [about.fighter] : [])].flatMap(id => tokens[id] ?? []), lid: small ? cover : null, ...(small || !('fighter' in about) ? {} : { onAt: setAnchor }) } : undefined
   const facing = asPlayer || taking ? undefined : mapAgainst(fight ?? null, aiming, pickedToken)
   const turn: TurnLights = {
     ...lights, ...(combat.aim ?? aim ? { aim: combat.aim ?? aim } : {}), ...(facing ? { against: facing } : {}),

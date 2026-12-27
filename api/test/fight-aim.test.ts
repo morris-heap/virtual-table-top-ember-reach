@@ -162,6 +162,59 @@ describe('a player moving their token in a fight (VTTER-307)', () => {
   })
 })
 
+describe('the GM moving a token in a fight (VTTER-354)', () => {
+  type Turned = { body: { fight: { turn: { entity: string; spends: { id: string; left: number }[] } | null } }; text: string }
+  const moves = (r: Turned) => r.body.fight.turn?.spends.find(s => s.id === 'moves')?.left
+
+  it('uses a foe\'s Move on its turn, is never refused for it, and tells no player', async () => {
+    const t = await table()
+    await t.send(GM, { show: { pieces: ['e:one'], shown: true } })
+    await t.turnOf('grubbin-1')
+    expect((await t.view(GM)).body.fight.turn.spends.map((s: { id: string; left: number }) => [s.id, s.left])).toEqual([['actions', 1], ['fast', 1], ['moves', 1]])
+    // Moving the other one spends nothing.
+    await t.send(GM, { move: { piece: 'e:two', to: FAR + 1 } })
+    expect(moves(await t.view(GM))).toBe(1)
+    const log = (await t.view(ANA)).body.fight.log
+    expect(moves(await t.send(GM, { move: { piece: 'e:one', to: NEXT + 1 } }))).toBe(0)
+    await t.send(GM, { move: { piece: 'e:one', to: NEXT } })
+    for (const who of [ANA, BEN]) {
+      const seen = await t.view(who)
+      expect(seen.body.fight.turn).toBeNull()
+      expect(seen.body.fight.can).not.toHaveProperty('blocked')
+      expect(seen.body.fight.log).toEqual(log)
+    }
+  })
+
+  it('leaves the Move as it was when the hex is taken, and gives it back when undone', async () => {
+    const t = await table()
+    await t.turnOf('grubbin-1')
+    expect((await t.post(GM, { move: { piece: 'e:one', to: HERE } })).status).toBe(400)
+    expect(moves(await t.view(GM))).toBe(1)
+    await t.send(GM, { move: { piece: 'e:one', to: NEXT + 1 } })
+    const { undo } = (await t.view(GM)).body
+    await t.send(GM, { undo: { n: undo.n } })
+    expect(moves(await t.view(GM))).toBe(1)
+  })
+})
+
+describe('what a turn can\'t do now (VTTER-354)', () => {
+  it('is told to whoever takes it alone, and reads the same whether a foe is hidden or hurt', async () => {
+    const told = async (change?: (t: Awaited<ReturnType<typeof table>>) => Promise<unknown>) => {
+      const t = await table()
+      await change?.(t)
+      await t.turnOf(ANA_CHARACTER)
+      expect((await t.view(BEN)).body.fight.can).not.toHaveProperty('blocked')
+      const { fight } = (await t.view(ANA)).body
+      return fight.can.blocked as { action: string; why: string }[]
+    }
+    const hidden = await told()
+    expect(hidden.map(b => b.why)).toContain('You aren\'t Prone')
+    expect(await told(t => t.send(GM, { show: { pieces: ['e:one', 'e:two'], shown: true } }))).toEqual(hidden)
+    expect(await told(t => t.send(GM, { fight: { do: 'condition', entity: 'grubbin-1', condition: 'prone', on: true } }))).toEqual(hidden)
+    expect(JSON.stringify(hidden)).not.toMatch(/grubbin|e:one|defense|grit \d/i)
+  })
+})
+
 describe('skipping what is left of a turn (VTTER-310)', () => {
   it('is for its player and the GM, and the last of it ends the turn for everyone', async () => {
     const t = await table()

@@ -1,4 +1,4 @@
-# Emberreach — Core Rules (v0.43)
+# Emberreach — Core Rules (v0.44)
 
 > First pass. All numbers are placeholders until playtesting.
 
@@ -540,6 +540,9 @@ You also get **1 Reaction per round**, not per card: on anyone's turn, used for 
 Techniques marked *Reaction* (§10.3), readied actions, and Bulwark.
 
 Free: talk, drop an item, glance around, pass a card, open or shut an unlocked door beside you (§6.3).
+
+**A foe's turn** is an Action, a Move and **1 Fast action** too. A foe uses its Fast action for something quick, never an attack:
+open a door, drink a potion, or use an ability that says it costs one. A bonus attack (§6.1) isn't a turn, so it brings none.
 
 ### 6.3 Zones, not squares
 

@@ -66,7 +66,7 @@ const tapToken = (token: string | null) => act(async () => map!.onPicked(token))
 describe('the strip', () => {
   it('says whose turn it is and what is left, with no End turn button, and puts the hand away', async () => {
     const { show } = await open()
-    expect(within(strip()).getAllByRole('button').map(b => b.getAttribute('aria-label') ?? b.textContent)).toEqual(['Power: left. Skip it', 'Thrust: left. Skip it', 'Options', 'Your hand'])
+    expect(within(strip()).getAllByRole('button').map(b => b.getAttribute('aria-label') ?? b.textContent)).toEqual(['Power: left', 'Thrust: left', 'Your hand'])
     expect(screen.queryByRole('group', { name: 'Your hand' })).toBeNull()
     expect(screen.queryByRole('button', { name: /end the turn/i })).toBeNull()
     const v = fight()
@@ -74,17 +74,25 @@ describe('the strip', () => {
     expect(within(strip()).getByRole('button', { name: 'Power: spent' })).toBeDisabled()
   })
 
-  it('skips what is left once asked, and says when that ends the turn', async () => {
+  it('says what is left but no use now, and still opens it', async () => {
+    const v = fight()
+    await open({ ...v, turn: { ...v.turn!, spends: [v.turn!.spends[0]!, { ...v.turn!.spends[1]!, usable: false }] } })
+    press('Thrust: can\'t be used now')
+    expect(within(sheet()!).getByRole('button', { name: /^Skip your Thrust/ })).toBeEnabled()
+  })
+
+  it('skips what is left from the bottom of its list, and says when that ends the turn', async () => {
     const { change, show } = await open()
-    press('Thrust: left. Skip it')
-    expect(sheet()).toHaveTextContent('Skip your Thrust?')
-    expect(sheet()).not.toHaveTextContent('Ends the turn')
+    press('Thrust: left')
+    expect(sheet()).toHaveAccessibleName('Your Thrust')
+    expect(within(sheet()!).getAllByRole('button').at(-1)).toHaveTextContent(/^Skip your Thrust$/)
     press('Close')
     expect(change).not.toHaveBeenCalled()
     const v = fight()
     await show({ ...v, turn: { ...v.turn!, spends: [{ ...v.turn!.spends[0]!, left: 0 }, v.turn!.spends[1]!] } })
-    press('Thrust: left. Skip it')
-    press(/^Skip it/, sheet()!)
+    press('Thrust: left')
+    expect(sheet()).toHaveTextContent('ends the turn')
+    press(/^Skip your Thrust/, sheet()!)
     expect(change).toHaveBeenCalledWith({ fight: { do: 'skip', property: 'thrust' } })
     expect(sheet()).toBeNull()
   })
@@ -132,6 +140,65 @@ describe('the strip', () => {
   })
 })
 
+describe('tapping something left (VTTER-354)', () => {
+  const listed = () => within(sheet()!).getAllByRole('button').map(b => b.getAttribute('aria-label') ?? b.textContent)
+
+  it('lists everything it can go on, needing a target or not, and aims what is picked: two taps and a target', async () => {
+    const { change } = await open()
+    press('Power: left')
+    expect(listed()).toEqual(['Close', 'Jab: ClawRoll 2d6, deal d4', 'Scan', 'A dare', expect.stringMatching(/^Claw/), 'Boom', 'NetNobody in reach', 'Cheer', 'Dare', expect.stringMatching(/^Your .*cards/), 'Skip your Power'])
+    press(/^Jab/, sheet()!)
+    expect(sheet()).toBeNull()
+    expect(change).not.toHaveBeenCalled()
+    await act(async () => map!.aim!.onToken('e:w'))
+    expect(change).toHaveBeenCalledWith({ fight: { do: 'act', entity: 'c1', action: 'Jab', target: 'w' } })
+  })
+
+  it('greys what can\'t be done now with why, and says what the table applies itself', async () => {
+    await open(fight({}, {
+      actions: [doing('Scan', { spends: ['power'], byTable: true, about: 'Look around.' })],
+      blocked: [{ entity: 'c1', action: 'Warp', label: 'Warp', spends: ['power'], cost: 'Power, 1 Fuel', why: 'The core is cold' }],
+    }))
+    press('Power: left')
+    expect(within(sheet()!).getByRole('button', { name: /^Warp/ })).toBeDisabled()
+    expect(within(sheet()!).getByRole('button', { name: /^Warp/ })).toHaveTextContent('The core is cold1 Fuel')
+    expect(within(sheet()!).getByRole('button', { name: /^Scan/ })).toHaveTextContent('Look around.Your table applies it')
+  })
+
+  it('sends the Move to the map, and lists it when none is up', async () => {
+    await open()
+    press('Thrust: left')
+    expect(sheet()).toHaveTextContent(/Tap a hex on the map/)
+    expect(listed()).toEqual(['Close', 'Skip your Thrust'])
+    cleanup()
+    const { change } = await open(fight({ tokens: undefined, grid: undefined }))
+    press('Thrust: left')
+    press('Drift', sheet()!)
+    expect(change).toHaveBeenCalledWith({ fight: { do: 'act', entity: 'c1', action: 'Drift' } })
+    // With no map either, whoever is aimed at is picked from a list.
+    press('Power: left')
+    press(/^Jab/, sheet()!)
+    press('Wolf', strip())
+    expect(change).toHaveBeenLastCalledWith({ fight: { do: 'act', entity: 'c1', action: 'Jab', target: 'w' } })
+  })
+
+  it('closes once that is spent, and stays closed when more of it comes', async () => {
+    const { show } = await open()
+    press('Thrust: left')
+    const v = fight()
+    await show({ ...v, turn: { ...v.turn!, spends: [v.turn!.spends[0]!, { ...v.turn!.spends[1]!, left: 0 }] } })
+    expect(sheet()).toBeNull()
+    await show(v)
+    expect(sheet()).toBeNull()
+  })
+
+  it('names whose it is for the GM', async () => {
+    await open(fight(), 'gm')
+    press('Power: left')
+    expect(sheet()).toHaveAccessibleName('Ash\'s Power')
+  })
+})
+
 describe('tapping someone', () => {
   it('opens what you can do to them, the attack in hand first, and sends it at them', async () => {
     const { change } = await open()
@@ -173,23 +240,17 @@ describe('tapping someone', () => {
     press('Fox', sheet()!)
     expect(sheet()).toHaveTextContent('Fox')
     press('Close')
-    press('Options')
+    await tapToken('c:c1')
     press('Scan', sheet()!)
     expect(change).toHaveBeenCalledWith({ fight: { do: 'act', entity: 'c1', action: 'Scan' } })
   })
 
-  it('lists the move and everyone when no map is up', async () => {
-    await open(fight({ tokens: undefined, grid: undefined }))
-    press('Options')
-    for (const name of ['Drift', 'Wolf', 'Fox']) expect(within(sheet()!).getByRole('button', { name })).toBeInTheDocument()
-  })
-
   it('closes on Escape, and once the turn passes', async () => {
     const { show } = await open()
-    press('Options')
+    press('Power: left')
     fireEvent.keyDown(sheet()!, { key: 'Escape' })
     expect(sheet()).toBeNull()
-    press('Options')
+    press('Power: left')
     await show(fight({ turn: null, active: 'w' }, { actions: [] }))
     expect(sheet()).toBeNull()
   })

@@ -1393,9 +1393,11 @@ async function liveRoute(req: Request, game: GameRecord, sub: 'ticket' | PlaySte
         if (outAt !== null) places = { ...places, [mover.id]: { ...places[mover.id], at: outAt } }
       }
       next.places = { ...current.places, [on.mapId]: places }
-      // A player's move in a fight is their character's Move, saved with it (VTTER-307). The GM's costs nobody anything.
-      const moved = change.kind === 'move' && !gm && on.pieces.some(p => p.id === change.piece && p.at !== change.to)
-        ? moveInFight(current, on.mapId, change.piece, { gameSet: gameSetOfGame(game), settings: settingValues(game, gameSetOfGame(game)), owner, rng: live.rng ?? cryptoRng }) : null
+      // A move in a fight is the fighter's Move, saved with it (VTTER-307). The GM's is never refused for it, and putting a token on
+      // the map or moving one between sessions spends nothing (VTTER-354).
+      const spends = !gm || playOf(current).status === 'running'
+      const moved = change.kind === 'move' && spends && on.pieces.some(p => p.id === change.piece && p.at !== change.to && (!gm || p.at !== null))
+        ? moveInFight(current, on.mapId, change.piece, { gameSet: gameSetOfGame(game), settings: settingValues(game, gameSetOfGame(game)), owner, gm, rng: live.rng ?? cryptoRng }) : null
       if (moved) {
         put({ ...moved.state, places: next.places })
         events = moved.events

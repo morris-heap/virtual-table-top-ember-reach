@@ -1,0 +1,43 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+  - heading "After a move (Emberreach)" [level=1]
+  - button "Rules"
+  - link "Game settings":
+    - /url: /games/00000000-0000-4000-8000-000000000034/settings
+  - button
+  - group "Turn":
+    - text: Round 1
+    - status: Bram Ashguard's turn
+    - list "Turns left this round":
+      - listitem:
+        - 'button "Bram Ashguard: now, 4 of Spades"'
+      - listitem:
+        - 'button "Bram Ashguard: next, 2 of Clubs"'
+  - region "Stage":
+    - figure "Foes on every side":
+      - img "Hex map, 30 by 30"
+      - button "Grid"
+      - group "Zoom":
+        - button "Zoom in": +
+        - button "Zoom out": −
+        - button "Fit"
+      - group: Tokens (4)
+      - text: Foes on every side
+    - button "Open your dice": Dice
+  - group "Panels":
+    - button "Sheet"
+    - button "Dice"
+    - button "Chat"
+    - button "Table"
+    - button "People"
+  - group "Your turn":
+    - paragraph: Your turn · tap a foe, yourself or a hex
+    - group "Left this turn":
+      - 'button "Action: left"': Action
+      - 'button "Fast action: left"': Fast action
+      - 'button "Move: spent" [disabled]': Move
+  - list "Who is at the table":
+    - listitem "Morgan Vale · Game Master": Morgan Vale, Game Master
+    - listitem "Bram Ashguard · you":
+      - 'button "Bram Ashguard, played by you, whose turn it is: open the sheet"'

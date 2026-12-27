@@ -1,5 +1,5 @@
 {
-  "$comment": "How a Game's characters and an adventure's foes become a fight run by the table engine (VTTER-36, ADR 0020). Shared code (app/src/engine/gameset/fight.ts, api/src/fight.ts) reads this through data/gamesets/fights.json and names none of it, so another GameSet brings its own. `allies` is how someone from the adventure's stat blocks fights for a character (core rules §6.10): the row it starts from, the values it always has (`set`), the value that names whose turn it acts on (`leader`) and its own `fields`, where `or` lists stat block fields to try when the first is blank and `less` is taken off a number. `characters.fields` and `foes.fields` fill an Entity's row: `sheet` reads the saved sheet by path, `field` the adventure's foe stat block, `max` a sheet maximum (sheet.json `maxima`); then `lookup` finds the value in a list or object of rows and `path` reads a column, `slug` turns names into row ids (kept only where the property's table has the row), `equals` tests it, `then`/`else` pick a value for a flag, `contains` tests attack text, `match` picks a row of a list, or one of the property's `options` (each with an id and examples), named by an item's text, and `dice` reads `NdM + K` text as `dice` or `bonus`. A foe whose id is a row of the foe table keeps that row's values, and the stat block fills only what the row leaves out. `characters.attacks` turns each attack written on the sheet into a weapon row of its own (VTTER-89): `match` finds the row it starts from (`skip` passes a line whose text holds it, `default` is for one that names none, and the first `swap` whose `when` holds puts another row in its place), then what the player wrote in `hit` and `deals` wins over what the `rules` formula gives, and the difference goes `into` that column. `die` is the only die a To hit may roll, `dice` the columns a damage die may match without a warning, and `extra` a flag that says the rules already roll what follows a comma. `action` picks the weapon in use. `mirror` is each live property (character.json `live`) and the Entity value it follows, both ways: in at the start, back after every change. Option ids match without case. `table`, `bag`, `pot` and `apart` do the same for the table's values and the tokens, and `once` for what can be used once an adventure (tokens.json). `gmActions` are the actions only the GM may set off. `setup` is the game values picked before the fight starts: one that is also a Game setting (character.json `gameSettings`) comes from the Game, and the GM picks the rest as the fight starts; `byHand` the ones the GM may change during it. `targetRolls` says when an attack on a character waits for its player to roll. `correct` lists the values the GM may put right by hand, from 0 to the value `of`. `aims` is how far each action reaches on a map (VTTER-240): `reach` is a formula read on whoever acts that gives a range band's id (map.json `pieces.ranges`), and an action listed without one, or one that gives the word `unknown`, has a range the app can't read, so it says so and never blocks. `shape` makes it an area: a `burst` of `hexes` around a hex picked within reach, everyone `around` whoever acts out to its reach, or a `line` through a hex picked. An action not listed has no range to speak of. `turns` is what a turn of each table has to `spend`, with its label (VTTER-310): the turn ends by itself once nothing can use what is left, but stays open while one of `waitFor`, the any-time actions that only matter during the turn, can be taken. `also` names what else its actions cost, and `beside` the any-time actions shown with what can be done to a target, whose `value` is an option's `is` while it is on. `move` is the action a player takes by moving their token on the map (VTTER-307). A table left out ends its turns by hand. `unmatched` in `attacks` is what an attack that names no known row has in place of the default row's columns. `practice` is the roll a player tries from the sheet, outside a Game: the action, the values of the made-up foe (`dummy`), the target number to type, amounts to add and the choices, each with the values it sets. `show` is what the tracker shows of each table, a line with `when` only while that game value is so; `gmOnly` values never reach a player. `labels.suits` is each suit's mark, and `labels.cards` how a card is said and drawn: `name` with {rank} and {suit} in it, the ranks that have a name of their own, and each suit's name and ink. `labels.dice` is the name and colours of the dice a rule gives that `look`.",
+  "$comment": "How a Game's characters and an adventure's foes become a fight run by the table engine (VTTER-36, ADR 0020). Shared code (app/src/engine/gameset/fight.ts, api/src/fight.ts) reads this through data/gamesets/fights.json and names none of it, so another GameSet brings its own. `allies` is how someone from the adventure's stat blocks fights for a character (core rules §6.10): the row it starts from, the values it always has (`set`), the value that names whose turn it acts on (`leader`) and its own `fields`, where `or` lists stat block fields to try when the first is blank and `less` is taken off a number. `characters.fields` and `foes.fields` fill an Entity's row: `sheet` reads the saved sheet by path, `field` the adventure's foe stat block, `max` a sheet maximum (sheet.json `maxima`); then `lookup` finds the value in a list or object of rows and `path` reads a column, `slug` turns names into row ids (kept only where the property's table has the row), `equals` tests it, `then`/`else` pick a value for a flag, `contains` tests attack text, `match` picks a row of a list, or one of the property's `options` (each with an id and examples), named by an item's text, and `dice` reads `NdM + K` text as `dice` or `bonus`. A foe whose id is a row of the foe table keeps that row's values, and the stat block fills only what the row leaves out. `characters.attacks` turns each attack written on the sheet into a weapon row of its own (VTTER-89): `match` finds the row it starts from (`skip` passes a line whose text holds it, `default` is for one that names none, and the first `swap` whose `when` holds puts another row in its place), then what the player wrote in `hit` and `deals` wins over what the `rules` formula gives, and the difference goes `into` that column. `die` is the only die a To hit may roll, `dice` the columns a damage die may match without a warning, and `extra` a flag that says the rules already roll what follows a comma. `action` picks the weapon in use. `mirror` is each live property (character.json `live`) and the Entity value it follows, both ways: in at the start, back after every change. Option ids match without case. `table`, `bag`, `pot` and `apart` do the same for the table's values and the tokens, and `once` for what can be used once an adventure (tokens.json). `gmActions` are the actions only the GM may set off. `setup` is the game values picked before the fight starts: one that is also a Game setting (character.json `gameSettings`) comes from the Game, and the GM picks the rest as the fight starts; `byHand` the ones the GM may change during it. `targetRolls` says when an attack on a character waits for its player to roll. `correct` lists the values the GM may put right by hand, from 0 to the value `of`. `aims` is how far each action reaches on a map (VTTER-240): `reach` is a formula read on whoever acts that gives a range band's id (map.json `pieces.ranges`), and an action listed without one, or one that gives the word `unknown`, has a range the app can't read, so it says so and never blocks. `shape` makes it an area: a `burst` of `hexes` around a hex picked within reach, everyone `around` whoever acts out to its reach, or a `line` through a hex picked. An action not listed has no range to speak of. `turns` is what a turn of each table has to `spend`, with its label (VTTER-310): the turn ends by itself once nothing can use what is left, but stays open while one of `waitFor`, the any-time actions that only matter during the turn, can be taken. `also` names what else its actions cost, and `beside` the any-time actions shown with what can be done to a target, whose `value` is an option's `is` while it is on. A `spend` that is `extra` is shown but never waited for, so a foe's turn ends with its Action (VTTER-354). `move` is the action a player takes by moving their token on the map (VTTER-307), and the GM by moving a foe's on its turn, where it is never refused. `groups` are the headings its actions are listed under, each action under the first whose `from` (what grants it) and `trait` fit, and `needs` what to say when a part of an action's `when` fails: an action held back by any other part isn't listed, so never write one that gives a foe away. A table left out ends its turns by hand. `unmatched` in `attacks` is what an attack that names no known row has in place of the default row's columns. `practice` is the roll a player tries from the sheet, outside a Game: the action, the values of the made-up foe (`dummy`), the target number to type, amounts to add and the choices, each with the values it sets. `show` is what the tracker shows of each table, a line with `when` only while that game value is so; `gmOnly` values never reach a player. `labels.actions` is what each action does, in a line, where no note of the rules says it, and a `cost` its `pay` leaves out. `labels.suits` is each suit's mark, and `labels.cards` how a card is said and drawn: `name` with {rank} and {suit} in it, the ranks that have a name of their own, and each suit's name and ink. `labels.dice` is the name and colours of the dice a rule gives that `look`.",
   "sides": ["characters", "foes"],
   "characters": {
     "table": "character",
@@ -114,9 +114,61 @@
         ]
       },
       "move": "move",
-      "unlock": "pick-lock"
+      "unlock": "pick-lock",
+      "groups": [
+        { "label": "Attacks", "from": "basic", "trait": "attack" },
+        { "label": "Spells", "from": "spell" },
+        { "label": "Talents", "from": "talent" },
+        { "label": "Spark", "from": "spark" },
+        { "label": "Other actions", "from": "basic" }
+      ],
+      "needs": [
+        { "when": "canAct", "why": "You can't act right now" },
+        { "when": "not has(rooted)", "why": "You are Rooted" },
+        { "when": "not has(pinned)", "why": "You are Pinned" },
+        { "when": "(has(rootstone) or (not has(grabbed) and not has(prone)))", "why": "You are Grabbed or Prone" },
+        { "when": "has(prone)", "why": "You aren't Prone" },
+        { "when": "has(grabbed)", "why": "You aren't Grabbed" },
+        { "when": "has(aflame)", "why": "You aren't Aflame" },
+        { "when": "bandages > 0", "why": "You have no bandages" },
+        { "when": "poison > 0", "why": "You have no poison" },
+        { "when": "count(minerals) > 0", "why": "You carry no minerals" },
+        { "when": "chips >= 3", "why": "It takes at least 3 chips" },
+        { "when": "lowest(if(ally, 3, chips)) >= 3", "why": "Everyone needs at least 3 chips" },
+        { "when": "bet == ''", "why": "You have a chip bet already" },
+        { "when": "not game.crewUsed", "why": "Already used this adventure" },
+        { "when": "heat >= 3", "why": "It takes 3 Heat" },
+        { "when": "not featUsed", "why": "Already used this scene" },
+        { "when": "not threadsCut", "why": "Your threads are cut" },
+        { "when": "not has(countered)", "why": "Your Spark is countered" },
+        { "when": "target.side == 'characters'", "why": "Nobody else is on your side" },
+        { "when": "has(target, down)", "why": "Nobody is Down" },
+        { "when": "not has(target, stable)", "why": "They are stable already" },
+        { "when": "has(target, grabbed)", "why": "You aren't Grabbing anyone" }
+      ]
     },
-    "foe": { "spend": [{ "value": "actions", "label": "Action" }] }
+    "foe": {
+      "spend": [
+        { "value": "actions", "label": "Action" },
+        { "value": "fast", "label": "Fast action", "extra": true },
+        { "value": "moves", "label": "Move", "extra": true }
+      ],
+      "move": "move",
+      "groups": [
+        { "label": "Attacks", "trait": "attack" },
+        { "label": "Other actions" }
+      ],
+      "needs": [
+        { "when": "canAct", "why": "It can't act right now" },
+        { "when": "not has(rooted)", "why": "It is Rooted" },
+        { "when": "not has(pinned)", "why": "It is Pinned" },
+        { "when": "(has(rootstone) or (not has(grabbed) and not has(prone)))", "why": "It is Grabbed or Prone" },
+        { "when": "has(prone)", "why": "It isn't Prone" },
+        { "when": "has(aflame)", "why": "It isn't Aflame" },
+        { "when": "not has(stunned)", "why": "It is Stunned" },
+        { "when": "has(target, hidden)", "why": "Nobody is Hidden" }
+      ]
+    }
   },
   "aims": {
     "unknown": "unknown",
@@ -238,6 +290,58 @@
     ]
   },
   "labels": {
+    "actions": {
+      "trade-action": { "about": "Give up your Action for a second Fast action." },
+      "dash": { "about": "Take another Move this turn." },
+      "stand-up": { "about": "Get up from Prone. It takes your Move." },
+      "hide": { "about": "Behind something, a Stealth Test vs 10 + the foes' highest Wits. On a success you're Hidden." },
+      "search": { "about": "Look for someone Hidden. They roll Stealth again, and on a failure they're found." },
+      "escape": { "about": "An Athletics or Grace Test to break free." },
+      "put-out": { "about": "Put out the flames on you." },
+      "stabilize": { "about": "A DC 12 Wits + Medicine Test. A Down ally stops making death rolls." },
+      "use-bandage": { "about": "Recover 1d6 Grit." },
+      "attack": { "about": "Roll to hit with the weapon in your hand." },
+      "spark-attack": { "about": "An attack with the weapon in your hand, through your Spark." },
+      "all-in": { "about": "Push in every chip you hold, at least 3, on one attack." },
+      "foe-attack": { "about": "An ordinary attack. The one it is aimed at dodges." },
+      "foe-will": { "about": "An attack on the mind. The one it is aimed at rolls Will." },
+      "sanctuary": { "about": "Your zone becomes holy ground. Foes there take a Peril until your next turn." },
+      "volley": { "about": "Attack every foe in one zone with a single roll." },
+      "shared-dose": { "about": "An ally in reach gains one of your minerals until the scene ends." },
+      "haymaker": { "about": "An unarmed attack. On a hit, the target falls Prone." },
+      "suplex": { "about": "Slam a foe you are Grabbing: 2d6 + Might damage, and it falls Prone." },
+      "tripline": { "about": "A Spark Test vs its Defense. On a hit, it falls Prone." },
+      "bind": { "about": "A Spark Test vs its Resolve. On a hit, it's Grabbed in threads.", "cost": "1 Ember" },
+      "stitch": { "about": "An ally in reach recovers 2d6 + Grace Grit.", "cost": "1 Ember" },
+      "snare-net": { "about": "One Spark Test against every foe in a zone. Each one hit is Rooted until the end of its next turn.", "cost": "2 Ember" },
+      "puppet-strings": { "about": "A Spark Test vs its Resolve. On a hit, it moves 1 zone where you choose.", "cost": "2 Ember" },
+      "bind-the-ember": { "about": "A Spark Test vs its Defense, with a Peril. On a hit, you control its next Move and Action." },
+      "crucible": { "about": "Swallow a mineral you carry." },
+      "quarry": { "about": "Name a foe your quarry." },
+      "land-big-attack": { "about": "The big attack it showed lands: 3d8 + 2 damage." },
+      "upend": { "about": "An Athletics Test to knock him Prone." },
+      "climb-out": { "about": "An Athletics or Grace Test, DC 13, to get out of the pocket." },
+      "pull-out": { "about": "An Athletics Test, DC 13, to pull an ally out of the pocket." },
+      "rummage": { "about": "A Wits Test, DC 12, to find something useful in the pocket." },
+      "heart-strike": { "about": "A DC 14 Spirit Test, while the heart is out: 10 damage to him." },
+      "redeem": { "about": "A DC 14 Presence Test to bring him back, while the heart is out and Oswin is near." },
+      "calm": { "cost": "1 Ember" },
+      "web-line": { "cost": "1 Ember" },
+      "ember-bolt": { "about": "Roll vs its Defense: 1d10 fire damage." },
+      "shatter": { "about": "Roll vs the Defense of every foe in a zone: 2d6 thunder damage.", "cost": "1 Ember" },
+      "binding-glyph": { "about": "Roll vs its Resolve. On a hit, it can't move until it passes a DC 12 Might Test.", "cost": "1 Ember" },
+      "veil": { "about": "A DC 12 Test: invisible until you attack or the scene ends.", "cost": "1 Ember" },
+      "reach-lance": { "about": "Roll vs the Defense of every foe in a line: 3d8 fire damage.", "cost": "3 Ember" },
+      "mindspike": { "about": "Roll vs its Resolve: 2d6 psychic damage, and a Peril on its next action.", "cost": "1 Ember" },
+      "mend-wounds": { "about": "An ally in reach recovers 2d6 + Spirit Grit.", "cost": "1 Ember" },
+      "radiant-lash": { "about": "Roll vs its Defense: 1d8 radiant damage." },
+      "bless": { "about": "Allies in your zone get a Plunder on their next Test.", "cost": "1 Ember" },
+      "ward-of-flame": { "about": "An ally gets +2 Dodge until the end of the scene.", "cost": "1 Ember" },
+      "rekindle": { "about": "A DC 14 Test: a Down ally is back at half Grit, with 1 Wound fewer.", "cost": "3 Ember" },
+      "smite-the-dark": { "about": "Roll vs its Resolve: 3d6 radiant damage, doubled against Soulless foes.", "cost": "2 Ember" },
+      "seal-the-breach": { "about": "A DC 14 Test: seal a Reach Leak for good.", "cost": "2 Ember" },
+      "mend-self": { "about": "Recover 2d6 + Spirit Grit.", "cost": "1 Ember" }
+    },
     "suits": { "clubs": "♣", "diamonds": "♦", "hearts": "♥", "spades": "♠" },
     "cards": {
       "name": "{rank} of {suit}",

@@ -1,0 +1,36 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+  - heading "A foe's turn (Emberreach)" [level=1]
+  - button "Rules"
+  - link "Game settings":
+    - /url: /games/00000000-0000-4000-8000-000000000035/settings
+  - button
+  - group "Turn":
+    - text: Round 1
+    - status: Bloatmice 1's turn
+    - list "Turns left this round":
+      - listitem:
+        - 'button "Bloatmice 1, Bloatmice 2, Bloatmice 3: now, 8 of Clubs"'
+  - region "Stage":
+    - figure "Foes on every side":
+      - img "Hex map, 30 by 30"
+      - button "Grid"
+      - group "Zoom":
+        - button "Zoom in": +
+        - button "Zoom out": −
+        - button "Fit"
+      - group: Tokens (4)
+      - text: Foes on every side
+    - button "Open your dice": Dice
+  - group "Panels":
+    - button "Sheet"
+    - button "Dice"
+    - button "Chat"
+    - button "Table"
+    - button "People"
+  - 'button "Chips: 6 Dread: 1 white Cards: none yet"'
+  - list "Who is at the table":
+    - listitem "Morgan Vale · Game Master": Morgan Vale, Game Master
+    - listitem "Bram Ashguard · you":
+      - 'button "Bram Ashguard, played by you: open the sheet"'

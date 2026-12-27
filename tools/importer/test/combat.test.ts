@@ -186,6 +186,34 @@ describe('checkCombat', () => {
     expect(problems((g) => { withTurns(g) })).toEqual([])
   })
 
+  /** The list of what it can go on (VTTER-354). */
+  const withList = (g: Made) => {
+    const { crew } = withTurns(g)
+    Object.assign(g.version.actions, { hum: { grantedBy: 'basic', traits: ['loud'], when: 'nerve > 0 and target.hull > 0' } })
+    const list = Object.assign(crew, {
+      spend: [{ value: 'nerve', label: 'Nerve' }, { value: 'hull', label: 'Hull', extra: true as unknown }], also: [],
+      groups: [{ label: 'Loud', from: 'basic', trait: 'loud' }, { label: 'The rest' }] as { label: string; from?: string }[], needs: [{ when: 'nerve>0', why: 'You have no nerve' }],
+    })
+    const actions: Record<string, object> = { hum: { about: 'Hum a tune.', cost: 'some dignity' } }
+    Object.assign(g.combat.labels, { actions })
+    return { list, actions }
+  }
+
+  it('takes headings, reasons and words for the list of what it can go on', () => {
+    expect(problems((g) => { withList(g) })).toEqual([])
+  })
+
+  it.each<[string, (l: ReturnType<typeof withList>) => void, RegExp]>([
+    ['a turn that waits for nothing', ({ list }) => { Object.assign(list.spend[0]!, { extra: true }) }, /can't all be extra/],
+    ['an extra that is no yes or no', ({ list }) => { Object.assign(list.spend[1]!, { extra: 'yes' }) }, /extra: is true or false/],
+    ['a heading over nothing', ({ list }) => { list.groups[0]!.from = 'wizardry' }, /groups\.0: fits no action/],
+    ['a reason for what no action asks', ({ list }) => { list.needs[0]!.when = 'nerve > 9' }, /no action asks "nerve > 9"/],
+    ['a reason with no words', ({ list }) => { list.needs[0]!.why = '' }, /needs\.0\.why/],
+    ['words for an action the version hasn\'t got', ({ actions }) => { actions.flee = { about: 'Run.' } }, /labels\.actions\.flee/],
+  ])('refuses %s', (_name, change, found) => {
+    expect(problems((g) => change(withList(g))).join('\n')).toMatch(found)
+  })
+
   it.each<[string, (t: ReturnType<typeof withTurns>) => void, RegExp]>([
     ['a table the version hasn\'t got', ({ turns }) => { turns.ghost = { spend: [{ value: 'hull', label: 'Hull' }] } }, /turns\.ghost: "ghost" is no Entity table/],
     ['a value the table hasn\'t got', ({ crew }) => { crew.spend[0]!.value = 'luck' }, /spend\.0\.value/],

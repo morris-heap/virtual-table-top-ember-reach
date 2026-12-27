@@ -17,6 +17,8 @@ target. Cameron approved the design on 2026-12-23. Points 3 to 6 are choices mad
 5. **A player's token move in a fight is their Move** (`move`): the API does both together or neither, and refuses it with no Move left.
    The GM moves any token freely, and nothing is spent.
 6. **A foe's turn spends only its Action.** The GM moves foes freely, so waiting for a foe's Move would stop every foe's turn.
+   *Amended 2026-12-27 ([VTTER-354](2026-12-27-what-an-action-can-do.md)):* the GM sees a foe's Action, Fast action and Move, and moving its
+   token uses its Move. The turn still ends with its Action, and the GM is never refused.
 7. **The page works nothing out.** What each option costs, whom it reaches and what is left come from the API's view, for whoever may take
    the turn and nobody else.
 8. **During a turn your cards and tokens are put away**, one press from the strip. The GM style is in the Table panel, not the top row.

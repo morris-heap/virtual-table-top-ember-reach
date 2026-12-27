@@ -6,7 +6,8 @@ import { sheetMaxima } from '../../../../api/src/sheet-maxima.ts'
 import fights from '../../../../data/gamesets/fights.json'
 import pocketwarden from '../../../../data/adventures/pocketwarden.json'
 import pregens from '../../../../data/pregens.json'
-import { applyFight, buildFight, type Fight, type FightRequest, type FightRules, fightView, loadFightRules, mayMove, moveFighter, type Viewer } from './fight.ts'
+import { spendList } from '../turnOptions.ts'
+import { applyFight, buildFight, type Fight, type FightRequest, type FightRules, fightView, loadFightRules, mayMove, moveByGm, moveFighter, type Viewer } from './fight.ts'
 
 const rules = loadFightRules(fights.gameSets.emberreach)
 const turn = rules.def.turns![rules.def.characters.table]!
@@ -149,6 +150,83 @@ describe('a turn in Emberreach', () => {
   })
 })
 
+describe('everything a turn can do in Emberreach (VTTER-354)', () => {
+  const listed = (fight: Fight, viewer = ANA) => {
+    const view = fightView(rules, fight, viewer)
+    return view.turn!.spends.flatMap((s) => spendList(view, s.id, false).groups.flatMap((g) => g.options.map((o) => ({ spend: s.id, group: g.title, ...o }))))
+  }
+
+  it('lists what each thing left can go on, under the GameSet\'s headings, those that need a target included', () => {
+    const lines = listed(fightOf())
+    const find = (label: RegExp) => lines.find((l) => label.test(l.label))
+    expect(find(/^Attack/)).toMatchObject({ spend: action, group: turn.groups![0]!.label, about: expect.stringMatching(/^Roll .+, deal /) })
+    expect(find(/^Taunt/)).toMatchObject({ spend: action, group: 'Talents', cost: '1 Ember' })
+    expect(find(/^Use item/)).toMatchObject({ spend: fast, byTable: true })
+    expect(find(/^Move/)).toMatchObject({ spend: move })
+    expect(lines.every((l) => l.about), JSON.stringify(lines.filter((l) => !l.about))).toBe(true)
+  })
+
+  it('says why something can\'t be done now, in the GameSet\'s words', () => {
+    const fight = fightOf()
+    expect(listed(fight).find((l) => l.label === 'Stand up')).toMatchObject({ why: 'You aren\'t Prone' })
+    fight.state.entities[0]!.conditions.push({ name: 'prone', carried: {} } as never)
+    expect(listed(fight).find((l) => l.label === 'Stand up')).not.toHaveProperty('why')
+    expect(listed(fight).find((l) => l.label === 'Move')).toMatchObject({ why: 'You are Grabbed or Prone' })
+    // What the turn has spent already isn't a reason: that thing's own bar says so.
+    expect(fightView(rules, go(fight, act('attack', 'raider-1')), ANA).can.blocked!.flatMap((b) => b.spends)).not.toContain(action)
+  })
+
+  it('leaves out what isn\'t theirs, and what is held back by something the GameSet has no words for', () => {
+    const lines = listed(fightOf('Bram Ashguard')).map((l) => l.label)
+    for (const theirs of ['Foe attack', 'Ember bolt', 'Tripline', 'Seal the breach']) expect(lines).not.toContain(theirs)
+    // A test that names a foe's trait is never one of them.
+    for (const { needs = [] } of Object.values(rules.def.turns!)) for (const { when } of needs) expect(when).not.toMatch(/target\.(?!side)|hidden(?!\))/)
+  })
+
+  it('goes only to whoever may take the turn', () => {
+    expect(fightView(rules, fightOf(), ANA).can.blocked!.length).toBeGreaterThan(0)
+    expect(fightView(rules, fightOf(), GM).can.blocked!.length).toBeGreaterThan(0)
+    const other = fightView(rules, fightOf(), BEN)
+    expect(other.can).not.toHaveProperty('blocked')
+    expect(other.can.actions.filter((a) => a.entity === 'me')).toEqual([])
+    const foes = fightView(rules, fightOf(undefined, { active: 'raider-1' }), ANA)
+    expect(foes.turn).toBeNull()
+    expect(foes.can).not.toHaveProperty('blocked')
+  })
+})
+
+describe('a foe\'s turn in Emberreach (VTTER-354)', () => {
+  const foe = (more = {}) => fightOf(undefined, { active: 'raider-1', waiting: ['raider-1', 'raider-2'], ...more })
+
+  it('shows the GM its Action, Fast action and Move, and ends with its Action alone', () => {
+    expect(left(foe(), GM)).toEqual({ actions: 1, fast: 1, moves: 1 })
+    const quick = go(foe(), act('quick-thing', undefined, 'raider-1'), GM)
+    expect(left(quick, GM)).toEqual({ actions: 1, fast: 0, moves: 1 })
+    expect(go(quick, act('foe-attack', 'me', 'raider-1'), GM).state.turn.active).toBeNull()
+  })
+
+  it('uses its Move when the GM moves it, never refuses the GM, and tells the players nothing', () => {
+    const fight = foe()
+    const moved = moveByGm(rules, fight, 'raider-1', GM, dice)
+    expect(left(moved, GM)).toEqual({ actions: 1, fast: 1, moves: 0 })
+    expect(fightView(rules, moved, ANA).log).toEqual(fightView(rules, fight, ANA).log)
+    expect(moveByGm(rules, moved, 'raider-1', GM, dice)).toBe(moved)
+    // Another's turn, or a player's character, costs nothing.
+    expect(moveByGm(rules, fight, 'raider-2', GM, dice)).toBe(fight)
+    const anas = fightOf()
+    expect(moveByGm(rules, anas, 'me', GM, dice)).toBe(anas)
+    // The GM's own character pays, as a player's does.
+    const own: Fight = { ...anas, owners: { me: GM.id } }
+    expect(left(moveByGm(rules, own, 'me', GM, dice), GM)[move]).toBe(0)
+  })
+
+  it('leaves one held fast where its Move was', () => {
+    const stuck = foe()
+    stuck.state.entities.find((e) => e.id === 'raider-1')!.conditions.push({ name: 'rooted', carried: {} } as never)
+    expect(moveByGm(rules, stuck, 'raider-1', GM, dice)).toBe(stuck)
+  })
+})
+
 describe('moving a token in Emberreach', () => {
   const step = (fight: Fight, viewer = ANA) => moveFighter(rules, fight, 'me', viewer, dice)
 
@@ -222,6 +300,22 @@ describe('a made-up GameSet', () => {
     expect(fightView(own, once, ANA).turn!.spends).toEqual([{ id: 'steam', label: 'Head of steam', left: 1, usable: true }])
     expect(over(moveFighter(own, once, 'me', ANA, dice))).toBe(true)
     expect(over(go(fight, act('jab', 'd'), ANA, own))).toBe(true)
+  })
+
+  it('lists what its own things go on, with its own headings and reasons', () => {
+    const { own, fight } = start({
+      turns: { hand: { spend: [{ value: 'steam', label: 'Head of steam' }, { value: 'coal', label: 'Shovel', extra: true }], move: 'stroll', groups: [{ label: 'Out and about', from: 'basic' }], needs: [] } },
+      labels: { ...combat.labels, actions: { jab: { about: 'Poke it.', cost: 'your dignity' } } },
+    })
+    const view = fightView(own, fight, ANA)
+    expect(spendList(view, 'steam', false).groups).toEqual([{ title: 'Out and about', strikes: false, options: [
+      expect.objectContaining({ label: 'Jab', about: 'Poke it.', cost: '2 × Head of steam, 1 Coal, your dignity'.replace('1 Coal', 'Shovel') }),
+      expect.objectContaining({ label: 'Stroll', about: 'Go where you like.', byTable: true }),
+    ] }])
+    // With one steam a Jab is short of it, which its bar says. Coal is extra, so the turn doesn't wait for it.
+    const once = go(fight, act('stroll'), ANA, own)
+    expect(fightView(own, once, ANA).can.blocked).toEqual([])
+    expect(over(go(once, act('stroll'), ANA, own))).toBe(true)
   })
 
   it('that says nothing of turns ends them by hand, and a token moves for nothing', () => {

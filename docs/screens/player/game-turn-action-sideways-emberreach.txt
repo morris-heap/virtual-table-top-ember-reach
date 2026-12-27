@@ -1,0 +1,109 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+  - heading "Picking who to attack (Emberreach)" [level=1]
+  - button "Rules"
+  - link "Game settings":
+    - /url: /games/00000000-0000-4000-8000-000000000016/settings
+  - button
+  - group "Turn":
+    - text: Round 1
+    - status: Bram Ashguard's turn
+    - list "Turns left this round":
+      - listitem:
+        - 'button "Bram Ashguard: now, Joker"'
+      - listitem:
+        - 'button "Bloatmice 1, Bloatmice 2, Bloatmice 3: next, a face-down card"'
+      - listitem:
+        - 'button "Bram Ashguard: 2 turns away, 10 of Spades"'
+      - listitem:
+        - 'button "Bram Ashguard: 3 turns away, 9 of Diamonds"'
+  - region "Stage":
+    - figure "Foes on every side":
+      - img "Hex map, 30 by 30"
+      - button "Grid"
+      - group "Zoom":
+        - button "Zoom in": +
+        - button "Zoom out": −
+        - button "Fit"
+      - text: Foes on every side
+    - button "Open your dice": Dice
+  - list "Who is at the table":
+    - listitem "Morgan Vale · Game Master": Morgan Vale, Game Master
+    - listitem "Bram Ashguard · you":
+      - 'button "Bram Ashguard, played by you, whose turn it is: open the sheet"'
+  - group "Panels":
+    - button "Sheet" [expanded]
+    - button "Dice"
+    - button "Chat"
+    - button "Table"
+    - button "People"
+  - group "Sheet":
+    - region "Bram Ashguard's sheet":
+      - heading "Bram Ashguard" [level=2]
+      - button "Lower Bram Ashguard Grit": −
+      - img "Bram Ashguard Grit 21 of 21": 21 / 21
+      - button "Raise Bram Ashguard Grit" [disabled]: +
+      - button "Lower Bram Ashguard Ember": −
+      - img "Bram Ashguard Ember 4 of 4": 4 / 4
+      - button "Raise Bram Ashguard Ember" [disabled]: +
+      - button "Lower Bram Ashguard Wounds" [disabled]: −
+      - img "Bram Ashguard Wounds 0 of 4": 0 / 4
+      - button "Raise Bram Ashguard Wounds": +
+      - button "Roll Sword, To hit +6, Damage d8 + 4": Sword To hit +6 Damage d8 + 4
+      - button "Roll Might, +4": +4 Might
+      - button "Roll Grace, +1": +1 Grace
+      - button "Roll Wits, +1": +1 Wits
+      - button "Roll Lore, −1": −1 Lore
+      - button "Roll Spirit, +2": +2 Spirit
+      - button "Roll Presence, 0": 0 Presence
+      - text: +5 Dodge +2 Will 2 Speed
+      - group: › More Conditions, Spark, Oath, Supply
+      - button "Full sheet"
+    - region "Your character":
+      - heading "Your character" [level=2]
+      - text: Bring a character to this Game
+      - combobox "Bring a character to this Game Only you can change this. The rest of the table sees it read-only.":
+        - option "No character"
+        - option "Bram Ashguard — level 1 Stoneborn Anchor" [selected]
+        - option "Vesh Quickcinder — level 1 Wildkin Reachblade"
+      - text: Only you can change this. The rest of the table sees it read-only.
+  - group "Your turn":
+    - paragraph: Your turn
+    - group "Left this turn":
+      - 'button "Action: left"': Action
+      - 'button "Fast action: left"': Fast action
+      - 'button "Move: left"': Move
+  - dialog "Your Action":
+    - heading "Your Action" [level=2]
+    - button "Close": ×
+    - group "Attacks":
+      - heading "Attacks" [level=3]
+      - 'button "Attack: Sword Roll d20 + 6, deal d8 + 4"'
+      - button "Spark attack An attack with the weapon in your hand, through your Spark."
+      - button "All in Push in every chip you hold, at least 3, on one attack."
+      - group "Bet a chip on it":
+        - text: Bet a chip on it
+        - button "White"
+        - button "Red"
+      - group "Bram Ashguard's attacks":
+        - text: In hand
+        - button "Sword · d20 + 6 · d8 + 4" [pressed]
+    - group "Talents":
+      - heading "Talents" [level=3]
+      - button "Taunt Until the end of its next turn, the foe takes a Peril on every attack that isn't against you. 1 Ember"
+    - group "Other actions":
+      - heading "Other actions" [level=3]
+      - button "Trade action Give up your Action for a second Fast action."
+      - button "Dash Take another Move this turn."
+      - button "Disengage Leaving a foe provokes nothing this turn. Your table applies it"
+      - button "Hide Behind something, a Stealth Test vs 10 + the foes' highest Wits. On a success you're Hidden."
+      - button "Ready Say what you will do, and when. It takes your Reaction. Your table applies it"
+      - 'button "Creative Anything creative: the GM calls the Test. Your table applies it"'
+      - button "Escape You aren't Grabbed" [disabled]
+      - button "Put out You aren't Aflame" [disabled]
+      - button "Help Nobody else is on your side" [disabled]
+      - button "Stabilize Nobody else is on your side" [disabled]
+    - group: Any time (20)
+    - button "Your chips and cards"
+    - button "Skip your Action"

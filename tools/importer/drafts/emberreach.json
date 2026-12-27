@@ -1,8 +1,8 @@
 {
   "gameSet": "emberreach",
-  "version": "0.35.34",
+  "version": "0.35.35",
   "notes": [
-    { "about": ["section.roller"], "text": "The GM can call for a Dodge or a Will roll as a check, as well as any Attribute and skill. Each uses the number on your sheet, and Wounds to Grace or Spirit weigh on it." }
+    { "about": ["foe", "effect.foe-turn-start", "action.quick-thing", "section.combat"], "text": "A foe has a Fast action each turn, for something quick such as opening a door or drinking a potion. It never attacks with it. Its turn still ends when its Action is spent." }
   ],
   "playedFrom": ["adventure"],
   "gm": "required",
@@ -589,6 +589,7 @@
         "trick": {"type":"string","default":""},
         "swings": {"type":"int","min":1,"default":1},
         "actions": {"type":"int","min":0,"default":1,"live":true},
+        "fast": {"type":"int","min":0,"default":1,"live":true},
         "moves": {"type":"int","min":0,"default":1,"live":true},
         "grit": {"type":"int","min":0,"live":true},
         "maxGrit": {"type":"int","min":0,"default":0},
@@ -1129,6 +1130,7 @@
     ],
     "foe-turn-start": [
       {"do":"set","property":"actions","value":"if(has(stunned), 0, swings)"},
+      {"do":"set","property":"fast","value":"if(has(stunned), 0, 1)"},
       {"do":"set","property":"bigState","value":"'ready'","when":"bigState == 'shown'"},
       {"do":"set","property":"moves","value":1},
       {"do":"roll","dice":"1d6","as":"burn","by":"gm","when":"has(aflame)"},
@@ -1663,6 +1665,12 @@
       "when": "self.side == 'characters' and canAct",
       "cost": {"pay":{"fast":1}},
       "steps": [{"do":"note","text":"Use an item, such as a Deep mineral."}]
+    },
+    "quick-thing": {
+      "grantedBy": "basic",
+      "when": "self.side == 'foes' and canAct",
+      "cost": {"pay":{"fast":1}},
+      "steps": [{"do":"note","text":"Something quick, such as opening a door or drinking a potion. Never an attack."}]
     },
     "creative": {
       "grantedBy": "basic",

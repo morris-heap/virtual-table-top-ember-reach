@@ -63,6 +63,8 @@ async function sceneImages(adventure) {
 const last = []
 /** After even that, so the pictures from before it keep their cards. */
 let doors = async () => {}
+/** And last of all, for the same reason. */
+let moves = async () => {}
 
 /** The GM starts the Game's adventure (VTTER-230), which opens its first scene. A version from before that is brought to the same place by hand. */
 async function begin(live, sceneId) {
@@ -115,8 +117,8 @@ const builtIns = data('gamesets/built-ins.json').adventures
 const defaultSet = data('map.json').defaultGameSet
 const { mapsPerUser } = data('map.json').limits
 
-/** A fight on the map with foes on every side, at the turn of the player's character. */
-async function ontoTheirTurn(out, id, name) {
+/** A fight on the map with foes on every side, at the turn of the player's character, or of whoever `turnOf` picks from the fight. */
+async function ontoTheirTurn(out, id, name, turnOf = () => characters.player[0]) {
   await out.newGame(id, name, false)
   const live = `/games/${id}/live`
   let now = await begin(live, 'arrival')
@@ -124,10 +126,11 @@ async function ontoTheirTurn(out, id, name) {
   await change('gm', { stage: { sceneId: 'arrival', mapId: out.aimMap } })
   await change('gm', { show: { pieces: now.pieces.filter(p => p.shown === false && !p.concealed).map(p => p.id), shown: true } })
   await change('gm', { fight: { do: 'start', foes: [], tokens: now.fightSetup.tokens.map(t => t.id), setup: {} } })
-  // Cards are played until it is the turn of the player's character.
-  for (let n = 0; n < 40 && (now.fight.active !== characters.player[0] || now.fight.can.begin.length); n++) {
+  const theirs = turnOf(now.fight)
+  // Cards are played until it is their turn.
+  for (let n = 0; n < 40 && (now.fight.active !== theirs || (theirs === characters.player[0] && now.fight.can.begin.length)); n++) {
     const { can } = now.fight
-    await change('gm', { fight: can.draw.length ? { do: 'draw', hand: can.draw[0] } : can.begin.length ? { do: 'begin', entity: can.begin[0] }
+    await change('gm', { fight: can.draw.length ? { do: 'draw', hand: can.draw[0] } : can.begin.length ? { do: 'begin', entity: can.begin.includes(theirs) ? theirs : can.begin[0] }
       : now.fight.active ? { do: 'endTurn' } : can.finish ? { do: 'finish' } : can.play.length ? { do: 'play', hand: can.play[0].hand, card: can.play[0].card } : { do: 'endRound' } })
   }
   return { change, table: now }
@@ -450,6 +453,22 @@ for (const [index, set] of gameSets().entries()) {
       if (secret) await change('gm', { openable: { id: secret.id, do: 'reveal' } })
     } catch { /* the picture of that version shows how it looked without */ }
   })
+  // And a token moved on its turn (VTTER-354): the player's, and a foe's by the GM, with that foe's turn before it moves. In a version
+  // from before that, a foe's move costs nothing.
+  if (set.id === defaultSet) moves = async () => {
+    if (!out.aimMap) return
+    const map = await send('gm', 'GET', `/maps/${out.aimMap}`)
+    const closed = closedHexes(pieceRulesOf(set.id), map)
+    const foe = fight => Object.keys(fight.tokens).find(e => fight.tokens[e].endsWith('screens-foe-0'))
+    for (const [field, name, who, turnOf, goes] of [['moved', 'After a move', 'player', undefined, true], ['foeTurn', 'A foe\'s turn', 'gm', foe, false], ['foeMoved', 'A foe that moved', 'gm', foe, true]]) await make(out, field, async id => {
+      const { change, table } = await ontoTheirTurn(out, id, name, turnOf)
+      if (!goes) return
+      const token = table.fight.tokens[table.fight.active]
+      const { at } = table.pieces.find(p => p.id === token)
+      const to = Array.from({ length: hexCount(map) }, (_, h) => h).find(h => !closed.has(h) && distance(map, at, h) === 1 && !table.pieces.some(p => p.at === h))
+      if (to !== undefined) await change(who, { move: { piece: token, to } })
+    })
+  }
   // And every way a check can come out (VTTER-333), in a Game where players see the number to meet and one where they don't.
   // An API from before that has no such setting, and shows them without.
   const { check: roller, table: called } = shipped[set.id].roller ?? {}
@@ -516,6 +535,7 @@ for (const [index, set] of gameSets().entries()) {
 for (const who of ['gm', 'player']) await send(who, 'PUT', '/presence')
 for (const step of last) await step()
 await doors()
+await moves()
 
 // Each book in the Library, with a page of it to open.
 const books = Object.entries(data('gamesets/shipped.json').gameSets).flatMap(([gameSet, { rulebook, books }]) =>
