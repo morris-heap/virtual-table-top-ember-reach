@@ -87,6 +87,7 @@ Emberreach rules above apply to Emberreach only.
 
 | Date | Decision (ticket), linked to its entry | Locked rule in one line |
 |---|---|---|
+| 12-26 | [The grid stays on when you want it (VTTER-346)](decisions/2026-12-26-grid-button.md) | A Grid button by the zoom buttons, each person's own and kept on the device; off until pressed. The grid is drawn from the map's size alone, never from what is on it. |
 | 12-27 | [Reporting a problem (VTTER-336)](decisions/2026-12-27-problem-reports.md) | In the user menu, over any signed-in page. A report holds the page's address and nothing on it, and no private id. No API route returns one; owners read them with a script. |
 | 12-26 | [Doors in play (VTTER-209)](decisions/2026-12-26-doors-in-play.md) | Opening is free; a lock takes an Action (in a fight) and a Test, and anyone may retry. A door nobody has found is never sent. The saved map never changes. |
 | 12-26 | [Exporting a story (VTTER-324)](decisions/2026-12-26-export-a-story.md) | Only its author exports a Mythos, Saga or adventure, from its editor. The app lists what goes in and warns of GM secrets first; nothing is left out unsaid. |

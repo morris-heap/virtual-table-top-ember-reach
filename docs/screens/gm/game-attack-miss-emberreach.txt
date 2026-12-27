@@ -35,11 +35,12 @@
       - 'option "Map: Foes on every side" [selected]'
     - figure "Foes on every side":
       - img "Hex map, 30 by 30"
+      - button "Grid"
       - group "Zoom":
         - button "Zoom in": +
         - button "Zoom out": −
         - button "Fit"
-      - group: Tokens (4)
+      - group: Tokens (4) and doors
       - text: Foes on every side
     - group "Your dice":
       - button "Add a d4": d4

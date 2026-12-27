@@ -7,7 +7,7 @@ import { registerGameSet, findGameSet } from './gameSets.ts'
 import { indexOf, neighbour } from './hex.ts'
 import { addObject, newMap } from './mapModel.ts'
 import { reachable } from './mapRules.ts'
-import { canMove, closedHexes, freeHex, initials, moves, nextNumber, numbered, obstacles, outMark, pieceRulesOf, placeNear, rangeBetween, readPieceRules, startHex } from './pieces.ts'
+import { canMove, closedHexes, freeHex, hasGrid, initials, moves, nextNumber, numbered, obstacles, outMark, pieceRulesOf, placeNear, rangeBetween, readPieceRules, startHex } from './pieces.ts'
 import { encodeRuns } from './runs.ts'
 
 const rules = pieceRulesOf('emberreach')!
@@ -19,6 +19,19 @@ const blank = () => addObject(empty(), 'earth', { at: encodeRuns(Array.from({ le
 const HERE = at(5, 5)
 const north = (i: number, steps: number) => { let c = i; for (let k = 0; k < steps; k++) c = neighbour(grid, c, 'n')!; return c }
 const speed = creation.speed
+
+describe('whether a map has a grid (VTTER-346)', () => {
+  it('has one unless its GameSet moves some other way than by hexes', () => {
+    const base = findGameSet('emberreach')!
+    const undo = [
+      registerGameSet({ ...base, id: 'no-tokens', pieces: undefined }),
+      registerGameSet({ ...base, id: 'facing', pieces: { ...map.pieces, movement: 'hex-facing' } }),
+      registerGameSet({ ...base, id: 'free', pieces: { ...map.pieces, movement: 'free' } }),
+    ]
+    expect(['emberreach', 'no-tokens', 'facing', 'free', undefined].map(hasGrid)).toEqual([true, true, true, false, true])
+    undo.forEach(u => u())
+  })
+})
 
 describe('one Move (core §6.3)', () => {
   it('covers two open hexes and no more at Speed 2', () => {

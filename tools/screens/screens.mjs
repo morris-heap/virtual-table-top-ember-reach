@@ -174,6 +174,11 @@ export function screens(ids) {
       add('game-dice-phone-rolled', 'game', s.play, `/games/${s.play}`, ['player'], { view: PHONE, click: [DICE, DIE, DIE, 'Roll', LANDED] })
       add('game-dice-sideways', 'game', s.play, `/games/${s.play}`, ['player'], { view: SIDEWAYS, click: [DICE, DIE, DIE] })
     }
+    // The grid kept over the map (VTTER-346).
+    add('game-grid', 'game', s.play, `/games/${s.play}`, BOTH, { click: ['Grid'] })
+    add('game-grid-near', 'game', s.play, `/games/${s.play}`, ['player'], { click: ['Grid', 'Zoom in', 'Zoom in'] })
+    add('game-grid-phone', 'game', s.play, `/games/${s.play}`, ['player'], { view: PHONE, click: ['Grid'] })
+    add('game-grid-sideways', 'game', s.play, `/games/${s.play}`, ['gm'], { view: SIDEWAYS, click: ['Grid'] })
     // Saying what went wrong, over the table (VTTER-336).
     add('game-in-play-report', 'game', s.play, `/games/${s.play}`, BOTH, { click: [ACCOUNT, REPORT] })
     add('game-in-play-phone-report', 'game', s.play, `/games/${s.play}`, ['player'], { view: PHONE, click: [ACCOUNT, REPORT] })

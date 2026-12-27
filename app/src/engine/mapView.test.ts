@@ -1,9 +1,29 @@
 import { describe, expect, it } from 'vitest'
-import { gridPixels, hexAt, hexCenter } from './hex.ts'
+import { gridPixels, hexAt, hexCenter, hexCorners } from './hex.ts'
 import { newMap, type MapObject } from './mapModel.ts'
-import { fillOf, fitView, keepIn, markOf, MAX_HEX, MIN_HEX, paintOf, panBy, pinchStep, visibleRange, zoomAt } from './mapView.ts'
+import { fillOf, fitView, gridLines, keepIn, markOf, MAX_HEX, MIN_HEX, paintOf, panBy, pinchStep, visibleRange, zoomAt } from './mapView.ts'
 
 const large = { width: 100, height: 100 }
+
+describe('the grid (VTTER-346)', () => {
+  it('has all six edges of every hex on the map, blank or not, inner ones only once', () => {
+    const g = { width: 7, height: 6 }
+    const v = { size: 20, x: 3, y: 5 }
+    const key = (a: readonly [number, number], b: readonly [number, number]) => [a, b].map(p => p.map(n => Math.round(n * 10)).join()).sort().join(' ')
+    const seen = new Map<string, number>()
+    for (const pts of gridLines(g, v, visibleRange(g, v, 2000, 2000))) {
+      for (let k = 1; k < pts.length; k++) seen.set(key(pts[k - 1], pts[k]), (seen.get(key(pts[k - 1], pts[k])) ?? 0) + 1)
+    }
+    const hexes = Array.from({ length: 42 }, (_, i) => {
+      const { x, y } = hexCenter(g, i, v.size)
+      return hexCorners(x + v.x, y + v.y, v.size).map((p, k, all) => key(p, all[(k + 1) % 6]))
+    })
+    expect([...seen.keys()].sort()).toEqual([...new Set(hexes.flat())].sort())
+    // Two hexes, both away from the rim, share an edge that is drawn once.
+    const shared = hexes[2 * 7 + 3].filter(e => hexes[3 * 7 + 3].includes(e))
+    expect(shared.map(e => seen.get(e))).toEqual([1])
+  })
+})
 
 describe('the view', () => {
   it('fits a map inside the box and centres it', () => {

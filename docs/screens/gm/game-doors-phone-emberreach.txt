@@ -1,0 +1,84 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+  - heading "Doors to open (Emberreach)" [level=1]
+  - button "Rules"
+  - link "Game settings":
+    - /url: /games/00000000-0000-4000-8000-000000000031/settings
+  - button
+  - region "Stage":
+    - combobox "On the stage":
+      - option "Nothing"
+      - 'option "Map: The first map" [selected]'
+      - 'option "Map: Foes on every side"'
+    - figure "The first map":
+      - img "Hex map, 30 by 30"
+      - button "Grid"
+      - group "Zoom":
+        - button "Zoom in": +
+        - button "Zoom out": −
+        - button "Fit"
+      - group:
+        - text: Tokens (2) and doors
+        - paragraph: Tap a token, on the map or here, to measure from it, mark it or take it off.
+        - button "Show all to players"
+        - list "Tokens":
+          - listitem:
+            - button "Bram Ashguard"
+          - listitem:
+            - button "Bloatmice"
+            - button "Show Bloatmice": Show
+        - group:
+          - text: Doors and hidden places (12)
+          - list "Doors and hidden places":
+            - listitem:
+              - text: Secret room
+              - 'button "Hide from players: Secret room"': Hide from players
+            - listitem:
+              - text: Double door 1 Shut
+              - 'button "Open: Double door 1"': Open
+            - listitem:
+              - text: Double door 2 Shut
+              - 'button "Open: Double door 2"': Open
+            - listitem:
+              - text: Double door 3 Shut
+              - 'button "Open: Double door 3"': Open
+            - listitem:
+              - text: Door 4 Shut
+              - 'button "Open: Door 4"': Open
+            - listitem:
+              - text: Door 5 Shut
+              - 'button "Open: Door 5"': Open
+            - listitem:
+              - text: Door 6 Shut
+              - 'button "Open: Door 6"': Open
+            - listitem:
+              - text: Door 7 Shut
+              - 'button "Open: Door 7"': Open
+            - listitem:
+              - text: Door 8 Shut
+              - 'button "Open: Door 8"': Open
+            - listitem:
+              - text: Door 9 Shut
+              - 'button "Open: Door 9"': Open
+            - listitem:
+              - text: Door 10 Shut
+              - 'button "Open: Door 10"': Open
+            - listitem:
+              - text: Secret door 11 Shut, Hidden from players
+              - 'button "Open: Secret door 11"': Open
+              - 'button "Show to players: Secret door 11"': Show to players
+      - text: The first map
+    - button "Open your dice": Dice
+    - button "Players' view"
+  - group "Panels":
+    - button "Sheet"
+    - button "Dice"
+    - button "Chat"
+    - button "Table"
+    - button "GM"
+  - 'button "Dread: 1 red"'
+  - list "Who is at the table":
+    - listitem "Morgan Vale · Game Master": Morgan Vale, Game Master
+    - listitem "Bram Ashguard · Robin Hart":
+      - 'button "Bram Ashguard, played by Robin Hart: open the sheet"'

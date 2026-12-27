@@ -1,7 +1,7 @@
 // The map editor's view: pan and zoom, which hexes are on screen, and what each hex looks like. Pure, so the
 // canvas component only draws. A 100×100 map is 10,000 hexes; only the visible ones are ever drawn.
 
-import { distance, gridPixels, hexCount, type Grid } from './hex.ts'
+import { distance, gridPixels, hexCenter, hexCorners, hexCount, indexOf, type Grid } from './hex.ts'
 import { effectiveProps, onEdges, propertyDef, staticSizeDef, typeDef, type GameSetId, type MapDoc, type MapObject } from './mapModel.ts'
 import { decodeRuns } from './runs.ts'
 
@@ -23,6 +23,24 @@ export function fitView(g: Grid, width: number, height: number, whole = false): 
   const size = whole ? Math.min(MAX_HEX, fit) : clampSize(fit)
   const px = gridPixels(g, size)
   return { size, x: (width - px.width) / 2, y: (height - px.height) / 2 }
+}
+
+/**
+ * The grid's lines on screen, each edge once. They come from the map's size and nothing drawn on it, so a grid can never tell a
+ * player that something is hidden (VTTER-346).
+ */
+export function gridLines(g: Grid, v: View, r: ReturnType<typeof visibleRange>): (readonly [number, number])[][] {
+  const lines: (readonly [number, number])[][] = []
+  for (let row = r.row0; row <= r.row1; row++) {
+    for (let col = r.col0; col <= r.col1; col++) {
+      const { x, y } = hexCenter(g, indexOf(g, col, row), v.size)
+      const pts = hexCorners(x + v.x, y + v.y, v.size)
+      // Half of each hex is enough inside: the hexes around it draw the other half.
+      const rim = row === r.row0 || row === r.row1 || col === r.col0 || col === r.col1
+      lines.push(rim ? [...pts, pts[0]] : pts.slice(0, 4))
+    }
+  }
+  return lines
 }
 
 /** Zoom by `factor`, keeping the point (px, py) on screen fixed. */
