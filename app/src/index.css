@@ -738,6 +738,7 @@ main.full { max-width: 1400px; }
 .map-tools .account-btn { min-width: 44px; min-height: 44px; padding-inline: 8px; }
 /* On a short stage, such as a phone held sideways, Grid goes beside the zoom buttons, clear of what lies along the top. */
 @container map (max-height: 320px) { .map-tools { grid-auto-flow: column; align-items: end; } }
+.map-tools .map-grid { display: grid; place-items: center; align-content: center; min-height: 48px; padding-block: 0; font-size: .75rem; line-height: 1.1; }
 .map-grid[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
 .map-foot { font-size: .8rem; }
 .map-tree ul { list-style: none; margin: 0; padding: 0; }

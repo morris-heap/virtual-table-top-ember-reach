@@ -1505,7 +1505,12 @@ export default function MapCanvas({ map, mapId, showGrid, gridOn = false, onGrid
         onContextMenu={e => e.preventDefault()}
       />
       <div className="map-tools">
-        {onGrid && <button type="button" className="account-btn map-grid" aria-pressed={gridOn} title="Keep the grid over the map" onClick={onGrid}>Grid</button>}
+        {onGrid && (
+          <button type="button" className="account-btn map-grid" aria-pressed={gridOn} title="Keep the grid over the map" onClick={onGrid}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true"><path d="M12 3l7.8 4.5v9L12 21l-7.8-4.5v-9z" /></svg>
+            Grid
+          </button>
+        )}
         <div className="map-zoom" role="group" aria-label="Zoom">
           <button type="button" className="account-btn" onClick={() => zoomBy(1.4)} aria-label="Zoom in">+</button>
           <button type="button" className="account-btn" onClick={() => zoomBy(1 / 1.4)} aria-label="Zoom out">−</button>
