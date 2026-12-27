@@ -3,7 +3,7 @@ import character from '../../../data/character.json'
 import sagaData from '../../../data/saga.json'
 import type { AdventureSummary, BuiltInSummary, SagaEntry } from '../api/types.ts'
 import {
-  addableAdventures, draftOfSaga, emptySaga, isAnyLevel, levelDrops, moveEntry, removeAt, SAGA_VISIBILITIES, sagaProblems, sortByLevel,
+  addableAdventures, draftOfSaga, emptySaga, isAnyLevel, isFull, withOwnAdventure, levelDrops, moveEntry, removeAt, SAGA_VISIBILITIES, sagaProblems, sortByLevel,
   unsharedWithFriends, worldChoices, worldMissing,
 } from './saga.ts'
 
@@ -100,6 +100,21 @@ describe('the draft and its checks', () => {
   it('offers only the live visibilities: never public', () => {
     expect(SAGA_VISIBILITIES).toEqual(sagaData.liveVisibilities)
     expect(SAGA_VISIBILITIES).not.toContain('public')
+  })
+})
+
+describe('adding an adventure written for a Saga (VTTER-318)', () => {
+  const saga = { ...emptySaga('some-game'), title: 'T', summary: 'S', adventures: [own('a', 1, 2), missing('gone')] }
+  it('puts it last, as a reference, and changes nothing else', () => {
+    expect(withOwnAdventure(saga, 'new')).toEqual({
+      ...draftOfSaga(saga), adventures: [{ source: 'own', id: 'a' }, { source: 'own', id: 'gone' }, { source: 'own', id: 'new' }],
+    })
+  })
+  it('leaves one already in it where it is', () => expect(withOwnAdventure(saga, 'a')).toEqual(draftOfSaga(saga)))
+  it('is full at the limit in /data', () => {
+    const n = (count: number) => ({ adventures: Array.from({ length: count }, (_, i) => own(`a${i}`, 1, 2)) })
+    expect(isFull(n(sagaData.limits.maxAdventures - 1))).toBe(false)
+    expect(isFull(n(sagaData.limits.maxAdventures))).toBe(true)
   })
 })
 

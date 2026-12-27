@@ -97,6 +97,10 @@ a game that doesn't match its own rules.
 
 ## 4. Ripple check — make every number agree
 
+Run `node tools/rules-check/check.mjs` first: it names each document whose main numbers no longer match the data. A new
+number that several documents repeat gets a fact in the GameSet's `consistency.json`, and a renamed term goes in its
+`retired.words` ([format](../../../tools/rules-check/README.md)). It doesn't cover everything, so also grep.
+
 For **each** number, name or formula that changed, grep the whole repo and fix every occurrence:
 
 ```bash
@@ -113,6 +117,7 @@ The places that hold game numbers:
 |---|---|
 | `rules/core-rules.md` | The rule itself, and the derived-number formulas in §3.5 |
 | `rules/sparks.md` | Spark effects and costs |
+| `rules/quickstart.md` | The rules in brief for new players, with the core rules' version in its title. A test checks its main numbers, not every sentence |
 | `rules/gm-guide.md` | Foe stat blocks, encounter budgets, number tables |
 | `sheets/character-sheet.md` | The sheet template — must match the rules |
 | `README.md` | The pitch and any headline numbers |

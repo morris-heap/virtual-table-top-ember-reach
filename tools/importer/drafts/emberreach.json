@@ -1,6 +1,6 @@
 {
   "gameSet": "emberreach",
-  "version": "0.35.32",
+  "version": "0.35.33",
   "notes": [
     { "about": ["section.map", "section.combat"], "text": "Open and shut doors, gates and chests beside your character at the table, for free. A secret door shows to everyone once the GM says it was spotted." },
     { "about": ["action.pick-lock"], "text": "Pick a lock beside you: an Action in a fight, and a Test vs the lock's DC. If you fail, anyone can try again." }

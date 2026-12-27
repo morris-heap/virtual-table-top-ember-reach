@@ -10,7 +10,7 @@ import tokens from '../../../../data/gamesets/emberreach/tokens.json'
 import callings from '../../../../data/gamesets/emberreach/callings.json'
 import creation from '../../../../data/creation.json'
 import pregens from '../../../../data/pregens.json'
-import published from '../../../../data/gamesets/emberreach/versions/0.35.32.json'
+import published from '../../../../data/gamesets/emberreach/versions/0.35.33.json'
 import bestiary from '../../../../data/bestiary.json'
 import { act, newBattle, offers, read, setCondition, setValue } from './battle.ts'
 import { publishVersion } from '../../../../tools/importer/src/gameset/publish.ts'
@@ -96,7 +96,7 @@ function emit(state: BattleState, event: string, id: string, rng: Rng = faces())
 
 describe('the numbers come from the GameSet\'s files', () => {
   it('publishes the draft with its turn order and its sections, unchanged', () => {
-    const { map, ...rest } = shipped.gameSets.emberreach
+    const { version: _version, map, ...rest } = shipped.gameSets.emberreach
     const { id: _id, ...section } = map
     const { definition: made, problems } = publishVersion(structuredClone(draft), null, { materials: materialData.materials.map((m) => m.id), exists: false },
       { turns: structuredClone(turns) as Obj, sections: { ...rest, map: section, combat: fights.gameSets.emberreach.combat } })

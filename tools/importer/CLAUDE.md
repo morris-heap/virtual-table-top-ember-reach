@@ -3,8 +3,8 @@
 *Claude Code loads this file when it works with files in this folder. The rules for the whole repo are in the root
 [CLAUDE.md](../../CLAUDE.md).*
 
-An internal command-line tool (VTTER-101); nothing it makes ships to players. It catalogs the properties in JSON files,
-and holds the rules labeled to test the rule format (VTTER-103), plus Emberreach's sheet, terrain and spells written in
+An internal command-line tool (VTTER-101); nothing it makes ships to players, but the app imports its GameSet checker
+and `src/package/`. It catalogs the properties in JSON files, and holds the rules labeled to test the rule format (VTTER-103), plus Emberreach's sheet, terrain and spells written in
 it (`coverage/`).
 See [tools/importer/README.md](../../tools/importer/README.md). `.github/workflows/importer.yml` checks pull requests.
 
@@ -35,4 +35,6 @@ See [tools/importer/README.md](../../tools/importer/README.md). `.github/workflo
   `npm run gameset -- publish` copies a GameSet's shared definitions into a new version file; only our own work.
   A GameSet's rules are drafted in `drafts/<id>.json` (Fissionbreak's is the first, VTTER-133), and its numbers point at
   `/data` (`data/fissionbreak.json`), as Emberreach's do.
+- **The package file** (VTTER-323, [format](../../docs/package-format.md)): `src/package/` is the one writer, reader and check, and the app
+  uses it too, so it imports nothing from Node and no library. Its limits are `package` in `data/app.json`.
 - No code specific to any game. Imported data is parsed as JSON and never runs as code.

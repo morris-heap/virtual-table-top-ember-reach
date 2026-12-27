@@ -37,11 +37,12 @@ relevant ones before answering design questions or making edits:
 | [rules/core-rules.md](rules/core-rules.md) | Core mechanics: Tests, characters, callings, magic, the Ember deck and combat, chips (Heat), combos, Clashes, gear, Oaths, advancement, Sparks, open questions. |
 | [rules/sparks.md](rules/sparks.md) | Spark Catalogue: how to build a Spark, all nine Sparks in full, the d20 tables by type, and the design-time budget check |
 | [docs/lore/primer.md](docs/lore/primer.md) | The world: flavor and setting, not mechanics. The core rules win where they differ. [bestiary-renames.md](docs/lore/bestiary-renames.md) lists the foes' lore names, tags and the one broken rule each is written around |
+| [rules/quickstart.md](rules/quickstart.md) | The quickstart for new players (VTTER-27): the core rules in brief, a hero in 15 minutes and a first scene. Must match the rules and carries their version; `app/src/engine/quickstart.test.ts` checks its main numbers |
 | [rules/gm-guide.md](rules/gm-guide.md) | Foe stat blocks, encounter budgets, starter adventure |
 | [rules/fissionbreak.md](rules/fissionbreak.md) | Fissionbreak rules (v0.2 draft). Separate from Emberreach's |
 | [docs/object-model/](docs/object-model/README.md) | The universal object model (VTTER-130): GameSet, Property, PropertyTable, Adventure, Scenario and the rest, rules as tables ([effects](docs/object-model/effects.md)), the GameSet file [schema](docs/object-model/schema.md) and versions, and paper tests. Keep in step with the *Emberreach VTT Design* whiteboard in Confluence |
 | [sheets/character-sheet.md](sheets/character-sheet.md) | Character sheet template (must match the rules) |
-| [playtest/v0.32/](playtest/v0.32/README.md) | The paper playtest packet in use (VTTER-174): quickstart, nine pre-made heroes with Sparks, *The Pocketwarden* ready to run, GM cheat sheet, session log and feedback form. Written for core rules v0.38 and GM guide v0.13 (VTTER-206, VTTER-281), in the Storyteller GM style. Must match the rules; nothing checks it automatically |
+| [playtest/v0.32/](playtest/v0.32/README.md) | The paper playtest packet in use (VTTER-174): quickstart, nine pre-made heroes with Sparks, *The Pocketwarden* ready to run, GM cheat sheet, session log and feedback form. Written for core rules v0.43 and GM guide v0.15 (VTTER-206, VTTER-281), in the Storyteller GM style. Must match the rules; the rules check covers its versions and main numbers, not every sentence |
 | [playtest/](playtest/README.md) | Index of the packets. The older v0.9 packet was removed (VTTER-177). `data/pregens.json` holds the v0.32 heroes, and `app/src/engine/pregens.test.ts` checks them against the packet and the rules engine. The app offers them through `premade.json` in Emberreach's GameSet folder (VTTER-227) |
 | [data/](data/) | Machine-readable game numbers the app and API read. Must match the rules files. [data/CLAUDE.md](data/CLAUDE.md) says what each file is |
 | [docs/adr/](docs/adr/README.md) | Architecture decisions. Read the one for the area you work in |
@@ -56,10 +57,11 @@ relevant ones before answering design questions or making edits:
    sentence, about 150 characters) at the top of the table in `docs/decisions.md`, the index loaded into every session, **and** update the rules file
    it affects, in the same change.
 3. **Ripple check:** when a rule changes, search for every place it's referenced and update all of them:
-   the core rules, GM guide stat blocks and number tables, the character sheet, the README, the playtest packet
+   the core rules, the quickstart, GM guide stat blocks and number tables, the character sheet, the README, the playtest packet
    (`playtest/` and `data/pregens.json`), and the importer's
    `coverage/emberreach/` and `labels/shared/emberreach.json`.
-   Numbers must agree everywhere (DCs, Grit formulas, Heat costs, and so on).
+   Numbers must agree everywhere (DCs, Grit formulas, Heat costs, and so on). `node tools/rules-check/check.mjs` checks the
+   main ones, and that no retired term is back; what it checks is in the GameSet's `consistency.json`.
 4. **Open questions:** once a question is decided, remove it from the list and log it as a decision.
 5. **Version:** rules files carry a version in their title (`v0.1`). Bump the minor version when you make
    a batch of rule changes, and note it in the decision entry.

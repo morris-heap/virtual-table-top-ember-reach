@@ -37,6 +37,8 @@ describe('FriendSaga', () => {
     expect(screen.getByText('Not shared with you')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'The Pocketwarden' })).toHaveAttribute('href', '/adventures/built-in/pocketwarden')
     expect(screen.getByText('Any level')).toBeInTheDocument()
+    // Only its author can export it (VTTER-324).
+    expect(screen.queryByRole('button', { name: 'Export' })).not.toBeInTheDocument()
   })
 
   it('links the world it is set in, when the friend shared it (VTTER-239)', async () => {

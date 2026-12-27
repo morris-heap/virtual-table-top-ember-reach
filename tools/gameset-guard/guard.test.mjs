@@ -172,7 +172,7 @@ test('shipped.json and fights.json are built from the newest version, never from
     'data/gamesets/other/glossary.json': { terms: [] },
     'data/adventures/cave.json': { id: 'cave', scenes: [{ text: 'a secret door' }] },
   })
-  assert.deepEqual(build(root).gameSets, { other: {}, testset: { map: { id: 'testset', label: 'Published' }, sheet: { fields: [] } } })
+  assert.deepEqual(build(root).gameSets, { other: {}, testset: { version: '0.1.0', map: { id: 'testset', label: 'Published' }, sheet: { fields: [] } } })
   assert.deepEqual(buildFights(root).gameSets, {
     testset: { combat: { sides: ['a'] }, version: { gameSet: 'testset', version: '0.1.0', notes: [{ text: 'First.' }], tables: { crew: {} } } },
   })

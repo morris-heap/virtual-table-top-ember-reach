@@ -63,8 +63,10 @@
     - combobox "Add an adventure" [disabled]:
       - option "No more adventures to add" [selected]
     - button "Add" [disabled]
+    - button "New adventure"
   - button "Save Saga"
   - link "Back":
     - /url: /sagas
+  - button "Export"
   - button "Delete"
   - status

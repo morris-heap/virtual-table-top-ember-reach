@@ -14,6 +14,11 @@
   "portrait": { "contentTypes": ["image/webp", "image/jpeg"], "maxBytes": 204800, "width": 256, "height": 341, "sourceTypes": ["image/png", "image/jpeg", "image/webp"], "sourceMaxBytes": 10485760, "urlSeconds": 300 },
   "$sceneImageComment": "Images for an adventure's scenes (VTTER-223, ADR 0024): the longest side the app shrinks one to, trying each until it fits. The types, the size cap and how long a link works are the portrait's.",
   "sceneImage": { "maxSides": [1600, 1280, 960] },
+  "$packageComment": "The package file (VTTER-323, docs/package-format.md): how much one may hold, unpacked. A story package's images follow `portrait` above, as uploads do. A GameSet package is ours, so it may hold more types.",
+  "package": {
+    "limits": { "maxFiles": 2000, "maxUnpackedBytes": 268435456, "maxJsonBytes": 4194304, "maxName": 80 },
+    "gameSetMedia": { "contentTypes": ["image/webp", "image/jpeg", "image/png", "image/svg+xml"], "maxBytes": 1048576 }
+  },
   "$emptyStageComment": "What a Game's stage shows while nothing is on it, for whatever its GameSet's table.json leaves out (VTTER-260): a picture in app/public, its alt text, and backdrop colours from the middle outward.",
   "emptyStage": {
     "logo": { "image": "stage/table.svg", "alt": "An empty table" },

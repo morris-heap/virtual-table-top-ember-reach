@@ -14,7 +14,11 @@ const saved = {
 }
 const save = vi.fn((_id: string, draft: unknown) => Promise.resolve({ ...saved, ...(draft as object) }))
 
+const sagas = { get: vi.fn(), save: vi.fn() }
+vi.mock('./nav.ts', () => ({ navigate: vi.fn() }))
+
 vi.mock('./api/client.ts', () => ({
+  sagasApi: sagas,
   adventuresApi: { get: () => Promise.resolve(saved), save, remove: vi.fn() },
   profileApi: { get: () => Promise.resolve({ displayName: 'Kit', gameMaster: false }) },
   mapsApi: { list: () => Promise.resolve({ maps: [{ id: '0b6f6a52-7a51-4f43-9d4c-2f7d1a0c9e11', name: 'The vent', size: 'small', width: 10, height: 10, updatedAt: 't', gameSet: 'emberreach' }], limit: 3 }) },
@@ -32,16 +36,94 @@ vi.mock('./Shell.tsx', () => ({
 }))
 
 const { default: AdventureEditor } = await import('./AdventureEditor.tsx')
+const { navigate } = await import('./nav.ts')
+const { SAGA_LIMITS } = await import('./engine/saga.ts')
 
 afterEach(() => {
   cleanup()
   vi.clearAllMocks()
 })
 
+describe('an adventure written for a Saga (VTTER-318)', () => {
+  const SAGA = '11111111-1111-4111-8111-111111111111'
+  const entry = (id: string) => ({ source: 'own', id, title: id, summary: '', levelMin: 1, levelMax: 2, visibility: 'private' })
+  const saga = (adventures: unknown[], gameSet = 'emberreach') => ({ id: SAGA, title: 'The Long Dark', summary: '', gameSet, visibility: 'friends', adventures, mythosId: null, mythos: null })
+  const open = (id: string) => render(<AdventureEditor auth={{} as never} id={id} sagaId={SAGA} />)
+  const writeIt = async () => {
+    fireEvent.change((await screen.findAllByLabelText('Title'))[0], { target: { value: 'High Tide' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save adventure' }))
+    await waitFor(() => expect(navigate).toHaveBeenCalledOnce())
+  }
+
+  it('names the Saga, and saves a private adventure in its game to the end of it', async () => {
+    sagas.get.mockResolvedValueOnce(saga([entry('a')])).mockResolvedValueOnce(saga([entry('a'), entry('b')])) // b came while writing
+    sagas.save.mockResolvedValue({})
+    open('new')
+    expect(await screen.findByText('The Long Dark')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Back to the Saga' })).toHaveAttribute('href', `/sagas/${SAGA}`)
+    expect(sagas.save).not.toHaveBeenCalled()
+    await writeIt()
+    const [id, draft] = save.mock.calls[0]
+    expect(draft).toMatchObject({ title: 'High Tide', gameSet: 'emberreach', visibility: 'private' })
+    expect(sagas.save).toHaveBeenCalledExactlyOnceWith(SAGA, expect.objectContaining({
+      title: 'The Long Dark', visibility: 'friends', adventures: ['a', 'b', id].map(x => ({ source: 'own', id: x })),
+    }))
+    expect(navigate).toHaveBeenCalledWith(`/sagas/${SAGA}/adventures/${id}`, { replace: true })
+  })
+
+  it('keeps the saved adventure when adding it to the Saga fails', async () => {
+    sagas.get.mockResolvedValue(saga([]))
+    sagas.save.mockRejectedValue(new Error('No'))
+    open('new')
+    await writeIt()
+    expect(save).toHaveBeenCalledOnce()
+    expect(navigate).toHaveBeenCalledWith(`/sagas/${SAGA}/adventures/${save.mock.calls[0][0]}`, { replace: true })
+  })
+
+  it('leaves the Saga alone when the adventure itself is not saved', async () => {
+    sagas.get.mockResolvedValue(saga([]))
+    save.mockRejectedValueOnce(new Error('The server is resting.'))
+    open('new')
+    fireEvent.change(await screen.findByLabelText('Title'), { target: { value: 'High Tide' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save adventure' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('The server is resting.')
+    expect(sagas.save).not.toHaveBeenCalled()
+    expect(navigate).not.toHaveBeenCalled()
+  })
+
+  it('says whether the saved adventure is in the Saga', async () => {
+    sagas.get.mockResolvedValue(saga([entry('old')]))
+    open('old')
+    expect(await screen.findByText(/^In the Saga/)).toHaveTextContent('In the Saga The Long Dark. Back to the Saga')
+    cleanup()
+    sagas.get.mockResolvedValue(saga([]))
+    open('old')
+    expect(await screen.findByRole('alert')).toHaveTextContent("This adventure is saved, but it isn't in the Saga The Long Dark. You can add it from the list there.")
+    cleanup()
+    sagas.get.mockRejectedValue(new Error('No'))
+    open('old')
+    expect(await screen.findByRole('alert')).toHaveTextContent("This adventure is saved, but its Saga couldn't be opened")
+    expect(screen.getAllByLabelText('Title')[0]).toHaveValue('The Old Bell')
+  })
+
+  it("opens no editor for a full Saga, or in a game that isn't played from adventures", async () => {
+    sagas.get.mockResolvedValue(saga(Array.from({ length: SAGA_LIMITS.maxAdventures }, (_, i) => entry(`a${i}`))))
+    open('new')
+    expect(await screen.findByText(/A Saga can hold at most/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Save adventure' })).toBeNull()
+    cleanup()
+    sagas.get.mockResolvedValue(saga([], 'fissionbreak'))
+    open('new')
+    expect(await screen.findByText(/isn't played from adventures/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Save adventure' })).toBeNull()
+  })
+})
+
 describe('foe and NPC Attributes in the editor', () => {
   it('opens an adventure saved without Attributes, with 0 in each', async () => {
     render(<AdventureEditor auth={{} as never} id="old" />)
     expect(await screen.findByLabelText('Enemy 1 Wits')).toHaveValue(0)
+    expect(screen.getByRole('button', { name: 'Export' })).toBeInTheDocument()
     expect(screen.getByLabelText('NPC 1 Presence')).toHaveValue(0)
   })
 
@@ -166,5 +248,6 @@ describe("an adventure's images in the editor (VTTER-223)", () => {
     cleanup()
     render(<AdventureEditor auth={{} as never} id="new" />)
     expect(await screen.findByText('Save the adventure to add images.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Export' })).toBeNull()
   })
 })

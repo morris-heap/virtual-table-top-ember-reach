@@ -32,5 +32,5 @@ time, succeeds at a cost 15% and fails 25%: 75% on the first try and 94% within 
 scene that starts when a door opens (VTTER-282).
 
 **Affects:** `rules/core-rules.md`, `README.md`, the playtest packet, `docs/map-model/`, Emberreach's `map.json`, `combat.json` and
-version 0.35.32, `tools/importer/src/gameset/combat.ts`, `app/src/engine/doors.ts`, `pieceRules.ts` and `gameset/fight.ts`, `app/src/maps/StageMap.tsx`,
+version 0.35.33, `tools/importer/src/gameset/combat.ts`, `app/src/engine/doors.ts`, `pieceRules.ts` and `gameset/fight.ts`, `app/src/maps/StageMap.tsx`,
 and `api/src/doors.ts`, `handler.ts`, `live.ts`, `live-store.ts` and `map.ts`.

@@ -125,11 +125,18 @@ export function screens(ids) {
     add('adventure-built-in', 'builtIn', s.builtIn, `/adventures/built-in/${s.builtIn}`, ['player'])
     add('adventure-shared', 'friendAdventure', s.adventure, `${shared}/adventures/${s.adventure}`, ['player'])
     add('saga', 'saga', s.saga, `/sagas/${s.saga}`, ['gm'])
+    // An adventure written for a Saga (VTTER-318): a new one, and one that is in it.
+    add('adventure-new-in-saga', 'adventure', s.saga, `/sagas/${s.saga}/adventures/new`, ['gm'])
+    add('adventure-in-saga', 'adventure', s.saga && s.adventure, `/sagas/${s.saga}/adventures/${s.adventure}`, ['gm'])
     add('saga-new-in-mythos', 'saga', s.mythos, `/mythos/${s.mythos}/sagas/new`, ['gm'])
     add('saga-shared', 'friendSaga', s.saga, `${shared}/sagas/${s.saga}`, ['player'])
     add('mythos', 'mythos', s.mythos, `/mythos/${s.mythos}`, ['gm'])
     add('mythos-phone', 'mythos', s.mythos, `/mythos/${s.mythos}`, ['gm'], { view: PHONE })
     add('mythos-edit', 'mythosEdit', s.mythos, `/mythos/${s.mythos}/edit`, ['gm'])
+    // The box that lists what an export holds (VTTER-324): of a Mythos, and of a Saga whose Mythos and adventure were deleted.
+    add('mythos-export', 'mythosEdit', s.mythos, `/mythos/${s.mythos}/edit`, ['gm'], { click: ['Export'] })
+    add('mythos-export-phone', 'mythosEdit', s.mythos, `/mythos/${s.mythos}/edit`, ['gm'], { view: PHONE, click: ['Export'] })
+    add('saga-export-deleted', 'saga', s.lostSaga, `/sagas/${s.lostSaga}`, ['gm'], { click: ['Export'] })
     add('mythos-shared', 'friendMythos', s.mythos, `${shared}/mythos/${s.mythos}`, ['player'])
     add('game', 'game', s.game, `/games/${s.game}`, BOTH)
     // Nothing on the stage yet: the GameSet's logo (VTTER-260).

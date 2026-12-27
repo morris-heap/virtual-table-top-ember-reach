@@ -50,6 +50,7 @@
       - option "The Pocketwarden · Level 1 · built-in"
       - option "The first adventure · Any level"
     - button "Add" [disabled]
+    - button "New adventure"
   - button "Save Saga"
   - link "Back":
     - /url: /mythos/00000000-0000-4000-8000-000000000006

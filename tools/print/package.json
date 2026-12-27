@@ -1,0 +1,14 @@
+{
+  "name": "print",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Builds a GameSet's books as PDFs, from the same Markdown the Library shows",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test print.test.mjs"
+  }
+}

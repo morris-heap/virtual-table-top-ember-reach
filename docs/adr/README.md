@@ -29,3 +29,4 @@ Read the one for the area you work in.
 | [0023: Dice thrown at the table](0023-dice-thrown-at-the-table.md) | Accepted |
 | [0024: Scene images](0024-scene-images.md) | Accepted |
 | [0025: A character as its table sees it, and the players' view](0025-characters-at-the-table.md) | Accepted |
+| [0026: Printed books, from CSS](0026-printed-books.md) | Accepted |

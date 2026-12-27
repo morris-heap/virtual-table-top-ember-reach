@@ -26,6 +26,9 @@
       - 'link "The Emberreach rulebook How to play: rolls, characters, fights, travel and every Spark."':
         - /url: /library/emberreach/rulebook
     - listitem:
+      - link "The quickstart New here? Make a character in 15 minutes and play a first scene.":
+        - /url: /library/emberreach/quickstart
+    - listitem:
       - 'link "The GM guide For whoever runs the game: foes, encounters, journeys and the town. Has spoilers"':
         - /url: /library/emberreach/gm-guide
     - listitem:

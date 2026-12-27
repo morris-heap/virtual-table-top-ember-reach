@@ -1,7 +1,7 @@
 // Writing an adventure (VTTER-71): a title, a level range, an ordered list of scenes and some follow-up hooks.
 // Any signed-in player can write one. It is private to its author until a Game Master shares it with friends (VTTER-73).
 import { useState, type FormEvent } from 'react'
-import { adventuresApi, mapsApi, profileApi } from './api/client.ts'
+import { adventuresApi, mapsApi, profileApi, sagasApi } from './api/client.ts'
 import type { AdventureDraft, Enemy, FoeAttributes, Visibility } from './api/types.ts'
 import type { Auth } from './auth/useAuth.ts'
 import {
@@ -9,9 +9,11 @@ import {
   moveScene, problems, removeEnemy, removeNpc, removeScene, rulesOf, SCENE_TYPES, sceneLabel, setSceneEnemyCount, toggleSceneEnemy,
   toggleSceneNpc, updateEnemy, updateNpc, updateScene, visibilityHelp, visibilityLabel, type AdventureRules, type FoeField,
 } from './engine/adventure.ts'
+import { editingOf, FULL_SAGA, hasOwnAdventure, isFull, withOwnAdventure } from './engine/saga.ts'
 import { libraryOf } from './engine/library.ts'
 import { hasAdventures, noAdventuresIn } from './engine/gameChoice.ts'
 import { useGame } from './gameContext.ts'
+import ExportStory from './ExportStory.tsx'
 import GameSetTag from './GameSetTag.tsx'
 import { EnemyLibrary, NpcLibrary } from './AdventureLibrary.tsx'
 import AdventureImages from './AdventureImages.tsx'
@@ -22,6 +24,7 @@ import { castPortraitApi } from './characters/portrait.ts'
 import SceneFields from './SceneFields.tsx'
 import Link from './Link.tsx'
 import { navigate } from './nav.ts'
+import { pathFor } from './router.ts'
 import Shell, { LoadState } from './Shell.tsx'
 import { useAdventureImages } from './useAdventureImages.ts'
 import { useLoad } from './useLoad.ts'
@@ -102,7 +105,22 @@ const castIds = (a: Pick<AdventureDraft, 'npcs' | 'enemies'>) => new Set([...a.n
 
 type Status = { status: 'idle' } | { status: 'saving' } | { status: 'saved' } | { status: 'error'; message: string }
 
-function EditorForm({ initial, savedId, canShare, maps }: { initial: AdventureDraft; savedId: string | null; canShare: boolean; maps: MapChoice[] | null }) {
+/** Adds a saved adventure to the end of a Saga, as the Saga is now: it may have changed since this page opened. */
+const addToSaga = async (sagaId: string, id: string) => sagasApi.save(sagaId, withOwnAdventure(editingOf(await sagasApi.get(sagaId)), id))
+
+/** The way back to the Saga a saved adventure was written for (VTTER-318). It says so when the adventure isn't in it. */
+function SavedForSaga({ sagaId, id }: { sagaId: string; id: string }) {
+  const { state } = useLoad(() => sagasApi.get(sagaId), [sagaId, id])
+  if (state.status === 'loading') return null
+  const back = <Link to={{ name: 'saga', id: sagaId }}>Back to the Saga</Link>
+  if (state.status === 'error') return <p className="notice warn" role="alert">This adventure is saved, but its Saga couldn't be opened to check that it is there. {back}</p>
+  const { data: saga } = state
+  return hasOwnAdventure(saga, id)
+    ? <p className="notice">In the Saga <b>{saga.title}</b>. {back}</p>
+    : <p className="notice warn" role="alert">This adventure is saved, but it isn't in the Saga <b>{saga.title}</b>. You can add it from the list there. {back}</p>
+}
+
+function EditorForm({ initial, savedId, sagaId, canShare, maps }: { initial: AdventureDraft; savedId: string | null; sagaId?: string; canShare: boolean; maps: MapChoice[] | null }) {
   const [draft, setDraft] = useState(initial)
   const [status, setStatus] = useState<Status>({ status: 'idle' })
   const [showProblems, setShowProblems] = useState(false)
@@ -118,6 +136,7 @@ function EditorForm({ initial, savedId, canShare, maps }: { initial: AdventureDr
   const library = libraryOf(draft.gameSet)
   const levels = levelsOf(rules)
   const busy = status.status === 'saving'
+  const back = sagaId ? pathFor({ name: 'saga', id: sagaId }) : '/'
   const set = (patch: Partial<AdventureDraft>) => { setDraft(d => ({ ...d, ...patch })); setStatus({ status: 'idle' }) }
   const change = (next: AdventureDraft) => { setDraft(next); setStatus({ status: 'idle' }) }
 
@@ -128,7 +147,11 @@ function EditorForm({ initial, savedId, canShare, maps }: { initial: AdventureDr
     const id = savedId ?? crypto.randomUUID()
     try {
       const saved = await adventuresApi.save(id, clean(draft))
-      if (savedId === null) return navigate(`/adventures/${id}`, { replace: true })
+      if (savedId === null) {
+        // The adventure is safe by now. If adding it fails, the page it goes to says so (SavedForSaga).
+        if (sagaId) await addToSaga(sagaId, id).catch(() => {})
+        return navigate(pathFor({ name: 'adventure', id, sagaId }), { replace: true })
+      }
       setDraft(draftOf(saved))
       setSavedCast(castIds(saved))
       setStatus({ status: 'saved' })
@@ -142,7 +165,7 @@ function EditorForm({ initial, savedId, canShare, maps }: { initial: AdventureDr
     setStatus({ status: 'saving' })
     try {
       await adventuresApi.remove(savedId)
-      navigate('/', { replace: true })
+      navigate(back, { replace: true })
     } catch (err) {
       setStatus({ status: 'error', message: (err as Error).message })
     }
@@ -370,7 +393,8 @@ function EditorForm({ initial, savedId, canShare, maps }: { initial: AdventureDr
 
       <div className="form-actions">
         <button type="submit" className="account-btn primary" disabled={busy}>{busy ? 'Saving…' : 'Save adventure'}</button>
-        <Link to="/" className="account-btn">Back</Link>
+        <Link to={back} className="account-btn">Back</Link>
+        {savedId && <ExportStory kind="adventure" id={savedId} />}
         {savedId && <button type="button" className="account-btn danger" disabled={busy} onClick={() => void onDelete()}>Delete</button>}
         <span role="status" className="muted">{status.status === 'saved' && 'Saved'}</span>
       </div>
@@ -378,10 +402,14 @@ function EditorForm({ initial, savedId, canShare, maps }: { initial: AdventureDr
   )
 }
 
-export default function AdventureEditor({ auth, id }: { auth: Auth; id: string }) {
+export default function AdventureEditor({ auth, id, sagaId }: { auth: Auth; id: string; sagaId?: string }) {
   const isNew = id === 'new'
   const { current } = useGame()
   const adventure = useLoad(() => (isNew ? Promise.resolve(null) : adventuresApi.get(id)), [id])
+  // A new adventure for a Saga is in that Saga's game (VTTER-318).
+  const saga = useLoad(() => (isNew && sagaId ? sagasApi.get(sagaId) : Promise.resolve(null)), [id, sagaId])
+  const forSaga = saga.state.status === 'ready' ? saga.state.data : null
+  const gameSet = forSaga?.gameSet ?? current
   // Only a Game Master sees the (not yet working) Share control.
   const profile = useLoad(profileApi.get)
   const canShare = profile.state.status === 'ready' && profile.state.data.gameMaster
@@ -390,18 +418,24 @@ export default function AdventureEditor({ auth, id }: { auth: Auth; id: string }
   const choices = maps.state.status === 'ready' ? mapChoices(maps.state.data) : null
 
   return (
-    <Shell auth={auth} gameSet={adventure.state.status === 'ready' ? adventure.state.data?.gameSet : undefined}>
+    <Shell auth={auth} gameSet={adventure.state.status === 'ready' ? adventure.state.data?.gameSet ?? forSaga?.gameSet : undefined}>
       <header>
         <p className="eyebrow">{isNew ? 'New adventure' : 'Your adventure'}</p>
         <h1>{isNew ? 'Write an adventure' : 'Edit adventure'}</h1>
       </header>
+      {forSaga && !isFull(forSaga) && <p className="notice">For the Saga <b>{forSaga.title}</b>. Saving adds it to the end. <Link to={{ name: 'saga', id: forSaga.id }}>Back to the Saga</Link></p>}
+      {sagaId && !isNew && adventure.state.status === 'ready' && <SavedForSaga sagaId={sagaId} id={id} />}
       {adventure.state.status !== 'ready'
         ? <LoadState state={adventure.state} reload={adventure.reload} what="the adventure" />
-        : isNew && !hasAdventures(current) ? <p className="muted">{noAdventuresIn(current)}</p>
+        : saga.state.status !== 'ready'
+        ? <LoadState state={saga.state} reload={saga.reload} what="the Saga" />
+        : isNew && !hasAdventures(gameSet) ? <p className="muted">{noAdventuresIn(gameSet)}</p>
+        : forSaga && isFull(forSaga) ? <p className="notice">{FULL_SAGA} <Link to={{ name: 'saga', id: forSaga.id }}>Back to the Saga</Link></p>
         : <EditorForm
             key={id}
-            initial={adventure.state.data ? draftOf(adventure.state.data) : emptyAdventure(current)}
+            initial={adventure.state.data ? draftOf(adventure.state.data) : emptyAdventure(gameSet)}
             savedId={isNew ? null : id}
+            sagaId={sagaId}
             canShare={canShare}
             maps={choices}
           />}
