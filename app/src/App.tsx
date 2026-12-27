@@ -28,6 +28,7 @@ import SagaEditor from './SagaEditor.tsx'
 import Sagas from './Sagas.tsx'
 import type { Route } from './router.ts'
 import { useAppPresence } from './usePresence.ts'
+import { sentTo } from './auth/returnTo.ts'
 import { useAuth, type Auth } from './auth/useAuth.ts'
 import Link from './Link.tsx'
 import { storageKey } from './product.ts'
@@ -127,7 +128,9 @@ function Screens({ auth }: { auth: Auth }) {
   const route = useRoute()
   const [guest, setGuest] = useState(readGuest)
 
-  const enterGuest = () => { writeGuest(true); setGuest(true); window.scrollTo(0, 0) }
+  const sent = sentTo(route)
+  // A link that needs an account always shows the front page, so trying the roller leaves it. Back returns to it.
+  const enterGuest = () => { writeGuest(true); setGuest(true); if (sent) navigate('/'); else window.scrollTo(0, 0) }
   const leaveGuest = () => { writeGuest(false); setGuest(false); window.scrollTo(0, 0) }
 
   if (route.name === 'library') return <Books auth={auth} route={route} />
@@ -145,8 +148,8 @@ function Screens({ auth }: { auth: Auth }) {
       return <Splash />
     case 'signedOut':
       // A failed sign-in returns to the landing page so its error shows next to the buttons.
-      return guest && !auth.state.error
+      return guest && !sent && !auth.state.error
         ? <Roller auth={auth} onHome={leaveGuest} />
-        : <Landing auth={auth} onGuest={enterGuest} />
+        : <Landing auth={auth} onGuest={enterGuest} sent={sent} />
   }
 }

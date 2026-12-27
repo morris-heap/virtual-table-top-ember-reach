@@ -5,6 +5,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import Link from './Link.tsx'
 import { socialProviders } from './auth/config.ts'
 import type { SocialProvider } from './auth/oauth.ts'
+import type { SentTo } from './auth/returnTo.ts'
 import type { Auth } from './auth/useAuth.ts'
 import DivePage from './front/DivePage.tsx'
 import { aboutOf, sampleRoll, startingCap, type PillarIcon, type SampleDef } from './engine/about.ts'
@@ -128,9 +129,22 @@ function listOr(items: readonly string[]): string {
   return items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} or ${items[items.length - 1]}`
 }
 
-export default function Landing({ auth, onGuest }: { auth: Auth; onGuest: () => void }) {
+/** What someone who followed a link reads first (VTTER-334). It says nothing about what the link opens: they may not be allowed to know. */
+const SENT: Record<SentTo, string> = {
+  game: "You were sent to a Game. Sign in or create a free account to join it, and you'll go straight there.",
+  page: "The page you opened needs an account. Sign in or create a free one, and you'll go straight there.",
+}
+
+interface LandingProps {
+  auth: Auth
+  onGuest: () => void
+  /** What the visitor's link leads to, when it needs an account. */
+  sent?: SentTo
+}
+
+export default function Landing({ auth, onGuest, sent }: LandingProps) {
   const { landing, rulesVersion } = aboutOf(DEFAULT_GAME_SET)
-  if (!landing?.dive) return <PlainPage auth={auth} onGuest={onGuest} />
+  if (!landing?.dive) return <PlainPage auth={auth} onGuest={onGuest} sent={sent} />
   const roller = rollerOf(DEFAULT_GAME_SET)
   return (
     <DivePage
@@ -138,6 +152,7 @@ export default function Landing({ auth, onGuest }: { auth: Auth; onGuest: () => 
       dive={landing.dive}
       rulesVersion={rulesVersion}
       error={errorOf(auth)}
+      notice={sent && SENT[sent]}
       logo={<Logo size={30} />}
       social={<SocialButtons auth={auth} />}
       rollerName={roller ? `${roller.check.name} roller` : 'Dice tray'}
@@ -151,7 +166,7 @@ export default function Landing({ auth, onGuest }: { auth: Auth; onGuest: () => 
 const errorOf = (auth: Auth) => (auth.state.status === 'signedOut' ? auth.state.error : undefined)
 
 /** The landing page of a GameSet with no scene of its own. */
-function PlainPage({ auth, onGuest }: { auth: Auth; onGuest: () => void }) {
+function PlainPage({ auth, onGuest, sent }: LandingProps) {
   const error = errorOf(auth)
   const { landing, rulesVersion } = aboutOf(DEFAULT_GAME_SET)
   const roller = rollerOf(DEFAULT_GAME_SET)
@@ -178,6 +193,7 @@ function PlainPage({ auth, onGuest }: { auth: Auth; onGuest: () => void }) {
             {landing && <p className="lp-lead">{landing.lead}</p>}
 
             {error && <p className="lp-alert" role="alert">{error}</p>}
+            {sent && <p className="lp-notice" role="status">{SENT[sent]}</p>}
 
             <div className="lp-ctas">
               <button type="button" className="lp-btn primary" onClick={auth.signUp}>Create free account</button>

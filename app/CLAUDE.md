@@ -114,6 +114,8 @@ in `app/`, then `npx wrangler deploy`); `.github/workflows/app.yml` checks pull 
   never import a rules file or copy its text into the app. `engine/books.ts` lists the books and searches one.
 - **The rulebook over a page** (VTTER-316, [decision](../docs/decisions/2026-12-26-rules-over-the-page.md)): `Shell` gives every page its GameSet's rulebook
   (`RulesDialog.tsx`), and `RulesButton` or `RulesContext`'s `open(<chapter>/<section>)` opens it. Use that for any "Read the rule" link, never a web address.
+- **Back to the link after sign-in** (VTTER-334): `auth/returnTo.ts` remembers the page someone left to sign in from. Cognito still returns to `/`, and
+  an address is only followed through `router.ts`. A route a visitor can use signed out must be listed in its `sentTo`.
 - **The front page** (VTTER-321, [decision](../docs/decisions/2026-12-23-front-page-dive.md)): `front/DivePage.tsx` draws the GameSet's `landing.dive`, `front/dive.ts` plays its
   scene against the scroll, and `front/scenes.ts` lists the scenes. A GameSet with none gets the plain page in `Landing.tsx`. Keep to the
   [budget](../docs/art/sea-dive/README.md#the-budget).

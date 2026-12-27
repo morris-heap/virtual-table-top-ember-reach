@@ -107,6 +107,8 @@ export interface DivePageProps {
   rulesVersion?: string
   /** Why the last sign-in failed. */
   error?: string
+  /** Why someone who followed a link is seeing this page. */
+  notice?: string
   logo: ReactNode
   social: ReactNode
   /** What the page calls trying the dice without an account. */
@@ -116,7 +118,7 @@ export interface DivePageProps {
   onGuest: () => void
 }
 
-export default function DivePage({ landing, dive, rulesVersion, error, logo, social, rollerName, onSignIn, onSignUp, onGuest }: DivePageProps) {
+export default function DivePage({ landing, dive, rulesVersion, error, notice, logo, social, rollerName, onSignIn, onSignUp, onGuest }: DivePageProps) {
   const page = useRef<HTMLDivElement>(null)
   const stage = useRef<HTMLDivElement>(null)
   const poster = useRef<HTMLElement>(null)
@@ -177,6 +179,7 @@ export default function DivePage({ landing, dive, rulesVersion, error, logo, soc
             <h1>{landing.title}</h1>
             <div className="fd-say">
               {error && <p className="fd-alert" role="alert">{error}</p>}
+              {notice && <p className="fd-notice" role="status">{notice}</p>}
               <p>{landing.lead}</p>
               <div className="fd-row"><button type="button" className="fd-btn" onClick={onSignUp}>Create free account</button>{shelfOf() && <Link to="/library" className="fd-btn quiet">Open the library</Link>}</div>
             </div>

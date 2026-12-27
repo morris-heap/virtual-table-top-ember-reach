@@ -40,6 +40,8 @@ Auth0). The backend is now on AWS ([ADR 0003](0003-backend-dynamodb-lambda.md)),
   sign-in one click. The access token is refreshed with the refresh token (30 days) and the refresh token is revoked
   on sign-out. The app reads the user's name and picture from the ID token. Signed-out users can still use the Test
   roller.
+- **Back to the page that was open** (VTTER-334): the app keeps that page's path in `sessionStorage` beside the PKCE verifier and goes there
+  once sign-in finishes. The callback URL stays `/`. The path is rebuilt through the app's own routes, so it can't lead to another site.
 - **API:** every `/characters` request needs `Authorization: Bearer <access token>`. The Lambda verifies it with
   `aws-jwt-verify` (signature against the pool's JWKS, issuer, expiry, `token_use: access`, `client_id`) and uses the
   token's `sub` as `ownerId`. A missing or bad token gets 401 with `WWW-Authenticate: Bearer`. `/health` and CORS

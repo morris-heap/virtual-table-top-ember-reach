@@ -39,6 +39,7 @@ html:has(.fd), body:has(.fd) { background: #0a3440; }
 .fd-first-in { display: grid; grid-template-columns: 1.15fr 1fr; gap: 20px 56px; align-items: end; }
 .fd-say { display: grid; gap: 18px; }
 .fd-alert { padding: 12px 14px; border-radius: 12px; background: rgba(110, 28, 24, .9); border: 1px solid rgba(255, 138, 128, .6); color: #ffe3df; }
+.fd-notice { padding: 12px 14px; border-radius: 12px; background: var(--glass); border: 1px solid var(--line); font-weight: 600; }
 .fd-cue { margin-top: 26px; color: var(--soft); font-weight: 500; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .fd-cue svg { animation: fd-bob 1.8s ease-in-out infinite; }
 .fd-cue .fd-btn { margin-left: 10px; }
