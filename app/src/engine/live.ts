@@ -85,7 +85,8 @@ export function withChanges(view: LiveView, changes: LiveChange[]): LiveView {
     if ('dice' in c || 'check' in c) continue
     // And what a rest gives back, or how someone feels.
     if ('rest' in c || 'cast' in c || 'scene' in c) continue
-    if ('table' in c) next = { ...next, table: { ...next.table, ...c.table } }
+    if ('rolling' in c) next = { ...next, autoRoll: c.rolling.auto }
+    else if ('table' in c) next = { ...next, table: { ...next.table, ...c.table } }
     else if ('stage' in c) {
       // Without a map named, the API picks the scene's own map, so only the scene can be shown before it answers.
       const map = c.stage.mapId === undefined ? {} : { mapId: c.stage.mapId, map: c.stage.mapId !== null }

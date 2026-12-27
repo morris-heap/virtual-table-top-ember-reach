@@ -435,6 +435,8 @@ export interface LiveView extends Partial<import('../../../api/src/story.ts').St
   throws?: import('../../../api/src/free-throws.ts').ThrowView[]
   /** Checks the GM called for (VTTER-228): the rolls asked of you, and for the GM all of them. Only with a GameSet that has them. */
   calls?: import('../../../api/src/table-checks.ts').ChecksView
+  /** Whether your dice roll as soon as the GM calls for a check (VTTER-347). Only with a GameSet that has them. */
+  autoRoll?: boolean
   /** Rules of the adventure's own that matter now, for you (VTTER-231). */
   prompts?: import('../../../api/src/prompts.ts').PromptView[]
   /**
@@ -521,6 +523,8 @@ export type LiveChange =
   | { dice: { throw: import('../../../api/src/free-throws.ts').Picked } | { share: number } }
   /** A check (VTTER-228): called for, rolled or settled. What the dice show is the API's to say. */
   | { check: import('../../../api/src/table-checks.ts').CheckRequest }
+  /** Whether your own dice roll by themselves when the GM calls for a check (VTTER-347). */
+  | { rolling: { auto: boolean } }
   /** GM only (VTTER-232): how an NPC or foe feels, whether the players know, and whom they stand with. */
   | { cast: import('../../../api/src/story.ts').CastRequest }
   /** GM only: set one of the adventure's counters. */

@@ -20,6 +20,13 @@ describe('who is at the table (VTTER-348)', () => {
     expect(keys([gm(), member(1, { online: false }), member(2, { online: undefined }), member(3, { character: null }), member(4)])).toEqual(['gm', 'c4'])
   })
 
+  it('says who was asked for a check and what they rolled, for whoever is given it (VTTER-347)', () => {
+    const seats = [{ characterId: 'c1', who: 'x' }, { characterId: 'c2', who: 'y', result: { total: 14 } }] as NonNullable<Parameters<typeof peopleAt>[2]>['seats']
+    const members = [gm(), member(1), member(2), member(3)]
+    expect(peopleAt({ members, solo: false }, [], { seats }).map(p => p.asked)).toEqual([undefined, {}, { total: 14 }, undefined])
+    expect(peopleAt({ members, solo: false }).some(p => 'asked' in p)).toBe(false)
+  })
+
   it('counts you as here before the first heartbeat, and calls you you', () => {
     expect(peopleAt({ members: [gm(), member(1, { mine: true, online: false })], solo: false })[1]).toMatchObject({ key: 'c1', by: 'you' })
     expect(peopleAt({ members: [gm({ mine: true, online: false })], solo: false })[0].here).toBe(true)

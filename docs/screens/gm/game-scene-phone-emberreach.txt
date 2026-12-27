@@ -13,6 +13,7 @@
       - 'option "Map: Foes on every side"'
     - 'img "The Emberreach logo: a flame inside a six-sided frame"'
     - button "Open your dice": Dice
+    - button "Call a check"
     - button "Players' view"
   - group "Panels":
     - button "Sheet"
@@ -61,16 +62,8 @@
         - 'checkbox "Secret: players see only their total, not how it came out"'
         - text: "Secret: players see only their total, not how it came out"
         - group:
-          - text: Another Test What for (only you see this)
-          - textbox "What for (only you see this)"
-          - text: Attribute
-          - combobox "Attribute":
-            - option "Might"
-            - option "Grace"
-            - option "Wits" [selected]
-            - option "Lore"
-            - option "Spirit"
-            - option "Presence"
+          - text: Another Test What to roll
+          - combobox "What to roll"
           - text: Skill
           - combobox "Skill":
             - option "None"
@@ -93,24 +86,21 @@
             - option "Melee"
             - option "Ranged"
             - option "Spellcraft"
-          - text: How they roll
-          - combobox "How they roll":
-            - option "Each for themselves" [selected]
-            - option "As a group"
-            - option "Against someone"
-          - text: DC
-          - combobox "DC":
-            - option "Easy (8)"
-            - option "Standard (12)" [selected]
-            - option "Hard (16)"
-            - option "Heroic (20)"
-            - option "Legendary (24)"
-            - option "Another number"
-          - text: Plunders
-          - spinbutton "Plunders": "0"
-          - text: Perils
-          - spinbutton "Perils": "0"
-          - button "Call for it"
+          - group "DC. Players don't see it.":
+            - text: DC. Players don't see it.
+            - radio "8 Easy"
+            - text: 8 Easy
+            - radio "12 Standard" [checked]
+            - text: 12 Standard
+            - radio "16 Hard"
+            - text: 16 Hard
+            - radio "20 Heroic"
+            - text: 20 Heroic
+            - radio "24 Legendary"
+            - text: 24 Legendary Other
+            - spinbutton "Other"
+          - button "Ask Bram Ashguard"
+          - button "More"
     - group "Fight":
       - region "Fight":
         - heading "Fight" [level=2]

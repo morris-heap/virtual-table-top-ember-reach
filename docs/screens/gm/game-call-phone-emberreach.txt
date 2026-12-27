@@ -1,0 +1,85 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+  - heading "A check for everyone (Emberreach)" [level=1]
+  - button "Rules"
+  - link "Game settings":
+    - /url: /games/00000000-0000-4000-8000-000000000030/settings
+  - button
+  - region "Stage":
+    - combobox "On the stage":
+      - option "Nothing"
+      - 'option "Map: The first map" [selected]'
+      - 'option "Map: Foes on every side"'
+    - figure "The first map":
+      - img "Hex map, 30 by 30"
+      - button "Grid"
+      - group "Zoom":
+        - button "Zoom in": +
+        - button "Zoom out": −
+        - button "Fit"
+      - group: Tokens (3)
+      - text: The first map
+    - button "Open your dice": Dice
+    - button "Call a check" [expanded]
+    - button "Players' view"
+    - dialog "Call a check":
+      - heading "Call a check" [level=2]
+      - button "Results"
+      - button "Close": ×
+      - text: What to roll
+      - combobox "What to roll"
+      - text: Skill
+      - combobox "Skill":
+        - option "None"
+        - option "The player picks"
+        - option "Athletics"
+        - option "Stealth"
+        - option "Sleight"
+        - option "Survival"
+        - option "Notice" [selected]
+        - option "Arcana"
+        - option "History"
+        - option "Nature"
+        - option "Medicine"
+        - option "Craft"
+        - option "Insight"
+        - option "Persuade"
+        - option "Deceive"
+        - option "Intimidate"
+        - option "Perform"
+        - option "Melee"
+        - option "Ranged"
+        - option "Spellcraft"
+      - group "DC. Players don't see it.":
+        - text: DC. Players don't see it.
+        - radio "8 Easy"
+        - text: 8 Easy
+        - radio "12 Standard" [checked]
+        - text: 12 Standard
+        - radio "16 Hard"
+        - text: 16 Hard
+        - radio "20 Heroic"
+        - text: 20 Heroic
+        - radio "24 Legendary"
+        - text: 24 Legendary Other
+        - spinbutton "Other"
+      - group "Who rolls":
+        - text: Who rolls
+        - checkbox "Bram Ashguard" [checked]
+        - text: Bram Ashguard
+        - checkbox "Tamsin Hale" [checked]
+        - text: Tamsin Hale
+      - button "Everyone rolls"
+      - button "More"
+  - group "Panels":
+    - button "Sheet"
+    - button "Dice"
+    - button "Chat"
+    - button "Table"
+    - button "GM"
+  - 'button "Dread: 1 white"'
+  - list "Who is at the table":
+    - listitem "Morgan Vale · Game Master": Morgan Vale, Game Master
+    - listitem "Bram Ashguard · Robin Hart":
+      - 'button "Bram Ashguard, played by Robin Hart, rolled 16: open the sheet"'

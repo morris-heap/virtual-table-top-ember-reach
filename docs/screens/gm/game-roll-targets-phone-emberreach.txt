@@ -21,6 +21,7 @@
       - group: Tokens (2)
       - text: The first map
     - button "Open your dice": Dice
+    - button "Call a check"
     - button "Players' view"
   - group "Panels":
     - button "Sheet"
@@ -32,4 +33,4 @@
   - list "Who is at the table":
     - listitem "Morgan Vale · Game Master": Morgan Vale, Game Master
     - listitem "Bram Ashguard · Robin Hart":
-      - 'button "Bram Ashguard, played by Robin Hart: open the sheet"'
+      - 'button "Bram Ashguard, played by Robin Hart, asked: open the sheet"'

@@ -1,0 +1,48 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+  - heading "A check for everyone (Emberreach)" [level=1]
+  - button "Rules"
+  - link "Game settings":
+    - /url: /games/00000000-0000-4000-8000-000000000030/settings
+  - button
+  - region "Stage":
+    - combobox "On the stage":
+      - option "Nothing"
+      - 'option "Map: The first map" [selected]'
+      - 'option "Map: Foes on every side"'
+    - figure "The first map":
+      - img "Hex map, 30 by 30"
+      - button "Grid"
+      - group "Zoom":
+        - button "Zoom in": +
+        - button "Zoom out": −
+        - button "Fit"
+      - group: Tokens (3)
+      - text: The first map
+    - button "Open your dice": Dice
+    - button "Call a check" [expanded]
+    - button "Players' view"
+    - dialog "Who has rolled":
+      - heading "Who has rolled" [level=2]
+      - button "Call another"
+      - button "Close": ×
+      - status: 1 of 2 rolled
+      - list "Called":
+        - listitem:
+          - text: Notice (Wits + Notice) DC 12 Standard
+          - button "Take back"
+          - paragraph: "Bram Ashguard 16: Success"
+          - paragraph: You do it.
+          - group: Tamsin Hale hasn't rolled
+  - group "Panels":
+    - button "Sheet"
+    - button "Dice"
+    - button "Chat"
+    - button "Table"
+    - button "GM"
+  - 'button "Dread: 1 white"'
+  - list "Who is at the table":
+    - listitem "Morgan Vale · Game Master": Morgan Vale, Game Master
+    - listitem "Bram Ashguard · Robin Hart":
+      - 'button "Bram Ashguard, played by Robin Hart, rolled 16: open the sheet"'

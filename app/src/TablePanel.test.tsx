@@ -201,7 +201,7 @@ describe('the GM panel', () => {
     const gm = panel('GM')
     expect(gm).toHaveTextContent('The vent secret notes')
     expect(gm).toHaveTextContent('The vent aloud')
-    for (const name of ['Next: The dock', 'Show Mara the traitor', 'Call for it', 'Start the fight', 'Raise Doom clock', 'End session', 'End the adventure…']) {
+    for (const name of ['Next: The dock', 'Show Mara the traitor', 'Ask Bryn', 'Start the fight', 'Raise Doom clock', 'End session', 'End the adventure…']) {
       expect(within(gm).getAllByRole('button', { name }).length, name).toBeGreaterThan(0)
     }
     expect(within(gm).getAllByRole('button', { name: /^Raise Bryn / }).length).toBeGreaterThan(0)

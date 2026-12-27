@@ -106,6 +106,8 @@ describe('what is in a section', () => {
     ['a roller with a tone the app hasn\'t got', (d) => { d.roller.check.degrees[0].tone = 'loud' }, /roller: .*tone must be one of/],
     ['a check at the table that reads no such sheet field', (d) => { d.roller.table.inputs[0].sheet = 'luck' }, /roller.*luck/],
     ['a check at the table weighed on by no such live property', (d) => { d.roller.table.downs[0].live = 'luck' }, /roller.*luck/],
+    ['a roll by name the sheet has no number for', (d) => { d.roller.table.rolls[0].value = 'luck' }, /roller\.table\.rolls: the sheet works out no "luck"/],
+    ['a roll by name for no Attribute', (d) => { d.roller.table.rolls[0].attribute = 'Luck' }, /roller\.table\.rolls: "Luck" is not one of/],
     ['a landing page whose example hits no target', (d) => { d.about.landing.sample = { title: 'Try', natural: 1, inputs: {}, target: 'Soft' } }, /about\.landing: the sample's target Soft/],
     ['a landing page in a scene the app lacks', (d) => { d.about.landing.dive.scene = 'moon' }, /about\.landing: the app has no scene moon/],
     ['a landing page whose parts are out of order', (d) => { d.about.landing.dive.parts.reverse() }, /about\.landing: the part at .* isn't after/],

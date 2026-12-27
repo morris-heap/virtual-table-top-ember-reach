@@ -64,8 +64,14 @@
   - group "Dice":
     - region "Dice settings":
       - heading "Dice settings" [level=2]
-      - checkbox "Throw my own dice by hand when I am asked to roll. Off, they roll when I press the button." [disabled]
-      - text: Throw my own dice by hand when I am asked to roll. Off, they roll when I press the button.
+      - group "When I'm asked to roll":
+        - text: When I'm asked to roll
+        - radio "Roll for me As soon as the GM calls a check. Nothing is bet or spent, and nobody can help first. If the skill is mine to pick, I am asked."
+        - text: Roll for me As soon as the GM calls a check. Nothing is bet or spent, and nobody can help first. If the skill is mine to pick, I am asked.
+        - radio "Ask me first I press Roll when I am ready." [checked]
+        - text: Ask me first I press Roll when I am ready.
+        - radio "I throw my own The dice wait in my hand." [disabled]
+        - text: I throw my own The dice wait in my hand.
       - checkbox "Roll dice across the stage. Off, they show their faces at once."
       - text: Roll dice across the stage. Off, they show their faces at once.
       - checkbox "Sound when I throw by hand" [checked]

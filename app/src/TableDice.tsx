@@ -1,4 +1,5 @@
-// The Dice tab at the table: how your dice look and roll, on this device. Picking and rolling them is on the stage itself
+// The Dice tab at the table: how your dice look and roll, on this device, and what happens when you are asked to
+// roll (VTTER-347), whose Roll for me the API keeps for all your devices. Picking and rolling them is on the stage itself
 // (VTTER-345, StageTray.tsx). It names no game: a GameSet with no dice of its own has no colors to pick.
 import { useState } from 'react'
 import DiceColors from './dice/DiceColors.tsx'
@@ -17,22 +18,55 @@ interface Props {
   /** You throw the dice for the rolls asked of you. */
   byHand: boolean
   onByHand: (on: boolean) => void
+  /** Your dice roll as soon as the GM calls for a check (VTTER-347), on every device. Undefined where the GM never asks you for one. */
+  auto?: boolean
+  onAuto: (on: boolean) => void
+  /** The game has fights, whose rolls the choice above leaves alone. */
+  fights: boolean
   /** The game asks for rolls: in a fight, or when the GM calls for one. */
   asks: boolean
 }
 
-export default function TableDice({ kinds, styles, onStyles, motion, onMotion, byHand, onByHand, asks }: Props) {
+const CHOICES = [
+  { id: 'auto', name: 'Roll for me', says: 'As soon as the GM calls a check. Nothing is bet or spent, and nobody can help first. If the skill is mine to pick, I am asked.' },
+  { id: 'ask', name: 'Ask me first', says: 'I press Roll when I am ready.' },
+  { id: 'hand', name: 'I throw my own', says: 'The dice wait in my hand.' },
+] as const
+
+export default function TableDice({ kinds, styles, onStyles, motion, onMotion, byHand, onByHand, auto, onAuto, fights, asks }: Props) {
   const [muted, setMuted] = useState(loadMuted)
+  const choice = auto ? 'auto' : byHand && motion ? 'hand' : 'ask'
+  const hand = (text: string) => (
+    <label className="check">
+      <input type="checkbox" checked={byHand && motion} disabled={!motion} onChange={e => onByHand(e.target.checked)} />
+      <span>{text}</span>
+    </label>
+  )
   return (
     <>
       <section className="panel" aria-labelledby="table-dice">
         <h2 id="table-dice">Dice settings</h2>
-        {asks && (
-          <label className="check">
-            <input type="checkbox" checked={byHand && motion} disabled={!motion} onChange={e => onByHand(e.target.checked)} />
-            <span>Throw my own dice by hand when I am asked to roll. Off, they roll when I press the button.</span>
-          </label>
-        )}
+        {auto === undefined
+          ? asks && hand('Throw my own dice by hand when I am asked to roll. Off, they roll when I press the button.')
+          : (
+            <fieldset className="roll-choice">
+              <legend>When I'm asked to roll</legend>
+              {CHOICES.map(c => (
+                <label key={c.id} className="check">
+                  <input
+                    type="radio" name="when-asked" checked={choice === c.id} disabled={c.id === 'hand' && !motion}
+                    onChange={() => {
+                      if ((c.id === 'auto') !== auto) onAuto(c.id === 'auto')
+                      // Your dice in a fight stay as they were: Roll for me is for what the GM calls.
+                      if (c.id !== 'auto') onByHand(c.id === 'hand')
+                    }}
+                  />
+                  <span><b>{c.name}</b><br /><small className="muted">{c.says}</small></span>
+                </label>
+              ))}
+              {auto && fights && hand('In a fight, throw my own dice by hand. Off, they roll when I press the button.')}
+            </fieldset>
+          )}
         <label className="check">
           <input type="checkbox" checked={motion} onChange={e => onMotion(e.target.checked)} />
           <span>Roll dice across the stage. Off, they show their faces at once.</span>

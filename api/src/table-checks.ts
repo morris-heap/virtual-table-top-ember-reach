@@ -7,13 +7,13 @@
 import adventureData from '../../data/adventure.json'
 import { betResult, degreeOf, netModifierDie, roll, upgraded } from '../../app/src/engine/dice.ts'
 import { rollerOf, type CheckDef, type DegreeDef, type RollerDef, type TableCheckDef, type Tone } from '../../app/src/engine/roller.ts'
-import { rollName, weighsOn, type Stake } from '../../app/src/engine/tableCheck.ts'
+import { rollNamed, rollName, weighsOn, type Stake } from '../../app/src/engine/tableCheck.ts'
 import type { DieKind } from '../../app/src/engine/polyhedra.ts'
 import { checkSkills, type AdventureDraft, type SceneCheck } from './adventure.ts'
 import type { FreeThrow, LookName } from './free-throws.ts'
 import { adventureRulesOf, type AdventureRules } from './gameset.ts'
 import type { LiveValue } from './live-props.ts'
-import { findSheetDefinition } from './sheet-definition.ts'
+import { findSheetDefinition, sheetNumber } from './sheet-definition.ts'
 import type { RollResult } from '../../app/src/engine/rollCard.ts'
 import { fail, int, obj, oneOf, text, ValidationError } from './sheet.ts'
 import type { RollCard } from './table-log.ts'
@@ -34,6 +34,7 @@ export function tableRules(gameSet: string): TableRules | undefined {
 export interface CheckCall {
   /** What it is for. For the GM alone. */
   label: string
+  /** An Attribute, or one of the sheet's other rolls by name (`rolls` in the GameSet's `table`), which takes no skill. */
   attribute: string
   /** '' for none, null for the player's own choice. */
   skill: string | null
@@ -94,11 +95,13 @@ export function parseCheck(raw: unknown, gameSet: string): CheckRequest {
           attribute: listed(a.attribute, 'check.call.against.attribute', names.attributes), bonus: int(a.bonus, 'check.call.against.bonus', 0, MAX_COUNT, 0),
         }
       }
+      const attribute = listed(c.attribute, 'check.call.attribute', [...names.attributes, ...rules.table.rolls.map(r => r.name)])
+      if (rollNamed(rules.table, attribute) && c.skill !== '') fail(`${attribute} takes no skill`)
       return {
         do: 'call',
         call: {
           label: text(c.label, 'check.call.label', { max: adventureData.limits.checkLabelMax }),
-          attribute: listed(c.attribute, 'check.call.attribute', names.attributes),
+          attribute,
           skill: c.skill === null ? null : listed(c.skill, 'check.call.skill', checkSkills(names)),
           kind, characterIds,
           ...(against ? { against } : { dc: int(c.dc, 'check.call.dc', 1, MAX_TARGET) }),
@@ -179,6 +182,8 @@ export interface CheckCharacter { characterId: string; memberId: string; sheet: 
 /** The number each of the check's inputs has on this sheet. */
 function inputValues(rules: TableRules, gameSet: string, sheet: object, attribute: string, skill: string): { label: string; value: number }[] {
   const def = findSheetDefinition(gameSet)
+  const other = rollNamed(rules.table, attribute)
+  if (other) return [{ label: other.name, value: (def && sheetNumber(def, def.derived[other.value], sheet as Record<string, unknown>)) ?? 0 }]
   return rules.table.inputs.flatMap(i => {
     const name = i.named === 'attribute' ? attribute : skill
     if (!name) return []
@@ -231,8 +236,8 @@ function cardOf(rules: TableRules, who: string, what: string, r: Rolled, result?
 
 export interface CheckOutcome {
   checks: CalledCheck[]
-  /** The roll, for every stage and the log. */
-  thrown?: { throw: FreeThrow; card: RollCard }
+  /** The rolls, for every stage and the log. A call makes one for each player whose dice roll by themselves (VTTER-347). */
+  thrown: { throw: FreeThrow; card: RollCard }[]
   /** For the GM's log alone. */
   gmEvents: string[]
   /** What everyone may read of it. Undefined when only the GM need know that anything happened. */
@@ -273,6 +278,8 @@ export function runCheck(req: CheckRequest, ctx: {
   act: (action: TokenAction, quiet?: boolean) => void
   /** Players see the number to meet, by the Game's setting as it is now (VTTER-333). */
   showTargets: boolean
+  /** The members at the table whose dice roll as soon as they are asked (VTTER-347). Read by a call alone. */
+  auto?: string[]
   rng: () => number
 }): CheckOutcome {
   const rules = tableRules(ctx.gameSet) ?? (fail('This game has no checks to call for') as never)
@@ -321,15 +328,26 @@ export function runCheck(req: CheckRequest, ctx: {
         n: ctx.n, label: call.label, attribute: call.attribute, skill: call.skill, kind: call.kind, dc: dc!, ...(foe === undefined ? {} : { against: foe }),
         ups: call.ups, downs: call.downs, ...(call.secret ? { secret: true as const } : {}), seats: characterIds.map(characterId => ({ characterId })),
       }
-      return { checks: keep([...ctx.checks, made]), gmEvents: [], what: `The Game Master called for a ${check.name}` }
+      const out: CheckOutcome = { checks: keep([...ctx.checks, made]), thrown: [], gmEvents: [], what: `The Game Master called for a ${check.name}` }
+      // Rolled here and saved with the call, so once however many pages the player has open. A skill left to them waits for them.
+      if (made.skill !== null) characterIds.forEach((characterId, i) => {
+        if (!ctx.auto?.includes(here(characterId).memberId)) return
+        // Nobody threw it: `by` no one, so it is never taken for the dice somebody has in the air. A share of the change's number
+        // tells one from the next.
+        const rolled = runCheck({ do: 'roll', n: made.n, characterId }, { ...ctx, n: ctx.n + (i + 1) / (MAX_CHARACTERS + 1), by: '', gm: true, checks: out.checks })
+        out.checks = rolled.checks
+        out.thrown.push(...rolled.thrown)
+        out.gmEvents.push(...rolled.gmEvents)
+      })
+      return out
     }
     case 'cancel': {
       const c = at(req.n)
       // One that is done is only put away: nobody else saw it was there.
-      if (!waiting(c)) return { checks: ctx.checks.filter(x => x !== c), gmEvents: [] }
+      if (!waiting(c)) return { checks: ctx.checks.filter(x => x !== c), thrown: [], gmEvents: [] }
       // What was rolled stays, for the GM to read.
       const rolled = c.seats.filter(s => s.result)
-      return { checks: keep(ctx.checks.flatMap(x => (x !== c ? [x] : rolled.length ? [{ ...c, seats: rolled }] : []))), gmEvents: [], what: `The Game Master took back a ${check.name}` }
+      return { checks: keep(ctx.checks.flatMap(x => (x !== c ? [x] : rolled.length ? [{ ...c, seats: rolled }] : []))), thrown: [], gmEvents: [], what: `The Game Master took back a ${check.name}` }
     }
     case 'helper': {
       const { c, s } = unrolled(req.n, req.characterId)
@@ -337,21 +355,21 @@ export function runCheck(req: CheckRequest, ctx: {
       if (s.helper?.gave) fail('They have already helped')
       if (req.helper === req.characterId) fail("A character can't help itself")
       if (req.helper !== null) here(req.helper)
-      return { checks: withSeat(c, req.characterId, { helper: req.helper === null ? undefined : { characterId: req.helper, gave: false } }), gmEvents: [], what: `The Game Master changed a ${check.name}` }
+      return { checks: withSeat(c, req.characterId, { helper: req.helper === null ? undefined : { characterId: req.helper, gave: false } }), thrown: [], gmEvents: [], what: `The Game Master changed a ${check.name}` }
     }
     case 'help': {
       const { c, s } = unrolled(req.n, req.characterId)
       const helper = s.helper ?? (fail('Nobody was asked to help') as never)
       mine(helper.characterId)
       if (helper.gave) fail('They have already helped')
-      return { checks: withSeat(c, req.characterId, { helper: { ...helper, gave: true } }), gmEvents: [], what: `${nameOf(helper.characterId)} helps ${nameOf(req.characterId)}` }
+      return { checks: withSeat(c, req.characterId, { helper: { ...helper, gave: true } }), thrown: [], gmEvents: [], what: `${nameOf(helper.characterId)} helps ${nameOf(req.characterId)}` }
     }
     case 'hinder': {
       const { c, s } = unrolled(req.n, req.characterId)
       const buys = table.potSpend ?? (fail('This game has no such thing to spend on') as never)
       if (s.hindered !== undefined) fail('Only once for each roll')
       ctx.act({ action: 'potSpend', id: buys.id })
-      return { checks: withSeat(c, req.characterId, { hindered: req.reason }), gmEvents: [], what: `${nameOf(req.characterId)}: ${req.reason}` }
+      return { checks: withSeat(c, req.characterId, { hindered: req.reason }), thrown: [], gmEvents: [], what: `${nameOf(req.characterId)}: ${req.reason}` }
     }
     case 'settle': {
       const { c, s } = seatOf(req.n, req.characterId)
@@ -361,6 +379,7 @@ export function runCheck(req: CheckRequest, ctx: {
       if (req.pot) ctx.act({ action: 'potGain', colour: offers.colour }, true)
       return {
         checks: withSeat(c, req.characterId, { result: { ...result, settled: req.pot ? 'pot' : 'other' } }),
+        thrown: [],
         gmEvents: [`${nameOf(req.characterId)}: ${req.pot ? `${roller.tokens!.pot!.label} instead` : offers.or}`],
       }
     }
@@ -368,7 +387,7 @@ export function runCheck(req: CheckRequest, ctx: {
       const who = mine(req.characterId)
       const downs = total(weighsOn(table, ctx.valuesOf(req.characterId), req.attribute))
       const r = rollDice(rules, inputValues(rules, ctx.gameSet, who.sheet, req.attribute, req.skill), 0, downs, ctx.rng)
-      return { checks: ctx.checks, thrown: thrown(who.sheet.name, rollName(req.attribute, req.skill), r), gmEvents: [], what: `${who.sheet.name} rolled` }
+      return { checks: ctx.checks, thrown: [thrown(who.sheet.name, rollName(req.attribute, req.skill), r)], gmEvents: [], what: `${who.sheet.name} rolled` }
     }
     case 'roll': {
       const who = mine(req.characterId)
@@ -409,10 +428,10 @@ export function runCheck(req: CheckRequest, ctx: {
       const group = c.kind === 'group' && after ? groupOf(rules, after) : undefined
       return {
         checks,
-        thrown: thrown(who.sheet.name, what, r, {
+        thrown: [thrown(who.sheet.name, what, r, {
           degree: degree.label, tone: degree.tone, text: degree.hint, label: c.label, target: { name: check.targetLabel, value: c.dc },
           ...(c.secret ? {} : { open: true as const, ...(ctx.showTargets ? { targetOpen: true as const } : {}) }),
-        }),
+        })],
         gmEvents: group?.done ? [`${c.label || what}: ${group.succeeded} of ${after!.seats.length} succeeded, so the group ${group.passed ? 'succeeds' : 'fails'}`] : [],
         what: `${who.sheet.name} rolled`,
         rolled: { check: c, passed: table.succeeds.includes(degree.id) },

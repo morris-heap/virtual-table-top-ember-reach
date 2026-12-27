@@ -7,8 +7,14 @@ import type { RollerDef, TableCheckDef } from './roller.ts'
 /** What to roll, as a player reads it: "Insight (Wits + Insight)", or the Attribute alone. */
 export const rollName = (attribute: string, skill: string | null) => (skill ? `${skill} (${attribute} + ${skill})` : attribute)
 
-/** What a character's own state takes off a roll with this Attribute, by live property id. */
-export function weighsOn(table: TableCheckDef, values: Record<string, LiveValue>, attribute: string): { live: string; count: number }[] {
+/** The sheet's own roll of this name, such as one with a number of its own (VTTER-347): it takes no Attribute and no skill. */
+export const rollNamed = (table: TableCheckDef, name: string) => table.rolls.find(r => r.name === name)
+
+/** What a character's own state takes off a roll with this Attribute, by live property id. One of the sheet's own rolls weighs as its Attribute does. */
+export function weighsOn(table: TableCheckDef, values: Record<string, LiveValue>, rolled: string): { live: string; count: number }[] {
+  const other = rollNamed(table, rolled)
+  const attribute = other ? other.attribute : rolled
+  if (attribute === undefined) return []
   return table.downs.flatMap(d => {
     const v = values[d.live]
     const count = d.attribute === undefined ? (Array.isArray(v) ? v.filter(x => x.toLowerCase() === attribute.toLowerCase()).length : 0)

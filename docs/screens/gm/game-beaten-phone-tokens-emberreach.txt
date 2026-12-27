@@ -38,6 +38,7 @@
         - group: Doors and hidden places (12)
       - text: The first map
     - button "Open your dice": Dice
+    - button "Call a check"
     - button "Players' view"
   - group "Panels":
     - button "Sheet"

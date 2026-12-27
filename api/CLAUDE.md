@@ -82,6 +82,8 @@ through GitHub OIDC (role `emberreach-github-deploy`, environment `aws`).
   `showsTargets` was on as it was rolled, and no degree of a `secret` one** ([decision](../docs/decisions/2026-12-24-roll-results.md)).
   A stored check leaves only through `checksView`, a roll's card only through `cardView` (`open` and `targetOpen` on each result say what players may read, fixed when it was rolled), and a line that
   would tell goes in `gmEvents` with `lastChange` left as it was. The live view calls them `calls`. What a check does is the GameSet's (`table` in its `roller.json`).
+  **Whose dice roll by themselves** (VTTER-347, [decision](../docs/decisions/2026-12-27-call-a-check.md)) are the item's `autoRoll`, Cognito ids: the call rolls for those at the
+  table in the same write, and the view tells a member only their own choice, never the GM. A lock's check (`doors.ts`) never rolls by itself.
   **The story** (VTTER-232, `api/src/story.ts`) is the item's `story`: attitudes, allies, the adventure's counters and the rest on offer. It leaves only through
   `storyView` and `peopleAttitude`: **a player is never sent `cast`, `counters`, or an attitude the GM hasn't revealed**, and what they would give away goes in `gmEvents`.
   What a rest or roll does is the GameSet's (`rests`, `rolls` in its `adventure.json`), run on one character by `app/src/engine/gameset/between.ts`; its dice are rolled here.

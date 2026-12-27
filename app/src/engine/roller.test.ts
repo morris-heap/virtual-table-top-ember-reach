@@ -38,7 +38,7 @@ describe('a check called for at the table (VTTER-228)', () => {
   const at = (table: object) => read({}, { table: { inputs: [{ id: 'hull', named: 'attribute', sheet: 'parts' }], succeeds: ['hit'], group: { atLeast: 1, outOf: 2 }, ...table } })
 
   it('is read for a game with no tokens and no modifier', () => {
-    expect(at({})().table).toEqual({ inputs: [{ id: 'hull', named: 'attribute', sheet: 'parts' }], succeeds: ['hit'], downs: [], group: { atLeast: 1, outOf: 2 }, spend: [] })
+    expect(at({})().table).toEqual({ inputs: [{ id: 'hull', named: 'attribute', sheet: 'parts' }], rolls: [], succeeds: ['hit'], downs: [], group: { atLeast: 1, outOf: 2 }, spend: [] })
     expect(read()().table).toBeUndefined()
   })
 

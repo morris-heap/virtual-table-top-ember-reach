@@ -20,7 +20,7 @@
   - heading "Doors to open (Emberreach)" [level=1]
   - button "Rules"
   - link "Game settings":
-    - /url: /games/00000000-0000-4000-8000-000000000031/settings
+    - /url: /games/00000000-0000-4000-8000-000000000033/settings
   - button "Morgan Vale"
   - region "Stage":
     - combobox "On the stage":
@@ -97,6 +97,7 @@
       - button "Roll" [disabled]
       - button "Clear"
       - button "Fold your dice away": ▾
+    - button "Call a check"
     - button "Others"
     - button "Players' view"
   - group "Panels":

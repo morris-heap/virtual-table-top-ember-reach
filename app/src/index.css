@@ -1368,7 +1368,43 @@ main.table .account { flex-wrap: nowrap; }
 .stage-check p, .check-roll p, .called p, .roll-card p { margin: 0; }
 .check-roll { display: grid; gap: 8px; }
 .check-help { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.check-who { display: flex; flex-wrap: wrap; gap: 4px 16px; min-width: 0; margin: 0; padding: 8px 12px; border: 1px solid var(--border); border-radius: 10px; }
+:is(.panel, .stage-call) :is(.check-who, .check-target) { display: flex; flex-wrap: wrap; align-items: end; gap: 6px; min-width: 0; margin: 0; padding: 0; border: 0; }
+:is(.panel, .stage-call) :is(.check-who, .check-target) legend { padding: 0 0 4px; font-weight: 400; font-size: .85rem; color: var(--muted); }
+/* A tick or a choice drawn as a button; the input under it takes the click and the keys. */
+.check-pill { position: relative; display: grid; }
+.check-pill input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.check-pill span { display: grid; place-content: center; justify-items: center; min-width: 44px; min-height: 44px; padding: 4px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--panel); line-height: 1.15; }
+.check-target .check-pill span { padding: 4px 8px; font-weight: 700; }
+.check-pill small { color: var(--muted); font-size: .7rem; font-weight: 400; }
+.check-pill input:checked + span { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+.check-pill input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+.check-who .check-pill input:not(:checked) + span { color: var(--muted); text-decoration: line-through; }
+.check-other { display: flex; align-items: center; gap: 6px; font-size: .85rem; color: var(--muted); }
+.check-other input { width: 64px; min-height: 44px; padding: 4px 8px; font: inherit; font-size: 1rem; color: var(--text); background: var(--panel); border: 1px solid var(--border); border-radius: 10px; }
+.check-more { display: grid; gap: 10px; }
+/* However long the form, what sends it stays in sight. */
+.stage-call .check-form { padding-top: 0; }
+.stage-call .check-form > .form-actions { position: sticky; bottom: -12px; margin: 0 -14px -12px; padding: 8px 14px 12px; background: var(--panel); }
+/* The stage's own buttons beside the picker of its map: one under the other where there is no room for both. */
+.stage:has(.stage-view .primary) .stage-pick { max-width: min(260px, calc(100% - 310px)); }
+:is(.ts-phone, .ts-side) .stage-view:has(.primary) { max-width: 140px; }
+:is(.ts-phone, .ts-side) .stage:has(.stage-view .primary) .stage-pick { max-width: min(260px, calc(100% - 160px)); }
+/* The GM calls a check from the stage (VTTER-347): under its button, over whatever is on the stage. */
+.stage-call { position: absolute; z-index: 4; top: 60px; right: 8px; display: grid; align-content: start; gap: 10px; width: min(376px, calc(100% - 16px)); max-height: calc(100% - 68px); overflow: auto; padding: 12px 14px; background: var(--panel); border: 1px solid var(--accent); border-radius: 14px; box-shadow: 0 4px 14px rgba(0, 0, 0, .25); }
+/* A roll's card makes way for it. A small screen has room for one, and the results are in both. */
+.ts-wide .stage:has(.stage-call) .stage-roll { top: 60px; left: 8px; transform: none; max-width: calc(100% - 400px); }
+.stage-call-head { display: flex; align-items: center; gap: 8px; }
+.stage-call-head h2 { flex: 1; margin: 0; font-size: 1.1rem; }
+.stage-call-head h2:focus { outline: none; }
+.stage-call-head .account-btn { min-height: 44px; }
+.stage-call-close { width: 44px; padding: 0; font-size: 1.3rem; }
+.stage-call p { margin: 0; }
+.roll-choice { display: grid; gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.roll-choice input { flex: none; }
+.roll-choice small { font-weight: 400; }
+.roll-choice legend { padding: 0 0 6px; font-weight: 600; }
+.asked-tag { position: absolute; bottom: -6px; left: 50%; translate: -50% 0; padding: 0 5px; border-radius: 999px; background: var(--warn); color: var(--panel); font-size: .62rem; font-weight: 700; line-height: 1.5; white-space: nowrap; }
+.asked-tag.done { background: var(--good); }
 .check-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .check-row .account-btn { flex: none; white-space: nowrap; }
 .check-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }

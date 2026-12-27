@@ -54,6 +54,11 @@ export interface BetsDef {
 export interface TableCheckDef {
   /** Which part of the call each of the check's inputs is, and the sheet field that holds its number. */
   inputs: { id: string; named: 'attribute' | 'skill'; sheet: string }[]
+  /**
+   * The sheet's other rolls the GM may call for by name (VTTER-347): `value` is the one of the sheet's `derived` numbers added
+   * to the die, in place of every input, and `attribute` the one whose `downs` weigh on it.
+   */
+  rolls: { name: string; value: string; attribute?: string }[]
   /** The degrees that count as a success. */
   succeeds: string[]
   /** Live properties that weigh on a roll: a list by its items named for the Attribute, a count whole, for one Attribute. */
@@ -167,7 +172,7 @@ export function readRoller(gameSet: string, file: unknown, held: TokensDef | nul
   let table: TableCheckDef | undefined
   if (raw.table !== undefined) {
     const t = object(raw.table, 'table')
-    const allowed = ['inputs', 'succeeds', 'downs', 'help', 'group', 'contest', 'spend', 'potSpend']
+    const allowed = ['inputs', 'rolls', 'succeeds', 'downs', 'help', 'group', 'contest', 'spend', 'potSpend']
     for (const key of Object.keys(t)) if (!allowed.includes(key)) bad(`table: unknown key "${key}"`)
     const named = list(t.inputs, 'table.inputs', 0).map((v, n) => {
       const i = object(v, `table.inputs ${n}`)
@@ -176,6 +181,12 @@ export function readRoller(gameSet: string, file: unknown, held: TokensDef | nul
       return { id: i.id as string, named: i.named as 'attribute' | 'skill', sheet: text(i.sheet, `table.inputs ${String(i.id)} sheet`) }
     })
     for (const i of inputs) if (named.filter(x => x.id === i.id).length !== 1) bad(`table.inputs must say once where ${i.id} comes from`)
+    const rolls = list(t.rolls ?? [], 'table.rolls', 0).map((v, n) => {
+      const r = object(v, `table.rolls ${n}`)
+      const name = text(r.name, `table.rolls ${n} name`)
+      return { name, value: text(r.value, `table.rolls ${name} value`), ...(r.attribute === undefined ? {} : { attribute: text(r.attribute, `table.rolls ${name} attribute`) }) }
+    })
+    if (new Set(rolls.map(r => r.name)).size !== rolls.length) bad('table.rolls: two rolls share a name')
     const downs = list(t.downs ?? [], 'table.downs', 0).map((v, n) => {
       const d = object(v, `table.downs ${n}`)
       return { live: text(d.live, `table.downs ${n} live`), ...(d.attribute === undefined ? {} : { attribute: text(d.attribute, `table.downs ${n} attribute`) }) }
@@ -188,6 +199,7 @@ export function readRoller(gameSet: string, file: unknown, held: TokensDef | nul
     if (t.potSpend !== undefined && !(tokens?.pot?.type === 'tokens' && tokens.potRules?.spend?.items.some(i => i.id === buys.id))) bad(`table.potSpend: the pot can't buy ${String(buys.id)}`)
     table = {
       inputs: named,
+      rolls,
       succeeds: list(t.succeeds, 'table.succeeds').map(v => (degrees.some(d => d.id === v) ? v as string : bad(`table.succeeds: no degree ${String(v)}`))),
       downs,
       ...(t.help === undefined ? {} : { help: { ups: whole(object(t.help, 'table.help').ups, 'table.help.ups', 1) } }),

@@ -4,7 +4,7 @@
   - heading "Doors to open (Emberreach)" [level=1]
   - button "Rules"
   - link "Game settings":
-    - /url: /games/00000000-0000-4000-8000-000000000031/settings
+    - /url: /games/00000000-0000-4000-8000-000000000033/settings
   - button
   - region "Stage":
     - combobox "On the stage":
@@ -70,6 +70,7 @@
               - 'button "Show to players: Secret door 11"': Show to players
       - text: The first map
     - button "Open your dice": Dice
+    - button "Call a check"
     - button "Players' view"
   - group "Panels":
     - button "Sheet"

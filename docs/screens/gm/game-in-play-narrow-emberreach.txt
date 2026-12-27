@@ -34,6 +34,7 @@
       - group: Tokens (2) and doors
       - text: The first map
     - button "Open your dice": Dice
+    - button "Call a check"
     - button "Others"
     - button "Players' view"
   - group "Panels":

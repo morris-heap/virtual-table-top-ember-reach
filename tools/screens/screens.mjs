@@ -33,6 +33,7 @@ const DIE = { css: '.stage-kind-add', name: 'die in the tray' }
 const LANDED = { css: '.stage-roll ul', name: 'dice that landed' }
 const DICE = { css: '.stage-tray-open', name: 'your dice, folded away' }
 const BY_HAND = { css: '.fight-by-hand summary', name: 'By hand' }
+const CALL = 'Call a check'
 const PARTY = { css: '.party-name', name: 'character in the party' }
 const TURN = { css: '.turn-strip button', name: 'turn in the turn bar' }
 const FOES_TURN = { css: '.turn-strip li:nth-child(2) button', name: 'second turn in the turn bar' }
@@ -245,6 +246,18 @@ export function screens(ids) {
     add('game-check-phone', 'game', s.checks, `/games/${s.checks}`, BOTH, { view: PHONE })
     add('game-check-phone-chat', 'game', s.checks, `/games/${s.checks}`, BOTH, { view: PHONE, click: ['Chat'] })
     add('game-check-phone-gm', 'game', s.checks, `/games/${s.checks}`, ['gm'], { view: PHONE, click: ['GM', 'Checks'] })
+    // The GM calls a check from the stage, in a fight and out of one, and dice that roll by themselves (VTTER-347).
+    add('game-call', 'game', s.autoRolled, `/games/${s.autoRolled}`, ['gm'], { click: [CALL] })
+    add('game-call-more', 'game', s.autoRolled, `/games/${s.autoRolled}`, ['gm'], { click: [CALL, 'More'] })
+    add('game-call-phone', 'game', s.autoRolled, `/games/${s.autoRolled}`, ['gm'], { view: PHONE, click: [CALL] })
+    add('game-call-sideways', 'game', s.autoRolled, `/games/${s.autoRolled}`, ['gm'], { view: SIDEWAYS, click: [CALL] })
+    add('game-call-fight', 'game', s.play, `/games/${s.play}`, ['gm'], { click: [CALL] })
+    add('game-call-rolled', 'game', s.autoRolled, `/games/${s.autoRolled}`, BOTH)
+    add('game-call-results', 'game', s.autoRolled, `/games/${s.autoRolled}`, ['gm'], { click: [CALL, 'Results'] })
+    add('game-call-phone-rolled', 'game', s.autoRolled, `/games/${s.autoRolled}`, BOTH, { view: PHONE })
+    add('game-call-phone-results', 'game', s.autoRolled, `/games/${s.autoRolled}`, ['gm'], { view: PHONE, click: [CALL, 'Results'] })
+    add('game-call-dice', 'game', s.autoRolled, `/games/${s.autoRolled}`, ['player'], { click: ['Dice'] })
+    add('game-call-phone-dice', 'game', s.autoRolled, `/games/${s.autoRolled}`, ['player'], { view: PHONE, click: ['Dice'] })
     // Every way a roll can come out, with the number to meet and without, and an attack in a fight (VTTER-333).
     for (const field of ['results', 'targets']) {
       add(`game-roll-${field}`, 'game', s[field], `/games/${s[field]}`, BOTH)
