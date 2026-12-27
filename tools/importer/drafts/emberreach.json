@@ -1,8 +1,8 @@
 {
   "gameSet": "emberreach",
-  "version": "0.35.31",
+  "version": "0.35.32",
   "notes": [
-    { "about": ["section.screen"], "text": "Each question mark on the character sheet opens its section of the rulebook in the app, over the sheet." }
+    { "about": ["section.books"], "text": "The Library has a quickstart: make a character in 15 minutes and play a first scene." }
   ],
   "playedFrom": ["adventure"],
   "gm": "required",

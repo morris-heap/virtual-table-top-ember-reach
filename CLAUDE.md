@@ -37,6 +37,7 @@ relevant ones before answering design questions or making edits:
 | [rules/core-rules.md](rules/core-rules.md) | Core mechanics: Tests, characters, callings, magic, the Ember deck and combat, chips (Heat), combos, Clashes, gear, Oaths, advancement, Sparks, open questions. |
 | [rules/sparks.md](rules/sparks.md) | Spark Catalogue: how to build a Spark, all nine Sparks in full, the d20 tables by type, and the design-time budget check |
 | [docs/lore/primer.md](docs/lore/primer.md) | The world: flavor and setting, not mechanics. The core rules win where they differ. [bestiary-renames.md](docs/lore/bestiary-renames.md) lists the foes' lore names, tags and the one broken rule each is written around |
+| [rules/quickstart.md](rules/quickstart.md) | The quickstart for new players (VTTER-27): the core rules in brief, a hero in 15 minutes and a first scene. Must match the rules and carries their version; `app/src/engine/quickstart.test.ts` checks its main numbers |
 | [rules/gm-guide.md](rules/gm-guide.md) | Foe stat blocks, encounter budgets, starter adventure |
 | [rules/fissionbreak.md](rules/fissionbreak.md) | Fissionbreak rules (v0.2 draft). Separate from Emberreach's |
 | [docs/object-model/](docs/object-model/README.md) | The universal object model (VTTER-130): GameSet, Property, PropertyTable, Adventure, Scenario and the rest, rules as tables ([effects](docs/object-model/effects.md)), the GameSet file [schema](docs/object-model/schema.md) and versions, and paper tests. Keep in step with the *Emberreach VTT Design* whiteboard in Confluence |
@@ -56,7 +57,7 @@ relevant ones before answering design questions or making edits:
    sentence, about 150 characters) at the top of the table in `docs/decisions.md`, the index loaded into every session, **and** update the rules file
    it affects, in the same change.
 3. **Ripple check:** when a rule changes, search for every place it's referenced and update all of them:
-   the core rules, GM guide stat blocks and number tables, the character sheet, the README, the playtest packet
+   the core rules, the quickstart, GM guide stat blocks and number tables, the character sheet, the README, the playtest packet
    (`playtest/` and `data/pregens.json`), and the importer's
    `coverage/emberreach/` and `labels/shared/emberreach.json`.
    Numbers must agree everywhere (DCs, Grit formulas, Heat costs, and so on).
