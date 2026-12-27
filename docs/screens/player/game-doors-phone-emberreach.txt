@@ -4,7 +4,7 @@
   - heading "Doors to open (Emberreach)" [level=1]
   - button "Rules"
   - link "Game settings":
-    - /url: /games/00000000-0000-4000-8000-000000000031/settings
+    - /url: /games/00000000-0000-4000-8000-000000000033/settings
   - button
   - region "Stage":
     - figure "The first map":
@@ -33,6 +33,7 @@
     - button "Dice"
     - button "Chat"
     - button "Table"
+    - button "People"
   - 'button "Chips: 6 Dread: 1 red"'
   - list "Who is at the table":
     - listitem "Morgan Vale · Game Master": Morgan Vale, Game Master

@@ -425,10 +425,10 @@ export interface LiveView extends Partial<import('../../../api/src/story.ts').St
   /** What opens on the stage map, and what you can do to it now (VTTER-209). Only with a map up. */
   doors?: import('../../../api/src/doors.ts').DoorView[]
   /**
-   * The NPCs in the current scene that you may see (VTTER-224): a player only those the GM has shown. Only the GM gets `personId`
+   * The NPCs in the current scene, and those met earlier, that you may see (VTTER-224, VTTER-350): a player only those the GM has shown. Only the GM gets `personId`
    * and `shown`. Absent from an API older than this.
    */
-  people?: { key: string; name: string; personId?: string; shown?: boolean; attitude?: string }[]
+  people?: LivePerson[]
   /** The fight under way as you may see it (VTTER-36), or null. Absent for a GameSet with no fights. */
   fight?: FightView | null
   /** The newest dice thrown freely that you may see (VTTER-266). Absent from an API older than this. */
@@ -462,6 +462,13 @@ export interface TablePortraits {
   fighters: Record<string, string>
   people: Record<string, string>
   expiresIn: number
+}
+
+/** An NPC as one member sees them. `away` is one met earlier who isn't known to be in this scene (VTTER-350). */
+export interface LivePerson {
+  key: string; name: string; attitude?: string; away?: boolean
+  /** The GM's alone: the adventure's id, whether players see them in this scene, and whether players met them earlier. */
+  personId?: string; shown?: boolean; met?: boolean
 }
 
 /** A fight as one member sees it (app/src/engine/gameset/fight.ts, built by the API). */

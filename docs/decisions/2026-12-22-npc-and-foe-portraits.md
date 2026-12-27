@@ -14,6 +14,9 @@
 5. **A built-in adventure's portraits ship with the app** as files its entries name, and follow the same rule. Someone who
    guesses a file's address can open it: they are ours, and not a secret worth a private store.
 
+*Amended 2026-12-27 ([VTTER-350](2026-12-27-people-tab.md)): an NPC the GM has shown stays viewable, as met earlier, after the scene changes, until
+the GM hides them or the adventure ends.*
+
 **Why:** Faces make the people of an adventure easier to tell apart, but a face, a name or even an id in an address can give a
 twist away. Rule 3 keeps one test for all three places.
 

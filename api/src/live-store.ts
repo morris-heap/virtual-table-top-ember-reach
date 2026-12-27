@@ -35,6 +35,7 @@ const stageOf = (it: Record<string, any>): LiveState['stage'] => ({ // eslint-di
   mapId: it.stage?.mapId ? builtInMapId(String(it.stage.mapId)) : null,
   rev: Number(it.stage?.rev ?? 0),
   ...(it.stage?.npcs?.length ? { npcs: it.stage.npcs as string[] } : {}),
+  ...(it.stage?.met?.length ? { met: it.stage.met as string[] } : {}),
   ...(it.stage?.found ? { found: Number(it.stage.found) } : {}),
   ...(it.stage?.slides ? { slides: it.stage.slides as LiveState['stage']['slides'] } : {}),
 })
@@ -108,7 +109,7 @@ export class DynamoLiveStore implements LiveStore {
           ...(first ? { '#id': 'id' } : {}),
         },
         ExpressionAttributeValues: {
-          ':k': 'live', ':rev': state.rev, ':run': state.runId, ':table': state.table, ':stage': { sceneId: state.stage.sceneId, mapId: state.stage.mapId, rev: state.stage.rev, ...(state.stage.npcs?.length ? { npcs: state.stage.npcs } : {}), ...(state.stage.slides ? { slides: state.stage.slides } : {}), ...(state.stage.found ? { found: state.stage.found } : {}) }, ':pot': state.pot ?? emptyPot(), ':places': state.places ?? {}, ':doors': state.doors ?? {}, ':heroes': state.characters,
+          ':k': 'live', ':rev': state.rev, ':run': state.runId, ':table': state.table, ':stage': { sceneId: state.stage.sceneId, mapId: state.stage.mapId, rev: state.stage.rev, ...(state.stage.npcs?.length ? { npcs: state.stage.npcs } : {}), ...(state.stage.met?.length ? { met: state.stage.met } : {}), ...(state.stage.slides ? { slides: state.stage.slides } : {}), ...(state.stage.found ? { found: state.stage.found } : {}) }, ':pot': state.pot ?? emptyPot(), ':places': state.places ?? {}, ':doors': state.doors ?? {}, ':heroes': state.characters,
           ':last': state.lastChange, ':upd': state.updatedAt, ':throws': state.throws ?? [], ':checks': state.checks ?? [], ':auto': state.autoRoll ?? [], ':play': playOf(state), ':story': state.story ?? {}, ':undo': state.undo ?? [], ...(state.fight ? { ':fight': state.fight } : {}), ...(first ? {} : { ':prev': state.rev - 1 }),
         },
       })))

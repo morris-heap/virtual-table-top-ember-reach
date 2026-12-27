@@ -25,6 +25,8 @@ so that key would tell every player the GM's Cognito id, and an entry's id (`the
   each read would list the bucket. The page asks again only when who is in view changes, or when a link has run out.
 - **The NPCs shown are `stage.npcs`** on the live item, by the adventure's ids. The live change is `person`, for the GM alone. The live view's `people` gives a
   player a name and a `key` (a digest of the run and the id), and the GM the id too.
+- **NPCs met earlier** (VTTER-350, 2026-12-27): when the table leaves a scene, `stage.npcs` joins `stage.met`, which goes when the adventure ends.
+  `people` then holds them too, marked `away`. A player is sent `away` even for one the new scene lists, until the GM shows them there.
 - **Built-ins:** an entry in `data/adventures/<id>.json` may have `"portrait": "<file>"`, a file in
   `app/public/portraits/<id>/`. A test fails when the file is missing.
 

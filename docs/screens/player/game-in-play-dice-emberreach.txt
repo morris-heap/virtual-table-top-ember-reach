@@ -61,6 +61,7 @@
     - button "Dice" [pressed]
     - button "Chat"
     - button "Table"
+    - button "People"
   - group "Dice":
     - region "Dice settings":
       - heading "Dice settings" [level=2]

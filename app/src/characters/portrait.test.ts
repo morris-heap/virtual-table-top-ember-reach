@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import app from '../../../data/app.json'
-import { coverCrop, portraitFileError } from './portrait.ts'
+import { coverCrop, portraitFileError, portraitSizes } from './portrait.ts'
 
 const { sourceMaxBytes, width, height } = app.portrait
 
@@ -35,5 +35,18 @@ describe('coverCrop', () => {
     const c = coverCrop(100, 100, width, height)
     expect(c.x + c.w).toBeLessThanOrEqual(100)
     expect(c.y + c.h).toBeLessThanOrEqual(100)
+  })
+})
+
+describe('portraitSizes', () => {
+  const { heights } = app.castPortrait
+  it('tries an NPC\'s largest size first, in the portrait\'s shape', () => {
+    const sizes = portraitSizes(4000, heights)
+    expect(sizes.map(s => s.height)).toEqual(heights)
+    for (const s of sizes) expect(s.width / s.height).toBeCloseTo(width / height, 2)
+  })
+  it('never enlarges a small image, and ends at the size every portrait had, so what fitted before still does', () => {
+    expect(portraitSizes(heights[0] - 1, heights).map(s => s.height)).toEqual(heights.slice(1))
+    expect(portraitSizes(100, heights)).toEqual([{ width, height }])
   })
 })

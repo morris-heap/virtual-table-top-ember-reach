@@ -41,6 +41,7 @@
     - button "Dice"
     - button "Chat"
     - button "Table"
+    - button "People"
     - button "GM"
   - button "Put away" [expanded]
   - group "Your sleeve": Empty

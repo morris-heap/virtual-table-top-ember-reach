@@ -63,7 +63,7 @@ describe('DynamoLiveStore', () => {
   it('keeps every part of the state, so what one member does reaches the rest', async () => {
     // Required: a new part of the state doesn't compile here until it is in this list, and then fails until it is stored.
     const whole: Required<LiveState> = {
-      rev: 6, runId: 'run-1', table: { dread: 2 }, stage: { sceneId: 's', mapId: null, rev: 5, npcs: ['oss'], slides: { ids: ['a'], at: 0, shown: true }, found: 4 },
+      rev: 6, runId: 'run-1', table: { dread: 2 }, stage: { sceneId: 's', mapId: null, rev: 5, npcs: ['oss'], met: ['mara'], slides: { ids: ['a'], at: 0, shown: true }, found: 4 },
       pot: { lost: {}, apart: 1, used: ['draw'] }, places: { [G1]: { 'e:rat': { at: 3, shown: true } } }, doors: { [G1]: { o5: { open: true, barred: false, found: true } } },
       characters: { c1: { memberId: ANA, values: { grit: 3 }, start: {} } }, fight: { round: 1 } as unknown as NonNullable<LiveState['fight']>,
       play: { status: 'paused', session: 2, startedAt: 't', played: [] },

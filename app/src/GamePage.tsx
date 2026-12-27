@@ -58,6 +58,7 @@ import { RestPrompt, SheetRests } from './Rests.tsx'
 import TableLog from './TableLog.tsx'
 import TablePanel from './TablePanel.tsx'
 import People, { PeopleToggle } from './People.tsx'
+import PeoplePanel from './PeoplePanel.tsx'
 import PremadeCharacters from './PremadeCharacters.tsx'
 import PresenceDot from './PresenceDot.tsx'
 import { RulesButton } from './RulesButton.tsx'
@@ -381,6 +382,7 @@ export function PlayView({ game, table, maps, onChange }: {
             {people.length > 0 && <PeopleToggle on={peopleOn} onChange={setPeopleOn} />}
           </TablePanel>
         ),
+        gallery: open => <PeoplePanel game={seen.game} table={seen.table} faces={faces} portraits={seen.portraits} open={open} />,
         gm: isGm ? () => (
           <GmPanel
             game={game} table={table} held={held} portraits={portraits} mapName={mapName}

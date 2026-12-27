@@ -12,6 +12,8 @@
   "slices": ["fissionbreak", "emberreach"],
   "$portraitComment": "Character portraits (VTTER-55, ADR 0003): what the app accepts, the size it shrinks an image to, and what the API signs for. The same for every GameSet.",
   "portrait": { "contentTypes": ["image/webp", "image/jpeg"], "maxBytes": 204800, "width": 256, "height": 341, "sourceTypes": ["image/png", "image/jpeg", "image/webp"], "sourceMaxBytes": 10485760, "urlSeconds": 300 },
+  "$castPortraitComment": "An NPC's or foe's portrait opens in a close-up (VTTER-350), so the app saves it larger: the heights it tries, in the shape above, until one fits the size cap.",
+  "castPortrait": { "heights": [1024, 800, 341] },
   "$sceneImageComment": "Images for an adventure's scenes (VTTER-223, ADR 0024): the longest side the app shrinks one to, trying each until it fits. The types, the size cap and how long a link works are the portrait's.",
   "sceneImage": { "maxSides": [1600, 1280, 960] },
   "$packageComment": "The package file (VTTER-323, docs/package-format.md): how much one may hold, unpacked. A story package's images follow `portrait` above, as uploads do. A GameSet package is ours, so it may hold more types.",

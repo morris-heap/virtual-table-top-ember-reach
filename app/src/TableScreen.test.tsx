@@ -168,7 +168,7 @@ describe('a computer: one panel, with its tabs over it (VTTER-344)', () => {
 
   it('starts on the sheet and shows only the panel whose tab is on, which pressing again never closes', async () => {
     await open(game('gm'), live())
-    const names = ['Sheet', 'Dice', 'Chat', 'Table', 'GM']
+    const names = ['Sheet', 'Dice', 'Chat', 'Table', 'People', 'GM']
     expect(within(screen.getByRole('group', { name: 'Panels' })).getAllByRole('button').map(b => b.textContent)).toEqual(names)
     expect(panel('Sheet')).toBeVisible()
     for (const name of [...names, 'GM']) {
@@ -478,7 +478,7 @@ describe('a made-up GameSet with no cards, tokens or fights', () => {
       const plain = live({ gameSet: 'plainset', fight: undefined, characters: [{ characterId: 'c1', canEdit: true, max: {}, state: { hull: 2 } }] })
       const { container } = await open(game('player', 'plainset'), plain)
       expect(container.querySelector('.ts-top, .ts-own')).toBeNull()
-      expect(within(screen.getByRole('group', { name: 'Panels' })).getAllByRole('button').map(b => b.textContent)).toEqual(['Sheet', 'Chat', 'Table'])
+      expect(within(screen.getByRole('group', { name: 'Panels' })).getAllByRole('button').map(b => b.textContent)).toEqual(['Sheet', 'Chat', 'Table', 'People'])
       expect(screen.queryByRole('group', { name: 'Your dice' }) ?? screen.queryByRole('button', { name: 'Open your dice' })).toBeNull()
       if (queries[0] === PHONE) fireEvent.click(tab('Sheet'))
       expect(screen.getByLabelText('Ash Hull 2')).toBeVisible()

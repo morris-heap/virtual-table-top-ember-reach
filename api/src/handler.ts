@@ -802,19 +802,24 @@ async function gameAdventure(game: GameRecord, deps: Deps): Promise<GameAdventur
 }
 
 /**
- * The NPCs of the current scene (VTTER-224), as this member may see them: a player only those the GM has shown, by name and
- * `key`; the GM all of them, with the id to show one by. A player never learns that there is anyone else.
+ * The NPCs this member may see: those of the current scene (VTTER-224), then those met in earlier ones (VTTER-350). A player
+ * gets only those the GM has shown, by name and `key`; the GM everyone in the scene, with the id to show one by. `away` is
+ * someone met earlier. A player is told that of one who is in this scene too until the GM shows them here, so nothing says
+ * that they, or anyone else, are.
  */
 async function scenePeople(state: LiveState, game: GameRecord, gm: boolean, deps: Deps) {
-  const { sceneId, npcs: shown = [] } = state.stage
-  if (sceneId === null || (!gm && !shown.length)) return []
+  const { sceneId, npcs: shown = [], met = [] } = state.stage
+  if (!met.length && (sceneId === null || (!gm && !shown.length))) return []
   const adventure = (await gameAdventure(game, deps))?.adventure
-  const scene = adventure?.scenes.find(s => s.id === sceneId)
-  return (scene?.npcs ?? []).flatMap(id => {
+  const inScene = (adventure?.scenes.find(s => s.id === sceneId)?.npcs ?? []).filter(id => gm || shown.includes(id))
+  return [...inScene, ...met.filter(id => !inScene.includes(id))].flatMap(id => {
     const who = adventure?.npcs.find(n => n.id === id)
-    if (!who || !(gm || shown.includes(id))) return []
+    if (!who) return []
     const attitude = peopleAttitude(gameSetOfGame(game), state, id, adventure!, gm)
-    return [{ personId: id, key: personKey(state.runId, id), name: who.name, shown: shown.includes(id), ...(attitude === undefined ? {} : { attitude }) }]
+    return [{
+      personId: id, key: personKey(state.runId, id), name: who.name, shown: inScene.includes(id) && shown.includes(id),
+      met: met.includes(id), away: !inScene.includes(id), ...(attitude === undefined ? {} : { attitude }),
+    }]
   })
 }
 
@@ -843,7 +848,7 @@ async function tableCharacterRoute(req: Request, game: GameRecord, characterId: 
 /**
  * `GET /games/:id/portraits` (VTTER-224, ADR 0022): the portraits of the NPCs and foes this member can see right now. The
  * caller is already a member, checked through their member pointer. A player gets one only for a token shown on the stage map,
- * a foe in the fight, or an NPC the GM has shown in the scene, worked out from the same live state as their view of the
+ * a foe in the fight, or an NPC the GM has shown in this scene or an earlier one, worked out from the same live state as their view of the
  * table, so hiding one takes it away. Each is keyed by what that view already calls it, never by the adventure's id.
  */
 async function gamePortraitsRoute(req: Request, game: GameRecord, owner: string, deps: Deps, cors: Record<string, string>): Promise<Response> {
@@ -967,8 +972,8 @@ async function liveView(state: LiveState, game: GameRecord, characters: TableCha
   const { slides } = state.stage
   const found = state.stage.found === undefined ? {} : { found: state.stage.found }
   const fightSetup = !fight && gm ? fightSetupView(gs, await gameCast(game, deps), state, on) : null
-  // The NPCs in the scene that this member may see (VTTER-224). Only the GM's have the adventure's id and who is still hidden.
-  const people = (await scenePeople(state, game, gm, deps)).map(p => ({ key: p.key, name: p.name, ...(p.attitude === undefined ? {} : { attitude: p.attitude }), ...(gm ? { personId: p.personId, shown: p.shown } : {}) }))
+  // The NPCs that this member may see (VTTER-224, VTTER-350). Only the GM's have the adventure's id and who is still hidden.
+  const people = (await scenePeople(state, game, gm, deps)).map(p => ({ key: p.key, name: p.name, ...(p.attitude === undefined ? {} : { attitude: p.attitude }), ...(p.away ? { away: true } : {}), ...(gm ? { personId: p.personId, shown: p.shown, ...(p.met ? { met: true } : {}) } : {}) }))
   // Rests, allies and, for the GM alone, attitudes and counters (VTTER-232).
   const story = storyView({ gameSet: gs, state, characters, me: userId, gm, open: open('rest'), adventure: gm ? adventure : null })
   // What the GM may take back in a fight (VTTER-337): its name only, and never a player's.
@@ -1358,9 +1363,11 @@ async function liveRoute(req: Request, game: GameRecord, sub: 'ticket' | PlaySte
     unseen = out.what === undefined
   } else if (change.kind === 'person') {
     if (!gm) throw new HttpError(403, 'Only the Game Master shows who is in the scene')
-    if (!(await scenePeople(current, game, true, deps)).some(p => p.personId === change.personId)) throw new ValidationError("They aren't in the current scene")
+    // One met earlier can be hidden from anywhere, and shown again only where they are.
+    if (!(await scenePeople(current, game, true, deps)).some(p => p.personId === change.personId && !(change.shown && p.away))) throw new ValidationError("They aren't in the current scene")
     const others = (current.stage.npcs ?? []).filter(n => n !== change.personId)
     next.stage = { ...current.stage, npcs: change.shown ? [...others, change.personId] : others }
+    if (!change.shown && current.stage.met) next.stage.met = current.stage.met.filter(n => n !== change.personId)
   } else if (change.kind === 'slide') {
     if (!gm) throw new HttpError(403, 'Only the Game Master changes the stage')
     const { slides } = current.stage

@@ -90,8 +90,9 @@ export function withChanges(view: LiveView, changes: LiveChange[]): LiveView {
     else if ('stage' in c) {
       // Without a map named, the API picks the scene's own map, so only the scene can be shown before it answers.
       const map = c.stage.mapId === undefined ? {} : { mapId: c.stage.mapId, map: c.stage.mapId !== null }
-      // Another scene has its own people, who come with the answer.
-      const people = c.stage.sceneId === next.stage.sceneId ? {} : { people: [], sceneEnded: false }
+      // Another scene has its own people, who come with the answer. Those the players have seen stay met (VTTER-350).
+      const met = next.people?.filter(p => p.shown || p.met).map(p => ({ ...p, shown: false, met: true, away: true })) ?? []
+      const people = c.stage.sceneId === next.stage.sceneId ? {} : { people: met, sceneEnded: false }
       // An image waits for the API too: which one, and that nobody sees it yet (VTTER-223).
       const { image: _image, slides: _slides, ...stage } = next.stage
       next = { ...next, stage: { ...stage, sceneId: c.stage.sceneId, ...map }, ...people }
@@ -100,7 +101,12 @@ export function withChanges(view: LiveView, changes: LiveChange[]): LiveView {
     } else if ('counter' in c) {
       next = { ...next, counters: next.counters?.map(x => (x.id === c.counter.id ? { ...x, value: c.counter.value } : x)) }
     } else if ('person' in c) {
-      next = { ...next, people: next.people?.map(p => (p.personId === c.person.id ? { ...p, shown: c.person.shown } : p)) }
+      const { id, shown } = c.person
+      // Hidden, one met earlier is met no more.
+      next = {
+        ...next, people: next.people?.filter(p => p.personId !== id || shown || !p.away)
+          .map(p => (p.personId === id ? { ...p, shown, met: shown && p.met } : p)),
+      }
     } else if ('move' in c) {
       next = { ...next, pieces: next.pieces?.map(p => (p.id === c.move.piece ? { ...p, at: c.move.to } : p)) }
     } else if ('openable' in c) {

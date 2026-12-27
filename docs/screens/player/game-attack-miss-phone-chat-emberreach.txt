@@ -4,14 +4,16 @@
   - heading "An attack that misses (Emberreach)" [level=1]
   - button "Rules"
   - link "Game settings":
-    - /url: /games/00000000-0000-4000-8000-000000000030/settings
+    - /url: /games/00000000-0000-4000-8000-000000000032/settings
   - button
   - group "Turn":
     - text: Round 1
     - status: Bram Ashguard's turn
     - list "Turns left this round":
       - listitem:
-        - 'button "Bram Ashguard: now, 2 of Clubs"'
+        - 'button "Bram Ashguard: now, 4 of Spades"'
+      - listitem:
+        - 'button "Bloatmice 1, Bloatmice 2, Bloatmice 3: next, a face-down card"'
   - region "Stage":
     - figure "Foes on every side":
       - img "Hex map, 30 by 30"
@@ -28,6 +30,7 @@
     - button "Dice"
     - button "Chat" [expanded]
     - button "Table"
+    - button "People"
   - group "Chat":
     - button "Close panel": ×
     - region "Table log":
@@ -51,9 +54,9 @@
             - time: Jan 15, 6:00 PM
           - listitem:
             - paragraph: Bram Ashguard Draw hand
-            - paragraph: Total 10
+            - paragraph: Total 7
             - paragraph:
-              - 'img "d20: 9"'
+              - 'img "d20: 6"'
               - text: + 1 bonus
             - time: Jan 15, 6:00 PM
           - listitem:
@@ -63,19 +66,7 @@
             - paragraph: A hand draws 1
             - time: Jan 15, 6:00 PM
           - listitem:
-            - paragraph: K♠ is played
-            - time: Jan 15, 6:00 PM
-          - listitem:
-            - paragraph: Bloatmice 1's turn
-            - time: Jan 15, 6:00 PM
-          - listitem:
-            - paragraph: Bloatmice 2's turn
-            - time: Jan 15, 6:00 PM
-          - listitem:
-            - paragraph: Bloatmice 3's turn
-            - time: Jan 15, 6:00 PM
-          - listitem:
-            - paragraph: 2♣ is played
+            - paragraph: 4♠ is played
             - time: Jan 15, 6:00 PM
           - listitem:
             - paragraph: Bram Ashguard's turn

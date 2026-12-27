@@ -21,6 +21,7 @@
     - button "Dice"
     - button "Chat"
     - button "Table"
+    - button "People"
     - button "GM" [expanded]
   - group "GM":
     - button "Close panel": ×
@@ -53,6 +54,12 @@
             - option "Pick a scene…" [disabled] [selected]
             - option "Arrival"
             - option "The end"
+      - region "Met earlier":
+        - heading "Met earlier" [level=2]
+        - list:
+          - listitem:
+            - text: Maren Friendly
+            - button "Hide Maren": Hide from players
     - group "Checks":
       - region "Call for a Test":
         - heading "Call for a Test" [level=2]

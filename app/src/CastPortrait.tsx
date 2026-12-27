@@ -22,7 +22,7 @@ export default function CastPortrait({ adventureId, list, id, label, name, url, 
 
   return (
     <div className="cast-portrait">
-      <CastFace name={name} url={url} tone={list === 'enemies' ? 'hostile' : 'other'} large />
+      <CastFace name={name} url={url} tone={list === 'enemies' ? 'hostile' : 'other'} size="large" />
       {adventureId === null || !saved
         ? <small className="muted">Save the adventure to add a portrait.</small>
         : (

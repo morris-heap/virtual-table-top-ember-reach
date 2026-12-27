@@ -69,6 +69,7 @@
     - button "Dice"
     - button "Chat"
     - button "Table"
+    - button "People"
     - button "GM" [pressed]
   - group "GM":
     - group "Go to":

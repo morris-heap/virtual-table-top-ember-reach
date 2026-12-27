@@ -55,6 +55,7 @@
     - button "Dice"
     - button "Chat"
     - button "Table"
+    - button "People"
     - button "GM"
   - 'button "Dread: 1 white Cards: none yet Your move"'
   - list "Who is at the table":

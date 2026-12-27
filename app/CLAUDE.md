@@ -104,6 +104,8 @@ in `app/`, then `npx wrangler deploy`); `.github/workflows/app.yml` checks pull 
 - **An adventure's prompts** (VTTER-231): `Prompts.tsx` shows what the API sent under the turn. Which show, and to whom, is never worked out in the page.
 - **Running the scenes** (VTTER-156): `ScenePanel.tsx` is the GM's scene, its end and every way on; `engine/sceneRun.ts` works out next, back and last, and
   what a scene's end takes away (the API runs that part). Never block a move.
+- **The People tab** (VTTER-350, `PeoplePanel.tsx`, [decision](../docs/decisions/2026-12-27-people-tab.md)): `engine/gallery.ts` sorts everyone this member was
+  sent into foes, characters and NPCs, and one picked opens large. An NPC marked `away` was met earlier; never say a player's `away` NPC is in the scene.
 - **Portraits of NPCs and foes** (VTTER-224): `usePortraits.ts` reads the links once for the Game page and `CastFace.tsx` draws one, or initials.
   A built-in adventure's are files in `public/portraits/<adventure id>/`, named by an entry's `portrait` in `data/adventures/`.
 - **Scene images** (VTTER-223): `AdventureImages.tsx` uploads them in the editor, `SceneFields.tsx` puts one or a slide deck on a scene, and

@@ -36,6 +36,7 @@
     - button "Dice"
     - button "Chat"
     - button "Table" [pressed]
+    - button "People"
   - group "Table":
     - region "Table":
       - heading "Table" [level=2]

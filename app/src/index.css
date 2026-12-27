@@ -978,6 +978,19 @@ button.play-row[aria-expanded="true"] { background: var(--accent-soft); }
 .slide { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .cast-portrait { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 8px; }
 .cast-portrait .cs-portrait-actions { flex: 1 1 220px; }
+.cast-face.close-up { display: block; width: 100%; height: auto; max-height: calc(100vh - 96px); max-height: calc(100dvh - 96px); border-radius: 10px; object-fit: contain; }
+span.cast-face.close-up { display: grid; width: min(100%, calc((100vh - 96px) * .75)); aspect-ratio: 3 / 4; margin: 0 auto; font-size: 5rem; }
+/* The People tab (VTTER-350): portraits to pick, and the one picked, whole and as big as there is room for. */
+.gallery { display: grid; gap: 8px; }
+.gallery :is(h3, p) { margin: 0; }
+.gallery-pick { display: grid; justify-items: center; gap: 6px; max-width: 100%; padding: 4px; border: 0; border-radius: 10px; background: none; overflow-wrap: anywhere; }
+.gallery-pick:hover { background: var(--accent-soft); }
+.portrait-over { width: min(640px, calc(100vw - 16px)); max-width: none; max-height: calc(100vh - 16px); max-height: calc(100dvh - 16px); margin: auto; padding: 0; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg); color: var(--text); overflow: auto; }
+.portrait-over::backdrop { background: rgba(0, 0, 0, .7); }
+.portrait-over-in { display: grid; gap: 8px; padding: 10px; }
+.portrait-over-head { display: flex; align-items: center; gap: 10px; }
+.portrait-over-head h2 { min-width: 0; overflow-wrap: anywhere; }
+.portrait-over-head button { flex: none; min-height: 44px; margin-left: auto; }
 .people { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 12px; }
 .people li { display: grid; justify-items: center; align-content: start; gap: 6px; max-width: 9rem; text-align: center; }
 
@@ -1230,6 +1243,8 @@ main.table .account { flex-wrap: nowrap; }
 /* The panels put away keep the drawer's size, and take none of the stage's. */
 .ts-side:not(.ts-open) .ts-panel { grid-area: auto; position: absolute; top: 48px; right: 0; bottom: 0; width: 300px; }
 .ts-side .ts-tabs { gap: 4px; }
+/* The GM's six share a phone's width by how long their words are. */
+:is(.ts-side, .ts-phone) .ts-tabs button { flex: 1 1 auto; padding-inline: 2px; }
 
 /* An upright phone: tabs along the bottom, and the open panel slides up over the lower half of the stage. */
 .ts-phone { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto auto; grid-template-areas: "top" "stage" "bottom" "tabs"; }

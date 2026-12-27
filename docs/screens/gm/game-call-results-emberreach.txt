@@ -70,6 +70,7 @@
     - button "Dice"
     - button "Chat"
     - button "Table"
+    - button "People"
     - button "GM"
   - group "Sheet":
     - region "Bram Ashguard's sheet":

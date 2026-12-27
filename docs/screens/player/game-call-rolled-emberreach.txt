@@ -48,6 +48,7 @@
     - button "Dice"
     - button "Chat"
     - button "Table"
+    - button "People"
   - group "Sheet":
     - region "Bram Ashguard's sheet":
       - combobox "Whose sheet":

@@ -143,7 +143,7 @@ through GitHub OIDC (role `emberreach-github-deploy`, environment `aws`).
   an object key.
   **An NPC's or foe's portrait** (VTTER-224, [ADR 0022](../docs/adr/0022-npc-and-foe-portraits.md)) is under a one-way key (`cast-portrait.ts`),
   because a signed link shows its key to the table: never build one from a plain id. `GET /games/:id/portraits` gives a player only those of
-  shown tokens, fighters and shown scene NPCs (`stage.npcs`), keyed by the live view's own ids.
+  shown tokens, fighters, shown scene NPCs (`stage.npcs`) and those met in earlier scenes (`stage.met`, VTTER-350), keyed by the live view's own ids.
   **An adventure's scene images** (VTTER-223, [ADR 0024](../docs/adr/0024-scene-images.md)) are the same way under `scene/`. The record's `images` changes only through
   `/adventures/:id/images`, never by a save. The stage's `slides` go only to the GM: a player learns of an image, and gets its link from
   `GET /games/:id/stage/image`, only while the GM shows it, never how many there are.
