@@ -5,13 +5,15 @@ import {
   authorizeUrl, checkIdToken, codeExchangeBody, isExpiring, logoutUrl, pkceChallenge, randomString, readCallback,
   refreshBody, tokensFromResponse, userFromClaims, decodeJwt, type AuthConfig, type SocialProvider, type Tokens, type User,
 } from './oauth.ts'
+import { pathAfterFailure, pathToRemember, returnPath } from './returnTo.ts'
 import { ApiError } from '../api/request.ts'
 import { storageKey } from '../product.ts'
 
 const TOKENS = storageKey('auth.tokens')
 const PENDING = storageKey('auth.pending')
 
-interface Pending { state: string; nonce: string; verifier: string }
+/** `returnTo` is the page that was open, to go back to (VTTER-334). Cognito itself always returns to `/`. */
+interface Pending { state: string; nonce: string; verifier: string; returnTo?: string }
 
 function load<T>(key: string): T | null {
   try {
@@ -49,17 +51,20 @@ async function tokenRequest(cfg: AuthConfig, body: URLSearchParams): Promise<unk
 export async function signIn(
   cfg: AuthConfig, screen: 'signin' | 'signup' = 'signin', provider?: SocialProvider,
 ): Promise<void> {
-  const pending: Pending = { state: randomString(), nonce: randomString(), verifier: randomString(48) }
+  const returnTo = pathToRemember(window.location.pathname, currentUser() !== null)
+  const pending: Pending = { state: randomString(), nonce: randomString(), verifier: randomString(48), returnTo }
   store(PENDING, pending)
-  const challenge = await pkceChallenge(pending.verifier)
-  window.location.assign(authorizeUrl(cfg, { ...pending, challenge, screen, provider }))
+  const { state, nonce, verifier } = pending
+  const challenge = await pkceChallenge(verifier)
+  window.location.assign(authorizeUrl(cfg, { state, nonce, challenge, screen, provider }))
 }
 
 let completing: Promise<User | null> | null = null
 
 /**
  * Call once on load. Finishes a sign-in if Cognito just redirected back with a code, removes the code from the
- * address bar, and returns the signed-in user (or null). Safe to call twice (React StrictMode).
+ * address bar, puts back the address they left from, and returns the signed-in user (or null). Safe to call twice
+ * (React StrictMode).
  */
 export function completeSignIn(cfg: AuthConfig): Promise<User | null> {
   completing ??= (async () => {
@@ -68,13 +73,19 @@ export function completeSignIn(cfg: AuthConfig): Promise<User | null> {
     window.history.replaceState(null, '', cfg.redirectUri) // never leave the code in history
     const pending = load<Pending>(PENDING)
     store(PENDING, null)
-    if ('error' in cb) throw new Error(`Sign-in cancelled or failed: ${cb.error}`)
-    if (!pending || pending.state !== cb.state) throw new Error('Sign-in failed: state mismatch. Try again.')
-    const now = Date.now()
-    const tokens = tokensFromResponse(await tokenRequest(cfg, codeExchangeBody(cfg, cb.code, pending.verifier)), now)
-    const user = checkIdToken(tokens.idToken, cfg, { nonce: pending.nonce, now })
-    store(TOKENS, tokens)
-    return user
+    try {
+      if ('error' in cb) throw new Error(`Sign-in cancelled or failed: ${cb.error}`)
+      if (!pending || pending.state !== cb.state) throw new Error('Sign-in failed: state mismatch. Try again.')
+      const now = Date.now()
+      const tokens = tokensFromResponse(await tokenRequest(cfg, codeExchangeBody(cfg, cb.code, pending.verifier)), now)
+      const user = checkIdToken(tokens.idToken, cfg, { nonce: pending.nonce, now })
+      store(TOKENS, tokens)
+      window.history.replaceState(null, '', returnPath(pending.returnTo))
+      return user
+    } catch (e) {
+      window.history.replaceState(null, '', pathAfterFailure(pending?.returnTo))
+      throw e
+    }
   })()
   return completing
 }

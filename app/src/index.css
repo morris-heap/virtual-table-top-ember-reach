@@ -225,6 +225,7 @@ button.brand:hover span, a.brand:hover span { color: var(--accent); }
 .lp-link { margin-top: 18px; padding: 0; background: none; border: 0; color: #ffb347; font-weight: 600; text-align: left; }
 .lp-link:hover { text-decoration: underline; }
 .lp-alert { margin: 0 0 18px; padding: 12px 14px; border-radius: 12px; background: rgba(163, 50, 42, .25); border: 1px solid rgba(255, 138, 128, .5); color: #ffd4cf; }
+.lp-notice { margin: 0 0 18px; padding: 12px 14px; border-radius: 12px; background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .24); font-weight: 600; }
 
 .lp-card { margin: 0; justify-self: center; width: min(100%, 360px); padding: 20px; border-radius: 20px; background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .14); box-shadow: 0 30px 60px -30px rgba(0, 0, 0, .8); backdrop-filter: blur(6px); transform: rotate(1.5deg); display: grid; gap: 14px; }
 .lp-card-head { display: flex; justify-content: space-between; font-size: .85rem; color: var(--ash-muted); }

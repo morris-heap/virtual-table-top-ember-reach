@@ -51,6 +51,8 @@ const IN_LOST = { css: '.saga-group:last-child .saga-open', name: 'adventures of
 const FRIEND_MORE = { css: '.friend-more', name: 'More for a friend' }
 /** Opens a book past its spoiler warning. */
 const OPEN_BOOK = 'Open it anyway'
+/** The address of a Game that doesn't exist. */
+const NO_GAME = '00000000-0000-4000-8000-000000000000'
 const PHONE = { width: 390, height: 844 }
 const SIDEWAYS = { width: 844, height: 390 }
 /** The narrowest window that is laid out as a computer (PHONE in app/src/engine/tableScreen.ts). */
@@ -62,6 +64,9 @@ export function screens(ids) {
   const list = [
     { name: 'landing', route: 'home', path: '/', who: ['visitor'], alone: true },
     { name: 'landing-phone', route: 'home', path: '/', who: ['visitor'], view: PHONE, alone: true },
+    // A link that needs an account, opened by someone signed out (VTTER-334). The front page never looks the Game up.
+    { name: 'landing-game', route: 'game', path: `/games/${NO_GAME}`, who: ['visitor'], alone: true },
+    { name: 'landing-game-phone', route: 'game', path: `/games/${NO_GAME}`, who: ['visitor'], view: PHONE, alone: true },
     { name: 'home', route: 'home', path: '/', who: BOTH },
     { name: 'home-phone', route: 'home', path: '/', who: BOTH, view: PHONE },
     // Someone who has made nothing and joined nothing yet (VTTER-320).

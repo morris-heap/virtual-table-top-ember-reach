@@ -123,6 +123,12 @@ describe('a landing page with no scene', () => {
     expect(startDive).not.toHaveBeenCalled()
   })
 
+  it('tells someone sent to a Game to sign in to join it', () => {
+    vi.spyOn(aboutRules, 'aboutOf').mockReturnValue({ label: 'Bare' })
+    render(<Landing auth={{ state: { status: 'signedOut' } } as Auth} onGuest={vi.fn()} sent="game" />)
+    expect(screen.getByRole('status')).toHaveTextContent('You were sent to a Game.')
+  })
+
   it('still lets people in when the GameSet says nothing about itself', () => {
     vi.spyOn(aboutRules, 'aboutOf').mockReturnValue({ label: 'Bare' })
     show()
