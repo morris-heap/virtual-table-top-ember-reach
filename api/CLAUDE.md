@@ -70,6 +70,8 @@ through GitHub OIDC (role `emberreach-github-deploy`, environment `aws`).
   only their own character within Speed, over ground they may enter (`moves`, which the page marks too, VTTER-304), and **is never sent an Entity the GM hasn't shown**, nor a link to one; the
   table's `lastChange` and log never name a token that isn't a character.
   Enemies the GM adds to or takes off the staged map (VTTER-305) are in `places` too (`add`, `off`), never in the saved map; only the GM's view has `enemies`.
+  **Doors** (VTTER-209) are the item's `doors`, by map id then map object id (`api/src/doors.ts`, shared parts in `app/src/engine/doors.ts`). Read the staged map through
+  `playedMap`, never as saved, or movement and what a player sees ignore them. A door a player hasn't found is refused in the words of one that isn't there.
   **Dice thrown freely** (VTTER-266, `api/src/free-throws.ts`) are rolled here; a request says only which dice. The item's `throws` holds
   Cognito ids (`by`) and the GM's unseen dice, so it is sent only through `throwsView`.
   **Checks** (VTTER-228, `api/src/table-checks.ts`, [decision](../docs/decisions/2026-12-15-hidden-checks.md)) are the item's `checks`: the GM calls,

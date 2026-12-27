@@ -156,6 +156,8 @@ export interface CalledCheck {
   ups: number
   downs: number
   secret?: true
+  /** The lock it tries (VTTER-209). Never sent. */
+  openable?: { mapId: string; id: string }
   seats: CheckSeat[]
 }
 
@@ -235,6 +237,8 @@ export interface CheckOutcome {
   gmEvents: string[]
   /** What everyone may read of it. Undefined when only the GM need know that anything happened. */
   what?: string
+  /** The check that was rolled, and whether the character succeeded. */
+  rolled?: { check: CalledCheck; passed: boolean }
 }
 
 /** Thrown when someone else's character is rolled for. */
@@ -411,6 +415,7 @@ export function runCheck(req: CheckRequest, ctx: {
         }),
         gmEvents: group?.done ? [`${c.label || what}: ${group.succeeded} of ${after!.seats.length} succeeded, so the group ${group.passed ? 'succeeds' : 'fails'}`] : [],
         what: `${who.sheet.name} rolled`,
+        rolled: { check: c, passed: table.succeeds.includes(degree.id) },
       }
     }
   }

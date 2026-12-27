@@ -231,6 +231,8 @@ export interface CrossOptions {
   throughDoors?: boolean
   /** Hexes that can't be entered at all, such as ones an enemy holds (VTTER-258). */
   blocked?: ReadonlySet<number>
+  /** Never through a magic portal. */
+  onFoot?: boolean
 }
 
 /**
@@ -335,7 +337,7 @@ function search(map: MapLike, start: number, budget: number, goal: number | null
     if (!costs.has(to)) costs.set(to, hexCost(map, to))
     return costs.get(to)!
   }
-  const jumps = portalJumps(map)
+  const jumps = options.onFoot ? new Map<number, number>() : portalJumps(map)
   dist[start] = 0
   // Step costs are small whole numbers, so a bucket queue (Dial's algorithm) is enough.
   const buckets: number[][] = [[start]]

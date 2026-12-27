@@ -21,6 +21,9 @@ import { endScene, IMPROVISED_ID, runScene, scenesView, setStage, type Improvise
 import {
   canMoveInFight, dropTokens, fightFollowsTable, FightError, fightFoes, fightMarks, fightSetupView, fightViewFor, foesToBring, joinFightTokens, markFightTokens, moveInFight, RuleError, runFightChange, type FightCast,
 } from './fight.ts'
+import { doorsView, lockTried, runDoor } from './doors.ts'
+import { comesOutAt, playedMap, withDoors } from '../../app/src/engine/doors.ts'
+import { obstacles } from '../../app/src/engine/pieces.ts'
 import { applyPieceChange, applyPiecesRequest, mapPieces, NotYours, pieceRulesOf, piecesView, roomToAdd } from './live-pieces.ts'
 import { addableTypes, type PieceMap } from '../../app/src/engine/pieces.ts'
 import { playStats } from '../../app/src/engine/playSheet.ts'
@@ -753,6 +756,7 @@ function currentState(stored: LiveState | null, game: GameRecord, characters: Ta
     rev: base.rev, runId: base.runId || crypto.randomUUID(), play: playOf(stored), table, stage: base.stage ?? emptyStage(),
     ...(pot ? { pot } : {}),
     ...(base.places ? { places: base.places } : {}),
+    ...(base.doors ? { doors: base.doors } : {}),
     ...(base.fight ? { fight: base.fight } : {}),
     ...(base.throws ? { throws: base.throws } : {}),
     ...(base.checks ? { checks: base.checks } : {}),
@@ -942,6 +946,7 @@ async function liveView(state: LiveState, game: GameRecord, characters: TableCha
   const prompts = activePrompts(adventure?.prompts, gs, state)
   const calls = open('check') && checksView(state.checks ?? [], userId, gm, gs, characters, id => state.characters[id]?.values ?? {}, showsTargets(settings, gs))
   const { slides } = state.stage
+  const found = state.stage.found === undefined ? {} : { found: state.stage.found }
   const fightSetup = !fight && gm ? fightSetupView(gs, await gameCast(game, deps), state, on) : null
   // The NPCs in the scene that this member may see (VTTER-224). Only the GM's have the adventure's id and who is still hidden.
   const people = (await scenePeople(state, game, gm, deps)).map(p => ({ key: p.key, name: p.name, ...(p.attitude === undefined ? {} : { attitude: p.attitude }), ...(gm ? { personId: p.personId, shown: p.shown } : {}) }))
@@ -953,6 +958,8 @@ async function liveView(state: LiveState, game: GameRecord, characters: TableCha
     // The scenes the GM made up, and whether this one has ended (VTTER-156): never a player's.
     ...(gm ? scenesView(state) : {}),
     ...(on ? { pieces: piecesView(on.pieces, gm, userId, open('move'), promptTags(prompts), id => canMoveInFight(gs, state, on.mapId, id)) } : {}),
+    // What opens on the map, how it stands and what this member can do to it (VTTER-209).
+    ...(on ? { doors: doorsView({ ...on, map: on.map as PieceMap, saved: on.saved as PieceMap }, gs, state, userId, gm, open('openable')) } : {}),
     // Who the GM may add to the map, put back on it or bring into the fight (VTTER-305): never a player's.
     ...(gm && on ? { enemies: enemiesView(gs, on, state) } : {}),
     people,
@@ -973,8 +980,8 @@ async function liveView(state: LiveState, game: GameRecord, characters: TableCha
     // The GM sees which scene and map are up; a player only learns whether there is a map to open (VTTER-222), or an image
     // the GM has shown, never that one waits or how many slides there are (VTTER-223).
     stage: gm
-      ? { map: state.stage.mapId !== null, rev: state.stage.rev, sceneId: state.stage.sceneId, mapId: state.stage.mapId, ...(slides ? { image: true, slides: { count: slides.ids.length, at: slides.at, shown: slides.shown } } : {}) }
-      : { map: state.stage.mapId !== null, rev: state.stage.rev, ...(slides?.shown ? { image: true } : {}) },
+      ? { map: state.stage.mapId !== null, rev: state.stage.rev, ...found, sceneId: state.stage.sceneId, mapId: state.stage.mapId, ...(slides ? { image: true, slides: { count: slides.ids.length, at: slides.at, shown: slides.shown } } : {}) }
+      : { map: state.stage.mapId !== null, rev: state.stage.rev, ...found, ...(slides?.shown ? { image: true } : {}) },
     characters: characters.map(h => ({
       characterId: h.characterId,
       canEdit: (gm || h.memberId === userId) && open('character'),
@@ -1081,18 +1088,20 @@ async function stagePieces(state: LiveState, game: GameRecord, characters: Table
   const rules = pieceRulesOf(gs)
   const mapId = state.stage.mapId
   if (!rules || mapId === null) return null
-  const map = await stagedMap(game, mapId, deps)
-  if (!map) return null
+  const saved = await stagedMap(game, mapId, deps)
+  if (!saved) return null
+  // As it is in play (VTTER-209): its doors as they stand now, and whatever was found.
+  const map = playedMap(saved as PieceMap, state.doors?.[mapId]) as StagedMap
   const cast = (game.adventure.source === 'own' ? await deps.adventures.get(game.ownerId, game.adventure.id) : findBuiltIn(game.adventure.id)) ?? null
   const places = state.places?.[mapId] ?? {}
-  return { rules, map, mapId, places, cast, ...mapPieces(rules, map as PieceMap, places, characters, cast, gs) }
+  return { rules, map, saved, mapId, places, cast, ...mapPieces(rules, map as PieceMap, places, characters, cast, gs, saved as PieceMap) }
 }
 
 /**
  * `GET /games/:id/stage/map` (VTTER-222): the map on the stage. The caller is already a member (checked through the
  * member pointer). It is one of the GM's own maps, read from their partition, or a built-in (VTTER-225). The GM gets the
  * whole map; every other member gets `playerViewOfMap` (ADR 0011): no GM-only or Hidden objects, no NPCs or foes, no
- * `note`. No map on the stage, or a map since deleted, is the same 404. A map's background image (VTTER-121) will be
+ * `note`. Both get its doors as they stand in this Game, and players what was found (VTTER-209). No map on the stage, or a map since deleted, is the same 404. A map's background image (VTTER-121) will be
  * signed here, through the same membership check.
  */
 async function stageMapRoute(req: Request, game: GameRecord, owner: string, deps: Deps, cors: Record<string, string>): Promise<Response> {
@@ -1101,7 +1110,8 @@ async function stageMapRoute(req: Request, game: GameRecord, owner: string, deps
   const mapId = stored?.stage?.mapId ?? null
   const map = mapId ? await stagedMap(game, mapId, deps) : null
   if (!map) throw new HttpError(404, 'There is no map on the stage')
-  return json(game.ownerId === viewerOf(req, game, owner) ? map : playerViewOfMap(map), 200, cors)
+  const doors = stored?.doors?.[mapId!]
+  return json(game.ownerId === viewerOf(req, game, owner) ? withDoors(map as PieceMap, doors) : playerViewOfMap(playedMap(map as PieceMap, doors) as StagedMap), 200, cors)
 }
 
 /**
@@ -1234,6 +1244,13 @@ async function liveRoute(req: Request, game: GameRecord, sub: 'ticket' | PlaySte
       gmEvents = out.gmEvents
       characterName = out.what
       unseen = out.what === undefined
+      // A lock somebody was trying (VTTER-209).
+      const door = out.rolled?.check.openable
+      if (out.rolled && door) {
+        const after = lockTried(out.rolled.check, out.rolled.passed, next, await stagedMap(game, door.mapId, deps) as PieceMap | null, current.rev + 1)
+        put(after.state)
+        events.push(...after.events)
+      }
     } catch (e) {
       if (e instanceof NotYourRoll) throw new HttpError(403, e.message)
       throw e
@@ -1306,7 +1323,13 @@ async function liveRoute(req: Request, game: GameRecord, sub: 'ticket' | PlaySte
       throw new ValidationError("While a fight is on, it says which of its fighters are out. Correct the fighter's value instead.")
     }
     try {
-      const places = applyPieceChange(on.rules, on.map as PieceMap, on.places, on.pieces, change, gm, owner)
+      let places = applyPieceChange(on.rules, on.map as PieceMap, on.places, on.pieces, change, gm, owner)
+      // A player's move that ends on a linked portal comes out at its partner (VTTER-209). The GM puts a token just where they drop it.
+      const mover = change.kind === 'move' && !gm ? on.pieces.find(p => p.id === change.piece) : undefined
+      if (change.kind === 'move' && mover && mover.at !== null) {
+        const outAt = comesOutAt(on.rules, on.map as PieceMap, mover.at, change.to, mover.speed ?? 0, obstacles(on.rules, on.pieces, mover))
+        if (outAt !== null) places = { ...places, [mover.id]: { ...places[mover.id], at: outAt } }
+      }
       next.places = { ...current.places, [on.mapId]: places }
       // A player's move in a fight is their character's Move, saved with it (VTTER-307). The GM's costs nobody anything.
       const moved = change.kind === 'move' && !gm && on.pieces.some(p => p.id === change.piece && p.at !== change.to)
@@ -1324,6 +1347,28 @@ async function liveRoute(req: Request, game: GameRecord, sub: 'ticket' | PlaySte
     }
     // Only a character's own name may be read by the whole table.
     if (change.kind === 'move') characterName = characters.find(h => change.piece === `c:${h.characterId}`)?.sheet.name
+  } else if (change.kind === 'openable') {
+    // Trying a lock is a check, so it waits whenever checks do.
+    const waits = change.openable.do === 'try' ? lockedReason(playOf(current), 'check', gm) : null
+    if (waits) throw new HttpError(gm ? 400 : 403, waits)
+    const on = await stagePieces(current, game, characters, deps)
+    if (!on) throw new ValidationError('There is no map with doors on the stage')
+    const gs = gameSetOfGame(game)
+    try {
+      const out = runDoor(change.openable, { ...on, map: on.map as PieceMap, saved: on.saved as PieceMap }, {
+        gameSet: gs, n: current.rev + 1, owner, gm, state: current, characters, settings: settingValues(game, gs), rng: live.rng ?? cryptoRng,
+      })
+      put(out.state)
+      events = out.events
+      gmEvents = out.gmEvents
+      characterName = out.what
+      unseen = out.what === undefined
+    } catch (e) {
+      if (e instanceof NotYours) throw new HttpError(403, e.message)
+      if (e instanceof FightError) throw new HttpError(e.status, e.message)
+      if (e instanceof RuleError) throw new ValidationError(e.message)
+      throw e
+    }
   } else if (change.kind === 'pieces') {
     if (!gm) throw new HttpError(403, 'Only the Game Master does that')
     const gs = gameSetOfGame(game)
@@ -1545,7 +1590,7 @@ async function playRoute(req: Request, game: GameRecord, step: Exclude<PlayStep,
     const { name, visibility, solo, listed, gameSet, settings } = game
     playing = await deps.games.save(game.ownerId, game.id, { name, adventure: ref, visibility, solo, listed, gameSet: gameSet ?? gs, ...(settings ? { settings } : {}) })
     next = {
-      ...current, play: { status: 'new', session: 0, startedAt: null, played: play.played }, characters: {}, places: {},
+      ...current, play: { status: 'new', session: 0, startedAt: null, played: play.played }, characters: {}, places: {}, doors: {},
       stage: { ...emptyStage(), rev: current.rev + 1 },
     }
     delete next.story
@@ -1592,7 +1637,7 @@ async function endRoute(req: Request, game: GameRecord, owner: string, live: Liv
   const next: LiveState = {
     ...current, ...(pot?.type === 'tokens' ? { table: { ...current.table, [pot.id]: emptyValue(pot) } } : {}),
     play: finished(play, (await gameAdventure(game, deps))?.adventure.title ?? 'An adventure no longer available', at),
-    rev: current.rev + 1, runId: crypto.randomUUID(), stage: { ...emptyStage(), rev: current.rev + 1 }, characters: {}, pot: emptyPot(), places: {},
+    rev: current.rev + 1, runId: crypto.randomUUID(), stage: { ...emptyStage(), rev: current.rev + 1 }, characters: {}, pot: emptyPot(), places: {}, doors: {},
     lastChange: { playerId: me.playerId, what: 'The adventure ended', at }, updatedAt: at,
   }
   // A fight left running ends with the adventure (VTTER-36): its values were already on the table and are written back.

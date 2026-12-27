@@ -856,22 +856,43 @@ export function mayMove(rules: FightRules, fight: Fight, entity: string): boolea
 /** A fighter's token moved: the fight takes the action that is. Throws a FightError when it can't, so neither happens. */
 export function moveFighter(rules: FightRules, fight: Fight, entity: string, viewer: Viewer, rng: Rng): Fight {
   const move = moveOf(rules, fight, entity)
-  if (move === undefined) return fight
-  checkAllowed(fight, { do: 'act', entity, action: move }, viewer)
-  if (fight.state.turn.active !== entity) throw new FightError(400, 'You can move on your turn')
-  if (!mayMove(rules, fight, entity)) {
-    const engine = fightEngine(rules, fight)
-    const pay = Object.keys(engine.actions[move]?.cost?.pay ?? {})
+  return move === undefined ? fight : takeOnMap(rules, fight, entity, move, 'move', viewer, rng)
+}
+
+/** The action a fighter takes by trying to unlock something on the map (VTTER-209), or undefined when it costs nothing. */
+export const unlockOf = (rules: FightRules, fight: Fight, entity: string): string | undefined =>
+  (fight.state.over ? undefined : turnRule(rules, fight.state, entity)?.unlock)
+
+/** Whether a fighter could try to unlock something now, with the action that takes. */
+export function mayUnlock(rules: FightRules, fight: Fight, entity: string): boolean {
+  const unlock = unlockOf(rules, fight, entity)
+  return !fight.pending && fight.state.turn.active === entity
+    && (unlock === undefined || offers(fightEngine(rules, fight), fight.state, space, entity).some((o) => o.action === unlock))
+}
+
+/** A fighter tries to unlock something: the fight takes the action that is. Throws a FightError when it can't. */
+export function unlockFighter(rules: FightRules, fight: Fight, entity: string, viewer: Viewer, rng: Rng): Fight {
+  const unlock = unlockOf(rules, fight, entity)
+  return unlock === undefined ? fight : takeOnMap(rules, fight, entity, unlock, 'do that', viewer, rng)
+}
+
+/** Takes an action that was asked for on the map, on the fighter's own turn. `verb` is for the refusals. */
+function takeOnMap(rules: FightRules, fight: Fight, entity: string, action: string, verb: string, viewer: Viewer, rng: Rng): Fight {
+  checkAllowed(fight, { do: 'act', entity, action }, viewer)
+  if (fight.state.turn.active !== entity) throw new FightError(400, `You can ${verb} on your turn`)
+  const engine = fightEngine(rules, fight)
+  if (fight.pending || !offers(engine, fight.state, space, entity).some((o) => o.action === action)) {
+    const pay = Object.keys(engine.actions[action]?.cost?.pay ?? {})
     const none = spendsOf(rules, engine, fight.state)?.find((x) => pay.includes(x.id) && x.left <= 0)
-    throw new FightError(400, none ? `You have no ${none.label} left this turn` : 'You can\'t move now')
+    throw new FightError(400, none ? `You have no ${none.label} left this turn` : `You can't ${verb} now`)
   }
   const { aimed: _aimed, ...rest } = fight
-  const moved = pausable(fightEngine(rules, fight), rest, { do: 'act', entity, action: move }, viewer.id, rng)
-  if (moved.pending) throw new FightError(400, 'That move asks something first. Take it from your actions.')
-  // The token has gone there, so what the action says to do by hand is done.
+  const moved = pausable(engine, rest, { do: 'act', entity, action }, viewer.id, rng)
+  if (moved.pending) throw new FightError(400, 'That asks something first. Take it from your actions.')
+  // It was done on the map, so what the action says to do by hand is done.
   const before = fight.state.log.length
   const log = moved.state.log.filter((entry, i) => i < before || entry.kind !== 'note')
-  return trimLog(afterAct(rules, { ...moved, state: { ...moved.state, log } }, { do: 'act', entity, action: move }, rng))
+  return trimLog(afterAct(rules, { ...moved, state: { ...moved.state, log } }, { do: 'act', entity, action }, rng))
 }
 
 /** The requests that move the turn on, so what the last action was aimed at is over. */
@@ -1261,6 +1282,8 @@ export function fightView(rules: FightRules, fight: Fight, viewer: Viewer, field
         const anyTime = action.timing === 'any-time'
         if (!anyTime && s.turn.active !== e.id) continue
         if (!viewer.gm && def.gmActions?.includes(o.action)) continue
+        // With a map up, unlocking is done where the thing stands.
+        if (field && turnRule(rules, s, e.id)?.unlock === o.action) continue
         canView.actions.push({
           entity: e.id, action: o.action, label: label(o.action), ...(o.row !== undefined ? { row: o.row } : {}),
           many: action.many !== undefined, anyTime, ...costView(def, engine, s, e, o), ...aimView(rules, engine, s, field, e.id, o),

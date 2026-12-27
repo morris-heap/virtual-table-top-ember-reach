@@ -448,7 +448,9 @@ export function playerViewOfMap<T extends MapDraft>(map: T): T {
       if (links) out.links = links
       if (!links?.length) delete out.links
       if (out.props) {
-        out.props = Object.fromEntries(Object.entries(out.props).filter(([name]) => !hasAudio(propertyOf(gameSet, name)?.value)))
+        out.props = Object.fromEntries(Object.entries(out.props).filter(([name]) => !hasAudio(propertyOf(gameSet, name)?.value))
+          // That it is locked shows on the map; what its lock asks for is only for the GM (VTTER-209).
+          .map(([name, v]) => [name, propertyOf(gameSet, name)?.effect === 'lock' && v !== false ? true : v]))
         if (!Object.keys(out.props).length) delete out.props
       }
       return out

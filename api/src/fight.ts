@@ -6,7 +6,7 @@ import fights from '../../data/gamesets/fights.json'
 import type { Field } from '../../app/src/engine/reach.ts'
 import {
   applyFight, buildFight, enterFight, type Fight, type FightAlly, FightError, type FightFoe, fightLive, fightNews, openTargets, type FightRequest, type FightRules, fightTakesLive, fightView,
-  loadFightRules, type LiveShapes, mayMove, moveFighter, removeFoes, type Viewer,
+  loadFightRules, type LiveShapes, mayMove, mayUnlock, moveFighter, removeFoes, unlockFighter, type Viewer,
 } from '../../app/src/engine/gameset/fight.ts'
 import { RuleError } from '../../app/src/engine/gameset/run.ts'
 import { hexCount, type Grid } from '../../app/src/engine/hex.ts'
@@ -489,6 +489,23 @@ export function canMoveInFight(gameSet: string, state: LiveState, mapId: string,
   const rules = fightRulesOf(gameSet)
   const id = fighterOf(state.fight, mapId, token)
   return !rules || !state.fight || id === undefined || mayMove(rules, state.fight, id)
+}
+
+/** Whether a character may open or shut a door now, and try a lock, as far as a fight goes (VTTER-209): only on their own turn in one. */
+export function doorTurn(gameSet: string, state: LiveState, mapId: string, token: string): { acts: boolean; unlocks: boolean } {
+  const rules = fightRulesOf(gameSet)
+  const id = fighterOf(state.fight, mapId, token)
+  if (!rules || !state.fight || id === undefined) return { acts: true, unlocks: true }
+  return { acts: state.fight.state.turn.active === id, unlocks: mayUnlock(rules, state.fight, id) }
+}
+
+/** A character tries a lock (VTTER-209): in a fight, that takes the action the GameSet's `turns` name for it. Null when it costs nothing. */
+export function takeUnlock(state: LiveState, mapId: string, token: string, ctx: { gameSet: string; settings: Record<string, string>; owner: string; gm: boolean; rng: () => number }): ReturnType<typeof runFightChange> | null {
+  const rules = fightRulesOf(ctx.gameSet)
+  const id = fighterOf(state.fight, mapId, token)
+  if (!rules || !state.fight || id === undefined) return null
+  const next = unlockFighter(rules, state.fight, id, { id: ctx.owner, gm: ctx.gm }, ctx.rng)
+  return next === state.fight ? null : movedOn(rules, state.fight, next, { ...ctx, state })
 }
 
 /** Which token each fighter is, as far as this member may know. */

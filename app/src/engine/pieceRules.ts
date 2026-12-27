@@ -34,6 +34,11 @@ export interface PieceRules {
   /** Nearest first. */
   ranges: RangeBand[]
   marks: Mark[]
+  /**
+   * What a player may do to a door on the map themselves (VTTER-209): how many hexes away they may be, and what trying its lock is
+   * called. Without it only the GM opens and shuts them.
+   */
+  doors?: { reach: number; tryLock: string }
 }
 
 const ID = /^[a-z0-9][a-z0-9-]{0,39}$/
@@ -76,5 +81,8 @@ export function readPieceRules(raw: unknown): PieceRules {
   if (!OUT.includes(out as never)) bad(`occupancy.out is one of ${OUT.join(', ')}`)
   const enterBlank = r.enterBlank ?? true
   if (typeof enterBlank !== 'boolean') bad('enterBlank must be true or false')
-  return { enterBlank: enterBlank as boolean, occupancy: { shared: o.shared as boolean, pass: o.pass as Occupancy['pass'], out: out as Occupancy['out'] }, movement: word(r.movement, 'movement'), speed: word(r.speed, 'speed'), names: names as PieceRules['names'], ranges, marks }
+  const d = r.doors as Record<string, unknown> | undefined
+  if (d !== undefined && (!d || typeof d !== 'object' || !Number.isInteger(d.reach) || (d.reach as number) < 1)) bad('doors.reach must be a whole number, 1 or more')
+  const doors = d && { reach: d.reach as number, tryLock: word(d.tryLock, 'doors.tryLock') }
+  return { ...(doors ? { doors } : {}), enterBlank: enterBlank as boolean, occupancy: { shared: o.shared as boolean, pass: o.pass as Occupancy['pass'], out: out as Occupancy['out'] }, movement: word(r.movement, 'movement'), speed: word(r.speed, 'speed'), names: names as PieceRules['names'], ranges, marks }
 }

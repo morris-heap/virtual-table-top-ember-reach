@@ -24,8 +24,8 @@ describe("Emberreach's catalog", () => {
     expect(new Set(TYPES.map(t => t.id)).size).toBe(TYPES.length)
   })
 
-  it('marks only the movement properties as acting now, a door being open included (VTTER-207)', () => {
-    expect(PROPERTIES.filter(p => p.acts === 'now').map(p => p.name).sort()).toEqual(['blocks', 'difficult', 'icy', 'impassable', 'open'])
+  it('marks only the movement properties as acting now, a door being open (VTTER-207) or locked (VTTER-209) included', () => {
+    expect(PROPERTIES.filter(p => p.acts === 'now').map(p => p.name).sort()).toEqual(['blocks', 'difficult', 'icy', 'impassable', 'locked', 'open'])
   })
 
   it('has the three size tiers and start and exit markers', () => {

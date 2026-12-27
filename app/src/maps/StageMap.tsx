@@ -5,8 +5,9 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { gamesApi } from '../api/client.ts'
 import type { LiveChange, LiveView } from '../api/types.ts'
 import { paintOf } from '../engine/mapView.ts'
+import { doorAt, withDoors, type DoorStates } from '../engine/doors.ts'
 import { distance, hexCount } from '../engine/hex.ts'
-import { joinsCombat, type StageDoc } from '../engine/mapModel.ts'
+import { joinsCombat, onEdges, type StageDoc } from '../engine/mapModel.ts'
 import CastFace from '../CastFace.tsx'
 import { characterColour, fillsHex, initials, isOut, moves, plainName, TONES, outMark, obstacles, pieceRulesOf, rangeBand, rangeBetween } from '../engine/pieces.ts'
 import { LoadState } from '../Shell.tsx'
@@ -14,10 +15,13 @@ import { portraitSrc } from '../portraitSrc.ts'
 import { useLoad } from '../useLoad.ts'
 import type { Against, MapAim } from '../useAim.ts'
 import { NO_PORTRAITS, type Portraits } from '../usePortraits.ts'
+import { DoorButtons, DoorList } from './StageDoors.tsx'
+import { doorState, type DoorDo, type StageDoor } from './doorState.ts'
 import MapCanvas, { type HexTint, type Spot, type MapToken } from './MapCanvas.tsx'
 
 const noop = () => {}
 const NONE: string[] = []
+const NO_DOORS: StageDoor[] = []
 const NO_LIGHTS = { acting: NONE, lit: NONE, fighting: NONE, aimed: NONE, aim: undefined, against: undefined, taking: undefined }
 
 type Piece = NonNullable<LiveView['pieces']>[number]
@@ -30,6 +34,10 @@ interface Props {
   /** The GM is looking at what players see (VTTER-233). */
   asPlayer?: boolean
   pieces?: Piece[]
+  /** What opens on the map, as it stands now (VTTER-209). */
+  doors?: StageDoor[]
+  /** Goes up when something hidden on the map is found: the map is read again, and stays up meanwhile. */
+  found?: number
   change?: (change: LiveChange) => Promise<boolean>
   busy?: boolean
   portraits?: Portraits
@@ -102,9 +110,21 @@ function usePictures(urls: string[], onStale: () => void): Record<string, HTMLIm
   return ready
 }
 
-export default function StageMap({ gameId, rev, gm = false, asPlayer = false, pieces, change, busy, portraits = NO_PORTRAITS, turn, placing }: Props) {
+export default function StageMap({ gameId, rev, gm = false, asPlayer = false, pieces, doors = NO_DOORS, found = 0, change, busy, portraits = NO_PORTRAITS, turn, placing }: Props) {
   const map = useLoad(() => gamesApi.stageMap(gameId, asPlayer), [gameId, rev, asPlayer])
-  const doc = map.state.status === 'ready' ? map.state.data : null
+  const saved = map.state.status === 'ready' ? map.state.data : null
+  const { set } = map
+  const read = useRef(found)
+  useEffect(() => {
+    if (read.current === found) return
+    read.current = found
+    let on = true
+    gamesApi.stageMap(gameId, asPlayer).then(m => { if (on) set(m) }, () => {})
+    return () => { on = false }
+  }, [found, gameId, asPlayer, set])
+  // The map as its doors stand now, drawn again only when one of them changes.
+  const stand = JSON.stringify(Object.fromEntries(doors.flatMap(d => (d.open === undefined ? [] : [[d.id, { open: d.open, barred: d.barred }]]))))
+  const doc = useMemo(() => saved && withDoors(saved, JSON.parse(stand) as DoorStates), [saved, stand])
   // With tokens, the Entities that fight are drawn as tokens, not as the map's own marks.
   const drawn = useMemo(
     () => (doc && pieces ? { ...doc, objects: doc.objects.filter(o => !joinsCombat(o, doc.gameSet)) } : doc),
@@ -117,18 +137,21 @@ export default function StageMap({ gameId, rev, gm = false, asPlayer = false, pi
   if (!drawn || !paint) return null
   return (
     <figure className="stage-map">
-      <Board doc={drawn} paint={paint} gm={gm} pieces={pieces} change={change} busy={busy} portraits={portraits} turn={turn} placing={placing} />
+      <Board doc={drawn} paint={paint} gm={gm} pieces={pieces} doors={doors} change={change} busy={busy} portraits={portraits} turn={turn} placing={placing} />
       {/* The GM sees the name in the stage's own picker. */}
       <figcaption className={gm ? 'sr-only' : undefined}>{drawn.name}</figcaption>
     </figure>
   )
 }
 
-function Board({ doc, paint, gm, pieces = [], change, busy, portraits, turn, placing }: {
-  doc: StageDoc; paint: ReturnType<typeof paintOf>; gm: boolean; pieces?: Piece[]; change?: Props['change']; busy?: boolean; portraits: Portraits; turn?: TurnLights; placing?: PlacingHere | null
+function Board({ doc, paint, gm, pieces = [], doors, change, busy, portraits, turn, placing }: {
+  doc: StageDoc; paint: ReturnType<typeof paintOf>; gm: boolean; pieces?: Piece[]; doors: StageDoor[]; change?: Props['change']; busy?: boolean; portraits: Portraits; turn?: TurnLights; placing?: PlacingHere | null
 }) {
   const [selectedId, setSelected] = useState<string | null>(null)
   const [notice, setNotice] = useState('')
+  // The door someone tapped, and the hex, where a token could also go there.
+  const [tapped, setTapped] = useState<{ id: string; move?: { piece: string; to: number } } | null>(null)
+  const door = doors.find(d => d.id === tapped?.id && d.can.length > 0)
   const rules = useMemo(() => pieceRulesOf(doc.gameSet ?? ''), [doc.gameSet])
   const selected = pieces.find(p => p.id === selectedId)
   const pickedId = selected?.id ?? null
@@ -196,12 +219,19 @@ function Board({ doc, paint, gm, pieces = [], change, busy, portraits, turn, pla
     by.onToken(best?.id ?? null)
   }
 
-  function pick(hex: number) {
+  const doDoor = (id: string, does: DoorDo) => { setTapped(null); send({ openable: { id, do: does } }) }
+
+  function pick(hex: number, at?: readonly [number, number], fingertip = 0) {
     setNotice('')
+    setTapped(null)
     // Putting someone on the map was asked for last, so it goes first (VTTER-305).
     if (placing) return placing.onPlace(hex)
     if (aim) return aimAt(hex, aim)
     const here = pieces.filter(p => p.at === hex)
+    const by = doorAt(doc, new Set(doors.filter(d => d.open !== undefined && d.can.length).map(d => d.id)), hex, at, here.length ? 0 : fingertip)
+    const mover = selected?.canMove ? selected : actor?.canMove ? actor : undefined
+    // Whoever stands in the hex goes before a door that fills it, but not before one on its edge.
+    if (by && (onEdges(by, doc.gameSet) || !here.length)) return setTapped({ id: by.id, ...(mover && !here.length && (gm || reach?.has(hex)) ? { move: { piece: mover.id, to: hex } } : {}) })
     if (actor && (!selected || !selected.canMove)) {
       // A tap on the open map closes what is open, and otherwise moves whoever's turn it is, never further than one Move.
       if (!here.some(p => rules === null || fillsHex(rules, p)) && !selected && actor.canMove && reach?.has(hex) && hex !== actor.at) return send({ move: { piece: actor.id, to: hex } })
@@ -226,6 +256,7 @@ function Board({ doc, paint, gm, pieces = [], change, busy, portraits, turn, pla
     setSelected(here.length === 1 && next.id === selectedId ? null : next?.id ?? null)
   }
 
+  const usable = doors.filter(d => d.can.length > 0)
   const hidden = pieces.filter(p => p.shown === false && !p.concealed)
   // Several of one kind can be shown at once (VTTER-305).
   const kinds = [...new Set(hidden.map(p => plainName(p.name)))].map(name => ({ name, ids: hidden.filter(p => plainName(p.name) === name).map(p => p.id) }))
@@ -255,12 +286,21 @@ function Board({ doc, paint, gm, pieces = [], change, busy, portraits, turn, pla
           {aim.go && <button type="button" className="btn" disabled={busy} onClick={aim.go}>Go</button>}
           <button type="button" className="btn ghost" onClick={aim.cancel}>Cancel</button>
         </div>
+      ) : door ? (
+        <div className="notice stage-notice stage-aim" role="group" aria-label={door.label}>
+          <span role="status">{door.label}: {doorState(door)}</span>
+          <DoorButtons door={door} tryLock={rules?.doors?.tryLock} busy={busy} onDo={doDoor} />
+          {tapped?.move && (
+            <button type="button" className="chip" disabled={busy} onClick={() => { setTapped(null); send({ move: tapped.move! }) }}>Move here</button>
+          )}
+          <button type="button" className="btn ghost" onClick={() => setTapped(null)}>Close</button>
+        </div>
       ) : !(selected && against) && (notice || (selected && !taking?.open)) && (
         <p className="notice stage-notice" role="status">
           {notice || (selected?.canMove ? `Tap a hex to move ${selected.name}.` : `Measuring from ${selected?.name}.`)}
         </p>
       )}
-      {!aim && selected && against && (
+      {!aim && !door && selected && against && (
         <div className="notice stage-notice stage-aim against" role="group" aria-label={`Against ${against.name}`}>
           <span>Against {against.name}</span>
           {against.options.map(o => (
@@ -272,9 +312,9 @@ function Board({ doc, paint, gm, pieces = [], change, busy, portraits, turn, pla
         </div>
       )}
       <div className="sr-only" aria-live="polite">{news}</div>
-      {pieces.length > 0 && (
+      {(pieces.length > 0 || usable.length > 0) && (
         <details className="stage-pieces">
-          <summary>Tokens ({pieces.length})</summary>
+          <summary>Tokens ({pieces.length}){usable.length > 0 && <span className="stage-doors-count">{gm ? ' and doors' : ` · Doors (${usable.length})`}</span>}</summary>
           <p className="fine">Tap a token, on the map or here, to measure from it{gm && ', mark it or take it off'}.</p>
           {gm && hidden.length > 0 && (
             <div className="piece-shows">
@@ -339,6 +379,7 @@ function Board({ doc, paint, gm, pieces = [], change, busy, portraits, turn, pla
                 </select>
               </label>
             )))}
+          <DoorList doors={usable} title={gm ? 'Doors and hidden places' : 'Doors beside you'} tryLock={rules?.doors?.tryLock} busy={busy} onDo={doDoor} />
         </details>
       )}
     </>

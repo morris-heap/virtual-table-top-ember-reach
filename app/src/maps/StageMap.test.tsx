@@ -1,20 +1,29 @@
 // Tokens on the stage (VTTER-112): selecting one, moving it with a tap, and what only the GM gets.
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { LiveView } from '../api/types.ts'
 import { addObject, newMap } from '../engine/mapModel.ts'
+import { pieceRulesOf } from '../engine/pieces.ts'
+import { edgeBetween, edgeSegment } from '../engine/hex.ts'
 import { encodeRuns } from '../engine/runs.ts'
 
 // A floor all over but the bottom row, which has nothing drawn on it.
-const doc = { ...addObject(newMap('The vent', 'small', 12, 12, 'emberreach'), 'earth', { at: encodeRuns(Array.from({ length: 132 }, (_, i) => i)) }).map, id: 'm1', updatedAt: '' }
 const hex = (col: number, row: number) => row * 12 + col
+const floor = addObject(newMap('The vent', 'small', 12, 12, 'emberreach'), 'earth', { at: encodeRuns(Array.from({ length: 132 }, (_, i) => i)) }).map
+// A door south of where Mara stands, and a chest to her side.
+const edge = edgeBetween(floor, hex(2, 8), hex(2, 9))!
+const withDoor = addObject(floor, 'door', { at: [edge, 1] })
+const withChest = addObject(withDoor.map, 'chest', { at: [hex(3, 8), 1] })
+const doc = { ...withChest.map, id: 'm1', updatedAt: '' }
 let tap = 0
 
-vi.mock('../api/client.ts', () => ({ gamesApi: { stageMap: async () => doc } }))
-vi.mock('./MapCanvas.tsx', () => ({ default: ({ onPick }: { onPick: (i: number) => void }) => <button type="button" onClick={() => onPick(tap)}>board</button> }))
+const read = vi.fn(async () => doc)
+vi.mock('../api/client.ts', () => ({ gamesApi: { stageMap: () => read() } }))
+let point: [number, number] | undefined
+vi.mock('./MapCanvas.tsx', () => ({ default: ({ onPick }: { onPick: (i: number, at?: [number, number]) => void }) => <button type="button" onClick={() => onPick(tap, point)}>board</button> }))
 
 const { default: StageMap } = await import('./StageMap.tsx')
-afterEach(() => cleanup())
+afterEach(() => { cleanup(); point = undefined; read.mockClear() })
 
 type Piece = NonNullable<LiveView['pieces']>[number]
 const mine: Piece = { id: 'c:a', kind: 'character', name: 'Mara Vell', at: hex(2, 8), speed: 2, mine: true, canMove: true, flags: [], links: {} }
@@ -300,5 +309,75 @@ describe('a turn taken on the map (VTTER-311)', () => {
     fireEvent.click(screen.getByRole('button', { name: /Mara Vell/ }))
     board()
     expect(gm).toHaveBeenCalledWith({ move: { piece: 'c:a', to: hex(2, 1) } })
+  })
+})
+
+describe('doors on the stage (VTTER-209)', () => {
+  type Door = NonNullable<LiveView['doors']>[number]
+  const door: Door = { id: withDoor.id, label: 'Oak door', open: false, barred: false, can: ['open'] }
+  const chest: Door = { id: withChest.id, label: 'Chest', open: false, barred: true, can: ['try'] }
+  const onDoor = () => {
+    const [[x1, y1], [x2, y2]] = edgeSegment(doc, edge, 1)
+    tap = hex(2, 9)
+    point = [(x1 + x2) / 2, (y1 + y2) / 2]
+  }
+
+  it('offers what can be done to the door that is tapped, and sends it', async () => {
+    const change = show({ doors: [door, chest] })
+    const board = await screen.findByRole('button', { name: 'board' })
+    onDoor()
+    fireEvent.click(board)
+    const bar = screen.getByRole('group', { name: 'Oak door' })
+    expect(bar).toHaveTextContent('Oak door: Shut')
+    fireEvent.click(within(bar).getByRole('button', { name: 'Open: Oak door' }))
+    expect(change).toHaveBeenCalledWith({ openable: { id: withDoor.id, do: 'open' } })
+    expect(screen.queryByRole('group', { name: 'Oak door' })).toBeNull()
+  })
+
+  it('uses the GameSet\'s words for a lock, and still lets a token move to a chest\'s hex', async () => {
+    const change = show({ doors: [door, chest] })
+    fireEvent.click(await screen.findByRole('button', { name: /Mara Vell/ }))
+    tap = hex(3, 8)
+    fireEvent.click(screen.getByRole('button', { name: 'board' }))
+    const bar = screen.getByRole('group', { name: 'Chest' })
+    expect(within(bar).getByRole('button', { name: `${pieceRulesOf('emberreach')!.doors!.tryLock}: Chest` })).toBeEnabled()
+    fireEvent.click(within(bar).getByRole('button', { name: 'Move here' }))
+    expect(change).toHaveBeenCalledWith({ move: { piece: 'c:a', to: hex(3, 8) } })
+  })
+
+  it('leaves a tap on a door they can do nothing to as a tap on the map', async () => {
+    const change = show({ doors: [{ ...door, can: [] }] })
+    fireEvent.click(await screen.findByRole('button', { name: /Mara Vell/ }))
+    onDoor()
+    fireEvent.click(screen.getByRole('button', { name: 'board' }))
+    expect(screen.queryByRole('group', { name: 'Oak door' })).toBeNull()
+    // Round the shut door is still one Move.
+    expect(change).toHaveBeenCalledWith({ move: { piece: 'c:a', to: hex(2, 9) } })
+  })
+
+  it('lets a token through once the door is open', async () => {
+    const change = show({ doors: [{ ...door, open: true, can: [] }] })
+    fireEvent.click(await screen.findByRole('button', { name: /Mara Vell/ }))
+    tap = hex(2, 9)
+    fireEvent.click(screen.getByRole('button', { name: 'board' }))
+    expect(change).toHaveBeenCalledWith({ move: { piece: 'c:a', to: hex(2, 9) } })
+  })
+
+  it('lists for the GM what is hidden too, to show it', async () => {
+    const change = show({ gm: true, doors: [{ id: 'room', label: 'Secret room', hidden: true, can: ['reveal'] }] })
+    const list = await screen.findByRole('list', { name: 'Doors and hidden places', hidden: true })
+    expect(list).toHaveTextContent('Hidden from players')
+    fireEvent.click(within(list).getByRole('button', { name: 'Show to players: Secret room', hidden: true }))
+    expect(change).toHaveBeenCalledWith({ openable: { id: 'room', do: 'reveal' } })
+  })
+
+  it('reads the map again when something on it is found, and keeps it up meanwhile', async () => {
+    const at = (found?: number) => <StageMap gameId="g" rev={1} found={found} pieces={[mine]} change={vi.fn(async () => true)} />
+    const { rerender } = render(at())
+    await screen.findByRole('button', { name: 'board' })
+    expect(read).toHaveBeenCalledTimes(1)
+    rerender(at(7))
+    expect(screen.getByRole('button', { name: 'board' })).toBeInTheDocument()
+    await waitFor(() => expect(read).toHaveBeenCalledTimes(2))
   })
 })

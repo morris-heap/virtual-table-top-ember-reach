@@ -18,6 +18,10 @@
           },
           "enterBlank": false,
           "speed": "speed",
+          "doors": {
+            "reach": 1,
+            "tryLock": "Pick the lock"
+          },
           "names": {
             "foe": "enemies",
             "npc": "npcs"
@@ -237,7 +241,7 @@
             },
             "acts": "later",
             "stack": "top",
-            "help": "GM-only until spotted with a Notice Test vs this DC, or until it fires."
+            "help": "GM-only until spotted with a Notice Test vs this DC, or until it fires. The GM then shows it to everyone at the table."
           },
           {
             "name": "blocks-sight",
@@ -287,14 +291,14 @@
             "acts": "now",
             "stack": "top",
             "requires": "opens",
-            "help": "Its state when the map starts. Shut, a door, gate or trap door blocks movement, and a door or trap door blocks sight too; open, you can go through. Opening and shutting during play comes with the live table."
+            "help": "Its state when the map starts. Shut, a door, gate or trap door blocks movement, and a door or trap door blocks sight too; open, you can go through. Players open and shut it at the table for free, and the GM can at any time."
           },
           {
             "name": "locked",
             "label": "Locked",
             "group": "movement",
             "effect": "lock",
-            "acts": "later",
+            "acts": "now",
             "stack": "top",
             "requires": "opens",
             "value": {
@@ -343,7 +347,7 @@
               "skill": "Sleight",
               "dc": 12
             },
-            "help": "It won't open until someone passes this Test (a common lock: Grace + Sleight vs DC 12)."
+            "help": "It won't open until someone beside it passes this Test (a common lock: Grace + Sleight vs DC 12). In a fight, each try takes an Action."
           },
           {
             "name": "weather",
