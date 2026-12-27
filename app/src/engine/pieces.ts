@@ -18,6 +18,9 @@ export function pieceRulesOf(gameSet: string): PieceRules | null {
   return raw === undefined ? null : readPieceRules(raw)
 }
 
+/** Whether this GameSet's maps have a grid to show (VTTER-346). A map is made of hexes unless its GameSet moves some other way. */
+export const hasGrid = (gameSet: string | undefined): boolean => pieceRulesOf(gameSetOf(gameSet).id)?.movement.startsWith('hex') ?? true
+
 /** The Entities that stand on the map as tokens: the ones that can fight. The rest stay part of the map. */
 export const tokenEntities = (map: PieceMap): MapObject[] => map.objects.filter(o => joinsCombat(o, map.gameSet) && o.at.length > 0)
 

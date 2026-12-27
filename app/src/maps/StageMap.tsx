@@ -9,9 +9,10 @@ import { doorAt, withDoors, type DoorStates } from '../engine/doors.ts'
 import { distance, hexCount } from '../engine/hex.ts'
 import { joinsCombat, onEdges, type StageDoc } from '../engine/mapModel.ts'
 import CastFace from '../CastFace.tsx'
-import { characterColour, fillsHex, initials, isOut, moves, plainName, TONES, outMark, obstacles, pieceRulesOf, rangeBand, rangeBetween } from '../engine/pieces.ts'
+import { characterColour, fillsHex, hasGrid, initials, isOut, moves, plainName, TONES, outMark, obstacles, pieceRulesOf, rangeBand, rangeBetween } from '../engine/pieces.ts'
 import { LoadState } from '../Shell.tsx'
 import { portraitSrc } from '../portraitSrc.ts'
+import { useGridChoice } from '../useGridChoice.ts'
 import { useLoad } from '../useLoad.ts'
 import type { Against, MapAim } from '../useAim.ts'
 import { NO_PORTRAITS, type Portraits } from '../usePortraits.ts'
@@ -114,6 +115,8 @@ export default function StageMap({ gameId, rev, gm = false, asPlayer = false, pi
   const map = useLoad(() => gamesApi.stageMap(gameId, asPlayer), [gameId, rev, asPlayer])
   const saved = map.state.status === 'ready' ? map.state.data : null
   const { set } = map
+  // Kept here, not on the board, so it outlives the map that is up.
+  const [gridOn, onGrid] = useGridChoice('table')
   const read = useRef(found)
   useEffect(() => {
     if (read.current === found) return
@@ -137,15 +140,15 @@ export default function StageMap({ gameId, rev, gm = false, asPlayer = false, pi
   if (!drawn || !paint) return null
   return (
     <figure className="stage-map">
-      <Board doc={drawn} paint={paint} gm={gm} pieces={pieces} doors={doors} change={change} busy={busy} portraits={portraits} turn={turn} placing={placing} />
+      <Board doc={drawn} paint={paint} gm={gm} pieces={pieces} doors={doors} change={change} busy={busy} portraits={portraits} turn={turn} placing={placing} gridOn={gridOn} onGrid={onGrid} />
       {/* The GM sees the name in the stage's own picker. */}
       <figcaption className={gm ? 'sr-only' : undefined}>{drawn.name}</figcaption>
     </figure>
   )
 }
 
-function Board({ doc, paint, gm, pieces = [], doors, change, busy, portraits, turn, placing }: {
-  doc: StageDoc; paint: ReturnType<typeof paintOf>; gm: boolean; pieces?: Piece[]; doors: StageDoor[]; change?: Props['change']; busy?: boolean; portraits: Portraits; turn?: TurnLights; placing?: PlacingHere | null
+function Board({ doc, paint, gm, pieces = [], doors, change, busy, portraits, turn, placing, gridOn, onGrid }: {
+  doc: StageDoc; paint: ReturnType<typeof paintOf>; gm: boolean; pieces?: Piece[]; doors: StageDoor[]; change?: Props['change']; busy?: boolean; portraits: Portraits; turn?: TurnLights; placing?: PlacingHere | null; gridOn: boolean; onGrid: () => void
 }) {
   const [selectedId, setSelected] = useState<string | null>(null)
   const [notice, setNotice] = useState('')
@@ -153,6 +156,7 @@ function Board({ doc, paint, gm, pieces = [], doors, change, busy, portraits, tu
   const [tapped, setTapped] = useState<{ id: string; move?: { piece: string; to: number } } | null>(null)
   const door = doors.find(d => d.id === tapped?.id && d.can.length > 0)
   const rules = useMemo(() => pieceRulesOf(doc.gameSet ?? ''), [doc.gameSet])
+  const grid = hasGrid(doc.gameSet)
   const selected = pieces.find(p => p.id === selectedId)
   const pickedId = selected?.id ?? null
   const onPicked = turn?.onPicked
@@ -274,7 +278,7 @@ function Board({ doc, paint, gm, pieces = [], doors, change, busy, portraits, tu
 
   return (
     <>
-      <MapCanvas map={doc} mapId={doc.id} showGrid={selected !== undefined || actor !== undefined || aim !== undefined || !!placing} paint={paint} selectedId={null} edgeTarget={false}
+      <MapCanvas map={doc} mapId={doc.id} showGrid={grid && (gridOn || selected !== undefined || actor !== undefined || aim !== undefined || !!placing)} gridOn={gridOn} onGrid={grid ? onGrid : undefined} paint={paint} selectedId={null} edgeTarget={false}
         tool="select" onStroke={noop} onStrokeEnd={noop} onPick={pick} tokens={shownTokens} tints={aimTints ?? tints} aimed={aimed} spot={spotted} />
       {placing ? (
         <p className="notice stage-notice" role="status">

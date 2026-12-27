@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { LiveView } from '../api/types.ts'
+import { findGameSet, registerGameSet } from '../engine/gameSets.ts'
 import { addObject, newMap } from '../engine/mapModel.ts'
 import { pieceRulesOf } from '../engine/pieces.ts'
 import { edgeBetween, edgeSegment } from '../engine/hex.ts'
@@ -20,10 +21,15 @@ let tap = 0
 const read = vi.fn(async () => doc)
 vi.mock('../api/client.ts', () => ({ gamesApi: { stageMap: () => read() } }))
 let point: [number, number] | undefined
-vi.mock('./MapCanvas.tsx', () => ({ default: ({ onPick }: { onPick: (i: number, at?: [number, number]) => void }) => <button type="button" onClick={() => onPick(tap, point)}>board</button> }))
+vi.mock('./MapCanvas.tsx', () => ({ default: ({ onPick, showGrid, gridOn, onGrid }: { onPick: (i: number, at?: [number, number]) => void; showGrid: boolean; gridOn?: boolean; onGrid?: () => void }) => (
+  <>
+    <button type="button" data-grid={showGrid} onClick={() => onPick(tap, point)}>board</button>
+    {onGrid && <button type="button" aria-pressed={gridOn} onClick={onGrid}>Grid</button>}
+  </>
+) }))
 
 const { default: StageMap } = await import('./StageMap.tsx')
-afterEach(() => { cleanup(); point = undefined; read.mockClear() })
+afterEach(() => { cleanup(); localStorage.clear(); point = undefined; read.mockClear() })
 
 type Piece = NonNullable<LiveView['pieces']>[number]
 const mine: Piece = { id: 'c:a', kind: 'character', name: 'Mara Vell', at: hex(2, 8), speed: 2, mine: true, canMove: true, flags: [], links: {} }
@@ -34,6 +40,54 @@ const show = (props: Partial<Parameters<typeof StageMap>[0]>) => {
   render(<StageMap gameId="g" rev={1} pieces={[mine, rat]} change={change} {...props} />)
   return change
 }
+
+describe('the grid over the stage map (VTTER-346)', () => {
+  const grid = () => screen.getByRole('button', { name: 'board' }).getAttribute('data-grid')
+  const button = () => screen.findByRole('button', { name: 'Grid' })
+
+  it('is off at first, and still shows while a token is picked or an enemy is being placed', async () => {
+    show({})
+    expect(await button()).toHaveAttribute('aria-pressed', 'false')
+    expect(grid()).toBe('false')
+    fireEvent.click(screen.getByRole('button', { name: /Mara Vell/ }))
+    expect(grid()).toBe('true')
+    fireEvent.click(screen.getByRole('button', { name: /Mara Vell/ }))
+    expect(grid()).toBe('false')
+    cleanup()
+    show({ gm: true, placing: { label: 'a rat', onPlace: () => {}, onCancel: () => {} } })
+    await button()
+    expect(grid()).toBe('true')
+  })
+
+  it('once on, stays on when a token is let go, for the next map and after a reload', async () => {
+    const at = (rev: number) => <StageMap gameId="g" rev={rev} pieces={[mine, rat]} />
+    const { rerender } = render(at(1))
+    fireEvent.click(await button())
+    fireEvent.click(screen.getByRole('button', { name: /Mara Vell/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Mara Vell/ }))
+    expect(grid()).toBe('true')
+    read.mockResolvedValueOnce({ ...doc, id: 'm2', name: 'The hold' })
+    rerender(at(2))
+    expect(await screen.findByText('The hold')).toBeInTheDocument()
+    expect(grid()).toBe('true')
+    cleanup()
+    show({})
+    expect(await button()).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(await button())
+    expect(grid()).toBe('false')
+  })
+
+  it('has no button on a map with no grid', async () => {
+    const base = findGameSet('emberreach')!
+    const undo = registerGameSet({ ...base, id: 'free', pieces: { ...(base.pieces as object), movement: 'free' } })
+    read.mockResolvedValueOnce({ ...doc, gameSet: 'free' })
+    show({})
+    fireEvent.click(await screen.findByRole('button', { name: /Mara Vell/ }))
+    expect(screen.queryByRole('button', { name: 'Grid' })).not.toBeInTheDocument()
+    expect(grid()).toBe('false')
+    undo()
+  })
+})
 
 describe('tokens on the stage', () => {
   it('measures range from a selected token and moves it with a tap', async () => {

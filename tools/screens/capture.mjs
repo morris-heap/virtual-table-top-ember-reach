@@ -108,9 +108,9 @@ export async function capture({ root, stack, dir }) {
         let s = 1
         const random = () => ((s = (s * 16807) % 2147483647) / 2147483647)
         Math.random = random
-        // One screen's choice to show the others' cards, hide the portraits or fold the dice away isn't the next one's: they share a browser.
+        // One screen's choice to show the others' cards, hide the portraits, keep the grid on or fold the dice away isn't the next one's: they share a browser.
         const { setItem } = Storage.prototype
-        Storage.prototype.setItem = function (key, value) { if (!/table\.(others|people)$|dice\.folded$/.test(key)) setItem.call(this, key, value) }
+        Storage.prototype.setItem = function (key, value) { if (!/table\.(others|people)$|grid\.(table|editor)$|dice\.folded$/.test(key)) setItem.call(this, key, value) }
         crypto.getRandomValues = a => { for (let i = 0; i < a.length; i++) a[i] = Math.floor(random() * 2 ** 32); return a }
       })
       if (PEOPLE[who]) await signIn(context, PEOPLE[who], slug)

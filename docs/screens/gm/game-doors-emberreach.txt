@@ -1,0 +1,138 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+    - text: Emberreach
+  - navigation "Main":
+    - link "Home":
+      - /url: /
+    - link "Characters":
+      - /url: /characters
+    - link "Adventures":
+      - /url: /adventures
+    - link "Maps":
+      - /url: /maps
+    - link "Library":
+      - /url: /library
+    - link "Friends New messages":
+      - /url: /friends
+      - text: Friends
+      - img "New messages"
+  - heading "Doors to open (Emberreach)" [level=1]
+  - button "Rules"
+  - link "Game settings":
+    - /url: /games/00000000-0000-4000-8000-000000000031/settings
+  - button "Morgan Vale"
+  - region "Stage":
+    - combobox "On the stage":
+      - option "Nothing"
+      - 'option "Map: The first map" [selected]'
+      - 'option "Map: Foes on every side"'
+    - figure "The first map":
+      - img "Hex map, 30 by 30"
+      - button "Grid"
+      - group "Zoom":
+        - button "Zoom in": +
+        - button "Zoom out": −
+        - button "Fit"
+      - group:
+        - text: Tokens (2) and doors
+        - paragraph: Tap a token, on the map or here, to measure from it, mark it or take it off.
+        - button "Show all to players"
+        - list "Tokens":
+          - listitem:
+            - button "Bram Ashguard"
+          - listitem:
+            - button "Bloatmice"
+            - button "Show Bloatmice": Show
+        - group:
+          - text: Doors and hidden places (12)
+          - list "Doors and hidden places":
+            - listitem:
+              - text: Secret room
+              - 'button "Hide from players: Secret room"': Hide from players
+            - listitem:
+              - text: Double door 1 Shut
+              - 'button "Open: Double door 1"': Open
+            - listitem:
+              - text: Double door 2 Shut
+              - 'button "Open: Double door 2"': Open
+            - listitem:
+              - text: Double door 3 Shut
+              - 'button "Open: Double door 3"': Open
+            - listitem:
+              - text: Door 4 Shut
+              - 'button "Open: Door 4"': Open
+            - listitem:
+              - text: Door 5 Shut
+              - 'button "Open: Door 5"': Open
+            - listitem:
+              - text: Door 6 Shut
+              - 'button "Open: Door 6"': Open
+            - listitem:
+              - text: Door 7 Shut
+              - 'button "Open: Door 7"': Open
+            - listitem:
+              - text: Door 8 Shut
+              - 'button "Open: Door 8"': Open
+            - listitem:
+              - text: Door 9 Shut
+              - 'button "Open: Door 9"': Open
+            - listitem:
+              - text: Door 10 Shut
+              - 'button "Open: Door 10"': Open
+            - listitem:
+              - text: Secret door 11 Shut, Hidden from players
+              - 'button "Open: Secret door 11"': Open
+              - 'button "Show to players: Secret door 11"': Show to players
+      - text: The first map
+    - group "Your dice":
+      - button "Add a d4": d4
+      - button "Add a d6": d6
+      - button "Add a d8": d8
+      - button "Add a d10": d10
+      - button "Add a d12": d12
+      - button "Add a d20": d20
+      - button "Add a d100": d100
+      - status: Tap a die to add it
+      - button "Roll" [disabled]
+      - button "Clear"
+      - button "Fold your dice away": ▾
+    - button "Others"
+    - button "Players' view"
+  - group "Panels":
+    - button "Sheet" [pressed]
+    - button "Dice"
+    - button "Chat"
+    - button "Table"
+    - button "GM"
+  - group "Sheet":
+    - region "Bram Ashguard's sheet":
+      - heading "Bram Ashguard" [level=2]
+      - button "Lower Bram Ashguard Grit": −
+      - img "Bram Ashguard Grit 21 of 21": 21 / 21
+      - button "Raise Bram Ashguard Grit" [disabled]: +
+      - button "Lower Bram Ashguard Ember": −
+      - img "Bram Ashguard Ember 4 of 4": 4 / 4
+      - button "Raise Bram Ashguard Ember" [disabled]: +
+      - button "Lower Bram Ashguard Wounds" [disabled]: −
+      - img "Bram Ashguard Wounds 0 of 4": 0 / 4
+      - button "Raise Bram Ashguard Wounds": +
+      - text: Sword To hit +6 Damage d8 + 4 +4 Might +1 Grace +1 Wits −1 Lore +2 Spirit 0 Presence +5 Dodge +2 Will 2 Speed
+      - group: › More Conditions, Spark, Oath, Supply
+      - button "Full sheet"
+    - region "Your character":
+      - heading "Your character" [level=2]
+      - text: Bring a character to this Game
+      - combobox "Bring a character to this Game Only you can change this. The rest of the table sees it read-only.":
+        - option "No character" [selected]
+        - option "Tally Brasswick — level 1 Hollowborn Rifter"
+      - text: Only you can change this. The rest of the table sees it read-only.
+  - list "Who is at the table":
+    - listitem "Morgan Vale · Game Master": Morgan Vale, Game Master
+    - listitem "Bram Ashguard · Robin Hart":
+      - 'button "Bram Ashguard, played by Robin Hart: open the sheet"'
+  - group "Your Dread":
+    - text: Dread
+    - 'button "White: 0"'
+    - 'button "Red: 1"'
+    - 'button "Blue: 0"'
