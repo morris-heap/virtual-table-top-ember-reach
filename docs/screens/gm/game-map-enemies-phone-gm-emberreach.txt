@@ -105,6 +105,7 @@
     - group "Fight":
       - region "Fight":
         - heading "Fight" [level=2]
+        - 'button "Undo: The fight starts"'
         - list "Foes":
           - listitem "Bloatmice": Bloatmice Grit 5 / 1 Defense 10 Phase 1
         - group "On the map, not in the fight":

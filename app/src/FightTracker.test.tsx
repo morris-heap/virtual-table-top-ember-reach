@@ -74,6 +74,30 @@ describe('dice thrown by hand (VTTER-301)', () => {
   })
 })
 
+describe('undoing the last action (VTTER-337)', () => {
+  const undo = (patch: Partial<LiveView>, change = vi.fn(async () => true)) => {
+    render(<FightControls table={table(live(patch), change)} />)
+    return change
+  }
+
+  it('names what it takes back, and sends the number it was shown with', () => {
+    const change = undo({ fight: fightView(rules, newFight(), GM), undo: { n: 12, label: 'Bram Ashguard: Attack → Grubbin 1' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Undo: Bram Ashguard: Attack → Grubbin 1' }))
+    expect(change).toHaveBeenCalledWith({ undo: { n: 12 } })
+  })
+
+  it('says when nothing is left, stays once the fight has ended, and isn\'t there without one', () => {
+    undo({ fight: fightView(rules, newFight(), GM), undo: null })
+    expect(screen.getByRole('button', { name: 'Nothing left to undo' })).toBeDisabled()
+    cleanup()
+    undo({ fight: null, undo: { n: 3, label: 'The fight ends' } })
+    expect(screen.getByRole('button', { name: 'Undo: The fight ends' })).toBeEnabled()
+    cleanup()
+    undo({ fight: null })
+    expect(screen.queryByRole('button', { name: /undo/i })).toBeNull()
+  })
+})
+
 describe('FightTracker', () => {
   it('shows nothing for a game with no fights', () => {
     const { container } = render(<Whole table={table(live({}))} isGm={false} />)

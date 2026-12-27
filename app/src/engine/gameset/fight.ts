@@ -914,6 +914,57 @@ const trimLog = (fight: Fight): Fight => {
 }
 
 /**
+ * `back`, a fight put back as it was before line `from` of its log (VTTER-337). Every line since is blank but keeps its number, and so do
+ * rolls the table saw while an action waited, so a roll made now never has the number of one already shown.
+ */
+export function undoneFrom(now: Fight, back: Fight, from: number): Fight {
+  const shown = now.pending?.kind === 'question' ? (now.pending.hand?.rolls.at(-1)?.at ?? -1) + 1 : 0
+  const log = [...now.state.log, ...Array.from({ length: shown }, (): LogEntry => ({ kind: 'undone' }))]
+    .map((entry, i): LogEntry => (now.logStart + i >= from ? { kind: 'undone' } : entry))
+  return trimLog({ ...back, logStart: now.logStart, state: { ...back.state, log } })
+}
+
+/**
+ * What a request does, in words for the GM who may take it back (VTTER-337), from the fight it was made in. `open` when everyone at the
+ * table may read that too. It never names a card up a sleeve.
+ */
+export function requestText(rules: FightRules, fight: Fight, request: FightRequest): { text: string; open: boolean } {
+  const { def } = rules
+  const name = (id: string | null | undefined) => (id ? fight.names[id] ?? id : 'Someone')
+  const holders = (key: string) => (fight.state.cards?.hands[key]?.members ?? []).map(name).join(', ')
+  const active = name(fight.state.turn.active)
+  const all = (text: string) => ({ text, open: true })
+  const own = (text: string) => ({ text, open: false })
+  switch (request.do) {
+    case 'act': {
+      const { entity, action, row, target = request.targets?.length === 1 ? request.targets[0] : undefined } = request
+      const lineName = (r: string) => Object.values(fight.attacks ?? {}).flat().find((l) => l.row === r)?.name
+      return all(describe(def, { kind: 'action', entity, action, ...(row === undefined ? {} : { row }), ...(target === undefined ? {} : { target }) }, name, true, () => false, new Set(), lineName)!)
+    }
+    case 'begin': return all(`${name(request.entity)}'s turn starts`)
+    case 'bonus': return all(`${name(request.entity)}'s bonus action`)
+    case 'endTurn': return all(`${active}'s turn ends`)
+    case 'skip': return all(`${active} skips ${turnRule(rules, fight.state, fight.state.turn.active)?.spend.find((x) => x.value === request.property)?.label ?? label(request.property)}`)
+    case 'draw': return all(`${holders(request.hand)}: cards drawn`)
+    case 'play': return all(`${holders(request.hand)}: ${cardText(def, request.card)} is played`)
+    case 'combo': return all(`Combo: ${request.cards.map((c) => name(c.member)).join(' + ')}`)
+    case 'pass': return all(`${cardText(def, request.card)} is passed`)
+    case 'hold': return own(`${holders(request.hand)}: a card is held back`)
+    case 'joker': return all(`${def.labels.joker} on ${name(request.target)}`)
+    case 'extra': return all(`${holders(request.hand)}: ${def.labels.extraTurn}`)
+    case 'finish': return all('A card is finished')
+    case 'endRound': return all(`Round ${fight.state.turn.round} ends`)
+    case 'condition': return own(`${name(request.entity)}: ${label(request.condition)} ${request.on ? 'set' : 'cleared'} by hand`)
+    case 'set': return own(`${def.byHand.find((b) => b.game === request.game)?.label ?? label(request.game)} set by hand`)
+    case 'correct': {
+      const table = fight.state.entities.find((e) => e.id === request.entity)?.table
+      return own(`${name(request.entity)}: ${(table && def.correct?.[table]?.find((r) => r.value === request.property)?.label) || label(request.property)} set to ${request.value}`)
+    }
+    default: return own('The last action')
+  }
+}
+
+/**
  * Applies one request for one member. Throws a FightError (403 not theirs, 400 refused, 409 waiting) or the engine's
  * RuleError (400). Dice come from `rng`, never from the request. `field` is where the fighters this member may see stand.
  */
@@ -1471,6 +1522,8 @@ function describe(def: CombatDef, entry: LogEntry, name: (id: string) => string,
     case 'removed': return `${name(entry.entity)} is out of the fight`
     case 'returned': return `${name(entry.entity)} is back in the fight`
     case 'over': return 'The fight is over'
+    // It says something, so the newest line a page is sent never goes back to an older one.
+    case 'undone': return 'Undone'
     default: return null
   }
 }

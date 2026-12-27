@@ -6,7 +6,7 @@ import fights from '../../data/gamesets/fights.json'
 import type { Field } from '../../app/src/engine/reach.ts'
 import {
   applyFight, buildFight, enterFight, type Fight, type FightAlly, FightError, type FightFoe, fightLive, fightNews, openTargets, type FightRequest, type FightRules, fightTakesLive, fightView,
-  loadFightRules, type LiveShapes, mayMove, mayUnlock, moveFighter, removeFoes, unlockFighter, type Viewer,
+  loadFightRules, type LiveShapes, mayMove, mayUnlock, moveFighter, removeFoes, requestText, unlockFighter, type Viewer,
 } from '../../app/src/engine/gameset/fight.ts'
 import { RuleError } from '../../app/src/engine/gameset/run.ts'
 import { hexCount, type Grid } from '../../app/src/engine/hex.ts'
@@ -362,6 +362,16 @@ export function runFightChange(body: FightBody, ctx: {
 function movedOn(rules: FightRules, before: Fight, after: Fight, ctx: { gameSet: string; settings: Record<string, string>; state: LiveState }, shared?: number[]): ReturnType<typeof runFightChange> {
   const next = !shared && showsTargets(ctx.settings, ctx.gameSet) ? openTargets(before, after) : after
   return { state: mirror(rules, next, ctx.state, ctx.gameSet), ...newsOf(rules, before, next, shared), what: 'The fight moved on' }
+}
+
+/** What a fight change is called when the GM may take it back (VTTER-337): `told` is for everyone, where everyone may know it. */
+export function fightChangeName(gameSet: string, before: LiveState, body: FightBody): { label: string; told?: string } {
+  const all = (label: string) => ({ label, told: label })
+  if (body.do === 'start') return all('The fight starts')
+  if (body.do === 'end') return all('The fight ends')
+  if (body.do === 'enter') return all(body.tokens.length > 1 ? 'Foes join the fight' : 'A foe joins the fight')
+  const { text, open } = requestText(fightRulesOf(gameSet)!, before.fight!, body)
+  return open ? all(text) : { label: text }
 }
 
 /** Foes on the stage map join the fight under way, each as its own token (VTTER-305). */

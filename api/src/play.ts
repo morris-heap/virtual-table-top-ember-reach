@@ -64,7 +64,7 @@ const SET_UP: LiveChangeRequest['kind'][] = ['stage', 'person', 'slide', 'move',
 export function lockedReason(play: Play, kind: LiveChangeRequest['kind'], gm: boolean): string | null {
   if (play.status === 'running' || kind === 'dice') return null
   if (!gm) return STANDING[play.status]
-  if (play.status === 'paused') return kind === 'fight' || kind === 'check' || kind === 'rest' ? 'Resume the session first.' : null
+  if (play.status === 'paused') return kind === 'fight' || kind === 'check' || kind === 'rest' || kind === 'undo' ? 'Resume the session first.' : null
   return SET_UP.includes(kind) ? null : STANDING[play.status]
 }
 

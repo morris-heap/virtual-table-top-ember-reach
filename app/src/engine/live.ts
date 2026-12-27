@@ -78,7 +78,7 @@ export function withChanges(view: LiveView, changes: LiveChange[]): LiveView {
     // What a token action does is the API's to say (it may draw at random), so nothing shows until it answers.
     if ('tokens' in c) continue
     // So is what a fight change does: it rolls dice and runs the GameSet's rules.
-    if ('fight' in c) continue
+    if ('fight' in c || 'undo' in c) continue
     // Who comes onto the map, and where, too.
     if ('pieces' in c) continue
     // And what dice show.

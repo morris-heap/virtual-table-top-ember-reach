@@ -73,6 +73,7 @@ describe('DynamoLiveStore', () => {
         attitudes: { 'npcs/oss': { now: 'friendly', shown: true } }, allies: [{ list: 'enemies', id: 'rat', name: 'Rat', characterId: 'c1' }], counters: { drift: 2 },
         rest: { n: 5, id: 'short', done: ['c1'] },
       },
+      undo: [{ n: 6, label: 'Ash rolled', told: 'Ash rolled', from: 3, steps: [{ at: ['table', 'dread'], was: 1 }, { at: ['checks'], cut: [0, 1], was: [] }, { at: ['doors'] }] }],
       lastChange: { playerId: 'EMBER-AAAA22', what: 'Ash rolled', at: 't' }, updatedAt: 't',
     }
     ddb.on(UpdateCommand).resolves({})

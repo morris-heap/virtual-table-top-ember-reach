@@ -448,6 +448,8 @@ export interface LiveView extends Partial<import('../../../api/src/story.ts').St
     removed: { id: string; name: string }[]
     toBring: NonNullable<FightSetup['tokens']>
   }
+  /** GM only (VTTER-337): the last action of the fight, to take back, or null with nothing left. Absent with no fight, between sessions, or from an API older than this. */
+  undo?: { n: number; label: string } | null
   /** GM only, with no fight under way: what a fight may start with. */
   fightSetup?: FightSetup
 }
@@ -513,6 +515,8 @@ export type LiveChange =
   | { person: { id: string; shown: boolean } }
   /** A fight change (VTTER-36). What it does is the API's to say. */
   | { fight: FightBody }
+  /** GM only: take back the last action of the fight, by the number it was shown with (VTTER-337). */
+  | { undo: { n: number } }
   /** Dice thrown freely (VTTER-266): which dice, never what they show. `share` is the GM showing one of theirs. */
   | { dice: { throw: import('../../../api/src/free-throws.ts').Picked } | { share: number } }
   /** A check (VTTER-228): called for, rolled or settled. What the dice show is the API's to say. */

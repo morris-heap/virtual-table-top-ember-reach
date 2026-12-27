@@ -25,7 +25,7 @@ const NAMED = /\{@([^{}]+)\}/g
 export const noteText = (text: string, name: (id: string) => string) => text.replace(NAMED, (_, id: string) => name(id))
 
 /** What ends a roll: nothing after one of these belongs to it. */
-const ENDS: LogEntry['kind'][] = ['round', 'draw', 'card', 'combo', 'passed', 'turn', 'action', 'over']
+const ENDS: LogEntry['kind'][] = ['round', 'draw', 'card', 'combo', 'passed', 'turn', 'action', 'over', 'undone']
 
 /**
  * The cards in these log entries, oldest first. `sees` says which rolls the reader may see: a card is left out with its first

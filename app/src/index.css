@@ -993,6 +993,7 @@ button.play-row[aria-expanded="true"] { background: var(--accent-soft); }
 /* The attacks on a sheet, in a fight and as a practice roll (VTTER-89). */
 .fight-attacks { display: grid; gap: 6px; }
 .fight-attacks p { margin: 0; font-size: .85rem; }
+.fight-undo { justify-self: start; max-width: 100%; overflow-wrap: anywhere; margin-bottom: 8px; }
 .fight-correct { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
 .cs-practice { display: grid; gap: 10px; margin-top: 10px; padding: 12px; border: 1px solid var(--accent); border-radius: 12px; background: var(--accent-soft); }
 .cs-practice p { margin: 0; }

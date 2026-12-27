@@ -162,7 +162,7 @@ export function useLiveTable(gameId: string, onRoster: () => void): LiveTable {
           pending.current = pending.current.slice(1)
           show(answer)
           // Your own throw is in the log by now: read it without waiting to be told, which needs the socket.
-          if ('dice' in sent || 'check' in sent || 'rest' in sent) setLogTick(n => n + 1)
+          if ('dice' in sent || 'check' in sent || 'rest' in sent || 'undo' in sent) setLogTick(n => n + 1)
           tries = 0
           setError(null)
         } catch (e) {

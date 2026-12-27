@@ -20,6 +20,7 @@ import type { Play } from './play.ts'
 import { endFlag, IMPROVISED_ID, parseScene, type SceneRequest } from './scenes.ts'
 import { parseStory, STORY_KINDS, type Story, type StoryRequest } from './story.ts'
 import { parseCheck, type CalledCheck, type CheckRequest } from './table-checks.ts'
+import type { UndoEntry } from './undo.ts'
 import { sheetMaxima, type Maxima } from './sheet-maxima.ts'
 import { BET_RESULTS, GAMBLE_RESULTS, potFromNumber, tokensDefinition, type Counts, type Pot, type TokenAction } from './tokens.ts'
 import { fail, int, obj, type CharacterSheet } from './sheet.ts'
@@ -116,6 +117,8 @@ export interface LiveState {
   checks?: CalledCheck[]
   /** Attitudes, allies, counters and the rest on offer (VTTER-232). Never sent as it is: see `storyView`. */
   story?: Story
+  /** How to take back the last actions of a fight (VTTER-337), oldest first. Never sent as it is: see `undoView`. */
+  undo?: UndoEntry[]
   lastChange: LiveChange | null
   updatedAt: string
 }
@@ -237,6 +240,8 @@ export type LiveChangeRequest =
   | { rev: number; kind: 'dice'; dice: DiceRequest }
   /** A check called for, helped, rolled or settled (VTTER-228). It never holds what the dice show. */
   | { rev: number; kind: 'check'; check: CheckRequest }
+  /** The GM takes back the last action of the fight, by the number the view gave it (VTTER-337). */
+  | { rev: number; kind: 'undo'; n: number }
   /** How someone feels, who they stand with, a counter, or a rest (VTTER-232). It never holds what a die shows. */
   | ({ rev: number } & StoryRequest)
 
@@ -274,13 +279,14 @@ export function parseLiveChange(body: unknown, gameSet: string = DEFAULT_GAMESET
   const def = liveDefinition(gameSet)
   const b = obj(body, 'body')
   const rev = int(b.rev, 'rev', 0, Number.MAX_SAFE_INTEGER)
-  const sent = (['table', 'character', 'stage', 'tokens', 'move', 'show', 'mark', 'pieces', 'openable', 'person', 'slide', 'fight', 'dice', 'check', 'scene', ...STORY_KINDS] as const).filter(k => b[k] !== undefined)
-  if (sent.length !== 1) fail('Send one of table, character, stage or tokens, a move, show, mark, pieces or openable, a person or slide to show, a fight change, dice to throw, a check, a scene change, or a cast, counter or rest change')
+  const sent = (['table', 'character', 'stage', 'tokens', 'move', 'show', 'mark', 'pieces', 'openable', 'person', 'slide', 'fight', 'dice', 'check', 'scene', 'undo', ...STORY_KINDS] as const).filter(k => b[k] !== undefined)
+  if (sent.length !== 1) fail('Send one of table, character, stage or tokens, a move, show, mark, pieces or openable, a person or slide to show, a fight change, dice to throw, a check, a scene change, an undo, or a cast, counter or rest change')
   const story = STORY_KINDS.find(k => k === sent[0])
   if (story) return { rev, ...parseStory(story, b[story], gameSet) }
   if (sent[0] === 'fight') return { rev, kind: 'fight', fight: parseFightBody(b.fight) }
   if (sent[0] === 'dice') return { rev, kind: 'dice', dice: parseDice(b.dice, gameSet) }
   if (sent[0] === 'check') return { rev, kind: 'check', check: parseCheck(b.check, gameSet) }
+  if (sent[0] === 'undo') return { rev, kind: 'undo', n: int(obj(b.undo, 'undo').n, 'undo.n', 0, Number.MAX_SAFE_INTEGER) }
   if (sent[0] === 'scene') return { rev, kind: 'scene', scene: parseScene(b.scene) }
   if (sent[0] === 'table') return { rev, kind: 'table', set: parseSet(obj(b.table, 'table'), def.table, 'table') }
   if (sent[0] === 'tokens') return { rev, kind: 'tokens', tokens: parseTokenAction(obj(b.tokens, 'tokens'), gameSet) }
@@ -439,6 +445,8 @@ export function describeChange(change: LiveChangeRequest, characterName?: string
   if (change.kind === 'move') return characterName ? `${characterName} moved` : 'The tokens on the map changed'
   if (change.kind === 'show' || change.kind === 'mark' || change.kind === 'pieces') return 'The tokens on the map changed'
   if (change.kind === 'fight') return 'The fight moved on'
+  // The handler words it from what was undone.
+  if (change.kind === 'undo') return characterName ?? ''
   // Never what they show: a throw may be the GM's alone.
   if (change.kind === 'dice') return 'Dice were thrown'
   // The handler writes a check's line from what happened: never a target, or how it came out.

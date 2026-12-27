@@ -7,6 +7,7 @@ import pregens from '../../data/pregens.json'
 import { gameSettingsOf } from '../src/game-settings.ts'
 import type { GameRecord } from '../src/game.ts'
 import { playing } from './playing.ts'
+import { nextMove } from './next-move.ts'
 import { handle, type CharacterStore, type Deps, type GameStore, type LiveStore, type LogStore, type ProfileStore } from '../src/handler.ts'
 import type { LiveState } from '../src/live.ts'
 import { settlePot } from '../src/fight.ts'
@@ -429,25 +430,6 @@ describe('what each member sees', () => {
     expect((await w.fight(ANA, { do: 'draw', hand: ANA_CHARACTER })).status).toBe(200)
   })
 })
-
-/** One request someone at the table would make now, by what their view offers them. */
-function nextMove(view: Record<string, any>): unknown | undefined {
-  const w = view.waiting
-  if (w?.kind === 'question') return { do: 'answer', value: w.options ? w.options[0] : w.min }
-  if (w?.kind === 'roll') return { do: 'roll' }
-  if (w) return undefined
-  const can = view.can
-  if (can.draw.length) return { do: 'draw', hand: can.draw[0] }
-  if (can.play.length) return { do: 'play', hand: can.play[0].hand, card: can.play[0].card }
-  if (can.begin.length) return { do: 'begin', entity: can.begin[0] }
-  if (view.turn) {
-    const attack = can.actions.find((a: any) => a.entity === view.active && !a.anyTime && a.targets?.length && /attack/.test(a.action) && !/spark|all-in|land/.test(a.action))
-    return attack ? { do: 'act', entity: attack.entity, action: attack.action, target: attack.targets[0] } : { do: 'endTurn' }
-  }
-  if (can.finish) return { do: 'finish' }
-  if (can.endRound) return { do: 'endRound' }
-  return undefined
-}
 
 describe('how a fight\'s rolls came out (VTTER-333)', () => {
   const setting = gameSettingsOf().find(s => s.targets.length)!
