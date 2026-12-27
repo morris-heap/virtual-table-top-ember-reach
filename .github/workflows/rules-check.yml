@@ -1,0 +1,30 @@
+name: Rules check
+
+# A game's documents and its data say the same numbers, and no retired word is back (tools/rules-check/README.md,
+# VTTER-39). It reads documents, data and screens alike and takes seconds, so it runs on every pull request.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rules-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: tools/rules-check
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm test
+      - run: node check.mjs
