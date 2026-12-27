@@ -97,6 +97,8 @@ seeing only what is theirs to see: never a foe's hand, a foe's numbers or a targ
   becomes one foe joined to that token, and on that map no other token is joined to a foe (`picked`). **A fighter out of play is marked
   on its token** after every change that touches the fight, by the mark whose GameSet says `out`. The mark is kept with the tokens
   (`places`), not in the fight, so it stays when the fight ends, and it goes to nobody who isn't sent the token.
+- *Built 2026-12-27 (VTTER-352):* **a start may also show the players the tokens it names** (`show`), in the same change, so one undo takes
+  back both. One that is GM only on the map is refused, and then nothing starts ([decision](../decisions/2026-12-27-start-combat.md)).
 - *Built 2026-12-23 (VTTER-305):* **the GM brings foes on the map into a fight that is under way** (`enter`, naming tokens). They get
   cards from the next round. Taking a foe's token off the map takes the foe out of the fight, which ends if no foe is left.
 - *Built 2026-12-27 (VTTER-337):* **the GM takes back the last action** ([decision](../decisions/2026-12-27-undo-in-a-fight.md)). Each change made

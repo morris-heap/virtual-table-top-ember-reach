@@ -20,6 +20,7 @@
       - button "Hide from players"
       - status: Everyone sees it
     - button "Open your dice": Dice
+    - button "Start combat"
     - button "Call a check"
     - button "Players' view"
   - group "Panels":

@@ -25,17 +25,18 @@
   - region "Stage":
     - combobox "On the stage":
       - option "Nothing"
-      - 'option "Map: The first map" [selected]'
-      - 'option "Map: Foes on every side"'
-    - figure "The first map":
+      - option "The scene's images"
+      - 'option "Map: The first map"'
+      - 'option "Map: Foes on every side" [selected]'
+    - figure "Foes on every side":
       - img "Hex map, 30 by 30"
       - button "Grid"
       - group "Zoom":
         - button "Zoom in": +
         - button "Zoom out": −
         - button "Fit"
-      - group: Tokens (2) and doors
-      - text: The first map
+      - group: Tokens (4) and doors
+      - text: Foes on every side
     - group "Your dice":
       - button "Add a d4": d4
       - button "Add a d6": d6
@@ -48,6 +49,7 @@
       - button "Roll" [disabled]
       - button "Clear"
       - button "Fold your dice away": ▾
+    - button "Start combat"
     - button "Call a check"
     - button "Others"
     - button "Players' view"
@@ -69,33 +71,21 @@
     - group "Scene":
       - region "Scene":
         - heading "Scene" [level=2]
-        - text: Arrival Social
-        - blockquote: "Read aloud: What the GM reads out."
-        - paragraph: "GM notes: What only the GM knows."
-        - list "Checks in Arrival":
-          - listitem: Notice what is wrong · Wits + Notice · DC 12 Standard · group
-        - paragraph: "Rewards: A small purse. (Treasure)"
-        - paragraph: "Stage: Map: The first map"
-        - paragraph:
-          - text: "Foes: 2 Bloatmice, 2 Grubbin"
-          - button "Start the fight"
+        - text: The end Social
+        - blockquote: "Read aloud: How it ends."
+        - paragraph: "Stage: Slides (2)"
         - paragraph:
           - button "End the scene"
+        - paragraph: This is the last scene as written.
         - group "Move on":
           - checkbox "End this scene as you move on" [checked]
           - text: End this scene as you move on
-          - 'button "Next: The end"'
           - button "Improvise a scene…"
           - text: Go to any scene
           - combobox "Go to any scene":
             - option "Pick a scene…" [disabled] [selected]
-            - option "The end"
-      - region "In this scene":
-        - heading "In this scene" [level=2]
-        - list:
-          - listitem:
-            - text: Maren Friendly
-            - button "Show Maren": Show to players
+            - option "Arrival"
+        - button "End the adventure…"
     - group "Enemies":
       - region "Enemies on the map":
         - heading "Enemies on the map" [level=2]
@@ -116,73 +106,51 @@
           - text: Bram Ashguard
         - 'checkbox "Secret: players see only their total, not how it came out"'
         - text: "Secret: players see only their total, not how it came out"
-        - list "In this scene":
-          - listitem:
-            - text: Notice what is wrong Wits + Notice · DC 12 Standard · group
-            - button "Call for Notice what is wrong": Call
-        - group: Another Test
+        - group:
+          - text: Another Test What to roll
+          - combobox "What to roll"
+          - text: Skill
+          - combobox "Skill":
+            - option "None"
+            - option "The player picks"
+            - option "Athletics"
+            - option "Stealth"
+            - option "Sleight"
+            - option "Survival"
+            - option "Notice" [selected]
+            - option "Arcana"
+            - option "History"
+            - option "Nature"
+            - option "Medicine"
+            - option "Craft"
+            - option "Insight"
+            - option "Persuade"
+            - option "Deceive"
+            - option "Intimidate"
+            - option "Perform"
+            - option "Melee"
+            - option "Ranged"
+            - option "Spellcraft"
+          - group "DC. Players don't see it.":
+            - text: DC. Players don't see it.
+            - radio "8 Easy"
+            - text: 8 Easy
+            - radio "12 Standard" [checked]
+            - text: 12 Standard
+            - radio "16 Hard"
+            - text: 16 Hard
+            - radio "20 Heroic"
+            - text: 20 Heroic
+            - radio "24 Legendary"
+            - text: 24 Legendary Other
+            - spinbutton "Other"
+          - button "Ask Bram Ashguard"
+          - button "More"
     - group "Fight":
       - region "Fight":
         - heading "Fight" [level=2]
-        - group "On the map":
-          - text: On the map
-          - paragraph: Everyone at the table sees who is in a fight, even someone whose token you haven't shown.
-          - list:
-            - listitem:
-              - checkbox "Bloatmice" [checked]
-              - text: Bloatmice Not shown yet
-        - group "Not on the map":
-          - text: Not on the map
-          - list:
-            - listitem:
-              - text: Bloatmice
-              - 'spinbutton "How many: Bloatmice"': "1"
-            - listitem:
-              - text: Grubbin
-              - 'spinbutton "How many: Grubbin"': "2"
-            - listitem:
-              - text: Mistmimic
-              - 'spinbutton "How many: Mistmimic"': "0"
-            - listitem:
-              - text: Unwoken Sentry
-              - 'spinbutton "How many: Unwoken Sentry"': "0"
-            - listitem:
-              - text: The Pocketwarden
-              - 'spinbutton "How many: The Pocketwarden"': "0"
-          - text: Add from the bestiary
-          - combobox "Add from the bestiary":
-            - option "Pick a foe…" [disabled] [selected]
-            - option "Hailmites"
-            - option "Afterwalker"
-            - option "Skiphound"
-            - option "Drift Raider"
-            - option "Kite Raider"
-            - option "Thudpup"
-            - option "Barnacle Hulk"
-            - option "Paper Admiral"
-            - option "Gale Ray"
-            - option "Prismgnats"
-            - option "Shellknight"
-            - option "Puddlemaw"
-            - option "Will-Reader"
-            - option "Echoling"
-            - option "Sinkerjaw"
-            - option "Queen of the Upside Lake"
-            - option "Swellback"
-            - option "Thunder Heron"
-            - option "Grabby Orchard"
-            - option "Snuffer Priest"
-            - option "Gemgut"
-            - option "Wrongflies"
-            - option "Snuffed Reaver"
-            - option "Metronome"
-            - option "Isleback"
-            - option "Current-Singer"
-            - option "Storm Eel"
-            - option "Spoiler"
-            - option "The Unraveler"
-            - option "The Sore Loser"
-        - button "Start the fight"
+        - paragraph: No fight under way. Start combat is on the stage.
+        - group: Set one up by hand
     - group "Values":
       - region "Live values":
         - heading "Live values" [level=2]
@@ -380,7 +348,8 @@
         - paragraph: What the players hear before they start.
         - list:
           - listitem:
-            - text: Arrival Social Now
+            - text: Arrival Social
+            - button "Move here"
             - blockquote: "Read aloud: What the GM reads out."
             - paragraph: "GM notes: What only the GM knows."
             - list "Checks in Arrival":
@@ -388,8 +357,7 @@
             - paragraph: "Rewards: A small purse. (Treasure)"
             - paragraph: "Stage: Map: The first map"
           - listitem:
-            - text: The end Social
-            - button "Move here"
+            - text: The end Social Now
             - blockquote: "Read aloud: How it ends."
             - paragraph: "Stage: Slides (2)"
   - list "Who is at the table":

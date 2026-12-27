@@ -1389,6 +1389,23 @@ main.table .account { flex-wrap: nowrap; }
 .stage:has(.stage-view .primary) .stage-pick { max-width: min(260px, calc(100% - 310px)); }
 :is(.ts-phone, .ts-side) .stage-view:has(.primary) { max-width: 140px; }
 :is(.ts-phone, .ts-side) .stage:has(.stage-view .primary) .stage-pick { max-width: min(260px, calc(100% - 160px)); }
+/* The GM starts a fight from the stage (VTTER-352): one button, with who is in it beside it, and then the pick, while the map
+   under it takes the taps. What starts it stays in sight over a long list. */
+.stage-start { display: flex; gap: 4px; }
+.stage-view .stage-who { width: 44px; padding: 0; }
+.stage-view .stage-who span { padding: 0; background: none; color: inherit; }
+:is(.ts-phone, .ts-side) .stage-view:has(.stage-who) { max-width: 184px; }
+/* On its side a phone has room for two rows and no more: a third is over the zoom buttons. */
+.ts-side .stage-view:has(.stage-start) { max-width: 270px; pointer-events: none; }
+.ts-side .stage-view > * { pointer-events: auto; }
+:is(.ts-phone, .ts-side) .stage:has(.stage-view .stage-who) .stage-pick { max-width: min(260px, calc(100% - 204px)); }
+.stage-combat { position: absolute; z-index: 4; top: 60px; left: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; width: min(376px, calc(100% - 16px)); max-height: calc(100% - 68px - var(--tray, 0px)); overflow: auto; padding: 10px 14px; background: var(--panel); border: 1px solid var(--accent); border-radius: 14px; box-shadow: 0 4px 14px rgba(0, 0, 0, .25); }
+.stage-combat > :is(p, .field, fieldset, details[open]) { flex: 1 0 100%; min-width: 0; }
+.stage-combat p { margin: 0; }
+.stage-combat p:focus { outline: none; }
+.stage-combat :is(summary, .account-btn, .check) { min-height: 44px; }
+.stage-combat summary { display: flex; align-items: center; padding: 0 6px; cursor: pointer; font-weight: 600; }
+.stage:has(.stage-combat) .stage-pieces { max-height: calc(100% - 190px - var(--tray, 0px)); }
 /* The GM calls a check from the stage (VTTER-347): under its button, over whatever is on the stage. */
 .stage-call { position: absolute; z-index: 4; top: 60px; right: 8px; display: grid; align-content: start; gap: 10px; width: min(376px, calc(100% - 16px)); max-height: calc(100% - 68px); overflow: auto; padding: 12px 14px; background: var(--panel); border: 1px solid var(--accent); border-radius: 14px; box-shadow: 0 4px 14px rgba(0, 0, 0, .25); }
 /* A roll's card makes way for it. A small screen has room for one, and the results are in both. */

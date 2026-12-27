@@ -94,19 +94,10 @@ describe('the scene panel', () => {
     expect(screen.queryByRole('button', { name: 'End the scene' })).not.toBeInTheDocument()
   })
 
-  it('brings the scene\'s foes into a fight in one step', () => {
-    const scene = [{ id: 'rat', count: 3 }]
-    const p = show({ fightSetup: { setup: [{ game: 'mood', label: 'Mood', options: [{ id: 'calm', label: 'Calm' }] }], foes: [{ id: 'rat', name: 'Dock rat' }], scene } })
-    expect(screen.getByText(/3 Dock rat/)).toBeInTheDocument()
-    click('Start the fight')
-    expect(p.change).toHaveBeenCalledWith({ fight: { do: 'start', foes: scene, setup: { mood: 'calm' } } })
-  })
-
-  it('starts it from the tokens on the map, and counts only the rest (VTTER-306)', () => {
-    const token = (id: string, entry: string) => ({ id, entry, name: id, shown: true })
-    const p = show({ fightSetup: { setup: [], foes: [{ id: 'rat', name: 'Dock rat' }], scene: [{ id: 'rat', count: 3 }], tokens: [token('e:a', 'rat'), token('e:b', 'rat'), token('e:x', 'eel')] } })
-    click('Start the fight')
-    expect(p.change).toHaveBeenCalledWith({ fight: { do: 'start', foes: [{ id: 'rat', count: 1 }], tokens: ['e:a', 'e:b'], setup: {} } })
+  it('names the scene\'s foes, and leaves starting the fight to the stage (VTTER-352)', () => {
+    show({ fightSetup: { setup: [], foes: [{ id: 'rat', name: 'Dock rat' }], scene: [{ id: 'rat', count: 3 }] } })
+    expect(screen.getByText('Foes: 3 Dock rat')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /start/i })).not.toBeInTheDocument()
   })
 
   it('offers the adventure\'s end with its last scene, and nothing before it starts', () => {

@@ -68,6 +68,8 @@ in `app/`, then `npx wrangler deploy`); `.github/workflows/app.yml` checks pull 
   rule about what a card may do goes in the table engine, never there. `Card.tsx` draws any deck from the GameSet's ranks, suits and `labels.cards`.
 - **Enemies on the map** (VTTER-305): `MapEnemies.tsx` in the GM panel picks what to add, and `StageMap.tsx` takes the tap that places it. What can
   be added is the GameSet's (`addableTypes` in `engine/pieces.ts`), and a GameSet with none shows no such part.
+- **Starting a fight** (VTTER-352, [decision](../docs/decisions/2026-12-27-start-combat.md)): `useStartCombat.ts` holds the GM's one pick, shared by the map (as a `MapAim`) and the list in
+  `StartCombat.tsx`, over `engine/fightStart.ts`. Who may be picked is the API's `skip`. The form in the GM panel shares its fields (`FightFields.tsx`).
 - **The grid over a map** (VTTER-346, [decision](../docs/decisions/2026-12-26-grid-button.md)): `useGridChoice.ts` keeps this device's choice, and `gridLines` in `engine/mapView.ts` draws from the
   map's size alone. Never let what is on a map change the grid: a player could read something hidden from it.
 - **Doors on the map** (VTTER-209): `StageMap.tsx` lays the live view's `doors` over the map it read, and reads the map again only when the stage's `found` goes up.

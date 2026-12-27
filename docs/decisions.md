@@ -87,6 +87,7 @@ Emberreach rules above apply to Emberreach only.
 
 | Date | Decision (ticket), linked to its entry | Locked rule in one line |
 |---|---|---|
+| 12-27 | [Starting a fight with one button (VTTER-352)](decisions/2026-12-27-start-combat.md) | One press starts it with the scene's enemies and shows them. With none, the GM picks tokens on the map, unseen by players. One marked GM only never joins by itself. |
 | 12-27 | [A check called with one button (VTTER-347)](decisions/2026-12-27-call-a-check.md) | The GM calls from the stage. *Roll for me* is each player's own choice, rolled by the API with the call, once, and told to nobody. It asks if the skill is theirs to pick or they are away. |
 | 12-27 | [Undoing in a fight (VTTER-337)](decisions/2026-12-27-undo-in-a-fight.md) | The GM alone takes back the last action, whole, up to 20 back; the button names it. What is kept for it is never sent. There is no redo, and none outside a fight. |
 | 12-27 | [Reporting a problem (VTTER-336)](decisions/2026-12-27-problem-reports.md) | In the user menu, over any signed-in page. A report holds the page's address and nothing on it, and no private id. No API route returns one; owners read them with a script. |

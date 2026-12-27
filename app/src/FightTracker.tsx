@@ -11,9 +11,8 @@
 import { useState } from 'react'
 import CastFace from './CastFace.tsx'
 import type { FightBody, FightSetup, FightView } from './api/types.ts'
-import { besidesMap, firstChoices, startOf, tickedAtFirst, type OnMap } from './engine/fightStart.ts'
-import { outMark, pieceRulesOf } from './engine/pieces.ts'
-import { libraryOf } from './engine/library.ts'
+import { besidesMap, countedFoes, firstChoices, readyFoes, startOf, tickedAtFirst, type OnMap } from './engine/fightStart.ts'
+import { FoeCounts, MapFoe, SetupChoices } from './FightFields.tsx'
 import { yourMove } from './engine/tableScreen.ts'
 import { nameIn } from './engine/turnOptions.ts'
 import { needsHex } from './engine/reach.ts'
@@ -50,7 +49,15 @@ export function FightControls({ table, portraits = NO_PORTRAITS }: { table: Live
           </div>
         )
         : fightSetup
-          ? <StartFight key={`${live.stage.sceneId ?? ''}|${live.stage.mapId ?? ''}`} gameSet={live.gameSet} setup={fightSetup} send={send} busy={busy} />
+          ? (
+            <>
+              <p className="muted">No fight under way. Start combat is on the stage.</p>
+              <details className="fight-by-hand">
+                <summary>Set one up by hand</summary>
+                <StartFight key={`${live.stage.sceneId ?? ''}|${live.stage.mapId ?? ''}`} gameSet={live.gameSet} setup={fightSetup} send={send} busy={busy} />
+              </details>
+            </>
+          )
           : <p className="muted">No fight under way.</p>}
     </section>
   )
@@ -85,21 +92,6 @@ function BringIn({ gameSet, tokens, send, busy }: { gameSet: string; tokens: OnM
   )
 }
 
-/** One foe on the map, to tick. */
-function MapFoe({ gameSet, token: t, checked, busy, onCheck }: { gameSet: string; token: OnMap; checked: boolean; busy: boolean; onCheck: (on: boolean) => void }) {
-  return (
-    <li className="row on-map">
-      <label className="check">
-        <input type="checkbox" checked={checked} disabled={busy} onChange={e => onCheck(e.target.checked)} />
-        <span>{t.name}</span>
-      </label>
-      {t.skip === 'out' && <span className="map-tag">{outLabel(gameSet)}</span>}
-      {t.skip === 'ally' && <span className="map-tag">Ally</span>}
-      {t.skip === 'concealed' ? <span className="map-tag gm">GM only</span> : !t.shown && <span className="map-tag">Not shown yet</span>}
-    </li>
-  )
-}
-
 function StartFight({ gameSet, setup, send, busy }: { gameSet: string; setup: FightSetup; send: (f: FightBody) => void; busy: boolean }) {
   // The foes standing on the map are in it unless the GM says otherwise (VTTER-306), so nobody counts them again.
   const onMap = setup.tokens ?? []
@@ -108,11 +100,8 @@ function StartFight({ gameSet, setup, send, busy }: { gameSet: string; setup: Fi
   // The scene on the stage brings its own foes; the GM can change how many of each.
   const [counts, setCounts] = useState<Record<string, number>>(() => Object.fromEntries(besidesMap(setup).map(f => [f.id, f.count])))
   const [chosen, setChosen] = useState<Record<string, string>>(() => firstChoices(setup))
-  const foes = Object.entries(counts).filter(([, n]) => n > 0).map(([id, count]) => ({ id, count }))
-  // Any ready-made foe of the game's can join, for when the players go somewhere the adventure doesn't cover (VTTER-156).
-  const ready = (libraryOf(gameSet)?.enemies.entries ?? []).filter(e => !setup.foes.some(f => f.id === e.id))
-  const added = ready.filter(e => Object.hasOwn(counts, e.id))
-  if (!setup.foes.length && !ready.length) return <p className="muted">This adventure has no foes to fight.</p>
+  const foes = countedFoes(counts)
+  if (!setup.foes.length && !readyFoes(gameSet, setup.foes).length) return <p className="muted">This adventure has no foes to fight.</p>
   return (
     <form className="fight-start" onSubmit={e => { e.preventDefault(); send(startOf(setup, foes, ticked, chosen)) }}>
       {onMap.length > 0 && (
@@ -126,50 +115,12 @@ function StartFight({ gameSet, setup, send, busy }: { gameSet: string; setup: Fi
           </ul>
         </fieldset>
       )}
-      <fieldset>
-        <legend>{onMap.length ? 'Not on the map' : 'Foes'}</legend>
-        <ul className="rows">
-          {[...setup.foes, ...added].map(f => (
-            <li key={f.id} className="row">
-              <label className="field">
-                <span>{f.name}</span>
-                <input
-                  type="number" min={0} max={20} value={counts[f.id] ?? 0} aria-label={`How many: ${f.name}`}
-                  onChange={e => setCounts(c => ({ ...c, [f.id]: Math.max(0, Math.min(20, Number(e.target.value) || 0)) }))}
-                />
-              </label>
-            </li>
-          ))}
-        </ul>
-        {ready.length > added.length && (
-          <label className="field">
-            <span>Add from the bestiary</span>
-            <select value="" onChange={e => { const { value } = e.target; setCounts(c => ({ ...c, [value]: 1 })) }}>
-              <option value="" disabled>Pick a foe…</option>
-              {ready.filter(e => !added.includes(e)).map(e => <option key={e.id} value={e.id}>{e.name}</option>)}
-            </select>
-          </label>
-        )}
-      </fieldset>
-      {setup.setup.map(s => (
-        <label key={s.game} className="field">
-          <span>{s.label}</span>
-          <select value={chosen[s.game]} onChange={e => setChosen(c => ({ ...c, [s.game]: e.target.value }))}>
-            {s.options.map(o => <option key={o.id} value={o.id}>{o.label}</option>)}
-          </select>
-        </label>
-      ))}
+      <FoeCounts gameSet={gameSet} legend={onMap.length ? 'Not on the map' : 'Foes'} foes={setup.foes} counts={counts} onCounts={setCounts} bestiary />
+      <SetupChoices setup={setup} chosen={chosen} onChosen={setChosen} />
       <button type="submit" className="btn" disabled={busy || !(foes.length || onMap.some(ticked))}>Start the fight</button>
     </form>
   )
 }
-
-/** What the game calls a token that is out of play. */
-function outLabel(gameSet: string) {
-  const rules = pieceRulesOf(gameSet)
-  return (rules && outMark(rules)?.label) ?? 'Out'
-}
-
 
 /** The round, whose turn it is and who the table is waiting for, then a card for each turn to come (TurnBar.tsx). */
 export function FightBar(props: TurnBarProps) {
