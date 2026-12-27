@@ -81,6 +81,10 @@ export function registerAbout(gameSet: string, about: About): () => void {
   return () => { if (before) ABOUT[gameSet] = before; else delete ABOUT[gameSet] }
 }
 
+/** The newest published version of each GameSet, which is the one the app runs. */
+const VERSIONS = shipped.gameSets as Record<string, { version?: string }>
+export const versionOf = (gameSet: string): string | undefined => (Object.hasOwn(VERSIONS, gameSet) ? VERSIONS[gameSet].version : undefined)
+
 /** The ids of the GameSets ready to be picked, in the order they ship. */
 export const offeredGameSets = (): string[] => Object.keys(ABOUT).filter(id => aboutOf(id).offered)
 

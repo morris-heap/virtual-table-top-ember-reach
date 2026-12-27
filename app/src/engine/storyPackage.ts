@@ -1,7 +1,6 @@
 // A story package's files (VTTER-324, docs/package-format.md), from things already read: a Mythos, its Sagas, their adventures and
 // maps. Each thing is built field by field and gets a name of this package's own, so no stored id, key or link goes in.
 // Who can read a thing stays with the account, so `visibility` never goes in either. Pure: storyExport.ts does the reading.
-import shipped from '../../../data/gamesets/shipped.json'
 import { MEDIA_TYPES } from '../../../tools/importer/src/package/media.ts'
 import { jsonFile, PACKAGE_LIMITS, type Bytes, type PackageParts } from '../../../tools/importer/src/package/package.ts'
 import type { AdventureDraft, AdventureRef, MythosDraft, Scene } from '../api/types.ts'
@@ -32,10 +31,6 @@ export interface Story {
   /** What was deleted since something here named it, one line each, for the author. */
   leftOut: string[]
 }
-
-/** The newest published version of each GameSet, which is the one the app runs. */
-const VERSIONS = shipped.gameSets as Record<string, { version?: string }>
-export const versionOf = (gameSet: string): string | undefined => (Object.hasOwn(VERSIONS, gameSet) ? VERSIONS[gameSet].version : undefined)
 
 /** The ending of an image's file, by what its bytes are, or null when a story can't hold it. */
 export function imageEnding(bytes: Bytes): string | null {

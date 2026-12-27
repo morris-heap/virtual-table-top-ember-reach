@@ -80,7 +80,7 @@ export default function Shell({ auth, wide = false, full = false, bar, gameSet, 
           <GameSwitcher home={!!bar || auth.state.status !== 'signedIn'} />
           {auth.state.status === 'signedIn' && <TopNav gameSet={own} picked={current} />}
           {bar}
-          <AccountBar auth={auth} />
+          <AccountBar auth={auth} gameSet={gameSet} />
         </div>
         {children}
       </main>

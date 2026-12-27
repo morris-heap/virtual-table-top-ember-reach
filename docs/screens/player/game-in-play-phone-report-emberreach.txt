@@ -1,0 +1,68 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+  - heading "Game in play (Emberreach)" [level=1]
+  - button "Rules"
+  - link "Game settings":
+    - /url: /games/00000000-0000-4000-8000-000000000012/settings
+  - button
+  - dialog "Report a problem":
+    - heading "Report a problem" [level=2]
+    - text: What happened?
+    - textbox "What happened?"
+    - group "What is it?":
+      - text: What is it?
+      - radio "Something broke" [checked]
+      - text: Something broke
+      - radio "Something was confusing"
+      - text: Something was confusing
+      - radio "An idea"
+      - text: An idea
+    - text: Sent with it
+    - term: Page
+    - definition: /games/00000000-0000-4000-8000-000000000012
+    - term: Game rules
+    - definition: Emberreach 0.35.33
+    - term: App version
+    - definition: screens
+    - term: Browser
+    - definition: Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36
+    - term: Screen
+    - definition: 390 × 844
+    - term: From
+    - definition: Your player ID, and the time you send it
+    - button "Send" [disabled]
+    - button "Close"
+  - group "Turn":
+    - text: Your move Round 1
+    - list "Turns left this round":
+      - listitem:
+        - 'button "Bram Ashguard: next, Ace of Clubs"'
+      - listitem:
+        - 'button "Grubbin 1, Grubbin 2: 2 turns away, a face-down card"'
+      - listitem:
+        - 'button "Grubbin 1, Grubbin 2: 3 turns away, a face-down card, bonus action only"'
+      - listitem:
+        - 'button "Bloatmice 1, Bloatmice 2: 4 turns away, a face-down card"'
+      - listitem:
+        - 'button "Grubbin 1, Grubbin 2: 5 turns away, a face-down card, bonus action only"'
+  - region "Stage":
+    - figure "The first map":
+      - img "Hex map, 30 by 30"
+      - group "Zoom":
+        - button "Zoom in": +
+        - button "Zoom out": −
+        - button "Fit"
+      - group: Tokens (2)
+      - text: The first map
+    - button "Open your dice": Dice
+  - group "Panels":
+    - button "Sheet"
+    - button "Dice"
+    - button "Chat"
+    - button "Table"
+  - 'button "A card up your sleeve. Chips: 4 Dread: 1 white, 1 red Cards: A♣ Your move"'
+  - list "Who is at the table":
+    - listitem "Morgan Vale · Game Master": Morgan Vale, Game Master
+    - listitem "Bram Ashguard · you":
+      - 'button "Bram Ashguard, played by you: open the sheet"'

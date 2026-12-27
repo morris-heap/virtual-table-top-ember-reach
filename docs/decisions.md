@@ -87,6 +87,7 @@ Emberreach rules above apply to Emberreach only.
 
 | Date | Decision (ticket), linked to its entry | Locked rule in one line |
 |---|---|---|
+| 12-27 | [Reporting a problem (VTTER-336)](decisions/2026-12-27-problem-reports.md) | In the user menu, over any signed-in page. A report holds the page's address and nothing on it, and no private id. No API route returns one; owners read them with a script. |
 | 12-26 | [Doors in play (VTTER-209)](decisions/2026-12-26-doors-in-play.md) | Opening is free; a lock takes an Action (in a fight) and a Test, and anyone may retry. A door nobody has found is never sent. The saved map never changes. |
 | 12-26 | [Exporting a story (VTTER-324)](decisions/2026-12-26-export-a-story.md) | Only its author exports a Mythos, Saga or adventure, from its editor. The app lists what goes in and warns of GM secrets first; nothing is left out unsaid. |
 | 12-26 | [The package file (VTTER-323)](decisions/2026-12-26-package-file.md) | A GameSet or a story travels as one ZIP, written, read and checked by one module. Nothing of an account goes in, and nothing in one ever runs. |

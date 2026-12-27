@@ -26,6 +26,8 @@ import { comesOutAt, playedMap, withDoors } from '../../app/src/engine/doors.ts'
 import { obstacles } from '../../app/src/engine/pieces.ts'
 import { applyPieceChange, applyPiecesRequest, mapPieces, NotYours, pieceRulesOf, piecesView, roomToAdd } from './live-pieces.ts'
 import { addableTypes, type PieceMap } from '../../app/src/engine/pieces.ts'
+import { versionOf } from '../../app/src/engine/about.ts'
+import { gameOfPage, REPORT_LIMITS } from '../../app/src/engine/report.ts'
 import { playStats } from '../../app/src/engine/playSheet.ts'
 import { findSheetRules } from '../../app/src/engine/sheetScreen.ts'
 import { adventureIds, friendShelf, looseEnds, ownShelf } from './mythos-shelf.ts'
@@ -36,6 +38,7 @@ import { parsePortraitUpload, PORTRAIT, type PortraitStore } from './portrait.ts
 import { activePrompts, promptTags, promptsView } from './prompts.ts'
 import { onlineIds, type PresenceRecord } from './presence.ts'
 import { DISPLAY_NAME_MAX, isPlayerId, NAME_SEARCH, parseProfilePatch, type FoundPlayer, type ProfilePatch, type ProfileRecord } from './profile.ts'
+import { parseReport, type ReportRecord } from './report.ts'
 import { checksView, GM_CHECKS, NotYourRoll, runCheck } from './table-checks.ts'
 import { fightAllies, isGmStory, NotYourCharacter, peopleAttitude, runStory, storyView } from './story.ts'
 import { drawLine, gainLines, rollLine, toLogView, type LogEntryType, type LogRecord, type RollCard } from './table-log.ts'
@@ -233,6 +236,13 @@ export interface LogStore {
   setHidden(gmId: string, gameId: string, id: string, hidden: boolean): Promise<LogRecord | null>
 }
 
+/** Problem reports (VTTER-336). It only writes: no route reads one, so there is nothing here that could. */
+export interface ReportStore {
+  /** Counts one report against the sender's hour and says whether it may be sent. */
+  allow(sender: string): Promise<boolean>
+  add(report: ReportRecord): Promise<void>
+}
+
 /**
  * A Game's live state (VTTER-87, ADR 0017), stored in the GM's partition beside the Game. The handler checks
  * membership and who may change what before every call, so the store never decides access.
@@ -280,6 +290,8 @@ export interface Deps {
   live?: LiveDeps
   /** The table log (VTTER-88). Absent in tests that don't need it: its routes answer 503 and nothing is logged. */
   log?: LogStore
+  /** Problem reports (VTTER-336). Absent in tests that don't need them; the route then answers 503. */
+  reports?: ReportStore
   portraits: PortraitStore
   allowedOrigins: string[]
   verifyToken: VerifyToken
@@ -2197,6 +2209,24 @@ async function chatRoute(req: Request, parts: string[], owner: string, target: s
   throw new HttpError(405, 'Method not allowed')
 }
 
+/**
+ * `POST /reports` (VTTER-336): a tester says what went wrong. Who sent it is the token's, stored as their public player ID, and
+ * the GameSet is that of the Game the page belongs to, only if they are in it. Nothing is sent back, and nothing reads one.
+ */
+async function reportsRoute(req: Request, owner: string, deps: Deps, cors: Record<string, string>): Promise<Response> {
+  if (req.method !== 'POST') throw new HttpError(405, 'Method not allowed')
+  if (!deps.reports) throw new HttpError(503, 'Reports are not available')
+  const draft = parseReport(await readJson(req), owner)
+  if (!(await deps.reports.allow(owner))) {
+    throw new HttpError(429, `You can send ${REPORT_LIMITS.perHour} reports an hour. Try again later.`, { 'Retry-After': '600' })
+  }
+  const gameId = gameOfPage(draft.page)
+  const [profile, game] = await Promise.all([deps.profiles.getOrCreate(owner), gameId ? deps.games.getForMember(owner, gameId) : null])
+  const gameSet = game ? gameSetOfGame(game) : undefined
+  await deps.reports.add({ ...draft, playerId: profile.playerId, gameSet, gameSetVersion: gameSet && versionOf(gameSet) })
+  return json(null, 204, cors)
+}
+
 export async function handle(req: Request, deps: Deps): Promise<Response> {
   const cors = corsHeaders(req.headers.get('Origin'), deps.allowedOrigins)
   try {
@@ -2215,7 +2245,7 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
     }
 
     const resource = parts[0]
-    const maxParts = resource === 'built-ins' ? 2 : resource === 'profile' || resource === 'portraits' || resource === 'presence' || resource === 'players' ? 1 : resource === 'games' || resource === 'friends' ? 4 : resource === 'characters' ? 3 : resource === 'adventures' ? 5 : 2
+    const maxParts = resource === 'built-ins' ? 2 : resource === 'profile' || resource === 'portraits' || resource === 'presence' || resource === 'players' || resource === 'reports' ? 1 : resource === 'games' || resource === 'friends' ? 4 : resource === 'characters' ? 3 : resource === 'adventures' ? 5 : 2
     // The longer adventure routes are /adventures/:id/portraits, /adventures/:id/portraits/:list/:entryId (VTTER-224),
     // /adventures/:id/images and /adventures/:id/images/:imageId (VTTER-223).
     const tableFace = resource === 'games' && parts[2] === 'characters' && parts[4] === 'portrait' && parts.length === 5
@@ -2224,7 +2254,7 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
     // Three parts is only ever /games/:id/character (VTTER-77), /games/:id/presence, /games/:id/live (VTTER-87),
     // /characters/:id/portrait (VTTER-55) or /friends/:playerId/adventures (VTTER-73) or /friends/:playerId/sagas (VTTER-236) or /friends/:playerId/mythos (VTTER-239); gamesRoute and friendsRoute
     // reject any other segment.
-    if (!['characters', 'profile', 'adventures', 'sagas', 'mythos', 'built-ins', 'maps', 'games', 'friends', 'portraits', 'presence', 'players'].includes(resource) || (parts.length > maxParts && !tableFace)
+    if (!['characters', 'profile', 'adventures', 'sagas', 'mythos', 'built-ins', 'maps', 'games', 'friends', 'portraits', 'presence', 'players', 'reports'].includes(resource) || (parts.length > maxParts && !tableFace)
       || (parts.length > 2 && resource === 'adventures' && !cast && !images)
       || (parts.length === 3 && !cast && !images && resource !== 'games' && resource !== 'friends' && !(resource === 'characters' && parts[2] === 'portrait'))) {
       throw new HttpError(404, 'Not found')
@@ -2241,6 +2271,7 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
     }
     if (resource === 'built-ins') return builtInsRoute(req, parts, cors)
     if (resource === 'profile') return await profileRoute(req, owner, deps, cors)
+    if (resource === 'reports') return await reportsRoute(req, owner, deps, cors)
     if (resource === 'players') return await playersRoute(req, owner, deps, cors)
     if (resource === 'games') return await gamesRoute(req, parts, owner, deps, cors)
     if (resource === 'friends') return await friendsRoute(req, parts, owner, deps, cors)

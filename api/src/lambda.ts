@@ -14,6 +14,7 @@ import { DynamoGameStore } from './game-store.ts'
 import { DynamoConnectionStore, DynamoLiveStore } from './live-store.ts'
 import { apiGatewayPost, nudgeTable } from './notify.ts'
 import { DynamoPresenceStore } from './presence-store.ts'
+import { DynamoReportStore } from './report-store.ts'
 import { toRequest, toResult } from './http.ts'
 import { S3PortraitStore } from './portrait-store.ts'
 import { DynamoMapStore } from './map-store.ts'
@@ -47,6 +48,7 @@ const deps: Deps = {
   chat: new DynamoChatStore(db, table),
   log: new DynamoLogStore(db, table),
   presence: new DynamoPresenceStore(db, table),
+  reports: new DynamoReportStore(db, table),
   live: {
     store: new DynamoLiveStore(db, table),
     nudge: async (gameId, memberIds, message) => { if (post) await nudgeTable(sockets, post, gameId, memberIds, message) },

@@ -20,6 +20,7 @@ Live: https://7ybva8z4v3.execute-api.us-east-2.amazonaws.com (check it at `/heal
 |---|---|
 | `npm test` / `npm run typecheck` | Unit tests (Vitest) and type check. Run both before committing |
 | `npm run dev` | Local server on the real table |
+| `npm run reports -- [--since 2026-12-27] [--json]` | Reads the problem reports testers sent from the app (VTTER-336), the last 7 days unless you say. The only way to read them |
 | `npm run claim -- <old-uuid> <cognito-sub> [--apply]` | Moves characters saved under an old `X-Owner-Id` UUID to a signed-in user (dry run without `--apply`) |
 | `npm run copy-table -- [--apply]` | One-off: copies every item between tables, for the VTTER-94 rename (dry run without `--apply`). Safe to re-run; never deletes from the source |
 

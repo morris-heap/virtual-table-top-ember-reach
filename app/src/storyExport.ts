@@ -9,7 +9,8 @@ import { castPortraitApi } from './characters/portrait.ts'
 import { draftOf, stageImageIds } from './engine/adventure.ts'
 import type { MapDoc } from './engine/mapModel.ts'
 import { editingOf } from './engine/mythos.ts'
-import { imageEnding, storyParts, versionOf, type Story, type StoryAdventure } from './engine/storyPackage.ts'
+import { versionOf } from './engine/about.ts'
+import { imageEnding, storyParts, type Story, type StoryAdventure } from './engine/storyPackage.ts'
 import { sceneImageApi } from './sceneImages.ts'
 
 export interface StoryStart { kind: 'mythos' | 'saga' | 'adventure'; id: string }

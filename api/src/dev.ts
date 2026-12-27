@@ -12,6 +12,7 @@ import { DynamoFriendStore } from './friend-store.ts'
 import { DynamoGameStore } from './game-store.ts'
 import { DynamoLiveStore } from './live-store.ts'
 import { DynamoPresenceStore } from './presence-store.ts'
+import { DynamoReportStore } from './report-store.ts'
 import { handle } from './handler.ts'
 import { LocalPortraitStore } from './portrait-local.ts'
 import { S3PortraitStore } from './portrait-store.ts'
@@ -38,6 +39,7 @@ const friends = new DynamoFriendStore(db, table)
 const chat = new DynamoChatStore(db, table)
 const log = new DynamoLogStore(db, table)
 const presence = new DynamoPresenceStore(db, table)
+const reports = new DynamoReportStore(db, table)
 // No WebSocket locally: the live state works over REST, and the app falls back to re-reading it every heartbeat.
 const live = { store: new DynamoLiveStore(db, table), nudge: async () => {}, socketUrl: null }
 // With PORTRAIT_BUCKET set, portraits go to that S3 bucket. Without it, they stay in memory in this process.
@@ -62,7 +64,7 @@ createServer(async (req, res) => {
   const hasBody = req.method !== 'GET' && req.method !== 'HEAD' && chunks.length > 0
   const out = await handle(
     new Request(`http://127.0.0.1:${PORT}${req.url}`, { method: req.method, headers, body: hasBody ? Buffer.concat(chunks) : undefined }),
-    { store, profiles, adventures, maps, sagas, mythos, games, friends, chat, presence, live, log, portraits, allowedOrigins, verifyToken },
+    { store, profiles, adventures, maps, sagas, mythos, games, friends, chat, presence, reports, live, log, portraits, allowedOrigins, verifyToken },
   )
   res.writeHead(out.status, Object.fromEntries(out.headers.entries()))
   res.end(Buffer.from(await out.arrayBuffer()))

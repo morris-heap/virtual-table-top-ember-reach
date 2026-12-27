@@ -52,7 +52,7 @@ export async function startStack(root, work) {
 
   try {
     const build = run([join(app, 'node_modules/vite/bin/vite.js'), 'build', '--outDir', outDir, '--emptyOutDir', '--logLevel', 'error'],
-      { cwd: app, env: { ...process.env, VITE_API_URL: SITE + API } })
+      { cwd: app, env: { ...process.env, VITE_API_URL: SITE + API, WORKERS_CI_COMMIT_SHA: 'screens' } })
 
     const db = await startDb(root)
     stops.push(() => db.stop())
