@@ -228,6 +228,22 @@ describe('passing', () => {
     expect(() => passCard(engine, s, space, 'ada', '9:bolts', 'bo')).toThrow('yet')
   })
 
+  it('is a Side\'s own rule, apart from whose cards everyone sees (VTTER-360)', () => {
+    const open = loadGameSet({
+      ...fixture,
+      tables: { unit: { ...fixture.tables.unit, properties: { ...fixture.tables.unit.properties, dice: { type: 'pool', default: [], live: true } } } },
+      actionEconomy: { turnOrder: 'card-hands', pool: { property: 'dice', clears: 'end-of-turn' }, cards: { ...cards, openSides: ['crew', 'wild'], passSides: ['wild'] } },
+    })
+    const units: Unit[] = [['ada', 'hand', 'crew'], ['bo', 'hand', 'crew'], ['alpha-1', 'alpha', 'wild'], ['hulk-1', 'hulk', 'wild']]
+    let s = deal(start(units), ['9:bolts', '4:gears', '7:gears', '8:gears', '5:cogs'], [['ada', 1], ['bo', 1], ['wild|unit|alpha', 1], ['wild|unit|hulk', 1]])
+    expect(() => passCard(open, s, space, 'ada', '9:bolts', 'bo')).toThrow('can\'t pass')
+    s = passCard(open, s, space, 'wild|unit|alpha', '7:gears', 'wild|unit|hulk')
+    s = holdCard(open, s, space, 'wild|unit|hulk', '5:cogs')
+    const hulk = (viewer: string) => cardView(open, s, viewer).hands.find((h) => h.key === 'wild|unit|hulk')!
+    expect(hulk('crew')).toMatchObject({ cards: ['7:gears'], sleeved: [null] })
+    expect(hulk('wild').sleeved).toEqual(['5:cogs'])
+  })
+
   it('gives an unplayed card to a teammate, within the limit, and never across Sides', () => {
     let s = deal(start(two), ['9:bolts', '3:gears', '4:gears', '8:bolts', '7:gears'],
       [['ada', 15], ['bo', 1], ['wild|unit|pup', 1]])

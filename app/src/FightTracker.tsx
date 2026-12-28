@@ -25,7 +25,7 @@ import { NO_PORTRAITS, type Portraits } from './usePortraits.ts'
 
 type Action = FightView['can']['actions'][number]
 
-/** The GM's side of a fight: starting one, the foes with every value the GM is sent, setting things by hand, and the end. */
+/** The GM's side of a fight: starting one, the foes with every value the GM is sent, and setting things by hand. Ending it is on the stage (VTTER-360). */
 export function FightControls({ table, portraits = NO_PORTRAITS }: { table: Live; portraits?: Portraits }) {
   const live = table.live
   if (!live || live.fight === undefined) return null
@@ -42,11 +42,6 @@ export function FightControls({ table, portraits = NO_PORTRAITS }: { table: Live
           <div className="fight">
             {foes.length > 0 && <Fighters label="Foes" entities={foes} view={view} portraits={portraits} busy={busy} onLeave={live.joining && (id => leaveFight(view, id, send))} />}
             <ByHand view={view} busy={busy} send={send} />
-            <button type="button" className="btn ghost" disabled={busy} onClick={() => {
-              if (view.over || window.confirm('End the fight now? Everyone\'s values stay as they are.')) send({ do: 'end' })
-            }}>
-              End the fight
-            </button>
           </div>
         )
         : fightSetup
@@ -180,7 +175,7 @@ export function Openers({ view, busy, send }: Part) {
       {can.extra.map(x => (
         <button key={`extra-${x.hand}`} type="button" className="btn" disabled={busy} onClick={() => send({ do: 'extra', hand: x.hand })}>{x.text}</button>
       ))}
-      {can.endRound && <button type="button" className="btn" disabled={busy} onClick={() => send({ do: 'endRound' })}>End the round</button>}
+      {can.endRound && <button type="button" className="btn" disabled={busy} onClick={() => send({ do: 'endRound' })}>{can.extra.length ? 'Pass, and start the next round' : 'End the round'}</button>}
       {can.endTurn && <button type="button" className="btn" disabled={busy} onClick={() => send({ do: 'endTurn' })}>{view.turn ? 'Done' : 'End the turn'}</button>}
       {can.joker.flatMap(x => x.targets.map(t => (
         <button key={`joker-${x.hand}-${t}`} type="button" className="chip" disabled={busy} onClick={() => send({ do: 'joker', hand: x.hand, target: t })}>

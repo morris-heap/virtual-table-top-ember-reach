@@ -644,6 +644,72 @@ describe('the GM calls a check from the stage (VTTER-347)', () => {
   })
 })
 
+describe('a fight that runs itself (VTTER-360)', () => {
+  const end = () => screen.queryByRole('button', { name: 'End combat' })
+  const over = { n: 9, text: 'The crew wins', rolls: [], cards: [], log: [{ n: 4 }], labels: {} }
+
+  it.each([[[]], [[PHONE]], [[SHORT]]])('lets the GM end it from the stage, once they are sure: %j', async layout => {
+    matching = layout
+    const change = vi.fn(async () => true)
+    const r = await open(game('gm'), live({ fight }))
+    await r.show(live({ fight }), { change })
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValue(true)
+    fireEvent.click(end()!)
+    expect(change).not.toHaveBeenCalled()
+    fireEvent.click(end()!)
+    expect(change).toHaveBeenCalledWith({ fight: { do: 'end' } })
+    confirm.mockRestore()
+    // Dice in the GM's own hand don't put it away.
+    await r.show(live({ fight: { ...fight, waiting: { kind: 'throw', entity: 'Wolf', label: 'Bite', cancel: false, dice: [{ sides: 20, count: 1 }] } } }), { change })
+    expect(end()).toBeVisible()
+    await r.show(live())
+    expect(end()).toBeNull()
+  })
+
+  it('has no such button for a player, nor between sessions', async () => {
+    await open(game('player'), live({ fight }))
+    expect(end()).toBeNull()
+    cleanup()
+    await open(game('gm'), live({ fight, play: { status: 'paused', session: 1, played: [] } }))
+    expect(end()).toBeNull()
+  })
+
+  it.each(['gm', 'player'] as const)('tells a %s who was there how it ended, until they clear it', async role => {
+    const r = await open(game(role), live({ fight }))
+    await r.show(live({ ended: over }))
+    expect(screen.getByText('The crew wins')).toBeVisible()
+    fireEvent.click(screen.getByRole('button', { name: 'Clear how the fight ended' }))
+    expect(screen.queryByText('The crew wins')).toBeNull()
+    cleanup()
+    // Someone who opens the page later isn't told of an old one.
+    await open(game(role), live({ ended: over }))
+    expect(screen.queryByText('The crew wins')).toBeNull()
+  })
+
+  it('has the GM take or pass a further turn, which is all a round waits for', async () => {
+    const change = vi.fn(async () => true)
+    const waits = { ...fight, can: { ...fight.can, play: [], extra: [{ hand: 'foe', text: 'Overtime' }], endRound: true } }
+    const r = await open(game('gm'), live({ fight: waits }))
+    await r.show(live({ fight: waits }), { change })
+    expect(screen.getAllByRole('button', { name: 'Overtime' })[0]).toBeVisible()
+    fireEvent.click(screen.getAllByRole('button', { name: 'Pass, and start the next round' })[0]!)
+    expect(change).toHaveBeenCalledWith({ fight: { do: 'endRound' } })
+  })
+
+  it('sends a player\'s choice of who draws their hand, and asks nobody with none', async () => {
+    const change = vi.fn(async () => true)
+    const r = await open(game('player'), live({ autoDraw: false }))
+    await r.show(live({ autoDraw: false }), { change })
+    fireEvent.click(tab('Dice'))
+    fireEvent.click(screen.getByLabelText(/^Draw it for me/))
+    expect(change).toHaveBeenCalledWith({ rolling: { draw: true } })
+    cleanup()
+    await open(game('gm'), live({ autoDraw: false }))
+    fireEvent.click(tab('Dice'))
+    expect(screen.queryByLabelText(/^Draw it for me/)).toBeNull()
+  })
+})
+
 describe('the GM starts a fight from the stage (VTTER-352)', () => {
   type Setup = NonNullable<LiveView['fightSetup']>
   type Skip = 'out' | 'concealed' | 'ally'

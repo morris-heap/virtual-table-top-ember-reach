@@ -17,6 +17,7 @@
       - group: Tokens (1)
       - text: The first map
     - button "Open your dice": Dice
+    - status
     - group "The Game Master asks":
       - paragraph: Roll Wits
       - paragraph: 1 Peril
@@ -65,21 +66,18 @@
             - paragraph: The adventure started
             - time: Jan 15, 6:00 PM
           - listitem:
-            - paragraph: "Session 1 started. The GM draws: 1 white. Bram Ashguard drew 2 white, 1 red"
+            - paragraph: "Session 1 started. The GM draws: 1 blue. Bram Ashguard drew 1 white, 2 blue"
             - time: Jan 15, 6:00 PM
           - listitem:
-            - paragraph: Triumph!
-            - paragraph: Strong success plus something extra. +1 Heat.
+            - paragraph: Success
+            - paragraph: You do it.
             - paragraph: Bram Ashguard Notice (Wits + Notice)
-            - paragraph: Total 19
+            - paragraph: Total 13
             - paragraph:
-              - 'img "d20: 20, natural"'
+              - 'img "d20: 12"'
               - text: −
-              - 'img "d4: 3"'
+              - 'img "d4: 1"'
               - text: Peril + 1 Wits + 1 Notice
-            - time: Jan 15, 6:00 PM
-          - listitem:
-            - paragraph: "Bram Ashguard: Stoke 1"
             - time: Jan 15, 6:00 PM
       - textbox "Message to the table":
         - /placeholder: Message the table

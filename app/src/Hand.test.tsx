@@ -168,6 +168,14 @@ describe('a made-up GameSet\'s deck', () => {
     expect(sent()).toEqual([{ do: 'draw', hand: 'c1' }])
   })
 
+  it('says so when its player throws the dice for it (VTTER-360)', () => {
+    const change = vi.fn(async () => true)
+    const table = { live: null, error: null, connected: true, busy: false, logTick: 0, change, end: vi.fn(), step: vi.fn() } as unknown as Parameters<typeof Hand>[0]['table']
+    render(<Hand view={other({ drawn: false }, { draw: ['c1'] })} table={table} byHand />)
+    fireEvent.click(screen.getByRole('button', { name: 'Deal me in' }))
+    expect(change).toHaveBeenCalledWith({ fight: { do: 'draw', hand: 'c1', byHand: true } })
+  })
+
   it('peeks with the tops of the cards', () => {
     render(<HandPeek view={other({ cards: ['3:cog'], sleeved: ['5:cog'] }, { play: [{ hand: 'c1', card: '5:cog', sleeved: true }] })} />)
     expect(screen.getByText('Cards: 3⚙')).toBeInTheDocument()

@@ -27,17 +27,13 @@
     - status: Bram Ashguard's turn
     - list "Turns left this round":
       - listitem:
-        - 'button "Bram Ashguard: now, King of Hearts"'
+        - 'button "Bram Ashguard: now, 9 of Hearts"'
       - listitem:
-        - 'button "Bram Ashguard: next, Jack of Clubs"'
+        - 'button "Grubbin 1, Grubbin 2: next, 6 of Hearts, bonus action only"'
       - listitem:
-        - 'button "Grubbin 1, Grubbin 2: 2 turns away, 9 of Hearts"'
+        - 'button "Grubbin 1, Grubbin 2: 2 turns away, 3 of Clubs, bonus action only"'
       - listitem:
-        - 'button "Bram Ashguard: 3 turns away, 6 of Hearts"'
-      - listitem:
-        - 'button "Bloatmice 1, Bloatmice 2: 4 turns away, 3 of Clubs"'
-      - listitem:
-        - 'button "Grubbin 1, Grubbin 2: 5 turns away, 2 of Spades, bonus action only"'
+        - 'button "Bram Ashguard: 3 turns away, 2 of Spades"'
     - button "Add to the fight": Add
   - region "Stage":
     - combobox "On the stage":
@@ -65,6 +61,8 @@
       - button "Roll" [disabled]
       - button "Clear"
       - button "Fold your dice away": ▾
+    - status
+    - button "End combat"
     - button "Call a check"
     - button "Others"
     - button "Players' view"
@@ -95,6 +93,7 @@
       - text: Bring a character to this Game
       - combobox "Bring a character to this Game Only you can change this. The rest of the table sees it read-only.":
         - option "No character" [selected]
+        - option "Test Carrier — level 1 Stoneborn Anchor"
         - option "Tally Brasswick — level 1 Hollowborn Rifter"
       - text: Only you can change this. The rest of the table sees it read-only.
   - list "Who is at the table":
@@ -107,4 +106,4 @@
       - 'button "Action: left"': Action
       - 'button "Fast action: left"': Fast action
       - 'button "Move: left"': Move
-    - button "Your hand": "Dread: 1 red Cards: 3♣"
+    - button "Your hand": "Dread: 1 red Cards: none yet"

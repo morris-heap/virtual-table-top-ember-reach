@@ -165,13 +165,20 @@ describe('what each member sees', () => {
   const drawn = (fight: Fight) => [GM, ANNA, BEN].reduce((f, v) =>
     fightView(rules, f, v).can.draw.reduce((g, hand) => applyFight(rules, g, { do: 'draw', hand }, v, seeded(5)), f), fight)
 
-  it('shows a player the foe\'s hand face down and never the foe\'s values', () => {
+  it('shows a player the foe\'s hand, but for a card up its sleeve, and never the foe\'s values (VTTER-360)', () => {
     const fight = drawn(newFight())
     const player = fightView(rules, fight, ANNA)
     const gm = fightView(rules, fight, GM)
     const foeHand = (v: typeof gm) => v.hands.find((h) => h.side === def.sides[1])!
     expect(foeHand(player).cards.length).toBeGreaterThan(0)
-    expect(foeHand(player).cards.every((c) => c === null)).toBe(true)
+    expect(foeHand(player).cards).toEqual(foeHand(gm).cards)
+    const [card] = foeHand(gm).cards as [string]
+    const held = applyFight(rules, fight, { do: 'hold', hand: foeHand(gm).key, card }, GM, seeded(1))
+    const after = fightView(rules, held, ANNA)
+    expect(foeHand(after).sleeved).toEqual([null])
+    expect(JSON.stringify(after)).not.toContain(`"${card}"`)
+    // The cards are open, and still no foe can hand one on.
+    expect(gm.can.pass.filter((p) => p.hand === foeHand(gm).key)).toEqual([])
     expect(foeHand(gm).cards.every((c) => typeof c === 'string')).toBe(true)
     const boss = (v: typeof gm) => v.entities.find((e) => e.id === 'pocketwarden')!
     expect(boss(player).values).toEqual([])

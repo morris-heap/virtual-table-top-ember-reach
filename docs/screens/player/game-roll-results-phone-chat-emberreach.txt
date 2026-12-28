@@ -17,6 +17,7 @@
       - group: Tokens (1)
       - text: The first map
     - button "Open your dice": Dice
+    - status
     - group "The Game Master asks":
       - paragraph: Roll Notice (Wits + Notice)
       - text: Before you roll
@@ -24,7 +25,6 @@
         - option "Just roll" [selected]
         - 'option "Bet white. Attack: the damage dice explode. Other Test: add a Plunder."'
         - 'option "Bet red. Attack: a hit is a critical, and a critical deals triple. Other Test: up one degree."'
-        - 'option "Bet blue. Spend it: a miss becomes a hit, or a failure a Success at a cost."'
         - option "Flare 1. Add a Plunder to any Test (declare before rolling)"
       - button "Roll"
   - group "Panels":

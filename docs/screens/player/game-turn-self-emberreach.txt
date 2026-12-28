@@ -25,13 +25,11 @@
     - status: Bram Ashguard's turn
     - list "Turns left this round":
       - listitem:
-        - 'button "Bram Ashguard: now, Joker, picked on the map"'
+        - 'button "Bram Ashguard: now, King of Spades, picked on the map"'
       - listitem:
-        - 'button "Bloatmice 1, Bloatmice 2, Bloatmice 3: next, a face-down card"'
+        - 'button "Bram Ashguard: next, 10 of Spades, picked on the map"'
       - listitem:
-        - 'button "Bram Ashguard: 2 turns away, 10 of Spades, picked on the map"'
-      - listitem:
-        - 'button "Bram Ashguard: 3 turns away, 9 of Diamonds, picked on the map"'
+        - 'button "Bram Ashguard: 2 turns away, 9 of Diamonds, picked on the map"'
   - region "Stage":
     - figure "Foes on every side":
       - img "Hex map, 30 by 30"
@@ -69,6 +67,7 @@
       - button "Roll" [disabled]
       - button "Clear"
       - button "Fold your dice away": ▾
+    - status
     - button "Others"
   - group "Panels":
     - button "Sheet" [pressed]

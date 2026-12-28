@@ -48,6 +48,7 @@
       - button "Roll" [disabled]
       - button "Clear"
       - button "Fold your dice away": ▾
+    - status
     - button "Start combat"
     - button "Choose who"
     - button "Call a check"
@@ -69,7 +70,7 @@
             - paragraph: The adventure started
             - time: Jan 15, 6:00 PM
           - listitem:
-            - paragraph: "Session 1 started. The GM draws: 1 red. Bram Ashguard drew 2 white, 1 blue"
+            - paragraph: "Session 1 started. The GM draws: 1 white. Bram Ashguard drew 1 white, 2 red"
             - time: Jan 15, 6:00 PM
           - listitem:
             - paragraph: Failure
@@ -144,6 +145,6 @@
       - 'button "Bram Ashguard, played by Robin Hart, asked: open the sheet"'
   - group "Your Dread":
     - text: Dread
-    - 'button "White: 1"'
-    - 'button "Red: 1"'
+    - 'button "White: 2"'
+    - 'button "Red: 0"'
     - 'button "Blue: 0"'

@@ -328,7 +328,8 @@ describe('in a fight', () => {
     const t = await table()
     await t.send(start('e:one'))
     const { body } = await t.send(remove('e:one'))
-    expect(body.fight.over.winner).toBe(body.fight.sides[0])
+    expect(body.fight).toBeNull()
+    expect(body.ended.text).toBe('The characters win')
   })
 
   it('takes the added ones out with a reset, and leaves the map’s own in it', async () => {

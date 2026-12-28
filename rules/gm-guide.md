@@ -1,4 +1,4 @@
-# Emberreach — GM Guide (v0.16)
+# Emberreach — GM Guide (v0.17)
 
 ## 1. The GM's job
 
@@ -72,8 +72,8 @@ seals it with *Seal the Breach*.
   the combo breaks.
 - **A Flame.** A villain's own crew of Ember-bearers combos freely, like heroes.
 
-**Your cards.** You can sleeve a card for a foe group (it shows face down, so you can bluff), throw a Peril at a hero's
-Test when you draw a Joker, and once per scene use an **Ace** sleeved from a foe's own hand to turn a hero's success into
+**Your cards.** Your foes' hands are face up, so let the players plan around them. You can sleeve a card for a foe group
+(it turns face down), throw a Peril at a hero's Test when you draw a Joker, and once per scene use an **Ace** sleeved from a foe's own hand to turn a hero's success into
 a Success at a cost *(provisional)*.
 
 ### 2.2 Numbers by level (guideline)

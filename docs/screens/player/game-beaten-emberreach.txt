@@ -25,8 +25,6 @@
     - list "Still to draw":
       - listitem:
         - 'button "Bram Ashguard: still to draw"'
-      - listitem:
-        - 'button "Grubbin 1, Grubbin 2: still to draw"'
   - region "Stage":
     - figure "The first map":
       - img "Hex map, 30 by 30"
@@ -49,6 +47,7 @@
       - button "Roll" [disabled]
       - button "Clear"
       - button "Fold your dice away": ▾
+    - status
     - button "Others"
   - group "Panels":
     - button "Sheet" [pressed]

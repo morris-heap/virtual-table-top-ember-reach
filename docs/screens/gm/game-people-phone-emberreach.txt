@@ -10,15 +10,15 @@
     - text: Your move Round 1
     - list "Turns left this round":
       - listitem:
-        - 'button "Bram Ashguard: next, Ace of Clubs"'
+        - 'button "Bloatmice 1, Bloatmice 2: next, Ace of Clubs"'
       - listitem:
-        - 'button "Grubbin 1, Grubbin 2: 2 turns away, 9 of Hearts"'
+        - 'button "Bram Ashguard: 2 turns away, 9 of Hearts"'
       - listitem:
-        - 'button "Grubbin 1, Grubbin 2: 3 turns away, 8 of Spades, bonus action only"'
+        - 'button "Bram Ashguard: 3 turns away, 8 of Spades"'
       - listitem:
-        - 'button "Bloatmice 1, Bloatmice 2: 4 turns away, 7 of Spades"'
+        - 'button "Grubbin 1, Grubbin 2: 4 turns away, 7 of Spades"'
       - listitem:
-        - 'button "Grubbin 1, Grubbin 2: 5 turns away, 2 of Hearts, bonus action only"'
+        - 'button "Grubbin 1, Grubbin 2: 5 turns away, 2 of Diamonds, bonus action only"'
     - button "Add to the fight": Add
   - region "Stage":
     - combobox "On the stage":
@@ -35,6 +35,8 @@
       - group: Tokens (2)
       - text: The first map
     - button "Open your dice": Dice
+    - status
+    - button "End combat"
     - button "Call a check"
     - button "Players' view"
   - group "Panels":

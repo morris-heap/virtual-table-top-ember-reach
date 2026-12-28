@@ -1,0 +1,38 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+  - heading "The next round (Emberreach)" [level=1]
+  - button "Rules"
+  - link "Game settings":
+    - /url: /games/00000000-0000-4000-8000-000000000039/settings
+  - button
+  - group "Turn":
+    - text: Your move Round 2
+    - list "Turns left this round":
+      - listitem:
+        - 'button "Bram Ashguard: next, Jack of Hearts"'
+      - listitem:
+        - 'button "Bloatmice 1, Bloatmice 2, Bloatmice 3: 2 turns away, 2 of Hearts"'
+  - region "Stage":
+    - figure "Foes on every side":
+      - img "Hex map, 30 by 30"
+      - button "Grid"
+      - group "Zoom":
+        - button "Zoom in": +
+        - button "Zoom out": −
+        - button "Fit"
+      - group: Tokens (4)
+      - text: Foes on every side
+    - button "Open your dice": Dice
+    - status
+  - group "Panels":
+    - button "Sheet"
+    - button "Dice"
+    - button "Chat"
+    - button "Table"
+    - button "People"
+  - 'button "Chips: 6 Dread: 1 blue Cards: J♥ Your move"'
+  - list "Who is at the table":
+    - listitem "Morgan Vale · Game Master": Morgan Vale, Game Master
+    - listitem "Bram Ashguard · you":
+      - 'button "Bram Ashguard, played by you: open the sheet"'

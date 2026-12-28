@@ -8,8 +8,8 @@ import { type Extent, covered, type Field, needsHex, type Shape, standing, withi
 import { attackRows, type AttackLine, matchRow, textOf, armsTable } from './attacks.ts'
 import { act, correctValue, costs, newBattle, type Offer, offers, read, reckon, type Refusal, refusals, resume, setCondition, setValue, type Placement } from './battle.ts'
 import {
-  beginBonus, beginMember, cardView, drawHand, endMember, endRound, extraTurn, finishCard, holdCard, isJoker, pairs,
-  passCard, playable, playCard, playCombo, startCards, useJoker as playJoker, type ComboCard,
+  beginBonus, beginMember, cardView, drawByHand, endMember, endRound, extraTurn, finishCard, holdCard, isJoker, mayPass, pairs,
+  passCard, playable, playCard, playCombo, roundSpent, startCards, toDraw, useJoker as playJoker, type ComboCard,
 } from './cards.ts'
 import { declOf, type Engine, gameDecl, GameSetError, loadGameSet, rowOf } from './load.ts'
 import { takePlaces, turnOrder } from './order.ts'
@@ -386,7 +386,12 @@ export function enterFight(rules: FightRules, fight: Fight, { foes: arrivals = [
 /** Foes the GM took away leave the fight (VTTER-305), which is over once a Side has nobody left. */
 export function removeFoes(fight: Fight, ids: string[]): Fight {
   const next = ids.reduce(leaveFight, fight)
-  if (next === fight || next.state.over) return next
+  return next === fight ? next : settled(next)
+}
+
+/** The fight, over once a Side has nobody left in it. */
+function settled(next: Fight): Fight {
+  if (next.state.over) return next
   const sides = new Set(next.state.entities.filter((e) => e.inPlay).map((e) => String(e.values.side)))
   if (sides.size > 1) return next
   const winner = [...sides][0] ?? null
@@ -606,13 +611,13 @@ export type ActRequest = {
 export type PausableRequest =
   | ActRequest
   | { do: 'begin'; entity: string; byHand?: true }
+  | { do: 'draw'; hand: string; byHand?: true }
   | { do: 'condition'; entity: string; condition: string; on: boolean }
   | { do: 'set'; game: string; value: Value }
   | { do: 'correct'; entity: string; property: string; value: number }
 
 export type FightRequest =
   | PausableRequest
-  | { do: 'draw'; hand: string }
   | { do: 'play'; hand: string; card: string }
   | { do: 'combo'; cards: [ComboCard, ComboCard] }
   | { do: 'bonus'; entity: string }
@@ -712,6 +717,7 @@ function runPausable(engine: Engine, state: BattleState, request: PausableReques
       return act(engine, state, space, rest, rng, answers, hand)
     }
     case 'begin': return beginMember(engine, state, space, request.entity, rng, answers, hand)
+    case 'draw': return drawByHand(engine, state, space, request.hand, rng, answers, hand)
     case 'condition': return setCondition(engine, state, space, request.entity, request.condition, request.on, rng, answers)
     case 'set': return setValue(engine, state, space, null, request.game, request.value, rng, answers)
     case 'correct': return correctValue(engine, state, space, request.entity, request.property, request.value, rng, answers)
@@ -1059,7 +1065,7 @@ export function applyFight(rules: FightRules, was: Fight, request: FightRequest,
       if (target !== undefined) return { ...shows, pending: { kind: 'roll', request: sent, by: viewer.id, target } }
       return trimLog(afterAct(rules, pausable(engine, shows, sent, viewer.id, rng, [], [], hand), sent, rng))
     }
-    case 'begin': case 'condition': case 'set': {
+    case 'begin': case 'draw': case 'condition': case 'set': {
       if (request.do === 'set' && !rules.def.byHand.some((b) => b.game === request.game)) throw new FightError(400, `${request.game} isn't set by hand`)
       return trimLog(pausable(engine, fight, request, viewer.id, rng, [], [], hand))
     }
@@ -1099,7 +1105,6 @@ export function applyFight(rules: FightRules, was: Fight, request: FightRequest,
       }
       return step({ ...s, log })
     }
-    case 'draw': return step(drawHand(engine, s, space, request.hand, rng))
     case 'play': return step(playCard(engine, s, space, { hand: request.hand, card: request.card, members: cardMembers(fight, request.hand) }))
     case 'combo': return step(playCombo(engine, s, space, { cards: request.cards }))
     case 'bonus': return step(beginBonus(engine, s, space, request.entity))
@@ -1119,6 +1124,55 @@ export function applyFight(rules: FightRules, was: Fight, request: FightRequest,
     case 'extra': return step(extraTurn(engine, s, space, request.hand))
     case 'endRound': return step(endRound(engine, s, space, rng))
   }
+}
+
+// --- What a fight does by itself (VTTER-360) ---
+
+/** Whether a player may have their hands drawn for them here. */
+export const drawsByChoice = (rules: FightRules) => Object.values(rules.def.byItself?.draws ?? {}).includes('choice')
+
+/** The fight with whatever nobody can act on any more put away: the turn of someone out of play, and a card whose turns are all taken. */
+function cleared(rules: FightRules, engine: Engine, s: BattleState, rng: Rng): BattleState {
+  const alive = (id: string) => s.entities.some((e) => e.id === id && e.inPlay)
+  const play = s.cards?.plays.at(-1)
+  if (!play || s.over) return s
+  if (s.turn.active !== null) return alive(s.turn.active) ? s : endMember(engine, s, space, rng)
+  const { members } = s.cards!.hands[play.hand]!
+  // A bonus action nobody is left to take keeps nothing waiting.
+  if (![...members, ...play.waiting].some(alive)) return finishCard(engine, s, space)
+  return turnRule(rules, s, members[0] ?? null) ? putAway(engine, s) : s
+}
+
+/**
+ * The fight gone on as far as it goes with nobody asking, by the GameSet's `byItself`: hands drawn that draw by themselves, and a
+ * spent round ended. `auto` are the members who have theirs drawn for them. The same fight comes back when there is nothing to do.
+ * It stops for whatever waits on someone, and for a further turn that can still be bought.
+ */
+export function runOn(rules: FightRules, fight: Fight, auto: readonly string[], rng: Rng): Fight {
+  const alone = rules.def.byItself
+  if (!alone) return fight
+  let now = alone.end ? settled(fight) : fight
+  const engine = fightEngine(rules, now)
+  const to = (state: BattleState) => { now = { ...now, state } }
+  const drawn = () => {
+    for (const hand of toDraw(engine, now.state, space)) {
+      const how = alone.draws?.[hand.side]
+      const holder = hand.members.find((id) => now.state.entities.some((e) => e.id === id && e.inPlay))!
+      if (how === 'always' || (how === 'choice' && auto.includes(now.owners[holder] ?? ''))) to(drawByHand(engine, now.state, space, hand.key, rng).state)
+    }
+  }
+  if (now.state.over || now.pending || !now.state.cards) return now
+  if (alone.rounds) {
+    for (let s = cleared(rules, engine, now.state, rng); s !== now.state; s = cleared(rules, engine, now.state, rng)) to(s)
+  }
+  drawn()
+  // Once a change at most: a round in which nobody holds a card would never stop.
+  if (alone.rounds && !now.state.over && roundSpent(engine, now.state, space)
+    && !Object.keys(now.state.cards!.hands).some((key) => can(() => extraTurn(engine, now.state, space, key)))) {
+    to(endRound(engine, now.state, space, rng))
+    if (!now.state.over) drawn()
+  }
+  return trimLog(now)
 }
 
 /** The most a value can be put right to: its maximum, or what its row starts with where that is more (a pack counted as one). */
@@ -1330,7 +1384,7 @@ const noDice: Rng = () => 0.5
 
 /**
  * The fight as one member may see it, built field by field. Nobody but its holder gets the face of a sleeved card, not even
- * the GM of a player's (VTTER-264). A player never gets a foe's hand, a foe's
+ * the GM of a player's (VTTER-264). A player never gets a foe's hand unless the GameSet has that Side play open (VTTER-360), a foe's
  * values the GameSet marks GM only, a roll's target number or margin, a note on a foe, or anyone else's question. `field` is
  * where the fighters this member may see stand, and `tokens` which token each of them is: absent with no map up.
  */
@@ -1372,7 +1426,7 @@ export function fightView(rules: FightRules, fight: Fight, viewer: Viewer, field
   const hands = view.hands.map((h) => ({
     key: h.key, side: h.side, members: h.members, names: names(h.members), mine: h.members.some(mine), drawn: h.drawn, cards: h.cards,
     sleeved: h.sleeved.map((card) => (ownsSleeve(fight, viewer, h.key) ? card : null)),
-    jokers: viewer.gm || h.side === def.sides[0] ? cards.hands[h.key]!.jokers : 0,
+    jokers: viewer.gm || h.side === def.sides[0] || engine.cards?.openSides?.includes(h.side) ? cards.hands[h.key]!.jokers : 0,
   }))
 
   const playing = cards.plays.map((p) => ({
@@ -1434,7 +1488,7 @@ export function fightView(rules: FightRules, fight: Fight, viewer: Viewer, field
       for (const card of h.cards) {
         // Swapping it would name the card that is up there.
         if ((!full || ownsSleeve(fight, viewer, h.key)) && can(() => holdCard(engine, s, space, h.key, card, full ? h.sleeved[0] : undefined))) canView.hold.push({ hand: h.key, card })
-        if ((engine.cards?.openSides ?? []).includes(h.side)) {
+        if (mayPass(engine, h.side)) {
           const to = Object.values(cards.hands).filter((t) => t.key !== h.key && t.side === h.side && t.drawn && t.members.some(present)).map((t) => t.key)
             .filter((to) => can(() => passCard(engine, s, space, h.key, card, to)))
           if (to.length) canView.pass.push({ hand: h.key, card, to })

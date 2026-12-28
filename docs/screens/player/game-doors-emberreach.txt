@@ -53,6 +53,7 @@
       - button "Roll" [disabled]
       - button "Clear"
       - button "Fold your dice away": ▾
+    - status
     - button "Others"
   - group "Panels":
     - button "Sheet" [pressed]
@@ -99,13 +100,13 @@
     - listitem "Bram Ashguard · you":
       - 'button "Bram Ashguard, played by you: open the sheet"'
   - group "Your chips":
-    - text: Chips 6 / 6 · 11 Heat
+    - text: Chips 6 / 6 · 9 Heat
     - 'button "White: 3"'
-    - 'button "Red: 1"'
-    - 'button "Blue: 2"'
+    - 'button "Red: 3"'
+    - 'button "Blue: 0"'
     - 'button "Mythic: 0"'
   - group "Dread":
     - text: Dread
     - 'button "White: 0" [disabled]'
-    - 'button "Red: 1" [disabled]'
-    - 'button "Blue: 0" [disabled]'
+    - 'button "Red: 0" [disabled]'
+    - 'button "Blue: 1" [disabled]'

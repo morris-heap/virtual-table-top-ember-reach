@@ -87,7 +87,7 @@ describe('undoing a fight, action by action', () => {
     for (let i = 0; i < 400 && !over; i++) {
       const move = await t.step()
       const after = t.state()
-      if (before.fight!.pending) { if (!after.fight!.pending) { before = base!; base = undefined } else before = base! } else if (after.fight!.pending) base = before
+      if (before.fight!.pending) { if (!after.fight?.pending) { before = base!; base = undefined } else before = base! } else if (after.fight?.pending) base = before
       expect(after.undo!.length).toBeLessThanOrEqual(KEPT_UNDO)
       expect(itemBytes(after.undo)).toBeLessThanOrEqual(UNDO_BYTES)
       biggest = Math.max(biggest, itemBytes(after))
@@ -97,7 +97,8 @@ describe('undoing a fight, action by action', () => {
         t.w.states.set(KEY, structuredClone(after))
       }
       before = after
-      over = after.fight!.state.over !== null
+      // The last blow closes it by itself (VTTER-360), and is undone with it.
+      over = !after.fight
     }
     expect(over).toBe(true)
     expect(biggest).toBeLessThan(ITEM_BYTES)
@@ -117,26 +118,25 @@ describe('undoing a fight, action by action', () => {
     // One more hit and it is out.
     await t.fight({ do: 'correct', entity: 'grubbin', property: 'grit', value: 1 })
     let last = t.state()
-    for (let i = 0; i < 300 && !t.state().fight!.state.over; i++) {
+    for (let i = 0; i < 300 && t.state().fight; i++) {
       if (!t.state().fight!.pending) last = t.state()
       await t.step()
     }
     const over = await t.view()
-    expect(over.fight.over).not.toBeNull()
+    // It closed with the blow that ended it (VTTER-360).
+    expect(over.fight).toBeNull()
+    expect(over.ended.text).toBe('The characters win')
     expect(over.undo.label).toMatch(/Attack.*→ Grubbin/)
-    // The GM closes the fight, and still goes back into it.
-    expect((await t.fight({ do: 'end' })).fight).toBeNull()
-    const back = await t.undo()
-    expect(back.fight.over).not.toBeNull()
-    // Rolls the table has seen aren't thrown again.
-    expect(back.fight.rolls).toEqual([])
     const alive = await t.undo()
     expect(alive.fight.over).toBeNull()
+    expect(alive).not.toHaveProperty('ended')
+    // Rolls the table has seen aren't thrown again.
+    expect(alive.fight.rolls).toEqual([])
     expect(alive.fight.entities.find((e: { name: string }) => e.name === 'Grubbin').inPlay).toBe(true)
     expect(alive.fight.active).toBe(last.fight!.state.turn.active)
     expect(played(t.state())).toEqual(played(last))
     // And on it goes.
-    await t.until(v => v.fight.over !== null)
+    await t.until(v => v.fight === null)
   }, 60_000)
 
   it('takes back a whole action with its answer, and one that still waits', async () => {
@@ -166,7 +166,9 @@ describe('undoing a fight, action by action', () => {
   it('never gives a roll a number the table has already seen', async () => {
     const t = table()
     await t.fight(START)
-    const rolled = await t.until(v => v.fight.rolls.length > 0 && !v.fight.waiting)
+    // The foes roll for their hands as it starts.
+    const first = (await t.view()).fight.rolls.length
+    const rolled = await t.until(v => v.fight.rolls.length > first && !v.fight.waiting)
     const seen = Math.max(...rolled.fight.rolls.map((r: { n: number }) => r.n))
     const lastLine = rolled.fight.log.at(-1).n
     const back = await t.undo()
@@ -308,8 +310,8 @@ describe('who may undo, and what they are told', () => {
         expect(body).not.toHaveProperty('undo')
         // Nor in the GM's own look at the players' side.
         if (who === ANA) expect((await t.w.call('GET', `/games/${G1}/live?as=player`, GM)).body).not.toHaveProperty('undo')
-        // The foes' cards stay face down, before and after an undo.
-        for (const h of body.fight.hands) if (h.side !== body.fight.sides[0]) expect(h.cards.every((c: string | null) => c === null)).toBe(true)
+        // Whatever is up a foe's sleeve stays face down, before and after an undo.
+        for (const h of body.fight.hands) if (h.side !== body.fight.sides[0]) expect(h.sleeved.every((c: string | null) => c === null)).toBe(true)
       }
       expect(Object.keys((await t.view()).undo ?? { n: 0, label: '' }).sort()).toEqual(['label', 'n'])
       if (i % 7 === 6 && state.undo) {
@@ -317,7 +319,7 @@ describe('who may undo, and what they are told', () => {
         expect(r.status).toBe(200)
         expect(r.text).not.toMatch(/"steps"|sub-/)
       }
-      if (t.state().fight!.state.over) break
+      if (!t.state().fight) break
       await t.step()
     }
     await t.until(v => !v.fight.waiting)

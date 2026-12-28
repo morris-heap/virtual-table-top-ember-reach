@@ -21,6 +21,9 @@ interface Props {
   /** Your dice roll as soon as the GM calls for a check (VTTER-347), on every device. Undefined where the GM never asks you for one. */
   auto?: boolean
   onAuto: (on: boolean) => void
+  /** Your hand is drawn for you as each round of a fight starts (VTTER-360), on every device. Undefined where that isn't yours to choose. */
+  autoDraw?: boolean
+  onAutoDraw?: (on: boolean) => void
   /** The game has fights, whose rolls the choice above leaves alone. */
   fights: boolean
   /** The game asks for rolls: in a fight, or when the GM calls for one. */
@@ -33,7 +36,12 @@ const CHOICES = [
   { id: 'hand', name: 'I throw my own', says: 'The dice wait in my hand.' },
 ] as const
 
-export default function TableDice({ kinds, styles, onStyles, motion, onMotion, byHand, onByHand, auto, onAuto, fights, asks }: Props) {
+const DRAWS = [
+  { auto: false, name: 'I roll for it', says: 'As each round starts, the draw waits for me.' },
+  { auto: true, name: 'Draw it for me', says: 'As soon as a round starts, with the same roll.' },
+] as const
+
+export default function TableDice({ kinds, styles, onStyles, motion, onMotion, byHand, onByHand, auto, onAuto, autoDraw, onAutoDraw, fights, asks }: Props) {
   const [muted, setMuted] = useState(loadMuted)
   const choice = auto ? 'auto' : byHand && motion ? 'hand' : 'ask'
   const hand = (text: string) => (
@@ -67,6 +75,17 @@ export default function TableDice({ kinds, styles, onStyles, motion, onMotion, b
               {auto && fights && hand('In a fight, throw my own dice by hand. Off, they roll when I press the button.')}
             </fieldset>
           )}
+        {autoDraw !== undefined && (
+          <fieldset className="roll-choice">
+            <legend>My hand in a fight</legend>
+            {DRAWS.map(d => (
+              <label key={d.name} className="check">
+                <input type="radio" name="my-hand" checked={autoDraw === d.auto} onChange={() => onAutoDraw?.(d.auto)} />
+                <span><b>{d.name}</b><br /><small className="muted">{d.says}</small></span>
+              </label>
+            ))}
+          </fieldset>
+        )}
         <label className="check">
           <input type="checkbox" checked={motion} onChange={e => onMotion(e.target.checked)} />
           <span>Roll dice across the stage. Off, they show their faces at once.</span>

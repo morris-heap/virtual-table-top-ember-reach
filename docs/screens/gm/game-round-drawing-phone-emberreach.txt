@@ -1,0 +1,45 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+  - heading "A hand to roll for (Emberreach)" [level=1]
+  - button "Rules"
+  - link "Game settings":
+    - /url: /games/00000000-0000-4000-8000-000000000038/settings
+  - button
+  - group "Turn":
+    - text: Your move Round 1
+    - list "Still to draw":
+      - listitem:
+        - 'button "Bram Ashguard: still to draw"'
+    - button "Add to the fight": Add
+  - region "Stage":
+    - combobox "On the stage":
+      - option "Nothing"
+      - 'option "Map: The first map"'
+      - 'option "Map: Foes on every side" [selected]'
+    - figure "Foes on every side":
+      - img "Hex map, 30 by 30"
+      - button "Grid"
+      - group "Zoom":
+        - button "Zoom in": +
+        - button "Zoom out": −
+        - button "Fit"
+      - group: Tokens (4)
+      - text: Foes on every side
+    - button "Open your dice": Dice
+    - status
+    - button "End combat"
+    - button "Call a check"
+    - button "Players' view"
+  - group "Panels":
+    - button "Sheet"
+    - button "Dice"
+    - button "Chat"
+    - button "Table"
+    - button "People"
+    - button "GM"
+  - 'button "Dread: 1 red Cards: J♥ Your move"'
+  - list "Who is at the table":
+    - listitem "Morgan Vale · Game Master": Morgan Vale, Game Master
+    - listitem "Bram Ashguard · Robin Hart":
+      - 'button "Bram Ashguard, played by Robin Hart: open the sheet"'

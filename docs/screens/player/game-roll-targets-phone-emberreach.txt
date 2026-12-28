@@ -17,13 +17,14 @@
       - group: Tokens (1)
       - text: The first map
     - button "Open your dice": Dice
+    - status
     - group "The Game Master asks":
       - paragraph: Roll Notice (Wits + Notice) DC 12
       - text: Before you roll
       - combobox "Before you roll":
         - option "Just roll" [selected]
         - 'option "Bet white. Attack: the damage dice explode. Other Test: add a Plunder."'
-        - 'option "Bet blue. Spend it: a miss becomes a hit, or a failure a Success at a cost."'
+        - 'option "Bet red. Attack: a hit is a critical, and a critical deals triple. Other Test: up one degree."'
         - option "Flare 1. Add a Plunder to any Test (declare before rolling)"
       - button "Roll"
   - group "Panels":
@@ -32,7 +33,7 @@
     - button "Chat"
     - button "Table"
     - button "People"
-  - 'button "Chips: 6 Dread: 1 white, 1 red"'
+  - 'button "Chips: 6 Dread: 2 white"'
   - list "Who is at the table":
     - listitem "Morgan Vale · Game Master": Morgan Vale, Game Master
     - listitem "Bram Ashguard · you":

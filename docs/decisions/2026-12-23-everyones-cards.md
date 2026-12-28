@@ -24,4 +24,4 @@ sleeve, and the GM's pot. A sleeved card's face is sent to its holder alone.
 
 **Affects:** `app/src/engine/gameset/fight.ts`, `app/src/engine/others.ts`, `app/src/Others.tsx`, `app/src/useOthers.ts`,
 `app/src/GamePage.tsx`, `app/src/TableScreen.tsx`, `app/src/TurnBar.tsx`, `app/src/FightTracker.tsx`,
-[ADR 0020](../adr/0020-fights-on-the-live-table.md), VTTER-264. No rules text. VTTER-265 is to turn foes' hands face up.
+[ADR 0020](../adr/0020-fights-on-the-live-table.md), VTTER-264. No rules text. *Since 2026-12-28 (VTTER-360)* foes' hands are face up ([decision](2026-12-28-combat-runs-itself.md)).

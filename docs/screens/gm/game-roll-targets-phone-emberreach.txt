@@ -21,6 +21,7 @@
       - group: Tokens (2)
       - text: The first map
     - button "Open your dice": Dice
+    - status
     - button "Start combat"
     - button "Choose who"
     - button "Call a check"
@@ -32,7 +33,7 @@
     - button "Table"
     - button "People"
     - button "GM"
-  - 'button "Dread: 1 white, 1 red"'
+  - 'button "Dread: 2 white"'
   - list "Who is at the table":
     - listitem "Morgan Vale · Game Master": Morgan Vale, Game Master
     - listitem "Bram Ashguard · Robin Hart":

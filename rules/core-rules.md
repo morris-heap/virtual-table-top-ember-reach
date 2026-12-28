@@ -1,4 +1,4 @@
-# Emberreach — Core Rules (v0.44)
+# Emberreach — Core Rules (v0.45)
 
 > First pass. All numbers are placeholders until playtesting.
 
@@ -471,8 +471,9 @@ extra. *With Wits +2 you average about 1.85 cards.*
 
 - **One card is one turn.** Each card you hold is a turn, taken at that card's rank (§6.2).
 - **One order.** Heroes and foes act in one order, highest card first.
-- **Open hands.** Your hand is face up to the party. **Passing a card** to a teammate is free, any time before it's
-  played. Teamwork never costs a resource.
+- **Open hands.** Every hand is face up to the whole table, the foes' included. Only a sleeved card is hidden.
+- **Passing a card** to a teammate is free, any time before it's played. Teamwork never costs a resource. Foe groups
+  can't pass cards to each other.
 - **Talents change which cards you get, never how many.** They come from one universal list that any hero can pick
   from, for example *Weather Eye*: draw 1 extra card, then discard 1. The rest of the list isn't written yet
   *(to be written: VTTER-8)*.
@@ -503,10 +504,10 @@ Test as heroes (with the group's Wits). The GM can't split a group to draw more 
 - **A Boss** draws its hand, plus **1 card for every two heroes** (round up). A Boss ignores the 3-card limit, and
   takes a full turn on every card it holds.
 - **Who rolls.** In the Storyteller GM style (§6.5) the GM rolls nothing: the app rolls a foe's hand Test, and at a
-  paper table any player rolls it. In the Dice-rolling style the GM rolls it.
+  paper table any player rolls it. In the Dice-rolling style the GM rolls it, or lets the app.
 - **Foe sleeves.** Foes have one sleeve slot per group and can interrupt the same way. A foe's sleeved card shows
   **face down**, on the GM's side of the table and in the combat tracker. Everyone can see who holds one, but not
-  which card it is, so the GM can bluff with a low card.
+  which card it is. It came from an open hand, so a sharp-eyed player may work it out.
 - **The Ace up the sleeve.** Once per scene, a foe holding an **Ace** it sleeved from its own hand can steal a
   hero's success: the success becomes a **Success at a cost** *(provisional)*. The Ace is then played or discarded.
 
@@ -1313,8 +1314,6 @@ Full Spark entries are in the Spark Catalogue ([sparks](sparks.md)).
 - **GM styles:** playtest whether double-damage criticals hit low-level heroes too hard in the Dice-rolling style. *(The
   simulator confirms the two styles' odds match exactly. At level 1 a foe crits on 5% of attacks, and 0–31% of Downs
   in a fight come from a critical, depending on the fight.)*
-- **Foe hands in the app:** a later app setting could let a Dice-rolling GM have their foes' hands rolled automatically
-  too, so they aren't stuck setting up the table.
 - **Bosses:** should the extra Boss turn (a blue Dread chip) stack with the bigger Boss hand? *(Simulator, VTTER-202: the
   Pocketwarden makes about 5 attacks a round against 4 heroes, not 8, because he falls mid-round, and a GM who
   gambles Dread on his attacks can rarely afford the extra turn: 0.03–0.09 a round.)*

@@ -156,10 +156,11 @@ export function Stage({ game, table, maps, diceMotion = false, hand = null, tray
         ? <EmptyStage gameSet={game.gameSet ?? DEFAULT_GAME_SET} />
         : <p className="stage-empty muted">Loading the table…</p>}
       <StageDice
-        fight={table.live ? table.live.fight ?? null : undefined} throws={table.live?.throws} motion={diceMotion} hand={hand} tray={tray} looks={looks} busy={table.busy}
+        fight={table.live ? table.live.fight ?? table.live.ended ?? null : undefined} throws={table.live?.throws} motion={diceMotion} hand={hand} tray={tray} looks={looks} busy={table.busy}
         onShare={isGm && !game.solo ? rolls => {
           const inFight = rolls.filter(n => n >= 0)
-          if (inFight.length) void table.change({ fight: { do: 'share', rolls: inFight } })
+          // One that is over has nothing left to show anyone.
+          if (inFight.length && table.live?.fight) void table.change({ fight: { do: 'share', rolls: inFight } })
           for (const n of rolls) if (n < 0) void table.change({ dice: { share: -n } })
         } : undefined}
       />
@@ -257,6 +258,13 @@ export function PlayView({ game, table, maps, onChange }: {
   const addButton = useRef<HTMLButtonElement>(null)
   const adding = useAddFighters(isGm && !hand && !asPlayer ? running : null, table, addButton)
   const picking = combat.picking !== null || adding.picking !== null
+  // The GM ends a fight from the stage whenever they like (VTTER-360), even while it waits for someone's dice.
+  const canEnd = isGm && !asPlayer && !!running?.fight
+  // How it ended is told to whoever was watching.
+  const [watched, setWatched] = useState(false)
+  if (fight && !watched) setWatched(true)
+  const [read, setRead] = useState<number | null>(null)
+  const ended = watched && table.live?.ended && table.live.ended.n !== read ? table.live.ended : undefined
   // Who has rolled shows on the portraits while anyone still has to, and while the GM looks.
   const newest = canCall ? calls.called!.at(-1) : undefined
   const people = peopleAt(game, seenFight ? actingNow(seenFight) : [], newest && (callShown || newest.seats.some(s => !s.result)) ? newest : undefined)
@@ -356,7 +364,10 @@ export function PlayView({ game, table, maps, onChange }: {
       stage={<Stage key={asPlayer ? 'players' : 'own'} {...seen} maps={maps} diceMotion={diceMotion} hand={hand} tray={tray} asPlayer={asPlayer} turn={turn} placing={placing}>
         {adding.picking && !adding.placing && <AddFighters gameSet={running!.gameSet} adding={adding} busy={table.busy} waits={!!fight?.waiting} />}
         {combat.picking && <StartCombat gameSet={running!.gameSet} combat={combat} busy={table.busy} />}
-        {!picking && ((isGm && !game.solo && !hand) || canCall || combat.offered || (!small && rows.length > 0)) && (
+        <div className="fight-ended" role="status">
+          {ended && <p className="notice"><b>{ended.text}</b> <button type="button" className="chip" aria-label="Clear how the fight ended" onClick={() => setRead(ended.n)}>×</button></p>}
+        </div>
+        {!picking && ((isGm && !game.solo && !hand) || canCall || canEnd || combat.offered || (!small && rows.length > 0)) && (
           <div className="stage-view">
             {asPlayer && <span role="status">You see what players see.</span>}
             {combat.offered && (
@@ -364,6 +375,13 @@ export function PlayView({ game, table, maps, onChange }: {
                 <button ref={startButton} type="button" className="account-btn primary" disabled={table.busy} onClick={() => { setCallOpen(false); setToPlace(null); combat.press() }}>Start combat</button>
                 {combat.hasScene && <button type="button" className="account-btn stage-who" aria-label="Choose who" title="Choose who" disabled={table.busy} onClick={() => { setCallOpen(false); setToPlace(null); combat.choose() }}><span aria-hidden="true">▾</span></button>}
               </div>
+            )}
+            {canEnd && (
+              <button type="button" className="account-btn" disabled={table.busy} onClick={() => {
+                if (running!.fight!.over || window.confirm('End combat now? Everyone\'s values stay as they are.')) void table.change({ fight: { do: 'end' } })
+              }}>
+                End combat
+              </button>
             )}
             {canCall && <button ref={callButton} type="button" className="account-btn primary" aria-expanded={callShown} onClick={() => setCallOpen(!callShown)}>Call a check</button>}
             {!small && rows.length > 0 && <OthersToggle on={othersOn} onChange={setOthersOn} />}
@@ -389,6 +407,7 @@ export function PlayView({ game, table, maps, onChange }: {
             kinds={kinds} styles={diceStyles} onStyles={s => { setDiceStyles(s); saveStyles(s) }} motion={diceMotion} onMotion={setDiceMotion}
             byHand={byHand} onByHand={setByHand} asks={asksRolls} fights={table.live.fight !== undefined}
             auto={isGm && !own ? undefined : table.live.autoRoll} onAuto={auto => void table.change({ rolling: { auto } })}
+            autoDraw={own ? table.live.autoDraw : undefined} onAutoDraw={draw => void table.change({ rolling: { draw } })}
           />
         ) : undefined,
         table: (_, goTo) => (
@@ -413,7 +432,7 @@ export function PlayView({ game, table, maps, onChange }: {
         summary: <HandPeek view={fight ?? null} own={own}>{has.tokens && <TokenPeek game={game} table={table} />}{has.pot && <PotPeek table={table} />}</HandPeek>,
         content: (
           <>
-            <Hand view={fight ?? null} table={held} own={own}>{has.tokens && <TokenStacks game={game} table={table} />}{has.pot && <PotStack game={game} table={table} />}</Hand>
+            <Hand view={fight ?? null} table={held} own={own} byHand={throwsOwn}>{has.tokens && <TokenStacks game={game} table={table} />}{has.pot && <PotStack game={game} table={table} />}</Hand>
             {fight && !taking && <FightMoves view={fight} table={held} byHand={throwsOwn} aim={aiming} listed={!(small && strip)} />}
           </>
         ),

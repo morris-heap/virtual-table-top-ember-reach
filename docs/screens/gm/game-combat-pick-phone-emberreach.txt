@@ -27,6 +27,7 @@
       - button "Start" [disabled]
       - button "Cancel"
       - group: Pick from a list
+    - status
   - group "Panels":
     - button "Sheet"
     - button "Dice"

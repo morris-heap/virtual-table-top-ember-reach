@@ -93,13 +93,15 @@ through GitHub OIDC (role `emberreach-github-deploy`, environment `aws`).
   **a player is sent only one written `to` everyone or to their own character**. A prompt's `mark` goes on a character's token for all to see.
   **`live-store.ts` writes each part of the state by name**: a new part of `LiveState` needs a line in both `get` and `save`, or it is lost.
   **A fight** (VTTER-36, [ADR 0020](../docs/adr/0020-fights-on-the-live-table.md)) is the live item's `fight`, run by the
-  table engine in `api/src/fight.ts` with dice rolled there, never sent. **A player never gets a foe's cards, a foe's
+  table engine in `api/src/fight.ts` with dice rolled there, never sent. **A player never gets a foe's sleeved card, or its hand unless the GameSet opens it (`openSides`), a foe's
   GM-only values, a target number or margin, or anyone else's question**: `fightView` builds each member's view field by
   field, and the table log gets the same lines. A foe's or the GM's dice are the GM's alone until a `share` request shows them (VTTER-234). A roll someone throws by hand (`byHand`, VTTER-301) waits for `throw`; `hand.id` is a Cognito id too. `owners` and a waiting request's `by` are Cognito ids, so they never
   leave the API. `fight-tokens.ts` joins fighters to the stage's tokens (VTTER-262): **a player is never sent a join to a token the GM hasn't shown**. The same joins mark a token whose fighter is out of play (`markFightTokens`, VTTER-306), and while a fight is on that mark is the fight's alone to set. After every fight change its mirrored values are written to the characters and the table.
   **An action is held to its range here, for the GM too** (VTTER-240): `fieldFor` gives the engine only the tokens this member may see, so no offer or refusal tells of a hidden one.
   **How far a token goes** in one Move follows the fight too (`stridesInFight`, VTTER-359), so read a piece's `speed` from `stagePieces`, never the sheet.
   **Adding to a fight** (VTTER-353, [decision](../docs/decisions/2026-12-27-add-to-a-fight.md)): `enter` and `leave` are the GM's. Who may be added leaves only through `joiningView`, to the GM.
+  **A fight runs itself** (VTTER-360, [decision](../docs/decisions/2026-12-28-combat-runs-itself.md)) after any change, in the same write: `runOn`, then `closeFight`. `autoDraw` is Cognito ids, like `autoRoll`,
+  and a member is told only their own. `ended` holds the GM's dice too, so it leaves only through `fightEndView`.
   **Undo in a fight** (VTTER-337, `api/src/undo.ts`, [decision](../docs/decisions/2026-12-27-undo-in-a-fight.md)) is the item's `undo`: the steps back from each change, found by comparing
   the state before and after. **It holds foes' cards and hidden tokens, so it leaves only through `undoView`, to the GM.** A new part of `LiveState` that a fight can change goes in its `PARTS`.
   A change that must not be undone calls `forgetUndo`.

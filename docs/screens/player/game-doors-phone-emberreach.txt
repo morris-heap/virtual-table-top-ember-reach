@@ -28,13 +28,14 @@
               - 'button "Open: Double door 1"': Open
       - text: The first map
     - button "Open your dice": Dice
+    - status
   - group "Panels":
     - button "Sheet"
     - button "Dice"
     - button "Chat"
     - button "Table"
     - button "People"
-  - 'button "Chips: 6 Dread: 1 red"'
+  - 'button "Chips: 6 Dread: 1 blue"'
   - list "Who is at the table":
     - listitem "Morgan Vale · Game Master": Morgan Vale, Game Master
     - listitem "Bram Ashguard · you":

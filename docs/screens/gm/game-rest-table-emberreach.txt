@@ -48,6 +48,7 @@
       - button "Roll" [disabled]
       - button "Clear"
       - button "Fold your dice away": ▾
+    - status
     - button "Start combat"
     - button "Choose who"
     - button "Call a check"
@@ -81,6 +82,6 @@
       - 'button "Bram Ashguard, played by Robin Hart: open the sheet"'
   - group "Your Dread":
     - text: Dread
-    - 'button "White: 1"'
-    - 'button "Red: 0"'
+    - 'button "White: 0"'
+    - 'button "Red: 1"'
     - 'button "Blue: 0"'

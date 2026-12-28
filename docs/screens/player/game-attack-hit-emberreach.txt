@@ -25,13 +25,9 @@
     - status: Bram Ashguard's turn
     - list "Turns left this round":
       - listitem:
-        - 'button "Bram Ashguard: now, Joker"'
+        - 'button "Bram Ashguard: now, 7 of Spades"'
       - listitem:
-        - 'button "Bram Ashguard: next, 9 of Hearts"'
-      - listitem:
-        - 'button "Bram Ashguard: 2 turns away, 8 of Diamonds"'
-      - listitem:
-        - 'button "Bloatmice 1, Bloatmice 2, Bloatmice 3: 3 turns away, a face-down card"'
+        - 'button "Bram Ashguard: next, 6 of Hearts"'
   - region "Stage":
     - figure "Foes on every side":
       - img "Hex map, 30 by 30"
@@ -54,6 +50,7 @@
       - button "Roll" [disabled]
       - button "Clear"
       - button "Fold your dice away": ▾
+    - status
     - button "Others"
   - group "Panels":
     - button "Sheet" [pressed]
@@ -101,4 +98,4 @@
       - 'button "Action: spent" [disabled]': Action
       - 'button "Fast action: left"': Fast action
       - 'button "Move: left"': Move
-    - button "Your hand": "Chips: 6 Dread: 1 red Cards: 9♥, 8♦"
+    - button "Your hand": "Chips: 6 Dread: 1 white Cards: 6♥"

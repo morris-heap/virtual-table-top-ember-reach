@@ -42,6 +42,7 @@
       - button "Roll" [disabled]
       - button "Clear"
       - button "Fold your dice away": ▾
+    - status
     - button "Others"
     - group "The Game Master asks":
       - paragraph: Roll Wits
@@ -120,13 +121,13 @@
     - listitem "Bram Ashguard · you":
       - 'button "Bram Ashguard, played by you: open the sheet"'
   - group "Your chips":
-    - text: Chips 4 / 6 · 7 Heat
-    - 'button "White: 2"'
+    - text: Chips 3 / 6 · 6 Heat
+    - 'button "White: 1"'
     - 'button "Red: 1"'
     - 'button "Blue: 1"'
     - 'button "Mythic: 0"'
   - group "Dread":
     - text: Dread
-    - 'button "White: 1" [disabled]'
+    - 'button "White: 0" [disabled]'
     - 'button "Red: 0" [disabled]'
-    - 'button "Blue: 0" [disabled]'
+    - 'button "Blue: 1" [disabled]'

@@ -21,6 +21,7 @@
       - group: Tokens (2)
       - text: The first map
     - button "Open your dice": Dice
+    - status
     - button "Start combat"
     - button "Choose who"
     - button "Call a check"
@@ -42,7 +43,7 @@
             - paragraph: The adventure started
             - time: Jan 15, 6:00 PM
           - listitem:
-            - paragraph: "Session 1 started. The GM draws: 1 red. Bram Ashguard drew 2 white, 1 blue"
+            - paragraph: "Session 1 started. The GM draws: 1 white. Bram Ashguard drew 1 white, 2 red"
             - time: Jan 15, 6:00 PM
           - listitem:
             - paragraph: Failure

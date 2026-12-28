@@ -11,9 +11,9 @@
     - status: Bram Ashguard's turn
     - list "Turns left this round":
       - listitem:
-        - 'button "Bram Ashguard: now, 4 of Spades"'
+        - 'button "Bram Ashguard: now, King of Spades"'
       - listitem:
-        - 'button "Bloatmice 1, Bloatmice 2, Bloatmice 3: next, a face-down card"'
+        - 'button "Bloatmice 1, Bloatmice 2, Bloatmice 3: next, 10 of Clubs"'
   - region "Stage":
     - figure "Foes on every side":
       - img "Hex map, 30 by 30"
@@ -25,6 +25,7 @@
       - group: Tokens (4)
       - text: Foes on every side
     - button "Open your dice": Dice
+    - status
   - group "Panels":
     - button "Sheet"
     - button "Dice"
@@ -41,7 +42,7 @@
             - paragraph: The adventure started
             - time: Jan 15, 6:00 PM
           - listitem:
-            - paragraph: "Session 1 started. The GM draws: 1 white. Bram Ashguard drew 1 white, 2 red"
+            - paragraph: "Session 1 started. The GM draws: 1 white. Bram Ashguard drew 2 white, 1 blue"
             - time: Jan 15, 6:00 PM
           - listitem:
             - paragraph: The stage changed
@@ -53,20 +54,20 @@
             - paragraph: Round 1
             - time: Jan 15, 6:00 PM
           - listitem:
+            - paragraph: A hand draws 1
+            - time: Jan 15, 6:00 PM
+          - listitem:
             - paragraph: Bram Ashguard Draw hand
-            - paragraph: Total 7
+            - paragraph: Total 2
             - paragraph:
-              - 'img "d20: 6"'
+              - 'img "d20: 1"'
               - text: + 1 bonus
             - time: Jan 15, 6:00 PM
           - listitem:
             - paragraph: A hand draws 1
             - time: Jan 15, 6:00 PM
           - listitem:
-            - paragraph: A hand draws 1
-            - time: Jan 15, 6:00 PM
-          - listitem:
-            - paragraph: 4♠ is played
+            - paragraph: K♠ is played
             - time: Jan 15, 6:00 PM
           - listitem:
             - paragraph: Bram Ashguard's turn

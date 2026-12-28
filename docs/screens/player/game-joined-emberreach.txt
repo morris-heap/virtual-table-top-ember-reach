@@ -26,8 +26,6 @@
       - listitem:
         - 'button "Bram Ashguard: still to draw"'
       - listitem:
-        - 'button "Bloatmice: still to draw"'
-      - listitem:
         - 'button "Grubbin 1: joins next round" [expanded]': Grubbin 1
         - group "Grubbin 1":
           - text: Grubbin 1 joins next round
@@ -54,6 +52,7 @@
       - button "Roll" [disabled]
       - button "Clear"
       - button "Fold your dice away": ▾
+    - status
     - button "Others"
   - group "Panels":
     - button "Sheet" [pressed]
@@ -97,15 +96,15 @@
       - 'button "Bram Ashguard, played by you: open the sheet"'
   - group "Your sleeve": Empty
   - group "Your chips":
-    - text: Chips 6 / 6 · 9 Heat
-    - 'button "White: 4"'
-    - 'button "Red: 1"'
-    - 'button "Blue: 1"'
+    - text: Chips 6 / 6 · 10 Heat
+    - 'button "White: 2"'
+    - 'button "Red: 4"'
+    - 'button "Blue: 0"'
     - 'button "Mythic: 0"'
   - group "Dread":
     - text: Dread
-    - 'button "White: 1" [disabled]'
-    - 'button "Red: 0" [disabled]'
+    - 'button "White: 0" [disabled]'
+    - 'button "Red: 1" [disabled]'
     - 'button "Blue: 0" [disabled]'
   - group "Your hand":
     - button "Draw your cards"

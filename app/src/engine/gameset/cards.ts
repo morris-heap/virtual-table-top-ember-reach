@@ -187,9 +187,19 @@ export function dealIn(engine: Engine, state: BattleState, space: Space, ids: st
   })
 }
 
-/** Draws one hand for the round: its fixed cards, or the base and what its draw check adds, and any extra. */
+/** Draws one hand for the round, its draw check rolled at once. */
 export function drawHand(engine: Engine, state: BattleState, space: Space, key: string, rng: Rng): BattleState {
-  return change(engine, state, space, rng, (run, cards) => {
+  return drawByHand(engine, state, space, key, rng).state
+}
+
+/**
+ * Draws one hand for the round: its fixed cards, or the base and what its draw check adds, and any extra. With `byHand` it stops
+ * for whoever throws the check's dice themselves (VTTER-360).
+ */
+export function drawByHand(engine: Engine, state: BattleState, space: Space, key: string, rng: Rng, answers: Answer[] = [], byHand?: ByHand): Outcome {
+  if (state.over) throw new RuleError('The battle is over')
+  return attempt(engine, state, space, rng, answers, (run) => {
+    const cards = cardState(run.state)
     const { draw, surprise, jokers } = config(engine)
     const hand = handOf(cards, key)
     if (hand.drawn) throw new RuleError('That hand is drawn')
@@ -226,7 +236,7 @@ export function drawHand(engine: Engine, state: BattleState, space: Space, key: 
     }
     // Which cards they are stays out of the log: the log is for everyone.
     run.log({ kind: 'draw', hand: key, count: hand.cards.length })
-  })
+  }, byHand)
 }
 
 const allDrawn = (run: Run, cards: CardState) => Object.values(cards.hands).every((h) => h.drawn || !members(run, h).length)
@@ -407,7 +417,7 @@ export function pairs(engine: Engine, state: BattleState, space: Space, viewer: 
     .filter((h) => viewer === 'all' || viewer === h.side || open.includes(h.side))
     .flatMap((hand) => [
       ...hand.cards.map((card) => ({ hand, card, sleeved: false })),
-      ...hand.sleeved.map((card) => ({ hand, card, sleeved: true })),
+      ...(viewer === 'all' || viewer === hand.side ? hand.sleeved.map((card) => ({ hand, card, sleeved: true })) : []),
     ])
     .filter((h) => pairRank(engine, h.card) !== undefined)
   const offers = playableIn(run, cards)
@@ -588,13 +598,16 @@ export function holdCard(engine: Engine, state: BattleState, space: Space, key: 
   })
 }
 
-/** Gives a card not yet played to another hand on the same open Side, within its limit. */
+/** Whether a Side's hands may pass cards to each other: `passSides`, or the open ones where a GameSet doesn't say. */
+export const mayPass = (engine: Engine, side: string): boolean => (config(engine).passSides ?? config(engine).openSides ?? []).includes(side)
+
+/** Gives a card not yet played to another hand on the same Side, within its limit. */
 export function passCard(engine: Engine, state: BattleState, space: Space, from: string, card: string, to: string): BattleState {
   return change(engine, state, space, noDice, (run, cards) => {
     const giver = handOf(cards, from)
     const taker = handOf(cards, to)
-    const { openSides, draw } = config(engine)
-    if (from === to || giver.side !== taker.side || !openSides?.includes(giver.side)) throw new RuleError('Those hands can\'t pass cards')
+    const { draw } = config(engine)
+    if (from === to || giver.side !== taker.side || !mayPass(engine, giver.side)) throw new RuleError('Those hands can\'t pass cards')
     const at = giver.cards.indexOf(card)
     if (at < 0) throw new RuleError('That card isn\'t in the hand')
     if (!taker.drawn || !members(run, taker).length) throw new RuleError('That hand can\'t take cards yet')
@@ -627,7 +640,7 @@ export function extraTurn(engine: Engine, state: BattleState, space: Space, key:
   return change(engine, state, space, noDice, (run, cards) => {
     const hand = handOf(cards, key)
     const extra = ruleOf(run, hand).extraTurn
-    if (!extra || hand.extraUsed) throw new RuleError('That hand has no further turn')
+    if (!extra || hand.extraUsed || !members(run, hand).length) throw new RuleError('That hand has no further turn')
     if (cards.plays.length || !allDrawn(run, cards) || cardsLeft(run, cards)) throw new RuleError('The round\'s cards come first')
     const have = Number(run.gameProp(extra.property))
     if (have < extra.cost) throw new RuleError('Not enough to pay for it')
@@ -638,6 +651,19 @@ export function extraTurn(engine: Engine, state: BattleState, space: Space, key:
     cards.plays.push({ hand: key, card: null, sleeved: false, waiting: members(run, hand), bonus: false, paused: { active: null, uses: {} } })
     run.log({ kind: 'card', hand: key, card: null })
   })
+}
+
+/** Whether the round's cards are all played or held back, so it may end. */
+export function roundSpent(engine: Engine, state: BattleState, space: Space): boolean {
+  const run = reader(engine, state, space)
+  const cards = cardState(run.state)
+  return !state.over && !cards.plays.length && allDrawn(run, cards) && !cardsLeft(run, cards)
+}
+
+/** The hands still to draw this round, of those with anyone in play. */
+export function toDraw(engine: Engine, state: BattleState, space: Space): Hand[] {
+  const run = reader(engine, state, space)
+  return Object.values(cardState(run.state).hands).filter((h) => !h.drawn && members(run, h).length)
 }
 
 /** Ends the round: every card must have been played or held. Then the next round's hands are dealt, still to draw. */
@@ -669,16 +695,19 @@ export interface HandView {
 
 /**
  * The hands as `viewer` may see them: a Side's name, or `all` for whoever runs the table. An open Side's hands show to
- * everyone; any other hand shows only to its own Side. The deck and discards never show. A card being played is public.
+ * everyone, but for a card held back; anything else shows only to its own Side. The deck and discards never show. A card being played is public.
  */
 export function cardView(engine: Engine, state: BattleState, viewer: string): { hands: HandView[]; playing: { hand: string; card: string | null; combo?: CardPlay['combo'] }[]; deck: number } {
   const cards = cardState(state)
   const open = config(engine).openSides ?? []
   return {
     hands: Object.values(cards.hands).map((h) => {
-      const seen = viewer === 'all' || viewer === h.side || open.includes(h.side)
-      const face = (card: string) => (seen ? card : null)
-      return { key: h.key, side: h.side, members: [...h.members], drawn: h.drawn, cards: h.cards.map(face), sleeved: h.sleeved.map(face) }
+      const own = viewer === 'all' || viewer === h.side
+      const face = (seen: boolean) => (card: string) => (seen ? card : null)
+      return {
+        key: h.key, side: h.side, members: [...h.members], drawn: h.drawn,
+        cards: h.cards.map(face(own || open.includes(h.side))), sleeved: h.sleeved.map(face(own)),
+      }
     }),
     playing: cards.plays.map(({ hand, card, combo }) => ({ hand, card, ...(combo ? { combo } : {}) })),
     deck: cards.deck.length,
