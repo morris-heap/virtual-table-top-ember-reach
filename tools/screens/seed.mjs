@@ -65,6 +65,8 @@ const last = []
 let doors = async () => {}
 /** And last of all, for the same reason. */
 let moves = async () => {}
+/** Kept for last too: rounds of a fight draw many cards. */
+let rounds = async () => {}
 
 /** The GM starts the Game's adventure (VTTER-230), which opens its first scene. A version from before that is brought to the same place by hand. */
 async function begin(live, sceneId) {
@@ -273,13 +275,17 @@ for (const [index, set] of gameSets().entries()) {
     await change('gm', { fight: { do: 'start', foes: table.fightSetup.scene, setup: {} } })
     // Its first turn is under way, for the turn bar (VTTER-262), where the GameSet's turns come from cards.
     for (const hand of now.fight.can.draw) await change('gm', { fight: { do: 'draw', hand } })
-    for (const who of ['gm', 'player']) {
-      now = await send(who, 'GET', live)
+    // The foes' turns before the player's are taken for them, so the picture is of the player's whatever was dealt.
+    for (let n = 0; n < 20 && now.fight?.active !== characters.player[0]; n++) {
+      now = await send('player', 'GET', live)
       const card = now.fight.can.play.find(c => !c.sleeved)
-      if (!card) continue
-      await change(who, { fight: { do: 'play', hand: card.hand, card: card.card } })
-      if (now.fight.can.begin.length) await change(who, { fight: { do: 'begin', entity: now.fight.can.begin[0] } })
-      break
+      if (card) await change('player', { fight: { do: 'play', hand: card.hand, card: card.card } })
+      else now = await send('gm', 'GET', live)
+      const { active, can: { begin, finish, play } } = now.fight
+      if (begin.length) await change(card ? 'player' : 'gm', { fight: { do: 'begin', entity: begin[0] } })
+      else if (active || card) { if (active !== characters.player[0]) await change('gm', { fight: { do: 'endTurn' } }) }
+      else if (finish || play.length) await change('gm', { fight: finish ? { do: 'finish' } : { do: 'play', hand: play[0].hand, card: play[0].card } })
+      else break
     }
   })
   // And a fighter out of play on the map, in a fight started from the tokens on it, and one not started yet (VTTER-306). An API
@@ -481,6 +487,36 @@ for (const [index, set] of gameSets().entries()) {
       if (tells) await change('player', { fight: { do: 'act', entity: tells.entity, action: tells.action } })
     })
   }
+  // And a round as it starts (VTTER-360): a player who rolls for their hand, beside a foe with a card up its sleeve, and one whose
+  // hand is drawn for them, in the round after the first. In a version from before that, somebody has to press each step.
+  if (set.id === defaultSet) rounds = async () => {
+    if (!out.aimMap) return
+    for (const [field, name, auto] of [['drawing', 'A hand to roll for', false], ['nextRound', 'The next round', true]]) await make(out, field, async id => {
+      await game(id, name, false)
+      const live = `/games/${id}/live`
+      let now = await begin(live, 'arrival')
+      const change = async (who, body) => (now = await send(who, 'POST', live, { rev: now.rev, ...body }))
+      if (auto) await change('player', { rolling: { draw: true } }).catch(() => { /* a version from before that has no such choice */ })
+      await change('gm', { stage: { sceneId: 'arrival', mapId: out.aimMap } })
+      await change('gm', { show: { pieces: now.pieces.filter(p => p.shown === false && !p.concealed).map(p => p.id), shown: true } })
+      await change('gm', { fight: { do: 'start', ...(auto ? { foes: [], tokens: now.fightSetup.tokens.map(t => t.id) } : { foes: now.fightSetup.scene }), setup: {} } })
+      const mine = hand => hand === characters.player[0]
+      const drawFor = async hands => { for (const hand of hands) await change('gm', { fight: { do: 'draw', hand } }) }
+      if (!auto) {
+        await drawFor(now.fight.can.draw.filter(h => !mine(h)))
+        // From a hand that has another to show beside it, where chance dealt one.
+        const spare = now.fight.can.hold.find((c, i, all) => !mine(c.hand) && all.some((o, j) => j !== i && o.hand === c.hand))
+        if (spare) await change('gm', { fight: { do: 'hold', hand: spare.hand, card: spare.card } })
+        return
+      }
+      for (let n = 0; n < 60 && now.fight && now.fight.round < 2; n++) {
+        const { can } = now.fight
+        if (can.draw.length) await drawFor(can.draw)
+        else await change('gm', { fight: can.begin.length ? { do: 'begin', entity: can.begin[0] } : now.fight.active ? { do: 'endTurn' } : can.finish ? { do: 'finish' }
+          : can.play.length ? { do: 'play', hand: can.play[0].hand, card: can.play[0].card } : { do: 'endRound' } })
+      }
+    })
+  }
   // And every way a check can come out (VTTER-333), in a Game where players see the number to meet and one where they don't.
   // An API from before that has no such setting, and shows them without.
   const { check: roller, table: called } = shipped[set.id].roller ?? {}
@@ -548,6 +584,7 @@ for (const who of ['gm', 'player']) await send(who, 'PUT', '/presence')
 for (const step of last) await step()
 await doors()
 await moves()
+await rounds()
 
 // One more character of the GM's, who carries what the sheet's own tables list and attacks with it (VTTER-357): one attack
 // in each grip, one with a number typed over, one nobody has to carry anything for and one written by hand. A version from

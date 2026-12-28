@@ -51,6 +51,7 @@
       - button "Roll" [disabled]
       - button "Clear"
       - button "Fold your dice away": ▾
+    - status
     - button "Others"
     - button "Players' view"
   - group "Panels":

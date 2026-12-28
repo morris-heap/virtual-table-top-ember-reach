@@ -25,17 +25,13 @@
     - status: Bram Ashguard's turn
     - list "Turns left this round":
       - listitem:
-        - 'button "Bram Ashguard: now, King of Hearts"'
+        - 'button "Bram Ashguard: now, 9 of Hearts"'
       - listitem:
-        - 'button "Bram Ashguard: next, Jack of Clubs"'
+        - 'button "Grubbin 1, Grubbin 2: next, 6 of Hearts, bonus action only"'
       - listitem:
-        - 'button "Grubbin 1, Grubbin 2: 2 turns away, a face-down card"'
+        - 'button "Grubbin 1, Grubbin 2: 2 turns away, 3 of Clubs, bonus action only"'
       - listitem:
-        - 'button "Bram Ashguard: 3 turns away, 6 of Hearts"'
-      - listitem:
-        - 'button "Bloatmice 1, Bloatmice 2: 4 turns away, a face-down card"'
-      - listitem:
-        - 'button "Grubbin 1, Grubbin 2: 5 turns away, a face-down card, bonus action only"'
+        - 'button "Bram Ashguard: 3 turns away, 2 of Spades"'
   - region "Stage":
     - figure "The first map":
       - img "Hex map, 30 by 30"
@@ -58,6 +54,7 @@
       - button "Roll" [disabled]
       - button "Clear"
       - button "Fold your dice away": ▾
+    - status
     - button "Others"
   - group "Panels":
     - button "Sheet"
@@ -77,9 +74,9 @@
             - text: you · now
           - paragraph: Grit 21 / 21 Ember 4 / 4 Wounds 0 / 4 Chips 3 / 6 Defense 17 Dodge 5
         - listitem "Bloatmice 1, Bloatmice 2":
-          - paragraph: Bloatmice 1, Bloatmice 2 4 turns away
+          - paragraph: Bloatmice 1, Bloatmice 2
         - listitem "Grubbin 1, Grubbin 2":
-          - paragraph: Grubbin 1, Grubbin 2 2 turns away
+          - paragraph: Grubbin 1, Grubbin 2 next
         - listitem "Game Master":
           - paragraph: Game Master
           - paragraph: Dread 1
@@ -94,4 +91,4 @@
       - 'button "Action: left"': Action
       - 'button "Fast action: left"': Fast action
       - 'button "Move: left"': Move
-    - button "Your hand": "Chips: 3 Dread: 1 red Cards: J♣, 6♥"
+    - button "Your hand": "Chips: 3 Dread: 1 red Cards: 2♠"

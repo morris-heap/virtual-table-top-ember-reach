@@ -20,6 +20,7 @@
       - button "Hide from players"
       - status: Everyone sees it
     - button "Open your dice": Dice
+    - status
     - button "Start combat"
     - button "Call a check"
     - button "Players' view"
@@ -174,11 +175,11 @@
               - option "Lost to chaos"
             - text: White
             - button "Lower Bram Ashguard Chips white": −
-            - text: "2"
+            - text: "1"
             - button "Raise Bram Ashguard Chips white": +
             - text: Red
-            - button "Lower Bram Ashguard Chips red" [disabled]: −
-            - text: "0"
+            - button "Lower Bram Ashguard Chips red": −
+            - text: "1"
             - button "Raise Bram Ashguard Chips red": +
             - text: Blue
             - button "Lower Bram Ashguard Chips blue": −
@@ -188,7 +189,7 @@
             - button "Lower Bram Ashguard Chips mythic" [disabled]: −
             - text: "0"
             - button "Raise Bram Ashguard Chips mythic": +
-            - text: 3 of 6 chips · worth 5 Heat
+            - text: 3 of 6 chips · worth 6 Heat
             - checkbox "Prone"
             - text: Prone
             - checkbox "Grabbed"

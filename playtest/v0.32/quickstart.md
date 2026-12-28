@@ -1,4 +1,4 @@
-# Emberreach Quickstart (rules v0.44)
+# Emberreach Quickstart (rules v0.45)
 
 *The Reach is pure chaos: islands drift, rivers run through the sky, and sea beasts swallow fleets. A rare few are
 born with an **Ember**, a soul that burns brighter than other people's. You are one of them. When Embers gather, they
@@ -87,9 +87,9 @@ It stays until you play it, keeps its rank, and doesn't count toward your 3 card
   played. Jump in between actions, never in the middle of a roll.
 - A sleeved card wins a tie against a card from a hand.
 
-**Foes draw too.** Each group of identical foes draws one hand, and every foe acts once a round. Each card after the
+**Foes draw too.** Each group of identical foes draws one hand, face up, and every foe acts once a round. Each card after the
 group's first buys it one more attack. A swarm always draws 1 card. A Boss draws extra cards and takes a whole turn
-on every one. A foe can sleeve a card too: it lies face down, so you can't tell how high it is.
+on every one. A foe can sleeve a card too: that one lies face down.
 
 **Ambush:** if a side is surprised, the other side gets a **surprise round** first. A surprised hero who passes a
 **DC 12 Wits** Test draws 1 card for it; the rest wait for round one.

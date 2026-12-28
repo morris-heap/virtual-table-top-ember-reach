@@ -9,17 +9,19 @@ import { CardFace } from './Card.tsx'
 import { faceOf, fanned, shortCard } from './engine/cardFace.ts'
 import { handHasMove, handsOf, handToShow, yourMove } from './engine/tableScreen.ts'
 import { useDismiss } from './useDismiss.ts'
+import { sender } from './useAim.ts'
 import type { LiveTable as Live } from './useLiveTable.ts'
 
 type HandOf = FightView['hands'][number]
 
-/** `own` is the character this member brought, if any. */
-export default function Hand({ view, table, own, children }: { view: FightView | null; table: Live; own?: string; children?: ReactNode }) {
+/** `own` is the character this member brought, if any. With `byHand` they throw the dice their hand is drawn with (VTTER-360). */
+export default function Hand({ view, table, own, byHand = false, children }: { view: FightView | null; table: Live; own?: string; byHand?: boolean; children?: ReactNode }) {
   const [picked, setPicked] = useState<string | null>(null)
   const hand = view && handToShow(view, picked, own)
   if (!view || !hand) return children
   // Once a hand has done something, the next one with a move comes up by itself.
-  const send = (fight: FightBody) => { setPicked(null); void table.change({ fight }) }
+  const ask = sender(table, byHand)
+  const send = (fight: FightBody) => { setPicked(null); ask(fight) }
   return <Held key={hand.key} view={view} hand={hand} own={own} busy={table.busy} send={send} onSwitch={setPicked}>{children}</Held>
 }
 

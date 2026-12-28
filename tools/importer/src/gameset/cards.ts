@@ -15,8 +15,10 @@ export interface CardsConfig {
   draw: { check: string; base: number; gain: { margin: number; cards: number }[]; max: number }
   /** How many cards a hand may hold back for a later turn or an interrupt. */
   sleeves?: number
-  /** Sides whose hands everyone sees, and who may pass cards among themselves. */
+  /** Sides whose hands everyone sees. A card held back stays hidden from the other Sides. */
   openSides?: string[]
+  /** Sides who may pass cards among themselves (VTTER-360). Left out, the `openSides` may, as before the two were apart. */
+  passSides?: string[]
   /** Sides where identical Entities share one hand, and each acts once a round across its cards. */
   sharedSides?: string[]
   /** In a shared hand, each card played after the first also allows one action with this trait, by any member. */
@@ -109,7 +111,7 @@ export function checkCards(value: unknown, context: CardsContext, say: (at: stri
   const side = (where: string, name: unknown) => {
     if (!isText(name) || (context.sides && !context.sides.includes(name))) say(where, `no Side "${String(name)}"`)
   }
-  keys(at, value, ['deck', 'draw', 'sleeves', 'openSides', 'sharedSides', 'bonusTrait', 'hands', 'follower', 'jokers', 'surprise', 'combos'])
+  keys(at, value, ['deck', 'draw', 'sleeves', 'openSides', 'passSides', 'sharedSides', 'bonusTrait', 'hands', 'follower', 'jokers', 'surprise', 'combos'])
 
   const { deck, draw } = value
   if (!isObject(deck)) say(`${at}.deck`, 'is { ranks, suits, jokers }')
@@ -138,7 +140,7 @@ export function checkCards(value: unknown, context: CardsContext, say: (at: stri
     })
   }
   if (value.sleeves !== undefined) count(`${at}.sleeves`, value.sleeves)
-  for (const list of ['openSides', 'sharedSides'] as const) {
+  for (const list of ['openSides', 'passSides', 'sharedSides'] as const) {
     if (value[list] === undefined) continue
     if (!Array.isArray(value[list])) say(`${at}.${list}`, 'lists Sides')
     else for (const name of value[list] as unknown[]) side(`${at}.${list}`, name)

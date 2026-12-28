@@ -21,6 +21,7 @@
       - group: Tokens (2)
       - text: The first map
     - button "Open your dice": Dice
+    - status
     - button "Start combat"
     - button "Choose who"
     - button "Call a check"
@@ -45,9 +46,9 @@
             - 'button "Bram Ashguard: open the sheet"': Bram Ashguard
             - text: Robin Hart
           - paragraph: Grit 21 / 21 Ember 4 / 4 Wounds 0 / 4 Chips 6 / 6
-          - text: "White: 3 Red: 2 Blue: 1"
+          - text: "White: 5 Red: 1"
         - listitem "Game Master":
           - paragraph: Game Master
           - paragraph: Dread 1
-          - text: "White: 1"
+          - text: "Red: 1"
       - group: › Settings Session 1

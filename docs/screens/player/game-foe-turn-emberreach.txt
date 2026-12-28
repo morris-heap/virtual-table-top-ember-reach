@@ -25,7 +25,7 @@
     - status: Bloatmice 1's turn
     - list "Turns left this round":
       - listitem:
-        - 'button "Bloatmice 1, Bloatmice 2, Bloatmice 3: now, 8 of Clubs"'
+        - 'button "Bloatmice 1, Bloatmice 2, Bloatmice 3: now, 3 of Spades"'
   - region "Stage":
     - figure "Foes on every side":
       - img "Hex map, 30 by 30"
@@ -48,6 +48,7 @@
       - button "Roll" [disabled]
       - button "Clear"
       - button "Fold your dice away": ▾
+    - status
     - button "Others"
   - group "Panels":
     - button "Sheet" [pressed]
@@ -92,14 +93,14 @@
   - group "Your sleeve": Empty
   - group "Your chips":
     - text: Chips 6 / 6 · 10 Heat
-    - 'button "White: 4"'
-    - 'button "Red: 0"'
-    - 'button "Blue: 2"'
+    - 'button "White: 3"'
+    - 'button "Red: 2"'
+    - 'button "Blue: 1"'
     - 'button "Mythic: 0"'
   - group "Dread":
     - text: Dread
-    - 'button "White: 1" [disabled]'
-    - 'button "Red: 0" [disabled]'
+    - 'button "White: 0" [disabled]'
+    - 'button "Red: 1" [disabled]'
     - 'button "Blue: 0" [disabled]'
   - group "Your hand":
     - paragraph: No cards left in your hand.

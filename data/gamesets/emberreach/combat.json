@@ -281,6 +281,7 @@
     ]
   },
   "arrivals": "next-round",
+  "byItself": { "rounds": true, "end": true, "draws": { "foes": "always", "characters": "choice" } },
   "targetRolls": { "game": "gmStyle", "is": "storyteller", "label": "Dodge" },
   "show": {
     "character": [

@@ -19,7 +19,7 @@ import {
 import { emptyValue, liveDefinition } from './live-props.ts'
 import { endScene, IMPROVISED_ID, runScene, scenesView, setStage, type ImprovisedScene, type SceneContext } from './scenes.ts'
 import {
-  canMoveInFight, dropTokens, fightChangeName, fightFollowsTable, FightError, fightFoes, fightMarks, fightSetupView, fightViewFor, foesToBring, joinFightTokens, joiningView, markFightTokens, moveInFight, RuleError, runFightChange, stridesInFight, type FightCast,
+  canMoveInFight, choosesDraw, closeFight, dropTokens, fightChangeName, fightEndView, fightFollowsTable, FightError, fightFoes, fightGoesOn, fightMarks, fightSetupView, fightViewFor, foesToBring, joinFightTokens, joiningView, markFightTokens, moveInFight, RuleError, runFightChange, stridesInFight, type FightCast,
 } from './fight.ts'
 import { doorsView, lockTried, runDoor } from './doors.ts'
 import { comesOutAt, playedMap, withDoors } from '../../app/src/engine/doors.ts'
@@ -774,6 +774,8 @@ function currentState(stored: LiveState | null, game: GameRecord, characters: Ta
     ...(base.throws ? { throws: base.throws } : {}),
     ...(base.checks ? { checks: base.checks } : {}),
     ...(base.autoRoll ? { autoRoll: base.autoRoll } : {}),
+    ...(base.autoDraw ? { autoDraw: base.autoDraw } : {}),
+    ...(base.ended ? { ended: base.ended } : {}),
     ...(base.story ? { story: base.story } : {}),
     ...(base.undo ? { undo: base.undo } : {}),
     characters: states, lastChange: base.lastChange, updatedAt: base.updatedAt,
@@ -917,9 +919,10 @@ async function writeBackMember(game: GameRecord, memberId: string, deps: Deps) {
     const theirs = Object.entries(state.characters).filter(([, h]) => h.memberId === memberId)
     // How they roll goes with them, or it would wait here for them to join again.
     const autoRoll = state.autoRoll?.filter(id => id !== memberId)
-    if (!theirs.length && autoRoll?.length === state.autoRoll?.length) return
+    const autoDraw = state.autoDraw?.filter(id => id !== memberId)
+    if (!theirs.length && autoRoll?.length === state.autoRoll?.length && autoDraw?.length === state.autoDraw?.length) return
     for (const [characterId, h] of theirs) await writeBackCharacter(game, state.runId, characterId, h, deps)
-    const next: LiveState = { ...state, characters: { ...state.characters }, ...(autoRoll ? { autoRoll } : {}), rev: state.rev + 1, updatedAt: new Date().toISOString() }
+    const next: LiveState = { ...state, characters: { ...state.characters }, ...(autoRoll ? { autoRoll } : {}), ...(autoDraw ? { autoDraw } : {}), rev: state.rev + 1, updatedAt: new Date().toISOString() }
     for (const [characterId] of theirs) delete next.characters[characterId]
     const allies = state.story?.allies
     if (allies) next.story = { ...state.story, allies: allies.filter(a => !theirs.some(([id]) => id === a.characterId)) }
@@ -978,6 +981,7 @@ async function liveView(state: LiveState, game: GameRecord, characters: TableCha
   const story = storyView({ gameSet: gs, state, characters, me: userId, gm, open: open('rest'), adventure: gm ? adventure : null })
   // What the GM may take back in a fight (VTTER-337): its name only, and never a player's.
   const undo = gm && open('undo') ? undoView(state) : undefined
+  const ended = fightEndView(gs, state, gm)
   // Who the GM may add to the fight under way (VTTER-353): never a player's.
   const joining = gm && open('fight')
     ? joiningView(gs, { state, seats: characters, cast: adventure, on, allies: s => fightAllies(gs, s, characters, { enemies: adventure?.enemies ?? [] }) }) : undefined
@@ -1002,6 +1006,9 @@ async function liveView(state: LiveState, game: GameRecord, characters: TableCha
     ...(calls ? { calls } : {}),
     // Whether the caller's own dice roll by themselves (VTTER-347): nobody else's, not even to the GM.
     ...(tableRules(gs) ? { autoRoll: state.autoRoll?.includes(userId) ?? false } : {}),
+    // And whether their hand is drawn for them (VTTER-360), told to nobody else either.
+    ...(choosesDraw(gs) ? { autoDraw: state.autoDraw?.includes(userId) ?? false } : {}),
+    ...(ended ? { ended } : {}),
     ...(fightSetup ? { fightSetup } : {}),
     ...(tokenView ? { tokens: tokenView } : {}),
     rev: state.rev,
@@ -1342,8 +1349,9 @@ async function liveRoute(req: Request, game: GameRecord, sub: 'ticket' | PlaySte
     }
   } else if (change.kind === 'rolling') {
     // The caller's own, by their token. Nobody else is told.
-    const others = (current.autoRoll ?? []).filter(id => id !== owner)
-    next.autoRoll = change.auto ? [...others, owner] : others
+    const withMe = (list: string[] | undefined, on: boolean) => [...(list ?? []).filter(id => id !== owner), ...(on ? [owner] : [])]
+    if (change.auto !== undefined) next.autoRoll = withMe(current.autoRoll, change.auto)
+    if (change.draw !== undefined) next.autoDraw = withMe(current.autoDraw, change.draw)
     unseen = true
   } else if (change.kind === 'cast' || change.kind === 'counter' || change.kind === 'rest') {
     if (isGmStory(change) && !gm) throw new HttpError(403, 'Only the Game Master does that')
@@ -1532,12 +1540,33 @@ async function liveRoute(req: Request, game: GameRecord, sub: 'ticket' | PlaySte
   if (next.fight && (change.kind === 'table' || change.kind === 'character' || change.kind === 'tokens' || change.kind === 'check')) {
     Object.assign(next, fightFollowsTable(next, gameSetOfGame(game), characters.map(h => h.characterId)))
   }
+  // The fight goes on by itself as far as its GameSet has it (VTTER-360), in the same change, so an undo takes it all back. What
+  // only takes back, throws freely or shows a roll sets nothing going.
+  const byItself = next.fight && playOf(next).status === 'running'
+    && !(change.kind === 'undo' || change.kind === 'dice' || change.kind === 'rolling' || (change.kind === 'fight' && change.fight.do === 'share'))
+  if (byItself) {
+    const gs = gameSetOfGame(game)
+    const on = fightGoesOn(next, { gameSet: gs, settings: settingValues(game, gs), rng: live.rng ?? cryptoRng })
+    if (on) {
+      put(on.state)
+      events = [...events, ...on.events]
+      gmEvents = [...gmEvents, ...on.gmEvents]
+    }
+  }
   // Who is in the fight, the map or what it shows changed, so its fighters are joined to their tokens again (VTTER-262).
   if (next.fight && ((change.kind === 'fight' && (change.fight.do === 'start' || change.fight.do === 'enter')) || change.kind === 'stage' || change.kind === 'cast' || change.kind === 'pieces' || (change.kind === 'show' && change.shown))) {
     Object.assign(next, joinFightTokens(gameSetOfGame(game), next, await stagePieces(next, game, characters, deps)))
   }
   // Whoever the change took out of the fight, or brought back, shows it on their token (VTTER-306).
   if (next.fight) Object.assign(next, await markFightTokens(gameSetOfGame(game), next, () => stagePieces(next, game, characters, deps)))
+  // Over, it closes once its tokens are marked, and the GM can start another.
+  const closed = byItself ? closeFight(next, gameSetOfGame(game), change.kind === 'fight' && change.fight.do === 'start' ? undefined : current.fight) : null
+  if (closed) {
+    put(closed)
+    events = [...events, 'The fight ended']
+  }
+  // How a fight ended is told until the next one, or until the table moves on.
+  if (next.fight || next.stage.sceneId !== current.stage.sceneId || next.stage.mapId !== current.stage.mapId) delete next.ended
   const me = await deps.profiles.getOrCreate(owner)
   const at = new Date().toISOString()
   next.rev = current.rev + 1
@@ -1678,6 +1707,7 @@ async function playRoute(req: Request, game: GameRecord, step: Exclude<PlayStep,
       ...(first ? { stage: { ...(await nextStage({ rev, kind: 'stage', sceneId: first.id }, game, deps)), rev: current.rev + 1 } } : {}),
     }
     delete fresh.fight
+    delete fresh.ended
     delete fresh.story
     delete fresh.undo
     const begun = startSession(fresh, game, characters, live.rng)
@@ -1752,6 +1782,7 @@ async function endRoute(req: Request, game: GameRecord, owner: string, live: Liv
   }
   // A fight left running ends with the adventure (VTTER-36): its values were already on the table and are written back.
   delete next.fight
+  delete next.ended
   // So do checks still waiting for a roll.
   delete next.checks
   // Attitudes, allies and counters are the adventure's own.

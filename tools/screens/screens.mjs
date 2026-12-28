@@ -286,6 +286,15 @@ export function screens(ids) {
     add('game-turn-told-phone', 'game', s.told, `/games/${s.told}`, ['player'], { view: PHONE, click: ['Table'] })
     add('game-turn-hand', 'game', s.aiming, `/games/${s.aiming}`, ['player'], { click: ['Your hand'] })
     add('game-turn-hand-phone', 'game', s.aiming, `/games/${s.aiming}`, ['player'], { view: PHONE, click: [ACTION, HOLDS] })
+    // A round as it starts (VTTER-360): a hand to roll for beside the foes' open ones, who draws it, a hand drawn by itself in the next round.
+    // How a fight ends shows only to someone who was watching, so no picture has it.
+    for (const field of ['drawing', 'nextRound']) {
+      add(`game-round-${field}`, 'game', s[field], `/games/${s[field]}`, BOTH)
+      add(`game-round-${field}-phone`, 'game', s[field], `/games/${s[field]}`, BOTH, { view: PHONE })
+    }
+    add('game-round-drawing-others', 'game', s.drawing, `/games/${s.drawing}`, BOTH, { click: [OTHERS] })
+    add('game-round-dice', 'game', s.nextRound, `/games/${s.nextRound}`, ['player'], { click: ['Dice'] })
+    add('game-round-dice-phone', 'game', s.nextRound, `/games/${s.nextRound}`, ['player'], { view: PHONE, click: ['Dice'] })
     // Enemies the GM put on the map and took off it (VTTER-305): the list, the panel, placing one, and the foes in the fight.
     add('game-map-enemies', 'game', s.setUp, `/games/${s.setUp}`, BOTH, { click: [TOKENS] })
     add('game-map-enemies-phone', 'game', s.setUp, `/games/${s.setUp}`, ['gm'], { view: PHONE, click: [TOKENS] })

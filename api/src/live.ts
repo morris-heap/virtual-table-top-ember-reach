@@ -6,7 +6,7 @@
 // older number is refused, so two people at the table can never overwrite each other unseen (ADR 0014, point 10).
 import { isBuiltInMapId } from './adventure.ts'
 import { parseDoor, type DoorRequest } from './doors.ts'
-import { parseFightBody, type Fight, type FightBody } from './fight.ts'
+import { choosesDraw, parseFightBody, type Fight, type FightBody, type FightEnd } from './fight.ts'
 import { parseDice, type DiceRequest, type FreeThrow } from './free-throws.ts'
 import adventureData from '../../data/adventure.json'
 import gameData from '../../data/game.json'
@@ -119,6 +119,10 @@ export interface LiveState {
   checks?: CalledCheck[]
   /** Who has their dice roll by themselves when the GM calls for a check (VTTER-347). Cognito ids, never sent: each member learns only their own. */
   autoRoll?: string[]
+  /** Who has their hand drawn for them as a round starts (VTTER-360). Cognito ids, never sent, as above. */
+  autoDraw?: string[]
+  /** How the last fight ended, until the next one or another scene (VTTER-360). Never sent as it is: see `fightEndView`. */
+  ended?: FightEnd
   /** Attitudes, allies, counters and the rest on offer (VTTER-232). Never sent as it is: see `storyView`. */
   story?: Story
   /** How to take back the last actions of a fight (VTTER-337), oldest first. Never sent as it is: see `undoView`. */
@@ -246,8 +250,8 @@ export type LiveChangeRequest =
   | { rev: number; kind: 'check'; check: CheckRequest }
   /** The GM takes back the last action of the fight, by the number the view gave it (VTTER-337). */
   | { rev: number; kind: 'undo'; n: number }
-  /** Whether the caller's own dice roll by themselves when the GM calls for a check (VTTER-347). Nobody can set another's. */
-  | { rev: number; kind: 'rolling'; auto: boolean }
+  /** Whether the caller's own dice roll by themselves when the GM calls for a check (VTTER-347), or as a round's hands are drawn (VTTER-360). Nobody can set another's. */
+  | { rev: number; kind: 'rolling'; auto?: boolean; draw?: boolean }
   /** How someone feels, who they stand with, a counter, or a rest (VTTER-232). It never holds what a die shows. */
   | ({ rev: number } & StoryRequest)
 
@@ -294,9 +298,16 @@ export function parseLiveChange(body: unknown, gameSet: string = DEFAULT_GAMESET
   if (sent[0] === 'check') return { rev, kind: 'check', check: parseCheck(b.check, gameSet) }
   if (sent[0] === 'undo') return { rev, kind: 'undo', n: int(obj(b.undo, 'undo').n, 'undo.n', 0, Number.MAX_SAFE_INTEGER) }
   if (sent[0] === 'rolling') {
-    if (!tableRules(gameSet)) fail('This game has no checks to call for')
-    const { auto } = obj(b.rolling, 'rolling')
-    return { rev, kind: 'rolling', auto: typeof auto === 'boolean' ? auto : (fail('rolling.auto must be true or false') as never) }
+    const { auto, draw } = obj(b.rolling, 'rolling')
+    if (draw === undefined || auto !== undefined) {
+      if (!tableRules(gameSet)) fail('This game has no checks to call for')
+      if (typeof auto !== 'boolean') fail('rolling.auto must be true or false')
+    }
+    if (draw !== undefined) {
+      if (!choosesDraw(gameSet)) fail('This game has no hands to draw for you')
+      if (typeof draw !== 'boolean') fail('rolling.draw must be true or false')
+    }
+    return { rev, kind: 'rolling', ...(auto === undefined ? {} : { auto: auto as boolean }), ...(draw === undefined ? {} : { draw: draw as boolean }) }
   }
   if (sent[0] === 'scene') return { rev, kind: 'scene', scene: parseScene(b.scene) }
   if (sent[0] === 'table') return { rev, kind: 'table', set: parseSet(obj(b.table, 'table'), def.table, 'table') }

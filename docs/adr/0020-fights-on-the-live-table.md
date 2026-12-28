@@ -11,7 +11,7 @@ The table engine (`app/src/engine/gameset/`) runs a whole fight from a GameSet: 
 combos, attacks and dodges, Grit, Wounds, chips and Dread. Until now it only ran on one device, in the slices, with the
 playtest characters. The live table syncs each character's values between devices but runs no rules. A Game needs a
 fight that the GM and every player run from their own devices, saved so it resumes where it stopped, with each member
-seeing only what is theirs to see: never a foe's hand, a foe's numbers or a target number.
+seeing only what is theirs to see: never a foe's hidden cards, a foe's numbers or a target number.
 
 ## Decision
 
@@ -64,7 +64,7 @@ seeing only what is theirs to see: never a foe's hand, a foe's numbers or a targ
 - **Whoever may take the turn is sent what they can't do too** (`can.blocked`, VTTER-354), each with why. The words are the GameSet's (`needs`).
   An action held back by anything it has no words for is left out, so a reason never tells of a hidden foe or a foe's numbers.
 - **Every member's view is built field by field** (`fightView`). A player never gets:
-  - a foe's hand (it shows face down, as a count), or a sleeved card that isn't theirs. The GM isn't sent a player's either (VTTER-264);
+  - a foe's hand (it shows face down, as a count), unless the GameSet has that Side play open (`openSides`, VTTER-360), or a sleeved card that isn't theirs. The GM isn't sent a player's either (VTTER-264);
   - a foe's values the GameSet marks `gmOnly` (Emberreach: Grit, Defense and phase, so foe Grit is the GM's alone);
   - a value that `knows` a condition (Emberreach: how hurt a foe looks), unless a character of theirs has it, and never of a fighter whose token
     they can't see. One with no token reads the same (VTTER-359);
@@ -113,6 +113,10 @@ seeing only what is theirs to see: never a foe's hand, a foe's numbers or a targ
   during a fight leaves the steps that put back what it changed, on the live item as `undo` (at most 20, and 120 KB). They are found by
   comparing the table before and after, so they name no game's values. The fight's log is left out: an undone line stays as a blank `undone`
   one, because a page knows a roll by its line's number and must never take a new roll for one it has shown.
+- *Built 2026-12-28 (VTTER-360):* **a fight runs itself where its GameSet says so** (`byItself` in `combat.json`, [decision](../decisions/2026-12-28-combat-runs-itself.md)).
+  After every change while the table is running, and in the same write, the API draws the hands that need nobody, ends a spent round and closes a fight that is over (`runOn`,
+  `closeFight`). It ends at most one round for each change, and nothing while a request waits. Who has theirs drawn for them is `autoDraw`, Cognito ids like `autoRoll`. A closed fight
+  leaves `ended`: how it ended and the dice that did it, kept once for the GM and once for players, until the next fight, scene or map. An undo that brings the fight back takes it away.
 - *Built 2026-12-22 (VTTER-220):* **the GM style is a setting of the Game**, not a choice made at each fight. A GameSet lists
   such settings under `gameSettings` in its `character.json`, with their options and default; a setup choice in `combat.json` with
   the same name takes the Game's value and isn't asked for again. Only the GM changes one, through `PUT /games/:id`, and the

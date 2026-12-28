@@ -87,6 +87,8 @@ Emberreach rules above apply to Emberreach only.
 
 | Date | Decision (ticket), linked to its entry | Locked rule in one line |
 |---|---|---|
+| 12-28 | [Foes play with open hands (VTTER-360)](decisions/2026-12-28-foes-open-hands.md) | Core rules v0.45. Every hand is face up to the whole table; only a sleeved card is hidden. Foe groups can't pass cards. |
+| 12-28 | [Combat runs itself (VTTER-360)](decisions/2026-12-28-combat-runs-itself.md) | Rounds and fights end by themselves, or when the GM says. Each player's hand is rolled for or drawn for them. Foes' cards are open; a sleeved one never is. All of it is the GameSet's. |
 | 12-28 | [What a Spark does in a fight (VTTER-359)](decisions/2026-12-28-sparks-in-a-fight.md) | Every Spark's Tricks run in a fight; what only the story can settle is a note. Read the Room tells its own player a word, never a number, and nothing of a token they can't see. |
 | 12-28 | [What only a Game changes (VTTER-358)](decisions/2026-12-28-the-game-keeps-grit.md) | A GameSet names the fields its Games keep (`kept`), such as Grit, Ember and failed death rolls. The sheet never edits one: away from a Game it reads as its maximum, or a set number. |
 | 12-28 | [Equipment, and attacks worked out from it (VTTER-357)](decisions/2026-12-28-equipment-and-attacks.md) | An attack remembers the item and grip it came from, and its numbers are worked out, never stored. A typed number wins, with a warning. Old attacks change only when asked. |

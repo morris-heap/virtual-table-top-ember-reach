@@ -10,15 +10,15 @@
     - text: Your move Round 1
     - list "Turns left this round":
       - listitem:
-        - 'button "Bram Ashguard: next, Ace of Clubs"'
+        - 'button "Bloatmice 1, Bloatmice 2: next, Ace of Clubs"'
       - listitem:
-        - 'button "Grubbin 1, Grubbin 2: 2 turns away, 9 of Hearts"'
+        - 'button "Bram Ashguard: 2 turns away, 9 of Hearts"'
       - listitem:
-        - 'button "Grubbin 1, Grubbin 2: 3 turns away, 8 of Spades, bonus action only"'
+        - 'button "Bram Ashguard: 3 turns away, 8 of Spades"'
       - listitem:
-        - 'button "Bloatmice 1, Bloatmice 2: 4 turns away, 7 of Spades"'
+        - 'button "Grubbin 1, Grubbin 2: 4 turns away, 7 of Spades"'
       - listitem:
-        - 'button "Grubbin 1, Grubbin 2: 5 turns away, 2 of Hearts, bonus action only"'
+        - 'button "Grubbin 1, Grubbin 2: 5 turns away, 2 of Diamonds, bonus action only"'
     - button "Add to the fight": Add
   - region "Stage":
     - combobox "On the stage":
@@ -35,6 +35,8 @@
       - group: Tokens (2) and doors
       - text: The first map
     - button "Open your dice": Dice
+    - status
+    - button "End combat"
     - button "Call a check"
     - button "Others"
     - button "Players' view"
@@ -54,14 +56,14 @@
         - listitem "Bram Ashguard":
           - paragraph:
             - 'button "Bram Ashguard: open the sheet"': Bram Ashguard
-            - text: Robin Hart · next
+            - text: Robin Hart · 2 turns away
           - paragraph: Grit 21 / 21 Ember 4 / 4 Wounds 0 / 4 Chips 4 / 6 Dodge 5
         - listitem "Bloatmice 1, Bloatmice 2":
-          - paragraph: Bloatmice 1, Bloatmice 2 4 turns away
+          - paragraph: Bloatmice 1, Bloatmice 2 next
           - paragraph: Bloatmice 1 Grit 5 / 1 Defense 10 Phase 1
           - paragraph: Bloatmice 2 Grit 5 / 1 Defense 10 Phase 1
         - listitem "Grubbin 1, Grubbin 2":
-          - paragraph: Grubbin 1, Grubbin 2 2 turns away
+          - paragraph: Grubbin 1, Grubbin 2 4 turns away
           - paragraph: Grubbin 1 Grit 9 / 9 Defense 12 Phase 1
           - paragraph: Grubbin 2 Grit 9 / 9 Defense 12 Phase 1
         - listitem "Game Master":
@@ -80,12 +82,12 @@
     - 'button "Blue: 0"'
   - group "Your hand":
     - combobox "Whose cards":
-      - option "Bloatmice 1, Bloatmice 2" [selected]
+      - option "Bloatmice 1, Bloatmice 2 · can play" [selected]
       - option "Grubbin 1, Grubbin 2"
-      - option "Bram Ashguard · can play"
+      - option "Bram Ashguard"
     - list "Your cards":
       - listitem:
-        - button "7 of Spades"
+        - button "Ace of Clubs, ready to play"
   - group "Bram Ashguard's attacks":
     - text: In hand
     - button "Sword · d20 + 6 · d8 + 4" [pressed]

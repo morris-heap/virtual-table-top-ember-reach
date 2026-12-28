@@ -22,6 +22,7 @@
       - group: Tokens (4)
       - text: Foes on every side
     - button "Open your dice": Dice
+    - status
     - button "Start combat"
     - button "Call a check"
     - button "Players' view"

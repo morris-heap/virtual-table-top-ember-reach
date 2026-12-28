@@ -11,13 +11,11 @@
     - status: Bram Ashguard's turn
     - list "Turns left this round":
       - listitem:
-        - 'button "Bram Ashguard: now, Joker"'
+        - 'button "Bram Ashguard: now, King of Spades"'
       - listitem:
-        - 'button "Bloatmice 1, Bloatmice 2, Bloatmice 3: next, King of Spades"'
+        - 'button "Bram Ashguard: next, 10 of Spades"'
       - listitem:
-        - 'button "Bram Ashguard: 2 turns away, 10 of Spades"'
-      - listitem:
-        - 'button "Bram Ashguard: 3 turns away, 9 of Diamonds"'
+        - 'button "Bram Ashguard: 2 turns away, 9 of Diamonds"'
     - button "Add to the fight": Add
   - region "Stage":
     - combobox "On the stage":
@@ -34,6 +32,8 @@
       - group: Tokens (4)
       - text: Foes on every side
     - button "Open your dice": Dice
+    - status
+    - button "End combat"
     - button "Call a check"
     - button "Players' view"
   - group "Panels":
@@ -49,6 +49,11 @@
       - 'button "Action: left"': Action
       - 'button "Fast action: left"': Fast action
       - 'button "Move: left"': Move
+    - group "Your moves":
+      - button "Joker on Bram Ashguard"
+      - button "Joker on Bloatmice 1"
+      - button "Joker on Bloatmice 2"
+      - button "Joker on Bloatmice 3"
   - list "Who is at the table":
     - listitem "Morgan Vale · Game Master": Morgan Vale, Game Master
     - listitem "Bram Ashguard · Robin Hart":

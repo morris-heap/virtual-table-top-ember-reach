@@ -11,8 +11,6 @@
     - list "Still to draw":
       - listitem:
         - 'button "Bram Ashguard: still to draw"'
-      - listitem:
-        - 'button "Grubbin 1, Grubbin 2: still to draw"'
     - button "Add to the fight": Add
   - region "Stage":
     - combobox "On the stage":
@@ -29,6 +27,8 @@
       - group: Tokens (2)
       - text: The first map
     - button "Open your dice": Dice
+    - status
+    - button "End combat"
     - button "Call a check"
     - button "Players' view"
   - group "Panels":
@@ -38,7 +38,7 @@
     - button "Table"
     - button "People"
     - button "GM"
-  - 'button "Dread: 1 red Cards: none yet Your move"'
+  - 'button "Dread: 1 red Cards: J♥ Your move"'
   - list "Who is at the table":
     - listitem "Morgan Vale · Game Master": Morgan Vale, Game Master
     - listitem "Bram Ashguard · Robin Hart":

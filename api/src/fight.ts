@@ -6,7 +6,7 @@ import fights from '../../data/gamesets/fights.json'
 import type { Field } from '../../app/src/engine/reach.ts'
 import {
   applyFight, type Arrivals, buildFight, enterFight, type Fight, type FightAlly, type FightCharacter, FightError, type FightFoe, fightLive, fightNews, openTargets, type FightRequest, type FightRules, fightTakesLive, fightView,
-  loadFightRules, type LiveShapes, mayMove, mayUnlock, moveByGm, moveFighter, removeFoes, requestText, strideOf, unlockFighter, type Viewer,
+  type FightView, drawsByChoice, loadFightRules, type LiveShapes, mayMove, mayUnlock, moveByGm, moveFighter, removeFoes, requestText, runOn, strideOf, unlockFighter, type Viewer,
 } from '../../app/src/engine/gameset/fight.ts'
 import { RuleError } from '../../app/src/engine/gameset/run.ts'
 import { hexCount, type Grid } from '../../app/src/engine/hex.ts'
@@ -138,7 +138,8 @@ export function parseFightBody(raw: unknown): FightBody {
       if (!Array.isArray(b.rolls) || !b.rolls.length || b.rolls.length > MAX_SHARED) fail(`fight.rolls must list 1 to ${MAX_SHARED} rolls`)
       return { do: 'share', rolls: (b.rolls as unknown[]).map((n, i) => whole(n, `rolls[${i}]`, 0, Number.MAX_SAFE_INTEGER)) }
     }
-    case 'draw': case 'extra': return { do: b.do, hand: key(b.hand, 'hand') }
+    case 'draw': return { do: b.do, hand: key(b.hand, 'hand'), ...byHand }
+    case 'extra': return { do: b.do, hand: key(b.hand, 'hand') }
     case 'play': return { do: 'play', hand: key(b.hand, 'hand'), card: key(b.card, 'card') }
     case 'hold': return { do: 'hold', hand: key(b.hand, 'hand'), card: key(b.card, 'card'), ...(b.replace === undefined ? {} : { replace: key(b.replace, 'replace') }) }
     case 'pass': return { do: 'pass', hand: key(b.hand, 'hand'), card: key(b.card, 'card'), to: key(b.to, 'to') }
@@ -244,6 +245,50 @@ function afterFight(state: LiveState): LiveState {
   const allies = state.story?.allies ?? []
   const left = allies.filter(a => !entities.some(e => e.id === allyId(a) && !e.inPlay))
   return left.length === allies.length ? state : { ...state, story: { ...state.story, allies: left } }
+}
+
+/** The number the fight's next line in its log has. */
+const lineAfter = (f: Fight) => f.logStart + f.state.log.length
+
+/** How the last fight ended (VTTER-360), kept until the next one or another scene: the fight itself is gone, and its last dice still land. */
+export interface FightEnd {
+  /** The change number it ended with. */
+  n: number
+  text: string
+  /** The number of its last line, which tells its dice from another fight's. */
+  last: number
+  /** What was rolled in that change, as the GM and as the players may see it: no one else's words are in it. */
+  gm: Pick<FightView, 'rolls' | 'cards'>
+  players: Pick<FightView, 'rolls' | 'cards'>
+}
+
+/** The table with the fight gone. `from` is the first line of its log that nobody has been sent, and `text` how it ended unless a Side won. */
+function withoutFight(rules: FightRules, fight: Fight, state: LiveState, gameSet: string, from: number, text: string): LiveState {
+  const { fight: _over, ...rest } = afterFight(mirror(rules, fight, state, gameSet))
+  const seen = (gm: boolean) => {
+    const view = fightView(rules, fight, { id: '', gm }, undefined, {})
+    // Nothing can be shown to the table once the fight is gone, so nothing offers it.
+    return { rolls: view.rolls.filter(r => r.n >= from).map(({ secret: _secret, ...r }) => r), cards: (view.cards ?? []).filter(c => c.rolls.some(n => n >= from)), over: view.over }
+  }
+  const { over, ...players } = seen(false)
+  const { over: _same, ...gm } = seen(true)
+  return { ...rest, ended: { n: state.rev + 1, text: over?.text ?? text, last: lineAfter(fight) - 1, gm, players } }
+}
+
+/** How the last fight ended, for this member. Null when a fight is on, or none has ended here. */
+export function fightEndView(gameSet: string, state: LiveState, gm: boolean) {
+  const end = state.fight ? undefined : state.ended
+  const rules = fightRulesOf(gameSet)
+  if (!end || !rules) return null
+  const { rolls, cards } = gm ? end.gm : end.players
+  const { dice } = rules.def.labels
+  return { n: end.n, text: end.text, rolls, cards, log: [{ n: end.last }], labels: { ...(dice ? { dice } : {}) } }
+}
+
+/** Whether this GameSet lets each player have their hands drawn for them (VTTER-360). */
+export const choosesDraw = (gameSet: string): boolean => {
+  const rules = fightRulesOf(gameSet)
+  return !!rules && drawsByChoice(rules)
 }
 
 /** The live table after the fight changed: each character's mirrored values, the table's, and the pot. */
@@ -377,9 +422,7 @@ export function runFightChange(body: FightBody, ctx: {
   if (!current) throw new FightError(400, 'There is no fight')
   if (body.do === 'end') {
     if (!ctx.gm) throw new FightError(403, 'Only the Game Master ends a fight')
-    const settled = afterFight(mirror(rules, current, ctx.state, ctx.gameSet))
-    const { fight: _ended, ...rest } = settled
-    return { state: rest, events: ['The fight ended'], gmEvents: [], what: 'The fight ended' }
+    return { state: withoutFight(rules, current, ctx.state, ctx.gameSet, lineAfter(current), 'The GM ended the fight'), events: ['The fight ended'], gmEvents: [], what: 'The fight ended' }
   }
   if (body.do === 'enter') return bringIn(rules, current, body, ctx)
   if (body.do === 'leave') return takeOut(current, body.entity, ctx)
@@ -398,6 +441,24 @@ const fighterFrom = (s: FightSeat, state: LiveState, gameSet: string): FightChar
 function movedOn(rules: FightRules, before: Fight, after: Fight, ctx: { gameSet: string; settings: Record<string, string>; state: LiveState }, shared?: number[]): ReturnType<typeof runFightChange> {
   const next = !shared && showsTargets(ctx.settings, ctx.gameSet) ? openTargets(before, after) : after
   return { state: mirror(rules, next, ctx.state, ctx.gameSet), ...newsOf(rules, before, next, shared), what: 'The fight moved on' }
+}
+
+/**
+ * The fight gone on by itself after any change at the table, as far as its GameSet says it does (VTTER-360): hands drawn, and a
+ * spent round ended. Null with nothing to do.
+ */
+export function fightGoesOn(state: LiveState, ctx: { gameSet: string; settings: Record<string, string>; rng: () => number }): ReturnType<typeof runFightChange> | null {
+  const rules = fightRulesOf(ctx.gameSet)
+  if (!rules || !state.fight) return null
+  const next = runOn(rules, state.fight, state.autoDraw ?? [], ctx.rng)
+  return next === state.fight ? null : movedOn(rules, state.fight, next, { ...ctx, state })
+}
+
+/** The table with a fight that is over closed, where the GameSet has it close by itself. `before` is the fight as the change found it. */
+export function closeFight(state: LiveState, gameSet: string, before: Fight | undefined): LiveState | null {
+  const rules = fightRulesOf(gameSet)
+  if (!rules?.def.byItself?.end || !state.fight?.state.over) return null
+  return withoutFight(rules, state.fight, state, gameSet, before ? lineAfter(before) : 0, 'The fight ended')
 }
 
 /** What a fight change is called when the GM may take it back (VTTER-337): `told` is for everyone, where everyone may know it. */

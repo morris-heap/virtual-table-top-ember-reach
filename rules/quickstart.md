@@ -1,4 +1,4 @@
-# Emberreach — Quickstart (v0.44)
+# Emberreach — Quickstart (v0.45)
 
 > For someone who has never played. It teaches what a first session needs and leaves the rest to the core rules, which win
 > where the two differ. `app/src/engine/quickstart.test.ts` holds its numbers to the GameSet.
@@ -336,7 +336,7 @@ At the start of every round, draw **1 card** from the Ember deck. Then make a **
 - **A Joker** gives a Plunder on that turn's first Test.
 - **At the end of the round,** discard what you didn't play, but you may keep **one** card up your **sleeve**. Play it in a
   later round to **interrupt** a turn being taken on a lower card.
-- **Foes draw too.** The GM draws one hand for each group of the same foe. Each foe acts once a round, and each card after
+- **Foes draw too.** The GM draws one face-up hand for each group of the same foe. Each foe acts once a round, and each card after
   the group's first gives it one more attack.
 
 ### 4.2 Your turn

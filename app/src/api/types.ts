@@ -437,6 +437,10 @@ export interface LiveView extends Partial<import('../../../api/src/story.ts').St
   calls?: import('../../../api/src/table-checks.ts').ChecksView
   /** Whether your dice roll as soon as the GM calls for a check (VTTER-347). Only with a GameSet that has them. */
   autoRoll?: boolean
+  /** Whether your hand is drawn for you as a round starts (VTTER-360). Only with a GameSet that lets each player choose. */
+  autoDraw?: boolean
+  /** How the last fight ended, with its last dice (VTTER-360). Absent with one on, or once the table has moved on. */
+  ended?: NonNullable<ReturnType<typeof import('../../../api/src/fight.ts').fightEndView>>
   /** Rules of the adventure's own that matter now, for you (VTTER-231). */
   prompts?: import('../../../api/src/prompts.ts').PromptView[]
   /**
@@ -539,8 +543,8 @@ export type LiveChange =
   | { dice: { throw: import('../../../api/src/free-throws.ts').Picked } | { share: number } }
   /** A check (VTTER-228): called for, rolled or settled. What the dice show is the API's to say. */
   | { check: import('../../../api/src/table-checks.ts').CheckRequest }
-  /** Whether your own dice roll by themselves when the GM calls for a check (VTTER-347). */
-  | { rolling: { auto: boolean } }
+  /** Whether your own dice roll by themselves when the GM calls for a check (VTTER-347), and as your hand is drawn (VTTER-360). */
+  | { rolling: { auto?: boolean; draw?: boolean } }
   /** GM only (VTTER-232): how an NPC or foe feels, whether the players know, and whom they stand with. */
   | { cast: import('../../../api/src/story.ts').CastRequest }
   /** GM only: set one of the adventure's counters. */

@@ -12,8 +12,6 @@
       - listitem:
         - 'button "Bram Ashguard: still to draw"'
       - listitem:
-        - 'button "Bloatmice: still to draw"'
-      - listitem:
         - 'button "Grubbin 1: joins next round"': Grubbin 1
     - button "Add to the fight" [expanded]: Add
   - region "Stage":
@@ -37,6 +35,7 @@
       - button "Cancel"
       - group: Pick from a list
       - group: Add foes who aren't here yet
+    - status
   - list "Who is at the table":
     - listitem "Morgan Vale · Game Master": Morgan Vale, Game Master
     - listitem "Bram Ashguard · Robin Hart":
@@ -68,6 +67,7 @@
       - text: Bring a character to this Game
       - combobox "Bring a character to this Game Only you can change this. The rest of the table sees it read-only.":
         - option "No character" [selected]
+        - option "Test Carrier — level 1 Stoneborn Anchor"
         - option "Tally Brasswick — level 1 Hollowborn Rifter"
       - text: Only you can change this. The rest of the table sees it read-only.
-  - 'button "Dread: 1 white Cards: none yet Your move"'
+  - 'button "Dread: 1 red Cards: 7♠ Your move"'

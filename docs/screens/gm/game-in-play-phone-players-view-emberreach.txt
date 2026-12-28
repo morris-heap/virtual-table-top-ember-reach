@@ -10,15 +10,15 @@
     - text: Round 1
     - list "Turns left this round":
       - listitem:
-        - 'button "Bram Ashguard: next, Ace of Clubs"'
+        - 'button "Bloatmice 1, Bloatmice 2: next, Ace of Clubs"'
       - listitem:
-        - 'button "Grubbin 1, Grubbin 2: 2 turns away, a face-down card"'
+        - 'button "Bram Ashguard: 2 turns away, 9 of Hearts"'
       - listitem:
-        - 'button "Grubbin 1, Grubbin 2: 3 turns away, a face-down card, bonus action only"'
+        - 'button "Bram Ashguard: 3 turns away, 8 of Spades"'
       - listitem:
-        - 'button "Bloatmice 1, Bloatmice 2: 4 turns away, a face-down card"'
+        - 'button "Grubbin 1, Grubbin 2: 4 turns away, 7 of Spades"'
       - listitem:
-        - 'button "Grubbin 1, Grubbin 2: 5 turns away, a face-down card, bonus action only"'
+        - 'button "Grubbin 1, Grubbin 2: 5 turns away, 2 of Diamonds, bonus action only"'
   - region "Stage":
     - figure "The first map":
       - img "Hex map, 30 by 30"
@@ -29,6 +29,7 @@
         - button "Fit"
       - group: Tokens (2)
       - text: The first map
+    - status
     - status: You see what players see.
     - button "Back to your view"
   - group "Panels":
@@ -38,7 +39,7 @@
     - button "Table"
     - button "People"
     - button "GM"
-  - 'button "Dread: 1 white, 1 red Cards: 7♠ Your move"'
+  - 'button "Dread: 1 white, 1 red Cards: A♣ Your move"'
   - list "Who is at the table":
     - listitem "Morgan Vale · Game Master": Morgan Vale, Game Master
     - listitem "Bram Ashguard · Robin Hart":

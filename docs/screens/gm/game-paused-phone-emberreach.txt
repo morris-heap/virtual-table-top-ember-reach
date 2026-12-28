@@ -24,6 +24,7 @@
       - group: Tokens (2)
       - text: The first map
     - button "Open your dice": Dice
+    - status
     - button "Players' view"
   - group "Panels":
     - button "Sheet"

@@ -40,6 +40,7 @@
       - button "Roll" [disabled]
       - button "Clear"
       - button "Fold your dice away": ▾
+    - status
     - button "Start combat"
     - button "Call a check"
     - button "Others"
@@ -150,12 +151,12 @@
           - text: "0"
           - button "Raise Dread white": +
           - text: Red
-          - button "Lower Dread red": −
-          - text: "1"
+          - button "Lower Dread red" [disabled]: −
+          - text: "0"
           - button "Raise Dread red": +
           - text: Blue
-          - button "Lower Dread blue" [disabled]: −
-          - text: "0"
+          - button "Lower Dread blue": −
+          - text: "1"
           - button "Raise Dread blue": +
           - text: 1 dread
         - list:
@@ -197,15 +198,15 @@
               - option "Lost to chaos"
             - text: White
             - button "Lower Bram Ashguard Chips white": −
-            - text: "5"
+            - text: "4"
             - button "Raise Bram Ashguard Chips white" [disabled]: +
             - text: Red
-            - button "Lower Bram Ashguard Chips red" [disabled]: −
-            - text: "0"
+            - button "Lower Bram Ashguard Chips red": −
+            - text: "2"
             - button "Raise Bram Ashguard Chips red" [disabled]: +
             - text: Blue
-            - button "Lower Bram Ashguard Chips blue": −
-            - text: "1"
+            - button "Lower Bram Ashguard Chips blue" [disabled]: −
+            - text: "0"
             - button "Raise Bram Ashguard Chips blue" [disabled]: +
             - text: Mythic
             - button "Lower Bram Ashguard Chips mythic" [disabled]: −
@@ -358,5 +359,5 @@
   - group "Your Dread":
     - text: Dread
     - 'button "White: 0"'
-    - 'button "Red: 1"'
-    - 'button "Blue: 0"'
+    - 'button "Red: 0"'
+    - 'button "Blue: 1"'

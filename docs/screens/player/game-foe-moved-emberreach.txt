@@ -25,11 +25,7 @@
     - status: Bloatmice 1's turn
     - list "Turns left this round":
       - listitem:
-        - 'button "Bloatmice 1, Bloatmice 2, Bloatmice 3: now, 9 of Diamonds"'
-      - listitem:
-        - 'button "Bram Ashguard: next, 3 of Diamonds"'
-      - listitem:
-        - 'button "Bram Ashguard: 2 turns away, 2 of Diamonds"'
+        - 'button "Bloatmice 1, Bloatmice 2, Bloatmice 3: now, 3 of Diamonds"'
   - region "Stage":
     - figure "Foes on every side":
       - img "Hex map, 30 by 30"
@@ -52,6 +48,7 @@
       - button "Roll" [disabled]
       - button "Clear"
       - button "Fold your dice away": ▾
+    - status
     - button "Others"
   - group "Panels":
     - button "Sheet" [pressed]
@@ -95,22 +92,18 @@
       - 'button "Bram Ashguard, played by you: open the sheet"'
   - group "Your sleeve": Empty
   - group "Your chips":
-    - text: Chips 6 / 6 · 8 Heat
-    - 'button "White: 5"'
-    - 'button "Red: 0"'
+    - text: Chips 6 / 6 · 10 Heat
+    - 'button "White: 3"'
+    - 'button "Red: 2"'
     - 'button "Blue: 1"'
     - 'button "Mythic: 0"'
   - group "Dread":
     - text: Dread
-    - 'button "White: 1" [disabled]'
-    - 'button "Red: 0" [disabled]'
+    - 'button "White: 0" [disabled]'
+    - 'button "Red: 1" [disabled]'
     - 'button "Blue: 0" [disabled]'
   - group "Your hand":
-    - list "Your cards":
-      - listitem:
-        - button "3 of Diamonds"
-      - listitem:
-        - button "2 of Diamonds"
+    - paragraph: No cards left in your hand.
   - group "Bram Ashguard's attacks":
     - text: In hand
     - button "Sword · d20 + 6 · d8 + 4" [pressed]

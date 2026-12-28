@@ -90,6 +90,8 @@ in `app/`, then `npx wrangler deploy`); `.github/workflows/app.yml` checks pull 
 - **Aiming an action** (VTTER-240): `useAim.ts` holds the one pick that the map and the list share, over `engine/aiming.ts`. Who is in range comes from
   the fight view (`targets`, `far`, `unsure`); only an area is worked out here, as a preview, and the API decides.
 - **Undo** (VTTER-337): the button in `FightControls` shows the live view's `undo` and sends its number back. What can be undone is the API's to say.
+- **A fight runs itself** (VTTER-360, [decision](../docs/decisions/2026-12-28-combat-runs-itself.md)): the API ends rounds and fights and draws hands. Never send one of those from an effect.
+  The view's `ended` says how the last fight ended, and `autoDraw` is there only where the choice is yours.
 - **What everyone holds** (VTTER-264, [decision](../docs/decisions/2026-12-23-everyones-cards.md)): `Others.tsx` draws the rows of `engine/others.ts`, beside the stage or on
   the rows of a phone's Table panel. They only read. A sleeved card comes as null to all but its holder, so never expect its face.
 - **The docked sheet** (VTTER-261): `PlaySheet.tsx` draws the GameSet's play layout (`play` in `screen.json`, rules in `engine/playSheet.ts`) for

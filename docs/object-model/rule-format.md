@@ -215,7 +215,8 @@ first, whatever its Side. `actionEconomy.cards` sets it, and `app/src/engine/gam
 | `deck` | `{ ranks, suits, jokers }`, ranks and suits lowest first. A suit breaks a tie; jokers rank above every card. The deck is shuffled when a battle starts, and the discards when it runs out |
 | `draw` | `{ check, base, gain, max }`. Each hand draws `base`, then makes the DiceCheck once: each `{ margin, cards }` whose margin it reaches adds its cards, up to `max` |
 | `sleeves` | Cards a hand may hold back. A held card carries over, and interrupts a turn between actions if it outranks the card being played; at equal rank it beats a card from a hand |
-| `openSides` | Sides whose hands everyone sees, and who may pass cards within the limit. Any other Side's cards are hidden from the rest, its held card face down |
+| `openSides` | Sides whose hands everyone sees. Any other Side's cards are hidden from the rest. A held card is face down to every other Side, open or not |
+| `passSides` | Sides who may pass cards within the limit. Left out, they are the `openSides` |
 | `sharedSides` | Sides where identical Entities share one hand. Each acts once a round across its cards, and all who are left act on its last |
 | `bonusTrait` | On a shared hand's cards after the first, one Entity may also take one action with this trait |
 | `hands` | `{ when, fixed, fullTurns, perOpposing, last, extraTurn }`, read on the hand's first Entity; every rule that holds applies. `fixed` draws with no check; `fullTurns` acts whole on every card, with no limit; `perOpposing` adds a card for every so many opposing Entities (round up); `last` plays after every other card; `extraTurn: { property, cost, back }` buys one more turn a round from a game Property, and `back`, if there is one, names the game Property that gets what was paid (a bag) |

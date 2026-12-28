@@ -83,7 +83,7 @@ describe('at the table', () => {
     const before = await t.view(ANA)
     expect(before.body.fight.tokens).toEqual(HEROES)
     // The turn is there; nothing says that it has a token.
-    expect(before.body.fight.order.toDraw).toContainEqual(['grubbin-1', 'grubbin-2'])
+    expect(before.body.fight.hands.find((h: { members: string[] }) => h.members.includes('grubbin-1')).members).toEqual(['grubbin-1', 'grubbin-2'])
     for (const secret of ['e:one', 'e:two']) expect(before.text).not.toContain(secret)
 
     await t.send({ show: { pieces: ['e:two'], shown: true } })

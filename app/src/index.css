@@ -1373,6 +1373,10 @@ main.table .account { flex-wrap: nowrap; }
 .stage-view .account-btn { min-height: 44px; }
 .stage-view span { padding: 6px 12px; border-radius: 999px; background: var(--accent); color: #fff; font-weight: 600; }
 .stage:has(.stage-view) .stage-pick { max-width: min(260px, calc(100% - 160px)); }
+/* How a fight ended (VTTER-360), clear of the dice above it and the tray below. */
+.fight-ended { position: absolute; z-index: 2; top: 50%; left: 50%; transform: translate(-50%, -50%); width: max-content; max-width: calc(100% - 16px); pointer-events: none; }
+.fight-ended .notice { display: flex; align-items: center; gap: 10px; font-size: 1.15rem; box-shadow: 0 4px 14px rgba(0, 0, 0, .25); pointer-events: auto; }
+.fight-ended .chip { min-width: 44px; min-height: 44px; }
 /* Nothing on the stage (VTTER-260): the GameSet's logo on its own backdrop. */
 .stage-logo { position: absolute; inset: 0; display: grid; place-items: center; background: var(--stage-light); }
 .stage-logo img { width: min(45%, 260px); height: min(45%, 260px); object-fit: contain; }

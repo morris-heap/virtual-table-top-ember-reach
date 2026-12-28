@@ -42,6 +42,7 @@
       - button "Roll" [disabled]
       - button "Clear"
       - button "Fold your dice away": ▾
+    - status
     - button "Others"
   - group "Panels":
     - button "Sheet"
@@ -62,6 +63,12 @@
         - text: I throw my own The dice wait in my hand.
         - checkbox "In a fight, throw my own dice by hand. Off, they roll when I press the button." [disabled]
         - text: In a fight, throw my own dice by hand. Off, they roll when I press the button.
+      - group "My hand in a fight":
+        - text: My hand in a fight
+        - radio "I roll for it As each round starts, the draw waits for me." [checked]
+        - text: I roll for it As each round starts, the draw waits for me.
+        - radio "Draw it for me As soon as a round starts, with the same roll."
+        - text: Draw it for me As soon as a round starts, with the same roll.
       - checkbox "Roll dice across the stage. Off, they show their faces at once."
       - text: Roll dice across the stage. Off, they show their faces at once.
       - checkbox "Sound when I throw by hand" [checked]
@@ -100,13 +107,13 @@
     - listitem "Bram Ashguard · you":
       - 'button "Bram Ashguard, played by you: open the sheet"'
   - group "Your chips":
-    - text: Chips 6 / 6 · 9 Heat
+    - text: Chips 6 / 6 · 8 Heat
     - 'button "White: 4"'
-    - 'button "Red: 1"'
-    - 'button "Blue: 1"'
+    - 'button "Red: 2"'
+    - 'button "Blue: 0"'
     - 'button "Mythic: 0"'
   - group "Dread":
     - text: Dread
-    - 'button "White: 1" [disabled]'
-    - 'button "Red: 0" [disabled]'
+    - 'button "White: 0" [disabled]'
+    - 'button "Red: 1" [disabled]'
     - 'button "Blue: 0" [disabled]'

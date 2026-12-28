@@ -12,8 +12,6 @@
       - listitem:
         - 'button "Bram Ashguard: still to draw"'
       - listitem:
-        - 'button "Bloatmice: still to draw"'
-      - listitem:
         - 'button "Grubbin 1: joins next round" [expanded]': Grubbin 1
         - group "Grubbin 1":
           - text: Grubbin 1 joins next round
@@ -29,6 +27,7 @@
       - group: Tokens (2)
       - text: The first map
     - button "Open your dice": Dice
+    - status
   - group "Panels":
     - button "Sheet"
     - button "Dice"
@@ -48,14 +47,14 @@
             - 'button "Bram Ashguard: open the sheet"': Bram Ashguard
             - text: you
           - paragraph: Grit 21 / 21 Ember 4 / 4 Wounds 0 / 4 Chips 6 / 6 Dodge 5
-          - text: "Still to draw White: 4 Red: 1 Blue: 1"
+          - text: "Still to draw White: 2 Red: 4"
         - listitem "Bloatmice":
           - paragraph: Bloatmice
-          - text: Still to draw
+          - text: "Hand: 7♠"
         - listitem "Grubbin 1":
           - paragraph: Grubbin 1
         - listitem "Game Master":
           - paragraph: Game Master
           - paragraph: Dread 1
-          - text: "White: 1"
+          - text: "Red: 1"
       - group: › Adventure and settings Session 1

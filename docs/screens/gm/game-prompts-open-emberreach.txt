@@ -27,10 +27,6 @@
     - list "Still to draw":
       - listitem:
         - 'button "Bram Ashguard: still to draw"'
-      - listitem:
-        - 'button "Bloatmice 1, Bloatmice 2: still to draw"'
-      - listitem:
-        - 'button "Grubbin 1, Grubbin 2: still to draw"'
     - button "Add to the fight": Add
   - region "Reminders":
     - status:
@@ -69,6 +65,8 @@
       - button "Roll" [disabled]
       - button "Clear"
       - button "Fold your dice away": ▾
+    - status
+    - button "End combat"
     - button "Call a check"
     - button "Others"
     - button "Players' view"
@@ -99,6 +97,7 @@
       - text: Bring a character to this Game
       - combobox "Bring a character to this Game Only you can change this. The rest of the table sees it read-only.":
         - option "No character" [selected]
+        - option "Test Carrier — level 1 Stoneborn Anchor"
         - option "Tally Brasswick — level 1 Hollowborn Rifter"
       - text: Only you can change this. The rest of the table sees it read-only.
   - list "Who is at the table":
@@ -113,10 +112,12 @@
     - 'button "Blue: 1"'
   - group "Your hand":
     - combobox "Whose cards":
-      - option "Bloatmice 1, Bloatmice 2 · to draw" [selected]
-      - option "Grubbin 1, Grubbin 2 · to draw"
+      - option "Bloatmice 1, Bloatmice 2" [selected]
+      - option "Grubbin 1, Grubbin 2"
       - option "Bram Ashguard · to draw"
-    - button "Draw your cards"
+    - list "Your cards":
+      - listitem:
+        - button "Queen of Hearts"
   - group "Bram Ashguard's attacks":
     - text: In hand
     - button "Sword · d20 + 6 · d8 + 4" [pressed]

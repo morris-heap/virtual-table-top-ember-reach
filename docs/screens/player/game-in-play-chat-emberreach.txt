@@ -21,18 +21,18 @@
     - /url: /games/00000000-0000-4000-8000-000000000012/settings
   - button "Robin Hart"
   - group "Turn":
-    - text: Your move Round 1
+    - text: Round 1
     - list "Turns left this round":
       - listitem:
-        - 'button "Bram Ashguard: next, Ace of Clubs"'
+        - 'button "Bloatmice 1, Bloatmice 2: next, Ace of Clubs"'
       - listitem:
-        - 'button "Grubbin 1, Grubbin 2: 2 turns away, a face-down card"'
+        - 'button "Bram Ashguard: 2 turns away, 9 of Hearts"'
       - listitem:
-        - 'button "Grubbin 1, Grubbin 2: 3 turns away, a face-down card, bonus action only"'
+        - 'button "Bram Ashguard: 3 turns away, 8 of Spades"'
       - listitem:
-        - 'button "Bloatmice 1, Bloatmice 2: 4 turns away, a face-down card"'
+        - 'button "Grubbin 1, Grubbin 2: 4 turns away, 7 of Spades"'
       - listitem:
-        - 'button "Grubbin 1, Grubbin 2: 5 turns away, a face-down card, bonus action only"'
+        - 'button "Grubbin 1, Grubbin 2: 5 turns away, 2 of Diamonds, bonus action only"'
   - region "Stage":
     - figure "The first map":
       - img "Hex map, 30 by 30"
@@ -55,6 +55,7 @@
       - button "Roll" [disabled]
       - button "Clear"
       - button "Fold your dice away": ▾
+    - status
     - button "Others"
   - group "Panels":
     - button "Sheet"
@@ -84,17 +85,14 @@
             - paragraph: Round 1
             - time: Jan 15, 6:00 PM
           - listitem:
+            - paragraph: A hand draws 1 · A hand draws 2
+            - time: Jan 15, 6:00 PM
+          - listitem:
             - paragraph: Bram Ashguard Draw hand
-            - paragraph: Total 15
+            - paragraph: Total 19
             - paragraph:
-              - 'img "d20: 14"'
+              - 'img "d20: 18"'
               - text: + 1 bonus
-            - time: Jan 15, 6:00 PM
-          - listitem:
-            - paragraph: A hand draws 2
-            - time: Jan 15, 6:00 PM
-          - listitem:
-            - paragraph: A hand draws 1
             - time: Jan 15, 6:00 PM
           - listitem:
             - paragraph: A hand draws 3
@@ -122,7 +120,9 @@
   - group "Your hand":
     - list "Your cards":
       - listitem:
-        - button "Ace of Clubs, ready to play"
+        - button "9 of Hearts"
+      - listitem:
+        - button "8 of Spades"
   - group "Bram Ashguard's attacks":
     - text: In hand
     - button "Sword · d20 + 6 · d8 + 4" [pressed]

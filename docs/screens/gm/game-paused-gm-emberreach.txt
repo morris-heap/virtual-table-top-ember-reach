@@ -51,6 +51,7 @@
       - button "Roll" [disabled]
       - button "Clear"
       - button "Fold your dice away": ▾
+    - status
     - button "Others"
     - button "Players' view"
   - group "Panels":
@@ -161,11 +162,11 @@
               - option "Lost to chaos"
             - text: White
             - button "Lower Bram Ashguard Chips white": −
-            - text: "1"
+            - text: "2"
             - button "Raise Bram Ashguard Chips white": +
             - text: Red
-            - button "Lower Bram Ashguard Chips red": −
-            - text: "1"
+            - button "Lower Bram Ashguard Chips red" [disabled]: −
+            - text: "0"
             - button "Raise Bram Ashguard Chips red": +
             - text: Blue
             - button "Lower Bram Ashguard Chips blue": −
@@ -175,7 +176,7 @@
             - button "Lower Bram Ashguard Chips mythic" [disabled]: −
             - text: "0"
             - button "Raise Bram Ashguard Chips mythic": +
-            - text: 3 of 6 chips · worth 6 Heat
+            - text: 3 of 6 chips · worth 5 Heat
             - checkbox "Prone"
             - text: Prone
             - checkbox "Grabbed"

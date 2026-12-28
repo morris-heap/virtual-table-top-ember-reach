@@ -362,7 +362,7 @@ describe('the GM\'s chips in a fight (VTTER-281)', () => {
 })
 
 describe('what each member sees', () => {
-  it('never sends a player the foe\'s cards, values or target numbers, nor anyone a Cognito id', async () => {
+  it('sends a player the foe\'s cards but for one up its sleeve (VTTER-360), and never its values, a target number or a Cognito id', async () => {
     const w = world()
     await w.fight(GM, START)
     for (const who of [GM, ANA, BEN]) {
@@ -370,11 +370,20 @@ describe('what each member sees', () => {
     }
     const player = (await w.live(ANA)).body.fight
     const foeHand = player.hands.find((h: { side: string }) => h.side === player.sides[1])
-    expect(foeHand.cards.every((c: unknown) => c === null)).toBe(true)
+    expect(foeHand.cards.length).toBeGreaterThan(0)
+    expect(foeHand.cards.every((c: unknown) => typeof c === 'string')).toBe(true)
     expect(player.entities.find((e: { id: string }) => e.id === 'pocketwarden').values).toEqual([])
     expect(JSON.stringify(player.log)).not.toMatch(/against/)
     const gm = (await w.live(GM)).body.fight
-    expect(gm.hands.find((h: { side: string }) => h.side === gm.sides[1]).cards.every((c: unknown) => typeof c === 'string')).toBe(true)
+    expect(gm.hands.find((h: { side: string }) => h.side === gm.sides[1]).cards).toEqual(foeHand.cards)
+    // Up its sleeve, it is gone from everything a player is sent.
+    const [card] = foeHand.cards
+    expect((await w.fight(GM, { do: 'hold', hand: foeHand.key, card })).status).toBe(200)
+    for (const who of [ANA, BEN]) {
+      const sent = await w.live(who)
+      expect(sent.text).not.toContain(`"${card}"`)
+      expect(sent.body.fight.hands.find((h: { key: string }) => h.key === foeHand.key).sleeved).toEqual([null])
+    }
     for (const who of [GM, ANA, BEN]) {
       const text = (await w.live(who)).text
       for (const sub of [GM, ANA, BEN, CAL, DEE]) expect(text).not.toContain(sub)
@@ -528,7 +537,7 @@ describe('a whole fight across five devices', () => {
       let moved = false
       for (const who of [GM, ANA, BEN, CAL, DEE]) {
         const view = (await w.live(who)).body.fight
-        if (view.over) break
+        if (!view) break
         const move = nextMove(view) as { do: string } | undefined
         if (!move) continue
         if (move.do === 'roll') {
@@ -546,8 +555,10 @@ describe('a whole fight across five devices', () => {
         break
       }
       const gmView = (await w.live(GM)).body
+      if (!gmView.fight) break
+      // The round never waits for the GM but to offer a further turn.
+      if (gmView.fight.can.endRound) expect(gmView.fight.can.extra).not.toEqual([])
       phases.add(gmView.fight.entities.find((e: { id: string }) => e.id === 'pocketwarden').values.find((v: { label: string }) => v.label === 'Phase').text)
-      if (gmView.fight.over) break
       expect(moved, JSON.stringify(gmView.fight.can)).toBe(true)
       // Every character's Grit on the live table is the fight's.
       for (const c of gmView.characters) {
@@ -556,8 +567,10 @@ describe('a whole fight across five devices', () => {
       }
     }
     const end = (await w.live(GM)).body
-    expect(end.fight.over).not.toBeNull()
-    expect(end.fight.over.winner).toBe(end.fight.sides[0])
+    expect(end.fight).toBeNull()
+    expect(end.ended.text).toBe('The characters win')
+    // Everyone's page still gets the dice of the last blow.
+    expect((await w.live(BEN)).body.ended.rolls.length).toBeGreaterThan(0)
     // The boss's second phase came at half Grit, run by the engine.
     expect([...phases]).toContain('2')
     expect(playerRolls).toBeGreaterThan(0)
@@ -568,10 +581,10 @@ describe('a whole fight across five devices', () => {
     expect(w.logged.map(l => l.text).join('\n')).not.toMatch(/against \d/)
     for (const l of w.logged) if (!l.gmOnly) expect(JSON.stringify(toLogView(l, ANA, false))).not.toMatch(/"target"/)
 
-    const ended = await w.fight(GM, { do: 'end' })
-    expect(ended.status).toBe(200)
-    expect(ended.body.fight).toBeNull()
     expect(w.states.get(`${GM}/${G1}`)!.fight).toBeUndefined()
+    // And the GM starts another straight away.
+    expect((await w.fight(GM, START)).body.fight.round).toBe(1)
+    expect((await w.live(ANA)).body).not.toHaveProperty('ended')
   }, 120_000)
 })
 

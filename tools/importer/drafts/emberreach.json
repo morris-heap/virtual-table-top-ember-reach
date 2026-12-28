@@ -1,13 +1,8 @@
 {
   "gameSet": "emberreach",
-  "version": "0.35.41",
+  "version": "0.35.42",
   "notes": [
-    { "about": ["section.combat", "action.ladle", "action.taste", "action.waft-back", "action.pocket", "action.safekeeping", "action.warmth", "action.snap", "action.chew", "action.grip", "action.honey"], "text": "All nine Sparks' Tricks work in a fight now, not Threadweave's alone. Yours are listed with your Fast action or your Reaction, and one that only the story can settle says what it does for the table to apply." },
-    { "about": ["action.reek", "action.waft", "action.emberblood", "action.eat-wood", "effect.stink"], "text": "Reek and Waft give a Peril to whoever they catch, friends included. Emberblood and a good armful of wood heal you, once a scene each, and Emberblood can heal an ally instead." },
-    { "about": ["action.carapace", "action.claw-strike", "condition.carapace", "formula.clawsOut", "character.heldDie", "effect.attack", "effect.dodge"], "text": "With Carapace out you have +1 Dodge, your unarmed attacks deal d8, and Claw strike attacks with your claws whatever you are holding." },
-    { "about": ["action.redline", "action.lull", "condition.redline", "condition.lulled", "action.move", "formula.redlining", "formula.painless", "character.stride", "effect.will", "effect.save", "effect.test", "effect.death-roll", "effect.snare-net-roll", "effect.volley-roll"], "text": "Redline lengthens your Move by a zone and takes away the Peril of your Wounds until the end of your next turn. Lull shortens a creature's Move by one. The map marks how far you can go." },
-    { "about": ["action.read-the-room", "condition.reading", "foe.looks"], "text": "Read the Room shows you, and nobody else, roughly how hurt each foe you can see is until the end of your turn." },
-    { "about": ["condition.cinnabar"], "text": "Cinnabar's extra zone now counts when you move your token on the map." }
+    { "about": ["section.combat", "actionEconomy"], "text": "Everyone sees the cards in a foe's hand now, all but one up its sleeve. Foes draw by themselves, and you choose whether yours is drawn for you or you roll for it. The round ends once its last card is spent, and the fight once nobody is left to fight." }
   ],
   "playedFrom": ["adventure"],
   "gm": "required",

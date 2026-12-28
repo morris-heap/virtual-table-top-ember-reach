@@ -49,9 +49,12 @@ export interface DiceInHand {
   onPutBack?: () => void
 }
 
+/** What the stage needs of a fight to show its dice: one under way, or how the last one ended (VTTER-360). */
+type FightDice = Pick<FightView, 'rolls' | 'cards'> & { log: { n: number }[]; labels: Pick<FightView['labels'], 'dice'> }
+
 interface Props {
   /** The fight as this member sees it: null with none, undefined until the table has loaded. */
-  fight: FightView | null | undefined
+  fight: FightDice | null | undefined
   /** Dice thrown freely, as this member sees them. */
   throws?: Throws
   /** Dice roll across the stage. Off, their faces show at once. */
@@ -344,7 +347,7 @@ function styleIn(looks: Looks): (d: StageDie) => DiceStyle {
 }
 
 /** The rolls that landed, each as its card (VTTER-333). One with no card yet, such as dice thrown by hand while the rest of the roll waits, is its faces. */
-function Shown({ rolls, looks, fight, throws }: { rolls: Roll[]; looks: Looks; fight: FightView | null | undefined; throws?: Throws }) {
+function Shown({ rolls, looks, fight, throws }: { rolls: Roll[]; looks: Looks; fight: FightDice | null | undefined; throws?: Throws }) {
   const carded = new Set<Roll>()
   const cards: { key: string; card: RollCardView }[] = []
   for (const c of fight?.cards ?? []) {

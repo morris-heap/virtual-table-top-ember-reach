@@ -9,6 +9,7 @@
   - region "Stage":
     - img "The image on the stage"
     - button "Open your dice": Dice
+    - status
   - group "Panels":
     - button "Sheet"
     - button "Dice"

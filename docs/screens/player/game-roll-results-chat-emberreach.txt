@@ -42,6 +42,7 @@
       - button "Roll" [disabled]
       - button "Clear"
       - button "Fold your dice away": ▾
+    - status
     - button "Others"
     - group "The Game Master asks":
       - paragraph: Roll Notice (Wits + Notice)
@@ -50,7 +51,6 @@
         - option "Just roll" [selected]
         - 'option "Bet white. Attack: the damage dice explode. Other Test: add a Plunder."'
         - 'option "Bet red. Attack: a hit is a critical, and a critical deals triple. Other Test: up one degree."'
-        - 'option "Bet blue. Spend it: a miss becomes a hit, or a failure a Success at a cost."'
         - option "Flare 1. Add a Plunder to any Test (declare before rolling)"
       - button "Roll"
   - group "Panels":
@@ -139,10 +139,10 @@
     - listitem "Bram Ashguard · you":
       - 'button "Bram Ashguard, played by you: open the sheet"'
   - group "Your chips":
-    - text: Chips 6 / 6 · 9 Heat
+    - text: Chips 6 / 6 · 8 Heat
     - 'button "White: 4"'
-    - 'button "Red: 1"'
-    - 'button "Blue: 1"'
+    - 'button "Red: 2"'
+    - 'button "Blue: 0"'
     - 'button "Mythic: 0"'
   - group "Dread":
     - text: Dread

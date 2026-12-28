@@ -11,17 +11,13 @@
     - status: Bram Ashguard's turn
     - list "Turns left this round":
       - listitem:
-        - 'button "Bram Ashguard: now, King of Hearts"'
+        - 'button "Bram Ashguard: now, 9 of Hearts"'
       - listitem:
-        - 'button "Bram Ashguard: next, Jack of Clubs"'
+        - 'button "Grubbin 1, Grubbin 2: next, 6 of Hearts, bonus action only"'
       - listitem:
-        - 'button "Grubbin 1, Grubbin 2: 2 turns away, a face-down card"'
+        - 'button "Grubbin 1, Grubbin 2: 2 turns away, 3 of Clubs, bonus action only"'
       - listitem:
-        - 'button "Bram Ashguard: 3 turns away, 6 of Hearts"'
-      - listitem:
-        - 'button "Bloatmice 1, Bloatmice 2: 4 turns away, a face-down card"'
-      - listitem:
-        - 'button "Grubbin 1, Grubbin 2: 5 turns away, a face-down card, bonus action only"'
+        - 'button "Bram Ashguard: 3 turns away, 2 of Spades"'
   - region "Stage":
     - figure "The first map":
       - img "Hex map, 30 by 30"
@@ -33,6 +29,7 @@
       - group: Tokens (1)
       - text: The first map
     - button "Open your dice": Dice
+    - status
   - group "Panels":
     - button "Sheet"
     - button "Dice"

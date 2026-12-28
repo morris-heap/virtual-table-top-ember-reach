@@ -54,6 +54,18 @@ describe('TableDice', () => {
     expect(screen.queryByRole('checkbox', { name: /^In a fight/ })).toBeNull()
   })
 
+  it('lets you have your hand drawn for you, apart from the rest, only where that is yours to choose (VTTER-360)', () => {
+    const onAutoDraw = vi.fn()
+    show({ auto: false, autoDraw: false, onAutoDraw })
+    const mine = within(screen.getByRole('group', { name: 'My hand in a fight' }))
+    expect(mine.getByRole('radio', { name: /^I roll for it/ })).toBeChecked()
+    fireEvent.click(mine.getByRole('radio', { name: /^Draw it for me/ }))
+    expect(onAutoDraw).toHaveBeenCalledWith(true)
+    cleanup()
+    show({ auto: false })
+    expect(screen.queryByRole('group', { name: 'My hand in a fight' })).toBeNull()
+  })
+
   it('has no such choice in a game with no checks, and no throwing by hand without motion', () => {
     show()
     expect(screen.queryByRole('radio')).toBeNull()

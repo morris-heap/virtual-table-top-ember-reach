@@ -11,10 +11,6 @@
     - list "Still to draw":
       - listitem:
         - 'button "Bram Ashguard: still to draw"'
-      - listitem:
-        - 'button "Bloatmice 1, Bloatmice 2: still to draw"'
-      - listitem:
-        - 'button "Grubbin 1, Grubbin 2: still to draw"'
   - region "Reminders":
     - status:
       - button "What everyone sees" [expanded]
@@ -38,6 +34,7 @@
       - group: Tokens (1)
       - text: The first map
     - button "Open your dice": Dice
+    - status
   - group "Panels":
     - button "Sheet"
     - button "Dice"

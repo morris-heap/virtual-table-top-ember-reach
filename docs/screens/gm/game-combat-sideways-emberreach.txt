@@ -21,6 +21,7 @@
       - group: Tokens (3)
       - text: The first map
     - button "Open your dice": Dice
+    - status
     - button "Start combat"
     - button "Choose who"
     - button "Call a check"
@@ -58,6 +59,7 @@
       - text: Bring a character to this Game
       - combobox "Bring a character to this Game Only you can change this. The rest of the table sees it read-only.":
         - option "No character" [selected]
+        - option "Test Carrier — level 1 Stoneborn Anchor"
         - option "Tally Brasswick — level 1 Hollowborn Rifter"
       - text: Only you can change this. The rest of the table sees it read-only.
-  - 'button "Dread: 1 white"'
+  - 'button "Dread: 1 red"'

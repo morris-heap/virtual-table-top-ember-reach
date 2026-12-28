@@ -12,8 +12,6 @@
       - listitem:
         - 'button "Bram Ashguard: still to draw"'
       - listitem:
-        - 'button "Bloatmice: still to draw"'
-      - listitem:
         - 'button "Grubbin 1: joins next round"': Grubbin 1
     - button "Add to the fight": Add
   - region "Stage":
@@ -51,6 +49,8 @@
         - group: Doors and hidden places (12)
       - text: The first map
     - button "Open your dice": Dice
+    - status
+    - button "End combat"
     - button "Call a check"
     - button "Players' view"
   - group "Panels":
@@ -60,7 +60,7 @@
     - button "Table"
     - button "People"
     - button "GM"
-  - 'button "Dread: 1 white Cards: none yet Your move"'
+  - 'button "Dread: 1 red Cards: 7♠ Your move"'
   - list "Who is at the table":
     - listitem "Morgan Vale · Game Master": Morgan Vale, Game Master
     - listitem "Bram Ashguard · Robin Hart":

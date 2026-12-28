@@ -40,6 +40,7 @@
             - listitem:
               - checkbox "Bloatmice 3"
               - text: Bloatmice 3 Not shown yet
+    - status
   - group "Panels":
     - button "Sheet"
     - button "Dice"

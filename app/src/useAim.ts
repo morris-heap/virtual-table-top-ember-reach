@@ -32,7 +32,7 @@ export interface Aiming {
 
 /** Sends a fight change, saying when whoever sends it throws their own dice for it. */
 export const sender = (table: Live, byHand: boolean) => (fight: FightBody) =>
-  void table.change({ fight: byHand && (fight.do === 'act' || fight.do === 'begin' || fight.do === 'roll') ? { ...fight, byHand } : fight })
+  void table.change({ fight: byHand && (fight.do === 'act' || fight.do === 'begin' || fight.do === 'roll' || fight.do === 'draw') ? { ...fight, byHand } : fight })
 
 const same = (a: Action, b: Pick<Action, 'entity' | 'action' | 'row'>) => a.entity === b.entity && a.action === b.action && a.row === b.row
 

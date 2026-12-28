@@ -53,12 +53,12 @@ describe('with cards', () => {
     expect(turns().at(-1)).toBe('Grubbin 2: joins next round')
   })
 
-  it('has a card for each turn left, in order, a foe\'s face down, each saying whose it is and how far off', () => {
+  it('has a card for each turn left, in order, a foe\'s as open as yours (VTTER-360), each saying whose it is and how far off', () => {
     render(<TurnBar view={player()} live={live} />)
     const pack = 'Grubbin 1, Grubbin 2, Grubbin 3, Grubbin 4'
     expect(turns()).toEqual([
-      `Bram Ashguard: next, ${said('9:spades')}`, `${pack}: 2 turns away, a face-down card`,
-      `${pack}: 3 turns away, a face-down card, bonus action only`, `Bram Ashguard: 4 turns away, ${said('3:clubs')}`,
+      `Bram Ashguard: next, ${said('9:spades')}`, `${pack}: 2 turns away, ${said('7:hearts')}`,
+      `${pack}: 3 turns away, ${said('5:hearts')}, bonus action only`, `Bram Ashguard: 4 turns away, ${said('3:clubs')}`,
     ])
     // A big group shows a few of its tokens and a number for the rest.
     expect(screen.getAllByText('+1')).toHaveLength(2)
