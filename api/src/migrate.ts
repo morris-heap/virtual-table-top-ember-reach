@@ -82,6 +82,17 @@ function applyStep(step: SheetStep, value: unknown): unknown {
   return value.map(row => (isEntry(row) && column in row && says(row, step.where) ? { ...row, [column]: renamed(row[column]) } : row))
 }
 
+/** An attack made from an entry of this field goes by its name (VTTER-357), so it follows the entry's new one. */
+function followRename(out: Record<string, unknown>, step: SheetStep): void {
+  for (const [field, value] of Object.entries(out)) {
+    if (!Array.isArray(value) || !value.some(row => isEntry(row) && isEntry(row.from) && row.from.source === step.field)) continue
+    out[field] = value.map(row => {
+      if (!isEntry(row) || !isEntry(row.from) || row.from.source !== step.field) return row
+      return { ...row, from: { ...row.from, id: lookup(step.values, String(row.from.id)) ?? row.from.id } }
+    })
+  }
+}
+
 /**
  * A character, or part of one (a list summary holds only a few fields), under its GameSet's names of today. Fields that
  * aren't there stay that way.
@@ -90,7 +101,9 @@ export function migrateSheet<T extends object>(character: T, gameSet?: string): 
   const { sheet = [], rulesVersion } = migrationsOf(gameSet)
   const out = { ...character } as Record<string, unknown>
   for (const step of sheet) {
-    if (out[step.field] !== undefined && says(out, step.when)) out[step.field] = applyStep(step, out[step.field])
+    if (out[step.field] === undefined || !says(out, step.when)) continue
+    out[step.field] = applyStep(step, out[step.field])
+    if (step.column === 'name') followRename(out, step)
   }
   if (rulesVersion && typeof out.rulesVersion === 'string' && olderRules(out.rulesVersion, rulesVersion)) out.rulesVersion = rulesVersion
   return out as T

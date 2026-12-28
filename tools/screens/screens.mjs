@@ -22,6 +22,7 @@ const SLEEVE = { css: '.sleeve button', name: 'card up the sleeve' }
 const STACK = { css: '.stack', name: 'stack of tokens' }
 const LAYER = { css: '.map-tree ul ul .layer', name: 'layer on a map' }
 const PRACTICE = { css: '.cs-scroll button.chip', name: 'Roll beside an attack' }
+const PROPERTY = { css: 'button.cs-prop', name: 'property on the sheet' }
 const HELP = { css: '.cs-q', name: 'question mark on the sheet' }
 const HELP_RULE = { css: '.cs-pop a', name: 'Read the rule' }
 /** The page's title in the rulebook, pressed only to wait until the book is there. */
@@ -102,6 +103,12 @@ export function screens(ids) {
     { name: 'character-edit-halfway', route: 'character', path: `/characters/${characters.player[0]}`, who: ['player'], click: ['Edit'], halfway: true },
     { name: 'character-edit-halfway-phone', route: 'character', path: `/characters/${characters.player[0]}`, who: ['player'], view: PHONE, click: ['Edit'], halfway: true },
     { name: 'character-edit-steps-phone', route: 'character', path: `/characters/${characters.player[0]}`, who: ['player'], view: PHONE, click: ['Edit', STEPS] },
+    // What is carried and the attacks made from it (VTTER-357), and a property's rule opened.
+    ...[undefined, PHONE].flatMap((view, i) => {
+      const at = { route: 'character', path: `/characters/${characters.carrier}`, who: ['gm'], ...(view && { view }) }
+      const on = i ? '-phone' : ''
+      return [{ name: `character-equipment${on}`, ...at }, { name: `character-equipment-rule${on}`, ...at, click: [PROPERTY] }, { name: `character-equipment-edit${on}`, ...at, click: ['Edit'] }]
+    }),
     // The rulebook over the page (VTTER-316), from its button and from the sheet's help.
     { name: 'character-new-rules', route: 'character', path: '/characters/new', who: ['player'], click: ['Rules', RULES_TOP] },
     { name: 'character-edit-rule', route: 'character', path: `/characters/${characters.player[0]}`, who: ['player'], click: ['Edit', HELP, HELP_RULE, RULES_TOP] },

@@ -1,5 +1,8 @@
 ### 2026-12-19 — A longbow is a bow; the weapon table in `/data` (VTTER-178)
 
+*Amended 2026-12-28 (VTTER-357): point 3 is replaced by [equipment and attacks worked out from it](2026-12-28-equipment-and-attacks.md), and the table is in
+`data/gamesets/emberreach/equipment.json`.*
+
 **In short:** Core rules stay **v0.32**: no number changes. A longbow or shortbow uses the Bow row (d8, Grace, range far), so the Longshot kit and the playtest hero stand. §7.1 is in `data/character.json` (`weapons`, `gunpowder`). A sheet attack can be added from the table, filled in from the character's numbers, and is then plain text the player edits.
 
 **Decision:** The core rules stay at **v0.32**: this names an example, and no number changes.

@@ -4,11 +4,15 @@
 // nothing here names any one game.
 
 import type { AttacksRule } from '../../../../tools/importer/src/gameset/combat.ts'
+import { ALWAYS } from '../../../../api/src/sheet-definition.ts'
 import { lineRow } from './attackRow.ts'
 import { reckon } from './battle.ts'
 import { declOf, type Engine, rowOf } from './load.ts'
 import { openSpace } from './space.ts'
 import type { BattleState, Value } from './types.ts'
+import { readWritten, sayWritten } from '../written.ts'
+
+export { readWritten, sayWritten, type Written } from '../written.ts'
 
 /** One of them as its player sees it: what it is called, what it rolls and where the sheet and the rules differ. */
 export interface AttackLine {
@@ -18,38 +22,6 @@ export interface AttackLine {
   hit: string
   deals: string
   warnings: string[]
-}
-
-export interface Written {
-  /** `d8` or `2d6`. Left out when only a number is written. */
-  dice?: string
-  bonus: number
-  /** What follows the first comma, such as `+1d4 cold`. */
-  extra: string
-}
-
-/**
- * Reads what a player wrote: `1d20 + 1`, `+6`, `d8 + 2, +1d4 cold`, `5`. Null when nothing is written, undefined when it
- * can't be read.
- */
-export function readWritten(text: unknown): Written | null | undefined {
-  const [first = '', ...rest] = String(text ?? '').replace(/[−–]/g, '-').split(',')
-  if (!first.trim()) return null
-  const m = /^\s*(?:(\d*)d(\d+)(?:\s*([+-])\s*(\d+))?|([+-]?)\s*(\d+))(?:\s+[a-z][a-z ]*)?\s*$/i.exec(first)
-  if (!m) return undefined
-  const extra = rest.join(',').trim()
-  if (m[2] !== undefined) {
-    const count = Number(m[1] || 1)
-    if (count < 1 || Number(m[2]) < 1) return undefined
-    return { dice: `${count > 1 ? count : ''}d${Number(m[2])}`, bonus: Number(m[4] ?? 0) * (m[3] === '-' ? -1 : 1), extra }
-  }
-  return { bonus: Number(m[6]) * (m[5] === '-' ? -1 : 1), extra }
-}
-
-/** `d8 + 2`, `d20 - 1`, or a plain number for a one-sided die, which always shows 1. */
-export function sayWritten(dice: string, bonus: number): string {
-  if (dice === 'd1') return String(1 + bonus)
-  return bonus === 0 ? dice : `${dice} ${bonus < 0 ? '-' : '+'} ${Math.abs(bonus)}`
 }
 
 const words = (text: string) => text.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean)
@@ -72,11 +44,34 @@ export function matchRow(rows: { id: string; examples?: string }[], items: unkno
 /** The table that what a character holds is a row of. */
 export const armsTable = (engine: Engine, table: string, rule: AttacksRule): string => declOf(engine, table, rule.held)!.table!
 
+/** What a line says it came from (VTTER-357). */
+interface From { source: string; id: string; grip?: string }
+interface Held {
+  at: number
+  line: Record<string, unknown>
+  /** The row it is of and the column of the die it is held for, when the line says what it came from. */
+  known?: { row: string; die?: string }
+}
+
+/** What a line came from: a thing carried, by its own row, or a row nobody has to carry. Null when it isn't held at all. */
+function knownRow(rule: AttacksRule, sheet: Record<string, unknown>, from: From): Held['known'] | null {
+  const { linked } = rule
+  if (!linked) return null
+  const items = sheet[linked.items] as { id: string; table: string; row: string }[] | undefined
+  const row = from.source === ALWAYS ? from.id : from.source === linked.items ? items?.find((i) => i.id === from.id && i.table === linked.table)?.row : undefined
+  return row === undefined ? null : { row, die: linked.grips.find((g) => g.id === from.grip)?.column }
+}
+
 /** The attacks on a sheet the app can roll, each with its place in the list. */
-export function heldLines(rule: AttacksRule, sheet: Record<string, unknown>): { at: number; line: Record<string, unknown> }[] {
+export function heldLines(rule: AttacksRule, sheet: Record<string, unknown>): Held[] {
   const lines = sheet[rule.sheet]
-  return (Array.isArray(lines) ? lines as Record<string, unknown>[] : []).map((line, at) => ({ at, line }))
-    .filter(({ line }) => !rule.skip || !textOf(line).toLowerCase().includes(rule.skip.toLowerCase()))
+  return (Array.isArray(lines) ? lines as Record<string, unknown>[] : []).flatMap((line, at): Held[] => {
+    if (line.from) {
+      const known = knownRow(rule, sheet, line.from as From)
+      return known ? [{ at, line, known }] : []
+    }
+    return rule.skip && textOf(line).toLowerCase().includes(rule.skip.toLowerCase()) ? [] : [{ at, line }]
+  })
 }
 
 /**
@@ -88,8 +83,9 @@ export function attackRows(engine: Engine, state: BattleState, entity: string, t
   const arms = armsTable(engine, table, rule)
   const rows: Record<string, Record<string, unknown>> = {}
   const lines: AttackLine[] = []
-  for (const { at, line } of heldLines(rule, sheet)) {
-    const known = matchRow(rule.match.filter((w) => rowOf(engine, arms, w.id)), [line])
+  for (const { at, line, known: held } of heldLines(rule, sheet)) {
+    // One that says what it came from is never read by its words.
+    const known = held ? (rowOf(engine, arms, held.row) ? held.row : undefined) : matchRow(rule.match.filter((w) => rowOf(engine, arms, w.id)), [line])
     const matched = known ?? rule.default
     const base = rule.swap?.find((s) => s.row === matched && reckon(engine, state, openSpace, entity, s.when) === true)?.to ?? matched
     const trial = { ...state, entities: state.entities.map((e) => (e.id === entity ? { ...e, values: { ...e.values, [rule.held]: base } } : e)) }
@@ -110,20 +106,21 @@ export function attackRows(engine: Engine, state: BattleState, entity: string, t
     }
 
     const dealsBy = Number(gives(deals.rules))
-    const die = String(row[deals.dice[0]!])
+    const die = String(row[held?.die ?? deals.dice[0]!] ?? row[deals.dice[0]!])
     const written = readWritten(line[deals.column])
     // A plain number is a one-sided die and the rest.
     const dealt = written && { dice: written.dice ?? 'd1', bonus: written.dice === undefined ? written.bonus - 1 : written.bonus }
     if (written === undefined) unread(deals.label, line[deals.column], sayWritten(die, dealsBy))
     else if (dealt) {
-      const same = deals.dice.some((column) => row[column] === dealt.dice)
-      // The first die is the usual one, so writing it leaves the others, such as a grip in both hands, as the rules have them.
-      if (dealt.dice !== die) for (const column of deals.dice) row[column] = dealt.dice
+      const same = held ? dealt.dice === die : deals.dice.some((column) => row[column] === dealt.dice)
       if (dealt.bonus !== dealsBy) row[deals.into] = dealt.bonus - dealsBy
       if (known && (!same || dealt.bonus !== dealsBy)) differs(deals.label, sayWritten(dealt.dice, dealt.bonus), sayWritten(die, dealsBy))
       const covered = deals.extra !== undefined && gives(deals.extra) === true
       if (/\d/.test(written!.extra) && !covered) warnings.push(`${deals.label}: "${written!.extra}" isn't rolled for you. Add it by hand.`)
     }
+
+    // The die shown is the one rolled, whatever else the character holds.
+    for (const column of deals.dice) row[column] = dealt?.dice ?? die
 
     const id = lineRow(entity, at)
     rows[id] = row

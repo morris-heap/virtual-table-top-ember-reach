@@ -69,8 +69,9 @@ describe('a saved character in a fight', () => {
     for (const k of ['might', 'grace', 'wits', 'lore', 'spirit', 'presence', 'melee', 'athletics', 'signature', 'casting', 'talents', 'armorDodge', 'shieldDodge', 'maxGrit', 'maxEmber']) {
       expect(mine[k], k).toEqual(packet[k])
     }
-    // The weapon is the sheet's own attack, which the rules agree with.
-    expect(weapon(engine, mine)).toEqual(weapon(engine, packet))
+    // The weapon is the sheet's own attack, which the rules agree with. It rolls the die it shows, in either grip.
+    const held = weapon(engine, packet)!
+    expect(weapon(engine, mine)).toEqual({ ...held, twoHandedDie: held.die })
   })
 
   it('reads a caster\'s spells, casting Attribute and Ancestry', () => {

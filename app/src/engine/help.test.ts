@@ -15,7 +15,7 @@ const ADDRESSES = chapters.flatMap(c => [c.id, ...c.sections.map(s => `${c.id}/$
 
 const TOPICS = [
   'name', 'level', 'ancestry', 'calling', 'background', 'oath', 'attributes', 'attribute:Might', 'attribute:Lore',
-  'maxGrit', 'maxEmber', 'dodge', 'will', 'speed', 'skills', 'gear', 'armor', 'shield', 'silver', 'supplyDie',
+  'maxGrit', 'maxEmber', 'dodge', 'will', 'speed', 'skills', 'gear', 'equipment', 'silver', 'supplyDie',
   'talents', 'spells', 'minerals', 'attacks', 'attackName', 'toHit', 'damage', 'properties', 'attackNotes', 'gearList', 'notes', 'wounds', 'contacts',
 ]
 const sheetOf = (ancestry: string, calling: string, level = 1): CharacterSheet => parseSheet({

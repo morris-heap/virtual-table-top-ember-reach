@@ -1,35 +1,21 @@
 // The editable character sheet with guided creation (docs/mockups/character-sheet-edit.html). The GameSet lays it out
 // (`edit` in data/gamesets/<id>/screen.json, VTTER-255); this draws each kind of block and names no game's fields. What
 // a change means comes from engine/sheet.ts, and the help from engine/help.ts.
-import { useId, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { evaluate } from '../../../api/src/sheet-formula.ts'
 import {
   blankRow, canAct, canLower, canLowerRank, canRaise, canRaiseRank, isGuided, offeredItems, pointBuy, rankGrants, scopeOf, signed, tableOptions, topRank,
   withBonus, withItem, withPick, withRoll, withTableRow, type CharacterSheet, type Picked, type Row,
 } from '../engine/sheet.ts'
+import { keepAttacks, kitOf } from '../engine/equipment.ts'
 import { fieldOf, sheetRules, type AddFrom, type Block, type Input, type Section, type SheetRules } from '../engine/sheetScreen.ts'
-import { holds, say, sayRow, type Scope, type Text } from '../engine/sheetText.ts'
+import { holds, say, sayRow, type Text } from '../engine/sheetText.ts'
 import CreationSteps from './CreationSteps.tsx'
 import { RowsField } from './GenericField.tsx'
 import Help from './Help.tsx'
+import { AttackEdit, EquipmentEdit } from './EquipmentEdit.tsx'
+import { F, type Change, type Editing } from './SheetControls.tsx'
 import { Entries, Line } from './SheetParts.tsx'
-
-type Change = (next: CharacterSheet) => void
-interface Editing { sheet: CharacterSheet; change: Change; rules: SheetRules; scope: Scope; guided: boolean; error: string }
-
-/** A labelled control with its help button beside the label. `id` is for a control a creation step leads to. */
-function F({ label, topic, at, className, id: fixed, children }: {
-  label: string; topic?: string; at: Editing; className?: string; id?: string; children: (id: string) => ReactNode
-}) {
-  const generated = useId()
-  const id = fixed ? `cs-${fixed}` : generated
-  return (
-    <div className={`cs-f${className ? ` ${className}` : ''}`}>
-      <div className="cs-flabel"><label htmlFor={id}>{label}</label>{topic && <Help topic={topic} sheet={at.sheet} label={label} rules={at.rules} />}</div>
-      {children(id)}
-    </div>
-  )
-}
 
 /** −/+ buttons. `canLower`/`canRaise` replace the min/max check where a rule decides (guided creation). */
 function Stepper({ label, value, min, max, canLower = value > min, canRaise = value < max, show = String, onChange }: {
@@ -112,8 +98,13 @@ function Control({ input: i, id, at }: { input: Input; id: string; at: Editing }
 
 function ActionButton({ id, label, at }: { id: string; label: Text; at: Editing }) {
   const [picked, setPicked] = useState<Picked>()
+  // What was chosen for one pick isn't for another.
+  const [chosen, setChosen] = useState<{ of: string; at: number[] }>({ of: '', at: [] })
+  const choices = kitOf(at.sheet, id, at.rules).filter(s => 'choose' in s)
+  const of = String(at.sheet[at.rules.actions[id].kit?.pick ?? ''] ?? '')
+  const picks = chosen.of === of ? chosen.at : []
   const press = () => {
-    const next = withRoll(at.sheet, id, at.rules)
+    const next = withRoll(at.sheet, id, at.rules, undefined, picks)
     at.change(next.sheet)
     setPicked(next.picked)
   }
@@ -122,6 +113,14 @@ function ActionButton({ id, label, at }: { id: string; label: Text; at: Editing 
   const shown = picked && roll && at.sheet[roll.pick] === picked.name ? picked : undefined
   return (
     <>
+      {choices.map((c, i) => (
+        <F key={`${of}-${i}`} label={c.choose} at={at}>{control => (
+          <select id={control} className="cs-in" value={picks[i] ?? 0}
+            onChange={e => setChosen({ of, at: choices.map((_, j) => (j === i ? Number(e.target.value) : picks[j] ?? 0)) })}>
+            {c.from.map((o, n) => <option key={o.label} value={n}>{o.label}</option>)}
+          </select>
+        )}</F>
+      ))}
       <button type="button" className="account-btn" disabled={!canAct(at.sheet, id, at.rules)} onClick={press}>{say(label, at.scope)}</button>
       {roll && (
         <p className="cs-budget" role="status">{shown && <>Rolled a <b>{shown.die}</b>, {shown.value}: <b>{shown.name}</b>.</>}</p>
@@ -280,8 +279,10 @@ function EditBlock({ block: b, at }: { block: Block; at: Editing }) {
         <textarea id={id} className="cs-in" rows={b.lines} value={sheet[b.field]} onChange={e => change({ ...sheet, [b.field]: e.target.value })} />
       )}</F>
     )
-    case 'action': return <div><ActionButton id={b.id} label={b.label} at={at} /></div>
+    case 'action': return <div className="cs-act"><ActionButton id={b.id} label={b.label} at={at} /></div>
+    case 'equipment': return <EquipmentEdit help={b.help} at={at} />
     case 'rows': {
+      if (rules.def.equipment?.attacks?.field === b.field) return <AttackEdit block={b} at={at} />
       const { columns } = fieldOf(rules, b.field)
       const rows = sheet[b.field] as Row[]
       const set = (next: Row[]) => change({ ...sheet, [b.field]: next })
@@ -348,12 +349,14 @@ function Inside({ section: s, at }: { section: Section; at: Editing }) {
   )
 }
 
-export default function SheetEdit({ sheet, change, error, portrait, rules = sheetRules() }: {
+export default function SheetEdit({ sheet, change: save, error, portrait, rules = sheetRules() }: {
   sheet: CharacterSheet; change: Change; error: string; portrait: ReactNode; rules?: SheetRules
 }) {
   const { levels } = rules.def
   const scope = scopeOf(sheet, rules)
   const guided = isGuided(sheet, rules)
+  // Whatever changes, an attack keeps to what it was made from.
+  const change: Change = next => save(keepAttacks(sheet, next, rules))
   const at: Editing = { sheet, change, rules, scope, guided, error }
 
   return (

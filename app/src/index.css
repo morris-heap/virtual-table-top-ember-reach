@@ -506,8 +506,35 @@ textarea.cs-in { resize: vertical; }
   .cs-portrait-wrap { display: none; }
 }
 .cs-attack { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); gap: 8px 10px; padding: 10px; border: 1px solid var(--border); border-radius: 10px; align-items: end; }
-.cs-attack > .cs-f:nth-child(n+4) { grid-column: 1 / -1; }
+.cs-attack > :nth-child(n+4) { grid-column: 1 / -1; }
 .cs-attack > .account-btn { grid-column: 1 / -1; justify-self: start; }
+/* What is carried, its properties, and the attacks made from it (VTTER-357) */
+.cs-tags { display: inline-flex; flex-wrap: wrap; gap: 4px; align-items: center; vertical-align: middle; }
+.cs-prop { font: inherit; font-size: .75rem; line-height: 1.3; min-height: 26px; padding: 2px 8px; display: inline-flex; align-items: center; text-align: left; white-space: normal;
+  color: var(--accent); background: var(--accent-soft); border: 1px solid transparent; border-radius: 6px; }
+button.cs-prop { border-color: color-mix(in srgb, var(--accent) 35%, transparent); }
+button.cs-prop.open { background: var(--accent); color: #fff; }
+.cs-prop-rule { flex-basis: 100%; font-size: .8rem; color: var(--text); padding: 4px 0; }
+.cs-differs { display: block; margin: 2px 0 0; font-size: .8rem; font-weight: 400; color: var(--bad); }
+.cs-carried > li { margin: 8px 0; }
+/* The line under a worked-out attack stays as wide as what shows of the table, however far that scrolls. */
+.cs-scroll:has(.cs-more) { container-type: inline-size; }
+.cs .cs-more > td { padding-top: 0; border-top: 0; }
+.cs-more > td > div { position: sticky; left: 0; box-sizing: border-box; max-width: 100cqw; padding-right: 12px; }
+.cs-items { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.cs-item { display: grid; grid-template-columns: minmax(0, 1fr) 4.5rem auto; gap: 6px 8px; align-items: center; padding: 8px; border: 1px solid var(--border); border-radius: 10px; }
+.cs-item.worn > :first-child { grid-column: span 2; overflow-wrap: anywhere; }
+.cs-item-more { grid-column: 1 / -1; }
+.cs-worked { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-height: 40px; }
+.cs-worked output { font-weight: 700; }
+.cs-add-attacks { display: flex; flex-wrap: wrap; gap: 6px; }
+.cs-act { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 10px; }
+.cs-act > .cs-f { flex: 1 1 12rem; }
+@media (max-width: 760px) {
+  .cs-prop { min-height: 34px; }
+  .cs-attack { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .cs-attack > .cs-f:first-child { grid-column: 1 / -1; }
+}
 .cs-add-from { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 10px; }
 .cs-add-from > .cs-f { flex: 1 1 14rem; min-width: 0; }
 .cs-skill-table td.apart { font-weight: 700; }

@@ -1,5 +1,5 @@
 {
-  "$comment": "Emberreach's Callings (rules/core-rules.md §4, kits §7.3), in the order the pickers list them. sheet.json points its `calling` pick here. Change them with the rules (see CLAUDE.md).",
+  "$comment": "Emberreach's Callings (rules/core-rules.md §4, kits §7.3), in the order the pickers list them. sheet.json points its `calling` pick here. `kitItems` is the kit as items for the sheet's equipment (VTTER-357), beside its armor and shield: `item` is a table and row of equipment.json, one with only a `name` is written in, and `choose` lets the player pick one of `from`. Change them with the rules (see CLAUDE.md).",
   "callings": {
     "Anchor": {
       "grit": { "base": 12, "perLevel": 5 }, "ember": { "base": 2, "attribute": "Spirit" }, "armor": "heavy",
@@ -14,7 +14,8 @@
         { "name": "Sentinel", "text": "Foes that leave your reach provoke a free attack." },
         { "name": "Iron Oath", "text": "+2 Will, immune to fear while your Oath is active." }
       ],
-      "kit": "Versatile weapon, shield, heavy armor", "shield": true
+      "kit": "Versatile weapon, shield, heavy armor",
+      "kitItems": [{ "item": "weapons/versatile" }], "shield": true
     },
     "Reachblade": {
       "grit": { "base": 10, "perLevel": 4 }, "ember": { "base": 2, "attribute": "Grace" }, "armor": "light",
@@ -29,7 +30,13 @@
         { "name": "Executioner", "text": "Your critical range is 19–20." },
         { "name": "Battle Trance", "cost": "Fast · 2 Ember", "text": "You get +1 Action until the end of the round." }
       ],
-      "kit": "Two light weapons or one versatile weapon, light armor", "shield": false
+      "kit": "Two light weapons or one versatile weapon, light armor",
+      "kitItems": [
+        { "choose": "Weapons", "from": [
+          { "label": "Two light weapons", "items": [{ "item": "weapons/light", "count": 2 }] },
+          { "label": "One versatile weapon", "items": [{ "item": "weapons/versatile" }] }
+        ] }
+      ], "shield": false
     },
     "Rifter": {
       "grit": { "base": 8, "perLevel": 3 }, "ember": { "base": 4, "attribute": "Lore" }, "armor": "none",
@@ -45,7 +52,8 @@
         { "name": "Ward-sense", "text": "Always sense magic within 10 m." },
         { "name": "Familiar", "text": "A small ember-spirit scouts, carries, and can deliver touch spells." }
       ],
-      "kit": "A focus (wand or orb), dagger, a spellbook, ink", "shield": false
+      "kit": "A focus (wand or orb), dagger, a spellbook, ink",
+      "kitItems": [{ "name": "Focus (wand or orb)" }, { "item": "weapons/light", "name": "Dagger" }, { "name": "Spellbook" }, { "name": "Ink" }], "shield": false
     },
     "Flamekeeper": {
       "grit": { "base": 9, "perLevel": 4 }, "ember": { "base": 4, "attribute": "Spirit" }, "armor": "medium",
@@ -61,7 +69,14 @@
         { "name": "Beacon", "text": "Shed holy light. Soulless foes take a Peril against you." },
         { "name": "Shared Burden", "text": "When you heal someone, you also heal half that amount." }
       ],
-      "kit": "A mace or staff, shield, medium armor, a holy symbol, bandages (3 uses: +1d6 Grit)", "shield": true
+      "kit": "A mace or staff, shield, medium armor, a holy symbol, bandages (3 uses: +1d6 Grit)",
+      "kitItems": [
+        { "choose": "Weapon", "from": [
+          { "label": "Mace", "items": [{ "item": "weapons/versatile", "name": "Mace" }] },
+          { "label": "Staff", "items": [{ "item": "weapons/versatile", "name": "Staff" }] }
+        ] },
+        { "name": "Holy symbol" }, { "name": "Bandages (+1d6 Grit)", "count": 3 }
+      ], "shield": true
     },
     "Driftchaser": {
       "grit": { "base": 9, "perLevel": 4 }, "ember": { "base": 2, "attribute": "Wits" }, "armor": "light",
@@ -79,7 +94,11 @@
         { "name": "Current Rider", "text": "You can read and ride sky currents. Out of combat, you find a safe current route whenever one exists. In combat, your Moves in open air or at sea cover 1 extra zone." },
         { "name": "Heart-sense", "text": "Once you have touched an island's heart, you always know which way that island lies, as if you held its Tether." }
       ],
-      "kit": "Bow and 20 arrows, light weapon, light armor, a snare kit, a Wayflame lantern", "shield": false
+      "kit": "Bow and 20 arrows, light weapon, light armor, a snare kit, a Wayflame lantern",
+      "kitItems": [
+        { "item": "weapons/bow" }, { "name": "Arrows", "count": 20 }, { "item": "weapons/light" },
+        { "name": "Snare kit" }, { "name": "Wayflame lantern" }
+      ], "shield": false
     },
     "Silvertongue": {
       "grit": { "base": 8, "perLevel": 3 }, "ember": { "base": 3, "attribute": "Presence" }, "armor": "light",
@@ -94,7 +113,8 @@
         { "name": "A Friend Everywhere", "text": "In any town, you know someone useful." },
         { "name": "Vanish", "text": "Once per scene, after an attack, become hidden if any cover is nearby." }
       ],
-      "kit": "Light weapon, light armor, a disguise kit, lockpicks, 1 vial of poison (+1d6, one hit)", "shield": false
+      "kit": "Light weapon, light armor, a disguise kit, lockpicks, 1 vial of poison (+1d6, one hit)",
+      "kitItems": [{ "item": "weapons/light" }, { "name": "Disguise kit" }, { "name": "Lockpicks" }, { "name": "Vial of poison (+1d6, one hit)" }], "shield": false
     },
     "Kilnheart": {
       "grit": { "base": 9, "perLevel": 4 }, "ember": { "base": 2, "attribute": "Might" }, "armor": "light",
@@ -110,7 +130,8 @@
         { "name": "Flashpoint", "text": "End a held mineral to add +2d6 damage to a hit." },
         { "name": "Tempered Gut", "text": "Immune to poison. Plunder on Tests against disease." }
       ],
-      "kit": "Versatile weapon, light armor, a mineral pouch, a mortar and pestle", "shield": false
+      "kit": "Versatile weapon, light armor, a mineral pouch, a mortar and pestle",
+      "kitItems": [{ "item": "weapons/versatile" }, { "name": "Mineral pouch" }, { "name": "Mortar and pestle" }], "shield": false
     },
     "Riptide": {
       "grit": { "base": 11, "perLevel": 5 }, "ember": { "base": 2, "attribute": "Might" }, "armor": "light",
@@ -125,7 +146,8 @@
         { "name": "Barroom Brawler", "text": "Anything you can lift is a weapon. Improvised weapons (a chair, a barrel, an anchor) deal d10 and break on a Strong success." },
         { "name": "Wrecking Ball", "text": "When you Move into a foe's zone, knock one foe there Prone. Leaving a zone never provokes from a Prone foe." }
       ],
-      "kit": "Weighted hand wraps, light armor, a flask of grog", "shield": false
+      "kit": "Weighted hand wraps, light armor, a flask of grog",
+      "kitItems": [{ "name": "Weighted hand wraps" }, { "name": "Flask of grog" }], "shield": false
     },
     "Longshot": {
       "grit": { "base": 8, "perLevel": 3 }, "ember": { "base": 2, "attribute": "Wits" }, "armor": "light",
@@ -140,7 +162,15 @@
         { "name": "Deadeye", "cost": "Fast · 2 Ember", "text": "Your next ranged attack this turn deals +1 weapon die of damage and crits on 19–20." },
         { "name": "Vanishing Point", "text": "After you attack from Extreme range, foes must beat your Stealth with Notice to learn where the shot came from." }
       ],
-      "kit": "A longbow or crossbow and 20 arrows or bolts, or a rifle and 10 shots of powder; a light weapon, light armor, a spyglass", "shield": false
+      "kit": "A longbow or crossbow and 20 arrows or bolts, or a rifle and 10 shots of powder; a light weapon, light armor, a spyglass",
+      "kitItems": [
+        { "choose": "Ranged weapon", "from": [
+          { "label": "Longbow and 20 arrows", "items": [{ "item": "weapons/bow", "name": "Longbow" }, { "name": "Arrows", "count": 20 }] },
+          { "label": "Crossbow and 20 bolts", "items": [{ "item": "weapons/crossbow" }, { "name": "Bolts", "count": 20 }] },
+          { "label": "Rifle and 10 shots of powder", "items": [{ "item": "weapons/musket", "name": "Rifle" }, { "name": "Shots of powder", "count": 10 }] }
+        ] },
+        { "item": "weapons/light" }, { "name": "Spyglass" }
+      ], "shield": false
     }
   }
 }

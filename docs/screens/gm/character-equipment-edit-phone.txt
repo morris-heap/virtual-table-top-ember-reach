@@ -1,0 +1,545 @@
+- main:
+  - link "Emberreach home":
+    - /url: /
+    - text: Emberreach
+  - navigation "Main":
+    - link "Home":
+      - /url: /
+    - link "Characters":
+      - /url: /characters
+    - link "Adventures":
+      - /url: /adventures
+    - link "Maps":
+      - /url: /maps
+    - link "Library":
+      - /url: /library
+    - link "Friends New messages":
+      - /url: /friends
+      - text: Friends
+      - img "New messages"
+  - button "Morgan Vale"
+  - group "Sheet mode":
+    - button "View"
+    - button "Edit" [pressed]
+  - status: Saved
+  - button "Rules"
+  - button "Export JSON"
+  - button "Done"
+  - paragraph: Level 1 · Stoneborn Anchor
+  - heading "Test Carrier" [level=1]
+  - button "9 of 9 done."
+  - region "Character":
+    - text: Name
+    - 'button "Help: Name"': "?"
+    - textbox "Name": Test Carrier
+    - text: Level
+    - 'button "Help: Level"': "?"
+    - combobox "Level":
+      - option "1" [selected]
+      - option "2"
+      - option "3"
+      - option "4"
+      - option "5"
+      - option "6"
+      - option "7"
+      - option "8"
+      - option "9"
+      - option "10"
+    - text: Ancestry
+    - 'button "Help: Ancestry"': "?"
+    - combobox "Ancestry":
+      - option "Choose…"
+      - option "Human"
+      - option "Stoneborn" [selected]
+      - option "Wildkin"
+      - option "Emberkin"
+      - option "Hollowborn"
+    - text: Calling
+    - 'button "Help: Calling"': "?"
+    - combobox "Calling":
+      - option "Choose…"
+      - option "Anchor" [selected]
+      - option "Reachblade"
+      - option "Rifter"
+      - option "Flamekeeper"
+      - option "Driftchaser"
+      - option "Silvertongue"
+      - option "Kilnheart"
+      - option "Riptide"
+      - option "Longshot"
+    - text: Background
+    - 'button "Help: Background"': "?"
+    - combobox "Background": Convoy marine
+    - text: Oath
+    - 'button "Help: Oath"': "?"
+    - textbox "Oath":
+      - /placeholder: Something your character has sworn to do…
+      - text: I will stand between Brindlecross and whatever climbs out of the dark.
+    - 'heading "Attributes Help: Attributes" [level=2]':
+      - text: Attributes
+      - 'button "Help: Attributes"': "?"
+    - button "Lower Might": −
+    - text: "+4"
+    - button "Raise Might" [disabled]: +
+    - text: Might
+    - 'button "Help: Might"': "?"
+    - text: +1 Stoneborn
+    - button "Lower Grace": −
+    - text: "+1"
+    - button "Raise Grace" [disabled]: +
+    - text: Grace
+    - 'button "Help: Grace"': "?"
+    - button "Lower Wits": −
+    - text: "+1"
+    - button "Raise Wits" [disabled]: +
+    - text: Wits
+    - 'button "Help: Wits"': "?"
+    - button "Lower Lore" [disabled]: −
+    - text: −1
+    - button "Raise Lore" [disabled]: +
+    - text: Lore
+    - 'button "Help: Lore"': "?"
+    - button "Lower Spirit": −
+    - text: "+2"
+    - button "Raise Spirit" [disabled]: +
+    - text: Spirit
+    - 'button "Help: Spirit"': "?"
+    - button "Lower Presence" [disabled]: −
+    - text: "0"
+    - button "Raise Presence" [disabled]: +
+    - text: Presence
+    - 'button "Help: Presence"': "?"
+    - paragraph: "Points left: 0"
+    - heading "Vital numbers · worked out for you" [level=2]
+    - text: Max Grit
+    - 'button "Help: Max Grit"': "?"
+    - text: 21 12 + Might + 5/level Max Ember
+    - 'button "Help: Max Ember"': "?"
+    - text: 4 2 + Spirit Dodge
+    - 'button "Help: Dodge"': "?"
+    - text: +5 Grace + armor + shield Will
+    - 'button "Help: Will"': "?"
+    - text: +2 Spirit Speed
+    - 'button "Help: Speed"': "?"
+    - text: 2 zones / move Current Grit
+    - 'button "Help: Current Grit"': "?"
+    - spinbutton "Current Grit": "21"
+    - text: Current Ember
+    - 'button "Help: Current Ember"': "?"
+    - spinbutton "Current Ember": "4"
+    - text: Death roll failures
+    - 'button "Help: Death roll failures"': "?"
+    - combobox "Death roll failures":
+      - option "0" [selected]
+      - option "1"
+      - option "2"
+      - option "3"
+    - button "Fill Grit and Ember to full"
+  - region "Skills":
+    - 'heading "Skills Help: Skills" [level=2]':
+      - text: Skills
+      - 'button "Help: Skills"': "?"
+    - paragraph: "Ranks left: 0 · Max rank 3"
+    - text: Athletics+1 Anchor
+    - button "Lower Athletics": −
+    - text: "2"
+    - button "Raise Athletics" [disabled]: +
+    - text: Stealth
+    - button "Lower Stealth" [disabled]: −
+    - text: "0"
+    - button "Raise Stealth" [disabled]: +
+    - text: Sleight
+    - button "Lower Sleight" [disabled]: −
+    - text: "0"
+    - button "Raise Sleight" [disabled]: +
+    - text: Survival+1 Convoy marine
+    - button "Lower Survival" [disabled]: −
+    - text: "1"
+    - button "Raise Survival" [disabled]: +
+    - text: Notice
+    - button "Lower Notice": −
+    - text: "1"
+    - button "Raise Notice" [disabled]: +
+    - text: Arcana
+    - button "Lower Arcana" [disabled]: −
+    - text: "0"
+    - button "Raise Arcana" [disabled]: +
+    - text: History
+    - button "Lower History" [disabled]: −
+    - text: "0"
+    - button "Raise History" [disabled]: +
+    - text: Nature
+    - button "Lower Nature" [disabled]: −
+    - text: "0"
+    - button "Raise Nature" [disabled]: +
+    - text: Medicine
+    - button "Lower Medicine" [disabled]: −
+    - text: "0"
+    - button "Raise Medicine" [disabled]: +
+    - text: Craft
+    - button "Lower Craft" [disabled]: −
+    - text: "0"
+    - button "Raise Craft" [disabled]: +
+    - text: Insight
+    - button "Lower Insight" [disabled]: −
+    - text: "0"
+    - button "Raise Insight" [disabled]: +
+    - text: Persuade
+    - button "Lower Persuade" [disabled]: −
+    - text: "0"
+    - button "Raise Persuade" [disabled]: +
+    - text: Deceive
+    - button "Lower Deceive" [disabled]: −
+    - text: "0"
+    - button "Raise Deceive" [disabled]: +
+    - text: Intimidate+1 Convoy marine
+    - button "Lower Intimidate" [disabled]: −
+    - text: "1"
+    - button "Raise Intimidate" [disabled]: +
+    - text: Perform
+    - button "Lower Perform" [disabled]: −
+    - text: "0"
+    - button "Raise Perform" [disabled]: +
+    - text: Melee+2 Anchor
+    - button "Lower Melee" [disabled]: −
+    - text: "2"
+    - button "Raise Melee" [disabled]: +
+    - text: Ranged
+    - button "Lower Ranged" [disabled]: −
+    - text: "0"
+    - button "Raise Ranged" [disabled]: +
+    - text: Spellcraft
+    - button "Lower Spellcraft" [disabled]: −
+    - text: "0"
+    - button "Raise Spellcraft" [disabled]: +
+  - region "Gear":
+    - 'heading "Gear Help: Gear" [level=2]':
+      - text: Gear
+      - 'button "Help: Gear"': "?"
+    - paragraph: "Anchor kit: Versatile weapon, shield, heavy armor."
+    - button "Use the Anchor kit"
+    - text: Add equipment
+    - 'button "Help: Add equipment"': "?"
+    - combobox "Add equipment":
+      - option "Choose…" [selected]
+    - button "Add" [disabled]
+    - button "Write in an item"
+    - list "Equipment":
+      - listitem:
+        - text: Heavy (plate) Armor
+        - button "Remove Heavy (plate) Armor": Remove
+        - group "Heavy (plate) properties":
+          - button "Dodge +3"
+          - button "Peril to Stealth and Athletics (swim/climb)"
+          - button "Needs Might +1"
+      - listitem:
+        - text: Shield
+        - button "Remove Shield": Remove
+        - group "Shield properties":
+          - button "Dodge +1"
+          - button "Uses a hand"
+      - listitem:
+        - textbox "Your name for the Versatile weapon":
+          - /placeholder: Versatile weapon
+          - text: Old Faithful
+        - 'spinbutton "How many: Old Faithful"': "1"
+        - button "Remove Old Faithful": Remove
+        - text: Versatile weapon
+        - group "Old Faithful properties":
+          - button "Reach"
+          - button "d10 if two-handed"
+      - listitem:
+        - textbox "Your name for the Light weapon":
+          - /placeholder: Light weapon
+        - 'spinbutton "How many: Light weapon"': "1"
+        - button "Remove Light weapon": Remove
+        - group "Light weapon properties":
+          - button "Light"
+          - button "Reach"
+          - button "Throwable (near)"
+          - button "Concealable"
+      - listitem:
+        - textbox "Name of the item":
+          - /placeholder: What is it?
+          - text: Brass key
+        - 'spinbutton "How many: Brass key"': "2"
+        - button "Remove Brass key": Remove
+        - textbox "Properties of Brass key":
+          - /placeholder: Properties, with commas between
+          - text: Warm to the touch
+    - text: Silver
+    - 'button "Help: Silver"': "?"
+    - spinbutton "Silver": "20"
+    - text: Supply
+    - 'button "Help: Supply"': "?"
+    - combobox "Supply":
+      - option "d8" [selected]
+      - option "d6"
+      - option "d4"
+      - option "out"
+    - text: Other gear
+    - 'button "Help: Other gear"': "?"
+    - textbox "Other gear": Sword, shield, plate armor. Backpack, bedroll, rope, torches.
+  - region "Attacks":
+    - 'heading "Attacks Help: Attacks" [level=2]':
+      - text: Attacks
+      - 'button "Help: Attacks"': "?"
+    - paragraph: What you wrote by hand stays as it is. To have its numbers worked out, add the item to your equipment, then pick it under From.
+    - group "Old Faithful":
+      - text: Weapon / Spell
+      - 'button "Help: Weapon / Spell"': "?"
+      - textbox "Weapon / Spell": Old Faithful
+      - text: To hit
+      - 'button "Help: To hit"': "?"
+      - status "To hit": 1d20 + 6
+      - button "Type over To hit of Old Faithful": Type over
+      - text: Damage
+      - 'button "Help: Damage"': "?"
+      - status "Damage": 1d8 + 4
+      - button "Type over Damage of Old Faithful": Type over
+      - text: From
+      - combobox "From":
+        - option "Written by hand"
+        - option "Old Faithful" [selected]
+        - option "Old Faithful, two-handed"
+        - option "Light weapon"
+        - option "Unarmed"
+      - group "Old Faithful properties":
+        - text: Held one-handed
+        - button "Reach"
+        - button "d10 if two-handed"
+      - text: Properties
+      - 'button "Help: Properties"': "?"
+      - textbox "Properties"
+      - text: Notes
+      - 'button "Help: Notes"': "?"
+      - textbox "Notes"
+      - button "Remove attack 1"
+    - group "Old Faithful, two-handed":
+      - text: Weapon / Spell
+      - 'button "Help: Weapon / Spell"': "?"
+      - textbox "Weapon / Spell": Old Faithful, two-handed
+      - text: To hit
+      - 'button "Help: To hit"': "?"
+      - status "To hit": 1d20 + 6
+      - button "Type over To hit of Old Faithful, two-handed": Type over
+      - text: Damage
+      - 'button "Help: Damage"': "?"
+      - status "Damage": 1d10 + 4
+      - button "Type over Damage of Old Faithful, two-handed": Type over
+      - text: From
+      - combobox "From":
+        - option "Written by hand"
+        - option "Old Faithful"
+        - option "Old Faithful, two-handed" [selected]
+        - option "Light weapon"
+        - option "Unarmed"
+      - group "Old Faithful, two-handed properties":
+        - text: Held two-handed
+        - button "Reach"
+        - button "d10 if two-handed"
+      - text: Properties
+      - 'button "Help: Properties"': "?"
+      - textbox "Properties"
+      - text: Notes
+      - 'button "Help: Notes"': "?"
+      - textbox "Notes"
+      - button "Remove attack 2"
+    - group "Light weapon":
+      - text: Weapon / Spell
+      - 'button "Help: Weapon / Spell"': "?"
+      - textbox "Weapon / Spell": Light weapon
+      - text: To hit
+      - 'button "Help: To hit"': "?"
+      - textbox "To hit":
+        - /placeholder: 1d20 + 1
+        - text: 1d20 + 9
+      - button "Use the rules' number for To hit of Light weapon": Use 1d20 + 6
+      - text: Damage
+      - 'button "Help: Damage"': "?"
+      - status "Damage": 1d6 + 4
+      - button "Type over Damage of Light weapon": Type over
+      - text: From
+      - combobox "From":
+        - option "Written by hand"
+        - option "Old Faithful"
+        - option "Old Faithful, two-handed"
+        - option "Light weapon" [selected]
+        - option "Unarmed"
+      - group "Light weapon properties":
+        - button "Light"
+        - button "Reach"
+        - button "Throwable (near)"
+        - button "Concealable"
+      - status: "To hit: you typed 1d20 + 9 and the rules give 1d20 + 6. Yours is used."
+      - text: Properties
+      - 'button "Help: Properties"': "?"
+      - textbox "Properties"
+      - text: Notes
+      - 'button "Help: Notes"': "?"
+      - textbox "Notes"
+      - button "Remove attack 3"
+    - group "Unarmed":
+      - text: Weapon / Spell
+      - 'button "Help: Weapon / Spell"': "?"
+      - textbox "Weapon / Spell": Unarmed
+      - text: To hit
+      - 'button "Help: To hit"': "?"
+      - status "To hit": 1d20 + 6
+      - button "Type over To hit of Unarmed": Type over
+      - text: Damage
+      - 'button "Help: Damage"': "?"
+      - status "Damage": "5"
+      - button "Type over Damage of Unarmed": Type over
+      - text: From
+      - combobox "From":
+        - option "Written by hand"
+        - option "Old Faithful"
+        - option "Old Faithful, two-handed"
+        - option "Light weapon"
+        - option "Unarmed" [selected]
+      - group "Unarmed properties":
+        - button "Reach"
+      - text: Properties
+      - 'button "Help: Properties"': "?"
+      - textbox "Properties"
+      - text: Notes
+      - 'button "Help: Notes"': "?"
+      - textbox "Notes"
+      - button "Remove attack 4"
+    - group "By hand":
+      - text: Weapon / Spell
+      - 'button "Help: Weapon / Spell"': "?"
+      - textbox "Weapon / Spell":
+        - /placeholder: Dagger or Fireball
+        - text: By hand
+      - text: To hit
+      - 'button "Help: To hit"': "?"
+      - textbox "To hit":
+        - /placeholder: 1d20 + 1
+        - text: "+6"
+      - text: Damage
+      - 'button "Help: Damage"': "?"
+      - textbox "Damage":
+        - /placeholder: 1d6 + 1
+        - text: d8 + 4
+      - text: From
+      - combobox "From":
+        - option "Written by hand" [selected]
+        - option "Old Faithful"
+        - option "Old Faithful, two-handed"
+        - option "Light weapon"
+        - option "Unarmed"
+      - text: Properties
+      - 'button "Help: Properties"': "?"
+      - textbox "Properties":
+        - /placeholder: Throwable (near), fire, range far…
+        - text: Versatile, one-handed with your shield
+      - text: Notes
+      - 'button "Help: Notes"': "?"
+      - textbox "Notes"
+      - button "Remove attack 5"
+    - button "Write your own attack"
+  - region "Wounds":
+    - 'heading "Wounds Help: Wounds" [level=2]':
+      - text: Wounds
+      - 'button "Help: Wounds"': "?"
+    - paragraph: "4 slots. Roll a d6 for each Wound: 1 Might, 2 Grace, 3 Wits, 4 Lore, 5 Spirit, 6 Presence."
+    - text: Wound 1
+    - combobox "Wound 1":
+      - option "Empty" [selected]
+      - option "Might"
+      - option "Grace"
+      - option "Wits"
+      - option "Lore"
+      - option "Spirit"
+      - option "Presence"
+    - text: Wound 2
+    - combobox "Wound 2":
+      - option "Empty" [selected]
+      - option "Might"
+      - option "Grace"
+      - option "Wits"
+      - option "Lore"
+      - option "Spirit"
+      - option "Presence"
+    - text: Wound 3
+    - combobox "Wound 3":
+      - option "Empty" [selected]
+      - option "Might"
+      - option "Grace"
+      - option "Wits"
+      - option "Lore"
+      - option "Spirit"
+      - option "Presence"
+    - text: Wound 4
+    - combobox "Wound 4":
+      - option "Empty" [selected]
+      - option "Might"
+      - option "Grace"
+      - option "Wits"
+      - option "Lore"
+      - option "Spirit"
+      - option "Presence"
+  - region "Talents":
+    - 'heading "Signature & talents Help: Talents" [level=2]':
+      - text: Signature & talents
+      - 'button "Help: Talents"': "?"
+    - paragraph: "Signature: Bulwark · Picked 2 of 2 talents"
+    - checkbox "Taunt One foe must target you on its next turn or take a Peril on every attack. Action · 1 Ember" [checked]
+    - text: Taunt One foe must target you on its next turn or take a Peril on every attack. Action · 1 Ember
+    - checkbox "Shield Wall Allies adjacent to you get +1 Dodge." [checked]
+    - text: Shield Wall Allies adjacent to you get +1 Dodge.
+    - checkbox "Unbreakable Once per rest, when you'd take a Wound, take it as 5 Grit damage instead."
+    - text: Unbreakable Once per rest, when you'd take a Wound, take it as 5 Grit damage instead.
+    - checkbox "Shove When you hit, also push the target one zone or knock it prone."
+    - text: Shove When you hit, also push the target one zone or knock it prone.
+    - checkbox "Sentinel Foes that leave your reach provoke a free attack."
+    - text: Sentinel Foes that leave your reach provoke a free attack.
+    - checkbox "Iron Oath +2 Will, immune to fear while your Oath is active."
+    - text: Iron Oath +2 Will, immune to fear while your Oath is active.
+  - region "Spark":
+    - 'heading "Spark Help: Your Spark" [level=2]':
+      - text: Spark
+      - 'button "Help: Your Spark"': "?"
+    - text: Spark
+    - 'button "Help: Spark"': "?"
+    - combobox "Spark": Gnaw
+    - text: Stage
+    - 'button "Help: Stage"': "?"
+    - combobox "Stage":
+      - option "Kindled" [selected]
+      - option "Burning"
+      - option "Ignited"
+    - button "Roll a Spark"
+    - status
+    - paragraph: Skinfire · Spark Test d20 +5 (Might + stage)
+    - paragraph: Your teeth keep growing, and the only thing that helps is using them. Fortunately, almost everything is edible if you are determined enough.
+    - text: Tricks
+    - list:
+      - listitem: Chew.Fast Chew through wood in seconds, and eat wood to heal a little. Eating a good armful recovers 1d6 Grit; use that once a scene.
+      - listitem: Grip.Fast Bite down and hold. You can hang from a beam, a rope or a ledge by your teeth with both hands free, and you can't be disarmed of anything you're biting.
+    - text: Cost
+    - list:
+      - listitem: "Teeth keep growing. Chewing buys you a day's peace; not chewing costs you. After each Technique you take a Peril on Presence Tests until you've gnawed something substantial. After an Ignited Feat the teeth grow faster than you can wear them down: the Peril lasts until you next rest."
+    - text: Counter
+    - list:
+      - listitem: Ironwood or chew-proofed materials. Some things bite back. Ironwood, salt-cured timber, cold iron and chew-proofed hulls can't be gnawed, and in a zone built of them your Tricks and Techniques don't work.
+  - region "Spells":
+    - 'heading "Spells Help: Spells" [level=2]':
+      - text: Spells
+      - 'button "Help: Spells"': "?"
+    - paragraph: Anchors don't have a spell list.
+  - region "Contacts and notes":
+    - 'heading "Contacts & notes Help: Contacts and notes" [level=2]':
+      - text: Contacts & notes
+      - 'button "Help: Contacts and notes"': "?"
+    - text: Contacts
+    - 'button "Help: Contacts"': "?"
+    - textbox "Contacts": A Tether merchant who trusts you (from Convoy marine)
+    - text: Notes
+    - 'button "Help: Notes"': "?"
+    - textbox "Notes": Plate gives a Peril on Stealth and on Athletics to climb or swim.
+  - link "All characters":
+    - /url: /characters
+  - button "Delete character"

@@ -29,7 +29,7 @@ describe('new character', () => {
 
   it('builds a level 1 sheet with the name trimmed', () => {
     expect(newCharacterSheet(draft('  Ash  ', 'Human', 'Flamekeeper')))
-      .toEqual({ rulesVersion: core.version, name: 'Ash', level: 1, ancestry: 'Human', calling: 'Flamekeeper', skills: callings.callings.Flamekeeper.skills })
+      .toEqual({ rulesVersion: core.version, name: 'Ash', level: 1, ancestry: 'Human', calling: 'Flamekeeper', skills: callings.callings.Flamekeeper.skills, signature: callings.callings.Flamekeeper.signature })
   })
 
   it("starts with the Calling's skill ranks (§4), as a copy", () => {

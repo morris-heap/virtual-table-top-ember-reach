@@ -8,8 +8,7 @@
     "buy": "creation.json#attributePoints",
     "attributeCap": "creation.json#ancestryCapAtLevel1",
     "skillRank": "character.json#skillRank",
-    "deathRollFailures": "character.json#deathRollFailures",
-    "gunpowder": "character.json#gunpowder"
+    "deathRollFailures": "character.json#deathRollFailures"
   },
   "columns": {
     "calling": {
@@ -99,13 +98,12 @@
             {
               "type": "line",
               "items": [
-                { "label": "Armor", "text": "{armor.name}" },
-                { "label": "Shield", "text": [{ "when": "shield", "text": "Yes" }, "No"] },
                 { "label": "Silver", "text": "{silver}" },
                 { "label": "Supply", "text": "{supplyDie}" }
               ]
             },
-            { "type": "text", "fields": ["gear"], "quiet": true, "empty": "Nothing written yet." }
+            { "type": "equipment", "empty": "Nothing carried or worn yet." },
+            { "type": "text", "fields": ["gear"], "quiet": true, "empty": "" }
           ]
         }
       ],
@@ -214,17 +212,16 @@
           "label": "Gear", "id": "gear", "title": "Gear", "help": "gear",
           "blocks": [
             { "type": "hint", "text": "{calling} kit: {calling.kit}." },
+            { "type": "action", "id": "kit", "label": [{ "when": "calling.kit", "text": "Use the {calling} kit" }, "Pick a Calling to use its kit"] },
+            { "type": "equipment", "help": "equipment" },
             {
               "type": "inputs",
               "items": [
-                { "field": "armor", "help": "armor" },
-                { "field": "shield", "help": "shield" },
                 { "field": "silver", "help": "silver" },
                 { "field": "supplyDie", "help": "supplyDie" }
               ]
             },
-            { "type": "prose", "field": "gear", "label": "Gear list", "help": "gearList", "lines": 3 },
-            { "type": "action", "id": "kit", "label": [{ "when": "calling.kit", "text": "Use the {calling} kit" }, "Pick a Calling to use its kit"] }
+            { "type": "prose", "field": "gear", "label": "Other gear", "help": "gearList", "lines": 3 }
           ]
         },
         {
@@ -237,30 +234,6 @@
               "damage": { "help": "damage", "placeholder": "1d6 + 1" },
               "properties": { "help": "properties", "placeholder": "Throwable (near), fire, range far…" },
               "notes": { "help": "attackNotes" }
-            },
-            "add": {
-              "label": "Weapon table", "help": "weaponTable", "button": "Add weapon",
-              "rows": "character.json#weapons",
-              "option": [{ "when": "row.die == ''", "text": "{row.name}" }, "{row.name} ({row.examples}), {row.die}", "{row.name}, {row.die}"],
-              "numbers": {
-                "attribute": "if(row.might and row.grace, max(might, grace), if(row.might, might, grace))",
-                "hit": "attribute + lookup(self, row.skill)"
-              },
-              "set": {
-                "name": "{row.name}",
-                "toHit": [{ "when": "hit < 0", "text": "1d20 - {abs(hit)}" }, "1d20 + {hit}"],
-                "damage": [
-                  { "when": "row.die == ''", "text": "{1 + attribute}" },
-                  { "when": "attribute == 0", "text": "1{row.die}" },
-                  { "when": "attribute < 0", "text": "1{row.die} - {abs(attribute)}" },
-                  "1{row.die} + {attribute}"
-                ],
-                "properties": "{row.properties}",
-                "notes": [
-                  { "when": "row.gunpowder", "text": "Loud: {values.gunpowder.loud} Misfire: {values.gunpowder.misfire} Wet powder: {values.gunpowder.wetPowder} {values.gunpowder.shots} shots cost {values.gunpowder.silver} silver." },
-                  ""
-                ]
-              }
             }
           }]
         },
@@ -528,11 +501,15 @@
         ],
         "rule": { "label": "Core rules §7.3 Calling kits", "anchor": "gear/calling-kits" }
       },
-      "armor": {
-        "title": "Armor", "paragraphs": ["Adds to Dodge. Medium armor: Peril on Stealth. Heavy: Peril on Stealth and Athletics, and needs Might +1."],
-        "rule": { "label": "Core rules §7.2 Armor", "anchor": "gear/armor" }
+      "equipment": {
+        "title": "Equipment",
+        "paragraphs": [
+          "Pick a weapon, armor or a shield to add it, or write in anything else. Give a weapon a name of your own and it still works as its type. Tap a label to read its rule.",
+          "Armor and a shield add to your Dodge at once. You wear one of each.",
+          "Then add an attack from what you carry, under Attacks."
+        ],
+        "rule": { "label": "Core rules §7.1 Weapons", "anchor": "gear/weapons" }
       },
-      "shield": { "title": "Shield", "paragraphs": ["+{shieldDodge} Dodge. Uses a hand."], "rule": { "label": "Core rules §7.2 Armor", "anchor": "gear/armor" } },
       "silver": { "title": "Silver", "paragraphs": ["Your money."], "rule": { "label": "Core rules §7.3 Calling kits", "anchor": "gear/calling-kits" } },
       "supplyDie": {
         "title": "Supply", "paragraphs": ["Your party's rations and torches. The die shrinks as you use them, from d8 to d4 to out."],
@@ -585,20 +562,10 @@
         "paragraphs": [
           "To hit is what you roll to hit, like 1d20 + 1. If the total meets the foe's Defense, the attack hits.",
           "It is the Attribute you attack with plus your Melee, Ranged or Spellcraft rank. Might for heavy weapons, Grace for finesse and ranged ones.",
-          "Properties are what the attack does besides damage: range, fire, throwable. Use Notes for anything else."
+          "Add one from what you carry, and its numbers are worked out from your Attributes and ranks, and keep up with them. Unarmed is always there, and so are the attack spells you know.",
+          "If you type over a number, yours is used, with a warning when the rules give another. You can also write an attack yourself."
         ],
         "rule": { "label": "Core rules §6.4 Attacking", "anchor": "combat/attacking" }
-      },
-      "weaponTable": {
-        "title": "Weapon table",
-        "paragraphs": [
-          "Pick a weapon to add it as an attack. To hit and damage are filled in from your Attributes and Melee or Ranged rank now, so change them when those go up. You can edit everything, or use Add attack to write your own.",
-          "Gunpowder weapons are loud: {values.gunpowder.loud}",
-          "Misfire: {values.gunpowder.misfire}",
-          "Wet powder: {values.gunpowder.wetPowder}",
-          "Reloading a pistol, musket, rifle or blunderbuss takes your Action. Powder and shot cost {values.gunpowder.silver} silver per {values.gunpowder.shots} shots."
-        ],
-        "rule": { "label": "Core rules §7.1 Weapons", "anchor": "gear/weapons" }
       },
       "attackName": {
         "title": "Weapon / Spell", "paragraphs": ["What you attack with, like Dagger or Fireball. Attack spells you know can be listed here too."],
@@ -610,7 +577,7 @@
         "rule": { "label": "Core rules §6.4 Attacking", "anchor": "combat/attacking" }
       },
       "damage": {
-        "title": "Damage", "paragraphs": ["What you roll on a hit, like 1d6 + 1. Weapon dice are in the gear tables: d6 light, d8 versatile, d12 heavy."],
+        "title": "Damage", "paragraphs": ["What you roll on a hit, like 1d6 + 1. Weapon dice are in the gear tables: d6 light, d8 versatile (d10 in two hands), d12 heavy."],
         "rule": { "label": "Core rules §7.1 Weapons", "anchor": "gear/weapons" }
       },
       "properties": {
@@ -622,7 +589,7 @@
         "rule": { "label": "Core rules §6.4 Attacking", "anchor": "combat/attacking" }
       },
       "gearList": {
-        "title": "Gear list", "for": true, "paragraphs": [["Your {calling} kit: {calling.kit}.", "Everything your character carries."]],
+        "title": "Other gear", "paragraphs": ["Anything your character carries that isn't in the equipment list. Write it however you like."],
         "rule": { "label": "Core rules §7.3 Calling kits", "anchor": "gear/calling-kits" }
       },
       "notes": {

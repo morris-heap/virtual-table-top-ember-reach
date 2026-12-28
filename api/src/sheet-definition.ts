@@ -6,8 +6,8 @@ import { DEFAULT_GAMESET } from './live-props.ts'
 import { checkFormula, evaluate, type SheetValue } from './sheet-formula.ts'
 
 /** The field types shared code understands. A GameSet picks from these; a new type is a code change, never a GameSet's. */
-export type FieldType = 'text' | 'int' | 'choice' | 'flag' | 'numbers' | 'ranks' | 'list' | 'rows'
-const FIELD_TYPES: readonly string[] = ['text', 'int', 'choice', 'flag', 'numbers', 'ranks', 'list', 'rows']
+export type FieldType = 'text' | 'int' | 'choice' | 'flag' | 'numbers' | 'ranks' | 'list' | 'rows' | 'items'
+const FIELD_TYPES: readonly string[] = ['text', 'int', 'choice', 'flag', 'numbers', 'ranks', 'list', 'rows', 'items']
 
 export interface Column {
   id: string
@@ -70,7 +70,47 @@ export interface SheetDefinition {
   /** The fields a one-line summary shows. Everyone at a Game's table sees them. */
   summary: string[]
   create: { field: string; missing: string; gives: Give[] }[]
+  equipment?: EquipmentDefinition
 }
+
+/** A row of a table a character can carry something from (VTTER-357). Its other columns are the GameSet's. */
+export interface EquipmentRow { id: string; name: string; properties?: { id: string; value?: unknown; column?: string }[]; [column: string]: unknown }
+export interface EquipmentTable {
+  id: string
+  label: string
+  rows: EquipmentRow[]
+  /** The choice or flag field that says which is worn. Picking from this table fills it in, in place of adding an item. */
+  to?: string
+  /** The choice that means nothing is worn. */
+  none?: string
+}
+/** A way to hold a row, and the column of its die. */
+export interface Grip { id: string; label: string; column: string }
+/** What a character can carry, and which of it attacks. */
+export interface EquipmentDefinition {
+  /** The items field. */
+  field: string
+  properties: { id: string; label: string; rule: string }[]
+  tables: EquipmentTable[]
+  attacks?: {
+    /** The rows field the attacks are kept in. */
+    field: string
+    /** The table whose rows attack. */
+    table: string
+    grips: Grip[]
+    /** Rows of the table nobody has to carry. */
+    always: string[]
+    /** What another rows field lists by name attacks too, such as a spell. */
+    entries?: { field: string; rows: Record<string, Record<string, unknown>> }
+  }
+}
+
+/** One thing carried, as it is stored. One the player wrote in has no table or row, and properties in their own words. */
+export interface CarriedItem { id: string; table: string; row: string; name: string; count: number; properties: string[] }
+/** What an attack was made from: a carried item (`source` is the items field), an entry of another field by its name, or a row nobody has to carry. */
+export interface AttackFrom { source: string; id: string; grip?: string }
+/** The `source` of an attack nobody has to carry anything for. */
+export const ALWAYS = 'always'
 
 /** What every sheet and character record has, whatever the GameSet, so no field may take these names. */
 export const HEADER = [
@@ -149,6 +189,86 @@ function readField(raw: Record<string, unknown>, where: string): SheetField {
   return field
 }
 
+type FindField = (id: string, what: string, types: FieldType[]) => SheetField
+
+/** What a character can carry. Every property a row has, and every row and field named, must be there. */
+function readEquipment(raw: unknown, where: string, fields: SheetField[], field: FindField): EquipmentDefinition | undefined {
+  const items = fields.filter(f => f.type === 'items')
+  const bad = (message: string): never => { throw new Error(`${where} equipment: ${message}`) }
+  if (raw === undefined) return items.length ? bad(`${items[0].id} needs an equipment list`) : undefined
+  if (!isObject(raw)) return bad('not an object')
+  const e = raw as Record<string, any>
+  if (field(e.field, 'equipment', ['items']) !== items[0] || items.length > 1) bad('a sheet has one items field')
+  const words = (v: unknown, what: string): string => (typeof v === 'string' && v ? v : bad(`${what} must be text`))
+  const list = (v: unknown, what: string): Record<string, any>[] => (Array.isArray(v) && v.every(isObject) ? v as Record<string, any>[] : bad(`${what} must be a list`))
+  const once = (rows: { id: string }[], what: string) => {
+    const ids = rows.map(r => words(r.id, `an id in ${what}`))
+    const twice = ids.find((id, i) => ids.indexOf(id) !== i)
+    if (twice) bad(`${what} lists ${twice} twice`)
+  }
+
+  const properties = list(e.properties ?? [], 'properties').map(p => ({ id: words(p.id, 'a property'), label: words(p.label, `property ${p.id}`), rule: words(p.rule, `property ${p.id}`) }))
+  once(properties, 'properties')
+  const checkProperties = (row: Record<string, any>, at: string) => {
+    for (const p of list(row.properties ?? [], `${at} properties`)) {
+      const known = properties.find(x => x.id === p.id) ?? bad(`${at} has a property ${String(p.id)}, which isn't listed`)
+      const value = p.column === undefined ? p.value : row[p.column]
+      const said = Array.isArray(value) ? value.length > 0 && value.every(v => typeof v === 'string') : typeof value === 'number' || (typeof value === 'string' && value !== '')
+      if (`${known.label}${known.rule}`.includes('{value}') && !said) bad(`${at}'s property ${known.id} needs a value`)
+    }
+  }
+  const tables = list(e.tables, 'tables').map((t): EquipmentTable => {
+    const what = `table ${words(t.id, 'a table')}`
+    const rows = list(t.rows, what) as EquipmentRow[]
+    if (!rows.length) bad(`${what} has no rows`)
+    once(rows, what)
+    for (const row of rows) { words(row.name, `${what} row ${row.id}`); checkProperties(row, `${what} row ${row.id}`) }
+    if (t.to !== undefined) {
+      const to = field(t.to, `equipment ${what}`, ['choice', 'flag'])
+      const fits = to.type === 'flag' ? rows.length === 1 : rows.every(r => to.options.includes(r.id)) && to.options.every(o => o === t.none || rows.some(r => r.id === o))
+      if (to.type === 'choice' && !(to.blank || rows.some(r => r.id === t.none))) bad(`${what} needs a "none", the choice that means nothing is worn`)
+      if (!fits) bad(`${what} doesn't match the options of ${to.id}`)
+    }
+    return { id: t.id, label: words(t.label, what), rows, ...(t.to !== undefined && { to: t.to }), ...(t.none !== undefined && { none: words(t.none, what) }) }
+  })
+  if (!tables.length) bad('needs tables')
+  once(tables, 'tables')
+  if (e.attacks === undefined) return { field: e.field, properties, tables }
+
+  const a: Record<string, any> = isObject(e.attacks) ? e.attacks : bad('attacks must be an object')
+  const table = tables.find(t => t.id === a.table && !t.to) ?? bad(`attacks are from ${String(a.table)}, which isn't a table of things to carry`)
+  field(a.field, 'equipment attacks', ['rows'])
+  const grips = list(a.grips, 'grips').map((g): Grip => ({ id: words(g.id, 'a grip'), label: words(g.label, 'a grip'), column: words(g.column, 'a grip') }))
+  if (!grips.length) bad('attacks need a grip')
+  once(grips, 'grips')
+  const always: string[] = a.always ?? []
+  for (const id of always) if (!table.rows.some(r => r.id === id)) bad(`attacks always have ${String(id)}, which isn't a row of ${table.id}`)
+  let entries: NonNullable<EquipmentDefinition['attacks']>['entries']
+  if (a.entries !== undefined) {
+    const { field: from, rows } = isObject(a.entries) ? a.entries as Record<string, any> : bad('entries must be an object')
+    if (!field(from, 'equipment entries', ['rows']).columns.some(c => c.id === 'name')) bad(`${from} needs a name column`)
+    if (from === a.field) bad('an attack can\'t be made from another')
+    if (!isObject(rows) || !Object.values(rows).every(isObject)) return bad('entries need rows by name')
+    for (const [name, row] of Object.entries(rows)) checkProperties(row as Record<string, any>, `entry ${name}`)
+    entries = { field: from, rows: rows as Record<string, Record<string, unknown>> }
+  }
+  if (e.field === ALWAYS || entries?.field === ALWAYS) bad(`a field attacks come from can't be called ${ALWAYS}`)
+  return { field: e.field, properties, tables, attacks: { field: a.field, table: table.id, grips, always, ...(entries && { entries }) } }
+}
+
+/** The tables whose rows are carried as items. The others are worn, in a field of their own. */
+export const carriable = (def: SheetDefinition): EquipmentTable[] => def.equipment?.tables.filter(t => !t.to) ?? []
+
+/** The ways to hold a row, when there is more than one to choose from. */
+export const gripsOf = (grips: Grip[], row: Record<string, unknown>): Grip[] => {
+  const held = grips.filter(g => row[g.column] !== undefined && row[g.column] !== '')
+  return held.length > 1 ? held : []
+}
+
+/** The table row a carried item is of. Undefined for one the player wrote in. */
+export const carriedRow = (def: SheetDefinition, item: { table: string; row: string }): EquipmentRow | undefined =>
+  def.equipment?.tables.find(t => t.id === item.table)?.rows.find(r => r.id === item.row)
+
 /** Reads a GameSet's sheet file. Throws on anything shared code couldn't handle, so a bad file fails its tests. */
 export function readSheetDefinition(gameSet: string, file: unknown): SheetDefinition {
   if (!isObject(file)) throw new Error(`${gameSet} sheet: not an object`)
@@ -180,6 +300,8 @@ export function readSheetDefinition(gameSet: string, file: unknown): SheetDefini
     summary: raw.summary ?? [],
     create: ((raw.create ?? []) as SheetDefinition['create']).map(c => ({ field: c.field, missing: c.missing, gives: c.gives ?? [] })),
   }
+  const equipment = readEquipment(raw.equipment, where, fields, field)
+  if (equipment) def.equipment = equipment
 
   // One name, one meaning: a formula reads all of these the same way.
   const numberNames = fields.filter(f => f.type === 'numbers').flatMap(f => f.names.map(n => n.toLowerCase()))

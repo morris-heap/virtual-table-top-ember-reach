@@ -89,6 +89,8 @@ export interface AttacksRule {
   /** The action that picks another, offered for each of `lines`. */
   action: string
   match: { id: string; examples?: string }[]
+  /** How an attack made from something carried finds its row: the sheet's items field, the table there, and each grip's dice column. */
+  linked?: { items: string; table: string; grips: { id: string; column: string }[] }
   skip?: string
   default: string
   /** What an attack that names no known row has in place of the default row's columns, such as a reach nobody can tell. */
@@ -295,7 +297,7 @@ export function checkCombat(file: unknown, context: CombatContext, say: Say): vo
   }
   if (characters.attacks !== undefined) {
     const at = 'characters.attacks'
-    const a = object(characters.attacks, at, ['sheet', 'name', 'lines', 'held', 'action', 'match', 'skip', 'default', 'unmatched', 'swap', 'hit', 'deals'])
+    const a = object(characters.attacks, at, ['sheet', 'name', 'lines', 'held', 'action', 'match', 'linked', 'skip', 'default', 'unmatched', 'swap', 'hit', 'deals'])
     for (const k of ['sheet', 'name']) text(a[k], `${at}.${k}`)
     prop(characterTable, a.lines, `${at}.lines`)
     prop(characterTable, a.held, `${at}.held`)
@@ -328,6 +330,15 @@ export function checkCombat(file: unknown, context: CombatContext, say: Say): vo
     const dice = list(deals.dice, `${at}.deals.dice`)
     if (!dice.length) say(`${at}.deals.dice`, 'names at least one column')
     for (const column of dice) prop(String(weapons), column, `${at}.deals.dice`)
+    if (a.linked !== undefined) {
+      const l = object(a.linked, `${at}.linked`, ['items', 'table', 'grips'])
+      for (const k of ['items', 'table']) text(l[k], `${at}.linked.${k}`)
+      list(l.grips, `${at}.linked.grips`).forEach((raw, n) => {
+        const g = object(raw, `${at}.linked.grips.${n}`, ['id', 'label', 'column'])
+        text(g.id, `${at}.linked.grips.${n}.id`)
+        if (!dice.includes(g.column)) say(`${at}.linked.grips.${n}.column`, `"${String(g.column)}" isn't one of the dice columns`)
+      })
+    }
     if (deals.extra !== undefined) prop(characterTable, deals.extra, `${at}.deals.extra`)
   }
 

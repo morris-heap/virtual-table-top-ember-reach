@@ -87,6 +87,7 @@ Emberreach rules above apply to Emberreach only.
 
 | Date | Decision (ticket), linked to its entry | Locked rule in one line |
 |---|---|---|
+| 12-28 | [Equipment, and attacks worked out from it (VTTER-357)](decisions/2026-12-28-equipment-and-attacks.md) | An attack remembers the item and grip it came from, and its numbers are worked out, never stored. A typed number wins, with a warning. Old attacks change only when asked. |
 | 12-27 | [Adding to a fight under way (VTTER-353)](decisions/2026-12-27-add-to-a-fight.md) | The GM adds anyone from the turn bar, shown as they join. When they first act is the GameSet's; the turn being taken never changes. Players learn only that someone joined. |
 | 12-27 | [Everything an Action can do, and a foe's Fast action (VTTER-354)](decisions/2026-12-27-what-an-action-can-do.md) | Tapping what is left lists all it can go on, and what can't be done with a reason in the GameSet's words. A foe has a Fast action, never an attack. Its Move reminds, never limits. |
 | 12-27 | [A People tab, and NPCs who stay met (VTTER-350)](decisions/2026-12-27-people-tab.md) | Foes, characters and NPCs you may see, each opening large. A shown NPC stays met until hidden or the adventure ends; never say they are in a new scene before the GM does. |
@@ -147,7 +148,7 @@ Emberreach rules above apply to Emberreach only.
 | 12-19 | [Tokens on the stage map (VTTER-112)](decisions/2026-12-19-tokens-on-the-map.md) | Characters and Entities are tokens at live positions. Foes and NPCs stay hidden from players until the GM shows them. A player moves only their own. |
 | 12-19 | [Chips in the app (VTTER-217)](decisions/2026-12-19-chips-in-the-app.md) | Chips carry over in the record's `carried`, set only by the write-back. Bets and gambles are marked by hand until the app rolls in a Game. |
 | 12-19 | [A slow foe's cards are played last (VTTER-184)](decisions/2026-12-19-slow-foes-play-last.md) | The Barnacle Hulk's cards are always played after every other card, so it never interrupts. |
-| 12-19 | [A longbow is a bow; the weapon table in `/data` (VTTER-178)](decisions/2026-12-19-longbow-and-weapon-table.md) | A longbow or shortbow uses the Bow row (d8, Grace, far). §7.1 is in `data/character.json`; a sheet attack filled in from it is then plain text. |
+| 12-19 | [A longbow is a bow; the weapon table in `/data` (VTTER-178)](decisions/2026-12-19-longbow-and-weapon-table.md) | A longbow or shortbow uses the Bow row (d8, Grace, far). *Amended 12-28 (VTTER-357):* §7.1 is in Emberreach's `equipment.json`. |
 | 12-19 | [Characters, not heroes, in code, the API and the app (VTTER-253)](decisions/2026-12-19-characters-not-heroes.md) | A character is a sheet; a player is a person in a Game who isn't the GM. Only stored names keep `hero`, with no migration. |
 | 12-19 | [Each GameSet has its own map types; Fissionbreak's first ones (VTTER-141)](decisions/2026-12-19-gameset-map-vocabulary.md) | Map types live in `data/gamesets/<id>/map.json`. A type is retired, never removed. An unknown type never reaches a player. A map plays only in its own GameSet. |
 | 12-18 | [GameSets, not code (VTTER-249)](decisions/2026-12-18-gamesets-not-code.md) | **Locked.** No game's rules, stats, names or numbers in code; another GameSet must run with no code change. The guard's allow-list only shrinks. |

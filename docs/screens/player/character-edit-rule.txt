@@ -244,18 +244,27 @@
       - text: Gear
       - 'button "Help: Gear"': "?"
     - paragraph: "Anchor kit: Versatile weapon, shield, heavy armor."
-    - text: Armor
-    - 'button "Help: Armor"': "?"
-    - combobox "Armor":
-      - option "None"
-      - option "Light (leather)"
-      - option "Medium (chain, scale)"
-      - option "Heavy (plate)" [selected]
-    - text: Shield
-    - 'button "Help: Shield"': "?"
-    - combobox "Shield":
-      - option "No"
-      - option "Yes" [selected]
+    - button "Use the Anchor kit"
+    - text: Add equipment
+    - 'button "Help: Add equipment"': "?"
+    - combobox "Add equipment":
+      - option "Choose…" [selected]
+    - button "Add" [disabled]
+    - button "Write in an item"
+    - list "Equipment":
+      - listitem:
+        - text: Heavy (plate) Armor
+        - button "Remove Heavy (plate) Armor": Remove
+        - group "Heavy (plate) properties":
+          - button "Dodge +3"
+          - button "Peril to Stealth and Athletics (swim/climb)"
+          - button "Needs Might +1"
+      - listitem:
+        - text: Shield
+        - button "Remove Shield": Remove
+        - group "Shield properties":
+          - button "Dodge +1"
+          - button "Uses a hand"
     - text: Silver
     - 'button "Help: Silver"': "?"
     - spinbutton "Silver": "20"
@@ -266,54 +275,46 @@
       - option "d6"
       - option "d4"
       - option "out"
-    - text: Gear list
-    - 'button "Help: Gear list"': "?"
-    - textbox "Gear list": Sword, shield, plate armor. Backpack, bedroll, rope, torches.
-    - button "Use the Anchor kit"
+    - text: Other gear
+    - 'button "Help: Other gear"': "?"
+    - textbox "Other gear": Sword, shield, plate armor. Backpack, bedroll, rope, torches.
   - region "Attacks":
     - 'heading "Attacks Help: Attacks" [level=2]':
       - text: Attacks
       - 'button "Help: Attacks"': "?"
-    - text: Weapon / Spell
-    - 'button "Help: Weapon / Spell"': "?"
-    - textbox "Weapon / Spell":
-      - /placeholder: Dagger or Fireball
-      - text: Sword
-    - text: To hit
-    - 'button "Help: To hit"': "?"
-    - textbox "To hit":
-      - /placeholder: 1d20 + 1
-      - text: "+6"
-    - text: Damage
-    - 'button "Help: Damage"': "?"
-    - textbox "Damage":
-      - /placeholder: 1d6 + 1
-      - text: d8 + 4
-    - text: Properties
-    - 'button "Help: Properties"': "?"
-    - textbox "Properties":
-      - /placeholder: Throwable (near), fire, range far…
-      - text: Versatile, one-handed with your shield
-    - text: Notes
-    - 'button "Help: Notes"': "?"
-    - textbox "Notes"
-    - button "Remove attack 1"
-    - button "Add attack"
-    - text: Weapon table
-    - 'button "Help: Weapon table"': "?"
-    - combobox "Weapon table":
-      - option "Choose…" [selected]
-      - option "Light weapon (dagger, short sword), d6"
-      - option "Versatile weapon (sword, axe, spear), d8"
-      - option "Heavy weapon (greatsword, maul), d12"
-      - option "Bow (shortbow, longbow), d8"
-      - option "Sling, d6"
-      - option "Crossbow, d10"
-      - option "Pistol, d8"
-      - option "Musket / rifle, d12"
-      - option "Blunderbuss, d10"
-      - option "Unarmed"
-    - button "Add weapon" [disabled]
+    - paragraph: What you wrote by hand stays as it is. To have its numbers worked out, add the item to your equipment, then pick it under From.
+    - group "Sword":
+      - text: Weapon / Spell
+      - 'button "Help: Weapon / Spell"': "?"
+      - textbox "Weapon / Spell":
+        - /placeholder: Dagger or Fireball
+        - text: Sword
+      - text: To hit
+      - 'button "Help: To hit"': "?"
+      - textbox "To hit":
+        - /placeholder: 1d20 + 1
+        - text: "+6"
+      - text: Damage
+      - 'button "Help: Damage"': "?"
+      - textbox "Damage":
+        - /placeholder: 1d6 + 1
+        - text: d8 + 4
+      - text: From
+      - combobox "From":
+        - option "Written by hand" [selected]
+        - option "Unarmed"
+      - text: Properties
+      - 'button "Help: Properties"': "?"
+      - textbox "Properties":
+        - /placeholder: Throwable (near), fire, range far…
+        - text: Versatile, one-handed with your shield
+      - text: Notes
+      - 'button "Help: Notes"': "?"
+      - textbox "Notes"
+      - button "Remove attack 1"
+    - group "Add from what you have":
+      - button "Add Unarmed"
+    - button "Write your own attack"
   - region "Wounds":
     - 'heading "Wounds Help: Wounds" [level=2]':
       - text: Wounds

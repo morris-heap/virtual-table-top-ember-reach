@@ -1,0 +1,130 @@
+{
+  "$comment": "Emberreach's equipment (VTTER-357; rules/core-rules.md §7.1 and §7.2): what a character can carry, wear and attack with, each written once. sheet.json (`equipment`) and combat.json point at it. A row's `id` is stored on saved characters and is its row in the version's `weapons` table, so never rename or remove one. Each of a row's `properties` names a row of `properties` below, with a `value`, or the `column` of the row that holds it.",
+  "$propertiesComment": "What a piece of equipment can be or do, once each. `label` is the short label on the sheet and `rule` what tapping it shows. `{value}` is the value the piece gives it, a list joined with \"and\".",
+  "properties": [
+    {"id": "light", "label": "Light", "rule": "A light weapon rolls d6 for damage, and attacks with Might or Grace."},
+    {"id": "reach", "label": "Reach", "rule": "It hits a foe within Reach."},
+    {"id": "throwable", "label": "Throwable ({value})", "rule": "You can throw it at a foe up to {value} range away."},
+    {"id": "concealable", "label": "Concealable", "rule": "You can hide it on you."},
+    {"id": "two-handed", "label": "Two-handed", "rule": "It takes both hands."},
+    {"id": "second-die", "label": "{value} if two-handed", "rule": "It deals {value} if wielded two-handed."},
+    {"id": "range", "label": "Range {value}", "rule": "It hits a foe up to {value} range away."},
+    {"id": "reloading", "label": "Reload: {value}", "rule": "Reloading takes your {value}."},
+    {
+      "id": "gunpowder",
+      "label": "Gunpowder",
+      "rule": "Loud: Firing ends Hidden, and everything nearby knows where you are. Misfire: On a Natural 1 it jams. Clearing it takes your Action. Wet powder: In rain, spray or after a soaking, attacks take a Peril until you reload with dry powder. Powder and shot cost 1 silver per 5 shots."
+    },
+    {"id": "whole-zone", "label": "Hits a whole zone", "rule": "Hits every foe in one {value} zone with one roll."},
+    {"id": "each-in-zone", "label": "Hits a whole zone", "rule": "It hits every foe in one zone. Roll separately against each of them."},
+    {"id": "line", "label": "Line", "rule": "It hits along a line. Roll separately against each foe in it."},
+    {"id": "resolve", "label": "Against Resolve", "rule": "Roll against the foe's Resolve, or its Defense if it has none listed."},
+    {"id": "dodge", "label": "Dodge +{value}", "rule": "It adds {value} to your Dodge while you wear or carry it."},
+    {"id": "peril", "label": "Peril to {value}", "rule": "You take a Peril on {value} Tests while you use it."},
+    {"id": "requires", "label": "Needs {value}", "rule": "It requires {value}."},
+    {"id": "uses-hand", "label": "Uses a hand", "rule": "It takes one of your hands."}
+  ],
+  "$weaponsComment": "§7.1. `might` and `grace` are the Attributes a weapon may use and `skill` its weapon skill. `twoHandedDie` is its die held in both hands, only where that differs. `range` is the furthest band it reaches (map.json `pieces.ranges`), thrown if it can be. Unarmed has no die: it deals 1 + Might.",
+  "weapons": [
+    {
+      "id": "light",
+      "name": "Light weapon",
+      "examples": "dagger, short sword",
+      "die": "d6",
+      "might": true,
+      "grace": true,
+      "skill": "Melee",
+      "range": "near",
+      "properties": [{"id": "light"}, {"id": "reach"}, {"id": "throwable", "column": "range"}, {"id": "concealable"}]
+    },
+    {
+      "id": "versatile",
+      "name": "Versatile weapon",
+      "examples": "sword, axe, spear",
+      "die": "d8",
+      "twoHandedDie": "d10",
+      "might": true,
+      "grace": true,
+      "skill": "Melee",
+      "range": "reach",
+      "properties": [{"id": "reach"}, {"id": "second-die", "column": "twoHandedDie"}]
+    },
+    {
+      "id": "heavy",
+      "name": "Heavy weapon",
+      "examples": "greatsword, maul",
+      "die": "d12",
+      "might": true,
+      "grace": false,
+      "skill": "Melee",
+      "range": "reach",
+      "properties": [{"id": "reach"}, {"id": "two-handed"}, {"id": "peril", "value": ["Stealth"]}]
+    },
+    {"id": "bow", "name": "Bow", "examples": "shortbow, longbow", "die": "d8", "might": false, "grace": true, "skill": "Ranged", "range": "far", "properties": [{"id": "range", "column": "range"}]},
+    {"id": "sling", "name": "Sling", "die": "d6", "might": false, "grace": true, "skill": "Ranged", "range": "far", "properties": [{"id": "range", "column": "range"}]},
+    {
+      "id": "crossbow",
+      "name": "Crossbow",
+      "die": "d10",
+      "might": false,
+      "grace": true,
+      "skill": "Ranged",
+      "range": "far",
+      "properties": [{"id": "range", "column": "range"}, {"id": "reloading", "value": "Move"}]
+    },
+    {
+      "id": "pistol",
+      "name": "Pistol",
+      "die": "d8",
+      "might": false,
+      "grace": true,
+      "skill": "Ranged",
+      "range": "near",
+      "properties": [{"id": "range", "column": "range"}, {"id": "gunpowder"}, {"id": "reloading", "value": "Action"}, {"id": "concealable"}]
+    },
+    {
+      "id": "musket",
+      "name": "Musket / rifle",
+      "die": "d12",
+      "might": false,
+      "grace": true,
+      "skill": "Ranged",
+      "range": "far",
+      "properties": [{"id": "range", "column": "range"}, {"id": "gunpowder"}, {"id": "two-handed"}, {"id": "reloading", "value": "Action"}]
+    },
+    {
+      "id": "blunderbuss",
+      "name": "Blunderbuss",
+      "die": "d10",
+      "might": false,
+      "grace": true,
+      "skill": "Ranged",
+      "range": "near",
+      "properties": [{"id": "whole-zone", "column": "range"}, {"id": "gunpowder"}, {"id": "two-handed"}, {"id": "reloading", "value": "Action"}]
+    },
+    {"id": "unarmed", "name": "Unarmed", "die": "", "might": true, "grace": false, "skill": "Melee", "range": "reach", "properties": [{"id": "reach"}]}
+  ],
+  "armor": [
+    {"id": "none", "name": "None", "dodge": 0, "properties": []},
+    {"id": "light", "name": "Light (leather)", "dodge": 1, "properties": [{"id": "dodge", "column": "dodge"}]},
+    {"id": "medium", "name": "Medium (chain, scale)", "dodge": 2, "properties": [{"id": "dodge", "column": "dodge"}, {"id": "peril", "value": ["Stealth"]}]},
+    {
+      "id": "heavy",
+      "name": "Heavy (plate)",
+      "dodge": 3,
+      "properties": [{"id": "dodge", "column": "dodge"}, {"id": "peril", "value": ["Stealth", "Athletics (swim/climb)"]}, {"id": "requires", "value": "Might +1"}]
+    }
+  ],
+  "shields": [
+    {"id": "shield", "name": "Shield", "dodge": "character.json#shieldDodge", "properties": [{"id": "dodge", "column": "dodge"}, {"id": "uses-hand"}]}
+  ],
+  "$spellsComment": "The spells that attack and deal damage (§5.3), for an attack worked out from a spell the character knows. What a spell costs and does is in its spell list (creation.json); a test holds these dice to it.",
+  "spells": {
+    "Ember Bolt": {"damage": "1d10", "type": "fire", "properties": [{"id": "range", "value": "far"}]},
+    "Shatter": {"damage": "2d6", "type": "thunder", "properties": [{"id": "each-in-zone"}]},
+    "Reach Lance": {"damage": "3d8", "type": "fire", "properties": [{"id": "line"}]},
+    "Mindspike": {"damage": "2d6", "type": "psychic", "properties": [{"id": "resolve"}]},
+    "Radiant Lash": {"damage": "1d8", "type": "radiant", "properties": []},
+    "Smite the Dark": {"damage": "3d6", "type": "radiant", "properties": [{"id": "resolve"}]}
+  }
+}

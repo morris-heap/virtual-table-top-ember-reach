@@ -99,10 +99,11 @@ describe('a play layout', () => {
   })
 
   it('rolls a row unless its text says to skip it', () => {
+    const rules = read(PLAY)
     const table = { type: 'table', field: 'cargo', centre: [], empty: '', rolls: { skip: 'Inert' } } as const
-    expect(rowRolls({ ...table, centre: [] }, { name: 'Harpoon' })).toBe(true)
-    expect(rowRolls({ ...table, centre: [] }, { name: 'Crate', note: 'inert' })).toBe(false)
-    expect(rowRolls({ ...table, centre: [], rolls: undefined }, { name: 'Harpoon' })).toBe(false)
+    expect(rowRolls({ ...table, centre: [] }, { name: 'Harpoon' }, rules)).toBe(true)
+    expect(rowRolls({ ...table, centre: [] }, { name: 'Crate', note: 'inert' }, rules)).toBe(false)
+    expect(rowRolls({ ...table, centre: [], rolls: undefined }, { name: 'Harpoon' }, rules)).toBe(false)
   })
 })
 

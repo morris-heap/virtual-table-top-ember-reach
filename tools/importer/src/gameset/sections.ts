@@ -99,7 +99,7 @@ const CHARACTER = shape({
 })
 const SHEET = shape({
   rulesVersion: text, levels, fields: list(any, 1), 'picks?': list(any), 'constants?': byName(any), 'maxima?': byName(text), 'derived?': byName(text),
-  'summary?': list(text), 'create?': list(any), 'guide?': byName(any), 'actions?': byName(any),
+  'summary?': list(text), 'create?': list(any), 'guide?': byName(any), 'actions?': byName(any), 'equipment?': byName(any),
 })
 const SCREEN = shape({
   view: shape({ identity: any, columns: any }), edit: shape({ identity: any, columns: any }), help: shape({ 'for?': any, topics: byName(any) }),

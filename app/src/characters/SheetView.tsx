@@ -2,11 +2,13 @@
 // data/gamesets/<id>/screen.json, VTTER-255); this draws each kind of block and names no game's fields.
 import { Fragment, useState, type ReactNode } from 'react'
 import { evaluate } from '../../../api/src/sheet-formula.ts'
+import { workedAttack, type Attack } from '../engine/equipment.ts'
 import { rowRolls } from '../engine/playSheet.ts'
-import { itemNamed, marksOf, scopeOf, signed, topRank, type CharacterSheet } from '../engine/sheet.ts'
+import { itemNamed, marksOf, scopeOf, signed, topRank, type CharacterSheet, type Row } from '../engine/sheet.ts'
 import { fieldOf, sheetRules, type Block, type SheetRules } from '../engine/sheetScreen.ts'
 import { holds, say, sayRow, type Scope } from '../engine/sheetText.ts'
-import { Entries, Line } from './SheetParts.tsx'
+import { Entries, Equipment, Line } from './SheetParts.tsx'
+import TagList from './TagList.tsx'
 
 /** Keeps a roll like "1d20 + 1" on one line inside a narrow table cell. */
 const nb = (text: string) => text.replace(/ /g, '\u00a0')
@@ -55,10 +57,11 @@ const numberOf = (formula: string, scope: Scope) => {
 function Table({ block: b, sheet, rules, practice }: { block: Extract<Block, { type: 'table' }> } & Drawn) {
   const [trying, setTrying] = useState<number | null>(null)
   const { columns } = fieldOf(rules, b.field)
-  const rows = sheet[b.field] as Record<string, string | number>[]
+  const attacks = rules.def.equipment?.attacks?.field === b.field
+  const rows = sheet[b.field] as Attack[]
   const centred = (id: string) => (b.centre.includes(id) ? 'c' : undefined)
   if (rows.length === 0) return <p className="cs-muted">{b.empty}</p>
-  const rolls = (row: Record<string, string | number>) => !!practice && rowRolls(b, row)
+  const rolls = (row: Attack) => !!practice && rowRolls(b, row, rules)
   const name = (i: number) => String(rows[i][columns[0].id] || `row ${i + 1}`)
   const any = rows.some(rolls)
   return (
@@ -69,22 +72,39 @@ function Table({ block: b, sheet, rules, practice }: { block: Extract<Block, { t
             {any && <th><span className="sr-only">Try it</span></th>}
             {columns.map(c => <th key={c.id} className={centred(c.id)}>{c.label}</th>)}
           </tr></thead>
-          <tbody>{rows.map((row, i) => (
-            <tr key={i}>
-              {any && (
-                <td className="c">
-                  {rolls(row) && (
-                    <button type="button" className={`chip${trying === i ? ' active' : ''}`} aria-expanded={trying === i} aria-label={`Roll ${name(i)}`}
-                      onClick={() => setTrying(trying === i ? null : i)}>Roll</button>
+          <tbody>{rows.map((row, i) => {
+            const { shown, tags, warnings } = attacks ? workedAttack(sheet, row, rules) : { shown: row as Row, tags: [], warnings: [] }
+            // What a worked-out attack's properties say, and any number typed over, get a line of their own under it.
+            const more = tags.length > 0 || warnings.length > 0
+            return (
+              <Fragment key={i}>
+                <tr>
+                  {any && (
+                    <td className="c">
+                      {rolls(row) && (
+                        <button type="button" className={`chip${trying === i ? ' active' : ''}`} aria-expanded={trying === i} aria-label={`Roll ${name(i)}`}
+                          onClick={() => setTrying(trying === i ? null : i)}>Roll</button>
+                      )}
+                    </td>
                   )}
-                </td>
-              )}
-              {columns.map(c => {
-                const value = row[c.id]
-                return <td key={c.id} className={centred(c.id)}>{centred(c.id) && typeof value === 'string' ? nb(value) || '—' : value}</td>
-              })}
-            </tr>
-          ))}</tbody>
+                  {columns.map(c => {
+                    const value = shown[c.id]
+                    return <td key={c.id} className={centred(c.id)}>{centred(c.id) && typeof value === 'string' ? nb(value) || '—' : value}</td>
+                  })}
+                </tr>
+                {more && (
+                  <tr className="cs-more">
+                    <td colSpan={columns.length + (any ? 1 : 0)}>
+                      <div>
+                        {tags.length > 0 && <TagList tags={tags} name={name(i)} />}
+                        {warnings.map(w => <small key={w} className="cs-differs">{w}</small>)}
+                      </div>
+                    </td>
+                  </tr>
+                )}
+              </Fragment>
+            )
+          })}</tbody>
         </table>
       </div>
       {trying !== null && rows[trying] && rolls(rows[trying]) && <Fragment key={trying}>{practice!(trying, name(trying), () => setTrying(null))}</Fragment>}
@@ -192,9 +212,10 @@ function ViewBlock({ block: b, ...at }: { block: Block } & Drawn) {
     case 'entries': return <Entries block={b} {...at} />
     case 'text': {
       const written = b.fields.filter(f => sheet[f])
-      if (written.length === 0) return <p className="cs-muted">{b.empty}</p>
+      if (written.length === 0) return b.empty && <p className="cs-muted">{b.empty}</p>
       return <>{written.map(f => <p key={f} className={b.quiet ? 'cs-muted' : 'cs-pre'}>{sheet[f]}</p>)}</>
     }
+    case 'equipment': return <Equipment empty={b.empty} sheet={sheet} rules={rules} />
     case 'table': return <Table block={b} {...at} />
     case 'items': {
       const names = sheet[b.field] as string[]
