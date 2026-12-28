@@ -81,7 +81,8 @@ Machine-readable game numbers used by the app and API (`core.json`, `character.j
   `data/gamesets/fights.json`, which the API imports, and the app only as a lazy chunk for the sheet's practice roll. VTTER-89 added three parts:
   `characters.attacks` (how each attack written on a sheet becomes a weapon row; the sheet's numbers win, with a warning), `correct` (values
   the GM may put right) and `practice` (the roll a player tries from the sheet). `npm run gameset -- check` checks it. **`aims`** (VTTER-240) says how
-  far each action goes and the area it covers. An action left out is never held to a range. `turns` says what a
+  far each action goes and the area it covers. An action left out is never held to a range. `arrivals` (VTTER-353) says whether
+  someone added to a fight acts from the `next-round`, as when it is left out, or in `this-round`. `turns` says what a
   turn has to spend, which ends it once nothing left can be used, the any-time actions it waits for or shows beside a target, and the action a
   token's move or a try at a lock takes (VTTER-310, VTTER-307, VTTER-209); without it a turn is ended by hand. Its `groups` head the list of
   what a turn can do, `needs` words why something can't be done now, and a spend that is `extra` never keeps a turn open (VTTER-354). What fails

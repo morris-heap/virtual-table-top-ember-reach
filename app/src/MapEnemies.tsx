@@ -6,7 +6,7 @@ import { libraryOf } from './engine/library.ts'
 import type { LiveTable as Live } from './useLiveTable.ts'
 
 /** Enemies waiting for the GM to tap where they go. */
-export interface Placing { type: string; id: string; name: string; count: number }
+export interface Placing { type: string; id: string; name: string; count: number; /** They join the fight under way too (VTTER-353). */ join?: true }
 
 /** The most at once from this form. The API's own limit is the room left in the Game. */
 const AT_ONCE = 20
@@ -16,6 +16,7 @@ export default function MapEnemies({ table, onPlace }: { table: Live; onPlace: (
   const [picked, setPicked] = useState('')
   const [count, setCount] = useState(1)
   const [typeId, setType] = useState('')
+  const [join, setJoin] = useState(false)
   const enemies = live?.enemies
   if (!live || !enemies) return null
   const { types, foes, room, removed } = enemies
@@ -24,6 +25,8 @@ export default function MapEnemies({ table, onPlace }: { table: Live; onPlace: (
   const type = types.find(t => t.id === typeId) ?? types[0]
   const most = Math.min(room, AT_ONCE)
   const some = Math.min(count, most)
+  // Left out unless the GM says so.
+  const fighting = live.joining !== undefined
   const any = removed.length > 0 || (live.pieces ?? []).some(p => p.kind === 'entity')
   if (!any && !(type && foes.length + ready.length)) return null
   const reset = () => {
@@ -36,7 +39,7 @@ export default function MapEnemies({ table, onPlace }: { table: Live; onPlace: (
       <h2 id="map-enemies-title">Enemies on the map</h2>
       {type && foes.length + ready.length > 0 && (room > 0
         ? (
-          <form className="map-enemies" onSubmit={e => { e.preventDefault(); if (enemy) onPlace({ type: type.id, id: enemy.id, name: enemy.name, count: some }) }}>
+          <form className="map-enemies" onSubmit={e => { e.preventDefault(); if (enemy) onPlace({ type: type.id, id: enemy.id, name: enemy.name, count: some, ...(fighting && join ? { join: true } : {}) }) }}>
             <label className="field">
               <span>Enemy</span>
               <select value={enemy?.id ?? ''} onChange={e => setPicked(e.target.value)}>
@@ -57,8 +60,14 @@ export default function MapEnemies({ table, onPlace }: { table: Live; onPlace: (
                 </select>
               </label>
             )}
+            {fighting && (
+              <label className="check">
+                <input type="checkbox" checked={join} onChange={e => setJoin(e.target.checked)} />
+                <span>Add to the fight</span>
+              </label>
+            )}
             <button type="submit" className="btn" disabled={busy || !enemy}>Place on the map</button>
-            <p className="fine">Then tap where they go. Players see them once you show them.</p>
+            <p className="fine">Then tap where they go. {fighting && join ? 'Players see them as they join.' : 'Players see them once you show them.'}</p>
           </form>
         )
         : <p className="muted">This Game holds no more added enemies. Take some off the map first.</p>)}

@@ -13,11 +13,15 @@ import type { LiveTable } from './useLiveTable.ts'
 
 // Only what the map is told: a button for each token it marks, for a tap on it.
 vi.mock('./maps/StageMap.tsx', () => ({
-  default: ({ turn }: { turn?: import('./maps/StageMap.tsx').TurnLights }) => (
+  default: ({ turn, placing }: { turn?: import('./maps/StageMap.tsx').TurnLights; placing?: import('./maps/StageMap.tsx').PlacingHere | null }) => (
     <>
+      {placing && <button type="button" onClick={() => placing.onPlace(7)}>{`put ${placing.label}`}</button>}
+      {placing && <button type="button" onClick={placing.onCancel}>call it off</button>}
+      {turn?.joins?.tokens.map(id => <button key={id} type="button" onClick={() => turn.joins!.onJoin(id)}>{`${id} may join`}</button>)}
       <p>The staged map</p>
       {Object.entries(turn?.aim?.marks ?? {}).map(([id, mark]) => <button key={id} type="button" onClick={() => turn!.aim!.onToken(id)}>{`${id} ${mark}`}</button>)}
       {turn?.aim && <button type="button" onClick={() => turn.aim!.onToken(null)}>bare ground</button>}
+      {turn?.aim && <button type="button" onClick={() => turn.aim!.onToken('e:In')}>one in it</button>}
     </>
   ),
 }))
@@ -766,5 +770,146 @@ describe('the GM starts a fight from the stage (VTTER-352)', () => {
     cleanup()
     await open(game('player', 'made-up'), live({ gameSet: 'made-up' }))
     expect(button()).toBeNull()
+  })
+})
+
+describe('the GM adds to the fight under way (VTTER-353)', () => {
+  type Joining = NonNullable<LiveView['joining']>
+  const token = (id: string, skip?: 'concealed') => ({ id, entry: 'rat', name: id.slice(2), shown: false, ...(skip ? { skip } : {}) })
+  const joining: Joining = {
+    when: 'next-round', foes: [{ id: 'rat', name: 'Rat' }, { id: 'eel', name: 'Eel' }],
+    who: [{ id: 'c2', name: 'Bryn' }, { id: 'pal', name: 'Pal', ally: true }], tokens: [token('e:Ann'), token('e:Spy', 'concealed')],
+  }
+  const late = { id: 'c:c2', kind: 'character', name: 'Bryn', at: 4, mine: false, canMove: true, flags: [], links: {} }
+  // A made-up GameSet: nothing here is a shipped game's.
+  const under = (patch: Partial<Joining> = {}, more: Partial<LiveView> = {}) => live({
+    gameSet: 'made-up', stage: { map: true, rev: 1, sceneId: 's1', mapId: 'm1' }, pieces: [late] as never, fight, joining: { ...joining, ...patch },
+    enemies: { types: [{ id: 'raider', label: 'Raider' }], foes: joining.foes, room: 9, removed: [], toBring: [] }, ...more,
+  })
+  const button = () => within(turn()!).queryByRole('button', { name: 'Add to the fight' })
+  const form = () => screen.queryByRole('form', { name: 'Add to the fight' })
+  const press = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }))
+  const enter = (more: object) => ({ fight: { do: 'enter', tokens: [], foes: [], who: [], show: true, ...more } })
+  async function start(l: LiveView, change = vi.fn(async () => true)) {
+    const r = await open(game('gm', 'made-up'), l)
+    await r.show(l, { change })
+    return { ...r, change }
+  }
+
+  it('adds those tapped on the map, a late character among them, and hands the focus back', async () => {
+    const { change } = await start(under())
+    fireEvent.click(button()!)
+    expect(within(form()!).getByRole('status')).toHaveFocus()
+    expect(form()).toHaveTextContent('They act from the next round.')
+    expect(within(form()!).getByRole('button', { name: 'Add' })).toBeDisabled()
+    press('e:Ann in')
+    press('c:c2 in')
+    expect(form()).toHaveTextContent('Bryn is in.')
+    press('e:Spy far')
+    expect(form()).toHaveTextContent('Spy is GM only')
+    press('one in it')
+    expect(form()).toHaveTextContent('That one is in the fight already.')
+    expect(change).not.toHaveBeenCalled()
+    press('Add 2')
+    await settle()
+    expect(change).toHaveBeenCalledExactlyOnceWith(enter({ tokens: ['e:Ann'], who: ['c2'] }))
+    expect(form()).toBeNull()
+    expect(button()).toHaveFocus()
+  })
+
+  it('has everyone in lists too, and adds two foes who weren\'t on the map in one step', async () => {
+    const { change } = await start(under({ when: 'this-round' }))
+    fireEvent.click(button()!)
+    expect(form()).toHaveTextContent('They act this round.')
+    fireEvent.click(within(form()!).getByText('Pick from a list'))
+    expect(within(form()!).getAllByRole('checkbox').map(b => b.closest('label')!.textContent)).toEqual(['Bryn', 'Pal', 'Ann'])
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Pal' }))
+    fireEvent.change(screen.getByLabelText('How many: Eel'), { target: { value: '2' } })
+    press('Add 3')
+    expect(change).toHaveBeenCalledExactlyOnceWith(enter({ foes: [{ id: 'eel', count: 2 }], who: ['pal'] }))
+    await settle()
+  })
+
+  it('puts the counted foes where the GM taps, and goes back to the pick when that is called off', async () => {
+    const { change } = await start(under())
+    fireEvent.click(button()!)
+    expect(screen.queryByRole('button', { name: 'Place on the map' })).toBeNull()
+    fireEvent.change(screen.getByLabelText('How many: Eel'), { target: { value: '2' } })
+    press('Place on the map')
+    press('call it off')
+    expect(screen.getByLabelText('How many: Eel')).toHaveValue(2)
+    press('Place on the map')
+    expect(form()).toBeNull()
+    press('put 2 × Eel')
+    expect(change).toHaveBeenCalledExactlyOnceWith(enter({ foes: [{ id: 'eel', count: 2 }], place: { type: 'raider', at: 7 } }))
+    await settle()
+    expect(form()).toBeNull()
+  })
+
+  it('keeps what was picked when the API refuses', async () => {
+    await start(under(), vi.fn(async () => false))
+    fireEvent.click(button()!)
+    press('e:Ann in')
+    press('Add 1')
+    await settle()
+    expect(screen.getByRole('button', { name: 'Add 1' })).toBeEnabled()
+  })
+
+  it('leaves everything as it was on Cancel or Escape', async () => {
+    const { change } = await start(under())
+    for (const leave of [() => press('Cancel'), () => fireEvent.keyDown(form()!, { key: 'Escape' })]) {
+      fireEvent.click(button()!)
+      press('e:Ann in')
+      leave()
+      expect(form()).toBeNull()
+      expect(button()).toHaveFocus()
+    }
+    expect(change).not.toHaveBeenCalled()
+  })
+
+  it('offers a token on the map by itself', async () => {
+    const { change } = await start(under())
+    press('e:Ann may join')
+    expect(change).toHaveBeenLastCalledWith(enter({ tokens: ['e:Ann'] }))
+    press('c:c2 may join')
+    expect(change).toHaveBeenLastCalledWith(enter({ who: ['c2'] }))
+    expect(screen.queryByRole('button', { name: 'e:Spy may join' })).toBeNull()
+  })
+
+  it('waits while the fight waits for a roll', async () => {
+    await start(under({}, { fight: { ...fight, waiting: { kind: 'other', text: 'Ash rolls.' } as never } }))
+    fireEvent.click(button()!)
+    press('e:Ann in')
+    expect(form()).toHaveTextContent('waiting for a roll')
+    expect(screen.getByRole('button', { name: 'Add 1' })).toBeDisabled()
+  })
+
+  it('takes a foe out from its turn', async () => {
+    const ask = vi.spyOn(window, 'confirm').mockReturnValue(true)
+    const { change } = await start(under())
+    fireEvent.click(within(turn()!).getByRole('button', { name: /^Wolf:/ }))
+    press('Take Wolf out of the fight')
+    // The only foe, so the GM is asked first.
+    expect(ask).toHaveBeenCalledOnce()
+    expect(change).toHaveBeenCalledExactlyOnceWith({ fight: { do: 'leave', entity: 'w' } })
+    fireEvent.click(within(turn()!).getByRole('button', { name: /^Ash:/ }))
+    expect(screen.queryByRole('button', { name: /out of the fight/ })).toBeNull()
+    ask.mockRestore()
+  })
+
+  it('isn\'t there for a player, between sessions, once the fight is over, in the players\' view or with nobody to add', async () => {
+    const { show } = await start(under())
+    expect(button()).toBeVisible()
+    await show(under({}, { play: { status: 'paused', session: 1, played: [] } as never }))
+    expect(button()).toBeNull()
+    await show(under({}, { fight: { ...fight, over: { winner: null, text: 'Over' } } }))
+    expect(button()).toBeNull()
+    await show(under({ foes: [], who: [], tokens: [] }))
+    expect(button()).toBeNull()
+    cleanup()
+    await open(game('player', 'made-up'), under({}, { joining: undefined }))
+    expect(button()).toBeNull()
+    fireEvent.click(within(turn()!).getByRole('button', { name: /^Wolf:/ }))
+    expect(screen.queryByRole('button', { name: /out of the fight|may join/ })).toBeNull()
   })
 })

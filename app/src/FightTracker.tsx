@@ -8,14 +8,16 @@
 // (TurnBar.tsx, VTTER-262) and FightMoves (what you can do besides your cards, which are Hand.tsx) along the bottom. The GM's
 // own controls, and what only the GM is sent of the foes, are FightControls in the GM panel (VTTER-233). Everyone in the fight
 // is on their row of the Table panel (TablePanel.tsx), and what happened is in the table log (VTTER-312).
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import CastFace from './CastFace.tsx'
 import type { FightBody, FightSetup, FightView } from './api/types.ts'
 import { besidesMap, countedFoes, firstChoices, readyFoes, startOf, tickedAtFirst, type OnMap } from './engine/fightStart.ts'
 import { FoeCounts, MapFoe, SetupChoices } from './FightFields.tsx'
+import { isFoe } from './engine/turnBar.ts'
 import { yourMove } from './engine/tableScreen.ts'
 import { nameIn } from './engine/turnOptions.ts'
 import { needsHex } from './engine/reach.ts'
+import { leaveFight } from './useAddFighters.ts'
 import { type Aiming, reaches, sender, useAim } from './useAim.ts'
 import type { LiveTable as Live } from './useLiveTable.ts'
 import TurnBar, { type TurnBarProps } from './TurnBar.tsx'
@@ -38,8 +40,7 @@ export function FightControls({ table, portraits = NO_PORTRAITS }: { table: Live
       {view
         ? (
           <div className="fight">
-            {foes.length > 0 && <Fighters label="Foes" entities={foes} view={view} portraits={portraits} />}
-            {!view.over && live.enemies && live.enemies.toBring.length > 0 && <BringIn gameSet={live.gameSet} tokens={live.enemies.toBring} busy={busy} send={send} />}
+            {foes.length > 0 && <Fighters label="Foes" entities={foes} view={view} portraits={portraits} busy={busy} onLeave={live.joining && (id => leaveFight(view, id, send))} />}
             <ByHand view={view} busy={busy} send={send} />
             <button type="button" className="btn ghost" disabled={busy} onClick={() => {
               if (view.over || window.confirm('End the fight now? Everyone\'s values stay as they are.')) send({ do: 'end' })
@@ -69,26 +70,6 @@ function Undo({ last, busy, onUndo }: { last: { n: number; label: string } | nul
     <button type="button" className="btn ghost fight-undo" disabled={busy || !last} onClick={() => last && onUndo(last.n)}>
       {last ? `Undo: ${last.label}` : 'Nothing left to undo'}
     </button>
-  )
-}
-
-/** Foes on the map who aren't in the fight under way (VTTER-305), for the GM to bring in. */
-function BringIn({ gameSet, tokens, send, busy }: { gameSet: string; tokens: OnMap[]; send: (f: FightBody) => void; busy: boolean }) {
-  const [picked, setPicked] = useState<string[]>([])
-  const coming = tokens.filter(t => picked.includes(t.id)).map(t => t.id)
-  return (
-    <form className="fight-start" onSubmit={e => { e.preventDefault(); send({ do: 'enter', tokens: coming }) }}>
-      <fieldset>
-        <legend>On the map, not in the fight</legend>
-        <ul className="rows">
-          {tokens.map(t => (
-            <MapFoe key={t.id} gameSet={gameSet} token={t} checked={picked.includes(t.id)} busy={busy} onCheck={on => setPicked(p => (on ? [...p, t.id] : p.filter(id => id !== t.id)))} />
-          ))}
-        </ul>
-      </fieldset>
-      <button type="submit" className="btn" disabled={busy || !coming.length}>Bring into the fight</button>
-      <p className="fine">They take turns from the next round. Everyone at the table sees who is in a fight, even someone whose token you haven't shown.</p>
-    </form>
   )
 }
 
@@ -123,7 +104,7 @@ function StartFight({ gameSet, setup, send, busy }: { gameSet: string; setup: Fi
 }
 
 /** The round, whose turn it is and who the table is waiting for, then a card for each turn to come (TurnBar.tsx). */
-export function FightBar(props: TurnBarProps) {
+export function FightBar({ add, ...props }: TurnBarProps & { /** The GM's button that adds fighters (VTTER-353). */ add?: ReactNode }) {
   const { view } = props
   const play = view.playing.at(-1)
   return (
@@ -140,6 +121,7 @@ export function FightBar(props: TurnBarProps) {
         {view.waiting?.kind === 'other' && <span role="status">{view.waiting.text}</span>}
       </div>
       <TurnBar {...props} />
+      {add}
     </div>
   )
 }
@@ -275,7 +257,9 @@ export function Attacks({ view, name, busy, send }: { view: FightView; name: (id
   )
 }
 
-function Fighters({ label, entities, view, portraits }: { label: string; entities: FightView['entities']; view: FightView; portraits: Portraits }) {
+function Fighters({ label, entities, view, portraits, busy, onLeave }: {
+  label: string; entities: FightView['entities']; view: FightView; portraits: Portraits; busy: boolean; onLeave?: (id: string) => void
+}) {
   return (
     <ul className="rows" aria-label={label}>
       {entities.map(e => (
@@ -284,6 +268,7 @@ function Fighters({ label, entities, view, portraits }: { label: string; entitie
           <b>{e.name}</b>{!e.inPlay && <span className="muted"> · out of the fight</span>}
           {e.values.map(v => <span key={v.label} className="live-stat">{v.label} {v.text}</span>)}
           {e.conditions.length > 0 && <span className="muted">{e.conditions.join(', ')}</span>}
+          {onLeave && isFoe(view, e.id) && <button type="button" className="account-btn" disabled={busy} aria-label={`Take ${e.name} out of the fight`} onClick={() => onLeave(e.id)}>Take out of the fight</button>}
         </li>
       ))}
     </ul>

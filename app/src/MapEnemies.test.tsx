@@ -11,12 +11,12 @@ type Enemies = NonNullable<LiveView['enemies']>
 const enemies: Enemies = { types: [{ id: 'raider', label: 'Raider' }], foes: [{ id: 'eel', name: 'Eel' }], room: 50, removed: [], toBring: [] }
 const rat = { id: 'e:rat', kind: 'entity' as const, name: 'Rat', at: 3, mine: false, canMove: true, shown: false, concealed: false, flags: [], links: {} }
 
-function show(patch: Partial<Enemies> | null = {}, pieces: LiveView['pieces'] = [rat]) {
+function show(patch: Partial<Enemies> | null = {}, pieces: LiveView['pieces'] = [rat], more: Partial<LiveView> = {}) {
   const change = vi.fn(async () => true)
   const onPlace = vi.fn()
   const live = {
     rev: 1, gameSet: 'made-up', table: {}, canSetTable: true, stage: { map: true, rev: 0 }, characters: [], lastChange: null, pieces,
-    ...(patch ? { enemies: { ...enemies, ...patch } } : {}),
+    ...(patch ? { enemies: { ...enemies, ...patch } } : {}), ...more,
   } as LiveView
   const table = { live, error: null, connected: true, busy: false, logTick: 0, change, end: vi.fn(), step: vi.fn() } as unknown as Live
   const { container } = render(<MapEnemies table={table} onPlace={onPlace} />)
@@ -61,6 +61,19 @@ describe('enemies on the map', () => {
     fireEvent.change(screen.getByRole('combobox', { name: 'Enemy' }), { target: { value: 'eel' } })
     fireEvent.click(screen.getByRole('button', { name: 'Place on the map' }))
     expect(onPlace).toHaveBeenCalledWith(expect.objectContaining({ type: 'drone' }))
+  })
+
+  it('leaves them out of the fight under way unless the GM says so (VTTER-353)', () => {
+    show()
+    expect(screen.queryByRole('checkbox', { name: 'Add to the fight' })).toBeNull()
+    cleanup()
+    const { onPlace } = show({}, [rat], { joining: { when: 'next-round', foes: [], who: [] } })
+    fireEvent.change(screen.getByRole('combobox', { name: 'Enemy' }), { target: { value: 'eel' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Place on the map' }))
+    expect(onPlace).toHaveBeenLastCalledWith({ type: 'raider', id: 'eel', name: 'Eel', count: 1 })
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Add to the fight' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Place on the map' }))
+    expect(onPlace).toHaveBeenLastCalledWith({ type: 'raider', id: 'eel', name: 'Eel', count: 1, join: true })
   })
 
   it('puts back one that was taken off', () => {

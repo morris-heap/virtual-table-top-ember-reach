@@ -62,15 +62,22 @@ function ruleOf(run: Run, hand: Hand): Partial<HandRule> {
 
 const isShared = (engine: Engine, hand: Hand) => config(engine).sharedSides?.includes(hand.side) ?? false
 
+/** Whose hand an Entity is dealt into: its own, or that of those like it on a shared Side. */
+function keyOf(run: Run, e: Entity): string {
+  const side = sideOf(run, e)
+  return config(run.engine).sharedSides?.includes(side) ? `${side}|${e.table}|${e.row}` : e.id
+}
+
+const newHand = (key: string, side: string, sleeved: string[] = []): Hand =>
+  ({ key, side, members: [], cards: [], sleeved, drawn: false, played: 0, acted: [], jokers: 0, extraUsed: false })
+
 /** One hand for each Entity, or one for identical Entities of a shared Side. Sleeves carry over from the last round. */
 function dealHands(run: Run, before: Record<string, Hand>): Record<string, Hand> {
-  const shared = config(run.engine).sharedSides ?? []
   const hands: Record<string, Hand> = {}
   for (const e of run.state.entities) {
     if (!e.inPlay || leaderOf(run, e)) continue
-    const side = sideOf(run, e)
-    const key = shared.includes(side) ? `${side}|${e.table}|${e.row}` : e.id
-    hands[key] ??= { key, side, members: [], cards: [], sleeved: before[key]?.sleeved ?? [], drawn: false, played: 0, acted: [], jokers: 0, extraUsed: false }
+    const key = keyOf(run, e)
+    hands[key] ??= newHand(key, sideOf(run, e), before[key]?.sleeved)
     hands[key].members.push(e.id)
   }
   // A hand that is gone leaves its sleeve to the discards.
@@ -139,6 +146,7 @@ function startRound(run: Run) {
   const cards = run.state.cards!
   cards.hands = dealHands(run, cards.hands)
   delete run.state.used?.round
+  delete run.state.turn.joined
   for (const e of run.state.entities) run.emit('start-of-round', e)
   run.settle()
   run.log({ kind: 'round', round: run.state.turn.round })
@@ -155,6 +163,28 @@ export function startCards(engine: Engine, state: BattleState, space: Space, rng
     run.state.cards = { deck: shuffle(newDeck(engine), run.rng), discard: [], hands: {}, plays: [], surprised: options.surprised ?? null }
     startRound(run)
   }).state
+}
+
+/**
+ * Entities added during a round get their place in it (VTTER-353). With `now` each holds a hand still to draw, which is drawn before
+ * the next card is played, or shares the one its kind still has cards in. Without it, or where that hand is spent, they wait for
+ * the next round's deal. A follower acts on its leader's cards, so it waits only while its leader does.
+ */
+export function dealIn(engine: Engine, state: BattleState, space: Space, ids: string[], now: boolean): BattleState {
+  return change(engine, state, space, noDice, (run, cards) => {
+    const waits = new Set(run.state.turn.joined)
+    const [led, own] = [true, false].map((follows) => ids.filter((id) => (leaderOf(run, run.entity(id)) !== undefined) === follows)) as [string[], string[]]
+    for (const id of own) {
+      const e = run.entity(id)
+      const key = keyOf(run, e)
+      if (now && !cards.hands[key]) cards.hands[key] = newHand(key, sideOf(run, e))
+      const hand = cards.hands[key]
+      if (now && hand && (!hand.drawn || hand.cards.length)) hand.members = [...new Set([...hand.members, id])]
+      else waits.add(id)
+    }
+    for (const id of led) if (waits.has(leaderOf(run, run.entity(id))!)) waits.add(id)
+    if (waits.size) run.state.turn.joined = [...waits]
+  })
 }
 
 /** Draws one hand for the round: its fixed cards, or the base and what its draw check adds, and any extra. */

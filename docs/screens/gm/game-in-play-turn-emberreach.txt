@@ -33,12 +33,15 @@
           - text: Grubbin 1, Grubbin 2 2 turns away · 9 of Hearts
           - button "Grubbin 1 in the Table panel"
           - button "Grubbin 2 in the Table panel"
+          - button "Take Grubbin 1 out of the fight"
+          - button "Take Grubbin 2 out of the fight"
       - listitem:
         - 'button "Grubbin 1, Grubbin 2: 3 turns away, 8 of Spades, bonus action only"'
       - listitem:
         - 'button "Bloatmice 1, Bloatmice 2: 4 turns away, 7 of Spades"'
       - listitem:
         - 'button "Grubbin 1, Grubbin 2: 5 turns away, 2 of Hearts, bonus action only"'
+    - button "Add to the fight": Add
   - region "Stage":
     - combobox "On the stage":
       - option "Nothing"

@@ -12,7 +12,7 @@ import {
   passCard, playable, playCard, playCombo, startCards, useJoker as playJoker, type ComboCard,
 } from './cards.ts'
 import { declOf, type Engine, gameDecl, GameSetError, loadGameSet, rowOf } from './load.ts'
-import { turnOrder } from './order.ts'
+import { takePlaces, turnOrder } from './order.ts'
 import { type CardWords, type FightCard, noteText, rollCards } from './rollCards.ts'
 import { cardView as rollCardView, type RollCardView } from '../rollCard.ts'
 import { RuleError, sameDice } from './run.ts'
@@ -307,26 +307,43 @@ export function leaveFight(fight: Fight, id: string): Fight {
   return trimLog({ ...fight, ...(tokens ? { tokens } : {}), state })
 }
 
-/** A foe for a fight already under way (VTTER-305): its stat block, and what each of them is called where that is free. */
-export interface FightArrival { foe: FightFoe; names: string[] }
+/**
+ * A foe for a fight already under way (VTTER-305): its stat block, and what each of them is called where that is free. With no
+ * names, as many as it counts are called what it is, numbered beside others of its kind.
+ */
+export interface FightArrival { foe: FightFoe; names?: string[] }
+
+/** Who comes into a fight under way (VTTER-353). */
+export interface Arrivals { foes?: FightArrival[]; characters?: FightCharacter[]; allies?: FightAlly[] }
+
+/** What newcomers of a kind are called beside those there already: its plain name for a lone one, or the next numbers. */
+function freshNames(foe: FightFoe, taken: Iterable<string>): string[] {
+  const numbers = [...taken].flatMap((n) => (n === foe.name ? [1] : n.startsWith(`${foe.name} `) && /^\d+$/.test(n.slice(foe.name.length + 1)) ? [Number(n.slice(foe.name.length + 1))] : []))
+  if (!numbers.length && foe.count === 1) return [foe.name]
+  const from = Math.max(0, ...numbers) + 1
+  return Array.from({ length: foe.count }, (_, i) => `${foe.name} ${from + i}`)
+}
 
 /**
- * Foes join a fight under way, as many as each arrival has names. They hold no cards until the next round deals them in. One of
- * a kind already in the fight has that kind's row, so its twins stay as they are. Gives the fight and the new Entities' ids,
- * in the order asked.
+ * Foes, characters and allies join a fight under way. When they first act is the GameSet's (`arrivals`), and it never touches the
+ * turn being taken. A foe of a kind already in the fight has that kind's row, so its twins stay as they are. Gives the fight and
+ * the new Entities' ids: the foes in the order asked, then the characters, then the allies.
  */
-export function enterFight(rules: FightRules, fight: Fight, arrivals: FightArrival[]): { fight: Fight; ids: string[] } {
+export function enterFight(rules: FightRules, fight: Fight, { foes: arrivals = [], characters = [], allies = [] }: Arrivals): { fight: Fight; ids: string[] } {
   const { def } = rules
   const ft = def.foes.table
+  const ct = def.characters.table
   if (fight.state.over) throw new FightError(400, 'The fight is over')
   if (fight.pending) throw new FightError(409, 'Finish what is under way first')
-  const rows = { ...fight.rows, [ft]: { ...fight.rows[ft] } }
+  const rows: Fight['rows'] = { ...fight.rows, [ft]: { ...fight.rows[ft] }, [ct]: { ...fight.rows[ct] } }
   const names = { ...fight.names }
+  const owners = { ...fight.owners }
+  const attacks = { ...fight.attacks }
   const ids: string[] = []
   const placements: Placement[] = []
   for (const { foe, names: wanted } of arrivals) {
     rows[ft]![foe.id] ??= foeRow(rules, foe)
-    for (const want of wanted) {
+    for (const want of wanted ?? freshNames(foe, Object.values(names))) {
       const used = new Set(Object.values(names))
       let n = 1
       while (Object.hasOwn(names, `${foe.id}-${n}`) || (n === 1 && Object.hasOwn(names, foe.id))) n++
@@ -339,10 +356,31 @@ export function enterFight(rules: FightRules, fight: Fight, arrivals: FightArriv
       placements.push({ id, table: ft, row: foe.id, side: def.sides[1], at: fight.state.entities.length + placements.length, facing: 0 })
     }
   }
-  const added = newBattle(withRows(rules.engine, rows), placements, def.sides).entities
+  const conditions: Record<string, string[]> = {}
+  for (const c of characters) {
+    if (fight.state.entities.some((e) => e.id === c.id)) throw new FightError(400, `${c.name} is already in the fight`)
+    if (rowOf(rules.engine, ct, c.id)) throw new RuleError(`"${c.id}" is taken`)
+    const made = characterRow(rules, c)
+    rows[ct]![c.id] = made.row
+    conditions[c.id] = made.conditions
+    names[c.id] = c.name
+    owners[c.id] = c.owner
+    ids.push(c.id)
+    placements.push({ id: c.id, table: ct, row: c.id, side: def.sides[0], at: fight.state.entities.length + placements.length, facing: 0 })
+  }
   const state = structuredClone(fight.state)
-  state.entities.push(...added)
-  return { fight: { ...fight, state, rows, names }, ids }
+  state.entities.push(...newBattle(withRows(rules.engine, rows), placements, def.sides).entities)
+  for (const c of characters) {
+    const lines = takeAttacks(rules, rows, state, c.id, c.sheet)
+    if (lines.length) attacks[c.id] = lines
+    state.entities.find((e) => e.id === c.id)!.conditions = conditions[c.id]!.map((name) => ({ name, carried: {} }))
+  }
+  let next: Fight = { ...fight, state, rows, names, owners, ...(Object.keys(attacks).length ? { attacks } : {}) }
+  for (const ally of allies) {
+    next = joinFight(rules, next, ally)
+    ids.push(ally.id)
+  }
+  return { fight: { ...next, state: takePlaces(fightEngine(rules, next), next.state, space, ids, def.arrivals === 'this-round') }, ids }
 }
 
 /** Foes the GM took away leave the fight (VTTER-305), which is over once a Side has nobody left. */

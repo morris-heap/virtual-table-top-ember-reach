@@ -19,6 +19,7 @@
         - 'button "Bloatmice 1, Bloatmice 2: 4 turns away, 7 of Spades"'
       - listitem:
         - 'button "Grubbin 1, Grubbin 2: 5 turns away, 2 of Hearts, bonus action only"'
+    - button "Add to the fight": Add
   - region "Stage":
     - combobox "On the stage":
       - option "Nothing"

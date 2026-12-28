@@ -41,6 +41,19 @@ const show = (props: Partial<Parameters<typeof StageMap>[0]>) => {
   return change
 }
 
+describe('a token that may join the fight (VTTER-353)', () => {
+  it('is offered once picked, and nobody else is', async () => {
+    const onJoin = vi.fn()
+    show({ gm: true, turn: { acting: [], lit: [], onPicked: () => {}, joins: { tokens: ['e:rat'], onJoin } } })
+    fireEvent.click(await screen.findByRole('button', { name: /Mara Vell/ }))
+    expect(screen.queryByRole('button', { name: /to the fight/ })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /Bilge Rat/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Add Bilge Rat to the fight' }))
+    expect(onJoin).toHaveBeenCalledExactlyOnceWith('e:rat')
+    expect(screen.queryByRole('button', { name: /to the fight/ })).toBeNull()
+  })
+})
+
 describe('the grid over the stage map (VTTER-346)', () => {
   const grid = () => screen.getByRole('button', { name: 'board' }).getAttribute('data-grid')
   const button = () => screen.findByRole('button', { name: 'Grid' })

@@ -218,26 +218,35 @@ describe('FightTracker', () => {
   })
 })
 
-describe('foes on the map who aren\'t in the fight (VTTER-305)', () => {
-  const toBring = [{ id: 'a:1', entry: 'eel', name: 'Eel 1', shown: false }, { id: 'a:2', entry: 'eel', name: 'Eel 2', shown: true }]
-  const enemies = { types: [], foes: [], room: 9, removed: [], toBring }
+describe('a foe taken out of the fight (VTTER-353)', () => {
+  const joining = { when: 'next-round' as const, foes: [], who: [] }
 
-  it('lets the GM tick who comes in', () => {
+  it('is on each foe still in it, for the GM', () => {
     const change = vi.fn(async () => true)
-    render(<FightControls table={table(live({ fight: fightView(rules, newFight(), GM), enemies }), change)} />)
-    const bring = screen.getByRole('button', { name: 'Bring into the fight' })
-    expect(bring).toBeDisabled()
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Eel 2' }))
-    fireEvent.click(bring)
-    expect(change).toHaveBeenCalledWith({ fight: { do: 'enter', tokens: ['a:2'] } })
+    const fight = fightView(rules, newFight(), GM)
+    const foes = fight.entities.filter(e => e.side !== fight.sides[0])
+    render(<FightControls table={table(live({ fight, joining }), change)} />)
+    const buttons = screen.getAllByRole('button', { name: /out of the fight$/ })
+    expect(buttons).toHaveLength(foes.length)
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    fireEvent.click(buttons[0]!)
+    expect(change).toHaveBeenCalledWith({ fight: { do: 'leave', entity: foes[0]!.id } })
   })
 
-  it('offers nobody when they are all in it, or it is over', () => {
+  it('asks before the last one, and keeps it if the GM says no', () => {
+    const change = vi.fn(async () => true)
+    const ask = vi.spyOn(window, 'confirm').mockReturnValue(false)
     const fight = fightView(rules, newFight(), GM)
-    for (const view of [live({ fight, enemies: { ...enemies, toBring: [] } }), live({ fight: { ...fight, over: { winner: null, text: 'Over' } }, enemies })]) {
-      render(<FightControls table={table(view)} />)
-      expect(screen.queryByRole('button', { name: 'Bring into the fight' })).toBeNull()
-      cleanup()
-    }
+    const [first] = fight.entities.filter(e => e.side !== fight.sides[0])
+    const alone = { ...fight, entities: fight.entities.filter(e => e.side === fight.sides[0] || e.id === first!.id) }
+    render(<FightControls table={table(live({ fight: alone, joining }), change)} />)
+    fireEvent.click(screen.getByRole('button', { name: /out of the fight$/ }))
+    expect(ask).toHaveBeenCalledOnce()
+    expect(change).not.toHaveBeenCalled()
+  })
+
+  it('isn\'t offered between sessions or once it is over', () => {
+    render(<FightControls table={table(live({ fight: fightView(rules, newFight(), GM) }))} />)
+    expect(screen.queryByRole('button', { name: /out of the fight$/ })).toBeNull()
   })
 })

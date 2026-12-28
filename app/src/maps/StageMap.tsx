@@ -23,7 +23,7 @@ import MapCanvas, { type HexTint, type Spot, type MapToken } from './MapCanvas.t
 const noop = () => {}
 const NONE: string[] = []
 const NO_DOORS: StageDoor[] = []
-const NO_LIGHTS = { acting: NONE, lit: NONE, fighting: NONE, aimed: NONE, aim: undefined, against: undefined, taking: undefined }
+const NO_LIGHTS = { acting: NONE, lit: NONE, fighting: NONE, aimed: NONE, aim: undefined, against: undefined, taking: undefined, joins: undefined }
 
 type Piece = NonNullable<LiveView['pieces']>[number]
 
@@ -61,6 +61,8 @@ export interface TurnLights {
   aim?: MapAim
   /** What you can do to the fighter whose token is picked. */
   against?: Against
+  /** Tokens the GM may add to the fight under way, once picked (VTTER-353). */
+  joins?: { tokens: string[]; onJoin: (token: string) => void }
   /** The turn being taken from this screen (VTTER-311): a tap on a hex moves its token, and a tap on a token opens what can be done. */
   taking?: Taking
   /** The token someone picked here, or null. */
@@ -164,7 +166,7 @@ function Board({ doc, paint, gm, pieces = [], doors, change, busy, portraits, tu
     onPicked?.(pickedId)
     return () => onPicked?.(null)
   }, [pickedId, onPicked])
-  const { acting, lit, fighting = NONE, aimed = NONE, aim, against, taking } = turn ?? NO_LIGHTS
+  const { acting, lit, fighting = NONE, aimed = NONE, aim, against, taking, joins } = turn ?? NO_LIGHTS
   const out = (p: Piece) => rules !== null && isOut(rules, p)
   const news = useOutNews(pieces, out, (rules && outMark(rules)?.label) ?? '')
   const [released, setReleased] = useState(taking?.release)
@@ -302,6 +304,9 @@ function Board({ doc, paint, gm, pieces = [], doors, change, busy, portraits, tu
       ) : !(selected && against) && (notice || (selected && !taking?.open)) && (
         <p className="notice stage-notice" role="status">
           {notice || (selected?.canMove ? `Tap a hex to move ${selected.name}.` : `Measuring from ${selected?.name}.`)}
+          {selected && joins?.tokens.includes(selected.id) && (
+            <> <button type="button" className="chip" disabled={busy} aria-label={`Add ${selected.name} to the fight`} onClick={() => { joins.onJoin(selected.id); setSelected(null) }}>Add to the fight</button></>
+          )}
         </p>
       )}
       {!aim && !door && selected && against && (
